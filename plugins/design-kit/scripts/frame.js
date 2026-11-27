@@ -1,4 +1,4 @@
-// frame.js — first in every page under /_c/: stands in for localStorage, sessionStorage, an image's src and a POST to /_decision; framed, sends the viewer what its bridge takes and, asked at a save, the JSON of the page's own dkSnapshot() (at most 64 KB, made in 200 ms), which seeds its next frame's dkRestored.
+// frame.js — first in every page under /_c/: stands in for localStorage and sessionStorage (one 256 KB between them), an image's src and a POST to /_decision; framed, sends the viewer what its bridge takes and, asked at a save, the JSON of the page's own dkSnapshot() (at most 64 KB, made in 200 ms), which seeds its next frame's dkRestored, with its sessionStorage, which seeds that frame's.
 // Misses: a page can undo or imitate all of it (the viewer is the boundary); window.open, navigation by script; img in markup, iframes, closed shadow roots; a write as the page unloads, or in the last 100 ms before the viewer drops the frame unpinged; a dkSnapshot that never returns, which blocks its own reload.
 // Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/frame.js
 (function () {
@@ -16,28 +16,27 @@
   const url = (s) => { try { return new URL(s, document.baseURI); } catch { return {}; } };
   const send = (t, data) => framed && viewer.postMessage({ dk: 1, t, ...data }, home);
 
-  function storage(map, changed) {
+  function storage(map, changed, budget) {
     const short = (k) => String(k).split(own).join('');
     const cost = (k) => (map.has(k) ? k.length + map.get(k).length : 0);
     const keys = () => [...map.keys()];
-    let size = 0;
-    for (const k of keys()) size += cost(k);
+    for (const k of keys()) budget.size += cost(k);
     const api = {
       get length() { return map.size; },
       key: (i) => keys()[i] ?? null,
       getItem: (k) => map.get(short(k)) ?? null,
       setItem(k, v) {
         k = short(k); v = String(v);
-        const next = size - cost(k) + k.length + v.length;
-        if (next > 256 * 1024 || k.length > 256) throw new DOMException('over 256 KB, or a key over 256 characters', 'QuotaExceededError');
-        size = next; map.set(k, v); changed(k, v);
+        const next = budget.size - cost(k) + k.length + v.length;
+        if (next > 256 * 1024 || k.length > 256) throw new DOMException('over the 256 KB localStorage and sessionStorage share, or a key over 256 characters', 'QuotaExceededError');
+        budget.size = next; map.set(k, v); changed(k, v);
       },
       removeItem(k) {
         k = short(k);
-        size -= cost(k);
+        budget.size -= cost(k);
         if (map.delete(k)) changed(k, null);
       },
-      clear() { size = 0; map.clear(); changed(); },
+      clear() { for (const k of keys()) budget.size -= cost(k); map.clear(); changed(); },
     };
     const has = (k) => typeof k === 'string' && !(k in api) && map.has(short(k));
     return new Proxy(api, {
@@ -50,12 +49,13 @@
     });
   }
 
-  const saved = new Map(), waiting = new Map();
+  const saved = new Map(), waiting = new Map(), session = new Map(), budget = { size: 0 };
   let cleared, leaving, moved = false, timer = 0, told = location.hash;
   try {
     const from = JSON.parse(window.name);
     if (from.dk === 1) {
       for (const [k, v] of Object.entries(from.store)) if (typeof v === 'string') saved.set(k, v);
+      if (framed) for (const [k, v] of Object.entries(from.session || {})) if (typeof v === 'string') session.set(k, v);
       if (framed && typeof from.snap === 'string') window.dkRestored = JSON.parse(from.snap); // read here once: flush() seeds the page's own reload without it
     }
   } catch { /* no seed */ }
@@ -76,8 +76,8 @@
   stand('localStorage', storage(saved, (k, v) => {
     if (k === undefined) { waiting.clear(); cleared = true; } else waiting.set(k, v);
     soon();
-  }));
-  stand('sessionStorage', storage(new Map(), () => {}));
+  }, budget));
+  stand('sessionStorage', storage(session, () => {}, budget));
 
   window.fetch = (input, init) => {
     const u = url(input instanceof Request ? input.url : input);
@@ -239,7 +239,7 @@
     else if (m.t === 'print') print();
     else if (m.t === 'ask') send('context', { context: context() });
     else if (m.t === 'storefull' && saved.has(m.k)) waiting.set(m.k, saved.get(m.k));
-    else if (m.t === 'snapshot?') send('snapshot', { text: snapshot() });
+    else if (m.t === 'snapshot?') send('snapshot', { text: snapshot(), session: [...session] });
   });
   send('ready', { hash: hash() || '#' });
 })();

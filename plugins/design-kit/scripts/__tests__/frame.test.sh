@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives frame.js in headless Chrome: fixture pages under isolate.py's own segments, policy and injection, framed by a fixture parent that keeps every message the viewer would get, and by one of another origin, which gets none. Storage, the snapshot ask and dkRestored, the pick stand-in, images read off a canvas, hash, blocked hosts, links, note mode, commands, the scroll it says and takes, a static page, the top-level bounce; browser_lib.py's exit 4 where no browser starts.
+# Drives frame.js in headless Chrome: fixture pages under isolate.py's own segments, policy and injection, framed by a fixture parent that keeps every message the viewer would get, and by one of another origin, which gets none. Storage, the snapshot ask and dkRestored, sessionStorage seeded, sent at the ask and sharing localStorage's 256 KB, the pick stand-in, images read off a canvas, hash, blocked hosts, links, note mode, commands, the scroll it says and takes, a static page, the top-level bounce; browser_lib.py's exit 4 where no browser starts.
 # Misses: serve.py and the viewer (serve.test.sh, viewer.test.sh); Firefox and Safari; a hostile page, which frame.js cannot hold (attack.test.sh).
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -173,13 +173,13 @@ def storage(b):
     tab.evaluate("say({ t: 'ping', n: 1 })")
     eq("a ping brings the waiting writes before its pong", lambda: (tab.wait("reports('pong').length"), tab.evaluate("got.map((m) => m.t)"))[1], ["store", "pong"])
     eq("a write past 256 KB throws QuotaExceededError and the page goes on", lambda: f.evaluate(
-        TRY + "const k = 256 * 1024; localStorage.clear(); [t(() => localStorage.setItem('k', 'x'.repeat(k - 1))), t(() => localStorage.setItem('k', 'x'.repeat(k))), localStorage.getItem('k').length, t(() => localStorage.setItem('j', '')), t(() => { localStorage.j = 1; }), localStorage.length,"
+        TRY + "const k = 256 * 1024; localStorage.clear(); sessionStorage.clear(); [t(() => localStorage.setItem('k', 'x'.repeat(k - 1))), t(() => localStorage.setItem('k', 'x'.repeat(k))), localStorage.getItem('k').length, t(() => localStorage.setItem('j', '')), t(() => { localStorage.j = 1; }), localStorage.length,"
         " t(() => localStorage.setItem('k', 'small')), t(() => localStorage.setItem('j', 'y'.repeat(k - 7))), t(() => localStorage.setItem('j', 'y'.repeat(k - 6))), (localStorage.removeItem('k'), t(() => localStorage.setItem('j', 'y'.repeat(k - 1)))), t(() => localStorage.setItem('j', '1'))]"),
        ["ok", "QuotaExceededError", 262143, "QuotaExceededError", "QuotaExceededError", 1, "ok", "ok", "QuotaExceededError", "ok", "ok"])
     eq("a key past 256 characters is refused", lambda: f.evaluate("[t(() => localStorage.setItem('k'.repeat(256), '1')), t(() => localStorage.setItem('k'.repeat(257), '1'))]"), ["ok", "QuotaExceededError"])
     tab.evaluate("got.length = 0")
 
-    f.evaluate(WRITES % "location.reload()")
+    f.evaluate("sessionStorage.setItem('only', 'here'); " + WRITES % "location.reload()")
     tab.wait("reports('ready').length", 10)
     sent = [dict(items) for items in stores(tab) if items != "clear" and "count" in dict(items)]
     eq("last of 120 writes survives pagehide", lambda: sent[-1]["count"], "120")
@@ -221,6 +221,18 @@ def snapshots(b):
         tab.wait("reports('snapshot').length", 2)
         answered[what] = reports(tab, "snapshot", "text")
     eq("a snapshot ask answers the JSON of what dkSnapshot returns at once, of at most 64 KB in at most 200 ms, else no text (spec 5)", answered, {what: [want] for what, _, want in ASKS})
+
+def sessions(b):
+    tab = b.page(BASE + "/parent")
+    tab.evaluate("show(%s, {}, %s)" % (json.dumps(iso.content_url(STATE, "f")), json.dumps(json.dumps({"dk": 1, "store": {"seeded": "1"}, "session": {"s": "kept", "odd": 1}}))))
+    tab.wait("reports('ready').length", 2)
+    f = tab.frame()
+    eq("a seed's session reads back in sessionStorage alone, a value that is not text dropped (spec 7)", lambda: f.evaluate("[sessionStorage.getItem('s'), sessionStorage.length, localStorage.getItem('s'), sessionStorage.getItem('odd')]"), ["kept", 1, None, None])
+    f.evaluate("sessionStorage.setItem('t', '2'); 1")
+    tab.evaluate("got.length = 0; say({ t: 'snapshot?' })")
+    eq("the snapshot answer carries sessionStorage, and no store message does (spec 7)", lambda: (tab.wait("reports('snapshot').length", 2), reports(tab, "snapshot", "session"), (time.sleep(0.2), stores(tab))[1])[1:], ([[["s", "kept"], ["t", "2"]]], []))
+    eq("localStorage and sessionStorage share the page's one 256 KB (spec 7)", lambda: f.evaluate(TRY + "const k = 256 * 1024; localStorage.clear(); sessionStorage.clear(); [t(() => localStorage.setItem('l', 'x'.repeat(k - 3))), t(() => sessionStorage.setItem('s', 'yy')), t(() => sessionStorage.setItem('s', 'y')), t(() => localStorage.setItem('m', '')), (sessionStorage.clear(), t(() => localStorage.setItem('m', '')))]"),
+       ["ok", "QuotaExceededError", "ok", "QuotaExceededError", "ok"])
 
 def sends(b):
     tab, f = framed(b, STATE)
@@ -446,7 +458,7 @@ if bad:
     sys.exit(1)
 try:
     with browser_lib.browser() as b:
-        for part in (storage, snapshots, sends, hashes, blocked, links, notes, scrolls, elsewhere, foreign, draws, bounce):
+        for part in (storage, snapshots, sessions, sends, hashes, blocked, links, notes, scrolls, elsewhere, foreign, draws, bounce):
             try:
                 part(b)
             except Exception as exc:
