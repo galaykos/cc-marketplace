@@ -1149,6 +1149,10 @@ Moved verbatim on 2026-10-28: the module docstring (quotes removed; `--help` pri
 
 The default slug was the file's base name, so every `index.html` became the artifact `index` and two pages shared one history (D2 of the scan of 2026-11-23). An input named `index.html` or `index.htm` now takes its folder's name. The ledger gains `source`, the input's real path: another source for a slug is written and warned about, naming `--name`; a ledger with none (from 0.19.3) adopts the next one silently; a moved project reads as another source. An `artifacts/index.html` left by an earlier bundle is kept and named. `dk bundle` reads `unresolved_links` (it read `unresolved`, so the lines the skill asks to fix never printed: D1).
 
+### 0.21.0, 2026-11-27 — the ledger moves to versions.py
+
+The ledger writer moved to scripts/versions.py, its own section below; the slug rule, the warnings and the output are as they were.
+
 ### Module docstring
 
 ```text
@@ -1199,6 +1203,12 @@ rationale/2026-09-25-session-plugin-usage-review.md).
 --- minimal markdown -------------------------------------------------------
 --- versioning ---------------------------------------------------------------
 ```
+
+## plugins/design-kit/scripts/versions.py
+
+### 0.21.0, 2026-11-27 — one writer for the versions
+
+artifact-bundle.py wrote the ledger itself: the next number was the count of entries plus one, read without a lock, so two bundles at once could take one number, a vN.html with no entry was overwritten, and an unreadable ledger restarted at v1 over v1.html. 0.21.0 adds four writers (a bundle, the edit hook, the end-of-turn cut, a restore, from the server and from dk), so the ledger, the version files and the lock live here. The next number is one above both the ledger's highest and the highest vN.html on disk; an unreadable ledger is moved to .bad (.bad.N when taken) and rebuilt from the files, never restarted. The lock polls flock every 50 ms until its wait ends, so a holder that never lets go costs a bundle 10 s, not forever. It is re-entrant within one thread, so a bundle can hold it from reading its source to writing the ledger, and two server threads still exclude each other.
 
 ## plugins/design-kit/scripts/board-build.py
 

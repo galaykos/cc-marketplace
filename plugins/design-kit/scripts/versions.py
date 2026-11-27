@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""versions.py — the one writer of an artifact's versions: the ledger artifacts/<slug>.versions.json and artifacts/.versions/<slug>/vN.html, each new number one above the ledger's highest and the highest vN.html on disk, taken under artifacts/.versions/<slug>.lock (a bundle waits 10 s, DESIGN_KIT_LOCK_WAIT lowers it), the artifact written by one rename, an unreadable ledger moved to .bad (.bad.N) and rebuilt from the files on disk.
+Misses: a writer that skips the lock; a host without fcntl, or a lock file that cannot be opened, goes on unlocked; a crash between the version file and the ledger leaves a vN.html with no entry (numbering still goes above it); the lock is re-entrant within one thread only.
+Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/versions.py
+"""
+import contextlib
+import datetime as _dt
+import hashlib
+import html
+import importlib.util
+import json
+import os
+import re
+import threading
+import time
+
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+BUNDLE_WAIT_S = 10.0
+VERSION_FILE = re.compile(r"v([1-9][0-9]*)\.html\Z")
+
+
+def _beside(name):
+    """The module in name.py beside this file, by path: python3 -I leaves this folder off sys.path."""
+    spec = importlib.util.spec_from_file_location("dk" + name, os.path.join(HERE, name + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+isolate = _beside("isolate")
+
+
+class Busy(Exception):
+    """The slug's lock was not taken in time."""
+
+
+_local = threading.local()
+
+
+def _held():
+    return _local.__dict__.setdefault("held", {})
+
+
+def _wait(wait_s):
+    try:
+        return min(wait_s, float(os.environ["DESIGN_KIT_LOCK_WAIT"]))
+    except (KeyError, ValueError):
+        return wait_s
+
+
+@contextlib.contextmanager
+def slug_lock(out_dir, slug, wait_s):
+    """Holds artifacts/.versions/<slug>.lock; raises Busy after wait_s. Re-entrant in one thread: a bundle holds it from reading its source to the ledger write."""
+    path = os.path.join(out_dir, ".versions", slug + ".lock")
+    key, held = os.path.realpath(path), _held()
+    if held.get(key):
+        held[key] += 1
+        try:
+            yield
+        finally:
+            held[key] -= 1
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    try:
+        fd = os.open(path, os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    except OSError:
+        fd = None
+    try:
+        if fd is not None and fcntl:
+            deadline = time.monotonic() + _wait(wait_s)
+            while True:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if time.monotonic() >= deadline:
+                        raise Busy("another bundle or restore of %s is running" % slug)
+                    time.sleep(0.05)
+        held[key] = 1
+        yield
+    finally:
+        held.pop(key, None)
+        if fd is not None:
+            os.close(fd)
+
+
+def _now():
+    return _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat()
+
+
+def _vdir(out_dir, slug):
+    return os.path.join(out_dir, ".versions", slug)
+
+
+def _ledger_path(out_dir, slug):
+    return os.path.join(out_dir, slug + ".versions.json")
+
+
+def _on_disk(out_dir, slug):
+    """{N: path} for each vN.html under .versions/<slug>/."""
+    try:
+        names = os.listdir(_vdir(out_dir, slug))
+    except OSError:
+        return {}
+    found = {}
+    for name in names:
+        m = VERSION_FILE.match(name)
+        if m:
+            found[int(m.group(1))] = os.path.join(_vdir(out_dir, slug), name)
+    return found
+
+
+def _entry_from_disk(out_dir, slug, n, path):
+    with open(path, "rb") as fh:
+        data = fh.read()
+    date = _dt.datetime.fromtimestamp(os.stat(path).st_mtime, _dt.timezone.utc).replace(microsecond=0).isoformat()
+    return {"v": n, "date": date, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+            "source": os.path.isdir(os.path.join(_vdir(out_dir, slug), "v%d.src" % n))}
+
+
+def _write_ledger(out_dir, slug, ledger):
+    isolate.replace_file(_ledger_path(out_dir, slug), json.dumps(ledger, indent=1).encode("utf-8"))
+
+
+def load_ledger(out_dir, slug, warnings):
+    """The slug's ledger as a dict; an unreadable one is moved to .bad (.bad.N when taken), rebuilt from the vN.html files on disk and written back. Call it under slug_lock."""
+    path = _ledger_path(out_dir, slug)
+    try:
+        with open(path, "rb") as fh:
+            ledger = json.loads(fh.read().decode("utf-8"))
+    except FileNotFoundError:
+        return {"slug": slug, "versions": []}
+    except (OSError, ValueError, RecursionError):
+        ledger = None
+    if isinstance(ledger, dict) and isinstance(ledger.setdefault("versions", []), list):
+        return ledger
+    bad, n = path + ".bad", 0
+    while os.path.lexists(bad):
+        n += 1
+        bad = "%s.bad.%d" % (path, n)
+    os.rename(path, bad)
+    ledger = {"slug": slug, "versions": [_entry_from_disk(out_dir, slug, v, p) for v, p in sorted(_on_disk(out_dir, slug).items())]}
+    _write_ledger(out_dir, slug, ledger)
+    warnings.append("%s was unreadable: moved to %s and rebuilt from the %d version files on disk" % (path, bad, len(ledger["versions"])))
+    return ledger
+
+
+def next_number(out_dir, slug, ledger):
+    """One above both the ledger's highest v and the highest vN.html on disk; 1 when there is none."""
+    known = [e.get("v") for e in ledger.get("versions", []) if isinstance(e, dict)]
+    known = [v for v in known if isinstance(v, int) and not isinstance(v, bool) and v > 0]
+    return max(known + list(_on_disk(out_dir, slug)) + [0]) + 1
+
+
+def stamp(doc, slug, version, date):
+    meta = f'<meta name="design-kit-artifact" content="{html.escape(slug)} v{version} {date}">'
+    doc = re.sub(r"<meta\s+name=\"design-kit-artifact\"[^>]*>\s*", "", doc, flags=re.I)
+    m = re.search(r"<head\b[^>]*>", doc, flags=re.I)
+    if m:
+        doc = doc[: m.end()] + "\n" + meta + doc[m.end():]
+    else:
+        doc = f"<!doctype html><html><head><meta charset=\"utf-8\">{meta}</head><body>{doc}</body></html>"
+    return with_stamp(doc, None)  # an artifact reads no tokens file: sha `none`, revision recorded
+
+
+def tokens_stamp(tokens_path):
+    """`<meta name="design-kit-tokens" content="<sha12> <gitshort|none>">` — the
+    tokens file this build actually read (first 12 hex of its sha256, or `none`)
+    and the repo revision, so a gallery can tell a page built against tokens
+    that have since moved. Reads the file bytes; never the git index."""
+    import hashlib
+    import subprocess
+    sha = "none"
+    if tokens_path and os.path.isfile(tokens_path):
+        with open(tokens_path, "rb") as fh:
+            sha = hashlib.sha256(fh.read()).hexdigest()[:12]
+    short = "none"
+    try:
+        r = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, timeout=5)
+        if r.returncode == 0 and r.stdout.strip():
+            short = r.stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return '<meta name="design-kit-tokens" content="%s %s">' % (sha, short)
+
+
+def with_stamp(page, tokens_path):
+    meta = tokens_stamp(tokens_path)
+    page = re.sub(r'<meta\s+name="design-kit-tokens"[^>]*>\s*', "", page, flags=re.I)
+    m = re.search(r"<head\b[^>]*>", page, flags=re.I)
+    return page[: m.end()] + "\n" + meta + page[m.end():] if m else page
+
+
+def add_version(out_dir, slug, doc, source, src_dir, warnings):
+    """Cuts version N of slug from doc (str), under the slug's lock: vN.html, then the artifact by one rename, then the ledger entry."""
+    with slug_lock(out_dir, slug, BUNDLE_WAIT_S):
+        ledger = load_ledger(out_dir, slug, warnings)
+        earlier = ledger.get("source")
+        if source and earlier and earlier != source:
+            warnings.append('slug "%s" already holds versions of %s; pass --name to keep them apart' % (slug, earlier))
+        if source:
+            ledger["source"] = source
+        n = next_number(out_dir, slug, ledger)
+        date = _now()
+        data = stamp(doc, slug, n, date).encode("utf-8")
+        version_path = os.path.join(_vdir(out_dir, slug), "v%d.html" % n)
+        os.makedirs(_vdir(out_dir, slug), exist_ok=True)
+        if os.path.lexists(version_path):
+            raise FileExistsError(version_path)
+        isolate.replace_file(version_path, data)
+        isolate.replace_file(os.path.join(out_dir, slug + ".html"), data)
+        ledger["versions"].append({"v": n, "date": date, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "source": False})
+        _write_ledger(out_dir, slug, ledger)
+    return {"version": n, "unchanged": False, "bytes": len(data), "source_copied": False}

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; --zip writes an archive; a Latin-1 file is refused with a position; an index page is named after its folder, and a slug whose ledger names another source warns.
+# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files; an index page is named after its folder, and a slug whose ledger names another source warns.
 # NOT PROVEN here: that dk bundle prints the report (dk.test.sh).
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -126,5 +126,88 @@ m.read_utf8 = lambda p: "<p>at the root</p>"
 m.main(["/index.html", "--out-dir", sys.argv[2]])
 PY
 [ "$(cd "$tmp/root" && echo *.html)" = index.html ] || { echo "FAIL: /index.html should keep the name index: $(cd "$tmp/root" && echo *.html)"; exit 1; }
+
+# a page title never names a slug: a retitled page stays its file's artifact, an index page its folder's
+t="$tmp/title"; mkdir -p "$t/deck"
+printf '<html><head><title>First</title></head><body>a</body></html>' > "$t/plain.html"
+printf '<html><head><title>Index Title</title></head><body>b</body></html>' > "$t/deck/index.html"
+$b "$t/plain.html" --out-dir "$t/out" >/dev/null
+printf '<html><head><title>Renamed Page</title></head><body>a2</body></html>' > "$t/plain.html"
+$b "$t/plain.html" --out-dir "$t/out" >/dev/null; $b "$t/deck/index.html" --out-dir "$t/out" >/dev/null
+[ "$(cd "$t/out" && echo *.html)" = "deck.html plain.html" ] && grep -q 'content="plain v2 ' "$t/out/plain.html" \
+  || { echo "FAIL: a page title named or renamed a slug: $(cd "$t/out" && echo *.html)"; exit 1; }
+echo "ok: a page title never sets or changes a slug"
+
+# two bundles of one slug at once: each waits for the slug's lock, reads its source once it holds it, and takes its own number
+r="$tmp/race"; mkdir -p "$r"; printf '<html><head></head><body>one</body></html>' > "$r/a.html"; cp "$r/a.html" "$r/b.html"
+$b "$r/a.html" --name race --out-dir "$r/out" >/dev/null
+hold() { # hold <seconds>: takes the slug's lock in another process and keeps it that long
+  rm -f "$r/held"
+  python3 -I -c 'import fcntl, os, sys, time
+fd = os.open(sys.argv[1], os.O_RDWR | os.O_CREAT, 0o600); fcntl.flock(fd, fcntl.LOCK_EX)
+open(sys.argv[2], "w").close(); time.sleep(float(sys.argv[3]))' "$r/out/.versions/race.lock" "$r/held" "$1" &
+  hp=$!
+  for _ in $(seq 50); do [ -e "$r/held" ] && return 0; sleep 0.1; done
+  echo "FAIL: the test could not take the slug's lock"; exit 1
+}
+hold 1.5
+$b "$r/a.html" --name race --out-dir "$r/out" >/dev/null 2>&1 & ap=$!
+$b "$r/b.html" --name race --out-dir "$r/out" >/dev/null 2>&1 & bp=$!
+sleep 0.5
+[ "$(cd "$r/out/.versions/race" && echo v*.html)" = v1.html ] || { echo "FAIL: a bundle did not wait for the slug's lock: $(cd "$r/out/.versions/race" && echo v*.html)"; exit 1; }
+printf '<html><head></head><body>A2</body></html>' > "$r/a.html"; printf '<html><head></head><body>B2</body></html>' > "$r/b.html"
+wait "$hp"; wait "$ap" && wait "$bp" || { echo "FAIL: a bundle that waited for the lock failed"; exit 1; }
+python3 -I - "$r/out" <<'PY' || { echo "FAIL: two bundles at once should take two numbers, each read after the lock, the artifact the newest"; exit 1; }
+import json, os, re, sys
+out = sys.argv[1]; d = json.load(open(os.path.join(out, "race.versions.json")))
+assert [e["v"] for e in d["versions"]] == [1, 2, 3], d
+body = lambda p: open(p, "rb").read()
+v2, v3 = (body(os.path.join(out, ".versions", "race", "v%d.html" % n)) for n in (2, 3))
+assert sorted(re.search(rb"<body>(.*?)</body>", v).group(1) for v in (v2, v3)) == [b"A2", b"B2"], (v2, v3)
+assert body(os.path.join(out, "race.html")) == v3
+PY
+echo "ok: two bundles at once wait for the slug's lock and take two numbers"
+
+# a lock held past the wait: the bundle names what runs and writes nothing
+hold 3; before="$(cat "$r/out/race.versions.json")"
+if o="$(DESIGN_KIT_LOCK_WAIT=0.3 $b "$r/a.html" --name race --out-dir "$r/out" 2>&1)"; then echo "FAIL: a bundle that could not take the lock exited 0"; exit 1; fi
+kill "$hp" 2>/dev/null || true; wait "$hp" 2>/dev/null || true
+case "$o" in *"another bundle or restore of race is running"*) ;; *) echo "FAIL: a busy lock should be named: $o"; exit 1 ;; esac
+[ "$(cat "$r/out/race.versions.json")" = "$before" ] && [ ! -e "$r/out/.versions/race/v4.html" ] || { echo "FAIL: a bundle that could not take the lock wrote"; exit 1; }
+echo "ok: a bundle that cannot take the slug's lock in time writes nothing"
+
+# numbering goes on above the ledger's highest and the highest vN.html on disk, and never rewrites a version file
+n="$tmp/num"; mkdir -p "$n/out/.versions/gap"; printf '<p>seven</p>' > "$n/out/.versions/gap/v7.html"
+printf '{"slug": "gap", "versions": [{"v": 1}, {"v": 2}]}' > "$n/out/gap.versions.json"
+printf '<html><head></head><body>g1</body></html>' > "$n/gap.html"
+num() { python3 -I -c 'import json, sys; print(json.load(sys.stdin)["version"])'; }
+[ "$($b "$n/gap.html" --out-dir "$n/out" --json | num)" = 8 ] && [ "$(cat "$n/out/.versions/gap/v7.html")" = '<p>seven</p>' ] \
+  || { echo "FAIL: the next number should be one above the highest vN.html on disk"; exit 1; }
+python3 -I -c 'import json, sys; p = sys.argv[1]; d = json.load(open(p)); d["versions"].append({"v": 12}); json.dump(d, open(p, "w"))' "$n/out/gap.versions.json"
+printf '<html><head></head><body>g2</body></html>' > "$n/gap.html"
+[ "$($b "$n/gap.html" --out-dir "$n/out" --json | num)" = 13 ] || { echo "FAIL: the next number should be one above the ledger's highest"; exit 1; }
+echo "ok: the next number is above the ledger and the files on disk"
+
+# an unreadable ledger is moved to .bad, then .bad.1, rebuilt from the version files on disk, and named; no version file is rewritten
+u="$tmp/unread"; mkdir -p "$u"
+for i in 1 2; do printf '<html><head></head><body>u%s</body></html>' "$i" > "$u/u.html"; $b "$u/u.html" --out-dir "$u/out" >/dev/null; done
+sums() { python3 -I -c 'import hashlib, sys; print([hashlib.sha256(open(p, "rb").read()).hexdigest() for p in sys.argv[1:]])' "$u/out/.versions/u/v1.html" "$u/out/.versions/u/v2.html"; }
+kept="$(sums)"; printf 'not json' > "$u/out/u.versions.json"
+printf '<html><head></head><body>u3</body></html>' > "$u/u.html"; o="$($b "$u/u.html" --out-dir "$u/out")"
+case "$o" in *"WARN: $u/out/u.versions.json was unreadable: moved to $u/out/u.versions.json.bad and rebuilt from the 2 version files on disk"*) ;; *) echo "FAIL: an unreadable ledger should be named with its .bad file: $o"; exit 1 ;; esac
+printf '[1' > "$u/out/u.versions.json"
+printf '<html><head></head><body>u4</body></html>' > "$u/u.html"; $b "$u/u.html" --out-dir "$u/out" >/dev/null
+[ "$(cat "$u/out/u.versions.json.bad")" = 'not json' ] && [ "$(cat "$u/out/u.versions.json.bad.1")" = '[1' ] && [ "$(sums)" = "$kept" ] \
+  || { echo "FAIL: a second unreadable ledger should go to .bad.1, the first stay in .bad, and v1 and v2 stay as they were"; exit 1; }
+python3 -I - "$u/out" <<'PY' || { echo "FAIL: the ledger rebuilt from disk should hold v1 to v3 as the files are, then v4"; exit 1; }
+import hashlib, json, os, re, sys
+out = sys.argv[1]; d = json.load(open(os.path.join(out, "u.versions.json")))
+assert [e["v"] for e in d["versions"]] == [1, 2, 3, 4], d
+for e in d["versions"]:
+    data = open(os.path.join(out, ".versions", "u", "v%d.html" % e["v"]), "rb").read()
+    assert (e["bytes"], e["sha256"], e["source"]) == (len(data), hashlib.sha256(data).hexdigest(), False), e
+    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00", e["date"]), e
+PY
+echo "ok: an unreadable ledger moves to .bad and is rebuilt from the version files on disk"
 
 echo "PASS artifact-bundle.test.sh"
