@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""versions.py — the one writer of an artifact's versions: the ledger artifacts/<slug>.versions.json and artifacts/.versions/<slug>/vN.html, each new number one above the ledger's highest and the highest vN.html on disk, taken under artifacts/.versions/<slug>.lock (a bundle waits 10 s, DESIGN_KIT_LOCK_WAIT lowers it), the artifact written by one rename, an unreadable ledger moved to .bad (.bad.N) and rebuilt from the files on disk; a bundle equal to the newest version once both lose their design-kit-artifact and design-kit-tokens metas adds none; an input under artifacts/.src/<slug>/ keeps that folder as vN.src/ (10 MB at most, DESIGN_KIT_SRC_CAP lowers it), copied to a temp name and renamed in, links copied as links.
+"""versions.py — the one writer of an artifact's versions, and their read-only list (list_versions: no lock, no write): the ledger artifacts/<slug>.versions.json and artifacts/.versions/<slug>/vN.html, each new number one above the ledger's highest and the highest vN.html on disk, taken under artifacts/.versions/<slug>.lock (a bundle waits 10 s, DESIGN_KIT_LOCK_WAIT lowers it), the artifact written by one rename, an unreadable ledger moved to .bad (.bad.N) and rebuilt from the files on disk; a bundle equal to the newest version once both lose their design-kit-artifact and design-kit-tokens metas adds none; an input under artifacts/.src/<slug>/ keeps that folder as vN.src/ (10 MB at most, DESIGN_KIT_SRC_CAP lowers it), copied to a temp name and renamed in, links copied as links.
 Misses: a writer that skips the lock; a host without fcntl, or a lock file that cannot be opened, goes on unlocked; a crash between the version file and the ledger leaves vN.html with no entry and the artifact behind until a bundle equal to vN puts both back (a changed one numbers above it); the lock is re-entrant within one thread only; a source copy holds .src/<slug>/ only, never the files a page loads from elsewhere; a copy that fails is named and skipped, the version still cut.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/versions.py
 """
@@ -390,11 +390,50 @@ def cut(out_dir, slug, session_id, warnings):
     return {"version": r["version"], "unchanged": r["unchanged"]}
 
 
+def list_versions(out_dir, slug, before=None, limit=20):
+    """The slug's versions below before, newest first, at most limit, read from its ledger, or from the vN.html files on disk when the ledger does not parse or is a link; the ledger is left as it is."""
+    try:
+        fd = os.open(_ledger_path(out_dir, slug), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except FileNotFoundError:
+        entries = []
+    except OSError:
+        entries = None
+    else:
+        try:
+            with os.fdopen(fd, "rb") as fh:
+                ledger = json.loads(fh.read().decode("utf-8"))
+        except (OSError, ValueError, RecursionError):
+            ledger = None
+        entries = ledger.get("versions", []) if isinstance(ledger, dict) else None
+        entries = entries if isinstance(entries, list) else None
+    if entries is None:
+        entries = [_entry_from_disk(out_dir, slug, v, p) for v, p in sorted(_on_disk(out_dir, slug).items())]
+    known = {}
+    for e in entries:
+        v = e.get("v") if isinstance(e, dict) else None
+        if isinstance(v, int) and not isinstance(v, bool) and v > 0 and v not in known:
+            size = e.get("bytes")
+            known[v] = {"v": v, "date": e.get("date") if isinstance(e.get("date"), str) else "", "bytes": size if isinstance(size, int) and not isinstance(size, bool) else 0,
+                        "source": e.get("source") is True}
+    below = [v for v in sorted(known, reverse=True) if before is None or v < before]
+    return {"slug": slug, "newest": max(known, default=0), "changed": os.path.lexists(mark_path(out_dir, slug)),
+            "versions": [known[v] for v in below[:limit]], "older": len(below) > limit}
+
+
+def _slug(slug):
+    if not re.fullmatch(r"[a-z0-9-]+", slug):
+        raise ValueError("not a slug: %r" % slug)
+    return slug
+
+
+def _cli_list(a):
+    print(json.dumps(list_versions(a.out_dir, _slug(a.slug), a.before), indent=1))
+    return 0
+
+
 def _cli_cut(a):
-    if not re.fullmatch(r"[a-z0-9-]+", a.slug):
-        raise ValueError("not a slug: %r" % a.slug)
     warnings = []
-    r = cut(a.out_dir, a.slug, a.session, warnings)
+    r = cut(a.out_dir, _slug(a.slug), a.session, warnings)
     print(json.dumps(r if r is not None else {"cut": False}))
     for w in warnings:
         print("WARN: %s" % w, file=sys.stderr)
@@ -410,6 +449,11 @@ def main(argv=None):
     p.add_argument("slug")
     p.add_argument("--session")
     p.set_defaults(run=_cli_cut)
+    p = sub.add_parser("list")
+    p.add_argument("out_dir")
+    p.add_argument("slug")
+    p.add_argument("--before", type=int)
+    p.set_defaults(run=_cli_list)
     a = ap.parse_args(argv)
     try:
         return a.run(a)

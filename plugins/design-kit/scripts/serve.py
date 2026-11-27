@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """design-kit preview server — one localhost URL for every design-kit surface.
 
-Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams that speak once a burst of changes was quiet 300 ms (a page's: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line for each page that moved, that card alone refreshed where it stands, and a flow line when the workshop strip changed, that strip alone redrawn), and three loopback write routes. Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a LAN peer without the key, a service worker's script.
+Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), an artifact's versions (/_versions.json) and each version read-only at ?v=N, the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams that speak once a burst of changes was quiet 300 ms (a page's: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line for each page that moved, that card alone refreshed where it stands, and a flow line when the workshop strip changed, that strip alone redrawn), and three loopback write routes. Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a LAN peer without the key, a service worker's script.
 Misses: whoever holds the keyed URL, or a page's content URL, reads what it opens, over plain HTTP; a hard link to a never-served file; a raw page opened by hand (?static=1) has no viewer around it, and the gallery at ?static=1 or in a headless browser no give-back; a host without fcntl writes unlocked; writes 200 ms or more apart may be told as two bursts; a file a page loads from outside its own folder (a review's shots/) refreshes neither its viewer nor its card. The rest: rationale/design-kit-threat-model.md.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/serve.py
 """
@@ -88,6 +88,9 @@ def _read_beside(name):
 
 isolate = _beside("isolate")
 picks = _beside("picks")
+versions = _beside("versions")
+ARTIFACT_PAGE = re.compile(r"artifacts/([a-z0-9-]+)\.html")
+VERSION_N = re.compile(r"[1-9][0-9]{0,8}")
 FRAME_TAG = b"<script data-design-kit-frame>" + _read_beside("frame.js") + b"</script>"
 CONTENT, PAGE_EXT = isolate.CONTENT, isolate.PAGE_EXT  # render-check.py reads both from here
 FRAME_WAIT_S = 0.05
@@ -329,11 +332,12 @@ def _parts(path):
 
 
 def opened(path):
-    """(segment, mode, page, docroot-relative parts asked for) of a /_c/ path whose segment this server signed, else None."""
+    """(segment, mode, page, version or None for the live page, docroot-relative parts asked for) of a /_c/ path whose segment this server signed, else None."""
     if not path.startswith(CONTENT):
         return None
     seg, _, rest = path[len(CONTENT):].partition("/")
     signed = isolate.open_segment(seg)
+    signed = signed + (None,) if signed else isolate.open_version(seg)
     return signed and (seg,) + signed + (_parts(rest),)
 
 
@@ -375,7 +379,7 @@ def _servable(parts):
     if any(p.startswith(".") for p in parts) or parts[0].lower() in PRIVATE_DIRS:
         return False
     name = parts[-1].lower()
-    return name not in IGNORED and not name.endswith(".versions.json")
+    return name not in IGNORED and not re.search(r"\.versions\.json(\.bad(\.[0-9]+)?)?$", name)
 
 
 def _real_parts(root, full):
@@ -666,15 +670,27 @@ def _gallery_html(pages, live=True, root=None):
     return "".join(parts)
 
 
-def _viewer_html(page, title, local):
-    """The viewer's document for a page; a peer that may not write (local false) is shown Gallery and the title alone."""
+def _viewer_html(page, title, local, v=None, newest=None):
+    """The viewer's document for a page, or for its version v of newest; a peer that may not write (local false) is shown Gallery and the title alone."""
     page, title = html.escape(page), html.escape(title)
+    marks = "" if v is None else ' data-v="%d" data-newest="%d"' % (v, newest)
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-        f'<title>{title}</title><link rel="icon" href="data:,"><link rel="stylesheet" href="{isolate.VIEWER_CSS}"></head><body data-page="{page}" data-version="{SERVER_VERSION}" data-rules="{html.escape(RULES)}">'
+        f'<title>{title}</title><link rel="icon" href="data:,"><link rel="stylesheet" href="{isolate.VIEWER_CSS}"></head><body data-page="{page}" data-version="{SERVER_VERSION}"{marks} data-rules="{html.escape(RULES)}">'
         f'<header id="bar"><a href="{GALLERY}">Gallery</a><h1 id="title">{title}</h1><span id="chip"></span>'
         f'<button type="button" id="network" hidden>Network</button><button type="button" id="notes"{"" if local else " hidden"}>Notes</button></header>'
         f'<div id="strips" aria-live="polite"></div><div id="drawer" hidden></div><main id="frame"></main><script src="{isolate.VIEWER_JS}"></script></body></html>'
+    )
+
+
+def _missing_html(page, n):
+    """The viewer's document for a version n the artifact page does not have: no frame and no script."""
+    slug = ARTIFACT_PAGE.fullmatch(page).group(1)
+    return (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+        f'<title>Version {n} of {slug}</title><link rel="icon" href="data:,"><link rel="stylesheet" href="{isolate.VIEWER_CSS}"></head><body data-page="{html.escape(page)}" data-v="{n}">'
+        f'<header id="bar"><a href="{GALLERY}">Gallery</a><h1 id="title">{slug}</h1></header><main id="frame"><div class="stopped"><p>Version {n} of {slug} does not exist</p>'
+        f'<div><a href="/{quote(page)}">Back to live</a></div></div></main></body></html>'
     )
 
 
@@ -777,30 +793,51 @@ class Handler(SimpleHTTPRequestHandler):
             return None
         page = "/".join(parts)
         if self._page_file(page):
+            v = parse_qs(query, keep_blank_values=True).get("v") if ARTIFACT_PAGE.fullmatch(page) else None
+            newest, drop = None, ("key", "static")
+            if v is not None:
+                if len(v) != 1 or not VERSION_N.fullmatch(v[0]):
+                    self.send_error(HTTPStatus.BAD_REQUEST, "v must be the number of a version of this artifact")
+                    return None
+                v = int(v[0])
+                found = self._version(page, v)
+                if not found:
+                    return self._control_document(_missing_html(page, v), isolate.viewer_policy(self.headers["Host"]), HTTPStatus.NOT_FOUND)
+                newest, full = found
+                drop += ("v",)
             if self.client_address[0] in LOOPBACK and self.headers.get("Sec-Fetch-Site") in (None, "none") and self._wants_raw(query):
-                return self._empty(HTTPStatus.SEE_OTHER, ("Location", without_key(isolate.content_url(page, "s"), query, ("key", "static"))))
-            text = _viewer_html(page, _title_of(full) or parts[-1], not self._not_local("approvals"))
+                return self._empty(HTTPStatus.SEE_OTHER, ("Location", without_key(isolate.content_url(page, "s", version=v), query, drop)))
+            text = _viewer_html(page, _title_of(full) or parts[-1], not self._not_local("approvals"), v, newest)
             return self._control_document(text, isolate.viewer_policy(self.headers["Host"]))
         if isolate.scriptable(self.guess_type(full)):
             self._csp = isolate.XML_POLICY
         return super().send_head()
 
     def _content(self):
-        """GET and HEAD under /_c/: the page its segment signs, with the client injected, or a file that page may load, under the page's policy."""
+        """GET and HEAD under /_c/: the page its segment signs, with the client injected, or a file that page may load, under the page's policy; or, under a version's segment, that version alone."""
         path, query = split_target(self.path)
         signed = opened(path)
         if not signed:
             return self._empty(HTTPStatus.NOT_FOUND)
-        seg, mode, page, parts = signed
+        seg, mode, page, version, parts = signed
         if mode == "f" and self.headers.get("Sec-Fetch-Dest") == "document":
-            return self._empty(HTTPStatus.SEE_OTHER, ("Location", without_key("/" + quote(page), query)))
-        full, own = os.path.join(self.root, *parts), "/".join(parts) == page
-        real = _real_parts(self.root, full)
-        if not (real and _servable(parts) and os.path.isfile(full) and (own or isolate.may_load(page, parts) and isolate.may_load(page, real))):
-            self._cors = isolate.may_load(page, parts)  # so a page looking for a file it may load reads the 404
-            return self._empty(HTTPStatus.NOT_FOUND)
+            if version is None:
+                return self._empty(HTTPStatus.SEE_OTHER, ("Location", without_key("/" + quote(page), query)))
+            to = without_key("/" + quote(page), query, ("key", "v"))
+            return self._empty(HTTPStatus.SEE_OTHER, ("Location", to + ("&" if "?" in to else "?") + "v=%d" % version))
+        if version is None:
+            full, own, opener = os.path.join(self.root, *parts), "/".join(parts) == page, None
+            real = _real_parts(self.root, full)
+            if not (real and _servable(parts) and os.path.isfile(full) and (own or isolate.may_load(page, parts) and isolate.may_load(page, real))):
+                self._cors = isolate.may_load(page, parts)  # so a page looking for a file it may load reads the 404
+                return self._empty(HTTPStatus.NOT_FOUND)
+        else:
+            found = "/".join(parts) == page and self._version(page, version)
+            if not found:
+                return self._empty(HTTPStatus.NOT_FOUND)
+            full, own, opener = found[1], True, isolate.nofollow
         try:
-            fh = open(full, "rb")
+            fh = open(full, "rb", opener=opener)
         except OSError:
             return self._empty(HTTPStatus.NOT_FOUND)
         self._cors = True
@@ -827,26 +864,60 @@ class Handler(SimpleHTTPRequestHandler):
             return None
         return full if os.path.isfile(full) and _real_parts(self.root, full) else None
 
-    def _page(self, page):
-        """GET /_page: what the viewer needs to frame a page; the hosts, and leave to change anything, only where a write route would take the post."""
+    def _version(self, page, n):
+        """(newest, path) of version n of the artifact page when its ledger lists n and its file is a plain file in the docroot, else None."""
+        found = ARTIFACT_PAGE.fullmatch(page)
+        if not found:
+            return None
+        out = os.path.join(self.root, "artifacts")
+        listing = versions.list_versions(out, found.group(1), before=n + 1, limit=1)
+        path = os.path.join(out, ".versions", found.group(1), "v%d.html" % n)
+        if [e["v"] for e in listing["versions"]] != [n] or os.path.islink(path) or not os.path.isfile(path) or not isolate.inside(self.root, path):
+            return None
+        return listing["newest"], path
+
+    def _page(self, page, v=None):
+        """GET /_page: what the viewer needs to frame a page, or its version v; the hosts, and leave to change anything, only where a write route would take the post."""
         if self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin" or self._foreign():
             return self._reject(HTTPStatus.FORBIDDEN, "a page's content address is given to this preview's own pages only")
         full = self._page_file(page)
         if not full:
             return self._reject(HTTPStatus.NOT_FOUND, "no such page")
+        more = {}
+        if v is not None:
+            if not (ARTIFACT_PAGE.fullmatch(page) and VERSION_N.fullmatch(v)):
+                return self._reject(HTTPStatus.BAD_REQUEST, "v must be the number of a version of an artifact")
+            found = self._version(page, int(v))
+            if not found:
+                return self._reject(HTTPStatus.NOT_FOUND, "no such version")
+            full, more = found[1], {"v": int(v), "newest": found[0]}
         local = not self._not_local("approvals")
         hosts, error = isolate.read_allow(self.root) if local else ({}, None)
-        self._json({
+        self._json(dict({
             "page": page,
-            "title": _title_of(full) or os.path.basename(full),
-            "src": isolate.content_url(page, "f"),
+            "title": _title_of(full) or os.path.basename(page),
+            "src": isolate.content_url(page, "f", version=more.get("v")),
             "project": self._project(),
             "hosts": hosts.get(page, []),
             "hosts_error": error,
             "writable": local,
             "version": SERVER_VERSION,
             "local": "http://127.0.0.1:%d/%s" % (self.server.server_port, quote(page)),
-        })
+        }, **more))
+
+    def _versions(self, query):
+        """GET /_versions.json: an artifact's versions, newest first, and whether this peer may restore one."""
+        if self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin" or self._foreign():
+            return self._reject(HTTPStatus.FORBIDDEN, "an artifact's versions are given to this preview's own pages only")
+        asked = parse_qs(query, keep_blank_values=True)
+        page, before = asked.get("page", []), asked.get("before")
+        found = len(page) == 1 and ARTIFACT_PAGE.fullmatch(page[0])
+        if not found or before is not None and not (len(before) == 1 and VERSION_N.fullmatch(before[0])):
+            return self._reject(HTTPStatus.BAD_REQUEST, "page must be artifacts/<slug>.html with a slug of a-z, 0-9 and -, and before a positive integer")
+        if not self._page_file(page[0]):
+            return self._reject(HTTPStatus.NOT_FOUND, "no such artifact")
+        listing = versions.list_versions(os.path.join(self.root, "artifacts"), found.group(1), int(before[0]) if before else None)
+        self._json(dict(listing, restore=self._not_local("restores") is None))
 
     def do_GET(self):
         if not self._gate():
@@ -855,7 +926,9 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/_events":
             return self._events((parse_qs(query, keep_blank_values=True).get("page") or [None])[0])
         if path == "/_page":
-            return self._page((parse_qs(query).get("page") or [""])[0])
+            return self._page((parse_qs(query).get("page") or [""])[0], (parse_qs(query, keep_blank_values=True).get("v") or [None])[0])
+        if path == "/_versions.json":
+            return self._versions(query)
         if path == "/_index.json":
             return self._json(_walk_pages(self.root))
         if path == "/_notes":
@@ -1027,14 +1100,14 @@ class Handler(SimpleHTTPRequestHandler):
     def _json(self, obj):
         self._bytes(json.dumps(obj, indent=1).encode(), "application/json")
 
-    def _control_document(self, text, policy):
+    def _control_document(self, text, policy, status=HTTPStatus.OK):
         """The head of the gallery or of a viewer, and its body to copy."""
         body, self._csp = text.encode(), policy
-        self._head(len(body), "text/html; charset=utf-8", ("Cross-Origin-Opener-Policy", "same-origin"))
+        self._head(len(body), "text/html; charset=utf-8", ("Cross-Origin-Opener-Policy", "same-origin"), status=status)
         return io.BytesIO(body)
 
-    def _head(self, length, ctype, *headers):
-        self.send_response(HTTPStatus.OK)
+    def _head(self, length, ctype, *headers, status=HTTPStatus.OK):
+        self.send_response(status)
         for name, value in headers + (("Content-Type", ctype), ("Content-Length", str(length)), ("Cache-Control", "no-store")):
             self.send_header(name, value)
         self.end_headers()

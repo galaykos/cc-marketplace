@@ -1,4 +1,4 @@
-"""isolate.py - what keeps a page from acting as the user, for serve.py: what the control origin must not answer (host_ok, inside, scriptable, COMMON), what a page is (is_page), its signed content URL (segment, open_segment), the files it may load (may_load), its policy and the viewer's and gallery's, where the in-frame client goes (inject), and .allow.json, the hosts the user approved, each checked again at read. Imported by path, imports nothing from serve.py.
+"""isolate.py - what keeps a page from acting as the user, for serve.py: what the control origin must not answer (host_ok, inside, scriptable, COMMON), what a page is (is_page), its signed content URL (segment, open_segment, open_version: a page's, or one version's of an artifact), the files it may load (may_load), its policy and the viewer's and gallery's, where the in-frame client goes (inject), and .allow.json, the hosts the user approved, each checked again at read. Imported by path, imports nothing from serve.py.
 Misses: a symlink swapped between inside() and the open; text/html that is not .html or .htm (.shtml) is not scriptable() here; may_load sees path parts only, so state files, auth/ and symlinks stay with _servable and inside; a public name that resolves to a private address is an allowed host; a policy at a bracketed IPv6 Host matches nothing, since a CSP source cannot hold one; a UTF-16 page gets the client first and reads as garbage.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/isolate.py
 """
@@ -25,6 +25,7 @@ VIEWER_JS, VIEWER_CSS = "/_viewer.js", "/_viewer.css"
 SANDBOX = "allow-scripts allow-forms allow-modals allow-downloads"
 SUFFIX = {"f": "", "s": ".s"}  # framed, static
 SEGMENT = re.compile(r"[A-Za-z0-9_-]{22}\.([A-Za-z0-9_-]+)(\.s)?")
+VERSIONED = re.compile(r"[A-Za-z0-9_-]{22}\.([A-Za-z0-9_-]+)\.v([1-9][0-9]{0,8})(\.s)?")
 PAGE_EXT = (".html", ".htm")
 IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif")
 # (the page's first path part or None for any, its fewest parts, folders or none for its own, file endings): a page follows the first that fits it, one that fits none loads no server file.
@@ -100,15 +101,16 @@ def _b64url(raw):
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
 
 
-def segment(page, mode):
-    """The signed first part of page's content URL; mode is "f" (framed) or "s" (static)."""
+def segment(page, mode, version=None):
+    """The signed first part of page's content URL, or of its version N's (an int from 1); mode is "f" (framed) or "s" (static)."""
     name = page.encode("utf-8")
-    token = _b64url(hmac.new(SECRET, mode.encode("ascii") + b"\0" + name, hashlib.sha256).digest())[:22]
-    return token + "." + _b64url(name) + SUFFIX[mode]
+    signed = mode.encode("ascii") + b"\0" + name if version is None else b"v" + mode.encode("ascii") + b"\0" + b"%d" % version + b"\0" + name
+    token = _b64url(hmac.new(SECRET, signed, hashlib.sha256).digest())[:22]
+    return token + "." + _b64url(name) + ("" if version is None else ".v%d" % version) + SUFFIX[mode]
 
 
-def content_url(page, mode):
-    return "%s%s/%s" % (CONTENT, segment(page, mode), quote(page))
+def content_url(page, mode, version=None):
+    return "%s%s/%s" % (CONTENT, segment(page, mode, version), quote(page))
 
 
 def open_segment(seg):
@@ -122,6 +124,19 @@ def open_segment(seg):
     except ValueError:
         return None
     return (mode, page) if hmac.compare_digest(segment(page, mode), seg) else None
+
+
+def open_version(seg):
+    """(mode, page, N) when seg is exactly what segment makes for that version of page in this process, else None."""
+    form = VERSIONED.fullmatch(seg)
+    if not form:
+        return None
+    name, n, mode = form.group(1), int(form.group(2)), "s" if form.group(3) else "f"
+    try:
+        page = base64.urlsafe_b64decode(name + "=" * (-len(name) % 4)).decode("utf-8")
+    except ValueError:
+        return None
+    return (mode, page, n) if hmac.compare_digest(segment(page, mode, n), seg) else None
 
 
 def _folders(page):
