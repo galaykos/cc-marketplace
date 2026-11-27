@@ -1,11 +1,11 @@
-// frame.js — first in every page under /_c/: stands in for localStorage and sessionStorage (one 256 KB between them), an image's src and a POST to /_decision; framed, sends the viewer what its bridge takes and, asked at a save, the JSON of the page's own dkSnapshot() (at most 64 KB, made in 200 ms), which seeds its next frame's dkRestored, with its sessionStorage, which seeds that frame's.
+// frame.js — first in every page under /_c/: stands in for localStorage and sessionStorage (one 256 KB between them), an image's src and a POST to /_decision; framed, sends the viewer what its bridge takes and, asked at a save, the JSON of the page's own dkSnapshot() (at most 64 KB, made in 200 ms), which seeds its next frame's dkRestored, with its sessionStorage, which seeds that frame's; a version's frame keeps its storage writes to itself and loses them at its reload.
 // Misses: a page can undo or imitate all of it (the viewer is the boundary); window.open, navigation by script; img in markup, iframes, closed shadow roots; a write as the page unloads, or in the last 100 ms before the viewer drops the frame unpinged; a dkSnapshot that never returns, which blocks its own reload.
 // Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/frame.js
 (function () {
   if (window.__designKitFrame) return; window.__designKitFrame = true;
   const at = /^(\/_c\/[\w-]{22}\.[\w-]+(\.v[1-9]\d{0,8})?(\.s)?)\//.exec(location.pathname);
   if (!at) return;
-  const own = at[1], framed = !at[3], viewer = parent, home = location.origin;
+  const own = at[1], framed = !at[3], throwaway = !!at[2], viewer = parent, home = location.origin;
   if (framed && viewer === window) {
     stop(); // ends the parser: no page script runs
     return location.replace(home + location.pathname.slice(own.length) + location.search + location.hash);
@@ -65,7 +65,7 @@
     if (cleared) send('store', { clear: true });
     if (waiting.size) send('store', { items: [...waiting] });
     cleared = false; waiting.clear();
-    if (leaving) window.name = JSON.stringify({ dk: 1, store: Object.fromEntries(saved) }); // seeds the page's own reload
+    if (leaving && !throwaway) window.name = JSON.stringify({ dk: 1, store: Object.fromEntries(saved) }); // seeds the page's own reload
     if (told !== location.hash) {
       told = location.hash;
       if (hash()) send('hash', { hash: hash() });
@@ -74,6 +74,7 @@
   function soon() { if (leaving) flush(); else if (!timer) timer = later(flush, 100); }
   const stand = (name, value) => Object.defineProperty(window, name, { get: () => value });
   stand('localStorage', storage(saved, (k, v) => {
+    if (throwaway) return;
     if (k === undefined) { waiting.clear(); cleared = true; } else waiting.set(k, v);
     soon();
   }, budget));

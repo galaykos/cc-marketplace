@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
+# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
 # Misses: a hostile page (attack.test.sh), a gallery thumbnail's page taking the focus by itself, which Chrome refuses (the case's own script, run in the gallery, makes the take), what an allowed host's file does, a real second device, what a screen reader says, a page behind an open alert() or print dialog, a page that never stops computing, browsers outside Chromium; a window that really loses and gets the focus, but for a tab in front of it (document.hasFocus is faked, and the viewer kept from hearing of a lost one); a scroll by a scrollbar, which headless Chrome hides.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -2802,6 +2802,54 @@ def versions(b):
     finally:
         unversioned(slug)
 
+def read_only(b):
+    forget()
+    forget("notes.jsonl")
+    name = "artifacts/kept.html"
+    url = server.url + "/" + name
+    try:
+        versioned("kept", 2)
+        tab = visit(b, url)
+        tab.frame().evaluate("localStorage.setItem('k', 'live'); 1")
+        tab.wait("Object.keys(localStorage).some((k) => k.endsWith(':%s:k'))" % name, 3)
+        tab.evaluate("localStorage.setItem('design-kit:/%s', 'old'); 1" % name)  # a 0.19.3 board key, which only the live page moves in
+        before = entries(tab, name)
+        tab = visit(b, url + "?v=1")
+        f = tab.frame()
+        read = f.evaluate("localStorage.getItem('k')")
+        f.evaluate("localStorage.setItem('k', 'x'); localStorage.setItem('n', 'new'); parent." + POST % "{ dk: 1, t: 'store', items: [['k', 'forged'], ['n', 'forged']] }" + "1")
+        time.sleep(2.5)
+        after = entries(tab, name)
+        tab = visit(b, url)
+        eq("a version frame reads a copy of the page's storage, and what it writes there is dropped",
+           lambda: [read, after == before, tab.frame().evaluate("[localStorage.getItem('k'), localStorage.getItem('n')]")], ["live", True, ["live", None]])
+        tab = visit(b, url + "?v=1")
+        f = tab.frame()
+        for one in (ANCHOR, "{ dk: 1, t: 'key', name: 'notes' }", "{ dk: 1, t: 'blocked', host: '%s', kind: 'script' }" % CDN, "{ dk: 1, t: 'pick', picked: 1, knobs: {}, text: {} }"):
+            f.evaluate("parent." + POST % one + "1")
+        tab.evaluate("document.querySelector('iframe').focus(); 1")
+        tab.key("Alt+n")
+        eq("a version view sends no note, pick or Allow, and shows no Notes or Network",
+           lambda: [(time.sleep(PACE), tab.evaluate("[%s, document.querySelectorAll('textarea, [data-consent], [data-host]').length, %s, %s, document.querySelector('#drawer').hidden]" % (STRIPS, SHOWN % "#notes", SHOWN % "#network")))[1], noted(), recorded()],
+           [[[], 0, False, False, True], [], []])
+        allow = os.path.join(ROOT, ".allow.json")
+        def kept_allow():
+            with contextlib.suppress(FileNotFoundError), open(allow, "rb") as fh:
+                return fh.read()
+        def sent(route, header, body):
+            con = http.client.HTTPConnection("127.0.0.1", server.port, timeout=5)
+            con.request("POST", route, json.dumps(body), {"Content-Type": "application/json", header: "1", "X-Design-Kit-View": "1"})
+            r = con.getresponse()
+            return r.status, json.loads(r.read()).get("error")
+        was = kept_allow()
+        eq("the server refuses a note, a pick and an approval sent from a version view",
+           lambda: [[sent("/_note", "X-Design-Kit-Note", {"cid": "000000000000000a", "page": "/" + name, "text": "from a version"}),
+                     sent("/_decision", "X-Design-Kit-Decision", {"cid": "000000000000000b", "board": "kept.html", "picked": 1}),
+                     sent("/_allow", "X-Design-Kit-Allow", {"page": name, "host": CDN, "allow": True})], noted(), recorded(), kept_allow() == was],
+           [[(403, "a version is read-only: nothing was recorded")] * 3, [], [], True])
+    finally:
+        unversioned("kept")
+
 def lan(b):
     if not LAN:
         print("SKIP: no non-loopback address — the LAN viewer ran at a faked peer address only")
@@ -3315,7 +3363,7 @@ server = Server(ROOT)
 server.start()
 try:
     with browser_lib.browser(2000) as b:
-        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, lan, gallery, cards, thumbnails, worker, far, rekeyed)
+        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, read_only, lan, gallery, cards, thumbnails, worker, far, rekeyed)
     browser_lib.check.NO_NETWORK.append("--enable-gpu-benchmarking")  # point()'s
     with browser_lib.browser(600) as b:
         run(b, steals)
