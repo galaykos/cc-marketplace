@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its one card refreshed in place at a save and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
+# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its one card refreshed in place at a save and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
 # Misses: a hostile page (attack.test.sh), a gallery thumbnail's page taking the focus by itself, which Chrome refuses (the case's own script, run in the gallery, makes the take), what an allowed host's file does, a real second device, what a screen reader says, a page behind an open alert() or print dialog, a page that never stops computing, browsers outside Chromium; a window that really loses and gets the focus, but for a tab in front of it (document.hasFocus is faked, and the viewer kept from hearing of a lost one); a scroll by a scrollbar, which headless Chrome hides.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -250,6 +250,77 @@ def reload(b):
     eq("a frame that left is not one that does not answer", lambda: (tab.wait("!document.querySelector('iframe')"), time.sleep(1.4), tab.evaluate(STRIPS))[2], [])
     again(b, tab, "window.mute = true")
     eq("a frame that never starts is", lambda: tab.wait(STRIPS + ".length", 3), 1)
+
+# a page that hands its state over: what it got, read by its first script, and what its hook hands the next frame
+SNAP = "<script>window.got = 'dkRestored' in window ? dkRestored : 'none'; window.dkSnapshot = () => ({ n: (got.n || 0) + 1 })</script>"
+DROPPED = {
+    "throws": "() => { throw new Error('no') }",
+    "returns a Promise": "() => Promise.resolve({ n: 1 })",
+    "makes no JSON": "() => () => 1",
+    "passes 64 KB": "() => 'x'.repeat(65535)",
+    "passes 200 ms": "() => { const t = performance.now(); while (performance.now() - t < 250); return { n: 1 }; }",
+    "forges an answer that is not JSON": "() => { parent.postMessage({ dk: 1, t: 'snapshot', text: '{not json' }, '*'); throw 0; }",
+    "forges one over 64 KB": "() => { parent.postMessage({ dk: 1, t: 'snapshot', text: JSON.stringify('x'.repeat(65535)) }, '*'); throw 0; }",
+}
+# /_page names another project once moved is set, as when another server took the address between a save and its read
+MOVED_PAGE = "{ const real = fetch; window.fetch = (at, ...more) => (String(at).startsWith('/_page') && window.moved ? real(at, ...more).then(async (r) => Response.json({ ...(await r.json()), project: 'moved' })) : real(at, ...more)); }"
+# when the page's stream last spoke
+SPOKE = "window.spoke = 0; { const real = EventSource; window.EventSource = class extends real { constructor(...at) { super(...at); this.addEventListener('message', () => { spoke = performance.now(); }); } }; }"
+
+def snapshots(b):
+    name, to = "artifacts/snap.html", "artifacts/snap-to.html"
+    save = lambda: page(name, head=SNAP, body='<a id="to" href="/%s">to</a>' % to)
+    save()
+    page(to, head=SNAP)
+    tab = visit(b, server.url + "/" + name)
+    eq("a save hands the page what its dkSnapshot returned, as dkRestored before its own scripts run, each save the latest (spec 4)",
+       lambda: [tab.frame().evaluate("got"), reframed(tab, save).evaluate("got"), reframed(tab, save).evaluate("got")], ["none", {"n": 1}, {"n": 2}])
+    hashed = reframed(tab, lambda: tab.evaluate("location.hash = '#/x'; 1")).evaluate("got")
+    tab.frame().evaluate("location.reload(); 1")
+    time.sleep(0.5)
+    eq("it is read once: a hash typed into the address and the page's own reload, with no save, have none (spec 4)", lambda: [hashed, tab.frame().wait("window.got")], ["none", "none"])
+    dropped = {}
+    for what, hook in DROPPED.items():
+        tab.frame().evaluate("window.dkSnapshot = %s; 1" % hook)
+        dropped[what] = reframed(tab, save).evaluate("got")
+    eq("a dkSnapshot that throws, returns a Promise, makes no JSON, passes 64 KB or 200 ms, or a forged answer of the page's, leaves its next frame no dkRestored (spec 5)", dropped, dict.fromkeys(DROPPED, "none"))
+    tab.frame().evaluate("window.dkSnapshot = () => 'x'.repeat(65534); 1")
+    eq("a dkSnapshot of 64 KB to the character is handed over (spec 5)", lambda: reframed(tab, save).evaluate("got === 'x'.repeat(65534)"), True)
+    tab = quick(b, tab)
+    reframed(tab, save)  # its frame now holds a hook with something to hand over
+    tab.evaluate("window.deaf = true")
+    tab.wait(STRIPS + ".length", 3)
+    tab.evaluate("document.querySelector('#strips button').focus(); 1")
+    reloaded = reframed(tab, lambda: tab.key("Enter")).evaluate("got")
+    tab.evaluate("window.deaf = false")
+    tab = visit(b, server.url + "/" + name)
+    f = reframed(tab, save)
+    fitted(tab, f)
+    tab.click(*f.at("#to"))
+    linked = (tab.wait("document.body.dataset.page === '%s'" % to, 8), tab.frame().evaluate("got"))[1]
+    second = os.path.join(os.path.dirname(ROOT), "snap-second")
+    os.makedirs(os.path.join(second, "artifacts"), exist_ok=True)
+    with open(os.path.join(second, name), "w") as fh:
+        fh.write("<!doctype html><html><head><title>second</title>%s</head><body><h1>second</h1></body></html>" % SNAP)
+    tab = visit(b, server.url + "/" + name)
+    reframed(tab, save)
+    server.stop()
+    try:
+        server.start(root=second)
+        other_project = (tab.wait("document.title === 'second'", 12), tab.frame().evaluate("got"))[1]
+    finally:
+        server.stop()
+        server.start()
+    eq("Reload page, a link to another page of the project and another project's page at the same address get no snapshot (spec 6)", [reloaded, linked, other_project], ["none"] * 3)
+    tab = visit(b, server.url + "/" + name, source=MOVED_PAGE)
+    reframed(tab, save)  # its frame now holds a hook with something to hand over
+    tab.evaluate("window.moved = true")
+    eq("a save whose /_page names another project, as when another server took the address meanwhile, hands no snapshot (spec 6)", lambda: reframed(tab, save).evaluate("got"), "none")
+    tab = visit(b, server.url + "/" + name, source=SPOKE)
+    tab.frame().evaluate("window.dkSnapshot = () => { const t = performance.now(); while (performance.now() - t < 3000); return { n: 1 }; }; 1")
+    tab.evaluate("window.built = 0; new MutationObserver(() => { built = performance.now(); }).observe(document.querySelector('#frame'), { childList: true }); 1")
+    save()
+    eq("a dkSnapshot that takes 3 s holds the next frame 300 ms, not until it returns", lambda: (tab.wait("built", 8), tab.evaluate("built - spoke < 1500"))[1], True)
 
 def entries(tab, part=""):
     return {k: v for k, v in tab.evaluate("Object.entries(localStorage)") if k.startswith("dk-store:") and part in k}
@@ -3123,7 +3194,7 @@ server = Server(ROOT)
 server.start()
 try:
     with browser_lib.browser(2000) as b:
-        run(b, kinds, files, bar, reload, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, lan, gallery, cards, thumbnails, worker, far, rekeyed)
+        run(b, kinds, files, bar, reload, snapshots, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, lan, gallery, cards, thumbnails, worker, far, rekeyed)
     browser_lib.check.NO_NETWORK.append("--enable-gpu-benchmarking")  # point()'s
     with browser_lib.browser(600) as b:
         run(b, steals)

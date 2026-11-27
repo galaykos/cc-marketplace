@@ -1,5 +1,5 @@
-// viewer.js — serve.py's /_viewer.js: the bar around a page's sandboxed frame. Asks /_page where the page is and frames it at the address's query and hash, seeded with what the page stored in this browser (its 0.19.3 board state moved in once); keeps the frame's hash, writes and print key, pings it, hands the scroll it answers with to the page's next frame, and says when it stops answering or left; frames it again, once its last messages are in, when the page's own /_events says so or a lost server is back; shows a board's reported pick in a strip, clamped as picks.py clamps it, until this tab sends or discards it, one row a send, by a press made 600 ms or more after the strips, the drawer or the window last changed, and says that it was sent or why not; asks in a strip for each host the page was refused, at most 10, posts an approval to /_allow and frames the page again, and lists the hosts allowed and blocked in a drawer; there too lists the page's newest 20 notes and has one typed, on an element picked in the page or on the page itself, and sent as a pick is; offers a link in a strip, or goes to it when it is a page here, the user acted, no note is half typed and no Send or Allow is pending; on another device has no pick, approval or note to send and says where they are; shows the last dk check, focuses the frame on load and by Tab, gives back the focus the page takes from a control of the viewer, and stops a page that took it from a text box ten times in 500 ms, or three times in 1 s, each within 500 ms of a key (while the pointer is over the page, or the viewer was last touched by a finger, each also after another key), forgets what deleted pages stored, and unregisters service workers.
-// Misses: a page that takes the focus gets what is typed until it is given back, a character or two, and all of it where nothing was typed for 500 ms and the pointer rests on the page or was last a finger; one that takes it more seldom, or from a button, is never stopped, and one that takes it as the pointer moves over it is, while a note on an element is open; the focus a screen reader, the browser's find or toolbar or a finger after a mouse moves into the page from a control of the viewer, given back too; a scroll inside an element of the page, or at a tab reload; until a second after the load, a page's own scroll, and a user's made with no wheel, key or press; the place in a page that reaches its height later; a host that an allowed one redirects to, which a browser reports under the allowed one's name; a host a page makes up, asked for like one it was refused; a host refused more than a second after a reload, off the list until then; an approval another tab made, until the next load; a kind of file a host is refused 300 ms or more after its first, said with the host again; the ring of a frame reached by Tab, there until the focus is back in the viewer; a note half typed at a tab reload; what a page says a note is on; the end of a long note, where what the page says of it leaves too little of the server's 8 KiB; a key or an element picked in the page while something can be sent or the Sent line shows, done up to 1.5 s late, or not at all where the frame is replaced or stopped meanwhile; messages of a frame that takes over 300 ms to answer; two tabs of one page overwrite each other's keys, and by writes at one instant pass its 256 KB; a frame that opened a blank page or a file of its own folder reads as one that does not answer; a page that never stops computing may block its own reload, which gets the same process; a page that floods it with messages slows the viewer too, and one that opens dialog after dialog keeps its Send and Discard from acting; a window that lost the focus for under 100 ms; a page drawing a bar of its own inside the frame.
+// viewer.js — serve.py's /_viewer.js: the bar around a page's sandboxed frame. Asks /_page where the page is and frames it at the address's query and hash, seeded with what the page stored in this browser (its 0.19.3 board state moved in once); keeps the frame's hash, writes and print key, pings it, hands the scroll it answers with to the page's next frame and, at a save of the page, the JSON its own dkSnapshot returns, as that frame's dkRestored, kept nowhere else, and says when it stops answering or left; frames it again, once its last messages are in, when the page's own /_events says so or a lost server is back; shows a board's reported pick in a strip, clamped as picks.py clamps it, until this tab sends or discards it, one row a send, by a press made 600 ms or more after the strips, the drawer or the window last changed, and says that it was sent or why not; asks in a strip for each host the page was refused, at most 10, posts an approval to /_allow and frames the page again, and lists the hosts allowed and blocked in a drawer; there too lists the page's newest 20 notes and has one typed, on an element picked in the page or on the page itself, and sent as a pick is; offers a link in a strip, or goes to it when it is a page here, the user acted, no note is half typed and no Send or Allow is pending; on another device has no pick, approval or note to send and says where they are; shows the last dk check, focuses the frame on load and by Tab, gives back the focus the page takes from a control of the viewer, and stops a page that took it from a text box ten times in 500 ms, or three times in 1 s, each within 500 ms of a key (while the pointer is over the page, or the viewer was last touched by a finger, each also after another key), forgets what deleted pages stored, and unregisters service workers.
+// Misses: a page that takes the focus gets what is typed until it is given back, a character or two, and all of it where nothing was typed for 500 ms and the pointer rests on the page or was last a finger; one that takes it more seldom, or from a button, is never stopped, and one that takes it as the pointer moves over it is, while a note on an element is open; the focus a screen reader, the browser's find or toolbar or a finger after a mouse moves into the page from a control of the viewer, given back too; a scroll inside an element of the page, or at a tab reload; until a second after the load, a page's own scroll, and a user's made with no wheel, key or press; the place in a page that reaches its height later; a host that an allowed one redirects to, which a browser reports under the allowed one's name; a host a page makes up, asked for like one it was refused; a host refused more than a second after a reload, off the list until then; an approval another tab made, until the next load; a kind of file a host is refused 300 ms or more after its first, said with the host again; the ring of a frame reached by Tab, there until the focus is back in the viewer; a note half typed at a tab reload; what a page says a note is on; the end of a long note, where what the page says of it leaves too little of the server's 8 KiB; a key or an element picked in the page while something can be sent or the Sent line shows, done up to 1.5 s late, or not at all where the frame is replaced or stopped meanwhile; messages of a frame that takes over 300 ms to answer; two tabs of one page overwrite each other's keys, and by writes at one instant pass its 256 KB; a frame that opened a blank page or a file of its own folder reads as one that does not answer; a page that never stops computing may block its own reload, which gets the same process, and so may a dkSnapshot that never returns, past the 300 ms the viewer waits for it; a page that floods it with messages slows the viewer too, and one that opens dialog after dialog keeps its Send and Discard from acting; a window that lost the focus for under 100 ms; a page drawing a bar of its own inside the frame.
 // Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/viewer.js
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -239,7 +239,7 @@
   function rescroll() {
     if (goal) for (const ms of [0, 150, 400, 700, 1000]) setTimeout(() => { if (goal) tell('scroll', goal); }, ms);
   }
-  function build(at) {
+  function build(at, carried = {}) {
     const left = frame, was = focused(), mine = frame = document.createElement('iframe');
     takes = counted = [];
     dropBrought();
@@ -254,7 +254,9 @@
     frame.setAttribute('sandbox', RULES.sandbox);
     frame.setAttribute('allow', 'clipboard-write');
     frame.title = at.title;
-    frame.name = JSON.stringify({ dk: 1, store: Object.fromEntries(stored(at)) });
+    const seed = { dk: 1, store: Object.fromEntries(stored(at)) };
+    if (carried.text !== undefined) seed.snap = carried.text; // the page's own snapshot, for this one frame
+    frame.name = JSON.stringify(seed);
     frame.src = at.src + (query && '?' + query) + location.hash;
     frame.onload = () => {
       rescroll();
@@ -291,6 +293,16 @@
     answered = (m) => { if (m.n >= n) done(); };
     setTimeout(done, 300);
   });
+  let answer = null; // settles the snapshot ask the frame owes an answer to
+  /** What the frame hands its next frame, asked at a save of the page: its snapshot message, or {} when none in shape comes in 300 ms (frame.js gives the page's own dkSnapshot 200 of them). */
+  function snapshot() {
+    return new Promise((done) => {
+      const mine = (m) => { if (answer === mine) answer = null; done(m); };
+      answer = mine;
+      tell('snapshot?');
+      setTimeout(() => mine({}), 300);
+    });
+  }
 
   /** Puts an area that says why, with a way back, in the frame's place; the focus stays on a control of the viewer, else goes to what it says. */
   function stop(why) {
@@ -722,6 +734,8 @@
     ['escape', () => pressed(() => { if (!noting || !drafted()) back(); })],
   ]);
   const isHash = (h) => typeof h === 'string' && /^#[\w/=&.%-]{0,128}$/.test(h);
+  const SNAPSHOT = 64 * 1024; // characters of JSON, as frame.js counts them
+  const isSnapshot = (s) => { try { return typeof s === 'string' && s.length <= SNAPSHOT && (JSON.parse(s), true); } catch (e) { return false; } };
   // message type -> [whether its fields have their shape, what it does]
   const HANDLERS = new Map([
     ['ready', [(m) => isHash(m.hash), () => { rescroll(); if (noting) tell('notes', { on: true }); if (document.activeElement === document.body) enter(); }]],
@@ -734,6 +748,7 @@
     ['blocked', [(m) => local && isBlocked(m), refuse]],
     ['link', [isLink, ({ href }) => follow(new URL(href))]],
     ['key', [(m) => KEYS.has(m.name), (m) => KEYS.get(m.name)()]],
+    ['snapshot', [(m) => !!answer && (m.text === undefined || isSnapshot(m.text)), (m) => answer(m)]],
   ]);
   const acted = []; // when, the last 50
   function spare() {
@@ -787,7 +802,7 @@
   const busy = () => drafted() || !!pick?.sending || asking.size > 0; // what a reload of the viewer would lose
 
   let turn = 0, pruned = false;
-  async function show() {
+  async function show(saved = false) {
     const mine = ++turn;
     const r = await ask('/_page').catch(() => null);
     const at = r?.ok && await r.json().catch(() => null);
@@ -798,12 +813,15 @@
     strip('server', null);
     if (!at) return say({ gone: true });
     say({ gone: false });
+    // asked before the ping, so what the page's dkSnapshot writes is in before its frame goes; a save of this page, in this project, alone hands one over
+    const asked = saved && frame && at.project === project ? snapshot() : {};
     if (frame) await emptied();
+    const carried = await asked;
     if (mine !== turn) return;
     if (String(at.version) !== version && !busy()) return location.reload();
     document.title = $('title').textContent = $('title').title = at.title;
     unstash(at);
-    build(at);
+    build(at, carried);
     admit(at);
     if (at.writable) refresh();
     else strip('lan', { text: `Open ${at.local} on the computer running the server to leave notes, picks or approvals.` });
@@ -816,7 +834,7 @@
     retry = 0;
     events = new EventSource(about('/_events', page));
     events.onopen = () => { if (wait) show(); };
-    events.onmessage = show; // reload or gone: /_page says which
+    events.onmessage = (e) => show(e.data === 'reload'); // reload or gone: /_page says which; a reload is a save of the page, the one reload a snapshot crosses
     events.onerror = lose;
   }
   async function lose() {

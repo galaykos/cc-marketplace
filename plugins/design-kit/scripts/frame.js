@@ -1,5 +1,5 @@
-// frame.js — first in every page under /_c/: stands in for localStorage, sessionStorage, an image's src and a POST to /_decision; framed, sends the viewer what its bridge takes.
-// Misses: a page can undo or imitate all of it (the viewer is the boundary); window.open, navigation by script; img in markup, iframes, closed shadow roots; a write as the page unloads, or in the last 100 ms before the viewer drops the frame unpinged.
+// frame.js — first in every page under /_c/: stands in for localStorage, sessionStorage, an image's src and a POST to /_decision; framed, sends the viewer what its bridge takes and, asked at a save, the JSON of the page's own dkSnapshot() (at most 64 KB, made in 200 ms), which seeds its next frame's dkRestored.
+// Misses: a page can undo or imitate all of it (the viewer is the boundary); window.open, navigation by script; img in markup, iframes, closed shadow roots; a write as the page unloads, or in the last 100 ms before the viewer drops the frame unpinged; a dkSnapshot that never returns, which blocks its own reload.
 // Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/frame.js
 (function () {
   if (window.__designKitFrame) return; window.__designKitFrame = true;
@@ -11,6 +11,7 @@
     return location.replace(home + location.pathname.slice(own.length) + location.search + location.hash);
   }
   const [later, cancel, go, fetched] = [setTimeout, clearTimeout, scrollTo, fetch].map((f) => f.bind(window));
+  const clock = performance.now.bind(performance);
   const on = (types, fn) => { for (const t of types.split(' ')) addEventListener(t, fn, true); };
   const url = (s) => { try { return new URL(s, document.baseURI); } catch { return {}; } };
   const send = (t, data) => framed && viewer.postMessage({ dk: 1, t, ...data }, home);
@@ -53,7 +54,10 @@
   let cleared, leaving, moved = false, timer = 0, told = location.hash;
   try {
     const from = JSON.parse(window.name);
-    if (from.dk === 1) for (const [k, v] of Object.entries(from.store)) if (typeof v === 'string') saved.set(k, v);
+    if (from.dk === 1) {
+      for (const [k, v] of Object.entries(from.store)) if (typeof v === 'string') saved.set(k, v);
+      if (framed && typeof from.snap === 'string') window.dkRestored = JSON.parse(from.snap); // read here once: flush() seeds the page's own reload without it
+    }
   } catch { /* no seed */ }
   const hash = () => (/^#?[\w/=&.%-]{0,128}$/.test(location.hash) ? location.hash || '#' : '');
   function flush() {
@@ -215,6 +219,16 @@
     else if (e.key === 'Enter' && picking && !isPage(e.target)) { eat(e); pick(e.target); }
   });
 
+  // the JSON of what the page's own dkSnapshot() returns at once, for its next frame: none when it has none, throws, returns a Promise, takes over 200 ms, or makes no JSON of at most 64 KB
+  function snapshot() {
+    const hook = window.dkSnapshot, from = clock();
+    if (typeof hook !== 'function') return;
+    try {
+      const v = hook(), text = typeof v?.then === 'function' ? undefined : JSON.stringify(v);
+      if (clock() - from <= 200 && typeof text === 'string' && text.length <= 64 * 1024) return text;
+    } catch { /* the page's hook threw, or made no JSON */ }
+  }
+
   on('message', (e) => {
     const m = e.data;
     if (!e.isTrusted || e.source !== viewer || m?.dk !== 1) return;
@@ -225,6 +239,7 @@
     else if (m.t === 'print') print();
     else if (m.t === 'ask') send('context', { context: context() });
     else if (m.t === 'storefull' && saved.has(m.k)) waiting.set(m.k, saved.get(m.k));
+    else if (m.t === 'snapshot?') send('snapshot', { text: snapshot() });
   });
   send('ready', { hash: hash() || '#' });
 })();
