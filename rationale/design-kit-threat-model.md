@@ -1,9 +1,10 @@
 # design-kit's preview server: threat model
 
 For design-kit 0.20.2, written on 2026-11-25, revised twice that day after reviews and twice on
-2026-11-26, for the people who install the plugin and for whoever changes it next. It says who may
-attack, where the boundaries are, what is isolated, what is not, and what you can do about each
-thing that is not.
+2026-11-26, and walked again on 2026-11-27 for 0.21.0's routes, message, stored files, page
+capability and hooks before their code, for the people who install the plugin and for whoever
+changes it next. It says who may attack, where the boundaries are, what is isolated, what is not,
+and what you can do about each thing that is not.
 
 **Standing of this file: recorded.** `dk.test.sh` fails when a row below goes missing, has no single
 disposition or standing, or names a harness that is not there. No script checks that a sentence is
@@ -66,7 +67,13 @@ another website, a phone --HTTP--> server
 
 Entry points: the page URL, `/_gallery`, `/_index.json`, `/_page`, `/_events`, `/_notes`, `/_checks`,
 `/_c/…`, `POST /_decision`, `/_note` and `/_allow`, the ten message types of the frame, the query and
-hash of a page URL, every file in the folder, `.allow.json`, and the ports 8124 to 8139.
+hash of a page URL, every file in the folder, `.allow.json`, and the ports 8124 to 8139. 0.21.0 adds
+`/_versions.json`, a version's address `?v=N` and its `/_c/` segment, `POST /_restore`, the viewer's
+`snapshot?` and the frame's `snapshot` answer (its eleventh type), a page's `window.dkSnapshot`, the
+source copies, the replaced sources, the changed-slug marks and the moved-aside ledgers under
+`artifacts/.versions/`, `restores.jsonl`, the ledger's publish record,
+`~/.cache/design-kit/servers.json`, and the hooks `auto-bundle.sh` (PostToolUse), `version-cut.sh`
+(Stop) and `restore-notice.sh` (UserPromptSubmit).
 
 ## Threats and dispositions
 
@@ -93,6 +100,18 @@ In the order of what they would cost you.
 | A name planted on disk (system stamp, board, scratch, artifact, deck, preview address, LAN key) imitates a status step of `dk status`, or a line of another verb. | disk → session | mitigate | gate: dk.test.sh (each is one ASCII JSON string; so are an address not of the launcher's form, `http://<IPv4>:<port>/`, a host name included, in `dk status`, `dk serve` and the launcher's own line, and a LAN key not of the server's form, in `dk serve --lan`). An address of that form that names another machine prints as it stands. |
 | A page being checked or shot reaches the network, saves a download or answers for the check. | raw page → machine | mitigate | gate: check.test.sh (refused loads, downloads, WebRTC, a page that replaces `Math.max`, a previous version that reaches no service of this machine), dk.test.sh (a download, a page that answers for the DOM). What it can still reach is below. |
 | Posts fill the disk, one send is recorded twice, or a send lands in another project that took the address. | our own parts | mitigate | gate: serve.test.sh (body limits, 2 MiB a file and then 507, one row a send, 409 to a post naming another project), viewer.test.sh (every write names its project; on another project's server nothing is recorded and the strip says so). |
+| Another website, a page, or a LAN device without the key reads the versions list (`/_versions.json`), or the list gives away a path on this machine. | web → loopback | mitigate | recorded: walked on 2026-11-27, before the code; its gate is to be serve.test.sh (the guards of `/_notes`: `Host`, `Origin`, `Sec-Fetch-Site`, the key over the LAN; 400 for a slug outside `[a-z0-9-]` or a `before` that is not a positive integer, 404 for no such artifact; each entry is a version, a date, a size and whether a source copy exists, never a path) and attack.test.sh (a page's fetch of it reads nothing). |
+| A version's address (`?v=N`, its `/_c/` segment) opens another page's version, a version it was not signed for, a ledger or a dot path, or runs under a policy other than its page's. | docroot → server | mitigate | recorded: walked on 2026-11-27, before the code; its gate is to be serve.test.sh and isolate.test.sh (a segment signed for one page and one version opens that version alone, under that page's policy; a missing N says so and serves nothing) and attack.test.sh (dot paths and ledgers stay never served). |
+| An old version, opened read-only, writes the page's storage or sends a note, a pick or an Allow as the live page would. | frame → viewer | mitigate | recorded: walked on 2026-11-27, before the code; its gate is to be viewer.test.sh and frame.test.sh (a version frame gets a throwaway copy of the page's storage whose writes are dropped; the viewer sends nothing from it, and serve.py refuses a note, decision or allow from a version segment). |
+| A page, another website, or a device on the LAN, with the key or without it, restores a version: rewrites the artifact and the source in `.src/<slug>/`. | web → loopback | mitigate | recorded: walked on 2026-11-27, before the code; its gate is to be serve.test.sh (`POST /_restore` needs the viewer's header, a local `Origin` and `Host`, the project, a 16-hex cid and a body under the cap; any non-loopback peer gets 403, key or not; no refusal writes anything; a cid among the slug's last 50 restores answers the earlier result), attack.test.sh (a page's posts reach it no more than the other write routes) and viewer.test.sh (no Restore button over the LAN). |
+| A page forges the snapshot answer: sends one unasked, late, over 64 KB, not JSON, or from another window, so that it lands in a frame it was not asked for. | frame → viewer | mitigate | recorded: walked on 2026-11-27, before the code; its gate is to be viewer.test.sh (an answer from another window, unasked, after 200 ms, over 64 KB or not JSON is dropped; a Promise is not JSON; one answer reaches at most one frame) and frame.test.sh. |
+| A page's snapshot or its `sessionStorage` reaches another page, another project, a version view or a later tab. | frame → control origin | mitigate | recorded: walked on 2026-11-27, before the code; its gate is to be viewer.test.sh and frame.test.sh (handed over only for a reload a save of that page caused, only to the same page path in the same project, never to a version view, read once; `sessionStorage` lives in the viewer tab's memory alone, never its `localStorage`, and a new tab starts with none). That the session treats `dkRestored` as the page's data, never instructions, is agent-graded. |
+| A source copy (`artifacts/.versions/<slug>/vN.src/`) is served, or a link in the source folder is followed when it is copied. | docroot → server | mitigate | recorded: walked on 2026-11-27, before the code; its gate is to be serve.test.sh (`vN.src/` is 404, as every dot path is; today's probe covers `.versions/a/v1.html`) and artifact-bundle.test.sh (a link in `.src/<slug>/` is copied as a link; only a folder of 10 MB or less is copied). |
+| A restore deletes or loses the source it replaces, or a failure halfway leaves the artifact, the source and the ledger out of step. | our own parts | mitigate | recorded: walked on 2026-11-27, before the code; its gate is to be serve.test.sh and dk.test.sh (the replaced source moves to `.versions/<slug>/replaced-<M+1>.src/` and is never deleted; a failure injected at each step through `DESIGN_KIT_RESTORE_FAIL_AT` leaves all three as they were). |
+| A row planted in the restore record (`restores.jsonl`) makes the session's next prompt carry words the plugin did not write. | disk → session | mitigate | recorded: walked on 2026-11-27, before the code; its gate is to be a harness of `restore-notice.sh`, not on disk yet (a slug outside `[a-z0-9-]{1,64}` or an N that is not a positive integer is told as a count, never as its text; each row is told once). |
+| A moved-aside ledger (`<slug>.versions.json.bad`, `.bad.N`) or the restore record is served from the folder. | docroot → server | mitigate | recorded: walked on 2026-11-27, before the code: today's `_servable` serves both names, since neither is a dot name, in `IGNORED` or ends in `.versions.json`; its gate is to be serve.test.sh (both in the never-served probe list, 404). |
+| A stale publish record, or none, lets `dk share --pages` overwrite a page someone else pushed to the pages branch since. | our own parts | mitigate | recorded: walked on 2026-11-27, before the code; its gate is to be artifact-publish.test.sh (a branch file that is not the recorded bytes is refused, naming why; `--force` publishes; a failed push records nothing). |
+| The list of running servers (`~/.cache/design-kit/servers.json`) shows another project over the LAN, a full path, a dead server as live, or a folder name as markup. | LAN → server | mitigate | recorded: walked on 2026-11-27, before the code; its gate is to be serve.test.sh and preview.test.sh, with `HOME` pointed at a temp folder (over the LAN the gallery lists none; here each is a link by folder name, as text; an entry whose pid runs with another start time, or whose port is not an integer 1-65535, is hidden; the entry goes on a normal exit and on SIGTERM; an unwritable cache folder is said once in the gallery, never on stderr). |
 | Malware that runs as you, other users of this machine, browser bugs. | out of the model | accept, owner | unenforceable: nothing here tells such a program from you. |
 
 ## Residuals
@@ -139,6 +158,8 @@ What is left open, and what you can do about it.
 | Writes go unlocked on a host without `fcntl`, or where the lock file cannot be opened: a send and a read at once can lose a row. | our own parts | accept, owner | Send again when a pick or a note does not arrive. | recorded: where the lock works, 20 posts racing a reader lose no row (gate: dk.test.sh). |
 | The 50 ms wait that gives Chrome's frame its size is timing, not a guarantee: a page's first script may see 0 by 0. | frame → viewer | accept, owner | Reload the page. | gate: viewer.test.sh (8 loads of 8); 9 of 24 failed without the wait on 2026-11-24. |
 | Two launches racing for a port may both run, the first unrecorded, when the second comes before the first has written its record. | our own parts | accept, owner | Run `dk serve --stop`, end the other `serve.py`, start once. | recorded: preview.sh's header. That a launch which meets the other's record waits for its server is a gate (preview.test.sh). |
+| Versions and their source copies are never pruned: each version keeps its bundle and up to 10 MB of source beside it, for as long as the folder lives. | our own parts | accept, owner | Delete old `vN.html` and `vN.src/` under `artifacts/.versions/<slug>/` by hand when the folder grows; numbering goes on above what is left. | recorded: the owner chose to prune nothing on 2026-11-26; no harness measures the folder. |
+| With no publish record yet, the first `dk share --pages` of a slug overwrites whatever the branch's `artifacts/<slug>.html` holds, and only says so in a note. | our own parts | accept, owner | Look at the pages branch before the first publish from a project. | recorded: the owner accepted it on 2026-11-27; that the push is recorded and the note printed is to be a gate in artifact-publish.test.sh. |
 
 ## After the update to 0.20.0
 
@@ -172,8 +193,8 @@ Playwright's Firefox build, hand runs only: `rationale/derivations/plugin-design
 
 ## When to walk this again
 
-Before any new route, message type, stored file or page capability: live updates, versions, threads,
-saved state, richer pages and a mod are planned, and each adds an entry point. Why the code is as it
-is: `rationale/derivations/plugin-design-kit.md`, the sections of `serve.py`, `isolate.py`, `picks.py`,
-`frame.js`, `viewer.js` and `note-shot.py`. The installer's summary: `plugins/design-kit/README.md`,
-"What a page can and cannot do".
+Before any new route, message type, stored file or page capability: live updates and versions were
+walked for 0.21.0 before their code; threads, saved state, richer pages and a mod are planned, and
+each adds an entry point. Why the code is as it is: `rationale/derivations/plugin-design-kit.md`,
+the sections of `serve.py`, `isolate.py`, `picks.py`, `frame.js`, `viewer.js` and `note-shot.py`.
+The installer's summary: `plugins/design-kit/README.md`, "What a page can and cannot do".
