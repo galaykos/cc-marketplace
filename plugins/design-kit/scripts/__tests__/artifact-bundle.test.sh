@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files; an index page is named after its folder, and a slug whose ledger names another source warns; a bundle equal to the newest but for its stamps adds none; a bundle from artifacts/.src/<slug>/ keeps that folder as vN.src/ within DESIGN_KIT_SRC_CAP, links as links, none from elsewhere; a folder's entry is index.html, else its only .html or .md.
+# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files; an index page is named after its folder, and a slug whose ledger names another source warns; a bundle equal to the newest but for its stamps adds none and puts back a missing or stale artifact and ledger entry; a bundle from artifacts/.src/<slug>/ keeps that folder as vN.src/ within DESIGN_KIT_SRC_CAP, links as links, none from elsewhere, a size walk that fails a copy warning; a folder's entry is index.html, else its only .html or .md.
 # NOT PROVEN here: that dk bundle prints the report (dk.test.sh).
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -265,5 +265,61 @@ for d in none two htmonly; do
   [ "$rc" = 2 ] && [ "$err" = "artifact-bundle: no entry file in $e/$d" ] || { echo "FAIL: a folder with no single entry file should be refused by name (rc=$rc): $err"; exit 1; }
 done
 echo "ok: a folder's entry file is index.html, else its only .html or .md"
+
+
+# an unchanged bundle puts back an artifact that was deleted, so --zip has a file to hold
+g="$tmp/gone"; mkdir -p "$g"; printf '<html><head></head><body>gone</body></html>' > "$g/p.html"
+$b "$g/p.html" --out-dir "$g/out" >/dev/null; rm "$g/out/p.html"
+set +e; o="$($b "$g/p.html" --out-dir "$g/out" --zip 2>&1)"; rc=$?; set -e
+case "$o" in *"v1 unchanged"*) ;; *) echo "FAIL: a bundle equal to v1 with its artifact gone should exit 0 and say unchanged (rc=$rc): $o"; exit 1 ;; esac
+[ "$rc" = 0 ] && cmp -s "$g/out/p.html" "$g/out/.versions/p/v1.html" \
+  && python3 -I -c 'import sys, zipfile; assert zipfile.ZipFile(sys.argv[1]).read("p.html") == open(sys.argv[2], "rb").read()' "$g/out/p.zip" "$g/out/.versions/p/v1.html" \
+  || { echo "FAIL: an unchanged bundle should put back the deleted artifact with v1's bytes, and zip it"; exit 1; }
+echo "ok: an unchanged bundle puts back a missing artifact"
+
+# a bundle that died after its version file left the artifact at v1 and no v2 in the ledger: the next equal bundle puts both back
+k="$tmp/crash"; mkdir -p "$k"; printf '<html><head></head><body>k1</body></html>' > "$k/k.html"
+$b "$k/k.html" --out-dir "$k/out" >/dev/null; printf '<html><head></head><body>k2</body></html>' > "$k/k.html"
+python3 -I -B - "$here/artifact-bundle.py" "$k/k.html" "$k/out" <<'PY' && [ -f "$k/out/.versions/k/v2.html" ] || { echo "FAIL: the test could not stop a bundle after its version file"; exit 1; }
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("ab", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+class Crash(Exception):
+    pass
+def crash(*args):
+    raise Crash()
+m.versions._source_root = crash
+try:
+    m.main([sys.argv[2], "--out-dir", sys.argv[3]])
+    sys.exit(1)
+except Crash:
+    pass
+PY
+set +e; o="$($b "$k/k.html" --out-dir "$k/out" 2>&1)"; rc=$?; set -e
+case "$rc $o" in "0 "*"v2 unchanged"*) ;; *) echo "FAIL: a bundle equal to a v2 the ledger lacks should exit 0 and say v2 unchanged (rc=$rc): $o"; exit 1 ;; esac
+python3 -I - "$k/out" <<'PY' || { echo "FAIL: an unchanged bundle should repair the artifact to v2 and the ledger to [1, 2]"; exit 1; }
+import json, os, re, sys
+out = sys.argv[1]; strip = lambda p: re.sub(rb'<meta\s+name="design-kit-(?:artifact|tokens)"[^>]*>\s*', b"", open(p, "rb").read(), flags=re.I)
+assert strip(os.path.join(out, "k.html")) == strip(os.path.join(out, ".versions", "k", "v2.html"))
+assert [e["v"] for e in json.load(open(os.path.join(out, "k.versions.json")))["versions"]] == [1, 2]
+PY
+echo "ok: an unchanged bundle repairs an artifact and ledger a crash left behind"
+
+# the size walk of .src/<slug>/ failing (a file renamed away mid-walk) is the named copy failure: the version is still cut
+w="$tmp/walk/out"; mkdir -p "$w/.src/walk"; printf '<p>walk</p>' > "$w/.src/walk/index.html"
+python3 -I -B - "$here/versions.py" "$w" <<'PY' || { echo "FAIL: a source walk that fails should be a copy warning, the version cut"; exit 1; }
+import importlib.util, json, os, sys
+spec = importlib.util.spec_from_file_location("versions", sys.argv[1]); v = importlib.util.module_from_spec(spec); spec.loader.exec_module(v)
+def walk(root):
+    raise FileNotFoundError(2, "renamed away", os.path.join(root, "index.html"))
+v._tree_bytes = walk
+out, warnings = sys.argv[2], []
+cut = v.add_version(out, "walk", "<html><head></head><body>walk</body></html>", None, os.path.join(out, ".src", "walk"), warnings)
+assert (cut["version"], cut["unchanged"], cut["source_copied"]) == (1, False, False), cut
+assert any("the copy of .src/walk/ failed" in w and "v1 keeps no source copy" in w for w in warnings), warnings
+assert 'content="walk v1 ' in open(os.path.join(out, "walk.html")).read()
+assert [(e["v"], e["source"]) for e in json.load(open(os.path.join(out, "walk.versions.json")))["versions"]] == [(1, False)]
+assert not os.path.exists(os.path.join(out, ".versions", "walk", "v1.src"))
+PY
+echo "ok: a source walk that fails is a named copy failure, the version still cut"
 
 echo "PASS artifact-bundle.test.sh"

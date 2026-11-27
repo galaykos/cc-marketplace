@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """versions.py — the one writer of an artifact's versions: the ledger artifacts/<slug>.versions.json and artifacts/.versions/<slug>/vN.html, each new number one above the ledger's highest and the highest vN.html on disk, taken under artifacts/.versions/<slug>.lock (a bundle waits 10 s, DESIGN_KIT_LOCK_WAIT lowers it), the artifact written by one rename, an unreadable ledger moved to .bad (.bad.N) and rebuilt from the files on disk; a bundle equal to the newest version once both lose their design-kit-artifact and design-kit-tokens metas adds none; an input under artifacts/.src/<slug>/ keeps that folder as vN.src/ (10 MB at most, DESIGN_KIT_SRC_CAP lowers it), copied to a temp name and renamed in, links copied as links.
-Misses: a writer that skips the lock; a host without fcntl, or a lock file that cannot be opened, goes on unlocked; a crash between the version file and the ledger leaves a vN.html with no entry (numbering still goes above it); the lock is re-entrant within one thread only; a source copy holds .src/<slug>/ only, never the files a page loads from elsewhere; a copy that fails is named and skipped, the version still cut.
+Misses: a writer that skips the lock; a host without fcntl, or a lock file that cannot be opened, goes on unlocked; a crash between the version file and the ledger leaves vN.html with no entry and the artifact behind until a bundle equal to vN puts both back (a changed one numbers above it); the lock is re-entrant within one thread only; a source copy holds .src/<slug>/ only, never the files a page loads from elsewhere; a copy that fails is named and skipped, the version still cut.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/versions.py
 """
 import contextlib
@@ -153,11 +153,14 @@ def load_ledger(out_dir, slug, warnings):
     return ledger
 
 
+def _numbers(ledger):
+    known = [e.get("v") for e in ledger.get("versions", []) if isinstance(e, dict)]
+    return [v for v in known if isinstance(v, int) and not isinstance(v, bool) and v > 0]
+
+
 def next_number(out_dir, slug, ledger):
     """One above both the ledger's highest v and the highest vN.html on disk; 1 when there is none."""
-    known = [e.get("v") for e in ledger.get("versions", []) if isinstance(e, dict)]
-    known = [v for v in known if isinstance(v, int) and not isinstance(v, bool) and v > 0]
-    return max(known + list(_on_disk(out_dir, slug)) + [0]) + 1
+    return max(_numbers(ledger) + list(_on_disk(out_dir, slug)) + [0]) + 1
 
 
 def strip_stamps(data):
@@ -192,12 +195,12 @@ def _tree_bytes(root):
 
 def _copy_source(out_dir, slug, n, root, warnings):
     """Copies root to .versions/<slug>/.tmp-vN.src, links kept as links, then renames it to vN.src; True when vN.src is there."""
-    size, cap = _tree_bytes(root), _src_cap()
-    if size > cap:
-        warnings.append(".src/%s/ is %d bytes, over the %d-byte cap: v%d keeps no source copy, so its restore puts back the bundle only" % (slug, size, cap, n))
-        return False
     tmp = os.path.join(_vdir(out_dir, slug), ".tmp-v%d.src" % n)
     try:
+        size, cap = _tree_bytes(root), _src_cap()
+        if size > cap:
+            warnings.append(".src/%s/ is %d bytes, over the %d-byte cap: v%d keeps no source copy, so its restore puts back the bundle only" % (slug, size, cap, n))
+            return False
         shutil.copytree(root, tmp, symlinks=True)
         os.rename(tmp, os.path.join(_vdir(out_dir, slug), "v%d.src" % n))
     except OSError as exc:
@@ -246,6 +249,21 @@ def with_stamp(page, tokens_path):
     return page[: m.end()] + "\n" + meta + page[m.end():] if m else page
 
 
+def _repair(out_dir, slug, n, path, was, ledger):
+    """Puts back an equal bundle's vN: the artifact from vN when it is missing or differs from vN but for its stamps, vN's ledger entry when there is none."""
+    artifact = os.path.join(out_dir, slug + ".html")
+    try:
+        with open(artifact, "rb") as fh:
+            held = strip_stamps(fh.read())
+    except OSError:
+        held = None
+    if held != strip_stamps(was):
+        isolate.replace_file(artifact, was)
+    if n not in _numbers(ledger):
+        ledger["versions"].append(_entry_from_disk(out_dir, slug, n, path))
+        _write_ledger(out_dir, slug, ledger)
+
+
 def add_version(out_dir, slug, doc, source, src_dir, warnings):
     """Cuts version N of slug from doc (str), under the slug's lock: vN.html, then the artifact by one rename, then the ledger entry."""
     with slug_lock(out_dir, slug, BUNDLE_WAIT_S):
@@ -263,6 +281,7 @@ def add_version(out_dir, slug, doc, source, src_dir, warnings):
             with open(newest, "rb") as fh:
                 was = fh.read()
             if strip_stamps(was) == strip_stamps(data):
+                _repair(out_dir, slug, n - 1, newest, was, ledger)
                 return {"version": n - 1, "unchanged": True, "bytes": len(was), "source_copied": False}
         version_path = os.path.join(_vdir(out_dir, slug), "v%d.html" % n)
         os.makedirs(_vdir(out_dir, slug), exist_ok=True)
