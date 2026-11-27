@@ -3,9 +3,9 @@
 // Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/frame.js
 (function () {
   if (window.__designKitFrame) return; window.__designKitFrame = true;
-  const at = /^(\/_c\/[\w-]{22}\.[\w-]+(\.s)?)\//.exec(location.pathname);
+  const at = /^(\/_c\/[\w-]{22}\.[\w-]+(\.v[1-9]\d{0,8})?(\.s)?)\//.exec(location.pathname);
   if (!at) return;
-  const own = at[1], framed = !at[2], viewer = parent, home = location.origin;
+  const own = at[1], framed = !at[3], viewer = parent, home = location.origin;
   if (framed && viewer === window) {
     stop(); // ends the parser: no page script runs
     return location.replace(home + location.pathname.slice(own.length) + location.search + location.hash);

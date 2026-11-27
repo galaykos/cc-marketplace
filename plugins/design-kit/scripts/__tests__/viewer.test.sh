@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
+# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
 # Misses: a hostile page (attack.test.sh), a gallery thumbnail's page taking the focus by itself, which Chrome refuses (the case's own script, run in the gallery, makes the take), what an allowed host's file does, a real second device, what a screen reader says, a page behind an open alert() or print dialog, a page that never stops computing, browsers outside Chromium; a window that really loses and gets the focus, but for a tab in front of it (document.hasFocus is faked, and the viewer kept from hearing of a lost one); a scroll by a scrollbar, which headless Chrome hides.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -9,7 +9,7 @@ unset DESIGN_KIT_PORT
 
 rc=0
 python3 - "$here" "$tmp/dk" <<'PY' || rc=$?
-import base64, contextlib, http.client, http.server, io, json, os, re, signal, socket, struct, subprocess, sys, threading, time, wave, zlib
+import base64, contextlib, http.client, http.server, io, json, os, re, shutil, signal, socket, struct, subprocess, sys, threading, time, wave, zlib
 from urllib.parse import quote, unquote
 
 here, ROOT = sys.argv[1:3]
@@ -67,6 +67,30 @@ NOTED = "artifacts/noted.html"
 def noted_page():
     page(NOTED, title="noted", body='<script>document.documentElement.dataset.theme = "sepia"</script><button id="one" onclick="window.pressed = 1">One</button> <input id="field"> <a id="far" href="/decks/old.htm?static=1#/2">far</a>')
 noted_page()
+
+def versioned(slug, n, changed=False, body=lambda v: ""):
+    """The artifact slug with versions 1 to n on disk and in its ledger, its live page version n's; with changed, a live page titled live and the slug marked changed."""
+    shutil.rmtree(os.path.join(ROOT, "artifacts", ".versions", slug), ignore_errors=True)
+    for v in range(1, n + 1):
+        page("artifacts/.versions/%s/v%d.html" % (slug, v), title="version %d" % v, body=body(v))
+    put("artifacts/%s.versions.json" % slug, json.dumps({"slug": slug, "versions": [{"v": v, "date": "2026-11-%02dT05:46:25+00:00" % v, "bytes": 1024 * v, "sha256": "0" * 64, "source": False} for v in range(1, n + 1)]}))
+    mark = "artifacts/.versions/%s.changed" % slug
+    if changed:
+        put(mark, json.dumps({"session": "s", "date": "2026-11-27T00:00:00+00:00"}))
+        page("artifacts/%s.html" % slug, title="live")
+    else:
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(os.path.join(ROOT, mark))
+        page("artifacts/%s.html" % slug, title="version %d" % n, body=body(n))
+
+def unversioned(slug):
+    shutil.rmtree(os.path.join(ROOT, "artifacts", ".versions", slug), ignore_errors=True)
+    for name in ("artifacts/.versions/%s.changed" % slug, "artifacts/%s.versions.json" % slug, "artifacts/%s.html" % slug):
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(os.path.join(ROOT, name))
+    with contextlib.suppress(OSError):
+        os.rmdir(os.path.join(ROOT, "artifacts", ".versions"))
+
 page("artifacts/copies.html", body="""<button id="clip" onclick="navigator.clipboard.writeText('by clipboard').then(() => { window.said = 'copied'; }, (e) => { window.said = e.name; })">clip</button>
 <button id="exec" onclick="const t = document.createElement('textarea'); t.value = 'by execCommand'; document.body.append(t); t.select(); window.said = document.execCommand('copy'); t.remove()">exec</button>
 <a id="data" download="data.txt" href="data:text/plain,x">data</a> <a id="blob" download="blob.txt">blob</a><script>document.querySelector('#blob').href = URL.createObjectURL(new Blob(['y']))</script>""")
@@ -2710,6 +2734,74 @@ def crowds(b):
         eq("with 100 hosts and 125 notes the bar is no wider than the window, Notes at its right, at 320 to 1280 px, with %s" % what, found, [[w, w, w - 12, 12, w - 12] for w in widths])
     forget("notes.jsonl")
 
+VERSION_ROWS = "[...document.querySelectorAll('#drawer .versions li')].map((li) => [...li.children].map((e) => e.textContent))"
+OLDER_VERSIONS = "[...document.querySelectorAll('#drawer button')].find((e) => e.textContent === 'Older versions')"
+# a version that counts the snapshots it is asked for
+ASKED = "<script>window.asked = 0; window.dkSnapshot = () => { window.asked++; return { kept: 1 }; };</script>"
+# a localStorage write read back: frame.js's stand-in answers, a frame with no client throws SecurityError
+WRITTEN = "(() => { try { localStorage.setItem('w', '1'); const got = localStorage.getItem('w'); localStorage.removeItem('w'); return got; } catch (e) { return e.name; } })()"
+
+def versions(b):
+    slug = "versioned"
+    name = "artifacts/%s.html" % slug
+    url = server.url + "/" + name
+    try:
+        versioned(slug, 25)
+        tab = visit(b, url)
+        tab.frame()
+        tab.wait("!!document.querySelector('#versions')")
+        b.chrome.call("Emulation.setTimezoneOverride", {"timezoneId": "Asia/Tokyo"}, tab.sid)
+        row = lambda v: ["Version %d" % v, "2026-11-%02d 14:46" % v, "%d.0 KB" % v]
+        def older():
+            tab.evaluate(OLDER_VERSIONS + ".focus(); 1")
+            tab.key("Enter")
+            return tab.wait(VERSION_ROWS + ".length === 25")
+        eq("an artifact's Versions panel lists the newest 20, local time and size, and pages older ones by number",
+           lambda: [press(tab, "#versions"), becomes(tab, VERSION_ROWS + ".slice(0, 2)", [row(25), row(24)]), tab.evaluate(VERSION_ROWS + "[19]"), older(), tab.evaluate(VERSION_ROWS + "[24]"), tab.evaluate("!" + OLDER_VERSIONS)][1:],
+           [[row(25), row(24)], row(6), True, row(1), True])
+        eq("Older versions gives the focus to the first version it added", lambda: tab.evaluate("document.activeElement.textContent"), "Version 5")
+        tab.evaluate("window.kept = 1")
+        versioned(slug, 26)
+        eq("after a new version the open panel lists it first, the viewer not reloaded", lambda: [becomes(tab, "(%s[0] || [])[0]" % VERSION_ROWS, "Version 26"), tab.evaluate("window.kept")], ["Version 26", 1])
+        versioned(slug, 26, changed=True)
+        since = "(() => { const e = document.querySelector('#drawer .changed'); return !!e && e.checkVisibility() ? e.textContent : null; })()"
+        eq("while the slug carries its changed mark the panel says Changes since vM", lambda: becomes(tab, since, "Changes since v26"), "Changes since v26")
+        def shown(at):
+            tab = visit(b, server.url + at)
+            tab.frame()
+            time.sleep(0.5)
+            return tab.evaluate("!!document.querySelector('#versions')")
+        eq("an artifact with no versions, and a page that is no artifact, show no Versions panel", lambda: [shown("/artifacts/fixture.html"), shown("/decks/fixture.html")], [False, False])
+        versioned(slug, 3, body=lambda v: ASKED)
+        tab = visit(b, url + "?v=2")
+        f = tab.frame()
+        bar = "[document.querySelector('#version').textContent, document.querySelector('#live').textContent, document.querySelector('#live').getAttribute('href')]"
+        live = "!('v' in document.body.dataset) && document.body.dataset.page === '%s' && !!document.querySelector('iframe')" % name
+        eq("?v=N frames that version, marked Version N of M, with Back to live",
+           lambda: [f.evaluate(H1), f.evaluate(WRITTEN), tab.evaluate(bar), press(tab, "#live"), tab.wait(live, 8), tab.frame().evaluate(H1)],
+           ["version 2", "1", ["Version 2 of 3", "Back to live", "/" + name], None, True, "version 3"])
+        tab = visit(b, url + "?v=2")
+        tab.frame()
+        tab.evaluate(MARK)
+        page(name, title="saved live")
+        eq("a live save while a version is open says A newer version is live and asks the version for no snapshot",
+           lambda: [becomes(tab, STRIPS, ["A newer version is live"]), (time.sleep(1), tab.evaluate(NEW))[1], tab.frame().evaluate("[window.asked, window.dkRestored === undefined]")],
+           [["A newer version is live"], False, [0, True]])
+        tab = visit(b, url + "?v=99")
+        eq("a missing version says so, with Back to live and no frame",
+           lambda: tab.evaluate("(() => { const a = document.querySelector('.stopped a'); return [document.querySelector('.stopped p').textContent, a.textContent, a.getAttribute('href'), document.querySelectorAll('iframe').length]; })()"),
+           ["Version 99 of %s does not exist" % slug, "Back to live", "/" + name, 0])
+        with away() as (there, key, port):
+            tab = visit(b, there + "/" + name + "?v=2" + key.replace("?", "&"))
+            tab.wait("!!document.querySelector('iframe')")
+            def listed():
+                tab.wait("!!document.querySelector('#versions')")
+                press(tab, "#versions")
+                return becomes(tab, VERSION_ROWS + ".map((r) => r[0])", ["Version 3", "Version 2", "Version 1"])
+            eq("over the LAN a version view opens and its Versions panel lists", lambda: [tab.frame().evaluate(H1), tab.evaluate("document.querySelector('#version').textContent"), listed()], ["version 2", "Version 2 of 3", ["Version 3", "Version 2", "Version 1"]])
+    finally:
+        unversioned(slug)
+
 def lan(b):
     if not LAN:
         print("SKIP: no non-loopback address — the LAN viewer ran at a faked peer address only")
@@ -3223,7 +3315,7 @@ server = Server(ROOT)
 server.start()
 try:
     with browser_lib.browser(2000) as b:
-        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, lan, gallery, cards, thumbnails, worker, far, rekeyed)
+        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, lan, gallery, cards, thumbnails, worker, far, rekeyed)
     browser_lib.check.NO_NETWORK.append("--enable-gpu-benchmarking")  # point()'s
     with browser_lib.browser(600) as b:
         run(b, steals)
