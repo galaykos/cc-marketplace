@@ -1,6 +1,6 @@
 #!/bin/bash
-# auto-bundle.sh — PostToolUse on Write|Edit|MultiEdit: a file written under <project root>/.cc-artifacts/design-kit/artifacts/.src/<folder>/ rebuilds that slug's artifact in this process (artifact-bundle.py --live: no version, the slug marked changed for the end-of-turn cut) and keeps one workshop entry per slug; a failed, busy or overdue bundle keeps the artifact and says so in one additionalContext line. Never starts the server or a browser; exits 0. Off: CC_DESIGN_KIT_AUTO_BUNDLE=off (unset: /config option cc_design_kit_auto_bundle).
-# Misses: Bash and other interpreter writes, a relative file_path, a DESIGN_KIT_DIR elsewhere, a .src/<folder> that is a symlink out of .src/, a stray <subdir>/.cc-artifacts/design-kit/; a bundle past the 28 s deadline gives up with its line, and one the host kills at 30 s says nothing.
+# auto-bundle.sh — PostToolUse on Write|Edit|MultiEdit: a file written under <project root>/.cc-artifacts/design-kit/artifacts/.src/<folder>/ rebuilds in this process every slug whose ledger source lies in that folder, each from that source, else slugify(<folder>) from its entry page unless that slug's ledger holds another source (artifact-bundle.py --live: no version, the slug marked changed for the end-of-turn cut) and keeps one workshop entry per slug; a failed, busy or overdue bundle, or a slug held by another source, keeps the artifact and gets its own line in one additionalContext. Never starts the server or a browser; exits 0. Off: CC_DESIGN_KIT_AUTO_BUNDLE=off (unset: /config option cc_design_kit_auto_bundle).
+# Misses: Bash and other interpreter writes, a relative file_path, a DESIGN_KIT_DIR elsewhere, a session cwd inside a nested git repo or submodule (the root comes from the payload's cwd, so the project's .src/ is not seen), a .src/<folder> that is a symlink out of .src/, a stray <subdir>/.cc-artifacts/design-kit/; a bundle past the 28 s deadline gives up with its line, and one the host kills at 30 s says nothing.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/hooks/auto-bundle.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -78,30 +78,48 @@ def load(name, path):
     return module
 
 
-def ledger_slug():
-    """The first slug, by name, whose ledger source lies inside folder; an unreadable ledger is skipped."""
-    inside = os.path.realpath(folder) + os.sep
+def ledger_source(slug):
+    """The source slug's ledger records; None when it records none or cannot be read."""
     try:
-        names = sorted(os.listdir(out))
-    except OSError:
+        with open(os.path.join(out, slug + ".versions.json"), "rb") as fh:
+            ledger = json.loads(fh.read().decode("utf-8"))
+    except (OSError, ValueError, RecursionError):
         return None
-    for name in names:
-        m = re.fullmatch(r"([a-z0-9-]+)\.versions\.json", name)
-        if not m:
-            continue
-        try:
-            with open(os.path.join(out, name), "rb") as fh:
-                ledger = json.loads(fh.read().decode("utf-8"))
-            source = ledger.get("source") if isinstance(ledger, dict) else None
-            if isinstance(source, str) and os.path.realpath(source).startswith(inside):
-                return m.group(1)
-        except (OSError, ValueError, RecursionError):
-            continue
-    return None
+    return ledger.get("source") if isinstance(ledger, dict) else None
+
+
+def inside(source):
+    try:
+        return isinstance(source, str) and os.path.realpath(source).startswith(os.path.realpath(folder) + os.sep)
+    except ValueError:
+        return False
+
+
+try:
+    names = sorted(os.listdir(out))
+except OSError:
+    names = []
+targets = []
+for name in names:
+    m = re.fullmatch(r"([a-z0-9-]+)\.versions\.json", name)
+    source = ledger_source(m.group(1)) if m else None
+    if inside(source):
+        targets.append((m.group(1), source))
+
+
+def say(failed):
+    lines = ["design-kit: %s did not rebuild: %s" % (slug, " ".join(err.split())[:300]) for slug, err in failed]
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": "\n".join(lines)}}))
 
 
 dkbundle = load("dkbundle", os.path.join(here, "scripts", "artifact-bundle.py"))
-slug = ledger_slug() or dkbundle.slugify(parts[0])
+if not targets:
+    slug = dkbundle.slugify(parts[0])
+    source = ledger_source(slug)
+    if source is not None:
+        say([(slug, 'slug "%s" already holds versions of %s; bundle this folder with dk bundle --name <another slug>' % (slug, source))])
+        sys.exit(0)
+    targets = [(slug, folder)]
 
 
 class GaveUp(BaseException):
@@ -112,7 +130,7 @@ try:
     deadline = int(os.environ.get("DESIGN_KIT_HOOK_DEADLINE") or 28)
 except ValueError:
     deadline = 28
-deadline = deadline if deadline > 0 else 28
+deadline = min(deadline, 28) if deadline > 0 else 28
 
 
 def give_up(signum, frame):
@@ -121,32 +139,40 @@ def give_up(signum, frame):
 
 signal.signal(signal.SIGALRM, give_up)
 signal.alarm(deadline)
-err, said, errs = None, io.StringIO(), io.StringIO()
+done, failed = [], []
 try:
-    with contextlib.redirect_stdout(said), contextlib.redirect_stderr(errs):
-        dkbundle.main([folder, "--name", slug, "--out-dir", out, "--live", "--json"] + (["--session", sid] if sid else []))
-except SystemExit as exc:
-    if exc.code not in (0, None):
-        lines = [ln for ln in errs.getvalue().splitlines() if ln.strip()]
-        err = lines[-1] if lines else str(exc.code)
-        err = err[len("artifact-bundle: "):] if err.startswith("artifact-bundle: ") else err
-except (GaveUp, Exception) as exc:
-    err = str(exc) or type(exc).__name__
+    for slug, given in targets:
+        err, said, errs = None, io.StringIO(), io.StringIO()
+        try:
+            with contextlib.redirect_stdout(said), contextlib.redirect_stderr(errs):
+                dkbundle.main([given, "--name", slug, "--out-dir", out, "--live", "--json"] + (["--session", sid] if sid else []))
+        except SystemExit as exc:
+            if exc.code not in (0, None):
+                lines = [ln for ln in errs.getvalue().splitlines() if ln.strip()]
+                err = lines[-1] if lines else str(exc.code)
+                err = err[len("artifact-bundle: "):] if err.startswith("artifact-bundle: ") else err
+        except Exception as exc:
+            err = str(exc) or type(exc).__name__
+        if err is None:
+            done.append((slug, json.loads(said.getvalue())))
+        elif not err.startswith("no entry file in "):
+            failed.append((slug, err))
+except GaveUp as exc:
+    finished = {slug for slug, _ in done + failed}
+    failed += [(slug, str(exc)) for slug, _ in targets if slug not in finished]
 finally:
     signal.alarm(0)
-if err is not None:
-    if err.startswith("no entry file in "):
-        sys.exit(0)
-    line = "design-kit: %s did not rebuild: %s" % (slug, " ".join(err.split())[:300])
-    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": line}}))
+if failed:
+    say(failed)
+if not done:
     sys.exit(0)
-result = json.loads(said.getvalue())
-entry = {"slug": slug, "version": result["version"], "changed": result["changed"],
-         "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "file": result["out"]}
+at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+entries = [{"slug": slug, "version": r["version"], "changed": r["changed"], "at": at, "file": r["out"]} for slug, r in done]
+rebuilt = {slug for slug, _ in done}
 try:
     with load("dkserve", os.path.join(here, "scripts", "serve.py")).workshop(dk) as ws:
         kept = ws.get("artifacts") if isinstance(ws.get("artifacts"), list) else []
-        ws["artifacts"] = [a for a in kept if not (isinstance(a, dict) and a.get("slug") == slug)] + [entry]
+        ws["artifacts"] = [a for a in kept if not (isinstance(a, dict) and a.get("slug") in rebuilt)] + entries
 except OSError:
     pass
 PY

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives hooks/auto-bundle.sh (PostToolUse) and hooks/version-cut.sh (Stop) with the payload the host sends: an edit under artifacts/.src/<folder>/ rebuilds the slug without a version and marks it changed; writes elsewhere bundle nothing; a failing, busy or overdue bundle keeps every file and gives one line; the slug and entry-file rules; one python process, no server, no browser, one workshop entry per slug, under 5 s; at the turn's end one version per slug this session changed, none when the bytes equal the newest, another session's or an unreadable mark left, an explicit bundle at once, no python with no mark; the off switch; malformed input exits 0.
+# Drives hooks/auto-bundle.sh (PostToolUse) and hooks/version-cut.sh (Stop) with the payload the host sends: an edit under artifacts/.src/<folder>/ rebuilds the slug without a version and marks it changed; writes elsewhere bundle nothing; a failing, busy or overdue bundle keeps every file and gives one line; the slug and entry-file rules, every slug whose ledger source lies in the folder rebuilt from its own source, a slug another source holds left with one line, a deadline that only lowers; one python process, no server, no browser, one workshop entry per slug, under 5 s; at the turn's end one version per slug this session changed, none when the bytes equal the newest, another session's or an unreadable mark left, an explicit bundle at once, no python with no mark; the off switch; malformed input exits 0.
 # Misses: the host itself (the matcher and the 30 s timeout in hooks.json are read only by the host); a page slower than the common fixture.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/auto-bundle.test.sh
 set -euo pipefail
@@ -355,5 +355,69 @@ o="$(python3 -I "$here/scripts/versions.py" cut "$out" turn --session S-A)"
 rc=0; python3 -I "$here/scripts/versions.py" cut "$out" "Bad Slug" >/dev/null 2>&1 || rc=$?
 [ "$rc" = 2 ] || fail "versions.py cut of a bad slug: exit $rc"
 echo "ok: versions.py cut cuts only the named session's mark"
+
+# y: two bundled pages in one folder, each rebuilt from its own ledger source; a failing one gets its own line
+mkdir -p "$src/site"
+spage() { printf '<!doctype html><html><head><title>Site</title><link rel="stylesheet" href="style.css"></head><body><p>%s</p></body></html>\n' "$2" > "$src/site/$1"; }
+printf 'p{color:#0a0a0a}' > "$src/site/style.css"
+spage index.html "Index one"; spage about.html "About one"
+bundle site site; bundle site/about.html about
+spage index.html "Index two"; spage about.html "About two"
+o="$(post Edit "$src/site/about.html" | bash "$hook")"
+[ -z "$o" ] || fail "an edit of about.html spoke: $o"
+grep -q 'About two' "$out/about.html" && ! grep -q 'Index' "$out/about.html" || fail "about.html is not about.html's own page: $(grep -o '<p>[^<]*</p>' "$out/about.html" || true)"
+grep -q 'Index two' "$out/site.html" || fail "site.html is not index.html's page: $(grep -o '<p>[^<]*</p>' "$out/site.html" || true)"
+[ "$(mark about)" = S-A ] && [ "$(mark site)" = S-A ] || fail "the marks after an edit of about.html: about $(mark about), site $(mark site)"
+printf 'p{color:#0b0b0b}' > "$src/site/style.css"
+post Edit "$src/site/style.css" | bash "$hook" >/dev/null
+grep -q 'color:#0b0b0b' "$out/about.html" && grep -q 'About two' "$out/about.html" || fail "an edit of style.css did not rebuild about.html from about.html"
+grep -q 'color:#0b0b0b' "$out/site.html" && grep -q 'Index two' "$out/site.html" || fail "an edit of style.css did not rebuild site.html from index.html"
+python3 -I -c 'import json, sys
+arts = json.load(open(sys.argv[1]))["artifacts"]
+assert sorted(a["slug"] for a in arts if a.get("slug") in ("about", "site")) == ["about", "site"], arts' "$dk/workshop.json" || fail "the workshop entries of about and site: $(cat "$dk/workshop.json")"
+printf '<!doctype html><html><head><title>Site</title></head><body><p>caf\xe9</p></body></html>\n' > "$src/site/about.html"
+spage index.html "Index three"
+o="$(post Edit "$src/site/about.html" | bash "$hook")"
+[ "$(printf '%s\n' "$o" | wc -l | tr -d ' ')" = 1 ] || fail "a failing page beside another: not one line: $o"
+printf '%s' "$o" | python3 -I -c 'import json, sys
+d = json.loads(sys.stdin.read())["hookSpecificOutput"]["additionalContext"]
+assert d.startswith("design-kit: about did not rebuild: ") and "not valid UTF-8" in d and "\n" not in d, d' || fail "a failing page beside another: $o"
+grep -q 'Index three' "$out/site.html" || fail "a failing about.html stopped the rebuild of site.html"
+echo "ok: every slug whose ledger source lies in the folder is rebuilt from its own source"
+
+# z: a slug bundled from outside .src/, then a .src/ folder of the same name
+mkdir -p "$proj/docs" "$src/report"
+printf '<!doctype html><html><head><title>Report</title></head><body><p>report from docs</p></body></html>\n' > "$proj/docs/report.html"
+python3 -I "$here/scripts/artifact-bundle.py" "$proj/docs/report.html" --out-dir "$out" >/dev/null
+printf '<!doctype html><html><head><title>Other</title></head><body><p>an unrelated page</p></body></html>\n' > "$src/report/index.html"
+before="$(sums "$out/report.html" "$out/report.versions.json")"
+o="$(post Write "$src/report/index.html" | bash "$hook")"
+[ "$(sums "$out/report.html" "$out/report.versions.json")" = "$before" ] || fail "a write in .src/report/ changed report.html or its ledger"
+[ "$(mark report)" = none ] || fail "a write in .src/report/ marked report: $(mark report)"
+[ "$(printf '%s\n' "$o" | wc -l | tr -d ' ')" = 1 ] || fail "a write in .src/report/: not one line: $o"
+printf '%s' "$o" | python3 -I -c 'import json, os, sys
+d = json.loads(sys.stdin.read())["hookSpecificOutput"]["additionalContext"]
+want = "design-kit: report did not rebuild: slug \"report\" already holds versions of %s; bundle this folder with dk bundle --name <another slug>" % os.path.realpath(sys.argv[1])
+assert d == want, (d, want)' "$proj/docs/report.html" || fail "the line of a write in .src/report/: $o"
+echo "ok: an edit never takes over a slug bundled from another source"
+
+# aa: the deadline the hook arms, seen through a python3 that logs each signal.alarm
+mkdir -p "$tmp/alarm"
+cat > "$tmp/alarm/python3" <<'EOF'
+#!/bin/bash
+if [ "${2:-}" = -c ]; then
+  set -- "$1" -c 'import os, signal
+_alarm = signal.alarm
+signal.alarm = lambda n: (open(os.environ["ALARM_LOG"], "a").write("%d\n" % n), _alarm(n))[1]
+'"$3" "${@:4}"
+fi
+exec "$REAL_PY" "$@"
+EOF
+chmod +x "$tmp/alarm/python3"
+page "Deadline body"
+post Edit "$src/deal/index.html" | PATH="$tmp/alarm:$PATH" REAL_PY="$(command -v python3)" ALARM_LOG="$tmp/alarm.log" DESIGN_KIT_HOOK_DEADLINE=60 bash "$hook" >/dev/null
+grep -q 'Deadline body' "$out/deal.html" || fail "the run with DESIGN_KIT_HOOK_DEADLINE=60 did not rebuild"
+[ "$(head -n 1 "$tmp/alarm.log" 2>/dev/null || true)" = 28 ] || fail "DESIGN_KIT_HOOK_DEADLINE=60 armed: $(cat "$tmp/alarm.log" 2>/dev/null || echo nothing)"
+echo "ok: the hook deadline only lowers"
 
 echo "PASS auto-bundle.test.sh"

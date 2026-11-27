@@ -331,7 +331,7 @@ def live_rebuild(out_dir, slug, doc, session_id, warnings):
     return {"changed": True, "newest": newest}
 
 
-def _entry(folder):
+def entry_file(folder):
     """folder's entry page: index.html, else its only top-level .html or .md file; None when it has none or several."""
     try:
         names = sorted(n for n in os.listdir(folder) if os.path.isfile(os.path.join(folder, n)))
@@ -358,7 +358,7 @@ def _cut_source(out_dir, slug, warnings):
         return None, None
     if led and led.startswith(folder + os.sep):
         return folder, led
-    entry = _entry(folder)
+    entry = entry_file(folder)
     return folder, os.path.realpath(entry) if entry else None
 
 

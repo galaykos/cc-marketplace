@@ -1,6 +1,6 @@
 #!/bin/bash
 # version-cut.sh — Stop: for each artifacts/.versions/<slug>.changed mark this session's edits set, cuts one version from the live artifact through versions.py cut (bytes equal to the newest: none, the mark cleared); no mark: no python. Never blocks, prints nothing, exits 0. Off: CC_DESIGN_KIT_AUTO_BUNDLE=off (unset: /config option cc_design_kit_auto_bundle).
-# Misses: a mark another session set, or one that does not parse (left for the next dk bundle); a DESIGN_KIT_DIR elsewhere; a busy lock or the host's 30 s kill leaves the mark for the next turn's end; a subagent's own Stop (not hooked: its edits are cut at the parent's).
+# Misses: a mark another session set, or one that does not parse (left for the next dk bundle); a DESIGN_KIT_DIR elsewhere; a busy lock or the host's 30 s kill leaves the mark for the next turn's end; a subagent's own Stop (not hooked: its edits are cut at the parent's); a session cwd inside a nested git repo or submodule (the root comes from the payload's cwd, so the project's marks are not seen); a Stop another plugin's hook blocks has already cut, so the edits after it are cut at the next Stop (two versions in one user turn).
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/hooks/version-cut.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.

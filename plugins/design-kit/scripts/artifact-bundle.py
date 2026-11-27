@@ -78,17 +78,7 @@ def read_utf8(path):
         fail(f"{path} is not valid UTF-8 at byte {exc.start} (line {line}, column {col})")
 
 
-def entry_file(folder):
-    """folder's entry page: index.html, else its only .html or .md file; None when it has none or several."""
-    try:
-        names = sorted(n for n in os.listdir(folder) if os.path.isfile(os.path.join(folder, n)))
-    except OSError:
-        return None
-    found = [n for n in names if n.lower() == "index.html"]
-    if found:
-        return os.path.join(folder, found[0])
-    pages = [n for n in names if n.lower().endswith((".html", ".md"))]
-    return os.path.join(folder, pages[0]) if len(pages) == 1 else None
+entry_file = versions.entry_file
 
 
 def slugify(s):
