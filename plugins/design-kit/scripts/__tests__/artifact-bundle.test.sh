@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files; an index page is named after its folder, and a slug whose ledger names another source warns.
+# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files; an index page is named after its folder, and a slug whose ledger names another source warns; a bundle equal to the newest but for its stamps adds none; a bundle from artifacts/.src/<slug>/ keeps that folder as vN.src/ within DESIGN_KIT_SRC_CAP, links as links, none from elsewhere; a folder's entry is index.html, else its only .html or .md.
 # NOT PROVEN here: that dk bundle prints the report (dk.test.sh).
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -39,6 +39,7 @@ grep -qE '<meta name="design-kit-tokens" content="none (none|[0-9a-f]{7,})">' "$
 [ "$(grep -c 'name="design-kit-tokens"' "$f")" -eq 1 ] || { echo "FAIL: tokens stamp duplicated"; exit 1; }
 [ -f "$out/.versions/fixture/v1.html" ] || { echo "FAIL: v1 not kept"; exit 1; }
 
+printf '\nconsole.log("two")' >> "$tmp/site/app.js"  # a change: identical bytes would add no version
 $b "$tmp/site/index.html" --name fixture --out-dir "$out" --zip >/dev/null
 grep -q 'content="fixture v2 ' "$f" || { echo "FAIL: v2 stamp"; exit 1; }
 [ -f "$out/.versions/fixture/v2.html" ] && [ -f "$out/.versions/fixture/v1.html" ] || { echo "FAIL: versions not both kept"; exit 1; }
@@ -99,15 +100,15 @@ case "$o" in *WARN:*) echo "FAIL: one source per slug warned: $o"; exit 1 ;; esa
 one="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["versions"])' "$idx/a.versions.json")"
 o="$($b "$tmp/other/a/index.html" --out-dir "$idx")"
 case "$o" in *"WARN: slug \"a\" already holds versions of $real/a/index.html; pass --name to keep them apart"*) ;; *) echo "FAIL: a second source for a slug warns: $o"; exit 1 ;; esac
-python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert str(d["versions"][:2])==sys.argv[2] and len(d["versions"])==3 and d["source"]==sys.argv[3], d' "$idx/a.versions.json" "$one" "$real/other/a/index.html" \
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert str(d["versions"][:-1])==sys.argv[2] and len(d["versions"])==2 and d["source"]==sys.argv[3], d' "$idx/a.versions.json" "$one" "$real/other/a/index.html" \
   || { echo "FAIL: a second source rewrote the ledger's versions or is not its source"; exit 1; }
 case "$($b "$tmp/other/a/index.html" --out-dir "$idx")" in *WARN:*) echo "FAIL: the ledger's own source warned"; exit 1 ;; esac
-# a ledger from before 0.20.0 names no source: it takes this one and says nothing; a link to the same file is the same source
+# a ledger from before 0.20.0 names no source: it takes this one and says nothing; a link to the same file is the same source, and its byte-equal bundle adds no version
 printf '{"slug": "old", "versions": [{"v": 1, "sha256": "x"}]}' > "$idx/old.versions.json"
 cp "$tmp/a/index.html" "$tmp/old.html"; ln -s old.html "$tmp/link.html"
 o="$($b "$tmp/old.html" --out-dir "$idx"; $b "$tmp/link.html" --name old --out-dir "$idx")"
 case "$o" in *WARN:*) echo "FAIL: a ledger with no source adopts silently: $o"; exit 1 ;; esac
-python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("source")==sys.argv[2] and d["versions"][0]=={"v":1,"sha256":"x"} and [v["v"] for v in d["versions"]]==[1,2,3], d' "$idx/old.versions.json" "$real/old.html" \
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("source")==sys.argv[2] and d["versions"][0]=={"v":1,"sha256":"x"} and [v["v"] for v in d["versions"]]==[1,2], d' "$idx/old.versions.json" "$real/old.html" \
   || { echo "FAIL: a ledger with no source adopts this one and keeps its versions"; exit 1; }
 # the index.html every index page shared until 0.20.0 is left and named, unless --name chose the slug or the page itself writes it
 left="WARN: artifacts/index.html from an earlier bundle is left in place"
@@ -209,5 +210,60 @@ for e in d["versions"]:
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00", e["date"]), e
 PY
 echo "ok: an unreadable ledger moves to .bad and is rebuilt from the version files on disk"
+
+# identical bytes add no version: a bundle equal to the newest once both lose their design-kit-artifact and design-kit-tokens metas
+s="$tmp/same"; mkdir -p "$s/git"; printf '<html><head><title>S</title></head><body>same</body></html>' > "$s/same.html"
+(cd "$s" && $b "$s/same.html" --out-dir "$s/out" >/dev/null)
+(cd "$s/git" && git init -q && git -c user.name=t -c user.email=t@x commit -q --allow-empty -m init)
+art="$(cat "$s/out/same.html")"; led="$(cat "$s/out/same.versions.json")"; sleep 1.1
+set +e; o="$(cd "$s/git" && $b "$s/same.html" --out-dir "$s/out" --json)"; rc=$?; set -e
+[ "$rc" = 0 ] && python3 -I -c 'import json, sys; d = json.loads(sys.argv[1]); assert d["unchanged"] is True and d["version"] == 1, d' "$o" \
+  || { echo "FAIL: a bundle equal to v1 but for its date and tokens stamp should exit 0 with unchanged true and version 1 (rc=$rc): $o"; exit 1; }
+[ "$(cat "$s/out/same.html")" = "$art" ] && [ "$(cat "$s/out/same.versions.json")" = "$led" ] && [ ! -e "$s/out/.versions/same/v2.html" ] \
+  || { echo "FAIL: an unchanged bundle wrote the artifact, the ledger or a v2"; exit 1; }
+case "$($b "$s/same.html" --out-dir "$s/out")" in *"v1 unchanged"*) ;; *) echo "FAIL: an unchanged bundle should say so"; exit 1 ;; esac
+printf '<html><head><title>S</title></head><body>changed</body></html>' > "$s/same.html"
+[ "$($b "$s/same.html" --out-dir "$s/out" --json | python3 -I -c 'import json, sys; d = json.load(sys.stdin); print(d["version"], d["unchanged"])')" = "2 False" ] \
+  || { echo "FAIL: a changed page after an unchanged bundle should be v2"; exit 1; }
+echo "ok: a bundle equal to the newest version but for its stamps adds no version"
+
+# a version cut from artifacts/.src/<slug>/ keeps that folder as vN.src/, renamed in from a temp name, links as links; over the cap none, said; any other input none
+c="$tmp/copy/out"; h="$c/.src/hero"; mkdir -p "$h/img" "$tmp/copy/away"
+printf '<html><head></head><body><img src="img/a.png">hero</body></html>' > "$h/index.html"; printf 'PNGDATA' > "$h/img/a.png"; ln -s ../../../away "$h/out-link"
+$b "$h" --out-dir "$c" >/dev/null
+v1s="$c/.versions/hero/v1.src"
+[ "$(cat "$v1s/index.html")" = "$(cat "$h/index.html")" ] && [ "$(cat "$v1s/img/a.png")" = PNGDATA ] && [ -L "$v1s/out-link" ] && [ "$(readlink "$v1s/out-link")" = ../../../away ] \
+  && [ -z "$(find "$c/.versions/hero" -maxdepth 1 -name '.tmp-*')" ] || { echo "FAIL: v1 should keep a whole copy of .src/hero/, its link a link, no temp left"; exit 1; }
+printf '<html><head></head><body>hero two</body></html>' > "$h/index.html"
+o="$(DESIGN_KIT_SRC_CAP=10 $b "$h" --out-dir "$c")"
+case "$o" in *"WARN: .src/hero/ is "*" bytes, over the 10-byte cap: v2 keeps no source copy"*) ;; *) echo "FAIL: a source over the cap should be named: $o"; exit 1 ;; esac
+[ ! -e "$c/.versions/hero/v2.src" ] || { echo "FAIL: a source over the cap was copied"; exit 1; }
+if [ "$(id -u)" != 0 ]; then
+  printf '<html><head></head><body>hero three</body></html>' > "$h/index.html"; printf 'locked' > "$h/locked.txt"; chmod 000 "$h/locked.txt"
+  o="$($b "$h" --out-dir "$c")"; chmod 600 "$h/locked.txt"; rm "$h/locked.txt"
+  case "$o" in *"WARN: the copy of .src/hero/ failed"*"v3 keeps no source copy"*) ;; *) echo "FAIL: a copy that fails should be named: $o"; exit 1 ;; esac
+  [ ! -e "$c/.versions/hero/v3.src" ] && [ -z "$(find "$c/.versions/hero" -maxdepth 1 -name '.tmp-*')" ] || { echo "FAIL: a copy that failed halfway left a vN.src or a temp folder"; exit 1; }
+else echo "SKIP: running as root, an unreadable file cannot fail the copy"; printf '<html><head></head><body>hero three</body></html>' > "$h/index.html"; DESIGN_KIT_SRC_CAP=0 $b "$h" --out-dir "$c" --name hero >/dev/null; fi
+printf '<html><head></head><body>hero four</body></html>' > "$tmp/copy/away/hero.html"; $b "$tmp/copy/away/hero.html" --out-dir "$c" >/dev/null 2>&1
+python3 -I - "$c/hero.versions.json" <<'PY' || { echo "FAIL: the ledger should mark v1 alone as having a source copy"; exit 1; }
+import json, sys
+d = json.load(open(sys.argv[1])); assert [(e["v"], e["source"]) for e in d["versions"]] == [(1, True), (2, False), (3, False), (4, False)], d
+PY
+[ ! -e "$c/.versions/hero/v4.src" ] || { echo "FAIL: an input outside .src/hero/ kept a source copy"; exit 1; }
+echo "ok: a version cut from a .src folder keeps a copy of it, within the cap"
+
+# a folder's entry file: index.html, else its only .html or .md; none or several is refused by name
+e="$tmp/entry"; mkdir -p "$e/idx" "$e/htm" "$e/md" "$e/none" "$e/two" "$e/htmonly"
+printf '<p>from index</p>' > "$e/idx/index.html"; printf '<p>b</p>' > "$e/idx/b.html"
+printf '<p>from htm</p>' > "$e/htm/index.htm"; printf '<p>the other page</p>' > "$e/htm/other.html"; printf '# Only\n' > "$e/md/notes.md"
+printf 'x' > "$e/none/a.txt"; printf '<p>1</p>' > "$e/two/a.html"; printf '<p>2</p>' > "$e/two/b.html"; printf '<p>htm</p>' > "$e/htmonly/index.htm"
+$b "$e/idx" --out-dir "$e/out" >/dev/null; $b "$e/htm" --out-dir "$e/out" >/dev/null; $b "$e/md" --out-dir "$e/out" >/dev/null
+grep -q 'from index' "$e/out/idx.html" && grep -q 'the other page' "$e/out/other.html" && ! grep -q 'from htm' "$e/out/other.html" && grep -q '<h1>Only</h1>' "$e/out/notes.html" \
+  || { echo "FAIL: a folder's entry should be its index.html, else its only .html or .md, never an index.htm"; exit 1; }
+for d in none two htmonly; do
+  set +e; err="$($b "$e/$d" --out-dir "$e/out" 2>&1)"; rc=$?; set -e
+  [ "$rc" = 2 ] && [ "$err" = "artifact-bundle: no entry file in $e/$d" ] || { echo "FAIL: a folder with no single entry file should be refused by name (rc=$rc): $err"; exit 1; }
+done
+echo "ok: a folder's entry file is index.html, else its only .html or .md"
 
 echo "PASS artifact-bundle.test.sh"

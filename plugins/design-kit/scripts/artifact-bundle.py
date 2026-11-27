@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """artifact-bundle.py — make ONE self-contained HTML artifact, versioned.
 
-Usage: artifact-bundle.py <page.html | page.md | dir> [--name slug] [--out-dir .cc-artifacts/design-kit/artifacts] [--shell page-shell.html] [--zip] [--json]. Inlines every local stylesheet, script, image, media and CSS url() target as text or a data URI; reports http(s) refs as `network:` and relative links as `unresolved-link:`; refuses non-UTF-8 input; stamps a design-kit-artifact meta; writes <slug>.html (an index.html or index.htm is named after its folder unless --name says otherwise), keeps every version under .versions/<slug>/ through versions.py, numbered under the slug's lock above the ledger and the files on disk (an unreadable ledger is moved to .bad and rebuilt); warns over 16 MiB, and when the slug's ledger names another source. A .md input goes through a small stdlib converter (no nested lists, reference links, footnotes, setext headings or task lists; raw HTML passes through).
+Usage: artifact-bundle.py <page.html | page.md | dir> [--name slug] [--out-dir .cc-artifacts/design-kit/artifacts] [--shell page-shell.html] [--zip] [--json]. A folder's page is its index.html, else its only .html or .md. A bundle equal to the newest version but for its stamps adds none and says unchanged (--json: "unchanged": true); one from artifacts/.src/<slug>/ keeps that folder beside its version. Inlines every local stylesheet, script, image, media and CSS url() target as text or a data URI; reports http(s) refs as `network:` and relative links as `unresolved-link:`; refuses non-UTF-8 input; stamps a design-kit-artifact meta; writes <slug>.html (an index.html or index.htm is named after its folder unless --name says otherwise), keeps every version under .versions/<slug>/ through versions.py, numbered under the slug's lock above the ledger and the files on disk (an unreadable ledger is moved to .bad and rebuilt); warns over 16 MiB, and when the slug's ledger names another source. A .md input goes through a small stdlib converter (no nested lists, reference links, footnotes, setext headings or task lists; raw HTML passes through).
 Misses: assets a script loads at runtime (scripts never run, so they are not reported); srcset (reported, not rewritten); a local ref outside the input's tree is left as-is with a warning, never inlined. A source whose path changed (a moved project) reads as another source: a warning, nothing refused.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/artifact-bundle.py
 """
@@ -76,6 +76,19 @@ def read_utf8(path):
         line = prefix.count(b"\n") + 1
         col = exc.start - (prefix.rfind(b"\n") + 1) + 1
         fail(f"{path} is not valid UTF-8 at byte {exc.start} (line {line}, column {col})")
+
+
+def entry_file(folder):
+    """folder's entry page: index.html, else its only .html or .md file; None when it has none or several."""
+    try:
+        names = sorted(n for n in os.listdir(folder) if os.path.isfile(os.path.join(folder, n)))
+    except OSError:
+        return None
+    found = [n for n in names if n.lower() == "index.html"]
+    if found:
+        return os.path.join(folder, found[0])
+    pages = [n for n in names if n.lower().endswith((".html", ".md"))]
+    return os.path.join(folder, pages[0]) if len(pages) == 1 else None
 
 
 def slugify(s):
@@ -335,7 +348,7 @@ def main(argv=None):
 
     src = a.input
     if os.path.isdir(src):
-        src = os.path.join(src, "index.html")
+        src = entry_file(src) or fail(f"no entry file in {a.input}")
     if not os.path.isfile(src):
         fail(f"no such file: {a.input}")
     base_dir = os.path.dirname(os.path.abspath(src))
@@ -373,11 +386,14 @@ def main(argv=None):
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
             z.write(out, f"{slug}.html")
 
-    result = {"out": out, "slug": slug, "version": version, "bytes": size, "zip": zip_path, **report.as_dict()}
+    result = {"out": out, "slug": slug, "version": version, "unchanged": cut["unchanged"], "bytes": size, "zip": zip_path, **report.as_dict()}
     if a.json:
         print(json.dumps(result, indent=1))
     else:
-        print(f"artifact: {out} v{version} {size} bytes")
+        if cut["unchanged"]:
+            print(f"artifact: {out} v{version} unchanged: the same bytes as v{version}, so no version was added")
+        else:
+            print(f"artifact: {out} v{version} {size} bytes")
         kinds = {}
         for it in report.inlined:
             kinds[it["kind"]] = kinds.get(it["kind"], 0) + 1

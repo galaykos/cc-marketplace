@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""versions.py — the one writer of an artifact's versions: the ledger artifacts/<slug>.versions.json and artifacts/.versions/<slug>/vN.html, each new number one above the ledger's highest and the highest vN.html on disk, taken under artifacts/.versions/<slug>.lock (a bundle waits 10 s, DESIGN_KIT_LOCK_WAIT lowers it), the artifact written by one rename, an unreadable ledger moved to .bad (.bad.N) and rebuilt from the files on disk.
-Misses: a writer that skips the lock; a host without fcntl, or a lock file that cannot be opened, goes on unlocked; a crash between the version file and the ledger leaves a vN.html with no entry (numbering still goes above it); the lock is re-entrant within one thread only.
+"""versions.py — the one writer of an artifact's versions: the ledger artifacts/<slug>.versions.json and artifacts/.versions/<slug>/vN.html, each new number one above the ledger's highest and the highest vN.html on disk, taken under artifacts/.versions/<slug>.lock (a bundle waits 10 s, DESIGN_KIT_LOCK_WAIT lowers it), the artifact written by one rename, an unreadable ledger moved to .bad (.bad.N) and rebuilt from the files on disk; a bundle equal to the newest version once both lose their design-kit-artifact and design-kit-tokens metas adds none; an input under artifacts/.src/<slug>/ keeps that folder as vN.src/ (10 MB at most, DESIGN_KIT_SRC_CAP lowers it), copied to a temp name and renamed in, links copied as links.
+Misses: a writer that skips the lock; a host without fcntl, or a lock file that cannot be opened, goes on unlocked; a crash between the version file and the ledger leaves a vN.html with no entry (numbering still goes above it); the lock is re-entrant within one thread only; a source copy holds .src/<slug>/ only, never the files a page loads from elsewhere; a copy that fails is named and skipped, the version still cut.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/versions.py
 """
 import contextlib
@@ -11,6 +11,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import threading
 import time
 
@@ -22,6 +23,8 @@ except ImportError:
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUNDLE_WAIT_S = 10.0
 VERSION_FILE = re.compile(r"v([1-9][0-9]*)\.html\Z")
+SRC_CAP = 10 * 1000 * 1000  # a source folder copied beside its version: 10 MB at most; DESIGN_KIT_SRC_CAP lowers it in the harness
+STAMPS = re.compile(rb'<meta\s+name="design-kit-(?:artifact|tokens)"[^>]*>\s*', re.I)
 
 
 def _beside(name):
@@ -157,6 +160,53 @@ def next_number(out_dir, slug, ledger):
     return max(known + list(_on_disk(out_dir, slug)) + [0]) + 1
 
 
+def strip_stamps(data):
+    """data (bytes) without its design-kit-artifact and design-kit-tokens metas, and the whitespace after each: the bytes two versions are compared by."""
+    return STAMPS.sub(b"", data)
+
+
+def _src_cap():
+    try:
+        return min(SRC_CAP, int(os.environ["DESIGN_KIT_SRC_CAP"]))
+    except (KeyError, ValueError):
+        return SRC_CAP
+
+
+def _source_root(out_dir, slug, src_dir):
+    """artifacts/.src/<slug>/ when src_dir lies in it, else None: only such an input keeps a source copy."""
+    if not src_dir:
+        return None
+    root, real = os.path.realpath(os.path.join(out_dir, ".src", slug)), os.path.realpath(src_dir)
+    return root if (real == root or real.startswith(root + os.sep)) and os.path.isdir(root) else None
+
+
+def _tree_bytes(root):
+    total = 0
+    for top, dirs, files in os.walk(root):
+        for name in dirs + files:
+            path = os.path.join(top, name)
+            if os.path.islink(path) or os.path.isfile(path):
+                total += os.lstat(path).st_size
+    return total
+
+
+def _copy_source(out_dir, slug, n, root, warnings):
+    """Copies root to .versions/<slug>/.tmp-vN.src, links kept as links, then renames it to vN.src; True when vN.src is there."""
+    size, cap = _tree_bytes(root), _src_cap()
+    if size > cap:
+        warnings.append(".src/%s/ is %d bytes, over the %d-byte cap: v%d keeps no source copy, so its restore puts back the bundle only" % (slug, size, cap, n))
+        return False
+    tmp = os.path.join(_vdir(out_dir, slug), ".tmp-v%d.src" % n)
+    try:
+        shutil.copytree(root, tmp, symlinks=True)
+        os.rename(tmp, os.path.join(_vdir(out_dir, slug), "v%d.src" % n))
+    except OSError as exc:
+        shutil.rmtree(tmp, ignore_errors=True)
+        warnings.append("the copy of .src/%s/ failed (%s): v%d keeps no source copy" % (slug, exc, n))
+        return False
+    return True
+
+
 def stamp(doc, slug, version, date):
     meta = f'<meta name="design-kit-artifact" content="{html.escape(slug)} v{version} {date}">'
     doc = re.sub(r"<meta\s+name=\"design-kit-artifact\"[^>]*>\s*", "", doc, flags=re.I)
@@ -208,12 +258,20 @@ def add_version(out_dir, slug, doc, source, src_dir, warnings):
         n = next_number(out_dir, slug, ledger)
         date = _now()
         data = stamp(doc, slug, n, date).encode("utf-8")
+        newest = _on_disk(out_dir, slug).get(n - 1)
+        if newest:
+            with open(newest, "rb") as fh:
+                was = fh.read()
+            if strip_stamps(was) == strip_stamps(data):
+                return {"version": n - 1, "unchanged": True, "bytes": len(was), "source_copied": False}
         version_path = os.path.join(_vdir(out_dir, slug), "v%d.html" % n)
         os.makedirs(_vdir(out_dir, slug), exist_ok=True)
         if os.path.lexists(version_path):
             raise FileExistsError(version_path)
         isolate.replace_file(version_path, data)
+        root = _source_root(out_dir, slug, src_dir)
+        copied = bool(root) and _copy_source(out_dir, slug, n, root, warnings)
         isolate.replace_file(os.path.join(out_dir, slug + ".html"), data)
-        ledger["versions"].append({"v": n, "date": date, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "source": False})
+        ledger["versions"].append({"v": n, "date": date, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "source": copied})
         _write_ledger(out_dir, slug, ledger)
-    return {"version": n, "unchanged": False, "bytes": len(data), "source_copied": False}
+    return {"version": n, "unchanged": False, "bytes": len(data), "source_copied": copied}
