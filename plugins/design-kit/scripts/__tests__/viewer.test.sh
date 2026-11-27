@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
+# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, Restore from the Versions panel (its 600 ms, the words with and without a source, the list refreshed, a double press and a lost answer as one version, offered while a note or an Allow pends, opening a version too, no Versions panel where a pick's Send can pend, none over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
 # Misses: a hostile page (attack.test.sh), a gallery thumbnail's page taking the focus by itself, which Chrome refuses (the case's own script, run in the gallery, makes the take), what an allowed host's file does, a real second device, what a screen reader says, a page behind an open alert() or print dialog, a page that never stops computing, browsers outside Chromium; a window that really loses and gets the focus, but for a tab in front of it (document.hasFocus is faked, and the viewer kept from hearing of a lost one); a scroll by a scrollbar, which headless Chrome hides.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -90,6 +90,29 @@ def unversioned(slug):
             os.remove(os.path.join(ROOT, name))
     with contextlib.suppress(OSError):
         os.rmdir(os.path.join(ROOT, "artifacts", ".versions"))
+
+def bundled(slug, *bodies):
+    """The artifact slug bundled from artifacts/.src/<slug>/index.html once per body: versions that keep a copy of their source."""
+    src = os.path.join(ROOT, "artifacts", ".src", slug)
+    for body in bodies:
+        put("artifacts/.src/%s/index.html" % slug, '<!doctype html><html lang="en"><head><title>%s</title></head><body><h1>%s</h1></body></html>' % (slug, body))
+        subprocess.run([sys.executable, "-I", os.path.join(here, "artifact-bundle.py"), src, "--out-dir", os.path.join(ROOT, "artifacts"), "--json"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+def unbundled(slug):
+    """unversioned(slug), with its source folder, its lock and the docroot's restore ledger gone too."""
+    unversioned(slug)
+    shutil.rmtree(os.path.join(ROOT, "artifacts", ".src", slug), ignore_errors=True)
+    for name in ("artifacts/.versions/%s.lock" % slug, "restores.jsonl", ".restores.lock"):
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(os.path.join(ROOT, name))
+    for folder in (".src", ".versions"):
+        with contextlib.suppress(OSError):
+            os.rmdir(os.path.join(ROOT, "artifacts", folder))
+
+def led(slug):
+    """(v, the version it was restored from or None) for each entry of the slug's ledger."""
+    with open(os.path.join(ROOT, "artifacts", "%s.versions.json" % slug), encoding="utf-8") as fh:
+        return [(e["v"], e.get("from")) for e in json.load(fh)["versions"]]
 
 page("artifacts/copies.html", body="""<button id="clip" onclick="navigator.clipboard.writeText('by clipboard').then(() => { window.said = 'copied'; }, (e) => { window.said = e.name; })">clip</button>
 <button id="exec" onclick="const t = document.createElement('textarea'); t.value = 'by execCommand'; document.body.append(t); t.select(); window.said = document.execCommand('copy'); t.remove()">exec</button>
@@ -2751,7 +2774,7 @@ def versions(b):
         tab.frame()
         tab.wait("!!document.querySelector('#versions')")
         b.chrome.call("Emulation.setTimezoneOverride", {"timezoneId": "Asia/Tokyo"}, tab.sid)
-        row = lambda v: ["Version %d" % v, "2026-11-%02d 14:46" % v, "%d.0 KB" % v]
+        row = lambda v: ["Version %d" % v, "2026-11-%02d 14:46" % v, "%d.0 KB" % v, "Restore"]
         def older():
             tab.evaluate(OLDER_VERSIONS + ".focus(); 1")
             tab.key("Enter")
@@ -2802,6 +2825,139 @@ def versions(b):
     finally:
         unversioned(slug)
 
+RESTORE = "#drawer .versions .restore"
+AT = RESTORE + "[aria-label='Restore version %d']"
+STATED = "(document.querySelector('#drawer .restored') || {}).textContent"
+OFFER = "#strips [data-kind=version]"
+OFFERED = "[...document.querySelectorAll('%s > *')].map((e) => [e.localName, e.textContent])" % OFFER
+ROWS_OF = "[...document.querySelectorAll('#drawer .versions li')].map((li) => [li.firstElementChild.textContent, (li.querySelector('.restore') || {}).ariaLabel || null])"
+
+def restores(b):
+    forget()
+    offered_text, newest = "(%s[0] || [])[1]" % OFFERED, "(%s[0] || [])[0]" % ROWS_OF
+    def panel(slug, first="1"):
+        tab = visit(b, "%s/artifacts/%s.html" % (server.url, slug))
+        f = tab.frame()
+        tab.wait("!!document.querySelector('#versions')")
+        tab.evaluate(first)
+        press(tab, "#versions")
+        return tab, f
+    try:
+        bundled("kept", "first", "second")
+        tab, f = panel("kept", TIMES.replace("#strips", "#drawer"))
+        rows = [["Version 2", "Restore version 2"], ["Version 1", "Restore version 1"]]
+        eq("on this machine each version row has its Restore", lambda: becomes(tab, ROWS_OF, rows), rows)
+        time.sleep(0.2)  # drawn: a click before lands where the frame was
+        press(tab, AT % 1)
+        eq("Restore does nothing in its first 600 ms", lambda: [time.sleep(0.15), tab.evaluate("[pressed.length, pressed[0] < 600]"), led("kept")][1:], [[1, True], [(1, None), (2, None)]])
+        time.sleep(ACTS)
+        f = reframed(tab, lambda: press(tab, AT % 1))
+        words = "Version 3 restored from version 1, with its source."
+        eq("Restore of version 1 makes version 3 from it, says so with its source, lists it first and reloads the page",
+           lambda: [becomes(tab, STATED, words), led("kept")[-1], becomes(tab, newest, "Version 3"), f.evaluate(H1)], [words, (3, 1), "Version 3", "first"])
+        eq("and the focus stays on Restore version 1 of the new list", lambda: tab.evaluate("[document.activeElement.ariaLabel, %s.length]" % ROWS_OF), ["Restore version 1", 3])
+
+        versioned("plain", 2)
+        tab, f = panel("plain")
+        time.sleep(ACTS)
+        press(tab, AT % 1)
+        words = "Version 3 restored from version 1; the source was not restored, as version 1 kept no copy of it."
+        eq("a version with no source copy restores the bundle and the viewer says the source was not restored",
+           lambda: [becomes(tab, STATED, words), led("plain")[-1], os.path.exists(os.path.join(ROOT, "artifacts", ".src", "plain"))], [words, (3, 1), False])
+
+        tab, f = panel("kept")
+        time.sleep(ACTS)
+        x, y = tab.at(AT % 1)
+        tab.evaluate(MARK)
+        for n in (1, 2):
+            for kind in ("mousePressed", "mouseReleased"):
+                b.chrome.call("Input.dispatchMouseEvent", {"type": kind, "x": x, "y": y, "button": "left", "clickCount": n}, tab.sid)
+        tab.wait(STATED + ".startsWith('Version 4 ')", 8)
+        tab.wait(NEW, 12)  # the reload's list is in, so the next press is past its 600 ms
+        eq("Restore pressed twice makes one version", lambda: [time.sleep(1), len(led("kept"))][1], 4)
+
+        time.sleep(ACTS)
+        with catching(b) as (held, paused):
+            held(tab, lambda: press(tab, AT % 2), "Response", "failRequest", routes=("*/_restore",), errorReason="ConnectionReset")
+        becomes(tab, STATED, "The preview server did not answer")
+        becomes(tab, newest, "Version 5")  # listed by the reload the restore made
+        time.sleep(ACTS)
+        press(tab, AT % 2)
+        words = "Version 5 restored from version 2, with its source."
+        eq("Restore sent again after a lost answer makes one version", lambda: [becomes(tab, STATED, words), len(led("kept"))], [words, 5])
+
+        f = tab.frame()
+        opens(tab, f)
+        press(tab, ON_PAGE)
+        types(tab, "half")
+        press(tab, "#versions")
+        time.sleep(ACTS)
+        press(tab, AT % 1)
+        offer = [["p", "A note is half typed. Restore version 1 anyway?"], ["button", "Restore"], ["button", "Dismiss"]]
+        eq("Restore while a note is half typed is offered in a strip, not done", lambda: [becomes(tab, OFFERED, offer), len(led("kept")), tab.evaluate(VALUE)], [offer, 5, "half"])
+        press(tab, OFFER + " button:last-child")
+        eq("its Dismiss takes the offer away and restores nothing", lambda: [tab.wait("!document.querySelector('%s')" % OFFER, 4), len(led("kept"))], [True, 5])
+        time.sleep(ACTS)
+        press(tab, AT % 1)
+        tab.wait("!!document.querySelector('%s')" % OFFER, 4)
+        time.sleep(ACTS)
+        press(tab, OFFER + " button.primary")
+        words = "Version 6 restored from version 1, with its source."
+        eq("and its strip's Restore restores, the half-typed note kept", lambda: [becomes(tab, STATED, words), tab.evaluate(VALUE)], [words, "half"])
+
+        becomes(tab, newest, "Version 6")
+        press(tab, "#drawer .versions li:last-child a")
+        words = "A note is half typed. Open version 1 anyway?"
+        eq("opening a version while a note is half typed is offered in a strip, the viewer stays", lambda: [becomes(tab, offered_text, words), tab.evaluate("location.search")], [words, ""])
+        press(tab, OFFER + " button:last-child")
+        press(tab, "#notes")
+        press(tab, CANCEL)
+
+        versioned("allowing", 2, body=lambda v: '<script src="https://%s/a.js"></script>' % CDN)
+        tab, f = panel("allowing")
+        tab.wait(ASKS + ".length", 6)
+        time.sleep(PACE)
+        untouched = [(1, None), (2, None)]
+        def meanwhile():
+            time.sleep(ACTS)
+            press(tab, AT % 1)
+            restoring = "An approval is being sent. Restore version 1 anyway?"
+            eq("Restore while an Allow is pending is offered, not done", lambda: [becomes(tab, offered_text, restoring), led("allowing")], [restoring, untouched])
+            press(tab, "#drawer .versions li:last-child a")
+            opening = "An approval is being sent. Open version 1 anyway?"
+            eq("opening a version while an Allow is pending is offered, not done", lambda: [becomes(tab, offered_text, opening), tab.evaluate("location.search"), led("allowing")], [opening, "", untouched])
+        with catching(b) as (held, paused):
+            held(tab, lambda: press(tab, ALLOW), "Request", "continueRequest", meanwhile)
+        approved()
+
+        tab = visit(b, server.url + "/" + BOARD)
+        f = tab.frame()
+        offered(tab, f, 1)
+        def status_of(path):
+            con = http.client.HTTPConnection("127.0.0.1", server.port, timeout=5)
+            con.request("GET", path)
+            return con.getresponse().status
+        def sending():
+            eq("a pick's Send pends only on a board, which offers no Restore and opens no version",
+               lambda: [tab.evaluate("!!document.querySelector('#versions')"), tab.evaluate("document.querySelectorAll('.restore, %s').length" % OFFER), status_of("/_page?page=%s&v=1" % quote(BOARD))], [False, 0, 400])
+        with catching(b) as (held, paused):
+            held(tab, lambda: press(tab, SEND), "Request", "continueRequest", sending)
+        tab.wait("%s.includes(%s)" % (STRIPS, json.dumps(SENT)), 4)
+        forget()
+
+        with away() as (there, key, port):
+            tab = visit(b, there + "/artifacts/kept.html" + key)
+            tab.wait("!!document.querySelector('iframe')")
+            tab.wait("!!document.querySelector('#versions')")
+            press(tab, "#versions")
+            eq("the LAN Versions panel lists versions with no Restore",
+               lambda: [becomes(tab, "document.querySelectorAll('#drawer .versions li').length", 6), tab.evaluate("document.querySelectorAll('#drawer .restore, #drawer [data-consent]').length")], [6, 0])
+    finally:
+        for slug in ("kept", "plain", "allowing"):
+            unbundled(slug)
+        approved()
+        forget()
+
 def read_only(b):
     forget()
     forget("notes.jsonl")
@@ -2830,7 +2986,7 @@ def read_only(b):
         tab.evaluate("document.querySelector('iframe').focus(); 1")
         tab.key("Alt+n")
         eq("a version view sends no note, pick or Allow, and shows no Notes or Network",
-           lambda: [(time.sleep(PACE), tab.evaluate("[%s, document.querySelectorAll('textarea, [data-consent], [data-host]').length, %s, %s, document.querySelector('#drawer').hidden]" % (STRIPS, SHOWN % "#notes", SHOWN % "#network")))[1], noted(), recorded()],
+           lambda: [(time.sleep(PACE), tab.evaluate("[%s, document.querySelectorAll('textarea, [data-consent]:not(.restore), [data-host]').length, %s, %s, document.querySelector('#drawer').hidden]" % (STRIPS, SHOWN % "#notes", SHOWN % "#network")))[1], noted(), recorded()],
            [[[], 0, False, False, True], [], []])
         allow = os.path.join(ROOT, ".allow.json")
         def kept_allow():
@@ -3363,7 +3519,7 @@ server = Server(ROOT)
 server.start()
 try:
     with browser_lib.browser(2000) as b:
-        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, read_only, lan, gallery, cards, thumbnails, worker, far, rekeyed)
+        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, restores, read_only, lan, gallery, cards, thumbnails, worker, far, rekeyed)
     browser_lib.check.NO_NETWORK.append("--enable-gpu-benchmarking")  # point()'s
     with browser_lib.browser(600) as b:
         run(b, steals)
