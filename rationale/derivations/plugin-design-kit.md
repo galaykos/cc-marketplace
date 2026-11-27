@@ -88,6 +88,14 @@ no module of the plugin on a prompt.
 
 The hook ran `python3 -` on every prompt in the project's folder, so a project's own `json.py`, `re.py`, `time.py` or `calendar.py` stood in for the module it imports. It runs `python3 -I` now. Case (`unread-pick.test.sh`): the hook, run in a folder holding all four, each of which exits with a message, still prints its line. (0.20.2's review round, relayed.)
 
+## plugins/design-kit/hooks/auto-bundle.sh
+
+### 0.21.0, 2026-11-27 — why it exists
+
+Until 0.21.0 an artifact was bundled only by hand (`dk bundle`), so an edited source went stale in the viewer. The milestone 2 ledger rows 15, 37 and 47 (owner, 2026-11-26 and 2026-11-27) chose a plugin PostToolUse hook that rebuilds in its own process with no version (the Stop hook cuts one per turn), keeps the artifact on a failure with one line, never starts the server or a browser, leaves Bash writes out, and has an off option (`cc_design_kit_auto_bundle`, `CC_DESIGN_KIT_AUTO_BUNDLE`).
+
+The payload goes to python on stdin, never in argv: a Write payload carries the whole file and can pass the 128 KB one-argument limit. The raw text is matched for `/.cc-artifacts/design-kit/artifacts/.src/` first, so every other edit costs no python. Containment compares realpaths on both sides, so a `..` path or a `.src/<folder>` symlinked out of `.src/` falls outside. The deadline is 28 s (`DESIGN_KIT_HOOK_DEADLINE` lowers it), so the line is out before the host kills the hook at 30 s; its `GaveUp` is a BaseException, so no `except OSError` inside the bundler swallows it. `versions.live_rebuild` writes the changed-slug mark before the artifact and clears it after, so the mark is never absent while the artifact differs; a stop between the two renames leaves a mark whose end-of-turn cut finds the bytes equal and clears. The script carries `# context-key-ok:` because the session id is data here: the mark names the session whose Stop cuts it, and a subagent's edits share it on purpose. render-check.py's version regex reads `<slug> v<digits>` then a space or a quote, so it reads no `v<M>+` stamp, and `dk check` of a live rebuild compares with no earlier version.
+
 ## plugins/design-kit/scripts/dk.sh
 
 Moved verbatim on 2026-10-28 from the body; lines 2-51 stay as they were because `dk --help` prints them (`sed -n '2,51p'`) and an unknown verb prints lines 7-24. The `#` lines inside the python heredocs are code and stay too.
@@ -377,6 +385,12 @@ from ${CLAUDE_PLUGIN_ROOT}/lane.tsv — the host sets it for every plugin hook, 
 without it the guard fails open and every phase case below would pass for the wrong
 reason. What this does NOT prove: that the model acts on the line (agent-graded).
 ```
+
+## plugins/design-kit/scripts/__tests__/auto-bundle.test.sh
+
+### 0.21.0, 2026-11-27
+
+The payload is the host's PostToolUse shape (`session_id`, `transcript_path`, `cwd`, `hook_event_name`, `tool_name`, `tool_input`, `tool_response`), with `tool_input` as Write, Edit, MultiEdit and Bash send it. Limits are lowered, never exceeded: `DESIGN_KIT_LOCK_WAIT` for the busy line, `DESIGN_KIT_HOOK_DEADLINE` for the deadline. A `python3` stub first on `PATH` logs each start, which is what "in-process" means here: one python for an edit under `.src/`, none for a write elsewhere. The mark's order is seen through an artifact whose rename fails (a folder in its place): the mark is set all the same, and stays when the source goes back to v1's bytes. The host's matcher and timeout are not run.
 
 ## plugins/design-kit/scripts/snapshot.sh
 

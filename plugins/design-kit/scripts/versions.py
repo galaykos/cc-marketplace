@@ -282,6 +282,7 @@ def add_version(out_dir, slug, doc, source, src_dir, warnings):
                 was = fh.read()
             if strip_stamps(was) == strip_stamps(data):
                 _repair(out_dir, slug, n - 1, newest, was, ledger)
+                _clear_mark(out_dir, slug)
                 return {"version": n - 1, "unchanged": True, "bytes": len(was), "source_copied": False}
         version_path = os.path.join(_vdir(out_dir, slug), "v%d.html" % n)
         os.makedirs(_vdir(out_dir, slug), exist_ok=True)
@@ -293,4 +294,36 @@ def add_version(out_dir, slug, doc, source, src_dir, warnings):
         isolate.replace_file(os.path.join(out_dir, slug + ".html"), data)
         ledger["versions"].append({"v": n, "date": date, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "source": copied})
         _write_ledger(out_dir, slug, ledger)
+        _clear_mark(out_dir, slug)
     return {"version": n, "unchanged": False, "bytes": len(data), "source_copied": copied}
+
+
+def mark_path(out_dir, slug):
+    return os.path.join(out_dir, ".versions", slug + ".changed")
+
+
+def _clear_mark(out_dir, slug):
+    try:
+        os.unlink(mark_path(out_dir, slug))
+    except FileNotFoundError:
+        pass
+
+
+def live_rebuild(out_dir, slug, doc, session_id, warnings):
+    """Writes the artifact from doc (str) stamped v<M>+, M the newest version (0 before any), and marks the slug changed, the mark first; equal to vM but for its stamps, puts vM's bytes back and clears the mark. Adds no version."""
+    with slug_lock(out_dir, slug, BUNDLE_WAIT_S):
+        kept = [v for v in _numbers(load_ledger(out_dir, slug, warnings)) if os.path.exists(os.path.join(_vdir(out_dir, slug), "v%d.html" % v))]
+        newest = max(kept + [0])
+        date = _now()
+        data = stamp(doc, slug, "%d+" % newest, date).encode("utf-8")
+        artifact = os.path.join(out_dir, slug + ".html")
+        if newest:
+            with open(os.path.join(_vdir(out_dir, slug), "v%d.html" % newest), "rb") as fh:
+                was = fh.read()
+            if strip_stamps(data) == strip_stamps(was):
+                isolate.replace_file(artifact, was)
+                _clear_mark(out_dir, slug)
+                return {"changed": False, "newest": newest}
+        isolate.replace_file(mark_path(out_dir, slug), json.dumps({"session": session_id, "date": date}).encode("utf-8"))
+        isolate.replace_file(artifact, data)
+    return {"changed": True, "newest": newest}

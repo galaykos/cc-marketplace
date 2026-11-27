@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """artifact-bundle.py — make ONE self-contained HTML artifact, versioned.
 
-Usage: artifact-bundle.py <page.html | page.md | dir> [--name slug] [--out-dir .cc-artifacts/design-kit/artifacts] [--shell page-shell.html] [--zip] [--json]. A folder's page is its index.html, else its only .html or .md. A bundle equal to the newest version but for its stamps adds none and says unchanged (--json: "unchanged": true); one from artifacts/.src/<slug>/ keeps that folder beside its version. Inlines every local stylesheet, script, image, media and CSS url() target as text or a data URI; reports http(s) refs as `network:` and relative links as `unresolved-link:`; refuses non-UTF-8 input; stamps a design-kit-artifact meta; writes <slug>.html (an index.html or index.htm is named after its folder unless --name says otherwise), keeps every version under .versions/<slug>/ through versions.py, numbered under the slug's lock above the ledger and the files on disk (an unreadable ledger is moved to .bad and rebuilt); warns over 16 MiB, and when the slug's ledger names another source. A .md input goes through a small stdlib converter (no nested lists, reference links, footnotes, setext headings or task lists; raw HTML passes through).
+Usage: artifact-bundle.py <page.html | page.md | dir> [--name slug] [--out-dir .cc-artifacts/design-kit/artifacts] [--shell page-shell.html] [--zip] [--json] [--live [--session ID]]. --live (the edit hook's call) rewrites <slug>.html stamped v<M>+ and marks the slug changed, adding no version. A folder's page is its index.html, else its only .html or .md. A bundle equal to the newest version but for its stamps adds none and says unchanged (--json: "unchanged": true); one from artifacts/.src/<slug>/ keeps that folder beside its version. Inlines every local stylesheet, script, image, media and CSS url() target as text or a data URI; reports http(s) refs as `network:` and relative links as `unresolved-link:`; refuses non-UTF-8 input; stamps a design-kit-artifact meta; writes <slug>.html (an index.html or index.htm is named after its folder unless --name says otherwise), keeps every version under .versions/<slug>/ through versions.py, numbered under the slug's lock above the ledger and the files on disk (an unreadable ledger is moved to .bad and rebuilt); warns over 16 MiB, and when the slug's ledger names another source. A .md input goes through a small stdlib converter (no nested lists, reference links, footnotes, setext headings or task lists; raw HTML passes through).
 Misses: assets a script loads at runtime (scripts never run, so they are not reported); srcset (reported, not rewritten); a local ref outside the input's tree is left as-is with a warning, never inlined. A source whose path changed (a moved project) reads as another source: a warning, nothing refused.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/artifact-bundle.py
 """
@@ -344,7 +344,13 @@ def main(argv=None):
     ap.add_argument("--shell", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "skills", "artifact", "assets", "page-shell.html"))
     ap.add_argument("--zip", action="store_true")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--live", action="store_true")
+    ap.add_argument("--session")
     a = ap.parse_args(argv)
+    if a.live and a.zip:
+        fail("--live takes no --zip")
+    if a.session is not None and not a.live:
+        fail("--session needs --live")
 
     src = a.input
     if os.path.isdir(src):
@@ -370,13 +376,19 @@ def main(argv=None):
             else:
                 doc = read_utf8(src)
             doc = inline_html(doc, base_dir, report)
-            cut = versions.add_version(a.out_dir, slug, doc, os.path.realpath(src), base_dir, report.warnings)
+            if a.live:
+                live = versions.live_rebuild(a.out_dir, slug, doc, a.session or None, report.warnings)
+            else:
+                cut = versions.add_version(a.out_dir, slug, doc, os.path.realpath(src), base_dir, report.warnings)
     except versions.Busy as exc:
         fail(str(exc))
-    version, size = cut["version"], cut["bytes"]
     out = os.path.join(a.out_dir, f"{slug}.html")
+    if a.live:
+        version, size = live["newest"], os.path.getsize(out)
+    else:
+        version, size = cut["version"], cut["bytes"]
     shared = os.path.join(a.out_dir, "index.html")
-    if folder and shared != out and os.path.exists(shared):
+    if not a.live and folder and shared != out and os.path.exists(shared):
         report.warnings.append("artifacts/index.html from an earlier bundle is left in place")
     if size > MAX_BYTES:
         report.warnings.append(f"artifact is {size} bytes, over the 16 MiB ceiling — embedded raster images are the usual cause")
@@ -386,11 +398,16 @@ def main(argv=None):
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
             z.write(out, f"{slug}.html")
 
-    result = {"out": out, "slug": slug, "version": version, "unchanged": cut["unchanged"], "bytes": size, "zip": zip_path, **report.as_dict()}
+    if a.live:
+        result = {"out": out, "slug": slug, "version": version, "live": True, "changed": live["changed"], "unchanged": not live["changed"], "bytes": size, "zip": None, **report.as_dict()}
+    else:
+        result = {"out": out, "slug": slug, "version": version, "unchanged": cut["unchanged"], "bytes": size, "zip": zip_path, **report.as_dict()}
     if a.json:
         print(json.dumps(result, indent=1))
     else:
-        if cut["unchanged"]:
+        if a.live:
+            print(f"artifact: {out} v{version}+ {size} bytes (live, no version)")
+        elif cut["unchanged"]:
             print(f"artifact: {out} v{version} unchanged: the same bytes as v{version}, so no version was added")
         else:
             print(f"artifact: {out} v{version} {size} bytes")

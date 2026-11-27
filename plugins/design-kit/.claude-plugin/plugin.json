@@ -12,6 +12,12 @@
     "tooling"
   ],
   "userConfig": {
+    "cc_design_kit_auto_bundle": {
+      "type": "boolean",
+      "title": "Rebuild artifacts on edit (CC_DESIGN_KIT_AUTO_BUNDLE)",
+      "description": "Rebuild an artifact when the session edits its source under .cc-artifacts/design-kit/artifacts/.src/, and cut one version per changed artifact at the end of the turn: on or off. The environment variable CC_DESIGN_KIT_AUTO_BUNDLE overrides this.",
+      "default": true
+    },
     "cc_design_kit_pick": {
       "type": "boolean",
       "title": "Board pick notice (CC_DESIGN_KIT_PICK)",
