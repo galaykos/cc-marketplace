@@ -108,6 +108,12 @@ The milestone 2 red-team found that an edit hook cutting a version per edit woul
 
 It reads `session_id` and cuts only that session's marks: a payload without one cuts nothing, since `cut(…, None)` means any mark. The glob runs in bash, so a turn with no mark costs no python. The mark is read once before the lock, so another session's mark never waits on a busy lock. The cut takes the live artifact, never the source again: the live artifact is already the bundle of what the edits left, and a second bundle could pick up a write that came after the turn. A failure (a busy lock, a disk error) leaves the mark for the next turn's end. SubagentStop is not hooked: a subagent shares its parent's session id, so a cut there would make versions inside one turn.
 
+## plugins/design-kit/hooks/restore-notice.sh
+
+### 0.21.0, 2026-11-27 — why it exists
+
+A restore from the Versions panel or `dk restore` puts an older version's source back under `artifacts/.src/<slug>/` while the session may still hold the newer one, so its next edit would undo the restore (milestone 2, ledger row 43, owner 2026-11-27). versions.py appends one row per restore to `restores.jsonl`, and this hook says each once, after putting the file back with `told:true` by one rename under `.restores.lock`, the lock versions.py's append takes (I10: told at most once; a file it cannot read or rewrite gives no line rather than the same line on every prompt). It is its own hook with a lane of phase `any`, not a line of unread-pick.sh, because unread-pick's lane is phase decide and a restore matters most while a build edits; a second lane id inside unread-pick.sh would not resolve (pc_lanes_resolve wants `hooks/<name>.sh`). The slug and number are clamped as board names are, else counted; `CC_REMIND=off` and `CC_DESIGN_KIT_PICK=off` silence it and leave the rows untold.
+
 ## plugins/design-kit/scripts/dk.sh
 
 Moved verbatim on 2026-10-28 from the body; lines 2-51 stay as they were because `dk --help` prints them (`sed -n '2,51p'`) and an unknown verb prints lines 7-24. The `#` lines inside the python heredocs are code and stay too.
@@ -403,6 +409,12 @@ reason. What this does NOT prove: that the model acts on the line (agent-graded)
 ### 0.21.0, 2026-11-27
 
 The payload is the host's PostToolUse shape (`session_id`, `transcript_path`, `cwd`, `hook_event_name`, `tool_name`, `tool_input`, `tool_response`), with `tool_input` as Write, Edit, MultiEdit and Bash send it. Limits are lowered, never exceeded: `DESIGN_KIT_LOCK_WAIT` for the busy line, `DESIGN_KIT_HOOK_DEADLINE` for the deadline. A `python3` stub first on `PATH` logs each start, which is what "in-process" means here: one python for an edit under `.src/`, none for a write elsewhere. The mark's order is seen through an artifact whose rename fails (a folder in its place): the mark is set all the same, and stays when the source goes back to v1's bytes. The host's matcher and timeout are not run.
+
+## plugins/design-kit/scripts/__tests__/restore-notice.test.sh
+
+### 0.21.0, 2026-11-27
+
+Case (f) runs the real writer, `versions.py restore`, so the field names of writer and reader cannot drift apart. Case (c) needs a non-root user: root writes into a folder of mode 555. Case (g) proves registration, which the host alone exercises.
 
 ## plugins/design-kit/scripts/snapshot.sh
 

@@ -138,6 +138,7 @@ self-contained-artifact-bundle
 ad-hoc-breadth-question
 ai-attribution-in-git-history
 artifact-edit-rebuild
+artifact-restore-notice
 artifact-version-cut
 ask-named-things-ledger
 ci-workflow-write-block
