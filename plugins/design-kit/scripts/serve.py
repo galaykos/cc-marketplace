@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """design-kit preview server — one localhost URL for every design-kit surface.
 
-Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), an artifact's versions (/_versions.json) and each version read-only at ?v=N, the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams that speak once a burst of changes was quiet 300 ms (a page's: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line for each page that moved, that card alone refreshed where it stands, and a flow line when the workshop strip changed, that strip alone redrawn), and three loopback write routes. Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a note, pick or approval from a version view, a LAN peer without the key, a service worker's script.
-Misses: whoever holds the keyed URL, or a page's content URL, reads what it opens, over plain HTTP; a hard link to a never-served file; a raw page opened by hand (?static=1) has no viewer around it, and the gallery at ?static=1 or in a headless browser no give-back; a host without fcntl writes unlocked; writes 200 ms or more apart may be told as two bursts; a file a page loads from outside its own folder (a review's shots/) refreshes neither its viewer nor its card. The rest: rationale/design-kit-threat-model.md.
+Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), an artifact's versions (/_versions.json) and each version read-only at ?v=N, the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams that speak once a burst of changes was quiet 300 ms (a page's: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line for each page that moved, that card alone refreshed where it stands, and a flow line when the workshop strip changed, that strip alone redrawn), and four loopback write routes, one a restore of an artifact's version through versions.py. Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a note, pick or approval from a version view, a LAN peer without the key, a restore from any peer but this machine, a service worker's script.
+Misses: whoever holds the keyed URL, or a page's content URL, reads what it opens, over plain HTTP; a hard link to a never-served file; a raw page opened by hand (?static=1) has no viewer around it, and the gallery at ?static=1 or in a headless browser no give-back; a host without fcntl writes unlocked; writes 200 ms or more apart may be told as two bursts; a file a page loads from outside its own folder (a review's shots/) refreshes neither its viewer nor its card; a restore re-sent after 50 later restores of its slug is made again. The rest: rationale/design-kit-threat-model.md.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/serve.py
 """
 import argparse
 import base64
 import contextlib
+import errno
 import hashlib
 import hmac
 import html
@@ -117,12 +118,14 @@ BLANK = {c for first, last in BLANKS for c in range(first, last + 1)}
 # What viewer.js goes by, in its document's data-rules; hidden: the inside of a JavaScript character class.
 RULES = json.dumps(dict(picks.LIMITS, hidden="".join([r"\p{%s}" % c for c in HIDDEN] + [r"\u{%X}-\u{%X}" % r for r in BLANKS]), sandbox=isolate.SANDBOX, gallery=GALLERY))
 WORKSHOP_ASIDE = ["workshop.json.bad"] + ["workshop.json.bad.%d" % i for i in range(1, 100)]
-IGNORED = {".preview.pid", ".preview.url", ".preview.bind", KEY_FILE, "_index.json", "workshop.json", *WORKSHOP_ASIDE, "decisions.jsonl", "usage.jsonl", NOTES}
+IGNORED = {".preview.pid", ".preview.url", ".preview.bind", KEY_FILE, "_index.json", "workshop.json", *WORKSHOP_ASIDE, "decisions.jsonl", "usage.jsonl", NOTES, versions.RESTORES}
 PRIVATE_DIRS = {"auth"}
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
 DECISION_MAX = 64 * 1024
 NOTE_MAX = 8 * 1024
 ALLOW_MAX = 8 * 1024
+RESTORE_MAX = 4096  # a page, a number, a cid and the project
+RESTORE_WAIT_S = 3.0  # inside the viewer's 10 s (viewer.js post)
 CID = re.compile("[0-9a-f]{16}")  # made by the sender, kept for a retry of the same send
 RECENT_ROWS = 50
 JSONL_MAX = 2 * 1024 * 1024  # notes.jsonl and decisions.jsonl stop growing here (507): a page looping posts must not fill the disk
@@ -977,6 +980,8 @@ class Handler(SimpleHTTPRequestHandler):
             what, header, limit, record = "notes", "X-Design-Kit-Note", NOTE_MAX, self._note
         elif path == "/_allow":
             what, header, limit, record = "approvals", "X-Design-Kit-Allow", ALLOW_MAX, self._allow
+        elif path == "/_restore":
+            what, header, limit, record = "restores", "X-Design-Kit-Restore", RESTORE_MAX, self._restore
         else:
             return self.send_error(HTTPStatus.NOT_IMPLEMENTED)
         why = self._not_local(what)
@@ -1043,6 +1048,29 @@ class Handler(SimpleHTTPRequestHandler):
         if why:
             return self._reject(HTTPStatus.BAD_REQUEST, why)
         self._json({"hosts": hosts})
+
+    def _restore(self, body, cid):
+        found = ARTIFACT_PAGE.fullmatch(body.get("page")) if isinstance(body.get("page"), str) else None
+        if not found:
+            return self._reject(HTTPStatus.BAD_REQUEST, "page must be artifacts/<slug>.html, the slug of a-z, 0-9 and -")
+        n = body.get("v")
+        if isinstance(n, bool) or not isinstance(n, int) or n < 1:
+            return self._reject(HTTPStatus.BAD_REQUEST, "v must be a positive integer")
+        if not self._page_file(found.group(0)):
+            return self._reject(HTTPStatus.NOT_FOUND, "no such artifact")
+        try:
+            done = versions.restore(os.path.join(self.root, "artifacts"), found.group(1), n, cid, RESTORE_WAIT_S)
+        except versions.Busy as exc:
+            return self._reject(HTTPStatus.LOCKED, str(exc))
+        except versions.NoVersion as exc:
+            return self._reject(HTTPStatus.NOT_FOUND, str(exc))
+        except ValueError as exc:
+            return self._reject(HTTPStatus.BAD_REQUEST, str(exc))
+        except OSError as exc:
+            if exc.errno in (errno.ENOSPC, getattr(errno, "EDQUOT", errno.ENOSPC)):
+                return self._reject(HTTPStatus.INSUFFICIENT_STORAGE, "the disk is full; nothing was restored")
+            return self._reject(HTTPStatus.INTERNAL_SERVER_ERROR, "could not restore: %s; nothing was restored" % (exc.strerror or exc))
+        self._json({"ok": True, "version": done["version"], "from": done["from"], "source_restored": done["source_restored"], "repeat": done["repeat"]})
 
     def _empty(self, status, *headers):
         self.send_response(status)

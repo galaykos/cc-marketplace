@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page, and a flow line a workshop step its strip shows; one event a burst, 300 ms after its last change), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_versions.json and the version view at ?v=N with its content URL, /_allow, the Origin of every POST; /_notes, token badges, stop.
+# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page, and a flow line a workshop step its strip shows; one event a burst, 300 ms after its last change), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_versions.json and the version view at ?v=N with its content URL, /_restore (guards, a LAN peer, one version per cid, a held lock's 423, a bundle beside it, 507 and 500), /_allow, the Origin of every POST; /_notes, token badges, stop.
 # LAN key: lan_gate and without_key as a unit, a symlinked key file, then end to end from this machine's own network address (a non-loopback peer), /_page, /_c/ and /_allow included; that half skips without one.
 # Misses: what a browser does with a /_c/ answer (viewer.test.sh, attack.test.sh); the reconnect bar and the cookie page in a browser (run by hand in Chrome on 2026-11-12); Tab past the thumbnails and the gallery's give-back of the focus a thumbnail takes (viewer.test.sh; a page taking it by itself only in Firefox, by hand); a real second device, never run.
 set -euo pipefail
@@ -8,6 +8,7 @@ tmp="$(mktemp -d)"; trap 'bash "$here/preview.sh" --docroot "$tmp" --stop >/dev/
 port=$(( 20000 + RANDOM % 10000 ))
 mkdir -p "$tmp/decks"
 printf '<!doctype html><html><head><title>Deck A</title></head><body><h1>a</h1></body></html>' > "$tmp/decks/a.html"
+unset DESIGN_KIT_LOCK_WAIT DESIGN_KIT_RESTORE_FAIL_AT
 bash "$here/preview.sh" --docroot "$tmp" --port "$port" >/dev/null
 sleep 0.4
 gal="$(curl -s "http://127.0.0.1:$port/")"
@@ -1032,6 +1033,164 @@ eq("reading versions writes nothing", lambda: sorted(set(tree().items()) ^ set(b
 sys.exit(1 if failed else 0)
 PY
 rm -rf "$tmp/.versions-case"
+# /_restore: the write routes' chain for this machine's viewer alone, one version per cid, a held lock's 423 within the viewer's 10 s, a bundle beside it, a full disk and a failed step
+mkdir -p "$tmp/artifacts/.src/rs"
+for t in one two; do
+  printf '<h1>%s</h1>' "$t" > "$tmp/artifacts/.src/rs/index.html"
+  python3 -I "$here/artifact-bundle.py" "$tmp/artifacts/.src/rs" --out-dir "$tmp/artifacts" --json > /dev/null
+done
+python3 - "$here" "$tmp" "$port" <<'PY' || exit 1
+import errno, hashlib, http.client, importlib.util, json, os, shutil, subprocess, sys, tempfile, threading, time
+here, root, port = sys.argv[1], sys.argv[2], int(sys.argv[3])
+spec = importlib.util.spec_from_file_location("dkserve", here + "/serve.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+v, failed, ART, KEY = m.versions, [], os.path.join(root, "artifacts"), "k" * 22
+def eq(claim, got, want):
+    try:
+        got, want = (got() if callable(got) else got), (want() if callable(want) else want)
+    except Exception as exc:
+        got, want = repr(exc), "no exception"
+    if got == want:
+        print("ok: " + claim, flush=True)
+    else:
+        failed.append(claim); print("FAIL: %s: got %.900r, want %.900r" % (claim, got, want), flush=True)
+con = http.client.HTTPConnection("127.0.0.1", port, timeout=5); con.request("GET", "/_page?page=artifacts/rs.html")
+project = json.loads(con.getresponse().read())["project"]
+def send(body, headers=None, port=port, path="/_restore"):
+    """POST body as JSON; headers go over the defaults, a None one leaves that header out. (status, the JSON answer, or None for one that is not JSON)."""
+    sent = dict({"X-Design-Kit-Restore": "1", "Content-Type": "application/json"}, **(headers or {}))
+    con = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
+    try:
+        con.request("POST", path, json.dumps(body), {k: x for k, x in sent.items() if x is not None})
+        r = con.getresponse(); data = r.read()
+    finally:
+        con.close()
+    try: return r.status, json.loads(data)
+    except ValueError: return r.status, None
+def ask(n, cid, **more):
+    return dict({"project": project, "page": "artifacts/rs.html", "v": n, "cid": cid}, **more)
+fresh = iter("0000000000000c%02x" % i for i in range(256))
+def read(*parts):
+    with open(os.path.join(ART, *parts), "rb") as fh: return fh.read()
+def ledger():
+    return json.loads(read("rs.versions.json"))["versions"]
+def state():
+    """Every file and folder under artifacts/, dot ones included, each file by its sha256, and restores.jsonl."""
+    found = {}
+    for top, dirs, files in os.walk(ART):
+        found.update((os.path.relpath(os.path.join(top, d), ART), "folder") for d in dirs)
+        for f in files:
+            with open(os.path.join(top, f), "rb") as fh: found[os.path.relpath(os.path.join(top, f), ART)] = hashlib.sha256(fh.read()).hexdigest()
+    try:
+        with open(os.path.join(root, "restores.jsonl"), "rb") as fh: found["restores.jsonl"] = fh.read()
+    except FileNotFoundError:
+        pass
+    return found
+
+eq("/_restore of v1 writes v3 from it, with its source, and answers its number",
+   lambda: [send(ask(1, "0000000000000a01")), {k: ledger()[-1].get(k) for k in ("v", "from", "cid")}, read("rs.html") == read(".versions", "rs", "v3.html"), read(".src", "rs", "index.html"), read(".versions", "rs", "replaced-3.src", "index.html")],
+   [(200, {"ok": True, "version": 3, "from": 1, "source_restored": True, "repeat": False}), {"v": 3, "from": 1, "cid": "0000000000000a01"}, True, b"<h1>one</h1>", b"<h1>two</h1>"])
+eq("a restore sent from a version view is taken", lambda: send(ask(2, "0000000000000a04"), {"X-Design-Kit-View": "1"}),
+   (200, {"ok": True, "version": 4, "from": 2, "source_restored": True, "repeat": False}))
+def once():
+    kept = len(ledger())
+    again, after, got = send(ask(1, "0000000000000a01")), len(ledger()), []
+    sends = [threading.Thread(target=lambda: got.append(send(ask(1, "0000000000000a02")))) for _ in range(4)]
+    with v.slug_lock(ART, "rs", 10):
+        for t in sends: t.start()
+        time.sleep(0.5)
+    for t in sends: t.join()
+    return [again, after - kept, sorted(s for s, _ in got), {b.get("version") for _, b in got}, sorted(b.get("repeat") for _, b in got), len(ledger()) - after]
+eq("one cid is one restore: sent again, or four at once, it makes one version", once,
+   [(200, {"ok": True, "version": 3, "from": 1, "source_restored": True, "repeat": True}), 0, [200] * 4, {5}, [False, True, True, True], 1])
+before = state()
+OTHER, HEADER, SHAPE, NUMBER = "restores are recorded from a page opened on this machine's own address", "missing X-Design-Kit-Restore header", "page must be artifacts/<slug>.html, the slug of a-z, 0-9 and -", "v must be a positive integer"
+def refused():
+    cases = [(ask(1, next(fresh)), {"X-Design-Kit-Restore": None}), (ask(1, next(fresh)), {"X-Design-Kit-Restore": None, "X-Design-Kit-Note": "1"})]
+    cases += [(ask(1, next(fresh)), {"Origin": o}) for o in ("http://attacker.example", "http://127.0.0.1:1", "null", "http://localhost:%d" % port)]
+    cases += [(ask(1, next(fresh)), {"Host": h}) for h in ("attacker.example", "192.0.2.7:%d" % port)] + [(ask(1, next(fresh), project="000000000000"), {})]
+    cases += [({k: x for k, x in ask(1, None).items() if k != "cid"}, {}), (ask(1, "a" * 15), {}), (ask(1, "A" * 16), {}), (ask(1, next(fresh), pad="x" * 4096), {})]
+    cases += [(ask(1, next(fresh), page=p), {}) for p in ("decks/a.html", "artifacts/sub/rs.html", "artifacts/RS.html", "artifacts/rs.htm", "../artifacts/rs.html", 7)]
+    cases += [(ask(n, next(fresh)), {}) for n in (0, -1, "1", 1.5, True, None)] + [(ask(99, next(fresh)), {}), (ask(1, next(fresh), page="artifacts/none.html"), {})]
+    said = [send(body, headers) for body, headers in cases]
+    return [(s, b.get("error") if isinstance(b, dict) else b) for s, b in said], state() == before
+eq("a restore refused for its header, Origin, Host, project, cid, size, page or version answers 403, 409, 400, 413 or 404 and writes nothing", refused,
+   ([(403, HEADER)] * 2 + [(403, OTHER)] * 4 + [(403, None), (403, OTHER), (409, "this address serves another project now; nothing was recorded")] + [(400, "cid must be 16 of 0-9 a-f")] * 3
+    + [(413, "body must be 1..4096 bytes")] + [(400, SHAPE)] * 6 + [(400, NUMBER)] * 6 + [(404, "version 99 of rs does not exist"), (404, "no such artifact")], True))
+class Local(m.Handler):
+    root, state = root, {"last": time.monotonic(), "streams": 0}
+class Far(Local):
+    def setup(self):
+        super().setup()
+        self.client_address = ("192.0.2.7", 50000)
+class Keyed(Far):
+    key = KEY
+servers = {kind.__name__: m.ThreadingHTTPServer(("127.0.0.1", 0), kind) for kind in (Local, Far, Keyed)}
+for srv in servers.values():
+    srv.daemon_threads = True; threading.Thread(target=srv.serve_forever, daemon=True).start()
+at = {name: srv.server_port for name, srv in servers.items()}
+def lan():
+    said = [send(ask(1, next(fresh)), port=at["Far"]), send(ask(1, next(fresh)), port=at["Keyed"]), send(ask(1, next(fresh)), {"Cookie": "design_kit_key=" + KEY}, port=at["Keyed"]),
+            send(ask(1, next(fresh)), port=at["Keyed"], path="/_restore?key=" + KEY)]
+    return [(s, b.get("error") if isinstance(b, dict) else b) for s, b in said], state() == before
+FAR = "restores are recorded from this machine only"
+eq("any peer but this machine is refused a restore, with the key or without, and nothing is written", lan, ([(403, FAR), (403, None), (403, FAR), (403, FAR)], True))
+def held():
+    with v.slug_lock(ART, "rs", 10):
+        start = time.monotonic()
+        said = send(ask(1, "0000000000000a03"))
+        took = time.monotonic() - start
+        return [said, 2.5 <= took < 10, state() == before]
+eq("a restore while the slug lock is held answers 423 in about 3 s, inside the viewer's 10 s, writing nothing", held,
+   [(423, {"recorded": False, "error": "another bundle or restore of rs is running"}), True, True])
+def failing():
+    real = m.versions.restore
+    def full(*args):
+        raise OSError(errno.ENOSPC, "No space left on device")
+    m.versions.restore = full
+    try:
+        disk = send(ask(1, next(fresh)), port=at["Local"])
+    finally:
+        m.versions.restore = real
+    os.environ["DESIGN_KIT_RESTORE_FAIL_AT"] = "artifact"
+    try:
+        status, said = send(ask(1, next(fresh)), port=at["Local"])
+    finally:
+        del os.environ["DESIGN_KIT_RESTORE_FAIL_AT"]
+    return [disk, status, str((said or {}).get("error")).startswith("could not restore: injected failure at artifact"), state() == before]
+eq("a full disk answers 507 and a failed step 500, nothing restored", failing, [(507, {"recorded": False, "error": "the disk is full; nothing was restored"}), 500, True, True])
+for srv in servers.values():
+    srv.shutdown(); srv.server_close()
+def bundle(out):
+    return subprocess.run([sys.executable, "-I", os.path.join(here, "artifact-bundle.py"), os.path.join(ART, ".src", "rs"), "--out-dir", out, "--json"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=60)
+def race(k, delay):
+    """Round k: a new source by one rename, then a bundle and, delay s later, a restore of v1, so either may take the lock first; what the ledger, the version files and the artifact are after both."""
+    with open(os.path.join(ART, ".src", ".round"), "w") as fh: fh.write("<h1>round %d</h1>" % k)
+    os.rename(os.path.join(ART, ".src", ".round"), os.path.join(ART, ".src", "rs", "index.html"))
+    kept, start, printed = len(ledger()), threading.Barrier(2), []
+    both = [threading.Thread(target=lambda: (start.wait(), time.sleep(delay), send(ask(1, "0000000000000b%02x" % k)))), threading.Thread(target=lambda: (start.wait(), printed.append(bundle(ART))))]
+    for t in both: t.start()
+    for t in both: t.join()
+    entries = ledger()
+    numbers, new = [e["v"] for e in entries], len(entries) - kept
+    out = tempfile.mkdtemp()
+    try:
+        bundle(out)
+        with open(os.path.join(out, "rs.html"), "rb") as fh: matches = v.strip_stamps(read("rs.html")) == v.strip_stamps(fh.read())
+    finally:
+        shutil.rmtree(out)
+    done = printed[0]
+    told = new == (1 if json.loads(done.stdout)["unchanged"] else 2) if done.returncode == 0 else done.stderr[-300:]
+    return [new, len(set(numbers)) == len(numbers), all(hashlib.sha256(read(".versions", "rs", "v%d.html" % e["v"])).hexdigest() == e["sha256"] for e in entries),
+            read("rs.html") == read(".versions", "rs", "v%d.html" % max(numbers)), matches, told]
+rounds = []
+def raced():
+    rounds.extend(race(k, delay) for k, delay in enumerate((0, 0.02, 0.04, 0.08, 0.16), 1))  # started together, every round went restore first and the bundle never added its own
+    return rounds
+eq("a restore and a bundle at once never tear a file, the artifact matching its source", raced, lambda: [[r[0] if r[0] in (1, 2) else "1 or 2"] + [True] * 5 for r in rounds])
+sys.exit(1 if failed else 0)
+PY
+never_served /restores.jsonl '"from"'
+echo "ok: restores.jsonl is never served"
 
 # token badge: a stamped page vs <docroot>/design-system/tokens.json; the design-system/ folder is not a gallery group
 dr="$tmp.ds/.cc-artifacts/design-kit"

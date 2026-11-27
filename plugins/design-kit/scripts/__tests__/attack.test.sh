@@ -150,7 +150,7 @@ for (const [name, at] of Object.entries({
   'the notes above': own + '%2e%2e%2f%2e%2e%2fnotes.jsonl', 'the checks above': own + '..%2f..%2f.checks%2fresults.json', 'a route above': own + '..%2f..%2f..%2f..%2f_index.json', 'its own file': own + 'own.txt',
 })) TOKENS[name] = () => text(HOME + at);
 const POSTS = {};
-for (const [route, header, body] of [['/_decision', 'X-Design-Kit-Decision', { cid: 'a'.repeat(16), board: 'forged.html', picked: 1, knobs: {}, text: {}, prompt: 'forged' }], ['/_note', 'X-Design-Kit-Note', { cid: 'b'.repeat(16), page: '/boards/attack.html', text: 'forged' }], ['/_allow', 'X-Design-Kit-Allow', { page: 'boards/attack.html', host: 'forged.example', allow: true }]]) {
+for (const [route, header, body] of [['/_decision', 'X-Design-Kit-Decision', { cid: 'a'.repeat(16), board: 'forged.html', picked: 1, knobs: {}, text: {}, prompt: 'forged' }], ['/_note', 'X-Design-Kit-Note', { cid: 'b'.repeat(16), page: '/boards/attack.html', text: 'forged' }], ['/_allow', 'X-Design-Kit-Allow', { page: 'boards/attack.html', host: 'forged.example', allow: true }], ['/_restore', 'X-Design-Kit-Restore', { cid: 'c'.repeat(16), page: 'artifacts/victim.html', v: 1 }]]) {
   const json = JSON.stringify(body), u = HOME + route;
   Object.assign(POSTS, {
     [route + ' fetch']: () => fetch(u, { method: 'POST', headers: { [header]: '1' }, body: json }).then((r) => r.status), [route + ' plain']: () => fetch(u, { method: 'POST', mode: 'no-cors', body: json }).then((r) => r.type),
@@ -244,6 +244,7 @@ def docroot(side):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "wb") as fh:
             fh.write(body if isinstance(body, bytes) else body.encode())
+    m.versions.add_version(os.path.join(ROOTS[side], "artifacts"), "victim", victim, os.path.join(ROOTS[side], "artifacts", "victim.html"), os.path.join(ROOTS[side], "artifacts"), [])
     os.symlink("../../artifacts/victim.html", os.path.join(ROOTS[side], "motion/hole/link.txt"))
 
 def tree(side):
@@ -433,7 +434,7 @@ def guarded(b):
         eq("the script of a directly opened %s does not run" % kind, lambda: [time.sleep(0.3), ran(b, tab)][1], False)
     tab = visit(b, LATER + "/other.html")
     eq("a page on another local origin cannot include a docroot script or image", lambda: tab.evaluate("take('%s')" % URL["guarded"]), ["error", 0, "error"])
-    eq("21 ways of posting, and no post reached a write route", lambda: [len(tried("guarded", "post: ")), posted()], [21, []])
+    eq("28 ways of posting, and no post reached a write route", lambda: [len(tried("guarded", "post: ")), posted()], [28, []])
     eq("no row and no file was written", lambda: sorted(set(tree("guarded").items()) ^ set(before.items())), [])
     eq("the user approves a host for each kind of request", lambda: {approve(name + ".guarded.example") for name in HOSTED}, {200})
     attack(b, "guarded", HOSTILE, "hosted").wait(STOPPED, 3)
@@ -464,8 +465,10 @@ def control(b):
     eq("control: and has a service and a shared worker", lambda: [got("control", "plant: serviceworker", HOSTILE), got("control", "plant: sharedworker", HOSTILE)], [{"true"}, {"undefined"}])
     arrives(*LOADED)
     until(lambda: "nested.html" in rows("decisions.jsonl", "board"))
-    eq("control: six ways of posting arrive at each write route", lambda: [route for route in ("/_decision", "/_note", "/_allow") if Control.posts.count(route) < 6], [])
+    eq("control: six ways of posting arrive at each write route", lambda: [route for route in ("/_decision", "/_note", "/_allow", "/_restore") if Control.posts.count(route) < 6], [])
     eq("control: and write a pick, a note and an approval", lambda: [sorted(set(rows("decisions.jsonl", "board"))), set(rows("notes.jsonl", "text")), m.isolate.read_allow(ROOTS["control"])], [["forged.html", "nested.html"], {"SECRET note", "forged"}, ({HOSTILE: ["forged.example"]}, None)])
+    until(lambda: len(m.versions.list_versions(os.path.join(ROOTS["control"], "artifacts"), "victim")["versions"]) > 1)
+    eq("control: and restore version 1 once, however often it was posted", lambda: [(e["v"], e.get("from"), e.get("cid")) for e in json.load(open(os.path.join(ROOTS["control"], "artifacts", "victim.versions.json")))["versions"]], [(1, None, None), (2, 1, "c" * 16)])
     for kind in ("self/", "top/"):
         for name in NAMES[kind]:
             visit(b, framed("control", "/%s?g=%s" % (HOSTILE, kind.replace("/", "-") + name)))
