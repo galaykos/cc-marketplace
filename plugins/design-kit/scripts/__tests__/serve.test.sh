@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (the gallery's, a page's own), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_allow, the Origin of every POST; /_notes, token badges, stop.
+# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page; one event a burst, 300 ms after its last change), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_allow, the Origin of every POST; /_notes, token badges, stop.
 # LAN key: lan_gate and without_key as a unit, a symlinked key file, then end to end from this machine's own network address (a non-loopback peer), /_page, /_c/ and /_allow included; that half skips without one.
 # Misses: what a browser does with a /_c/ answer (viewer.test.sh, attack.test.sh); the reconnect bar and the cookie page in a browser (run by hand in Chrome on 2026-11-12); Tab past the thumbnails and the gallery's give-back of the focus a thumbnail takes (viewer.test.sh; a page taking it by itself only in Firefox, by hand); a real second device, never run.
 set -euo pipefail
@@ -150,9 +150,9 @@ PY
 rm -rf "$tmp/motion" "$tmp/decks/q\"<b>.html"
 idx="$(curl -s "http://127.0.0.1:$port/_index.json")"
 case "$idx" in *'"path": "decks/a.html"'*) ;; *) echo "FAIL: _index.json: $idx"; exit 1 ;; esac
-# /_events says reload at any change; with ?page= at a change of that page or of a file in its own folder alone, and gone when its file is deleted
+# /_events says reload at a page added, removed or retitled, else a card line for each page that moved; with ?page= reload at a change of that page or of a file in its own folder alone, and gone when its file is deleted
 python3 - "$here" "$tmp" "$port" <<'PY' || exit 1
-import http.client, importlib.util, os, sys, threading, time
+import http.client, importlib.util, json, os, sys, threading, time
 from urllib.parse import quote
 here, root, port = sys.argv[1], sys.argv[2], int(sys.argv[3])
 spec = importlib.util.spec_from_file_location("dkserve", here + "/serve.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
@@ -173,19 +173,21 @@ def answer(query=""):
     con = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
     con.request("GET", "/_events" + query)
     return con.getresponse()
-def listen(page=None):
+def listen(page=None, then=None):
     r, said[page] = answer("" if page is None else "?page=" + quote(page, safe="")), []
     eq("%s has a stream" % page, (r.status, r.headers["Content-Type"]), (200, "text/event-stream"))
     def read():
         for line in r:
-            if line.startswith(b"data: "): said[page].append(line[6:].decode().strip())
+            if line.startswith(b"data: "):
+                said[page].append(line[6:].decode().strip())
+                if then: then()
     threading.Thread(target=read, daemon=True).start()
 def heard(*first, more=0.0):
-    """What each stream that said anything said, the gallery's last word alone, more seconds after each of first did."""
+    """What each stream that said anything said, more seconds after each of first did."""
     until = time.monotonic() + 6
     while time.monotonic() < until and not all(said[p] for p in first): time.sleep(0.05)
     time.sleep(more)
-    got = {p: said[p][:] if p else said[p][-1:] for p in said if said[p]}
+    got = {p: said[p][:] for p in said if said[p]}
     for p in said: del said[p][:]
     return got
 TWO_POLLS = 1.6
@@ -198,10 +200,10 @@ heard(more=TWO_POLLS)
 for name in ("decks/b.html", "motion/x/.put.css", "motion/x/.d/n.js", "motion/x/other.html"):
     put(name, "<html><body>changed</body></html>")
 got = heard(None, "decks/b.html", more=TWO_POLLS)
-eq("a save reaches the page's own stream, once, and the gallery's", (got.pop("decks/b.html", None), got.pop(None, None)), (["reload"], ["reload"]))
+eq("a save reaches the page's own stream, once, and the gallery's as one card line a saved page", (got.pop("decks/b.html", None), got.pop(None, None)), (["reload"], ["card decks/b.html", "card motion/x/other.html"]))
 eq("saving another page sends nothing on this page's stream, in its own folder too, nor does a dot file there", got, {})
 put("motion/x/style.css", "i {}")
-eq("saving motion/x/style.css reloads motion/x/index.html only", heard(None, "motion/x/index.html", more=TWO_POLLS), {None: ["reload"], "motion/x/index.html": ["reload"]})
+eq("saving motion/x/style.css reloads motion/x/index.html only, and refreshes the cards of motion/x's pages", heard(None, "motion/x/index.html", more=TWO_POLLS), {None: ["card motion/x/index.html", "card motion/x/other.html"], "motion/x/index.html": ["reload"]})
 stat_of = lambda name: os.stat(os.path.join(root, "decks", name + ".html"))
 was = {name: stat_of(name) for name in ("ino", "size", "time")}
 put("decks/ino.html", "<html><body>again</body></html>", like=was["ino"].st_mtime_ns)
@@ -217,8 +219,41 @@ eq("an inode, a size or an mtime alone, and a file below the page's own folder, 
    {"decks/ino.html": "reload", "decks/size.html": "reload", "decks/time.html": "reload", "motion/x/index.html": "reload", "decks/b.html": "gone"})
 put("decks/b.html", "<html><body>back</body></html>")
 eq("a page that returns reloads, after one gone", heard("decks/b.html").get("decks/b.html"), ["reload"])
+heard(more=TWO_POLLS)  # the gallery may tell b.html's return after b.html's own stream did; heard here, it cannot join the next burst
 put("motion/x/logo.svg", "<svg/>", like=10 ** 18)
-eq("a file copied into a page's own folder with an older mtime reloads that page and the gallery", heard("motion/x/index.html", None, more=TWO_POLLS), {"motion/x/index.html": ["reload"], None: ["reload"]})
+eq("a file copied into a page's own folder with an older mtime reloads that page and refreshes its folder's cards", heard("motion/x/index.html", None, more=TWO_POLLS), {"motion/x/index.html": ["reload"], None: ["card motion/x/index.html", "card motion/x/other.html"]})
+# spec 1-3: one event a burst, QUIET_S after its last change; the gallery reloads whole only for a page added, removed or retitled
+put("artifacts/a.html", "<title>A</title><p>a</p>"); put("artifacts/b.html", "<title>B</title><p>b</p>")
+for name in ("artifacts/a.html", "artifacts/b.html"):
+    listen(name)
+heard(more=TWO_POLLS)
+put("artifacts/a.html", "<title>A</title><p>saved</p>")
+eq("a save of artifacts/a.html is one reload on its own stream and one card line on the gallery's, and nothing on artifacts/b.html's (spec 1)",
+   heard(None, "artifacts/a.html", more=TWO_POLLS), {None: ["card artifacts/a.html"], "artifacts/a.html": ["reload"]})
+told = []
+for change in (lambda: put("artifacts/c.html", "<title>C</title>"), lambda: put("artifacts/b.html", "<title>B again</title><p>b</p>"), lambda: os.unlink(os.path.join(root, "artifacts/c.html"))):
+    change()
+    told.append(heard(None, more=TWO_POLLS).get(None))
+eq("a page added, retitled or removed reloads the gallery whole, once (spec 2)", told, [["reload"]] * 3)
+full = "<!doctype html><title>burst</title>" + "".join("<p>part %d of a page written in place</p>" % i for i in range(40))
+put("artifacts/burst.html", "<title>burst</title>")
+framed_then = []
+def frames_it():
+    """What a viewer frames the moment its stream speaks: the page /_page names, the in-frame client taken out."""
+    con = http.client.HTTPConnection("127.0.0.1", port, timeout=5); con.request("GET", "/_page?page=artifacts/burst.html")
+    src = json.loads(con.getresponse().read())["src"]
+    con = http.client.HTTPConnection("127.0.0.1", port, timeout=5); con.request("GET", src, headers={"Sec-Fetch-Dest": "iframe"})
+    framed_then.append((time.monotonic(), con.getresponse().read().replace(m.FRAME_TAG, b"")))
+listen("artifacts/burst.html", then=frames_it)
+heard(more=TWO_POLLS)
+with open(os.path.join(root, "artifacts/burst.html"), "w") as fh:  # in place, as an editor that does not rename writes
+    for i in range(5):
+        if i:
+            time.sleep(0.05)
+        fh.write(full[i * len(full) // 5:(i + 1) * len(full) // 5]); fh.flush()
+    last = time.monotonic()
+eq("five writes 50 ms apart are one reload, sent 300 ms or more after the last, and what it frames is the whole page (spec 3)",
+   (heard("artifacts/burst.html", more=TWO_POLLS).get("artifacts/burst.html"), [(t - last >= m.QUIET_S, body == full.encode()) for t, body in framed_then]), (["reload"], [(True, True)]))
 class Racing(m.Handler):
     def _page_file(self, page):
         found = super()._page_file(page)

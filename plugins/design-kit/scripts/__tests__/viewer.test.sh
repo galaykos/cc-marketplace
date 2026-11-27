@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
+# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its one card refreshed in place at a save and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
 # Misses: a hostile page (attack.test.sh), a gallery thumbnail's page taking the focus by itself, which Chrome refuses (the case's own script, run in the gallery, makes the take), what an allowed host's file does, a real second device, what a screen reader says, a page behind an open alert() or print dialog, a page that never stops computing, browsers outside Chromium; a window that really loses and gets the focus, but for a tab in front of it (document.hasFocus is faked, and the viewer kept from hearing of a lost one); a scroll by a scrollbar, which headless Chrome hides.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -739,6 +739,45 @@ def gallery(b):
     eq("the gallery reloads on a save, under its own policy", lambda: (tab.wait("!window.mark && document.body.textContent.includes('a new deck')", 8), logged(b, tab))[1], [])
     tab.evaluate("document.querySelector('a.card[href^=\"/motion/a\"]').click(); 1")
     eq("a card opens its page in the viewer", lambda: (tab.wait("document.body.dataset.page", 8), tab.frame().evaluate(H1))[0], OWN + "index.html")
+
+# every load of a card's thumbnail, by the card's link, from before the gallery's own script
+LOADS = "window.loads = {}; document.addEventListener('load', (e) => { const a = e.target.closest && e.target.closest('a.card'); if (a) loads[a.getAttribute('href')] = (loads[a.getAttribute('href')] || 0) + 1; }, true);"
+CARDS = "[window.mark, [...document.querySelectorAll('a.card')].map((a) => a.getAttribute('href')), window.loads, document.querySelector('a.card[href=\"/artifacts/a.html\"] .p').textContent]"
+
+def cards(b):
+    there_root = os.path.join(os.path.dirname(ROOT), "cards")
+    def write(name, title, body=""):
+        path = os.path.join(there_root, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as fh:
+            fh.write("<!doctype html><html><head><title>%s</title></head><body><h1>%s</h1>%s</body></html>" % (title, title, body))
+        return path
+    for days, one in ((3, "a"), (2, "b"), (1, "c")):  # a oldest: the gallery lists c, b, a, and a whole reload after a's save would put a first
+        old = time.time() - days * 86400
+        os.utime(write("artifacts/%s.html" % one, one), (old, old))
+    there = Server(there_root)
+    there.start()
+    try:
+        a = visit(b, there.url + "/artifacts/a.html"); a.frame()
+        other = visit(b, there.url + "/artifacts/b.html", beside=True); other.frame()
+        g = visit(b, there.url + "/_gallery", beside=True, source=LOADS)
+        g.wait("Object.values(window.loads).length === 3 && Object.values(window.loads).every((n) => n === 1)", 8)
+        for tab in (a, other):
+            tab.evaluate(MARK)
+        g.evaluate("window.mark = 1")
+        saved = write("artifacts/a.html", "a", "<p>saved</p>")
+        when = time.strftime("%Y-%m-%d %H:%M", time.localtime(os.stat(saved).st_mtime))
+        eq("a save of a.html reloads its viewer alone and refreshes its gallery card alone, in its place, with its new time (spec 1, 2)",
+           lambda: [a.wait(NEW, 8), (g.wait("window.loads['/artifacts/a.html'] === 2", 8), time.sleep(1.5), other.evaluate(NEW))[2], g.evaluate(CARDS)],
+           [True, False, [1, ["/artifacts/c.html", "/artifacts/b.html", "/artifacts/a.html"], {"/artifacts/a.html": 2, "/artifacts/b.html": 1, "/artifacts/c.html": 1}, "artifacts/a.html · " + when]])
+        whole = []
+        for change in (lambda: write("artifacts/d.html", "d"), lambda: write("artifacts/b.html", "b again"), lambda: os.unlink(os.path.join(there_root, "artifacts/c.html"))):
+            g.evaluate("window.mark = 1")
+            change()
+            whole.append(g.wait("!window.mark && document.readyState === 'complete'", 8))
+        eq("a page added, retitled or removed reloads the gallery whole (spec 2)", whole, [True] * 3)
+    finally:
+        there.stop()
 
 def recorded(name="decisions.jsonl"):
     try:
@@ -3084,7 +3123,7 @@ server = Server(ROOT)
 server.start()
 try:
     with browser_lib.browser(2000) as b:
-        run(b, kinds, files, bar, reload, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, lan, gallery, thumbnails, worker, far, rekeyed)
+        run(b, kinds, files, bar, reload, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, lan, gallery, cards, thumbnails, worker, far, rekeyed)
     browser_lib.check.NO_NETWORK.append("--enable-gpu-benchmarking")  # point()'s
     with browser_lib.browser(600) as b:
         run(b, steals)

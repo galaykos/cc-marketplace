@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """design-kit preview server — one localhost URL for every design-kit surface.
 
-Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams and three loopback write routes. Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a LAN peer without the key, a service worker's script.
-Misses: whoever holds the keyed URL, or a page's content URL, reads what it opens, over plain HTTP; a hard link to a never-served file; a raw page opened by hand (?static=1) has no viewer around it, and the gallery at ?static=1 or in a headless browser no give-back; a host without fcntl writes unlocked. The rest: rationale/design-kit-threat-model.md.
+Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams that speak once a burst of changes was quiet 300 ms (a page's: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line for each page that moved, that card alone refreshed where it stands), and three loopback write routes. Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a LAN peer without the key, a service worker's script.
+Misses: whoever holds the keyed URL, or a page's content URL, reads what it opens, over plain HTTP; a hard link to a never-served file; a raw page opened by hand (?static=1) has no viewer around it, and the gallery at ?static=1 or in a headless browser no give-back; a host without fcntl writes unlocked; writes 200 ms or more apart may be told as two bursts; a file a page loads from outside its own folder (a review's shots/) refreshes neither its viewer nor its card. The rest: rationale/design-kit-threat-model.md.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/serve.py
 """
 import argparse
@@ -33,11 +33,22 @@ try:
 except ImportError:
     fcntl = None
 
-# The gallery's. Stream lost: a role=status bar (no animation, so nothing to reduce), retries at 1, 2, 4 ... 30 s; back: reload.
+# a page's tokens badge by whether it was built with the current design-system/tokens.json: (class, tooltip, words), indexed by that bool
+BADGES = (("stale", "design-system/tokens.json changed after this page was built — rebuild it", "tokens moved since build"),
+          ("ok", "built with the current design-system/tokens.json", "tokens current"))
+# The gallery's. Stream lost: a role=status bar (no animation, so nothing to reduce), retries at 1, 2, 4 ... 30 s; back: reload. "card <path>": that card's thumbnail, time and badge anew, where it stands; "reload": the whole gallery.
 RELOAD_JS = (
-    '(function(){var b,d=0;function go(){var s;try{s=new EventSource("/_events")}catch(e){return}'
+    '(function(){var b,d=0,B=' + json.dumps(BADGES) + ';'
+    'function card(at){var a=[].find.call(document.querySelectorAll("a.card"),function(c){return c.getAttribute("href")==="/"+at}),f;'
+    'if(!a)return location.reload();f=a.querySelector("iframe");if(f)f.setAttribute("src",f.getAttribute("src"));'
+    'fetch("/_index.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(l){'
+    'var p=l.find(function(x){return x.path===decodeURIComponent(at)}),t=a.querySelector(".t"),k=t.querySelector(".badge"),c;if(!p)return;'
+    'a.querySelector(".p").textContent=p.path+" \\u00b7 "+p.when;if(k)k.remove();c=p.tokens.current;'
+    'if(c!==null){k=document.createElement("span");k.className="badge "+B[+c][0];k.title=B[+c][1];k.textContent=B[+c][2];t.append(k)}'
+    '}).catch(function(){})}'
+    'function go(){var s;try{s=new EventSource("/_events")}catch(e){return}'
     's.onopen=function(){if(b){b.remove();location.reload()}};'
-    's.onmessage=function(e){if(e.data==="reload")location.reload()};'
+    's.onmessage=function(e){var m=/^card (\\S+)$/.exec(e.data);if(m)card(m[1]);else if(e.data==="reload")location.reload()};'
     's.onerror=function(){s.close();if(!b){b=document.createElement("div");b.setAttribute("role","status");'
     'b.style.cssText="position:fixed;left:8px;bottom:8px;z-index:2147483647;padding:4px 10px;border-radius:4px;'
     'background:#222;color:#fff;font:13px system-ui,sans-serif;pointer-events:none";'
@@ -77,6 +88,9 @@ picks = _beside("picks")
 FRAME_TAG = b"<script data-design-kit-frame>" + _read_beside("frame.js") + b"</script>"
 CONTENT, PAGE_EXT = isolate.CONTENT, isolate.PAGE_EXT  # render-check.py reads both from here
 FRAME_WAIT_S = 0.05
+POLL_S = 0.1  # how often a stream looks: changes under 0.2 s apart are one burst
+QUIET_S = 0.3  # a burst is told once nothing changed this long (spec 13)
+PING_S = 0.75  # a stream with nothing to say still writes this often, so a client gone is noticed
 GALLERY = "/_gallery"
 # route -> (type, bytes); the plugin's, never the docroot's; read once, like the client and the rules: an update on disk must not mix with this server
 SCRIPTS = {isolate.VIEWER_JS: ("text/javascript; charset=utf-8", _read_beside("viewer.js")), isolate.VIEWER_CSS: ("text/css; charset=utf-8", _read_beside("viewer.css"))}
@@ -430,6 +444,7 @@ def _walk_pages(root):
                 "path": rel,
                 "group": group,
                 "mtime": mtime,
+                "when": time.strftime("%Y-%m-%d %H:%M", time.localtime(mtime)),
                 "title": _title_of(full) or fn,
                 "tokens": {"stamp": stamp, "current": (stamp == current) if (stamp and current) else None},
             })
@@ -478,6 +493,37 @@ def page_state(root, page):
         return None
     own = isolate.may_load(page, folder + ["any file"])
     return st.st_ino, st.st_size, st.st_mtime_ns, own and _files_state(os.path.join(root, *folder), PAGE_EXT)
+
+
+def gallery_state(root):
+    """What the gallery's stream compares: each listed page's title, its tokens badge and its page_state."""
+    return {p["path"]: (p["title"], p["tokens"]["current"], page_state(root, p["path"])) for p in _walk_pages(root)}
+
+
+def gallery_lines(was, now):
+    """The gallery's events for a burst that took its state from was to now: reload when a page was added, removed or retitled, else one card line for each page whose file, own folder or badge moved, its path as its card's link has it (quote() leaves no newline to end the event early)."""
+    if was.keys() != now.keys() or any(was[p][0] != now[p][0] for p in now):
+        return [b"data: reload\n\n"]
+    return [b"data: card %s\n\n" % quote(p).encode("ascii") for p in sorted(now) if was[p] != now[p]]
+
+
+def page_lines(was, now):
+    return [b"data: gone\n\n" if now is None else b"data: reload\n\n"]
+
+
+_walked, _walked_lock = {}, threading.Lock()  # root -> (when, _files_state, gallery_state): one walk a POLL_S for every gallery stream
+
+
+def gallery_now(root):
+    """gallery_state(root), worked out at most once a POLL_S however many galleries are open, and walked anew only when _files_state(root) moved."""
+    with _walked_lock:
+        at, digest, state = _walked.get(root, (-POLL_S, None, None))
+        if time.monotonic() - at >= POLL_S:
+            now = _files_state(root)
+            if now != digest:
+                digest, state = now, gallery_state(root)
+            _walked[root] = (time.monotonic(), digest, state)
+        return state
 
 
 def _read_json(path, default):
@@ -590,16 +636,11 @@ def _gallery_html(pages, live=True, root=None):
         parts.append(f"<h2>{html.escape(group)}</h2><div class=\"grid\">")
         for p in items:
             href = "/" + quote(p["path"])
-            when = time.strftime("%Y-%m-%d %H:%M", time.localtime(p["mtime"]))
-            tok = p.get("tokens") or {}
-            badge = ""
-            if tok.get("current") is True:
-                badge = "<span class=\"badge ok\" title=\"built with the current design-system/tokens.json\">tokens current</span>"
-            elif tok.get("current") is False:
-                badge = "<span class=\"badge stale\" title=\"design-system/tokens.json changed after this page was built — rebuild it\">tokens moved since build</span>"
+            current = (p.get("tokens") or {}).get("current")
+            badge = "" if current is None else '<span class="badge %s" title="%s">%s</span>' % (BADGES[current][0], html.escape(BADGES[current][1]), html.escape(BADGES[current][2]))
             parts.append(
                 f"<a class=\"card\" href=\"{href}\"><iframe loading=\"lazy\" inert tabindex=\"-1\" sandbox=\"allow-scripts\" src=\"{isolate.content_url(p['path'], 'f')}\" title=\"{html.escape(p['title'])}\"></iframe>"
-                f"<div class=\"t\">{html.escape(p['title'])}{badge}</div><div class=\"p\">{html.escape(p['path'])} · {when}</div></a>"
+                f"<div class=\"t\">{html.escape(p['title'])}{badge}</div><div class=\"p\">{html.escape(p['path'])} · {p['when']}</div></a>"
             )
         parts.append("</div>")
     parts.append((GALLERY_SNIPPET if live else "") + "</body></html>")
@@ -620,7 +661,7 @@ def _viewer_html(page, title, local):
 
 class Handler(SimpleHTTPRequestHandler):
     root = "."
-    state = None  # shared: {"version": int, "last": monotonic time a request ended, "streams": open /_events count}
+    state = None  # shared: {"last": monotonic time a request ended, "streams": open /_events count}
     streams_lock = threading.Lock()
     key = None  # the LAN key; None when bound to loopback only
 
@@ -928,10 +969,10 @@ class Handler(SimpleHTTPRequestHandler):
         return ("static", "1") in parse_qsl(query) or "headless" in (self.headers.get("User-Agent") or "").lower()
 
     def _events(self, page):
-        """The stream of a page, or the gallery's when page is None."""
+        """The stream of a page, or the gallery's when page is None: what a burst of changes did, once it was quiet QUIET_S, and a ping every PING_S."""
         if page is not None and not self._page_file(page):
             return self.send_error(HTTPStatus.NOT_FOUND)
-        look = (lambda: self.state["version"]) if page is None else (lambda: page_state(self.root, page))
+        look, told = ((lambda: gallery_now(self.root)), gallery_lines) if page is None else ((lambda: page_state(self.root, page)), page_lines)
         seen = look()  # before the headers: a client that reads the page once the stream opened misses no save
         if seen is None:
             return self.send_error(HTTPStatus.NOT_FOUND)
@@ -943,12 +984,21 @@ class Handler(SimpleHTTPRequestHandler):
         with self.streams_lock:
             self.state["streams"] += 1
         try:
+            latest, moved, pinged = seen, None, -PING_S
             while True:
-                now = look()
-                self.wfile.write(b": ping\n\n" if now == seen else b"data: gone\n\n" if now is None else b"data: reload\n\n")
-                seen = now
+                now, at = look(), time.monotonic()
+                if now != latest:
+                    latest, moved = now, at  # the burst goes on
+                elif moved is not None and at - moved >= QUIET_S:
+                    said, seen, moved = (told(seen, latest) if latest != seen else []), latest, None
+                    if said:
+                        self.wfile.write(b"".join(said))
+                        pinged = at
+                if at - pinged >= PING_S:
+                    self.wfile.write(b": ping\n\n")
+                    pinged = at
                 self.wfile.flush()
-                time.sleep(0.75)
+                time.sleep(POLL_S)
         except (BrokenPipeError, ConnectionResetError, OSError):
             return
         finally:
@@ -973,16 +1023,6 @@ class Handler(SimpleHTTPRequestHandler):
     def _bytes(self, body, ctype):
         self._head(len(body), ctype)
         self.wfile.write(body)
-
-
-def _watch(root, state, stop):
-    last = _files_state(root)
-    while not stop.is_set():
-        time.sleep(0.75)
-        now = _files_state(root)
-        if now != last:
-            last = now
-            state["version"] += 1
 
 
 def _idle_exit(srv, state, limit_s, stop):
@@ -1023,7 +1063,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     root = os.path.abspath(args.docroot)
     os.makedirs(root, exist_ok=True)
-    state = {"version": 0, "last": time.monotonic(), "streams": 0}
+    state = {"last": time.monotonic(), "streams": 0}
     Handler.root = root
     Handler.state = state
     try:
@@ -1050,7 +1090,6 @@ def main(argv=None):
         print(f"design-kit: idle shutdown after {idle_minutes:g} min with no request and no open page (DESIGN_KIT_IDLE_MINUTES; 0 = off)", file=sys.stderr, flush=True)
     else:
         print("design-kit: idle shutdown off (DESIGN_KIT_IDLE_MINUTES=0)", file=sys.stderr, flush=True)
-    threading.Thread(target=_watch, args=(root, state, stop), daemon=True).start()
     print(f"design-kit: serving {root} on http://{bind}:{args.port}/" + (f"?key={Handler.key}" if Handler.key else ""), flush=True)
     try:
         srv.serve_forever()
