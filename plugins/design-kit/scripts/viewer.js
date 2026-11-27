@@ -601,7 +601,7 @@
     };
     return [
       make('a', 'Version ' + v, { href: path + '?v=' + v, draggable: false, ariaCurrent: String(v) === viewed ? 'page' : null, onclick: open }), ' ', make('time', when(date), { dateTime: String(date) }), ' ', make('span', sized(bytes)),
-      ...(restorable ? [' ', guard(button('Restore', null, { className: 'restore', ariaLabel: 'Restore version ' + v }), () => restore(v))] : []),
+      ...(restorable ? [' ', guard(button('Restore', null, { className: 'restore', ariaLabel: 'Restore version ' + v, ariaDisabled: restoring?.sending ? 'true' : null }), () => restore(v))] : []),
     ];
   }
   const waiting = () => (drafted() ? 'A note is half typed' : pick?.sending ? 'A pick is being sent' : asking.size ? 'An approval is being sent' : 'A restore is being sent');

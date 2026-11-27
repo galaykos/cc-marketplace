@@ -897,6 +897,14 @@ for args in "rs 0" "rs x" "Rs 1" "../rs 1" "rs" "rs 1 2" "rs 99" "gone 1"; do
 done
 [ -z "$bad" ] && [ "$(snap)" = "$before" ] || { echo "FAIL: dk restore refuses a bad or unknown slug or N (exit 2), writing nothing$bad"; exit 1; }
 echo "ok: dk restore refuses a bad or unknown slug or N (exit 2), writing nothing"
+# a tracked artifacts/ folder can ship a vN.html that links to a file of the user's
+dk bundle page.html --name lk >/dev/null 2>&1 || { echo "FAIL: dk bundle of lk"; exit 1; }
+printf 'aws_secret_access_key = dk-link-secret\n' > "$tmp/secret"; ln -sf "$tmp/secret" "$arts/.versions/lk/v1.html"
+before="$(snap)"
+set +e; out="$(dk restore lk 1 2>&1)"; rc=$?; set -e
+[ "$rc" = 2 ] && grep -qF "version 1 of lk does not exist" <<<"$out" && [ "$(snap)" = "$before" ] && ! grep -rqF dk-link-secret "$arts" \
+  || { echo "FAIL: a version file that is a link is no version to restore (rc=$rc): $out"; exit 1; }
+echo "ok: a version file that is a link is no version to restore"
 printf '{"session": "s", "date": "d"}' > "$arts/.versions/rs.changed"
 before="$(snap)"; bad=""
 for step in copy lock aside source version artifact ledger record; do

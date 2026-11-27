@@ -517,13 +517,15 @@ def restore(out_dir, slug, n, cid=None, wait_s=BUNDLE_WAIT_S):
     done = _repeat(_peek(out_dir, slug), cid)
     if done:
         return done
-    if not os.path.isfile(os.path.join(vdir, "v%d.html" % n)):
+    version = os.path.join(vdir, "v%d.html" % n)
+    if os.path.islink(version) or not os.path.isfile(version):
         raise NoVersion("version %d of %s does not exist" % (n, slug))
     tmp = None
     try:
         _fail_at("copy")
         tmp = tempfile.mkdtemp(prefix=".tmp-restore-", dir=vdir)
-        shutil.copyfile(os.path.join(vdir, "v%d.html" % n), os.path.join(tmp, "bundle.html"))
+        with open(version, "rb", opener=isolate.nofollow) as fh, open(os.path.join(tmp, "bundle.html"), "wb") as out:
+            shutil.copyfileobj(fh, out)
         src = os.path.join(vdir, "v%d.src" % n)
         has_src = os.path.isdir(src) and not os.path.islink(src)
         if has_src:

@@ -2864,6 +2864,17 @@ def restores(b):
         words = "Version 3 restored from version 1; the source was not restored, as version 1 kept no copy of it."
         eq("a version with no source copy restores the bundle and the viewer says the source was not restored",
            lambda: [becomes(tab, STATED, words), led("plain")[-1], os.path.exists(os.path.join(ROOT, "artifacts", ".src", "plain"))], [words, (3, 1), False])
+        tab, f = panel("plain")
+        time.sleep(ACTS)
+        disabled, seen = "[...document.querySelectorAll('%s')].map((one) => one.ariaDisabled)" % RESTORE, []
+        def meanwhile():
+            seen.append(tab.evaluate(disabled))
+            becomes(tab, newest, "Version 4")  # rebuilt by the save the restore made, its answer still held
+            seen.append(tab.evaluate(disabled))
+        with catching(b) as (held, paused):
+            held(tab, lambda: press(tab, AT % 1), "Response", "continueRequest", meanwhile, routes=("*/_restore",))
+        eq("Restore stays disabled while a restore is pending, the list rebuilt or not",
+           lambda: [[list(dict.fromkeys(one)) for one in seen], len(seen[-1]), becomes(tab, disabled, [None] * 4)], [[["true"], ["true"]], 4, [None] * 4])
 
         tab, f = panel("kept")
         time.sleep(ACTS)
