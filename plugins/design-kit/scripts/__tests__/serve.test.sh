@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page; one event a burst, 300 ms after its last change), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_allow, the Origin of every POST; /_notes, token badges, stop.
+# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page, and a flow line a workshop step its strip shows; one event a burst, 300 ms after its last change), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_allow, the Origin of every POST; /_notes, token badges, stop.
 # LAN key: lan_gate and without_key as a unit, a symlinked key file, then end to end from this machine's own network address (a non-loopback peer), /_page, /_c/ and /_allow included; that half skips without one.
 # Misses: what a browser does with a /_c/ answer (viewer.test.sh, attack.test.sh); the reconnect bar and the cookie page in a browser (run by hand in Chrome on 2026-11-12); Tab past the thumbnails and the gallery's give-back of the focus a thumbnail takes (viewer.test.sh; a page taking it by itself only in Firefox, by hand); a real second device, never run.
 set -euo pipefail
@@ -235,6 +235,22 @@ for change in (lambda: put("artifacts/c.html", "<title>C</title>"), lambda: put(
     change()
     told.append(heard(None, more=TWO_POLLS).get(None))
 eq("a page added, retitled or removed reloads the gallery whole, once (spec 2)", told, [["reload"]] * 3)
+step = lambda ws: put("workshop.json", json.dumps(ws))
+step({"system": {"stamp": "aaaaaaaaaaaa"}}); told = [heard(None, more=TWO_POLLS).get(None)]
+step({"system": {"stamp": "bbbbbbbbbbbb"}}); told.append(heard(None, more=TWO_POLLS).get(None))
+step({"system": {"stamp": "bbbbbbbbbbbb"}, "brief": "b"}); told.append(heard(more=TWO_POLLS).get(None))
+put("artifacts/a.html", "<title>A</title><p>with a step</p>"); step({"system": {"stamp": "bbbbbbbbbbbb"}, "deck": {"file": "decks/a.html"}})
+told += [heard(None, more=0.1).get(None), heard(more=TWO_POLLS).get(None)]
+claim = "a workshop step the strip shows is told as one flow line, not a reload"
+eq(claim, told, [["flow"], ["flow"], None, ["card artifacts/a.html", "flow"], None])
+if claim not in failed: print("ok: " + claim, flush=True)
+reads, drawn = [], m._flow_html
+m._flow_html = lambda r: (reads.append(r), drawn(r))[1]
+for _ in range(3):
+    m.gallery_now(root); time.sleep(m.POLL_S)
+step({"system": {"stamp": "cccccccccccc"}}); m.gallery_now(root)
+m._flow_html = drawn
+eq("the gallery's stream reads the strip's files once while they stay as they are, and again once one moved", len(reads), 2)
 full = "<!doctype html><title>burst</title>" + "".join("<p>part %d of a page written in place</p>" % i for i in range(40))
 put("artifacts/burst.html", "<title>burst</title>")
 framed_then = []

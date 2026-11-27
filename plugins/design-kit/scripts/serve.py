@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """design-kit preview server — one localhost URL for every design-kit surface.
 
-Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams that speak once a burst of changes was quiet 300 ms (a page's: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line for each page that moved, that card alone refreshed where it stands), and three loopback write routes. Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a LAN peer without the key, a service worker's script.
+Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams that speak once a burst of changes was quiet 300 ms (a page's: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line for each page that moved, that card alone refreshed where it stands, and a flow line when the workshop strip changed, that strip alone redrawn), and three loopback write routes. Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a LAN peer without the key, a service worker's script.
 Misses: whoever holds the keyed URL, or a page's content URL, reads what it opens, over plain HTTP; a hard link to a never-served file; a raw page opened by hand (?static=1) has no viewer around it, and the gallery at ?static=1 or in a headless browser no give-back; a host without fcntl writes unlocked; writes 200 ms or more apart may be told as two bursts; a file a page loads from outside its own folder (a review's shots/) refreshes neither its viewer nor its card. The rest: rationale/design-kit-threat-model.md.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/serve.py
 """
@@ -36,7 +36,7 @@ except ImportError:
 # a page's tokens badge by whether it was built with the current design-system/tokens.json: (class, tooltip, words), indexed by that bool
 BADGES = (("stale", "design-system/tokens.json changed after this page was built — rebuild it", "tokens moved since build"),
           ("ok", "built with the current design-system/tokens.json", "tokens current"))
-# The gallery's. Stream lost: a role=status bar (no animation, so nothing to reduce), retries at 1, 2, 4 ... 30 s; back: reload. "card <path>": that card's thumbnail, time and badge anew, where it stands; "reload": the whole gallery.
+# The gallery's. Stream lost: a role=status bar (no animation, so nothing to reduce), retries at 1, 2, 4 ... 30 s; back: reload. "card <path>": that card's thumbnail, time and badge anew, where it stands; "flow": the workshop strip, as the gallery's own address now draws it; "reload": the whole gallery.
 RELOAD_JS = (
     '(function(){var b,d=0,B=' + json.dumps(BADGES) + ';'
     'function card(at){var a=[].find.call(document.querySelectorAll("a.card"),function(c){return c.getAttribute("href")==="/"+at}),f;'
@@ -46,9 +46,12 @@ RELOAD_JS = (
     'a.querySelector(".p").textContent=p.path+" \\u00b7 "+p.when;if(k)k.remove();c=p.tokens.current;'
     'if(c!==null){k=document.createElement("span");k.className="badge "+B[+c][0];k.title=B[+c][1];k.textContent=B[+c][2];t.append(k)}'
     '}).catch(function(){})}'
+    'function flow(){var x=new XMLHttpRequest;x.open("GET",location.href);x.responseType="document";'
+    'x.onloadend=function(){var d=x.status===200&&x.response,o=document.querySelector("ol.flow"),n;if(!d)return location.reload();'
+    'n=d.querySelector("ol.flow");if(o&&n)o.replaceWith(n);else if(n)document.querySelector("h1").after(n);else if(o)o.remove()};x.send()}'
     'function go(){var s;try{s=new EventSource("/_events")}catch(e){return}'
     's.onopen=function(){if(b){b.remove();location.reload()}};'
-    's.onmessage=function(e){var m=/^card (\\S+)$/.exec(e.data);if(m)card(m[1]);else if(e.data==="reload")location.reload()};'
+    's.onmessage=function(e){var m=/^card (\\S+)$/.exec(e.data);if(m)card(m[1]);else if(e.data==="flow")flow();else if(e.data==="reload")location.reload()};'
     's.onerror=function(){s.close();if(!b){b=document.createElement("div");b.setAttribute("role","status");'
     'b.style.cssText="position:fixed;left:8px;bottom:8px;z-index:2147483647;padding:4px 10px;border-radius:4px;'
     'background:#222;color:#fff;font:13px system-ui,sans-serif;pointer-events:none";'
@@ -501,29 +504,45 @@ def gallery_state(root):
 
 
 def gallery_lines(was, now):
-    """The gallery's events for a burst that took its state from was to now: reload when a page was added, removed or retitled, else one card line for each page whose file, own folder or badge moved, its path as its card's link has it (quote() leaves no newline to end the event early)."""
+    """The gallery's events for a burst that took its gallery_now from was to now: reload when a page was added, removed or retitled, else one card line for each page whose file, own folder or badge moved, its path as its card's link has it (quote() leaves no newline to end the event early), then a flow line when the strip changed."""
+    (was, flow_was), (now, flow) = was, now
     if was.keys() != now.keys() or any(was[p][0] != now[p][0] for p in now):
         return [b"data: reload\n\n"]
-    return [b"data: card %s\n\n" % quote(p).encode("ascii") for p in sorted(now) if was[p] != now[p]]
+    return [b"data: card %s\n\n" % quote(p).encode("ascii") for p in sorted(now) if was[p] != now[p]] + ([b"data: flow\n\n"] if flow != flow_was else [])
 
 
 def page_lines(was, now):
     return [b"data: gone\n\n" if now is None else b"data: reload\n\n"]
 
 
-_walked, _walked_lock = {}, threading.Lock()  # root -> (when, _files_state, gallery_state): one walk a POLL_S for every gallery stream
+_walked, _walked_lock = {}, threading.Lock()  # root -> (when, _files_state, _flow_stats, gallery_now): one walk a POLL_S for every gallery stream
+
+
+def _flow_stats(root):
+    """The inode, size and mtime of each file the flow strip is read from, None for one missing."""
+    stats = []
+    for name in ("workshop.json", "decisions.jsonl"):
+        try:
+            st = os.stat(os.path.join(root, name))
+        except OSError:
+            stats.append(None)
+        else:
+            stats.append((st.st_ino, st.st_size, st.st_mtime_ns))
+    return stats
 
 
 def gallery_now(root):
-    """gallery_state(root), worked out at most once a POLL_S however many galleries are open, and walked anew only when _files_state(root) moved."""
+    """(gallery_state(root), _flow_html(root)), worked out at most once a POLL_S however many galleries are open: the pages walked anew only when _files_state(root) moved, the strip read anew only when _flow_stats(root) did."""
     with _walked_lock:
-        at, digest, state = _walked.get(root, (-POLL_S, None, None))
+        at, digest, stats, (state, flow) = _walked.get(root, (-POLL_S, None, None, (None, None)))
         if time.monotonic() - at >= POLL_S:
-            now = _files_state(root)
+            now, seen = _files_state(root), _flow_stats(root)
             if now != digest:
                 digest, state = now, gallery_state(root)
-            _walked[root] = (time.monotonic(), digest, state)
-        return state
+            if seen != stats:
+                stats, flow = seen, _flow_html(root)
+            _walked[root] = (time.monotonic(), digest, stats, (state, flow))
+        return state, flow
 
 
 def _read_json(path, default):
