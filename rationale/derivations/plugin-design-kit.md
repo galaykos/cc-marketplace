@@ -96,6 +96,14 @@ Until 0.21.0 an artifact was bundled only by hand (`dk bundle`), so an edited so
 
 The payload goes to python on stdin, never in argv: a Write payload carries the whole file and can pass the 128 KB one-argument limit. The raw text is matched for `/.cc-artifacts/design-kit/artifacts/.src/` first, so every other edit costs no python. Containment compares realpaths on both sides, so a `..` path or a `.src/<folder>` symlinked out of `.src/` falls outside. The deadline is 28 s (`DESIGN_KIT_HOOK_DEADLINE` lowers it), so the line is out before the host kills the hook at 30 s; its `GaveUp` is a BaseException, so no `except OSError` inside the bundler swallows it. `versions.live_rebuild` writes the changed-slug mark before the artifact and clears it after, so the mark is never absent while the artifact differs; a stop between the two renames leaves a mark whose end-of-turn cut finds the bytes equal and clears. The script carries `# context-key-ok:` because the session id is data here: the mark names the session whose Stop cuts it, and a subagent's edits share it on purpose. render-check.py's version regex reads `<slug> v<digits>` then a space or a quote, so it reads no `v<M>+` stamp, and `dk check` of a live rebuild compares with no earlier version.
 
+## plugins/design-kit/hooks/version-cut.sh
+
+### 0.21.0, 2026-11-27 — why it exists
+
+The milestone 2 red-team found that an edit hook cutting a version per edit would make a version of every half-finished state (ledger row 37, owner, 2026-11-27). So an edit now marks the slug changed, and this Stop hook cuts one version per slug the session changed; `dk bundle` still cuts at once.
+
+It reads `session_id` and cuts only that session's marks: a payload without one cuts nothing, since `cut(…, None)` means any mark. The glob runs in bash, so a turn with no mark costs no python. The mark is read once before the lock, so another session's mark never waits on a busy lock. The cut takes the live artifact, never the source again: the live artifact is already the bundle of what the edits left, and a second bundle could pick up a write that came after the turn. A failure (a busy lock, a disk error) leaves the mark for the next turn's end. SubagentStop is not hooked: a subagent shares its parent's session id, so a cut there would make versions inside one turn.
+
 ## plugins/design-kit/scripts/dk.sh
 
 Moved verbatim on 2026-10-28 from the body; lines 2-51 stay as they were because `dk --help` prints them (`sed -n '2,51p'`) and an unknown verb prints lines 7-24. The `#` lines inside the python heredocs are code and stay too.

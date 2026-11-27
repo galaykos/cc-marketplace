@@ -3,6 +3,7 @@
 Misses: a writer that skips the lock; a host without fcntl, or a lock file that cannot be opened, goes on unlocked; a crash between the version file and the ledger leaves vN.html with no entry and the artifact behind until a bundle equal to vN puts both back (a changed one numbers above it); the lock is re-entrant within one thread only; a source copy holds .src/<slug>/ only, never the files a page loads from elsewhere; a copy that fails is named and skipped, the version still cut.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/versions.py
 """
+import argparse
 import contextlib
 import datetime as _dt
 import hashlib
@@ -12,6 +13,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import threading
 import time
 
@@ -327,3 +329,94 @@ def live_rebuild(out_dir, slug, doc, session_id, warnings):
         isolate.replace_file(mark_path(out_dir, slug), json.dumps({"session": session_id, "date": date}).encode("utf-8"))
         isolate.replace_file(artifact, data)
     return {"changed": True, "newest": newest}
+
+
+def _entry(folder):
+    """folder's entry page: index.html, else its only top-level .html or .md file; None when it has none or several."""
+    try:
+        names = sorted(n for n in os.listdir(folder) if os.path.isfile(os.path.join(folder, n)))
+    except OSError:
+        return None
+    found = [n for n in names if n.lower() == "index.html"]
+    if found:
+        return os.path.join(folder, found[0])
+    pages = [n for n in names if n.lower().endswith((".html", ".md"))]
+    return os.path.join(folder, pages[0]) if len(pages) == 1 else None
+
+
+def _cut_source(out_dir, slug, warnings):
+    """(src_dir, source) of a cut: .src/<slug>/, else the .src/ folder the ledger's source lies in, with that source or the folder's entry page; (None, None) when neither folder is there."""
+    top = os.path.realpath(os.path.join(out_dir, ".src"))
+    led = load_ledger(out_dir, slug, warnings).get("source")
+    led = os.path.realpath(led) if isinstance(led, str) and led else None
+    folder = os.path.join(top, slug)
+    if not os.path.isdir(folder) and led:
+        parts = os.path.relpath(led, top).split(os.sep)
+        if parts[0] not in ("..", ".") and len(parts) > 1:
+            folder = os.path.join(top, parts[0])
+    if not os.path.isdir(folder):
+        return None, None
+    if led and led.startswith(folder + os.sep):
+        return folder, led
+    entry = _entry(folder)
+    return folder, os.path.realpath(entry) if entry else None
+
+
+def cut(out_dir, slug, session_id, warnings):
+    """One version of slug from its live artifact when its changed mark is session_id's (None: any mark); None when there is nothing to cut."""
+    def mine():
+        try:
+            with open(mark_path(out_dir, slug), "rb") as fh:
+                m = json.loads(fh.read().decode("utf-8"))
+        except FileNotFoundError:
+            return False
+        except (OSError, ValueError, RecursionError):
+            m = None
+        return session_id is None or (isinstance(m, dict) and m.get("session") == session_id)
+
+    if not mine():
+        return None
+    with slug_lock(out_dir, slug, BUNDLE_WAIT_S):
+        if not mine():
+            return None
+        try:
+            with open(os.path.join(out_dir, slug + ".html"), "rb") as fh:
+                doc = fh.read().decode("utf-8")
+        except FileNotFoundError:
+            _clear_mark(out_dir, slug)
+            return None
+        src_dir, source = _cut_source(out_dir, slug, warnings)
+        r = add_version(out_dir, slug, doc, source, src_dir, warnings)
+    return {"version": r["version"], "unchanged": r["unchanged"]}
+
+
+def _cli_cut(a):
+    if not re.fullmatch(r"[a-z0-9-]+", a.slug):
+        raise ValueError("not a slug: %r" % a.slug)
+    warnings = []
+    r = cut(a.out_dir, a.slug, a.session, warnings)
+    print(json.dumps(r if r is not None else {"cut": False}))
+    for w in warnings:
+        print("WARN: %s" % w, file=sys.stderr)
+    return 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="versions.py")
+    sub = ap.add_subparsers(dest="verb")
+    sub.required = True
+    p = sub.add_parser("cut")
+    p.add_argument("out_dir")
+    p.add_argument("slug")
+    p.add_argument("--session")
+    p.set_defaults(run=_cli_cut)
+    a = ap.parse_args(argv)
+    try:
+        return a.run(a)
+    except (Busy, ValueError, OSError) as exc:
+        print("versions.py %s: %s" % (a.verb, exc), file=sys.stderr)
+        return 4 if isinstance(exc, Busy) else 2 if isinstance(exc, ValueError) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

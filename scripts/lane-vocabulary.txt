@@ -137,6 +137,8 @@ self-contained-artifact-bundle
 # --- any ---
 ad-hoc-breadth-question
 ai-attribution-in-git-history
+artifact-edit-rebuild
+artifact-version-cut
 ask-named-things-ledger
 ci-workflow-write-block
 claim-reversal-discipline

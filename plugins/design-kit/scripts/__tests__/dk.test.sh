@@ -967,7 +967,7 @@ for row in threats + residuals:
     if standing == "gate" and not named or [n for n in named if not os.path.isfile(os.path.join(sys.argv[2], n))]: bad.append("FAIL: each gate row names a harness that is there: %s" % row)
 THREATS = """plants a pick|steals your press|reads or rewrites another page|to another machine over http|gets a host approved|another website reads|another device on the network|takes the tab|goes fullscreen
 forges or floods|svg, xhtml or xml|leaves a service worker|out of the folder|older page or server left|board file name|status step|checked or shot|posts fill the disk|malware that runs as you|gallery thumbnail
-reads the versions list|a version's address|opened read-only|restores a version|forges the snapshot answer|snapshot or its sessionstorage|a source copy|the source it replaces|a row planted in the restore record|moved-aside ledger|publish record|list of running servers|edit outside|changed-slug mark"""
+reads the versions list|a version's address|opened read-only|restores a version|forges the snapshot answer|snapshot or its sessionstorage|a source copy|the source it replaces|a row planted in the restore record|moved-aside ledger|publish record|list of running servers|edit outside|changed-slug mark|end-of-turn cut"""
 RESIDUALS = """preconnect, webrtc or dns|blocked navigation opens|an approved host|private address|ctrl, shift or middle click|in firefox|keyboard focus|a motion or film recording|any page may start a download|inside its own area|text edits|everything else you confirm|static=1|under dk check|print in the browser's menu|fullscreen
 its own pick strip|another port|0.19.3 session|service worker|dk export|never stops computing|dialog after dialog|1.5 s late|floods the viewer|whoever holds a content url|hard link|swapped|planted on disk|tab reload|last 50 rows|unlocked|50 ms|two launches|plain http|do not travel|focuses an element on hover|its own global
 never pruned|no publish record yet"""
@@ -980,7 +980,7 @@ for name, rows, words in (("threat", threats, re.split("[|\n]", THREATS)), ("res
 SUBJECTS = ({"plants a pick": "/_decision", "steals your press": r"\b600 ms\b", "reads or rewrites another page": "another page", "to another machine over http": "second server",
              "gets a host approved": r"X-Design-Kit-Allow|set_allow\(", "another website reads": "Origin: ", "another device on the network": r"(?<![\w-])--lan\b", "takes the tab": "navigat", "goes fullscreen": "fullscreen",
              "forges or floods": "forge", "svg, xhtml or xml": "svg", "leaves a service worker": "service.?worker", "out of the folder": "symlink", "older page or server left": "v:2",
-             "board file name": "board", "status step": "dk status", "checked or shot": "dk check|--shot", "posts fill the disk": r"\b507\b", "gallery thumbnail": "thumbnail", "edit outside": r"\.src\b", "changed-slug mark": r"\.changed\b"},
+             "board file name": "board", "status step": "dk status", "checked or shot": "dk check|--shot", "posts fill the disk": r"\b507\b", "gallery thumbnail": "thumbnail", "edit outside": r"\.src\b", "changed-slug mark": r"\.changed\b", "end-of-turn cut": "version-cut"},
             {"any page may start a download": "download", "keyboard focus": "focus", "whoever holds a content url": "/_c/", "planted on disk": "v:2", "1.5 s late": r"1\.5 s",
              "fullscreen": "fullscreen", "another port": "moved from port", "50 ms": "50 ms"})
 def misnamed(rows, subjects):

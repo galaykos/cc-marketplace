@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives hooks/auto-bundle.sh (PostToolUse) with the payload the host sends: an edit under artifacts/.src/<folder>/ rebuilds the slug without a version and marks it changed; writes elsewhere bundle nothing; a failing, busy or overdue bundle keeps every file and gives one line; the slug and entry-file rules; one python process, no server, no browser, one workshop entry per slug, under 5 s; the off switch; malformed input exits 0.
+# Drives hooks/auto-bundle.sh (PostToolUse) and hooks/version-cut.sh (Stop) with the payload the host sends: an edit under artifacts/.src/<folder>/ rebuilds the slug without a version and marks it changed; writes elsewhere bundle nothing; a failing, busy or overdue bundle keeps every file and gives one line; the slug and entry-file rules; one python process, no server, no browser, one workshop entry per slug, under 5 s; at the turn's end one version per slug this session changed, none when the bytes equal the newest, another session's or an unreadable mark left, an explicit bundle at once, no python with no mark; the off switch; malformed input exits 0.
 # Misses: the host itself (the matcher and the 30 s timeout in hooks.json are read only by the host); a page slower than the common fixture.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/auto-bundle.test.sh
 set -euo pipefail
@@ -252,5 +252,108 @@ rm -rf "$out/deal.html"
 post Edit "$src/deal/index.html" | bash "$hook" >/dev/null
 cmp -s "$out/deal.html" "$out/.versions/deal/v1.html" && [ "$(mark deal)" = none ] || fail "v1's source did not put v1 back and clear the mark once the artifact could be written"
 echo "ok: the mark is set before the artifact and cleared after it"
+
+# the end-of-turn cut: hooks/version-cut.sh at Stop
+cuthook="$here/hooks/version-cut.sh"
+stop() { printf '{"session_id":"%s","transcript_path":"%s","cwd":"%s","permission_mode":"default","hook_event_name":"Stop","stop_hook_active":false}' "${1:-S-A}" "$tmp/t.jsonl" "$proj"; }
+endturn() { # endturn <session>: the Stop hook as that session, which must exit 0 and print nothing
+  local rc=0 o
+  o="$(stop "$1" | bash "$cuthook")" || rc=$?
+  [ "$rc" = 0 ] && [ -z "$o" ] || fail "the Stop hook as $1: exit $rc, output $o"
+}
+tpage() { printf '<!doctype html><html><head><title>Turn</title></head><body><p>%s</p></body></html>\n' "$1" > "$src/turn/index.html"; }
+turn() { tpage "$1"; post Edit "$src/turn/index.html" "${2:-S-A}" | bash "$hook" >/dev/null; }
+mkdir -p "$src/turn"
+tpage "Turn zero"
+bundle turn turn
+
+# p
+for n in 1 2 3 4 5; do turn "Turn body $n"; done
+[ "$(vers turn)" = 1 ] || fail "five edits added a version: $(vers turn)"
+endturn S-A
+[ "$(vers turn)" = "1 2" ] || fail "five edits and a Stop: versions $(vers turn)"
+[ "$(mark turn)" = none ] || fail "the cut left the mark: $(mark turn)"
+cmp -s "$out/turn.html" "$out/.versions/turn/v2.html" || fail "turn.html is not v2's bytes"
+grep -q 'Turn body 5' "$out/.versions/turn/v2.html" || fail "v2 does not hold the fifth edit"
+[ -d "$out/.versions/turn/v2.src" ] || fail "v2 keeps no source copy"
+echo "ok: five edits in a turn make one version"
+
+# q
+turn "Turn body 6"
+turn "Turn body 5"
+[ "$(mark turn)" = none ] || fail "an edit back to v2's source left the mark: $(mark turn)"
+endturn S-A
+[ "$(vers turn)" = "1 2" ] || fail "a turn back to v2's bytes added a version: $(vers turn)"
+printf '{"session": "S-A", "date": "2026-11-27T00:00:00+00:00"}' > "$out/.versions/turn.changed"
+endturn S-A
+[ "$(vers turn)" = "1 2" ] && [ "$(mark turn)" = none ] || fail "a mark over v2's bytes: versions $(vers turn), mark $(mark turn)"
+echo "ok: a turn that leaves the bytes at the newest version adds none and clears the mark"
+
+# r
+turn "Turn body S-B" S-B
+[ "$(mark turn)" = S-B ] || fail "an edit as S-B: mark $(mark turn)"
+endturn S-A
+[ "$(vers turn)" = "1 2" ] && [ "$(mark turn)" = S-B ] || fail "S-A's Stop over S-B's mark: versions $(vers turn), mark $(mark turn)"
+endturn S-B
+[ "$(vers turn)" = "1 2 3" ] && [ "$(mark turn)" = none ] || fail "S-B's Stop: versions $(vers turn), mark $(mark turn)"
+echo "ok: another session's change is not cut"
+
+# s
+printf garbage > "$out/.versions/turn.changed"
+endturn S-A
+[ "$(vers turn)" = "1 2 3" ] && [ "$(mark turn)" = bad ] || fail "a mark that does not parse: versions $(vers turn), mark $(mark turn)"
+bundle turn turn
+[ "$(mark turn)" = none ] || fail "a bundle left a mark that does not parse: $(mark turn)"
+echo "ok: a mark that does not parse is cut by no session and the next bundle clears it"
+
+# t
+turn "Turn body t"
+bundle turn turn
+[ "$(vers turn)" = "1 2 3 4" ] && [ "$(mark turn)" = none ] || fail "an explicit bundle after an edit: versions $(vers turn), mark $(mark turn)"
+endturn S-A
+[ "$(vers turn)" = "1 2 3 4" ] || fail "the Stop after an explicit bundle added a version: $(vers turn)"
+echo "ok: an explicit bundle cuts at once and the turn's end adds none"
+
+# u: run in the project, so an input without a cwd still finds the mark and reaches python
+turn "Turn body u"
+for input in "" "not json" "[]" "{}" '{"session_id":7}' '{"session_id":""}'; do
+  rc=0; o="$(cd "$proj" && printf '%s' "$input" | bash "$cuthook")" || rc=$?
+  [ "$rc" = 0 ] && [ -z "$o" ] || fail "the Stop hook on input '$input': exit $rc, output $o"
+done
+[ "$(vers turn)" = "1 2 3 4" ] && [ "$(mark turn)" = S-A ] || fail "an input without a session id cut: versions $(vers turn), mark $(mark turn)"
+hold turn 3
+DESIGN_KIT_LOCK_WAIT=0.5 endturn S-A
+release
+[ "$(vers turn)" = "1 2 3 4" ] && [ "$(mark turn)" = S-A ] || fail "a held lock: versions $(vers turn), mark $(mark turn)"
+endturn S-A
+[ "$(vers turn)" = "1 2 3 4 5" ] && [ "$(mark turn)" = none ] || fail "the Stop once the lock was let go: versions $(vers turn), mark $(mark turn)"
+echo "ok: the Stop hook exits 0 on every input, prints nothing and never blocks"
+
+# v
+! compgen -G "$out/.versions/*.changed" >/dev/null || fail "marks left: $(compgen -G "$out/.versions/*.changed")"
+: > "$tmp/py.log"
+stop S-A | PATH="$tmp/bin:$PATH" PY_LOG="$tmp/py.log" REAL_PY="$(command -v python3)" bash "$cuthook" >/dev/null
+[ ! -s "$tmp/py.log" ] || fail "with no mark the Stop hook started python: $(cut -c1-120 "$tmp/py.log")"
+echo "ok: with no mark the Stop hook starts no python"
+
+# w
+turn "Turn body w"
+CC_DESIGN_KIT_AUTO_BUNDLE=off endturn S-A
+CLAUDE_PLUGIN_OPTION_CC_DESIGN_KIT_AUTO_BUNDLE=false endturn S-A
+[ "$(vers turn)" = "1 2 3 4 5" ] && [ "$(mark turn)" = S-A ] || fail "the off switch or the option cut: versions $(vers turn), mark $(mark turn)"
+endturn S-A
+[ "$(vers turn)" = "1 2 3 4 5 6" ] || fail "the Stop after the off switch: versions $(vers turn)"
+echo "ok: the off switch and the option cut nothing at the turn's end"
+
+# x
+turn "Turn body x"
+o="$(python3 -I "$here/scripts/versions.py" cut "$out" turn --session S-B)"
+[ "$o" = '{"cut": false}' ] && [ "$(vers turn)" = "1 2 3 4 5 6" ] || fail "versions.py cut --session S-B over S-A's mark: $o, versions $(vers turn)"
+o="$(python3 -I "$here/scripts/versions.py" cut "$out" turn --session S-A)"
+[ "$o" = '{"version": 7, "unchanged": false}' ] && [ "$(vers turn)" = "1 2 3 4 5 6 7" ] || fail "versions.py cut --session S-A: $o, versions $(vers turn)"
+[ "$(mark turn)" = none ] || fail "versions.py cut left the mark: $(mark turn)"
+rc=0; python3 -I "$here/scripts/versions.py" cut "$out" "Bad Slug" >/dev/null 2>&1 || rc=$?
+[ "$rc" = 2 ] || fail "versions.py cut of a bad slug: exit $rc"
+echo "ok: versions.py cut cuts only the named session's mark"
 
 echo "PASS auto-bundle.test.sh"
