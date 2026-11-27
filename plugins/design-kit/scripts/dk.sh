@@ -19,6 +19,7 @@
 #   dk board <spec.json|.md> [--device D]   build a board, record it, print its URL
 #   dk scratch --detect|--create SLUG|--cleanup|--verify [--stack S]
 #   dk bundle <input> [--name SLUG] [--zip] bundle an artifact, record it, print its URL
+#   dk restore <slug> <N>                   version N back as the newest version, its source too
 #   dk share <page> --lan | --pages [--push] | --zip
 #   dk export <file> --pdf|--png|--pptx     deck (pdf/pptx) or board (png/pdf) export
 #   dk decision [--latest|--board FILE] [--consume] | --record "LINE"
@@ -87,7 +88,7 @@ DS=".cc-artifacts/design-kit/design-system"
 WS="$DK/workshop.json"; USAGE="$DK/usage.jsonl"; DEC="$DK/decisions.jsonl"
 verb="${1:-}"; [ $# -gt 0 ] && shift
 # help exits before ensure_ignored, so `dk --help` writes nothing
-case "$verb" in -h|--help|"") sed -n '2,57p' "$0"; exit 0 ;; esac
+case "$verb" in -h|--help|"") sed -n '2,58p' "$0"; exit 0 ;; esac
 
 # drift --print-hook writes nothing either: it prints the PostToolUse snippet for the user to paste, and installs nothing.
 if [ "$verb" = drift ] && [ "${1:-}" = "--print-hook" ]; then
@@ -342,6 +343,17 @@ if d.get("zip"): print("zip:", d["zip"])' "$here/serve.py"
     ensure_server
     ws_set "artifacts+" slug="$slug" version:="$ver" at="$(now)" file="$art"
     echo "artifact=$art v$ver"; echo "url=$(address "artifacts/$(basename "$art")")"; log ok "$art" ;;
+
+  restore)
+    [ $# -eq 2 ] || fail "needs a slug and a version number: dk restore <slug> <N>" "" 2
+    slug="$1"; n="$2"
+    build -I "$here/versions.py" restore "$DK/artifacts" "$slug" "$n" --json
+    [ "$rc" = 0 ] || fail "versions.py exited $rc" "$slug" "$rc"
+    { IFS= read -r -d '' ver && IFS= read -r -d '' from && IFS= read -r -d '' kept; } < <(printf '%s' "$out" | python3 -I -c 'import json,sys; d=json.load(sys.stdin); sys.stdout.write("%d\0%d\0%s\0" % (d["version"], d["from"], "1" if d["source_restored"] else ""))')
+    echo "artifact=$DK/artifacts/$slug.html v$ver, restored from v$from"
+    if [ -n "$kept" ]; then echo "source: restored into $DK/artifacts/.src/$slug/ (a source it replaced is kept under $DK/artifacts/.versions/$slug/)"
+    else echo "source: not restored; version $from kept no copy of its source"; fi
+    log ok "$DK/artifacts/$slug.html" ;;
 
   share)
     page="${1:-}"; [ -n "$page" ] || fail "needs a page" "" 2; shift
@@ -624,5 +636,5 @@ print("server: " + (m.picks.shown(u, m.picks.URL) if u else "not running"))
 PY
     log ok ;;
 
-  *) echo "dk: unknown verb $verb" >&2; sed -n '7,27p' "$0" >&2; exit 2 ;;
+  *) echo "dk: unknown verb $verb" >&2; sed -n '7,28p' "$0" >&2; exit 2 ;;
 esac

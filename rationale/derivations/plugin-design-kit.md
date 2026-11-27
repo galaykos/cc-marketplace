@@ -1236,6 +1236,24 @@ rationale/2026-09-25-session-plugin-usage-review.md).
 
 artifact-bundle.py wrote the ledger itself: the next number was the count of entries plus one, read without a lock, so two bundles at once could take one number, a vN.html with no entry was overwritten, and an unreadable ledger restarted at v1 over v1.html. 0.21.0 adds four writers (a bundle, the edit hook, the end-of-turn cut, a restore, from the server and from dk), so the ledger, the version files and the lock live here. The next number is one above both the ledger's highest and the highest vN.html on disk; an unreadable ledger is moved to .bad (.bad.N when taken) and rebuilt from the files, never restarted. The lock polls flock every 50 ms until its wait ends, so a holder that never lets go costs a bundle 10 s, not forever. It is re-entrant within one thread, so a bundle can hold it from reading its source to writing the ledger, and two server threads still exclude each other.
 
+### 0.21.0, 2026-11-27 — restore
+
+`restore()` puts version N back in eight steps, named for `DESIGN_KIT_RESTORE_FAIL_AT`, which raises just before the step it names (a harness hook, never documented to users): copy (vN.html and vN.src/ into `.versions/<slug>/.tmp-restore-*/`, the source twice), lock (the slug lock), aside (`.src/<slug>/` renamed to `replaced-<M+1>.src/`), source (one copy of N's source renamed into `.src/<slug>/`), version (`v<M+1>.html`, and `v<M+1>.src/` from the other copy), artifact, ledger (the entry with `from` and `cid`), record (one row of `<docroot>/restores.jsonl`). Each step past the lock notes its inverse once it has run; a failure runs them newest first, every one even when an earlier one fails, and says so when one did, so a failed restore leaves every file as it was.
+
+The copy comes before the lock because a version file is never rewritten (I1): reading one needs no lock, so the lock covers renames and small writes alone, and the restore route's 3 s wait is spent on the slug, not on copying a 10 MB source.
+
+`v<M+1>.src/` is written so the new version restores with its source later too, and so its `source` flag says what this restore put back; `_repeat` answers a retried cid from that flag.
+
+The design-kit-tokens meta stays N's: it records the tokens N was built against, and `stamp()` would write a new one from git, claiming tokens N never read. Only the design-kit-artifact meta is rewritten, in place.
+
+A restore always adds a version, even when N's bytes equal the newest version's (spec 26, decision 42): the user sees that it happened. It does not go through `add_version`, whose equal-bytes path adds none.
+
+A replaced source is never deleted, pruned or overwritten (I3): it holds the user's edits since the last cut. When a restore killed between two steps left `replaced-<M+1>.src/`, the next takes `replaced-<M+1>.<k>.src/`, k the first free number from 1.
+
+One cid is one restore within the slug's last 50 restore entries (entries holding `from`), not its last 50 versions, so bundles and cuts in between never push a retried restore out of the window.
+
+`restores.jsonl` is appended under `<docroot>/.restores.lock` (0600, never through a link, the flock helper `slug_lock` uses); restore-notice.sh takes the same lock while it rewrites the file with `told:true` by one rename, so a row appended meanwhile is not lost.
+
 ## plugins/design-kit/scripts/board-build.py
 
 Moved verbatim on 2026-10-28: the module docstring (quotes removed; `--help` prints argparse's own description) and the history in `_color_to_hsl`'s and `dk_dir`'s docstrings.

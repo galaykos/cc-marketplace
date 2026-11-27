@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""versions.py — the one writer of an artifact's versions, and their read-only list (list_versions: no lock, no write): the ledger artifacts/<slug>.versions.json and artifacts/.versions/<slug>/vN.html, each new number one above the ledger's highest and the highest vN.html on disk, taken under artifacts/.versions/<slug>.lock (a bundle waits 10 s, DESIGN_KIT_LOCK_WAIT lowers it), the artifact written by one rename, an unreadable ledger moved to .bad (.bad.N) and rebuilt from the files on disk; a bundle equal to the newest version once both lose their design-kit-artifact and design-kit-tokens metas adds none; an input under artifacts/.src/<slug>/ keeps that folder as vN.src/ (10 MB at most, DESIGN_KIT_SRC_CAP lowers it), copied to a temp name and renamed in, links copied as links.
-Misses: a writer that skips the lock; a host without fcntl, or a lock file that cannot be opened, goes on unlocked; a crash between the version file and the ledger leaves vN.html with no entry and the artifact behind until a bundle equal to vN puts both back (a changed one numbers above it); the lock is re-entrant within one thread only; a source copy holds .src/<slug>/ only, never the files a page loads from elsewhere; a copy that fails is named and skipped, the version still cut.
+"""versions.py — the one writer of an artifact's versions, and their read-only list (list_versions: no lock, no write): the ledger artifacts/<slug>.versions.json and artifacts/.versions/<slug>/vN.html, each new number one above the ledger's highest and the highest vN.html on disk, taken under artifacts/.versions/<slug>.lock (a bundle waits 10 s, DESIGN_KIT_LOCK_WAIT lowers it), the artifact written by one rename, an unreadable ledger moved to .bad (.bad.N) and rebuilt from the files on disk; a bundle equal to the newest version once both lose their design-kit-artifact and design-kit-tokens metas adds none; an input under artifacts/.src/<slug>/ keeps that folder as vN.src/ (10 MB at most, DESIGN_KIT_SRC_CAP lowers it), copied to a temp name and renamed in, links copied as links; a restore (restore, dk restore) writes version N again as the newest and renames N's source copy into .src/<slug>/, the folder it replaces kept as .versions/<slug>/replaced-<M+1>.src/, one version per cid and one row of <docroot>/restores.jsonl each, any failed step undone.
+Misses: a writer that skips the lock; a host without fcntl, or a lock file that cannot be opened, goes on unlocked; a crash between the version file and the ledger leaves vN.html with no entry and the artifact behind until a bundle equal to vN puts both back (a changed one numbers above it); the lock is re-entrant within one thread only; a source copy holds .src/<slug>/ only, never the files a page loads from elsewhere; a copy that fails is named and skipped, the version still cut; a restore killed between two steps leaves what it moved under .versions/<slug>/ (replaced-*.src, .tmp-restore-*) and undoes nothing.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/versions.py
 """
 import argparse
@@ -12,8 +12,10 @@ import importlib.util
 import json
 import os
 import re
+import secrets
 import shutil
 import sys
+import tempfile
 import threading
 import time
 
@@ -27,6 +29,13 @@ BUNDLE_WAIT_S = 10.0
 VERSION_FILE = re.compile(r"v([1-9][0-9]*)\.html\Z")
 SRC_CAP = 10 * 1000 * 1000  # a source folder copied beside its version: 10 MB at most; DESIGN_KIT_SRC_CAP lowers it in the harness
 STAMPS = re.compile(rb'<meta\s+name="design-kit-(?:artifact|tokens)"[^>]*>\s*', re.I)
+STEPS = ("copy", "lock", "aside", "source", "version", "artifact", "ledger", "record")
+RECENT_RESTORES = 50
+CID = re.compile("[0-9a-f]{16}")
+SLUG = re.compile("[a-z0-9-]+")
+RESTORES = "restores.jsonl"
+RESTORES_LOCK = ".restores.lock"
+ARTIFACT_META = re.compile(rb'<meta\s+name="design-kit-artifact"[^>]*>', re.I)
 
 
 def _beside(name):
@@ -44,6 +53,10 @@ class Busy(Exception):
     """The slug's lock was not taken in time."""
 
 
+class NoVersion(ValueError):
+    """The version asked for has no vN.html or no ledger entry."""
+
+
 _local = threading.local()
 
 
@@ -59,18 +72,8 @@ def _wait(wait_s):
 
 
 @contextlib.contextmanager
-def slug_lock(out_dir, slug, wait_s):
-    """Holds artifacts/.versions/<slug>.lock; raises Busy after wait_s. Re-entrant in one thread: a bundle holds it from reading its source to the ledger write."""
-    path = os.path.join(out_dir, ".versions", slug + ".lock")
-    key, held = os.path.realpath(path), _held()
-    if held.get(key):
-        held[key] += 1
-        try:
-            yield
-        finally:
-            held[key] -= 1
-        return
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+def _flocked(path, wait_s, busy):
+    """An exclusive flock on the file at path, opened 0600 and never through a link, polled every 50 ms; Busy(busy) after wait_s. Without fcntl or the file, goes on unlocked."""
     try:
         fd = os.open(path, os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
     except OSError:
@@ -84,14 +87,33 @@ def slug_lock(out_dir, slug, wait_s):
                     break
                 except BlockingIOError:
                     if time.monotonic() >= deadline:
-                        raise Busy("another bundle or restore of %s is running" % slug)
+                        raise Busy(busy)
                     time.sleep(0.05)
-        held[key] = 1
         yield
     finally:
-        held.pop(key, None)
         if fd is not None:
             os.close(fd)
+
+
+@contextlib.contextmanager
+def slug_lock(out_dir, slug, wait_s):
+    """Holds artifacts/.versions/<slug>.lock; raises Busy after wait_s. Re-entrant in one thread: a bundle holds it from reading its source to the ledger write."""
+    path = os.path.join(out_dir, ".versions", slug + ".lock")
+    key, held = os.path.realpath(path), _held()
+    if held.get(key):
+        held[key] += 1
+        try:
+            yield
+        finally:
+            held[key] -= 1
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with _flocked(path, wait_s, "another bundle or restore of %s is running" % slug):
+        held[key] = 1
+        try:
+            yield
+        finally:
+            held.pop(key, None)
 
 
 def _now():
@@ -420,8 +442,161 @@ def list_versions(out_dir, slug, before=None, limit=20):
             "versions": [known[v] for v in below[:limit]], "older": len(below) > limit}
 
 
+def _fail_at(step):
+    """Raises before step, one of STEPS, when DESIGN_KIT_RESTORE_FAIL_AT names it (the harness's way into each step)."""
+    if os.environ.get("DESIGN_KIT_RESTORE_FAIL_AT") == step:
+        raise OSError("injected failure at %s" % step)
+
+
+def restamp(data, slug, version, date):
+    """data (bytes) with its first design-kit-artifact meta replaced in place for version and date; its design-kit-tokens meta, what that version was built against, stays."""
+    meta = ('<meta name="design-kit-artifact" content="%s v%s %s">' % (html.escape(slug), version, date)).encode("utf-8")
+    m = ARTIFACT_META.search(data)
+    if m:
+        return data[: m.start()] + meta + data[m.end():]
+    m = re.search(rb"<head\b[^>]*>", data, re.I)
+    return data[: m.end()] + meta + b"\n" + data[m.end():] if m else meta + data
+
+
+def _peek(out_dir, slug):
+    """The ledger as read, never repaired; {} when it does not parse to an object."""
+    try:
+        with open(_ledger_path(out_dir, slug), "rb") as fh:
+            ledger = json.load(fh)
+    except (OSError, ValueError, RecursionError):
+        return {}
+    return ledger if isinstance(ledger, dict) else {}
+
+
+def _repeat(ledger, cid):
+    """The answer an earlier restore with cid gave, when it is among the slug's last RECENT_RESTORES restore entries; else None."""
+    entries = ledger.get("versions")
+    restores = [e for e in entries if isinstance(e, dict) and "from" in e] if isinstance(entries, list) else []
+    for e in reversed(restores[-RECENT_RESTORES:]):
+        if e.get("cid") == cid:
+            return {"version": e["v"], "from": e["from"], "source_restored": bool(e.get("source")), "repeat": True}
+    return None
+
+
+def _record(docroot, row, wait_s):
+    """Appends row to <docroot>/restores.jsonl (0600, never through a link) under .restores.lock, which restore-notice.sh holds while it marks rows told."""
+    lock = os.path.join(docroot, RESTORES_LOCK)
+    with _flocked(lock, wait_s, "another restore or restore notice holds %s" % lock):
+        fd = os.open(os.path.join(docroot, RESTORES), os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
+        with os.fdopen(fd, "wb") as fh:
+            fh.write((json.dumps(row) + "\n").encode("utf-8"))
+
+
+def _held_bytes(path):
+    try:
+        with open(path, "rb") as fh:
+            return fh.read()
+    except FileNotFoundError:
+        return None
+
+
+def _put_back(path, was):
+    if was is None:
+        os.unlink(path)
+    else:
+        isolate.replace_file(path, was)
+
+
+def restore(out_dir, slug, n, cid=None, wait_s=BUNDLE_WAIT_S):
+    """Writes version n of slug again as version M+1, and n's source, when it kept one, back into .src/<slug>/, the source there kept as .versions/<slug>/replaced-<M+1>.src/; a cid among the slug's last RECENT_RESTORES restores answers that restore again. On any raise (Busy, NoVersion, ValueError, OSError) nothing is written."""
+    if not isinstance(slug, str) or not SLUG.fullmatch(slug):
+        raise ValueError("a slug is a-z, 0-9 and -")
+    if not isinstance(n, int) or isinstance(n, bool) or n < 1:
+        raise ValueError("N must be a positive integer")
+    if cid is None:
+        cid = secrets.token_hex(8)
+    elif not isinstance(cid, str) or not CID.fullmatch(cid):
+        raise ValueError("cid must be 16 of 0-9 a-f")
+    out_dir = os.path.abspath(out_dir)
+    vdir, live, art = _vdir(out_dir, slug), os.path.join(out_dir, ".src", slug), os.path.join(out_dir, slug + ".html")
+    done = _repeat(_peek(out_dir, slug), cid)
+    if done:
+        return done
+    if not os.path.isfile(os.path.join(vdir, "v%d.html" % n)):
+        raise NoVersion("version %d of %s does not exist" % (n, slug))
+    tmp = None
+    try:
+        _fail_at("copy")
+        tmp = tempfile.mkdtemp(prefix=".tmp-restore-", dir=vdir)
+        shutil.copyfile(os.path.join(vdir, "v%d.html" % n), os.path.join(tmp, "bundle.html"))
+        src = os.path.join(vdir, "v%d.src" % n)
+        has_src = os.path.isdir(src) and not os.path.islink(src)
+        if has_src:
+            for name in ("live", "kept"):
+                shutil.copytree(src, os.path.join(tmp, name), symlinks=True)
+        _fail_at("lock")
+        with slug_lock(out_dir, slug, wait_s):
+            ledger = load_ledger(out_dir, slug, [])
+            done = _repeat(ledger, cid)
+            if done:
+                return done
+            if n not in _numbers(ledger):
+                raise NoVersion("version %d of %s does not exist" % (n, slug))
+            m1 = next_number(out_dir, slug, ledger)
+            date = _now()
+            with open(os.path.join(tmp, "bundle.html"), "rb") as fh:
+                data = restamp(fh.read(), slug, m1, date)
+            undo = []
+            try:
+                _fail_at("aside")
+                if has_src and os.path.lexists(live):
+                    aside, k = os.path.join(vdir, "replaced-%d.src" % m1), 0
+                    while os.path.lexists(aside):
+                        k += 1
+                        aside = os.path.join(vdir, "replaced-%d.%d.src" % (m1, k))
+                    os.rename(live, aside)
+                    undo.append((os.rename, aside, live))
+                _fail_at("source")
+                if has_src:
+                    os.makedirs(os.path.join(out_dir, ".src"), exist_ok=True)
+                    os.rename(os.path.join(tmp, "live"), live)
+                    undo.append((os.rename, live, os.path.join(tmp, "live")))
+                _fail_at("version")
+                version_path, version_src = os.path.join(vdir, "v%d.html" % m1), os.path.join(vdir, "v%d.src" % m1)
+                if os.path.lexists(version_path):
+                    raise FileExistsError(version_path)
+                isolate.replace_file(version_path, data)
+                undo.append((os.unlink, version_path))
+                if has_src:
+                    os.rename(os.path.join(tmp, "kept"), version_src)
+                    undo.append((os.rename, version_src, os.path.join(tmp, "kept")))
+                _fail_at("artifact")
+                was = _held_bytes(art)
+                isolate.replace_file(art, data)
+                undo.append((_put_back, art, was))
+                _fail_at("ledger")
+                before = _held_bytes(_ledger_path(out_dir, slug))
+                ledger["versions"].append({"v": m1, "date": date, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+                                           "source": has_src, "from": n, "cid": cid})
+                _write_ledger(out_dir, slug, ledger)
+                undo.append((_put_back, _ledger_path(out_dir, slug), before))
+                _fail_at("record")
+                _record(os.path.dirname(out_dir), {"slug": slug, "v": m1, "from": n, "date": date, "source": has_src, "told": False}, wait_s)
+            except BaseException as exc:
+                broken = []
+                for inverse in reversed(undo):
+                    try:
+                        inverse[0](*inverse[1:])
+                    except Exception as err:  # broad on purpose: every inverse runs, and each that fails is named in the raise
+                        broken.append(str(err))
+                if broken:
+                    raise OSError("restore of %s from v%d did not finish and could not undo: %s" % (slug, n, "; ".join(broken))) from exc
+                raise
+            with contextlib.suppress(OSError):  # a mark a failed unlink leaves is cleared by the next cut, which finds the bytes equal
+                os.unlink(mark_path(out_dir, slug))
+    finally:
+        if tmp:
+            shutil.rmtree(tmp, ignore_errors=True)
+    return {"version": m1, "from": n, "source_restored": has_src, "repeat": False}
+
+
 def _slug(slug):
-    if not re.fullmatch(r"[a-z0-9-]+", slug):
+    if not SLUG.fullmatch(slug):
         raise ValueError("not a slug: %r" % slug)
     return slug
 
@@ -440,6 +615,14 @@ def _cli_cut(a):
     return 0
 
 
+def _cli_restore(a):
+    if not re.fullmatch("[0-9]{1,9}", a.n):
+        raise ValueError("N must be a positive integer")
+    r = restore(a.out_dir, a.slug, int(a.n), a.cid, BUNDLE_WAIT_S)
+    print(json.dumps(r) if a.json else "restored %s v%d from v%d; source %s" % (a.slug, r["version"], r["from"], "restored" if r["source_restored"] else "not restored"))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="versions.py")
     sub = ap.add_subparsers(dest="verb")
@@ -454,6 +637,13 @@ def main(argv=None):
     p.add_argument("slug")
     p.add_argument("--before", type=int)
     p.set_defaults(run=_cli_list)
+    p = sub.add_parser("restore")
+    p.add_argument("out_dir")
+    p.add_argument("slug")
+    p.add_argument("n")
+    p.add_argument("--cid")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(run=_cli_restore)
     a = ap.parse_args(argv)
     try:
         return a.run(a)
