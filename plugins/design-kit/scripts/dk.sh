@@ -7,7 +7,7 @@
 #   dk serve [--lan|--stop]                 start / expose / stop the preview server, print its URL
 #   dk system [target] [--out DIR]          extract → copy kit into previews → serve → URL
 #   dk check                                one line: design-system current, moved, or missing
-#   dk check <page> [--widths 375,768,1280] the page in a headless browser: findings, one escaped JSON line each
+#   dk check <page> [--widths 390,768,1280] [--themes light,dark] the page headless at each width and theme: findings, one escaped JSON line each
 #   dk drift [PATHS|--staged|--diff REF] [--ci] | --print-hook   literal colours + named
 #                                           Tailwind palette utilities reaching no token
 #   dk snapshot [--routes R] [--device desktop|mobile|both] [--base-url U] [--out DIR]

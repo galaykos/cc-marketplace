@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Drives `dk check` (render-check.py, check.js in an isolated world, serve.py's /_checks) on fixture pages in a temp docroot: a clean page with no finding, the raw page under its own policy (an opaque origin, its storage, an own folder's font and module, what the policy refuses, no content URL printed), the stored result in the viewer's bar, one page per check tripping that check alone, a deck and a board whose stage is not overflow, E6 in both diff branches, an artifact's previous version that runs under the page's policy and reaches no listener of this machine, escaped JSON-only output, a page's replaced built-in, hostile metas, dialogs, downloads, WebRTC, a flood, caps, pruning, a server recorded as newer that has no check route, no browser left running.
-# Without a browser: the removed routes, /_checks, never-served findings and the vendored axe-core hash still run; the rest prints SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1. Misses: the LAN 404s without a network address; browsers other than Chromium; the page as its frame shows it (viewer.test.sh); an approved host's files; the 60 s bound (timed by hand).
+# Drives `dk check` (render-check.py, check.js in an isolated world, serve.py's /_checks) on fixture pages in a temp docroot: a clean page with no finding, widths x themes (the default five inside 60 s, a dark-only finding under dark labels, the 6-render refusal, a board light unless --themes asks), the raw page under its own policy (an opaque origin, its storage, an own folder's font and module, what the policy refuses, no content URL printed), the stored result in the viewer's bar, one page per check tripping that check alone, a deck and a board whose stage is not overflow, E6 in both diff branches, an artifact's previous version that runs under the page's policy and reaches no listener of this machine, a live rebuild's vM+ stamp compared with vM, escaped JSON-only output, a page's replaced built-in, hostile metas, dialogs, downloads, WebRTC, a flood, caps, pruning, a server recorded as newer that has no check route, no browser left running.
+# Without a browser: the removed routes, /_checks, never-served findings and the vendored axe-core hash still run; the rest prints SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1. Misses: the LAN 404s without a network address; browsers other than Chromium; the page as its frame shows it (viewer.test.sh); an approved host's files.
 set -euo pipefail
 unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -67,10 +67,14 @@ else
 fi
 
 # argument errors exit 2 before any browser is looked for
-for args in "fx/nope.html" "../etc/passwd" ".checks/results.json" "fx/clean.html --widths 10" "fx/clean.html --widths a,b" "--widths 375"; do
+for args in "fx/nope.html" "../etc/passwd" ".checks/results.json" "fx/clean.html --widths 10" "fx/clean.html --widths a,b" "--widths 375" "fx/clean.html --widths 375,768,1280,1440 --themes light,dark" "fx/clean.html --themes blue"; do
   set +e; DESIGN_KIT_BROWSER=/nonexistent dk check $args >/dev/null 2>&1; rc=$?; set -e
   [ "$rc" = 2 ] || fail "dk check $args should exit 2, got $rc"
 done
+set +e; DESIGN_KIT_BROWSER=/nonexistent dk check fx/clean.html --widths 375,768,1280,1440 --themes light,dark >/dev/null 2>"$tmp/err"; set -e
+grep -q '8 renders asked' "$tmp/err" || fail "8 renders should be refused naming the count: $(cat "$tmp/err")"
+set +e; DESIGN_KIT_BROWSER=/nonexistent dk check fx/clean.html --themes blue >/dev/null 2>"$tmp/err"; set -e
+grep -q -- '--themes takes light, dark or light,dark (got blue)' "$tmp/err" || fail "an unknown theme should be refused by name: $(cat "$tmp/err")"
 set +e; out="$(DESIGN_KIT_BROWSER=/nonexistent dk check fx/clean.html 2>&1)"; rc=$?; set -e
 [ "$rc" = 4 ] && case "$out" in *"not checked"*) true ;; *) false ;; esac || fail "dk check with no browser should say not checked and exit 4 (rc=$rc): $out"
 case "$(dk check)" in "design-system: "*) ;; *) fail "dk check with no page lost its design-system line" ;; esac
@@ -129,6 +133,13 @@ for l in sys.stdin:
     if l.startswith("{\"check\""):
         r = json.loads(l)
         if r["check"] == sys.argv[1]: print(r["text"] + "|" + r["detail"])' "$2"; }
+# labels <text> <check>: the labels of each finding with that id, comma-joined
+labels() { printf '%s\n' "$1" | python3 -I -c '
+import json, sys
+for l in sys.stdin:
+    if l.startswith("{\"check\""):
+        r = json.loads(l)
+        if r["check"] == sys.argv[1]: print(",".join(r["labels"]))' "$2"; }
 # expect <page> <exit> <lines "check widths"> [dk check args] — the findings dk check prints, exactly, and none of them naming a content URL
 expect() {
   local name=$1 code=$2 lines=$3 rc got want; shift 3
@@ -143,19 +154,34 @@ for l in sys.stdin:
   case "$last" in */_c/*) fail "$name: a content URL was printed: $(printf '%s\n' "$last" | grep -m1 /_c/)" ;; esac
 }
 expect clean 0 ""
-[ "$(summary "$last" at)" = '["375", "768", "1280"]' ] && [ "$(summary "$last" pngs)" = '["375.png", "768.png", "1280.png"]' ] \
+five='["390", "768", "1280", "390-dark", "1280-dark"]'
+[ "$(summary "$last" at)" = "$five" ] && [ "$(summary "$last" checked)" = "$five" ] \
+  && [ "$(summary "$last" pngs)" = '["390.png", "768.png", "1280.png", "390-dark.png", "1280-dark.png"]' ] \
   && [ "$(summary "$last" shots)" = "\"$DK/.checks/shots/fx/clean.html/\"" ] || fail "clean summary: $(printf '%s\n' "$last" | tail -n 1)"
-for w in 375 768 1280; do
-  [ "$(head -c 8 "$DK/.checks/shots/fx/clean.html/$w.png" | od -An -tx1 | tr -d ' \n')" = 89504e470d0a1a0a ] || fail "no $w px PNG for the clean page"
+secs="$(summary "$last" seconds)"
+for l in 390 768 1280 390-dark 1280-dark; do
+  w="${l%-dark}"
+  [ "$(head -c 8 "$DK/.checks/shots/fx/clean.html/$l.png" | od -An -tx1 | tr -d ' \n')" = 89504e470d0a1a0a ] || fail "no $l PNG for the clean page"
   python3 -c 'import PIL' 2>/dev/null || continue
-  [ "$(python3 -c 'from PIL import Image;import sys;print(Image.open(sys.argv[1]).size[0])' "$DK/.checks/shots/fx/clean.html/$w.png")" = "$w" ] || fail "the $w px shot is not $w px wide"
+  [ "$(python3 -c 'from PIL import Image;import sys;print(Image.open(sys.argv[1]).size[0])' "$DK/.checks/shots/fx/clean.html/$l.png")" = "$w" ] || fail "the $l shot is not $w px wide"
 done
-python3 -c 'import json,sys; r=json.load(sys.stdin); assert r["checked"] and r["findings"] == 0 and r["widths"] == [375, 768, 1280] and not r["changed_since"], r' \
+python3 -c 'import json,sys; r=json.load(sys.stdin); assert r["checked"] and r["findings"] == 0 and r["widths"] == [390, 768, 1280] and not r["changed_since"], r' \
   <<<"$(curl -s "$B/_checks?page=fx/clean.html")" || fail "/_checks after a clean check: $(curl -s "$B/_checks?page=fx/clean.html")"
+awk -v s="$secs" 'BEGIN { exit !(s < 60) }' || fail "the five default renders took $secs s"
+echo "ok: the five default renders finish inside 60 s ($secs s)"
+expect clean 0 "" --themes light
+[ "$(summary "$last" at)" = '["390", "768", "1280"]' ] || fail "--themes light: $(printf '%s\n' "$last" | tail -n 1)"
+expect clean 0 "" --themes light,dark
+[ "$(summary "$last" at)" = '["390", "768", "1280", "390-dark", "768-dark", "1280-dark"]' ] || fail "--themes light,dark: $(printf '%s\n' "$last" | tail -n 1)"
+expect clean 0 "" --themes dark --widths 375
+[ "$(summary "$last" at)" = '["375-dark"]' ] || fail "--themes dark --widths 375: $(printf '%s\n' "$last" | tail -n 1)"
+expect clean 0 "" --widths 375
+[ "$(summary "$last" at)" = '["375"]' ] || fail "--widths 375: $(printf '%s\n' "$last" | tail -n 1)"
+echo "ok: dk check renders widths x themes"
 
 # the page is measured raw, at its static content URL, under its own policy: only there does this one hold an E4.todo
 page raw '<p id="p">Berlin led the quarter.</p><script>if (self.origin === "null" && parent === self && /^\/_c\/[^\/]+\.s\/fx\/raw\.html$/.test(location.pathname)) document.querySelector("#p").textContent = "TODO: add Lisbon."</script>'
-expect raw 1 "E4.todo 375,768,1280"
+expect raw 1 "E4.todo 390,768,1280"
 # the next two lose theirs once their storage kept what it was given, or their import ran and their font loaded
 page storage '<p id="p">TODO</p><script>localStorage.setItem("tab", "2"); sessionStorage.setItem("tab", "3"); if (localStorage.getItem("tab") + sessionStorage.getItem("tab") === "23") document.querySelector("#p").textContent = "Tab 2 is open."</script>'
 expect storage 0 ""
@@ -168,35 +194,35 @@ python3 -c 'import sys; sys.dont_write_bytecode = True; sys.path.insert(0, sys.a
 expect "$own" 0 ""
 echo "ok: own-folder page loads its font and module"
 page gone/index '<p>Revenue by office.</p><img src="missing-chart.png" alt="Revenue chart" width="200" height="100">'
-expect gone/index 1 "E1.resource 375,768,1280"
+expect gone/index 1 "E1.resource 390,768,1280"
 case "$(found "$last" E1.resource)" in "HTTP 404 /fx/gone/missing-chart.png|"*) ;; *) fail "a file missing from an own folder: $(found "$last" E1.resource)" ;; esac
 sed 's|<title>|<link rel="icon" href="../favicon.ico"><title>|' "$DK/fx/clean.html" > "$DK/fx/favicon.html"
 expect favicon 0 ""
 
 page e1-image '<p>Revenue by office.</p><img src="missing-chart.png" alt="Revenue chart" width="200" height="100">'
-expect e1-image 1 "E1.resource 375,768,1280"
+expect e1-image 1 "E1.resource 390,768,1280"
 case "$(found "$last" E1.resource)" in "/fx/missing-chart.png|"*) ;; *) fail "a file the policy refuses: $(found "$last" E1.resource)" ;; esac
 page e1-console '<p>Revenue by office.</p><script>console.error("chart failed to load")</script>'
-expect e1-console 1 "E1.console 375,768,1280"
+expect e1-console 1 "E1.console 390,768,1280"
 page e1-exception '<p>Revenue by office.</p>
 <script>null.render()</script>'
-expect e1-exception 1 "E1.exception 375,768,1280"
+expect e1-exception 1 "E1.exception 390,768,1280"
 case "$(found "$last" E1.exception)" in *"|uncaught, at /fx/e1-exception.html:2") ;; *) fail "an exception's place in the file: $(found "$last" E1.exception)" ;; esac
 page e1-external '<p>Revenue by office.</p><img src="https://example.com/logo.png" alt="Company logo" width="40" height="40">'
-expect e1-external 1 "E1.external 375,768,1280"
+expect e1-external 1 "E1.external 390,768,1280"
 # a refused fetch reaches the log alone, and is thrown from inside the client
 page e1-fetch '<p>Revenue by office.</p>
 <script>fetch("https://example.com/totals.json#q3"); fetch("totals.json").catch(() => {})</script>'
-expect e1-fetch 1 "E1.exception 375,768,1280
-E1.external 375,768,1280
-E1.resource 375,768,1280"
+expect e1-fetch 1 "E1.exception 390,768,1280
+E1.external 390,768,1280
+E1.resource 390,768,1280"
 case "$(found "$last" E1.external) $(found "$last" E1.resource) $(found "$last" E1.exception)" in "https://example.com/totals.json|"*" /fx/totals.json|failed to load: blocked (connect-src) "*"|uncaught, at /fx/e1-fetch.html:2") ;;
   *) fail "what a refused fetch reads as: $last" ;; esac
 page e1-many "<p>Revenue by office.</p>$(for i in 1 2 3 4 5 6; do printf '<img src="https://example.com/%s.png" alt="Office %s" width="40" height="40">' $i $i; done)"
 expect e1-many 1 "$(for i in 1 2 3 4 5 6; do echo "E1.external 375"; done)" --widths 375
 [ "$(summary "$last" dropped)" = 0 ] || fail "six refused images, each told by the network and the log: $(summary "$last" dropped) findings dropped"
 page e1-popup '<p>Revenue by office.</p><script>window.open("https://example.com/")</script>'
-expect e1-popup 1 "E1.console 375,768,1280"
+expect e1-popup 1 "E1.console 390,768,1280"
 python3 - "$here" "$B" "fx/$own.html" fx/e1-external.html <<'PY' || fail "the stored result does not show in the bar"
 import json, os, sys
 from urllib.parse import quote
@@ -216,32 +242,38 @@ sys.exit(bad)
 PY
 echo "ok: the stored result shows in the bar"
 printf '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Blank</title></head><body><main></main></body></html>\n' > "$DK/fx/e1-blank.html"
-expect e1-blank 1 "E1.blank 375,768,1280"
+expect e1-blank 1 "E1.blank 390,768,1280"
 page e2-overflow '<p>Report file: <code>quarterly_revenue_by_office_and_region_2026_q3_final_v2.pdf</code></p>'
-expect e2-overflow 1 "E2.overflow 375"
+expect e2-overflow 1 "E2.overflow 390"
 page e2-clipped '<div style="height:48px;overflow:hidden;max-width:300px"><p>This summary paragraph is far longer than the card it sits in, so its last lines are cut off at the bottom edge at every width.</p></div>'
-expect e2-clipped 1 "E2.clipped 375,768,1280"
+expect e2-clipped 1 "E2.clipped 390,768,1280"
 page e2-overlap '<p>Revenue grew 12% this quarter.</p><p style="margin-top:-2.2em">Costs fell 3% over the same months.</p>'
-expect e2-overlap 1 "E2.overlap 375,768,1280"
+expect e2-overlap 1 "E2.overlap 390,768,1280"
 page e2-target '<p>Revenue by office.</p><div><button type="button" aria-label="Previous office" style="width:16px;height:16px;padding:0;border:1px solid #333">&lt;</button><button type="button" aria-label="Next office" style="width:16px;height:16px;padding:0;border:1px solid #333">&gt;</button></div>'
-expect e2-target 1 "E2.target 375,768,1280
-E2.target 375,768,1280"
+expect e2-target 1 "E2.target 390,768,1280
+E2.target 390,768,1280"
 printf '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>No viewport</title></head><body><main><h1>Quarterly revenue</h1><p>Revenue grew 12%%.</p></main></body></html>\n' > "$DK/fx/e2-viewport.html"
-expect e2-viewport 1 "E2.viewport 375"
+expect e2-viewport 1 "E2.viewport 390"
 page e3-contrast '<p style="color:#9a9a9a;background:#b0b0b0">Net margin held at 18 percent.</p>'
-expect e3-contrast 1 "E3.color-contrast 375,768,1280"
+expect e3-contrast 1 "E3.color-contrast 390,768,1280"
+[ "$(labels "$last" E3.color-contrast)" = 390,768,1280,390-dark,1280-dark ] || fail "a contrast finding in both schemes should name all five labels: $(labels "$last" E3.color-contrast)"
+page dark-only '<style>@media (prefers-color-scheme: dark) { p.m { color: #7a7a7a; background: #6e6e6e } }</style><p class="m">Net margin held at 18 percent.</p>'
+expect dark-only 1 "E3.color-contrast 390,1280"
+[ "$(labels "$last" E3.color-contrast)" = 390-dark,1280-dark ] || fail "a dark-only finding should name the dark labels only: $(labels "$last" E3.color-contrast)"
+expect dark-only 0 "" --themes light
+echo "ok: a dark-only finding is reported under the dark labels only"
 page e4-lorem '<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>'
-expect e4-lorem 1 "E4.lorem 375,768,1280"
+expect e4-lorem 1 "E4.lorem 390,768,1280"
 page e4-repeat '<ul><li>Acme Corp: renewal due in March</li><li>Acme Corp: renewal due in March</li><li>Acme Corp: renewal due in March</li></ul>'
-expect e4-repeat 1 "E4.repeat 375,768,1280"
+expect e4-repeat 1 "E4.repeat 390,768,1280"
 page e4-todo '<p>TODO: add the churn numbers before Friday.</p>'
-expect e4-todo 1 "E4.todo 375,768,1280"
+expect e4-todo 1 "E4.todo 390,768,1280"
 page e4-placeholder '<p>Your company name here</p>'
-expect e4-placeholder 1 "E4.placeholder 375,768,1280"
+expect e4-placeholder 1 "E4.placeholder 390,768,1280"
 page e4-generic '<div><div>Item 1</div><div>Item 2</div><div>Item 3</div></div>'
-expect e4-generic 1 "E4.generic 375,768,1280"
+expect e4-generic 1 "E4.generic 390,768,1280"
 page e4-empty '<table><thead><tr><th>Office</th><th>Revenue</th></tr></thead><tbody></tbody></table>'
-expect e4-empty 1 "E4.empty 375,768,1280"
+expect e4-empty 1 "E4.empty 390,768,1280"
 
 # what fits is not reported: a one-line ellipsis that fits, an off-canvas drawer, a fixed bar over scrolling text, ordinary copy, code
 page m12-ellipsis '<p>Revenue grew 12% this quarter.</p><h3 style="font-family:system-ui,sans-serif;font-size:24px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Short title</h3>'
@@ -384,6 +416,19 @@ printf '<h1>Churn</h1><p>Churn fell to 2.1 percent.</p><p>Retention rose to 97.9
 python3 "$here/artifact-bundle.py" "$tmp/src/churn.html" --out-dir "$DK/artifacts" >/dev/null
 out="$(dk check artifacts/churn.html 2>&1 || true)"
 case "$(notes "$out" change)" in "1280 px|vs v1 (.versions/): "*) ;; *) fail "E6 on a v2 artifact should compare with v1: $out" ;; esac
+printf '<h1>Churn</h1><p>Churn fell to 2.1 percent.</p>\n' > "$tmp/src/livestamp.html"
+python3 "$here/artifact-bundle.py" "$tmp/src/livestamp.html" --out-dir "$DK/artifacts" >/dev/null
+printf '<h1>Churn</h1><p>Churn fell to 2.1 percent.</p><p>Retention rose to 97.9 percent.</p>\n' > "$tmp/src/livestamp.html"
+python3 "$here/artifact-bundle.py" "$tmp/src/livestamp.html" --out-dir "$DK/artifacts" --live >/dev/null
+grep -q 'content="livestamp v1+ ' "$DK/artifacts/livestamp.html" || fail "a live rebuild after v1 should be stamped v1+: $(grep -o 'design-kit-artifact"[^>]*' "$DK/artifacts/livestamp.html")"
+out="$(dk check artifacts/livestamp.html --widths 1280 2>&1 || true)"
+case "$(notes "$out" change)" in "1280 px|vs v1 (.versions/): "*) ;; *) fail "a live rebuild stamped v1+ should compare with v1: $(notes "$out" change)" ;; esac
+printf '<h1>Churn</h1><p>Churn fell to 2.1 percent.</p>\n' > "$tmp/src/livezero.html"
+python3 "$here/artifact-bundle.py" "$tmp/src/livezero.html" --out-dir "$DK/artifacts" --live >/dev/null
+grep -q 'content="livezero v0+ ' "$DK/artifacts/livezero.html" || fail "a live rebuild before any version should be stamped v0+: $(grep -o 'design-kit-artifact"[^>]*' "$DK/artifacts/livezero.html")"
+out="$(dk check artifacts/livezero.html --widths 1280 2>&1 || true)"
+case "$(notes "$out" change)" in "1280 px|nothing to compare"*) ;; *) fail "a page stamped v0+ has no version to compare with: $(notes "$out" change)" ;; esac
+echo "ok: a live rebuild stamped vM+ compares with vM"
 
 # that version's script runs, under the page's policy, and reaches nothing: not even a connection to a listener of this machine, and no file saved
 cat > "$tmp/listen.py" <<'PY'
@@ -454,13 +499,19 @@ out="$(dk check "$board" --widths 1280 2>&1 || true)"
 printf '%s\n' "$out" | grep -q '"check": "E2\.\(overflow\|wide\)"' && fail "a board's fixed-size stage was reported as overflow: $out"
 [ "$(summary "$out" at)" = '["artboard-1", "artboard-2"]' ] || fail "a board should be checked per artboard: $(printf '%s\n' "$out" | tail -n 1)"
 printf '%s\n' "$out" | grep -q '"check": "E4.identical"' || fail "two artboards that render the same were not reported: $out"
+out="$(dk check "$board" --themes dark 2>&1 || true)"
+[ "$(summary "$out" at)" = '["artboard-1-dark", "artboard-2-dark"]' ] || fail "a board with --themes dark: $(printf '%s\n' "$out" | tail -n 1)"
+out="$(dk check "$board" --themes light,dark 2>&1 || true)"
+[ "$(summary "$out" at)" = '["artboard-1", "artboard-2", "artboard-1-dark", "artboard-2-dark"]' ] && [ "$(printf '%s\n' "$out" | grep -c '"check": "E4.identical"')" = 1 ] \
+  && case "$(found "$out" E4.identical)" in "artboards 1 and 2 render the same|"*) true ;; *) false ;; esac \
+  && [ "$(labels "$out" E4.identical)" = artboard-2,artboard-2-dark ] || fail "a board in both themes: one E4.identical, artboards 1 and 2, under artboard-2 and artboard-2-dark: $out"
 
 # a page with no </body> is still checked; a page that never finishes loading is one finding, the other widths are skipped, and the browser goes
 printf '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Open</title></head><main><h1>Quarterly revenue</h1><p>Lorem ipsum dolor sit amet.</p></main>' > "$DK/fx/no-body.html"
-expect no-body 1 "E4.lorem 375,768,1280"
+expect no-body 1 "E4.lorem 390,768,1280"
 page hang '<script>for (;;) {}</script>'
-s="$(date +%s)"; expect hang 1 "E1.no-report 375"
-case "$(notes "$last" "not checked")" in *"768 px|skipped: at 375 px the page did not finish loading"*) ;; *) fail "the widths after a hung one should be skipped, saying why: $last" ;; esac
+s="$(date +%s)"; expect hang 1 "E1.no-report 390"
+case "$(notes "$last" "not checked")" in *"768 px|skipped: at 390 px the page did not finish loading"*) ;; *) fail "the widths after a hung one should be skipped, saying why: $last" ;; esac
 [ $(( $(date +%s) - s )) -le 20 ] || fail "a hung page took $(( $(date +%s) - s )) s; the other widths should not each wait it out"
 
 # a server recorded as newer is kept, and this one answers no check route: the check needs none

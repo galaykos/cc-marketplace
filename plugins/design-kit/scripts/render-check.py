@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""render-check.py — `dk check <page> [--widths 375,768,1280]`: the raw page, at its static content URL and under its own policy, in a headless Chromium at each width (a board: each artboard at its own size); every line printed is one escaped JSON object: a finding, a note (change, not checked, skipped, dropped, capped), then the summary; exit 0 none, 1 findings, 2 bad arguments, 4 not checked.
-Drives the browser board-export.sh finds over the DevTools pipe (python3 stdlib), since the CLI screenshot never lays out below 500 px; axe-core and check.js run in an isolated world page script cannot reach (E1-E4 come back over DevTools), the browser's console, exception and network events and the loads the policy refused add E1 (a refused load reads as the failed one it is, a place as the file on disk, and no content URL is printed), E6 compares the widest shot with the last check's, or an artifact's first with its previous version, drawn under the same policy where nothing of this machine can be reached (Pillow for how much and where).
-Misses: what check.js misses; page script still runs and can change what is measured, so a clean check is not proof; nothing leaves the machine (no proxy, DNS, download or WebRTC UDP), so a page that needs the network, or a host the user allowed it, is checked without it; loopback stays reachable by navigation, preconnect and TURN, but not for a previous version; the page is not in the viewer's frame; a refused frame is named by its origin alone; a form sent while the page loads reads E1.no-report; E6 sees the widest width only.
+"""render-check.py — `dk check <page> [--widths 390,768,1280] [--themes light|dark|light,dark]`: the raw page, at its static content URL and under its own policy, in a headless Chromium at each width in each theme, prefers-color-scheme emulated (no flags: 390, 768 and 1280 px light, 390 and 1280 px dark; --widths alone: light; more than 6 renders refused; a board: each artboard at its own size, light unless --themes asks); every line printed is one escaped JSON object: a finding (with the labels it was seen at), a note (change, not checked, skipped, dropped, capped), then the summary; exit 0 none, 1 findings, 2 bad arguments, 4 not checked.
+Drives the browser board-export.sh finds over the DevTools pipe (python3 stdlib), since the CLI screenshot never lays out below 500 px; axe-core and check.js run in an isolated world page script cannot reach (E1-E4 come back over DevTools), the browser's console, exception and network events and the loads the policy refused add E1 (a refused load reads as the failed one it is, a place as the file on disk, and no content URL is printed), E6 compares the widest shot with the last check's, or an artifact's first with its previous version (a live rebuild stamped vM+ with vM), drawn under the same policy where nothing of this machine can be reached (Pillow for how much and where).
+Misses: what check.js misses; page script still runs and can change what is measured, so a clean check is not proof; nothing leaves the machine (no proxy, DNS, download or WebRTC UDP), so a page that needs the network, or a host the user allowed it, is checked without it; loopback stays reachable by navigation, preconnect and TURN, but not for a previous version; the page is not in the viewer's frame; a refused frame is named by its origin alone; a form sent while the page loads reads E1.no-report; E6 sees the widest light width only; dark is the browser's prefers-color-scheme, never a page's own theme switch (a class, a stored choice).
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/render-check.py
 """
 import argparse
@@ -51,6 +51,10 @@ NO_BROWSER = "no Chromium-family browser found (Chrome, Chromium, Edge, Playwrig
 SETTLE_JS = """(async () => { if (document.fonts) await document.fonts.ready;
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return true; })()"""
 HEIGHT_JS = "Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0)"
+DEFAULT_WIDTHS = [390, 768, 1280]
+DEFAULT_RENDERS = [(390, "light"), (768, "light"), (1280, "light"), (390, "dark"), (1280, "dark")]
+THEMES = ("light", "dark")
+MAX_RENDERS = 6
 
 
 def die(msg, rc):
@@ -124,6 +128,27 @@ def widths_of(text):
 
 def height_for(w):
     return 812 if w <= 480 else 1024 if w <= 1024 else 800
+
+
+def themes_of(text):
+    ts = [t.strip() for t in text.split(",") if t.strip()]
+    if not ts or any(t not in THEMES for t in ts):
+        die("--themes takes light, dark or light,dark (got %s)" % text, 2)
+    return [t for t in THEMES if t in ts]
+
+
+def renders_of(widths, themes):
+    """(width, theme) per render: the default five when neither flag is given, else every width in every theme, light when --themes is not."""
+    if widths is None and themes is None:
+        return list(DEFAULT_RENDERS)
+    ws, ts = widths or DEFAULT_WIDTHS, themes or ["light"]
+    if len(ws) * len(ts) > MAX_RENDERS:
+        die("%d renders asked (%d widths x %d themes); a check takes at most %d" % (len(ws) * len(ts), len(ws), len(ts), MAX_RENDERS), 2)
+    return [(w, t) for t in ts for w in ws]
+
+
+def label(base, theme):
+    return base if theme == "light" else base + "-dark"
 
 
 class Chrome:
@@ -269,12 +294,14 @@ class Chrome:
         if failed:
             raise RuntimeError(failed)
 
-    def open(self, w, h, context=None):
+    def open(self, w, h, context=None, theme=None):
         tid = self.call("Target.createTarget", dict({"browserContextId": context} if context else {}, url="about:blank"))["targetId"]
         sid = self.call("Target.attachToTarget", {"targetId": tid, "flatten": True})["sessionId"]
         for domain in ("Page", "Runtime", "Network", "Log"):
             self.call(domain + ".enable", session=sid)
         self.call("Emulation.setDeviceMetricsOverride", {"width": w, "height": h, "deviceScaleFactor": 1, "mobile": False}, sid)
+        if theme:
+            self.call("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-color-scheme", "value": theme}]}, sid)
         return tid, sid
 
     def shoot(self, sid, w, h, path, context=None):
@@ -443,13 +470,14 @@ def change_line(label, versus, result):
 
 
 def previous_version(real, head):
-    """An artifact's previous bundled version, .versions/<slug>/v<N-1>.html beside it, and its name; else None. The slug comes from the page, so it must be one plain name inside .versions/."""
-    a = re.search(r'<meta\s+name="design-kit-artifact"\s+content="([A-Za-z0-9][A-Za-z0-9._-]{0,99}) v(\d{1,6})[ "]', head)
-    if not a or int(a.group(2)) < 2:
+    """An artifact's previous bundled version, .versions/<slug>/v<k>.html beside it, and its name; else None. k is N-1 for a page stamped vN and M for a live rebuild stamped vM+, None below 1. The slug comes from the page, so it must be one plain name inside .versions/."""
+    a = re.search(r'<meta\s+name="design-kit-artifact"\s+content="([A-Za-z0-9][A-Za-z0-9._-]{0,99}) v(\d{1,6})(\+?)[ "]', head)
+    k = int(a.group(2)) - (0 if a.group(3) else 1) if a else 0
+    if k < 1:
         return None
     versions = os.path.realpath(os.path.join(os.path.dirname(real), ".versions"))
-    p = os.path.realpath(os.path.join(versions, a.group(1), "v%d.html" % (int(a.group(2)) - 1)))
-    return (p, "v%d" % (int(a.group(2)) - 1)) if p.startswith(versions + os.sep) and os.path.isfile(p) else None
+    p = os.path.realpath(os.path.join(versions, a.group(1), "v%d.html" % k))
+    return (p, "v%d" % k) if p.startswith(versions + os.sep) and os.path.isfile(p) else None
 
 
 def main(argv=None):
@@ -457,9 +485,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="dk check", description="Render checks of one served page.")
     ap.add_argument("--docroot", required=True)
     ap.add_argument("--widths")
+    ap.add_argument("--themes")
     ap.add_argument("page")
     a = ap.parse_args(argv)
-    widths = widths_of(a.widths) if a.widths else [375, 768, 1280]
+    themes = themes_of(a.themes) if a.themes else None
+    renders = renders_of(widths_of(a.widths) if a.widths else None, themes)
     try:
         real, rel = resolve(a.docroot, a.page)
     except ValueError as exc:
@@ -475,12 +505,12 @@ def main(argv=None):
         if a.widths:
             print("dk check: a board is checked at each artboard's own size; --widths is ignored", file=sys.stderr)
         extra = [n for n, _, _ in boards[8:]]
-        jobs = [{"label": "artboard-%d" % int(n), "w": min(max(int(w), 240), 3840), "h": min(max(int(h), 100), SHOT_MAX_H),
-                 "hash": "#board=%d" % int(n), "artboard": int(n)} for n, w, h in boards[:8]]
+        jobs = [{"label": label("artboard-%d" % int(n), t), "w": min(max(int(w), 240), 3840), "h": min(max(int(h), 100), SHOT_MAX_H),
+                 "hash": "#board=%d" % int(n), "artboard": int(n), "theme": t} for t in (themes or ["light"]) for n, w, h in boards[:8]]
     else:
-        jobs = [{"label": str(w), "w": w, "h": height_for(w), "hash": ""} for w in widths]
+        jobs = [{"label": label(str(w), t), "w": w, "h": height_for(w), "hash": "", "theme": t} for w, t in renders]
     for j in jobs:
-        j["at"] = ("artboard %d" % j["artboard"]) if boards else "%d px" % j["w"]
+        j["at"] = ("artboard %d" % j["artboard"] if boards else "%d px" % j["w"]) + ("" if j["theme"] == "light" else " dark")
 
     exe, hint = find_browser()
     if not exe:
@@ -517,7 +547,7 @@ def main(argv=None):
 
     for j in jobs:
         j["url"] = "%s/%s?static=1%s" % (origin, quote(rel), j["hash"])
-    e6 = jobs if boards else [max(jobs, key=lambda j: j["w"])]
+    e6 = jobs if boards else [max(jobs, key=lambda j: (j["theme"] == "light", j["w"]))]
     changes, prior = [], previous_version(real, head) if not last else None
 
     exit_on_signals()
@@ -537,7 +567,7 @@ def main(argv=None):
                 continue
             tid = sid = ctx = None
             try:
-                tid, sid = ch.open(j["w"], j["h"])
+                tid, sid = ch.open(j["w"], j["h"], theme=j["theme"])
                 nav = ch.call("Page.navigate", {"url": j["url"]}, sid)
                 if nav.get("errorText"):
                     j["why"] = "the browser could not open it: " + str(nav["errorText"])[:200]
@@ -591,7 +621,7 @@ def main(argv=None):
                 try:
                     with open(prior[0], "rb") as fh:
                         was = fh.read()
-                    tid, sid = ch.open(j["w"], j["h"], ch.sealed())
+                    tid, sid = ch.open(j["w"], j["h"], ch.sealed(), theme=j["theme"])
                     ch.open_bytes(sid, rel, was, origin, j["hash"])
                     if not ch.wait_for(sid, "Page.loadEventFired", LOAD_S):
                         raise TimeoutError("it did not finish loading in %d s" % LOAD_S)
@@ -618,7 +648,7 @@ def main(argv=None):
     drawn = [j for j in jobs if boards and os.path.isfile(shot(j))]
     for x, one in enumerate(drawn):
         for other in drawn[x + 1:]:
-            if (one["w"], one["h"]) != (other["w"], other["h"]) or other.get("twin"):
+            if (one["w"], one["h"], one["theme"]) != (other["w"], other["h"], other["theme"]) or other.get("twin"):
                 continue
             r = compare(shot(one), shot(other))
             if (r["engine"] and not r["box"]) or (not r["engine"] and r["same"]):
@@ -650,12 +680,14 @@ def main(argv=None):
         for f in found:
             key = (f.get("check"), f.get("selector"), f.get("text"))
             if key not in merged:
-                merged[key] = {"check": f.get("check"), "width": j["w"], "widths": [], "selector": f.get("selector"),
+                merged[key] = {"check": f.get("check"), "width": j["w"], "widths": [], "labels": [], "selector": f.get("selector"),
                                "text": f.get("text"), "detail": f.get("detail")}
                 if boards:
                     merged[key]["artboards"] = []
             if j["w"] not in merged[key]["widths"]:
                 merged[key]["widths"].append(j["w"])
+            if j["label"] not in merged[key]["labels"]:
+                merged[key]["labels"].append(j["label"])
             if boards and j["artboard"] not in merged[key]["artboards"]:
                 merged[key]["artboards"].append(j["artboard"])
     if extra:
@@ -687,7 +719,7 @@ def main(argv=None):
             results = {}
         results = results if isinstance(results, dict) else {}
         if checked:
-            results[rel] = {"ts": stamp, "findings": len(findings), "widths": [j["w"] for j in checked], "mtime_ns": mtime_ns}
+            results[rel] = {"ts": stamp, "findings": len(findings), "widths": list(dict.fromkeys(j["w"] for j in checked)), "mtime_ns": mtime_ns}
         prune(root, checks, results)
         m.isolate.replace_file(results_path, json.dumps(results, indent=1).encode("ascii"))
     if not checked:
