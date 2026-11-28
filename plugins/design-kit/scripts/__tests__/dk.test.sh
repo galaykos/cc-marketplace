@@ -5,6 +5,7 @@ set -euo pipefail
 unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR   # a live session exports the first; the state root would resolve there
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; port=$(( 20000 + RANDOM % 10000 ))
+export XDG_CACHE_HOME="$tmp/.cache"
 trap 'cd /; wait; bash "$here/preview.sh" --docroot "$tmp/.cc-artifacts/design-kit" --stop >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 cd "$tmp"; git init -q .
 mkdir -p src/components

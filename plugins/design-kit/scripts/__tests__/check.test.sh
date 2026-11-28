@@ -5,6 +5,7 @@ set -euo pipefail
 unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; port=$(( 20000 + RANDOM % 10000 ))
+export XDG_CACHE_HOME="$tmp/.cache"
 bgpids=""
 trap 'cd /; for p in $bgpids; do kill "$p" 2>/dev/null || true; done; bash "$here/preview.sh" --docroot "$tmp/dk" --stop >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 DK="$tmp/dk"; mkdir -p "$DK/fx" "$tmp/tmpd"; cd "$tmp"

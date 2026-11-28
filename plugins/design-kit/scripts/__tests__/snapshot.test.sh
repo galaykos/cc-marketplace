@@ -7,6 +7,7 @@ unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR   # a live session exports the first
 here="$(cd "$(dirname "$0")/.." && pwd)"
 snap="$here/snapshot.sh"
 tmp="$(mktemp -d)"
+export XDG_CACHE_HOME="$tmp/.cache"
 stop_all() {
   bash "$here/preview.sh" --docroot "$tmp/proj/.cc-artifacts/design-kit" --stop >/dev/null 2>&1 || true
   bash "$here/preview.sh" --docroot "$tmp/repo/.cc-artifacts/design-kit" --stop >/dev/null 2>&1 || true

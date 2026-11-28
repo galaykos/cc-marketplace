@@ -2,7 +2,7 @@
 """design-kit preview server — one localhost URL for every design-kit surface.
 
 Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), an artifact's versions (/_versions.json) and each version read-only at ?v=N, the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams that speak once a burst of changes was quiet 300 ms (a page's: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line for each page that moved, that card alone refreshed where it stands, and a flow line when the workshop strip changed, that strip alone redrawn), and four loopback write routes, one a restore of an artifact's version through versions.py. Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a note, pick or approval from a version view, a LAN peer without the key, a restore from any peer but this machine, a service worker's script.
-Misses: whoever holds the keyed URL, or a page's content URL, reads what it opens, over plain HTTP; a hard link to a never-served file; a raw page opened by hand (?static=1) has no viewer around it, and the gallery at ?static=1 or in a headless browser no give-back; a host without fcntl writes unlocked; writes 200 ms or more apart may be told as two bursts; a file a page loads from outside its own folder (a review's shots/) refreshes neither its viewer nor its card; a restore re-sent after 50 later restores of its slug is made again. The rest: rationale/design-kit-threat-model.md.
+Misses: whoever holds the keyed URL, or a page's content URL, reads what it opens, over plain HTTP; a hard link to a never-served file; a raw page opened by hand (?static=1) has no viewer around it, and the gallery at ?static=1 or in a headless browser no give-back; a host without fcntl writes unlocked; writes 200 ms or more apart may be told as two bursts; a file a page loads from outside its own folder (a review's shots/) refreshes neither its viewer nor its card; a restore re-sent after 50 later restores of its slug is made again; a server killed outright (SIGKILL) leaves its servers.json entry, which readers hide and the next writer prunes. The rest: rationale/design-kit-threat-model.md.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/serve.py
 """
 import argparse
@@ -20,7 +20,9 @@ import os
 import posixpath
 import re
 import secrets
+import signal
 import stat
+import subprocess
 import sys
 import threading
 import time
@@ -724,6 +726,7 @@ class Handler(SimpleHTTPRequestHandler):
     state = None  # shared: {"last": monotonic time a request ended, "streams": open /_events count}
     streams_lock = threading.Lock()
     key = None  # the LAN key; None when bound to loopback only
+    servers_note = None  # the sentence the gallery shows when servers.json could not be written
 
     def log_message(self, *_):
         pass
@@ -1192,6 +1195,83 @@ def _drop_state(root):
             pass
 
 
+def _servers_dir():
+    """(the folder servers.json is in, the name the gallery prints for it, never the expanded path), from the environment at each call."""
+    xdg = os.environ.get("XDG_CACHE_HOME")
+    if xdg and os.path.isabs(xdg):
+        return os.path.join(xdg, "design-kit"), "$XDG_CACHE_HOME/design-kit"
+    return os.path.join(os.path.expanduser("~"), ".cache", "design-kit"), "~/.cache/design-kit"
+
+
+def start_token(pid):
+    """What tells pid's process from a later one given the same pid: its start time, from /proc, else ps; None when neither says."""
+    try:
+        with open("/proc/%d/stat" % pid, "rb") as fh:
+            return fh.read().rpartition(b")")[2].split()[19].decode("ascii")  # field 22, starttime; the name in parentheses may hold spaces
+    except (OSError, IndexError, UnicodeDecodeError):
+        pass
+    if sys.platform.startswith("linux"):
+        return None
+    try:
+        said = subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=2, check=False).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return said.decode("utf-8", "replace").strip() or None
+
+
+def _server_entry_ok(e):
+    if not isinstance(e, dict):
+        return False
+    port, pid, project, start = e.get("port"), e.get("pid"), e.get("project"), e.get("start")
+    return (type(port) is int and 1 <= port <= 65535 and type(pid) is int and pid > 0
+            and isinstance(project, str) and 1 <= len(project) <= 255 and "/" not in project and "\\" not in project
+            and isinstance(start, str) and start != "")
+
+
+def _server_alive(e):
+    try:
+        os.kill(e["pid"], 0)
+    except PermissionError:  # another user's process
+        pass
+    except (OSError, OverflowError):
+        return False
+    return start_token(e["pid"]) == e["start"]
+
+
+def live_servers():
+    """The well-formed entries of servers.json whose pid runs with the start it was listed with, this process's own included."""
+    data = _read_json(os.path.join(_servers_dir()[0], "servers.json"), {})
+    rows = data.get("servers") if isinstance(data, dict) else None
+    return [e for e in rows if _server_entry_ok(e) and _server_alive(e)] if isinstance(rows, list) else []
+
+
+def _project_name(root):
+    """The docroot's folder name; for a docroot at <project>/.cc-artifacts/design-kit, the project's."""
+    parent, name = os.path.split(os.path.realpath(root))
+    if name == "design-kit" and os.path.basename(parent) == ".cc-artifacts":
+        return os.path.basename(os.path.dirname(parent))
+    return name
+
+
+def _servers_update(entry):
+    """Rewrites servers.json under its lock: the live entries less this process's, plus entry unless None. None, or the one sentence the gallery shows when it could not; prints nothing."""
+    folder, said = _servers_dir()
+    try:
+        os.makedirs(folder, 0o700, exist_ok=True)
+        with locked(os.path.join(folder, "servers.lock")):
+            rows = [e for e in live_servers() if e["pid"] != os.getpid()]
+            if entry is not None:
+                rows.append(entry)
+            isolate.replace_file(os.path.join(folder, "servers.json"), json.dumps({"servers": rows}, indent=1).encode("utf-8"))
+    except OSError as exc:
+        return "Other projects are not listed: %s/servers.json could not be written (%s)." % (said, exc.strerror or exc)
+    return None
+
+
+def _terminated(signum, frame):
+    raise SystemExit(0)
+
+
 def _minutes(name, default):
     try:
         return float(os.environ.get(name, default))
@@ -1234,15 +1314,18 @@ def main(argv=None):
         print(f"design-kit: idle shutdown after {idle_minutes:g} min with no request and no open page (DESIGN_KIT_IDLE_MINUTES; 0 = off)", file=sys.stderr, flush=True)
     else:
         print("design-kit: idle shutdown off (DESIGN_KIT_IDLE_MINUTES=0)", file=sys.stderr, flush=True)
-    print(f"design-kit: serving {root} on http://{bind}:{args.port}/" + (f"?key={Handler.key}" if Handler.key else ""), flush=True)
+    signal.signal(signal.SIGTERM, _terminated)
     try:
+        Handler.servers_note = _servers_update({"port": args.port, "project": _project_name(root), "pid": os.getpid(), "start": start_token(os.getpid()) or ""})
+        print(f"design-kit: serving {root} on http://{bind}:{args.port}/" + (f"?key={Handler.key}" if Handler.key else ""), flush=True)
         srv.serve_forever()
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, SystemExit):
         pass
     finally:
         stop.set()
         srv.server_close()
         _drop_state(root)
+        _servers_update(None)
     return 0
 
 

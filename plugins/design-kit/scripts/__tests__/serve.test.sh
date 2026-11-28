@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, its filter field and each card's title and path as data, no field where its script does not run, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page, and a flow line a workshop step its strip shows; one event a burst, 300 ms after its last change), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_versions.json and the version view at ?v=N with its content URL, /_restore (guards, a LAN peer, one version per cid, a held lock's 423, a bundle beside it, 507 and 500), /_allow, the Origin of every POST; /_notes, token badges, stop.
+# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, its filter field and each card's title and path as data, no field where its script does not run, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page, and a flow line a workshop step its strip shows; one event a burst, 300 ms after its last change), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_versions.json and the version view at ?v=N with its content URL, /_restore (guards, a LAN peer, one version per cid, a held lock's 423, a bundle beside it, 507 and 500), /_allow, the Origin of every POST; /_notes, token badges, servers.json (its entry, readers, the lock, one rename, SIGTERM, XDG_CACHE_HOME), stop.
 # LAN key: lan_gate and without_key as a unit, a symlinked key file, then end to end from this machine's own network address (a non-loopback peer), /_page, /_c/ and /_allow included; that half skips without one.
 # Misses: what a browser does with a /_c/ answer (viewer.test.sh, attack.test.sh); the reconnect bar and the cookie page in a browser (run by hand in Chrome on 2026-11-12); Tab past the thumbnails and the gallery's give-back of the focus a thumbnail takes (viewer.test.sh; a page taking it by itself only in Firefox, by hand); a real second device, never run.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'bash "$here/preview.sh" --docroot "$tmp" --stop >/dev/null 2>&1 || true; rm -rf "$tmp" "$tmp.out"' EXIT
+export XDG_CACHE_HOME="$tmp/.cache"
 port=$(( 20000 + RANDOM % 10000 ))
 mkdir -p "$tmp/decks"
 printf '<!doctype html><html><head><title>Deck A</title></head><body><h1>a</h1></body></html>' > "$tmp/decks/a.html"
@@ -1336,6 +1337,75 @@ PY
   case "$share" in *"url=http://"*"/decks/a.html?key=$key") ;; *) echo "FAIL: dk share --lan URL lacks the key: $share"; exit 1 ;; esac
 fi
 
+python3 - "$here" "$tmp" "$port" <<'PY' || exit 1
+import importlib.util, json, os, select, shutil, socket, subprocess, sys, time
+here, root, port = sys.argv[1], sys.argv[2], int(sys.argv[3])
+spec = importlib.util.spec_from_file_location("dkserve", here + "/serve.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+dir = os.path.join(os.environ["XDG_CACHE_HOME"], "design-kit")
+main, failed = os.path.basename(os.path.realpath(root)), []
+def ok(claim, got, want):
+    try:
+        want = want() if callable(want) else want
+        got = got() if callable(got) else got
+    except Exception as exc:
+        got = repr(exc)
+    print("ok: " + claim if got == want else "FAIL: %s: got %.500r, want %.500r" % (claim, got, want), flush=True)
+    if got != want:
+        failed.append(claim)
+def rows():
+    with open(dir + "/servers.json", encoding="utf-8") as fh:
+        return json.load(fh)["servers"]
+def projects():
+    return sorted(e["project"] for e in rows())
+with open(root + "/.preview.pid", encoding="ascii") as fh:
+    pid = int(fh.read())
+ok("servers.json lists the running server: its port as an integer, its folder name, pid and start", lambda: [e for e in rows() if e.get("pid") == pid],
+   lambda: [{"port": port, "project": main, "pid": pid, "start": m.start_token(pid)}])
+sleeper, dead, proc = subprocess.Popen(["sleep", "30"]), subprocess.Popen(["true"]), None
+dead.wait()
+try:
+    def readers():
+        live = {"port": 1, "project": "kept", "pid": sleeper.pid, "start": m.start_token(sleeper.pid)}
+        planted = [live, dict(live, project="restarted", start=live["start"] + "0"), dict(live, project="dead", pid=dead.pid)]
+        # a pid past a C int: os.kill raises OverflowError, not OSError
+        planted += [dict(live, project="port %r" % p, port=p) for p in (0, 65536, "80", True, 80.0)] + [dict(live, project="a/b"), dict(live, project="pid 2**31", pid=2 ** 31)]
+        with m.locked(dir + "/servers.lock"):
+            m.isolate.replace_file(dir + "/servers.json", json.dumps({"servers": rows() + planted}).encode("utf-8"))
+        return [e["project"] for e in m.live_servers() if e["project"] != main]
+    ok("readers hide every entry but a live pid with its own start and a port 1-65535", readers, ["kept"])
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0)); free = s.getsockname()[1]
+    before = os.stat(dir + "/servers.json").st_ino
+    with m.locked(dir + "/servers.lock"):
+        proc = subprocess.Popen([sys.executable, here + "/serve.py", "--docroot", root + ".srv/proj x/.cc-artifacts/design-kit", "--port", str(free)],
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=dict(os.environ, DESIGN_KIT_IDLE_MINUTES="0"))
+        time.sleep(0.6)
+        ok("a starting server writes nothing while servers.lock is held", lambda: [e for e in rows() if e.get("pid") == proc.pid], [])
+    def wrote():
+        said = proc.stdout.readline().decode("utf-8", "replace") if select.select([proc.stdout], [], [], 10)[0] else ""
+        return [said.startswith("design-kit: serving "), os.stat(dir + "/servers.json").st_ino != before, projects()]
+    ok("a server writes its entry by one rename and prunes the dead ones", wrote, [True, True, sorted([main, "kept", "proj x"])])
+    def terminated():
+        proc.terminate()
+        return [proc.wait(5), projects()]
+    ok("SIGTERM removes the server's own entry and nothing else", terminated, [0, sorted([main, "kept"])])
+    def moved():
+        was = os.environ["XDG_CACHE_HOME"]
+        try:
+            os.environ["XDG_CACHE_HOME"] = root + "/.xdg"
+            got = [m._servers_dir()[0]]
+            os.environ["XDG_CACHE_HOME"] = "rel/x"
+            return got + [m._servers_dir()[0]]
+        finally:
+            os.environ["XDG_CACHE_HOME"] = was
+    ok("XDG_CACHE_HOME moves servers.json, and only an absolute one", moved, [root + "/.xdg/design-kit", os.path.join(os.path.expanduser("~"), ".cache", "design-kit")])
+finally:
+    for p in (sleeper, proc):
+        if p and p.poll() is None:
+            p.kill(); p.wait()
+    shutil.rmtree(root + ".srv", ignore_errors=True)
+sys.exit(1 if failed else 0)
+PY
 out="$(bash "$here/preview.sh" --docroot "$tmp" --stop)"
 case "$out" in *stopped*) ;; *) echo "FAIL: stop: $out"; exit 1 ;; esac
 [ -f "$tmp/.preview.key" ] && { echo "FAIL: --stop left .preview.key; the next LAN start should mint a new one"; exit 1; }

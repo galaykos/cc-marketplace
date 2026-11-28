@@ -55,8 +55,11 @@ class Server:
 
     def start(self, *more, root=None, first=""):
         """Until it answers; first is Python to run before it serves, where serve.py is m."""
+        cache = os.environ.get("XDG_CACHE_HOME", "")
+        if not os.path.isabs(cache) or os.path.realpath(cache) == os.path.realpath(os.path.join(os.path.expanduser("~"), ".cache")):
+            raise OSError("serve.py needs XDG_CACHE_HOME pointed at this harness's temp folder, never the user's cache")
         self.proc = subprocess.Popen([sys.executable, "-c", SERVE, os.path.join(SCRIPTS, "serve.py"), first, "--docroot", root or self.root, "--port", str(self.port), *more],
-                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=dict(os.environ, DESIGN_KIT_IDLE_MINUTES="0"))
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=dict(os.environ, DESIGN_KIT_IDLE_MINUTES="0", XDG_CACHE_HOME=cache))
         for _ in range(100):
             try:
                 return socket.create_connection(("127.0.0.1", self.port), 1).close()
