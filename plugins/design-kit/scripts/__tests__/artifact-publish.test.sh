@@ -2,7 +2,7 @@
 # Drives artifact-publish.sh against a bare remote: without --push nothing reaches
 # the remote; with --push the orphan branch carries artifacts/<slug>.html and an
 # index.html listing it; a second artifact joins the index; --version N beside the live artifact; a missing,
-# empty, zero, non-numeric or symlinked version refused; the source repo's branch, HEAD and working tree are untouched throughout; no attribution trailer.
+# empty, zero, non-numeric or symlinked version refused; the publish record: a stale branch file refused unless --force, recorded only after a push that succeeded, a note with no record; a link on the branch replaced, never followed; the source repo's branch, HEAD and working tree are untouched throughout; no attribution trailer.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -56,6 +56,72 @@ for c in "2:first has no version 2" "0:--version takes a version number, 1 or mo
 done
 rm "$vd/v3.html"
 echo "ok: --version N publishes the version beside the live artifact"
+
+A=.cc-artifacts/design-kit/artifacts
+sha() { sha256sum "$1" | cut -d' ' -f1; }
+recsha() { python3 -I "$here/versions.py" published "$A" "$1" | python3 -I -c 'import json, sys; r = json.load(sys.stdin); print(r["sha256"] if r else "none")'; }
+theirs() {
+  rm -rf "$tmp/other"; git clone -q --branch design-kit-pages "$tmp/remote.git" "$tmp/other"
+  printf '<!doctype html><html><head><title>Theirs</title></head><body>%s, from another clone</body></html>' "$1" > "$tmp/other/artifacts/$1.html"
+  git -C "$tmp/other" add -A && git -C "$tmp/other" -c user.name=o -c user.email=o@x commit -qm theirs && git -C "$tmp/other" push -q origin HEAD:design-kit-pages
+}
+bundle() { printf '<!doctype html><html><head><title>%s</title></head><body>%s</body></html>' "$1" "$2" > "$1-src.html"; python3 "$here/artifact-bundle.py" "$1-src.html" --out-dir "$A" --name "$1" >/dev/null; }
+bundle live 'live, v1'
+[ "$(recsha live)" = none ] || { echo "FAIL: a fresh ledger should hold no publish record"; exit 1; }
+pub "$A/live.html" >/dev/null
+[ "$(recsha live)" = none ] || { echo "FAIL: a dry run wrote the publish record"; exit 1; }
+out="$(pub "$A/live.html" --push 2>&1)"
+case "$out" in *"note:"*) echo "FAIL: a first publish with no file on the branch should print no note: $out"; exit 1 ;; esac
+v1="$(sha "$A/live.html")"
+[ "$(recsha live)" = "$v1" ] || { echo "FAIL: the first push should record the bytes it pushed"; exit 1; }
+theirs live
+ref="$(git ls-remote origin refs/heads/design-kit-pages)"
+set +e; err="$(pub "$A/live.html" --push 2>&1 >/dev/null)"; rc=$?; set -e
+[ "$rc" = 4 ] || { echo "FAIL: a stale publish should exit 4 (rc=$rc): $err"; exit 1; }
+case "$err" in *"is not what this project last published"*) ;; *) echo "FAIL: a stale publish should say why: $err"; exit 1 ;; esac
+[ "$(git ls-remote origin refs/heads/design-kit-pages)" = "$ref" ] || { echo "FAIL: a refused publish moved the branch"; exit 1; }
+bundle live 'live, v2'
+pub "$A/live.html" --version 1 --push >/dev/null || { echo "FAIL: a version publish should not be stale-checked"; exit 1; }
+git fetch -q origin design-kit-pages
+git show FETCH_HEAD:artifacts/live.html | cmp -s - "$tmp/other/artifacts/live.html" || { echo "FAIL: a version publish changed the branch's live file"; exit 1; }
+[ "$(recsha live)" = "$v1" ] || { echo "FAIL: a version publish moved the publish record"; exit 1; }
+pub "$A/live.html" --force --push >/dev/null
+git fetch -q origin design-kit-pages
+git show FETCH_HEAD:artifacts/live.html | cmp -s - "$A/live.html" || { echo "FAIL: --force should put the local page on the branch"; exit 1; }
+v2="$(sha "$A/live.html")"
+[ "$(recsha live)" = "$v2" ] || { echo "FAIL: --force should record the bytes it pushed"; exit 1; }
+bundle live 'live, v3'
+printf '#!/bin/sh\nexit 1\n' > "$tmp/remote.git/hooks/pre-receive"; chmod +x "$tmp/remote.git/hooks/pre-receive"
+set +e; pub "$A/live.html" --push >/dev/null 2>&1; rc=$?; set -e
+rm "$tmp/remote.git/hooks/pre-receive"
+[ "$rc" != 0 ] || { echo "FAIL: a push the remote rejects should exit non-zero"; exit 1; }
+[ "$(recsha live)" = "$v2" ] || { echo "FAIL: a rejected push moved the publish record"; exit 1; }
+bundle early 'early'
+theirs early
+out="$(pub "$A/early.html" --push)"
+printf '%s\n' "$out" | grep -q '^artifact-publish: note:' || { echo "FAIL: no record and a file on the branch should print a note: $out"; exit 1; }
+[ "$(recsha early)" = "$(sha "$A/early.html")" ] || { echo "FAIL: a first publish over a file on the branch should record the bytes it pushed"; exit 1; }
+echo "ok: a stale pages publish is refused unless --force, and recorded only after a push that succeeded"
+
+# a symbolic link on the pages branch is replaced, never followed: not the page, index.html, .nojekyll, nor artifacts/ itself; a linked artifacts/*.html stays out of index.html
+o="$tmp/outside"; mkdir -p "$o/dir"; printf 'keep' > "$o/victim.html"; printf 'keepidx' > "$o/idx.html"; printf '<title>SECRET</title>' > "$o/secret.html"
+git clone -q --branch design-kit-pages "$tmp/remote.git" "$tmp/linker"
+(cd "$tmp/linker" && ln -sfn "$o/victim.html" artifacts/live.html && ln -sfn "$o/idx.html" index.html && ln -sfn "$o/nj" .nojekyll && ln -s "$o/secret.html" artifacts/zz.html \
+  && git add -A && git -c user.name=o -c user.email=o@x commit -qm links && git push -q origin HEAD:design-kit-pages)
+out="$(pub "$A/live.html" --push)"
+case "$out" in *"artifact-publish: note: design-kit-pages held artifacts/live.html as a symbolic link"*) ;; *) echo "FAIL: a linked page on the branch should be named: $out"; exit 1 ;; esac
+[ "$(cat "$o/victim.html")" = keep ] && [ "$(cat "$o/idx.html")" = keepidx ] && [ ! -e "$o/nj" ] || { echo "FAIL: the publisher wrote through a link on the branch"; exit 1; }
+git fetch -q origin design-kit-pages
+[ "$(git ls-tree FETCH_HEAD artifacts/live.html index.html .nojekyll | awk '$1 == "100644"' | wc -l)" = 3 ] || { echo "FAIL: the page, index.html and .nojekyll should be plain files on the branch"; exit 1; }
+[ "$(git show FETCH_HEAD:artifacts/live.html | sha256sum | cut -d' ' -f1)" = "$(sha "$A/live.html")" ] || { echo "FAIL: the branch should hold the local page"; exit 1; }
+git show FETCH_HEAD:index.html | grep -q SECRET && { echo "FAIL: index.html read a title through a link"; exit 1; }
+(cd "$tmp/linker" && git fetch -q origin design-kit-pages && git reset -q --hard FETCH_HEAD && git rm -rq artifacts && ln -s "$o/dir" artifacts \
+  && git add -A && git -c user.name=o -c user.email=o@x commit -qm dirlink && git push -q origin HEAD:design-kit-pages)
+pub "$A/live.html" --push >/dev/null
+[ -z "$(ls -A "$o/dir")" ] || { echo "FAIL: the publisher wrote through a linked artifacts/"; exit 1; }
+git fetch -q origin design-kit-pages
+[ "$(git ls-tree FETCH_HEAD artifacts | awk '{print $2}')" = tree ] || { echo "FAIL: artifacts/ should be a plain folder on the branch"; exit 1; }
+echo "ok: a symbolic link on the pages branch is replaced, never followed"
 
 [ "$(git rev-parse --abbrev-ref HEAD)" = main ] || { echo "FAIL: source branch changed"; exit 1; }
 [ "$(git rev-parse HEAD)" = "$head_before" ] || { echo "FAIL: source HEAD moved"; exit 1; }

@@ -20,7 +20,7 @@
 #   dk scratch --detect|--create SLUG|--cleanup|--verify [--stack S]
 #   dk bundle <input> [--name SLUG] [--zip] bundle an artifact, record it, print its URL
 #   dk restore <slug> <N>                   version N back as the newest version, its source too
-#   dk share <page> --lan | --pages [--push] | --zip   (--version N, a slug for its page: that version, with --pages or --zip)
+#   dk share <page> --lan | --pages [--push] [--force] | --zip   (--version N, a slug for its page: that version, with --pages or --zip)
 #   dk export <file> --pdf|--png|--pptx     deck (pdf/pptx) or board (png/pdf) export
 #   dk decision [--latest|--board FILE] [--consume] | --record "LINE"
 #   dk notes [--all] | --wait [--timeout S] | --reply ID --status addressed|dismissed [--text "LINE"] | --shot ID

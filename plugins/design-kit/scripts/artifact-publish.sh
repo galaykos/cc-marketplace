@@ -1,44 +1,28 @@
 #!/usr/bin/env bash
-# artifact-publish.sh — put one artifact on an orphan pages branch, in a scratch
-# worktree, and push ONLY with --push.
-#
-#   artifact-publish.sh <artifact.html> [--branch design-kit-pages] [--remote origin] [--version N] [--push]
-#
-# WHAT IT DOES. Fetches <remote>/<branch> if it exists (else starts an orphan),
-# checks it out in a temporary worktree, copies the artifact to artifacts/<slug>.html
-# (with --version N, its .versions/<slug>/vN.html as <slug>-vN.html), regenerates index.html from every artifacts/*.html
-# (title from <title>), commits, and — only with --push — pushes. Then it removes
-# the worktree. Your current branch, index and working tree are never touched:
-# everything happens in the scratch worktree. Without --push it prints the commit
-# it made locally and stops; the command asks you, then re-runs with --push.
-#
-# It prints the Pages URL it EXPECTS for a github.com or gitlab.com remote and
-# says in the same breath that it never turns Pages on — enabling Pages for the
-# branch (GitHub: Settings › Pages › branch <branch>, root; GitLab: a pages CI job)
-# is yours to do once.
-#
-# WHAT IT DOES NOT DO. No force-push, no deletion, no other branch, no attribution
-# trailers in the commit. It refuses when the artifact is not a .html file or the
-# repo has no such remote. Standing: scripts/__tests__/artifact-publish.test.sh
-# drives it against a bare remote.
+# artifact-publish.sh <artifact.html> [--version N] [--branch design-kit-pages] [--remote origin] [--force] [--push] — puts one artifact (with --version N, its version N as artifacts/<slug>-vN.html) on an orphan pages branch in a scratch worktree, regenerates index.html and commits; pushes ONLY with --push, never force-pushes, never touches your branch, index or working tree; prints the Pages URL it expects for github.com or gitlab.com and never turns Pages on.
+# Refuses (exit 4) a live artifact whose ledger's publish record names other bytes than the branch's artifacts/<slug>.html, unless --force; with no record and a file there it publishes and says so; the record is written through versions.py only after a push that succeeded. A symbolic link the branch holds at artifacts/, the page, index.html or .nojekyll is removed and a plain one written in its place, with a note, never followed; a linked artifacts/*.html is left out of index.html. Exit 2 usage, not .html, no such version; 3 no git repo or remote.
+# Misses: a version publish and a page with no ledger are not checked; two publishes of one slug at once are not locked against each other (git refuses the second push when the branch moved after its fetch); a link elsewhere on the branch is kept as a link. Harness: scripts/__tests__/artifact-publish.test.sh.
+# Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/artifact-publish.sh
 set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
 
-artifact=""; branch="design-kit-pages"; remote="origin"; push=0; version=""
+artifact=""; branch="design-kit-pages"; remote="origin"; push=0; version=""; force=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --branch) branch="$2"; shift ;;
     --remote) remote="$2"; shift ;;
     --push) push=1 ;;
+    --force) force=1 ;;
     --version) version="${2:-}"
       case "$version" in ''|0*|*[!0-9]*|??????????*) echo "artifact-publish: --version takes a version number, 1 or more (got $version)" >&2; exit 2 ;; esac
       shift ;;
-    -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,4p' "$0"; exit 0 ;;
     -*) echo "artifact-publish: unknown flag $1" >&2; exit 2 ;;
     *) artifact="$1" ;;
   esac
   shift
 done
-[ -n "$artifact" ] || { echo "artifact-publish: usage: artifact-publish.sh <artifact.html> [--branch B] [--remote R] [--version N] [--push]" >&2; exit 2; }
+[ -n "$artifact" ] || { echo "artifact-publish: usage: artifact-publish.sh <artifact.html> [--branch B] [--remote R] [--version N] [--force] [--push]" >&2; exit 2; }
 [ -f "$artifact" ] || { echo "artifact-publish: no such file: $artifact" >&2; exit 2; }
 case "$artifact" in *.html|*.htm) ;; *) echo "artifact-publish: $artifact is not an .html artifact" >&2; exit 2 ;; esac
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "artifact-publish: not inside a git repository" >&2; exit 3; }
@@ -51,6 +35,13 @@ if [ -n "$version" ]; then
   vdir="$(dirname "$artifact_abs")/.versions"; src="$vdir/$slug/v$version.html"
   if [ -L "$vdir" ] || [ -L "$vdir/$slug" ] || [ -L "$src" ] || [ ! -f "$src" ]; then echo "artifact-publish: $slug has no version $version" >&2; exit 2; fi
   name="$slug-v$version"
+fi
+ledger_dir="$(dirname "$artifact_abs")"; record=""
+if [ -z "$version" ] && [ -f "$ledger_dir/$slug.versions.json" ]; then
+  if ! record="$(python3 -I "$here/versions.py" published "$ledger_dir" "$slug")"; then
+    [ "$force" = 1 ] || { echo "artifact-publish: could not read the publish record of $slug; nothing published (--force publishes without it)" >&2; exit 4; }
+    record=null
+  fi
 fi
 root="$(git rev-parse --show-toplevel)"
 wt="$(mktemp -d "${TMPDIR:-/tmp}/design-kit-pages.XXXXXX")"
@@ -72,14 +63,45 @@ else
   find "$wt" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 fi
 
+# rm -f on a link removes the link, not its target; artifacts goes first, so a linked folder is gone before its page is looked at
+for p in artifacts "artifacts/$name.html" index.html .nojekyll; do
+  if [ -L "$wt/$p" ]; then rm -f "$wt/$p"; echo "artifact-publish: note: $branch held $p as a symbolic link; it is replaced, never followed"; fi
+done
+if [ -n "$record" ] && [ -f "$wt/artifacts/$slug.html" ]; then
+  verdict="$(python3 -I -c 'import hashlib, json, sys
+path, record, branch = sys.argv[1:4]
+with open(path, "rb") as fh:
+    sha = hashlib.sha256(fh.read()).hexdigest()
+rec = json.loads(record)
+if not isinstance(rec, dict) or rec.get("branch") != branch:
+    print("unrecorded")
+elif rec.get("sha256") == sha:
+    print("same")
+else:
+    print("stale " + "".join(c for c in str(rec.get("date", "")) if c.isprintable())[:32])' "$wt/artifacts/$slug.html" "$record" "$branch")"
+  case "$verdict" in
+    unrecorded) echo "artifact-publish: note: $branch already holds artifacts/$slug.html and this project has no record of publishing it; it is replaced, and recorded once pushed" ;;
+    stale*) when="${verdict#stale }"
+      if [ "$force" = 1 ]; then
+        echo "artifact-publish: --force: replacing artifacts/$slug.html on $branch, which is not what this project last published ($when)"
+      else
+        echo "artifact-publish: refused: artifacts/$slug.html on $branch is not what this project last published ($when); another publish changed it. Nothing was committed or pushed; --force replaces it." >&2
+        exit 4
+      fi ;;
+  esac
+fi
+
 mkdir -p "$wt/artifacts"
 cp "$src" "$wt/artifacts/$name.html"
+if [ -n "$record" ]; then
+  sent="$(python3 -I -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$wt/artifacts/$name.html")"
+fi
 title_of() { tr '\n' ' ' < "$1" | sed -n 's/.*<title>\([^<]*\)<\/title>.*/\1/p' | head -1; }
 {
   printf '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>artifacts</title>'
   printf '<style>body{font:16px/1.5 system-ui,sans-serif;max-width:48rem;margin:40px auto;padding:0 20px;color:#1d1d1b;background:#fbfbf9}li{margin:.35em 0}</style></head><body><h1>artifacts</h1><ul>'
   for f in "$wt"/artifacts/*.html; do
-    [ -f "$f" ] || continue
+    [ -f "$f" ] && [ ! -L "$f" ] || continue
     n="$(basename "$f")"; t="$(title_of "$f")"; [ -n "$t" ] || t="$n"
     printf '<li><a href="artifacts/%s">%s</a></li>' "$n" "$t"
   done
@@ -109,6 +131,10 @@ esac
 if [ "$push" = 1 ]; then
   git -C "$wt" push --quiet "$remote" "HEAD:refs/heads/$branch"
   echo "artifact-publish: pushed $branch to $remote"
+  if [ -n "$record" ]; then
+    python3 -I "$here/versions.py" record-publish "$ledger_dir" "$slug" "$sent" "$branch" \
+      || echo "artifact-publish: WARN: pushed, but the publish record of $slug was not written; its next publish is refused as stale until --force" >&2
+  fi
   if [ -n "$pages" ]; then
     echo "artifact-publish: expected URL once Pages serves branch '$branch' (this script never enables Pages): $pages"
   else

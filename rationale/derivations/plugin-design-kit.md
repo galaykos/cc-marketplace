@@ -1219,6 +1219,45 @@ proves a browser rendered.
 
 The launcher's two printed addresses, "already running" and the one after a start, are `picks.py address` now, and `keyq` is gone. A server found running with no `.preview.url` prints `http://127.0.0.1:<port>/` with no key; a LAN start whose host is not an IPv4 address prints it quoted. `preview.test.sh`'s stand-in `python3`, which says it serves and binds nothing, hands a call with `-I` to the real one, since the launcher runs picks.py through it. (0.20.2's review round, relayed.)
 
+## plugins/design-kit/scripts/artifact-publish.sh
+
+### Header, moved 2026-11-27 (0.21.0)
+
+Moved verbatim from lines 2-23, with only each comment's `# ` leader removed, when the stale check came in and the header was cut to three lines and a pointer; `--help` prints the new lines 2-4.
+
+```text
+artifact-publish.sh — put one artifact on an orphan pages branch, in a scratch
+worktree, and push ONLY with --push.
+
+  artifact-publish.sh <artifact.html> [--branch design-kit-pages] [--remote origin] [--version N] [--push]
+
+WHAT IT DOES. Fetches <remote>/<branch> if it exists (else starts an orphan),
+checks it out in a temporary worktree, copies the artifact to artifacts/<slug>.html
+(with --version N, its .versions/<slug>/vN.html as <slug>-vN.html), regenerates index.html from every artifacts/*.html
+(title from <title>), commits, and — only with --push — pushes. Then it removes
+the worktree. Your current branch, index and working tree are never touched:
+everything happens in the scratch worktree. Without --push it prints the commit
+it made locally and stops; the command asks you, then re-runs with --push.
+
+It prints the Pages URL it EXPECTS for a github.com or gitlab.com remote and
+says in the same breath that it never turns Pages on — enabling Pages for the
+branch (GitHub: Settings › Pages › branch <branch>, root; GitLab: a pages CI job)
+is yours to do once.
+
+WHAT IT DOES NOT DO. No force-push, no deletion, no other branch, no attribution
+trailers in the commit. It refuses when the artifact is not a .html file or the
+repo has no such remote. Standing: scripts/__tests__/artifact-publish.test.sh
+drives it against a bare remote.
+```
+
+### 0.21.0, 2026-11-27 — the publish record
+
+Spec rows 21 (a stale publish is refused unless `--force`, accepted default 2026-11-26) and 41 (where the record lives, owner "All A", 2026-11-27). The record is the ledger's top-level `published`, `{"sha256", "date", "branch"}`, written only by `versions.record_publish` under the slug lock, so versions.py stays the ledger's one writer (I1, I11). It is written after `git push` succeeded, from the bytes committed in the scratch worktree, not the live file, which a live rebuild may change meanwhile; a dry run and a push the remote refuses leave it as it was. A record of another branch reads as none. With no record and a file on the branch, the first publish goes through, prints `artifact-publish: note:` and is recorded. A record that cannot be read (the lock busy, a bad slug, an I/O error) refuses, exit 4, unless `--force`, which publishes without it. A version publish (`--version N`, spec 34) and a page with no ledger are neither checked nor recorded. A record that fails to write after the push warns and exits 0, and the next publish is refused as stale until `--force`. Residuals, as header line 4 says: two publishes of one slug at once are not locked against each other (git refuses the second push when the branch moved after its fetch); a link elsewhere on the branch is kept as a link.
+
+### 0.21.0, 2026-11-27 — no link followed on the branch
+
+Until 0.21.0 the `cp` (line 67 at dd0286a0), the index redirect and the `touch` wrote through a symbolic link the fetched branch held, and `title_of` read a linked page's title into the pushed index, so whoever could push the pages branch could make a publish overwrite a file of the user's. The owner chose to fix it here ("all a", 2026-11-27, spec row 49). A link at the four paths the script writes (`artifacts/`, the page, `index.html`, `.nojekyll`) is removed, `artifacts/` first, and a plain file or folder written in its place, with a note; other links are kept and never read, so a linked `artifacts/*.html` is left out of the index.
+
 ## plugins/design-kit/scripts/artifact-bundle.py
 
 Moved verbatim on 2026-10-28: the module docstring (quotes removed; `--help` prints argparse's own description), `dk_dir`'s docstring and two section banners.

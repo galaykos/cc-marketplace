@@ -33,6 +33,8 @@ STEPS = ("copy", "lock", "aside", "source", "version", "artifact", "ledger", "re
 RECENT_RESTORES = 50
 CID = re.compile("[0-9a-f]{16}")
 SLUG = re.compile("[a-z0-9-]+")
+SHA256 = re.compile("[0-9a-f]{64}")
+BRANCH = re.compile("[A-Za-z0-9._/-]{1,255}")
 RESTORES = "restores.jsonl"
 RESTORES_LOCK = ".restores.lock"
 ARTIFACT_META = re.compile(rb'<meta\s+name="design-kit-artifact"[^>]*>', re.I)
@@ -442,6 +444,28 @@ def list_versions(out_dir, slug, before=None, limit=20):
             "versions": [known[v] for v in below[:limit]], "older": len(below) > limit}
 
 
+def published(out_dir, slug):
+    """(the ledger's publish record, a dict or None, the warnings load_ledger gave), read under the slug's lock; None for a slug with no ledger."""
+    warnings = []
+    with slug_lock(out_dir, slug, BUNDLE_WAIT_S):
+        record = load_ledger(out_dir, slug, warnings).get("published")
+    return (record if isinstance(record, dict) else None), warnings
+
+
+def record_publish(out_dir, slug, sha256, branch):
+    """Sets the ledger's "published" to {sha256, date, branch} under the slug's lock, by one rename, no version entry touched; returns the warnings load_ledger gave."""
+    if not isinstance(sha256, str) or not SHA256.fullmatch(sha256):
+        raise ValueError("a sha256 is 64 of 0-9 a-f")
+    if not isinstance(branch, str) or not BRANCH.fullmatch(branch):
+        raise ValueError("a branch is 1 to 255 of A-Z, a-z, 0-9, ., _, / and -")
+    warnings = []
+    with slug_lock(out_dir, slug, BUNDLE_WAIT_S):
+        ledger = load_ledger(out_dir, slug, warnings)
+        ledger["published"] = {"sha256": sha256, "date": _now(), "branch": branch}
+        _write_ledger(out_dir, slug, ledger)
+    return warnings
+
+
 def _fail_at(step):
     """Raises before step, one of STEPS, when DESIGN_KIT_RESTORE_FAIL_AT names it (the harness's way into each step)."""
     if os.environ.get("DESIGN_KIT_RESTORE_FAIL_AT") == step:
@@ -603,6 +627,11 @@ def _slug(slug):
     return slug
 
 
+def _warn(warnings):
+    for w in warnings:
+        print("WARN: %s" % w, file=sys.stderr)
+
+
 def _cli_list(a):
     print(json.dumps(list_versions(a.out_dir, _slug(a.slug), a.before), indent=1))
     return 0
@@ -612,8 +641,7 @@ def _cli_cut(a):
     warnings = []
     r = cut(a.out_dir, _slug(a.slug), a.session, warnings)
     print(json.dumps(r if r is not None else {"cut": False}))
-    for w in warnings:
-        print("WARN: %s" % w, file=sys.stderr)
+    _warn(warnings)
     return 0
 
 
@@ -622,6 +650,18 @@ def _cli_restore(a):
         raise ValueError("N must be a positive integer")
     r = restore(a.out_dir, a.slug, int(a.n), a.cid, BUNDLE_WAIT_S)
     print(json.dumps(r) if a.json else "restored %s v%d from v%d; source %s" % (a.slug, r["version"], r["from"], "restored" if r["source_restored"] else "not restored"))
+    return 0
+
+
+def _cli_published(a):
+    record, warnings = published(a.out_dir, _slug(a.slug))
+    print(json.dumps(record))
+    _warn(warnings)
+    return 0
+
+
+def _cli_record_publish(a):
+    _warn(record_publish(a.out_dir, _slug(a.slug), a.sha256, a.branch))
     return 0
 
 
@@ -646,6 +686,16 @@ def main(argv=None):
     p.add_argument("--cid")
     p.add_argument("--json", action="store_true")
     p.set_defaults(run=_cli_restore)
+    p = sub.add_parser("published")
+    p.add_argument("out_dir")
+    p.add_argument("slug")
+    p.set_defaults(run=_cli_published)
+    p = sub.add_parser("record-publish")
+    p.add_argument("out_dir")
+    p.add_argument("slug")
+    p.add_argument("sha256")
+    p.add_argument("branch")
+    p.set_defaults(run=_cli_record_publish)
     a = ap.parse_args(argv)
     try:
         return a.run(a)
