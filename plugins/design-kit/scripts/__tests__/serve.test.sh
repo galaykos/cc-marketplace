@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page, and a flow line a workshop step its strip shows; one event a burst, 300 ms after its last change), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_versions.json and the version view at ?v=N with its content URL, /_restore (guards, a LAN peer, one version per cid, a held lock's 423, a bundle beside it, 507 and 500), /_allow, the Origin of every POST; /_notes, token badges, stop.
+# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, its filter field and each card's title and path as data, no field where its script does not run, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page, and a flow line a workshop step its strip shows; one event a burst, 300 ms after its last change), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_versions.json and the version view at ?v=N with its content URL, /_restore (guards, a LAN peer, one version per cid, a held lock's 423, a bundle beside it, 507 and 500), /_allow, the Origin of every POST; /_notes, token badges, stop.
 # LAN key: lan_gate and without_key as a unit, a symlinked key file, then end to end from this machine's own network address (a non-loopback peer), /_page, /_c/ and /_allow included; that half skips without one.
 # Misses: what a browser does with a /_c/ answer (viewer.test.sh, attack.test.sh); the reconnect bar and the cookie page in a browser (run by hand in Chrome on 2026-11-12); Tab past the thumbnails and the gallery's give-back of the focus a thumbnail takes (viewer.test.sh; a page taking it by itself only in Firefox, by hand); a real second device, never run.
 set -euo pipefail
@@ -20,6 +20,7 @@ for want in '"role","status"' setTimeout location.reload; do
 done
 case "$snip" in *"src="*|*"href="*|*"http"*|*"//"*) echo "FAIL: the gallery's client loads an external asset: $snip"; exit 1 ;; esac
 case "$(curl -s -A "Mozilla/5.0 HeadlessChrome/130" "http://127.0.0.1:$port/")$(curl -s "http://127.0.0.1:$port/_gallery?static=1")" in *"<script"*) echo "FAIL: the gallery carries its reload client for a headless UA or ?static=1"; exit 1 ;; *"Deck A"*"Deck A"*) ;; *) echo "FAIL: no gallery for a headless UA or ?static=1"; exit 1 ;; esac
+case "$(curl -s "http://127.0.0.1:$port/_gallery?static=1")$(curl -s -A "Mozilla/5.0 HeadlessChrome/130" "http://127.0.0.1:$port/")" in *'id="filter"'*) echo "FAIL: the gallery shows a filter where its script does not run"; exit 1 ;; esac; echo "ok: no filter where the gallery's script does not run"
 # a page URL answers the viewer, or sends a capture of this machine to the static segment; the gallery has an address of its own and runs nothing of a page's
 mkdir -p "$tmp/motion/y" "$tmp/motion/z"
 printf '<!doctype html><html><head><title>&lt;b&gt; &amp; "two"</title></head><body><h1>own</h1></body></html>' | tee "$tmp/motion/y/index.html" "$tmp/motion/z/index.htm" > "$tmp/decks/q\"<b>.html"
@@ -31,6 +32,9 @@ spec = importlib.util.spec_from_file_location("dkserve", here + "/serve.py"); m 
 host, failed = "127.0.0.1:%d" % port, []
 def eq(claim, got, want):
     if got != want: failed.append("FAIL: %s: got %.500r, want %.500r" % (claim, got, want))
+def said(claim, got, want):
+    eq(claim, got, want)
+    if got == want: print("ok: " + claim, flush=True)
 def ask(path, method="GET", **headers):
     con = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
     con.request(method, path, headers={k.replace("_", "-"): v for k, v in headers.items()})
@@ -115,8 +119,11 @@ def gallery(path):
     eq("%s: the policy allows its one inline script by its SHA-256" % path, (len(scripts), headers["Content-Security-Policy"]), (1, m.isolate.gallery_policy(host, sha)))
     eq("%s: no unsafe-inline in its script-src" % path, re.findall(r"script-src ([^;]*)", headers["Content-Security-Policy"] or ""), ["'sha256-%s'" % sha])
     eq("%s: a card's link opens a page of any name" % path, [viewed(a["href"]) for t, a in tags if t == "a" and a.get("class") == "card" and "q%22" in a["href"]], [odd.replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")])
+    said("the gallery carries its filter, labelled, at %s" % path, [(t, a) for t, a in tags if (t, a.get("for"), a.get("id")) in (("label", "filter", None), ("input", None, "filter"), ("p", None, "nomatch"))], [("label", {"for": "filter"}), ("input", {"type": "search", "id": "filter", "autocomplete": "off", "spellcheck": "false"}), ("p", {"id": "nomatch", "class": "empty", "role": "status"})])
+    said("%s: each card carries its title and path as data, escaped" % path, [(a.get("data-title"), a.get("data-path")) for t, a in tags if t == "a" and a.get("class") == "card" and "q%22" in a["href"]], [('<b> & "two"', 'decks/q"<b>.html')])
 for path in ("/", "/index.html", "/_gallery"):
     gallery(path)
+said("the filter's script writes text only and never pushes history", ([w for w in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "pushState") if w in m.FILTER_JS], "replaceState" in m.FILTER_JS), ([], True))
 os.makedirs(os.path.join(root, "<u>dir"))
 with open(os.path.join(root, "<u>dir", "<u>file.html"), "w") as fh: fh.write("<title>&lt;u&gt;title</title>")
 with open(os.path.join(root, "workshop.json"), "w") as fh: json.dump({"scratch": {"slug": "<u>slug", "kept": True}}, fh)

@@ -69,8 +69,24 @@ FOCUS_JS = (
     'document.addEventListener("focusin",function(e){if(e.target.matches("a.card"))last=e.target});'
     'document.addEventListener("focus",took,true);setInterval(function(){if(took())last.focus({preventScroll:true})},16)})();'
 )
-GALLERY_SNIPPET = '<script data-design-kit-reload>' + RELOAD_JS + FOCUS_JS + '</script>'
-GALLERY_SHA = base64.b64encode(hashlib.sha256((RELOAD_JS + FOCUS_JS).encode()).digest()).decode()
+# The gallery's filter: #nomatch is written only when its words change, since the observer at the end would hear that write and filter again
+FILTER_JS = (
+    '(function(){var f=document.getElementById("filter"),none=document.getElementById("nomatch"),m,s;if(!f)return;'
+    'function hash(v){return v?"#q="+encodeURIComponent(v):location.pathname+location.search}'
+    'function keep(){history.replaceState({dkFilter:[document.activeElement===f,f.selectionStart,f.selectionEnd]},"",hash(f.value))}'
+    'function apply(){var q=f.value.trim().toLowerCase(),t;'
+    'document.querySelectorAll("a.card").forEach(function(a){a.hidden=!!q&&((a.dataset.title||"")+"\\n"+(a.dataset.path||"")).toLowerCase().indexOf(q)<0});'
+    'document.querySelectorAll(".grid").forEach(function(g){var h=g.previousElementSibling;g.hidden=!g.querySelector("a.card:not([hidden])");if(h&&h.localName==="h2")h.hidden=g.hidden});'
+    't=q&&!document.querySelector("a.card:not([hidden])")?"No page matches":"";if(none.textContent!==t)none.textContent=t}'
+    'm=/^#q=(.*)$/.exec(location.hash);if(m)try{f.value=decodeURIComponent(m[1])}catch(e){}'
+    'apply();s=history.state&&history.state.dkFilter;'
+    'if(s&&s[0])try{f.focus({preventScroll:true});f.setSelectionRange(s[1],s[2])}catch(e){}'
+    'f.addEventListener("input",function(){apply();keep()});'
+    '["keyup","mouseup","select","focus","blur"].forEach(function(k){f.addEventListener(k,keep)});'
+    'new MutationObserver(apply).observe(document.body,{childList:true,subtree:true})})();'
+)
+GALLERY_SNIPPET = '<script data-design-kit-reload>' + RELOAD_JS + FOCUS_JS + FILTER_JS + '</script>'
+GALLERY_SHA = base64.b64encode(hashlib.sha256((RELOAD_JS + FOCUS_JS + FILTER_JS).encode()).digest()).decode()
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -652,10 +668,16 @@ def _gallery_html(pages, live=True, root=None):
         "ol.flow li{background:#fff;border:1px solid #dedcd6;border-radius:8px;padding:6px 10px;font-size:12px;display:grid;gap:2px;min-width:120px}",
         "ol.flow li b{font-size:11px;letter-spacing:.03em;text-transform:uppercase;color:#77756e}ol.flow li.done{border-color:#7fb58a}ol.flow li.open{border-color:#e0a33a}ol.flow li.todo{opacity:.6}",
         ".badge{display:inline-block;font-size:11px;padding:1px 6px;border-radius:999px;margin-left:6px;vertical-align:middle}.badge.ok{background:#e3f3e6;color:#1f6b30}.badge.stale{background:#fbeccc;color:#8a5a00}",
+        "[hidden]{display:none!important}",
+        ".filter{margin:0 0 16px}.filter label{display:block;font-size:12px;color:#55554f;margin:0 0 4px}",
+        ".filter input{font:inherit;padding:6px 10px;border:1px solid #77756e;border-radius:6px;background:#fff;color:inherit;width:min(360px,100%)}.filter input:focus-visible{outline:2px solid #1c1c1a;outline-offset:2px}",
+        "#nomatch:empty{margin:0}",
         "</style></head><body>",
         "<h1>design-kit gallery</h1>",
         _flow_html(root) if root else "",
     ]
+    if pages and live:
+        parts.append('<div class="filter"><label for="filter">Filter by title or path</label><input type="search" id="filter" autocomplete="off" spellcheck="false"></div><p id="nomatch" class="empty" role="status"></p>')
     if not pages:
         parts.append("<p class=\"empty\">Nothing here yet. A deck, board, artifact or preview appears the moment a command writes one.</p>")
     for group, items in groups.items():
@@ -665,7 +687,7 @@ def _gallery_html(pages, live=True, root=None):
             current = (p.get("tokens") or {}).get("current")
             badge = "" if current is None else '<span class="badge %s" title="%s">%s</span>' % (BADGES[current][0], html.escape(BADGES[current][1]), html.escape(BADGES[current][2]))
             parts.append(
-                f"<a class=\"card\" href=\"{href}\"><iframe loading=\"lazy\" inert tabindex=\"-1\" sandbox=\"allow-scripts\" src=\"{isolate.content_url(p['path'], 'f')}\" title=\"{html.escape(p['title'])}\"></iframe>"
+                f"<a class=\"card\" href=\"{href}\" data-title=\"{html.escape(p['title'])}\" data-path=\"{html.escape(p['path'])}\"><iframe loading=\"lazy\" inert tabindex=\"-1\" sandbox=\"allow-scripts\" src=\"{isolate.content_url(p['path'], 'f')}\" title=\"{html.escape(p['title'])}\"></iframe>"
                 f"<div class=\"t\">{html.escape(p['title'])}{badge}</div><div class=\"p\">{html.escape(p['path'])} · {p['when']}</div></a>"
             )
         parts.append("</div>")
