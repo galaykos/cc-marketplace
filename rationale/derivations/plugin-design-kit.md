@@ -1219,6 +1219,14 @@ proves a browser rendered.
 
 The launcher's two printed addresses, "already running" and the one after a start, are `picks.py address` now, and `keyq` is gone. A server found running with no `.preview.url` prints `http://127.0.0.1:<port>/` with no key; a LAN start whose host is not an IPv4 address prints it quoted. `preview.test.sh`'s stand-in `python3`, which says it serves and binds nothing, hands a call with `-I` to the real one, since the launcher runs picks.py through it. (0.20.2's review round, relayed.)
 
+### 0.21.0, 2026-11-28 — --open
+
+- **When.** Spec decision rows 24 and 47: off by default; `dk serve --open`, or `DESIGN_KIT_OPEN=1`, opens the server once per start with `DESIGN_KIT_OPENER`, else `xdg-open`, or `open` on macOS. Headless is `CI` set, or Linux with neither `DISPLAY` nor `WAYLAND_DISPLAY`; there nothing opens and the launcher says why. `DESIGN_KIT_OPEN=1` counts only where this launch started the server, so a verb that finds one running opens nothing; an explicit `--open` also opens a running one.
+- **What.** `http://127.0.0.1:<port>/`, the port this launch bound or, on a running server, the one in that server's own process arguments; never `.preview.url`, the LAN address or a keyed URL, since a file write can plant `.preview.url`. The harness plants `http://evil.example/` there and the stub opener is still handed the loopback address.
+- **How.** In the background, with stdin, stdout, stderr and fds 3 and 4 (the unnamed file with serve.py's line) closed: dk.sh reads the launcher's output through a command substitution, which waits for every holder of that pipe, and `xdg-open` may live as long as the browser. A stub opener that sleeps 30 s made `dk serve --open` take 30 s with stdout left open or run in the foreground, and under 10 s as shipped.
+- **Red before the change:** `FAIL: dk serve --open should open http://127.0.0.1:21835/ once at the start:  url=http://127.0.0.1:21835/`.
+- **Residual:** whether a browser opened is not seen; the opener's output is discarded.
+
 ## plugins/design-kit/scripts/artifact-publish.sh
 
 ### Header, moved 2026-11-27 (0.21.0)

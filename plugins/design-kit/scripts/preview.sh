@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# preview.sh [--lan|--stop] [--port N] [--docroot DIR] — starts serve.py on DIR (default ./.cc-artifacts/design-kit) once, prints its URL and writes DIR/.preview.{pid,url,bind,port,ver}; a second start reuses it, or restarts an older version on its own port and bind. Port: --port or DESIGN_KIT_PORT, or exit 4; else DIR's last, 8124, then 8125 to 8139 (DESIGN_KIT_PORT_LAST), the first free, or exit 4. --stop ends it, only when the recorded pid is serve.py on DIR, and deletes those files but .port, and the LAN key.
-# --lan binds 0.0.0.0 and prints the URL with the ?key= another device needs; serve.py ends itself (DESIGN_KIT_LAN_MINUTES 60, DESIGN_KIT_IDLE_MINUTES 240, 0 = off). Exit 6: the recorded pid is alive and neither ps nor /proc names it; nothing signalled or removed.
-# Misses: serve.py's errors are discarded, so any start that ends before its bind reads as a busy port, and one that takes over 10 s is ended, exit 4; the LAN host is a guess; a server this one could bind beside (macOS, BSD) is seen only where it answers on 127.0.0.1 within 1 s, and by a bash with /dev/tcp; two starts, or a start and a --stop, are not locked: one that meets a start's record waits 15 s at most for that server, then a start ends with exit 4 and a --stop goes on; one that comes before that record starts a server of its own, or stops none. Harness: scripts/__tests__/preview.test.sh.
+# preview.sh [--lan|--stop] [--open] [--port N] [--docroot DIR] — starts serve.py on DIR (default ./.cc-artifacts/design-kit) once, prints its URL and writes DIR/.preview.{pid,url,bind,port,ver}; a second start reuses it, or restarts an older version on its own port and bind. Port: --port or DESIGN_KIT_PORT, or exit 4; else DIR's last, 8124, then 8125 to 8139 (DESIGN_KIT_PORT_LAST), the first free, or exit 4. --stop ends it, only when the recorded pid is serve.py on DIR, and deletes those files but .port, and the LAN key.
+# --lan binds 0.0.0.0 and prints the URL with the ?key= another device needs; serve.py ends itself (DESIGN_KIT_LAN_MINUTES 60, DESIGN_KIT_IDLE_MINUTES 240, 0 = off). --open, or DESIGN_KIT_OPEN=1 at a start, opens http://127.0.0.1:<port>/ with DESIGN_KIT_OPENER, else xdg-open or open, once per start or per --open on a running server; never with CI set, nor on Linux with neither DISPLAY nor WAYLAND_DISPLAY. Exit 6: the recorded pid is alive and neither ps nor /proc names it; nothing signalled or removed.
+# Misses: serve.py's errors are discarded, so any start that ends before its bind reads as a busy port, and one that takes over 10 s is ended, exit 4; the LAN host is a guess; a server this one could bind beside (macOS, BSD) is seen only where it answers on 127.0.0.1 within 1 s, and by a bash with /dev/tcp; two starts, or a start and a --stop, are not locked: one that meets a start's record waits 15 s at most for that server, then a start ends with exit 4 and a --stop goes on; one that comes before that record starts a server of its own, or stops none; whether a browser opened: the opener runs in the background, its output discarded. Harness: scripts/__tests__/preview.test.sh.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/preview.sh
 set -euo pipefail
 
-docroot=".cc-artifacts/design-kit"; port="${DESIGN_KIT_PORT:-}"; exact="${port:+1}"; bind="127.0.0.1"; stop=0
+docroot=".cc-artifacts/design-kit"; port="${DESIGN_KIT_PORT:-}"; exact="${port:+1}"; bind="127.0.0.1"; stop=0; want_open=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --stop) stop=1 ;;
     --lan) bind="0.0.0.0" ;;
+    --open) want_open=1 ;;
     --port) port="$2"; exact=1; shift ;;
     --docroot) docroot="$2"; shift ;;
     -h|--help) sed -n '2,4p' "$0"; exit 0 ;;
@@ -50,6 +51,19 @@ settled() {
     sleep 0.1
   done
   return 1
+}
+# open_page <port>: the server's own loopback address, never .preview.url's; not with CI set, nor on Linux with neither DISPLAY nor WAYLAND_DISPLAY
+open_page() {
+  local url="http://127.0.0.1:$1/" opener="${DESIGN_KIT_OPENER:-}"
+  if [ -n "${CI+x}" ]; then echo "preview: --open not used: CI is set"; return 0; fi
+  if [ "$(uname -s)" = Linux ] && [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    echo "preview: --open not used: no display (neither DISPLAY nor WAYLAND_DISPLAY is set)"; return 0
+  fi
+  if [ -z "$opener" ]; then opener=xdg-open; [ "$(uname -s)" != Darwin ] || opener=open; fi
+  command -v "$opener" >/dev/null 2>&1 || { echo "preview: --open not used: $opener not found"; return 0; }
+  # every descriptor closed: dk.sh reads this script's output to its end, and xdg-open can live as long as the browser
+  "$opener" "$url" </dev/null >/dev/null 2>&1 3>&- 4<&- &
+  echo "preview: opened $url"
 }
 if [ "$stop" = 1 ]; then
   [ -d "$docroot" ] || { echo "preview: nothing running"; exit 0; }
@@ -97,6 +111,7 @@ if [ "$rc" = 0 ]; then
     if [ "$bind" = "0.0.0.0" ] && [ "$running" != "0.0.0.0" ]; then echo "preview: --lan not used"; fi
     not_used
     if [ "$running" = "0.0.0.0" ] && [ "$bind" != "0.0.0.0" ]; then echo "preview: LAN mode is still on — any device on this network with the keyed URL can open it; end it with --stop"; fi
+    [ -z "$want_open" ] || open_page "$at"
     exit 0
   fi
 else
@@ -149,6 +164,7 @@ if [ "$bind" = "0.0.0.0" ]; then
 fi
 echo "http://$host:$port/" > "$urlfile"; echo "$bind" > "$bindfile"; echo "$port" > "$portfile"; record "$pid $version"
 echo "preview: $(python3 -I "$here/picks.py" address "$docroot")"
+if [ -n "$want_open" ] || [ "${DESIGN_KIT_OPEN:-}" = 1 ]; then open_page "$port"; fi
 [ -z "$old" ] || [ "$old" = "$port" ] || echo "preview: moved from port $old; saved knobs and page data stay on the old address"
 [ -z "$unused" ] || echo "$unused"
 [ "$bind" = "0.0.0.0" ] && echo "preview: LAN mode — any device on this network with this keyed URL can open it while the server runs; a pick made from another device is not recorded (loopback only)"

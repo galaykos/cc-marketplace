@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives every dk.sh verb against a temp Vite React project: system → check → slides → board → decision (posted through the server's loopback route; one escaped JSON line, 20 posts racing --consume, --board, a consume that leaves another board's pick, or a confirmed one under an unconfirmed row, unread, a pick filed under its own board, an unconfirmed one only where that file is, a board's name quoted in every line of words, a name planted in any step of dk status and the gallery, a planted row) → scratch → bundle (its report, a page's hidden characters escaped in it; page, zip and published file against a stored 0.19.3 sample) → share --zip, --pages and --lan by typed path, docroot-relative path and URL, --lan refused where a newer server stays on loopback, share --version N as a zip and on the pages branch (a slug or a path; a bad, missing or symlinked version refused) → the builders' temp file → export (no-browser path) → status → notes (escaping, lease, print before mark, 20 posts racing three readers and three repliers, a pick as one JSON line announced once, one parse for --shot, a stand-in browser that fails, answers late or never answers, then a real one: the outline's pixels, a page that works against it, the selector as data, the time limit, a start 11 s late).
+# Drives every dk.sh verb against a temp Vite React project: system → check → slides → board → decision (posted through the server's loopback route; one escaped JSON line, 20 posts racing --consume, --board, a consume that leaves another board's pick, or a confirmed one under an unconfirmed row, unread, a pick filed under its own board, an unconfirmed one only where that file is, a board's name quoted in every line of words, a name planted in any step of dk status and the gallery, a planted row) → scratch → bundle (its report, a page's hidden characters escaped in it; page, zip and published file against a stored 0.19.3 sample) → share --zip, --pages and --lan by typed path, docroot-relative path and URL, --lan refused where a newer server stays on loopback, share --version N as a zip and on the pages branch (a slug or a path; a bad, missing or symlinked version refused) → the builders' temp file → export (no-browser path) → status → notes (escaping, lease, print before mark, 20 posts racing three readers and three repliers, a pick as one JSON line announced once, one parse for --shot, a stand-in browser that fails, answers late or never answers, then a real one: the outline's pixels, a page that works against it, the selector as data, the time limit, a start 11 s late) → serve --open (a stub opener: once per start and per explicit --open, never a planted .preview.url, never with CI set, no display, or unasked; an opener that lives on keeps no verb waiting).
 # Asserts workshop.json keys, usage.jsonl lines, the URL never being a literal port, DECISIONS.md, that dk.sh, the README and the three skills that read a pick say what one is, that the three that read notes say what their anchor and context are, and that the README and rationale/design-kit-threat-model.md name their limits, the latter no row without a word here (the words, not whether they are true nor what a session does with them; an installed copy has no rationale/ and prints SKIP). Without a browser --shot's PNG cases print SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
 set -euo pipefail
 unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR   # a live session exports the first; the state root would resolve there
@@ -1176,6 +1176,43 @@ states "the tab a page can open in Firefox" 'in firefox [^.;]*a page that undid 
 states "that a page can take the keyboard focus" 'a page you clicked in can take the keyboard focus'
 states "how much of a note such a page gets in Firefox" 'in that firefox [^.;]*of 26'
 states "that Tab from Notes stays on it in Firefox" 'in that build, tab from notes stays on notes'
+# dk serve --open: a stub opener writes down each address it is handed
+printf '#!/bin/sh\nprintf "%%s\\n" "$1" >> "%s"\n' "$tmp/opened" > "$tmp/opener"; chmod +x "$tmp/opener"; : > "$tmp/opened"
+opens() { env -u CI -u WAYLAND_DISPLAY DISPLAY=:0 DESIGN_KIT_OPENER="$tmp/opener" "$@"; }
+# want <n>: n addresses opened so far, each the server's own loopback one; the extra 0.5 s lets a late or extra open land
+want() {
+  for _ in $(seq 30); do [ "$(($(wc -l < "$tmp/opened")))" -ge "$1" ] && break; sleep 0.1; done
+  sleep 0.5
+  [ "$(($(wc -l < "$tmp/opened")))" = "$1" ] && ! grep -qvxF "http://127.0.0.1:$port/" "$tmp/opened"
+}
+stop() { bash "$here/preview.sh" --docroot .cc-artifacts/design-kit --stop >/dev/null; }
+stop; out="$(opens bash "$here/dk.sh" serve 2>&1)"
+want 0 || { echo "FAIL: dk serve without --open should open nothing: $(cat "$tmp/opened") $out"; exit 1; }
+stop; out="$(opens bash "$here/dk.sh" serve --open 2>&1)"
+want 1 || { echo "FAIL: dk serve --open should open http://127.0.0.1:$port/ once at the start: $(cat "$tmp/opened") $out"; exit 1; }
+u=.cc-artifacts/design-kit/.preview.url; cp "$u" "$tmp/url.kept"; printf 'http://evil.example/\n' > "$u"
+out="$(opens bash "$here/dk.sh" serve --open 2>&1)"; cp "$tmp/url.kept" "$u"
+want 2 || { echo "FAIL: dk serve --open on a running server should open its own loopback address once more, never a planted .preview.url: $(cat "$tmp/opened") $out"; exit 1; }
+out="$(opens env DESIGN_KIT_OPEN=1 bash "$here/dk.sh" serve 2>&1)"
+want 2 || { echo "FAIL: DESIGN_KIT_OPEN=1 should open nothing on a server already running: $(cat "$tmp/opened") $out"; exit 1; }
+stop; out="$(opens env DESIGN_KIT_OPEN=1 bash "$here/dk.sh" bundle page.html --name pg 2>&1)"
+want 3 || { echo "FAIL: DESIGN_KIT_OPEN=1 should open once at a start by any verb, dk bundle here: $(cat "$tmp/opened") $out"; exit 1; }
+stop; out="$(opens env CI=true bash "$here/dk.sh" serve --open 2>&1)"
+want 3 && grep -qF -- '--open not used: CI is set' <<<"$out" || { echo "FAIL: dk serve --open with CI set should open nothing and say why: $(cat "$tmp/opened") $out"; exit 1; }
+if [ "$(uname -s)" = Linux ]; then
+  stop; out="$(env -u CI -u DISPLAY -u WAYLAND_DISPLAY DESIGN_KIT_OPENER="$tmp/opener" bash "$here/dk.sh" serve --open 2>&1)"
+  want 3 && grep -qF 'no display' <<<"$out" || { echo "FAIL: dk serve --open with neither DISPLAY nor WAYLAND_DISPLAY should open nothing and say why: $(cat "$tmp/opened") $out"; exit 1; }
+  stop; out="$(env -u CI -u DISPLAY WAYLAND_DISPLAY=wayland-0 DESIGN_KIT_OPENER="$tmp/opener" bash "$here/dk.sh" serve --open 2>&1)"
+  want 4 || { echo "FAIL: dk serve --open with WAYLAND_DISPLAY alone should open once: $(cat "$tmp/opened") $out"; exit 1; }
+else echo "SKIP: not Linux — the DISPLAY and WAYLAND_DISPLAY checks of --open did not run"; fi
+echo "ok: dk serve --open opens the server's own loopback address once per start, never headless or unasked"
+# an opener that lives on, as xdg-open can, keeps no dk verb waiting for it
+printf '#!/bin/sh\necho $$ > "%s"\nexec sleep 30\n' "$tmp/slow.pid" > "$tmp/slow"; chmod +x "$tmp/slow"
+s=$SECONDS; out="$(opens env DESIGN_KIT_OPENER="$tmp/slow" bash "$here/dk.sh" serve --open 2>&1)"; took=$((SECONDS - s))
+for _ in $(seq 30); do [ -s "$tmp/slow.pid" ] && break; sleep 0.1; done
+called=""; [ ! -s "$tmp/slow.pid" ] || { called=yes; kill "$(cat "$tmp/slow.pid")" 2>/dev/null || true; }
+[ -n "$called" ] && [ "$took" -lt 10 ] || { echo "FAIL: dk serve --open should return while its opener runs on, holding none of dk's output (opener called: ${called:-no}, took ${took}s): $out"; exit 1; }
+echo "ok: dk serve --open returns while the opener lives on"
 
 # the threat model: an attacker, its boundaries, one disposition and one standing in each row, every residual with what the user can do about it, and the entry points 0.21.0 adds
 model="$here/../../../rationale/design-kit-threat-model.md"

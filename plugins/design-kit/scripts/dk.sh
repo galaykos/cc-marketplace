@@ -4,7 +4,7 @@
 # script, and so the skills share one state file instead of re-typing the
 # brief, device, theme and pick.
 #
-#   dk serve [--lan|--stop]                 start / expose / stop the preview server, print its URL
+#   dk serve [--lan] [--open] | --stop      start / expose / stop the preview server, print its URL; --open opens it (DESIGN_KIT_OPEN=1: at any start)
 #   dk system [target] [--out DIR]          extract → copy kit into previews → serve → URL
 #   dk check                                one line: design-system current, moved, or missing
 #   dk check <page> [--widths 390,768,1280] [--themes light,dark] the page headless at each width and theme: findings, one escaped JSON line each
@@ -213,9 +213,10 @@ ensure_server() { # preview.sh's own lines go to stderr
   [ -s "$DK/.preview.url" ] || { echo "dk: preview server did not start" >&2; return 4; }
 }
 fail() { log fail "${2:-}"; echo "dk $verb: $1" >&2; exit "${3:-1}"; }
-lan_server() { # lan_server [artifact]: preview.sh leaves a newer server as it is, then nothing is shared
-  ensure_server --lan
-  lan_bound || fail "nothing was opened to the network, the running server stays on this machine's own address; end it with dk serve --stop, then run this again" "${1:-}" 4
+lan_server() { # lan_server [artifact [preview.sh flags]]: preview.sh leaves a newer server as it is, then nothing is shared
+  local art="${1:-}"; [ $# -eq 0 ] || shift
+  ensure_server --lan "$@"
+  lan_bound || fail "nothing was opened to the network, the running server stays on this machine's own address; end it with dk serve --stop, then run this again" "$art" 4
 }
 build() { # build <script> [args]: sets out and rc; the script's stderr follows its exit
   err="$(mktemp)"; trap 'rm -f "$err"' EXIT
@@ -231,7 +232,9 @@ except OSError: print("")' "$(ds_file tokens.json)"; }
 case "$verb" in
   serve)
     if [ "${1:-}" = "--stop" ]; then bash "$here/preview.sh" --docroot "$DK" --stop; log ok; exit 0; fi
-    if [ "${1:-}" = "--lan" ]; then lan_server; else ensure_server; fi
+    lan=""; open=()
+    for arg in "$@"; do case "$arg" in --lan) lan=1 ;; --open) open=(--open) ;; esac; done
+    if [ -n "$lan" ]; then lan_server "" ${open[@]+"${open[@]}"}; else ensure_server ${open[@]+"${open[@]}"}; fi
     echo "url=$(address)"; log ok ;;
 
   system)
