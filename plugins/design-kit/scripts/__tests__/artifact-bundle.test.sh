@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a bundle started while a restore has .src/<slug>/ moved aside, or whose slug changes under the lock, waits on that slug's lock and reads its source then; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files; an index page is named after its folder, and a slug whose ledger names another source warns; a bundle equal to the newest but for its stamps adds none and puts back a missing or stale artifact and ledger entry; a bundle from artifacts/.src/<slug>/ keeps that folder as vN.src/ within DESIGN_KIT_SRC_CAP, links as links, none from elsewhere, a size walk that fails a copy warning; a folder's entry is index.html, else its only .html or .md.
+# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a bundle started while a restore has .src/<slug>/ moved aside, or whose slug changes under the lock, waits on that slug's lock and reads its source then; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files, a linked one too, never read through; an index page is named after its folder, and a slug whose ledger names another source warns; a bundle equal to the newest but for its stamps adds none and puts back a missing or stale artifact and ledger entry; a bundle from artifacts/.src/<slug>/ keeps that folder as vN.src/ within DESIGN_KIT_SRC_CAP, links as links, none from elsewhere, a size walk that fails a copy warning; a folder's entry is index.html, else its only .html or .md.
 # NOT PROVEN here: that dk bundle prints the report (dk.test.sh).
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -242,6 +242,16 @@ for e in d["versions"]:
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00", e["date"]), e
 PY
 echo "ok: an unreadable ledger moves to .bad and is rebuilt from the version files on disk"
+# a ledger that is a link is never read through: it is moved aside as an unreadable one is, and named; its target stays as it was
+outside='{"slug": "u", "versions": [], "client_secret": "dk-ledger-secret"}'; printf '%s' "$outside" > "$tmp/ledger.out"; kept="$(sums)"
+rm "$u/out/u.versions.json"; ln -s "$tmp/ledger.out" "$u/out/u.versions.json"
+printf '<html><head></head><body>u5</body></html>' > "$u/u.html"; o="$($b "$u/u.html" --out-dir "$u/out")"
+case "$o" in *"WARN: $u/out/u.versions.json was a symbolic link: moved to $u/out/u.versions.json.bad.2 and rebuilt from the 4 version files on disk"*) ;; *) echo "FAIL: a linked ledger should be moved aside and named: $o"; exit 1 ;; esac
+[ -L "$u/out/u.versions.json.bad.2" ] && [ -f "$u/out/u.versions.json" ] && [ ! -L "$u/out/u.versions.json" ] && ! grep -qF dk-ledger-secret "$u/out/u.versions.json" \
+  && [ "$(cat "$tmp/ledger.out")" = "$outside" ] && [ "$(sums)" = "$kept" ] \
+  && python3 -I -c 'import json, sys; assert [e["v"] for e in json.load(open(sys.argv[1]))["versions"]] == [1, 2, 3, 4, 5]' "$u/out/u.versions.json" \
+  || { echo "FAIL: a linked ledger should be moved aside, its target neither read into the new ledger nor written"; exit 1; }
+echo "ok: a linked ledger is moved aside and never read through"
 
 # identical bytes add no version: a bundle equal to the newest once both lose their design-kit-artifact and design-kit-tokens metas
 s="$tmp/same"; mkdir -p "$s/git"; printf '<html><head><title>S</title></head><body>same</body></html>' > "$s/same.html"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""versions.py — the one writer of an artifact's versions, and their read-only list (list_versions: no lock, no write): the ledger artifacts/<slug>.versions.json and artifacts/.versions/<slug>/vN.html, each new number one above the ledger's highest and the highest vN.html on disk, taken under artifacts/.versions/<slug>.lock (a bundle waits 10 s, DESIGN_KIT_LOCK_WAIT lowers it), the artifact written by one rename, an unreadable ledger moved to .bad (.bad.N) and rebuilt from the files on disk; a bundle equal to the newest version once both lose their design-kit-artifact and design-kit-tokens metas adds none; an input under artifacts/.src/<slug>/ keeps that folder as vN.src/ (10 MB at most, DESIGN_KIT_SRC_CAP lowers it), copied to a temp name and renamed in, links copied as links; a restore (restore, dk restore) writes version N again as the newest and renames N's source copy into .src/<slug>/, the folder it replaces kept as .versions/<slug>/replaced-<M+1>.src/, one version per cid and one row of <docroot>/restores.jsonl each, any failed step undone.
+"""versions.py — the one writer of an artifact's versions, and their read-only list (list_versions: no lock, no write): the ledger artifacts/<slug>.versions.json and artifacts/.versions/<slug>/vN.html, each new number one above the ledger's highest and the highest vN.html on disk, taken under artifacts/.versions/<slug>.lock (a bundle waits 10 s, DESIGN_KIT_LOCK_WAIT lowers it), the artifact written by one rename, a linked or unreadable ledger moved to .bad (.bad.N), never read through, and rebuilt from the files on disk (by a restore only once its other steps are done); a bundle equal to the newest version once both lose their design-kit-artifact and design-kit-tokens metas adds none; an input under artifacts/.src/<slug>/ keeps that folder as vN.src/ (10 MB at most, DESIGN_KIT_SRC_CAP lowers it), copied to a temp name and renamed in, links copied as links; a restore (restore, dk restore) writes version N again as the newest and renames N's source copy into .src/<slug>/, the folder it replaces kept as .versions/<slug>/replaced-<M+1>.src/, one version per cid and one row of <docroot>/restores.jsonl each, any failed step undone.
 Misses: a writer that skips the lock; a host without fcntl, or a lock file that cannot be opened, goes on unlocked; a crash between the version file and the ledger leaves vN.html with no entry and the artifact behind until a bundle equal to vN puts both back (a changed one numbers above it); the lock is re-entrant within one thread only; a source copy holds .src/<slug>/ only, never the files a page loads from elsewhere; a copy that fails is named and skipped, the version still cut; a restore killed between two steps leaves what it moved under .versions/<slug>/ (replaced-*.src, .tmp-restore-*) and undoes nothing.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/versions.py
 """
@@ -156,26 +156,43 @@ def _write_ledger(out_dir, slug, ledger):
     isolate.replace_file(_ledger_path(out_dir, slug), json.dumps(ledger, indent=1).encode("utf-8"))
 
 
-def load_ledger(out_dir, slug, warnings):
-    """The slug's ledger as a dict; an unreadable one is moved to .bad (.bad.N when taken), rebuilt from the vN.html files on disk and written back. Call it under slug_lock."""
+def _read_ledger(out_dir, slug):
+    """(ledger, why): the slug's ledger, never read through a link, and why None; for a link or a file that does not parse, one rebuilt in memory from the vN.html files on disk, and why ("a symbolic link", "unreadable"). Writes nothing."""
     path = _ledger_path(out_dir, slug)
-    try:
-        with open(path, "rb") as fh:
-            ledger = json.loads(fh.read().decode("utf-8"))
-    except FileNotFoundError:
-        return {"slug": slug, "versions": []}
-    except (OSError, ValueError, RecursionError):
-        ledger = None
+    if os.path.islink(path):
+        ledger, why = None, "a symbolic link"
+    else:
+        why = "unreadable"
+        try:
+            with open(path, "rb", opener=isolate.nofollow) as fh:
+                ledger = json.loads(fh.read().decode("utf-8"))
+        except FileNotFoundError:
+            return {"slug": slug, "versions": []}, None
+        except (OSError, ValueError, RecursionError):
+            ledger = None
     if isinstance(ledger, dict) and isinstance(ledger.setdefault("versions", []), list):
-        return ledger
+        return ledger, None
+    return {"slug": slug, "versions": [_entry_from_disk(out_dir, slug, v, p) for v, p in sorted(_on_disk(out_dir, slug).items())]}, why
+
+
+def _set_aside(path):
+    """Renames path, a ledger that could not be read, to path.bad (.bad.N when taken); returns that name."""
     bad, n = path + ".bad", 0
     while os.path.lexists(bad):
         n += 1
         bad = "%s.bad.%d" % (path, n)
     os.rename(path, bad)
-    ledger = {"slug": slug, "versions": [_entry_from_disk(out_dir, slug, v, p) for v, p in sorted(_on_disk(out_dir, slug).items())]}
-    _write_ledger(out_dir, slug, ledger)
-    warnings.append("%s was unreadable: moved to %s and rebuilt from the %d version files on disk" % (path, bad, len(ledger["versions"])))
+    return bad
+
+
+def load_ledger(out_dir, slug, warnings):
+    """The slug's ledger as a dict; a linked or unreadable one is moved to .bad (.bad.N when taken), never read through, rebuilt from the vN.html files on disk and written back. Call it under slug_lock."""
+    ledger, why = _read_ledger(out_dir, slug)
+    if why:
+        path = _ledger_path(out_dir, slug)
+        bad = _set_aside(path)
+        _write_ledger(out_dir, slug, ledger)
+        warnings.append("%s was %s: moved to %s and rebuilt from the %d version files on disk" % (path, why, bad, len(ledger["versions"])))
     return ledger
 
 
@@ -485,7 +502,7 @@ def restamp(data, slug, version, date):
 def _peek(out_dir, slug):
     """The ledger as read, never repaired; {} when it does not parse to an object."""
     try:
-        with open(_ledger_path(out_dir, slug), "rb") as fh:
+        with open(_ledger_path(out_dir, slug), "rb", opener=isolate.nofollow) as fh:
             ledger = json.load(fh)
     except (OSError, ValueError, RecursionError):
         return {}
@@ -549,7 +566,7 @@ def restore(out_dir, slug, n, cid=None, wait_s=BUNDLE_WAIT_S):
         raise ValueError("cid must be 16 of 0-9 a-f")
     out_dir = os.path.abspath(out_dir)
     vdir, live, art = _vdir(out_dir, slug), os.path.join(out_dir, ".src", slug), os.path.join(out_dir, slug + ".html")
-    for path in (art, _ledger_path(out_dir, slug)):
+    for path in (art, _ledger_path(out_dir, slug), os.path.join(out_dir, ".src")):
         if os.path.islink(path):
             raise NoVersion("%s is a symbolic link; version %d of %s was not restored" % (os.path.basename(path), n, slug))
     done = _repeat(_peek(out_dir, slug), cid)
@@ -571,7 +588,7 @@ def restore(out_dir, slug, n, cid=None, wait_s=BUNDLE_WAIT_S):
                 shutil.copytree(src, os.path.join(tmp, name), symlinks=True)
         _fail_at("lock")
         with slug_lock(out_dir, slug, wait_s):
-            ledger = load_ledger(out_dir, slug, [])
+            ledger, unread = _read_ledger(out_dir, slug)
             done = _repeat(ledger, cid)
             if done:
                 return done
@@ -610,11 +627,16 @@ def restore(out_dir, slug, n, cid=None, wait_s=BUNDLE_WAIT_S):
                 isolate.replace_file(art, data)
                 undo.append((_put_back, art, was))
                 _fail_at("ledger")
-                before = _held_bytes(_ledger_path(out_dir, slug))
+                ledger_path = _ledger_path(out_dir, slug)
+                before = None
+                if unread:
+                    undo.append((os.rename, _set_aside(ledger_path), ledger_path))
+                else:
+                    before = _held_bytes(ledger_path)
                 ledger["versions"].append({"v": m1, "date": date, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
                                            "source": has_src, "from": n, "cid": cid})
                 _write_ledger(out_dir, slug, ledger)
-                undo.append((_put_back, _ledger_path(out_dir, slug), before))
+                undo.append((_put_back, ledger_path, before))
                 _fail_at("record")
                 _record(os.path.dirname(out_dir), {"slug": slug, "v": m1, "from": n, "date": date, "source": has_src, "told": False}, wait_s)
             except BaseException as exc:

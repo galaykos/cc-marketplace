@@ -1002,11 +1002,25 @@ done
 mv "$tmp/restores.kept" "$rec"
 [ -z "$bad" ] && [ "$(snap)" = "$before" ] || { echo "FAIL: a failure injected at each of the 8 restore steps leaves every file as it was$bad"; exit 1; }
 echo "ok: a failure injected at each of the 8 restore steps leaves every file as it was"
-printf 'PRIVATE-KEY dk-restore-secret\n' > "$tmp/id_rsa"; cp "$arts/rs.versions.json" "$tmp/rs.ledger.out"
+# a restore over a ledger that does not parse moves it to .bad only once its other steps are done: a failed one leaves the ledger as it was
+{ dk bundle page.html --name ub && dk bundle n2.html --name ub; } >/dev/null 2>&1 || { echo "FAIL: dk bundle of ub"; exit 1; }
+printf 'not json' > "$arts/ub.versions.json"
 before="$(snap)"; bad=""
-for f in rs.html rs.versions.json; do
+for step in copy lock aside source version artifact ledger record; do
+  set +e; out="$(DESIGN_KIT_RESTORE_FAIL_AT=$step dk restore ub 1 2>&1)"; rc=$?; set -e
+  [ "$rc" = 1 ] && grep -qF "injected failure at $step" <<<"$out" && [ "$(snap)" = "$before" ] || bad="$bad; $step (rc=$rc): $out"
+done
+set +e; out="$(dk restore ub 1 2>&1)"; rc=$?; set -e
+[ -z "$bad" ] && [ "$rc" = 0 ] && [ "$(head -n 1 <<<"$out")" = "artifact=$arts/ub.html v3, restored from v1" ] && [ "$(cat "$arts/ub.versions.json.bad")" = 'not json' ] \
+  && python3 -I -c 'import json, sys; v = json.load(open(sys.argv[1]))["versions"]; assert [(e["v"], e.get("from")) for e in v] == [(1, None), (2, None), (3, 1)], v' "$arts/ub.versions.json" \
+  || { echo "FAIL: a restore over an unreadable ledger moves it to .bad only when the restore succeeds$bad (rc=$rc): $out"; exit 1; }
+echo "ok: a restore over an unreadable ledger moves it to .bad only when the restore succeeds"
+printf 'PRIVATE-KEY dk-restore-secret\n' > "$tmp/id_rsa"; cp "$arts/rs.versions.json" "$tmp/rs.ledger.out"
+mkdir -p "$tmp/src.out/rs"; printf 'PRIVATE-KEY dk-src-out-secret\n' > "$tmp/src.out/rs/id_rsa"
+before="$(snap)"; bad=""
+for f in rs.html rs.versions.json .src; do
   mv "$arts/$f" "$tmp/$f.kept"
-  if [ "$f" = rs.html ]; then ln -s "$tmp/id_rsa" "$arts/$f"; else ln -s "$tmp/rs.ledger.out" "$arts/$f"; fi
+  case "$f" in rs.html) ln -s "$tmp/id_rsa" "$arts/$f" ;; rs.versions.json) ln -s "$tmp/rs.ledger.out" "$arts/$f" ;; *) ln -s "$tmp/src.out" "$arts/$f" ;; esac
   held="$(snap)"
   for step in copy lock aside source version artifact ledger record; do
     set +e; out="$(DESIGN_KIT_RESTORE_FAIL_AT=$step dk restore rs 1 2>&1)"; rc=$?; set -e
@@ -1014,8 +1028,10 @@ for f in rs.html rs.versions.json; do
   done
   rm "$arts/$f"; mv "$tmp/$f.kept" "$arts/$f"
 done
-[ -z "$bad" ] && [ "$(snap)" = "$before" ] || { echo "FAIL: a restore refuses a linked artifact or ledger before its first step, writing nothing$bad"; exit 1; }
-echo "ok: a restore refuses a linked artifact or ledger before its first step, writing nothing"
+[ "$(ls -A "$tmp/src.out" "$tmp/src.out/rs" | tr '\n' ' ')" = "$tmp/src.out: rs  $tmp/src.out/rs: id_rsa " ] && [ "$(cat "$tmp/src.out/rs/id_rsa")" = 'PRIVATE-KEY dk-src-out-secret' ] \
+  || bad="$bad; the folder a linked .src/ names was changed: $(ls -AR "$tmp/src.out")"
+[ -z "$bad" ] && [ "$(snap)" = "$before" ] || { echo "FAIL: a restore refuses a linked artifact, ledger or .src/ before its first step, writing nothing$bad"; exit 1; }
+echo "ok: a restore refuses a linked artifact, ledger or .src/ before its first step, writing nothing"
 python3 -I - "$here/versions.py" "$arts" "$tmp/snap.py" "$rec" "$tmp/id_rsa" "$tmp/rs.html.kept" <<'PY' \
   || { echo "FAIL: a failed restore puts a linked artifact back as the same link"; exit 1; }
 import importlib.util, os, subprocess, sys
