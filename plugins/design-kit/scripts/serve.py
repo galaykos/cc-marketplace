@@ -64,12 +64,12 @@ RELOAD_JS = (
 # The gallery's too. It listens for focus beside its 16 ms poll, which may miss a take held on the frame for a moment: rationale/derivations/plugin-design-kit.md § serve.py, 0.20.2 review
 FOCUS_JS = (
     '(function(){var last=null,held=null,owed=-1e9,takes=new Map();'
-    'function took(){var f=document.activeElement,now=performance.now(),t,p;'
+    'function took(){var f=document.activeElement,now=performance.now(),t,p,g;'
     'if(f!==held&&f&&f.localName==="iframe"){t=(takes.get(f)||[]).filter(function(at){return at>now-1000});t.push(now);takes.set(f,t);owed=now;'
     'if(t.length>=3){p=document.createElement("div");p.className="still";p.setAttribute("aria-hidden","true");p.textContent=f.title;f.replaceWith(p)}}'
-    'held=f;return now<owed+200&&f!==last&&last&&last.isConnected}'
-    'document.addEventListener("focusin",function(e){if(e.target.matches("a.card"))last=e.target});'
-    'document.addEventListener("focus",took,true);setInterval(function(){if(took())last.focus({preventScroll:true})},16)})();'
+    'held=f;if(now<owed+200&&last)g=[last,document.getElementById("filter")].concat(Array.from(document.querySelectorAll("a.card"))).find(function(e){return e&&e.offsetParent});return g!==f&&g}'
+    'document.addEventListener("focusin",function(e){if(e.target.matches("#filter,a.card,ul.others a"))last=e.target});'
+    'document.addEventListener("focus",took,true);setInterval(function(){var g=took();if(g)g.focus({preventScroll:true})},16)})();'
 )
 # The gallery's filter: #nomatch is written only when its words change, since the observer at the end would hear that write and filter again
 FILTER_JS = (
@@ -665,7 +665,7 @@ def _gallery_html(pages, live=True, root=None, others=(), note=None):
         "a.card iframe,a.card .still{width:100%;height:160px;border:0;pointer-events:none;background:#fff}a.card .still{display:grid;place-items:center;color:#77756e}",
         "a.card .t{padding:8px 10px;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
         "a.card .p{padding:0 10px 8px;font-size:12px;color:#77756e}",
-        ".empty{color:#77756e}",
+        ".empty{color:#73716a}",
         "ol.flow{list-style:none;display:flex;gap:8px;padding:0;margin:0 0 20px;flex-wrap:wrap}",
         "ol.flow li{background:#fff;border:1px solid #dedcd6;border-radius:8px;padding:6px 10px;font-size:12px;display:grid;gap:2px;min-width:120px}",
         "ol.flow li b{font-size:11px;letter-spacing:.03em;text-transform:uppercase;color:#77756e}ol.flow li.done{border-color:#7fb58a}ol.flow li.open{border-color:#e0a33a}ol.flow li.todo{opacity:.6}",
@@ -1215,19 +1215,22 @@ def _servers_dir():
 
 
 def start_token(pid):
-    """What tells pid's process from a later one given the same pid: its start time, from /proc, else ps; None when neither says."""
+    """What tells pid's process from a later one given the same pid: its start time, from /proc, else ps; None when neither says, or pid is a zombie."""
     try:
         with open("/proc/%d/stat" % pid, "rb") as fh:
-            return fh.read().rpartition(b")")[2].split()[19].decode("ascii")  # field 22, starttime; the name in parentheses may hold spaces
+            stat = fh.read().rpartition(b")")[2].split()  # the name in parentheses may hold spaces
+        return None if stat[0] in (b"Z", b"X") else stat[19].decode("ascii")  # fields 3 and 22, state and starttime
     except (OSError, IndexError, UnicodeDecodeError):
         pass
     if sys.platform.startswith("linux"):
         return None
     try:
-        said = subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=2, check=False).stdout
+        said = subprocess.run(["ps", "-o", "stat=", "-o", "lstart=", "-p", str(pid)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=2, check=False,
+                              env=dict(os.environ, LC_ALL="C", TZ="UTC0")).stdout
     except (OSError, subprocess.SubprocessError):
         return None
-    return said.decode("utf-8", "replace").strip() or None
+    state, _, start = said.decode("utf-8", "replace").strip().partition(" ")
+    return None if state[:1] in ("Z", "X") else start.strip() or None
 
 
 def _server_entry_ok(e):

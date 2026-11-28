@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, Restore from the Versions panel (its 600 ms, the words with and without a source, the list refreshed, a double press and a lost answer as one version, offered while a note or an Allow pends, opening a version too, no Versions panel where a pick's Send can pend, none over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its filter (by title and by path, No page matches, kept in the hash with no history entry, a title's markup as text, kept over a card's refresh and, focused with its caret, over a whole reload), its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
+# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, Restore from the Versions panel (its 600 ms, the words with and without a source, the list refreshed, a double press and a lost answer as one version, offered while a note or an Allow pends, opening a version too, no Versions panel where a pick's Send can pend, none over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its filter (by title and by path, No page matches, kept in the hash with no history entry, a title's markup as text, kept over a card's refresh and, focused with its caret, over a whole reload, the focus a thumbnail takes given back to it, never to a hidden card, the 4.5:1 of its empty text), its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
 # Misses: a hostile page (attack.test.sh), a gallery thumbnail's page taking the focus by itself, which Chrome refuses (the case's own script, run in the gallery, makes the take), what an allowed host's file does, a real second device, what a screen reader says, a page behind an open alert() or print dialog, a page that never stops computing, browsers outside Chromium; a window that really loses and gets the focus, but for a tab in front of it (document.hasFocus is faked, and the viewer kept from hearing of a lost one); a scroll by a scrollbar, which headless Chrome hides.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -9,7 +9,7 @@ unset DESIGN_KIT_PORT
 
 rc=0
 python3 - "$here" "$tmp/dk" <<'PY' || rc=$?
-import base64, contextlib, http.client, http.server, io, json, os, re, shutil, signal, socket, struct, subprocess, sys, threading, time, wave, zlib
+import base64, contextlib, http.client, http.server, importlib.util, io, json, os, re, shutil, signal, socket, struct, subprocess, sys, threading, time, wave, zlib
 from urllib.parse import quote, unquote
 
 here, ROOT = sys.argv[1:3]
@@ -18,6 +18,7 @@ import browser_lib
 from browser_lib import FONT, TRY, WRITES, Server, bad, eq, visit
 
 m = browser_lib.check.m  # serve.py
+_film = importlib.util.spec_from_file_location("film", os.path.join(here, "film.py")); film = importlib.util.module_from_spec(_film); _film.loader.exec_module(film)
 
 def put(name, body):
     path = os.path.join(ROOT, name)
@@ -884,8 +885,10 @@ def filters(b):
     page("decks/filter-mark.html", title="&lt;b&gt;bold&lt;/b&gt;")
     tab = visit(b, server.url + "/_gallery")
     every, before = tab.evaluate("[document.querySelectorAll('a.card').length, history.length]")
+    def filled(text):
+        tab.evaluate("((f) => { f.value = %s; f.dispatchEvent(new Event('input')); return 1; })(document.querySelector('#filter'))" % json.dumps(text))
     def typed(text):
-        tab.evaluate("((f) => { f.value = ''; f.dispatchEvent(new Event('input')); return 1; })(document.querySelector('#filter'))")
+        filled("")
         tab.click(*tab.at("#filter"))
         for ch in text:
             tab.key(ch)
@@ -909,6 +912,27 @@ def filters(b):
     eq("a whole gallery reload keeps the filter, focused, with its caret",
        lambda: [tab.wait("!window.mark && document.readyState === 'complete'", 8), tab.evaluate("((f) => [document.activeElement.id, f.value, f.selectionStart, f.selectionEnd, location.hash, %s])(document.querySelector('#filter'))" % SHOWN)][1],
        ["filter", "alpha", 3, 3, "#q=alpha", ["/decks/filter-alpha.html"]])
+    tab = visit(b, server.url + "/_gallery")
+    WHERE, BETA = "(document.activeElement.id || document.activeElement.getAttribute('href') || document.activeElement.localName)", "document.querySelector('a.card[href=\"/decks/filter-beta.html\"]')"
+    def taken():
+        tab.evaluate("((f) => { f.inert = false; f.focus(); f.inert = true; return 1; })(document.querySelector('a.card[href=\"/decks/filter-alpha.html\"] iframe'))")
+        tab.wait("document.activeElement.id === 'filter'", 1)
+        return tab.evaluate(WHERE)
+    def back():
+        tab.click(*tab.at("#filter"))
+        alone = taken()
+        time.sleep(0.3)  # past the 200 ms in which the gallery gives a take back
+        tab.evaluate(BETA + ".focus(); 1")
+        was = tab.evaluate(WHERE)
+        filled("alpha")
+        return [alone, was, tab.evaluate(BETA + ".offsetParent === null"), taken()]
+    eq("the gallery gives the focus back to the filter, never to a hidden card", back, ["filter", "/decks/filter-beta.html", True, "filter"])
+    def empty_text():
+        filled("zzqq")
+        text, fg, bg = tab.evaluate("((e) => [e.textContent, getComputedStyle(e).color, getComputedStyle(document.body).backgroundColor])(document.querySelector('.empty'))")
+        ratio = film.contrast(*("#%02x%02x%02x" % tuple(int(n) for n in re.findall(r"\d+", c)[:3]) for c in (fg, bg)))
+        return [text, ratio >= 4.5 or round(ratio, 3)]
+    eq("the gallery's empty text meets 4.5:1", empty_text, ["No page matches", True])
 
 # every load of a card's thumbnail, by the card's link, from before the gallery's own script
 LOADS = "window.loads = {}; document.addEventListener('load', (e) => { const a = e.target.closest && e.target.closest('a.card'); if (a) loads[a.getAttribute('href')] = (loads[a.getAttribute('href')] || 0) + 1; }, true);"

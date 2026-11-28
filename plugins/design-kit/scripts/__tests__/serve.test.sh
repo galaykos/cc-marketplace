@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, its filter field and each card's title and path as data, no field where its script does not run, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page, and a flow line a workshop step its strip shows; one event a burst, 300 ms after its last change), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_versions.json and the version view at ?v=N with its content URL, /_restore (guards, a LAN peer, one version per cid, a held lock's 423, a bundle beside it, 507 and 500), /_allow, the Origin of every POST; /_notes, token badges, servers.json (its entry, readers, the lock, one rename, SIGTERM, XDG_CACHE_HOME), the other projects' links (local only, as text, an unwritable cache folder), stop.
+# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, its filter field and each card's title and path as data, no field where its script does not run, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page, and a flow line a workshop step its strip shows; one event a burst, 300 ms after its last change), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_versions.json and the version view at ?v=N with its content URL, /_restore (guards, a LAN peer, one version per cid, a held lock's 423, a bundle beside it, 507 and 500), /_allow, the Origin of every POST; /_notes, token badges, servers.json (its entry, readers, a zombie, the ps token read in C and UTC, the lock, one rename, SIGTERM, XDG_CACHE_HOME), the other projects' links (local only, as text, an unwritable cache folder), stop.
 # LAN key: lan_gate and without_key as a unit, a symlinked key file, then end to end from this machine's own network address (a non-loopback peer), /_page, /_c/ and /_allow included; that half skips without one.
-# Misses: what a browser does with a /_c/ answer (viewer.test.sh, attack.test.sh); the reconnect bar and the cookie page in a browser (run by hand in Chrome on 2026-11-12); Tab past the thumbnails and the gallery's give-back of the focus a thumbnail takes (viewer.test.sh; a page taking it by itself only in Firefox, by hand); a real second device, never run.
+# Misses: what a browser does with a /_c/ answer (viewer.test.sh, attack.test.sh); the reconnect bar and the cookie page in a browser (run by hand in Chrome on 2026-11-12); Tab past the thumbnails and the gallery's give-back of the focus a thumbnail takes (viewer.test.sh; a page taking it by itself only in Firefox, by hand); a real BSD or macOS ps, whose two columns are faked in-process; a real second device, never run.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'bash "$here/preview.sh" --docroot "$tmp" --stop >/dev/null 2>&1 || true; bash "$here/preview.sh" --docroot "$tmp.o/x<u>y/.cc-artifacts/design-kit" --stop >/dev/null 2>&1 || true; rm -rf "$tmp" "$tmp.out" "$tmp.o"' EXIT
@@ -1347,6 +1347,7 @@ fi
 
 python3 - "$here" "$tmp" "$port" "$p2" "$p3" <<'PY' || exit 1
 import http.client, importlib.util, json, os, select, shutil, signal, socket, subprocess, sys, time
+from unittest import mock
 here, root, port = sys.argv[1], sys.argv[2], int(sys.argv[3])
 spec = importlib.util.spec_from_file_location("dkserve", here + "/serve.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 dir = os.path.join(os.environ["XDG_CACHE_HOME"], "design-kit")
@@ -1381,6 +1382,27 @@ try:
             m.isolate.replace_file(dir + "/servers.json", json.dumps({"servers": rows() + planted}).encode("utf-8"))
         return [e["project"] for e in m.live_servers() if e["project"] != main]
     ok("readers hide every entry but a live pid with its own start and a port 1-65535", readers, ["kept"])
+    def zombie():
+        child = subprocess.Popen([sys.executable, "-c", "import sys; sys.stdin.read()"], stdin=subprocess.PIPE)
+        try:
+            listed = {"port": 1, "project": "zombie", "pid": child.pid, "start": m.start_token(child.pid)}
+            child.stdin.close()
+            os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOWAIT)  # exited, not reaped
+            return [bool(listed["start"]), m._server_alive(listed)]
+        finally:
+            child.wait()
+    ok("a zombie server is not live", zombie, [True, False])
+    def ps(*said):
+        """What start_token answers with no /proc on a host that is not Linux, once for each line ps prints, and the LC_ALL and TZ each ps call got."""
+        told, envs = iter(said), []
+        def run(args, **kw):
+            envs.append([(kw.get("env") or {}).get(k) for k in ("LC_ALL", "TZ")])
+            return subprocess.CompletedProcess(args, 0, next(told))
+        with mock.patch.object(m.sys, "platform", "darwin"), mock.patch.object(m.subprocess, "run", run):
+            return [m.start_token(2 ** 22 + 1) for _ in said], envs  # past Linux's highest pid, so no /proc entry
+    ok("the ps start token is read in the C locale and UTC", lambda: ps(b"Ss   Tue Nov 28 04:57:16 2026\n")[1], [["C", "UTC0"]])
+    ok("on the ps path the token is the start alone; a zombie and a gone pid have none",
+       lambda: ps(b"Ss   Tue Nov 28 04:57:16 2026\n", b"Z    Tue Nov 28 04:57:16 2026\n", b"")[0], ["Tue Nov 28 04:57:16 2026", None, None])
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0)); free = s.getsockname()[1]
     before = os.stat(dir + "/servers.json").st_ino
