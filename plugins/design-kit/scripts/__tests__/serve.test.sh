@@ -309,9 +309,18 @@ claim = "a file name holding a line break is one percent-encoded card line on th
 eq(claim, [(line.startswith("card "), "\n" in line, unquote(line[5:])) for line in lines], [(True, False, odd)])
 if claim not in failed: print("ok: " + claim, flush=True)
 os.unlink(os.path.join(root, odd))
+claim = "node_modules under the docroot is never walked"
+put("film/nm/index.html", "<title>film</title>"); put("film/nm/node_modules/pkg/index.html", "<title>dep</title>")
+listen("film/nm/index.html")
+heard(more=TWO_POLLS)
+put("film/nm/node_modules/pkg/index.html", "<title>dep</title><p>changed</p>"); put("film/nm/node_modules/pkg/dep.js", "1")
+got = heard(more=TWO_POLLS)
+con = http.client.HTTPConnection("127.0.0.1", port, timeout=5); con.request("GET", "/_index.json")
+eq(claim, (got, [p["path"] for p in json.loads(con.getresponse().read()) if p["path"].startswith("film/")]), ({}, ["film/nm/index.html"]))
+if claim not in failed: print("ok: " + claim, flush=True)
 sys.exit(1 if failed else 0)
 PY
-rm -rf "$tmp/motion" "$tmp/decks/ino.html" "$tmp/decks/size.html" "$tmp/decks/time.html"
+rm -rf "$tmp/motion" "$tmp/film" "$tmp/decks/ino.html" "$tmp/decks/size.html" "$tmp/decks/time.html"
 echo "OUTSIDE" > "$tmp.outside.txt"
 for probe in "/../$(basename "$tmp").outside.txt" "/%2e%2e/$(basename "$tmp").outside.txt" "/../../etc/passwd"; do
   curl -s --path-as-is "http://127.0.0.1:$port$probe" | grep -qE "OUTSIDE|root:" && { echo "FAIL: path traversal via $probe"; exit 1; }

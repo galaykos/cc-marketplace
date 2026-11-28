@@ -420,4 +420,21 @@ grep -q 'Deadline body' "$out/deal.html" || fail "the run with DESIGN_KIT_HOOK_D
 [ "$(head -n 1 "$tmp/alarm.log" 2>/dev/null || true)" = 28 ] || fail "DESIGN_KIT_HOOK_DEADLINE=60 armed: $(cat "$tmp/alarm.log" 2>/dev/null || echo nothing)"
 echo "ok: the hook deadline only lowers"
 
+# ab: a slug bundled from .src/foo/page.html beside an unrelated .src/page/, edited and cut at the turn's end
+mkdir -p "$src/foo" "$src/page"
+printf '<!doctype html><html><head><title>Foo</title></head><body><p>foo one</p></body></html>\n' > "$src/foo/page.html"
+python3 -I "$here/scripts/artifact-bundle.py" "$src/foo" --out-dir "$out" >/dev/null
+printf '<!doctype html><html><head><title>Other</title></head><body><p>an unrelated folder</p></body></html>\n' > "$src/page/index.html"
+before="$(listing "$src/page")"
+printf '<!doctype html><html><head><title>Foo</title></head><body><p>foo two</p></body></html>\n' > "$src/foo/page.html"
+post Edit "$src/foo/page.html" | bash "$hook" >/dev/null
+[ "$(mark page)" = S-A ] || fail "an edit of .src/foo/page.html: mark $(mark page)"
+endturn S-A
+[ "$(vers page)" = "1 2" ] && grep -q 'foo two' "$out/.versions/page/v2.html" || fail "the cut of page: versions $(vers page)"
+python3 -I -c 'import json, os, sys
+sys.exit(json.load(open(sys.argv[1]))["source"] != os.path.realpath(sys.argv[2]))' "$out/page.versions.json" "$src/foo/page.html" || fail "the cut rewrote the ledger's source: $(cat "$out/page.versions.json")"
+[ ! -e "$out/.versions/page/v2.src" ] || fail "v2 kept a copy of a folder that is not .src/page/'s source: $(ls "$out/.versions/page/v2.src")"
+[ "$(listing "$src/page")" = "$before" ] || fail "the cut changed .src/page/"
+echo "ok: the end-of-turn cut keeps the ledger's own source folder"
+
 echo "PASS auto-bundle.test.sh"

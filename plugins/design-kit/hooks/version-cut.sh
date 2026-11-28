@@ -45,7 +45,7 @@ cc_option() {
 
 # No set -e: an unset variable or a failing probe must not touch the end of the turn.
 prog=$(cat <<'PY'
-import importlib.util, json, os, re, sys
+import importlib.util, json, os, sys
 
 root, here, marks = sys.argv[1], sys.argv[2], sys.argv[3:]
 try:
@@ -61,7 +61,7 @@ spec.loader.exec_module(v)
 out = os.path.join(root, ".cc-artifacts", "design-kit", "artifacts")
 for mark in marks:
     slug = os.path.basename(mark)[:-len(".changed")]
-    if not re.fullmatch(r"[a-z0-9-]+", slug):
+    if not v.SLUG.fullmatch(slug):
         continue
     try:
         v.cut(out, slug, sid, [])

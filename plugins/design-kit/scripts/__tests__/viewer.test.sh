@@ -2913,6 +2913,13 @@ def restores(b):
            lambda: [becomes(tab, STATED, words), led("kept")[-1], becomes(tab, newest, "Version 3"), f.evaluate(H1)], [words, (3, 1), "Version 3", "first"])
         eq("and the focus stays on Restore version 1 of the new list", lambda: tab.evaluate("[document.activeElement.ariaLabel, %s.length]" % ROWS_OF), ["Restore version 1", 3])
 
+        versioned("snapped", 2, body=lambda v: SNAP)
+        tab, f = panel("snapped")
+        time.sleep(ACTS)
+        f = reframed(tab, lambda: press(tab, AT % 1))
+        eq("a restore hands the restored version no snapshot",
+           lambda: [f.evaluate(H1), f.evaluate("got"), reframed(tab, lambda: page("artifacts/snapped.html", title="saved", body=SNAP)).evaluate("got")], ["version 1", "none", {"n": 1}])
+
         versioned("plain", 2)
         tab, f = panel("plain")
         time.sleep(ACTS)
@@ -3020,7 +3027,7 @@ def restores(b):
             eq("the LAN Versions panel lists versions with no Restore",
                lambda: [becomes(tab, "document.querySelectorAll('#drawer .versions li').length", 6), tab.evaluate("document.querySelectorAll('#drawer .restore, #drawer [data-consent]').length")], [6, 0])
     finally:
-        for slug in ("kept", "plain", "allowing"):
+        for slug in ("kept", "snapped", "plain", "allowing"):
             unbundled(slug)
         approved()
         forget()

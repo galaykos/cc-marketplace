@@ -369,19 +369,19 @@ def entry_file(folder):
 
 
 def _cut_source(out_dir, slug, warnings):
-    """(src_dir, source) of a cut: .src/<slug>/, else the .src/ folder the ledger's source lies in, with that source or the folder's entry page; (None, None) when neither folder is there."""
+    """(src_dir, source) of a cut: the .src/ folder the ledger's source lies in, with that source; with no ledger source, .src/<slug>/ with its entry page; (None, None) when the ledger's source lies outside .src/ or its folder is gone, or with neither."""
     top = os.path.realpath(os.path.join(out_dir, ".src"))
     led = load_ledger(out_dir, slug, warnings).get("source")
-    led = os.path.realpath(led) if isinstance(led, str) and led else None
-    folder = os.path.join(top, slug)
-    if not os.path.isdir(folder) and led:
+    if isinstance(led, str) and led:
+        led = os.path.realpath(led)
         parts = os.path.relpath(led, top).split(os.sep)
-        if parts[0] not in ("..", ".") and len(parts) > 1:
-            folder = os.path.join(top, parts[0])
+        folder = os.path.join(top, parts[0])
+        if parts[0] in ("..", ".") or len(parts) < 2 or not os.path.isdir(folder):
+            return None, None
+        return folder, led
+    folder = os.path.join(top, slug)
     if not os.path.isdir(folder):
         return None, None
-    if led and led.startswith(folder + os.sep):
-        return folder, led
     entry = entry_file(folder)
     return folder, os.path.realpath(entry) if entry else None
 
@@ -417,7 +417,7 @@ def cut(out_dir, slug, session_id, warnings):
 def list_versions(out_dir, slug, before=None, limit=20):
     """The slug's versions below before, newest first, at most limit, read from its ledger, or from the vN.html files on disk when the ledger does not parse or is a link; the ledger is left as it is."""
     try:
-        fd = os.open(_ledger_path(out_dir, slug), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        fd = isolate.nofollow(_ledger_path(out_dir, slug), os.O_RDONLY)
     except FileNotFoundError:
         entries = []
     except OSError:

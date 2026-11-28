@@ -2,7 +2,7 @@
 """design-kit preview server — one localhost URL for every design-kit surface.
 
 Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), an artifact's versions (/_versions.json) and each version read-only at ?v=N, the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams that speak once a burst of changes was quiet 300 ms (a page's: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line for each page that moved, that card alone refreshed where it stands, and a flow line when the workshop strip changed, that strip alone redrawn), and four loopback write routes, one a restore of an artifact's version through versions.py. Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a note, pick or approval from a version view, a LAN peer without the key, a restore from any peer but this machine, a service worker's script.
-Misses: whoever holds the keyed URL, or a page's content URL, reads what it opens, over plain HTTP; a hard link to a never-served file; a raw page opened by hand (?static=1) has no viewer around it, and the gallery at ?static=1 or in a headless browser no give-back; a host without fcntl writes unlocked; writes 200 ms or more apart may be told as two bursts; a file a page loads from outside its own folder (a review's shots/) refreshes neither its viewer nor its card; a restore re-sent after 50 later restores of its slug is made again; a server killed outright (SIGKILL) leaves its servers.json entry, which readers hide and the next writer prunes. The rest: rationale/design-kit-threat-model.md.
+Misses: whoever holds the keyed URL, or a page's content URL, reads what it opens, over plain HTTP; a hard link to a never-served file; a raw page opened by hand (?static=1) has no viewer around it, and the gallery at ?static=1 or in a headless browser no give-back; a host without fcntl writes unlocked; writes 200 ms or more apart may be told as two bursts; a file a page loads from outside its own folder (a review's shots/) or from a node_modules folder refreshes neither its viewer nor its card, and a page in a node_modules folder is never listed, though served at its address; a restore re-sent after 50 later restores of its slug is made again; a server killed outright (SIGKILL) leaves its servers.json entry, which readers hide and the next writer prunes. The rest: rationale/design-kit-threat-model.md.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/serve.py
 """
 import argparse
@@ -448,12 +448,17 @@ def _stamp_of(path):
     return m.group(1) if m else None
 
 
+def _entered(name):
+    """False for a folder no walk enters: a dot folder, or a node_modules, which a renderer's workspace fills with tens of thousands of files."""
+    return not name.startswith(".") and name != "node_modules"
+
+
 def _walk_pages(root):
     pages = []
     current = _tokens_sha(root)
     for dirpath, dirnames, filenames in os.walk(root):
         # the design system sits in the docroot; its kit.html is listed once, as the previews/ copy dk system makes
-        dirnames[:] = [d for d in dirnames if not d.startswith(".") and not (dirpath == root and d == "design-system")]
+        dirnames[:] = [d for d in dirnames if _entered(d) and not (dirpath == root and d == "design-system")]
         for fn in filenames:
             if fn.startswith(".") or fn in IGNORED or not fn.lower().endswith(PAGE_EXT):
                 continue
@@ -495,10 +500,10 @@ def _title_of(path):
 
 
 def _files_state(root, but=()):
-    """A digest of the path, inode, size and mtime of each non-dot file under root, state files and those ending in one of but left out."""
+    """A digest of the path, inode, size and mtime of each non-dot file under root, state files, those ending in one of but and those in a folder _entered skips left out."""
     digest = hashlib.sha256()
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))
+        dirnames[:] = sorted(d for d in dirnames if _entered(d))
         for fn in sorted(filenames):
             if fn in IGNORED or fn.startswith(".") or fn.lower().endswith(but):
                 continue
