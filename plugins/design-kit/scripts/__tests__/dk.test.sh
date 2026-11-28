@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives every dk.sh verb against a temp Vite React project: system → check → slides → board → decision (posted through the server's loopback route; one escaped JSON line, 20 posts racing --consume, --board, a consume that leaves another board's pick, or a confirmed one under an unconfirmed row, unread, a pick filed under its own board, an unconfirmed one only where that file is, a board's name quoted in every line of words, a name planted in any step of dk status and the gallery, a planted row) → scratch → bundle (its report, a page's hidden characters escaped in it; page, zip and published file against a stored 0.19.3 sample) → share --zip, --pages and --lan by typed path, docroot-relative path and URL, --lan refused where a newer server stays on loopback → the builders' temp file → export (no-browser path) → status → notes (escaping, lease, print before mark, 20 posts racing three readers and three repliers, a pick as one JSON line announced once, one parse for --shot, a stand-in browser that fails, answers late or never answers, then a real one: the outline's pixels, a page that works against it, the selector as data, the time limit, a start 11 s late).
+# Drives every dk.sh verb against a temp Vite React project: system → check → slides → board → decision (posted through the server's loopback route; one escaped JSON line, 20 posts racing --consume, --board, a consume that leaves another board's pick, or a confirmed one under an unconfirmed row, unread, a pick filed under its own board, an unconfirmed one only where that file is, a board's name quoted in every line of words, a name planted in any step of dk status and the gallery, a planted row) → scratch → bundle (its report, a page's hidden characters escaped in it; page, zip and published file against a stored 0.19.3 sample) → share --zip, --pages and --lan by typed path, docroot-relative path and URL, --lan refused where a newer server stays on loopback, share --version N as a zip and on the pages branch (a slug or a path; a bad, missing or symlinked version refused) → the builders' temp file → export (no-browser path) → status → notes (escaping, lease, print before mark, 20 posts racing three readers and three repliers, a pick as one JSON line announced once, one parse for --shot, a stand-in browser that fails, answers late or never answers, then a real one: the outline's pixels, a page that works against it, the selector as data, the time limit, a start 11 s late).
 # Asserts workshop.json keys, usage.jsonl lines, the URL never being a literal port, DECISIONS.md, that dk.sh, the README and the three skills that read a pick say what one is, that the three that read notes say what their anchor and context are, and that the README and rationale/design-kit-threat-model.md name their limits, the latter no row without a word here (the words, not whether they are true nor what a session does with them; an installed copy has no rationale/ and prints SKIP). Without a browser --shot's PNG cases print SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
 set -euo pipefail
 unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR   # a live session exports the first; the state root would resolve there
@@ -808,6 +808,36 @@ git init -q --bare pages.git; git remote add origin "$tmp/pages.git"
 dk share "$art.html" --pages --push >/dev/null 2>&1 || { echo "FAIL: dk share --pages --push exited non-zero"; exit 1; }
 git fetch -q origin design-kit-pages; git show FETCH_HEAD:artifacts/sample.html > published.html
 same published.html || { echo "FAIL: the published file differs from the 0.19.3 sample"; exit 1; }
+# dk share --version N exports version N read from disk: its own zip, or artifacts/<slug>-vN.html beside the live page
+for b in one two; do
+  printf '<!doctype html><html><head><title>shared</title></head><body><h1>%s</h1></body></html>\n' "$b" > shared.html
+  dk bundle shared.html >/dev/null 2>&1 || { echo "FAIL: dk bundle shared.html ($b)"; exit 1; }
+done
+sa="$(cd .cc-artifacts/design-kit/artifacts && pwd -P)"; sv="$sa/.versions/shared"
+for n in 1 2; do
+  if [ "$n" = 1 ]; then p=shared; else p=.cc-artifacts/design-kit/artifacts/shared.html; fi
+  out="$(dk share "$p" --version "$n" --zip 2>&1)" || { echo "FAIL: dk share $p --version $n --zip exited non-zero: $out"; exit 1; }
+  [ "$out" = "zip: $sa/shared-v$n.zip" ] && [ "$(python3 -I -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); print([(n, z.read(n)==open(sys.argv[2],"rb").read()) for n in z.namelist()])' "$sa/shared-v$n.zip" "$sv/v$n.html")" = "[('shared-v$n.html', True)]" ] \
+    || { echo "FAIL: dk share $p --version $n --zip should write shared-v$n.zip holding version $n alone: $out"; exit 1; }
+done
+[ ! -e "$sa/shared.zip" ] || { echo "FAIL: dk share --version wrote the live page's zip"; exit 1; }
+ln -s "$tmp/page.html" "$sv/v7.html"
+for c in "shared --version 9 --zip:shared has no version 9" "shared --version 0 --zip:--version takes a version number, 1 or more" \
+  "shared --version x --zip:--version takes a version number, 1 or more" "shared --zip --version:--version takes a version number, 1 or more" \
+  "shared --version 7 --zip:shared has no version 7" "shared --version 1 --lan:--version goes with --zip or --pages" \
+  "previews/kit.html --version 1 --zip:--version takes an artifact under artifacts/" "shared --version 9 --pages:shared has no version 9"; do
+  set +e; out="$(dk share ${c%%:*} 2>&1)"; rc=$?; set -e
+  [ "$rc" = 2 ] && [ "$out" = "dk share: ${c#*:}" ] || { echo "FAIL: dk share ${c%%:*} should exit 2 with its reason (rc=$rc): $out"; exit 1; }
+done
+rm "$sv/v7.html"
+for n in 9 0 7; do [ ! -e "$sa/shared-v$n.zip" ] || { echo "FAIL: a refused dk share --version wrote shared-v$n.zip"; exit 1; }; done
+dk share .cc-artifacts/design-kit/artifacts/shared.html --pages --push >/dev/null 2>&1 || { echo "FAIL: dk share shared.html --pages --push exited non-zero"; exit 1; }
+out="$(dk share shared --version 1 --pages --push 2>&1)" || { echo "FAIL: dk share shared --version 1 --pages --push exited non-zero: $out"; exit 1; }
+git fetch -q origin design-kit-pages
+git show FETCH_HEAD:artifacts/shared-v1.html | cmp -s - "$sv/v1.html" && git show FETCH_HEAD:artifacts/shared.html | cmp -s - "$sa/shared.html" \
+  && git show FETCH_HEAD:index.html | grep -q 'href="artifacts/shared-v1.html"' \
+  || { echo "FAIL: dk share --version 1 --pages should put version 1 beside the live page and in index.html: $out"; exit 1; }
+echo "ok: dk share --version N writes the version as a zip and beside the live page on the pages branch"
 # dk restore puts version N back as the newest version, its source too: v1 and v2 of rs are cut from .src/rs/
 arts=.cc-artifacts/design-kit/artifacts; rec=.cc-artifacts/design-kit/restores.jsonl
 mkdir -p "$arts/.src/rs"

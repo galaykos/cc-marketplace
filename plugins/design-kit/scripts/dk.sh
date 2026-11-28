@@ -20,7 +20,7 @@
 #   dk scratch --detect|--create SLUG|--cleanup|--verify [--stack S]
 #   dk bundle <input> [--name SLUG] [--zip] bundle an artifact, record it, print its URL
 #   dk restore <slug> <N>                   version N back as the newest version, its source too
-#   dk share <page> --lan | --pages [--push] | --zip
+#   dk share <page> --lan | --pages [--push] | --zip   (--version N, a slug for its page: that version, with --pages or --zip)
 #   dk export <file> --pdf|--png|--pptx     deck (pdf/pptx) or board (png/pdf) export
 #   dk decision [--latest|--board FILE] [--consume] | --record "LINE"
 #   dk notes [--all] | --wait [--timeout S] | --reply ID --status addressed|dismissed [--text "LINE"] | --shot ID
@@ -357,7 +357,20 @@ if d.get("zip"): print("zip:", d["zip"])' "$here/serve.py"
 
   share)
     page="${1:-}"; [ -n "$page" ] || fail "needs a page" "" 2; shift
-    mode="${1:-}"; [ -n "$mode" ] || fail "needs --lan | --pages [--push] | --zip" "" 2; shift
+    mode=""; has_ver=0; ver=""; rest=()
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --version) has_ver=1; ver="${2:-}"; [ $# -lt 2 ] || shift ;;
+        *) if [ -z "$mode" ]; then mode="$1"; else rest+=("$1"); fi ;;
+      esac
+      shift
+    done
+    [ -n "$mode" ] || fail "needs --lan | --pages [--push] | --zip" "" 2
+    if [ "$has_ver" = 1 ]; then
+      [[ "$ver" =~ ^[1-9][0-9]{0,8}$ ]] || fail "--version takes a version number, 1 or more" "" 2
+      case "$mode" in --zip|--pages) ;; *) fail "--version goes with --zip or --pages" "" 2 ;; esac
+      if [[ "$page" =~ ^[a-z0-9-]{1,64}$ ]] && [ ! -e "$page" ]; then page="artifacts/$page.html"; fi
+    fi
     resolve_py() { python3 -I - "$here/render-check.py" "$DK" "$page" <<'PY'
 import importlib.util, sys
 from urllib.parse import quote
@@ -375,13 +388,21 @@ PY
     [ "$rc" = 0 ] || { log fail; exit "$rc"; }
     # the first line is the quoted path; the rest, the real path, may hold a newline
     rel="${found%%$'\n'*}"; real="${found#*$'\n'}"
+    src="$real"; z="${real%.html}.zip"; member=""; vargs=()
+    if [ "$has_ver" = 1 ]; then
+      slug="${rel#artifacts/}"; slug="${slug%.html}"
+      { [ "artifacts/$slug.html" = "$rel" ] && [[ "$slug" =~ ^[a-z0-9-]{1,64}$ ]]; } || fail "--version takes an artifact under artifacts/" "$real" 2
+      vd="${real%/*}/.versions"; src="$vd/$slug/v$ver.html"
+      if [ -L "$vd" ] || [ -L "$vd/$slug" ] || [ -L "$src" ] || [ ! -f "$src" ]; then fail "$slug has no version $ver" "$real" 2; fi
+      z="${real%/*}/$slug-v$ver.zip"; member="$slug-v$ver.html"; vargs=(--version "$ver")
+    fi
     case "$mode" in
       --lan) lan_server "$real"; echo "url=$(address "$rel")"; log ok "$real" ;;
-      --pages) bash "$here/artifact-publish.sh" "$real" "$@" || fail "publish failed" "$real" 1; log ok "$real" ;;
-      --zip) z="${real%.html}.zip"; python3 -I -c 'import sys,zipfile,os
-p,z=sys.argv[1:3]
-with zipfile.ZipFile(z,"w",zipfile.ZIP_DEFLATED) as zf: zf.write(p, os.path.basename(p))
-print("zip:", z)' "$real" "$z"; log ok "$z" ;;
+      --pages) bash "$here/artifact-publish.sh" "$real" ${vargs[@]+"${vargs[@]}"} ${rest[@]+"${rest[@]}"} || fail "publish failed" "$real" 1; log ok "$real" ;;
+      --zip) python3 -I -c 'import sys,zipfile,os
+p,z,name=sys.argv[1:4]
+with zipfile.ZipFile(z,"w",zipfile.ZIP_DEFLATED) as zf: zf.write(p, name or os.path.basename(p))
+print("zip:", z)' "$src" "$z" "$member"; log ok "$z" ;;
       *) fail "unknown share mode $mode" "" 2 ;;
     esac ;;
 

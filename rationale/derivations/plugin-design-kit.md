@@ -292,6 +292,17 @@ Two checks of `dk.test.sh` held nothing. The time limit of `dk notes --shot` was
 - **The subject check** of the threat model matched loose substrings: `check.test.sh` passed as the LAN row's gate through `lang="en"`. Its patterns are now tokens only the right harness holds (`/_decision`, `600 ms` and `507` as whole words, `X-Design-Kit-Allow` or `set_allow(`, `Origin: `, `--lan` as an argument), and a negative case fails when `frame.test.sh` would pass as the LAN row's gate. The texts pass added the gallery-thumbnail threat row, with its word and its subject, `thumbnail`.
 - **Cases for 0.20.2's -I:** `dk snapshot --storage-state` and `dk review` now run beside the shadowing modules, and `drift.test.sh` runs the pasted hook in a folder whose `json.py` must not load. (0.20.2's review round, relayed.)
 
+### 0.21.0, 2026-11-27 — dk share --version
+
+Spec rows 20 and 47 (user and owner, 2026-11-26 and 2026-11-27): `dk share <slug|page> --version N --zip` writes `<slug>-vN.zip` beside the artifact, one member `<slug>-vN.html` holding version N's bytes; `--version N --pages [--push]` publishes it as `artifacts/<slug>-vN.html` on the pages branch, where index.html lists it by its title and the live `artifacts/<slug>.html` stays as it was. artifact-publish.sh takes `--version N` itself. A slug stands for `artifacts/<slug>.html` only with `--version`, and only when no path of that name exists.
+
+- **Read from disk, never served.** `render-check.resolve` still refuses a `.versions/` path as a dot path (`dk.test.sh`, "is never served"), so dk resolves the live page and reads `.versions/<slug>/vN.html` beside it. The ledger is not read: the file is the version.
+- **No link.** When `.versions/`, `.versions/<slug>/` or `vN.html` is a symlink, dk and artifact-publish.sh say the slug has no version N and exit 2, writing nothing: a link would export whatever file it names under the version's name. N is 1 to 9 digits with no leading zero, so it cannot carry a path; a page outside `artifacts/` exits 2 before any version is read. artifact-publish.sh checks N while it reads its flags, so `--version ''` exits 2 instead of publishing the live page.
+- **No `--lan`.** A LAN share hands out the URL of a served page, and a version has none; the viewer's `?v=N` (the Versions panel) is how another device opens one. So `--version` with `--lan` exits 2.
+- **For the stale check.** In artifact-publish.sh `$version` is non-empty exactly for a version publish, so the stale-publish check planned for 0.21.0 can skip one: a version is an old page on purpose.
+
+Red on the old lines: `FAIL: dk share shared --version 1 --zip exited non-zero: dk share: no page shared under .cc-artifacts/design-kit`, `FAIL: --version 1 --push exited non-zero: artifact-publish: unknown flag --version`.
+
 ## plugins/design-kit/scripts/dk-usage.sh
 
 ### Header, moved 2026-11-25 (0.20.0)

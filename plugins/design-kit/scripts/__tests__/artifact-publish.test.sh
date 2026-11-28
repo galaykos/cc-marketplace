@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Drives artifact-publish.sh against a bare remote: without --push nothing reaches
 # the remote; with --push the orphan branch carries artifacts/<slug>.html and an
-# index.html listing it; a second artifact joins the index; the source repo's
-# branch, HEAD and working tree are untouched throughout; no attribution trailer.
+# index.html listing it; a second artifact joins the index; --version N beside the live artifact; a missing,
+# empty, zero, non-numeric or symlinked version refused; the source repo's branch, HEAD and working tree are untouched throughout; no attribution trailer.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -39,6 +39,23 @@ git fetch -q origin design-kit-pages
 git show FETCH_HEAD:index.html | grep -q 'artifacts/first.html' || { echo "FAIL: index lost first"; exit 1; }
 git show FETCH_HEAD:index.html | grep -q 'artifacts/second.html' || { echo "FAIL: index missing second"; exit 1; }
 [ "$(git rev-list --count FETCH_HEAD)" = 2 ] || { echo "FAIL: second publish should extend the branch"; exit 1; }
+pub() { GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@x GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@x bash "$here/artifact-publish.sh" "$@"; }
+vd=.cc-artifacts/design-kit/artifacts/.versions/first; mkdir -p "$vd"
+printf '<!doctype html><html><head><title>First page, v1</title></head><body>one, v1</body></html>' > "$vd/v1.html"
+out="$(pub .cc-artifacts/design-kit/artifacts/first.html --version 1 --push 2>&1)" || { echo "FAIL: --version 1 --push exited non-zero: $out"; exit 1; }
+case "$out" in *"committed artifacts/first-v1.html on design-kit-pages"*) ;; *) echo "FAIL: --version 1 output: $out"; exit 1 ;; esac
+git fetch -q origin design-kit-pages
+git show FETCH_HEAD:artifacts/first-v1.html | cmp -s - "$vd/v1.html" || { echo "FAIL: artifacts/first-v1.html is not version 1"; exit 1; }
+git show FETCH_HEAD:artifacts/first.html | cmp -s - .cc-artifacts/design-kit/artifacts/first.html || { echo "FAIL: a version publish changed the live artifact"; exit 1; }
+git show FETCH_HEAD:index.html | grep -q '<a href="artifacts/first-v1.html">First page, v1</a>' || { echo "FAIL: index missing the version"; exit 1; }
+ln -s ../../first.html "$vd/v3.html"
+for c in "2:first has no version 2" "0:--version takes a version number, 1 or more (got 0)" "x:--version takes a version number, 1 or more (got x)" \
+  "3:first has no version 3" ":--version takes a version number, 1 or more (got )"; do
+  set +e; err="$(pub .cc-artifacts/design-kit/artifacts/first.html --version "${c%%:*}" --push 2>&1)"; rc=$?; set -e
+  [ "$rc" = 2 ] && [ "$err" = "artifact-publish: ${c#*:}" ] || { echo "FAIL: --version '${c%%:*}' should exit 2 with its reason (rc=$rc): $err"; exit 1; }
+done
+rm "$vd/v3.html"
+echo "ok: --version N publishes the version beside the live artifact"
 
 [ "$(git rev-parse --abbrev-ref HEAD)" = main ] || { echo "FAIL: source branch changed"; exit 1; }
 [ "$(git rev-parse HEAD)" = "$head_before" ] || { echo "FAIL: source HEAD moved"; exit 1; }
