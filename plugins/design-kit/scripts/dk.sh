@@ -333,7 +333,7 @@ case "$verb" in
     input="${1:-}"; [ -n "$input" ] || fail "needs an input" "" 2; shift
     build "$here/artifact-bundle.py" "$input" --out-dir "$DK/artifacts" --json "$@"
     [ "$rc" = 0 ] || fail "artifact-bundle exited $rc" "$input" "$rc"
-    { IFS= read -r -d '' art && IFS= read -r -d '' slug && IFS= read -r -d '' ver; } < <(printf '%s' "$out" | python3 -I -c 'import json,sys; d=json.load(sys.stdin); sys.stdout.write("".join("%s\0" % d[k] for k in ("out", "slug", "version")))')
+    { IFS= read -r -d '' art && IFS= read -r -d '' slug && IFS= read -r -d '' ver && IFS= read -r -d '' same; } < <(printf '%s' "$out" | python3 -I -c 'import json,sys; d=json.load(sys.stdin); sys.stdout.write("".join("%s\0" % d[k] for k in ("out", "slug", "version")) + ("unchanged\0" if d.get("unchanged") else "\0"))')
     # Values the page wrote: serve.py's rule keeps each on its own line. -I: the cwd's own html.py must not shadow a module serve.py imports.
     printf '%s\n' "$out" | python3 -I -c 'import importlib.util, json, sys
 spec = importlib.util.spec_from_file_location("dkserve", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
@@ -344,8 +344,8 @@ for u in sorted(set(d.get("unresolved_links",[]))): line("unresolved-link:", u)
 for w in d.get("warnings",[]): line("WARN:", w)
 if d.get("zip"): print("zip:", d["zip"])' "$here/serve.py"
     ensure_server
-    ws_set "artifacts+" slug="$slug" version:="$ver" at="$(now)" file="$art"
-    echo "artifact=$art v$ver"; echo "url=$(address "artifacts/$(basename "$art")")"; log ok "$art" ;;
+    [ -n "$same" ] || ws_set "artifacts+" slug="$slug" version:="$ver" at="$(now)" file="$art"
+    echo "artifact=$art v$ver${same:+ $same}"; echo "url=$(address "artifacts/$(basename "$art")")"; log ok "$art" ;;
 
   restore)
     [ $# -eq 2 ] || fail "needs a slug and a version number: dk restore <slug> <N>" "" 2
@@ -402,7 +402,7 @@ PY
     fi
     case "$mode" in
       --lan) lan_server "$real"; echo "url=$(address "$rel")"; log ok "$real" ;;
-      --pages) bash "$here/artifact-publish.sh" "$real" ${vargs[@]+"${vargs[@]}"} ${rest[@]+"${rest[@]}"} || fail "publish failed" "$real" 1; log ok "$real" ;;
+      --pages) bash "$here/artifact-publish.sh" "$real" ${vargs[@]+"${vargs[@]}"} ${rest[@]+"${rest[@]}"} || fail "publish failed" "$real" "$?"; log ok "$real" ;;
       --zip) python3 -I -c 'import sys,zipfile,os
 p,z,name=sys.argv[1:4]
 with zipfile.ZipFile(z,"w",zipfile.ZIP_DEFLATED) as zf: zf.write(p, name or os.path.basename(p))

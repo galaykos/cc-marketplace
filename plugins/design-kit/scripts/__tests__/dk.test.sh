@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives every dk.sh verb against a temp Vite React project: system → check → slides → board → decision (posted through the server's loopback route; one escaped JSON line, 20 posts racing --consume, --board, a consume that leaves another board's pick, or a confirmed one under an unconfirmed row, unread, a pick filed under its own board, an unconfirmed one only where that file is, a board's name quoted in every line of words, a name planted in any step of dk status and the gallery, a planted row) → scratch → bundle (its report, a page's hidden characters escaped in it; page, zip and published file against a stored 0.19.3 sample) → share --zip, --pages and --lan by typed path, docroot-relative path and URL, --lan refused where a newer server stays on loopback, share --version N as a zip and on the pages branch (a slug or a path; a bad, missing or symlinked version refused) → the builders' temp file → export (no-browser path) → status → notes (escaping, lease, print before mark, 20 posts racing three readers and three repliers, a pick as one JSON line announced once, one parse for --shot, a stand-in browser that fails, answers late or never answers, then a real one: the outline's pixels, a page that works against it, the selector as data, the time limit, a start 11 s late) → serve --open (a stub opener: once per start and per explicit --open, never a planted .preview.url, never with CI set, no display, or unasked; an opener that lives on keeps no verb waiting).
+# Drives every dk.sh verb against a temp Vite React project: system → check → slides → board → decision (posted through the server's loopback route; one escaped JSON line, 20 posts racing --consume, --board, a consume that leaves another board's pick, or a confirmed one under an unconfirmed row, unread, a pick filed under its own board, an unconfirmed one only where that file is, a board's name quoted in every line of words, a name planted in any step of dk status and the gallery, a planted row) → scratch → bundle (its report, a page's hidden characters escaped in it; a second bundle of the same bytes says unchanged and adds no workshop row; page, zip and published file against a stored 0.19.3 sample) → share --zip, --pages (a stale publish exits 4) and --lan by typed path, docroot-relative path and URL, --lan refused where a newer server stays on loopback, share --version N as a zip and on the pages branch (a slug or a path; a bad, missing or symlinked version refused) → the builders' temp file → export (no-browser path) → status → notes (escaping, lease, print before mark, 20 posts racing three readers and three repliers, a pick as one JSON line announced once, one parse for --shot, a stand-in browser that fails, answers late or never answers, then a real one: the outline's pixels, a page that works against it, the selector as data, the time limit, a start 11 s late) → serve --open (a stub opener: once per start and per explicit --open, never a planted .preview.url, never with CI set, no display, or unasked; an opener that lives on keeps no verb waiting).
 # Asserts workshop.json keys, usage.jsonl lines, the URL never being a literal port, DECISIONS.md, that dk.sh, the README and the three skills that read a pick say what one is, that the three that read notes say what their anchor and context are, the artifact skill's update loop, versions, restore and snapshot sentences, and that the README and rationale/design-kit-threat-model.md name their limits, the latter no row without a word here (the words, not whether they are true nor what a session does with them; an installed copy has no rationale/ and prints SKIP). Without a browser --shot's PNG cases print SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
 set -euo pipefail
 unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR DESIGN_KIT_OPEN DESIGN_KIT_OPENER   # a live session exports the first; the state root would resolve there
@@ -157,6 +157,10 @@ dk scratch --verify >/dev/null || { echo "FAIL: verify after a subdirectory clea
 out="$(dk bundle page.html --name pg 2>/dev/null)"
 case "$out" in *"artifact=.cc-artifacts/design-kit/artifacts/pg.html v1"*"url=http://127.0.0.1:$port/artifacts/pg.html"*) ;; *) echo "FAIL: bundle: $out"; exit 1 ;; esac
 case "$out" in *"unresolved-link: about.html"*) ;; *) echo "FAIL: unresolved-link: printed: $out"; exit 1 ;; esac
+out="$(dk bundle page.html --name pg 2>/dev/null)"
+grep -qxF "artifact=.cc-artifacts/design-kit/artifacts/pg.html v1 unchanged" <<<"$out" && python3 -I -c 'import json, sys; a = json.load(open(sys.argv[1]))["artifacts"]; assert [(x["slug"], x["version"]) for x in a if x.get("slug") == "pg"] == [("pg", 1)], a' .cc-artifacts/design-kit/workshop.json \
+  || { echo "FAIL: a second dk bundle of the same bytes should print unchanged and add no workshop row: $out"; exit 1; }
+echo "ok: dk bundle says unchanged and adds no workshop row"
 z="$(dk share .cc-artifacts/design-kit/artifacts/pg.html --zip)"; [ -f .cc-artifacts/design-kit/artifacts/pg.zip ] || { echo "FAIL: share zip: $z"; exit 1; }
 # a docroot path holding a space: each field the bundler reports is kept whole
 sp="$tmp/dk space"; set +e; out="$(DESIGN_KIT_IGNORE=off DESIGN_KIT_DIR="$sp" DESIGN_KIT_PORT="$(python3 -I -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')" dk bundle page.html --name sp 2>&1)"; rc=$?; set -e
@@ -670,13 +674,15 @@ pl="$(mktemp -d)"; ( trap 'cd /; bash "$here/preview.sh" --docroot "$pl/.cc-arti
 step = lambda k: (ws.get(k) or [None])[-1] if k == "artifacts" else ws.get(k)
 assert isinstance(ws, dict) and all(ws.get(k) == v for k, v in json.loads(sys.argv[2]).items()), ws
 assert all(isinstance(step(k), dict) and step(k).get(f) == v for k, fields in own.items() for f, v in fields.items()), ws' "$ws" "$1" "$2" 2>/dev/null; }
+  pv=0
   for shape in '[]' '"x"' '{"brief":"b","system":"s","board":"x","scratch":5,"artifacts":{"a":1},"deck":[1]}' '{"brief":"b","artifacts":["x",3]}' "$nested_past_parser"; do
     case "$shape" in '{'*) left='{"brief":"b"}' ;; *) left='{}' ;; esac
     for verb in "decision --latest --consume" "scratch --cleanup" "bundle $pl/p.html --name pw" "board $tmp/spec.json"; do
       case "$verb" in
         decision*) own='{"board":{"file":".cc-artifacts/design-kit/boards/real.html","picked":3,"confirmed":true}}' ;;
         scratch*) own='{"scratch":{"kept":false}}' ;;
-        bundle*) own='{"artifacts":{"slug":"pw"}}' ;;
+        # new bytes each time: a bundle of the same bytes cuts no version and writes no step
+        bundle*) own='{"artifacts":{"slug":"pw"}}'; pv=$((pv + 1)); printf '<!doctype html><title>P</title><p>p%d</p>' "$pv" > "$pl/p.html" ;;
         board*) own='{"board":{"picked":null,"spec":"'"$tmp"'/spec.json"}}' ;;
       esac
       plant '{"v":2,"ts":"t","board":"real.html","picked":3,"consumed":false}'; printf '%s' "$shape" > "$ws"
@@ -809,6 +815,13 @@ git init -q --bare pages.git; git remote add origin "$tmp/pages.git"
 dk share "$art.html" --pages --push >/dev/null 2>&1 || { echo "FAIL: dk share --pages --push exited non-zero"; exit 1; }
 git fetch -q origin design-kit-pages; git show FETCH_HEAD:artifacts/sample.html > published.html
 same published.html || { echo "FAIL: the published file differs from the 0.19.3 sample"; exit 1; }
+# another clone pushes other bytes as artifacts/sample.html: the publisher's stale refusal, exit 4, reaches dk share's caller
+git clone -q --branch design-kit-pages "$tmp/pages.git" "$tmp/theirs"
+printf '<!doctype html><html><head><title>Theirs</title></head><body>from another clone</body></html>\n' > "$tmp/theirs/artifacts/sample.html"
+git -C "$tmp/theirs" -c user.name=o -c user.email=o@x commit -qam theirs && git -C "$tmp/theirs" push -q origin HEAD:design-kit-pages
+set +e; out="$(dk share "$art.html" --pages 2>&1)"; rc=$?; set -e
+[ "$rc" = 4 ] && grep -qF "another publish changed it" <<<"$out" || { echo "FAIL: dk share --pages of a stale publish should exit 4, as the publisher does (rc=$rc): $out"; exit 1; }
+echo "ok: dk share passes the publisher's exit code through"
 # dk share --version N exports version N read from disk: its own zip, or artifacts/<slug>-vN.html beside the live page
 for b in one two; do
   printf '<!doctype html><html><head><title>shared</title></head><body><h1>%s</h1></body></html>\n' "$b" > shared.html

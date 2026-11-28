@@ -48,8 +48,8 @@ at its own path, `/artifacts/x.html`, in the viewer (next section).
 **The gallery.** A save refreshes only that page's card; the gallery reloads whole when a page is
 added, removed or retitled. Its filter narrows the cards by title and path and stays in the
 address as `#q=…`. On this machine it also links the other projects' running servers by folder
-name, read from `servers.json` in the user's cache (`$XDG_CACHE_HOME/design-kit/`, else
-`~/.cache/design-kit/`), where each server adds itself at start and removes itself at exit; over
+name, read from `servers.json` in the user's cache (`$XDG_CACHE_HOME/design-kit/` when that
+variable is an absolute path, else `~/.cache/design-kit/`), where each server adds itself at start and removes itself at exit; over
 the LAN it lists none, and a cache folder it cannot write is said once there. `dk serve --open`
 opens the gallery, and `DESIGN_KIT_OPEN=1` opens it once per server start by any verb, `dk check`
 included, with the program `DESIGN_KIT_OPENER` names, else `xdg-open` or `open`; neither opens
@@ -399,7 +399,7 @@ its preview URL. With no page, `dk check` is still the one-line design-system ch
 flag it renders 390, 768 and 1280 px light and 390 and 1280 px dark, labelled `390`, `768`,
 `1280`, `390-dark` and `1280-dark`; `--themes light,dark` renders every width in both,
 `--widths` alone renders light, a board renders light unless `--themes` asks, and more than 6
-renders is refused.
+renders (widths × themes) is refused; a board renders each artboard instead.
 
 `scripts/render-check.py` drives the browser over its DevTools pipe (python3 stdlib, as
 `dk snapshot --storage-state` does), because the browser's own `--screenshot` never lays a
@@ -417,8 +417,8 @@ only as root or with `DESIGN_KIT_BROWSER_NO_SANDBOX=1`, said on stderr), uses a 
 profile, a dead proxy that wins over any proxy in the environment, no name resolution, no
 WebRTC UDP past that proxy, and refuses downloads, so a check sends nothing off the
 machine; a dialog the page opens is accepted. A run stops at 60 s, every wait included; a
-page that hangs is reported once and its other widths are skipped. A plain page takes under
-a second for three widths.
+page that hangs is reported once and its other widths are skipped. A plain page takes about a
+second for the default five renders (0.82 to 0.98 s, `dk check` whole, five runs on 2026-11-28).
 
 | Check | Ids | Reports | Threshold |
 | --- | --- | --- | --- |
@@ -665,8 +665,8 @@ changed, so five edits in a turn are one version, and a bundle equal to the newe
 none (`unchanged`). A file written through Bash does not rebuild: run `dk bundle`, which cuts a
 version at once. A source that fails to bundle keeps the old page and tells the session in one
 line. The rebuild is the PostToolUse hook `hooks/auto-bundle.sh`, the cut the Stop hook
-`hooks/version-cut.sh`; the plugin option `cc_design_kit_auto_bundle` (variable
-`CC_DESIGN_KIT_AUTO_BUNDLE`) turns both hooks off.
+`hooks/version-cut.sh`; the plugin option `cc_design_kit_auto_bundle` off, or
+`CC_DESIGN_KIT_AUTO_BUNDLE=off`, turns both hooks off, and an edit then needs `dk bundle`.
 
 **Versions.** The viewer's Versions panel lists the newest 20 (version, local time, size), older
 ones paged; a version opens read-only at the page's address with `?v=N`, on this machine and on
@@ -674,7 +674,9 @@ the LAN with the key. Restore, in the Versions panel on this machine only, or
 `dk restore <slug> <N>`, writes version M+1 from N's bundle and puts N's source back, the source
 it replaces kept under `.versions/<slug>/`; a version with no source copy (a source over 10 MB,
 outside `.src/<slug>/`, or made before 0.21.0) restores the bundle only and says so, and the
-session's next prompt is told once. Nothing is pruned. `dk share <slug> --version N --zip` writes
+session's next prompt is told once: to re-read the source, or, after a bundle-only restore, that
+`.src/<slug>/` still holds the newer source, which an edit would put over the restored page, and
+to ask before editing (`CC_REMIND=off` or `CC_DESIGN_KIT_PICK=off` silences it). Nothing is pruned. `dk share <slug> --version N --zip` writes
 `<slug>-vN.zip`, and `--version N --pages` publishes `artifacts/<slug>-vN.html` beside the live
 page; `dk share --pages` refuses (exit 4, "another publish changed it") when the branch's copy is
 not the one this project last published, unless `--force`, which overwrites that other publish
@@ -687,8 +689,9 @@ yes, never enables Pages, never force-pushes), or a zip. There is no other netwo
 What has teeth: the bundler's inlining, UTF-8 refusal, stamp, version ledger, network and
 unresolved-link reports, the publisher's worktree isolation and stale-publish refusal
 (`scripts/__tests__/artifact-*.test.sh`), the edit rebuild and the end-of-turn cut
-(`auto-bundle.test.sh`), and the Versions panel and restore (`serve.test.sh`, `viewer.test.sh`,
-`dk.test.sh`) are **gates**. Page quality is **agent-graded**. Notes on the
+(`auto-bundle.test.sh`), the Versions panel and restore (`serve.test.sh`, `viewer.test.sh`,
+`dk.test.sh`), and the restore notice (`restore-notice.test.sh`) are **gates**. Page quality, and
+what a session does with the notice, are **agent-graded**. Notes on the
 served page: see "Notes on any page". A shared copy has no viewer, no sandbox and no policy: see
 "What a page can and cannot do". Not here: refresh from live data, runtime asset loads (a page
 that fetches assets from JavaScript keeps those references unreported), `srcset` rewriting.
