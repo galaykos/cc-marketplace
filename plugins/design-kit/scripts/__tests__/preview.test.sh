@@ -261,11 +261,12 @@ replaced() { local new; new="$(pid_of "$1")"
 outdate() { launch "$tmp/p5" --stop; rm -f "$tmp/p5/.preview.port"; older "$tmp/p5" "$own" "$@"; }
 # stale <what> <record>: PID in the record is the running server's
 stale() { c="$1 is replaced on its port"; outdate; [ -z "$2" ] || printf '%s\n' "${2//PID/$oldpid}" > "$tmp/p5/.preview.ver"
-  launch "$tmp/p5"; replaced "$tmp/p5" "$own" 127.0.0.1; case "$out" in *"not used"*) fail "$c: no port was asked for: $out" ;; esac; }
+  launch "$tmp/p5"; replaced "$tmp/p5" "$own" 127.0.0.1; case "$out" in *"not used"*) fail "$c: no port was asked for: $out" ;; esac; echo "ok: $c"; }
 mkdir -p "$tmp/p5"; echo '<h1>p5</h1>' > "$tmp/p5/index.html"; own="$(free_port)"; other="$(free_port)"
 stale "a server with no version record" ""
 stale "a server of a lower version" "PID $(( version - 1 ))"
 stale "a 0.20.1 server (version 3)" "PID 3"
+stale "a 0.20.2 server (version 4)" "PID 4"
 stale "version record for another pid is ignored and the server" "1PID $version"
 stale "a server whose version record is no number" "PID ${version}x"
 stale "a server whose version record is past any integer" "PID 99999999999999999999"
