@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files; an index page is named after its folder, and a slug whose ledger names another source warns; a bundle equal to the newest but for its stamps adds none and puts back a missing or stale artifact and ledger entry; a bundle from artifacts/.src/<slug>/ keeps that folder as vN.src/ within DESIGN_KIT_SRC_CAP, links as links, none from elsewhere, a size walk that fails a copy warning; a folder's entry is index.html, else its only .html or .md.
+# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a bundle started while a restore has .src/<slug>/ moved aside, or whose slug changes under the lock, waits on that slug's lock and reads its source then; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files; an index page is named after its folder, and a slug whose ledger names another source warns; a bundle equal to the newest but for its stamps adds none and puts back a missing or stale artifact and ledger entry; a bundle from artifacts/.src/<slug>/ keeps that folder as vN.src/ within DESIGN_KIT_SRC_CAP, links as links, none from elsewhere, a size walk that fails a copy warning; a folder's entry is index.html, else its only .html or .md.
 # NOT PROVEN here: that dk bundle prints the report (dk.test.sh).
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -142,11 +142,11 @@ echo "ok: a page title never sets or changes a slug"
 # two bundles of one slug at once: each waits for the slug's lock, reads its source once it holds it, and takes its own number
 r="$tmp/race"; mkdir -p "$r"; printf '<html><head></head><body>one</body></html>' > "$r/a.html"; cp "$r/a.html" "$r/b.html"
 $b "$r/a.html" --name race --out-dir "$r/out" >/dev/null
-hold() { # hold <seconds>: takes the slug's lock in another process and keeps it that long
+hold() { # hold <seconds> [lock file]: takes the slug's lock, race's unless named, in another process and keeps it that long
   rm -f "$r/held"
   python3 -I -c 'import fcntl, os, sys, time
 fd = os.open(sys.argv[1], os.O_RDWR | os.O_CREAT, 0o600); fcntl.flock(fd, fcntl.LOCK_EX)
-open(sys.argv[2], "w").close(); time.sleep(float(sys.argv[3]))' "$r/out/.versions/race.lock" "$r/held" "$1" &
+open(sys.argv[2], "w").close(); time.sleep(float(sys.argv[3]))' "${2:-$r/out/.versions/race.lock}" "$r/held" "$1" &
   hp=$!
   for _ in $(seq 50); do [ -e "$r/held" ] && return 0; sleep 0.1; done
   echo "FAIL: the test could not take the slug's lock"; exit 1
@@ -176,6 +176,38 @@ kill "$hp" 2>/dev/null || true; wait "$hp" 2>/dev/null || true
 case "$o" in *"another bundle or restore of race is running"*) ;; *) echo "FAIL: a busy lock should be named: $o"; exit 1 ;; esac
 [ "$(cat "$r/out/race.versions.json")" = "$before" ] && [ ! -e "$r/out/.versions/race/v4.html" ] || { echo "FAIL: a bundle that could not take the lock wrote"; exit 1; }
 echo "ok: a bundle that cannot take the slug's lock in time writes nothing"
+
+# a bundle started while a restore holds the slug's lock with .src/<slug>/ moved aside waits for the lock and reads the folder put back
+if [ -r /proc/self/fd ]; then
+  waits() { # waits <pid> <lock file name>: until that bundle has the lock file open, so waits on it, or has exited
+    for _ in $(seq 100); do kill -0 "$1" 2>/dev/null && ! ls -l "/proc/$1/fd" 2>/dev/null | grep -qF "/$2" || return 0; sleep 0.1; done
+  }
+  q="$tmp/wait/out"; mkdir -p "$q/.src/back" "$q/.versions"; printf '<html><head></head><body>put back</body></html>' > "$q/.src/back/index.html"
+  hold 60 "$q/.versions/back.lock"; mv "$q/.src/back" "$tmp/wait/aside"
+  $b "$q/.src/back" --out-dir "$q" > "$tmp/wait.out" 2>&1 & wp=$!
+  waits "$wp" back.lock
+  mv "$tmp/wait/aside" "$q/.src/back"; kill "$hp"; wait "$hp" 2>/dev/null || true
+  wait "$wp" || { echo "FAIL: a bundle that looked while the source was moved aside under the lock should wait and exit 0: $(cat "$tmp/wait.out")"; exit 1; }
+  python3 -I - "$q" <<'PY' || { echo "FAIL: the bundle that waited should cut v1 from the source put back, with its copy"; exit 1; }
+import json, os, sys
+out = sys.argv[1]; d = json.load(open(os.path.join(out, "back.versions.json")))
+assert [(e["v"], e["source"]) for e in d["versions"]] == [(1, True)], d
+assert "put back" in open(os.path.join(out, ".versions", "back", "v1.html")).read()
+PY
+  echo "ok: a bundle that waits on a restore finds the source the restore put back"
+  # the folder's page changed while the bundle waited on its slug's lock: it lets that lock go and waits on the new slug's
+  p="$tmp/retake/out"; mkdir -p "$p/.src/deck" "$p/.versions"; printf '<p>page</p>' > "$p/.src/deck/page.html"
+  hold 60 "$p/.versions/page.lock"; ha=$hp
+  $b "$p/.src/deck" --out-dir "$p" > "$tmp/retake.out" 2>&1 & wp=$!
+  waits "$wp" page.lock
+  printf '<p>index</p>' > "$p/.src/deck/index.html"; hold 60 "$p/.versions/deck.lock"; hb=$hp
+  kill "$ha"; wait "$ha" 2>/dev/null || true
+  waits "$wp" deck.lock
+  kill -0 "$wp" 2>/dev/null && [ ! -e "$p/deck.html" ] || { echo "FAIL: a bundle whose slug changed under the lock should wait on the new slug's lock: $(cat "$tmp/retake.out")"; exit 1; }
+  printf '<p>read under the lock</p>' > "$p/.src/deck/index.html"; kill "$hb"; wait "$hb" 2>/dev/null || true
+  wait "$wp" && grep -q '<p>read under the lock</p>' "$p/deck.html" && [ ! -e "$p/page.html" ] || { echo "FAIL: a bundle whose slug changed under the lock should read the page once it holds the new slug's lock: $(cat "$tmp/retake.out")"; exit 1; }
+  echo "ok: a bundle whose slug changes under the lock takes the new slug's lock before it reads"
+else echo "SKIP: no /proc — a bundle waiting on the lock cannot be seen, so the wait under a restore is not exercised"; fi
 
 # numbering goes on above the ledger's highest and the highest vN.html on disk, and never rewrites a version file
 n="$tmp/num"; mkdir -p "$n/out/.versions/gap"; printf '<p>seven</p>' > "$n/out/.versions/gap/v7.html"

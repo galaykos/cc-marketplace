@@ -9,7 +9,7 @@ export XDG_CACHE_HOME="$tmp/.cache"
 port=$(( 20000 + RANDOM % 10000 ))
 mkdir -p "$tmp/decks"
 printf '<!doctype html><html><head><title>Deck A</title></head><body><h1>a</h1></body></html>' > "$tmp/decks/a.html"
-unset DESIGN_KIT_LOCK_WAIT DESIGN_KIT_RESTORE_FAIL_AT
+unset DESIGN_KIT_LOCK_WAIT DESIGN_KIT_RESTORE_FAIL_AT DESIGN_KIT_OPEN DESIGN_KIT_OPENER
 bash "$here/preview.sh" --docroot "$tmp" --port "$port" >/dev/null
 sleep 0.4
 gal="$(curl -s "http://127.0.0.1:$port/")"

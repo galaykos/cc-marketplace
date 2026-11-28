@@ -5,7 +5,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 export TMPDIR="$tmp" PYTHONDONTWRITEBYTECODE=1 XDG_CACHE_HOME="$tmp/.cache"
-unset DESIGN_KIT_PORT
+unset DESIGN_KIT_PORT DESIGN_KIT_OPEN DESIGN_KIT_OPENER
 
 rc=0
 python3 - "$here" "$tmp/dk" <<'PY' || rc=$?
@@ -1320,9 +1320,7 @@ def once(b):
         time.sleep(ACTS)
         press(tab, SEND)
         eq("with no server, the reason and Send again", lambda: [tab.wait(again_there), tab.evaluate(PARTS)][1][1:3], [["p", "The preview server did not answer"], ["button", "Send again"]])
-        server.start()
-        tab.wait(STRIPS + ".length === 1", 12)
-        f = tab.frame()
+        f = reframed(tab, server.start)
         time.sleep(ACTS)
         press(tab, SEND)
         eq("which sends it once there is one", lambda: [tab.wait(GONE), numbers()][1], [1])

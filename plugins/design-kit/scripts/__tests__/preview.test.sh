@@ -3,7 +3,7 @@
 # state files gone after a self-exit, kept when they name another server, the servers.json entry (XDG_CACHE_HOME) at start, --stop and a self-exit, dk status on a dead server, the LAN and idle limits (DESIGN_KIT_LAN_MINUTES, DESIGN_KIT_IDLE_MINUTES in both modes, 0 = off; 403s do not count, an open stream of the gallery or of a page does).
 # Misses: whether a browser tab's stream really holds the server open; the LAN half skips with no network address; two launches that both find nothing recorded.
 set -euo pipefail
-unset DESIGN_KIT_PORT DESIGN_KIT_PORT_LAST
+unset DESIGN_KIT_PORT DESIGN_KIT_PORT_LAST DESIGN_KIT_OPEN DESIGN_KIT_OPENER
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; extra=""; trap 'kill $extra 2>/dev/null || true; bash "$here/preview.sh" --docroot "$tmp" --stop >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 export XDG_CACHE_HOME="$tmp/.cache"

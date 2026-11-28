@@ -3,7 +3,7 @@
 # Misses: that a shot looks right; a change of part of a page (the fixtures are 4x4 colour fields, 0 or 100%); a state file Playwright saved (hand-written here); without a browser the shoots, and it says so; the two dead-URL picks ($port_dead, $port_free) trust bind-then-close.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/snapshot.test.sh
 set -euo pipefail
-unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR   # a live session exports the first
+unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR DESIGN_KIT_OPEN DESIGN_KIT_OPENER   # a live session exports the first
 here="$(cd "$(dirname "$0")/.." && pwd)"
 snap="$here/snapshot.sh"
 tmp="$(mktemp -d)"

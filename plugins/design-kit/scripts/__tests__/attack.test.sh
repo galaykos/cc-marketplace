@@ -5,7 +5,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 export TMPDIR="$tmp" PYTHONDONTWRITEBYTECODE=1 XDG_CACHE_HOME="$tmp/.cache"
-unset DESIGN_KIT_PORT
+unset DESIGN_KIT_PORT DESIGN_KIT_OPEN DESIGN_KIT_OPENER
 
 rc=0
 python3 - "$here" "$tmp" <<'PY' || rc=$?
