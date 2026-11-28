@@ -162,7 +162,7 @@ case "$idx" in *'"path": "decks/a.html"'*) ;; *) echo "FAIL: _index.json: $idx";
 # /_events says reload at a page added, removed or retitled, else a card line for each page that moved; with ?page= reload at a change of that page or of a file in its own folder alone, and gone when its file is deleted
 python3 - "$here" "$tmp" "$port" <<'PY' || exit 1
 import http.client, importlib.util, json, os, sys, threading, time
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 here, root, port = sys.argv[1], sys.argv[2], int(sys.argv[3])
 spec = importlib.util.spec_from_file_location("dkserve", here + "/serve.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 said, failed = {}, []
@@ -299,6 +299,16 @@ m.page_state(root, "decks/a.html"); m.page_state(root, "reviews/r.html")
 eq("a page with no folder of its own walks nothing", walked, [])
 m.page_state(root, "motion/x/index.html")
 eq("a page with one walks that folder alone", [p for p in walked if not p.startswith("motion/x/")], ["motion/x"])
+odd = "decks/ev\ndata: reload %25.html"
+put(odd, "<p>1</p>")
+heard(None, more=TWO_POLLS)
+put(odd, "<p>2</p>")
+time.sleep(TWO_POLLS + 0.5)
+lines = said[None][:]
+claim = "a file name holding a line break is one percent-encoded card line on the gallery's stream"
+eq(claim, [(line.startswith("card "), "\n" in line, unquote(line[5:])) for line in lines], [(True, False, odd)])
+if claim not in failed: print("ok: " + claim, flush=True)
+os.unlink(os.path.join(root, odd))
 sys.exit(1 if failed else 0)
 PY
 rm -rf "$tmp/motion" "$tmp/decks/ino.html" "$tmp/decks/size.html" "$tmp/decks/time.html"

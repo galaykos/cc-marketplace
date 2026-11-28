@@ -1263,10 +1263,10 @@ for row in threats + residuals:
     if standing == "gate" and not named or [n for n in named if not os.path.isfile(os.path.join(sys.argv[2], n))]: bad.append("FAIL: each gate row names a harness that is there: %s" % row)
 THREATS = """plants a pick|steals your press|reads or rewrites another page|to another machine over http|gets a host approved|another website reads|another device on the network|takes the tab|goes fullscreen
 forges or floods|svg, xhtml or xml|leaves a service worker|out of the folder|older page or server left|board file name|status step|checked or shot|posts fill the disk|malware that runs as you|gallery thumbnail
-reads the versions list|a version's address|opened read-only|restores a version|forges the snapshot answer|snapshot or its sessionstorage|a source copy|the source it replaces|a row planted in the restore record|moved-aside ledger|publish record|list of running servers|edit outside|changed-slug mark|end-of-turn cut"""
+reads the versions list|a version's address|opened read-only|restores a version|forges the snapshot answer|snapshot or its sessionstorage|a source copy|the source it replaces|a row planted in the restore record|moved-aside ledger|publish record|list of running servers|edit outside|changed-slug mark|end-of-turn cut|forges a gallery event"""
 RESIDUALS = """preconnect, webrtc or dns|blocked navigation opens|an approved host|private address|ctrl, shift or middle click|in firefox|keyboard focus|a motion or film recording|any page may start a download|inside its own area|text edits|everything else you confirm|static=1|under dk check|print in the browser's menu|fullscreen
 its own pick strip|another port|0.19.3 session|service worker|dk export|never stops computing|dialog after dialog|1.5 s late|floods the viewer|whoever holds a content url|hard link|swapped|planted on disk|tab reload|last 50 rows|unlocked|50 ms|two launches|plain http|do not travel|focuses an element on hover|its own global
-never pruned|no publish record yet"""
+never pruned|no publish record yet|never returns"""
 for name, rows, words in (("threat", threats, re.split("[|\n]", THREATS)), ("residual", residuals, re.split("[|\n]", RESIDUALS))):
     missing = [w for w in words if sum(w in flat(row[0]) for row in rows) != 1]
     unnamed = [row[0] for row in rows if not any(w in flat(row[0]) for w in words)]
@@ -1276,7 +1276,11 @@ for name, rows, words in (("threat", threats, re.split("[|\n]", THREATS)), ("res
 SUBJECTS = ({"plants a pick": "/_decision", "steals your press": r"\b600 ms\b", "reads or rewrites another page": "another page", "to another machine over http": "second server",
              "gets a host approved": r"X-Design-Kit-Allow|set_allow\(", "another website reads": "Origin: ", "another device on the network": r"(?<![\w-])--lan\b", "takes the tab": "navigat", "goes fullscreen": "fullscreen",
              "forges or floods": "forge", "svg, xhtml or xml": "svg", "leaves a service worker": "service.?worker", "out of the folder": "symlink", "older page or server left": "v:2",
-             "board file name": "board", "status step": "dk status", "checked or shot": "dk check|--shot", "posts fill the disk": r"\b507\b", "gallery thumbnail": "thumbnail", "edit outside": r"\.src\b", "changed-slug mark": r"\.changed\b", "end-of-turn cut": "version-cut"},
+             "board file name": "board", "status step": "dk status", "checked or shot": "dk check|--shot", "posts fill the disk": r"\b507\b", "gallery thumbnail": "thumbnail", "edit outside": r"\.src\b", "changed-slug mark": r"\.changed\b", "end-of-turn cut": "version-cut",
+             "reads the versions list": r"/_versions\.json", "a version's address": r"\?v=", "restores a version": "/_restore", "forges the snapshot answer": "snapshot", "snapshot or its sessionstorage": "sessionStorage",
+             "a source copy": r"\.src/", "the source it replaces": "replaced-", "a row planted in the restore record": r"restores\.jsonl", "moved-aside ledger": r"versions\.json\.bad", "publish record": "--force",
+             "list of running servers": r"servers\.json", "forges a gallery event": r"""data: card|["']card """,
+             "opened read-only": r"(?<![\w-])version=[0-9]|\?v=[0-9]"},  # not data-v: under re.I it matches the data-version that serve.test.sh and every viewer document carry
             {"any page may start a download": "download", "keyboard focus": "focus", "whoever holds a content url": "/_c/", "planted on disk": "v:2", "1.5 s late": r"1\.5 s",
              "fullscreen": "fullscreen", "another port": "moved from port", "50 ms": "50 ms"})
 def misnamed(rows, subjects):
@@ -1297,6 +1301,17 @@ for rows, subjects in zip((threats, residuals), SUBJECTS):
     bad.extend(misnamed(rows, subjects))
 if not misnamed([["Another device on the network reads without the key.", "", "", "gate: frame.test.sh"]], SUBJECTS[0]):
     bad.append("FAIL: the subject check takes frame.test.sh, which never opens the network, as the gate of the LAN row")
+restore = next((k for k, s in SUBJECTS[0].items() if s == "/_restore"), None)
+if restore is None or not misnamed([[restore + ".", "", "", "gate: frame.test.sh"]], SUBJECTS[0]):
+    bad.append("FAIL: the subject check takes frame.test.sh, which never posts a restore, as the gate of the restore row")
+if re.search(SUBJECTS[0].get("opened read-only", "data-v"), '<body data-version="5">', re.I):
+    bad.append("FAIL: the read-only row's subject matches data-version, so any viewer harness passes it")
+ADDED = (r"/_versions\.json", r"\?v=", r"(?<![\w-])version=[0-9]|\?v=[0-9]", "/_restore", "snapshot", "sessionStorage", r"\.src/", "replaced-", r"restores\.jsonl", r"versions\.json\.bad", "--force", r"servers\.json",
+         r"\.src\b", r"\.changed\b", "version-cut", r"""data: card|["']card """)
+gated = [subjects[k] for rows, subjects in zip((threats, residuals), SUBJECTS) for row in rows if row[-1].partition(":")[0] == "gate" for k in subjects if k in flat(row[0])]
+off = [s for s in ADDED if gated.count(s) != 1]
+if off: bad.append("FAIL: each route, message, stored file, capability and hook of 0.21.0 has one gate row: not %s" % "; ".join(off))
+else: print("ok: threat model gates each entry point 0.21.0 added")
 print("\n".join(bad) or "ok: threat model names every residual")
 sys.exit(1 if bad else 0)
 PY
