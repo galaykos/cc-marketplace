@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Drives artifact-publish.sh against a bare remote: without --push nothing reaches
-# the remote; with --push the orphan branch carries artifacts/<slug>.html and an
-# index.html listing it; a second artifact joins the index; --version N beside the live artifact; a missing,
-# empty, zero, non-numeric or symlinked version refused; the publish record: a stale branch file refused unless --force, recorded only after a push that succeeded, a note with no record; a link on the branch replaced, never followed; the source repo's branch, HEAD and working tree are untouched throughout; no attribution trailer.
+# Drives artifact-publish.sh against a bare remote: dry run vs --push, the orphan branch and its index, --version N and its refusals (no such version, a name another artifact holds), the publish record (a stale branch file refused unless --force, committed blobs compared under core.autocrlf, recorded only after a push that succeeded), a link on the branch replaced, never followed; the source repo untouched; no attribution trailer.
+# Misses: the github.com and gitlab.com URLs it prints, a remote over the network, two publishes of one slug at once, a .gitattributes filter on the pages branch.
+# Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/artifact-publish.test.sh
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -102,6 +101,23 @@ out="$(pub "$A/early.html" --push)"
 printf '%s\n' "$out" | grep -q '^artifact-publish: note:' || { echo "FAIL: no record and a file on the branch should print a note: $out"; exit 1; }
 [ "$(recsha early)" = "$(sha "$A/early.html")" ] || { echo "FAIL: a first publish over a file on the branch should record the bytes it pushed"; exit 1; }
 echo "ok: a stale pages publish is refused unless --force, and recorded only after a push that succeeded"
+git config core.autocrlf true
+bundle crlf "$(printf 'line one\nline two')"
+pub "$A/crlf.html" --push >/dev/null 2>&1
+set +e; out="$(pub "$A/crlf.html" --push 2>&1)"; rc=$?; set -e
+git config --unset core.autocrlf
+[ "$rc" = 0 ] && case "$out" in *refused*) false ;; esac || { echo "FAIL: republishing an unchanged page under core.autocrlf should not be stale (rc=$rc): $out"; exit 1; }
+echo "ok: an unchanged page is not stale under line-ending conversion"
+bundle landing-v2 'another landing'
+pub "$A/landing-v2.html" --push >/dev/null
+bundle landing 'landing, v1'; bundle landing 'landing, v2'
+git fetch -q origin design-kit-pages; held="$(git rev-parse FETCH_HEAD:artifacts/landing-v2.html)"
+set +e; err="$(pub "$A/landing.html" --version 2 --push 2>&1)"; rc=$?; set -e
+[ "$rc" = 2 ] && [ "$err" = "artifact-publish: landing-v2 is also the name of another artifact, not version 2 of landing; nothing was written" ] \
+  || { echo "FAIL: a version publish under another artifact's name should exit 2 naming both (rc=$rc): $err"; exit 1; }
+git fetch -q origin design-kit-pages
+[ "$(git rev-parse FETCH_HEAD:artifacts/landing-v2.html)" = "$held" ] || { echo "FAIL: a refused version publish changed the branch's artifacts/landing-v2.html"; exit 1; }
+echo "ok: a version publish never takes another artifact's name"
 
 # a symbolic link on the pages branch is replaced, never followed: not the page, index.html, .nojekyll, nor artifacts/ itself; a linked artifacts/*.html stays out of index.html
 o="$tmp/outside"; mkdir -p "$o/dir"; printf 'keep' > "$o/victim.html"; printf 'keepidx' > "$o/idx.html"; printf '<title>SECRET</title>' > "$o/secret.html"

@@ -1258,6 +1258,23 @@ Spec rows 21 (a stale publish is refused unless `--force`, accepted default 2026
 
 Until 0.21.0 the `cp` (line 67 at dd0286a0), the index redirect and the `touch` wrote through a symbolic link the fetched branch held, and `title_of` read a linked page's title into the pushed index, so whoever could push the pages branch could make a publish overwrite a file of the user's. The owner chose to fix it here ("all a", 2026-11-27, spec row 49). A link at the four paths the script writes (`artifacts/`, the page, `index.html`, `.nojekyll`) is removed, `artifacts/` first, and a plain file or folder written in its place, with a note; other links are kept and never read, so a linked `artifacts/*.html` is left out of the index.
 
+### 0.21.0, 2026-11-28 — committed blobs, and a version name another artifact holds
+
+Milestone F review. The stale check hashed the checked-out `artifacts/<slug>.html` while the record held the hash of the bytes copied in before `git add`, so with `core.autocrlf=true` (Git for Windows' default) an unchanged page came back with CRLF, was refused as stale, and `--force` recorded the pre-add hash again. Both sides now hash a committed blob: the branch's from the scratch worktree's HEAD before the commit (the fetched commit; `FETCH_HEAD` is per worktree and does not resolve there), the record's from HEAD after it. A version publish of S writes `artifacts/S-vN.html`, the live name of an artifact whose slug is S-vN (slugify emits `landing-v2`), and skipped the stale check, so it overwrote that artifact on the branch, whose next publish was then refused as stale; `dk share --version N --zip` overwrote its `S-vN.zip` the same way. Spec decision 47 keeps the names, so both exit 2 when `S-vN.versions.json` or `S-vN.html` sits in the artifacts folder, before any worktree or file is made. Residual: a branch `S-vN.html` that no local artifact names (another clone's) is still replaced.
+
+## plugins/design-kit/scripts/__tests__/artifact-publish.test.sh
+
+### Header, moved 2026-11-28 (0.21.0)
+
+Moved verbatim from lines 2-5, with only each comment's `# ` leader removed, when the milestone F review cut the header to what it catches and misses and a pointer.
+
+```text
+Drives artifact-publish.sh against a bare remote: without --push nothing reaches
+the remote; with --push the orphan branch carries artifacts/<slug>.html and an
+index.html listing it; a second artifact joins the index; --version N beside the live artifact; a missing,
+empty, zero, non-numeric or symlinked version refused; the publish record: a stale branch file refused unless --force, recorded only after a push that succeeded, a note with no record; a link on the branch replaced, never followed; the source repo's branch, HEAD and working tree are untouched throughout; no attribution trailer.
+```
+
 ## plugins/design-kit/scripts/artifact-bundle.py
 
 Moved verbatim on 2026-10-28: the module docstring (quotes removed; `--help` prints argparse's own description), `dk_dir`'s docstring and two section banners.

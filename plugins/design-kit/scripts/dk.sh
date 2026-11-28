@@ -369,7 +369,7 @@ if d.get("zip"): print("zip:", d["zip"])' "$here/serve.py"
     if [ "$has_ver" = 1 ]; then
       [[ "$ver" =~ ^[1-9][0-9]{0,8}$ ]] || fail "--version takes a version number, 1 or more" "" 2
       case "$mode" in --zip|--pages) ;; *) fail "--version goes with --zip or --pages" "" 2 ;; esac
-      if [[ "$page" =~ ^[a-z0-9-]{1,64}$ ]] && [ ! -e "$page" ]; then page="artifacts/$page.html"; fi
+      if [[ "$page" =~ ^[a-z0-9-]+$ ]] && { [ -f "$DK/artifacts/$page.html" ] || [ ! -e "$page" ]; }; then page="artifacts/$page.html"; fi
     fi
     resolve_py() { python3 -I - "$here/render-check.py" "$DK" "$page" <<'PY'
 import importlib.util, sys
@@ -391,9 +391,10 @@ PY
     src="$real"; z="${real%.html}.zip"; member=""; vargs=()
     if [ "$has_ver" = 1 ]; then
       slug="${rel#artifacts/}"; slug="${slug%.html}"
-      { [ "artifacts/$slug.html" = "$rel" ] && [[ "$slug" =~ ^[a-z0-9-]{1,64}$ ]]; } || fail "--version takes an artifact under artifacts/" "$real" 2
+      { [ "artifacts/$slug.html" = "$rel" ] && [[ "$slug" =~ ^[a-z0-9-]+$ ]]; } || fail "--version takes an artifact under artifacts/" "$real" 2
       vd="${real%/*}/.versions"; src="$vd/$slug/v$ver.html"
       if [ -L "$vd" ] || [ -L "$vd/$slug" ] || [ -L "$src" ] || [ ! -f "$src" ]; then fail "$slug has no version $ver" "$real" 2; fi
+      if [ -e "${real%/*}/$slug-v$ver.versions.json" ] || [ -e "${real%/*}/$slug-v$ver.html" ]; then fail "$slug-v$ver is also the name of another artifact, not version $ver of $slug; nothing was written" "$real" 2; fi
       z="${real%/*}/$slug-v$ver.zip"; member="$slug-v$ver.html"; vargs=(--version "$ver")
     fi
     case "$mode" in

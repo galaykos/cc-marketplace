@@ -838,6 +838,23 @@ git show FETCH_HEAD:artifacts/shared-v1.html | cmp -s - "$sv/v1.html" && git sho
   && git show FETCH_HEAD:index.html | grep -q 'href="artifacts/shared-v1.html"' \
   || { echo "FAIL: dk share --version 1 --pages should put version 1 beside the live page and in index.html: $out"; exit 1; }
 echo "ok: dk share --version N writes the version as a zip and beside the live page on the pages branch"
+mkdir shared; rm "$sa/shared-v1.zip"
+set +e; out="$(dk share shared --version 1 --zip 2>&1)"; rc=$?; set -e; rmdir shared
+[ "$rc" = 0 ] && [ "$out" = "zip: $sa/shared-v1.zip" ] && [ -f "$sa/shared-v1.zip" ] || { echo "FAIL: dk share shared --version 1 --zip beside a folder named shared (rc=$rc): $out"; exit 1; }
+printf '<!doctype html><html><head><title>other</title></head><body>other</body></html>\n' > other.html
+dk bundle other.html --name shared-v2 --zip >/dev/null 2>&1 || { echo "FAIL: dk bundle other.html --name shared-v2 --zip"; exit 1; }
+cp "$sa/shared-v2.zip" "$tmp/shared-v2.zip.kept"
+for mode in --zip --pages; do
+  set +e; out="$(dk share shared --version 2 $mode 2>&1)"; rc=$?; set -e
+  [ "$rc" = 2 ] && [ "$out" = "dk share: shared-v2 is also the name of another artifact, not version 2 of shared; nothing was written" ] \
+    || { echo "FAIL: dk share shared --version 2 $mode under another artifact's name should exit 2 naming both (rc=$rc): $out"; exit 1; }
+done
+cmp -s "$sa/shared-v2.zip" "$tmp/shared-v2.zip.kept" || { echo "FAIL: a refused dk share --version rewrote another artifact's zip"; exit 1; }
+long="$(printf '%070d' 0 | tr 0 l)"
+dk bundle other.html --name "$long" >/dev/null 2>&1 || { echo "FAIL: dk bundle of a 70-character slug"; exit 1; }
+set +e; out="$(dk share "$long" --version 1 --zip 2>&1)"; rc=$?; set -e
+[ "$rc" = 0 ] && [ "$out" = "zip: $sa/$long-v1.zip" ] || { echo "FAIL: dk share of a 70-character slug --version 1 --zip (rc=$rc): $out"; exit 1; }
+echo "ok: dk share takes a slug whose name is also a folder here, or is long, and never another artifact's zip name"
 # dk restore puts version N back as the newest version, its source too: v1 and v2 of rs are cut from .src/rs/
 arts=.cc-artifacts/design-kit/artifacts; rec=.cc-artifacts/design-kit/restores.jsonl
 mkdir -p "$arts/.src/rs"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # artifact-publish.sh <artifact.html> [--version N] [--branch design-kit-pages] [--remote origin] [--force] [--push] — puts one artifact (with --version N, its version N as artifacts/<slug>-vN.html) on an orphan pages branch in a scratch worktree, regenerates index.html and commits; pushes ONLY with --push, never force-pushes, never touches your branch, index or working tree; prints the Pages URL it expects for github.com or gitlab.com and never turns Pages on.
-# Refuses (exit 4) a live artifact whose ledger's publish record names other bytes than the branch's artifacts/<slug>.html, unless --force; with no record and a file there it publishes and says so; the record is written through versions.py only after a push that succeeded. A symbolic link the branch holds at artifacts/, the page, index.html or .nojekyll is removed and a plain one written in its place, with a note, never followed; a linked artifacts/*.html is left out of index.html. Exit 2 usage, not .html, no such version; 3 no git repo or remote.
-# Misses: a version publish and a page with no ledger are not checked; two publishes of one slug at once are not locked against each other (git refuses the second push when the branch moved after its fetch); a link elsewhere on the branch is kept as a link. Harness: scripts/__tests__/artifact-publish.test.sh.
+# Refuses (exit 4) a live artifact whose ledger's publish record names other bytes than the branch's committed artifacts/<slug>.html, unless --force; with no record and a file there it publishes and says so; the record is written through versions.py only after a push that succeeded. A symbolic link the branch holds at artifacts/, the page, index.html or .nojekyll is removed and a plain one written in its place, with a note, never followed; a linked artifacts/*.html is left out of index.html. Exit 2 usage, not .html, no such version, a version name (<slug>-vN) another artifact beside it holds; 3 no git repo or remote.
+# Misses: a version publish and a page with no ledger are not checked for staleness, nor a version name held on the branch alone; two publishes of one slug at once are not locked against each other (git refuses the second push when the branch moved after its fetch); a link elsewhere on the branch is kept as a link. Harness: scripts/__tests__/artifact-publish.test.sh.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/artifact-publish.sh
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -30,13 +30,15 @@ git remote get-url "$remote" >/dev/null 2>&1 || { echo "artifact-publish: no rem
 
 artifact_abs="$(cd "$(dirname "$artifact")" && pwd)/$(basename "$artifact")"
 slug="$(basename "$artifact" .html)"; slug="${slug%.htm}"
-name="$slug"; src="$artifact_abs"
+name="$slug"; src="$artifact_abs"; ledger_dir="$(dirname "$artifact_abs")"; record=""
 if [ -n "$version" ]; then
   vdir="$(dirname "$artifact_abs")/.versions"; src="$vdir/$slug/v$version.html"
   if [ -L "$vdir" ] || [ -L "$vdir/$slug" ] || [ -L "$src" ] || [ ! -f "$src" ]; then echo "artifact-publish: $slug has no version $version" >&2; exit 2; fi
   name="$slug-v$version"
+  if [ -e "$ledger_dir/$name.versions.json" ] || [ -e "$ledger_dir/$name.html" ]; then
+    echo "artifact-publish: $name is also the name of another artifact, not version $version of $slug; nothing was written" >&2; exit 2
+  fi
 fi
-ledger_dir="$(dirname "$artifact_abs")"; record=""
 if [ -z "$version" ] && [ -f "$ledger_dir/$slug.versions.json" ]; then
   if ! record="$(python3 -I "$here/versions.py" published "$ledger_dir" "$slug")"; then
     [ "$force" = 1 ] || { echo "artifact-publish: could not read the publish record of $slug; nothing published (--force publishes without it)" >&2; exit 4; }
@@ -67,18 +69,18 @@ fi
 for p in artifacts "artifacts/$name.html" index.html .nojekyll; do
   if [ -L "$wt/$p" ]; then rm -f "$wt/$p"; echo "artifact-publish: note: $branch held $p as a symbolic link; it is replaced, never followed"; fi
 done
+# committed blobs on both sides: core.autocrlf rewrites the checked-out file, never the blob
+blob_sha() { git -C "$wt" cat-file blob "HEAD:$1" | python3 -I -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())'; }
 if [ -n "$record" ] && [ -f "$wt/artifacts/$slug.html" ]; then
-  verdict="$(python3 -I -c 'import hashlib, json, sys
-path, record, branch = sys.argv[1:4]
-with open(path, "rb") as fh:
-    sha = hashlib.sha256(fh.read()).hexdigest()
+  verdict="$(python3 -I -c 'import json, sys
+sha, record, branch = sys.argv[1:4]
 rec = json.loads(record)
 if not isinstance(rec, dict) or rec.get("branch") != branch:
     print("unrecorded")
 elif rec.get("sha256") == sha:
     print("same")
 else:
-    print("stale " + "".join(c for c in str(rec.get("date", "")) if c.isprintable())[:32])' "$wt/artifacts/$slug.html" "$record" "$branch")"
+    print("stale " + "".join(c for c in str(rec.get("date", "")) if c.isprintable())[:32])' "$(blob_sha "artifacts/$slug.html")" "$record" "$branch")"
   case "$verdict" in
     unrecorded) echo "artifact-publish: note: $branch already holds artifacts/$slug.html and this project has no record of publishing it; it is replaced, and recorded once pushed" ;;
     stale*) when="${verdict#stale }"
@@ -93,9 +95,6 @@ fi
 
 mkdir -p "$wt/artifacts"
 cp "$src" "$wt/artifacts/$name.html"
-if [ -n "$record" ]; then
-  sent="$(python3 -I -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$wt/artifacts/$name.html")"
-fi
 title_of() { tr '\n' ' ' < "$1" | sed -n 's/.*<title>\([^<]*\)<\/title>.*/\1/p' | head -1; }
 {
   printf '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>artifacts</title>'
@@ -118,6 +117,7 @@ else
                 commit --quiet -m "artifact: $name" -m "Published by design-kit to the $branch pages branch."
   echo "artifact-publish: committed artifacts/$name.html on $branch (local, in a scratch worktree)"
 fi
+if [ -n "$record" ]; then sent="$(blob_sha "artifacts/$name.html")"; fi
 
 url="$(git -C "$root" remote get-url "$remote")"
 pages=""
