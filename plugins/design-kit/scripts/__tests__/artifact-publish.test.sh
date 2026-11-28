@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives artifact-publish.sh against a bare remote: dry run vs --push, the orphan branch and its index, --version N and its refusals (no such version, a name another artifact holds), the publish record (a stale branch file refused unless --force, committed blobs compared under core.autocrlf, recorded only after a push that succeeded), a link on the branch replaced, never followed; the source repo untouched; no attribution trailer.
+# Drives artifact-publish.sh against a bare remote: dry run vs --push, the orphan branch and its index, --version N and its refusals (no such version, one in a linked versions folder, a name another artifact holds), the publish record (a stale branch file refused unless --force, committed blobs compared under core.autocrlf, recorded only after a push that succeeded), a link on the branch replaced, never followed; the source repo untouched; no attribution trailer.
 # Misses: the github.com and gitlab.com URLs it prints, a remote over the network, two publishes of one slug at once, a .gitattributes filter on the pages branch.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/artifact-publish.test.sh
 set -euo pipefail
@@ -55,6 +55,16 @@ for c in "2:first has no version 2" "0:--version takes a version number, 1 or mo
 done
 rm "$vd/v3.html"
 echo "ok: --version N publishes the version beside the live artifact"
+mkdir -p "$tmp/vout/first"; printf '<!doctype html><html><head><title>SECRET</title></head><body>PRIVATE-KEY</body></html>' > "$tmp/vout/first/v1.html"
+vs=.cc-artifacts/design-kit/artifacts/.versions; pages="$(git ls-remote origin refs/heads/design-kit-pages)"
+for f in "$vs" "$vd"; do
+  mv "$f" "$tmp/folder.kept"; ln -s "$tmp/vout${f#"$vs"}" "$f"
+  set +e; err="$(pub .cc-artifacts/design-kit/artifacts/first.html --version 1 --push 2>&1)"; rc=$?; set -e
+  rm "$f"; mv "$tmp/folder.kept" "$f"
+  [ "$rc" = 2 ] && [ "$err" = "artifact-publish: first has no version 1" ] && [ "$(git ls-remote origin refs/heads/design-kit-pages)" = "$pages" ] \
+    || { echo "FAIL: a linked versions folder is never published ($f a link, rc=$rc): $err"; exit 1; }
+done
+echo "ok: a linked versions folder is never published"
 
 A=.cc-artifacts/design-kit/artifacts
 sha() { sha256sum "$1" | cut -d' ' -f1; }

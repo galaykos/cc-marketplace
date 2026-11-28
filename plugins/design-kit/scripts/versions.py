@@ -56,7 +56,7 @@ class Busy(Exception):
 
 
 class NoVersion(ValueError):
-    """The version asked for has no vN.html or no ledger entry."""
+    """The version asked for has no vN.html or no ledger entry, or the artifact or ledger is a symbolic link."""
 
 
 _local = threading.local()
@@ -512,8 +512,11 @@ def _record(docroot, row, wait_s):
 
 
 def _held_bytes(path):
+    """path's bytes, its target (a str) when it is a symbolic link, None when it is missing; never read through a link."""
+    if os.path.islink(path):
+        return os.readlink(path)
     try:
-        with open(path, "rb") as fh:
+        with open(path, "rb", opener=isolate.nofollow) as fh:
             return fh.read()
     except FileNotFoundError:
         return None
@@ -522,6 +525,14 @@ def _held_bytes(path):
 def _put_back(path, was):
     if was is None:
         os.unlink(path)
+    elif isinstance(was, str):
+        tmp = os.path.join(os.path.dirname(path), ".%s.%s" % (os.path.basename(path), secrets.token_hex(4)))
+        os.symlink(was, tmp)
+        try:
+            os.replace(tmp, path)
+        except BaseException:
+            os.unlink(tmp)
+            raise
     else:
         isolate.replace_file(path, was)
 
@@ -538,6 +549,9 @@ def restore(out_dir, slug, n, cid=None, wait_s=BUNDLE_WAIT_S):
         raise ValueError("cid must be 16 of 0-9 a-f")
     out_dir = os.path.abspath(out_dir)
     vdir, live, art = _vdir(out_dir, slug), os.path.join(out_dir, ".src", slug), os.path.join(out_dir, slug + ".html")
+    for path in (art, _ledger_path(out_dir, slug)):
+        if os.path.islink(path):
+            raise NoVersion("%s is a symbolic link; version %d of %s was not restored" % (os.path.basename(path), n, slug))
     done = _repeat(_peek(out_dir, slug), cid)
     if done:
         return done

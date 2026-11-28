@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives every dk.sh verb against a temp Vite React project: system → check → slides → board → decision (posted through the server's loopback route; one escaped JSON line, 20 posts racing --consume, --board, a consume that leaves another board's pick, or a confirmed one under an unconfirmed row, unread, a pick filed under its own board, an unconfirmed one only where that file is, a board's name quoted in every line of words, a name planted in any step of dk status and the gallery, a planted row) → scratch → bundle (its report, a page's hidden characters escaped in it; a second bundle of the same bytes says unchanged and adds no workshop row; page, zip and published file against a stored 0.19.3 sample) → share --zip, --pages (a stale publish exits 4) and --lan by typed path, docroot-relative path and URL, --lan refused where a newer server stays on loopback, share --version N as a zip and on the pages branch (a slug or a path; a bad, missing or symlinked version refused) → the builders' temp file → export (no-browser path) → status → notes (escaping, lease, print before mark, 20 posts racing three readers and three repliers, a pick as one JSON line announced once, one parse for --shot, a stand-in browser that fails, answers late or never answers, then a real one: the outline's pixels, a page that works against it, the selector as data, the time limit, a start 11 s late) → serve --open (a stub opener: once per start and per explicit --open, never a planted .preview.url, never with CI set, no display, or unasked; an opener that lives on keeps no verb waiting).
+# Drives every dk.sh verb against a temp Vite React project: system → check → slides → board → decision (posted through the server's loopback route; one escaped JSON line, 20 posts racing --consume, --board, a consume that leaves another board's pick, or a confirmed one under an unconfirmed row, unread, a pick filed under its own board, an unconfirmed one only where that file is, a board's name quoted in every line of words, a name planted in any step of dk status and the gallery, a planted row) → scratch → bundle (its report, a page's hidden characters escaped in it; a second bundle of the same bytes says unchanged and adds no workshop row; page, zip and published file against a stored 0.19.3 sample) → share --zip, --pages (a stale publish exits 4) and --lan by typed path, docroot-relative path and URL, --lan refused where a newer server stays on loopback, share --version N as a zip and on the pages branch (a slug or a path; a bad, missing or symlinked version, or one in a linked folder, refused) → the builders' temp file → export (no-browser path) → status → notes (escaping, lease, print before mark, 20 posts racing three readers and three repliers, a pick as one JSON line announced once, one parse for --shot, a stand-in browser that fails, answers late or never answers, then a real one: the outline's pixels, a page that works against it, the selector as data, the time limit, a start 11 s late) → serve --open (a stub opener: once per start and per explicit --open, never a planted .preview.url, never with CI set, no display, or unasked; an opener that lives on keeps no verb waiting).
 # Asserts workshop.json keys, usage.jsonl lines, the URL never being a literal port, DECISIONS.md, that dk.sh, the README and the three skills that read a pick say what one is, that the three that read notes say what their anchor and context are, the artifact skill's update loop, versions, restore and snapshot sentences, and that the README and rationale/design-kit-threat-model.md name their limits, the latter no row without a word here (the words, not whether they are true nor what a session does with them; an installed copy has no rationale/ and prints SKIP). Without a browser --shot's PNG cases print SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
 set -euo pipefail
 unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR DESIGN_KIT_OPEN DESIGN_KIT_OPENER   # a live session exports the first; the state root would resolve there
@@ -869,6 +869,15 @@ dk bundle other.html --name "$long" >/dev/null 2>&1 || { echo "FAIL: dk bundle o
 set +e; out="$(dk share "$long" --version 1 --zip 2>&1)"; rc=$?; set -e
 [ "$rc" = 0 ] && [ "$out" = "zip: $sa/$long-v1.zip" ] || { echo "FAIL: dk share of a 70-character slug --version 1 --zip (rc=$rc): $out"; exit 1; }
 echo "ok: dk share takes a slug whose name is also a folder here, or is long, and never another artifact's zip name"
+mkdir -p "$tmp/vout/shared"; printf 'PRIVATE-KEY dk-share-secret\n' > "$tmp/vout/shared/v1.html"; rm "$sa/shared-v1.zip"
+for f in "$sa/.versions" "$sv"; do
+  mv "$f" "$tmp/folder.kept"; ln -s "$tmp/vout${f#"$sa/.versions"}" "$f"
+  set +e; out="$(dk share shared --version 1 --zip 2>&1)"; rc=$?; set -e
+  rm "$f"; mv "$tmp/folder.kept" "$f"
+  [ "$rc" = 2 ] && [ "$out" = "dk share: shared has no version 1" ] && [ ! -e "$sa/shared-v1.zip" ] \
+    || { echo "FAIL: dk share never zips a version through a linked folder ($f a link, rc=$rc): $out"; exit 1; }
+done
+echo "ok: dk share never zips a version through a linked folder"
 # dk restore puts version N back as the newest version, its source too: v1 and v2 of rs are cut from .src/rs/
 arts=.cc-artifacts/design-kit/artifacts; rec=.cc-artifacts/design-kit/restores.jsonl
 mkdir -p "$arts/.src/rs"
@@ -966,6 +975,15 @@ set +e; out="$(dk restore lk 1 2>&1)"; rc=$?; set -e
 [ "$rc" = 2 ] && grep -qF "version 1 of lk does not exist" <<<"$out" && [ "$(snap)" = "$before" ] && ! grep -rqF dk-link-secret "$arts" \
   || { echo "FAIL: a version file that is a link is no version to restore (rc=$rc): $out"; exit 1; }
 echo "ok: a version file that is a link is no version to restore"
+# a vN.src/ that links to a folder elsewhere is no source copy to restore
+mkdir -p "$arts/.src/ls"; printf '<!doctype html><html><head><title>ls</title></head><body><h1>one</h1></body></html>\n' > "$arts/.src/ls/index.html"
+dk bundle "$arts/.src/ls" >/dev/null 2>&1 || { echo "FAIL: dk bundle of .src/ls"; exit 1; }
+mkdir "$tmp/srcout"; printf 'PRIVATE-KEY dk-src-secret\n' > "$tmp/srcout/id_rsa"
+mv "$arts/.versions/ls/v1.src" "$tmp/ls-v1.src"; ln -s "$tmp/srcout" "$arts/.versions/ls/v1.src"
+set +e; out="$(dk restore ls 1 2>&1)"; rc=$?; set -e
+[ "$rc" = 0 ] && [ "$out" = "artifact=$arts/ls.html v2, restored from v1"$'\n'"source: not restored; version 1 kept no copy of its source" ] && ! grep -rqF dk-src-secret "$arts" \
+  || { echo "FAIL: a version source copy that is a link is never restored (rc=$rc): $out"; exit 1; }
+echo "ok: a version source copy that is a link is never restored"
 printf '{"session": "s", "date": "d"}' > "$arts/.versions/rs.changed"
 before="$(snap)"; bad=""
 for step in copy lock aside source version artifact ledger record; do
@@ -984,6 +1002,58 @@ done
 mv "$tmp/restores.kept" "$rec"
 [ -z "$bad" ] && [ "$(snap)" = "$before" ] || { echo "FAIL: a failure injected at each of the 8 restore steps leaves every file as it was$bad"; exit 1; }
 echo "ok: a failure injected at each of the 8 restore steps leaves every file as it was"
+printf 'PRIVATE-KEY dk-restore-secret\n' > "$tmp/id_rsa"; cp "$arts/rs.versions.json" "$tmp/rs.ledger.out"
+before="$(snap)"; bad=""
+for f in rs.html rs.versions.json; do
+  mv "$arts/$f" "$tmp/$f.kept"
+  if [ "$f" = rs.html ]; then ln -s "$tmp/id_rsa" "$arts/$f"; else ln -s "$tmp/rs.ledger.out" "$arts/$f"; fi
+  held="$(snap)"
+  for step in copy lock aside source version artifact ledger record; do
+    set +e; out="$(DESIGN_KIT_RESTORE_FAIL_AT=$step dk restore rs 1 2>&1)"; rc=$?; set -e
+    [ "$rc" = 2 ] && grep -qF "$f is a symbolic link" <<<"$out" && [ "$(snap)" = "$held" ] || bad="$bad; $f a link, $step (rc=$rc): $out"
+  done
+  rm "$arts/$f"; mv "$tmp/$f.kept" "$arts/$f"
+done
+[ -z "$bad" ] && [ "$(snap)" = "$before" ] || { echo "FAIL: a restore refuses a linked artifact or ledger before its first step, writing nothing$bad"; exit 1; }
+echo "ok: a restore refuses a linked artifact or ledger before its first step, writing nothing"
+python3 -I - "$here/versions.py" "$arts" "$tmp/snap.py" "$rec" "$tmp/id_rsa" "$tmp/rs.html.kept" <<'PY' \
+  || { echo "FAIL: a failed restore puts a linked artifact back as the same link"; exit 1; }
+import importlib.util, os, subprocess, sys
+vp, arts, snap, rec, secret, kept = sys.argv[1:7]
+spec = importlib.util.spec_from_file_location("dkversions", vp)
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+art = os.path.join(arts, "rs.html")
+def state():
+    return subprocess.run([sys.executable, "-I", snap, arts, rec], capture_output=True, text=True, check=True).stdout
+def link():
+    os.rename(art, kept)
+    os.symlink(secret, art)
+def unlink():
+    os.unlink(art)
+    os.rename(kept, art)
+fail_at = m._fail_at
+def planted(step):  # the link lands after restore() looked: a race its up-front refusal cannot close
+    if step == "copy":
+        link()
+    fail_at(step)
+m._fail_at = planted
+bad = []
+for step in m.STEPS:
+    link()
+    held = state()
+    unlink()
+    os.environ["DESIGN_KIT_RESTORE_FAIL_AT"] = step
+    try:
+        m.restore(arts, "rs", 1)
+        bad.append("%s: no failure" % step)
+    except OSError as exc:
+        if str(exc) != "injected failure at %s" % step or state() != held:
+            bad.append("%s: %s" % (step, exc))
+    unlink()
+assert not bad, bad
+PY
+echo "ok: a failed restore puts a linked artifact back as the same link"
 python3 -I - "$here/versions.py" "$arts" "$here/dk.sh" "$tmp/snap.py" "$rec" <<'PY' \
   || { echo "FAIL: a restore copies version 1 before it waits for the slug lock, and a lock held past the wait exits 4 writing nothing"; exit 1; }
 import glob, importlib.util, os, re, subprocess, sys, time
