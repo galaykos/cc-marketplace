@@ -650,7 +650,7 @@ def _flow_html(root):
     return "<ol class=\"flow\">" + "".join(cells) + "</ol>"
 
 
-def _gallery_html(pages, live=True, root=None):
+def _gallery_html(pages, live=True, root=None, others=(), note=None):
     groups = {}
     for p in pages:
         groups.setdefault(p["group"], []).append(p)
@@ -674,6 +674,7 @@ def _gallery_html(pages, live=True, root=None):
         ".filter{margin:0 0 16px}.filter label{display:block;font-size:12px;color:#55554f;margin:0 0 4px}",
         ".filter input{font:inherit;padding:6px 10px;border:1px solid #77756e;border-radius:6px;background:#fff;color:inherit;width:min(360px,100%)}.filter input:focus-visible{outline:2px solid #1c1c1a;outline-offset:2px}",
         "#nomatch:empty{margin:0}",
+        "ul.others{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px 16px}ul.others a{color:inherit}",
         "</style></head><body>",
         "<h1>design-kit gallery</h1>",
         _flow_html(root) if root else "",
@@ -693,6 +694,13 @@ def _gallery_html(pages, live=True, root=None):
                 f"<div class=\"t\">{html.escape(p['title'])}{badge}</div><div class=\"p\">{html.escape(p['path'])} · {p['when']}</div></a>"
             )
         parts.append("</div>")
+    if note:
+        parts.append(f"<p class=\"empty\" id=\"others-note\">{html.escape(note)}</p>")
+    elif others:
+        parts.append('<h2 id="others">Other projects</h2><ul class="others" aria-labelledby="others">')
+        for e in sorted(others, key=lambda e: (e["project"], e["port"])):
+            parts.append(f"<li><a href=\"http://127.0.0.1:{e['port']}/\">{html.escape(escape(e['project']))}</a></li>")
+        parts.append("</ul>")
     parts.append((GALLERY_SNIPPET if live else "") + "</body></html>")
     return "".join(parts)
 
@@ -805,7 +813,10 @@ class Handler(SimpleHTTPRequestHandler):
             return io.BytesIO(script)
         query = split_target(self.path)[1]
         if path == GALLERY or path in ("/", "/index.html") and not os.path.exists(os.path.join(self.root, "index.html")):
-            text = _gallery_html(_walk_pages(self.root), live=not self._wants_raw(query), root=self.root)
+            local = not self._not_local("other projects", "listed")
+            note = self.servers_note if local else None
+            others = [e for e in live_servers() if e["pid"] != os.getpid()] if local and not note else []
+            text = _gallery_html(_walk_pages(self.root), live=not self._wants_raw(query), root=self.root, others=others, note=note)
             return self._control_document(text, isolate.gallery_policy(self.headers["Host"], GALLERY_SHA))
         parts = _parts(path)
         if not _servable(parts):

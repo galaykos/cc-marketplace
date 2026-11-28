@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, its filter field and each card's title and path as data, no field where its script does not run, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page, and a flow line a workshop step its strip shows; one event a burst, 300 ms after its last change), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_versions.json and the version view at ?v=N with its content URL, /_restore (guards, a LAN peer, one version per cid, a held lock's 423, a bundle beside it, 507 and 500), /_allow, the Origin of every POST; /_notes, token badges, servers.json (its entry, readers, the lock, one rename, SIGTERM, XDG_CACHE_HOME), stop.
+# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, its filter field and each card's title and path as data, no field where its script does not run, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page, and a flow line a workshop step its strip shows; one event a burst, 300 ms after its last change), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_versions.json and the version view at ?v=N with its content URL, /_restore (guards, a LAN peer, one version per cid, a held lock's 423, a bundle beside it, 507 and 500), /_allow, the Origin of every POST; /_notes, token badges, servers.json (its entry, readers, the lock, one rename, SIGTERM, XDG_CACHE_HOME), the other projects' links (local only, as text, an unwritable cache folder), stop.
 # LAN key: lan_gate and without_key as a unit, a symlinked key file, then end to end from this machine's own network address (a non-loopback peer), /_page, /_c/ and /_allow included; that half skips without one.
 # Misses: what a browser does with a /_c/ answer (viewer.test.sh, attack.test.sh); the reconnect bar and the cookie page in a browser (run by hand in Chrome on 2026-11-12); Tab past the thumbnails and the gallery's give-back of the focus a thumbnail takes (viewer.test.sh; a page taking it by itself only in Firefox, by hand); a real second device, never run.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
-tmp="$(mktemp -d)"; trap 'bash "$here/preview.sh" --docroot "$tmp" --stop >/dev/null 2>&1 || true; rm -rf "$tmp" "$tmp.out"' EXIT
+tmp="$(mktemp -d)"; trap 'bash "$here/preview.sh" --docroot "$tmp" --stop >/dev/null 2>&1 || true; bash "$here/preview.sh" --docroot "$tmp.o/x<u>y/.cc-artifacts/design-kit" --stop >/dev/null 2>&1 || true; rm -rf "$tmp" "$tmp.out" "$tmp.o"' EXIT
 export XDG_CACHE_HOME="$tmp/.cache"
 port=$(( 20000 + RANDOM % 10000 ))
 mkdir -p "$tmp/decks"
@@ -1268,6 +1268,8 @@ grep -q "?key=Outside_key" "$tmp/k.out" && { echo "FAIL: serve.py took its key t
 rm -f "$tmp/k/.preview.key"; ln -s "$tmp/k.planted" "$tmp/k/.preview.key"; lan_once
 [ -e "$tmp/k.planted" ] && { echo "FAIL: a dangling .preview.key symlink created its target"; exit 1; }
 
+xo="$tmp.o/x<u>y/.cc-artifacts/design-kit"
+read -r p2 p3 < <(python3 -c 'import socket;s=[socket.socket() for _ in "ab"];[x.bind(("127.0.0.1",0)) for x in s];print(*(x.getsockname()[1] for x in s))')
 # LAN key, end to end: this machine's own network address is a non-loopback peer
 lanip="$(python3 -c 'import socket
 s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.connect(("192.0.2.1",9)); print(s.getsockname()[0])' 2>/dev/null || true)"
@@ -1296,6 +1298,12 @@ else
   c="$(hc -b "design_kit_key=$key" "$L/decks/a.html")"; [ "$c" = 200 ] && grep -q 'data-page="decks/a.html"' "$tmp/.resp" && grep -q 'id="notes" hidden' "$tmp/.resp" || { echo "FAIL: the cookie should serve the viewer, with no Notes, got $c: $(head -c 400 "$tmp/.resp")"; exit 1; }
   c="$(hc -b "design_kit_key=$key" "$L/_index.json")"; [ "$c" = 200 ] || { echo "FAIL: the cookie should serve /_index.json, got $c"; exit 1; }
   c="$(hc -b "design_kit_key=$key" --max-time 2 "$L/_events")"; [ "$c" = 200 ] || { echo "FAIL: the cookie should open /_events, got $c"; exit 1; }
+  bash "$here/preview.sh" --docroot "$xo" --port "$p2" >/dev/null
+  hc "http://127.0.0.1:$port/_gallery" >/dev/null; grep -qF "http://127.0.0.1:$p2/" "$tmp/.resp" || { echo "FAIL: the gallery on this machine does not link the second project, so the LAN case proves nothing: $(tail -c 400 "$tmp/.resp")"; exit 1; }
+  c="$(hc -b "design_kit_key=$key" "$L/_gallery")"
+  [ "$c" = 200 ] && ! grep -q "Other projects" "$tmp/.resp" || { echo "FAIL: the gallery over the LAN lists no other project: got $c: $(tail -c 400 "$tmp/.resp")"; exit 1; }
+  echo "ok: the gallery over the LAN lists no other project"
+  bash "$here/preview.sh" --docroot "$xo" --stop >/dev/null  # servers.json's own cases below want its list exact
   n="$(wc -l < "$tmp/decisions.jsonl")"
   c="$(hc -b "design_kit_key=$key" -X POST -H 'X-Design-Kit-Decision: 1' --data '{"board":"a.html","picked":9}' "$L/_decision?key=$key")"
   [ "$c" = 403 ] && [ "$(wc -l < "$tmp/decisions.jsonl")" = "$n" ] || { echo "FAIL: /_decision from a LAN peer with the key should be 403 and not append, got $c"; exit 1; }
@@ -1337,8 +1345,8 @@ PY
   case "$share" in *"url=http://"*"/decks/a.html?key=$key") ;; *) echo "FAIL: dk share --lan URL lacks the key: $share"; exit 1 ;; esac
 fi
 
-python3 - "$here" "$tmp" "$port" <<'PY' || exit 1
-import importlib.util, json, os, select, shutil, socket, subprocess, sys, time
+python3 - "$here" "$tmp" "$port" "$p2" "$p3" <<'PY' || exit 1
+import http.client, importlib.util, json, os, select, shutil, signal, socket, subprocess, sys, time
 here, root, port = sys.argv[1], sys.argv[2], int(sys.argv[3])
 spec = importlib.util.spec_from_file_location("dkserve", here + "/serve.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 dir = os.path.join(os.environ["XDG_CACHE_HOME"], "design-kit")
@@ -1404,6 +1412,60 @@ finally:
         if p and p.poll() is None:
             p.kill(); p.wait()
     shutil.rmtree(root + ".srv", ignore_errors=True)
+p2, p3 = int(sys.argv[4]), int(sys.argv[5])
+other, d3, seen = root + ".o/x<u>y/.cc-artifacts/design-kit", [], {}
+def gallery(at=port, **headers):
+    con = http.client.HTTPConnection("127.0.0.1", at, timeout=5)
+    try:
+        con.request("GET", "/_gallery", headers=headers)
+        r = con.getresponse()
+        return r.status, r.read().decode("utf-8")
+    finally:
+        con.close()
+def linked():
+    subprocess.run(["bash", here + "/preview.sh", "--docroot", other, "--port", str(p2)], stdout=subprocess.DEVNULL, check=True)
+    status, body = gallery()
+    return [status, body.count('<a href="http://127.0.0.1:%d/">x&lt;u&gt;y</a>' % p2), "<u>" in body, root + ".o" in body, 'href="http://127.0.0.1:%d/"' % port in body]
+def elsewhere():
+    status, body = gallery(Host="192.0.2.7:%d" % port)
+    return [status, "design-kit gallery" in body, "Other projects" in body, "127.0.0.1:%d" % p2 in body]
+def killed():
+    with open(other + "/.preview.pid", encoding="ascii") as fh:
+        pid = int(fh.read())
+    os.kill(pid, signal.SIGKILL)
+    for _ in range(100):
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return "127.0.0.1:%d" % p2 in gallery()[1]
+        time.sleep(0.05)
+    return "pid %d still runs" % pid
+def unwritable():
+    open(root + ".o/ro", "w").close()
+    with open(root + ".o/d3.err", "wb") as err:
+        d3.append(subprocess.Popen([sys.executable, here + "/serve.py", "--docroot", root + ".o/d3", "--port", str(p3)], stdout=subprocess.DEVNULL, stderr=err,
+                                   env=dict(os.environ, XDG_CACHE_HOME=root + ".o/ro", DESIGN_KIT_IDLE_MINUTES="0")))
+    for _ in range(100):
+        try:
+            body, seen["far"] = gallery(p3)[1], gallery(p3, Host="192.0.2.7:%d" % p3)[1]
+            break
+        except OSError:
+            time.sleep(0.1)
+    d3[0].terminate()
+    d3[0].wait(5)
+    with open(root + ".o/d3.err", encoding="utf-8") as fh:
+        said = fh.read()
+    return [body.count("Other projects are not listed:"), "Other projects</h2>" in body, "servers" in said, "not listed" in said]
+try:
+    ok("the gallery links another live project by its folder name, as text", linked, [200, 1, False, False, False])
+    ok("a gallery asked with another Host lists no other project", elsewhere, [200, True, False, False])
+    ok("a server killed outright is no longer linked", killed, False)
+    ok("an unwritable cache folder is said once in the gallery, never on stderr", unwritable, [1, False, False, False])
+    ok("a gallery asked with another Host says nothing of an unwritable cache folder", lambda: "not listed" in seen["far"], False)
+finally:
+    for p in d3:
+        if p.poll() is None:
+            p.kill(); p.wait()
 sys.exit(1 if failed else 0)
 PY
 out="$(bash "$here/preview.sh" --docroot "$tmp" --stop)"
