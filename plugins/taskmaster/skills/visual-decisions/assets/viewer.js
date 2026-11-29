@@ -1,5 +1,5 @@
-// viewer.js — serve.py's /_viewer.js: frames its page (body data-page) in a sandboxed iframe that fills the window, laid out before its src is set and named with what the page stored in this tab, under the page's title and data-URL icon; answers each ready from its frame with hello, reads /_feedback and /_checks for its own page and /_versions.json as asked, refuses a wrong method with 405, keeps the frame's storage under tm-store: and tm-sess: (256 KB a store, 20 messages a second) and says in the bar when it cannot, opens /events, where a change of its page builds a new frame from a new /_page and a checked tells the frame, after it opens and after each ready the frame hears it is open; a stopped server is said at the top and asked again at 1 to 30 s, then the frame rebuilt, or the viewer reloaded when the server's version changed; a stream refused before it opened is said once; another project at the address, or a frame that tried another site, gets a pane; a ready naming another page is followed only on the user's activation, else offered; a back-forward cache return rebuilds the frame; each frame takes the focus at its first ready; service workers at the address are unregistered; holds a pick, a note or a restore the page asks for in the bar, its line drawn from the request with hidden characters as \u{XXXX}, a newer one replacing it (409, Updated), and posts it only on Send, with the viewer's page, project and a cid, saying the server's refusal or Not sent with Send again, or answers 409 on Discard, 400 for a request it cannot read and, on another device, 403 with no bar; takes a press of Send pick, Send note, Restore, Send again, Discard or Open only 600 ms or more after the bar last appeared or changed, the window was resized, the tab came back, the window regained focus or fullscreen ended (the time in body data-consent); drops what a frame held once that frame is rebuilt, replaced or holds a new document, nothing sent; gives the page the focus after a key closed the bar; and drops a message of another window or shape and any but store past 50 a second.
-// Misses: a page that writes past 20 store messages a second loses the rest; two tabs of one page overwrite each other's keys; the storage of deleted pages is never pruned; a stream refused for up to 30 s after a tab of the port closed (serve.py holds a closed tab's until a write to it fails); a page that navigates itself at every load is rebuilt again and again; whether Chrome keeps the viewer in its back-forward cache; a confirmed row's element, context and console, which the bar does not show (page data); a reload of the tab drops what waits; a window that lost the focus for under 100 ms; a page's alert loop can keep the bar from acting; a post already on its way when its frame goes is not unsent.
+// viewer.js — serve.py's /_viewer.js: frames its page (body data-page) in a sandboxed iframe that fills the window, laid out before its src is set and named with what the page stored in this tab, under the page's title and data-URL icon; answers each ready from its frame with hello, reads /_feedback and /_checks for its own page and /_versions.json as asked, refuses a wrong method with 405, keeps the frame's storage under tm-store: and tm-sess: (256 KB a store, 20 messages a second) and says in the bar when it cannot, opens /events, where a change of its page builds a new frame from a new /_page and a checked tells the frame, after it opens and after each ready the frame hears it is open; a stopped server is said at the top and asked again at 1 to 30 s, then the frame rebuilt, or the viewer reloaded when the server's version changed (what waits dropped, a post on its way answered first); a stream refused before it opened is said once; another project at the address, or a frame that tried another site, gets a pane; a ready naming another page is followed only on the user's activation, else offered; a back-forward cache return rebuilds the frame; each frame takes the focus at its first ready; service workers at the address are unregistered; holds a pick, a note or a restore the page asks for in the bar, its line drawn from the request with hidden characters as \u{XXXX}, a newer one replacing it (409, Updated), and posts it only on Send, with the viewer's page, project and a cid, saying the server's refusal or Not sent with Send again, or answers 409 on Discard, 400 for a request it cannot read and, on another device, 403 with no bar; takes a press of Send pick, Send note, Restore, Send again, Discard or Open only 600 ms or more after the bar last appeared or changed, the window was resized, the tab came back, the window regained focus or fullscreen ended (the time in body data-consent); drops what a frame held once that frame is rebuilt, replaced or holds a new document, with the frame client or without, nothing sent; gives the page the focus after a key closed the bar; and drops a message of another window or shape and any but store past 50 a second, answering a request among them 400 or 429.
+// Misses: a store message past 20 a second is lost, which the frame client reaches only by an unload's flush in a busy second; two tabs of one page overwrite each other's keys; the storage of deleted pages is never pruned; a stream refused for up to 30 s after a tab of the port closed (serve.py holds a closed tab's until a write to it fails); a page that navigates itself at every load is rebuilt again and again; whether Chrome keeps the viewer in its back-forward cache; a confirmed row's element, context and console, which the bar does not show (page data); a reload of the tab drops what waits; a window that lost the focus for under 100 ms; a page's alert loop can keep the bar from acting; a post already on its way when its frame goes is not unsent; a Send pressed while the frame loads another document, or in the half second after one without the frame client loaded, still sends what the last one held; such a document after one that left before its load is not noticed.
 // Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/skills/visual-decisions/assets/viewer.js
 (() => {
   const page = document.body.dataset.page;
@@ -15,6 +15,13 @@
   const REPLACED = { recorded: false, error: 'Replaced by a newer request; nothing was sent' };
   const DISCARDED = { recorded: false, error: 'Discarded in the preview bar; nothing was sent' };
   const newCid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
+  // Chrome before 103, Firefox before 100 and Safari before 16 have no AbortSignal.timeout: a timer aborts in its place, as in shell.html
+  function timeLimit(ms) {
+    if (AbortSignal.timeout) return AbortSignal.timeout(ms);
+    const limit = new AbortController();
+    setTimeout(() => limit.abort(), ms);
+    return limit.signal;
+  }
 
   const bar = make('div', { id: 'tm-bar', hidden: true });
   bar.setAttribute('role', 'region');
@@ -159,12 +166,13 @@
     const body = Object.assign({}, h.body, { page: page, project: project }, h.path === '/_feedback' ? { cid: h.cid } : {});
     let r = null, said = null, lostWhy = '';
     try {
-      r = await fetch(h.path, { method: 'POST', headers: { 'Content-Type': 'application/json', [h.path === '/_feedback' ? 'X-Preview-Feedback' : 'X-Preview-Restore']: '1' }, body: JSON.stringify(body), signal: AbortSignal.timeout(10000) });
+      r = await fetch(h.path, { method: 'POST', headers: { 'Content-Type': 'application/json', [h.path === '/_feedback' ? 'X-Preview-Feedback' : 'X-Preview-Restore']: '1' }, body: JSON.stringify(body), signal: timeLimit(10000) });
       said = await r.json().catch(() => null);
     } catch (e) {
-      lostWhy = e && e.name === 'TimeoutError' ? 'no answer from the server in 10 s' : 'the preview server did not answer';
+      lostWhy = e && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'no answer from the server in 10 s' : 'the preview server did not answer'; // AbortError: timeLimit's timer
     }
     h.sending = false;
+    if (reloading) return location.reload();
     if (h.gone) {
       say(r && r.ok ? '' : 'The page changed, so the waiting ' + h.kind + ' was not sent');
       return close(h); // a request the new document asked for meanwhile takes the bar
@@ -216,8 +224,8 @@
   function fit() { bar.hidden = !(text.textContent || live.textContent || acts.childElementCount); }
   function say(line) { live.textContent = line; fit(); }
 
-  // the latest /_page answer; the project of the first; the iframe; its document's count of ready messages; the ids of the requests that document has open
-  let at = null, project = null, frame = null, instance = 0;
+  // the latest /_page answer; the project of the first; the iframe; its count of documents; its count of ready messages, and of those the ones a load has accounted for; the ids of the requests its document has open
+  let at = null, project = null, frame = null, instance = 0, readies = 0, counted = 0;
   const asked = new Set();
 
   const coded = (s) => s.replace(/[%:]/g, encodeURIComponent);
@@ -239,7 +247,7 @@
     const have = entries(m.area), p = prefix(m.area);
     let size = 0;
     for (const [k, v] of have) size += k.length + v.length;
-    for (const [k, v] of m.clear ? [...have.keys()].map((k) => [k, null]) : m.items) {
+    for (const [k, v] of (m.clear ? [...have.keys()].map((k) => [k, null]) : []).concat(m.items)) {
       const was = have.has(k) ? k.length + have.get(k).length : 0, cost = v === null ? 0 : k.length + v.length;
       try {
         if (size - was + cost > CAP) throw new RangeError('past 256 KB');
@@ -266,7 +274,8 @@
     document.body.prepend(frame);
     frame.getBoundingClientRect(); // laid out first, so the page's first script sees the window's size
     frame.src = at.src + location.hash;
-    instance = 0;
+    frame.addEventListener('load', loaded); // after insertion, which fires a load of about:blank at once
+    instance = readies = counted = 0;
     asked.clear();
     if (live.textContent === FULL) say('');
   }
@@ -293,7 +302,7 @@
     if (m.path !== '/_versions.json') q.set('page', page);
     const asks = m.path === '/_versions.json' ? m.query : q.toString();
     try {
-      const r = await fetch(m.path + (asks && '?' + asks), { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+      const r = await fetch(m.path + (asks && '?' + asks), { cache: 'no-store', signal: timeLimit(10000) });
       const got = await r.text();
       let body = null;
       try { body = JSON.parse(got); } catch (e) { /* not JSON: null */ }
@@ -302,10 +311,23 @@
       done(0, null); // no answer in 10 s or none at all: the frame rejects as a failed fetch
     }
   }
-  function ready(m) {
-    if (instance > 0) drop(); // a frame's first ready follows build(), which dropped already; a later one is a new document
+  function anew() {
+    drop();
     instance++;
     asked.clear();
+  }
+  /** A load no ready came for is a document without the frame client: a 404 under /_c/, a text file. */
+  function loaded(e) {
+    const mine = e.target;
+    setTimeout(() => { // a small page's ready reaches the viewer after its load, probed in Chrome 158: the two travel apart
+      if (mine !== frame) return;
+      if (readies === counted) anew();
+      counted = readies;
+    }, 500);
+  }
+  function ready(m) {
+    readies++;
+    anew();
     tell('hello', {});
     if (streamOpen) tell('events', { open: true });
     if (m.page !== page) return follow(m.page);
@@ -329,7 +351,7 @@
   const isItem = (i) => Array.isArray(i) && i.length === 2 && typeof i[0] === 'string' && i[0].length <= 256 && (i[1] === null || typeof i[1] === 'string');
   const SHAPES = new Map([
     ['ready', [(m) => typeof m.page === 'string' && m.page.length <= 256, ready]],
-    ['store', [(m) => (m.area === 'local' || m.area === 'session') && (m.clear === true ? !('items' in m) : !('clear' in m) && Array.isArray(m.items) && m.items.every(isItem)), keep]],
+    ['store', [(m) => (m.area === 'local' || m.area === 'session') && (!('clear' in m) || m.clear === true) && Array.isArray(m.items) && m.items.every(isItem), keep]],
     ['req', [(m) => isId(m.id) && (m.method === 'GET' || m.method === 'POST') && ROUTES.includes(m.path) && typeof m.query === 'string' && m.query.length <= 2048
       && (m.body === null || typeof m.body === 'string' && new TextEncoder().encode(m.body).length <= 8192), req]],
   ]);
@@ -342,11 +364,17 @@
     times.push(now);
     return true;
   }
+  /** A request the viewer will not act on still gets its answer, so the page's fetch settles. */
+  function refuse(m, status, why) {
+    if (m.t === 'req' && isId(m.id) && !asked.has(m.id)) tell('res', { id: m.id, status: status, body: { error: why } });
+  }
   addEventListener('message', (e) => {
     const m = e.data;
     if (!frame || e.source !== frame.contentWindow || !m || m.tm !== 1) return;
     const [fits, act] = SHAPES.get(m.t) || [];
-    if (fits && fits(m) && (m.t === 'store' ? spare('store', 20) : spare('other', 50))) act(m);
+    if (!fits || !fits(m)) return refuse(m, 400, UNREAD.error);
+    if (!(m.t === 'store' ? spare('store', 20) : spare('other', 50))) return refuse(m, 429, 'too many requests');
+    act(m);
   });
 
   let turn = 0;
@@ -370,7 +398,7 @@
     take(answer);
   }
 
-  let stream = null, streamOpen = false, wait = 0;
+  let stream = null, streamOpen = false, wait = 0, reloading = false;
   const bare = (data) => String(data || '').trim().replace(/^\/+/, '');
   function connect() {
     let opened = false;
@@ -398,9 +426,15 @@
     }
     wait = 0;
     sayTop('');
-    if (at && answer.project === project && String(answer.version) !== String(at.version) && !held) return location.reload();
+    if (at && answer.project === project && String(answer.version) !== String(at.version)) return renew();
     connect();
     take(answer);
+  }
+  /** A post on its way reloads the tab once answered, in send(). */
+  function renew() {
+    reloading = true;
+    drop();
+    if (!held) location.reload();
   }
   async function refused() {
     const r = await fetch(ASK, { cache: 'no-store' }).catch(() => null);

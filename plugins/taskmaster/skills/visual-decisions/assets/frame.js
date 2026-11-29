@@ -1,5 +1,5 @@
-// frame.js — inlined first in each page serve.py answers under /_c/: stands in for localStorage and sessionStorage (256 KB each, the frame's own /_c/<seg> cut from keys), in memory on a static page and, framed, seeded from window.name and mirrored to the viewer; framed, asks the viewer for /_feedback, /_checks, /_versions.json and /_restore, gives /events a stand-in only the viewer opens, and sends a framed page opened as its own window to its page URL.
-// Misses: a page can undo or imitate all of it (the viewer and the policy are the boundary); XMLHttpRequest, sendBeacon and forms to the four routes; a write in the 100 ms before the viewer removes the frame; past 20 store messages a second the viewer drops the rest; a page path over 256 characters gets no hello; a page that navigates its frame hands the next page its storage until the viewer follows.
+// frame.js — inlined first in each page serve.py answers under /_c/: stands in for localStorage and sessionStorage (256 KB each, the frame's own /_c/<seg> cut from keys), in memory on a static page and, framed, seeded from window.name and mirrored to the viewer; framed, asks the viewer for /_feedback, /_checks, /_versions.json and /_restore under ids that start at random in each document, gives /events a stand-in only the viewer opens, and sends a framed page opened as its own window to its page URL.
+// Misses: a page can undo or imitate all of it (the viewer and the policy are the boundary); XMLHttpRequest, sendBeacon and forms to the four routes; a write in the 100 ms before the viewer removes the frame; an unload's flush in a second that already sent 20 store messages is dropped by the viewer; a page path over 256 characters gets no hello; a page that navigates its frame hands the next page its storage until the viewer follows.
 // Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/skills/visual-decisions/assets/frame.js
 (function () {
   if (window.__tmFrame) return;
@@ -27,8 +27,8 @@
   function flush() {
     cancel(timer); timer = 0;
     for (const area of AREAS) {
-      if (cleared[area]) send('store', { area: area, clear: true });
-      if (waiting[area].size) send('store', { area: area, items: [...waiting[area]] });
+      if (cleared[area]) send('store', { area: area, clear: true, items: [...waiting[area]] });
+      else if (waiting[area].size) send('store', { area: area, items: [...waiting[area]] });
       cleared[area] = false; waiting[area].clear();
     }
   }
@@ -92,7 +92,8 @@
 
   const ROUTES = ['/_feedback', '/_checks', '/_versions.json', '/_restore'];
   const pending = new Map(), queued = [];
-  let greeted = false, last = 0;
+  // a random start, so a late answer meant for the document before this one names none of its ids
+  let greeted = false, last = crypto.getRandomValues(new Uint32Array(1))[0] % 2147483647;
   const failed = (why) => new TypeError('Failed to fetch: ' + why);
   const aborted = () => new DOMException('The operation was aborted.', 'AbortError');
   window.fetch = function (input, init) {
