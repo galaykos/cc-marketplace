@@ -175,6 +175,117 @@ Residuals: Bash and NotebookEdit writes (no Bash-write block is sourced; adding 
 show up there); a path whose prefix differs from the logical git root (a symlinked checkout) passes; the model
 can run `phase-sentinel.sh clear` itself, which the command forbids in prose only.
 
+## plugins/taskmaster/scripts/__tests__/attack.test.sh
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+This section was written on 2026-11-29 for item 2 of the own-artifacts program (row 2, isolation, of the gap matrix in `.cc-artifacts/own-artifacts/SCAN.md`, gitignored): the isolation design-kit 0.20.0 gave its own preview. Before 0.65.0 one origin served agent-written mockups in the same document as the Pick, Note and Restore code and beside `/_feedback`, `/_restore`, `/_checks` and `/_versions.json`, with no policy, sandbox or Host check. So page script could post a pick or note the session read as the user's, restore a pass over `current.html`, read every mockup and feedback row, reach the network and rewrite the gallery, and a rebound DNS name could read the server.
+
+A vector that fails against serve.py proves nothing until it is known to work somewhere: a forged request with a typo in it, or one the browser refuses for an unrelated reason, fails against every server. So the harness has a control arm: each vector also runs against a server that serves a copy of the docroot raw, with no viewer, policy or check, and must get through there. A vector that fails in both arms fails the run. Its accepted risks are in `rationale/taskmaster-preview-threat-model.md`.
+
+### What it drives (2026-11-29, taskmaster 0.65.0)
+
+A hostile page on a served temp docroot tries every vector of the spec's row 5 in headless Chrome, the viewer's message rules are driven with messages of the wrong source and shape, and plain HTTP probes send what no page can; the header lists them. On the run of 2026-11-29 made for this entry (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/attack.test.sh`, headless Chrome 158): 13 `ok:` lines, no `FAIL` line, `PASS attack.test.sh`, exit 0.
+
+## plugins/taskmaster/scripts/__tests__/browser_lib.py
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+This section was written on 2026-11-29 for item 2 of the own-artifacts program (row 2, isolation, of the gap matrix in `.cc-artifacts/own-artifacts/SCAN.md`, gitignored): the isolation design-kit 0.20.0 gave its own preview. Before 0.65.0 one origin served agent-written mockups in the same document as the Pick, Note and Restore code and beside `/_feedback`, `/_restore`, `/_checks` and `/_versions.json`, with no policy, sandbox or Host check. So page script could post a pick or note the session read as the user's, restore a pass over `current.html`, read every mockup and feedback row, reach the network and rewrite the gallery, and a rebound DNS name could read the server.
+
+## plugins/taskmaster/scripts/__tests__/isolate.test.sh
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+This section was written on 2026-11-29 for item 2 of the own-artifacts program (row 2, isolation, of the gap matrix in `.cc-artifacts/own-artifacts/SCAN.md`, gitignored): the isolation design-kit 0.20.0 gave its own preview. Before 0.65.0 one origin served agent-written mockups in the same document as the Pick, Note and Restore code and beside `/_feedback`, `/_restore`, `/_checks` and `/_versions.json`, with no policy, sandbox or Host check. So page script could post a pick or note the session read as the user's, restore a pass over `current.html`, read every mockup and feedback row, reach the network and rewrite the gallery, and a rebound DNS name could read the server.
+
+### What it drives (2026-11-29, taskmaster 0.65.0)
+
+isolate.py's rules, loaded by path as serve.py loads them, with no server and no browser; the header lists them. On the run of 2026-11-29 made for this entry (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/isolate.test.sh`): `isolate.py tests: 20 passed, 0 failed`, exit 0.
+
+## plugins/taskmaster/scripts/__tests__/preview-check.test.sh
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+This section was written on 2026-11-29 for item 2 of the own-artifacts program (row 2, isolation, of the gap matrix in `.cc-artifacts/own-artifacts/SCAN.md`, gitignored): the isolation design-kit 0.20.0 gave its own preview. Before 0.65.0 one origin served agent-written mockups in the same document as the Pick, Note and Restore code and beside `/_feedback`, `/_restore`, `/_checks` and `/_versions.json`, with no policy, sandbox or Host check. So page script could post a pick or note the session read as the user's, restore a pass over `current.html`, read every mockup and feedback row, reach the network and rewrite the gallery, and a rebound DNS name could read the server.
+
+Under 0.65.0 `preview-check.sh` still loads each page with `?static=1` from 127.0.0.1, which serve.py answers with a 303 to the page's static content URL, served under a sandbox policy whose image and font sources are `data:` and `blob:` only. That policy now settles three things before a case can reach them: an off-machine image or font is refused before any proxy is asked, so whether the browser ignores a proxy in the environment (the `--proxy-server` flag) is no longer shown by a page served here; check.js's 3 s font limit is no longer reached through serve.py, because a font from another server is refused before it is fetched; and a page's own local images and fonts are refused as an off-machine one is, so a policy-refused image is one E1 finding per width (commit `68bb1c1a`).
+
+### What it drives (2026-11-29, taskmaster 0.65.0)
+
+`preview-check.sh` and serve.py's check routes on a temp docroot, through each check's fixture pages; the header lists them. On the run of 2026-11-29 made for this entry (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/preview-check.test.sh`, headless Chrome 158): `preview-check.sh tests: 237 passed, 0 failed`, exit 0.
+
+## plugins/taskmaster/scripts/__tests__/preview-feedback.test.sh
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+This section was written on 2026-11-29 for item 2 of the own-artifacts program (row 2, isolation, of the gap matrix in `.cc-artifacts/own-artifacts/SCAN.md`, gitignored): the isolation design-kit 0.20.0 gave its own preview. Before 0.65.0 one origin served agent-written mockups in the same document as the Pick, Note and Restore code and beside `/_feedback`, `/_restore`, `/_checks` and `/_versions.json`, with no policy, sandbox or Host check. So page script could post a pick or note the session read as the user's, restore a pass over `current.html`, read every mockup and feedback row, reach the network and rewrite the gallery, and a rebound DNS name could read the server.
+
+`preview-feedback.sh shot` loads `?static=1` URLs from 127.0.0.1 as `preview-check.sh` does, so the same static policy refuses a page's local image or font in a shot before a case can show it. A shot from the file (`file://`) stays unisolated.
+
+### What it drives (2026-11-29, taskmaster 0.65.0)
+
+`preview-feedback.sh`'s list, wait, reply and shot against temp docroots and a live serve.py, the shot with a stand-in browser and with a real one; the header lists them. On the run of 2026-11-29 made for this entry (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/preview-feedback.test.sh`, headless Chrome 158): `preview-feedback.sh tests: 93 passed, 0 failed`, exit 0.
+
+## plugins/taskmaster/scripts/__tests__/preview.test.sh
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+This section was written on 2026-11-29 for item 2 of the own-artifacts program (row 2, isolation, of the gap matrix in `.cc-artifacts/own-artifacts/SCAN.md`, gitignored): the isolation design-kit 0.20.0 gave its own preview. Before 0.65.0 one origin served agent-written mockups in the same document as the Pick, Note and Restore code and beside `/_feedback`, `/_restore`, `/_checks` and `/_versions.json`, with no policy, sandbox or Host check. So page script could post a pick or note the session read as the user's, restore a pass over `current.html`, read every mockup and feedback row, reach the network and rewrite the gallery, and a rebound DNS name could read the server.
+
+### What it drives (2026-11-29, taskmaster 0.65.0)
+
+`scripts/preview.sh` starting, reusing, replacing and stopping serve.py; the header lists the cases. On the run of 2026-11-29 made for this entry (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/preview.test.sh`): `preview.sh tests: 80 passed, 0 failed`, exit 0.
+
+### The header before isolation, moved (2026-11-29, taskmaster 0.65.0)
+
+The line below described the harness before 0.65.0 and was moved when the version-2 case was added to its header; its Misses line stayed in the file unchanged.
+
+```text
+Drives scripts/preview.sh: start serves the docroot and records pid/URL, a second start reuses it, --lan over a loopback server is refused, --stop ends only a pid that is serve.py on this docroot, a busy port fails cleanly, two starts at once leave one server, a live pid nothing can name is exit 6, --lan relays the loopback URL, a running server reporting a lower version, none, or nothing is replaced on its own port with its own --lan (exit 4, state kept, when it will not exit), the same version is reused, a newer one is left running with a warning.
+```
+
+## plugins/taskmaster/scripts/__tests__/serve.test.sh
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+This section was written on 2026-11-29 for item 2 of the own-artifacts program (row 2, isolation, of the gap matrix in `.cc-artifacts/own-artifacts/SCAN.md`, gitignored): the isolation design-kit 0.20.0 gave its own preview. Before 0.65.0 one origin served agent-written mockups in the same document as the Pick, Note and Restore code and beside `/_feedback`, `/_restore`, `/_checks` and `/_versions.json`, with no policy, sandbox or Host check. So page script could post a pick or note the session read as the user's, restore a pass over `current.html`, read every mockup and feedback row, reach the network and rewrite the gallery, and a rebound DNS name could read the server.
+
+### What it drives (2026-11-29, taskmaster 0.65.0)
+
+serve.py over real HTTP on free ports with temp docroots, the isolation's routes, policies and guards among them; the header lists the cases. On the run of 2026-11-29 made for this entry (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/serve.test.sh`): `serve.py tests: 244 passed, 0 failed`, exit 0.
+
+### The header before isolation, moved (2026-11-29, taskmaster 0.65.0)
+
+The two lines below described the harness before 0.65.0 and were moved when its isolation cases were added to its header.
+
+```text
+Drives skills/visual-decisions/assets/serve.py over real HTTP on free ports with temp docroots: static files, /events, /_versions.json, /_restore and its rejects (and its rename), /_feedback (rows, letters A to F, pass and look, an unread pick repeated: once, also when two arrive behind a held lock, yet stored on the next pass, after another pick or once closed; clamps, a pick without text, lone surrogates, the 2 MiB cap, rejects, the per-page read and its server version, LAN), the Host/Origin guard, the stream cap, the key file (symlink, not UTF-8), 403s and the idle clock.
+Misses: anything only a browser does (the shell's reload client never runs here); IPv6 peers.
+```
+
+## plugins/taskmaster/scripts/__tests__/shell-controls.test.sh
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+This section was written on 2026-11-29 for item 2 of the own-artifacts program (row 2, isolation, of the gap matrix in `.cc-artifacts/own-artifacts/SCAN.md`, gitignored): the isolation design-kit 0.20.0 gave its own preview. Before 0.65.0 one origin served agent-written mockups in the same document as the Pick, Note and Restore code and beside `/_feedback`, `/_restore`, `/_checks` and `/_versions.json`, with no policy, sandbox or Host check. So page script could post a pick or note the session read as the user's, restore a pass over `current.html`, read every mockup and feedback row, reach the network and rewrite the gallery, and a rebound DNS name could read the server.
+
+It keeps its own DevTools driver (its `Browser` class) rather than `browser_lib.py`: its cases call `Accessibility.getPartialAXTree`, `Emulation.setEmulatedMedia`, `Browser.setWindowBounds`, `Network.responseReceived` and `Fetch.failRequest`, none of which `browser_lib.py` offers, and moving its some 2,000 lines onto that module was a rewrite this release did not ask for. Each tab's `/events` request is held unanswered, never answered or refused: serve.py takes eight event streams (`MAX_SSE_CLIENTS`) and keeps a closed tab's until a write to it fails, up to its 15 s keep-alive (`KEEPALIVE_SECONDS`), so tabs opened one after another would run out of streams, and a refused stream draws the viewer's line over the page's header, which the cases measure. Only the three tabs that write a pass over their page open a stream, and every held request is failed before its tab closes (commit `5da5ea8f`).
+
+### What it drives (2026-11-29, taskmaster 0.65.0)
+
+The shipped shell live inside the viewer's sandboxed frame, with real clicks and keys and each pick and note sent from the viewer's bar; the header lists the cases. On the run of 2026-11-29 made for this entry (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/shell-controls.test.sh`, headless Chrome 158): `shell-controls tests: 158 passed, 0 failed`, exit 0.
+
+## plugins/taskmaster/scripts/__tests__/viewer.test.sh
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+This section was written on 2026-11-29 for item 2 of the own-artifacts program (row 2, isolation, of the gap matrix in `.cc-artifacts/own-artifacts/SCAN.md`, gitignored): the isolation design-kit 0.20.0 gave its own preview. Before 0.65.0 one origin served agent-written mockups in the same document as the Pick, Note and Restore code and beside `/_feedback`, `/_restore`, `/_checks` and `/_versions.json`, with no policy, sandbox or Host check. So page script could post a pick or note the session read as the user's, restore a pass over `current.html`, read every mockup and feedback row, reach the network and rewrite the gallery, and a rebound DNS name could read the server.
+
+### What it drives (2026-11-29, taskmaster 0.65.0)
+
+The viewer, the frame client and the bar in headless Chromium through `browser_lib.py`, on temp docroots serve.py serves; the header lists the cases. On the run of 2026-11-29 made for this entry (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/viewer.test.sh`, headless Chrome 158): 92 `ok:` lines, no `FAIL` line, `PASS viewer.test.sh`, exit 0.
+
 ## plugins/taskmaster/scripts/card-lint-record.sh
 
 ### Header
@@ -1599,6 +1710,22 @@ applied frame by frame. <https://help.figma.com/hc/en-us/articles/15343816063383
 - Deferred, as two briefs in gitignored `.cc-artifacts/taskmaster/followups/`: "Follow-up brief: request
   buttons on the mockup page" and "Follow-up brief: binding the picked look, and the `/ui-ux:theme` page".
 
+## plugins/taskmaster/skills/visual-decisions/assets/frame.js
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+This section was written on 2026-11-29 for item 2 of the own-artifacts program (row 2, isolation, of the gap matrix in `.cc-artifacts/own-artifacts/SCAN.md`, gitignored): the isolation design-kit 0.20.0 gave its own preview. Before 0.65.0 one origin served agent-written mockups in the same document as the Pick, Note and Restore code and beside `/_feedback`, `/_restore`, `/_checks` and `/_versions.json`, with no policy, sandbox or Host check. So page script could post a pick or note the session read as the user's, restore a pass over `current.html`, read every mockup and feedback row, reach the network and rewrite the gallery, and a rebound DNS name could read the server.
+
+The whole page runs in one sandboxed frame that fills the window (approach A). Rejected: headers alone (B), because page script would still share the origin of the write routes, so forged picks would stay; one frame per variant (C), because every mockup on disk and `shell-authoring.md` would change; design-kit's own server (D), because taskmaster installs without design-kit. The probe this rests on is relayed from the spec (`.cc-artifacts/taskmaster/specs/2026-11-29-taskmaster-preview-isolation.md`, gitignored, ledger row 26), not re-run for this entry: on 2026-11-29 in Chrome 158, a frame navigating itself under `frame-src 'self'` sent `Sec-Fetch-Dest: iframe` and `Sec-Fetch-Site: cross-site` and its 303 loaded; the `frame-src` violation event fired; `location.origin` was kept and `self.origin` was null in the frame; a click in the frame activated the viewer. The kill-trigger was that the shell's switchers, look keeping or Point & note fail through the frame client's stand-ins, or that the frame's viewport differs from the window's; it was not met, which `viewer.test.sh` and `shell-controls.test.sh` show (on the run of 2026-11-29 recorded under their headings above, 92 viewer cases and 158 shell cases passed and none failed).
+
+## plugins/taskmaster/skills/visual-decisions/assets/isolate.py
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+This section was written on 2026-11-29 for item 2 of the own-artifacts program (row 2, isolation, of the gap matrix in `.cc-artifacts/own-artifacts/SCAN.md`, gitignored): the isolation design-kit 0.20.0 gave its own preview. Before 0.65.0 one origin served agent-written mockups in the same document as the Pick, Note and Restore code and beside `/_feedback`, `/_restore`, `/_checks` and `/_versions.json`, with no policy, sandbox or Host check. So page script could post a pick or note the session read as the user's, restore a pass over `current.html`, read every mockup and feedback row, reach the network and rewrite the gallery, and a rebound DNS name could read the server.
+
+It holds the Host rule, real-path containment, the page test, content-URL signing (22 characters of HMAC-SHA256 under 32 random bytes made per process and never written), every policy string, the client's injection and a page's title and icon. It is a cut-down copy of design-kit's `scripts/isolate.py`, never imported from there: taskmaster installs without design-kit, and the TWIN gate (`pc_twin_files` in `scripts/lib/plugin-checks.sh`) needs a byte identity the two copies do not share. serve.py loads it by path from its own folder, never by `import isolate`, because `preview.sh` reads serve.py's `SERVER_VERSION` through `runpy.run_path`, which puts serve.py's folder on no import path.
+
 ## plugins/taskmaster/skills/visual-decisions/assets/serve.py
 
 The module docstring is what `--help` prints (argparse's description) and is unchanged; the two-line header above it is new.
@@ -1895,6 +2022,16 @@ on it.
 - **Headers.** serve.py's header and `serve.test.sh`'s were not changed: neither names the scheme's clamp
   nor the end-of-file cases.
 
+### The header before isolation, moved (2026-11-29, taskmaster 0.65.0)
+
+The three lines below described the server before 0.65.0 and were moved when the isolation made two of their misses false: a page can no longer post a pick or a note, and a symlink is no longer followed out of the docroot.
+
+```text
+Never served (404): a dot-prefixed file or folder at any depth (the .preview.* state files included), a directory listing. --lan: a non-loopback peer needs the key (?key= once, then an HttpOnly SameSite=Strict cookie, 403 otherwise), /_restore, /_feedback and /_checks stay loopback-only (the loopback URL is printed too), the key file is never followed through a symlink, the server exits after PREVIEW_LAN_MINUTES (60).
+Every mode exits after PREVIEW_IDLE_MINUTES (240) with no completed request that passed the key gate and no open event stream; 0 turns either limit off. Restore writes a dot temp file, then renames it over current.html. POST /_feedback (X-Preview-Feedback, local Host/Origin, 1..8192 bytes of a JSON pick or note; else 403/413/400) appends one clamped row (numbers to +-1e7, a lone surrogate as ?, a pass outside 1..9 or a refused look name as null) to .feedback.jsonl under a flock on .feedback.lock, 507 once that file would pass 2 MiB; a pick equal (letter, pass, look) to its page's newest pick while that one is unread appends nothing and answers 200 with that row's id; GET /_feedback?page= returns that page's rows and "server": SERVER_VERSION, which scripts/preview.sh compares with its own serve.py's to replace an older running server. Render check: no route serves check.js or takes findings (scripts/preview-check.sh runs it in an isolated world and writes .checks/<page>-<hash>/<width>.json itself); GET /_checks?page= counts those records while the page's bytes still match (a page key with a control character is no page: 404), and a new run.json there streams a "checked" event. Harnesses: plugins/taskmaster/scripts/__tests__/serve.test.sh, preview-check.test.sh.
+Misses: a page served from here, third-party script included, can post a pick or a note, and note text is unverified; without fcntl nothing locks, so two equal picks posted together can both be stored; a deleted file (only changed or new paths are pushed); a ninth open stream (503); a symlink in the docroot is followed out of it; under --lan read routes skip the Origin/Host check and the key crosses the network in plain HTTP; the synthesized landing and gallery pages never reload; a kill mid-Restore leaves a .restore-*.tmp dot file behind.
+```
+
 ## plugins/taskmaster/skills/visual-decisions/assets/shell.html
 
 The shell is the page every mockup pass is written into. What it did before 2026-11-15 is recorded under
@@ -2043,3 +2180,19 @@ page to its top. Confirmed by a second reader from the code; no phone was used a
 - Not covered: a real phone; what happens between 45% and 55% on first load when the user expects no
   sticky header; `matches`, the module-level value the look-change announcement compares against, which a
   later `showPick()` call outside the observer would move (left as it is, recorded).
+
+## plugins/taskmaster/skills/visual-decisions/assets/viewer.css
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+This section was written on 2026-11-29 for item 2 of the own-artifacts program (row 2, isolation, of the gap matrix in `.cc-artifacts/own-artifacts/SCAN.md`, gitignored): the isolation design-kit 0.20.0 gave its own preview. Before 0.65.0 one origin served agent-written mockups in the same document as the Pick, Note and Restore code and beside `/_feedback`, `/_restore`, `/_checks` and `/_versions.json`, with no policy, sandbox or Host check. So page script could post a pick or note the session read as the user's, restore a pass over `current.html`, read every mockup and feedback row, reach the network and rewrite the gallery, and a rebound DNS name could read the server.
+
+Its colours from ink to accent are those of design-kit's viewer (`plugins/design-kit/scripts/viewer.css`, compared on 2026-11-29), light only.
+
+## plugins/taskmaster/skills/visual-decisions/assets/viewer.js
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+This section was written on 2026-11-29 for item 2 of the own-artifacts program (row 2, isolation, of the gap matrix in `.cc-artifacts/own-artifacts/SCAN.md`, gitignored): the isolation design-kit 0.20.0 gave its own preview. Before 0.65.0 one origin served agent-written mockups in the same document as the Pick, Note and Restore code and beside `/_feedback`, `/_restore`, `/_checks` and `/_versions.json`, with no policy, sandbox or Host check. So page script could post a pick or note the session read as the user's, restore a pass over `current.html`, read every mockup and feedback row, reach the network and rewrite the gallery, and a rebound DNS name could read the server.
+
+The whole page runs in one sandboxed frame that fills the window (approach A). Rejected: headers alone (B), because page script would still share the origin of the write routes, so forged picks would stay; one frame per variant (C), because every mockup on disk and `shell-authoring.md` would change; design-kit's own server (D), because taskmaster installs without design-kit. The probe this rests on is relayed from the spec (`.cc-artifacts/taskmaster/specs/2026-11-29-taskmaster-preview-isolation.md`, gitignored, ledger row 26), not re-run for this entry: on 2026-11-29 in Chrome 158, a frame navigating itself under `frame-src 'self'` sent `Sec-Fetch-Dest: iframe` and `Sec-Fetch-Site: cross-site` and its 303 loaded; the `frame-src` violation event fired; `location.origin` was kept and `self.origin` was null in the frame; a click in the frame activated the viewer. The kill-trigger was that the shell's switchers, look keeping or Point & note fail through the frame client's stand-ins, or that the frame's viewport differs from the window's; it was not met, which `viewer.test.sh` and `shell-controls.test.sh` show (on the run of 2026-11-29 recorded under their headings above, 92 viewer cases and 158 shell cases passed and none failed).
