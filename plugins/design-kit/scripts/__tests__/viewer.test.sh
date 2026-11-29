@@ -249,6 +249,7 @@ def again(b, tab, source=""):
     return tab
 
 MARK = "window.mark = document.querySelector('iframe'); 1"
+IN_PAGE = "document.hasFocus()"  # in the frame: its process hears of the focus after the viewer's, and a key sent before goes to the viewer
 NEW = "document.querySelector('iframe') !== window.mark"
 
 def reframed(tab, do):
@@ -806,7 +807,8 @@ def drops(b):
     tab.wait("heard.includes('ready')", 10)
     tab.evaluate("new MutationObserver(() => heard.push('replaced')).observe(document.querySelector('#frame'), { childList: true }); 1")
     reframed(tab, lambda: page(name, title="saved", head=writes))
-    eq("a frame is replaced once its last write is in", lambda: tab.evaluate("heard.filter((t) => t !== 'forged').join().split(',replaced')[0].replace(/(,pong)+$/, ',pong').split(',').slice(-2)"), ["store", "pong"])
+    # the save asks for a snapshot before it pings: with no write left to send, the snapshot's answer is the last before the pong
+    eq("a frame is replaced once its last write is in", lambda: tab.evaluate("(() => { const s = heard.filter((t) => t !== 'forged').join().split(',replaced')[0].split(','); return [s[s.length - 1], s.lastIndexOf('pong') > s.lastIndexOf('snapshot')]; })()"), ["pong", True])
     tab.evaluate("window.deaf = true")
     eq("a frame that does not answer is replaced all the same", lambda: reframed(tab, lambda: page(name, title="unanswered")).evaluate(H1), "unanswered")
     eq("and no sooner for a pong that answers no ping, or an earlier one", lambda: tab.evaluate("heard.join().split(',replaced')[1].split(',pong').pop().split('forged').length > 3"), True)
@@ -1387,7 +1389,10 @@ TIMES = "window.drawn = 0; window.pressed = []; new MutationObserver(() => { dra
 EARLY_SEND = {"click": "click 300 ms after a strip appears writes none", "Enter": "Enter inside the window sends nothing", " ": "Space inside the window sends nothing"}
 
 def resized(b, tab):
+    """The window 1200 px wide, once the viewer heard of it: Chrome tells a page at its next frame, after a key sent meanwhile."""
+    tab.evaluate("window.resizing = new Promise((r) => addEventListener('resize', r, { once: true })); 1")
     b.chrome.call("Emulation.setDeviceMetricsOverride", {"width": 1200, "height": 800, "deviceScaleFactor": 1, "mobile": False}, tab.sid)
+    tab.evaluate("resizing.then(() => 1)")
 
 def unseen(b, tab):
     tab.evaluate("document.hasFocus = () => true; 1")  # so the tab's own change alone counts
@@ -1470,7 +1475,7 @@ def consent(b):
     def fullscreen():
         b.chrome.call("Runtime.evaluate", {"expression": "document.documentElement.requestFullscreen()", "awaitPromise": True, "userGesture": True}, tab.sid)
         time.sleep(0.8)
-        tab.evaluate("document.exitFullscreen()")
+        tab.evaluate("new Promise((r) => { document.addEventListener('fullscreenchange', r, { once: true }); document.exitFullscreen(); }).then(() => 1)")  # told at the next frame, as a resize is
     for what, happen in (("another strip appeared above it", lambda: above(tab, f, True)), ("that strip was removed", lambda: above(tab, f, False)), ("a resize", lambda: resized(b, tab)), ("the tab became visible", lambda: unseen(b, tab)), ("the window gained focus", lambda: elsewhere(tab)),
                          ("fullscreen ended", fullscreen), ("a drawer opened", lambda: tab.evaluate("document.querySelector('#drawer').hidden = false; 1")), ("a row changed in it", lambda: tab.evaluate("document.querySelector('#drawer').textContent = 'a row'; 1")), ("it closed", lambda: tab.evaluate("document.querySelector('#drawer').hidden = true; 1"))):
         time.sleep(PACE if "strip" in what else ACTS)
@@ -1540,10 +1545,13 @@ def notes(b):
     tab = visit(b, server.url + "/" + NOTED)
     f = tab.frame()
     tab.wait(FOCUS + " === 'iframe'")
+    f.wait(IN_PAGE)
     state = "[%s, document.querySelector('#notes').getAttribute('aria-expanded'), %s]" % (DRAWN, FOCUS)
     def after(key, at=None):
         if at:
             tab.evaluate("document.querySelector('%s').focus(); 1" % at)
+        if at == "iframe":
+            f.wait(IN_PAGE)
         tab.key(key)
         time.sleep(0.2)
         return tab.evaluate(state)
