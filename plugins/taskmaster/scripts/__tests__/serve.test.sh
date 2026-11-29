@@ -263,6 +263,74 @@ eq("/gallery/ with an index.htm answers the viewer for it", body_of("/gallery/",
 PY
 )"; rc=$?; tally "isolation: routing" "$rc" "$out"
 
+# ---- isolation: /_page and the gallery's thumbnails --------------------------------
+out="$(python3 -I - "$T" "$A" "$port" "$D" <<'PY' 2>&1
+import hashlib, json, os, re, sys
+from urllib.parse import quote
+sys.path.insert(0, sys.argv[1])
+from iso import eq, req, module
+assets, port, root = sys.argv[2], int(sys.argv[3]), sys.argv[4]
+serve = module(assets, "serve")
+SEG = r"/_c/[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]+"
+big = "data:image/png;base64," + "A" * (8192 - 22)
+fixtures = {
+    "iso/iconic.html": '<!doctype html><html><head><title>  Two\n  words </title><link rel="shortcut icon" href="data:image/png;base64,AAAA"></head><body><p>ICONIC</p></body></html>',
+    "iso/remote-icon.html": '<link rel="icon" href="/favicon.png"><link rel="icon" href="data:,b"><p>R</p>',
+    "iso/big-icon.html": '<link rel="icon" href="%sA"><p>B</p>' % big,
+    "iso/edge-icon.html": '<link rel="icon" href="%s"><p>E</p>' % big,
+    "iso/long.html": "<title>%s</title><p>L</p>" % ("x" * 300),
+}
+for name, text in fixtures.items():
+    with open(os.path.join(root, name), "w", encoding="utf-8") as fh:
+        fh.write(text)
+
+
+def info(page, headers=None, query=None):
+    path = "/_page?page=" + quote(page, safe="") + ("" if query is None else "&query=" + quote(query, safe=""))
+    s, _, b = req(port, "GET", path, headers)
+    try:
+        return s, json.loads(b)
+    except ValueError:
+        return s, {"unreadable": b[:200]}
+
+
+s, d = info("iso/iconic.html", query="x=1&key=k&static=1&palette=Warm%20Ocean")
+eq("/_page answers exactly page, title, icon, src, version, local, writable and project",
+   (s, sorted(d)), (200, sorted(["page", "title", "icon", "src", "version", "local", "writable", "project"])))
+eq("/_page names the page, its title collapsed, its data: icon, the server version, the loopback address, writable here and the project",
+   (d.get("page"), d.get("title"), d.get("icon"), d.get("version"), d.get("local"), d.get("writable"), d.get("project")),
+   ("iso/iconic.html", "Two words", "data:image/png;base64,AAAA", serve.SERVER_VERSION, "http://127.0.0.1:%d/iso/iconic.html" % port, True,
+    hashlib.sha256(os.path.realpath(root).encode("utf-8")).hexdigest()[:12]))
+src = d.get("src") or ""
+eq("/_page's src is the page's framed content URL with the viewer's query, but key and static",
+   bool(re.fullmatch(SEG + r"/iso/iconic\.html\?x=1&palette=Warm%20Ocean", src)), True)
+s, h, b = req(port, "GET", src or "/_c/x/y.html", {"Sec-Fetch-Dest": "iframe"})
+eq("the src /_page gives serves that page in a frame", (s, b"<p>ICONIC</p>" in b, b"<script data-taskmaster-frame>" in b), (200, True, True))
+eq("/_page with no viewer query gives a src with none", bool(re.fullmatch(SEG + r"/iso/iconic\.html", info("iso/iconic.html")[1].get("src", ""))), True)
+eq("a page with no title is named by its path; a title is cut at 200 characters",
+   {p: info(p)[1].get("title") for p in ("2026-01-01-a.html", "iso/remote-icon.html", "iso/long.html", "current.html")},
+   {"2026-01-01-a.html": "2026-01-01-a.html", "iso/remote-icon.html": "iso/remote-icon.html", "iso/long.html": "x" * 200, "current.html": "live"})
+s, d = info('iso/odd&"name<>.html')
+eq("/_page names a page as asked and percent-encodes it in the loopback address",
+   (s, d.get("page"), d.get("local")), (200, 'iso/odd&"name<>.html', "http://127.0.0.1:%d/iso/odd%%26%%22name%%3C%%3E.html" % port))
+eq("the icon is null unless the first icon link is a data: URL of at most 8192 characters",
+   {p: info(p)[1].get("icon", "missing") for p in ("iso/remote-icon.html", "iso/big-icon.html", "iso/edge-icon.html", "current.html")},
+   {"iso/remote-icon.html": None, "iso/big-icon.html": None, "iso/edge-icon.html": big, "current.html": None})
+eq("/_page answers a same-origin request or one with no Sec-Fetch-Site, and 403 to none, same-site and cross-site",
+   {str(site): info("current.html", {} if site is None else {"Sec-Fetch-Site": site})[0] for site in (None, "same-origin", "none", "same-site", "cross-site")},
+   {"None": 200, "same-origin": 200, "none": 403, "same-site": 403, "cross-site": 403})
+eq("/_page is 404 for a name that is not a page",
+   [p for p in ("nope.html", "sub/asset.txt", ".private.html", "", "/current.html", "withindex/", "../current.html", "iso") if info(p)[0] != 404], [])
+s, _, b = req(port, "GET", "/gallery/")
+text = b.decode("utf-8", "replace")
+thumb = re.search(r'<iframe sandbox="allow-scripts" src="(' + SEG + r'/gallery/2026-01-01-one\.html)"', text)
+eq("gallery thumbnails are sandboxed frames of the page's framed content URL, and the card links stay page URLs",
+   (s, bool(thumb), 'href="/gallery/2026-01-01-one.html"' in text, '<iframe src="/gallery/' in text), (200, True, True, False))
+s2, _, b2 = req(port, "GET", thumb.group(1) if thumb else "/_c/x/y.html", {"Sec-Fetch-Dest": "iframe"})
+eq("a gallery thumbnail's src serves its page", (s2, b"GALLERY-ONE" in b2), (200, True))
+PY
+)"; rc=$?; tally "isolation: /_page" "$rc" "$out"
+
 # ---- /_versions.json -----------------------------------------------------------
 expect "versions route" 200 "$base/_versions.json"
 python3 -c '
@@ -763,6 +831,10 @@ except OSError:
     loc="$(curl -s -o /dev/null -w '%{redirect_url}' --max-time 5 "$lbase/current.html?static=1")"; loc="/${loc#http://*/}"
     expect "LAN: a signed content URL needs no key" 200 "$rbase$loc"
     grep -q LIVE "$T/resp" && ok || bad "LAN: content body" "the static content URL did not serve current.html to a peer without the key"
+    expect "LAN: /_page answers a peer with the cookie" 200 -H "Cookie: $cname=$key" "$rbase/_page?page=current.html"
+    [ "$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("writable"))' "$T/resp" 2>&1)" = False ] && ok \
+      || bad "LAN: /_page writable" "want writable false for a peer that is not this machine, got: $(head -c 300 "$T/resp")"
+    expect "LAN: /_page needs the key" 403 "$rbase/_page?page=current.html"
     got="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -X POST -H "Cookie: $cname=$key" -H 'X-Preview-Restore: 1' -H 'Expect:' --data '{"name":"2026-01-02-l.html"}' "$rbase/_restore")"
     [ "$got" = 403 ] && ok || bad "LAN: remote restore with a valid key" "want 403, got $got"
     grep -q LIVE "$D4/current.html" && ok || bad "LAN: remote restore" "current.html was overwritten from a remote peer"

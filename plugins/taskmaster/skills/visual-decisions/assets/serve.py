@@ -443,6 +443,7 @@ class ServerState:
         self.docroot = docroot
         self.lan = lan
         self.key = key
+        self.project = isolate.project_id(docroot)
         self.lock = threading.Lock()
         self.clients = []  # list[queue.Queue]
         self.last_activity = time.monotonic()
@@ -593,6 +594,9 @@ def build_handler(state):
             if path == "/gallery/" and not self.page_at("/gallery/"):
                 self.serve_gallery()
                 return
+            if path == "/_page":
+                self.serve_page_info()
+                return
             # Ledger lane: the dated passes on disk, as data, for an open preview's version picker.
             if path == "/_versions.json":
                 self.serve_versions()
@@ -681,6 +685,36 @@ def build_handler(state):
                 self._send_json({"error": "no such page in the docroot"}, 404)
                 return
             self._send_json(read_checks(state.docroot, found[0], digest))
+
+        def serve_page_info(self):
+            """GET /_page?page=&query=: what viewer.js needs to frame a page, for this preview's own pages only; query is the viewer's own, which rides on src without key and static."""
+            if self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin":
+                self._send_json({"error": "a page's content address is given to this preview's own pages only"}, 403)
+                return
+            fields = parse_qsl(self.path.partition("?")[2], keep_blank_values=True)
+            page = next((v for k, v in fields if k == "page"), "")
+            full = self.page_file(page)
+            body = None
+            if full:
+                try:
+                    with open(full, "rb") as handle:
+                        body = handle.read()
+                except OSError:
+                    body = None
+            if body is None:
+                self._send_json({"error": "no such page"}, 404)
+                return
+            asked = next((v for k, v in fields if k == "query"), "")
+            self._send_json({
+                "page": page,
+                "title": isolate.title_of(body) or page,
+                "icon": isolate.icon_of(body),
+                "src": with_query(isolate.content_url(page, "f"), without_fields(asked, ("key", "static"))),
+                "version": SERVER_VERSION,
+                "local": "http://127.0.0.1:%d/%s" % (self.server.server_port, quote(page)),
+                "writable": peer_is_loopback(self.client_address[0]),
+                "project": state.project,
+            })
 
         def handle_sse(self):
             if not self.is_local_request():
@@ -1030,7 +1064,7 @@ def build_handler(state):
         def serve_gallery(self):
             """Synthesized gallery index for '/gallery/' (no user index.html there).
 
-            One card per gallery/*.html: a scaled same-origin <iframe> thumbnail
+            One card per gallery/*.html: a scaled, sandboxed <iframe> of its framed content URL as thumbnail
             plus a caption parsed from gallery/INDEX.md (filename fallback).
             Inline CSS only, no external assets. A STATIC snapshot — no reload.
             """
@@ -1077,9 +1111,9 @@ def build_handler(state):
                     href = _urlenc(name)
                     parts.append('<div class="card">')
                     parts.append(
-                        '<a class="thumb" href="/gallery/{0}"><iframe src="/gallery/{0}" '
+                        '<a class="thumb" href="/gallery/{0}"><iframe sandbox="allow-scripts" src="{1}" '
                         'scrolling="no" tabindex="-1" aria-hidden="true" loading="lazy">'
-                        "</iframe></a>".format(href)
+                        "</iframe></a>".format(href, _esc(isolate.content_url("gallery/" + name, "f")))
                     )
                     parts.append(
                         '<div class="cap"><a href="/gallery/{0}">{1}</a></div>'.format(
