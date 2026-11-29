@@ -1,5 +1,5 @@
-# browser_lib.py — what taskmaster's browser harnesses share: a Chromium found as find-browser.sh finds it, headless over its DevTools pipe (sandbox on, no network but loopback), a tab's and its sandboxed frame's own sessions, real mouse and keys, a stand-in answer for one route, serve.py in a process of its own on a free port, eq() and bad, and a check that 127.0.0.1:8123 did not start listening.
-# Misses: browsers outside Chromium; a child frame Chrome keeps in its parent's process (frame() finds only one with a process of its own, which a sandboxed frame gets); DevTools' mouse tells a page nothing of the pointer over its frame.
+# browser_lib.py — what taskmaster's browser harnesses share: a Chromium found as find-browser.sh finds it, headless over its DevTools pipe (sandbox on, no network but loopback), a tab's and its sandboxed frame's own sessions, real mouse and keys, a stand-in answer for one route, serve.py in a process of its own on a free port, eq() and bad, and a check, polled every 200 ms for the whole run, that 127.0.0.1:8123 did not start listening.
+# Misses: browsers outside Chromium; a child frame Chrome keeps in its parent's process (frame() finds only one with a process of its own, which a sandboxed frame gets); DevTools' mouse tells a page nothing of the pointer over its frame; a listener on 8123 up for less than one poll, and any while one already listened at the start (a NOTE line says so).
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/browser_lib.py
 import base64
 import contextlib
@@ -13,6 +13,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -56,15 +57,29 @@ def listening(port, host="127.0.0.1"):
 
 
 @contextlib.contextmanager
-def no_8123():
-    """Fails the run when 127.0.0.1:8123, the preview's default port and maybe the owner's live server, starts listening while it runs."""
-    before = listening(8123)
+def no_8123(port=8123):
+    """Fails the run when 127.0.0.1:port (8123: the preview's default, maybe the owner's live server) listens at any 200 ms poll of the block; blind, with a NOTE, when it already listens at entry."""
+    if listening(port):
+        print("NOTE: 127.0.0.1:%d already listens, so this run cannot tell whether it started a server there" % port, flush=True)
+        yield
+        return
+    heard, done = [], threading.Event()
+
+    def poll():
+        while not done.wait(0.2):
+            if listening(port):
+                heard.append(port)
+                return
+    watcher = threading.Thread(target=poll, daemon=True)
+    watcher.start()
     try:
         yield
     finally:
-        if not before and listening(8123):
-            print("FAIL: port 8123 started listening during the run", flush=True)
-            bad.append("port 8123 started listening during the run")
+        done.set()
+        watcher.join()
+        if heard or listening(port):
+            print("FAIL: port %d started listening during the run" % port, flush=True)
+            bad.append("port %d started listening during the run" % port)
 
 
 def own_address():

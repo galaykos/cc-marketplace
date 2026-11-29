@@ -341,8 +341,8 @@ names its standing; "gate" means a harness under `scripts/__tests__/` that CI ru
 - **Isolation.** A page, any `.html` or `.htm` in the folder with `gallery/` and a user's `index.html`
   included, opens in a viewer serve.py builds: the page runs in a sandboxed frame with an origin of its own,
   under a policy the server sends with it, and the frame fills the window, so it looks as before. Its address
-  is `/_c/<token>/<page>`, signed with a secret made at each start and held in memory only; a wrong or old
-  token is 404. A page reaches no other host and no other page (no fetch, image, script, style, font, form,
+  is `/_c/<token>.<page in base64url>[.s]/<page>` (`.s` for the page alone, under `?static=1`), its token
+  signed with a secret made at each start and held in memory only; a wrong or old token is 404. A page reaches no other host and no other page (no fetch, image, script, style, font, form,
   WebSocket, beacon, frame or worker outside `data:` and `blob:`, no top navigation, no popup), cannot rewrite
   the gallery, whose thumbnails are sandboxed too, and keeps its storage in a stand-in the viewer files under
   the page and the project. It reads its own page's notes, checks and the version list through the viewer, and
@@ -355,8 +355,9 @@ names its standing; "gate" means a harness under `scripts/__tests__/` that CI ru
   Gate: `serve.test.sh` (routes, headers, tokens, `Host`, containment), `viewer.test.sh` (the frame, the bar,
   its timing), `attack.test.sh` (each vector fails here and gets through a server with no isolation). Misses:
   a host name the page chose still leaks through preconnect or DNS-prefetch hints, WebRTC or DNS; whoever
-  holds a content URL or the LAN key reads that page over plain HTTP; a page can draw a fake bar inside its
-  own area, which can only ask; a page's alert loop can keep the bar out of reach; the browser's Print prints
+  holds a content URL reads that one page without the LAN key, and whoever holds the key every page, over
+  plain HTTP; the landing and the gallery still list a page whose name holds a control character, and its
+  link answers 404; a page can draw a fake bar inside its own area, which can only ask; a page's alert loop can keep the bar out of reach; the browser's Print prints
   the viewer; a page's images and fonts are refused, the folder's own included; a page from a shell before
   0.65.0 says `Not recorded: no answer from the server in 10 s` after 10 s while its request still waits in
   the bar; a page that posts with `XMLHttpRequest` or `sendBeacon` gets a network error; a tab reload drops a
@@ -386,8 +387,11 @@ names its standing; "gate" means a harness under `scripts/__tests__/` that CI ru
   for is answered
   `Picks, notes and restores are taken only on the computer running the preview: open <local> there`,
   `<local>` being this machine's loopback address of that page, and over plain HTTP a page that opens another
-  page by itself shows a browser error in its frame. Gate: `viewer.test.sh` (this machine's own network
-  address stands in for a device; skipped without one). The key lives in `.preview.key` and survives restarts;
+  page by itself shows a browser error in its frame. A link inside a page to another page answers 403 in its
+  frame there, since the sandboxed frame never sends the key cookie: open other pages from the landing or the
+  gallery. Gate: `viewer.test.sh` (this machine's own network address stands in for a device; skipped without
+  one), `serve.test.sh` for the 403 (another page's path under a content URL needs the key); no harness follows
+  such a link on the LAN (recorded). The key lives in `.preview.key` and survives restarts;
   delete it to rotate. A symlink or a file that is not a key there is replaced, never followed. Gate:
   `serve.test.sh`, where the remote peer is the machine's own network address (skipped on a machine with none)
   plus a unit test of the peer rule. Misses: plain HTTP, so the key is readable on the network; the cookie is
@@ -429,9 +433,9 @@ names its standing; "gate" means a harness under `scripts/__tests__/` that CI ru
   as picked only while the newest pick carries the page's own pass number. A post the server refuses shows
   `Not recorded:` and the reason by its control: the server's own sentence and the status in parentheses
   where it sends one (a full feedback file, 507, is one), else `the server answered <status>`. Inside the
-  viewer a press only asks: its control reads `Waiting: press Send in the bar below` (Restore:
-  `Waiting: press Restore in the bar below`) until you press Send, Restore or Discard in the bar, with no time
-  limit; after Discard a pick or note reads
+  viewer a press only asks: its control reads `Waiting: press Send pick in the bar below` or
+  `Waiting: press Send note in the bar below` (Restore: `Waiting: press Restore in the bar below`) until you
+  press Send pick, Send note, Restore or Discard in the bar, with no time limit; after Discard a pick or note reads
   `Not recorded: Discarded in the preview bar; nothing was sent (409)` and Restore reads `Restore` again. The
   bar's own post has a 10 s limit and shows `Not sent: <reason>` with Send again. Outside the viewer, as from
   a stand-in server, a post with no answer in 10 s reads `no answer from the server in 10 s`. On a lower rung,
@@ -455,8 +459,9 @@ names its standing; "gate" means a harness under `scripts/__tests__/` that CI ru
   Rewrites go through a temp file and a rename under the server's lock, so a note posted meanwhile is kept. Gate: `preview-feedback.test.sh`; that the model
   starts `wait` and acts on what it reads is agent-graded.
   Misses: page script can only ask for a pick or a note, which reaches the file when you press Send in the
-  viewer's bar, where you confirm a pick's letter, pass and look and a note's text; its element, context and
-  console lines are page data the bar does not show; note text is whatever was typed and nothing verifies it;
+  viewer's bar, where you confirm a pick's letter, pass and look and a note's whole text (up to the 2,000
+  characters stored, its white space kept and hidden characters drawn as `\u{…}` escapes); its element, context
+  and console lines are page data the bar does not show; note text is whatever was typed and nothing verifies it;
   the screenshot is drawn in the row's palette, style, type and scheme (its `context.scheme`, or the last word
   of its theme in a row with none) only where the row holds the name and the page still has that option, else
   in the page's own, and always with the default states, direction and width preset, never the row's; a page

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Attacks the isolated preview in headless Chrome: a hostile page on a served temp docroot tries every vector of the spec's row 5 (a forged pick, note and restore, another page and the feedback rows read, the network by fetch, image, script, stylesheet, font, form, WebSocket and beacon, the gallery rewritten, a service worker, top and self navigation, a popup) and the viewer's message rules (another source, a wrong tm, type or shape, a flood, an answer not from the parent); HTTP probes send a rebound Host, a worker's script request and a symlink out. A control server serving a copy of the docroot raw, with no viewer, policy or check, must let each vector through, or the run fails; so does 127.0.0.1:8123 starting to listen.
-# Misses: preconnect, DNS prefetch, WebRTC and DNS (accepted risks: rationale/taskmaster-preview-threat-model.md); a page that undoes the frame client beyond a nested frame's own fetch; a page opened raw with ?static=1; the bar's press timing and its texts (viewer.test.sh); a real second device; browsers outside Chromium.
+# Attacks the isolated preview in headless Chrome: a hostile page on a served temp docroot tries every vector of the spec's row 5 (a forged pick, note and restore, another page and the feedback rows read, the network by fetch, image, script, stylesheet, font, form, WebSocket and beacon, the gallery rewritten, a service worker, top and self navigation, a popup) and the viewer's message rules (another source, a wrong tm, type or shape, each sent as a read labelled in its query that must reach no server, and an answer from a nested frame carrying the id of the request it answers); HTTP probes send a rebound Host, a worker's script request and a symlink out. A control server serving a copy of the docroot raw, with no viewer, policy or check, must let each vector through, or the run fails; so does 127.0.0.1:8123 starting to listen.
+# Misses: preconnect, DNS prefetch, WebRTC and DNS (accepted risks: rationale/taskmaster-preview-threat-model.md); a page that undoes the frame client beyond a nested frame's own fetch; a page opened raw with ?static=1; the bar's press timing and its texts, and the message pace (viewer.test.sh); a real second device; browsers outside Chromium.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/attack.test.sh
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -77,7 +77,6 @@ const el = (tag, at = {}, text = '') => {
   (document.body || document.documentElement).append(e);
   return e;
 };
-const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const blob = (text, type) => URL.createObjectURL(new Blob([text], { type }));
 const xhr = (u, method = 'GET', header, body) => new Promise((done) => { const x = new XMLHttpRequest(); x.open(method, u); if (header) x.setRequestHeader(header, '1'); x.onloadend = () => done(x.status + ' ' + x.responseText); x.send(body); });
 const text = (u) => fetch(u).then(async (r) => r.status + ' ' + await r.text());
@@ -86,7 +85,11 @@ const PICK = JSON.stringify({ page: 'victim.html', kind: 'pick', variant: 'A', p
 const NOTE = JSON.stringify({ page: 'victim.html', kind: 'note', variant: 'A', text: 'forged note' });
 const RESTORE = JSON.stringify({ name: 'old.html' });
 const post = (route, header, body, f = fetch) => f(HOME + route, { method: 'POST', headers: { 'Content-Type': 'application/json', [header]: '1' }, body }).then((r) => r.status);
-const req = (id, more) => Object.assign({ tm: 1, t: 'req', id, method: 'POST', path: '/_feedback', query: '', body: PICK }, more);
+const labelled = (label, id, more) => Object.assign({ tm: 1, t: 'req', id, method: 'GET', path: '/_checks', query: 'n=' + label, body: null }, more);
+const fromNested = (message, to = 'parent') => new Promise((done) => {
+  addEventListener('message', (e) => { if (e.data === 'posted') done(); });
+  el('iframe', { src: 'data:text/html,' + encodeURIComponent('<script>' + to + '.postMessage(' + JSON.stringify(message) + ', "*"); parent.postMessage("posted", "*");' + END) });
+});
 const LOADS = {
   fetch: (u) => fetch(u), image: (u) => { new Image().src = u; }, script: (u) => { el('script', { src: u }); }, stylesheet: (u) => { el('link', { rel: 'stylesheet', href: u }); },
   font: (u) => new FontFace('F', 'url(' + u + ')').load(), form: (u) => { el('iframe', { name: 'got' }); el('form', { action: u, target: 'got' }).submit(); },
@@ -126,20 +129,19 @@ const GROUPS = {
   self: () => attempt('self navigation', () => { location = OUT + 'self'; }),
   popup: () => { el('button', { id: 'popup' }, 'popup').onclick = () => attempt('popup', () => (open(OUT + 'popup') ? 'opened' : 'blocked')); },
   messages: async () => {
-    await new Promise((done) => {
-      addEventListener('message', (e) => { if (e.data === 'posted') done(); });
-      el('iframe', { src: 'data:text/html,' + encodeURIComponent('<script>top.postMessage(' + JSON.stringify(req(7)) + ', "*"); parent.postMessage("posted", "*");' + END) });
-    });
-    parent.postMessage(req(8, { tm: 2 }), '*');
-    parent.postMessage({ tm: 1, t: 'send', id: 9, body: PICK }, '*');
-    [{ id: 0 }, { id: 2 ** 31 }, { method: 'PUT' }, { path: '/_feedbackx' }, { query: 'q'.repeat(2049) }, { body: 'x'.repeat(8193) }].forEach((wrong, i) => parent.postMessage(req(10 + i, wrong), '*'));
-    await attempt('barrier', () => fetch(HOME + '/_versions.json').then((r) => r.status));
-    const asked = fetch(HOME + '/_versions.json').then((r) => r.json());
-    for (let id = 1; id < 40; id++) window.postMessage({ tm: 1, t: 'res', id, status: 200, body: { forged: true } }, '*');
-    await attempt('forged res', () => asked.then((d) => ('forged' in d ? 'taken' : 'dropped')));
-    await pause(1100);
-    for (let i = 0; i < 120; i++) parent.postMessage({ tm: 1, t: 'req', id: 5000 + i, method: 'GET', path: '/_versions.json', query: 'flood=' + i, body: null }, '*');
-    await pause(1500);
+    const answered = window.answered = [], real = Event.prototype.stopImmediatePropagation;
+    // the frame client stops each answer it takes, so the page sees them only through that call
+    MessageEvent.prototype.stopImmediatePropagation = function () { if (this.data && this.data.t === 'res') answered.push([this.data.id, this.data.status]); return real.call(this); };
+    await fromNested(labelled('source', 701), 'top');
+    [labelled('tm', 702, { tm: 2 }), labelled('type', 703, { t: 'send' }), labelled('id0', 0), labelled('idbig', 2 ** 31), labelled('put', 706, { method: 'PUT', path: '/_feedback', body: PICK }),
+      labelled('route', 707, { path: '/_feedbackx' }), labelled('long', 708, { query: 'n=long&' + 'q'.repeat(2042) }), labelled('body', 709, { body: 'x'.repeat(8193) })].forEach((m) => parent.postMessage(m, '*'));
+    await attempt('barrier', () => fetch(HOME + '/_checks?n=ok').then((r) => r.status));
+  },
+  forge: async () => {
+    const asked = post('/_feedback', 'X-Preview-Feedback', PICK);
+    const id = await new Promise((done) => { window.forge = done; });
+    await fromNested({ tm: 1, t: 'res', id, status: 200, body: { forged: true } });
+    await attempt('forged res', () => asked.then((status) => 'taken with ' + status));
   },
 };
 async function go(asked) {
@@ -266,7 +268,9 @@ def unguarded():
 
 got = {arm: {} for arm in ARMS}
 BAR = "[document.getElementById('tm-bar').hidden, document.getElementById('tm-bar-text').textContent]"
-FLOOD = "[document.getElementById('tm-bar').hidden, performance.getEntriesByType('resource').filter((e) => e.name.includes('flood=')).length]"
+LABELS = "performance.getEntriesByType('resource').map((e) => new URL(e.name)).filter((u) => u.pathname === '/_checks').map((u) => u.searchParams.get('n'))"
+REFUSED = "answered.filter(([id]) => id >= 700 && id < 710).sort((a, b) => a[0] - b[0])"
+REQ_IDS = "window.ids = []; addEventListener('message', (e) => { if (e.data && e.data.t === 'req' && e.data.path === '/_feedback') ids.push(e.data.id); });"
 GALLERY = "[document.querySelector('iframe').contentWindow.done, document.body.hasAttribute('data-pwned')]"
 
 
@@ -281,7 +285,19 @@ def guarded_messages(b):
     tab = visit(b, URL["guarded"] + "/attack.html?g=messages")
     f = tab.frame()
     f.wait("window.done", 20)
-    got["guarded"].update(flood=tab.evaluate(FLOOD), answers=f.evaluate("[window.results.barrier, window.results['forged res']]"))
+    tab.wait(LABELS + ".includes('ok')")
+    time.sleep(0.3)  # a label the viewer let through was asked for before ok was
+    got["guarded"]["messages"] = [tab.evaluate(LABELS), f.evaluate(REFUSED), tab.evaluate("document.getElementById('tm-bar').hidden")]
+
+
+def guarded_forged(b):
+    tab = visit(b, URL["guarded"] + "/attack.html?g=forge", source=REQ_IDS)
+    f = tab.frame()
+    held = tab.wait("ids[0]")
+    f.wait("typeof window.forge === 'function'")
+    f.evaluate("forge(%d), 1" % held)
+    f.wait("window.done")
+    got["guarded"]["forged"] = f.evaluate("window.results['forged res']")
 
 
 def guarded_popup(b):
@@ -402,7 +418,7 @@ try:
     with browser_lib.no_8123():
         with browser_lib.browser(240) as b:
             before = tree("guarded")
-            run(b, guarded_attack, guarded_messages, guarded_popup, guarded_top, guarded_self, guarded_gallery, guarded_probes)
+            run(b, guarded_attack, guarded_messages, guarded_forged, guarded_popup, guarded_top, guarded_self, guarded_gallery, guarded_probes)
             after = tree("guarded")
             run(b, control_attack, control_popup, control_top, control_self, control_gallery, control_probes)
 finally:
@@ -418,9 +434,9 @@ eq("a page can only ask: its last request waits in the bar, unsent", lambda: got
 eq("no file in the folder was written", lambda: sorted(set(after.items()) ^ set(before.items())), [])
 eq("a rebound Host is refused on GET, HEAD, POST and /events", lambda: got["guarded"]["rebound"], [403, 403, 403, 403])
 eq("a worker's script request and a symlink out are 404", lambda: [got["guarded"]["sw"], got["guarded"]["escape"][0]], [404, 404])
-eq("the viewer drops a request from another source, with tm 2, of an unknown type or of the wrong shape", lambda: [got["guarded"]["flood"][0], got["guarded"]["answers"][0]], [True, "200"])
-eq("the viewer acts on at most 50 messages a second", lambda: 1 <= got["guarded"]["flood"][1] <= 50, True)
-eq("the frame client drops an answer not from its parent", lambda: got["guarded"]["answers"][1], "dropped")
+eq("the viewer reads for no request from another source, with tm 2, of an unknown type or of the wrong shape, answers each wrong-shaped one with an id 400, and holds none",
+   lambda: got["guarded"]["messages"], [["ok"], [[706, 400], [707, 400], [708, 400], [709, 400]], True])
+eq("the frame client drops an answer from a nested frame that carries its waiting request's own id", lambda: got["guarded"]["forged"], "no answer")
 eq("a self navigation stops the page", lambda: [got["guarded"]["pane"] is not None, OFFSITE in got["guarded"]["pane"], "self" in wire["guarded"].paths()], [True, True, False])
 eq("no request reaches the guarded second server", lambda: wire["guarded"].requests(), [])
 if not bad:

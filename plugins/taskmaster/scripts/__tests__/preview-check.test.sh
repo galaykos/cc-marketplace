@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Drives scripts/preview-check.sh and serve.py's check routes on a temp docroot, each page loaded with ?static=1 from 127.0.0.1, which the isolated serve.py answers with the page alone under its sandbox policy: the axe-core pin, no route serving the check or taking findings, GET /_checks (checked, stale, a NUL), .checks never served, then with a real browser one fixture page per check (ids, texts, widths, exit codes), a clean shell page and a plain one, shell pages of one to six frames at 375, a finding in the fourth, fifth or sixth frame named by position, the limits of a layout or creative pass (E7: seven frames, five options, a fourth switcher written by hand among the header's controls and one put into the look row, a name used twice, a name serve.py refuses in a switcher and on a palette, a style and a type that is its kind's one option; none on the same pages with no pass mark, under another pass-kind value, on a page at every limit, or for a control a frame draws with the switcher attributes; such a control of the palette, style or type kind adding no state), each palette's contrast in light and in dark (E8: soft text at 3:1 in a palette's dark set only, named with palette, scheme, ratio, colours and element, once across three widths, at the first width given when 375 is not among them, and none with the value fixed; soft text at 4.47:1 reported and at 4.54:1 not; each of the seven pairs lowered alone on a page that draws every primitive; all seven on a page that draws none, measured on a probe, one colour in oklch(), one see-through; a see-through background over a tinted paper; a palette with no dark set beside one with an empty rule; a palette whose first rule is empty and a later one filled; a dark rule inside @media screen, and inside @media print, @supports, a narrower @media screen or a block nested in one; the same reading on shell-controls.test.sh's scheme pages, against a table kept here; a palette that is its kind's one option; four passing palettes on a ledger pair, whose screenshot after the run E6 finds equal to a load nothing switched), layout at 375 px under each style and each type option (E2: a heading a Mono type widens and a row a Roomy style widens, each named with its option, with none in the look at load; at 375 when another width comes first and at no other width; under the first option when the page authors the second; a finding the look at load draws printed once beside one an option adds; two types that each widen one element, a finding under each; a style that overflows only with the type the page loaded with; a type switcher written by hand among the header's controls; a width given twice loaded once; a clipping box an option moves; six frames with four palettes, four styles and four types in 14 states, and no state on a page with no switcher; 18 states of which 16 run; with the time the states share lowered, none of it, states too slow to all fit, states at two widths (the one at the second not started once a slower one ran at the first, and run when there is room) and one that outlasts it once started, each state not run named, the width recorded, exit 5), escaping, forged answers and posts, a proxy, a download, WebRTC, a font from another server, a busy page, a signal, pruning, E6 against the ledger, the server auto-start, no process left behind.
-# Misses: whether the model runs the script or acts on a finding; of E7, a switcher written by hand on a page with no pass mark, an empty option name, a refused or repeated name in the style or type switcher, a fifth option there, and two limits broken on one page; of E8, a see-through colour that is not rgba(), most of the soft-text primitives, a palette on a page with no frame, and a state whose check throws; of the states' limits, the 16 s itself (lowered here, never waited out), the run ending at its own limit before the browser's, and a state that cannot be stopped in 3 s (no case reads the reason that says so); a style or type name used twice; macOS and Edge lookup paths; whether the browser ignores a proxy in the environment and the 3 s font limit (the static policy refuses an off-machine image or font before either is reached); a page's local image, now refused as an off-machine one is; a browser that is found but cannot start; the PNGs' content (looked at by eye, not here). With no browser the browser half prints SKIP, and fails under PREVIEW_REQUIRE_BROWSER=1, as a missing python3 or curl does.
+# Drives scripts/preview-check.sh and serve.py's check routes on a temp docroot, each page loaded with ?static=1 from 127.0.0.1, which the isolated serve.py answers with the page alone under its sandbox policy: the axe-core pin, no route serving the check or taking findings, GET /_checks (checked, stale, a NUL), .checks never served, then with a real browser one fixture page per check (ids, texts, widths, exit codes), a clean shell page and a plain one, shell pages of one to six frames at 375, a finding in the fourth, fifth or sixth frame named by position, the limits of a layout or creative pass (E7: seven frames, five options, a fourth switcher written by hand among the header's controls and one put into the look row, a name used twice, a name serve.py refuses in a switcher and on a palette, a style and a type that is its kind's one option; none on the same pages with no pass mark, under another pass-kind value, on a page at every limit, or for a control a frame draws with the switcher attributes; such a control of the palette, style or type kind adding no state), each palette's contrast in light and in dark (E8: soft text at 3:1 in a palette's dark set only, named with palette, scheme, ratio, colours and element, once across three widths, at the first width given when 375 is not among them, and none with the value fixed; soft text at 4.47:1 reported and at 4.54:1 not; each of the seven pairs lowered alone on a page that draws every primitive; all seven on a page that draws none, measured on a probe, one colour in oklch(), one see-through; a see-through background over a tinted paper; a palette with no dark set beside one with an empty rule; a palette whose first rule is empty and a later one filled; a dark rule inside @media screen, and inside @media print, @supports, a narrower @media screen or a block nested in one; the same reading on shell-controls.test.sh's scheme pages, against a table kept here; a palette that is its kind's one option; four passing palettes on a ledger pair, whose screenshot after the run E6 finds equal to a load nothing switched), layout at 375 px under each style and each type option (E2: a heading a Mono type widens and a row a Roomy style widens, each named with its option, with none in the look at load; at 375 when another width comes first and at no other width; under the first option when the page authors the second; a finding the look at load draws printed once beside one an option adds; two types that each widen one element, a finding under each; a style that overflows only with the type the page loaded with; a type switcher written by hand among the header's controls; a width given twice loaded once; a clipping box an option moves; six frames with four palettes, four styles and four types in 14 states, and no state on a page with no switcher; 18 states of which 16 run; with the time the states share lowered, none of it, states too slow to all fit, states at two widths (the one at the second not started once a slower one ran at the first, and run when there is room) and one that outlasts it once started, each state not run named, the width recorded, exit 5), escaping, forged answers and posts, an image and a font from another server, each refused with no connection to that server, a download, WebRTC, a busy page, a signal, pruning, E6 against the ledger, the server auto-start, no process left behind.
+# Misses: whether the model runs the script or acts on a finding; of E7, a switcher written by hand on a page with no pass mark, an empty option name, a refused or repeated name in the style or type switcher, a fifth option there, and two limits broken on one page; of E8, a see-through colour that is not rgba(), most of the soft-text primitives, a palette on a page with no frame, and a state whose check throws; of the states' limits, the 16 s itself (lowered here, never waited out), the run ending at its own limit before the browser's, and a state that cannot be stopped in 3 s (no case reads the reason that says so); a style or type name used twice; macOS and Edge lookup paths; whether the browser ignores a proxy in the environment and the 3 s font limit (the static policy refuses an image or font from another server before either is reached); a page's local image, now refused as one from another server is; a browser that is found but cannot start; the PNGs' content (looked at by eye, not here). With no browser the browser half prints SKIP, and fails under PREVIEW_REQUIRE_BROWSER=1, as a missing python3 or curl does.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/preview-check.test.sh
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -26,6 +26,7 @@ pids=""
 free_port() { python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()'; }
 udp_port="$(python3 -c 'import socket;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()')"
 hang_port="$(free_port)"
+img_port="$(free_port)"
 # The server below names its own --port; a run() that found none would start one here, never on 8123.
 export PREVIEW_PORT="$(free_port)"
 cleanup() {
@@ -53,10 +54,10 @@ sha="$(python3 -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb"
 
 # ---- fixtures: shell pages under f/ (not ledger files), ledger passes at the top ----
 mkdir -p "$D/f"
-python3 - "$SHELL_HTML" "$D" "$udp_port" "$hang_port" <<'EOF'
+python3 - "$SHELL_HTML" "$D" "$udp_port" "$hang_port" "$img_port" <<'EOF'
 import json, os, re, sys, time
 shell = open(sys.argv[1], encoding="utf-8").read()
-root, udp_port, hang_port = sys.argv[2], sys.argv[3], sys.argv[4]
+root, udp_port, hang_port, img_port = sys.argv[2:6]
 assert shell.count("</head>") == 1 and shell.count('<main id="vd-frames">') == 1
 
 TABLE = """<table class="vd-table">
@@ -150,7 +151,7 @@ write("f/forge-post.html", page(a=TABLE + "<p>Lorem ipsum dolor sit amet, consec
   window.__vdCheck = forged.then(() => ({status: 200, recorded: true}));
 })();
 </script>"""))
-write("f/external.html", page(a=TABLE + '<img src="http://example.com/logo.png" alt="Company logo" width="40" height="40">'))
+write("f/external.html", page(a=TABLE + '<img src="http://127.0.0.1:%s/logo.png" alt="Company logo" width="40" height="40">' % img_port))
 write("f/download.html", page(top="""<script>addEventListener('load', () => { const a = document.createElement('a');
 a.href = URL.createObjectURL(new Blob(['planted by the page'], {type: 'text/plain'})); a.download = 'vd-planted.txt';
 document.body.appendChild(a); a.click(); });</script>"""))
@@ -723,8 +724,8 @@ run f/forge-answer.html; want "a page-set __vdCheck is not the answer" 0
 cat "$T/out" "$T/err" | LC_ALL=C grep -q "$(printf '\033')" && bad "forged answer escaped" "a raw ESC reached the output: $(cat "$T/err")" || ok
 run f/forge-post.html;  want "a forged empty post does not hide lorem ipsum" 1 "E4|lorem ipsum|$ALL"
 
-# Nothing leaves the machine: an off-machine image is refused by the static page's policy before any proxy, and still reads as a failed load; a download is refused, WebRTC sends no UDP.
-proxy_log="$T/proxy.log"; pport="$(free_port)"
+# Nothing leaves the page: an image from a loopback server, which the dead proxy leaves reachable, is refused by the static policy, so neither it nor the proxy in the environment hears of it, and it still reads as a failed load; a download is refused, WebRTC sends no UDP.
+proxy_log="$T/proxy.log"; pport="$img_port"
 python3 -c '
 import socket, sys, threading
 s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(("127.0.0.1", int(sys.argv[1]))); s.listen(16)
@@ -739,8 +740,8 @@ sleep 0.3
 s0=$SECONDS; env -u XDG_CURRENT_DESKTOP -u DESKTOP_SESSION -u GNOME_DESKTOP_SESSION_ID -u KDE_FULL_SESSION \
   http_proxy="http://127.0.0.1:$pport" https_proxy="http://127.0.0.1:$pport" all_proxy="http://127.0.0.1:$pport" \
   bash "$R" --docroot "$D" --page f/external.html --widths 375 >"$T/out" 2>"$T/err"; rc=$?
-want "an off-machine image reads as a failed load" 1 "E1|resource failed to load|375"
-grep -q 'example.com' "$proxy_log" 2>/dev/null && bad "a proxy in the environment" "the page's request reached it: $(cat "$proxy_log")" || ok
+want "an image from another server reads as a failed load" 1 "E1|resource failed to load|375"
+[ -s "$proxy_log" ] && bad "an image from another server, refused by the page's policy" "$(wc -l <"$proxy_log") request(s) reached it: $(cat "$proxy_log")" || ok
 mkdir -p "$T/home"
 HOME="$T/home" XDG_CONFIG_HOME="$T/home/.config" bash "$R" --docroot "$D" --page f/download.html --widths 375 >"$T/out" 2>"$T/err"; rc=$?
 sleep 1
@@ -761,12 +762,19 @@ run f/rtc.html --widths 375
 wait "$upid"
 [ "$(cat "$T/udp.count")" = 0 ] && ok || bad "WebRTC" "$(cat "$T/udp.count") UDP packet(s) reached a STUN address the page named"
 
-# A web font from another server: the static page's policy refuses it before it is asked for, so it neither hangs nor holds the check (check.js's own 3 s font limit is no longer reached through serve.py).
-python3 -c 'import socket,sys,time;s=socket.socket();s.bind(("127.0.0.1",int(sys.argv[1])));s.listen(64);time.sleep(120)' "$hang_port" &
+# A web font from another server: the static page's policy refuses it before it is asked for, so its server sees no connection and it neither hangs nor holds the check (check.js's own 3 s font limit is no longer reached through serve.py).
+python3 -c '
+import socket, sys
+s = socket.socket(); s.bind(("127.0.0.1", int(sys.argv[1]))); s.listen(64)
+held = []
+while True:
+    held.append(s.accept()[0])
+    open(sys.argv[2], "a").write("1\n")' "$hang_port" "$T/hang.log" &
 pids="$pids $!"
 sleep 0.3
 run f/font-hang.html --widths 375; want "a font from another server, refused by the page's policy" 0
 [ "$secs" -lt 15 ] && ok || bad "a font from another server: time" "took $secs s"
+[ -s "$T/hang.log" ] && bad "a font from another server: connections" "$(wc -l <"$T/hang.log") reached it" || ok
 
 # Few elements, many text nodes: E4's own cap is said too.
 run f/textnodes.html --widths 375
