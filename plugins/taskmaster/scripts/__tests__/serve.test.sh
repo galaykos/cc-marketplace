@@ -331,6 +331,125 @@ eq("a gallery thumbnail's src serves its page", (s2, b"GALLERY-ONE" in b2), (200
 PY
 )"; rc=$?; tally "isolation: /_page" "$rc" "$out"
 
+# ---- isolation: headers, Host, service workers, Fetch Metadata, Origin, containment ----
+G="$T/guard"; GO="$T/outside"; mkdir -p "$G/sub" "$G/gallery" "$GO"
+printf '<!doctype html><p>LIVE-G</p>\n' > "$G/current.html"; printf '<!doctype html><p>PASS-G</p>\n' > "$G/2026-01-01-g.html"
+printf '<!doctype html><p>SWAP</p>\n' > "$G/swap.html"; printf 'asset\n' > "$G/sub/asset.txt"; printf '<!doctype html><p>ONE</p>\n' > "$G/gallery/one.html"
+printf '<!doctype html><p>SECRET-OUT</p>\n' > "$GO/secret.html"; printf 'SECRET-OUT\n' > "$GO/secret.txt"
+ln -s "$GO/secret.html" "$G/out.html"; ln -s "$GO/secret.txt" "$G/sub/out.txt"; ln -s "$GO/secret.html" "$G/gallery/out.html"
+ln -s "$GO/secret.html" "$G/2026-01-03-out.html"; ln -s current.html "$G/in.html"
+guard_port="$(free_port)"
+if start "$G" "$guard_port"; then
+  out="$(python3 -I - "$T" "$guard_port" "$G" "$GO" <<'PY' 2>&1
+import os, sys
+sys.path.insert(0, sys.argv[1])
+from iso import eq, req
+port, root, outside = int(sys.argv[2]), sys.argv[3], sys.argv[4]
+HOST = "127.0.0.1:%d" % port
+OTHER = "http://127.0.0.1:%d" % (port + 1 if port < 65535 else port - 1)
+COMMON = [("X-Content-Type-Options", "nosniff"), ("Referrer-Policy", "no-referrer"), ("X-DNS-Prefetch-Control", "off")]
+NAMES = [n for n, _ in COMMON] + ["Cross-Origin-Resource-Policy", "Cross-Origin-Opener-Policy", "Content-Security-Policy"]
+FRAMED = ("sandbox allow-scripts allow-forms allow-modals allow-downloads; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; "
+          "style-src 'unsafe-inline' data: blob:; img-src data: blob:; font-src data: blob:; media-src data: blob:; connect-src data: blob:; "
+          "worker-src blob:; frame-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'")
+VIEWER = ("default-src 'none'; script-src http://%s/_viewer.js; style-src http://%s/_viewer.css; connect-src 'self'; img-src data:; frame-src 'self'; "
+          "base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; worker-src 'none'" % (HOST, HOST))
+SERVER_PAGE = ("default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-src http://%s/_c/; base-uri 'none'; form-action 'none'; "
+               "frame-ancestors 'none'" % HOST)
+FILE = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:"
+
+
+def heads(method, path, headers=None, host=None):
+    s, h, _ = req(port, method, path, headers, host=host)
+    return s, {n: h.get_all(n) for n in NAMES}
+
+
+def want(status, corp=True, coop=False, csp=None):
+    w = {n: [v] for n, v in COMMON}
+    w.update({"Cross-Origin-Resource-Policy": ["same-origin"] if corp else None, "Cross-Origin-Opener-Policy": ["same-origin"] if coop else None,
+              "Content-Security-Policy": [csp] if csp else None})
+    return status, w
+
+
+def location(path, headers=None):
+    return (req(port, "GET", path, headers)[1].get("Location") or "").split("?")[0]
+
+
+static = location("/current.html?static=1")
+framed = location("/current.html", {"Sec-Fetch-Dest": "iframe"})
+swap = location("/swap.html", {"Sec-Fetch-Dest": "iframe"})
+answers = {
+    "the viewer": (heads("GET", "/current.html"), want(200, coop=True, csp=VIEWER)),
+    "the landing": (heads("GET", "/"), want(200, coop=True, csp=SERVER_PAGE)),
+    "the gallery": (heads("GET", "/gallery/"), want(200, coop=True, csp=SERVER_PAGE)),
+    "a framed content answer": (heads("GET", framed, {"Sec-Fetch-Dest": "iframe"}), want(200, corp=False, csp=FRAMED + "; frame-ancestors http://" + HOST)),
+    "a static content answer": (heads("GET", static), want(200, corp=False, csp=FRAMED)),
+    "another docroot file": (heads("GET", "/sub/asset.txt"), want(200, csp=FILE)),
+    "/_viewer.js": (heads("GET", "/_viewer.js"), want(200)),
+    "/_page": (heads("GET", "/_page?page=current.html"), want(200)),
+    "/_feedback": (heads("GET", "/_feedback?page=current.html"), want(200)),
+    "a 303 to a content URL": (heads("GET", "/current.html?static=1"), want(303)),
+    "a 404 under /_c/": (heads("GET", "/_c/x/current.html"), want(404, corp=False)),
+    "a refused Host": (heads("GET", "/current.html", host="evil.example"), want(403)),
+}
+eq("every answer carries nosniff, no-referrer and no DNS prefetch once, CORP outside /_c/, COOP on the viewer, landing and gallery, and each its own policy",
+   {k: got for k, (got, w) in answers.items() if got != w}, {})
+
+methods = [("GET", "/current.html"), ("HEAD", "/current.html"), ("GET", framed), ("GET", "/_viewer.js"), ("GET", "/sub/asset.txt"), ("GET", "/"),
+           ("GET", "/_page?page=current.html"), ("GET", "/events"), ("POST", "/_feedback")]
+refused = []
+for host in ("evil.example", "localhost.evil.example", "evil.example:%d" % port, "mybox.local:%d" % port, ""):
+    for method, path in methods:
+        post = method == "POST"
+        s, h, b = req(port, method, path, {"X-Preview-Feedback": "1", "Content-Type": "application/json"} if post else {},
+                      b'{"page":"guard.html","kind":"pick","variant":"A"}' if post else None, host=host)
+        if s != 403 or (method != "HEAD" and b"localhost or an IP address" not in b):
+            refused.append((host, method, path, s))
+eq("a Host that is not localhost or an IP literal, or none, is 403 on GET, HEAD, POST and /events", refused, [])
+eq("localhost, 127.0.0.1, [::1] and any IP literal pass the Host check",
+   [(h, s) for h, s in ((h, req(port, "GET", "/current.html", host=h)[0]) for h in ("localhost:%d" % port, HOST, "[::1]:%d" % port, "192.168.1.5:%d" % port, "LOCALHOST")) if s != 200], [])
+eq("a request a service worker's script makes is 404",
+   [(p, s) for p, s in ((p, req(port, "GET", p, {"Service-Worker": "script"})[0]) for p in ("/current.html", framed, "/_viewer.js", "/sub/asset.txt")) if s != 404], [])
+metadata = {}
+for route in ("/_feedback?page=current.html", "/_checks?page=current.html", "/_versions.json"):
+    for site in (None, "same-origin", "none", "same-site", "cross-site"):
+        metadata[route + " " + str(site)] = (req(port, "GET", route, {} if site is None else {"Sec-Fetch-Site": site})[0], 403 if site in ("same-site", "cross-site") else 200)
+eq("/_feedback, /_checks and /_versions.json are 403 to a same-site or cross-site Sec-Fetch-Site and answer the rest",
+   {k: v for k, v in metadata.items() if v[0] != v[1]}, {})
+
+
+def post(route, body, origin=None):
+    headers = {"Content-Type": "application/json", "X-Preview-Feedback" if route == "/_feedback" else "X-Preview-Restore": "1"}
+    if origin is not None:
+        headers["Origin"] = origin
+    return req(port, "POST", route, headers, body.encode())[0]
+
+
+pick, restore = '{"page":"guard.html","kind":"pick","variant":"A"}', '{"name":"2026-01-01-g.html"}'
+eq("a POST whose Origin is not http:// and its own Host is 403; its own Origin, or none, is taken",
+   {"own": post("/_feedback", pick, "http://" + HOST), "none": post("/_feedback", pick),
+    "localhost for 127.0.0.1": post("/_feedback", pick, "http://localhost:%d" % port), "another port of this machine": post("/_feedback", pick, OTHER),
+    "null": post("/_feedback", pick, "null"), "restore, another port": post("/_restore", restore, OTHER), "restore, own": post("/_restore", restore, "http://" + HOST)},
+   {"own": 200, "none": 200, "localhost for 127.0.0.1": 403, "another port of this machine": 403, "null": 403, "restore, another port": 403, "restore, own": 200})
+
+os.remove(os.path.join(root, "swap.html"))
+os.symlink(os.path.join(outside, "secret.html"), os.path.join(root, "swap.html"))
+leaks = {
+    "a page": req(port, "GET", "/out.html")[0],
+    "a page asked with ?static=1": req(port, "GET", "/out.html?static=1")[0],
+    "its /_page": req(port, "GET", "/_page?page=out.html")[0],
+    "a content URL whose page became a link out": req(port, "GET", swap, {"Sec-Fetch-Dest": "iframe"})[0],
+    "a file": req(port, "GET", "/sub/out.txt")[0],
+    "a restore source": post("/_restore", '{"name":"2026-01-03-out.html"}'),
+}
+gallery = req(port, "GET", "/gallery/")[2]
+eq("a symlink out of the docroot is 404 as a page, a content URL, a file and a restore source, and no gallery entry",
+   (leaks, b"out.html" in gallery, b"SECRET-OUT" in open(os.path.join(root, "current.html"), "rb").read()), ({k: 404 for k in leaks}, False, False))
+eq("a symlink that stays inside the docroot is still a page", req(port, "GET", "/in.html")[0], 200)
+PY
+)"; rc=$?; tally "isolation: guards" "$rc" "$out"
+else bad "guard server" "did not start: $(cat "$T/log.$guard_port")"; fi
+
 # ---- /_versions.json -----------------------------------------------------------
 expect "versions route" 200 "$base/_versions.json"
 python3 -c '

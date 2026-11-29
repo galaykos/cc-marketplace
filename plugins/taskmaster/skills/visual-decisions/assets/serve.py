@@ -540,16 +540,46 @@ def build_handler(state):
                     state.touch()
 
         def handle_one_request(self):
-            self._csp = None
+            self._csp, self._coop = None, False
             super().handle_one_request()
 
         def end_headers(self):
+            for name, value in isolate.COMMON:
+                self.send_header(name, value)
+            if not getattr(self, "path", "").startswith(CONTENT):
+                self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+            if self._coop:
+                self.send_header("Cross-Origin-Opener-Policy", "same-origin")
             if self._csp:
                 self.send_header("Content-Security-Policy", self._csp)
             super().end_headers()
 
+        def refused(self):
+            """True once answered: 403 for a Host that is not localhost or an IP literal (DNS rebinding), 404 for a service worker's script."""
+            if not isolate.host_ok(self.headers.get("Host")):
+                self.send_error(403, "Forbidden (open this preview at localhost or an IP address)")
+                return True
+            if self.headers.get("Service-Worker") == "script":
+                self.send_error(404, "Not Found")
+                return True
+            return False
+
+        def cross_site(self):
+            """True once a 403 is sent for a control read another site asked for: Sec-Fetch-Site sent and neither same-origin nor none."""
+            if self.headers.get("Sec-Fetch-Site", "none") in ("same-origin", "none"):
+                return False
+            self.send_error(403, "Forbidden (asked by another site)")
+            return True
+
+        def foreign_origin(self):
+            """True when an Origin was sent that is not http:// and this request's Host, letter for letter: another site, or another port of this machine."""
+            origin = self.headers.get("Origin")
+            return origin is not None and origin != "http://" + self.headers.get("Host", "")
+
         def lan_gate(self):
-            """Apply the LAN key rule, which a signed content URL passes (its frame carries no cookie); False when the response (403, or the cookie-setting page) is already sent."""
+            """Refuse a foreign Host or a service worker, then apply the LAN key rule, which a signed content URL passes (its frame carries no cookie); False when the response (403, 404, or the cookie-setting page) is already sent."""
+            if self.refused():
+                return False
             if self.command in ("GET", "HEAD") and opened(self.path.split("?", 1)[0]):
                 self.admitted = True
                 return True
@@ -627,6 +657,8 @@ def build_handler(state):
 
         def serve_feedback(self):
             """The feedback rows for ?page=, as data, for the shell's status list; SERVER_VERSION for preview.sh."""
+            if self.cross_site():
+                return
             if not self.is_loopback_local():
                 self.send_error(403, "Forbidden (feedback is loopback-only)")
                 return
@@ -638,6 +670,9 @@ def build_handler(state):
             """Append one pick or note row to .feedback.jsonl; the guards are /_restore's, the header its own."""
             if not self.is_loopback_local():
                 self.send_error(403, "Forbidden (feedback is loopback-only)")
+                return
+            if self.foreign_origin():
+                self.send_error(403, "Forbidden (Origin is not this preview's own)")
                 return
             if not self.headers.get(FEEDBACK_HEADER):
                 self.send_error(403, "Forbidden (missing %s)" % FEEDBACK_HEADER)
@@ -672,6 +707,8 @@ def build_handler(state):
 
         def serve_checks(self):
             """Whether ?page= was checked as its bytes stand now, and the finding count, for the shell's badge."""
+            if self.cross_site():
+                return
             if not self.is_loopback_local():
                 self.send_error(403, "Forbidden (the render check is loopback-only)")
                 return
@@ -780,6 +817,10 @@ def build_handler(state):
             if name.lower().endswith((".html", ".htm")) or (name.endswith("/") and os.path.isdir(self.translate_path(path))):
                 self.send_error(404, "Not Found")
                 return None
+            if not isolate.inside(state.docroot, self.translate_path(path)):
+                self.send_error(404, "Not Found")
+                return None
+            self._csp = isolate.FILE_POLICY
             return super().send_head()
 
         def page_file(self, rel):
@@ -787,7 +828,7 @@ def build_handler(state):
             if not isolate.is_page(rel):
                 return None
             full = os.path.join(str(state.docroot), *rel.split("/"))
-            return full if os.path.isfile(full) else None
+            return full if os.path.isfile(full) and isolate.inside(state.docroot, full) else None
 
         def page_at(self, path):
             """The page a URL path names: the page itself, or a folder's index.html or index.htm; None for anything else."""
@@ -803,7 +844,7 @@ def build_handler(state):
                 return self.see_other(with_query(isolate.content_url(page, "s"), without_fields(query, ("key",))))
             if self.headers.get("Sec-Fetch-Dest") == "iframe":
                 return self.see_other(with_query(isolate.content_url(page, "f"), without_fields(query, ("key", "static"))))
-            self._csp = isolate.viewer_policy(self.headers.get("Host", ""))
+            self._csp, self._coop = isolate.viewer_policy(self.headers.get("Host", "")), True
             return self.send_bytes(VIEWER_DOC.format(html.escape(page)).encode("utf-8"), "text/html; charset=utf-8")
 
         def send_content(self, path, query):
@@ -875,6 +916,7 @@ def build_handler(state):
         def _send_html(self, body):
             """Send a hand-built HTML string with a 200. STATIC — no reload lane."""
             payload = body.encode("utf-8")
+            self._csp, self._coop = isolate.server_page_policy(self.headers.get("Host", "")), True
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(payload)))
@@ -909,6 +951,8 @@ def build_handler(state):
             Feeds the shell's version picker. Read-only and local-guarded like
             every other synthesized route.
             """
+            if self.cross_site():
+                return
             if not self.is_local_request():
                 self.send_error(403, "Forbidden (non-local Origin/Host)")
                 return
@@ -937,6 +981,9 @@ def build_handler(state):
             if not self.is_loopback_local():
                 self.send_error(403, "Forbidden (restore is loopback-only)")
                 return
+            if self.foreign_origin():
+                self.send_error(403, "Forbidden (Origin is not this preview's own)")
+                return
             if not self.headers.get(RESTORE_HEADER):
                 self.send_error(403, "Forbidden (missing %s)" % RESTORE_HEADER)
                 return
@@ -957,6 +1004,9 @@ def build_handler(state):
             if (not isinstance(name, str) or not name or name != Path(name).name
                     or name in (".", "..") or self._ledger_entry(name) is None):
                 self._send_json({"ok": False, "error": "not a ledger file"}, 400)
+                return
+            if not isolate.inside(state.docroot, state.docroot / name):
+                self._send_json({"ok": False, "error": "not a ledger file"}, 404)
                 return
             source = (state.docroot / name).resolve()
             if source.parent != state.docroot or not source.is_file():
@@ -1078,7 +1128,7 @@ def build_handler(state):
                 if "/" in name:
                     continue
                 low = name.lower()
-                if low.endswith(".html") and low != "index.html":
+                if low.endswith(".html") and low != "index.html" and isolate.inside(state.docroot, gdir / name):
                     files.append(name)
             files.sort()
             captions = self._gallery_captions(gdir)
