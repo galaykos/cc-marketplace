@@ -1,5 +1,5 @@
-// viewer.js — serve.py's /_viewer.js: frames its page (body data-page) in a sandboxed iframe that fills the window, laid out before its src is set and named with what the page stored in this tab, under the page's title and data-URL icon; answers each ready from its frame with hello, reads /_feedback and /_checks for its own page and /_versions.json as asked, refuses a wrong method with 405, keeps the frame's storage under tm-store: and tm-sess: (256 KB a store, 20 messages a second) and says in the bar when it cannot, opens /events, where a change of its page builds a new frame from a new /_page and a checked tells the frame, after it opens and after each ready the frame hears it is open; a stopped server is said at the top and asked again at 1 to 30 s, then the frame rebuilt, or the viewer reloaded when the server's version changed; a stream refused before it opened is said once; another project at the address, or a frame that tried another site, gets a pane; a ready naming another page is followed only on the user's activation, else offered; a back-forward cache return rebuilds the frame; each frame takes the focus at its first ready; service workers at the address are unregistered; holds a pick, a note or a restore the page asks for in the bar, its line drawn from the request with hidden characters as \u{XXXX}, a newer one replacing it (409, Updated), and posts it only on Send, with the viewer's page, project and a cid, saying the server's refusal or Not sent with Send again, or answers 409 on Discard, 400 for a request it cannot read and, on another device, 403 with no bar; and drops a message of another window or shape and any but store past 50 a second.
-// Misses: a page that writes past 20 store messages a second loses the rest; two tabs of one page overwrite each other's keys; the storage of deleted pages is never pruned; a stream refused for up to 30 s after a tab of the port closed (serve.py holds a closed tab's until a write to it fails); a page that navigates itself at every load is rebuilt again and again; whether Chrome keeps the viewer in its back-forward cache; a confirmed row's element, context and console, which the bar does not show (page data); a reload of the tab drops what waits.
+// viewer.js — serve.py's /_viewer.js: frames its page (body data-page) in a sandboxed iframe that fills the window, laid out before its src is set and named with what the page stored in this tab, under the page's title and data-URL icon; answers each ready from its frame with hello, reads /_feedback and /_checks for its own page and /_versions.json as asked, refuses a wrong method with 405, keeps the frame's storage under tm-store: and tm-sess: (256 KB a store, 20 messages a second) and says in the bar when it cannot, opens /events, where a change of its page builds a new frame from a new /_page and a checked tells the frame, after it opens and after each ready the frame hears it is open; a stopped server is said at the top and asked again at 1 to 30 s, then the frame rebuilt, or the viewer reloaded when the server's version changed; a stream refused before it opened is said once; another project at the address, or a frame that tried another site, gets a pane; a ready naming another page is followed only on the user's activation, else offered; a back-forward cache return rebuilds the frame; each frame takes the focus at its first ready; service workers at the address are unregistered; holds a pick, a note or a restore the page asks for in the bar, its line drawn from the request with hidden characters as \u{XXXX}, a newer one replacing it (409, Updated), and posts it only on Send, with the viewer's page, project and a cid, saying the server's refusal or Not sent with Send again, or answers 409 on Discard, 400 for a request it cannot read and, on another device, 403 with no bar; takes a press of Send pick, Send note, Restore, Send again, Discard or Open only 600 ms or more after the bar last appeared or changed, the window was resized, the tab came back, the window regained focus or fullscreen ended (the time in body data-consent); drops what a frame held once that frame is rebuilt, replaced or holds a new document, nothing sent; gives the page the focus after a key closed the bar; and drops a message of another window or shape and any but store past 50 a second.
+// Misses: a page that writes past 20 store messages a second loses the rest; two tabs of one page overwrite each other's keys; the storage of deleted pages is never pruned; a stream refused for up to 30 s after a tab of the port closed (serve.py holds a closed tab's until a write to it fails); a page that navigates itself at every load is rebuilt again and again; whether Chrome keeps the viewer in its back-forward cache; a confirmed row's element, context and console, which the bar does not show (page data); a reload of the tab drops what waits; a window that lost the focus for under 100 ms; a page's alert loop can keep the bar from acting; a post already on its way when its frame goes is not unsent.
 // Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/skills/visual-decisions/assets/viewer.js
 (() => {
   const page = document.body.dataset.page;
@@ -23,6 +23,39 @@
   live.setAttribute('aria-live', 'polite');
   bar.append(text, mark, acts, live);
   document.body.append(bar);
+  // the time from which a press of a consent button counts; the harness reads it as body data-consent
+  let actsFrom = 0, holds = 0, painting = 0;
+  document.body.dataset.consent = '0';
+  function holdOff() {
+    holds++;
+    actsFrom = Infinity;
+    document.body.dataset.consent = 'Infinity';
+    painting ||= requestAnimationFrame(() => { // one at a time: a hidden tab runs none
+      painting = 0;
+      const mine = holds;
+      setTimeout(() => { // what changed is painted by then
+        if (mine !== holds) return;
+        actsFrom = performance.now() + 600;
+        document.body.dataset.consent = String(actsFrom);
+      });
+    });
+  }
+  /** A consent button: act runs on a click, Enter or Space made 600 ms or more after what the last holdOff() was for was painted. */
+  function guard(control, act) {
+    control.onclick = (e) => { if (e.timeStamp >= actsFrom) act(e); };
+    return control;
+  }
+  new MutationObserver(holdOff).observe(bar, { attributes: true, characterData: true, childList: true, subtree: true });
+  addEventListener('resize', holdOff);
+  document.addEventListener('visibilitychange', holdOff);
+  document.addEventListener('fullscreenchange', holdOff);
+  let away = false;
+  // not the focus event: the window gets one when the focus leaves the frame too, and none when it comes back with the focus in the frame
+  setInterval(() => {
+    const here = document.hasFocus();
+    if (away || !here) holdOff();
+    away = !here;
+  }, 100);
   const top = make('p', { id: 'tm-top', hidden: true });
   top.setAttribute('role', 'status');
   const paneText = make('p'), toGallery = make('a', { href: '/gallery/', textContent: 'Back to the gallery', hidden: true });
@@ -38,6 +71,7 @@
   function sayTop(line) { top.textContent = line; top.hidden = !line; }
   /** The frame gone, a pane in its place: why, Reload page and, for a page that tried another site, the gallery. */
   function pane(line, gallery) {
+    drop();
     if (frame) frame.remove();
     frame = null;
     paneText.textContent = line;
@@ -55,13 +89,13 @@
     if (held) {
       text.textContent = held.line;
       mark.textContent = held.updated ? 'Updated' : '';
-      const buttons = held.closed ? [button('Discard', discard)] : [button(held.why ? 'Send again' : held.label, send, true), button('Discard', discard)];
+      const buttons = held.closed ? [guard(button('Discard'), discard)] : [guard(button(held.why ? 'Send again' : held.label, null, true), send), guard(button('Discard'), discard)];
       for (const one of buttons) one.disabled = held.sending;
       acts.replaceChildren(...buttons);
     } else {
       text.textContent = offered === null ? '' : 'This page asked to open ' + escaped(offered);
       mark.textContent = '';
-      acts.replaceChildren(...(offered === null ? [] : [button('Open', () => location.assign(url(offered)), true), button('Dismiss', () => { offered = null; draw(); })]));
+      acts.replaceChildren(...(offered === null ? [] : [guard(button('Open', null, true), () => location.assign(url(offered))), button('Dismiss', () => { offered = null; draw(); })]));
     }
     fit();
   }
@@ -106,7 +140,7 @@
     draw();
   }
   /** Ends the held request's place in the bar; the one that came while it was sent takes it. */
-  function close(h) {
+  function close(h, byKey) {
     held = null;
     if (h.why && live.textContent === h.why) say('');
     if (next) {
@@ -114,8 +148,10 @@
       next = null;
     }
     draw();
+    if (byKey && !held) enter();
   }
-  async function send() {
+  async function send(e) {
+    const byKey = !!e && e.detail === 0; // a click made by Enter or Space has no click count
     const h = held;
     if (!h || h.sending || h.closed) return;
     h.sending = true;
@@ -129,11 +165,15 @@
       lostWhy = e && e.name === 'TimeoutError' ? 'no answer from the server in 10 s' : 'the preview server did not answer';
     }
     h.sending = false;
+    if (h.gone) {
+      say(r && r.ok ? '' : 'The page changed, so the waiting ' + h.kind + ' was not sent');
+      return close(h); // a request the new document asked for meanwhile takes the bar
+    }
     if (h !== held) return; // dropped while it was on its way
     const sentence = said && typeof said.error === 'string' && said.error.length <= 200 ? said.error : r ? 'the server answered ' + r.status : '';
     if (r && r.ok) {
       h.done(r.status, said);
-      return close(h);
+      return close(h, byKey);
     }
     if (!r || r.status === 500) {
       h.why = 'Not sent: ' + (lostWhy || sentence);
@@ -149,11 +189,24 @@
     }
     draw();
   }
-  function discard() {
+  function discard(e) {
     const h = held;
     if (!h || h.sending) return;
     if (!h.closed) h.done(409, DISCARDED);
-    close(h);
+    close(h, !!e && e.detail === 0);
+  }
+  /** The frame that asked is gone: what it held goes too, nothing sent and no res; one already on its way finishes first. */
+  function drop() {
+    next = null;
+    if (!held) return;
+    if (held.sending) {
+      held.gone = true;
+      return;
+    }
+    const kind = held.kind;
+    held = null;
+    say('The page changed, so the waiting ' + kind + ' was not sent');
+    draw();
   }
   /** The focus to the page, when the viewer has it and nothing of the viewer's own holds it. */
   function enter() {
@@ -204,6 +257,7 @@
   const ASK = '/_page?page=' + encodeURIComponent(page) + '&query=' + encodeURIComponent(location.search.slice(1)); // /_page puts this query, without key and static, on src
   function build() {
     paneBox.hidden = true;
+    drop();
     if (frame) frame.remove();
     frame = make('iframe', { id: 'tm-frame', title: at.title });
     frame.setAttribute('sandbox', SANDBOX);
@@ -249,6 +303,7 @@
     }
   }
   function ready(m) {
+    if (instance > 0) drop(); // a frame's first ready follows build(), which dropped already; a later one is a new document
     instance++;
     asked.clear();
     tell('hello', {});

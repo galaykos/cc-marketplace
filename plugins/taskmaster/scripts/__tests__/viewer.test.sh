@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chromium (browser_lib.py) on temp docroots that serve.py serves on free ports: the frame (sandbox, size, seed, title, icon, query and hash), the frame client's stand-ins (framed, static, under an older copy), the four routes through the viewer and no other fetch, a frame no viewer answers, the /events stand-in, the bridge's shapes and pace, the viewer's storage and its limits, the stream (a change of the page and of another, checked to the shell's badge, a stopped and restarted server with the look kept in the tab, a refused stream), the version picker and a page's own navigation with and without the user's activation, the two panes, a back-forward cache pageshow, an old service worker, and the shell's number keys and Alt+Shift+P with no click, the bar of a held pick, note and restore (its words, hidden characters and a cut note, Send storing one row under the viewer's page with its project and cid, Discard and a newer request, the server's refusals, Not sent and Send again with the same cid, buttons off while sending, a request it cannot read, an aborted fetch) and, on a LAN viewer, its refusal, and, at this machine's own address over plain HTTP, a framed page opened as its own window.
-# Misses: a hostile page's whole attack (attack.test.sh); Firefox and Safari; what a screen reader says; the tab's drawn icon (its link element is read); a real back-forward cache return (the pageshow is dispatched); a server version change (a restart of the same serve.py keeps it); a real 403 or 500 from serve.py (DevTools stands in for both).
+# Drives the viewer in headless Chromium (browser_lib.py) on temp docroots that serve.py serves on free ports: the frame (sandbox, size, seed, title, icon, query and hash), the frame client's stand-ins (framed, static, under an older copy), the four routes through the viewer and no other fetch, a frame no viewer answers, the /events stand-in, the bridge's shapes and pace, the viewer's storage and its limits, the stream (a change of the page and of another, checked to the shell's badge, a stopped and restarted server with the look kept in the tab, a refused stream), the version picker and a page's own navigation with and without the user's activation, the two panes, a back-forward cache pageshow, an old service worker, and the shell's number keys and Alt+Shift+P with no click, the bar of a held pick, note and restore (its words, hidden characters and a cut note, Send storing one row under the viewer's page with its project and cid, Discard and a newer request, the server's refusals, Not sent and Send again with the same cid, buttons off while sending, a request it cannot read, an aborted fetch) and, on a LAN viewer, its refusal, the 600 ms in which Send pick, Discard and Open do nothing after each trigger (the bar appearing or changing, a resize, the tab coming back, the window's focus, fullscreen's end) and act after it, a held pick dropped when its frame is rebuilt, holds a new document or another project answers, one already on its way, and the shell's keys after a keyboard Send, and, at this machine's own address over plain HTTP, a framed page opened as its own window.
+# Misses: a hostile page's whole attack (attack.test.sh); Firefox and Safari; what a screen reader says; the tab's drawn icon (its link element is read); a real back-forward cache return (the pageshow is dispatched); a server version change (a restart of the same serve.py keeps it); a real 403 or 500 from serve.py (DevTools stands in for both); a window that really loses the focus (document.hasFocus is faked).
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/viewer.test.sh
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -48,6 +48,7 @@ FULL = "Storage is full; this page's saved choices are not kept"
 PAGE = "<!doctype html><html><head><title>%s</title>%s<script>window.first = [innerWidth, innerHeight, window.name.length > 2]</script></head><body><h1>plain</h1></body></html>"
 put("plain.html", PAGE % ("Plain page", ""))
 put("plain.html", PAGE % ("Plain page", ""), ROOT2)
+put("writes.html", PAGE % ("Writes", ""), ROOT2)
 put("other.html", PAGE % ("Other page", ""))
 put("iconed.html", PAGE % ("Iconed page", '<link rel="shortcut icon" href="%s">' % ICON))
 put("linked.html", PAGE % ("Linked page", '<link rel="icon" href="/x.png">'))
@@ -80,6 +81,7 @@ TOP = "(({ hidden, textContent }) => (hidden ? '' : textContent))(document.getEl
 PANE = "(() => { const p = document.getElementById('tm-pane'); return p.hidden ? null : [p.querySelector('p').textContent, [...p.querySelectorAll('button')].map((b) => b.textContent), p.querySelector('a').hidden ? null : p.querySelector('a').getAttribute('href'), !!document.getElementById('tm-frame')]; })()"
 BAR = "[document.getElementById('tm-bar').hidden, document.getElementById('tm-bar-text').textContent, [...document.querySelectorAll('#tm-bar-acts button')].map((b) => b.textContent)]"
 PRESSABLE = "performance.now() > Number(document.body.dataset.consent || 0)"
+WINDOW_OPEN = "document.body.dataset.consent === 'Infinity' || Number(document.body.dataset.consent) > performance.now() + 300"
 LIVE = "document.getElementById('tm-live').textContent"
 OFF = "(() => { const all = [...document.querySelectorAll('#tm-bar-acts button')]; return all.length > 0 && all.every((b) => b.disabled); })()"
 GONE = "document.getElementById('tm-bar').hidden"
@@ -144,10 +146,55 @@ def next_pass(name):
         rewrite(name, handle.read())
 
 
-def press(tab, selector):
+def hit(tab, selector, how):
+    """A click on selector, or the key how on it once it has the focus."""
+    if how == "click":
+        tab.click(*tab.at(selector))
+    else:
+        tab.evaluate("document.querySelector(%s).focus(); 1" % json.dumps(selector))
+        tab.key(how)
+
+
+def press(tab, selector, how="click"):
     tab.wait(PRESSABLE)
     tab.evaluate(browser_lib.SETTLE)  # Chrome routes a click by the last frame it drew, so one on a bar just drawn reaches the frame under it
-    tab.click(*tab.at(selector))
+    hit(tab, selector, how)
+
+
+def early(tab, selector, how="click"):
+    """A press while the 600 ms run: the wait fails when the trigger did not move the clock."""
+    tab.evaluate(browser_lib.SETTLE)  # as in press()
+    tab.wait(WINDOW_OPEN, 2)
+    hit(tab, selector, how)
+
+
+def resized(b, tab, w):
+    """The window w px wide, once the viewer heard of it: Chrome tells a page at its next frame."""
+    tab.evaluate("window.resizing = new Promise((r) => addEventListener('resize', r, { once: true })); 1")
+    b.chrome.call("Emulation.setDeviceMetricsOverride", {"width": w, "height": 800, "deviceScaleFactor": 1, "mobile": False}, tab.sid)
+    tab.evaluate("resizing.then(() => 1)")
+
+
+def unseen(b, tab):
+    tab.evaluate("document.hasFocus = () => true; 1")  # so the tab's own change alone counts
+    other = b.page("about:blank")
+    b.chrome.call("Page.bringToFront", {}, tab.sid)
+    b.chrome.call("Page.close", {}, other.sid)
+    tab.wait("!document.hidden")
+    tab.evaluate("delete document.hasFocus; 1")
+
+
+def elsewhere(tab):
+    # the poll's Infinity lasts a frame or less, too short to poll for, so it is heard as it is set
+    tab.evaluate("new Promise((r) => { new MutationObserver((_, o) => { if (document.body.dataset.consent === 'Infinity') { o.disconnect(); r(1); } })"
+                 ".observe(document.body, { attributeFilter: ['data-consent'] }); document.hasFocus = () => false; })")
+    tab.evaluate("new Promise((r) => setTimeout(r, 300)).then(() => { delete document.hasFocus; return 1; })")
+
+
+def fullscreen(b, tab):
+    b.chrome.call("Runtime.evaluate", {"expression": "document.documentElement.requestFullscreen()", "awaitPromise": True, "userGesture": True}, tab.sid)
+    tab.wait("!!document.fullscreenElement")
+    tab.evaluate("new Promise((r) => { document.addEventListener('fullscreenchange', r, { once: true }); document.exitFullscreen(); }).then(() => 1)")
 
 
 def client_text(b):
@@ -805,6 +852,147 @@ def lan_bar(b):
         lan.stop()
 
 
+def consent_appears(b):
+    tab, f = writer(b)
+    for how, said in (("click", "click"), ("Enter", "Enter"), (" ", "Space")):
+        for name, button in (("Discard", "#tm-bar-acts button:last-child"), ("Send pick", "#tm-bar-acts button:first-child")):
+            asks(f, "/_feedback", pick("A"))
+            shown(tab)
+            early(tab, button, how)
+            eq("a %s on %s in the 600 ms after the bar appears does nothing (spec 12; criterion 12, I2)" % (said, name),
+               lambda: [f.evaluate(WAITING), tab.evaluate(BAR)[0], rows()], ["waiting", False, []])
+            eq("and acts after them (spec 12; criterion 12)",
+               lambda: (press(tab, button, how), [f.evaluate("r")[0], len(rows())] if name == "Send pick" else f.evaluate("r")[0])[1], [200, 1] if name == "Send pick" else 409)
+            tab.wait(GONE)
+            forget()
+
+
+def consent_triggers(b):
+    tab, f = writer(b)
+    first = "#tm-bar-acts button:first-child"
+
+    def full():
+        f.evaluate("parent.postMessage({ tm: 1, t: 'store', area: 'local', items: [['big', 'x'.repeat(300 * 1024)]] }, '*'); 1")
+
+    for said, trigger, after in (("the bar changed", lambda: asks(f, "/_feedback", pick("C")), None), ("a resize", lambda: resized(b, tab, 1200), lambda: resized(b, tab, 1280)),
+                                 ("the tab came back", lambda: unseen(b, tab), None), ("the window regained focus", lambda: elsewhere(tab), None),
+                                 ("fullscreen ended", lambda: fullscreen(b, tab), None), ("the live line changed", full, None)):
+        asks(f, "/_feedback", pick("A"))
+        shown(tab)
+        tab.wait(PRESSABLE)
+        trigger()
+        early(tab, first)
+        eq("a press in the 600 ms after %s does nothing, and one after them acts (spec 12; criterion 12)" % said,
+           lambda: [f.evaluate(WAITING), (press(tab, first), f.evaluate("r")[0])[1]], ["waiting", 200])
+        tab.wait("!document.querySelector('#tm-bar-acts button')")
+        if after:
+            after()
+        forget()
+
+
+def consent_open(b):
+    tab = asked_away(b)
+    tab.wait("document.getElementById('tm-bar-text').textContent", 10)
+    early(tab, "#tm-bar-acts button:first-child")
+    eq("Open does nothing in its first 600 ms (spec 12, 17)",
+       lambda: [(time.sleep(0.3), tab.evaluate("location.pathname"))[1], (press(tab, "#tm-bar-acts button:first-child"), tab.wait("location.pathname === '/other.html'", 10))[1]],
+       ["/plain.html", True])
+
+
+def drop_rebuilt(b):
+    forget()
+    tab = restarted(b, server.url + "/writes.html")
+    f = tab.frame()
+    asks(f, "/_feedback", pick("A"))
+    shown(tab)
+    bump("writes.html")
+    eq("a held pick whose frame is rebuilt is dropped: nothing sent, no res, and the live line says so (spec 17; criterion 11, R3, I2)",
+       lambda: [tab.wait(LIVE), tab.evaluate("document.querySelectorAll('#tm-bar-acts button').length"), rows()], ["The page changed, so the waiting pick was not sent", 0, []])
+
+
+def drop_new_document(b):
+    tab, f = writer(b)
+    asks(f, "/_feedback", pick("A"))
+    shown(tab)
+    f.evaluate("parent.postMessage({ tm: 1, t: 'ready', page: 'writes.html' }, '*'); 1")
+    eq("a new document in the frame drops what the old one held, and no res reaches it (spec 9, 17; criterion 11, I2)",
+       lambda: [tab.wait(LIVE), f.evaluate("Promise.race([r, new Promise((d) => setTimeout(() => d('waiting'), 1000))])"), rows()],
+       ["The page changed, so the waiting pick was not sent", "waiting", []])
+
+
+def drop_project(b):
+    forget()
+    tab = restarted(b, server.url + "/writes.html")
+    f = tab.frame()
+    asks(f, "/_feedback", pick("A"))
+    shown(tab)
+    server.stop()
+    other = Server(ROOT2, port=server.port)
+    try:
+        other.start()
+        eq("another project's server on the port drops the held write, and no row reaches either docroot (spec 17, 29; criterion 34, R12)",
+           lambda: [tab.wait(LIVE, 10), tab.wait(PANE, 10)[0], rows(), os.path.exists(os.path.join(ROOT2, ".feedback.jsonl"))],
+           ["The page changed, so the waiting pick was not sent", ELSEWHERE, [], False])
+    finally:
+        other.stop()
+        server.start()
+
+
+def in_flight(b, then):
+    """Pick B sent while serve.py waits on the feedback lock, its frame rebuilt meanwhile, then(new frame) run before the lock is let go."""
+    forget()
+    tab = restarted(b, server.url + "/writes.html")
+    f = tab.frame()
+    fd = os.open(os.path.join(ROOT, ".feedback.lock"), os.O_WRONLY | os.O_CREAT)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        asks(f, "/_feedback", pick("B"))
+        shown(tab)
+        send(tab)
+        tab.wait(OFF)
+        tab.evaluate(MARK)
+        bump("writes.html")
+        tab.wait(NEW)
+        then(tab.frame())
+    finally:
+        os.close(fd)
+    return tab
+
+
+def drop_in_flight(b):
+    tab = in_flight(b, lambda g: None)
+    eq("a held pick already on its way when its frame goes finishes, and its bar closes on the answer (spec 17; I2)",
+       lambda: [tab.wait(GONE, 12), [r["variant"] for r in rows()]], [True, ["B"]])
+
+    def two(g):
+        asks(g, "/_feedback", pick("C"))
+        g.evaluate("window.rc = r; 1")
+        asks(g, "/_feedback", pick("D"))
+        g.wait("rc.then((x) => x[0] === 409)")  # C's 409: D came while B was on its way
+    tab = in_flight(b, two)
+    eq("a pick the new document asks for while the old one's is on its way takes the bar once that one is answered (spec 17; I2)",
+       lambda: [tab.wait("document.getElementById('tm-bar-text').textContent === 'Pick D'", 12), [r["variant"] for r in rows()]], [True, ["B"]])
+
+
+def keys_after_send(b):
+    forget()
+    tab = restarted(b, server.url + "/layout-3.html")
+    f = tab.frame()
+    f.wait("!document.getElementById('vd-fb').hidden")
+    tab.click(*f.at("#vd-b .vd-fb-pick"))
+    tab.wait("!document.getElementById('tm-bar').hidden")
+    tab.wait(PRESSABLE)
+    tab.evaluate("document.querySelector('#tm-bar-acts button').focus(); 1")
+    tab.key("Enter")
+    tab.wait(GONE)
+    f.wait("document.hasFocus()")
+    tab.key("3")
+    eq("number keys work in the frame after a keyboard Send closes the bar, with no click (spec 17; criterion 35, R16)",
+       lambda: [f.wait("document.activeElement.id === 'vd-c'"), [r["variant"] for r in rows("layout-3.html")]], [True, ["B"]])
+    tab.key("P", "Alt+Shift")
+    eq("Alt+Shift+P turns Point & note on in the frame after a keyboard Send (criterion 35, R16)", lambda: f.wait("document.body.classList.contains('vd-fb-picking')"), True)
+
+
 def run(b, *parts):
     for part in parts:
         try:
@@ -821,7 +1009,8 @@ try:
         with browser_lib.browser(600) as b:
             run(b, client_text, frames, sizes, icons, query_and_hash, stand_ins, mirrored, seeded, static, older_copy, routes, unanswered,
                 events_stand_in, forged_res, stale_res, filters, storing, bounce, changes, checked_badge, kept_look, no_live, navigation, panes, bfcache,
-                workers, keys, pick_bar, sent_body, note_bar, restore_bar, discard_replace, unreadable, refusals, not_sent, same_cid, aborted, lan_bar)
+                workers, keys, pick_bar, sent_body, note_bar, restore_bar, discard_replace, unreadable, refusals, not_sent, same_cid, aborted, lan_bar,
+                consent_appears, consent_triggers, consent_open, drop_rebuilt, drop_new_document, drop_project, drop_in_flight, keys_after_send)
 finally:
     server.stop()
 if bad:
