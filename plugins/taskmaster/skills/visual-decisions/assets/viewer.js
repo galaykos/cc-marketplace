@@ -1,5 +1,5 @@
-// viewer.js — serve.py's /_viewer.js: frames its page (body data-page) in a sandboxed iframe that fills the window, laid out before its src is set and named with what the page stored in this tab, under the page's title and data-URL icon; answers each ready from its frame with hello, reads /_feedback and /_checks for its own page and /_versions.json as asked, refuses a wrong method with 405, keeps the frame's storage under tm-store: and tm-sess: (256 KB a store, 20 messages a second) and says in the bar when it cannot, and drops a message of another window or shape and any but store past 50 a second.
-// Misses: a page that writes past 20 store messages a second loses the rest; two tabs of one page overwrite each other's keys; the storage of deleted pages is never pruned.
+// viewer.js — serve.py's /_viewer.js: frames its page (body data-page) in a sandboxed iframe that fills the window, laid out before its src is set and named with what the page stored in this tab, under the page's title and data-URL icon; answers each ready from its frame with hello, reads /_feedback and /_checks for its own page and /_versions.json as asked, refuses a wrong method with 405, keeps the frame's storage under tm-store: and tm-sess: (256 KB a store, 20 messages a second) and says in the bar when it cannot, opens /events, where a change of its page builds a new frame from a new /_page and a checked tells the frame, after it opens and after each ready the frame hears it is open; a stopped server is said at the top and asked again at 1 to 30 s, then the frame rebuilt, or the viewer reloaded when the server's version changed; a stream refused before it opened is said once; another project at the address, or a frame that tried another site, gets a pane; a ready naming another page is followed only on the user's activation, else offered; a back-forward cache return rebuilds the frame; each frame takes the focus at its first ready; service workers at the address are unregistered; and drops a message of another window or shape and any but store past 50 a second.
+// Misses: a page that writes past 20 store messages a second loses the rest; two tabs of one page overwrite each other's keys; the storage of deleted pages is never pruned; a stream refused for up to 30 s after a tab of the port closed (serve.py holds a closed tab's until a write to it fails); a page that navigates itself at every load is rebuilt again and again; whether Chrome keeps the viewer in its back-forward cache.
 // Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/skills/visual-decisions/assets/viewer.js
 (() => {
   const page = document.body.dataset.page;
@@ -17,6 +17,43 @@
   live.setAttribute('aria-live', 'polite');
   bar.append(text, mark, acts, live);
   document.body.append(bar);
+  const top = make('p', { id: 'tm-top', hidden: true });
+  top.setAttribute('role', 'status');
+  const paneText = make('p'), toGallery = make('a', { href: '/gallery/', textContent: 'Back to the gallery', hidden: true });
+  const paneActs = make('div'), paneBox = make('div', { id: 'tm-pane', hidden: true });
+  paneBox.setAttribute('role', 'alert');
+  paneActs.append(make('button', { type: 'button', className: 'primary', textContent: 'Reload page', onclick: () => location.reload() }), toGallery);
+  paneBox.append(paneText, paneActs);
+  document.body.append(top, paneBox);
+  const STOPPED = 'Preview server stopped. This page reloads when it is back.';
+  const NO_LIVE = 'Live reload is off in this tab; reload the tab to try again.';
+  const ELSEWHERE = "Another project's preview now answers on this port.";
+  const OFFSITE = 'Page stopped: it tried to open another site.';
+  function sayTop(line) { top.textContent = line; top.hidden = !line; }
+  /** The frame gone, a pane in its place: why, Reload page and, for a page that tried another site, the gallery. */
+  function pane(line, gallery) {
+    if (frame) frame.remove();
+    frame = null;
+    paneText.textContent = line;
+    toGallery.hidden = !gallery;
+    paneBox.hidden = false;
+  }
+  const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
+  const escaped = (s) => s.replace(HIDDEN, (c) => '\\u{' + c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') + '}');
+  const button = (label, act, primary) => make('button', { type: 'button', textContent: label, className: primary ? 'primary' : '', onclick: act });
+  const url = (p) => '/' + p.replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/'); // a leading slash would make //host, another site
+  let offered = null; // the page a frame asked to open with no user activation
+  /** Draws the bar from what waits in it. */
+  function draw() {
+    text.textContent = offered === null ? '' : 'This page asked to open ' + escaped(offered);
+    mark.textContent = '';
+    acts.replaceChildren(...(offered === null ? [] : [button('Open', () => location.assign(url(offered)), true), button('Dismiss', () => { offered = null; draw(); })]));
+    fit();
+  }
+  /** The focus to the page, when the viewer has it and nothing of the viewer's own holds it. */
+  function enter() {
+    if (frame && document.hasFocus() && (document.activeElement === document.body || document.activeElement === frame)) frame.focus();
+  }
   /** Shows the bar while it holds a line or a button. */
   function fit() { bar.hidden = !(text.textContent || live.textContent || acts.childElementCount); }
   function say(line) { live.textContent = line; fit(); }
@@ -61,6 +98,7 @@
 
   const ASK = '/_page?page=' + encodeURIComponent(page) + '&query=' + encodeURIComponent(location.search.slice(1)); // /_page puts this query, without key and static, on src
   function build() {
+    paneBox.hidden = true;
     if (frame) frame.remove();
     frame = make('iframe', { id: 'tm-frame', title: at.title });
     frame.setAttribute('sandbox', SANDBOX);
@@ -105,10 +143,20 @@
       done(0, null); // no answer in 10 s or none at all: the frame rejects as a failed fetch
     }
   }
-  function ready() {
+  function ready(m) {
     instance++;
     asked.clear();
     tell('hello', {});
+    if (streamOpen) tell('events', { open: true });
+    if (m.page !== page) return follow(m.page);
+    if (instance === 1) enter();
+  }
+  /** A page the frame went to on its own: the viewer goes too only on the user's activation, else frames its own page again and offers the other. */
+  function follow(other) {
+    if (navigator.userActivation && navigator.userActivation.isActive) return location.assign(url(other));
+    offered = other;
+    draw();
+    show();
   }
   function req(m) {
     if (asked.has(m.id)) return;
@@ -141,14 +189,66 @@
     if (fits && fits(m) && (m.t === 'store' ? spare('store', 20) : spare('other', 50))) act(m);
   });
 
-  async function show() {
+  let turn = 0;
+  /** /_page's answer for this page, or null: none, not JSON, or not 200. */
+  async function framing() {
     const r = await fetch(ASK, { cache: 'no-store' }).catch(() => null);
-    const answer = r && r.ok ? await r.json().catch(() => null) : null;
-    if (!answer) return;
+    return r && r.ok ? r.json().catch(() => null) : null;
+  }
+  /** Frames the page as /_page now says, unless another project answers. */
+  function take(answer) {
+    if (project !== null && answer.project !== project) return pane(ELSEWHERE, false);
     at = answer;
     if (project === null) project = at.project;
     dress();
     build();
   }
+  async function show() {
+    const mine = ++turn;
+    const answer = await framing();
+    if (mine !== turn || !answer) return; // a later ask wins; a lost server is lost()'s to say
+    take(answer);
+  }
+
+  let stream = null, streamOpen = false, wait = 0;
+  const bare = (data) => String(data || '').trim().replace(/^\/+/, '');
+  function connect() {
+    let opened = false;
+    stream = new EventSource('/events');
+    stream.onopen = () => { opened = streamOpen = true; tell('events', { open: true }); };
+    stream.addEventListener('change', (e) => { if (bare(e.data) === page) show(); });
+    stream.addEventListener('checked', (e) => { if (bare(e.data) === page) tell('checked', {}); });
+    stream.onerror = () => {
+      stream.close();
+      streamOpen = false;
+      if (opened) lost(); else refused();
+    };
+  }
+  function lost() {
+    sayTop(STOPPED);
+    wait = Math.min(wait * 2 || 1000, 30000);
+    setTimeout(back, wait);
+  }
+  async function back() {
+    const mine = ++turn, answer = await framing();
+    if (mine !== turn) return;
+    if (!answer) {
+      wait = Math.min(wait * 2, 30000);
+      return setTimeout(back, wait);
+    }
+    wait = 0;
+    sayTop('');
+    if (at && answer.project === project && String(answer.version) !== String(at.version)) return location.reload();
+    connect();
+    take(answer);
+  }
+  async function refused() {
+    const r = await fetch(ASK, { cache: 'no-store' }).catch(() => null);
+    if (r) sayTop(NO_LIVE); else lost(); // an answer of any status: the server is there and refused the stream
+  }
+  document.addEventListener('securitypolicyviolation', (e) => { if (frame && e.effectiveDirective === 'frame-src') pane(OFFSITE, true); });
+  addEventListener('pageshow', (e) => { if (e.persisted) show(); });
+  if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then((all) => all.forEach((one) => one.unregister()), () => {});
+  connect();
   show();
 })();

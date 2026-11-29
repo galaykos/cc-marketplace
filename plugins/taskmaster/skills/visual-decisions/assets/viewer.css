@@ -1,4 +1,4 @@
-/* viewer.css — serve.py's /_viewer.css: the page's frame fills the window, under the bar of what waits for the user, over its bottom edge, full width and 44 px or taller; in the palette design-kit's viewer uses, light only.
+/* viewer.css — serve.py's /_viewer.css: the page's frame fills the window, under the bar of what waits for the user, over its bottom edge, full width and 44 px or taller; a status line over its top edge; a pane in its place; in the palette design-kit's viewer uses, light only.
    Misses: no rules for print or forced colours; a page whose own controls sit in the bottom 44 px is covered while the bar shows.
    Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/skills/visual-decisions/assets/viewer.css */
 :root { color-scheme: light; --ink: #1b1b1a; --soft: #55534d; --paper: #fff; --surface: #f1f0eb; --line: #c9c8c2; --edge: #8c8a82; --accent: #1a56db; --warn-ink: #854d0e; --warn: #fef9c3; --warn-edge: #fde047; --err: #b91c1c; }
@@ -15,7 +15,11 @@ body { font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: v
 #tm-bar-text:empty, #tm-bar-mark:empty, #tm-bar-acts:empty, #tm-live:empty { display: none; }
 #tm-bar-mark { padding: 1px 8px; border: 1px solid var(--warn-edge); border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--warn-ink); background: var(--warn); }
 #tm-live { flex: 1 0 100%; color: var(--soft); }
-#tm-bar button { min-height: 32px; padding: 4px 12px; border: 1px solid var(--edge); border-radius: 6px; font: inherit; font-weight: 600; color: var(--ink); background: var(--paper); cursor: pointer; }
-#tm-bar button.primary { color: var(--paper); background: var(--accent); border-color: var(--accent); }
+#tm-top { position: fixed; left: 0; right: 0; top: 0; z-index: 1; margin: 0; padding: 6px 12px; border-bottom: 1px solid var(--warn-edge); font-weight: 600; color: var(--warn-ink); background: var(--warn); }
+#tm-pane { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 24px; background: var(--paper); }
+#tm-pane p { margin: 0; padding: 8px 12px; border-inline-start: 3px solid var(--err); background: var(--surface); }
+#tm-pane div { display: flex; flex-wrap: wrap; gap: 8px; }
+:is(#tm-bar, #tm-pane) :is(button, a) { min-height: 32px; padding: 4px 12px; border: 1px solid var(--edge); border-radius: 6px; font: inherit; font-weight: 600; color: var(--ink); background: var(--paper); text-decoration: none; cursor: pointer; }
+:is(#tm-bar, #tm-pane) .primary { color: var(--paper); background: var(--accent); border-color: var(--accent); }
 #tm-bar button:disabled { opacity: .6; cursor: default; }
-#tm-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:is(#tm-bar, #tm-pane) :is(button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

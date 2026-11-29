@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chromium (browser_lib.py) on temp docroots that serve.py serves on free ports: the frame (sandbox, size, seed, title, icon, query and hash), the frame client's stand-ins (framed, static, under an older copy), the four routes through the viewer and no other fetch, a frame no viewer answers, the /events stand-in, the bridge's shapes and pace, the viewer's storage and its limits, and, at this machine's own address over plain HTTP, a framed page opened as its own window.
-# Misses: a hostile page's whole attack (attack.test.sh); Firefox and Safari; what a screen reader says; the tab's drawn icon (its link element is read).
+# Drives the viewer in headless Chromium (browser_lib.py) on temp docroots that serve.py serves on free ports: the frame (sandbox, size, seed, title, icon, query and hash), the frame client's stand-ins (framed, static, under an older copy), the four routes through the viewer and no other fetch, a frame no viewer answers, the /events stand-in, the bridge's shapes and pace, the viewer's storage and its limits, the stream (a change of the page and of another, checked to the shell's badge, a stopped and restarted server with the look kept in the tab, a refused stream), the version picker and a page's own navigation with and without the user's activation, the two panes, a back-forward cache pageshow, an old service worker, and the shell's number keys and Alt+Shift+P with no click, and, at this machine's own address over plain HTTP, a framed page opened as its own window.
+# Misses: a hostile page's whole attack (attack.test.sh); Firefox and Safari; what a screen reader says; the tab's drawn icon (its link element is read); a real back-forward cache return (the pageshow is dispatched); a server version change (a restart of the same serve.py keeps it).
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/viewer.test.sh
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -10,17 +10,25 @@ T="$(mktemp -d)"
 cleanup() { rm -rf "$T"; }
 trap cleanup EXIT
 mkdir -p "$T/tmp" "$T/docroot"
+bash "$here/shell-controls.test.sh" --emit "$T/docroot" >/dev/null 2>"$T/emit.err" || { echo "FAIL fixture pages: shell-controls.test.sh --emit built none: $(tail -n 1 "$T/emit.err")"; exit 1; }
+mkdir -p "$T/other-root"
 PREVIEW_PORT="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()')"
 export PREVIEW_PORT TMPDIR="$T/tmp" PYTHONDONTWRITEBYTECODE=1 PREVIEW_IDLE_MINUTES=0
 python3 - "$here" "$T/docroot" <<'PY'
 import json
 import os
 import re
+import socket
 import sys
+import tempfile
+import threading
 import time
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import ProxyHandler, build_opener
 
 here, ROOT = sys.argv[1], sys.argv[2]
+ROOT2 = os.path.join(os.path.dirname(ROOT), "other-root")
 sys.path.insert(0, here)
 import browser_lib  # noqa: E402
 from browser_lib import Server, bad, eq, visit  # noqa: E402
@@ -28,8 +36,8 @@ from browser_lib import Server, bad, eq, visit  # noqa: E402
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(here)), "skills", "visual-decisions", "assets")
 
 
-def put(name, text):
-    with open(os.path.join(ROOT, name), "w", encoding="utf-8") as handle:
+def put(name, text, root=ROOT):
+    with open(os.path.join(root, name), "w", encoding="utf-8") as handle:
         handle.write(text)
 
 
@@ -38,6 +46,7 @@ ICON = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2F
 FULL = "Storage is full; this page's saved choices are not kept"
 PAGE = "<!doctype html><html><head><title>%s</title>%s<script>window.first = [innerWidth, innerHeight, window.name.length > 2]</script></head><body><h1>plain</h1></body></html>"
 put("plain.html", PAGE % ("Plain page", ""))
+put("plain.html", PAGE % ("Plain page", ""), ROOT2)
 put("other.html", PAGE % ("Other page", ""))
 put("iconed.html", PAGE % ("Iconed page", '<link rel="shortcut icon" href="%s">' % ICON))
 put("linked.html", PAGE % ("Linked page", '<link rel="icon" href="/x.png">'))
@@ -54,6 +63,18 @@ if LAN:
 VIEWER_GOT = "performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.includes('/_checks?'))"
 N_GOT = VIEWER_GOT + ".map((n) => new URL(n).searchParams.get('n'))"
 LINE = "[document.getElementById('tm-live').textContent, document.getElementById('tm-bar').hidden, document.querySelectorAll('#tm-bar button').length]"
+STOPPED = "Preview server stopped. This page reloads when it is back."
+NO_LIVE = "Live reload is off in this tab; reload the tab to try again."
+ELSEWHERE = "Another project's preview now answers on this port."
+OFFSITE = "Page stopped: it tried to open another site."
+# a recorder around the viewer's own EventSource, set before viewer.js runs
+HEARD = "window.heard = []; { const Real = EventSource; window.EventSource = class extends Real { constructor(...a) { super(...a); heard.push(['made', null]); for (const t of ['open', 'change', 'checked', 'error']) this.addEventListener(t, (e) => heard.push([t, e.data === undefined ? null : e.data])); } }; }"
+MARK = "window.mark = document.getElementById('tm-frame'); 1"
+NEW = "!!document.getElementById('tm-frame') && document.getElementById('tm-frame') !== window.mark"
+TOP = "(({ hidden, textContent }) => (hidden ? '' : textContent))(document.getElementById('tm-top'))"
+PANE = "(() => { const p = document.getElementById('tm-pane'); return p.hidden ? null : [p.querySelector('p').textContent, [...p.querySelectorAll('button')].map((b) => b.textContent), p.querySelector('a').hidden ? null : p.querySelector('a').getAttribute('href'), !!document.getElementById('tm-frame')]; })()"
+BAR = "[document.getElementById('tm-bar').hidden, document.getElementById('tm-bar-text').textContent, [...document.querySelectorAll('#tm-bar-acts button')].map((b) => b.textContent)]"
+PRESSABLE = "performance.now() > Number(document.body.dataset.consent || 0)"
 
 
 def framed(tab):
@@ -83,6 +104,37 @@ def settled(doc, count, least, seconds=5):
         now = doc.evaluate(count)
         if now == was:
             return now
+
+
+def restarted(b, url, source=""):
+    """A viewer on a server with no stream held: serve.py keeps a closed tab's for up to 30 s, and 8 at most."""
+    server.stop()
+    server.start()
+    return visit(b, url, source=source)
+
+
+def bump(name):
+    """A new mtime for a docroot file, as a pass written over it gives: the watcher broadcasts its change."""
+    path = os.path.join(ROOT, name)
+    st = os.stat(path)
+    os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns + 1000000000))
+
+
+def rewrite(name, text):
+    """name replaced whole by text, moved over it from a temp file as a pass is written."""
+    put(name + ".part", text)
+    os.replace(os.path.join(ROOT, name + ".part"), os.path.join(ROOT, name))
+
+
+def next_pass(name):
+    """name-next.html moved over name.html whole, as shell-controls.test.sh's next_pass does."""
+    with open(os.path.join(ROOT, name.replace(".html", "-next.html")), encoding="utf-8") as handle:
+        rewrite(name, handle.read())
+
+
+def press(tab, selector):
+    tab.wait(PRESSABLE)
+    tab.click(*tab.at(selector))
 
 
 def client_text(b):
@@ -311,6 +363,198 @@ def bounce(b):
         lan.stop()
 
 
+def changes(b):
+    tab = restarted(b, server.url + "/plain.html", HEARD)
+    tab.wait("heard.some((h) => h[0] === 'open')")
+    tab.evaluate("window.mark = document.getElementById('tm-frame'); window.depth = history.length; 1")
+    bump("other.html")
+    tab.wait("heard.some((h) => h[0] === 'change' && h[1] === 'other.html')")
+    # read after a /_page round trip, the time a rebuild the change started would take
+    eq("a change of another page leaves the frame alone (spec 17)",
+       lambda: tab.evaluate("fetch('/_page?page=plain.html', { cache: 'no-store' }).then((r) => r.json()).then(() => document.getElementById('tm-frame') === window.mark)"), True)
+    rewrite("plain.html", PAGE % ("Plain page 2", ""))
+    eq("a change of the viewer's page replaces its frame with a new one and no history entry (spec 17; criterion 17)",
+       lambda: (tab.wait(NEW), tab.evaluate("[history.length === window.depth, document.title, document.querySelectorAll('iframe').length]"))[1], [True, "Plain page 2", 1])
+    tab.evaluate(MARK)
+    rewrite("plain.html", PAGE % ("Plain page", ""))
+    tab.wait(NEW)
+
+
+def checked_badge(b):
+    tab = restarted(b, server.url + "/layout-3.html")
+    f = tab.frame()
+    f.wait("!document.getElementById('vd-check-badge').hidden")
+    f.evaluate("window.badge = 0; addEventListener('vd-checked', () => { badge++; }); 1")
+    os.makedirs(os.path.join(ROOT, ".checks", "viewer-test"), exist_ok=True)
+    with open(os.path.join(ROOT, ".checks", "viewer-test", "run.json"), "w", encoding="utf-8") as handle:
+        json.dump({"page": "layout-3.html"}, handle)
+    eq("a checked event for the viewer's page reaches the shell's badge (spec 8, 17; criterion 17)", lambda: f.wait("badge >= 1", 5), True)
+
+
+def kept_look(b):
+    tab = restarted(b, server.url + "/kept.html", HEARD)
+    f = tab.frame()
+    tab.click(*f.at('[data-vd-switcher="palette"] [data-vd-option="Berry"]'))
+    f.wait("document.documentElement.dataset.vdPalette === 'Berry'")
+    tab.wait("Object.keys(sessionStorage).some((k) => k.startsWith('tm-sess:') && k.includes('/kept.html') && sessionStorage.getItem(k).includes('Berry'))")
+    tab.evaluate(MARK)
+    next_pass("kept.html")
+    eq("a shell page keeps its look across a pass written over it, in the same tab (spec 7, 17; criterion 7)",
+       lambda: (tab.wait(NEW), tab.frame().evaluate("[document.documentElement.dataset.vdPalette, document.body.dataset.vdPass]"))[1], ["Berry", "2"])
+    server.stop()
+    eq("a stopped server is said at the window's top (spec 17; criterion 17)", lambda: tab.wait(TOP, 5), STOPPED)
+    tab.evaluate(MARK)
+    server.start()
+    eq("the page comes back with its look once the server does, in the same tab (spec 7, 17; criterion 7)",
+       lambda: (tab.wait("document.getElementById('tm-top').hidden && (%s)" % NEW, 10), tab.frame().evaluate("document.documentElement.dataset.vdPalette"))[1], "Berry")
+    tab.evaluate(MARK)
+    bump("kept.html")
+    eq("the viewer opens its stream again after a restart (spec 17; R4)",
+       lambda: [tab.wait(NEW, 5), tab.evaluate("heard.filter((h) => h[0] === 'made').length")], [True, 2])
+
+
+def no_live(b):
+    server.stop()
+    server.start()
+    held = []
+    try:
+        for _ in range(8):
+            stream = socket.create_connection(("127.0.0.1", server.port), 5)
+            held.append(stream)
+            stream.sendall(b"GET /events HTTP/1.1\r\nHost: 127.0.0.1:%d\r\n\r\n" % server.port)
+            got = b""
+            while b": connected" not in got:
+                chunk = stream.recv(4096)
+                if not chunk:
+                    raise OSError("serve.py closed a held stream before it was connected")
+                got += chunk
+        tab = visit(b, server.url + "/plain.html", source=HEARD)
+        # the 3 s pass a 1 s retry, and no press follows them
+        eq("a stream refused before it ever opened shows the live-reload line once and is never retried (spec 17; R4)",
+           lambda: [tab.wait(TOP, 5), (time.sleep(3), tab.evaluate("heard.filter((h) => h[0] === 'made').length"))[1]], [NO_LIVE, 1])
+    finally:
+        for stream in held:
+            stream.close()
+
+
+def asked_away(b):
+    """A viewer of plain.html whose frame went to other.html with no user activation (DevTools gives an evaluation none)."""
+    tab = visit(b, server.url + "/plain.html")
+    f = tab.frame()
+    tab.evaluate(MARK)
+    f.evaluate("location.assign('/other.html'); 1")
+    return tab
+
+
+def navigation(b):
+    tab = restarted(b, server.url + "/layout-3.html")
+    f = tab.frame()
+    f.wait("!document.getElementById('vd-versions').hidden")
+    tab.click(*f.at("h1"))  # the user's activation, which a click in the frame gives the viewer: probed 2026-11-29
+    f.evaluate("(() => { const s = document.getElementById('vd-ver-select'); s.value = 'layout-2.html'; s.dispatchEvent(new Event('change')); return 1; })()")
+    eq("the version picker inside the frame lands the viewer on the chosen pass (spec 5, 6, 17; criterion 5)",
+       lambda: [tab.wait("location.pathname === '/layout-2.html' && !!document.getElementById('tm-frame')", 10), tab.frame().evaluate("location.pathname.endsWith('/layout-2.html')")],
+       [True, True])
+
+    tab = asked_away(b)
+    eq("a page-initiated navigation without the user's activation keeps the viewer on its page, frames it anew and offers Open (spec 17; criterion 17)",
+       lambda: (tab.wait("(%s) && document.getElementById('tm-bar-text').textContent" % NEW, 10),
+                [tab.evaluate("location.pathname"), tab.evaluate(BAR), tab.frame().evaluate("location.pathname.endsWith('/plain.html')")])[1],
+       ["/plain.html", [False, "This page asked to open other.html", ["Open", "Dismiss"]], True])
+    press(tab, "#tm-bar-acts button:first-child")
+    eq("Open goes to the page the frame asked for (spec 17)", lambda: tab.wait("location.pathname === '/other.html'", 10), True)
+
+    tab = asked_away(b)
+    tab.wait("(%s) && document.getElementById('tm-bar-text').textContent" % NEW, 10)
+    press(tab, "#tm-bar-acts button:last-child")
+    eq("Dismiss closes the offer (spec 17)", lambda: tab.wait("document.getElementById('tm-bar').hidden"), True)
+
+    tab = visit(b, server.url + "/plain.html")
+    f = tab.frame()
+    tab.evaluate(MARK)
+    f.evaluate("parent.postMessage({ tm: 1, t: 'ready', page: '/other.html' }, '*'); 1")
+    tab.wait("(%s) && document.getElementById('tm-bar-text').textContent" % NEW, 10)
+    tab.frame()
+    eq("Open stays at this address for a page name that starts with a slash, never another site (spec 17)",
+       lambda: (press(tab, "#tm-bar-acts button:first-child"),
+                tab.wait("location.host === %s && location.pathname === '/other.html'" % json.dumps("127.0.0.1:%d" % server.port), 10))[1], True)
+
+
+def panes(b):
+    tab = visit(b, server.url + "/plain.html")
+    tab.frame().evaluate("location.href = 'https://example.com/'; 1")
+    eq("a frame that tries to open another site is replaced by the stopped pane (spec 17; criterion 17)", lambda: tab.wait(PANE, 5),
+       [OFFSITE, ["Reload page"], "/gallery/", False])
+
+    tab = restarted(b, server.url + "/plain.html", HEARD)
+    tab.wait("heard.some((h) => h[0] === 'open')")
+    server.stop()
+    other = Server(ROOT2, port=server.port)
+    try:
+        other.start()
+        eq("a viewer whose port another project's server took shows the project pane (spec 17; criterion 34)", lambda: tab.wait(PANE, 10),
+           [ELSEWHERE, ["Reload page"], None, False])
+    finally:
+        other.stop()
+        server.start()
+
+
+def bfcache(b):
+    tab = visit(b, server.url + "/plain.html")
+    tab.frame()
+    tab.evaluate(MARK)
+    tab.evaluate("dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); 1")
+    eq("a pageshow from the back-forward cache rebuilds the frame on the viewer's page (spec 17; R18)", lambda: tab.wait(NEW, 5), True)
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def workers(b):
+    folder, port = tempfile.mkdtemp(prefix="sw-"), browser_lib.free_port()
+    with open(os.path.join(folder, "reg.html"), "w", encoding="utf-8") as handle:
+        handle.write("<script>navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(() => { document.title = 'registered'; })</script>")
+    with open(os.path.join(folder, "sw.js"), "w", encoding="utf-8") as handle:
+        handle.write("self.addEventListener('install', () => self.skipWaiting());")
+    plain = ThreadingHTTPServer(("127.0.0.1", port), partial(Quiet, directory=folder))
+    threading.Thread(target=plain.serve_forever, daemon=True).start()
+    try:
+        visit(b, "http://127.0.0.1:%d/reg.html" % port).wait("document.title === 'registered'")
+    finally:
+        plain.shutdown()
+        plain.server_close()
+    old = Server(ROOT, port=port)
+    try:
+        old.start()
+        tab = visit(b, old.url + "/plain.html")
+        eq("the viewer unregisters a service worker left at its address (spec 17, 22; criterion 17)",
+           lambda: tab.wait("navigator.serviceWorker.getRegistrations().then((all) => all.length === 0)", 5), True)
+    finally:
+        old.stop()
+
+
+def keys(b):
+    def typed(f):
+        f.wait("!document.getElementById('vd-fb').hidden")
+        f.wait("document.hasFocus()")  # its process hears of the focus after the viewer's: design-kit commit e50c3bce
+        tab.key("2")
+        f.wait("document.activeElement.id === 'vd-b'")
+        tab.key("P", "Alt+Shift")
+        return f.wait("document.body.classList.contains('vd-fb-picking')")
+
+    tab = restarted(b, server.url + "/layout-3.html")
+    f = tab.frame()
+    eq("number keys and Alt+Shift+P work in the frame right after the viewer loads, with no click (spec 17; criterion 35)", lambda: typed(f), True)
+    tab.key("Escape")
+    tab.evaluate(MARK)
+    bump("layout-3.html")
+    tab.wait(NEW)
+    f = tab.frame()
+    eq("and after a pass written over the page (criterion 35)", lambda: typed(f), True)
+
+
 def run(b, *parts):
     for part in parts:
         try:
@@ -326,7 +570,8 @@ try:
     with browser_lib.no_8123():
         with browser_lib.browser(600) as b:
             run(b, client_text, frames, sizes, icons, query_and_hash, stand_ins, mirrored, seeded, static, older_copy, routes, unanswered,
-                events_stand_in, forged_res, stale_res, filters, storing, bounce)
+                events_stand_in, forged_res, stale_res, filters, storing, bounce, changes, checked_badge, kept_look, no_live, navigation, panes, bfcache,
+                workers, keys)
 finally:
     server.stop()
 if bad:
