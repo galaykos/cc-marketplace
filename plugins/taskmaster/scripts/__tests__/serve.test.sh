@@ -450,6 +450,99 @@ PY
 )"; rc=$?; tally "isolation: guards" "$rc" "$out"
 else bad "guard server" "did not start: $(cat "$T/log.$guard_port")"; fi
 
+# ---- isolation: one send stored once (cid), another project's post refused, version 3 ----
+CD="$T/cid"; mkdir -p "$CD"
+printf '<!doctype html><p>LIVE-C</p>\n' > "$CD/current.html"; printf '<!doctype html><p>PASS-R</p>\n' > "$CD/2026-01-01-r.html"
+cid_port="$(free_port)"
+if start "$CD" "$cid_port"; then
+  out="$(python3 -I - "$T" "$cid_port" "$CD" <<'PY' 2>&1
+import hashlib, json, os, sys
+sys.path.insert(0, sys.argv[1])
+from iso import eq, req
+port, root = int(sys.argv[2]), sys.argv[3]
+FB = os.path.join(root, ".feedback.jsonl")
+PROJECT = hashlib.sha256(os.path.realpath(root).encode("utf-8")).hexdigest()[:12]
+OTHER = (409, {"recorded": False, "error": "this post belongs to another project's preview"})
+
+
+def rows():
+    try:
+        with open(FB, encoding="utf-8") as fh:
+            return [json.loads(l) for l in fh if l.strip()]
+    except OSError:
+        return []
+
+
+def post(route, body):
+    headers = {"Content-Type": "application/json", "X-Preview-Feedback" if route == "/_feedback" else "X-Preview-Restore": "1"}
+    s, _, b = req(port, "POST", route, headers, body if isinstance(body, bytes) else json.dumps(body).encode())
+    try:
+        return s, json.loads(b)
+    except ValueError:
+        return s, {"unreadable": b[:200]}
+
+
+def note(text, **more):
+    body = {"page": "cid.html", "kind": "note", "variant": "A", "text": text}
+    body.update(more)
+    return body
+
+
+def pad(count):
+    with open(FB, "a", encoding="utf-8") as fh:
+        for i in range(count):
+            fh.write(json.dumps({"id": "pad%02d" % i, "page": "pad.html", "kind": "note", "text": "p", "cid": None, "status": "dismissed"}) + "\n")
+
+
+C = "0123456789abcdef"
+s1, d1 = post("/_feedback", note("first", cid=C))
+n = len(rows())
+s2, d2 = post("/_feedback", note("first, sent again", cid=C))
+eq("a resend with a cid among the newest 50 rows answers that row's id and writes nothing",
+   (s1, s2, d2, len(rows()) == n, rows()[-1].get("cid")), (200, 200, {"recorded": True, "id": d1.get("id")}, True, C))
+P = "fedcba9876543210"
+s1, d1 = post("/_feedback", {"page": "cid.html", "kind": "pick", "variant": "B", "pass": 1, "cid": P})
+post("/_feedback", note("between"))
+s2, d2 = post("/_feedback", {"page": "cid.html", "kind": "pick", "variant": "C", "pass": 1, "cid": P})
+eq("a pick's resend is answered with the stored pick's id, whatever its body now says",
+   (s2, d2.get("id"), [r["variant"] for r in rows() if r.get("kind") == "pick"]), (200, d1.get("id"), ["B"]))
+W = "a" * 16
+s, d = post("/_feedback", note("window", cid=W))
+first = d.get("id")
+pad(49)
+fiftieth = post("/_feedback", note("window, 50 rows on", cid=W))
+pad(1)
+n = len(rows())
+s, d = post("/_feedback", note("window, 51 rows on", cid=W))
+eq("a cid 50 rows back is answered; 51 rows back it is stored again",
+   (fiftieth, s, d.get("id") != first, len(rows()), rows()[-1].get("cid")), ((200, {"recorded": True, "id": first}), 200, True, n + 1, W))
+stored = []
+for i, c in enumerate(["ABCDEF0123456789", "0123", "0123456789abcdef0", 1234567890123456, None, "0123456789abcdeg", " 0123456789abcdef"]):
+    post("/_feedback", note("bad %d" % i, cid=c))
+    stored.append(rows()[-1].get("cid", "no cid key"))
+post("/_feedback", note("no cid"))
+stored.append(rows()[-1].get("cid", "no cid key"))
+eq("a cid that is not 16 lowercase hex digits, or none, is stored as null", stored, [None] * 8)
+n = len(rows())
+others = [post("/_feedback", note("other", project=p)) for p in ("000000000000", None, PROJECT.upper(), "")]
+eq("a post naming another project answers 409 and writes nothing", (others, len(rows()) == n), ([OTHER] * 4, True))
+s, d = post("/_feedback", note("mine", project=PROJECT))
+eq("a post naming this project, or none, is taken", (s, d.get("recorded"), post("/_feedback", note("no project"))[0]), (200, True, 200))
+cur = os.path.join(root, "current.html")
+before = open(cur, encoding="utf-8").read()
+other = post("/_restore", {"name": "2026-01-01-r.html", "project": "000000000000"})
+untouched = open(cur, encoding="utf-8").read() == before
+mine = post("/_restore", {"name": "2026-01-01-r.html", "project": PROJECT})
+eq("a restore naming another project answers 409 and copies nothing; this project's is copied",
+   (other, untouched, mine[0], "PASS-R" in open(cur, encoding="utf-8").read()), (OTHER, True, 200, True))
+eq("a restore body that is not a JSON object with a name is 400, never a dropped connection",
+   [post("/_restore", b)[0] for b in (b"[1]", b'"name"', b"7", b"[" * 3000, b"{}")], [400] * 5)
+s, _, b = req(port, "GET", "/_feedback?page=")
+eq("the server reports version 3", (s, json.loads(b).get("server")), (200, 3))
+PY
+)"; rc=$?; tally "isolation: cid and project" "$rc" "$out"
+else bad "cid server" "did not start: $(cat "$T/log.$cid_port")"; fi
+
 # ---- /_versions.json -----------------------------------------------------------
 expect "versions route" 200 "$base/_versions.json"
 python3 -c '
@@ -515,7 +608,7 @@ import json, re, sys
 rows = [json.loads(l) for l in open(sys.argv[1])]
 assert len(rows) == 1, rows
 r = rows[0]
-assert set(r) == {"id", "ts", "page", "kind", "variant", "pass", "switchers", "anchor", "text", "context", "status", "reply", "handed_out"}, sorted(r)
+assert set(r) == {"id", "ts", "cid", "page", "kind", "variant", "pass", "switchers", "anchor", "text", "context", "status", "reply", "handed_out"}, sorted(r)
 assert r["id"] == sys.argv[2] and re.fullmatch(r"[0-9a-f]{6,16}", r["id"]), r["id"]
 assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", r["ts"]), r["ts"]
 assert (r["page"], r["kind"], r["variant"], r["anchor"], r["text"]) == ("current.html", "pick", "B", None, ""), r
@@ -533,7 +626,7 @@ got="$(fb -H 'X-Preview-Feedback: 1' --data "$note")"
 python3 - "$FB" <<'EOF' 2>&1 | grep . && bad "feedback note clamped" "see above" || ok
 import json, sys
 r = [json.loads(l) for l in open(sys.argv[1])][-1]
-assert set(r) == {"id", "ts", "page", "kind", "variant", "pass", "switchers", "anchor", "text", "context", "status", "reply", "handed_out"}, sorted(r)
+assert set(r) == {"id", "ts", "cid", "page", "kind", "variant", "pass", "switchers", "anchor", "text", "context", "status", "reply", "handed_out"}, sorted(r)
 assert r["id"] != "forged" and (r["status"], r["reply"], r["handed_out"]) == ("open", "", False), r
 assert (r["kind"], r["variant"], len(r["text"])) == ("note", "B", 2000), (r["kind"], r["variant"], len(r["text"]))
 a = r["anchor"]

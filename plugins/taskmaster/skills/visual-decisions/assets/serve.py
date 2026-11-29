@@ -77,8 +77,11 @@ PIXELS = 10 ** 7  # every posted number is clamped to +-PIXELS
 VARIANTS = ("A", "B", "C", "D", "E", "F")
 SWITCHERS = ("palette", "style", "type")
 LOOK_NAME = re.compile(r"[A-Za-z0-9 _-]{1,24}")
+CID = re.compile(r"[0-9a-f]{16}")  # one held request in the viewer, kept by its Send again
+CID_WINDOW = 50  # a cid one of this many newest rows holds is a resend: answered, not stored again
+OTHER_PROJECT = {"recorded": False, "error": "this post belongs to another project's preview"}
 # Raise it when a server already running would refuse or mishandle what this plugin's pages and scripts now send: preview.sh replaces one reporting less.
-SERVER_VERSION = 2
+SERVER_VERSION = 3
 CHECKS_DIR = ".checks"  # dot-named, so never served: one folder per page, one record per width, written by scripts/preview-check.sh only
 CHECK_STAMP = "run.json"  # preview-check.sh writes it last in a page's folder: the watcher streams "checked" for that page
 # By path, never "import isolate": preview.sh reads SERVER_VERSION through runpy.run_path, which puts this folder on no path.
@@ -262,6 +265,7 @@ def feedback_row(body):
     return {
         "id": secrets.token_hex(4),
         "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "cid": body.get("cid") if isinstance(body.get("cid"), str) and CID.fullmatch(body.get("cid")) else None,
         "page": page_key(body.get("page")),
         "kind": kind,
         "variant": variant,
@@ -305,9 +309,12 @@ def unread_repeat(docroot, row):
 
 
 def append_feedback(docroot, row):
-    """Append one row and return it; a repeat of an unread pick returns that stored pick instead; None, writing nothing, when the file would pass MAX_FEEDBACK_FILE."""
+    """Append one row and return it; a row whose cid one of the newest CID_WINDOW rows holds, or a repeat of an unread pick, returns that stored row instead; None, writing nothing, when the file would pass MAX_FEEDBACK_FILE."""
     line = (json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8")
     with feedback_lock(docroot):
+        sent = row.get("cid") and recent_cid(docroot, row["cid"])
+        if sent:
+            return sent
         repeated = unread_repeat(docroot, row)
         if repeated:
             return repeated
@@ -368,6 +375,29 @@ def newest_pick(docroot, page):
                 continue
             if isinstance(row, dict) and row.get("kind") == "pick" and row.get("page") == page:
                 return row
+    return None
+
+
+def recent_cid(docroot, cid):
+    """The row among the newest CID_WINDOW that holds cid, else None, parsing from the file's end."""
+    try:
+        fd = os.open(str(docroot / FEEDBACK_FILE), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except OSError:
+        return None
+    seen = 0
+    with os.fdopen(fd, "rb") as handle:
+        for line in lines_from_end(handle):
+            try:
+                row = json.loads(line.decode("utf-8", "replace"))
+            except ValueError:
+                continue
+            if not isinstance(row, dict):
+                continue
+            if row.get("cid") == cid:
+                return row
+            seen += 1
+            if seen >= CID_WINDOW:
+                return None
     return None
 
 
@@ -690,6 +720,9 @@ def build_handler(state):
                     body = json.loads(self.rfile.read(length).decode("utf-8"))
                 except (ValueError, UnicodeDecodeError, RecursionError):
                     body = None
+            if isinstance(body, dict) and "project" in body and body["project"] != state.project:
+                self._send_json(OTHER_PROJECT, 409)
+                return
             row = feedback_row(body) if isinstance(body, dict) else None
             if row is None:
                 self._send_json({"recorded": False, "error": "body must be a JSON pick or note of 1..%d bytes" % MAX_FEEDBACK_BODY}, 400)
@@ -996,10 +1029,15 @@ def build_handler(state):
                 return
             try:
                 body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
-                name = body["name"]
-            except (ValueError, KeyError, UnicodeDecodeError):
+            except (ValueError, UnicodeDecodeError, RecursionError):
+                body = None
+            if not isinstance(body, dict) or "name" not in body:
                 self._send_json({"ok": False, "error": "bad request body"}, 400)
                 return
+            if "project" in body and body["project"] != state.project:
+                self._send_json(OTHER_PROJECT, 409)
+                return
+            name = body["name"]
             # A non-basename is rejected before the filesystem is touched: Path('a/../b').name would launder a traversal.
             if (not isinstance(name, str) or not name or name != Path(name).name
                     or name in (".", "..") or self._ledger_entry(name) is None):

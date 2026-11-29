@@ -27,6 +27,7 @@ cleanup() {
 trap cleanup EXIT
 
 free_port() { python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()'; }
+export PREVIEW_PORT="$(free_port)"
 up() { curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$1/" ; }
 mode() { python3 -c 'import os,sys;print(oct(os.stat(sys.argv[1]).st_mode & 0o777))' "$1"; }
 
@@ -202,6 +203,18 @@ out="$(bash "$P" --docroot "$D" --port "$other" 2>&1)"; rc=$?
 [ "$rc" = 0 ] && [ "$(recorded)" = "$newpid" ] && kill -0 "$newpid" 2>/dev/null \
   && case "$out" in *"may be refused"*) false ;; *"already running — http://"*":$port/?key=$key"*) true ;; *) false ;; esac && ok \
   || bad "same version reused" "want exit 0, pid $newpid kept and only the already-running lines, got $rc and pid $(recorded): $out"
+bash "$P" --docroot "$D" --stop >/dev/null
+# a server of version 2, the one before the isolated preview, is replaced; this serve.py's 3 is read through runpy.run_path with isolate.py beside it
+plugin_copy two 's/^SERVER_VERSION = .*/SERVER_VERSION = 2/'
+bash "$T/two/scripts/preview.sh" --docroot "$D" --port "$port" >/dev/null
+twopid="$(recorded)"
+[ "$(number "$port")" = 2 ] && ok || bad "fixture: a version-2 server" "want 2 from port $port, got $(number "$port")"
+out="$(bash "$P" --docroot "$D" --port "$other" 2>&1)"; rc=$?
+if [ "$rc" = 0 ] && [ "$(number "$port")" = 3 ] && ! kill -0 "$twopid" 2>/dev/null && case "$out" in *"(version 2 against 3;"*) true ;; *) false ;; esac; then
+  ok; echo "ok: a version-2 server is replaced by version 3, read through runpy with isolate.py beside serve.py"
+else
+  bad "a version-2 server is replaced by version 3" "want exit 0, port $port answering 3, pid $twopid gone and the line naming version 2 against 3, got $rc, $(number "$port"): $out"
+fi
 bash "$P" --docroot "$D" --stop >/dev/null
 
 bash "$P" --docroot "$D" --port "$port" >/dev/null
