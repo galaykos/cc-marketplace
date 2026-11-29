@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Drives the shipped shell live through serve.py (no ?static=1, so Pick and Note are there) in a headless Chromium over its DevTools pipe, with real clicks and key presses, on pages of one to six frames: sideways scroll and frames per row at 375 and 1280, a jump link, Pick and Note per frame under its position letter, a pick's stored row and Picked state with a middle frame removed, number keys, Flip mode, title buttons that wrap, and the title's buttons reading Focus, Pick, Note on screen and by Tab on one row, on a wrapped row and around a picked frame's long label, each at least 24 px wide and tall at 375, 768 and 1280 on a page with no look and on one whose picked frame's label wraps them into rows; on pages marked pass 1, 2 and 12 and one with no pass mark, the pass number a pick and a note store and Picked only while the newest stored pick is on the page's own pass; on pages that author palette, style and type presets, the switcher row (its own line, order, labels, the first option active, a kind with one option or none, a creative pass, a page with no pass mark, Tab, Enter and Space, no reload, one such page loaded with ?static=1) and what a look restyles: every frame's content and nav bar, never the header, a title, a caption or a tradeoff list; and what a tab keeps of palette, style, type, Scheme and Direction: across a reload and the reload a pass written over the page causes, a kept option the next pass lacks, a second tab, another page path, another decision title, ?static=1, sessionStorage that throws; a look authored on the html tag, and one naming an option the page lacks; a kind's one option applied with no switcher shown; at 375 on such a page, the Look control that stands in for the switcher row (one control, closed on load, opened and closed by click and by Enter with focus kept, every switcher drawn and stacked once open, at 430 too, an option chosen inside it, a switcher too wide for the screen wrapping its options onto further lines, at 320 and 375 with four 24-character names per kind, each option in the window and at least 24 px tall, the last one clicked) and the closed header's share of the viewport on six frames with the version picker, the feedback controls and the check badge showing; no Look control and one line of switchers at 768 and 1280; a frame reached by a number key or a jump link landing with its title row below the sticky header, at 375 by 800 and at 1280 by 500; a header over 55% of the window's height that stops sticking and has no room kept for it (320 by 480 with Look open, a frame reached by a number key shown in the window), one at most half that still sticks (375 by 800, 1280 by 800), its state at 55% and 45%, a pixel past each and between the two over six animation frames, Look opened and closed across both, and Look opened on a scrolled page staying in the window with focus; on a themed project's page (palettes Project, which has no dark rule, and Neutral), Project listed first and active in each switcher with no Theme control in the header, the Scheme toggle disabled with its note beside it under Project and working under Neutral, a dark scheme chosen under Neutral held light while Project is active, and the palette and scheme a pick stores as its context theme (baseline on a page with no palette) and the scheme a pick and a note store as its own field (light while a palette with no dark set holds a chosen dark); where a palette's dark rule stands (the top level, directly inside @media screen, inside @media print, @supports, a narrower @media screen or a block nested in one, and an empty first rule before a filled one) as the Scheme toggle, the values painted on screen and under print media, and the toggle against the rule the render check reads; the palette, style and type names a pick and a note store (no key for a kind the page has no option for, the one option of a kind whose switcher is hidden, none for a name serve.py refuses), the picked frame's button as its text, the accessible name the browser computes and aria-pressed, under the recorded look and under another palette, style or type, the second pick that Pick with current look stores, a look change against the pick said in a status region (once when it stops matching, again when it matches, never with nothing picked or on a page that opens unmatched) with focus left on the switcher, and at 375 a picked frame's label that fits its title row alone, and one wider than that row; under emulated print media on the dark scheme, a frame's paper, ink, nav bar, primary button and info alert in the active palette's light set, for a palette with a dark rule and for Neutral; against a second server of its own that answers a post with 400, a refused pick's message drawn in words on the line under its Pick button (the frame not marked Picked, one post sent, the live region reading the same words, the button's computed description, nothing drawn under print media, gone once the next pick from that button is stored), a refused note's on Send note's row from a frame's Note button and from Point & note (none in a box opened afterwards), at 375 the title's buttons at full width above the message with no sideways scroll, the message of a pick sent after that server stopped, and a refusal in that server's words (a 507's sentence with its status, a 500 with an HTML body, a sentence holding markup drawn as text, one cut at 200 characters, JSON with no sentence); with serve.py's own lock held, a pick and a note that get no answer (the message, the frame not marked Picked, Send note usable and its text kept, the browser asked for a 10 s limit, which the case shortens in the page). --emit DIR only writes those pages into DIR.
-# Misses: Firefox and Safari; touch and what a screen reader says beyond the Pick button's computed name (a status region's text is read, never speech: after a refused pick and a look change against the pick; a look change against a pick whose frame the page lacks); a refusal serve.py itself sends (every status here, 400 to 507, is a stub's answer), a 200 whose body is no JSON, a post serve.py stores after the page gave up on it (the page has said Not recorded by then), a limit kept by anything but the browser's AbortSignal.timeout or, with that deleted, a timer, an answer whose body stalls after its status, the reload of rows after a stored post (it has no limit), and the words another browser gives a failed request; a refusal message on the dark scheme, in RTL, in a zoomed frame, under a Picked label or title buttons that take two rows, wider than its title row, or in the note box at 375, and its contrast; a message left beside one control when another's post is stored; Stacked mode, the width presets; print on paper (page breaks, dropped backgrounds, any frame but those the print case reads); a note's stored row beyond its pass number and look; a pick stored before rows carried a look, shown on a page that has one; a look changed while a post is on its way; the title's button order, and a title button's size, in RTL, in a zoomed frame and with a Replay button; the 24 px width floor at work (no label the shell draws is that narrow); a picked frame's label at any width but 375 and 2560 (at 768 and 1280 its size alone is read); an earlier round's pick on a page rewritten in place to its next pass (it is posted under the pass 2 page's path instead); a pass mark that is no whole number; how a wrapped title looks (walked by eye); the width at which Look takes over (375, 430, 768 and 1280 are driven, nothing between) and a resize across it; Space on Look; how Look, its caret and its open groups look, wrapped options' lines and fill included (walked by eye); a switcher between 601 and 767 px wide, where options do not wrap and four 24-character names overflow the page; the header's height with Look open, at any width but 375 (at 320 Look takes a line of its own), or closed on a page whose question wraps or that shows a Diffs toggle, a State bar or the Scheme note (each adds a line; a themed page of six frames is not measured); the Scheme note at 375, and one too long for its line; a State bar's place in the header; a frame reached in Stacked mode, by a link to its id from another page, or with Look open at any size but 320 by 480; a header made tall by zoom (window sizes are driven), by a State bar or by the Scheme note; the page following a control in a browser that does not focus a clicked button; a phone's own URL bar (window heights are driven); of a look, all but a frame's paper, ink, nav bar, one button's corner and font (so spacing, shadow, soft ink, line and surface, and primary off the print case), and Moss's dark set; a dark rule whose attribute selectors are written in the other order (read as no dark set); a palette on the html tag of a page of another pass kind; a context theme past the 30 characters serve.py keeps; an option name that holds a double quote or a backslash; aria-pressed once the attribute is set by hand after load; a shell rule keyed on a look attribute being there, whatever its value; a tab duplicated or opened from the page, which the browser hands a copy of the kept look; a kept Scheme or Direction that is neither of its two values; a kept option the page lacks while its html tag authors another; a choice made under ?static=1; storage refused by a browser setting (the case makes window.sessionStorage throw); what paints before the script applies a kept look; the reload an event-stream announcement causes (a page overwritten here is refused its stream and reloads on its own one-second fetch). With no Chromium-family browser it prints SKIP and exits 0, or exits 1 under PREVIEW_REQUIRE_BROWSER=1.
+# Drives the shipped shell live through serve.py's viewer (no ?static=1, so Pick and Note are there), the page in its sandboxed frame reached as a DevTools session of its own (Target.setAutoAttach) and each pick and note sent from the viewer's bar by Enter on its Send button once its consent time has passed, in a headless Chromium over its DevTools pipe, with real clicks and key presses, on pages of one to six frames: sideways scroll and frames per row at 375 and 1280, a jump link, Pick and Note per frame under its position letter, a pick's stored row and Picked state with a middle frame removed, number keys, Flip mode, title buttons that wrap, and the title's buttons reading Focus, Pick, Note on screen and by Tab on one row, on a wrapped row and around a picked frame's long label, each at least 24 px wide and tall at 375, 768 and 1280 on a page with no look and on one whose picked frame's label wraps them into rows; on pages marked pass 1, 2 and 12 and one with no pass mark, the pass number a pick and a note store and Picked only while the newest stored pick is on the page's own pass; on pages that author palette, style and type presets, the switcher row (its own line, order, labels, the first option active, a kind with one option or none, a creative pass, a page with no pass mark, Tab, Enter and Space, no reload, one such page loaded with ?static=1) and what a look restyles: every frame's content and nav bar, never the header, a title, a caption or a tradeoff list; and what a tab keeps of palette, style, type, Scheme and Direction: across a reload and the reload a pass written over the page causes, a kept option the next pass lacks, a second tab, another page path, another decision title, ?static=1; a look authored on the html tag, and one naming an option the page lacks; a kind's one option applied with no switcher shown; at 375 on such a page, the Look control that stands in for the switcher row (one control, closed on load, opened and closed by click and by Enter with focus kept, every switcher drawn and stacked once open, at 430 too, an option chosen inside it, a switcher too wide for the screen wrapping its options onto further lines, at 320 and 375 with four 24-character names per kind, each option in the window and at least 24 px tall, the last one clicked) and the closed header's share of the viewport on six frames with the version picker, the feedback controls and the check badge showing; no Look control and one line of switchers at 768 and 1280; a frame reached by a number key or a jump link landing with its title row below the sticky header, at 375 by 800 and at 1280 by 500; a header over 55% of the window's height that stops sticking and has no room kept for it (320 by 480 with Look open, a frame reached by a number key shown in the window), one at most half that still sticks (375 by 800, 1280 by 800), its state at 55% and 45%, a pixel past each and between the two over six animation frames, Look opened and closed across both, and Look opened on a scrolled page staying in the window with focus; on a themed project's page (palettes Project, which has no dark rule, and Neutral), Project listed first and active in each switcher with no Theme control in the header, the Scheme toggle disabled with its note beside it under Project and working under Neutral, a dark scheme chosen under Neutral held light while Project is active, and the palette and scheme a pick stores as its context theme (baseline on a page with no palette) and the scheme a pick and a note store as its own field (light while a palette with no dark set holds a chosen dark); where a palette's dark rule stands (the top level, directly inside @media screen, inside @media print, @supports, a narrower @media screen or a block nested in one, and an empty first rule before a filled one) as the Scheme toggle, the values painted on screen and under print media, and the toggle against the rule the render check reads; the palette, style and type names a pick and a note store (no key for a kind the page has no option for, the one option of a kind whose switcher is hidden, none for a name serve.py refuses), the picked frame's button as its text, the accessible name the browser computes and aria-pressed, under the recorded look and under another palette, style or type, the second pick that Pick with current look stores, a look change against the pick said in a status region (once when it stops matching, again when it matches, never with nothing picked or on a page that opens unmatched) with focus left on the switcher, and at 375 a picked frame's label that fits its title row alone, and one wider than that row; under emulated print media on the dark scheme, a frame's paper, ink, nav bar, primary button and info alert in the active palette's light set, for a palette with a dark rule and for Neutral; against a second server of its own that answers a post with 400, a refused pick's message drawn in words on the line under its Pick button (the frame not marked Picked, one post sent, the live region reading the same words, the button's computed description, nothing drawn under print media, gone once the next pick from that button is stored), a refused note's on Send note's row from a frame's Note button and from Point & note (none in a box opened afterwards), at 375 the title's buttons at full width above the message with no sideways scroll, the message of a pick sent after that server stopped, and a refusal in that server's words (a 507's sentence with its status, a 500 with an HTML body, a sentence holding markup drawn as text, one cut at 200 characters, JSON with no sentence); and on that server's raw pages, outside any frame, sessionStorage that throws and a pick and a note that get no answer (the message, the frame not marked Picked, Send note usable and its text kept, the browser asked for a 10 s limit, which the case shortens in the page, also with no AbortSignal.timeout). --emit DIR only writes those pages into DIR.
+# Misses: Firefox and Safari; touch and what a screen reader says beyond the Pick button's computed name (a status region's text is read, never speech: after a refused pick and a look change against the pick; a look change against a pick whose frame the page lacks); a refusal serve.py itself sends (every status here, 400 to 507, is a stub's answer), a 200 whose body is no JSON, a post serve.py stores after the page gave up on it (the page has said Not recorded by then), a limit kept by anything but the browser's AbortSignal.timeout or, with that deleted, a timer, an answer whose body stalls after its status, the reload of rows after a stored post (it has no limit), and the words another browser gives a failed request; a refusal message on the dark scheme, in RTL, in a zoomed frame, under a Picked label or title buttons that take two rows, wider than its title row, or in the note box at 375, and its contrast; a message left beside one control when another's post is stored; Stacked mode, the width presets; print on paper (page breaks, dropped backgrounds, any frame but those the print case reads); a note's stored row beyond its pass number and look; a pick stored before rows carried a look, shown on a page that has one; a look changed while a post is on its way; the title's button order, and a title button's size, in RTL, in a zoomed frame and with a Replay button; the 24 px width floor at work (no label the shell draws is that narrow); a picked frame's label at any width but 375 and 2560 (at 768 and 1280 its size alone is read); an earlier round's pick on a page rewritten in place to its next pass (it is posted under the pass 2 page's path instead); a pass mark that is no whole number; how a wrapped title looks (walked by eye); the width at which Look takes over (375, 430, 768 and 1280 are driven, nothing between) and a resize across it; Space on Look; how Look, its caret and its open groups look, wrapped options' lines and fill included (walked by eye); a switcher between 601 and 767 px wide, where options do not wrap and four 24-character names overflow the page; the header's height with Look open, at any width but 375 (at 320 Look takes a line of its own), or closed on a page whose question wraps or that shows a Diffs toggle, a State bar or the Scheme note (each adds a line; a themed page of six frames is not measured); the Scheme note at 375, and one too long for its line; a State bar's place in the header; a frame reached in Stacked mode, by a link to its id from another page, or with Look open at any size but 320 by 480; a header made tall by zoom (window sizes are driven), by a State bar or by the Scheme note; the page following a control in a browser that does not focus a clicked button; a phone's own URL bar (window heights are driven); of a look, all but a frame's paper, ink, nav bar, one button's corner and font (so spacing, shadow, soft ink, line and surface, and primary off the print case), and Moss's dark set; a dark rule whose attribute selectors are written in the other order (read as no dark set); a palette on the html tag of a page of another pass kind; a context theme past the 30 characters serve.py keeps; an option name that holds a double quote or a backslash; aria-pressed once the attribute is set by hand after load; a shell rule keyed on a look attribute being there, whatever its value; a tab duplicated or opened from the page, which the browser hands a copy of the kept look; a kept Scheme or Direction that is neither of its two values; a kept option the page lacks while its html tag authors another; a choice made under ?static=1; storage refused by a browser setting (the case makes window.sessionStorage throw); what paints before the script applies a kept look; the viewer's bar itself (its texts, timing, Discard, a refused or lost send: viewer.test.sh), anything the viewer draws over the frame (the click helper sees the frame's document alone), a framed post's waiting line and missing time limit (viewer.test.sh), throwing storage inside the frame (the frame client's stand-in never throws on a read), the event stream of every tab but the three that write a pass over their page (held unanswered), and the one-second self-fetch a page with no stream reloads by (a framed page's is refused by its policy). With no Chromium-family browser it prints SKIP and exits 0, or exits 1 under PREVIEW_REQUIRE_BROWSER=1.
+# Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/shell-controls.test.sh
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 SHELL_HTML="$here/../../skills/visual-decisions/assets/shell.html"
@@ -225,6 +226,7 @@ build_pages "$T/docroot" 2>"$T/build.err" || { echo "FAIL fixture pages: not bui
 printf '{"id": "0a1b2c3%s", "ts": "2026-11-01T09:00:00Z", "page": "%s", "kind": "pick", "variant": "%s", "anchor": null, "text": "", "context": {"viewport": {"w": 1280, "h": 800}, "theme": "baseline light", "states": {}, "console": []}, "status": "open", "reply": "", "handed_out": false}\n' \
   d pass-none.html B e layout-2.html A >"$T/docroot/.feedback.jsonl"
 port="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()')"
+export PREVIEW_PORT="$port"
 python3 "$SERVE" --docroot "$T/docroot" --port "$port" >"$T/serve.log" 2>&1 &
 srv=$!
 for _ in $(seq 1 50); do
@@ -275,14 +277,30 @@ class Browser:
         os.close(a)
         os.close(b)
         self.buf, self.next_id, self.loaded, self.session, self.target = b"", 0, False, None, None
+        self.page, self.framed, self.attached, self.gone, self.streamed, self.offset = None, False, [], set(), 0, (0, 0)
+        self.held = {}
 
     def tab(self):
         """A fresh tab, the last one closed: a page left in the back/forward cache keeps its /events stream open, and past six of those nothing loads."""
         if self.target:
-            self.call("Target.closeTarget", {"targetId": self.target}, tab=False)
+            self.drop(self.target, self.session)
         self.target = self.call("Target.createTarget", {"url": "about:blank"}, tab=False)["targetId"]
         self.session = self.call("Target.attachToTarget", {"targetId": self.target, "flatten": True}, tab=False)["sessionId"]
         self.call("Page.enable")
+        self.call("Target.setAutoAttach", {"autoAttach": True, "waitForDebuggerOnStart": False, "flatten": True})
+        window = self.call("Browser.getWindowForTarget", {"targetId": self.target}, tab=False)["windowId"]
+        # The real window outsizes every emulated one: an older Chrome drops a frame's mouse events outside it (design-kit's browser_lib.py).
+        self.call("Browser.setWindowBounds", {"windowId": window, "bounds": {"width": 2600, "height": 1400}}, tab=False)
+        self.page, self.framed, self.streamed = self.session, False, 0
+
+    def drop(self, target, session):
+        """Close a tab, failing first each request it holds: a tab closed holding its stream lets it go to serve.py, which keeps it until a write to it fails."""
+        for request in self.held.pop(session, []):
+            try:
+                self.call("Fetch.failRequest", {"requestId": request, "errorReason": "Aborted"}, to=session)
+            except RuntimeError:  # gone with its document
+                pass
+        self.call("Target.closeTarget", {"targetId": target}, tab=False)
 
     def recv(self, until):
         while b"\0" not in self.buf:
@@ -296,14 +314,26 @@ class Browser:
                 self.buf += chunk
         raw, _, self.buf = self.buf.partition(b"\0")
         msg = json.loads(raw)
-        if msg.get("method") == "Page.loadEventFired":
+        method, params, of = msg.get("method"), msg.get("params") or {}, msg.get("sessionId")
+        if method == "Page.loadEventFired" and of in (self.session, self.page):
             self.loaded = True
+        elif method == "Target.attachedToTarget" and of == self.session and params["targetInfo"]["type"] == "iframe":
+            self.attached.append(params["sessionId"])
+        elif method == "Target.detachedFromTarget":
+            self.gone.add(params["sessionId"])
+        elif method == "Fetch.requestPaused":
+            self.held.setdefault(of, []).append(params["requestId"])
+        elif (method == "Network.responseReceived" and of == self.session and params["response"]["url"].endswith("/events")
+              and params["response"]["status"] == 200):
+            self.streamed += 1
         return msg
 
-    def call(self, method, params=None, timeout=15, tab=True):
+    def call(self, method, params=None, timeout=15, tab=True, to=None):
         self.next_id += 1
         msg = {"id": self.next_id, "method": method, "params": params or {}}
-        if tab and self.session:
+        if to:
+            msg["sessionId"] = to
+        elif tab and self.session:
             msg["sessionId"] = self.session
         os.write(self.to_w, json.dumps(msg).encode("utf-8") + b"\0")
         until = time.monotonic() + timeout
@@ -330,63 +360,122 @@ class Browser:
         shutil.rmtree(self.profile, ignore_errors=True)
 
 
-def js(expression):
-    """The value of a JavaScript expression in the page; a promise is awaited."""
-    res = cdp.call("Runtime.evaluate", {"expression": expression, "awaitPromise": True, "returnByValue": True})
+def evaluate(expression, to, timeout=15):
+    """The value of a JavaScript expression in one session's document; a promise is awaited."""
+    res = cdp.call("Runtime.evaluate", {"expression": expression, "awaitPromise": True, "returnByValue": True}, timeout=timeout, to=to)
     if res.get("exceptionDetails"):
         raise RuntimeError("page script threw: %s" % json.dumps(res["exceptionDetails"])[:300])
     return res.get("result", {}).get("value")
 
 
+def js(expression):
+    """The value of a JavaScript expression in the page: the viewer's frame on serve.py, else the tab's own document."""
+    return evaluate(expression, cdp.page)
+
+
+def viewer(expression):
+    """The value of a JavaScript expression in the tab's own document: the viewer, or a page loaded raw or with ?static=1."""
+    return evaluate(expression, cdp.session)
+
+
+POLL = ("new Promise(done => { const t0 = Date.now(); (function poll() { if (%s) done(true); else if (Date.now() - t0 > %d) done(false);"
+        " else setTimeout(poll, 20); })(); })")
+
+
 def wait(condition, ms=5000):
-    """True once the JavaScript condition holds, False when it still does not after ms."""
-    return js("new Promise(done => { const t0 = Date.now(); (function poll() { if (%s) done(true); else if (Date.now() - t0 > %d) done(false);"
-              " else setTimeout(poll, 20); })(); })" % (condition, ms))
+    """True once the JavaScript condition holds in the page, False when it still does not after ms."""
+    return js(POLL % (condition, ms))
 
 
-def settle(static=False):
-    """Wait for the tab's next load and, on a live page, for its Pick and Note buttons and its check badge."""
+def viewer_wait(condition, ms=5000):
+    """wait() in the tab's own document."""
+    return viewer(POLL % (condition, ms))
+
+
+def media(kind):
+    """Emulate a CSS media type, "" for the screen again, in the tab and in the viewer's frame."""
+    cdp.call("Emulation.setEmulatedMedia", {"media": kind})
+    if cdp.page != cdp.session:
+        try:
+            cdp.call("Emulation.setEmulatedMedia", {"media": kind}, to=cdp.page)
+        except RuntimeError:
+            pass  # Chrome may take the tab's for its frames
+
+
+def frame_after(mark, until):
+    """The session of the newest frame attached since mark whose document is complete."""
+    while time.monotonic() < until:
+        viewer("new Promise(r => setTimeout(r, 30))")  # lets attach and detach events in
+        for sid in reversed(cdp.attached[mark:]):
+            if sid in cdp.gone:
+                continue
+            try:
+                if evaluate("document.readyState === 'complete'", sid, timeout=2):
+                    # Two painted frames first, as browser_lib.py's Tab.frame waits: Chrome routes a click made before them to the viewer.
+                    evaluate(TWO_FRAMES, sid)
+                    return sid
+            except (RuntimeError, TimeoutError):  # replaced meanwhile
+                pass
+    raise RuntimeError("no frame of the viewer's came up")
+
+
+def settle(mark=0, framed=False, static=False, top=True):
+    """Wait for the tab's next load (with top) and, framed, for the frame the viewer attached since mark, which js() then reads and which must have the focus; on a live page, for its Pick and Note buttons and its check badge."""
     until = time.monotonic() + 15
-    while not cdp.loaded:
+    while top and not cdp.loaded:
         cdp.recv(until)
     cdp.call("Page.bringToFront")
+    cdp.framed, cdp.page, cdp.offset = framed, cdp.session, (0, 0)
+    if framed:
+        cdp.page = frame_after(mark, until)
+        cdp.call("Page.enable", to=cdp.page)
+        cdp.offset = tuple(viewer("(r => [r.left, r.top])(document.getElementById('tm-frame').getBoundingClientRect())"))
+        if not viewer_wait("document.activeElement === document.getElementById('tm-frame')"):
+            raise RuntimeError("the viewer never gave its frame the focus")
     if not static and not wait("!document.getElementById('vd-fb').hidden && !document.getElementById('vd-check-badge').hidden"):
         raise RuntimeError("%s: the feedback controls or the check badge never appeared" % js("location.pathname"))
 
 
-def open_page(name, width, static=False, fresh=True, stream=True, height=800, at=None):
-    """Load a docroot page at this viewport width (and height), in a fresh tab or, with fresh=False, in the tab already open: live, returning once its Pick and Note buttons and its check badge are in place, or with ?static=1, once it has loaded. stream=False refuses the fresh tab's pages their event stream. at is another server's address to load it from in place of serve.py's."""
+def open_page(name, width, static=False, fresh=True, stream=False, height=800, at=None):
+    """Load a docroot page at this viewport width (and height), in a fresh tab or, with fresh=False, in the tab already open: in the viewer's frame, raw from at (another server's address in place of serve.py's) or, with ?static=1, on its own; live, returning once its Pick and Note buttons and its check badge are in place, or with ?static=1, once it has loaded. stream=True lets the fresh tab's viewer open its event stream, which next_pass needs; every other tab's is held."""
     if fresh:
         cdp.tab()
-        if not stream:
+        if stream:
             cdp.call("Network.enable")
-            cdp.call("Network.setBlockedURLs", {"urls": ["*/events"]})
+        else:
+            # Held unanswered, never refused: no tab takes one of serve.py's eight streams, and the viewer says nothing over the page's header.
+            cdp.call("Fetch.enable", {"patterns": [{"urlPattern": "*/events", "requestStage": "Request"}]})
     cdp.call("Emulation.setDeviceMetricsOverride", {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": False})
-    cdp.loaded = False
+    cdp.loaded, cdp.streamed, mark = False, 0, len(cdp.attached)
+    cdp.page = cdp.session
     nav = cdp.call("Page.navigate", {"url": (at or base) + quote(name) + ("?static=1" if static else "")})
     if nav.get("errorText"):
         raise RuntimeError("could not load %s: %s" % (name, nav["errorText"]))
-    settle(static)
+    settle(mark, framed=not static and at is None, static=static)
 
 
 def reload():
     """Reload the open tab, as the browser's own reload button does."""
-    cdp.loaded = False
+    cdp.loaded, cdp.streamed, mark = False, 0, len(cdp.attached)
+    cdp.page = cdp.session
     cdp.call("Page.reload")
-    settle()
+    settle(mark, framed=cdp.framed)
 
 
 def next_pass(name):
-    """Write a page's -next.html over it, as a pass is written over the one before, and wait for the reload the open page then does by itself. The page has to be open with stream=False: serve.py has eight event streams and holds a closed tab's until a write to it fails, so which pages here would get one varies by run."""
-    # With no stream a page fetches itself each second and reloads once two fetches differ, so its first has to be in before the file changes.
-    if not wait("performance.getEntriesByType('resource').some(e => e.initiatorType === 'fetch' && e.name === location.href)"):
-        raise RuntimeError("%s never fetched itself: was it opened with stream=False?" % name)
-    cdp.loaded = False
-    # Moved into place whole: a fetch that met a half-written page would reload into it.
+    """Write a page's -next.html over it, as a pass is written over the one before, and wait for the new frame the viewer builds on its stream's change event. The page has to be open with stream=True: a frame's fetch of itself is refused by its policy, so a page with no stream would never reload."""
+    until = time.monotonic() + 5
+    try:
+        while not cdp.streamed:
+            cdp.recv(until)
+    except TimeoutError:
+        raise RuntimeError("%s never opened its event stream: was it opened with stream=True?" % name)
+    mark = len(cdp.attached)
+    # Moved into place whole: a read that met a half-written page would frame it.
     part = os.path.join(docroot, name + ".part")
     shutil.copyfile(os.path.join(docroot, name.replace(".html", "-next.html")), part)
     os.replace(part, os.path.join(docroot, name))
-    settle()
+    settle(mark, framed=True, top=False)
 
 
 def style(selector, prop):
@@ -408,7 +497,7 @@ def click(selector):
     if not at or not at["hit"]:
         raise RuntimeError("cannot click %s: %s" % (selector, "something covers it" if at else "no such element"))
     for kind in ("mousePressed", "mouseReleased"):
-        cdp.call("Input.dispatchMouseEvent", {"type": kind, "x": at["x"], "y": at["y"], "button": "left", "clickCount": 1})
+        cdp.call("Input.dispatchMouseEvent", {"type": kind, "x": at["x"] + cdp.offset[0], "y": at["y"] + cdp.offset[1], "button": "left", "clickCount": 1})
 
 
 NAMED_KEYS = {"Tab": ("Tab", 9, ""), "Enter": ("Enter", 13, "\r"), "Space": (" ", 32, " ")}
@@ -466,6 +555,13 @@ def group(name, body):
         body()
     except Exception as exc:
         case(name, False, "stopped: %s: %s" % (type(exc).__name__, exc))
+
+
+def in_the_frame():
+    open_page("layout-3.html", 1280)
+    got = [viewer("document.body.dataset.page"), js("[!!(window.__tmFrame && window.__tmFrame.framed), self.origin, location.pathname.startsWith('/_c/')]")]
+    case("a page on serve.py runs in the viewer's sandboxed frame", got == ["layout-3.html", [True, "null", True]],
+         "the viewer's page and the frame's [framed, origin, under /_c/]: %s" % got)
 
 
 def each_count(n):
@@ -542,8 +638,7 @@ def middle_frame_removed():
     case("with a middle frame removed the frames still read A to E in order",
          seen == [[L, "Pick variant " + L, "Note on variant " + L] for L in "ABCDE"] and jumps == [[L, i] for i, L in enumerate("ABCDE")],
          "got [badge, Pick, Note] %s and jump links %s" % (seen, jumps))
-    click('#vd-e button[aria-label^="Pick"]')
-    marked = wait("document.querySelector('#vd-e button[aria-label^=\"Pick\"]').getAttribute('aria-pressed') === 'true'")
+    marked = pick('#vd-e button[aria-label^="Pick"]')
     picks = [r["variant"] for r in rows("layout-gap.html") if r["kind"] == "pick"]
     state = pick_states()
     case("a pick on the fourth frame stores D and shows Picked there only",
@@ -553,8 +648,7 @@ def middle_frame_removed():
 
 def pick_b(name):
     """Pick the second frame of the open page; returns whether B then reads Picked, and the page's stored picks as [letter, pass]."""
-    click(PICK_B)
-    shown = wait("document.querySelector(%s).getAttribute('aria-pressed') === 'true'" % json.dumps(PICK_B))
+    shown = pick(PICK_B)
     return shown, [[r["variant"], r.get("pass")] for r in rows(name) if r["kind"] == "pick"]
 
 
@@ -592,10 +686,11 @@ def note_on_pass_two():
     typing = wait("document.activeElement === document.getElementById('vd-fb-text')")
     key("n")
     click('#vd-fb-box button[type="submit"]')
-    sent = wait("document.getElementById('vd-fb-box').hidden")
+    sent("Send note")
+    closed = wait("document.getElementById('vd-fb-box').hidden")
     notes = [[r["variant"], r["text"], r.get("pass")] for r in rows("pass-2.html") if r["kind"] == "note"]
-    case("a note posts the pass number", typing and sent and notes == [["A", "n", 2]],
-         "stored notes as [letter, text, pass] %s; the note box took focus: %s, closed after Send: %s" % (notes, typing, sent))
+    case("a note posts the pass number", typing and closed and notes == [["A", "n", 2]],
+         "stored notes as [letter, text, pass] %s; the note box took focus: %s, closed after Send: %s" % (notes, typing, closed))
 
 
 def an_unmarked_page():
@@ -854,7 +949,7 @@ def static_page():
 
 
 def survives_reload():
-    open_page("kept.html", 1280, stream=False)
+    open_page("kept.html", 1280, stream=True)
     choose_all()
     reload()
     got = [js(ACTIVE), colours(js(LOOK_PROBE))]
@@ -868,7 +963,7 @@ def survives_reload():
 
 
 def stored_option_gone():
-    open_page("fewer.html", 1280, stream=False)
+    open_page("fewer.html", 1280, stream=True)
     for kind, name in (("palette", "Moss"), ("style", "Sharp"), ("type", "Serif")):
         switch(kind, name)
     next_pass("fewer.html")
@@ -882,12 +977,12 @@ def second_tab():
     choose_all()
     first = js(ACTIVE)
     # The first tab stays open beside the second: tab() closes only the one it knows.
-    held, cdp.target = cdp.target, None
+    held, session, cdp.target = cdp.target, cdp.session, None
     try:
         open_page(LOOK, 1280)
         got = js(ACTIVE)
     finally:
-        cdp.call("Target.closeTarget", {"targetId": held}, tab=False)
+        cdp.drop(held, session)
     case("second tab starts from defaults", first == CHOSEN and got == DEFAULTS,
          "%s: the first tab, after its choices, %s; a second tab on the same page %s" % (AS_ACTIVE, first, got))
 
@@ -905,7 +1000,7 @@ def authored_look():
 
 
 def another_path_or_title():
-    open_page("retitled.html", 1280, stream=False)
+    open_page("retitled.html", 1280, stream=True)
     choose_all()
     open_page(LOOK, 1280, fresh=False)
     elsewhere = js(ACTIVE)
@@ -930,8 +1025,8 @@ def static_after_choices():
          "%s: after the choices the tab loaded the page with ?static=1, which shows %s, then without, which shows %s" % (AS_ACTIVE, static, live))
 
 
-def storage_refused():
-    open_page(LOOK, 1280)
+def storage_refused(stub):
+    open_page(LOOK, 1280, at=stub.base)
     # What Chrome does with site data blocked: reading window.sessionStorage itself throws.
     cdp.call("Page.addScriptToEvaluateOnNewDocument", {"source": "window.vdThrown = []; addEventListener('error', e => window.vdThrown.push(e.message));"
              " Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('refused', 'SecurityError'); } });"})
@@ -1018,9 +1113,9 @@ def dark_set_rule():
         by_rule.append([where, js(LIGHT_ONLY % '"Day"'), light[0]["toggle"][0]])
         click("#vd-scheme-toggle")
         dark = [js(SCHEME), paper_and_ink()]
-        cdp.call("Emulation.setEmulatedMedia", {"media": "print"})
+        media("print")
         printed = paper_and_ink()
-        cdp.call("Emulation.setEmulatedMedia", {"media": ""})
+        media("")
         case("a dark rule %s is a dark set: Scheme works, its values paint the frames on screen and not in print" % said,
              light == [scheme_is(False, "light"), [DAY] * 3] and dark == [scheme_is(False, "dark"), [DAY_DARK] * 3] and printed == [DAY] * 3,
              "the Scheme toggle and per frame [paper, ink] on load %s, after a click on the toggle %s (want %s), under print media %s (want %s)"
@@ -1047,12 +1142,10 @@ def dark_set_rule():
 def theme_in_context():
     pick_a = '#vd-a button[aria-label^="Pick"]'
     open_page(THEMED, 1280)
-    click(PICK_B)
-    first = wait("document.querySelector(%s).getAttribute('aria-pressed') === 'true'" % json.dumps(PICK_B))
+    first = pick(PICK_B)
     switch("palette", "Neutral")
     click("#vd-scheme-toggle")
-    click(pick_a)
-    second = wait("document.querySelector(%s).getAttribute('aria-pressed') === 'true'" % json.dumps(pick_a))
+    second = pick(pick_a)
     themes = [[r["variant"], r["context"]["theme"]] for r in rows(THEMED) if r["kind"] == "pick"][-2:]
     case("a pick stores the active palette and scheme as its context theme", first and second and themes == [["B", "Project light"], ["A", "Neutral dark"]],
          "B was picked under Project, then A under Neutral on the dark scheme: stored picks as [letter, context theme] %s; each read Picked: %s, %s"
@@ -1079,8 +1172,8 @@ AS_BUTTON = "as [text, accessible name, aria-pressed]"
 
 def computed(selector, what):
     """The accessible name or description the browser computes for the first element matching the selector; "" when it has none."""
-    node = cdp.call("Runtime.evaluate", {"expression": "document.querySelector(%s)" % json.dumps(selector)})["result"]["objectId"]
-    return cdp.call("Accessibility.getPartialAXTree", {"objectId": node, "fetchRelatives": False})["nodes"][0].get(what, {}).get("value", "")
+    node = cdp.call("Runtime.evaluate", {"expression": "document.querySelector(%s)" % json.dumps(selector)}, to=cdp.page)["result"]["objectId"]
+    return cdp.call("Accessibility.getPartialAXTree", {"objectId": node, "fetchRelatives": False}, to=cdp.page)["nodes"][0].get(what, {}).get("value", "")
 
 
 def reads(selector):
@@ -1089,9 +1182,30 @@ def reads(selector):
     return [text, computed(selector, "name"), pressed]
 
 
+BAR = "document.getElementById('tm-bar')"
+
+
+def sent(label):
+    """Press the viewer's bar button reading label by Enter once its consent time has passed; returns once the bar is hidden and the frame has the focus. A raw page has no bar: nothing to do."""
+    if not cdp.framed:
+        return
+    button = "Array.from(document.querySelectorAll('#tm-bar button')).find(b => b.textContent === %s)" % json.dumps(label)
+    if not viewer_wait("!" + BAR + ".hidden && !!" + button):
+        raise RuntimeError("the viewer's bar shows no %s button; its line reads %r" % (label, viewer("document.getElementById('tm-bar-text').textContent")))
+    viewer("void " + button + ".focus()")
+    # A consent time the focus restarted is in the attribute by then.
+    viewer(TWO_FRAMES)
+    if not viewer_wait("performance.now() > Number(document.body.dataset.consent)"):
+        raise RuntimeError("the viewer's %s button never passed its consent time: data-consent %s" % (label, viewer("document.body.dataset.consent")))
+    key("Enter")
+    if not viewer_wait(BAR + ".hidden && document.activeElement === document.getElementById('tm-frame')"):
+        raise RuntimeError("after Enter on %s the bar %s" % (label, viewer("JSON.stringify([%s.hidden, document.getElementById('tm-bar-text').textContent, document.getElementById('tm-live').textContent, document.activeElement.id])" % BAR)))
+
+
 def pick(selector):
-    """Click a Pick button; True once it reads as pressed."""
+    """Click a Pick button and send it from the viewer's bar; True once it reads as pressed."""
     click(selector)
+    sent("Send pick")
     return wait("document.querySelector(%s).getAttribute('aria-pressed') === 'true'" % json.dumps(selector))
 
 
@@ -1189,11 +1303,12 @@ def note_with_look():
     typing = wait("document.activeElement === document.getElementById('vd-fb-text')")
     key("n")
     click('#vd-fb-box button[type="submit"]')
-    sent = wait("document.getElementById('vd-fb-box').hidden")
+    sent("Send note")
+    closed = wait("document.getElementById('vd-fb-box').hidden")
     notes = looks("look-6.html", "note")
-    case("note stores the active look", typing and sent and notes == [["A", look_of("Moss", "Sharp")]],
+    case("note stores the active look", typing and closed and notes == [["A", look_of("Moss", "Sharp")]],
          "a note on A was sent under Moss, Sharp and Serif: stored notes as [letter, switchers] %s; the note box took focus: %s, closed after Send: %s"
-         % (notes, typing, sent))
+         % (notes, typing, closed))
     schemes = [r["context"].get("scheme") for r in rows("look-6.html") if r["kind"] == "note"]
     case("a note stores the scheme its frames are drawn in as its own field", schemes == ["dark"],
          "the note was sent under Moss on the dark scheme: stored notes' context scheme %s" % schemes)
@@ -1344,9 +1459,9 @@ def print_in_light():
     for palette in ("Berry", "Neutral"):
         switch("palette", palette)
         on_screen = colours(js(LOOK_PROBE))
-        cdp.call("Emulation.setEmulatedMedia", {"media": "print"})
+        media("print")
         seen.append([on_screen, colours(js(LOOK_PROBE)), js(ACCENTS)])
-        cdp.call("Emulation.setEmulatedMedia", {"media": ""})
+        media("")
     case("print renders frame content in the light set under the dark scheme",
          seen == [[[BERRY_DARK] * 5, [BERRY] * 5, BERRY_ACCENTS], [[NEUTRAL_DARK] * 5, [NEUTRAL] * 5, NEUTRAL_ACCENTS]],
          "on the dark scheme, under Berry then Neutral, as [frames on screen, frames under print media, the first frame's primary button fill and text and its info alert's bar]:"
@@ -1681,7 +1796,7 @@ def press_where_drawn(selector):
     """A real mouse click on the first element matching the selector, where it is drawn now: click() would first scroll it to the window's middle."""
     at = js("(r => [r.left + r.width / 2, r.top + r.height / 2])(document.querySelector(%s).getBoundingClientRect())" % json.dumps(selector))
     for kind in ("mousePressed", "mouseReleased"):
-        cdp.call("Input.dispatchMouseEvent", {"type": kind, "x": at[0], "y": at[1], "button": "left", "clickCount": 1})
+        cdp.call("Input.dispatchMouseEvent", {"type": kind, "x": at[0] + cdp.offset[0], "y": at[1] + cdp.offset[1], "button": "left", "clickCount": 1})
 
 
 def header_follows_look():
@@ -1737,6 +1852,7 @@ class Refuser:
     def __init__(self):
         stub = self
         self.status, self.rows, self.posts, self.body, self.kind = 400, [], 0, None, "application/json"
+        self.stalled, self.release = False, threading.Event()
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *args):
@@ -1765,9 +1881,14 @@ class Refuser:
 
             def do_POST(self):
                 row = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if stub.stalled:
+                    stub.release.wait(15)
                 if stub.status == 200:
                     stub.rows.append(dict(row, status="open"))
-                self.answer(stub.status, json.dumps({"recorded": stub.status == 200}).encode("utf-8") if stub.body is None else stub.body, stub.kind)
+                try:
+                    self.answer(stub.status, json.dumps({"recorded": stub.status == 200}).encode("utf-8") if stub.body is None else stub.body, stub.kind)
+                except (BrokenPipeError, ConnectionResetError):  # a stalled post the page gave up on
+                    return
                 # Counted once answered: a caller that waits for the count may then set the next answer.
                 stub.posts += 1
 
@@ -1839,9 +1960,9 @@ def refused_pick(stub):
     said = computed(PICK_B, "description")
     case("a refused post's message is its control's accessible description", said == REFUSED,
          "the browser computes B's Pick button the description %r (want %r)" % (said, REFUSED))
-    cdp.call("Emulation.setEmulatedMedia", {"media": "print"})
+    media("print")
     printed = messages(PICK_B, title)
-    cdp.call("Emulation.setEmulatedMedia", {"media": ""})
+    media("")
     case("a refused pick's message is not printed", printed == [], "under print media, where no Pick button is drawn, messages drawn %s" % printed)
     stub.status = 200
     stored = pick(PICK_B)
@@ -2015,14 +2136,15 @@ def server_stopped(stub):
 
 
 @contextlib.contextmanager
-def lock_held():
-    """serve.py's feedback lock held from this process: inside the block the server takes a post and answers nothing."""
-    fd = os.open(os.path.join(docroot, ".feedback.lock"), os.O_WRONLY | os.O_CREAT, 0o600)
+def stalled(stub):
+    """Inside the block the stub takes a post and answers nothing, as serve.py did with its feedback lock held."""
+    stub.stalled = True
+    stub.release.clear()
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
         yield
     finally:
-        os.close(fd)
+        stub.stalled = False
+        stub.release.set()
 
 
 NO_ANSWER = "Not recorded: no answer from the server in 10 s"
@@ -2031,29 +2153,29 @@ SHORT_WAIT = """(() => { const real = AbortSignal.timeout.bind(AbortSignal); win
   AbortSignal.timeout = ms => { window.vdWaits.push(ms); return real(250); }; })()"""
 
 
-def no_answer():
-    open_page("layout-4.html", 1280)
+def no_answer(stub):
+    open_page("layout-4.html", 1280, at=stub.base)
     js(SHORT_WAIT)
-    with lock_held():
+    with stalled(stub):
         click(PICK_B)
         got, states = messages(PICK_B, "#vd-b > h2", 3000), pick_states()
     asked = js("window.vdWaits")
     case("a pick that gets no answer says so and is not marked Picked", under_pick(got, NO_ANSWER) and states == [PICK] * 4 and asked == [10000],
-         "serve.py's lock was held over B's pick: messages drawn %s %s (want one reading %s under the Pick button, 12 px below at most); Pick buttons %s;"
+         "the stub held B's pick unanswered: messages drawn %s %s (want one reading %s under the Pick button, 12 px below at most); Pick buttons %s;"
          " waits the page asked the browser for, in ms, %s (want one of 10000)" % (AS_MESSAGES % "B's title", got, NO_ANSWER, states, asked))
-    open_page("layout-4.html", 1280)
+    open_page("layout-4.html", 1280, at=stub.base)
     js(SHORT_WAIT)
     click('#vd-b button[aria-label="Note on variant B"]')
     typing = wait("document.activeElement === document.getElementById('vd-fb-text')")
     key("n")
-    with lock_held():
+    with stalled(stub):
         click(SEND)
         got = messages(SEND, "#vd-fb-box", 3000)
     box = js("[document.querySelector(%s).disabled, document.getElementById('vd-fb-text').value, document.getElementById('vd-fb-box').hidden]" % json.dumps(SEND))
     asked = js("window.vdWaits")
     case("a note that gets no answer says so, with Send note usable and its text kept",
          typing and on_send_row(got, NO_ANSWER) and box == [False, "n", False] and asked == [10000],
-         "serve.py's lock was held over a note on B: messages drawn %s %s (want one reading %s on Send note's row); the note box as [Send note disabled, its text, hidden] %s"
+         "the stub held a note on B unanswered: messages drawn %s %s (want one reading %s on Send note's row); the note box as [Send note disabled, its text, hidden] %s"
          " (want [False, 'n', False]); it took focus: %s; waits the page asked the browser for, in ms, %s (want one of 10000)"
          % (AS_MESSAGES % "the note box", got, NO_ANSWER, box, typing, asked))
 
@@ -2063,30 +2185,33 @@ NO_TIMEOUT = """(() => { delete AbortSignal.timeout; const real = window.setTime
   window.setTimeout = (run, ms, ...rest) => { if (ms === 10000) { window.vdWaits.push(ms); ms = %d; } return real(run, ms, ...rest); }; })()"""
 
 
-def without_abort_timeout():
-    open_page("layout-6.html", 1280)
+def without_abort_timeout(stub):
+    stub.status = 200
+    open_page("layout-6.html", 1280, at=stub.base)
     js(NO_TIMEOUT % 10000)
     gone = js("typeof AbortSignal.timeout")
-    shown, picks = pick_b("layout-6.html")
+    shown = pick(PICK_B)
+    picks = [[r["variant"], r.get("pass")] for r in stub.rows if r["kind"] == "pick"]
     asked = js("window.vdWaits")
     case("with no AbortSignal.timeout a pick is stored and reads Picked, under a 10 s timer", gone == "undefined" and shown and picks == [["B", 1]] and asked == [10000],
          "typeof AbortSignal.timeout on the page: %s; stored picks as [letter, pass] %s, B reads Picked: %s; timers the page asked for 10 s, in ms, %s (want one)"
          % (gone, picks, shown, asked))
-    open_page("layout-5.html", 1280)
+    open_page("layout-5.html", 1280, at=stub.base)
     js(NO_TIMEOUT % 250)
-    with lock_held():
+    with stalled(stub):
         click(PICK_B)
         got, states = messages(PICK_B, "#vd-b > h2", 3000), pick_states()
     asked = js("window.vdWaits")
     case("with no AbortSignal.timeout a pick that gets no answer says so in the same words and is not marked Picked",
          under_pick(got, NO_ANSWER) and states == [PICK] * 5 and asked == [10000],
-         "serve.py's lock was held over B's pick: messages drawn %s %s (want one reading %s under the Pick button, 12 px below at most); Pick buttons %s;"
+         "the stub held B's pick unanswered: messages drawn %s %s (want one reading %s under the Pick button, 12 px below at most); Pick buttons %s;"
          " timers the page asked for 10 s, in ms, %s (want one, which the case ran for 250 ms)" % (AS_MESSAGES % "B's title", got, NO_ANSWER, states, asked))
 
 
 cdp = None
 try:
     cdp = Browser()
+    group("a page on serve.py runs in the viewer's frame", in_the_frame)
     for n in range(1, 7):
         group("layout-%d.html at 375" % n, lambda: each_count(n))
     group("six frames at 1280", rows_at_1280)
@@ -2115,7 +2240,7 @@ try:
     group("authored look opens active", authored_look)
     group("a kept look stays with its path and title", another_path_or_title)
     group("a page loaded with ?static=1 after choices", static_after_choices)
-    group("storage that throws", storage_refused)
+    group("storage that throws", refusing(storage_refused))
     group("a themed project's page", themed_project)
     group("Scheme without a dark set", scheme_without_dark_set)
     group("where a palette's dark rule stands", dark_set_rule)
@@ -2148,8 +2273,8 @@ try:
     group("a refused note in a short window", refusing(refused_note_in_a_short_window))
     group("a refusal in the server's words", refusing(refusal_in_words))
     group("a pick sent to a stopped server", refusing(server_stopped))
-    group("a post that gets no answer", no_answer)
-    group("a browser with no AbortSignal.timeout", without_abort_timeout)
+    group("a post that gets no answer", refusing(no_answer))
+    group("a browser with no AbortSignal.timeout", refusing(without_abort_timeout))
 except Exception as exc:
     case("browser start", False, "%s: %s" % (type(exc).__name__, exc))
 finally:
