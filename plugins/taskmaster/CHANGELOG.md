@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.65.0 — 2026-11-29
+
+- **A mockup page can no longer act as you.** Each page under `.cc-artifacts/taskmaster/mockups/` now opens in a viewer serve.py builds: the page runs in a sandboxed frame with an origin of its own, under a policy the server sends, filling the window, so it looks as before. A pick, note or restore the page asks for waits in a bar at the window's bottom and reaches the server only when you press Send there; before, any script on a served page, third-party script included, could post a pick or note the session read as yours, or restore a pass over `current.html`. A page also reaches no other host and no other page, cannot rewrite the gallery or leave a service worker, and another website or a rebound DNS name cannot read the server. The port, `preview.sh`, `preview-check.sh`, `preview-feedback.sh` and the LAN key behave as before, and pages from older shells keep working. What is still possible: `rationale/taskmaster-preview-threat-model.md`. Standing: gate (`serve.test.sh`, `viewer.test.sh`, `attack.test.sh`; `shell-controls.test.sh` drives the shell inside the viewer).
+- **After the update:** clear the site data of the preview address once (`http://127.0.0.1:8123`, or your `PREVIEW_PORT`): a service worker an older page left there could answer before the viewer removes it. Reload any preview tab opened before the update; the look a tab kept starts empty once. Standing: recorded.
+
 ## 0.64.1 — 2026-11-23
 
 - **context-scout gets the brain map path and its staleness line.** Every scout dispatch carries the absolute map path and any "brain map is behind HEAD" line, which reaches only the main session; with neither, the scout says the map was not consulted. Standing: recorded.
