@@ -17,8 +17,11 @@
     const t = e.target;
     if (t instanceof Element) {
       const raw = t.currentSrc || t.src || t.href;
-      const url = raw && typeof raw === 'object' ? raw.baseVal : raw;
-      if (url) failed.set(String(url), { el: t, what: t.localName });
+      const value = raw && typeof raw === 'object' ? raw.baseVal : raw;
+      if (!value) return;
+      let url = String(value);
+      try { url = new URL(url, document.baseURI).href; } catch { /* kept as written */ }
+      failed.set(url, { el: t, what: t.localName });
     }
   }, true);
 

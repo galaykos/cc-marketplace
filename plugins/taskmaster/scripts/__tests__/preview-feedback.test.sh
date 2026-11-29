@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Drives scripts/preview-feedback.sh against temp docroots and a live serve.py: list (unread, --all, escaping), wait (a row posted during the wait ends it; a posted pick's pass and look; a pick repeated after its hand-out; timeout; the 15-minute lease; print before mark; parse only on a change), reply (atomic rewrite, one line, bad args), posts racing rewrites, shot (exit 4 on stderr without a browser; a stand-in browser for the URL, sandbox, profile, time limit and failure, and for the row's look in that URL: palette, style, type and the scheme field, else the theme's last word, a name with URL syntax in it kept one value, a refused name, a number and a cut theme left out, a row from before the look fields; with a real one, a PNG of the row's viewport size over http and from the file, the paper colour beside the outline under the row's palette, under the first and under one the page lacks, the header on the PNG's first row with frame A's whole outline below it at 1280 by 800, 900 by 700, 640 by 480 and 375 by 800, frame C's at 375 by 800, the top edge alone of an element taller than the room under the header, and the look the shell applies from that URL: all four kinds, over a look authored on the html tag, and none without static=1 on the live page).
-# Misses: whether the outline sits on the noted element and not on another (its edges are found below the header, not matched to the selector); an element inside a frame content that scrolls by itself, a page that scrolls sideways, ?_outline= without static=1 and a browser whose capture does not resize the window (none is shot here); a blank band the colour of the header's paper; a style, type or scheme in the PNG itself (read off the html tag); a look row shot from the file; a browser that is found but cannot start; the shell's own controls (nothing is clicked here). With no Chromium-family browser the real-browser cases print SKIP, and fail under PREVIEW_REQUIRE_BROWSER=1, as a missing python3 or curl does.
+# Drives scripts/preview-feedback.sh against temp docroots and a live serve.py: list (unread, --all, escaping), wait (a row posted during the wait ends it; a posted pick's pass and look; a pick repeated after its hand-out; timeout; the 15-minute lease; print before mark; parse only on a change), reply (atomic rewrite, one line, bad args), posts racing rewrites, shot (exit 4 on stderr without a browser; a stand-in browser for the URL, sandbox, profile, time limit and failure, and for the row's look in that URL: palette, style, type and the scheme field, else the theme's last word, a name with URL syntax in it kept one value, a refused name, a number and a cut theme left out, a row from before the look fields; with a real one, a PNG of the row's viewport size over http and from the file, the paper colour beside the outline under the row's palette, under the first and under one the page lacks, the header on the PNG's first row with frame A's whole outline below it at 1280 by 800, 900 by 700, 640 by 480 and 375 by 800, frame C's at 375 by 800, the top edge alone of an element taller than the room under the header, and the look the shell applies from that URL: all four kinds, over a look authored on the html tag, and none without static=1 on the live page, read in the viewer's frame; every ?static=1 URL is the page alone after serve.py's 303).
+# Misses: whether the outline sits on the noted element and not on another (its edges are found below the header, not matched to the selector); an element inside a frame content that scrolls by itself, a page that scrolls sideways, ?_outline= without static=1 and a browser whose capture does not resize the window (none is shot here); a blank band the colour of the header's paper; a style, type or scheme in the PNG itself (read off the html tag); a look row shot from the file; a browser that is found but cannot start; the shell's own controls (nothing is clicked here); the viewer's bar (rows here are posted with curl; viewer.test.sh drives the bar); a page's local image or font in a shot, which the static policy refuses. With no Chromium-family browser the real-browser cases print SKIP, and fail under PREVIEW_REQUIRE_BROWSER=1, as a missing python3 or curl does.
+# Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/preview-feedback.test.sh
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 R="$here/../preview-feedback.sh"
@@ -28,6 +29,8 @@ cleanup() {
 trap cleanup EXIT
 
 free_port() { python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()'; }
+# Every start below names its own --port; this keeps a start that does not off 8123.
+export PREVIEW_PORT="$(free_port)"
 ids() { python3 -c 'import json,sys;print(" ".join(json.loads(l)["id"] for l in sys.stdin if l.strip()))'; }
 # field <file> <id> <key>: one row's field as JSON; unparseable lines skipped.
 field() { python3 -c 'import json,sys
@@ -457,10 +460,19 @@ PY
   u="$(shot_url "$K" "$(noted look-5.html Berry Sharp Serif dark)")"
   got="$(dom_look "$u")"
   [ "$got" = "Berry Sharp Serif dark" ] && ok || bad "shot URL selects the row's palette, style, type and scheme" "want Berry Sharp Serif dark on the html tag, got '$got' for $u"
-  # The same link without static=1, on the live page a person picks on.
+  # The same link without static=1 opens the viewer, whose own document carries no look: the look the shell applies is read in its frame.
   live="${u/static=1&/}"
-  got="$(dom_look "$live")"
-  [ "$live" != "$u" ] && [ "$got" = "Neutral Soft Sans light" ] && ok || bad "look parameters without static=1" "want the page's own Neutral Soft Sans light, got '$got' for $live"
+  got="$(PYTHONDONTWRITEBYTECODE=1 python3 - "$here" "$live" <<'PY' 2>&1 | tail -n 1
+import sys
+sys.path.insert(0, sys.argv[1])
+import browser_lib
+with browser_lib.browser(60) as b:
+    frame = browser_lib.visit(b, sys.argv[2], 900, 700).frame()
+    frame.wait("document.documentElement.hasAttribute('data-vd-palette')")
+    print(frame.evaluate("['palette', 'style', 'type', 'scheme'].map(k => document.documentElement.getAttribute('data-vd-' + k) || '-').join(' ')"))
+PY
+)"
+  [ "$live" != "$u" ] && [ "$got" = "Neutral Soft Sans light" ] && ok || bad "look parameters without static=1" "want the page's own Neutral Soft Sans light in the viewer's frame, got '$got' for $live"
   u="$(shot_url "$K" "$(noted look-authored.html Neutral Soft Sans light)")"
   got="$(dom_look "$u")"
   [ "$got" = "Neutral Soft Sans light" ] && ok || bad "row look over a look authored on the html tag" "want Neutral Soft Sans light on a page that authors Berry Sharp Serif dark, got '$got' for $u"
