@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Drives preview.sh and serve.py's lifecycle: idempotent start, the port choice (8124 busy, the recorded port, an explicit port, a full range, a port that answers though a server starts on it, one that takes no more connects, the moved-port line), a python3 that is late (its port another project's, a second launch meanwhile, one that waits too long, a launcher killed, a bind that never comes), the version record (an older server replaced on its port and bind, a newer one kept), --stop, --lan restarting a loopback server, a recorded pid that is not serve.py or cannot be named (exit 6),
-# state files gone after a self-exit, kept when they name another server, dk status on a dead server, the LAN and idle limits (DESIGN_KIT_LAN_MINUTES, DESIGN_KIT_IDLE_MINUTES in both modes, 0 = off; 403s do not count, an open stream of the gallery or of a page does).
+# state files gone after a self-exit, kept when they name another server, the servers.json entry (XDG_CACHE_HOME) at start, --stop and a self-exit, dk status on a dead server, the LAN and idle limits (DESIGN_KIT_LAN_MINUTES, DESIGN_KIT_IDLE_MINUTES in both modes, 0 = off; 403s do not count, an open stream of the gallery or of a page does).
 # Misses: whether a browser tab's stream really holds the server open; the LAN half skips with no network address; two launches that both find nothing recorded.
 set -euo pipefail
-unset DESIGN_KIT_PORT DESIGN_KIT_PORT_LAST
+unset DESIGN_KIT_PORT DESIGN_KIT_PORT_LAST DESIGN_KIT_OPEN DESIGN_KIT_OPENER
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; extra=""; trap 'kill $extra 2>/dev/null || true; bash "$here/preview.sh" --docroot "$tmp" --stop >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
+export XDG_CACHE_HOME="$tmp/.cache"
 port=$(( 20000 + RANDOM % 10000 ))
 echo '<h1>ok</h1>' > "$tmp/index.html"
 out="$(bash "$here/preview.sh" --docroot "$tmp" --port "$port")"
@@ -19,12 +20,18 @@ version="$(python3 -c 'import importlib.util, sys
 spec = importlib.util.spec_from_file_location("dkserve", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 print(getattr(m, "SERVER_VERSION", "no SERVER_VERSION"))' "$here/serve.py")"
 [ "$(cat "$tmp/.preview.ver" 2>&1)" = "$(cat "$tmp/.preview.pid") $version" ] || { echo "FAIL: .preview.ver after a start: $(cat "$tmp/.preview.ver" 2>&1); wanted the pid and $version"; exit 1; }
+listed() { python3 -I -c 'import json, sys
+try:
+    with open(sys.argv[1], encoding="utf-8") as fh: print(" ".join(str(e["port"]) for e in json.load(fh)["servers"]))
+except Exception: pass' "$XDG_CACHE_HOME/design-kit/servers.json"; }
+case " $(listed) " in *" $port "*) echo "ok: a started server is listed in servers.json" ;; *) echo "FAIL: a started server is listed in servers.json: $(listed)"; exit 1 ;; esac
 out2="$(bash "$here/preview.sh" --docroot "$tmp" --port "$port")"
 case "$out2" in *"not used"*) echo "FAIL: a second start on the running port says the port was not used: $out2"; exit 1 ;; *"already running"*) ;; *) echo "FAIL: second start not idempotent: $out2"; exit 1 ;; esac
 out3="$(bash "$here/preview.sh" --docroot "$tmp" --stop)"
 case "$out3" in *stopped*) ;; *) echo "FAIL: stop output: $out3"; exit 1 ;; esac
 curl -s "http://127.0.0.1:$port/index.html" >/dev/null 2>&1 && { echo "FAIL: still serving after --stop"; exit 1; }
 [ -f "$tmp/.preview.url" ] && { echo "FAIL: .preview.url left after --stop"; exit 1; }
+case " $(listed) " in *" $port "*) echo "FAIL: --stop (SIGTERM) removes the server from servers.json: $(listed)"; exit 1 ;; *) echo "ok: --stop (SIGTERM) removes the server from servers.json" ;; esac
 # a recorded pid that is not this server is never signalled: not by --stop, a plain start or a --lan restart
 sleep 30 & decoy=$!; extra="$extra $decoy"
 decoy_state() { echo "$decoy" > "$tmp/.preview.pid"; echo 127.0.0.1 > "$tmp/.preview.bind"; echo "http://127.0.0.1:1/" > "$tmp/.preview.url"; }
@@ -113,6 +120,8 @@ curl -s --max-time 1 "http://127.0.0.1:$p3/" >/dev/null 2>&1 && { echo "FAIL: a 
 [ "$(i3_state)" = "$named" ] || { echo "FAIL: a server that ended itself changed the state of the server recorded beside it: $(i3_state), was $named"; exit 1; }
 curl -s --max-time 1 "http://127.0.0.1:$p2/" >/dev/null 2>&1 && { echo "FAIL: a preview.sh server outlived DESIGN_KIT_IDLE_MINUTES"; exit 1; }
 curl -s --max-time 1 "http://127.0.0.1:$p4/" >/dev/null 2>&1 || { echo "FAIL: DESIGN_KIT_IDLE_MINUTES=0 still shut the server down"; exit 1; }
+# before the kill below: its write would prune their entries
+case " $(listed) " in *" $p1 "*|*" $p2 "*) echo "FAIL: a server that ends itself removes its servers.json entry: $(listed)"; exit 1 ;; *) echo "ok: a server that ends itself removes its servers.json entry" ;; esac
 kill "$offpid"
 # a self-exit removes the pid, url, bind and ver files that still name it; dk status then prints no URL
 [ -f "$tmp/i2/.preview.pid" ] || [ -f "$tmp/i2/.preview.url" ] || [ -f "$tmp/i2/.preview.ver" ] && { echo "FAIL: serve.py left its pid, url or ver file after an idle exit"; exit 1; }
@@ -252,11 +261,12 @@ replaced() { local new; new="$(pid_of "$1")"
 outdate() { launch "$tmp/p5" --stop; rm -f "$tmp/p5/.preview.port"; older "$tmp/p5" "$own" "$@"; }
 # stale <what> <record>: PID in the record is the running server's
 stale() { c="$1 is replaced on its port"; outdate; [ -z "$2" ] || printf '%s\n' "${2//PID/$oldpid}" > "$tmp/p5/.preview.ver"
-  launch "$tmp/p5"; replaced "$tmp/p5" "$own" 127.0.0.1; case "$out" in *"not used"*) fail "$c: no port was asked for: $out" ;; esac; }
+  launch "$tmp/p5"; replaced "$tmp/p5" "$own" 127.0.0.1; case "$out" in *"not used"*) fail "$c: no port was asked for: $out" ;; esac; echo "ok: $c"; }
 mkdir -p "$tmp/p5"; echo '<h1>p5</h1>' > "$tmp/p5/index.html"; own="$(free_port)"; other="$(free_port)"
 stale "a server with no version record" ""
 stale "a server of a lower version" "PID $(( version - 1 ))"
 stale "a 0.20.1 server (version 3)" "PID 3"
+stale "a 0.20.2 server (version 4)" "PID 4"
 stale "version record for another pid is ignored and the server" "1PID $version"
 stale "a server whose version record is no number" "PID ${version}x"
 stale "a server whose version record is past any integer" "PID 99999999999999999999"
@@ -289,8 +299,8 @@ c="an older server that takes a second to stop is waited for"
 outdate; kill -STOP "$oldpid"; { sleep 1; kill -CONT "$oldpid"; } & launch "$tmp/p5"; replaced "$tmp/p5" "$own" 127.0.0.1
 
 c="an older server that does not stop is kept recorded"
-outdate; kill -STOP "$oldpid"; launch "$tmp/p5"; kill -CONT "$oldpid"
-[ "$rc $out" = "4 preview.sh: pid $oldpid on port $own did not stop; kept the state files" ] && [ "$(pid_of "$tmp/p5")" = "$oldpid" ] || fail "$c: exit $rc, pid file $(pid_of "$tmp/p5"): $out"
+outdate; kill -STOP "$oldpid"; launch "$tmp/p5"; kept="$(pid_of "$tmp/p5")"; kill -CONT "$oldpid"
+[ "$rc $out" = "4 preview.sh: pid $oldpid on port $own did not stop; kept the state files" ] && [ "$kept" = "$oldpid" ] || fail "$c: exit $rc, pid file $kept: $out"
 for _ in $(seq 30); do kill -0 "$oldpid" 2>/dev/null || break; sleep 0.1; done
 
 c="a server of another docroot with the same relative name is left running"; mkdir -p "$tmp/p6/.dk" "$tmp/p7/.dk"

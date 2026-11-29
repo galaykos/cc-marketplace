@@ -4,10 +4,10 @@
 # script, and so the skills share one state file instead of re-typing the
 # brief, device, theme and pick.
 #
-#   dk serve [--lan|--stop]                 start / expose / stop the preview server, print its URL
+#   dk serve [--lan] [--open] | --stop      start / expose / stop the preview server, print its URL; --open opens it (DESIGN_KIT_OPEN=1: at any start)
 #   dk system [target] [--out DIR]          extract → copy kit into previews → serve → URL
 #   dk check                                one line: design-system current, moved, or missing
-#   dk check <page> [--widths 375,768,1280] the page in a headless browser: findings, one escaped JSON line each
+#   dk check <page> [--widths 390,768,1280] [--themes light,dark] the page headless at each width and theme: findings, one escaped JSON line each
 #   dk drift [PATHS|--staged|--diff REF] [--ci] | --print-hook   literal colours + named
 #                                           Tailwind palette utilities reaching no token
 #   dk snapshot [--routes R] [--device desktop|mobile|both] [--base-url U] [--out DIR]
@@ -19,7 +19,8 @@
 #   dk board <spec.json|.md> [--device D]   build a board, record it, print its URL
 #   dk scratch --detect|--create SLUG|--cleanup|--verify [--stack S]
 #   dk bundle <input> [--name SLUG] [--zip] bundle an artifact, record it, print its URL
-#   dk share <page> --lan | --pages [--push] | --zip
+#   dk restore <slug> <N>                   version N back as the newest version, its source too
+#   dk share <page> --lan | --pages [--push] [--force] | --zip   (--version N, a slug for its page: that version, with --pages or --zip)
 #   dk export <file> --pdf|--png|--pptx     deck (pdf/pptx) or board (png/pdf) export
 #   dk decision [--latest|--board FILE] [--consume] | --record "LINE"
 #   dk notes [--all] | --wait [--timeout S] | --reply ID --status addressed|dismissed [--text "LINE"] | --shot ID
@@ -87,7 +88,7 @@ DS=".cc-artifacts/design-kit/design-system"
 WS="$DK/workshop.json"; USAGE="$DK/usage.jsonl"; DEC="$DK/decisions.jsonl"
 verb="${1:-}"; [ $# -gt 0 ] && shift
 # help exits before ensure_ignored, so `dk --help` writes nothing
-case "$verb" in -h|--help|"") sed -n '2,57p' "$0"; exit 0 ;; esac
+case "$verb" in -h|--help|"") sed -n '2,58p' "$0"; exit 0 ;; esac
 
 # drift --print-hook writes nothing either: it prints the PostToolUse snippet for the user to paste, and installs nothing.
 if [ "$verb" = drift ] && [ "${1:-}" = "--print-hook" ]; then
@@ -212,9 +213,10 @@ ensure_server() { # preview.sh's own lines go to stderr
   [ -s "$DK/.preview.url" ] || { echo "dk: preview server did not start" >&2; return 4; }
 }
 fail() { log fail "${2:-}"; echo "dk $verb: $1" >&2; exit "${3:-1}"; }
-lan_server() { # lan_server [artifact]: preview.sh leaves a newer server as it is, then nothing is shared
-  ensure_server --lan
-  lan_bound || fail "nothing was opened to the network, the running server stays on this machine's own address; end it with dk serve --stop, then run this again" "${1:-}" 4
+lan_server() { # lan_server [artifact [preview.sh flags]]: preview.sh leaves a newer server as it is, then nothing is shared
+  local art="${1:-}"; [ $# -eq 0 ] || shift
+  ensure_server --lan "$@"
+  lan_bound || fail "nothing was opened to the network, the running server stays on this machine's own address; end it with dk serve --stop, then run this again" "$art" 4
 }
 build() { # build <script> [args]: sets out and rc; the script's stderr follows its exit
   err="$(mktemp)"; trap 'rm -f "$err"' EXIT
@@ -230,7 +232,9 @@ except OSError: print("")' "$(ds_file tokens.json)"; }
 case "$verb" in
   serve)
     if [ "${1:-}" = "--stop" ]; then bash "$here/preview.sh" --docroot "$DK" --stop; log ok; exit 0; fi
-    if [ "${1:-}" = "--lan" ]; then lan_server; else ensure_server; fi
+    lan=""; open=()
+    for arg in "$@"; do case "$arg" in --lan) lan=1 ;; --open) open=(--open) ;; esac; done
+    if [ -n "$lan" ]; then lan_server "" ${open[@]+"${open[@]}"}; else ensure_server ${open[@]+"${open[@]}"}; fi
     echo "url=$(address)"; log ok ;;
 
   system)
@@ -329,7 +333,7 @@ case "$verb" in
     input="${1:-}"; [ -n "$input" ] || fail "needs an input" "" 2; shift
     build "$here/artifact-bundle.py" "$input" --out-dir "$DK/artifacts" --json "$@"
     [ "$rc" = 0 ] || fail "artifact-bundle exited $rc" "$input" "$rc"
-    { IFS= read -r -d '' art && IFS= read -r -d '' slug && IFS= read -r -d '' ver; } < <(printf '%s' "$out" | python3 -I -c 'import json,sys; d=json.load(sys.stdin); sys.stdout.write("".join("%s\0" % d[k] for k in ("out", "slug", "version")))')
+    { IFS= read -r -d '' art && IFS= read -r -d '' slug && IFS= read -r -d '' ver && IFS= read -r -d '' same; } < <(printf '%s' "$out" | python3 -I -c 'import json,sys; d=json.load(sys.stdin); sys.stdout.write("".join("%s\0" % d[k] for k in ("out", "slug", "version")) + ("unchanged\0" if d.get("unchanged") else "\0"))')
     # Values the page wrote: serve.py's rule keeps each on its own line. -I: the cwd's own html.py must not shadow a module serve.py imports.
     printf '%s\n' "$out" | python3 -I -c 'import importlib.util, json, sys
 spec = importlib.util.spec_from_file_location("dkserve", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
@@ -340,12 +344,36 @@ for u in sorted(set(d.get("unresolved_links",[]))): line("unresolved-link:", u)
 for w in d.get("warnings",[]): line("WARN:", w)
 if d.get("zip"): print("zip:", d["zip"])' "$here/serve.py"
     ensure_server
-    ws_set "artifacts+" slug="$slug" version:="$ver" at="$(now)" file="$art"
-    echo "artifact=$art v$ver"; echo "url=$(address "artifacts/$(basename "$art")")"; log ok "$art" ;;
+    [ -n "$same" ] || ws_set "artifacts+" slug="$slug" version:="$ver" at="$(now)" file="$art"
+    echo "artifact=$art v$ver${same:+ $same}"; echo "url=$(address "artifacts/$(basename "$art")")"; log ok "$art" ;;
+
+  restore)
+    [ $# -eq 2 ] || fail "needs a slug and a version number: dk restore <slug> <N>" "" 2
+    slug="$1"; n="$2"
+    build -I "$here/versions.py" restore "$DK/artifacts" "$slug" "$n" --json
+    [ "$rc" = 0 ] || fail "versions.py exited $rc" "$slug" "$rc"
+    { IFS= read -r -d '' ver && IFS= read -r -d '' from && IFS= read -r -d '' kept; } < <(printf '%s' "$out" | python3 -I -c 'import json,sys; d=json.load(sys.stdin); sys.stdout.write("%d\0%d\0%s\0" % (d["version"], d["from"], "1" if d["source_restored"] else ""))')
+    echo "artifact=$DK/artifacts/$slug.html v$ver, restored from v$from"
+    if [ -n "$kept" ]; then echo "source: restored into $DK/artifacts/.src/$slug/ (a source it replaced is kept under $DK/artifacts/.versions/$slug/)"
+    else echo "source: not restored; version $from kept no copy of its source"; fi
+    log ok "$DK/artifacts/$slug.html" ;;
 
   share)
     page="${1:-}"; [ -n "$page" ] || fail "needs a page" "" 2; shift
-    mode="${1:-}"; [ -n "$mode" ] || fail "needs --lan | --pages [--push] | --zip" "" 2; shift
+    mode=""; has_ver=0; ver=""; rest=()
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --version) has_ver=1; ver="${2:-}"; [ $# -lt 2 ] || shift ;;
+        *) if [ -z "$mode" ]; then mode="$1"; else rest+=("$1"); fi ;;
+      esac
+      shift
+    done
+    [ -n "$mode" ] || fail "needs --lan | --pages [--push] | --zip" "" 2
+    if [ "$has_ver" = 1 ]; then
+      [[ "$ver" =~ ^[1-9][0-9]{0,8}$ ]] || fail "--version takes a version number, 1 or more" "" 2
+      case "$mode" in --zip|--pages) ;; *) fail "--version goes with --zip or --pages" "" 2 ;; esac
+      if [[ "$page" =~ ^[a-z0-9-]+$ ]] && { [ -f "$DK/artifacts/$page.html" ] || [ ! -e "$page" ]; }; then page="artifacts/$page.html"; fi
+    fi
     resolve_py() { python3 -I - "$here/render-check.py" "$DK" "$page" <<'PY'
 import importlib.util, sys
 from urllib.parse import quote
@@ -363,13 +391,22 @@ PY
     [ "$rc" = 0 ] || { log fail; exit "$rc"; }
     # the first line is the quoted path; the rest, the real path, may hold a newline
     rel="${found%%$'\n'*}"; real="${found#*$'\n'}"
+    src="$real"; z="${real%.html}.zip"; member=""; vargs=()
+    if [ "$has_ver" = 1 ]; then
+      slug="${rel#artifacts/}"; slug="${slug%.html}"
+      { [ "artifacts/$slug.html" = "$rel" ] && [[ "$slug" =~ ^[a-z0-9-]+$ ]]; } || fail "--version takes an artifact under artifacts/" "$real" 2
+      vd="${real%/*}/.versions"; src="$vd/$slug/v$ver.html"
+      if [ -L "$vd" ] || [ -L "$vd/$slug" ] || [ -L "$src" ] || [ ! -f "$src" ]; then fail "$slug has no version $ver" "$real" 2; fi
+      if [ -e "${real%/*}/$slug-v$ver.versions.json" ] || [ -e "${real%/*}/$slug-v$ver.html" ]; then fail "$slug-v$ver is also the name of another artifact, not version $ver of $slug; nothing was written" "$real" 2; fi
+      z="${real%/*}/$slug-v$ver.zip"; member="$slug-v$ver.html"; vargs=(--version "$ver")
+    fi
     case "$mode" in
       --lan) lan_server "$real"; echo "url=$(address "$rel")"; log ok "$real" ;;
-      --pages) bash "$here/artifact-publish.sh" "$real" "$@" || fail "publish failed" "$real" 1; log ok "$real" ;;
-      --zip) z="${real%.html}.zip"; python3 -I -c 'import sys,zipfile,os
-p,z=sys.argv[1:3]
-with zipfile.ZipFile(z,"w",zipfile.ZIP_DEFLATED) as zf: zf.write(p, os.path.basename(p))
-print("zip:", z)' "$real" "$z"; log ok "$z" ;;
+      --pages) bash "$here/artifact-publish.sh" "$real" ${vargs[@]+"${vargs[@]}"} ${rest[@]+"${rest[@]}"} || fail "publish failed" "$real" "$?"; log ok "$real" ;;
+      --zip) python3 -I -c 'import sys,zipfile,os
+p,z,name=sys.argv[1:4]
+with zipfile.ZipFile(z,"w",zipfile.ZIP_DEFLATED) as zf: zf.write(p, name or os.path.basename(p))
+print("zip:", z)' "$src" "$z" "$member"; log ok "$z" ;;
       *) fail "unknown share mode $mode" "" 2 ;;
     esac ;;
 
@@ -624,5 +661,5 @@ print("server: " + (m.picks.shown(u, m.picks.URL) if u else "not running"))
 PY
     log ok ;;
 
-  *) echo "dk: unknown verb $verb" >&2; sed -n '7,27p' "$0" >&2; exit 2 ;;
+  *) echo "dk: unknown verb $verb" >&2; sed -n '7,28p' "$0" >&2; exit 2 ;;
 esac

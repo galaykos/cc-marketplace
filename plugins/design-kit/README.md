@@ -45,6 +45,16 @@ needs Node and installs `pptxgenjs` into `.cc-artifacts/design-kit/.cache/` afte
 while that folder holds no `index.html`; `/_index.json` is the same list for scripts; a page opens
 at its own path, `/artifacts/x.html`, in the viewer (next section).
 
+**The gallery.** A save refreshes only that page's card; the gallery reloads whole when a page is
+added, removed or retitled. Its filter narrows the cards by title and path and stays in the
+address as `#q=…`. On this machine it also links the other projects' running servers by folder
+name, read from `servers.json` in the user's cache (`$XDG_CACHE_HOME/design-kit/` when that
+variable is an absolute path, else `~/.cache/design-kit/`), where each server adds itself at start and removes itself at exit; over
+the LAN it lists none, and a cache folder it cannot write is said once there. `dk serve --open`
+opens the gallery, and `DESIGN_KIT_OPEN=1` opens it once per server start by any verb, `dk check`
+included, with the program `DESIGN_KIT_OPENER` names, else `xdg-open` or `open`; neither opens
+it with `CI` set or, on Linux, with neither `DISPLAY` nor `WAYLAND_DISPLAY`.
+
 **Port.** With `DESIGN_KIT_PORT` or `--port`: that port, or exit 4. With neither: this project's
 last port, then 8124, then 8125 to 8139, the first that is free; none free is exit 4. A port that
 answers a connect on 127.0.0.1 within 1 s is not free. A launch that meets another one still
@@ -117,8 +127,8 @@ included; not by a page (next section), and not by another website: a `Host` tha
 `localhost` nor an IP address gets 403, and every answer outside `/_c/` carries
 `Cross-Origin-Resource-Policy: same-origin`. The key does not make the LAN private: the server
 speaks plain HTTP, so the key crosses your network in the clear, and it sits in a URL, so it lands
-in the phone's history and anywhere you paste it. Three write routes exist, `/_decision`, `/_note`
-and `/_allow` — loopback only, header-gated, from the preview's own address (see the next
+in the phone's history and anywhere you paste it. Four write routes exist, `/_decision`, `/_note`,
+`/_allow` and `/_restore` — loopback only, header-gated, from the preview's own address (see the next
 sections); export and publish stay scripts.
 
 Standing: `scripts/__tests__/serve.test.sh` and `preview.test.sh` drive start, the port choice,
@@ -177,8 +187,9 @@ and the next Allow writes a new one and keeps the old as `.allow.json.bad`. An I
 
 **Storage.** A page's `localStorage` is a stand-in the viewer keeps in this browser, per project
 and page, up to 256 KB of keys plus values; board state that 0.19.3 saved at the same address is
-read once. `sessionStorage` lasts as long as the frame; cookies, IndexedDB and service workers are
-unavailable.
+read once. `sessionStorage` is carried across a reload that a save of the page caused, counted in
+the same 256 KB and kept in the viewer tab's memory only, never in its `localStorage`: a new tab
+starts with none. Cookies, IndexedDB and service workers are unavailable.
 
 **Links, address, reload.** A link to another site draws a strip with the full address: Open or
 Dismiss. A link to another page here opens in the viewer, without its query; while a note is half
@@ -186,7 +197,10 @@ typed, or a Send or an Allow waits for its answer, it draws that strip instead. 
 `?still=1` reach the page, and its hash comes back to the address bar. A save reloads the frame of
 that page alone (for a page with a folder of its own, also any change to a file there but another
 page or a dot file: a save, a copy with an older time, a rename or a delete); the bar, the drawer, a half-typed note and the
-page's scroll stay (not a scroll inside an element).
+page's scroll stay (not a scroll inside an element). A page that sets `window.dkSnapshot` to a
+function gets what it returns (JSON, at most 64 KB, within 200 ms) back as `window.dkRestored`
+after a reload its own save caused, read once; Reload page, a link, another page and a version
+view get none, and a hook that never returns holds its own reload.
 
 **Raw.** `?static=1` typed on this machine, or a headless browser, is sent to the page itself at
 its signed address, for captures: the same policy, no viewer, no reload. Nothing then stops the
@@ -372,16 +386,20 @@ inside iframes and canvas contents cannot be picked.
 
 ### Render checks: `dk check <page>`
 
-`dk check <page> [--widths 375,768,1280]` loads a page in a real headless Chromium (the one
-`board-export.sh --which` finds) at each width and prints what is wrong before anyone sees
-it. Every line is one JSON object, escaped as `dk notes` escapes rows, since findings carry
-page text: a finding `{check, width, widths, selector, text, detail}` (a board adds
+`dk check <page> [--widths 390,768,1280] [--themes light|dark|light,dark]` loads a page in a real
+headless Chromium (the one `board-export.sh --which` finds) at each width and prints what is
+wrong before anyone sees it. Every line is one JSON object, escaped as `dk notes` escapes rows,
+since findings carry page text: a finding `{check, width, widths, labels, selector, text, detail}` (a board adds
 `artboards`), a note `{note, at, text}` (`change`, `not checked`, `skipped`, `dropped`,
 `capped`, `shot`), then `{"summary": {...}}` naming the PNGs saved under
 `.cc-artifacts/design-kit/.checks/shots/<page>/`. Exit 0 no finding, 1 findings, 2 bad arguments, 4 not
 checked (no browser, no server, a failed browser, `.checks` not a folder, or a page whose
 check never ran). `<page>` is a path under `.cc-artifacts/design-kit/`, as typed or relative to it, or
-its preview URL. With no page, `dk check` is still the one-line design-system check.
+its preview URL. With no page, `dk check` is still the one-line design-system check. With neither
+flag it renders 390, 768 and 1280 px light and 390 and 1280 px dark, labelled `390`, `768`,
+`1280`, `390-dark` and `1280-dark`; `--themes light,dark` renders every width in both,
+`--widths` alone renders light, a board renders light unless `--themes` asks, and more than 6
+renders (widths × themes) is refused; a board renders each artboard instead.
 
 `scripts/render-check.py` drives the browser over its DevTools pipe (python3 stdlib, as
 `dk snapshot --storage-state` does), because the browser's own `--screenshot` never lays a
@@ -399,8 +417,8 @@ only as root or with `DESIGN_KIT_BROWSER_NO_SANDBOX=1`, said on stderr), uses a 
 profile, a dead proxy that wins over any proxy in the environment, no name resolution, no
 WebRTC UDP past that proxy, and refuses downloads, so a check sends nothing off the
 machine; a dialog the page opens is accepted. A run stops at 60 s, every wait included; a
-page that hangs is reported once and its other widths are skipped. A plain page takes under
-a second for three widths.
+page that hangs is reported once and its other widths are skipped. A plain page takes about a
+second for the default five renders (0.82 to 0.98 s, `dk check` whole, five runs on 2026-11-28).
 
 | Check | Ids | Reports | Threshold |
 | --- | --- | --- | --- |
@@ -640,13 +658,40 @@ tables, fenced code, links; no nested lists, footnotes or reference links). A br
 model writes the page from one of five patterns (walkthrough, compare, dashboard, checklist,
 bring-back) with data from this session.
 
+**The update loop.** A Write, Edit or MultiEdit of a file under
+`.cc-artifacts/design-kit/artifacts/.src/<slug>/` rebuilds `artifacts/<slug>.html` at once,
+without adding a version; at the end of the turn one version is cut for each slug the session
+changed, so five edits in a turn are one version, and a bundle equal to the newest version adds
+none (`unchanged`). A file written through Bash does not rebuild: run `dk bundle`, which cuts a
+version at once. A source that fails to bundle keeps the old page and tells the session in one
+line. The rebuild is the PostToolUse hook `hooks/auto-bundle.sh`, the cut the Stop hook
+`hooks/version-cut.sh`; the plugin option `cc_design_kit_auto_bundle` off, or
+`CC_DESIGN_KIT_AUTO_BUNDLE=off`, turns both hooks off, and an edit then needs `dk bundle`.
+
+**Versions.** The viewer's Versions panel lists the newest 20 (version, local time, size), older
+ones paged; a version opens read-only at the page's address with `?v=N`, on this machine and on
+the LAN with the key. Restore, in the Versions panel on this machine only, or
+`dk restore <slug> <N>`, writes version M+1 from N's bundle and puts N's source back, the source
+it replaces kept under `.versions/<slug>/`; a version with no source copy (a source over 10 MB,
+outside `.src/<slug>/`, or made before 0.21.0) restores the bundle only and says so, and the
+session's next prompt is told once: to re-read the source, or, after a bundle-only restore, that
+`.src/<slug>/` still holds the newer source, which an edit would put over the restored page, and
+to ask before editing (`CC_REMIND=off` or `CC_DESIGN_KIT_PICK=off` silences it). Nothing is pruned. `dk share <slug> --version N --zip` writes
+`<slug>-vN.zip`, and `--version N --pages` publishes `artifacts/<slug>-vN.html` beside the live
+page; `dk share --pages` refuses (exit 4, "another publish changed it") when the branch's copy is
+not the one this project last published, unless `--force`, which overwrites that other publish
+and so, like `--push`, is passed only on the user's explicit yes.
+
 Sharing is a question every time, default "keep it local": LAN (`preview.sh --lan`, a URL carrying its key),
 a pages branch (`scripts/artifact-publish.sh`, dry run first, pushed only on a second
 yes, never enables Pages, never force-pushes), or a zip. There is no other network path.
 
 What has teeth: the bundler's inlining, UTF-8 refusal, stamp, version ledger, network and
-unresolved-link reports, and the publisher's worktree isolation are **gates** —
-`scripts/__tests__/artifact-*.test.sh` drive each. Page quality is **agent-graded**. Notes on the
+unresolved-link reports, the publisher's worktree isolation and stale-publish refusal
+(`scripts/__tests__/artifact-*.test.sh`), the edit rebuild and the end-of-turn cut
+(`auto-bundle.test.sh`), the Versions panel and restore (`serve.test.sh`, `viewer.test.sh`,
+`dk.test.sh`), and the restore notice (`restore-notice.test.sh`) are **gates**. Page quality, and
+what a session does with the notice, are **agent-graded**. Notes on the
 served page: see "Notes on any page". A shared copy has no viewer, no sandbox and no policy: see
 "What a page can and cannot do". Not here: refresh from live data, runtime asset loads (a page
 that fetches assets from JavaScript keeps those references unreported), `srcset` rewriting.
@@ -866,7 +911,7 @@ delete at any time except its `design-system/`, which is yours.
 ## Not in this release
 
 Notes from another device or on a published or zipped page (notes are loopback-only and
-stay in `.cc-artifacts/design-kit/`), a version picker in the browser, Figma import or
+stay in `.cc-artifacts/design-kit/`), Figma import or
 export beyond `/design-kit:motion`'s read-only REST calls, image generation, a component registry, and any hosted publishing beyond a git
 pages branch you push yourself.
 

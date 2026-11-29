@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """design-kit preview server — one localhost URL for every design-kit surface.
 
-Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams and three loopback write routes. Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a LAN peer without the key, a service worker's script.
-Misses: whoever holds the keyed URL, or a page's content URL, reads what it opens, over plain HTTP; a hard link to a never-served file; a raw page opened by hand (?static=1) has no viewer around it, and the gallery at ?static=1 or in a headless browser no give-back; a host without fcntl writes unlocked. The rest: rationale/design-kit-threat-model.md.
+Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), an artifact's versions (/_versions.json) and each version read-only at ?v=N, the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams that speak once a burst of changes was quiet 300 ms (a page's: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line for each page that moved, that card alone refreshed where it stands, and a flow line when the workshop strip changed, that strip alone redrawn), and four loopback write routes, one a restore of an artifact's version through versions.py. Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a note, pick or approval from a version view, a LAN peer without the key, a restore from any peer but this machine, a service worker's script.
+Misses: whoever holds the keyed URL, or a page's content URL, reads what it opens, over plain HTTP; a hard link to a never-served file; a raw page opened by hand (?static=1) has no viewer around it, and the gallery at ?static=1 or in a headless browser no give-back; a host without fcntl writes unlocked; writes 200 ms or more apart may be told as two bursts; a file a page loads from outside its own folder (a review's shots/) or from a node_modules folder refreshes neither its viewer nor its card, and a page in a node_modules folder is never listed, though served at its address; a restore re-sent after 50 later restores of its slug is made again; a server killed outright (SIGKILL) leaves its servers.json entry, which readers hide and the next writer prunes. The rest: rationale/design-kit-threat-model.md.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/serve.py
 """
 import argparse
 import base64
 import contextlib
+import errno
 import hashlib
 import hmac
 import html
@@ -19,7 +20,9 @@ import os
 import posixpath
 import re
 import secrets
+import signal
 import stat
+import subprocess
 import sys
 import threading
 import time
@@ -33,11 +36,25 @@ try:
 except ImportError:
     fcntl = None
 
-# The gallery's. Stream lost: a role=status bar (no animation, so nothing to reduce), retries at 1, 2, 4 ... 30 s; back: reload.
+# a page's tokens badge by whether it was built with the current design-system/tokens.json: (class, tooltip, words), indexed by that bool
+BADGES = (("stale", "design-system/tokens.json changed after this page was built — rebuild it", "tokens moved since build"),
+          ("ok", "built with the current design-system/tokens.json", "tokens current"))
+# The gallery's. Stream lost: a role=status bar (no animation, so nothing to reduce), retries at 1, 2, 4 ... 30 s; back: reload. "card <path>": that card's thumbnail, time and badge anew, where it stands; "flow": the workshop strip, as the gallery's own address now draws it; "reload": the whole gallery.
 RELOAD_JS = (
-    '(function(){var b,d=0;function go(){var s;try{s=new EventSource("/_events")}catch(e){return}'
+    '(function(){var b,d=0,B=' + json.dumps(BADGES) + ';'
+    'function card(at){var a=[].find.call(document.querySelectorAll("a.card"),function(c){return c.getAttribute("href")==="/"+at}),f;'
+    'if(!a)return location.reload();f=a.querySelector("iframe");if(f)f.setAttribute("src",f.getAttribute("src"));'
+    'fetch("/_index.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(l){'
+    'var p=l.find(function(x){return x.path===decodeURIComponent(at)}),t=a.querySelector(".t"),k=t.querySelector(".badge"),c;if(!p)return;'
+    'a.querySelector(".p").textContent=p.path+" \\u00b7 "+p.when;if(k)k.remove();c=p.tokens.current;'
+    'if(c!==null){k=document.createElement("span");k.className="badge "+B[+c][0];k.title=B[+c][1];k.textContent=B[+c][2];t.append(k)}'
+    '}).catch(function(){})}'
+    'function flow(){var x=new XMLHttpRequest;x.open("GET",location.href);x.responseType="document";'
+    'x.onloadend=function(){var d=x.status===200&&x.response,o=document.querySelector("ol.flow"),n;if(!d)return location.reload();'
+    'n=d.querySelector("ol.flow");if(o&&n)o.replaceWith(n);else if(n)document.querySelector("h1").after(n);else if(o)o.remove()};x.send()}'
+    'function go(){var s;try{s=new EventSource("/_events")}catch(e){return}'
     's.onopen=function(){if(b){b.remove();location.reload()}};'
-    's.onmessage=function(e){if(e.data==="reload")location.reload()};'
+    's.onmessage=function(e){var m=/^card (\\S+)$/.exec(e.data);if(m)card(m[1]);else if(e.data==="flow")flow();else if(e.data==="reload")location.reload()};'
     's.onerror=function(){s.close();if(!b){b=document.createElement("div");b.setAttribute("role","status");'
     'b.style.cssText="position:fixed;left:8px;bottom:8px;z-index:2147483647;padding:4px 10px;border-radius:4px;'
     'background:#222;color:#fff;font:13px system-ui,sans-serif;pointer-events:none";'
@@ -47,15 +64,31 @@ RELOAD_JS = (
 # The gallery's too. It listens for focus beside its 16 ms poll, which may miss a take held on the frame for a moment: rationale/derivations/plugin-design-kit.md § serve.py, 0.20.2 review
 FOCUS_JS = (
     '(function(){var last=null,held=null,owed=-1e9,takes=new Map();'
-    'function took(){var f=document.activeElement,now=performance.now(),t,p;'
+    'function took(){var f=document.activeElement,now=performance.now(),t,p,g;'
     'if(f!==held&&f&&f.localName==="iframe"){t=(takes.get(f)||[]).filter(function(at){return at>now-1000});t.push(now);takes.set(f,t);owed=now;'
     'if(t.length>=3){p=document.createElement("div");p.className="still";p.setAttribute("aria-hidden","true");p.textContent=f.title;f.replaceWith(p)}}'
-    'held=f;return now<owed+200&&f!==last&&last&&last.isConnected}'
-    'document.addEventListener("focusin",function(e){if(e.target.matches("a.card"))last=e.target});'
-    'document.addEventListener("focus",took,true);setInterval(function(){if(took())last.focus({preventScroll:true})},16)})();'
+    'held=f;if(now<owed+200&&last)g=[last,document.getElementById("filter")].concat(Array.from(document.querySelectorAll("a.card"))).find(function(e){return e&&e.offsetParent});return g!==f&&g}'
+    'document.addEventListener("focusin",function(e){if(e.target.matches("#filter,a.card,ul.others a"))last=e.target});'
+    'document.addEventListener("focus",took,true);setInterval(function(){var g=took();if(g)g.focus({preventScroll:true})},16)})();'
 )
-GALLERY_SNIPPET = '<script data-design-kit-reload>' + RELOAD_JS + FOCUS_JS + '</script>'
-GALLERY_SHA = base64.b64encode(hashlib.sha256((RELOAD_JS + FOCUS_JS).encode()).digest()).decode()
+# The gallery's filter: #nomatch is written only when its words change, since the observer at the end would hear that write and filter again
+FILTER_JS = (
+    '(function(){var f=document.getElementById("filter"),none=document.getElementById("nomatch"),m,s;if(!f)return;'
+    'function hash(v){return v?"#q="+encodeURIComponent(v):location.pathname+location.search}'
+    'function keep(){history.replaceState({dkFilter:[document.activeElement===f,f.selectionStart,f.selectionEnd]},"",hash(f.value))}'
+    'function apply(){var q=f.value.trim().toLowerCase(),t;'
+    'document.querySelectorAll("a.card").forEach(function(a){a.hidden=!!q&&((a.dataset.title||"")+"\\n"+(a.dataset.path||"")).toLowerCase().indexOf(q)<0});'
+    'document.querySelectorAll(".grid").forEach(function(g){var h=g.previousElementSibling;g.hidden=!g.querySelector("a.card:not([hidden])");if(h&&h.localName==="h2")h.hidden=g.hidden});'
+    't=q&&!document.querySelector("a.card:not([hidden])")?"No page matches":"";if(none.textContent!==t)none.textContent=t}'
+    'm=/^#q=(.*)$/.exec(location.hash);if(m)try{f.value=decodeURIComponent(m[1])}catch(e){}'
+    'apply();s=history.state&&history.state.dkFilter;'
+    'if(s&&s[0])try{f.focus({preventScroll:true});f.setSelectionRange(s[1],s[2])}catch(e){}'
+    'f.addEventListener("input",function(){apply();keep()});'
+    '["keyup","mouseup","select","focus","blur"].forEach(function(k){f.addEventListener(k,keep)});'
+    'new MutationObserver(apply).observe(document.body,{childList:true,subtree:true})})();'
+)
+GALLERY_SNIPPET = '<script data-design-kit-reload>' + RELOAD_JS + FOCUS_JS + FILTER_JS + '</script>'
+GALLERY_SHA = base64.b64encode(hashlib.sha256((RELOAD_JS + FOCUS_JS + FILTER_JS).encode()).digest()).decode()
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -74,14 +107,20 @@ def _read_beside(name):
 
 isolate = _beside("isolate")
 picks = _beside("picks")
+versions = _beside("versions")
+ARTIFACT_PAGE = re.compile(r"artifacts/([a-z0-9-]+)\.html")
+VERSION_N = re.compile(r"[1-9][0-9]{0,8}")
 FRAME_TAG = b"<script data-design-kit-frame>" + _read_beside("frame.js") + b"</script>"
 CONTENT, PAGE_EXT = isolate.CONTENT, isolate.PAGE_EXT  # render-check.py reads both from here
 FRAME_WAIT_S = 0.05
+POLL_S = 0.1  # how often a stream looks: changes under 0.2 s apart are one burst
+QUIET_S = 0.3  # a burst is told once nothing changed this long (spec 13)
+PING_S = 0.75  # a stream with nothing to say still writes this often, so a client gone is noticed
 GALLERY = "/_gallery"
 # route -> (type, bytes); the plugin's, never the docroot's; read once, like the client and the rules: an update on disk must not mix with this server
 SCRIPTS = {isolate.VIEWER_JS: ("text/javascript; charset=utf-8", _read_beside("viewer.js")), isolate.VIEWER_CSS: ("text/css; charset=utf-8", _read_beside("viewer.css"))}
 # preview.sh reads this line with sed and restarts a running server of a lower version: raise it when one must not stay up after an update.
-SERVER_VERSION = 4
+SERVER_VERSION = 5
 INDEX = ("index.html", "index.htm")
 KEY_FILE = ".preview.key"
 KEY_COOKIE = "design_kit_key"  # not "key": cookies ignore the port, and taskmaster's server shares the host
@@ -97,12 +136,14 @@ BLANK = {c for first, last in BLANKS for c in range(first, last + 1)}
 # What viewer.js goes by, in its document's data-rules; hidden: the inside of a JavaScript character class.
 RULES = json.dumps(dict(picks.LIMITS, hidden="".join([r"\p{%s}" % c for c in HIDDEN] + [r"\u{%X}-\u{%X}" % r for r in BLANKS]), sandbox=isolate.SANDBOX, gallery=GALLERY))
 WORKSHOP_ASIDE = ["workshop.json.bad"] + ["workshop.json.bad.%d" % i for i in range(1, 100)]
-IGNORED = {".preview.pid", ".preview.url", ".preview.bind", KEY_FILE, "_index.json", "workshop.json", *WORKSHOP_ASIDE, "decisions.jsonl", "usage.jsonl", NOTES}
+IGNORED = {".preview.pid", ".preview.url", ".preview.bind", KEY_FILE, "_index.json", "workshop.json", *WORKSHOP_ASIDE, "decisions.jsonl", "usage.jsonl", NOTES, versions.RESTORES}
 PRIVATE_DIRS = {"auth"}
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
 DECISION_MAX = 64 * 1024
 NOTE_MAX = 8 * 1024
 ALLOW_MAX = 8 * 1024
+RESTORE_MAX = 4096  # a page, a number, a cid and the project
+RESTORE_WAIT_S = 3.0  # inside the viewer's 10 s (viewer.js post)
 CID = re.compile("[0-9a-f]{16}")  # made by the sender, kept for a retry of the same send
 RECENT_ROWS = 50
 JSONL_MAX = 2 * 1024 * 1024  # notes.jsonl and decisions.jsonl stop growing here (507): a page looping posts must not fill the disk
@@ -312,11 +353,12 @@ def _parts(path):
 
 
 def opened(path):
-    """(segment, mode, page, docroot-relative parts asked for) of a /_c/ path whose segment this server signed, else None."""
+    """(segment, mode, page, version or None for the live page, docroot-relative parts asked for) of a /_c/ path whose segment this server signed, else None."""
     if not path.startswith(CONTENT):
         return None
     seg, _, rest = path[len(CONTENT):].partition("/")
     signed = isolate.open_segment(seg)
+    signed = signed + (None,) if signed else isolate.open_version(seg)
     return signed and (seg,) + signed + (_parts(rest),)
 
 
@@ -358,7 +400,7 @@ def _servable(parts):
     if any(p.startswith(".") for p in parts) or parts[0].lower() in PRIVATE_DIRS:
         return False
     name = parts[-1].lower()
-    return name not in IGNORED and not name.endswith(".versions.json")
+    return name not in IGNORED and not re.search(r"\.versions\.json(\.bad(\.[0-9]+)?)?$", name)
 
 
 def _real_parts(root, full):
@@ -406,12 +448,17 @@ def _stamp_of(path):
     return m.group(1) if m else None
 
 
+def _entered(name):
+    """False for a folder no walk enters: a dot folder, or a node_modules, which a renderer's workspace fills with tens of thousands of files."""
+    return not name.startswith(".") and name != "node_modules"
+
+
 def _walk_pages(root):
     pages = []
     current = _tokens_sha(root)
     for dirpath, dirnames, filenames in os.walk(root):
         # the design system sits in the docroot; its kit.html is listed once, as the previews/ copy dk system makes
-        dirnames[:] = [d for d in dirnames if not d.startswith(".") and not (dirpath == root and d == "design-system")]
+        dirnames[:] = [d for d in dirnames if _entered(d) and not (dirpath == root and d == "design-system")]
         for fn in filenames:
             if fn.startswith(".") or fn in IGNORED or not fn.lower().endswith(PAGE_EXT):
                 continue
@@ -430,6 +477,7 @@ def _walk_pages(root):
                 "path": rel,
                 "group": group,
                 "mtime": mtime,
+                "when": time.strftime("%Y-%m-%d %H:%M", time.localtime(mtime)),
                 "title": _title_of(full) or fn,
                 "tokens": {"stamp": stamp, "current": (stamp == current) if (stamp and current) else None},
             })
@@ -452,10 +500,10 @@ def _title_of(path):
 
 
 def _files_state(root, but=()):
-    """A digest of the path, inode, size and mtime of each non-dot file under root, state files and those ending in one of but left out."""
+    """A digest of the path, inode, size and mtime of each non-dot file under root, state files, those ending in one of but and those in a folder _entered skips left out."""
     digest = hashlib.sha256()
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))
+        dirnames[:] = sorted(d for d in dirnames if _entered(d))
         for fn in sorted(filenames):
             if fn in IGNORED or fn.startswith(".") or fn.lower().endswith(but):
                 continue
@@ -478,6 +526,53 @@ def page_state(root, page):
         return None
     own = isolate.may_load(page, folder + ["any file"])
     return st.st_ino, st.st_size, st.st_mtime_ns, own and _files_state(os.path.join(root, *folder), PAGE_EXT)
+
+
+def gallery_state(root):
+    """What the gallery's stream compares: each listed page's title, its tokens badge and its page_state."""
+    return {p["path"]: (p["title"], p["tokens"]["current"], page_state(root, p["path"])) for p in _walk_pages(root)}
+
+
+def gallery_lines(was, now):
+    """The gallery's events for a burst that took its gallery_now from was to now: reload when a page was added, removed or retitled, else one card line for each page whose file, own folder or badge moved, its path as its card's link has it (quote() leaves no newline to end the event early), then a flow line when the strip changed."""
+    (was, flow_was), (now, flow) = was, now
+    if was.keys() != now.keys() or any(was[p][0] != now[p][0] for p in now):
+        return [b"data: reload\n\n"]
+    return [b"data: card %s\n\n" % quote(p).encode("ascii") for p in sorted(now) if was[p] != now[p]] + ([b"data: flow\n\n"] if flow != flow_was else [])
+
+
+def page_lines(was, now):
+    return [b"data: gone\n\n" if now is None else b"data: reload\n\n"]
+
+
+_walked, _walked_lock = {}, threading.Lock()  # root -> (when, _files_state, _flow_stats, gallery_now): one walk a POLL_S for every gallery stream
+
+
+def _flow_stats(root):
+    """The inode, size and mtime of each file the flow strip is read from, None for one missing."""
+    stats = []
+    for name in ("workshop.json", "decisions.jsonl"):
+        try:
+            st = os.stat(os.path.join(root, name))
+        except OSError:
+            stats.append(None)
+        else:
+            stats.append((st.st_ino, st.st_size, st.st_mtime_ns))
+    return stats
+
+
+def gallery_now(root):
+    """(gallery_state(root), _flow_html(root)), worked out at most once a POLL_S however many galleries are open: the pages walked anew only when _files_state(root) moved, the strip read anew only when _flow_stats(root) did."""
+    with _walked_lock:
+        at, digest, stats, (state, flow) = _walked.get(root, (-POLL_S, None, None, (None, None)))
+        if time.monotonic() - at >= POLL_S:
+            now, seen = _files_state(root), _flow_stats(root)
+            if now != digest:
+                digest, state = now, gallery_state(root)
+            if seen != stats:
+                stats, flow = seen, _flow_html(root)
+            _walked[root] = (time.monotonic(), digest, stats, (state, flow))
+        return state, flow
 
 
 def _read_json(path, default):
@@ -560,7 +655,7 @@ def _flow_html(root):
     return "<ol class=\"flow\">" + "".join(cells) + "</ol>"
 
 
-def _gallery_html(pages, live=True, root=None):
+def _gallery_html(pages, live=True, root=None, others=(), note=None):
     groups = {}
     for p in pages:
         groups.setdefault(p["group"], []).append(p)
@@ -575,54 +670,76 @@ def _gallery_html(pages, live=True, root=None):
         "a.card iframe,a.card .still{width:100%;height:160px;border:0;pointer-events:none;background:#fff}a.card .still{display:grid;place-items:center;color:#77756e}",
         "a.card .t{padding:8px 10px;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
         "a.card .p{padding:0 10px 8px;font-size:12px;color:#77756e}",
-        ".empty{color:#77756e}",
+        ".empty{color:#73716a}",
         "ol.flow{list-style:none;display:flex;gap:8px;padding:0;margin:0 0 20px;flex-wrap:wrap}",
         "ol.flow li{background:#fff;border:1px solid #dedcd6;border-radius:8px;padding:6px 10px;font-size:12px;display:grid;gap:2px;min-width:120px}",
         "ol.flow li b{font-size:11px;letter-spacing:.03em;text-transform:uppercase;color:#77756e}ol.flow li.done{border-color:#7fb58a}ol.flow li.open{border-color:#e0a33a}ol.flow li.todo{opacity:.6}",
         ".badge{display:inline-block;font-size:11px;padding:1px 6px;border-radius:999px;margin-left:6px;vertical-align:middle}.badge.ok{background:#e3f3e6;color:#1f6b30}.badge.stale{background:#fbeccc;color:#8a5a00}",
+        "[hidden]{display:none!important}",
+        ".filter{margin:0 0 16px}.filter label{display:block;font-size:12px;color:#55554f;margin:0 0 4px}",
+        ".filter input{font:inherit;padding:6px 10px;border:1px solid #77756e;border-radius:6px;background:#fff;color:inherit;width:min(360px,100%)}.filter input:focus-visible{outline:2px solid #1c1c1a;outline-offset:2px}",
+        "#nomatch:empty{margin:0}",
+        "ul.others{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px 16px}ul.others a{color:inherit}",
         "</style></head><body>",
         "<h1>design-kit gallery</h1>",
         _flow_html(root) if root else "",
     ]
+    if pages and live:
+        parts.append('<div class="filter"><label for="filter">Filter by title or path</label><input type="search" id="filter" autocomplete="off" spellcheck="false"></div><p id="nomatch" class="empty" role="status"></p>')
     if not pages:
         parts.append("<p class=\"empty\">Nothing here yet. A deck, board, artifact or preview appears the moment a command writes one.</p>")
     for group, items in groups.items():
         parts.append(f"<h2>{html.escape(group)}</h2><div class=\"grid\">")
         for p in items:
             href = "/" + quote(p["path"])
-            when = time.strftime("%Y-%m-%d %H:%M", time.localtime(p["mtime"]))
-            tok = p.get("tokens") or {}
-            badge = ""
-            if tok.get("current") is True:
-                badge = "<span class=\"badge ok\" title=\"built with the current design-system/tokens.json\">tokens current</span>"
-            elif tok.get("current") is False:
-                badge = "<span class=\"badge stale\" title=\"design-system/tokens.json changed after this page was built — rebuild it\">tokens moved since build</span>"
+            current = (p.get("tokens") or {}).get("current")
+            badge = "" if current is None else '<span class="badge %s" title="%s">%s</span>' % (BADGES[current][0], html.escape(BADGES[current][1]), html.escape(BADGES[current][2]))
             parts.append(
-                f"<a class=\"card\" href=\"{href}\"><iframe loading=\"lazy\" inert tabindex=\"-1\" sandbox=\"allow-scripts\" src=\"{isolate.content_url(p['path'], 'f')}\" title=\"{html.escape(p['title'])}\"></iframe>"
-                f"<div class=\"t\">{html.escape(p['title'])}{badge}</div><div class=\"p\">{html.escape(p['path'])} · {when}</div></a>"
+                f"<a class=\"card\" href=\"{href}\" data-title=\"{html.escape(p['title'])}\" data-path=\"{html.escape(p['path'])}\"><iframe loading=\"lazy\" inert tabindex=\"-1\" sandbox=\"allow-scripts\" src=\"{isolate.content_url(p['path'], 'f')}\" title=\"{html.escape(p['title'])}\"></iframe>"
+                f"<div class=\"t\">{html.escape(p['title'])}{badge}</div><div class=\"p\">{html.escape(p['path'])} · {p['when']}</div></a>"
             )
         parts.append("</div>")
+    if note:
+        parts.append(f"<p class=\"empty\" id=\"others-note\">{html.escape(note)}</p>")
+    elif others:
+        parts.append('<h2 id="others">Other projects</h2><ul class="others" aria-labelledby="others">')
+        for e in sorted(others, key=lambda e: (e["project"], e["port"])):
+            parts.append(f"<li><a href=\"http://127.0.0.1:{e['port']}/\">{html.escape(escape(e['project']))}</a></li>")
+        parts.append("</ul>")
     parts.append((GALLERY_SNIPPET if live else "") + "</body></html>")
     return "".join(parts)
 
 
-def _viewer_html(page, title, local):
-    """The viewer's document for a page; a peer that may not write (local false) is shown Gallery and the title alone."""
+def _viewer_html(page, title, local, v=None, newest=None):
+    """The viewer's document for a page, or for its version v of newest; a peer that may not write (local false) is shown Gallery and the title alone."""
     page, title = html.escape(page), html.escape(title)
+    marks = "" if v is None else ' data-v="%d" data-newest="%d"' % (v, newest)
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-        f'<title>{title}</title><link rel="icon" href="data:,"><link rel="stylesheet" href="{isolate.VIEWER_CSS}"></head><body data-page="{page}" data-version="{SERVER_VERSION}" data-rules="{html.escape(RULES)}">'
+        f'<title>{title}</title><link rel="icon" href="data:,"><link rel="stylesheet" href="{isolate.VIEWER_CSS}"></head><body data-page="{page}" data-version="{SERVER_VERSION}"{marks} data-rules="{html.escape(RULES)}">'
         f'<header id="bar"><a href="{GALLERY}">Gallery</a><h1 id="title">{title}</h1><span id="chip"></span>'
         f'<button type="button" id="network" hidden>Network</button><button type="button" id="notes"{"" if local else " hidden"}>Notes</button></header>'
         f'<div id="strips" aria-live="polite"></div><div id="drawer" hidden></div><main id="frame"></main><script src="{isolate.VIEWER_JS}"></script></body></html>'
     )
 
 
+def _missing_html(page, n):
+    """The viewer's document for a version n the artifact page does not have: no frame and no script."""
+    slug = ARTIFACT_PAGE.fullmatch(page).group(1)
+    return (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+        f'<title>Version {n} of {slug}</title><link rel="icon" href="data:,"><link rel="stylesheet" href="{isolate.VIEWER_CSS}"></head><body data-page="{html.escape(page)}" data-v="{n}">'
+        f'<header id="bar"><a href="{GALLERY}">Gallery</a><h1 id="title">{slug}</h1></header><main id="frame"><div class="stopped"><p>Version {n} of {slug} does not exist</p>'
+        f'<div><a href="/{quote(page)}">Back to live</a></div></div></main></body></html>'
+    )
+
+
 class Handler(SimpleHTTPRequestHandler):
     root = "."
-    state = None  # shared: {"version": int, "last": monotonic time a request ended, "streams": open /_events count}
+    state = None  # shared: {"last": monotonic time a request ended, "streams": open /_events count}
     streams_lock = threading.Lock()
     key = None  # the LAN key; None when bound to loopback only
+    servers_note = None  # the sentence the gallery shows when servers.json could not be written
 
     def log_message(self, *_):
         pass
@@ -701,7 +818,10 @@ class Handler(SimpleHTTPRequestHandler):
             return io.BytesIO(script)
         query = split_target(self.path)[1]
         if path == GALLERY or path in ("/", "/index.html") and not os.path.exists(os.path.join(self.root, "index.html")):
-            text = _gallery_html(_walk_pages(self.root), live=not self._wants_raw(query), root=self.root)
+            local = not self._not_local("other projects", "listed")
+            note = self.servers_note if local else None
+            others = [e for e in live_servers() if e["pid"] != os.getpid()] if local and not note else []
+            text = _gallery_html(_walk_pages(self.root), live=not self._wants_raw(query), root=self.root, others=others, note=note)
             return self._control_document(text, isolate.gallery_policy(self.headers["Host"], GALLERY_SHA))
         parts = _parts(path)
         if not _servable(parts):
@@ -717,30 +837,51 @@ class Handler(SimpleHTTPRequestHandler):
             return None
         page = "/".join(parts)
         if self._page_file(page):
+            v = parse_qs(query, keep_blank_values=True).get("v") if ARTIFACT_PAGE.fullmatch(page) else None
+            newest, drop = None, ("key", "static")
+            if v is not None:
+                if len(v) != 1 or not VERSION_N.fullmatch(v[0]):
+                    self.send_error(HTTPStatus.BAD_REQUEST, "v must be the number of a version of this artifact")
+                    return None
+                v = int(v[0])
+                found = self._version(page, v)
+                if not found:
+                    return self._control_document(_missing_html(page, v), isolate.viewer_policy(self.headers["Host"]), HTTPStatus.NOT_FOUND)
+                newest, full = found
+                drop += ("v",)
             if self.client_address[0] in LOOPBACK and self.headers.get("Sec-Fetch-Site") in (None, "none") and self._wants_raw(query):
-                return self._empty(HTTPStatus.SEE_OTHER, ("Location", without_key(isolate.content_url(page, "s"), query, ("key", "static"))))
-            text = _viewer_html(page, _title_of(full) or parts[-1], not self._not_local("approvals"))
+                return self._empty(HTTPStatus.SEE_OTHER, ("Location", without_key(isolate.content_url(page, "s", version=v), query, drop)))
+            text = _viewer_html(page, _title_of(full) or parts[-1], not self._not_local("approvals") and v is None, v, newest)
             return self._control_document(text, isolate.viewer_policy(self.headers["Host"]))
         if isolate.scriptable(self.guess_type(full)):
             self._csp = isolate.XML_POLICY
         return super().send_head()
 
     def _content(self):
-        """GET and HEAD under /_c/: the page its segment signs, with the client injected, or a file that page may load, under the page's policy."""
+        """GET and HEAD under /_c/: the page its segment signs, with the client injected, or a file that page may load, under the page's policy; or, under a version's segment, that version alone."""
         path, query = split_target(self.path)
         signed = opened(path)
         if not signed:
             return self._empty(HTTPStatus.NOT_FOUND)
-        seg, mode, page, parts = signed
+        seg, mode, page, version, parts = signed
         if mode == "f" and self.headers.get("Sec-Fetch-Dest") == "document":
-            return self._empty(HTTPStatus.SEE_OTHER, ("Location", without_key("/" + quote(page), query)))
-        full, own = os.path.join(self.root, *parts), "/".join(parts) == page
-        real = _real_parts(self.root, full)
-        if not (real and _servable(parts) and os.path.isfile(full) and (own or isolate.may_load(page, parts) and isolate.may_load(page, real))):
-            self._cors = isolate.may_load(page, parts)  # so a page looking for a file it may load reads the 404
-            return self._empty(HTTPStatus.NOT_FOUND)
+            if version is None:
+                return self._empty(HTTPStatus.SEE_OTHER, ("Location", without_key("/" + quote(page), query)))
+            to = without_key("/" + quote(page), query, ("key", "v"))
+            return self._empty(HTTPStatus.SEE_OTHER, ("Location", to + ("&" if "?" in to else "?") + "v=%d" % version))
+        if version is None:
+            full, own, opener = os.path.join(self.root, *parts), "/".join(parts) == page, None
+            real = _real_parts(self.root, full)
+            if not (real and _servable(parts) and os.path.isfile(full) and (own or isolate.may_load(page, parts) and isolate.may_load(page, real))):
+                self._cors = isolate.may_load(page, parts)  # so a page looking for a file it may load reads the 404
+                return self._empty(HTTPStatus.NOT_FOUND)
+        else:
+            found = "/".join(parts) == page and self._version(page, version)
+            if not found:
+                return self._empty(HTTPStatus.NOT_FOUND)
+            full, own, opener = found[1], True, isolate.nofollow
         try:
-            fh = open(full, "rb")
+            fh = open(full, "rb", opener=opener)
         except OSError:
             return self._empty(HTTPStatus.NOT_FOUND)
         self._cors = True
@@ -767,26 +908,60 @@ class Handler(SimpleHTTPRequestHandler):
             return None
         return full if os.path.isfile(full) and _real_parts(self.root, full) else None
 
-    def _page(self, page):
-        """GET /_page: what the viewer needs to frame a page; the hosts, and leave to change anything, only where a write route would take the post."""
+    def _version(self, page, n):
+        """(newest, path) of version n of the artifact page when its ledger lists n and its file is a plain file in the docroot, else None."""
+        found = ARTIFACT_PAGE.fullmatch(page)
+        if not found:
+            return None
+        out = os.path.join(self.root, "artifacts")
+        listing = versions.list_versions(out, found.group(1), before=n + 1, limit=1)
+        path = os.path.join(out, ".versions", found.group(1), "v%d.html" % n)
+        if [e["v"] for e in listing["versions"]] != [n] or os.path.islink(path) or not os.path.isfile(path) or not isolate.inside(self.root, path):
+            return None
+        return listing["newest"], path
+
+    def _page(self, page, v=None):
+        """GET /_page: what the viewer needs to frame a page, or its version v; the hosts, and leave to change anything, only where a write route would take the post."""
         if self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin" or self._foreign():
             return self._reject(HTTPStatus.FORBIDDEN, "a page's content address is given to this preview's own pages only")
         full = self._page_file(page)
         if not full:
             return self._reject(HTTPStatus.NOT_FOUND, "no such page")
+        more = {}
+        if v is not None:
+            if not (ARTIFACT_PAGE.fullmatch(page) and VERSION_N.fullmatch(v)):
+                return self._reject(HTTPStatus.BAD_REQUEST, "v must be the number of a version of an artifact")
+            found = self._version(page, int(v))
+            if not found:
+                return self._reject(HTTPStatus.NOT_FOUND, "no such version")
+            full, more = found[1], {"v": int(v), "newest": found[0]}
         local = not self._not_local("approvals")
         hosts, error = isolate.read_allow(self.root) if local else ({}, None)
-        self._json({
+        self._json(dict({
             "page": page,
-            "title": _title_of(full) or os.path.basename(full),
-            "src": isolate.content_url(page, "f"),
+            "title": _title_of(full) or os.path.basename(page),
+            "src": isolate.content_url(page, "f", version=more.get("v")),
             "project": self._project(),
             "hosts": hosts.get(page, []),
             "hosts_error": error,
             "writable": local,
             "version": SERVER_VERSION,
             "local": "http://127.0.0.1:%d/%s" % (self.server.server_port, quote(page)),
-        })
+        }, **more))
+
+    def _versions(self, query):
+        """GET /_versions.json: an artifact's versions, newest first, and whether this peer may restore one."""
+        if self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin" or self._foreign():
+            return self._reject(HTTPStatus.FORBIDDEN, "an artifact's versions are given to this preview's own pages only")
+        asked = parse_qs(query, keep_blank_values=True)
+        page, before = asked.get("page", []), asked.get("before")
+        found = len(page) == 1 and ARTIFACT_PAGE.fullmatch(page[0])
+        if not found or before is not None and not (len(before) == 1 and VERSION_N.fullmatch(before[0])):
+            return self._reject(HTTPStatus.BAD_REQUEST, "page must be artifacts/<slug>.html with a slug of a-z, 0-9 and -, and before a positive integer")
+        if not self._page_file(page[0]):
+            return self._reject(HTTPStatus.NOT_FOUND, "no such artifact")
+        listing = versions.list_versions(os.path.join(self.root, "artifacts"), found.group(1), int(before[0]) if before else None)
+        self._json(dict(listing, restore=self._not_local("restores") is None))
 
     def do_GET(self):
         if not self._gate():
@@ -795,7 +970,9 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/_events":
             return self._events((parse_qs(query, keep_blank_values=True).get("page") or [None])[0])
         if path == "/_page":
-            return self._page((parse_qs(query).get("page") or [""])[0])
+            return self._page((parse_qs(query).get("page") or [""])[0], (parse_qs(query, keep_blank_values=True).get("v") or [None])[0])
+        if path == "/_versions.json":
+            return self._versions(query)
         if path == "/_index.json":
             return self._json(_walk_pages(self.root))
         if path == "/_notes":
@@ -844,6 +1021,8 @@ class Handler(SimpleHTTPRequestHandler):
             what, header, limit, record = "notes", "X-Design-Kit-Note", NOTE_MAX, self._note
         elif path == "/_allow":
             what, header, limit, record = "approvals", "X-Design-Kit-Allow", ALLOW_MAX, self._allow
+        elif path == "/_restore":
+            what, header, limit, record = "restores", "X-Design-Kit-Restore", RESTORE_MAX, self._restore
         else:
             return self.send_error(HTTPStatus.NOT_IMPLEMENTED)
         why = self._not_local(what)
@@ -851,6 +1030,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._reject(HTTPStatus.FORBIDDEN, why)
         if not self.headers.get(header):
             return self._reject(HTTPStatus.FORBIDDEN, "missing %s header" % header)
+        if path in ("/_decision", "/_note", "/_allow") and self.headers.get("X-Design-Kit-View") is not None:
+            return self._reject(HTTPStatus.FORBIDDEN, "a version is read-only: nothing was recorded")
         try:
             length = int(self.headers.get("Content-Length") or "0")
         except ValueError:
@@ -909,6 +1090,29 @@ class Handler(SimpleHTTPRequestHandler):
             return self._reject(HTTPStatus.BAD_REQUEST, why)
         self._json({"hosts": hosts})
 
+    def _restore(self, body, cid):
+        found = ARTIFACT_PAGE.fullmatch(body.get("page")) if isinstance(body.get("page"), str) else None
+        if not found:
+            return self._reject(HTTPStatus.BAD_REQUEST, "page must be artifacts/<slug>.html, the slug of a-z, 0-9 and -")
+        n = body.get("v")
+        if isinstance(n, bool) or not isinstance(n, int) or n < 1:
+            return self._reject(HTTPStatus.BAD_REQUEST, "v must be a positive integer")
+        if not self._page_file(found.group(0)):
+            return self._reject(HTTPStatus.NOT_FOUND, "no such artifact")
+        try:
+            done = versions.restore(os.path.join(self.root, "artifacts"), found.group(1), n, cid, RESTORE_WAIT_S)
+        except versions.Busy as exc:
+            return self._reject(HTTPStatus.LOCKED, str(exc))
+        except versions.NoVersion as exc:
+            return self._reject(HTTPStatus.NOT_FOUND, str(exc))
+        except ValueError as exc:
+            return self._reject(HTTPStatus.BAD_REQUEST, str(exc))
+        except OSError as exc:
+            if exc.errno in (errno.ENOSPC, getattr(errno, "EDQUOT", errno.ENOSPC)):
+                return self._reject(HTTPStatus.INSUFFICIENT_STORAGE, "the disk is full; nothing was restored")
+            return self._reject(HTTPStatus.INTERNAL_SERVER_ERROR, "could not restore: %s; nothing was restored" % (exc.strerror or exc))
+        self._json({"ok": True, "version": done["version"], "from": done["from"], "source_restored": done["source_restored"], "repeat": done["repeat"]})
+
     def _empty(self, status, *headers):
         self.send_response(status)
         for name, value in headers + (("Content-Length", "0"), ("Cache-Control", "no-store")):
@@ -928,10 +1132,10 @@ class Handler(SimpleHTTPRequestHandler):
         return ("static", "1") in parse_qsl(query) or "headless" in (self.headers.get("User-Agent") or "").lower()
 
     def _events(self, page):
-        """The stream of a page, or the gallery's when page is None."""
+        """The stream of a page, or the gallery's when page is None: what a burst of changes did, once it was quiet QUIET_S, and a ping every PING_S."""
         if page is not None and not self._page_file(page):
             return self.send_error(HTTPStatus.NOT_FOUND)
-        look = (lambda: self.state["version"]) if page is None else (lambda: page_state(self.root, page))
+        look, told = ((lambda: gallery_now(self.root)), gallery_lines) if page is None else ((lambda: page_state(self.root, page)), page_lines)
         seen = look()  # before the headers: a client that reads the page once the stream opened misses no save
         if seen is None:
             return self.send_error(HTTPStatus.NOT_FOUND)
@@ -943,12 +1147,21 @@ class Handler(SimpleHTTPRequestHandler):
         with self.streams_lock:
             self.state["streams"] += 1
         try:
+            latest, moved, pinged = seen, None, -PING_S
             while True:
-                now = look()
-                self.wfile.write(b": ping\n\n" if now == seen else b"data: gone\n\n" if now is None else b"data: reload\n\n")
-                seen = now
+                now, at = look(), time.monotonic()
+                if now != latest:
+                    latest, moved = now, at  # the burst goes on
+                elif moved is not None and at - moved >= QUIET_S:
+                    said, seen, moved = (told(seen, latest) if latest != seen else []), latest, None
+                    if said:
+                        self.wfile.write(b"".join(said))
+                        pinged = at
+                if at - pinged >= PING_S:
+                    self.wfile.write(b": ping\n\n")
+                    pinged = at
                 self.wfile.flush()
-                time.sleep(0.75)
+                time.sleep(POLL_S)
         except (BrokenPipeError, ConnectionResetError, OSError):
             return
         finally:
@@ -958,14 +1171,14 @@ class Handler(SimpleHTTPRequestHandler):
     def _json(self, obj):
         self._bytes(json.dumps(obj, indent=1).encode(), "application/json")
 
-    def _control_document(self, text, policy):
+    def _control_document(self, text, policy, status=HTTPStatus.OK):
         """The head of the gallery or of a viewer, and its body to copy."""
         body, self._csp = text.encode(), policy
-        self._head(len(body), "text/html; charset=utf-8", ("Cross-Origin-Opener-Policy", "same-origin"))
+        self._head(len(body), "text/html; charset=utf-8", ("Cross-Origin-Opener-Policy", "same-origin"), status=status)
         return io.BytesIO(body)
 
-    def _head(self, length, ctype, *headers):
-        self.send_response(HTTPStatus.OK)
+    def _head(self, length, ctype, *headers, status=HTTPStatus.OK):
+        self.send_response(status)
         for name, value in headers + (("Content-Type", ctype), ("Content-Length", str(length)), ("Cache-Control", "no-store")):
             self.send_header(name, value)
         self.end_headers()
@@ -973,16 +1186,6 @@ class Handler(SimpleHTTPRequestHandler):
     def _bytes(self, body, ctype):
         self._head(len(body), ctype)
         self.wfile.write(body)
-
-
-def _watch(root, state, stop):
-    last = _files_state(root)
-    while not stop.is_set():
-        time.sleep(0.75)
-        now = _files_state(root)
-        if now != last:
-            last = now
-            state["version"] += 1
 
 
 def _idle_exit(srv, state, limit_s, stop):
@@ -1008,6 +1211,86 @@ def _drop_state(root):
             pass
 
 
+def _servers_dir():
+    """(the folder servers.json is in, the name the gallery prints for it, never the expanded path), from the environment at each call."""
+    xdg = os.environ.get("XDG_CACHE_HOME")
+    if xdg and os.path.isabs(xdg):
+        return os.path.join(xdg, "design-kit"), "$XDG_CACHE_HOME/design-kit"
+    return os.path.join(os.path.expanduser("~"), ".cache", "design-kit"), "~/.cache/design-kit"
+
+
+def start_token(pid):
+    """What tells pid's process from a later one given the same pid: its start time, from /proc, else ps; None when neither says, or pid is a zombie."""
+    try:
+        with open("/proc/%d/stat" % pid, "rb") as fh:
+            stat = fh.read().rpartition(b")")[2].split()  # the name in parentheses may hold spaces
+        return None if stat[0] in (b"Z", b"X") else stat[19].decode("ascii")  # fields 3 and 22, state and starttime
+    except (OSError, IndexError, UnicodeDecodeError):
+        pass
+    if sys.platform.startswith("linux"):
+        return None
+    try:
+        said = subprocess.run(["ps", "-o", "stat=", "-o", "lstart=", "-p", str(pid)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=2, check=False,
+                              env=dict(os.environ, LC_ALL="C", TZ="UTC0")).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    state, _, start = said.decode("utf-8", "replace").strip().partition(" ")
+    return None if state[:1] in ("Z", "X") else start.strip() or None
+
+
+def _server_entry_ok(e):
+    if not isinstance(e, dict):
+        return False
+    port, pid, project, start = e.get("port"), e.get("pid"), e.get("project"), e.get("start")
+    return (type(port) is int and 1 <= port <= 65535 and type(pid) is int and pid > 0
+            and isinstance(project, str) and 1 <= len(project) <= 255 and "/" not in project and "\\" not in project
+            and isinstance(start, str) and start != "")
+
+
+def _server_alive(e):
+    try:
+        os.kill(e["pid"], 0)
+    except PermissionError:  # another user's process
+        pass
+    except (OSError, OverflowError):
+        return False
+    return start_token(e["pid"]) == e["start"]
+
+
+def live_servers():
+    """The well-formed entries of servers.json whose pid runs with the start it was listed with, this process's own included."""
+    data = _read_json(os.path.join(_servers_dir()[0], "servers.json"), {})
+    rows = data.get("servers") if isinstance(data, dict) else None
+    return [e for e in rows if _server_entry_ok(e) and _server_alive(e)] if isinstance(rows, list) else []
+
+
+def _project_name(root):
+    """The docroot's folder name; for a docroot at <project>/.cc-artifacts/design-kit, the project's."""
+    parent, name = os.path.split(os.path.realpath(root))
+    if name == "design-kit" and os.path.basename(parent) == ".cc-artifacts":
+        return os.path.basename(os.path.dirname(parent))
+    return name
+
+
+def _servers_update(entry):
+    """Rewrites servers.json under its lock: the live entries less this process's, plus entry unless None. None, or the one sentence the gallery shows when it could not; prints nothing."""
+    folder, said = _servers_dir()
+    try:
+        os.makedirs(folder, 0o700, exist_ok=True)
+        with locked(os.path.join(folder, "servers.lock")):
+            rows = [e for e in live_servers() if e["pid"] != os.getpid()]
+            if entry is not None:
+                rows.append(entry)
+            isolate.replace_file(os.path.join(folder, "servers.json"), json.dumps({"servers": rows}, indent=1).encode("utf-8"))
+    except OSError as exc:
+        return "Other projects are not listed: %s/servers.json could not be written (%s)." % (said, exc.strerror or exc)
+    return None
+
+
+def _terminated(signum, frame):
+    raise SystemExit(0)
+
+
 def _minutes(name, default):
     try:
         return float(os.environ.get(name, default))
@@ -1023,7 +1306,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     root = os.path.abspath(args.docroot)
     os.makedirs(root, exist_ok=True)
-    state = {"version": 0, "last": time.monotonic(), "streams": 0}
+    state = {"last": time.monotonic(), "streams": 0}
     Handler.root = root
     Handler.state = state
     try:
@@ -1050,16 +1333,18 @@ def main(argv=None):
         print(f"design-kit: idle shutdown after {idle_minutes:g} min with no request and no open page (DESIGN_KIT_IDLE_MINUTES; 0 = off)", file=sys.stderr, flush=True)
     else:
         print("design-kit: idle shutdown off (DESIGN_KIT_IDLE_MINUTES=0)", file=sys.stderr, flush=True)
-    threading.Thread(target=_watch, args=(root, state, stop), daemon=True).start()
-    print(f"design-kit: serving {root} on http://{bind}:{args.port}/" + (f"?key={Handler.key}" if Handler.key else ""), flush=True)
+    signal.signal(signal.SIGTERM, _terminated)
     try:
+        Handler.servers_note = _servers_update({"port": args.port, "project": _project_name(root), "pid": os.getpid(), "start": start_token(os.getpid()) or ""})
+        print(f"design-kit: serving {root} on http://{bind}:{args.port}/" + (f"?key={Handler.key}" if Handler.key else ""), flush=True)
         srv.serve_forever()
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, SystemExit):
         pass
     finally:
         stop.set()
         srv.server_close()
         _drop_state(root)
+        _servers_update(None)
     return 0
 
 

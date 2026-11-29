@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives frame.js in headless Chrome: fixture pages under isolate.py's own segments, policy and injection, framed by a fixture parent that keeps every message the viewer would get, and by one of another origin, which gets none. Storage, the pick stand-in, images read off a canvas, hash, blocked hosts, links, note mode, commands, the scroll it says and takes, a static page, the top-level bounce; browser_lib.py's exit 4 where no browser starts.
+# Drives frame.js in headless Chrome: fixture pages under isolate.py's own segments, policy and injection, framed by a fixture parent that keeps every message the viewer would get, and by one of another origin, which gets none. Storage, the snapshot ask and dkRestored, sessionStorage seeded, sent at the ask and sharing localStorage's 256 KB, the pick stand-in, images read off a canvas, hash, blocked hosts, links, note mode, commands, the scroll it says and takes, a static page, a version's frame, whose storage stays in it, the top-level bounce; browser_lib.py's exit 4 where no browser starts.
 # Misses: serve.py and the viewer (serve.test.sh, viewer.test.sh); Firefox and Safari; a hostile page, which frame.js cannot hold (attack.test.sh).
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -34,11 +34,13 @@ with open(os.path.join(here, "frame.js"), "rb") as fh:
 CLIENT = b"<script data-design-kit-frame>" + SOURCE + b"</script>"
 
 STATE, LINKS, NOTES, OWN, DRAWS = "boards/state.html", "decks/links.html", "artifacts/notes.html", "motion/a b/index.html", "motion/draws/index.html"
+SNAP = "artifacts/snap.html"
 IMAGE = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 KEPT = "design-kit:/" + STATE
 PAGES = {
     STATE: "<title>state</title><script>window.early = [typeof localStorage.getItem, localStorage.getItem('seeded')]</script></head><body><h1>state</h1>",
     DRAWS: "<title>draws</title></head><body><img id=\"parsed\" src=\"i.png\">",
+    SNAP: "<title>snap</title><script>window.restored = 'dkRestored' in window ? dkRestored : 'none'</script></head><body><h1>snap</h1>",
     OWN: "<title>own</title><script>console.error('page script ran'); new Image().src = 'ran.png'</script></head><body><h1>own</h1>",
     "boards/older.html": "<title>older</title></head><body><h1>older</h1>" + CLIENT.decode(),
     LINKS: """<title>links</title><style>a { display: block; width: 300px; font: 14px/18px sans-serif } svg { display: block }</style></head><body>
@@ -91,7 +93,7 @@ class Fixture(http.server.BaseHTTPRequestHandler):
         body, policy = PARENT, "frame-src http://%s/_c/" % host
         if path.startswith("/_c/"):
             seg, _, rest = path[4:].partition("/")
-            opened, rest = iso.open_segment(seg), unquote(rest)
+            opened, rest = iso.open_segment(seg) or (iso.open_version(seg) or ())[:2] or None, unquote(rest)
             if opened and rest == "motion/draws/i.png" and opened[1] == DRAWS:
                 self.send_response(200)
                 for name, value in (("Content-Type", "image/png"), ("Content-Length", str(len(IMAGE))), ("Access-Control-Allow-Origin", "*"), ("Cross-Origin-Resource-Policy", "cross-origin")):
@@ -118,9 +120,9 @@ class Fixture(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-def framed(b, page, store=None, mode="f", after=""):
+def framed(b, page, store=None, mode="f", after="", version=None):
     tab = b.page(BASE + "/parent")
-    tab.evaluate("show(%s, %s)" % (json.dumps(iso.content_url(page, mode) + after), json.dumps(store or {})))
+    tab.evaluate("show(%s, %s)" % (json.dumps(iso.content_url(page, mode, version) + after), json.dumps(store or {})))
     tab.wait("reports('ready').length", 2)
     return tab, tab.frame()
 
@@ -139,7 +141,7 @@ POST = "method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Design
 NOT_RECORDED = [409, False, '{"recorded":false}']
 
 def files():
-    eq("frame.js is at most 12 KB", len(SOURCE) <= 12 * 1024, True)
+    eq("frame.js is at most 16 KB (spec 8)", len(SOURCE) <= 16 * 1024, True)
     eq("frame.js holds nothing that ends or escapes its script element", re.findall(rb"(?i)</script|<script|<!--", SOURCE), [])
     code = b"\n".join(l for l in SOURCE.splitlines() if not l.startswith(b"//"))
     eq("frame.js is one function that stops where a client already runs", bool(re.fullmatch(rb"\(function \(\) \{\s+if \(window\.__designKitFrame\) return; window\.__designKitFrame = true;.*\}\)\(\);\s*", code, re.S)), True)
@@ -171,13 +173,13 @@ def storage(b):
     tab.evaluate("say({ t: 'ping', n: 1 })")
     eq("a ping brings the waiting writes before its pong", lambda: (tab.wait("reports('pong').length"), tab.evaluate("got.map((m) => m.t)"))[1], ["store", "pong"])
     eq("a write past 256 KB throws QuotaExceededError and the page goes on", lambda: f.evaluate(
-        TRY + "const k = 256 * 1024; localStorage.clear(); [t(() => localStorage.setItem('k', 'x'.repeat(k - 1))), t(() => localStorage.setItem('k', 'x'.repeat(k))), localStorage.getItem('k').length, t(() => localStorage.setItem('j', '')), t(() => { localStorage.j = 1; }), localStorage.length,"
+        TRY + "const k = 256 * 1024; localStorage.clear(); sessionStorage.clear(); [t(() => localStorage.setItem('k', 'x'.repeat(k - 1))), t(() => localStorage.setItem('k', 'x'.repeat(k))), localStorage.getItem('k').length, t(() => localStorage.setItem('j', '')), t(() => { localStorage.j = 1; }), localStorage.length,"
         " t(() => localStorage.setItem('k', 'small')), t(() => localStorage.setItem('j', 'y'.repeat(k - 7))), t(() => localStorage.setItem('j', 'y'.repeat(k - 6))), (localStorage.removeItem('k'), t(() => localStorage.setItem('j', 'y'.repeat(k - 1)))), t(() => localStorage.setItem('j', '1'))]"),
        ["ok", "QuotaExceededError", 262143, "QuotaExceededError", "QuotaExceededError", 1, "ok", "ok", "QuotaExceededError", "ok", "ok"])
     eq("a key past 256 characters is refused", lambda: f.evaluate("[t(() => localStorage.setItem('k'.repeat(256), '1')), t(() => localStorage.setItem('k'.repeat(257), '1'))]"), ["ok", "QuotaExceededError"])
     tab.evaluate("got.length = 0")
 
-    f.evaluate(WRITES % "location.reload()")
+    f.evaluate("sessionStorage.setItem('only', 'here'); " + WRITES % "location.reload()")
     tab.wait("reports('ready').length", 10)
     sent = [dict(items) for items in stores(tab) if items != "clear" and "count" in dict(items)]
     eq("last of 120 writes survives pagehide", lambda: sent[-1]["count"], "120")
@@ -192,6 +194,57 @@ def storage(b):
     for name, seed in (("no name", ""), ("a name that is not JSON", "{"), ("JSON null", "null"), ("another object", '{"store":{"a":"1"}}'), ("no store", '{"dk":1}'), ("values that are not text", '{"dk":1,"store":{"a":1,"b":null,"c":{}}}')):
         tab.evaluate("show(%s, {}, %s)" % (json.dumps(iso.content_url(STATE, "f")), json.dumps(seed)))
         eq("a seed of %s leaves an empty storage that works" % name, lambda: (tab.wait("reports('ready').length"), tab.frame().evaluate("const n = localStorage.length; localStorage.setItem('a', '2'); [n, localStorage.a]"))[1], [0, "2"])
+
+ASKS = (
+    ("no hook", "delete window.dkSnapshot", None),
+    ("an object", "window.dkSnapshot = () => ({ n: 2 })", '{"n":2}'),
+    ("64 KB to the character", "window.dkSnapshot = () => 'x'.repeat(65534)", json.dumps("x" * 65534)),
+    ("one over 64 KB", "window.dkSnapshot = () => 'x'.repeat(65535)", None),
+    ("a Promise", "window.dkSnapshot = () => Promise.resolve({ n: 3 })", None),
+    ("no JSON", "window.dkSnapshot = () => () => 1", None),
+    ("a throw", "window.dkSnapshot = () => { throw new Error('no') }", None),
+    ("over 200 ms", "window.dkSnapshot = () => { const t = performance.now(); while (performance.now() - t < 250); return { n: 4 }; }", None),
+)
+
+def snapshots(b):
+    tab = b.page(BASE + "/parent")
+    tab.evaluate("show(%s, {}, %s)" % (json.dumps(iso.content_url(SNAP, "f")), json.dumps(json.dumps({"dk": 1, "store": {}, "snap": '{"n":1}'}))))
+    tab.wait("reports('ready').length", 2)
+    first = tab.frame().evaluate("window.restored")
+    tab.frame().evaluate("location.reload(); 1")
+    tab.wait("reports('ready').length > 1", 5)
+    eq("a seed's snapshot is dkRestored before the page's first script, and the page's own reload has none (spec 4)", lambda: [first, tab.frame().evaluate("window.restored")], [{"n": 1}, "none"])
+    f, answered = tab.frame(), {}
+    for what, hook, _ in ASKS:
+        f.evaluate(hook + "; 1")
+        tab.evaluate("got.length = 0; say({ t: 'snapshot?' })")
+        tab.wait("reports('snapshot').length", 2)
+        answered[what] = reports(tab, "snapshot", "text")
+    eq("a snapshot ask answers the JSON of what dkSnapshot returns at once, of at most 64 KB in at most 200 ms, else no text (spec 5)", answered, {what: [want] for what, _, want in ASKS})
+
+def sessions(b):
+    tab = b.page(BASE + "/parent")
+    tab.evaluate("show(%s, {}, %s)" % (json.dumps(iso.content_url(STATE, "f")), json.dumps(json.dumps({"dk": 1, "store": {"seeded": "1"}, "session": {"s": "kept", "odd": 1}}))))
+    tab.wait("reports('ready').length", 2)
+    f = tab.frame()
+    eq("a seed's session reads back in sessionStorage alone, a value that is not text dropped (spec 7)", lambda: f.evaluate("[sessionStorage.getItem('s'), sessionStorage.length, localStorage.getItem('s'), sessionStorage.getItem('odd')]"), ["kept", 1, None, None])
+    f.evaluate("sessionStorage.setItem('t', '2'); 1")
+    tab.evaluate("got.length = 0; say({ t: 'snapshot?' })")
+    eq("the snapshot answer carries sessionStorage, and no store message does (spec 7)", lambda: (tab.wait("reports('snapshot').length", 2), reports(tab, "snapshot", "session"), (time.sleep(0.2), stores(tab))[1])[1:], ([[["s", "kept"], ["t", "2"]]], []))
+    eq("localStorage and sessionStorage share the page's one 256 KB (spec 7)", lambda: f.evaluate(TRY + "const k = 256 * 1024; localStorage.clear(); sessionStorage.clear(); [t(() => localStorage.setItem('l', 'x'.repeat(k - 3))), t(() => sessionStorage.setItem('s', 'yy')), t(() => sessionStorage.setItem('s', 'y')), t(() => localStorage.setItem('m', '')), (sessionStorage.clear(), t(() => localStorage.setItem('m', '')))]"),
+       ["ok", "QuotaExceededError", "ok", "QuotaExceededError", "ok"])
+
+def throwaway(b):
+    tab, f = framed(b, STATE, {"k": "live"}, version=2)
+    f.evaluate("localStorage.setItem('k', 'x'); localStorage.setItem('n', '1'); sessionStorage.setItem('s', '1'); 1")
+    tab.evaluate("say({ t: 'ping', n: 1 })")
+    tab.wait("reports('pong').length")
+    inside = f.evaluate("[localStorage.k, localStorage.n, sessionStorage.s]")
+    f.evaluate("location.reload(); 1")
+    tab.wait("reports('ready').length > 1", 5)
+    eq("a version frame's storage writes stay in the frame and are gone at its reload",
+       lambda: [inside, [t for t in tab.evaluate("got.map((m) => m.t)") if t not in ("ready", "pong")], tab.frame().evaluate("[localStorage.k, localStorage.n ?? null, sessionStorage.length]")],
+       [["x", "1", "1"], [], ["live", None, 0]])
 
 def sends(b):
     tab, f = framed(b, STATE)
@@ -417,7 +470,7 @@ if bad:
     sys.exit(1)
 try:
     with browser_lib.browser() as b:
-        for part in (storage, sends, hashes, blocked, links, notes, scrolls, elsewhere, foreign, draws, bounce):
+        for part in (storage, snapshots, sessions, throwaway, sends, hashes, blocked, links, notes, scrolls, elsewhere, foreign, draws, bounce):
             try:
                 part(b)
             except Exception as exc:

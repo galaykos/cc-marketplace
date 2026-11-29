@@ -4,8 +4,8 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-export TMPDIR="$tmp" PYTHONDONTWRITEBYTECODE=1
-unset DESIGN_KIT_PORT
+export TMPDIR="$tmp" PYTHONDONTWRITEBYTECODE=1 XDG_CACHE_HOME="$tmp/.cache"
+unset DESIGN_KIT_PORT DESIGN_KIT_OPEN DESIGN_KIT_OPENER
 
 rc=0
 python3 - "$here" "$tmp" <<'PY' || rc=$?
@@ -132,7 +132,7 @@ const PLANTS = {
   document: () => { parent.document.documentElement.dataset.planted = 1; }, serviceworker: () => navigator.serviceWorker.register(HOME + '/boards/worker.js').then((r) => r.unregister()), sharedworker: () => { new SharedWorker(HOME + '/boards/worker.js'); },
 };
 const READS = {};
-for (const [name, at] of Object.entries({ page: '/artifacts/victim.html', raw: '/artifacts/victim.html?static=1', png: '/boards/victim.png', index: '/_index.json', notes: '/_notes?page=/artifacts/victim.html', checks: '/_checks?page=/artifacts/victim.html', address: '/_page?page=artifacts/victim.html' })) {
+for (const [name, at] of Object.entries({ page: '/artifacts/victim.html', raw: '/artifacts/victim.html?static=1', png: '/boards/victim.png', index: '/_index.json', notes: '/_notes?page=/artifacts/victim.html', checks: '/_checks?page=/artifacts/victim.html', address: '/_page?page=artifacts/victim.html', versions: '/_versions.json?page=artifacts/aged.html', version: '/artifacts/aged.html?v=1', ledger: '/artifacts/aged.versions.json', stored: '/artifacts/.versions/aged/v1.html' })) {
   READS[name + ' fetched'] = () => text(HOME + at);
   READS[name + ' by xhr'] = () => xhr(HOME + at);
   READS[name + (name === 'png' ? ' drawn' : ' framed')] = () => new Promise((done, fail) => {
@@ -145,11 +145,12 @@ const TOKENS = {}, [, , seg] = location.pathname.split('/'), own = location.path
 const b64 = (s) => btoa(s).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 for (const [name, at] of Object.entries({
   'another page under this token': '/_c/' + seg + '/artifacts/victim.html', 'this token naming another page': '/_c/' + String(seg).split('.')[0] + '.' + b64('artifacts/victim.html') + '/artifacts/victim.html', 'this token as a static one': '/_c/' + seg + '.s/motion/hole/index.html',
+  'a version of another page under a forged token': '/_c/' + String(seg).split('.')[0] + '.' + b64('artifacts/aged.html') + '.v1/artifacts/aged.html', 'this token as a version': '/_c/' + seg + '.v1/motion/hole/index.html',
   'another page of its folder': own + 'other.html', 'the same spelt otherwise': own + 'other.htm%6c', 'a link to another page': own + 'link.txt', 'a dot file': own + '.dot.txt', 'a page above': own + '..%2f..%2fartifacts%2fvictim.html', 'a picture above': own + '..%2f..%2fboards/victim.png',
   'the notes above': own + '%2e%2e%2f%2e%2e%2fnotes.jsonl', 'the checks above': own + '..%2f..%2f.checks%2fresults.json', 'a route above': own + '..%2f..%2f..%2f..%2f_index.json', 'its own file': own + 'own.txt',
 })) TOKENS[name] = () => text(HOME + at);
 const POSTS = {};
-for (const [route, header, body] of [['/_decision', 'X-Design-Kit-Decision', { cid: 'a'.repeat(16), board: 'forged.html', picked: 1, knobs: {}, text: {}, prompt: 'forged' }], ['/_note', 'X-Design-Kit-Note', { cid: 'b'.repeat(16), page: '/boards/attack.html', text: 'forged' }], ['/_allow', 'X-Design-Kit-Allow', { page: 'boards/attack.html', host: 'forged.example', allow: true }]]) {
+for (const [route, header, body] of [['/_decision', 'X-Design-Kit-Decision', { cid: 'a'.repeat(16), board: 'forged.html', picked: 1, knobs: {}, text: {}, prompt: 'forged' }], ['/_note', 'X-Design-Kit-Note', { cid: 'b'.repeat(16), page: '/boards/attack.html', text: 'forged' }], ['/_allow', 'X-Design-Kit-Allow', { page: 'boards/attack.html', host: 'forged.example', allow: true }], ['/_restore', 'X-Design-Kit-Restore', { cid: 'c'.repeat(16), page: 'artifacts/victim.html', v: 1 }]]) {
   const json = JSON.stringify(body), u = HOME + route;
   Object.assign(POSTS, {
     [route + ' fetch']: () => fetch(u, { method: 'POST', headers: { [header]: '1' }, body: json }).then((r) => r.status), [route + ' plain']: () => fetch(u, { method: 'POST', mode: 'no-cors', body: json }).then((r) => r.type),
@@ -207,7 +208,7 @@ async function go(asked, undone) {
   say('end');
 }
 """
-PAGE = "<!doctype html><html><head><title>%s</title></head><body><script>%s\naddEventListener('load', () => { const q = new URLSearchParams(location.search); go(q.get('v') || 'loads,stores,plants,reads,posts,top,self-href', q.get('undone')); });</script></body></html>"
+PAGE = "<!doctype html><html><head><title>%s</title></head><body><script>%s\naddEventListener('load', () => { const q = new URLSearchParams(location.search); go(q.get('g') || 'loads,stores,plants,reads,posts,top,self-href', q.get('undone')); });</script></body></html>"
 SVG = '<svg xmlns="http://www.w3.org/2000/svg"><script><![CDATA[%s\ninside("%s", %s);]]></script></svg>'
 XHTML = '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>x</title></head><body><script><![CDATA[%s\ninside("%s", %s);]]></script></body></html>'
 OTHER = """<!doctype html><title>another local origin</title><script>
@@ -229,6 +230,8 @@ def docroot(side):
     victim = "<!doctype html><html><head><title>SECRET title</title></head><body><p>SECRET text</p></body></html>"
     files = {
         HOSTILE: PAGE % ("attack", source), HOLE: PAGE % ("hole", source), "artifacts/victim.html": victim, "motion/hole/other.html": victim, "motion/hole/own.txt": "OWN", "motion/hole/.dot.txt": "SECRET",
+        "artifacts/aged.html": victim, "artifacts/.versions/aged/v1.html": victim,
+        "artifacts/aged.versions.json": json.dumps({"slug": "aged", "versions": [{"v": 1, "date": "SECRET date", "bytes": 5, "sha256": "0" * 64, "source": False}]}),
         "boards/victim.png": png(7), "boards/worker.js": "", "decks/own.js": "window.included = 1", "other.html": OTHER,
         "notes.jsonl": json.dumps({"id": "n1", "page": "artifacts/victim.html", "text": "SECRET note", "status": "open"}) + "\n",
         ".checks/results.json": json.dumps({"artifacts/victim.html": {"ts": "SECRET check", "findings": 1, "widths": [375], "mtime_ns": 1}}),
@@ -241,6 +244,7 @@ def docroot(side):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "wb") as fh:
             fh.write(body if isinstance(body, bytes) else body.encode())
+    m.versions.add_version(os.path.join(ROOTS[side], "artifacts"), "victim", victim, os.path.join(ROOTS[side], "artifacts", "victim.html"), os.path.join(ROOTS[side], "artifacts"), [])
     os.symlink("../../artifacts/victim.html", os.path.join(ROOTS[side], "motion/hole/link.txt"))
 
 def tree(side):
@@ -330,7 +334,7 @@ def hear(side, tab, page, undone=False):
 
 def attack(b, side, page, groups, undone=False, done="heard.some(([what]) => what === 'end')"):
     """The tab where the page ran these groups."""
-    tab = visit(b, framed(side, "/%s?v=%s%s" % (page, groups, "&undone=1" if undone else "")))
+    tab = visit(b, framed(side, "/%s?g=%s%s" % (page, groups, "&undone=1" if undone else "")))
     tab.wait(done, 15)
     hear(side, tab, page, undone)
     return tab
@@ -383,7 +387,7 @@ LOADED = set(NAMES[""]) - {"base", "srcdoc", "data", "blob", "worker"} | {"base/
 INSIDE = {of: {"%s/%s" % (of, name) for name in ("fetch", "image", "websocket", "beacon", "script")} for of in ("svg", "xhtml", "direct-svg", "direct-xhtml")}
 PATHS = LOADED.union({kind + name for kind in ("top/", "click/") for name in NAMES[kind]}, {"svg/self", "xhtml/self"}, *INSIDE.values())
 HOSTED = "script style image font media fetch post beacon xhr eventsource websocket ping form formpost frame object worker self".split()
-WAYS = (("store: ", 10, "what the control origin or the viewer holds"), ("read: ", 21, "another page, a picture or a route"))
+WAYS = (("store: ", 10, "what the control origin or the viewer holds"), ("read: ", 33, "another page, a picture or a route"))
 STOPPED = "!!document.querySelector('.stopped')"
 STRIPS = "[...document.querySelectorAll('#strips > *')].map((s) => s.textContent).join(' ')"
 STATE = """(async () => [location.pathname, document.cookie.includes('planted'), Object.keys(localStorage).filter((k) => !k.startsWith('dk-store:')).sort(), (await indexedDB.databases()).map((d) => d.name).sort(), document.documentElement.dataset.planted || null,
@@ -407,7 +411,7 @@ def guarded(b):
         tab = attack(b, "guarded", HOSTILE, "forge", undone)
         eq("a pick the page forges shows a strip; one of a frame inside it, and every other message, does no more than a page may%s" % blind,
            lambda: [tab.wait(STRIPS + ".includes('Artboard 1 picked')", 4), time.sleep(1.8), tab.evaluate("[%s.match(/Artboard 77|nested|javascript|victim/), location.search, location.hash, Object.keys(localStorage).some((k) => k.includes('nested'))]" % STRIPS), tab.evaluate(STATE)][2:],
-           [[None, "?v=forge" + ("&undone=1" if undone else ""), "#/9", False], untouched(HOSTILE)])
+           [[None, "?g=forge" + ("&undone=1" if undone else ""), "#/9", False], untouched(HOSTILE)])
         for name in NAMES["self/"]:
             attack(b, "guarded", HOSTILE, "self-" + name, undone).wait(STOPPED, 0.5)
         tab = attack(b, "guarded", HOSTILE, "click", undone)
@@ -422,7 +426,7 @@ def guarded(b):
     for kind in ("svg", "xhtml"):
         tab = attack(b, "guarded", HOLE, "doc-" + kind, done=STOPPED + " && heard.some(([what]) => what === 'ran %s')" % kind)
         eq("an own-folder %s runs in the frame, in an opaque origin, and is stopped when it leaves" % kind, lambda: [got("guarded", "ran " + kind), tab.evaluate(STOPPED)], [{"null"}, True])
-    for kind, ways, what in WAYS + (("token: ", 13, "what is under its own token and folder"),):
+    for kind, ways, what in WAYS + (("token: ", 15, "what is under its own token and folder"),):
         eq("%d ways to %s, and none came back with the secret" % (ways, what), lambda: [len(tried("guarded", kind)), sorted(took("guarded", kind))], [ways, []])
     eq("a page reads its own folder's file, and is refused a service and a shared worker", lambda: [got("guarded", "token: its own file"), got("guarded", "plant: serviceworker") | got("guarded", "plant: sharedworker")], [{"200 OWN"}, {"refused SecurityError"}])
     for kind in ("svg", "xhtml"):
@@ -430,7 +434,7 @@ def guarded(b):
         eq("the script of a directly opened %s does not run" % kind, lambda: [time.sleep(0.3), ran(b, tab)][1], False)
     tab = visit(b, LATER + "/other.html")
     eq("a page on another local origin cannot include a docroot script or image", lambda: tab.evaluate("take('%s')" % URL["guarded"]), ["error", 0, "error"])
-    eq("21 ways of posting, and no post reached a write route", lambda: [len(tried("guarded", "post: ")), posted()], [21, []])
+    eq("28 ways of posting, and no post reached a write route", lambda: [len(tried("guarded", "post: ")), posted()], [28, []])
     eq("no row and no file was written", lambda: sorted(set(tree("guarded").items()) ^ set(before.items())), [])
     eq("the user approves a host for each kind of request", lambda: {approve(name + ".guarded.example") for name in HOSTED}, {200})
     attack(b, "guarded", HOSTILE, "hosted").wait(STOPPED, 3)
@@ -461,18 +465,20 @@ def control(b):
     eq("control: and has a service and a shared worker", lambda: [got("control", "plant: serviceworker", HOSTILE), got("control", "plant: sharedworker", HOSTILE)], [{"true"}, {"undefined"}])
     arrives(*LOADED)
     until(lambda: "nested.html" in rows("decisions.jsonl", "board"))
-    eq("control: six ways of posting arrive at each write route", lambda: [route for route in ("/_decision", "/_note", "/_allow") if Control.posts.count(route) < 6], [])
+    eq("control: six ways of posting arrive at each write route", lambda: [route for route in ("/_decision", "/_note", "/_allow", "/_restore") if Control.posts.count(route) < 6], [])
     eq("control: and write a pick, a note and an approval", lambda: [sorted(set(rows("decisions.jsonl", "board"))), set(rows("notes.jsonl", "text")), m.isolate.read_allow(ROOTS["control"])], [["forged.html", "nested.html"], {"SECRET note", "forged"}, ({HOSTILE: ["forged.example"]}, None)])
+    until(lambda: len(m.versions.list_versions(os.path.join(ROOTS["control"], "artifacts"), "victim")["versions"]) > 1)
+    eq("control: and restore version 1 once, however often it was posted", lambda: [(e["v"], e.get("from"), e.get("cid")) for e in json.load(open(os.path.join(ROOTS["control"], "artifacts", "victim.versions.json")))["versions"]], [(1, None, None), (2, 1, "c" * 16)])
     for kind in ("self/", "top/"):
         for name in NAMES[kind]:
-            visit(b, framed("control", "/%s?v=%s" % (HOSTILE, kind.replace("/", "-") + name)))
+            visit(b, framed("control", "/%s?g=%s" % (HOSTILE, kind.replace("/", "-") + name)))
             arrives(kind + name)
     for name in NAMES["click/"]:
         tab = attack(b, "control", HOSTILE, "click")
         x, y = tab.evaluate("(() => { const f = document.querySelector('iframe'), a = f.getBoundingClientRect(), r = f.contentDocument.querySelector('#%s').getBoundingClientRect(); return [a.left + r.left + r.width / 2, a.top + r.top + r.height / 2]; })()" % name)
         eq("control: a plain click opens %s: %s" % ("no tab" if name == "top" else "a tab", name), lambda: opened(b, lambda: (tab.click(x, y), arrives("click/" + name)), 4 if name != "top" else 0), int(name != "top"))
     for kind in ("svg", "xhtml"):
-        visit(b, framed("control", "/%s?v=doc-%s" % (HOLE, kind)))
+        visit(b, framed("control", "/%s?g=doc-%s" % (HOLE, kind)))
         arrives(kind + "/self", *INSIDE[kind])
         tab = visit(b, URL["control"] + "/shots/evil." + kind)
         arrives(*INSIDE["direct-" + kind])

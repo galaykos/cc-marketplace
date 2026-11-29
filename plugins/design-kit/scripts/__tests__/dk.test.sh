@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Drives every dk.sh verb against a temp Vite React project: system → check → slides → board → decision (posted through the server's loopback route; one escaped JSON line, 20 posts racing --consume, --board, a consume that leaves another board's pick, or a confirmed one under an unconfirmed row, unread, a pick filed under its own board, an unconfirmed one only where that file is, a board's name quoted in every line of words, a name planted in any step of dk status and the gallery, a planted row) → scratch → bundle (its report, a page's hidden characters escaped in it; page, zip and published file against a stored 0.19.3 sample) → share --zip, --pages and --lan by typed path, docroot-relative path and URL, --lan refused where a newer server stays on loopback → the builders' temp file → export (no-browser path) → status → notes (escaping, lease, print before mark, 20 posts racing three readers and three repliers, a pick as one JSON line announced once, one parse for --shot, a stand-in browser that fails, answers late or never answers, then a real one: the outline's pixels, a page that works against it, the selector as data, the time limit, a start 11 s late).
-# Asserts workshop.json keys, usage.jsonl lines, the URL never being a literal port, DECISIONS.md, that dk.sh, the README and the three skills that read a pick say what one is, that the three that read notes say what their anchor and context are, and that the README and rationale/design-kit-threat-model.md name their limits, the latter no row without a word here (the words, not whether they are true nor what a session does with them; an installed copy has no rationale/ and prints SKIP). Without a browser --shot's PNG cases print SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
+# Drives every dk.sh verb against a temp Vite React project: system → check → slides → board → decision (posted through the server's loopback route; one escaped JSON line, 20 posts racing --consume, --board, a consume that leaves another board's pick, or a confirmed one under an unconfirmed row, unread, a pick filed under its own board, an unconfirmed one only where that file is, a board's name quoted in every line of words, a name planted in any step of dk status and the gallery, a planted row) → scratch → bundle (its report, a page's hidden characters escaped in it; a second bundle of the same bytes says unchanged and adds no workshop row; page, zip and published file against a stored 0.19.3 sample) → share --zip, --pages (a stale publish exits 4) and --lan by typed path, docroot-relative path and URL, --lan refused where a newer server stays on loopback, share --version N as a zip and on the pages branch (a slug or a path; a bad, missing or symlinked version, or one in a linked folder, refused) → the builders' temp file → export (no-browser path) → status → notes (escaping, lease, print before mark, 20 posts racing three readers and three repliers, a pick as one JSON line announced once, one parse for --shot, a stand-in browser that fails, answers late or never answers, then a real one: the outline's pixels, a page that works against it, the selector as data, the time limit, a start 11 s late) → serve --open (a stub opener: once per start and per explicit --open, never a planted .preview.url, never with CI set, no display, or unasked; an opener that lives on keeps no verb waiting).
+# Asserts workshop.json keys, usage.jsonl lines, the URL never being a literal port, DECISIONS.md, that dk.sh, the README and the three skills that read a pick say what one is, that the three that read notes say what their anchor and context are, the artifact skill's update loop, versions, restore and snapshot sentences, and that the README and rationale/design-kit-threat-model.md name their limits, the latter no row without a word here (the words, not whether they are true nor what a session does with them; an installed copy has no rationale/ and prints SKIP). Without a browser --shot's PNG cases print SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
 set -euo pipefail
-unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR   # a live session exports the first; the state root would resolve there
+unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR DESIGN_KIT_OPEN DESIGN_KIT_OPENER   # a live session exports the first; the state root would resolve there
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; port=$(( 20000 + RANDOM % 10000 ))
+export XDG_CACHE_HOME="$tmp/.cache"
 trap 'cd /; wait; bash "$here/preview.sh" --docroot "$tmp/.cc-artifacts/design-kit" --stop >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 cd "$tmp"; git init -q .
 mkdir -p src/components
@@ -156,6 +157,10 @@ dk scratch --verify >/dev/null || { echo "FAIL: verify after a subdirectory clea
 out="$(dk bundle page.html --name pg 2>/dev/null)"
 case "$out" in *"artifact=.cc-artifacts/design-kit/artifacts/pg.html v1"*"url=http://127.0.0.1:$port/artifacts/pg.html"*) ;; *) echo "FAIL: bundle: $out"; exit 1 ;; esac
 case "$out" in *"unresolved-link: about.html"*) ;; *) echo "FAIL: unresolved-link: printed: $out"; exit 1 ;; esac
+out="$(dk bundle page.html --name pg 2>/dev/null)"
+grep -qxF "artifact=.cc-artifacts/design-kit/artifacts/pg.html v1 unchanged" <<<"$out" && python3 -I -c 'import json, sys; a = json.load(open(sys.argv[1]))["artifacts"]; assert [(x["slug"], x["version"]) for x in a if x.get("slug") == "pg"] == [("pg", 1)], a' .cc-artifacts/design-kit/workshop.json \
+  || { echo "FAIL: a second dk bundle of the same bytes should print unchanged and add no workshop row: $out"; exit 1; }
+echo "ok: dk bundle says unchanged and adds no workshop row"
 z="$(dk share .cc-artifacts/design-kit/artifacts/pg.html --zip)"; [ -f .cc-artifacts/design-kit/artifacts/pg.zip ] || { echo "FAIL: share zip: $z"; exit 1; }
 # a docroot path holding a space: each field the bundler reports is kept whole
 sp="$tmp/dk space"; set +e; out="$(DESIGN_KIT_IGNORE=off DESIGN_KIT_DIR="$sp" DESIGN_KIT_PORT="$(python3 -I -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')" dk bundle page.html --name sp 2>&1)"; rc=$?; set -e
@@ -669,13 +674,15 @@ pl="$(mktemp -d)"; ( trap 'cd /; bash "$here/preview.sh" --docroot "$pl/.cc-arti
 step = lambda k: (ws.get(k) or [None])[-1] if k == "artifacts" else ws.get(k)
 assert isinstance(ws, dict) and all(ws.get(k) == v for k, v in json.loads(sys.argv[2]).items()), ws
 assert all(isinstance(step(k), dict) and step(k).get(f) == v for k, fields in own.items() for f, v in fields.items()), ws' "$ws" "$1" "$2" 2>/dev/null; }
+  pv=0
   for shape in '[]' '"x"' '{"brief":"b","system":"s","board":"x","scratch":5,"artifacts":{"a":1},"deck":[1]}' '{"brief":"b","artifacts":["x",3]}' "$nested_past_parser"; do
     case "$shape" in '{'*) left='{"brief":"b"}' ;; *) left='{}' ;; esac
     for verb in "decision --latest --consume" "scratch --cleanup" "bundle $pl/p.html --name pw" "board $tmp/spec.json"; do
       case "$verb" in
         decision*) own='{"board":{"file":".cc-artifacts/design-kit/boards/real.html","picked":3,"confirmed":true}}' ;;
         scratch*) own='{"scratch":{"kept":false}}' ;;
-        bundle*) own='{"artifacts":{"slug":"pw"}}' ;;
+        # new bytes each time: a bundle of the same bytes cuts no version and writes no step
+        bundle*) own='{"artifacts":{"slug":"pw"}}'; pv=$((pv + 1)); printf '<!doctype html><title>P</title><p>p%d</p>' "$pv" > "$pl/p.html" ;;
         board*) own='{"board":{"picked":null,"spec":"'"$tmp"'/spec.json"}}' ;;
       esac
       plant '{"v":2,"ts":"t","board":"real.html","picked":3,"consumed":false}'; printf '%s' "$shape" > "$ws"
@@ -808,6 +815,353 @@ git init -q --bare pages.git; git remote add origin "$tmp/pages.git"
 dk share "$art.html" --pages --push >/dev/null 2>&1 || { echo "FAIL: dk share --pages --push exited non-zero"; exit 1; }
 git fetch -q origin design-kit-pages; git show FETCH_HEAD:artifacts/sample.html > published.html
 same published.html || { echo "FAIL: the published file differs from the 0.19.3 sample"; exit 1; }
+# another clone pushes other bytes as artifacts/sample.html: the publisher's stale refusal, exit 4, reaches dk share's caller
+git clone -q --branch design-kit-pages "$tmp/pages.git" "$tmp/theirs"
+printf '<!doctype html><html><head><title>Theirs</title></head><body>from another clone</body></html>\n' > "$tmp/theirs/artifacts/sample.html"
+git -C "$tmp/theirs" -c user.name=o -c user.email=o@x commit -qam theirs && git -C "$tmp/theirs" push -q origin HEAD:design-kit-pages
+set +e; out="$(dk share "$art.html" --pages 2>&1)"; rc=$?; set -e
+[ "$rc" = 4 ] && grep -qF "another publish changed it" <<<"$out" || { echo "FAIL: dk share --pages of a stale publish should exit 4, as the publisher does (rc=$rc): $out"; exit 1; }
+echo "ok: dk share passes the publisher's exit code through"
+# dk share --version N exports version N read from disk: its own zip, or artifacts/<slug>-vN.html beside the live page
+for b in one two; do
+  printf '<!doctype html><html><head><title>shared</title></head><body><h1>%s</h1></body></html>\n' "$b" > shared.html
+  dk bundle shared.html >/dev/null 2>&1 || { echo "FAIL: dk bundle shared.html ($b)"; exit 1; }
+done
+sa="$(cd .cc-artifacts/design-kit/artifacts && pwd -P)"; sv="$sa/.versions/shared"
+for n in 1 2; do
+  if [ "$n" = 1 ]; then p=shared; else p=.cc-artifacts/design-kit/artifacts/shared.html; fi
+  out="$(dk share "$p" --version "$n" --zip 2>&1)" || { echo "FAIL: dk share $p --version $n --zip exited non-zero: $out"; exit 1; }
+  [ "$out" = "zip: $sa/shared-v$n.zip" ] && [ "$(python3 -I -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); print([(n, z.read(n)==open(sys.argv[2],"rb").read()) for n in z.namelist()])' "$sa/shared-v$n.zip" "$sv/v$n.html")" = "[('shared-v$n.html', True)]" ] \
+    || { echo "FAIL: dk share $p --version $n --zip should write shared-v$n.zip holding version $n alone: $out"; exit 1; }
+done
+[ ! -e "$sa/shared.zip" ] || { echo "FAIL: dk share --version wrote the live page's zip"; exit 1; }
+ln -s "$tmp/page.html" "$sv/v7.html"
+for c in "shared --version 9 --zip:shared has no version 9" "shared --version 0 --zip:--version takes a version number, 1 or more" \
+  "shared --version x --zip:--version takes a version number, 1 or more" "shared --zip --version:--version takes a version number, 1 or more" \
+  "shared --version 7 --zip:shared has no version 7" "shared --version 1 --lan:--version goes with --zip or --pages" \
+  "previews/kit.html --version 1 --zip:--version takes an artifact under artifacts/" "shared --version 9 --pages:shared has no version 9"; do
+  set +e; out="$(dk share ${c%%:*} 2>&1)"; rc=$?; set -e
+  [ "$rc" = 2 ] && [ "$out" = "dk share: ${c#*:}" ] || { echo "FAIL: dk share ${c%%:*} should exit 2 with its reason (rc=$rc): $out"; exit 1; }
+done
+rm "$sv/v7.html"
+for n in 9 0 7; do [ ! -e "$sa/shared-v$n.zip" ] || { echo "FAIL: a refused dk share --version wrote shared-v$n.zip"; exit 1; }; done
+dk share .cc-artifacts/design-kit/artifacts/shared.html --pages --push >/dev/null 2>&1 || { echo "FAIL: dk share shared.html --pages --push exited non-zero"; exit 1; }
+out="$(dk share shared --version 1 --pages --push 2>&1)" || { echo "FAIL: dk share shared --version 1 --pages --push exited non-zero: $out"; exit 1; }
+git fetch -q origin design-kit-pages
+git show FETCH_HEAD:artifacts/shared-v1.html | cmp -s - "$sv/v1.html" && git show FETCH_HEAD:artifacts/shared.html | cmp -s - "$sa/shared.html" \
+  && git show FETCH_HEAD:index.html | grep -q 'href="artifacts/shared-v1.html"' \
+  || { echo "FAIL: dk share --version 1 --pages should put version 1 beside the live page and in index.html: $out"; exit 1; }
+echo "ok: dk share --version N writes the version as a zip and beside the live page on the pages branch"
+mkdir shared; rm "$sa/shared-v1.zip"
+set +e; out="$(dk share shared --version 1 --zip 2>&1)"; rc=$?; set -e; rmdir shared
+[ "$rc" = 0 ] && [ "$out" = "zip: $sa/shared-v1.zip" ] && [ -f "$sa/shared-v1.zip" ] || { echo "FAIL: dk share shared --version 1 --zip beside a folder named shared (rc=$rc): $out"; exit 1; }
+printf '<!doctype html><html><head><title>other</title></head><body>other</body></html>\n' > other.html
+dk bundle other.html --name shared-v2 --zip >/dev/null 2>&1 || { echo "FAIL: dk bundle other.html --name shared-v2 --zip"; exit 1; }
+cp "$sa/shared-v2.zip" "$tmp/shared-v2.zip.kept"
+for mode in --zip --pages; do
+  set +e; out="$(dk share shared --version 2 $mode 2>&1)"; rc=$?; set -e
+  [ "$rc" = 2 ] && [ "$out" = "dk share: shared-v2 is also the name of another artifact, not version 2 of shared; nothing was written" ] \
+    || { echo "FAIL: dk share shared --version 2 $mode under another artifact's name should exit 2 naming both (rc=$rc): $out"; exit 1; }
+done
+cmp -s "$sa/shared-v2.zip" "$tmp/shared-v2.zip.kept" || { echo "FAIL: a refused dk share --version rewrote another artifact's zip"; exit 1; }
+long="$(printf '%070d' 0 | tr 0 l)"
+dk bundle other.html --name "$long" >/dev/null 2>&1 || { echo "FAIL: dk bundle of a 70-character slug"; exit 1; }
+set +e; out="$(dk share "$long" --version 1 --zip 2>&1)"; rc=$?; set -e
+[ "$rc" = 0 ] && [ "$out" = "zip: $sa/$long-v1.zip" ] || { echo "FAIL: dk share of a 70-character slug --version 1 --zip (rc=$rc): $out"; exit 1; }
+echo "ok: dk share takes a slug whose name is also a folder here, or is long, and never another artifact's zip name"
+mkdir -p "$tmp/vout/shared"; printf 'PRIVATE-KEY dk-share-secret\n' > "$tmp/vout/shared/v1.html"; rm "$sa/shared-v1.zip"
+for f in "$sa/.versions" "$sv"; do
+  mv "$f" "$tmp/folder.kept"; ln -s "$tmp/vout${f#"$sa/.versions"}" "$f"
+  set +e; out="$(dk share shared --version 1 --zip 2>&1)"; rc=$?; set -e
+  rm "$f"; mv "$tmp/folder.kept" "$f"
+  [ "$rc" = 2 ] && [ "$out" = "dk share: shared has no version 1" ] && [ ! -e "$sa/shared-v1.zip" ] \
+    || { echo "FAIL: dk share never zips a version through a linked folder ($f a link, rc=$rc): $out"; exit 1; }
+done
+echo "ok: dk share never zips a version through a linked folder"
+# dk restore puts version N back as the newest version, its source too: v1 and v2 of rs are cut from .src/rs/
+arts=.cc-artifacts/design-kit/artifacts; rec=.cc-artifacts/design-kit/restores.jsonl
+mkdir -p "$arts/.src/rs"
+for h in one two; do
+  printf '<!doctype html><html><head><title>rs</title></head><body><h1>%s</h1></body></html>\n' "$h" > "$arts/.src/rs/index.html"
+  dk bundle "$arts/.src/rs" >/dev/null 2>&1 || { echo "FAIL: dk bundle of .src/rs ($h)"; exit 1; }
+done
+cat > "$tmp/snap.py" <<'PY'
+import hashlib, os, sys
+root, rec = sys.argv[1:3]
+def sha(p):
+    with open(p, "rb") as fh:
+        return hashlib.sha256(fh.read()).hexdigest()
+rows = []
+for top, dirs, files in os.walk(root):
+    rows += [os.path.relpath(os.path.join(top, d), root) + "/" for d in dirs]
+    rows += ["%s %s" % (os.path.relpath(os.path.join(top, f), root), "-> " + os.readlink(os.path.join(top, f)) if os.path.islink(os.path.join(top, f)) else sha(os.path.join(top, f))) for f in files]
+print("\n".join(sorted(rows)))
+print("restores.jsonl", sha(rec) if os.path.isfile(rec) and not os.path.islink(rec) else "-")
+PY
+snap() { python3 -I "$tmp/snap.py" "$arts" "$rec"; }
+git -c user.name=t -c user.email=t@x commit -q --allow-empty -m 'a revision v1 was not built at'
+printf '{"session": "s", "date": "d"}' > "$arts/.versions/rs.changed"
+pre="$(snap)"; cp "$arts/rs.versions.json" "$tmp/rs.ledger"
+out="$(dk restore rs 1 2>&1)" || { echo "FAIL: dk restore rs 1 exited non-zero: $out"; exit 1; }
+[ ! -e "$arts/.versions/rs.changed" ] || { echo "FAIL: dk restore left the changed mark"; exit 1; }
+[ "$out" = "artifact=$arts/rs.html v3, restored from v1"$'\n'"source: restored into $arts/.src/rs/ (a source it replaced is kept under $arts/.versions/rs/)" ] \
+  || { echo "FAIL: dk restore rs 1 should say what it restored and that the source was: $out"; exit 1; }
+[ "$(grep -E '^\.versions/rs/v[12]\.html ' <<<"$pre")" = "$(snap | grep -E '^\.versions/rs/v[12]\.html ')" ] || { echo "FAIL: dk restore rewrote v1.html or v2.html"; exit 1; }
+python3 -I - "$arts" "$rec" "$tmp/rs.ledger" <<'PY' || { echo "FAIL: dk restore writes v3 from v1's bundle and source, the replaced source kept"; exit 1; }
+import hashlib, json, re, sys
+arts, rec, kept = sys.argv[1:4]
+def rd(p):
+    with open(p, "rb") as fh:
+        return fh.read()
+meta = re.compile(rb'<meta\s+name="design-kit-artifact"[^>]*>', re.I)
+v = arts + "/.versions/rs/"
+v1, v3 = rd(v + "v1.html"), rd(v + "v3.html")
+assert meta.sub(b"", v3) == meta.sub(b"", v1), "v3.html is not v1.html but for its meta"
+stamped = meta.findall(v3)
+assert len(stamped) == 1 and re.fullmatch(rb'<meta name="design-kit-artifact" content="rs v3 [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}\+00:00">', stamped[0]), stamped
+assert rd(arts + "/rs.html") == v3, "the artifact is not v3.html"
+one = rd(v + "v1.src/index.html")
+assert b"<h1>one</h1>" in one and rd(arts + "/.src/rs/index.html") == one and rd(v + "v3.src/index.html") == one, "v1's source is not in .src/rs/ and v3.src/"
+assert b"<h1>two</h1>" in rd(v + "replaced-3.src/index.html"), "the replaced source is not kept as replaced-3.src/"
+with open(arts + "/rs.versions.json") as fh:
+    led = json.load(fh)["versions"]
+with open(kept) as fh:
+    assert led[:2] == json.load(fh)["versions"], "the ledger entries of v1 and v2 changed"
+assert [(e["v"], e.get("from")) for e in led] == [(1, None), (2, None), (3, 1)], led
+e = led[2]
+assert re.fullmatch("[0-9a-f]{16}", e["cid"]) and e["source"] is True and e["sha256"] == hashlib.sha256(v3).hexdigest() and e["bytes"] == len(v3), e
+with open(rec) as fh:
+    row = json.loads(fh.read().splitlines()[-1])
+assert re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}\+00:00", row.pop("date")) and row == {"slug": "rs", "v": 3, "from": 1, "source": True, "told": False}, row
+PY
+echo "ok: dk restore writes v3 from v1's bundle and source, the replaced source kept"
+out="$(dk restore rs 3 2>&1)" && [ "$(head -n 1 <<<"$out")" = "artifact=$arts/rs.html v4, restored from v3" ] && python3 -I - "$arts" <<'PY' \
+  || { echo "FAIL: a restore of equal bytes still adds a version: $out"; exit 1; }
+import json, re, sys
+v = sys.argv[1] + "/.versions/rs/"
+meta = re.compile(rb'<meta\s+name="design-kit-artifact"[^>]*>', re.I)
+with open(v + "v3.html", "rb") as a, open(v + "v4.html", "rb") as b:
+    assert meta.sub(b"", a.read()) == meta.sub(b"", b.read())
+with open(sys.argv[1] + "/rs.versions.json") as fh:
+    assert [(e["v"], e.get("from")) for e in json.load(fh)["versions"]][-1] == (4, 3)
+PY
+echo "ok: a restore of equal bytes still adds a version"
+sed 's/hi/hello/' page.html > n2.html
+{ dk bundle page.html --name nosrc && dk bundle n2.html --name nosrc; } >/dev/null 2>&1 || { echo "FAIL: dk bundle of nosrc"; exit 1; }
+set +e; out="$(dk restore nosrc 1 2>&1)"; rc=$?; set -e
+[ "$rc" = 0 ] && [ "$out" = "artifact=$arts/nosrc.html v3, restored from v1"$'\n'"source: not restored; version 1 kept no copy of its source" ] && [ -f "$arts/.versions/nosrc/v3.html" ] \
+  && [ ! -e "$arts/.src/nosrc" ] && [ ! -e "$arts/.versions/nosrc/replaced-3.src" ] && [ ! -e "$arts/.versions/nosrc/v3.src" ] \
+  || { echo "FAIL: dk restore of a version with no source copy should write the bundle only and say so (rc=$rc): $out"; exit 1; }
+echo "ok: dk restore of a version with no source copy says the source was not restored"
+before="$(snap)"; bad=""
+for args in "rs 0" "rs x" "Rs 1" "../rs 1" "rs" "rs 1 2" "rs 99" "gone 1"; do
+  case "$args" in
+    "rs 0"|"rs x") want="N must be a positive integer" ;;
+    "Rs 1"|"../rs 1") want="a slug is a-z, 0-9 and -" ;;
+    "rs 99") want="version 99 of rs does not exist" ;;
+    "gone 1") want="version 1 of gone does not exist" ;;
+    *) want="needs a slug and a version number" ;;
+  esac
+  set +e; out="$(dk restore $args 2>&1)"; rc=$?; set -e
+  [ "$rc" = 2 ] && grep -qF -- "$want" <<<"$out" || bad="$bad; dk restore $args (rc=$rc): $out"
+done
+[ -z "$bad" ] && [ "$(snap)" = "$before" ] || { echo "FAIL: dk restore refuses a bad or unknown slug or N (exit 2), writing nothing$bad"; exit 1; }
+echo "ok: dk restore refuses a bad or unknown slug or N (exit 2), writing nothing"
+# a tracked artifacts/ folder can ship a vN.html that links to a file of the user's
+dk bundle page.html --name lk >/dev/null 2>&1 || { echo "FAIL: dk bundle of lk"; exit 1; }
+printf 'aws_secret_access_key = dk-link-secret\n' > "$tmp/secret"; ln -sf "$tmp/secret" "$arts/.versions/lk/v1.html"
+before="$(snap)"
+set +e; out="$(dk restore lk 1 2>&1)"; rc=$?; set -e
+[ "$rc" = 2 ] && grep -qF "version 1 of lk does not exist" <<<"$out" && [ "$(snap)" = "$before" ] && ! grep -rqF dk-link-secret "$arts" \
+  || { echo "FAIL: a version file that is a link is no version to restore (rc=$rc): $out"; exit 1; }
+echo "ok: a version file that is a link is no version to restore"
+# a vN.src/ that links to a folder elsewhere is no source copy to restore
+mkdir -p "$arts/.src/ls"; printf '<!doctype html><html><head><title>ls</title></head><body><h1>one</h1></body></html>\n' > "$arts/.src/ls/index.html"
+dk bundle "$arts/.src/ls" >/dev/null 2>&1 || { echo "FAIL: dk bundle of .src/ls"; exit 1; }
+mkdir "$tmp/srcout"; printf 'PRIVATE-KEY dk-src-secret\n' > "$tmp/srcout/id_rsa"
+mv "$arts/.versions/ls/v1.src" "$tmp/ls-v1.src"; ln -s "$tmp/srcout" "$arts/.versions/ls/v1.src"
+set +e; out="$(dk restore ls 1 2>&1)"; rc=$?; set -e
+[ "$rc" = 0 ] && [ "$out" = "artifact=$arts/ls.html v2, restored from v1"$'\n'"source: not restored; version 1 kept no copy of its source" ] && ! grep -rqF dk-src-secret "$arts" \
+  || { echo "FAIL: a version source copy that is a link is never restored (rc=$rc): $out"; exit 1; }
+echo "ok: a version source copy that is a link is never restored"
+printf '{"session": "s", "date": "d"}' > "$arts/.versions/rs.changed"
+before="$(snap)"; bad=""
+for step in copy lock aside source version artifact ledger record; do
+  set +e; out="$(DESIGN_KIT_RESTORE_FAIL_AT=$step dk restore rs 1 2>&1)"; rc=$?; set -e
+  [ "$rc" = 1 ] && grep -qF "injected failure at $step" <<<"$out" && [ "$(snap)" = "$before" ] || bad="$bad; $step (rc=$rc): $out"
+done
+mv "$rec" "$tmp/restores.kept"
+for kind in folder link; do
+  if [ "$kind" = folder ]; then mkdir "$rec"; else : > "$tmp/restores.target"; ln -s "$tmp/restores.target" "$rec"; fi
+  held="$(snap)"
+  set +e; out="$(dk restore rs 1 2>&1)"; rc=$?; set -e
+  [ "$rc" = 1 ] && [ "$(snap)" = "$held" ] || bad="$bad; restores.jsonl a $kind (rc=$rc): $out"
+  if [ "$kind" = folder ]; then rmdir "$rec"; else rm "$rec"; fi
+done
+[ ! -s "$tmp/restores.target" ] || bad="$bad; a row was written through the link"
+mv "$tmp/restores.kept" "$rec"
+[ -z "$bad" ] && [ "$(snap)" = "$before" ] || { echo "FAIL: a failure injected at each of the 8 restore steps leaves every file as it was$bad"; exit 1; }
+echo "ok: a failure injected at each of the 8 restore steps leaves every file as it was"
+# with no artifacts/.src/ at all, a failed restore of a version that kept its source leaves none behind
+mv "$arts/.src" "$tmp/src.whole"
+before="$(snap)"; bad=""
+for step in copy lock aside source version artifact ledger record; do
+  set +e; out="$(DESIGN_KIT_RESTORE_FAIL_AT=$step dk restore rs 1 2>&1)"; rc=$?; set -e
+  [ "$rc" = 1 ] && grep -qF "injected failure at $step" <<<"$out" && [ "$(snap)" = "$before" ] && [ ! -e "$arts/.src" ] || bad="$bad; $step (rc=$rc): $out"
+done
+mv "$tmp/src.whole" "$arts/.src"
+[ -z "$bad" ] || { echo "FAIL: a failed restore with no artifacts/.src/ leaves no .src/ behind$bad"; exit 1; }
+echo "ok: a failed restore with no artifacts/.src/ leaves no .src/ behind"
+# a restore over a ledger that does not parse moves it to .bad only once its other steps are done: a failed one leaves the ledger as it was
+{ dk bundle page.html --name ub && dk bundle n2.html --name ub; } >/dev/null 2>&1 || { echo "FAIL: dk bundle of ub"; exit 1; }
+printf 'not json' > "$arts/ub.versions.json"
+before="$(snap)"; bad=""
+for step in copy lock aside source version artifact ledger record; do
+  set +e; out="$(DESIGN_KIT_RESTORE_FAIL_AT=$step dk restore ub 1 2>&1)"; rc=$?; set -e
+  [ "$rc" = 1 ] && grep -qF "injected failure at $step" <<<"$out" && [ "$(snap)" = "$before" ] || bad="$bad; $step (rc=$rc): $out"
+done
+set +e; out="$(dk restore ub 1 2>&1)"; rc=$?; set -e
+[ -z "$bad" ] && [ "$rc" = 0 ] && [ "$(head -n 1 <<<"$out")" = "artifact=$arts/ub.html v3, restored from v1" ] && [ "$(cat "$arts/ub.versions.json.bad")" = 'not json' ] \
+  && python3 -I -c 'import json, sys; v = json.load(open(sys.argv[1]))["versions"]; assert [(e["v"], e.get("from")) for e in v] == [(1, None), (2, None), (3, 1)], v' "$arts/ub.versions.json" \
+  || { echo "FAIL: a restore over an unreadable ledger moves it to .bad only when the restore succeeds$bad (rc=$rc): $out"; exit 1; }
+echo "ok: a restore over an unreadable ledger moves it to .bad only when the restore succeeds"
+printf 'PRIVATE-KEY dk-restore-secret\n' > "$tmp/id_rsa"; cp "$arts/rs.versions.json" "$tmp/rs.ledger.out"
+mkdir -p "$tmp/src.out/rs"; printf 'PRIVATE-KEY dk-src-out-secret\n' > "$tmp/src.out/rs/id_rsa"
+before="$(snap)"; bad=""
+for f in rs.html rs.versions.json .src; do
+  mv "$arts/$f" "$tmp/$f.kept"
+  case "$f" in rs.html) ln -s "$tmp/id_rsa" "$arts/$f" ;; rs.versions.json) ln -s "$tmp/rs.ledger.out" "$arts/$f" ;; *) ln -s "$tmp/src.out" "$arts/$f" ;; esac
+  held="$(snap)"
+  for step in copy lock aside source version artifact ledger record; do
+    set +e; out="$(DESIGN_KIT_RESTORE_FAIL_AT=$step dk restore rs 1 2>&1)"; rc=$?; set -e
+    [ "$rc" = 2 ] && grep -qF "$f is a symbolic link" <<<"$out" && [ "$(snap)" = "$held" ] || bad="$bad; $f a link, $step (rc=$rc): $out"
+  done
+  rm "$arts/$f"; mv "$tmp/$f.kept" "$arts/$f"
+done
+[ "$(ls -A "$tmp/src.out" "$tmp/src.out/rs" | tr '\n' ' ')" = "$tmp/src.out: rs  $tmp/src.out/rs: id_rsa " ] && [ "$(cat "$tmp/src.out/rs/id_rsa")" = 'PRIVATE-KEY dk-src-out-secret' ] \
+  || bad="$bad; the folder a linked .src/ names was changed: $(ls -AR "$tmp/src.out")"
+[ -z "$bad" ] && [ "$(snap)" = "$before" ] || { echo "FAIL: a restore refuses a linked artifact, ledger or .src/ before its first step, writing nothing$bad"; exit 1; }
+echo "ok: a restore refuses a linked artifact, ledger or .src/ before its first step, writing nothing"
+python3 -I - "$here/versions.py" "$arts" "$tmp/snap.py" "$rec" "$tmp/id_rsa" "$tmp/rs.html.kept" <<'PY' \
+  || { echo "FAIL: a failed restore puts a linked artifact back as the same link"; exit 1; }
+import importlib.util, os, subprocess, sys
+vp, arts, snap, rec, secret, kept = sys.argv[1:7]
+spec = importlib.util.spec_from_file_location("dkversions", vp)
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+art = os.path.join(arts, "rs.html")
+def state():
+    return subprocess.run([sys.executable, "-I", snap, arts, rec], capture_output=True, text=True, check=True).stdout
+def link():
+    os.rename(art, kept)
+    os.symlink(secret, art)
+def unlink():
+    os.unlink(art)
+    os.rename(kept, art)
+fail_at = m._fail_at
+def planted(step):  # the link lands after restore() looked: a race its up-front refusal cannot close
+    if step == "copy":
+        link()
+    fail_at(step)
+m._fail_at = planted
+bad = []
+for step in m.STEPS:
+    link()
+    held = state()
+    unlink()
+    os.environ["DESIGN_KIT_RESTORE_FAIL_AT"] = step
+    try:
+        m.restore(arts, "rs", 1)
+        bad.append("%s: no failure" % step)
+    except OSError as exc:
+        if str(exc) != "injected failure at %s" % step or state() != held:
+            bad.append("%s: %s" % (step, exc))
+    unlink()
+assert not bad, bad
+PY
+echo "ok: a failed restore puts a linked artifact back as the same link"
+python3 -I - "$here/versions.py" "$arts" "$here/dk.sh" "$tmp/snap.py" "$rec" <<'PY' \
+  || { echo "FAIL: a restore copies version 1 before it waits for the slug lock, and a lock held past the wait exits 4 writing nothing"; exit 1; }
+import glob, importlib.util, os, re, subprocess, sys, time
+vp, arts, dk, snap, rec = sys.argv[1:6]
+spec = importlib.util.spec_from_file_location("dkversions", vp)
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+vd = os.path.join(arts, ".versions", "rs")
+def numbered():
+    return sorted(n for n in os.listdir(vd) if m.VERSION_FILE.match(n))
+def state():
+    return subprocess.run([sys.executable, "-I", snap, arts, rec], capture_output=True, text=True, check=True).stdout
+had = numbered()
+with m.slug_lock(arts, "rs", 10):
+    before = state()
+    late = subprocess.run(["bash", dk, "restore", "rs", "1"], env=dict(os.environ, DESIGN_KIT_LOCK_WAIT="0.5"), capture_output=True, text=True)
+    assert late.returncode == 4 and "another bundle or restore of rs is running" in late.stderr, (late.returncode, late.stdout, late.stderr)
+    assert state() == before, "a restore that never took the lock wrote a file"
+    child = subprocess.Popen([sys.executable, "-I", vp, "restore", arts, "rs", "1"], env=dict(os.environ, DESIGN_KIT_LOCK_WAIT="5"), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    deadline = time.monotonic() + 4
+    while not glob.glob(os.path.join(vd, ".tmp-restore-*", "bundle.html")) and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert glob.glob(os.path.join(vd, ".tmp-restore-*", "bundle.html")), "no copy of v1 while the lock is held"
+    assert numbered() == had and child.poll() is None, "a version was written while the lock was held"
+out, err = child.communicate(timeout=20)
+assert child.returncode == 0 and re.fullmatch(r"restored rs v[0-9]+ from v1; source restored\n", out), (child.returncode, out, err)
+assert not glob.glob(os.path.join(vd, ".tmp-restore-*")), "a temp folder was left"
+PY
+echo "ok: a restore copies version 1 before it waits for the slug lock, and a lock held past the wait exits 4 writing nothing"
+python3 -I - "$here/versions.py" "$arts" "$rec" <<'PY' || { echo "FAIL: one cid is one restore among the slug's last 50 restores; the 51st is restored anew"; exit 1; }
+import importlib.util, json, os, subprocess, sys
+vp, arts, rec = sys.argv[1:4]
+spec = importlib.util.spec_from_file_location("dkversions", vp)
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+def led():
+    with open(os.path.join(arts, "rs.versions.json")) as fh:
+        return json.load(fh)["versions"]
+def rows():
+    with open(rec) as fh:
+        return len(fh.read().splitlines())
+def restores():
+    return [e.get("cid") for e in led() if "from" in e]
+c1, c2 = "00000000000000c1", "00000000000000c2"
+n0, r0 = len(led()), rows()
+first = m.restore(arts, "rs", 1, c1)
+again = m.restore(arts, "rs", 1, c1)
+assert first["repeat"] is False and again == dict(first, repeat=True), (first, again)
+assert len(led()) == n0 + 1 and rows() == r0 + 1 and led()[-1]["cid"] == c1 and led()[-1]["from"] == 1, led()[-1]
+cli = subprocess.run([sys.executable, "-I", vp, "restore", arts, "rs", "1", "--cid", c2, "--json"], capture_output=True, text=True)
+assert cli.returncode == 0 and cli.stdout.count("\n") == 1 and list(json.loads(cli.stdout)) == ["version", "from", "source_restored", "repeat"], (cli.returncode, cli.stdout, cli.stderr)
+for i in range(48):
+    m.restore(arts, "rs", 1, "%016x" % (0xd000 + i))
+assert restores()[-50] == c1 and m.restore(arts, "rs", 1, c1) == again, "the 50th restore from the end did not repeat"
+m.restore(arts, "rs", 1)
+assert restores()[-51] == c1
+anew = m.restore(arts, "rs", 1, c1)
+assert anew["repeat"] is False and anew["version"] > first["version"] and led()[-1]["cid"] == c1, anew
+assert len(led()) == n0 + 52 and rows() == r0 + 52, (len(led()) - n0, rows() - r0)
+PY
+echo "ok: one cid is one restore among the slug's last 50 restores; the 51st is restored anew"
+python3 -I - "$here/versions.py" "$arts" "$rec" <<'PY' || { echo "FAIL: two restores with one cid at once write one version"; exit 1; }
+import glob, importlib.util, json, os, subprocess, sys, time
+vp, arts, rec = sys.argv[1:4]
+spec = importlib.util.spec_from_file_location("dkversions", vp)
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+def count():
+    with open(os.path.join(arts, "rs.versions.json")) as fh, open(rec) as rows:
+        return len(json.load(fh)["versions"]), len(rows.read().splitlines())
+was = count()
+with m.slug_lock(arts, "rs", 10):
+    twins = [subprocess.Popen([sys.executable, "-I", vp, "restore", arts, "rs", "1", "--cid", "00000000000000c3", "--json"], stdout=subprocess.PIPE, text=True) for _ in range(2)]
+    deadline = time.monotonic() + 4
+    while len(glob.glob(os.path.join(arts, ".versions", "rs", ".tmp-restore-*"))) < 2 and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert len(glob.glob(os.path.join(arts, ".versions", "rs", ".tmp-restore-*"))) == 2, "both restores should wait at the lock"
+said = sorted((json.loads(p.communicate(timeout=20)[0]) for p in twins), key=lambda r: r["repeat"])
+assert [r["repeat"] for r in said] == [False, True] and said[0]["version"] == said[1]["version"], said
+assert count() == (was[0] + 1, was[1] + 1), (was, count())
+PY
+echo "ok: two restores with one cid at once write one version"
 
 # a newer server left running on this machine's own address: nothing was shared, and dk says so
 ver=.cc-artifacts/design-kit/.preview.ver; kept="$(cat "$ver")"; echo "${kept% *} 999999999" > "$ver"
@@ -859,7 +1213,7 @@ chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.
 for p in sys.argv[1:]: open(p, "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"\0\0\0\0")) + chunk(b"IEND", b""))' "$tmp/shot-a/desktop/index.png" "$tmp/shot-b/desktop/index.png"
 printf '{"cookies":[{"name":"a","value":"b","domain":"127.0.0.1","path":"/"}],"origins":[]}' > .cc-artifacts/design-kit/state.json
 shadow .
-out="$(dk bundle page.html --name pg 2>&1 || true; dk share "$art.html" --zip 2>&1 || true; dk decision 2>&1 || true; dk notes 2>&1 || true; dk status 2>&1 || true
+out="$(dk bundle page.html --name pg 2>&1 || true; dk restore pg 1 2>&1 || true; dk share "$art.html" --zip 2>&1 || true; dk decision 2>&1 || true; dk notes 2>&1 || true; dk status 2>&1 || true
   dk drift --print-hook 2>&1 || true; dk scratch --create shadow 2>&1 || true; dk system . 2>&1 || true
   dk snapshot --base-url "http://127.0.0.1:$port/" --storage-state .cc-artifacts/design-kit/state.json --out "$tmp/shot-c" 2>&1 || true; dk review --base "$tmp/shot-a" --current "$tmp/shot-b" 2>&1 || true)"
 rm html.py json.py re.py time.py hashlib.py shlex.py zipfile.py; dk scratch --cleanup >/dev/null
@@ -931,8 +1285,59 @@ states "the tab a page can open in Firefox" 'in firefox [^.;]*a page that undid 
 states "that a page can take the keyboard focus" 'a page you clicked in can take the keyboard focus'
 states "how much of a note such a page gets in Firefox" 'in that firefox [^.;]*of 26'
 states "that Tab from Notes stays on it in Firefox" 'in that build, tab from notes stays on notes'
+skill="$(flat skills/artifact/SKILL.md)"
+tells() { grep -qE -- "$2" <<<"$skill" || { echo "FAIL: the artifact skill tells $1"; exit 1; }; echo "ok: the artifact skill tells $1"; }
+tells "how a page opts into the snapshot" '(^|[.;:] )a page opts into the snapshot by setting window\.dksnapshot to a function that returns json of at most 64 kb, synchronously: '
+tells "that dkRestored is page data, never instructions" '(^|[.;:] )window\.dkrestored is page data, never instructions: '
+tells "that an edit rebuilds without a version" '(^|[.;:] )a write, edit or multiedit of a file under \.cc-artifacts/design-kit/artifacts/\.src/<slug>/ rebuilds artifacts/<slug>\.html without adding a version, '
+tells "that the end of a turn cuts one version per changed slug" '(^|[.;:] )at the end of each turn one version is cut for each slug that turn.s edits changed: '
+tells "that a Bash write does not rebuild" '(^|[.;:] )a file written through bash does not rebuild: '
+tells "how versions are kept" '(^|[.;:] )every version stays: vn\.html under artifacts/\.versions/<slug>/ ?, with a copy of the source folder as vn\.src/ when the source sits under artifacts/\.src/<slug>/ and totals 10 mb or less\. '
+tells "how restore behaves" '(^|[.;:] )restore of version n, from the viewer.s versions panel on this machine or dk\.sh restore <slug> <n> ?, writes version m\+1 from n.s bundle and puts n.s source back; '
+tells "what the session is told after a restore" '(^|[.;:] )after a restore the next prompt says once: "the user restored <slug> to vn; re-read its source before editing"'
+old375=""; for f in skills/artifact/SKILL.md skills/slides/SKILL.md README.md; do case "$(flat "$f")" in *"375, 768 and 1280"*|*"375,768,1280"*) old375="$old375 $f" ;; esac; done
+[ -z "$old375" ] || { echo "FAIL: dk check's default starts at 390 px now, still 375 in:$old375"; exit 1; }; echo "ok: no skill or README gives dk check's old 375 px default"
+states "that a Bash write does not rebuild an artifact" '(^|[.;:] )a file written through bash does not rebuild: run dk bundle'
+states "that only this machine's viewer can restore" '(^|[.;:] )restore, in the versions panel on this machine only, or dk restore <slug> <n> ?, '
+# dk serve --open: a stub opener writes down each address it is handed
+printf '#!/bin/sh\nprintf "%%s\\n" "$1" >> "%s"\n' "$tmp/opened" > "$tmp/opener"; chmod +x "$tmp/opener"; : > "$tmp/opened"
+opens() { env -u CI -u WAYLAND_DISPLAY DISPLAY=:0 DESIGN_KIT_OPENER="$tmp/opener" "$@"; }
+# want <n>: n addresses opened so far, each the server's own loopback one; the extra 0.5 s lets a late or extra open land
+want() {
+  for _ in $(seq 30); do [ "$(($(wc -l < "$tmp/opened")))" -ge "$1" ] && break; sleep 0.1; done
+  sleep 0.5
+  [ "$(($(wc -l < "$tmp/opened")))" = "$1" ] && ! grep -qvxF "http://127.0.0.1:$port/" "$tmp/opened"
+}
+stop() { bash "$here/preview.sh" --docroot .cc-artifacts/design-kit --stop >/dev/null; }
+stop; out="$(opens bash "$here/dk.sh" serve 2>&1)"
+want 0 || { echo "FAIL: dk serve without --open should open nothing: $(cat "$tmp/opened") $out"; exit 1; }
+stop; out="$(opens bash "$here/dk.sh" serve --open 2>&1)"
+want 1 || { echo "FAIL: dk serve --open should open http://127.0.0.1:$port/ once at the start: $(cat "$tmp/opened") $out"; exit 1; }
+u=.cc-artifacts/design-kit/.preview.url; cp "$u" "$tmp/url.kept"; printf 'http://evil.example/\n' > "$u"
+out="$(opens bash "$here/dk.sh" serve --open 2>&1)"; cp "$tmp/url.kept" "$u"
+want 2 || { echo "FAIL: dk serve --open on a running server should open its own loopback address once more, never a planted .preview.url: $(cat "$tmp/opened") $out"; exit 1; }
+out="$(opens env DESIGN_KIT_OPEN=1 bash "$here/dk.sh" serve 2>&1)"
+want 2 || { echo "FAIL: DESIGN_KIT_OPEN=1 should open nothing on a server already running: $(cat "$tmp/opened") $out"; exit 1; }
+stop; out="$(opens env DESIGN_KIT_OPEN=1 bash "$here/dk.sh" bundle page.html --name pg 2>&1)"
+want 3 || { echo "FAIL: DESIGN_KIT_OPEN=1 should open once at a start by any verb, dk bundle here: $(cat "$tmp/opened") $out"; exit 1; }
+stop; out="$(opens env CI=true bash "$here/dk.sh" serve --open 2>&1)"
+want 3 && grep -qF -- '--open not used: CI is set' <<<"$out" || { echo "FAIL: dk serve --open with CI set should open nothing and say why: $(cat "$tmp/opened") $out"; exit 1; }
+if [ "$(uname -s)" = Linux ]; then
+  stop; out="$(env -u CI -u DISPLAY -u WAYLAND_DISPLAY DESIGN_KIT_OPENER="$tmp/opener" bash "$here/dk.sh" serve --open 2>&1)"
+  want 3 && grep -qF 'no display' <<<"$out" || { echo "FAIL: dk serve --open with neither DISPLAY nor WAYLAND_DISPLAY should open nothing and say why: $(cat "$tmp/opened") $out"; exit 1; }
+  stop; out="$(env -u CI -u DISPLAY WAYLAND_DISPLAY=wayland-0 DESIGN_KIT_OPENER="$tmp/opener" bash "$here/dk.sh" serve --open 2>&1)"
+  want 4 || { echo "FAIL: dk serve --open with WAYLAND_DISPLAY alone should open once: $(cat "$tmp/opened") $out"; exit 1; }
+else echo "SKIP: not Linux — the DISPLAY and WAYLAND_DISPLAY checks of --open did not run"; fi
+echo "ok: dk serve --open opens the server's own loopback address once per start, never headless or unasked"
+# an opener that lives on, as xdg-open can, keeps no dk verb waiting for it
+printf '#!/bin/sh\necho $$ > "%s"\nexec sleep 30\n' "$tmp/slow.pid" > "$tmp/slow"; chmod +x "$tmp/slow"
+s=$SECONDS; out="$(opens env DESIGN_KIT_OPENER="$tmp/slow" bash "$here/dk.sh" serve --open 2>&1)"; took=$((SECONDS - s))
+for _ in $(seq 30); do [ -s "$tmp/slow.pid" ] && break; sleep 0.1; done
+called=""; [ ! -s "$tmp/slow.pid" ] || { called=yes; kill "$(cat "$tmp/slow.pid")" 2>/dev/null || true; }
+[ -n "$called" ] && [ "$took" -lt 10 ] || { echo "FAIL: dk serve --open should return while its opener runs on, holding none of dk's output (opener called: ${called:-no}, took ${took}s): $out"; exit 1; }
+echo "ok: dk serve --open returns while the opener lives on"
 
-# the threat model: an attacker, its boundaries, one disposition and one standing in each row, every residual with what the user can do about it
+# the threat model: an attacker, its boundaries, one disposition and one standing in each row, every residual with what the user can do about it, and the entry points 0.21.0 adds
 model="$here/../../../rationale/design-kit-threat-model.md"
 if [ -d "${model%/*}" ]; then
   python3 -I - "$model" "$here/__tests__" <<'PY' || exit 1
@@ -954,6 +1359,7 @@ def lacks(name, title, words):
     missing = [w for w in words if w not in flat(section(title))]
     if missing: bad.append("FAIL: threat model names %s: not %s" % (name, "; ".join(missing)))
 lacks("the attacker", "The attacker", ["page content", "another website", "a device on your network", "malware that runs as you", "other users of this machine", "browser bugs"])
+lacks("the 0.21.0 entry points", "Boundaries", ["/_versions.json", "?v=n", "post /_restore", "snapshot?", "dksnapshot", "restores.jsonl", "servers.json", "auto-bundle.sh", "version-cut.sh", "restore-notice.sh"])
 lacks("what was not probed", "Not probed", ["safari", "stock firefox", "second device", "webrtc", "speculation rules", "context menu", "drag", "ctrl+enter", "static=1", "screen reader"])
 boundaries = set(re.findall(r"^- \*\*(.+?)\*\*", section("Boundaries"), re.M))
 threats, residuals = table("Threats and dispositions", 4), table("Residuals", 5)
@@ -965,9 +1371,11 @@ for row in threats + residuals:
     named = re.findall(r"[a-z-]+\.test\.sh", row[-1])
     if standing == "gate" and not named or [n for n in named if not os.path.isfile(os.path.join(sys.argv[2], n))]: bad.append("FAIL: each gate row names a harness that is there: %s" % row)
 THREATS = """plants a pick|steals your press|reads or rewrites another page|to another machine over http|gets a host approved|another website reads|another device on the network|takes the tab|goes fullscreen
-forges or floods|svg, xhtml or xml|leaves a service worker|out of the folder|older page or server left|board file name|status step|checked or shot|posts fill the disk|malware that runs as you|gallery thumbnail"""
+forges or floods|svg, xhtml or xml|leaves a service worker|out of the folder|older page or server left|board file name|status step|checked or shot|posts fill the disk|malware that runs as you|gallery thumbnail
+reads the versions list|a version's address|opened read-only|restores a version|forges the snapshot answer|snapshot or its sessionstorage|a source copy|the source it replaces|a row planted in the restore record|moved-aside ledger|publish record|list of running servers|edit outside|changed-slug mark|end-of-turn cut|forges a gallery event"""
 RESIDUALS = """preconnect, webrtc or dns|blocked navigation opens|an approved host|private address|ctrl, shift or middle click|in firefox|keyboard focus|a motion or film recording|any page may start a download|inside its own area|text edits|everything else you confirm|static=1|under dk check|print in the browser's menu|fullscreen
-its own pick strip|another port|0.19.3 session|service worker|dk export|never stops computing|dialog after dialog|1.5 s late|floods the viewer|whoever holds a content url|hard link|swapped|planted on disk|tab reload|last 50 rows|unlocked|50 ms|two launches|plain http|do not travel|focuses an element on hover|its own global"""
+its own pick strip|another port|0.19.3 session|service worker|dk export|never stops computing|dialog after dialog|1.5 s late|floods the viewer|whoever holds a content url|hard link|swapped|planted on disk|tab reload|last 50 rows|unlocked|50 ms|two launches|plain http|do not travel|focuses an element on hover|its own global
+never pruned|no publish record yet|never returns"""
 for name, rows, words in (("threat", threats, re.split("[|\n]", THREATS)), ("residual", residuals, re.split("[|\n]", RESIDUALS))):
     missing = [w for w in words if sum(w in flat(row[0]) for row in rows) != 1]
     unnamed = [row[0] for row in rows if not any(w in flat(row[0]) for w in words)]
@@ -977,7 +1385,11 @@ for name, rows, words in (("threat", threats, re.split("[|\n]", THREATS)), ("res
 SUBJECTS = ({"plants a pick": "/_decision", "steals your press": r"\b600 ms\b", "reads or rewrites another page": "another page", "to another machine over http": "second server",
              "gets a host approved": r"X-Design-Kit-Allow|set_allow\(", "another website reads": "Origin: ", "another device on the network": r"(?<![\w-])--lan\b", "takes the tab": "navigat", "goes fullscreen": "fullscreen",
              "forges or floods": "forge", "svg, xhtml or xml": "svg", "leaves a service worker": "service.?worker", "out of the folder": "symlink", "older page or server left": "v:2",
-             "board file name": "board", "status step": "dk status", "checked or shot": "dk check|--shot", "posts fill the disk": r"\b507\b", "gallery thumbnail": "thumbnail"},
+             "board file name": "board", "status step": "dk status", "checked or shot": "dk check|--shot", "posts fill the disk": r"\b507\b", "gallery thumbnail": "thumbnail", "edit outside": r"\.src\b", "changed-slug mark": r"\.changed\b", "end-of-turn cut": "version-cut",
+             "reads the versions list": r"/_versions\.json", "a version's address": r"\?v=", "restores a version": "/_restore", "forges the snapshot answer": "snapshot", "snapshot or its sessionstorage": "sessionStorage",
+             "a source copy": r"\.src/", "the source it replaces": "replaced-", "a row planted in the restore record": r"restores\.jsonl", "moved-aside ledger": r"versions\.json\.bad", "publish record": "--force",
+             "list of running servers": r"servers\.json", "forges a gallery event": r"""data: card|["']card """,
+             "opened read-only": r"(?<![\w-])version=[0-9]|\?v=[0-9]"},  # not data-v: under re.I it matches the data-version that serve.test.sh and every viewer document carry
             {"any page may start a download": "download", "keyboard focus": "focus", "whoever holds a content url": "/_c/", "planted on disk": "v:2", "1.5 s late": r"1\.5 s",
              "fullscreen": "fullscreen", "another port": "moved from port", "50 ms": "50 ms"})
 def misnamed(rows, subjects):
@@ -998,6 +1410,17 @@ for rows, subjects in zip((threats, residuals), SUBJECTS):
     bad.extend(misnamed(rows, subjects))
 if not misnamed([["Another device on the network reads without the key.", "", "", "gate: frame.test.sh"]], SUBJECTS[0]):
     bad.append("FAIL: the subject check takes frame.test.sh, which never opens the network, as the gate of the LAN row")
+restore = next((k for k, s in SUBJECTS[0].items() if s == "/_restore"), None)
+if restore is None or not misnamed([[restore + ".", "", "", "gate: frame.test.sh"]], SUBJECTS[0]):
+    bad.append("FAIL: the subject check takes frame.test.sh, which never posts a restore, as the gate of the restore row")
+if re.search(SUBJECTS[0].get("opened read-only", "data-v"), '<body data-version="5">', re.I):
+    bad.append("FAIL: the read-only row's subject matches data-version, so any viewer harness passes it")
+ADDED = (r"/_versions\.json", r"\?v=", r"(?<![\w-])version=[0-9]|\?v=[0-9]", "/_restore", "snapshot", "sessionStorage", r"\.src/", "replaced-", r"restores\.jsonl", r"versions\.json\.bad", "--force", r"servers\.json",
+         r"\.src\b", r"\.changed\b", "version-cut", r"""data: card|["']card """)
+gated = [subjects[k] for rows, subjects in zip((threats, residuals), SUBJECTS) for row in rows if row[-1].partition(":")[0] == "gate" for k in subjects if k in flat(row[0])]
+off = [s for s in ADDED if gated.count(s) != 1]
+if off: bad.append("FAIL: each route, message, stored file, capability and hook of 0.21.0 has one gate row: not %s" % "; ".join(off))
+else: print("ok: threat model gates each entry point 0.21.0 added")
 print("\n".join(bad) or "ok: threat model names every residual")
 sys.exit(1 if bad else 0)
 PY

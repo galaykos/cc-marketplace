@@ -60,8 +60,9 @@ For: a migration plan, a release runbook, a long task someone else is waiting on
 </ol>
 ```
 
-Re-bundle as steps complete; the page reloads itself. The version ledger is the
-history. Fails when: a skipped step is deleted instead of marked skipped with why.
+Edit the source under `.src/<slug>/` as steps complete: the page rebuilds and reloads
+itself, and each turn keeps one version, so the version ledger is the history. Fails
+when: a skipped step is deleted instead of marked skipped with why.
 
 ## 5. Bring-back — a decision returned as text
 

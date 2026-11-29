@@ -1,0 +1,188 @@
+#!/bin/bash
+# auto-bundle.sh — PostToolUse on Write|Edit|MultiEdit: a file written under <project root>/.cc-artifacts/design-kit/artifacts/.src/<folder>/ rebuilds in this process every slug whose ledger source lies in that folder, each from that source, else slugify(<folder>) from its entry page unless that slug's ledger holds another source (artifact-bundle.py --live: no version, the slug marked changed for the end-of-turn cut) and keeps one workshop entry per slug; a failed, busy or overdue bundle, or a slug held by another source, keeps the artifact and gets its own line in one additionalContext. Never starts the server or a browser; exits 0. Off: CC_DESIGN_KIT_AUTO_BUNDLE=off (unset: /config option cc_design_kit_auto_bundle).
+# Misses: Bash and other interpreter writes, a relative file_path, a DESIGN_KIT_DIR elsewhere, a session cwd inside a nested git repo or submodule (the root comes from the payload's cwd, so the project's .src/ is not seen), a .src/<folder> that is a symlink out of .src/, a stray <subdir>/.cc-artifacts/design-kit/; a bundle past the 28 s deadline gives up with its line, and one the host kills at 30 s says nothing.
+# Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/hooks/auto-bundle.sh
+
+# Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/state-root.md
+# cc_state_root <cwd> prints the root that holds hook state: the git toplevel above <cwd>, else
+# CLAUDE_PROJECT_DIR when <cwd> is under it, else <cwd>. A <cwd> that no longer exists: no output, status 1.
+# --show-cdup, not --show-toplevel: git resolves a symlinked /tmp there, breaking the caller's path-prefix compares.
+cc_state_root() {
+  [ -n "$1" ] && [ -d "$1" ] || return 1
+  local up pd="${CLAUDE_PROJECT_DIR:-}"; pd="${pd%/}"
+  if up=$(git -C "$1" rev-parse --show-cdup 2>/dev/null); then
+    [ -n "$up" ] || { printf '%s\n' "$1"; return 0; }
+    (CDPATH= cd -- "$1/$up" 2>/dev/null && pwd) && return 0
+  fi
+  if [ -n "$pd" ] && [ -d "$pd" ]; then
+    case "$1/" in "$pd"/*) printf '%s\n' "$pd"; return 0 ;; esac
+  fi
+  printf '%s\n' "$1"
+}
+
+# Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/option-resolver.md
+# cc_option <ENV_NAME> <default> [<level-file>] prints, status 0, the first non-empty of: variable ENV_NAME,
+# <level-file>'s first word, option CLAUDE_PLUGIN_OPTION_<ENV_NAME> (true/false as on/off), <default>.
+# The host exports only SAVED options, so <default> must equal the manifest's default.
+# Misses: a malformed name, which yields <default>; a variable passed instead of a literal name; a value outside the vocabulary.
+cc_option() {
+  local v="" opt
+  case "${1:-}" in '' | [0-9]* | *[!A-Za-z0-9_]*) printf '%s\n' "${2:-}"; return 0 ;; esac
+  v="${!1:-}"
+  if [ -z "$v" ] && [ -n "${3:-}" ] && [ -f "$3" ] && [ -r "$3" ]; then
+    read -r v _ 2>/dev/null < "$3" || :
+  fi
+  if [ -z "$v" ]; then
+    opt="CLAUDE_PLUGIN_OPTION_$1"; v="${!opt:-}"
+    case "$v" in true) v=on ;; false) v=off ;; esac
+  fi
+  [ -n "$v" ] || v="${2:-}"
+  printf '%s\n' "$v"
+  return 0
+}
+
+# context-key-ok: the session id is data here: the changed-slug mark names the session whose Stop cuts it, and a subagent's edits share it on purpose.
+# No set -e: an unset variable or a failing probe must not fail the tool call.
+prog=$(cat <<'PY'
+import contextlib, importlib.util, io, json, os, re, signal, sys, time
+
+root, here, cwd = sys.argv[1:4]
+try:
+    payload = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+except ValueError:
+    sys.exit(0)
+if not isinstance(payload, dict) or payload.get("tool_name") not in ("Write", "Edit", "MultiEdit"):
+    sys.exit(0)
+given = payload.get("tool_input")
+path = given.get("file_path") if isinstance(given, dict) else None
+if not isinstance(path, str) or not path:
+    sys.exit(0)
+sid = payload.get("session_id")
+sid = sid if isinstance(sid, str) and sid else None
+
+dk = os.path.join(root, ".cc-artifacts", "design-kit")
+out = os.path.join(dk, "artifacts")
+src_root = os.path.realpath(os.path.join(out, ".src"))
+parts = os.path.relpath(os.path.realpath(os.path.join(cwd, path)), src_root).split(os.sep)
+if parts[0] in ("..", ".") or len(parts) < 2:
+    sys.exit(0)
+folder = os.path.join(src_root, parts[0])
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def ledger_source(slug):
+    """The source slug's ledger records; None when it records none, cannot be read or is a symbolic link, never followed."""
+    try:
+        with open(os.path.join(out, slug + ".versions.json"), "rb", opener=lambda p, f: os.open(p, f | getattr(os, "O_NOFOLLOW", 0))) as fh:
+            ledger = json.loads(fh.read().decode("utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return None
+    return ledger.get("source") if isinstance(ledger, dict) else None
+
+
+def inside(source):
+    try:
+        return isinstance(source, str) and os.path.realpath(source).startswith(os.path.realpath(folder) + os.sep)
+    except ValueError:
+        return False
+
+
+try:
+    names = sorted(os.listdir(out))
+except OSError:
+    names = []
+targets = []
+for name in names:
+    m = re.fullmatch(r"([a-z0-9-]+)\.versions\.json", name)
+    source = ledger_source(m.group(1)) if m else None
+    if inside(source):
+        targets.append((m.group(1), source))
+
+
+def say(failed):
+    lines = ["design-kit: %s did not rebuild: %s" % (slug, " ".join(err.split())[:300]) for slug, err in failed]
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": "\n".join(lines)}}))
+
+
+dkbundle = load("dkbundle", os.path.join(here, "scripts", "artifact-bundle.py"))
+if not targets:
+    slug = dkbundle.slugify(parts[0])
+    source = ledger_source(slug)
+    if source is not None:
+        say([(slug, 'slug "%s" already holds versions of %s; bundle this folder with dk bundle --name <another slug>' % (slug, source))])
+        sys.exit(0)
+    targets = [(slug, folder)]
+
+
+class GaveUp(BaseException):
+    """A BaseException, so no except OSError inside the bundler swallows it."""
+
+
+try:
+    deadline = int(os.environ.get("DESIGN_KIT_HOOK_DEADLINE") or 28)
+except ValueError:
+    deadline = 28
+deadline = min(deadline, 28) if deadline > 0 else 28
+
+
+def give_up(signum, frame):
+    raise GaveUp("gave up after %d s" % deadline)
+
+
+signal.signal(signal.SIGALRM, give_up)
+signal.alarm(deadline)
+done, failed = [], []
+try:
+    for slug, given in targets:
+        err, said, errs = None, io.StringIO(), io.StringIO()
+        try:
+            with contextlib.redirect_stdout(said), contextlib.redirect_stderr(errs):
+                dkbundle.main([given, "--name", slug, "--out-dir", out, "--live", "--json"] + (["--session", sid] if sid else []))
+        except SystemExit as exc:
+            if exc.code not in (0, None):
+                lines = [ln for ln in errs.getvalue().splitlines() if ln.strip()]
+                err = lines[-1] if lines else str(exc.code)
+                err = err[len("artifact-bundle: "):] if err.startswith("artifact-bundle: ") else err
+        except Exception as exc:
+            err = str(exc) or type(exc).__name__
+        if err is None:
+            done.append((slug, json.loads(said.getvalue())))
+        elif not err.startswith("no entry file in "):
+            failed.append((slug, err))
+except GaveUp as exc:
+    finished = {slug for slug, _ in done + failed}
+    failed += [(slug, str(exc)) for slug, _ in targets if slug not in finished]
+finally:
+    signal.alarm(0)
+if failed:
+    say(failed)
+if not done:
+    sys.exit(0)
+at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+entries = [{"slug": slug, "version": r["version"], "changed": r["changed"], "at": at, "file": r["out"]} for slug, r in done]
+rebuilt = {slug for slug, _ in done}
+try:
+    with load("dkserve", os.path.join(here, "scripts", "serve.py")).workshop(dk) as ws:
+        kept = ws.get("artifacts") if isinstance(ws.get("artifacts"), list) else []
+        ws["artifacts"] = [a for a in kept if not (isinstance(a, dict) and a.get("slug") in rebuilt)] + entries
+except OSError:
+    pass
+PY
+)
+[ "$(cc_option CC_DESIGN_KIT_AUTO_BUNDLE on)" = "off" ] && exit 0
+command -v python3 >/dev/null 2>&1 || exit 0
+input="$(cat 2>/dev/null || true)"
+case "$input" in *'/.cc-artifacts/design-kit/artifacts/.src/'*) ;; *) exit 0 ;; esac
+here="$(cd "$(dirname "$0")/.." && pwd)" || exit 0
+cwd=""; if command -v jq >/dev/null 2>&1; then cwd="$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null || true)"; fi; [ -n "$cwd" ] || cwd="$PWD"
+root=$(cc_state_root "$cwd") || exit 0
+printf '%s' "$input" | python3 -I -c "$prog" "$root" "$here" "$cwd" 2>/dev/null
+exit 0

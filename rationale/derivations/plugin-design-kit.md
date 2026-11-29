@@ -88,6 +88,36 @@ no module of the plugin on a prompt.
 
 The hook ran `python3 -` on every prompt in the project's folder, so a project's own `json.py`, `re.py`, `time.py` or `calendar.py` stood in for the module it imports. It runs `python3 -I` now. Case (`unread-pick.test.sh`): the hook, run in a folder holding all four, each of which exits with a message, still prints its line. (0.20.2's review round, relayed.)
 
+## plugins/design-kit/hooks/auto-bundle.sh
+
+### 0.21.0, 2026-11-27 — why it exists
+
+Until 0.21.0 an artifact was bundled only by hand (`dk bundle`), so an edited source went stale in the viewer. The milestone 2 ledger rows 15, 37 and 47 (owner, 2026-11-26 and 2026-11-27) chose a plugin PostToolUse hook that rebuilds in its own process with no version (the Stop hook cuts one per turn), keeps the artifact on a failure with one line, never starts the server or a browser, leaves Bash writes out, and has an off option (`cc_design_kit_auto_bundle`, `CC_DESIGN_KIT_AUTO_BUNDLE`).
+
+The payload goes to python on stdin, never in argv: a Write payload carries the whole file and can pass the 128 KB one-argument limit. The raw text is matched for `/.cc-artifacts/design-kit/artifacts/.src/` first, so every other edit costs no python. Containment compares realpaths on both sides, so a `..` path or a `.src/<folder>` symlinked out of `.src/` falls outside. The deadline is 28 s (`DESIGN_KIT_HOOK_DEADLINE` lowers it), so the line is out before the host kills the hook at 30 s; its `GaveUp` is a BaseException, so no `except OSError` inside the bundler swallows it. `versions.live_rebuild` writes the changed-slug mark before the artifact and clears it after, so the mark is never absent while the artifact differs; a stop between the two renames leaves a mark whose end-of-turn cut finds the bytes equal and clears. The script carries `# context-key-ok:` because the session id is data here: the mark names the session whose Stop cuts it, and a subagent's edits share it on purpose. render-check.py's version regex reads `<slug> v<digits>` then a space or a quote, so it reads no `v<M>+` stamp, and `dk check` of a live rebuild compares with no earlier version.
+
+### 0.21.0 milestone C review, 2026-11-27 — each ledger's own page, no takeover, a deadline that only lowers
+
+The review reproduced two takeovers (relayed). The hook bundled the folder's entry page under the first slug by name whose ledger source lay in the folder, so with `index.html` as `site` and `about.html` as `about` in one `.src/site/`, an edit of `about.html` wrote `index.html`'s page as `about`; now each such slug is rebuilt from its own ledger source, one `--live` bundle each under the one deadline, a failure with its own line. With no such ledger the fallback `slugify(<folder>)` never read that slug's ledger, so after `dk bundle docs/report.html` a write to `.src/report/index.html` took over `report` and cut it as v2; a fallback slug whose ledger records a source now rebuilds nothing and names it. `DESIGN_KIT_HOOK_DEADLINE` could raise the deadline past the host's 30 s kill; it is `min(value, 28)` now. Cases y, z and aa of `auto-bundle.test.sh` each failed on the code before the fix.
+
+## plugins/design-kit/hooks/version-cut.sh
+
+### 0.21.0, 2026-11-27 — why it exists
+
+The milestone 2 red-team found that an edit hook cutting a version per edit would make a version of every half-finished state (ledger row 37, owner, 2026-11-27). So an edit now marks the slug changed, and this Stop hook cuts one version per slug the session changed; `dk bundle` still cuts at once.
+
+It reads `session_id` and cuts only that session's marks: a payload without one cuts nothing, since `cut(…, None)` means any mark. The glob runs in bash, so a turn with no mark costs no python. The mark is read once before the lock, so another session's mark never waits on a busy lock. The cut takes the live artifact, never the source again: the live artifact is already the bundle of what the edits left, and a second bundle could pick up a write that came after the turn. A failure (a busy lock, a disk error) leaves the mark for the next turn's end. SubagentStop is not hooked: a subagent shares its parent's session id, so a cut there would make versions inside one turn.
+
+## plugins/design-kit/hooks/restore-notice.sh
+
+### 0.21.0, 2026-11-27 — why it exists
+
+A restore from the Versions panel or `dk restore` puts an older version's source back under `artifacts/.src/<slug>/` while the session may still hold the newer one, so its next edit would undo the restore (milestone 2, ledger row 43, owner 2026-11-27). versions.py appends one row per restore to `restores.jsonl`, and this hook says each once, after putting the file back with `told:true` by one rename under `.restores.lock`, the lock versions.py's append takes (I10: told at most once; a file it cannot read or rewrite gives no line rather than the same line on every prompt). It is its own hook with a lane of phase `any`, not a line of unread-pick.sh, because unread-pick's lane is phase decide and a restore matters most while a build edits; a second lane id inside unread-pick.sh would not resolve (pc_lanes_resolve wants `hooks/<name>.sh`). The slug and number are clamped as board names are, else counted; `CC_REMIND=off` and `CC_DESIGN_KIT_PICK=off` silence it and leave the rows untold.
+
+### 0.21.0 milestone H review, 2026-11-28 — a bundle-only restore is told as one
+
+A version that kept no source copy (cut before 0.21.0, from a source outside `.src/<slug>/`, or over the 10 MB cap) restores its bundle alone and leaves the newer source in `.src/<slug>/`. The one line said "re-read its source before editing" for every row, and the artifact skill said the files had changed, so the session's next edit there rebuilt the live page from the newer source and undid the user's restore with nothing said (review finding 1, confirmed). A row with `source: false` now gets its own line, which says only the bundle came back and asks before editing; any other value keeps the first line. Case a2 of `restore-notice.test.sh` failed on the code before the fix, and case f, `versions.py restore` of a version with no source copy, now expects the bundle-only line and failed there too.
+
 ## plugins/design-kit/scripts/dk.sh
 
 Moved verbatim on 2026-10-28 from the body; lines 2-51 stay as they were because `dk --help` prints them (`sed -n '2,51p'`) and an unknown verb prints lines 7-24. The `#` lines inside the python heredocs are code and stay too.
@@ -266,6 +296,17 @@ Two checks of `dk.test.sh` held nothing. The time limit of `dk notes --shot` was
 - **The subject check** of the threat model matched loose substrings: `check.test.sh` passed as the LAN row's gate through `lang="en"`. Its patterns are now tokens only the right harness holds (`/_decision`, `600 ms` and `507` as whole words, `X-Design-Kit-Allow` or `set_allow(`, `Origin: `, `--lan` as an argument), and a negative case fails when `frame.test.sh` would pass as the LAN row's gate. The texts pass added the gallery-thumbnail threat row, with its word and its subject, `thumbnail`.
 - **Cases for 0.20.2's -I:** `dk snapshot --storage-state` and `dk review` now run beside the shadowing modules, and `drift.test.sh` runs the pasted hook in a folder whose `json.py` must not load. (0.20.2's review round, relayed.)
 
+### 0.21.0, 2026-11-27 — dk share --version
+
+Spec rows 20 and 47 (user and owner, 2026-11-26 and 2026-11-27): `dk share <slug|page> --version N --zip` writes `<slug>-vN.zip` beside the artifact, one member `<slug>-vN.html` holding version N's bytes; `--version N --pages [--push]` publishes it as `artifacts/<slug>-vN.html` on the pages branch, where index.html lists it by its title and the live `artifacts/<slug>.html` stays as it was. artifact-publish.sh takes `--version N` itself. A slug stands for `artifacts/<slug>.html` only with `--version`, and only when no path of that name exists.
+
+- **Read from disk, never served.** `render-check.resolve` still refuses a `.versions/` path as a dot path (`dk.test.sh`, "is never served"), so dk resolves the live page and reads `.versions/<slug>/vN.html` beside it. The ledger is not read: the file is the version.
+- **No link.** When `.versions/`, `.versions/<slug>/` or `vN.html` is a symlink, dk and artifact-publish.sh say the slug has no version N and exit 2, writing nothing: a link would export whatever file it names under the version's name. N is 1 to 9 digits with no leading zero, so it cannot carry a path; a page outside `artifacts/` exits 2 before any version is read. artifact-publish.sh checks N while it reads its flags, so `--version ''` exits 2 instead of publishing the live page.
+- **No `--lan`.** A LAN share hands out the URL of a served page, and a version has none; the viewer's `?v=N` (the Versions panel) is how another device opens one. So `--version` with `--lan` exits 2.
+- **For the stale check.** In artifact-publish.sh `$version` is non-empty exactly for a version publish, so the stale-publish check planned for 0.21.0 can skip one: a version is an old page on purpose.
+
+Red on the old lines: `FAIL: dk share shared --version 1 --zip exited non-zero: dk share: no page shared under .cc-artifacts/design-kit`, `FAIL: --version 1 --push exited non-zero: artifact-publish: unknown flag --version`.
+
 ## plugins/design-kit/scripts/dk-usage.sh
 
 ### Header, moved 2026-11-25 (0.20.0)
@@ -377,6 +418,18 @@ from ${CLAUDE_PLUGIN_ROOT}/lane.tsv — the host sets it for every plugin hook, 
 without it the guard fails open and every phase case below would pass for the wrong
 reason. What this does NOT prove: that the model acts on the line (agent-graded).
 ```
+
+## plugins/design-kit/scripts/__tests__/auto-bundle.test.sh
+
+### 0.21.0, 2026-11-27
+
+The payload is the host's PostToolUse shape (`session_id`, `transcript_path`, `cwd`, `hook_event_name`, `tool_name`, `tool_input`, `tool_response`), with `tool_input` as Write, Edit, MultiEdit and Bash send it. Limits are lowered, never exceeded: `DESIGN_KIT_LOCK_WAIT` for the busy line, `DESIGN_KIT_HOOK_DEADLINE` for the deadline. A `python3` stub first on `PATH` logs each start, which is what "in-process" means here: one python for an edit under `.src/`, none for a write elsewhere. The mark's order is seen through an artifact whose rename fails (a folder in its place): the mark is set all the same, and stays when the source goes back to v1's bytes. The host's matcher and timeout are not run.
+
+## plugins/design-kit/scripts/__tests__/restore-notice.test.sh
+
+### 0.21.0, 2026-11-27
+
+Case (f) runs the real writer, `versions.py restore`, so the field names of writer and reader cannot drift apart. Case (c) needs a non-root user: root writes into a folder of mode 555. Case (g) proves registration, which the host alone exercises.
 
 ## plugins/design-kit/scripts/snapshot.sh
 
@@ -786,6 +839,16 @@ The review showed `POST /_check` let any same-origin script plant findings and a
 - Chrome lets no thumbnail's page take the focus (tried with `inert` removed, with fresh frames and with frames focused once), so `viewer.test.sh`'s case makes the take itself: it lifts `inert`, focuses the frame and restores `inert`. A page taking it by itself is proven by hand only, in Playwright's Firefox 157: before the change Tab never reached the next card; after it Tab walked all six cards, a page taking it every 50 ms became its title, and the takes of one taking it every 600 ms were given back in 2 to 11 ms. (0.20.2's review round, relayed.)
 - **A second file that does not parse** was moved to `workshop.json.bad` over the first, silently. `workshop()` takes the first free name of `WORKSHOP_ASIDE`, `workshop.json.bad` then `.bad.1` to `.bad.99` (the last reused once all are taken), every one in `IGNORED`, and prints one stderr line naming it. Cases: dk.test.sh (two in a row: the first stays in `.bad`, the second goes to `.bad.1`, each named once on stderr), serve.test.sh (`.bad.1` and `.bad.99` are never served); both failed before the change.
 
+### 0.21.0, 2026-11-27 — the restore route
+
+- **The route.** `POST /_restore` takes the chain every write route shares (loopback peer and `Host`, an `Origin` of `http://` and that `Host`, its own header, a body cap, a JSON object, the project's 409, a 16-hex cid) and hands the page, the number and the cid to `versions.restore()`. Its header is `X-Design-Kit-Restore`. The body is capped at 4096 bytes: a page, a number, a cid and the project fit, and taskmaster's own `/_restore` holds the same cap (the spec's ledger row 7). A post carrying `X-Design-Kit-View` is taken: a version view restores from its Versions panel, so that refusal stays on the three other routes.
+- **The wait.** The route waits 3 s for the slug lock (`RESTORE_WAIT_S`), inside the 10 s after which the viewer's post gives up, so a busy slug answers 423 while the viewer still listens; a bundle waits 10 s.
+- **Statuses.** `versions.Busy` 423 with its own words; `versions.NoVersion`, caught before the `ValueError` it subclasses, 404; `ValueError` 400; an `OSError` of `ENOSPC` or `EDQUOT` 507 "the disk is full; nothing was restored"; any other `OSError` 500 "could not restore: …; nothing was restored". The `EDQUOT` lookup falls back to `ENOSPC`, not `None`: an `OSError` with no errno (the harness's injected failure is one) would otherwise read as a full disk wherever `errno` has no `EDQUOT`.
+- **Peers (decision 40).** A LAN peer without the key is refused at the key gate; with it, at `_not_local`, which takes loopback peers only, so no key restores a version.
+- **`restores.jsonl`** is in `IGNORED`: never served, and no reload of the gallery when a restore appends to it.
+- **A bundle beside a restore.** A bundle that takes the slug lock after a restore reads the source the restore put back, finds it equal to the restored version but for its stamps and reports `"unchanged": true`, so the pair adds one version; one that takes it first adds its own, and the restore adds the next. serve.test.sh starts the restore 0 to 0.16 s after the bundle: started together, every round went restore first (7 of 7 on a scratch docroot, 2026-11-27; 40 ms apart or more, bundle first), so the bundle's own version never came up.
+- **The old header.** The 0.20.0 header moved above says "nothing restores an old version", and the 0.14.0 note says the same; both were true when written. Since 0.21.0 this route and `dk restore` restore one.
+
 ## plugins/design-kit/scripts/isolate.py
 
 ### 0.20.0, 2026-11-24 — tokens, policies, files, hosts
@@ -928,6 +991,15 @@ Chrome 158; 25 mutants, 3 survived, two got cases and one redundant check went. 
 - **Lows.** A second Allow that fails as the first did is read out again, since `refusal` is emptied at each press; a notes row whose `anchor.tag` is no string is drawn as `String(tag)`, where `drawn()` threw and the list never redrew; a link clicked while an Allow is pending survives the rebuild its answer starts (`reframedByAllow`; case `link_over_allow`, answered 0.5 s later); a same-origin link whose HEAD check was in flight when the frame was replaced is dropped (`link_of_replaced`). The header's miss says a held key is done late, or not at all where the frame is replaced or stopped meanwhile. The comments over viewer.test.sh's stand-in scripts became their names.
 - **Stock Firefox 160**, one hand run, headless over Marionette, on 2026-11-26 (relayed; nothing edited): Send pick and the Sent line, a note on an element, the scroll kept over a save (1200), the dark scheme (the bar stays light and the frame follows; a 12 px white scrollbar track on a dark page that sets no `color-scheme`), the gallery's Tab walk, no favicon policy error, the focus stop (the page got 1, 0 and 0 of 26; stopped in 3 of 3), a link offered while a Send was pending, and a change of project answered "Not recorded: …" with no row in either project, about 1 s by hand. Firefox logs "Permissions Policy: Skipping unsupported feature name clipboard-write" at every page load. The defect it found in the gallery: serve.py above.
 - **The mark on the way back.** `build()` marked a half-typed note when a page of another project was framed, and kept the mark once a page of the note's own project was framed again, though Send note then records it there. It clears that mark then; any other line under the note stays. Case `swapped`: A, then B, then A again shows no mark, and Send note records into A alone; before the change the mark stayed (the send already recorded into A).
+
+### 0.21.0, 2026-11-27 — Restore
+
+- **Who sees Restore.** The button is drawn when `/_versions.json` says `restore: true`, which serve.py answers by the same `_not_local("restores")` rule its `/_restore` route applies, not from `local` (whether Notes shows). A version view hides Notes yet runs on this machine, so it keeps Restore; a LAN peer, keyed or faked, is told `restore: false` and its panel lists and opens versions with no Restore (decision 40; case "the LAN Versions panel lists versions with no Restore").
+- **One version per press.** Restore is guarded, so it does nothing for 600 ms after the drawer changed, and every Restore is `aria-disabled` while a post is out, so a double click sends once. The cid is made when a version is pressed and kept for it until an answer says the restore was done or would be refused again (400, 403, 413, 507); a lost answer, 404, 409, 423 or 500 keeps it, and the next press of that version is answered by serve.py's repeat of the first result, no second version (I7). Pressing another version starts a new cid. The cid lives in the tab's memory only: a Restore sent again after a tab reload is a new cid and a second version, the header's miss.
+- **A pending restore is busy().** A reload of the viewer, or a link followed, while the post is out loses its answer and the cid with it; `busy()` holds it as it holds a Send pick or an Allow, so a link is offered rather than followed, and a newer server frames the page anew rather than reloading the viewer.
+- **The strip.** While a note is half typed, or a pick, an Allow or a restore is being sent, Restore and a click on a version's link are offered in the `version` strip, after `link`: "A note is half typed. Restore version N anyway?" (or "A pick is being sent", "An approval is being sent", "A restore is being sent"; "Open version N anyway?" for the link), with a guarded Restore or Open and Dismiss; nothing is written until its button. A pick's Send pends only on a board, which has no Versions panel and whose `/_page?…&v=1` answers 400, so the pick words never show; the board's own address at `?v=1` is its live viewer, not a refusal.
+- **The words.** "Version M+1 restored from version N, with its source." or "Version M+1 restored from version N; the source was not restored, as version N kept no copy of it." in the panel's status line, there before any restore so a screen reader hears it; a refusal is post()'s "Not recorded: …" read as "Not restored: …", so a 423 reads "Not restored: another bundle or restore of <slug> is running".
+- **Teeth.** Before the change the `restores` part stopped at its first press, there being no button. Six mutants each failed their case: Restore unguarded, a new cid at each press, Restore done while busy, the link never offered, Restore for every peer, the focus not kept on Restore when the list is rebuilt. A press right after the panel opened landed where the frame had been and passed "Restore does nothing in its first 600 ms" with nothing pressed; the case waits 0.2 s and checks that the press landed within the 600 ms, as `consent` does for the strips.
 
 ## plugins/design-kit/scripts/viewer.css
 
@@ -1073,6 +1145,16 @@ A review of the uncommitted M3 tree listed defects; each was reproduced first, t
 
 `m1-answer` set `window.__designKitCheck`, and `forged` posted to `/_check` when `_check` was in its address. Since 0.16.0 the check runs in an isolated world, reads no such global, puts no `_check` in the address, and `POST /_check` answers 501, so both passed whatever the code did. They are removed. That a page cannot answer for the check rests on `m1-max` here (a page that replaces `Math.max`) and on `dk.test.sh`'s page that answers for the DOM; the threat model's row says so. (Relayed.)
 
+### 0.21.0, 2026-11-27 — widths by themes
+
+The render set is widths x themes (spec rows 17 and 47, the owner's accepted default 2026-11-26 and "All A" 2026-11-27). No flags: 390, 768 and 1280 px light, 390 and 1280 px dark, labelled `390`, `768`, `1280`, `390-dark`, `1280-dark`. `--themes` renders every width (given, else 390, 768, 1280) in each theme asked, `--widths` alone renders light, and more than 6 renders exits 2 naming the count, before the page, the browser or the server is looked at. A board renders each artboard light unless `--themes` asks. 390 replaces 375, as row 17 says. Each finding carries the labels it was seen at, so a finding inside `@media (prefers-color-scheme: dark)` names the dark labels only.
+
+Dark is `Emulation.setEmulatedMedia` with `prefers-color-scheme` set per tab before the page loads. On this machine's Chrome (2026-11-27), on a tab made by `Chrome.open`, it turned `matchMedia('(prefers-color-scheme: dark)').matches` from false to true. A page's own theme switch (a class, a stored choice) is never pressed. `Chrome.open` emulates only when it is given a theme, so browser_lib.py and note-shot.py keep the browser's own scheme.
+
+The board twin compare stays inside one theme. An artboard and its own dark render have the same size, and on a board with no dark styles (board-build.py has none) the same pixels. Without the theme in the comparison they read as two identical directions. Measured 2026-11-28: a copy without it printed a second `E4.identical`, "artboards 1 and 1 render the same", on the harness's board. The stored `widths` in results.json list each width once, so a default run stores `[390, 768, 1280]`, and serve.py's `/_checks`, which keeps 8, reads it unchanged. E6 compares the widest light render, or the widest dark one when only dark is asked. A live rebuild stamped `v<M>+` compares with vM, a plain `v<N>` with v(N-1), and `v0+` and `v1` with nothing.
+
+Time: the five default renders of the clean page took 0.9 s in check.test.sh here (Chrome 158.0.8127.36, 2026-11-28); the three renders before took 0.6 s. CI's design-kit step prints the same `ok: the five default renders finish inside 60 s (<seconds> s)` line; that number is not recorded here yet. `TOTAL_S`, `LOAD_S` and `CHECK_S` are unchanged. Red, on the code before the change (2026-11-28, a copy that kept going past the first FAIL): `FAIL: 8 renders should be refused naming the count`, `FAIL: clean summary: … "at": ["375", "768", "1280"]`, `FAIL: clean: wanted exit 0 and [], got exit 2 and []` for each `--themes` run, `FAIL: dark-only: wanted exit 1 and [E3.color-contrast 390,1280], got exit 0 and []`, `FAIL: a live rebuild stamped v1+ should compare with v1: 1280 px|nothing to compare …` and `FAIL: a board with --themes dark`.
+
 ## plugins/design-kit/scripts/preview.sh
 
 ### Header, moved 2026-11-25 (0.20.0)
@@ -1141,6 +1223,70 @@ proves a browser rendered.
 
 The launcher's two printed addresses, "already running" and the one after a start, are `picks.py address` now, and `keyq` is gone. A server found running with no `.preview.url` prints `http://127.0.0.1:<port>/` with no key; a LAN start whose host is not an IPv4 address prints it quoted. `preview.test.sh`'s stand-in `python3`, which says it serves and binds nothing, hands a call with `-I` to the real one, since the launcher runs picks.py through it. (0.20.2's review round, relayed.)
 
+### 0.21.0, 2026-11-28 — --open
+
+- **When.** Spec decision rows 24 and 47: off by default; `dk serve --open`, or `DESIGN_KIT_OPEN=1`, opens the server once per start with `DESIGN_KIT_OPENER`, else `xdg-open`, or `open` on macOS. Headless is `CI` set, or Linux with neither `DISPLAY` nor `WAYLAND_DISPLAY`; there nothing opens and the launcher says why. `DESIGN_KIT_OPEN=1` counts only where this launch started the server, so a verb that finds one running opens nothing; an explicit `--open` also opens a running one.
+- **What.** `http://127.0.0.1:<port>/`, the port this launch bound or, on a running server, the one in that server's own process arguments; never `.preview.url`, the LAN address or a keyed URL, since a file write can plant `.preview.url`. The harness plants `http://evil.example/` there and the stub opener is still handed the loopback address.
+- **How.** In the background, with stdin, stdout, stderr and fds 3 and 4 (the unnamed file with serve.py's line) closed: dk.sh reads the launcher's output through a command substitution, which waits for every holder of that pipe, and `xdg-open` may live as long as the browser. A stub opener that sleeps 30 s made `dk serve --open` take 30 s with stdout left open or run in the foreground, and under 10 s as shipped.
+- **Red before the change:** `FAIL: dk serve --open should open http://127.0.0.1:21835/ once at the start:  url=http://127.0.0.1:21835/`.
+- **Residual:** whether a browser opened is not seen; the opener's output is discarded.
+
+## plugins/design-kit/scripts/artifact-publish.sh
+
+### Header, moved 2026-11-27 (0.21.0)
+
+Moved verbatim from lines 2-23, with only each comment's `# ` leader removed, when the stale check came in and the header was cut to three lines and a pointer; `--help` prints the new lines 2-4.
+
+```text
+artifact-publish.sh — put one artifact on an orphan pages branch, in a scratch
+worktree, and push ONLY with --push.
+
+  artifact-publish.sh <artifact.html> [--branch design-kit-pages] [--remote origin] [--version N] [--push]
+
+WHAT IT DOES. Fetches <remote>/<branch> if it exists (else starts an orphan),
+checks it out in a temporary worktree, copies the artifact to artifacts/<slug>.html
+(with --version N, its .versions/<slug>/vN.html as <slug>-vN.html), regenerates index.html from every artifacts/*.html
+(title from <title>), commits, and — only with --push — pushes. Then it removes
+the worktree. Your current branch, index and working tree are never touched:
+everything happens in the scratch worktree. Without --push it prints the commit
+it made locally and stops; the command asks you, then re-runs with --push.
+
+It prints the Pages URL it EXPECTS for a github.com or gitlab.com remote and
+says in the same breath that it never turns Pages on — enabling Pages for the
+branch (GitHub: Settings › Pages › branch <branch>, root; GitLab: a pages CI job)
+is yours to do once.
+
+WHAT IT DOES NOT DO. No force-push, no deletion, no other branch, no attribution
+trailers in the commit. It refuses when the artifact is not a .html file or the
+repo has no such remote. Standing: scripts/__tests__/artifact-publish.test.sh
+drives it against a bare remote.
+```
+
+### 0.21.0, 2026-11-27 — the publish record
+
+Spec rows 21 (a stale publish is refused unless `--force`, accepted default 2026-11-26) and 41 (where the record lives, owner "All A", 2026-11-27). The record is the ledger's top-level `published`, `{"sha256", "date", "branch"}`, written only by `versions.record_publish` under the slug lock, so versions.py stays the ledger's one writer (I1, I11). It is written after `git push` succeeded, from the bytes committed in the scratch worktree, not the live file, which a live rebuild may change meanwhile; a dry run and a push the remote refuses leave it as it was. A record of another branch reads as none. With no record and a file on the branch, the first publish goes through, prints `artifact-publish: note:` and is recorded. A record that cannot be read (the lock busy, a bad slug, an I/O error) refuses, exit 4, unless `--force`, which publishes without it. A version publish (`--version N`, spec 34) and a page with no ledger are neither checked nor recorded. A record that fails to write after the push warns and exits 0, and the next publish is refused as stale until `--force`. Residuals, as header line 4 says: two publishes of one slug at once are not locked against each other (git refuses the second push when the branch moved after its fetch); a link elsewhere on the branch is kept as a link.
+
+### 0.21.0, 2026-11-27 — no link followed on the branch
+
+Until 0.21.0 the `cp` (line 67 at dd0286a0), the index redirect and the `touch` wrote through a symbolic link the fetched branch held, and `title_of` read a linked page's title into the pushed index, so whoever could push the pages branch could make a publish overwrite a file of the user's. The owner chose to fix it here ("all a", 2026-11-27, spec row 49). A link at the four paths the script writes (`artifacts/`, the page, `index.html`, `.nojekyll`) is removed, `artifacts/` first, and a plain file or folder written in its place, with a note; other links are kept and never read, so a linked `artifacts/*.html` is left out of the index.
+
+### 0.21.0, 2026-11-28 — committed blobs, and a version name another artifact holds
+
+Milestone F review. The stale check hashed the checked-out `artifacts/<slug>.html` while the record held the hash of the bytes copied in before `git add`, so with `core.autocrlf=true` (Git for Windows' default) an unchanged page came back with CRLF, was refused as stale, and `--force` recorded the pre-add hash again. Both sides now hash a committed blob: the branch's from the scratch worktree's HEAD before the commit (the fetched commit; `FETCH_HEAD` is per worktree and does not resolve there), the record's from HEAD after it. A version publish of S writes `artifacts/S-vN.html`, the live name of an artifact whose slug is S-vN (slugify emits `landing-v2`), and skipped the stale check, so it overwrote that artifact on the branch, whose next publish was then refused as stale; `dk share --version N --zip` overwrote its `S-vN.zip` the same way. Spec decision 47 keeps the names, so both exit 2 when `S-vN.versions.json` or `S-vN.html` sits in the artifacts folder, before any worktree or file is made. Residual: a branch `S-vN.html` that no local artifact names (another clone's) is still replaced.
+
+## plugins/design-kit/scripts/__tests__/artifact-publish.test.sh
+
+### Header, moved 2026-11-28 (0.21.0)
+
+Moved verbatim from lines 2-5, with only each comment's `# ` leader removed, when the milestone F review cut the header to what it catches and misses and a pointer.
+
+```text
+Drives artifact-publish.sh against a bare remote: without --push nothing reaches
+the remote; with --push the orphan branch carries artifacts/<slug>.html and an
+index.html listing it; a second artifact joins the index; --version N beside the live artifact; a missing,
+empty, zero, non-numeric or symlinked version refused; the publish record: a stale branch file refused unless --force, recorded only after a push that succeeded, a note with no record; a link on the branch replaced, never followed; the source repo's branch, HEAD and working tree are untouched throughout; no attribution trailer.
+```
+
 ## plugins/design-kit/scripts/artifact-bundle.py
 
 Moved verbatim on 2026-10-28: the module docstring (quotes removed; `--help` prints argparse's own description), `dk_dir`'s docstring and two section banners.
@@ -1148,6 +1294,10 @@ Moved verbatim on 2026-10-28: the module docstring (quotes removed; `--help` pri
 ### 0.20.0, 2026-11-24 — index pages and sources
 
 The default slug was the file's base name, so every `index.html` became the artifact `index` and two pages shared one history (D2 of the scan of 2026-11-23). An input named `index.html` or `index.htm` now takes its folder's name. The ledger gains `source`, the input's real path: another source for a slug is written and warned about, naming `--name`; a ledger with none (from 0.19.3) adopts the next one silently; a moved project reads as another source. An `artifacts/index.html` left by an earlier bundle is kept and named. `dk bundle` reads `unresolved_links` (it read `unresolved`, so the lines the skill asks to fix never printed: D1).
+
+### 0.21.0, 2026-11-27 — the ledger moves to versions.py
+
+The ledger writer moved to scripts/versions.py, its own section below; the slug rule, the warnings and the output are as they were.
 
 ### Module docstring
 
@@ -1199,6 +1349,42 @@ rationale/2026-09-25-session-plugin-usage-review.md).
 --- minimal markdown -------------------------------------------------------
 --- versioning ---------------------------------------------------------------
 ```
+
+## plugins/design-kit/scripts/versions.py
+
+### 0.21.0, 2026-11-27 — one writer for the versions
+
+artifact-bundle.py wrote the ledger itself: the next number was the count of entries plus one, read without a lock, so two bundles at once could take one number, a vN.html with no entry was overwritten, and an unreadable ledger restarted at v1 over v1.html. 0.21.0 adds four writers (a bundle, the edit hook, the end-of-turn cut, a restore, from the server and from dk), so the ledger, the version files and the lock live here. The next number is one above both the ledger's highest and the highest vN.html on disk; an unreadable ledger is moved to .bad (.bad.N when taken) and rebuilt from the files, never restarted. The lock polls flock every 50 ms until its wait ends, so a holder that never lets go costs a bundle 10 s, not forever. It is re-entrant within one thread, so a bundle can hold it from reading its source to writing the ledger, and two server threads still exclude each other.
+
+### 0.21.0, 2026-11-27 — restore
+
+`restore()` puts version N back in eight steps, named for `DESIGN_KIT_RESTORE_FAIL_AT`, which raises just before the step it names (a harness hook, never documented to users): copy (vN.html and vN.src/ into `.versions/<slug>/.tmp-restore-*/`, the source twice), lock (the slug lock), aside (`.src/<slug>/` renamed to `replaced-<M+1>.src/`), source (one copy of N's source renamed into `.src/<slug>/`), version (`v<M+1>.html`, and `v<M+1>.src/` from the other copy), artifact, ledger (the entry with `from` and `cid`), record (one row of `<docroot>/restores.jsonl`). Each step past the lock notes its inverse once it has run; a failure runs them newest first, every one even when an earlier one fails, and says so when one did, so a failed restore leaves every file as it was.
+
+The copy comes before the lock because a version file is never rewritten (I1): reading one needs no lock, so the lock covers renames and small writes alone, and the restore route's 3 s wait is spent on the slug, not on copying a 10 MB source.
+
+`v<M+1>.src/` is written so the new version restores with its source later too, and so its `source` flag says what this restore put back; `_repeat` answers a retried cid from that flag.
+
+The design-kit-tokens meta stays N's: it records the tokens N was built against, and `stamp()` would write a new one from git, claiming tokens N never read. Only the design-kit-artifact meta is rewritten, in place.
+
+A restore always adds a version, even when N's bytes equal the newest version's (spec 26, decision 42): the user sees that it happened. It does not go through `add_version`, whose equal-bytes path adds none.
+
+A replaced source is never deleted, pruned or overwritten (I3): it holds the user's edits since the last cut. When a restore killed between two steps left `replaced-<M+1>.src/`, the next takes `replaced-<M+1>.<k>.src/`, k the first free number from 1.
+
+One cid is one restore within the slug's last 50 restore entries (entries holding `from`), not its last 50 versions, so bundles and cuts in between never push a retried restore out of the window.
+
+`restores.jsonl` is appended under `<docroot>/.restores.lock` (0600, never through a link, the flock helper `slug_lock` uses); restore-notice.sh takes the same lock while it rewrites the file with `told:true` by one rename, so a row appended meanwhile is not lost.
+
+### 0.21.0 test-teeth red-team, 2026-11-28 — a restore never writes through a linked artifact or ledger
+
+A failed restore put the artifact and the ledger back by reading each through a link and writing the bytes as a plain file: with `artifacts/rs.html` a link to a key outside the project and `restores.jsonl` made a folder so the last step failed, `rs.html` came back as a plain file holding the key, which the server serves (reproduced 2026-11-28). serve.py's `/_restore` refused a linked page; `dk restore` and `versions.py restore` did not. `restore()` now refuses a linked artifact or ledger before it copies anything, as `NoVersion` (exit 2, a 404 from the route), and the undo keeps a link a link: `_held_bytes` returns its target and never opens through one, and `_put_back` writes the same link back by one rename. dk.test.sh runs the refusal at each of the eight steps, and plants the link after the refusal has looked so the undo is proved too; the first failed on the code before the fix, the second with the refusal alone (at the ledger and record steps). The same red-team found two refusals no case reached, each shown by a mutation that survived: a linked `vN.src/` (dropping `not os.path.islink(src)` copied an outside folder into `.src/<slug>/` and `v<M+1>.src/`), and a linked `.versions/` or `.versions/<slug>/` under `--version N` (dropping either `-L` test published an outside file with exit 0, and `dk share --zip` zipped it); dk.test.sh and artifact-publish.test.sh now plant each, and each mutation fails them. Still open: a linked `.versions/<slug>/` is followed by a bundle and by a restore, which write `vN.html` into the folder it names (probe, 2026-11-28).
+
+### 0.21.0 fix-pass review, 2026-11-28 — no ledger or `.src/` read through a link; a failed restore leaves no repaired ledger
+
+The review of the red-team fix (`58032c01..eb95081e`) found three more of the same class; the owner chose to fix all three before the PR ("recommended", 2026-11-28). A restore through a linked `artifacts/.src/` renamed the folder the link names into `replaced-<M+1>.src/` and wrote the restored source there: `restore()` now refuses a linked `.src/` with the artifact and the ledger, before its first step. `load_ledger` opened the ledger with a plain `open()`, so a bundle read a linked ledger's target and wrote its keys into a plain ledger: `_read_ledger` never opens through a link (`isolate.nofollow`), and a link is moved aside to `.bad` like a file that does not parse, the warning saying "was a symbolic link". A restore repaired an unreadable ledger (the `.bad` move and the rewrite) under the lock before its undo list began, so a restore that then failed left the repair behind: it now reads the ledger without writing and moves it to `.bad` at its ledger step, undone with the rest. dk.test.sh plants a linked `.src/` at each of the eight steps and an unreadable ledger under a failure at each step; artifact-bundle.test.sh plants a linked ledger. Still open, unchanged: a linked `.versions/<slug>/` is followed by a bundle and by a restore.
+
+### 0.21.0 second fix pass, 2026-11-29 — the edit hook never reads a linked ledger; a failed restore leaves no `.src/` it made
+
+The fix-only review of `eb95081e..af0bd5f2` confirmed one high: the changelog said a ledger is never read through a link, but `auto-bundle.sh`'s `ledger_source()` opened it with a plain `open()`. A linked ledger whose target names a source outside the folder put that path into the session's context and skipped the rebuild; one whose target names a source inside the folder rebuilt another slug from it. The owner chose one more round ("all recommended", 2026-11-29). `ledger_source()` now opens with `O_NOFOLLOW`, so a linked ledger names no source and the rebuild's `load_ledger` moves it to `.bad`; auto-bundle.test.sh plants both links, and a plain `open()` in either the slug lookup or the folder listing fails it. A restore that created `artifacts/.src/` (none was there) and then failed left it behind empty, against the changelog's "leaves every file as it was": the directory is now on the undo list, and dk.test.sh runs a failure at each step with no `.src/`. The same pass corrected `versions.py`'s Misses (a linked `.versions/<slug>/`, a `.src/` swapped for a link after the up-front check), the `NoVersion` docstring and `artifact-bundle.py`'s usage. Still open, unchanged: a linked `.versions/<slug>/`; a FIFO ledger blocks a bundle under the lock; a restore over an unreadable ledger rebuilds it without `published` or `source`.
 
 ## plugins/design-kit/scripts/board-build.py
 

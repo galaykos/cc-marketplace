@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
+# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, Restore from the Versions panel (its 600 ms, the words with and without a source, the list refreshed, a double press and a lost answer as one version, offered while a note or an Allow pends, opening a version too, no Versions panel where a pick's Send can pend, none over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its filter (by title and by path, No page matches, kept in the hash with no history entry, a title's markup as text, kept over a card's refresh and, focused with its caret, over a whole reload, the focus a thumbnail takes given back to it, never to a hidden card, the 4.5:1 of its empty text), its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
 # Misses: a hostile page (attack.test.sh), a gallery thumbnail's page taking the focus by itself, which Chrome refuses (the case's own script, run in the gallery, makes the take), what an allowed host's file does, a real second device, what a screen reader says, a page behind an open alert() or print dialog, a page that never stops computing, browsers outside Chromium; a window that really loses and gets the focus, but for a tab in front of it (document.hasFocus is faked, and the viewer kept from hearing of a lost one); a scroll by a scrollbar, which headless Chrome hides.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-export TMPDIR="$tmp" PYTHONDONTWRITEBYTECODE=1
-unset DESIGN_KIT_PORT
+export TMPDIR="$tmp" PYTHONDONTWRITEBYTECODE=1 XDG_CACHE_HOME="$tmp/.cache"
+unset DESIGN_KIT_PORT DESIGN_KIT_OPEN DESIGN_KIT_OPENER
 
 rc=0
 python3 - "$here" "$tmp/dk" <<'PY' || rc=$?
-import base64, contextlib, http.client, http.server, io, json, os, re, signal, socket, struct, subprocess, sys, threading, time, wave, zlib
+import base64, contextlib, http.client, http.server, importlib.util, io, json, os, re, shutil, signal, socket, struct, subprocess, sys, threading, time, wave, zlib
 from urllib.parse import quote, unquote
 
 here, ROOT = sys.argv[1:3]
@@ -18,6 +18,7 @@ import browser_lib
 from browser_lib import FONT, TRY, WRITES, Server, bad, eq, visit
 
 m = browser_lib.check.m  # serve.py
+_film = importlib.util.spec_from_file_location("film", os.path.join(here, "film.py")); film = importlib.util.module_from_spec(_film); _film.loader.exec_module(film)
 
 def put(name, body):
     path = os.path.join(ROOT, name)
@@ -67,6 +68,53 @@ NOTED = "artifacts/noted.html"
 def noted_page():
     page(NOTED, title="noted", body='<script>document.documentElement.dataset.theme = "sepia"</script><button id="one" onclick="window.pressed = 1">One</button> <input id="field"> <a id="far" href="/decks/old.htm?static=1#/2">far</a>')
 noted_page()
+
+def versioned(slug, n, changed=False, body=lambda v: ""):
+    """The artifact slug with versions 1 to n on disk and in its ledger, its live page version n's; with changed, a live page titled live and the slug marked changed."""
+    shutil.rmtree(os.path.join(ROOT, "artifacts", ".versions", slug), ignore_errors=True)
+    for v in range(1, n + 1):
+        page("artifacts/.versions/%s/v%d.html" % (slug, v), title="version %d" % v, body=body(v))
+    put("artifacts/%s.versions.json" % slug, json.dumps({"slug": slug, "versions": [{"v": v, "date": "2026-11-%02dT05:46:25+00:00" % v, "bytes": 1024 * v, "sha256": "0" * 64, "source": False} for v in range(1, n + 1)]}))
+    mark = "artifacts/.versions/%s.changed" % slug
+    if changed:
+        put(mark, json.dumps({"session": "s", "date": "2026-11-27T00:00:00+00:00"}))
+        page("artifacts/%s.html" % slug, title="live")
+    else:
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(os.path.join(ROOT, mark))
+        page("artifacts/%s.html" % slug, title="version %d" % n, body=body(n))
+
+def unversioned(slug):
+    shutil.rmtree(os.path.join(ROOT, "artifacts", ".versions", slug), ignore_errors=True)
+    for name in ("artifacts/.versions/%s.changed" % slug, "artifacts/%s.versions.json" % slug, "artifacts/%s.html" % slug):
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(os.path.join(ROOT, name))
+    with contextlib.suppress(OSError):
+        os.rmdir(os.path.join(ROOT, "artifacts", ".versions"))
+
+def bundled(slug, *bodies):
+    """The artifact slug bundled from artifacts/.src/<slug>/index.html once per body: versions that keep a copy of their source."""
+    src = os.path.join(ROOT, "artifacts", ".src", slug)
+    for body in bodies:
+        put("artifacts/.src/%s/index.html" % slug, '<!doctype html><html lang="en"><head><title>%s</title></head><body><h1>%s</h1></body></html>' % (slug, body))
+        subprocess.run([sys.executable, "-I", os.path.join(here, "artifact-bundle.py"), src, "--out-dir", os.path.join(ROOT, "artifacts"), "--json"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+def unbundled(slug):
+    """unversioned(slug), with its source folder, its lock and the docroot's restore ledger gone too."""
+    unversioned(slug)
+    shutil.rmtree(os.path.join(ROOT, "artifacts", ".src", slug), ignore_errors=True)
+    for name in ("artifacts/.versions/%s.lock" % slug, "restores.jsonl", ".restores.lock"):
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(os.path.join(ROOT, name))
+    for folder in (".src", ".versions"):
+        with contextlib.suppress(OSError):
+            os.rmdir(os.path.join(ROOT, "artifacts", folder))
+
+def led(slug):
+    """(v, the version it was restored from or None) for each entry of the slug's ledger."""
+    with open(os.path.join(ROOT, "artifacts", "%s.versions.json" % slug), encoding="utf-8") as fh:
+        return [(e["v"], e.get("from")) for e in json.load(fh)["versions"]]
+
 page("artifacts/copies.html", body="""<button id="clip" onclick="navigator.clipboard.writeText('by clipboard').then(() => { window.said = 'copied'; }, (e) => { window.said = e.name; })">clip</button>
 <button id="exec" onclick="const t = document.createElement('textarea'); t.value = 'by execCommand'; document.body.append(t); t.select(); window.said = document.execCommand('copy'); t.remove()">exec</button>
 <a id="data" download="data.txt" href="data:text/plain,x">data</a> <a id="blob" download="blob.txt">blob</a><script>document.querySelector('#blob').href = URL.createObjectURL(new Blob(['y']))</script>""")
@@ -201,6 +249,7 @@ def again(b, tab, source=""):
     return tab
 
 MARK = "window.mark = document.querySelector('iframe'); 1"
+IN_PAGE = "document.hasFocus()"  # in the frame: its process hears of the focus after the viewer's, and a key sent before goes to the viewer
 NEW = "document.querySelector('iframe') !== window.mark"
 
 def reframed(tab, do):
@@ -250,6 +299,95 @@ def reload(b):
     eq("a frame that left is not one that does not answer", lambda: (tab.wait("!document.querySelector('iframe')"), time.sleep(1.4), tab.evaluate(STRIPS))[2], [])
     again(b, tab, "window.mute = true")
     eq("a frame that never starts is", lambda: tab.wait(STRIPS + ".length", 3), 1)
+
+# a page that hands its state over: what it got, read by its first script, and what its hook hands the next frame
+SNAP = "<script>window.got = 'dkRestored' in window ? dkRestored : 'none'; window.dkSnapshot = () => ({ n: (got.n || 0) + 1 })</script>"
+DROPPED = {
+    "throws": "() => { throw new Error('no') }",
+    "returns a Promise": "() => Promise.resolve({ n: 1 })",
+    "makes no JSON": "() => () => 1",
+    "passes 64 KB": "() => 'x'.repeat(65535)",
+    "passes 200 ms": "() => { const t = performance.now(); while (performance.now() - t < 250); return { n: 1 }; }",
+    "forges an answer that is not JSON": "() => { parent.postMessage({ dk: 1, t: 'snapshot', text: '{not json' }, '*'); throw 0; }",
+    "forges one over 64 KB": "() => { parent.postMessage({ dk: 1, t: 'snapshot', text: JSON.stringify('x'.repeat(65535)) }, '*'); throw 0; }",
+}
+# /_page names another project once moved is set, as when another server took the address between a save and its read
+MOVED_PAGE = "{ const real = fetch; window.fetch = (at, ...more) => (String(at).startsWith('/_page') && window.moved ? real(at, ...more).then(async (r) => Response.json({ ...(await r.json()), project: 'moved' })) : real(at, ...more)); }"
+# when the page's stream last spoke
+SPOKE = "window.spoke = 0; { const real = EventSource; window.EventSource = class extends real { constructor(...at) { super(...at); this.addEventListener('message', () => { spoke = performance.now(); }); } }; }"
+
+def snapshots(b):
+    name, to = "artifacts/snap.html", "artifacts/snap-to.html"
+    save = lambda: page(name, head=SNAP, body='<a id="to" href="/%s">to</a>' % to)
+    save()
+    page(to, head=SNAP)
+    tab = visit(b, server.url + "/" + name)
+    eq("a save hands the page what its dkSnapshot returned, as dkRestored before its own scripts run, each save the latest (spec 4)",
+       lambda: [tab.frame().evaluate("got"), reframed(tab, save).evaluate("got"), reframed(tab, save).evaluate("got")], ["none", {"n": 1}, {"n": 2}])
+    hashed = reframed(tab, lambda: tab.evaluate("location.hash = '#/x'; 1")).evaluate("got")
+    tab.frame().evaluate("location.reload(); 1")
+    time.sleep(0.5)
+    eq("it is read once: a hash typed into the address and the page's own reload, with no save, have none (spec 4)", lambda: [hashed, tab.frame().wait("window.got")], ["none", "none"])
+    dropped = {}
+    for what, hook in DROPPED.items():
+        tab.frame().evaluate("window.dkSnapshot = %s; 1" % hook)
+        dropped[what] = reframed(tab, save).evaluate("got")
+    eq("a dkSnapshot that throws, returns a Promise, makes no JSON, passes 64 KB or 200 ms, or a forged answer of the page's, leaves its next frame no dkRestored (spec 5)", dropped, dict.fromkeys(DROPPED, "none"))
+    tab.frame().evaluate("window.dkSnapshot = () => 'x'.repeat(65534); 1")
+    eq("a dkSnapshot of 64 KB to the character is handed over (spec 5)", lambda: reframed(tab, save).evaluate("got === 'x'.repeat(65534)"), True)
+    tab = quick(b, tab)
+    reframed(tab, save)  # its frame now holds a hook with something to hand over
+    tab.evaluate("window.deaf = true")
+    tab.wait(STRIPS + ".length", 3)
+    tab.evaluate("document.querySelector('#strips button').focus(); 1")
+    reloaded = reframed(tab, lambda: tab.key("Enter")).evaluate("got")
+    tab.evaluate("window.deaf = false")
+    tab = visit(b, server.url + "/" + name)
+    f = reframed(tab, save)
+    fitted(tab, f)
+    tab.click(*f.at("#to"))
+    linked = (tab.wait("document.body.dataset.page === '%s'" % to, 8), tab.frame().evaluate("got"))[1]
+    second = os.path.join(os.path.dirname(ROOT), "snap-second")
+    os.makedirs(os.path.join(second, "artifacts"), exist_ok=True)
+    with open(os.path.join(second, name), "w") as fh:
+        fh.write("<!doctype html><html><head><title>second</title>%s</head><body><h1>second</h1></body></html>" % SNAP)
+    tab = visit(b, server.url + "/" + name)
+    reframed(tab, save)
+    server.stop()
+    try:
+        server.start(root=second)
+        other_project = (tab.wait("document.title === 'second'", 12), tab.frame().evaluate("got"))[1]
+    finally:
+        server.stop()
+        server.start()
+    eq("Reload page, a link to another page of the project and another project's page at the same address get no snapshot (spec 6)", [reloaded, linked, other_project], ["none"] * 3)
+    tab = visit(b, server.url + "/" + name, source=MOVED_PAGE)
+    reframed(tab, save)  # its frame now holds a hook with something to hand over
+    tab.evaluate("window.moved = true")
+    eq("a save whose /_page names another project, as when another server took the address meanwhile, hands no snapshot (spec 6)", lambda: reframed(tab, save).evaluate("got"), "none")
+    tab = visit(b, server.url + "/" + name, source=SPOKE)
+    tab.frame().evaluate("window.dkSnapshot = () => { const t = performance.now(); while (performance.now() - t < 3000); return { n: 1 }; }; 1")
+    tab.evaluate("window.built = 0; new MutationObserver(() => { built = performance.now(); }).observe(document.querySelector('#frame'), { childList: true }); 1")
+    save()
+    eq("a dkSnapshot that takes 3 s holds the next frame 300 ms, not until it returns", lambda: (tab.wait("built", 8), tab.evaluate("built - spoke < 1500"))[1], True)
+
+SESSION = "<script>window.had = [sessionStorage.getItem('n'), sessionStorage.length]</script>"
+
+def sessions(b):
+    name = "artifacts/session.html"
+    save = lambda: page(name, head=SESSION)
+    save()
+    tab = visit(b, server.url + "/" + name)
+    tab.frame().evaluate("sessionStorage.setItem('n', 'tab-only-1'); 1")
+    eq("sessionStorage survives a save-triggered reload, and the viewer's localStorage never holds it (spec 7)",
+       lambda: [reframed(tab, save).evaluate("had"), [k for k, v in tab.evaluate("Object.entries(localStorage)") if "tab-only" in k + v]], [["tab-only-1", 1], []])
+    eq("a new tab on the page starts with no sessionStorage (spec 7)", lambda: visit(b, server.url + "/" + name, beside=True).frame().evaluate("had"), [None, 0])
+    b.chrome.call("Page.bringToFront", {}, tab.sid)
+    eq("a reload no save caused carries no sessionStorage (spec 7, I4)", lambda: reframed(tab, lambda: tab.evaluate("location.hash = '#/s'; 1")).evaluate("had"), [None, 0])
+    tab.frame().evaluate("localStorage.setItem('big', 'x'.repeat(200 * 1024)); window.dkSnapshot = () => { parent.postMessage({ dk: 1, t: 'snapshot', session: [['s', 'y'.repeat(100 * 1024)]] }, '*'); }; 1")
+    tab.wait("Object.keys(localStorage).some((k) => k.endsWith(':big'))", 3)
+    eq("a session that would pass the 256 KB it shares with localStorage is not handed over, a page's own answer included (spec 7)", lambda: reframed(tab, save).evaluate("had"), [None, 0])
+    tab.frame().evaluate("localStorage.removeItem('big'); 1")
 
 def entries(tab, part=""):
     return {k: v for k, v in tab.evaluate("Object.entries(localStorage)") if k.startswith("dk-store:") and part in k}
@@ -669,7 +807,8 @@ def drops(b):
     tab.wait("heard.includes('ready')", 10)
     tab.evaluate("new MutationObserver(() => heard.push('replaced')).observe(document.querySelector('#frame'), { childList: true }); 1")
     reframed(tab, lambda: page(name, title="saved", head=writes))
-    eq("a frame is replaced once its last write is in", lambda: tab.evaluate("heard.filter((t) => t !== 'forged').join().split(',replaced')[0].replace(/(,pong)+$/, ',pong').split(',').slice(-2)"), ["store", "pong"])
+    # the save asks for a snapshot before it pings: with no write left to send, the snapshot's answer is the last before the pong
+    eq("a frame is replaced once its last write is in", lambda: tab.evaluate("(() => { const s = heard.filter((t) => t !== 'forged').join().split(',replaced')[0].split(','); return [s[s.length - 1], s.lastIndexOf('pong') > s.lastIndexOf('snapshot')]; })()"), ["pong", True])
     tab.evaluate("window.deaf = true")
     eq("a frame that does not answer is replaced all the same", lambda: reframed(tab, lambda: page(name, title="unanswered")).evaluate(H1), "unanswered")
     eq("and no sooner for a pong that answers no ping, or an earlier one", lambda: tab.evaluate("heard.join().split(',replaced')[1].split(',pong').pop().split('forged').length > 3"), True)
@@ -739,6 +878,113 @@ def gallery(b):
     eq("the gallery reloads on a save, under its own policy", lambda: (tab.wait("!window.mark && document.body.textContent.includes('a new deck')", 8), logged(b, tab))[1], [])
     tab.evaluate("document.querySelector('a.card[href^=\"/motion/a\"]').click(); 1")
     eq("a card opens its page in the viewer", lambda: (tab.wait("document.body.dataset.page", 8), tab.frame().evaluate(H1))[0], OWN + "index.html")
+
+def filters(b):
+    # the cards a person sees: offsetParent is null for a hidden one, also where a.card's display:block would override [hidden]
+    SHOWN = "[...document.querySelectorAll('a.card')].filter((a) => a.offsetParent !== null).map((a) => a.getAttribute('href'))"
+    page("decks/filter-alpha.html", title="Alpha filter")
+    page("decks/filter-beta.html", title="Beta")
+    page("decks/filter-mark.html", title="&lt;b&gt;bold&lt;/b&gt;")
+    tab = visit(b, server.url + "/_gallery")
+    every, before = tab.evaluate("[document.querySelectorAll('a.card').length, history.length]")
+    def filled(text):
+        tab.evaluate("((f) => { f.value = %s; f.dispatchEvent(new Event('input')); return 1; })(document.querySelector('#filter'))" % json.dumps(text))
+    def typed(text):
+        filled("")
+        tab.click(*tab.at("#filter"))
+        for ch in text:
+            tab.key(ch)
+    eq("the gallery's filter narrows the cards by title", lambda: [typed("alpha"), tab.evaluate(SHOWN)][1], ["/decks/filter-alpha.html"])
+    eq("the filter is kept in the address's hash, replaced, never pushed", lambda: tab.evaluate("[location.hash, history.length]"), ["#q=alpha", before])
+    eq("the filter narrows the cards by path", lambda: [typed("filter-be"), tab.evaluate(SHOWN)][1], ["/decks/filter-beta.html"])
+    eq("no match says No page matches and hides every group",
+       lambda: [typed("zzqq"), tab.evaluate("[document.querySelector('#nomatch').textContent, %s, [...document.querySelectorAll('h2')].filter((h) => h.offsetParent !== null && h.nextElementSibling && h.nextElementSibling.matches('.grid')).map((h) => h.textContent)]" % SHOWN)][1],
+       ["No page matches", [], []])
+    eq("an empty filter shows every card", lambda: [typed(""), tab.evaluate("[%s.length, document.querySelector('#nomatch').textContent]" % SHOWN)][1], [every, ""])
+    eq("a title holding markup is shown as text",
+       lambda: [typed("bold"), tab.evaluate("[%s, ((t) => [!!t.querySelector('b'), t.textContent.startsWith('<b>bold</b>')])(document.querySelector('a.card[href=\"/decks/filter-mark.html\"] .t'))]" % SHOWN)][1],
+       [["/decks/filter-mark.html"], [False, True]])
+    typed("alpha")
+    for _ in range(2):
+        tab.key("ArrowLeft")
+    page("decks/filter-beta.html", title="Beta")
+    eq("a card-only refresh keeps a filtered-out card hidden", lambda: [time.sleep(2.5), tab.evaluate(SHOWN)][1], ["/decks/filter-alpha.html"])
+    tab.evaluate("window.mark = 1")
+    page("decks/filter-gamma.html", title="Gamma")
+    eq("a whole gallery reload keeps the filter, focused, with its caret",
+       lambda: [tab.wait("!window.mark && document.readyState === 'complete'", 8), tab.evaluate("((f) => [document.activeElement.id, f.value, f.selectionStart, f.selectionEnd, location.hash, %s])(document.querySelector('#filter'))" % SHOWN)][1],
+       ["filter", "alpha", 3, 3, "#q=alpha", ["/decks/filter-alpha.html"]])
+    tab = visit(b, server.url + "/_gallery")
+    WHERE, BETA = "(document.activeElement.id || document.activeElement.getAttribute('href') || document.activeElement.localName)", "document.querySelector('a.card[href=\"/decks/filter-beta.html\"]')"
+    def taken():
+        tab.evaluate("((f) => { f.inert = false; f.focus(); f.inert = true; return 1; })(document.querySelector('a.card[href=\"/decks/filter-alpha.html\"] iframe'))")
+        tab.wait("document.activeElement.id === 'filter'", 1)
+        return tab.evaluate(WHERE)
+    def back():
+        tab.click(*tab.at("#filter"))
+        alone = taken()
+        time.sleep(0.3)  # past the 200 ms in which the gallery gives a take back
+        tab.evaluate(BETA + ".focus(); 1")
+        was = tab.evaluate(WHERE)
+        filled("alpha")
+        return [alone, was, tab.evaluate(BETA + ".offsetParent === null"), taken()]
+    eq("the gallery gives the focus back to the filter, never to a hidden card", back, ["filter", "/decks/filter-beta.html", True, "filter"])
+    def empty_text():
+        filled("zzqq")
+        text, fg, bg = tab.evaluate("((e) => [e.textContent, getComputedStyle(e).color, getComputedStyle(document.body).backgroundColor])(document.querySelector('.empty'))")
+        ratio = film.contrast(*("#%02x%02x%02x" % tuple(int(n) for n in re.findall(r"\d+", c)[:3]) for c in (fg, bg)))
+        return [text, ratio >= 4.5 or round(ratio, 3)]
+    eq("the gallery's empty text meets 4.5:1", empty_text, ["No page matches", True])
+
+# every load of a card's thumbnail, by the card's link, from before the gallery's own script
+LOADS = "window.loads = {}; document.addEventListener('load', (e) => { const a = e.target.closest && e.target.closest('a.card'); if (a) loads[a.getAttribute('href')] = (loads[a.getAttribute('href')] || 0) + 1; }, true);"
+CARDS = "[window.mark, [...document.querySelectorAll('a.card')].map((a) => a.getAttribute('href')), window.loads, document.querySelector('a.card[href=\"/artifacts/a.html\"] .p').textContent]"
+# the words of the strip's first step, where the server draws it, under the title; null with no strip
+STRIP = "((o) => o ? o.previousElementSibling.localName === 'h1' && o.querySelector('span').textContent : null)(document.querySelector('ol.flow')) === %s"
+FOCUSED = "document.activeElement.getAttribute('href')"
+
+def cards(b):
+    there_root = os.path.join(os.path.dirname(ROOT), "cards")
+    def write(name, title, body=""):
+        path = os.path.join(there_root, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as fh:
+            fh.write("<!doctype html><html><head><title>%s</title></head><body><h1>%s</h1>%s</body></html>" % (title, title, body))
+        return path
+    for days, one in ((3, "a"), (2, "b"), (1, "c")):  # a oldest: the gallery lists c, b, a, and a whole reload after a's save would put a first
+        old = time.time() - days * 86400
+        os.utime(write("artifacts/%s.html" % one, one), (old, old))
+    there = Server(there_root)
+    there.start()
+    try:
+        a = visit(b, there.url + "/artifacts/a.html"); a.frame()
+        other = visit(b, there.url + "/artifacts/b.html", beside=True); other.frame()
+        g = visit(b, there.url + "/_gallery", beside=True, source=LOADS)
+        g.wait("Object.values(window.loads).length === 3 && Object.values(window.loads).every((n) => n === 1)", 8)
+        for tab in (a, other):
+            tab.evaluate(MARK)
+        g.evaluate("window.mark = 1")
+        saved = write("artifacts/a.html", "a", "<p>saved</p>")
+        when = time.strftime("%Y-%m-%d %H:%M", time.localtime(os.stat(saved).st_mtime))
+        eq("a save of a.html reloads its viewer alone and refreshes its gallery card alone, in its place, with its new time (spec 1, 2)",
+           lambda: [a.wait(NEW, 8), (g.wait("window.loads['/artifacts/a.html'] === 2", 8), time.sleep(1.5), other.evaluate(NEW))[2], g.evaluate(CARDS)],
+           [True, False, [1, ["/artifacts/c.html", "/artifacts/b.html", "/artifacts/a.html"], {"/artifacts/a.html": 2, "/artifacts/b.html": 1, "/artifacts/c.html": 1}, "artifacts/a.html · " + when]])
+        whole = []
+        for change in (lambda: write("artifacts/d.html", "d"), lambda: write("artifacts/b.html", "b again"), lambda: os.unlink(os.path.join(there_root, "artifacts/c.html"))):
+            g.evaluate("window.mark = 1")
+            change()
+            whole.append(g.wait("!window.mark && document.readyState === 'complete'", 8))
+        eq("a page added, retitled or removed reloads the gallery whole (spec 2)", whole, [True] * 3)
+        g.wait("Object.values(window.loads).length === 3 && Object.values(window.loads).every((n) => n === 1)", 8)
+        loads, focused = g.evaluate("window.loads"), g.evaluate("window.mark = 1; document.querySelector('a.card').focus(); " + FOCUSED)
+        drawn = []
+        for stamp in ("aaaaaaaaaaaa", "bbbbbbbbbbbb", None):
+            with open(os.path.join(there_root, "workshop.json"), "w") as fh:
+                json.dump({"system": {"stamp": stamp}} if stamp else {}, fh)
+            drawn.append(g.wait(STRIP % json.dumps('tokens "%s"' % stamp if stamp else None), 2))
+        eq("the gallery redraws its flow strip in place when a workshop step changes", lambda: [drawn, g.evaluate("[window.mark, window.loads, %s]" % FOCUSED)], [[True] * 3, [1, loads, focused]])
+    finally:
+        there.stop()
 
 def recorded(name="decisions.jsonl"):
     try:
@@ -1076,9 +1322,7 @@ def once(b):
         time.sleep(ACTS)
         press(tab, SEND)
         eq("with no server, the reason and Send again", lambda: [tab.wait(again_there), tab.evaluate(PARTS)][1][1:3], [["p", "The preview server did not answer"], ["button", "Send again"]])
-        server.start()
-        tab.wait(STRIPS + ".length === 1", 12)
-        f = tab.frame()
+        f = reframed(tab, server.start)
         time.sleep(ACTS)
         press(tab, SEND)
         eq("which sends it once there is one", lambda: [tab.wait(GONE), numbers()][1], [1])
@@ -1145,7 +1389,10 @@ TIMES = "window.drawn = 0; window.pressed = []; new MutationObserver(() => { dra
 EARLY_SEND = {"click": "click 300 ms after a strip appears writes none", "Enter": "Enter inside the window sends nothing", " ": "Space inside the window sends nothing"}
 
 def resized(b, tab):
+    """The window 1200 px wide, once the viewer heard of it: Chrome tells a page at its next frame, after a key sent meanwhile."""
+    tab.evaluate("window.resizing = new Promise((r) => addEventListener('resize', r, { once: true })); 1")
     b.chrome.call("Emulation.setDeviceMetricsOverride", {"width": 1200, "height": 800, "deviceScaleFactor": 1, "mobile": False}, tab.sid)
+    tab.evaluate("resizing.then(() => 1)")
 
 def unseen(b, tab):
     tab.evaluate("document.hasFocus = () => true; 1")  # so the tab's own change alone counts
@@ -1228,7 +1475,7 @@ def consent(b):
     def fullscreen():
         b.chrome.call("Runtime.evaluate", {"expression": "document.documentElement.requestFullscreen()", "awaitPromise": True, "userGesture": True}, tab.sid)
         time.sleep(0.8)
-        tab.evaluate("document.exitFullscreen()")
+        tab.evaluate("new Promise((r) => { document.addEventListener('fullscreenchange', r, { once: true }); document.exitFullscreen(); }).then(() => 1)")  # told at the next frame, as a resize is
     for what, happen in (("another strip appeared above it", lambda: above(tab, f, True)), ("that strip was removed", lambda: above(tab, f, False)), ("a resize", lambda: resized(b, tab)), ("the tab became visible", lambda: unseen(b, tab)), ("the window gained focus", lambda: elsewhere(tab)),
                          ("fullscreen ended", fullscreen), ("a drawer opened", lambda: tab.evaluate("document.querySelector('#drawer').hidden = false; 1")), ("a row changed in it", lambda: tab.evaluate("document.querySelector('#drawer').textContent = 'a row'; 1")), ("it closed", lambda: tab.evaluate("document.querySelector('#drawer').hidden = true; 1"))):
         time.sleep(PACE if "strip" in what else ACTS)
@@ -1298,10 +1545,13 @@ def notes(b):
     tab = visit(b, server.url + "/" + NOTED)
     f = tab.frame()
     tab.wait(FOCUS + " === 'iframe'")
+    f.wait(IN_PAGE)
     state = "[%s, document.querySelector('#notes').getAttribute('aria-expanded'), %s]" % (DRAWN, FOCUS)
     def after(key, at=None):
         if at:
             tab.evaluate("document.querySelector('%s').focus(); 1" % at)
+        if at == "iframe":
+            f.wait(IN_PAGE)
         tab.key(key)
         time.sleep(0.2)
         return tab.evaluate(state)
@@ -2571,6 +2821,273 @@ def crowds(b):
         eq("with 100 hosts and 125 notes the bar is no wider than the window, Notes at its right, at 320 to 1280 px, with %s" % what, found, [[w, w, w - 12, 12, w - 12] for w in widths])
     forget("notes.jsonl")
 
+VERSION_ROWS = "[...document.querySelectorAll('#drawer .versions li')].map((li) => [...li.children].map((e) => e.textContent))"
+OLDER_VERSIONS = "[...document.querySelectorAll('#drawer button')].find((e) => e.textContent === 'Older versions')"
+# a version that counts the snapshots it is asked for
+ASKED = "<script>window.asked = 0; window.dkSnapshot = () => { window.asked++; return { kept: 1 }; };</script>"
+# a localStorage write read back: frame.js's stand-in answers, a frame with no client throws SecurityError
+WRITTEN = "(() => { try { localStorage.setItem('w', '1'); const got = localStorage.getItem('w'); localStorage.removeItem('w'); return got; } catch (e) { return e.name; } })()"
+
+def versions(b):
+    slug = "versioned"
+    name = "artifacts/%s.html" % slug
+    url = server.url + "/" + name
+    try:
+        versioned(slug, 25)
+        tab = visit(b, url)
+        tab.frame()
+        tab.wait("!!document.querySelector('#versions')")
+        b.chrome.call("Emulation.setTimezoneOverride", {"timezoneId": "Asia/Tokyo"}, tab.sid)
+        row = lambda v: ["Version %d" % v, "2026-11-%02d 14:46" % v, "%d.0 KB" % v, "Restore"]
+        def older():
+            tab.evaluate(OLDER_VERSIONS + ".focus(); 1")
+            tab.key("Enter")
+            return tab.wait(VERSION_ROWS + ".length === 25")
+        eq("an artifact's Versions panel lists the newest 20, local time and size, and pages older ones by number",
+           lambda: [press(tab, "#versions"), becomes(tab, VERSION_ROWS + ".slice(0, 2)", [row(25), row(24)]), tab.evaluate(VERSION_ROWS + "[19]"), older(), tab.evaluate(VERSION_ROWS + "[24]"), tab.evaluate("!" + OLDER_VERSIONS)][1:],
+           [[row(25), row(24)], row(6), True, row(1), True])
+        eq("Older versions gives the focus to the first version it added", lambda: tab.evaluate("document.activeElement.textContent"), "Version 5")
+        tab.evaluate("window.kept = 1")
+        versioned(slug, 26)
+        eq("after a new version the open panel lists it first, the viewer not reloaded", lambda: [becomes(tab, "(%s[0] || [])[0]" % VERSION_ROWS, "Version 26"), tab.evaluate("window.kept")], ["Version 26", 1])
+        versioned(slug, 26, changed=True)
+        since = "(() => { const e = document.querySelector('#drawer .changed'); return !!e && e.checkVisibility() ? e.textContent : null; })()"
+        eq("while the slug carries its changed mark the panel says Changes since vM", lambda: becomes(tab, since, "Changes since v26"), "Changes since v26")
+        def shown(at):
+            tab = visit(b, server.url + at)
+            tab.frame()
+            time.sleep(0.5)
+            return tab.evaluate("!!document.querySelector('#versions')")
+        eq("an artifact with no versions, and a page that is no artifact, show no Versions panel", lambda: [shown("/artifacts/fixture.html"), shown("/decks/fixture.html")], [False, False])
+        versioned(slug, 3, body=lambda v: ASKED)
+        tab = visit(b, url + "?v=2")
+        f = tab.frame()
+        bar = "[document.querySelector('#version').textContent, document.querySelector('#live').textContent, document.querySelector('#live').getAttribute('href')]"
+        live = "!('v' in document.body.dataset) && document.body.dataset.page === '%s' && !!document.querySelector('iframe')" % name
+        eq("?v=N frames that version, marked Version N of M, with Back to live",
+           lambda: [f.evaluate(H1), f.evaluate(WRITTEN), tab.evaluate(bar), press(tab, "#live"), tab.wait(live, 8), tab.frame().evaluate(H1)],
+           ["version 2", "1", ["Version 2 of 3", "Back to live", "/" + name], None, True, "version 3"])
+        tab = visit(b, url + "?v=2")
+        tab.frame()
+        tab.evaluate(MARK)
+        page(name, title="saved live")
+        eq("a live save while a version is open says A newer version is live and asks the version for no snapshot",
+           lambda: [becomes(tab, STRIPS, ["A newer version is live"]), (time.sleep(1), tab.evaluate(NEW))[1], tab.frame().evaluate("[window.asked, window.dkRestored === undefined]")],
+           [["A newer version is live"], False, [0, True]])
+        tab = visit(b, url + "?v=99")
+        eq("a missing version says so, with Back to live and no frame",
+           lambda: tab.evaluate("(() => { const a = document.querySelector('.stopped a'); return [document.querySelector('.stopped p').textContent, a.textContent, a.getAttribute('href'), document.querySelectorAll('iframe').length]; })()"),
+           ["Version 99 of %s does not exist" % slug, "Back to live", "/" + name, 0])
+        with away() as (there, key, port):
+            tab = visit(b, there + "/" + name + "?v=2" + key.replace("?", "&"))
+            tab.wait("!!document.querySelector('iframe')")
+            def listed():
+                tab.wait("!!document.querySelector('#versions')")
+                press(tab, "#versions")
+                return becomes(tab, VERSION_ROWS + ".map((r) => r[0])", ["Version 3", "Version 2", "Version 1"])
+            eq("over the LAN a version view opens and its Versions panel lists", lambda: [tab.frame().evaluate(H1), tab.evaluate("document.querySelector('#version').textContent"), listed()], ["version 2", "Version 2 of 3", ["Version 3", "Version 2", "Version 1"]])
+    finally:
+        unversioned(slug)
+
+RESTORE = "#drawer .versions .restore"
+AT = RESTORE + "[aria-label='Restore version %d']"
+STATED = "(document.querySelector('#drawer .restored') || {}).textContent"
+OFFER = "#strips [data-kind=version]"
+OFFERED = "[...document.querySelectorAll('%s > *')].map((e) => [e.localName, e.textContent])" % OFFER
+ROWS_OF = "[...document.querySelectorAll('#drawer .versions li')].map((li) => [li.firstElementChild.textContent, (li.querySelector('.restore') || {}).ariaLabel || null])"
+
+def restores(b):
+    forget()
+    offered_text, newest = "(%s[0] || [])[1]" % OFFERED, "(%s[0] || [])[0]" % ROWS_OF
+    def panel(slug, first="1"):
+        tab = visit(b, "%s/artifacts/%s.html" % (server.url, slug))
+        f = tab.frame()
+        tab.wait("!!document.querySelector('#versions')")
+        tab.evaluate(first)
+        press(tab, "#versions")
+        return tab, f
+    try:
+        bundled("kept", "first", "second")
+        tab, f = panel("kept", TIMES.replace("#strips", "#drawer"))
+        rows = [["Version 2", "Restore version 2"], ["Version 1", "Restore version 1"]]
+        eq("on this machine each version row has its Restore", lambda: becomes(tab, ROWS_OF, rows), rows)
+        time.sleep(0.2)  # drawn: a click before lands where the frame was
+        press(tab, AT % 1)
+        eq("Restore does nothing in its first 600 ms", lambda: [time.sleep(0.15), tab.evaluate("[pressed.length, pressed[0] < 600]"), led("kept")][1:], [[1, True], [(1, None), (2, None)]])
+        time.sleep(ACTS)
+        f = reframed(tab, lambda: press(tab, AT % 1))
+        words = "Version 3 restored from version 1, with its source."
+        eq("Restore of version 1 makes version 3 from it, says so with its source, lists it first and reloads the page",
+           lambda: [becomes(tab, STATED, words), led("kept")[-1], becomes(tab, newest, "Version 3"), f.evaluate(H1)], [words, (3, 1), "Version 3", "first"])
+        eq("and the focus stays on Restore version 1 of the new list", lambda: tab.evaluate("[document.activeElement.ariaLabel, %s.length]" % ROWS_OF), ["Restore version 1", 3])
+
+        versioned("snapped", 2, body=lambda v: SNAP)
+        tab, f = panel("snapped")
+        time.sleep(ACTS)
+        f = reframed(tab, lambda: press(tab, AT % 1))
+        eq("a restore hands the restored version no snapshot",
+           lambda: [f.evaluate(H1), f.evaluate("got"), reframed(tab, lambda: page("artifacts/snapped.html", title="saved", body=SNAP)).evaluate("got")], ["version 1", "none", {"n": 1}])
+
+        versioned("plain", 2)
+        tab, f = panel("plain")
+        time.sleep(ACTS)
+        press(tab, AT % 1)
+        words = "Version 3 restored from version 1; the source was not restored, as version 1 kept no copy of it."
+        eq("a version with no source copy restores the bundle and the viewer says the source was not restored",
+           lambda: [becomes(tab, STATED, words), led("plain")[-1], os.path.exists(os.path.join(ROOT, "artifacts", ".src", "plain"))], [words, (3, 1), False])
+        tab, f = panel("plain")
+        time.sleep(ACTS)
+        disabled, seen = "[...document.querySelectorAll('%s')].map((one) => one.ariaDisabled)" % RESTORE, []
+        def meanwhile():
+            seen.append(tab.evaluate(disabled))
+            becomes(tab, newest, "Version 4")  # rebuilt by the save the restore made, its answer still held
+            seen.append(tab.evaluate(disabled))
+        with catching(b) as (held, paused):
+            held(tab, lambda: press(tab, AT % 1), "Response", "continueRequest", meanwhile, routes=("*/_restore",))
+        eq("Restore stays disabled while a restore is pending, the list rebuilt or not",
+           lambda: [[list(dict.fromkeys(one)) for one in seen], len(seen[-1]), becomes(tab, disabled, [None] * 4)], [[["true"], ["true"]], 4, [None] * 4])
+
+        tab, f = panel("kept")
+        time.sleep(ACTS)
+        x, y = tab.at(AT % 1)
+        tab.evaluate(MARK)
+        for n in (1, 2):
+            for kind in ("mousePressed", "mouseReleased"):
+                b.chrome.call("Input.dispatchMouseEvent", {"type": kind, "x": x, "y": y, "button": "left", "clickCount": n}, tab.sid)
+        tab.wait(STATED + ".startsWith('Version 4 ')", 8)
+        tab.wait(NEW, 12)  # the reload's list is in, so the next press is past its 600 ms
+        eq("Restore pressed twice makes one version", lambda: [time.sleep(1), len(led("kept"))][1], 4)
+
+        time.sleep(ACTS)
+        with catching(b) as (held, paused):
+            held(tab, lambda: press(tab, AT % 2), "Response", "failRequest", routes=("*/_restore",), errorReason="ConnectionReset")
+        becomes(tab, STATED, "The preview server did not answer")
+        becomes(tab, newest, "Version 5")  # listed by the reload the restore made
+        time.sleep(ACTS)
+        press(tab, AT % 2)
+        words = "Version 5 restored from version 2, with its source."
+        eq("Restore sent again after a lost answer makes one version", lambda: [becomes(tab, STATED, words), len(led("kept"))], [words, 5])
+
+        f = tab.frame()
+        opens(tab, f)
+        press(tab, ON_PAGE)
+        types(tab, "half")
+        press(tab, "#versions")
+        time.sleep(ACTS)
+        press(tab, AT % 1)
+        offer = [["p", "A note is half typed. Restore version 1 anyway?"], ["button", "Restore"], ["button", "Dismiss"]]
+        eq("Restore while a note is half typed is offered in a strip, not done", lambda: [becomes(tab, OFFERED, offer), len(led("kept")), tab.evaluate(VALUE)], [offer, 5, "half"])
+        press(tab, OFFER + " button:last-child")
+        eq("its Dismiss takes the offer away and restores nothing", lambda: [tab.wait("!document.querySelector('%s')" % OFFER, 4), len(led("kept"))], [True, 5])
+        time.sleep(ACTS)
+        press(tab, AT % 1)
+        tab.wait("!!document.querySelector('%s')" % OFFER, 4)
+        time.sleep(ACTS)
+        press(tab, OFFER + " button.primary")
+        words = "Version 6 restored from version 1, with its source."
+        eq("and its strip's Restore restores, the half-typed note kept", lambda: [becomes(tab, STATED, words), tab.evaluate(VALUE)], [words, "half"])
+
+        becomes(tab, newest, "Version 6")
+        press(tab, "#drawer .versions li:last-child a")
+        words = "A note is half typed. Open version 1 anyway?"
+        eq("opening a version while a note is half typed is offered in a strip, the viewer stays", lambda: [becomes(tab, offered_text, words), tab.evaluate("location.search")], [words, ""])
+        press(tab, OFFER + " button:last-child")
+        press(tab, "#notes")
+        press(tab, CANCEL)
+
+        versioned("allowing", 2, body=lambda v: '<script src="https://%s/a.js"></script>' % CDN)
+        tab, f = panel("allowing")
+        tab.wait(ASKS + ".length", 6)
+        time.sleep(PACE)
+        untouched = [(1, None), (2, None)]
+        def meanwhile():
+            time.sleep(ACTS)
+            press(tab, AT % 1)
+            restoring = "An approval is being sent. Restore version 1 anyway?"
+            eq("Restore while an Allow is pending is offered, not done", lambda: [becomes(tab, offered_text, restoring), led("allowing")], [restoring, untouched])
+            press(tab, "#drawer .versions li:last-child a")
+            opening = "An approval is being sent. Open version 1 anyway?"
+            eq("opening a version while an Allow is pending is offered, not done", lambda: [becomes(tab, offered_text, opening), tab.evaluate("location.search"), led("allowing")], [opening, "", untouched])
+        with catching(b) as (held, paused):
+            held(tab, lambda: press(tab, ALLOW), "Request", "continueRequest", meanwhile)
+        approved()
+
+        tab = visit(b, server.url + "/" + BOARD)
+        f = tab.frame()
+        offered(tab, f, 1)
+        def status_of(path):
+            con = http.client.HTTPConnection("127.0.0.1", server.port, timeout=5)
+            con.request("GET", path)
+            return con.getresponse().status
+        def sending():
+            eq("a pick's Send pends only on a board, which offers no Restore and opens no version",
+               lambda: [tab.evaluate("!!document.querySelector('#versions')"), tab.evaluate("document.querySelectorAll('.restore, %s').length" % OFFER), status_of("/_page?page=%s&v=1" % quote(BOARD))], [False, 0, 400])
+        with catching(b) as (held, paused):
+            held(tab, lambda: press(tab, SEND), "Request", "continueRequest", sending)
+        tab.wait("%s.includes(%s)" % (STRIPS, json.dumps(SENT)), 4)
+        forget()
+
+        with away() as (there, key, port):
+            tab = visit(b, there + "/artifacts/kept.html" + key)
+            tab.wait("!!document.querySelector('iframe')")
+            tab.wait("!!document.querySelector('#versions')")
+            press(tab, "#versions")
+            eq("the LAN Versions panel lists versions with no Restore",
+               lambda: [becomes(tab, "document.querySelectorAll('#drawer .versions li').length", 6), tab.evaluate("document.querySelectorAll('#drawer .restore, #drawer [data-consent]').length")], [6, 0])
+    finally:
+        for slug in ("kept", "snapped", "plain", "allowing"):
+            unbundled(slug)
+        approved()
+        forget()
+
+def read_only(b):
+    forget()
+    forget("notes.jsonl")
+    name = "artifacts/kept.html"
+    url = server.url + "/" + name
+    try:
+        versioned("kept", 2)
+        tab = visit(b, url)
+        tab.frame().evaluate("localStorage.setItem('k', 'live'); 1")
+        tab.wait("Object.keys(localStorage).some((k) => k.endsWith(':%s:k'))" % name, 3)
+        tab.evaluate("localStorage.setItem('design-kit:/%s', 'old'); 1" % name)  # a 0.19.3 board key, which only the live page moves in
+        before = entries(tab, name)
+        tab = visit(b, url + "?v=1")
+        f = tab.frame()
+        read = f.evaluate("localStorage.getItem('k')")
+        f.evaluate("localStorage.setItem('k', 'x'); localStorage.setItem('n', 'new'); parent." + POST % "{ dk: 1, t: 'store', items: [['k', 'forged'], ['n', 'forged']] }" + "1")
+        time.sleep(2.5)
+        after = entries(tab, name)
+        tab = visit(b, url)
+        eq("a version frame reads a copy of the page's storage, and what it writes there is dropped",
+           lambda: [read, after == before, tab.frame().evaluate("[localStorage.getItem('k'), localStorage.getItem('n')]")], ["live", True, ["live", None]])
+        tab = visit(b, url + "?v=1")
+        f = tab.frame()
+        for one in (ANCHOR, "{ dk: 1, t: 'key', name: 'notes' }", "{ dk: 1, t: 'blocked', host: '%s', kind: 'script' }" % CDN, "{ dk: 1, t: 'pick', picked: 1, knobs: {}, text: {} }"):
+            f.evaluate("parent." + POST % one + "1")
+        tab.evaluate("document.querySelector('iframe').focus(); 1")
+        tab.key("Alt+n")
+        eq("a version view sends no note, pick or Allow, and shows no Notes or Network",
+           lambda: [(time.sleep(PACE), tab.evaluate("[%s, document.querySelectorAll('textarea, [data-consent]:not(.restore), [data-host]').length, %s, %s, document.querySelector('#drawer').hidden]" % (STRIPS, SHOWN % "#notes", SHOWN % "#network")))[1], noted(), recorded()],
+           [[[], 0, False, False, True], [], []])
+        allow = os.path.join(ROOT, ".allow.json")
+        def kept_allow():
+            with contextlib.suppress(FileNotFoundError), open(allow, "rb") as fh:
+                return fh.read()
+        def sent(route, header, body):
+            con = http.client.HTTPConnection("127.0.0.1", server.port, timeout=5)
+            con.request("POST", route, json.dumps(body), {"Content-Type": "application/json", header: "1", "X-Design-Kit-View": "1"})
+            r = con.getresponse()
+            return r.status, json.loads(r.read()).get("error")
+        was = kept_allow()
+        eq("the server refuses a note, a pick and an approval sent from a version view",
+           lambda: [[sent("/_note", "X-Design-Kit-Note", {"cid": "000000000000000a", "page": "/" + name, "text": "from a version"}),
+                     sent("/_decision", "X-Design-Kit-Decision", {"cid": "000000000000000b", "board": "kept.html", "picked": 1}),
+                     sent("/_allow", "X-Design-Kit-Allow", {"page": name, "host": CDN, "allow": True})], noted(), recorded(), kept_allow() == was],
+           [[(403, "a version is read-only: nothing was recorded")] * 3, [], [], True])
+    finally:
+        unversioned("kept")
+
 def lan(b):
     if not LAN:
         print("SKIP: no non-loopback address — the LAN viewer ran at a faked peer address only")
@@ -3084,7 +3601,7 @@ server = Server(ROOT)
 server.start()
 try:
     with browser_lib.browser(2000) as b:
-        run(b, kinds, files, bar, reload, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, lan, gallery, thumbnails, worker, far, rekeyed)
+        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, restores, read_only, lan, gallery, filters, cards, thumbnails, worker, far, rekeyed)
     browser_lib.check.NO_NETWORK.append("--enable-gpu-benchmarking")  # point()'s
     with browser_lib.browser(600) as b:
         run(b, steals)

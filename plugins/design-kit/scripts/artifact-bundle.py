@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """artifact-bundle.py — make ONE self-contained HTML artifact, versioned.
 
-Usage: artifact-bundle.py <page.html | page.md | dir> [--name slug] [--out-dir .cc-artifacts/design-kit/artifacts] [--shell page-shell.html] [--zip] [--json]. Inlines every local stylesheet, script, image, media and CSS url() target as text or a data URI; reports http(s) refs as `network:` and relative links as `unresolved-link:`; refuses non-UTF-8 input; stamps a design-kit-artifact meta; writes <slug>.html (an index.html or index.htm is named after its folder unless --name says otherwise), keeps every prior version under .versions/<slug>/; warns over 16 MiB, and when the slug's ledger names another source. A .md input goes through a small stdlib converter (no nested lists, reference links, footnotes, setext headings or task lists; raw HTML passes through).
-Misses: assets a script loads at runtime (scripts never run, so they are not reported); srcset (reported, not rewritten); a local ref outside the input's tree is left as-is with a warning, never inlined. A source whose path changed (a moved project) reads as another source: a warning, nothing refused.
+Usage: artifact-bundle.py <page.html | page.md | dir> [--name slug] [--out-dir .cc-artifacts/design-kit/artifacts] [--shell page-shell.html] [--zip] [--json] [--live [--session ID]]. --live (the edit hook's call) rewrites <slug>.html stamped v<M>+ and marks the slug changed, adding no version. A folder's page is its index.html, else its only .html or .md. A bundle equal to the newest version but for its stamps adds none and says unchanged (--json: "unchanged": true); one from artifacts/.src/<slug>/ keeps that folder beside its version. Inlines every local stylesheet, script, image, media and CSS url() target as text or a data URI; reports http(s) refs as `network:` and relative links as `unresolved-link:`; refuses non-UTF-8 input; stamps a design-kit-artifact meta; writes <slug>.html (an index.html or index.htm is named after its folder unless --name says otherwise), keeps every version under .versions/<slug>/ through versions.py, numbered under the slug's lock above the ledger and the files on disk (a linked or unreadable ledger is moved to .bad, never read through a link, and rebuilt); warns over 16 MiB, and when the slug's ledger names another source. A .md input goes through a small stdlib converter (no nested lists, reference links, footnotes, setext headings or task lists; raw HTML passes through).
+Misses: assets a script loads at runtime (scripts never run, so they are not reported); srcset (reported, not rewritten); a local ref outside the input's tree is left as-is with a warning, never inlined. A source whose path changed (a moved project) reads as another source: a warning, nothing refused. The input is found under the slug's lock, the lock taken again once when that finding names another slug; a slug that changes again fails, nothing written; a missing input leaves an empty .versions/<slug>.lock; a .src/<slug>/ folder bundled without --name whose page is not index.html takes its page's slug, so it does not wait on a restore of <slug>.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/artifact-bundle.py
 """
 import argparse
 import base64
-import datetime as _dt
-import hashlib
 import html
+import importlib.util
 import json
 import mimetypes
 import os
@@ -20,6 +19,18 @@ import zipfile
 MAX_BYTES = int(os.environ.get("DESIGN_KIT_MAX_BYTES", str(16 * 1024 * 1024)))  # env override exists for the harness only
 ABS_RE = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//)", re.I)
 DATA_RE = re.compile(r"^data:", re.I)
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def _beside(name):
+    """The module in name.py beside this file, by path: python3 -I leaves this folder off sys.path."""
+    spec = importlib.util.spec_from_file_location("dk" + name, os.path.join(HERE, name + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+versions = _beside("versions")
 
 
 class Report:
@@ -67,9 +78,25 @@ def read_utf8(path):
         fail(f"{path} is not valid UTF-8 at byte {exc.start} (line {line}, column {col})")
 
 
+entry_file = versions.entry_file
+
+
 def slugify(s):
     s = re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
     return s or "artifact"
+
+
+def locate(path, name):
+    """(page, folder, slug, error) of the input as it is now: a folder's page is its entry file, a path that names nothing gives its own name's slug, and error says why there is no page."""
+    page = entry_file(path) if os.path.isdir(path) else path
+    error = None
+    if page is None:
+        page, error = path, f"no entry file in {path}"
+    elif not os.path.isfile(page):
+        error = f"no such file: {path}"
+    page_name = os.path.basename(os.path.abspath(page))
+    folder = os.path.basename(os.path.dirname(os.path.abspath(page))) if not name and page_name.lower() in ("index.html", "index.htm") else ""
+    return page, folder, slugify(name or folder or os.path.splitext(page_name)[0]), error
 
 
 INPUT_ROOT = None  # set once per run: the input page's directory; nothing above it is ever read
@@ -312,45 +339,6 @@ def render_shell(shell_path, title, body):
     return shell
 
 
-def stamp(doc, slug, version, date):
-    meta = f'<meta name="design-kit-artifact" content="{html.escape(slug)} v{version} {date}">'
-    doc = re.sub(r"<meta\s+name=\"design-kit-artifact\"[^>]*>\s*", "", doc, flags=re.I)
-    m = re.search(r"<head\b[^>]*>", doc, flags=re.I)
-    if m:
-        doc = doc[: m.end()] + "\n" + meta + doc[m.end():]
-    else:
-        doc = f"<!doctype html><html><head><meta charset=\"utf-8\">{meta}</head><body>{doc}</body></html>"
-    return with_stamp(doc, None)  # an artifact reads no tokens file: sha `none`, revision recorded
-
-
-def tokens_stamp(tokens_path):
-    """`<meta name="design-kit-tokens" content="<sha12> <gitshort|none>">` — the
-    tokens file this build actually read (first 12 hex of its sha256, or `none`)
-    and the repo revision, so a gallery can tell a page built against tokens
-    that have since moved. Reads the file bytes; never the git index."""
-    import hashlib
-    import subprocess
-    sha = "none"
-    if tokens_path and os.path.isfile(tokens_path):
-        with open(tokens_path, "rb") as fh:
-            sha = hashlib.sha256(fh.read()).hexdigest()[:12]
-    short = "none"
-    try:
-        r = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, timeout=5)
-        if r.returncode == 0 and r.stdout.strip():
-            short = r.stdout.strip()
-    except (OSError, subprocess.SubprocessError):
-        pass
-    return '<meta name="design-kit-tokens" content="%s %s">' % (sha, short)
-
-
-def with_stamp(page, tokens_path):
-    meta = tokens_stamp(tokens_path)
-    page = re.sub(r'<meta\s+name="design-kit-tokens"[^>]*>\s*', "", page, flags=re.I)
-    m = re.search(r"<head\b[^>]*>", page, flags=re.I)
-    return page[: m.end()] + "\n" + meta + page[m.end():] if m else page
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser(description="make one self-contained HTML artifact")
     ap.add_argument("input")
@@ -359,72 +347,74 @@ def main(argv=None):
     ap.add_argument("--shell", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "skills", "artifact", "assets", "page-shell.html"))
     ap.add_argument("--zip", action="store_true")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--live", action="store_true")
+    ap.add_argument("--session")
     a = ap.parse_args(argv)
+    if a.live and a.zip:
+        fail("--live takes no --zip")
+    if a.session is not None and not a.live:
+        fail("--session needs --live")
 
-    src = a.input
-    if os.path.isdir(src):
-        src = os.path.join(src, "index.html")
-    if not os.path.isfile(src):
-        fail(f"no such file: {a.input}")
-    base_dir = os.path.dirname(os.path.abspath(src))
-    stem = os.path.splitext(os.path.basename(src))[0]
-    folder = ""
-    if not a.name and os.path.basename(src).lower() in ("index.html", "index.htm"):
-        folder = os.path.basename(base_dir)
-    slug = slugify(a.name or folder or stem)
+    slug = slugify(a.name) if a.name else locate(a.input, None)[2]
     global INPUT_ROOT
-    INPUT_ROOT = base_dir
     report = Report()
 
-    if src.lower().endswith(".md"):
-        title, body = md_to_html(read_utf8(src))
-        doc = render_shell(a.shell, title or slug, body)
-    else:
-        doc = read_utf8(src)
-    doc = inline_html(doc, base_dir, report)
-
     os.makedirs(a.out_dir, exist_ok=True)
-    vdir = os.path.join(a.out_dir, ".versions", slug)
-    os.makedirs(vdir, exist_ok=True)
-    ledger_path = os.path.join(a.out_dir, f"{slug}.versions.json")
-    ledger = {"slug": slug, "versions": []}
-    if os.path.isfile(ledger_path):
-        try:
-            ledger = json.load(open(ledger_path, encoding="utf-8"))
-        except (ValueError, OSError):
-            report.warnings.append(f"{ledger_path} unreadable; starting a fresh ledger")
-    source, earlier = os.path.realpath(src), ledger.get("source")
-    if earlier and earlier != source:
-        report.warnings.append(f'slug "{slug}" already holds versions of {earlier}; pass --name to keep them apart')
-    ledger["source"] = source
-    version = len(ledger["versions"]) + 1
-    date = _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat()
-    doc = stamp(doc, slug, version, date)
-    data = doc.encode("utf-8")
+    try:
+        for _ in range(2):
+            with versions.slug_lock(a.out_dir, slug, versions.BUNDLE_WAIT_S):  # the input is found and read under the lock (I2)
+                src, folder, found, error = locate(a.input, a.name)
+                if found != slug:
+                    slug = found
+                    continue
+                if error:
+                    fail(error)
+                base_dir = os.path.dirname(os.path.abspath(src))
+                INPUT_ROOT = base_dir
+                if src.lower().endswith(".md"):
+                    title, body = md_to_html(read_utf8(src))
+                    doc = render_shell(a.shell, title or slug, body)
+                else:
+                    doc = read_utf8(src)
+                doc = inline_html(doc, base_dir, report)
+                if a.live:
+                    live = versions.live_rebuild(a.out_dir, slug, doc, a.session or None, report.warnings)
+                else:
+                    cut = versions.add_version(a.out_dir, slug, doc, os.path.realpath(src), base_dir, report.warnings)
+                break
+        else:
+            fail(f"the slug of {a.input} changed again while it waited for the lock; bundle it again")
+    except versions.Busy as exc:
+        fail(str(exc))
     out = os.path.join(a.out_dir, f"{slug}.html")
+    if a.live:
+        version, size = live["newest"], os.path.getsize(out)
+    else:
+        version, size = cut["version"], cut["bytes"]
     shared = os.path.join(a.out_dir, "index.html")
-    if folder and shared != out and os.path.exists(shared):
+    if not a.live and folder and shared != out and os.path.exists(shared):
         report.warnings.append("artifacts/index.html from an earlier bundle is left in place")
-    with open(out, "wb") as fh:
-        fh.write(data)
-    with open(os.path.join(vdir, f"v{version}.html"), "wb") as fh:
-        fh.write(data)
-    ledger["versions"].append({"v": version, "date": date, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
-    with open(ledger_path, "w", encoding="utf-8") as fh:
-        json.dump(ledger, fh, indent=1)
-    if len(data) > MAX_BYTES:
-        report.warnings.append(f"artifact is {len(data)} bytes, over the 16 MiB ceiling — embedded raster images are the usual cause")
+    if size > MAX_BYTES:
+        report.warnings.append(f"artifact is {size} bytes, over the 16 MiB ceiling — embedded raster images are the usual cause")
     zip_path = None
     if a.zip:
         zip_path = os.path.join(a.out_dir, f"{slug}.zip")
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
             z.write(out, f"{slug}.html")
 
-    result = {"out": out, "slug": slug, "version": version, "bytes": len(data), "zip": zip_path, **report.as_dict()}
+    if a.live:
+        result = {"out": out, "slug": slug, "version": version, "live": True, "changed": live["changed"], "unchanged": not live["changed"], "bytes": size, "zip": None, **report.as_dict()}
+    else:
+        result = {"out": out, "slug": slug, "version": version, "unchanged": cut["unchanged"], "bytes": size, "zip": zip_path, **report.as_dict()}
     if a.json:
         print(json.dumps(result, indent=1))
     else:
-        print(f"artifact: {out} v{version} {len(data)} bytes")
+        if a.live:
+            print(f"artifact: {out} v{version}+ {size} bytes (live, no version)")
+        elif cut["unchanged"]:
+            print(f"artifact: {out} v{version} unchanged: the same bytes as v{version}, so no version was added")
+        else:
+            print(f"artifact: {out} v{version} {size} bytes")
         kinds = {}
         for it in report.inlined:
             kinds[it["kind"]] = kinds.get(it["kind"], 0) + 1

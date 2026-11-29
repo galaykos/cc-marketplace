@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (the gallery's, a page's own), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_allow, the Origin of every POST; /_notes, token badges, stop.
+# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, its filter field and each card's title and path as data, no field where its script does not run, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page, and a flow line a workshop step its strip shows; one event a burst, 300 ms after its last change), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_versions.json and the version view at ?v=N with its content URL, /_restore (guards, a LAN peer, one version per cid, a held lock's 423, a bundle beside it, 507 and 500), /_allow, the Origin of every POST; /_notes, token badges, servers.json (its entry, readers, a zombie, the ps token read in C and UTC, the lock, one rename, SIGTERM, XDG_CACHE_HOME), the other projects' links (local only, as text, an unwritable cache folder), stop.
 # LAN key: lan_gate and without_key as a unit, a symlinked key file, then end to end from this machine's own network address (a non-loopback peer), /_page, /_c/ and /_allow included; that half skips without one.
-# Misses: what a browser does with a /_c/ answer (viewer.test.sh, attack.test.sh); the reconnect bar and the cookie page in a browser (run by hand in Chrome on 2026-11-12); Tab past the thumbnails and the gallery's give-back of the focus a thumbnail takes (viewer.test.sh; a page taking it by itself only in Firefox, by hand); a real second device, never run.
+# Misses: what a browser does with a /_c/ answer (viewer.test.sh, attack.test.sh); the reconnect bar and the cookie page in a browser (run by hand in Chrome on 2026-11-12); Tab past the thumbnails and the gallery's give-back of the focus a thumbnail takes (viewer.test.sh; a page taking it by itself only in Firefox, by hand); a real BSD or macOS ps, whose two columns are faked in-process; a real second device, never run.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
-tmp="$(mktemp -d)"; trap 'bash "$here/preview.sh" --docroot "$tmp" --stop >/dev/null 2>&1 || true; rm -rf "$tmp" "$tmp.out"' EXIT
+tmp="$(mktemp -d)"; trap 'bash "$here/preview.sh" --docroot "$tmp" --stop >/dev/null 2>&1 || true; bash "$here/preview.sh" --docroot "$tmp.o/x<u>y/.cc-artifacts/design-kit" --stop >/dev/null 2>&1 || true; rm -rf "$tmp" "$tmp.out" "$tmp.o"' EXIT
+export XDG_CACHE_HOME="$tmp/.cache"
 port=$(( 20000 + RANDOM % 10000 ))
 mkdir -p "$tmp/decks"
 printf '<!doctype html><html><head><title>Deck A</title></head><body><h1>a</h1></body></html>' > "$tmp/decks/a.html"
+unset DESIGN_KIT_LOCK_WAIT DESIGN_KIT_RESTORE_FAIL_AT DESIGN_KIT_OPEN DESIGN_KIT_OPENER
 bash "$here/preview.sh" --docroot "$tmp" --port "$port" >/dev/null
 sleep 0.4
 gal="$(curl -s "http://127.0.0.1:$port/")"
@@ -19,6 +21,7 @@ for want in '"role","status"' setTimeout location.reload; do
 done
 case "$snip" in *"src="*|*"href="*|*"http"*|*"//"*) echo "FAIL: the gallery's client loads an external asset: $snip"; exit 1 ;; esac
 case "$(curl -s -A "Mozilla/5.0 HeadlessChrome/130" "http://127.0.0.1:$port/")$(curl -s "http://127.0.0.1:$port/_gallery?static=1")" in *"<script"*) echo "FAIL: the gallery carries its reload client for a headless UA or ?static=1"; exit 1 ;; *"Deck A"*"Deck A"*) ;; *) echo "FAIL: no gallery for a headless UA or ?static=1"; exit 1 ;; esac
+case "$(curl -s "http://127.0.0.1:$port/_gallery?static=1")$(curl -s -A "Mozilla/5.0 HeadlessChrome/130" "http://127.0.0.1:$port/")" in *'id="filter"'*) echo "FAIL: the gallery shows a filter where its script does not run"; exit 1 ;; esac; echo "ok: no filter where the gallery's script does not run"
 # a page URL answers the viewer, or sends a capture of this machine to the static segment; the gallery has an address of its own and runs nothing of a page's
 mkdir -p "$tmp/motion/y" "$tmp/motion/z"
 printf '<!doctype html><html><head><title>&lt;b&gt; &amp; "two"</title></head><body><h1>own</h1></body></html>' | tee "$tmp/motion/y/index.html" "$tmp/motion/z/index.htm" > "$tmp/decks/q\"<b>.html"
@@ -30,6 +33,9 @@ spec = importlib.util.spec_from_file_location("dkserve", here + "/serve.py"); m 
 host, failed = "127.0.0.1:%d" % port, []
 def eq(claim, got, want):
     if got != want: failed.append("FAIL: %s: got %.500r, want %.500r" % (claim, got, want))
+def said(claim, got, want):
+    eq(claim, got, want)
+    if got == want: print("ok: " + claim, flush=True)
 def ask(path, method="GET", **headers):
     con = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
     con.request(method, path, headers={k.replace("_", "-"): v for k, v in headers.items()})
@@ -114,8 +120,11 @@ def gallery(path):
     eq("%s: the policy allows its one inline script by its SHA-256" % path, (len(scripts), headers["Content-Security-Policy"]), (1, m.isolate.gallery_policy(host, sha)))
     eq("%s: no unsafe-inline in its script-src" % path, re.findall(r"script-src ([^;]*)", headers["Content-Security-Policy"] or ""), ["'sha256-%s'" % sha])
     eq("%s: a card's link opens a page of any name" % path, [viewed(a["href"]) for t, a in tags if t == "a" and a.get("class") == "card" and "q%22" in a["href"]], [odd.replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")])
+    said("the gallery carries its filter, labelled, at %s" % path, [(t, a) for t, a in tags if (t, a.get("for"), a.get("id")) in (("label", "filter", None), ("input", None, "filter"), ("p", None, "nomatch"))], [("label", {"for": "filter"}), ("input", {"type": "search", "id": "filter", "autocomplete": "off", "spellcheck": "false"}), ("p", {"id": "nomatch", "class": "empty", "role": "status"})])
+    said("%s: each card carries its title and path as data, escaped" % path, [(a.get("data-title"), a.get("data-path")) for t, a in tags if t == "a" and a.get("class") == "card" and "q%22" in a["href"]], [('<b> & "two"', 'decks/q"<b>.html')])
 for path in ("/", "/index.html", "/_gallery"):
     gallery(path)
+said("the filter's script writes text only and never pushes history", ([w for w in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "pushState") if w in m.FILTER_JS], "replaceState" in m.FILTER_JS), ([], True))
 os.makedirs(os.path.join(root, "<u>dir"))
 with open(os.path.join(root, "<u>dir", "<u>file.html"), "w") as fh: fh.write("<title>&lt;u&gt;title</title>")
 with open(os.path.join(root, "workshop.json"), "w") as fh: json.dump({"scratch": {"slug": "<u>slug", "kept": True}}, fh)
@@ -150,10 +159,10 @@ PY
 rm -rf "$tmp/motion" "$tmp/decks/q\"<b>.html"
 idx="$(curl -s "http://127.0.0.1:$port/_index.json")"
 case "$idx" in *'"path": "decks/a.html"'*) ;; *) echo "FAIL: _index.json: $idx"; exit 1 ;; esac
-# /_events says reload at any change; with ?page= at a change of that page or of a file in its own folder alone, and gone when its file is deleted
+# /_events says reload at a page added, removed or retitled, else a card line for each page that moved; with ?page= reload at a change of that page or of a file in its own folder alone, and gone when its file is deleted
 python3 - "$here" "$tmp" "$port" <<'PY' || exit 1
-import http.client, importlib.util, os, sys, threading, time
-from urllib.parse import quote
+import http.client, importlib.util, json, os, sys, threading, time
+from urllib.parse import quote, unquote
 here, root, port = sys.argv[1], sys.argv[2], int(sys.argv[3])
 spec = importlib.util.spec_from_file_location("dkserve", here + "/serve.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 said, failed = {}, []
@@ -173,19 +182,21 @@ def answer(query=""):
     con = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
     con.request("GET", "/_events" + query)
     return con.getresponse()
-def listen(page=None):
+def listen(page=None, then=None):
     r, said[page] = answer("" if page is None else "?page=" + quote(page, safe="")), []
     eq("%s has a stream" % page, (r.status, r.headers["Content-Type"]), (200, "text/event-stream"))
     def read():
         for line in r:
-            if line.startswith(b"data: "): said[page].append(line[6:].decode().strip())
+            if line.startswith(b"data: "):
+                said[page].append(line[6:].decode().strip())
+                if then: then()
     threading.Thread(target=read, daemon=True).start()
 def heard(*first, more=0.0):
-    """What each stream that said anything said, the gallery's last word alone, more seconds after each of first did."""
+    """What each stream that said anything said, more seconds after each of first did."""
     until = time.monotonic() + 6
     while time.monotonic() < until and not all(said[p] for p in first): time.sleep(0.05)
     time.sleep(more)
-    got = {p: said[p][:] if p else said[p][-1:] for p in said if said[p]}
+    got = {p: said[p][:] for p in said if said[p]}
     for p in said: del said[p][:]
     return got
 TWO_POLLS = 1.6
@@ -198,10 +209,10 @@ heard(more=TWO_POLLS)
 for name in ("decks/b.html", "motion/x/.put.css", "motion/x/.d/n.js", "motion/x/other.html"):
     put(name, "<html><body>changed</body></html>")
 got = heard(None, "decks/b.html", more=TWO_POLLS)
-eq("a save reaches the page's own stream, once, and the gallery's", (got.pop("decks/b.html", None), got.pop(None, None)), (["reload"], ["reload"]))
+eq("a save reaches the page's own stream, once, and the gallery's as one card line a saved page", (got.pop("decks/b.html", None), got.pop(None, None)), (["reload"], ["card decks/b.html", "card motion/x/other.html"]))
 eq("saving another page sends nothing on this page's stream, in its own folder too, nor does a dot file there", got, {})
 put("motion/x/style.css", "i {}")
-eq("saving motion/x/style.css reloads motion/x/index.html only", heard(None, "motion/x/index.html", more=TWO_POLLS), {None: ["reload"], "motion/x/index.html": ["reload"]})
+eq("saving motion/x/style.css reloads motion/x/index.html only, and refreshes the cards of motion/x's pages", heard(None, "motion/x/index.html", more=TWO_POLLS), {None: ["card motion/x/index.html", "card motion/x/other.html"], "motion/x/index.html": ["reload"]})
 stat_of = lambda name: os.stat(os.path.join(root, "decks", name + ".html"))
 was = {name: stat_of(name) for name in ("ino", "size", "time")}
 put("decks/ino.html", "<html><body>again</body></html>", like=was["ino"].st_mtime_ns)
@@ -217,8 +228,57 @@ eq("an inode, a size or an mtime alone, and a file below the page's own folder, 
    {"decks/ino.html": "reload", "decks/size.html": "reload", "decks/time.html": "reload", "motion/x/index.html": "reload", "decks/b.html": "gone"})
 put("decks/b.html", "<html><body>back</body></html>")
 eq("a page that returns reloads, after one gone", heard("decks/b.html").get("decks/b.html"), ["reload"])
+heard(more=TWO_POLLS)  # the gallery may tell b.html's return after b.html's own stream did; heard here, it cannot join the next burst
 put("motion/x/logo.svg", "<svg/>", like=10 ** 18)
-eq("a file copied into a page's own folder with an older mtime reloads that page and the gallery", heard("motion/x/index.html", None, more=TWO_POLLS), {"motion/x/index.html": ["reload"], None: ["reload"]})
+eq("a file copied into a page's own folder with an older mtime reloads that page and refreshes its folder's cards", heard("motion/x/index.html", None, more=TWO_POLLS), {"motion/x/index.html": ["reload"], None: ["card motion/x/index.html", "card motion/x/other.html"]})
+# spec 1-3: one event a burst, QUIET_S after its last change; the gallery reloads whole only for a page added, removed or retitled
+put("artifacts/a.html", "<title>A</title><p>a</p>"); put("artifacts/b.html", "<title>B</title><p>b</p>")
+for name in ("artifacts/a.html", "artifacts/b.html"):
+    listen(name)
+heard(more=TWO_POLLS)
+put("artifacts/a.html", "<title>A</title><p>saved</p>")
+eq("a save of artifacts/a.html is one reload on its own stream and one card line on the gallery's, and nothing on artifacts/b.html's (spec 1)",
+   heard(None, "artifacts/a.html", more=TWO_POLLS), {None: ["card artifacts/a.html"], "artifacts/a.html": ["reload"]})
+told = []
+for change in (lambda: put("artifacts/c.html", "<title>C</title>"), lambda: put("artifacts/b.html", "<title>B again</title><p>b</p>"), lambda: os.unlink(os.path.join(root, "artifacts/c.html"))):
+    change()
+    told.append(heard(None, more=TWO_POLLS).get(None))
+eq("a page added, retitled or removed reloads the gallery whole, once (spec 2)", told, [["reload"]] * 3)
+step = lambda ws: put("workshop.json", json.dumps(ws))
+step({"system": {"stamp": "aaaaaaaaaaaa"}}); told = [heard(None, more=TWO_POLLS).get(None)]
+step({"system": {"stamp": "bbbbbbbbbbbb"}}); told.append(heard(None, more=TWO_POLLS).get(None))
+step({"system": {"stamp": "bbbbbbbbbbbb"}, "brief": "b"}); told.append(heard(more=TWO_POLLS).get(None))
+put("artifacts/a.html", "<title>A</title><p>with a step</p>"); step({"system": {"stamp": "bbbbbbbbbbbb"}, "deck": {"file": "decks/a.html"}})
+told += [heard(None, more=0.1).get(None), heard(more=TWO_POLLS).get(None)]
+claim = "a workshop step the strip shows is told as one flow line, not a reload"
+eq(claim, told, [["flow"], ["flow"], None, ["card artifacts/a.html", "flow"], None])
+if claim not in failed: print("ok: " + claim, flush=True)
+reads, drawn = [], m._flow_html
+m._flow_html = lambda r: (reads.append(r), drawn(r))[1]
+for _ in range(3):
+    m.gallery_now(root); time.sleep(m.POLL_S)
+step({"system": {"stamp": "cccccccccccc"}}); m.gallery_now(root)
+m._flow_html = drawn
+eq("the gallery's stream reads the strip's files once while they stay as they are, and again once one moved", len(reads), 2)
+full = "<!doctype html><title>burst</title>" + "".join("<p>part %d of a page written in place</p>" % i for i in range(40))
+put("artifacts/burst.html", "<title>burst</title>")
+framed_then = []
+def frames_it():
+    """What a viewer frames the moment its stream speaks: the page /_page names, the in-frame client taken out."""
+    con = http.client.HTTPConnection("127.0.0.1", port, timeout=5); con.request("GET", "/_page?page=artifacts/burst.html")
+    src = json.loads(con.getresponse().read())["src"]
+    con = http.client.HTTPConnection("127.0.0.1", port, timeout=5); con.request("GET", src, headers={"Sec-Fetch-Dest": "iframe"})
+    framed_then.append((time.monotonic(), con.getresponse().read().replace(m.FRAME_TAG, b"")))
+listen("artifacts/burst.html", then=frames_it)
+heard(more=TWO_POLLS)
+with open(os.path.join(root, "artifacts/burst.html"), "w") as fh:  # in place, as an editor that does not rename writes
+    for i in range(5):
+        if i:
+            time.sleep(0.05)
+        fh.write(full[i * len(full) // 5:(i + 1) * len(full) // 5]); fh.flush()
+    last = time.monotonic()
+eq("five writes 50 ms apart are one reload, sent 300 ms or more after the last, and what it frames is the whole page (spec 3)",
+   (heard("artifacts/burst.html", more=TWO_POLLS).get("artifacts/burst.html"), [(t - last >= m.QUIET_S, body == full.encode()) for t, body in framed_then]), (["reload"], [(True, True)]))
 class Racing(m.Handler):
     def _page_file(self, page):
         found = super()._page_file(page)
@@ -239,9 +299,28 @@ m.page_state(root, "decks/a.html"); m.page_state(root, "reviews/r.html")
 eq("a page with no folder of its own walks nothing", walked, [])
 m.page_state(root, "motion/x/index.html")
 eq("a page with one walks that folder alone", [p for p in walked if not p.startswith("motion/x/")], ["motion/x"])
+odd = "decks/ev\ndata: reload %25.html"
+put(odd, "<p>1</p>")
+heard(None, more=TWO_POLLS)
+put(odd, "<p>2</p>")
+time.sleep(TWO_POLLS + 0.5)
+lines = said[None][:]
+claim = "a file name holding a line break is one percent-encoded card line on the gallery's stream"
+eq(claim, [(line.startswith("card "), "\n" in line, unquote(line[5:])) for line in lines], [(True, False, odd)])
+if claim not in failed: print("ok: " + claim, flush=True)
+os.unlink(os.path.join(root, odd))
+claim = "node_modules under the docroot is never walked"
+put("film/nm/index.html", "<title>film</title>"); put("film/nm/node_modules/pkg/index.html", "<title>dep</title>")
+listen("film/nm/index.html")
+heard(more=TWO_POLLS)
+put("film/nm/node_modules/pkg/index.html", "<title>dep</title><p>changed</p>"); put("film/nm/node_modules/pkg/dep.js", "1")
+got = heard(more=TWO_POLLS)
+con = http.client.HTTPConnection("127.0.0.1", port, timeout=5); con.request("GET", "/_index.json")
+eq(claim, (got, [p["path"] for p in json.loads(con.getresponse().read()) if p["path"].startswith("film/")]), ({}, ["film/nm/index.html"]))
+if claim not in failed: print("ok: " + claim, flush=True)
 sys.exit(1 if failed else 0)
 PY
-rm -rf "$tmp/motion" "$tmp/decks/ino.html" "$tmp/decks/size.html" "$tmp/decks/time.html"
+rm -rf "$tmp/motion" "$tmp/film" "$tmp/decks/ino.html" "$tmp/decks/size.html" "$tmp/decks/time.html"
 echo "OUTSIDE" > "$tmp.outside.txt"
 for probe in "/../$(basename "$tmp").outside.txt" "/%2e%2e/$(basename "$tmp").outside.txt" "/../../etc/passwd"; do
   curl -s --path-as-is "http://127.0.0.1:$port$probe" | grep -qE "OUTSIDE|root:" && { echo "FAIL: path traversal via $probe"; exit 1; }
@@ -251,7 +330,7 @@ rm -f "$tmp.outside.txt"
 mkdir -p "$tmp/auth" "$tmp/artifacts/.versions/a" "$tmp/shots"
 echo '{"cookies":[{"value":"SECRET"}]}' > "$tmp/auth/walk.json"
 echo '{"s":"SECRET"}' | tee "$tmp/workshop.json.bad" "$tmp/workshop.json.bad.1" "$tmp/workshop.json.bad.99" > "$tmp/workshop.json"; echo '{"s":"SECRET"}' > "$tmp/usage.jsonl"
-echo '<p>SECRET</p>' > "$tmp/artifacts/.versions/a/v1.html"; echo '{"s":"SECRET"}' > "$tmp/artifacts/a.versions.json"
+echo '<p>SECRET</p>' > "$tmp/artifacts/.versions/a/v1.html"; echo '{"s":"SECRET"}' | tee "$tmp/artifacts/a.versions.json.bad" "$tmp/artifacts/a.versions.json.bad.1" > "$tmp/artifacts/a.versions.json"
 printf 'PNG' > "$tmp/shots/one.png"; echo 'SECRET' > "$tmp/.preview.key"
 # never_served <path> <leak>: 404 with no body for GET and HEAD, origin-form and absolute-form (http://x//auth/... was 200 once)
 never_served() {
@@ -266,7 +345,7 @@ never_served() {
     [ "$c" = 404 ] || { echo "FAIL: HEAD $t should be 404, got $c"; exit 1; }
   done
 }
-for probe in /auth/walk.json /auth/ /AUTH/walk.json /workshop.json /workshop.json.bad /workshop.json.bad.1 /workshop.json.bad.99 /usage.jsonl /.preview.pid /.preview.url /.preview.key /artifacts/.versions/a/v1.html /artifacts/a.versions.json /shots/ /decks/; do
+for probe in /auth/walk.json /auth/ /AUTH/walk.json /workshop.json /workshop.json.bad /workshop.json.bad.1 /workshop.json.bad.99 /usage.jsonl /.preview.pid /.preview.url /.preview.key /artifacts/.versions/a/v1.html /artifacts/a.versions.json /artifacts/a.versions.json.bad /artifacts/a.versions.json.bad.1 /shots/ /decks/; do
   never_served "$probe" "SECRET\|one.png"
 done
 [ "$(curl -s "http://127.0.0.1:$port/shots/one.png")" = PNG ] || { echo "FAIL: an ordinary asset is no longer served"; exit 1; }
@@ -535,7 +614,7 @@ has_common() {
     [ "$(printf '%s\n' "$2" | grep -cxF "$h")" = 1 ] || { echo "FAIL: every answer carries one $h: $1: $2"; exit 1; }
   done
 }
-for p in / /_gallery /decks/a.html "/decks/a.html?static=1" /_index.json /_notes /_checks /_events /_viewer.js /_viewer.css /shots/one.png /decks /auth/walk.json /nope; do has_common "GET $p" "$(heads "$base$p")"; done
+for p in / /_gallery /decks/a.html "/decks/a.html?static=1" /_index.json /_notes /_checks /_versions.json /_events /_viewer.js /_viewer.css /shots/one.png /decks /auth/walk.json /nope; do has_common "GET $p" "$(heads "$base$p")"; done
 has_common "HEAD a page" "$(heads -I "$base/decks/a.html")"
 has_common "a 304" "$(heads -H 'If-Modified-Since: Fri, 01 Jan 2100 00:00:00 GMT' "$base/shots/one.png")"
 has_common "a 403 on Host" "$(heads -H 'Host: evil.example' "$base/")"
@@ -673,7 +752,7 @@ assert apart == {"report.html.gz": [404, 200], "x.dkpage": [200, 404], "x.htm": 
 PY
 rm -f "$tmp/decks/x.dkpage" "$tmp/decks/x.htm" "$tmp/.lnk"
 # an update on disk under a running server: the viewer's files stay those it started with, like the client and the rules it sends
-mkdir "$tmp/.kit"; cp "$here/serve.py" "$here/isolate.py" "$here/picks.py" "$here/frame.js" "$here/viewer.js" "$here/viewer.css" "$tmp/.kit"
+mkdir "$tmp/.kit"; cp "$here/serve.py" "$here/isolate.py" "$here/picks.py" "$here/versions.py" "$here/frame.js" "$here/viewer.js" "$here/viewer.css" "$tmp/.kit"
 python3 - "$tmp/.kit" <<'PY' || say "an update on disk changes the viewer's files of a running server"
 import http.client, importlib.util, os, sys, threading, time
 spec = importlib.util.spec_from_file_location("dkserve", sys.argv[1] + "/serve.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
@@ -773,6 +852,372 @@ for r in decision note allow; do
 done
 [ -z "$bad" ] || exit 1
 rm -rf "$tmp.out" "$tmp/motion" "$tmp/decks/folder.html" "$tmp/decks/out.html" "$tmp/decks/linked.html" "$tmp/decks/turn.html" "$tmp/shots/m.js"
+# an artifact's versions: /_versions.json lists them with no path, ?v=N views one, its content URL serves that version alone, here and to a LAN peer with the key; reading them writes nothing
+python3 - "$here/serve.py" "$tmp/.versions-case" <<'PY' || exit 1
+import datetime, hashlib, html.parser, http.client, importlib.util, json, os, subprocess, sys, threading, time
+from urllib.parse import quote
+here, root = os.path.dirname(sys.argv[1]), sys.argv[2]
+def load():
+    spec = importlib.util.spec_from_file_location("dkserve", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    return m
+m, failed = load(), []
+def eq(claim, got, want):
+    try:
+        got, want = (got() if callable(got) else got), (want() if callable(want) else want)
+    except Exception as exc:
+        got, want = repr(exc), "no exception"
+    if got == want:
+        print("ok: " + claim, flush=True)
+    else:
+        failed.append(claim); print("FAIL: %s: got %.900r, want %.900r" % (claim, got, want), flush=True)
+def put(name, body):
+    path = os.path.join(root, name); os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as fh: fh.write(body if isinstance(body, bytes) else body.encode())
+PAGE, KEY, HEADLESS = "artifacts/a.html", "Zx9_-Zx9_-Zx9_-Zx9_-ab", "Mozilla/5.0 (X11) HeadlessChrome/130"
+ARTS, LEDGER_PATH = os.path.join(root, "artifacts"), os.path.join(root, "artifacts", "a.versions.json")
+doc = lambda title, text: "<!doctype html><html><head><title>%s</title></head><body><p>%s</p></body></html>" % (title, text)
+put(PAGE, doc("live", "live")); put("decks/d.html", doc("deck", "deck"))
+for n in range(1, 26): put("artifacts/.versions/a/v%d.html" % n, doc("v%d" % n, "version %d" % n))
+os.mkdir(os.path.join(ARTS, ".versions", "a", "v4.src"))
+LEDGER = json.dumps({"slug": "a", "versions": [{"v": n, "date": "2026-11-%02dT10:00:00+00:00" % n, "bytes": 100 + n, "sha256": "0" * 64, "source": n % 2 == 0} for n in range(1, 26)]})
+put("artifacts/a.versions.json", LEDGER)
+for name in ("artifacts/a.versions.json.bad", "artifacts/a.versions.json.bad.1"): put(name, '{"s":"SECRET"}')
+put(".allow.json", json.dumps({PAGE: ["cdn.example.org"]}))
+with open(os.path.join(ARTS, ".versions", "a", "v2.html"), "rb") as fh: V2 = fh.read()
+def tree():
+    """Every file and folder under the docroot, dot ones included, each file by its sha256."""
+    found = {}
+    for top, dirs, files in os.walk(root):
+        found.update((os.path.relpath(os.path.join(top, d), root), "folder") for d in dirs)
+        for f in files:
+            with open(os.path.join(top, f), "rb") as fh: found[os.path.relpath(os.path.join(top, f), root)] = hashlib.sha256(fh.read()).hexdigest()
+    return found
+before = tree()
+class H(m.Handler):
+    root, state = root, {"version": 0, "last": time.monotonic(), "streams": 0}
+class Far(H):
+    """A LAN peer: not this machine's address, at a server that holds a key."""
+    key = KEY
+    def setup(self):
+        super().setup()
+        self.client_address = ("192.0.2.7", 50000)
+servers = [m.ThreadingHTTPServer(("127.0.0.1", 0), kind) for kind in (H, Far)]
+for srv in servers:
+    srv.daemon_threads = True; threading.Thread(target=srv.serve_forever, daemon=True).start()
+near, far = (srv.server_port for srv in servers)
+host = "127.0.0.1:%d" % near
+def ask(path, port=near, **headers):
+    con = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    con.request("GET", path, headers={k.replace("_", "-"): v for k, v in headers.items()})
+    r = con.getresponse()
+    return r.status, r.headers, r.read()
+def listed(query, port=near, **headers):
+    status, _, body = ask("/_versions.json?" + query, port, **headers)
+    try: return status, json.loads(body)
+    except ValueError: return status, body[:200]
+def entry(n):
+    return {"v": n, "date": "2026-11-%02dT10:00:00+00:00" % n, "bytes": 100 + n, "source": n % 2 == 0}
+def body_of(body):
+    """A document's body attributes and its title."""
+    found = {}
+    class P(html.parser.HTMLParser):
+        at = None
+        def handle_starttag(self, tag, attrs):
+            self.at = tag
+            if tag == "body": found["body"] = dict(attrs)
+        def handle_data(self, data):
+            if self.at == "title": found.setdefault("title", data)
+    P().feed(body.decode())
+    return found.get("body") or {}, found.get("title")
+
+status, _, body = ask("/_versions.json?page=" + PAGE)
+eq("the versions list gives number, date, size and source copy, never a path", lambda: (status, json.loads(body) if status == 200 else body[:200], b"/" in body),
+   (200, {"slug": "a", "newest": 25, "changed": False, "versions": [entry(n) for n in range(25, 5, -1)], "older": True, "restore": True}, False))
+eq("older versions page by number: before=6 lists 5 to 1, and nothing older", lambda: [listed("page=%s&before=%s" % (PAGE, b)) for b in (6, 22)],
+   [(200, {"slug": "a", "newest": 25, "changed": False, "versions": [entry(n) for n in range(5, 0, -1)], "older": False, "restore": True}),
+    (200, {"slug": "a", "newest": 25, "changed": False, "versions": [entry(n) for n in range(21, 1, -1)], "older": True, "restore": True})])
+MARK = os.path.join(ARTS, ".versions", "a.changed")
+def marked():
+    got = []
+    for make in (lambda: put("artifacts/.versions/a.changed", '{"session": "s", "date": "d"}'), lambda: os.symlink("gone", MARK)):
+        make()
+        try: got.append(listed("page=" + PAGE)[1]["changed"])
+        finally: os.unlink(MARK)
+    return got + [listed("page=" + PAGE)[1]["changed"]]
+eq("the list says when the artifact changed since its newest version", marked, [True, True, False])
+def from_disk(n):
+    st = os.stat(os.path.join(ARTS, ".versions", "a", "v%d.html" % n))
+    return {"v": n, "date": datetime.datetime.fromtimestamp(st.st_mtime, datetime.timezone.utc).replace(microsecond=0).isoformat(), "bytes": st.st_size, "source": n == 4}
+def unreadable():
+    names, got = sorted(os.listdir(ARTS)), []
+    def both_pages():
+        first, rest = listed("page=" + PAGE)[1], listed("page=%s&before=6" % PAGE)[1]
+        return first["newest"], first["older"], first["versions"] + rest["versions"], rest["older"]
+    try:
+        with open(LEDGER_PATH, "w") as fh: fh.write("{")
+        got.append(both_pages())
+        with open(LEDGER_PATH) as fh: got.append((fh.read(), sorted(os.listdir(ARTS)) == names))
+        os.unlink(LEDGER_PATH); put("artifacts/.linked.json", LEDGER.replace("2026-11-", "through the link ")); os.symlink(".linked.json", LEDGER_PATH)
+        got.append(both_pages())
+    finally:
+        for p in (LEDGER_PATH, os.path.join(ARTS, ".linked.json")):
+            if os.path.lexists(p): os.unlink(p)
+        put("artifacts/a.versions.json", LEDGER)
+    return got
+eq("an unreadable ledger is listed from the files on disk and left where it is", unreadable,
+   lambda: [(25, True, [from_disk(n) for n in range(25, 0, -1)], False), ("{", True), (25, True, [from_disk(n) for n in range(25, 0, -1)], False)])
+SHAPE = "page must be artifacts/<slug>.html with a slug of a-z, 0-9 and -, and before a positive integer"
+asked = ["page=" + quote(p, safe="") for p in ("artifacts/A.html", "artifacts/a_b.html", "artifacts/x/a.html", "decks/d.html", "artifacts/a.htm", "artifacts/../artifacts/a.html", "artifacts/.html", "")]
+asked += ["", "page=%s&page=%s" % (PAGE, PAGE)] + ["page=%s&before=%s" % (PAGE, b) for b in ("0", "-1", "x", "1.5", "", "06", "2&before=3")]
+eq("a page that is not artifacts/<slug>.html, or a before that is not a positive integer, is 400 with no versions", lambda: [listed(q) for q in asked], [(400, {"recorded": False, "error": SHAPE})] * len(asked))
+eq("an artifact that is not there is 404 with no versions", lambda: listed("page=artifacts/none.html"), (404, {"recorded": False, "error": "no such artifact"}))
+OWN = "an artifact's versions are given to this preview's own pages only"
+eq("the list is for the preview's own pages: a cross-site fetch or a foreign Origin is 403",
+   lambda: [listed("page=" + PAGE, **h) for h in ({"Sec_Fetch_Site": "cross-site"}, {"Sec_Fetch_Site": "same-site"}, {"Sec_Fetch_Site": "none"}, {"Origin": "http://evil.example"}, {"Origin": "http://127.0.0.1:1"}, {"Origin": "null"})]
+   + [listed("page=" + PAGE, Sec_Fetch_Site="same-origin", Origin="http://" + host)[0]], [(403, {"recorded": False, "error": OWN})] * 6 + [200])
+def version_view():
+    status, headers, body = ask("/%s?v=2" % PAGE)
+    attrs, title = body_of(body)
+    pstatus, _, pbody = ask("/_page?page=%s&v=2" % PAGE)
+    about = json.loads(pbody) if pstatus == 200 else {}
+    fstatus, fheaders, fbody = ask(about.get("src", "/_c/"), Sec_Fetch_Dest="iframe")
+    live = json.loads(ask("/_page?page=" + PAGE)[2])["src"]
+    return ((status, headers["Content-Security-Policy"], {k: attrs.get(k) for k in ("data-page", "data-v", "data-newest")}, title),
+            (pstatus, {k: about.get(k) for k in ("page", "title", "src", "writable", "local", "v", "newest")}),
+            (fstatus, fbody, fheaders["Content-Type"], fheaders["Access-Control-Allow-Origin"], fheaders["Content-Security-Policy"], ask(live, Sec_Fetch_Dest="iframe")[1]["Content-Security-Policy"]))
+eq("a version view is the page's viewer address with ?v=N, its frame that version under the page's policy", version_view, lambda: (
+    (200, m.isolate.viewer_policy(host), {"data-page": PAGE, "data-v": "2", "data-newest": "25"}, "v2"),
+    (200, {"page": PAGE, "title": "v2", "src": m.isolate.content_url(PAGE, "f", version=2), "writable": True, "local": "http://%s/%s" % (host, PAGE), "v": 2, "newest": 25}),
+    (200, m.isolate.inject(V2, m.FRAME_TAG), "text/html; charset=utf-8", "*") + (m.isolate.page_policy("f", PAGE, m.isolate.segment(PAGE, "f"), ["cdn.example.org"], host),) * 2))
+def only_own():
+    vsrc, live = m.isolate.content_url(PAGE, "f", version=2), m.isolate.segment(PAGE, "f")
+    vseg = vsrc.split("/")[2]
+    paths = [vsrc.replace(".v2/", ".v3/"), "/_c/%s.v2/%s" % (live, PAGE), "/_c/%s/artifacts/b.html" % vseg, "/_c/%s/decks/d.html" % vseg, "/_c/%s.s/%s" % (vseg, PAGE),
+             load().isolate.content_url(PAGE, "f", version=2), m.isolate.content_url("decks/d.html", "f", version=1), m.isolate.content_url(PAGE, "f", version=99)]
+    return [ask(p, Sec_Fetch_Dest="iframe")[0] for p in paths]
+eq("a version segment opens its own page and version only", only_own, [404] * 8)
+def as_document():
+    vsrc = m.isolate.content_url(PAGE, "f", version=2)
+    return [(r[0], r[1]["Location"]) for r in (ask(vsrc + q, Sec_Fetch_Dest="document") for q in ("", "?x=1&key=K", "?v=7&x=1"))]
+eq("a framed version segment opened as a document is sent to its version view", as_document, [(303, "/artifacts/a.html?v=2"), (303, "/artifacts/a.html?x=1&v=2"), (303, "/artifacts/a.html?x=1&v=2")])
+def never():
+    vseg = m.isolate.segment(PAGE, "f", 2)
+    names = ("artifacts/a.versions.json", "artifacts/a.versions.json.bad", "artifacts/a.versions.json.bad.1", "artifacts/.versions/a/v2.html", "artifacts/.versions/a/v4.src/")
+    return [(ask("/" + n)[0], ask("/_c/%s/%s" % (vseg, n), Sec_Fetch_Dest="iframe")[0]) for n in names]
+eq("dot paths and ledgers stay never served, at their own address and under a version segment", never, [(404, 404)] * 5)
+def linked():
+    path = os.path.join(ARTS, ".versions", "a", "v3.html")
+    with open(path, "rb") as fh: was = fh.read()
+    os.unlink(path); os.symlink("../../../decks/d.html", path)
+    try:
+        return [ask("/_page?page=%s&v=3" % PAGE)[0], ask(m.isolate.content_url(PAGE, "f", version=3), Sec_Fetch_Dest="iframe")[0], ask(m.isolate.content_url(PAGE, "s", version=3))[0], ask("/%s?v=3" % PAGE)[0]]
+    finally:
+        os.unlink(path); put("artifacts/.versions/a/v3.html", was)
+eq("a version file that is a symlink is no version", linked, [404] * 4)
+def missing():
+    status, headers, body = ask("/%s?v=99" % PAGE)
+    return status, headers["Content-Security-Policy"], b"Version 99 of a does not exist" in body, b'<a href="/artifacts/a.html">Back to live</a>' in body, b"<script" in body, body_of(body)
+eq("a missing version says so, with Back to live, and runs no script", missing, lambda: (404, m.isolate.viewer_policy(host), True, True, False, ({"data-page": PAGE, "data-v": "99"}, "Version 99 of a")))
+def not_numbers():
+    got = []
+    for q in ("v=forge", "v=0", "v=-1", "v=", "v=007", "v=1&v=2", "v=1000000000"):
+        status, _, body = ask("/%s?%s" % (PAGE, q))
+        got.append((status, b"v must be the number of a version of this artifact" in body, b"data-page" in body, b"/_c/" in body))
+    status, _, body = ask("/decks/d.html?v=2")
+    raw = ask("/decks/d.html?v=2", User_Agent=HEADLESS)
+    return got, (status, body_of(body)[0].get("data-page"), "data-v" in body_of(body)[0]), "data-v" in body_of(ask("/" + PAGE)[2])[0], (raw[0], (raw[1]["Location"] or "").endswith("/decks/d.html?v=2"))
+eq("?v= is a version number on an artifact alone: forge, 0, -1, empty, 007 or twice is 400; a deck keeps its own v", not_numbers, ([(400, True, False, False)] * 7, (200, "decks/d.html", False), False, (303, True)))
+def headless():
+    s1, h1, _ = ask("/%s?v=2" % PAGE, User_Agent=HEADLESS)
+    s2, h2, _ = ask("/%s?x=1&v=2&static=1" % PAGE)
+    s3, h3, b3 = ask(h1["Location"] or "/")
+    return (s1, h1["Location"]), (s2, h2["Location"]), (s3, b3, h3["Content-Security-Policy"])
+eq("a headless browser at ?v=N is sent to that version's static segment", headless, lambda: (
+    (303, m.isolate.content_url(PAGE, "s", version=2)), (303, m.isolate.content_url(PAGE, "s", version=2) + "?x=1"),
+    (200, m.isolate.inject(V2, m.FRAME_TAG), m.isolate.page_policy("s", PAGE, m.isolate.segment(PAGE, "s", 2), ["cdn.example.org"], host))))
+def lan():
+    keyed = {"Cookie": "design_kit_key=" + KEY}
+    s1, l1 = listed("page=" + PAGE, far, **keyed)
+    s2, _, b2 = ask("/%s?v=2" % PAGE, far, **keyed)
+    s3, _, b3 = ask("/_page?page=%s&v=2" % PAGE, far, **keyed)
+    about = json.loads(b3) if s3 == 200 else {}
+    s4, _, b4 = ask(about.get("src", "/_c/"), far, Sec_Fetch_Dest="iframe")
+    keyless = [ask(p, far)[0] for p in ("/_versions.json?page=" + PAGE, "/%s?v=2" % PAGE, "/_page?page=%s&v=2" % PAGE)]
+    return (s1, l1.get("restore"), l1.get("versions") == [entry(n) for n in range(25, 5, -1)]), (s2, body_of(b2)[0].get("data-v")), (s3, about.get("v"), about.get("writable")), (s4, b4), keyless
+eq("a LAN peer with the key lists and opens versions, restore false; one without it gets 403", lan, lambda: ((200, False, True), (200, "2"), (200, 2, False), (200, m.isolate.inject(V2, m.FRAME_TAG)), [403] * 3))
+def cli():
+    got = []
+    for more, query in (([], ""), (["--before", "6"], "&before=6")):
+        r = subprocess.run([sys.executable, "-I", os.path.join(here, "versions.py"), "list", ARTS, "a"] + more, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=30)
+        route = listed("page=" + PAGE + query)[1]
+        route.pop("restore", None)
+        got.append((r.returncode, json.loads(r.stdout) == route if r.stdout.strip() else r.stderr[-200:]))
+    return got
+eq("versions.py list prints what the route lists", cli, [(0, True), (0, True)])
+for srv in servers:
+    srv.shutdown(); srv.server_close()
+eq("reading versions writes nothing", lambda: sorted(set(tree().items()) ^ set(before.items())), [])
+sys.exit(1 if failed else 0)
+PY
+rm -rf "$tmp/.versions-case"
+# /_restore: the write routes' chain for this machine's viewer alone, one version per cid, a held lock's 423 within the viewer's 10 s, a bundle beside it, a full disk and a failed step
+mkdir -p "$tmp/artifacts/.src/rs"
+for t in one two; do
+  printf '<h1>%s</h1>' "$t" > "$tmp/artifacts/.src/rs/index.html"
+  python3 -I "$here/artifact-bundle.py" "$tmp/artifacts/.src/rs" --out-dir "$tmp/artifacts" --json > /dev/null
+done
+python3 - "$here" "$tmp" "$port" <<'PY' || exit 1
+import errno, hashlib, http.client, importlib.util, json, os, shutil, subprocess, sys, tempfile, threading, time
+here, root, port = sys.argv[1], sys.argv[2], int(sys.argv[3])
+spec = importlib.util.spec_from_file_location("dkserve", here + "/serve.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+v, failed, ART, KEY = m.versions, [], os.path.join(root, "artifacts"), "k" * 22
+def eq(claim, got, want):
+    try:
+        got, want = (got() if callable(got) else got), (want() if callable(want) else want)
+    except Exception as exc:
+        got, want = repr(exc), "no exception"
+    if got == want:
+        print("ok: " + claim, flush=True)
+    else:
+        failed.append(claim); print("FAIL: %s: got %.900r, want %.900r" % (claim, got, want), flush=True)
+con = http.client.HTTPConnection("127.0.0.1", port, timeout=5); con.request("GET", "/_page?page=artifacts/rs.html")
+project = json.loads(con.getresponse().read())["project"]
+def send(body, headers=None, port=port, path="/_restore"):
+    """POST body as JSON; headers go over the defaults, a None one leaves that header out. (status, the JSON answer, or None for one that is not JSON)."""
+    sent = dict({"X-Design-Kit-Restore": "1", "Content-Type": "application/json"}, **(headers or {}))
+    con = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
+    try:
+        con.request("POST", path, json.dumps(body), {k: x for k, x in sent.items() if x is not None})
+        r = con.getresponse(); data = r.read()
+    finally:
+        con.close()
+    try: return r.status, json.loads(data)
+    except ValueError: return r.status, None
+def ask(n, cid, **more):
+    return dict({"project": project, "page": "artifacts/rs.html", "v": n, "cid": cid}, **more)
+fresh = iter("0000000000000c%02x" % i for i in range(256))
+def read(*parts):
+    with open(os.path.join(ART, *parts), "rb") as fh: return fh.read()
+def ledger():
+    return json.loads(read("rs.versions.json"))["versions"]
+def state():
+    """Every file and folder under artifacts/, dot ones included, each file by its sha256, and restores.jsonl."""
+    found = {}
+    for top, dirs, files in os.walk(ART):
+        found.update((os.path.relpath(os.path.join(top, d), ART), "folder") for d in dirs)
+        for f in files:
+            with open(os.path.join(top, f), "rb") as fh: found[os.path.relpath(os.path.join(top, f), ART)] = hashlib.sha256(fh.read()).hexdigest()
+    try:
+        with open(os.path.join(root, "restores.jsonl"), "rb") as fh: found["restores.jsonl"] = fh.read()
+    except FileNotFoundError:
+        pass
+    return found
+
+eq("/_restore of v1 writes v3 from it, with its source, and answers its number",
+   lambda: [send(ask(1, "0000000000000a01")), {k: ledger()[-1].get(k) for k in ("v", "from", "cid")}, read("rs.html") == read(".versions", "rs", "v3.html"), read(".src", "rs", "index.html"), read(".versions", "rs", "replaced-3.src", "index.html")],
+   [(200, {"ok": True, "version": 3, "from": 1, "source_restored": True, "repeat": False}), {"v": 3, "from": 1, "cid": "0000000000000a01"}, True, b"<h1>one</h1>", b"<h1>two</h1>"])
+eq("a restore sent from a version view is taken", lambda: send(ask(2, "0000000000000a04"), {"X-Design-Kit-View": "1"}),
+   (200, {"ok": True, "version": 4, "from": 2, "source_restored": True, "repeat": False}))
+def once():
+    kept = len(ledger())
+    again, after, got = send(ask(1, "0000000000000a01")), len(ledger()), []
+    sends = [threading.Thread(target=lambda: got.append(send(ask(1, "0000000000000a02")))) for _ in range(4)]
+    with v.slug_lock(ART, "rs", 10):
+        for t in sends: t.start()
+        time.sleep(0.5)
+    for t in sends: t.join()
+    return [again, after - kept, sorted(s for s, _ in got), {b.get("version") for _, b in got}, sorted(b.get("repeat") for _, b in got), len(ledger()) - after]
+eq("one cid is one restore: sent again, or four at once, it makes one version", once,
+   [(200, {"ok": True, "version": 3, "from": 1, "source_restored": True, "repeat": True}), 0, [200] * 4, {5}, [False, True, True, True], 1])
+before = state()
+OTHER, HEADER, SHAPE, NUMBER = "restores are recorded from a page opened on this machine's own address", "missing X-Design-Kit-Restore header", "page must be artifacts/<slug>.html, the slug of a-z, 0-9 and -", "v must be a positive integer"
+def refused():
+    cases = [(ask(1, next(fresh)), {"X-Design-Kit-Restore": None}), (ask(1, next(fresh)), {"X-Design-Kit-Restore": None, "X-Design-Kit-Note": "1"})]
+    cases += [(ask(1, next(fresh)), {"Origin": o}) for o in ("http://attacker.example", "http://127.0.0.1:1", "null", "http://localhost:%d" % port)]
+    cases += [(ask(1, next(fresh)), {"Host": h}) for h in ("attacker.example", "192.0.2.7:%d" % port)] + [(ask(1, next(fresh), project="000000000000"), {})]
+    cases += [({k: x for k, x in ask(1, None).items() if k != "cid"}, {}), (ask(1, "a" * 15), {}), (ask(1, "A" * 16), {}), (ask(1, next(fresh), pad="x" * 4096), {})]
+    cases += [(ask(1, next(fresh), page=p), {}) for p in ("decks/a.html", "artifacts/sub/rs.html", "artifacts/RS.html", "artifacts/rs.htm", "../artifacts/rs.html", 7)]
+    cases += [(ask(n, next(fresh)), {}) for n in (0, -1, "1", 1.5, True, None)] + [(ask(99, next(fresh)), {}), (ask(1, next(fresh), page="artifacts/none.html"), {})]
+    said = [send(body, headers) for body, headers in cases]
+    return [(s, b.get("error") if isinstance(b, dict) else b) for s, b in said], state() == before
+eq("a restore refused for its header, Origin, Host, project, cid, size, page or version answers 403, 409, 400, 413 or 404 and writes nothing", refused,
+   ([(403, HEADER)] * 2 + [(403, OTHER)] * 4 + [(403, None), (403, OTHER), (409, "this address serves another project now; nothing was recorded")] + [(400, "cid must be 16 of 0-9 a-f")] * 3
+    + [(413, "body must be 1..4096 bytes")] + [(400, SHAPE)] * 6 + [(400, NUMBER)] * 6 + [(404, "version 99 of rs does not exist"), (404, "no such artifact")], True))
+class Local(m.Handler):
+    root, state = root, {"last": time.monotonic(), "streams": 0}
+class Far(Local):
+    def setup(self):
+        super().setup()
+        self.client_address = ("192.0.2.7", 50000)
+class Keyed(Far):
+    key = KEY
+servers = {kind.__name__: m.ThreadingHTTPServer(("127.0.0.1", 0), kind) for kind in (Local, Far, Keyed)}
+for srv in servers.values():
+    srv.daemon_threads = True; threading.Thread(target=srv.serve_forever, daemon=True).start()
+at = {name: srv.server_port for name, srv in servers.items()}
+def lan():
+    said = [send(ask(1, next(fresh)), port=at["Far"]), send(ask(1, next(fresh)), port=at["Keyed"]), send(ask(1, next(fresh)), {"Cookie": "design_kit_key=" + KEY}, port=at["Keyed"]),
+            send(ask(1, next(fresh)), port=at["Keyed"], path="/_restore?key=" + KEY)]
+    return [(s, b.get("error") if isinstance(b, dict) else b) for s, b in said], state() == before
+FAR = "restores are recorded from this machine only"
+eq("any peer but this machine is refused a restore, with the key or without, and nothing is written", lan, ([(403, FAR), (403, None), (403, FAR), (403, FAR)], True))
+def held():
+    with v.slug_lock(ART, "rs", 10):
+        start = time.monotonic()
+        said = send(ask(1, "0000000000000a03"))
+        took = time.monotonic() - start
+        return [said, 2.5 <= took < 10, state() == before]
+eq("a restore while the slug lock is held answers 423 in about 3 s, inside the viewer's 10 s, writing nothing", held,
+   [(423, {"recorded": False, "error": "another bundle or restore of rs is running"}), True, True])
+def failing():
+    real = m.versions.restore
+    def full(*args):
+        raise OSError(errno.ENOSPC, "No space left on device")
+    m.versions.restore = full
+    try:
+        disk = send(ask(1, next(fresh)), port=at["Local"])
+    finally:
+        m.versions.restore = real
+    os.environ["DESIGN_KIT_RESTORE_FAIL_AT"] = "artifact"
+    try:
+        status, said = send(ask(1, next(fresh)), port=at["Local"])
+    finally:
+        del os.environ["DESIGN_KIT_RESTORE_FAIL_AT"]
+    return [disk, status, str((said or {}).get("error")).startswith("could not restore: injected failure at artifact"), state() == before]
+eq("a full disk answers 507 and a failed step 500, nothing restored", failing, [(507, {"recorded": False, "error": "the disk is full; nothing was restored"}), 500, True, True])
+for srv in servers.values():
+    srv.shutdown(); srv.server_close()
+def bundle(out):
+    return subprocess.run([sys.executable, "-I", os.path.join(here, "artifact-bundle.py"), os.path.join(ART, ".src", "rs"), "--out-dir", out, "--json"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=60)
+def race(k, delay):
+    """Round k: a new source by one rename, then a bundle and, delay s later, a restore of v1, so either may take the lock first; what the ledger, the version files and the artifact are after both."""
+    with open(os.path.join(ART, ".src", ".round"), "w") as fh: fh.write("<h1>round %d</h1>" % k)
+    os.rename(os.path.join(ART, ".src", ".round"), os.path.join(ART, ".src", "rs", "index.html"))
+    kept, start, printed = len(ledger()), threading.Barrier(2), []
+    both = [threading.Thread(target=lambda: (start.wait(), time.sleep(delay), send(ask(1, "0000000000000b%02x" % k)))), threading.Thread(target=lambda: (start.wait(), printed.append(bundle(ART))))]
+    for t in both: t.start()
+    for t in both: t.join()
+    entries = ledger()
+    numbers, new = [e["v"] for e in entries], len(entries) - kept
+    out = tempfile.mkdtemp()
+    try:
+        bundle(out)
+        with open(os.path.join(out, "rs.html"), "rb") as fh: matches = v.strip_stamps(read("rs.html")) == v.strip_stamps(fh.read())
+    finally:
+        shutil.rmtree(out)
+    done = printed[0]
+    told = new == (1 if json.loads(done.stdout)["unchanged"] else 2) if done.returncode == 0 else done.stderr[-300:]
+    return [new, len(set(numbers)) == len(numbers), all(hashlib.sha256(read(".versions", "rs", "v%d.html" % e["v"])).hexdigest() == e["sha256"] for e in entries),
+            read("rs.html") == read(".versions", "rs", "v%d.html" % max(numbers)), matches, told]
+rounds = []
+def raced():
+    rounds.extend(race(k, delay) for k, delay in enumerate((0, 0.02, 0.04, 0.08, 0.16), 1))  # started together, every round went restore first and the bundle never added its own
+    return rounds
+eq("a restore and a bundle at once never tear a file, the artifact matching its source", raced, lambda: [[r[0] if r[0] in (1, 2) else "1 or 2"] + [True] * 5 for r in rounds])
+sys.exit(1 if failed else 0)
+PY
+never_served /restores.jsonl '"from"'
+echo "ok: restores.jsonl is never served"
 
 # token badge: a stamped page vs <docroot>/design-system/tokens.json; the design-system/ folder is not a gallery group
 dr="$tmp.ds/.cc-artifacts/design-kit"
@@ -842,6 +1287,8 @@ grep -q "?key=Outside_key" "$tmp/k.out" && { echo "FAIL: serve.py took its key t
 rm -f "$tmp/k/.preview.key"; ln -s "$tmp/k.planted" "$tmp/k/.preview.key"; lan_once
 [ -e "$tmp/k.planted" ] && { echo "FAIL: a dangling .preview.key symlink created its target"; exit 1; }
 
+xo="$tmp.o/x<u>y/.cc-artifacts/design-kit"
+read -r p2 p3 < <(python3 -c 'import socket;s=[socket.socket() for _ in "ab"];[x.bind(("127.0.0.1",0)) for x in s];print(*(x.getsockname()[1] for x in s))')
 # LAN key, end to end: this machine's own network address is a non-loopback peer
 lanip="$(python3 -c 'import socket
 s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.connect(("192.0.2.1",9)); print(s.getsockname()[0])' 2>/dev/null || true)"
@@ -870,6 +1317,12 @@ else
   c="$(hc -b "design_kit_key=$key" "$L/decks/a.html")"; [ "$c" = 200 ] && grep -q 'data-page="decks/a.html"' "$tmp/.resp" && grep -q 'id="notes" hidden' "$tmp/.resp" || { echo "FAIL: the cookie should serve the viewer, with no Notes, got $c: $(head -c 400 "$tmp/.resp")"; exit 1; }
   c="$(hc -b "design_kit_key=$key" "$L/_index.json")"; [ "$c" = 200 ] || { echo "FAIL: the cookie should serve /_index.json, got $c"; exit 1; }
   c="$(hc -b "design_kit_key=$key" --max-time 2 "$L/_events")"; [ "$c" = 200 ] || { echo "FAIL: the cookie should open /_events, got $c"; exit 1; }
+  bash "$here/preview.sh" --docroot "$xo" --port "$p2" >/dev/null
+  hc "http://127.0.0.1:$port/_gallery" >/dev/null; grep -qF "http://127.0.0.1:$p2/" "$tmp/.resp" || { echo "FAIL: the gallery on this machine does not link the second project, so the LAN case proves nothing: $(tail -c 400 "$tmp/.resp")"; exit 1; }
+  c="$(hc -b "design_kit_key=$key" "$L/_gallery")"
+  [ "$c" = 200 ] && ! grep -q "Other projects" "$tmp/.resp" || { echo "FAIL: the gallery over the LAN lists no other project: got $c: $(tail -c 400 "$tmp/.resp")"; exit 1; }
+  echo "ok: the gallery over the LAN lists no other project"
+  bash "$here/preview.sh" --docroot "$xo" --stop >/dev/null  # servers.json's own cases below want its list exact
   n="$(wc -l < "$tmp/decisions.jsonl")"
   c="$(hc -b "design_kit_key=$key" -X POST -H 'X-Design-Kit-Decision: 1' --data '{"board":"a.html","picked":9}' "$L/_decision?key=$key")"
   [ "$c" = 403 ] && [ "$(wc -l < "$tmp/decisions.jsonl")" = "$n" ] || { echo "FAIL: /_decision from a LAN peer with the key should be 403 and not append, got $c"; exit 1; }
@@ -911,6 +1364,151 @@ PY
   case "$share" in *"url=http://"*"/decks/a.html?key=$key") ;; *) echo "FAIL: dk share --lan URL lacks the key: $share"; exit 1 ;; esac
 fi
 
+python3 - "$here" "$tmp" "$port" "$p2" "$p3" <<'PY' || exit 1
+import http.client, importlib.util, json, os, select, shutil, signal, socket, subprocess, sys, time
+from unittest import mock
+here, root, port = sys.argv[1], sys.argv[2], int(sys.argv[3])
+spec = importlib.util.spec_from_file_location("dkserve", here + "/serve.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+dir = os.path.join(os.environ["XDG_CACHE_HOME"], "design-kit")
+main, failed = os.path.basename(os.path.realpath(root)), []
+def ok(claim, got, want):
+    try:
+        want = want() if callable(want) else want
+        got = got() if callable(got) else got
+    except Exception as exc:
+        got = repr(exc)
+    print("ok: " + claim if got == want else "FAIL: %s: got %.500r, want %.500r" % (claim, got, want), flush=True)
+    if got != want:
+        failed.append(claim)
+def rows():
+    with open(dir + "/servers.json", encoding="utf-8") as fh:
+        return json.load(fh)["servers"]
+def projects():
+    return sorted(e["project"] for e in rows())
+with open(root + "/.preview.pid", encoding="ascii") as fh:
+    pid = int(fh.read())
+ok("servers.json lists the running server: its port as an integer, its folder name, pid and start", lambda: [e for e in rows() if e.get("pid") == pid],
+   lambda: [{"port": port, "project": main, "pid": pid, "start": m.start_token(pid)}])
+sleeper, dead, proc = subprocess.Popen(["sleep", "30"]), subprocess.Popen(["true"]), None
+dead.wait()
+try:
+    def readers():
+        live = {"port": 1, "project": "kept", "pid": sleeper.pid, "start": m.start_token(sleeper.pid)}
+        planted = [live, dict(live, project="restarted", start=live["start"] + "0"), dict(live, project="dead", pid=dead.pid)]
+        # a pid past a C int: os.kill raises OverflowError, not OSError
+        planted += [dict(live, project="port %r" % p, port=p) for p in (0, 65536, "80", True, 80.0)] + [dict(live, project="a/b"), dict(live, project="pid 2**31", pid=2 ** 31)]
+        with m.locked(dir + "/servers.lock"):
+            m.isolate.replace_file(dir + "/servers.json", json.dumps({"servers": rows() + planted}).encode("utf-8"))
+        return [e["project"] for e in m.live_servers() if e["project"] != main]
+    ok("readers hide every entry but a live pid with its own start and a port 1-65535", readers, ["kept"])
+    def zombie():
+        child = subprocess.Popen([sys.executable, "-c", "import sys; sys.stdin.read()"], stdin=subprocess.PIPE)
+        try:
+            listed = {"port": 1, "project": "zombie", "pid": child.pid, "start": m.start_token(child.pid)}
+            child.stdin.close()
+            os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOWAIT)  # exited, not reaped
+            return [bool(listed["start"]), m._server_alive(listed)]
+        finally:
+            child.wait()
+    ok("a zombie server is not live", zombie, [True, False])
+    def ps(*said):
+        """What start_token answers with no /proc on a host that is not Linux, once for each line ps prints, and the LC_ALL and TZ each ps call got."""
+        told, envs = iter(said), []
+        def run(args, **kw):
+            envs.append([(kw.get("env") or {}).get(k) for k in ("LC_ALL", "TZ")])
+            return subprocess.CompletedProcess(args, 0, next(told))
+        with mock.patch.object(m.sys, "platform", "darwin"), mock.patch.object(m.subprocess, "run", run):
+            return [m.start_token(2 ** 22 + 1) for _ in said], envs  # past Linux's highest pid, so no /proc entry
+    ok("the ps start token is read in the C locale and UTC", lambda: ps(b"Ss   Tue Nov 28 04:57:16 2026\n")[1], [["C", "UTC0"]])
+    ok("on the ps path the token is the start alone; a zombie and a gone pid have none",
+       lambda: ps(b"Ss   Tue Nov 28 04:57:16 2026\n", b"Z    Tue Nov 28 04:57:16 2026\n", b"")[0], ["Tue Nov 28 04:57:16 2026", None, None])
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0)); free = s.getsockname()[1]
+    before = os.stat(dir + "/servers.json").st_ino
+    with m.locked(dir + "/servers.lock"):
+        proc = subprocess.Popen([sys.executable, here + "/serve.py", "--docroot", root + ".srv/proj x/.cc-artifacts/design-kit", "--port", str(free)],
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=dict(os.environ, DESIGN_KIT_IDLE_MINUTES="0"))
+        time.sleep(0.6)
+        ok("a starting server writes nothing while servers.lock is held", lambda: [e for e in rows() if e.get("pid") == proc.pid], [])
+    def wrote():
+        said = proc.stdout.readline().decode("utf-8", "replace") if select.select([proc.stdout], [], [], 10)[0] else ""
+        return [said.startswith("design-kit: serving "), os.stat(dir + "/servers.json").st_ino != before, projects()]
+    ok("a server writes its entry by one rename and prunes the dead ones", wrote, [True, True, sorted([main, "kept", "proj x"])])
+    def terminated():
+        proc.terminate()
+        return [proc.wait(5), projects()]
+    ok("SIGTERM removes the server's own entry and nothing else", terminated, [0, sorted([main, "kept"])])
+    def moved():
+        was = os.environ["XDG_CACHE_HOME"]
+        try:
+            os.environ["XDG_CACHE_HOME"] = root + "/.xdg"
+            got = [m._servers_dir()[0]]
+            os.environ["XDG_CACHE_HOME"] = "rel/x"
+            return got + [m._servers_dir()[0]]
+        finally:
+            os.environ["XDG_CACHE_HOME"] = was
+    ok("XDG_CACHE_HOME moves servers.json, and only an absolute one", moved, [root + "/.xdg/design-kit", os.path.join(os.path.expanduser("~"), ".cache", "design-kit")])
+finally:
+    for p in (sleeper, proc):
+        if p and p.poll() is None:
+            p.kill(); p.wait()
+    shutil.rmtree(root + ".srv", ignore_errors=True)
+p2, p3 = int(sys.argv[4]), int(sys.argv[5])
+other, d3, seen = root + ".o/x<u>y/.cc-artifacts/design-kit", [], {}
+def gallery(at=port, **headers):
+    con = http.client.HTTPConnection("127.0.0.1", at, timeout=5)
+    try:
+        con.request("GET", "/_gallery", headers=headers)
+        r = con.getresponse()
+        return r.status, r.read().decode("utf-8")
+    finally:
+        con.close()
+def linked():
+    subprocess.run(["bash", here + "/preview.sh", "--docroot", other, "--port", str(p2)], stdout=subprocess.DEVNULL, check=True)
+    status, body = gallery()
+    return [status, body.count('<a href="http://127.0.0.1:%d/">x&lt;u&gt;y</a>' % p2), "<u>" in body, root + ".o" in body, 'href="http://127.0.0.1:%d/"' % port in body]
+def elsewhere():
+    status, body = gallery(Host="192.0.2.7:%d" % port)
+    return [status, "design-kit gallery" in body, "Other projects" in body, "127.0.0.1:%d" % p2 in body]
+def killed():
+    with open(other + "/.preview.pid", encoding="ascii") as fh:
+        pid = int(fh.read())
+    os.kill(pid, signal.SIGKILL)
+    for _ in range(100):
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return "127.0.0.1:%d" % p2 in gallery()[1]
+        time.sleep(0.05)
+    return "pid %d still runs" % pid
+def unwritable():
+    open(root + ".o/ro", "w").close()
+    with open(root + ".o/d3.err", "wb") as err:
+        d3.append(subprocess.Popen([sys.executable, here + "/serve.py", "--docroot", root + ".o/d3", "--port", str(p3)], stdout=subprocess.DEVNULL, stderr=err,
+                                   env=dict(os.environ, XDG_CACHE_HOME=root + ".o/ro", DESIGN_KIT_IDLE_MINUTES="0")))
+    for _ in range(100):
+        try:
+            body, seen["far"] = gallery(p3)[1], gallery(p3, Host="192.0.2.7:%d" % p3)[1]
+            break
+        except OSError:
+            time.sleep(0.1)
+    d3[0].terminate()
+    d3[0].wait(5)
+    with open(root + ".o/d3.err", encoding="utf-8") as fh:
+        said = fh.read()
+    return [body.count("Other projects are not listed:"), "Other projects</h2>" in body, "servers" in said, "not listed" in said]
+try:
+    ok("the gallery links another live project by its folder name, as text", linked, [200, 1, False, False, False])
+    ok("a gallery asked with another Host lists no other project", elsewhere, [200, True, False, False])
+    ok("a server killed outright is no longer linked", killed, False)
+    ok("an unwritable cache folder is said once in the gallery, never on stderr", unwritable, [1, False, False, False])
+    ok("a gallery asked with another Host says nothing of an unwritable cache folder", lambda: "not listed" in seen["far"], False)
+finally:
+    for p in d3:
+        if p.poll() is None:
+            p.kill(); p.wait()
+sys.exit(1 if failed else 0)
+PY
 out="$(bash "$here/preview.sh" --docroot "$tmp" --stop)"
 case "$out" in *stopped*) ;; *) echo "FAIL: stop: $out"; exit 1 ;; esac
 [ -f "$tmp/.preview.key" ] && { echo "FAIL: --stop left .preview.key; the next LAN start should mint a new one"; exit 1; }

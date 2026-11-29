@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; --zip writes an archive; a Latin-1 file is refused with a position; an index page is named after its folder, and a slug whose ledger names another source warns.
+# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a bundle started while a restore has .src/<slug>/ moved aside, or whose slug changes under the lock, waits on that slug's lock and reads its source then; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files, a linked one too, never read through; an index page is named after its folder, and a slug whose ledger names another source warns; a bundle equal to the newest but for its stamps adds none and puts back a missing or stale artifact and ledger entry; a bundle from artifacts/.src/<slug>/ keeps that folder as vN.src/ within DESIGN_KIT_SRC_CAP, links as links, none from elsewhere, a size walk that fails a copy warning; a folder's entry is index.html, else its only .html or .md.
 # NOT PROVEN here: that dk bundle prints the report (dk.test.sh).
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -39,6 +39,7 @@ grep -qE '<meta name="design-kit-tokens" content="none (none|[0-9a-f]{7,})">' "$
 [ "$(grep -c 'name="design-kit-tokens"' "$f")" -eq 1 ] || { echo "FAIL: tokens stamp duplicated"; exit 1; }
 [ -f "$out/.versions/fixture/v1.html" ] || { echo "FAIL: v1 not kept"; exit 1; }
 
+printf '\nconsole.log("two")' >> "$tmp/site/app.js"  # a change: identical bytes would add no version
 $b "$tmp/site/index.html" --name fixture --out-dir "$out" --zip >/dev/null
 grep -q 'content="fixture v2 ' "$f" || { echo "FAIL: v2 stamp"; exit 1; }
 [ -f "$out/.versions/fixture/v2.html" ] && [ -f "$out/.versions/fixture/v1.html" ] || { echo "FAIL: versions not both kept"; exit 1; }
@@ -99,15 +100,15 @@ case "$o" in *WARN:*) echo "FAIL: one source per slug warned: $o"; exit 1 ;; esa
 one="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["versions"])' "$idx/a.versions.json")"
 o="$($b "$tmp/other/a/index.html" --out-dir "$idx")"
 case "$o" in *"WARN: slug \"a\" already holds versions of $real/a/index.html; pass --name to keep them apart"*) ;; *) echo "FAIL: a second source for a slug warns: $o"; exit 1 ;; esac
-python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert str(d["versions"][:2])==sys.argv[2] and len(d["versions"])==3 and d["source"]==sys.argv[3], d' "$idx/a.versions.json" "$one" "$real/other/a/index.html" \
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert str(d["versions"][:-1])==sys.argv[2] and len(d["versions"])==2 and d["source"]==sys.argv[3], d' "$idx/a.versions.json" "$one" "$real/other/a/index.html" \
   || { echo "FAIL: a second source rewrote the ledger's versions or is not its source"; exit 1; }
 case "$($b "$tmp/other/a/index.html" --out-dir "$idx")" in *WARN:*) echo "FAIL: the ledger's own source warned"; exit 1 ;; esac
-# a ledger from before 0.20.0 names no source: it takes this one and says nothing; a link to the same file is the same source
+# a ledger from before 0.20.0 names no source: it takes this one and says nothing; a link to the same file is the same source, and its byte-equal bundle adds no version
 printf '{"slug": "old", "versions": [{"v": 1, "sha256": "x"}]}' > "$idx/old.versions.json"
 cp "$tmp/a/index.html" "$tmp/old.html"; ln -s old.html "$tmp/link.html"
 o="$($b "$tmp/old.html" --out-dir "$idx"; $b "$tmp/link.html" --name old --out-dir "$idx")"
 case "$o" in *WARN:*) echo "FAIL: a ledger with no source adopts silently: $o"; exit 1 ;; esac
-python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("source")==sys.argv[2] and d["versions"][0]=={"v":1,"sha256":"x"} and [v["v"] for v in d["versions"]]==[1,2,3], d' "$idx/old.versions.json" "$real/old.html" \
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("source")==sys.argv[2] and d["versions"][0]=={"v":1,"sha256":"x"} and [v["v"] for v in d["versions"]]==[1,2], d' "$idx/old.versions.json" "$real/old.html" \
   || { echo "FAIL: a ledger with no source adopts this one and keeps its versions"; exit 1; }
 # the index.html every index page shared until 0.20.0 is left and named, unless --name chose the slug or the page itself writes it
 left="WARN: artifacts/index.html from an earlier bundle is left in place"
@@ -126,5 +127,241 @@ m.read_utf8 = lambda p: "<p>at the root</p>"
 m.main(["/index.html", "--out-dir", sys.argv[2]])
 PY
 [ "$(cd "$tmp/root" && echo *.html)" = index.html ] || { echo "FAIL: /index.html should keep the name index: $(cd "$tmp/root" && echo *.html)"; exit 1; }
+
+# a page title never names a slug: a retitled page stays its file's artifact, an index page its folder's
+t="$tmp/title"; mkdir -p "$t/deck"
+printf '<html><head><title>First</title></head><body>a</body></html>' > "$t/plain.html"
+printf '<html><head><title>Index Title</title></head><body>b</body></html>' > "$t/deck/index.html"
+$b "$t/plain.html" --out-dir "$t/out" >/dev/null
+printf '<html><head><title>Renamed Page</title></head><body>a2</body></html>' > "$t/plain.html"
+$b "$t/plain.html" --out-dir "$t/out" >/dev/null; $b "$t/deck/index.html" --out-dir "$t/out" >/dev/null
+[ "$(cd "$t/out" && echo *.html)" = "deck.html plain.html" ] && grep -q 'content="plain v2 ' "$t/out/plain.html" \
+  || { echo "FAIL: a page title named or renamed a slug: $(cd "$t/out" && echo *.html)"; exit 1; }
+echo "ok: a page title never sets or changes a slug"
+
+# two bundles of one slug at once: each waits for the slug's lock, reads its source once it holds it, and takes its own number
+r="$tmp/race"; mkdir -p "$r"; printf '<html><head></head><body>one</body></html>' > "$r/a.html"; cp "$r/a.html" "$r/b.html"
+$b "$r/a.html" --name race --out-dir "$r/out" >/dev/null
+hold() { # hold <seconds> [lock file]: takes the slug's lock, race's unless named, in another process and keeps it that long
+  rm -f "$r/held"
+  python3 -I -c 'import fcntl, os, sys, time
+fd = os.open(sys.argv[1], os.O_RDWR | os.O_CREAT, 0o600); fcntl.flock(fd, fcntl.LOCK_EX)
+open(sys.argv[2], "w").close(); time.sleep(float(sys.argv[3]))' "${2:-$r/out/.versions/race.lock}" "$r/held" "$1" &
+  hp=$!
+  for _ in $(seq 50); do [ -e "$r/held" ] && return 0; sleep 0.1; done
+  echo "FAIL: the test could not take the slug's lock"; exit 1
+}
+hold 1.5
+$b "$r/a.html" --name race --out-dir "$r/out" >/dev/null 2>&1 & ap=$!
+$b "$r/b.html" --name race --out-dir "$r/out" >/dev/null 2>&1 & bp=$!
+sleep 0.5
+[ "$(cd "$r/out/.versions/race" && echo v*.html)" = v1.html ] || { echo "FAIL: a bundle did not wait for the slug's lock: $(cd "$r/out/.versions/race" && echo v*.html)"; exit 1; }
+printf '<html><head></head><body>A2</body></html>' > "$r/a.html"; printf '<html><head></head><body>B2</body></html>' > "$r/b.html"
+wait "$hp"; wait "$ap" && wait "$bp" || { echo "FAIL: a bundle that waited for the lock failed"; exit 1; }
+python3 -I - "$r/out" <<'PY' || { echo "FAIL: two bundles at once should take two numbers, each read after the lock, the artifact the newest"; exit 1; }
+import json, os, re, sys
+out = sys.argv[1]; d = json.load(open(os.path.join(out, "race.versions.json")))
+assert [e["v"] for e in d["versions"]] == [1, 2, 3], d
+body = lambda p: open(p, "rb").read()
+v2, v3 = (body(os.path.join(out, ".versions", "race", "v%d.html" % n)) for n in (2, 3))
+assert sorted(re.search(rb"<body>(.*?)</body>", v).group(1) for v in (v2, v3)) == [b"A2", b"B2"], (v2, v3)
+assert body(os.path.join(out, "race.html")) == v3
+PY
+echo "ok: two bundles at once wait for the slug's lock and take two numbers"
+
+# a lock held past the wait: the bundle names what runs and writes nothing
+hold 3; before="$(cat "$r/out/race.versions.json")"
+if o="$(DESIGN_KIT_LOCK_WAIT=0.3 $b "$r/a.html" --name race --out-dir "$r/out" 2>&1)"; then echo "FAIL: a bundle that could not take the lock exited 0"; exit 1; fi
+kill "$hp" 2>/dev/null || true; wait "$hp" 2>/dev/null || true
+case "$o" in *"another bundle or restore of race is running"*) ;; *) echo "FAIL: a busy lock should be named: $o"; exit 1 ;; esac
+[ "$(cat "$r/out/race.versions.json")" = "$before" ] && [ ! -e "$r/out/.versions/race/v4.html" ] || { echo "FAIL: a bundle that could not take the lock wrote"; exit 1; }
+echo "ok: a bundle that cannot take the slug's lock in time writes nothing"
+
+# a bundle started while a restore holds the slug's lock with .src/<slug>/ moved aside waits for the lock and reads the folder put back
+if [ -r /proc/self/fd ]; then
+  waits() { # waits <pid> <lock file name>: until that bundle has the lock file open, so waits on it, or has exited
+    for _ in $(seq 100); do kill -0 "$1" 2>/dev/null && ! ls -l "/proc/$1/fd" 2>/dev/null | grep -qF "/$2" || return 0; sleep 0.1; done
+  }
+  q="$tmp/wait/out"; mkdir -p "$q/.src/back" "$q/.versions"; printf '<html><head></head><body>put back</body></html>' > "$q/.src/back/index.html"
+  hold 60 "$q/.versions/back.lock"; mv "$q/.src/back" "$tmp/wait/aside"
+  $b "$q/.src/back" --out-dir "$q" > "$tmp/wait.out" 2>&1 & wp=$!
+  waits "$wp" back.lock
+  mv "$tmp/wait/aside" "$q/.src/back"; kill "$hp"; wait "$hp" 2>/dev/null || true
+  wait "$wp" || { echo "FAIL: a bundle that looked while the source was moved aside under the lock should wait and exit 0: $(cat "$tmp/wait.out")"; exit 1; }
+  python3 -I - "$q" <<'PY' || { echo "FAIL: the bundle that waited should cut v1 from the source put back, with its copy"; exit 1; }
+import json, os, sys
+out = sys.argv[1]; d = json.load(open(os.path.join(out, "back.versions.json")))
+assert [(e["v"], e["source"]) for e in d["versions"]] == [(1, True)], d
+assert "put back" in open(os.path.join(out, ".versions", "back", "v1.html")).read()
+PY
+  echo "ok: a bundle that waits on a restore finds the source the restore put back"
+  # the folder's page changed while the bundle waited on its slug's lock: it lets that lock go and waits on the new slug's
+  p="$tmp/retake/out"; mkdir -p "$p/.src/deck" "$p/.versions"; printf '<p>page</p>' > "$p/.src/deck/page.html"
+  hold 60 "$p/.versions/page.lock"; ha=$hp
+  $b "$p/.src/deck" --out-dir "$p" > "$tmp/retake.out" 2>&1 & wp=$!
+  waits "$wp" page.lock
+  printf '<p>index</p>' > "$p/.src/deck/index.html"; hold 60 "$p/.versions/deck.lock"; hb=$hp
+  kill "$ha"; wait "$ha" 2>/dev/null || true
+  waits "$wp" deck.lock
+  kill -0 "$wp" 2>/dev/null && [ ! -e "$p/deck.html" ] || { echo "FAIL: a bundle whose slug changed under the lock should wait on the new slug's lock: $(cat "$tmp/retake.out")"; exit 1; }
+  printf '<p>read under the lock</p>' > "$p/.src/deck/index.html"; kill "$hb"; wait "$hb" 2>/dev/null || true
+  wait "$wp" && grep -q '<p>read under the lock</p>' "$p/deck.html" && [ ! -e "$p/page.html" ] || { echo "FAIL: a bundle whose slug changed under the lock should read the page once it holds the new slug's lock: $(cat "$tmp/retake.out")"; exit 1; }
+  echo "ok: a bundle whose slug changes under the lock takes the new slug's lock before it reads"
+else echo "SKIP: no /proc — a bundle waiting on the lock cannot be seen, so the wait under a restore is not exercised"; fi
+
+# numbering goes on above the ledger's highest and the highest vN.html on disk, and never rewrites a version file
+n="$tmp/num"; mkdir -p "$n/out/.versions/gap"; printf '<p>seven</p>' > "$n/out/.versions/gap/v7.html"
+printf '{"slug": "gap", "versions": [{"v": 1}, {"v": 2}]}' > "$n/out/gap.versions.json"
+printf '<html><head></head><body>g1</body></html>' > "$n/gap.html"
+num() { python3 -I -c 'import json, sys; print(json.load(sys.stdin)["version"])'; }
+[ "$($b "$n/gap.html" --out-dir "$n/out" --json | num)" = 8 ] && [ "$(cat "$n/out/.versions/gap/v7.html")" = '<p>seven</p>' ] \
+  || { echo "FAIL: the next number should be one above the highest vN.html on disk"; exit 1; }
+python3 -I -c 'import json, sys; p = sys.argv[1]; d = json.load(open(p)); d["versions"].append({"v": 12}); json.dump(d, open(p, "w"))' "$n/out/gap.versions.json"
+printf '<html><head></head><body>g2</body></html>' > "$n/gap.html"
+[ "$($b "$n/gap.html" --out-dir "$n/out" --json | num)" = 13 ] || { echo "FAIL: the next number should be one above the ledger's highest"; exit 1; }
+echo "ok: the next number is above the ledger and the files on disk"
+
+# an unreadable ledger is moved to .bad, then .bad.1, rebuilt from the version files on disk, and named; no version file is rewritten
+u="$tmp/unread"; mkdir -p "$u"
+for i in 1 2; do printf '<html><head></head><body>u%s</body></html>' "$i" > "$u/u.html"; $b "$u/u.html" --out-dir "$u/out" >/dev/null; done
+sums() { python3 -I -c 'import hashlib, sys; print([hashlib.sha256(open(p, "rb").read()).hexdigest() for p in sys.argv[1:]])' "$u/out/.versions/u/v1.html" "$u/out/.versions/u/v2.html"; }
+kept="$(sums)"; printf 'not json' > "$u/out/u.versions.json"
+printf '<html><head></head><body>u3</body></html>' > "$u/u.html"; o="$($b "$u/u.html" --out-dir "$u/out")"
+case "$o" in *"WARN: $u/out/u.versions.json was unreadable: moved to $u/out/u.versions.json.bad and rebuilt from the 2 version files on disk"*) ;; *) echo "FAIL: an unreadable ledger should be named with its .bad file: $o"; exit 1 ;; esac
+printf '[1' > "$u/out/u.versions.json"
+printf '<html><head></head><body>u4</body></html>' > "$u/u.html"; $b "$u/u.html" --out-dir "$u/out" >/dev/null
+[ "$(cat "$u/out/u.versions.json.bad")" = 'not json' ] && [ "$(cat "$u/out/u.versions.json.bad.1")" = '[1' ] && [ "$(sums)" = "$kept" ] \
+  || { echo "FAIL: a second unreadable ledger should go to .bad.1, the first stay in .bad, and v1 and v2 stay as they were"; exit 1; }
+python3 -I - "$u/out" <<'PY' || { echo "FAIL: the ledger rebuilt from disk should hold v1 to v3 as the files are, then v4"; exit 1; }
+import hashlib, json, os, re, sys
+out = sys.argv[1]; d = json.load(open(os.path.join(out, "u.versions.json")))
+assert [e["v"] for e in d["versions"]] == [1, 2, 3, 4], d
+for e in d["versions"]:
+    data = open(os.path.join(out, ".versions", "u", "v%d.html" % e["v"]), "rb").read()
+    assert (e["bytes"], e["sha256"], e["source"]) == (len(data), hashlib.sha256(data).hexdigest(), False), e
+    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00", e["date"]), e
+PY
+echo "ok: an unreadable ledger moves to .bad and is rebuilt from the version files on disk"
+# a ledger that is a link is never read through: it is moved aside as an unreadable one is, and named; its target stays as it was
+outside='{"slug": "u", "versions": [], "client_secret": "dk-ledger-secret"}'; printf '%s' "$outside" > "$tmp/ledger.out"; kept="$(sums)"
+rm "$u/out/u.versions.json"; ln -s "$tmp/ledger.out" "$u/out/u.versions.json"
+printf '<html><head></head><body>u5</body></html>' > "$u/u.html"; o="$($b "$u/u.html" --out-dir "$u/out")"
+case "$o" in *"WARN: $u/out/u.versions.json was a symbolic link: moved to $u/out/u.versions.json.bad.2 and rebuilt from the 4 version files on disk"*) ;; *) echo "FAIL: a linked ledger should be moved aside and named: $o"; exit 1 ;; esac
+[ -L "$u/out/u.versions.json.bad.2" ] && [ -f "$u/out/u.versions.json" ] && [ ! -L "$u/out/u.versions.json" ] && ! grep -qF dk-ledger-secret "$u/out/u.versions.json" \
+  && [ "$(cat "$tmp/ledger.out")" = "$outside" ] && [ "$(sums)" = "$kept" ] \
+  && python3 -I -c 'import json, sys; assert [e["v"] for e in json.load(open(sys.argv[1]))["versions"]] == [1, 2, 3, 4, 5]' "$u/out/u.versions.json" \
+  || { echo "FAIL: a linked ledger should be moved aside, its target neither read into the new ledger nor written"; exit 1; }
+echo "ok: a linked ledger is moved aside and never read through"
+
+# identical bytes add no version: a bundle equal to the newest once both lose their design-kit-artifact and design-kit-tokens metas
+s="$tmp/same"; mkdir -p "$s/git"; printf '<html><head><title>S</title></head><body>same</body></html>' > "$s/same.html"
+(cd "$s" && $b "$s/same.html" --out-dir "$s/out" >/dev/null)
+(cd "$s/git" && git init -q && git -c user.name=t -c user.email=t@x commit -q --allow-empty -m init)
+art="$(cat "$s/out/same.html")"; led="$(cat "$s/out/same.versions.json")"; sleep 1.1
+set +e; o="$(cd "$s/git" && $b "$s/same.html" --out-dir "$s/out" --json)"; rc=$?; set -e
+[ "$rc" = 0 ] && python3 -I -c 'import json, sys; d = json.loads(sys.argv[1]); assert d["unchanged"] is True and d["version"] == 1, d' "$o" \
+  || { echo "FAIL: a bundle equal to v1 but for its date and tokens stamp should exit 0 with unchanged true and version 1 (rc=$rc): $o"; exit 1; }
+[ "$(cat "$s/out/same.html")" = "$art" ] && [ "$(cat "$s/out/same.versions.json")" = "$led" ] && [ ! -e "$s/out/.versions/same/v2.html" ] \
+  || { echo "FAIL: an unchanged bundle wrote the artifact, the ledger or a v2"; exit 1; }
+case "$($b "$s/same.html" --out-dir "$s/out")" in *"v1 unchanged"*) ;; *) echo "FAIL: an unchanged bundle should say so"; exit 1 ;; esac
+printf '<html><head><title>S</title></head><body>changed</body></html>' > "$s/same.html"
+[ "$($b "$s/same.html" --out-dir "$s/out" --json | python3 -I -c 'import json, sys; d = json.load(sys.stdin); print(d["version"], d["unchanged"])')" = "2 False" ] \
+  || { echo "FAIL: a changed page after an unchanged bundle should be v2"; exit 1; }
+echo "ok: a bundle equal to the newest version but for its stamps adds no version"
+
+# a version cut from artifacts/.src/<slug>/ keeps that folder as vN.src/, renamed in from a temp name, links as links; over the cap none, said; any other input none
+c="$tmp/copy/out"; h="$c/.src/hero"; mkdir -p "$h/img" "$tmp/copy/away"
+printf '<html><head></head><body><img src="img/a.png">hero</body></html>' > "$h/index.html"; printf 'PNGDATA' > "$h/img/a.png"; ln -s ../../../away "$h/out-link"
+$b "$h" --out-dir "$c" >/dev/null
+v1s="$c/.versions/hero/v1.src"
+[ "$(cat "$v1s/index.html")" = "$(cat "$h/index.html")" ] && [ "$(cat "$v1s/img/a.png")" = PNGDATA ] && [ -L "$v1s/out-link" ] && [ "$(readlink "$v1s/out-link")" = ../../../away ] \
+  && [ -z "$(find "$c/.versions/hero" -maxdepth 1 -name '.tmp-*')" ] || { echo "FAIL: v1 should keep a whole copy of .src/hero/, its link a link, no temp left"; exit 1; }
+printf '<html><head></head><body>hero two</body></html>' > "$h/index.html"
+o="$(DESIGN_KIT_SRC_CAP=10 $b "$h" --out-dir "$c")"
+case "$o" in *"WARN: .src/hero/ is "*" bytes, over the 10-byte cap: v2 keeps no source copy"*) ;; *) echo "FAIL: a source over the cap should be named: $o"; exit 1 ;; esac
+[ ! -e "$c/.versions/hero/v2.src" ] || { echo "FAIL: a source over the cap was copied"; exit 1; }
+if [ "$(id -u)" != 0 ]; then
+  printf '<html><head></head><body>hero three</body></html>' > "$h/index.html"; printf 'locked' > "$h/locked.txt"; chmod 000 "$h/locked.txt"
+  o="$($b "$h" --out-dir "$c")"; chmod 600 "$h/locked.txt"; rm "$h/locked.txt"
+  case "$o" in *"WARN: the copy of .src/hero/ failed"*"v3 keeps no source copy"*) ;; *) echo "FAIL: a copy that fails should be named: $o"; exit 1 ;; esac
+  [ ! -e "$c/.versions/hero/v3.src" ] && [ -z "$(find "$c/.versions/hero" -maxdepth 1 -name '.tmp-*')" ] || { echo "FAIL: a copy that failed halfway left a vN.src or a temp folder"; exit 1; }
+else echo "SKIP: running as root, an unreadable file cannot fail the copy"; printf '<html><head></head><body>hero three</body></html>' > "$h/index.html"; DESIGN_KIT_SRC_CAP=0 $b "$h" --out-dir "$c" --name hero >/dev/null; fi
+printf '<html><head></head><body>hero four</body></html>' > "$tmp/copy/away/hero.html"; $b "$tmp/copy/away/hero.html" --out-dir "$c" >/dev/null 2>&1
+python3 -I - "$c/hero.versions.json" <<'PY' || { echo "FAIL: the ledger should mark v1 alone as having a source copy"; exit 1; }
+import json, sys
+d = json.load(open(sys.argv[1])); assert [(e["v"], e["source"]) for e in d["versions"]] == [(1, True), (2, False), (3, False), (4, False)], d
+PY
+[ ! -e "$c/.versions/hero/v4.src" ] || { echo "FAIL: an input outside .src/hero/ kept a source copy"; exit 1; }
+echo "ok: a version cut from a .src folder keeps a copy of it, within the cap"
+
+# a folder's entry file: index.html, else its only .html or .md; none or several is refused by name
+e="$tmp/entry"; mkdir -p "$e/idx" "$e/htm" "$e/md" "$e/none" "$e/two" "$e/htmonly"
+printf '<p>from index</p>' > "$e/idx/index.html"; printf '<p>b</p>' > "$e/idx/b.html"
+printf '<p>from htm</p>' > "$e/htm/index.htm"; printf '<p>the other page</p>' > "$e/htm/other.html"; printf '# Only\n' > "$e/md/notes.md"
+printf 'x' > "$e/none/a.txt"; printf '<p>1</p>' > "$e/two/a.html"; printf '<p>2</p>' > "$e/two/b.html"; printf '<p>htm</p>' > "$e/htmonly/index.htm"
+$b "$e/idx" --out-dir "$e/out" >/dev/null; $b "$e/htm" --out-dir "$e/out" >/dev/null; $b "$e/md" --out-dir "$e/out" >/dev/null
+grep -q 'from index' "$e/out/idx.html" && grep -q 'the other page' "$e/out/other.html" && ! grep -q 'from htm' "$e/out/other.html" && grep -q '<h1>Only</h1>' "$e/out/notes.html" \
+  || { echo "FAIL: a folder's entry should be its index.html, else its only .html or .md, never an index.htm"; exit 1; }
+for d in none two htmonly; do
+  set +e; err="$($b "$e/$d" --out-dir "$e/out" 2>&1)"; rc=$?; set -e
+  [ "$rc" = 2 ] && [ "$err" = "artifact-bundle: no entry file in $e/$d" ] || { echo "FAIL: a folder with no single entry file should be refused by name (rc=$rc): $err"; exit 1; }
+done
+echo "ok: a folder's entry file is index.html, else its only .html or .md"
+
+
+# an unchanged bundle puts back an artifact that was deleted, so --zip has a file to hold
+g="$tmp/gone"; mkdir -p "$g"; printf '<html><head></head><body>gone</body></html>' > "$g/p.html"
+$b "$g/p.html" --out-dir "$g/out" >/dev/null; rm "$g/out/p.html"
+set +e; o="$($b "$g/p.html" --out-dir "$g/out" --zip 2>&1)"; rc=$?; set -e
+case "$o" in *"v1 unchanged"*) ;; *) echo "FAIL: a bundle equal to v1 with its artifact gone should exit 0 and say unchanged (rc=$rc): $o"; exit 1 ;; esac
+[ "$rc" = 0 ] && cmp -s "$g/out/p.html" "$g/out/.versions/p/v1.html" \
+  && python3 -I -c 'import sys, zipfile; assert zipfile.ZipFile(sys.argv[1]).read("p.html") == open(sys.argv[2], "rb").read()' "$g/out/p.zip" "$g/out/.versions/p/v1.html" \
+  || { echo "FAIL: an unchanged bundle should put back the deleted artifact with v1's bytes, and zip it"; exit 1; }
+echo "ok: an unchanged bundle puts back a missing artifact"
+
+# a bundle that died after its version file left the artifact at v1 and no v2 in the ledger: the next equal bundle puts both back
+k="$tmp/crash"; mkdir -p "$k"; printf '<html><head></head><body>k1</body></html>' > "$k/k.html"
+$b "$k/k.html" --out-dir "$k/out" >/dev/null; printf '<html><head></head><body>k2</body></html>' > "$k/k.html"
+python3 -I -B - "$here/artifact-bundle.py" "$k/k.html" "$k/out" <<'PY' && [ -f "$k/out/.versions/k/v2.html" ] || { echo "FAIL: the test could not stop a bundle after its version file"; exit 1; }
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("ab", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+class Crash(Exception):
+    pass
+def crash(*args):
+    raise Crash()
+m.versions._source_root = crash
+try:
+    m.main([sys.argv[2], "--out-dir", sys.argv[3]])
+    sys.exit(1)
+except Crash:
+    pass
+PY
+set +e; o="$($b "$k/k.html" --out-dir "$k/out" 2>&1)"; rc=$?; set -e
+case "$rc $o" in "0 "*"v2 unchanged"*) ;; *) echo "FAIL: a bundle equal to a v2 the ledger lacks should exit 0 and say v2 unchanged (rc=$rc): $o"; exit 1 ;; esac
+python3 -I - "$k/out" <<'PY' || { echo "FAIL: an unchanged bundle should repair the artifact to v2 and the ledger to [1, 2]"; exit 1; }
+import json, os, re, sys
+out = sys.argv[1]; strip = lambda p: re.sub(rb'<meta\s+name="design-kit-(?:artifact|tokens)"[^>]*>\s*', b"", open(p, "rb").read(), flags=re.I)
+assert strip(os.path.join(out, "k.html")) == strip(os.path.join(out, ".versions", "k", "v2.html"))
+assert [e["v"] for e in json.load(open(os.path.join(out, "k.versions.json")))["versions"]] == [1, 2]
+PY
+echo "ok: an unchanged bundle repairs an artifact and ledger a crash left behind"
+
+# the size walk of .src/<slug>/ failing (a file renamed away mid-walk) is the named copy failure: the version is still cut
+w="$tmp/walk/out"; mkdir -p "$w/.src/walk"; printf '<p>walk</p>' > "$w/.src/walk/index.html"
+python3 -I -B - "$here/versions.py" "$w" <<'PY' || { echo "FAIL: a source walk that fails should be a copy warning, the version cut"; exit 1; }
+import importlib.util, json, os, sys
+spec = importlib.util.spec_from_file_location("versions", sys.argv[1]); v = importlib.util.module_from_spec(spec); spec.loader.exec_module(v)
+def walk(root):
+    raise FileNotFoundError(2, "renamed away", os.path.join(root, "index.html"))
+v._tree_bytes = walk
+out, warnings = sys.argv[2], []
+cut = v.add_version(out, "walk", "<html><head></head><body>walk</body></html>", None, os.path.join(out, ".src", "walk"), warnings)
+assert (cut["version"], cut["unchanged"], cut["source_copied"]) == (1, False, False), cut
+assert any("the copy of .src/walk/ failed" in w and "v1 keeps no source copy" in w for w in warnings), warnings
+assert 'content="walk v1 ' in open(os.path.join(out, "walk.html")).read()
+assert [(e["v"], e["source"]) for e in json.load(open(os.path.join(out, "walk.versions.json")))["versions"]] == [(1, False)]
+assert not os.path.exists(os.path.join(out, ".versions", "walk", "v1.src"))
+PY
+echo "ok: a source walk that fails is a named copy failure, the version still cut"
 
 echo "PASS artifact-bundle.test.sh"

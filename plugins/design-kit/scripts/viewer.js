@@ -1,12 +1,13 @@
-// viewer.js — serve.py's /_viewer.js: the bar around a page's sandboxed frame. Asks /_page where the page is and frames it at the address's query and hash, seeded with what the page stored in this browser (its 0.19.3 board state moved in once); keeps the frame's hash, writes and print key, pings it, hands the scroll it answers with to the page's next frame, and says when it stops answering or left; frames it again, once its last messages are in, when the page's own /_events says so or a lost server is back; shows a board's reported pick in a strip, clamped as picks.py clamps it, until this tab sends or discards it, one row a send, by a press made 600 ms or more after the strips, the drawer or the window last changed, and says that it was sent or why not; asks in a strip for each host the page was refused, at most 10, posts an approval to /_allow and frames the page again, and lists the hosts allowed and blocked in a drawer; there too lists the page's newest 20 notes and has one typed, on an element picked in the page or on the page itself, and sent as a pick is; offers a link in a strip, or goes to it when it is a page here, the user acted, no note is half typed and no Send or Allow is pending; on another device has no pick, approval or note to send and says where they are; shows the last dk check, focuses the frame on load and by Tab, gives back the focus the page takes from a control of the viewer, and stops a page that took it from a text box ten times in 500 ms, or three times in 1 s, each within 500 ms of a key (while the pointer is over the page, or the viewer was last touched by a finger, each also after another key), forgets what deleted pages stored, and unregisters service workers.
-// Misses: a page that takes the focus gets what is typed until it is given back, a character or two, and all of it where nothing was typed for 500 ms and the pointer rests on the page or was last a finger; one that takes it more seldom, or from a button, is never stopped, and one that takes it as the pointer moves over it is, while a note on an element is open; the focus a screen reader, the browser's find or toolbar or a finger after a mouse moves into the page from a control of the viewer, given back too; a scroll inside an element of the page, or at a tab reload; until a second after the load, a page's own scroll, and a user's made with no wheel, key or press; the place in a page that reaches its height later; a host that an allowed one redirects to, which a browser reports under the allowed one's name; a host a page makes up, asked for like one it was refused; a host refused more than a second after a reload, off the list until then; an approval another tab made, until the next load; a kind of file a host is refused 300 ms or more after its first, said with the host again; the ring of a frame reached by Tab, there until the focus is back in the viewer; a note half typed at a tab reload; what a page says a note is on; the end of a long note, where what the page says of it leaves too little of the server's 8 KiB; a key or an element picked in the page while something can be sent or the Sent line shows, done up to 1.5 s late, or not at all where the frame is replaced or stopped meanwhile; messages of a frame that takes over 300 ms to answer; two tabs of one page overwrite each other's keys, and by writes at one instant pass its 256 KB; a frame that opened a blank page or a file of its own folder reads as one that does not answer; a page that never stops computing may block its own reload, which gets the same process; a page that floods it with messages slows the viewer too, and one that opens dialog after dialog keeps its Send and Discard from acting; a window that lost the focus for under 100 ms; a page drawing a bar of its own inside the frame.
+// viewer.js — serve.py's /_viewer.js: the bar around a page's sandboxed frame. Asks /_page where the page is and frames it at the address's query and hash, seeded with what the page stored in this browser (its 0.19.3 board state moved in once); keeps the frame's hash, writes and print key, pings it, hands the scroll it answers with to the page's next frame and, at a save of the page, the JSON its own dkSnapshot returns, as that frame's dkRestored, kept nowhere else, and its sessionStorage with it, the same way, and says when it stops answering or left; frames it again, once its last messages are in, when the page's own /_events says so or a lost server is back; shows a board's reported pick in a strip, clamped as picks.py clamps it, until this tab sends or discards it, one row a send, by a press made 600 ms or more after the strips, the drawer or the window last changed, and says that it was sent or why not; asks in a strip for each host the page was refused, at most 10, posts an approval to /_allow and frames the page again, and lists the hosts allowed and blocked in a drawer; there too lists the page's newest 20 notes and has one typed, on an element picked in the page or on the page itself, and sent as a pick is; offers a link in a strip, or goes to it when it is a page here, the user acted, no note is half typed and no Send or Allow is pending; on another device has no pick, approval or note to send and says where they are; shows the last dk check, focuses the frame on load and by Tab, gives back the focus the page takes from a control of the viewer, and stops a page that took it from a text box ten times in 500 ms, or three times in 1 s, each within 500 ms of a key (while the pointer is over the page, or the viewer was last touched by a finger, each also after another key), forgets what deleted pages stored, and unregisters service workers; lists an artifact's versions in a panel, newest 20 in local time, older by number, and opens one read-only at ?v=N, marked Version N of M with Back to live, saying when a newer one is live; in a version view, hands the frame a copy of the page's storage, keeps none of its writes, and sends no note, pick or Allow; restores a version from its row on this machine alone, once per press, its reload handing the restored version no snapshot or sessionStorage, offered in a strip, as opening one is, while a note is half typed or a send, an Allow or a restore pends.
+// Misses: a page that takes the focus gets what is typed until it is given back, a character or two, and all of it where nothing was typed for 500 ms and the pointer rests on the page or was last a finger; one that takes it more seldom, or from a button, is never stopped, and one that takes it as the pointer moves over it is, while a note on an element is open; the focus a screen reader, the browser's find or toolbar or a finger after a mouse moves into the page from a control of the viewer, given back too; a scroll inside an element of the page, or at a tab reload; until a second after the load, a page's own scroll, and a user's made with no wheel, key or press; the place in a page that reaches its height later; a host that an allowed one redirects to, which a browser reports under the allowed one's name; a host a page makes up, asked for like one it was refused; a host refused more than a second after a reload, off the list until then; an approval another tab made, until the next load; a kind of file a host is refused 300 ms or more after its first, said with the host again; the ring of a frame reached by Tab, there until the focus is back in the viewer; a note half typed at a tab reload; what a page says a note is on; the end of a long note, where what the page says of it leaves too little of the server's 8 KiB; a key or an element picked in the page while something can be sent or the Sent line shows, done up to 1.5 s late, or not at all where the frame is replaced or stopped meanwhile; messages of a frame that takes over 300 ms to answer; two tabs of one page overwrite each other's keys, and by writes at one instant pass its 256 KB; a frame that opened a blank page or a file of its own folder reads as one that does not answer; a page that never stops computing may block its own reload, which gets the same process, and so may a dkSnapshot that never returns, past the 300 ms the viewer waits for it; a page that floods it with messages slows the viewer too, and one that opens dialog after dialog keeps its Send and Discard from acting; a window that lost the focus for under 100 ms; a page drawing a bar of its own inside the frame; a Restore sent again after a tab reload is a second version; a restore made elsewhere (dk restore, another tab) hands the restored version the newer one's snapshot and sessionStorage, as a save does, and a save in the 5 s after this viewer's own restore, before its reload, hands none.
 // Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/viewer.js
 (() => {
   const $ = (id) => document.getElementById(id);
-  const { page, version } = document.body.dataset;
+  const { page, version, v: viewed = '' } = document.body.dataset;
   const RULES = JSON.parse(document.body.dataset.rules); // serve.py's
   const about = (route, of) => route + '?page=' + encodeURIComponent(of);
   const ask = (route, of = page) => fetch(about(route, of), { cache: 'no-store' });
+  const framing = () => fetch(about('/_page', page) + (viewed && '&v=' + viewed), { cache: 'no-store' });
   const json = (asked) => asked.then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const make = (tag, text, more) => Object.assign(document.createElement(tag), { textContent: text }, more);
   const button = (label, act, more) => make('button', label, { type: 'button', onclick: () => act(), ...more });
@@ -36,7 +37,7 @@
   const KEYLESS = { text: 'This address needs its new key: open the URL dk serve --lan prints' };
   const MOVED = 'This address serves another project now: this note is not recorded here';
   // in the order they are shown
-  const STRIPS = ['page', 'server', 'storage', 'pick', 'sent', 'blocked', 'more', 'link', 'lan'];
+  const STRIPS = ['page', 'server', 'newer', 'storage', 'pick', 'sent', 'blocked', 'more', 'link', 'version', 'lan'];
   /** Shows spec.text (a string or the nodes of a line), the elements of spec.more, and spec.acts (buttons, or a [label, act] for each) as the strip of this kind, and of this key where a kind has several, or removes that strip when spec is null; the same again is left alone, so it is announced once. The focus stays on the control it was on, else on the strip's first button, else goes to the frame. */
   function strip(kind, spec, key = '') {
     const all = [...$('strips').children], old = all.find((s) => s.dataset.kind === kind && s.dataset.key === key), el = make('div');
@@ -196,11 +197,12 @@
       kept = recount();
       const board = 'design-kit:/' + at.src.split('/').slice(3).join('/');
       const old = kept.has(board) ? undefined : oldKeys().find((one) => localStorage.getItem(one) !== null), v = old && localStorage.getItem(old);
-      if (old && put(board, v)) { kept.set(board, v); localStorage.removeItem(old); }
+      if (old && !viewed && put(board, v)) { kept.set(board, v); localStorage.removeItem(old); }
     } catch (e) { /* this browser keeps no site data: the page starts empty */ }
     return kept;
   }
   const isItem = (i) => Array.isArray(i) && i.length === 2 && typeof i[0] === 'string' && i[0].length <= 256 && (i[1] === null || typeof i[1] === 'string');
+  const isSession = (s) => Array.isArray(s) && s.length <= CAP && [...s].every((i) => isItem(i) && i[1] !== null);
   const isStore = (m) => (m.items === undefined ? m.clear === true : m.clear === undefined && Array.isArray(m.items) && m.items.length <= CAP && [...m.items].every(isItem));
   function keep({ items }) {
     for (const [k, v] of items || [...entries(prefix).map((name) => name.slice(prefix.length)), ...unsaved].map((k) => [k, null])) {
@@ -224,7 +226,7 @@
   }
 
   // each field as it was typed: a page may read its query by its text
-  const query = location.search.slice(1).split('&').filter((field) => !['static', 'key'].includes([...new URLSearchParams(field).keys()][0])).join('&');
+  const query = location.search.slice(1).split('&').filter((field) => !['static', 'key', ...(viewed ? ['v'] : [])].includes([...new URLSearchParams(field).keys()][0])).join('&');
   let frame;
   // where the page is scrolled to, by its own word; the same while its new frame is asked to go there; whether a hash was typed since; the project the page is of
   let scrolled = null, goal = null, jumped = false, project = '';
@@ -239,7 +241,7 @@
   function rescroll() {
     if (goal) for (const ms of [0, 150, 400, 700, 1000]) setTimeout(() => { if (goal) tell('scroll', goal); }, ms);
   }
-  function build(at) {
+  function build(at, carried = {}) {
     const left = frame, was = focused(), mine = frame = document.createElement('iframe');
     takes = counted = [];
     dropBrought();
@@ -254,7 +256,11 @@
     frame.setAttribute('sandbox', RULES.sandbox);
     frame.setAttribute('allow', 'clipboard-write');
     frame.title = at.title;
-    frame.name = JSON.stringify({ dk: 1, store: Object.fromEntries(stored(at)) });
+    const seed = { dk: 1, store: Object.fromEntries(stored(at)) };
+    if (carried.text !== undefined) seed.snap = carried.text; // the page's own snapshot, for this one frame
+    // this tab's sessionStorage of the page, as its last frame held it at the save: only where it fits the 256 KB beside what stored(at) just counted
+    if (carried.session?.length && carried.session.reduce((n, [k, v]) => n + k.length + v.length, used) <= CAP) seed.session = Object.fromEntries(carried.session);
+    frame.name = JSON.stringify(seed);
     frame.src = at.src + (query && '?' + query) + location.hash;
     frame.onload = () => {
       rescroll();
@@ -291,6 +297,16 @@
     answered = (m) => { if (m.n >= n) done(); };
     setTimeout(done, 300);
   });
+  let answer = null; // settles the snapshot ask the frame owes an answer to
+  /** What the frame hands its next frame, asked at a save of the page: its snapshot message, or {} when none in shape comes in 300 ms (frame.js gives the page's own dkSnapshot 200 of them). */
+  function snapshot() {
+    return new Promise((done) => {
+      const mine = (m) => { if (answer === mine) answer = null; done(m); };
+      answer = mine;
+      tell('snapshot?');
+      setTimeout(() => mine({}), 300);
+    });
+  }
 
   /** Puts an area that says why, with a way back, in the frame's place; the focus stays on a control of the viewer, else goes to what it says. */
   function stop(why) {
@@ -372,7 +388,7 @@
   /** Posts body to a write route, under the project body names, else the one shown, else none: what it said, why it is not recorded, '' once it is (taken says which answer says so), and whether the same again would be refused too. */
   async function post(route, header, body, taken = (said) => said?.recorded === true) {
     try {
-      const r = await fetch(route, { method: 'POST', headers: { 'Content-Type': 'application/json', [header]: '1' }, body: JSON.stringify({ ...body, project: (body.project ?? project) || undefined }), signal: AbortSignal.timeout(10000) });
+      const r = await fetch(route, { method: 'POST', headers: { 'Content-Type': 'application/json', [header]: '1', ...(viewed ? { 'X-Design-Kit-View': viewed } : {}) }, body: JSON.stringify({ ...body, project: (body.project ?? project) || undefined }), signal: AbortSignal.timeout(10000) });
       const said = await r.json().catch(() => null);
       return { said, why: r.ok && taken(said) ? '' : 'Not recorded: ' + (said?.error || 'the server answered ' + r.status), refused: REFUSALS.includes(r.status) };
     } catch (e) {
@@ -560,6 +576,97 @@
   }
 
   const path = '/' + page.split('/').map(encodeURIComponent).join('/'); // as page_of reads it
+  const isArtifact = /^artifacts\/[a-z0-9-]+\.html$/.test(page);
+  const mark = make('span', null, { id: 'version' });
+  function marked(newest) { mark.textContent = 'Version ' + viewed + ' of ' + newest; }
+  if (viewed) {
+    marked(document.body.dataset.newest);
+    $('chip').after(mark, make('a', 'Back to live', { id: 'live', href: path, draggable: false }));
+  }
+  const sized = (n) => (n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
+  function when(iso) {
+    const d = new Date(iso), two = (n) => String(n).padStart(2, '0');
+    return Number.isNaN(d.getTime()) ? iso : `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
+  }
+  const since = make('p', null, { className: 'changed', hidden: true });
+  let shownVersions = [], listedVersions = list('Versions of this page', [], { className: 'versions' }), older = null;
+  let restorable = false, restoring = null; // whether this peer may restore, as /_versions.json says; the restore pressed last, { v, cid, sending }
+  let hushed = 0; // until when a save's reload asks no snapshot: one this viewer's own restore caused hands the restored version nothing of the newer one
+  const stated = make('p', null, { className: 'restored', role: 'status' });
+  function versionRow({ v, date, bytes }) {
+    const open = (e) => {
+      if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !busy()) return;
+      e.preventDefault();
+      const to = e.currentTarget.href;
+      offerVersion('Open', v, () => location.assign(to));
+    };
+    return [
+      make('a', 'Version ' + v, { href: path + '?v=' + v, draggable: false, ariaCurrent: String(v) === viewed ? 'page' : null, onclick: open }), ' ', make('time', when(date), { dateTime: String(date) }), ' ', make('span', sized(bytes)),
+      ...(restorable ? [' ', guard(button('Restore', null, { className: 'restore', ariaLabel: 'Restore version ' + v, ariaDisabled: restoring?.sending ? 'true' : null }), () => restore(v))] : []),
+    ];
+  }
+  const waiting = () => (drafted() ? 'A note is half typed' : pick?.sending ? 'A pick is being sent' : asking.size ? 'An approval is being sent' : 'A restore is being sent');
+  /** Asks, in a strip, before label (Open or Restore) of version v is done while busy(): act runs on the strip's guarded button, Dismiss drops it. */
+  function offerVersion(label, v, act) {
+    const done = () => strip('version', null);
+    strip('version', { text: `${waiting()}. ${label} version ${v} anyway?`, acts: [guard(button(label, null, { className: 'primary' }), () => { done(); act(); }), ['Dismiss', done]] });
+  }
+  function restore(v) {
+    if (restoring?.sending) return;
+    if (busy()) return offerVersion('Restore', v, () => restoreNow(v));
+    restoreNow(v);
+  }
+  /** Posts the restore of v once; the cid is kept for v while no answer says it was done or would be refused again, so a press after a lost answer makes no second version. */
+  async function restoreNow(v) {
+    if (restoring?.sending) return;
+    if (restoring?.v !== v) restoring = { v, cid: newCid() };
+    const mine = restoring;
+    mine.sending = true;
+    for (const one of document.querySelectorAll('#drawer .restore')) one.ariaDisabled = 'true';
+    stated.textContent = 'Restoring version ' + v + '…';
+    hushed = Infinity;
+    const { said, why, refused } = await post('/_restore', 'X-Design-Kit-Restore', { page, v, cid: mine.cid }, (given) => given?.ok === true);
+    if (hushed) hushed = refused ? 0 : performance.now() + 5000;
+    mine.sending = false;
+    for (const one of document.querySelectorAll('#drawer .restore')) one.ariaDisabled = null;
+    if (!why || refused) restoring = null;
+    stated.textContent = why ? why.replace(/^Not recorded: /, 'Not restored: ') : `Version ${said.version} restored from version ${said.from}` + (said.source_restored ? ', with its source.' : `; the source was not restored, as version ${said.from} kept no copy of it.`);
+    if (!why) versionsOf();
+  }
+  async function versionsOf(before = 0) {
+    if (!isArtifact) return;
+    const at = await json(fetch('/_versions.json?page=' + encodeURIComponent(page) + (before ? '&before=' + before : ''), { cache: 'no-store' }));
+    if (!at || !Array.isArray(at.versions)) return;
+    restorable = at.restore === true; // the route's own peer rule, not local: a version view restores, a LAN peer never
+    if (!at.versions.length && !before) {
+      if (!$('versions')) return;
+      if (open === 'versions') toggle('versions');
+      $('versions').hidden = true;
+      return;
+    }
+    if (!$('versions')) {
+      $('notes').after(button('Versions', null, { id: 'versions' }));
+      panel('versions', 'Versions', since, stated, listedVersions);
+    }
+    $('versions').hidden = false;
+    if (viewed) marked(at.newest);
+    since.textContent = 'Changes since v' + at.newest;
+    since.hidden = !at.changed;
+    shownVersions = (before ? shownVersions : []).concat(at.versions);
+    const now = list('Versions of this page', shownVersions.map(versionRow), { className: 'versions' }), was = focused();
+    if (!listedVersions.isEqualNode(now)) {
+      const kind = listedVersions.contains(was) && (was.matches('.restore') ? '.restore' : 'a'), named = (one) => one.ariaLabel || one.textContent;
+      listedVersions.replaceWith(now);
+      listedVersions = now;
+      if (kind) take([...now.querySelectorAll(kind)].find((one) => named(one) === named(was)) || now.querySelector(kind) || now.querySelector('a'));
+    }
+    const pressed = !!older && was === older;
+    older?.remove();
+    older = at.older ? button('Older versions', () => versionsOf(shownVersions[shownVersions.length - 1].v)) : null;
+    if (older) listedVersions.after(older);
+    const to = pressed && ((before && listedVersions.querySelectorAll('a')[shownVersions.length - at.versions.length]) || older || listedVersions.querySelector('a'));
+    if (to) take(to);
+  }
   const HINT = 'Click an element, or Tab to one and press Enter, to leave a note on it. Escape closes.';
   const chips = [$('chip'), make('p', null, { id: 'check' })];
   const said = make('p', null, { role: 'status' });
@@ -589,13 +696,14 @@
   }
   /** Opens a panel, in place of the other, or closes it; while the notes are open the page reports what is picked in it. */
   function toggle(id) {
-    if (!local) return;
+    if (!panels.has(id)) return;
     open = open === id ? '' : id;
     $('drawer').hidden = !open;
     for (const [one, section] of panels) {
       section.hidden = one !== open;
       $(one).ariaExpanded = String(one === open);
     }
+    if (open === 'versions') versionsOf();
     const on = open === 'notes';
     if (on !== noting) tell('notes', { on });
     noting = on;
@@ -722,18 +830,21 @@
     ['escape', () => pressed(() => { if (!noting || !drafted()) back(); })],
   ]);
   const isHash = (h) => typeof h === 'string' && /^#[\w/=&.%-]{0,128}$/.test(h);
+  const SNAPSHOT = 64 * 1024; // characters of JSON, as frame.js counts them
+  const isSnapshot = (s) => { try { return typeof s === 'string' && s.length <= SNAPSHOT && (JSON.parse(s), true); } catch (e) { return false; } };
   // message type -> [whether its fields have their shape, what it does]
   const HANDLERS = new Map([
     ['ready', [(m) => isHash(m.hash), () => { rescroll(); if (noting) tell('notes', { on: true }); if (document.activeElement === document.body) enter(); }]],
     ['hash', [(m) => isHash(m.hash), (m) => history.replaceState(null, '', m.hash)]],
     ['pong', [(m) => Number.isInteger(m.n) && m.n > 0 && m.n <= pings, (m) => { expect(); say({ hung: false }); locate(m); answered(m); }]],
-    ['store', [isStore, keep]],
-    ['pick', [(m) => place && isPick(m), report]],
-    ['anchor', [(m) => noting && isAnchor(m.anchor) && isContext(m.context), ({ anchor, context }) => bring('note', () => { if (noting && !note?.sending) compose(anchor && anchorOf(anchor), contextOf(context), $('notes')); })]],
-    ['context', [(m) => note?.asked && isContext(m.context), (m) => Object.assign(note, { context: contextOf(m.context), asked: false })]],
-    ['blocked', [(m) => local && isBlocked(m), refuse]],
+    ['store', [(m) => !viewed && isStore(m), keep]],
+    ['pick', [(m) => !viewed && place && isPick(m), report]],
+    ['anchor', [(m) => !viewed && noting && isAnchor(m.anchor) && isContext(m.context), ({ anchor, context }) => bring('note', () => { if (noting && !note?.sending) compose(anchor && anchorOf(anchor), contextOf(context), $('notes')); })]],
+    ['context', [(m) => !viewed && note?.asked && isContext(m.context), (m) => Object.assign(note, { context: contextOf(m.context), asked: false })]],
+    ['blocked', [(m) => !viewed && local && isBlocked(m), refuse]],
     ['link', [isLink, ({ href }) => follow(new URL(href))]],
     ['key', [(m) => KEYS.has(m.name), (m) => KEYS.get(m.name)()]],
+    ['snapshot', [(m) => !!answer && (m.text === undefined || isSnapshot(m.text)) && (m.session === undefined || isSession(m.session)), (m) => answer(m)]],
   ]);
   const acted = []; // when, the last 50
   function spare() {
@@ -784,12 +895,12 @@
   }
 
   const drafted = () => [...document.querySelectorAll('textarea')].some((t) => t.value.trim());
-  const busy = () => drafted() || !!pick?.sending || asking.size > 0; // what a reload of the viewer would lose
+  const busy = () => drafted() || !!pick?.sending || asking.size > 0 || !!restoring?.sending; // what a reload of the viewer would lose
 
   let turn = 0, pruned = false;
-  async function show() {
+  async function show(saved = false) {
     const mine = ++turn;
-    const r = await ask('/_page').catch(() => null);
+    const r = await framing().catch(() => null);
     const at = r?.ok && await r.json().catch(() => null);
     if (mine !== turn) return;
     if (!at && r?.status !== 404) return lose();
@@ -798,13 +909,19 @@
     strip('server', null);
     if (!at) return say({ gone: true });
     say({ gone: false });
+    // asked before the ping, so what the page's dkSnapshot writes is in before its frame goes; a save of this page, in this project, alone hands one over
+    const hush = saved && performance.now() < hushed;
+    const asked = saved && frame && at.project === project && !hush ? snapshot() : {};
     if (frame) await emptied();
+    const carried = await asked;
     if (mine !== turn) return;
+    if (hush) hushed = 0;
     if (String(at.version) !== version && !busy()) return location.reload();
     document.title = $('title').textContent = $('title').title = at.title;
     unstash(at);
-    build(at);
+    build(at, carried);
     admit(at);
+    versionsOf();
     if (at.writable) refresh();
     else strip('lan', { text: `Open ${at.local} on the computer running the server to leave notes, picks or approvals.` });
     if (!pruned) prune(at.project);
@@ -816,8 +933,12 @@
     retry = 0;
     events = new EventSource(about('/_events', page));
     events.onopen = () => { if (wait) show(); };
-    events.onmessage = show; // reload or gone: /_page says which
+    events.onmessage = (e) => (viewed && e.data === 'reload' ? superseded() : show(e.data === 'reload')); // reload or gone: /_page says which; a reload is a save of the page, the one reload a snapshot crosses
     events.onerror = lose;
+  }
+  function superseded() {
+    strip('newer', { text: 'A newer version is live' });
+    versionsOf();
   }
   async function lose() {
     events.close();
@@ -825,7 +946,7 @@
     const mine = ++turn; // an answer still on its way is from before
     wait = Math.min(wait * 2 || 1000, 30000);
     retry = setTimeout(connect, wait);
-    const r = await ask('/_page').catch(() => null);
+    const r = await framing().catch(() => null);
     if (mine !== turn) return;
     const deleted = r?.status === 404; // a deleted page has no stream
     strip('server', !r ? { text: 'Preview server stopped; retrying' } : r.status === 403 ? KEYLESS : null);
