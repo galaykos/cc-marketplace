@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chromium (browser_lib.py) on temp docroots that serve.py serves on free ports: the frame (sandbox, size, seed, title, icon, query and hash), the frame client's stand-ins (framed, static, under an older copy), the four routes through the viewer and no other fetch, a frame no viewer answers, the /events stand-in, the bridge's shapes and pace, the viewer's storage and its limits, the stream (a change of the page and of another, checked to the shell's badge, a stopped and restarted server with the look kept in the tab, a refused stream), the version picker and a page's own navigation with and without the user's activation, the two panes, a back-forward cache pageshow, an old service worker, and the shell's number keys and Alt+Shift+P with no click, and, at this machine's own address over plain HTTP, a framed page opened as its own window.
-# Misses: a hostile page's whole attack (attack.test.sh); Firefox and Safari; what a screen reader says; the tab's drawn icon (its link element is read); a real back-forward cache return (the pageshow is dispatched); a server version change (a restart of the same serve.py keeps it).
+# Drives the viewer in headless Chromium (browser_lib.py) on temp docroots that serve.py serves on free ports: the frame (sandbox, size, seed, title, icon, query and hash), the frame client's stand-ins (framed, static, under an older copy), the four routes through the viewer and no other fetch, a frame no viewer answers, the /events stand-in, the bridge's shapes and pace, the viewer's storage and its limits, the stream (a change of the page and of another, checked to the shell's badge, a stopped and restarted server with the look kept in the tab, a refused stream), the version picker and a page's own navigation with and without the user's activation, the two panes, a back-forward cache pageshow, an old service worker, and the shell's number keys and Alt+Shift+P with no click, the bar of a held pick, note and restore (its words, hidden characters and a cut note, Send storing one row under the viewer's page with its project and cid, Discard and a newer request, the server's refusals, Not sent and Send again with the same cid, buttons off while sending, a request it cannot read, an aborted fetch) and, on a LAN viewer, its refusal, and, at this machine's own address over plain HTTP, a framed page opened as its own window.
+# Misses: a hostile page's whole attack (attack.test.sh); Firefox and Safari; what a screen reader says; the tab's drawn icon (its link element is read); a real back-forward cache return (the pageshow is dispatched); a server version change (a restart of the same serve.py keeps it); a real 403 or 500 from serve.py (DevTools stands in for both).
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/viewer.test.sh
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -15,6 +15,7 @@ mkdir -p "$T/other-root"
 PREVIEW_PORT="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()')"
 export PREVIEW_PORT TMPDIR="$T/tmp" PYTHONDONTWRITEBYTECODE=1 PREVIEW_IDLE_MINUTES=0
 python3 - "$here" "$T/docroot" <<'PY'
+import fcntl
 import json
 import os
 import re
@@ -52,9 +53,13 @@ put("iconed.html", PAGE % ("Iconed page", '<link rel="shortcut icon" href="%s">'
 put("linked.html", PAGE % ("Linked page", '<link rel="icon" href="/x.png">'))
 older = FRAME.replace("if (window.__tmFrame) return;", "if (window.__tmFrame) return; window.olderRan = true;", 1)
 put("twice.html", PAGE % ("Twice page", "<script data-taskmaster-frame>" + older + "</script>"))
+put("writes.html", PAGE % ("Writes", ""))
+put("current.html", PAGE % ("Current", ""))
 put(".feedback.jsonl", json.dumps({"id": "feed0001", "ts": "2026-11-29T09:00:00Z", "page": "plain.html", "kind": "note", "variant": "A", "pass": None,
                                    "switchers": {}, "anchor": None, "text": "kept", "context": {"viewport": {"w": 1, "h": 1}, "theme": "", "scheme": None,
                                    "states": {}, "console": []}, "status": "open", "reply": "", "handed_out": False}) + "\n")
+FEEDBACK = os.path.join(ROOT, ".feedback.jsonl")
+FIRST_ROW = open(FEEDBACK).read()
 
 LAN = browser_lib.own_address()
 if LAN:
@@ -75,6 +80,13 @@ TOP = "(({ hidden, textContent }) => (hidden ? '' : textContent))(document.getEl
 PANE = "(() => { const p = document.getElementById('tm-pane'); return p.hidden ? null : [p.querySelector('p').textContent, [...p.querySelectorAll('button')].map((b) => b.textContent), p.querySelector('a').hidden ? null : p.querySelector('a').getAttribute('href'), !!document.getElementById('tm-frame')]; })()"
 BAR = "[document.getElementById('tm-bar').hidden, document.getElementById('tm-bar-text').textContent, [...document.querySelectorAll('#tm-bar-acts button')].map((b) => b.textContent)]"
 PRESSABLE = "performance.now() > Number(document.body.dataset.consent || 0)"
+LIVE = "document.getElementById('tm-live').textContent"
+OFF = "(() => { const all = [...document.querySelectorAll('#tm-bar-acts button')]; return all.length > 0 && all.every((b) => b.disabled); })()"
+GONE = "document.getElementById('tm-bar').hidden"
+WAITING = "Promise.race([r, new Promise((d) => setTimeout(() => d('waiting'), 300))])"
+UNREAD = {"recorded": False, "error": "the preview bar could not read this request"}
+REPLACED = {"recorded": False, "error": "Replaced by a newer request; nothing was sent"}
+DISCARDED = {"recorded": False, "error": "Discarded in the preview bar; nothing was sent"}
 
 
 def framed(tab):
@@ -134,6 +146,7 @@ def next_pass(name):
 
 def press(tab, selector):
     tab.wait(PRESSABLE)
+    tab.evaluate(browser_lib.SETTLE)  # Chrome routes a click by the last frame it drew, so one on a bar just drawn reaches the frame under it
     tab.click(*tab.at(selector))
 
 
@@ -555,6 +568,243 @@ def keys(b):
     eq("and after a pass written over the page (criterion 35)", lambda: typed(f), True)
 
 
+def forget():
+    with open(FEEDBACK, "w") as fh:
+        fh.write(FIRST_ROW)
+
+
+def rows(page="writes.html"):
+    out = []
+    for line in open(FEEDBACK, encoding="utf-8"):
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if row.get("page") == page:
+            out.append(row)
+    return out
+
+
+def asks(f, path, body, signal=""):
+    """The page posts body (a string, sent as it is) to path; window.r settles to [status, JSON] or the rejection's name."""
+    header = "X-Preview-Restore" if path == "/_restore" else "X-Preview-Feedback"
+    f.evaluate("window.r = fetch(%s, { method: 'POST', headers: { 'Content-Type': 'application/json', %s: '1' }, body: %s%s }).then(async (x) => [x.status, await x.json().catch(() => null)], (e) => e.name); 1"
+               % (json.dumps(path), json.dumps(header), json.dumps(body), signal))
+
+
+def pick(letter):
+    return json.dumps({"kind": "pick", "variant": letter})
+
+
+def shown(tab):
+    tab.wait("!document.getElementById('tm-bar').hidden")
+    return tab.evaluate(BAR)
+
+
+def writer(b, source=""):
+    """A fresh viewer of writes.html and its frame, the feedback file back to its fixture row."""
+    forget()
+    tab = visit(b, server.url + "/writes.html", source=source)
+    return tab, framed(tab)
+
+
+def send(tab):
+    press(tab, "#tm-bar-acts button:first-child")
+
+
+def discard(tab):
+    press(tab, "#tm-bar-acts button:last-child")
+    tab.wait(GONE)
+
+
+def pick_bar(b):
+    tab, f = writer(b)
+    asks(f, "/_feedback", json.dumps({"page": "other.html", "kind": "pick", "variant": "B", "pass": 2, "switchers": {"palette": "Berry", "style": "Sharp", "type": "Serif"}}))
+    eq("a pick waits in the bar with its exact words (spec 11; criterion 11)",
+       lambda: [shown(tab), tab.evaluate("document.getElementById('tm-bar').getAttribute('role')"), tab.evaluate("document.getElementById('tm-bar').getAttribute('aria-label')"), f.evaluate(WAITING)],
+       [[False, "Pick B on pass 2 with Berry · Sharp · Serif", ["Send pick", "Discard"]], "region", "Waiting for you", "waiting"])
+    send(tab)
+    eq("Send stores exactly one row, under the viewer's page, and answers the page (spec 11, 13; criterion 11, I3, I6)",
+       lambda: [f.evaluate("r")[0], f.evaluate("r")[1]["recorded"], [[r["page"], r["variant"], r["pass"], bool(re.fullmatch("[0-9a-f]{16}", r.get("cid") or ""))] for r in rows()],
+                rows("other.html"), tab.wait(GONE)],
+       [200, True, [["writes.html", "B", 2, True]], [], True])
+
+
+def sent_body(b):
+    tab, f = writer(b)
+    tab.fulfill("*/_feedback", 200, {"recorded": True, "id": "stub0001"})
+    try:
+        asks(f, "/_feedback", pick("A"))
+        shown(tab)
+        send(tab)
+        f.evaluate("r")
+    finally:
+        tab.unfulfill()
+
+    def seen():
+        q = tab.fulfilled[-1]
+        sent = json.loads(q["postData"])
+        return [sent["page"], sent["project"] == project(tab), re.fullmatch("[0-9a-f]{16}", sent["cid"]) is not None, q["headers"].get("X-Preview-Feedback")]
+    eq("Send posts the held body with the viewer's page, project and a 16-hex cid, and the feedback header (spec 11, 13, 29; criterion 34)", seen, ["writes.html", True, True, "1"])
+
+
+def note_bar(b):
+    tab, f = writer(b)
+    asks(f, "/_feedback", json.dumps({"kind": "note", "variant": "A", "text": "a\u202eb\u200b" + "x" * 596}))
+    eq("a note's bar shows its first 500 code points, hidden characters as \\u{XXXX}, and how many more (spec 11; criterion 11, R13)",
+       lambda: shown(tab)[1], 'Note on A: "a\\u{202E}b\\u{200B}' + "x" * 496 + '" … (100 more characters)')
+    discard(tab)
+    lines = []
+    # a list's letter reads as "A" to a regex test, and serve.py stores it as none
+    for body in ({"kind": "note", "text": "hi"}, {"kind": "note", "variant": "Z", "text": "hi"}, {"kind": "note", "variant": ["A"], "text": "hi"}):
+        asks(f, "/_feedback", json.dumps(body))
+        lines.append(shown(tab)[1])
+        discard(tab)
+    eq("a note with no letter is on this page, one with a wrong letter on ? (spec 11)", lines, ['Note on this page: "hi"', 'Note on ?: "hi"', 'Note on ?: "hi"'])
+
+
+def restore_bar(b):
+    tab, f = writer(b)
+    asks(f, "/_restore", json.dumps({"name": "layout-2.html"}))
+    eq("a restore waits in the bar and copies the pass over current.html on Restore (spec 11; criterion 11)",
+       lambda: [shown(tab), (send(tab), f.evaluate("r"))[1], open(os.path.join(ROOT, "current.html"), "rb").read() == open(os.path.join(ROOT, "layout-2.html"), "rb").read()],
+       [[False, "Restore layout-2.html over current.html", ["Restore", "Discard"]], [200, {"ok": True, "restored": "layout-2.html"}], True])
+
+
+def discard_replace(b):
+    tab, f = writer(b)
+    asks(f, "/_feedback", pick("A"))
+    shown(tab)
+    press(tab, "#tm-bar-acts button:last-child")
+    eq("Discard answers 409 with its sentence and stores nothing (spec 11; criterion 11)", lambda: [f.evaluate("r"), rows(), tab.wait(GONE)], [[409, DISCARDED], [], True])
+    asks(f, "/_feedback", pick("A"))
+    shown(tab)
+    f.evaluate("window.r1 = r; 1")
+    asks(f, "/_feedback", pick("C"))
+    eq("a newer request replaces the held one, which answers 409, and the bar marks it Updated (spec 11; criterion 11)",
+       lambda: [f.evaluate("r1"), tab.wait("document.getElementById('tm-bar-mark').textContent"), tab.evaluate(BAR)[1], (send(tab), f.evaluate("r")[0])[1], [r["variant"] for r in rows()]],
+       [[409, REPLACED], "Updated", "Pick C", 200, ["C"]])
+
+
+def unreadable(b):
+    tab, f = writer(b)
+
+    def seen():
+        got = []
+        for path, body in (("/_feedback", "not json"), ("/_feedback", "[1]"), ("/_feedback", json.dumps({"kind": "vote"})),
+                           ("/_restore", json.dumps({"name": "../x.html"})), ("/_restore", json.dumps({"name": "a" * 124 + ".html"})), ("/_restore", json.dumps({"name": "x.txt"}))):
+            asks(f, path, body)
+            got.append([f.evaluate("r"), tab.evaluate(GONE)])
+        return got
+    eq("a request the bar cannot read answers 400 and draws no bar (spec 11; criterion 11)", seen, [[[400, UNREAD], True]] * 6)
+
+
+def refusals(b):
+    tab, f = writer(b)
+    seen, after, stored = [], [], []
+
+    def refused(body):
+        asks(f, "/_feedback", body)
+        shown(tab)
+        send(tab)
+        seen.append([f.evaluate("r")[0], tab.wait(LIVE), tab.evaluate(BAR)[2]])
+        stored.extend(rows())
+        discard(tab)
+        after.append([tab.evaluate(GONE), f.evaluate("r")[0]])
+
+    refused(pick("Z"))
+    note = {"kind": "note", "variant": "A", "text": "big", "pad": ""}
+    note["pad"] = "p" * (8150 - len(json.dumps(note)))
+    refused(json.dumps(note))
+    with open(FEEDBACK, "a") as fh:
+        fh.write("#" * (2 * 1024 * 1024) + "\n")
+    try:
+        refused(pick("A"))
+    finally:
+        forget()
+    tab.fulfill("*/_feedback", 403, {"recorded": False, "error": "Forbidden for this case"})
+    try:
+        refused(pick("A"))
+    finally:
+        tab.unfulfill()
+    eq("a 400, 413, 507 or 403 answer goes to the page and the bar shows the server's sentence, or its status, with Discard alone (spec 11; criterion 11)", seen + [stored],
+       [[400, "body must be a JSON pick or note of 1..8192 bytes", ["Discard"]], [413, "the server answered 413", ["Discard"]],
+        [507, ".feedback.jsonl has reached its 2 MiB cap; move it aside to record more", ["Discard"]], [403, "Forbidden for this case", ["Discard"]], []])
+    eq("Discard after the server's answer only closes the bar (spec 11; I2)", after, [[True, 400], [True, 413], [True, 507], [True, 403]])
+
+
+def not_sent(b):
+    tab, f = writer(b)
+    asks(f, "/_feedback", pick("A"))
+    shown(tab)
+    server.stop()
+    try:
+        send(tab)
+        lost = [tab.wait(LIVE), tab.evaluate(BAR)[2], f.evaluate(WAITING)]
+        discard(tab)  # before the server is back, so no rebuild of the frame meets it
+    finally:
+        server.start()
+    tab, f = writer(b)
+    tab.fulfill("*/_feedback", 500, {"recorded": False, "error": "disk said no"})
+    try:
+        asks(f, "/_feedback", pick("B"))
+        shown(tab)
+        send(tab)
+        failed = [tab.wait(LIVE), tab.evaluate(BAR)[2]]
+    finally:
+        tab.unfulfill()
+    send(tab)
+    eq("a network error or a 500 shows Not sent with Send again and Discard, and Send again sends it (spec 11; criterion 11)",
+       lambda: lost + failed + [f.evaluate("r")[0], [r["variant"] for r in rows()]],
+       ["Not sent: the preview server did not answer", ["Send again", "Discard"], "waiting", "Not sent: disk said no", ["Send again", "Discard"], 200, ["B"]])
+
+
+def same_cid(b):
+    tab, f = writer(b, source="{ const real = AbortSignal.timeout.bind(AbortSignal); AbortSignal.timeout = (ms) => real(ms === 10000 ? 1000 : ms); }")  # the viewer's 10 s limit cut to 1 s
+    fd = os.open(os.path.join(ROOT, ".feedback.lock"), os.O_WRONLY | os.O_CREAT)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        asks(f, "/_feedback", pick("D"))
+        shown(tab)
+        send(tab)
+        eq("every bar button is disabled while a post is on its way (spec 11, 19; criterion 11)", lambda: tab.wait(OFF), True)
+        timed_out = tab.wait(LIVE, 3)
+    finally:
+        os.close(fd)  # the server's waiting post now writes its row
+    send(tab)
+    eq("a timeout shows Not sent with Send again, which sends the same cid, so the row is stored once (spec 11, 13; criterion 11, 13)",
+       lambda: [timed_out, f.evaluate("r")[0], len(rows()), len({r["cid"] for r in rows()})], ["Not sent: no answer from the server in 10 s", 200, 1, 1])
+
+
+def aborted(b):
+    tab, f = writer(b)
+    asks(f, "/_feedback", pick("E"), ", signal: (window.c = new AbortController()).signal")
+    f.evaluate("c.abort(); 1")
+    eq("an aborted fetch rejects in the page and leaves its request held, which Send still stores (spec 8; criterion 8)",
+       lambda: [f.evaluate("r"), shown(tab)[1], (send(tab), tab.wait(GONE), [r["variant"] for r in rows()])[2]], ["AbortError", "Pick E", ["E"]])
+
+
+def lan_bar(b):
+    if not LAN:
+        print("SKIP: no non-loopback IPv4 address: the LAN viewer's refusal is not driven", flush=True)  # skip: a machine with no network address has no LAN peer; serve.test.sh's loopback-only rule still holds the writes
+        return
+    forget()
+    lan = Server(ROOT)
+    try:
+        lan.start("--lan")
+        with open(os.path.join(ROOT, ".preview.key"), encoding="utf-8") as handle:
+            key = handle.read().strip()
+        tab = visit(b, "http://%s:%d/writes.html?key=%s" % (LAN, lan.port, key))
+        tab.wait("!!document.getElementById('tm-frame')", 10)
+        f = tab.frame()
+        asks(f, "/_feedback", pick("A"))
+        eq("a LAN viewer draws no bar and answers a held write with the loopback sentence (spec 14; criterion 14)",
+           lambda: [f.evaluate("r"), tab.evaluate(GONE), rows()],
+           [[403, {"recorded": False, "error": "Picks, notes and restores are taken only on the computer running the preview: open http://127.0.0.1:%d/writes.html there" % lan.port}], True, []])
+    finally:
+        lan.stop()
+
+
 def run(b, *parts):
     for part in parts:
         try:
@@ -571,7 +821,7 @@ try:
         with browser_lib.browser(600) as b:
             run(b, client_text, frames, sizes, icons, query_and_hash, stand_ins, mirrored, seeded, static, older_copy, routes, unanswered,
                 events_stand_in, forged_res, stale_res, filters, storing, bounce, changes, checked_badge, kept_look, no_live, navigation, panes, bfcache,
-                workers, keys)
+                workers, keys, pick_bar, sent_body, note_bar, restore_bar, discard_replace, unreadable, refusals, not_sent, same_cid, aborted, lan_bar)
 finally:
     server.stop()
 if bad:

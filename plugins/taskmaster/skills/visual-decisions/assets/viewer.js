@@ -1,5 +1,5 @@
-// viewer.js — serve.py's /_viewer.js: frames its page (body data-page) in a sandboxed iframe that fills the window, laid out before its src is set and named with what the page stored in this tab, under the page's title and data-URL icon; answers each ready from its frame with hello, reads /_feedback and /_checks for its own page and /_versions.json as asked, refuses a wrong method with 405, keeps the frame's storage under tm-store: and tm-sess: (256 KB a store, 20 messages a second) and says in the bar when it cannot, opens /events, where a change of its page builds a new frame from a new /_page and a checked tells the frame, after it opens and after each ready the frame hears it is open; a stopped server is said at the top and asked again at 1 to 30 s, then the frame rebuilt, or the viewer reloaded when the server's version changed; a stream refused before it opened is said once; another project at the address, or a frame that tried another site, gets a pane; a ready naming another page is followed only on the user's activation, else offered; a back-forward cache return rebuilds the frame; each frame takes the focus at its first ready; service workers at the address are unregistered; and drops a message of another window or shape and any but store past 50 a second.
-// Misses: a page that writes past 20 store messages a second loses the rest; two tabs of one page overwrite each other's keys; the storage of deleted pages is never pruned; a stream refused for up to 30 s after a tab of the port closed (serve.py holds a closed tab's until a write to it fails); a page that navigates itself at every load is rebuilt again and again; whether Chrome keeps the viewer in its back-forward cache.
+// viewer.js — serve.py's /_viewer.js: frames its page (body data-page) in a sandboxed iframe that fills the window, laid out before its src is set and named with what the page stored in this tab, under the page's title and data-URL icon; answers each ready from its frame with hello, reads /_feedback and /_checks for its own page and /_versions.json as asked, refuses a wrong method with 405, keeps the frame's storage under tm-store: and tm-sess: (256 KB a store, 20 messages a second) and says in the bar when it cannot, opens /events, where a change of its page builds a new frame from a new /_page and a checked tells the frame, after it opens and after each ready the frame hears it is open; a stopped server is said at the top and asked again at 1 to 30 s, then the frame rebuilt, or the viewer reloaded when the server's version changed; a stream refused before it opened is said once; another project at the address, or a frame that tried another site, gets a pane; a ready naming another page is followed only on the user's activation, else offered; a back-forward cache return rebuilds the frame; each frame takes the focus at its first ready; service workers at the address are unregistered; holds a pick, a note or a restore the page asks for in the bar, its line drawn from the request with hidden characters as \u{XXXX}, a newer one replacing it (409, Updated), and posts it only on Send, with the viewer's page, project and a cid, saying the server's refusal or Not sent with Send again, or answers 409 on Discard, 400 for a request it cannot read and, on another device, 403 with no bar; and drops a message of another window or shape and any but store past 50 a second.
+// Misses: a page that writes past 20 store messages a second loses the rest; two tabs of one page overwrite each other's keys; the storage of deleted pages is never pruned; a stream refused for up to 30 s after a tab of the port closed (serve.py holds a closed tab's until a write to it fails); a page that navigates itself at every load is rebuilt again and again; whether Chrome keeps the viewer in its back-forward cache; a confirmed row's element, context and console, which the bar does not show (page data); a reload of the tab drops what waits.
 // Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/skills/visual-decisions/assets/viewer.js
 (() => {
   const page = document.body.dataset.page;
@@ -9,6 +9,12 @@
   const ROUTES = ['/_feedback', '/_checks', '/_versions.json', '/_restore'];
   const GETS = ['/_feedback', '/_checks', '/_versions.json'], POSTS = ['/_feedback', '/_restore'];
   const FULL = "Storage is full; this page's saved choices are not kept";
+  const LOOK = /^[A-Za-z0-9 _-]{1,24}$/; // serve.py's LOOK_NAME
+  const isObject = (o) => Object.prototype.toString.call(o) === '[object Object]';
+  const UNREAD = { recorded: false, error: 'the preview bar could not read this request' };
+  const REPLACED = { recorded: false, error: 'Replaced by a newer request; nothing was sent' };
+  const DISCARDED = { recorded: false, error: 'Discarded in the preview bar; nothing was sent' };
+  const newCid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
 
   const bar = make('div', { id: 'tm-bar', hidden: true });
   bar.setAttribute('role', 'region');
@@ -43,12 +49,111 @@
   const button = (label, act, primary) => make('button', { type: 'button', textContent: label, className: primary ? 'primary' : '', onclick: act });
   const url = (p) => '/' + p.replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/'); // a leading slash would make //host, another site
   let offered = null; // the page a frame asked to open with no user activation
+  let held = null, next = null; // the request the bar shows; one that came while it was on its way
   /** Draws the bar from what waits in it. */
   function draw() {
-    text.textContent = offered === null ? '' : 'This page asked to open ' + escaped(offered);
-    mark.textContent = '';
-    acts.replaceChildren(...(offered === null ? [] : [button('Open', () => location.assign(url(offered)), true), button('Dismiss', () => { offered = null; draw(); })]));
+    if (held) {
+      text.textContent = held.line;
+      mark.textContent = held.updated ? 'Updated' : '';
+      const buttons = held.closed ? [button('Discard', discard)] : [button(held.why ? 'Send again' : held.label, send, true), button('Discard', discard)];
+      for (const one of buttons) one.disabled = held.sending;
+      acts.replaceChildren(...buttons);
+    } else {
+      text.textContent = offered === null ? '' : 'This page asked to open ' + escaped(offered);
+      mark.textContent = '';
+      acts.replaceChildren(...(offered === null ? [] : [button('Open', () => location.assign(url(offered)), true), button('Dismiss', () => { offered = null; draw(); })]));
+    }
     fit();
+  }
+  /** The bar's words for a held body, or null where it cannot read one. */
+  function words(path, body) {
+    if (!isObject(body)) return null;
+    if (path === '/_restore') {
+      const name = body.name;
+      if (typeof name !== 'string' || !/^[^/]{1,128}$/.test(name) || !/\.html$/i.test(name) || name === '.' || name === '..') return null;
+      return { kind: 'restore', line: 'Restore ' + escaped(name) + ' over current.html', label: 'Restore' };
+    }
+    const letter = typeof body.variant === 'string' && /^[A-F]$/.test(body.variant) ? body.variant : '?'; // a test() of ['A'] reads 'A', which serve.py stores as no letter
+    if (body.kind === 'pick') {
+      const pass = Number.isInteger(body.pass) && body.pass >= 1 && body.pass <= 9 ? ' on pass ' + body.pass : '';
+      const look = isObject(body.switchers) ? ['palette', 'style', 'type'].map((k) => body.switchers[k]).filter((n) => typeof n === 'string' && LOOK.test(n)) : [];
+      return { kind: 'pick', line: 'Pick ' + letter + pass + (look.length ? ' with ' + look.join(' · ') : ''), label: 'Send pick' };
+    }
+    if (body.kind === 'note') {
+      const all = Array.from(typeof body.text === 'string' ? body.text : ''); // code points, so half an emoji is never drawn
+      const on = body.variant === undefined || body.variant === null ? 'Note on this page' : 'Note on ' + letter;
+      return { kind: 'note', line: on + ': "' + escaped(all.slice(0, 500).join('')) + '"' + (all.length > 500 ? ' … (' + (all.length - 500) + ' more characters)' : ''), label: 'Send note' };
+    }
+    return null;
+  }
+  function hold(m, done) {
+    if (!at.writable) return done(403, { recorded: false, error: 'Picks, notes and restores are taken only on the computer running the preview: open ' + at.local + ' there' });
+    let body = null;
+    try { body = JSON.parse(m.body); } catch (e) { /* not JSON: unreadable */ }
+    const said = words(m.path, body);
+    if (!said) return done(400, UNREAD);
+    const one = Object.assign({ path: m.path, body: body, done: done, cid: newCid(), updated: false, sending: false, closed: false, why: '' }, said);
+    if (held && held.sending) {
+      if (next) next.done(409, REPLACED);
+      next = one;
+      return;
+    }
+    if (held) {
+      if (!held.closed) held.done(409, REPLACED);
+      one.updated = true;
+    }
+    held = one;
+    draw();
+  }
+  /** Ends the held request's place in the bar; the one that came while it was sent takes it. */
+  function close(h) {
+    held = null;
+    if (h.why && live.textContent === h.why) say('');
+    if (next) {
+      held = Object.assign(next, { updated: true });
+      next = null;
+    }
+    draw();
+  }
+  async function send() {
+    const h = held;
+    if (!h || h.sending || h.closed) return;
+    h.sending = true;
+    draw();
+    const body = Object.assign({}, h.body, { page: page, project: project }, h.path === '/_feedback' ? { cid: h.cid } : {});
+    let r = null, said = null, lostWhy = '';
+    try {
+      r = await fetch(h.path, { method: 'POST', headers: { 'Content-Type': 'application/json', [h.path === '/_feedback' ? 'X-Preview-Feedback' : 'X-Preview-Restore']: '1' }, body: JSON.stringify(body), signal: AbortSignal.timeout(10000) });
+      said = await r.json().catch(() => null);
+    } catch (e) {
+      lostWhy = e && e.name === 'TimeoutError' ? 'no answer from the server in 10 s' : 'the preview server did not answer';
+    }
+    h.sending = false;
+    if (h !== held) return; // dropped while it was on its way
+    const sentence = said && typeof said.error === 'string' && said.error.length <= 200 ? said.error : r ? 'the server answered ' + r.status : '';
+    if (r && r.ok) {
+      h.done(r.status, said);
+      return close(h);
+    }
+    if (!r || r.status === 500) {
+      h.why = 'Not sent: ' + (lostWhy || sentence);
+    } else {
+      h.done(r.status, said);
+      h.closed = true;
+      h.why = sentence;
+    }
+    say(h.why);
+    if (next) {
+      if (!h.closed) h.done(409, REPLACED); // a failed send of what a newer request replaces
+      return close(h);
+    }
+    draw();
+  }
+  function discard() {
+    const h = held;
+    if (!h || h.sending) return;
+    if (!h.closed) h.done(409, DISCARDED);
+    close(h);
   }
   /** The focus to the page, when the viewer has it and nothing of the viewer's own holds it. */
   function enter() {
@@ -162,7 +267,7 @@
     if (asked.has(m.id)) return;
     const done = answerer(m.id);
     if (m.method === 'GET' ? !GETS.includes(m.path) : !POSTS.includes(m.path)) return done(405, { error: 'method not allowed' });
-    if (m.method === 'GET') read(m, done);
+    if (m.method === 'GET') read(m, done); else hold(m, done);
   }
 
   const isId = (n) => Number.isInteger(n) && n >= 1 && n <= 2147483647;
@@ -238,7 +343,7 @@
     }
     wait = 0;
     sayTop('');
-    if (at && answer.project === project && String(answer.version) !== String(at.version)) return location.reload();
+    if (at && answer.project === project && String(answer.version) !== String(at.version) && !held) return location.reload();
     connect();
     take(answer);
   }
