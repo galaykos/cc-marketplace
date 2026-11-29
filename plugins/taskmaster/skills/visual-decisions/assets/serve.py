@@ -23,6 +23,8 @@ import hashlib
 import html
 import hmac
 import http.server
+import importlib.util
+import io
 import ipaddress
 import json
 import math
@@ -38,7 +40,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from urllib.parse import parse_qsl, unquote, urlencode
+from urllib.parse import parse_qsl, quote, unquote, unquote_plus, urlencode
 
 try:
     import fcntl
@@ -79,6 +81,17 @@ LOOK_NAME = re.compile(r"[A-Za-z0-9 _-]{1,24}")
 SERVER_VERSION = 2
 CHECKS_DIR = ".checks"  # dot-named, so never served: one folder per page, one record per width, written by scripts/preview-check.sh only
 CHECK_STAMP = "run.json"  # preview-check.sh writes it last in a page's folder: the watcher streams "checked" for that page
+# By path, never "import isolate": preview.sh reads SERVER_VERSION through runpy.run_path, which puts this folder on no path.
+_ISOLATE = importlib.util.spec_from_file_location("tm_isolate", str(Path(__file__).with_name("isolate.py")))
+isolate = importlib.util.module_from_spec(_ISOLATE)
+_ISOLATE.loader.exec_module(isolate)
+CONTENT = isolate.CONTENT
+# route -> (file beside this one, type): the viewer's own files, never the docroot's
+VIEWER_FILES = {"/_viewer.js": ("viewer.js", "text/javascript; charset=utf-8"), "/_viewer.css": ("viewer.css", "text/css; charset=utf-8")}
+INDEX_NAMES = ("index.html", "index.htm")
+VIEWER_DOC = ('<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1">'
+              '<title>{0}</title><link rel=stylesheet href="/_viewer.css"><script src="/_viewer.js" defer></script></head>'
+              '<body data-page="{0}"></body></html>')
 
 
 def hostname_from_netloc(netloc):
@@ -126,6 +139,29 @@ def clean_location(request_path):
     path, _, query = request_path.partition("?")
     rest = [(k, v) for k, v in parse_qsl(query, keep_blank_values=True) if k != "key"]
     return "/" + path.lstrip("/\\") + ("?" + urlencode(rest) if rest else "")
+
+
+def without_fields(query, drop):
+    """query without the fields named in drop, every other field kept as typed: a page may read one by its text."""
+    return "&".join(f for f in query.split("&") if f and unquote_plus(f.partition("=")[0]) not in drop)
+
+
+def with_query(path, query):
+    return path + ("?" + query if query else "")
+
+
+def beside(name):
+    """The bytes of a file in serve.py's own folder; OSError when it is not there."""
+    return Path(__file__).with_name(name).read_bytes()
+
+
+def opened(path):
+    """(page, mode, rest) for a /_c/<segment>/<rest> path whose segment this process signed, rest percent-decoded; else None."""
+    if not path.startswith(CONTENT):
+        return None
+    seg, slash, rest = path[len(CONTENT):].partition("/")
+    signed = isolate.open_segment(seg)
+    return signed + (unquote(rest),) if signed and slash else None
 
 
 def cookie_value(header, name):
@@ -502,8 +538,20 @@ def build_handler(state):
                 if self.admitted:
                     state.touch()
 
+        def handle_one_request(self):
+            self._csp = None
+            super().handle_one_request()
+
+        def end_headers(self):
+            if self._csp:
+                self.send_header("Content-Security-Policy", self._csp)
+            super().end_headers()
+
         def lan_gate(self):
-            """Apply the LAN key rule; False when the response (403, or the cookie-setting page) is already sent."""
+            """Apply the LAN key rule, which a signed content URL passes (its frame carries no cookie); False when the response (403, or the cookie-setting page) is already sent."""
+            if self.command in ("GET", "HEAD") and opened(self.path.split("?", 1)[0]):
+                self.admitted = True
+                return True
             query = self.path.partition("?")[2]
             query_key = next((v for k, v in parse_qsl(query, keep_blank_values=True) if k == "key"), None)
             cookie_key = cookie_value(self.headers.get("Cookie", ""), KEY_COOKIE)
@@ -538,14 +586,11 @@ def build_handler(state):
             if path == "/events":
                 self.handle_sse()
                 return
-            # Synthesized session-map and gallery pages: STATIC snapshots (no SSE, no reload script); a user-authored index.html always wins.
-            if path in ("/", ""):
-                if (state.docroot / "index.html").exists():
-                    super().do_GET()  # user's own index.html wins verbatim
-                    return
+            # Synthesized session-map and gallery pages: STATIC snapshots (no SSE, no reload script); a folder's own index.html or index.htm is a page, which the viewer answers.
+            if path in ("/", "") and not self.page_at("/"):
                 self.serve_landing()
                 return
-            if path == "/gallery/" and not (state.docroot / "gallery" / "index.html").exists():
+            if path == "/gallery/" and not self.page_at("/gallery/"):
                 self.serve_gallery()
                 return
             # Ledger lane: the dated passes on disk, as data, for an open preview's version picker.
@@ -684,10 +729,107 @@ def build_handler(state):
             return True
 
         def send_head(self):
+            """GET and HEAD: a page URL answers the viewer or a 303, /_c/ the page its segment signs, /_viewer.* this folder's files, anything else the docroot file."""
             if is_private(self.path):
                 self.send_error(404, "Not Found")
                 return None
+            path, _, query = self.path.split("#", 1)[0].partition("?")
+            if path.startswith(CONTENT):
+                return self.send_content(path, query)
+            if path in VIEWER_FILES:
+                return self.send_viewer_file(path)
+            page = self.page_at(path)
+            if page:
+                return self.send_page_url(page, query)
+            name = unquote(path)
+            # http.server would open a page under another spelling ("iso//a.html") or a folder's index raw
+            if name.lower().endswith((".html", ".htm")) or (name.endswith("/") and os.path.isdir(self.translate_path(path))):
+                self.send_error(404, "Not Found")
+                return None
             return super().send_head()
+
+        def page_file(self, rel):
+            """The file of the page named rel, docroot-relative, or None when rel is no page or no such file."""
+            if not isolate.is_page(rel):
+                return None
+            full = os.path.join(str(state.docroot), *rel.split("/"))
+            return full if os.path.isfile(full) else None
+
+        def page_at(self, path):
+            """The page a URL path names: the page itself, or a folder's index.html or index.htm; None for anything else."""
+            rel = unquote(path)[1:]
+            if rel == "" or rel.endswith("/"):
+                return next((rel + name for name in INDEX_NAMES if self.page_file(rel + name)), None)
+            return rel if self.page_file(rel) else None
+
+        def send_page_url(self, page, query):
+            """?static=1 opened by hand on this machine goes to the static content URL, a frame's navigation to the framed one; anything else gets the viewer."""
+            if (peer_is_loopback(self.client_address[0]) and self.headers.get("Sec-Fetch-Site") in (None, "none")
+                    and ("static", "1") in parse_qsl(query, keep_blank_values=True)):
+                return self.see_other(with_query(isolate.content_url(page, "s"), without_fields(query, ("key",))))
+            if self.headers.get("Sec-Fetch-Dest") == "iframe":
+                return self.see_other(with_query(isolate.content_url(page, "f"), without_fields(query, ("key", "static"))))
+            self._csp = isolate.viewer_policy(self.headers.get("Host", ""))
+            return self.send_bytes(VIEWER_DOC.format(html.escape(page)).encode("utf-8"), "text/html; charset=utf-8")
+
+        def send_content(self, path, query):
+            """GET and HEAD under /_c/: the page its segment signs, the frame client injected, under its policy."""
+            signed = opened(path)
+            if not signed:
+                self.send_error(404, "Not Found")
+                return None
+            page, mode, rest = signed
+            if rest != page:
+                # where a frame's relative link lands: another page goes to its own content URL, same mode
+                if self.page_file(rest):
+                    return self.see_other(with_query(isolate.content_url(rest, mode), without_fields(query, ("key",))))
+                self.send_error(404, "Not Found")
+                return None
+            if mode == "f" and self.headers.get("Sec-Fetch-Dest") == "document":
+                return self.see_other(with_query("/" + quote(page), without_fields(query, ("key",))))
+            full = self.page_file(page)
+            if not full:
+                self.send_error(404, "Not Found")
+                return None
+            try:
+                client = beside("frame.js")
+            except OSError:
+                self.send_error(500, "frame client missing")
+                return None
+            try:
+                with open(full, "rb") as handle:
+                    body = isolate.inject(handle.read(), client)
+            except OSError:
+                self.send_error(404, "Not Found")
+                return None
+            self._csp = isolate.page_policy(self.headers.get("Host", ""), mode == "s")
+            return self.send_bytes(body, "text/html; charset=utf-8")
+
+        def send_viewer_file(self, route):
+            name, ctype = VIEWER_FILES[route]
+            try:
+                body = beside(name)
+            except OSError:
+                self.send_error(404, "Not Found")
+                return None
+            return self.send_bytes(body, ctype)
+
+        def see_other(self, location):
+            self.send_response(303)
+            self.send_header("Location", location)
+            self.send_header("Content-Length", "0")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return None
+
+        def send_bytes(self, body, ctype):
+            """The headers of a 200 for body, and body to copy: send_head's contract, so HEAD sends the headers alone."""
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return io.BytesIO(body)
 
         def list_directory(self, path):
             self.send_error(404, "Not Found")

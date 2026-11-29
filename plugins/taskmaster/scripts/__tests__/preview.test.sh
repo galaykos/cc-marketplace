@@ -39,7 +39,7 @@ out="$(bash "$P" --docroot "$D" --port "$port")"; rc=$?
 case "$out" in *"preview: http://127.0.0.1:$port/"*) ok ;; *) bad "start output" "$out" ;; esac
 case "$out" in *"preview: Idle shutdown: after 240 minutes"*) ok ;; *) bad "idle notice relayed" "$out" ;; esac
 body="$(curl -s --max-time 3 "http://127.0.0.1:$port/current.html")"
-case "$body" in *PAGE-OK*) ok ;; *) bad "served body" "$body" ;; esac
+case "$body" in *'data-page="current.html"'*) ok ;; *) bad "served body" "want the viewer for current.html, got: $body" ;; esac
 [ "$(cat "$D/.preview.url" 2>/dev/null)" = "http://127.0.0.1:$port/" ] && ok || bad ".preview.url" "$(cat "$D/.preview.url" 2>&1)"
 pid1="$(cat "$D/.preview.pid" 2>/dev/null)"
 [ -n "$pid1" ] && kill -0 "$pid1" 2>/dev/null && ok || bad ".preview.pid" "no live pid recorded"
@@ -173,6 +173,7 @@ plugin_copy() {
   mkdir -p "$T/$1/scripts" "$T/$1/skills/visual-decisions/assets"
   cp "$P" "$T/$1/scripts/preview.sh"
   sed "$2" "$here/../../skills/visual-decisions/assets/serve.py" > "$T/$1/skills/visual-decisions/assets/serve.py"
+  cp "$here/../../skills/visual-decisions/assets/isolate.py" "$T/$1/skills/visual-decisions/assets/isolate.py"
 }
 # number <port>: the "server" value that port's feedback list route answers with; None when it gives none.
 number() { curl -s --max-time 3 "http://127.0.0.1:$1/_feedback?page=" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("server"))' 2>/dev/null; }
