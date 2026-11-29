@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives skills/visual-decisions/assets/serve.py over real HTTP on free ports with temp docroots: static files, the landing and gallery, dot paths and listings (404), /events, /_versions.json, /_restore and its rejects (and its rename), /_feedback (rows, letters A to F, pass and look, an unread pick repeated: once, also when two arrive behind a held lock, yet stored on the next pass, after another pick or once closed; clamps, a pick without text, lone surrogates, the 2 MiB cap, rejects, the per-page read and its server version, LAN), the isolation: the viewer document and /_viewer.js and /_viewer.css from serve.py's folder, a folder's index.html or index.htm answering the viewer, a page asked under another spelling (404), content URLs signed per start (a wrong, malformed, old or other page's token 404, a relative page 303, the LAN gate passed), a missing frame.js (500) or viewer file (404), the 303s of ?static=1 and of Sec-Fetch-Dest iframe and document, the client's injection through serve.py's module, the policies and common headers byte for byte on every kind of answer, /_page and its 403s, sandboxed gallery thumbnails, the Host rule on GET, HEAD, POST and /events, cross-site Fetch Metadata and a foreign Origin, a symlink out, Service-Worker: script, a cid among the last 50 rows and another project's post, the Host/Origin guard, the stream cap, the LAN key's grant page and cookie and the LAN time limit, the key file (symlink, not UTF-8), 403s and the idle clock.
+# Drives skills/visual-decisions/assets/serve.py over real HTTP on free ports with temp docroots: static files, the landing and gallery, dot paths and listings (404), /events, /_versions.json, /_restore and its rejects (and its rename), /_feedback (rows, letters A to F, pass and look, an unread pick repeated: once, also when two arrive behind a held lock, yet stored on the next pass, after another pick or once closed; clamps, a pick without text, lone surrogates, the 2 MiB cap, rejects, the per-page read and its server version, LAN), the isolation: the viewer document and /_viewer.js and /_viewer.css from serve.py's folder, a folder's index.html or index.htm answering the viewer, a page asked under another spelling (404), content URLs signed per start (a wrong, malformed, old or other page's token 404, a relative page 303, the LAN gate passed for its own page only), a missing frame.js (500) or viewer file (404), the 303s of ?static=1 and of Sec-Fetch-Dest iframe and document, the client's injection through serve.py's module, the policies and common headers byte for byte on every kind of answer, /_page, its 403s and its writable, one page rule (control characters, a leading slash) on the viewer route, /_page and /_checks, sandboxed gallery thumbnails, the Host rule on GET, HEAD, POST and /events, cross-site Fetch Metadata and a foreign Origin, a symlink out, Service-Worker: script, a cid among the last 50 rows and another project's post, the Host/Origin guard, the stream cap, the LAN key's grant page and cookie and the LAN time limit, the key file (symlink, not UTF-8), 403s and the idle clock.
 # Misses: anything only a browser does (the viewer, the frame client and the shell run in viewer.test.sh, shell-controls.test.sh and attack.test.sh); IPv6 peers; a hard link out of the docroot.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/serve.test.sh
 set -u
@@ -280,15 +280,17 @@ fixtures = {
     "iso/big-icon.html": '<link rel="icon" href="%sA"><p>B</p>' % big,
     "iso/edge-icon.html": '<link rel="icon" href="%s"><p>E</p>' % big,
     "iso/long.html": "<title>%s</title><p>L</p>" % ("x" * 300),
+    "iso/ctl\x01.html": "<p>CONTROL</p>",
+    "iso/ctl\x85.html": "<p>CONTROL</p>",
 }
 for name, text in fixtures.items():
     with open(os.path.join(root, name), "w", encoding="utf-8") as fh:
         fh.write(text)
 
 
-def info(page, headers=None, query=None):
+def info(page, headers=None, query=None, host=None):
     path = "/_page?page=" + quote(page, safe="") + ("" if query is None else "&query=" + quote(query, safe=""))
-    s, _, b = req(port, "GET", path, headers)
+    s, _, b = req(port, "GET", path, headers, host=host)
     try:
         return s, json.loads(b)
     except ValueError:
@@ -322,6 +324,15 @@ eq("/_page answers a same-origin request or one with no Sec-Fetch-Site, and 403 
    {"None": 200, "same-origin": 200, "none": 403, "same-site": 403, "cross-site": 403})
 eq("/_page is 404 for a name that is not a page",
    [p for p in ("nope.html", "sub/asset.txt", ".private.html", "", "/current.html", "withindex/", "../current.html", "iso") if info(p)[0] != 404], [])
+local_hosts = {"a LAN address": "192.168.1.5:%d" % port, "a loopback alias": "127.0.0.2:%d" % port, "localhost": "localhost:%d" % port}
+eq("/_page tells this machine it may send only under a local Host, as the POST routes take one",
+   {k: info("current.html", host=h)[1].get("writable") for k, h in local_hosts.items()}, {"a LAN address": False, "a loopback alias": False, "localhost": True})
+controls = ("iso/ctl\x01.html", "iso/ctl\x85.html")
+eq("a page name holding a control character is 404 to the viewer route, /_page and /_checks alike",
+   {p: (req(port, "GET", "/" + quote(p))[0], info(p)[0], req(port, "GET", "/_checks?page=" + quote(p, safe=""))[0]) for p in controls},
+   {p: (404, 404, 404) for p in controls})
+eq("a page asked with a leading slash answers alike on /_page and /_checks: no such page",
+   (info("/current.html")[0], req(port, "GET", "/_checks?page=" + quote("/current.html", safe=""))[0]), (404, 404))
 s, _, b = req(port, "GET", "/gallery/")
 text = b.decode("utf-8", "replace")
 thumb = re.search(r'<iframe sandbox="allow-scripts" src="(' + SEG + r'/gallery/2026-01-01-one\.html)"', text)
@@ -1044,6 +1055,30 @@ except OSError:
     loc="$(curl -s -o /dev/null -w '%{redirect_url}' --max-time 5 "$lbase/current.html?static=1")"; loc="/${loc#http://*/}"
     expect "LAN: a signed content URL needs no key" 200 "$rbase$loc"
     grep -q LIVE "$T/resp" && ok || bad "LAN: content body" "the static content URL did not serve current.html to a peer without the key"
+    other="${loc%%\?*}"; other="${other%/current.html}/2026-01-02-l.html"
+    expect "LAN: another page's path under a content URL needs the key" 403 "$rbase$other"
+    hop="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 5 -H "Cookie: $cname=$key" "$rbase$other")"
+    case "$hop" in "303 http://$ip:$p/_c/"*".s/2026-01-02-l.html") ok ;; *) bad "LAN: another page's path under a content URL sends a key holder on" "want 303 to its static content URL, got $hop" ;; esac
+    printf '<!doctype html><p>HASHED</p>\n' > "$D4/current.html#x.html"
+    got="$(python3 -I - "$p" "$ip" <<'PY' 2>&1
+import http.client, sys
+port, ip = int(sys.argv[1]), sys.argv[2]
+
+
+def ask(host, path):
+    conn = http.client.HTTPConnection(host, port, timeout=5)
+    conn.request("GET", path)
+    resp = conn.getresponse()
+    resp.read()
+    conn.close()
+    return resp.status, resp.getheader("Location") or ""
+
+
+s, loc = ask("127.0.0.1", "/current.html%23x.html?static=1")
+print(s, ask(ip, loc.split("?")[0].replace("%23", "#"))[0])
+PY
+)"
+    [ "$got" = "303 403" ] && ok || bad "LAN: a raw # in a content URL is read as serve.py reads it" "current.html#x.html's content URL with its %23 sent as # names current.html: want 303 then 403, got $got"
     expect "LAN: /_page answers a peer with the cookie" 200 -H "Cookie: $cname=$key" "$rbase/_page?page=current.html"
     [ "$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("writable"))' "$T/resp" 2>&1)" = False ] && ok \
       || bad "LAN: /_page writable" "want writable false for a peer that is not this machine, got: $(head -c 300 "$T/resp")"

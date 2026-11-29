@@ -1,5 +1,5 @@
 # isolate.py: the preview's isolation rules, loaded by serve.py by path: the Host rule, containment, what a page is, its signed content URL, each answer's policy, where the frame client goes, a page's title and icon, the project id. Imports the stdlib only.
-# Misses: a symlink swapped between inside() and the open; a policy at a bracketed IPv6 Host matches nothing (a CSP source cannot hold one); a UTF-16 page gets the client first and reads as garbage; a <head> after any other tag or text is passed over, so the client goes after <html>, the doctype or at byte 0.
+# Misses: a symlink swapped between inside() and the open; a policy at a bracketed IPv6 Host matches nothing (a CSP source cannot hold one); a UTF-16 page gets the client first and reads as garbage; a <head> after any other tag or text is passed over, so the client goes after <html>, the doctype or at byte 0; a doctype behind 64 KB of comments gets the client first (quirks mode).
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/skills/visual-decisions/assets/isolate.py
 import base64
 import hashlib
@@ -21,6 +21,10 @@ HOST_FORM = re.compile(r"(localhost|[0-9.]+|\[[0-9a-f:.]+\])(:[0-9]{1,5})?", re.
 SEGMENT = re.compile(r"[A-Za-z0-9_-]{22}\.([A-Za-z0-9_-]+)(\.s)?")
 SUFFIX = {"f": "", "s": ".s"}  # framed, static
 HEAD_SPAN = 64 * 1024
+CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+SPACE = re.compile(r"[ \t\n\f\r]*")
+COMMENT_END = re.compile(r"--!?>")
+DOCTYPE = re.compile(r"<!doctype[^>]*>", re.I)
 # A start tag that every parser ends at the same character.
 PLAIN_TAG = re.compile(r"""<[a-z]+([ \t\r\n\f]+[^\s"'<>/=]+([ \t\r\n\f]*=[ \t\r\n\f]*("[^"]*"|'[^']*'|[^\s"'<>=`]+))?)*[ \t\r\n\f]*/?>""", re.I | re.A)
 TITLE_MAX = 200
@@ -48,8 +52,9 @@ def inside(root, path):
 
 
 def is_page(rel):
-    """True for a docroot-relative name ending .html or .htm whose every part is non-empty and starts with no dot."""
-    return rel.lower().endswith((".html", ".htm")) and all(part and not part.startswith(".") for part in rel.split("/"))
+    """True for a docroot-relative name ending .html or .htm, holding no control character, whose every part is non-empty and starts with no dot."""
+    return (rel.lower().endswith((".html", ".htm")) and not CONTROL.search(rel)
+            and all(part and not part.startswith(".") for part in rel.split("/")))
 
 
 def _b64url(raw):
@@ -143,14 +148,31 @@ class _Opening(HTMLParser):
         raise _Stop
 
 
+def _doctype_end(text):
+    """Where the doctype a browser keeps ends: one led only by whitespace and comments, each ended where a browser ends it; 0 when there is none."""
+    pos = SPACE.match(text, 3 if text.startswith("\xef\xbb\xbf") else 0).end()
+    while text.startswith("<!--", pos):
+        if text.startswith((">", "->"), pos + 4):
+            pos = text.index(">", pos + 4) + 1
+        else:
+            end = COMMENT_END.search(text, pos + 4)
+            if not end:
+                return 0
+            pos = end.end()
+        pos = SPACE.match(text, pos).end()
+    doctype = DOCTYPE.match(text, pos)
+    return doctype.end() if doctype else 0
+
+
 def inject(body, client):
-    """body with <script data-taskmaster-frame>client</script> after its first <head>, else its <html>, else its doctype, else at byte 0: before any element a browser could run, so never after a <head> inside a comment, script, style, textarea, title, template or attribute."""
+    """body with <script data-taskmaster-frame>client</script> after its first <head>, else its <html>, else its doctype, else at byte 0: before any element a browser could run, so never after a <head> inside a comment, script, style, textarea, title, template or attribute, and never before the doctype a browser keeps."""
     opening = _Opening(body[:HEAD_SPAN].decode("latin-1"))
     try:
         opening.feed(opening.text)
     except (_Stop, AssertionError, NotImplementedError):  # the last two: an older Python at a malformed "<!["
         pass
-    return body[:opening.at] + b"<script data-taskmaster-frame>" + client + b"</script>" + body[opening.at:]
+    at = max(opening.at, _doctype_end(opening.text))
+    return body[:at] + b"<script data-taskmaster-frame>" + client + b"</script>" + body[at:]
 
 
 class _Title(HTMLParser):

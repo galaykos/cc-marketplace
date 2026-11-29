@@ -158,6 +158,12 @@ def beside(name):
     return Path(__file__).with_name(name).read_bytes()
 
 
+def request_parts(request_path):
+    """(path, query) of a request target as send_head reads it: the fragment dropped first, then the query split off."""
+    path, _, query = request_path.split("#", 1)[0].partition("?")
+    return path, query
+
+
 def opened(path):
     """(page, mode, rest) for a /_c/<segment>/<rest> path whose segment this process signed, rest percent-decoded; else None."""
     if not path.startswith(CONTENT):
@@ -401,17 +407,18 @@ def recent_cid(docroot, cid):
     return None
 
 
+def page_file(docroot, rel):
+    """The file of the page named rel, docroot-relative, or None when rel is no page (isolate.is_page) or names no file inside docroot."""
+    if not isolate.is_page(rel):
+        return None
+    full = os.path.join(str(docroot), *rel.split("/"))
+    return full if os.path.isfile(full) and isolate.inside(docroot, full) else None
+
+
 def check_page(docroot, value):
-    """(page key, file) for an existing .html file inside docroot with no dot segment and no control character, else None."""
-    key = page_key(value)
-    if (any(not seg or seg.startswith(".") for seg in key.split("/")) or not key.lower().endswith((".html", ".htm"))
-            or re.search(r"[\x00-\x1f\x7f-\x9f]", key)):
-        return None
-    try:
-        target = (docroot / key).resolve()
-        return (key, target) if docroot in target.parents and target.is_file() else None
-    except (OSError, ValueError):
-        return None
+    """(page key, file) for the page value names, by the rule page URLs and /_page follow, else None."""
+    full = page_file(docroot, value)
+    return (value, Path(full)) if full else None
 
 
 def check_dir(docroot, key):
@@ -607,10 +614,11 @@ def build_handler(state):
             return origin is not None and origin != "http://" + self.headers.get("Host", "")
 
         def lan_gate(self):
-            """Refuse a foreign Host or a service worker, then apply the LAN key rule, which a signed content URL passes (its frame carries no cookie); False when the response (403, 404, or the cookie-setting page) is already sent."""
+            """Refuse a foreign Host or a service worker, then apply the LAN key rule, which a signed content URL passes for its own page only (its frame carries no cookie); False when the response (403, 404, or the cookie-setting page) is already sent."""
             if self.refused():
                 return False
-            if self.command in ("GET", "HEAD") and opened(self.path.split("?", 1)[0]):
+            signed = opened(request_parts(self.path)[0]) if self.command in ("GET", "HEAD") else None
+            if signed and signed[2] == signed[0]:
                 self.admitted = True
                 return True
             query = self.path.partition("?")[2]
@@ -763,7 +771,7 @@ def build_handler(state):
                 return
             fields = parse_qsl(self.path.partition("?")[2], keep_blank_values=True)
             page = next((v for k, v in fields if k == "page"), "")
-            full = self.page_file(page)
+            full = page_file(state.docroot, page)
             body = None
             if full:
                 try:
@@ -782,7 +790,7 @@ def build_handler(state):
                 "src": with_query(isolate.content_url(page, "f"), without_fields(asked, ("key", "static"))),
                 "version": SERVER_VERSION,
                 "local": "http://127.0.0.1:%d/%s" % (self.server.server_port, quote(page)),
-                "writable": peer_is_loopback(self.client_address[0]),
+                "writable": self.is_loopback_local(),
                 "project": state.project,
             })
 
@@ -837,7 +845,7 @@ def build_handler(state):
             if is_private(self.path):
                 self.send_error(404, "Not Found")
                 return None
-            path, _, query = self.path.split("#", 1)[0].partition("?")
+            path, query = request_parts(self.path)
             if path.startswith(CONTENT):
                 return self.send_content(path, query)
             if path in VIEWER_FILES:
@@ -856,19 +864,12 @@ def build_handler(state):
             self._csp = isolate.FILE_POLICY
             return super().send_head()
 
-        def page_file(self, rel):
-            """The file of the page named rel, docroot-relative, or None when rel is no page or no such file."""
-            if not isolate.is_page(rel):
-                return None
-            full = os.path.join(str(state.docroot), *rel.split("/"))
-            return full if os.path.isfile(full) and isolate.inside(state.docroot, full) else None
-
         def page_at(self, path):
             """The page a URL path names: the page itself, or a folder's index.html or index.htm; None for anything else."""
             rel = unquote(path)[1:]
             if rel == "" or rel.endswith("/"):
-                return next((rel + name for name in INDEX_NAMES if self.page_file(rel + name)), None)
-            return rel if self.page_file(rel) else None
+                return next((rel + name for name in INDEX_NAMES if page_file(state.docroot, rel + name)), None)
+            return rel if page_file(state.docroot, rel) else None
 
         def send_page_url(self, page, query):
             """?static=1 opened by hand on this machine goes to the static content URL, a frame's navigation to the framed one; anything else gets the viewer."""
@@ -889,13 +890,13 @@ def build_handler(state):
             page, mode, rest = signed
             if rest != page:
                 # where a frame's relative link lands: another page goes to its own content URL, same mode
-                if self.page_file(rest):
+                if page_file(state.docroot, rest):
                     return self.see_other(with_query(isolate.content_url(rest, mode), without_fields(query, ("key",))))
                 self.send_error(404, "Not Found")
                 return None
             if mode == "f" and self.headers.get("Sec-Fetch-Dest") == "document":
                 return self.see_other(with_query("/" + quote(page), without_fields(query, ("key",))))
-            full = self.page_file(page)
+            full = page_file(state.docroot, page)
             if not full:
                 self.send_error(404, "Not Found")
                 return None

@@ -65,8 +65,9 @@ eq("containment follows every symlink: inside stays inside; a link out, a siblin
    [True, True, True, True, False, False, False, False, False])
 
 pages = ["current.html", "a/b.HTM", "gallery/index.html", "x.Html", "2026-01-01-a.html", "été/ü.html"]
-not_pages = [".a.html", "a/.b/c.html", "a//b.html", "/a.html", "a.html/", "a.txt", "a.html.txt", "", "htm", "../a.html", "a/./b.html"]
-eq("a page is a .html or .htm name with no empty or dot-led part",
+not_pages = [".a.html", "a/.b/c.html", "a//b.html", "/a.html", "a.html/", "a.txt", "a.html.txt", "", "htm", "../a.html", "a/./b.html",
+             "a\x01.html", "a/\x00b.html", "a\x7f.htm", "a\x85.html", "a\x9f.html"]
+eq("a page is a .html or .htm name with no empty or dot-led part and no control character",
    [p for p in pages if not iso.is_page(p)] + [p for p in not_pages if iso.is_page(p)], [])
 
 formula = []
@@ -136,6 +137,9 @@ places = [  # (case, page, the bytes the client must follow)
     ("text first: byte 0", b"plain text <head>", b""),
     ("an empty page: byte 0", b"", b""),
     ("a comment a browser ends early: byte 0", b"<!--><head>", b""),
+    ("a comment ended by --!> before the doctype: after the doctype", b"<!-- gen --!> <!doctype html><html><head>", b"<!-- gen --!> <!doctype html>"),
+    ("an empty comment a browser ends early before the doctype: after the doctype", b"<!--> <!doctype html><head>", b"<!--> <!doctype html>"),
+    ("a doctype inside a script is no doctype: byte 0", b"<script>'<!doctype html>'</script><head>", b""),
 ]
 eq("the client lands after the first real head, else after html, else after the doctype, else at byte 0",
    [(case, iso.inject(page, b"CLIENT")) for case, page, before in places if iso.inject(page, b"CLIENT") != before + TAG + page[len(before):]], [])
