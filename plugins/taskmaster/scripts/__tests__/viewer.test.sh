@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chromium (browser_lib.py) on temp docroots that serve.py serves on free ports: the frame (sandbox, size, seed, title, icon, query and hash), the frame client's stand-ins (framed, static, under an older copy), the four routes through the viewer and no other fetch, a frame no viewer answers, the /events stand-in, the bridge's shapes and pace, the viewer's storage and its limits, the stream (a change of the page and of another, checked to the shell's badge, a stopped and restarted server with the look kept in the tab, a refused stream), the version picker and a page's own navigation with and without the user's activation, the two panes, a back-forward cache pageshow, an old service worker, and the shell's number keys and Alt+Shift+P with no click, the bar of a held pick, note and restore (its words, hidden characters and a cut note, Send storing one row under the viewer's page with its project and cid, Discard and a newer request, the server's refusals, Not sent and Send again with the same cid, buttons off while sending, a request it cannot read, an aborted fetch) and, on a LAN viewer, its refusal, the 600 ms in which Send pick, Discard and Open do nothing after each trigger (the bar appearing or changing, a resize, the tab coming back, the window's focus, fullscreen's end) and act after it, a held pick dropped when its frame is rebuilt, holds a new document or another project answers, one already on its way, and the shell's keys after a keyboard Send, and, at this machine's own address over plain HTTP, a framed page opened as its own window.
+# Drives the viewer in headless Chromium (browser_lib.py) on temp docroots that serve.py serves on free ports: the frame (sandbox, size, seed, title, icon, query and hash), the frame client's stand-ins (framed, static, under an older copy), the four routes through the viewer and no other fetch, a frame no viewer answers, the /events stand-in, the bridge's shapes and pace, the viewer's storage and its limits, the stream (a change of the page and of another, checked to the shell's badge, a stopped and restarted server with the look kept in the tab, a refused stream), the version picker and a page's own navigation with and without the user's activation, the two panes, a back-forward cache pageshow, an old service worker, and the shell's number keys and Alt+Shift+P with no click, the bar of a held pick, note and restore (its words, hidden characters and a cut note, Send storing one row under the viewer's page with its project and cid, Discard and a newer request, the server's refusals, Not sent and Send again with the same cid, buttons off while sending, a request it cannot read, an aborted fetch) and, on a LAN viewer, its refusal, the 600 ms in which Send pick, Discard and Open do nothing after each trigger (the bar appearing or changing, a resize, the tab coming back, the window's focus, fullscreen's end) and act after it, a held pick dropped when its frame is rebuilt, holds a new document or another project answers, one already on its way, and the shell's keys after a keyboard Send, the framed shell's waiting lines under Pick and Send note with no time limit, its Restore after a Discard and after a refusal, and its check badge, and, at this machine's own address over plain HTTP, a framed page opened as its own window.
 # Misses: a hostile page's whole attack (attack.test.sh); Firefox and Safari; what a screen reader says; the tab's drawn icon (its link element is read); a real back-forward cache return (the pageshow is dispatched); a server version change (a restart of the same serve.py keeps it); a real 403 or 500 from serve.py (DevTools stands in for both); a window that really loses the focus (document.hasFocus is faked).
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/viewer.test.sh
 set -u
@@ -56,6 +56,7 @@ older = FRAME.replace("if (window.__tmFrame) return;", "if (window.__tmFrame) re
 put("twice.html", PAGE % ("Twice page", "<script data-taskmaster-frame>" + older + "</script>"))
 put("writes.html", PAGE % ("Writes", ""))
 put("current.html", PAGE % ("Current", ""))
+put("2026-11-28-pass.html", open(os.path.join(ROOT, "layout-3.html"), encoding="utf-8").read())
 put(".feedback.jsonl", json.dumps({"id": "feed0001", "ts": "2026-11-29T09:00:00Z", "page": "plain.html", "kind": "note", "variant": "A", "pass": None,
                                    "switchers": {}, "anchor": None, "text": "kept", "context": {"viewport": {"w": 1, "h": 1}, "theme": "", "scheme": None,
                                    "states": {}, "console": []}, "status": "open", "reply": "", "handed_out": False}) + "\n")
@@ -993,6 +994,69 @@ def keys_after_send(b):
     eq("Alt+Shift+P turns Point & note on in the frame after a keyboard Send (criterion 35, R16)", lambda: f.wait("document.body.classList.contains('vd-fb-picking')"), True)
 
 
+def framed_shell(b):
+    forget()
+    tab = visit(b, server.url + "/layout-3.html")
+    f = framed(tab)
+
+    def pick_waits():
+        f.wait("!document.getElementById('vd-fb').hidden")
+        f.evaluate("(() => { window.vdWaits = []; const t = AbortSignal.timeout && AbortSignal.timeout.bind(AbortSignal); if (t) AbortSignal.timeout = (ms) => (vdWaits.push(ms), t(ms));"
+                   " const s = window.setTimeout; window.setTimeout = (fn, ms, ...r) => (ms === 10000 && vdWaits.push(ms), s(fn, ms, ...r)); return 1; })()")
+        tab.click(*f.at('#vd-b button[aria-label^="Pick"]'))
+        tab.wait("!document.getElementById('tm-bar').hidden")
+        return [f.evaluate("document.getElementById('vd-fb-refused-b').textContent"), f.evaluate("window.vdWaits")]
+    eq("a framed pick waits with its line and no time limit", pick_waits, ["Waiting: press Send in the bar below", []])
+
+    def pick_discarded():
+        acts = tab.evaluate(BAR)[2]
+        press(tab, "#tm-bar-acts button:last-child")
+        f.wait("document.getElementById('vd-fb-refused-b').textContent.startsWith('Not recorded')")
+        return [acts, f.evaluate("document.getElementById('vd-fb-refused-b').textContent"), [r for r in rows("layout-3.html") if r["kind"] == "pick"]]
+    eq("a Discarded pick says nothing was sent", pick_discarded, [["Send pick", "Discard"], "Not recorded: Discarded in the preview bar; nothing was sent (409)", []])
+
+    def note_sent():
+        tab.click(*f.at('#vd-b button[aria-label="Note on variant B"]'))
+        f.wait("document.activeElement.id === 'vd-fb-text' && document.hasFocus()")
+        tab.key("n")
+        tab.click(*f.at('#vd-fb-box button[type="submit"]'))
+        acts = shown(tab)[2]
+        line = f.evaluate("document.getElementById('vd-fb-box-refused').textContent")
+        press(tab, "#tm-bar-acts button:first-child")
+        return [line, acts, f.wait("document.getElementById('vd-fb-box').hidden"), [[r["kind"], r["text"]] for r in rows("layout-3.html")]]
+    eq("a framed note waits, then is stored by Send note", note_sent, ["Waiting: press Send in the bar below", ["Send note", "Discard"], True, [["note", "n"]]])
+
+    eq("the framed page's check badge reads not checked",
+       lambda: f.wait("(({ hidden, textContent }) => !hidden && textContent)(document.getElementById('vd-check-badge'))"), "not checked")
+
+    held = "Waiting: press Restore in the bar below"
+    button = "[document.getElementById('vd-ver-restore').textContent, document.getElementById('vd-ver-restore').disabled]"
+    answered = "document.getElementById('vd-ver-restore').textContent !== %s" % json.dumps(held)
+    current = os.path.join(ROOT, "current.html")
+    tab = visit(b, server.url + "/2026-11-28-pass.html")
+    f = framed(tab)
+
+    def restore_discarded():
+        f.wait("!document.getElementById('vd-versions').hidden && !document.getElementById('vd-ver-restore').disabled")
+        before = open(current, "rb").read()
+        tab.click(*f.at("#vd-ver-restore"))
+        acts = shown(tab)[2]
+        waiting = f.evaluate(button)
+        press(tab, "#tm-bar-acts button:last-child")
+        f.wait(answered)
+        return [waiting, acts, f.evaluate(button), open(current, "rb").read() == before]
+    eq("a Discarded restore sets its button back to Restore", restore_discarded, [[held, True], ["Restore", "Discard"], ["Restore", False], True])
+
+    def restore_refused():
+        tab.click(*f.at("#vd-ver-restore"))
+        acts = shown(tab)[2]
+        os.remove(os.path.join(ROOT, "2026-11-28-pass.html"))  # a pass gone from disk is no ledger file: serve.py answers 400
+        press(tab, "#tm-bar-acts button:first-child")
+        f.wait(answered)
+        return [acts, f.evaluate("document.getElementById('vd-ver-restore').textContent")]
+    eq("a refused restore reads Restore failed", restore_refused, [["Restore", "Discard"], "Restore failed"])
+
+
 def run(b, *parts):
     for part in parts:
         try:
@@ -1010,7 +1074,7 @@ try:
             run(b, client_text, frames, sizes, icons, query_and_hash, stand_ins, mirrored, seeded, static, older_copy, routes, unanswered,
                 events_stand_in, forged_res, stale_res, filters, storing, bounce, changes, checked_badge, kept_look, no_live, navigation, panes, bfcache,
                 workers, keys, pick_bar, sent_body, note_bar, restore_bar, discard_replace, unreadable, refusals, not_sent, same_cid, aborted, lan_bar,
-                consent_appears, consent_triggers, consent_open, drop_rebuilt, drop_new_document, drop_project, drop_in_flight, keys_after_send)
+                consent_appears, consent_triggers, consent_open, drop_rebuilt, drop_new_document, drop_project, drop_in_flight, keys_after_send, framed_shell)
 finally:
     server.stop()
 if bad:
