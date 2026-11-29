@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chromium (browser_lib.py) on temp docroots that serve.py serves on free ports: the frame (sandbox, size, seed, title, icon, query and hash), the frame client's stand-ins (framed, static, under an older copy), the four routes through the viewer and no other fetch, a frame no viewer answers, the /events stand-in, the bridge's shapes and pace (a request it drops answered 400, 60 reads in a second the last 10 answered 429), request ids an old document's answer cannot match, the viewer's storage and its limits (another project's entries kept from the frame, a clear and its items in one message), the stream (a change of the page and of another, checked to the shell's badge, a stopped and restarted server with the look kept in the tab, a refused stream), the version picker and a page's own navigation with and without the user's activation, the two panes, a back-forward cache pageshow, an old service worker, and the shell's number keys and Alt+Shift+P with no click, the bar of a held pick, note and restore (its words, hidden characters and a cut note, Send storing one row under the viewer's page with its project and cid, also with no AbortSignal.timeout, a pick held 15 s with no press stored nowhere, the focus left in the frame as the bar shows and changes, Discard and a newer request, the server's refusals, Not sent and Send again with the same cid, buttons off while sending, a request it cannot read, an aborted fetch) and, on a LAN viewer, its refusal, the 600 ms in which Send pick, Discard and Open do nothing after each trigger (the bar appearing or changing, a resize, the tab coming back, the window's focus, fullscreen's end) and act after it, a held pick dropped when its frame is rebuilt, holds a new document, goes to one without the frame client or another project answers, one already on its way, and a server of a higher version reloading the tab, and the shell's keys after a keyboard Send, the framed shell's waiting lines under Pick and Send note with no time limit, its Restore after a Discard and after a refusal, and its check badge, and, at this machine's own address over plain HTTP, a framed page opened as its own window.
+# Drives the viewer in headless Chromium (browser_lib.py) on temp docroots that serve.py serves on free ports: the frame (sandbox as isolate.py's, size, seed, title, icon, query and hash), the frame client's stand-ins (framed, static, under an older copy), the four routes through the viewer and no other fetch, a frame no viewer answers, the /events stand-in, the bridge's shapes and pace (a request it drops answered 400, 60 reads in a second the last 10 answered 429), request ids an old document's answer cannot match, the viewer's storage and its limits (another project's entries kept from the frame, a clear and its items in one message), the stream (a change of the page and of another, checked to the shell's badge, a stopped and restarted server with the look kept in the tab, a refused stream), the version picker and a page's own navigation with and without the user's activation, the two panes and the focus on Reload page, a back-forward cache pageshow, an old service worker, and the shell's number keys and Alt+Shift+P with no click, the bar of a held pick, note and restore (its words, every character preview-feedback.sh escapes, a 1500-character note whole with its spaces and one past 2000 cut as serve.py cuts it in a box that scrolls with Send in view, a look name, pass and letter at serve.py's bounds drawn as stored, the status region saying the held line, Not sent and a stopped server, Send storing one row under the viewer's page with its project and cid, also with no AbortSignal.timeout, a pick held 15 s with no press stored nowhere, the focus left in the frame as the bar shows and changes, Discard and a newer request, the server's refusals, Not sent and Send again with the same cid, buttons off while sending, a request it cannot read, an aborted fetch) and, on a LAN viewer, its refusal, the 600 ms in which Send pick, Discard and Open do nothing after each trigger (the bar appearing or changing, a resize, the tab coming back, the window's focus, fullscreen's end) and act after it, a held pick dropped when its frame is rebuilt, holds a new document, goes to one without the frame client (a Send pressed right after storing nothing) or another project answers, Dismiss clearing a line alone, one already on its way, and a server of a higher version reloading the tab, and the shell's keys after a keyboard Send, the framed shell's waiting lines under Pick and Send note with no time limit, its Restore after a Discard and after a refusal, and its check badge, and, at this machine's own address over plain HTTP, a framed page opened as its own window.
 # Misses: a hostile page's whole attack (attack.test.sh); Firefox and Safari; what a screen reader says; the tab's drawn icon (its link element is read); a real back-forward cache return (the pageshow is dispatched); a server of another version that is not this serve.py with its version line changed; a post on its way when the version changes; a real 403 or 500 from serve.py (DevTools stands in for both); a window that really loses the focus (document.hasFocus is faked).
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/viewer.test.sh
 set -u
@@ -16,6 +16,7 @@ PREVIEW_PORT="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",
 export PREVIEW_PORT TMPDIR="$T/tmp" PYTHONDONTWRITEBYTECODE=1 PREVIEW_IDLE_MINUTES=0
 python3 - "$here" "$T/docroot" <<'PY'
 import fcntl
+import importlib.util
 import json
 import os
 import re
@@ -36,6 +37,9 @@ import browser_lib  # noqa: E402
 from browser_lib import Server, bad, eq, visit  # noqa: E402
 
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(here)), "skills", "visual-decisions", "assets")
+_isolate = importlib.util.spec_from_file_location("isolate", os.path.join(ASSETS, "isolate.py"))
+isolate = importlib.util.module_from_spec(_isolate)
+_isolate.loader.exec_module(isolate)
 
 
 def put(name, text, root=ROOT):
@@ -76,7 +80,7 @@ if LAN:
 
 VIEWER_GOT = "performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.includes('/_checks?'))"
 N_GOT = VIEWER_GOT + ".map((n) => new URL(n).searchParams.get('n'))"
-LINE = "[document.getElementById('tm-live').textContent, document.getElementById('tm-bar').hidden, document.querySelectorAll('#tm-bar button').length]"
+LINE = "[document.getElementById('tm-live').textContent, document.getElementById('tm-bar').hidden, [...document.querySelectorAll('#tm-bar button')].map((b) => b.textContent)]"
 STOPPED = "Preview server stopped. This page reloads when it is back."
 NO_LIVE = "Live reload is off in this tab; reload the tab to try again."
 ELSEWHERE = "Another project's preview now answers on this port."
@@ -91,6 +95,8 @@ BAR = "[document.getElementById('tm-bar').hidden, document.getElementById('tm-ba
 PRESSABLE = "performance.now() > Number(document.body.dataset.consent || 0)"
 WINDOW_OPEN = "document.body.dataset.consent === 'Infinity' || Number(document.body.dataset.consent) > performance.now() + 300"
 LIVE = "document.getElementById('tm-live').textContent"
+STATUS = "document.getElementById('tm-status').textContent"
+ACTS = "[...document.querySelectorAll('#tm-bar-acts button')].map((b) => b.textContent)"
 OFF = "(() => { const all = [...document.querySelectorAll('#tm-bar-acts button')]; return all.length > 0 && all.every((b) => b.disabled); })()"
 GONE = "document.getElementById('tm-bar').hidden"
 WAITING = "Promise.race([r, new Promise((d) => setTimeout(() => d('waiting'), 300))])"
@@ -211,12 +217,12 @@ def client_text(b):
 
 def frames(b):
     tab, _ = viewer(b)
-    eq("the viewer frames its page in one iframe that fills the window, sandboxed and titled as the page (spec 2, 3, 4, 16)",
+    eq("the viewer frames its page in one iframe that fills the window, sandboxed with isolate.py's SANDBOX and titled as the page (spec 2, 3, 4, 16; review fix M6)",
        lambda: tab.evaluate(r"""(() => { const f = document.getElementById('tm-frame'), r = f.getBoundingClientRect();
          return [document.querySelectorAll('iframe').length, f.getAttribute('sandbox'), f.getAttribute('allow'),
            JSON.stringify([r.left, r.top, r.width, r.height]) === JSON.stringify([0, 0, innerWidth, innerHeight]), document.title, f.title,
            /^\/_c\/[\w-]{22}\.[\w-]+\/plain\.html$/.test(new URL(f.src).pathname), document.getElementById('tm-bar').hidden]; })()"""),
-       [1, "allow-scripts allow-forms allow-modals allow-downloads", "clipboard-write", True, "Plain page", "Plain page", True, True])
+       [1, isolate.SANDBOX, "clipboard-write", True, "Plain page", "Plain page", True, True])
 
 
 def sizes(b):
@@ -440,8 +446,8 @@ def storing(b):
     tab.evaluate("(() => { const real = Storage.prototype.setItem; window.realSet = real; Storage.prototype.setItem = function (k, v) {"
                  " if (String(k).startsWith('tm-store:')) throw new DOMException('full', 'QuotaExceededError'); return real.call(this, k, v); }; return 1; })()")
     frame.evaluate("localStorage.setItem('p', '1'); 1")
-    eq("a viewer write that fails sends storefull and shows the storage line with no button (spec 15)",
-       lambda: (tab.wait("document.getElementById('tm-live').textContent"), tab.evaluate(LINE))[1], [FULL, False, 0])
+    eq("a viewer write that fails sends storefull and shows the storage line with Dismiss alone (spec 15; review fix M7)",
+       lambda: (tab.wait("document.getElementById('tm-live').textContent"), tab.evaluate(LINE))[1], [FULL, False, ["Dismiss"]])
     tab.evaluate("Storage.prototype.setItem = realSet; 1")
     frame.evaluate("localStorage.setItem('q', '2'); 1")
     both = "[localStorage.getItem(%s), localStorage.getItem(%s)]" % (json.dumps(pre + "p"), json.dumps(pre + "q"))
@@ -451,7 +457,7 @@ def storing(b):
     frame.evaluate("parent.postMessage({ tm: 1, t: 'store', area: 'local', items: [['big', 'x'.repeat(300 * 1024)]] }, '*'); 1")
     eq("a store past 256 KB as the viewer counts is refused the same way (spec 15)",
        lambda: (tab.wait("document.getElementById('tm-live').textContent"), tab.evaluate("[Object.keys(localStorage).some((k) => k.endsWith(':big')), %s]" % LINE))[1],
-       [False, [FULL, False, 0]])
+       [False, [FULL, False, ["Dismiss"]]])
 
     tab, frame = viewer(b)
     time.sleep(1.1)  # the pace window
@@ -524,6 +530,7 @@ def kept_look(b):
        lambda: (tab.wait(NEW), tab.frame().evaluate("[document.documentElement.dataset.vdPalette, document.body.dataset.vdPass]"))[1], ["Berry", "2"])
     server.stop()
     eq("a stopped server is said at the window's top (spec 17; criterion 17)", lambda: tab.wait(TOP, 5), STOPPED)
+    eq("and in the status region (review fix H9)", lambda: tab.evaluate(STATUS), STOPPED)
     tab.evaluate(MARK)
     server.start()
     eq("the page comes back with its look once the server does, in the same tab (spec 7, 17; criterion 7)",
@@ -606,6 +613,8 @@ def panes(b):
     tab.frame().evaluate("location.href = 'https://example.com/'; 1")
     eq("a frame that tries to open another site is replaced by the stopped pane (spec 17; criterion 17)", lambda: tab.wait(PANE, 5),
        [OFFSITE, ["Reload page"], "/gallery/", False])
+    eq("the pane's Reload page has the focus and its sentence alone is the alert (review fix H9, M7)",
+       lambda: tab.evaluate("[document.activeElement.textContent, [...document.querySelectorAll('[role=alert]')].map((e) => e.textContent)]"), ["Reload page", [OFFSITE]])
 
     tab = restarted(b, server.url + "/plain.html", HEARD)
     tab.wait("heard.some((h) => h[0] === 'open')")
@@ -731,6 +740,9 @@ def pick_bar(b):
     eq("a pick waits in the bar with its exact words (spec 11; criterion 11)",
        lambda: [shown(tab), tab.evaluate("document.getElementById('tm-bar').getAttribute('role')"), tab.evaluate("document.getElementById('tm-bar').getAttribute('aria-label')"), f.evaluate(WAITING)],
        [[False, "Pick B on pass 2 with Berry · Sharp · Serif", ["Send pick", "Discard"]], "region", "Waiting for you", "waiting"])
+    eq("the held line is said in the one status region, outside the bar and never hidden (spec 11; review fix H9)",
+       lambda: tab.evaluate("(() => { const s = document.getElementById('tm-status'); return [s.textContent, document.querySelectorAll('[role=status], [aria-live]').length, s.getAttribute('role'), s.parentElement === document.body, s.checkVisibility()]; })()"),
+       ["Pick B on pass 2 with Berry · Sharp · Serif waits: press Send pick in the bar", 1, "status", True, True])
     send(tab)
     eq("Send stores exactly one row, under the viewer's page, and answers the page (spec 11, 13; criterion 11, I3, I6)",
        lambda: [f.evaluate("r")[0], f.evaluate("r")[1]["recorded"], [[r["page"], r["variant"], r["pass"], bool(re.fullmatch("[0-9a-f]{16}", r.get("cid") or ""))] for r in rows()],
@@ -769,11 +781,15 @@ def sent_body(b):
     eq("Send posts the held body with the viewer's page, project and a 16-hex cid, and the feedback header (spec 11, 13, 29; criterion 34)", seen, ["writes.html", True, True, "1"])
 
 
+# a format and a bidi control, a variation selector and its supplement, a Hangul filler, the empty Braille cell, LF, BEL, a line separator, a private-use and an unassigned code point
+ESCAPED = [0x202E, 0x200B, 0xFE0F, 0xE0100, 0x3164, 0x2800, 0x0A, 0x07, 0x2028, 0xE000, 0x0378]
+
+
 def note_bar(b):
     tab, f = writer(b)
-    asks(f, "/_feedback", json.dumps({"kind": "note", "variant": "A", "text": "a\u202eb\u200b" + "x" * 596}))
-    eq("a note's bar shows its first 500 code points, hidden characters as \\u{XXXX}, and how many more (spec 11; criterion 11, R13)",
-       lambda: shown(tab)[1], 'Note on A: "a\\u{202E}b\\u{200B}' + "x" * 496 + '" … (100 more characters)')
+    asks(f, "/_feedback", json.dumps({"kind": "note", "variant": "A", "text": "".join("x" + chr(c) for c in ESCAPED)}))
+    eq("a note's bar draws every character preview-feedback.sh escapes as \\u{XXXX} (spec 11; criterion 11, R13; review fix H5)",
+       lambda: shown(tab)[1], 'Note on A: "' + "".join("x\\u{%04X}" % c for c in ESCAPED) + '"')
     discard(tab)
     lines = []
     # a list's letter reads as "A" to a regex test, and serve.py stores it as none
@@ -782,6 +798,26 @@ def note_bar(b):
         lines.append(shown(tab)[1])
         discard(tab)
     eq("a note with no letter is on this page, one with a wrong letter on ? (spec 11)", lines, ['Note on this page: "hi"', 'Note on ?: "hi"', 'Note on ?: "hi"'])
+
+
+def note_whole(b):
+    tab, f = writer(b)
+    text = "".join("word%d%s" % (i, " " * (i % 4 + 1)) for i in range(300))[:1500]
+    asks(f, "/_feedback", json.dumps({"kind": "note", "variant": "A", "text": text}))
+    eq("a note of 1500 characters shows every one in the bar, its runs of spaces kept, and Send stores exactly that text (spec 11; criterion 11; review fix H4)",
+       lambda: [shown(tab)[1], tab.evaluate("document.getElementById('tm-bar-text').innerText"), (send(tab), f.evaluate("r")[0])[1], [r["text"] for r in rows()]],
+       ['Note on A: "%s"' % text] * 2 + [200, [text]])
+    forget()
+    tab = visit(b, server.url + "/writes.html", 500)
+    f = framed(tab)
+    asks(f, "/_feedback", json.dumps({"kind": "note", "variant": "A", "text": "n" * 2000 + "Z"}))
+    shown(tab)
+    fits = r"""(() => { const t = document.getElementById('tm-bar-text').getBoundingClientRect(), s = document.querySelector('#tm-bar-acts button').getBoundingClientRect();
+      const box = document.getElementById('tm-bar-text'), bar = document.getElementById('tm-bar').getBoundingClientRect();
+      return [t.height <= innerHeight / 2, box.scrollHeight > box.clientHeight, bar.height <= innerHeight / 2, s.top >= bar.top && s.bottom <= innerHeight]; })()"""
+    eq("a note past 2000 characters shows the 2000 serve.py keeps, in a box that scrolls in half a 500 px window with Send in view (spec 11; review fix H4)",
+       lambda: [shown(tab)[1], tab.evaluate(fits)], ['Note on A: "%s"' % ("n" * 2000), [True, True, True, True]])
+    eq("and Send stores those 2000 (spec 11; review fix H4)", lambda: [(send(tab), f.evaluate("r")[0])[1], [r["text"] for r in rows()]], [200, ["n" * 2000]])
 
 
 def restore_bar(b):
@@ -872,6 +908,7 @@ def not_sent(b):
         shown(tab)
         send(tab)
         failed = [tab.wait(LIVE), tab.evaluate(BAR)[2]]
+        eq("a failed send is said in the status region (spec 11; review fix H9)", lambda: tab.evaluate(STATUS), "Not sent: disk said no")
     finally:
         tab.unfulfill()
     send(tab)
@@ -990,7 +1027,7 @@ def consent_triggers(b):
         early(tab, first)
         eq("a press in the 600 ms after %s does nothing, and one after them acts (spec 12; criterion 12)" % said,
            lambda: [f.evaluate(WAITING), (press(tab, first), f.evaluate("r")[0])[1]], ["waiting", 200])
-        tab.wait("!document.querySelector('#tm-bar-acts button')")
+        tab.wait("!document.getElementById('tm-bar-text').textContent")
         if after:
             after()
         forget()
@@ -1013,7 +1050,8 @@ def drop_rebuilt(b):
     shown(tab)
     bump("writes.html")
     eq("a held pick whose frame is rebuilt is dropped: nothing sent, no res, and the live line says so (spec 17; criterion 11, R3, I2)",
-       lambda: [tab.wait(LIVE), tab.evaluate("document.querySelectorAll('#tm-bar-acts button').length"), rows()], ["The page changed, so the waiting pick was not sent", 0, []])
+       lambda: [tab.wait(LIVE), tab.evaluate(ACTS), rows()], ["The page changed, so the waiting pick was not sent", ["Dismiss"], []])
+    eq("Dismiss clears a bar that holds a line alone (review fix M7)", lambda: (press(tab, "#tm-bar-acts button"), tab.wait(GONE), tab.evaluate(LIVE))[2], "")
 
 
 def drop_new_document(b):
@@ -1032,7 +1070,41 @@ def drop_left(b):
     shown(tab)
     f.evaluate("location.assign('missing.html'); 1")
     eq("a held pick whose frame went to a document without the frame client is dropped: nothing sent, and the live line says so (spec 17; criterion 11, R3, I2)",
-       lambda: [tab.wait(LIVE), tab.evaluate("document.querySelectorAll('#tm-bar-acts button').length"), rows()], ["The page changed, so the waiting pick was not sent", 0, []])
+       lambda: [tab.wait(LIVE), tab.evaluate(ACTS), rows()], ["The page changed, so the waiting pick was not sent", ["Dismiss"], []])
+
+
+def send_after_leaving(b):
+    tab, f = writer(b)
+    asks(f, "/_feedback", pick("A"))
+    shown(tab)
+    tab.wait(PRESSABLE)
+    tab.evaluate(browser_lib.SETTLE)
+    x, y = tab.at("#tm-bar-acts button:first-child")
+    tab.evaluate("window.left = new Promise((r) => document.getElementById('tm-frame').addEventListener('load', r, { once: true })); 1")
+    f.evaluate("location.assign('missing.html'); 1")
+    tab.evaluate("left.then(() => 1)")
+    tab.click(x, y)  # where Send pick was, at once: no wait for the bar to change
+    eq("a Send pressed right after the frame went to a document without the frame client stores no row (spec 17; criterion 11, I2; review fix H2)",
+       lambda: (tab.wait("!document.querySelector('#tm-bar-acts .primary')"), rows())[1], [])
+
+
+def same_rules(b):
+    tab, f = writer(b)
+    seen = []
+    for body in ({"kind": "pick", "variant": "F", "pass": 9, "switchers": {"palette": "p" * 24, "style": "s" * 25}}, {"kind": "pick", "variant": "A", "pass": 10},
+                 {"kind": "note", "variant": "G", "text": "g"}):
+        asks(f, "/_feedback", json.dumps(body))
+        seen.append(shown(tab)[1])
+        send(tab)
+        f.evaluate("r")
+        tab.wait(GONE)
+    got = rows()
+    eq("a 24-character look name is drawn and stored, a 25-character one left out of the bar and stored null, as serve.py's LOOK_NAME (review fix M6)",
+       [seen[0], got[0]["switchers"]], ["Pick F on pass 9 with " + "p" * 24, {"palette": "p" * 24, "style": None}])
+    eq("pass 9 is drawn and stored, pass 10 left out of the bar and stored null, as serve.py's _pass_number (review fix M6)",
+       [seen[0].startswith("Pick F on pass 9 "), got[0]["pass"], seen[1], got[1]["pass"]], [True, 9, "Pick A", None])
+    eq("letter F is drawn and stored, G drawn ? and stored null, as serve.py's VARIANTS (review fix M6)",
+       [seen[0].startswith("Pick F "), got[0]["variant"], seen[2], got[2]["variant"]], [True, "F", 'Note on ?: "g"', None])
 
 
 def drop_project(b):
@@ -1138,7 +1210,7 @@ def framed_shell(b):
         tab.click(*f.at('#vd-b button[aria-label^="Pick"]'))
         tab.wait("!document.getElementById('tm-bar').hidden")
         return [f.evaluate("document.getElementById('vd-fb-refused-b').textContent"), f.evaluate("window.vdWaits")]
-    eq("a framed pick waits with its line and no time limit", pick_waits, ["Waiting: press Send in the bar below", []])
+    eq("a framed pick waits with its line and no time limit (review fix L3)", pick_waits, ["Waiting: press Send pick in the bar below", []])
 
     def pick_discarded():
         acts = tab.evaluate(BAR)[2]
@@ -1156,7 +1228,7 @@ def framed_shell(b):
         line = f.evaluate("document.getElementById('vd-fb-box-refused').textContent")
         press(tab, "#tm-bar-acts button:first-child")
         return [line, acts, f.wait("document.getElementById('vd-fb-box').hidden"), [[r["kind"], r["text"]] for r in rows("layout-3.html")]]
-    eq("a framed note waits, then is stored by Send note", note_sent, ["Waiting: press Send in the bar below", ["Send note", "Discard"], True, [["note", "n"]]])
+    eq("a framed note waits, then is stored by Send note (review fix L3)", note_sent, ["Waiting: press Send note in the bar below", ["Send note", "Discard"], True, [["note", "n"]]])
 
     eq("the framed page's check badge reads not checked",
        lambda: f.wait("(({ hidden, textContent }) => !hidden && textContent)(document.getElementById('vd-check-badge'))"), "not checked")
@@ -1205,8 +1277,8 @@ try:
         with browser_lib.browser(600) as b:
             run(b, client_text, frames, sizes, icons, query_and_hash, stand_ins, mirrored, seeded, static, older_copy, routes, unanswered,
                 events_stand_in, forged_res, stale_res, stale_id, filters, paced_reads, storing, store_batch, bounce, changes, checked_badge, kept_look, no_live, navigation,
-                panes, bfcache, workers, keys, pick_bar, bar_focus, sent_body, note_bar, restore_bar, discard_replace, unreadable, refusals, not_sent, same_cid, no_timeout,
-                long_hold, aborted, lan_bar, consent_appears, consent_triggers, consent_open, drop_rebuilt, drop_new_document, drop_left, drop_project, newer_version,
+                panes, bfcache, workers, keys, pick_bar, bar_focus, sent_body, note_bar, note_whole, same_rules, restore_bar, discard_replace, unreadable, refusals, not_sent, same_cid,
+                no_timeout, long_hold, aborted, lan_bar, consent_appears, consent_triggers, consent_open, drop_rebuilt, drop_new_document, drop_left, send_after_leaving, drop_project, newer_version,
                 drop_in_flight, keys_after_send, framed_shell)
 finally:
     server.stop()

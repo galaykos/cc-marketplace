@@ -2404,7 +2404,7 @@ body.vd-fb-picking .vd-content, body.vd-fb-picking .vd-content * { cursor: cross
     if (new TextEncoder().encode(JSON.stringify(body)).length > 8192) body.context.console = [];
     // serve.py takes a post and then waits for its lock: without a limit the control that sent it would stay as it is, with no message.
     const wait = framed ? null : timeLimit(POST_WAIT_S * 1000);
-    if (framed) refused.textContent = 'Waiting: press Send in the bar below';
+    if (framed) refused.textContent = 'Waiting: press ' + (fields.kind === 'note' ? 'Send note' : 'Send pick') + ' in the bar below';
     return fetch('/_feedback', {
       method: 'POST',
       // The header is the server's CSRF gate, as on /_restore.
