@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives hooks/auto-bundle.sh (PostToolUse) and hooks/version-cut.sh (Stop) with the payload the host sends: an edit under artifacts/.src/<folder>/ rebuilds the slug without a version and marks it changed; writes elsewhere bundle nothing; a failing, busy or overdue bundle keeps every file and gives one line; the slug and entry-file rules, every slug whose ledger source lies in the folder rebuilt from its own source, a slug another source holds left with one line, a deadline that only lowers; one python process, no server, no browser, one workshop entry per slug, under 5 s; at the turn's end one version per slug this session changed, none when the bytes equal the newest, another session's or an unreadable mark left, an explicit bundle at once, no python with no mark; the off switch; malformed input exits 0.
+# Drives hooks/auto-bundle.sh (PostToolUse) and hooks/version-cut.sh (Stop) with the payload the host sends: an edit under artifacts/.src/<folder>/ rebuilds the slug without a version and marks it changed; writes elsewhere bundle nothing; a failing, busy or overdue bundle keeps every file and gives one line; the slug and entry-file rules, every slug whose ledger source lies in the folder rebuilt from its own source, a slug another source holds left with one line, a deadline that only lowers; one python process, no server, no browser, one workshop entry per slug, under 5 s; at the turn's end one version per slug this session changed, none when the bytes equal the newest, another session's or an unreadable mark left, an explicit bundle at once, no python with no mark; a linked ledger never read, moved aside by the rebuild; the off switch; malformed input exits 0.
 # Misses: the host itself (the matcher and the 30 s timeout in hooks.json are read only by the host); a page slower than the common fixture.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/auto-bundle.test.sh
 set -euo pipefail
@@ -436,5 +436,25 @@ sys.exit(json.load(open(sys.argv[1]))["source"] != os.path.realpath(sys.argv[2])
 [ ! -e "$out/.versions/page/v2.src" ] || fail "v2 kept a copy of a folder that is not .src/page/'s source: $(ls "$out/.versions/page/v2.src")"
 [ "$(listing "$src/page")" = "$before" ] || fail "the cut changed .src/page/"
 echo "ok: the end-of-turn cut keeps the ledger's own source folder"
+
+# ac: a ledger that is a link is never read: the source it names neither holds a slug nor picks one, and the rebuild moves the link aside
+mkdir -p "$src/lk" "$tmp/lk.out"
+printf '{"slug": "lk", "source": "%s", "versions": []}\n' "$tmp/lk.out/dk-hook-secret/index.html" > "$tmp/lk.out/lk.json"
+printf '{"slug": "hj", "source": "%s", "versions": []}\n' "$src/lk/index.html" > "$tmp/lk.out/hj.json"
+kept="$(sums "$tmp/lk.out/lk.json" "$tmp/lk.out/hj.json")"
+ln -s "$tmp/lk.out/lk.json" "$out/lk.versions.json"
+printf '<!doctype html><html><head><title>Lk</title></head><body><p>lk one</p></body></html>\n' > "$src/lk/index.html"
+o="$(post Write "$src/lk/index.html" | bash "$hook")"
+[ -z "$o" ] || fail "a linked ledger's source was read: $o"
+grep -q 'lk one' "$out/lk.html" || fail "a linked ledger stopped the rebuild of lk.html"
+[ -L "$out/lk.versions.json.bad" ] && [ ! -L "$out/lk.versions.json" ] && ! grep -qF dk-hook-secret "$out/lk.versions.json" 2>/dev/null \
+  || fail "the rebuild did not move the linked ledger aside: $(ls -l "$out" | grep lk.versions)"
+ln -s "$tmp/lk.out/hj.json" "$out/hj.versions.json"
+printf '<!doctype html><html><head><title>Lk</title></head><body><p>lk two</p></body></html>\n' > "$src/lk/index.html"
+o="$(post Edit "$src/lk/index.html" | bash "$hook")"
+[ -z "$o" ] || fail "an edit beside a linked ledger spoke: $o"
+[ ! -e "$out/hj.html" ] && grep -q 'lk two' "$out/lk.html" || fail "a linked ledger whose source lies in .src/lk/ took the rebuild: hj.html $(ls "$out/hj.html" 2>/dev/null || echo none)"
+[ "$(sums "$tmp/lk.out/lk.json" "$tmp/lk.out/hj.json")" = "$kept" ] || fail "a file a linked ledger names was changed"
+echo "ok: a ledger that is a link is never read, and the rebuild moves it aside"
 
 echo "PASS auto-bundle.test.sh"

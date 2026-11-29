@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """versions.py — the one writer of an artifact's versions, and their read-only list (list_versions: no lock, no write): the ledger artifacts/<slug>.versions.json and artifacts/.versions/<slug>/vN.html, each new number one above the ledger's highest and the highest vN.html on disk, taken under artifacts/.versions/<slug>.lock (a bundle waits 10 s, DESIGN_KIT_LOCK_WAIT lowers it), the artifact written by one rename, a linked or unreadable ledger moved to .bad (.bad.N), never read through, and rebuilt from the files on disk (by a restore only once its other steps are done); a bundle equal to the newest version once both lose their design-kit-artifact and design-kit-tokens metas adds none; an input under artifacts/.src/<slug>/ keeps that folder as vN.src/ (10 MB at most, DESIGN_KIT_SRC_CAP lowers it), copied to a temp name and renamed in, links copied as links; a restore (restore, dk restore) writes version N again as the newest and renames N's source copy into .src/<slug>/, the folder it replaces kept as .versions/<slug>/replaced-<M+1>.src/, one version per cid and one row of <docroot>/restores.jsonl each, any failed step undone.
-Misses: a writer that skips the lock; a host without fcntl, or a lock file that cannot be opened, goes on unlocked; a crash between the version file and the ledger leaves vN.html with no entry and the artifact behind until a bundle equal to vN puts both back (a changed one numbers above it); the lock is re-entrant within one thread only; a source copy holds .src/<slug>/ only, never the files a page loads from elsewhere; a copy that fails is named and skipped, the version still cut; a restore killed between two steps leaves what it moved under .versions/<slug>/ (replaced-*.src, .tmp-restore-*) and undoes nothing.
+Misses: a writer that skips the lock; a host without fcntl, or a lock file that cannot be opened, goes on unlocked; a crash between the version file and the ledger leaves vN.html with no entry and the artifact behind until a bundle equal to vN puts both back (a changed one numbers above it); the lock is re-entrant within one thread only; a source copy holds .src/<slug>/ only, never the files a page loads from elsewhere; a copy that fails is named and skipped, the version still cut; a restore killed between two steps leaves what it moved under .versions/<slug>/ (replaced-*.src, .tmp-restore-*) and undoes nothing; a linked .versions/<slug>/ is followed by a bundle and by a restore; artifacts/.src/ is checked for a link once, before the lock, so one swapped in after that check is followed.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/versions.py
 """
 import argparse
@@ -56,7 +56,7 @@ class Busy(Exception):
 
 
 class NoVersion(ValueError):
-    """The version asked for has no vN.html or no ledger entry, or the artifact or ledger is a symbolic link."""
+    """The version asked for has no vN.html or no ledger entry, or the artifact, the ledger or artifacts/.src/ is a symbolic link."""
 
 
 _local = threading.local()
@@ -610,7 +610,10 @@ def restore(out_dir, slug, n, cid=None, wait_s=BUNDLE_WAIT_S):
                     undo.append((os.rename, aside, live))
                 _fail_at("source")
                 if has_src:
-                    os.makedirs(os.path.join(out_dir, ".src"), exist_ok=True)
+                    top = os.path.join(out_dir, ".src")
+                    with contextlib.suppress(FileExistsError):
+                        os.mkdir(top)
+                        undo.append((os.rmdir, top))
                     os.rename(os.path.join(tmp, "live"), live)
                     undo.append((os.rename, live, os.path.join(tmp, "live")))
                 _fail_at("version")

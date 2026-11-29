@@ -79,9 +79,9 @@ def load(name, path):
 
 
 def ledger_source(slug):
-    """The source slug's ledger records; None when it records none or cannot be read."""
+    """The source slug's ledger records; None when it records none, cannot be read or is a symbolic link, never followed."""
     try:
-        with open(os.path.join(out, slug + ".versions.json"), "rb") as fh:
+        with open(os.path.join(out, slug + ".versions.json"), "rb", opener=lambda p, f: os.open(p, f | getattr(os, "O_NOFOLLOW", 0))) as fh:
             ledger = json.loads(fh.read().decode("utf-8"))
     except (OSError, ValueError, RecursionError):
         return None

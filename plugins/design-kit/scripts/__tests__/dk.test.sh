@@ -1002,6 +1002,16 @@ done
 mv "$tmp/restores.kept" "$rec"
 [ -z "$bad" ] && [ "$(snap)" = "$before" ] || { echo "FAIL: a failure injected at each of the 8 restore steps leaves every file as it was$bad"; exit 1; }
 echo "ok: a failure injected at each of the 8 restore steps leaves every file as it was"
+# with no artifacts/.src/ at all, a failed restore of a version that kept its source leaves none behind
+mv "$arts/.src" "$tmp/src.whole"
+before="$(snap)"; bad=""
+for step in copy lock aside source version artifact ledger record; do
+  set +e; out="$(DESIGN_KIT_RESTORE_FAIL_AT=$step dk restore rs 1 2>&1)"; rc=$?; set -e
+  [ "$rc" = 1 ] && grep -qF "injected failure at $step" <<<"$out" && [ "$(snap)" = "$before" ] && [ ! -e "$arts/.src" ] || bad="$bad; $step (rc=$rc): $out"
+done
+mv "$tmp/src.whole" "$arts/.src"
+[ -z "$bad" ] || { echo "FAIL: a failed restore with no artifacts/.src/ leaves no .src/ behind$bad"; exit 1; }
+echo "ok: a failed restore with no artifacts/.src/ leaves no .src/ behind"
 # a restore over a ledger that does not parse moves it to .bad only once its other steps are done: a failed one leaves the ledger as it was
 { dk bundle page.html --name ub && dk bundle n2.html --name ub; } >/dev/null 2>&1 || { echo "FAIL: dk bundle of ub"; exit 1; }
 printf 'not json' > "$arts/ub.versions.json"
