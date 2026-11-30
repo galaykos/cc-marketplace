@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chromium (browser_lib.py) on temp docroots that serve.py serves on free ports: the frame (sandbox as isolate.py's, size, seed, title, icon, query and hash), the frame client's stand-ins (framed, static, under an older copy), the four routes through the viewer and no other fetch, a frame no viewer answers, the /events stand-in, the bridge's shapes and pace (a request it drops answered 400, 60 reads in a second the last 10 answered 429, 50 reads then a navigation still offered), the frame client's store pace, request ids an old document's answer cannot match, the viewer's storage and its limits (another project's entries kept from the frame, a clear and its items in one message), the stream (a change of the page and of another, checked to the shell's badge, a stopped and restarted server with the look kept in the tab, a refused stream), the version picker and a page's own navigation with and without the user's activation, the two panes and the focus on Reload page, a back-forward cache pageshow, an old service worker, and the shell's number keys and Alt+Shift+P with no click, the bar of a held pick, note and restore (its words, every character preview-feedback.sh escapes, a 1500-character note whole with its spaces and one past 2000 cut as serve.py cuts it in a box that scrolls with Send in view, every space but U+0020 escaped, a note's count with scroll to read all and its box a named group in the Tab order while it overflows, an empty live line taking no room, a look name, pass and letter at serve.py's bounds drawn as stored, the status region saying the held line, an offer, Sent, Discarded, Not sent and a stopped server, the focus a redraw took put back on Send again, and on Discard once a pick the page swaps in takes Send again away or lands under Send pick, or one that waited behind a keyboard Send takes the bar, the old pick's Not sent line gone with it, Send storing one row under the viewer's page with its project and cid, also with no AbortSignal.timeout, a pick held 15 s with no press stored nowhere, the focus left in the frame as the bar shows and changes, Discard and a newer request, the server's refusals, Not sent and Send again with the same cid, buttons off while sending, a request it cannot read, an aborted fetch) and, on a LAN viewer, its refusal, the 600 ms in which Send pick, Discard and Open do nothing after each trigger (the bar appearing or changing, a resize, the tab coming back, the window's focus, fullscreen's end) and act after it, a held pick dropped when its frame is rebuilt, holds a new document, goes to one without the frame client (a Send pressed right after storing nothing) or another project answers, a second drop after a new pick said in the status region, a pick asked after a pong heard past 500 ms (a page busy after its load, the viewer's 500 ms run out first) held and sent, a read made before that pong answered 503, a post on its way across such a pong answered 200, a second pong to one ping ignored, Dismiss clearing a line alone, one already on its way (Sent said as it closes), a pick a self-reloading page asks for before its load kept, also behind a post on its way, storage-full lines every 50 ms leaving an offer's Open to act, a repeated one the status region on the waiting pick, and a server of a higher version reloading the tab, also after a pick on its way there is stored once, and the shell's keys after a keyboard Send, the framed shell's waiting lines under Pick and Send note with no time limit, its Restore after a Discard and after a refusal, and its check badge, and, at this machine's own address over plain HTTP, a framed page opened as its own window.
-# Misses: a hostile page's whole attack (attack.test.sh); Firefox and Safari; what a screen reader says; the tab's drawn icon (its link element is read); a real back-forward cache return (the pageshow is dispatched); a load of the frame's document while its post is on its way (dispatched too); a server of another version that is not this serve.py with its version line changed; the order of a frame's messages and its load event, which the self-reload cases assert and do not set; a real 403 or 500 from serve.py (DevTools stands in for both); a window that really loses the focus (document.hasFocus is faked).
+# Drives the viewer in headless Chromium (browser_lib.py) on temp docroots that serve.py serves on free ports: the frame (sandbox as isolate.py's, size, seed, title, icon, query and hash), the frame client's stand-ins (framed, static, under an older copy), the four routes through the viewer and no other fetch, a frame no viewer answers, the /events stand-in, the bridge's shapes and pace (a request it drops answered 400, 60 reads in a second the last 10 answered 429, 50 reads then a navigation still offered), the frame client's store pace, request ids an old document's answer cannot match, the viewer's storage and its limits (another project's entries kept from the frame, a clear and its items in one message), the stream (a change of the page and of another, checked to the shell's badge, a stopped and restarted server with the look kept in the tab, a refused stream), the version picker and a page's own navigation with and without the user's activation, the two panes and the focus on Reload page, a back-forward cache pageshow, an old service worker, and the shell's number keys and Alt+Shift+P with no click (also once the viewer's window takes the focus back from its frame), the bar of a held pick, note and restore (its words, every character preview-feedback.sh escapes, a 1500-character note whole with its spaces and one past 2000 cut as serve.py cuts it in a box that scrolls with Send in view, every space but U+0020 escaped, a note's count with scroll to read all and its box a named group in the Tab order while it overflows, an empty live line taking no room, a look name, pass and letter at serve.py's bounds drawn as stored, the status region saying the held line, an offer, Sent, Discarded, Not sent and a stopped server, the focus a redraw took put back on Send again, and on Discard once a pick the page swaps in takes Send again away or lands under Send pick, or one that waited behind a keyboard Send takes the bar, the old pick's Not sent line gone with it, Send storing one row under the viewer's page with its project and cid, also with no AbortSignal.timeout, a pick held 15 s with no press stored nowhere, the focus left in the frame as the bar shows and changes, Discard and a newer request, the server's refusals, Not sent and Send again with the same cid, buttons off while sending, a request it cannot read, an aborted fetch) and, on a LAN viewer, its refusal, the 600 ms in which Send pick, Discard and Open do nothing after each trigger (the bar appearing or changing, a resize, the tab coming back, the window's focus, fullscreen's end) and act after it, a held pick dropped when its frame is rebuilt, holds a new document, goes to one without the frame client (a Send pressed right after storing nothing) or another project answers, a second drop after a new pick said in the status region, a pick asked after a pong heard past 500 ms (a page busy after its load, the viewer's 500 ms run out first) held and sent, a read made before that pong answered 503, a post on its way across such a pong answered 200, a second pong to one ping ignored, Dismiss clearing a line alone, one already on its way (Sent said as it closes), a pick a self-reloading page asks for before its load kept, also behind a post on its way, storage-full lines every 50 ms leaving an offer's Open to act, a repeated one the status region on the waiting pick, and a server of a higher version reloading the tab, also after a pick on its way there is stored once, and the shell's keys after a keyboard Send, the framed shell's waiting lines under Pick and Send note with no time limit, its Restore after a Discard and after a refusal, and its check badge, and, at this machine's own address over plain HTTP, a framed page opened as its own window.
+# Misses: a hostile page's whole attack (attack.test.sh); Firefox and Safari; what a screen reader says; the tab's drawn icon (its link element is read); a real back-forward cache return (the pageshow is dispatched); a load of the frame's document while its post is on its way (dispatched too); a server of another version that is not this serve.py with its version line changed; the order of a frame's messages and its load event, which the self-reload cases assert and do not set; a real 403 or 500 from serve.py (DevTools stands in for both); a window that really loses the focus (document.hasFocus is faked); Chrome's own hand-back of the focus under load (the viewer's window.focus() stands in).
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/viewer.test.sh
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -142,6 +142,19 @@ SILENT = {"error": "the page was not answering; try again"}
 def framed(tab):
     tab.wait("!!document.getElementById('tm-frame')")
     return tab.frame()
+
+
+def reached(tab, f, selector):
+    """The tab's (x, y) of selector once a hover there reaches the frame: for a moment after the frame painted, Chrome can still send the tab's mouse events to the viewer."""
+    xy = f.at(selector)
+    f.evaluate("window.vdHeard = false; addEventListener('mousemove', () => { window.vdHeard = true; }, true); 1")
+    until = time.monotonic() + 2
+    while not f.evaluate("window.vdHeard"):
+        if time.monotonic() >= until:
+            raise TimeoutError("the frame never heard the mouse at %s" % selector)
+        tab.hover(*xy)
+        time.sleep(0.02)
+    return xy
 
 
 def project(tab):
@@ -583,7 +596,7 @@ def checked_badge(b):
 def kept_look(b):
     tab = restarted(b, server.url + "/kept.html", HEARD)
     f = tab.frame()
-    tab.click(*f.at('[data-vd-switcher="palette"] [data-vd-option="Berry"]'))
+    tab.click(*reached(tab, f, '[data-vd-switcher="palette"] [data-vd-option="Berry"]'))
     f.wait("document.documentElement.dataset.vdPalette === 'Berry'")
     tab.wait("Object.keys(sessionStorage).some((k) => k.startsWith('tm-sess:') && k.includes('/kept.html') && sessionStorage.getItem(k).includes('Berry'))")
     tab.evaluate(MARK)
@@ -640,7 +653,7 @@ def navigation(b):
     tab = restarted(b, server.url + "/layout-3.html")
     f = tab.frame()
     f.wait("!document.getElementById('vd-versions').hidden")
-    tab.click(*f.at("h1"))  # the user's activation, which a click in the frame gives the viewer: probed 2026-11-29
+    tab.click(*reached(tab, f, "h1"))  # the user's activation, which a click in the frame gives the viewer: probed 2026-11-29
     f.evaluate("(() => { const s = document.getElementById('vd-ver-select'); s.value = 'layout-2.html'; s.dispatchEvent(new Event('change')); return 1; })()")
     eq("the version picker inside the frame lands the viewer on the chosen pass (spec 5, 6, 17; criterion 5)",
        lambda: [tab.wait("location.pathname === '/layout-2.html' && !!document.getElementById('tm-frame')", 10), tab.frame().evaluate("location.pathname.endsWith('/layout-2.html')")],
@@ -746,6 +759,10 @@ def keys(b):
     tab.wait(NEW)
     f = tab.frame()
     eq("and after a pass written over the page (criterion 35)", lambda: typed(f), True)
+    tab.key("Escape")
+    f.evaluate("document.activeElement.blur(); 1")
+    tab.evaluate("window.focus(); 1")  # what Chrome under load can do just after the frame took the focus: the viewer's window holds it, the frame still its active element
+    eq("and after the viewer's window takes the focus back while the frame is its active element (criterion 35)", lambda: typed(f), True)
 
 
 def forget():
@@ -1514,7 +1531,7 @@ def keys_after_send(b):
     tab = restarted(b, server.url + "/layout-3.html")
     f = tab.frame()
     f.wait("!document.getElementById('vd-fb').hidden")
-    tab.click(*f.at("#vd-b .vd-fb-pick"))
+    tab.click(*reached(tab, f, "#vd-b .vd-fb-pick"))
     tab.wait("!document.getElementById('tm-bar').hidden")
     tab.wait(PRESSABLE)
     tab.evaluate("document.querySelector('#tm-bar-acts button').focus(); 1")
@@ -1537,7 +1554,7 @@ def framed_shell(b):
         f.wait("!document.getElementById('vd-fb').hidden")
         f.evaluate("(() => { window.vdWaits = []; const t = AbortSignal.timeout && AbortSignal.timeout.bind(AbortSignal); if (t) AbortSignal.timeout = (ms) => (vdWaits.push(ms), t(ms));"
                    " const s = window.setTimeout; window.setTimeout = (fn, ms, ...r) => (ms === 10000 && vdWaits.push(ms), s(fn, ms, ...r)); return 1; })()")
-        tab.click(*f.at('#vd-b button[aria-label^="Pick"]'))
+        tab.click(*reached(tab, f, '#vd-b button[aria-label^="Pick"]'))
         tab.wait("!document.getElementById('tm-bar').hidden")
         return [f.evaluate("document.getElementById('vd-fb-refused-b').textContent"), f.evaluate("window.vdWaits")]
     eq("a framed pick waits with its line and no time limit (review fix L3)", pick_waits, ["Waiting: press Send pick in the bar below", []])

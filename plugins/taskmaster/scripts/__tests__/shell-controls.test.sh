@@ -483,6 +483,25 @@ def style(selector, prop):
     return js("getComputedStyle(document.querySelector(%s)).getPropertyValue(%s)" % (json.dumps(selector), json.dumps(prop)))
 
 
+# Whether the page heard the mouse move since this last ran; one listener a document.
+HEARD = "(() => { if (!('vdHeard' in window)) addEventListener('mousemove', () => { window.vdHeard = true; }, true); window.vdHeard = false; return 1; })()"
+
+
+def reach(x, y):
+    """Move the mouse to (x, y) of the page until the page hears it: for a moment after the frame painted, Chrome can still send the tab's mouse events to the viewer."""
+    if not cdp.framed:
+        return
+    js(HEARD)
+    until = time.monotonic() + 2
+    while True:
+        cdp.call("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": x + cdp.offset[0], "y": y + cdp.offset[1]})
+        if js("window.vdHeard"):
+            return
+        if time.monotonic() >= until:
+            raise RuntimeError("the page never heard the mouse at (%d, %d)" % (x, y))
+        time.sleep(0.02)
+
+
 def click(selector):
     """A real mouse click on the centre of the first element matching the selector; it must be the topmost element there."""
     # The sticky header reacts to the scroll a frame or more later, so a covered target is re-measured for up to 1 s before failing.
@@ -496,6 +515,7 @@ def click(selector):
         time.sleep(0.05)
     if not at or not at["hit"]:
         raise RuntimeError("cannot click %s: %s" % (selector, "something covers it" if at else "no such element"))
+    reach(at["x"], at["y"])
     for kind in ("mousePressed", "mouseReleased"):
         cdp.call("Input.dispatchMouseEvent", {"type": kind, "x": at["x"] + cdp.offset[0], "y": at["y"] + cdp.offset[1], "button": "left", "clickCount": 1})
 
@@ -1795,6 +1815,7 @@ LOOK_AT = """(b => { const r = b.getBoundingClientRect(); return { span: [r.top,
 def press_where_drawn(selector):
     """A real mouse click on the first element matching the selector, where it is drawn now: click() would first scroll it to the window's middle."""
     at = js("(r => [r.left + r.width / 2, r.top + r.height / 2])(document.querySelector(%s).getBoundingClientRect())" % json.dumps(selector))
+    reach(at[0], at[1])
     for kind in ("mousePressed", "mouseReleased"):
         cdp.call("Input.dispatchMouseEvent", {"type": kind, "x": at[0] + cdp.offset[0], "y": at[1] + cdp.offset[1], "button": "left", "clickCount": 1})
 
