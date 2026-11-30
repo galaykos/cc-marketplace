@@ -629,8 +629,9 @@ for i in range(100):
                                      **({"kind": "status", "status": "addressed"} if k % 10 == 0 else {"text": "r" * 200}))))
         used += len(lines[-1]) + 1
 with open(P, "w", encoding="utf-8") as fh: fh.write("\n".join(lines) + "\n")
-ms = round(median_ms() - empty)
+ms = round(median_ms())
 print("fold median %d ms: one dk notes --wait pass over a 2 MiB notes.jsonl of 100 threads" % ms, flush=True)
+print("fold share %d ms: what the 2 MiB adds to a pass over an empty notes.jsonl" % (ms - round(empty)), flush=True)
 if ms > 200: print("KILL-TRIGGER: fold median %d ms is over 200 ms (spec Approach)" % ms, flush=True)
 if ms > 1000: fail("one --wait pass folds 2 MiB within 1000 ms", "%d ms" % ms)
 PY
