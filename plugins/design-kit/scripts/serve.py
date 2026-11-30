@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """design-kit preview server — one localhost URL for every design-kit surface.
 
-Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), an artifact's versions (/_versions.json) and each version read-only at ?v=N, the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams that speak once a burst of changes was quiet 300 ms (a page's: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line for each page that moved, that card alone refreshed where it stands, and a flow line when the workshop strip changed, that strip alone redrawn), and four loopback write routes, one a restore of an artifact's version through versions.py. Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a note, pick or approval from a version view, a LAN peer without the key, a restore from any peer but this machine, a service worker's script.
+Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), an artifact's versions (/_versions.json) and each version read-only at ?v=N, the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams that speak once a burst of changes was quiet 300 ms (a page's: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line for each page that moved, that card alone refreshed where it stands, and a flow line when the workshop strip changed, that strip alone redrawn), and five loopback write routes, one a restore of an artifact's version through versions.py and one a reply, Resolve or Reopen appended to a note's thread (/_note_reply), each thread folded on read (/_notes). Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a note, reply, pick or approval from a version view, a LAN peer without the key, a restore from any peer but this machine, a service worker's script.
 Misses: whoever holds the keyed URL, or a page's content URL, reads what it opens, over plain HTTP; a hard link to a never-served file; a raw page opened by hand (?static=1) has no viewer around it, and the gallery at ?static=1 or in a headless browser no give-back; a host without fcntl writes unlocked; writes 200 ms or more apart may be told as two bursts; a file a page loads from outside its own folder (a review's shots/) or from a node_modules folder refreshes neither its viewer nor its card, and a page in a node_modules folder is never listed, though served at its address; a restore re-sent after 50 later restores of its slug is made again; a server killed outright (SIGKILL) leaves its servers.json entry, which readers hide and the next writer prunes. The rest: rationale/design-kit-threat-model.md.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/serve.py
 """
@@ -125,7 +125,7 @@ INDEX = ("index.html", "index.htm")
 KEY_FILE = ".preview.key"
 KEY_COOKIE = "design_kit_key"  # not "key": cookies ignore the port, and taskmaster's server shares the host
 NOTES = "notes.jsonl"
-NOTES_LOCK = ".notes.lock"  # dk.sh takes the same lock before it rewrites notes.jsonl
+NOTES_LOCK = ".notes.lock"  # every notes.jsonl writer holds it, and dk.sh's reply and hand-out
 DECISIONS_LOCK = ".decisions.lock"
 CHECKS = ".checks"  # dk check's results and shots: a dot folder, so never served and never a reload
 CHECK_RESULTS = "results.json"
@@ -147,6 +147,9 @@ RESTORE_WAIT_S = 3.0  # inside the viewer's 10 s (viewer.js post)
 CID = re.compile("[0-9a-f]{16}")  # made by the sender, kept for a retry of the same send
 RECENT_ROWS = 50
 JSONL_MAX = 2 * 1024 * 1024  # notes.jsonl and decisions.jsonl stop growing here (507): a page looping posts must not fill the disk
+ROOT_KINDS = ("note", "action")  # a thread's root: a reply or status row names one as its parent
+STATUSES = ("open", "addressed", "dismissed", "resolved")
+BY = ("you", "session")
 PIXELS = 10 ** 7  # every posted number is clamped to +-PIXELS
 LOOPBACK = ("127.0.0.1", "::1", "::ffff:127.0.0.1")
 
@@ -298,25 +301,101 @@ def check_status(root, page):
             "widths": [_num(w) for w in r.get("widths", []) if isinstance(r.get("widths"), list)][:8], "changed_since": moved}
 
 
-def append_row(path, row):
-    """Append one JSON line, never through a symlink; False, writing nothing, when the file would pass JSONL_MAX."""
-    line = (json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8")
+def append_rows(path, rows):
+    """Append rows as one write of their JSON lines, never through a symlink; False, writing nothing, when the file would pass JSONL_MAX."""
+    data = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows).encode("utf-8")
     fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
     try:
-        if os.fstat(fd).st_size + len(line) > JSONL_MAX:
+        if os.fstat(fd).st_size + len(data) > JSONL_MAX:
             return False
-        os.write(fd, line)
+        os.write(fd, data)
     finally:
         os.close(fd)
     return True
 
 
+def append_row(path, row):
+    """Append one JSON line, never through a symlink; False, writing nothing, when the file would pass JSONL_MAX."""
+    return append_rows(path, [row])
+
+
+def append_all_once(path, rows):
+    """The rows path holds for this send: those of its last RECENT_ROWS with the cid rows share, else rows, each id drawn again while the file holds it, appended in one write; None when append_rows refuses them. Call it under path's lock."""
+    held = _jsonl(path)
+    kept = [k for k in held[-RECENT_ROWS:] if k.get("cid") == rows[0]["cid"]]
+    if kept:
+        return kept
+    ids = {k["id"] for k in held if isinstance(k.get("id"), str)}
+    for row in rows:
+        while "id" in row and row["id"] in ids:
+            row["id"] = secrets.token_hex(4)
+        ids.add(row.get("id"))
+    return rows if append_rows(path, rows) else None
+
+
 def append_once(path, row):
-    """The row path holds for this send: the one of its last RECENT_ROWS with row's cid, else row, appended; None when append_row refuses it. Call it under path's lock."""
-    for kept in _jsonl(path)[-RECENT_ROWS:]:
-        if kept.get("cid") == row["cid"]:
-            return kept
-    return row if append_row(path, row) else None
+    """The row path holds for this send: the first of its last RECENT_ROWS with row's cid, else row, appended; None when append_rows refuses it. Call it under path's lock."""
+    kept = append_all_once(path, [row])
+    return kept[0] if kept else None
+
+
+def cap_line(name):
+    """What a write refused at JSONL_MAX says: the server's 507 and dk notes --reply's exit 1."""
+    return "%s has reached its %d MiB cap; move it aside to record more" % (name, JSONL_MAX // (1024 * 1024))
+
+
+def filed_under(page):
+    """The names a row of page may be filed under (the /_notes rule): page, and for an index page its folder's name too."""
+    folder, _, name = page.rpartition("/")
+    return (page, folder) if name in INDEX else (page,)
+
+
+def _when(row):
+    return row["ts"] if isinstance(row.get("ts"), str) else ""
+
+
+def fold(rows):
+    """notes.jsonl's threads, one per root (a row of kind note or action) in file order: the root as stored with its status folded (its newest status row by ts, file order for an equal ts, else its own), a thread list of its reply and status rows in that order after a 0.21.x in-row reply (by session, at the root's ts), and waiting "you" on an open root whose newest row there is a reply by session. A row whose parent is no root, whose by is not you or session, a reply with no text or a status of another word is in no thread; the first root of an id takes its rows."""
+    threads, roots = [], {}
+    for r in rows:
+        if r.get("kind") in ROOT_KINDS and isinstance(r.get("id"), str):
+            t = dict(r, thread=[])
+            t.pop("waiting", None)
+            threads.append(t)
+            roots.setdefault(r["id"], t)
+    for r in rows:
+        t = roots.get(r["parent"]) if isinstance(r.get("parent"), str) else None
+        if t is None or r.get("by") not in BY:
+            continue
+        if r.get("kind") == "reply" and isinstance(r.get("text"), str) or r.get("kind") == "status" and r.get("status") in STATUSES:
+            t["thread"].append(r)
+    for t in threads:
+        t["thread"].sort(key=_when)
+        legacy = t.get("reply")
+        if isinstance(legacy, str) and legacy.strip():
+            t["thread"].insert(0, {"kind": "reply", "id": t["id"] + "-legacy", "ts": _when(t), "page": t.get("page"), "parent": t["id"], "by": "session", "text": legacy})
+        said = [x["status"] for x in t["thread"] if x["kind"] == "status"]
+        if said:
+            t["status"] = said[-1]
+        if t.get("status") == "open" and t["thread"] and t["thread"][-1]["kind"] == "reply" and t["thread"][-1]["by"] == "session":
+            t["waiting"] = "you"
+    return threads
+
+
+def find_root(rows, rid):
+    """The first row of kind note or action whose id is rid, else None."""
+    return next((r for r in rows if r.get("kind") in ROOT_KINDS and r.get("id") == rid), None) if isinstance(rid, str) else None
+
+
+def thread_rows(root, by, text, status, cid):
+    """What a reply to root appends, its page and parent taken from root, never from a request: a reply row when text holds more than blanks, then a status row when status is given; text clipped to 2000 characters and cleaned as a note's is, its line breaks kept."""
+    head = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "cid": cid, "page": root.get("page"), "parent": root["id"], "by": by}
+    text, rows = _clip(text, 2000), []
+    if text.strip():
+        rows.append(dict({"kind": "reply", "id": secrets.token_hex(4)}, **head, text=text))
+    if status is not None:
+        rows.append(dict({"kind": "status", "id": secrets.token_hex(4)}, **head, status=status))
+    return rows
 
 
 def lan_gate(key, peer, query, cookie):
@@ -979,10 +1058,8 @@ class Handler(SimpleHTTPRequestHandler):
             why = self._not_local("notes", "read")
             if why:
                 return self._reject(HTTPStatus.FORBIDDEN, why)
-            page = page_of((parse_qs(query).get("page") or [""])[0])
-            folder, _, name = page.rpartition("/")
-            filed = (page, folder) if name in INDEX else (page,)
-            return self._json([r for r in _jsonl(os.path.join(self.root, NOTES)) if r.get("page") in filed])
+            filed = filed_under(page_of((parse_qs(query).get("page") or [""])[0]))
+            return self._json([t for t in fold(_jsonl(os.path.join(self.root, NOTES))) if t.get("page") in filed])
         if path == "/_checks":
             why = self._not_local("check results", "read")
             if why:
@@ -1019,6 +1096,8 @@ class Handler(SimpleHTTPRequestHandler):
             what, header, limit, record = "decisions", "X-Design-Kit-Decision", DECISION_MAX, self._decision
         elif path == "/_note":
             what, header, limit, record = "notes", "X-Design-Kit-Note", NOTE_MAX, self._note
+        elif path == "/_note_reply":
+            what, header, limit, record = "replies", "X-Design-Kit-Note", NOTE_MAX, self._note_reply
         elif path == "/_allow":
             what, header, limit, record = "approvals", "X-Design-Kit-Allow", ALLOW_MAX, self._allow
         elif path == "/_restore":
@@ -1030,7 +1109,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self._reject(HTTPStatus.FORBIDDEN, why)
         if not self.headers.get(header):
             return self._reject(HTTPStatus.FORBIDDEN, "missing %s header" % header)
-        if path in ("/_decision", "/_note", "/_allow") and self.headers.get("X-Design-Kit-View") is not None:
+        if path in ("/_decision", "/_note", "/_allow", "/_note_reply") and self.headers.get("X-Design-Kit-View") is not None:
             return self._reject(HTTPStatus.FORBIDDEN, "a version is read-only: nothing was recorded")
         try:
             length = int(self.headers.get("Content-Length") or "0")
@@ -1066,7 +1145,7 @@ class Handler(SimpleHTTPRequestHandler):
         except OSError as exc:
             return self._reject(HTTPStatus.INTERNAL_SERVER_ERROR, "could not write %s: %s" % (name, exc.strerror or exc))
         if kept is None:
-            return self._reject(HTTPStatus.INSUFFICIENT_STORAGE, "%s has reached its %d MiB cap; move it aside to record more" % (name, JSONL_MAX // (1024 * 1024)))
+            return self._reject(HTTPStatus.INSUFFICIENT_STORAGE, cap_line(name))
         self._json(dict({"recorded": True}, **{f: kept.get(f) for f in fields}))
 
     def _note(self, body, cid):
@@ -1074,6 +1153,26 @@ class Handler(SimpleHTTPRequestHandler):
         if row is None:
             return self._reject(HTTPStatus.BAD_REQUEST, "a note needs text")
         self._store(NOTES, notes_lock, row, "id", "cid", "ts")
+
+    def _note_reply(self, body, cid):
+        """Your reply, Resolve or Reopen on a thread of the posted page, by you: a reply and a status written both or neither."""
+        status, text = body.get("status"), _clip(body.get("text"), 2000)
+        if status is not None and status not in ("resolved", "open"):
+            return self._reject(HTTPStatus.BAD_REQUEST, "status must be resolved or open")
+        if not text.strip() and status is None:
+            return self._reject(HTTPStatus.BAD_REQUEST, "a reply needs text or a status")
+        path, filed = os.path.join(self.root, NOTES), filed_under(page_of(body.get("page")))
+        try:
+            with notes_lock(self.root):
+                root = find_root(_jsonl(path), body.get("parent"))
+                kept = append_all_once(path, thread_rows(root, "you", text, status, cid)) if root and root.get("page") in filed else False
+        except OSError as exc:
+            return self._reject(HTTPStatus.INTERNAL_SERVER_ERROR, "could not write %s: %s" % (NOTES, exc.strerror or exc))
+        if kept is False:
+            return self._reject(HTTPStatus.NOT_FOUND, "no such note or action on this page; nothing was recorded")
+        if kept is None:
+            return self._reject(HTTPStatus.INSUFFICIENT_STORAGE, cap_line(NOTES))
+        self._json({"recorded": True, "rows": kept})
 
     def _decision(self, body, cid):
         pick, why = picks.clean_pick(body, _clean, _hidden)
