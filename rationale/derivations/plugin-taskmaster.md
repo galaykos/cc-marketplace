@@ -304,6 +304,12 @@ Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: �
 
 The viewer, the frame client and the bar in headless Chromium through `browser_lib.py`, on temp docroots serve.py serves; the header lists the cases. On the run of 2026-11-29 made for this entry (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/viewer.test.sh`, headless Chrome 158): 92 `ok:` lines, no `FAIL` line, `PASS viewer.test.sh`, exit 0.
 
+### Review fixes (2026-11-30, taskmaster 0.65.0)
+
+From the two review rounds of the whole change; the finding ids are the ones the case labels carry. One case per fix, named by its function: the note whole to 2,000 characters (H4) `note_whole`; each kind `preview-feedback.sh` escapes (H5) `note_bar`; every space but U+0020 escaped, the count and scroll to read all (N3, N7) `note_spaces`; the status region (H9, N6, D1) `pick_bar`, `discard_replace`, `not_sent`, `navigation`, `kept_look`; an empty live line taking no room (N5) `pick_bar`; the focus a redraw took (H9) `focus_kept`; Dismiss and the panes (M7) `storing`, `drop_rebuilt`, `panes`; an offer's Open under storage-full lines (N9) `offer_steady`; a held write and its frame's document (H2, N1) `drop_left`, `send_after_leaving`, `stale_res`, `reload_asks`, `parked_next`; a newer server (H7, D2) `newer_version`, `version_in_flight`; no `AbortSignal.timeout` (H6) `no_timeout`; a 15 s hold (H11) `long_hold`; random ids (M1) `stale_id`; refused requests answered (M2) `filters`, `paced_reads`; `ready` paced apart (N4) `paced_ready`; the store pace (M3) `flush_pace`, `store_batch`; the bar never taking the focus and another project's entries (M8) `bar_focus`, `seeded`; serve.py's and isolate.py's rules pinned (M6) `frames`, `same_rules`; the framed shell's waiting lines (L3) `framed_shell`.
+
+Mutants, relayed from batch F5a's scratch logs of 2026-11-30 (not kept in the repository) and not re-run for this entry: 14 copies, each with one F5a fix reverted, turned the run red with 1 to 4 FAIL lines, all at that fix's cases: D2 `version_in_flight`; H9 `focus_kept`; N1 three ways, `stale_res`, then `reload_asks` with `parked_next`, then `send_after_leaving` with `drop_left`; N3 two ways and N7 `note_spaces`; N4 `paced_ready`; N5 `pick_bar`; N6 on the bar's close `pick_bar` with `discard_replace`, on the offer `navigation`; N9 `offer_steady`; frame.js mirroring every 100 ms `flush_pace` ("every 110 ms"). The F2a and F2b commits (`a6172c6a`, `9b028c26`) say each of their cases failed with its fix reverted; those logs were not kept. On the run of 2026-11-30 made for this entry, at commit `44e98df0` (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/viewer.test.sh`, headless Chrome 158): 130 `ok:` lines, no `FAIL` line, `PASS viewer.test.sh`, exit 0, in 109.8 s.
+
 ## plugins/taskmaster/scripts/card-lint-record.sh
 
 ### Header
@@ -1732,6 +1738,10 @@ applied frame by frame. <https://help.figma.com/hc/en-us/articles/15343816063383
 
 Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: § taskmaster 0.65.0: the preview isolation, above.
 
+### Review fixes (2026-11-30, taskmaster 0.65.0)
+
+Request ids start at random in each document (M1): they restarted at 1, so a late `res` meant for the document before matched a request of the new one (`stale_id`). A `clear()` and the items set after it go in one `store` message (M3; `store_batch`). Each document draws a random 16-hex `doc` and sends it in `ready`, in every `req` and in its `pong` to the `ping` the viewer sends at each frame load (N1, N2), so the viewer tells the document now in the frame from the one before it (`stale_res`, `reload_asks`, `parked_next`). Storage is mirrored at most every 125 ms an area, where it was 100 ms: 8 messages a second an area, so an unload's flush of both still fits in the viewer's 20 a second (`flush_pace`, which a copy mirroring every 100 ms failed at "every 110 ms", relayed from batch F5a's log). The cases' runs and mutants: § plugins/taskmaster/scripts/__tests__/viewer.test.sh, Review fixes.
+
 ## plugins/taskmaster/skills/visual-decisions/assets/isolate.py
 
 Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: § taskmaster 0.65.0: the preview isolation, above.
@@ -2206,3 +2216,7 @@ Its colours from ink to accent are those of design-kit's viewer (`plugins/design
 ## plugins/taskmaster/skills/visual-decisions/assets/viewer.js
 
 Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: § taskmaster 0.65.0: the preview isolation, above.
+
+### Review fixes (2026-11-30, taskmaster 0.65.0)
+
+What waits belongs to a document, not to a load (H2, then N1). The first fix dropped a held request at every load of the frame after its first, which also dropped the one a page asks for as it reloads itself, before its load event. Now each load sends a `ping`, the document names itself by its `doc` in its `pong` or `ready`, none within 500 ms is a document without the frame client, and only another document's request is dropped, the bar's buttons off until the document is known (`drop_left`, `send_after_leaving`, `reload_asks`, `parked_next`). A newer server reloads the tab even while a request waits, which is dropped; a post on its way finishes first (H7, D2; `newer_version`, `version_in_flight`). The bar shows a note whole to the 2,000 code points serve.py keeps, where it showed 500 (H4), escapes `preview-feedback.sh`'s whole set (H5) and every space but U+0020, with the count under it and the box in the Tab order while it overflows (N3, N7). One status region, in the page from load, says each line and Sent or Discarded (H9, N6, D1). A request refused for its shape or pace is answered 400 or 429 (M2), `ready` keeps its own 50 a second (N4), a repeated live line holds no press off (N9), and `timeLimit()` stands in for `AbortSignal.timeout` (H6). The cases' runs and mutants: § plugins/taskmaster/scripts/__tests__/viewer.test.sh, Review fixes.

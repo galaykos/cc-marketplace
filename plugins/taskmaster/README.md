@@ -403,8 +403,9 @@ names its standing; "gate" means a harness under `scripts/__tests__/` that CI ru
 - **Reconnect.** The viewer opens serve.py's event stream: a change to its page's file puts a new frame in
   place with no history entry, and drops a waiting request with a line saying so. When the stream drops it
   shows `Preview server stopped. This page reloads when it is back.` over the top of the page, asks again
-  after 1, 2, 4 … up to 30 s, and reloads the page once the server answers, the whole tab when the server's
-  version changed and nothing waits; a stream refused before it opened says
+  after 1, 2, 4 … up to 30 s, and reloads the page once the server answers, or the whole tab when the server's
+  version changed, dropping what waits in the bar unsent (a send already on its way finishes first); a stream
+  refused before it opened says
   `Live reload is off in this tab; reload the tab to try again.` Gate: `viewer.test.sh`. On the lower rungs a
   page built from the shell polls as before, and other pages carry no reload client.
 - **Feedback: picks and notes from the page.** `POST /_feedback` appends one row to the docroot's
@@ -423,8 +424,9 @@ names its standing; "gate" means a harness under `scripts/__tests__/` that CI ru
   holds stores nothing and answers that row's id. A post naming another `project` than this server's answers
   409 and writes nothing; one with none, as `preview-feedback.sh` and older pages send, is taken as before.
   Once `.feedback.jsonl` would pass 2 MiB a post gets 507 until the file is moved aside.
-  `GET /_feedback?page=` returns that page's rows and the server's version number, the one the launcher
-  compares, loopback only. Gate: `serve.test.sh`.
+  `GET /_feedback?page=<page>` returns that page's rows and the server's version number, loopback only; a
+  name that is not a page, by the rule `/_page` follows, answers 404 and still carries the version number,
+  which is what the launcher reads when it asks with no page. Gate: `serve.test.sh`.
 - **Feedback: the page's controls.** When that GET answers with JSON, a page built from the shell shows
   Pick and Note on each frame, a "Point & note" toggle (Alt+Shift+P) that outlines the element under the
   pointer or the arrow keys, and a Notes list with each note's status and reply. A picked frame's button reads
@@ -460,7 +462,8 @@ names its standing; "gate" means a harness under `scripts/__tests__/` that CI ru
   starts `wait` and acts on what it reads is agent-graded.
   Misses: page script can only ask for a pick or a note, which reaches the file when you press Send in the
   viewer's bar, where you confirm a pick's letter, pass and look and a note's whole text (up to the 2,000
-  characters stored, its white space kept and hidden characters drawn as `\u{…}` escapes); its element, context
+  characters stored, with its character count under it; runs of spaces are kept, and tabs, line breaks, other
+  space characters and hidden characters are drawn as `\u{XXXX}`); its element, context
   and console lines are page data the bar does not show; note text is whatever was typed and nothing verifies it;
   the screenshot is drawn in the row's palette, style, type and scheme (its `context.scheme`, or the last word
   of its theme in a row with none) only where the row holds the name and the page still has that option, else
