@@ -75,26 +75,28 @@ def free_port():
         return sock.getsockname()[1]
 
 
-def own_server(root):
-    """(origin, process) of a serve.py of this run's own on root, or (None, None) when it did not start; a port taken before its bind is tried once more."""
+def own_server(root, servers):
+    """The origin of a serve.py of this run's own on root, or None when it did not start; each one is in servers from its start, and a port taken before its bind is tried once more."""
     env = {k: v for k, v in os.environ.items() if k not in ("DESIGN_KIT_PORT", "DESIGN_KIT_OPEN")}
     for _ in range(2):
         port = free_port()
         with tempfile.TemporaryFile() as err:
             proc = subprocess.Popen([sys.executable, "-I", SERVE, "--docroot", root, "--port", str(port)], stdin=subprocess.DEVNULL,
                                     stdout=subprocess.PIPE, stderr=err, start_new_session=True, env=env)
+            servers.append(proc)
             until = time.monotonic() + SERVER_START_S
             while time.monotonic() < until and select.select([proc.stdout], [], [], until - time.monotonic())[0]:
                 line = proc.stdout.readline()
                 if line.startswith(b"design-kit: serving "):
-                    return "http://127.0.0.1:%d" % port, proc
+                    return "http://127.0.0.1:%d" % port
                 if not line:
                     break
             stop_server(proc)
+            servers.remove(proc)
             err.seek(0)
             if b"cannot bind" not in err.read():
-                return None, None
-    return None, None
+                return None
+    return None
 
 
 def stop_server(proc):
@@ -118,7 +120,7 @@ def copy_name(path):
 class ExportChrome(check.Chrome):
     """render-check.py's Chrome, keeping the top frame's navigations and the end of a virtual-time budget, and failing each request of the fenced tab that is not the page's."""
 
-    PREFS = {"net": {"network_prediction_options": 2}}  # no preconnect: neither Chrome's own at a navigation nor a page's <link rel=preconnect>
+    PREFS = {"net": {"network_prediction_options": 2}}  # network prediction off; whether that stops a page's <link rel=preconnect> is not settled (derivation § Fence)
 
     def __init__(self, *a, **k):
         self.navs = {}
@@ -212,11 +214,15 @@ def render(ch, url, rel, origin, kind, w, h, put):
     stay(ch, sid, origin, rel)
 
 
+def sandbox_failed(ch):
+    return not ch.answered and ch.sandboxed and bool(SANDBOX_ERR.search(ch.said()))
+
+
 def browser_failed(ch, exc):
     """The reason a browser failure ends the export with: its sandbox only when its own stderr names it."""
-    said = ch.said()
-    if not ch.answered and ch.sandboxed and SANDBOX_ERR.search(said):
+    if sandbox_failed(ch):
         return SANDBOX_LINE
+    said = ch.said()
     if not ch.answered and (isinstance(exc, (EOFError, BrokenPipeError)) or ch.proc.poll() is not None):
         for line in [l for l in said.splitlines() if l.strip()][-5:]:
             print("".join(c if c.isprintable() else "?" for c in line)[:300], file=sys.stderr)
@@ -252,7 +258,8 @@ def main(argv=None):
     real = os.path.realpath(a.page)
 
     check.exit_on_signals()
-    throwaway = server = tmp_out = fd = ch = None
+    throwaway = tmp_out = fd = ch = None
+    servers = []
     try:
         root = os.environ.get("DESIGN_KIT_DIR")
         why = "%s is outside %s" % (a.page, root) if root else "%s is in no preview folder (DESIGN_KIT_DIR is not set)" % a.page
@@ -270,7 +277,7 @@ def main(argv=None):
             print("dk export: %s: exported from a throwaway copy, without the files beside it" % why, file=sys.stderr)
         origin = None if throwaway else running_origin(root)
         if not origin:
-            origin, server = own_server(throwaway or os.path.realpath(root))
+            origin = own_server(throwaway or os.path.realpath(root), servers)
         if not origin:
             die("the preview server did not start; nothing was exported", 4)
         url = "%s/%s?static=1%s" % (origin, quote(rel), "#board=%d" % a.board if png else "")
@@ -309,7 +316,7 @@ def main(argv=None):
         except WriteFailed as exc:
             die("could not write %s: %s" % (a.out, exc), 4)
         except (EOFError, OSError, RuntimeError, TimeoutError) as exc:
-            if time.monotonic() >= deadline:
+            if time.monotonic() >= deadline and not sandbox_failed(ch):
                 die("the export ran past %g s; nothing was exported" % check.TOTAL_S, 4)
             die(browser_failed(ch, exc), 4)
         try:
@@ -325,8 +332,8 @@ def main(argv=None):
             signal.signal(s, signal.SIG_IGN)  # a second signal would end the cleanup half-way
         if ch:
             ch.close(STOP_S)
-        if server:
-            stop_server(server)
+        for proc in servers:
+            stop_server(proc)
         if throwaway:
             shutil.rmtree(throwaway, ignore_errors=True)
         if fd is not None:

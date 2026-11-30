@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives page-export.py: usage and no-browser exits; a stand-in browser's launch (sandbox, throwaway profile, NO_NETWORK flags, no file: URL), the sandbox line only when the browser's stderr names its sandbox error, else its words and "exited before answering", DESIGN_KIT_BROWSER_NO_SANDBOX=1; the 2 s limit in-process, whose cleanup ends within 12 s though browser and server ignore it; a first URL other than the static content URL and a 404 document with a stand-in in-process; a second SIGTERM while the browser closes and the throwaway server's ephemeral port with a stand-in browser; with a real browser, a page outside the folder through a throwaway copy, a symlinked --out written through with its target's mode, a PNG's size, an inside page through a server of its own (no .preview.* touched, none left) and a running one (left), never-served pages and a name not .html through a throwaway copy, a self-navigation to a 204 listener (0 connections, nothing written), a download (no file under HOME), a 22 MB PDF within a 6 s limit, the lowered load limit and SIGTERM, each leaving no folder, server or file; no process it started on 127.0.0.1:8123.
+# Drives page-export.py: usage and no-browser exits; a stand-in browser's launch (sandbox, throwaway profile, NO_NETWORK flags, no file: URL), the sandbox line only when the browser's stderr names its sandbox error, else its words and "exited before answering", DESIGN_KIT_BROWSER_NO_SANDBOX=1; the 2 s limit in-process, whose cleanup ends within 12 s though browser and server ignore it, and which a browser that says its sandbox error and then hangs meets with the sandbox line; SIGTERM while its own server has not yet said it serves, which stops that server; a first URL other than the static content URL and a 404 document with a stand-in in-process; a second SIGTERM while the browser closes and the throwaway server's ephemeral port with a stand-in browser; with a real browser, a page outside the folder through a throwaway copy, a symlinked --out written through with its target's mode, a PNG's size, an inside page through a server of its own (no .preview.* touched, none left) and a running one (left), never-served pages and a name not .html through a throwaway copy, a self-navigation to a 204 listener (0 connections, nothing written), a download (no file under HOME), a 22 MB PDF within 6 s of the browser's first answer, the lowered load limit and SIGTERM once its own server and browser are up, each leaving no folder, server or file; no process it started on 127.0.0.1:8123.
 # Misses: a browser other than Chromium; a page's look; TURN; the 60 s limit at its real size; a server or folder left by SIGKILL. Without a browser the second half prints SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/page-export.test.sh
 set -euo pipefail
@@ -27,8 +27,12 @@ printf '<!doctype html><html><head><meta charset="utf-8"><title>d</title><style>
 printf '<!doctype html><html><head><title>hang</title></head><body><script>for(;;){}</script></body></html>' > hang.html
 stand_in fake
 stand_in other "the stand-in failed for a reason of its own"
-printf '#!/bin/sh\n[ -z "$MUTE_PID" ] || echo $$ > "$MUTE_PID"\nexec sleep 60\n' > mute
-chmod +x mute
+printf '#!/bin/sh\n[ -z "$MUTE_PID" ] || echo $$ > "$MUTE_PID"\n[ -z "$MUTE_SAY" ] || echo "$MUTE_SAY" >&2\nexec sleep 60\n' > mute
+cat > own-port <<'EOF'
+#!/bin/sh
+ps -Ao args= | grep -F "serve.py --docroot $1/dk-export-" | sed -n 's/.* --port \([0-9]*\).*/\1/p'
+EOF
+chmod +x mute own-port
 
 run pe --kind pdf --out x.pdf d.html; r1=$rc
 run pe --browser "$tmp/fake" --kind pdf --board 1 --out x.pdf d.html; r2=$rc
@@ -75,18 +79,40 @@ signal.signal(signal.SIGTERM, signal.SIG_IGN)
 s = socket.socket(); s.bind(("127.0.0.1", int(sys.argv[sys.argv.index("--port") + 1]))); s.listen(4)
 with open(os.environ["DEAF_PID"], "w") as fh:
     fh.write(str(os.getpid()))
-print("design-kit: serving a stand-in", flush=True)
+if not os.environ.get("DEAF_QUIET"):
+    print("design-kit: serving a stand-in", flush=True)
 time.sleep(60)
 EOF
-began=$SECONDS
-run env TMPDIR="$tt" DEAF_PID="$tmp/deaf.pid" MUTE_PID="$tmp/mute.pid" python3 -I -c 'import importlib.util, sys
+# with_server: page-export.py's main() with a 2 s limit and argv[2] started in place of serve.py
+with_server='import importlib.util, sys
 spec = importlib.util.spec_from_file_location("pe", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
-m.check.TOTAL_S, m.SERVE = 2.0, sys.argv[2]; sys.exit(m.main(sys.argv[3:]))' "$here/page-export.py" "$tmp/deaf.py" --browser "$tmp/mute" --kind pdf --out t.pdf d.html
+m.check.TOTAL_S, m.SERVE = 2.0, sys.argv[2]; sys.exit(m.main(sys.argv[3:]))'
+began=$SECONDS
+run env TMPDIR="$tt" DEAF_PID="$tmp/deaf.pid" MUTE_PID="$tmp/mute.pid" python3 -I -c "$with_server" "$here/page-export.py" "$tmp/deaf.py" --browser "$tmp/mute" --kind pdf --out t.pdf d.html
 took=$((SECONDS - began))
 [ "$rc" = 4 ] && grep -qF "the export ran past 2 s; nothing was exported" "$tmp/err" && [ "$took" -lt 12 ] && [ ! -e t.pdf ] && left \
   && ! kill -0 "$(cat "$tmp/deaf.pid")" 2>/dev/null && ! kill -0 "$(cat "$tmp/mute.pid")" 2>/dev/null \
   || fail "the 2 s limit, with a browser that never answers and a server that ignores SIGTERM: rc=$rc after $took s: $(said)"
 ok "the 2 s limit ends a browser that never answers, and the cleanup ends both within 12 s"
+if [ "$(id -u)" = 0 ]; then echo "SKIP: root has no sandbox to start"
+else
+  export MUTE_SAY="No usable sandbox!"
+  run inproc TOTAL_S 2 --browser "$tmp/mute" --kind pdf --out t.pdf d.html
+  unset MUTE_SAY
+  [ "$rc" = 4 ] && grep -qxF "$sbx_line" "$tmp/err" && ! grep -q "ran past" "$tmp/err" && [ ! -e t.pdf ] && left \
+    || fail "a browser that says its sandbox error and then hangs: rc=$rc $(said)"
+  ok "a browser that says its sandbox error and then hangs gets the sandbox line at the limit, not the limit's"
+fi
+rm -f "$tmp/deaf.pid"
+env TMPDIR="$tt" DEAF_PID="$tmp/deaf.pid" DEAF_QUIET=1 python3 -I -c "$with_server" "$here/page-export.py" "$tmp/deaf.py" --browser "$tmp/fake" --kind pdf --out q.pdf d.html \
+  >"$tmp/out" 2>"$tmp/err" & bg=$!
+for _ in $(seq 100); do [ -s "$tmp/deaf.pid" ] && break; sleep 0.1; done
+[ -s "$tmp/deaf.pid" ] || fail "the stand-in server did not start in 10 s: $(said)"
+kill -TERM "$bg"
+set +e; wait "$bg"; rc=$?; set -e; bg=""
+[ "$rc" = 4 ] && [ ! -e q.pdf ] && left && ! kill -0 "$(cat "$tmp/deaf.pid")" 2>/dev/null \
+  || fail "SIGTERM while the export waits for its own server: rc=$rc $(said)"
+ok "SIGTERM while the export waits for its own server to say it serves stops that server"
 
 cat > stub.py <<'EOF'
 import base64, importlib.util, sys
@@ -128,7 +154,7 @@ ok "a 404 document exports nothing"
 cat > twice <<'EOF'
 #!/bin/bash
 IFS= read -r -d '' line <&3 || exit 0
-pgrep -af "serve.py --docroot $TMPDIR/dk-export-" | sed -n 's/.* --port \([0-9]*\).*/\1/p' > "$TWICE_LOG"
+"$(dirname "$0")/own-port" "$TMPDIR" > "$TWICE_LOG"
 kill -TERM "$PPID" && echo term >> "$TWICE_LOG"
 IFS= read -r -d '' line <&3 || exit 0
 kill -TERM "$PPID" && echo term >> "$TWICE_LOG"
@@ -225,10 +251,19 @@ slides = "".join('<section><img src="data:image/png;base64,%s" style="width:640p
 with open(sys.argv[1], "w") as fh:
     fh.write('<!doctype html><html><head><meta charset="utf-8"><style>@media print{@page{size:1280px 720px;margin:0}section{break-after:page}}body{margin:0}section{height:720px}</style></head><body>' + slides + '</body></html>')
 PY
-run inproc TOTAL_S 6 --browser "$browser" --kind pdf --out big.pdf big.html
+# 6 s from the browser's first answer, not from its launch: a cold browser took over 10 s on CI (render-check.py START_S)
+run env TMPDIR="$tt" python3 -I -c 'import importlib.util, sys, time
+spec = importlib.util.spec_from_file_location("pe", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+render = m.render
+def timed(ch, *a):
+    ch.call("Browser.getVersion")
+    ch.deadline = time.monotonic() + 6
+    render(ch, *a)
+m.render = timed; sys.exit(m.main(sys.argv[2:]))' "$here/page-export.py" --browser "$browser" --kind pdf --out big.pdf big.html
 bytes=0; [ ! -e big.pdf ] || bytes="$(wc -c < big.pdf | tr -d ' ')"
-[ "$rc" = 0 ] && [ "$(head -c 4 big.pdf)" = "%PDF" ] && [ "$bytes" -gt 20000000 ] && left || fail "a PDF of 22 MB within a 6 s limit: rc=$rc, $bytes bytes: $(said)"
-ok "a PDF of over 20 MB exports within a 6 s limit"
+[ "$rc" = 0 ] && [ "$(head -c 4 big.pdf)" = "%PDF" ] && [ "$bytes" -gt 20000000 ] && left \
+  || fail "a PDF of 22 MB within 6 s of the browser's first answer: rc=$rc, $bytes bytes: $(said)"
+ok "a PDF of over 20 MB exports within 6 s of the browser's first answer"
 rm -f big.html big.pdf
 
 run inproc LOAD_S 1 --browser "$browser" --kind pdf --out h.pdf hang.html
@@ -236,12 +271,17 @@ run inproc LOAD_S 1 --browser "$browser" --kind pdf --out h.pdf hang.html
   || fail "a page that never loads: rc=$rc $(said)"
 ok "a page that never loads ends at the lowered load limit"
 TMPDIR="$tt" python3 -I "$here/page-export.py" --browser "$browser" --kind pdf --out s.pdf hang.html >"$tmp/out" 2>"$tmp/err" & bg=$!
-for _ in $(seq 100); do ls -d "$tt"/dk-export-* >/dev/null 2>&1 && break; sleep 0.1; done
-ls -d "$tt"/dk-export-* >/dev/null 2>&1 || fail "the export made no throwaway folder in 10 s: $(said)"
+up=""
+for _ in $(seq 100); do
+  sp="$("$tmp/own-port" "$tt" | head -n 1)"
+  [ -n "$sp" ] && (exec 3<>"/dev/tcp/127.0.0.1/$sp") 2>/dev/null && pgrep -f -- "--user-data-dir=$tt/dk-check-" >/dev/null && { up=1; break; }
+  sleep 0.1
+done
+[ -n "$up" ] || fail "the export's own server and browser were not up in 10 s: $(said)"
 kill -TERM "$bg"
 set +e; wait "$bg"; rc=$?; set -e; bg=""
 [ "$rc" = 4 ] && [ ! -e s.pdf ] && no_part && left || fail "SIGTERM: rc=$rc $(said) $(ls -A "$tt")"
-ok "SIGTERM leaves no folder, server or file"
+ok "SIGTERM once the export's own server and browser are up leaves no folder, server or file"
 
 [ -z "$(port8123)" ] || fail "a process this harness started listens on 127.0.0.1:8123: $(port8123)"
 ok "no process this harness started listens on 127.0.0.1:8123"
