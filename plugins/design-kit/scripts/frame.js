@@ -1,4 +1,4 @@
-// frame.js — first in every page under /_c/: stands in for localStorage and sessionStorage (one 256 KB between them), an image's src and a POST to /_decision; framed, sends the viewer what its bridge takes and, asked at a save, the JSON of the page's own dkSnapshot() (at most 64 KB, made in 200 ms), which seeds its next frame's dkRestored, with its sessionStorage, which seeds that frame's; a version's frame keeps its storage writes to itself and loses them at its reload.
+// frame.js — first in every page under /_c/: stands in for localStorage and sessionStorage (one 256 KB between them), an image's src and a POST to /_decision or /_action; framed, sends the viewer what its bridge takes (an action: its name and payload alone) and, asked at a save, the JSON of the page's own dkSnapshot() (at most 64 KB, made in 200 ms), which seeds its next frame's dkRestored, with its sessionStorage, which seeds that frame's; a version's frame keeps its storage writes to itself and loses them at its reload.
 // Misses: a page can undo or imitate all of it (the viewer is the boundary); window.open, navigation by script; img in markup, iframes, closed shadow roots; a write as the page unloads, or in the last 100 ms before the viewer drops the frame unpinged; a dkSnapshot that never returns, which blocks its own reload.
 // Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/frame.js
 (function () {
@@ -81,11 +81,12 @@
   stand('sessionStorage', storage(session, () => {}, budget));
 
   window.fetch = (input, init) => {
-    const u = url(input instanceof Request ? input.url : input);
-    if (u.origin !== home || u.pathname !== '/_decision' || !/^post$/i.test(init?.method || input.method)) return fetched(input, init);
+    const u = url(input instanceof Request ? input.url : input), [, route] = /^\/_(decision|action)$/.exec(u.pathname) || [];
+    if (u.origin !== home || !route || !/^post$/i.test(init?.method || input.method)) return fetched(input, init);
     return new Request(input, init).text().then((body) => {
-      const { picked, knobs, text } = JSON.parse(body);
-      send('pick', { picked, knobs, text });
+      const sent = JSON.parse(body);
+      if (route === 'action') send('action', { name: sent.name, payload: sent.payload });
+      else send('pick', { picked: sent.picked, knobs: sent.knobs, text: sent.text });
     }).catch(() => {}).then(() => Response.json({ recorded: false }, { status: 409 }));
   };
   // a server image taints an opaque origin's canvas
