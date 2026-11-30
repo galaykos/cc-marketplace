@@ -24,6 +24,8 @@ HEAD_SPAN = 64 * 1024
 CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 SPACE = re.compile(r"[ \t\n\f\r]*")
 COMMENT_END = re.compile(r"--!?>")
+# What a browser's tokenizer reads as a comment to the first ">": <! not opening a comment or a doctype, <?, and </ before no letter.
+BOGUS = re.compile(r"<(?:!(?!--|doctype)|\?|/(?![A-Za-z]))[^>]*>", re.I)
 DOCTYPE = re.compile(r"<!doctype[^>]*>", re.I)
 # A start tag that every parser ends at the same character.
 PLAIN_TAG = re.compile(r"""<[a-z]+([ \t\r\n\f]+[^\s"'<>/=]+([ \t\r\n\f]*=[ \t\r\n\f]*("[^"]*"|'[^']*'|[^\s"'<>=`]+))?)*[ \t\r\n\f]*/?>""", re.I | re.A)
@@ -149,16 +151,22 @@ class _Opening(HTMLParser):
 
 
 def _doctype_end(text):
-    """Where the doctype a browser keeps ends: one led only by whitespace and comments, each ended where a browser ends it; 0 when there is none."""
+    """Where the doctype a browser keeps ends: one led only by whitespace, comments and bogus comments, each ended where a browser ends it; 0 when there is none."""
     pos = SPACE.match(text, 3 if text.startswith("\xef\xbb\xbf") else 0).end()
-    while text.startswith("<!--", pos):
-        if text.startswith((">", "->"), pos + 4):
-            pos = text.index(">", pos + 4) + 1
+    while True:
+        if text.startswith("<!--", pos):
+            if text.startswith((">", "->"), pos + 4):
+                pos = text.index(">", pos + 4) + 1
+            else:
+                end = COMMENT_END.search(text, pos + 4)
+                if not end:
+                    return 0
+                pos = end.end()
         else:
-            end = COMMENT_END.search(text, pos + 4)
-            if not end:
-                return 0
-            pos = end.end()
+            bogus = BOGUS.match(text, pos)
+            if not bogus:
+                break
+            pos = bogus.end()
         pos = SPACE.match(text, pos).end()
     doctype = DOCTYPE.match(text, pos)
     return doctype.end() if doctype else 0

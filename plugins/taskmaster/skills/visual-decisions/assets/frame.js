@@ -1,5 +1,5 @@
-// frame.js — inlined first in each page serve.py answers under /_c/: stands in for localStorage and sessionStorage (256 KB each, the frame's own /_c/<seg> cut from keys), in memory on a static page and, framed, seeded from window.name and mirrored to the viewer; framed, asks the viewer for /_feedback, /_checks, /_versions.json and /_restore under ids that start at random in each document, gives /events a stand-in only the viewer opens, and sends a framed page opened as its own window to its page URL.
-// Misses: a page can undo or imitate all of it (the viewer and the policy are the boundary); XMLHttpRequest, sendBeacon and forms to the four routes; a write in the 100 ms before the viewer removes the frame; an unload's flush in a second that already sent 20 store messages is dropped by the viewer; a page path over 256 characters gets no hello; a page that navigates its frame hands the next page its storage until the viewer follows.
+// frame.js — inlined first in each page serve.py answers under /_c/: stands in for localStorage and sessionStorage (256 KB each, the frame's own /_c/<seg> cut from keys), in memory on a static page and, framed, seeded from window.name and mirrored to the viewer; framed, names each document at random in its ready, in every request and in its answer to the viewer's ping; asks the viewer for /_feedback, /_checks, /_versions.json and /_restore under ids that start at random in each document, mirrors storage at most every 125 ms, gives /events a stand-in only the viewer opens, and sends a framed page opened as its own window to its page URL.
+// Misses: a page can undo or imitate all of it (the viewer and the policy are the boundary); XMLHttpRequest, sendBeacon and forms to the four routes; a write in the 125 ms before the viewer removes the frame; a page path over 256 characters gets no hello; a page that navigates its frame hands the next page its storage until the viewer follows.
 // Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/skills/visual-decisions/assets/frame.js
 (function () {
   if (window.__tmFrame) return;
@@ -14,10 +14,11 @@
   const [later, cancel, real] = [setTimeout, clearTimeout, fetch].map((f) => f.bind(window));
   const { Response, Request, URL, TextEncoder, DOMException, EventTarget, Event, MessageEvent } = window, RealSource = window.EventSource;
   const send = (t, data) => viewer.postMessage(Object.assign({ tm: 1, t: t }, data), home);
+  const doc = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
   if (framed) {
     let page = '';
     try { page = decodeURIComponent(location.pathname.slice(own.length + 1)); } catch (e) { /* not UTF-8: the viewer drops no page */ }
-    send('ready', { page: page });
+    send('ready', { page: page, doc: doc });
   }
 
   const CAP = 256 * 1024, AREAS = ['local', 'session'];
@@ -35,7 +36,7 @@
   function mirror(area, k, v) {
     if (!framed) return;
     if (k === undefined) { waiting[area].clear(); cleared[area] = true; } else waiting[area].set(k, v);
-    if (!timer) timer = later(flush, 100);
+    if (!timer) timer = later(flush, 125); // 8 a second an area, so an unload's flush fits in the viewer's 20
   }
   function storage(area) {
     const map = maps[area];
@@ -110,7 +111,7 @@
         if (u.search.length > 2049) throw failed('a query over 2048 characters');
         if (body !== null && new TextEncoder().encode(body).length > 8192) throw failed('a body over 8192 bytes');
         last = last % 2147483647 + 1;
-        const ask = { id: last, method: method, path: u.pathname, query: u.search.slice(1), body: body };
+        const ask = { id: last, method: method, path: u.pathname, query: u.search.slice(1), body: body, doc: doc };
         pending.set(ask.id, { resolve: resolve, reject: reject });
         if (greeted) return send('req', ask);
         queued.push(ask);
@@ -161,6 +162,7 @@
   const HANDLERS = new Map([
     ['hello', [() => true, () => { greeted = true; for (const ask of queued.splice(0)) if (pending.has(ask.id)) send('req', ask); }]],
     ['res', [(m) => isId(m.id) && Number.isInteger(m.status) && 'body' in m, answer]],
+    ['ping', [(m) => isId(m.n), (m) => send('pong', { n: m.n, doc: doc })]],
     ['events', [(m) => typeof m.open === 'boolean', (m) => { if (!m.open) return; live = true; for (const s of [...sources]) open(s); }]],
     ['checked', [() => true, () => { for (const s of [...sources]) if (s.readyState === OPEN) fire(s, new MessageEvent('checked', { data: key() })); }]],
     // the refused key goes again with the area's next store message

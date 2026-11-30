@@ -1,5 +1,5 @@
-// viewer.js — serve.py's /_viewer.js: frames its page (body data-page) in a sandboxed iframe that fills the window, laid out before its src is set and named with what the page stored in this tab, under the page's title and data-URL icon; answers each ready from its frame with hello, reads /_feedback and /_checks for its own page and /_versions.json as asked, refuses a wrong method with 405, keeps the frame's storage under tm-store: and tm-sess: (256 KB a store, 20 messages a second) and says in the bar when it cannot, opens /events, where a change of its page builds a new frame from a new /_page and a checked tells the frame, after it opens and after each ready the frame hears it is open; a stopped server is said at the top and asked again at 1 to 30 s, then the frame rebuilt, or the viewer reloaded when the server's version changed (what waits dropped, a post on its way answered first); a stream refused before it opened is said once; another project at the address, or a frame that tried another site, gets a pane; a ready naming another page is followed only on the user's activation, else offered; a back-forward cache return rebuilds the frame; each frame takes the focus at its first ready; service workers at the address are unregistered; holds a pick, a note or a restore the page asks for in the bar, its line drawn from the request with hidden characters as \u{XXXX} and a note whole to the 2000 code points serve.py keeps, a newer one replacing it (409, Updated), and posts it only on Send, with the viewer's page, project and a cid, saying the server's refusal or Not sent with Send again, or answers 409 on Discard, 400 for a request it cannot read and, on another device, 403 with no bar; takes a press of Send pick, Send note, Restore, Send again, Discard or Open only 600 ms or more after the bar last appeared or changed, the window was resized, the tab came back, the window regained focus or fullscreen ended (the time in body data-consent); drops what a frame held once that frame is rebuilt, replaced or loads a second document, with the frame client or without, nothing sent; says each held line, bar line and top line in one status region outside the bar; gives a bar of a line alone Dismiss, a pane's Reload page the focus, and the page the focus after a key closed the bar; and drops a message of another window or shape and any but store past 50 a second, answering a request among them 400 or 429.
-// Misses: a store message past 20 a second is lost, which the frame client reaches only by an unload's flush in a busy second; two tabs of one page overwrite each other's keys; the storage of deleted pages is never pruned; a stream refused for up to 30 s after a tab of the port closed (serve.py holds a closed tab's until a write to it fails); a page that navigates itself at every load is rebuilt again and again; whether Chrome keeps the viewer in its back-forward cache; a confirmed row's element, context and console, which the bar does not show (page data); a reload of the tab drops what waits; a window that lost the focus for under 100 ms; a page's alert loop can keep the bar from acting; a post already on its way when its frame goes is not unsent; a Send pressed while the frame loads another document still sends what the last one held, and what such a document asks for before its load is dropped at it; a document after a first one that left before its load is not noticed; a read the last document asked for can be answered into a document without the frame client.
+// viewer.js — serve.py's /_viewer.js: frames its page (body data-page) in a sandboxed iframe that fills the window, laid out before its src is set and named with what the page stored in this tab, under the page's title and data-URL icon; answers each ready from its frame with hello and each load of it with a ping its frame client answers with its document's name, reads /_feedback and /_checks for its own page and /_versions.json as asked, refuses a wrong method with 405, keeps the frame's storage under tm-store: and tm-sess: (256 KB a store, 20 messages a second) and says in the bar when it cannot, opens /events, where a change of its page builds a new frame from a new /_page and a checked tells the frame, after it opens and after each ready the frame hears it is open; a stopped server is said at the top and asked again at 1 to 30 s, then the frame rebuilt, or the viewer reloaded when the server's version changed (what waits dropped, a post on its way answered first); a stream refused before it opened is said once; another project at the address, or a frame that tried another site, gets a pane; a ready naming another page is followed only on the user's activation, else offered; a back-forward cache return rebuilds the frame; each frame takes the focus at its first ready; service workers at the address are unregistered; holds a pick, a note or a restore the page asks for in the bar, its line drawn from the request with hidden characters and every space but U+0020 as \u{XXXX} and a note whole to the 2000 code points serve.py keeps, its count under it and, while its box overflows, scroll to read all and the box in the Tab order, a newer one replacing it (409, Updated), and posts it only on Send, with the viewer's page, project and a cid, saying the server's refusal or Not sent with Send again, or answers 409 on Discard, 400 for a request it cannot read and, on another device, 403 with no bar; takes a press of Send pick, Send note, Restore, Send again, Discard or Open only 600 ms or more after the bar last appeared or changed, the window was resized, the tab came back, the window regained focus or fullscreen ended (the time in body data-consent); drops what a document held once its frame is rebuilt or replaced or another document is in it, named by its ready or its pong (none in 500 ms after a load: a document without the frame client), the bar's buttons off until then, nothing sent; says each held line, offer, bar line and top line, and Sent or Discarded as the bar closes, in one status region outside the bar; gives a bar of a line alone Dismiss, a redrawn bar's button the focus one it removed had, a pane's Reload page the focus, and the page the focus after a key closed the bar; and drops a message of another window or shape, a store past 20 a second, a ready past 50 and any other but pong past 50, answering a request among them 400 or 429, and gives none to a request of a document no longer in the frame.
+// Misses: a store message past 20 a second is lost (the frame client sends at most 18); two tabs of one page overwrite each other's keys; the storage of deleted pages is never pruned; a stream refused for up to 30 s after a tab of the port closed (serve.py holds a closed tab's until a write to it fails); a page that navigates itself at every load is rebuilt again and again; whether Chrome keeps the viewer in its back-forward cache; a confirmed row's element, context and console, which the bar does not show (page data); a reload of the tab drops what waits; a window that lost the focus for under 100 ms; a page's alert loop can keep the bar from acting; a post already on its way when its frame goes is not unsent; a Send pressed after the frame began loading another document, before that document's ready or load, still sends what the last one held; a read the last document asked for can be answered into a document without the frame client in the 500 ms before it is noticed; a page that forges its own ready or pong can lose or keep its own requests.
 // Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/skills/visual-decisions/assets/viewer.js
 (() => {
   const page = document.body.dataset.page;
@@ -27,8 +27,8 @@
   const bar = make('div', { id: 'tm-bar', hidden: true });
   bar.setAttribute('role', 'region');
   bar.setAttribute('aria-label', 'Waiting for you');
-  const text = make('p', { id: 'tm-bar-text' }), mark = make('span', { id: 'tm-bar-mark' }), acts = make('div', { id: 'tm-bar-acts' }), live = make('p', { id: 'tm-live' });
-  bar.append(text, mark, acts, live);
+  const text = make('p', { id: 'tm-bar-text' }), count = make('p', { id: 'tm-bar-count' }), mark = make('span', { id: 'tm-bar-mark' }), acts = make('div', { id: 'tm-bar-acts' }), live = make('p', { id: 'tm-live' });
+  bar.append(text, count, mark, acts, live);
   const status = make('p', { id: 'tm-status' }); // the one live region: present and in the tree from load, so its first line is read out
   status.setAttribute('role', 'status');
   document.body.append(bar, status);
@@ -56,6 +56,7 @@
   }
   new MutationObserver(holdOff).observe(bar, { attributes: true, characterData: true, childList: true, subtree: true });
   addEventListener('resize', holdOff);
+  addEventListener('resize', () => counted());
   document.addEventListener('visibilitychange', holdOff);
   document.addEventListener('fullscreenchange', holdOff);
   let away = false;
@@ -92,28 +93,48 @@
     paneBox.hidden = false;
     reload.focus();
   }
-  // preview-feedback.sh's hidden(): every C* category, Zl, Zp and its BLANK set
-  const HIDDEN = /[\p{C}\p{Zl}\p{Zp}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}\u{180B}-\u{180F}\u{115F}\u{1160}\u{3164}\u{FFA0}\u{2800}]/gu;
+  // preview-feedback.sh's hidden(): every C* category, Zl, Zp and its BLANK set; and every space but U+0020, whose runs could push a note's tail out of sight
+  const HIDDEN = /[\p{C}\p{Zl}\p{Zp}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}\u{180B}-\u{180F}\u{115F}\u{1160}\u{3164}\u{FFA0}\u{2800}]|(?! )\p{Zs}/gu;
   const escaped = (s) => s.replace(HIDDEN, (c) => '\\u{' + c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') + '}');
   const button = (label, act, primary) => make('button', { type: 'button', textContent: label, className: primary ? 'primary' : '', onclick: act });
   const url = (p) => '/' + p.replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/'); // a leading slash would make //host, another site
   let offered = null; // the page a frame asked to open with no user activation
   let held = null, next = null; // the request the bar shows; one that came while it was on its way
-  /** Draws the bar from what waits in it. */
+  let checking = false, lostFocus = null; // a load's ping not answered yet; the label of a bar button whose focus a redraw left with no enabled button
+  const asking = (p) => 'This page asked to open ' + escaped(p);
+  const lineActs = () => (live.textContent ? [button('Dismiss', (e) => { say(''); if (e.detail === 0) enter(); })] : []);
+  /** Draws the bar from what waits in it; the focus a removed button had goes to the new one of its label, else the first enabled. */
   function draw() {
+    const active = document.activeElement, had = acts.contains(active) ? active.textContent : active === document.body ? lostFocus : null;
+    lostFocus = null;
     if (held) {
       text.textContent = held.line;
       mark.textContent = held.updated ? 'Updated' : '';
       const buttons = held.closed ? [guard(button('Discard'), discard)] : [guard(button(held.why ? 'Send again' : held.label, null, true), send), guard(button('Discard'), discard)];
-      for (const one of buttons) one.disabled = held.sending;
+      for (const one of buttons) one.disabled = held.sending || checking;
       acts.replaceChildren(...buttons);
     } else {
-      text.textContent = offered === null ? '' : 'This page asked to open ' + escaped(offered);
+      text.textContent = offered === null ? '' : asking(offered);
       mark.textContent = '';
-      const offer = offered === null ? [] : [guard(button('Open', null, true), () => location.assign(url(offered))), button('Dismiss', () => { offered = null; draw(); })];
-      acts.replaceChildren(...(offer.length || !live.textContent ? offer : [button('Dismiss', (e) => { say(''); if (e.detail === 0) enter(); })]));
+      acts.replaceChildren(...(offered === null ? lineActs() : [guard(button('Open', null, true), () => location.assign(url(offered))), button('Dismiss', () => { offered = null; draw(); })]));
     }
     fit();
+    counted();
+    if (had === null) return;
+    const all = [...acts.children], to = all.find((b) => !b.disabled && b.textContent === had) || all.find((b) => !b.disabled);
+    if (to) to.focus(); else if (all.length) lostFocus = had;
+  }
+  /** A note's count under its box, and the box in the Tab order, so keys scroll it, while it overflows. */
+  function counted() {
+    const n = held ? held.count : 0, over = !!n && text.scrollHeight > text.clientHeight;
+    count.textContent = n ? '(' + n + (n === 1 ? ' character' : ' characters') + (over ? '; scroll to read all)' : ')') : '';
+    if (over) {
+      text.tabIndex = 0;
+      text.setAttribute('aria-label', 'Note text');
+    } else {
+      text.removeAttribute('tabindex');
+      text.removeAttribute('aria-label');
+    }
   }
   /** The bar's words for a held body, or null where it cannot read one. */
   function words(path, body) {
@@ -130,9 +151,9 @@
       return { kind: 'pick', line: 'Pick ' + letter + pass + (look.length ? ' with ' + look.join(' · ') : ''), label: 'Send pick' };
     }
     if (body.kind === 'note') {
-      const kept = Array.from(typeof body.text === 'string' ? body.text : '').slice(0, NOTE_MAX).join(''); // code points, as serve.py cuts
+      const kept = Array.from(typeof body.text === 'string' ? body.text : '').slice(0, NOTE_MAX); // code points, as serve.py cuts
       const on = body.variant === undefined || body.variant === null ? 'Note on this page' : 'Note on ' + letter;
-      return { kind: 'note', line: on + ': "' + escaped(kept) + '"', label: 'Send note' };
+      return { kind: 'note', line: on + ': "' + escaped(kept.join('')) + '"', label: 'Send note', count: kept.length };
     }
     return null;
   }
@@ -142,7 +163,7 @@
     try { body = JSON.parse(m.body); } catch (e) { /* not JSON: unreadable */ }
     const said = words(m.path, body);
     if (!said) return done(400, UNREAD);
-    const one = Object.assign({ path: m.path, body: body, done: done, cid: newCid(), updated: false, sending: false, closed: false, why: '' }, said);
+    const one = Object.assign({ path: m.path, body: body, done: done, cid: newCid(), doc: m.doc, updated: false, sending: false, closed: false, why: '' }, said);
     if (held && held.sending) {
       if (next) next.done(409, REPLACED);
       next = one;
@@ -157,16 +178,13 @@
     waits(one);
   }
   function waits(h) { status.textContent = h.line + ' waits: press ' + h.label + ' in the bar'; }
-  /** Ends the held request's place in the bar; the one that came while it was sent takes it. */
-  function close(h, byKey) {
-    held = null;
+  /** Ends the held request's place in the bar, said being what the status region says if the bar closes; the one that came while it was sent takes it. */
+  function close(h, byKey, said) {
+    held = next ? Object.assign(next, { updated: true }) : null;
+    next = null;
     if (h.why && live.textContent === h.why) say('');
-    if (next) {
-      held = Object.assign(next, { updated: true });
-      next = null;
-    }
     draw();
-    if (held) waits(held);
+    if (held) waits(held); else if (said) status.textContent = said;
     if (byKey && !held) enter();
   }
   async function send(e) {
@@ -193,7 +211,7 @@
     const sentence = said && typeof said.error === 'string' && said.error.length <= 200 ? said.error : r ? 'the server answered ' + r.status : '';
     if (r && r.ok) {
       h.done(r.status, said);
-      return close(h, byKey);
+      return close(h, byKey, 'Sent');
     }
     if (!r || r.status === 500) {
       h.why = 'Not sent: ' + (lostWhy || sentence);
@@ -213,12 +231,14 @@
     const h = held;
     if (!h || h.sending) return;
     if (!h.closed) h.done(409, DISCARDED);
-    close(h, !!e && e.detail === 0);
+    close(h, !!e && e.detail === 0, 'Discarded');
   }
-  /** The frame that asked is gone: what it held goes too, nothing sent and no res; one already on its way finishes first. */
-  function drop() {
-    next = null;
-    if (!held) return;
+  /** The frame's document is now d, null for none or one without the frame client: what another document holds goes, nothing sent and no res; one already on its way finishes first. */
+  function now(d) {
+    if (d !== doc) asked.clear();
+    doc = d;
+    if (next && next.doc !== d) next = null;
+    if (!held || held.doc === d) return;
     if (held.sending) {
       held.gone = true;
       return;
@@ -228,20 +248,28 @@
     say('The page changed, so the waiting ' + kind + ' was not sent');
     draw();
   }
+  const drop = () => now(null);
   /** The focus to the page, when the viewer has it and nothing of the viewer's own holds it. */
   function enter() {
     if (frame && document.hasFocus() && (document.activeElement === document.body || document.activeElement === frame)) frame.focus();
   }
-  /** Shows the bar while it holds a line or a button. */
-  function fit() { bar.hidden = !(text.textContent || live.textContent || acts.childElementCount); }
+  /** Shows the bar while it holds a line or a button; the status region is cleared as it closes. */
+  function fit() {
+    const shut = !(text.textContent || live.textContent || acts.childElementCount);
+    if (shut && !bar.hidden) status.textContent = '';
+    bar.hidden = shut;
+  }
+  /** The bar's live line, and its Dismiss when the line is all the bar holds; the same line again changes nothing, so it holds no press off. */
   function say(line) {
+    if (live.textContent === line) return;
     live.textContent = line;
     if (line) status.textContent = line;
-    if (held) fit(); else draw();
+    if (!held && offered === null && !!line !== !!acts.childElementCount) acts.replaceChildren(...lineActs());
+    fit();
   }
 
-  // the latest /_page answer; the project of the first; the iframe; its count of documents; its count of loads; the ids of the requests its document has open
-  let at = null, project = null, frame = null, instance = 0, loads = 0;
+  // the latest /_page answer; the project of the first; the iframe; the name of its document; its count of readies; the pings sent and the last one's 500 ms; the ids of the requests its document has open
+  let at = null, project = null, frame = null, doc = null, readies = 0, pinged = 0, unchecked = 0;
   const asked = new Set();
 
   const coded = (s) => s.replace(/[%:]/g, encodeURIComponent);
@@ -290,9 +318,10 @@
     document.body.prepend(frame);
     frame.getBoundingClientRect(); // laid out first, so the page's first script sees the window's size
     frame.src = at.src + location.hash;
-    frame.addEventListener('load', loaded); // after insertion, which fires a load of about:blank at once
-    instance = loads = 0;
-    asked.clear();
+    frame.addEventListener('load', loaded); // after insertion, which fires a load of about:blank at once in Chrome
+    readies = 0;
+    checking = false;
+    clearTimeout(unchecked);
     if (live.textContent === FULL) say('');
   }
   function tell(t, data) { if (frame) frame.contentWindow.postMessage(Object.assign({ tm: 1, t: t }, data), '*'); } // a null origin takes no other target
@@ -303,12 +332,12 @@
     if (at.icon) document.head.append(make('link', { rel: 'icon', href: at.icon }));
   }
 
-  /** What answers request id of the frame's current document: nothing once another document, or another frame, is there. */
-  function answerer(id) {
-    const of = { frame: frame, instance: instance };
+  /** What answers request m of the frame's current document: nothing once another document, or another frame, is there. */
+  function answerer(m) {
+    const of = { frame: frame, doc: m.doc }, id = m.id;
     asked.add(id);
     return (status, body) => {
-      if (of.frame !== frame || of.instance !== instance) return;
+      if (of.frame !== frame || of.doc !== doc) return;
       asked.delete(id);
       tell('res', { id: id, status: status, body: body });
     };
@@ -327,45 +356,58 @@
       done(0, null); // no answer in 10 s or none at all: the frame rejects as a failed fetch
     }
   }
-  function anew() {
-    drop();
-    instance++;
-    asked.clear();
-  }
-  /** Every load after an iframe's first is another document than the one build() asked for, with the frame client or without. */
+  /** Each load of the frame, with the frame client or without: Send waits until the document there names itself by its pong or its ready, or 500 ms pass. */
   function loaded(e) {
-    if (e.target === frame && ++loads > 1) drop();
+    if (e.target !== frame) return;
+    checking = true;
+    tell('ping', { n: ++pinged });
+    clearTimeout(unchecked);
+    unchecked = setTimeout(known, 500, null);
+    if (held) draw();
   }
+  /** The document in the frame is d, null for one without the frame client. */
+  function known(d) {
+    const was = checking;
+    clearTimeout(unchecked);
+    checking = false;
+    now(d);
+    if (held && was) draw();
+  }
+  function pong(m) { if (checking && m.n === pinged) known(m.doc); }
   function ready(m) {
-    anew();
+    known(m.doc);
+    readies++;
     tell('hello', {});
     if (streamOpen) tell('events', { open: true });
     if (m.page !== page) return follow(m.page);
-    if (instance === 1) enter();
+    if (readies === 1) enter();
   }
   /** A page the frame went to on its own: the viewer goes too only on the user's activation, else frames its own page again and offers the other. */
   function follow(other) {
     if (navigator.userActivation && navigator.userActivation.isActive) return location.assign(url(other));
     offered = other;
     draw();
+    status.textContent = asking(other);
     show();
   }
   function req(m) {
-    if (asked.has(m.id)) return;
-    const done = answerer(m.id);
+    if (m.doc !== doc || asked.has(m.id)) return; // a document no longer in the frame: no res
+    const done = answerer(m);
     if (m.method === 'GET' ? !GETS.includes(m.path) : !POSTS.includes(m.path)) return done(405, { error: 'method not allowed' });
     if (m.method === 'GET') read(m, done); else hold(m, done);
   }
 
   const isId = (n) => Number.isInteger(n) && n >= 1 && n <= 2147483647;
+  const isDoc = (d) => typeof d === 'string' && /^[0-9a-f]{16}$/.test(d);
   const isItem = (i) => Array.isArray(i) && i.length === 2 && typeof i[0] === 'string' && i[0].length <= 256 && (i[1] === null || typeof i[1] === 'string');
   const SHAPES = new Map([
-    ['ready', [(m) => typeof m.page === 'string' && m.page.length <= 256, ready]],
+    ['ready', [(m) => typeof m.page === 'string' && m.page.length <= 256 && isDoc(m.doc), ready]],
+    ['pong', [(m) => isId(m.n) && isDoc(m.doc), pong]],
     ['store', [(m) => (m.area === 'local' || m.area === 'session') && (!('clear' in m) || m.clear === true) && Array.isArray(m.items) && m.items.every(isItem), keep]],
     ['req', [(m) => isId(m.id) && (m.method === 'GET' || m.method === 'POST') && ROUTES.includes(m.path) && typeof m.query === 'string' && m.query.length <= 2048
-      && (m.body === null || typeof m.body === 'string' && new TextEncoder().encode(m.body).length <= 8192), req]],
+      && (m.body === null || typeof m.body === 'string' && new TextEncoder().encode(m.body).length <= 8192) && isDoc(m.doc), req]],
   ]);
-  const paced = { store: [], other: [] };
+  const paced = { store: [], ready: [], other: [] };
   /** Room for one more message of this kind in the last second, at most most of them. */
   function spare(kind, most) {
     const now = performance.now(), times = paced[kind];
@@ -374,16 +416,17 @@
     times.push(now);
     return true;
   }
-  /** A request the viewer will not act on still gets its answer, so the page's fetch settles. */
+  /** A request the viewer will not act on still gets its answer, so the page's fetch settles, unless it names a document no longer in the frame. */
   function refuse(m, status, why) {
-    if (m.t === 'req' && isId(m.id) && !asked.has(m.id)) tell('res', { id: m.id, status: status, body: { error: why } });
+    if (m.t === 'req' && isId(m.id) && !(isDoc(m.doc) && m.doc !== doc) && !asked.has(m.id)) tell('res', { id: m.id, status: status, body: { error: why } });
   }
   addEventListener('message', (e) => {
     const m = e.data;
     if (!frame || e.source !== frame.contentWindow || !m || m.tm !== 1) return;
     const [fits, act] = SHAPES.get(m.t) || [];
     if (!fits || !fits(m)) return refuse(m, 400, UNREAD.error);
-    if (!(m.t === 'store' ? spare('store', 20) : spare('other', 50))) return refuse(m, 429, 'too many requests');
+    // a ready, one a document, keeps its own count, so a page's reads cannot keep its next document from being followed; a pong answers one ping a load
+    if (m.t !== 'pong' && !(m.t === 'store' ? spare('store', 20) : spare(m.t === 'ready' ? 'ready' : 'other', 50))) return refuse(m, 429, 'too many requests');
     act(m);
   });
 

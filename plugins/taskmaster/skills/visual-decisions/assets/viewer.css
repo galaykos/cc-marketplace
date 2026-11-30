@@ -1,4 +1,4 @@
-/* viewer.css — serve.py's /_viewer.css: the page's frame fills the window, under the bar of what waits for the user, over its bottom edge, full width, 44 px or taller and at most half the window, scrolling, its line's spaces kept; a status line over its top edge; a status region seen by assistive technology alone; a pane in its place; in the palette design-kit's viewer uses, light only.
+/* viewer.css — serve.py's /_viewer.css: the page's frame fills the window, under the bar of what waits for the user, over its bottom edge, full width, 44 px or taller and at most half the window, scrolling, its line's spaces kept and a note's count on a line under it; a status line over its top edge; a status region seen by assistive technology alone; a pane in its place; in the palette design-kit's viewer uses, light only.
    Misses: no rules for print or forced colours; a page whose own controls sit under the bar, 44 px to half the window, is covered while it shows.
    Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/skills/visual-decisions/assets/viewer.css */
 :root { color-scheme: light; --ink: #1b1b1a; --soft: #55534d; --paper: #fff; --surface: #f1f0eb; --line: #c9c8c2; --edge: #8c8a82; --accent: #1a56db; --warn-ink: #854d0e; --warn: #fef9c3; --warn-edge: #fde047; --err: #b91c1c; }
@@ -10,10 +10,11 @@ body { font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: v
 #tm-frame { position: fixed; inset: 0; display: block; width: 100%; height: 100%; border: 0; color-scheme: light dark; background: Canvas; }
 #tm-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; max-block-size: 50vh; max-block-size: 50dvh; overflow-y: auto; padding: 6px 12px; border-top: 1px solid var(--line); background: var(--surface); overflow-wrap: anywhere; }
 #tm-bar p { margin: 0; }
-/* 3.5rem: the button row wrapped under a long note stays inside the bar's half of the window */
-#tm-bar-text { flex: 1 1 20rem; white-space: pre-wrap; max-block-size: calc(50vh - 3.5rem); max-block-size: calc(50dvh - 3.5rem); overflow-y: auto; }
+/* 5.25rem: the count line and the button row under a long note stay inside the bar's half of the window */
+#tm-bar-text { flex: 1 1 20rem; white-space: pre-wrap; max-block-size: calc(50vh - 5.25rem); max-block-size: calc(50dvh - 5.25rem); overflow-y: auto; }
+#tm-bar-count { flex: 1 0 100%; color: var(--soft); }
 #tm-bar-acts { display: flex; flex-wrap: wrap; gap: 8px; }
-#tm-bar-text:empty, #tm-bar-mark:empty, #tm-bar-acts:empty { display: none; }
+#tm-bar-text:empty, #tm-bar-count:empty, #tm-bar-mark:empty, #tm-bar-acts:empty, #tm-live:empty { display: none; }
 #tm-bar-mark { padding: 1px 8px; border: 1px solid var(--warn-edge); border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--warn-ink); background: var(--warn); }
 #tm-live { flex: 1 0 100%; color: var(--soft); }
 #tm-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

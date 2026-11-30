@@ -140,6 +140,8 @@ places = [  # (case, page, the bytes the client must follow)
     ("a comment ended by --!> before the doctype: after the doctype", b"<!-- gen --!> <!doctype html><html><head>", b"<!-- gen --!> <!doctype html>"),
     ("an empty comment a browser ends early before the doctype: after the doctype", b"<!--> <!doctype html><head>", b"<!--> <!doctype html>"),
     ("a doctype inside a script is no doctype: byte 0", b"<script>'<!doctype html>'</script><head>", b""),
+    ("a bogus comment before the doctype: after the doctype", b"<!x><!doctype html><html><head>", b"<!x><!doctype html>"),
+    ("a bogus comment of </ and no letter before the doctype: after the doctype", b"</1> <!doctype html><head>", b"</1> <!doctype html>"),
 ]
 eq("the client lands after the first real head, else after html, else after the doctype, else at byte 0",
    [(case, iso.inject(page, b"CLIENT")) for case, page, before in places if iso.inject(page, b"CLIENT") != before + TAG + page[len(before):]], [])

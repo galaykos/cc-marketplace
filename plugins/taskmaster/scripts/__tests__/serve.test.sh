@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives skills/visual-decisions/assets/serve.py over real HTTP on free ports with temp docroots: static files, the landing and gallery, dot paths and listings (404), /events, /_versions.json, /_restore and its rejects (and its rename), /_feedback (rows, letters A to F, pass and look, an unread pick repeated: once, also when two arrive behind a held lock, yet stored on the next pass, after another pick or once closed; clamps, a pick without text, lone surrogates, the 2 MiB cap, rejects, the per-page read and its server version, LAN), the isolation: the viewer document and /_viewer.js and /_viewer.css from serve.py's folder, a folder's index.html or index.htm answering the viewer, a page asked under another spelling (404), content URLs signed per start (a wrong, malformed, old or other page's token 404, a relative page 303, the LAN gate passed for its own page only), a missing frame.js (500) or viewer file (404), the 303s of ?static=1 and of Sec-Fetch-Dest iframe and document, the client's injection through serve.py's module, the policies and common headers byte for byte on every kind of answer, /_page, its 403s and its writable, one page rule (control characters, a leading slash) on the viewer route, /_page and /_checks, sandboxed gallery thumbnails, the Host rule on GET, HEAD, POST and /events, cross-site Fetch Metadata and a foreign Origin, a symlink out, Service-Worker: script, a cid among the last 50 rows and another project's post, the Host/Origin guard, the stream cap, the LAN key's grant page and cookie and the LAN time limit, the key file (symlink, not UTF-8), 403s and the idle clock.
+# Drives skills/visual-decisions/assets/serve.py over real HTTP on free ports with temp docroots: static files, the landing and gallery, dot paths and listings (404), /events, /_versions.json, /_restore and its rejects (and its rename), /_feedback (rows, letters A to F, pass and look, an unread pick repeated: once, also when two arrive behind a held lock, yet stored on the next pass, after another pick or once closed; clamps, a pick without text, lone surrogates, the 2 MiB cap, rejects, the per-page read and its server version, LAN), the isolation: the viewer document and /_viewer.js and /_viewer.css from serve.py's folder, a folder's index.html or index.htm answering the viewer, a page asked under another spelling (404), content URLs signed per start (a wrong, malformed, old or other page's token 404, a relative page 303, the LAN gate passed for its own page only), a missing frame.js (500) or viewer file (404), the 303s of ?static=1 and of Sec-Fetch-Dest iframe and document, the client's injection through serve.py's module, the policies and common headers byte for byte on every kind of answer, /_page, its 403s and its writable, one page rule (control characters, a leading slash) on the viewer route, /_page, /_checks and GET /_feedback (its 404 still naming the server version), sandboxed gallery thumbnails, the Host rule on GET, HEAD, POST and /events, cross-site Fetch Metadata and a foreign Origin, a symlink out, Service-Worker: script, a cid among the last 50 rows and another project's post, the Host/Origin guard, the stream cap, the LAN key's grant page and cookie and the LAN time limit, the key file (symlink, not UTF-8), 403s and the idle clock.
 # Misses: anything only a browser does (the viewer, the frame client and the shell run in viewer.test.sh, shell-controls.test.sh and attack.test.sh); IPv6 peers; a hard link out of the docroot.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/serve.test.sh
 set -u
@@ -322,8 +322,8 @@ eq("the icon is null unless the first icon link is a data: URL of at most 8192 c
 eq("/_page answers a same-origin request or one with no Sec-Fetch-Site, and 403 to none, same-site and cross-site",
    {str(site): info("current.html", {} if site is None else {"Sec-Fetch-Site": site})[0] for site in (None, "same-origin", "none", "same-site", "cross-site")},
    {"None": 200, "same-origin": 200, "none": 403, "same-site": 403, "cross-site": 403})
-eq("/_page is 404 for a name that is not a page",
-   [p for p in ("nope.html", "sub/asset.txt", ".private.html", "", "/current.html", "withindex/", "../current.html", "iso") if info(p)[0] != 404], [])
+NOT_PAGES = ("nope.html", "sub/asset.txt", ".private.html", "", "/current.html", "withindex/", "../current.html", "iso")
+eq("/_page is 404 for a name that is not a page", [p for p in NOT_PAGES if info(p)[0] != 404], [])
 local_hosts = {"a LAN address": "192.168.1.5:%d" % port, "a loopback alias": "127.0.0.2:%d" % port, "localhost": "localhost:%d" % port}
 eq("/_page tells this machine it may send only under a local Host, as the POST routes take one",
    {k: info("current.html", host=h)[1].get("writable") for k, h in local_hosts.items()}, {"a LAN address": False, "a loopback alias": False, "localhost": True})
@@ -333,6 +333,13 @@ eq("a page name holding a control character is 404 to the viewer route, /_page a
    {p: (404, 404, 404) for p in controls})
 eq("a page asked with a leading slash answers alike on /_page and /_checks: no such page",
    (info("/current.html")[0], req(port, "GET", "/_checks?page=" + quote("/current.html", safe=""))[0]), (404, 404))
+
+
+def rows_of(page):
+    s, _, b = req(port, "GET", "/_feedback?page=" + quote(page, safe=""))
+    return s, json.loads(b).get("server")
+eq("GET /_feedback names its page by the rule of /_page and /_checks: 404 for a name that is not a page, the server version still in its body (review fix N8)",
+   {p: rows_of(p) for p in ("current.html",) + NOT_PAGES + controls}, dict([("current.html", (200, serve.SERVER_VERSION))] + [(p, (404, serve.SERVER_VERSION)) for p in NOT_PAGES + controls]))
 s, _, b = req(port, "GET", "/gallery/")
 text = b.decode("utf-8", "replace")
 thumb = re.search(r'<iframe sandbox="allow-scripts" src="(' + SEG + r'/gallery/2026-01-01-one\.html)"', text)
@@ -550,7 +557,7 @@ eq("a restore naming another project answers 409 and copies nothing; this projec
 eq("a restore body that is not a JSON object with a name is 400, never a dropped connection",
    [post("/_restore", b)[0] for b in (b"[1]", b'"name"', b"7", b"[" * 3000, b"{}")], [400] * 5)
 s, _, b = req(port, "GET", "/_feedback?page=")
-eq("the server reports version 3", (s, json.loads(b).get("server")), (200, 3))
+eq("the server reports version 3, in the 404 of the read with no page that preview.sh makes", (s, json.loads(b).get("server")), (404, 3))
 PY
 )"; rc=$?; tally "isolation: cid and project" "$rc" "$out"
 else bad "cid server" "did not start: $(cat "$T/log.$cid_port")"; fi
@@ -776,9 +783,7 @@ EOF
 # preview.sh reads a server that gives no number as 1, so a server that gives one starts at 2
 server_number="$(python3 -c 'import json,sys;print(repr(json.load(open(sys.argv[1])).get("server")))' "$T/resp" 2>&1 | tail -n 1)"
 case "$server_number" in '' | 0 | 1 | *[!0-9]*) bad "feedback GET carries the server version" "want an integer of 2 or more beside the rows, got $server_number" ;; *) ok ;; esac
-expect "feedback rows, leading slash" 200 "$base/_feedback?page=%2Fother.html"
-python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));assert [r["text"] for r in d["rows"]]==["elsewhere"],d' "$T/resp" 2>/dev/null \
-  && ok || bad "feedback GET filter" "$(cat "$T/resp")"
+expect "feedback rows, leading slash: no such page" 404 "$base/_feedback?page=%2Fother.html"
 expect "feedback GET foreign Host" 403 -H 'Host: attacker.example' "$base/_feedback?page=current.html"
 expect "feedback GET foreign Origin" 403 -H 'Origin: http://attacker.example' "$base/_feedback?page=current.html"
 # a pick stores no text and no anchor: the page never shows them, and wait would hand them to the agent
@@ -1023,7 +1028,7 @@ if start "$D4" "$p" --lan; then
   [ "$got" = 403 ] && ok || bad "LAN: restore with a foreign Host" "want 403, got $got"
   got="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -X POST -H 'X-Preview-Feedback: 1' -H 'Expect:' --data '{"kind":"pick","variant":"A"}' "$lbase/_feedback")"
   [ "$got" = 200 ] && ok || bad "LAN: loopback feedback" "want 200, got $got"
-  expect "LAN: loopback feedback read" 200 "$lbase/_feedback?page="
+  expect "LAN: loopback feedback read" 200 "$lbase/_feedback?page=current.html"
 
   ip="$(python3 -c 'import socket
 s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)

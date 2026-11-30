@@ -694,15 +694,18 @@ def build_handler(state):
             return peer_is_loopback(self.client_address[0]) and self.host_and_origin_local()
 
         def serve_feedback(self):
-            """The feedback rows for ?page=, as data, for the shell's status list; SERVER_VERSION for preview.sh."""
+            """The feedback rows for ?page=, a page by the rule /_page and /_checks follow, as data, for the shell's status list; SERVER_VERSION for preview.sh, which asks with no page, so its 404 carries it too."""
             if self.cross_site():
                 return
             if not self.is_loopback_local():
                 self.send_error(403, "Forbidden (feedback is loopback-only)")
                 return
             query = self.path.partition("?")[2]
-            page = page_key(next((v for k, v in parse_qsl(query, keep_blank_values=True) if k == "page"), ""))
-            self._send_json({"rows": [r for r in read_feedback(state.docroot) if r.get("page") == page], "server": SERVER_VERSION})
+            found = check_page(state.docroot, next((v for k, v in parse_qsl(query, keep_blank_values=True) if k == "page"), ""))
+            if not found:
+                self._send_json({"error": "no such page in the docroot", "server": SERVER_VERSION}, 404)
+                return
+            self._send_json({"rows": [r for r in read_feedback(state.docroot) if r.get("page") == found[0]], "server": SERVER_VERSION})
 
         def handle_feedback(self):
             """Append one pick or note row to .feedback.jsonl; the guards are /_restore's, the header its own."""
