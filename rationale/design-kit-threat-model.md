@@ -1,23 +1,24 @@
 # design-kit's preview server: threat model
 
-For design-kit 0.21.0. Written on 2026-11-25 for 0.20.2, revised twice that day after reviews and twice
-on 2026-11-26; walked for 0.21.0's update loop, versions and gallery before they were built, and
-again against the shipped code on 2026-11-28, for the people who install the plugin and for whoever
-changes it next. It says who may attack, where the boundaries are, what is isolated, what is not,
-and what you can do about each thing that is not.
+For design-kit 0.21.1. Written on 2026-11-25 for 0.20.2, revised twice that day after reviews and
+twice on 2026-11-26; walked for 0.21.0's update loop, versions and gallery before they were built, and
+again against the shipped code on 2026-11-28, and for `dk export` on 2026-11-30, for the people who
+install the plugin and for whoever changes it next. It says who may attack, where the boundaries are,
+what is isolated, what is not, and what you can do about each thing that is not.
 
 **Standing of this file: recorded.** `dk.test.sh` fails when a row below goes missing, has no single
 disposition or standing, or names a harness that is not there. No script checks that a sentence is
 true. Each row has a standing of its own: **gate** (a script fails the build; the harness named is in
 `plugins/design-kit/scripts/__tests__/`), **agent-graded**, **recorded**, or **unenforceable**.
-`attack.test.sh`, `viewer.test.sh`, `frame.test.sh` and the browser halves of `check.test.sh` and
-`dk.test.sh` drive a Chromium-family browser; with none they say so and pass, unless
-`DESIGN_KIT_REQUIRE_BROWSER=1`.
+`attack.test.sh`, `viewer.test.sh`, `frame.test.sh`, `page-export.test.sh` and the browser halves of
+`check.test.sh`, `dk.test.sh`, `deck-export.test.sh` and `board-export.test.sh` drive a
+Chromium-family browser; with none they say so and pass, unless `DESIGN_KIT_REQUIRE_BROWSER=1`.
 
 **Who accepted what.** *accept, owner*: the marketplace's owner accepted it, on 2026-11-24 when the
 design was approved or when it was found, or on 2026-11-25, from the list of what was found while
-0.20.0 was built and reviewed, or on 2026-11-26 for what the keyboard stop leaves, a page that focuses on hover and a page's own `scrollY`, or on 2026-11-27 for the red-team resolutions of 0.21.0. *accept, run*: it was found later or widens what was accepted; the
-release ships with it, and it is **open**.
+0.20.0 was built and reviewed, or on 2026-11-26 for what the keyboard stop leaves, a page that focuses on hover and a page's own `scrollY`, or on 2026-11-27 for the red-team resolutions of 0.21.0. *accept, run*: it was found later or widens what was accepted,
+or it was taken under the owner's grant of 2026-11-29 ("take recommended") with no answer for the row itself, as `dk export`'s
+residuals were on 2026-11-30; the release ships with it, and it is **open** to the owner's veto.
 
 ## What is protected
 
@@ -58,8 +59,8 @@ another website, a phone --HTTP--> server
 - **LAN → server**: another device's requests.
 - **docroot → server**: the files and links the server opens.
 - **disk → session**: rows and names that `dk` and the hook read back.
-- **raw page → machine**: a page opened with no viewer (`?static=1`, `dk check`, `dk notes --shot`).
-- **file page → machine**: a page opened from a file or from somewhere else (`dk export`, a shared copy).
+- **raw page → machine**: a page opened with no viewer (`?static=1`, `dk check`, `dk notes --shot`, `dk export`).
+- **file page → machine**: a page opened from a file or from somewhere else (a shared copy).
 - **old page → control origin**: what a page of 0.19.3 or earlier left in your browser.
 - **our own parts**: the viewer, the launcher, `dk` and the server between themselves. No attacker,
   but what you send can be lost or doubled.
@@ -100,6 +101,7 @@ In the order of what they would cost you.
 | A board file name, up to 128 characters of prose, reads as words of the plugin in the summary or the fixed prompt. | disk → session | mitigate | gate: picks.test.sh, dk.test.sh, serve.test.sh (one quoted ASCII JSON string). Its words still reach the session, in the quotes: that it treats them as a name is agent-graded. |
 | A name planted on disk (system stamp, board, scratch, artifact, deck, preview address, LAN key) imitates a status step of `dk status`, or a line of another verb. | disk → session | mitigate | gate: dk.test.sh (each is one ASCII JSON string; so are an address not of the launcher's form, `http://<IPv4>:<port>/`, a host name included, in `dk status`, `dk serve` and the launcher's own line, and a LAN key not of the server's form, in `dk serve --lan`). An address of that form that names another machine prints as it stands. |
 | A page being checked or shot reaches the network, saves a download or answers for the check. | raw page → machine | mitigate | gate: check.test.sh (refused loads, downloads, WebRTC, a page that replaces `Math.max`, a previous version that reaches no service of this machine), dk.test.sh (a download, a page that answers for the DOM). What it can still reach is below. |
+| A page being exported to PDF or PNG reads this machine's files or reaches the network, as `dk export` let it up to 0.21.0. | raw page → machine | mitigate | gate: page-export.test.sh (the launch keeps the sandbox, a throwaway profile and the no-network flags; a page inside the folder goes through the folder's running server, left running, or through a private one, stopped after; a page outside it, or one its server never serves, through a throwaway copy on a private server, both gone after success, failure and SIGTERM; a page that navigates itself to a loopback port reaches it 0 times and writes nothing), deck-export.test.sh and board-export.test.sh (a `file://` frame and a fetch to another loopback port reach nothing, where 0.21.0's export drew the frame and reached the listener, run once and recorded). |
 | Posts fill the disk, one send is recorded twice, or a send lands in another project that took the address. | our own parts | mitigate | gate: serve.test.sh (body limits, 2 MiB a file and then 507, one row a send, 409 to a post naming another project), viewer.test.sh (every write names its project; on another project's server nothing is recorded and the strip says so). |
 | Another website, a page, or a LAN device without the key reads the versions list (`/_versions.json`), or the list gives away a path on this machine. | web → loopback | mitigate | gate: serve.test.sh (each entry is a version, a date, a size and whether a source copy exists, never a path; 400 for a page that is not `artifacts/<slug>.html` or a `before` that is not a positive integer, 404 for no such artifact; 403 to a cross-site fetch, a foreign `Origin` and a LAN peer without the key; reading writes nothing), attack.test.sh (a page's fetch, XHR or frame of it comes back without the secret). |
 | A version's address (`?v=N`, its `/_c/` segment) opens another page's version, a version it was not signed for, a ledger or a dot path, or runs under a policy other than its page's. | docroot → server | mitigate | gate: serve.test.sh (`?v=N` is the page's viewer address, its frame that version under the page's policy; a version segment opens its own page and version alone, and a symlinked version file is none; opened as a document it is sent to its version view; a missing N says so and runs no script; a `v` that is not a version number is 400; dot paths and ledgers are 404 under a version segment too), attack.test.sh (a page reads no version by its address, no ledger and no stored version file, nor another page's version under a forged token). |
@@ -125,7 +127,7 @@ What is left open, and what you can do about it.
 
 | What is left | Boundary | Disposition | What you can do | Standing |
 |---|---|---|---|---|
-| `dk export` runs a page's script from a file with no browser sandbox and an open network. | file page → machine | accept, owner | Export only a page whose script you trust, or print it from the viewer (P in a deck, Ctrl+P) and save as PDF. | recorded: both export scripts pass `--no-sandbox`; a later milestone. |
+| `dk export` still runs a page's script. Every request but the page's own (its static content URL and files under that URL's segment) fails before it leaves, a navigation included, so the page reaches 127.0.0.1 by preconnect and by TURN alone, connections no request carries, and an export that navigated away writes nothing. As root or with `DESIGN_KIT_BROWSER_NO_SANDBOX=1` the browser's sandbox is off. A file outside the folder, or one its server never serves, exports from a throwaway copy without the files beside it, and a deck or board at `decks/x.html` or `boards/x.html` loads no server file, so a relative image beside it drops out. A host you allowed in `.allow.json` is not loaded. The private server an export runs, for a throwaway copy or when the folder's server is not running, is listed in `servers.json` until it stops, so another project's gallery on this machine lists it meanwhile. A run killed with SIGKILL leaves its throwaway folder, its private server (which ends at its idle limit), the hidden `.part` file beside the output and its `dk-check-*` browser profile. The PPTX export's download of pptxgenjs is a network step you consent to. | raw page → machine | accept, run | Export only a page whose script you trust while a service of yours listens on 127.0.0.1, as yourself, without the variable; keep a page's images inline, as the builders do; after a killed export, delete the `dk-export-*` and `dk-check-*` folders in your temp folder and the `.part` file, and end its `serve.py`; agree to the pptxgenjs download only when you want the PPTX. | recorded: taken under the owner's 2026-11-29 grant; open to veto (the export sandbox's red-team, amendment 16, and its review on 2026-11-30). That the sandbox-off line is printed, that a throwaway folder and server go after an export, and that an export's navigation to a loopback port makes 0 connections and writes nothing, are gates (page-export.test.sh). Its profile turns Chrome's network prediction off; whether that stops every preconnect is not settled (a `<link rel=preconnect>` to a loopback port connected in 1 of 3 runs without it and 0 of 3 with it, 2026-11-30). |
 | A service worker left by a page up to 0.19.3 can answer navigations and fake the viewer. | old page → control origin | accept, owner | After the update, clear site data for the preview address once, at each address and port you used; knobs and page data saved there go with it. | recorded: new ones are refused and found ones removed (see above), but one that answers the viewer's own address runs first. |
 | An approved host receives whatever the page writes into a request's address, and the approval outlives a rewrite of the page. | frame → network | accept, owner | Allow a host only for a page whose script you trust; press Remove in Network after a rewrite. | unenforceable: a server cannot tell data from a file name. That an approval covers files only, for one page, is a gate (attack.test.sh, viewer.test.sh). |
 | A host name you allow may resolve to a private address, one on your own network included. | frame → network | accept, owner | Allow names you know. | recorded: only the name is checked (isolate.py). |
@@ -188,7 +190,7 @@ What is left open, and what you can do about it.
 - **Denial of service**: floods, endless loops, dialogs, full files, a full browser store, a snapshot
   hook that never returns.
 - **Elevation of privilege**: a press stolen for a consent button; a file opened on the control origin;
-  an export with no sandbox.
+  an export run as root or with `DESIGN_KIT_BROWSER_NO_SANDBOX=1`, whose browser has no sandbox.
 
 ## Not probed
 

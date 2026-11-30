@@ -431,6 +431,53 @@ The payload is the host's PostToolUse shape (`session_id`, `transcript_path`, `c
 
 Case (f) runs the real writer, `versions.py restore`, so the field names of writer and reader cannot drift apart. Case (c) needs a non-root user: root writes into a folder of mode 555. Case (g) proves registration, which the host alone exercises.
 
+## plugins/design-kit/scripts/__tests__/export-lib.sh
+
+Added in design-kit 0.21.1 (review fix G1-8, 2026-11-30) so the three export harnesses and dk.test.sh share one copy of the stand-in browser, its launch check, the 90 s listener, the PDF page reader and the leftover and port-8123 probes. The no-network flag list is read from render-check.py rather than copied, so a flag added there needs no harness edit. Its limit: the 8123 probe sees only a process whose arguments name the harness's own temp folder, so a preview another tool starts meanwhile cannot fail a run.
+
+## plugins/design-kit/scripts/__tests__/page-export.test.sh
+
+### 0.21.1, 2026-11-30
+
+Stand-in browsers need no browser: `export-lib.sh`'s `stand_in`, which logs its arguments, says a line on stderr (Chrome's sandbox error unless given another) and exits 1 (the launch, the sandbox line only on that error, another line passed on with "exited before answering", `DESIGN_KIT_BROWSER_NO_SANDBOX=1`); `mute`, which never answers, beside `deaf.py`, a server that ignores SIGTERM (the time limit, and a cleanup that ends both within 12 s); `twice`, which sends SIGTERM twice while the run closes and reads the private server's port (the cleanup, and a port that is neither 8123 nor one of 8124 to 8139); and an in-process stand-in for `render()`'s refusals (a first URL that is not the static content URL, a 404 document). Limits are lowered in-process (`m.check.TOTAL_S` to 2 and 6, `m.check.LOAD_S` to 1), never waited out. The inside cases use `DESIGN_KIT_DIR`, and a free `DESIGN_KIT_PORT` for the server `preview.sh` starts. Teeth: with `stay()`'s navigation check removed in a scratch copy, the navigate-away case failed ("FAIL: a page that navigates away: rc=0"), run on 2026-11-30 in Google Chrome 158.0.8127.36. After the review's request fence, the same removal fails the case that replaced it ("FAIL: a page that navigates itself to a loopback port answering 204: rc=0, 0 connections"), and with the fence's `Fetch.enable` removed instead it fails with "rc=4, 1 connections", both run on 2026-11-30 in Google Chrome 158.0.8127.36.
+
+## plugins/design-kit/scripts/__tests__/deck-export.test.sh
+
+Moved verbatim on 2026-11-30, with only each line's `# ` leader removed; the file keeps a three-line header.
+
+### Header (0.21.0)
+
+```text
+Drives deck-export.sh: usage exit 2; --pdf with no browser exits 3 and names
+what to install; --pdf with a browser on this machine writes a real PDF (skipped
+with a note when none is found); --pptx without pptxgenjs and without consent
+exits 3 naming the variable; --pptx with DESIGN_KIT_TEST_NETWORK=1 installs and
+writes a PPTX whose slide count matches the deck (opt-in: it downloads).
+```
+
+### 0.21.1, 2026-11-30
+
+Parity and the control arm, as line 2 of the header records them: the fixture prints 3 pages of 960 x 540 pt, 0.21.0's print measured on 2026-11-30 in Google Chrome 158.0.8127.36; 0.21.0's print of the probe deck drew the frame, 4 magenta fills where the deck's own block alone gives 2, and reached the listener, 1 connection, run once on 2026-11-30 in Google Chrome 158.0.8127.36. The control arm is run once and recorded here, not on every run (the export-sandbox spec's decision 6). The inner run with no browser under `DESIGN_KIT_REQUIRE_BROWSER=1` (`DESIGN_KIT_BROWSER=/nonexistent` and a temp `HOME`; the override returns before any search, so `PATH` stays whole) is its criterion-8 check: the harness fails rather than skips.
+
+- **The probe's block.** The probe deck first drew only the frame, and the harness asserted 0 magenta fills, which a reader that reads nothing also gives. A magenta block on the last slide, another page and so another content stream, now prints alone as `block.pdf`, and the probe must give exactly that count: a scratch copy whose reader counts nothing failed ("0 magenta fills where its own block alone gives 0"), and 0.21.0's print gives 4 where the block gives 2. The count is taken from that export, not written in, since it is how many times Chrome's PDF writer sets the colour, not a property of the export.
+- **The listener** runs 90 s, writes its count by rename, and is checked alive before the count is read (`export-lib.sh`'s `listen`, which the board and page harnesses share); the stand-in browser's case checks exit 4, an earlier PDF kept, and that no folder or server is left. `--help` prints the script's header lines, checked for the synopsis and the exit-3 sentence.
+
+## plugins/design-kit/scripts/__tests__/board-export.test.sh
+
+Moved verbatim on 2026-11-30, with only each line's `# ` leader removed; the file keeps a three-line header.
+
+### Header (0.21.0)
+
+```text
+Drives board-export.sh: no browser → install hint and exit 3; missing meta tags →
+exit 2; with a browser on this machine, one artboard exports to a real PNG and
+--pdf writes a PDF. The browser half is skipped with a message when none exists.
+```
+
+### 0.21.1, 2026-11-30
+
+Parity and the control arm, as line 2 of the header records them: artboard 2 alone is a 375 x 812 PNG and the board prints 2 pages of 612 x 792 pt, 0.21.0's sizes measured on 2026-11-30 in Google Chrome 158.0.8127.36; 0.21.0's capture of the probe artboard, before its 50 x 40 block was added, showed the frame, 120000 of 120000 pixels magenta, and reached the listener, 1 connection, run once on 2026-11-30 in Google Chrome 158.0.8127.36. While the work was planned, a virtual-time budget set after the load event gave artboard PNGs byte-identical to 0.21.0's (relayed from the planning run, not rerun). The control arm is run once and recorded here, not on every run (the export-sandbox spec's decision 6). The inner run with no browser under `DESIGN_KIT_REQUIRE_BROWSER=1` (`DESIGN_KIT_BROWSER=/nonexistent` and a temp `HOME`) is its criterion-8 check. The probe's listener runs 90 s, writes its count by rename and is checked alive before the count is read, as the deck harness's is. `--help` and the missing-board error are checked for the synopsis and the exit-3 sentence of the header lines `--help` prints.
+
 ## plugins/design-kit/scripts/snapshot.sh
 
 Moved verbatim on 2026-10-28. The header is what `--help` prints (`usage` echoes line 2 down to `set -euo pipefail`), so it keeps its usage text and loses only the history: the two paragraphs below are as they stood, and the file keeps them minus the session finding, the measurement date and the scattered-dir story. The pointer sits after `set -euo pipefail`, out of the help. The `#` lines inside the python heredocs are code and stay.
@@ -1033,6 +1080,23 @@ With the dark accent gone, the ring of a frame reached by Tab was `#1a56db` alon
 - Cases in `dk.test.sh`'s browser half: a page that calls `location.replace` before a body of 400,000 characters has loaded, and one whose script blocks for 3 s under a wait lowered to 1 s; neither leaves a PNG. A page named `a #1?.html` is shot with its outline, not as the page its cut name would be: the name was quoted already, the case was missing. The stand-in browser of the time-limit cases answers `Page.getFrameTree` with the navigation's `loaderId`.
 - The review's finding at line 124 of 2d1af233 left no text to act on; nothing changed for it. (Relayed.)
 
+## plugins/design-kit/scripts/page-export.py
+
+### 0.21.1, 2026-11-30 — dk export on the static lane
+
+0.21.0's `deck-export.sh` and `board-export.sh` ran `chrome --headless --no-sandbox --print-to-pdf|--screenshot file://…`: a page's script ran outside the OS sandbox, could frame this machine's files and reached the network. That was red-team R30 of 2026-11-24, accepted then as a later milestone. page-export.py renders the page as `dk check` does. It reuses render-check.py's `Chrome` (pipe launch, the sandbox rule, `NO_NETWORK`, a throwaway profile), `resolve`, `exit_on_signals`, `CONTENT` and `SETTLE_JS`, loading render-check.py by path as note-shot.py does. The browser is handed in by the calling script (`--browser`), so each script's own lookup still decides which browser exports.
+
+**Choices.** Measured while the work was planned, on 2026-11-30 in Google Chrome 158.0.8127.36 with a scratch script (relayed from the planning run, not rerun here): a virtual-time budget set before `Page.navigate` ran out before the navigation committed, and the capture then failed "Not attached to an active page"; set after the load event it worked (what it gave against 0.21.0: § plugins/design-kit/scripts/__tests__/board-export.test.sh). `Chrome.sealed()`'s context printed the deck as 1 Letter page, since its proxy takes loopback too and the page never loaded from the server, so the export opens its tab with `Chrome.open`, under the launch's own no-network flags. A page navigating itself to another loopback port gave a second top-frame navigation, `chrome-error://chromewebdata/`. So the navigation guard reads `Page.frameNavigated` of the top frame and refuses when a later address is not the first static content URL, its hash aside (a hash change fires none). Inside or outside the folder is decided by the typed file's real path. The sandbox-off line says `dk check:` since the class is shared, as note-shot.py's does. Misses: the header's.
+
+### 0.21.1 review, 2026-11-30 — a server of its own, a request fence, the sandbox line on Chrome's word
+
+The first cut started the folder's server through `preview.sh` when none answered and stopped it at its end, even when another export, `dk serve` or `dk check` had begun using it; it served a throwaway on the port it set in `DESIGN_KIT_PORT`; it refused a page inside the folder that its server never serves, with exit 2; it sent Chrome's stderr to DEVNULL, so a browser that never answered, not as root and without the variable, was reported as a sandbox that could not start; and a page's own navigation reached a loopback port before the guard refused to write. The review (batch G1) changed each:
+
+- **Server.** A server answering for the folder (`.preview.pid` names a live process and the port in `.preview.url` answers) is reused and left. Otherwise the export runs a `serve.py` of its own on the folder or the throwaway, on a port bound to 0 (tried once more when taken before its bind), with `DESIGN_KIT_PORT` and `DESIGN_KIT_OPEN` out of its environment, writing no `.preview.*` file, and stops it with SIGTERM, then SIGKILL after 2 s; it is listed in `servers.json` while it runs, and SIGTERM drops the entry. A page inside the folder that its server never serves (a dot path, `auth/`, a name not `.html`) is exported from a throwaway copy, which always goes under `decks/`: a page two parts deep loads no server file under either folder.
+- **Fence.** The tab's requests pass through `Fetch`: the static content URL it is sent to and files under that URL's segment continue, and every other request fails with `BlockedByClient`, a navigation included. The profile's Preferences turn Chrome's network prediction off (`net.network_prediction_options` 2). Teeth: § plugins/design-kit/scripts/__tests__/page-export.test.sh. Whether that preference stops a `<link rel=preconnect>` is not settled: to a loopback listener it connected in 1 of 3 exports without it and 0 of 3 with it, run on 2026-11-30 in Google Chrome 158.0.8127.36.
+- **Sandbox line.** Chrome's stderr goes to a file in its profile, and the line is printed only when that file names Chrome's sandbox error (`No usable sandbox`, `Failed to move to new namespace`, `FATAL:zygote_host_impl_linux`) before the browser answered. A browser that exits before answering for another reason gets the last 5 lines of its stderr and "the browser exited before answering".
+- **Output and cleanup.** The PDF is read from `Page.printToPDF`'s stream 1 MiB at a time, and render-check.py's pipe reader joins its chunks once a NUL arrives instead of re-copying its buffer at each one (a PDF of over 20 MB exports within a 6 s limit). A symlink at `--out` is written through to its target, which keeps its mode. The cleanup ignores further signals and waits at most 2 s a step.
+
 ## plugins/design-kit/scripts/note.js (removed in 0.20.0)
 
 The widget ran in the page. Its button, composer and list are the viewer's (viewer.js above), its selector and context are the in-page client's (frame.js), its outline for a shot is note-shot.py's. The text below stays as history; check.js still holds a copy of its selector.
@@ -1599,6 +1663,68 @@ A Blade view without @props may be the template of a class component
 the props — Laravel's own convention; the Blade-first walk hid it (measured
 2026-09-22 on a fixture: Alert.php's type/message/dismissible read as "no props").
 ```
+
+## plugins/design-kit/scripts/deck-export.sh
+
+Moved verbatim on 2026-11-30, with only each line's `# ` leader removed; the file keeps a three-line header, and `--help` prints its own usage text.
+
+### Header (0.21.0)
+
+```text
+deck-export.sh <deck.html> --pdf|--pptx [--out <file>]
+
+WHAT IT DOES. --pdf prints the deck (its print CSS is one 1280x720 page per
+slide) with a headless Chromium-family browser: $DESIGN_KIT_BROWSER if set,
+else the first found of Chrome / Chromium / Edge / Brave on macOS and Linux
+paths, else a Playwright-installed chromium under the user's cache. --pptx
+runs deck-export-pptx.mjs with pptxgenjs, read from
+.cc-artifacts/design-kit/.cache/node_modules (at the git root, or under $DESIGN_KIT_DIR),
+which this script installs ONLY when
+DESIGN_KIT_PPTX_INSTALL=1 — the command sets that after the user consented.
+
+EXIT CODES. 0 written · 2 usage · 3 a tool is missing (stderr says exactly
+what to install or which consent is needed) · 4 the tool ran and produced
+nothing usable. Standing: scripts/__tests__/deck-export.test.sh drives the
+missing-browser path, the consent-gated pptx path, and a real PDF when a
+browser exists on the machine running the harness. Nothing here proves the PDF
+looks right — open it.
+```
+
+### 0.21.1, 2026-11-30 — through page-export.py
+
+`--pdf` runs page-export.py (`--kind pdf`) with the browser this script's own lookup found and passes its exit code through, then checks the file starts `%PDF` as before. With no `DESIGN_KIT_DIR` it exports dk.sh's (`.cc-artifacts/design-kit` at the project root, found by the shared state-root block), so the page is served by the folder `dk` serves. The lookup, its no-browser message and exit 3, the usage line, the flags and `--pptx` are as they were; `--help` prints the header's two lines, which leave the sandbox, network and throwaway rules to page-export.py's header. `python3` is needed now: without it, exit 3. Parity and the control arm: § plugins/design-kit/scripts/__tests__/deck-export.test.sh.
+
+## plugins/design-kit/scripts/board-export.sh
+
+Moved verbatim on 2026-11-30, with only each line's `# ` leader removed; the file keeps a three-line header, and `--help` prints its own usage text.
+
+### Header (0.21.0)
+
+```text
+board-export.sh — export a design board's artboards to PNG (one per artboard) or PDF.
+
+WHAT IT DOES. `board-export.sh <board.html> --png [--board N]` opens
+`file://…#board=N` in a headless Chromium-family browser at that artboard's own
+frame size (read from the page's `<meta name="design-kit-board" content="N:WxH">`
+tags; the shell isolates one artboard when the hash is set) and writes
+`<board>-board-N.png` beside the file — every artboard unless --board names one.
+`--pdf` prints the whole board through the shell's print CSS, one artboard per
+page, to `<board>.pdf`. `--which` prints the browser it would use and exits.
+
+BROWSER RESOLUTION, first hit wins: $DESIGN_KIT_BROWSER; google-chrome, chromium,
+chromium-browser, microsoft-edge, chrome on PATH; the macOS app bundles for
+Chrome, Chromium, Edge; a Playwright-installed Chromium under ~/Library/Caches or
+~/.cache/ms-playwright. None found → the exact install hint, exit 3.
+
+WHAT IT DOES NOT DO. No Safari or Firefox (their headless screenshot flags
+differ; not wired). No scaling: PNGs are 1× at frame size. Standing:
+scripts/__tests__/board-export.test.sh drives the no-browser exit and, when a
+browser is present on the machine running it, one real PNG.
+```
+
+### 0.21.1, 2026-11-30 — through page-export.py
+
+`--pdf` and each `--png` artboard run page-export.py (`--kind pdf`, or `--kind png` with the artboard's number and the size its meta tag gives) with the browser this script's own lookup found, and pass its exit code through; a run that fails at one artboard keeps the PNGs written before it, their paths printed. With no `DESIGN_KIT_DIR` it exports dk.sh's, as deck-export.sh does. The lookup, its install hint and exit 3, `--which` (render-check.py calls it), the flags and the exit codes are as they were; `--help` prints the header's two lines, which leave the sandbox, network and throwaway rules to page-export.py's header and no longer give Firefox's screenshot flags as the reason it is not wired. `python3` is needed now: without it, exit 3. Parity and the control arm: § plugins/design-kit/scripts/__tests__/board-export.test.sh.
 
 ## plugins/design-kit/scripts/deck-export-pptx.mjs
 

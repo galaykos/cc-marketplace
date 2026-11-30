@@ -1,26 +1,38 @@
 #!/usr/bin/env bash
-# board-export.sh — export a design board's artboards to PNG (one per artboard) or PDF.
-#
-# WHAT IT DOES. `board-export.sh <board.html> --png [--board N]` opens
-# `file://…#board=N` in a headless Chromium-family browser at that artboard's own
-# frame size (read from the page's `<meta name="design-kit-board" content="N:WxH">`
-# tags; the shell isolates one artboard when the hash is set) and writes
-# `<board>-board-N.png` beside the file — every artboard unless --board names one.
-# `--pdf` prints the whole board through the shell's print CSS, one artboard per
-# page, to `<board>.pdf`. `--which` prints the browser it would use and exits.
-#
-# BROWSER RESOLUTION, first hit wins: $DESIGN_KIT_BROWSER; google-chrome, chromium,
-# chromium-browser, microsoft-edge, chrome on PATH; the macOS app bundles for
-# Chrome, Chromium, Edge; a Playwright-installed Chromium under ~/Library/Caches or
-# ~/.cache/ms-playwright. None found → the exact install hint, exit 3.
-#
-# WHAT IT DOES NOT DO. No Safari or Firefox (their headless screenshot flags
-# differ; not wired). No scaling: PNGs are 1× at frame size. Standing:
-# scripts/__tests__/board-export.test.sh drives the no-browser exit and, when a
-# browser is present on the machine running it, one real PNG.
+# board-export.sh <board.html> --png [--board N] | --pdf | --which — --png writes <board>-board-N.png beside the file for each artboard (every one unless --board names one) at the size its <meta name="design-kit-board" content="N:WxH"> gives, #board=N isolating it; --pdf prints the whole board, one artboard per page, to <board>.pdf; both through page-export.py; its header gives the sandbox, network and throwaway rules; the folder it serves is $DESIGN_KIT_DIR, else dk.sh's (.cc-artifacts/design-kit at the project root). --which prints the browser it would use and exits: $DESIGN_KIT_BROWSER; google-chrome, chromium, chromium-browser, microsoft-edge, chrome on PATH; the macOS app bundles for Chrome, Chromium, Edge; a Playwright-installed Chromium under ~/Library/Caches or ~/.cache/ms-playwright. Exit 0 written, 2 usage, 3 no browser (the exact install hint) or no python3, 4 the browser failed or wrote nothing (the PNGs written before it stay, their paths printed).
+# Misses: Safari and Firefox; scaling (PNGs are 1x at frame size); what page-export.py's header names. Harness: scripts/__tests__/board-export.test.sh.
+# Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/board-export.sh
 set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
 
-usage() { sed -n '2,20p' "$0"; }
+usage() { sed -n '2,3p' "$0"; }
+
+# Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/state-root.md
+# cc_state_root <cwd> prints the root that holds hook state: the git toplevel above <cwd>, else
+# CLAUDE_PROJECT_DIR when <cwd> is under it, else <cwd>. A <cwd> that no longer exists: no output, status 1.
+# --show-cdup, not --show-toplevel: git resolves a symlinked /tmp there, breaking the caller's path-prefix compares.
+cc_state_root() {
+  [ -n "$1" ] && [ -d "$1" ] || return 1
+  local up pd="${CLAUDE_PROJECT_DIR:-}"; pd="${pd%/}"
+  if up=$(git -C "$1" rev-parse --show-cdup 2>/dev/null); then
+    [ -n "$up" ] || { printf '%s\n' "$1"; return 0; }
+    (CDPATH= cd -- "$1/$up" 2>/dev/null && pwd) && return 0
+  fi
+  if [ -n "$pd" ] && [ -d "$pd" ]; then
+    case "$1/" in "$pd"/*) printf '%s\n' "$pd"; return 0 ;; esac
+  fi
+  printf '%s\n' "$1"
+}
+
+# dk_dir exports dk.sh's DESIGN_KIT_DIR when the caller set none, so an export is served by the folder dk serves
+dk_dir() {
+  if [ -z "${DESIGN_KIT_DIR:-}" ]; then
+    local root; root="$(cc_state_root "$PWD")" || root="$PWD"
+    if [ "$root" = "$PWD" ]; then DESIGN_KIT_DIR=".cc-artifacts/design-kit"; else DESIGN_KIT_DIR="$root/.cc-artifacts/design-kit"; fi
+  fi
+  export DESIGN_KIT_DIR
+}
 
 find_browser() {
   if [ -n "${DESIGN_KIT_BROWSER:-}" ]; then
@@ -74,14 +86,14 @@ fi
 
 [ -n "$board" ] && [ -f "$board" ] || { echo "board-export: board.html path required" >&2; usage >&2; exit 2; }
 [ -n "$mode" ] || { echo "board-export: choose --png or --pdf" >&2; exit 2; }
+command -v python3 >/dev/null 2>&1 || { echo "board-export: python3 is required for --png and --pdf (https://www.python.org)" >&2; exit 3; }
+dk_dir
 abs="$(cd "$(dirname "$board")" && pwd)/$(basename "$board")"
 stem="${abs%.html}"
 
 if [ "$mode" = pdf ]; then
   out="$stem.pdf"
-  "$browser" --headless=new --disable-gpu --no-sandbox --hide-scrollbars --run-all-compositor-stages-before-draw \
-    --virtual-time-budget=3000 --no-pdf-header-footer --print-to-pdf="$out" "file://$abs" >/dev/null 2>&1 \
-    || { echo "board-export: browser exited non-zero for PDF" >&2; exit 4; }
+  python3 -I "$here/page-export.py" --browser "$browser" --kind pdf --out "$out" "$abs" || exit $?
   [ -s "$out" ] || { echo "board-export: no PDF written" >&2; exit 4; }
   echo "$out"
   exit 0
@@ -94,10 +106,7 @@ while IFS= read -r m; do
   n="${m%%:*}"; size="${m#*:}"; w="${size%x*}"; h="${size#*x}"
   [ -n "$only" ] && [ "$only" != "$n" ] && continue
   out="$stem-board-$n.png"
-  "$browser" --headless=new --disable-gpu --no-sandbox --hide-scrollbars --force-device-scale-factor=1 \
-    --run-all-compositor-stages-before-draw --virtual-time-budget=3000 \
-    --window-size="$w,$h" --screenshot="$out" "file://$abs#board=$n" >/dev/null 2>&1 \
-    || { echo "board-export: browser exited non-zero for artboard $n" >&2; exit 4; }
+  python3 -I "$here/page-export.py" --browser "$browser" --kind png --board "$n" --width "$w" --height "$h" --out "$out" "$abs" || exit $?
   [ -s "$out" ] || { echo "board-export: no PNG written for artboard $n" >&2; exit 4; }
   echo "$out"; written=$((written + 1))
 done <<< "$metas"

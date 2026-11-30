@@ -43,8 +43,13 @@ script call goes through `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh"`; run
    (`dk.test.sh`); acting and replying are agent-graded.*
 4. Exports only when `--pdf`/`--pptx` was passed or the user asks:
    - `--pdf`: `dk.sh export <deck> --pdf`; on exit 3 relay the install options it
-     prints and stop.
-   - `--pptx` needs the `pptxgenjs` npm package in `.cc-artifacts/design-kit/.cache/`. When it
+     prints and stop. It prints with the browser's sandbox on and no network; only when
+     it fails with `the browser's sandbox could not start here` (Chrome's own sandbox
+     error), ask the user (AskUserQuestion) before rerunning with
+     `DESIGN_KIT_BROWSER_NO_SANDBOX=1`, which runs the deck's script outside the OS
+     sandbox; no other failure is a reason to turn it off. *Standing: the words are a
+     gate (`dk.test.sh`); asking first is agent-graded.*
+   - `--pptx` needs Node and the `pptxgenjs` npm package in `.cc-artifacts/design-kit/.cache/`. When it
      is not there yet, ask (AskUserQuestion): "Download pptxgenjs into
      .cc-artifacts/design-kit/.cache (this project only) (Recommended)" / "Skip the PPTX";
      on the first, `DESIGN_KIT_PPTX_INSTALL=1 dk.sh export <deck> --pptx`.
@@ -99,14 +104,10 @@ memory gets wrong.
    it gets 403.
 4. **Iterate** one axis per round: order, then headlines, then figures, then
    notes. Rebuild after each edit; the open tab follows.
-5. **Export** only when asked: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh" export
-   <deck.html> --pdf` (needs a Chromium-family browser; exit 3 prints what to
-   install, and pressing `P` in any browser is the same output) and `--pptx`
-   (needs Node; the script refuses to download `pptxgenjs` until
-   `DESIGN_KIT_PPTX_INSTALL=1` — ask the user first via AskUserQuestion, then rerun
-   with the variable; the package lands in `.cc-artifacts/design-kit/.cache/`, never global).
-   Report the paths, and for PPTX what is not carried: fragments, transitions,
-   nesting beyond one level, theme colours other than the accent.
+5. **Export** only when asked, as Entry step 4 says: `--pdf` and `--pptx`, what to
+   relay on exit 3, and when to ask the user first. Report the paths, and for PPTX what is
+   not carried: fragments, transitions, nesting beyond one level, theme colours other than
+   the accent.
 
 ## What this is not
 
