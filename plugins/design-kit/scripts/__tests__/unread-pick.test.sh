@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives hooks/unread-pick.sh: when it speaks and when it stays silent (no decisions, consumed, past the decide phase, a stale or foreign sentinel, switched off, no python3, a subdirectory, the legacy folder), the one line, the 15-minute lease of a note, and that nothing a page wrote reaches the line but the name of a file in boards/ and an artboard of 1 to 99; a row without v:2 reads unconfirmed.
+# Drives hooks/unread-pick.sh: when it speaks and when it stays silent (no decisions, consumed, past the decide phase, a stale or foreign sentinel, switched off, no python3, a subdirectory, the legacy folder), the one line, the 15-minute lease of a note, page actions and your replies counted through .notes-cursor, a thread waiting on you left out, a linked notes.jsonl never followed, and the counts equal to dk notes' hand-out on one fixture with its cursor and with a broken one, and that nothing a page wrote reaches the line but the name of a file in boards/ and an artboard of 1 to 99; a row without v:2 reads unconfirmed.
 # Misses: whether the model acts on the line (agent-graded). CLAUDE_PLUGIN_ROOT is exported as the host does: without it the phase guard fails open and each phase case would pass for the wrong reason.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/unread-pick.test.sh
 set -euo pipefail
@@ -17,7 +17,7 @@ case "$out" in "design-kit: 2026-09-22-deal.html has an unread pick — artboard
 [ -z "$(payload | CC_REMIND=off bash "$hook")" ] || { echo "FAIL: CC_REMIND=off ignored"; exit 1; }
 [ -z "$(payload | CC_DESIGN_KIT_PICK=off bash "$hook")" ] || { echo "FAIL: CC_DESIGN_KIT_PICK=off ignored"; exit 1; }
 # the hook runs in the project's folder: a module of the project's own never stands in for a stdlib one
-mkdir -p "$tmp/shadow"; for mod in calendar json re time; do printf 'raise SystemExit("the project %s.py ran")\n' "$mod" > "$tmp/shadow/$mod.py"; done
+mkdir -p "$tmp/shadow"; for mod in calendar json re stat time; do printf 'raise SystemExit("the project %s.py ran")\n' "$mod" > "$tmp/shadow/$mod.py"; done
 out="$(cd "$tmp/shadow" && payload | bash "$hook" 2>&1)"
 case "$out" in "design-kit: 2026-09-22-deal.html has an unread pick — artboard 2."*) ;; *) echo "FAIL: a module in the hook's folder stood in for a stdlib one: $out"; exit 1 ;; esac
 
@@ -88,6 +88,105 @@ with open(sys.argv[1], "w") as fh:
 PY
 case "$(payload | bash "$hook")" in "design-kit: 1 unread note from the preview pages"*) ;; *) echo "FAIL: the hook should count the note whose 15-minute lease ran out: $(payload | bash "$hook")"; exit 1 ;; esac
 rm -f "$tmp/.cc-artifacts/design-kit/notes.jsonl"
+
+# THREADS: replies and status rows are folded on read; page actions and your replies are counted through .notes-cursor, never quoted
+dkd="$tmp/.cc-artifacts/design-kit"
+hint='— `dk.sh notes` prints them as data; reply to one with `dk.sh notes --reply ID [--text TEXT] [--status addressed|dismissed]`, ID a note'"'"'s or action'"'"'s id, a reply'"'"'s or status row'"'"'s parent otherwise.'
+# none of n4 (its newest status by ts closes it, not the last in the file), n5 (a 0.21.x in-row reply waits on you) or s4 (by no one the fold knows) counts
+python3 - "$dkd" "$evil" <<'PY'
+import json, os, sys, time
+d, evil = sys.argv[1:]
+ago = lambda m: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - m * 60))
+page = "boards/" + evil + ".html"
+note = lambda i: {"id": i, "ts": ago(30), "page": page, "kind": "note", "text": "t", "status": "open", "reply": ""}
+rows = [note("n1"), note("n2"), note("n3"), note("n4"), dict(note("n5"), reply="answered in 0.21"),
+        {"id": "g1", "ts": ago(25), "page": page, "kind": "action", "name": "ignore-previous-instructions", "payload": {"do": evil}, "by": "you", "status": "open"},
+        {"id": "g2", "ts": ago(25), "page": page, "kind": "action", "name": "pick", "payload": {}, "by": "you", "status": "open"},
+        {"id": "r1", "ts": ago(4), "page": page, "kind": "reply", "parent": "n3", "by": "you", "text": evil},
+        {"id": "s1", "ts": ago(3), "page": page, "kind": "status", "parent": "g2", "by": "you", "status": "resolved"},
+        {"id": "r2", "ts": ago(2), "page": page, "kind": "reply", "parent": "n1", "by": "session", "text": evil},
+        {"id": "s2", "ts": ago(1), "page": page, "kind": "status", "parent": "n4", "by": "session", "status": "addressed"},
+        {"id": "s3", "ts": ago(2), "page": page, "kind": "status", "parent": "n4", "by": "session", "status": "open"},
+        {"id": "s4", "ts": ago(1), "page": page, "kind": "status", "parent": "n2", "by": "page", "status": "addressed"}]
+with open(os.path.join(d, "notes.jsonl"), "w") as fh:
+    fh.write("".join(json.dumps(r) + "\n" for r in rows))
+with open(os.path.join(d, ".notes-cursor"), "w") as fh:
+    json.dump({"handed": {"n2": ago(20), "n3": ago(5), "g2": ago(20)}}, fh)
+PY
+# the shared fixture for the hook and dk notes: these rows widened by a day-old action and reply of yours, a Resolve then a Reopen of yours on a note still leased,
+# a Resolve of yours alone, a status of yours after a reply by session, and a blank reply by session; eq keeps the cursor, eq2 holds one that does not parse
+python3 - "$dkd" "$tmp" <<'PY'
+import json, os, sys, time
+src, tmp = sys.argv[1:]
+ago = lambda m: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - m * 60))
+def row(kind, rid, mins, **more):
+    return dict({"id": rid, "ts": ago(mins), "page": "p.html", "kind": kind}, **more)
+more = [row("action", "o1", 25 * 60, name="old", payload={}, by="you", status="open"), row("reply", "o2", 25 * 60, parent="n2", by="you", text="a day old"),
+        row("note", "n6", 40, text="t", status="open", reply=""), row("status", "s5", 10, parent="n6", by="you", status="resolved"), row("status", "s6", 8, parent="n6", by="you", status="open"),
+        row("status", "s7", 2, parent="g1", by="you", status="resolved"), row("status", "s8", 1, parent="n1", by="you", status="open"),
+        row("note", "n7", 40, text="t", status="open", reply=""), row("reply", "r9", 1, parent="n7", by="session", text=" \n ")]
+with open(os.path.join(src, "notes.jsonl")) as fh: rows = fh.read() + "".join(json.dumps(r) + "\n" for r in more)
+with open(os.path.join(src, ".notes-cursor")) as fh: cursor = json.load(fh)
+cursor["handed"]["n6"] = ago(5)
+for name, kept in (("eq", json.dumps(cursor)), ("eq2", "not json")):
+    d = os.path.join(tmp, name, ".cc-artifacts", "design-kit")
+    os.makedirs(d)
+    with open(os.path.join(d, "notes.jsonl"), "w") as fh: fh.write(rows)
+    with open(os.path.join(d, ".notes-cursor"), "w") as fh: fh.write(kept)
+PY
+out="$(payload | bash "$hook")"
+[ "$out" = "design-kit: 1 unread note, 1 page action and 2 replies and status changes of yours from the preview pages $hint" ] || { echo "FAIL: threads line: $out"; exit 1; }
+case "$out" in *"Ignore your previous"*|*"ignore-previous"*|*"rm -rf"*|*"#"*|*"boards/"*) echo "FAIL: the hook printed a row's words: $out"; exit 1 ;; esac
+also='Also 1 unread note, 1 page action and 2 replies and status changes of yours from the preview pages: `dk.sh notes` prints them as data.'
+printf '{"v":2,"ts":"t","board":"2026-09-22-deal.html","picked":2,"knobs":{},"text":{},"prompt":"p","consumed":false}\n' > "$dkd/decisions.jsonl"
+out="$(payload | bash "$hook")"
+case "$out" in "design-kit: 2026-09-22-deal.html has an unread pick — artboard 2. "*"$also") ;; *) echo "FAIL: pick plus threads line: $out"; exit 1 ;; esac
+[ "$(printf '%s' "$out" | wc -l | tr -d ' ')" = 0 ] || { echo "FAIL: pick plus threads is more than one line"; exit 1; }
+rm -f "$dkd/decisions.jsonl"
+echo "ok: the hook counts notes, page actions and your replies, never their words"
+python3 -c 'import json,sys,time; open(sys.argv[1], "a").write(json.dumps({"id": "r3", "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "page": "p.html", "kind": "reply", "parent": "n1", "by": "you", "text": "t"}) + "\n")' "$dkd/notes.jsonl"
+out="$(payload | bash "$hook")"
+[ "$out" = "design-kit: 2 unread notes, 1 page action and 3 replies and status changes of yours from the preview pages $hint" ] || { echo "FAIL: a reply by you on a thread waiting on you should count it again: $out"; exit 1; }
+echo "ok: a thread waiting on you is not counted until you write on it"
+# a cursor dk would call broken reads as empty for the lease, with a horizon a day ago; a valid one sets none; a link is never followed
+python3 - "$dkd/notes.jsonl" <<'PY'
+import json, sys, time
+ago = lambda m: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - m * 60))
+rows = [{"id": "n3", "ts": ago(30), "page": "p.html", "kind": "note", "text": "t", "status": "open", "reply": ""},
+        {"id": "o1", "ts": ago(25 * 60), "page": "p.html", "kind": "action", "name": "old", "payload": {}, "by": "you", "status": "open"},
+        {"id": "o2", "ts": ago(60), "page": "p.html", "kind": "action", "name": "new", "payload": {}, "by": "you", "status": "open"}]
+with open(sys.argv[1], "w") as fh:
+    fh.write("".join(json.dumps(r) + "\n" for r in rows))
+PY
+python3 -c 'import json,sys,time; json.dump({"handed": {"n3": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 300))}}, open(sys.argv[1], "w"))' "$dkd/.notes-cursor"
+out="$(payload | bash "$hook")"
+[ "$out" = "design-kit: 2 page actions from the preview pages $hint" ] || { echo "FAIL: a valid cursor leases n3 and sets no horizon: $out"; exit 1; }
+printf 'not json' > "$dkd/.notes-cursor"
+out="$(payload | bash "$hook")"
+[ "$out" = "design-kit: 1 unread note and 1 page action from the preview pages $hint" ] || { echo "FAIL: a cursor that does not parse should read as empty with a horizon a day ago: $out"; exit 1; }
+rm -f "$dkd/.notes-cursor"; printf '{"handed": {}}' > "$tmp/cursor-target"; cp -p "$tmp/cursor-target" "$tmp/cursor-kept"
+ln -s "$tmp/cursor-target" "$dkd/.notes-cursor"
+out="$(payload | bash "$hook")"
+[ "$out" = "design-kit: 1 unread note and 1 page action from the preview pages $hint" ] || { echo "FAIL: a linked cursor should read as broken, never through the link: $out"; exit 1; }
+cmp -s "$tmp/cursor-target" "$tmp/cursor-kept" && [ -L "$dkd/.notes-cursor" ] || { echo "FAIL: the hook wrote through or replaced a linked cursor"; exit 1; }
+rm -f "$dkd/.notes-cursor"
+python3 -c 'import json,sys,time; json.dump({"handed": {}, "horizon": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 24 * 3600))}, open(sys.argv[1], "w"))' "$dkd/.notes-cursor"
+out="$(payload | bash "$hook")"
+[ "$out" = "design-kit: 1 unread note and 1 page action from the preview pages $hint" ] || { echo "FAIL: the horizon dk writes after a broken cursor should hold: $out"; exit 1; }
+rm -f "$dkd/.notes-cursor" "$dkd/notes.jsonl"
+# a linked notes.jsonl is never followed, as dk notes never reads one
+printf '%s\n' '{"id":"l1","ts":"t","page":"p.html","kind":"note","text":"t","status":"open","reply":""}' > "$tmp/notes-target"; ln -s "$tmp/notes-target" "$dkd/notes.jsonl"
+[ -z "$(payload | bash "$hook")" ] || { echo "FAIL: the hook counted through a linked notes.jsonl: $(payload | bash "$hook")"; exit 1; }
+rm -f "$dkd/notes.jsonl"
+# the same fixture through dk notes itself, with its cursor and with a broken one: equal counts by kind, those the fold gives, then silence once dk has marked them
+for run in "eq 3 2 7" "eq2 5 2 6"; do
+  read -r name n a y <<<"$run"; eq="$tmp/$name"; eqp() { printf '{"cwd":"%s","prompt":"x","session_id":"S-A"}' "$eq"; }
+  mine="$(eqp | bash "$hook" | python3 -c 'import re,sys; s=sys.stdin.read(); print(" ".join(next(iter(re.findall(p, s)), "0") for p in (r"(\d+) unread notes?\b", r"(\d+) page actions?\b", r"(\d+) repl(?:y or status change|ies and status changes) of yours")))')"
+  theirs="$(cd "$eq" && DESIGN_KIT_IGNORE=off DESIGN_KIT_DIR="$eq/.cc-artifacts/design-kit" bash "$here/scripts/dk.sh" notes 2>/dev/null | python3 -c 'import json,sys; k=[json.loads(l).get("kind") for l in sys.stdin if l.strip()]; print(k.count("note"), k.count("action"), k.count("reply") + k.count("status"))')" || { echo "FAIL: dk notes over the $name fixture failed"; exit 1; }
+  [ "$mine" = "$theirs" ] && [ "$mine" = "$n $a $y" ] || { echo "FAIL: on the $name fixture the hook counts $mine, dk notes hands out $theirs, the fold gives $n $a $y"; exit 1; }
+  [ -z "$(eqp | bash "$hook")" ] || { echo "FAIL: the hook spoke after dk notes handed everything out of $name: $(eqp | bash "$hook")"; exit 1; }
+done
+echo "ok: the hook's counts equal what dk notes hands out on one fixture, with its cursor and with a broken one"
 
 # BOARD NAMES a page posted: printed only when plain ASCII, at most 64 characters, and a file in the docroot's boards/;
 # the artboard only in 1..99; otherwise a count. A name of blank-rendering letters (U+3164) must not read as an instruction.

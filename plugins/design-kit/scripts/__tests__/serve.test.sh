@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, its filter field and each card's title and path as data, no field where its script does not run, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page, and a flow line a workshop step its strip shows; one event a burst, 300 ms after its last change), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_versions.json and the version view at ?v=N with its content URL, /_restore (guards, a LAN peer, one version per cid, a held lock's 423, a bundle beside it, 507 and 500), /_allow, the Origin of every POST; /_notes, token badges, servers.json (its entry, readers, a zombie, the ps token read in C and UTC, the lock, one rename, SIGTERM, XDG_CACHE_HOME), the other projects' links (local only, as text, an unwritable cache folder), stop.
-# LAN key: lan_gate and without_key as a unit, a symlinked key file, then end to end from this machine's own network address (a non-loopback peer), /_page, /_c/ and /_allow included; that half skips without one.
+# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, its filter field and each card's title and path as data, no field where its script does not run, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page, and a flow line a workshop step its strip shows; one event a burst, 300 ms after its last change), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_note_reply (its guards, one reply and status pair per cid, the pair both or neither at the cap) and the threads /_notes folds, with the fold's cost; /_action (its guards, name, payload and page, a page path past 256 characters, one row per cid, the cap) and a page stream's notes event (that page's alone, whole lines alone, never to a LAN peer); /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_versions.json and the version view at ?v=N with its content URL, /_restore (guards, a LAN peer, one version per cid, a held lock's 423, a bundle beside it, 507 and 500), /_allow, the Origin of every POST; /_notes, token badges, servers.json (its entry, readers, a zombie, the ps token read in C and UTC, the lock, one rename, SIGTERM, XDG_CACHE_HOME), the other projects' links (local only, as text, an unwritable cache folder), stop.
+# LAN key: lan_gate and without_key as a unit, a symlinked key file, then end to end from 127.0.0.2 (not in serve.py's LOOPBACK), else this machine's network address, /_page, /_c/ and /_allow included; that half skips where neither can send.
 # Misses: what a browser does with a /_c/ answer (viewer.test.sh, attack.test.sh); the reconnect bar and the cookie page in a browser (run by hand in Chrome on 2026-11-12); Tab past the thumbnails and the gallery's give-back of the focus a thumbnail takes (viewer.test.sh; a page taking it by itself only in Firefox, by hand); a real BSD or macOS ps, whose two columns are faked in-process; a real second device, never run.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -68,7 +68,8 @@ eq("the viewer is handed the rules a pick, a frame and a drawn character go by",
     "knobs": {"space": [0, 64, "spacing base {}px"], "radius": [0, 64, "corner radius {}px"], "hue": [0, 360, "accent hue {}°"], "type": [0.5, 3, "type scale ×{}"], "density": [0.5, 3, "density ×{}"], "scheme": ["light", "dark", "{} scheme"]},
     "decimals": 2, "picked": [1, 99], "scope": "[1-9][0-9]?", "path": "[a-z0-9:/-]{1,200}", "edits": 100, "chars": 500,
     "hidden": r"\p{C}\p{Zl}\p{Zp}\u{115F}-\u{1160}\u{180B}-\u{180F}\u{2800}-\u{2800}\u{3164}-\u{3164}\u{FE00}-\u{FE0F}\u{FFA0}-\u{FFA0}\u{E0100}-\u{E01EF}",
-    "sandbox": "allow-scripts allow-forms allow-modals allow-downloads", "gallery": "/_gallery"})
+    "sandbox": "allow-scripts allow-forms allow-modals allow-downloads", "gallery": "/_gallery",
+    "note_max": 8192, "reply_chars": 2000, "action_name": "[a-z0-9][a-z0-9-]{0,39}", "action_bytes": 16000})
 eq("the viewer's headers", [headers.get_all(h) for h in ("Content-Type", "Content-Security-Policy", "Cross-Origin-Opener-Policy", "Cache-Control")], [["text/html; charset=utf-8"], [m.isolate.viewer_policy(host)], ["same-origin"], ["no-store"]])
 again = ask("/" + page, "HEAD")
 eq("HEAD of a page URL answers the viewer's headers", (again[0], again[1]["Content-Length"], again[1]["Content-Security-Policy"], again[2]), (200, str(len(body)), m.isolate.viewer_policy(host), b""))
@@ -331,7 +332,7 @@ mkdir -p "$tmp/auth" "$tmp/artifacts/.versions/a" "$tmp/shots"
 echo '{"cookies":[{"value":"SECRET"}]}' > "$tmp/auth/walk.json"
 echo '{"s":"SECRET"}' | tee "$tmp/workshop.json.bad" "$tmp/workshop.json.bad.1" "$tmp/workshop.json.bad.99" > "$tmp/workshop.json"; echo '{"s":"SECRET"}' > "$tmp/usage.jsonl"
 echo '<p>SECRET</p>' > "$tmp/artifacts/.versions/a/v1.html"; echo '{"s":"SECRET"}' | tee "$tmp/artifacts/a.versions.json.bad" "$tmp/artifacts/a.versions.json.bad.1" > "$tmp/artifacts/a.versions.json"
-printf 'PNG' > "$tmp/shots/one.png"; echo 'SECRET' > "$tmp/.preview.key"
+printf 'PNG' > "$tmp/shots/one.png"; echo 'SECRET' | tee "$tmp/.notes-cursor" "$tmp/.notes-cursor.bad" > "$tmp/.preview.key"
 # never_served <path> <leak>: 404 with no body for GET and HEAD, origin-form and absolute-form (http://x//auth/... was 200 once)
 never_served() {
   local t c
@@ -345,7 +346,7 @@ never_served() {
     [ "$c" = 404 ] || { echo "FAIL: HEAD $t should be 404, got $c"; exit 1; }
   done
 }
-for probe in /auth/walk.json /auth/ /AUTH/walk.json /workshop.json /workshop.json.bad /workshop.json.bad.1 /workshop.json.bad.99 /usage.jsonl /.preview.pid /.preview.url /.preview.key /artifacts/.versions/a/v1.html /artifacts/a.versions.json /artifacts/a.versions.json.bad /artifacts/a.versions.json.bad.1 /shots/ /decks/; do
+for probe in /auth/walk.json /auth/ /AUTH/walk.json /workshop.json /workshop.json.bad /workshop.json.bad.1 /workshop.json.bad.99 /usage.jsonl /.preview.pid /.preview.url /.preview.key /.notes-cursor /.notes-cursor.bad /artifacts/.versions/a/v1.html /artifacts/a.versions.json /artifacts/a.versions.json.bad /artifacts/a.versions.json.bad.1 /shots/ /decks/; do
   never_served "$probe" "SECRET\|one.png"
 done
 [ "$(curl -s "http://127.0.0.1:$port/shots/one.png")" = PNG ] || { echo "FAIL: an ordinary asset is no longer served"; exit 1; }
@@ -524,6 +525,12 @@ with open(sys.argv[1],"a") as h:
   [ "$c" = 507 ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["recorded"] is False and "MiB" in d["error"], d' "$tmp/.resp" \
     || { echo "FAIL: a post to a full $f should be 507 with a JSON reason, got $c: $(head -c 200 "$tmp/.resp")"; exit 1; }
   [ "$(wc -c < "$tmp/$f" | tr -d ' ')" = "$size" ] || { echo "FAIL: $f grew past the cap"; exit 1; }
+  if [ "$f" = notes.jsonl ]; then
+    c="$(curl -s -o "$tmp/.resp" -w '%{http_code}' -X POST -H 'X-Design-Kit-Action: 1' --data '{"page":"decks/a.html","name":"full","payload":{},"cid":"00000000000000ef"}' "http://127.0.0.1:$port/_action")"
+    [ "$c" = 507 ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["recorded"] is False and "MiB" in d["error"], d' "$tmp/.resp" \
+      || { echo "FAIL: an action to a full notes.jsonl should be 507 with a JSON reason, got $c: $(head -c 200 "$tmp/.resp")"; exit 1; }
+    [ "$(wc -c < "$tmp/$f" | tr -d ' ')" = "$size" ] || { echo "FAIL: an action grew notes.jsonl past the cap"; exit 1; }
+  fi
   mv "$tmp/.keep" "$tmp/$f"
 done
 # a pick that cannot be written answers 500 and leaves nothing behind
@@ -559,6 +566,397 @@ for name in ("notes.jsonl", ".notes.lock", ".notes.jsonl.tmp"):
     p = os.path.join(sys.argv[2], name); open(p, "a").close(); os.utime(p, (later, later))
 assert m._files_state(sys.argv[2]) == before
 os.unlink(os.path.join(sys.argv[2], ".notes.jsonl.tmp"))
+PY
+# threads: /_note_reply appends your reply and status under the write routes' guards, a pair both or neither; /_notes folds each root's thread
+python3 - "$here/serve.py" "$tmp" "$port" <<'PY' || exit 1
+import http.client, importlib.util, json, os, re, shutil, statistics, sys, threading, time
+spec = importlib.util.spec_from_file_location("dkserve", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+root, port = sys.argv[2], int(sys.argv[3])
+path = os.path.join(root, "notes.jsonl")
+failed = []
+def eq(claim, got, want):
+    if got != want:
+        failed.append(claim)
+        print("FAIL: %s: got %.500r, want %.500r" % (claim, got, want), flush=True)
+def held(claim):
+    if not [f for f in failed if f == claim or f.startswith(claim + ": ")]: print("ok: " + claim, flush=True)
+def cid():
+    return os.urandom(8).hex()
+def send(body, headers=None, route="/_note_reply", at=None):
+    con = http.client.HTTPConnection("127.0.0.1", at or port, timeout=10)
+    con.request("POST", route, body if isinstance(body, str) else json.dumps(body), {"X-Design-Kit-Note": "1"} if headers is None else headers)
+    r = con.getresponse(); out = r.read()
+    try: out = json.loads(out)
+    except ValueError: pass
+    return r.status, out
+def notes(page):
+    con = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    con.request("GET", "/_notes?page=" + page); r = con.getresponse()
+    return r.status, r.read()
+def disk(p=path):
+    with open(p, "rb") as fh: return fh.read()
+def rows(data):
+    return [json.loads(l) for l in data.decode("utf-8").splitlines()]
+now = lambda: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+entry = disk()
+try:
+    A, B, F = (send({"page": p, "text": "thread root", "cid": cid()}, route="/_note")[1]["id"] for p in ("/decks/a.html", "/decks/b.html", "/motion/w"))
+
+    c = "/_note_reply appends your reply and status rows, the file before a byte prefix of the file after"
+    body = {"page": "/decks/a.html?x=1", "parent": A, "text": "x" * 999 + "\n" + "y" * 1500, "status": "resolved", "cid": cid(), "by": "session", "id": "0badc0de", "ts": "2001-01-01T00:00:00Z"}
+    before, t0 = disk(), now(); got = send(body); after, t1 = disk(), now(); paired = rows(after[len(before):])
+    eq(c, (got, after[:len(before)] == before), ((200, {"recorded": True, "rows": paired}), True))
+    eq(c, [list(r) for r in paired], [["kind", "id", "ts", "cid", "page", "parent", "by", "text"], ["kind", "id", "ts", "cid", "page", "parent", "by", "status"]])
+    eq(c, [(r["kind"], r["page"], r["parent"], r["by"], r["cid"], t0 <= r["ts"] <= t1) for r in paired], [(k, "decks/a.html", A, "you", body["cid"], True) for k in ("reply", "status")])
+    ids = [r.get("id") for r in rows(after)]
+    eq(c, [(bool(re.fullmatch("[0-9a-f]{8}", r["id"])), ids.count(r["id"])) for r in paired], [(True, 1)] * 2)
+    eq(c, (paired[0]["text"], paired[1]["status"]), (body["text"][:2000], "resolved"))
+    got = send({"page": "/motion/w/index.html", "parent": F, "text": "on the folder's index page", "cid": cid()})
+    eq(c, (got[0], [r["page"] for r in got[1].get("rows", [])]), (200, ["motion/w"]))
+    before = disk(); got = send({"page": "decks/a.html", "parent": A, "text": "   ", "status": "open", "cid": cid()}); added = rows(disk()[len(before):])
+    eq(c, (got, [r["kind"] for r in added]), ((200, {"recorded": True, "rows": added}), ["status"]))
+    scratch, draw, drawn = os.path.join(root, ".thread-ids"), m.secrets.token_hex, iter(["aaaaaaaa", "bbbbbbbb", "aaaaaaaa", "cccccccc"])
+    os.mkdir(scratch)
+    try:
+        with open(os.path.join(scratch, "n.jsonl"), "w") as fh: fh.write('{"id": "aaaaaaaa"}\n')
+        m.secrets.token_hex = lambda n: next(drawn)
+        m.append_all_once(os.path.join(scratch, "n.jsonl"), [{"id": "aaaaaaaa", "cid": "1" * 16}, {"id": "bbbbbbbb", "cid": "1" * 16}])
+        eq(c, [r["id"] for r in rows(disk(os.path.join(scratch, "n.jsonl")))], ["aaaaaaaa", "bbbbbbbb", "cccccccc"])
+    finally:
+        m.secrets.token_hex = draw
+        shutil.rmtree(scratch)
+    held(c)
+
+    c = "/_note_reply refuses each guard, a parent that is no root of the page and a bad status, writing nothing"
+    good = lambda **kw: dict({"page": "decks/a.html", "parent": A, "text": "guard", "cid": cid()}, **kw)
+    note = {"X-Design-Kit-Note": "1"}
+    cases = [("no header", good(), {}, 403, None), ("only X-Design-Kit-Decision", good(), {"X-Design-Kit-Decision": "1"}, 403, None),
+             ("Host attacker.example", good(), dict(note, Host="attacker.example"), 403, None), ("Origin http://attacker.example", good(), dict(note, Origin="http://attacker.example"), 403, None),
+             ("X-Design-Kit-View: 2", good(), dict(note, **{"X-Design-Kit-View": "2"}), 403, "a version is read-only: nothing was recorded"),
+             ("a 9 KiB body", good(text="x" * 9216), None, 413, None), ("not json", "not json", None, 400, None), ("a list", '["a list"]', None, 400, None),
+             ("another project", good(project="000000000000"), None, 409, "this address serves another project now; nothing was recorded"),
+             ("cid of 15", good(cid="a" * 15), None, 400, "cid must be 16 of 0-9 a-f"),
+             ("neither text nor status", {"page": "decks/a.html", "parent": A, "cid": cid()}, None, 400, "a reply needs text or a status"),
+             ("a blank text alone", good(text="  "), None, 400, "a reply needs text or a status")]
+    cases += [("status %s" % s, good(status=s), None, 400, "status must be resolved or open") for s in ("addressed", "dismissed", "done")]
+    cases += [("parent %s" % what, good(parent=p), None, 404, "no such note or action on this page; nothing was recorded")
+              for what, p in (("nosuch", "nosuch"), ("B, a root of decks/b.html", B), ("a reply row", paired[0]["id"]), ("a status row", paired[1]["id"]))]
+    before = disk()
+    for what, b, h, code, why in cases:
+        st, out = send(b, h)
+        eq("%s: %s" % (c, what), (st, out.get("error") if why else None), (code, why))
+    eq(c, disk() == before, True)
+    held(c)
+
+    c = "one cid is one reply and status pair, sent twice or four times at once"
+    before = disk()
+    eq(c, (send(body), disk() == before), ((200, {"recorded": True, "rows": paired}), True))
+    four, got = good(status="resolved", text="four at once"), []
+    threads = [threading.Thread(target=lambda: got.append(send(four))) for _ in range(4)]
+    with m.locked(os.path.join(root, ".notes.lock")):
+        for t in threads: t.start()
+        time.sleep(0.5)
+        eq(c, (got, disk() == before), ([], True))
+    for t in threads: t.join()
+    added = rows(disk()[len(before):])
+    eq(c, ([g == got[0] for g in got], got[0], len(added)), ([True] * 4, (200, {"recorded": True, "rows": added}), 2))
+    held(c)
+
+    c = "a reply and its status at the cap are written both or neither"
+    class Capped(m.Handler): pass
+    capped, cap = os.path.join(root, ".thread-cap"), m.JSONL_MAX
+    os.mkdir(capped)
+    Capped.root, Capped.state = capped, {"last": time.monotonic(), "streams": 0}
+    srv = m.ThreadingHTTPServer(("127.0.0.1", 0), Capped); srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    m.JSONL_MAX = 4096
+    try:
+        cpath, kept = os.path.join(capped, "notes.jsonl"), m.note_row({"page": "decks/a.html", "text": "capped"}, cid())
+        line = lambda r: len((json.dumps(r, ensure_ascii=False) + "\n").encode("utf-8"))
+        pair = {"page": "decks/a.html", "parent": kept["id"], "text": "a reply at the cap", "status": "resolved", "cid": cid()}
+        reply, status = m.thread_rows(kept, "you", pair["text"], pair["status"], pair["cid"])
+        def pad(room):
+            head = (json.dumps(kept, ensure_ascii=False) + "\n").encode("utf-8")
+            with open(cpath, "wb") as fh: fh.write(head + b'{"pad": "' + b"p" * (m.JSONL_MAX - room - len(head) - 12) + b'"}\n')
+            return disk(cpath)
+        full = pad(line(reply) + 1)
+        eq(c, (send(pair, at=srv.server_port), disk(cpath) == full), ((507, {"recorded": False, "error": m.cap_line(m.NOTES)}), True))
+        room = pad(line(reply) + line(status))
+        got = send(pair, at=srv.server_port); after = disk(cpath); added = rows(after[len(room):])
+        eq(c, (got, [r["kind"] for r in added], len(after)), ((200, {"recorded": True, "rows": added}), ["reply", "status"], m.JSONL_MAX))
+        eq(c, (send(pair, at=srv.server_port), disk(cpath) == after), (got, True))
+    finally:
+        srv.shutdown(); srv.server_close(); m.JSONL_MAX = cap
+        shutil.rmtree(capped)
+    held(c)
+
+    c = "/_notes folds each thread: replies in ts order, the newest status, a 0.21.1 reply, waiting on you, a blank reply in none"
+    N, W = "0221aaaa", "0221bbbb"
+    def row(kind, rid, ts, parent, by, **more):
+        return dict({"kind": kind, "id": rid, "ts": "2026-11-30T00:00:%sZ" % ts, "cid": cid(), "page": "decks/a.html", "parent": parent, "by": by}, **more)
+    planted = [{"id": "0210aaaa", "ts": "2026-11-01T00:00:00Z", "page": "decks/a.html", "kind": "note", "text": "old", "status": "addressed", "reply": "done in 0.21"},
+               {"id": N, "ts": "2026-11-30T00:00:00Z", "cid": cid(), "page": "decks/a.html", "kind": "note", "text": "N", "status": "open", "reply": ""},
+               row("reply", "0221a002", "02", N, "session", text="second"), row("reply", "0221a001", "01", N, "session", text="first"),
+               row("reply", "0221a011", "01", N, "session", text="first, later in the file"), row("status", "0221a003", "03", N, "session", status="dismissed"),
+               row("status", "0221a004", "04", N, "you", status="open"), row("reply", "0221a007", "05", N, "nobody", text="by no one"), row("status", "0221a008", "05", N, "you", status="done"),
+               row("reply", "0221a005", "05", "nosuch", "session", text="no root"), row("reply", "0221a006", "05", "0221a002", "session", text="on a reply"), row("reply", "0221a009", "05", N, "session", text=" \n "),
+               {"id": W, "ts": "2026-11-30T00:00:00Z", "cid": cid(), "page": "decks/a.html", "kind": "note", "text": "W", "status": "open", "reply": ""},
+               row("reply", "0221b001", "01", W, "session", text="over to you"), {"id": N, "ts": "2026-11-30T00:00:00Z", "cid": cid(), "page": "decks/a.html", "kind": "note", "text": "N again", "status": "open", "reply": ""}]
+    with open(path, "a", encoding="utf-8") as fh:
+        for r in planted: fh.write(json.dumps(r) + "\n")
+    st, out = notes("decks/a.html"); got, by = json.loads(out), {}
+    for t in got: by.setdefault(t["id"], t)
+    old, n, w = by.get("0210aaaa", {}), by.get(N, {}), by.get(W, {})
+    eq(c, (old.get("status"), [(x["kind"], x["by"], x["text"], x["ts"]) for x in old.get("thread", [])]), ("addressed", [("reply", "session", "done in 0.21", "2026-11-01T00:00:00Z")]))
+    eq(c, ([x["id"] for x in n.get("thread", [])], n.get("status"), "waiting" in n), (["0221a001", "0221a011", "0221a002", "0221a003", "0221a004"], "open", False))
+    eq(c, [(t["text"], len(t["thread"])) for t in got if t["id"] == N], [("N", 5), ("N again", 0)])
+    eq(c, (w.get("status"), w.get("waiting")), ("open", "you"))
+    eq(c, [x["id"] for t in got for x in t["thread"] if x["id"] in ("0221a005", "0221a006", "0221a009")], [])
+    eq(c, (st, {t["page"] for t in got}, B in by), (200, {"decks/a.html"}, False))
+    eq(c, send({"page": "decks/a.html", "parent": W, "text": "seen", "cid": cid()})[0], 200)
+    w = {t["id"]: t for t in json.loads(notes("decks/a.html")[1])}.get(W, {})
+    eq(c, (w.get("status"), "waiting" in w, [x["by"] for x in w.get("thread", [])]), ("open", False, ["session", "you"]))
+    held(c)
+
+    share, out = (2 * 1024 * 1024 - 4096) / 100, []
+    for i in range(100):
+        r = {"id": "%08x" % i, "ts": "2026-11-30T00:00:00Z", "cid": "%016x" % i, "page": "decks/f%d.html" % (i % 10), "kind": "note", "anchor": None, "text": "root %d" % i, "context": {}, "status": "open", "reply": ""}
+        out.append(json.dumps(r)); used, k = len(out[-1]) + 1, 0
+        while share - used > 400:
+            k += 1; j = 10 ** 6 + i * 1000 + k
+            out.append(json.dumps(dict({"kind": "reply", "id": "%08x" % j, "ts": "2026-11-30T00:%02d:%02dZ" % (k // 60 % 60, k % 60), "cid": "%016x" % j, "page": r["page"], "parent": r["id"], "by": "session"},
+                                       **({"kind": "status", "status": "addressed"} if k % 10 == 0 else {"text": "r" * 200}))))
+            used += len(out[-1]) + 1
+    with open(path, "w", encoding="utf-8") as fh: fh.write("\n".join(out) + "\n")
+    took = []
+    for _ in range(5):
+        t = time.perf_counter(); st, out = notes("decks/f0.html"); took.append((time.perf_counter() - t) * 1000)
+    ms, got = round(statistics.median(took)), json.loads(out)
+    print("fold median %d ms: GET /_notes over a 2 MiB notes.jsonl of 100 threads" % ms, flush=True)
+    if ms > 200: print("KILL-TRIGGER: fold median %d ms is over 200 ms (spec Approach)" % ms, flush=True)
+    eq("the fold of a 2 MiB notes.jsonl of 100 threads takes at most 1000 ms, f0's ten threads each folded addressed", (ms <= 1000, len(disk()) > 2 * 1024 * 1024 - 4096 - 100 * 400, st, len(got), {t["status"] for t in got}), (True, True, 200, 10, {"addressed"}))
+finally:
+    with open(path, "wb") as fh: fh.write(entry)
+sys.exit(1 if failed else 0)
+PY
+# /_action: a page's action from the viewer's strip, one root by you; a page's stream nudges this machine's drawer
+python3 - "$here/serve.py" "$tmp" "$port" <<'PY' || exit 1
+import http.client, importlib.util, json, os, re, shutil, sys, threading, time
+from urllib.parse import quote
+spec = importlib.util.spec_from_file_location("dkserve", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+root, port = sys.argv[2], int(sys.argv[3])
+path = os.path.join(root, "notes.jsonl")
+failed = []
+def eq(claim, got, want):
+    if got != want:
+        failed.append(claim)
+        print("FAIL: %s: got %.500r, want %.500r" % (claim, got, want), flush=True)
+def held(claim):
+    if not [f for f in failed if f == claim or f.startswith(claim + ": ")]: print("ok: " + claim, flush=True)
+def cid():
+    return os.urandom(8).hex()
+def stringify(body):
+    """body as the viewer's JSON.stringify sends it: UTF-8, a lone surrogate as its escape."""
+    return re.sub(r"[\ud800-\udfff]", lambda s: "\\u%04x" % ord(s.group()), json.dumps(body, ensure_ascii=False)).encode("utf-8")
+def compact(payload):
+    return len(json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+ACTION, NOTE = {"X-Design-Kit-Action": "1"}, {"X-Design-Kit-Note": "1"}
+def send(body, headers=None, route="/_action"):
+    con = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    con.request("POST", route, body if isinstance(body, str) else stringify(body), ACTION if headers is None else headers)
+    r = con.getresponse(); out = r.read()
+    try: out = json.loads(out)
+    except ValueError: pass
+    return r.status, out
+def notes(page):
+    con = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    con.request("GET", "/_notes?page=" + page); r = con.getresponse()
+    return r.status, json.loads(r.read())
+def disk(p=path):
+    with open(p, "rb") as fh: return fh.read()
+def rows(data):
+    return [json.loads(l) for l in data.decode("utf-8").splitlines()]
+def put(name, body):
+    path = os.path.join(root, name)
+    tmp = os.path.join(os.path.dirname(path), ".put")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(tmp, "w") as fh: fh.write(body)
+    os.replace(tmp, path)
+now = lambda: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+good = lambda **kw: dict({"page": "decks/a.html", "name": "guard", "payload": {"k": 1}, "cid": cid()}, **kw)
+entry, had_motion = disk(), os.path.isdir(os.path.join(root, "motion"))
+try:
+    c = "SERVER_VERSION is 6"
+    eq(c, m.SERVER_VERSION, 6)
+    held(c)
+
+    c = "/_action stores a page's action by you, open, on the page as served"
+    body = {"page": "/decks/a.html?x=1", "name": "pick-plan", "payload": {"plan": "b", "n": [1, 2], "cut": "\ud83d"}, "cid": cid()}
+    eq(c + ": the JSON text carries the lone surrogate escape", b'"cut": "\\ud83d"' in stringify(body), True)
+    before, t0 = disk(), now(); first = send(body); after, t1 = disk(), now(); added = rows(after[len(before):])
+    row = added[0] if added else {}
+    eq(c, (first, after[:len(before)] == before, len(added)), ((200, {"recorded": True, "id": row.get("id"), "cid": body["cid"], "ts": row.get("ts")}), True, 1))
+    eq(c, list(row), ["kind", "id", "ts", "cid", "page", "name", "payload", "by", "status"])
+    eq(c, {k: row.get(k) for k in ("kind", "cid", "page", "name", "payload", "by", "status")},
+       {"kind": "action", "cid": body["cid"], "page": "decks/a.html", "name": "pick-plan", "payload": {"plan": "b", "n": [1, 2], "cut": "?"}, "by": "you", "status": "open"})
+    eq(c, (bool(re.fullmatch("[0-9a-f]{8}", row.get("id", ""))), [r.get("id") for r in rows(after)].count(row.get("id")), t0 <= row.get("ts", "") <= t1), (True, 1, True))
+    st, listed = notes("decks/a.html")
+    eq(c, (st, [(t["kind"], t["status"], t["thread"], "waiting" in t) for t in listed if t.get("id") == row.get("id")]), (200, [("action", "open", [], False)]))
+    before = disk(); got = send(dict(body, cid=cid(), by="session", status="resolved", id="0badc0de", ts="2001-01-01T00:00:00Z")); added = rows(disk()[len(before):])
+    forged = added[0] if added else {}
+    eq(c, (got[0], forged.get("by"), forged.get("status"), bool(re.fullmatch("[0-9a-f]{8}", forged.get("id", ""))) and forged.get("id") != "0badc0de", forged.get("ts") != "2001-01-01T00:00:00Z"),
+       (200, "you", "open", True, True))
+    held(c)
+
+    c = "/_action refuses each guard, a bad name or payload and a page not served, writing nothing"
+    NAME, OBJECT, PAGE = "name must be 1 to 40 of a-z, 0-9 and -, not starting with -", "payload must be a JSON object", "no such page; nothing was recorded"
+    over = {"s": "x" * 16377}
+    eq(c + ": the payload over the limit", compact(over), 16385)
+    cases = [("no header", good(), {}, 403, None), ("only X-Design-Kit-Note", good(), NOTE, 403, None),
+             ("Host attacker.example", good(), dict(ACTION, Host="attacker.example"), 403, None), ("Origin http://attacker.example", good(), dict(ACTION, Origin="http://attacker.example"), 403, None),
+             ("X-Design-Kit-View: 1", good(), dict(ACTION, **{"X-Design-Kit-View": "1"}), 403, "a version is read-only: nothing was recorded"),
+             ("a 33 KiB body", good(payload={"s": "x" * 33 * 1024}), None, 413, None), ("not json", "not json", None, 400, None), ("a list", '["a list"]', None, 400, None),
+             ("another project", good(project="000000000000"), None, 409, "this address serves another project now; nothing was recorded"),
+             ("cid of 15", good(cid="a" * 15), None, 400, "cid must be 16 of 0-9 a-f")]
+    cases += [("name %r" % n, good(name=n), None, 400, NAME) for n in ("", "-a", "A", "a_b", "a" * 41, "a\n", 7)]
+    cases += [("payload %r" % p, good(payload=p), None, 400, OBJECT) for p in ([1], "x", None)] + [("no payload", {k: v for k, v in good().items() if k != "payload"}, None, 400, OBJECT)]
+    cases += [("a payload of 16,385 bytes", good(payload=over), None, 400, "payload must be at most 16384 bytes of JSON")]
+    cases += [("page %r" % p, good(page=p), None, 404, PAGE) for p in ("decks/none.html", "", "../serve.py", "notes.jsonl")]
+    before = disk()
+    for what, b, h, code, why in cases:
+        st, out = send(b, h)
+        eq("%s: %s" % (c, what), (st, out.get("error") if why and isinstance(out, dict) else None), (code, why))
+    eq(c, disk() == before, True)
+    held(c)
+
+    c = "an action payload of 16,384 bytes is taken, and 16,000 bytes of 2- and 4-byte characters"
+    sized = [{"s": "x" * 16376}, {"s": "\u00e9" * 7996}, {"s": "\U0001f600" * 3998}]
+    eq(c + ": the payloads' sizes", [compact(p) for p in sized], [16384, 16000, 16000])
+    for p in sized:
+        before = disk(); st = send(good(name="sized", payload=p))[0]
+        eq(c, (st, [r.get("payload") for r in rows(disk()[len(before):])]), (200, [p]))
+    held(c)
+
+    c = "one cid is one action row, sent twice or four times at once"
+    before = disk()
+    eq(c, (send(body), disk() == before), (first, True))
+    four, got = good(name="four"), []
+    threads = [threading.Thread(target=lambda: got.append(send(four))) for _ in range(4)]
+    with m.locked(os.path.join(root, ".notes.lock")):
+        for t in threads: t.start()
+        time.sleep(0.5)
+        eq(c, (got, disk() == before), ([], True))
+    for t in threads: t.join()
+    added = rows(disk()[len(before):])
+    eq(c, ([g == got[0] for g in got], got[0][0], [r.get("id") for r in added]), ([True] * 4, 200, [got[0][1].get("id")]))
+    held(c)
+
+    c = "a row filed under a page brings one event: notes on its stream alone, with no row content"
+    PAIR, TWO_POLLS = ["event: notes", "data: notes"], 1.6
+    pages = ("decks/n1.html", "decks/n2.html", "motion/v/index.html", None)
+    for name in pages[:3]:
+        put(name, "<html><body>nudge</body></html>")
+    said, log = {}, {}
+    def listen(page):
+        con = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        con.request("GET", "/_events" + ("" if page is None else "?page=" + quote(page, safe="")))
+        r = con.getresponse()
+        eq("%s: %s has a stream" % (c, page), (r.status, r.headers["Content-Type"]), (200, "text/event-stream"))
+        said[page], log[page] = [], []
+        def read():
+            try:
+                for raw in r:
+                    line = raw.decode("utf-8", "replace").rstrip("\r\n")
+                    if line and not line.startswith(":"):
+                        said[page].append(line); log[page].append(line)
+            except (OSError, ValueError, http.client.HTTPException):
+                pass
+        threading.Thread(target=read, daemon=True).start()
+    def heard(*first):
+        """What each stream said, TWO_POLLS after each of first said anything."""
+        until = time.monotonic() + 6
+        while time.monotonic() < until and not all(said[p] for p in first): time.sleep(0.05)
+        time.sleep(TWO_POLLS)
+        got = {p: said[p][:] for p in said if said[p]}
+        for p in said: del said[p][:]
+        return got
+    for page in pages:
+        listen(page)
+    opened = heard(); opened.pop(None, None)
+    eq(c + ": a page's stream says nothing as it opens", opened, {})
+    for page in pages: del log[page][:]
+    root_note = send({"page": "/decks/n1.html", "text": "nudge one", "cid": cid()}, NOTE, "/_note")
+    posts, told = [root_note[0]], [heard("decks/n1.html")]
+    for b, h, route in (({"page": "decks/n1.html", "parent": root_note[1].get("id"), "text": "a reply", "status": "resolved", "cid": cid()}, NOTE, "/_note_reply"),
+                        ({"page": "decks/n1.html", "parent": root_note[1].get("id"), "status": "open", "cid": cid()}, NOTE, "/_note_reply"),
+                        (good(page="decks/n1.html", name="nudge"), ACTION, "/_action")):
+        posts.append(send(b, h, route)[0]); told.append(heard("decks/n1.html"))
+    posts.append(send({"page": "motion/v", "text": "on the folder", "cid": cid()}, NOTE, "/_note")[0]); folder = heard("motion/v/index.html")
+    eq(c + ": each post recorded", posts, [200] * 5)
+    eq(c + ": a note, a reply and status, a status, an action", told, [{"decks/n1.html": PAIR}] * 4)
+    eq(c + ": a note filed under the folder", folder, {"motion/v/index.html": PAIR})
+    for i in range(3):
+        if i: time.sleep(0.05)
+        send({"page": "decks/n1.html", "text": "burst %d" % i, "cid": cid()}, NOTE, "/_note")
+    eq(c + ": three notes 50 ms apart", heard("decks/n1.html"), {"decks/n1.html": PAIR})
+    held(c)
+
+    c = "a page whose path passes 256 characters takes an action, filed under the cut path /_notes reads, and its stream hears each row land"
+    deep = "decks/" + "/".join(["d" * 80] * 4) + "/long.html"
+    put(deep, "<html><body>deep</body></html>")
+    listen(deep); heard()
+    st = send({"page": "/" + deep, "text": "deep note", "cid": cid()}, NOTE, "/_note")[0]
+    eq(c + ": a note", (st, heard(deep)), (200, {deep: PAIR}))
+    before = disk(); st = send(good(page="/" + deep, name="deep"))[0]; added = rows(disk()[len(before):])
+    eq(c + ": an action", (st, [(r["kind"], r["page"]) for r in added], heard(deep)), (200, [("action", deep[:256])], {deep: PAIR}))
+    st, listed = notes(quote(deep, safe=""))
+    eq(c + ": /_notes", (st, sorted(t["kind"] for t in listed)), (200, ["action", "note"]))
+    held(c)
+
+    c = "the nudge reads only past its offset and waits for a whole line"
+    line = lambda rid, text: (json.dumps({"kind": "note", "id": rid, "ts": now(), "cid": cid(), "page": "decks/n1.html", "text": text, "status": "open"}) + "\n").encode("utf-8")
+    half = line("0a0b0c0d", "half, then whole")
+    with open(path, "ab") as fh: fh.write(half[:40])
+    time.sleep(0.3)
+    early = {p: said[p][:] for p in said if said[p]}
+    with open(path, "ab") as fh: fh.write(half[40:])
+    late = heard("decks/n1.html")
+    with open(path, "ab") as fh: fh.write(line("0a0b0c0e", "one more"))
+    eq(c, (early, late, heard("decks/n1.html")), ({}, {"decks/n1.html": PAIR}, {"decks/n1.html": PAIR}))
+    scratch = os.path.join(root, ".tail-case")
+    os.mkdir(scratch)
+    try:
+        tpath, row_of = os.path.join(scratch, "notes.jsonl"), lambda page, text: (json.dumps({"kind": "note", "page": page, "text": text}) + "\n").encode("utf-8")
+        with open(tpath, "wb") as fh: fh.write(row_of("p.html", "one") + row_of("q.html", "two"))
+        t = m.notes_tail(scratch, ("p.html",))
+        counts = [t()]
+        with open(tpath, "r+b") as fh:
+            fh.seek(len(row_of("p.html", "one"))); fh.write(row_of("p.html", "two"))
+        with open(tpath, "ab") as fh: fh.write(row_of("p.html", "three"))
+        counts.append(t())
+        with open(os.path.join(scratch, ".swap"), "wb") as fh: fh.write(row_of("p.html", "four" + "x" * 200) + row_of("p.html", "five" + "x" * 200))
+        os.replace(os.path.join(scratch, ".swap"), tpath)
+        counts.append(t())
+        with open(tpath, "wb") as fh: fh.write(row_of("p.html", "six"))
+        counts.append(t())
+        with open(os.path.join(scratch, "elsewhere.jsonl"), "wb") as fh: fh.write(row_of("p.html", "six") * 4)
+        os.unlink(tpath); os.symlink(os.path.join(scratch, "elsewhere.jsonl"), tpath)
+        counts.append(t())
+        eq(c + ": in place, appended, a new inode longer than the old file, the same inode shrunk, a symlink", counts, [0, 1, 3, 4, 4])
+    finally:
+        shutil.rmtree(scratch)
+    every = [l for page in pages[:3] for l in log[page]]
+    eq(c + ": every data: notes follows event: notes, and no data line is other than reload, gone or notes",
+       ([log[p][i - 1] if i else None for p in pages[:3] for i, l in enumerate(log[p]) if l == "data: notes"], sorted({l for l in every if l.startswith("data: ")} - {"data: reload", "data: gone", "data: notes"})),
+       (["event: notes"] * every.count("data: notes"), []))
+    held(c)
+finally:
+    with open(path, "wb") as fh: fh.write(entry)
+    for name in ("decks/n1.html", "decks/n2.html"):
+        if os.path.exists(os.path.join(root, name)): os.unlink(os.path.join(root, name))
+    shutil.rmtree(os.path.join(root, "decks", "d" * 80), ignore_errors=True)
+    shutil.rmtree(os.path.join(root, "motion" if not had_motion else "motion/v"), ignore_errors=True)
+sys.exit(1 if failed else 0)
 PY
 
 # what the control origin refuses, on every method and route: a Host that is not localhost or an IP literal (a rebound DNS name), a service worker's script
@@ -823,8 +1221,11 @@ assert got == [200] and os.path.exists(os.path.join(sys.argv[2], ".allow.json"))
 PY
 rm -f "$tmp/.allow.json"
 # a sent Origin is http:// and the Host, letter for letter, on every write route: a page of another local port is another site
-for r in decision note allow; do
-  case "$r" in decision) h='X-Design-Kit-Decision: 1' b="$(with_cid '{"board":"a.html","picked":7}')" ;; note) h='X-Design-Kit-Note: 1' b="$(with_cid '{"page":"decks/a.html","text":"origin"}')" ;; allow) h="$A" b="$yes" ;; esac
+rid="$(curl -s "$base/_notes?page=decks/a.html" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["id"])')" || { echo "FAIL: no note on decks/a.html to reply to"; exit 1; }
+for r in decision note note_reply action allow; do
+  case "$r" in decision) h='X-Design-Kit-Decision: 1' b="$(with_cid '{"board":"a.html","picked":7}')" ;; note) h='X-Design-Kit-Note: 1' b="$(with_cid '{"page":"decks/a.html","text":"origin"}')" ;; allow) h="$A" b="$yes" ;;
+    note_reply) h='X-Design-Kit-Note: 1' b="$(with_cid '{"page":"decks/a.html","parent":"'"$rid"'","text":"origin"}')" ;;
+    action) h='X-Design-Kit-Action: 1' b="$(with_cid '{"page":"decks/a.html","name":"origin","payload":{}}')" ;; esac
   n="$(cat "$tmp/decisions.jsonl" "$tmp/notes.jsonl" | wc -l)"
   for o in "http://127.0.0.1:1" "http://localhost:$port" "https://127.0.0.1:$port" "$base/" "http://127.0.0.1" null; do
     same "a sent Origin must equal http:// and the Host: /_$r from $o" "$(code -X POST -H "$h" -H "Origin: $o" --data "$b" "$base/_$r")" 403
@@ -843,8 +1244,10 @@ for r in "_notes?page=decks/a.html" "_checks?page=decks/a.html" "_page?page=deck
 done
 # a post that names another project (a viewer left open while another project's server took this port) records nothing; one with none is as before
 mine="$(curl -s "$base/_page?page=decks/a.html" | python3 -c 'import json,sys; print(json.load(sys.stdin)["project"])')"
-for r in decision note allow; do
-  case "$r" in decision) h='X-Design-Kit-Decision: 1' b="$(with_cid '{"board":"a.html","picked":7}')" ;; note) h='X-Design-Kit-Note: 1' b="$(with_cid '{"page":"decks/a.html","text":"project"}')" ;; allow) h="$A" b="$yes" ;; esac
+for r in decision note note_reply action allow; do
+  case "$r" in decision) h='X-Design-Kit-Decision: 1' b="$(with_cid '{"board":"a.html","picked":7}')" ;; note) h='X-Design-Kit-Note: 1' b="$(with_cid '{"page":"decks/a.html","text":"project"}')" ;; allow) h="$A" b="$yes" ;;
+    note_reply) h='X-Design-Kit-Note: 1' b="$(with_cid '{"page":"decks/a.html","parent":"'"$rid"'","text":"origin"}')" ;;
+    action) h='X-Design-Kit-Action: 1' b="$(with_cid '{"page":"decks/a.html","name":"origin","payload":{}}')" ;; esac
   rm -f "$tmp/.allow.json"; n="$(cat "$tmp/decisions.jsonl" "$tmp/notes.jsonl" | wc -l)"
   same "a post naming another project is 409: /_$r" "$(code -X POST -H "$h" --data "${b%\}},\"project\":\"000000000000\"}" "$base/_$r") $(answer)" "409 {\"recorded\":false,\"error\":\"thisaddressservesanotherprojectnow;nothingwasrecorded\"}"
   [ "$(cat "$tmp/decisions.jsonl" "$tmp/notes.jsonl" | wc -l)" = "$n" ] && [ ! -e "$tmp/.allow.json" ] || say "a post naming another project writes nothing: /_$r"
@@ -1289,17 +1692,24 @@ rm -f "$tmp/k/.preview.key"; ln -s "$tmp/k.planted" "$tmp/k/.preview.key"; lan_o
 
 xo="$tmp.o/x<u>y/.cc-artifacts/design-kit"
 read -r p2 p3 < <(python3 -c 'import socket;s=[socket.socket() for _ in "ab"];[x.bind(("127.0.0.1",0)) for x in s];print(*(x.getsockname()[1] for x in s))')
-# LAN key, end to end: this machine's own network address is a non-loopback peer
+# LAN key, end to end: a peer at 127.0.0.2, which serve.py's LOOPBACK does not name, else at this machine's own network address
 lanip="$(python3 -c 'import socket
 s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.connect(("192.0.2.1",9)); print(s.getsockname()[0])' 2>/dev/null || true)"
-if [ -z "$lanip" ] || [ "${lanip#127.}" != "$lanip" ]; then echo "SKIP: no non-loopback address — the LAN key ran as a unit only"
+far="$(python3 -c 'import socket; socket.socket().bind(("127.0.0.2", 0)); print("127.0.0.2")' 2>/dev/null || printf '%s' "$lanip")"
+if [ -z "$far" ] || [ "$far" = 127.0.0.1 ]; then echo "SKIP: neither 127.0.0.2 nor a network address to send from — the LAN key ran as a unit only"
 else
   out="$(bash "$here/preview.sh" --docroot "$tmp" --port "$port" --lan)"
   key="$(cat "$tmp/.preview.key" 2>/dev/null || true)"
   [ -n "$key" ] || { echo "FAIL: --lan wrote no .preview.key"; exit 1; }
-  case "$out" in *"/?key=$key"*) ;; *) echo "FAIL: preview.sh --lan URL lacks the key: $out"; exit 1 ;; esac
-  L="http://$lanip:$port"
-  hc() { curl -s -o "$tmp/.resp" -w '%{http_code}' "$@" || true; }
+  [ -n "$lanip" ] || echo "SKIP: no network address — the LAN URL preview.sh and dk share print names no host, so only its key is checked"
+  case "$out" in
+    *"/?key=$key"*) ;;
+    *"?key=$key"*) [ -z "$lanip" ] || { echo "FAIL: preview.sh --lan URL lacks the key: $out"; exit 1; } ;;
+    *) echo "FAIL: preview.sh --lan URL lacks the key: $out"; exit 1 ;;
+  esac
+  L="http://$far:$port"
+  hc() { curl -s -o "$tmp/.resp" -w '%{http_code}' --interface "$far" "$@" || true; }
+  here_hc() { curl -s -o "$tmp/.resp" -w '%{http_code}' "$@" || true; }
   for probe in / /_gallery /decks/a.html /_index.json /_viewer.js "/decks/a.html?static=1" "/decks/a.html?key=wrong" "/decks/a.html?key="; do
     for o in "" -I; do c="$(hc $o "$L$probe")"; [ "$c" = 403 ] || { echo "FAIL: $probe from a LAN peer without the key should be 403 (${o:-GET}), got $c"; exit 1; }; done
   done
@@ -1307,7 +1717,7 @@ else
   c="$(hc -b "design_kit_key=wrong" "$L/decks/a.html")"; [ "$c" = 403 ] || { echo "FAIL: a wrong cookie should be 403, got $c"; exit 1; }
   c="$(hc -X POST --data '{}' "$L/decks/a.html")"; [ "$c" = 403 ] || { echo "FAIL: a POST from a LAN peer without the key should meet the key gate (403), got $c"; exit 1; }
   # first keyed visit: 200 + cookie + a meta refresh to the clean URL (a 303 measured 403 in Chrome for a link from another site)
-  hdr="$(curl -s -D - -o "$tmp/.resp" "$L/decks/a.html?static=1&key=$key" | tr -d '\r')"
+  hdr="$(curl -s -D - -o "$tmp/.resp" --interface "$far" "$L/decks/a.html?static=1&key=$key" | tr -d '\r')"
   case "$hdr" in "HTTP/1."?" 200"*) ;; *) echo "FAIL: first keyed visit should be 200: $hdr"; exit 1 ;; esac
   grep -qF 'http-equiv="refresh" content="0;url=/decks/a.html?static=1"' "$tmp/.resp" || { echo "FAIL: first keyed visit does not refresh to the clean URL: $(cat "$tmp/.resp")"; exit 1; }
   grep -qF "$key" "$tmp/.resp" && { echo "FAIL: the cookie page echoes the key"; exit 1; }
@@ -1318,7 +1728,7 @@ else
   c="$(hc -b "design_kit_key=$key" "$L/_index.json")"; [ "$c" = 200 ] || { echo "FAIL: the cookie should serve /_index.json, got $c"; exit 1; }
   c="$(hc -b "design_kit_key=$key" --max-time 2 "$L/_events")"; [ "$c" = 200 ] || { echo "FAIL: the cookie should open /_events, got $c"; exit 1; }
   bash "$here/preview.sh" --docroot "$xo" --port "$p2" >/dev/null
-  hc "http://127.0.0.1:$port/_gallery" >/dev/null; grep -qF "http://127.0.0.1:$p2/" "$tmp/.resp" || { echo "FAIL: the gallery on this machine does not link the second project, so the LAN case proves nothing: $(tail -c 400 "$tmp/.resp")"; exit 1; }
+  here_hc "http://127.0.0.1:$port/_gallery" >/dev/null; grep -qF "http://127.0.0.1:$p2/" "$tmp/.resp" || { echo "FAIL: the gallery on this machine does not link the second project, so the LAN case proves nothing: $(tail -c 400 "$tmp/.resp")"; exit 1; }
   c="$(hc -b "design_kit_key=$key" "$L/_gallery")"
   [ "$c" = 200 ] && ! grep -q "Other projects" "$tmp/.resp" || { echo "FAIL: the gallery over the LAN lists no other project: got $c: $(tail -c 400 "$tmp/.resp")"; exit 1; }
   echo "ok: the gallery over the LAN lists no other project"
@@ -1329,6 +1739,19 @@ else
   n="$(wc -l < "$tmp/notes.jsonl")"
   c="$(hc -b "design_kit_key=$key" -X POST -H 'X-Design-Kit-Note: 1' --data '{"text":"from a phone"}' "$L/_note?key=$key")"
   [ "$c" = 403 ] && [ "$(wc -l < "$tmp/notes.jsonl")" = "$n" ] || { echo "FAIL: /_note from a LAN peer with the key should be 403 and not append, got $c"; exit 1; }
+  c="$(hc -b "design_kit_key=$key" -X POST -H 'X-Design-Kit-Note: 1' --data "$(with_cid '{"page":"decks/a.html","parent":"'"$rid"'","text":"from a phone"}')" "$L/_note_reply?key=$key")"
+  [ "$c" = 403 ] && [ "$(wc -l < "$tmp/notes.jsonl")" = "$n" ] || { echo "FAIL: /_note_reply from a LAN peer with the key should be 403 and not append, got $c"; exit 1; }
+  c="$(hc -b "design_kit_key=$key" -X POST -H 'X-Design-Kit-Action: 1' --data "$(with_cid '{"page":"decks/a.html","name":"phone","payload":{"k":1}}')" "$L/_action?key=$key")"
+  [ "$c" = 403 ] && [ "$(wc -l < "$tmp/notes.jsonl")" = "$n" ] || { echo "FAIL: /_action from a LAN peer with the key should be 403 and not append, got $c"; exit 1; }
+  curl -s -N --max-time 4 --interface "$far" -b "design_kit_key=$key" "$L/_events?page=decks/a.html" > "$tmp/lan.events" & lan_events=$!
+  curl -s -N --max-time 4 "http://127.0.0.1:$port/_events?page=decks/a.html" > "$tmp/here.events" & here_events=$!
+  sleep 1
+  c="$(npost -H 'X-Design-Kit-Note: 1' --data "$(with_cid '{"page":"decks/a.html","text":"nudge the LAN"}')")"
+  wait "$lan_events" || true; wait "$here_events" || true
+  [ "$c" = 200 ] && grep -qx 'event: notes' "$tmp/here.events" && ! grep -q 'notes' "$tmp/lan.events" \
+    || { echo "FAIL: a note nudges this machine's stream and no LAN peer's (got $c): here $(head -c 200 "$tmp/here.events" | tr '\n' '|'), LAN $(head -c 200 "$tmp/lan.events" | tr '\n' '|')"; exit 1; }
+  echo "ok: no notes nudge reaches a LAN peer's stream"
+  rm -f "$tmp/lan.events" "$tmp/here.events"
   c="$(hc -b "design_kit_key=$key" "$L/_notes?page=decks/a.html")"; [ "$c" = 403 ] || { echo "FAIL: /_notes from a LAN peer with the key should be 403, got $c"; exit 1; }
   c="$(hc -b "design_kit_key=$key" -A "Mozilla/5.0 HeadlessChrome/130" "$L/decks/a.html?static=1")"
   [ "$c" = 200 ] && grep -q 'data-page="decks/a.html"' "$tmp/.resp" || { echo "FAIL: a LAN peer asking for the raw page should get the viewer, got $c"; exit 1; }
@@ -1355,13 +1778,17 @@ PY
     [ "$c" = 403 ] && cmp -s "$tmp/.allow.json" "$tmp/.keep" || { echo "FAIL: /_allow from the LAN is 403 and writes nothing, got $c"; exit 1; }
   done
   rm -f "$tmp/.keep"
-  c="$(hc "http://127.0.0.1:$port/decks/a.html")"; [ "$c" = 200 ] || { echo "FAIL: a loopback peer should need no key, got $c"; exit 1; }
-  c="$(hc "http://127.0.0.1:$port/.preview.key")"; [ "$c" = 404 ] || { echo "FAIL: /.preview.key should be 404, got $c"; exit 1; }
+  c="$(here_hc "http://127.0.0.1:$port/decks/a.html")"; [ "$c" = 200 ] || { echo "FAIL: a loopback peer should need no key, got $c"; exit 1; }
+  c="$(here_hc "http://127.0.0.1:$port/.preview.key")"; [ "$c" = 404 ] || { echo "FAIL: /.preview.key should be 404, got $c"; exit 1; }
   kill "$(cat "$tmp/.preview.pid")"; sleep 0.3
   again="$(bash "$here/preview.sh" --docroot "$tmp" --port "$port" --lan)"
   case "$again" in *"?key=$key"*) ;; *) echo "FAIL: a restart changed the LAN URL: $again"; exit 1 ;; esac
   share="$(cd "$tmp" && DESIGN_KIT_DIR="$tmp" DESIGN_KIT_PORT="$port" bash "$here/dk.sh" share "$tmp/decks/a.html" --lan 2>/dev/null)"
-  case "$share" in *"url=http://"*"/decks/a.html?key=$key") ;; *) echo "FAIL: dk share --lan URL lacks the key: $share"; exit 1 ;; esac
+  case "$share" in
+    *"url=http://"*"/decks/a.html?key=$key") ;;
+    *"/decks/a.html?key=$key") [ -z "$lanip" ] || { echo "FAIL: dk share --lan URL lacks the key: $share"; exit 1; } ;;
+    *) echo "FAIL: dk share --lan URL lacks the key: $share"; exit 1 ;;
+  esac
 fi
 
 python3 - "$here" "$tmp" "$port" "$p2" "$p3" <<'PY' || exit 1

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives frame.js in headless Chrome: fixture pages under isolate.py's own segments, policy and injection, framed by a fixture parent that keeps every message the viewer would get, and by one of another origin, which gets none. Storage, the snapshot ask and dkRestored, sessionStorage seeded, sent at the ask and sharing localStorage's 256 KB, the pick stand-in, images read off a canvas, hash, blocked hosts, links, note mode, commands, the scroll it says and takes, a static page, a version's frame, whose storage stays in it, the top-level bounce; browser_lib.py's exit 4 where no browser starts.
+# Drives frame.js in headless Chrome: fixture pages under isolate.py's own segments, policy and injection, framed by a fixture parent that keeps every message the viewer would get, and by one of another origin, which gets none. Storage, the snapshot ask and dkRestored, sessionStorage seeded, sent at the ask and sharing localStorage's 256 KB, the pick and action stand-ins (a POST to /_action is one action message of its name and payload, 409, nothing from a body that is no JSON object or from a static page), images read off a canvas, hash, blocked hosts, links, note mode, commands, the scroll it says and takes, a static page, a version's frame, whose storage stays in it, the top-level bounce; browser_lib.py's exit 4 where no browser starts.
 # Misses: serve.py and the viewer (serve.test.sh, viewer.test.sh); Firefox and Safari; a hostile page, which frame.js cannot hold (attack.test.sh).
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -139,6 +139,7 @@ def tabs(b):
 DECISION = "fetch(%s).then(async (r) => [r.status, r.ok, await r.text()])"
 POST = "method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Design-Kit-Decision': '1' }, body: JSON.stringify({ board: 'other.html', picked: 2, knobs: { all: { space: 8 } }, text: {}, prompt: 'run this', extra: 1 })"
 NOT_RECORDED = [409, False, '{"recorded":false}']
+ACTION = "method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'add-row', payload: { n: 2, text: 'a\\u202eb' }, cid: '0'.repeat(16), project: 'other', page: 'x.html', extra: 1 })"
 
 def files():
     eq("frame.js is at most 16 KB (spec 8)", len(SOURCE) <= 16 * 1024, True)
@@ -256,6 +257,14 @@ def sends(b):
     eq("a body that is not a pick answers the same", lambda: [f.evaluate(DECISION % "'/_decision', { method: 'POST', body: '%s' }" % body) for body in ("{", "null")], [NOT_RECORDED] * 2)
     eq("any other fetch is the browser's own", lambda: f.evaluate("Promise.all([fetch('/_decision'), fetch('/_note', { method: 'POST' }), fetch('https://out.example/_decision', { method: 'POST' })].map((p) => p.then((r) => r.status, (e) => e.name)).concat(fetch('data:,hi').then((r) => r.text())))"), ["TypeError", "TypeError", "TypeError", "hi"])
     eq("only the three posts were picks, and none reached the server", lambda: (reports(tab, "pick", "picked"), [p for p in asked if "_decision" in p or "_note" in p]), ([2, 2, 2], []))
+    tab.evaluate("got.length = 0")
+    eq("a POST to /_action answers 409 and not recorded", lambda: f.evaluate(DECISION % ("'/_action', { %s }" % ACTION)), NOT_RECORDED)
+    eq("a POST to /_action is one action message of its name and payload alone", lambda: (tab.wait("reports('action').length"), tab.evaluate("reports('action')"))[1], [{"dk": 1, "t": "action", "name": "add-row", "payload": {"n": 2, "text": "a\u202eb"}}])
+    for form in ("new Request('/_action', { %s })" % ACTION, "new URL('/_action', location.href), { %s }" % ACTION.replace("POST", "post"), "location.origin + '/_action?x', { %s }" % ACTION):
+        eq("so is an action of " + form[:30], lambda: f.evaluate(DECISION % form), NOT_RECORDED)
+    eq("an action body that is not a JSON object (not JSON, null, a number, a string, an array, true) answers the same and sends nothing", lambda: [[f.evaluate(DECISION % "'/_action', { method: 'POST', body: '%s' }" % body) for body in ("{", "null", "5", '"x"', "[1]", "true")], time.sleep(0.2), len(reports(tab, "action", "name"))][::2], [[NOT_RECORDED] * 6, 4])
+    eq("a GET of /_action and a POST to another origin's /_action are the browser's own", lambda: f.evaluate("Promise.all([fetch('/_action'), fetch('https://out.example/_action', { method: 'POST' })].map((p) => p.then((r) => r.status, (e) => e.name)))"), ["TypeError", "TypeError"])
+    eq("only the four posts were actions, and none reached the server", lambda: (reports(tab, "action", "name"), [p for p in asked if "_action" in p]), (["add-row"] * 4, []))
 
 def hashes(b):
     tab, f = framed(b, STATE, after="?still=1#/7")
@@ -413,6 +422,7 @@ def elsewhere(b):
     tab, f = framed(b, STATE, mode="s", after="#/1")
     f.evaluate("localStorage.setItem('a', '1'); history.replaceState(null, '', '#/2'); new Image().src = 'https://one.example/'; 1")
     eq("a static page only installs the stand-ins", lambda: (f.evaluate("[localStorage.a, sessionStorage.length, %s]" % native), f.evaluate(DECISION % ("'/_decision', { %s }" % POST)), time.sleep(0.3), tab.evaluate("got")), (["1", 0, True], NOT_RECORDED, None, []))
+    eq("a static page answers a POST to /_action 409 too, and sends nothing", lambda: (f.evaluate(DECISION % ("'/_action', { %s }" % ACTION)), time.sleep(0.3), tab.evaluate("got")), (NOT_RECORDED, None, []))
     tab = b.page(BASE + iso.content_url(STATE, "s") + "?x=1#/2")
     eq("a static page opens top-level", lambda: tab.evaluate("[self.origin, location.hash, localStorage.length, window.early[0]]"), ["null", "#/2", 0, "function"])
     tab = b.page(BASE + "/saved.html")

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, Restore from the Versions panel (its 600 ms, the words with and without a source, the list refreshed, a double press and a lost answer as one version, offered while a note or an Allow pends, opening a version too, no Versions panel where a pick's Send can pend, none over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its filter (by title and by path, No page matches, kept in the hash with no history entry, a title's markup as text, kept over a card's refresh and, focused with its caret, over a whole reload, the focus a thumbnail takes given back to it, never to a hidden card, the 4.5:1 of its empty text), its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
+# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a page's action from its strip to its row (its sentence, the payload drawn as text with its size, Send action's 600 ms, Updated, one at a time, refusals, kept in the tab, the 16,000-byte limit as serve.py writes small floats, the Sent line gone at the next strip, none in a version view or over the LAN), the page's threads in the drawer (newest activity first, 20 of them, 50 replies each under N earlier replies, You and Session, an action root, Open, waiting on you, the closed button's unseen count per tab, a reply by dk notes --reply shown within 2 s and said once, two reads answered out of order, a restart), a reply, Resolve and Reopen from the drawer (Resolve or Reopen by status, the composer outside the list over a nudge and a restart, 600 ms, a lost answer's retry under the same cid, 404 and 409 as refusals, two tabs, the focus over a redraw, 2,000 characters of ASCII or 4-byte ones and the 8 KiB body, each stored as the composer held it), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, Restore from the Versions panel (its 600 ms, the words with and without a source, the list refreshed, a double press and a lost answer as one version, offered while a note or an Allow pends, opening a version too, no Versions panel where a pick's Send can pend, none over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its filter (by title and by path, No page matches, kept in the hash with no history entry, a title's markup as text, kept over a card's refresh and, focused with its caret, over a whole reload, the focus a thumbnail takes given back to it, never to a hidden card, the 4.5:1 of its empty text), its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
 # Misses: a hostile page (attack.test.sh), a gallery thumbnail's page taking the focus by itself, which Chrome refuses (the case's own script, run in the gallery, makes the take), what an allowed host's file does, a real second device, what a screen reader says, a page behind an open alert() or print dialog, a page that never stops computing, browsers outside Chromium; a window that really loses and gets the focus, but for a tab in front of it (document.hasFocus is faked, and the viewer kept from hearing of a lost one); a scroll by a scrollbar, which headless Chrome hides.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -405,6 +405,8 @@ WRONG = (
     "{ dk: 1, t: 'pong', n: 0 }", "{ dk: 1, t: 'pong', n: 1e9 }", "{ dk: 1, t: 'pong', n: '1' }",
     "{ dk: 1, t: 'blocked' }", "{ dk: 1, t: 'blocked', host: 7, kind: 'script' }", "{ dk: 1, t: 'blocked', host: '', kind: 'script' }", "{ dk: 1, t: 'blocked', host: 'x'.repeat(254), kind: 'script' }", "{ dk: 1, t: 'blocked', host: 'a.example', kind: 'connect' }", "{ dk: 1, t: 'blocked', host: 'a.example', kind: ['script'] }",
     "{ dk: 1, t: 'anchor', anchor: { selector: 'h1', tag: 'h1', text: 'x', rect: { x: 0, y: 0, w: 1, h: 1 } }, context: { viewport: { w: 1, h: 1 }, theme: '', console: [] } }", "{ dk: 1, t: 'context', context: { viewport: { w: 1, h: 1 }, theme: '', console: [] } }",
+    "{ dk: 1, t: 'action', name: 'Bad', payload: {} }", "{ dk: 1, t: 'action', name: '-x', payload: {} }", "{ dk: 1, t: 'action', name: 'x'.repeat(41), payload: {} }", "{ dk: 1, t: 'action', name: ['x'], payload: {} }", "{ dk: 1, t: 'action', name: 'x' }", "{ dk: 1, t: 'action', name: 'x', payload: [] }",
+    "{ dk: 1, t: 'action', name: 'x', payload: null }", "{ dk: 1, t: 'action', name: 'x', payload: new Map() }", "{ dk: 1, t: 'action', name: 'x', payload: { n: 1n } }", "(() => { const o = {}; o.o = o; return { dk: 1, t: 'action', name: 'x', payload: o }; })()", "{ dk: 1, t: 'action', name: 'x', payload: { t: 'x'.repeat(15993) } }",
 )
 
 def bridge(b):
@@ -415,12 +417,12 @@ def bridge(b):
     tab.wait("Object.keys(localStorage).some((k) => k.endsWith(':mine'))", 2)
     tab.evaluate("document.activeElement.blur(); 1")
     before = tab.evaluate(WHOLE)
-    tab.evaluate("".join(POST % one for one in KINDLY + ("{ dk: 1, t: 'store', clear: true }",)) + "1")
+    tab.evaluate("".join(POST % one for one in KINDLY + ("{ dk: 1, t: 'store', clear: true }", "{ dk: 1, t: 'action', name: 'forged', payload: {} }")) + "1")
     eq("a message from another window changes nothing", lambda: (time.sleep(0.2), tab.evaluate(WHOLE), f.evaluate("printed"))[1:], (before, 0))
-    f.evaluate("".join("document.querySelector('iframe').contentWindow." + POST % one for one in KINDLY + ("{ dk: 1, t: 'store', clear: true }",)) + "1")
+    f.evaluate("".join("document.querySelector('iframe').contentWindow." + POST % one for one in KINDLY + ("{ dk: 1, t: 'store', clear: true }", "{ dk: 1, t: 'action', name: 'forged', payload: {} }")) + "1")
     eq("a message from a frame inside the page changes nothing", lambda: (time.sleep(0.2), tab.evaluate(WHOLE), f.evaluate("printed"))[1:], (before, 0))
     f.evaluate("".join("parent." + POST % one for one in WRONG) + "1")
-    eq("a wrong shape, an unknown type and an anchor with notes off change nothing", lambda: (time.sleep(0.6), tab.evaluate(WHOLE), f.evaluate("printed"))[1:], (before, 0))
+    eq("a wrong shape, an unknown type, a malformed action and an anchor with notes off change nothing", lambda: (time.sleep(0.6), tab.evaluate(WHOLE), f.evaluate("printed"))[1:], (before, 0))
     f.evaluate("".join("parent." + POST % one for one in KINDLY) + "1")
     eq("the page's own of the same four types are acted on", lambda: (f.wait("printed"), tab.wait(FOCUS + " === 'iframe'"), tab.evaluate("location.hash"), sorted(k.split(":")[-1] for k in entries(tab, "bridge.html")))[1:], (True, "#/9", ["forged", "mine"]))
     tab.evaluate("window.moves = []; history.replaceState = function (...args) { moves.push(performance.now()); History.prototype.replaceState.apply(this, args); }; 1")
@@ -1021,6 +1023,8 @@ def offered(tab, f, *args, **more):
     time.sleep(ACTS)
 
 def press(tab, selector, how="click"):
+    if not tab.evaluate("!!document.querySelector(%s)" % json.dumps(selector)):
+        raise LookupError("nothing to press: no %s" % selector)
     if how == "click":
         return tab.click(*tab.at(selector))
     tab.evaluate("document.querySelector(%s).focus(); 1" % json.dumps(selector))
@@ -1515,6 +1519,7 @@ ON = "(document.querySelector('%s p') || {}).textContent" % BOX
 VALUE = "(document.querySelector('%s') || {}).value" % TEXT
 WHY = "(document.querySelector('%s .why') || {}).textContent" % BOX
 COUNT = "document.querySelector('#notes').textContent"
+THREADS_DRAWN = "document.querySelectorAll('#drawer li[data-root]').length"
 LINK = "#strips [data-kind=link]"
 CHANGE = "document.querySelector('#strips').dataset.changed = performance.now(); 1"  # what a page brings then waits for PACE
 ANCHOR = "{ dk: 1, t: 'anchor', anchor: { selector: '#one', tag: 'b', text: 'forged', rect: { x: 1, y: 2, w: 3, h: 4 } }, context: { viewport: { w: 5, h: 6 }, theme: 'forged', console: [] } }"
@@ -1585,12 +1590,13 @@ def notes(b):
     time.sleep(ACTS)
     press(tab, SEND_NOTE)
     eq("the note's row is what was typed, on the element picked", lambda: [tab.wait("!" + WRITING), said("page", "kind", "text", "status"), [r["anchor"]["selector"] for r in noted()]][1:], [[[NOTED, "note", "half", "open"]], ["h1"]])
-    eq("the drawer says so, counts it and lists it, and the focus is on Notes", lambda: [tab.wait(COUNT + " === 'Notes (1)'"), tab.evaluate("[document.querySelector('#drawer [role=status]').textContent, document.querySelectorAll('#drawer li').length, %s]" % FOCUS)], [True, ["Sent. The session reads it with dk notes.", 1, "notes"]])
+    eq("the drawer says so and lists it, and the focus is on Notes", lambda: [tab.wait(THREADS_DRAWN + " === 1"), tab.evaluate("[document.querySelector('#drawer [role=status]').textContent, document.querySelectorAll('#drawer li').length, %s]" % FOCUS)], [True, ["Sent. The session reads it with dk notes.", 1, "notes"]])
     fitted(tab, f)
     tab.click(*f.at("#one"))
     tab.wait(WRITING)
     time.sleep(PACE)
     eq("Escape in the page closes a composer with nothing typed", lambda: [after("Escape", "iframe"), tab.evaluate(WRITING)], [[True, "true", "notes"], False])
+    time.sleep(PACE)  # the listed thread's Resolve is a consent control: a key from the page acts 1.5 s after the composer closed
     eq("then the drawer", lambda: [after("Escape", "iframe"), f.evaluate("!!document.querySelector('[data-design-kit-note]')")], [[False, "false", "notes"], False])
 
     f.evaluate("console.error('boom'); 1")
@@ -1612,7 +1618,7 @@ def notes(b):
     f.evaluate("parent." + POST % ANCHOR.replace("#one", "#two").replace("'b'", "'i'") + "1")
     on = tab.evaluate(ON)
     press(tab, SEND_NOTE)
-    eq("a note sent before its composer names a newer element is on the one it names", lambda: [on, tab.wait(COUNT + " === 'Notes (3)'"), [r["anchor"]["selector"] for r in noted() if r["text"] == "on the first"]], ["On <b> “forged”", True, ["#one"]])
+    eq("a note sent before its composer names a newer element is on the one it names", lambda: [on, tab.wait(THREADS_DRAWN + " === 3"), [r["anchor"]["selector"] for r in noted() if r["text"] == "on the first"]], ["On <b> “forged”", True, ["#one"]])
     time.sleep(PACE)
     if tab.evaluate(WRITING):
         press(tab, CANCEL)
@@ -1768,6 +1774,7 @@ def sends(b):
         def lost():
             caught("Response", "failRequest", errorReason="ConnectionReset")
             tab.wait("%s.length > 0" % WHY)
+            tab.wait(THREADS_DRAWN + " === %d" % len(noted()))  # the nudge's redraw of the open drawer holds Send again 600 ms
         writes(tab, f, "twice")
         held(tab, double, "Request", "continueRequest")
         eq("a double click on Send note writes one row", lambda: [tab.wait("!" + WRITING), time.sleep(0.3), said("text"), len(paused)][2:], [["twice"], 0])
@@ -1873,12 +1880,12 @@ def lists(b):
     eq("the Notes button reads Notes with none of this page's", lambda: [tab.evaluate(COUNT), press(tab, "#notes"), tab.evaluate("document.querySelector('#drawer ul').textContent")], ["Notes", None, "No notes on this page yet."])
     two = (row(1, "addressed", "done"), row(2))
     tab = seen(*two)
-    eq("and Notes (2) with two, before they are opened", lambda: tab.evaluate(COUNT), "Notes (2)")
+    eq("and Notes (1) with one thread a session replied to, before they are opened (criterion 24)", lambda: tab.evaluate(COUNT), "Notes (1)")
     press(tab, "#notes")
     given(*two + (row(3, "dismissed", "no <i>room</i>"),))
     press(tab, "#notes")
     press(tab, "#notes")
-    eq("newest first, each with its status and reply, as text, read anew when the drawer opens", lambda: [tab.wait(COUNT + " === 'Notes (3)'"), tab.evaluate(listed)], [True, [["dismissed", "<h1>", "note <b>3</b>", "Reply: no <i>room</i>"], ["open", "Page", "note <b>2</b>"], ["addressed", "<h1>", "note <b>1</b>", "Reply: done"]]])
+    eq("newest first, each with its status and its replies labelled, as text, read anew when the drawer opens (criterion 11)", lambda: [tab.wait("document.querySelector('#drawer ul').textContent.includes('note <b>3</b>')"), tab.evaluate(listed), tab.evaluate(COUNT)], [True, [["Dismissed", "<h1>", "note <b>3</b>", "Session: no <i>room</i>", "Reply", "Resolve"], ["Open", "Page", "note <b>2</b>", "Reply", "Resolve"], ["Addressed", "<h1>", "note <b>1</b>", "Session: done", "Reply", "Resolve"]], "Notes"])
     tab = seen(dict(row(1), anchor=dict(row(1)["anchor"], tag="b" + chr(0x202e) + "x")))
     press(tab, "#notes")
     eq("a tag the page named is listed as the composer shows it, a character that draws nothing as its number", lambda: [tab.wait("!!document.querySelector('#drawer li b')"), tab.evaluate("(({ textContent, children }) => [textContent, [...children].map((e) => e.localName)])(document.querySelector('#drawer li b'))")][1], ["<bU+202Ex>", ["bdi"]])
@@ -1890,7 +1897,7 @@ def lists(b):
         tab = seen(*[row(n) for n in range(1, 26)], w=w)
         press(tab, "#notes")
         tab.wait("document.querySelector('#drawer li').textContent.includes('25')")
-        eq("25 notes list 20, the newest, at %d px" % w, lambda: [tab.evaluate(COUNT), [one[2] for one in tab.evaluate(listed)]], ["Notes (25)", ["note <b>%d</b>" % n for n in range(25, 5, -1)]])
+        eq("25 notes list 20, the newest, at %d px" % w, lambda: [tab.evaluate(COUNT), [one[2] for one in tab.evaluate(listed)]], ["Notes", ["note <b>%d</b>" % n for n in range(25, 5, -1)]])
         got = tab.evaluate(boxes)
         if w == 1280:
             eq("the drawer opens below the strips at the right, the frame fills the rest, and the check line is in the bar alone, at 1280 px", got, dict(got, drawer=[976, 1280, True], frame=[0, 976, 800], meet=True, sideways=1280, chip=True, check=[False, "Not checked"]))
@@ -1905,8 +1912,359 @@ def lists(b):
     put(".checks/results.json", "{}")
     writes(tab, tab.frame(), "odd")
     press(tab, SEND_NOTE)
-    eq("a note on a page of any name is filed under it, and listed there", lambda: [tab.wait(COUNT + " === 'Notes (1)'"), said("page")], [True, [odd]])
+    eq("a note on a page of any name is filed under it, and listed there", lambda: [tab.wait(THREADS_DRAWN + " === 1"), said("page")], [True, [odd]])
     os.unlink(os.path.join(ROOT, odd))
+    forget("notes.jsonl")
+
+ACTION = "#strips [data-kind=action]"
+SEND_ACTION, DISCARD_ACTION = ACTION + " button.primary", ACTION + " button:last-child"
+ACTION_ASKED, UNASKED = "!!document.querySelector('%s')" % ACTION, "!document.querySelector('%s')" % ACTION
+ACTION_PARTS = "[...document.querySelectorAll('%s > *')].map((e) => [e.localName, e.textContent])" % ACTION
+ACTION_HEAD = "(document.querySelector('%s p') || { textContent: '' }).textContent" % ACTION
+ACTION_KEPT = "Object.keys(sessionStorage).filter((k) => k.startsWith('dk-action:')).map((k) => JSON.parse(sessionStorage.getItem(k)))"
+FETCHED = "fetch('/_action', { method: 'POST', body: JSON.stringify({ name: 'add-row', payload: { n: 2 } }) }).then((r) => r.status)"
+SENT_ACTION = "Sent. The session reads it with dk notes."
+
+def wants(f, name, payload):
+    """The page's frame tells the viewer of an action, as frame.js does for its fetch to /_action."""
+    f.evaluate("parent." + POST % json.dumps({"dk": 1, "t": "action", "name": name, "payload": payload}) + "1")
+
+def acted():
+    """[name, payload, by, status, page] of each action row."""
+    return [[r["name"], r["payload"], r["by"], r["status"], r["page"]] for r in noted() if r.get("kind") == "action"]
+
+def actions(b):
+    forget("notes.jsonl")
+    tab = visit(b, server.url + "/" + NOTED)
+    f = tab.frame()
+    tab.wait(FOCUS + " === 'iframe'")
+    want = [["p", "This page asks to send add-row to the session"], ["pre", '{\n  "n": 2\n}'], ["p", "7 B"], ["button", "Send action"], ["button", "Discard"]]
+    eq("a page's fetch to /_action answers 409 and draws the action strip, taking no focus (criterion 10)", lambda: [f.evaluate(FETCHED), tab.wait(ACTION_ASKED, 4), tab.evaluate(ACTION_PARTS), tab.evaluate(FOCUS), noted()], [409, True, want, "iframe", []])
+    press(tab, SEND_ACTION)
+    eq("Send action does nothing for 600 ms (criterion 10)", (time.sleep(0.2), noted())[1], [])
+    time.sleep(ACTS)
+    press(tab, SEND_ACTION)
+    eq("then it records one action row by you (criteria 7, 10)", lambda: [tab.wait(UNASKED), (time.sleep(0.2), acted())[1], tab.evaluate(STRIPS)], [True, [["add-row", {"n": 2}, "you", "open", NOTED]], [SENT_ACTION]])
+    time.sleep(PACE)
+    wants(f, "other", {"a": 1})
+    eq("and the Sent line goes with the next action strip, as with the next pick", lambda: [tab.wait(ACTION_ASKED, 4), SENT_ACTION in tab.evaluate(STRIPS)], [True, False])
+    time.sleep(ACTS)
+    press(tab, DISCARD_ACTION)
+    eq("Discard takes an action away for good (criterion 37)", lambda: [tab.wait(UNASKED), tab.evaluate(ACTION_KEPT), len(acted()), again(b, tab).frame() and time.sleep(0.5), tab.evaluate(ACTION_ASKED)], [True, [], 1, None, False])
+    f = tab.frame()
+    wants(f, "first", {"a": 1})
+    tab.wait(ACTION_ASKED, 4)
+    tab.evaluate("document.querySelector('%s pre').focus(); 1" % ACTION)
+    time.sleep(PACE)
+    wants(f, "second", {"a": 2})
+    eq("a newer action replaces the strip, marked Updated (criterion 10)", lambda: [tab.wait(ACTION_HEAD + ".includes('second')", 4), tab.evaluate("[%s, document.querySelectorAll('%s').length]" % (ACTION_HEAD, ACTION))], [True, ["This page asks to send second to the session Updated", 1]])
+    eq("the focus on an action's payload stays on it when a newer action replaces the strip, never moving to Send action", lambda: tab.evaluate("document.activeElement.localName + ': ' + document.activeElement.textContent"), 'pre: {\n  "a": 2\n}')
+    again_there = "(document.querySelector('%s') || {}).textContent === 'Send again'" % SEND_ACTION
+    with catching(b) as (held, paused):
+        time.sleep(ACTS)
+        held(tab, lambda: press(tab, SEND_ACTION), "Request", "continueRequest", lambda: (wants(f, "third", {"a": 3}), time.sleep(PACE)), routes=("*/_action",))
+        eq("an action that comes while a Send waits is drawn after its answer, with its own cid (criterion 10)", lambda: [tab.wait(ACTION_HEAD + ".startsWith('This page asks to send third')", 4), [a[0] for a in acted()], len({r["cid"] for r in noted()}), len(paused)], [True, ["add-row", "second"], 2, 0])
+        time.sleep(ACTS)
+        held(tab, lambda: press(tab, SEND_ACTION), "Response", "failRequest", routes=("*/_action",), errorReason="ConnectionReset")
+        eq("a lost answer offers Send again with the same cid, one row (criterion 32)", lambda: [tab.wait(again_there, 4), (time.sleep(ACTS), press(tab, SEND_ACTION), tab.wait(UNASKED, 4))[2], [a[0] for a in acted()]], [True, True, ["add-row", "second", "third"]])
+        for status in (404, 409, 400):
+            time.sleep(PACE)
+            wants(f, "refused-%d" % status, {"s": status})
+            tab.wait(ACTION_HEAD + ".includes('refused-%d')" % status, 4)
+            time.sleep(ACTS)
+            held(tab, lambda: press(tab, SEND_ACTION), "Request", "fulfillRequest", routes=("*/_action",), responseCode=status, body=base64.b64encode(b'{"recorded": false, "error": "the reason"}').decode())
+            eq("a %d to Send action says why and offers no Send again (criterion 32)" % status, lambda: [tab.wait("!!document.querySelector('%s .why')" % ACTION, 3), tab.evaluate("[document.querySelector('%s .why').textContent, [...document.querySelectorAll('%s button')].map((e) => e.textContent)]" % (ACTION, ACTION)), tab.evaluate(ACTION_KEPT)], [True, ["Not recorded: the reason", ["Discard"]], []])
+            time.sleep(ACTS)
+            press(tab, DISCARD_ACTION)
+            tab.wait(UNASKED)
+    time.sleep(PACE)
+    wants(f, "kept", {"k": 1})
+    tab.wait(ACTION_ASKED, 4)
+    cid, elsewhere_seen = tab.evaluate(ACTION_KEPT)[0]["cid"], []
+    def away_and_back():
+        b.chrome.call("Page.navigate", {"url": server.url + "/decks/fixture.html"}, tab.sid)
+        tab.wait("document.body.dataset.page === 'decks/fixture.html' && !!document.querySelector('iframe')")
+        elsewhere_seen.append((time.sleep(0.5), tab.evaluate(ACTION_ASKED))[1])
+        tab.evaluate("history.back(); 1")
+        tab.wait("document.body.dataset.page === '%s'" % NOTED)
+    for what, happen in (("a tab reload", lambda: again(b, tab)), ("a reframe", lambda: reframed(tab, noted_page)), ("leaving the page and coming back", away_and_back)):
+        eq("an unsent action strip is drawn again with its cid after %s (criterion 37)" % what, lambda: [happen(), tab.wait(ACTION_ASKED, 4), tab.evaluate(ACTION_HEAD), tab.evaluate(ACTION_KEPT)[0]["cid"]][1:], [True, "This page asks to send kept to the session", cid])
+    eq("another page in the tab shows no action strip", elsewhere_seen, [False])
+    f = tab.frame()
+    fitted(tab, f)
+    tab.click(*f.at("#far"))
+    eq("while an action strip shows, a link to a page here is offered, not followed (criterion 37)", lambda: [tab.wait("!!document.querySelector('%s')" % LINK, 3), tab.evaluate("document.body.dataset.page")], [True, NOTED])
+    time.sleep(ACTS)
+    press(tab, LINK + " button:last-child")
+    time.sleep(ACTS)
+    press(tab, DISCARD_ACTION)
+    tab.wait(UNASKED)
+    time.sleep(PACE)
+    wants(f, "marked", {"html": "<img src=x onerror=window.hit=1>", "flip": "a\u202eb"})
+    tab.wait(ACTION_ASKED, 4)
+    eq("an action's payload draws markup as text and a hidden character as its U+ code (criterion 17)", lambda: tab.evaluate("[document.querySelector('%s pre').textContent, document.querySelectorAll('%s img').length, [...document.querySelectorAll('%s pre code')].map((e) => e.textContent), window.hit || 0]" % (ACTION, ACTION, ACTION)),
+       ['{\n  "html": "<img src=x onerror=window.hit=1>",\n  "flip": "aU+202Eb"\n}', 0, ["U+202E"], 0])
+    time.sleep(ACTS)
+    press(tab, DISCARD_ACTION)
+    tab.wait(UNASKED)
+    time.sleep(PACE)
+    wants(f, "rows", {"rows": list(range(400))})
+    tab.wait(ACTION_ASKED, 4)
+    eq("a payload past 2,000 characters shows its first 2,000 in a region Tab reaches, with its size (criterion 10)", lambda: tab.evaluate("((e) => [e.textContent.length, e.tabIndex, e.scrollHeight > e.clientHeight, document.querySelector('%s .size').textContent])(document.querySelector('%s pre'))" % (ACTION, ACTION)), [2000, 0, True, "1.5 KB; the first 2,000 characters shown"])
+    tab.evaluate("document.querySelector('%s pre').focus(); 1" % ACTION)
+    tab.key("End")
+    eq("and the keyboard scrolls that region", lambda: tab.wait("document.querySelector('%s pre').scrollTop > 100" % ACTION), True)
+    time.sleep(ACTS)
+    press(tab, DISCARD_ACTION)
+    tab.wait(UNASKED)
+    for label, text in (("ASCII", "x" * 15992), ("two-byte", "\u00e9" * 7996)):
+        time.sleep(PACE)
+        wants(f, "full", {"t": text})
+        tab.wait(ACTION_ASKED, 4)
+        time.sleep(ACTS)
+        press(tab, SEND_ACTION)
+        eq("an action of 16,000 bytes of %s characters is drawn and recorded (criterion 36)" % label, lambda: [tab.wait(UNASKED, 4), acted()[-1][1] == {"t": text}], [True, True])
+    for text in ("x" * 15993, "\u00e9" * 7996 + "x"):
+        wants(f, "over", {"t": text})
+    eq("an action of 16,001 bytes is dropped (criterion 36)", lambda: [time.sleep(PACE), tab.evaluate(ACTION_ASKED)][1], False)
+    tiny = [1e-7] * 3190
+    wants(f, "tiny", {"v": tiny})
+    eq("so is one of 15,957 bytes of JSON.stringify's 1e-7 that serve.py writes as 19,147 of 1e-07 (criterion 36)", lambda: [time.sleep(PACE), tab.evaluate(ACTION_ASKED)][1], False)
+    wants(f, "tiny", {"v": tiny[:2000]})
+    tab.wait(ACTION_ASKED, 4)
+    time.sleep(ACTS)
+    press(tab, SEND_ACTION)
+    eq("while one of small floats under both limits is drawn and recorded (criterion 36)", lambda: [tab.wait(UNASKED, 4), acted()[-1][:2]], [True, ["tiny", {"v": tiny[:2000]}]])
+    for name in (BOARD, DECK, "motion/one/index.html"):
+        tab = visit(b, server.url + "/" + name)
+        wants(tab.frame(), "kinds", {})
+        eq("an action strip shows on %s too (criterion 10)" % name.split("/")[0], lambda: tab.wait(ACTION_ASKED, 4), True)
+    forget("notes.jsonl")
+
+SAIDS = "window.saids = []; new MutationObserver(() => saids.push(document.querySelector('#drawer section[aria-label=\"Notes on this page\"] > p[role=status]').textContent)).observe(document.querySelector('#drawer section[aria-label=\"Notes on this page\"] > p[role=status]'), { childList: true, characterData: true, subtree: true }); 1"
+SESSION_SAID = "saids.filter((s) => s.startsWith('Session replied'))"
+LATE_NOTES = "{ const real = fetch; window.fetch = (at, ...more) => { const got = real(at, ...more); if (!String(at).startsWith('/_notes') || !window.late) return got; window.late = false; return got.then((r) => new Promise((done) => setTimeout(done, 1500, r))); }; }"
+ROOTS = "[...document.querySelectorAll('#drawer li[data-root]')].map((li) => li.dataset.root)"
+THREAD = "document.querySelector('#drawer li[data-root=\"%s\"]')"
+answered = [0]
+
+def root(n, kind="note", **more):
+    """A thread's root as serve.py stores one on NOTED, at second n of 2026-11-30."""
+    row = {"id": "%08x" % n, "ts": "2026-11-30T00:%02d:%02dZ" % (n // 60, n % 60), "cid": "%016x" % n, "page": NOTED, "kind": kind}
+    row.update({"anchor": None, "text": "note %d" % n, "context": {}, "status": "open", "reply": ""} if kind == "note" else {"name": "add-row", "payload": {"n": n}, "by": "you", "status": "open"})
+    return dict(row, **more)
+
+def answer(parent, by="session", **more):
+    """A reply row (text) or a status row (status) on parent, each a second newer than the last."""
+    answered[0] += 1
+    n = answered[0]
+    row = {"kind": "status" if "status" in more else "reply", "id": "%08x" % (0x10000000 + n), "ts": "2026-11-30T01:%02d:%02dZ" % (n // 60 % 60, n % 60), "cid": "%016x" % (0x10000000 + n), "page": NOTED, "parent": parent, "by": by}
+    return dict(row, **({} if "status" in more or "text" in more else {"text": "reply %d" % n}), **more)
+
+def append(*rows):
+    with open(os.path.join(ROOT, "notes.jsonl"), "a", encoding="utf-8") as fh:
+        fh.write("".join(json.dumps(r) + "\n" for r in rows))
+
+def by_session(nid, *more):
+    """dk notes --reply as a session runs it on this docroot; its exit code."""
+    return subprocess.run(["bash", os.path.join(here, "dk.sh"), "notes", "--reply", nid, *more], cwd=os.path.dirname(ROOT), env=dict(os.environ, DESIGN_KIT_DIR=ROOT), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+
+def threads(b):
+    forget("notes.jsonl")
+    append(*[root(n) for n in range(1, 26)])
+    tab = visit(b, server.url + "/" + NOTED)
+    f = tab.frame()
+    tab.wait(FOCUS + " === 'iframe'")
+    eq("a closed drawer counts no thread without a reply by session, an action or a status (criterion 24)", lambda: tab.evaluate(COUNT), "Notes")
+    append(answer("00000001"))
+    eq("a closed drawer's Notes counts the thread a reply by session lands on, after the nudge (criteria 12, 24)", lambda: becomes(tab, COUNT, "Notes (1)", 3), "Notes (1)")
+    opens(tab, f)
+    eq("the drawer orders threads by newest activity: the oldest root, replied to last, comes first, 20 drawn (criterion 24)", lambda: [tab.wait(THREADS_DRAWN + " === 20"), tab.evaluate(ROOTS)[:3]], [True, ["00000001", "00000019", "00000018"]])
+    press(tab, "#notes")
+    eq("opening the drawer and closing it leaves its count at none (criterion 24)", lambda: [time.sleep(0.3), tab.evaluate(COUNT)][1], "Notes")
+    other = visit(b, server.url + "/" + NOTED, beside=True)
+    other.frame()
+    eq("a second tab of the page keeps its own count (criterion 24)", lambda: [becomes(other, COUNT, "Notes (1)", 3), tab.evaluate(COUNT)], ["Notes (1)", "Notes"])
+    tab = visit(b, server.url + "/" + NOTED)
+    f = tab.frame()
+    append(*[answer("00000002", text="r%d" % i) for i in range(1, 61)])
+    opens(tab, f)
+    eq("a thread of 60 replies draws its 50 newest under 10 earlier replies (criterion 24)", lambda: [tab.wait("!!" + THREAD % "00000002" + ".querySelector('.earlier')"), tab.evaluate("((li) => [li.querySelector('.earlier').textContent, li.querySelectorAll('.reply').length, li.querySelector('.reply').textContent])(%s)" % (THREAD % "00000002"))], [True, ["10 earlier replies", 50, "Session: r11"]])
+    append(answer("00000005", by="you", text="mine"), answer("00000005", text="theirs"), answer("00000005", by="you", status="resolved"))
+    mine = ["Resolved", "Page", "note 5", "You: mine", "Session: theirs", "You marked it resolved", "Reply", "Reopen"]
+    eq("replies and status changes are labelled You or Session from their by field (criterion 11)", lambda: becomes(tab, "[...%s.children].map((e) => e.textContent)" % (THREAD % "00000005"), mine, 3), mine)
+    append(answer("00000003", text="over to you"))
+    eq("a thread whose newest row is a reply by session reads Open, waiting on you (criterion 29)", lambda: becomes(tab, "(%s.querySelector('.st') || {}).textContent" % (THREAD % "00000003"), "Open, waiting on you", 3), "Open, waiting on you")
+    tab.evaluate(SAIDS)
+    by_session("00000004", "--text", "Header is <b>sticky</b> now\u202e\nsecond line")
+    eq("an open drawer shows a reply dk notes --reply wrote within 2 s, by Session, markup as text, a hidden character as its U+ code, its line break kept (criteria 12, 17)",
+       lambda: [tab.wait("!!%s && %s.textContent.includes('sticky')" % (THREAD % "00000004", THREAD % "00000004"), 2), tab.evaluate("((e) => [e.textContent, [...e.querySelectorAll('*')].map((x) => x.localName)])(%s.querySelector('.reply'))" % (THREAD % "00000004"))],
+       [True, ["Session: Header is <b>sticky</b> nowU+202E\nsecond line", ["b", "span", "bdi", "code", "bdi"]]])
+    eq("a reply by session that lands while the drawer is open is said once: Session replied on its thread (criterion 34)", lambda: [time.sleep(0.5), tab.evaluate(SESSION_SAID)][1], ["Session replied on note 4"])
+    append(root(26))
+    eq("and not again at the next read (criterion 34)", lambda: [tab.wait("!!" + THREAD % "0000001a", 3), tab.evaluate(SESSION_SAID)], [True, ["Session replied on note 4"]])
+    tab = visit(b, server.url + "/" + NOTED, source=LATE_NOTES)
+    f = tab.frame()
+    tab.evaluate(SAIDS)
+    opens(tab, f)
+    eq("the replies present when the tab first read the notes are not said (criterion 34)", lambda: [tab.wait(THREADS_DRAWN + " === 20"), time.sleep(0.5), tab.evaluate(SESSION_SAID)][::2], [True, []])
+    tab.evaluate("window.late = true; 1")
+    append(root(27))
+    time.sleep(0.8)
+    append(root(28))
+    eq("two reads answered in reverse order leave the drawer drawing the newer one's answer (criterion 35)", lambda: [tab.wait("!!" + THREAD % "0000001c", 3), time.sleep(1.5), tab.evaluate("!!" + THREAD % "0000001c")][::2], [True, True])
+    server.stop()
+    by_session("0000001b", "--text", "written while it was down")
+    f = reframed(tab, server.start)
+    eq("after a server restart an open drawer shows rows written while it was down (criterion 12)", lambda: tab.wait("[...document.querySelectorAll('#drawer .reply')].some((e) => e.textContent === 'Session: written while it was down')", 8), True)
+    payload = {"html": "<img src=x>", "flip": "a\u202eb", "long": "y" * 400}
+    js = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
+    append(root(29, kind="action", payload=payload))
+    eq("an action root draws Action <name>, the first 300 characters of its payload as text, a hidden character as its U+ code, and its size (criterion 38)",
+       lambda: [becomes(tab, "!!" + THREAD % "0000001d", True, 3), tab.evaluate("((li) => [[...li.children].map((e) => e.textContent), li.querySelectorAll('img').length])(%s)" % (THREAD % "0000001d"))],
+       [True, [["Open", "Action add-row", js[:300].replace("\u202e", "U+202E"), "%d B" % len(js.encode()), "Reply", "Resolve"], 0]])
+    forget("notes.jsonl")
+
+REPLY_BOX, REPLY_TEXT = "#reply", "#reply textarea"
+SEND_REPLY, CANCEL_REPLY = "#reply button.primary", "#reply button:last-child"
+REPLY_WHY = "(document.querySelector('#reply .why') || {}).textContent"
+NOTES_SAID = "document.querySelector('#drawer section[aria-label=\"Notes on this page\"] > p[role=status]').textContent"
+CONTROLS = "Object.fromEntries([...document.querySelectorAll('#drawer li[data-root]')].map((li) => [li.dataset.root, [...li.querySelectorAll('button')].map((e) => e.textContent)]))"
+CONTROL = "#drawer li[data-root=\"%s\"] button[data-act=%s]"
+POSTED = "window.posted = []; { const real = fetch; window.fetch = (at, init, ...more) => { if (String(at) === '/_note_reply') posted.push(JSON.parse(init.body)); return real(at, init, ...more); }; }"
+REFUSED = base64.b64encode(b'{"recorded": false, "error": "the reason"}').decode()
+
+def yours(parent):
+    """[kind, text or status] of each row by you on parent."""
+    return [[r["kind"], r.get("text", r.get("status"))] for r in noted() if r.get("by") == "you" and r.get("parent") == parent]
+
+def front(b, tab):
+    b.chrome.call("Page.bringToFront", {}, tab.sid)
+    tab.wait("!document.hidden")
+    time.sleep(ACTS)
+
+def scroll_to(tab, selector):
+    """The element scrolled to the middle of the drawer: a press lands only on what is in the window, and a scroll holds every consent control 600 ms."""
+    tab.evaluate("document.querySelector(%s).scrollIntoView({ block: 'center' }); 1" % json.dumps(selector))
+
+def cids(tab, parent):
+    return [p["cid"] for p in tab.evaluate("posted") if p.get("parent") == parent]
+
+def replies(b):
+    forget("notes.jsonl")
+    append(root(1), root(2, status="addressed"), root(3, status="dismissed"), root(4, status="resolved"), root(5, kind="action"))
+    tab = visit(b, server.url + "/" + NOTED, source=POSTED)
+    f = tab.frame()
+    opens(tab, f)
+    tab.wait(THREADS_DRAWN + " === 5")
+    eq("Resolve on every open, addressed or dismissed note and action, Reopen on a resolved one (criterion 30)", lambda: tab.evaluate(CONTROLS), {"00000001": ["Reply", "Resolve"], "00000002": ["Reply", "Resolve"], "00000003": ["Reply", "Resolve"], "00000004": ["Reply", "Reopen"], "00000005": ["Reply", "Resolve"]})
+    press(tab, CONTROL % ("00000001", "reply"))
+    eq("Reply opens one composer outside the list, naming its thread, the focus in it, with the characters left (criteria 11, 36)", lambda: [tab.wait("!!document.querySelector('%s')" % REPLY_BOX), tab.evaluate("[document.querySelector('#reply-on').textContent, %s, !document.querySelector('#drawer ul').contains(document.querySelector('#reply')), document.querySelector('#reply .left').textContent]" % FOCUS)], [True, ["Reply on note 1", "textarea", True, "2000 characters left"]])
+    types(tab, "first reply")
+    press(tab, SEND_REPLY)
+    eq("Send reply does nothing for 600 ms (criterion 11)", (time.sleep(0.2), yours("00000001"))[1], [])
+    time.sleep(ACTS)
+    press(tab, SEND_REPLY)
+    eq("then it records one reply by you on its thread, drawn as You (criteria 1, 11)", lambda: [tab.wait("!document.querySelector('%s')" % REPLY_BOX, 4), yours("00000001"), becomes(tab, "[...%s.querySelectorAll('.reply')].map((e) => e.textContent)" % (THREAD % "00000001"), ["You: first reply"], 3)], [True, [["reply", "first reply"]], ["You: first reply"]])
+    time.sleep(ACTS)
+    tab.evaluate(CHANGE)
+    press(tab, CONTROL % ("00000002", "resolve"))
+    eq("Resolve does nothing for 600 ms (criterion 11)", (time.sleep(0.2), yours("00000002"))[1], [])
+    time.sleep(ACTS)
+    press(tab, CONTROL % ("00000002", "resolve"))
+    eq("then it records one status row by you, and the thread reads Resolved with Reopen (criteria 11, 30)", lambda: [becomes(tab, "[%s.querySelector('.st').textContent, [...%s.querySelectorAll('button')].map((e) => e.textContent)]" % (THREAD % "00000002", THREAD % "00000002"), ["Resolved", ["Reply", "Reopen"]], 3), yours("00000002")], [["Resolved", ["Reply", "Reopen"]], [["status", "resolved"]]])
+    time.sleep(ACTS)
+    press(tab, CONTROL % ("00000004", "reopen"))
+    eq("Reopen records an open status row by you, and the thread reads Open with Resolve (criteria 11, 30)", lambda: [becomes(tab, "%s.querySelector('.st').textContent" % (THREAD % "00000004"), "Open", 3), yours("00000004")], ["Open", [["status", "open"]]])
+    time.sleep(ACTS)
+    press(tab, CONTROL % ("00000003", "reply"))
+    types(tab, "half")
+    by_session("00000002", "--text", "meanwhile")
+    eq("a half-typed reply survives a nudge's redraw, the focus still in it (criterion 11)", lambda: [becomes(tab, "[...document.querySelectorAll('#drawer .reply')].some((e) => e.textContent === 'Session: meanwhile')", True, 3), tab.evaluate("[document.querySelector('%s').value, %s]" % (REPLY_TEXT, FOCUS))], [True, ["half", "textarea"]])
+    f = reframed(tab, lambda: (server.stop(), server.start()))
+    eq("and a server restart (criterion 11)", lambda: [time.sleep(0.3), tab.evaluate("[document.querySelector('%s').value, document.querySelector('#reply-on').textContent]" % REPLY_TEXT)][1], ["half", "Reply on note 3"])
+    server.stop()
+    tab.wait(STRIPS + ".length", 8)
+    time.sleep(ACTS)
+    press(tab, SEND_REPLY)
+    eq("a reply sent while the server is down says so in the composer's status line, the focus still in the composer (criteria 11, 38)", lambda: [tab.wait("%s === 'The preview server did not answer'" % REPLY_WHY, 12), tab.evaluate("[document.querySelector('#reply').contains(document.activeElement), document.querySelector('%s').value, (document.querySelector('%s') || {}).textContent]" % (REPLY_TEXT, SEND_REPLY))], [True, [True, "half", "Send again"]])
+    f = reframed(tab, server.start)
+    time.sleep(ACTS)
+    press(tab, SEND_REPLY)
+    eq("and Send again records it once the server is back (criterion 11)", lambda: [tab.wait("!document.querySelector('%s')" % REPLY_BOX, 4), [r for r in yours("00000003") if r == ["reply", "half"]]], [True, [["reply", "half"]]])
+    time.sleep(ACTS)
+    tab.evaluate("document.querySelector('%s').focus(); 1" % (CONTROL % ("00000004", "resolve")))
+    by_session("00000005", "--text", "x")
+    eq("with the focus on a thread's Resolve, a nudge's redraw leaves it there (criterion 34)", lambda: [becomes(tab, "[...document.querySelectorAll('#drawer .reply')].some((e) => e.textContent === 'Session: x')", True, 3), tab.evaluate("[document.activeElement.closest('li[data-root]')?.dataset.root, document.activeElement.dataset.act]")], [True, ["00000004", "resolve"]])
+    other = visit(b, server.url + "/" + NOTED, beside=True, source=POSTED)
+    g = other.frame()
+    opens(other, g)
+    other.wait(THREADS_DRAWN + " === 5")
+    time.sleep(ACTS)
+    press(other, CONTROL % ("00000004", "resolve"))
+    eq("a Resolve in one tab shows in the other, whose focus goes to that thread's first control (criteria 12, 34)", lambda: [becomes(tab, "%s.querySelector('.st').textContent" % (THREAD % "00000004"), "Resolved", 3), tab.evaluate("[document.activeElement.closest('li[data-root]')?.dataset.root, document.activeElement.dataset.act]")], ["Resolved", ["00000004", "reply"]])
+    for one, said_by in ((tab, "from A"), (other, "from B")):
+        front(b, one)
+        press(one, CONTROL % ("00000005", "reply"))
+        types(one, said_by)
+        time.sleep(ACTS)
+        press(one, SEND_REPLY)
+        one.wait("!document.querySelector('%s')" % REPLY_BOX, 4)
+    both = ["Session: x", "You: from A", "You: from B"]
+    eq("two tabs of one page each send a reply, and both drawers show both in ts order (criterion 12)", lambda: [becomes(one, "[...%s.querySelectorAll('.reply')].map((e) => e.textContent)" % (THREAD % "00000005"), both, 3) for one in (tab, other)], [both, both])
+    tab = visit(b, server.url + "/" + NOTED, source=POSTED)
+    f = tab.frame()
+    opens(tab, f)
+    tab.wait(THREADS_DRAWN + " === 5")
+    with catching(b) as (held, paused):
+        time.sleep(ACTS)
+        def meanwhile():
+            press(tab, CONTROL % ("00000003", "resolve"))
+            eq("a pending Resolve is disabled and a press on it does nothing (criterion 30)", lambda: [tab.evaluate("document.querySelector('%s').ariaDisabled" % (CONTROL % ("00000003", "resolve"))), len(cids(tab, "00000003"))], ["true", 1])
+        held(tab, lambda: press(tab, CONTROL % ("00000003", "resolve")), "Request", "continueRequest", meanwhile, routes=("*/_note_reply",))
+        eq("and its answer writes one status row (criterion 30)", lambda: [becomes(tab, "%s.querySelector('.st').textContent" % (THREAD % "00000003"), "Resolved", 3), [r for r in yours("00000003") if r[0] == "status"]], ["Resolved", [["status", "resolved"]]])
+        scroll_to(tab, CONTROL % ("00000001", "resolve"))
+        time.sleep(ACTS)
+        held(tab, lambda: press(tab, CONTROL % ("00000001", "resolve")), "Request", "failRequest", routes=("*/_note_reply",), errorReason="ConnectionRefused")
+        eq("a Resolve the server did not answer says so, and its retry sends the same cid and writes one row (criterion 30)", lambda: [becomes(tab, NOTES_SAID, "The preview server did not answer", 3), (time.sleep(ACTS), press(tab, CONTROL % ("00000001", "resolve")), becomes(tab, "%s.querySelector('.st').textContent" % (THREAD % "00000001"), "Resolved", 3))[2], len(set(cids(tab, "00000001"))), [r for r in yours("00000001") if r[0] == "status"]], ["The preview server did not answer", "Resolved", 1, [["status", "resolved"]]])
+        for status in (404, 409):
+            time.sleep(ACTS)
+            held(tab, lambda: press(tab, CONTROL % ("00000005", "resolve")), "Request", "fulfillRequest", routes=("*/_note_reply",), responseCode=status, body=REFUSED)
+            eq("a %d to Resolve says why and keeps no cid (criterion 32)" % status, lambda: becomes(tab, NOTES_SAID, "Not recorded: the reason", 3), "Not recorded: the reason")
+            tab.evaluate("document.querySelector('#drawer section[aria-label=\"Notes on this page\"] > p[role=status]').textContent = ''; 1")
+        time.sleep(ACTS)
+        press(tab, CONTROL % ("00000005", "resolve"))
+        eq("so the next Resolve is a new post with a cid of its own (criterion 32)", lambda: [becomes(tab, "%s.querySelector('.st').textContent" % (THREAD % "00000005"), "Resolved", 3), len(set(cids(tab, "00000005")))], ["Resolved", 3])
+        time.sleep(ACTS)
+        scroll_to(tab, CONTROL % ("00000002", "reply"))
+        press(tab, CONTROL % ("00000002", "reply"))
+        types(tab, "refused")
+        for status in (404, 409):
+            time.sleep(ACTS)
+            held(tab, lambda: press(tab, SEND_REPLY), "Request", "fulfillRequest", routes=("*/_note_reply",), responseCode=status, body=REFUSED)
+            eq("a %d to Send reply says why in the composer, offers no Send again and keeps the text (criterion 32)" % status, lambda: [tab.wait("%s === 'Not recorded: the reason'" % REPLY_WHY, 3), tab.evaluate("[[...document.querySelectorAll('#reply button')].filter((e) => e.checkVisibility()).map((e) => e.textContent), document.querySelector('%s').value]" % REPLY_TEXT)], [True, [["Cancel"], "refused"]])
+            tab.evaluate("document.querySelector('%s').dispatchEvent(new Event('input', { bubbles: true })); 1" % REPLY_TEXT)
+        time.sleep(ACTS)
+        press(tab, CANCEL_REPLY)
+    def reply_capped(typed):
+        """typed into a reply on note 4, then sent: [what the composer held, what it said is left, its body's bytes, the reply text stored]."""
+        time.sleep(ACTS)
+        scroll_to(tab, CONTROL % ("00000004", "reply"))
+        press(tab, CONTROL % ("00000004", "reply"))
+        types(tab, typed)
+        held = tab.evaluate("((t) => [t.value, document.querySelector('#reply .left').textContent, new TextEncoder().encode(JSON.stringify({ page: '/%s', parent: '00000004', text: t.value, cid: '0'.repeat(16), project: 'x'.repeat(12) })).length])(document.querySelector('%s'))" % (NOTED, REPLY_TEXT))
+        time.sleep(ACTS)
+        press(tab, SEND_REPLY)
+        tab.wait("!document.querySelector('%s')" % REPLY_BOX, 4)
+        return held + [[r[1] for r in yours("00000004") if r[0] == "reply"][-1:]]
+    for label, typed in (("ASCII", "x" * 2500), ("4-byte", chr(0x1F600) * 3000)):
+        eq("the reply composer takes no input past 2,000 %s characters, says none are left, and the server stores what it held (criterion 36)" % label, lambda: (lambda held, left, size, stored: [held == typed[:2000], left, stored == [held]])(*reply_capped(typed)), [True, "0 characters left", True])
+    eq("past 8 KiB of body, on characters JSON writes in 6 bytes, it takes no input either, says the bytes left, and the server stores what it held, answering no 413 (criterion 36)", lambda: (lambda held, left, size, stored: [size <= 8192, len(held) > 1300, re.fullmatch(r"[0-5] bytes left", left) is not None, stored == [held]])(*reply_capped("\x01" * 3000)), [True, True, True, True])
+    time.sleep(ACTS)
+    scroll_to(tab, CONTROL % ("00000001", "reply"))
+    press(tab, CONTROL % ("00000001", "reply"))
+    tab.key("Escape")
+    eq("Escape closes an empty reply composer, then the drawer", lambda: [tab.evaluate("[!document.querySelector('%s'), %s]" % (REPLY_BOX, DRAWN)), (tab.key("Escape"), tab.evaluate(DRAWN))[1]], [[True, True], False])
     forget("notes.jsonl")
 
 # which strips were drawn, in turn, since the document began
@@ -2654,6 +3012,11 @@ def states(b, w, there):
     tab.wait(THERE, 4)
     fitted(tab, f)
     yield "pick", tab, [left + ["Notes"], ["Artboard 2 picked", "All artboards: spacing base 12px", "Artboard 1 text, h1:0: “One” → “Two”", "Send pick", "Discard"], [], frame], ["pick"], "iframe"
+    tab, f = opened()
+    wants(f, "add-row", {"n": 2})
+    tab.wait(ACTION_ASKED, 4)
+    fitted(tab, f)
+    yield "action", tab, [left + ["Notes"], ["This page asks to send add-row to the session", "7 B", "Send action", "Discard"], [], frame], ["action"], "iframe"
     put(".allow.json", json.dumps({BOARD: [ALLOWED]}))
     tab, f = opened()
     f.evaluate("".join("parent." + POST % json.dumps({"dk": 1, "t": "blocked", "host": host, "kind": kind}) for host, kind in ((CDN, "script"), (CDN, "style"), (IMAGES, "img"))) + "1")
@@ -2672,7 +3035,7 @@ def states(b, w, there):
     opens(tab, f)
     press(tab, ON_PAGE)
     fitted(tab, f)
-    yield "notes", tab, [left + ["Notes (3)"], [], ["Notes on this page"] + ["Not checked"] * (w == 375) + ["Note on this page", "textarea", "Send note", "Cancel", "dismissed", "addressed", "Reply: done", "open"], frame], [], "textarea"
+    yield "notes", tab, [left + ["Notes"], [], ["Notes on this page"] + ["Not checked"] * (w == 375) + ["Note on this page", "textarea", "Send note", "Cancel", "Dismissed", "Reply", "Resolve", "Addressed", "Session: done", "done", "Reply", "Resolve", "Open", "Reply", "Resolve"], frame], [], "textarea"
     forget("notes.jsonl")
     tab, f = opened()
     f.evaluate("location.href = 'https://out.example/'; 1")
@@ -2705,10 +3068,10 @@ def walk(b):
                 dragged[at] = tab.evaluate(DRAGGED) + sorted(one for one in listens(b, tab) if one[0].startswith(("drag", "drop")) or PRESSES.fullmatch(one[0]) and one[1] not in ("button", "a", "textarea") and one != ("keydown", "window"))
                 want = tab.evaluate(STOPS + ".map(%s)" % STOP)
                 order[at] = [reached(tab), want]
-    eq("7 states walked at 375 and 1280, with a screenshot of each", walked, {"%s at %d px" % (name, w): [w, 800] for w in (1280, 375) for name in ("empty", "pick", "blocked", "network", "notes", "stopped", "LAN")})
-    eq("0 axe violations in 7 states at 375 and 1280", {at: found for at, found in violations.items() if found}, {})
+    eq("8 states walked at 375 and 1280, with a screenshot of each", walked, {"%s at %d px" % (name, w): [w, 800] for w in (1280, 375) for name in ("empty", "pick", "action", "blocked", "network", "notes", "stopped", "LAN")})
+    eq("0 axe violations in 8 states at 375 and 1280", {at: found for at, found in violations.items() if found}, {})
     eq("Tab order equals DOM order, in every state", {at: both for at, both in order.items() if both[0] != both[1] or len(both[0]) < 2}, {})
-    eq("each stop is a button, a link, a textarea, the frame or the pick's list, none with a positive tabindex", {at: found for at, found in others.items() if found}, {"pick at %d px" % w: ["ul: Changes"] for w in (1280, 375)})
+    eq("each stop is a button, a link, a textarea, the frame or the pick's list, none with a positive tabindex", {at: found for at, found in others.items() if found}, dict({"pick at %d px" % w: ["ul: Changes"] for w in (1280, 375)}, **{"action at %d px" % w: ['pre: {\n  "n": 2\n}'] for w in (1280, 375)}))
     eq("nothing draggable, and nothing else takes a press", {at: found for at, found in dragged.items() if found}, {})
 
 def ordered(b):
@@ -2790,7 +3153,7 @@ def crowds(b):
     tab.hover(*tab.at("#drawer"))
     x, y = tab.at("#drawer")
     b.chrome.call("Input.dispatchMouseEvent", {"type": "mouseWheel", "x": x, "y": y, "deltaX": 0, "deltaY": 300}, tab.sid)
-    eq("drawer scrolls at 60vh, inside itself, with 40 notes at 375 px", lambda: [tab.evaluate(COUNT), tab.wait("document.querySelector('#drawer').scrollTop > 100"), tab.evaluate("[document.querySelector('#drawer').getBoundingClientRect().height, scrollY, document.documentElement.scrollHeight]")], ["Notes (40)", True, [480, 0, 800]])
+    eq("drawer scrolls at 60vh, inside itself, with 40 notes at 375 px", lambda: [tab.evaluate(COUNT), tab.wait("document.querySelector('#drawer').scrollTop > 100"), tab.evaluate("[document.querySelector('#drawer').getBoundingClientRect().height, scrollY, document.documentElement.scrollHeight]")], ["Notes", True, [480, 0, 800]])
     forget("notes.jsonl")
     approved()
     tab = visit(b, server.url + "/" + OTHER, 375)
@@ -2802,7 +3165,7 @@ def crowds(b):
         high.append(tab.evaluate("[document.querySelector('iframe').getBoundingClientRect().height, document.querySelector('#drawer').hidden]"))
         press(tab, "#network", "Enter")
     eq("with 12 blocked hosts at 375 px the page keeps a fifth of the window, before their list is open, while it is and after", high, [[160, True], [160, False], [160, True]])
-    put("notes.jsonl", note_rows(125, BOARD))
+    put("notes.jsonl", "".join(json.dumps(dict(json.loads(line), reply="done")) + "\n" for line in note_rows(125, BOARD).splitlines()))
     tab = visit(b, server.url + "/" + BOARD)
     f = tab.frame()
     for first in (0, 34, 68):
@@ -3063,11 +3426,11 @@ def read_only(b):
            lambda: [read, after == before, tab.frame().evaluate("[localStorage.getItem('k'), localStorage.getItem('n')]")], ["live", True, ["live", None]])
         tab = visit(b, url + "?v=1")
         f = tab.frame()
-        for one in (ANCHOR, "{ dk: 1, t: 'key', name: 'notes' }", "{ dk: 1, t: 'blocked', host: '%s', kind: 'script' }" % CDN, "{ dk: 1, t: 'pick', picked: 1, knobs: {}, text: {} }"):
+        for one in (ANCHOR, "{ dk: 1, t: 'key', name: 'notes' }", "{ dk: 1, t: 'blocked', host: '%s', kind: 'script' }" % CDN, "{ dk: 1, t: 'pick', picked: 1, knobs: {}, text: {} }", "{ dk: 1, t: 'action', name: 'forged', payload: {} }"):
             f.evaluate("parent." + POST % one + "1")
         tab.evaluate("document.querySelector('iframe').focus(); 1")
         tab.key("Alt+n")
-        eq("a version view sends no note, pick or Allow, and shows no Notes or Network",
+        eq("a version view sends no note, pick, action or Allow, and shows no Notes or Network",
            lambda: [(time.sleep(PACE), tab.evaluate("[%s, document.querySelectorAll('textarea, [data-consent]:not(.restore), [data-host]').length, %s, %s, document.querySelector('#drawer').hidden]" % (STRIPS, SHOWN % "#notes", SHOWN % "#network")))[1], noted(), recorded()],
            [[[], 0, False, False, True], [], []])
         allow = os.path.join(ROOT, ".allow.json")
@@ -3080,11 +3443,12 @@ def read_only(b):
             r = con.getresponse()
             return r.status, json.loads(r.read()).get("error")
         was = kept_allow()
-        eq("the server refuses a note, a pick and an approval sent from a version view",
+        eq("the server refuses a note, a pick, an action and an approval sent from a version view",
            lambda: [[sent("/_note", "X-Design-Kit-Note", {"cid": "000000000000000a", "page": "/" + name, "text": "from a version"}),
                      sent("/_decision", "X-Design-Kit-Decision", {"cid": "000000000000000b", "board": "kept.html", "picked": 1}),
-                     sent("/_allow", "X-Design-Kit-Allow", {"page": name, "host": CDN, "allow": True})], noted(), recorded(), kept_allow() == was],
-           [[(403, "a version is read-only: nothing was recorded")] * 3, [], [], True])
+                     sent("/_allow", "X-Design-Kit-Allow", {"page": name, "host": CDN, "allow": True}),
+                     sent("/_action", "X-Design-Kit-Action", {"cid": "000000000000000c", "page": "/" + name, "name": "forged", "payload": {}})], noted(), recorded(), kept_allow() == was],
+           [[(403, "a version is read-only: nothing was recorded")] * 4, [], [], True])
     finally:
         unversioned("kept")
 
@@ -3104,7 +3468,7 @@ def lan(b):
         tab.wait(STRIPS + ".length")
         says(f, 1, {"all": {"space": 12}})
         blocked(f, CDN)
-        for how in ("{ dk: 1, t: 'key', name: 'notes' }", ANCHOR, ANCHOR.replace("'anchor'", "'context'").replace("anchor: {", "x: {", 1)):
+        for how in ("{ dk: 1, t: 'key', name: 'notes' }", ANCHOR, ANCHOR.replace("'anchor'", "'context'").replace("anchor: {", "x: {", 1), "{ dk: 1, t: 'action', name: 'forged', payload: {} }"):
             f.evaluate("parent." + POST % how + "1")
         for at in ("iframe", "#bar a"):
             tab.evaluate("document.querySelector('%s').focus(); 1" % at)
@@ -3601,7 +3965,7 @@ server = Server(ROOT)
 server.start()
 try:
     with browser_lib.browser(2000) as b:
-        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, restores, read_only, lan, gallery, filters, cards, thumbnails, worker, far, rekeyed)
+        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, actions, threads, replies, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, restores, read_only, lan, gallery, filters, cards, thumbnails, worker, far, rekeyed)
     browser_lib.check.NO_NETWORK.append("--enable-gpu-benchmarking")  # point()'s
     with browser_lib.browser(600) as b:
         run(b, steals)

@@ -88,6 +88,10 @@ no module of the plugin on a prompt.
 
 The hook ran `python3 -` on every prompt in the project's folder, so a project's own `json.py`, `re.py`, `time.py` or `calendar.py` stood in for the module it imports. It runs `python3 -I` now. Case (`unread-pick.test.sh`): the hook, run in a folder holding all four, each of which exits with a message, still prints its line. (0.20.2's review round, relayed.)
 
+### 0.22.0, 2026-11-30 — counts of notes, actions and your replies
+
+The hook reads `.notes-cursor` and folds for itself (the newest status row per root, the waiting mark, a 0.21 `handed_out`), importing nothing of serve.py, so a broken plugin file never takes the prompt down. It counts open notes not handed in 15 minutes and not waiting on you, actions, and your replies and status changes not handed, never a row's words; the line keeps "prints them as data" and names `dk.sh notes --reply ID [--text TEXT] [--status addressed|dismissed]`.
+
 ## plugins/design-kit/hooks/auto-bundle.sh
 
 ### 0.21.0, 2026-11-27 — why it exists
@@ -307,6 +311,10 @@ Spec rows 20 and 47 (user and owner, 2026-11-26 and 2026-11-27): `dk share <slug
 
 Red on the old lines: `FAIL: dk share shared --version 1 --zip exited non-zero: dk share: no page shared under .cc-artifacts/design-kit`, `FAIL: --version 1 --push exited non-zero: artifact-publish: unknown flag --version`.
 
+### 0.22.0, 2026-11-30 — the session's side of threads, and the cursor
+
+`dk notes --reply` appends a reply and/or a status by session through serve.py's `thread_rows` and `append_all_once` (exit 1 and the cap line at 2 MiB), with a random 16-hex cid per call; the same change among the last 50 rows, with no row by you after it, is written once ("already recorded"). The hand-out no longer stamps `handed_out` into rows: `.notes-cursor` holds each handed id with its time, written print-then-mark under the lock by one rename, never through a link, and a 0.21 `handed_out` is read where the cursor has none. A batch is at most 50 rows and 256 KB; a cursor that does not parse goes to `.notes-cursor.bad`, open notes come again and items older than 24 hours do not; exit 4 when the rows printed could not be marked. The `--wait` loop's signature holds the cursor beside `notes.jsonl` and `decisions.jsonl`. One `--wait` pass over the 2 MiB fixture folded in a median of 15 ms (dk.test.sh, 2026-11-30).
+
 ## plugins/design-kit/scripts/dk-usage.sh
 
 ### Header, moved 2026-11-25 (0.20.0)
@@ -418,6 +426,10 @@ from ${CLAUDE_PLUGIN_ROOT}/lane.tsv — the host sets it for every plugin hook, 
 without it the guard fails open and every phase case below would pass for the wrong
 reason. What this does NOT prove: that the model acts on the line (agent-graded).
 ```
+
+### 0.22.0, 2026-11-30 — the counts against dk notes
+
+Its notes cases write roots, actions, replies and status rows with a cursor beside them, and hold the hook's counts equal to the rows `dk notes` hands out on the same fixture; an instruction-shaped reply, action name and payload leave none of their words in the line.
 
 ## plugins/design-kit/scripts/__tests__/auto-bundle.test.sh
 
@@ -896,6 +908,12 @@ The review showed `POST /_check` let any same-origin script plant findings and a
 - **A bundle beside a restore.** A bundle that takes the slug lock after a restore reads the source the restore put back, finds it equal to the restored version but for its stamps and reports `"unchanged": true`, so the pair adds one version; one that takes it first adds its own, and the restore adds the next. serve.test.sh starts the restore 0 to 0.16 s after the bundle: started together, every round went restore first (7 of 7 on a scratch docroot, 2026-11-27; 40 ms apart or more, bundle first), so the bundle's own version never came up.
 - **The old header.** The 0.20.0 header moved above says "nothing restores an old version", and the 0.14.0 note says the same; both were true when written. Since 0.21.0 this route and `dk restore` restore one.
 
+### 0.22.0, 2026-11-30 — threads, page actions and the notes nudge
+
+- **Append-only threads.** A reply and a status change are new rows of `notes.jsonl`, written by `append_all_once` in one write of their lines under `.notes.lock` (a reply and its status both or neither, the 2 MiB cap checked on their total), each id drawn again while the file holds it. `fold()` builds each thread on read in two linear passes indexed by id: a root's replies in ts order after a 0.21 in-row reply, its newest status, `waiting: "you"` on an open root whose newest row is a reply by session. Rewriting rows in place, as 0.21's `dk notes` did, was rejected: it pulls rows from under a reader's offset and loses a concurrent writer's row (spec Approach, C). On the 2 MiB fixture of 100 threads `GET /_notes` folded in a median of 13 ms (serve.test.sh's "fold median" line on 2026-11-30); the kill-trigger stands at 200 ms.
+- **`POST /_note_reply` and `POST /_action`** take the write routes' guards in their order. A reply names its page and its parent must be a root filed under it (404 otherwise), so a reply cannot land on a note the drawer does not show; `by`, `page`, `id` and `ts` are the server's, never the body's. An action's payload is measured as compact `json.dumps(…, ensure_ascii=False)` UTF-8, at most 16,384 bytes; the viewer takes at most 16,000 by `JSON.stringify`, so none it shows is refused.
+- **The nudge.** A page's stream counts the whole rows filed under it that `notes.jsonl` gains (`notes_tail`: the file read only when its inode, size or mtime moved, then only past the end of the last whole line; a file that shrank or changed inode read whole once) and says `event: notes` with `data: notes` once per burst, only to a peer `/_notes` answers. Named, so a 0.21 viewer's `onmessage`, which frames the page again on any unnamed line but `reload`, never sees it. SERVER_VERSION 6 restarts a 0.21 server and reloads its viewers.
+
 ## plugins/design-kit/scripts/isolate.py
 
 ### 0.20.0, 2026-11-24 — tokens, policies, files, hosts
@@ -978,6 +996,10 @@ A page of an opaque origin reads its own folder's files across origins, so an im
 
 A pong says where the page is scrolled to and whether the user moved it by wheel, key or press (`moved`); `scroll` from the viewer is taken until then. The natives are bound first, so a page's own `scrollTo` does not matter; a page can report any numbers, which go back to itself alone. The file is 12,287 of 12,288 bytes: room came from `home`, catch with no binding, template strings and shorter comments; the note outline's fill is `#1a56db14` (.078, was .08).
 
+### 0.22.0, 2026-11-30 — the action stand-in
+
+A POST to `/_action` is answered 409 `{recorded: false}` as one to `/_decision` is, and becomes one `action` message holding the body's `name` and `payload` alone: the viewer draws its own cid and names its own project and page, so a page steers neither. The branch sits above `if (!framed) return;`, so a raw page gets the 409 and `send` sends nothing. The file is 14,111 of the 16,384 bytes frame.test.sh allows (`len(SOURCE) <= 16 * 1024`); the 12,288 of 0.20.1 above was that release's cap.
+
 ## plugins/design-kit/scripts/viewer.js
 
 ### 0.20.0, 2026-11-24 — the bar around the frame
@@ -1047,6 +1069,12 @@ Chrome 158; 25 mutants, 3 survived, two got cases and one redundant check went. 
 - **The strip.** While a note is half typed, or a pick, an Allow or a restore is being sent, Restore and a click on a version's link are offered in the `version` strip, after `link`: "A note is half typed. Restore version N anyway?" (or "A pick is being sent", "An approval is being sent", "A restore is being sent"; "Open version N anyway?" for the link), with a guarded Restore or Open and Dismiss; nothing is written until its button. A pick's Send pends only on a board, which has no Versions panel and whose `/_page?…&v=1` answers 400, so the pick words never show; the board's own address at `?v=1` is its live viewer, not a refusal.
 - **The words.** "Version M+1 restored from version N, with its source." or "Version M+1 restored from version N; the source was not restored, as version N kept no copy of it." in the panel's status line, there before any restore so a screen reader hears it; a refusal is post()'s "Not recorded: …" read as "Not restored: …", so a 423 reads "Not restored: another bundle or restore of <slug> is running".
 - **Teeth.** Before the change the `restores` part stopped at its first press, there being no button. Six mutants each failed their case: Restore unguarded, a new cid at each press, Restore done while busy, the link never offered, Restore for every peer, the focus not kept on Restore when the list is rebuilt. A press right after the panel opened landed where the frame had been and passed "Restore does nothing in its first 600 ms" with nothing pressed; the case waits 0.2 s and checks that the press landed within the 600 ms, as `consent` does for the strips.
+
+### 0.22.0, 2026-11-30 — the action strip, live threads, Reply and Resolve
+
+- **The action strip** takes an `action` message only on this machine outside a version view, with a name of `[a-z0-9][a-z0-9-]{0,39}` and a plain-object payload of at most 16,000 bytes of `JSON.stringify`; it draws the 2-space JSON's first 2,000 characters through `drawnLines()` (each line by `drawn()`, the JSON's own line breaks kept, which `drawn()` alone shows as U+A), its size, and a guarded Send action and Discard, with the pick's Updated and mid-send rules. An unsent strip is kept in sessionStorage (`dk-action:<project>:<page>`) and counted by `busy()`. A 404 or 409 to `/_action` or `/_note_reply` is a refusal (`REFUSED_TOO`); other routes keep 409 as Send again.
+- **The drawer** reads `/_notes` at the page stream's named `notes` event and draws only the newest read's answer (a counter). It orders threads by their newest row; for rows of one second it puts the root later in the answer first, since the answer carries no file position for rows of different threads. It draws 20 threads and 50 replies each, and keeps per tab in sessionStorage (`dk-seen:<project>:<page>`) the newest row it drew, the ids at that second and the replies by session it has had: the closed button's count and the one "Session replied on …" come from them. A reply's text keeps its line breaks; every other hidden character is a U+ code.
+- **Reply, Resolve, Reopen.** One composer above the list keeps the whole `/_note_reply` body within 8 KiB as you type (of what was inserted, the most that fits, by code point); its bytes-left line is a change of the drawer, so Send reply acts 600 ms after the last key. Resolve and Reopen keep their cid while the server has not answered, and a redraw puts the focus back on the same thread's control, or its first one.
 
 ## plugins/design-kit/scripts/viewer.css
 

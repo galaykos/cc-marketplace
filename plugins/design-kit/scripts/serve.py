@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """design-kit preview server — one localhost URL for every design-kit surface.
 
-Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), an artifact's versions (/_versions.json) and each version read-only at ?v=N, the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams that speak once a burst of changes was quiet 300 ms (a page's: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line for each page that moved, that card alone refreshed where it stands, and a flow line when the workshop strip changed, that strip alone redrawn), and four loopback write routes, one a restore of an artifact's version through versions.py. Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a note, pick or approval from a version view, a LAN peer without the key, a restore from any peer but this machine, a service worker's script.
-Misses: whoever holds the keyed URL, or a page's content URL, reads what it opens, over plain HTTP; a hard link to a never-served file; a raw page opened by hand (?static=1) has no viewer around it, and the gallery at ?static=1 or in a headless browser no give-back; a host without fcntl writes unlocked; writes 200 ms or more apart may be told as two bursts; a file a page loads from outside its own folder (a review's shots/) or from a node_modules folder refreshes neither its viewer nor its card, and a page in a node_modules folder is never listed, though served at its address; a restore re-sent after 50 later restores of its slug is made again; a server killed outright (SIGKILL) leaves its servers.json entry, which readers hide and the next writer prunes. The rest: rationale/design-kit-threat-model.md.
+Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), an artifact's versions (/_versions.json) and each version read-only at ?v=N, the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams that speak once a burst of changes was quiet 300 ms (a page's: reload, gone, or event: notes when a row filed under it lands, told to this machine alone; the gallery's: reload for a page added, removed or retitled, else a card line for each page that moved, that card alone refreshed where it stands, and a flow line when the workshop strip changed, that strip alone redrawn), and six loopback write routes, one a restore of an artifact's version through versions.py and one a reply, Resolve or Reopen appended to a note's thread (/_note_reply), each thread folded on read (/_notes) and one a page's action, sent from the viewer (/_action). Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a note, reply, action, pick or approval from a version view, a LAN peer without the key, a restore from any peer but this machine, a service worker's script.
+Misses: whoever holds the keyed URL, or a page's content URL, reads what it opens, over plain HTTP; a hard link to a never-served file; a raw page opened by hand (?static=1) has no viewer around it, and the gallery at ?static=1 or in a headless browser no give-back; a host without fcntl writes unlocked; writes 200 ms or more apart may be told as two bursts; a file a page loads from outside its own folder (a review's shots/) or from a node_modules folder refreshes neither its viewer nor its card, and a page in a node_modules folder is never listed, though served at its address; a restore re-sent after 50 later restores of its slug is made again; a server killed outright (SIGKILL) leaves its servers.json entry, which readers hide and the next writer prunes; a 0.21 session's rewrite of notes.jsonl nudges every page with a row in it. The rest: rationale/design-kit-threat-model.md.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/serve.py
 """
 import argparse
@@ -120,12 +120,12 @@ GALLERY = "/_gallery"
 # route -> (type, bytes); the plugin's, never the docroot's; read once, like the client and the rules: an update on disk must not mix with this server
 SCRIPTS = {isolate.VIEWER_JS: ("text/javascript; charset=utf-8", _read_beside("viewer.js")), isolate.VIEWER_CSS: ("text/css; charset=utf-8", _read_beside("viewer.css"))}
 # preview.sh reads this line with sed and restarts a running server of a lower version: raise it when one must not stay up after an update.
-SERVER_VERSION = 5
+SERVER_VERSION = 6
 INDEX = ("index.html", "index.htm")
 KEY_FILE = ".preview.key"
 KEY_COOKIE = "design_kit_key"  # not "key": cookies ignore the port, and taskmaster's server shares the host
 NOTES = "notes.jsonl"
-NOTES_LOCK = ".notes.lock"  # dk.sh takes the same lock before it rewrites notes.jsonl
+NOTES_LOCK = ".notes.lock"  # every notes.jsonl writer holds it, and dk.sh's reply and hand-out
 DECISIONS_LOCK = ".decisions.lock"
 CHECKS = ".checks"  # dk check's results and shots: a dot folder, so never served and never a reload
 CHECK_RESULTS = "results.json"
@@ -133,21 +133,34 @@ HIDDEN = ("C", "Zl", "Zp")  # Unicode categories, "C" all five
 # Variation selectors and the letters that render blank (Hangul fillers, the empty Braille cell): not C*, yet they hide text.
 BLANKS = ((0x115F, 0x1160), (0x180B, 0x180F), (0x2800, 0x2800), (0x3164, 0x3164), (0xFE00, 0xFE0F), (0xFFA0, 0xFFA0), (0xE0100, 0xE01EF))
 BLANK = {c for first, last in BLANKS for c in range(first, last + 1)}
-# What viewer.js goes by, in its document's data-rules; hidden: the inside of a JavaScript character class.
-RULES = json.dumps(dict(picks.LIMITS, hidden="".join([r"\p{%s}" % c for c in HIDDEN] + [r"\u{%X}-\u{%X}" % r for r in BLANKS]), sandbox=isolate.SANDBOX, gallery=GALLERY))
 WORKSHOP_ASIDE = ["workshop.json.bad"] + ["workshop.json.bad.%d" % i for i in range(1, 100)]
 IGNORED = {".preview.pid", ".preview.url", ".preview.bind", KEY_FILE, "_index.json", "workshop.json", *WORKSHOP_ASIDE, "decisions.jsonl", "usage.jsonl", NOTES, versions.RESTORES}
 PRIVATE_DIRS = {"auth"}
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
 DECISION_MAX = 64 * 1024
 NOTE_MAX = 8 * 1024
+REPLY_CHARS = 2000
+ACTION_MAX = 32 * 1024  # a page's action: a name, a payload of at most PAYLOAD_MAX, the page, a cid and the project
+PAYLOAD_MAX = 16 * 1024  # an action's payload as compact UTF-8 JSON
+ACTION_BYTES = 16000  # the most the viewer takes, measured as json.dumps here writes it (viewer.js payloadBytes): a margin under PAYLOAD_MAX
+ACTION_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
+# What viewer.js goes by, in its document's data-rules; hidden: the inside of a JavaScript character class.
+RULES = json.dumps(dict(picks.LIMITS, hidden="".join([r"\p{%s}" % c for c in HIDDEN] + [r"\u{%X}-\u{%X}" % r for r in BLANKS]), sandbox=isolate.SANDBOX, gallery=GALLERY,
+                        note_max=NOTE_MAX, reply_chars=REPLY_CHARS, action_name=ACTION_NAME.pattern, action_bytes=ACTION_BYTES))
+NOTES_EVENT = b"event: notes\ndata: notes\n\n"  # a page stream's nudge: a row filed under the page landed; never a row's words
 ALLOW_MAX = 8 * 1024
 RESTORE_MAX = 4096  # a page, a number, a cid and the project
 RESTORE_WAIT_S = 3.0  # inside the viewer's 10 s (viewer.js post)
 CID = re.compile("[0-9a-f]{16}")  # made by the sender, kept for a retry of the same send
 RECENT_ROWS = 50
 JSONL_MAX = 2 * 1024 * 1024  # notes.jsonl and decisions.jsonl stop growing here (507): a page looping posts must not fill the disk
+ROOT_KINDS = ("note", "action")  # a thread's root: a reply or status row names one as its parent
+STATUSES = ("open", "addressed", "dismissed", "resolved")
+MAY_SET = {"you": ("resolved", "open"), "session": ("addressed", "dismissed")}  # you from the drawer, the session with dk notes --reply
+BY = ("you", "session")
 PIXELS = 10 ** 7  # every posted number is clamped to +-PIXELS
+PAGE_CHARS = 256  # a row's page is its path cut to this many characters
+STAMP = "%Y-%m-%dT%H:%M:%SZ"
 LOOPBACK = ("127.0.0.1", "::1", "::ffff:127.0.0.1")
 
 
@@ -232,13 +245,23 @@ def _clean(value):
     return json.loads(json.dumps(value, ensure_ascii=False).encode("utf-8", "replace"))
 
 
+def page_name(value):
+    """A page path in its docroot-relative form, uncut: decks/a.html for /decks/a.html?x."""
+    return "/".join(_parts(split_target(value)[0])) if isinstance(value, str) else ""
+
+
 def page_of(value):
-    """A page path as the docroot-relative form notes are filed under: decks/a.html for /decks/a.html?x."""
-    return _clean("/".join(_parts(split_target(value)[0]))[:256]) if isinstance(value, str) else ""
+    """A page path as the form notes are filed under: page_name cut to PAGE_CHARS."""
+    return _clip(page_name(value), PAGE_CHARS)
 
 
 def _clip(value, n):
     return _clean(value[:n]) if isinstance(value, str) else ""
+
+
+def stamp(at=None):
+    """The UTC stamp of epoch seconds at, now when None."""
+    return time.strftime(STAMP, time.gmtime(at))
 
 
 def _num(value):
@@ -267,7 +290,7 @@ def note_row(body, cid):
     con = ctx.get("console") if isinstance(ctx.get("console"), list) else []
     return {
         "id": secrets.token_hex(4),
-        "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "ts": stamp(),
         "cid": cid,
         "page": page_of(body.get("page")),
         "kind": "note",
@@ -298,25 +321,158 @@ def check_status(root, page):
             "widths": [_num(w) for w in r.get("widths", []) if isinstance(r.get("widths"), list)][:8], "changed_since": moved}
 
 
-def append_row(path, row):
-    """Append one JSON line, never through a symlink; False, writing nothing, when the file would pass JSONL_MAX."""
-    line = (json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8")
+def append_rows(path, rows):
+    """Append rows as one write of their JSON lines, never through a symlink; False, writing nothing, when the file would pass JSONL_MAX."""
+    data = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows).encode("utf-8")
     fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
     try:
-        if os.fstat(fd).st_size + len(line) > JSONL_MAX:
+        if os.fstat(fd).st_size + len(data) > JSONL_MAX:
             return False
-        os.write(fd, line)
+        os.write(fd, data)
     finally:
         os.close(fd)
     return True
 
 
+def append_all_once(path, rows, held=None):
+    """The rows path holds for this send: those of its last RECENT_ROWS with the cid rows share, else rows, each id drawn again while the file holds it, appended in one write; None when append_rows refuses them. Call it under path's lock; held: its rows as read under that lock."""
+    held = _jsonl(path) if held is None else held
+    kept = [k for k in held[-RECENT_ROWS:] if k.get("cid") == rows[0]["cid"]]
+    if kept:
+        return kept
+    ids = {k["id"] for k in held if isinstance(k.get("id"), str)}
+    for row in rows:
+        while "id" in row and row["id"] in ids:
+            row["id"] = secrets.token_hex(4)
+        ids.add(row.get("id"))
+    return rows if append_rows(path, rows) else None
+
+
 def append_once(path, row):
-    """The row path holds for this send: the one of its last RECENT_ROWS with row's cid, else row, appended; None when append_row refuses it. Call it under path's lock."""
-    for kept in _jsonl(path)[-RECENT_ROWS:]:
-        if kept.get("cid") == row["cid"]:
-            return kept
-    return row if append_row(path, row) else None
+    """The row path holds for this send: the first of its last RECENT_ROWS with row's cid, else row, appended; None when append_rows refuses it. Call it under path's lock."""
+    kept = append_all_once(path, [row])
+    return kept[0] if kept else None
+
+
+def cap_line(name):
+    """What a write refused at JSONL_MAX says: the server's 507 and dk notes --reply's exit 1."""
+    return "%s has reached its %d MiB cap; move it aside to record more" % (name, JSONL_MAX // (1024 * 1024))
+
+
+def filed_under(page):
+    """The names a row of page may be filed under (the /_notes rule): page, and for an index page its folder's name too."""
+    folder, _, name = page.rpartition("/")
+    return (page, folder) if name in INDEX else (page,)
+
+
+def _when(row):
+    return row["ts"] if isinstance(row.get("ts"), str) else ""
+
+
+def roots(rows):
+    """The thread roots of rows, in file order: each row of kind note or action with an id."""
+    return [r for r in rows if r.get("kind") in ROOT_KINDS and isinstance(r.get("id"), str)]
+
+
+def fold(rows):
+    """notes.jsonl's threads, one per root (a row of kind note or action) in file order: the root as stored with its status folded (its newest status row by ts, file order for an equal ts, else its own), a thread list of its reply and status rows in that order after a 0.21.x in-row reply (by session, at the root's ts), and waiting "you" on an open root whose newest row there is a reply by session. A row whose parent is no root, whose by is not you or session, a reply whose text is blank once stripped or a status of another word is in no thread; the first root of an id takes its rows."""
+    threads, first = [], {}
+    for r in roots(rows):
+        t = dict(r, thread=[])
+        t.pop("waiting", None)
+        threads.append(t)
+        first.setdefault(r["id"], t)
+    for r in rows:
+        t = first.get(r["parent"]) if isinstance(r.get("parent"), str) else None
+        if t is None or r.get("by") not in BY:
+            continue
+        if r.get("kind") == "reply" and isinstance(r.get("text"), str) and r["text"].strip() or r.get("kind") == "status" and r.get("status") in STATUSES:
+            t["thread"].append(r)
+    for t in threads:
+        t["thread"].sort(key=_when)
+        legacy = t.get("reply")
+        if isinstance(legacy, str) and legacy.strip():
+            t["thread"].insert(0, {"kind": "reply", "id": t["id"] + "-legacy", "ts": _when(t), "page": t.get("page"), "parent": t["id"], "by": "session", "text": legacy})
+        said = [x["status"] for x in t["thread"] if x["kind"] == "status"]
+        if said:
+            t["status"] = said[-1]
+        if t.get("status") == "open" and t["thread"] and t["thread"][-1]["kind"] == "reply" and t["thread"][-1]["by"] == "session":
+            t["waiting"] = "you"
+    return threads
+
+
+def find_root(rows, rid):
+    """The first row of kind note or action whose id is rid, else None."""
+    return next((r for r in roots(rows) if r["id"] == rid), None)
+
+
+def thread_rows(root, by, text, status, cid):
+    """What a reply to root appends, its page and parent taken from root, never from a request: a reply row when text holds more than blanks, then a status row when status is given; text clipped to REPLY_CHARS and cleaned as a note's is, its line breaks kept."""
+    head = {"ts": stamp(), "cid": cid, "page": root.get("page"), "parent": root["id"], "by": by}
+    text, rows = _clip(text, REPLY_CHARS), []
+    if text.strip():
+        rows.append(dict({"kind": "reply", "id": secrets.token_hex(4)}, **head, text=text))
+    if status is not None:
+        rows.append(dict({"kind": "status", "id": secrets.token_hex(4)}, **head, status=status))
+    return rows
+
+
+def action_row(body, cid):
+    """(the notes.jsonl row of a page's action, None) when body's name and payload are well formed, else (None, why); the caller checks that its page is served."""
+    name, payload = body.get("name"), body.get("payload")
+    if not (isinstance(name, str) and ACTION_NAME.fullmatch(name)):
+        return None, "name must be 1 to 40 of a-z, 0-9 and -, not starting with -"
+    if not isinstance(payload, dict):
+        return None, "payload must be a JSON object"
+    payload = _clean(payload)
+    if len(json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")) > PAYLOAD_MAX:
+        return None, "payload must be at most %d bytes of JSON" % PAYLOAD_MAX
+    return {"kind": "action", "id": secrets.token_hex(4), "ts": stamp(), "cid": cid,
+            "page": page_of(body.get("page")), "name": name, "payload": payload, "by": "you", "status": "open"}, None
+
+
+def notes_tail(root, filed):
+    """A counter of the complete rows filed under one of filed that notes.jsonl gained since this call, never read through a symlink. It reads the file only when its inode, size or mtime moved, then only past the end of the last complete line it read; a file that shrank or changed inode is read whole once, each filed row in it counted."""
+    path, at = os.path.join(root, NOTES), {"sig": None, "ino": None, "offset": 0, "count": 0}
+    def take(judge=True):
+        try:
+            with open(path, "rb", opener=isolate.nofollow) as fh:
+                st = os.fstat(fh.fileno())
+                if st.st_ino != at["ino"] or st.st_size < at["offset"]:
+                    at["ino"], at["offset"] = st.st_ino, 0
+                fh.seek(at["offset"])
+                data = fh.read()
+        except OSError:
+            at["ino"], at["offset"] = None, 0
+            return 0
+        end = data.rfind(b"\n") + 1
+        at["offset"] += end
+        if not judge:
+            return 0
+        n = 0
+        for line in data[:end].splitlines():
+            try:
+                row = json.loads(line.decode("utf-8", "replace"))
+            except (ValueError, RecursionError):
+                continue
+            n += isinstance(row, dict) and row.get("page") in filed
+        return n
+    def moved():
+        try:
+            st = os.stat(path)
+        except OSError:
+            return None
+        return (st.st_ino, st.st_size, st.st_mtime_ns)
+    def count():
+        sig = moved()
+        if sig != at["sig"]:
+            at["sig"] = sig
+            at["count"] += take() if sig else 0
+        return at["count"]
+    at["sig"] = moved()
+    if at["sig"]:
+        take(judge=False)
+    return count
 
 
 def lan_gate(key, peer, query, cookie):
@@ -542,7 +698,11 @@ def gallery_lines(was, now):
 
 
 def page_lines(was, now):
-    return [b"data: gone\n\n" if now is None else b"data: reload\n\n"]
+    """A page stream's lines for a burst from was to now, each (page_state, notes_tail count): gone when its file went; else the notes event when rows filed under it landed, then reload when its file or own folder moved."""
+    (state_was, notes_was), (state, notes) = was, now
+    if state is None:
+        return [b"data: gone\n\n"]
+    return ([NOTES_EVENT] if notes != notes_was else []) + ([b"data: reload\n\n"] if state != state_was else [])
 
 
 _walked, _walked_lock = {}, threading.Lock()  # root -> (when, _files_state, _flow_stats, gallery_now): one walk a POLL_S for every gallery stream
@@ -979,10 +1139,8 @@ class Handler(SimpleHTTPRequestHandler):
             why = self._not_local("notes", "read")
             if why:
                 return self._reject(HTTPStatus.FORBIDDEN, why)
-            page = page_of((parse_qs(query).get("page") or [""])[0])
-            folder, _, name = page.rpartition("/")
-            filed = (page, folder) if name in INDEX else (page,)
-            return self._json([r for r in _jsonl(os.path.join(self.root, NOTES)) if r.get("page") in filed])
+            filed = filed_under(page_of((parse_qs(query).get("page") or [""])[0]))
+            return self._json([t for t in fold(_jsonl(os.path.join(self.root, NOTES))) if t.get("page") in filed])
         if path == "/_checks":
             why = self._not_local("check results", "read")
             if why:
@@ -1019,6 +1177,10 @@ class Handler(SimpleHTTPRequestHandler):
             what, header, limit, record = "decisions", "X-Design-Kit-Decision", DECISION_MAX, self._decision
         elif path == "/_note":
             what, header, limit, record = "notes", "X-Design-Kit-Note", NOTE_MAX, self._note
+        elif path == "/_note_reply":
+            what, header, limit, record = "replies", "X-Design-Kit-Note", NOTE_MAX, self._note_reply
+        elif path == "/_action":
+            what, header, limit, record = "actions", "X-Design-Kit-Action", ACTION_MAX, self._action
         elif path == "/_allow":
             what, header, limit, record = "approvals", "X-Design-Kit-Allow", ALLOW_MAX, self._allow
         elif path == "/_restore":
@@ -1030,7 +1192,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self._reject(HTTPStatus.FORBIDDEN, why)
         if not self.headers.get(header):
             return self._reject(HTTPStatus.FORBIDDEN, "missing %s header" % header)
-        if path in ("/_decision", "/_note", "/_allow") and self.headers.get("X-Design-Kit-View") is not None:
+        if path in ("/_decision", "/_note", "/_allow", "/_note_reply", "/_action") and self.headers.get("X-Design-Kit-View") is not None:
             return self._reject(HTTPStatus.FORBIDDEN, "a version is read-only: nothing was recorded")
         try:
             length = int(self.headers.get("Content-Length") or "0")
@@ -1066,7 +1228,7 @@ class Handler(SimpleHTTPRequestHandler):
         except OSError as exc:
             return self._reject(HTTPStatus.INTERNAL_SERVER_ERROR, "could not write %s: %s" % (name, exc.strerror or exc))
         if kept is None:
-            return self._reject(HTTPStatus.INSUFFICIENT_STORAGE, "%s has reached its %d MiB cap; move it aside to record more" % (name, JSONL_MAX // (1024 * 1024)))
+            return self._reject(HTTPStatus.INSUFFICIENT_STORAGE, cap_line(name))
         self._json(dict({"recorded": True}, **{f: kept.get(f) for f in fields}))
 
     def _note(self, body, cid):
@@ -1075,11 +1237,41 @@ class Handler(SimpleHTTPRequestHandler):
             return self._reject(HTTPStatus.BAD_REQUEST, "a note needs text")
         self._store(NOTES, notes_lock, row, "id", "cid", "ts")
 
+    def _note_reply(self, body, cid):
+        """Your reply, Resolve or Reopen on a thread of the posted page, by you: a reply and a status written both or neither."""
+        status, text = body.get("status"), _clip(body.get("text"), REPLY_CHARS)
+        if status is not None and status not in MAY_SET["you"]:
+            return self._reject(HTTPStatus.BAD_REQUEST, "status must be " + " or ".join(MAY_SET["you"]))
+        if not text.strip() and status is None:
+            return self._reject(HTTPStatus.BAD_REQUEST, "a reply needs text or a status")
+        path, filed = os.path.join(self.root, NOTES), filed_under(page_of(body.get("page")))
+        try:
+            with notes_lock(self.root):
+                held = _jsonl(path)
+                root = find_root(held, body.get("parent"))
+                kept = append_all_once(path, thread_rows(root, "you", text, status, cid), held) if root and root.get("page") in filed else False
+        except OSError as exc:
+            return self._reject(HTTPStatus.INTERNAL_SERVER_ERROR, "could not write %s: %s" % (NOTES, exc.strerror or exc))
+        if kept is False:
+            return self._reject(HTTPStatus.NOT_FOUND, "no such note or action on this page; nothing was recorded")
+        if kept is None:
+            return self._reject(HTTPStatus.INSUFFICIENT_STORAGE, cap_line(NOTES))
+        self._json({"recorded": True, "rows": kept})
+
+    def _action(self, body, cid):
+        """A page's action, sent from the viewer's strip: a thread root by you, open, on the page as served."""
+        row, why = action_row(body, cid)
+        if row is None:
+            return self._reject(HTTPStatus.BAD_REQUEST, why)
+        if not self._page_file(page_name(body.get("page"))):
+            return self._reject(HTTPStatus.NOT_FOUND, "no such page; nothing was recorded")
+        self._store(NOTES, notes_lock, row, "id", "cid", "ts")
+
     def _decision(self, body, cid):
         pick, why = picks.clean_pick(body, _clean, _hidden)
         if pick is None:
             return self._reject(HTTPStatus.BAD_REQUEST, why)
-        self._store("decisions.jsonl", decisions_lock, picks.new_row(pick, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), cid), "cid", "ts")
+        self._store("decisions.jsonl", decisions_lock, picks.new_row(pick, stamp(), cid), "cid", "ts")
 
     def _allow(self, body, cid):
         try:
@@ -1132,12 +1324,16 @@ class Handler(SimpleHTTPRequestHandler):
         return ("static", "1") in parse_qsl(query) or "headless" in (self.headers.get("User-Agent") or "").lower()
 
     def _events(self, page):
-        """The stream of a page, or the gallery's when page is None: what a burst of changes did, once it was quiet QUIET_S, and a ping every PING_S."""
+        """The stream of a page, or the gallery's when page is None: what a burst of changes did, once it was quiet QUIET_S, and a ping every PING_S; a page's says event: notes, never a row's words, to this machine's own peer when rows filed under the page land."""
         if page is not None and not self._page_file(page):
             return self.send_error(HTTPStatus.NOT_FOUND)
-        look, told = ((lambda: gallery_now(self.root)), gallery_lines) if page is None else ((lambda: page_state(self.root, page)), page_lines)
+        if page is None:
+            look, told = (lambda: gallery_now(self.root)), gallery_lines
+        else:
+            tail = notes_tail(self.root, filed_under(_clip(page, PAGE_CHARS))) if self._not_local("notes", "read") is None else (lambda: 0)
+            look, told = (lambda: (page_state(self.root, page), tail())), page_lines
         seen = look()  # before the headers: a client that reads the page once the stream opened misses no save
-        if seen is None:
+        if seen is None or page is not None and seen[0] is None:
             return self.send_error(HTTPStatus.NOT_FOUND)
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", "text/event-stream")

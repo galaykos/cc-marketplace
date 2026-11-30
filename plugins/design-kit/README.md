@@ -152,15 +152,16 @@ on is unchecked.
 A page URL answers the **viewer**, a document the plugin owns: a bar (Gallery, the title, the last
 check, Network, Notes), strips under it, and the page in a frame. The page's own code runs in that
 frame with an origin of its own (`null`), in a sandbox, under a policy header the server sets.
-Only the viewer, and only on your click or key, records a pick, a note or a host approval or opens
-another site; those buttons do nothing for 600 ms after anything around them appears, moves or
-changes.
+Only the viewer, and only on your click or key, records a pick, a note, a reply, a page's action or
+a host approval or opens another site; those buttons do nothing for 600 ms after anything around
+them appears, moves or changes.
 
 From inside its frame a page cannot:
 
 - read or change the viewer, the gallery, another page, the notes, the check results, or the
   preview address's cookies, storage and databases;
-- post a pick, a note or an approval;
+- post a pick, a note, a reply, an action or an approval: it can only ask to send an action, which
+  waits in a strip for your Send action;
 - send a request to another host; files loaded from a host you allowed (below) are the one
   exception;
 - leave: a frame that tries is replaced with "Page stopped: it tried to open another site." and
@@ -192,8 +193,9 @@ the same 256 KB and kept in the viewer tab's memory only, never in its `localSto
 starts with none. Cookies, IndexedDB and service workers are unavailable.
 
 **Links, address, reload.** A link to another site draws a strip with the full address: Open or
-Dismiss. A link to another page here opens in the viewer, without its query; while a note is half
-typed, or a Send or an Allow waits for its answer, it draws that strip instead. `#board=2`, `#/3` and
+Dismiss. A link to another page here opens in the viewer, without its query; while a note or a
+reply is half typed, an action waits in its strip, or a Send or an Allow waits for its answer, it
+draws that strip instead. `#board=2`, `#/3` and
 `?still=1` reach the page, and its hash comes back to the address bar. A save reloads the frame of
 that page alone (for a page with a folder of its own, also any change to a file there but another
 page or a dot file: a save, a copy with an older time, a rename or a delete); the bar, the drawer, a half-typed note and the
@@ -233,6 +235,8 @@ What can still get out, or mislead you:
   none on a page you do not trust.
 - A page can draw anything inside its own frame, a second bar included. The real bar and its
   strips are above it.
+- A page's action is what the page chose: its name and its payload, of which you see the first
+  2,000 characters and the size. Press Send action only for what you expect, and Discard the rest.
 - A page that defines a global `scrollX` or `scrollY` of its own breaks notes on itself: a click on
   an element opens no composer, or the note keeps a wrong position. Only that page's notes break,
   and a page can already say any position; the marketplace's owner left it so on 2026-11-26.
@@ -334,38 +338,81 @@ this way is **agent-graded**.
 
 ### Notes on any page
 
-The viewer of every page has a **Notes** button, with the number of notes on that page, and
-**Alt+N**, in the page and in the viewer, except in a text field (macOS Option+N types ñ there).
-It opens a drawer with the page's newest 20 notes, their status and reply, and "Note on this
-page". While it is open the page outlines the element under the pointer; click one, or Tab to it
-and press Enter, and the composer opens in the drawer. Only Send note posts. Escape closes the
-composer and drops the draft, then closes the drawer; closing the drawer keeps the draft, and so
-do a save of the page, a server restart, a link in the page and an Escape pressed there. Reloading
-or closing the tab loses it. On a board, while the notes are open a click picks the element it is
-on for a note, never an artboard. The page itself says only which element was chosen and its
-context, and only while the notes are open. A headless browser, `?static=1`, a gallery thumbnail, a
-file, another server and a phone on the LAN have no notes.
+The viewer of every page has a **Notes** button and **Alt+N**, in the page and in the viewer,
+except in a text field (macOS Option+N types ñ there). It opens a drawer with the page's threads,
+the 20 with the newest activity first: each a note or a page's action, with its status (Open,
+Addressed, Dismissed, Resolved, or "Open, waiting on you" when the session answered and the next
+word is yours) and its 50 newest replies and status changes, each labelled You or Session ("N
+earlier replies" stands for the rest, which `dk notes --all` prints), then "Note on this page".
+The open drawer follows the file and says once in its status line "Session replied on <thread>";
+while it is closed, the Notes button counts the threads holding a reply by the session, an action
+or a status change that this tab has not seen. While it is open the page outlines the element under
+the pointer; click one, or Tab to it and press Enter, and the composer opens in the drawer. Only
+Send note posts. Escape closes the composer and drops the draft, then closes the drawer; closing
+the drawer keeps the draft, and so do a save of the page, a server restart, a link in the page and
+an Escape pressed there. Reloading or closing the tab loses it. On a board, while the notes are
+open a click picks the element it is on for a note, never an artboard. The page itself says only
+which element was chosen and its context, and only while the notes are open. A headless browser,
+`?static=1`, a gallery thumbnail, a file, another server and a phone on the LAN have no notes.
+
+Each thread has **Reply**, and **Resolve** when it is open, addressed or dismissed, or **Reopen**
+when it is resolved. Reply opens one composer above the list, naming its thread: it keeps the reply
+within 2,000 characters and the whole post within 8 KiB, showing what is left of the nearer of the
+two, and a half-typed reply survives a refresh of the
+drawer, a server restart and closing the drawer, not a tab reload. Send reply, Resolve and Reopen
+do nothing for 600 ms after the drawer last changed, typing included, and each press posts once to
+`POST /_note_reply` (the guards of `/_note`, with its `X-Design-Kit-Note` header, at most 8 KiB);
+a 404 (the note is gone) or 409 (another project) says why and offers no Send again, and one the
+server did not answer is sent again under the same `cid`.
+
+A page can ask to send the session an action: `fetch('/_action', {method: 'POST', body:
+JSON.stringify({name, payload})})` resolves 409 at once, and the viewer draws a strip, "This page
+asks to send <name> to the session", with the payload as JSON (its first 2,000 characters, and its
+size), Send action and Discard. Only Send action, 600 ms after the strip last changed, posts it to
+`POST /_action` (an `X-Design-Kit-Action` header, at most 32 KiB; a name of 1 to 40 of a-z, 0-9
+and -, not starting with -, and a payload object of at most 16,000 bytes of JSON, which the server
+takes up to 16,384). A newer action replaces the strip, marked Updated, and an unsent one stays in
+the tab, over a reload, until it is sent, refused or discarded. A page opened with no viewer keeps
+the artifact skill's copy-as-prompt textarea (its `references/patterns.md`, "Bring-back").
 
 A note posts to `POST /_note` (the same guards as `/_decision`, with an `X-Design-Kit-Note`
 header, at most 8 KiB) and lands as one line of `.cc-artifacts/design-kit/notes.jsonl`: `{id, ts,
 cid, page, kind: "note", anchor: {selector, tag, text, rect} | null, text, context: {viewport,
 theme, console}, status: "open", reply: ""}`, every field clamped (text 2000 characters, selector
 512, the last five console errors, 300 characters each, numbers to ±10,000,000) and every other
-key dropped. A note with no text is refused (400), and so is a note or a pick whose `cid` is not 16
-hex digits; a lone surrogate is stored as `?`, and once `notes.jsonl` or `decisions.jsonl` would
-pass 2 MiB a post gets 507 until you move the file aside.
-A send repeated after a lost answer carries the same `cid` and writes no second row while the
-first is among the file's last 50. `GET /_notes?page=` returns one page's rows to the viewer,
-loopback only, those filed under the folder of an index page too. `dk notes` prints unread open
-notes, one JSON object per line with control, format and blank-rendering characters escaped, then
-marks them handed out with the time (`--all` lists every row and marks nothing). A note handed out
-more than 15 minutes ago and still open is unread again, so a reader that died or was never read
-loses nothing. `dk notes --wait [--timeout S]` (default 600) blocks until a note is unread or a
-board pick it has not printed yet is unconsumed, and prints it: a pick as the line `dk decision`
-prints, left unconsumed for `dk decision --latest --consume`. Run in the background it brings the
-session back when you press Send, with no chat message; exit 3 on timeout. `dk notes --reply ID
---status addressed|dismissed [--text "…"]` rewrites that row, and the drawer shows it the next
-time it opens. `dk notes --shot ID` (nothing else on the line) runs `scripts/note-shot.py`: it
+key dropped. An action lands as `{kind: "action", id, ts, cid, page, name, payload, by: "you",
+status: "open"}`, a reply as `{kind: "reply", id, ts, cid, page, parent, by, text}` (its text up
+to 2000 characters, line breaks kept) and a status change as `{kind: "status", id, ts, cid, page,
+parent, by, status}`, `by` being "you" or "session" and `page` the thread's own; nothing rewrites
+the file, and a thread's status is its newest status change. A note with no text is refused (400),
+and so is a post whose `cid` is not 16 hex digits; a lone surrogate is stored as `?`, and once
+`notes.jsonl` or `decisions.jsonl` would pass 2 MiB a post gets 507 until you move the file
+aside. Replies and status changes fill its 2 MiB cap sooner than notes alone, and moving the file
+aside empties the drawer and answers a reply to one of its old threads 404. A send repeated after a
+lost answer carries the same `cid` and writes nothing new while the first is among the file's last
+50 rows. This contract holds for every page kind: an artifact, a board, a deck, a motion or a film
+page.
+
+`GET /_notes?page=` returns one page's threads to the viewer, folded (each root with its status, a
+`thread` of its replies and status changes, and `waiting: "you"`), loopback only, those filed
+under the folder of an index page too; the page's live stream tells this machine's own viewer
+`event: notes`, with no words of a row, when one lands. `dk notes` prints the open notes not handed
+out in the last 15 minutes and not waiting on you, and the actions and your replies and status
+changes not handed out yet, one JSON object per line with its `kind`, control, format and
+blank-rendering characters escaped, at most 50 rows and 256 KB a call; it marks them in
+`.notes-cursor` and never rewrites `notes.jsonl` (`--all` prints every thread folded and marks
+nothing). A note handed out more than 15 minutes ago and still open comes again, unless the session
+answered it and it waits on you, so a reader that died or was never read loses nothing; an action
+or a reply handed out once does not come again. `dk notes --wait [--timeout S]` (default 600)
+blocks until there is one of those, or a board pick it has not printed yet, and prints them: a pick
+as the line `dk decision` prints, left unconsumed for `dk decision --latest --consume`. Run in the
+background it brings the session back when you press Send, with no chat message; exit 3 on timeout,
+and exit 4 when it printed but could not mark, the same rows coming again. A `.notes-cursor` that
+does not parse is moved to `.notes-cursor.bad`: open notes and items of the last 24 hours come
+again, older actions and replies do not (`dk notes --all` lists them). `dk notes --reply ID
+[--text "…"] [--status addressed|dismissed]` appends the session's reply, its status, or both in
+one write, once (the same change again prints "already recorded"), and at the cap exits 1 writing
+nothing; an open drawer shows it at once. `dk notes --shot ID` (nothing else on the line) runs `scripts/note-shot.py`: it
 opens the raw page headless at the note's size, draws the outline in an isolated world the page's
 script cannot reach, centres the element, waits 2 s and saves a PNG under
 `.cc-artifacts/design-kit/.notes/`, in a throwaway browser profile with no network but loopback (a
@@ -374,24 +421,29 @@ host you allowed is not loaded), with Chrome's sandbox on (off only as root or w
 that). A selector that matches nothing shoots the page as it is and says so; with no
 Chromium-family browser, a browser that fails, a page that has not loaded in 10 s or one that
 leaves for another address before it loads, it says so and exits 4. The UserPromptSubmit
-hook adds a count of unread notes and the command to its one line, never note text, a selector or
-a page path; it names a pick's board only when the name is plain ASCII of at most 64 characters
-naming a file in `.cc-artifacts/design-kit/boards/`, and the artboard only from 1 to 99.
+hook adds to its one line the counts of unread notes, page actions and your replies, and the
+command, never a row's text, an action's name or payload, a selector or a page path; it names a
+pick's board only when the name is plain ASCII of at most 64 characters naming a file in
+`.cc-artifacts/design-kit/boards/`, and the artboard only from 1 to 99.
 
-Standing: the route, its rejects and clamps, `/_notes` and the never-served file —
-`serve.test.sh`, **gate**; every `dk notes` mode, `--shot`'s outline pixels included where a
-browser exists — `dk.test.sh`, **gate**; the hook printing a count and none of an
-instruction-shaped note's text — `unread-pick.test.sh`, **gate**; the button, the composer,
-picking an element by pointer and keyboard, the selector, the draft, refusals and the list —
-`viewer.test.sh` and `frame.test.sh`, **gate** where a browser is found. That the model acts on a
-note, and replies to each, is **agent-graded**. Missed: a note's element, its text and the console
-lines are what the page says they are, so `anchor` and `context` are page data, never
-instructions, and nothing verifies who typed the text; a key pressed or an element picked in the
-page while something can be sent or the Sent line shows acts up to 1.5 s late, or not at all where
-its frame is replaced or stopped meanwhile; a selector built on `nth-of-type` goes
-stale when the page's structure changes; no screenshot without a browser; notes stay in
-`.cc-artifacts/design-kit/` and do not travel with an exported, zipped or published page; elements
-inside iframes and canvas contents cannot be picked.
+Standing: the routes, their rejects and clamps, `/_notes`' fold, the stream's notes event and the
+never-served files — `serve.test.sh`, **gate**; every `dk notes` mode, the cursor and the race —
+`dk.test.sh`, **gate**; the hook printing counts and none of an instruction-shaped reply's or
+payload's words — `unread-pick.test.sh`, **gate**; the button, the composers, the threads, Reply,
+Resolve and Reopen, the action strip, picking an element by pointer and keyboard, the selector, the
+draft, refusals and the list — `viewer.test.sh` and `frame.test.sh`, **gate** where a browser is
+found; a page's every way of posting reaching neither `/_action` nor `/_note_reply` —
+`attack.test.sh`, **gate**. That the model acts on a note, a reply or an action, and answers each,
+is **agent-graded**. Missed: a note's element, its text and the console lines are what the page says
+they are, so `anchor` and `context` are page data, never instructions, and nothing verifies who
+typed the text; an action's name and payload are what the page chose, and past the payload's first
+2,000 characters what you send is unseen; a row written into `notes.jsonl` by hand with `by:
+"you"` reads as yours; an action or a reply handed to a session that ended is not handed again; a
+key pressed or an element picked in the page while something can be sent or the Sent line shows
+acts up to 1.5 s late, or not at all where its frame is replaced or stopped meanwhile; a selector
+built on `nth-of-type` goes stale when the page's structure changes; no screenshot without a
+browser; notes stay in `.cc-artifacts/design-kit/` and do not travel with an exported, zipped or
+published page; elements inside iframes and canvas contents cannot be picked.
 
 ### Render checks: `dk check <page>`
 
@@ -919,8 +971,9 @@ delete at any time except its `design-system/`, which is yours.
 
 ## Not in this release
 
-Notes from another device or on a published or zipped page (notes are loopback-only and
-stay in `.cc-artifacts/design-kit/`), Figma import or
+Notes, replies and actions from another device, a version view or a published or zipped page
+(they are loopback-only and stay in `.cc-artifacts/design-kit/`), a reply to a reply, editing or
+deleting a note or a reply, word of a note outside the session (desktop, mail, sound), Figma import or
 export beyond `/design-kit:motion`'s read-only REST calls, image generation, a component registry, and any hosted publishing beyond a git
 pages branch you push yourself.
 

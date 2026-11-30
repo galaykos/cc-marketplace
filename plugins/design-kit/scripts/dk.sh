@@ -23,8 +23,8 @@
 #   dk share <page> --lan | --pages [--push] [--force] | --zip   (--version N, a slug for its page: that version, with --pages or --zip)
 #   dk export <file> --pdf|--png|--pptx     deck (pdf/pptx) or board (png/pdf) export
 #   dk decision [--latest|--board FILE] [--consume] | --record "LINE"
-#   dk notes [--all] | --wait [--timeout S] | --reply ID --status addressed|dismissed [--text "LINE"] | --shot ID
-#                                           notes left on a preview page, one JSON line each (data)
+#   dk notes [--all] | --wait [--timeout S] | --reply ID [--text "TEXT"] [--status addressed|dismissed] | --shot ID
+#                                           notes, page actions and your replies from the preview pages, one JSON line each (data)
 #   dk status                               the workshop flow as text
 #
 # STATE. $DK is .cc-artifacts/design-kit. Every verb appends one JSON line to $DK/usage.jsonl
@@ -483,15 +483,18 @@ PY
     rc=$?; [ "$rc" = 0 ] && log ok || log skip; exit "$rc" ;;
 
   notes)
-    # Rows are page-originated: printed as escaped JSON, never as prose. Exit 3: nothing to print; 2: bad arguments.
+    # Rows are page-originated: printed as escaped JSON, never as prose. Exit 3: nothing to print; 2: bad arguments; 4: printed but not marked.
     notes_py() { python3 -I - "$DK" "$here/serve.py" "$@" <<'PY'
-import calendar, contextlib, hashlib, importlib.util, json, os, re, sys, time
+import calendar, contextlib, hashlib, importlib.util, json, os, re, secrets, stat, sys, time
 dk, serve, *args = sys.argv[1:]
 spec = importlib.util.spec_from_file_location("dkserve", serve); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 path = os.path.join(dk, m.NOTES)
 decisions = os.path.join(dk, "decisions.jsonl")
 announced = os.path.join(dk, ".notes-pick")  # the last pick a --wait printed, so the next one waits past it
 LEASE = 15 * 60  # a handed-out note still open comes back after this many seconds
+cursor = os.path.join(dk, ".notes-cursor")  # each handed row's id and UTC time; notes.jsonl itself is never rewritten
+HORIZON = 24 * 3600  # after a broken cursor, an action or a row of yours older than this reads as handed
+BATCH_ROWS, BATCH_BYTES = 50, 256 * 1024  # one hand-out at most; the rest come at the next call
 def die(msg, rc):
     print("dk notes: " + msg, file=sys.stderr); sys.exit(rc)
 # One parse: --shot ID stands alone, each option once, one verb at a time.
@@ -520,7 +523,7 @@ def emit(rows):
     except OSError as exc:
         print("dk notes: could not print (%s); nothing marked" % exc.strerror, file=sys.stderr); os._exit(1)
 def load():
-    """[[row or None, raw bytes]] per non-blank line, never through a symlink; a line that is not a JSON object is kept as bytes, so a rewrite never drops it."""
+    """[[row or None, raw bytes]] per non-blank line, never through a symlink; a line that is not a JSON object reads as None."""
     try:
         fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
     except FileNotFoundError:
@@ -536,22 +539,68 @@ def load():
         except (ValueError, RecursionError): row = None
         entries.append([row if isinstance(row, dict) else None, raw])
     return entries
-def save(entries):
-    m.isolate.replace_file(path, b"".join(raw + b"\n" for _row, raw in entries))
-def update(entry, **fields):
-    entry[0].update(fields); entry[1] = json.dumps(entry[0], ensure_ascii=False).encode("utf-8")
-def handed_at(r):
-    """Epoch seconds the note was handed out; 0 for never; None for any other value, such as true (handed out, no lease)."""
-    v = r.get("handed_out")
+def epoch(v):
+    """Epoch seconds of a UTC stamp, else None."""
     if isinstance(v, str):
-        try: return calendar.timegm(time.strptime(v, "%Y-%m-%dT%H:%M:%SZ"))
+        try: return calendar.timegm(time.strptime(v, m.STAMP))
         except ValueError: return None
+    return None
+def handed_at(r):
+    """Epoch seconds a 0.21.x row's handed_out names; 0 for never; None for any other value, such as true (handed out, no lease)."""
+    v = r.get("handed_out")
+    if isinstance(v, str): return epoch(v)
     return None if v else 0
-def unread(r):
-    return r.get("status") == "open" and handed_at(r) is not None and time.time() - handed_at(r) >= LEASE
-def fresh(entries): return [e for e in entries if e[0] and unread(e[0])]
-def lease_ends(entries):
-    return min((handed_at(e[0]) + LEASE for e in entries if e[0] and e[0].get("status") == "open" and handed_at(e[0])), default=float("inf"))
+def read_cursor():
+    """(its handed map of id to stamp, its horizon in epoch seconds or None, broken): .notes-cursor never read through a symlink; anything but a regular file holding {"handed": {...}} is broken."""
+    try:
+        fd = os.open(cursor, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    except FileNotFoundError:
+        return {}, None, False
+    except OSError:
+        return {}, None, True
+    if not stat.S_ISREG(os.fstat(fd).st_mode):
+        os.close(fd)
+        return {}, None, True
+    with os.fdopen(fd, "rb") as fh:
+        raw = fh.read()
+    try: data = json.loads(raw.decode("utf-8"))
+    except (ValueError, RecursionError): return {}, None, True
+    if not isinstance(data, dict) or not isinstance(data.get("handed"), dict): return {}, None, True
+    return data["handed"], epoch(data.get("horizon")), False
+def handed_time(r, handed):
+    """When r was handed out: epoch seconds, 0 for never, None for handed with no lease; the later of the cursor's time and a 0.21.x handed_out."""
+    legacy = handed_at(r)
+    if r["id"] not in handed: return legacy
+    mine = epoch(handed[r["id"]])
+    return None if mine is None or legacy is None else max(mine, legacy)
+def threads(rows):
+    """(root row as stored, its folded thread) pairs, in file order."""
+    return list(zip(m.roots(rows), m.fold(rows)))
+def read():
+    """(notes.jsonl's signature, its rows, their threads): the signature taken first, so the same signature later means these rows are current."""
+    sig = signature(path)
+    rows = m._jsonl(path)
+    return sig, rows, threads(rows)
+def pending(rows, pairs, handed, horizon):
+    """What a hand-out prints, in file order: each open note not handed in the last LEASE seconds and not waiting on you, each action and each reply or status row by you not yet handed; one older than horizon reads as handed. Rows by session never."""
+    now, due = time.time(), set()
+    def new(r):
+        if not isinstance(r.get("id"), str) or r["id"] in handed: return False
+        at = epoch(r.get("ts"))
+        return horizon is None or at is not None and at >= horizon
+    for root, t in pairs:
+        if t["kind"] == "note":
+            at = handed_time(root, handed)
+            if t.get("status") == "open" and "waiting" not in t and at is not None and now - at >= LEASE: due.add(id(root))
+        elif new(root):
+            due.add(id(root))
+        for x in t["thread"]:
+            if x.get("by") == "you" and new(x): due.add(id(x))
+    return [r for r in rows if id(r) in due]
+def lease_ends(pairs, handed):
+    """When the next lease of an open note runs out, in epoch seconds; inf when none runs."""
+    ends = [handed_time(root, handed) for root, t in pairs if t["kind"] == "note" and t.get("status") == "open" and "waiting" not in t]
+    return min((at + LEASE for at in ends if at), default=float("inf"))
 def new_pick():
     """The latest unconsumed pick when no --wait has printed it yet, as (row to print, its fingerprint)."""
     picks = [r for r in m._decisions(dk) if not r.get("consumed")]
@@ -563,20 +612,63 @@ def new_pick():
     except (OSError, ValueError):
         pass
     return m.picks.pick_line(picks[-1], m._clean, m._hidden), fp
-def hand_out(with_pick):
-    """Under the lock: print the unread notes (and a pick not yet printed), then mark the notes and remember the pick."""
+def batch(items, pick):
+    """items, then the pick, cut before the line that would pass BATCH_ROWS rows or BATCH_BYTES bytes."""
+    out, size = [], 0
+    for r in items + ([pick[0]] if pick else []):
+        n = len(m.show(r).encode("utf-8")) + 1
+        if len(out) == BATCH_ROWS or size + n > BATCH_BYTES: break
+        out.append(r); size += n
+    return out
+def hand_out(with_pick, got):
+    """Under the lock: print a batch (and a pick not yet printed, last), then mark what was printed: .notes-cursor by one rename, a broken one moved aside; True when anything was printed. got: a read() of this pass, kept while notes.jsonl has not moved since."""
     with m.notes_lock(dk):
-        entries = load(); new = fresh(entries); pick = new_pick() if with_pick else None
-        if not new and not pick: return False
-        emit([e[0] for e in new] + ([pick[0]] if pick else []))
-        if new:
-            stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-            for e in new: update(e, handed_out=stamp)
-            save(entries)
-        if pick:
-            fd = os.open(announced, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
-            with os.fdopen(fd, "w", encoding="ascii") as fh: fh.write(pick[1] + "\n")
-    return True
+        _, rows, pairs = got if signature(path) == got[0] else read()
+        handed, horizon, broken = read_cursor()
+        if broken: horizon = time.time() - HORIZON
+        pick = new_pick() if with_pick else None
+        out = batch(pending(rows, pairs, handed, horizon), pick)
+        printed = [r for r in out if pick is None or r is not pick[0]]
+        if not out and not broken: return False
+        emit(out)
+        try:
+            if printed or broken:
+                ids = {r["id"] for r in rows if isinstance(r.get("id"), str)}
+                state = {"handed": dict({k: v for k, v in handed.items() if k in ids}, **{r["id"]: m.stamp() for r in printed})}
+                if horizon is not None: state["horizon"] = m.stamp(horizon)
+                m.isolate.replace_file(cursor, json.dumps(state, indent=1).encode("utf-8"), cursor + ".bad" if broken else None)
+        except OSError as exc:
+            if out:
+                print("dk: printed but could not mark; the same rows come again", file=sys.stderr); sys.exit(4)
+            die("could not write %s: %s" % (cursor, exc.strerror or exc), 1)
+        if broken:
+            print("dk: .notes-cursor did not parse, moved to .notes-cursor.bad; open notes and items of the last 24 hours come again, older actions and replies do not (dk notes --all lists them)", file=sys.stderr)
+        if pick and out and out[-1] is pick[0]:
+            try:
+                fd = os.open(announced, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
+                with os.fdopen(fd, "w", encoding="ascii") as fh: fh.write(pick[1] + "\n")
+            except OSError:
+                print("dk: the rows printed are marked, the pick could not be; the same pick comes again", file=sys.stderr); sys.exit(4)
+    return bool(out)
+def repeat(rows, parent, new):
+    """The rows by session among the last RECENT_ROWS that already make this change on parent under one cid, with no row by you on that thread after them; [] when none."""
+    want = [(r["kind"], r.get("text"), r.get("status")) for r in new]
+    groups = {}
+    for i in range(max(0, len(rows) - m.RECENT_ROWS), len(rows)):
+        r = rows[i]
+        if r.get("parent") == parent and r.get("by") == "session" and isinstance(r.get("cid"), str):
+            groups.setdefault(r["cid"], []).append(i)
+    for at in reversed(list(groups.values())):
+        same = [rows[i] for i in at]
+        if [(r.get("kind"), r.get("text"), r.get("status")) for r in same] == want and not any(r.get("parent") == parent and r.get("by") == "you" for r in rows[at[-1] + 1:]):
+            return same
+    return []
+def not_root(rows, rid):
+    """Why --reply rid names no thread: the root to answer when rid is a reply or status row on one."""
+    row = next((r for r in rows if r.get("id") == rid and r.get("kind") in ("reply", "status")), None)
+    root = m.find_root(rows, row.get("parent")) if row else None
+    if root is None: return "no note or action " + rid
+    return "%s is a %s on %s; answer its thread with --reply %s" % (m.escape(rid), "reply" if row["kind"] == "reply" else "status change", m.escape(root["id"]), m.escape(root["id"]))
 def signature(p):
     try: st = os.stat(p)
     except OSError: return None
@@ -597,32 +689,41 @@ if "--shot" in o:
     os.execv(sys.executable, [sys.executable, "-I", os.path.join(os.path.dirname(serve), "note-shot.py"), "--docroot", dk, "--out", out,
                               "--page=" + plain(r.get("page")), "--selector=" + plain(sel), "--size=%dx%d" % tuple(size)])
 if "--reply" in o:
-    status = o.get("--status")
-    if status not in ("addressed", "dismissed"): die("--status must be addressed or dismissed", 2)
+    status, text = o.get("--status"), m._clip(o.get("--text", ""), m.REPLY_CHARS)
+    if status is not None and status not in m.MAY_SET["session"]: die("--status must be " + " or ".join(m.MAY_SET["session"]), 2)
+    if not text.strip() and status is None: die("nothing to send: give --text, --status or both", 2)
     with m.notes_lock(dk):
-        entries = load()
-        e = next((e for e in entries if e[0] and e[0].get("id") == o["--reply"]), None) or die("no note " + o["--reply"], 3)
-        update(e, status=status, reply=" ".join(o.get("--text", "").split())[:300])
-        save(entries)
-    emit([e[0]]); sys.exit(0)
+        rows = m._jsonl(path)
+        root = m.find_root(rows, o["--reply"]) or die(not_root(rows, o["--reply"]), 3)
+        new = m.thread_rows(root, "session", text, status, secrets.token_hex(8))
+        kept = repeat(rows, root["id"], new)
+        if not kept:
+            try: written = m.append_all_once(path, new, rows)
+            except OSError as exc: die("could not write %s: %s" % (path, exc.strerror or exc), 1)
+            if written is None: die(m.cap_line(m.NOTES), 1)
+    if kept:
+        emit(kept); print("dk notes: already recorded", file=sys.stderr); sys.exit(0)
+    emit(written); sys.exit(0)
 if "--wait" in o:
     try: end = time.monotonic() + float(o.get("--timeout", "600"))
     except ValueError: die("--timeout needs seconds", 2)
     seen, due = "unread", 0.0
     while True:
-        # Parse only when either file's inode, size or mtime moved, or a lease ran out.
-        sig = (signature(path), signature(decisions))
+        # Parse only when notes.jsonl, decisions.jsonl or .notes-cursor moved (inode, size or mtime), or a lease ran out.
+        sig = (signature(path), signature(decisions), signature(cursor))
         if sig != seen or time.time() >= due:
-            seen, entries = sig, load()
-            due = lease_ends(entries)
-            if (fresh(entries) or new_pick()) and hand_out(True): sys.exit(0)
+            seen, got = sig, read()
+            handed, horizon, broken = read_cursor()
+            due = lease_ends(got[2], handed)
+            if (broken or pending(got[1], got[2], handed, horizon) or new_pick()) and hand_out(True, got): sys.exit(0)
         if time.monotonic() >= end: sys.exit(3)
         time.sleep(0.5)
 if "--all" in o:
-    rows = [e[0] for e in load() if e[0]]
-    if not rows: die("no note", 3)
-    emit(rows); sys.exit(0)
-if not fresh(load()) or not hand_out(False): die("no unread note", 3)
+    folded = m.fold(m._jsonl(path))
+    if not folded: die("no note", 3)
+    emit(folded); sys.exit(0)
+got = read(); handed, horizon, broken = read_cursor()
+if not (broken or pending(got[1], got[2], handed, horizon)) or not hand_out(False, got): die("no unread note, action or reply of yours", 3)
 PY
     }
     # --shot ID stands alone (notes_py refuses it anywhere else), so only that form is captured here
