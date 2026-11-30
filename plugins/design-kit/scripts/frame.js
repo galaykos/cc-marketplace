@@ -85,8 +85,8 @@
     if (u.origin !== home || !route || !/^post$/i.test(init?.method || input.method)) return fetched(input, init);
     return new Request(input, init).text().then((body) => {
       const sent = JSON.parse(body);
-      if (route === 'action') send('action', { name: sent.name, payload: sent.payload });
-      else send('pick', { picked: sent.picked, knobs: sent.knobs, text: sent.text });
+      if (route !== 'action') send('pick', { picked: sent.picked, knobs: sent.knobs, text: sent.text });
+      else if ({}.toString.call(sent) === '[object Object]') send('action', { name: sent.name, payload: sent.payload });
     }).catch(() => {}).then(() => Response.json({ recorded: false }, { status: 409 }));
   };
   // a server image taints an opaque origin's canvas

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a page's action from its strip to its row (its sentence, the payload drawn as text with its size, Send action's 600 ms, Updated, one at a time, refusals, kept in the tab, the 16,000-byte limit, none in a version view or over the LAN), the page's threads in the drawer (newest activity first, 20 of them, 50 replies each under N earlier replies, You and Session, an action root, Open, waiting on you, the closed button's unseen count per tab, a reply by dk notes --reply shown within 2 s and said once, two reads answered out of order, a restart), a reply, Resolve and Reopen from the drawer (Resolve or Reopen by status, the composer outside the list over a nudge and a restart, 600 ms, a lost answer's retry under the same cid, 404 and 409 as refusals, two tabs, the focus over a redraw, the 8 KiB body on 4-byte characters), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, Restore from the Versions panel (its 600 ms, the words with and without a source, the list refreshed, a double press and a lost answer as one version, offered while a note or an Allow pends, opening a version too, no Versions panel where a pick's Send can pend, none over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its filter (by title and by path, No page matches, kept in the hash with no history entry, a title's markup as text, kept over a card's refresh and, focused with its caret, over a whole reload, the focus a thumbnail takes given back to it, never to a hidden card, the 4.5:1 of its empty text), its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
+# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a page's action from its strip to its row (its sentence, the payload drawn as text with its size, Send action's 600 ms, Updated, one at a time, refusals, kept in the tab, the 16,000-byte limit as serve.py writes small floats, the Sent line gone at the next strip, none in a version view or over the LAN), the page's threads in the drawer (newest activity first, 20 of them, 50 replies each under N earlier replies, You and Session, an action root, Open, waiting on you, the closed button's unseen count per tab, a reply by dk notes --reply shown within 2 s and said once, two reads answered out of order, a restart), a reply, Resolve and Reopen from the drawer (Resolve or Reopen by status, the composer outside the list over a nudge and a restart, 600 ms, a lost answer's retry under the same cid, 404 and 409 as refusals, two tabs, the focus over a redraw, 2,000 characters of ASCII or 4-byte ones and the 8 KiB body, each stored as the composer held it), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, Restore from the Versions panel (its 600 ms, the words with and without a source, the list refreshed, a double press and a lost answer as one version, offered while a note or an Allow pends, opening a version too, no Versions panel where a pick's Send can pend, none over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its filter (by title and by path, No page matches, kept in the hash with no history entry, a title's markup as text, kept over a card's refresh and, focused with its caret, over a whole reload, the focus a thumbnail takes given back to it, never to a hidden card, the 4.5:1 of its empty text), its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
 # Misses: a hostile page (attack.test.sh), a gallery thumbnail's page taking the focus by itself, which Chrome refuses (the case's own script, run in the gallery, makes the take), what an allowed host's file does, a real second device, what a screen reader says, a page behind an open alert() or print dialog, a page that never stops computing, browsers outside Chromium; a window that really loses and gets the focus, but for a tab in front of it (document.hasFocus is faked, and the viewer kept from hearing of a lost one); a scroll by a scrollbar, which headless Chrome hides.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -1023,6 +1023,8 @@ def offered(tab, f, *args, **more):
     time.sleep(ACTS)
 
 def press(tab, selector, how="click"):
+    if not tab.evaluate("!!document.querySelector(%s)" % json.dumps(selector)):
+        raise LookupError("nothing to press: no %s" % selector)
     if how == "click":
         return tab.click(*tab.at(selector))
     tab.evaluate("document.querySelector(%s).focus(); 1" % json.dumps(selector))
@@ -1939,13 +1941,13 @@ def actions(b):
     want = [["p", "This page asks to send add-row to the session"], ["pre", '{\n  "n": 2\n}'], ["p", "7 B"], ["button", "Send action"], ["button", "Discard"]]
     eq("a page's fetch to /_action answers 409 and draws the action strip, taking no focus (criterion 10)", lambda: [f.evaluate(FETCHED), tab.wait(ACTION_ASKED, 4), tab.evaluate(ACTION_PARTS), tab.evaluate(FOCUS), noted()], [409, True, want, "iframe", []])
     press(tab, SEND_ACTION)
-    early = (time.sleep(0.2), noted())[1]
+    eq("Send action does nothing for 600 ms (criterion 10)", (time.sleep(0.2), noted())[1], [])
     time.sleep(ACTS)
     press(tab, SEND_ACTION)
-    eq("Send action does nothing for 600 ms, then records one action row by you (criteria 7, 10)", lambda: [early, tab.wait(UNASKED), (time.sleep(0.2), acted())[1], tab.evaluate(STRIPS)], [[], True, [["add-row", {"n": 2}, "you", "open", NOTED]], [SENT_ACTION]])
+    eq("then it records one action row by you (criteria 7, 10)", lambda: [tab.wait(UNASKED), (time.sleep(0.2), acted())[1], tab.evaluate(STRIPS)], [True, [["add-row", {"n": 2}, "you", "open", NOTED]], [SENT_ACTION]])
     time.sleep(PACE)
     wants(f, "other", {"a": 1})
-    tab.wait(ACTION_ASKED, 4)
+    eq("and the Sent line goes with the next action strip, as with the next pick", lambda: [tab.wait(ACTION_ASKED, 4), SENT_ACTION in tab.evaluate(STRIPS)], [True, False])
     time.sleep(ACTS)
     press(tab, DISCARD_ACTION)
     eq("Discard takes an action away for good (criterion 37)", lambda: [tab.wait(UNASKED), tab.evaluate(ACTION_KEPT), len(acted()), again(b, tab).frame() and time.sleep(0.5), tab.evaluate(ACTION_ASKED)], [True, [], 1, None, False])
@@ -2025,6 +2027,14 @@ def actions(b):
     for text in ("x" * 15993, "\u00e9" * 7996 + "x"):
         wants(f, "over", {"t": text})
     eq("an action of 16,001 bytes is dropped (criterion 36)", lambda: [time.sleep(PACE), tab.evaluate(ACTION_ASKED)][1], False)
+    tiny = [1e-7] * 3190
+    wants(f, "tiny", {"v": tiny})
+    eq("so is one of 15,957 bytes of JSON.stringify's 1e-7 that serve.py writes as 19,147 of 1e-07 (criterion 36)", lambda: [time.sleep(PACE), tab.evaluate(ACTION_ASKED)][1], False)
+    wants(f, "tiny", {"v": tiny[:2000]})
+    tab.wait(ACTION_ASKED, 4)
+    time.sleep(ACTS)
+    press(tab, SEND_ACTION)
+    eq("while one of small floats under both limits is drawn and recorded (criterion 36)", lambda: [tab.wait(UNASKED, 4), acted()[-1][:2]], [True, ["tiny", {"v": tiny[:2000]}]])
     for name in (BOARD, DECK, "motion/one/index.html"):
         tab = visit(b, server.url + "/" + name)
         wants(tab.frame(), "kinds", {})
@@ -2149,20 +2159,20 @@ def replies(b):
     tab.wait(THREADS_DRAWN + " === 5")
     eq("Resolve on every open, addressed or dismissed note and action, Reopen on a resolved one (criterion 30)", lambda: tab.evaluate(CONTROLS), {"00000001": ["Reply", "Resolve"], "00000002": ["Reply", "Resolve"], "00000003": ["Reply", "Resolve"], "00000004": ["Reply", "Reopen"], "00000005": ["Reply", "Resolve"]})
     press(tab, CONTROL % ("00000001", "reply"))
-    eq("Reply opens one composer outside the list, naming its thread, the focus in it, with the bytes left (criteria 11, 36)", lambda: [tab.wait("!!document.querySelector('%s')" % REPLY_BOX), tab.evaluate("[document.querySelector('#reply-on').textContent, %s, !document.querySelector('#drawer ul').contains(document.querySelector('#reply')), /^\\d+ bytes left$/.test(document.querySelector('#reply .left').textContent)]" % FOCUS)], [True, ["Reply on note 1", "textarea", True, True]])
+    eq("Reply opens one composer outside the list, naming its thread, the focus in it, with the characters left (criteria 11, 36)", lambda: [tab.wait("!!document.querySelector('%s')" % REPLY_BOX), tab.evaluate("[document.querySelector('#reply-on').textContent, %s, !document.querySelector('#drawer ul').contains(document.querySelector('#reply')), document.querySelector('#reply .left').textContent]" % FOCUS)], [True, ["Reply on note 1", "textarea", True, "2000 characters left"]])
     types(tab, "first reply")
     press(tab, SEND_REPLY)
-    early = (time.sleep(0.2), yours("00000001"))[1]
+    eq("Send reply does nothing for 600 ms (criterion 11)", (time.sleep(0.2), yours("00000001"))[1], [])
     time.sleep(ACTS)
     press(tab, SEND_REPLY)
-    eq("Send reply does nothing for 600 ms, then records one reply by you on its thread, drawn as You (criteria 1, 11)", lambda: [early, tab.wait("!document.querySelector('%s')" % REPLY_BOX, 4), yours("00000001"), becomes(tab, "[...%s.querySelectorAll('.reply')].map((e) => e.textContent)" % (THREAD % "00000001"), ["You: first reply"], 3)], [[], True, [["reply", "first reply"]], ["You: first reply"]])
+    eq("then it records one reply by you on its thread, drawn as You (criteria 1, 11)", lambda: [tab.wait("!document.querySelector('%s')" % REPLY_BOX, 4), yours("00000001"), becomes(tab, "[...%s.querySelectorAll('.reply')].map((e) => e.textContent)" % (THREAD % "00000001"), ["You: first reply"], 3)], [True, [["reply", "first reply"]], ["You: first reply"]])
     time.sleep(ACTS)
     tab.evaluate(CHANGE)
     press(tab, CONTROL % ("00000002", "resolve"))
-    early = (time.sleep(0.2), yours("00000002"))[1]
+    eq("Resolve does nothing for 600 ms (criterion 11)", (time.sleep(0.2), yours("00000002"))[1], [])
     time.sleep(ACTS)
     press(tab, CONTROL % ("00000002", "resolve"))
-    eq("Resolve does nothing for 600 ms, then records one status row by you, and the thread reads Resolved with Reopen (criteria 11, 30)", lambda: [early, becomes(tab, "[%s.querySelector('.st').textContent, [...%s.querySelectorAll('button')].map((e) => e.textContent)]" % (THREAD % "00000002", THREAD % "00000002"), ["Resolved", ["Reply", "Reopen"]], 3), yours("00000002")], [[], ["Resolved", ["Reply", "Reopen"]], [["status", "resolved"]]])
+    eq("then it records one status row by you, and the thread reads Resolved with Reopen (criteria 11, 30)", lambda: [becomes(tab, "[%s.querySelector('.st').textContent, [...%s.querySelectorAll('button')].map((e) => e.textContent)]" % (THREAD % "00000002", THREAD % "00000002"), ["Resolved", ["Reply", "Reopen"]], 3), yours("00000002")], [["Resolved", ["Reply", "Reopen"]], [["status", "resolved"]]])
     time.sleep(ACTS)
     press(tab, CONTROL % ("00000004", "reopen"))
     eq("Reopen records an open status row by you, and the thread reads Open with Resolve (criteria 11, 30)", lambda: [becomes(tab, "%s.querySelector('.st').textContent" % (THREAD % "00000004"), "Open", 3), yours("00000004")], ["Open", [["status", "open"]]])
@@ -2236,14 +2246,20 @@ def replies(b):
             tab.evaluate("document.querySelector('%s').dispatchEvent(new Event('input', { bubbles: true })); 1" % REPLY_TEXT)
         time.sleep(ACTS)
         press(tab, CANCEL_REPLY)
-    time.sleep(ACTS)
-    scroll_to(tab, CONTROL % ("00000004", "reply"))
-    press(tab, CONTROL % ("00000004", "reply"))
-    types(tab, chr(0x1F600) * 3000)
-    eq("the reply composer takes no input past 8 KiB of body on a text of 4-byte characters, and says the bytes left (criterion 36)", lambda: tab.evaluate("((t) => [new TextEncoder().encode(JSON.stringify({ page: '/%s', parent: '00000004', text: t.value, cid: '0'.repeat(16), project: 'x'.repeat(12) })).length <= 8192, Array.from(t.value).length > 1900, /^[0-3] bytes left$/.test(document.querySelector('#reply .left').textContent)])(document.querySelector('%s'))" % (NOTED, REPLY_TEXT)), [True, True, True])
-    time.sleep(ACTS)
-    press(tab, SEND_REPLY)
-    eq("and the server records it, answering no 413 (criterion 36)", lambda: [tab.wait("!document.querySelector('%s')" % REPLY_BOX, 4), [len(r[1]) for r in yours("00000004") if r[0] == "reply"]], [True, [2000]])
+    def reply_capped(typed):
+        """typed into a reply on note 4, then sent: [what the composer held, what it said is left, its body's bytes, the reply text stored]."""
+        time.sleep(ACTS)
+        scroll_to(tab, CONTROL % ("00000004", "reply"))
+        press(tab, CONTROL % ("00000004", "reply"))
+        types(tab, typed)
+        held = tab.evaluate("((t) => [t.value, document.querySelector('#reply .left').textContent, new TextEncoder().encode(JSON.stringify({ page: '/%s', parent: '00000004', text: t.value, cid: '0'.repeat(16), project: 'x'.repeat(12) })).length])(document.querySelector('%s'))" % (NOTED, REPLY_TEXT))
+        time.sleep(ACTS)
+        press(tab, SEND_REPLY)
+        tab.wait("!document.querySelector('%s')" % REPLY_BOX, 4)
+        return held + [[r[1] for r in yours("00000004") if r[0] == "reply"][-1:]]
+    for label, typed in (("ASCII", "x" * 2500), ("4-byte", chr(0x1F600) * 3000)):
+        eq("the reply composer takes no input past 2,000 %s characters, says none are left, and the server stores what it held (criterion 36)" % label, lambda: (lambda held, left, size, stored: [held == typed[:2000], left, stored == [held]])(*reply_capped(typed)), [True, "0 characters left", True])
+    eq("past 8 KiB of body, on characters JSON writes in 6 bytes, it takes no input either, says the bytes left, and the server stores what it held, answering no 413 (criterion 36)", lambda: (lambda held, left, size, stored: [size <= 8192, len(held) > 1300, re.fullmatch(r"[0-5] bytes left", left) is not None, stored == [held]])(*reply_capped("\x01" * 3000)), [True, True, True, True])
     time.sleep(ACTS)
     scroll_to(tab, CONTROL % ("00000001", "reply"))
     press(tab, CONTROL % ("00000001", "reply"))

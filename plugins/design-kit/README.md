@@ -356,8 +356,9 @@ which element was chosen and its context, and only while the notes are open. A h
 `?static=1`, a gallery thumbnail, a file, another server and a phone on the LAN have no notes.
 
 Each thread has **Reply**, and **Resolve** when it is open, addressed or dismissed, or **Reopen**
-when it is resolved. Reply opens one composer above the list, naming its thread: it keeps the whole
-post within 8 KiB and shows the bytes left, and a half-typed reply survives a refresh of the
+when it is resolved. Reply opens one composer above the list, naming its thread: it keeps the reply
+within 2,000 characters and the whole post within 8 KiB, showing what is left of the nearer of the
+two, and a half-typed reply survives a refresh of the
 drawer, a server restart and closing the drawer, not a tab reload. Send reply, Resolve and Reopen
 do nothing for 600 ms after the drawer last changed, typing included, and each press posts once to
 `POST /_note_reply` (the guards of `/_note`, with its `X-Design-Kit-Note` header, at most 8 KiB);

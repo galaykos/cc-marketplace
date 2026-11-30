@@ -1,5 +1,5 @@
-// viewer.js — serve.py's /_viewer.js: the bar around a page's sandboxed frame. Asks /_page where the page is and frames it at the address's query and hash, seeded with what the page stored in this browser (its 0.19.3 board state moved in once); keeps the frame's hash, writes and print key, pings it, hands the scroll it answers with to the page's next frame and, at a save of the page, the JSON its own dkSnapshot returns, as that frame's dkRestored, kept nowhere else, and its sessionStorage with it, the same way, and says when it stops answering or left; frames it again, once its last messages are in, when the page's own /_events says so or a lost server is back; shows a board's reported pick in a strip, clamped as picks.py clamps it, until this tab sends or discards it, one row a send, by a press made 600 ms or more after the strips, the drawer or the window last changed, and says that it was sent or why not; asks in a strip for each host the page was refused, at most 10, posts an approval to /_allow and frames the page again, and lists the hosts allowed and blocked in a drawer; there too lists the page's threads, the newest 20 by their newest row, each its 50 newest replies and status changes by You or Session, read anew at the page stream's notes event, the newest read alone drawn, the closed Notes button counting the threads with a reply by session, an action or a status change this tab has not seen, a reply by session said once while the drawer is open, and has one typed, on an element picked in the page or on the page itself, and sent as a pick is; offers a link in a strip, or goes to it when it is a page here, the user acted, no note is half typed and no Send or Allow is pending; on another device has no pick, approval or note to send and says where they are; shows the last dk check, focuses the frame on load and by Tab, gives back the focus the page takes from a control of the viewer, and stops a page that took it from a text box ten times in 500 ms, or three times in 1 s, each within 500 ms of a key (while the pointer is over the page, or the viewer was last touched by a finger, each also after another key), forgets what deleted pages stored, and unregisters service workers; lists an artifact's versions in a panel, newest 20 in local time, older by number, and opens one read-only at ?v=N, marked Version N of M with Back to live, saying when a newer one is live; in a version view, hands the frame a copy of the page's storage, keeps none of its writes, and sends no note, pick or Allow; restores a version from its row on this machine alone, once per press, its reload handing the restored version no snapshot or sessionStorage, offered in a strip, as opening one is, while a note is half typed or a send, an Allow or a restore pends; takes a page's action, a name and a plain-object payload of at most 16,000 bytes of JSON, into a strip of its own with the payload's JSON as text and its size, sent as a pick is, with 404 and 409 as refusals, and kept in the tab until it is recorded, refused or discarded; on this machine alone, replies to, resolves and reopens a thread from the drawer through /_note_reply, once per press, the reply's whole body kept within 8 KiB as it is typed, its errors said in its own composer, a 404 or 409 read as a refusal, and keeps the focus on a thread's control across a redraw.
-// Misses: a page that takes the focus gets what is typed until it is given back, a character or two, and all of it where nothing was typed for 500 ms and the pointer rests on the page or was last a finger; one that takes it more seldom, or from a button, is never stopped, and one that takes it as the pointer moves over it is, while a note on an element is open; the focus a screen reader, the browser's find or toolbar or a finger after a mouse moves into the page from a control of the viewer, given back too; a scroll inside an element of the page, or at a tab reload; until a second after the load, a page's own scroll, and a user's made with no wheel, key or press; the place in a page that reaches its height later; a host that an allowed one redirects to, which a browser reports under the allowed one's name; a host a page makes up, asked for like one it was refused; a host refused more than a second after a reload, off the list until then; an approval another tab made, until the next load; a kind of file a host is refused 300 ms or more after its first, said with the host again; the ring of a frame reached by Tab, there until the focus is back in the viewer; a note half typed at a tab reload; what a page says a note is on; the end of a long note, where what the page says of it leaves too little of the server's 8 KiB; a key or an element picked in the page while something can be sent or the Sent line shows, done up to 1.5 s late, or not at all where the frame is replaced or stopped meanwhile; messages of a frame that takes over 300 ms to answer; two tabs of one page overwrite each other's keys, and by writes at one instant pass its 256 KB; a frame that opened a blank page or a file of its own folder reads as one that does not answer; a page that never stops computing may block its own reload, which gets the same process, and so may a dkSnapshot that never returns, past the 300 ms the viewer waits for it; a page that floods it with messages slows the viewer too, and one that opens dialog after dialog keeps its Send and Discard from acting; a window that lost the focus for under 100 ms; a page drawing a bar of its own inside the frame; a Restore sent again after a tab reload is a second version; a restore made elsewhere (dk restore, another tab) hands the restored version the newer one's snapshot and sessionStorage, as a save does, and a save in the 5 s after this viewer's own restore, before its reload, hands none; an action's payload past its first 2,000 characters is sent unseen, and one of 16,001 to 16,384 bytes, which the server would take, is dropped; a reply by session that lands while the drawer is closed is counted, never said; threads past the newest 20 and replies past the newest 50 show only in dk notes --all; two threads whose newest rows share a second are ordered by their roots; a half-typed reply is lost at a tab reload; the bytes left change as you type, so Send reply acts 600 ms after the last key.
+// viewer.js — serve.py's /_viewer.js: the bar around a page's sandboxed frame. Asks /_page where the page is and frames it at the address's query and hash, seeded with what the page stored in this browser (its 0.19.3 board state moved in once); keeps the frame's hash, writes and print key, pings it, hands the scroll it answers with to the page's next frame and, at a save of the page, the JSON its own dkSnapshot returns, as that frame's dkRestored, kept nowhere else, and its sessionStorage with it, the same way, and says when it stops answering or left; frames it again, once its last messages are in, when the page's own /_events says so or a lost server is back; shows a board's reported pick in a strip, clamped as picks.py clamps it, until this tab sends or discards it, one row a send, by a press made 600 ms or more after the strips, the drawer or the window last changed, and says that it was sent or why not; asks in a strip for each host the page was refused, at most 10, posts an approval to /_allow and frames the page again, and lists the hosts allowed and blocked in a drawer; there too lists the page's threads, the newest 20 by their newest row, each its 50 newest replies and status changes by You or Session, read anew at the page stream's notes event, the newest read alone drawn, the closed Notes button counting the threads with a reply by session, an action or a status change this tab has not seen, a reply by session said once while the drawer is open, and has one typed, on an element picked in the page or on the page itself, and sent as a pick is; offers a link in a strip, or goes to it when it is a page here, the user acted, no note is half typed and no Send or Allow is pending; on another device has no pick, approval or note to send and says where they are; shows the last dk check, focuses the frame on load and by Tab, gives back the focus the page takes from a control of the viewer, and stops a page that took it from a text box ten times in 500 ms, or three times in 1 s, each within 500 ms of a key (while the pointer is over the page, or the viewer was last touched by a finger, each also after another key), forgets what deleted pages stored, and unregisters service workers; lists an artifact's versions in a panel, newest 20 in local time, older by number, and opens one read-only at ?v=N, marked Version N of M with Back to live, saying when a newer one is live; in a version view, hands the frame a copy of the page's storage, keeps none of its writes, and sends no note, pick or Allow; restores a version from its row on this machine alone, once per press, its reload handing the restored version no snapshot or sessionStorage, offered in a strip, as opening one is, while a note is half typed or a send, an Allow or a restore pends; takes a page's action, a name and a plain-object payload of at most 16,000 bytes of JSON, into a strip of its own with the payload's JSON as text and its size, sent as a pick is, with 404 and 409 as refusals, and kept in the tab until it is recorded, refused or discarded; on this machine alone, replies to, resolves and reopens a thread from the drawer through /_note_reply, once per press, the reply kept within 2,000 characters and its whole body within 8 KiB as it is typed, its errors said in its own composer, a 404 or 409 read as a refusal, and keeps the focus on a thread's control across a redraw.
+// Misses: a page that takes the focus gets what is typed until it is given back, a character or two, and all of it where nothing was typed for 500 ms and the pointer rests on the page or was last a finger; one that takes it more seldom, or from a button, is never stopped, and one that takes it as the pointer moves over it is, while a note on an element is open; the focus a screen reader, the browser's find or toolbar or a finger after a mouse moves into the page from a control of the viewer, given back too; a scroll inside an element of the page, or at a tab reload; until a second after the load, a page's own scroll, and a user's made with no wheel, key or press; the place in a page that reaches its height later; a host that an allowed one redirects to, which a browser reports under the allowed one's name; a host a page makes up, asked for like one it was refused; a host refused more than a second after a reload, off the list until then; an approval another tab made, until the next load; a kind of file a host is refused 300 ms or more after its first, said with the host again; the ring of a frame reached by Tab, there until the focus is back in the viewer; a note half typed at a tab reload; what a page says a note is on; the end of a long note, where what the page says of it leaves too little of the server's 8 KiB; a key or an element picked in the page while something can be sent or the Sent line shows, done up to 1.5 s late, or not at all where the frame is replaced or stopped meanwhile; messages of a frame that takes over 300 ms to answer; two tabs of one page overwrite each other's keys, and by writes at one instant pass its 256 KB; a frame that opened a blank page or a file of its own folder reads as one that does not answer; a page that never stops computing may block its own reload, which gets the same process, and so may a dkSnapshot that never returns, past the 300 ms the viewer waits for it; a page that floods it with messages slows the viewer too, and one that opens dialog after dialog keeps its Send and Discard from acting; a window that lost the focus for under 100 ms; a page drawing a bar of its own inside the frame; a Restore sent again after a tab reload is a second version; a restore made elsewhere (dk restore, another tab) hands the restored version the newer one's snapshot and sessionStorage, as a save does, and a save in the 5 s after this viewer's own restore, before its reload, hands none; an action's payload past its first 2,000 characters is sent unseen, and one of 16,001 to 16,384 bytes, which the server would take, is dropped; a reply by session that lands while the drawer is closed is counted, never said; threads past the newest 20 and replies past the newest 50 show only in dk notes --all; two threads whose newest rows share a second are ordered by their roots; a half-typed reply is lost at a tab reload; what is left changes as you type, so Send reply acts 600 ms after the last key.
 // Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/viewer.js
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -339,6 +339,7 @@
   }
   // by code point, and a lone surrogate as "?", as Python counts and serve.py stores them
   const cut = (s, n) => Array.from(s.slice(0, 2 * n)).slice(0, n).join('').replace(/\p{Cs}/gu, '?');
+  const codePoints = (s) => Array.from(s).length;
   /** The picked, knobs and text of a report as picks.py would store them: what is shown is what is sent. */
   function clamp({ picked, knobs, text }) {
     const shot = { picked: picked >= FIRST && picked <= LAST ? picked : null, knobs: {}, text: {} };
@@ -449,22 +450,8 @@
     stash();
     drawPick();
   }
-  async function send() {
-    const mine = pick;
-    mine.sending = true;
-    // not disabled, which would take the focus off it
-    for (const one of document.querySelectorAll('[data-kind="pick"] [data-consent]')) one.ariaDisabled = 'true';
-    const { why, refused } = await post('/_decision', 'X-Design-Kit-Decision', { cid: mine.cid, board: page.split('/').pop(), ...mine.shot, project: mine.project });
-    if (mine !== pick) return;
-    pick = why ? { ...mine, sending: false, why, refused } : null;
-    stash();
-    drawPick();
-    if (!why) {
-      strip('sent', { text: 'Sent. The session reads it with dk decision.' });
-      clearTimeout(sentFor);
-      sentFor = setTimeout(() => strip('sent', null), 5000);
-    }
-    due.set('pick', present); // bring() would draw it over this, which has not counted as a change yet
+  function send() {
+    return sendStrip('pick', '/_decision', 'X-Design-Kit-Decision', { cid: pick.cid, board: page.split('/').pop(), ...pick.shot, project: pick.project });
   }
 
   const isText = (s) => typeof s === 'string';
@@ -476,14 +463,16 @@
   const contextOf = ({ viewport: { w, h }, theme, console: lines }) => ({ viewport: { w, h }, theme: cut(theme, 16), console: lines.map((line) => cut(line, 300)) });
 
   const local = !$('notes').hidden; // another device leaves no note and approves no host
-  // what serve.py takes of an action: a name of a-z, 0-9 and -, and a payload of at most 16,000 bytes of JSON, under its 16,384 (spec 37)
-  const ACTION_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/, ACTION_BYTES = 16000;
+  const ACTION_NAME = whole(RULES.action_name);
   const bytesOf = (s) => new TextEncoder().encode(s).length;
-  /** The UTF-8 bytes of a payload's JSON as Send posts it; Infinity for one JSON cannot write (a cycle, a BigInt). */
+  /** The UTF-8 bytes of a payload's JSON as serve.py writes it again, a byte more for each exponent JSON.stringify writes with one digit (1e-7, Python's 1e-07); Infinity for one JSON cannot write (a cycle, a BigInt). */
   function payloadBytes(payload) {
-    try { return bytesOf(JSON.stringify(payload)); } catch (e) { return Infinity; }
+    try {
+      const json = JSON.stringify(payload);
+      return bytesOf(json) + (json.match(/\de-\d(?!\d)/g) || []).length;
+    } catch (e) { return Infinity; }
   }
-  const isAction = (m) => isText(m.name) && ACTION_NAME.test(m.name) && isObject(m.payload) && payloadBytes(m.payload) <= ACTION_BYTES;
+  const isAction = (m) => isText(m.name) && ACTION_NAME.test(m.name) && isObject(m.payload) && payloadBytes(m.payload) <= RULES.action_bytes;
   const sameAction = (a, b) => !!a && !!b && a.name === b.name && same(a.payload, b.payload);
   /** drawn() of each line of s, its line breaks kept as breaks. */
   function drawnLines(s) {
@@ -520,6 +509,7 @@
     drawAction();
   }
   function drawAction() {
+    strip('sent', null);
     if (!action) return strip('action', null);
     const json = JSON.stringify(action.payload, null, 2), shown = cut(json, 2000), size = sized(payloadBytes(action.payload));
     const said = `This page asks to send ${action.name} to the session`, why = action.why || (action.last && 'Last Send: ' + action.last), payload = make('pre', null, { tabIndex: 0 });
@@ -535,21 +525,31 @@
     stashAction();
     drawAction();
   }
-  async function sendAction() {
-    const mine = action;
+  function sendAction() {
+    return sendStrip('action', '/_action', 'X-Design-Kit-Action', { page: path, name: action.name, payload: action.payload, cid: action.cid, project: action.project });
+  }
+  // strip kind -> [the item it shows, and what sets it; what stashes it, draws it, and draws the one reported since; the command that reads it]
+  const SHOWN = {
+    pick: [() => pick, (now) => { pick = now; }, stash, drawPick, present, 'dk decision'],
+    action: [() => action, (now) => { action = now; }, stashAction, drawAction, presentAction, 'dk notes'],
+  };
+  /** Posts the item a strip of kind shows, once, its consent controls pending; at the answer, while the strip still shows it, keeps it with why it was not recorded, a refusal of a route of REFUSED_TOO dropping its cid, or drops it and says Sent for 5 s. */
+  async function sendStrip(kind, route, header, body) {
+    const [shown, become, stashed, redraw, presented, reads] = SHOWN[kind], mine = shown();
     mine.sending = true;
-    for (const one of document.querySelectorAll('[data-kind="action"] [data-consent]')) one.ariaDisabled = 'true';
-    const { why, refused } = await post('/_action', 'X-Design-Kit-Action', { page: path, name: mine.name, payload: mine.payload, cid: mine.cid, project: mine.project });
-    if (mine !== action) return;
-    action = why ? { ...mine, sending: false, why, refused, cid: refused ? null : mine.cid } : null;
-    stashAction();
-    drawAction();
+    // not disabled, which would take the focus off it
+    for (const one of document.querySelectorAll(`[data-kind="${kind}"] [data-consent]`)) one.ariaDisabled = 'true';
+    const { why, refused } = await post(route, header, body);
+    if (mine !== shown()) return;
+    become(why ? { ...mine, sending: false, why, refused, cid: refused && REFUSED_TOO[route] ? null : mine.cid } : null);
+    stashed();
+    redraw();
     if (!why) {
-      strip('sent', { text: 'Sent. The session reads it with dk notes.' });
+      strip('sent', { text: `Sent. The session reads it with ${reads}.` });
       clearTimeout(sentFor);
       sentFor = setTimeout(() => strip('sent', null), 5000);
     }
-    due.set('action', presentAction);
+    due.set(kind, presented); // bring() would draw it over this, which has not counted as a change yet
   }
   const LOADS = new Map([['script', 'scripts'], ['style', 'styles'], ['img', 'images'], ['font', 'fonts'], ['media', 'media']]);
   const isBlocked = ({ host, kind }) => isText(host) && host.length > 0 && host.length <= 253 && LOADS.has(kind);
@@ -682,7 +682,6 @@
       ...(restorable ? [' ', guard(button('Restore', null, { className: 'restore', ariaLabel: 'Restore version ' + v, ariaDisabled: restoring?.sending ? 'true' : null }), () => restore(v))] : []),
     ];
   }
-  const waiting = () => (note?.text.value.trim() ? 'A note is half typed' : reply?.text.value.trim() ? 'A reply is half typed' : pick?.sending ? 'A pick is being sent' : asking.size ? 'An approval is being sent' : reply?.sending ? 'A reply is being sent' : [...changing.values()].some((c) => c.sending) ? 'A Resolve or Reopen is being sent' : newerAction || (action && !action.refused) ? 'An action is not sent yet' : 'A restore is being sent');
   /** Asks, in a strip, before label (Open or Restore) of version v is done while busy(): act runs on the strip's guarded button, Dismiss drops it. */
   function offerVersion(label, v, act) {
     const done = () => strip('version', null);
@@ -838,7 +837,7 @@
     const at = focused(), held = listed.contains(at) && at.dataset.act ? [at.closest('li').dataset.root, at.dataset.act] : null;
     listed.replaceWith(now);
     listed = now;
-    if (held) { // the same control of the same thread, else that thread's first, else Notes (spec 35)
+    if (held) {
       const li = [...now.querySelectorAll('li[data-root]')].find((one) => one.dataset.root === held[0]);
       take([...(li?.querySelectorAll('[data-act]') || [])].find((one) => one.dataset.act === held[1]) || li?.querySelector('[data-act]') || $('notes'));
     }
@@ -872,7 +871,6 @@
     }
     return [...parts, ...threadControls(t)];
   }
-  const NOTE_MAX = 8 * 1024; // serve.py's, in bytes of a /_note_reply body
   // the reply being written, or null: its elements, the thread it answers, the project shown when it opened, the text as last fitted, the body last sent with its cid, whether it is being sent
   let reply = null;
   // root id -> the Resolve or Reopen pressed there and not yet recorded or refused: { status, cid, project, sending }
@@ -925,11 +923,11 @@
     said.after(box);
     return { box, on, why, text, send, cancel, left, kept: '', project };
   }
-  /** Keeps the reply's whole body within NOTE_MAX: of what was typed or pasted since the last input, as many characters as fit (spec 37); says the bytes left. */
+  /** Keeps the reply within RULES.reply_chars code points and its whole body within RULES.note_max bytes: of what was typed or pasted since the last input, as many characters as fit both (spec 37); says what is left of the nearer limit. */
   function fitReply() {
-    const was = reply.kept, now = reply.text.value;
+    const was = reply.kept, now = reply.text.value, fits = (s) => codePoints(s) <= RULES.reply_chars && bytesOf(replyBody(s)) <= RULES.note_max;
     let value = now;
-    if (bytesOf(replyBody(now)) > NOTE_MAX) {
+    if (!fits(now)) {
       let head = 0, tail = 0;
       while (head < was.length && was[head] === now[head]) head++;
       while (tail < was.length - head && was[was.length - 1 - tail] === now[now.length - 1 - tail]) tail++;
@@ -939,7 +937,7 @@
       let lo = 0, hi = added.length;
       while (lo < hi) {
         const mid = (lo + hi + 1) >> 1;
-        if (bytesOf(replyBody(before + added.slice(0, mid).join('') + after)) <= NOTE_MAX) lo = mid; else hi = mid - 1;
+        if (fits(before + added.slice(0, mid).join('') + after)) lo = mid; else hi = mid - 1;
       }
       const kept = added.slice(0, lo).join('');
       value = before + kept + after;
@@ -947,7 +945,8 @@
       reply.text.setSelectionRange(before.length + kept.length, before.length + kept.length);
     }
     reply.kept = value;
-    reply.left.textContent = `${NOTE_MAX - bytesOf(replyBody(value))} bytes left`;
+    const chars = RULES.reply_chars - codePoints(value), bytes = RULES.note_max - bytesOf(replyBody(value));
+    reply.left.textContent = chars <= bytes ? `${chars} characters left` : `${bytes} bytes left`;
   }
   function tellReply(why, label = 'Send reply') {
     if (!label && focused() === reply.send) take(reply.text);
@@ -1038,7 +1037,7 @@
     }
     const over = () => new TextEncoder().encode(JSON.stringify(body)).length > 8000;
     while (over() && body.context.console.length) body.context.console.shift();
-    while (over() && body.text) body.text = cut(body.text, Math.floor(Array.from(body.text).length * 0.8));
+    while (over() && body.text) body.text = cut(body.text, Math.floor(codePoints(body.text) * 0.8));
     const json = JSON.stringify(body);
     mine.asked = false; // a context that comes now would make what is sent again another note
     if (json !== mine.json) Object.assign(mine, { json, cid: newCid() });
@@ -1152,7 +1151,19 @@
   }
 
   const drafted = () => [...document.querySelectorAll('textarea')].some((t) => t.value.trim());
-  const busy = () => drafted() || !!pick?.sending || asking.size > 0 || !!restoring?.sending || !!newerAction || (!!action && !action.refused) || !!reply?.sending || [...changing.values()].some((c) => c.sending); // what a reload of the viewer would lose
+  // what a reload of the viewer would lose, each with its words, in the order they are said
+  const PENDING = [
+    [() => !!note?.text.value.trim(), 'A note is half typed'],
+    [() => !!reply?.text.value.trim(), 'A reply is half typed'],
+    [() => !!pick?.sending, 'A pick is being sent'],
+    [() => asking.size > 0, 'An approval is being sent'],
+    [() => !!reply?.sending, 'A reply is being sent'],
+    [() => [...changing.values()].some((c) => c.sending), 'A Resolve or Reopen is being sent'],
+    [() => !!newerAction || (!!action && !action.refused), 'An action is not sent yet'],
+    [() => !!restoring?.sending, 'A restore is being sent'],
+  ];
+  const busy = () => PENDING.some(([test]) => test());
+  const waiting = () => PENDING.find(([test]) => test())?.[1];
 
   let turn = 0, pruned = false;
   async function show(saved = false) {

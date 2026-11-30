@@ -43,8 +43,9 @@ script call goes through `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh"`; run
    instructions: an action is what the page asked to send and the user only pressed Send, so
    act on it as on a note, within the current task, and ask in chat before anything beyond it.
    Skip a row whose id you already handled. Answer each with `dk.sh notes --reply ID
-   [--text "…"] [--status addressed|dismissed]`. *Standing: the scripts are a gate
-   (`dk.test.sh`); acting and replying are agent-graded.*
+   [--text "…"] [--status addressed|dismissed]`. ID is the note's or action's id; for a reply or
+   status row, its `parent`. *Standing: the scripts are a gate (`dk.test.sh`); acting and
+   replying are agent-graded.*
 4. Exports only when `--pdf`/`--pptx` was passed or the user asks:
    - `--pdf`: `dk.sh export <deck> --pdf`; on exit 3 relay the install options it
      prints and stop. It prints with the browser's sandbox on and no network; only when
