@@ -1636,7 +1636,7 @@ called=""; [ ! -s "$tmp/slow.pid" ] || { called=yes; kill "$(cat "$tmp/slow.pid"
 [ -n "$called" ] && [ "$took" -lt 10 ] || { echo "FAIL: dk serve --open should return while its opener runs on, holding none of dk's output (opener called: ${called:-no}, took ${took}s): $out"; exit 1; }
 echo "ok: dk serve --open returns while the opener lives on"
 
-# the threat model: an attacker, its boundaries, one disposition and one standing in each row, every residual with what the user can do about it, and the entry points 0.21.0 and 0.22.0 add, each gated once
+# the threat model: an attacker, its boundaries, one disposition and one standing in each row, every residual with what the user can do about it, and the entry points 0.21.0, 0.22.0 and 0.23.0 add, those of 0.21.0 and 0.22.0 each gated once
 model="$here/../../../rationale/design-kit-threat-model.md"
 if [ -d "${model%/*}" ]; then
   python3 -I - "$model" "$here/__tests__" <<'PY' || exit 1
@@ -1660,6 +1660,7 @@ def lacks(name, title, words):
 lacks("the attacker", "The attacker", ["page content", "another website", "a device on your network", "malware that runs as you", "other users of this machine", "browser bugs"])
 lacks("the 0.21.0 entry points", "Boundaries", ["/_versions.json", "?v=n", "post /_restore", "snapshot?", "dksnapshot", "restores.jsonl", "servers.json", "auto-bundle.sh", "version-cut.sh", "restore-notice.sh"])
 lacks("the 0.22.0 entry points", "Boundaries", ["post /_note_reply", "post /_action", "twelfth type", "event: notes", "row kinds", ".notes-cursor"])
+lacks("the 0.23.0 entry points", "Boundaries", ["post /_state", "post /_data_allow", "post /_data_run", "get /_data", "event: data", "dk:data", "dk state", "dk data", ".state/", ".data/", ".data.json", ".data-ok.json", "design_kit_data_floor_s"])
 lacks("what was not probed", "Not probed", ["safari", "stock firefox", "second device", "webrtc", "speculation rules", "context menu", "drag", "ctrl+enter", "static=1", "screen reader"])
 lacks("a page opened from a file as a shared copy alone", "Boundaries", ["from somewhere else (a shared copy)."])
 lacks("an export's elevation as a run as root or with the variable", "STRIDE", ["an export run as root or with design_kit_browser_no_sandbox=1"])
@@ -1675,10 +1676,11 @@ for row in threats + residuals:
 THREATS = """plants a pick|steals your press|reads or rewrites another page|to another machine over http|gets a host approved|another website reads|another device on the network|takes the tab|goes fullscreen
 forges or floods|svg, xhtml or xml|leaves a service worker|out of the folder|older page or server left|board file name|status step|checked or shot|posts fill the disk|malware that runs as you|gallery thumbnail
 reads the versions list|a version's address|opened read-only|restores a version|forges the snapshot answer|snapshot or its sessionstorage|a source copy|the source it replaces|a row planted in the restore record|moved-aside ledger|publish record|list of running servers|edit outside|changed-slug mark|end-of-turn cut|forges a gallery event|exported to pdf or png
-sent to the session as yours|a resolve or a reopen|draws markup|notes nudge|hand-out cursor|handed to the session twice"""
+sent to the session as yours|a resolve or a reopen|draws markup|notes nudge|hand-out cursor|handed to the session twice
+saved state is written by|seeded into another page's frame|approves a command|starts a declared command|runs twice at once|reads a page's data values|data nudge|stand-in for /_data|declares or changes a command|saved-state or data file|runs while nobody looks|applied twice or out of order|words to act on"""
 RESIDUALS = """preconnect, webrtc or dns|blocked navigation opens|an approved host|private address|ctrl, shift or middle click|in firefox|keyboard focus|a motion or film recording|any page may start a download|inside its own area|text edits|everything else you confirm|static=1|under dk check|print in the browser's menu|fullscreen
 its own pick strip|another port|0.19.3 session|service worker|dk export|never stops computing|dialog after dialog|1.5 s late|floods the viewer|whoever holds a content url|hard link|swapped|planted on disk|tab reload|last 50 rows|unlocked|50 ms|two launches|plain http|do not travel|focuses an element on hover|its own global
-never pruned|no publish record yet|never returns|what the page chose|by hand with|session that ended|0.21 session|resolve and reopen|newest 20 threads|older than 24 hours|sooner than notes alone|waits on you|in-codebase skill|sent again on purpose|announced in the drawer only|16,001|could not mark"""
+never pruned|no publish record yet|never returns|what the page chose|by hand with|session that ended|0.21 session|resolve and reopen|newest 20 threads|older than 24 hours|sooner than notes alone|waits on you|in-codebase skill|sent again on purpose|announced in the drawer only|16,001|could not mark|plant its approval|the server's environment|files an argument names|rollback to 0.22.0|escapes the group kill|interval floor|a value a command prints|later arrival|stderr tail|what commands printed|not told to an open frame|could not send for 24 hours|keeps no site data"""
 for name, rows, words in (("threat", threats, re.split("[|\n]", THREATS)), ("residual", residuals, re.split("[|\n]", RESIDUALS))):
     missing = [w for w in words if sum(w in flat(row[0]) for row in rows) != 1]
     unnamed = [row[0] for row in rows if not any(w in flat(row[0]) for w in words)]
