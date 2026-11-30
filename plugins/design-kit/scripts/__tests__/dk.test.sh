@@ -1302,7 +1302,16 @@ old375=""; for f in skills/artifact/SKILL.md skills/slides/SKILL.md README.md; d
 states "that a Bash write does not rebuild an artifact" '(^|[.;:] )a file written through bash does not rebuild: run dk bundle'
 states "that only this machine's viewer can restore" '(^|[.;:] )restore, in the versions panel on this machine only, or dk restore <slug> <n> ?, '
 for f in skills/slides/SKILL.md skills/design/SKILL.md; do grep -qE "(prints|renders) with the browser.s sandbox on and no network; " <<<"$(flat "$f")" || { echo "FAIL: $f says an export runs with the browser's sandbox on and no network"; exit 1; }; done; echo "ok: the slides and design skills say an export runs with the browser's sandbox on and no network"
-for f in skills/slides/SKILL.md skills/design/SKILL.md; do grep -qE 'ask the user [^.]*before rerunning with design_kit_browser_no_sandbox=1' <<<"$(flat "$f")" || { echo "FAIL: $f asks the user before an export runs without the browser's sandbox"; exit 1; }; done; echo "ok: the slides and design skills ask before turning the export sandbox off"
+sbx="$(python3 -I -c 'import importlib.util, sys
+spec = importlib.util.spec_from_file_location("pe", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+print(m.SANDBOX_LINE.split(";")[0].lower())' "$here/page-export.py")"
+[ -n "$sbx" ] || { echo "FAIL: page-export.py's SANDBOX_LINE could not be read"; exit 1; }
+for f in skills/slides/SKILL.md skills/design/SKILL.md; do
+  t="$(flat "$f")"
+  grep -qF "only when it fails with $sbx " <<<"$t" && grep -qE 'only when it fails with [^.]*ask the user [^.]*before rerunning with design_kit_browser_no_sandbox=1' <<<"$t" \
+    && grep -qE 'standing: the words are a gate \( ?dk\.test\.sh ?\); asking first is agent-graded\.' <<<"$t" \
+    || { echo "FAIL: $f asks the user before an export runs without the browser's sandbox, only on the line page-export.py prints, and gives that rule's standing"; exit 1; }
+done; echo "ok: the slides and design skills ask before turning the export sandbox off, only on the line page-export.py prints when it cannot start"
 # dk serve --open: a stub opener writes down each address it is handed
 printf '#!/bin/sh\nprintf "%%s\\n" "$1" >> "%s"\n' "$tmp/opened" > "$tmp/opener"; chmod +x "$tmp/opener"; : > "$tmp/opened"
 opens() { env -u CI -u WAYLAND_DISPLAY DISPLAY=:0 DESIGN_KIT_OPENER="$tmp/opener" "$@"; }

@@ -204,8 +204,9 @@ view get none, and a hook that never returns holds its own reload.
 
 **Raw.** `?static=1` typed on this machine, or a headless browser, is sent to the page itself at
 its signed address, for captures: the same policy, no viewer, no reload. Nothing then stops the
-page from navigating itself to another site. `dk check`, `dk notes --shot` and `dk export` open it
-with no network but this machine; a motion or film recording has the network open.
+page from navigating itself to another site, except in `dk export`, which fails every request but
+the page's own. `dk check`, `dk notes --shot` and `dk export` open it with no network but this
+machine; a motion or film recording has the network open.
 
 What can still get out, or mislead you:
 
@@ -236,11 +237,15 @@ What can still get out, or mislead you:
   an element opens no composer, or the note keeps a wrong position. Only that page's notes break,
   and a page can already say any position; the marketplace's owner left it so on 2026-11-26.
 - `dk export` prints a deck or a board as `dk check` renders it: at its static content URL under
-  its own policy, in a headless browser with its sandbox on and no network, served by the preview
-  server, or, for a file outside `.cc-artifacts/design-kit/`, from a throwaway copy that has none of
-  the files beside it. A page that navigates itself away exports nothing. As root, or with
-  `DESIGN_KIT_BROWSER_NO_SANDBOX=1`, `dk export` runs with no browser sandbox, and says so; a host
-  you allowed is not loaded in an export, and `--pptx` runs no page script.
+  its own policy, in a headless browser with its sandbox on and no network. It uses the folder's
+  preview server when one is running and leaves it running; otherwise it runs a private server and
+  stops it after. A file outside `.cc-artifacts/design-kit/`, or one the server never serves, is
+  exported from a throwaway copy that has none of the files beside it. Every request but the page's
+  own fails, so a page that navigates itself away reaches nothing and exports nothing; preconnect
+  and TURN can still reach this machine. As root, or with `DESIGN_KIT_BROWSER_NO_SANDBOX=1`,
+  `dk export` runs with no browser sandbox, and says so; where Chrome reports that its sandbox
+  cannot start, the export writes nothing and suggests that variable. A host you allowed is not loaded
+  in an export, and `--pptx` runs no page script.
 - The sandbox and the policy are this server's headers, and headers do not travel: a zip, a pages
   branch and a PDF carry none of this, so a shared copy's script runs as any web page's does.
 - A page opened under 0.19.3 or earlier could leave a service worker behind that fakes the viewer.
