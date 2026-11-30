@@ -93,6 +93,12 @@ run pe --browser "$browser" --kind pdf --out o.pdf d.html
 [ "$rc" = 0 ] && [ "$(head -c 4 o.pdf)" = "%PDF" ] && grep -q "exported from a throwaway copy, without the files beside it" "$tmp/err" && [ ! -s "$tmp/out" ] && left \
   || fail "a page outside the folder: rc=$rc $(said) $(ls -A "$tt")"
 ok "a page outside the folder exports from a throwaway copy that is gone after"
+was_umask="$(umask)"; umask 022
+run pe --browser "$browser" --kind pdf --out m.pdf d.html
+umask "$was_umask"
+mode="$(python3 -I -c 'import os, sys; print("%o" % (os.stat(sys.argv[1]).st_mode & 0o777))' m.pdf 2>/dev/null || true)"
+[ "$rc" = 0 ] && [ "$mode" = 644 ] || fail "an export under umask 022: rc=$rc, mode $mode: $(said)"
+ok "an exported PDF is 0644 under umask 022, as the CLI wrote it"
 
 run pe --browser "$browser" --kind png --board 1 --width 400 --height 300 --out p.png d.html
 size="$(python3 -I -c 'import struct, sys; d = open(sys.argv[1], "rb").read(24); print("%dx%d" % struct.unpack(">II", d[16:24]))' p.png 2>/dev/null || true)"

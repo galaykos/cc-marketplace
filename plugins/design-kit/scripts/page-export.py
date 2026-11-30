@@ -216,6 +216,9 @@ def main(argv=None):
         try:
             with open(tmp_out, "wb") as fh:
                 fh.write(data)
+            mask = os.umask(0)
+            os.umask(mask)
+            os.chmod(tmp_out, 0o666 & ~mask)  # not mkstemp's 0600: an export is meant to be shared, as the CLI's was
             os.replace(tmp_out, a.out)
         except OSError as exc:
             die("could not write %s: %s" % (a.out, exc.strerror or exc), 4)
