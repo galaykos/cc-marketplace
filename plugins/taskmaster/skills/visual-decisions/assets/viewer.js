@@ -322,6 +322,7 @@
   function build() {
     paneBox.hidden = true;
     drop();
+    if (frame && document.activeElement === frame) frame.blur(); // Chrome can leave no frame focused once a focused one is removed: hasFocus() stays false and the new frame never takes the focus
     if (frame) frame.remove();
     frame = make('iframe', { id: 'tm-frame', title: at.title });
     frame.setAttribute('sandbox', SANDBOX);
