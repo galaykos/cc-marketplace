@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives every dk.sh verb against a temp Vite React project: system → check → slides → board → decision (posted through the server's loopback route; one escaped JSON line, 20 posts racing --consume, --board, a consume that leaves another board's pick, or a confirmed one under an unconfirmed row, unread, a pick filed under its own board, an unconfirmed one only where that file is, a board's name quoted in every line of words, a name planted in any step of dk status and the gallery, a planted row) → scratch → bundle (its report, a page's hidden characters escaped in it; a second bundle of the same bytes says unchanged and adds no workshop row; page, zip and published file against a stored 0.19.3 sample) → share --zip, --pages (a stale publish exits 4) and --lan by typed path, docroot-relative path and URL, --lan refused where a newer server stays on loopback, share --version N as a zip and on the pages branch (a slug or a path; a bad, missing or symlinked version, or one in a linked folder, refused) → the builders' temp file → export (no-browser path) → status → notes (escaping, lease, print before mark, 20 posts racing three readers and three repliers, a pick as one JSON line announced once, one parse for --shot, a stand-in browser that fails, answers late or never answers, then a real one: the outline's pixels, a page that works against it, the selector as data, the time limit, a start 11 s late) → serve --open (a stub opener: once per start and per explicit --open, never a planted .preview.url, never with CI set, no display, or unasked; an opener that lives on keeps no verb waiting).
+# Drives every dk.sh verb against a temp Vite React project: system → check → slides → board → decision (posted through the server's loopback route; one escaped JSON line, 20 posts racing --consume, --board, a consume that leaves another board's pick, or a confirmed one under an unconfirmed row, unread, a pick filed under its own board, an unconfirmed one only where that file is, a board's name quoted in every line of words, a name planted in any step of dk status and the gallery, a planted row) → scratch → bundle (its report, a page's hidden characters escaped in it; a second bundle of the same bytes says unchanged and adds no workshop row; page, zip and published file against a stored 0.19.3 sample) → share --zip, --pages (a stale publish exits 4) and --lan by typed path, docroot-relative path and URL, --lan refused where a newer server stays on loopback, share --version N as a zip and on the pages branch (a slug or a path; a bad, missing or symlinked version, or one in a linked folder, refused) → the builders' temp file → export (no-browser path) → status → notes (escaping, lease, print before mark, a reply appended once, the hand-out cursor broken, linked and woken on, a batch's 50 rows and 256 KB, exit 4, the fold's cost, 20 posts racing three readers and three repliers, a pick as one JSON line announced once, one parse for --shot, a stand-in browser that fails, answers late or never answers, then a real one: the outline's pixels, a page that works against it, the selector as data, the time limit, a start 11 s late) → serve --open (a stub opener: once per start and per explicit --open, never a planted .preview.url, never with CI set, no display, or unasked; an opener that lives on keeps no verb waiting).
 # Asserts workshop.json keys, usage.jsonl lines, the URL never being a literal port, DECISIONS.md, that dk.sh, the README and the three skills that read a pick say what one is, that the three that read notes say what their anchor and context are, the artifact skill's update loop, versions, restore and snapshot sentences, and that the README and rationale/design-kit-threat-model.md name their limits, the latter no row without a word here (the words, not whether they are true nor what a session does with them; an installed copy has no rationale/ and prints SKIP), that the slides and design skills ask before an export runs without the browser's sandbox, and that no process it started listens on 127.0.0.1:8123. Without a browser --shot's PNG cases print SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
 set -euo pipefail
 unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR DESIGN_KIT_OPEN DESIGN_KIT_OPENER   # a live session exports the first; the state root would resolve there
@@ -203,18 +203,20 @@ artifact=.cc-artifacts/design-kit/artifacts/hidden.html v1
 url='"http://127.0.0.1:$port/artifacts/hidden.html" ] \
   || { echo "FAIL: a bundled page wrote a line or an escape code of dk bundle's report: $(printf '%s' "$out" | cat -v)"; exit 1; }
 
-# dk notes: rows posted to /_note come back as JSON data, are handed out once, take a reply in place, and end a wait
+# dk notes: rows posted to /_note come back as JSON data, are handed out once, take replies appended after them, and end a wait
 case "$(dk --help)" in *"dk notes"*"--wait"*"--reply"*"--shot"*) ;; *) echo "FAIL: dk --help does not document dk notes"; exit 1 ;; esac
 note() { curl -s -X POST -H 'X-Design-Kit-Note: 1' -H 'Content-Type: application/json' --data "{\"cid\":\"$(cid)\",${1#?}" "http://127.0.0.1:$port/_note" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])'; }
 set +e; out="$(dk notes 2>/dev/null)"; rc=$?; set -e
 [ "$rc" = 3 ] && [ -z "$out" ] || { echo "FAIL: dk notes with no note should exit 3 with nothing on stdout (rc=$rc): $out"; exit 1; }
 id1="$(note '{"page":"/boards/x.html","text":"Make the header \"sticky\"","anchor":{"selector":"#hdr","tag":"header","text":"Deals","rect":{"x":0,"y":0,"w":800,"h":64}},"context":{"viewport":{"w":900,"h":700}}}')"
+cp -p .cc-artifacts/design-kit/notes.jsonl "$tmp/notes.before"
 out="$(dk notes)"
 python3 -c 'import json,sys; rows=[json.loads(l) for l in sys.argv[1].splitlines()]; assert len(rows)==1 and rows[0]["id"]==sys.argv[2] and rows[0]["text"]=="Make the header \"sticky\"" and rows[0]["anchor"]["selector"]=="#hdr", rows' "$out" "$id1" \
   || { echo "FAIL: dk notes did not print the note as one JSON line: $out"; exit 1; }
 set +e; out="$(dk notes 2>/dev/null)"; rc=$?; set -e
 [ "$rc" = 3 ] && [ -z "$out" ] || { echo "FAIL: a note already handed out came back (rc=$rc): $out"; exit 1; }
-grep -q '"handed_out"' .cc-artifacts/design-kit/notes.jsonl || { echo "FAIL: handing a note out did not mark its row"; exit 1; }
+python3 -I -c 'import json, sys; assert sys.argv[2] in json.load(open(sys.argv[1]))["handed"]' .cc-artifacts/design-kit/.notes-cursor "$id1" && cmp -s "$tmp/notes.before" .cc-artifacts/design-kit/notes.jsonl \
+  || { echo "FAIL: handing a note out should name it in .notes-cursor and leave the bytes of notes.jsonl as they were"; exit 1; }
 [ "$(dk notes --all | wc -l | tr -d ' ')" = 1 ] || { echo "FAIL: dk notes --all should print every row"; exit 1; }
 # rows print with control, format, separator and blank-rendering characters escaped (taskmaster's preview-feedback.sh does the same)
 note "$(python3 -c 'import json; print(json.dumps({"page": "/boards/x.html", "text": "\x1b[31mred\u200bzero\u2028sep\u0085nel\u009bcsi\u202erev\nline2\U000e0041vs\U000e0100fill\u3164blank\u2800"}))')" >/dev/null
@@ -225,18 +227,43 @@ done
 [ "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" = 1 ] || { echo "FAIL: an escaped note is not one line: $out"; exit 1; }
 python3 -c 'import json,sys; r=json.loads(sys.argv[1]); assert r["text"]=="\x1b[31mred\u200bzero\u2028sep\u0085nel\u009bcsi\u202erev\nline2\U000e0041vs\U000e0100fill\u3164blank\u2800", repr(r["text"])' "$out" \
   || { echo "FAIL: the escaped note does not decode to its text: $out"; exit 1; }
-dk notes --reply "$id1" --status addressed --text "Header is sticky now
-on every screen" >/dev/null
-python3 -c 'import json; r=[json.loads(l) for l in open(".cc-artifacts/design-kit/notes.jsonl")][0]; assert (r["status"], r["reply"]) == ("addressed", "Header is sticky now on every screen"), r' \
-  || { echo "FAIL: --reply did not rewrite the row: $(cat .cc-artifacts/design-kit/notes.jsonl)"; exit 1; }
-case "$(curl -s "http://127.0.0.1:$port/_notes?page=boards/x.html")" in *'"status": "addressed"'*'"reply": "Header is sticky now on every screen"'*) ;; *) echo "FAIL: /_notes does not show the reply"; exit 1 ;; esac
-# a rewrite keeps a line it cannot parse, and never writes through a planted temp-file symlink
+cp -p .cc-artifacts/design-kit/notes.jsonl "$tmp/notes.before"
+out="$(dk notes --reply "$id1" --status addressed --text "Header is sticky now
+on every screen")"
+python3 -I - "$tmp/notes.before" .cc-artifacts/design-kit/notes.jsonl "$id1" "$out" "$(curl -s "http://127.0.0.1:$port/_notes?page=boards/x.html")" <<'PY' \
+  || { echo "FAIL: --reply should append a reply and a status row by session and print them, and /_notes should fold them: $out"; exit 1; }
+import json, re, sys
+before, after, rid, out, notes = sys.argv[1:]
+with open(before, "rb") as fh: old = fh.read()
+with open(after, "rb") as fh: new = fh.read()
+assert new.startswith(old), "the file before is not a byte prefix of the file after"
+rows = [json.loads(l) for l in new[len(old):].decode("utf-8").splitlines()]
+assert len(rows) == 2 and [json.loads(l) for l in out.splitlines()] == rows, (out, rows)
+r, s = rows
+assert {k: r.get(k) for k in ("kind", "by", "parent", "page", "text")} == {"kind": "reply", "by": "session", "parent": rid, "page": "boards/x.html", "text": "Header is sticky now\non every screen"}, r
+assert {k: s.get(k) for k in ("kind", "by", "parent", "status")} == {"kind": "status", "by": "session", "parent": rid, "status": "addressed"}, s
+assert r["cid"] == s["cid"] and re.fullmatch("[0-9a-f]{16}", r["cid"]), rows
+t = [t for t in json.loads(notes) if t["id"] == rid]
+assert len(t) == 1 and t[0]["status"] == "addressed" and [x["id"] for x in t[0]["thread"]] == [r["id"], s["id"]], t
+PY
+# an append keeps a line it cannot parse, and never writes through a planted temp-file symlink
 printf 'garbage, not json\n' >> .cc-artifacts/design-kit/notes.jsonl
 printf 'OUTSIDE\n' > "$tmp/outside.txt"; ln -s "$tmp/outside.txt" .cc-artifacts/design-kit/.notes.jsonl.tmp
-dk notes --reply "$id1" --status addressed --text "again" >/dev/null
+dk notes --reply "$id1" --text "again" >/dev/null
 grep -qx 'garbage, not json' .cc-artifacts/design-kit/notes.jsonl || { echo "FAIL: --reply dropped a line it could not parse"; exit 1; }
 [ "$(cat "$tmp/outside.txt")" = OUTSIDE ] && [ ! -L .cc-artifacts/design-kit/notes.jsonl ] || { echo "FAIL: --reply wrote through a symlinked temp file: $(head -c 200 "$tmp/outside.txt")"; exit 1; }
 rm -f .cc-artifacts/design-kit/.notes.jsonl.tmp
+# a linked .notes-cursor is moved aside and said once, never written through
+cp -p .cc-artifacts/design-kit/.notes-cursor "$tmp/cursor.kept"; rm .cc-artifacts/design-kit/.notes-cursor
+ln -s "$tmp/outside.txt" .cc-artifacts/design-kit/.notes-cursor
+note '{"page":"/boards/x.html","text":"cursor linked"}' >/dev/null
+set +e; out="$(dk notes 2>"$tmp/notes.err")"; rc=$?; set -e
+[ "$rc" = 0 ] && case "$out" in *'"text": "cursor linked"'*) true ;; *) false ;; esac && [ "$(cat "$tmp/outside.txt")" = OUTSIDE ] \
+  && [ -f .cc-artifacts/design-kit/.notes-cursor ] && [ ! -L .cc-artifacts/design-kit/.notes-cursor ] && [ -L .cc-artifacts/design-kit/.notes-cursor.bad ] \
+  && [ "$(grep -cF 'dk: .notes-cursor did not parse, moved to .notes-cursor.bad' "$tmp/notes.err")" = 1 ] \
+  || { echo "FAIL: a linked .notes-cursor should be moved aside, said once and never written through (rc=$rc): $out $(cat "$tmp/notes.err")"; exit 1; }
+rm .cc-artifacts/design-kit/.notes-cursor.bad; mv "$tmp/cursor.kept" .cc-artifacts/design-kit/.notes-cursor
+dk notes >/dev/null   # the cursor put back does not name the note just handed
 # handed out is a 15-minute lease while the note stays open; a reader that cannot print hands nothing out
 python3 - .cc-artifacts/design-kit/notes.jsonl <<'PY'
 import json, sys, time
@@ -257,6 +284,34 @@ if [ -w /dev/full ]; then
 else echo "SKIP: no /dev/full — print-before-mark not exercised"; fi
 set +e; dk notes --reply "$id1" --status done >/dev/null 2>&1; rc=$?; set -e; [ "$rc" = 2 ] || { echo "FAIL: --status outside addressed|dismissed should exit 2, got $rc"; exit 1; }
 set +e; dk notes --reply nosuchid --status dismissed >/dev/null 2>&1; rc=$?; set -e; [ "$rc" = 3 ] || { echo "FAIL: --reply to an unknown id should exit 3, got $rc"; exit 1; }
+set +e; dk notes --reply "$id1" >/dev/null 2>&1; rc=$?; set -e; [ "$rc" = 2 ] || { echo "FAIL: --reply with neither --text nor --status should exit 2, got $rc"; exit 1; }
+set +e; err="$(dk notes --reply "$id1" --text " " 2>&1 >/dev/null)"; rc=$?; set -e
+[ "$rc" = 2 ] && case "$err" in *"nothing to send"*) true ;; *) false ;; esac || { echo "FAIL: --reply with a blank --text alone should exit 2 saying nothing to send (rc=$rc): $err"; exit 1; }
+cp -p .cc-artifacts/design-kit/notes.jsonl "$tmp/notes.before"
+dk notes --reply "$id1" --text " " --status dismissed >/dev/null
+# the same change twice is written once, and again after a Reopen by you; a text past 2000 characters is clipped before the two are compared
+big="$(python3 -c 'print("y" * 2001)')"
+first="$(dk notes --reply "$id1" --text "$big" --status addressed)"
+set +e; second="$(dk notes --reply "$id1" --text "$big" --status addressed 2>"$tmp/notes.err")"; rc=$?; set -e
+code="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-Design-Kit-Note: 1' -H 'Content-Type: application/json' --data '{"cid":"'"$(cid)"'","page":"boards/x.html","parent":"'"$id1"'","status":"open"}' "http://127.0.0.1:$port/_note_reply")"
+third="$(dk notes --reply "$id1" --text "$big" --status addressed)"
+python3 -I - "$tmp/notes.before" .cc-artifacts/design-kit/notes.jsonl "$first" "$second" "$third" "$rc $code" "$(cat "$tmp/notes.err")" <<'PY' \
+  || { echo "FAIL: --reply should write a status alone, a repeat once and the same change after your Reopen again: $(tail -n 6 .cc-artifacts/design-kit/notes.jsonl | cut -c 1-300)"; exit 1; }
+import json, re, sys
+before, after, first, second, third, codes, err = sys.argv[1:]
+with open(before, "rb") as fh: old = fh.read()
+with open(after, "rb") as fh: new = fh.read()
+assert new.startswith(old) and codes == "0 200" and "already recorded" in err, (codes, err)
+rows = [json.loads(l) for l in new[len(old):].decode("utf-8").splitlines()]
+assert [(r["kind"], r["by"], r.get("status"), r.get("text")) for r in rows] == [("status", "session", "dismissed", None), ("reply", "session", None, "y" * 2000), ("status", "session", "addressed", None),
+                                                                              ("status", "you", "open", None), ("reply", "session", None, "y" * 2000), ("status", "session", "addressed", None)], rows
+said = lambda out: [json.loads(l) for l in out.splitlines()]
+assert said(first) == said(second) == rows[1:3] and said(third) == rows[4:6], (first, second, third)
+cids = [r["cid"] for r in rows[1:3] + rows[4:6]]
+assert all(re.fullmatch("[0-9a-f]{16}", c) for c in cids) and cids[0] == cids[1] != cids[2] == cids[3], cids
+PY
+case "$(dk notes)" in *'"by": "you"'*'"status": "open"'*) ;; *) echo "FAIL: your Reopen was not handed out"; exit 1 ;; esac
+echo "ok: dk notes --reply appends a reply and a status by session, once, and refuses what it cannot send"
 set +e; out="$(dk notes --wait --timeout 1 2>&1)"; rc=$?; set -e
 [ "$rc" = 3 ] && [ -z "$out" ] || { echo "FAIL: --wait should time out with exit 3 and no output (rc=$rc): $out"; exit 1; }
 ( sleep 1; note '{"page":"/boards/x.html","text":"Wider sidebar"}' >/dev/null ) &
@@ -321,12 +376,14 @@ assert glob.glob(os.path.join(os.path.dirname(path), ".decisions*")) == [os.path
 PY
 rm "$dec"
 # the same for notes: posts, readers and replies at once
-kept=.cc-artifacts/design-kit/notes.jsonl; cp -p "$kept" "$tmp/notes.kept"
-python3 -I - "$here/dk.sh" "$port" "$kept" <<'PY' || { echo "FAIL: 20 note posts racing dk notes and --reply lose no row"; exit 1; }
-import http.client, json, subprocess, sys, threading, time
-dk, port, path = sys.argv[1:]
+kept=.cc-artifacts/design-kit/notes.jsonl; cp -p "$kept" "$tmp/notes.kept"; cp -p .cc-artifacts/design-kit/.notes-cursor "$tmp/cursor.race"
+python3 -I - "$here/dk.sh" "$port" "$kept" "$here/serve.py" <<'PY' || { echo "FAIL: 20 note posts racing dk notes and --reply lose no row"; exit 1; }
+import http.client, importlib.util, json, subprocess, sys, threading, time
+dk, port, path, serve = sys.argv[1:]
+spec = importlib.util.spec_from_file_location("dkserve", serve); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 with open(path, "w") as fh:
     for n in range(1700): fh.write(json.dumps({"id": "pad%d" % n, "kind": "note", "status": "addressed", "text": "x" * 900}) + "\n")
+with open(path, "rb") as fh: start = fh.read()
 printed, posting, texts = [], threading.Event(), ["race %d" % n for n in range(20)]
 def post(n):
     time.sleep(n * 0.03)
@@ -348,13 +405,16 @@ for t in posts + rest: t.start()
 for t in posts: t.join()
 posting.set()
 for t in rest: t.join()
-with open(path) as fh: rows = [json.loads(l) for l in fh]
-kept = [r["text"] for r in rows if r["text"] in texts]
-assert sorted(kept) == sorted(texts) and len(rows) == 1720, "kept %d of 20 posts, %d rows of 1720" % (len(kept), len(rows))
+with open(path, "rb") as fh: data = fh.read()
+rows = [json.loads(l) for l in data.decode("utf-8").splitlines()]
+kept = [r["text"] for r in rows if r.get("text") in texts]
+assert data.startswith(start) and sorted(kept) == sorted(texts) and len(rows) == 1723, "kept %d of 20 posts, %d rows of 1723" % (len(kept), len(rows))
 assert sorted(printed) == sorted(texts), "each note is handed out once: %s" % sorted(printed)
-assert [r["status"] for r in rows[:3]] == ["dismissed"] * 3, "a reply was lost: %s" % rows[:3]
+status = {t["id"]: t["status"] for t in m.fold(rows)}
+assert [status["pad%d" % n] for n in range(3)] == ["dismissed"] * 3, "a reply was lost: %s" % [status["pad%d" % n] for n in range(3)]
+print("ok: 20 note posts racing three readers and three repliers lose no row and hand none out twice")
 PY
-mv "$tmp/notes.kept" "$kept"
+mv "$tmp/notes.kept" "$kept"; mv "$tmp/cursor.race" .cc-artifacts/design-kit/.notes-cursor
 # wait re-reads notes.jsonl only when its size or mtime moves
 printf '%s\n' '{"id":"rr01","ts":"t","page":"boards/x.html","kind":"note","anchor":null,"text":"t","context":{},"status":"shut","reply":""}' >> .cc-artifacts/design-kit/notes.jsonl
 ( sleep 1; python3 - .cc-artifacts/design-kit/notes.jsonl <<'PY'
@@ -368,6 +428,184 @@ PY
 set +e; out="$(dk notes --wait --timeout 3)"; rc=$?; set -e; wait
 [ "$rc" = 3 ] || { echo "FAIL: --wait re-read a notes file whose size and mtime did not move (rc=$rc): $out"; exit 1; }
 dk notes >/dev/null
+# the hand-out: one batch by the cursor, waiting on you, its limits, a broken cursor, a wake, exit 4, the cap, escaping, the fold's cost
+dkd=.cc-artifacts/design-kit; mkdir "$tmp/held"
+for f in notes.jsonl .notes-cursor .notes-pick decisions.jsonl; do [ ! -e "$dkd/$f" ] || cp -p "$dkd/$f" "$tmp/held/$f"; done
+decide x.html 1 0 >/dev/null
+python3 -I - "$here/dk.sh" "$port" "$dkd" "$here/serve.py" <<'PY' || { echo "FAIL: the dk notes hand-out cases"; exit 1; }
+import http.client, importlib.util, json, os, secrets, statistics, subprocess, sys, time
+dk, port, d, serve = sys.argv[1:]
+spec = importlib.util.spec_from_file_location("dkserve", serve); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+P, C, B, PICK = (os.path.join(d, f) for f in ("notes.jsonl", ".notes-cursor", ".notes-cursor.bad", ".notes-pick"))
+def fail(claim, why):
+    print("FAIL: %s: %s" % (claim, why)); sys.exit(1)
+def ago(minutes):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - minutes * 60))
+def note(rid, mins=30, **more):
+    return dict({"id": rid, "ts": ago(mins), "cid": secrets.token_hex(8), "page": "boards/x.html", "kind": "note", "anchor": None, "text": rid, "context": {}, "status": "open", "reply": ""}, **more)
+def action(rid, mins=1, payload=None):
+    return {"id": rid, "ts": ago(mins), "cid": secrets.token_hex(8), "page": "boards/x.html", "kind": "action", "name": "send-plan", "payload": payload or {"plan": rid}, "by": "you", "status": "open"}
+def row(kind, rid, parent, by, mins=1, **more):
+    return dict({"kind": kind, "id": rid, "ts": ago(mins), "cid": secrets.token_hex(8), "page": "boards/x.html", "parent": parent, "by": by}, **more)
+def put(rows, handed=None):
+    """notes.jsonl holding rows; .notes-cursor holding handed, else gone."""
+    with open(P, "w", encoding="utf-8") as fh: fh.write("".join(json.dumps(r) + "\n" for r in rows))
+    if os.path.lexists(C): os.unlink(C)
+    if handed is not None:
+        with open(C, "w") as fh: json.dump({"handed": handed}, fh)
+def notes(*args):
+    p = subprocess.run(["bash", dk, "notes", *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    return p.returncode, p.stdout.decode("utf-8"), p.stderr.decode("utf-8")
+def said(out):
+    """The rows out printed: each one line of JSON with its kind, no hidden character raw."""
+    if [c for c in out if c != "\n" and m._hidden(c)]: fail("one escaped JSON line a row", repr(out[:300]))
+    rows = [json.loads(l) for l in out.splitlines()]
+    if not all(isinstance(r, dict) and r.get("kind") in ("note", "action", "reply", "status", "pick") for r in rows): fail("each row says its kind", out[:300])
+    return rows
+def ids(out):
+    return [r.get("id", r["kind"]) for r in said(out)]
+def data():
+    with open(P, "rb") as fh: return fh.read()
+def held(p):
+    if not os.path.lexists(p): return None
+    with open(p, "rb") as fh: return fh.read()
+def back(p, was):
+    if os.path.lexists(p): os.unlink(p)
+    if was is not None:
+        with open(p, "wb") as fh: fh.write(was)
+
+c = "one dk notes --wait hands open notes, actions and your replies and status rows once, in file order, the pick last"
+put([note("n1"), note("n2"), note("n3"), note("n4", handed_out=ago(20)), note("n5", handed_out=ago(5)), note("w"), row("reply", "rw", "w", "session", text="over to you"),
+     action("a1"), action("a2"), row("reply", "r1", "n3", "you", text="and the footer"), row("status", "s1", "n5", "you", status="resolved"),
+     row("reply", "r2", "a2", "session", text="sent"), row("reply", "x", "nosuch", "you", text="no root")],
+    {"n2": ago(20), "n3": ago(5), "w": ago(20), "a2": ago(5)})
+was, cursor, pick = data(), held(C), held(PICK)
+rc, out, err = notes("--wait", "--timeout", "5")
+if rc != 0 or ids(out) != ["n1", "n2", "n4", "a1", "r1", "s1", "pick"] or data() != was: fail(c, "rc=%d %s %s" % (rc, ids(out), err))
+rc, out, _ = notes("--wait", "--timeout", "2")
+if rc != 3 or out: fail(c, "a second --wait handed again (rc=%d): %s" % (rc, out))
+back(C, cursor); back(PICK, pick)
+rc, out, _ = notes()
+if rc != 0 or ids(out) != ["n1", "n2", "n4", "a1", "r1", "s1"]: fail(c, "bare dk notes (rc=%d): %s" % (rc, ids(out)))
+print("ok: " + c)
+
+c = "a thread waiting on you is not handed again until you write on it"
+subprocess.run(["bash", dk, "decision", "--latest", "--consume"], stdout=subprocess.DEVNULL, check=True)
+rc, out, _ = notes("--wait", "--timeout", "2")
+if rc != 3 or out: fail(c, "w came back while it waits on you (rc=%d): %s" % (rc, out))
+h = http.client.HTTPConnection("127.0.0.1", int(port), timeout=30)
+h.request("POST", "/_note_reply", json.dumps({"page": "boards/x.html", "parent": "w", "text": "go on", "cid": secrets.token_hex(8)}), {"X-Design-Kit-Note": "1", "Content-Type": "application/json"})
+res = h.getresponse(); answer = json.loads(res.read())
+if res.status != 200: fail(c, "POST /_note_reply answered %d: %s" % (res.status, answer))
+rc, out, _ = notes()
+if rc != 0 or ids(out) != ["w", answer["rows"][0]["id"]]: fail(c, "rc=%d %s" % (rc, ids(out)))
+print("ok: " + c)
+
+c = "a batch stops at 50 rows or 256 KB, the rest next"
+put([action("b%02d" % n) for n in range(60)])
+one, two = notes("--wait", "--timeout", "2"), notes("--wait", "--timeout", "2")
+if (one[0], two[0], len(ids(one[1])), ids(one[1]) + ids(two[1])) != (0, 0, 50, ["b%02d" % n for n in range(60)]): fail(c, "60 rows: %s then %s" % (ids(one[1]), ids(two[1])))
+put([action("big%02d" % n, payload={"s": "x" * 15990}) for n in range(20)])
+one, two = notes("--wait", "--timeout", "2"), notes("--wait", "--timeout", "2")
+size, more = len(one[1].encode("utf-8")), len(two[1].encode("utf-8").split(b"\n")[0]) + 1
+if ids(one[1]) + ids(two[1]) != ["big%02d" % n for n in range(20)] or not size <= 262144 < size + more: fail(c, "%d bytes, then a line of %d: %s" % (size, more, ids(one[1])))
+print("ok: " + c)
+
+c = "a cursor that does not parse is moved aside once, and items older than 24 hours do not come again"
+put([note("d1", mins=48 * 60), action("d2", mins=60), action("d3", mins=25 * 60), row("reply", "d4", "d1", "you", mins=25 * 60, text="old")])
+with open(C, "w") as fh: fh.write("not json")
+(rc1, out1, err1), (rc2, out2, err2) = notes("--wait", "--timeout", "2"), notes("--wait", "--timeout", "2")
+said_once = (err1 + err2).count("dk: .notes-cursor did not parse, moved to .notes-cursor.bad")
+if (rc1, ids(out1), rc2, out2, held(B), said_once) != (0, ["d1", "d2"], 3, "", b"not json", 1): fail(c, "rc %d %d, %s then %r; %r" % (rc1, rc2, ids(out1), out2, err1 + err2))
+os.unlink(B)
+print("ok: " + c)
+
+c = "--wait wakes when another reader drops an entry from .notes-cursor"
+put([note("e1")])
+rc, out, _ = notes()
+if rc != 0 or ids(out) != ["e1"]: fail(c, "the note was not handed first (rc=%d): %s" % (rc, out))
+was = data()
+p = subprocess.Popen(["bash", dk, "notes", "--wait", "--timeout", "10"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+time.sleep(1)
+with open(C + ".test", "w") as fh: json.dump({"handed": {}}, fh)
+os.replace(C + ".test", C); at = time.monotonic()
+out, err = p.communicate(timeout=20); took = time.monotonic() - at
+if p.returncode != 0 or ids(out.decode("utf-8")) != ["e1"] or took > 2 or data() != was: fail(c, "rc=%d after %.1f s: %s %s" % (p.returncode, took, out, err))
+print("ok: " + c)
+
+c = "printed but not marked exits 4 and the same rows come again"
+put([note("f1")])
+os.makedirs(os.path.join(C, "x")); os.makedirs(os.path.join(B, "x"))
+(rc1, out1, err1), (rc2, out2, _) = notes("--wait", "--timeout", "3"), notes()
+for folder in (C, B):
+    os.rmdir(os.path.join(folder, "x")); os.rmdir(folder)
+rc3, out3, _ = notes()
+if (rc1, ids(out1), rc2, ids(out2), rc3, ids(out3)) != (4, ["f1"], 4, ["f1"], 0, ["f1"]) or "dk: printed but could not mark; the same rows come again" not in err1:
+    fail(c, "rc %d %d %d: %s %s %s; %r" % (rc1, rc2, rc3, out1, out2, out3, err1))
+print("ok: " + c)
+
+c = "dk notes --reply at the cap writes both rows or neither"
+root = note("g1")
+def padded(room):
+    """notes.jsonl holding root, then pad rows up to JSONL_MAX - room bytes."""
+    lines, base = [json.dumps(root) + "\n"], len(json.dumps({"kind": "pad", "text": ""})) + 1
+    left = m.JSONL_MAX - room - len(lines[0])
+    while left:
+        n = left if left < 2000 else 1000
+        lines.append(json.dumps({"kind": "pad", "text": "x" * (n - base)}) + "\n"); left -= n
+    with open(P, "w") as fh: fh.write("".join(lines))
+    return data()
+reply, status = (len(json.dumps(r, ensure_ascii=False)) + 1 for r in m.thread_rows(root, "session", "T", "addressed", "0" * 16))
+was = padded(reply + 1)
+rc, out, err = notes("--reply", "g1", "--text", "T", "--status", "addressed")
+if rc != 1 or "dk notes: notes.jsonl has reached its 2 MiB cap; move it aside to record more" not in err or data() != was: fail(c, "room for the reply alone (rc=%d): %r" % (rc, err))
+was = padded(reply + status)
+rc, out, err = notes("--reply", "g1", "--text", "T", "--status", "addressed")
+new = data()
+if rc != 0 or not new.startswith(was) or len(new) != m.JSONL_MAX or [(r["kind"], r.get("text"), r.get("status")) for r in said(new[len(was):].decode("utf-8"))] != [("reply", "T", None), ("status", None, "addressed")]:
+    fail(c, "room for both (rc=%d, %d bytes): %r" % (rc, len(new), err))
+print("ok: " + c)
+
+c = "every dk notes mode prints the hidden characters of a reply and an action as JSON escapes, a row a line"
+text = "\x1b[31mred\u200bzero\u2028sep\u0085nel\u009bcsi\u202erev\nline2\U000e0041vs\U000e0100fill\u3164blank\u2800"
+raw = [ch.encode("utf-8") for ch in ("\x1b", "\u0085", "\u009b", "\u200b", "\u2028", "\u202e", "\U000e0041", "\U000e0100", "\u3164", "\u2800")]
+put([note("h1", text=text), action("h2", payload={"t": text})])
+modes = [notes(), notes("--reply", "h1", "--text", text)]
+with open(P, "a", encoding="utf-8") as fh: fh.write(json.dumps(action("h3", payload={"t": text})) + "\n")
+modes += [notes("--wait", "--timeout", "2"), notes("--all")]
+texts = []
+for rc, out, err in modes:
+    if rc != 0 or [b for b in raw if b in out.encode("utf-8")]: fail(c, "rc=%d %r %r" % (rc, out[:300], err))
+    for r in said(out):
+        texts.append(r["payload"]["t"] if r["kind"] == "action" else r["text"])
+        texts.extend(x["text"] for x in r.get("thread", []))
+if texts != [text] * 8: fail(c, "%d rows decode back to the text of %d" % (texts.count(text), len(texts)))
+print("ok: " + c)
+
+def median_ms():
+    took = []
+    for _ in range(5):
+        t = time.perf_counter(); rc = notes("--wait", "--timeout", "0")[0]; took.append((time.perf_counter() - t) * 1000)
+        if rc != 3: fail("one --wait pass hands nothing here", "rc=%d" % rc)
+    return statistics.median(took)
+put([])
+empty = median_ms()
+share, lines = (2 * 1024 * 1024 - 4096) / 100, []
+for i in range(100):
+    r = {"id": "%08x" % i, "ts": "2026-11-30T00:00:00Z", "cid": "%016x" % i, "page": "decks/f%d.html" % (i % 10), "kind": "note", "anchor": None, "text": "root %d" % i, "context": {}, "status": "open", "reply": ""}
+    lines.append(json.dumps(r)); used, k = len(lines[-1]) + 1, 0
+    while share - used > 400:
+        k += 1; j = 10 ** 6 + i * 1000 + k
+        lines.append(json.dumps(dict({"kind": "reply", "id": "%08x" % j, "ts": "2026-11-30T00:%02d:%02dZ" % (k // 60 % 60, k % 60), "cid": "%016x" % j, "page": r["page"], "parent": r["id"], "by": "session"},
+                                     **({"kind": "status", "status": "addressed"} if k % 10 == 0 else {"text": "r" * 200}))))
+        used += len(lines[-1]) + 1
+with open(P, "w", encoding="utf-8") as fh: fh.write("\n".join(lines) + "\n")
+ms = round(median_ms() - empty)
+print("fold median %d ms: one dk notes --wait pass over a 2 MiB notes.jsonl of 100 threads" % ms, flush=True)
+if ms > 200: print("KILL-TRIGGER: fold median %d ms is over 200 ms (spec Approach)" % ms, flush=True)
+if ms > 1000: fail("one --wait pass folds 2 MiB within 1000 ms", "%d ms" % ms)
+PY
+for f in notes.jsonl .notes-cursor .notes-pick decisions.jsonl; do rm -f "$dkd/$f"; [ ! -e "$tmp/held/$f" ] || mv "$tmp/held/$f" "$dkd/$f"; done
 # --shot: a note with an anchor, the browser the plugin already locates, a private folder in the docroot
 id3="$(note '{"page":"/boards/x.html","text":"no anchor"}')"
 set +e; dk notes --shot "$id3" >/dev/null 2>&1; rc=$?; set -e; [ "$rc" = 2 ] || { echo "FAIL: --shot of a note with no anchor should exit 2, got $rc"; exit 1; }
