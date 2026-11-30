@@ -1,5 +1,5 @@
 #!/bin/bash
-# unread-pick.sh — UserPromptSubmit: one line naming the board and artboard when a design-kit pick in <project root>/.cc-artifacts/design-kit/decisions.jsonl (else the legacy .design-kit/) is unconsumed, and COUNTING open notes in notes.jsonl not handed out in the last 15 min (never their text, selector or page); a board name only as ASCII of at most 64 characters naming a file in that folder's boards/, an artboard only in 1..99, else a count; a latest row without v:2 is called unconfirmed, its artboard left out; stands down past its own lane.tsv phase (shared phase guard). Off: CC_REMIND=off or CC_DESIGN_KIT_PICK=off (unset: /config options cc_remind / cc_design_kit_pick). Fails open; never blocks or reads the prompt.
+# unread-pick.sh — UserPromptSubmit: one line naming the board and artboard when a design-kit pick in <project root>/.cc-artifacts/design-kit/decisions.jsonl (else the legacy .design-kit/) is unconsumed, and COUNTING what dk notes would hand out: open notes not handed out in the last 15 min and not waiting on you, page actions and your replies not yet handed (.notes-cursor, else a 0.21.x handed_out; never their text, name, payload, selector or page); a board name only as ASCII of at most 64 characters naming a file in that folder's boards/, an artboard only in 1..99, else a count; a latest row without v:2 is called unconfirmed, its artboard left out; stands down past its own lane.tsv phase (shared phase guard). Off: CC_REMIND=off or CC_DESIGN_KIT_PICK=off (unset: /config options cc_remind / cc_design_kit_pick). Fails open; never blocks or reads the prompt.
 # Misses: a DESIGN_KIT_DIR elsewhere, a stray <subdir>/.cc-artifacts/design-kit/, whether the model acts on the line (agent-graded). Its phase-file and phase-guard copies are held to their blocks by pc_shared_blocks.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/hooks/unread-pick.sh
 
@@ -126,28 +126,83 @@ cc_phase_guard() { # $1 = this artifact's id, e.g. taskmaster:remind. 0 = procee
 sid=$(printf '%s' "$input" | jq -r '.session_id // ""' 2>/dev/null)
 cc_phase_guard 'design-kit:unread-pick' || exit 0
 
-python3 -I - "$dec" "$notes" <<'PY'
-import calendar, json, os, re, sys, time
+python3 -I - "$dec" "$notes" "$dk/.notes-cursor" <<'PY'
+import calendar, json, os, re, stat, sys, time
+STAMP, LEASE, DAY = "%Y-%m-%dT%H:%M:%SZ", 15 * 60, 24 * 3600
+KINDS, STATUSES, BY = ("note", "action"), ("open", "addressed", "dismissed", "resolved"), ("you", "session")
 def rows(p):
     out = []
     try:
-        for ln in open(p, encoding="utf-8"):
-            try: r = json.loads(ln)
-            except ValueError: continue
-            if isinstance(r, dict): out.append(r)
+        with open(p, "rb") as fh:
+            for ln in fh:
+                try: r = json.loads(ln.decode("utf-8", "replace"))
+                except (ValueError, RecursionError): continue
+                if isinstance(r, dict): out.append(r)
     except OSError: pass
     return out
-def leased(r):
-    """dk notes' 15-minute lease: a note handed out at a time longer ago and still open counts as unread again."""
-    v = r.get("handed_out")
+def epoch(v):
     if isinstance(v, str):
-        try:
-            return time.time() - calendar.timegm(time.strptime(v, "%Y-%m-%dT%H:%M:%SZ")) < 15 * 60
-        except ValueError:
-            return True
-    return bool(v)
+        try: return calendar.timegm(time.strptime(v, STAMP))
+        except ValueError: return None
+    return None
+def cursor(p):
+    """dk notes' .notes-cursor as (handed ids to stamps, horizon or None), never read through a symlink; one dk would call broken reads as empty, with a horizon a day ago."""
+    try:
+        fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    except FileNotFoundError:
+        return {}, None
+    except OSError:
+        return {}, time.time() - DAY
+    if not stat.S_ISREG(os.fstat(fd).st_mode):
+        os.close(fd)
+        return {}, time.time() - DAY
+    with os.fdopen(fd, "rb") as fh:
+        raw = fh.read()
+    try: data = json.loads(raw.decode("utf-8"))
+    except (ValueError, RecursionError): return {}, time.time() - DAY
+    if not isinstance(data, dict) or not isinstance(data.get("handed"), dict): return {}, time.time() - DAY
+    return data["handed"], epoch(data.get("horizon"))
+handed, horizon = cursor(sys.argv[3])
+def leased(r):
+    """dk notes' 15-minute lease: a note handed out (.notes-cursor, else a 0.21.x handed_out, the later of the two) less than 15 minutes ago, or with no time, is not unread."""
+    v = r.get("handed_out")
+    at = epoch(v) if isinstance(v, str) else (None if v else 0)
+    if r["id"] in handed:
+        mine = epoch(handed[r["id"]])
+        at = None if mine is None or at is None else max(mine, at)
+    return at is None or time.time() - at < LEASE
+def new(r):
+    """An action or a row of yours dk notes has not handed out, and not older than a broken cursor's horizon."""
+    if not isinstance(r.get("id"), str) or r["id"] in handed: return False
+    at = epoch(r.get("ts"))
+    return horizon is None or at is not None and at >= horizon
+def threads(rs):
+    """serve.py's fold, cut to what the counts need (spec resolution 16): each root's folded status, whether it waits on you, and its rows."""
+    order, roots = [], {}
+    for r in rs:
+        if r.get("kind") in KINDS and isinstance(r.get("id"), str):
+            t = {"row": r, "rows": []}
+            order.append(t); roots.setdefault(r["id"], t)
+    for r in rs:
+        t = roots.get(r["parent"]) if isinstance(r.get("parent"), str) else None
+        if t and r.get("by") in BY and (r.get("kind") == "reply" and isinstance(r.get("text"), str) or r.get("kind") == "status" and r.get("status") in STATUSES):
+            t["rows"].append(r)
+    for t in order:
+        t["rows"].sort(key=lambda x: x["ts"] if isinstance(x.get("ts"), str) else "")
+        legacy = t["row"].get("reply")
+        last = t["rows"][-1] if t["rows"] else ({"kind": "reply", "by": "session"} if isinstance(legacy, str) and legacy.strip() else None)
+        said = [x["status"] for x in t["rows"] if x["kind"] == "status"]
+        t["status"] = said[-1] if said else t["row"].get("status")
+        t["waiting"] = t["status"] == "open" and last is not None and last["kind"] == "reply" and last["by"] == "session"
+    return order
 unread = [r for r in rows(sys.argv[1]) if not r.get("consumed")]
-n = sum(1 for r in rows(sys.argv[2]) if r.get("status") == "open" and not leased(r))
+n = a = y = 0
+for t in threads(rows(sys.argv[2])):
+    if t["row"]["kind"] == "note":
+        n += t["status"] == "open" and not t["waiting"] and not leased(t["row"])
+    else:
+        a += new(t["row"])
+    y += sum(1 for x in t["rows"] if x.get("by") == "you" and new(x))
 line = []
 if unread:
     r = unread[-1]
@@ -166,10 +221,13 @@ if unread:
         line.append("design-kit: %s has an %s%s. %s" % (b, pick, extra, tail))
     else:
         line.append("design-kit: %d unread board pick%s — %s%s" % (len(unread), "" if len(unread) == 1 else "s", "the latest is an %s. " % unsure if unsure else "", tail))
-if n:
-    notes = "%d unread note%s from the preview pages" % (n, "" if n == 1 else "s")
-    line.append(("Also " + notes + ": `dk.sh notes` prints them as data.") if line else
-                ("design-kit: " + notes + " — `dk.sh notes` prints them as data; reply to each with `dk.sh notes --reply ID --status addressed|dismissed`."))
+def count(k, one, many):
+    return "%d %s" % (k, one if k == 1 else many)
+said = [count(k, one, many) for k, one, many in ((n, "unread note", "unread notes"), (a, "page action", "page actions"), (y, "reply of yours", "replies of yours")) if k]
+if said:
+    what = said[0] if len(said) == 1 else ", ".join(said[:-1]) + " and " + said[-1]
+    line.append(("Also " + what + " from the preview pages: `dk.sh notes` prints them as data.") if line else
+                ("design-kit: " + what + " from the preview pages — `dk.sh notes` prints them as data; reply to one with `dk.sh notes --reply ID [--text TEXT] [--status addressed|dismissed]`."))
 if line: print(" ".join(line))
 PY
 exit 0
