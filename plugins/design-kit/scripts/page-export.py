@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """page-export.py --browser PATH --kind pdf|png --out FILE [--board N --width W --height H] PAGE: a deck's or board's PDF, or one artboard's PNG, rendered as dk check renders a page: at its static content URL under its own policy, served by the preview server of $DESIGN_KIT_DIR (else .cc-artifacts/design-kit at the git top), or, for a page outside that folder, from a throwaway copy on a throwaway server, both removed after; in Chrome over DevTools with its sandbox on (off as root or with DESIGN_KIT_BROWSER_NO_SANDBOX=1), a throwaway profile, no network and downloads denied; written beside FILE under a temp name, renamed on success. Exit 0 written, 2 bad arguments or a page the server never serves, 3 no browser at PATH, 4 nothing written (one line on stderr says why).
-Misses: page script still runs: it can reach this machine's loopback by navigating itself (then nothing is written), by preconnect and by TURN; a page outside the folder exports without the files beside it, and one at decks/x.html or boards/x.html loads no server file; a host approved in .allow.json is not loaded; a run killed with SIGKILL leaves the throwaway folder and its server (which ends at its idle limit); an alive pid in .preview.pid that is not the server reads as a server already running.
+Misses: page script still runs: it can reach this machine's loopback by navigating itself (then nothing is written), by preconnect and by TURN; a page outside the folder exports without the files beside it, and one at decks/x.html or boards/x.html loads no server file; a host approved in .allow.json is not loaded; a run killed with SIGKILL leaves the throwaway folder and its server (which ends at its idle limit), a .part beside FILE (empty until the write) and the dk-check-* profile; a run that started the folder's server stops it at its end, even when another export, dk preview or dk check began using it meanwhile; an alive pid in .preview.pid that is not the server reads as a server already running.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/page-export.py
 """
 import argparse
@@ -9,6 +9,8 @@ import importlib.util
 import os
 import re
 import shutil
+import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -56,7 +58,7 @@ def server_up(root):
     try:
         with open(os.path.join(root, ".preview.pid"), encoding="ascii") as fh:
             pid = int(fh.read().strip())
-        if pid <= 0:  # kill(0 or -1, 0) addresses process groups, not a server
+        if pid <= 0:  # kill(0) addresses the process group and kill(-1) every process the caller may signal, not a server
             return False
         os.kill(pid, 0)
         return True
@@ -182,7 +184,9 @@ def main(argv=None):
             os.makedirs(os.path.join(throwaway, folder))
             shutil.copyfile(real, os.path.join(throwaway, *rel.split("/")))
             print("dk export: %s is outside %s: exported from a throwaway copy, without the files beside it" % (a.page, root), file=sys.stderr)
-            os.environ.pop("DESIGN_KIT_PORT", None)  # preview.sh then takes a free port from 8124-8139, never 8123
+            with socket.socket() as sock:  # an ephemeral port: 8124-8139 are the users' preview ports, 8123 taskmaster's
+                sock.bind(("127.0.0.1", 0))
+                os.environ["DESIGN_KIT_PORT"] = str(sock.getsockname()[1])
             origin = check.start_server(throwaway)
         if not origin:
             die("the preview server did not start; nothing was exported", 4)
@@ -214,17 +218,19 @@ def main(argv=None):
             die("the browser failed: %s; nothing was exported" % exc, 4)
 
         try:
-            with open(tmp_out, "wb") as fh:
-                fh.write(data)
             mask = os.umask(0)
             os.umask(mask)
-            os.chmod(tmp_out, 0o666 & ~mask)  # not mkstemp's 0600: an export is meant to be shared, as the CLI's was
+            with open(tmp_out, "wb", opener=check.m.isolate.nofollow) as fh:
+                fh.write(data)
+                os.fchmod(fh.fileno(), 0o666 & ~mask)  # not mkstemp's 0600: an export is meant to be shared, as the CLI's was
             os.replace(tmp_out, a.out)
         except OSError as exc:
             die("could not write %s: %s" % (a.out, exc.strerror or exc), 4)
         tmp_out = None
         return 0
     finally:
+        for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+            signal.signal(s, signal.SIG_IGN)  # a second signal would end the cleanup half-way
         if ch:
             ch.close()
         if stop:

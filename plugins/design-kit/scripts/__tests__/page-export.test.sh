@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives page-export.py: usage and no-browser exits; a stand-in browser's launch (sandbox, throwaway profile, NO_NETWORK flags, no file: URL), a sandbox that cannot start, DESIGN_KIT_BROWSER_NO_SANDBOX=1, the 2 s limit in-process; with a real browser, a page outside the folder through a throwaway copy, a PNG's size, an inside page through a started and a running server, never-served pages, a page that navigates away, the lowered load limit and SIGTERM, each leaving no folder, server or file; 127.0.0.1:8123 as before.
+# Drives page-export.py: usage and no-browser exits; a stand-in browser's launch (sandbox, throwaway profile, NO_NETWORK flags, no file: URL), a sandbox that cannot start, DESIGN_KIT_BROWSER_NO_SANDBOX=1, the 2 s limit in-process; a first URL other than the static content URL and a 404 document with a stand-in in-process; a second SIGTERM while the browser closes and the throwaway server's port with a stand-in browser; with a real browser, a page outside the folder through a throwaway copy, a PNG's size, an inside page through a started and a running server, never-served pages, a page that navigates away, the lowered load limit and SIGTERM, each leaving no folder, server or file; 127.0.0.1:8123 as before.
 # Misses: a browser other than Chromium; a page's look; preconnect and TURN; the 60 s limit at its real size; a server or folder left by SIGKILL. Without a browser the second half prints SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/page-export.test.sh
 set -euo pipefail
@@ -82,6 +82,59 @@ took=$((SECONDS - began))
 [ "$rc" = 4 ] && grep -qF "the export ran past 2 s; nothing was exported" "$tmp/err" && [ "$took" -lt 25 ] && [ ! -e t.pdf ] && left \
   || fail "the 2 s limit: rc=$rc after $took s: $(said)"
 ok "the 2 s limit ends a browser that never answers"
+
+cat > stub.py <<'EOF'
+import base64, importlib.util, sys
+spec = importlib.util.spec_from_file_location("pe", sys.argv[1]); pe = importlib.util.module_from_spec(spec); spec.loader.exec_module(pe)
+origin, rel = "http://127.0.0.1:1", "decks/d.html"
+good = origin + pe.check.m.isolate.content_url(rel, "s")
+class Ch:
+    deadline = float("inf")
+    def __init__(self, first, status):
+        self.navs = {"S": ["about:blank", first]}
+        self.events = [{"sessionId": "S", "method": "Network.responseReceived",
+                        "params": {"type": "Document", "frameId": "F", "response": {"status": status}}}] if status else []
+    def call(self, method, params=None, session=None):
+        return {"Page.navigate": {"frameId": "F"}, "Page.createIsolatedWorld": {"executionContextId": 1},
+                "Page.printToPDF": {"data": base64.b64encode(b"%PDF").decode()}}.get(method, {})
+    def open(self, w, h):
+        return "T", "S"
+    def wait_for(self, sid, method, timeout):
+        return True
+    def evaluate(self, *a):
+        return True
+for name, first, status in (("control", good, None), ("first", origin + "/" + rel + "?static=1", None), ("http404", good, 404)):
+    try:
+        pe.render(Ch(first, status), good, rel, origin, "pdf", 1280, 720)
+        print(name + ": exported")
+    except pe.Failed as exc:
+        print("%s: %s" % (name, exc))
+EOF
+run env TMPDIR="$tt" python3 -I stub.py "$here/page-export.py"
+[ "$rc" = 0 ] && grep -qx "control: exported" "$tmp/out" || fail "render() with a stand-in browser: rc=$rc $(cat "$tmp/out") $(said)"
+grep -qx "first: the server did not send the page to its static content URL" "$tmp/out" || fail "a first URL that is not the static content URL: $(cat "$tmp/out")"
+ok "a first URL that is not the static content URL exports nothing"
+grep -qx "http404: the page did not load: HTTP 404" "$tmp/out" || fail "a 404 document: $(cat "$tmp/out")"
+ok "a 404 document exports nothing"
+
+cat > twice <<'EOF'
+#!/bin/bash
+IFS= read -r -d '' line <&3 || exit 0
+cat "$TMPDIR"/dk-export-*/.preview.port > "$TWICE_LOG" 2>/dev/null
+kill -TERM "$PPID" && echo term >> "$TWICE_LOG"
+IFS= read -r -d '' line <&3 || exit 0
+kill -TERM "$PPID" && echo term >> "$TWICE_LOG"
+sleep 1
+EOF
+chmod +x twice
+run env -u DESIGN_KIT_PORT TWICE_LOG="$tmp/twice.log" TMPDIR="$tt" python3 -I "$here/page-export.py" --browser "$tmp/twice" --kind pdf --out w.pdf d.html
+[ "$rc" = 4 ] && [ "$(grep -cx term "$tmp/twice.log")" = 2 ] && [ ! -e w.pdf ] && no_part && left \
+  || fail "a second SIGTERM while the browser closes: rc=$rc $(said) $(cat "$tmp/twice.log" 2>/dev/null) $(ls -A "$tt")"
+ok "a second SIGTERM while the browser closes leaves no folder, profile, server or file"
+port="$(head -n 1 "$tmp/twice.log")"
+case "$port" in '' | *[!0-9]*) fail "the throwaway server's port: '$port'" ;; esac
+[ "$port" != 8123 ] && { [ "$port" -lt 8124 ] || [ "$port" -gt 8139 ]; } || fail "the throwaway server took port $port"
+ok "the throwaway server takes an ephemeral port, not 8123 or 8124-8139"
 
 if ! browser="$(bash "$here/board-export.sh" --which 2>/dev/null)"; then
   [ "${DESIGN_KIT_REQUIRE_BROWSER:-}" != 1 ] || fail "no Chromium-family browser found and DESIGN_KIT_REQUIRE_BROWSER=1"
