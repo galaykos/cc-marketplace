@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# board-export.sh <board.html> --png [--board N] | --pdf | --which — --png writes <board>-board-N.png beside the file for each artboard (every one unless --board names one) at the size its <meta name="design-kit-board" content="N:WxH"> gives; --pdf prints the whole board, one artboard per page, to <board>.pdf; both through page-export.py: at the page's static content URL under its own policy (#board=N isolates one artboard), in a headless Chromium-family browser with its sandbox on (off as root or with DESIGN_KIT_BROWSER_NO_SANDBOX=1), a throwaway profile and no network. --which prints the browser it would use and exits: $DESIGN_KIT_BROWSER; google-chrome, chromium, chromium-browser, microsoft-edge, chrome on PATH; the macOS app bundles for Chrome, Chromium, Edge; a Playwright-installed Chromium under ~/Library/Caches or ~/.cache/ms-playwright. Exit 0 written, 2 usage, 3 no browser (the exact install hint) or no python3, 4 the browser failed or wrote nothing (the PNGs written before it stay, their paths printed).
+# Misses: Safari and Firefox; scaling (PNGs are 1x at frame size); a board outside the preview folder exports without the files beside it; page script still runs, and can reach this machine's loopback by navigating itself (then that artboard is not written). Harness: scripts/__tests__/board-export.test.sh.
+# Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/board-export.sh
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+
+usage() {
+  cat <<'EOF'
 # board-export.sh — export a design board's artboards to PNG (one per artboard) or PDF.
 #
 # WHAT IT DOES. `board-export.sh <board.html> --png [--board N]` opens
@@ -18,9 +26,8 @@
 # differ; not wired). No scaling: PNGs are 1× at frame size. Standing:
 # scripts/__tests__/board-export.test.sh drives the no-browser exit and, when a
 # browser is present on the machine running it, one real PNG.
-set -euo pipefail
-
-usage() { sed -n '2,20p' "$0"; }
+EOF
+}
 
 find_browser() {
   if [ -n "${DESIGN_KIT_BROWSER:-}" ]; then
@@ -74,14 +81,13 @@ fi
 
 [ -n "$board" ] && [ -f "$board" ] || { echo "board-export: board.html path required" >&2; usage >&2; exit 2; }
 [ -n "$mode" ] || { echo "board-export: choose --png or --pdf" >&2; exit 2; }
+command -v python3 >/dev/null 2>&1 || { echo "board-export: python3 is required for --png and --pdf (https://www.python.org)" >&2; exit 3; }
 abs="$(cd "$(dirname "$board")" && pwd)/$(basename "$board")"
 stem="${abs%.html}"
 
 if [ "$mode" = pdf ]; then
   out="$stem.pdf"
-  "$browser" --headless=new --disable-gpu --no-sandbox --hide-scrollbars --run-all-compositor-stages-before-draw \
-    --virtual-time-budget=3000 --no-pdf-header-footer --print-to-pdf="$out" "file://$abs" >/dev/null 2>&1 \
-    || { echo "board-export: browser exited non-zero for PDF" >&2; exit 4; }
+  python3 -I "$here/page-export.py" --browser "$browser" --kind pdf --out "$out" "$abs" || exit $?
   [ -s "$out" ] || { echo "board-export: no PDF written" >&2; exit 4; }
   echo "$out"
   exit 0
@@ -94,10 +100,7 @@ while IFS= read -r m; do
   n="${m%%:*}"; size="${m#*:}"; w="${size%x*}"; h="${size#*x}"
   [ -n "$only" ] && [ "$only" != "$n" ] && continue
   out="$stem-board-$n.png"
-  "$browser" --headless=new --disable-gpu --no-sandbox --hide-scrollbars --force-device-scale-factor=1 \
-    --run-all-compositor-stages-before-draw --virtual-time-budget=3000 \
-    --window-size="$w,$h" --screenshot="$out" "file://$abs#board=$n" >/dev/null 2>&1 \
-    || { echo "board-export: browser exited non-zero for artboard $n" >&2; exit 4; }
+  python3 -I "$here/page-export.py" --browser "$browser" --kind png --board "$n" --width "$w" --height "$h" --out "$out" "$abs" || exit $?
   [ -s "$out" ] || { echo "board-export: no PNG written for artboard $n" >&2; exit 4; }
   echo "$out"; written=$((written + 1))
 done <<< "$metas"
