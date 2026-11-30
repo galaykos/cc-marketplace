@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a page's action from its strip to its row (its sentence, the payload drawn as text with its size, Send action's 600 ms, Updated, one at a time, refusals, kept in the tab, the 16,000-byte limit, none in a version view or over the LAN), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, Restore from the Versions panel (its 600 ms, the words with and without a source, the list refreshed, a double press and a lost answer as one version, offered while a note or an Allow pends, opening a version too, no Versions panel where a pick's Send can pend, none over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its filter (by title and by path, No page matches, kept in the hash with no history entry, a title's markup as text, kept over a card's refresh and, focused with its caret, over a whole reload, the focus a thumbnail takes given back to it, never to a hidden card, the 4.5:1 of its empty text), its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
+# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a page's action from its strip to its row (its sentence, the payload drawn as text with its size, Send action's 600 ms, Updated, one at a time, refusals, kept in the tab, the 16,000-byte limit, none in a version view or over the LAN), the page's threads in the drawer (newest activity first, 20 of them, 50 replies each under N earlier replies, You and Session, an action root, Open, waiting on you, the closed button's unseen count per tab, a reply by dk notes --reply shown within 2 s and said once, two reads answered out of order, a restart), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, Restore from the Versions panel (its 600 ms, the words with and without a source, the list refreshed, a double press and a lost answer as one version, offered while a note or an Allow pends, opening a version too, no Versions panel where a pick's Send can pend, none over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its filter (by title and by path, No page matches, kept in the hash with no history entry, a title's markup as text, kept over a card's refresh and, focused with its caret, over a whole reload, the focus a thumbnail takes given back to it, never to a hidden card, the 4.5:1 of its empty text), its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
 # Misses: a hostile page (attack.test.sh), a gallery thumbnail's page taking the focus by itself, which Chrome refuses (the case's own script, run in the gallery, makes the take), what an allowed host's file does, a real second device, what a screen reader says, a page behind an open alert() or print dialog, a page that never stops computing, browsers outside Chromium; a window that really loses and gets the focus, but for a tab in front of it (document.hasFocus is faked, and the viewer kept from hearing of a lost one); a scroll by a scrollbar, which headless Chrome hides.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -1517,6 +1517,7 @@ ON = "(document.querySelector('%s p') || {}).textContent" % BOX
 VALUE = "(document.querySelector('%s') || {}).value" % TEXT
 WHY = "(document.querySelector('%s .why') || {}).textContent" % BOX
 COUNT = "document.querySelector('#notes').textContent"
+THREADS_DRAWN = "document.querySelectorAll('#drawer li[data-root]').length"
 LINK = "#strips [data-kind=link]"
 CHANGE = "document.querySelector('#strips').dataset.changed = performance.now(); 1"  # what a page brings then waits for PACE
 ANCHOR = "{ dk: 1, t: 'anchor', anchor: { selector: '#one', tag: 'b', text: 'forged', rect: { x: 1, y: 2, w: 3, h: 4 } }, context: { viewport: { w: 5, h: 6 }, theme: 'forged', console: [] } }"
@@ -1587,7 +1588,7 @@ def notes(b):
     time.sleep(ACTS)
     press(tab, SEND_NOTE)
     eq("the note's row is what was typed, on the element picked", lambda: [tab.wait("!" + WRITING), said("page", "kind", "text", "status"), [r["anchor"]["selector"] for r in noted()]][1:], [[[NOTED, "note", "half", "open"]], ["h1"]])
-    eq("the drawer says so, counts it and lists it, and the focus is on Notes", lambda: [tab.wait(COUNT + " === 'Notes (1)'"), tab.evaluate("[document.querySelector('#drawer [role=status]').textContent, document.querySelectorAll('#drawer li').length, %s]" % FOCUS)], [True, ["Sent. The session reads it with dk notes.", 1, "notes"]])
+    eq("the drawer says so and lists it, and the focus is on Notes", lambda: [tab.wait(THREADS_DRAWN + " === 1"), tab.evaluate("[document.querySelector('#drawer [role=status]').textContent, document.querySelectorAll('#drawer li').length, %s]" % FOCUS)], [True, ["Sent. The session reads it with dk notes.", 1, "notes"]])
     fitted(tab, f)
     tab.click(*f.at("#one"))
     tab.wait(WRITING)
@@ -1614,7 +1615,7 @@ def notes(b):
     f.evaluate("parent." + POST % ANCHOR.replace("#one", "#two").replace("'b'", "'i'") + "1")
     on = tab.evaluate(ON)
     press(tab, SEND_NOTE)
-    eq("a note sent before its composer names a newer element is on the one it names", lambda: [on, tab.wait(COUNT + " === 'Notes (3)'"), [r["anchor"]["selector"] for r in noted() if r["text"] == "on the first"]], ["On <b> “forged”", True, ["#one"]])
+    eq("a note sent before its composer names a newer element is on the one it names", lambda: [on, tab.wait(THREADS_DRAWN + " === 3"), [r["anchor"]["selector"] for r in noted() if r["text"] == "on the first"]], ["On <b> “forged”", True, ["#one"]])
     time.sleep(PACE)
     if tab.evaluate(WRITING):
         press(tab, CANCEL)
@@ -1770,6 +1771,7 @@ def sends(b):
         def lost():
             caught("Response", "failRequest", errorReason="ConnectionReset")
             tab.wait("%s.length > 0" % WHY)
+            tab.wait(THREADS_DRAWN + " === %d" % len(noted()))  # the nudge's redraw of the open drawer holds Send again 600 ms
         writes(tab, f, "twice")
         held(tab, double, "Request", "continueRequest")
         eq("a double click on Send note writes one row", lambda: [tab.wait("!" + WRITING), time.sleep(0.3), said("text"), len(paused)][2:], [["twice"], 0])
@@ -1875,12 +1877,12 @@ def lists(b):
     eq("the Notes button reads Notes with none of this page's", lambda: [tab.evaluate(COUNT), press(tab, "#notes"), tab.evaluate("document.querySelector('#drawer ul').textContent")], ["Notes", None, "No notes on this page yet."])
     two = (row(1, "addressed", "done"), row(2))
     tab = seen(*two)
-    eq("and Notes (2) with two, before they are opened", lambda: tab.evaluate(COUNT), "Notes (2)")
+    eq("and Notes (1) with one thread a session replied to, before they are opened (criterion 24)", lambda: tab.evaluate(COUNT), "Notes (1)")
     press(tab, "#notes")
     given(*two + (row(3, "dismissed", "no <i>room</i>"),))
     press(tab, "#notes")
     press(tab, "#notes")
-    eq("newest first, each with its status and reply, as text, read anew when the drawer opens", lambda: [tab.wait(COUNT + " === 'Notes (3)'"), tab.evaluate(listed)], [True, [["dismissed", "<h1>", "note <b>3</b>", "Reply: no <i>room</i>"], ["open", "Page", "note <b>2</b>"], ["addressed", "<h1>", "note <b>1</b>", "Reply: done"]]])
+    eq("newest first, each with its status and its replies labelled, as text, read anew when the drawer opens (criterion 11)", lambda: [tab.wait("document.querySelector('#drawer ul').textContent.includes('note <b>3</b>')"), tab.evaluate(listed), tab.evaluate(COUNT)], [True, [["Dismissed", "<h1>", "note <b>3</b>", "Session: no <i>room</i>"], ["Open", "Page", "note <b>2</b>"], ["Addressed", "<h1>", "note <b>1</b>", "Session: done"]], "Notes"])
     tab = seen(dict(row(1), anchor=dict(row(1)["anchor"], tag="b" + chr(0x202e) + "x")))
     press(tab, "#notes")
     eq("a tag the page named is listed as the composer shows it, a character that draws nothing as its number", lambda: [tab.wait("!!document.querySelector('#drawer li b')"), tab.evaluate("(({ textContent, children }) => [textContent, [...children].map((e) => e.localName)])(document.querySelector('#drawer li b'))")][1], ["<bU+202Ex>", ["bdi"]])
@@ -1892,7 +1894,7 @@ def lists(b):
         tab = seen(*[row(n) for n in range(1, 26)], w=w)
         press(tab, "#notes")
         tab.wait("document.querySelector('#drawer li').textContent.includes('25')")
-        eq("25 notes list 20, the newest, at %d px" % w, lambda: [tab.evaluate(COUNT), [one[2] for one in tab.evaluate(listed)]], ["Notes (25)", ["note <b>%d</b>" % n for n in range(25, 5, -1)]])
+        eq("25 notes list 20, the newest, at %d px" % w, lambda: [tab.evaluate(COUNT), [one[2] for one in tab.evaluate(listed)]], ["Notes", ["note <b>%d</b>" % n for n in range(25, 5, -1)]])
         got = tab.evaluate(boxes)
         if w == 1280:
             eq("the drawer opens below the strips at the right, the frame fills the rest, and the check line is in the bar alone, at 1280 px", got, dict(got, drawer=[976, 1280, True], frame=[0, 976, 800], meet=True, sideways=1280, chip=True, check=[False, "Not checked"]))
@@ -1907,7 +1909,7 @@ def lists(b):
     put(".checks/results.json", "{}")
     writes(tab, tab.frame(), "odd")
     press(tab, SEND_NOTE)
-    eq("a note on a page of any name is filed under it, and listed there", lambda: [tab.wait(COUNT + " === 'Notes (1)'"), said("page")], [True, [odd]])
+    eq("a note on a page of any name is filed under it, and listed there", lambda: [tab.wait(THREADS_DRAWN + " === 1"), said("page")], [True, [odd]])
     os.unlink(os.path.join(ROOT, odd))
     forget("notes.jsonl")
 
@@ -2026,6 +2028,90 @@ def actions(b):
         tab = visit(b, server.url + "/" + name)
         wants(tab.frame(), "kinds", {})
         eq("an action strip shows on %s too (criterion 10)" % name.split("/")[0], lambda: tab.wait(ACTION_ASKED, 4), True)
+    forget("notes.jsonl")
+
+SAIDS = "window.saids = []; new MutationObserver(() => saids.push(document.querySelector('#drawer section[aria-label=\"Notes on this page\"] > p[role=status]').textContent)).observe(document.querySelector('#drawer section[aria-label=\"Notes on this page\"] > p[role=status]'), { childList: true, characterData: true, subtree: true }); 1"
+SESSION_SAID = "saids.filter((s) => s.startsWith('Session replied'))"
+LATE_NOTES = "{ const real = fetch; window.fetch = (at, ...more) => { const got = real(at, ...more); if (!String(at).startsWith('/_notes') || !window.late) return got; window.late = false; return got.then((r) => new Promise((done) => setTimeout(done, 1500, r))); }; }"
+ROOTS = "[...document.querySelectorAll('#drawer li[data-root]')].map((li) => li.dataset.root)"
+THREAD = "document.querySelector('#drawer li[data-root=\"%s\"]')"
+answered = [0]
+
+def root(n, kind="note", **more):
+    """A thread's root as serve.py stores one on NOTED, at second n of 2026-11-30."""
+    row = {"id": "%08x" % n, "ts": "2026-11-30T00:%02d:%02dZ" % (n // 60, n % 60), "cid": "%016x" % n, "page": NOTED, "kind": kind}
+    row.update({"anchor": None, "text": "note %d" % n, "context": {}, "status": "open", "reply": ""} if kind == "note" else {"name": "add-row", "payload": {"n": n}, "by": "you", "status": "open"})
+    return dict(row, **more)
+
+def answer(parent, by="session", **more):
+    """A reply row (text) or a status row (status) on parent, each a second newer than the last."""
+    answered[0] += 1
+    n = answered[0]
+    row = {"kind": "status" if "status" in more else "reply", "id": "%08x" % (0x10000000 + n), "ts": "2026-11-30T01:%02d:%02dZ" % (n // 60 % 60, n % 60), "cid": "%016x" % (0x10000000 + n), "page": NOTED, "parent": parent, "by": by}
+    return dict(row, **({} if "status" in more or "text" in more else {"text": "reply %d" % n}), **more)
+
+def append(*rows):
+    with open(os.path.join(ROOT, "notes.jsonl"), "a", encoding="utf-8") as fh:
+        fh.write("".join(json.dumps(r) + "\n" for r in rows))
+
+def by_session(nid, *more):
+    """dk notes --reply as a session runs it on this docroot; its exit code."""
+    return subprocess.run(["bash", os.path.join(here, "dk.sh"), "notes", "--reply", nid, *more], cwd=os.path.dirname(ROOT), env=dict(os.environ, DESIGN_KIT_DIR=ROOT), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+
+def threads(b):
+    forget("notes.jsonl")
+    append(*[root(n) for n in range(1, 26)])
+    tab = visit(b, server.url + "/" + NOTED)
+    f = tab.frame()
+    tab.wait(FOCUS + " === 'iframe'")
+    eq("a closed drawer counts no thread without a reply by session, an action or a status (criterion 24)", lambda: tab.evaluate(COUNT), "Notes")
+    append(answer("00000001"))
+    eq("a closed drawer's Notes counts the thread a reply by session lands on, after the nudge (criteria 12, 24)", lambda: becomes(tab, COUNT, "Notes (1)", 3), "Notes (1)")
+    opens(tab, f)
+    eq("the drawer orders threads by newest activity: the oldest root, replied to last, comes first, 20 drawn (criterion 24)", lambda: [tab.wait(THREADS_DRAWN + " === 20"), tab.evaluate(ROOTS)[:3]], [True, ["00000001", "00000019", "00000018"]])
+    press(tab, "#notes")
+    eq("opening the drawer and closing it leaves its count at none (criterion 24)", lambda: [time.sleep(0.3), tab.evaluate(COUNT)][1], "Notes")
+    other = visit(b, server.url + "/" + NOTED, beside=True)
+    other.frame()
+    eq("a second tab of the page keeps its own count (criterion 24)", lambda: [becomes(other, COUNT, "Notes (1)", 3), tab.evaluate(COUNT)], ["Notes (1)", "Notes"])
+    tab = visit(b, server.url + "/" + NOTED)
+    f = tab.frame()
+    append(*[answer("00000002", text="r%d" % i) for i in range(1, 61)])
+    opens(tab, f)
+    eq("a thread of 60 replies draws its 50 newest under 10 earlier replies (criterion 24)", lambda: [tab.wait("!!" + THREAD % "00000002" + ".querySelector('.earlier')"), tab.evaluate("((li) => [li.querySelector('.earlier').textContent, li.querySelectorAll('.reply').length, li.querySelector('.reply').textContent])(%s)" % (THREAD % "00000002"))], [True, ["10 earlier replies", 50, "Session: r11"]])
+    append(answer("00000005", by="you", text="mine"), answer("00000005", text="theirs"), answer("00000005", by="you", status="resolved"))
+    mine = ["Resolved", "Page", "note 5", "You: mine", "Session: theirs", "You marked it resolved"]
+    eq("replies and status changes are labelled You or Session from their by field (criterion 11)", lambda: becomes(tab, "[...%s.children].map((e) => e.textContent)" % (THREAD % "00000005"), mine, 3), mine)
+    append(answer("00000003", text="over to you"))
+    eq("a thread whose newest row is a reply by session reads Open, waiting on you (criterion 29)", lambda: becomes(tab, "(%s.querySelector('.st') || {}).textContent" % (THREAD % "00000003"), "Open, waiting on you", 3), "Open, waiting on you")
+    tab.evaluate(SAIDS)
+    by_session("00000004", "--text", "Header is <b>sticky</b> now\u202e\nsecond line")
+    eq("an open drawer shows a reply dk notes --reply wrote within 2 s, by Session, markup as text, a hidden character as its U+ code, its line break kept (criteria 12, 17)",
+       lambda: [tab.wait("!!%s && %s.textContent.includes('sticky')" % (THREAD % "00000004", THREAD % "00000004"), 2), tab.evaluate("((e) => [e.textContent, [...e.querySelectorAll('*')].map((x) => x.localName)])(%s.querySelector('.reply'))" % (THREAD % "00000004"))],
+       [True, ["Session: Header is <b>sticky</b> nowU+202E\nsecond line", ["b", "span", "bdi", "code", "bdi"]]])
+    eq("a reply by session that lands while the drawer is open is said once: Session replied on its thread (criterion 34)", lambda: [time.sleep(0.5), tab.evaluate(SESSION_SAID)][1], ["Session replied on note 4"])
+    append(root(26))
+    eq("and not again at the next read (criterion 34)", lambda: [tab.wait("!!" + THREAD % "0000001a", 3), tab.evaluate(SESSION_SAID)], [True, ["Session replied on note 4"]])
+    tab = visit(b, server.url + "/" + NOTED, source=LATE_NOTES)
+    f = tab.frame()
+    tab.evaluate(SAIDS)
+    opens(tab, f)
+    eq("the replies present when the tab first read the notes are not said (criterion 34)", lambda: [tab.wait(THREADS_DRAWN + " === 20"), time.sleep(0.5), tab.evaluate(SESSION_SAID)][::2], [True, []])
+    tab.evaluate("window.late = true; 1")
+    append(root(27))
+    time.sleep(0.8)
+    append(root(28))
+    eq("two reads answered in reverse order leave the drawer drawing the newer one's answer (criterion 35)", lambda: [tab.wait("!!" + THREAD % "0000001c", 3), time.sleep(1.5), tab.evaluate("!!" + THREAD % "0000001c")][::2], [True, True])
+    server.stop()
+    by_session("0000001b", "--text", "written while it was down")
+    f = reframed(tab, server.start)
+    eq("after a server restart an open drawer shows rows written while it was down (criterion 12)", lambda: tab.wait("[...document.querySelectorAll('#drawer .reply')].some((e) => e.textContent === 'Session: written while it was down')", 8), True)
+    payload = {"html": "<img src=x>", "flip": "a\u202eb", "long": "y" * 400}
+    js = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
+    append(root(29, kind="action", payload=payload))
+    eq("an action root draws Action <name>, the first 300 characters of its payload as text, a hidden character as its U+ code, and its size (criterion 38)",
+       lambda: [becomes(tab, "!!" + THREAD % "0000001d", True, 3), tab.evaluate("((li) => [[...li.children].map((e) => e.textContent), li.querySelectorAll('img').length])(%s)" % (THREAD % "0000001d"))],
+       [True, [["Open", "Action add-row", js[:300].replace("\u202e", "U+202E"), "%d B" % len(js.encode())], 0]])
     forget("notes.jsonl")
 
 # which strips were drawn, in turn, since the document began
@@ -2796,7 +2882,7 @@ def states(b, w, there):
     opens(tab, f)
     press(tab, ON_PAGE)
     fitted(tab, f)
-    yield "notes", tab, [left + ["Notes (3)"], [], ["Notes on this page"] + ["Not checked"] * (w == 375) + ["Note on this page", "textarea", "Send note", "Cancel", "dismissed", "addressed", "Reply: done", "open"], frame], [], "textarea"
+    yield "notes", tab, [left + ["Notes"], [], ["Notes on this page"] + ["Not checked"] * (w == 375) + ["Note on this page", "textarea", "Send note", "Cancel", "Dismissed", "Addressed", "Session: done", "done", "Open"], frame], [], "textarea"
     forget("notes.jsonl")
     tab, f = opened()
     f.evaluate("location.href = 'https://out.example/'; 1")
@@ -2914,7 +3000,7 @@ def crowds(b):
     tab.hover(*tab.at("#drawer"))
     x, y = tab.at("#drawer")
     b.chrome.call("Input.dispatchMouseEvent", {"type": "mouseWheel", "x": x, "y": y, "deltaX": 0, "deltaY": 300}, tab.sid)
-    eq("drawer scrolls at 60vh, inside itself, with 40 notes at 375 px", lambda: [tab.evaluate(COUNT), tab.wait("document.querySelector('#drawer').scrollTop > 100"), tab.evaluate("[document.querySelector('#drawer').getBoundingClientRect().height, scrollY, document.documentElement.scrollHeight]")], ["Notes (40)", True, [480, 0, 800]])
+    eq("drawer scrolls at 60vh, inside itself, with 40 notes at 375 px", lambda: [tab.evaluate(COUNT), tab.wait("document.querySelector('#drawer').scrollTop > 100"), tab.evaluate("[document.querySelector('#drawer').getBoundingClientRect().height, scrollY, document.documentElement.scrollHeight]")], ["Notes", True, [480, 0, 800]])
     forget("notes.jsonl")
     approved()
     tab = visit(b, server.url + "/" + OTHER, 375)
@@ -2926,7 +3012,7 @@ def crowds(b):
         high.append(tab.evaluate("[document.querySelector('iframe').getBoundingClientRect().height, document.querySelector('#drawer').hidden]"))
         press(tab, "#network", "Enter")
     eq("with 12 blocked hosts at 375 px the page keeps a fifth of the window, before their list is open, while it is and after", high, [[160, True], [160, False], [160, True]])
-    put("notes.jsonl", note_rows(125, BOARD))
+    put("notes.jsonl", "".join(json.dumps(dict(json.loads(line), reply="done")) + "\n" for line in note_rows(125, BOARD).splitlines()))
     tab = visit(b, server.url + "/" + BOARD)
     f = tab.frame()
     for first in (0, 34, 68):
@@ -3726,7 +3812,7 @@ server = Server(ROOT)
 server.start()
 try:
     with browser_lib.browser(2000) as b:
-        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, actions, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, restores, read_only, lan, gallery, filters, cards, thumbnails, worker, far, rekeyed)
+        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, actions, threads, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, restores, read_only, lan, gallery, filters, cards, thumbnails, worker, far, rekeyed)
     browser_lib.check.NO_NETWORK.append("--enable-gpu-benchmarking")  # point()'s
     with browser_lib.browser(600) as b:
         run(b, steals)
