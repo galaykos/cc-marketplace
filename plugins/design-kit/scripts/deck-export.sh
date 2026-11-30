@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# deck-export.sh <deck.html> --pdf|--pptx [--out <file>] — --pdf prints the deck (its print CSS is one 1280x720 page per slide) through page-export.py: at its static content URL under its own policy, in a headless Chromium-family browser with its sandbox on (off as root or with DESIGN_KIT_BROWSER_NO_SANDBOX=1), a throwaway profile and no network; the browser is $DESIGN_KIT_BROWSER if set, else the first found of Chrome / Chromium / Edge / Brave on macOS and Linux paths, else a Playwright-installed chromium. --pptx runs deck-export-pptx.mjs with pptxgenjs from .cc-artifacts/design-kit/.cache/node_modules (at the git root, or under $DESIGN_KIT_DIR), installed ONLY when DESIGN_KIT_PPTX_INSTALL=1, which the command sets after the user consented. Exit 0 written · 2 usage · 3 a tool is missing (stderr says exactly what to install or which consent is needed) · 4 the tool ran and produced nothing usable.
+# Misses: whether the PDF looks right (open it); a deck outside the preview folder exports without the files beside it; page script still runs, and can reach this machine's loopback by navigating itself (then nothing is written). Harness: scripts/__tests__/deck-export.test.sh.
+# Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/deck-export.sh
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
 # deck-export.sh <deck.html> --pdf|--pptx [--out <file>]
 #
 # WHAT IT DOES. --pdf prints the deck (its print CSS is one 1280x720 page per
@@ -16,14 +23,15 @@
 # missing-browser path, the consent-gated pptx path, and a real PDF when a
 # browser exists on the machine running the harness. Nothing here proves the PDF
 # looks right — open it.
-set -euo pipefail
+EOF
+}
 
 deck=""; mode=""; out=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --pdf|--pptx) mode="${1#--}" ;;
     --out) out="$2"; shift ;;
-    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
     -*) echo "deck-export: unknown flag $1" >&2; exit 2 ;;
     *) deck="$1" ;;
   esac
@@ -67,9 +75,8 @@ deck-export: no Chromium-family browser found for --pdf.
 EOF
       exit 3
     }
-    abs="$(cd "$(dirname "$deck")" && pwd)/$(basename "$deck")"
-    "$browser" --headless=new --disable-gpu --no-sandbox --no-pdf-header-footer \
-      --print-to-pdf="$out" "file://$abs" >/dev/null 2>&1 || true
+    command -v python3 >/dev/null 2>&1 || { echo "deck-export: python3 is required for --pdf (https://www.python.org)" >&2; exit 3; }
+    python3 -I "$here/page-export.py" --browser "$browser" --kind pdf --out "$out" "$deck" || exit $?
     [ -s "$out" ] && head -c 4 "$out" | grep -q '%PDF' || { echo "deck-export: browser produced no PDF at $out" >&2; exit 4; }
     echo "deck-export: $out"
     ;;
