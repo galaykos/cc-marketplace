@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
 # Drives every dk.sh verb against a temp Vite React project: system → check → slides → board → decision (posted through the server's loopback route; one escaped JSON line, 20 posts racing --consume, --board, a consume that leaves another board's pick, or a confirmed one under an unconfirmed row, unread, a pick filed under its own board, an unconfirmed one only where that file is, a board's name quoted in every line of words, a name planted in any step of dk status and the gallery, a planted row) → scratch → bundle (its report, a page's hidden characters escaped in it; a second bundle of the same bytes says unchanged and adds no workshop row; page, zip and published file against a stored 0.19.3 sample) → share --zip, --pages (a stale publish exits 4) and --lan by typed path, docroot-relative path and URL, --lan refused where a newer server stays on loopback, share --version N as a zip and on the pages branch (a slug or a path; a bad, missing or symlinked version, or one in a linked folder, refused) → the builders' temp file → export (no-browser path) → status → notes (escaping, lease, print before mark, 20 posts racing three readers and three repliers, a pick as one JSON line announced once, one parse for --shot, a stand-in browser that fails, answers late or never answers, then a real one: the outline's pixels, a page that works against it, the selector as data, the time limit, a start 11 s late) → serve --open (a stub opener: once per start and per explicit --open, never a planted .preview.url, never with CI set, no display, or unasked; an opener that lives on keeps no verb waiting).
-# Asserts workshop.json keys, usage.jsonl lines, the URL never being a literal port, DECISIONS.md, that dk.sh, the README and the three skills that read a pick say what one is, that the three that read notes say what their anchor and context are, the artifact skill's update loop, versions, restore and snapshot sentences, and that the README and rationale/design-kit-threat-model.md name their limits, the latter no row without a word here (the words, not whether they are true nor what a session does with them; an installed copy has no rationale/ and prints SKIP), that the slides and design skills ask before an export runs without the browser's sandbox, and that 127.0.0.1:8123 is as it was. Without a browser --shot's PNG cases print SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
+# Asserts workshop.json keys, usage.jsonl lines, the URL never being a literal port, DECISIONS.md, that dk.sh, the README and the three skills that read a pick say what one is, that the three that read notes say what their anchor and context are, the artifact skill's update loop, versions, restore and snapshot sentences, and that the README and rationale/design-kit-threat-model.md name their limits, the latter no row without a word here (the words, not whether they are true nor what a session does with them; an installed copy has no rationale/ and prints SKIP), that the slides and design skills ask before an export runs without the browser's sandbox, and that no process it started listens on 127.0.0.1:8123. Without a browser --shot's PNG cases print SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
 set -euo pipefail
 unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR DESIGN_KIT_OPEN DESIGN_KIT_OPENER   # a live session exports the first; the state root would resolve there
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; port=$(( 20000 + RANDOM % 10000 ))
 export XDG_CACHE_HOME="$tmp/.cache"
+. "$here/__tests__/export-lib.sh"
 trap 'cd /; wait; bash "$here/preview.sh" --docroot "$tmp/.cc-artifacts/design-kit" --stop >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 cd "$tmp"; git init -q .
-port8123() { python3 -I -c 'import socket; s = socket.socket(); s.settimeout(1); print("up" if s.connect_ex(("127.0.0.1", 8123)) == 0 else "down"); s.close()'; }
-was8123="$(port8123)"
 mkdir -p src/components
 cat > package.json <<'J'
 {"name":"fx","scripts":{"dev":"vite"},"dependencies":{"react":"^18.3.1","react-dom":"^18.3.1"},"devDependencies":{"vite":"^6.0.0","@vitejs/plugin-react":"^4.3.0"}}
@@ -1434,5 +1433,5 @@ PY
 else echo "SKIP: no rationale/ above this copy — the threat model was not read"
 fi
 
-[ "$(port8123)" = "$was8123" ] || { echo "FAIL: 127.0.0.1:8123 was $was8123 before the harness and is $(port8123) after"; exit 1; }; echo "ok: 127.0.0.1:8123 as it was before"
+[ -z "$(port8123)" ] || { echo "FAIL: a process this harness started listens on 127.0.0.1:8123: $(port8123)"; exit 1; }; echo "ok: no process this harness started listens on 127.0.0.1:8123"
 echo "PASS dk.test.sh"

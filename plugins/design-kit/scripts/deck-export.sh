@@ -1,31 +1,36 @@
 #!/usr/bin/env bash
-# deck-export.sh <deck.html> --pdf|--pptx [--out <file>] — --pdf prints the deck (its print CSS is one 1280x720 page per slide) through page-export.py: at its static content URL under its own policy, in a headless Chromium-family browser with its sandbox on (off as root or with DESIGN_KIT_BROWSER_NO_SANDBOX=1), a throwaway profile and no network; the browser is $DESIGN_KIT_BROWSER if set, else the first found of Chrome / Chromium / Edge / Brave on macOS and Linux paths, else a Playwright-installed chromium. --pptx runs deck-export-pptx.mjs with pptxgenjs from .cc-artifacts/design-kit/.cache/node_modules (at the git root, or under $DESIGN_KIT_DIR), installed ONLY when DESIGN_KIT_PPTX_INSTALL=1, which the command sets after the user consented. Exit 0 written · 2 usage · 3 a tool is missing (stderr says exactly what to install or which consent is needed) · 4 the tool ran and produced nothing usable.
-# Misses: whether the PDF looks right (open it); a deck outside the preview folder exports without the files beside it; page script still runs, and can reach this machine's loopback by navigating itself (then nothing is written). Harness: scripts/__tests__/deck-export.test.sh.
+# deck-export.sh <deck.html> --pdf|--pptx [--out <file>] — --pdf prints the deck (its print CSS is one 1280x720 page per slide) through page-export.py; its header gives the sandbox, network and throwaway rules; the folder it serves is $DESIGN_KIT_DIR, else dk.sh's (.cc-artifacts/design-kit at the project root); the browser is $DESIGN_KIT_BROWSER if set, else the first found of Chrome / Chromium / Edge / Brave on macOS and Linux paths, else a Playwright-installed chromium. --pptx runs deck-export-pptx.mjs with pptxgenjs from .cc-artifacts/design-kit/.cache/node_modules (at the git root, or under $DESIGN_KIT_DIR), installed ONLY when DESIGN_KIT_PPTX_INSTALL=1, which the command sets after the user consented. Exit 0 written · 2 usage · 3 a tool is missing (stderr says exactly what to install or which consent is needed) · 4 the tool ran and produced nothing usable.
+# Misses: whether the PDF looks right (open it); what page-export.py's header names. Harness: scripts/__tests__/deck-export.test.sh.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/deck-export.sh
 set -euo pipefail
 
-usage() {
-  cat <<'EOF'
-# deck-export.sh <deck.html> --pdf|--pptx [--out <file>]
-#
-# WHAT IT DOES. --pdf prints the deck (its print CSS is one 1280x720 page per
-# slide) at its static content URL, in a headless Chromium-family browser that
-# keeps its sandbox (off as root or with DESIGN_KIT_BROWSER_NO_SANDBOX=1) and
-# has no network: $DESIGN_KIT_BROWSER if set,
-# else the first found of Chrome / Chromium / Edge / Brave on macOS and Linux
-# paths, else a Playwright-installed chromium under the user's cache. --pptx
-# runs deck-export-pptx.mjs with pptxgenjs, read from
-# .cc-artifacts/design-kit/.cache/node_modules (at the git root, or under $DESIGN_KIT_DIR),
-# which this script installs ONLY when
-# DESIGN_KIT_PPTX_INSTALL=1 — the command sets that after the user consented.
-#
-# EXIT CODES. 0 written · 2 usage · 3 a tool is missing (stderr says exactly
-# what to install or which consent is needed) · 4 the tool ran and produced
-# nothing usable. Standing: scripts/__tests__/deck-export.test.sh drives the
-# missing-browser path, the consent-gated pptx path, the launch's sandbox and
-# no-network flags, and a real PDF when a browser exists on the machine running
-# the harness. Nothing here proves the PDF looks right — open it.
-EOF
+usage() { sed -n '2,3p' "$0"; }
+
+# Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/state-root.md
+# cc_state_root <cwd> prints the root that holds hook state: the git toplevel above <cwd>, else
+# CLAUDE_PROJECT_DIR when <cwd> is under it, else <cwd>. A <cwd> that no longer exists: no output, status 1.
+# --show-cdup, not --show-toplevel: git resolves a symlinked /tmp there, breaking the caller's path-prefix compares.
+cc_state_root() {
+  [ -n "$1" ] && [ -d "$1" ] || return 1
+  local up pd="${CLAUDE_PROJECT_DIR:-}"; pd="${pd%/}"
+  if up=$(git -C "$1" rev-parse --show-cdup 2>/dev/null); then
+    [ -n "$up" ] || { printf '%s\n' "$1"; return 0; }
+    (CDPATH= cd -- "$1/$up" 2>/dev/null && pwd) && return 0
+  fi
+  if [ -n "$pd" ] && [ -d "$pd" ]; then
+    case "$1/" in "$pd"/*) printf '%s\n' "$pd"; return 0 ;; esac
+  fi
+  printf '%s\n' "$1"
+}
+
+# dk_dir exports dk.sh's DESIGN_KIT_DIR when the caller set none, so an export is served by the folder dk serves
+dk_dir() {
+  if [ -z "${DESIGN_KIT_DIR:-}" ]; then
+    local root; root="$(cc_state_root "$PWD")" || root="$PWD"
+    if [ "$root" = "$PWD" ]; then DESIGN_KIT_DIR=".cc-artifacts/design-kit"; else DESIGN_KIT_DIR="$root/.cc-artifacts/design-kit"; fi
+  fi
+  export DESIGN_KIT_DIR
 }
 
 deck=""; mode=""; out=""
@@ -78,6 +83,7 @@ EOF
       exit 3
     }
     command -v python3 >/dev/null 2>&1 || { echo "deck-export: python3 is required for --pdf (https://www.python.org)" >&2; exit 3; }
+    dk_dir
     python3 -I "$here/page-export.py" --browser "$browser" --kind pdf --out "$out" "$deck" || exit $?
     [ -s "$out" ] && head -c 4 "$out" | grep -q '%PDF' || { echo "deck-export: browser produced no PDF at $out" >&2; exit 4; }
     echo "deck-export: $out"

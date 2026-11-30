@@ -154,13 +154,22 @@ def label(base, theme):
 class Chrome:
     """One headless browser on a DevTools pipe: Chrome reads commands on fd 3 and writes replies on fd 4, each JSON ending in NUL."""
 
+    PREFS = None  # the throwaway profile's Preferences, written before the launch
+
     def __init__(self, exe, deadline, call_s=10.0):
         self.deadline = deadline  # absolute: no read waits past it
         self.call_s = call_s  # what a call that names no timeout waits
         self.stand_in = None  # the answer open_bytes gives each request it pauses
         self.answered = False  # the browser answered a command: a later failure is not a sandbox that never started
+        # The sandbox stays on, as for dk notes --shot: off only as root, where Chrome refuses it, or on DESIGN_KIT_BROWSER_NO_SANDBOX=1.
+        self.sandboxed = not (os.geteuid() == 0 or os.environ.get("DESIGN_KIT_BROWSER_NO_SANDBOX") == "1")
         self.profile = tempfile.mkdtemp(prefix="dk-check-")
+        self.err_path = os.path.join(self.profile, "browser-stderr")
         try:
+            if self.PREFS:
+                os.mkdir(os.path.join(self.profile, "Default"))
+                with open(os.path.join(self.profile, "Default", "Preferences"), "w", encoding="ascii") as fh:
+                    json.dump(self.PREFS, fh)
             cmd_r, self.cmd_w = os.pipe()
             self.out_r, out_w = os.pipe()
 
@@ -169,34 +178,41 @@ class Chrome:
                 os.dup2(a, 3)
                 os.dup2(b, 4)
 
-            # The sandbox stays on, as for dk notes --shot: off only as root, where Chrome refuses it, or on DESIGN_KIT_BROWSER_NO_SANDBOX=1.
             sandbox = []
-            if os.geteuid() == 0 or os.environ.get("DESIGN_KIT_BROWSER_NO_SANDBOX") == "1":
+            if not self.sandboxed:
                 sandbox = ["--no-sandbox"]
                 print("dk check: the browser's sandbox is off (%s)" % ("running as root" if os.geteuid() == 0 else "DESIGN_KIT_BROWSER_NO_SANDBOX=1"),
                       file=sys.stderr)
-            self.proc = subprocess.Popen(
-                [exe, "--headless=new", "--disable-gpu", *sandbox, "--hide-scrollbars", "--no-first-run", "--no-default-browser-check",
-                 "--remote-debugging-pipe", "--user-data-dir=" + self.profile, *NO_NETWORK, "about:blank"],
-                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                preexec_fn=wire, close_fds=False, start_new_session=True)
+            with open(self.err_path, "wb") as err:
+                self.proc = subprocess.Popen(
+                    [exe, "--headless=new", "--disable-gpu", *sandbox, "--hide-scrollbars", "--no-first-run", "--no-default-browser-check",
+                     "--remote-debugging-pipe", "--user-data-dir=" + self.profile, *NO_NETWORK, "about:blank"],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=err,
+                    preexec_fn=wire, close_fds=False, start_new_session=True)
         except BaseException:
             shutil.rmtree(self.profile, ignore_errors=True)
             raise
         os.close(cmd_r)
         os.close(out_w)
-        self.buf, self.seq, self.events, self.kept, self.lost, self.urls = b"", 0, [], {}, {}, {}
+        self.parts, self.held, self.nul = [], 0, -1  # bytes read and not yet parsed, their length, the offset of their first NUL
+        self.seq, self.events, self.kept, self.lost, self.urls = 0, [], {}, {}, {}
 
     def read(self, deadline):
-        while b"\0" not in self.buf:
+        while self.nul < 0:
             left = deadline - time.monotonic()
             if left <= 0 or not select.select([self.out_r], [], [], left)[0]:
                 raise TimeoutError("the %d s limit ran out" % TOTAL_S if time.monotonic() >= self.deadline else "no answer from the browser in time")
             chunk = os.read(self.out_r, 1 << 16)
             if not chunk:
                 raise EOFError("the browser exited")
-            self.buf += chunk
-        raw, self.buf = self.buf.split(b"\0", 1)
+            at = chunk.find(b"\0")
+            if at >= 0:
+                self.nul = self.held + at
+            self.parts.append(chunk)
+            self.held += len(chunk)
+        held = b"".join(self.parts)
+        raw, rest = held[:self.nul], held[self.nul + 1:]
+        self.parts, self.held, self.nul = [rest], len(rest), rest.find(b"\0")
         msg = json.loads(raw)
         if msg.get("method") == "Page.javascriptDialogOpening":
             # alert(), confirm() and prompt() block the page until answered: accept, as a user clicking OK would
@@ -321,16 +337,28 @@ class Chrome:
         self.events = [e for e in self.events if e.get("sessionId") != sid]
         self.urls.pop(sid, None)
 
-    def close(self):
+    def said(self):
+        """The end of what the browser wrote on stderr."""
         try:
-            self.call("Browser.close", timeout=5, last=True)
+            with open(self.err_path, "rb") as fh:
+                fh.seek(max(0, os.fstat(fh.fileno()).st_size - 4096))
+                return fh.read().decode("utf-8", "replace")
+        except OSError:
+            return ""
+
+    def close(self, grace=10):
+        try:
+            self.call("Browser.close", timeout=min(5, grace), last=True)
         except Exception:
             pass
         try:
-            self.proc.wait(timeout=10)
+            self.proc.wait(timeout=grace)
         except subprocess.TimeoutExpired:
             os.killpg(self.proc.pid, signal.SIGKILL)
-            self.proc.wait()
+            try:
+                self.proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                pass
         for fd in (self.cmd_w, self.out_r):
             try:
                 os.close(fd)
