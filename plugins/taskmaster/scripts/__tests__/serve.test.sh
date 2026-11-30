@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Drives skills/visual-decisions/assets/serve.py over real HTTP on free ports with temp docroots: static files, /events, /_versions.json, /_restore and its rejects (and its rename), /_feedback (rows, letters A to F, pass and look, an unread pick repeated: once, also when two arrive behind a held lock, yet stored on the next pass, after another pick or once closed; clamps, a pick without text, lone surrogates, the 2 MiB cap, rejects, the per-page read and its server version, LAN), the Host/Origin guard, the stream cap, the key file (symlink, not UTF-8), 403s and the idle clock.
-# Misses: anything only a browser does (the shell's reload client never runs here); IPv6 peers.
+# Drives skills/visual-decisions/assets/serve.py over real HTTP on free ports with temp docroots: static files, the landing and gallery, dot paths and listings (404), /events, /_versions.json, /_restore and its rejects (and its rename), /_feedback (rows, letters A to F, pass and look, an unread pick repeated: once, also when two arrive behind a held lock, yet stored on the next pass, after another pick or once closed; clamps, a pick without text, lone surrogates, the 2 MiB cap, rejects, the per-page read and its server version, LAN), the isolation: the viewer document and /_viewer.js and /_viewer.css from serve.py's folder, a folder's index.html or index.htm answering the viewer, a page asked under another spelling (404), content URLs signed per start (a wrong, malformed, old or other page's token 404, a relative page 303, the LAN gate passed for its own page only), a missing frame.js (500) or viewer file (404), the 303s of ?static=1 and of Sec-Fetch-Dest iframe and document, the client's injection through serve.py's module, the policies and common headers byte for byte on every kind of answer, /_page, its 403s and its writable, one page rule (control characters, a leading slash) on the viewer route, /_page, /_checks and GET /_feedback (its 404 still naming the server version), sandboxed gallery thumbnails, the Host rule on GET, HEAD, POST and /events, cross-site Fetch Metadata and a foreign Origin, a symlink out, Service-Worker: script, a cid among the last 50 rows and another project's post, the Host/Origin guard, the stream cap, the LAN key's grant page and cookie and the LAN time limit, the key file (symlink, not UTF-8), 403s and the idle clock.
+# Misses: anything only a browser does (the viewer, the frame client and the shell run in viewer.test.sh, shell-controls.test.sh and attack.test.sh); IPv6 peers; a hard link out of the docroot.
+# Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/serve.test.sh
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
-SERVE="$here/../../skills/visual-decisions/assets/serve.py"
+ASSETS="$here/../../skills/visual-decisions/assets"
 pass=0; fail=0
 ok() { pass=$((pass+1)); }
 bad() { echo "FAIL $1: $2"; fail=$((fail+1)); }
@@ -24,6 +25,58 @@ cleanup() {
 trap cleanup EXIT
 
 free_port() { python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()'; }
+export PREVIEW_PORT="$(free_port)"
+
+# serve.py runs from a copy of its folder; frame.js, viewer.js and viewer.css are the plugin's when it has them, else a one-line fixture, so the routing is driven either way.
+A="$T/assets"; mkdir -p "$A"
+cp "$ASSETS/serve.py" "$ASSETS/isolate.py" "$A/"
+for f in frame.js viewer.js viewer.css; do
+  if [ -f "$ASSETS/$f" ]; then cp "$ASSETS/$f" "$A/"; else printf '/* serve.test.sh fixture %s */\n' "$f" > "$A/$f"; fi
+done
+SERVE="$A/serve.py"
+
+# tally <label> <exit code> <output>: prints a python block's lines; each "ok: " line passes, each "FAIL " line fails, and a block that stopped early fails once more.
+tally() {
+  printf '%s\n' "$3"
+  pass=$((pass + $(printf '%s\n' "$3" | grep -c '^ok: ')))
+  fail=$((fail + $(printf '%s\n' "$3" | grep -c '^FAIL ')))
+  [ "$2" = 0 ] || bad "$1" "the block stopped with exit $2: $(printf '%s\n' "$3" | tail -n 1)"
+}
+cat > "$T/iso.py" <<'PY'
+"""What the isolation blocks of serve.test.sh share: one request per connection, a claim printed as ok or FAIL, a file of serve.py's folder loaded as a module."""
+import http.client
+import importlib.util
+from pathlib import Path
+
+
+def eq(name, got, want):
+    print("ok: " + name if got == want else "FAIL %s: got %r, want %r" % (name, got, want))
+
+
+def req(port, method, path, headers=None, body=None, host=None):
+    """(status, headers, body bytes) of one request to 127.0.0.1:port; host None sends 127.0.0.1:<port>, "" sends no Host at all."""
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    conn.putrequest(method, path, skip_host=host is not None, skip_accept_encoding=True)
+    if host:
+        conn.putheader("Host", host)
+    for name, value in (headers or {}).items():
+        conn.putheader(name, value)
+    if body is not None:
+        conn.putheader("Content-Length", str(len(body)))
+    conn.endheaders(body)
+    resp = conn.getresponse()
+    data = resp.read()
+    conn.close()
+    return resp.status, resp.msg, data
+
+
+def module(assets, name):
+    """assets/<name>.py as a fresh module: a second load of isolate.py signs as another server start would."""
+    spec = importlib.util.spec_from_file_location("tm_" + name, str(Path(assets) / (name + ".py")))
+    loaded = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(loaded)
+    return loaded
+PY
 
 # start <docroot> <port> [serve.py args...]: sets $srv; ready once serve.py prints its Serving line.
 start() {
@@ -70,6 +123,11 @@ mkdir -p "$D/.hidden" "$D/withindex"
 for f in .env .preview.pid .preview.url .preview.key .preview.log sub/.secret.txt .hidden/page.html; do printf 'SECRET\n' > "$D/$f"; done
 printf '<!doctype html><p>SECRET</p>\n' > "$D/.private.html"
 printf '<!doctype html><p>DIR-INDEX</p>\n' > "$D/withindex/index.html"
+mkdir -p "$D/iso" "$D/htmdir"
+printf '<!doctype html><!-- <head> --><html lang="en"><head><title>Headed</title></head><body><p>HEADED</p></body></html>\n' > "$D/iso/headed.html"
+printf '<!doctype html><p>ODD</p>\n' > "$D/iso/odd&\"name<>.html"
+printf '<!doctype html><p>HTM-INDEX</p>\n' > "$D/htmdir/index.htm"
+printf 'DOCROOT-VIEWER\n' > "$D/_viewer.js"; printf 'DOCROOT-VIEWER\n' > "$D/_viewer.css"
 
 port="$(free_port)"; base="http://127.0.0.1:$port"
 if ! start "$D" "$port"; then
@@ -78,8 +136,8 @@ if ! start "$D" "$port"; then
 fi
 
 # ---- static, landing, gallery --------------------------------------------------
-expect "static page" 200 "$base/current.html"
-grep -q LIVE "$T/resp" && ok || bad "static body" "current.html body not served"
+expect "static page" 200 -L "$base/current.html?static=1"
+grep -q LIVE "$T/resp" && ok || bad "static body" "current.html body not served at its static content URL"
 expect "static asset in a subfolder" 200 "$base/sub/asset.txt"
 grep -q "hello asset" "$T/resp" && ok || bad "asset body" "sub/asset.txt body not served"
 expect "synthesized landing" 200 "$base/"
@@ -96,7 +154,413 @@ done
 got="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -I "$base/.env")"
 [ "$got" = 404 ] && ok || bad "HEAD /.env" "want 404, got $got"
 expect "folder with its own index.html" 200 "$base/withindex/"
-grep -q DIR-INDEX "$T/resp" && ok || bad "folder index body" "withindex/index.html not served"
+grep -qF 'data-page="withindex/index.html"' "$T/resp" && ok || bad "folder index viewer" "withindex/ did not answer the viewer for withindex/index.html"
+grep -q DIR-INDEX "$T/resp" && bad "folder index raw" "withindex/index.html was served raw at its folder URL" || ok
+expect "folder index at its static content URL" 200 -L "$base/withindex/?static=1"
+grep -q DIR-INDEX "$T/resp" && ok || bad "folder index body" "withindex/index.html not served at its static content URL"
+
+# ---- isolation: page URLs, the viewer's files, signed content URLs ----------------
+BA="$T/bare"; BR="$T/bare-root"; mkdir -p "$BA" "$BR/gallery"
+cp "$ASSETS/serve.py" "$ASSETS/isolate.py" "$BA/"
+printf '<!doctype html><p>ROOT-INDEX</p>\n' > "$BR/index.html"; printf '<!doctype html><p>GALLERY-INDEX</p>\n' > "$BR/gallery/index.htm"
+bare_port="$(free_port)"
+SERVE="$BA/serve.py"; start "$BR" "$bare_port" || bad "bare server" "serve.py with no frame.js or viewer files beside it did not start: $(cat "$T/log.$bare_port")"; SERVE="$A/serve.py"
+out="$(python3 -I - "$T" "$A" "$port" "$D" "$bare_port" <<'PY' 2>&1
+import base64, html, re, sys
+from urllib.parse import quote
+sys.path.insert(0, sys.argv[1])
+from iso import eq, req, module
+assets, port, root, bare = sys.argv[2], int(sys.argv[3]), sys.argv[4], int(sys.argv[5])
+iso = module(assets, "isolate")  # its own secret: what it signs is another server start's
+client = open(assets + "/frame.js", "rb").read()
+TAG = b"<script data-taskmaster-frame>" + client + b"</script>"
+HOST = "127.0.0.1:%d" % port
+SEG = r"/_c/[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]+"
+FRAMED = ("sandbox allow-scripts allow-forms allow-modals allow-downloads; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; "
+          "style-src 'unsafe-inline' data: blob:; img-src data: blob:; font-src data: blob:; media-src data: blob:; connect-src data: blob:; "
+          "worker-src blob:; frame-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'")
+
+
+def viewer(page):
+    e = html.escape(page)
+    return ('<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>%s</title>'
+            '<link rel=stylesheet href="/_viewer.css"><script src="/_viewer.js" defer></script></head><body data-page="%s"></body></html>' % (e, e)).encode()
+
+
+def body_of(path, headers=None, port=port):
+    s, _, b = req(port, "GET", path, headers)
+    return s, b
+
+
+s, h, b = req(port, "GET", "/current.html")
+eq("a page URL answers the viewer document, naming the page and nothing else", (s, h["Content-Type"], b), (200, "text/html; charset=utf-8", viewer("current.html")))
+eq("the viewer document carries the viewer policy", h["Content-Security-Policy"],
+   "default-src 'none'; script-src http://%s/_viewer.js; style-src http://%s/_viewer.css; connect-src 'self'; img-src data:; frame-src 'self'; "
+   "base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; worker-src 'none'" % (HOST, HOST))
+odd = 'iso/odd&"name<>.html'
+eq("a page name is escaped in the viewer's title and data-page", body_of("/" + quote(odd)), (200, viewer(odd)))
+s, h, _ = req(port, "HEAD", "/current.html")
+eq("HEAD of a page URL answers the viewer's headers", (s, h["Content-Length"]), (200, str(len(viewer("current.html")))))
+for route, name, ctype in (("/_viewer.js", "viewer.js", "text/javascript; charset=utf-8"), ("/_viewer.css", "viewer.css", "text/css; charset=utf-8")):
+    s, h, b = req(port, "GET", route)
+    eq("%s comes from serve.py's folder, never the docroot" % route, (s, h["Content-Type"], b), (200, ctype, open(assets + "/" + name, "rb").read()))
+eq("a folder whose index is index.htm answers the viewer for it", body_of("/htmdir/"), (200, viewer("htmdir/index.htm")))
+eq("a folder with no index is 404", body_of("/sub/")[0], 404)
+s, b = body_of("/withindex%2f/")
+eq("a folder's index is never served raw through an encoded slash", (s, b"DIR-INDEX" in b), (404, False))
+s, b = body_of("/iso//headed.html")
+eq("a page asked under another spelling, a doubled slash inside its path, is never served raw", (s, b"HEADED" in b), (404, False))
+eq("a page that is not there is 404", body_of("/nope.html")[0], 404)
+
+s, h, _ = req(port, "GET", "/current.html?static=1&_outline=a&palette=Warm%20Ocean&key=k")
+static = h.get("Location") or ""
+eq("?static=1 from this machine is sent to the static content URL, the query kept but the key",
+   (s, bool(re.fullmatch(SEG + r"\.s/current\.html\?static=1&_outline=a&palette=Warm%20Ocean", static))), (303, True))
+s, h, _ = req(port, "GET", "/current.html?static=1", {"Sec-Fetch-Site": "none"})
+eq("?static=1 opened by hand (Sec-Fetch-Site none) is sent there too", (s, (h.get("Location") or "").split("?")[0]), (303, static.split("?")[0]))
+eq("?static=1 asked by another site answers the viewer", body_of("/current.html?static=1", {"Sec-Fetch-Site": "cross-site"}), (200, viewer("current.html")))
+raw = open(root + "/current.html", "rb").read()
+s, h, b = req(port, "GET", static.split("?")[0])
+eq("a static segment serves its page with the client, under the static policy",
+   (s, h["Content-Type"], h["Content-Security-Policy"], b), (200, "text/html; charset=utf-8", FRAMED, iso.inject(raw, client)))
+s, h, _ = req(port, "GET", "/iso/headed.html?x=1&static=1&key=k", {"Sec-Fetch-Dest": "iframe", "Sec-Fetch-Site": "cross-site"})
+framed = (h.get("Location") or "").split("?")[0]
+eq("a page URL a frame asks for is sent to its framed content URL, the query kept but key and static",
+   (s, bool(re.fullmatch(SEG + r"/iso/headed\.html\?x=1", h.get("Location") or ""))), (303, True))
+headed = open(root + "/iso/headed.html", "rb").read()
+at = headed.index(b'<html lang="en"><head>') + len(b'<html lang="en"><head>')
+s, h, b = req(port, "GET", framed, {"Sec-Fetch-Dest": "iframe"})
+eq("a framed segment serves its page with the client after the first real head tag, under the framed policy",
+   (s, h["Content-Security-Policy"], b), (200, FRAMED + "; frame-ancestors http://" + HOST, headed[:at] + TAG + headed[at:]))
+s, h, _ = req(port, "GET", framed + "?x=1&key=k", {"Sec-Fetch-Dest": "document"})
+eq("a framed segment opened as a document is sent to its page URL, the query kept but the key", (s, h.get("Location")), (303, "/iso/headed.html?x=1"))
+fseg, sseg = framed.split("/")[2], static.split("/")[2]
+s, h, _ = req(port, "GET", "/_c/%s/current.html" % fseg, {"Sec-Fetch-Dest": "iframe"})  # what ../current.html resolves to from iso/headed.html
+loc = h.get("Location") or ""
+s2, b2 = body_of(loc, {"Sec-Fetch-Dest": "iframe"}) if loc.startswith("/_c/") else (0, b"")
+eq("under a valid segment another page's path is sent to that page's framed content URL",
+   (s, bool(re.fullmatch(SEG + r"/current\.html", loc)), s2, b"LIVE" in b2), (303, True, 200, True))
+s, h, _ = req(port, "GET", "/_c/%s/iso/headed.html?y=2" % sseg)
+eq("a static segment sends another page's path to that page's static content URL",
+   (s, bool(re.fullmatch(SEG + r"\.s/iso/headed\.html\?y=2", h.get("Location") or ""))), (303, True))
+eq("under a valid segment a path that is no page is 404",
+   [p for p in ("sub/asset.txt", "nope.html", "withindex/", "", "_viewer.js") if body_of("/_c/%s/%s" % (fseg, p), {"Sec-Fetch-Dest": "iframe"})[0] != 404], [])
+tok, name = fseg.split(".")
+forged = {
+    "a wrong token": tok[:-1] + ("A" if tok[-1] != "A" else "B") + "." + name,
+    "a malformed segment": tok,
+    "a token signed for another page": tok + "." + base64.urlsafe_b64encode(b"current.html").rstrip(b"=").decode(),
+    "a segment of another server start": iso.segment("iso/headed.html", "f"),
+}
+eq("a wrong token, a malformed segment, another page's segment and one from another server start are 404",
+   [k for k, seg in forged.items() if body_of("/_c/%s/iso/headed.html" % seg, {"Sec-Fetch-Dest": "iframe"})[0] != 404], [])
+
+s, h, _ = req(bare, "GET", "/index.html?static=1")
+s2, b2 = body_of((h.get("Location") or "/").split("?")[0], port=bare)
+eq("without frame.js beside serve.py a content URL answers 500 and none of the page", (s, s2, b"frame client missing" in b2, b"ROOT-INDEX" in b2), (303, 500, True, False))
+eq("without viewer.js and viewer.css beside serve.py their routes are 404", [body_of(r, port=bare)[0] for r in ("/_viewer.js", "/_viewer.css")], [404, 404])
+eq("/ with an index.html answers the viewer for it", body_of("/", port=bare), (200, viewer("index.html")))
+eq("/gallery/ with an index.htm answers the viewer for it", body_of("/gallery/", port=bare), (200, viewer("gallery/index.htm")))
+PY
+)"; rc=$?; tally "isolation: routing" "$rc" "$out"
+
+# ---- isolation: /_page and the gallery's thumbnails --------------------------------
+out="$(python3 -I - "$T" "$A" "$port" "$D" <<'PY' 2>&1
+import hashlib, json, os, re, sys
+from urllib.parse import quote
+sys.path.insert(0, sys.argv[1])
+from iso import eq, req, module
+assets, port, root = sys.argv[2], int(sys.argv[3]), sys.argv[4]
+serve = module(assets, "serve")
+SEG = r"/_c/[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]+"
+big = "data:image/png;base64," + "A" * (8192 - 22)
+fixtures = {
+    "iso/iconic.html": '<!doctype html><html><head><title>  Two\n  words </title><link rel="shortcut icon" href="data:image/png;base64,AAAA"></head><body><p>ICONIC</p></body></html>',
+    "iso/remote-icon.html": '<link rel="icon" href="/favicon.png"><link rel="icon" href="data:,b"><p>R</p>',
+    "iso/big-icon.html": '<link rel="icon" href="%sA"><p>B</p>' % big,
+    "iso/edge-icon.html": '<link rel="icon" href="%s"><p>E</p>' % big,
+    "iso/long.html": "<title>%s</title><p>L</p>" % ("x" * 300),
+    "iso/ctl\x01.html": "<p>CONTROL</p>",
+    "iso/ctl\x85.html": "<p>CONTROL</p>",
+}
+for name, text in fixtures.items():
+    with open(os.path.join(root, name), "w", encoding="utf-8") as fh:
+        fh.write(text)
+
+
+def info(page, headers=None, query=None, host=None):
+    path = "/_page?page=" + quote(page, safe="") + ("" if query is None else "&query=" + quote(query, safe=""))
+    s, _, b = req(port, "GET", path, headers, host=host)
+    try:
+        return s, json.loads(b)
+    except ValueError:
+        return s, {"unreadable": b[:200]}
+
+
+s, d = info("iso/iconic.html", query="x=1&key=k&static=1&palette=Warm%20Ocean")
+eq("/_page answers exactly page, title, icon, src, version, local, writable and project",
+   (s, sorted(d)), (200, sorted(["page", "title", "icon", "src", "version", "local", "writable", "project"])))
+eq("/_page names the page, its title collapsed, its data: icon, the server version, the loopback address, writable here and the project",
+   (d.get("page"), d.get("title"), d.get("icon"), d.get("version"), d.get("local"), d.get("writable"), d.get("project")),
+   ("iso/iconic.html", "Two words", "data:image/png;base64,AAAA", serve.SERVER_VERSION, "http://127.0.0.1:%d/iso/iconic.html" % port, True,
+    hashlib.sha256(os.path.realpath(root).encode("utf-8")).hexdigest()[:12]))
+src = d.get("src") or ""
+eq("/_page's src is the page's framed content URL with the viewer's query, but key and static",
+   bool(re.fullmatch(SEG + r"/iso/iconic\.html\?x=1&palette=Warm%20Ocean", src)), True)
+s, h, b = req(port, "GET", src or "/_c/x/y.html", {"Sec-Fetch-Dest": "iframe"})
+eq("the src /_page gives serves that page in a frame", (s, b"<p>ICONIC</p>" in b, b"<script data-taskmaster-frame>" in b), (200, True, True))
+eq("/_page with no viewer query gives a src with none", bool(re.fullmatch(SEG + r"/iso/iconic\.html", info("iso/iconic.html")[1].get("src", ""))), True)
+eq("a page with no title is named by its path; a title is cut at 200 characters",
+   {p: info(p)[1].get("title") for p in ("2026-01-01-a.html", "iso/remote-icon.html", "iso/long.html", "current.html")},
+   {"2026-01-01-a.html": "2026-01-01-a.html", "iso/remote-icon.html": "iso/remote-icon.html", "iso/long.html": "x" * 200, "current.html": "live"})
+s, d = info('iso/odd&"name<>.html')
+eq("/_page names a page as asked and percent-encodes it in the loopback address",
+   (s, d.get("page"), d.get("local")), (200, 'iso/odd&"name<>.html', "http://127.0.0.1:%d/iso/odd%%26%%22name%%3C%%3E.html" % port))
+eq("the icon is null unless the first icon link is a data: URL of at most 8192 characters",
+   {p: info(p)[1].get("icon", "missing") for p in ("iso/remote-icon.html", "iso/big-icon.html", "iso/edge-icon.html", "current.html")},
+   {"iso/remote-icon.html": None, "iso/big-icon.html": None, "iso/edge-icon.html": big, "current.html": None})
+eq("/_page answers a same-origin request or one with no Sec-Fetch-Site, and 403 to none, same-site and cross-site",
+   {str(site): info("current.html", {} if site is None else {"Sec-Fetch-Site": site})[0] for site in (None, "same-origin", "none", "same-site", "cross-site")},
+   {"None": 200, "same-origin": 200, "none": 403, "same-site": 403, "cross-site": 403})
+NOT_PAGES = ("nope.html", "sub/asset.txt", ".private.html", "", "/current.html", "withindex/", "../current.html", "iso")
+eq("/_page is 404 for a name that is not a page", [p for p in NOT_PAGES if info(p)[0] != 404], [])
+local_hosts = {"a LAN address": "192.168.1.5:%d" % port, "a loopback alias": "127.0.0.2:%d" % port, "localhost": "localhost:%d" % port}
+eq("/_page tells this machine it may send only under a local Host, as the POST routes take one",
+   {k: info("current.html", host=h)[1].get("writable") for k, h in local_hosts.items()}, {"a LAN address": False, "a loopback alias": False, "localhost": True})
+controls = ("iso/ctl\x01.html", "iso/ctl\x85.html")
+eq("a page name holding a control character is 404 to the viewer route, /_page and /_checks alike",
+   {p: (req(port, "GET", "/" + quote(p))[0], info(p)[0], req(port, "GET", "/_checks?page=" + quote(p, safe=""))[0]) for p in controls},
+   {p: (404, 404, 404) for p in controls})
+eq("a page asked with a leading slash answers alike on /_page and /_checks: no such page",
+   (info("/current.html")[0], req(port, "GET", "/_checks?page=" + quote("/current.html", safe=""))[0]), (404, 404))
+
+
+def rows_of(page):
+    s, _, b = req(port, "GET", "/_feedback?page=" + quote(page, safe=""))
+    return s, json.loads(b).get("server")
+eq("GET /_feedback names its page by the rule of /_page and /_checks: 404 for a name that is not a page, the server version still in its body (review fix N8)",
+   {p: rows_of(p) for p in ("current.html",) + NOT_PAGES + controls}, dict([("current.html", (200, serve.SERVER_VERSION))] + [(p, (404, serve.SERVER_VERSION)) for p in NOT_PAGES + controls]))
+s, _, b = req(port, "GET", "/gallery/")
+text = b.decode("utf-8", "replace")
+thumb = re.search(r'<iframe sandbox="allow-scripts" src="(' + SEG + r'/gallery/2026-01-01-one\.html)"', text)
+eq("gallery thumbnails are sandboxed frames of the page's framed content URL, and the card links stay page URLs",
+   (s, bool(thumb), 'href="/gallery/2026-01-01-one.html"' in text, '<iframe src="/gallery/' in text), (200, True, True, False))
+s2, _, b2 = req(port, "GET", thumb.group(1) if thumb else "/_c/x/y.html", {"Sec-Fetch-Dest": "iframe"})
+eq("a gallery thumbnail's src serves its page", (s2, b"GALLERY-ONE" in b2), (200, True))
+PY
+)"; rc=$?; tally "isolation: /_page" "$rc" "$out"
+
+# ---- isolation: headers, Host, service workers, Fetch Metadata, Origin, containment ----
+G="$T/guard"; GO="$T/outside"; mkdir -p "$G/sub" "$G/gallery" "$GO"
+printf '<!doctype html><p>LIVE-G</p>\n' > "$G/current.html"; printf '<!doctype html><p>PASS-G</p>\n' > "$G/2026-01-01-g.html"
+printf '<!doctype html><p>SWAP</p>\n' > "$G/swap.html"; printf 'asset\n' > "$G/sub/asset.txt"; printf '<!doctype html><p>ONE</p>\n' > "$G/gallery/one.html"
+printf '<!doctype html><p>SECRET-OUT</p>\n' > "$GO/secret.html"; printf 'SECRET-OUT\n' > "$GO/secret.txt"
+ln -s "$GO/secret.html" "$G/out.html"; ln -s "$GO/secret.txt" "$G/sub/out.txt"; ln -s "$GO/secret.html" "$G/gallery/out.html"
+ln -s "$GO/secret.html" "$G/2026-01-03-out.html"; ln -s current.html "$G/in.html"
+guard_port="$(free_port)"
+if start "$G" "$guard_port"; then
+  out="$(python3 -I - "$T" "$guard_port" "$G" "$GO" <<'PY' 2>&1
+import os, sys
+sys.path.insert(0, sys.argv[1])
+from iso import eq, req
+port, root, outside = int(sys.argv[2]), sys.argv[3], sys.argv[4]
+HOST = "127.0.0.1:%d" % port
+OTHER = "http://127.0.0.1:%d" % (port + 1 if port < 65535 else port - 1)
+COMMON = [("X-Content-Type-Options", "nosniff"), ("Referrer-Policy", "no-referrer"), ("X-DNS-Prefetch-Control", "off")]
+NAMES = [n for n, _ in COMMON] + ["Cross-Origin-Resource-Policy", "Cross-Origin-Opener-Policy", "Content-Security-Policy"]
+FRAMED = ("sandbox allow-scripts allow-forms allow-modals allow-downloads; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; "
+          "style-src 'unsafe-inline' data: blob:; img-src data: blob:; font-src data: blob:; media-src data: blob:; connect-src data: blob:; "
+          "worker-src blob:; frame-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'")
+VIEWER = ("default-src 'none'; script-src http://%s/_viewer.js; style-src http://%s/_viewer.css; connect-src 'self'; img-src data:; frame-src 'self'; "
+          "base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; worker-src 'none'" % (HOST, HOST))
+SERVER_PAGE = ("default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-src http://%s/_c/; base-uri 'none'; form-action 'none'; "
+               "frame-ancestors 'none'" % HOST)
+FILE = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:"
+
+
+def heads(method, path, headers=None, host=None):
+    s, h, _ = req(port, method, path, headers, host=host)
+    return s, {n: h.get_all(n) for n in NAMES}
+
+
+def want(status, corp=True, coop=False, csp=None):
+    w = {n: [v] for n, v in COMMON}
+    w.update({"Cross-Origin-Resource-Policy": ["same-origin"] if corp else None, "Cross-Origin-Opener-Policy": ["same-origin"] if coop else None,
+              "Content-Security-Policy": [csp] if csp else None})
+    return status, w
+
+
+def location(path, headers=None):
+    return (req(port, "GET", path, headers)[1].get("Location") or "").split("?")[0]
+
+
+static = location("/current.html?static=1")
+framed = location("/current.html", {"Sec-Fetch-Dest": "iframe"})
+swap = location("/swap.html", {"Sec-Fetch-Dest": "iframe"})
+answers = {
+    "the viewer": (heads("GET", "/current.html"), want(200, coop=True, csp=VIEWER)),
+    "the landing": (heads("GET", "/"), want(200, coop=True, csp=SERVER_PAGE)),
+    "the gallery": (heads("GET", "/gallery/"), want(200, coop=True, csp=SERVER_PAGE)),
+    "a framed content answer": (heads("GET", framed, {"Sec-Fetch-Dest": "iframe"}), want(200, corp=False, csp=FRAMED + "; frame-ancestors http://" + HOST)),
+    "a static content answer": (heads("GET", static), want(200, corp=False, csp=FRAMED)),
+    "another docroot file": (heads("GET", "/sub/asset.txt"), want(200, csp=FILE)),
+    "/_viewer.js": (heads("GET", "/_viewer.js"), want(200)),
+    "/_page": (heads("GET", "/_page?page=current.html"), want(200)),
+    "/_feedback": (heads("GET", "/_feedback?page=current.html"), want(200)),
+    "a 303 to a content URL": (heads("GET", "/current.html?static=1"), want(303)),
+    "a 404 under /_c/": (heads("GET", "/_c/x/current.html"), want(404, corp=False)),
+    "a refused Host": (heads("GET", "/current.html", host="evil.example"), want(403)),
+}
+eq("every answer carries nosniff, no-referrer and no DNS prefetch once, CORP outside /_c/, COOP on the viewer, landing and gallery, and each its own policy",
+   {k: got for k, (got, w) in answers.items() if got != w}, {})
+
+methods = [("GET", "/current.html"), ("HEAD", "/current.html"), ("GET", framed), ("GET", "/_viewer.js"), ("GET", "/sub/asset.txt"), ("GET", "/"),
+           ("GET", "/_page?page=current.html"), ("GET", "/events"), ("POST", "/_feedback")]
+refused = []
+for host in ("evil.example", "localhost.evil.example", "evil.example:%d" % port, "mybox.local:%d" % port, ""):
+    for method, path in methods:
+        post = method == "POST"
+        s, h, b = req(port, method, path, {"X-Preview-Feedback": "1", "Content-Type": "application/json"} if post else {},
+                      b'{"page":"guard.html","kind":"pick","variant":"A"}' if post else None, host=host)
+        if s != 403 or (method != "HEAD" and b"localhost or an IP address" not in b):
+            refused.append((host, method, path, s))
+eq("a Host that is not localhost or an IP literal, or none, is 403 on GET, HEAD, POST and /events", refused, [])
+eq("localhost, 127.0.0.1, [::1] and any IP literal pass the Host check",
+   [(h, s) for h, s in ((h, req(port, "GET", "/current.html", host=h)[0]) for h in ("localhost:%d" % port, HOST, "[::1]:%d" % port, "192.168.1.5:%d" % port, "LOCALHOST")) if s != 200], [])
+eq("a request a service worker's script makes is 404",
+   [(p, s) for p, s in ((p, req(port, "GET", p, {"Service-Worker": "script"})[0]) for p in ("/current.html", framed, "/_viewer.js", "/sub/asset.txt")) if s != 404], [])
+metadata = {}
+for route in ("/_feedback?page=current.html", "/_checks?page=current.html", "/_versions.json"):
+    for site in (None, "same-origin", "none", "same-site", "cross-site"):
+        metadata[route + " " + str(site)] = (req(port, "GET", route, {} if site is None else {"Sec-Fetch-Site": site})[0], 403 if site in ("same-site", "cross-site") else 200)
+eq("/_feedback, /_checks and /_versions.json are 403 to a same-site or cross-site Sec-Fetch-Site and answer the rest",
+   {k: v for k, v in metadata.items() if v[0] != v[1]}, {})
+
+
+def post(route, body, origin=None):
+    headers = {"Content-Type": "application/json", "X-Preview-Feedback" if route == "/_feedback" else "X-Preview-Restore": "1"}
+    if origin is not None:
+        headers["Origin"] = origin
+    return req(port, "POST", route, headers, body.encode())[0]
+
+
+pick, restore = '{"page":"guard.html","kind":"pick","variant":"A"}', '{"name":"2026-01-01-g.html"}'
+eq("a POST whose Origin is not http:// and its own Host is 403; its own Origin, or none, is taken",
+   {"own": post("/_feedback", pick, "http://" + HOST), "none": post("/_feedback", pick),
+    "localhost for 127.0.0.1": post("/_feedback", pick, "http://localhost:%d" % port), "another port of this machine": post("/_feedback", pick, OTHER),
+    "null": post("/_feedback", pick, "null"), "restore, another port": post("/_restore", restore, OTHER), "restore, own": post("/_restore", restore, "http://" + HOST)},
+   {"own": 200, "none": 200, "localhost for 127.0.0.1": 403, "another port of this machine": 403, "null": 403, "restore, another port": 403, "restore, own": 200})
+
+os.remove(os.path.join(root, "swap.html"))
+os.symlink(os.path.join(outside, "secret.html"), os.path.join(root, "swap.html"))
+leaks = {
+    "a page": req(port, "GET", "/out.html")[0],
+    "a page asked with ?static=1": req(port, "GET", "/out.html?static=1")[0],
+    "its /_page": req(port, "GET", "/_page?page=out.html")[0],
+    "a content URL whose page became a link out": req(port, "GET", swap, {"Sec-Fetch-Dest": "iframe"})[0],
+    "a file": req(port, "GET", "/sub/out.txt")[0],
+    "a restore source": post("/_restore", '{"name":"2026-01-03-out.html"}'),
+}
+gallery = req(port, "GET", "/gallery/")[2]
+eq("a symlink out of the docroot is 404 as a page, a content URL, a file and a restore source, and no gallery entry",
+   (leaks, b"out.html" in gallery, b"SECRET-OUT" in open(os.path.join(root, "current.html"), "rb").read()), ({k: 404 for k in leaks}, False, False))
+eq("a symlink that stays inside the docroot is still a page", req(port, "GET", "/in.html")[0], 200)
+PY
+)"; rc=$?; tally "isolation: guards" "$rc" "$out"
+else bad "guard server" "did not start: $(cat "$T/log.$guard_port")"; fi
+
+# ---- isolation: one send stored once (cid), another project's post refused, version 3 ----
+CD="$T/cid"; mkdir -p "$CD"
+printf '<!doctype html><p>LIVE-C</p>\n' > "$CD/current.html"; printf '<!doctype html><p>PASS-R</p>\n' > "$CD/2026-01-01-r.html"
+cid_port="$(free_port)"
+if start "$CD" "$cid_port"; then
+  out="$(python3 -I - "$T" "$cid_port" "$CD" <<'PY' 2>&1
+import hashlib, json, os, sys
+sys.path.insert(0, sys.argv[1])
+from iso import eq, req
+port, root = int(sys.argv[2]), sys.argv[3]
+FB = os.path.join(root, ".feedback.jsonl")
+PROJECT = hashlib.sha256(os.path.realpath(root).encode("utf-8")).hexdigest()[:12]
+OTHER = (409, {"recorded": False, "error": "this post belongs to another project's preview"})
+
+
+def rows():
+    try:
+        with open(FB, encoding="utf-8") as fh:
+            return [json.loads(l) for l in fh if l.strip()]
+    except OSError:
+        return []
+
+
+def post(route, body):
+    headers = {"Content-Type": "application/json", "X-Preview-Feedback" if route == "/_feedback" else "X-Preview-Restore": "1"}
+    s, _, b = req(port, "POST", route, headers, body if isinstance(body, bytes) else json.dumps(body).encode())
+    try:
+        return s, json.loads(b)
+    except ValueError:
+        return s, {"unreadable": b[:200]}
+
+
+def note(text, **more):
+    body = {"page": "cid.html", "kind": "note", "variant": "A", "text": text}
+    body.update(more)
+    return body
+
+
+def pad(count):
+    with open(FB, "a", encoding="utf-8") as fh:
+        for i in range(count):
+            fh.write(json.dumps({"id": "pad%02d" % i, "page": "pad.html", "kind": "note", "text": "p", "cid": None, "status": "dismissed"}) + "\n")
+
+
+C = "0123456789abcdef"
+s1, d1 = post("/_feedback", note("first", cid=C))
+n = len(rows())
+s2, d2 = post("/_feedback", note("first, sent again", cid=C))
+eq("a resend with a cid among the newest 50 rows answers that row's id and writes nothing",
+   (s1, s2, d2, len(rows()) == n, rows()[-1].get("cid")), (200, 200, {"recorded": True, "id": d1.get("id")}, True, C))
+P = "fedcba9876543210"
+s1, d1 = post("/_feedback", {"page": "cid.html", "kind": "pick", "variant": "B", "pass": 1, "cid": P})
+post("/_feedback", note("between"))
+s2, d2 = post("/_feedback", {"page": "cid.html", "kind": "pick", "variant": "C", "pass": 1, "cid": P})
+eq("a pick's resend is answered with the stored pick's id, whatever its body now says",
+   (s2, d2.get("id"), [r["variant"] for r in rows() if r.get("kind") == "pick"]), (200, d1.get("id"), ["B"]))
+W = "a" * 16
+s, d = post("/_feedback", note("window", cid=W))
+first = d.get("id")
+pad(49)
+fiftieth = post("/_feedback", note("window, 50 rows on", cid=W))
+pad(1)
+n = len(rows())
+s, d = post("/_feedback", note("window, 51 rows on", cid=W))
+eq("a cid 50 rows back is answered; 51 rows back it is stored again",
+   (fiftieth, s, d.get("id") != first, len(rows()), rows()[-1].get("cid")), ((200, {"recorded": True, "id": first}), 200, True, n + 1, W))
+stored = []
+for i, c in enumerate(["ABCDEF0123456789", "0123", "0123456789abcdef0", 1234567890123456, None, "0123456789abcdeg", " 0123456789abcdef"]):
+    post("/_feedback", note("bad %d" % i, cid=c))
+    stored.append(rows()[-1].get("cid", "no cid key"))
+post("/_feedback", note("no cid"))
+stored.append(rows()[-1].get("cid", "no cid key"))
+eq("a cid that is not 16 lowercase hex digits, or none, is stored as null", stored, [None] * 8)
+n = len(rows())
+others = [post("/_feedback", note("other", project=p)) for p in ("000000000000", None, PROJECT.upper(), "")]
+eq("a post naming another project answers 409 and writes nothing", (others, len(rows()) == n), ([OTHER] * 4, True))
+s, d = post("/_feedback", note("mine", project=PROJECT))
+eq("a post naming this project, or none, is taken", (s, d.get("recorded"), post("/_feedback", note("no project"))[0]), (200, True, 200))
+cur = os.path.join(root, "current.html")
+before = open(cur, encoding="utf-8").read()
+other = post("/_restore", {"name": "2026-01-01-r.html", "project": "000000000000"})
+untouched = open(cur, encoding="utf-8").read() == before
+mine = post("/_restore", {"name": "2026-01-01-r.html", "project": PROJECT})
+eq("a restore naming another project answers 409 and copies nothing; this project's is copied",
+   (other, untouched, mine[0], "PASS-R" in open(cur, encoding="utf-8").read()), (OTHER, True, 200, True))
+eq("a restore body that is not a JSON object with a name is 400, never a dropped connection",
+   [post("/_restore", b)[0] for b in (b"[1]", b'"name"', b"7", b"[" * 3000, b"{}")], [400] * 5)
+s, _, b = req(port, "GET", "/_feedback?page=")
+eq("the server reports version 3, in the 404 of the read with no page that preview.sh makes", (s, json.loads(b).get("server")), (404, 3))
+PY
+)"; rc=$?; tally "isolation: cid and project" "$rc" "$out"
+else bad "cid server" "did not start: $(cat "$T/log.$cid_port")"; fi
 
 # ---- /_versions.json -----------------------------------------------------------
 expect "versions route" 200 "$base/_versions.json"
@@ -163,7 +627,7 @@ import json, re, sys
 rows = [json.loads(l) for l in open(sys.argv[1])]
 assert len(rows) == 1, rows
 r = rows[0]
-assert set(r) == {"id", "ts", "page", "kind", "variant", "pass", "switchers", "anchor", "text", "context", "status", "reply", "handed_out"}, sorted(r)
+assert set(r) == {"id", "ts", "cid", "page", "kind", "variant", "pass", "switchers", "anchor", "text", "context", "status", "reply", "handed_out"}, sorted(r)
 assert r["id"] == sys.argv[2] and re.fullmatch(r"[0-9a-f]{6,16}", r["id"]), r["id"]
 assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", r["ts"]), r["ts"]
 assert (r["page"], r["kind"], r["variant"], r["anchor"], r["text"]) == ("current.html", "pick", "B", None, ""), r
@@ -181,7 +645,7 @@ got="$(fb -H 'X-Preview-Feedback: 1' --data "$note")"
 python3 - "$FB" <<'EOF' 2>&1 | grep . && bad "feedback note clamped" "see above" || ok
 import json, sys
 r = [json.loads(l) for l in open(sys.argv[1])][-1]
-assert set(r) == {"id", "ts", "page", "kind", "variant", "pass", "switchers", "anchor", "text", "context", "status", "reply", "handed_out"}, sorted(r)
+assert set(r) == {"id", "ts", "cid", "page", "kind", "variant", "pass", "switchers", "anchor", "text", "context", "status", "reply", "handed_out"}, sorted(r)
 assert r["id"] != "forged" and (r["status"], r["reply"], r["handed_out"]) == ("open", "", False), r
 assert (r["kind"], r["variant"], len(r["text"])) == ("note", "B", 2000), (r["kind"], r["variant"], len(r["text"]))
 a = r["anchor"]
@@ -319,9 +783,7 @@ EOF
 # preview.sh reads a server that gives no number as 1, so a server that gives one starts at 2
 server_number="$(python3 -c 'import json,sys;print(repr(json.load(open(sys.argv[1])).get("server")))' "$T/resp" 2>&1 | tail -n 1)"
 case "$server_number" in '' | 0 | 1 | *[!0-9]*) bad "feedback GET carries the server version" "want an integer of 2 or more beside the rows, got $server_number" ;; *) ok ;; esac
-expect "feedback rows, leading slash" 200 "$base/_feedback?page=%2Fother.html"
-python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));assert [r["text"] for r in d["rows"]]==["elsewhere"],d' "$T/resp" 2>/dev/null \
-  && ok || bad "feedback GET filter" "$(cat "$T/resp")"
+expect "feedback rows, leading slash: no such page" 404 "$base/_feedback?page=%2Fother.html"
 expect "feedback GET foreign Host" 403 -H 'Host: attacker.example' "$base/_feedback?page=current.html"
 expect "feedback GET foreign Origin" 403 -H 'Origin: http://attacker.example' "$base/_feedback?page=current.html"
 # a pick stores no text and no anchor: the page never shows them, and wait would hand them to the agent
@@ -566,7 +1028,7 @@ if start "$D4" "$p" --lan; then
   [ "$got" = 403 ] && ok || bad "LAN: restore with a foreign Host" "want 403, got $got"
   got="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -X POST -H 'X-Preview-Feedback: 1' -H 'Expect:' --data '{"kind":"pick","variant":"A"}' "$lbase/_feedback")"
   [ "$got" = 200 ] && ok || bad "LAN: loopback feedback" "want 200, got $got"
-  expect "LAN: loopback feedback read" 200 "$lbase/_feedback?page="
+  expect "LAN: loopback feedback read" 200 "$lbase/_feedback?page=current.html"
 
   ip="$(python3 -c 'import socket
 s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
@@ -591,8 +1053,41 @@ except OSError:
     case "$cookie" in *"=$key;"*HttpOnly*SameSite=Strict*) ok ;; *) bad "LAN: cookie flags" "$cookie" ;; esac
     cname="$(printf '%s' "$cookie" | sed -n 's/^[Ss]et-[Cc]ookie: *\([^=]*\)=.*/\1/p')"
     expect "LAN: cookie admits" 200 -H "Cookie: $cname=$key" "$rbase/current.html"
-    grep -q LIVE "$T/resp" && ok || bad "LAN: cookie body" "page not served with the cookie"
+    grep -qF 'data-page="current.html"' "$T/resp" && ok || bad "LAN: cookie body" "the viewer for current.html was not served with the cookie"
     expect "LAN: wrong cookie" 403 -H "Cookie: $cname=wrong" "$rbase/current.html"
+    expect "LAN: ?static=1 from another machine answers the viewer" 200 -H "Cookie: $cname=$key" "$rbase/current.html?static=1"
+    grep -qF 'data-page="current.html"' "$T/resp" && ok || bad "LAN: ?static=1 viewer" "a peer that is not this machine was sent elsewhere: $(head -c 200 "$T/resp")"
+    loc="$(curl -s -o /dev/null -w '%{redirect_url}' --max-time 5 "$lbase/current.html?static=1")"; loc="/${loc#http://*/}"
+    expect "LAN: a signed content URL needs no key" 200 "$rbase$loc"
+    grep -q LIVE "$T/resp" && ok || bad "LAN: content body" "the static content URL did not serve current.html to a peer without the key"
+    other="${loc%%\?*}"; other="${other%/current.html}/2026-01-02-l.html"
+    expect "LAN: another page's path under a content URL needs the key" 403 "$rbase$other"
+    hop="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 5 -H "Cookie: $cname=$key" "$rbase$other")"
+    case "$hop" in "303 http://$ip:$p/_c/"*".s/2026-01-02-l.html") ok ;; *) bad "LAN: another page's path under a content URL sends a key holder on" "want 303 to its static content URL, got $hop" ;; esac
+    printf '<!doctype html><p>HASHED</p>\n' > "$D4/current.html#x.html"
+    got="$(python3 -I - "$p" "$ip" <<'PY' 2>&1
+import http.client, sys
+port, ip = int(sys.argv[1]), sys.argv[2]
+
+
+def ask(host, path):
+    conn = http.client.HTTPConnection(host, port, timeout=5)
+    conn.request("GET", path)
+    resp = conn.getresponse()
+    resp.read()
+    conn.close()
+    return resp.status, resp.getheader("Location") or ""
+
+
+s, loc = ask("127.0.0.1", "/current.html%23x.html?static=1")
+print(s, ask(ip, loc.split("?")[0].replace("%23", "#"))[0])
+PY
+)"
+    [ "$got" = "303 403" ] && ok || bad "LAN: a raw # in a content URL is read as serve.py reads it" "current.html#x.html's content URL with its %23 sent as # names current.html: want 303 then 403, got $got"
+    expect "LAN: /_page answers a peer with the cookie" 200 -H "Cookie: $cname=$key" "$rbase/_page?page=current.html"
+    [ "$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("writable"))' "$T/resp" 2>&1)" = False ] && ok \
+      || bad "LAN: /_page writable" "want writable false for a peer that is not this machine, got: $(head -c 300 "$T/resp")"
+    expect "LAN: /_page needs the key" 403 "$rbase/_page?page=current.html"
     got="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -X POST -H "Cookie: $cname=$key" -H 'X-Preview-Restore: 1' -H 'Expect:' --data '{"name":"2026-01-02-l.html"}' "$rbase/_restore")"
     [ "$got" = 403 ] && ok || bad "LAN: remote restore with a valid key" "want 403, got $got"
     grep -q LIVE "$D4/current.html" && ok || bad "LAN: remote restore" "current.html was overwritten from a remote peer"

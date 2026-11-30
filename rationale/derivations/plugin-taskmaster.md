@@ -175,6 +175,141 @@ Residuals: Bash and NotebookEdit writes (no Bash-write block is sourced; adding 
 show up there); a path whose prefix differs from the logical git root (a symlinked checkout) passes; the model
 can run `phase-sentinel.sh clear` itself, which the command forbids in prose only.
 
+## taskmaster 0.65.0: the preview isolation
+
+Shared by the 0.65.0 sections below: each cites it in one line and keeps only its own file's facts.
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+This section was written on 2026-11-29 for item 2 of the own-artifacts program (row 2, isolation, of the gap matrix in `.cc-artifacts/own-artifacts/SCAN.md`, gitignored): the isolation design-kit 0.20.0 gave its own preview. Before 0.65.0 one origin served agent-written mockups in the same document as the Pick, Note and Restore code and beside `/_feedback`, `/_restore`, `/_checks` and `/_versions.json`, with no policy, sandbox or Host check. So page script could post a pick or note the session read as the user's, restore a pass over `current.html`, read every mockup and feedback row, reach the network and rewrite the gallery, and a rebound DNS name could read the server.
+
+### The approach and the probe it rests on (2026-11-29, taskmaster 0.65.0)
+
+The whole page runs in one sandboxed frame that fills the window (approach A). Rejected: headers alone (B), because page script would still share the origin of the write routes, so forged picks would stay; one frame per variant (C), because every mockup on disk and `shell-authoring.md` would change; design-kit's own server (D), because taskmaster installs without design-kit. The probe this rests on is relayed from the spec (`.cc-artifacts/taskmaster/specs/2026-11-29-taskmaster-preview-isolation.md`, gitignored, ledger row 26), not re-run for this entry: on 2026-11-29 in Chrome 158, a frame navigating itself under `frame-src 'self'` sent `Sec-Fetch-Dest: iframe` and `Sec-Fetch-Site: cross-site` and its 303 loaded; the `frame-src` violation event fired; `location.origin` was kept and `self.origin` was null in the frame; a click in the frame activated the viewer. The kill-trigger was that the shell's switchers, look keeping or Point & note fail through the frame client's stand-ins, or that the frame's viewport differs from the window's; it was not met, which `viewer.test.sh` and `shell-controls.test.sh` show (on the run of 2026-11-29 recorded under their headings below, 92 viewer cases and 158 shell cases passed and none failed).
+
+## plugins/taskmaster/scripts/__tests__/attack.test.sh
+
+Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: § taskmaster 0.65.0: the preview isolation, above.
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+A vector that fails against serve.py proves nothing until it is known to work somewhere: a forged request with a typo in it, or one the browser refuses for an unrelated reason, fails against every server. So the harness has a control arm: each vector also runs against a server that serves a copy of the docroot raw, with no viewer, policy or check, and must get through there. A vector that fails in both arms fails the run. Its accepted risks are in `rationale/taskmaster-preview-threat-model.md`.
+
+### What it drives (2026-11-29, taskmaster 0.65.0)
+
+A hostile page on a served temp docroot tries every vector of the spec's row 5 in headless Chrome, the viewer's message rules are driven with messages of the wrong source and shape, and plain HTTP probes send what no page can; the header lists them. On the run of 2026-11-29 made for this entry (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/attack.test.sh`, headless Chrome 158): 13 `ok:` lines, no `FAIL` line, `PASS attack.test.sh`, exit 0.
+
+### Review fixes (2026-11-30, taskmaster 0.65.0)
+
+From the review of the whole change (findings M8, L13 and the forged answer). Several of the viewer's message rules could not fail the run: the wrong-shaped requests were picks and the check read only whether the bar showed, which a viewer without its route, method, body-size or type rule still left hidden for them; and the forged answers named ids 1 to 39, which the frame client's ids, random in each document since the same review, never match. Each wrong source, `tm`, type and shape is now a read of `/_checks` labelled in its query, and the run fails when a label other than the barrier's reaches the viewer's resource entries or a wrong-shaped request with an id is answered other than 400; the forged answer comes from a nested frame and carries the waiting pick's own id, which the viewer document's message listener records before viewer.js runs (wrapping `window.parent.postMessage` inside the frame would not do: the frame client keeps `window.parent` as the source it checks). The check that the viewer acted on 1 to 50 of 120 messages, read after a fixed pause, was dropped: `viewer.test.sh` proves exactly 50, and the 429 past them. In scratch copies, each of nine mutants turned the run red, one check each: frame.js without its parent check (the answer taken), and viewer.js without its source, `tm`, type, id, method, route, query-length or body-size check; the case as it stood before passed against the first of them. The run after: 12 `ok:` lines, no `FAIL` line, `PASS attack.test.sh`, exit 0.
+
+## plugins/taskmaster/scripts/__tests__/browser_lib.py
+
+Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: § taskmaster 0.65.0: the preview isolation, above.
+
+### What it drives (2026-11-30, taskmaster 0.65.0)
+
+One headless Chromium-family browser, found as `scripts/find-browser.sh` finds it, over `--remote-debugging-pipe` (NUL-terminated JSON on fds 3 and 4). No `playwright` npm package is installed for the repo, so it carries a DevTools pipe of its own, as `shell-controls.test.sh` does, and copies `Browser`, `visit` and `eq` from design-kit's `scripts/__tests__/browser_lib.py`. The browser runs with its sandbox on (off as root or under `PREVIEW_BROWSER_NO_SANDBOX=1`), downloads denied, dialogs accepted, and no network but loopback: a dead proxy, every name but 127.0.0.1 resolving to nothing, WebRTC held to the proxy. A tab auto-attaches its child frames, so the viewer's sandboxed frame, which Chrome gives a process of its own, gets a DevTools session of its own (`Tab.frame()`); clicks and keys are real input events on the tab; `fulfill()` answers one route through the `Fetch` domain before it reaches the server. `visit()` closes every other tab first, because each viewer left open keeps one of the six connections Chrome gives a host. `Server` runs serve.py in a process of its own on a free port and refuses 8123, so what that serve.py signed dies with it. `no_8123(port=8123)` polls `127.0.0.1:<port>` every 200 ms on a daemon thread for the whole block and fails the run on any poll that finds it listening; a port already listening at entry leaves it blind, and it prints a NOTE line saying so. `viewer.test.sh` and `attack.test.sh` drive the viewer through it; `preview-feedback.test.sh` uses it to open one viewer.
+
+### What it does not (2026-11-30, taskmaster 0.65.0)
+
+Browsers outside Chromium. A child frame Chrome keeps in its parent's process: `frame()` finds only one with a process of its own. DevTools' mouse tells a page nothing of the pointer over its frame. A listener on the guarded port that comes and goes between two polls, and any at all while one already listened at entry. Until 2026-11-30 the guard read the port only before and after the block (review finding H10): in a scratch run that bound a free port for 0.6 s inside the block and closed it again, that version printed no FAIL and the polling one printed one.
+
+## plugins/taskmaster/scripts/__tests__/isolate.test.sh
+
+Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: § taskmaster 0.65.0: the preview isolation, above.
+
+### What it drives (2026-11-29, taskmaster 0.65.0)
+
+isolate.py's rules, loaded by path as serve.py loads them, with no server and no browser; the header lists them. On the run of 2026-11-29 made for this entry (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/isolate.test.sh`): `isolate.py tests: 20 passed, 0 failed`, exit 0.
+
+## plugins/taskmaster/scripts/__tests__/preview-check.test.sh
+
+Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: § taskmaster 0.65.0: the preview isolation, above.
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+Under 0.65.0 `preview-check.sh` still loads each page with `?static=1` from 127.0.0.1, which serve.py answers with a 303 to the page's static content URL, served under a sandbox policy whose image and font sources are `data:` and `blob:` only. That policy now settles three things before a case can reach them: an off-machine image or font is refused before any proxy is asked, so whether the browser ignores a proxy in the environment (the `--proxy-server` flag) is no longer shown by a page served here; check.js's 3 s font limit is no longer reached through serve.py, because a font from another server is refused before it is fetched; and a page's own local images and fonts are refused as an off-machine one is, so a policy-refused image is one E1 finding per width (commit `68bb1c1a`).
+
+### What it drives (2026-11-29, taskmaster 0.65.0)
+
+`preview-check.sh` and serve.py's check routes on a temp docroot, through each check's fixture pages; the header lists them. On the run of 2026-11-29 made for this entry (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/preview-check.test.sh`, headless Chrome 158): `preview-check.sh tests: 237 passed, 0 failed`, exit 0.
+
+### Review fixes (2026-11-30, taskmaster 0.65.0)
+
+From the review of the whole change (finding M8): the font and image cases passed with the policy gone, since a font the policy let out still met check.js's 3 s limit and an image still failed behind the dead proxy. The image now names a loopback server on a free port, the one kind of host the dead proxy leaves reachable, which also stands in as the environment's proxy, and the font server counts what it accepts; the run fails on any request or connection either one gets. Against a scratch isolate.py whose static policy allowed `http://127.0.0.1:*` for images and fonts: `preview-check.sh tests: 236 passed, 2 failed`, exactly those two. The run after: `preview-check.sh tests: 238 passed, 0 failed`, exit 0.
+
+## plugins/taskmaster/scripts/__tests__/preview-feedback.test.sh
+
+Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: § taskmaster 0.65.0: the preview isolation, above.
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+`preview-feedback.sh shot` loads `?static=1` URLs from 127.0.0.1 as `preview-check.sh` does, so the same static policy refuses a page's local image or font in a shot before a case can show it. A shot from the file (`file://`) stays unisolated.
+
+### What it drives (2026-11-29, taskmaster 0.65.0)
+
+`preview-feedback.sh`'s list, wait, reply and shot against temp docroots and a live serve.py, the shot with a stand-in browser and with a real one; the header lists them. On the run of 2026-11-29 made for this entry (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/preview-feedback.test.sh`, headless Chrome 158): `preview-feedback.sh tests: 93 passed, 0 failed`, exit 0.
+
+## plugins/taskmaster/scripts/__tests__/preview.test.sh
+
+Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: § taskmaster 0.65.0: the preview isolation, above.
+
+### What it drives (2026-11-29, taskmaster 0.65.0)
+
+`scripts/preview.sh` starting, reusing, replacing and stopping serve.py; the header lists the cases. On the run of 2026-11-29 made for this entry (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/preview.test.sh`): `preview.sh tests: 80 passed, 0 failed`, exit 0.
+
+### The header before isolation, moved (2026-11-29, taskmaster 0.65.0)
+
+The line below described the harness before 0.65.0 and was moved when the version-2 case was added to its header; its Misses line stayed in the file unchanged.
+
+```text
+Drives scripts/preview.sh: start serves the docroot and records pid/URL, a second start reuses it, --lan over a loopback server is refused, --stop ends only a pid that is serve.py on this docroot, a busy port fails cleanly, two starts at once leave one server, a live pid nothing can name is exit 6, --lan relays the loopback URL, a running server reporting a lower version, none, or nothing is replaced on its own port with its own --lan (exit 4, state kept, when it will not exit), the same version is reused, a newer one is left running with a warning.
+```
+
+## plugins/taskmaster/scripts/__tests__/serve.test.sh
+
+Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: § taskmaster 0.65.0: the preview isolation, above.
+
+### What it drives (2026-11-29, taskmaster 0.65.0)
+
+serve.py over real HTTP on free ports with temp docroots, the isolation's routes, policies and guards among them; the header lists the cases. On the run of 2026-11-29 made for this entry (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/serve.test.sh`): `serve.py tests: 244 passed, 0 failed`, exit 0.
+
+### The header before isolation, moved (2026-11-29, taskmaster 0.65.0)
+
+The two lines below described the harness before 0.65.0 and were moved when its isolation cases were added to its header.
+
+```text
+Drives skills/visual-decisions/assets/serve.py over real HTTP on free ports with temp docroots: static files, /events, /_versions.json, /_restore and its rejects (and its rename), /_feedback (rows, letters A to F, pass and look, an unread pick repeated: once, also when two arrive behind a held lock, yet stored on the next pass, after another pick or once closed; clamps, a pick without text, lone surrogates, the 2 MiB cap, rejects, the per-page read and its server version, LAN), the Host/Origin guard, the stream cap, the key file (symlink, not UTF-8), 403s and the idle clock.
+Misses: anything only a browser does (the shell's reload client never runs here); IPv6 peers.
+```
+
+## plugins/taskmaster/scripts/__tests__/shell-controls.test.sh
+
+Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: § taskmaster 0.65.0: the preview isolation, above.
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+It keeps its own DevTools driver (its `Browser` class) rather than `browser_lib.py`: its cases call `Accessibility.getPartialAXTree`, `Emulation.setEmulatedMedia`, `Browser.setWindowBounds`, `Network.responseReceived` and `Fetch.failRequest`, none of which `browser_lib.py` offers, and moving its some 2,000 lines onto that module was a rewrite this release did not ask for. Each tab's `/events` request is held unanswered, never answered or refused: serve.py takes eight event streams (`MAX_SSE_CLIENTS`) and keeps a closed tab's until a write to it fails, up to its 15 s keep-alive (`KEEPALIVE_SECONDS`), so tabs opened one after another would run out of streams, and a refused stream draws the viewer's line over the page's header, which the cases measure. Only the three tabs that write a pass over their page open a stream, and every held request is failed before its tab closes (commit `5da5ea8f`).
+
+### What it drives (2026-11-29, taskmaster 0.65.0)
+
+The shipped shell live inside the viewer's sandboxed frame, with real clicks and keys and each pick and note sent from the viewer's bar; the header lists the cases. On the run of 2026-11-29 made for this entry (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/shell-controls.test.sh`, headless Chrome 158): `shell-controls tests: 158 passed, 0 failed`, exit 0.
+
+## plugins/taskmaster/scripts/__tests__/viewer.test.sh
+
+Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: § taskmaster 0.65.0: the preview isolation, above.
+
+### What it drives (2026-11-29, taskmaster 0.65.0)
+
+The viewer, the frame client and the bar in headless Chromium through `browser_lib.py`, on temp docroots serve.py serves; the header lists the cases. On the run of 2026-11-29 made for this entry (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/viewer.test.sh`, headless Chrome 158): 92 `ok:` lines, no `FAIL` line, `PASS viewer.test.sh`, exit 0.
+
+### Review fixes (2026-11-30, taskmaster 0.65.0)
+
+From the two review rounds of the whole change; the finding ids are the ones the case labels carry. One case per fix, named by its function: the note whole to 2,000 characters (H4) `note_whole`; each kind `preview-feedback.sh` escapes (H5) `note_bar`; every space but U+0020 escaped, the count and scroll to read all (N3, N7) `note_spaces`; the status region (H9, N6, D1) `pick_bar`, `discard_replace`, `not_sent`, `navigation`, `kept_look`; an empty live line taking no room (N5) `pick_bar`; the focus a redraw took (H9) `focus_kept`; Dismiss and the panes (M7) `storing`, `drop_rebuilt`, `panes`; an offer's Open under storage-full lines (N9) `offer_steady`; a held write and its frame's document (H2, N1) `drop_left`, `send_after_leaving`, `stale_res`, `reload_asks`, `parked_next`; a newer server (H7, D2) `newer_version`, `version_in_flight`; no `AbortSignal.timeout` (H6) `no_timeout`; a 15 s hold (H11) `long_hold`; random ids (M1) `stale_id`; refused requests answered (M2) `filters`, `paced_reads`; `ready` paced apart (N4) `paced_ready`; the store pace (M3) `flush_pace`, `store_batch`; the bar never taking the focus and another project's entries (M8) `bar_focus`, `seeded`; serve.py's and isolate.py's rules pinned (M6) `frames`, `same_rules`; the framed shell's waiting lines (L3) `framed_shell`.
+
+Mutants, relayed from batch F5a's scratch logs of 2026-11-30 (not kept in the repository) and not re-run for this entry: 14 copies, each with one F5a fix reverted, turned the run red with 1 to 4 FAIL lines, all at that fix's cases: D2 `version_in_flight`; H9 `focus_kept`; N1 three ways, `stale_res`, then `reload_asks` with `parked_next`, then `send_after_leaving` with `drop_left`; N3 two ways and N7 `note_spaces`; N4 `paced_ready`; N5 `pick_bar`; N6 on the bar's close `pick_bar` with `discard_replace`, on the offer `navigation`; N9 `offer_steady`; frame.js mirroring every 100 ms `flush_pace` ("every 110 ms"). The F2a and F2b commits (`a6172c6a`, `9b028c26`) say each of their cases failed with its fix reverted; those logs were not kept. On the run of 2026-11-30 made for this entry, at commit `44e98df0` (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/viewer.test.sh`, headless Chrome 158): 130 `ok:` lines, no `FAIL` line, `PASS viewer.test.sh`, exit 0, in 109.8 s.
+
 ## plugins/taskmaster/scripts/card-lint-record.sh
 
 ### Header
@@ -1599,6 +1734,22 @@ applied frame by frame. <https://help.figma.com/hc/en-us/articles/15343816063383
 - Deferred, as two briefs in gitignored `.cc-artifacts/taskmaster/followups/`: "Follow-up brief: request
   buttons on the mockup page" and "Follow-up brief: binding the picked look, and the `/ui-ux:theme` page".
 
+## plugins/taskmaster/skills/visual-decisions/assets/frame.js
+
+Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: § taskmaster 0.65.0: the preview isolation, above.
+
+### Review fixes (2026-11-30, taskmaster 0.65.0)
+
+Request ids start at random in each document (M1): they restarted at 1, so a late `res` meant for the document before matched a request of the new one (`stale_id`). A `clear()` and the items set after it go in one `store` message (M3; `store_batch`). Each document draws a random 16-hex `doc` and sends it in `ready`, in every `req` and in its `pong` to the `ping` the viewer sends at each frame load (N1, N2), so the viewer tells the document now in the frame from the one before it (`stale_res`, `reload_asks`, `parked_next`). Storage is mirrored at most every 125 ms an area, where it was 100 ms: 8 messages a second an area, so an unload's flush of both still fits in the viewer's 20 a second (`flush_pace`, which a copy mirroring every 100 ms failed at "every 110 ms", relayed from batch F5a's log). The cases' runs and mutants: § plugins/taskmaster/scripts/__tests__/viewer.test.sh, Review fixes.
+
+## plugins/taskmaster/skills/visual-decisions/assets/isolate.py
+
+Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: § taskmaster 0.65.0: the preview isolation, above.
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+It holds the Host rule, real-path containment, the page test, content-URL signing (22 characters of HMAC-SHA256 under 32 random bytes made per process and never written), every policy string, the client's injection and a page's title and icon. It is a cut-down copy of design-kit's `scripts/isolate.py`, never imported from there: taskmaster installs without design-kit, and the TWIN gate (`pc_twin_files` in `scripts/lib/plugin-checks.sh`) needs a byte identity the two copies do not share. serve.py loads it by path from its own folder, never by `import isolate`, because `preview.sh` reads serve.py's `SERVER_VERSION` through `runpy.run_path`, which puts serve.py's folder on no import path.
+
 ## plugins/taskmaster/skills/visual-decisions/assets/serve.py
 
 The module docstring is what `--help` prints (argparse's description) and is unchanged; the two-line header above it is new.
@@ -1895,6 +2046,16 @@ on it.
 - **Headers.** serve.py's header and `serve.test.sh`'s were not changed: neither names the scheme's clamp
   nor the end-of-file cases.
 
+### The header before isolation, moved (2026-11-29, taskmaster 0.65.0)
+
+The three lines below described the server before 0.65.0 and were moved when the isolation made two of their misses false: a page can no longer post a pick or a note, and a symlink is no longer followed out of the docroot.
+
+```text
+Never served (404): a dot-prefixed file or folder at any depth (the .preview.* state files included), a directory listing. --lan: a non-loopback peer needs the key (?key= once, then an HttpOnly SameSite=Strict cookie, 403 otherwise), /_restore, /_feedback and /_checks stay loopback-only (the loopback URL is printed too), the key file is never followed through a symlink, the server exits after PREVIEW_LAN_MINUTES (60).
+Every mode exits after PREVIEW_IDLE_MINUTES (240) with no completed request that passed the key gate and no open event stream; 0 turns either limit off. Restore writes a dot temp file, then renames it over current.html. POST /_feedback (X-Preview-Feedback, local Host/Origin, 1..8192 bytes of a JSON pick or note; else 403/413/400) appends one clamped row (numbers to +-1e7, a lone surrogate as ?, a pass outside 1..9 or a refused look name as null) to .feedback.jsonl under a flock on .feedback.lock, 507 once that file would pass 2 MiB; a pick equal (letter, pass, look) to its page's newest pick while that one is unread appends nothing and answers 200 with that row's id; GET /_feedback?page= returns that page's rows and "server": SERVER_VERSION, which scripts/preview.sh compares with its own serve.py's to replace an older running server. Render check: no route serves check.js or takes findings (scripts/preview-check.sh runs it in an isolated world and writes .checks/<page>-<hash>/<width>.json itself); GET /_checks?page= counts those records while the page's bytes still match (a page key with a control character is no page: 404), and a new run.json there streams a "checked" event. Harnesses: plugins/taskmaster/scripts/__tests__/serve.test.sh, preview-check.test.sh.
+Misses: a page served from here, third-party script included, can post a pick or a note, and note text is unverified; without fcntl nothing locks, so two equal picks posted together can both be stored; a deleted file (only changed or new paths are pushed); a ninth open stream (503); a symlink in the docroot is followed out of it; under --lan read routes skip the Origin/Host check and the key crosses the network in plain HTTP; the synthesized landing and gallery pages never reload; a kill mid-Restore leaves a .restore-*.tmp dot file behind.
+```
+
 ## plugins/taskmaster/skills/visual-decisions/assets/shell.html
 
 The shell is the page every mockup pass is written into. What it did before 2026-11-15 is recorded under
@@ -2043,3 +2204,19 @@ page to its top. Confirmed by a second reader from the code; no phone was used a
 - Not covered: a real phone; what happens between 45% and 55% on first load when the user expects no
   sticky header; `matches`, the module-level value the look-change announcement compares against, which a
   later `showPick()` call outside the observer would move (left as it is, recorded).
+
+## plugins/taskmaster/skills/visual-decisions/assets/viewer.css
+
+Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: § taskmaster 0.65.0: the preview isolation, above.
+
+### Why it exists (2026-11-29, taskmaster 0.65.0)
+
+Its colours from ink to accent are those of design-kit's viewer (`plugins/design-kit/scripts/viewer.css`, compared on 2026-11-29), light only.
+
+## plugins/taskmaster/skills/visual-decisions/assets/viewer.js
+
+Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: § taskmaster 0.65.0: the preview isolation, above.
+
+### Review fixes (2026-11-30, taskmaster 0.65.0)
+
+What waits belongs to a document, not to a load (H2, then N1). The first fix dropped a held request at every load of the frame after its first, which also dropped the one a page asks for as it reloads itself, before its load event. Now each load sends a `ping`, the document names itself by its `doc` in its `pong` or `ready`, none within 500 ms is a document without the frame client, and only another document's request is dropped, the bar's buttons off until the document is known (`drop_left`, `send_after_leaving`, `reload_asks`, `parked_next`). A newer server reloads the tab even while a request waits, which is dropped; a post on its way finishes first (H7, D2; `newer_version`, `version_in_flight`). The bar shows a note whole to the 2,000 code points serve.py keeps, where it showed 500 (H4), escapes `preview-feedback.sh`'s whole set (H5) and every space but U+0020, with the count under it and the box in the Tab order while it overflows (N3, N7). One status region, in the page from load, says each line and Sent or Discarded (H9, N6, D1). A request refused for its shape or pace is answered 400 or 429 (M2), `ready` keeps its own 50 a second (N4), a repeated live line holds no press off (N9), and `timeLimit()` stands in for `AbortSignal.timeout` (H6). The cases' runs and mutants: § plugins/taskmaster/scripts/__tests__/viewer.test.sh, Review fixes.

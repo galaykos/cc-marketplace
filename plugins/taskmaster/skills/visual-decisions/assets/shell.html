@@ -1929,6 +1929,7 @@ body.vd-fb-picking .vd-content, body.vd-fb-picking .vd-content * { cursor: cross
   // ?static=1 (shot, preview-check.sh) leaves it hidden: it names the file, so two passes would never screenshot alike.
   (function () {
     if (new URLSearchParams(location.search).get('static') === '1') return;
+    const framed = !!(window.__tmFrame && window.__tmFrame.framed);
     const wrap = document.getElementById('vd-versions');
     const select = document.getElementById('vd-ver-select');
     const restoreBtn = document.getElementById('vd-ver-restore');
@@ -1966,17 +1967,19 @@ body.vd-fb-picking .vd-content, body.vd-fb-picking .vd-content * { cursor: cross
       const name = select.value;
       if (!name) return;
       restoreBtn.disabled = true;
+      if (framed) restoreBtn.textContent = 'Waiting: press Restore in the bar below';
       fetch('/_restore', {
         method: 'POST',
         // The header is the CSRF gate on the server side, not decoration.
         headers: { 'Content-Type': 'application/json', 'X-Preview-Restore': '1' },
         body: JSON.stringify({ name: name })
       })
-        .then(r => (r.ok ? r.json() : Promise.reject(new Error('restore failed'))))
+        .then(r => (r.ok ? r.json() : Promise.reject(Object.assign(new Error('restore failed'), { status: r.status }))))
         .then(() => location.assign('/current.html'))
-        .catch(() => {
+        .catch(err => {
           restoreBtn.disabled = false;
-          restoreBtn.textContent = 'Restore failed';
+          // 409: the bar's Discard or a newer request; nothing was sent, so the button is offered again.
+          restoreBtn.textContent = framed && err.status === 409 ? 'Restore' : 'Restore failed';
         });
     });
   })();
@@ -2344,6 +2347,8 @@ body.vd-fb-picking .vd-content, body.vd-fb-picking .vd-content * { cursor: cross
   const live = document.getElementById('vd-fb-live');
   const kinds = ['palette', 'style', 'type'];
   const POST_WAIT_S = 10;
+  // Inside the viewer a post waits for the user's press in its bar: a limit would give up on a request still waiting there.
+  const framed = !!(window.__tmFrame && window.__tmFrame.framed);
   let picking = false;
   let target = null;
   let pending = null;
@@ -2398,13 +2403,14 @@ body.vd-fb-picking .vd-content, body.vd-fb-picking .vd-content * { cursor: cross
     const body = Object.assign({ page: page, pass: pass, switchers: look(), context: context() }, fields);
     if (new TextEncoder().encode(JSON.stringify(body)).length > 8192) body.context.console = [];
     // serve.py takes a post and then waits for its lock: without a limit the control that sent it would stay as it is, with no message.
-    const wait = timeLimit(POST_WAIT_S * 1000);
+    const wait = framed ? null : timeLimit(POST_WAIT_S * 1000);
+    if (framed) refused.textContent = 'Waiting: press ' + (fields.kind === 'note' ? 'Send note' : 'Send pick') + ' in the bar below';
     return fetch('/_feedback', {
       method: 'POST',
       // The header is the server's CSRF gate, as on /_restore.
       headers: { 'Content-Type': 'application/json', 'X-Preview-Feedback': '1' },
       body: JSON.stringify(body),
-      signal: wait
+      signal: wait || undefined
     })
       .catch(err => { throw new Error('the server did not answer', { cause: err }); })
       .then(r => (r.ok ? r.json() : r.json().then(d => d.error).catch(() => null).then(said => {
@@ -2417,7 +2423,7 @@ body.vd-fb-picking .vd-content, body.vd-fb-picking .vd-content * { cursor: cross
         return refresh();
       })
       .catch(err => {
-        refused.textContent = 'Not recorded: ' + (wait.aborted ? 'no answer from the server in ' + POST_WAIT_S + ' s' : err.message);
+        refused.textContent = 'Not recorded: ' + (wait && wait.aborted ? 'no answer from the server in ' + POST_WAIT_S + ' s' : err.message);
         announce(refused.textContent);
         throw err;
       });
@@ -2717,7 +2723,7 @@ body.vd-fb-picking .vd-content, body.vd-fb-picking .vd-content * { cursor: cross
   const badge = document.getElementById('vd-check-badge');
   const page = decodeURIComponent(location.pathname).replace(/^\/+/, '');
   function show() {
-    fetch(location.origin + '/_checks?page=' + encodeURIComponent(page), { cache: 'no-store' })
+    fetch('/_checks?page=' + encodeURIComponent(page), { cache: 'no-store' })
       .then(r => (r.ok ? r.json() : Promise.reject(new Error('no check lane'))))
       .then(d => {
         if (!d || typeof d.checked !== 'boolean') throw new Error('no check lane');

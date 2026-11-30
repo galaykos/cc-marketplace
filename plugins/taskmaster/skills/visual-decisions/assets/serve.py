@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# Never served (404): a dot-prefixed file or folder at any depth (the .preview.* state files included), a directory listing. --lan: a non-loopback peer needs the key (?key= once, then an HttpOnly SameSite=Strict cookie, 403 otherwise), /_restore, /_feedback and /_checks stay loopback-only (the loopback URL is printed too), the key file is never followed through a symlink, the server exits after PREVIEW_LAN_MINUTES (60).
-# Every mode exits after PREVIEW_IDLE_MINUTES (240) with no completed request that passed the key gate and no open event stream; 0 turns either limit off. Restore writes a dot temp file, then renames it over current.html. POST /_feedback (X-Preview-Feedback, local Host/Origin, 1..8192 bytes of a JSON pick or note; else 403/413/400) appends one clamped row (numbers to +-1e7, a lone surrogate as ?, a pass outside 1..9 or a refused look name as null) to .feedback.jsonl under a flock on .feedback.lock, 507 once that file would pass 2 MiB; a pick equal (letter, pass, look) to its page's newest pick while that one is unread appends nothing and answers 200 with that row's id; GET /_feedback?page= returns that page's rows and "server": SERVER_VERSION, which scripts/preview.sh compares with its own serve.py's to replace an older running server. Render check: no route serves check.js or takes findings (scripts/preview-check.sh runs it in an isolated world and writes .checks/<page>-<hash>/<width>.json itself); GET /_checks?page= counts those records while the page's bytes still match (a page key with a control character is no page: 404), and a new run.json there streams a "checked" event. Harnesses: plugins/taskmaster/scripts/__tests__/serve.test.sh, preview-check.test.sh.
-# Misses: a page served from here, third-party script included, can post a pick or a note, and note text is unverified; without fcntl nothing locks, so two equal picks posted together can both be stored; a deleted file (only changed or new paths are pushed); a ninth open stream (503); a symlink in the docroot is followed out of it; under --lan read routes skip the Origin/Host check and the key crosses the network in plain HTTP; the synthesized landing and gallery pages never reload; a kill mid-Restore leaves a .restore-*.tmp dot file behind.
+# Serves the mockup folder on 127.0.0.1, or the LAN with a key: a page URL answers the viewer (/_viewer.js, /_viewer.css), the page itself only under a signed /_c/ address in a sandbox with a policy of its own (?static=1 from this machine: the page alone, still sandboxed); every answer carries nosniff, no-referrer and no DNS prefetch, outside /_c/ a same-origin resource policy, and the viewer, landing and gallery a same-origin opener policy; a Host that is not localhost or an IP literal, a cross-site read of a control route and a foreign Origin are 403; a real path outside the docroot, a dot path, a directory listing and a worker's script are 404.
+# POST /_feedback (one clamped pick or note row under a flock, a cid among the last 50 rows answering that row's id, another project's post 409, 507 past 2 MiB) and /_restore stay loopback-only behind their headers; GET /_page answers the viewer's record of a page; /events streams change and checked; a server exits after PREVIEW_IDLE_MINUTES (240) idle, and after PREVIEW_LAN_MINUTES (60) on the LAN.
+# Misses: preconnect, DNS prefetch, WebRTC and DNS from a page; a hard link out of the docroot; plain HTTP on the LAN (the key and content URLs in the clear); without fcntl nothing locks; a deleted file is not pushed; a ninth event stream (503); a kill mid-Restore leaves a .restore-*.tmp dot file; what a page asks for reaches the server only through viewer.js, which holds it.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/skills/visual-decisions/assets/serve.py
 """Threaded static file server with an SSE push-reload lane.
 
@@ -23,6 +23,8 @@ import hashlib
 import html
 import hmac
 import http.server
+import importlib.util
+import io
 import ipaddress
 import json
 import math
@@ -38,7 +40,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from urllib.parse import parse_qsl, unquote, urlencode
+from urllib.parse import parse_qsl, quote, unquote, unquote_plus, urlencode
 
 try:
     import fcntl
@@ -75,10 +77,24 @@ PIXELS = 10 ** 7  # every posted number is clamped to +-PIXELS
 VARIANTS = ("A", "B", "C", "D", "E", "F")
 SWITCHERS = ("palette", "style", "type")
 LOOK_NAME = re.compile(r"[A-Za-z0-9 _-]{1,24}")
+CID = re.compile(r"[0-9a-f]{16}")  # one held request in the viewer, kept by its Send again
+CID_WINDOW = 50  # a cid one of this many newest rows holds is a resend: answered, not stored again
+OTHER_PROJECT = {"recorded": False, "error": "this post belongs to another project's preview"}
 # Raise it when a server already running would refuse or mishandle what this plugin's pages and scripts now send: preview.sh replaces one reporting less.
-SERVER_VERSION = 2
+SERVER_VERSION = 3
 CHECKS_DIR = ".checks"  # dot-named, so never served: one folder per page, one record per width, written by scripts/preview-check.sh only
 CHECK_STAMP = "run.json"  # preview-check.sh writes it last in a page's folder: the watcher streams "checked" for that page
+# By path, never "import isolate": preview.sh reads SERVER_VERSION through runpy.run_path, which puts this folder on no path.
+_ISOLATE = importlib.util.spec_from_file_location("tm_isolate", str(Path(__file__).with_name("isolate.py")))
+isolate = importlib.util.module_from_spec(_ISOLATE)
+_ISOLATE.loader.exec_module(isolate)
+CONTENT = isolate.CONTENT
+# route -> (file beside this one, type): the viewer's own files, never the docroot's
+VIEWER_FILES = {"/_viewer.js": ("viewer.js", "text/javascript; charset=utf-8"), "/_viewer.css": ("viewer.css", "text/css; charset=utf-8")}
+INDEX_NAMES = ("index.html", "index.htm")
+VIEWER_DOC = ('<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1">'
+              '<title>{0}</title><link rel=stylesheet href="/_viewer.css"><script src="/_viewer.js" defer></script></head>'
+              '<body data-page="{0}"></body></html>')
 
 
 def hostname_from_netloc(netloc):
@@ -126,6 +142,35 @@ def clean_location(request_path):
     path, _, query = request_path.partition("?")
     rest = [(k, v) for k, v in parse_qsl(query, keep_blank_values=True) if k != "key"]
     return "/" + path.lstrip("/\\") + ("?" + urlencode(rest) if rest else "")
+
+
+def without_fields(query, drop):
+    """query without the fields named in drop, every other field kept as typed: a page may read one by its text."""
+    return "&".join(f for f in query.split("&") if f and unquote_plus(f.partition("=")[0]) not in drop)
+
+
+def with_query(path, query):
+    return path + ("?" + query if query else "")
+
+
+def beside(name):
+    """The bytes of a file in serve.py's own folder; OSError when it is not there."""
+    return Path(__file__).with_name(name).read_bytes()
+
+
+def request_parts(request_path):
+    """(path, query) of a request target as send_head reads it: the fragment dropped first, then the query split off."""
+    path, _, query = request_path.split("#", 1)[0].partition("?")
+    return path, query
+
+
+def opened(path):
+    """(page, mode, rest) for a /_c/<segment>/<rest> path whose segment this process signed, rest percent-decoded; else None."""
+    if not path.startswith(CONTENT):
+        return None
+    seg, slash, rest = path[len(CONTENT):].partition("/")
+    signed = isolate.open_segment(seg)
+    return signed + (unquote(rest),) if signed and slash else None
 
 
 def cookie_value(header, name):
@@ -226,6 +271,7 @@ def feedback_row(body):
     return {
         "id": secrets.token_hex(4),
         "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "cid": body.get("cid") if isinstance(body.get("cid"), str) and CID.fullmatch(body.get("cid")) else None,
         "page": page_key(body.get("page")),
         "kind": kind,
         "variant": variant,
@@ -269,9 +315,12 @@ def unread_repeat(docroot, row):
 
 
 def append_feedback(docroot, row):
-    """Append one row and return it; a repeat of an unread pick returns that stored pick instead; None, writing nothing, when the file would pass MAX_FEEDBACK_FILE."""
+    """Append one row and return it; a row whose cid one of the newest CID_WINDOW rows holds, or a repeat of an unread pick, returns that stored row instead; None, writing nothing, when the file would pass MAX_FEEDBACK_FILE."""
     line = (json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8")
     with feedback_lock(docroot):
+        sent = row.get("cid") and recent_cid(docroot, row["cid"])
+        if sent:
+            return sent
         repeated = unread_repeat(docroot, row)
         if repeated:
             return repeated
@@ -335,17 +384,41 @@ def newest_pick(docroot, page):
     return None
 
 
-def check_page(docroot, value):
-    """(page key, file) for an existing .html file inside docroot with no dot segment and no control character, else None."""
-    key = page_key(value)
-    if (any(not seg or seg.startswith(".") for seg in key.split("/")) or not key.lower().endswith((".html", ".htm"))
-            or re.search(r"[\x00-\x1f\x7f-\x9f]", key)):
-        return None
+def recent_cid(docroot, cid):
+    """The row among the newest CID_WINDOW that holds cid, else None, parsing from the file's end."""
     try:
-        target = (docroot / key).resolve()
-        return (key, target) if docroot in target.parents and target.is_file() else None
-    except (OSError, ValueError):
+        fd = os.open(str(docroot / FEEDBACK_FILE), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except OSError:
         return None
+    seen = 0
+    with os.fdopen(fd, "rb") as handle:
+        for line in lines_from_end(handle):
+            try:
+                row = json.loads(line.decode("utf-8", "replace"))
+            except ValueError:
+                continue
+            if not isinstance(row, dict):
+                continue
+            if row.get("cid") == cid:
+                return row
+            seen += 1
+            if seen >= CID_WINDOW:
+                return None
+    return None
+
+
+def page_file(docroot, rel):
+    """The file of the page named rel, docroot-relative, or None when rel is no page (isolate.is_page) or names no file inside docroot."""
+    if not isolate.is_page(rel):
+        return None
+    full = os.path.join(str(docroot), *rel.split("/"))
+    return full if os.path.isfile(full) and isolate.inside(docroot, full) else None
+
+
+def check_page(docroot, value):
+    """(page key, file) for the page value names, by the rule page URLs and /_page follow, else None."""
+    full = page_file(docroot, value)
+    return (value, Path(full)) if full else None
 
 
 def check_dir(docroot, key):
@@ -407,6 +480,7 @@ class ServerState:
         self.docroot = docroot
         self.lan = lan
         self.key = key
+        self.project = isolate.project_id(docroot)
         self.lock = threading.Lock()
         self.clients = []  # list[queue.Queue]
         self.last_activity = time.monotonic()
@@ -502,8 +576,51 @@ def build_handler(state):
                 if self.admitted:
                     state.touch()
 
+        def handle_one_request(self):
+            self._csp, self._coop = None, False
+            super().handle_one_request()
+
+        def end_headers(self):
+            for name, value in isolate.COMMON:
+                self.send_header(name, value)
+            if not getattr(self, "path", "").startswith(CONTENT):
+                self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+            if self._coop:
+                self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+            if self._csp:
+                self.send_header("Content-Security-Policy", self._csp)
+            super().end_headers()
+
+        def refused(self):
+            """True once answered: 403 for a Host that is not localhost or an IP literal (DNS rebinding), 404 for a service worker's script."""
+            if not isolate.host_ok(self.headers.get("Host")):
+                self.send_error(403, "Forbidden (open this preview at localhost or an IP address)")
+                return True
+            if self.headers.get("Service-Worker") == "script":
+                self.send_error(404, "Not Found")
+                return True
+            return False
+
+        def cross_site(self):
+            """True once a 403 is sent for a control read another site asked for: Sec-Fetch-Site sent and neither same-origin nor none."""
+            if self.headers.get("Sec-Fetch-Site", "none") in ("same-origin", "none"):
+                return False
+            self.send_error(403, "Forbidden (asked by another site)")
+            return True
+
+        def foreign_origin(self):
+            """True when an Origin was sent that is not http:// and this request's Host, letter for letter: another site, or another port of this machine."""
+            origin = self.headers.get("Origin")
+            return origin is not None and origin != "http://" + self.headers.get("Host", "")
+
         def lan_gate(self):
-            """Apply the LAN key rule; False when the response (403, or the cookie-setting page) is already sent."""
+            """Refuse a foreign Host or a service worker, then apply the LAN key rule, which a signed content URL passes for its own page only (its frame carries no cookie); False when the response (403, 404, or the cookie-setting page) is already sent."""
+            if self.refused():
+                return False
+            signed = opened(request_parts(self.path)[0]) if self.command in ("GET", "HEAD") else None
+            if signed and signed[2] == signed[0]:
+                self.admitted = True
+                return True
             query = self.path.partition("?")[2]
             query_key = next((v for k, v in parse_qsl(query, keep_blank_values=True) if k == "key"), None)
             cookie_key = cookie_value(self.headers.get("Cookie", ""), KEY_COOKIE)
@@ -538,15 +655,15 @@ def build_handler(state):
             if path == "/events":
                 self.handle_sse()
                 return
-            # Synthesized session-map and gallery pages: STATIC snapshots (no SSE, no reload script); a user-authored index.html always wins.
-            if path in ("/", ""):
-                if (state.docroot / "index.html").exists():
-                    super().do_GET()  # user's own index.html wins verbatim
-                    return
+            # Synthesized session-map and gallery pages: STATIC snapshots (no SSE, no reload script); a folder's own index.html or index.htm is a page, which the viewer answers.
+            if path in ("/", "") and not self.page_at("/"):
                 self.serve_landing()
                 return
-            if path == "/gallery/" and not (state.docroot / "gallery" / "index.html").exists():
+            if path == "/gallery/" and not self.page_at("/gallery/"):
                 self.serve_gallery()
+                return
+            if path == "/_page":
+                self.serve_page_info()
                 return
             # Ledger lane: the dated passes on disk, as data, for an open preview's version picker.
             if path == "/_versions.json":
@@ -577,18 +694,26 @@ def build_handler(state):
             return peer_is_loopback(self.client_address[0]) and self.host_and_origin_local()
 
         def serve_feedback(self):
-            """The feedback rows for ?page=, as data, for the shell's status list; SERVER_VERSION for preview.sh."""
+            """The feedback rows for ?page=, a page by the rule /_page and /_checks follow, as data, for the shell's status list; SERVER_VERSION for preview.sh, which asks with no page, so its 404 carries it too."""
+            if self.cross_site():
+                return
             if not self.is_loopback_local():
                 self.send_error(403, "Forbidden (feedback is loopback-only)")
                 return
             query = self.path.partition("?")[2]
-            page = page_key(next((v for k, v in parse_qsl(query, keep_blank_values=True) if k == "page"), ""))
-            self._send_json({"rows": [r for r in read_feedback(state.docroot) if r.get("page") == page], "server": SERVER_VERSION})
+            found = check_page(state.docroot, next((v for k, v in parse_qsl(query, keep_blank_values=True) if k == "page"), ""))
+            if not found:
+                self._send_json({"error": "no such page in the docroot", "server": SERVER_VERSION}, 404)
+                return
+            self._send_json({"rows": [r for r in read_feedback(state.docroot) if r.get("page") == found[0]], "server": SERVER_VERSION})
 
         def handle_feedback(self):
             """Append one pick or note row to .feedback.jsonl; the guards are /_restore's, the header its own."""
             if not self.is_loopback_local():
                 self.send_error(403, "Forbidden (feedback is loopback-only)")
+                return
+            if self.foreign_origin():
+                self.send_error(403, "Forbidden (Origin is not this preview's own)")
                 return
             if not self.headers.get(FEEDBACK_HEADER):
                 self.send_error(403, "Forbidden (missing %s)" % FEEDBACK_HEADER)
@@ -606,6 +731,9 @@ def build_handler(state):
                     body = json.loads(self.rfile.read(length).decode("utf-8"))
                 except (ValueError, UnicodeDecodeError, RecursionError):
                     body = None
+            if isinstance(body, dict) and "project" in body and body["project"] != state.project:
+                self._send_json(OTHER_PROJECT, 409)
+                return
             row = feedback_row(body) if isinstance(body, dict) else None
             if row is None:
                 self._send_json({"recorded": False, "error": "body must be a JSON pick or note of 1..%d bytes" % MAX_FEEDBACK_BODY}, 400)
@@ -623,6 +751,8 @@ def build_handler(state):
 
         def serve_checks(self):
             """Whether ?page= was checked as its bytes stand now, and the finding count, for the shell's badge."""
+            if self.cross_site():
+                return
             if not self.is_loopback_local():
                 self.send_error(403, "Forbidden (the render check is loopback-only)")
                 return
@@ -636,6 +766,36 @@ def build_handler(state):
                 self._send_json({"error": "no such page in the docroot"}, 404)
                 return
             self._send_json(read_checks(state.docroot, found[0], digest))
+
+        def serve_page_info(self):
+            """GET /_page?page=&query=: what viewer.js needs to frame a page, for this preview's own pages only; query is the viewer's own, which rides on src without key and static."""
+            if self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin":
+                self._send_json({"error": "a page's content address is given to this preview's own pages only"}, 403)
+                return
+            fields = parse_qsl(self.path.partition("?")[2], keep_blank_values=True)
+            page = next((v for k, v in fields if k == "page"), "")
+            full = page_file(state.docroot, page)
+            body = None
+            if full:
+                try:
+                    with open(full, "rb") as handle:
+                        body = handle.read()
+                except OSError:
+                    body = None
+            if body is None:
+                self._send_json({"error": "no such page"}, 404)
+                return
+            asked = next((v for k, v in fields if k == "query"), "")
+            self._send_json({
+                "page": page,
+                "title": isolate.title_of(body) or page,
+                "icon": isolate.icon_of(body),
+                "src": with_query(isolate.content_url(page, "f"), without_fields(asked, ("key", "static"))),
+                "version": SERVER_VERSION,
+                "local": "http://127.0.0.1:%d/%s" % (self.server.server_port, quote(page)),
+                "writable": self.is_loopback_local(),
+                "project": state.project,
+            })
 
         def handle_sse(self):
             if not self.is_local_request():
@@ -684,10 +844,104 @@ def build_handler(state):
             return True
 
         def send_head(self):
+            """GET and HEAD: a page URL answers the viewer or a 303, /_c/ the page its segment signs, /_viewer.* this folder's files, anything else the docroot file."""
             if is_private(self.path):
                 self.send_error(404, "Not Found")
                 return None
+            path, query = request_parts(self.path)
+            if path.startswith(CONTENT):
+                return self.send_content(path, query)
+            if path in VIEWER_FILES:
+                return self.send_viewer_file(path)
+            page = self.page_at(path)
+            if page:
+                return self.send_page_url(page, query)
+            name = unquote(path)
+            # http.server would open a page under another spelling ("iso//a.html") or a folder's index raw
+            if name.lower().endswith((".html", ".htm")) or (name.endswith("/") and os.path.isdir(self.translate_path(path))):
+                self.send_error(404, "Not Found")
+                return None
+            if not isolate.inside(state.docroot, self.translate_path(path)):
+                self.send_error(404, "Not Found")
+                return None
+            self._csp = isolate.FILE_POLICY
             return super().send_head()
+
+        def page_at(self, path):
+            """The page a URL path names: the page itself, or a folder's index.html or index.htm; None for anything else."""
+            rel = unquote(path)[1:]
+            if rel == "" or rel.endswith("/"):
+                return next((rel + name for name in INDEX_NAMES if page_file(state.docroot, rel + name)), None)
+            return rel if page_file(state.docroot, rel) else None
+
+        def send_page_url(self, page, query):
+            """?static=1 opened by hand on this machine goes to the static content URL, a frame's navigation to the framed one; anything else gets the viewer."""
+            if (peer_is_loopback(self.client_address[0]) and self.headers.get("Sec-Fetch-Site") in (None, "none")
+                    and ("static", "1") in parse_qsl(query, keep_blank_values=True)):
+                return self.see_other(with_query(isolate.content_url(page, "s"), without_fields(query, ("key",))))
+            if self.headers.get("Sec-Fetch-Dest") == "iframe":
+                return self.see_other(with_query(isolate.content_url(page, "f"), without_fields(query, ("key", "static"))))
+            self._csp, self._coop = isolate.viewer_policy(self.headers.get("Host", "")), True
+            return self.send_bytes(VIEWER_DOC.format(html.escape(page)).encode("utf-8"), "text/html; charset=utf-8")
+
+        def send_content(self, path, query):
+            """GET and HEAD under /_c/: the page its segment signs, the frame client injected, under its policy."""
+            signed = opened(path)
+            if not signed:
+                self.send_error(404, "Not Found")
+                return None
+            page, mode, rest = signed
+            if rest != page:
+                # where a frame's relative link lands: another page goes to its own content URL, same mode
+                if page_file(state.docroot, rest):
+                    return self.see_other(with_query(isolate.content_url(rest, mode), without_fields(query, ("key",))))
+                self.send_error(404, "Not Found")
+                return None
+            if mode == "f" and self.headers.get("Sec-Fetch-Dest") == "document":
+                return self.see_other(with_query("/" + quote(page), without_fields(query, ("key",))))
+            full = page_file(state.docroot, page)
+            if not full:
+                self.send_error(404, "Not Found")
+                return None
+            try:
+                client = beside("frame.js")
+            except OSError:
+                self.send_error(500, "frame client missing")
+                return None
+            try:
+                with open(full, "rb") as handle:
+                    body = isolate.inject(handle.read(), client)
+            except OSError:
+                self.send_error(404, "Not Found")
+                return None
+            self._csp = isolate.page_policy(self.headers.get("Host", ""), mode == "s")
+            return self.send_bytes(body, "text/html; charset=utf-8")
+
+        def send_viewer_file(self, route):
+            name, ctype = VIEWER_FILES[route]
+            try:
+                body = beside(name)
+            except OSError:
+                self.send_error(404, "Not Found")
+                return None
+            return self.send_bytes(body, ctype)
+
+        def see_other(self, location):
+            self.send_response(303)
+            self.send_header("Location", location)
+            self.send_header("Content-Length", "0")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return None
+
+        def send_bytes(self, body, ctype):
+            """The headers of a 200 for body, and body to copy: send_head's contract, so HEAD sends the headers alone."""
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return io.BytesIO(body)
 
         def list_directory(self, path):
             self.send_error(404, "Not Found")
@@ -699,6 +953,7 @@ def build_handler(state):
         def _send_html(self, body):
             """Send a hand-built HTML string with a 200. STATIC — no reload lane."""
             payload = body.encode("utf-8")
+            self._csp, self._coop = isolate.server_page_policy(self.headers.get("Host", "")), True
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(payload)))
@@ -733,6 +988,8 @@ def build_handler(state):
             Feeds the shell's version picker. Read-only and local-guarded like
             every other synthesized route.
             """
+            if self.cross_site():
+                return
             if not self.is_local_request():
                 self.send_error(403, "Forbidden (non-local Origin/Host)")
                 return
@@ -761,6 +1018,9 @@ def build_handler(state):
             if not self.is_loopback_local():
                 self.send_error(403, "Forbidden (restore is loopback-only)")
                 return
+            if self.foreign_origin():
+                self.send_error(403, "Forbidden (Origin is not this preview's own)")
+                return
             if not self.headers.get(RESTORE_HEADER):
                 self.send_error(403, "Forbidden (missing %s)" % RESTORE_HEADER)
                 return
@@ -773,14 +1033,22 @@ def build_handler(state):
                 return
             try:
                 body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
-                name = body["name"]
-            except (ValueError, KeyError, UnicodeDecodeError):
+            except (ValueError, UnicodeDecodeError, RecursionError):
+                body = None
+            if not isinstance(body, dict) or "name" not in body:
                 self._send_json({"ok": False, "error": "bad request body"}, 400)
                 return
+            if "project" in body and body["project"] != state.project:
+                self._send_json(OTHER_PROJECT, 409)
+                return
+            name = body["name"]
             # A non-basename is rejected before the filesystem is touched: Path('a/../b').name would launder a traversal.
             if (not isinstance(name, str) or not name or name != Path(name).name
                     or name in (".", "..") or self._ledger_entry(name) is None):
                 self._send_json({"ok": False, "error": "not a ledger file"}, 400)
+                return
+            if not isolate.inside(state.docroot, state.docroot / name):
+                self._send_json({"ok": False, "error": "not a ledger file"}, 404)
                 return
             source = (state.docroot / name).resolve()
             if source.parent != state.docroot or not source.is_file():
@@ -888,7 +1156,7 @@ def build_handler(state):
         def serve_gallery(self):
             """Synthesized gallery index for '/gallery/' (no user index.html there).
 
-            One card per gallery/*.html: a scaled same-origin <iframe> thumbnail
+            One card per gallery/*.html: a scaled, sandboxed <iframe> of its framed content URL as thumbnail
             plus a caption parsed from gallery/INDEX.md (filename fallback).
             Inline CSS only, no external assets. A STATIC snapshot — no reload.
             """
@@ -902,7 +1170,7 @@ def build_handler(state):
                 if "/" in name:
                     continue
                 low = name.lower()
-                if low.endswith(".html") and low != "index.html":
+                if low.endswith(".html") and low != "index.html" and isolate.inside(state.docroot, gdir / name):
                     files.append(name)
             files.sort()
             captions = self._gallery_captions(gdir)
@@ -935,9 +1203,9 @@ def build_handler(state):
                     href = _urlenc(name)
                     parts.append('<div class="card">')
                     parts.append(
-                        '<a class="thumb" href="/gallery/{0}"><iframe src="/gallery/{0}" '
+                        '<a class="thumb" href="/gallery/{0}"><iframe sandbox="allow-scripts" src="{1}" '
                         'scrolling="no" tabindex="-1" aria-hidden="true" loading="lazy">'
-                        "</iframe></a>".format(href)
+                        "</iframe></a>".format(href, _esc(isolate.content_url("gallery/" + name, "f")))
                     )
                     parts.append(
                         '<div class="cap"><a href="/gallery/{0}">{1}</a></div>'.format(
