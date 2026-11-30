@@ -49,7 +49,7 @@ script call goes through `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh"`; run
      `DESIGN_KIT_BROWSER_NO_SANDBOX=1`, which runs the deck's script outside the OS
      sandbox; no other failure is a reason to turn it off. *Standing: the words are a
      gate (`dk.test.sh`); asking first is agent-graded.*
-   - `--pptx` needs the `pptxgenjs` npm package in `.cc-artifacts/design-kit/.cache/`. When it
+   - `--pptx` needs Node and the `pptxgenjs` npm package in `.cc-artifacts/design-kit/.cache/`. When it
      is not there yet, ask (AskUserQuestion): "Download pptxgenjs into
      .cc-artifacts/design-kit/.cache (this project only) (Recommended)" / "Skip the PPTX";
      on the first, `DESIGN_KIT_PPTX_INSTALL=1 dk.sh export <deck> --pptx`.

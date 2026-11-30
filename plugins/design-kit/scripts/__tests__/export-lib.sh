@@ -1,5 +1,6 @@
 # export-lib.sh, sourced by the export harnesses and dk.test.sh once $tmp (the harness's temp dir) is set: nonet (render-check.py's NO_NETWORK, read from it), stand_in, launched, listen, pdfis, port8123 and left (which reads $tt, page-export.py's TMPDIR).
 # Misses: port8123 sees only a process whose arguments name $tmp, through /proc (else lsof, else it says it cannot look); launched reads a stand-in's arguments, not what a real browser did with them.
+# Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/export-lib.sh
 nonet=()
 while IFS= read -r flag; do nonet+=("$flag"); done < <(python3 -I -c 'import importlib.util, sys
 spec = importlib.util.spec_from_file_location("rc", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)

@@ -431,6 +431,10 @@ The payload is the host's PostToolUse shape (`session_id`, `transcript_path`, `c
 
 Case (f) runs the real writer, `versions.py restore`, so the field names of writer and reader cannot drift apart. Case (c) needs a non-root user: root writes into a folder of mode 555. Case (g) proves registration, which the host alone exercises.
 
+## plugins/design-kit/scripts/__tests__/export-lib.sh
+
+Added in design-kit 0.21.1 (review fix G1-8, 2026-11-30) so the three export harnesses and dk.test.sh share one copy of the stand-in browser, its launch check, the 90 s listener, the PDF page reader and the leftover and port-8123 probes. The no-network flag list is read from render-check.py rather than copied, so a flag added there needs no harness edit. Its limit: the 8123 probe sees only a process whose arguments name the harness's own temp folder, so a preview another tool starts meanwhile cannot fail a run.
+
 ## plugins/design-kit/scripts/__tests__/page-export.test.sh
 
 ### 0.21.1, 2026-11-30
