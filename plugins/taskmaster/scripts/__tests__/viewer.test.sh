@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chromium (browser_lib.py) on temp docroots that serve.py serves on free ports: the frame (sandbox as isolate.py's, size, seed, title, icon, query and hash), the frame client's stand-ins (framed, static, under an older copy), the four routes through the viewer and no other fetch, a frame no viewer answers, the /events stand-in, the bridge's shapes and pace (a request it drops answered 400, 60 reads in a second the last 10 answered 429, 50 reads then a navigation still offered), the frame client's store pace, request ids an old document's answer cannot match, the viewer's storage and its limits (another project's entries kept from the frame, a clear and its items in one message), the stream (a change of the page and of another, checked to the shell's badge, a stopped and restarted server with the look kept in the tab, a refused stream), the version picker and a page's own navigation with and without the user's activation, the two panes and the focus on Reload page, a back-forward cache pageshow, an old service worker, and the shell's number keys and Alt+Shift+P with no click, the bar of a held pick, note and restore (its words, every character preview-feedback.sh escapes, a 1500-character note whole with its spaces and one past 2000 cut as serve.py cuts it in a box that scrolls with Send in view, every space but U+0020 escaped, a note's count with scroll to read all and its box a named group in the Tab order while it overflows, an empty live line taking no room, a look name, pass and letter at serve.py's bounds drawn as stored, the status region saying the held line, an offer, Sent, Discarded, Not sent and a stopped server, the focus a redraw took put back on Send again, and on Discard once a pick the page swaps in takes Send again away, the old pick's Not sent line gone with it, Send storing one row under the viewer's page with its project and cid, also with no AbortSignal.timeout, a pick held 15 s with no press stored nowhere, the focus left in the frame as the bar shows and changes, Discard and a newer request, the server's refusals, Not sent and Send again with the same cid, buttons off while sending, a request it cannot read, an aborted fetch) and, on a LAN viewer, its refusal, the 600 ms in which Send pick, Discard and Open do nothing after each trigger (the bar appearing or changing, a resize, the tab coming back, the window's focus, fullscreen's end) and act after it, a held pick dropped when its frame is rebuilt, holds a new document, goes to one without the frame client (a Send pressed right after storing nothing) or another project answers, a second drop after a new pick said in the status region, a pick asked after a pong heard past 500 ms (a page busy after its load) held and sent, Dismiss clearing a line alone, one already on its way (Sent said as it closes), a pick a self-reloading page asks for before its load kept, also behind a post on its way, storage-full lines every 50 ms leaving an offer's Open to act, and a server of a higher version reloading the tab, also after a pick on its way there is stored once, and the shell's keys after a keyboard Send, the framed shell's waiting lines under Pick and Send note with no time limit, its Restore after a Discard and after a refusal, and its check badge, and, at this machine's own address over plain HTTP, a framed page opened as its own window.
-# Misses: a hostile page's whole attack (attack.test.sh); Firefox and Safari; what a screen reader says; the tab's drawn icon (its link element is read); a real back-forward cache return (the pageshow is dispatched); a server of another version that is not this serve.py with its version line changed; the order of a frame's messages and its load event, which the self-reload cases assert and do not set; a real 403 or 500 from serve.py (DevTools stands in for both); a window that really loses the focus (document.hasFocus is faked).
+# Drives the viewer in headless Chromium (browser_lib.py) on temp docroots that serve.py serves on free ports: the frame (sandbox as isolate.py's, size, seed, title, icon, query and hash), the frame client's stand-ins (framed, static, under an older copy), the four routes through the viewer and no other fetch, a frame no viewer answers, the /events stand-in, the bridge's shapes and pace (a request it drops answered 400, 60 reads in a second the last 10 answered 429, 50 reads then a navigation still offered), the frame client's store pace, request ids an old document's answer cannot match, the viewer's storage and its limits (another project's entries kept from the frame, a clear and its items in one message), the stream (a change of the page and of another, checked to the shell's badge, a stopped and restarted server with the look kept in the tab, a refused stream), the version picker and a page's own navigation with and without the user's activation, the two panes and the focus on Reload page, a back-forward cache pageshow, an old service worker, and the shell's number keys and Alt+Shift+P with no click, the bar of a held pick, note and restore (its words, every character preview-feedback.sh escapes, a 1500-character note whole with its spaces and one past 2000 cut as serve.py cuts it in a box that scrolls with Send in view, every space but U+0020 escaped, a note's count with scroll to read all and its box a named group in the Tab order while it overflows, an empty live line taking no room, a look name, pass and letter at serve.py's bounds drawn as stored, the status region saying the held line, an offer, Sent, Discarded, Not sent and a stopped server, the focus a redraw took put back on Send again, and on Discard once a pick the page swaps in takes Send again away or lands under Send pick, or one that waited behind a keyboard Send takes the bar, the old pick's Not sent line gone with it, Send storing one row under the viewer's page with its project and cid, also with no AbortSignal.timeout, a pick held 15 s with no press stored nowhere, the focus left in the frame as the bar shows and changes, Discard and a newer request, the server's refusals, Not sent and Send again with the same cid, buttons off while sending, a request it cannot read, an aborted fetch) and, on a LAN viewer, its refusal, the 600 ms in which Send pick, Discard and Open do nothing after each trigger (the bar appearing or changing, a resize, the tab coming back, the window's focus, fullscreen's end) and act after it, a held pick dropped when its frame is rebuilt, holds a new document, goes to one without the frame client (a Send pressed right after storing nothing) or another project answers, a second drop after a new pick said in the status region, a pick asked after a pong heard past 500 ms (a page busy after its load, the viewer's 500 ms run out first) held and sent, a read made before that pong answered 503, a post on its way across such a pong answered 200, a second pong to one ping ignored, Dismiss clearing a line alone, one already on its way (Sent said as it closes), a pick a self-reloading page asks for before its load kept, also behind a post on its way, storage-full lines every 50 ms leaving an offer's Open to act, a repeated one the status region on the waiting pick, and a server of a higher version reloading the tab, also after a pick on its way there is stored once, and the shell's keys after a keyboard Send, the framed shell's waiting lines under Pick and Send note with no time limit, its Restore after a Discard and after a refusal, and its check badge, and, at this machine's own address over plain HTTP, a framed page opened as its own window.
+# Misses: a hostile page's whole attack (attack.test.sh); Firefox and Safari; what a screen reader says; the tab's drawn icon (its link element is read); a real back-forward cache return (the pageshow is dispatched); a load of the frame's document while its post is on its way (dispatched too); a server of another version that is not this serve.py with its version line changed; the order of a frame's messages and its load event, which the self-reload cases assert and do not set; a real 403 or 500 from serve.py (DevTools stands in for both); a window that really loses the focus (document.hasFocus is faked).
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/viewer.test.sh
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -62,8 +62,8 @@ put("twice.html", PAGE % ("Twice page", "<script data-taskmaster-frame>" + older
 put("writes.html", PAGE % ("Writes", ""))
 put("current.html", PAGE % ("Current", ""))
 BUSY = "{ const t = performance.now(); while (performance.now() - t < %d); }"
-# 200 ms of parsing, so the viewer hears its ready before its load; then 800 ms from a timer, not the load listener, so the viewer's load and ping come first
-put("busy.html", PAGE % ("Busy", "<script>%s</script><script>addEventListener('load', () => setTimeout(() => %s))</script>" % (BUSY % 200, BUSY % 800)))
+# 200 ms of parsing, so the viewer hears its ready before its load; then 800 ms from a timer, not the load listener, so the viewer's load and ping come first, and a read at their end, which the viewer hears before the pong
+put("busy.html", PAGE % ("Busy", "<script>%s</script><script>addEventListener('load', () => setTimeout(() => { %s window.gap = fetch('/_versions.json').then(async (r) => [r.status, await r.json()], (e) => e.name); }))</script>" % (BUSY % 200, BUSY % 800)))
 AGAIN = ("const ask = sessionStorage.getItem('ask'); if (ask) { sessionStorage.removeItem('ask'); window.r = fetch('/_feedback', { method: 'POST',"
          " headers: { 'Content-Type': 'application/json', 'X-Preview-Feedback': '1' }, body: JSON.stringify({ kind: 'pick', variant: ask }) })"
          ".then(async (x) => [x.status, await x.json().catch(() => null)], (e) => e.name); }")
@@ -114,9 +114,29 @@ OTHER_DOC = "0123456789abcdef"  # a document name no frame client of this run ma
 ORDER = ("window.order = []; window.times = []; { const heard = (t) => { order.push(t); times.push(performance.now()); };"
          " addEventListener('message', (e) => { if (e.data && ['ready', 'req', 'pong'].includes(e.data.t)) heard(e.data.t); });"
          " document.addEventListener('load', (e) => { if (e.target.id === 'tm-frame') heard('load'); }, true); }")
+# ORDER, and timeout as the viewer's 500 ms wait for a load's pong runs out
+TIMED = ORDER + " { const real = setTimeout; window.setTimeout = (fn, ms, ...more) => real(ms === 500 ? (...a) => { order.push('timeout'); times.push(performance.now()); fn(...a); } : fn, ms, ...more); }"
+LOAD = "document.getElementById('tm-frame').dispatchEvent(new Event('load')); 1"
+# counts from here on the messages of one type the viewer takes from its frame: its own listener runs first, so a count is one it has acted on
+TALLY = "window.tally = 0; addEventListener('message', (e) => { if (e.data && e.data.t === %s) tally++; }); 1"
+# the viewer's own writes under tm-store: refused as a full store refuses them
+REFUSE = ("(() => { const real = Storage.prototype.setItem; window.realSet = real; Storage.prototype.setItem = function (k, v) {"
+          " if (String(k).startsWith('tm-store:')) throw new DOMException('full', 'QuotaExceededError'); return real.call(this, k, v); }; return 1; })()")
+
+
+def on_taken(t, js):
+    """Page script that runs js, the message as this, as the frame client takes each message of type t: it stops the message before it acts on it."""
+    return ("{ const real = Event.prototype.stopImmediatePropagation; MessageEvent.prototype.stopImmediatePropagation = function () {"
+            " if (this.data && this.data.t === %s) { %s } return real.call(this); }; }" % (json.dumps(t), js))
+
+
+# the frame client's next ping answered 800 ms late
+LATE = on_taken("ping", "if (!window.slowed) { window.slowed = true; %s }" % (BUSY % 800)) + " 1"
+put("pings.html", PAGE % ("Pings", "<script>window.pings = []; %s</script>" % on_taken("ping", "pings.push(this.data.n);")))
 UNREAD = {"recorded": False, "error": "the preview bar could not read this request"}
 REPLACED = {"recorded": False, "error": "Replaced by a newer request; nothing was sent"}
 DISCARDED = {"recorded": False, "error": "Discarded in the preview bar; nothing was sent"}
+SILENT = {"error": "the page was not answering; try again"}
 
 
 def framed(tab):
@@ -439,8 +459,7 @@ def filters(b):
     doc = doc_of(tab, frame)
     time.sleep(1.1)  # the pace window
     # the frame client stops each answer it takes, so the page sees them only through that call
-    frame.evaluate("window.answered = []; { const real = Event.prototype.stopImmediatePropagation; MessageEvent.prototype.stopImmediatePropagation = function () {"
-                   " if (this.data && this.data.t === 'res') answered.push([this.data.id, this.data.status, this.data.body]); return real.call(this); }; } 1")
+    frame.evaluate("window.answered = []; " + on_taken("res", "answered.push([this.data.id, this.data.status, this.data.body]);") + " 1")
     frame.evaluate(r"""(() => { const ask = (label, more) => Object.assign({ tm: 1, t: 'req', id: 901, method: 'GET', path: '/_checks', query: 'n=' + label, body: null, doc: %s }, more);
       for (const m of [ask('tm', { tm: 2 }), ask('type', { t: 'nope', id: 902 }), ask('id0', { id: 0 }), ask('idbig', { id: 2147483648 }), ask('put', { method: 'PUT', id: 905 }),
         ask('page', { path: '/_page', id: 906 }), ask('long', { query: 'n=long&' + 'x'.repeat(2042), id: 907 }), ask('body', { body: 'x'.repeat(8193), id: 908 }),
@@ -487,8 +506,7 @@ def flush_pace(b):
 def storing(b):
     tab, frame = viewer(b)
     pre = "tm-store:%s:plain.html:" % project(tab)
-    tab.evaluate("(() => { const real = Storage.prototype.setItem; window.realSet = real; Storage.prototype.setItem = function (k, v) {"
-                 " if (String(k).startsWith('tm-store:')) throw new DOMException('full', 'QuotaExceededError'); return real.call(this, k, v); }; return 1; })()")
+    tab.evaluate(REFUSE)
     frame.evaluate("localStorage.setItem('p', '1'); 1")
     eq("a viewer write that fails sends storefull and shows the storage line with Dismiss alone (spec 15; review fix M7)",
        lambda: (tab.wait("document.getElementById('tm-live').textContent"), tab.evaluate(LINE))[1], [FULL, False, ["Dismiss"]])
@@ -902,6 +920,31 @@ def focus_kept(b):
     discard(tab)
 
 
+def focus_owner(b):
+    tab, f = writer(b)
+    asks(f, "/_feedback", pick("A"))
+    shown(tab)
+    tab.evaluate("document.querySelector('#tm-bar-acts button').focus(); 1")
+    asks(f, "/_feedback", pick("B"))
+    tab.wait("document.getElementById('tm-bar-text').textContent === 'Pick B'")
+    eq("a pick the page swaps in under the focus on Send pick takes the focus to Discard, never to its own Send pick (review fix F7-1)",
+       lambda: tab.evaluate("document.activeElement.textContent"), "Discard")
+    tab.evaluate(TALLY % json.dumps("req"))
+    fd = os.open(os.path.join(ROOT, ".feedback.lock"), os.O_WRONLY | os.O_CREAT)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        press(tab, "#tm-bar-acts button:first-child", "Enter")
+        tab.wait(OFF)
+        f.evaluate("window.rb = r; 1")
+        asks(f, "/_feedback", pick("C"))
+        tab.wait("tally >= 1")
+    finally:
+        os.close(fd)
+    eq("a pick that waited behind a keyboard Send takes the bar with the focus on Discard, never on its own Send pick (review fix F7-1)",
+       lambda: [f.evaluate("rb")[0], tab.wait("document.getElementById('tm-bar-text').textContent === 'Pick C'", 12), tab.evaluate("document.activeElement.textContent"), [r["variant"] for r in rows()]],
+       [200, True, "Discard", ["B"]])
+
+
 def restore_bar(b):
     tab, f = writer(b)
     asks(f, "/_restore", json.dumps({"name": "layout-2.html"}))
@@ -1134,6 +1177,21 @@ def offer_steady(b):
        lambda: (press(tab, "#tm-bar-acts button:first-child"), tab.wait("location.pathname === '/other.html'", 10))[1], True)
 
 
+def full_status(b):
+    tab, f = writer(b)
+    tab.evaluate(REFUSE)
+    tab.evaluate(TALLY % json.dumps("store"))
+    f.evaluate("localStorage.setItem('p', '1'); 1")
+    tab.wait("tally >= 1")
+    asks(f, "/_feedback", pick("A"))
+    tab.wait("document.getElementById('tm-bar-text').textContent === 'Pick A'")
+    waiting = tab.evaluate(STATUS)
+    f.evaluate("localStorage.setItem('q', '2'); 1")
+    tab.wait("tally >= 2")
+    eq("with storage full, a page write after a pick waits leaves the status region on the waiting pick and the full line in the bar (review fix F7-3)",
+       lambda: [waiting, tab.evaluate(STATUS), tab.evaluate(LIVE)], ["Pick A waits: press Send pick in the bar"] * 2 + [FULL])
+
+
 def drop_rebuilt(b):
     forget()
     tab = restarted(b, server.url + "/writes.html")
@@ -1198,13 +1256,51 @@ def send_after_leaving(b):
 
 def late_pong(b):
     forget()
-    tab = visit(b, server.url + "/busy.html", source=ORDER)
+    tab = visit(b, server.url + "/busy.html", source=TIMED)
     f = framed(tab)
     tab.wait("order.lastIndexOf('pong') > order.lastIndexOf('load')")
-    late = tab.evaluate("(() => { const l = order.lastIndexOf('load'); return [order.indexOf('ready') < l, times[order.indexOf('pong', l)] - times[l] > 500]; })()")
+    late = tab.evaluate("(() => { const l = order.lastIndexOf('load'); return [order.indexOf('ready') < l, times[order.indexOf('pong', l)] - times[l] > 500, order.slice(l)]; })()")
+    eq("a page busy for 800 ms after its load: its ready heard before its load, its pong after the viewer's 500 ms ran out, and a read it made before that pong answered 503 (review fix F6-1, F7-2)",
+       lambda: [late, f.evaluate("Promise.race([gap, new Promise((d) => setTimeout(() => d('waiting'), 1000))])")], [[True, True, ["load", "timeout", "req", "pong"]], [503, SILENT]])
     asks(f, "/_feedback", pick("A"))
-    eq("a page busy for 800 ms after its load, its ready heard before its load and its pong past the viewer's 500 ms: a pick it asks for then reaches the bar and Send stores it (review fix F6-1)",
-       lambda: [late, shown(tab)[1], (send(tab), f.evaluate("r")[0])[1], [r["variant"] for r in rows("busy.html")]], [[True, True], "Pick A", 200, ["A"]])
+    eq("and a pick it asks for after that pong reaches the bar and Send stores it (review fix F6-1)",
+       lambda: [shown(tab)[1], (send(tab), f.evaluate("r")[0])[1], [r["variant"] for r in rows("busy.html")]], ["Pick A", 200, ["A"]])
+
+
+def pong_in_flight(b):
+    forget()
+    tab = visit(b, server.url + "/writes.html", source=TIMED)
+    f = framed(tab)
+    fd = os.open(os.path.join(ROOT, ".feedback.lock"), os.O_WRONLY | os.O_CREAT)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        asks(f, "/_feedback", pick("A"))
+        shown(tab)
+        send(tab)
+        tab.wait(OFF)
+        f.evaluate(LATE)
+        n = tab.evaluate("order.length")
+        tab.evaluate(LOAD)  # the document's own load after its Send, which no page here can hold back that long
+        tab.wait("order.slice(%d).includes('pong')" % n)
+        heard = tab.evaluate("order.slice(%d)" % n)
+    finally:
+        os.close(fd)  # the server's waiting post now writes its row
+    eq("a post on its way across a load whose pong comes after the viewer's 500 ms ran out still answers the page: 200, one row (review fix F7-2)",
+       lambda: [heard, f.evaluate("Promise.race([r.then((x) => x[0]), new Promise((d) => setTimeout(() => d('waiting'), 3000))])"), [r["variant"] for r in rows()]],
+       [["load", "timeout", "pong"], 200, ["A"]])
+
+
+def pong_once(b):
+    forget()
+    tab = visit(b, server.url + "/pings.html", source=ORDER)
+    f = framed(tab)
+    tab.wait("order.lastIndexOf('pong') > order.lastIndexOf('load')")
+    asks(f, "/_feedback", pick("A"))
+    shown(tab)
+    f.evaluate("parent.postMessage({ tm: 1, t: 'pong', n: pings[pings.length - 1], doc: %s }, '*'); 1" % json.dumps(OTHER_DOC))
+    tab.wait("order.filter((t) => t === 'pong').length >= 2")
+    eq("a second pong to the last ping, naming another document, leaves the held pick in the bar (review fix F7-2)",
+       lambda: [tab.evaluate(BAR), tab.evaluate(LIVE)], [[False, "Pick A", ["Send pick", "Discard"]], ""])
 
 
 def loaded_from(tab, n):
@@ -1512,8 +1608,8 @@ try:
             run(b, client_text, frames, sizes, icons, query_and_hash, stand_ins, mirrored, seeded, static, older_copy, routes, unanswered,
                 events_stand_in, forged_res, stale_res, stale_id, filters, paced_reads, paced_ready, flush_pace, storing, store_batch, bounce, changes, checked_badge, kept_look, no_live,
                 navigation, panes, bfcache, workers, keys, pick_bar, bar_focus, sent_body, note_bar, note_whole, note_spaces, same_rules, restore_bar, discard_replace, unreadable, refusals,
-                not_sent, focus_kept, same_cid, no_timeout, long_hold, aborted, lan_bar, consent_appears, consent_triggers, consent_open, offer_steady, drop_rebuilt, drop_new_document,
-                drop_twice, drop_left, send_after_leaving, late_pong, reload_asks, parked_next, drop_project, newer_version, version_in_flight, drop_in_flight, keys_after_send, framed_shell)
+                not_sent, focus_kept, focus_owner, same_cid, no_timeout, long_hold, aborted, lan_bar, consent_appears, consent_triggers, consent_open, offer_steady, full_status, drop_rebuilt, drop_new_document,
+                drop_twice, drop_left, send_after_leaving, late_pong, pong_in_flight, pong_once, reload_asks, parked_next, drop_project, newer_version, version_in_flight, drop_in_flight, keys_after_send, framed_shell)
 finally:
     server.stop()
 if bad:
