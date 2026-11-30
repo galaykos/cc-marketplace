@@ -142,7 +142,7 @@ NOTE_MAX = 8 * 1024
 REPLY_CHARS = 2000
 ACTION_MAX = 32 * 1024  # a page's action: a name, a payload of at most PAYLOAD_MAX, the page, a cid and the project
 PAYLOAD_MAX = 16 * 1024  # an action's payload as compact UTF-8 JSON
-ACTION_BYTES = 16000  # the most the viewer takes, as JSON.stringify writes it: a margin under PAYLOAD_MAX
+ACTION_BYTES = 16000  # the most the viewer takes, measured as json.dumps here writes it (viewer.js payloadBytes): a margin under PAYLOAD_MAX
 ACTION_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 # What viewer.js goes by, in its document's data-rules; hidden: the inside of a JavaScript character class.
 RULES = json.dumps(dict(picks.LIMITS, hidden="".join([r"\p{%s}" % c for c in HIDDEN] + [r"\u{%X}-\u{%X}" % r for r in BLANKS]), sandbox=isolate.SANDBOX, gallery=GALLERY,
