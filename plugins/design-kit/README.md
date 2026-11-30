@@ -235,8 +235,12 @@ What can still get out, or mislead you:
 - A page that defines a global `scrollX` or `scrollY` of its own breaks notes on itself: a click on
   an element opens no composer, or the note keeps a wrong position. Only that page's notes break,
   and a page can already say any position; the marketplace's owner left it so on 2026-11-26.
-- `dk export` opens the file in a headless browser with no browser sandbox and an open network:
-  export only a page whose script you trust.
+- `dk export` prints a deck or a board as `dk check` renders it: at its static content URL under
+  its own policy, in a headless browser with its sandbox on and no network, served by the preview
+  server, or, for a file outside `.cc-artifacts/design-kit/`, from a throwaway copy that has none of
+  the files beside it. A page that navigates itself away exports nothing. As root, or with
+  `DESIGN_KIT_BROWSER_NO_SANDBOX=1`, `dk export` runs with no browser sandbox, and says so; a host
+  you allowed is not loaded in an export, and `--pptx` runs no page script.
 - The sandbox and the policy are this server's headers, and headers do not travel: a zip, a pages
   branch and a PDF carry none of this, so a shared copy's script runs as any web page's does.
 - A page opened under 0.19.3 or earlier could leave a service worker behind that fakes the viewer.
@@ -476,9 +480,9 @@ outline (`.cc-artifacts/design-kit/decks/<slug>.outline.md`; grammar in the skil
 on the preview URL and reloads on every rebuild.
 
 Exports on request: `scripts/deck-export.sh <deck> --pdf` prints one 1280×720 page per
-slide with a Chromium-family browser found on the machine (exit 3 names what to
-install; pressing `P` in any browser is the same output); `--pptx` writes native text
-boxes, notes and pictures with pptxgenjs, which the script downloads into
+slide with a Chromium-family browser found on the machine, sandboxed and with no network
+(exit 3 names what to install; pressing `P` in any browser is the same output); `--pptx`
+writes native text boxes, notes and pictures with pptxgenjs, which the script downloads into
 `.cc-artifacts/design-kit/.cache/` only after the skill asked you (`DESIGN_KIT_PPTX_INSTALL=1`).
 
 What has teeth: the builder FAILS a slide over 6 visible lines, an outline without a
@@ -497,8 +501,8 @@ first screen), not colour — the knobs do colour. On the board: edit any text i
 spacing/radius/hue/type/density/scheme knobs globally or per artboard (kept by the viewer in that
 browser), pick an artboard and press Send pick in the viewer; with no server, "Copy edits as prompt"
 pastes the same decision into the session. `scripts/board-export.sh` writes a PNG per artboard or one PDF
-through a headless Chromium-family browser (exit 3 with the install hint when none is found; no
-browser sandbox, see "What a page can and cannot do").
+through a headless Chromium-family browser, sandboxed and with no network (exit 3 with the install
+hint when none is found; see "What a page can and cannot do").
 
 What has teeth: `board-build.py` exits 2 on fewer than 2 or more than 6 artboards, an empty body,
 lorem ipsum, or any external asset — a board renders offline — **gate**. A board written outside

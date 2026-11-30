@@ -9,8 +9,10 @@ usage() {
   cat <<'EOF'
 # board-export.sh — export a design board's artboards to PNG (one per artboard) or PDF.
 #
-# WHAT IT DOES. `board-export.sh <board.html> --png [--board N]` opens
-# `file://…#board=N` in a headless Chromium-family browser at that artboard's own
+# WHAT IT DOES. `board-export.sh <board.html> --png [--board N]` opens the
+# board's static content URL with `#board=N` in a headless Chromium-family
+# browser that keeps its sandbox (off as root or with
+# DESIGN_KIT_BROWSER_NO_SANDBOX=1) and has no network, at that artboard's own
 # frame size (read from the page's `<meta name="design-kit-board" content="N:WxH">`
 # tags; the shell isolates one artboard when the hash is set) and writes
 # `<board>-board-N.png` beside the file — every artboard unless --board names one.
@@ -22,10 +24,11 @@ usage() {
 # Chrome, Chromium, Edge; a Playwright-installed Chromium under ~/Library/Caches or
 # ~/.cache/ms-playwright. None found → the exact install hint, exit 3.
 #
-# WHAT IT DOES NOT DO. No Safari or Firefox (their headless screenshot flags
-# differ; not wired). No scaling: PNGs are 1× at frame size. Standing:
-# scripts/__tests__/board-export.test.sh drives the no-browser exit and, when a
-# browser is present on the machine running it, one real PNG.
+# WHAT IT DOES NOT DO. No Safari or Firefox (the export drives Chrome's
+# DevTools; not wired). No scaling: PNGs are 1× at frame size. Standing:
+# scripts/__tests__/board-export.test.sh drives the no-browser exit, the
+# launch's sandbox and no-network flags and, when a browser is present on the
+# machine running it, real PNGs and a PDF.
 EOF
 }
 

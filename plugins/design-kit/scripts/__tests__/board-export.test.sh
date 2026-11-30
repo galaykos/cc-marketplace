@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives board-export.sh, whose --png and --pdf go through page-export.py: no browser exits 3 with the install hint; --help and the missing-board error print 0.21.0's text; --which prints the browser; a page without meta tags exits 2; a stand-in browser's launch (no --no-sandbox but as root or with DESIGN_KIT_BROWSER_NO_SANDBOX=1, --user-data-dir, every NO_NETWORK flag, about:blank, no file:) and its failure, which keeps an earlier PDF and leaves no folder or server; the whole harness, run with no browser under DESIGN_KIT_REQUIRE_BROWSER=1, fails; with a real browser artboard 2 alone as a 375 x 812 PNG and the board as 2 pages of 612 x 792 pt (0.21.0's, measured 2026-11-30, Google Chrome 158.0.8127.36), a board outside the folder from a throwaway copy that is gone after, an artboard whose file:// frame and fetch to another loopback port reach nothing (0.21.0's capture of it showed the frame, 120000 of 120000 pixels magenta, and reached the listener, 1 connection: run once on 2026-11-30, Google Chrome 158.0.8127.36), and a run failing at artboard 2 that keeps artboard 1 and an earlier artboard-2 file; 127.0.0.1:8123 as it was.
+# Drives board-export.sh, whose --png and --pdf go through page-export.py: no browser exits 3 with the install hint; --help and the missing-board error print their recorded text; --which prints the browser; a page without meta tags exits 2; a stand-in browser's launch (no --no-sandbox but as root or with DESIGN_KIT_BROWSER_NO_SANDBOX=1, --user-data-dir, every NO_NETWORK flag, about:blank, no file:) and its failure, which keeps an earlier PDF and leaves no folder or server; the whole harness, run with no browser under DESIGN_KIT_REQUIRE_BROWSER=1, fails; with a real browser artboard 2 alone as a 375 x 812 PNG and the board as 2 pages of 612 x 792 pt (0.21.0's, measured 2026-11-30, Google Chrome 158.0.8127.36), a board outside the folder from a throwaway copy that is gone after, an artboard whose file:// frame and fetch to another loopback port reach nothing (0.21.0's capture of it showed the frame, 120000 of 120000 pixels magenta, and reached the listener, 1 connection: run once on 2026-11-30, Google Chrome 158.0.8127.36), and a run failing at artboard 2 that keeps artboard 1 and an earlier artboard-2 file; 127.0.0.1:8123 as it was.
 # Misses: a PNG's look beyond the probe's colour; browsers other than Chromium; a frame drawn in another colour.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/board-export.test.sh
 set -euo pipefail
@@ -66,12 +66,14 @@ run env DESIGN_KIT_BROWSER=/nonexistent bash "$here/board-export.sh" x.html --pn
 [ "$rc" = 3 ] && grep -qi "install" "$tmp/err" && grep -q "DESIGN_KIT_BROWSER" "$tmp/err" || fail "no browser exits 3 with the install hint: rc=$rc $(said)"
 ok "no browser exits 3 with the install hint"
 
-# 0.21.0 printed its header lines 2-20 as usage; recorded here, byte for byte
+# what --help prints, recorded here byte for byte
 cat > usage.want <<'EOF'
 # board-export.sh — export a design board's artboards to PNG (one per artboard) or PDF.
 #
-# WHAT IT DOES. `board-export.sh <board.html> --png [--board N]` opens
-# `file://…#board=N` in a headless Chromium-family browser at that artboard's own
+# WHAT IT DOES. `board-export.sh <board.html> --png [--board N]` opens the
+# board's static content URL with `#board=N` in a headless Chromium-family
+# browser that keeps its sandbox (off as root or with
+# DESIGN_KIT_BROWSER_NO_SANDBOX=1) and has no network, at that artboard's own
 # frame size (read from the page's `<meta name="design-kit-board" content="N:WxH">`
 # tags; the shell isolates one artboard when the hash is set) and writes
 # `<board>-board-N.png` beside the file — every artboard unless --board names one.
@@ -83,10 +85,11 @@ cat > usage.want <<'EOF'
 # Chrome, Chromium, Edge; a Playwright-installed Chromium under ~/Library/Caches or
 # ~/.cache/ms-playwright. None found → the exact install hint, exit 3.
 #
-# WHAT IT DOES NOT DO. No Safari or Firefox (their headless screenshot flags
-# differ; not wired). No scaling: PNGs are 1× at frame size. Standing:
-# scripts/__tests__/board-export.test.sh drives the no-browser exit and, when a
-# browser is present on the machine running it, one real PNG.
+# WHAT IT DOES NOT DO. No Safari or Firefox (the export drives Chrome's
+# DevTools; not wired). No scaling: PNGs are 1× at frame size. Standing:
+# scripts/__tests__/board-export.test.sh drives the no-browser exit, the
+# launch's sandbox and no-network flags and, when a browser is present on the
+# machine running it, real PNGs and a PDF.
 EOF
 cat > fake <<'EOF'
 #!/bin/sh
@@ -97,11 +100,11 @@ exit 1
 EOF
 chmod +x fake; fake="$tmp/fake"
 run bash "$here/board-export.sh" --help
-[ "$rc" = 0 ] && cmp -s "$tmp/out" usage.want || fail "--help prints what 0.21.0 printed: rc=$rc $(diff usage.want "$tmp/out" | head -n 6)"
+[ "$rc" = 0 ] && cmp -s "$tmp/out" usage.want || fail "--help prints its recorded text: rc=$rc $(diff usage.want "$tmp/out" | head -n 6)"
 { echo "board-export: board.html path required"; cat usage.want; } > missing.want
 run env DESIGN_KIT_BROWSER="$fake" bash "$here/board-export.sh" --png
-[ "$rc" = 2 ] && [ ! -s "$tmp/out" ] && cmp -s "$tmp/err" missing.want || fail "the missing-board error prints what 0.21.0 printed: rc=$rc $(diff missing.want "$tmp/err" | head -n 6)"
-ok "--help and the missing-board error print what 0.21.0 printed"
+[ "$rc" = 2 ] && [ ! -s "$tmp/out" ] && cmp -s "$tmp/err" missing.want || fail "the missing-board error prints its recorded text: rc=$rc $(diff missing.want "$tmp/err" | head -n 6)"
+ok "--help and the missing-board error print their recorded text"
 
 run env DESIGN_KIT_BROWSER="$fake" bash "$here/board-export.sh" --which
 [ "$rc" = 0 ] && [ "$(cat "$tmp/out")" = "$fake" ] || fail "--which prints the browser it would use: rc=$rc $(cat "$tmp/out") $(said)"
@@ -158,14 +161,18 @@ else
 
   printf '<!doctype html><body style="margin:0;background:#ff00ff"></body>' > magenta.html
   python3 -I - "$tmp/port" "$tmp/count" <<'PY' &
-import socket, sys, time
+import os, socket, sys, time
 s = socket.socket(); s.bind(("127.0.0.1", 0)); s.listen(16); s.settimeout(0.2)
-open(sys.argv[2], "w").write("0")
-open(sys.argv[1], "w").write(str(s.getsockname()[1]))
-n, end = 0, time.monotonic() + 30
+def put(path, text):
+    with open(path + ".w", "w") as fh:
+        fh.write(text)
+    os.replace(path + ".w", path)
+put(sys.argv[2], "0")
+put(sys.argv[1], str(s.getsockname()[1]))
+n, end = 0, time.monotonic() + 90
 while time.monotonic() < end:
     try:
-        c, _ = s.accept(); c.close(); n += 1; open(sys.argv[2], "w").write(str(n))
+        c, _ = s.accept(); c.close(); n += 1; put(sys.argv[2], str(n))
     except socket.timeout:
         pass
 PY
@@ -175,6 +182,7 @@ PY
   printf '<!doctype html><html><head><meta charset="utf-8"><meta name="design-kit-board" content="1:400x300"><style>body{margin:0;background:#fff}iframe{border:0;width:400px;height:300px;display:block}</style></head><body><iframe src="file://%s/magenta.html"></iframe><script>fetch("http://127.0.0.1:%s/x").catch(function(){})</script></body></html>' "$tmp" "$(cat "$tmp/port")" > probe.html
   run bx probe.html --png
   sleep 1
+  kill -0 "$lp" 2>/dev/null || fail "the listener stopped before the probe's export ended, so its count proves nothing"
   [ "$rc" = 0 ] && [ "$(magenta probe-board-1.png 2>/dev/null)" = 0 ] && [ "$(cat "$tmp/count")" = 0 ] \
     || fail "an artboard's file:// frame and its fetch to another loopback port reach nothing: rc=$rc, $(magenta probe-board-1.png 2>&1 | tail -n 1) magenta pixels, $(cat "$tmp/count") connections: $(said)"
   ok "an artboard's file:// frame and its fetch to another loopback port reach nothing"

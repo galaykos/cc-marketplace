@@ -113,6 +113,9 @@ implemented with the project's own components, not by pasting the artboard's HTM
    or the project's UI plugin's build command, the "(Recommended)" mark placed as Entry
    step 5 says. Export PNG or
    PDF (`dk.sh export <board> --png|--pdf`) only when someone outside the session needs it.
+   It renders with the browser's sandbox on and no network; when it says the browser's
+   sandbox could not start here, ask the user before rerunning with
+   `DESIGN_KIT_BROWSER_NO_SANDBOX=1`, which runs the board's script outside the OS sandbox.
 
 ## Notes from the page
 

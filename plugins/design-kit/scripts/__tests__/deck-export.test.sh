@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives deck-export.sh, whose --pdf goes through page-export.py: no mode exits 2 with 0.21.0's usage line and --help prints 0.21.0's text; no browser exits 3 with the install hint; a stand-in browser's launch (no --no-sandbox but as root or with DESIGN_KIT_BROWSER_NO_SANDBOX=1, --user-data-dir, every NO_NETWORK flag, about:blank, no file:) and its failure, which keeps an earlier PDF and leaves no folder or server; the whole harness, run with no browser under DESIGN_KIT_REQUIRE_BROWSER=1, fails; with a real browser the fixture's 3 pages of 960 x 540 pt (0.21.0's print, measured 2026-11-30, Google Chrome 158.0.8127.36), a deck outside the folder from a throwaway copy that is gone after, and a probe deck whose file:// frame and fetch to another loopback port reach nothing (0.21.0's print of it drew the frame, 2 magenta fills, and reached the listener, 1 connection: run once on 2026-11-30, Google Chrome 158.0.8127.36); --pptx consent; 127.0.0.1:8123 as it was.
+# Drives deck-export.sh, whose --pdf goes through page-export.py: no mode exits 2 with 0.21.0's usage line and --help prints its recorded text; no browser exits 3 with the install hint; a stand-in browser's launch (no --no-sandbox but as root or with DESIGN_KIT_BROWSER_NO_SANDBOX=1, --user-data-dir, every NO_NETWORK flag, about:blank, no file:) and its failure, which keeps an earlier PDF and leaves no folder or server; the whole harness, run with no browser under DESIGN_KIT_REQUIRE_BROWSER=1, fails; with a real browser the fixture's 3 pages of 960 x 540 pt (0.21.0's print, measured 2026-11-30, Google Chrome 158.0.8127.36), a deck outside the folder from a throwaway copy that is gone after, and a probe deck whose magenta block prints as it does alone while its file:// frame and fetch to another loopback port reach nothing (0.21.0's print of it drew the frame, 4 magenta fills where the block alone gives 2, and reached the listener, 1 connection: run once on 2026-11-30, Google Chrome 158.0.8127.36); --pptx consent; 127.0.0.1:8123 as it was.
 # Misses: the PDF's look; the pptxgenjs install unless DESIGN_KIT_TEST_NETWORK=1; browsers other than Chromium; a frame drawn in a colour other than the probe's.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/deck-export.test.sh
 set -euo pipefail
@@ -44,10 +44,10 @@ python3 "$here/deck-build.py" o.md --out deck.html >/dev/null
 set +e; bash "$here/deck-export.sh" deck.html 2>err.txt; rc=$?; set -e
 [ "$rc" = 2 ] && [ "$(cat err.txt)" = "usage: deck-export.sh <deck.html> --pdf|--pptx [--out <file>]" ] || fail "no mode should exit 2 with 0.21.0's usage line (rc=$rc): $(cat err.txt)"
 ok "no mode exits 2"
-# sha256 of what 0.21.0's --help printed (deck-export.sh lines 2-18 at a0185dde, 17 lines)
+# sha256 of what --help prints, 19 lines
 sum="$(bash "$here/deck-export.sh" --help | python3 -I -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())')"
-[ "$sum" = 4cb09bc13441d941df2513ccc9d91e36684a15d85dfb3f516d7f4ecf3bf73c9e ] || fail "--help should print 0.21.0's text, byte for byte: $(bash "$here/deck-export.sh" --help)"
-ok "--help prints what 0.21.0 printed"
+[ "$sum" = ff4ba46ddc90f71651e43ee8d8903e0d49f6b28d2e840af60c9960a1a6b51640 ] || fail "--help should print its recorded text, byte for byte: $(bash "$here/deck-export.sh" --help)"
+ok "--help prints its recorded text"
 
 set +e; DESIGN_KIT_BROWSER=/nonexistent bash "$here/deck-export.sh" deck.html --pdf 2>err.txt; rc=$?; set -e
 [ "$rc" = 3 ] && grep -q "Install one of" err.txt || fail "missing browser should exit 3 with install hint (rc=$rc): $(cat err.txt)"
@@ -79,7 +79,8 @@ ok "the launch keeps the sandbox, a throwaway profile and no network"
 ok "a failed export keeps the earlier PDF and leaves no folder or server"
 why=DESIGN_KIT_BROWSER_NO_SANDBOX=1; [ "$(id -u)" != 0 ] || why="running as root"
 DESIGN_KIT_BROWSER_NO_SANDBOX=1 fake_export
-grep -qx -- --no-sandbox "$log" && grep -qF "the browser's sandbox is off ($why)" err.txt || fail "DESIGN_KIT_BROWSER_NO_SANDBOX=1 should pass --no-sandbox and say so (rc=$rc): $(cat err.txt)"
+[ "$rc" = 4 ] && grep -qx -- --no-sandbox "$log" && grep -qF "the browser's sandbox is off ($why)" err.txt && left \
+  || fail "DESIGN_KIT_BROWSER_NO_SANDBOX=1 should pass --no-sandbox, say so, exit 4 and leave no folder or server (rc=$rc): $(cat err.txt); $tt holds $(ls -A "$tt")"
 ok "DESIGN_KIT_BROWSER_NO_SANDBOX=1 turns the sandbox off and says so"
 
 if [ -z "${DESIGN_KIT_TEST_INNER:-}" ]; then
@@ -127,15 +128,19 @@ EOF
   [ -s "$tmp/port" ] || fail "the listener did not start"
   python3 -I -c 'import sys
 d = open(sys.argv[1], encoding="utf-8").read()
-i = d.index("</section>")
-probe = "<iframe src=\"file://%s\" style=\"border:0;width:400px;height:300px\"></iframe><script>fetch(\"http://127.0.0.1:%s/x\").catch(function(){})</script>" % (sys.argv[3], sys.argv[4])
-open(sys.argv[2], "w", encoding="utf-8").write(d[:i] + probe + d[i:])' deck.html probe.html "$tmp/magenta.html" "$(cat "$tmp/port")"
+i, j = d.index("</section>"), d.rindex("</section>")
+block = "<div style=\"width:200px;height:100px;background:#ff00ff\"></div>"
+probe = "<iframe src=\"file://%s\" style=\"border:0;width:400px;height:300px\"></iframe><script>fetch(\"http://127.0.0.1:%s/x\").catch(function(){})</script>" % (sys.argv[4], sys.argv[5])
+open(sys.argv[2], "w", encoding="utf-8").write(d[:j] + block + d[j:])
+open(sys.argv[3], "w", encoding="utf-8").write(d[:i] + probe + d[i:j] + block + d[j:])' deck.html block.html probe.html "$tmp/magenta.html" "$(cat "$tmp/port")"
+  set +e; TMPDIR="$tt" bash "$here/deck-export.sh" block.html --pdf --out block.pdf >/dev/null 2>err.txt; rc=$?; set -e
+  [ "$rc" = 0 ] || fail "the block deck's PDF export exited $rc: $(cat err.txt)"
   set +e; TMPDIR="$tt" bash "$here/deck-export.sh" probe.html --pdf --out probe.pdf >/dev/null 2>err.txt; rc=$?; set -e
   [ "$rc" = 0 ] || fail "the probe deck's PDF export exited $rc: $(cat err.txt)"
   sleep 1
   kill -0 "$bg" 2>/dev/null || fail "the listener stopped before the probe's export ended, so its count proves nothing"
-  n="$(fills probe.pdf)"; c="$(cat "$tmp/count")"
-  [ "$n" = 0 ] && [ "$c" = 0 ] || fail "a deck's file:// frame and its fetch to another loopback port should reach nothing: $n magenta fills, $c connections"
+  want="$(fills block.pdf)"; n="$(fills probe.pdf)"; c="$(cat "$tmp/count")"
+  [ "$want" -gt 0 ] 2>/dev/null && [ "$n" = "$want" ] && [ "$c" = 0 ] || fail "a deck's file:// frame and its fetch to another loopback port should reach nothing: $n magenta fills where its own block alone gives $want, $c connections"
   ok "a deck's file:// frame and its fetch to another loopback port reach nothing"
   kill "$bg" 2>/dev/null || true; wait "$bg" 2>/dev/null || true; bg=""
 fi

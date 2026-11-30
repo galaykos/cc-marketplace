@@ -9,7 +9,9 @@ usage() {
 # deck-export.sh <deck.html> --pdf|--pptx [--out <file>]
 #
 # WHAT IT DOES. --pdf prints the deck (its print CSS is one 1280x720 page per
-# slide) with a headless Chromium-family browser: $DESIGN_KIT_BROWSER if set,
+# slide) at its static content URL, in a headless Chromium-family browser that
+# keeps its sandbox (off as root or with DESIGN_KIT_BROWSER_NO_SANDBOX=1) and
+# has no network: $DESIGN_KIT_BROWSER if set,
 # else the first found of Chrome / Chromium / Edge / Brave on macOS and Linux
 # paths, else a Playwright-installed chromium under the user's cache. --pptx
 # runs deck-export-pptx.mjs with pptxgenjs, read from
@@ -20,9 +22,9 @@ usage() {
 # EXIT CODES. 0 written · 2 usage · 3 a tool is missing (stderr says exactly
 # what to install or which consent is needed) · 4 the tool ran and produced
 # nothing usable. Standing: scripts/__tests__/deck-export.test.sh drives the
-# missing-browser path, the consent-gated pptx path, and a real PDF when a
-# browser exists on the machine running the harness. Nothing here proves the PDF
-# looks right — open it.
+# missing-browser path, the consent-gated pptx path, the launch's sandbox and
+# no-network flags, and a real PDF when a browser exists on the machine running
+# the harness. Nothing here proves the PDF looks right — open it.
 EOF
 }
 

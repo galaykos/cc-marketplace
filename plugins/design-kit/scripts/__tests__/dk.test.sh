@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Drives every dk.sh verb against a temp Vite React project: system → check → slides → board → decision (posted through the server's loopback route; one escaped JSON line, 20 posts racing --consume, --board, a consume that leaves another board's pick, or a confirmed one under an unconfirmed row, unread, a pick filed under its own board, an unconfirmed one only where that file is, a board's name quoted in every line of words, a name planted in any step of dk status and the gallery, a planted row) → scratch → bundle (its report, a page's hidden characters escaped in it; a second bundle of the same bytes says unchanged and adds no workshop row; page, zip and published file against a stored 0.19.3 sample) → share --zip, --pages (a stale publish exits 4) and --lan by typed path, docroot-relative path and URL, --lan refused where a newer server stays on loopback, share --version N as a zip and on the pages branch (a slug or a path; a bad, missing or symlinked version, or one in a linked folder, refused) → the builders' temp file → export (no-browser path) → status → notes (escaping, lease, print before mark, 20 posts racing three readers and three repliers, a pick as one JSON line announced once, one parse for --shot, a stand-in browser that fails, answers late or never answers, then a real one: the outline's pixels, a page that works against it, the selector as data, the time limit, a start 11 s late) → serve --open (a stub opener: once per start and per explicit --open, never a planted .preview.url, never with CI set, no display, or unasked; an opener that lives on keeps no verb waiting).
-# Asserts workshop.json keys, usage.jsonl lines, the URL never being a literal port, DECISIONS.md, that dk.sh, the README and the three skills that read a pick say what one is, that the three that read notes say what their anchor and context are, the artifact skill's update loop, versions, restore and snapshot sentences, and that the README and rationale/design-kit-threat-model.md name their limits, the latter no row without a word here (the words, not whether they are true nor what a session does with them; an installed copy has no rationale/ and prints SKIP). Without a browser --shot's PNG cases print SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
+# Asserts workshop.json keys, usage.jsonl lines, the URL never being a literal port, DECISIONS.md, that dk.sh, the README and the three skills that read a pick say what one is, that the three that read notes say what their anchor and context are, the artifact skill's update loop, versions, restore and snapshot sentences, and that the README and rationale/design-kit-threat-model.md name their limits, the latter no row without a word here (the words, not whether they are true nor what a session does with them; an installed copy has no rationale/ and prints SKIP), that the slides and design skills ask before an export runs without the browser's sandbox, and that 127.0.0.1:8123 is as it was. Without a browser --shot's PNG cases print SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
 set -euo pipefail
 unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR DESIGN_KIT_OPEN DESIGN_KIT_OPENER   # a live session exports the first; the state root would resolve there
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -8,6 +8,8 @@ tmp="$(mktemp -d)"; port=$(( 20000 + RANDOM % 10000 ))
 export XDG_CACHE_HOME="$tmp/.cache"
 trap 'cd /; wait; bash "$here/preview.sh" --docroot "$tmp/.cc-artifacts/design-kit" --stop >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 cd "$tmp"; git init -q .
+port8123() { python3 -I -c 'import socket; s = socket.socket(); s.settimeout(1); print("up" if s.connect_ex(("127.0.0.1", 8123)) == 0 else "down"); s.close()'; }
+was8123="$(port8123)"
 mkdir -p src/components
 cat > package.json <<'J'
 {"name":"fx","scripts":{"dev":"vite"},"dependencies":{"react":"^18.3.1","react-dom":"^18.3.1"},"devDependencies":{"vite":"^6.0.0","@vitejs/plugin-react":"^4.3.0"}}
@@ -1279,7 +1281,8 @@ states() { grep -qE -- "$2" <<<"$readme" || { echo "FAIL: README states $1"; exi
 states "stock Firefox's one run, and Safari and macOS untested" 'stock firefox 160 had one hand run[^.]*; safari and macos are untested'
 states "that headers do not travel" 'headers do not travel: a zip, a pages branch and a pdf '
 states "what leaks a host name" 'preconnect, webrtc or dns'
-states "that dk export has no browser sandbox" 'dk export [^.]*no browser sandbox'
+states "that dk export renders sandboxed with no network" 'dk export prints a deck or a board as dk check renders it: [^.]*sandbox on and no network'
+states "when dk export has no browser sandbox" 'design_kit_browser_no_sandbox=1[^.]*dk export runs with no browser sandbox'
 states "to clear site data once after the update" 'clear site data for the preview address once'
 states "the tab a page can open in Firefox" 'in firefox [^.;]*a page that undid the in-frame script opens a real tab'
 states "that a page can take the keyboard focus" 'a page you clicked in can take the keyboard focus'
@@ -1299,6 +1302,8 @@ old375=""; for f in skills/artifact/SKILL.md skills/slides/SKILL.md README.md; d
 [ -z "$old375" ] || { echo "FAIL: dk check's default starts at 390 px now, still 375 in:$old375"; exit 1; }; echo "ok: no skill or README gives dk check's old 375 px default"
 states "that a Bash write does not rebuild an artifact" '(^|[.;:] )a file written through bash does not rebuild: run dk bundle'
 states "that only this machine's viewer can restore" '(^|[.;:] )restore, in the versions panel on this machine only, or dk restore <slug> <n> ?, '
+for f in skills/slides/SKILL.md skills/design/SKILL.md; do grep -qE "(prints|renders) with the browser.s sandbox on and no network; " <<<"$(flat "$f")" || { echo "FAIL: $f says an export runs with the browser's sandbox on and no network"; exit 1; }; done; echo "ok: the slides and design skills say an export runs with the browser's sandbox on and no network"
+for f in skills/slides/SKILL.md skills/design/SKILL.md; do grep -qE 'ask the user [^.]*before rerunning with design_kit_browser_no_sandbox=1' <<<"$(flat "$f")" || { echo "FAIL: $f asks the user before an export runs without the browser's sandbox"; exit 1; }; done; echo "ok: the slides and design skills ask before turning the export sandbox off"
 # dk serve --open: a stub opener writes down each address it is handed
 printf '#!/bin/sh\nprintf "%%s\\n" "$1" >> "%s"\n' "$tmp/opened" > "$tmp/opener"; chmod +x "$tmp/opener"; : > "$tmp/opened"
 opens() { env -u CI -u WAYLAND_DISPLAY DISPLAY=:0 DESIGN_KIT_OPENER="$tmp/opener" "$@"; }
@@ -1361,6 +1366,8 @@ def lacks(name, title, words):
 lacks("the attacker", "The attacker", ["page content", "another website", "a device on your network", "malware that runs as you", "other users of this machine", "browser bugs"])
 lacks("the 0.21.0 entry points", "Boundaries", ["/_versions.json", "?v=n", "post /_restore", "snapshot?", "dksnapshot", "restores.jsonl", "servers.json", "auto-bundle.sh", "version-cut.sh", "restore-notice.sh"])
 lacks("what was not probed", "Not probed", ["safari", "stock firefox", "second device", "webrtc", "speculation rules", "context menu", "drag", "ctrl+enter", "static=1", "screen reader"])
+lacks("a page opened from a file as a shared copy alone", "Boundaries", ["from somewhere else (a shared copy)."])
+lacks("an export's elevation as a run as root or with the variable", "STRIDE", ["an export run as root or with design_kit_browser_no_sandbox=1"])
 boundaries = set(re.findall(r"^- \*\*(.+?)\*\*", section("Boundaries"), re.M))
 threats, residuals = table("Threats and dispositions", 4), table("Residuals", 5)
 for row in threats + residuals:
@@ -1372,7 +1379,7 @@ for row in threats + residuals:
     if standing == "gate" and not named or [n for n in named if not os.path.isfile(os.path.join(sys.argv[2], n))]: bad.append("FAIL: each gate row names a harness that is there: %s" % row)
 THREATS = """plants a pick|steals your press|reads or rewrites another page|to another machine over http|gets a host approved|another website reads|another device on the network|takes the tab|goes fullscreen
 forges or floods|svg, xhtml or xml|leaves a service worker|out of the folder|older page or server left|board file name|status step|checked or shot|posts fill the disk|malware that runs as you|gallery thumbnail
-reads the versions list|a version's address|opened read-only|restores a version|forges the snapshot answer|snapshot or its sessionstorage|a source copy|the source it replaces|a row planted in the restore record|moved-aside ledger|publish record|list of running servers|edit outside|changed-slug mark|end-of-turn cut|forges a gallery event"""
+reads the versions list|a version's address|opened read-only|restores a version|forges the snapshot answer|snapshot or its sessionstorage|a source copy|the source it replaces|a row planted in the restore record|moved-aside ledger|publish record|list of running servers|edit outside|changed-slug mark|end-of-turn cut|forges a gallery event|exported to pdf or png"""
 RESIDUALS = """preconnect, webrtc or dns|blocked navigation opens|an approved host|private address|ctrl, shift or middle click|in firefox|keyboard focus|a motion or film recording|any page may start a download|inside its own area|text edits|everything else you confirm|static=1|under dk check|print in the browser's menu|fullscreen
 its own pick strip|another port|0.19.3 session|service worker|dk export|never stops computing|dialog after dialog|1.5 s late|floods the viewer|whoever holds a content url|hard link|swapped|planted on disk|tab reload|last 50 rows|unlocked|50 ms|two launches|plain http|do not travel|focuses an element on hover|its own global
 never pruned|no publish record yet|never returns"""
@@ -1388,7 +1395,7 @@ SUBJECTS = ({"plants a pick": "/_decision", "steals your press": r"\b600 ms\b", 
              "board file name": "board", "status step": "dk status", "checked or shot": "dk check|--shot", "posts fill the disk": r"\b507\b", "gallery thumbnail": "thumbnail", "edit outside": r"\.src\b", "changed-slug mark": r"\.changed\b", "end-of-turn cut": "version-cut",
              "reads the versions list": r"/_versions\.json", "a version's address": r"\?v=", "restores a version": "/_restore", "forges the snapshot answer": "snapshot", "snapshot or its sessionstorage": "sessionStorage",
              "a source copy": r"\.src/", "the source it replaces": "replaced-", "a row planted in the restore record": r"restores\.jsonl", "moved-aside ledger": r"versions\.json\.bad", "publish record": "--force",
-             "list of running servers": r"servers\.json", "forges a gallery event": r"""data: card|["']card """,
+             "list of running servers": r"servers\.json", "forges a gallery event": r"""data: card|["']card """, "exported to pdf or png": "page-export",
              "opened read-only": r"(?<![\w-])version=[0-9]|\?v=[0-9]"},  # not data-v: under re.I it matches the data-version that serve.test.sh and every viewer document carry
             {"any page may start a download": "download", "keyboard focus": "focus", "whoever holds a content url": "/_c/", "planted on disk": "v:2", "1.5 s late": r"1\.5 s",
              "fullscreen": "fullscreen", "another port": "moved from port", "50 ms": "50 ms"})
@@ -1427,4 +1434,5 @@ PY
 else echo "SKIP: no rationale/ above this copy — the threat model was not read"
 fi
 
+[ "$(port8123)" = "$was8123" ] || { echo "FAIL: 127.0.0.1:8123 was $was8123 before the harness and is $(port8123) after"; exit 1; }; echo "ok: 127.0.0.1:8123 as it was before"
 echo "PASS dk.test.sh"

@@ -43,7 +43,10 @@ script call goes through `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh"`; run
    (`dk.test.sh`); acting and replying are agent-graded.*
 4. Exports only when `--pdf`/`--pptx` was passed or the user asks:
    - `--pdf`: `dk.sh export <deck> --pdf`; on exit 3 relay the install options it
-     prints and stop.
+     prints and stop. It prints with the browser's sandbox on and no network; when it
+     says the browser's sandbox could not start here, ask the user (AskUserQuestion)
+     before rerunning with `DESIGN_KIT_BROWSER_NO_SANDBOX=1`, which runs the deck's
+     script outside the OS sandbox.
    - `--pptx` needs the `pptxgenjs` npm package in `.cc-artifacts/design-kit/.cache/`. When it
      is not there yet, ask (AskUserQuestion): "Download pptxgenjs into
      .cc-artifacts/design-kit/.cache (this project only) (Recommended)" / "Skip the PPTX";
@@ -100,8 +103,9 @@ memory gets wrong.
 4. **Iterate** one axis per round: order, then headlines, then figures, then
    notes. Rebuild after each edit; the open tab follows.
 5. **Export** only when asked: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh" export
-   <deck.html> --pdf` (needs a Chromium-family browser; exit 3 prints what to
-   install, and pressing `P` in any browser is the same output) and `--pptx`
+   <deck.html> --pdf` (needs a Chromium-family browser and renders sandboxed with no
+   network; exit 3 prints what to install, and pressing `P` in any browser is the same
+   output) and `--pptx`
    (needs Node; the script refuses to download `pptxgenjs` until
    `DESIGN_KIT_PPTX_INSTALL=1` — ask the user first via AskUserQuestion, then rerun
    with the variable; the package lands in `.cc-artifacts/design-kit/.cache/`, never global).
