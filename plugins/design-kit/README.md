@@ -204,8 +204,8 @@ view get none, and a hook that never returns holds its own reload.
 
 **Raw.** `?static=1` typed on this machine, or a headless browser, is sent to the page itself at
 its signed address, for captures: the same policy, no viewer, no reload. Nothing then stops the
-page from navigating itself to another site. `dk check` and `dk notes --shot` open it with no
-network but this machine; a motion or film recording has the network open.
+page from navigating itself to another site. `dk check`, `dk notes --shot` and `dk export` open it
+with no network but this machine; a motion or film recording has the network open.
 
 What can still get out, or mislead you:
 
