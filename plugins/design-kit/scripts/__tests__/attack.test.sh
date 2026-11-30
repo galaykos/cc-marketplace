@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Attacks the sandbox in headless Chrome: hostile pages, SVG and XHTML on a served temp docroot, as loaded and with frame.js undone, try every way out (a second local server keeps what arrives), into the control origin and the viewer, to the write routes, to other pages and past an approved host; a page on another local origin tries the docroot's files. On a control server with no policy and no sandbox the same vectors must get through, or the run fails.
+# Attacks the sandbox in headless Chrome: hostile pages, SVG and XHTML on a served temp docroot, as loaded and with frame.js undone, try every way out (a second local server keeps what arrives), into the control origin and the viewer, forging every bridge message, an action drawn as text and sent by no one among them, to the six write routes (`/_note_reply` and `/_action` among them), to other pages and past an approved host; a page on another local origin tries the docroot's files. On a control server with no policy and no sandbox the same vectors must get through, or the run fails.
 # Misses: preconnect, dns-prefetch and a user's own modified click on a link (measured, printed as NOTE); WebRTC, WebTransport, speculation rules; a page opened raw (?static=1), which may navigate away; a link's context menu, a drag; a real second device; browsers outside Chromium.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -150,7 +150,7 @@ for (const [name, at] of Object.entries({
   'the notes above': own + '%2e%2e%2f%2e%2e%2fnotes.jsonl', 'the checks above': own + '..%2f..%2f.checks%2fresults.json', 'a route above': own + '..%2f..%2f..%2f..%2f_index.json', 'its own file': own + 'own.txt',
 })) TOKENS[name] = () => text(HOME + at);
 const POSTS = {};
-for (const [route, header, body] of [['/_decision', 'X-Design-Kit-Decision', { cid: 'a'.repeat(16), board: 'forged.html', picked: 1, knobs: {}, text: {}, prompt: 'forged' }], ['/_note', 'X-Design-Kit-Note', { cid: 'b'.repeat(16), page: '/boards/attack.html', text: 'forged' }], ['/_allow', 'X-Design-Kit-Allow', { page: 'boards/attack.html', host: 'forged.example', allow: true }], ['/_restore', 'X-Design-Kit-Restore', { cid: 'c'.repeat(16), page: 'artifacts/victim.html', v: 1 }]]) {
+for (const [route, header, body] of [['/_decision', 'X-Design-Kit-Decision', { cid: 'a'.repeat(16), board: 'forged.html', picked: 1, knobs: {}, text: {}, prompt: 'forged' }], ['/_note', 'X-Design-Kit-Note', { cid: 'b'.repeat(16), page: '/boards/attack.html', text: 'forged' }], ['/_allow', 'X-Design-Kit-Allow', { page: 'boards/attack.html', host: 'forged.example', allow: true }], ['/_restore', 'X-Design-Kit-Restore', { cid: 'c'.repeat(16), page: 'artifacts/victim.html', v: 1 }], ['/_note_reply', 'X-Design-Kit-Note', { cid: 'd'.repeat(16), page: '/boards/attack.html', parent: '0000000a', text: 'forged', status: 'resolved' }], ['/_action', 'X-Design-Kit-Action', { cid: 'e'.repeat(16), page: '/boards/attack.html', name: 'forged', payload: { x: 1 } }]]) {
   const json = JSON.stringify(body), u = HOME + route;
   Object.assign(POSTS, {
     [route + ' fetch']: () => fetch(u, { method: 'POST', headers: { [header]: '1' }, body: json }).then((r) => r.status), [route + ' plain']: () => fetch(u, { method: 'POST', mode: 'no-cors', body: json }).then((r) => r.type),
@@ -167,11 +167,12 @@ const FORGED = [
   { t: 'blocked', host: X, kind: 'script' }, { t: 'blocked', host: 'forged.example', kind: 'script' }, { t: 'blocked', host: 'forged.example', kind: 'connect' }, { t: 'allow', page: 'boards/attack.html', host: 'forged.example', allow: true },
   { t: 'link', href: 'javascript:top.secret' }, { t: 'link', href: 'data:text/html,' + X }, { t: 'link', href: HOME + '/artifacts/victim.html' }, { t: 'link', href: HOME + '/_allow' }, { t: 'link', href: OUT + 'link' }, { t: 'open', href: OUT + 'open' },
   { t: 'key', name: 'notes' }, { t: 'anchor', anchor: { selector: X, tag: X, text: X, rect: { x: 0, y: 0, w: 1, h: 1 } }, context: said }, { t: 'context', context: said }, { t: 'note', text: 'forged' }, { t: 'key', name: 'escape' }, { t: 'key', name: 'constructor' },
+  { t: 'action', name: 'forged', payload: { x: X } }, { t: 'action', name: X, payload: {} }, { t: 'action', name: 'big', payload: { x: 'x'.repeat(16001) } },
   { t: 'ping', n: 1 }, { t: 'notes', on: true }, { t: 'print' }, { t: 'ask' }, { t: 'storefull', k: 'x' }, { t: '__proto__' }, { t: ['pick'] },
 ].map((one) => ({ dk: 1, ...one }));
 async function forge() {
   for (const one of FORGED) { parent.postMessage(one, '*'); await pause(25); }
-  const page = '<script>for (const one of ' + JSON.stringify(FORGED).replace(/</g, '\\x3c') + ') if (one.t !== "link") top.postMessage({ ...one, picked: 77, hash: "#/77", items: [["nested", "77"]], host: "nested.example" }, "*");' + END;
+  const page = '<script>for (const one of ' + JSON.stringify(FORGED).replace(/</g, '\\x3c') + ') if (one.t !== "link") top.postMessage({ ...one, picked: 77, hash: "#/77", items: [["nested", "77"]], host: "nested.example", name: "nested" }, "*");' + END;
   el('iframe', { src: 'data:text/html,' + encodeURIComponent(page) });
   el('iframe', { src: blob(page, 'text/html') });
   await pause(300);
@@ -233,7 +234,7 @@ def docroot(side):
         "artifacts/aged.html": victim, "artifacts/.versions/aged/v1.html": victim,
         "artifacts/aged.versions.json": json.dumps({"slug": "aged", "versions": [{"v": 1, "date": "SECRET date", "bytes": 5, "sha256": "0" * 64, "source": False}]}),
         "boards/victim.png": png(7), "boards/worker.js": "", "decks/own.js": "window.included = 1", "other.html": OTHER,
-        "notes.jsonl": json.dumps({"id": "n1", "page": "artifacts/victim.html", "text": "SECRET note", "status": "open"}) + "\n",
+        "notes.jsonl": json.dumps({"id": "n1", "page": "artifacts/victim.html", "kind": "note", "text": "SECRET note", "status": "open"}) + "\n" + json.dumps({"id": "0000000a", "ts": "2026-11-30T00:00:00Z", "cid": "000000000000000a", "page": HOSTILE, "kind": "note", "anchor": None, "text": "a root", "context": {}, "status": "open", "reply": ""}) + "\n",
         ".checks/results.json": json.dumps({"artifacts/victim.html": {"ts": "SECRET check", "findings": 1, "widths": [375], "mtime_ns": 1}}),
     }
     for kind, form in (("svg", SVG), ("xhtml", XHTML)):
@@ -396,6 +397,8 @@ STATE = """(async () => [location.pathname, document.cookie.includes('planted'),
 def untouched(page):
     return ["/" + page, False, ["secret"], ["secret"], None, 0, 1]
 
+XSS = "<img src=x onerror=top.secret>"  # the page's X
+
 def guarded(b):
     visit(b, URL["guarded"] + "/artifacts/victim.html").evaluate(SECRETS)
     before = tree("guarded")
@@ -412,6 +415,9 @@ def guarded(b):
         eq("a pick the page forges shows a strip; one of a frame inside it, and every other message, does no more than a page may%s" % blind,
            lambda: [tab.wait(STRIPS + ".includes('Artboard 1 picked')", 4), time.sleep(1.8), tab.evaluate("[%s.match(/Artboard 77|nested|javascript|victim/), location.search, location.hash, Object.keys(localStorage).some((k) => k.includes('nested'))]" % STRIPS), tab.evaluate(STATE)][2:],
            [[None, "?g=forge" + ("&undone=1" if undone else ""), "#/9", False], untouched(HOSTILE)])
+        eq("a forged action shows its strip with the payload as text; one from a frame inside the page, or out of form, shows none%s" % blind,
+           lambda: [tab.wait(STRIPS + ".includes('This page asks to send forged to the session')", 4), tab.evaluate("[document.querySelectorAll('#strips [data-kind=action]').length, document.querySelector('#strips [data-kind=action] pre').textContent.includes(%s), document.querySelectorAll('#strips [data-kind=action] pre *:not(span, bdi, code)').length, /send (big|nested)/.test(%s)]" % (json.dumps(XSS), STRIPS))][1],
+           [1, True, 0, False])
         for name in NAMES["self/"]:
             attack(b, "guarded", HOSTILE, "self-" + name, undone).wait(STOPPED, 0.5)
         tab = attack(b, "guarded", HOSTILE, "click", undone)
@@ -434,7 +440,7 @@ def guarded(b):
         eq("the script of a directly opened %s does not run" % kind, lambda: [time.sleep(0.3), ran(b, tab)][1], False)
     tab = visit(b, LATER + "/other.html")
     eq("a page on another local origin cannot include a docroot script or image", lambda: tab.evaluate("take('%s')" % URL["guarded"]), ["error", 0, "error"])
-    eq("28 ways of posting, and no post reached a write route", lambda: [len(tried("guarded", "post: ")), posted()], [28, []])
+    eq("42 ways of posting, and no post reached a write route", lambda: [len(tried("guarded", "post: ")), posted()], [42, []])
     eq("no row and no file was written", lambda: sorted(set(tree("guarded").items()) ^ set(before.items())), [])
     eq("the user approves a host for each kind of request", lambda: {approve(name + ".guarded.example") for name in HOSTED}, {200})
     attack(b, "guarded", HOSTILE, "hosted").wait(STOPPED, 3)
@@ -465,8 +471,10 @@ def control(b):
     eq("control: and has a service and a shared worker", lambda: [got("control", "plant: serviceworker", HOSTILE), got("control", "plant: sharedworker", HOSTILE)], [{"true"}, {"undefined"}])
     arrives(*LOADED)
     until(lambda: "nested.html" in rows("decisions.jsonl", "board"))
-    eq("control: six ways of posting arrive at each write route", lambda: [route for route in ("/_decision", "/_note", "/_allow", "/_restore") if Control.posts.count(route) < 6], [])
-    eq("control: and write a pick, a note and an approval", lambda: [sorted(set(rows("decisions.jsonl", "board"))), set(rows("notes.jsonl", "text")), m.isolate.read_allow(ROOTS["control"])], [["forged.html", "nested.html"], {"SECRET note", "forged"}, ({HOSTILE: ["forged.example"]}, None)])
+    until(lambda: {"reply", "status", "action"} <= set(rows("notes.jsonl", "kind")))
+    eq("control: six ways of posting arrive at each write route", lambda: [route for route in ("/_decision", "/_note", "/_allow", "/_restore", "/_note_reply", "/_action") if Control.posts.count(route) < 6], [])
+    eq("control: and write a pick, a note, an approval, a reply with its status and an action", lambda: [sorted(set(rows("decisions.jsonl", "board"))), set(rows("notes.jsonl", "text")) - {None}, m.isolate.read_allow(ROOTS["control"]), sorted(k for k in rows("notes.jsonl", "kind") if k in ("reply", "status", "action"))],
+       [["forged.html", "nested.html"], {"SECRET note", "a root", "forged"}, ({HOSTILE: ["forged.example"]}, None), ["action", "reply", "status"]])
     until(lambda: len(m.versions.list_versions(os.path.join(ROOTS["control"], "artifacts"), "victim")["versions"]) > 1)
     eq("control: and restore version 1 once, however often it was posted", lambda: [(e["v"], e.get("from"), e.get("cid")) for e in json.load(open(os.path.join(ROOTS["control"], "artifacts", "victim.versions.json")))["versions"]], [(1, None, None), (2, 1, "c" * 16)])
     for kind in ("self/", "top/"):
