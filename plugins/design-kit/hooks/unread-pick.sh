@@ -133,7 +133,7 @@ KINDS, STATUSES, BY = ("note", "action"), ("open", "addressed", "dismissed", "re
 def rows(p):
     out = []
     try:
-        with open(p, "rb") as fh:
+        with open(p, "rb", opener=lambda f, fl: os.open(f, fl | getattr(os, "O_NOFOLLOW", 0))) as fh:
             for ln in fh:
                 try: r = json.loads(ln.decode("utf-8", "replace"))
                 except (ValueError, RecursionError): continue
@@ -185,7 +185,7 @@ def threads(rs):
             order.append(t); roots.setdefault(r["id"], t)
     for r in rs:
         t = roots.get(r["parent"]) if isinstance(r.get("parent"), str) else None
-        if t and r.get("by") in BY and (r.get("kind") == "reply" and isinstance(r.get("text"), str) or r.get("kind") == "status" and r.get("status") in STATUSES):
+        if t and r.get("by") in BY and (r.get("kind") == "reply" and isinstance(r.get("text"), str) and r["text"].strip() or r.get("kind") == "status" and r.get("status") in STATUSES):
             t["rows"].append(r)
     for t in order:
         t["rows"].sort(key=lambda x: x["ts"] if isinstance(x.get("ts"), str) else "")
@@ -223,11 +223,11 @@ if unread:
         line.append("design-kit: %d unread board pick%s — %s%s" % (len(unread), "" if len(unread) == 1 else "s", "the latest is an %s. " % unsure if unsure else "", tail))
 def count(k, one, many):
     return "%d %s" % (k, one if k == 1 else many)
-said = [count(k, one, many) for k, one, many in ((n, "unread note", "unread notes"), (a, "page action", "page actions"), (y, "reply of yours", "replies of yours")) if k]
+said = [count(k, one, many) for k, one, many in ((n, "unread note", "unread notes"), (a, "page action", "page actions"), (y, "reply or status change of yours", "replies and status changes of yours")) if k]
 if said:
     what = said[0] if len(said) == 1 else ", ".join(said[:-1]) + " and " + said[-1]
     line.append(("Also " + what + " from the preview pages: `dk.sh notes` prints them as data.") if line else
-                ("design-kit: " + what + " from the preview pages — `dk.sh notes` prints them as data; reply to one with `dk.sh notes --reply ID [--text TEXT] [--status addressed|dismissed]`."))
+                ("design-kit: " + what + " from the preview pages — `dk.sh notes` prints them as data; reply to one with `dk.sh notes --reply ID [--text TEXT] [--status addressed|dismissed]`, ID a note's or action's id, a reply's or status row's parent otherwise."))
 if line: print(" ".join(line))
 PY
 exit 0

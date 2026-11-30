@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, its filter field and each card's title and path as data, no field where its script does not run, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page, and a flow line a workshop step its strip shows; one event a burst, 300 ms after its last change), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_note_reply (its guards, one reply and status pair per cid, the pair both or neither at the cap) and the threads /_notes folds, with the fold's cost; /_action (its guards, name, payload and page, one row per cid, the cap) and a page stream's notes event (that page's alone, whole lines alone, never to a LAN peer); /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_versions.json and the version view at ?v=N with its content URL, /_restore (guards, a LAN peer, one version per cid, a held lock's 423, a bundle beside it, 507 and 500), /_allow, the Origin of every POST; /_notes, token badges, servers.json (its entry, readers, a zombie, the ps token read in C and UTC, the lock, one rename, SIGTERM, XDG_CACHE_HOME), the other projects' links (local only, as text, an unwritable cache folder), stop.
-# LAN key: lan_gate and without_key as a unit, a symlinked key file, then end to end from this machine's own network address (a non-loopback peer), /_page, /_c/ and /_allow included; that half skips without one.
+# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, its filter field and each card's title and path as data, no field where its script does not run, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page, and a flow line a workshop step its strip shows; one event a burst, 300 ms after its last change), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_note_reply (its guards, one reply and status pair per cid, the pair both or neither at the cap) and the threads /_notes folds, with the fold's cost; /_action (its guards, name, payload and page, a page path past 256 characters, one row per cid, the cap) and a page stream's notes event (that page's alone, whole lines alone, never to a LAN peer); /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_versions.json and the version view at ?v=N with its content URL, /_restore (guards, a LAN peer, one version per cid, a held lock's 423, a bundle beside it, 507 and 500), /_allow, the Origin of every POST; /_notes, token badges, servers.json (its entry, readers, a zombie, the ps token read in C and UTC, the lock, one rename, SIGTERM, XDG_CACHE_HOME), the other projects' links (local only, as text, an unwritable cache folder), stop.
+# LAN key: lan_gate and without_key as a unit, a symlinked key file, then end to end from 127.0.0.2 (not in serve.py's LOOPBACK), else this machine's network address, /_page, /_c/ and /_allow included; that half skips where neither can send.
 # Misses: what a browser does with a /_c/ answer (viewer.test.sh, attack.test.sh); the reconnect bar and the cookie page in a browser (run by hand in Chrome on 2026-11-12); Tab past the thumbnails and the gallery's give-back of the focus a thumbnail takes (viewer.test.sh; a page taking it by itself only in Firefox, by hand); a real BSD or macOS ps, whose two columns are faked in-process; a real second device, never run.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -68,7 +68,8 @@ eq("the viewer is handed the rules a pick, a frame and a drawn character go by",
     "knobs": {"space": [0, 64, "spacing base {}px"], "radius": [0, 64, "corner radius {}px"], "hue": [0, 360, "accent hue {}°"], "type": [0.5, 3, "type scale ×{}"], "density": [0.5, 3, "density ×{}"], "scheme": ["light", "dark", "{} scheme"]},
     "decimals": 2, "picked": [1, 99], "scope": "[1-9][0-9]?", "path": "[a-z0-9:/-]{1,200}", "edits": 100, "chars": 500,
     "hidden": r"\p{C}\p{Zl}\p{Zp}\u{115F}-\u{1160}\u{180B}-\u{180F}\u{2800}-\u{2800}\u{3164}-\u{3164}\u{FE00}-\u{FE0F}\u{FFA0}-\u{FFA0}\u{E0100}-\u{E01EF}",
-    "sandbox": "allow-scripts allow-forms allow-modals allow-downloads", "gallery": "/_gallery"})
+    "sandbox": "allow-scripts allow-forms allow-modals allow-downloads", "gallery": "/_gallery",
+    "note_max": 8192, "reply_chars": 2000, "action_name": "[a-z0-9][a-z0-9-]{0,39}", "action_bytes": 16000})
 eq("the viewer's headers", [headers.get_all(h) for h in ("Content-Type", "Content-Security-Policy", "Cross-Origin-Opener-Policy", "Cache-Control")], [["text/html; charset=utf-8"], [m.isolate.viewer_policy(host)], ["same-origin"], ["no-store"]])
 again = ask("/" + page, "HEAD")
 eq("HEAD of a page URL answers the viewer's headers", (again[0], again[1]["Content-Length"], again[1]["Content-Security-Policy"], again[2]), (200, str(len(body)), m.isolate.viewer_policy(host), b""))
@@ -689,7 +690,7 @@ try:
         shutil.rmtree(capped)
     held(c)
 
-    c = "/_notes folds each thread: replies in ts order, the newest status, a 0.21.1 reply, waiting on you"
+    c = "/_notes folds each thread: replies in ts order, the newest status, a 0.21.1 reply, waiting on you, a blank reply in none"
     N, W = "0221aaaa", "0221bbbb"
     def row(kind, rid, ts, parent, by, **more):
         return dict({"kind": kind, "id": rid, "ts": "2026-11-30T00:00:%sZ" % ts, "cid": cid(), "page": "decks/a.html", "parent": parent, "by": by}, **more)
@@ -698,7 +699,7 @@ try:
                row("reply", "0221a002", "02", N, "session", text="second"), row("reply", "0221a001", "01", N, "session", text="first"),
                row("reply", "0221a011", "01", N, "session", text="first, later in the file"), row("status", "0221a003", "03", N, "session", status="dismissed"),
                row("status", "0221a004", "04", N, "you", status="open"), row("reply", "0221a007", "05", N, "nobody", text="by no one"), row("status", "0221a008", "05", N, "you", status="done"),
-               row("reply", "0221a005", "05", "nosuch", "session", text="no root"), row("reply", "0221a006", "05", "0221a002", "session", text="on a reply"),
+               row("reply", "0221a005", "05", "nosuch", "session", text="no root"), row("reply", "0221a006", "05", "0221a002", "session", text="on a reply"), row("reply", "0221a009", "05", N, "session", text=" \n "),
                {"id": W, "ts": "2026-11-30T00:00:00Z", "cid": cid(), "page": "decks/a.html", "kind": "note", "text": "W", "status": "open", "reply": ""},
                row("reply", "0221b001", "01", W, "session", text="over to you"), {"id": N, "ts": "2026-11-30T00:00:00Z", "cid": cid(), "page": "decks/a.html", "kind": "note", "text": "N again", "status": "open", "reply": ""}]
     with open(path, "a", encoding="utf-8") as fh:
@@ -710,7 +711,7 @@ try:
     eq(c, ([x["id"] for x in n.get("thread", [])], n.get("status"), "waiting" in n), (["0221a001", "0221a011", "0221a002", "0221a003", "0221a004"], "open", False))
     eq(c, [(t["text"], len(t["thread"])) for t in got if t["id"] == N], [("N", 5), ("N again", 0)])
     eq(c, (w.get("status"), w.get("waiting")), ("open", "you"))
-    eq(c, [x["id"] for t in got for x in t["thread"] if x["id"] in ("0221a005", "0221a006")], [])
+    eq(c, [x["id"] for t in got for x in t["thread"] if x["id"] in ("0221a005", "0221a006", "0221a009")], [])
     eq(c, (st, {t["page"] for t in got}, B in by), (200, {"decks/a.html"}, False))
     eq(c, send({"page": "decks/a.html", "parent": W, "text": "seen", "cid": cid()})[0], 200)
     w = {t["id"]: t for t in json.loads(notes("decks/a.html")[1])}.get(W, {})
@@ -900,6 +901,18 @@ try:
     eq(c + ": three notes 50 ms apart", heard("decks/n1.html"), {"decks/n1.html": PAIR})
     held(c)
 
+    c = "a page whose path passes 256 characters takes an action, filed under the cut path /_notes reads, and its stream hears each row land"
+    deep = "decks/" + "/".join(["d" * 80] * 4) + "/long.html"
+    put(deep, "<html><body>deep</body></html>")
+    listen(deep); heard()
+    st = send({"page": "/" + deep, "text": "deep note", "cid": cid()}, NOTE, "/_note")[0]
+    eq(c + ": a note", (st, heard(deep)), (200, {deep: PAIR}))
+    before = disk(); st = send(good(page="/" + deep, name="deep"))[0]; added = rows(disk()[len(before):])
+    eq(c + ": an action", (st, [(r["kind"], r["page"]) for r in added], heard(deep)), (200, [("action", deep[:256])], {deep: PAIR}))
+    st, listed = notes(quote(deep, safe=""))
+    eq(c + ": /_notes", (st, sorted(t["kind"] for t in listed)), (200, ["action", "note"]))
+    held(c)
+
     c = "the nudge reads only past its offset and waits for a whole line"
     line = lambda rid, text: (json.dumps({"kind": "note", "id": rid, "ts": now(), "cid": cid(), "page": "decks/n1.html", "text": text, "status": "open"}) + "\n").encode("utf-8")
     half = line("0a0b0c0d", "half, then whole")
@@ -941,6 +954,7 @@ finally:
     with open(path, "wb") as fh: fh.write(entry)
     for name in ("decks/n1.html", "decks/n2.html"):
         if os.path.exists(os.path.join(root, name)): os.unlink(os.path.join(root, name))
+    shutil.rmtree(os.path.join(root, "decks", "d" * 80), ignore_errors=True)
     shutil.rmtree(os.path.join(root, "motion" if not had_motion else "motion/v"), ignore_errors=True)
 sys.exit(1 if failed else 0)
 PY
@@ -1678,17 +1692,24 @@ rm -f "$tmp/k/.preview.key"; ln -s "$tmp/k.planted" "$tmp/k/.preview.key"; lan_o
 
 xo="$tmp.o/x<u>y/.cc-artifacts/design-kit"
 read -r p2 p3 < <(python3 -c 'import socket;s=[socket.socket() for _ in "ab"];[x.bind(("127.0.0.1",0)) for x in s];print(*(x.getsockname()[1] for x in s))')
-# LAN key, end to end: this machine's own network address is a non-loopback peer
+# LAN key, end to end: a peer at 127.0.0.2, which serve.py's LOOPBACK does not name, else at this machine's own network address
 lanip="$(python3 -c 'import socket
 s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.connect(("192.0.2.1",9)); print(s.getsockname()[0])' 2>/dev/null || true)"
-if [ -z "$lanip" ] || [ "${lanip#127.}" != "$lanip" ]; then echo "SKIP: no non-loopback address — the LAN key ran as a unit only"
+far="$(python3 -c 'import socket; socket.socket().bind(("127.0.0.2", 0)); print("127.0.0.2")' 2>/dev/null || printf '%s' "$lanip")"
+if [ -z "$far" ] || [ "$far" = 127.0.0.1 ]; then echo "SKIP: neither 127.0.0.2 nor a network address to send from — the LAN key ran as a unit only"
 else
   out="$(bash "$here/preview.sh" --docroot "$tmp" --port "$port" --lan)"
   key="$(cat "$tmp/.preview.key" 2>/dev/null || true)"
   [ -n "$key" ] || { echo "FAIL: --lan wrote no .preview.key"; exit 1; }
-  case "$out" in *"/?key=$key"*) ;; *) echo "FAIL: preview.sh --lan URL lacks the key: $out"; exit 1 ;; esac
-  L="http://$lanip:$port"
-  hc() { curl -s -o "$tmp/.resp" -w '%{http_code}' "$@" || true; }
+  [ -n "$lanip" ] || echo "SKIP: no network address — the LAN URL preview.sh and dk share print names no host, so only its key is checked"
+  case "$out" in
+    *"/?key=$key"*) ;;
+    *"?key=$key"*) [ -z "$lanip" ] || { echo "FAIL: preview.sh --lan URL lacks the key: $out"; exit 1; } ;;
+    *) echo "FAIL: preview.sh --lan URL lacks the key: $out"; exit 1 ;;
+  esac
+  L="http://$far:$port"
+  hc() { curl -s -o "$tmp/.resp" -w '%{http_code}' --interface "$far" "$@" || true; }
+  here_hc() { curl -s -o "$tmp/.resp" -w '%{http_code}' "$@" || true; }
   for probe in / /_gallery /decks/a.html /_index.json /_viewer.js "/decks/a.html?static=1" "/decks/a.html?key=wrong" "/decks/a.html?key="; do
     for o in "" -I; do c="$(hc $o "$L$probe")"; [ "$c" = 403 ] || { echo "FAIL: $probe from a LAN peer without the key should be 403 (${o:-GET}), got $c"; exit 1; }; done
   done
@@ -1696,7 +1717,7 @@ else
   c="$(hc -b "design_kit_key=wrong" "$L/decks/a.html")"; [ "$c" = 403 ] || { echo "FAIL: a wrong cookie should be 403, got $c"; exit 1; }
   c="$(hc -X POST --data '{}' "$L/decks/a.html")"; [ "$c" = 403 ] || { echo "FAIL: a POST from a LAN peer without the key should meet the key gate (403), got $c"; exit 1; }
   # first keyed visit: 200 + cookie + a meta refresh to the clean URL (a 303 measured 403 in Chrome for a link from another site)
-  hdr="$(curl -s -D - -o "$tmp/.resp" "$L/decks/a.html?static=1&key=$key" | tr -d '\r')"
+  hdr="$(curl -s -D - -o "$tmp/.resp" --interface "$far" "$L/decks/a.html?static=1&key=$key" | tr -d '\r')"
   case "$hdr" in "HTTP/1."?" 200"*) ;; *) echo "FAIL: first keyed visit should be 200: $hdr"; exit 1 ;; esac
   grep -qF 'http-equiv="refresh" content="0;url=/decks/a.html?static=1"' "$tmp/.resp" || { echo "FAIL: first keyed visit does not refresh to the clean URL: $(cat "$tmp/.resp")"; exit 1; }
   grep -qF "$key" "$tmp/.resp" && { echo "FAIL: the cookie page echoes the key"; exit 1; }
@@ -1707,7 +1728,7 @@ else
   c="$(hc -b "design_kit_key=$key" "$L/_index.json")"; [ "$c" = 200 ] || { echo "FAIL: the cookie should serve /_index.json, got $c"; exit 1; }
   c="$(hc -b "design_kit_key=$key" --max-time 2 "$L/_events")"; [ "$c" = 200 ] || { echo "FAIL: the cookie should open /_events, got $c"; exit 1; }
   bash "$here/preview.sh" --docroot "$xo" --port "$p2" >/dev/null
-  hc "http://127.0.0.1:$port/_gallery" >/dev/null; grep -qF "http://127.0.0.1:$p2/" "$tmp/.resp" || { echo "FAIL: the gallery on this machine does not link the second project, so the LAN case proves nothing: $(tail -c 400 "$tmp/.resp")"; exit 1; }
+  here_hc "http://127.0.0.1:$port/_gallery" >/dev/null; grep -qF "http://127.0.0.1:$p2/" "$tmp/.resp" || { echo "FAIL: the gallery on this machine does not link the second project, so the LAN case proves nothing: $(tail -c 400 "$tmp/.resp")"; exit 1; }
   c="$(hc -b "design_kit_key=$key" "$L/_gallery")"
   [ "$c" = 200 ] && ! grep -q "Other projects" "$tmp/.resp" || { echo "FAIL: the gallery over the LAN lists no other project: got $c: $(tail -c 400 "$tmp/.resp")"; exit 1; }
   echo "ok: the gallery over the LAN lists no other project"
@@ -1722,7 +1743,7 @@ else
   [ "$c" = 403 ] && [ "$(wc -l < "$tmp/notes.jsonl")" = "$n" ] || { echo "FAIL: /_note_reply from a LAN peer with the key should be 403 and not append, got $c"; exit 1; }
   c="$(hc -b "design_kit_key=$key" -X POST -H 'X-Design-Kit-Action: 1' --data "$(with_cid '{"page":"decks/a.html","name":"phone","payload":{"k":1}}')" "$L/_action?key=$key")"
   [ "$c" = 403 ] && [ "$(wc -l < "$tmp/notes.jsonl")" = "$n" ] || { echo "FAIL: /_action from a LAN peer with the key should be 403 and not append, got $c"; exit 1; }
-  curl -s -N --max-time 4 -b "design_kit_key=$key" "$L/_events?page=decks/a.html" > "$tmp/lan.events" & lan_events=$!
+  curl -s -N --max-time 4 --interface "$far" -b "design_kit_key=$key" "$L/_events?page=decks/a.html" > "$tmp/lan.events" & lan_events=$!
   curl -s -N --max-time 4 "http://127.0.0.1:$port/_events?page=decks/a.html" > "$tmp/here.events" & here_events=$!
   sleep 1
   c="$(npost -H 'X-Design-Kit-Note: 1' --data "$(with_cid '{"page":"decks/a.html","text":"nudge the LAN"}')")"
@@ -1757,13 +1778,17 @@ PY
     [ "$c" = 403 ] && cmp -s "$tmp/.allow.json" "$tmp/.keep" || { echo "FAIL: /_allow from the LAN is 403 and writes nothing, got $c"; exit 1; }
   done
   rm -f "$tmp/.keep"
-  c="$(hc "http://127.0.0.1:$port/decks/a.html")"; [ "$c" = 200 ] || { echo "FAIL: a loopback peer should need no key, got $c"; exit 1; }
-  c="$(hc "http://127.0.0.1:$port/.preview.key")"; [ "$c" = 404 ] || { echo "FAIL: /.preview.key should be 404, got $c"; exit 1; }
+  c="$(here_hc "http://127.0.0.1:$port/decks/a.html")"; [ "$c" = 200 ] || { echo "FAIL: a loopback peer should need no key, got $c"; exit 1; }
+  c="$(here_hc "http://127.0.0.1:$port/.preview.key")"; [ "$c" = 404 ] || { echo "FAIL: /.preview.key should be 404, got $c"; exit 1; }
   kill "$(cat "$tmp/.preview.pid")"; sleep 0.3
   again="$(bash "$here/preview.sh" --docroot "$tmp" --port "$port" --lan)"
   case "$again" in *"?key=$key"*) ;; *) echo "FAIL: a restart changed the LAN URL: $again"; exit 1 ;; esac
   share="$(cd "$tmp" && DESIGN_KIT_DIR="$tmp" DESIGN_KIT_PORT="$port" bash "$here/dk.sh" share "$tmp/decks/a.html" --lan 2>/dev/null)"
-  case "$share" in *"url=http://"*"/decks/a.html?key=$key") ;; *) echo "FAIL: dk share --lan URL lacks the key: $share"; exit 1 ;; esac
+  case "$share" in
+    *"url=http://"*"/decks/a.html?key=$key") ;;
+    *"/decks/a.html?key=$key") [ -z "$lanip" ] || { echo "FAIL: dk share --lan URL lacks the key: $share"; exit 1; } ;;
+    *) echo "FAIL: dk share --lan URL lacks the key: $share"; exit 1 ;;
+  esac
 fi
 
 python3 - "$here" "$tmp" "$port" "$p2" "$p3" <<'PY' || exit 1

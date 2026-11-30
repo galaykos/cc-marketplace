@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives every dk.sh verb against a temp Vite React project: system → check → slides → board → decision (posted through the server's loopback route; one escaped JSON line, 20 posts racing --consume, --board, a consume that leaves another board's pick, or a confirmed one under an unconfirmed row, unread, a pick filed under its own board, an unconfirmed one only where that file is, a board's name quoted in every line of words, a name planted in any step of dk status and the gallery, a planted row) → scratch → bundle (its report, a page's hidden characters escaped in it; a second bundle of the same bytes says unchanged and adds no workshop row; page, zip and published file against a stored 0.19.3 sample) → share --zip, --pages (a stale publish exits 4) and --lan by typed path, docroot-relative path and URL, --lan refused where a newer server stays on loopback, share --version N as a zip and on the pages branch (a slug or a path; a bad, missing or symlinked version, or one in a linked folder, refused) → the builders' temp file → export (no-browser path) → status → notes (escaping, lease, print before mark, a reply appended once, the hand-out cursor broken, linked and woken on, a batch's 50 rows and 256 KB, exit 4, the fold's cost, 20 posts racing three readers and three repliers, a pick as one JSON line announced once, one parse for --shot, a stand-in browser that fails, answers late or never answers, then a real one: the outline's pixels, a page that works against it, the selector as data, the time limit, a start 11 s late) → serve --open (a stub opener: once per start and per explicit --open, never a planted .preview.url, never with CI set, no display, or unasked; an opener that lives on keeps no verb waiting).
+# Drives every dk.sh verb against a temp Vite React project: system → check → slides → board → decision (posted through the server's loopback route; one escaped JSON line, 20 posts racing --consume, --board, a consume that leaves another board's pick, or a confirmed one under an unconfirmed row, unread, a pick filed under its own board, an unconfirmed one only where that file is, a board's name quoted in every line of words, a name planted in any step of dk status and the gallery, a planted row) → scratch → bundle (its report, a page's hidden characters escaped in it; a second bundle of the same bytes says unchanged and adds no workshop row; page, zip and published file against a stored 0.19.3 sample) → share --zip, --pages (a stale publish exits 4) and --lan by typed path, docroot-relative path and URL, --lan refused where a newer server stays on loopback, share --version N as a zip and on the pages branch (a slug or a path; a bad, missing or symlinked version, or one in a linked folder, refused) → the builders' temp file → export (no-browser path) → status → notes (escaping, lease, print before mark, a reply appended once, --reply on a reply or status row naming its thread, a blank reply after its 2000-character cut, the hand-out cursor broken, linked and woken on, a batch's 50 rows and 256 KB, exit 4 (a pick not marked alone too), the fold's cost, 20 posts racing three readers and three repliers, a pick as one JSON line announced once, one parse for --shot, a stand-in browser that fails, answers late or never answers, then a real one: the outline's pixels, a page that works against it, the selector as data, the time limit, a start 11 s late) → serve --open (a stub opener: once per start and per explicit --open, never a planted .preview.url, never with CI set, no display, or unasked; an opener that lives on keeps no verb waiting).
 # Asserts workshop.json keys, usage.jsonl lines, the URL never being a literal port, DECISIONS.md, that dk.sh, the README and the three skills that read a pick say what one is, that the three that read notes say what their anchor and context are, the artifact skill's update loop, versions, restore and snapshot sentences, and that the README and rationale/design-kit-threat-model.md name their limits, the latter no row without a word here (the words, not whether they are true nor what a session does with them; an installed copy has no rationale/ and prints SKIP), that the slides and design skills ask before an export runs without the browser's sandbox, and that no process it started listens on 127.0.0.1:8123. Without a browser --shot's PNG cases print SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
 set -euo pipefail
 unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR DESIGN_KIT_OPEN DESIGN_KIT_OPENER   # a live session exports the first; the state root would resolve there
@@ -284,9 +284,21 @@ if [ -w /dev/full ]; then
 else echo "SKIP: no /dev/full — print-before-mark not exercised"; fi
 set +e; dk notes --reply "$id1" --status done >/dev/null 2>&1; rc=$?; set -e; [ "$rc" = 2 ] || { echo "FAIL: --status outside addressed|dismissed should exit 2, got $rc"; exit 1; }
 set +e; dk notes --reply nosuchid --status dismissed >/dev/null 2>&1; rc=$?; set -e; [ "$rc" = 3 ] || { echo "FAIL: --reply to an unknown id should exit 3, got $rc"; exit 1; }
+# the id of a reply or a status row exits 3 naming the thread to answer, and writes nothing
+read -r rid sid < <(python3 -c 'import json,sys; rows=[json.loads(l) for l in open(sys.argv[1]) if l.startswith("{")]; print(*[next(r["id"] for r in rows if r.get("kind") == k and r.get("parent") == sys.argv[2]) for k in ("reply", "status")])' .cc-artifacts/design-kit/notes.jsonl "$id1")
+cp -p .cc-artifacts/design-kit/notes.jsonl "$tmp/notes.before"
+for row in "$rid reply" "$sid status change"; do
+  set +e; err="$(dk notes --reply "${row%% *}" --text "on a row" 2>&1 >/dev/null)"; rc=$?; set -e
+  [ "$rc" = 3 ] && [ "$err" = "dk notes: ${row%% *} is a ${row#* } on $id1; answer its thread with --reply $id1" ] && cmp -s "$tmp/notes.before" .cc-artifacts/design-kit/notes.jsonl \
+    || { echo "FAIL: --reply to a ${row#* } should exit 3 naming its thread and write nothing (rc=$rc): $err"; exit 1; }
+done
 set +e; dk notes --reply "$id1" >/dev/null 2>&1; rc=$?; set -e; [ "$rc" = 2 ] || { echo "FAIL: --reply with neither --text nor --status should exit 2, got $rc"; exit 1; }
 set +e; err="$(dk notes --reply "$id1" --text " " 2>&1 >/dev/null)"; rc=$?; set -e
 [ "$rc" = 2 ] && case "$err" in *"nothing to send"*) true ;; *) false ;; esac || { echo "FAIL: --reply with a blank --text alone should exit 2 saying nothing to send (rc=$rc): $err"; exit 1; }
+cp -p .cc-artifacts/design-kit/notes.jsonl "$tmp/notes.before"
+set +e; err="$(dk notes --reply "$id1" --text "$(printf '%2000s')x" 2>&1 >/dev/null)"; rc=$?; set -e
+[ "$rc" = 2 ] && [ "$err" = "dk notes: nothing to send: give --text, --status or both" ] && cmp -s "$tmp/notes.before" .cc-artifacts/design-kit/notes.jsonl \
+  || { echo "FAIL: --reply whose first 2000 characters are blank should exit 2 saying nothing to send and write nothing (rc=$rc): $err"; exit 1; }
 cp -p .cc-artifacts/design-kit/notes.jsonl "$tmp/notes.before"
 dk notes --reply "$id1" --text " " --status dismissed >/dev/null
 # the same change twice is written once, and again after a Reopen by you; a text past 2000 characters is clipped before the two are compared
@@ -542,6 +554,23 @@ for folder in (C, B):
 rc3, out3, _ = notes()
 if (rc1, ids(out1), rc2, ids(out2), rc3, ids(out3)) != (4, ["f1"], 4, ["f1"], 0, ["f1"]) or "dk: printed but could not mark; the same rows come again" not in err1:
     fail(c, "rc %d %d %d: %s %s %s; %r" % (rc1, rc2, rc3, out1, out2, out3, err1))
+print("ok: " + c)
+
+c = "a pick that could not be marked comes again alone, its rows marked"
+put([note("p1")])
+h = http.client.HTTPConnection("127.0.0.1", int(port), timeout=30)
+h.request("POST", "/_decision", json.dumps({"cid": secrets.token_hex(8), "board": "x.html", "picked": 1, "knobs": {"all": {"hue": 0}}, "text": {}, "prompt": "p"}), {"X-Design-Kit-Decision": "1", "Content-Type": "application/json"})
+if h.getresponse().status != 200: fail(c, "the pick was not posted")
+pick = held(PICK)
+if os.path.lexists(PICK): os.unlink(PICK)
+os.symlink(PICK + ".gone", PICK)
+rc1, out1, err1 = notes("--wait", "--timeout", "3")
+os.unlink(PICK)
+(rc2, out2, _), (rc3, out3, _) = notes(), notes("--wait", "--timeout", "3")
+subprocess.run(["bash", dk, "decision", "--latest", "--consume"], stdout=subprocess.DEVNULL, check=True)
+back(PICK, pick)
+if (rc1, ids(out1), rc2, out2, rc3, ids(out3)) != (4, ["p1", "pick"], 3, "", 0, ["pick"]) or err1 != "dk: the rows printed are marked, the pick could not be; the same pick comes again\n" or os.path.lexists(PICK + ".gone"):
+    fail(c, "rc %d %d %d: %s %r %s; %r" % (rc1, rc2, rc3, ids(out1), out2, out3, err1))
 print("ok: " + c)
 
 c = "dk notes --reply at the cap writes both rows or neither"
