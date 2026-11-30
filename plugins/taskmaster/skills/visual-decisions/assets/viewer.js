@@ -1,5 +1,5 @@
-// viewer.js — serve.py's /_viewer.js: frames its page (body data-page) in a sandboxed iframe that fills the window, laid out before its src is set and named with what the page stored in this tab, under the page's title and data-URL icon; answers each ready from its frame with hello and each load of it with a ping its frame client answers with its document's name, reads /_feedback and /_checks for its own page and /_versions.json as asked, refuses a wrong method with 405, keeps the frame's storage under tm-store: and tm-sess: (256 KB a store, 20 messages a second) and says in the bar when it cannot, opens /events, where a change of its page builds a new frame from a new /_page and a checked tells the frame, after it opens and after each ready the frame hears it is open; a stopped server is said at the top and asked again at 1 to 30 s, then the frame rebuilt, or the viewer reloaded when the server's version changed (what waits dropped, a post on its way answered first); a stream refused before it opened is said once; another project at the address, or a frame that tried another site, gets a pane; a ready naming another page is followed only on the user's activation, else offered; a back-forward cache return rebuilds the frame; each frame takes the focus at its first ready; service workers at the address are unregistered; holds a pick, a note or a restore the page asks for in the bar, its line drawn from the request with hidden characters and every space but U+0020 as \u{XXXX} and a note whole to the 2000 code points serve.py keeps, its count under it and, while its box overflows, scroll to read all and the box in the Tab order, a newer one replacing it (409, Updated), and posts it only on Send, with the viewer's page, project and a cid, saying the server's refusal or Not sent with Send again, or answers 409 on Discard, 400 for a request it cannot read and, on another device, 403 with no bar; takes a press of Send pick, Send note, Restore, Send again, Discard or Open only 600 ms or more after the bar last appeared or changed, the window was resized, the tab came back, the window regained focus or fullscreen ended (the time in body data-consent); drops what a document held once its frame is rebuilt or replaced or another document is in it, named by its ready or its pong (none in 500 ms after a load: a document without the frame client), the bar's buttons off until then, nothing sent; says each held line, offer, bar line and top line, and Sent or Discarded as the bar closes, in one status region outside the bar; gives a bar of a line alone Dismiss, a redrawn bar's button the focus one it removed had, a pane's Reload page the focus, and the page the focus after a key closed the bar; and drops a message of another window or shape, a store past 20 a second, a ready past 50 and any other but pong past 50, answering a request among them 400 or 429, and gives none to a request of a document no longer in the frame.
-// Misses: a store message past 20 a second is lost (the frame client sends at most 18); two tabs of one page overwrite each other's keys; the storage of deleted pages is never pruned; a stream refused for up to 30 s after a tab of the port closed (serve.py holds a closed tab's until a write to it fails); a page that navigates itself at every load is rebuilt again and again; whether Chrome keeps the viewer in its back-forward cache; a confirmed row's element, context and console, which the bar does not show (page data); a reload of the tab drops what waits; a window that lost the focus for under 100 ms; a page's alert loop can keep the bar from acting; a post already on its way when its frame goes is not unsent; a Send pressed after the frame began loading another document, before that document's ready or load, still sends what the last one held; a read the last document asked for can be answered into a document without the frame client in the 500 ms before it is noticed; a page that forges its own ready or pong can lose or keep its own requests.
+// viewer.js — serve.py's /_viewer.js: frames its page (body data-page) in a sandboxed iframe that fills the window, laid out before its src is set and named with what the page stored in this tab, under the page's title and data-URL icon; answers each ready from its frame with hello and each load of it with a ping its frame client answers with its document's name, reads /_feedback and /_checks for its own page and /_versions.json as asked, refuses a wrong method with 405, keeps the frame's storage under tm-store: and tm-sess: (256 KB a store, 20 messages a second) and says in the bar when it cannot, opens /events, where a change of its page builds a new frame from a new /_page and a checked tells the frame, after it opens and after each ready the frame hears it is open; a stopped server is said at the top and asked again at 1 to 30 s, then the frame rebuilt, or the viewer reloaded when the server's version changed (what waits dropped, a post on its way answered first); a stream refused before it opened is said once; another project at the address, or a frame that tried another site, gets a pane; a ready naming another page is followed only on the user's activation, else offered; a back-forward cache return rebuilds the frame; each frame takes the focus at its first ready; service workers at the address are unregistered; holds a pick, a note or a restore the page asks for in the bar, its line drawn from the request with hidden characters and every space but U+0020 as \u{XXXX} and a note whole to the 2000 code points serve.py keeps, its count under it and, while its box overflows, scroll to read all and the box a named group in the Tab order, a newer one replacing it (409, Updated, the old one's failure line gone), and posts it only on Send, with the viewer's page, project and a cid, saying the server's refusal or Not sent with Send again, or answers 409 on Discard, 400 for a request it cannot read and, on another device, 403 with no bar; takes a press of Send pick, Send note, Restore, Send again, Discard or Open only 600 ms or more after the bar last appeared or changed, the window was resized, the tab came back, the window regained focus or fullscreen ended (the time in body data-consent); drops what a document held once its frame is rebuilt or replaced or another document is in it, named by its ready or its pong (none in 500 ms after a load: a document without the frame client, until a later pong names it again), the bar's buttons off until then, nothing sent; says each held line, offer, bar line (a repeated one too) and top line, and Sent (also for a post whose document left) or Discarded as the bar closes, in one status region outside the bar; gives a bar of a line alone Dismiss, a redrawn bar's button the focus one it removed had, else its Discard or Dismiss, a pane's Reload page the focus, and the page the focus after a key closed the bar; and drops a message of another window or shape, a store past 20 a second, a ready past 50 and any other but pong past 50, answering a request among them 400 or 429, and gives none to a request of a document no longer in the frame.
+// Misses: a store message past 20 a second is lost (the frame client sends at most 20: 16 from its 125 ms timer, 4 at unload); two tabs of one page overwrite each other's keys; the storage of deleted pages is never pruned; a stream refused for up to 30 s after a tab of the port closed (serve.py holds a closed tab's until a write to it fails); a page that navigates itself at every load is rebuilt again and again; whether Chrome keeps the viewer in its back-forward cache; a confirmed row's element, context and console, which the bar does not show (page data); a reload of the tab drops what waits; a window that lost the focus for under 100 ms; a page's alert loop can keep the bar from acting; a post already on its way when its frame goes is not unsent; a Send pressed after the frame began loading another document, before that document's ready or load, still sends what the last one held; a read the last document asked for can be answered into a document without the frame client in the 500 ms before it is noticed; a document whose pong comes past 500 ms loses what it held then, and what it asked meanwhile gets no answer; a page that forges its own ready or pong can lose or keep its own requests.
 // Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/skills/visual-decisions/assets/viewer.js
 (() => {
   const page = document.body.dataset.page;
@@ -102,8 +102,9 @@
   let held = null, next = null; // the request the bar shows; one that came while it was on its way
   let checking = false, lostFocus = null; // a load's ping not answered yet; the label of a bar button whose focus a redraw left with no enabled button
   const asking = (p) => 'This page asked to open ' + escaped(p);
+  const CLOSERS = ['Discard', 'Dismiss'];
   const lineActs = () => (live.textContent ? [button('Dismiss', (e) => { say(''); if (e.detail === 0) enter(); })] : []);
-  /** Draws the bar from what waits in it; the focus a removed button had goes to the new one of its label, else the first enabled. */
+  /** Draws the bar from what waits in it; the focus a removed button had goes to the new one of its label, or to Send again from its own request's send, else to Discard or Dismiss, never to another that sends or opens. */
   function draw() {
     const active = document.activeElement, had = acts.contains(active) ? active.textContent : active === document.body ? lostFocus : null;
     lostFocus = null;
@@ -121,18 +122,21 @@
     fit();
     counted();
     if (had === null) return;
-    const all = [...acts.children], to = all.find((b) => !b.disabled && b.textContent === had) || all.find((b) => !b.disabled);
+    const all = [...acts.children], again = (b) => b.textContent === 'Send again' && !!held && had === held.label; // only a send of the held request shows Send again
+    const to = all.find((b) => !b.disabled && (b.textContent === had || again(b))) || all.find((b) => !b.disabled && CLOSERS.includes(b.textContent));
     if (to) to.focus(); else if (all.length) lostFocus = had;
   }
-  /** A note's count under its box, and the box in the Tab order, so keys scroll it, while it overflows. */
+  /** A note's count under its box, and the box a named group in the Tab order, so keys scroll it, while it overflows. */
   function counted() {
     const n = held ? held.count : 0, over = !!n && text.scrollHeight > text.clientHeight;
     count.textContent = n ? '(' + n + (n === 1 ? ' character' : ' characters') + (over ? '; scroll to read all)' : ')') : '';
     if (over) {
       text.tabIndex = 0;
+      text.setAttribute('role', 'group'); // ARIA prohibits a name on a paragraph
       text.setAttribute('aria-label', 'Note text');
     } else {
       text.removeAttribute('tabindex');
+      text.removeAttribute('role');
       text.removeAttribute('aria-label');
     }
   }
@@ -171,6 +175,7 @@
     }
     if (held) {
       if (!held.closed) held.done(409, REPLACED);
+      unsay(held);
       one.updated = true;
     }
     held = one;
@@ -178,11 +183,12 @@
     waits(one);
   }
   function waits(h) { status.textContent = h.line + ' waits: press ' + h.label + ' in the bar'; }
+  const unsay = (h) => { if (h.why && live.textContent === h.why) say(''); };
   /** Ends the held request's place in the bar, said being what the status region says if the bar closes; the one that came while it was sent takes it. */
   function close(h, byKey, said) {
     held = next ? Object.assign(next, { updated: true }) : null;
     next = null;
-    if (h.why && live.textContent === h.why) say('');
+    unsay(h);
     draw();
     if (held) waits(held); else if (said) status.textContent = said;
     if (byKey && !held) enter();
@@ -205,7 +211,7 @@
     if (reloading) return location.reload();
     if (h.gone) {
       say(r && r.ok ? '' : 'The page changed, so the waiting ' + h.kind + ' was not sent');
-      return close(h); // a request the new document asked for meanwhile takes the bar
+      return close(h, false, r && r.ok ? 'Sent' : ''); // a request the new document asked for meanwhile takes the bar
     }
     if (h !== held) return; // dropped while it was on its way
     const sentence = said && typeof said.error === 'string' && said.error.length <= 200 ? said.error : r ? 'the server answered ' + r.status : '';
@@ -259,9 +265,12 @@
     if (shut && !bar.hidden) status.textContent = '';
     bar.hidden = shut;
   }
-  /** The bar's live line, and its Dismiss when the line is all the bar holds; the same line again changes nothing, so it holds no press off. */
+  /** The bar's live line, and its Dismiss when the line is all the bar holds; the same line again changes only the status region, so it holds no press off. */
   function say(line) {
-    if (live.textContent === line) return;
+    if (live.textContent === line) {
+      if (line && status.textContent !== line) status.textContent = line;
+      return;
+    }
     live.textContent = line;
     if (line) status.textContent = line;
     if (!held && offered === null && !!line !== !!acts.childElementCount) acts.replaceChildren(...lineActs());
@@ -373,7 +382,7 @@
     now(d);
     if (held && was) draw();
   }
-  function pong(m) { if (checking && m.n === pinged) known(m.doc); }
+  function pong(m) { if (m.n === pinged) known(m.doc); } // a pong past the 500 ms names its document again; what went then stays gone
   function ready(m) {
     known(m.doc);
     readies++;

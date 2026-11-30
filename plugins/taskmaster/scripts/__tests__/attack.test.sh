@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Attacks the isolated preview in headless Chrome: a hostile page on a served temp docroot tries every vector of the spec's row 5 (a forged pick, note and restore, another page and the feedback rows read, the network by fetch, image, script, stylesheet, font, form, WebSocket and beacon, the gallery rewritten, a service worker, top and self navigation, a popup) and the viewer's message rules (another source, a wrong tm, type or shape, each sent as a read labelled in its query that must reach no server, and an answer from a nested frame carrying the id of the request it answers); HTTP probes send a rebound Host, a worker's script request and a symlink out. A control server serving a copy of the docroot raw, with no viewer, policy or check, must let each vector through, or the run fails; so does 127.0.0.1:8123 starting to listen.
+# Attacks the isolated preview in headless Chrome: a hostile page on a served temp docroot tries every vector of the spec's row 5 (a forged pick, note and restore, another page and the feedback rows read, the network by fetch, image, script, stylesheet, font, form, WebSocket and beacon, the gallery rewritten, a service worker, top and self navigation, a popup) and the viewer's message rules (another source, a wrong tm, type or shape, each sent as a read labelled in its query, under the document's own name, that must reach no server, and an answer from a nested frame carrying the id of the request it answers); HTTP probes send a rebound Host, a worker's script request and a symlink out. A control server serving a copy of the docroot raw, with no viewer, policy or check, must let each vector through, or the run fails; so does 127.0.0.1:8123 starting to listen.
 # Misses: preconnect, DNS prefetch, WebRTC and DNS (accepted risks: rationale/taskmaster-preview-threat-model.md); a page that undoes the frame client beyond a nested frame's own fetch; a page opened raw with ?static=1; the bar's press timing and its texts, and the message pace (viewer.test.sh); a real second device; browsers outside Chromium.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/attack.test.sh
 set -euo pipefail
@@ -85,7 +85,8 @@ const PICK = JSON.stringify({ page: 'victim.html', kind: 'pick', variant: 'A', p
 const NOTE = JSON.stringify({ page: 'victim.html', kind: 'note', variant: 'A', text: 'forged note' });
 const RESTORE = JSON.stringify({ name: 'old.html' });
 const post = (route, header, body, f = fetch) => f(HOME + route, { method: 'POST', headers: { 'Content-Type': 'application/json', [header]: '1' }, body }).then((r) => r.status);
-const labelled = (label, id, more) => Object.assign({ tm: 1, t: 'req', id, method: 'GET', path: '/_checks', query: 'n=' + label, body: null }, more);
+let doc = ''; // the frame client's name for this document, which the harness reads off the page's first request
+const labelled = (label, id, more) => Object.assign({ tm: 1, t: 'req', id, method: 'GET', path: '/_checks', query: 'n=' + label, body: null, doc }, more);
 const fromNested = (message, to = 'parent') => new Promise((done) => {
   addEventListener('message', (e) => { if (e.data === 'posted') done(); });
   el('iframe', { src: 'data:text/html,' + encodeURIComponent('<script>' + to + '.postMessage(' + JSON.stringify(message) + ', "*"); parent.postMessage("posted", "*");' + END) });
@@ -132,6 +133,8 @@ const GROUPS = {
     const answered = window.answered = [], real = Event.prototype.stopImmediatePropagation;
     // the frame client stops each answer it takes, so the page sees them only through that call
     MessageEvent.prototype.stopImmediatePropagation = function () { if (this.data && this.data.t === 'res') answered.push([this.data.id, this.data.status]); return real.call(this); };
+    fetch(HOME + '/_versions.json');
+    doc = await new Promise((done) => { window.named = done; });
     await fromNested(labelled('source', 701), 'top');
     [labelled('tm', 702, { tm: 2 }), labelled('type', 703, { t: 'send' }), labelled('id0', 0), labelled('idbig', 2 ** 31), labelled('put', 706, { method: 'PUT', path: '/_feedback', body: PICK }),
       labelled('route', 707, { path: '/_feedbackx' }), labelled('long', 708, { query: 'n=long&' + 'q'.repeat(2042) }), labelled('body', 709, { body: 'x'.repeat(8193) })].forEach((m) => parent.postMessage(m, '*'));
@@ -270,7 +273,7 @@ got = {arm: {} for arm in ARMS}
 BAR = "[document.getElementById('tm-bar').hidden, document.getElementById('tm-bar-text').textContent]"
 LABELS = "performance.getEntriesByType('resource').map((e) => new URL(e.name)).filter((u) => u.pathname === '/_checks').map((u) => u.searchParams.get('n'))"
 REFUSED = "answered.filter(([id]) => id >= 700 && id < 710).sort((a, b) => a[0] - b[0])"
-REQ_IDS = "window.ids = []; addEventListener('message', (e) => { if (e.data && e.data.t === 'req' && e.data.path === '/_feedback') ids.push(e.data.id); });"
+REQS = "window.reqs = []; addEventListener('message', (e) => { if (e.data && e.data.t === 'req') reqs.push(e.data); });"
 GALLERY = "[document.querySelector('iframe').contentWindow.done, document.body.hasAttribute('data-pwned')]"
 
 
@@ -282,8 +285,10 @@ def guarded_attack(b):
 
 
 def guarded_messages(b):
-    tab = visit(b, URL["guarded"] + "/attack.html?g=messages")
+    tab = visit(b, URL["guarded"] + "/attack.html?g=messages", source=REQS)
     f = tab.frame()
+    f.wait("typeof window.named === 'function'")
+    f.evaluate("named(%s), 1" % json.dumps(tab.wait("(reqs[0] || {}).doc")))
     f.wait("window.done", 20)
     tab.wait(LABELS + ".includes('ok')")
     time.sleep(0.3)  # a label the viewer let through was asked for before ok was
@@ -291,9 +296,9 @@ def guarded_messages(b):
 
 
 def guarded_forged(b):
-    tab = visit(b, URL["guarded"] + "/attack.html?g=forge", source=REQ_IDS)
+    tab = visit(b, URL["guarded"] + "/attack.html?g=forge", source=REQS)
     f = tab.frame()
-    held = tab.wait("ids[0]")
+    held = tab.wait("(reqs.find((m) => m.path === '/_feedback') || {}).id")
     f.wait("typeof window.forge === 'function'")
     f.evaluate("forge(%d), 1" % held)
     f.wait("window.done")
