@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Drives every dk.sh verb against a temp Vite React project: system → check → slides → board → decision (posted through the server's loopback route; one escaped JSON line, 20 posts racing --consume, --board, a consume that leaves another board's pick, or a confirmed one under an unconfirmed row, unread, a pick filed under its own board, an unconfirmed one only where that file is, a board's name quoted in every line of words, a name planted in any step of dk status and the gallery, a planted row) → scratch → bundle (its report, a page's hidden characters escaped in it; a second bundle of the same bytes says unchanged and adds no workshop row; page, zip and published file against a stored 0.19.3 sample) → share --zip, --pages (a stale publish exits 4) and --lan by typed path, docroot-relative path and URL, --lan refused where a newer server stays on loopback, share --version N as a zip and on the pages branch (a slug or a path; a bad, missing or symlinked version, or one in a linked folder, refused) → the builders' temp file → export (no-browser path) → status → notes (escaping, lease, print before mark, a reply appended once, --reply on a reply or status row naming its thread, a blank reply after its 2000-character cut, the hand-out cursor broken, linked and woken on, a batch's 50 rows and 256 KB, exit 4 (a pick not marked alone too), the fold's cost, 20 posts racing three readers and three repliers, a pick as one JSON line announced once, one parse for --shot, a stand-in browser that fails, answers late or never answers, then a real one: the outline's pixels, a page that works against it, the selector as data, the time limit, a start 11 s late) → serve --open (a stub opener: once per start and per explicit --open, never a planted .preview.url, never with CI set, no display, or unasked; an opener that lives on keeps no verb waiting).
-# Asserts workshop.json keys, usage.jsonl lines, the URL never being a literal port, DECISIONS.md, that dk.sh, the README and the three skills that read a pick say what one is, that the three that read notes say what their anchor and context are, the artifact skill's update loop, versions, restore and snapshot sentences, and that the README and rationale/design-kit-threat-model.md name their limits, the latter no row without a word here (the words, not whether they are true nor what a session does with them; an installed copy has no rationale/ and prints SKIP), that the slides and design skills ask before an export runs without the browser's sandbox, and that no process it started listens on 127.0.0.1:8123. Without a browser --shot's PNG cases print SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
+# Asserts workshop.json keys, usage.jsonl lines, the URL never being a literal port, DECISIONS.md, that dk.sh, the README and the three skills that read a pick say what one is, that the three that read notes say what their anchor and context are, the artifact skill's update loop, versions, restore and snapshot sentences, and that the README and rationale/design-kit-threat-model.md name their limits, the latter no row without a word here (the words, not whether they are true nor what a session does with them; an installed copy has no rationale/ and prints SKIP), that the slides and design skills ask before an export runs without the browser's sandbox, and that no process it started listens on 127.0.0.1:8123. Without a browser --shot's PNG cases and the diagram: line of a Mermaid error print SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
 set -euo pipefail
 unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR DESIGN_KIT_OPEN DESIGN_KIT_OPENER   # a live session exports the first; the state root would resolve there
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -202,6 +202,26 @@ WARN: media gone\nzip: forged.zip not found
 artifact=.cc-artifacts/design-kit/artifacts/hidden.html v1
 url='"http://127.0.0.1:$port/artifacts/hidden.html" ] \
   || { echo "FAIL: a bundled page wrote a line or an escape code of dk bundle's report: $(printf '%s' "$out" | cat -v)"; exit 1; }
+
+# an import a module script holds and a diagram line stay on their own lines of the report, their hidden characters escaped
+printf '<!doctype html><html><head><title>I</title></head><body><script type="module">import "./x\342\200\256.js"; import "b\033[2J.js";</script><pre class="mermaid">flowchart LR\n  a --> b</pre></body></html>' > imports.html
+out="$(DESIGN_KIT_BROWSER=/nonexistent dk bundle imports.html --name imports 2>/dev/null)"
+[ "$out" = 'unresolved-import: ./x\u202e.js
+unresolved-import: b\u001b[2J.js
+diagram: not rendered (no browser found); draw it as SVG per references/diagrams.md
+artifact=.cc-artifacts/design-kit/artifacts/imports.html v1
+url='"http://127.0.0.1:$port/artifacts/imports.html" ] \
+  || { echo "FAIL: dk bundle's unresolved-import: and diagram: lines: $(printf '%s' "$out" | cat -v)"; exit 1; }
+echo "ok: dk bundle prints unresolved-import: and diagram: lines each on its own line, hidden characters escaped"
+if exe="$(bash "$here/board-export.sh" --which 2>/dev/null)"; then
+  printf '%s\n' 'window.mermaid = {initialize(c) {}, render(id, src) { return Promise.reject(new Error("bad\u202e diagram")); }};' > "$tmp/bad-mermaid.js"
+  printf '<!doctype html><html><head><title>D</title></head><body><pre class="mermaid">flowchart LR\n  a --> b</pre></body></html>' > diagram.html
+  out="$(DESIGN_KIT_BROWSER="$exe" DESIGN_KIT_MERMAID_JS="$tmp/bad-mermaid.js" dk bundle diagram.html --name diagram 2>/dev/null)"
+  python3 -I -c 'import sys; o = sys.argv[1]; assert "diagram: 1 not rendered (mermaid: bad\\u202e diagram)" in o.splitlines() and "\u202e" not in o, o' "$out" \
+    || { echo "FAIL: dk bundle should print a mermaid error's page text escaped on its diagram: line: $(printf '%s' "$out" | cat -v)"; exit 1; }
+  echo "ok: dk bundle prints a diagram: line holding page text with hidden characters escaped"
+elif [ "${DESIGN_KIT_REQUIRE_BROWSER:-}" = 1 ]; then echo "FAIL: no Chromium-family browser found"; exit 1
+else echo "SKIP: no Chromium-family browser — dk bundle's diagram: line of a Mermaid error was not printed"; fi
 
 # dk notes: rows posted to /_note come back as JSON data, are handed out once, take replies appended after them, and end a wait
 case "$(dk --help)" in *"dk notes"*"--wait"*"--reply"*"--shot"*) ;; *) echo "FAIL: dk --help does not document dk notes"; exit 1 ;; esac

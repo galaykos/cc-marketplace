@@ -151,16 +151,18 @@ def render(sources, variants, seconds, cut=None):
                     results[k] = {"why": why}
         return results
     finally:
-        if ch is not None:
-            try:
-                ch.close(grace=2)
-            finally:
+        try:
+            if ch is not None:
                 try:
-                    os.killpg(ch.proc.pid, signal.SIGKILL)
-                except OSError:
-                    pass
-                shutil.rmtree(ch.profile, ignore_errors=True)
-        shutil.rmtree(work, ignore_errors=True)
+                    ch.close(grace=2)
+                finally:
+                    try:
+                        os.killpg(ch.proc.pid, signal.SIGKILL)
+                    except OSError:
+                        pass
+                    shutil.rmtree(ch.profile, ignore_errors=True)
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
 
 
 def rewrite_ids(svg, rid):
