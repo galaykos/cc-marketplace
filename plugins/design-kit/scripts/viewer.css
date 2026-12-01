@@ -60,6 +60,10 @@ code { padding: 0 4px; border: 1px solid var(--edge); border-radius: 4px; font-s
 #drawer label { font-weight: 600; }
 #drawer [role="group"] > div { display: flex; flex-wrap: wrap; gap: 8px; }
 #drawer li [data-act] { margin: 8px 8px 0 0; }
+#drawer .sources li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+#drawer .sources .stop { margin-inline-start: auto; }
+#drawer details { width: 100%; }
+#drawer details pre { max-height: 40vh; margin: 4px 0 0; padding: 4px 8px; overflow: auto; white-space: pre-wrap; border: 1px solid var(--line); border-radius: 6px; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--paper); }
 #drawer .left { align-self: center; font-size: 12px; color: var(--soft); }
 textarea { display: block; width: 100%; min-height: 80px; margin-top: 4px; padding: 6px 8px; border: 1px solid var(--edge); border-radius: 6px; font: inherit; font-weight: 400; color: var(--ink); background: var(--paper); resize: vertical; }
 #frame { grid-area: frame; position: relative; }

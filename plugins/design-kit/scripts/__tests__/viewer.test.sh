@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a loopback page's state on the server (its outbox, one post in flight, a save mid-batch, a stopped server, refusals and retries, the move-in of 0.22.0 entries from two origins), the outboxes of two tabs, a duplicated tab, a closed tab's outbox taken up and the day-old batch dropped, a declared command's strip (its words, each argument as text, 600 ms, a changed command's 409, Not now in one tab, one at a time, none in a version view or over the LAN), a LAN page's in its browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a page's action from its strip to its row (its sentence, the payload drawn as text with its size, Send action's 600 ms, Updated, one at a time, refusals, kept in the tab, the 16,000-byte limit as serve.py writes small floats, the Sent line gone at the next strip, none in a version view or over the LAN), the page's threads in the drawer (newest activity first, 20 of them, 50 replies each under N earlier replies, You and Session, an action root, Open, waiting on you, the closed button's unseen count per tab, a reply by dk notes --reply shown within 2 s and said once, two reads answered out of order, a restart), a reply, Resolve and Reopen from the drawer (Resolve or Reopen by status, the composer outside the list over a nudge and a restart, 600 ms, a lost answer's retry under the same cid, 404 and 409 as refusals, two tabs, the focus over a redraw, 2,000 characters of ASCII or 4-byte ones and the 8 KiB body, each stored as the composer held it), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, Restore from the Versions panel (its 600 ms, the words with and without a source, the list refreshed, a double press and a lost answer as one version, offered while a note or an Allow pends, opening a version too, no Versions panel where a pick's Send can pend, none over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its filter (by title and by path, No page matches, kept in the hash with no history entry, a title's markup as text, kept over a card's refresh and, focused with its caret, over a whole reload, the focus a thumbnail takes given back to it, never to a hidden card, the 4.5:1 of its empty text), its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
+# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a loopback page's state on the server (its outbox, one post in flight, a save mid-batch, a stopped server, refusals and retries, the move-in of 0.22.0 entries from two origins), the outboxes of two tabs, a duplicated tab, a closed tab's outbox taken up and the day-old batch dropped, a declared command's strip (its words, each argument as text, 600 ms, a changed command's 409, Not now in one tab, one at a time, none in a version view or over the LAN), a page's commands run from the bar (Refresh data, the Data panel's running, updated and failed lines with the stderr as text, Stop running), its values seeded and handed in one data message with dk:data in the page, reads answered out of order, an interval asked for while visible alone, none in a version view or over the LAN, a LAN page's in its browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a page's action from its strip to its row (its sentence, the payload drawn as text with its size, Send action's 600 ms, Updated, one at a time, refusals, kept in the tab, the 16,000-byte limit as serve.py writes small floats, the Sent line gone at the next strip, none in a version view or over the LAN), the page's threads in the drawer (newest activity first, 20 of them, 50 replies each under N earlier replies, You and Session, an action root, Open, waiting on you, the closed button's unseen count per tab, a reply by dk notes --reply shown within 2 s and said once, two reads answered out of order, a restart), a reply, Resolve and Reopen from the drawer (Resolve or Reopen by status, the composer outside the list over a nudge and a restart, 600 ms, a lost answer's retry under the same cid, 404 and 409 as refusals, two tabs, the focus over a redraw, 2,000 characters of ASCII or 4-byte ones and the 8 KiB body, each stored as the composer held it), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, Restore from the Versions panel (its 600 ms, the words with and without a source, the list refreshed, a double press and a lost answer as one version, offered while a note or an Allow pends, opening a version too, no Versions panel where a pick's Send can pend, none over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its filter (by title and by path, No page matches, kept in the hash with no history entry, a title's markup as text, kept over a card's refresh and, focused with its caret, over a whole reload, the focus a thumbnail takes given back to it, never to a hidden card, the 4.5:1 of its empty text), its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
 # Misses: a hostile page (attack.test.sh), a gallery thumbnail's page taking the focus by itself, which Chrome refuses (the case's own script, run in the gallery, makes the take), what an allowed host's file does, a real second device, what a screen reader says, a page behind an open alert() or print dialog, a page that never stops computing, browsers outside Chromium; a window that really loses and gets the focus, but for a tab in front of it (document.hasFocus is faked, and the viewer kept from hearing of a lost one); a scroll by a scrollbar, which headless Chrome hides.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -9,7 +9,7 @@ unset DESIGN_KIT_PORT DESIGN_KIT_OPEN DESIGN_KIT_OPENER
 
 rc=0
 python3 - "$here" "$tmp/dk" <<'PY' || rc=$?
-import base64, contextlib, http.client, http.server, importlib.util, io, json, os, re, shutil, signal, socket, struct, subprocess, sys, threading, time, wave, zlib
+import base64, calendar, contextlib, http.client, http.server, importlib.util, io, json, os, re, shutil, signal, socket, struct, subprocess, sys, threading, time, wave, zlib
 from urllib.parse import quote, unquote
 
 here, ROOT = sys.argv[1:3]
@@ -210,7 +210,7 @@ def bar(b):
     eq("the Gallery link opens the gallery's own address", lambda: tab.evaluate("document.querySelector('#bar a').getAttribute('href')"), "/_gallery")
     eq("Network hidden while nothing was blocked or allowed", lambda: tab.evaluate("[%s, %s]" % (SHOWN % "#network", SHOWN % "#notes")), [False, True])
     eq("the frame is sandboxed as its policy says, seeded by name, and named for a screen reader", lambda: tab.evaluate("(() => { const f = document.querySelector('iframe'); return [f.getAttribute('sandbox'), f.getAttribute('allow'), f.name, f.title, f.allowFullscreen, /^\\/_c\\/[\\w-]{22}\\.[\\w-]+\\/boards\\/fixture\\.html$/.test(f.getAttribute('src'))]; })()"),
-       ["allow-scripts allow-forms allow-modals allow-downloads", "clipboard-write", '{"dk":1,"store":{}}', "fixture", False, True])
+       ["allow-scripts allow-forms allow-modals allow-downloads", "clipboard-write", '{"dk":1,"max":%d,"store":{},"data":{}}' % m.pagedata.PAGE_UNITS, "fixture", False, True])
     eq("the viewer logs no error and no refused load", lambda: logged(b, tab), [])
     for findings, changed, want, ink in ((0, 0, "Checked, 0 problems", "rgb(22, 101, 52)"), (1, 0, "Checked, 1 problem", "rgb(133, 77, 14)"), (2, 1, "Checked, 2 problems; page changed since", "rgb(85, 83, 77)")):
         put(".checks/results.json", json.dumps({BOARD: {"ts": "2026-11-24T10:00:00Z", "findings": findings, "widths": [375], "mtime_ns": os.stat(os.path.join(ROOT, BOARD)).st_mtime_ns - changed}}))
@@ -2451,6 +2451,167 @@ def asks_to_run(b):
     finally:
         undeclare()
 
+RUNS = "artifacts/runs.html"
+# the viewer's /_data_run posts, as LOG keeps /_state's: their bodies
+RUN_LOG = "{ const real = fetch; window.runs = []; window.fetch = async (at, init) => { if (String(at) === '/_data_run') runs.push(JSON.parse(init.body)); return real(at, init); }; }"
+# a command's line in the Data panel, a failure's summary in place of its details, and its button
+LINE_OF = "((li) => li ? [[...li.childNodes].filter((n) => n.localName !== 'button').map((n) => (n.localName === 'details' ? n.firstChild.textContent : n.textContent)).join('').trim(), (li.querySelector('button') || {}).textContent || null] : null)([...document.querySelectorAll('#drawer .sources li')].find((li) => li.firstChild.textContent === %s))"
+TICK_VALUE = "fetch('/_data/tick').then((r) => r.json())"
+CLOCKS = "runs.filter((r) => r.name === 'clock' && r.interval === true)"
+TICK_N, SLOW_PID = os.path.join(os.path.dirname(ROOT), "tick-n"), os.path.join(os.path.dirname(ROOT), "slow-pid")
+TICK = ["python3", "-c", "import json, os, time\ntime.sleep(1)\np = %s\nn = int(open(p).read()) + 1 if os.path.exists(p) else 1\nopen(p, 'w').write(str(n))\nprint(json.dumps({'n': n}))" % json.dumps(TICK_N)]
+
+def allowed(page, name, argv, **more):
+    """A source declared, then approved as an Allow press approves it."""
+    src = declare(page, name, argv, **more)
+    m.pagedata.approve(ROOT, page, name, m.pagedata.digest(src))
+    return src
+
+def ran(page):
+    """The page's allowed sources run once by a runner of the harness's own, as dk data run runs them."""
+    runner = m.pagedata.Runner(ROOT)
+    return runner.wait(runner.start(page)["started"], page, 10)
+
+def line(tab, name):
+    return tab.evaluate(LINE_OF % json.dumps(name))
+
+def local_minute(name, page=RUNS):
+    """The stored time of a source's last run as when() draws it."""
+    return time.strftime("%Y-%m-%d %H:%M", time.localtime(calendar.timegm(time.strptime(m.pagedata.data_read(ROOT, page)[name]["at"], m.pagedata.STAMP))))
+
+def apart(page, *names):
+    """Once the last runs of names are 5 s old, past the gap between runs of one source."""
+    for name in names:
+        at = calendar.timegm(time.strptime(m.pagedata.data_read(ROOT, page)[name]["at"], m.pagedata.STAMP))
+        time.sleep(max(0, at + 5.2 - time.time()))
+
+def runs(b):
+    url = server.url + "/" + RUNS
+    page(RUNS, head="<script>window.first = fetch('/_data/tick').then((r) => r.status)</script>", body="<script>window.heard = []; addEventListener('dk:data', (e) => heard.push(e.detail.names)); window.loads = (window.loads || 0) + 1; localStorage.setItem('mine', 'kept')</script>")
+    undeclare()
+    for one in (TICK_N, SLOW_PID):
+        with contextlib.suppress(FileNotFoundError): os.remove(one)
+    pid = None
+    try:
+        tab = visit(b, url, source=RUN_LOG)
+        f = tab.frame()
+        tab.wait(FOCUS + " === 'iframe'")
+        unseeded = f.evaluate("first")
+        allowed(RUNS, "tick", TICK)
+        appeared = tab.wait(SHOWN % "#refresh", 4)
+        press(tab, "#refresh")
+        early = (time.sleep(0.3), tab.evaluate("runs.length"))[1]
+        press(tab, "#data")
+        time.sleep(ACTS)
+        held = []
+        with catching(b) as (caught, _):
+            caught(tab, lambda: press(tab, "#refresh"), "Request", "continueRequest", lambda: held.append(tab.evaluate("[runs.length, document.querySelector('#refresh').ariaDisabled]")), routes=("*/_data_run",))
+        answered = tab.wait("document.querySelector('#refresh').ariaDisabled === null", 4)
+        running = tab.wait("((l) => l && l[0] === 'tick: running' && l)(%s)" % (LINE_OF % '"tick"'), 2)
+        updated = tab.wait("((l) => l && l[0].startsWith('tick: updated') && l)(%s)" % (LINE_OF % '"tick"'), 4)
+        eq("Refresh data runs each allowed command once per press and the Data panel shows running, then updated at a local time (criteria 12, 29)",
+           lambda: [appeared, early, held, answered, tab.evaluate("runs.map((r) => [r.page, r.name === undefined, r.interval === undefined])"), running, updated, m.pagedata.data_read(ROOT, RUNS)["tick"]["value"]],
+           [True, 0, [[1, "true"]], True, [["/" + RUNS, True, True]], ["tick: running", "Stop running tick"], ["tick: updated " + local_minute("tick"), "Stop running tick"], {"n": 1}])
+
+        allowed(RUNS, "fail", ["python3", "-c", "import sys; sys.stderr.buffer.write(('<b>x</b>\\u202e' + 'e' * 400).encode()); sys.exit(2)"])
+        tab.wait("!!(%s)" % (LINE_OF % '"fail"'), 4)
+        time.sleep(ACTS)
+        press(tab, "#refresh")
+        failed = tab.wait("((l) => l && l[0].startsWith('fail: failed') && l)(%s)" % (LINE_OF % '"fail"'), 4)
+        eq("a failure shows failed: <error> with the first 300 characters of its stderr drawn as text (criteria 19, 29)",
+           lambda: [failed, tab.evaluate("((pre) => [pre.textContent, [...new Set([...pre.querySelectorAll('*')].map((e) => e.localName + (e.className ? '.' + e.className : '')))].sort(), [...pre.querySelectorAll('code')].map((e) => e.textContent), document.querySelectorAll('#drawer b').length])(document.querySelector('#drawer .sources details pre'))")],
+           [["fail: failed: exited 2", "Stop running fail"], ["<b>x</b>U+202E" + "e" * 291, ["bdi", "code", "span.lines"], ["U+202E"], 0]])
+
+        apart(RUNS, "tick", "fail")
+        before = f.evaluate("heard.length")
+        press(tab, "#refresh")
+        newer = f.wait("%s.then((v) => v.n === 2)" % TICK_VALUE, 4)
+        time.sleep(0.5)
+        heard = f.evaluate("[heard.slice(%d), window.loads, localStorage.getItem('mine'), heard.length]" % before)
+        tab = visit(b, url, source=RUN_LOG)
+        f = tab.frame()
+        eq("a run while the page is open fires dk:data in it and its next fetch returns the new value, with no reload and its state intact (criterion 14)",
+           lambda: [newer, heard, [unseeded, f.evaluate("first"), f.evaluate(TICK_VALUE)]], [True, [[["tick"]], 1, "kept", before + 1], [404, 200, {"n": 2}]])
+
+        apart(RUNS, "tick", "fail")
+        before = f.evaluate("heard.length")
+        with catching(b) as (caught, paused):
+            def newer_first():
+                until = time.monotonic() + 8
+                while time.monotonic() < until and f.evaluate(TICK_VALUE) != {"n": 3}:
+                    while len(paused) > 1:
+                        b.chrome.call("Fetch.continueRequest", {"requestId": paused.pop()}, tab.sid)
+                    time.sleep(0.05)
+            caught(tab, lambda: press(tab, "#refresh"), "Response", "continueRequest", newer_first, routes=("*/_data\\?*",))
+        time.sleep(0.5)
+        eq("two GET /_data answers arriving in reverse order leave the frame with the newer data (criterion 31)",
+           lambda: [f.evaluate(TICK_VALUE), f.evaluate("heard.slice(%d)" % before), line(tab, "tick")], [{"n": 3}, [["tick"]], ["tick: updated " + local_minute("tick"), "Stop running tick"]])
+
+        allowed(RUNS, "slow", ["python3", "-c", "import os, time; open(%s, 'w').write(str(os.getpid())); time.sleep(30)" % json.dumps(SLOW_PID)], timeout=45)
+        tab.wait("!!(%s)" % (LINE_OF % '"slow"'), 4)
+        press(tab, "#data")
+        time.sleep(ACTS)
+        press(tab, "#refresh")
+        until = time.monotonic() + 4
+        while not os.path.exists(SLOW_PID) and time.monotonic() < until:
+            time.sleep(0.05)
+        time.sleep(0.1)
+        with open(SLOW_PID) as fh:
+            pid = int(fh.read())
+        tab.wait("((l) => l && l[0] === 'slow: running')(%s)" % (LINE_OF % '"slow"'), 2)
+        time.sleep(ACTS)
+        press(tab, "#drawer .sources [data-stop=slow]")
+        def gone_within(seconds):
+            until = time.monotonic() + seconds
+            while time.monotonic() < until:
+                try:
+                    os.kill(pid, 0)
+                except ProcessLookupError:
+                    return True
+                time.sleep(0.05)
+            return False
+        eq("Stop running removes the approval, the strip asks again, and a running run is killed and stores nothing (criterion 30)",
+           lambda: [gone_within(2), tab.wait(ASK_HEAD + " === 'The session set this page to run slow:'", 3), m.pagedata.approved(ROOT, RUNS).get("slow"), (time.sleep(0.5), "slow" in m.pagedata.data_read(ROOT, RUNS))[1], line(tab, "slow")],
+           [True, True, False, False, ["slow: not allowed", None]])
+
+        b.chrome.call("Page.navigate", {"url": "about:blank"}, tab.sid)
+        undeclare()
+        server.stop()
+        os.environ["DESIGN_KIT_DATA_FLOOR_S"] = "2"
+        try:
+            server.start()
+            allowed(RUNS, "clock", ["python3", "-c", "import time; print(time.time())"], every=2)
+            tab = visit(b, url, source=RUN_LOG)
+            asked_first = tab.wait(CLOCKS + ".length > 0", 2)
+            until = time.monotonic() + 2
+            while "value" not in m.pagedata.data_read(ROOT, RUNS).get("clock", {}) and time.monotonic() < until:
+                time.sleep(0.05)
+            stored = "value" in m.pagedata.data_read(ROOT, RUNS).get("clock", {})
+            asked_again = tab.wait(CLOCKS + ".length > 1", 3)
+            other = b.page("about:blank")
+            hidden = tab.wait("document.hidden", 2)
+            n = tab.evaluate(CLOCKS + ".length")
+            time.sleep(5)
+            quiet = tab.evaluate(CLOCKS + ".length") == n
+            b.chrome.call("Page.bringToFront", {}, tab.sid)
+            b.chrome.call("Page.close", {}, other.sid)
+            tab.wait("!document.hidden")
+            back = tab.wait(CLOCKS + ".length > %d" % n, 2)
+            eq("a source with an interval is asked for when its page opens with a stale value, each request naming it, and again each interval while visible; a hidden tab asks nothing (criterion 15)",
+               lambda: [asked_first, stored, asked_again, hidden, quiet, back, tab.evaluate("[runs.every((r) => r.name === 'clock' && r.interval === true), new Set(runs.map((r) => r.cid)).size === runs.length]")],
+               [True, True, True, True, True, True, [True, True]])
+            b.chrome.call("Page.navigate", {"url": "about:blank"}, tab.sid)
+        finally:
+            del os.environ["DESIGN_KIT_DATA_FLOOR_S"]
+            server.stop()
+            server.start()
+    finally:
+        undeclare()
+        if pid:
+            with contextlib.suppress(ProcessLookupError): os.kill(pid, signal.SIGKILL)
+        for one in (TICK_N, SLOW_PID):
+            with contextlib.suppress(FileNotFoundError): os.remove(one)
+
 SAIDS = "window.saids = []; new MutationObserver(() => saids.push(document.querySelector('#drawer section[aria-label=\"Notes on this page\"] > p[role=status]').textContent)).observe(document.querySelector('#drawer section[aria-label=\"Notes on this page\"] > p[role=status]'), { childList: true, characterData: true, subtree: true }); 1"
 SESSION_SAID = "saids.filter((s) => s.startsWith('Session replied'))"
 LATE_NOTES = "{ const real = fetch; window.fetch = (at, ...more) => { const got = real(at, ...more); if (!String(at).startsWith('/_notes') || !window.late) return got; window.late = false; return got.then((r) => new Promise((done) => setTimeout(done, 1500, r))); }; }"
@@ -3432,7 +3593,18 @@ def states(b, w, there):
         tab, f = opened()
         tab.wait(DATA_ASKED, 4)
         fitted(tab, f)
-        yield "data ask", tab, [left + ["Notes"], ["The session set this page to run tick:", "python3", "-c", "print(1)", "in %s, every 120 s; it runs whatever these files hold when it runs." % ROOT, "Allow", "Not now"], [], frame], ["data"], "iframe"
+        yield "data ask", tab, [left + ["Notes", "Data"], ["The session set this page to run tick:", "python3", "-c", "print(1)", "in %s, every 120 s; it runs whatever these files hold when it runs." % ROOT, "Allow", "Not now"], [], frame], ["data"], "iframe"
+    finally:
+        undeclare()
+    allowed(BOARD, "fail", ["python3", "-c", "import sys; sys.stderr.write('no such file'); sys.exit(2)"])
+    allowed(BOARD, "tick", ["python3", "-c", "print(1)"])
+    try:
+        ran(BOARD)
+        tab, f = opened()
+        tab.wait(SHOWN % "#data", 4)
+        press(tab, "#data")
+        fitted(tab, f)
+        yield "data", tab, [left + ["Notes", "Data", "Refresh data"], [], ["Live data on this page", "fail", "exited 2", "Stop running fail", "tick", "Stop running tick"], frame], [], "data"
     finally:
         undeclare()
     put(".allow.json", json.dumps({BOARD: [ALLOWED]}))
@@ -3486,10 +3658,10 @@ def walk(b):
                 dragged[at] = tab.evaluate(DRAGGED) + sorted(one for one in listens(b, tab) if one[0].startswith(("drag", "drop")) or PRESSES.fullmatch(one[0]) and one[1] not in ("button", "a", "textarea") and one != ("keydown", "window"))
                 want = tab.evaluate(STOPS + ".map(%s)" % STOP)
                 order[at] = [reached(tab), want]
-    eq("9 states walked at 375 and 1280, with a screenshot of each", walked, {"%s at %d px" % (name, w): [w, 800] for w in (1280, 375) for name in ("empty", "pick", "action", "data ask", "blocked", "network", "notes", "stopped", "LAN")})
-    eq("0 axe violations in 9 states at 375 and 1280", {at: found for at, found in violations.items() if found}, {})
+    eq("10 states walked at 375 and 1280, with a screenshot of each", walked, {"%s at %d px" % (name, w): [w, 800] for w in (1280, 375) for name in ("empty", "pick", "action", "data ask", "data", "blocked", "network", "notes", "stopped", "LAN")})
+    eq("0 axe violations in 10 states at 375 and 1280", {at: found for at, found in violations.items() if found}, {})
     eq("Tab order equals DOM order, in every state", {at: both for at, both in order.items() if both[0] != both[1] or len(both[0]) < 2}, {})
-    eq("each stop is a button, a link, a textarea, the frame or the pick's list, none with a positive tabindex", {at: found for at, found in others.items() if found}, dict({"pick at %d px" % w: ["ul: Changes"] for w in (1280, 375)}, **{"action at %d px" % w: ['pre: {\n  "n": 2\n}'] for w in (1280, 375)}, **{"data ask at %d px" % w: ["ul: Command"] for w in (1280, 375)}))
+    eq("each stop is a button, a link, a textarea, the frame or the pick's list, none with a positive tabindex", {at: found for at, found in others.items() if found}, dict({"pick at %d px" % w: ["ul: Changes"] for w in (1280, 375)}, **{"action at %d px" % w: ['pre: {\n  "n": 2\n}'] for w in (1280, 375)}, **{"data ask at %d px" % w: ["ul: Command"] for w in (1280, 375)}, **{"data at %d px" % w: ["summary: failed: exited 2"] for w in (1280, 375)}))
     eq("nothing draggable, and nothing else takes a press", {at: found for at, found in dragged.items() if found}, {})
 
 def ordered(b):
@@ -3869,6 +4041,19 @@ def read_only(b):
                      sent("/_allow", "X-Design-Kit-Allow", {"page": name, "host": CDN, "allow": True}),
                      sent("/_action", "X-Design-Kit-Action", {"cid": "000000000000000c", "page": "/" + name, "name": "forged", "payload": {}})], noted(), recorded(), kept_allow() == was],
            [[(403, "a version is read-only: nothing was recorded")] * 4, [], [], True])
+        allowed(name, "kept", ["python3", "-c", "print(7)"], every=60)
+        ran(name)
+        values_file = os.path.join(ROOT, ".data", m.pagedata.page_id(name) + ".json")
+        with open(values_file, encoding="utf-8") as fh:
+            stale = json.load(fh)
+        stale["data"]["kept"]["at"] = "2000-01-01T00:00:00Z"  # a live viewer would ask for its interval at once
+        with open(values_file, "w", encoding="utf-8") as fh:
+            json.dump(stale, fh)
+        tab = visit(b, url + "?v=1", source=RUN_LOG)
+        f = tab.frame()
+        eq("a version view gets the live page's values and no data control, strip or run (criterion 16)",
+           lambda: [f.evaluate("fetch('/_data/kept').then((r) => r.json())"), (time.sleep(5), tab.evaluate("[%s, %s, %s, runs.length]" % (SHOWN % "#data", SHOWN % "#refresh", DATA_ASKED)))[1]],
+           [7, [False, False, False, 0]])
     finally:
         unversioned("kept")
         undeclare()
@@ -3885,6 +4070,8 @@ def lan(b):
         eq("under Gallery and the title alone, with where to leave notes, picks or approvals", lambda: becomes(tab, words, want), want)
         declare(BOARD, "tick", ["python3", "-c", "print(1)"])
         try:
+            allowed(BOARD, "tock", ["python3", "-c", "print(2)"])
+            ran(BOARD)
             tab = visit(b, url + "/" + BOARD)
             f = tab.frame()
             want[2] = leave_it(port, BOARD)
@@ -3897,6 +4084,9 @@ def lan(b):
                 tab.evaluate("document.querySelector('%s').focus(); 1" % at)
                 tab.key("Alt+n")
             eq("LAN viewer has no composer, Send pick or Allow", lambda: [time.sleep(PACE), tab.evaluate("[%s, document.querySelectorAll('textarea, section, ul, [role=group], [data-consent], [data-host]').length, %s]" % (words, STOPS + ".map(%s)" % STOP))][1], [want, 0, ["a: Gallery", "iframe: "]])
+            eq("a LAN viewer gets no data, strip or control (criterion 16)",
+               lambda: [tab.evaluate("[%s, %s, %s]" % (SHOWN % "#data", SHOWN % "#refresh", DATA_ASKED)), f.evaluate("fetch('/_data').then((r) => r.status)"), f.evaluate("fetch('/_data/tock').then((r) => r.status)")],
+               [[False, False, False], 404, 404])
             unsave()
             f.evaluate("localStorage.setItem('lan', '1'); 1")
             refused = "fetch('/_state', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Design-Kit-State': '1' }, body: JSON.stringify({ page: '/%s', ops: [['set', 'lan', '1']], cid: '0'.repeat(16) }) }).then((r) => r.status)" % BOARD
@@ -4396,7 +4586,7 @@ server = Server(ROOT)
 server.start()
 try:
     with browser_lib.browser(2000) as b:
-        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, saves, outbox, refusals, moves_in, tab_outboxes, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, actions, asks_to_run, threads, replies, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, restores, read_only, lan, gallery, filters, cards, thumbnails, worker, far, rekeyed)
+        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, saves, outbox, refusals, moves_in, tab_outboxes, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, actions, asks_to_run, runs, threads, replies, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, restores, read_only, lan, gallery, filters, cards, thumbnails, worker, far, rekeyed)
     browser_lib.check.NO_NETWORK.append("--enable-gpu-benchmarking")  # point()'s
     with browser_lib.browser(600) as b:
         run(b, steals)

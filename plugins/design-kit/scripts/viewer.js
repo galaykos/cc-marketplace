@@ -1,5 +1,5 @@
-// viewer.js — serve.py's /_viewer.js: the bar around a page's sandboxed frame. Asks /_page where the page is and frames it at the address's query and hash, seeded with what the page stored in this browser (its 0.19.3 board state moved in once); keeps the frame's hash, writes and print key, pings it, hands the scroll it answers with to the page's next frame and, at a save of the page, the JSON its own dkSnapshot returns, as that frame's dkRestored, kept nowhere else, and its sessionStorage with it, the same way, and says when it stops answering or left; frames it again, once its last messages are in, when the page's own /_events says so or a lost server is back; shows a board's reported pick in a strip, clamped as picks.py clamps it, until this tab sends or discards it, one row a send, by a press made 600 ms or more after the strips, the drawer or the window last changed, and says that it was sent or why not; asks in a strip for each host the page was refused, at most 10, posts an approval to /_allow and frames the page again, and lists the hosts allowed and blocked in a drawer; there too lists the page's threads, the newest 20 by their newest row, each its 50 newest replies and status changes by You or Session, read anew at the page stream's notes event, the newest read alone drawn, the closed Notes button counting the threads with a reply by session, an action or a status change this tab has not seen, a reply by session said once while the drawer is open, and has one typed, on an element picked in the page or on the page itself, and sent as a pick is; offers a link in a strip, or goes to it when it is a page here, the user acted, no note is half typed and no Send or Allow is pending; on another device has no pick, approval or note to send and says where they are; shows the last dk check, focuses the frame on load and by Tab, gives back the focus the page takes from a control of the viewer, and stops a page that took it from a text box ten times in 500 ms, or three times in 1 s, each within 500 ms of a key (while the pointer is over the page, or the viewer was last touched by a finger, each also after another key), forgets what deleted pages stored, and unregisters service workers; lists an artifact's versions in a panel, newest 20 in local time, older by number, and opens one read-only at ?v=N, marked Version N of M with Back to live, saying when a newer one is live; in a version view, hands the frame a copy of the page's storage, keeps none of its writes, and sends no note, pick or Allow; restores a version from its row on this machine alone, once per press, its reload handing the restored version no snapshot or sessionStorage, offered in a strip, as opening one is, while a note is half typed or a send, an Allow or a restore pends; takes a page's action, a name and a plain-object payload of at most 16,000 bytes of JSON, into a strip of its own with the payload's JSON as text and its size, sent as a pick is, with 404 and 409 as refusals, and kept in the tab until it is recorded, refused or discarded; on this machine alone, replies to, resolves and reopens a thread from the drawer through /_note_reply, once per press, the reply kept within 2,000 characters and its whole body within 8 KiB as it is typed, its errors said in its own composer, a 404 or 409 read as a refusal, and keeps the focus on a thread's control across a redraw; a loopback viewer's page keeps its localStorage on the server (POST /_state): each write checked against the page's 256 KB, queued in this tab's outbox, written to this origin before it is sent, one batch in flight under its own cid until an answer records or refuses it, retried at 1, 4 and 16 s, the frame seeded with the server's items and the outbox laid over them, the Not saved strip saying why, and this origin's 0.22.0 entries and 0.19.3 board key moved in once; a duplicated tab takes an id of its own, and a tab building a page's frame sends what a gone tab left in its outbox (its owner said goodbye or was last seen 2 minutes ago), each batch under its own cid, then deletes it; a batch older than a day is dropped and counted in the strip; shows, on this machine, one strip at a time for a command the session declared for the page and you have not allowed — its name, each argument and its folder drawn as text, its interval, and that it runs whatever those files hold — whose Allow posts its digest once per press, a changed command answered by the strip drawn again, and Not now hides it in this tab until the command changes; reads the page's commands again at each data event of its stream, the newest read alone taken.
-// Misses: a page that takes the focus gets what is typed until it is given back, a character or two, and all of it where nothing was typed for 500 ms and the pointer rests on the page or was last a finger; one that takes it more seldom, or from a button, is never stopped, and one that takes it as the pointer moves over it is, while a note on an element is open; the focus a screen reader, the browser's find or toolbar or a finger after a mouse moves into the page from a control of the viewer, given back too; a scroll inside an element of the page, or at a tab reload; until a second after the load, a page's own scroll, and a user's made with no wheel, key or press; the place in a page that reaches its height later; a host that an allowed one redirects to, which a browser reports under the allowed one's name; a host a page makes up, asked for like one it was refused; a host refused more than a second after a reload, off the list until then; an approval another tab made, until the next load; a kind of file a host is refused 300 ms or more after its first, said with the host again; the ring of a frame reached by Tab, there until the focus is back in the viewer; a note half typed at a tab reload; what a page says a note is on; the end of a long note, where what the page says of it leaves too little of the server's 8 KiB; a key or an element picked in the page while something can be sent or the Sent line shows, done up to 1.5 s late, or not at all where the frame is replaced or stopped meanwhile; messages of a frame that takes over 300 ms to answer; two tabs of one page overwrite each other's keys, and by writes at one instant pass its 256 KB; a frame that opened a blank page or a file of its own folder reads as one that does not answer; a page that never stops computing may block its own reload, which gets the same process, and so may a dkSnapshot that never returns, past the 300 ms the viewer waits for it; a page that floods it with messages slows the viewer too, and one that opens dialog after dialog keeps its Send and Discard from acting; a window that lost the focus for under 100 ms; a page drawing a bar of its own inside the frame; a Restore sent again after a tab reload is a second version; a restore made elsewhere (dk restore, another tab) hands the restored version the newer one's snapshot and sessionStorage, as a save does, and a save in the 5 s after this viewer's own restore, before its reload, hands none; an action's payload past its first 2,000 characters is sent unseen, and one of 16,001 to 16,384 bytes, which the server would take, is dropped; a reply by session that lands while the drawer is closed is counted, never said; threads past the newest 20 and replies past the newest 50 show only in dk notes --all; two threads whose newest rows share a second are ordered by their roots; a half-typed reply is lost at a tab reload; what is left changes as you type, so Send reply acts 600 ms after the last key; a write another tab made reaches this tab's frame only at its next build, and its count of the page's 256 KB only then or at a 507; a batch the server never answers stays in this browser until a frame build or a reconnect; two tabs that build one page's frame at one instant may both take up a gone tab's outbox, each batch then sent twice under its one cid, which the server applies once; what the files a command names hold, which the strip cannot show.
+// viewer.js — serve.py's /_viewer.js: the bar around a page's sandboxed frame. Asks /_page where the page is and frames it at the address's query and hash, seeded with what the page stored in this browser (its 0.19.3 board state moved in once); keeps the frame's hash, writes and print key, pings it, hands the scroll it answers with to the page's next frame and, at a save of the page, the JSON its own dkSnapshot returns, as that frame's dkRestored, kept nowhere else, and its sessionStorage with it, the same way, and says when it stops answering or left; frames it again, once its last messages are in, when the page's own /_events says so or a lost server is back; shows a board's reported pick in a strip, clamped as picks.py clamps it, until this tab sends or discards it, one row a send, by a press made 600 ms or more after the strips, the drawer or the window last changed, and says that it was sent or why not; asks in a strip for each host the page was refused, at most 10, posts an approval to /_allow and frames the page again, and lists the hosts allowed and blocked in a drawer; there too lists the page's threads, the newest 20 by their newest row, each its 50 newest replies and status changes by You or Session, read anew at the page stream's notes event, the newest read alone drawn, the closed Notes button counting the threads with a reply by session, an action or a status change this tab has not seen, a reply by session said once while the drawer is open, and has one typed, on an element picked in the page or on the page itself, and sent as a pick is; offers a link in a strip, or goes to it when it is a page here, the user acted, no note is half typed and no Send or Allow is pending; on another device has no pick, approval or note to send and says where they are; shows the last dk check, focuses the frame on load and by Tab, gives back the focus the page takes from a control of the viewer, and stops a page that took it from a text box ten times in 500 ms, or three times in 1 s, each within 500 ms of a key (while the pointer is over the page, or the viewer was last touched by a finger, each also after another key), forgets what deleted pages stored, and unregisters service workers; lists an artifact's versions in a panel, newest 20 in local time, older by number, and opens one read-only at ?v=N, marked Version N of M with Back to live, saying when a newer one is live; in a version view, hands the frame a copy of the page's storage, keeps none of its writes, and sends no note, pick or Allow; restores a version from its row on this machine alone, once per press, its reload handing the restored version no snapshot or sessionStorage, offered in a strip, as opening one is, while a note is half typed or a send, an Allow or a restore pends; takes a page's action, a name and a plain-object payload of at most 16,000 bytes of JSON, into a strip of its own with the payload's JSON as text and its size, sent as a pick is, with 404 and 409 as refusals, and kept in the tab until it is recorded, refused or discarded; on this machine alone, replies to, resolves and reopens a thread from the drawer through /_note_reply, once per press, the reply kept within 2,000 characters and its whole body within 8 KiB as it is typed, its errors said in its own composer, a 404 or 409 read as a refusal, and keeps the focus on a thread's control across a redraw; a loopback viewer's page keeps its localStorage on the server (POST /_state): each write checked against the page's 256 KB, queued in this tab's outbox, written to this origin before it is sent, one batch in flight under its own cid until an answer records or refuses it, retried at 1, 4 and 16 s, the frame seeded with the server's items and the outbox laid over them, the Not saved strip saying why, and this origin's 0.22.0 entries and 0.19.3 board key moved in once; a duplicated tab takes an id of its own, and a tab building a page's frame sends what a gone tab left in its outbox (its owner said goodbye or was last seen 2 minutes ago), each batch under its own cid, then deletes it; a batch older than a day is dropped and counted in the strip; shows, on this machine, one strip at a time for a command the session declared for the page and you have not allowed — its name, each argument and its folder drawn as text, its interval, and that it runs whatever those files hold — whose Allow posts its digest once per press, a changed command answered by the strip drawn again, and Not now hides it in this tab until the command changes; reads the page's commands again at each data event of its stream, the newest read alone taken; while a command of the page is allowed, Refresh data in the bar runs them once per press, and the Data panel lists each as running, updated at a local time, or failed with its error and the first 300 characters of its stderr as text, with Stop running, which removes its approval and stops its run; asks for a command with an interval while the page is shown and visible and its last run is older than its interval; seeds the frame with the page's values and the storage budget, and hands it the values of the newest read in one data message.
+// Misses: a page that takes the focus gets what is typed until it is given back, a character or two, and all of it where nothing was typed for 500 ms and the pointer rests on the page or was last a finger; one that takes it more seldom, or from a button, is never stopped, and one that takes it as the pointer moves over it is, while a note on an element is open; the focus a screen reader, the browser's find or toolbar or a finger after a mouse moves into the page from a control of the viewer, given back too; a scroll inside an element of the page, or at a tab reload; until a second after the load, a page's own scroll, and a user's made with no wheel, key or press; the place in a page that reaches its height later; a host that an allowed one redirects to, which a browser reports under the allowed one's name; a host a page makes up, asked for like one it was refused; a host refused more than a second after a reload, off the list until then; an approval another tab made, until the next load; a kind of file a host is refused 300 ms or more after its first, said with the host again; the ring of a frame reached by Tab, there until the focus is back in the viewer; a note half typed at a tab reload; what a page says a note is on; the end of a long note, where what the page says of it leaves too little of the server's 8 KiB; a key or an element picked in the page while something can be sent or the Sent line shows, done up to 1.5 s late, or not at all where the frame is replaced or stopped meanwhile; messages of a frame that takes over 300 ms to answer; two tabs of one page overwrite each other's keys, and by writes at one instant pass its 256 KB; a frame that opened a blank page or a file of its own folder reads as one that does not answer; a page that never stops computing may block its own reload, which gets the same process, and so may a dkSnapshot that never returns, past the 300 ms the viewer waits for it; a page that floods it with messages slows the viewer too, and one that opens dialog after dialog keeps its Send and Discard from acting; a window that lost the focus for under 100 ms; a page drawing a bar of its own inside the frame; a Restore sent again after a tab reload is a second version; a restore made elsewhere (dk restore, another tab) hands the restored version the newer one's snapshot and sessionStorage, as a save does, and a save in the 5 s after this viewer's own restore, before its reload, hands none; an action's payload past its first 2,000 characters is sent unseen, and one of 16,001 to 16,384 bytes, which the server would take, is dropped; a reply by session that lands while the drawer is closed is counted, never said; threads past the newest 20 and replies past the newest 50 show only in dk notes --all; two threads whose newest rows share a second are ordered by their roots; a half-typed reply is lost at a tab reload; what is left changes as you type, so Send reply acts 600 ms after the last key; a write another tab made reaches this tab's frame only at its next build, and its count of the page's 256 KB only then or at a 507; a batch the server never answers stays in this browser until a frame build or a reconnect; two tabs that build one page's frame at one instant may both take up a gone tab's outbox, each batch then sent twice under its one cid, which the server applies once; what the files a command names hold, which the strip cannot show; a run that ends while the tab is hidden is shown at the next read; an interval in a hidden tab waits until it is shown.
 // Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/viewer.js
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -256,7 +256,7 @@
     frame.setAttribute('sandbox', RULES.sandbox);
     frame.setAttribute('allow', 'clipboard-write');
     frame.title = at.title;
-    const seed = { dk: 1, store: Object.fromEntries(isObject(at.state) ? seeded(at, found) : stored(at)) }; // a version view's state is the live page's, its outbox empty
+    const seed = { dk: 1, max: RULES.state_max, store: Object.fromEntries(isObject(at.state) ? seeded(at, found) : stored(at)), ...(isObject(at.data) ? { data: forFrame(at.data) } : {}) }; // a version view's state is the live page's, its outbox empty
     if (carried.text !== undefined) seed.snap = carried.text; // the page's own snapshot, for this one frame
     // this tab's sessionStorage of the page, as its last frame held it at the save: only where it fits the 256 KB beside what stored(at) just counted
     if (carried.session?.length && carried.session.reduce((n, [k, v]) => n + k.length + v.length, used) <= CAP) seed.session = Object.fromEntries(carried.session);
@@ -757,6 +757,7 @@
     const mine = ++dataAsked, got = await json(ask('/_data', path));
     if (!got || mine !== dataAsked) return null;
     takeSources(got.sources);
+    takeData(got);
     return got;
   }
   /** The data strip for the first command by name that is not allowed and that Not now did not hide in this tab: what the session set the page to run, each argument as text, its folder and interval (spec 12, resolution 36). */
@@ -785,6 +786,97 @@
     askWhy = why ? { digest: src.digest, why } : {};
     if (!(await readData())) drawAsk();
   }
+  // the page's values as the frame is handed them, {name: {value?, at, error?}} (never a stderr: I6); each one's last outcome as the Data panel shows it; when this viewer started each run it waits on; whether a press of Refresh data waits for its answer; when each interval request was last made
+  let values = {}, outcomes = {}, running = {}, refreshing = false;
+  const asked = {};
+  const forFrame = (data) => Object.fromEntries(Object.entries(isObject(data) ? data : {}).filter(([, e]) => isObject(e) && isText(e.at)).map(([n, e]) => [n, Object.fromEntries(['value', 'at', 'error'].filter((k) => k in e).map((k) => [k, e[k]]))]));
+  const ranAt = (e) => (isObject(e) && isText(e.at) ? Date.parse(e.at) : NaN);
+  /** Takes a GET /_data answer: hands the frame the values (one data message, the whole set, resolution 39's newest read alone), and draws the bar's data controls and the Data panel. */
+  function takeData(got) {
+    const now = forFrame(got.data);
+    for (const [name, since] of Object.entries(running)) if (ranAt(got.data?.[name]) >= since - 1000) delete running[name];
+    if (!same(now, values)) tell('data', { data: now });
+    values = now;
+    drawData(got.data || {});
+  }
+  const dataList = list('Commands of this page', [], { className: 'sources' });
+  /** Refresh data in the bar while a command of the page is allowed, Data with the panel that lists each command's last outcome and its Stop running (resolution 33). */
+  function drawData(data) {
+    outcomes = data;
+    const shown = sources.length > 0, allowed = sources.some((s) => s.approved);
+    if (!$('data') && shown) {
+      $('notes').after(button('Data', null, { id: 'data' }), guard(button('Refresh data', null, { id: 'refresh' }), refreshData));
+      panel('data', 'Live data on this page', dataList);
+    }
+    if (!$('data')) return;
+    $('data').hidden = !shown;
+    $('refresh').hidden = !allowed;
+    $('refresh').ariaDisabled = refreshing ? 'true' : null;
+    if (!shown && open === 'data') toggle('data');
+    const now = list('Commands of this page', sources.map((s) => outcome(s, data[s.name])), { className: 'sources' });
+    if (!dataList.isEqualNode(now)) {
+      const at = focused(), held = dataList.contains(at) && at.dataset.stop;
+      dataList.replaceChildren(...now.childNodes);
+      const to = held && [...dataList.querySelectorAll('[data-stop]')].find((one) => one.dataset.stop === held);
+      if (held) take(to || $('data'));
+    }
+  }
+  /** One command's line: its name, then running, updated <local time> or failed: <error> with the first 300 characters of its stderr in a details region; Stop running while it is allowed. */
+  function outcome(s, e) {
+    const parts = [drawn(s.name), ': '];
+    if (running[s.name]) parts.push('running');
+    else if (isObject(e) && isText(e.error)) {
+      const tail = make('details'), said = make('summary', 'failed: ');
+      said.append(drawn(e.error));
+      tail.append(said);
+      if (isText(e.stderr) && e.stderr) {
+        const pre = make('pre', null, { tabIndex: 0 });
+        pre.append(drawnLines(cut(e.stderr, 300)));
+        tail.append(pre);
+      }
+      parts.push(tail);
+    } else parts.push(isObject(e) && isText(e.at) ? 'updated ' + when(e.at) : s.approved ? 'not run yet' : 'not allowed');
+    if (s.approved) {
+      const stop = guard(button('Stop running ' + s.name, null, { className: 'stop' }), () => revoke(s));
+      stop.dataset.stop = s.name;
+      parts.push(' ', stop);
+    }
+    return parts;
+  }
+  /** Runs every allowed command of the page once per press (spec 13); the answer says which started, and each outcome comes by the stream's data event. */
+  async function refreshData() {
+    if (refreshing) return;
+    refreshing = true;
+    $('refresh').ariaDisabled = 'true';
+    const { said } = await post('/_data_run', 'X-Design-Kit-Data', { page: path, cid: newCid(), project }, (s) => Array.isArray(s?.started));
+    refreshing = false;
+    for (const name of said?.started || []) running[name] = Date.now();
+    const got = await readData();
+    if (!got) drawData(outcomes);
+  }
+  /** Stop running: the approval goes, so the strip asks again, and the server kills a run of it, which stores nothing (resolution 37). */
+  async function revoke(s) {
+    if (allowing) return;
+    allowing = true;
+    await post('/_data_allow', 'X-Design-Kit-Data', { page: path, name: s.name, revoke: true, cid: newCid(), project });
+    allowing = false;
+    delete running[s.name];
+    await readData();
+  }
+  /** Each allowed command with an interval is asked for while the page's frame is shown and visible and its last run is older than its interval, an interval request naming it (spec 14, resolutions 51, 52); a hidden tab asks nothing. */
+  setInterval(() => {
+    if (!frame || document.visibilityState !== 'visible' || viewed || !local) return;
+    const now = Date.now();
+    for (const s of sources) {
+      if (!s.approved || !s.every || running[s.name] || now - (asked[s.name] || 0) < s.every * 1000) continue;
+      const last = ranAt(values[s.name]);
+      if (now - last < s.every * 1000) continue;
+      asked[s.name] = now;
+      post('/_data_run', 'X-Design-Kit-Data', { page: path, name: s.name, interval: true, cid: newCid(), project }, (r) => Array.isArray(r?.started)).then(({ said }) => {
+        if (said?.started?.includes(s.name)) running[s.name] = Date.now();
+      });
+    }
+  }, 1000);
   const LOADS = new Map([['script', 'scripts'], ['style', 'styles'], ['img', 'images'], ['font', 'fonts'], ['media', 'media']]);
   const isBlocked = ({ host, kind }) => isText(host) && host.length > 0 && host.length <= 253 && LOADS.has(kind);
   const words = (kinds) => [...LOADS].filter(([kind]) => kinds.has(kind)).map(([, word]) => word).join(', ');
@@ -1395,7 +1487,8 @@
     [() => [...changing.values()].some((c) => c.sending), 'A Resolve or Reopen is being sent'],
     [() => !!newerAction || (!!action && !action.refused), 'An action is not sent yet'],
     [() => batches.length > 0 || adopted.length > 0, 'A change of this page is not saved yet'],
-    [() => allowing, 'An Allow of a command is being sent'],
+    [() => allowing, 'An Allow or a Stop running is being sent'],
+    [() => refreshing, "A run of the page's commands is being asked for"],
     [() => !!restoring?.sending, 'A restore is being sent'],
   ];
   const busy = () => PENDING.some(([test]) => test());
@@ -1431,6 +1524,8 @@
     pump();
     hiddenAt = local && !viewed ? `dk-notnow:${at.project}:${page}` : '';
     takeSources(at.sources);
+    values = forFrame(at.data);
+    drawData(isObject(at.data) ? at.data : {});
     admit(at);
     versionsOf();
     seenAt = local && !viewed ? `dk-seen:${at.project}:${page}` : '';
