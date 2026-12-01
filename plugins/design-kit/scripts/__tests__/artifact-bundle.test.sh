@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; the converter's nested and task lists, reference links and images, setext headings, autolinks, aligned tables, footnotes and front matter render escaped, with the title from front matter, an ATX h1, a setext h1 or the slug; a stray # or | line is a paragraph, not a hang; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a bundle started while a restore has .src/<slug>/ moved aside, or whose slug changes under the lock, waits on that slug's lock and reads its source then; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files, a linked one too, never read through; an index page is named after its folder, and a slug whose ledger names another source warns; a bundle equal to the newest but for its stamps adds none and puts back a missing or stale artifact and ledger entry; a bundle from artifacts/.src/<slug>/ keeps that folder as vN.src/ within DESIGN_KIT_SRC_CAP, links as links, none from elsewhere, a size walk that fails a copy warning; a folder's entry is index.html, else index.tsx, else index.jsx, else its only .html or .md, else its only .tsx, .jsx, .ts or .js; a script entry compiled by a stub esbuild (argv, cwd, lookup order, failures, a lowered timeout, SIGTERM, .mdx), refused for an input outside its boundary, a URL import or no metafile; an HTML page's module scripts inlined as they are, each import reported, esbuild never run; a compile holds no lock: a restore meanwhile is not busy, and a source that moved twice is refused.
-# NOT PROVEN here: that dk bundle prints the report (dk.test.sh); a real esbuild (check.test.sh, when one is found).
+# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; the converter's nested and task lists, reference links and images, setext headings, autolinks, aligned tables, footnotes and front matter render escaped, with the title from front matter, an ATX h1, a setext h1 or the slug; a stray # or | line is a paragraph, not a hang; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a bundle started while a restore has .src/<slug>/ moved aside, or whose slug changes under the lock, waits on that slug's lock and reads its source then; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files, a linked one too, never read through; an index page is named after its folder, and a slug whose ledger names another source warns; a bundle equal to the newest but for its stamps adds none and puts back a missing or stale artifact and ledger entry; a bundle from artifacts/.src/<slug>/ keeps that folder as vN.src/ within DESIGN_KIT_SRC_CAP, links as links, none from elsewhere, a size walk that fails a copy warning; a folder's entry is index.html, else index.tsx, else index.jsx, else its only .html or .md, else its only .tsx, .jsx, .ts or .js; a script entry compiled by a stub esbuild (argv, cwd, lookup order, failures, a lowered timeout, SIGTERM, .mdx), refused for an input outside its boundary, a URL import or no metafile; an HTML page's module scripts inlined as they are, each import reported, esbuild never run; a compile holds no lock: a restore meanwhile is not busy, and a source that moved twice is refused; Mermaid fences rendered to inline SVG through the vendored mermaid.js (five kinds, light and dark, unique ids, 20 diagrams timed) and through a stub mermaid.js (every refused form, a repeated id, the 21st diagram, a lowered cap, the hook's deadline), or kept as code with no browser or one that fails.
+# NOT PROVEN here: that dk bundle prints the report (dk.test.sh); a real esbuild (check.test.sh, when one is found); how a rendered diagram looks (no pixel is compared).
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -499,10 +499,10 @@ if mode != "nometa":
 PY
 chmod +x "$tmp/stub/esbuild"
 no_esb="artifact-bundle: no esbuild in this project: write the page as HTML, or add esbuild to the project (npm i -D esbuild)"
-eb() { # eb [NAME=value ...] -- <bundler args>: the bundler with no esbuild variable or project folder inherited, its temp folders in $tmp/tmpd
+eb() { # eb [NAME=value ...] -- <bundler args>: the bundler with no esbuild or render variable or project folder inherited, its temp folders in $tmp/tmpd
   local vars=()
   while [ "$1" != -- ]; do vars+=("$1"); shift; done; shift
-  env -u CLAUDE_PROJECT_DIR -u DESIGN_KIT_ESBUILD -u DESIGN_KIT_ESBUILD_S TMPDIR="$tmp/tmpd" "${vars[@]}" "$py" "$here/artifact-bundle.py" "$@"
+  env -u CLAUDE_PROJECT_DIR -u DESIGN_KIT_ESBUILD -u DESIGN_KIT_ESBUILD_S -u DESIGN_KIT_MERMAID_JS -u DESIGN_KIT_RENDER_S TMPDIR="$tmp/tmpd" "${vars[@]}" "$py" "$here/artifact-bundle.py" "$@"
 }
 proj() { # proj <name>: a new git project $p under $tmp/esb/, its entry folder $d named so a shell would run it, its empty out folder $o
   p="$tmp/esb/$1"; d="$p/src/sh \$(touch PWNED) x"; o="$p/out"
@@ -753,5 +753,193 @@ for kept in ("<script type=\"module\">import { a } from \"./x.js\"; import \"lit
     assert kept in page, (kept, page)
 PY
 echo "ok: an HTML page's module scripts are inlined as before and each import they hold is printed as unresolved-import:, with esbuild or without, which never runs for them"
+
+# Mermaid fences: rendered to inline SVG before the slug's lock in one headless browser, or kept as code with a diagram: line; TMPDIR is $tmp/tmpd throughout
+dg="$tmp/dg"; mkdir -p "$dg"
+printf '#!/bin/sh\nexit 1\n' > "$tmp/stub/browser-dies"
+printf '#!/bin/sh\necho started >> "%s"\nexit 1\n' "$dg/started" > "$tmp/stub/browser-logs"
+chmod +x "$tmp/stub/browser-dies" "$tmp/stub/browser-logs"
+fences() { # fences <file> <source>...: a .md page holding one mermaid fence per source, in order
+  local f="$1"; shift
+  { printf '# Diagrams\n'; for s in "$@"; do printf '\n%s\n%s\n%s\n' '```mermaid' "$s" '```'; done; } > "$f"
+}
+empty() { [ -z "$(ls -A "$tmp/tmpd")" ]; }
+dline() { printf '%s\n' "$1" | grep '^diagram:' || true; }
+fences "$dg/two.md" $'flowchart LR\n  A --> B' $'flowchart LR\n  C --> D'
+set +e; o="$(eb DESIGN_KIT_BROWSER=/nonexistent -- "$dg/two.md" --out-dir "$dg/out")"; rc=$?
+j="$(eb DESIGN_KIT_BROWSER=/nonexistent -- "$dg/two.md" --out-dir "$dg/out" --json)"; jrc=$?; set -e
+[ "$rc $jrc" = "0 0" ] && [ "$(dline "$o")" = "diagram: not rendered (no browser found); draw it as SVG per references/diagrams.md" ] && empty \
+  && "$py" -I - "$dg/out/two.html" "$j" <<'PY' || { echo "FAIL: with no browser both fences should stay code with one no-browser line, --json listing both as not rendered (rc=$rc $jrc): $o"; exit 1; }
+import json, sys
+page = open(sys.argv[1], encoding="utf-8").read()
+assert page.count('<pre><code class="language-mermaid">') == 2 and "<figure" not in page, page
+d = json.loads(sys.argv[2])["diagrams"]
+assert [(x["n"], x["rendered"]) for x in d] == [(1, False), (2, False)], d
+PY
+set +e; o="$(eb DESIGN_KIT_BROWSER="$tmp/stub/browser-dies" -- "$dg/two.md" --out-dir "$dg/out")"; rc=$?; set -e
+[ "$rc" = 0 ] && case "$(dline "$o")" in "diagram: not rendered (the browser failed: "*")") true ;; *) false ;; esac && empty \
+  || { echo "FAIL: a browser that fails should keep every fence with one browser-failed line, exit 0 and leave nothing in TMPDIR (rc=$rc): $o $(ls -A "$tmp/tmpd")"; exit 1; }
+set +e; o="$(eb DESIGN_KIT_BROWSER="$tmp/stub/browser-logs" -- "$dg/two.md" --out-dir "$dg/out" --deadline-s 1.5)"; rc=$?; set -e
+[ "$rc" = 0 ] && [ "$(dline "$o")" = "diagram: not rendered (diagrams render at the next dk bundle)" ] && [ ! -e "$dg/started" ] && empty \
+  || { echo "FAIL: with under a second left before the hook's deadline every fence should stay code for the next dk bundle and no browser start (rc=$rc): $o"; exit 1; }
+set +e; o="$(eb DESIGN_KIT_BROWSER="$tmp/stub/browser-logs" DESIGN_KIT_MERMAID_JS="$dg/none.js" -- "$dg/two.md" --out-dir "$dg/out")"; rc=$?; set -e
+[ "$rc" = 0 ] && [ "$(dline "$o")" = "diagram: not rendered ($dg/none.js cannot be read: No such file or directory)" ] && [ ! -e "$dg/started" ] && empty \
+  || { echo "FAIL: a mermaid.js that cannot be read should keep every fence with its line and start no browser (rc=$rc): $o"; exit 1; }
+echo "ok: with no browser, one that fails, or no time left before the hook's deadline, every Mermaid fence stays code with its diagram: line and nothing is left behind"
+
+if ! bash "$here/board-export.sh" --which >/dev/null 2>&1; then
+  [ "${DESIGN_KIT_REQUIRE_BROWSER:-}" != 1 ] || { echo "FAIL: no Chromium-family browser found (DESIGN_KIT_REQUIRE_BROWSER=1)"; exit 1; }
+  echo "SKIP: no Chromium-family browser — Mermaid was rendered on the no-browser path only"
+else
+  real="$(bash "$here/board-export.sh" --which | tail -n 1)"
+  printf '#!/usr/bin/env bash\necho start >> %q\nexec %q "$@"\n' "$dg/starts" "$real" > "$tmp/stub/browser-counts"; chmod +x "$tmp/stub/browser-counts"
+  starts() { [ "$(wc -l < "$dg/starts" | tr -d ' ')" = 1 ]; }
+  fences "$dg/kinds.md" $'flowchart LR\n  A[Start] --> B{Check}\n  B --> C[Done]' $'sequenceDiagram\n  Alice->>Bob: Hi\n  Bob-->>Alice: Hello\n  Alice->>Bob: Bye' \
+    $'stateDiagram-v2\n  [*] --> Idle\n  Idle --> Busy\n  Busy --> [*]' $'classDiagram\n  Animal <|-- Dog\n  Animal <|-- Cat\n  Animal : +name\n  Dog : +bark()' \
+    $'timeline\n  title Releases\n  2024 : One\n  2025 : Two\n  2026 : Three' $'sequenceDiagram\n  Carol->>Dan: Ping\n  Dan-->>Carol: Pong\n  Carol->>Dan: Done'
+  rm -f "$dg/starts"
+  set +e; j="$(eb DESIGN_KIT_BROWSER="$tmp/stub/browser-counts" -- "$dg/kinds.md" --out-dir "$dg/out" --json)"; rc=$?; set -e
+  [ "$rc" = 0 ] && starts && empty && "$py" -I - "$dg/out/kinds.html" "$j" "$here/../vendor/mermaid/mermaid.min.js" <<'PY' \
+    || { echo "FAIL: five kinds through the vendored mermaid.js should render light and dark in one browser, no foreignObject, ids unique, no runtime (rc=$rc): $(printf '%s' "$j" | head -c 2000)"; exit 1; }
+import collections, json, re, sys
+page = open(sys.argv[1], encoding="utf-8").read()
+runtime = open(sys.argv[3], encoding="utf-8").read()
+figures = re.findall(r'<figure class="diagram">(.*?)</figure>', page, re.S)
+assert len(figures) == 6 and len(re.findall(r"<svg", page)) == 12, (len(figures), len(re.findall(r"<svg", page)))
+assert page.count("<details>") == 6 and page.count("<style data-dk-diagrams>") == 1, page.count("<details>")
+assert not re.search("foreignobject", page, re.I) and "mermaid.initialize" not in page and not re.search("<script", page, re.I)
+assert runtime[len(runtime) // 2:len(runtime) // 2 + 200] not in page and runtime[:200] not in page
+for f in figures:
+    light = re.search(r'^<div class="dk-light">(.*?)</div><div class="dk-dark">(.*?)</div><details>', f, re.S)
+    assert light and light.group(1).count("<svg") == 1 and light.group(2).count("<svg") == 1, f[:300]
+    dark = light.group(2)
+    assert dark != light.group(1) and re.search(r"#ecebe6|rgb\(236, 235, 230\)", dark, re.I), dark[:300]
+    assert all(x.startswith("dk-diagram-") for x in re.findall(r'(?<![\w-])id="([^"]*)"', f)), f[:300]
+ids = collections.Counter(re.findall(r'(?<![\w-])id="([^"]*)"', page))
+assert not [x for x, n in ids.items() if n > 1], [x for x, n in ids.items() if n > 1]
+d = json.loads(sys.argv[2])["diagrams"]
+assert len(d) == 6 and all(x["rendered"] and x["line"] is None for x in d), d
+PY
+  echo "ok: a flowchart, a sequenceDiagram, a stateDiagram-v2, a classDiagram, a timeline and a second sequenceDiagram render through the vendored mermaid.js in one browser, light and dark, with no foreignObject, every id unique and no Mermaid runtime in the page"
+  printf '<!doctype html><html><head><title>One</title></head><body>\n<pre class="mermaid">flowchart LR\n  A --&gt; B</pre>\n</body></html>\n' > "$dg/one.html"
+  rm -f "$dg/starts"
+  eb DESIGN_KIT_BROWSER="$tmp/stub/browser-counts" -- "$dg/one.html" --out-dir "$dg/out" >/dev/null && starts && empty && "$py" -I - "$dg/out/one.html" <<'PY' \
+    || { echo "FAIL: an HTML page's pre.mermaid should render once, in one figure, with no dark copy and no swap style"; exit 1; }
+import re, sys
+page = open(sys.argv[1], encoding="utf-8").read()
+assert page.count('<figure class="diagram">') == 1 and len(re.findall(r"<svg", page)) == 1, page
+assert "dk-dark" not in page and "data-dk-diagrams" not in page and 'class="mermaid"' not in page and "foreignObject" not in page, page
+assert '<pre><code class="language-mermaid">flowchart LR\n  A --&gt; B</code></pre>' in page, page
+PY
+  echo "ok: an HTML page's pre.mermaid renders once in mermaid's default theme, with no dark copy"
+
+  cat > "$tmp/stub-mermaid.js" <<'JS'
+window.mermaid = {
+  initialize(c) {},
+  render(id, src) {
+    const word = src.trim().split(/\s+/)[0];
+    const svgs = {
+      "case:ok": '<svg id="ID"><defs><marker id="arrowhead"/></defs><path marker-end="url(#arrowhead)"/><use href="#arrowhead"/><text>ok</text><style>#arrowhead{fill:blue}</style></svg>',
+      "case:script": '<svg id="ID"><script>x()</script></svg>',
+      "case:onload": '<svg id="ID" onload="x()"></svg>',
+      "case:js": '<svg id="ID"><a href="javascript:x()"><text>x</text></a></svg>',
+      "case:fo": '<svg id="ID"><foreignObject><div>x</div></foreignObject></svg>',
+      "case:href": '<svg id="ID"><image href="https://x.example/a.png"/></svg>',
+      "case:xlink": '<svg id="ID"><use xlink:href="//x.example/s.svg#a"/></svg>',
+      "case:url1": '<svg id="ID"><rect fill="url(http://x.example/a)"/></svg>',
+      "case:url2": "<svg id=\"ID\"><rect style=\"fill:url('https://x.example/a')\"/></svg>",
+      "case:url3": '<svg id="ID"><rect style=\'fill:url("//x.example/a")\'/></svg>',
+      "case:url4": '<svg id="ID"><rect style="fill:url( data:image/png;base64,AA)"/></svg>',
+      "case:import": '<svg id="ID"><style>@import "x.css";</style></svg>',
+      "case:twice": '<svg id="ID"><g id="ID"/></svg>',
+    };
+    const svg = (w) => ({svg: svgs[w].split("ID").join(id)});
+    if (word === "case:error") return Promise.reject(new Error("bad diagram"));
+    if (word === "case:hang") return new Promise(() => {});
+    if (word === "case:slow") return new Promise((done) => setTimeout(() => done(svg("case:ok")), 3000));
+    return Promise.resolve(svg(word));
+  },
+};
+JS
+  stub() { eb DESIGN_KIT_MERMAID_JS="$tmp/stub-mermaid.js" "$@"; }
+  fences "$dg/refused.md" case:script case:onload case:js case:fo case:href case:xlink case:url1 case:url2 case:url3 case:url4 case:import case:twice case:error
+  set +e; j="$(stub -- "$dg/refused.md" --out-dir "$dg/out" --json)"; rc=$?; set -e
+  [ "$rc" = 0 ] && empty && "$py" -I - "$dg/out/refused.html" "$j" <<'PY' || { echo "FAIL: every refused SVG should keep its fence as code with its line, in page order (rc=$rc): $j"; exit 1; }
+import json, sys
+page = open(sys.argv[1], encoding="utf-8").read()
+assert page.count('<pre><code class="language-mermaid">') == 13 and "<figure" not in page and "<svg" not in page, page
+want = ["its SVG holds <script", "its SVG holds an on…= handler", "its SVG holds javascript:", "its SVG holds foreignObject",
+        "its SVG holds an href to https://x.example/a.png", "its SVG holds an href to //x.example/s.svg#a"] \
+    + ["its SVG holds url() with a scheme or //"] * 4 + ["its SVG holds @import", "its SVG repeats the id dk-diagram-12-light", "mermaid: bad diagram"]
+got = [d["line"] for d in json.loads(sys.argv[2])["diagrams"]]
+assert got == ["%d not rendered (%s)" % (n, w) for n, w in enumerate(want, 1)], got
+PY
+  echo "ok: the refusal list keeps a fence as code for <script, an on…= handler, javascript:, foreignObject, an href, every url() form, @import and a repeated id, each with its line"
+
+  fences "$dg/ids.md" case:ok case:ok
+  set +e; j="$(stub -- "$dg/ids.md" --out-dir "$dg/out" --json)"; rc=$?; set -e
+  [ "$rc" = 0 ] && empty && "$py" -I - "$dg/out/ids.html" "$j" <<'PY' || { echo "FAIL: ids inside a rendered SVG should carry its render id, their references with them (rc=$rc): $j"; exit 1; }
+import collections, json, re, sys
+page = open(sys.argv[1], encoding="utf-8").read()
+assert all(d["rendered"] for d in json.loads(sys.argv[2])["diagrams"]) and page.count('<figure class="diagram">') == 2, page
+light = re.search(r'<div class="dk-light">(.*?)</div>', page, re.S).group(1)
+for want in ('id="dk-diagram-1-light-arrowhead"', "url(#dk-diagram-1-light-arrowhead)", 'href="#dk-diagram-1-light-arrowhead"', "#dk-diagram-1-light-arrowhead{"):
+    assert want in light, (want, light)
+ids = collections.Counter(re.findall(r'(?<![\w-])id="([^"]*)"', page))
+assert not [x for x, n in ids.items() if n > 1], ids
+PY
+  echo "ok: ids inside a rendered SVG are prefixed with its render id, with their url(#…), href and style references"
+
+  oks=(); for _ in $(seq 21); do oks+=(case:ok); done; fences "$dg/many.md" "${oks[@]}"
+  fences "$dg/cap.md" case:hang case:ok; fences "$dg/late.md" case:hang
+  set +e; jm="$(stub -- "$dg/many.md" --out-dir "$dg/out" --json)"; mrc=$?
+  t0="$EPOCHREALTIME"; jc="$(stub DESIGN_KIT_RENDER_S=3 -- "$dg/cap.md" --out-dir "$dg/out" --json)"; crc=$?; t1="$EPOCHREALTIME"
+  jl="$(stub -- "$dg/late.md" --out-dir "$dg/out" --json --deadline-s 4)"; lrc=$?; set -e
+  [ "$mrc $crc $lrc" = "0 0 0" ] && empty && "$py" -I - "$jm" "$jc" "$jl" "$t0" "$t1" "$dg/out" <<'PY' \
+    || { echo "FAIL: the 21st diagram, a lowered cap and the hook's deadline should each keep their fences with their line (rc=$mrc $crc $lrc): $jc $jl"; exit 1; }
+import json, os, sys
+many, cap, late = (json.loads(a)["diagrams"] for a in sys.argv[1:4])
+assert [d["rendered"] for d in many] == [True] * 20 + [False] and many[20]["line"] == "21 not rendered (a page renders at most 20 diagrams)", many
+assert float(sys.argv[5].replace(",", ".")) - float(sys.argv[4].replace(",", ".")) < 10
+assert [d["line"] for d in cap] == ["%d not rendered (the page's 3 s render cap ran out)" % n for n in (1, 2)], cap
+assert [d["line"] for d in late] == ["not rendered (diagrams render at the next dk bundle)"], late
+for slug, kept in (("cap", 2), ("late", 1)):
+    assert open(os.path.join(sys.argv[6], slug + ".html"), encoding="utf-8").read().count('<pre><code class="language-mermaid">') == kept, slug
+PY
+  echo "ok: the 21st diagram stays code, a render cut by the lowered cap keeps its fences and says so, and one the hook's deadline cuts keeps them for the next dk bundle"
+
+  src=(); for n in $(seq 20); do src+=("$(printf 'flowchart LR\n  N%dA --> N%dB' "$n" "$n")"); done; fences "$dg/twenty.md" "${src[@]}"
+  rm -f "$dg/starts"; t0="$EPOCHREALTIME"
+  set +e; j="$(eb DESIGN_KIT_BROWSER="$tmp/stub/browser-counts" -- "$dg/twenty.md" --out-dir "$dg/out" --json)"; rc=$?; set -e
+  took="$("$py" -I -c 'import sys; print("%.1f" % (float(sys.argv[2].replace(",", ".")) - float(sys.argv[1].replace(",", "."))))' "$t0" "$EPOCHREALTIME")"
+  [ "$rc" = 0 ] || { echo "FAIL: the 20-diagram page exited $rc: $j"; exit 1; }
+  echo "bundle diagrams $took"
+  kept="$(printf '%s' "$j" | "$py" -I -c 'import json, sys; print(sum(not d["rendered"] for d in json.load(sys.stdin)["diagrams"]))')"
+  if [ "$kept" != 0 ]; then echo "FAIL: kill-trigger: a 20-diagram page kept $kept fences as code; render light and dark in one mermaid.render pass with CSS-variable colours (spec Approach)"; exit 1; fi
+  if ! "$py" -I -c 'import sys; sys.exit(float(sys.argv[1]) > 90)' "$took"; then echo "FAIL: kill-trigger: a 20-diagram page took $took s; render light and dark in one mermaid.render pass with CSS-variable colours (spec Approach)"; exit 1; fi
+  starts && empty || { echo "FAIL: a page of 20 diagrams should start one browser and leave nothing in TMPDIR"; exit 1; }
+  echo "ok: a page of 20 diagrams renders in one browser within 90 s"
+
+  ld="$dg/lock"; mkdir -p "$ld"
+  printf '# one\n' > "$ld/page.md"; eb DESIGN_KIT_BROWSER=/nonexistent -- "$ld/page.md" --out-dir "$ld/out" >/dev/null
+  printf '# two\n' > "$ld/page.md"; eb DESIGN_KIT_BROWSER=/nonexistent -- "$ld/page.md" --out-dir "$ld/out" >/dev/null
+  fences "$ld/page.md" case:slow
+  stub -- "$ld/page.md" --out-dir "$ld/out" --json > "$ld/bundle.json" 2> "$ld/bg.err" & bp=$!
+  for _ in $(seq 100); do ls -A "$tmp/tmpd" | grep -q '^dk-check-' && break; sleep 0.1; done
+  set +e; rj="$(DESIGN_KIT_LOCK_WAIT=0.5 "$py" "$here/versions.py" restore "$ld/out" page 1 --json 2>&1)"; rrc=$?
+  rendering="$(ls -A "$tmp/tmpd" | grep -c '^dk-render-')"; wait "$bp"; rc=$?; set -e
+  "$py" -I - "$rrc" "$rj" "$rendering" "$rc" "$ld" <<'PY' && empty || { echo "FAIL: a restore while diagrams render should not be busy, and the bundle should render once more and write v4 (restore rc=$rrc: $rj; rendering $rendering; bundle rc=$rc: $(cat "$ld/bg.err"))"; exit 1; }
+import json, os, sys
+rrc, rj, rendering, rc, ld = sys.argv[1:]
+assert rrc == "0" and json.loads(rj)["version"] == 3, (rrc, rj)
+assert rendering == "1" and rc == "0", (rendering, rc)
+assert [d["rendered"] for d in json.load(open(os.path.join(ld, "bundle.json")))["diagrams"]] == [True]
+assert [e["v"] for e in json.load(open(os.path.join(ld, "out", "page.versions.json")))["versions"]] == [1, 2, 3, 4]
+PY
+  echo "ok: the slug lock is free while diagrams render (a dk restore of another version is not Busy)"
+
+  pgrep -f -- "--user-data-dir=$tmp/tmpd/" >/dev/null 2>&1 && { echo "FAIL: a render browser is still running: $(pgrep -af -- "--user-data-dir=$tmp/tmpd/" | head -3)"; exit 1; }
+  empty || { echo "FAIL: diagram rendering left something in TMPDIR: $(ls -A "$tmp/tmpd")"; exit 1; }
+fi
 
 echo "PASS artifact-bundle.test.sh"
