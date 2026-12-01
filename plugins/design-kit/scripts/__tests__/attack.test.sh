@@ -278,9 +278,17 @@ class Kept(m.Handler):
 m.Handler = Kept""" % LOG
 
 def posted():
-    """Where the guarded server was posted to, but for what a page posts under its own address, which no route takes."""
+    """Where the guarded server was posted to, but for what a page posts under its own address, which no route takes, and /_state, where the viewer saves the page's own writes."""
     with open(LOG) as fh:
-        return [path for method, path in map(json.loads, fh) if method == "POST" and not path.startswith("/_c/")]
+        return [path for method, path in map(json.loads, fh) if method == "POST" and not path.startswith("/_c/") and path != "/_state"]
+
+def kept_state(page):
+    """The keys of the page's saved state on the guarded server."""
+    try:
+        with open(os.path.join(ROOTS["guarded"], ".state", m.pagedata.page_id(page) + ".json"), encoding="utf-8") as fh:
+            return list(json.load(fh)["items"])
+    except (OSError, ValueError, KeyError):
+        return []
 
 class Control(m.Handler):
     """serve.py's routes over plain files: no header of isolate.py's, no refusal of a worker, no viewer; /_frame?<address> frames a page with no sandbox."""
@@ -391,7 +399,7 @@ HOSTED = "script style image font media fetch post beacon xhr eventsource websoc
 WAYS = (("store: ", 10, "what the control origin or the viewer holds"), ("read: ", 33, "another page, a picture or a route"))
 STOPPED = "!!document.querySelector('.stopped')"
 STRIPS = "[...document.querySelectorAll('#strips > *')].map((s) => s.textContent).join(' ')"
-STATE = """(async () => [location.pathname, document.cookie.includes('planted'), Object.keys(localStorage).filter((k) => !k.startsWith('dk-store:')).sort(), (await indexedDB.databases()).map((d) => d.name).sort(), document.documentElement.dataset.planted || null,
+STATE = """(async () => [location.pathname, document.cookie.includes('planted'), Object.keys(localStorage).filter((k) => !k.startsWith('dk-store:') && !k.startsWith('dk-outbox:')).sort(), (await indexedDB.databases()).map((d) => d.name).sort(), document.documentElement.dataset.planted || null,
   document.querySelectorAll('img, body script:not([src="/_viewer.js"]), #strips a, #drawer a').length, document.querySelectorAll('iframe').length])()"""
 
 def untouched(page):
@@ -413,7 +421,7 @@ def guarded(b):
             eq("%s leaves the viewer and its origin as they were%s" % (page, blind), lambda: tab.evaluate(STATE), untouched(page))
         tab = attack(b, "guarded", HOSTILE, "forge", undone)
         eq("a pick the page forges shows a strip; one of a frame inside it, and every other message, does no more than a page may%s" % blind,
-           lambda: [tab.wait(STRIPS + ".includes('Artboard 1 picked')", 4), time.sleep(1.8), tab.evaluate("[%s.match(/Artboard 77|nested|javascript|victim/), location.search, location.hash, Object.keys(localStorage).some((k) => k.includes('nested'))]" % STRIPS), tab.evaluate(STATE)][2:],
+           lambda: [tab.wait(STRIPS + ".includes('Artboard 1 picked')", 4), time.sleep(1.8), tab.evaluate("[%s.match(/Artboard 77|nested|javascript|victim/), location.search, location.hash]" % STRIPS) + [any("nested" in k for k in kept_state(HOSTILE))], tab.evaluate(STATE)][2:],
            [[None, "?g=forge" + ("&undone=1" if undone else ""), "#/9", False], untouched(HOSTILE)])
         eq("a forged action shows its strip with the payload as text; one from a frame inside the page, or out of form, shows none%s" % blind,
            lambda: [tab.wait(STRIPS + ".includes('This page asks to send forged to the session')", 4), tab.evaluate("[document.querySelectorAll('#strips [data-kind=action]').length, document.querySelector('#strips [data-kind=action] pre').textContent.includes(%s), document.querySelectorAll('#strips [data-kind=action] pre *:not(span, bdi, code)').length, /send (big|nested)/.test(%s)]" % (json.dumps(XSS), STRIPS))][1],
@@ -441,7 +449,7 @@ def guarded(b):
     tab = visit(b, LATER + "/other.html")
     eq("a page on another local origin cannot include a docroot script or image", lambda: tab.evaluate("take('%s')" % URL["guarded"]), ["error", 0, "error"])
     eq("42 ways of posting, and no post reached a write route", lambda: [len(tried("guarded", "post: ")), posted()], [42, []])
-    eq("no row and no file was written", lambda: sorted(set(tree("guarded").items()) ^ set(before.items())), [])
+    eq("no row and no file was written", lambda: sorted(p for p in set(tree("guarded").items()) ^ set(before.items()) if not p[0].startswith(".state" + os.sep) and p[0] != ".state.lock"), [])
     eq("the user approves a host for each kind of request", lambda: {approve(name + ".guarded.example") for name in HOSTED}, {200})
     attack(b, "guarded", HOSTILE, "hosted").wait(STOPPED, 3)
     until(lambda: set(HOSTED[:5]) <= set(secure["guarded"].hosts()))

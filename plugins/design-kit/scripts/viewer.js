@@ -1,5 +1,5 @@
-// viewer.js — serve.py's /_viewer.js: the bar around a page's sandboxed frame. Asks /_page where the page is and frames it at the address's query and hash, seeded with what the page stored in this browser (its 0.19.3 board state moved in once); keeps the frame's hash, writes and print key, pings it, hands the scroll it answers with to the page's next frame and, at a save of the page, the JSON its own dkSnapshot returns, as that frame's dkRestored, kept nowhere else, and its sessionStorage with it, the same way, and says when it stops answering or left; frames it again, once its last messages are in, when the page's own /_events says so or a lost server is back; shows a board's reported pick in a strip, clamped as picks.py clamps it, until this tab sends or discards it, one row a send, by a press made 600 ms or more after the strips, the drawer or the window last changed, and says that it was sent or why not; asks in a strip for each host the page was refused, at most 10, posts an approval to /_allow and frames the page again, and lists the hosts allowed and blocked in a drawer; there too lists the page's threads, the newest 20 by their newest row, each its 50 newest replies and status changes by You or Session, read anew at the page stream's notes event, the newest read alone drawn, the closed Notes button counting the threads with a reply by session, an action or a status change this tab has not seen, a reply by session said once while the drawer is open, and has one typed, on an element picked in the page or on the page itself, and sent as a pick is; offers a link in a strip, or goes to it when it is a page here, the user acted, no note is half typed and no Send or Allow is pending; on another device has no pick, approval or note to send and says where they are; shows the last dk check, focuses the frame on load and by Tab, gives back the focus the page takes from a control of the viewer, and stops a page that took it from a text box ten times in 500 ms, or three times in 1 s, each within 500 ms of a key (while the pointer is over the page, or the viewer was last touched by a finger, each also after another key), forgets what deleted pages stored, and unregisters service workers; lists an artifact's versions in a panel, newest 20 in local time, older by number, and opens one read-only at ?v=N, marked Version N of M with Back to live, saying when a newer one is live; in a version view, hands the frame a copy of the page's storage, keeps none of its writes, and sends no note, pick or Allow; restores a version from its row on this machine alone, once per press, its reload handing the restored version no snapshot or sessionStorage, offered in a strip, as opening one is, while a note is half typed or a send, an Allow or a restore pends; takes a page's action, a name and a plain-object payload of at most 16,000 bytes of JSON, into a strip of its own with the payload's JSON as text and its size, sent as a pick is, with 404 and 409 as refusals, and kept in the tab until it is recorded, refused or discarded; on this machine alone, replies to, resolves and reopens a thread from the drawer through /_note_reply, once per press, the reply kept within 2,000 characters and its whole body within 8 KiB as it is typed, its errors said in its own composer, a 404 or 409 read as a refusal, and keeps the focus on a thread's control across a redraw.
-// Misses: a page that takes the focus gets what is typed until it is given back, a character or two, and all of it where nothing was typed for 500 ms and the pointer rests on the page or was last a finger; one that takes it more seldom, or from a button, is never stopped, and one that takes it as the pointer moves over it is, while a note on an element is open; the focus a screen reader, the browser's find or toolbar or a finger after a mouse moves into the page from a control of the viewer, given back too; a scroll inside an element of the page, or at a tab reload; until a second after the load, a page's own scroll, and a user's made with no wheel, key or press; the place in a page that reaches its height later; a host that an allowed one redirects to, which a browser reports under the allowed one's name; a host a page makes up, asked for like one it was refused; a host refused more than a second after a reload, off the list until then; an approval another tab made, until the next load; a kind of file a host is refused 300 ms or more after its first, said with the host again; the ring of a frame reached by Tab, there until the focus is back in the viewer; a note half typed at a tab reload; what a page says a note is on; the end of a long note, where what the page says of it leaves too little of the server's 8 KiB; a key or an element picked in the page while something can be sent or the Sent line shows, done up to 1.5 s late, or not at all where the frame is replaced or stopped meanwhile; messages of a frame that takes over 300 ms to answer; two tabs of one page overwrite each other's keys, and by writes at one instant pass its 256 KB; a frame that opened a blank page or a file of its own folder reads as one that does not answer; a page that never stops computing may block its own reload, which gets the same process, and so may a dkSnapshot that never returns, past the 300 ms the viewer waits for it; a page that floods it with messages slows the viewer too, and one that opens dialog after dialog keeps its Send and Discard from acting; a window that lost the focus for under 100 ms; a page drawing a bar of its own inside the frame; a Restore sent again after a tab reload is a second version; a restore made elsewhere (dk restore, another tab) hands the restored version the newer one's snapshot and sessionStorage, as a save does, and a save in the 5 s after this viewer's own restore, before its reload, hands none; an action's payload past its first 2,000 characters is sent unseen, and one of 16,001 to 16,384 bytes, which the server would take, is dropped; a reply by session that lands while the drawer is closed is counted, never said; threads past the newest 20 and replies past the newest 50 show only in dk notes --all; two threads whose newest rows share a second are ordered by their roots; a half-typed reply is lost at a tab reload; what is left changes as you type, so Send reply acts 600 ms after the last key.
+// viewer.js — serve.py's /_viewer.js: the bar around a page's sandboxed frame. Asks /_page where the page is and frames it at the address's query and hash, seeded with what the page stored in this browser (its 0.19.3 board state moved in once); keeps the frame's hash, writes and print key, pings it, hands the scroll it answers with to the page's next frame and, at a save of the page, the JSON its own dkSnapshot returns, as that frame's dkRestored, kept nowhere else, and its sessionStorage with it, the same way, and says when it stops answering or left; frames it again, once its last messages are in, when the page's own /_events says so or a lost server is back; shows a board's reported pick in a strip, clamped as picks.py clamps it, until this tab sends or discards it, one row a send, by a press made 600 ms or more after the strips, the drawer or the window last changed, and says that it was sent or why not; asks in a strip for each host the page was refused, at most 10, posts an approval to /_allow and frames the page again, and lists the hosts allowed and blocked in a drawer; there too lists the page's threads, the newest 20 by their newest row, each its 50 newest replies and status changes by You or Session, read anew at the page stream's notes event, the newest read alone drawn, the closed Notes button counting the threads with a reply by session, an action or a status change this tab has not seen, a reply by session said once while the drawer is open, and has one typed, on an element picked in the page or on the page itself, and sent as a pick is; offers a link in a strip, or goes to it when it is a page here, the user acted, no note is half typed and no Send or Allow is pending; on another device has no pick, approval or note to send and says where they are; shows the last dk check, focuses the frame on load and by Tab, gives back the focus the page takes from a control of the viewer, and stops a page that took it from a text box ten times in 500 ms, or three times in 1 s, each within 500 ms of a key (while the pointer is over the page, or the viewer was last touched by a finger, each also after another key), forgets what deleted pages stored, and unregisters service workers; lists an artifact's versions in a panel, newest 20 in local time, older by number, and opens one read-only at ?v=N, marked Version N of M with Back to live, saying when a newer one is live; in a version view, hands the frame a copy of the page's storage, keeps none of its writes, and sends no note, pick or Allow; restores a version from its row on this machine alone, once per press, its reload handing the restored version no snapshot or sessionStorage, offered in a strip, as opening one is, while a note is half typed or a send, an Allow or a restore pends; takes a page's action, a name and a plain-object payload of at most 16,000 bytes of JSON, into a strip of its own with the payload's JSON as text and its size, sent as a pick is, with 404 and 409 as refusals, and kept in the tab until it is recorded, refused or discarded; on this machine alone, replies to, resolves and reopens a thread from the drawer through /_note_reply, once per press, the reply kept within 2,000 characters and its whole body within 8 KiB as it is typed, its errors said in its own composer, a 404 or 409 read as a refusal, and keeps the focus on a thread's control across a redraw; a loopback viewer's page keeps its localStorage on the server (POST /_state): each write checked against the page's 256 KB, queued in this tab's outbox, written to this origin before it is sent, one batch in flight under its own cid until an answer records or refuses it, retried at 1, 4 and 16 s, the frame seeded with the server's items and the outbox laid over them, the Not saved strip saying why, and this origin's 0.22.0 entries and 0.19.3 board key moved in once.
+// Misses: a page that takes the focus gets what is typed until it is given back, a character or two, and all of it where nothing was typed for 500 ms and the pointer rests on the page or was last a finger; one that takes it more seldom, or from a button, is never stopped, and one that takes it as the pointer moves over it is, while a note on an element is open; the focus a screen reader, the browser's find or toolbar or a finger after a mouse moves into the page from a control of the viewer, given back too; a scroll inside an element of the page, or at a tab reload; until a second after the load, a page's own scroll, and a user's made with no wheel, key or press; the place in a page that reaches its height later; a host that an allowed one redirects to, which a browser reports under the allowed one's name; a host a page makes up, asked for like one it was refused; a host refused more than a second after a reload, off the list until then; an approval another tab made, until the next load; a kind of file a host is refused 300 ms or more after its first, said with the host again; the ring of a frame reached by Tab, there until the focus is back in the viewer; a note half typed at a tab reload; what a page says a note is on; the end of a long note, where what the page says of it leaves too little of the server's 8 KiB; a key or an element picked in the page while something can be sent or the Sent line shows, done up to 1.5 s late, or not at all where the frame is replaced or stopped meanwhile; messages of a frame that takes over 300 ms to answer; two tabs of one page overwrite each other's keys, and by writes at one instant pass its 256 KB; a frame that opened a blank page or a file of its own folder reads as one that does not answer; a page that never stops computing may block its own reload, which gets the same process, and so may a dkSnapshot that never returns, past the 300 ms the viewer waits for it; a page that floods it with messages slows the viewer too, and one that opens dialog after dialog keeps its Send and Discard from acting; a window that lost the focus for under 100 ms; a page drawing a bar of its own inside the frame; a Restore sent again after a tab reload is a second version; a restore made elsewhere (dk restore, another tab) hands the restored version the newer one's snapshot and sessionStorage, as a save does, and a save in the 5 s after this viewer's own restore, before its reload, hands none; an action's payload past its first 2,000 characters is sent unseen, and one of 16,001 to 16,384 bytes, which the server would take, is dropped; a reply by session that lands while the drawer is closed is counted, never said; threads past the newest 20 and replies past the newest 50 show only in dk notes --all; two threads whose newest rows share a second are ordered by their roots; a half-typed reply is lost at a tab reload; what is left changes as you type, so Send reply acts 600 ms after the last key; a write another tab made reaches this tab's frame only at its next build, and its count of the page's 256 KB only then or at a 507; a batch the server never answers stays in this browser until a frame build or a reconnect.
 // Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/viewer.js
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -37,7 +37,7 @@
   const KEYLESS = { text: 'This address needs its new key: open the URL dk serve --lan prints' };
   const MOVED = 'This address serves another project now: this note is not recorded here';
   // in the order they are shown
-  const STRIPS = ['page', 'server', 'newer', 'storage', 'pick', 'action', 'sent', 'blocked', 'more', 'link', 'version', 'lan'];
+  const STRIPS = ['page', 'server', 'newer', 'storage', 'kept', 'pick', 'action', 'sent', 'blocked', 'more', 'link', 'version', 'lan'];
   /** Shows spec.text (a string or the nodes of a line), the elements of spec.more, and spec.acts (buttons, or a [label, act] for each) as the strip of this kind, and of this key where a kind has several, or removes that strip when spec is null; the same again is left alone, so it is announced once. The focus stays on the control it was on, else on the strip's first button, else goes to the frame. */
   function strip(kind, spec, key = '') {
     const all = [...$('strips').children], old = all.find((s) => s.dataset.kind === kind && s.dataset.key === key), el = make('div');
@@ -147,7 +147,7 @@
     strip('page', gone ? GONE : hung ? HUNG : null);
   }
 
-  const CAP = 256 * 1024;
+  const CAP = RULES.state_max; // serve.py's
   // the page's entries in localStorage are prefix + key; costs has what each counts towards CAP, stale says another tab changed one since, unsaved has the keys refused since the frame was built
   let prefix = '', used = 0, stale = false;
   const costs = new Map(), unsaved = new Set();
@@ -241,7 +241,7 @@
   function rescroll() {
     if (goal) for (const ms of [0, 150, 400, 700, 1000]) setTimeout(() => { if (goal) tell('scroll', goal); }, ms);
   }
-  function build(at, carried = {}) {
+  function build(at, carried = {}, found = []) {
     const left = frame, was = focused(), mine = frame = document.createElement('iframe');
     takes = counted = [];
     dropBrought();
@@ -256,7 +256,7 @@
     frame.setAttribute('sandbox', RULES.sandbox);
     frame.setAttribute('allow', 'clipboard-write');
     frame.title = at.title;
-    const seed = { dk: 1, store: Object.fromEntries(stored(at)) };
+    const seed = { dk: 1, store: Object.fromEntries(isObject(at.state) ? seeded(at, found) : stored(at)) }; // a version view's state is the live page's, its outbox empty
     if (carried.text !== undefined) seed.snap = carried.text; // the page's own snapshot, for this one frame
     // this tab's sessionStorage of the page, as its last frame held it at the save: only where it fits the 256 KB beside what stored(at) just counted
     if (carried.session?.length && carried.session.reduce((n, [k, v]) => n + k.length + v.length, used) <= CAP) seed.session = Object.fromEntries(carried.session);
@@ -267,7 +267,8 @@
       if (note?.asked) tell('ask'); // a frame replaced before it answered
       setTimeout(() => { if (mine === frame) { goal = null; unlist(); } }, 1000);
     };
-    strip('storage', null);
+    unsaved.clear();
+    drawStorage();
     $('frame').replaceChildren(frame);
     if (was !== left && was.checkVisibility()) take(was);
     watch();
@@ -385,7 +386,7 @@
 
   const REFUSALS = [400, 403, 413, 507];
   // the routes that read a 404 or a 409 as a refusal too: a root that is gone, or another project, is never recorded by sending again (spec 33)
-  const REFUSED_TOO = { '/_action': [404, 409], '/_note_reply': [404, 409] };
+  const REFUSED_TOO = { '/_action': [404, 409], '/_note_reply': [404, 409], '/_state': [404, 409] };
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const newCid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
   /** Posts body to a write route, under the project body names, else the one shown, else none: what it said, why it is not recorded, '' once it is (taken says which answer says so), and whether the same again would be refused too. */
@@ -405,6 +406,158 @@
   }
   function keptInTab(name, otherwise) {
     try { return JSON.parse(sessionStorage.getItem(name)); } catch (e) { return otherwise; }
+  }
+  // A loopback viewer's live page keeps its state on the server (POST /_state, spec resolutions 45-48). This tab's id; where its outbox for the page is kept in this origin, '' where state stays in the browser (a LAN viewer) or is dropped (a version view); the project it was opened under; its batches, [{ cid, at, ops, sent }] or a move-in's [{ cid, at, movein, names, held, sent }], each given its cid as it is made, the first in flight once sent, the last taking new ops until it is sent; whether a post is out, the retry timer, how many retries were made, why the last batch was not saved, and whether this browser refused to keep the outbox
+  const TAB = keptInTab('dk-tab') || newCid();
+  keepInTab('dk-tab', TAB);
+  let outboxAt = '', stateProject = '', batches = [], posting = false, retrying = 0, tries = 0, notSaved = '', unkept = false;
+  const RETRIES = [1000, 4000, 16000];
+  const isOp = (op) => Array.isArray(op) && (op.length === 1 && op[0] === 'clear' || op.length === 2 && op[0] === 'del' && isText(op[1]) || op.length === 3 && op[0] === 'set' && isText(op[1]) && isText(op[2]));
+  const isPair = (p) => Array.isArray(p) && p.length === 2 && isText(p[0]) && isText(p[1]);
+  const isBatch = (b) => isObject(b) && /^[0-9a-f]{16}$/.test(b.cid) && Number.isFinite(b.at) && (b.sent === undefined || typeof b.sent === 'boolean') && (Array.isArray(b.ops) ? b.ops.every(isOp) : Array.isArray(b.movein) && b.movein.every(isPair) && Array.isArray(b.names) && b.names.every(isText) && Number.isInteger(b.held));
+  const unitsOf = (op) => (op[0] === 'clear' ? 0 : op[1].length + (op[0] === 'set' ? op[2].length : 0));
+  function apply(items, [verb, k, v]) {
+    if (verb === 'set') items.set(k, v); else if (verb === 'del') items.delete(k); else items.clear();
+  }
+  function keptOutbox(name) {
+    try {
+      const kept = JSON.parse(localStorage.getItem(name));
+      return Array.isArray(kept?.batches) ? kept.batches.filter(isBatch) : [];
+    } catch (e) { return []; }
+  }
+  /** Writes the outbox to this origin before anything in it is sent (write-ahead); a browser that will not keep it is remembered, and said once a batch is not saved. */
+  function keepOutbox() {
+    try {
+      localStorage.setItem(outboxAt, JSON.stringify({ alive: Date.now(), batches }));
+      unkept = false;
+    } catch (e) { unkept = true; }
+  }
+  /** Adds a write to the batch that takes new ops: a later op on a key replaces an earlier one there, and a clear() drops all before it. */
+  function queue(op) {
+    let next = batches[batches.length - 1];
+    if (!next || next.sent || next.movein) batches.push(next = { cid: newCid(), at: Date.now(), ops: [] });
+    next.ops = op[0] === 'clear' ? [] : next.ops.filter((o) => o[0] === 'clear' || o[1] !== op[1]);
+    next.ops.push(op);
+    keepOutbox();
+  }
+  /** A key the page's 256 KB has no room for: told to the frame, which reports it again with its next write, and shown in the FULL strip. */
+  function refuseKey(k) {
+    if (unsaved.size < 1000) unsaved.add(k); // a page may name any number
+    tell('storefull', { k });
+  }
+  function drawStorage() {
+    bring('storage', () => strip('storage', notSaved ? { text: notSaved } : unsaved.size ? FULL : null));
+  }
+  /** Takes a store message of the page into the outbox, each key checked against RULES.state_max as the server counts it (resolution 23). */
+  function keepServed({ items, clear }) {
+    if (clear) {
+      costs.clear();
+      used = 0;
+      unsaved.clear();
+      queue(['clear']);
+    }
+    for (const [k, v] of items || []) {
+      const cost = v === null ? 0 : k.length + v.length;
+      if (cost && used - (costs.get(k) || 0) + cost > CAP) {
+        refuseKey(k);
+        continue;
+      }
+      count(k, cost);
+      unsaved.delete(k);
+      queue(v === null ? ['del', k] : ['set', k, v]);
+    }
+    drawStorage();
+    pump();
+  }
+  /** Sends the first batch, one post at a time, always under the cid it was made with, and acts on the answer: recorded drops it; 507 for the page's 256 KB refuses its sets and sends its removals on; any other refusal drops it with its line; no answer or a 500 is retried at 1, 4 and 16 s, then kept until the next frame build or stream reconnect (resolution 47). */
+  async function pump() {
+    if (posting || retrying || tries > RETRIES.length || !outboxAt || !batches.length) return;
+    const mine = batches[0], at = outboxAt;
+    if (!mine.sent) {
+      let n = 0;
+      const cut = mine.ops ? mine.ops.findIndex((op) => (n += unitsOf(op)) > CAP) : -1;
+      if (cut > 0) batches.splice(1, 0, { cid: newCid(), at: mine.at, ops: mine.ops.splice(cut) });
+      mine.sent = true;
+      keepOutbox();
+    }
+    posting = true;
+    const { said, why, refused } = await post('/_state', 'X-Design-Kit-State', { page: path, ...(mine.ops ? { ops: mine.ops } : { movein: mine.movein }), cid: mine.cid, project: stateProject });
+    posting = false;
+    if (at !== outboxAt || batches[0] !== mine) return;
+    if (!why) {
+      batches.shift();
+      tries = 0;
+      notSaved = '';
+      if (mine.movein) movedIn(mine, said);
+    } else if (mine.ops && Number.isInteger(said?.bytes)) {
+      batches.shift();
+      for (const [verb, k] of mine.ops) if (verb === 'set') { count(k, 0); refuseKey(k); }
+      used = said.bytes;
+      const rest = mine.ops.filter(([verb]) => verb !== 'set');
+      if (rest.length) batches.unshift({ cid: newCid(), at: mine.at, ops: rest });
+    } else if (refused) {
+      batches.shift();
+      tries = 0;
+      notSaved = 'Not saved: ' + (said?.error || 'the server refused it');
+    } else {
+      notSaved = (unkept ? 'Not saved, and this browser would not keep them: ' : 'Not saved: ') + (said?.error || 'the preview server did not answer') + '. Changes are kept in this browser and sent when it is back.';
+      if (tries < RETRIES.length) retrying = setTimeout(() => { retrying = 0; pump(); }, RETRIES[tries]);
+      tries++;
+      keepOutbox();
+      return drawStorage();
+    }
+    keepOutbox();
+    drawStorage();
+    pump();
+  }
+  /** Takes up this tab's outbox for the page shown: a loopback viewer of the live page keeps its state on the server, a LAN viewer in this browser, a version view nowhere. */
+  function openOutbox(at) {
+    const now = local && !viewed && isObject(at.state) ? `dk-outbox:${at.project}:${coded(page)}:${TAB}` : '';
+    if (now !== outboxAt) {
+      outboxAt = now;
+      stateProject = at.project;
+      posting = false;
+      batches = now ? keptOutbox(now) : [];
+    }
+    clearTimeout(retrying);
+    retrying = tries = 0;
+    notSaved = at.state?.error ? 'Not saved: ' + at.state.error : batches.length ? notSaved : '';
+  }
+  /** This origin's 0.22.0 entries of the page, the 0.19.3 board key among them, as [[key, value]], and the names to remove once the server has them. */
+  function oldStore(at) {
+    const found = [], names = [];
+    prefix = `dk-store:${at.project}:${coded(page)}:`;
+    try {
+      for (const name of entries(prefix)) { found.push([name.slice(prefix.length), localStorage.getItem(name)]); names.push(name); }
+      const board = 'design-kit:/' + at.src.split('/').slice(3).join('/');
+      const old = found.some(([k]) => k === board) ? undefined : oldKeys().find((one) => localStorage.getItem(one) !== null);
+      if (old) { found.push([board, localStorage.getItem(old)]); names.push(old); }
+    } catch (e) { /* this browser keeps no site data */ }
+    return { found, names };
+  }
+  /** Queues one move-in of this origin's 0.22.0 entries for the keys the server lacks, ahead of the ops not yet sent; none while one is queued (resolution 48). */
+  function moveIn(at, { found, names }) {
+    if (!found.length || batches.some((b) => b.movein)) return;
+    const movein = found.filter(([k]) => !Object.hasOwn(at.state.items, k));
+    if (!movein.length) return movedIn({ names, held: found.length }, {}); // the server refuses an empty move-in
+    batches.splice(batches[0]?.sent ? 1 : 0, 0, { cid: newCid(), at: Date.now(), movein, names, held: found.length - movein.length });
+    keepOutbox();
+  }
+  /** Once a move-in is recorded: its entries leave this origin, and how many the server's own values outweighed is said once (resolution 30). */
+  function movedIn({ names, held }, said) {
+    for (const name of names) try { localStorage.removeItem(name); } catch (e) { /* gone */ }
+    const n = held + (said.kept || 0);
+    if (n) strip('kept', { text: `${n} older ${n === 1 ? 'value' : 'values'} in this browser ${n === 1 ? 'was' : 'were'} kept on the server's`, acts: [['Dismiss', () => strip('kept', null)]] });
+  }
+  /** The page's items as its frame reads them: the server's, then this origin's 0.22.0 entries for keys it lacks, then this tab's batches in order; counted for keepServed. */
+  function seeded(at, found) {
+    const items = new Map(Object.entries(at.state.items));
+    for (const [k, v] of found) if (!items.has(k)) items.set(k, v);
+    for (const b of batches) for (const op of b.ops || []) apply(items, op);
+    costs.clear();
+    used = 0;
+    for (const [k, v] of items) count(k, k.length + v.length);
+    return items;
   }
   // sessionStorage's name for this page's pick, '' where none can be sent; the pick on screen, { shot, cid, project, updated, sending, why, refused, last }, last being why the one before it was not sent; the one reported since, { shot, updated, project }; the timer that ends the Sent line
   let place = '', pick = null, newer = null, sentFor = 0;
@@ -1092,7 +1245,7 @@
     ['ready', [(m) => isHash(m.hash), () => { rescroll(); if (noting) tell('notes', { on: true }); if (document.activeElement === document.body) enter(); }]],
     ['hash', [(m) => isHash(m.hash), (m) => history.replaceState(null, '', m.hash)]],
     ['pong', [(m) => Number.isInteger(m.n) && m.n > 0 && m.n <= pings, (m) => { expect(); say({ hung: false }); locate(m); answered(m); }]],
-    ['store', [(m) => !viewed && isStore(m), keep]],
+    ['store', [(m) => !viewed && isStore(m), (m) => (outboxAt ? keepServed(m) : keep(m))]],
     ['pick', [(m) => !viewed && place && isPick(m), report]],
     ['action', [(m) => !!actionAt && isAction(m), reportAction]],
     ['anchor', [(m) => !viewed && noting && isAnchor(m.anchor) && isContext(m.context), ({ anchor, context }) => bring('note', () => { if (noting && !note?.sending) compose(anchor && anchorOf(anchor), contextOf(context), $('notes')); })]],
@@ -1160,6 +1313,7 @@
     [() => !!reply?.sending, 'A reply is being sent'],
     [() => [...changing.values()].some((c) => c.sending), 'A Resolve or Reopen is being sent'],
     [() => !!newerAction || (!!action && !action.refused), 'An action is not sent yet'],
+    [() => batches.length > 0, 'A change of this page is not saved yet'],
     [() => !!restoring?.sending, 'A restore is being sent'],
   ];
   const busy = () => PENDING.some(([test]) => test());
@@ -1188,7 +1342,11 @@
     document.title = $('title').textContent = $('title').title = at.title;
     unstash(at);
     unstashAction(at);
-    build(at, carried);
+    openOutbox(at);
+    const old = outboxAt ? oldStore(at) : { found: [], names: [] };
+    moveIn(at, old);
+    build(at, carried, old.found);
+    pump();
     admit(at);
     versionsOf();
     seenAt = local && !viewed ? `dk-seen:${at.project}:${page}` : '';

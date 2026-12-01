@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a page's action from its strip to its row (its sentence, the payload drawn as text with its size, Send action's 600 ms, Updated, one at a time, refusals, kept in the tab, the 16,000-byte limit as serve.py writes small floats, the Sent line gone at the next strip, none in a version view or over the LAN), the page's threads in the drawer (newest activity first, 20 of them, 50 replies each under N earlier replies, You and Session, an action root, Open, waiting on you, the closed button's unseen count per tab, a reply by dk notes --reply shown within 2 s and said once, two reads answered out of order, a restart), a reply, Resolve and Reopen from the drawer (Resolve or Reopen by status, the composer outside the list over a nudge and a restart, 600 ms, a lost answer's retry under the same cid, 404 and 409 as refusals, two tabs, the focus over a redraw, 2,000 characters of ASCII or 4-byte ones and the 8 KiB body, each stored as the composer held it), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, Restore from the Versions panel (its 600 ms, the words with and without a source, the list refreshed, a double press and a lost answer as one version, offered while a note or an Allow pends, opening a version too, no Versions panel where a pick's Send can pend, none over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its filter (by title and by path, No page matches, kept in the hash with no history entry, a title's markup as text, kept over a card's refresh and, focused with its caret, over a whole reload, the focus a thumbnail takes given back to it, never to a hidden card, the 4.5:1 of its empty text), its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
+# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a loopback page's state on the server (its outbox, one post in flight, a save mid-batch, a stopped server, refusals and retries, the move-in of 0.22.0 entries from two origins), a LAN page's in its browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a page's action from its strip to its row (its sentence, the payload drawn as text with its size, Send action's 600 ms, Updated, one at a time, refusals, kept in the tab, the 16,000-byte limit as serve.py writes small floats, the Sent line gone at the next strip, none in a version view or over the LAN), the page's threads in the drawer (newest activity first, 20 of them, 50 replies each under N earlier replies, You and Session, an action root, Open, waiting on you, the closed button's unseen count per tab, a reply by dk notes --reply shown within 2 s and said once, two reads answered out of order, a restart), a reply, Resolve and Reopen from the drawer (Resolve or Reopen by status, the composer outside the list over a nudge and a restart, 600 ms, a lost answer's retry under the same cid, 404 and 409 as refusals, two tabs, the focus over a redraw, 2,000 characters of ASCII or 4-byte ones and the 8 KiB body, each stored as the composer held it), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, Restore from the Versions panel (its 600 ms, the words with and without a source, the list refreshed, a double press and a lost answer as one version, offered while a note or an Allow pends, opening a version too, no Versions panel where a pick's Send can pend, none over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its filter (by title and by path, No page matches, kept in the hash with no history entry, a title's markup as text, kept over a card's refresh and, focused with its caret, over a whole reload, the focus a thumbnail takes given back to it, never to a hidden card, the 4.5:1 of its empty text), its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
 # Misses: a hostile page (attack.test.sh), a gallery thumbnail's page taking the focus by itself, which Chrome refuses (the case's own script, run in the gallery, makes the take), what an allowed host's file does, a real second device, what a screen reader says, a page behind an open alert() or print dialog, a page that never stops computing, browsers outside Chromium; a window that really loses and gets the focus, but for a tab in front of it (document.hasFocus is faked, and the viewer kept from hearing of a lost one); a scroll by a scrollbar, which headless Chrome hides.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -385,14 +385,43 @@ def sessions(b):
     b.chrome.call("Page.bringToFront", {}, tab.sid)
     eq("a reload no save caused carries no sessionStorage (spec 7, I4)", lambda: reframed(tab, lambda: tab.evaluate("location.hash = '#/s'; 1")).evaluate("had"), [None, 0])
     tab.frame().evaluate("localStorage.setItem('big', 'x'.repeat(200 * 1024)); window.dkSnapshot = () => { parent.postMessage({ dk: 1, t: 'snapshot', session: [['s', 'y'.repeat(100 * 1024)]] }, '*'); }; 1")
-    tab.wait("Object.keys(localStorage).some((k) => k.endsWith(':big'))", 3)
+    saving("artifacts/session.html", lambda s: "big" in s)
     eq("a session that would pass the 256 KB it shares with localStorage is not handed over, a page's own answer included (spec 7)", lambda: reframed(tab, save).evaluate("had"), [None, 0])
     tab.frame().evaluate("localStorage.removeItem('big'); 1")
 
 def entries(tab, part=""):
     return {k: v for k, v in tab.evaluate("Object.entries(localStorage)") if k.startswith("dk-store:") and part in k}
 
-WHOLE = "JSON.stringify([location.href, document.title, document.body.innerHTML, Object.entries(localStorage).sort(), %s])" % FOCUS
+def saved(name, root=None):
+    """The items of the page's state file on the server, {} when it has none."""
+    try:
+        with open(os.path.join(root or ROOT, ".state", m.pagedata.page_id(name) + ".json"), encoding="utf-8") as fh:
+            return json.load(fh)["items"]
+    except (OSError, ValueError, KeyError):
+        return {}
+
+def saving(name, test, seconds=4, root=None):
+    """saved(name) once test(it) holds, or when seconds have passed."""
+    until = time.monotonic() + seconds
+    while not test(saved(name, root)) and time.monotonic() < until:
+        time.sleep(0.05)
+    return saved(name, root)
+
+def unsave():
+    """No page's saved state on the server."""
+    shutil.rmtree(os.path.join(ROOT, ".state"), ignore_errors=True)
+
+OUTBOX = "Object.entries(localStorage).filter(([k]) => k.startsWith('dk-outbox:')).map(([k, v]) => [k, JSON.parse(v).batches])"
+
+def unsent(tab, name):
+    """The ops of each batch in this origin's outboxes of the page, by the outbox's name."""
+    return {k: [one["ops"] for one in batches] for k, batches in tab.evaluate(OUTBOX) if (":%s:" % name) in k}
+
+def delivered(tab, name, seconds=3):
+    """True once this origin's outboxes of the page hold no batch."""
+    return tab.wait("%s.every(([k, batches]) => !k.includes(%s) || !batches.length)" % (OUTBOX, json.dumps(":%s:" % name)), seconds)
+
+WHOLE = "JSON.stringify([location.href, document.title, document.body.innerHTML, Object.entries(localStorage).map(([k, v]) => [k, k.startsWith('dk-outbox:') ? JSON.parse(v).batches : v]).sort(), %s])" % FOCUS
 POST = "postMessage(%s, '*'); "
 KINDLY = ("{ dk: 1, t: 'ready', hash: '#' }", "{ dk: 1, t: 'hash', hash: '#/9' }", "{ dk: 1, t: 'store', items: [['forged', '1']] }", "{ dk: 1, t: 'key', name: 'print' }")
 WRONG = (
@@ -414,7 +443,8 @@ def bridge(b):
     f = tab.frame()
     tab.wait(FOCUS + " === 'iframe'")
     f.evaluate("parent." + POST % "{ dk: 1, t: 'store', items: [['mine', '1']] }" + "1")
-    tab.wait("Object.keys(localStorage).some((k) => k.endsWith(':mine'))", 2)
+    saving("artifacts/bridge.html", lambda s: "mine" in s)
+    delivered(tab, "artifacts/bridge.html", 2)
     tab.evaluate("document.activeElement.blur(); 1")
     before = tab.evaluate(WHOLE)
     tab.evaluate("".join(POST % one for one in KINDLY + ("{ dk: 1, t: 'store', clear: true }", "{ dk: 1, t: 'action', name: 'forged', payload: {} }")) + "1")
@@ -424,12 +454,12 @@ def bridge(b):
     f.evaluate("".join("parent." + POST % one for one in WRONG) + "1")
     eq("a wrong shape, an unknown type, a malformed action and an anchor with notes off change nothing", lambda: (time.sleep(0.6), tab.evaluate(WHOLE), f.evaluate("printed"))[1:], (before, 0))
     f.evaluate("".join("parent." + POST % one for one in KINDLY) + "1")
-    eq("the page's own of the same four types are acted on", lambda: (f.wait("printed"), tab.wait(FOCUS + " === 'iframe'"), tab.evaluate("location.hash"), sorted(k.split(":")[-1] for k in entries(tab, "bridge.html")))[1:], (True, "#/9", ["forged", "mine"]))
+    eq("the page's own of the same four types are acted on", lambda: (f.wait("printed"), tab.wait(FOCUS + " === 'iframe'"), tab.evaluate("location.hash"), sorted(saving("artifacts/bridge.html", lambda s: "forged" in s)))[1:], (True, "#/9", ["forged", "mine"]))
     tab.evaluate("window.moves = []; history.replaceState = function (...args) { moves.push(performance.now()); History.prototype.replaceState.apply(this, args); }; 1")
     f.evaluate("let n = 0; const flood = setInterval(() => { for (let i = 0; i < 10; i++, n++) { parent." + POST % "{ dk: 1, t: 'hash', hash: '#/' + n }" + "if (n % 100 === 0) parent." + POST % "{ dk: 1, t: 'store', items: [['n' + n, 'x']] }" + "} if (n === 500) clearInterval(flood); }, 12); 1")
-    tab.wait("Object.keys(localStorage).some((k) => k.endsWith(':n400'))", 5)
+    saving("artifacts/bridge.html", lambda s: "n400" in s, 5)
     time.sleep(0.3)
-    eq("of 500 hash messages in a second at most 50 are acted on, while store messages still land", lambda: tab.evaluate("[Math.max(...moves.map((t) => moves.filter((u) => u >= t && u < t + 990).length)) <= 50, moves.length >= 40, Object.keys(localStorage).filter((k) => /:n\\d+$/.test(k)).length]"), [True, True, 5])
+    eq("of 500 hash messages in a second at most 50 are acted on, while store messages still land", lambda: tab.evaluate("[Math.max(...moves.map((t) => moves.filter((u) => u >= t && u < t + 990).length)) <= 50, moves.length >= 40]") + [len([k for k in saved("artifacts/bridge.html") if re.fullmatch(r"n\d+", k)])], [True, True, 5])
 
 # a page's own scroll is smooth, its viewer's must not be; it hears the viewer's messages too
 TALL = "<style>html { scroll-behavior: smooth }</style><script>window.told = []; { const real = Event.prototype.stopImmediatePropagation; Event.prototype.stopImmediatePropagation = function () { if (this.type !== 'message') real.call(this); }; } addEventListener('message', (e) => { if (e.data.t === 'scroll') told.push(e.data); })</script>%s"
@@ -657,9 +687,9 @@ def keeps(b):
     tab = visit(b, at(name))
     f = tab.frame()
     f.evaluate("localStorage.setItem('k', 'one'); localStorage.setItem('at:' + location.pathname, 'two'); localStorage.setItem('gone', '1'); 1")
-    tab.wait("Object.keys(localStorage).some((k) => k.endsWith(':gone'))")
+    saving(name, lambda s: "gone" in s)
     f.evaluate("localStorage.removeItem('gone'); localStorage.setItem('__proto__', 'three'); 1")
-    tab.wait("!Object.keys(localStorage).some((k) => k.endsWith(':gone'))")
+    saving(name, lambda s: "gone" not in s)
     want = ["one", "two", "three", 3]
     eq("storage survives a frame reload, a key holding the content path included", lambda: reframed(tab, lambda: page(name, title="saved")).evaluate(mine), want)
     eq("storage survives a server restart", lambda: reframed(tab, lambda: (server.stop(), server.start())).evaluate(mine), want)
@@ -667,7 +697,7 @@ def keeps(b):
     f = tab.frame()
     eq("another page sees nothing", lambda: f.evaluate("Object.keys(localStorage)"), [])
     f.evaluate("localStorage.setItem('k', 'of the other'); localStorage.clear(); localStorage.setItem('j', 'of the other'); 1")
-    tab.wait("Object.keys(localStorage).some((k) => k.endsWith(':j'))")
+    saving(other, lambda s: "j" in s)
     eq("nor does what it writes, or its clear(), reach this one", lambda: visit(b, at(name)).frame().evaluate(mine), want)
     second = os.path.join(os.path.dirname(ROOT), "second")
     os.makedirs(os.path.join(second, "boards"))
@@ -683,7 +713,7 @@ def keeps(b):
             f = tab.frame()
             eq("another docroot on the same port sees nothing", lambda: f.evaluate("[document.title, Object.keys(localStorage)]"), ["second", []])
             f.evaluate("localStorage.setItem('k', 'of the second'); 1")
-            tab.wait("Object.entries(localStorage).filter(([k, v]) => v === 'of the second').length === %d" % (1 + (one == theirs)))
+            saving(one, lambda s: s.get("k") == "of the second", root=second)
         time.sleep(0.5)
     finally:
         server.stop()
@@ -692,12 +722,12 @@ def keeps(b):
     f = tab.frame()
     eq("and its own writes, and its list of pages, leave this one's", lambda: f.evaluate(mine), want)
     eq("a write past the cap throws QuotaExceededError and the page goes on", lambda: f.evaluate(TRY + "[t(() => localStorage.setItem('big', 'x'.repeat(256 * 1024))), t(() => localStorage.setItem('after', '1'))]"), ["QuotaExceededError", "ok"])
-    eq("and keeps what it writes after that", lambda: (tab.wait("Object.keys(localStorage).some((k) => k.endsWith(':after'))"), tab.evaluate(STRIPS))[1], [])
+    eq("and keeps what it writes after that", lambda: (saving(name, lambda s: "after" in s), tab.evaluate(STRIPS))[1], [])
     def big(f, *keys):
-        """What the viewer keeps once the page, going round its client, posted each of these keys with 100 KB, or removed it: -2."""
+        """What the server keeps once the page, going round its client, posted each of these keys with 100 KB, or removed it: -2."""
         f.evaluate("for (const i of %s) parent." % json.dumps(keys) + POST % "{ dk: 1, t: 'store', items: [['big' + Math.abs(i), i < 0 ? null : 'x'.repeat(100 * 1024)]] }" + "1")
-        time.sleep(0.3)
-        return [sorted(k.split(":")[-1] for k in entries(tab, "big")), tab.evaluate(STRIPS + ".length")]
+        time.sleep(0.8)
+        return [sorted(k for k in saved(name) if k.startswith("big")), tab.evaluate(STRIPS + ".length")]
     eq("nor does the viewer keep more than 256 KB for a page that goes round its client, a key counted once however often written", lambda: big(f, 1, 1, 1, 2, 3), [["big1", "big2"], 1])
     f = reframed(tab, lambda: page(name, title="big"))
     eq("a reload takes the strip away and counts what is there", lambda: [tab.evaluate(STRIPS), big(f, 4), big(f, -1, -2, 4), big(f, 1, 2)], [[], [["big1", "big2"], 1], [["big4"], 0], [["big1", "big4"], 1]])
@@ -705,26 +735,26 @@ def keeps(b):
     eq("and so does a clear()", lambda: big(f), [[], 0])
     def one(size):
         f.evaluate("parent." + POST % ("{ dk: 1, t: 'store', items: [['c', %s]] }" % ("null" if size is None else "'x'.repeat(%d)" % size)) + "1")
-        time.sleep(0.3)
-        return [[len(v) for k, v in entries(tab).items() if k.endswith(":c")], tab.evaluate(STRIPS + ".length")]
+        time.sleep(0.8)
+        return [[len(v) for k, v in saved(name).items() if k == "c"], tab.evaluate(STRIPS + ".length")]
     cap = 256 * 1024
     eq("the cap is 256 KB to the character: a key and a value that make it are kept, one more is refused", lambda: [one(cap - 1), one(cap), one(None)], [[[cap - 1], 0], [[cap - 1], 1], [[], 0]])
 
     f.evaluate(WRITES % "location.reload()")
-    eq("120 writes a second to one key, then the page's own reload, keep the last value", lambda: (tab.wait("Object.entries(localStorage).some(([k, v]) => k.endsWith(':count') && v === '120')"), tab.frame().wait("localStorage.count === '120'"))[1], True)
+    eq("120 writes a second to one key, then the page's own reload, keep the last value", lambda: (saving(name, lambda s: s.get("count") == "120"), tab.frame().wait("localStorage.count === '120'"))[1], True)
     tab.frame().evaluate(WRITES % "1")
     eq("and then the viewer's", lambda: again(b, tab).frame().evaluate("localStorage.count"), "120")
 
-    for one in ("boards/going.html", "boards/kept.shtml", "design-system/kit.html"):
-        tab = visit(b, at(one))
-        tab.frame().evaluate("localStorage.setItem('k', 'here'); 1")
-        tab.wait("Object.entries(localStorage).some(([k, v]) => k.includes(':%s:') && v === 'here')" % one)
+    project = tab.evaluate("fetch('/_page?page=%s').then((r) => r.json()).then((at) => at.project)" % quote(name))
+    for one in ("boards/going.html", "boards/kept.shtml", "design-system/kit.html"):  # as 0.22.0 left them: a loopback viewer writes none
+        tab.evaluate("localStorage.setItem(%s, 'here'); 1" % json.dumps("dk-store:%s:%s:k" % (project, one)))
+    tab.evaluate("localStorage.setItem('dk-store:000000000000:boards/going.html:k', 'of the second'); 1")
     os.unlink(os.path.join(ROOT, "boards/going.html"))
     before = entries(tab)
     tab = visit(b, at(BOARD))
     tab.wait("!Object.entries(localStorage).some(([k, v]) => k.includes(':boards/going.html:') && v === 'here')", 5)
     time.sleep(0.3)
-    eq("entries of a deleted page are gone on the next load, those of a page no list names and of another docroot are not", lambda: [sorted(k.split(":", 2)[2] for k in set(before) - set(entries(tab))), len([k for k in entries(tab) if "kept.shtml" in k or "kit.html" in k]), list(entries(tab).values()).count("of the second")], [["boards/going.html:k"], 2, 2])
+    eq("entries of a deleted page are gone on the next load, those of a page no list names and of another docroot are not", lambda: [sorted(k.split(":", 2)[2] for k in set(before) - set(entries(tab))), len([k for k in entries(tab) if "kept.shtml" in k or "kit.html" in k]), list(entries(tab).values()).count("of the second")], [["boards/going.html:k"], 2, 1])
 
     state, newer = ({"knobs": {"all": {"space": n}}, "text": {}, "picked": None} for n in (12, 14))
     old = "localStorage.%s('design-kit:' + new URL('/" + PICKS + "', location).pathname%s); 1"
@@ -737,19 +767,19 @@ def keeps(b):
     eq("not where the board has one of its own", lambda: tab.frame().evaluate(board), state)
     tab.evaluate(old % ("removeItem", ""))
     tab.frame().evaluate("localStorage.clear(); 1")
-    tab.wait("!Object.keys(localStorage).some((k) => k.includes(':%s:'))" % PICKS)
+    saving(PICKS, lambda s: not s)
     eq("and once", lambda: visit(b, at(PICKS)).frame().evaluate(board + ".knobs"), {})
     encoded = json.dumps("design-kit:/" + quote(PICKS))
     tab = visit(b, at(BOARD))
     tab.evaluate("localStorage.setItem(%s, %s); 1" % (encoded, json.dumps(json.dumps(state))))
     tab = visit(b, at(PICKS))
-    eq("a 0.19.3 key percent-encoded whole is read too, and goes", lambda: [tab.frame().evaluate(board), tab.evaluate("localStorage.getItem(%s)" % encoded)], [state, None])
+    eq("a 0.19.3 key percent-encoded whole is read too, and goes", lambda: [tab.frame().evaluate(board), (tab.wait("localStorage.getItem(%s) === null" % encoded, 3), tab.evaluate("localStorage.getItem(%s)" % encoded))[1]], [state, None])
     tab.frame().evaluate("localStorage.clear(); 1")
-    tab.wait("!Object.keys(localStorage).some((k) => k.includes(':%s:'))" % PICKS)
+    saving(PICKS, lambda s: not s)
     tab.evaluate(old % ("setItem", ", " + json.dumps(json.dumps(newer))))
     tab.evaluate("localStorage.setItem(%s, %s); 1" % (encoded, json.dumps(json.dumps(state))))
     tab = visit(b, at(PICKS))
-    eq("of two 0.19.3 keys the one that is read goes, the other stays", lambda: [tab.frame().evaluate(board), tab.evaluate("[localStorage.getItem('design-kit:' + new URL('/%s', location).pathname), localStorage.getItem(%s)]" % (PICKS, encoded))], [newer, [None, json.dumps(state)]])
+    eq("of two 0.19.3 keys the one that is read goes, the other stays", lambda: [tab.frame().evaluate(board), (tab.wait("localStorage.getItem('design-kit:' + new URL('/%s', location).pathname) === null" % PICKS, 3), tab.evaluate("[localStorage.getItem('design-kit:' + new URL('/%s', location).pathname), localStorage.getItem(%s)]" % (PICKS, encoded)))[1]], [newer, [None, json.dumps(state)]])
     tab.evaluate("localStorage.removeItem(%s); 1" % encoded)
     whose = "localStorage.getItem('design-kit:' + location.pathname)"
     for odd, plain in (("boards/a.html#x.html", "boards/a.html"), ("boards/a.html?x.html", "boards/a.html"), ("boards/q\\a.html", "boards/q/a.html"), ("boards/%2e%2e/a.html", "a.html"), ("boards/a\tb.html", "boards/ab.html")):
@@ -771,34 +801,224 @@ def shares(b):
     two = visit(b, server.url + "/" + name, beside=True)
     second = two.frame()
     def writes(f, *keys):
-        """What both keep once this one's page posted each of these keys with 100 KB, or removed it: -2; and how many strips each shows."""
+        """What the server keeps once this one's page posted each of these keys with 100 KB, or removed it: -2; and how many strips each shows."""
         f.evaluate("for (const i of %s) parent." % json.dumps(keys) + POST % "{ dk: 1, t: 'store', items: [['big' + Math.abs(i), i < 0 ? null : 'x'.repeat(100 * 1024)]] }" + "1")
         time.sleep(0.5)
-        return [sorted(k.split(":")[-1] for k in entries(two, "shared.html:big")), one.evaluate(STRIPS + ".length"), two.evaluate(STRIPS + ".length")]
-    eq("two tabs of a page keep 256 KB between them, and the one that is refused says so", lambda: [writes(first, 1, 2), writes(second, 3)], [[["big1", "big2"], 0, 0], [["big1", "big2"], 0, 1]])
+        return [sorted(k for k in saved(name) if k.startswith("big")), one.evaluate(STRIPS + ".length"), two.evaluate(STRIPS + ".length")]
+    eq("two tabs of a page keep 256 KB between them on the server, and the one the server refuses says so", lambda: [writes(first, 1, 2), writes(second, 3)], [[["big1", "big2"], 0, 0], [["big1", "big2"], 0, 1]])
     second = again(b, two).frame()
-    eq("so the next load writes", lambda: [second.evaluate(TRY + "t(() => localStorage.setItem('after', '1'))"), two.wait("Object.keys(localStorage).some((k) => k.endsWith(':after'))", 2)], ["ok", True])
-    eq("room the other one made is room here", lambda: [writes(first, -1), writes(second, 3)], [[["big2"], 0, 0], [["big2", "big3"], 0, 0]])
+    eq("so the next load writes", lambda: [second.evaluate(TRY + "t(() => localStorage.setItem('after', '1'))"), "after" in saving(name, lambda s: "after" in s)], ["ok", True])
+    made = writes(first, -1)
+    second = again(b, two).frame()  # a frame counts what the server holds at its build alone
+    eq("room the other one made is room there once its frame is built again", lambda: [made, writes(second, 3)], [[["big2"], 0, 0], [["big2", "big3"], 0, 0]])
     writes(first, -9)
-    two.evaluate("localStorage.clear(); 1")
+    second.evaluate("localStorage.clear(); 1")
+    saving(name, lambda s: not s)
+    b.chrome.call("Page.bringToFront", {}, one.sid)
+    first = again(b, one).frame()
     eq("all of it too", lambda: writes(first, 4, 5), [["big4", "big5"], 0, 0])
+
+STORAGE = "(document.querySelector('#strips [data-kind=storage]') || {}).textContent"
+FULL = "Storage is full; changes to this page are not saved"
+UNANSWERED = "the preview server did not answer. Changes are kept in this browser and sent when it is back."
 
 def full(b):
     tab = visit(b, server.url + "/" + BOARD)
     f = tab.frame()
     tab.evaluate("for (const size of [1 << 20, 1 << 10]) { try { for (let i = 0; ; i++) localStorage.setItem('fill' + size + i, 'x'.repeat(size)); } catch (e) { /* full */ } } 1")
     f.evaluate("localStorage.setItem('late', 'y'.repeat(4096)); 1")
-    eq("storage-full strip shown", lambda: (tab.wait(STRIPS + ".length"), tab.evaluate("[%s, %s]" % (STRIPS, FOCUS)))[1], [["Storage is full; changes to this page are not saved"], "iframe"])
-    f.evaluate("localStorage.setItem('small', 'z'); 1")
-    eq("it stays while a change is not saved", lambda: (time.sleep(0.4), tab.evaluate(STRIPS))[1], ["Storage is full; changes to this page are not saved"])
+    eq("a full browser store does not stop a loopback page's saving", lambda: [len(saving(BOARD, lambda s: "late" in s).get("late", "")), (time.sleep(0.4), tab.evaluate(STRIPS))[1]], [4096, []])
     tab.evaluate("for (const k of Object.keys(localStorage)) if (k.startsWith('fill')) localStorage.removeItem(k); 1")
-    f.evaluate("localStorage.setItem('next', 'z'); 1")
-    eq("it goes, and the refused write is saved, with the next write there is room for", lambda: (tab.wait("!%s.length" % STRIPS), sorted((k.split(":")[-1], len(v)) for k, v in entries(tab, BOARD).items())), (True, [("late", 4096), ("next", 1), ("small", 1)]))
     f = again(b, tab, "Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('refused', 'SecurityError'); } })").frame()
-    f.evaluate("localStorage.setItem('late', 'y'); 1")
-    eq("a browser that keeps no site data shows the page, and says its changes are not saved", lambda: (tab.wait(STRIPS + ".length"), tab.evaluate(STRIPS), f.evaluate(H1 + " + localStorage.late"))[1:], (["Storage is full; changes to this page are not saved"], "fixturey"))
-    f.evaluate("localStorage.clear(); 1")
+    server.stop()
+    try:
+        f.evaluate("localStorage.setItem('late', 'y'); 1")
+        unkept = "Not saved, and this browser would not keep them: " + UNANSWERED
+        eq("a browser that keeps no site data says so once a write is not saved", lambda: [tab.wait("%s === %s" % (STORAGE, json.dumps(unkept)), 5) and tab.evaluate(STORAGE), f.evaluate(H1 + " + localStorage.late")], [unkept, "fixturey"])
+    finally:
+        server.start()
+    eq("and saves it once the server is back", lambda: [tab.wait("!document.querySelector('#strips [data-kind=storage]')", 12), saving(BOARD, lambda s: s.get("late") == "y").get("late")], [True, "y"])
+    tab.frame().evaluate("localStorage.clear(); 1")
     eq("and once the page clears its storage, says nothing is unsaved, the viewer throwing nothing", lambda: [tab.wait("!%s.length" % STRIPS, 3), [e["params"]["exceptionDetails"].get("text") for e in b.chrome.events if e.get("sessionId") == tab.sid and e["method"] == "Runtime.exceptionThrown"]], [True, []])
+
+# the viewer's /_state posts: their bodies, and the most at once
+LOG = "{ const real = fetch; window.posts = []; window.flying = 0; window.most = 0; window.fetch = async (at, init) => { if (String(at) !== '/_state') return real(at, init); posts.push(JSON.parse(init.body)); most = Math.max(most, ++flying); try { return await real(at, init); } finally { flying--; } }; }"
+
+@contextlib.contextmanager
+def profile(b, url):
+    """A tab at url in a browser context of its own, as a second browser profile on this machine opens it; the context goes after."""
+    context = b.chrome.call("Target.createBrowserContext", {})["browserContextId"]
+    try:
+        sid = b.chrome.open(1280, 800, context)[1]
+        b.chrome.call("Target.setAutoAttach", {"autoAttach": True, "waitForDebuggerOnStart": False, "flatten": True}, sid)
+        b.chrome.call("Emulation.setUserAgentOverride", {"userAgent": browser_lib.UA}, sid)
+        b.chrome.call("Page.navigate", {"url": url}, sid)
+        tab = browser_lib.Tab(b.chrome, sid)
+        tab.wait("location.href !== 'about:blank' && document.readyState === 'complete'", 10)
+        yield tab
+    finally:
+        b.chrome.call("Target.disposeBrowserContext", {"browserContextId": context})
+
+def state_file(name):
+    with open(os.path.join(ROOT, ".state", m.pagedata.page_id(name) + ".json"), encoding="utf-8") as fh:
+        return json.load(fh)
+
+def saves(b):
+    name = "artifacts/saves.html"
+    url = server.url + "/" + name
+    unsave()
+    page(name)
+    try:
+        tab = visit(b, url)
+        f = tab.frame()
+        f.evaluate("localStorage.setItem('k', 'v'); 1")
+        soon = saving(name, lambda s: s.get("k") == "v", 2).get("k")
+        f.evaluate("for (let i = 0; i < 25; i++) setTimeout(() => localStorage.setItem('n' + i, String(i)), i * 150); 1")
+        saving(name, lambda s: "n24" in s, 8)
+        held = state_file(name)
+        reread = reframed(tab, lambda: page(name, title="saved")).evaluate("localStorage.k")
+        beside = visit(b, url, beside=True).frame().evaluate("localStorage.k")
+        with profile(b, url) as there:
+            profiled = there.frame().evaluate("localStorage.k")
+        eq("a page's localStorage write reaches the server within 2 s, and a frame reload, a second tab and a second browser profile read it (criterion 1)",
+           [soon, list(held), len(held["cids"]), reread, beside, profiled], ["v", ["page", "updated", "items", "cids"], 20, "v", "v", "v"])
+        one = visit(b, url)
+        first = one.frame()
+        second = visit(b, url, beside=True).frame()
+        first.evaluate("localStorage.setItem('a', '1'); 1")
+        second.evaluate("localStorage.setItem('b', '1'); 1")
+        both = saving(name, lambda s: "a" in s and "b" in s)
+        first.evaluate("localStorage.setItem('k', '1'); 1")
+        saving(name, lambda s: s.get("k") == "1")
+        second.evaluate("localStorage.setItem('k', '2'); 1")
+        eq("two tabs writing different keys keep both, and one key keeps the later arrival (criterion 4)", lambda: [both.get("a"), both.get("b"), saving(name, lambda s: s.get("k") == "2").get("k")], ["1", "1", "2"])
+    finally:
+        unsave()
+
+def outbox(b):
+    name = "artifacts/outbox.html"
+    unsave()
+    page(name)
+    try:
+        tab = visit(b, server.url + "/" + name, source=LOG)
+        f = tab.frame()
+        got = {}
+        def rebuilt():
+            got["x"] = reframed(tab, lambda: page(name, title="saved")).evaluate("localStorage.getItem('x')")
+        def meanwhile():
+            for k, v in (("b", "1"), ("c", "1"), ("b", "2")):
+                f.evaluate("localStorage.setItem(%s, %s); 1" % (json.dumps(k), json.dumps(v)))
+                time.sleep(0.15)
+        with catching(b) as (caught, paused):
+            caught(tab, lambda: f.evaluate("localStorage.setItem('a', '1'); 1"), "Request", "continueRequest", meanwhile, routes=("*/_state",))
+            late = saving(name, lambda s: s.get("b") == "2")
+            eq("with the server answering late, one /_state post is in flight and the writes meanwhile arrive as one later batch (criterion 4)",
+               lambda: [tab.evaluate("posts.map((p) => p.ops)"), tab.evaluate("most"), late], [[[["set", "a", "1"]], [["set", "c", "1"], ["set", "b", "2"]]], 1, {"a": "1", "b": "2", "c": "1"}])
+            caught(tab, lambda: f.evaluate("localStorage.setItem('x', '1'); 1"), "Request", "continueRequest", rebuilt, routes=("*/_state",))
+        f = tab.frame()
+        for one in ("localStorage.setItem('y', '1')", "localStorage.clear()", "localStorage.setItem('z', '1')"):
+            f.evaluate(one + "; 1")
+            time.sleep(0.15)
+        cleared = saving(name, lambda s: s == {"z": "1"})
+        cids = state_file(name)["cids"]
+        eq("a save while a batch is in flight loses no op, each batch applied once and in order (criterion 25)",
+           lambda: [got.get("x"), cleared, len(cids) == len(set(cids)), sorted(set(tab.evaluate("posts.map((p) => p.cid)"))) == sorted(cids)], ["1", {"z": "1"}, True, True])
+        server.stop()
+        try:
+            f.evaluate("localStorage.setItem('p', '1'); 1")
+            tab.wait("%s === %s" % (STORAGE, json.dumps("Not saved: " + UNANSWERED)), 5)
+            f.evaluate("localStorage.clear(); localStorage.setItem('q', '2'); 1")
+            time.sleep(0.4)
+            down = [f.evaluate("[localStorage.getItem('p'), localStorage.getItem('q')]"), [[bool(re.fullmatch(r"dk-outbox:[0-9a-f]{12}:artifacts/outbox\.html:[0-9a-f]{16}", k)), ops] for k, ops in unsent(tab, name).items()], tab.evaluate(STORAGE)]
+        finally:
+            back = reframed(tab, server.start)
+        eq("with the server stopped the page reads its writes, the outbox keeps them and the strip says Not saved; after a restart they are sent and the strip goes (criteria 6, 25)",
+           lambda: [down, tab.wait("!document.querySelector('#strips [data-kind=storage]')", 12), (delivered(tab, name, 12), list(unsent(tab, name).values()))[1], saving(name, lambda s: s == {"q": "2"}), back.evaluate("[localStorage.getItem('p'), localStorage.getItem('q')]")],
+           [[[None, "2"], [[True, [[["set", "p", "1"]], [["clear"], ["set", "q", "2"]]]]], "Not saved: " + UNANSWERED], True, [[]], {"q": "2"}, [None, "2"]])
+    finally:
+        unsave()
+
+def state_post(name, ops, cid):
+    """The status of another tab's /_state post of these ops for the page."""
+    con = http.client.HTTPConnection("127.0.0.1", server.port, timeout=5)
+    con.request("POST", "/_state", json.dumps({"page": "/" + name, "ops": ops, "cid": cid}), {"Content-Type": "application/json", "X-Design-Kit-State": "1"})
+    answer = con.getresponse()
+    answer.read()
+    return answer.status
+
+def refusals(b):
+    name = "artifacts/refusals.html"
+    unsave()
+    page(name)
+    try:
+        tab = visit(b, server.url + "/" + name, source=LOG)
+        f = tab.frame()
+        stores = lambda items: f.evaluate("parent." + POST % ("{ dk: 1, t: 'store', items: %s }" % items) + "1")
+        sized = lambda k, kb: "['%s', 'x'.repeat(%d * 1024)]" % (k, kb)
+        stores("[%s, %s]" % (sized("big1", 100), sized("big2", 100)))
+        saving(name, lambda s: "big2" in s)
+        stores("[%s]" % sized("big3", 100))
+        alone = [tab.wait("%s === %s" % (STORAGE, json.dumps(FULL)), 3) and tab.evaluate(STORAGE), "big3" in saved(name), tab.evaluate("posts.some((p) => p.ops.some((op) => op[1] === 'big3'))")]
+        stores("[['s', '1']]")
+        small = sorted(saving(name, lambda s: "s" in s))
+        stores("[['big3', null]]")
+        tab.wait("!document.querySelector('#strips [data-kind=storage]')", 3)
+        other = state_post(name, [["set", "other", "y" * 50 * 1024]], "0" * 15 + "a")
+        stores("[['big1', null], %s]" % sized("big4", 150))  # the viewer lets big4 by, the server's 256 KB holds other's 50 KB too
+        removed = sorted(saving(name, lambda s: "big1" not in s))
+        by_server = [tab.evaluate("posts.some((p) => p.ops.some((op) => op[1] === 'big4'))"), tab.wait("%s === %s" % (STORAGE, json.dumps(FULL)), 3) and tab.evaluate(STORAGE)]
+        stores("[['t', '1']]")
+        eq("a key refused for the page's 256 KB, by the viewer or by a 507, leaves room for a small write and lets the batch's removal through (criteria 3, 26)",
+           lambda: [alone, small, other, removed, by_server, sorted(saving(name, lambda s: "t" in s))],
+           [[FULL, False, False], ["big1", "big2", "s"], 200, ["big2", "other", "s"], [True, FULL], ["big2", "other", "s", "t"]])
+        refused = {}
+        with catching(b) as (caught, paused):
+            for status, line in ((404, "no such page; nothing was saved"), (400, m.pagedata.OP_SHAPE)):
+                caught(tab, lambda: f.evaluate("localStorage.setItem('n%d', '1'); 1" % status), "Request", "fulfillRequest", routes=("*/_state",), responseCode=status, body=base64.b64encode(json.dumps({"recorded": False, "error": line}).encode()).decode())
+                refused[status] = [tab.wait("%s === %s" % (STORAGE, json.dumps("Not saved: " + line)), 3) and tab.evaluate(STORAGE), (delivered(tab, name), list(unsent(tab, name).values()))[1]]
+            b.chrome.call("Fetch.enable", {"patterns": [{"urlPattern": "*/_state", "requestStage": "Request"}]}, tab.sid)
+            f.evaluate("localStorage.setItem('r', '1'); 1")
+            arrived, until = [], time.monotonic() + 30
+            while time.monotonic() < until and (len(arrived) < 4 or time.monotonic() < arrived[-1] + 3):
+                tab.evaluate("new Promise((r) => setTimeout(r, 30))")
+                while paused:
+                    arrived.append(time.monotonic())
+                    b.chrome.call("Fetch.fulfillRequest", {"requestId": paused.pop(), "responseCode": 500, "body": base64.b64encode(b'{"recorded": false, "error": "could not write .state: test"}').decode()}, tab.sid)
+            b.chrome.call("Fetch.disable", {}, tab.sid)
+        failing = [len(arrived), [abs(later - sooner - want) <= 0.5 for sooner, later, want in zip(arrived, arrived[1:], (1, 4, 16))], tab.evaluate("new Set(posts.slice(-4).map((p) => p.cid)).size"),
+                   tab.evaluate(STORAGE), [ops for ops in unsent(tab, name).values() if ops]]
+        reframed(tab, lambda: page(name, title="saved"))
+        eq("a 400 or 404 drops its batch and says why; a 500 is retried three times and kept (criterion 26)",
+           lambda: [refused, failing, saving(name, lambda s: "r" in s).get("r")],
+           [{404: ["Not saved: no such page; nothing was saved", [[]]], 400: ["Not saved: " + m.pagedata.OP_SHAPE, [[]]]},
+            [4, [True] * 3, 1, "Not saved: could not write .state: test. Changes are kept in this browser and sent when it is back.", [[[["set", "r", "1"]]]]], "1"])
+    finally:
+        unsave()
+
+def moves_in(b):
+    name = "artifacts/moves.html"
+    unsave()
+    page(name)
+    try:
+        here, there = server.url, "http://localhost:%d" % server.port
+        tab = visit(b, here + "/" + BOARD)
+        project = tab.evaluate("fetch('/_page?page=%s').then((r) => r.json()).then((at) => at.project)" % quote(BOARD))
+        prefix, board = "dk-store:%s:%s:" % (project, name), "design-kit:/" + name
+        plant = lambda tab, items: tab.evaluate("".join("localStorage.setItem(%s, %s); " % (json.dumps(k), json.dumps(v)) for k, v in items) + "1")
+        left = "Object.keys(localStorage).some((k) => k.startsWith(%s) || k === %s)" % (json.dumps(prefix), json.dumps(board))
+        movein = "posts.filter((p) => p.movein).map((p) => p.movein.sort())"
+        plant(tab, [(prefix + "a", "one"), (prefix + "s", "mine"), (board, "of 0.19.3")])
+        tab = visit(b, here + "/" + name, source=LOG)
+        first = [tab.frame().evaluate("[localStorage.a, localStorage.s, localStorage.getItem('design-kit:' + location.pathname)]"), saving(name, lambda s: len(s) == 3), tab.wait("!" + left, 3), (time.sleep(0.5), tab.evaluate(movein))[1]]
+        tab = visit(b, there + "/" + BOARD)
+        plant(tab, [(prefix + "b", "two"), (prefix + "a", "older")])
+        tab = visit(b, there + "/" + name, source=LOG)
+        second = [tab.frame().evaluate("[localStorage.a, localStorage.b]"), saving(name, lambda s: len(s) == 4), tab.wait("!" + left, 3), tab.evaluate(movein), tab.wait("(document.querySelector('#strips [data-kind=kept] p') || {}).textContent", 3)]
+        eq("0.22.0 entries of two origins and a 0.19.3 board key move in once and leave the browser, the server's own keys kept (criterion 5)", [first, second],
+           [[["one", "mine", "of 0.19.3"], {"a": "one", "s": "mine", board: "of 0.19.3"}, True, [[["a", "one"], [board, "of 0.19.3"], ["s", "mine"]]]],
+            [["one", "two"], {"a": "one", "b": "two", "s": "mine", board: "of 0.19.3"}, True, [[["b", "two"]]], "1 older value in this browser was kept on the server's"]])
+    finally:
+        unsave()
 
 def drops(b):
     name = "decks/writes.html"
@@ -2550,7 +2770,7 @@ def guards(b):
     page(GUARDED, body='<script src="https://%s/a.js"></script>' % CDN)
     tab = visit(b, server.url + "/" + GUARDED)
     f = tab.frame()
-    tab.evaluate("window.did = []; window.open = () => { did.push('open'); }; { const real = fetch; window.fetch = (at, init) => { if (init && init.body) did.push(at); return real(at, init); }; } window.presses = 0; document.addEventListener('click', (e) => { if ('consent' in e.target.dataset) presses++; }, true); 1")
+    tab.evaluate("window.did = []; window.open = () => { did.push('open'); }; { const real = fetch; window.fetch = (at, init) => { if (init && init.body && at !== '/_state') did.push(at); return real(at, init); }; } window.presses = 0; document.addEventListener('click', (e) => { if ('consent' in e.target.dataset) presses++; }, true); 1")  # a write of the page is saved by a post that no press makes
     blocked(f, KEPT_HOST)
     tab.wait(ASKS + ".length === 2", 6)
     press(tab, BLOCKED + "[data-key='%s'] button:last-child" % KEPT_HOST, "Enter")
@@ -3412,15 +3632,15 @@ def read_only(b):
         versioned("kept", 2)
         tab = visit(b, url)
         tab.frame().evaluate("localStorage.setItem('k', 'live'); 1")
-        tab.wait("Object.keys(localStorage).some((k) => k.endsWith(':%s:k'))" % name, 3)
+        saving(name, lambda s: s.get("k") == "live")
         tab.evaluate("localStorage.setItem('design-kit:/%s', 'old'); 1" % name)  # a 0.19.3 board key, which only the live page moves in
-        before = entries(tab, name)
+        before = saved(name)
         tab = visit(b, url + "?v=1")
         f = tab.frame()
         read = f.evaluate("localStorage.getItem('k')")
         f.evaluate("localStorage.setItem('k', 'x'); localStorage.setItem('n', 'new'); parent." + POST % "{ dk: 1, t: 'store', items: [['k', 'forged'], ['n', 'forged']] }" + "1")
         time.sleep(2.5)
-        after = entries(tab, name)
+        after = saved(name)
         tab = visit(b, url)
         eq("a version frame reads a copy of the page's storage, and what it writes there is dropped",
            lambda: [read, after == before, tab.frame().evaluate("[localStorage.getItem('k'), localStorage.getItem('n')]")], ["live", True, ["live", None]])
@@ -3474,6 +3694,11 @@ def lan(b):
             tab.evaluate("document.querySelector('%s').focus(); 1" % at)
             tab.key("Alt+n")
         eq("LAN viewer has no composer, Send pick or Allow", lambda: [time.sleep(PACE), tab.evaluate("[%s, document.querySelectorAll('textarea, section, ul, [role=group], [data-consent], [data-host]').length, %s]" % (words, STOPS + ".map(%s)" % STOP))][1], [want, 0, ["a: Gallery", "iframe: "]])
+        unsave()
+        f.evaluate("localStorage.setItem('lan', '1'); 1")
+        refused = "fetch('/_state', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Design-Kit-State': '1' }, body: JSON.stringify({ page: '/%s', ops: [['set', 'lan', '1']], cid: '0'.repeat(16) }) }).then((r) => r.status)" % BOARD
+        eq("a LAN viewer's page stores in that browser as in 0.22.0, and /_state answers it 403 (criterion 7)",
+           lambda: [tab.wait("Object.keys(localStorage).some((k) => k.startsWith('dk-store:') && k.endsWith(':lan'))", 3), (time.sleep(0.3), os.path.exists(os.path.join(ROOT, ".state", m.pagedata.page_id(BOARD) + ".json")))[1], tab.evaluate(refused)], [True, False, 403])
 
 SECRET = "secret typed into the note"
 LEAKS = {}  # how many characters of it a looping page got, by the case
@@ -3951,6 +4176,7 @@ def thumbnails(b):
        lambda: [walked, tab.evaluate(thumbs)], [cards[at[0]:at[1] + 2], [["div", "takes-fast"], ["iframe", ""]]])
 
 LAN = own_address()
+browser_lib.check.NO_NETWORK[:] = [flag + ", EXCLUDE localhost" if "resolver" in flag else flag for flag in browser_lib.check.NO_NETWORK]  # a second origin of this machine's server (moves_in)
 if LAN:
     browser_lib.check.NO_NETWORK[:] = [flag + ", EXCLUDE " + LAN if "resolver" in flag else flag for flag in browser_lib.check.NO_NETWORK] + ["--proxy-bypass-list=" + LAN]  # the browser's only way to it
 def run(b, *parts):
@@ -3965,7 +4191,7 @@ server = Server(ROOT)
 server.start()
 try:
     with browser_lib.browser(2000) as b:
-        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, actions, threads, replies, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, restores, read_only, lan, gallery, filters, cards, thumbnails, worker, far, rekeyed)
+        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, saves, outbox, refusals, moves_in, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, actions, threads, replies, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, restores, read_only, lan, gallery, filters, cards, thumbnails, worker, far, rekeyed)
     browser_lib.check.NO_NETWORK.append("--enable-gpu-benchmarking")  # point()'s
     with browser_lib.browser(600) as b:
         run(b, steals)
