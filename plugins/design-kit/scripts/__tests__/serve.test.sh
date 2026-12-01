@@ -69,7 +69,7 @@ eq("the viewer is handed the rules a pick, a frame and a drawn character go by",
     "decimals": 2, "picked": [1, 99], "scope": "[1-9][0-9]?", "path": "[a-z0-9:/-]{1,200}", "edits": 100, "chars": 500,
     "hidden": r"\p{C}\p{Zl}\p{Zp}\u{115F}-\u{1160}\u{180B}-\u{180F}\u{2800}-\u{2800}\u{3164}-\u{3164}\u{FE00}-\u{FE0F}\u{FFA0}-\u{FFA0}\u{E0100}-\u{E01EF}",
     "sandbox": "allow-scripts allow-forms allow-modals allow-downloads", "gallery": "/_gallery",
-    "note_max": 8192, "reply_chars": 2000, "action_name": "[a-z0-9][a-z0-9-]{0,39}", "action_bytes": 16000, "state_max": 262144})
+    "note_max": 8192, "reply_chars": 2000, "action_name": "[a-z0-9][a-z0-9-]{0,39}", "action_bytes": 16000, "state_max": 262144, "key_max": 256})
 eq("the viewer's headers", [headers.get_all(h) for h in ("Content-Type", "Content-Security-Policy", "Cross-Origin-Opener-Policy", "Cache-Control")], [["text/html; charset=utf-8"], [m.isolate.viewer_policy(host)], ["same-origin"], ["no-store"]])
 again = ask("/" + page, "HEAD")
 eq("HEAD of a page URL answers the viewer's headers", (again[0], again[1]["Content-Length"], again[1]["Content-Security-Policy"], again[2]), (200, str(len(body)), m.isolate.viewer_policy(host), b""))
@@ -1468,6 +1468,30 @@ try:
     eq(c + ": a source declared, allowed and run", (until(lambda: "j" in values()), (m.page_state(root, PAGE), m.gallery_state(root)) == was), (True, True))
     held(c)
 
+    c = "an error from the data folder answers /_data_run 500 with a line, and /_page and GET /_data without data and with the line"
+    case = os.path.join(CASES, "oserror")
+    put("decks/a.html", "<p>a</p>", case)
+    lk = declare("lk", "print(1)", page="decks/a.html", at=case)
+    runner = pd.Runner(case)
+    runners.append(runner)
+    at = serving(case, runner=runner)
+    def tried(fn):
+        try: return fn()
+        except (OSError, http.client.HTTPException) as exc: return "no answer: " + type(exc).__name__
+    eq(c + ": allowed", allow(lk, at)[0], 200)
+    data_at, outside = os.path.join(case, pd.DATA_DIR), os.path.join(CASES, "outside.run")
+    os.mkdir(data_at, 0o700)
+    os.symlink(outside, os.path.join(data_at, "%s.lk.run" % pd.page_id("decks/a.html")))
+    ran = tried(lambda: send({"page": "decks/a.html", "cid": cid()}, at=at))
+    eq(c + ": a symlinked .run file", (ran[0], bool(answer(ran[1]).get("error")), os.path.lexists(outside)) if isinstance(ran, tuple) else ran, (500, True, False))
+    stored = os.path.join(data_at, pd.page_id("decks/a.html") + ".json")
+    with open(stored, "w") as fh: fh.write("{nope")
+    os.mkdir(stored + ".bad")
+    seen = [tried(lambda: about("page=decks/a.html", at)), tried(lambda: read(at=at))]
+    eq(c + ": a values file that cannot be moved aside", [(s[0], answer(s[2]).get("data"), bool(answer(s[2]).get("data_error"))) if isinstance(s, tuple) else s for s in seen], [(200, {}, True)] * 2)
+    stop(at)
+    held(c)
+
     c = "a stopped server leaves no source process running"
     case = os.path.join(CASES, "stop")
     put("decks/a.html", "<p>a</p>", case)
@@ -1803,24 +1827,33 @@ assert got == [200] and os.path.exists(os.path.join(sys.argv[2], ".allow.json"))
 PY
 rm -f "$tmp/.allow.json"
 # a sent Origin is http:// and the Host, letter for letter, on every write route: a page of another local port is another site
-written() { cat "$tmp/decisions.jsonl" "$tmp/notes.jsonl" | wc -l; cat "$tmp/.state"/*.json 2>/dev/null || true; }
+written() { cat "$tmp/decisions.jsonl" "$tmp/notes.jsonl" | wc -l; cat "$tmp/.state"/*.json 2>/dev/null || true; cat "$tmp/.data-ok.json" 2>/dev/null || true; ls -A "$tmp/.data" 2>/dev/null || true; }
 rid="$(curl -s "$base/_notes?page=decks/a.html" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["id"])')" || { echo "FAIL: no note on decks/a.html to reply to"; exit 1; }
-# a passing post of /_data_allow names no source declared here (404 from past every guard); one of /_data_run starts none (200)
-passes() { case "$1" in data_allow) echo 404 ;; *) echo 200 ;; esac; }
+# an allowed source each for /_data_allow to revoke and /_data_run to start, so a refused post that got through would show in .data-ok.json or .data/
+rm -rf "$tmp/.data"
+python3 - "$here/serve.py" "$tmp" <<'PY' || { echo "FAIL: no source declared and allowed on decks/a.html, so the Origin cases of the data routes prove nothing"; exit 1; }
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("dkserve", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+for name, every in (("origin", None), ("run", 60)):
+    src = m.pagedata.source_add(sys.argv[2], m.pagedata.source_of("decks/a.html", name, ["printf", "1"], sys.argv[2], every=every))
+    m.pagedata.approve(sys.argv[2], "decks/a.html", name, m.pagedata.digest(src))
+PY
 for r in decision note note_reply action state data_allow data_run allow; do
   case "$r" in decision) h='X-Design-Kit-Decision: 1' b="$(with_cid '{"board":"a.html","picked":7}')" ;; note) h='X-Design-Kit-Note: 1' b="$(with_cid '{"page":"decks/a.html","text":"origin"}')" ;; allow) h="$A" b="$yes" ;;
     note_reply) h='X-Design-Kit-Note: 1' b="$(with_cid '{"page":"decks/a.html","parent":"'"$rid"'","text":"origin"}')" ;;
     action) h='X-Design-Kit-Action: 1' b="$(with_cid '{"page":"decks/a.html","name":"origin","payload":{}}')" ;;
     state) h='X-Design-Kit-State: 1' b="$(with_cid '{"page":"decks/a.html","ops":[["set","origin","1"]]}')" ;;
-    data_allow) h='X-Design-Kit-Data: 1' b="$(with_cid '{"page":"decks/a.html","name":"nope","revoke":true}')" ;;
-    data_run) h='X-Design-Kit-Data: 1' b="$(with_cid '{"page":"decks/a.html"}')" ;; esac
+    data_allow) h='X-Design-Kit-Data: 1' b="$(with_cid '{"page":"decks/a.html","name":"origin","revoke":true}')" ;;
+    data_run) h='X-Design-Kit-Data: 1' b="$(with_cid '{"page":"decks/a.html","name":"run","interval":true}')" ;; esac
   n="$(written)"
   for o in "http://127.0.0.1:1" "http://localhost:$port" "https://127.0.0.1:$port" "$base/" "http://127.0.0.1" null; do
     same "a sent Origin must equal http:// and the Host: /_$r from $o" "$(code -X POST -H "$h" -H "Origin: $o" --data "$b" "$base/_$r")" 403
   done
   same "an empty Origin was sent: /_$r" "$(code -X POST -H "$h" -H 'Origin;' --data "$b" "$base/_$r")" 403
   [ "$(written)" = "$n" ] && [ ! -e "$tmp/.allow.json" ] || say "a refused Origin writes nothing: /_$r"
-  same "the server's own Origin passes: /_$r" "$(code -X POST -H "$h" -H "Origin: http://localhost:$port" --data "$b" "http://localhost:$port/_$r")" "$(passes "$r")"
+  same "the server's own Origin passes: /_$r" "$(code -X POST -H "$h" -H "Origin: http://localhost:$port" --data "$b" "http://localhost:$port/_$r")" 200
+  # the run that post started has stored its value before the next route's count is taken
+  [ "$r" != data_run ] || for _ in $(seq 50); do compgen -G "$tmp/.data/*.json" >/dev/null && break; sleep 0.1; done
 done
 # and on the routes that read them back
 for r in "_notes?page=decks/a.html" "_checks?page=decks/a.html" "_page?page=decks/a.html" "_data?page=decks/a.html"; do
@@ -1837,14 +1870,15 @@ for r in decision note note_reply action state data_allow data_run allow; do
     note_reply) h='X-Design-Kit-Note: 1' b="$(with_cid '{"page":"decks/a.html","parent":"'"$rid"'","text":"origin"}')" ;;
     action) h='X-Design-Kit-Action: 1' b="$(with_cid '{"page":"decks/a.html","name":"origin","payload":{}}')" ;;
     state) h='X-Design-Kit-State: 1' b="$(with_cid '{"page":"decks/a.html","ops":[["set","origin","1"]]}')" ;;
-    data_allow) h='X-Design-Kit-Data: 1' b="$(with_cid '{"page":"decks/a.html","name":"nope","revoke":true}')" ;;
-    data_run) h='X-Design-Kit-Data: 1' b="$(with_cid '{"page":"decks/a.html"}')" ;; esac
+    data_allow) h='X-Design-Kit-Data: 1' b="$(with_cid '{"page":"decks/a.html","name":"origin","revoke":true}')" ;;
+    data_run) h='X-Design-Kit-Data: 1' b="$(with_cid '{"page":"decks/a.html","name":"run","interval":true}')" ;; esac
   rm -f "$tmp/.allow.json"; n="$(written)"
   same "a post naming another project is 409: /_$r" "$(code -X POST -H "$h" --data "${b%\}},\"project\":\"000000000000\"}" "$base/_$r") $(answer)" "409 {\"recorded\":false,\"error\":\"thisaddressservesanotherprojectnow;nothingwasrecorded\"}"
   [ "$(written)" = "$n" ] && [ ! -e "$tmp/.allow.json" ] || say "a post naming another project writes nothing: /_$r"
-  same "a post naming this project passes: /_$r" "$(code -X POST -H "$h" --data "${b%\}},\"project\":\"$mine\"}" "$base/_$r")" "$(passes "$r")"
+  same "a post naming this project passes: /_$r" "$(code -X POST -H "$h" --data "${b%\}},\"project\":\"$mine\"}" "$base/_$r")" 200
 done
 [ -z "$bad" ] || exit 1
+rm -rf "$tmp/.data" "$tmp/.data.json" "$tmp/.data-ok.json" "$tmp/.data.lock"
 rm -rf "$tmp.out" "$tmp/motion" "$tmp/decks/folder.html" "$tmp/decks/out.html" "$tmp/decks/linked.html" "$tmp/decks/turn.html" "$tmp/shots/m.js"
 # an artifact's versions: /_versions.json lists them with no path, ?v=N views one, its content URL serves that version alone, here and to a LAN peer with the key; reading them writes nothing
 python3 - "$here/serve.py" "$tmp/.versions-case" <<'PY' || exit 1

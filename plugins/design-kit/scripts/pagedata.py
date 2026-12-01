@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """pagedata.py — what a page saves, for serve.py and dk.sh: its saved state in <docroot>/.state/<id>.json (one file a page, written whole under .state.lock by one rename, 0600 in a 0700 folder, a batch's cid applied once, 256 KB of UTF-16 units a page and 16 MiB in all); a page's live-data sources in <docroot>/.data.json (declared by dk alone, argv with no shell, each named by a digest of its canonical JSON) and your approvals of them in .data-ok.json, under .data.lock; and the runner, which runs an approved source's argv with no shell in a process group of its own, killed at its timeout, when its approval goes and at stop, its strict JSON value or its error stored in .data/<id>.json beside the last good value. No work at import; serve.py hands it isolate and locked as it loads it.
-Misses: a host without fcntl writes unlocked; a symlink swapped in between the check and the rename; a state file edited by hand is read as it stands, its page field checked; what the files an argument names hold, which no digest covers; a command that calls setsid escapes its group's kill, and a process killed outright (SIGKILL) leaves its runs going.
+Misses: a host without fcntl writes unlocked; a symlink swapped in between the check and the rename; a state file edited by hand is read as it stands, its page field checked; what the files an argument names hold, which no digest covers; a command that calls setsid escapes its group's kill, and a process killed outright (SIGKILL), or a dk data run killed by its caller, leaves its runs going.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/pagedata.py
 """
 import calendar
 import contextlib
 import hashlib
 import json
+import math
 import os
 import re
 import signal
@@ -28,7 +29,7 @@ STATE_TOTAL = 16 * 1024 * 1024  # .state/: the sum of its files' sizes, after a 
 KEPT_CIDS = 20
 STAMP = "%Y-%m-%dT%H:%M:%SZ"
 STATE_FULL = "the preview's state folder is full"
-OP_SHAPE = 'each op is ["set", key, value], ["del", key] or ["clear"], a key a string of at most 256 characters and a value a string'
+OP_SHAPE = 'each op is ["set", key, value], ["del", key] or ["clear"], a key a string of at most %d characters and a value a string' % KEY_UNITS
 
 
 class Refused(Exception):
@@ -51,6 +52,14 @@ def units(text):
 
 def state_bytes(items):
     return sum(units(k) + units(v) for k, v in items.items())
+
+
+def _sized(n):
+    """n as a cap's message says it: in MiB or KB when whole, else in bytes."""
+    for unit, size in (("MiB", 1 << 20), ("KB", 1 << 10)):
+        if n >= size and not n % size:
+            return "%d %s" % (n // size, unit)
+    return "%d bytes" % n
 
 
 def _key(k):
@@ -76,7 +85,7 @@ def ops_of(body):
             ok = isinstance(op, list) and (op == ["clear"] or len(op) == 2 and op[0] == "del" and _key(op[1])
                                            or len(op) == 3 and op[0] == "set" and _key(op[1]) and isinstance(op[2], str))
         if not ok:
-            raise Refused(400, OP_SHAPE if given[0] == "ops" else "each movein entry is [key, value], a key of at most 256 characters and a value a string")
+            raise Refused(400, OP_SHAPE if given[0] == "ops" else "each movein entry is [key, value], a key of at most %d characters and a value a string" % KEY_UNITS)
     return rows, given[0] == "movein"
 
 
@@ -166,7 +175,7 @@ def state_apply(root, page, ops, cid, movein=False):
                 items.clear()
         size = state_bytes(items)
         if size > PAGE_UNITS:
-            raise Refused(507, "this page's saved state would pass 256 KB; nothing was saved", state_bytes(held["items"]))
+            raise Refused(507, "this page's saved state would pass %s; nothing was saved" % _sized(PAGE_UNITS), state_bytes(held["items"]))
         state = {"page": page, "updated": time.strftime(STAMP, time.gmtime()), "items": items, "cids": (held["cids"] + [cid])[-KEPT_CIDS:], "bad": held["bad"]}
         _write(path, state)
         return state, size, kept
@@ -311,7 +320,9 @@ def _approved(root, page):
 
 
 def approved(root, page):
-    """{name: True or False} for each source of page: True only while its approval names its current digest."""
+    """{name: True or False} for each source of page: True only while its approval names its current digest; a page with no source is read without making .data.lock."""
+    if not sources(root, page):
+        return {}
     with locked(os.path.join(root, DATA_LOCK)):
         return _approved(root, page)
 
@@ -320,11 +331,18 @@ def _write_json(root, name, obj):
     isolate.replace_file(os.path.join(root, name), json.dumps(obj, indent=1, ensure_ascii=False).encode("utf-8"))
 
 
-def _drop_approval(root, page, name):
-    held = _approvals(root)
-    if name in held.get(page, {}):
-        del held[page][name]
-        _write_json(root, APPROVALS, {"approved": {p: n for p, n in held.items() if n}})
+def _dropping(root, page, name):
+    """Reads page's approvals and stored values, so a store that is refused stops a caller before it writes; returns what drops name's approval and value."""
+    held, path = _approvals(root), _data_path(root, page, False)
+    values = _values(path, page) if path else {}
+    def drop():
+        if name in held.get(page, {}):
+            del held[page][name]
+            _write_json(root, APPROVALS, {"approved": {p: n for p, n in held.items() if n}})
+        if name in values:
+            del values[name]
+            isolate.replace_file(path, json.dumps({"page": page, "data": values}, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8"))
+    return drop
 
 
 def source_add(root, src):
@@ -335,9 +353,9 @@ def source_add(root, src):
             raise Refused(409, "a page has at most %d sources; remove one first" % PAGE_SOURCES)
         if len(held) >= ALL_SOURCES:
             raise Refused(409, "the preview holds at most %d sources; remove one first" % ALL_SOURCES)
+        drop = _dropping(root, src["page"], src["name"])
         _write_json(root, SOURCES, {"sources": sorted(held + [src], key=lambda s: (s["page"], s["name"]))})
-        _drop_approval(root, src["page"], src["name"])
-        _drop_value(root, src["page"], src["name"])
+        drop()
     return src
 
 
@@ -348,16 +366,16 @@ def source_remove(root, page, name):
         left = [s for s in held if (s["page"], s["name"]) != (page, name)]
         if len(left) == len(held):
             return False
+        drop = _dropping(root, page, name)
         _write_json(root, SOURCES, {"sources": left})
-        _drop_approval(root, page, name)
-        _drop_value(root, page, name)
+        drop()
     return True
 
 
 def approve(root, page, name, given, allow=True):
     """Records (allow) or removes the approval of page's source name under .data.lock: Refused(404) for no such source, Refused(409, CHANGED) when given is not its current digest; approvals of sources that are gone are dropped."""
     with locked(os.path.join(root, DATA_LOCK)):
-        found = {(s["page"], s["name"]): s for s in sources(root)}
+        found = {(s["page"], s["name"]): s for s in _sources(root)}
         src = found.get((page, name))
         if src is None:
             raise Refused(404, "no such source on this page; nothing was recorded")
@@ -389,7 +407,7 @@ def _values(path, page):
             raise Refused(500, "%s is not a file; nothing was written" % path)
         raw = fh.read()
     try:
-        kept = json.loads(raw.decode("utf-8"))
+        kept = json.loads(raw.decode("utf-8"), parse_constant=_constant, parse_float=_finite)
         if not isinstance(kept, dict):
             raise ValueError("not an object")
     except (ValueError, RecursionError):
@@ -400,18 +418,12 @@ def _values(path, page):
 
 
 def data_read(root, page):
-    """{name: {value?, at, error?, exit?, stderr?}} of page's stored values, under .data.lock."""
+    """{name: {value?, at, error?, exit?, stderr?}} of page's stored values, under .data.lock; in a docroot with no .data, read without making .data.lock."""
+    if _folder(root, False, DATA_DIR) is None:
+        return {}
     with locked(os.path.join(root, DATA_LOCK)):
         path = _data_path(root, page, False)
         return _values(path, page) if path else {}
-
-
-def _drop_value(root, page, name):
-    path = _data_path(root, page, False)
-    held = _values(path, page) if path else {}
-    if name in held:
-        del held[name]
-        isolate.replace_file(path, json.dumps({"page": page, "data": held}, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
 
 RUN_AT_ONCE = 4
@@ -426,6 +438,13 @@ def _constant(name):
     raise ValueError("%s is not JSON" % name)
 
 
+def _finite(text):
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError("%s is past a float" % text)
+    return value
+
+
 def _depth(value):
     """How deep value nests, as lists and objects inside each other."""
     most, todo = 0, [(value, 1)]
@@ -438,18 +457,19 @@ def _depth(value):
 
 
 def strict(raw):
-    """The value of raw, UTF-8 bytes of strict JSON nesting at most DEPTH deep; ValueError otherwise (NaN and Infinity included)."""
+    """The value of raw, UTF-8 bytes of strict JSON nesting at most DEPTH deep, its numbers finite and its strings whole UTF-8; ValueError otherwise (NaN, Infinity, 1e400 and a lone surrogate's escape included)."""
     try:
-        value = json.loads(raw.decode("utf-8"), parse_constant=_constant)
+        value = json.loads(raw.decode("utf-8"), parse_constant=_constant, parse_float=_finite)
     except (UnicodeDecodeError, RecursionError) as exc:
         raise ValueError(str(exc))
     if _depth(value) > DEPTH:
         raise ValueError("nested past %d" % DEPTH)
+    _size(value)  # raises for a lone surrogate, which UTF-8 cannot write
     return value
 
 
 def _size(value):
-    return len(json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode("utf-8", "surrogatepass"))
+    return len(json.dumps(value, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8"))
 
 
 def _epoch(text):
@@ -520,32 +540,31 @@ class Runner:
         ok, values, now = approved(self.root, page), data_read(self.root, page), time.time()
         started, skipped = [], []
         for src in srcs:
+            key = (page, src["name"])
             last = _epoch(values.get(src["name"], {}).get("at"))
             ago = None if last is None else now - last
             every = max(src["every"], self.least) if src["every"] else None
-            with self.lock:
-                running = (page, src["name"]) in self.live
-            if not ok.get(src["name"]):
-                why = "not allowed"
-            elif running or self._busy_elsewhere(page, src["name"]):
-                why = "running"
-            elif interval and every is None:
-                why = "no interval"
-            elif interval and ago is not None and ago < every - min(5, every / 2):
-                why = "fresh"
-            elif ago is not None and ago < self.gap:
-                why = "too soon (%d s)" % int(ago)
-            else:
-                why = None
+            with self.lock:  # checked and reserved in one hold: two starts at once run a source once
+                if not ok.get(src["name"]):
+                    why = "not allowed"
+                elif key in self.live or self._busy_elsewhere(*key):
+                    why = "running"
+                elif interval and every is None:
+                    why = "no interval"
+                elif interval and ago is not None and ago < every - min(5, every / 2):
+                    why = "fresh"
+                elif ago is not None and ago < self.gap:
+                    why = "too soon (%d s)" % int(ago)
+                else:
+                    why = None
+                    entry = {"proc": None, "cancel": threading.Event()}
+                    entry["thread"] = threading.Thread(target=self._run, args=(src, entry), daemon=True)
+                    self.live[key] = entry
+                    entry["thread"].start()
             if why:
                 skipped.append({"name": src["name"], "why": why})
-                continue
-            entry = {"proc": None, "cancel": threading.Event()}
-            with self.lock:
-                self.live[(page, src["name"])] = entry
-            entry["thread"] = threading.Thread(target=self._run, args=(src, entry), daemon=True)
-            entry["thread"].start()
-            started.append(src["name"])
+            else:
+                started.append(src["name"])
         answer = {"started": started, "skipped": skipped}
         with self.lock:
             self.answers[page] = (self.answers.get(page, []) + [(cid, answer)])[-RUN_CIDS:]
@@ -566,16 +585,19 @@ class Runner:
             outcome = {"name": src["name"], "ok": False, "at": time.strftime(STAMP, time.gmtime()), "error": str(getattr(exc, "line", None) or exc)}
         finally:
             with self.lock:
-                self.live.pop(key, None)
+                if self.live.get(key) is entry:
+                    del self.live[key]
                 self.outcomes[key] = outcome or {"name": src["name"], "ok": False, "at": time.strftime(STAMP, time.gmtime()), "error": "stopped"}
 
     def _exec(self, src, entry):
         """(value, None, None, "") or (None, error, exit, stderr tail) of one run; None when it was stopped or its approval went (nothing stored)."""
         try:
             proc = subprocess.Popen(src["argv"], cwd=src["cwd"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, close_fds=True)
-        except FileNotFoundError:
-            return None, "command not found: %s" % src["argv"][0], None, ""
         except OSError as exc:
+            if not os.path.isdir(src["cwd"]):
+                return None, "folder not found: %s" % src["cwd"], None, ""
+            if isinstance(exc, FileNotFoundError):
+                return None, "command not found: %s" % src["argv"][0], None, ""
             return None, "could not start: %s" % (exc.strerror or exc), None, ""
         entry["proc"] = proc
         out, err, over = bytearray(), bytearray(), threading.Event()
@@ -594,27 +616,29 @@ class Runner:
         for r in readers:
             r.start()
         deadline, looked, why = time.monotonic() + src["timeout"], time.monotonic(), None
-        while proc.poll() is None:
-            now = time.monotonic()
-            if now > deadline:
-                why = "timed out after %d s" % src["timeout"]
-                break
-            if now - looked >= WATCH_S:
-                looked = now
-                if not self._current(src):
-                    entry["cancel"].set()
-            if entry["cancel"].is_set() or self.stopping.is_set():
-                break
-            time.sleep(0.05)
-        _kill(proc)  # its group too: no child stays after its leader
-        proc.wait()
+        try:
+            while proc.poll() is None:
+                now = time.monotonic()
+                if now > deadline:
+                    why = "timed out after %d s" % src["timeout"]
+                    break
+                if now - looked >= WATCH_S:
+                    looked = now
+                    if not self._current(src):
+                        entry["cancel"].set()
+                if entry["cancel"].is_set() or self.stopping.is_set():
+                    break
+                time.sleep(0.05)
+        finally:
+            _kill(proc)  # its group too: no child stays after its leader
+            proc.wait()
         for r in readers:
             r.join(2)
         if entry["cancel"].is_set() or self.stopping.is_set():
             return None
         tail = err.decode("utf-8", "replace")[-TAIL:]
         if over.is_set():
-            return None, "output over 1 MiB", None, tail
+            return None, "output over %s" % _sized(OUT_MAX), None, tail
         if why:
             return None, why, None, tail
         if proc.returncode != 0:
@@ -634,15 +658,15 @@ class Runner:
             held = _values(path, page)
             if error is None:
                 others = sum(_size(e["value"]) for n, e in held.items() if n != name and "value" in e)
-                error = "output over 1 MiB" if _size(value) > OUT_MAX else "this page's data is over 2 MiB" if others + _size(value) > PAGE_DATA else None
+                error = "output over %s" % _sized(OUT_MAX) if _size(value) > OUT_MAX else "this page's data is over %s" % _sized(PAGE_DATA) if others + _size(value) > PAGE_DATA else None
             last = {"value": held[name]["value"]} if "value" in held.get(name, {}) else {}
             entry = {"value": value, "at": at} if error is None else dict(last, at=at, error=error, exit=code, stderr=tail)
             folder = os.path.dirname(path)
             elsewhere = sum(e.stat(follow_symlinks=False).st_size for e in os.scandir(folder) if e.is_file(follow_symlinks=False) and e.path != path)
-            data = json.dumps({"page": page, "data": dict(held, **{name: entry})}, ensure_ascii=False, separators=(",", ":")).encode("utf-8", "surrogatepass")
+            data = json.dumps({"page": page, "data": dict(held, **{name: entry})}, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
             if elsewhere + len(data) > DATA_TOTAL:
                 entry = dict(last, at=at, error="the data folder is full", exit=code, stderr=tail)
-                data = json.dumps({"page": page, "data": dict(held, **{name: entry})}, ensure_ascii=False, separators=(",", ":")).encode("utf-8", "surrogatepass")
+                data = json.dumps({"page": page, "data": dict(held, **{name: entry})}, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
             isolate.replace_file(path, data)
         return dict({"name": name, "ok": "error" not in entry, "at": at}, **({"error": entry["error"]} if "error" in entry else {}))
 
@@ -665,8 +689,8 @@ class Runner:
         with self.lock:
             return [self.outcomes.get((page, n)) for n in names]
 
-    def stop_all(self):
-        """At the server's stop: every waiting run dropped and every running command killed with its group."""
+    def stop_all(self, wait=2.0):
+        """At the server's stop: every waiting run dropped and every running command killed with its group, their threads waited for up to wait s in all (a run still inside Popen kills its own)."""
         self.stopping.set()
         with self.lock:
             entries = list(self.live.values())
@@ -674,3 +698,6 @@ class Runner:
             entry["cancel"].set()
             if entry["proc"]:
                 _kill(entry["proc"])
+        end = time.monotonic() + wait
+        for entry in entries:
+            entry["thread"].join(max(0, end - time.monotonic()))

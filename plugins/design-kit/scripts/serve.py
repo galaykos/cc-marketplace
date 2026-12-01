@@ -147,7 +147,7 @@ ACTION_BYTES = 16000  # the most the viewer takes, measured as json.dumps here w
 ACTION_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 # What viewer.js goes by, in its document's data-rules; hidden: the inside of a JavaScript character class.
 RULES = json.dumps(dict(picks.LIMITS, hidden="".join([r"\p{%s}" % c for c in HIDDEN] + [r"\u{%X}-\u{%X}" % r for r in BLANKS]), sandbox=isolate.SANDBOX, gallery=GALLERY,
-                        note_max=NOTE_MAX, reply_chars=REPLY_CHARS, action_name=ACTION_NAME.pattern, action_bytes=ACTION_BYTES, state_max=pagedata.PAGE_UNITS))
+                        note_max=NOTE_MAX, reply_chars=REPLY_CHARS, action_name=ACTION_NAME.pattern, action_bytes=ACTION_BYTES, state_max=pagedata.PAGE_UNITS, key_max=pagedata.KEY_UNITS))
 NOTES_EVENT = b"event: notes\ndata: notes\n\n"  # a page stream's nudge: a row filed under the page landed; never a row's words
 DATA_EVENT = b"event: data\ndata: data\n\n"  # a page stream's nudge: a run stored a value or an error, or the page's sources or approvals changed; never a value
 ALLOW_MAX = 8 * 1024
@@ -255,6 +255,16 @@ def _clean(value):
 def page_name(value):
     """A page path in its docroot-relative form, uncut: decks/a.html for /decks/a.html?x."""
     return "/".join(_parts(split_target(value)[0])) if isinstance(value, str) else ""
+
+
+def page_arg(docroot, given):
+    """A page as dk is given it, a preview URL, a path under docroot or a docroot-relative path, in page_name's form."""
+    if given.startswith(("http://", "https://")):
+        given = urlsplit(given).path
+    head = os.path.join(docroot, "")
+    if given.startswith(head):
+        given = given[len(head):]
+    return page_name(given)
 
 
 def page_of(value):
@@ -727,7 +737,7 @@ def data_watch(root, page):
             at["sig"] = sig
             try:
                 found = pagedata.sources(root, page)
-                at["mine"] = json.dumps([found, pagedata.approved(root, page) if found else {}], sort_keys=True)
+                at["mine"] = json.dumps([found, pagedata.approved(root, page)], sort_keys=True)
             except (pagedata.Refused, OSError):
                 at["mine"] = None
         return stat_of(os.path.join(root, pagedata.DATA_DIR, pagedata.page_id(page) + ".json")), at["mine"]
@@ -1346,11 +1356,12 @@ class Handler(SimpleHTTPRequestHandler):
     def _data_parts(self, page, listed):
         """/_page's and GET /_data's live-data part: each value with its time and error, and for the viewer the first 300 characters of a failed run's stderr; with listed, each declared source with its digest and whether it is allowed (resolution 31)."""
         try:
-            values = pagedata.data_read(self.root, page) if os.path.lexists(os.path.join(self.root, pagedata.DATA_DIR)) else {}  # a read makes no .data.lock
+            values = pagedata.data_read(self.root, page)
             found = pagedata.sources(self.root, page) if listed else []
             ok = pagedata.approved(self.root, page) if found else {}
-        except pagedata.Refused as no:
-            return dict({"data": {}, "data_error": no.line}, **({"sources": []} if listed else {}))
+        except (pagedata.Refused, OSError) as exc:
+            line = exc.line if isinstance(exc, pagedata.Refused) else "could not read %s: %s" % (pagedata.DATA_DIR, exc.strerror or exc)
+            return dict({"data": {}, "data_error": line}, **({"sources": []} if listed else {}))
         data = {n: dict({k: e[k] for k in ("value", "at", "error") if k in e}, **({"stderr": e["stderr"][:300]} if e.get("error") and isinstance(e.get("stderr"), str) else {})) for n, e in values.items()}
         if not listed:
             return {"data": data}
@@ -1386,6 +1397,8 @@ class Handler(SimpleHTTPRequestHandler):
             answer = self.runner.start(page, name, interval, cid)
         except pagedata.Refused as no:
             return self._reject(no.status, no.line)
+        except OSError as exc:
+            return self._reject(HTTPStatus.INTERNAL_SERVER_ERROR, "could not write %s: %s" % (pagedata.DATA_DIR, exc.strerror or exc))
         self._json(answer)
 
     def _decision(self, body, cid):
@@ -1487,7 +1500,7 @@ class Handler(SimpleHTTPRequestHandler):
                 self.state["streams"] -= 1
 
     def _json(self, obj, compact=False):
-        self._bytes((json.dumps(obj, separators=(",", ":")) if compact else json.dumps(obj, indent=1)).encode(), "application/json")
+        self._bytes((json.dumps(obj, separators=(",", ":"), allow_nan=False) if compact else json.dumps(obj, indent=1)).encode(), "application/json")
 
     def _control_document(self, text, policy, status=HTTPStatus.OK):
         """The head of the gallery or of a viewer, and its body to copy."""

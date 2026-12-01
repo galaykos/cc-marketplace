@@ -864,6 +864,10 @@ set +e; dk nosuchverb >/dev/null 2>"$tmp/state.err"; rc=$?; set -e
   || { echo "FAIL: dk nosuchverb should exit 2 listing the verbs from dk serve through dk status (rc=$rc): $(tail -n 1 "$tmp/state.err")"; exit 1; }
 echo "ok: dk --help and an unknown verb list dk state"
 rm -r .cc-artifacts/design-kit/.state
+set +e; out="$(dk state "$rel" --clear 2>"$tmp/state.err")"; rc=$?; set -e
+[ "$rc" = 3 ] && [ -z "$out" ] && grep -qF "$rel has no saved state; there was nothing to clear" "$tmp/state.err" && [ ! -e .cc-artifacts/design-kit/.state ] \
+  || { echo "FAIL: dk state --clear of a page with no saved state should exit 3 saying there was nothing to clear (rc=$rc): $out $(cat "$tmp/state.err")"; exit 1; }
+echo "ok: dk state --clear of a page with no saved state exits 3 and says so"
 
 # dk data: declare, list, remove, run and show a page's live data, each line escaped JSON data
 unset DESIGN_KIT_DATA_FLOOR_S   # the floor checks below assume the default 60 s
@@ -969,9 +973,15 @@ set +e; out="$(dd run "$rel" ok)"; rc=$?; set -e
 set +e; out="$(dd run "$rel" two 2>"$tmp/data.err")"; rc=$?; set -e
 [ "$rc" = 3 ] && [ -z "$out" ] && grep -qF "two is not allowed in the viewer yet" "$tmp/data.err" \
   || { echo "FAIL: dk data run of a source not allowed should exit 3 saying so (rc=$rc): $out $(cat "$tmp/data.err")"; exit 1; }
+for page in "$other" decks/none.html; do
+  case "$page" in decks/none.html) said="no source is declared on $page" ;; *) said="no source of $page is allowed in the viewer yet" ;; esac
+  set +e; out="$(dd run "$page" 2>"$tmp/data.err")"; rc=$?; set -e
+  [ "$rc" = 3 ] && [ -z "$out" ] && grep -qxF "dk data: $said" "$tmp/data.err" \
+    || { echo "FAIL: dk data run $page with no name should exit 3 saying $said (rc=$rc): $out $(cat "$tmp/data.err")"; exit 1; }
+done
 set +e; out="$(dd run "$rel" fail)"; rc=$?; set -e
 [ "$rc" = 1 ] && outcome_is "$out" '{"name": "fail", "ok": false, "error": "exited 4"}' || { echo "FAIL: dk data run of a failing source should exit 1 printing its error (rc=$rc): $out"; exit 1; }
-echo "ok: dk data run runs the page's allowed sources, prints each outcome, and refuses one not allowed with exit 3"
+echo "ok: dk data run runs the page's allowed sources, prints each outcome, and refuses one not allowed, or a page with none allowed or none declared, with exit 3"
 set +e; out="$(dd show "$rel")"; rc=$?; dd show decks/none.html >/dev/null 2>&1; rc2=$?; set -e
 [ "$rc" = 0 ] && [ "$rc2" = 3 ] && python3 -I -c 'import json, sys, unicodedata
 out = sys.argv[1]; lines = out.splitlines(); rows = [json.loads(l) for l in lines]
@@ -1048,13 +1058,14 @@ for f in .data.json .data-ok.json; do
   mv ".cc-artifacts/design-kit/$f" "$tmp/data.kept"; ln -s "$tmp/outside.json" ".cc-artifacts/design-kit/$f"
   for verb in add rm; do
     case "$verb" in add) dargs=(add "$rel" late -- true) ;; rm) dargs=(rm "$rel" fail) ;; esac
+    before="$(cksum < .cc-artifacts/design-kit/.data.json)"
     set +e; dd "${dargs[@]}" >/dev/null 2>"$tmp/data.err"; rc=$?; set -e
-    [ "$rc" = 1 ] && grep -q symlink "$tmp/data.err" && [ "$(cat "$tmp/outside.json")" = outside ] \
-      || { echo "FAIL: dk data $verb should refuse a symlinked $f with a line and write nothing outside (rc=$rc): $(cat "$tmp/data.err"; cat "$tmp/outside.json")"; exit 1; }
+    [ "$rc" = 1 ] && grep -q symlink "$tmp/data.err" && [ "$(cat "$tmp/outside.json")" = outside ] && [ "$(cksum < .cc-artifacts/design-kit/.data.json)" = "$before" ] \
+      || { echo "FAIL: dk data $verb should refuse a symlinked $f with a line, write nothing outside and leave .data.json as it was (rc=$rc): $(cat "$tmp/data.err"; cat "$tmp/outside.json")"; exit 1; }
   done
   rm ".cc-artifacts/design-kit/$f"; mv "$tmp/data.kept" ".cc-artifacts/design-kit/$f"
 done
-echo "ok: dk data refuses a symlinked .data.json or .data-ok.json with a line, writing nothing outside"
+echo "ok: dk data refuses a symlinked .data.json or .data-ok.json with a line, writing nothing outside and leaving .data.json as it was"
 help="$(dk --help)"
 case "$help" in *"dk data add PAGE NAME [--every S] [--timeout S] -- CMD [ARG...]"*) ;; *) echo "FAIL: dk --help does not list dk data"; exit 1 ;; esac
 [ "$(printf '%s\n' "$help" | tail -n 1)" = "$(awk '/^# Why, limits, history:/ { print prev; exit } { prev = $0 }' "$here/dk.sh")" ] \

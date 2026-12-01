@@ -748,19 +748,12 @@ PY
     top="$(git -C "$DK" rev-parse --show-toplevel 2>/dev/null || pwd -P)"
     data_py() { python3 -I - "$DK" "$here/serve.py" "$top" "$@" <<'PY'
 import importlib.util, os, sys
-from urllib.parse import urlsplit
 dk, serve, top, *args = sys.argv[1:]
 spec = importlib.util.spec_from_file_location("dkserve", serve); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 pd, root = m.pagedata, os.path.abspath(dk)
 USAGE = "usage: dk data add PAGE NAME [--every S] [--timeout S] -- CMD [ARG...] | list [PAGE] | rm PAGE NAME | run PAGE [NAME] | show PAGE"
 def die(msg, rc):
     print("dk data: " + msg, file=sys.stderr); sys.exit(rc)
-def page_of(given):
-    """A page as the server files its data: from a preview URL, a path under $DK, or a docroot-relative path."""
-    if given.startswith(("http://", "https://")): given = urlsplit(given).path
-    head = os.path.join(dk, "")
-    if given.startswith(head): given = given[len(head):]
-    return m.page_name(given)
 def seconds(flag, text):
     try: return int(text)
     except ValueError: die("%s takes whole seconds" % flag, 2)
@@ -769,7 +762,7 @@ try:
     if verb == "add":
         if "--" not in rest or rest.index("--") < 2: die(USAGE, 2)
         at = rest.index("--"); head, argv = rest[:at], rest[at + 1:]
-        page, name, opts, every, timeout = page_of(head[0]), head[1], head[2:], None, pd.TIMEOUT_DEFAULT
+        page, name, opts, every, timeout = m.page_arg(dk, head[0]), head[1], head[2:], None, pd.TIMEOUT_DEFAULT
         while opts:
             if opts[0] not in ("--every", "--timeout") or len(opts) < 2: die(USAGE, 2)
             if opts[0] == "--every": every = seconds("--every", opts[1])
@@ -779,21 +772,22 @@ try:
         src = pd.source_add(root, pd.source_of(page, name, argv, top, timeout, every))
         print(m.show(dict(src, digest=pd.digest(src), approved=False))); sys.exit(0)
     if verb == "list" and len(rest) <= 1:
-        found = pd.sources(root, page_of(rest[0]) if rest else None, strict=True)
-        if not found: die("no source is declared" + (" on " + m.escape(page_of(rest[0])) if rest else ""), 3)
+        found = pd.sources(root, m.page_arg(dk, rest[0]) if rest else None, strict=True)
+        if not found: die("no source is declared" + (" on " + m.escape(m.page_arg(dk, rest[0])) if rest else ""), 3)
         ok = {p: pd.approved(root, p) for p in sorted({s["page"] for s in found})}
         for s in found: print(m.show(dict(s, approved=ok[s["page"]].get(s["name"], False))))
         sys.exit(0)
     if verb == "rm" and len(rest) == 2:
-        page = page_of(rest[0])
+        page = m.page_arg(dk, rest[0])
         if not pd.source_remove(root, page, rest[1]): die("no source %s on %s" % (m.escape(rest[1]), m.escape(page)), 3)
         print(m.show({"page": page, "name": rest[1], "removed": True})); sys.exit(0)
     if verb == "run" and len(rest) in (1, 2):
-        page, name = page_of(rest[0]), (rest[1] if len(rest) == 2 else None)
+        page, name = m.page_arg(dk, rest[0]), (rest[1] if len(rest) == 2 else None)
         names = [s["name"] for s in pd.sources(root, page, strict=True)]
         if name is not None and name not in names: die("no source %s on %s" % (m.escape(name), m.escape(page)), 3)
+        if not names: die("no source is declared on %s" % m.escape(page), 3)
         ok = pd.approved(root, page)
-        if not any(ok.get(n) for n in ([name] if name else names)): die("%s not allowed in the viewer yet" % (m.escape(name) + " is" if name else "no source of " + m.escape(page) + " is"), 3)
+        if not any(ok.get(n) for n in ([name] if name else names)): die("%s is not allowed in the viewer yet" % m.escape(name) if name else "no source of %s is allowed in the viewer yet" % m.escape(page), 3)
         runner = pd.Runner(root)
         answer = runner.start(page, name)
         outcomes = runner.wait(answer["started"], page)
@@ -801,7 +795,7 @@ try:
         for s in answer["skipped"]: print(m.show({"name": s["name"], "ok": False, "skipped": s["why"]}))
         sys.exit(0 if all(o and o["ok"] for o in outcomes) and not answer["skipped"] else 1)
     if verb == "show" and len(rest) == 1:
-        page = page_of(rest[0])
+        page = m.page_arg(dk, rest[0])
         values = pd.data_read(root, page)
         if not values: die("no data on %s" % m.escape(page), 3)
         for n in sorted(values): print(m.show(dict({"name": n}, **values[n])))
@@ -821,17 +815,10 @@ PY
     # Saved state is page data: printed as escaped JSON, never as prose. Exit 3: nothing to print; 2: bad arguments; 1: a store that cannot be read or written.
     state_py() { python3 -I - "$DK" "$here/serve.py" "$@" <<'PY'
 import importlib.util, os, sys
-from urllib.parse import urlsplit
 dk, serve, *args = sys.argv[1:]
 spec = importlib.util.spec_from_file_location("dkserve", serve); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 def die(msg, rc):
     print("dk state: " + msg, file=sys.stderr); sys.exit(rc)
-def page_of(given):
-    """A page as the server files its state: from a preview URL, a path under $DK, or a docroot-relative path."""
-    if given.startswith(("http://", "https://")): given = urlsplit(given).path
-    head = os.path.join(dk, "")
-    if given.startswith(head): given = given[len(head):]
-    return m.page_name(given)
 root = os.path.abspath(dk)
 try:
     if args == ["--all"]:
@@ -841,10 +828,10 @@ try:
         sys.exit(0)
     if len(args) not in (1, 2) or args[0].startswith("--") or args[1:] not in ([], ["--clear"]):
         die("usage: dk state PAGE [--clear] | --all", 2)
-    page = page_of(args[0])
+    page = m.page_arg(dk, args[0])
     if not page: die("not a page: " + m.escape(args[0]), 2)
     if args[1:] == ["--clear"]:
-        m.pagedata.state_clear(root, page)
+        if m.pagedata.state_clear(root, page) is None: die("%s has no saved state; there was nothing to clear" % m.escape(page), 3)
         print(m.show({"page": page, "cleared": True})); sys.exit(0)
     held = m.pagedata.state_read(root, page)
     if held["bad"]: print("dk state: the saved state of %s did not parse; moved to .bad and read as empty" % m.escape(page), file=sys.stderr)

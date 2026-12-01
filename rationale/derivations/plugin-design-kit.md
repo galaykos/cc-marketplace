@@ -940,6 +940,15 @@ The review showed `POST /_check` let any same-origin script plant findings and a
 - **Approvals looked at again while a command runs** (resolution 54): every `WATCH_S` (0.25 s) during the run, and once more under `.data.lock` before its outcome is stored, so Stop running, `dk data rm` or a replacing `dk data add`, from this process or another, kills the run, which stores nothing, and a waiting run of that source never starts.
 - **Kill times.** Measured once against the module while its runner was built, 2026-12-01: a timeout of 1 s ended its run in 1.0 s, and a revoke killed a 5 s run in 0.2 s, storing nothing. pagedata.test.sh prints no time: it fails when a 1 s timeout's outcome takes 2 s or more, or a revoked, removed, replaced or cancelled run is not stopped within 1 s, and dk.test.sh when `dk data rm` or a replacing add leaves the server's run alive past 2 s.
 
+## plugins/design-kit/scripts/__tests__/pagedata.test.sh
+
+### 0.23.0, 2026-12-01
+
+- **In-process, through serve.py.** It loads pagedata.py as dk.sh does, through serve.py, so `isolate` and `locked` are the server's own; no server and no browser start. Routes, the stream and dk's verbs are serve.test.sh's and dk.test.sh's.
+- **Limits lowered, never exceeded.** `PAGE_SOURCES`, `ALL_SOURCES`, `PAGE_DATA` (64), `DATA_TOTAL` (200), `RUN_AT_ONCE` (1) and `WATCH_S` are set on the module and put back, and `DESIGN_KIT_DATA_FLOOR_S` in-process. Each cap's message is built from its constant, so a lowered cap reads true ("this page's data is over 64 bytes").
+- **Windows widened, not waited on.** Three cases make a race window wide instead of hoping to hit it. Two starts at once: `_busy_elsewhere` is wrapped to run the real check one caller at a time, then sleep 0.3 s. A stop while a command starts: `subprocess.Popen` is wrapped to sleep 0.5 s before the real call. Approvals that cannot be read mid-run: `.data-ok.json` is swapped for a symlink by one rename, so no watch ever sees it missing (a missing one reads as a revoke, which kills the run by another path). Each wrapper calls the real function, so the outcome comes from the code under test.
+- **Teeth, review fix K1, 2026-12-01.** Run against the pagedata.py of 9532ea6, before the fixes, these cases failed: `1e400` stored as `inf`; a lone surrogate's escape poisoned the page's file, so the other source's value went to `.bad`; both starts started; a run whose approvals turned into a symlink was still alive 1 s later; a stop returned with its run still inside Popen; a missing folder read "command not found"; `source_add` and `source_remove` rewrote `.data.json` before a symlinked `.data-ok.json` or `.data` refused them; `approve` answered 404 for a symlinked `.data.json`; a read made `.data.lock`; the lowered page cap said "over 2 MiB". The case "the order of keys" was deleted: `digest` rebuilds its keys in a fixed order, so it could not fail.
+
 ## plugins/design-kit/scripts/isolate.py
 
 ### 0.20.0, 2026-11-24 — tokens, policies, files, hosts

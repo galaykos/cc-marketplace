@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Drives pagedata.py's live-data part in-process, loaded through serve.py as dk.sh loads it: a source's digest, the rules of a declared command (name, argv, cwd, timeout, interval, the floor variable), the caps a page and in all (lowered here), approvals by digest, their revoke and drop, the runner (no shell, its group killed at its timeout, cancelled and stopped, strict JSON, the caps on a value, a page and the folder, one run at a time, 5 s apart, at most 4 at once), unreadable and symlinked stores.
+# Drives pagedata.py's live-data part in-process, loaded through serve.py as dk.sh loads it: a source's digest, the rules of a declared command (name, argv, cwd, timeout, interval, the floor variable), the caps a page and in all (lowered here), approvals by digest, their revoke and drop, the runner (no shell, its group killed at its timeout, cancelled, stopped and when its approvals cannot be read, a stop while a command starts, strict JSON with finite numbers and whole UTF-8, a missing folder, the caps on a value, a page and the folder, one run at a time even when started twice at once, 5 s apart, at most 4 at once), unreadable and symlinked stores refused before anything is written, reads that write nothing.
 # Misses: the routes and the stream (serve.test.sh), the viewer (viewer.test.sh), dk's verbs (dk.test.sh); a command that calls setsid, a server killed with SIGKILL (accepted residuals); Windows, where nothing is locked.
+# Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/pagedata.test.sh
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 export PYTHONDONTWRITEBYTECODE=1
 unset DESIGN_KIT_DATA_FLOOR_S
 python3 -I - "$here/serve.py" "$tmp" <<'PY' || exit 1
-import calendar, contextlib, fcntl, hashlib, importlib.util, json, os, shutil, stat, sys, tempfile, time
+import calendar, contextlib, fcntl, hashlib, importlib.util, json, os, shutil, stat, sys, tempfile, threading, time
 spec = importlib.util.spec_from_file_location("dkserve", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 pd, base = m.pagedata, sys.argv[2]
 failed = []
@@ -55,7 +56,6 @@ wide = pd.source_of(PAGE, "rev", ["printf", "é中"], root)
 eq(c + ": a non-ASCII argument as ensure_ascii writes it", pd.digest(wide), canon(wide))
 for k, v in (("page", "decks/b.html"), ("name", "rev2"), ("argv", ["git", "log", "-2"]), ("cwd", root + "/x"), ("timeout", 31), ("every", 60)):
     eq(c + ": " + k, pd.digest(dict(s, **{k: v})) == pd.digest(s), False)
-eq(c + ": the order of keys", pd.digest(dict(reversed(list(s.items())))), pd.digest(s))
 held(c)
 
 c = "source_add takes a name, argv, timeout and every within their rules and refuses each other with its line"
@@ -150,6 +150,11 @@ before = snap(root)
 eq(c + ": a second removal writes nothing", (pd.source_remove(root, PAGE, "rev"), snap(root)), (False, before))
 held(c)
 
+c = "reading a page's values and approvals in a docroot with no .data and no source writes nothing"
+root = fresh(); before = sorted(os.listdir(root))
+eq(c, (pd.data_read(root, PAGE), pd.approved(root, PAGE), sorted(os.listdir(root))), ({}, {}, before))
+held(c)
+
 c = "a .data.json that does not parse stops dk and reads as no source; a .data-ok.json or .data/ file that does not parse is moved to .bad and read as empty"
 root = fresh(); s = pd.source_of(PAGE, "rev", ["git", "log", "-1"], root, 30, None)
 src, ok = os.path.join(root, pd.SOURCES), os.path.join(root, pd.APPROVALS)
@@ -175,29 +180,30 @@ before = snap(out)
 eq(c + ": .data.json, source_add", linked(refused(pd.source_add, root, s)), (500, True))
 eq(c + ": .data.json, source_remove", linked(refused(pd.source_remove, root, PAGE, "rev")), (500, True))
 eq(c + ": .data.json, dk's strict read", linked(refused(pd.sources, root, strict=True)), (500, True))
-eq(c + ": .data.json, approve reads no source", refused(pd.approve, root, PAGE, "rev", pd.digest(s)), (404, "no such source on this page; nothing was recorded"))
+eq(c + ": .data.json, approve", linked(refused(pd.approve, root, PAGE, "rev", pd.digest(s))), (500, True))
 eq(c + ": .data.json, outside and the link", (snap(out), os.path.islink(src), os.path.lexists(ok)), (before, True, False))
 os.unlink(src); pd.source_add(root, s)
 put(os.path.join(out, "approvals.json"), json.dumps({"approved": {PAGE: {"rev": pd.digest(s)}}}).encode())
 os.symlink(os.path.join(out, "approvals.json"), ok)
-before = snap(out)
+before, kept = snap(out), snap(root)
 for name, fn, args in (("approve", pd.approve, (root, PAGE, "rev", pd.digest(s))), ("source_add", pd.source_add, (root, s)), ("source_remove", pd.source_remove, (root, PAGE, "rev"))):
-    eq(c + ": .data-ok.json, " + name, linked(refused(fn, *args)), (500, True))
+    eq(c + ": .data-ok.json, " + name + ", .data.json as it was", (linked(refused(fn, *args)), snap(root) == kept), ((500, True), True))
 eq(c + ": .data-ok.json, outside and the link", (snap(out), os.path.islink(ok)), (before, True))
 os.unlink(ok); pd.source_add(root, s); pd.approve(root, PAGE, "rev", pd.digest(s))
 far = tempfile.mkdtemp(dir=base)
 store(os.path.join(far, pd.page_id(PAGE) + ".json"), rev=1)
 os.rmdir(os.path.join(root, pd.DATA_DIR)) if os.path.isdir(os.path.join(root, pd.DATA_DIR)) else None
 os.symlink(far, os.path.join(root, pd.DATA_DIR))
-before = snap(far)
+before, kept = snap(far), snap(root)
 eq(c + ": .data, data_read", linked(refused(pd.data_read, root, PAGE)), (500, True))
-eq(c + ": .data, source_remove of a source with a value", linked(refused(pd.source_remove, root, PAGE, "rev")), (500, True))
+for name, fn, args in (("source_add", pd.source_add, (root, s)), ("source_remove", pd.source_remove, (root, PAGE, "rev"))):
+    eq(c + ": .data, " + name + " of a source with a value, .data.json as it was", (linked(refused(fn, *args)), snap(root) == kept), ((500, True), True))
 eq(c + ": .data, outside", snap(far), before)
 held(c)
 
-def add(root, name, code, timeout=30, every=None, argv=None):
-    """Declares [sys.executable, "-c", code] (or argv) on PAGE, run in root, and approves it."""
-    src = pd.source_of(PAGE, name, argv or [sys.executable, "-c", code], root, timeout, every, least=1)
+def add(root, name, code, timeout=30, every=None, argv=None, cwd=None):
+    """Declares [sys.executable, "-c", code] (or argv) on PAGE, run in cwd or root, and approves it."""
+    src = pd.source_of(PAGE, name, argv or [sys.executable, "-c", code], cwd or root, timeout, every, least=1)
     pd.source_add(root, src); pd.approve(root, PAGE, name, pd.digest(src))
     return src
 def plant(root, **values):
@@ -265,13 +271,13 @@ finally:
     os.environ.pop("DK_PROBE", None); done(r, root)
 held(c)
 
-c = "a non-zero exit, a timeout, output over 1 MiB, output that is not strict JSON and a missing command each store an error with the stderr tail beside the last value"
+c = "a non-zero exit, a timeout, output over 1 MiB, output that is not strict JSON and a missing command or folder each store an error with the stderr tail beside the last value"
 root = fresh(); r = pd.Runner(root, least=2)
 nest = lambda n: "[" * n + "]" * n
 NOT_JSON = "output is not strict JSON"
 cases = (("exit", "import sys; sys.stderr.write('boom'); sys.exit(3)", None, ("exited 3", 3, "boom")),
          ("big", "print('1' * (1024 * 1024 + 1))", None, ("output over 1 MiB", None, "")),
-         ("nan", "print('NaN')", None, (NOT_JSON, 0, "")), ("inf", "print('Infinity')", None, (NOT_JSON, 0, "")),
+         ("nan", "print('NaN')", None, (NOT_JSON, 0, "")), ("inf", "print('Infinity')", None, (NOT_JSON, 0, "")), ("huge", "print('1e400')", None, (NOT_JSON, 0, "")),
          ("deep", "print(%r)" % nest(65), None, (NOT_JSON, 0, "")), ("text", "print('not json')", None, (NOT_JSON, 0, "")),
          ("missing", None, ["/nonexistent/cmd"], ("command not found: /nonexistent/cmd", None, "")),
          ("tail", "import sys; sys.stderr.write('a' * 1000 + 'b' * 2000); sys.exit(1)", None, ("exited 1", 1, "b" * 2000)))
@@ -279,17 +285,31 @@ try:
     for name, code, argv, _ in cases:
         add(root, name, code, argv=argv)
     add(root, "slow", "import time; time.sleep(10)", timeout=1); add(root, "deep64", "print(%r)" % nest(64))
-    plant(root, slow=1, deep64=1, **{name: 1 for name, _, _, _ in cases})
+    moved = os.path.join(root, "gone")
+    add(root, "moved", "print(1)", cwd=moved)
+    plant(root, slow=1, deep64=1, moved=1, **{name: 1 for name, _, _, _ in cases})
     t0 = time.time(); r.start(PAGE, "slow"); got = r.wait(["slow"], PAGE, 5)
     eq(c + ": a timeout's outcome within 2 s", (first(got).get("error"), time.time() - t0 < 2), ("timed out after 1 s", True))
-    names = [name for name, _, _, _ in cases] + ["deep64"]
+    names = [name for name, _, _, _ in cases] + ["deep64", "moved"]
     eq(c + ": all started", sorted(r.start(PAGE)["started"]), sorted(names))
     r.wait(names, PAGE, 20)
     stored = pd.data_read(root, PAGE)
-    for name, _, _, (error, code, tail) in cases + (("slow", None, None, ("timed out after 1 s", None, "")),):
+    for name, _, _, (error, code, tail) in cases + (("slow", None, None, ("timed out after 1 s", None, "")), ("moved", None, None, ("folder not found: " + moved, None, ""))):
         e = stored.get(name, {})
         eq(c + ": " + name, (e, ran(e.get("at"))), ({"value": 1, "at": e.get("at"), "error": error, "exit": code, "stderr": tail}, True))
     eq(c + ": 64 nested lists are a value", stored.get("deep64", {}).get("value"), json.loads(nest(64)))
+finally:
+    done(r, root)
+held(c)
+
+c = "a value holding a lone surrogate's escape is not strict JSON, and the page's other values stay"
+root = fresh(); r = pd.Runner(root, least=2)
+try:
+    add(root, "z", "print(5)"); add(root, "x", "print('{\"a\": \"\\\\ud800\"}')")
+    r.start(PAGE, "z"); r.wait(["z"], PAGE, 10)
+    r.start(PAGE, "x"); got = r.wait(["x"], PAGE, 10)
+    stored = pd.data_read(root, PAGE)
+    eq(c, (first(got).get("error"), stored.get("z", {}).get("value"), stored.get("x", {}).get("error"), os.path.lexists(values_at(root) + ".bad")), (NOT_JSON, 5, NOT_JSON, False))
 finally:
     done(r, root)
 held(c)
@@ -325,6 +345,35 @@ finally:
     done(r, root)
 held(c)
 
+c = "a run whose approvals cannot be read while it runs is killed at once and stores nothing"
+root = fresh(); r = pd.Runner(root, least=2)
+try:
+    add(root, "watched", "import time; time.sleep(5); print(1)")
+    r.start(PAGE, "watched"); entry = started(r, "watched")
+    ok = os.path.join(root, pd.APPROVALS); put(ok + ".far", disk(ok)); os.symlink(ok + ".far", ok + ".link"); os.replace(ok + ".link", ok)
+    got = r.wait(["watched"], PAGE, 5)
+    eq(c, (bool(entry) and gone([entry["proc"].pid], 1), "symlink" in str(first(got).get("error")), os.path.lexists(values_at(root))), (True, True, False))
+finally:
+    done(r, root)
+held(c)
+
+c = "a stop waits for a run that is starting its command, which is killed and stores nothing"
+root = fresh(); r = pd.Runner(root, least=2)
+real, made, entering = pd.subprocess.Popen, [], threading.Event()
+def slow_popen(*args, **kw):
+    entering.set(); time.sleep(0.5)
+    p = real(*args, **kw); made.append(p)
+    return p
+try:
+    add(root, "late", "import time; time.sleep(30); print(1)")
+    pd.subprocess.Popen = slow_popen
+    r.start(PAGE, "late"); entry = r.live.get((PAGE, "late"))
+    entering.wait(5); r.stop_all()
+    eq(c, (entry["thread"].is_alive(), [p.poll() is None for p in made], "late" in pd.data_read(root, PAGE)), (False, [False], False))
+finally:
+    pd.subprocess.Popen = real; done(r, root)
+held(c)
+
 c = "a value past the page's 2 MiB or a folder past its total stores its error and keeps the last value, lowered here"
 root = fresh(); r = pd.Runner(root, least=2)
 caps = pd.PAGE_DATA, pd.DATA_TOTAL
@@ -334,7 +383,7 @@ try:
     pd.PAGE_DATA = 64
     r.start(PAGE, "forty"); r.wait(["forty"], PAGE, 10)
     e = pd.data_read(root, PAGE).get("forty", {})
-    eq(c + ": the page's cap", (e.get("value"), e.get("error")), (1, "this page's data is over 2 MiB"))
+    eq(c + ": the page's cap", (e.get("value"), e.get("error")), (1, "this page's data is over 64 bytes"))
     pd.PAGE_DATA, pd.DATA_TOTAL = caps[0], 200
     r.start(PAGE, "wide"); r.wait(["wide"], PAGE, 10)
     e = pd.data_read(root, PAGE).get("wide", {})
@@ -360,6 +409,31 @@ try:
         os.close(fd)
     eq(c + ": a run lock held elsewhere", (answer, os.path.lexists(os.path.join(root, "held.runs")), disk(os.path.join(root, "nap.runs"))),
        ({"started": [], "skipped": [{"name": "held", "why": "running"}]}, False, b"x"))
+finally:
+    done(r, root)
+held(c)
+
+c = "two starts of one source at once: one starts it, the other is skipped as running, and cancel reaches the run"
+root = fresh(); r = pd.Runner(root, least=2)
+busy, one_at_a_time = r._busy_elsewhere, threading.Lock()
+def slow_busy(page, name):
+    with one_at_a_time:
+        mine = busy(page, name)
+    time.sleep(0.3)  # widens the gap between a start's check and its reservation
+    return mine
+try:
+    add(root, "both", "import time; time.sleep(5); print(1)")
+    r._busy_elsewhere = slow_busy
+    answers, gate = [], threading.Barrier(2)
+    def go():
+        gate.wait(); answers.append(r.start(PAGE, "both"))
+    twice = [threading.Thread(target=go) for _ in range(2)]
+    for t in twice: t.start()
+    for t in twice: t.join(5)
+    entry = started(r, "both")
+    t0 = time.time(); r.cancel(PAGE, "both"); got = r.wait(["both"], PAGE, 5)
+    eq(c, (sorted(answers, key=lambda a: a["started"]), bool(entry), first(got).get("error"), time.time() - t0 < 1, "both" in pd.data_read(root, PAGE)),
+       ([{"started": [], "skipped": [{"name": "both", "why": "running"}]}, {"started": ["both"], "skipped": []}], True, "stopped", True, False))
 finally:
     done(r, root)
 held(c)
