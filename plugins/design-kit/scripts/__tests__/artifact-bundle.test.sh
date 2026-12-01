@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; the converter's nested and task lists, reference links and images, setext headings, autolinks, aligned tables, footnotes and front matter render escaped, with the title from front matter, an ATX h1, a setext h1 or the slug; a stray # or | line is a paragraph, not a hang; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a bundle started while a restore has .src/<slug>/ moved aside, or whose slug changes under the lock, waits on that slug's lock and reads its source then; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files, a linked one too, never read through; an index page is named after its folder, and a slug whose ledger names another source warns; a bundle equal to the newest but for its stamps adds none and puts back a missing or stale artifact and ledger entry; a bundle from artifacts/.src/<slug>/ keeps that folder as vN.src/ within DESIGN_KIT_SRC_CAP, links as links, none from elsewhere, a size walk that fails a copy warning; a folder's entry is index.html, else its only .html or .md; a script entry compiled by a stub esbuild (argv, cwd, lookup order, failures, a lowered timeout, SIGTERM, .mdx).
+# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; the converter's nested and task lists, reference links and images, setext headings, autolinks, aligned tables, footnotes and front matter render escaped, with the title from front matter, an ATX h1, a setext h1 or the slug; a stray # or | line is a paragraph, not a hang; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a bundle started while a restore has .src/<slug>/ moved aside, or whose slug changes under the lock, waits on that slug's lock and reads its source then; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files, a linked one too, never read through; an index page is named after its folder, and a slug whose ledger names another source warns; a bundle equal to the newest but for its stamps adds none and puts back a missing or stale artifact and ledger entry; a bundle from artifacts/.src/<slug>/ keeps that folder as vN.src/ within DESIGN_KIT_SRC_CAP, links as links, none from elsewhere, a size walk that fails a copy warning; a folder's entry is index.html, else index.tsx, else index.jsx, else its only .html or .md, else its only .tsx, .jsx, .ts or .js; a script entry compiled by a stub esbuild (argv, cwd, lookup order, failures, a lowered timeout, SIGTERM, .mdx); a compile holds no lock: a restore meanwhile is not busy, and a source that moved twice is refused.
 # NOT PROVEN here: that dk bundle prints the report (dk.test.sh); a real esbuild (check.test.sh, when one is found).
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -463,6 +463,14 @@ args = sys.argv[1:]
 entry = next(a for a in args if not a.startswith("-"))
 opt = lambda name: next(a.split("=", 1)[1] for a in args if a.startswith(name + "="))
 outfile, metafile, mode = opt("--outfile"), opt("--metafile"), os.environ.get("STUB", "")
+if os.environ.get("STUB_SLEEP"):
+    with open(os.environ["STUB_PID"] + ".tmp", "w") as fh:
+        fh.write("%d" % os.getpid())
+    os.replace(os.environ["STUB_PID"] + ".tmp", os.environ["STUB_PID"])
+    time.sleep(float(os.environ["STUB_SLEEP"]))
+if os.environ.get("STUB_TOUCH"):
+    with open(entry, "a") as fh:
+        fh.write("\n")
 if mode == "fail":
     lines = ['\u2718 [ERROR] Could not resolve "./missing" \u202e'] + ["error line %d" % n for n in range(2, 26)]
     sys.stderr.buffer.write("".join(line + "\n" for line in lines).encode("utf-8"))
@@ -620,5 +628,61 @@ if kill -0 "$bp" 2>/dev/null; then echo "FAIL: SIGTERM did not end a bundle comp
 set +e; wait "$bp"; rc=$?; set -e
 [ "$rc" != 0 ] && gone "$tmp/esb.pid" && clean || { echo "FAIL: SIGTERM during a compile should exit non-zero, kill esbuild's group, remove its temp folder and write nothing (rc=$rc)"; exit 1; }
 echo "ok: SIGTERM during a compile kills esbuild's group, removes its temp folder and writes nothing"
+
+en="$tmp/ent"; mkdir -p "$en/fx" "$en/wj" "$en/mixed" "$en/ij" "$en/both" "$en/two-scripts"; git -C "$en" init -q
+for f in fx/index.tsx fx/util.ts wj/widget.jsx mixed/widget.jsx ij/index.jsx ij/index.tsx both/index.tsx two-scripts/a.ts two-scripts/b.js; do printf 'export {};\n' > "$en/$f"; done
+printf '<p>from page.html</p>' > "$en/mixed/page.html"; printf '<p>from index.html</p>' > "$en/both/index.html"
+ent() { eb DESIGN_KIT_ESBUILD="$tmp/stub/esbuild" STUB_LOG="$en/$1.log" -- "$en/$1" --out-dir "$en/out" "${@:2}" >/dev/null; }
+for f in fx wj mixed ij both; do ent "$f" || { echo "FAIL: the folder $f/ should bundle"; exit 1; }; done
+ent fx --name custom || { echo "FAIL: fx/ with --name custom should bundle"; exit 1; }
+set +e; err="$(eb DESIGN_KIT_ESBUILD="$tmp/stub/esbuild" -- "$en/two-scripts" --out-dir "$en/out" 2>&1)"; rc=$?; set -e
+[ "$rc" = 2 ] && [ "$err" = "artifact-bundle: no entry file in $en/two-scripts" ] || { echo "FAIL: a folder with two scripts and no page should have no entry (rc=$rc): $err"; exit 1; }
+"$py" -I - "$en" <<'PY' || { echo "FAIL: a folder's entry should be index.html, then index.tsx, then index.jsx, then its only .html or .md, then its only script, an index.tsx named after its folder"; exit 1; }
+import os, sys
+en = sys.argv[1]
+page = lambda slug: open(os.path.join(en, "out", slug + ".html"), encoding="utf-8").read()
+names = sorted(n for n in os.listdir(os.path.join(en, "out")) if n.endswith(".html"))
+assert names == ["both.html", "custom.html", "fx.html", "ij.html", "page.html", "widget.html"], names
+assert 'compiled:"index.tsx"' in page("fx") and "<title>fx</title>" in page("fx"), page("fx")
+assert 'compiled:"widget.jsx"' in page("widget"), page("widget")
+assert "from page.html" in page("page") and "compiled:" not in page("page") and not os.path.exists(os.path.join(en, "mixed.log")), page("page")
+assert 'compiled:"index.tsx"' in page("ij"), page("ij")
+assert "from index.html" in page("both") and "compiled:" not in page("both") and not os.path.exists(os.path.join(en, "both.log")), page("both")
+assert 'compiled:"index.tsx"' in page("custom"), page("custom")
+PY
+echo "ok: a folder's entry is index.html, then index.tsx, then index.jsx, then its only .html or .md, then, with neither, its only .tsx, .jsx, .ts or .js; index.tsx and index.jsx name their folder"
+
+lk="$tmp/lk"; mkdir -p "$lk"; git -C "$lk" init -q
+lkb() { # lkb [NAME=value ...]: bundles $lk/app.tsx with the stub esbuild, each run logged to $lk/stub.log
+  eb DESIGN_KIT_ESBUILD="$tmp/stub/esbuild" STUB_LOG="$lk/stub.log" "$@" -- "$lk/app.tsx" --out-dir "$lk/out"
+}
+printf '// title: one\nexport {};\n' > "$lk/app.tsx"; lkb >/dev/null
+printf '// title: two\nexport {};\n' > "$lk/app.tsx"; lkb >/dev/null
+rm -f "$lk/stub.log" "$lk/stub.pid"
+lkb STUB_SLEEP=3 STUB_PID="$lk/stub.pid" >/dev/null 2>"$lk/bg.err" & bp=$!
+for _ in $(seq 100); do [ -s "$lk/stub.pid" ] && break; sleep 0.1; done
+[ -s "$lk/stub.pid" ] || { echo "FAIL: the slow stub esbuild never started"; kill "$bp" 2>/dev/null; exit 1; }
+set +e; rj="$(DESIGN_KIT_LOCK_WAIT=0.5 python3 "$here/versions.py" restore "$lk/out" app 1 --json 2>&1)"; rrc=$?; wait "$bp"; rc=$?; set -e
+"$py" -I - "$rrc" "$rj" "$rc" "$lk" <<'PY' || { echo "FAIL: a restore during a slow compile should not be busy, and the bundle should compile once more and write v4 (restore rc=$rrc: $rj; bundle rc=$rc: $(cat "$lk/bg.err"))"; exit 1; }
+import json, os, sys
+rrc, rj, rc, lk = sys.argv[1:]
+assert rrc == "0" and json.loads(rj)["version"] == 3, (rrc, rj)
+assert rc == "0", rc
+assert len(open(os.path.join(lk, "stub.log")).readlines()) == 2
+assert [e["v"] for e in json.load(open(os.path.join(lk, "out", "app.versions.json")))["versions"]] == [1, 2, 3, 4]
+PY
+echo "ok: the slug's lock is not held while esbuild compiles: a restore meanwhile is not busy, and the bundle compiles once more before it writes"
+
+kept() { "$py" -I -c 'import hashlib, os, sys
+out = sys.argv[1]; rows = []
+for p in [os.path.join(out, "app.html"), os.path.join(out, "app.versions.json")] + [os.path.join(d, n) for d, ds, fs in os.walk(os.path.join(out, ".versions", "app")) for n in ds + fs]:
+    rows.append((p, hashlib.sha256(open(p, "rb").read()).hexdigest() if os.path.isfile(p) else "dir"))
+print(sorted(rows))' "$lk/out"; }
+before="$(kept)"; rm -f "$lk/stub.log"
+set +e; err="$(lkb STUB_TOUCH=1 2>&1 >/dev/null)"; rc=$?; set -e
+[ "$rc" = 2 ] && [ "$(printf '%s\n' "$err" | tail -n 1)" = "artifact-bundle: the source changed while it was bundled; run dk bundle again" ] \
+  && [ "$(wc -l < "$lk/stub.log" | tr -d ' ')" = 2 ] && [ "$(kept)" = "$before" ] \
+  || { echo "FAIL: a source that moves during both compiles should exit 2 after two compiles and write nothing (rc=$rc, $(wc -l < "$lk/stub.log") runs): $err"; exit 1; }
+echo "ok: a source that moves during both compiles exits 2 and writes nothing"
 
 echo "PASS artifact-bundle.test.sh"

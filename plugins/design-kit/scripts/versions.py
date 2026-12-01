@@ -373,15 +373,18 @@ def live_rebuild(out_dir, slug, doc, session_id, warnings):
 
 
 def entry_file(folder):
-    """folder's entry page: index.html, else its only top-level .html or .md file; None when it has none or several."""
+    """folder's entry page: index.html, else index.tsx, else index.jsx, else its only top-level .html or .md file, else, with neither, its only .tsx, .jsx, .ts or .js; None when it has none or several."""
     try:
         names = sorted(n for n in os.listdir(folder) if os.path.isfile(os.path.join(folder, n)))
     except OSError:
         return None
-    found = [n for n in names if n.lower() == "index.html"]
-    if found:
-        return os.path.join(folder, found[0])
+    for index in ("index.html", "index.tsx", "index.jsx"):
+        found = [n for n in names if n.lower() == index]
+        if found:
+            return os.path.join(folder, found[0])
     pages = [n for n in names if n.lower().endswith((".html", ".md"))]
+    if not pages:
+        pages = [n for n in names if n.lower().endswith((".tsx", ".jsx", ".ts", ".js"))]
     return os.path.join(folder, pages[0]) if len(pages) == 1 else None
 
 

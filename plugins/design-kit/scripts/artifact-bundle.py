@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """artifact-bundle.py — make ONE self-contained HTML artifact, versioned.
 
-Usage: artifact-bundle.py <page.html | page.md | entry.tsx|.jsx|.ts|.js|.mjs | dir> [--name slug] [--out-dir .cc-artifacts/design-kit/artifacts] [--shell page-shell.html] [--zip] [--json] [--live [--session ID]]. --live (the edit hook's call) rewrites <slug>.html stamped v<M>+ and marks the slug changed, adding no version. A folder's page is its index.html, else its only .html or .md. A bundle equal to the newest version but for its stamps adds none and says unchanged (--json: "unchanged": true); one from artifacts/.src/<slug>/ keeps that folder beside its version. Inlines every local stylesheet, script, image, media and CSS url() target as text or a data URI; reports http(s) refs as `network:` and relative links as `unresolved-link:`; refuses non-UTF-8 input; compiles a script entry with the project's own esbuild (DESIGN_KIT_ESBUILD, node_modules/.bin from the entry's folder up to the project root, PATH; never installed), as argv in its own process group killed at 60 s, before the slug's lock, into one inline script after #root; no esbuild, a failure, a timeout or no output exits 2 with esbuild's first 20 lines escaped, writing nothing; refuses .mdx; stamps a design-kit-artifact meta; writes <slug>.html (an index.html or index.htm is named after its folder unless --name says otherwise), keeps every version under .versions/<slug>/ through versions.py, numbered under the slug's lock above the ledger and the files on disk (a linked or unreadable ledger is moved to .bad, never read through a link, and rebuilt); warns over 16 MiB, and when the slug's ledger names another source. A .md input goes through a small stdlib converter (ATX and setext headings, nested and task lists, reference links and images, autolinks, aligned pipe tables, footnotes, a front matter whose title: names the page; raw HTML passes through).
-Misses: assets a script loads at runtime (scripts never run, so they are not reported); srcset (reported, not rewritten); a local ref outside the input's tree is left as-is with a warning, never inlined; a tool killed with SIGKILL around the bundler, which outlives it. A source whose path changed (a moved project) reads as another source: a warning, nothing refused. The input is found under the slug's lock, the lock taken again once when that finding names another slug; a slug that changes again fails, nothing written; a missing input leaves an empty .versions/<slug>.lock; a .src/<slug>/ folder bundled without --name whose page is not index.html takes its page's slug, so it does not wait on a restore of <slug>.
+Usage: artifact-bundle.py <page.html | page.md | entry.tsx|.jsx|.ts|.js|.mjs | dir> [--name slug] [--out-dir .cc-artifacts/design-kit/artifacts] [--shell page-shell.html] [--zip] [--json] [--live [--session ID]]. --live (the edit hook's call) rewrites <slug>.html stamped v<M>+ and marks the slug changed, adding no version. A folder's page is its index.html, else index.tsx, else index.jsx, else its only .html or .md, else (with neither) its only .tsx, .jsx, .ts or .js. A bundle equal to the newest version but for its stamps adds none and says unchanged (--json: "unchanged": true); one from artifacts/.src/<slug>/ keeps that folder beside its version. Inlines every local stylesheet, script, image, media and CSS url() target as text or a data URI; reports http(s) refs as `network:` and relative links as `unresolved-link:`; refuses non-UTF-8 input; compiles a script entry with the project's own esbuild (DESIGN_KIT_ESBUILD, node_modules/.bin from the entry's folder up to the project root, PATH; never installed), as argv in its own process group killed at 60 s, before the slug's lock, into one inline script after #root; no esbuild, a failure, a timeout or no output exits 2 with esbuild's first 20 lines escaped, writing nothing; a compile runs outside the slug's lock, which is taken only to number and write: when the input's inode, size or mtime, or the slug's newest version, moved meanwhile it compiles once more, and when they moved again exits 2 writing nothing; refuses .mdx; stamps a design-kit-artifact meta; writes <slug>.html (an index.html, index.htm, index.tsx or index.jsx is named after its folder unless --name says otherwise), keeps every version under .versions/<slug>/ through versions.py, numbered under the slug's lock above the ledger and the files on disk (a linked or unreadable ledger is moved to .bad, never read through a link, and rebuilt); warns over 16 MiB, and when the slug's ledger names another source. A .md input goes through a small stdlib converter (ATX and setext headings, nested and task lists, reference links and images, autolinks, aligned pipe tables, footnotes, a front matter whose title: names the page; raw HTML passes through).
+Misses: assets a script loads at runtime (scripts never run, so they are not reported); srcset (reported, not rewritten); a local ref outside the input's tree is left as-is with a warning, never inlined; a tool killed with SIGKILL around the bundler, which outlives it; a file the entry imports that changes during the compile, which no comparison covers. A source whose path changed (a moved project) reads as another source: a warning, nothing refused. The input is found under the slug's lock, the lock taken again once when that finding names another slug; a slug that changes again fails, nothing written; a missing input leaves an empty .versions/<slug>.lock; a .src/<slug>/ folder bundled without --name whose page is not index.html, index.tsx or index.jsx takes its page's slug, so it does not wait on a restore of <slug>.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/artifact-bundle.py
 """
 import argparse
@@ -197,6 +197,25 @@ def entry_title(entry, slug):
     return (m.group(1).strip() if m else "") or slug
 
 
+def source_mark(path, out_dir, slug):
+    """(inode, size, mtime_ns) of path and the slug's newest version, read with no lock; None when path cannot be stat'ed."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return st.st_ino, st.st_size, st.st_mtime_ns, versions.list_versions(out_dir, slug, limit=0)["newest"]
+
+
+def build_outside_lock(src, a, slug, report):
+    """None for a page read under the lock; for a script entry {"path", "mark", "doc", "inline"}: the page compiled before the lock, the mark taken before the compile, and whether inline_html still runs under the lock. Refused as compile_entry is."""
+    if not src.lower().endswith(ENTRY_EXT):
+        return None
+    entry = os.path.abspath(src)
+    mark = source_mark(entry, a.out_dir, slug)
+    js, css = compile_entry(entry, project_root(entry), report)
+    return {"path": entry, "mark": mark, "doc": entry_page(a.shell, entry_title(entry, slug), js, css), "inline": False}
+
+
 def entry_page(shell, title, js, css):
     """The shell holding an empty #root with js as one inline script after it, and css, when there is any, as one style before </head>; a </script in js or </style in css is written <\\/script or <\\/style."""
     js = re.sub(r"</(script)", r"<\\/\1", js, flags=re.I)
@@ -248,7 +267,7 @@ def locate(path, name):
     elif not os.path.isfile(page):
         error = f"no such file: {path}"
     page_name = os.path.basename(os.path.abspath(page))
-    folder = os.path.basename(os.path.dirname(os.path.abspath(page))) if not name and page_name.lower() in ("index.html", "index.htm") else ""
+    folder = os.path.basename(os.path.dirname(os.path.abspath(page))) if not name and page_name.lower() in ("index.html", "index.htm", "index.tsx", "index.jsx") else ""
     return page, folder, slugify(name or folder or os.path.splitext(page_name)[0]), error
 
 
@@ -633,54 +652,53 @@ def main(argv=None):
     if a.session is not None and not a.live:
         fail("--session needs --live")
 
-    slug = slugify(a.name) if a.name else locate(a.input, None)[2]
     global INPUT_ROOT
-    report = Report()
-
-    src0, _, _, err0 = locate(a.input, a.name)
-    compiled = None
-    if err0 is None and src0.lower().endswith(".mdx"):
-        fail(NO_MDX)
-    if err0 is None and src0.lower().endswith(ENTRY_EXT):
-        entry = os.path.abspath(src0)
+    for _build in range(2):
+        report, moved = Report(), False
+        src, _, slug, error = locate(a.input, a.name)
+        if error is None and src.lower().endswith(".mdx"):
+            fail(NO_MDX)
         try:
-            js, css = compile_entry(entry, project_root(entry), report)
+            built = None if error else build_outside_lock(src, a, slug, report)
         except Refused as no:
             refuse(no)
-        compiled = (entry, js, css)
-
-    os.makedirs(a.out_dir, exist_ok=True)
-    try:
-        for _ in range(2):
-            with versions.slug_lock(a.out_dir, slug, versions.BUNDLE_WAIT_S):  # the input is found and read under the lock (I2)
-                src, folder, found, error = locate(a.input, a.name)
-                if found != slug:
-                    slug = found
-                    continue
-                if error:
-                    fail(error)
-                base_dir = os.path.dirname(os.path.abspath(src))
-                INPUT_ROOT = base_dir
-                if src.lower().endswith(ENTRY_EXT):
-                    if compiled is None or os.path.abspath(src) != compiled[0]:
-                        fail("the source changed while it was bundled; run dk bundle again")
-                    doc = entry_page(a.shell, entry_title(src, slug), compiled[1], compiled[2])
-                else:
-                    if src.lower().endswith(".md"):
-                        title, body = md_to_html(read_utf8(src))
-                        doc = render_shell(a.shell, title or slug, body)
+        os.makedirs(a.out_dir, exist_ok=True)
+        try:
+            for _ in range(2):
+                with versions.slug_lock(a.out_dir, slug, versions.BUNDLE_WAIT_S):  # the input is found under the lock (I2), and read there unless it was built before it
+                    src, folder, found, error = locate(a.input, a.name)
+                    if found != slug:
+                        slug = found
+                        continue
+                    if error:
+                        fail(error)
+                    base_dir = os.path.dirname(os.path.abspath(src))
+                    INPUT_ROOT = base_dir
+                    if built or src.lower().endswith(ENTRY_EXT):
+                        moved = built is None or os.path.abspath(src) != built["path"] or source_mark(src, a.out_dir, slug) != built["mark"]
+                        if moved:
+                            break
+                        doc = inline_html(built["doc"], base_dir, report) if built["inline"] else built["doc"]
                     else:
-                        doc = read_utf8(src)
-                    doc = inline_html(doc, base_dir, report)
-                if a.live:
-                    live = versions.live_rebuild(a.out_dir, slug, doc, a.session or None, report.warnings)
-                else:
-                    cut = versions.add_version(a.out_dir, slug, doc, os.path.realpath(src), base_dir, report.warnings)
-                break
-        else:
-            fail(f"the slug of {a.input} changed again while it waited for the lock; bundle it again")
-    except versions.Busy as exc:
-        fail(str(exc))
+                        if src.lower().endswith(".md"):
+                            title, body = md_to_html(read_utf8(src))
+                            doc = render_shell(a.shell, title or slug, body)
+                        else:
+                            doc = read_utf8(src)
+                        doc = inline_html(doc, base_dir, report)
+                    if a.live:
+                        live = versions.live_rebuild(a.out_dir, slug, doc, a.session or None, report.warnings)
+                    else:
+                        cut = versions.add_version(a.out_dir, slug, doc, os.path.realpath(src), base_dir, report.warnings)
+                    break
+            else:
+                fail(f"the slug of {a.input} changed again while it waited for the lock; bundle it again")
+        except versions.Busy as exc:
+            fail(str(exc))
+        if not moved:
+            break
+    else:
+        fail("the source changed while it was bundled; run dk bundle again")
     out = os.path.join(a.out_dir, f"{slug}.html")
     if a.live:
         version, size = live["newest"], os.path.getsize(out)
