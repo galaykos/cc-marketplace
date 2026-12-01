@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a loopback page's state on the server (its outbox, one post in flight, a save mid-batch, a stopped server, refusals and retries, the move-in of 0.22.0 entries from two origins), a LAN page's in its browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a page's action from its strip to its row (its sentence, the payload drawn as text with its size, Send action's 600 ms, Updated, one at a time, refusals, kept in the tab, the 16,000-byte limit as serve.py writes small floats, the Sent line gone at the next strip, none in a version view or over the LAN), the page's threads in the drawer (newest activity first, 20 of them, 50 replies each under N earlier replies, You and Session, an action root, Open, waiting on you, the closed button's unseen count per tab, a reply by dk notes --reply shown within 2 s and said once, two reads answered out of order, a restart), a reply, Resolve and Reopen from the drawer (Resolve or Reopen by status, the composer outside the list over a nudge and a restart, 600 ms, a lost answer's retry under the same cid, 404 and 409 as refusals, two tabs, the focus over a redraw, 2,000 characters of ASCII or 4-byte ones and the 8 KiB body, each stored as the composer held it), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, Restore from the Versions panel (its 600 ms, the words with and without a source, the list refreshed, a double press and a lost answer as one version, offered while a note or an Allow pends, opening a version too, no Versions panel where a pick's Send can pend, none over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its filter (by title and by path, No page matches, kept in the hash with no history entry, a title's markup as text, kept over a card's refresh and, focused with its caret, over a whole reload, the focus a thumbnail takes given back to it, never to a hidden card, the 4.5:1 of its empty text), its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
+# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a loopback page's state on the server (its outbox, one post in flight, a save mid-batch, a stopped server, refusals and retries, the move-in of 0.22.0 entries from two origins), the outboxes of two tabs, a duplicated tab, a closed tab's outbox taken up and the day-old batch dropped, a LAN page's in its browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a page's action from its strip to its row (its sentence, the payload drawn as text with its size, Send action's 600 ms, Updated, one at a time, refusals, kept in the tab, the 16,000-byte limit as serve.py writes small floats, the Sent line gone at the next strip, none in a version view or over the LAN), the page's threads in the drawer (newest activity first, 20 of them, 50 replies each under N earlier replies, You and Session, an action root, Open, waiting on you, the closed button's unseen count per tab, a reply by dk notes --reply shown within 2 s and said once, two reads answered out of order, a restart), a reply, Resolve and Reopen from the drawer (Resolve or Reopen by status, the composer outside the list over a nudge and a restart, 600 ms, a lost answer's retry under the same cid, 404 and 409 as refusals, two tabs, the focus over a redraw, 2,000 characters of ASCII or 4-byte ones and the 8 KiB body, each stored as the composer held it), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, Restore from the Versions panel (its 600 ms, the words with and without a source, the list refreshed, a double press and a lost answer as one version, offered while a note or an Allow pends, opening a version too, no Versions panel where a pick's Send can pend, none over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its filter (by title and by path, No page matches, kept in the hash with no history entry, a title's markup as text, kept over a card's refresh and, focused with its caret, over a whole reload, the focus a thumbnail takes given back to it, never to a hidden card, the 4.5:1 of its empty text), its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
 # Misses: a hostile page (attack.test.sh), a gallery thumbnail's page taking the focus by itself, which Chrome refuses (the case's own script, run in the gallery, makes the take), what an allowed host's file does, a real second device, what a screen reader says, a page behind an open alert() or print dialog, a page that never stops computing, browsers outside Chromium; a window that really loses and gets the focus, but for a tab in front of it (document.hasFocus is faked, and the viewer kept from hearing of a lost one); a scroll by a scrollbar, which headless Chrome hides.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -1018,6 +1018,90 @@ def moves_in(b):
            [[["one", "mine", "of 0.19.3"], {"a": "one", "s": "mine", board: "of 0.19.3"}, True, [[["a", "one"], [board, "of 0.19.3"], ["s", "mine"]]]],
             [["one", "two"], {"a": "one", "b": "two", "s": "mine", board: "of 0.19.3"}, True, [[["b", "two"]]], "1 older value in this browser was kept on the server's"]])
     finally:
+        unsave()
+
+# this tab's id; the source a duplicated tab's first document runs, holding one; what removes every outbox of the part's page; /_state posts held until release()
+ID = "JSON.parse(sessionStorage.getItem('dk-tab'))"
+DUPLICATE = "try { sessionStorage.setItem('dk-tab', JSON.stringify(%s)) } catch (e) {}"
+FORGET = "try { for (const k of Object.keys(localStorage)) if (k.startsWith('dk-outbox:') && k.includes(':artifacts/tabs.html:')) localStorage.removeItem(k); } catch (e) {}"
+HOLD = "{ const real = fetch; let go; const held = new Promise((r) => { go = r; }); window.release = () => go(); window.fetch = (at, init) => (String(at) === '/_state' ? held.then(() => real(at, init)) : real(at, init)); }"
+
+def plant(tab, name, alive, batches):
+    """Another tab's outbox entry, its alive and batches given as JavaScript."""
+    tab.evaluate("localStorage.setItem(%s, JSON.stringify({ alive: %s, batches: %s })); 1" % (json.dumps(name), alive, batches))
+
+def tab_outboxes(b):
+    name = "artifacts/tabs.html"
+    url = server.url + "/" + name
+    unsave()
+    page(name)
+    tab = None
+    try:
+        one = visit(b, url, source=FORGET)
+        first = one.frame()
+        two = visit(b, url, beside=True)
+        second = two.frame()
+        ids = [one.evaluate(ID), two.evaluate(ID)]
+        three = visit(b, url, beside=True, source=DUPLICATE % json.dumps(ids[0]))
+        third = three.frame()
+        ids.append(three.evaluate(ID))
+        holding = lambda n: "%s.filter(([k, batches]) => k.includes(%s) && batches.length).length === %d" % (OUTBOX, json.dumps(":%s:" % name), n)
+        server.stop()
+        try:
+            first.evaluate("localStorage.setItem('one', '1'); 1")
+            second.evaluate("localStorage.setItem('two', '1'); 1")
+            one.wait(holding(2), 5)
+            apart = [unsent(one, name), unsent(two, name)]
+            third.evaluate("localStorage.setItem('three', '1'); 1")
+            three.wait(holding(3), 5)
+            listed = unsent(three, name)
+        finally:
+            server.start()
+        prefix = min(listed).rsplit(":", 1)[0] + ":"
+        mine = lambda kept: {k[len(prefix):]: ops for k, ops in kept.items() if ops}
+        eq("two tabs' outboxes are kept apart, and a duplicated tab takes a new id (criterion 28)",
+           lambda: [ids[2] != ids[0], mine(apart[0]), apart[0] == apart[1], mine(listed), sorted(saving(name, lambda s: len(s) == 3, 12))],
+           [True, {ids[0]: [[["set", "one", "1"]]], ids[1]: [[["set", "two", "1"]]]}, True, {ids[0]: [[["set", "one", "1"]]], ids[1]: [[["set", "two", "1"]]], ids[2]: [[["set", "three", "1"]]]}, ["one", "three", "two"]])
+        reader = visit(b, server.url + "/" + BOARD)  # a document of this origin while the server is stopped
+        before = browser_lib.tabs(b)
+        gone = visit(b, url, beside=True)
+        target = (browser_lib.tabs(b) - before).pop()
+        f = gone.frame()
+        entry = prefix + gone.evaluate(ID)
+        server.stop()
+        try:
+            f.evaluate("localStorage.setItem('gone', '1'); 1")
+            cid = gone.wait("(JSON.parse(localStorage.getItem(%s)) || {}).batches?.[0]?.cid" % json.dumps(entry), 5)
+            browser_lib.close(b, [target])
+            goodbye = reader.wait("(JSON.parse(localStorage.getItem(%s)) || {}).alive === 0" % json.dumps(entry), 5)
+        finally:
+            server.start()
+        tab = visit(b, url, beside=True, source=HOLD)
+        unanswered = [tab.frame().evaluate("localStorage.gone"), "gone" in saved(name), tab.evaluate("localStorage.getItem(%s) !== null" % json.dumps(entry))]
+        tab.evaluate("release(); 1")
+        adopted = [saving(name, lambda s: "gone" in s, 12).get("gone"), cid in state_file(name)["cids"], tab.wait("localStorage.getItem(%s) === null" % json.dumps(entry), 3)]
+        stale = prefix + "c" * 16
+        plant(tab, stale, "Date.now() - 130000", '[{ cid: "cccccccccccccccc", at: Date.now(), ops: [["set", "stale", "1"]], sent: true }]')
+        again(b, tab).evaluate("release(); 1")
+        taken = [saving(name, lambda s: "stale" in s, 12).get("stale"), "c" * 16 in state_file(name)["cids"], tab.wait("localStorage.getItem(%s) === null" % json.dumps(stale), 3)]
+        eq("a closed tab's outbox is adopted once its owner is gone, sent with its own cids, then deleted (criterion 28)",
+           lambda: [bool(cid), goodbye, unanswered, adopted, taken], [True, True, ["1", False, True], ["1", True, True], ["1", True, True]])
+        young = prefix + "e" * 16
+        plant(tab, young, "Date.now() - 30000", '[{ cid: "eeeeeeeeeeeeeeee", at: Date.now(), ops: [["set", "young", "1"]], sent: true }]')
+        again(b, tab).evaluate("release(); 1")
+        eq("an outbox whose owner was alive under 2 minutes ago is left alone (criterion 28)",
+           lambda: [tab.evaluate("JSON.parse(localStorage.getItem(%s)).alive < Date.now() - 25000" % json.dumps(young)), "young" in saving(name, lambda s: "young" in s, 2)], [True, False])
+        tab.evaluate("localStorage.removeItem(%s); 1" % json.dumps(young))
+        old = prefix + "d" * 16
+        plant(tab, old, "0", '[{ cid: "dddddddddddddddd", at: Date.now() - 25 * 3600 * 1000, ops: [["set", "old1", "1"], ["set", "old2", "1"]], sent: true }]')
+        again(b, tab).evaluate("release(); 1")
+        dropped = "Not saved: 2 changes older than a day were dropped."
+        eq("batches older than 24 hours are dropped and the strip says how many (criterion 28)",
+           lambda: [tab.wait("localStorage.getItem(%s) === null" % json.dumps(old), 3), sorted(k for k in saving(name, lambda s: "old1" in s or "old2" in s, 2) if k.startswith("old")), tab.wait("%s === %s" % (STORAGE, json.dumps(dropped)), 3) and tab.evaluate(STORAGE)],
+           [True, [], dropped])
+    finally:
+        if tab:
+            tab.evaluate(FORGET + " 1")
         unsave()
 
 def drops(b):
@@ -4191,7 +4275,7 @@ server = Server(ROOT)
 server.start()
 try:
     with browser_lib.browser(2000) as b:
-        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, saves, outbox, refusals, moves_in, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, actions, threads, replies, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, restores, read_only, lan, gallery, filters, cards, thumbnails, worker, far, rekeyed)
+        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, saves, outbox, refusals, moves_in, tab_outboxes, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, actions, threads, replies, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, restores, read_only, lan, gallery, filters, cards, thumbnails, worker, far, rekeyed)
     browser_lib.check.NO_NETWORK.append("--enable-gpu-benchmarking")  # point()'s
     with browser_lib.browser(600) as b:
         run(b, steals)
