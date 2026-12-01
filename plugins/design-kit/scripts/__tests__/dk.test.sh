@@ -1979,7 +1979,7 @@ called=""; [ ! -s "$tmp/slow.pid" ] || { called=yes; kill "$(cat "$tmp/slow.pid"
 [ -n "$called" ] && [ "$took" -lt 10 ] || { echo "FAIL: dk serve --open should return while its opener runs on, holding none of dk's output (opener called: ${called:-no}, took ${took}s): $out"; exit 1; }
 echo "ok: dk serve --open returns while the opener lives on"
 
-# the threat model: an attacker, its boundaries, one disposition and one standing in each row, every residual with what the user can do about it, and the entry points 0.21.0, 0.22.0, 0.23.0 and 0.24.0 add, those up to 0.23.0 each gated once, and no row left to be built
+# the threat model: an attacker, its boundaries, one disposition and one standing in each row, every residual with what the user can do about it, and the entry points 0.21.0, 0.22.0, 0.23.0 and 0.24.0 add, each gated once, and no row left to be built
 model="$here/../../../rationale/design-kit-threat-model.md"
 if [ -d "${model%/*}" ]; then
   python3 -I - "$model" "$here/__tests__" <<'PY' || exit 1
@@ -2045,6 +2045,9 @@ SUBJECTS = ({"plants a pick": "/_decision", "steals your press": r"\b600 ms\b", 
              "runs twice at once": "too soon", "reads a page's data values": r"/_data\?", "data nudge": "event: data", "stand-in for /_data": r"dk:data",
              "declares or changes a command": r"\.data\.json", "saved-state or data file": r"\.data-ok\.json", "runs while nobody looks": "DESIGN_KIT_DATA_FLOOR_S",
              "applied twice or out of order": "dk-outbox", "words to act on": r"dk state|dk data show",
+             "makes esbuild run": "DESIGN_KIT_ESBUILD", "outside the project": "outside the project", "import from a url": "imports from a URL cannot be bundled",
+             "renders a page's mermaid fences": r"DESIGN_KIT_MERMAID_JS|vendor/mermaid", "rendered diagram's svg": "foreignObject", "markdown converter's new forms": "footnote",
+             "outlives the bundle": "STUB_PID", "slow compile or render": "STUB_SLEEP",
              "opened read-only": r"(?<![\w-])version=[0-9]|\?v=[0-9]"},  # not data-v: under re.I it matches the data-version that serve.test.sh and every viewer document carry
             {"any page may start a download": "download", "keyboard focus": "focus", "whoever holds a content url": "/_c/", "planted on disk": "v:2", "1.5 s late": r"1\.5 s",
              "fullscreen": "fullscreen", "another port": "moved from port", "50 ms": "50 ms"})
@@ -2089,7 +2092,11 @@ SAVED_AND_LIVE = (r"/_state", r"/_data_allow", r"/_data_run", r"/_data\?", "even
 off = [s for s in SAVED_AND_LIVE if gated.count(s) != 1]
 if off: bad.append("FAIL: each route, stored file, message and stream event of 0.23.0 has one gate row: not %s" % "; ".join(off))
 else: print("ok: threat model gates each entry point 0.23.0 added")
-pending = [r[0] for r in threats + residuals if re.search(r"\b(is|are) to be\b|\bis to say so\b", r[-1])]
+RICHER = ("DESIGN_KIT_ESBUILD", "outside the project", "imports from a URL cannot be bundled", r"DESIGN_KIT_MERMAID_JS|vendor/mermaid", "foreignObject", "footnote", "STUB_PID", "STUB_SLEEP")
+off = [s for s in RICHER if gated.count(s) != 1]
+if off: bad.append("FAIL: each compiled, rendered or converted entry point of 0.24.0 has one gate row: not %s" % "; ".join(off))
+else: print("ok: threat model gates each entry point 0.24.0 added")
+pending = [r[0] for r in threats + residuals if re.search(r"\b(is|are) to be\b|\bis to say so\b|\bno harness case holds it yet\b", r[-1])]
 if pending: bad.append("FAIL: no threat-model row says what is still to be built: %s" % "; ".join(pending))
 else: print("ok: no threat-model row says what is still to be built")
 print("\n".join(bad) or "ok: threat model names every residual")
