@@ -7,7 +7,7 @@ tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 export PYTHONDONTWRITEBYTECODE=1
 unset DESIGN_KIT_DATA_FLOOR_S
 python3 -I - "$here/serve.py" "$tmp" <<'PY' || exit 1
-import contextlib, hashlib, importlib.util, json, os, shutil, stat, sys, tempfile, time
+import calendar, contextlib, fcntl, hashlib, importlib.util, json, os, shutil, stat, sys, tempfile, time
 spec = importlib.util.spec_from_file_location("dkserve", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 pd, base = m.pagedata, sys.argv[2]
 failed = []
@@ -193,6 +193,275 @@ before = snap(far)
 eq(c + ": .data, data_read", linked(refused(pd.data_read, root, PAGE)), (500, True))
 eq(c + ": .data, source_remove of a source with a value", linked(refused(pd.source_remove, root, PAGE, "rev")), (500, True))
 eq(c + ": .data, outside", snap(far), before)
+held(c)
+
+def add(root, name, code, timeout=30, every=None, argv=None):
+    """Declares [sys.executable, "-c", code] (or argv) on PAGE, run in root, and approves it."""
+    src = pd.source_of(PAGE, name, argv or [sys.executable, "-c", code], root, timeout, every, least=1)
+    pd.source_add(root, src); pd.approve(root, PAGE, name, pd.digest(src))
+    return src
+def plant(root, **values):
+    """Each value stored by hand under its name, at AT, merged with what the page's .data/ file holds."""
+    path = values_at(root)
+    kept = json.loads(disk(path))["data"] if os.path.lexists(path) else {}
+    kept.update({n: {"value": v, "at": AT} for n, v in values.items()})
+    put(path, json.dumps({"page": PAGE, "data": kept}).encode())
+def done(r, root):
+    """Stops what r runs, waits for its threads and removes root."""
+    r.stop_all()
+    for e in list(r.live.values()):
+        e["thread"].join(5)
+    shutil.rmtree(root, ignore_errors=True)
+def ran(at):
+    return isinstance(at, str) and at != AT and abs(calendar.timegm(time.strptime(at, pd.STAMP)) - time.time()) < 10
+def first(got):
+    return got[0] or {}
+def gone(pids, within):
+    """True once no pid answers os.kill(pid, 0), looked at for up to within s."""
+    end = time.time() + within
+    while True:
+        left = []
+        for p in pids:
+            try:
+                os.kill(p, 0); left.append(p)
+            except ProcessLookupError:
+                pass
+        if not left or time.time() > end:
+            return not left
+        time.sleep(0.05)
+def started(r, name, within=3):
+    """The live run's entry once its process started."""
+    end = time.time() + within
+    while time.time() < end:
+        e = r.live.get((PAGE, name))
+        if e and e["proc"]:
+            return e
+        time.sleep(0.02)
+    return None
+
+c = "an approved source's run stores its strict JSON value with the time it ran"
+root = fresh(); r = pd.Runner(root, least=2)
+try:
+    add(root, "ok", "print('{\"n\": 1}')")
+    eq(c + ": the answer", r.start(PAGE), {"started": ["ok"], "skipped": []})
+    got = r.wait(["ok"], PAGE, 10); at = first(got).get("at")
+    eq(c + ": its outcome", (got, ran(at)), ([{"name": "ok", "ok": True, "at": at}], True))
+    eq(c + ": stored", pd.data_read(root, PAGE), {"ok": {"value": {"n": 1}, "at": at}})
+    eq(c + ": .data 0700, its file 0600", (mode(os.path.join(root, pd.DATA_DIR)), mode(values_at(root))), (0o700, 0o600))
+finally:
+    done(r, root)
+held(c)
+
+c = "a command runs as argv with no shell, stdin /dev/null, its recorded folder and the server's environment"
+root = fresh(); r = pd.Runner(root, least=2)
+probe = "import json, os, sys; print(json.dumps([os.getcwd(), os.path.samestat(os.fstat(0), os.stat(os.devnull)), os.environ.get('DK_PROBE'), sys.argv[1:]]))"
+try:
+    os.environ["DK_PROBE"] = "here"
+    add(root, "probe", None, argv=[sys.executable, "-c", probe, "$(touch x); echo hi"])
+    r.start(PAGE); r.wait(["probe"], PAGE, 10)
+    eq(c, (pd.data_read(root, PAGE).get("probe", {}).get("value"), os.path.lexists(os.path.join(root, "x"))),
+       ([os.path.realpath(root), True, "here", ["$(touch x); echo hi"]], False))
+finally:
+    os.environ.pop("DK_PROBE", None); done(r, root)
+held(c)
+
+c = "a non-zero exit, a timeout, output over 1 MiB, output that is not strict JSON and a missing command each store an error with the stderr tail beside the last value"
+root = fresh(); r = pd.Runner(root, least=2)
+nest = lambda n: "[" * n + "]" * n
+NOT_JSON = "output is not strict JSON"
+cases = (("exit", "import sys; sys.stderr.write('boom'); sys.exit(3)", None, ("exited 3", 3, "boom")),
+         ("big", "print('1' * (1024 * 1024 + 1))", None, ("output over 1 MiB", None, "")),
+         ("nan", "print('NaN')", None, (NOT_JSON, 0, "")), ("inf", "print('Infinity')", None, (NOT_JSON, 0, "")),
+         ("deep", "print(%r)" % nest(65), None, (NOT_JSON, 0, "")), ("text", "print('not json')", None, (NOT_JSON, 0, "")),
+         ("missing", None, ["/nonexistent/cmd"], ("command not found: /nonexistent/cmd", None, "")),
+         ("tail", "import sys; sys.stderr.write('a' * 1000 + 'b' * 2000); sys.exit(1)", None, ("exited 1", 1, "b" * 2000)))
+try:
+    for name, code, argv, _ in cases:
+        add(root, name, code, argv=argv)
+    add(root, "slow", "import time; time.sleep(10)", timeout=1); add(root, "deep64", "print(%r)" % nest(64))
+    plant(root, slow=1, deep64=1, **{name: 1 for name, _, _, _ in cases})
+    t0 = time.time(); r.start(PAGE, "slow"); got = r.wait(["slow"], PAGE, 5)
+    eq(c + ": a timeout's outcome within 2 s", (first(got).get("error"), time.time() - t0 < 2), ("timed out after 1 s", True))
+    names = [name for name, _, _, _ in cases] + ["deep64"]
+    eq(c + ": all started", sorted(r.start(PAGE)["started"]), sorted(names))
+    r.wait(names, PAGE, 20)
+    stored = pd.data_read(root, PAGE)
+    for name, _, _, (error, code, tail) in cases + (("slow", None, None, ("timed out after 1 s", None, "")),):
+        e = stored.get(name, {})
+        eq(c + ": " + name, (e, ran(e.get("at"))), ({"value": 1, "at": e.get("at"), "error": error, "exit": code, "stderr": tail}, True))
+    eq(c + ": 64 nested lists are a value", stored.get("deep64", {}).get("value"), json.loads(nest(64)))
+finally:
+    done(r, root)
+held(c)
+
+c = "a timeout and a stop kill the command and its children"
+root = fresh(); r = pd.Runner(root, least=2)
+spawn = ("import json, os, subprocess, sys, time\n"
+         "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'])\n"
+         "open('child.pid', 'w').write(json.dumps([os.getpid(), p.pid]))\n"
+         "time.sleep(30)")
+def pids_of(root, within=5):
+    end = time.time() + within
+    while time.time() < end:
+        try:
+            pids = json.loads(disk(os.path.join(root, "child.pid")))
+            if len(pids) == 2:
+                return pids
+        except (OSError, ValueError):
+            pass
+        time.sleep(0.05)
+    return []
+try:
+    add(root, "spawn", spawn, timeout=1)
+    r.start(PAGE, "spawn"); got = r.wait(["spawn"], PAGE, 10)
+    pids = pids_of(root)
+    eq(c + ": the timeout", (first(got).get("error"), len(pids), gone(pids, 1)), ("timed out after 1 s", 2, True))
+    os.unlink(os.path.join(root, "child.pid"))
+    add(root, "stay", spawn, timeout=30)
+    r.start(PAGE, "stay"); pids = pids_of(root); time.sleep(0.5)
+    t0 = time.time(); r.stop_all(); got = r.wait(["stay"], PAGE, 5)
+    eq(c + ": the stop", (first(got).get("error"), len(pids), gone(pids, max(0, 1 - (time.time() - t0))), "stay" in pd.data_read(root, PAGE)), ("stopped", 2, True, False))
+finally:
+    done(r, root)
+held(c)
+
+c = "a value past the page's 2 MiB or a folder past its total stores its error and keeps the last value, lowered here"
+root = fresh(); r = pd.Runner(root, least=2)
+caps = pd.PAGE_DATA, pd.DATA_TOTAL
+try:
+    add(root, "forty", "print('\"' + 'x' * 38 + '\"')"); add(root, "wide", "print('\"' + 'z' * 300 + '\"')")
+    plant(root, forty=1, wide=1, other="y" * 38)
+    pd.PAGE_DATA = 64
+    r.start(PAGE, "forty"); r.wait(["forty"], PAGE, 10)
+    e = pd.data_read(root, PAGE).get("forty", {})
+    eq(c + ": the page's cap", (e.get("value"), e.get("error")), (1, "this page's data is over 2 MiB"))
+    pd.PAGE_DATA, pd.DATA_TOTAL = caps[0], 200
+    r.start(PAGE, "wide"); r.wait(["wide"], PAGE, 10)
+    e = pd.data_read(root, PAGE).get("wide", {})
+    eq(c + ": the folder's total", (e.get("value"), e.get("error")), (1, "the data folder is full"))
+finally:
+    pd.PAGE_DATA, pd.DATA_TOTAL = caps; done(r, root)
+held(c)
+
+c = "a source runs once at a time and not within its gap: running, too soon, and a run lock another process holds"
+root = fresh(); r = pd.Runner(root, least=2)
+try:
+    add(root, "nap", "import time; open('nap.runs', 'a').write('x'); time.sleep(1); print(1)")
+    add(root, "held", "open('held.runs', 'a').write('x'); print(1)")
+    eq(c + ": twice at once", (r.start(PAGE, "nap"), r.start(PAGE, "nap")),
+       ({"started": ["nap"], "skipped": []}, {"started": [], "skipped": [{"name": "nap", "why": "running"}]}))
+    r.wait(["nap"], PAGE, 10)
+    eq(c + ": right after its run", r.start(PAGE, "nap")["skipped"][0]["why"] in ("too soon (0 s)", "too soon (1 s)"), True)
+    fd = os.open(os.path.join(pd._folder(root, True, pd.DATA_DIR), "%s.held.run" % pd.page_id(PAGE)), os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        answer = r.start(PAGE, "held"); time.sleep(0.3)
+    finally:
+        os.close(fd)
+    eq(c + ": a run lock held elsewhere", (answer, os.path.lexists(os.path.join(root, "held.runs")), disk(os.path.join(root, "nap.runs"))),
+       ({"started": [], "skipped": [{"name": "held", "why": "running"}]}, False, b"x"))
+finally:
+    done(r, root)
+held(c)
+
+c = "at most 4 sources run at once, the rest waiting"
+root = fresh(); r = pd.Runner(root, least=2)
+lap = ("import time\n"
+       "with open(%r, 'a') as f: f.write('start %%r\\n' %% time.time())\n"
+       "time.sleep(0.6)\n"
+       "with open(%r, 'a') as f: f.write('end %%r\\n' %% time.time())\n"
+       "print(1)")
+six = ["lap%d" % i for i in range(6)]
+try:
+    for name in six:
+        add(root, name, lap % (name + ".log", name + ".log"))
+    eq(c + ": all started", r.start(PAGE)["started"], six)
+    r.wait(six, PAGE, 20)
+    marks = sorted((float(t), +1 if w == "start" else -1) for name in six for w, t in (ln.split() for ln in disk(os.path.join(root, name + ".log")).decode().splitlines()))
+    now = most = 0
+    for _, step in marks:
+        now += step; most = max(most, now)
+    eq(c, (most, len(marks), sorted(n for n, e in pd.data_read(root, PAGE).items() if e.get("value") == 1)), (pd.RUN_AT_ONCE, 12, six))
+finally:
+    done(r, root)
+held(c)
+
+c = "an interval request runs a stale source alone, answers fresh within its interval and no interval for a source without one"
+root = fresh(); r = pd.Runner(root, least=2)
+try:
+    add(root, "tick", "print(1)", every=4); add(root, "once", "print(2)")
+    eq(c + ": stale", r.start(PAGE, "tick", interval=True), {"started": ["tick"], "skipped": []})
+    r.wait(["tick"], PAGE, 10); t0 = time.time()
+    eq(c + ": fresh", r.start(PAGE, "tick", interval=True), {"started": [], "skipped": [{"name": "tick", "why": "fresh"}]})
+    eq(c + ": no interval", r.start(PAGE, "once", interval=True), {"started": [], "skipped": [{"name": "once", "why": "no interval"}]})
+    time.sleep(max(0, 2.1 - (time.time() - t0)))
+    eq(c + ": stale again 2.1 s later", r.start(PAGE, "tick", interval=True), {"started": ["tick"], "skipped": []})
+    r.wait(["tick"], PAGE, 10)
+finally:
+    done(r, root)
+held(c)
+
+c = "a revoked, removed or replaced source's run is killed or never starts, and stores nothing"
+root = fresh(); r = pd.Runner(root, least=2)
+def stopped_by(name, act):
+    """(outcome error, ended within 1 s, stored) of a 5 s run that act ends."""
+    add(root, name, "import time; time.sleep(5); print(1)")
+    r.start(PAGE, name); started(r, name)
+    t0 = time.time(); act(); got = r.wait([name], PAGE, 5)
+    return first(got).get("error"), time.time() - t0 < 1, name in pd.data_read(root, PAGE)
+try:
+    for name, act in (("revoked", lambda: pd.approve(root, PAGE, "revoked", None, allow=False)),
+                      ("removed", lambda: pd.source_remove(root, PAGE, "removed")),
+                      ("replaced", lambda: pd.source_add(root, pd.source_of(PAGE, "replaced", [sys.executable, "-c", "print(2)"], root))),
+                      ("cancelled", lambda: r.cancel(PAGE, "cancelled"))):
+        eq(c + ": " + name, stopped_by(name, act), ("stopped", True, False))
+finally:
+    done(r, root)
+one = pd.RUN_AT_ONCE
+root = fresh()
+try:
+    pd.RUN_AT_ONCE = 1; r = pd.Runner(root, least=2)
+finally:
+    pd.RUN_AT_ONCE = one
+try:
+    add(root, "ahead", "import time; time.sleep(2); print(1)"); add(root, "behind", "print(2)")
+    r.start(PAGE, "ahead"); started(r, "ahead")
+    r.start(PAGE, "behind"); waiting = r.live.get((PAGE, "behind"))
+    pd.approve(root, PAGE, "behind", None, allow=False)
+    got = r.wait(["ahead", "behind"], PAGE, 10)
+    eq(c + ": revoked while it waits", ([o and o.get("error") for o in got], waiting and waiting["proc"], sorted(pd.data_read(root, PAGE))), ([None, "stopped"], None, ["ahead"]))
+finally:
+    done(r, root)
+watch = pd.WATCH_S
+root = fresh(); r = pd.Runner(root, least=2)
+try:
+    pd.WATCH_S = 100
+    add(root, "late", "import time; time.sleep(1); print(1)")
+    r.start(PAGE, "late"); entry = started(r, "late")
+    pd.approve(root, PAGE, "late", None, allow=False)
+    got = r.wait(["late"], PAGE, 5)
+    eq(c + ": revoked while it runs unwatched, it ends and stores nothing", (first(got).get("error"), entry and entry["proc"].returncode, "late" in pd.data_read(root, PAGE)), ("stopped", 0, False))
+finally:
+    pd.WATCH_S = watch; done(r, root)
+held(c)
+
+c = "a cid among the page's last 20 answers its first answer and starts nothing"
+root = fresh(); r = pd.Runner(root, least=2)
+try:
+    add(root, "count", "open('runs', 'a').write('x'); print(1)")
+    cid, once = "1" * 16, {"started": ["count"], "skipped": []}
+    eq(c + ": twice", (r.start(PAGE, cid=cid), r.start(PAGE, cid=cid)), (once, once))
+    r.wait(["count"], PAGE, 10); t0 = time.time()
+    for i in range(19):
+        r.start(PAGE, cid="%016x" % (i + 2))
+    eq(c + ": after 19 other cids", (r.start(PAGE, cid=cid), disk(os.path.join(root, "runs"))), (once, b"x"))
+    r.start(PAGE, cid="%016x" % 21)
+    time.sleep(max(0, 2.1 - (time.time() - t0)))
+    eq(c + ": after 20 other cids it starts again", r.start(PAGE, cid=cid), once)
+    r.wait(["count"], PAGE, 10)
+    eq(c + ": two runs", disk(os.path.join(root, "runs")), b"xx")
+finally:
+    done(r, root)
 held(c)
 
 sys.exit(1 if failed else 0)

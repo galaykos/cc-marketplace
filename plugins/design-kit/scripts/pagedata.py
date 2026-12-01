@@ -1,14 +1,24 @@
 #!/usr/bin/env python3
-"""pagedata.py — what a page saves, for serve.py and dk.sh: its saved state in <docroot>/.state/<id>.json (one file a page, written whole under .state.lock by one rename, 0600 in a 0700 folder, a batch's cid applied once, 256 KB of UTF-16 units a page and 16 MiB in all); a page's live-data sources in <docroot>/.data.json (declared by dk alone, argv with no shell, each named by a digest of its canonical JSON) and your approvals of them in .data-ok.json, under .data.lock. No work at import; serve.py hands it isolate and locked as it loads it.
-Misses: a host without fcntl writes unlocked; a symlink swapped in between the check and the rename; a state file edited by hand is read as it stands, its page field checked; what the files an argument names hold, which no digest covers.
+"""pagedata.py — what a page saves, for serve.py and dk.sh: its saved state in <docroot>/.state/<id>.json (one file a page, written whole under .state.lock by one rename, 0600 in a 0700 folder, a batch's cid applied once, 256 KB of UTF-16 units a page and 16 MiB in all); a page's live-data sources in <docroot>/.data.json (declared by dk alone, argv with no shell, each named by a digest of its canonical JSON) and your approvals of them in .data-ok.json, under .data.lock; and the runner, which runs an approved source's argv with no shell in a process group of its own, killed at its timeout, when its approval goes and at stop, its strict JSON value or its error stored in .data/<id>.json beside the last good value. No work at import; serve.py hands it isolate and locked as it loads it.
+Misses: a host without fcntl writes unlocked; a symlink swapped in between the check and the rename; a state file edited by hand is read as it stands, its page field checked; what the files an argument names hold, which no digest covers; a command that calls setsid escapes its group's kill, and a process killed outright (SIGKILL) leaves its runs going.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/pagedata.py
 """
+import calendar
+import contextlib
 import hashlib
 import json
 import os
 import re
+import signal
 import stat
+import subprocess
+import threading
 import time
+
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
 
 isolate = locked = None  # set by serve.py as it loads this file: one replace_file, one nofollow and one lock for every docroot writer
 STATE_DIR, STATE_LOCK = ".state", ".state.lock"
@@ -295,11 +305,15 @@ def _approvals(root):
     return {p: {n: d for n, d in names.items() if isinstance(d, str)} for p, names in pages.items() if isinstance(names, dict)}
 
 
+def _approved(root, page):
+    held = _approvals(root).get(page, {})
+    return {s["name"]: held.get(s["name"]) == digest(s) for s in sources(root, page)}
+
+
 def approved(root, page):
     """{name: True or False} for each source of page: True only while its approval names its current digest."""
     with locked(os.path.join(root, DATA_LOCK)):
-        held = _approvals(root).get(page, {})
-        return {s["name"]: held.get(s["name"]) == digest(s) for s in sources(root, page)}
+        return _approved(root, page)
 
 
 def _write_json(root, name, obj):
@@ -398,3 +412,265 @@ def _drop_value(root, page, name):
     if name in held:
         del held[name]
         isolate.replace_file(path, json.dumps({"page": page, "data": held}, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+
+
+RUN_AT_ONCE = 4
+OUT_MAX = 1024 * 1024  # a run's stdout, and a value as compact UTF-8 JSON
+PAGE_DATA = 2 * 1024 * 1024  # a page's values together, as compact UTF-8 JSON
+DATA_TOTAL = 32 * 1024 * 1024  # .data/: the sum of its files' sizes, after a write
+TAIL, DEPTH, GAP, RUN_CIDS = 2000, 64, 5, 20
+WATCH_S = 0.25  # how often a running command's approval is looked at again
+
+
+def _constant(name):
+    raise ValueError("%s is not JSON" % name)
+
+
+def _depth(value):
+    """How deep value nests, as lists and objects inside each other."""
+    most, todo = 0, [(value, 1)]
+    while todo:
+        v, d = todo.pop()
+        if isinstance(v, (list, dict)):
+            most = max(most, d)
+            todo.extend((x, d + 1) for x in (v.values() if isinstance(v, dict) else v))
+    return most
+
+
+def strict(raw):
+    """The value of raw, UTF-8 bytes of strict JSON nesting at most DEPTH deep; ValueError otherwise (NaN and Infinity included)."""
+    try:
+        value = json.loads(raw.decode("utf-8"), parse_constant=_constant)
+    except (UnicodeDecodeError, RecursionError) as exc:
+        raise ValueError(str(exc))
+    if _depth(value) > DEPTH:
+        raise ValueError("nested past %d" % DEPTH)
+    return value
+
+
+def _size(value):
+    return len(json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode("utf-8", "surrogatepass"))
+
+
+def _epoch(text):
+    try:
+        return calendar.timegm(time.strptime(text, STAMP))
+    except (TypeError, ValueError):
+        return None
+
+
+@contextlib.contextmanager
+def _run_lock(root, page, name):
+    """Holds .data/<id>.<name>.run, never through a symlink, without waiting: yields False while another runner holds it; without fcntl, yields True."""
+    path = os.path.join(_folder(root, True, DATA_DIR), "%s.%s.run" % (page_id(page), name))
+    fd = os.open(path, os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    try:
+        if fcntl:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                yield False
+                return
+        yield True
+    finally:
+        os.close(fd)
+
+
+def _kill(proc):
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (OSError, AttributeError):
+        pass
+
+
+class Runner:
+    """The runs of one process (serve.py's, or one dk data run's): each approved source in a thread of its own, at most RUN_AT_ONCE at once, the rest waiting; a command is its argv with no shell, stdin /dev/null, its recorded folder, the process's environment and a process group of its own, killed with its group at its timeout, when its approval goes, at cancel and at stop; its digest is checked when it starts and again before its outcome is stored."""
+
+    def __init__(self, root, least=None):
+        self.root = root
+        self.least = floor() if least is None else least  # read once, at the start of the server
+        self.gap = min(GAP, self.least)
+        self.slots = threading.BoundedSemaphore(RUN_AT_ONCE)
+        self.lock = threading.Lock()
+        self.live, self.answers, self.outcomes = {}, {}, {}
+        self.stopping = threading.Event()
+
+    def _current(self, src, held=False):
+        """True while src is its page's declared source, unchanged, and its digest approved; held: the caller holds .data.lock."""
+        if not held:
+            with locked(os.path.join(self.root, DATA_LOCK)):
+                return self._current(src, True)
+        return _approved(self.root, src["page"]).get(src["name"]) is True and any(s == src for s in sources(self.root, src["page"]))
+
+    def _busy_elsewhere(self, page, name):
+        with _run_lock(self.root, page, name) as mine:
+            return not mine
+
+    def start(self, page, name=None, interval=False, cid=None):
+        """{"started": [names], "skipped": [{"name", "why"}]} at once, why one of running, too soon (<N> s), fresh, not allowed, no interval; each started source runs in a thread of its own. A cid among the page's last RUN_CIDS answers what it answered then and starts nothing. Refused(404) for a name the page does not declare."""
+        with self.lock:
+            for kept, answer in self.answers.get(page, []):
+                if cid is not None and kept == cid:
+                    return answer
+        srcs = sources(self.root, page)
+        if name is not None:
+            srcs = [s for s in srcs if s["name"] == name]
+            if not srcs:
+                raise Refused(404, "no such source on this page")
+        ok, values, now = approved(self.root, page), data_read(self.root, page), time.time()
+        started, skipped = [], []
+        for src in srcs:
+            last = _epoch(values.get(src["name"], {}).get("at"))
+            ago = None if last is None else now - last
+            every = max(src["every"], self.least) if src["every"] else None
+            with self.lock:
+                running = (page, src["name"]) in self.live
+            if not ok.get(src["name"]):
+                why = "not allowed"
+            elif running or self._busy_elsewhere(page, src["name"]):
+                why = "running"
+            elif interval and every is None:
+                why = "no interval"
+            elif interval and ago is not None and ago < every - min(5, every / 2):
+                why = "fresh"
+            elif ago is not None and ago < self.gap:
+                why = "too soon (%d s)" % int(ago)
+            else:
+                why = None
+            if why:
+                skipped.append({"name": src["name"], "why": why})
+                continue
+            entry = {"proc": None, "cancel": threading.Event()}
+            with self.lock:
+                self.live[(page, src["name"])] = entry
+            entry["thread"] = threading.Thread(target=self._run, args=(src, entry), daemon=True)
+            entry["thread"].start()
+            started.append(src["name"])
+        answer = {"started": started, "skipped": skipped}
+        with self.lock:
+            self.answers[page] = (self.answers.get(page, []) + [(cid, answer)])[-RUN_CIDS:]
+        return answer
+
+    def _run(self, src, entry):
+        key, outcome = (src["page"], src["name"]), None
+        try:
+            with self.slots:
+                if entry["cancel"].is_set() or self.stopping.is_set() or not self._current(src):
+                    return
+                with _run_lock(self.root, *key) as mine:
+                    if mine:
+                        got = self._exec(src, entry)
+                        if got is not None:
+                            outcome = self._store(src, *got)
+        except (OSError, Refused) as exc:
+            outcome = {"name": src["name"], "ok": False, "at": time.strftime(STAMP, time.gmtime()), "error": str(getattr(exc, "line", None) or exc)}
+        finally:
+            with self.lock:
+                self.live.pop(key, None)
+                self.outcomes[key] = outcome or {"name": src["name"], "ok": False, "at": time.strftime(STAMP, time.gmtime()), "error": "stopped"}
+
+    def _exec(self, src, entry):
+        """(value, None, None, "") or (None, error, exit, stderr tail) of one run; None when it was stopped or its approval went (nothing stored)."""
+        try:
+            proc = subprocess.Popen(src["argv"], cwd=src["cwd"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, close_fds=True)
+        except FileNotFoundError:
+            return None, "command not found: %s" % src["argv"][0], None, ""
+        except OSError as exc:
+            return None, "could not start: %s" % (exc.strerror or exc), None, ""
+        entry["proc"] = proc
+        out, err, over = bytearray(), bytearray(), threading.Event()
+        def read_out():
+            for chunk in iter(lambda: proc.stdout.read(65536), b""):
+                out.extend(chunk)
+                if len(out) > OUT_MAX:
+                    over.set()
+                    _kill(proc)
+                    break
+        def read_err():
+            for chunk in iter(lambda: proc.stderr.read(65536), b""):
+                err.extend(chunk)
+                del err[:-TAIL * 4]
+        readers = [threading.Thread(target=f, daemon=True) for f in (read_out, read_err)]
+        for r in readers:
+            r.start()
+        deadline, looked, why = time.monotonic() + src["timeout"], time.monotonic(), None
+        while proc.poll() is None:
+            now = time.monotonic()
+            if now > deadline:
+                why = "timed out after %d s" % src["timeout"]
+                break
+            if now - looked >= WATCH_S:
+                looked = now
+                if not self._current(src):
+                    entry["cancel"].set()
+            if entry["cancel"].is_set() or self.stopping.is_set():
+                break
+            time.sleep(0.05)
+        _kill(proc)  # its group too: no child stays after its leader
+        proc.wait()
+        for r in readers:
+            r.join(2)
+        if entry["cancel"].is_set() or self.stopping.is_set():
+            return None
+        tail = err.decode("utf-8", "replace")[-TAIL:]
+        if over.is_set():
+            return None, "output over 1 MiB", None, tail
+        if why:
+            return None, why, None, tail
+        if proc.returncode != 0:
+            return None, "exited %d" % proc.returncode, proc.returncode, tail
+        try:
+            return strict(bytes(out)), None, 0, tail
+        except ValueError:
+            return None, "output is not strict JSON", 0, tail
+
+    def _store(self, src, value, error, code, tail):
+        """Stores a run's value, or its error beside the last value, by one rename under .data.lock; a value past OUT_MAX or the page's PAGE_DATA, and a folder past DATA_TOTAL, store their error instead. The outcome as start's callers print it; None, storing nothing, when src is no longer current under that lock."""
+        page, name, at = src["page"], src["name"], time.strftime(STAMP, time.gmtime())
+        with locked(os.path.join(self.root, DATA_LOCK)):
+            if not self._current(src, True):
+                return None
+            path = _data_path(self.root, page, True)
+            held = _values(path, page)
+            if error is None:
+                others = sum(_size(e["value"]) for n, e in held.items() if n != name and "value" in e)
+                error = "output over 1 MiB" if _size(value) > OUT_MAX else "this page's data is over 2 MiB" if others + _size(value) > PAGE_DATA else None
+            last = {"value": held[name]["value"]} if "value" in held.get(name, {}) else {}
+            entry = {"value": value, "at": at} if error is None else dict(last, at=at, error=error, exit=code, stderr=tail)
+            folder = os.path.dirname(path)
+            elsewhere = sum(e.stat(follow_symlinks=False).st_size for e in os.scandir(folder) if e.is_file(follow_symlinks=False) and e.path != path)
+            data = json.dumps({"page": page, "data": dict(held, **{name: entry})}, ensure_ascii=False, separators=(",", ":")).encode("utf-8", "surrogatepass")
+            if elsewhere + len(data) > DATA_TOTAL:
+                entry = dict(last, at=at, error="the data folder is full", exit=code, stderr=tail)
+                data = json.dumps({"page": page, "data": dict(held, **{name: entry})}, ensure_ascii=False, separators=(",", ":")).encode("utf-8", "surrogatepass")
+            isolate.replace_file(path, data)
+        return dict({"name": name, "ok": "error" not in entry, "at": at}, **({"error": entry["error"]} if "error" in entry else {}))
+
+    def cancel(self, page, name):
+        """Stops the source's waiting run and kills its running one with its group: neither stores anything."""
+        with self.lock:
+            entry = self.live.get((page, name))
+        if entry:
+            entry["cancel"].set()
+            if entry["proc"]:
+                _kill(entry["proc"])
+
+    def wait(self, names, page, timeout=None):
+        """The outcome of each of names' runs on page once it ended, in that order (dk data run)."""
+        for n in names:
+            with self.lock:
+                entry = self.live.get((page, n))
+            if entry:
+                entry["thread"].join(timeout)
+        with self.lock:
+            return [self.outcomes.get((page, n)) for n in names]
+
+    def stop_all(self):
+        """At the server's stop: every waiting run dropped and every running command killed with its group."""
+        self.stopping.set()
+        with self.lock:
+            entries = list(self.live.values())
+        for entry in entries:
+            entry["cancel"].set()
+            if entry["proc"]:
+                _kill(entry["proc"])
