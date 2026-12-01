@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""pagedata.py — what a page saves, for serve.py and dk.sh: its saved state in <docroot>/.state/<id>.json (one file a page, written whole under .state.lock by one rename, 0600 in a 0700 folder, a batch's cid applied once, 256 KB of UTF-16 units a page and 16 MiB in all). No work at import; serve.py hands it isolate and locked as it loads it.
-Misses: a host without fcntl writes unlocked; a symlink swapped in between the check and the rename; a state file edited by hand is read as it stands, its page field checked.
+"""pagedata.py — what a page saves, for serve.py and dk.sh: its saved state in <docroot>/.state/<id>.json (one file a page, written whole under .state.lock by one rename, 0600 in a 0700 folder, a batch's cid applied once, 256 KB of UTF-16 units a page and 16 MiB in all); a page's live-data sources in <docroot>/.data.json (declared by dk alone, argv with no shell, each named by a digest of its canonical JSON) and your approvals of them in .data-ok.json, under .data.lock. No work at import; serve.py hands it isolate and locked as it loads it.
+Misses: a host without fcntl writes unlocked; a symlink swapped in between the check and the rename; a state file edited by hand is read as it stands, its page field checked; what the files an argument names hold, which no digest covers.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/pagedata.py
 """
 import hashlib
 import json
 import os
+import re
 import stat
 import time
 
@@ -69,9 +70,9 @@ def ops_of(body):
     return rows, given[0] == "movein"
 
 
-def _folder(root, make):
-    """<root>/.state, made 0700 when make and missing; None when missing and not made; Refused(500) when it is a symlink or not a folder."""
-    path = os.path.join(root, STATE_DIR)
+def _folder(root, make, name=STATE_DIR):
+    """<root>/<name>, made 0700 when make and missing; None when missing and not made; Refused(500) when it is a symlink or not a folder."""
+    path = os.path.join(root, name)
     if make:
         try:
             os.mkdir(path, 0o700)
@@ -192,3 +193,208 @@ def state_all(root, served):
             state = _held(os.path.join(folder, name), page)
             out.append({"page": page, "updated": state["updated"], "keys": len(state["items"]), "bytes": state_bytes(state["items"]), "gone": not served(page)})
         return sorted(out, key=lambda r: r["page"])
+
+
+DATA_DIR, DATA_LOCK = ".data", ".data.lock"
+SOURCES, APPROVALS = ".data.json", ".data-ok.json"
+NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
+ARGV_PARTS, ARG_CHARS, ARGV_BYTES = 64, 4096, 16 * 1024
+TIMEOUT_DEFAULT, TIMEOUT_MAX = 30, 120
+EVERY_FLOOR, EVERY_MAX = 60, 86400
+PAGE_SOURCES, ALL_SOURCES = 20, 200
+CHANGED = "the command changed; look again"
+
+
+def floor():
+    """The least interval: DESIGN_KIT_DATA_FLOOR_S when it is an integer of 1 or more (a harness's setting, read by serve.py once at its start and by dk data add), else 60."""
+    try:
+        n = int(os.environ.get("DESIGN_KIT_DATA_FLOOR_S", ""))
+    except ValueError:
+        return EVERY_FLOOR
+    return n if n >= 1 else EVERY_FLOOR
+
+
+def digest(src):
+    """The SHA-256 of the canonical JSON (sorted keys, compact, ASCII) of a source's page, name, argv, cwd, timeout and every."""
+    keyed = {k: src.get(k) for k in ("page", "name", "argv", "cwd", "timeout", "every")}
+    return hashlib.sha256(json.dumps(keyed, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")).hexdigest()
+
+
+def source_of(page, name, argv, cwd, timeout=TIMEOUT_DEFAULT, every=None, least=None):
+    """The source these declare, its keys in order; Refused(400) with why for a bad name, argv, cwd, timeout or every (every at least least, else floor())."""
+    least = floor() if least is None else least
+    if not (isinstance(name, str) and NAME.fullmatch(name)):
+        raise Refused(400, "a name is 1 to 40 of a-z, 0-9 and -, not starting with -")
+    if not (isinstance(argv, list) and 1 <= len(argv) <= ARGV_PARTS and all(isinstance(a, str) and "\0" not in a and len(a) <= ARG_CHARS for a in argv)):
+        raise Refused(400, "a command is 1 to %d arguments, each at most %d characters with no NUL" % (ARGV_PARTS, ARG_CHARS))
+    if sum(len(a.encode("utf-8", "surrogatepass")) for a in argv) > ARGV_BYTES:
+        raise Refused(400, "a command's arguments are at most 16 KiB together")
+    if not (isinstance(cwd, str) and os.path.isabs(cwd) and "\0" not in cwd):
+        raise Refused(400, "the folder a command runs in is an absolute path")
+    if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= TIMEOUT_MAX:
+        raise Refused(400, "a timeout is 1 to %d seconds" % TIMEOUT_MAX)
+    if every is not None and (isinstance(every, bool) or not isinstance(every, int) or not least <= every <= EVERY_MAX):
+        raise Refused(400, "an interval is %d to %d seconds" % (least, EVERY_MAX))
+    return {"page": page, "name": name, "argv": argv, "cwd": cwd, "timeout": timeout, "every": every}
+
+
+def _store(root, name):
+    """The object in the docroot dot file name, never through a symlink: None when there is none; Refused(500) for a symlink or another kind of file; ValueError when it does not parse."""
+    path = os.path.join(root, name)
+    try:
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    except FileNotFoundError:
+        return None
+    except OSError:
+        raise Refused(500, "%s is a symlink or cannot be read; nothing was written" % path)
+    with os.fdopen(fd, "rb") as fh:
+        if not stat.S_ISREG(os.fstat(fh.fileno()).st_mode):
+            raise Refused(500, "%s is not a file; nothing was written" % path)
+        raw = fh.read()
+    kept = json.loads(raw.decode("utf-8"))
+    if not isinstance(kept, dict):
+        raise ValueError("not an object")
+    return kept
+
+
+def _sources(root):
+    """Every declared source, by page and name; Refused(500, "move .data.json aside") when it does not parse."""
+    try:
+        kept = _store(root, SOURCES)
+    except (ValueError, RecursionError):
+        raise Refused(500, "%s does not parse; move .data.json aside" % os.path.join(root, SOURCES))
+    rows = kept.get("sources") if isinstance(kept, dict) and isinstance(kept.get("sources"), list) else []
+    out = []
+    for r in rows:
+        try:
+            out.append(source_of(r.get("page"), r.get("name"), r.get("argv"), r.get("cwd"), r.get("timeout"), r.get("every"), least=1))
+        except (Refused, AttributeError):
+            continue
+    return sorted((s for s in out if isinstance(s["page"], str)), key=lambda s: (s["page"], s["name"]))
+
+
+def sources(root, page=None, strict=False):
+    """The declared sources, of page alone when given; a .data.json that does not parse reads as none, or raises Refused(500) with strict (dk)."""
+    try:
+        found = _sources(root)
+    except Refused:
+        if strict:
+            raise
+        return []
+    return [s for s in found if page is None or s["page"] == page]
+
+
+def _approvals(root):
+    """{page: {name: digest}}; a .data-ok.json that does not parse is moved to .data-ok.json.bad and reads as none."""
+    try:
+        kept = _store(root, APPROVALS)
+    except (ValueError, RecursionError):
+        os.replace(os.path.join(root, APPROVALS), os.path.join(root, APPROVALS + ".bad"))
+        return {}
+    pages = kept.get("approved") if isinstance(kept, dict) and isinstance(kept.get("approved"), dict) else {}
+    return {p: {n: d for n, d in names.items() if isinstance(d, str)} for p, names in pages.items() if isinstance(names, dict)}
+
+
+def approved(root, page):
+    """{name: True or False} for each source of page: True only while its approval names its current digest."""
+    with locked(os.path.join(root, DATA_LOCK)):
+        held = _approvals(root).get(page, {})
+        return {s["name"]: held.get(s["name"]) == digest(s) for s in sources(root, page)}
+
+
+def _write_json(root, name, obj):
+    isolate.replace_file(os.path.join(root, name), json.dumps(obj, indent=1, ensure_ascii=False).encode("utf-8"))
+
+
+def _drop_approval(root, page, name):
+    held = _approvals(root)
+    if name in held.get(page, {}):
+        del held[page][name]
+        _write_json(root, APPROVALS, {"approved": {p: n for p, n in held.items() if n}})
+
+
+def source_add(root, src):
+    """Records src (from source_of) in .data.json under .data.lock by one rename, replacing a source of its page and name, whose approval and stored value go; Refused(409) past PAGE_SOURCES a page or ALL_SOURCES in all, Refused(500) when .data.json does not parse."""
+    with locked(os.path.join(root, DATA_LOCK)):
+        held = [s for s in _sources(root) if (s["page"], s["name"]) != (src["page"], src["name"])]
+        if sum(s["page"] == src["page"] for s in held) >= PAGE_SOURCES:
+            raise Refused(409, "a page has at most %d sources; remove one first" % PAGE_SOURCES)
+        if len(held) >= ALL_SOURCES:
+            raise Refused(409, "the preview holds at most %d sources; remove one first" % ALL_SOURCES)
+        _write_json(root, SOURCES, {"sources": sorted(held + [src], key=lambda s: (s["page"], s["name"]))})
+        _drop_approval(root, src["page"], src["name"])
+        _drop_value(root, src["page"], src["name"])
+    return src
+
+
+def source_remove(root, page, name):
+    """Removes the source, its approval and its stored value under .data.lock; False, writing nothing, when there is none."""
+    with locked(os.path.join(root, DATA_LOCK)):
+        held = _sources(root)
+        left = [s for s in held if (s["page"], s["name"]) != (page, name)]
+        if len(left) == len(held):
+            return False
+        _write_json(root, SOURCES, {"sources": left})
+        _drop_approval(root, page, name)
+        _drop_value(root, page, name)
+    return True
+
+
+def approve(root, page, name, given, allow=True):
+    """Records (allow) or removes the approval of page's source name under .data.lock: Refused(404) for no such source, Refused(409, CHANGED) when given is not its current digest; approvals of sources that are gone are dropped."""
+    with locked(os.path.join(root, DATA_LOCK)):
+        found = {(s["page"], s["name"]): s for s in sources(root)}
+        src = found.get((page, name))
+        if src is None:
+            raise Refused(404, "no such source on this page; nothing was recorded")
+        if allow and given != digest(src):
+            raise Refused(409, CHANGED)
+        held = {p: {n: d for n, d in names.items() if (p, n) in found} for p, names in _approvals(root).items()}
+        if allow:
+            held.setdefault(page, {})[name] = given
+        else:
+            held.get(page, {}).pop(name, None)
+        _write_json(root, APPROVALS, {"approved": {p: n for p, n in held.items() if n}})
+
+
+def _data_path(root, page, make):
+    folder = _folder(root, make, DATA_DIR)
+    return folder and os.path.join(folder, page_id(page) + ".json")
+
+
+def _values(path, page):
+    """The stored values of page at path: {name: entry}; a file that does not parse is moved to <path>.bad and reads as none."""
+    try:
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    except FileNotFoundError:
+        return {}
+    except OSError:
+        raise Refused(500, "%s is a symlink or cannot be read; nothing was written" % path)
+    with os.fdopen(fd, "rb") as fh:
+        if not stat.S_ISREG(os.fstat(fh.fileno()).st_mode):
+            raise Refused(500, "%s is not a file; nothing was written" % path)
+        raw = fh.read()
+    try:
+        kept = json.loads(raw.decode("utf-8"))
+        if not isinstance(kept, dict):
+            raise ValueError("not an object")
+    except (ValueError, RecursionError):
+        os.replace(path, path + ".bad")
+        return {}
+    data = kept.get("data") if kept.get("page") == page and isinstance(kept.get("data"), dict) else {}
+    return {n: e for n, e in data.items() if isinstance(e, dict) and isinstance(e.get("at"), str)}
+
+
+def data_read(root, page):
+    """{name: {value?, at, error?, exit?, stderr?}} of page's stored values, under .data.lock."""
+    with locked(os.path.join(root, DATA_LOCK)):
+        path = _data_path(root, page, False)
+        return _values(path, page) if path else {}
+
+
+def _drop_value(root, page, name):
+    path = _data_path(root, page, False)
+    held = _values(path, page) if path else {}
+    if name in held:
+        del held[name]
+        isolate.replace_file(path, json.dumps({"page": page, "data": held}, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
