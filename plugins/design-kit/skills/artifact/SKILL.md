@@ -14,7 +14,8 @@ Every script call goes through `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh"`; run
 `dk.sh check` first and repeat its one line. Then act on `$ARGUMENTS`:
 
 1. **Resolve the input.** A path to `.html`, `.md` (the converter's limits: `references/patterns.md`
-   "Markdown input"), or a directory holding `index.html` is the source as-is. Typed with NO
+   "Markdown input"), `.tsx` or `.jsx` (built by the project's own esbuild), or a directory holding
+   `index.html` or `index.tsx` is the source as-is. Typed with NO
    argument (`/design-kit:artifact` alone), read
    `.cc-artifacts/design-kit/workshop.json` and offer (AskUserQuestion): "A bring-back page of the
    last pick (board, artboard, knobs, text edits, with a Copy-as-prompt control)" when a
@@ -30,11 +31,12 @@ Every script call goes through `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh"`; run
    Anything else is a brief: pick a pattern from this skill's `references/patterns.md`
    and write the page from `assets/page-shell.html` into
    `.cc-artifacts/design-kit/artifacts/.src/<slug>/index.html` with real content from this session.
-   `--name <slug>` names the artifact; otherwise the file's basename (an `index.html` or
-   `index.htm` takes its folder's name) or a slug of the brief's first words. Apply the
+   `--name <slug>` names the artifact; otherwise the file's basename (an `index.html`, `.htm`,
+   `.tsx` or `.jsx` takes its folder's name) or a slug of the brief's first words. Apply the
    design system's tokens ("Design system first" below).
-2. **Bundle + serve:** `dk.sh bundle <source> [--name <slug>] [--zip]`. It prints
-   `network:`, `unresolved-link:` and `WARN:` lines, then `artifact=… vN` and `url=`.
+2. **Bundle + serve:** `dk.sh bundle <source> [--name <slug>] [--zip]`. It prints `network:`,
+   `unresolved-link:`, `unresolved-import:`, `diagram:` and `WARN:` lines, then `artifact=… vN`
+   and `url=`.
    Read the findings back to the user in one short list; fix unresolved links before
    continuing. **Check before presenting:** `dk.sh check <artifact>` renders it headless at
    390, 768 and 1280 px light and 390 and 1280 px dark, and prints one JSON line per finding
@@ -101,8 +103,8 @@ page because the output is long; make it because it is visual or comparative.
 - **Write real content.** The page shows data from THIS session — the actual diff,
   the numbers already pulled, the options already drafted. Placeholder rows and
   invented figures are a fabricated report with a nicer font.
-- **Diagrams as SVG or HTML, never raster.** A screenshot embedded as a data URI is
-  the usual reason a page crosses 16 MiB and the least legible thing on it.
+- **Diagrams and charts as inline SVG, never raster:** `references/page-contract.md` and
+  `references/diagrams.md`, whose checklist runs before `dk.sh bundle`.
 - **Summarise big data; do not inline it.** Forty rows render; four thousand do not
   read. Aggregate, then offer the full set as a download only if asked.
 - **One page, in-page anchors.** A relative link to another file is dead once bundled;
@@ -128,11 +130,12 @@ page because the output is long; make it because it is visual or comparative.
 2. Write the page to a scratch path (`.cc-artifacts/design-kit/artifacts/.src/<slug>/index.html`
    with any local assets beside it).
 3. `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh" bundle <source> [--name slug]` bundles once,
-   starts or reuses the preview and prints the bundler's `network:`, `unresolved-link:`
-   and `WARN:` lines, then `url=`. Fix every unresolved link and decide each network line
-   on purpose in the source: each of your edits under `artifacts/.src/` rebuilds the page;
-   `dk.sh bundle` again is for a source elsewhere, its report, or a version at once. Give the
-   user that URL and the gallery base URL. The page reloads itself at each rebuild.
+   starts or reuses the preview and prints the bundler's `network:`, `unresolved-link:`,
+   `unresolved-import:`, `diagram:` and `WARN:` lines, then `url=`. Fix every unresolved link
+   and decide each network line on purpose in the source: each of your edits under
+   `artifacts/.src/` rebuilds the page; `dk.sh bundle` again is for a source elsewhere, its
+   report, or a version at once. Give the user that URL and the gallery base URL. The page reloads
+   itself at each rebuild.
 4. Revising means editing the source under `.cc-artifacts/design-kit/artifacts/.src/<slug>/`:
    each of your Write, Edit or MultiEdit there rebuilds the page, and the turn's end keeps a
    version (next section). With `CC_DESIGN_KIT_AUTO_BUNDLE=off`, or the option
@@ -150,8 +153,7 @@ changed: five edits to one page in a turn are one version, and a turn that left 
 they were adds none. A file written through Bash does not rebuild: after `cat >`, `sed -i` or
 a script, run `dk.sh bundle <source>`, which cuts a version at once. A source that fails to
 bundle keeps the old page and its versions, and the session is told in one line,
-`design-kit: <slug> did not rebuild: <error>`. The option `cc_design_kit_auto_bundle`
-off, or `CC_DESIGN_KIT_AUTO_BUNDLE=off`, turns the rebuild and the cut off.
+`design-kit: <slug> did not rebuild: <error>`.
 
 Every version stays: `vN.html` under `artifacts/.versions/<slug>/`, with a copy of the source
 folder as `vN.src/` when the source sits under `artifacts/.src/<slug>/` and totals 10 MB or
@@ -213,7 +215,6 @@ hosted URL without a git remote, say what this plugin cannot do and name the zip
 ## Anti-patterns
 
 - Making a page of prose that should have been three sentences.
-- A dashboard with a chart of numbers the session never pulled.
 - Editing `.cc-artifacts/design-kit/artifacts/<slug>.html` directly — the next bundle overwrites it.
 - Publishing before the dry-run summary was read back and answered.
 - Calling the host's remote Artifact tool from this flow; this plugin's artifacts

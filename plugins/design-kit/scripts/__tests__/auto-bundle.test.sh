@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Drives hooks/auto-bundle.sh (PostToolUse) and hooks/version-cut.sh (Stop) with the payload the host sends: an edit under artifacts/.src/<folder>/ rebuilds the slug without a version and marks it changed; writes elsewhere bundle nothing; a failing, busy or overdue bundle keeps every file and gives one line; the slug and entry-file rules, every slug whose ledger source lies in the folder rebuilt from its own source, a slug another source holds left with one line, a deadline that only lowers; one python process, no server, no browser, one workshop entry per slug, under 5 s; at the turn's end one version per slug this session changed, none when the bytes equal the newest, another session's or an unreadable mark left, an explicit bundle at once, no python with no mark; a linked ledger never read, moved aside by the rebuild; the off switch; malformed input exits 0.
-# Misses: the host itself (the matcher and the 30 s timeout in hooks.json are read only by the host); a page slower than the common fixture.
+# Drives hooks/auto-bundle.sh (PostToolUse) and hooks/version-cut.sh (Stop) with the payload the host sends: an edit under artifacts/.src/<folder>/ rebuilds the slug without a version and marks it changed; writes elsewhere bundle nothing; a failing, busy or overdue bundle keeps every file and gives one line; the slug and entry-file rules, every slug whose ledger source lies in the folder rebuilt from its own source, a slug another source holds left with one line, a deadline that only lowers; one python process, no server, no browser for a page with no fence, one workshop entry per slug, under 5 s; an index.tsx edit compiled through a stub esbuild, its first error line, a give-up during a slow compile with no process or temp folder left, a SIGTERM that ends the hook the same way during a compile and during a render, a render cut by its share of the deadline that kills the browser at once and rebuilds the page with its fences as code, one the deadline would cut that starts no browser, and a fenced page rebuilt with no browser left running, a kept fence's diagram: line escaped; at the turn's end one version per slug this session changed, none when the bytes equal the newest, another session's or an unreadable mark left, an explicit bundle at once, no python with no mark; a linked ledger never read, moved aside by the rebuild; the off switch; malformed input exits 0.
+# Misses: the host itself (the matcher and the 30 s timeout in hooks.json are read only by the host); a page slower than the common fixture; a real esbuild (a stub stands in).
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/auto-bundle.test.sh
 set -euo pipefail
-unset CLAUDE_PROJECT_DIR CC_DESIGN_KIT_AUTO_BUNDLE CLAUDE_PLUGIN_OPTION_CC_DESIGN_KIT_AUTO_BUNDLE DESIGN_KIT_DIR
+unset CLAUDE_PROJECT_DIR CC_DESIGN_KIT_AUTO_BUNDLE CLAUDE_PLUGIN_OPTION_CC_DESIGN_KIT_AUTO_BUNDLE DESIGN_KIT_DIR DESIGN_KIT_ESBUILD DESIGN_KIT_ESBUILD_S DESIGN_KIT_MERMAID_JS DESIGN_KIT_RENDER_S
 here="$(cd "$(dirname "$0")/../.." && pwd)"; hook="$here/hooks/auto-bundle.sh"; export CLAUDE_PLUGIN_ROOT="$here"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 proj="$tmp/proj"; mkdir -p "$proj"; git -C "$proj" init -q
@@ -203,6 +203,148 @@ grep -q 'Counted body' "$out/deal.html" || fail "the counted run did not rebuild
 [ ! -e "$tmp/opened" ] || fail "the hook ran an opener: $(cat "$tmp/opened")"
 [ ! -e "$dk/.preview.pid" ] && [ ! -e "$dk/.preview.url" ] || fail "the hook started a server"
 echo "ok: one python process, no server, no browser"
+
+# compiles and renders: a stub esbuild, a browser that hangs and one that logs its start; every run's TMPDIR is $tmp/hook-tmpd, emptied first
+py="$(command -v python3)"; ht="$tmp/hook-tmpd"; mkdir -p "$tmp/stub"
+{ printf '#!%s\n' "$py"; cat <<'PY'; } > "$tmp/stub/esbuild"
+import json, os, subprocess, sys, time
+args = sys.argv[1:]
+entry = next(a for a in args if not a.startswith("-"))
+opt = lambda name: next(a.split("=", 1)[1] for a in args if a.startswith(name + "="))
+mode = os.environ.get("STUB", "ok")
+if mode == "fail":
+    sys.stderr.buffer.write('first context\n\u2718 [ERROR] Could not resolve "./missing" \u202e\nlast context\n'.encode("utf-8"))
+    sys.exit(1)
+if mode == "slow":
+    child = subprocess.Popen(["sleep", "30"])
+    with open(os.environ["STUB_PID"] + ".tmp", "w") as fh:
+        fh.write("%d %d" % (os.getpid(), child.pid))
+    os.replace(os.environ["STUB_PID"] + ".tmp", os.environ["STUB_PID"])
+    time.sleep(30)
+with open(opt("--outfile"), "w") as fh:
+    fh.write('document.getElementById("root").textContent = "stub-esbuild-marker";')
+with open(opt("--metafile"), "w") as fh:
+    json.dump({"inputs": {os.path.relpath(entry): {"bytes": 1, "imports": []}}, "outputs": {os.path.relpath(opt("--outfile")): {"imports": []}}}, fh)
+PY
+printf '#!/bin/sh\necho $$ > "$HANG_PID"\nexec sleep 600\n' > "$tmp/hang-browser"
+printf '#!/bin/sh\necho "$0 $*" >> "$BROWSER_LOG"\nexit 1\n' > "$tmp/log-browser"
+chmod +x "$tmp/stub/esbuild" "$tmp/hang-browser" "$tmp/log-browser"
+hooked() { # hooked <payload file> [NAME=value ...]: the hook with TMPDIR an emptied $ht; $o, $rc and $secs hold its output, exit and seconds
+  local p="$1" t0; shift
+  rm -rf "$tmp/hook-tmpd"; mkdir "$tmp/hook-tmpd"
+  t0="$(now)"; set +e; o="$(env TMPDIR="$ht" "$@" bash "$hook" < "$p")"; rc=$?; set -e
+  secs="$(python3 -I -c 'import sys; print(float(sys.argv[2]) - float(sys.argv[1]))' "$t0" "$(now)")"
+}
+within() { python3 -I -c 'import sys; sys.exit(float(sys.argv[1]) >= float(sys.argv[2]))' "$secs" "$1"; }
+said() { printf '%s' "$o" | python3 -I -c 'import json, sys; print(json.loads(sys.stdin.read())["hookSpecificOutput"]["additionalContext"])'; }
+gone() { # gone <pid file>: no pid in it is alive within 3 s (a killed child is reaped a moment later); one still alive is killed
+  local x alive
+  for _ in $(seq 30); do
+    alive=0; for x in $(cat "$1"); do kill -0 "$x" 2>/dev/null && alive=1; done
+    [ "$alive" = 0 ] && return 0; sleep 0.1
+  done
+  kill -KILL $(cat "$1") 2>/dev/null || true
+  return 1
+}
+
+# ad
+mkdir -p "$src/tsxpage"; printf 'export {};\n' > "$src/tsxpage/index.tsx"
+post Write "$src/tsxpage/index.tsx" > "$tmp/tsx.json"
+hooked "$tmp/tsx.json" DESIGN_KIT_ESBUILD="$tmp/stub/esbuild"
+[ "$rc" = 0 ] && [ -z "$o" ] || fail "an index.tsx edit: exit $rc, output $o"
+grep -q 'stub-esbuild-marker' "$out/tsxpage.html" 2>/dev/null || fail "tsxpage.html does not hold the stub esbuild's bundle"
+grep -q 'content="tsxpage v0+ ' "$out/tsxpage.html" || fail "tsxpage.html is not stamped tsxpage v0+: $(grep -o 'design-kit-artifact[^>]*' "$out/tsxpage.html" || true)"
+[ "$(mark tsxpage)" = S-A ] || fail "the mark after an index.tsx edit: $(mark tsxpage)"
+echo "ok: an edit of a .src folder's index.tsx rebuilds the page through the project's esbuild"
+
+# ae
+before="$(sums "$out/tsxpage.html")"
+hooked "$tmp/tsx.json" DESIGN_KIT_ESBUILD="$tmp/stub/esbuild" STUB=fail
+[ "$rc" = 0 ] && said | python3 -I -c 'import sys
+d = sys.stdin.read()[:-1]
+assert d == "design-kit: tsxpage did not rebuild: \u2718 [ERROR] Could not resolve \"./missing\" \\u202e", d
+assert "\u202e" not in d and "last context" not in d, d' || fail "a failing compile: exit $rc, output $o"
+[ "$(sums "$out/tsxpage.html")" = "$before" ] || fail "a failing compile changed tsxpage.html"
+echo "ok: a failing compile gives esbuild's first error line, escaped"
+
+# af
+rm -f "$tmp/esb.pid"
+hooked "$tmp/tsx.json" DESIGN_KIT_ESBUILD="$tmp/stub/esbuild" STUB=slow STUB_PID="$tmp/esb.pid" DESIGN_KIT_HOOK_DEADLINE=2
+[ -s "$tmp/esb.pid" ] || fail "the slow stub esbuild never started: $o"
+gone "$tmp/esb.pid" || fail "a give-up during a slow compile left esbuild running"
+[ "$rc" = 0 ] && within 6 || fail "a give-up during a slow compile: exit $rc after $secs s"
+[ "$(said)" = "design-kit: tsxpage did not rebuild: gave up after 2 s" ] || fail "a give-up during a slow compile: $o"
+[ -z "$(ls -A "$ht")" ] || fail "a give-up during a slow compile left $(ls -A "$ht")"
+[ "$(sums "$out/tsxpage.html")" = "$before" ] || fail "a give-up during a slow compile changed tsxpage.html"
+echo "ok: a give-up during a slow compile leaves no esbuild process and no temp folder"
+
+# ag: SIGTERM to the hook's python ends it as its deadline does
+rm -f "$tmp/esb.pid"; rm -rf "$tmp/hook-tmpd"; mkdir "$tmp/hook-tmpd"
+TMPDIR="$ht" DESIGN_KIT_ESBUILD="$tmp/stub/esbuild" STUB=slow STUB_PID="$tmp/esb.pid" bash "$hook" < "$tmp/tsx.json" > "$tmp/term.out" & hp=$!
+for _ in $(seq 100); do [ -s "$tmp/esb.pid" ] && break; sleep 0.1; done
+[ -s "$tmp/esb.pid" ] || { kill "$hp" 2>/dev/null; fail "the slow stub esbuild never started"; }
+kill -TERM "$(ps -o ppid= -p "$(cut -d' ' -f1 "$tmp/esb.pid")" | tr -d ' ')"
+set +e; wait "$hp"; rc=$?; set -e; o="$(cat "$tmp/term.out")"
+gone "$tmp/esb.pid" || fail "SIGTERM during a compile left esbuild running"
+[ "$rc" = 0 ] && [ "$(said)" = "design-kit: tsxpage did not rebuild: stopped by SIGTERM" ] || fail "SIGTERM during a compile: exit $rc, output $o"
+[ -z "$(ls -A "$ht")" ] || fail "SIGTERM during a compile left $(ls -A "$ht")"
+echo "ok: SIGTERM during a compile ends the hook with its line, no esbuild process and no temp folder"
+
+# ah
+mkdir -p "$src/fence"; printf '# Fence\n\n%s\nflowchart LR\n  a --> b\n%s\n' '```mermaid' '```' > "$src/fence/index.md"
+post Write "$src/fence/index.md" > "$tmp/fence.json"
+rm -f "$tmp/hang.pid" "$out/fence.html"
+hooked "$tmp/fence.json" DESIGN_KIT_BROWSER="$tmp/hang-browser" HANG_PID="$tmp/hang.pid" DESIGN_KIT_HOOK_DEADLINE=3
+[ -s "$tmp/hang.pid" ] || fail "the hanging browser never started: $o"
+gone "$tmp/hang.pid" || fail "a render cut by its time left the browser running"
+[ "$rc" = 0 ] && within 10 || fail "a render cut by its time: exit $rc after $secs s"
+[ "$(said)" = "design-kit: fence rebuilt; diagram: not rendered (diagrams render at the next dk bundle)" ] || fail "a render cut by its time should rebuild and say so: $o"
+grep -qF '<pre><code class="language-mermaid">' "$out/fence.html" 2>/dev/null && ! grep -q '<figure' "$out/fence.html" || fail "a render cut by its time did not rebuild fence.html with its fence as code"
+! ls -A "$ht" | grep -E '^(dk-check-|dk-render-)' || fail "a render cut by its time left a temp folder"
+echo "ok: a render cut by its share of the deadline kills the browser at once and rebuilds the page with its fences as code, leaving no browser process and no temp folder"
+
+# ak: SIGTERM to the hook's python during a render ends it as its deadline does
+rm -f "$tmp/hang.pid"; rm -rf "$tmp/hook-tmpd"; mkdir "$tmp/hook-tmpd"
+TMPDIR="$ht" DESIGN_KIT_BROWSER="$tmp/hang-browser" HANG_PID="$tmp/hang.pid" bash "$hook" < "$tmp/fence.json" > "$tmp/term.out" & hp=$!
+for _ in $(seq 100); do [ -s "$tmp/hang.pid" ] && break; sleep 0.1; done
+[ -s "$tmp/hang.pid" ] || { kill "$hp" 2>/dev/null; fail "the hanging browser never started"; }
+kill -TERM "$(ps -o ppid= -p "$(cat "$tmp/hang.pid")" | tr -d ' ')"
+set +e; wait "$hp"; rc=$?; set -e; o="$(cat "$tmp/term.out")"
+gone "$tmp/hang.pid" || fail "SIGTERM during a render left the browser running"
+[ "$rc" = 0 ] && [ "$(said)" = "design-kit: fence did not rebuild: stopped by SIGTERM" ] || fail "SIGTERM during a render: exit $rc, output $o"
+[ -z "$(ls -A "$ht")" ] || fail "SIGTERM during a render left $(ls -A "$ht")"
+echo "ok: SIGTERM during a render ends the hook with its line, no browser process and no temp folder"
+
+# ai
+rm -f "$tmp/browser.log" "$out/fence.html"
+hooked "$tmp/fence.json" DESIGN_KIT_BROWSER="$tmp/log-browser" BROWSER_LOG="$tmp/browser.log" DESIGN_KIT_HOOK_DEADLINE=2
+[ "$rc" = 0 ] && [ "$(said)" = "design-kit: fence rebuilt; diagram: not rendered (diagrams render at the next dk bundle)" ] || fail "a render the deadline would cut: exit $rc, output $o"
+grep -qF '<pre><code class="language-mermaid">' "$out/fence.html" 2>/dev/null && ! grep -q '<figure' "$out/fence.html" || fail "a render the deadline would cut did not rebuild fence.html with its fence as code"
+[ ! -e "$tmp/browser.log" ] || fail "a render the deadline would cut started a browser: $(cat "$tmp/browser.log")"
+echo "ok: a render the deadline would cut rebuilds the page with its fences as code and says they render at the next dk bundle"
+
+# aj
+if ! bash "$here/scripts/board-export.sh" --which >/dev/null 2>&1; then
+  [ "${DESIGN_KIT_REQUIRE_BROWSER:-}" != 1 ] || fail "no Chromium-family browser found (DESIGN_KIT_REQUIRE_BROWSER=1)"
+  echo "SKIP: no Chromium-family browser — a fenced page was rebuilt with its fence kept as code only"
+else
+  cat > "$tmp/stub-mermaid.js" <<'JS'
+window.mermaid = {initialize(c) {}, render(id, src) { return Promise.resolve({svg: '<svg id="' + id + '"><text>ok</text></svg>'}); }};
+JS
+  hooked "$tmp/fence.json" DESIGN_KIT_MERMAID_JS="$tmp/stub-mermaid.js"
+  [ "$rc" = 0 ] && [ -z "$o" ] || fail "a fenced page with a browser: exit $rc, output $o"
+  [ "$(grep -o '<figure class="diagram">' "$out/fence.html" | wc -l | tr -d ' ')" = 1 ] || fail "fence.html does not hold one diagram figure"
+  for _ in $(seq 30); do pgrep -f -- "--user-data-dir=$ht/dk-check-" >/dev/null || break; sleep 0.1; done
+  ! pgrep -f -- "--user-data-dir=$ht/dk-check-" >/dev/null || fail "a fenced page left its browser running: $(pgrep -af -- "--user-data-dir=$ht/dk-check-" | cut -c1-200)"
+  [ -z "$(ls -A "$ht")" ] || fail "a fenced page left $(ls -A "$ht")"
+  echo "ok: a page with a fence rebuilds with its diagram and leaves no browser running"
+  printf '%s\n' 'window.mermaid = {initialize(c) {}, render(id, src) { return Promise.reject(new Error("bad\u202e diagram")); }};' > "$tmp/bad-mermaid.js"
+  hooked "$tmp/fence.json" DESIGN_KIT_MERMAID_JS="$tmp/bad-mermaid.js"
+  [ "$rc" = 0 ] && said | python3 -I -c 'import sys
+d = sys.stdin.read()[:-1]
+assert d == "design-kit: fence rebuilt; diagram: 1 not rendered (mermaid: bad\\u202e diagram)" and "\u202e" not in d, d' || fail "a diagram line holding page text: exit $rc, output $o"
+  echo "ok: the hook's diagram: line holds page text with hidden characters escaped"
+fi
 
 # k
 printf '{"artifacts": [{"slug": "deal", "version": 1}, {"slug": "other", "version": 3}, {"slug": "deal", "version": 1}]}' > "$dk/workshop.json"

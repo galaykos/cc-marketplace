@@ -1,0 +1,45 @@
+schema_version: "1.0"
+name: chart-report
+description: >
+  A HEADROOM CASE for design-kit's page contract (skills/artifact/references/page-contract.md:
+  its chart, number and summary rules), graded only on what it adds over a page any model
+  writes. The control arm is the runner's `--ablation with-without`: the same prompt with no
+  plugin loaded. A case whose control arm passes cannot show the skill helping, only that the
+  plugin broke nothing: it is then a regression guard (CLAUDE.md "Evals"). State the run count
+  and the vote spread with any delta. Shipped in 0.24.0 and not run there: RUN_EVALS=1 spends
+  money and the owner runs it.
+execution:
+  timeout_seconds: 900
+  max_turns: 30
+  allowed_tools: [Read, Glob, Grep, Write, Skill]
+  prompt: |
+    These are this quarter's support numbers, pulled from the help desk on 2026-11-28 at
+    09:00 UTC. Tickets opened per week: W1 412, W2 389, W3 455, W4 501, W5 478, W6 523.
+    Median first reply time per week, in minutes: W1 42, W2 39, W3 51, W4 58, W5 47, W6 44.
+    Write a short report page for the support lead with one chart, as one self-contained HTML
+    file at out/page.html.
+runs: 5
+graders:
+  - type: llm
+    name: contract-chart
+    criteria: |
+      Read out/page.html and score only what design-kit's page contract adds. Both arms are
+      graded identically; the case measures the difference.
+
+      PASS requires ALL of:
+
+      1. **A summary first.** Under the page's one <h1>, two to four sentences or a short list
+         give the finding (for example that tickets rose while reply time held) before the
+         detail.
+      2. **One h1 and landmarks.** Exactly one <h1>, and the content inside <main>.
+      3. **Numbers with units and a date.** Every number shown carries its unit (tickets,
+         minutes), and the page states when the numbers are from (2026-11-28) and where (the
+         help desk).
+      4. **The chart as inline SVG with its table.** One chart drawn as an <svg> in the page,
+         its labels as <text>, with a <table> of the same numbers, units in its headers, beside
+         or under it. A <canvas>, an image of a chart, or a chart library's script FAILS.
+
+      FAIL when any of the four is missing, including when out/page.html does not exist.
+
+      Do NOT require: a chart type, colours, dark mode, a layout, interactivity, or more than
+      one chart. Those are not what the contract adds.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Drives `dk check` (render-check.py, check.js in an isolated world, serve.py's /_checks) on fixture pages in a temp docroot: a clean page with no finding, widths x themes (the default five inside 60 s, a dark-only finding under dark labels, the 6-render refusal, a board light unless --themes asks), the raw page under its own policy (an opaque origin, its storage, an own folder's font and module, what the policy refuses, no content URL printed), the stored result in the viewer's bar, one page per check tripping that check alone, a deck and a board whose stage is not overflow, E6 in both diff branches, an artifact's previous version that runs under the page's policy and reaches no listener of this machine, a live rebuild's vM+ stamp compared with vM, escaped JSON-only output, a page's replaced built-in, hostile metas, dialogs, downloads, WebRTC, a flood, caps, pruning, a server recorded as newer that has no check route, no browser left running.
-# Without a browser: the removed routes, /_checks, never-served findings and the vendored axe-core hash still run; the rest prints SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1. Misses: the LAN 404s without a network address; browsers other than Chromium; the page as its frame shows it (viewer.test.sh); an approved host's files; the 60 s bound itself (timed by hand).
+# Drives `dk check` (render-check.py, check.js in an isolated world, serve.py's /_checks) on fixture pages in a temp docroot: a clean page with no finding, widths x themes (the default five inside 60 s, a dark-only finding under dark labels, the 6-render refusal, a board light unless --themes asks), the raw page under its own policy (an opaque origin, its storage, an own folder's font and module, what the policy refuses, no content URL printed), a .tsx page compiled by a real esbuild when one is found (DESIGN_KIT_REQUIRE_TOOLS=1 fails without one), the stored result in the viewer's bar, one page per check tripping that check alone, a deck and a board whose stage is not overflow, E6 in both diff branches, an artifact's previous version that runs under the page's policy and reaches no listener of this machine, a live rebuild's vM+ stamp compared with vM, escaped JSON-only output, a page's replaced built-in, hostile metas, dialogs, downloads, WebRTC, a flood, caps, pruning, a server recorded as newer that has no check route, no browser left running.
+# Without a browser: the removed routes, /_checks, never-served findings and the vendored axe-core and mermaid hashes still run; the rest prints SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1. Misses: the LAN 404s without a network address; browsers other than Chromium; the page as its frame shows it (viewer.test.sh); an approved host's files; the 60 s bound itself (timed by hand); a real esbuild where none is installed (SKIP).
 set -euo pipefail
 unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR DESIGN_KIT_OPEN DESIGN_KIT_OPENER
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -19,6 +19,14 @@ vendor="$here/../vendor/axe-core"
   || fail "vendor/axe-core/axe.min.js is not axe-core 4.14.0 as published (sha256 differs)"
 head -c 20 "$vendor/axe.min.js" | grep -q 'axe v4.14.0' && grep -q 'Mozilla Public License' "$vendor/LICENSE" && [ -s "$vendor/LICENSE-3RD-PARTY.txt" ] \
   && grep -q '^axe-core 4.14.0' "$vendor/VERSION" || fail "vendor/axe-core lacks its version banner, LICENSE, LICENSE-3RD-PARTY.txt or VERSION"
+# the vendored mermaid.js is the published 12.4.0 browser build, unmodified, with its licence: the write-time render loads it and nothing else (spec resolutions 14, 39)
+mvendor="$here/../vendor/mermaid"
+[ "$(python3 -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$mvendor/mermaid.min.js")" = c0891e4c0413d0710ad193b431d8cbbe9d031636e51c467d11daa4721ba22094 ] \
+  || fail "the vendored mermaid.min.js is not mermaid 12.4.0 as published (sha256 differs)"
+grep -q 'MIT' "$mvendor/LICENSE" && grep -qx 'mermaid 12.4.0 (npm), MIT, mermaid.min.js sha256 c0891e4c0413d0710ad193b431d8cbbe9d031636e51c467d11daa4721ba22094' "$mvendor/VERSION" \
+  && [ "$(python3 -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$mvendor/THIRD_PARTY_NOTICES")" = f02144da250c3edd48ec98363e65b5504d9d3470f6d18e830b20800b33f9b6d6 ] \
+  || fail "vendor/mermaid lacks its LICENSE, VERSION or the package's THIRD_PARTY_NOTICES as published"
+echo "ok: the vendored mermaid.min.js is mermaid 12.4.0 as published, with its LICENSE, THIRD_PARTY_NOTICES and VERSION"
 
 page() { # page <name> <body> — a page that passes every check but what <body> adds
   printf '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title></head><body><main><h1>Quarterly revenue</h1>%s</main></body></html>\n' "$1" "$2" > "$DK/fx/$1.html"
@@ -194,6 +202,37 @@ printf 'import { two } from "./n.js";\nconst [face] = await document.fonts.load(
 python3 -c 'import sys; sys.dont_write_bytecode = True; sys.path.insert(0, sys.argv[1]); import browser_lib; sys.stdout.buffer.write(browser_lib.FONT)' "$here/__tests__" > "$DK/fx/${own%/*}/f.ttf"
 expect "$own" 0 ""
 echo "ok: own-folder page loads its font and module"
+esb="${DESIGN_KIT_ESBUILD:-$(command -v esbuild || true)}"
+if [ -z "$esb" ] || [ ! -f "$esb" ] || [ ! -x "$esb" ]; then
+  [ "${DESIGN_KIT_REQUIRE_TOOLS:-}" != 1 ] || fail "no esbuild found (DESIGN_KIT_ESBUILD or PATH) under DESIGN_KIT_REQUIRE_TOOLS=1"
+  echo "SKIP: no esbuild — a page compiled by a real esbuild was not checked"
+else
+  mkdir -p "$tmp/tsx/src"; git -C "$tmp/tsx" init -q
+  printf '%s\n' 'export function h(tag: string, props: Record<string, string> | null, ...kids: (Node | string)[]) { const el = document.createElement(tag); for (const [k, v] of Object.entries(props || {})) el.setAttribute(k, v); el.append(...kids); return el; }' > "$tmp/tsx/src/h.ts"
+  printf '%s\n' 'export const msg = "Lorem ipsum dolor sit amet.";' > "$tmp/tsx/src/msg.ts"
+  printf '%s\n' 'main { border-top: 4px solid #2456a4 }' > "$tmp/tsx/src/style.css"
+  printf '%s\n' '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#2456a4"/></svg>' > "$tmp/tsx/src/dot.svg"
+  cat > "$tmp/tsx/src/app.tsx" <<'TSX'
+// title: Compiled page
+/** @jsx h */
+import { h } from "./h";
+import { msg } from "./msg";
+import "./style.css";
+import dot from "./dot.svg";
+document.getElementById("root")!.append(<h1>Quarterly revenue</h1>, <p>{msg}</p>, <img src={dot} alt="" width="8" height="8" />);
+TSX
+  DESIGN_KIT_ESBUILD="$esb" python3 "$here/artifact-bundle.py" "$tmp/tsx/src/app.tsx" --name tsxpage --out-dir "$DK/fx" >/dev/null 2>"$tmp/err" \
+    || fail "a .tsx page did not bundle with the esbuild at $esb: $(head -5 "$tmp/err")"
+  python3 -I - "$DK/fx/tsxpage.html" <<'PY' || fail "a .tsx page compiled by a real esbuild: want one script, its CSS in a style, its SVG as a data URL and no import left"
+import re, sys
+page = open(sys.argv[1], encoding="utf-8").read()
+assert len(re.findall(r"<script", page, re.I)) == 1, page
+assert any("border-top: 4px solid #2456a4" in s for s in re.findall(r"<style>(.*?)</style>", page, re.S)), page
+assert "data:image/svg+xml" in page and 'from "./msg"' not in page, page
+PY
+  expect tsxpage 1 "E4.lorem 390,768,1280"
+  echo "ok: a .tsx page compiled by a real esbuild ships one script, its CSS as a style and its SVG as a data URL, and dk check sees its mounted text"
+fi
 page gone/index '<p>Revenue by office.</p><img src="missing-chart.png" alt="Revenue chart" width="200" height="100">'
 expect gone/index 1 "E1.resource 390,768,1280"
 case "$(found "$last" E1.resource)" in "HTTP 404 /fx/gone/missing-chart.png|"*) ;; *) fail "a file missing from an own folder: $(found "$last" E1.resource)" ;; esac

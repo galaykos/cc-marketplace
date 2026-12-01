@@ -37,6 +37,8 @@ SHA256 = re.compile("[0-9a-f]{64}")
 BRANCH = re.compile("[A-Za-z0-9._/-]{1,255}")
 RESTORES = "restores.jsonl"
 RESTORES_LOCK = ".restores.lock"
+INDEX_NAMES = ("index.html", "index.tsx", "index.jsx")  # a folder's entry in this order; each names its slug after the folder
+FOLDER_SCRIPT_EXT = (".tsx", ".jsx", ".ts", ".js")  # a folder's only script is its entry when it holds no page
 ARTIFACT_META = re.compile(rb'<meta\s+name="design-kit-artifact"[^>]*>', re.I)
 
 
@@ -373,15 +375,18 @@ def live_rebuild(out_dir, slug, doc, session_id, warnings):
 
 
 def entry_file(folder):
-    """folder's entry page: index.html, else its only top-level .html or .md file; None when it has none or several."""
+    """folder's entry page: index.html, else index.tsx, else index.jsx, else its only top-level .html or .md file, else, with neither, its only .tsx, .jsx, .ts or .js; None when it has none or several."""
     try:
         names = sorted(n for n in os.listdir(folder) if os.path.isfile(os.path.join(folder, n)))
     except OSError:
         return None
-    found = [n for n in names if n.lower() == "index.html"]
-    if found:
-        return os.path.join(folder, found[0])
+    for index in INDEX_NAMES:
+        found = [n for n in names if n.lower() == index]
+        if found:
+            return os.path.join(folder, found[0])
     pages = [n for n in names if n.lower().endswith((".html", ".md"))]
+    if not pages:
+        pages = [n for n in names if n.lower().endswith(FOLDER_SCRIPT_EXT)]
     return os.path.join(folder, pages[0]) if len(pages) == 1 else None
 
 

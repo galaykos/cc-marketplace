@@ -344,6 +344,8 @@ def line(tag, text): print(tag, m.escape(text))
 d = json.load(sys.stdin)
 for n in sorted(set(d.get("network",[]))): line("network:", n)
 for u in sorted(set(d.get("unresolved_links",[]))): line("unresolved-link:", u)
+for s in sorted(set(d.get("imports",[]))): line("unresolved-import:", s)
+for l in dict.fromkeys(g.get("line") for g in d.get("diagrams",[]) if isinstance(g, dict) and not g.get("rendered") and g.get("line")): line("diagram:", l)
 for w in d.get("warnings",[]): line("WARN:", w)
 if d.get("zip"): print("zip:", d["zip"])' "$here/serve.py"
     ensure_server

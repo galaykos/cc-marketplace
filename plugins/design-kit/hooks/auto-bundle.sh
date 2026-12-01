@@ -1,6 +1,6 @@
 #!/bin/bash
-# auto-bundle.sh — PostToolUse on Write|Edit|MultiEdit: a file written under <project root>/.cc-artifacts/design-kit/artifacts/.src/<folder>/ rebuilds in this process every slug whose ledger source lies in that folder, each from that source, else slugify(<folder>) from its entry page unless that slug's ledger holds another source (artifact-bundle.py --live: no version, the slug marked changed for the end-of-turn cut) and keeps one workshop entry per slug; a failed, busy or overdue bundle, or a slug held by another source, keeps the artifact and gets its own line in one additionalContext. Never starts the server or a browser; exits 0. Off: CC_DESIGN_KIT_AUTO_BUNDLE=off (unset: /config option cc_design_kit_auto_bundle).
-# Misses: Bash and other interpreter writes, a relative file_path, a DESIGN_KIT_DIR elsewhere, a session cwd inside a nested git repo or submodule (the root comes from the payload's cwd, so the project's .src/ is not seen), a .src/<folder> that is a symlink out of .src/, a stray <subdir>/.cc-artifacts/design-kit/; a bundle past the 28 s deadline gives up with its line, and one the host kills at 30 s says nothing.
+# auto-bundle.sh — PostToolUse on Write|Edit|MultiEdit: a file written under <project root>/.cc-artifacts/design-kit/artifacts/.src/<folder>/ rebuilds in this process every slug whose ledger source lies in that folder, each from that source, else slugify(<folder>) from its entry page unless that slug's ledger holds another source (artifact-bundle.py --live: no version, the slug marked changed for the end-of-turn cut) and keeps one workshop entry per slug; a failed, busy or overdue bundle, or a slug held by another source, keeps the artifact and gets its own line in one additionalContext. Never starts the server; compiles a script entry with the project's own esbuild and renders a page's Mermaid fences as dk bundle does, passing the seconds left (--deadline-s), so it starts a browser only for a page with a fence and a render the deadline would cut leaves the fences as code with one line (escaped as dk bundle's); a give-up, at the deadline or on SIGTERM, SIGHUP or SIGINT, kills each tool it started and gives each slug not rebuilt its line; exits 0. Off: CC_DESIGN_KIT_AUTO_BUNDLE=off (unset: /config option cc_design_kit_auto_bundle).
+# Misses: Bash and other interpreter writes, a relative file_path, a DESIGN_KIT_DIR elsewhere, a session cwd inside a nested git repo or submodule (the root comes from the payload's cwd, so the project's .src/ is not seen), a .src/<folder> that is a symlink out of .src/, a stray <subdir>/.cc-artifacts/design-kit/; a bundle past the 28 s deadline gives up with its line, and one the host kills at 30 s says nothing; a tool run with no Bash prompt from the project's node_modules/.bin (the threat model's residual); a tool the host's SIGKILL at 30 s leaves.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/hooks/auto-bundle.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -107,8 +107,9 @@ for name in names:
         targets.append((m.group(1), source))
 
 
-def say(failed):
+def say(failed, kept=()):
     lines = ["design-kit: %s did not rebuild: %s" % (slug, " ".join(err.split())[:300]) for slug, err in failed]
+    lines += ["design-kit: %s rebuilt; diagram: %s" % (slug, " ".join(line.split())[:300]) for slug, line in kept]
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": "\n".join(lines)}}))
 
 
@@ -134,22 +135,25 @@ deadline = min(deadline, 28) if deadline > 0 else 28
 
 
 def give_up(signum, frame):
-    raise GaveUp("gave up after %d s" % deadline)
+    raise GaveUp("gave up after %d s" % deadline if signum == signal.SIGALRM else "stopped by " + signal.Signals(signum).name)
 
 
-signal.signal(signal.SIGALRM, give_up)
+started = time.monotonic()
+for s in (signal.SIGALRM, signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+    signal.signal(s, give_up)
 signal.alarm(deadline)
 done, failed = [], []
 try:
     for slug, given in targets:
         err, said, errs = None, io.StringIO(), io.StringIO()
+        left = int(max(0.0, deadline - (time.monotonic() - started)) * 10) / 10  # rounded down: --deadline-s never exceeds what is left
         try:
             with contextlib.redirect_stdout(said), contextlib.redirect_stderr(errs):
-                dkbundle.main([given, "--name", slug, "--out-dir", out, "--live", "--json"] + (["--session", sid] if sid else []))
+                dkbundle.main([given, "--name", slug, "--out-dir", out, "--live", "--json", "--deadline-s", "%.1f" % left] + (["--session", sid] if sid else []))
         except SystemExit as exc:
             if exc.code not in (0, None):
                 lines = [ln for ln in errs.getvalue().splitlines() if ln.strip()]
-                err = lines[-1] if lines else str(exc.code)
+                err = next((ln.strip() for ln in lines if "[ERROR]" in ln), lines[-1] if lines else str(exc.code))
                 err = err[len("artifact-bundle: "):] if err.startswith("artifact-bundle: ") else err
         except Exception as exc:
             err = str(exc) or type(exc).__name__
@@ -162,8 +166,16 @@ except GaveUp as exc:
     failed += [(slug, str(exc)) for slug, _ in targets if slug not in finished]
 finally:
     signal.alarm(0)
-if failed:
-    say(failed)
+kept = []
+for slug, r in done:
+    late = [g["line"] for g in r.get("diagrams", []) if not g.get("rendered") and g.get("line")]
+    if late:
+        kept.append((slug, late[0]))
+if kept:
+    escape = load("dkserve", os.path.join(here, "scripts", "serve.py")).escape
+    kept = [(slug, escape(line)) for slug, line in kept]
+if failed or kept:
+    say(failed, kept)
 if not done:
     sys.exit(0)
 at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())

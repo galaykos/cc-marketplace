@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Drives every dk.sh verb against a temp Vite React project: system → check → slides → board → decision (posted through the server's loopback route; one escaped JSON line, 20 posts racing --consume, --board, a consume that leaves another board's pick, or a confirmed one under an unconfirmed row, unread, a pick filed under its own board, an unconfirmed one only where that file is, a board's name quoted in every line of words, a name planted in any step of dk status and the gallery, a planted row) → scratch → bundle (its report, a page's hidden characters escaped in it; a second bundle of the same bytes says unchanged and adds no workshop row; page, zip and published file against a stored 0.19.3 sample) → share --zip, --pages (a stale publish exits 4) and --lan by typed path, docroot-relative path and URL, --lan refused where a newer server stays on loopback, share --version N as a zip and on the pages branch (a slug or a path; a bad, missing or symlinked version, or one in a linked folder, refused) → the builders' temp file → export (no-browser path) → status → notes (escaping, lease, print before mark, a reply appended once, --reply on a reply or status row naming its thread, a blank reply after its 2000-character cut, the hand-out cursor broken, linked and woken on, a batch's 50 rows and 256 KB, exit 4 (a pick not marked alone too), the fold's cost, 20 posts racing three readers and three repliers, a pick as one JSON line announced once, one parse for --shot, a stand-in browser that fails, answers late or never answers, then a real one: the outline's pixels, a page that works against it, the selector as data, the time limit, a start 11 s late) → serve --open (a stub opener: once per start and per explicit --open, never a planted .preview.url, never with CI set, no display, or unasked; an opener that lives on keeps no verb waiting).
-# Asserts workshop.json keys, usage.jsonl lines, the URL never being a literal port, DECISIONS.md, that dk.sh, the README and the three skills that read a pick say what one is, that the three that read notes say what their anchor and context are, the artifact skill's update loop, versions, restore and snapshot sentences, and that the README and rationale/design-kit-threat-model.md name their limits, the latter no row without a word here (the words, not whether they are true nor what a session does with them; an installed copy has no rationale/ and prints SKIP), that the slides and design skills ask before an export runs without the browser's sandbox, and that no process it started listens on 127.0.0.1:8123. Without a browser --shot's PNG cases print SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
+# Asserts workshop.json keys, usage.jsonl lines, the URL never being a literal port, DECISIONS.md, that dk.sh, the README and the three skills that read a pick say what one is, that the three that read notes say what their anchor and context are, the artifact skill's update loop, versions, restore and snapshot sentences, and that the README and rationale/design-kit-threat-model.md name their limits, the latter no row without a word here (the words, not whether they are true nor what a session does with them; an installed copy has no rationale/ and prints SKIP), that the slides and design skills ask before an export runs without the browser's sandbox, and that no process it started listens on 127.0.0.1:8123. Without a browser --shot's PNG cases and the diagram: line of a Mermaid error print SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
 set -euo pipefail
 unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR DESIGN_KIT_OPEN DESIGN_KIT_OPENER   # a live session exports the first; the state root would resolve there
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -202,6 +202,26 @@ WARN: media gone\nzip: forged.zip not found
 artifact=.cc-artifacts/design-kit/artifacts/hidden.html v1
 url='"http://127.0.0.1:$port/artifacts/hidden.html" ] \
   || { echo "FAIL: a bundled page wrote a line or an escape code of dk bundle's report: $(printf '%s' "$out" | cat -v)"; exit 1; }
+
+# an import a module script holds and a diagram line stay on their own lines of the report, their hidden characters escaped
+printf '<!doctype html><html><head><title>I</title></head><body><script type="module">import "./x\342\200\256.js"; import "b\033[2J.js";</script><pre class="mermaid">flowchart LR\n  a --> b</pre></body></html>' > imports.html
+out="$(DESIGN_KIT_BROWSER=/nonexistent dk bundle imports.html --name imports 2>/dev/null)"
+[ "$out" = 'unresolved-import: ./x\u202e.js
+unresolved-import: b\u001b[2J.js
+diagram: not rendered (no browser found); draw it as SVG per references/diagrams.md
+artifact=.cc-artifacts/design-kit/artifacts/imports.html v1
+url='"http://127.0.0.1:$port/artifacts/imports.html" ] \
+  || { echo "FAIL: dk bundle's unresolved-import: and diagram: lines: $(printf '%s' "$out" | cat -v)"; exit 1; }
+echo "ok: dk bundle prints unresolved-import: and diagram: lines each on its own line, hidden characters escaped"
+if exe="$(bash "$here/board-export.sh" --which 2>/dev/null)"; then
+  printf '%s\n' 'window.mermaid = {initialize(c) {}, render(id, src) { return Promise.reject(new Error("bad\u202e diagram")); }};' > "$tmp/bad-mermaid.js"
+  printf '<!doctype html><html><head><title>D</title></head><body><pre class="mermaid">flowchart LR\n  a --> b</pre></body></html>' > diagram.html
+  out="$(DESIGN_KIT_BROWSER="$exe" DESIGN_KIT_MERMAID_JS="$tmp/bad-mermaid.js" dk bundle diagram.html --name diagram 2>/dev/null)"
+  python3 -I -c 'import sys; o = sys.argv[1]; assert "diagram: 1 not rendered (mermaid: bad\\u202e diagram)" in o.splitlines() and "\u202e" not in o, o' "$out" \
+    || { echo "FAIL: dk bundle should print a mermaid error's page text escaped on its diagram: line: $(printf '%s' "$out" | cat -v)"; exit 1; }
+  echo "ok: dk bundle prints a diagram: line holding page text with hidden characters escaped"
+elif [ "${DESIGN_KIT_REQUIRE_BROWSER:-}" = 1 ]; then echo "FAIL: no Chromium-family browser found"; exit 1
+else echo "SKIP: no Chromium-family browser — dk bundle's diagram: line of a Mermaid error was not printed"; fi
 
 # dk notes: rows posted to /_note come back as JSON data, are handed out once, take replies appended after them, and end a wait
 case "$(dk --help)" in *"dk notes"*"--wait"*"--reply"*"--shot"*) ;; *) echo "FAIL: dk --help does not document dk notes"; exit 1 ;; esac
@@ -1880,9 +1900,37 @@ grep -qE -- 'kept by the preview server per board file in \.state/ \(the artifac
   && grep -qF -- 'references/patterns.md "live data" says.' <<<"$(flat skills/slides/SKILL.md)" \
   || { echo "FAIL: the design and slides skills point to patterns.md's Saved state and Live data"; exit 1; }
 echo "ok: the artifact skill and patterns.md tell saved state and live data, and the design and slides skills point to them"
+# 0.24.0's page contract and diagram rules: each reference holds its sections, and the artifact skill and patterns.md point to both
+pc="$(flat skills/artifact/references/page-contract.md)"; dg="$(flat skills/artifact/references/diagrams.md)"
+for p in "what a page must have" "a summary first." "one h1" "landmarks." "the shell's tokens." "no remote assets." "text as text." "numbers formatted and dated." "what a page may use" "no chart library ships" "a <table> with the same numbers" "read the dataviz skill when the host has it" "component pages" "interactions" "prefers-reduced-motion: no-preference" "before dk.sh bundle" "contrast. text at 4.5:1 against its background, large text and the marks a reader must see at 3:1." "a print and a dark scheme that hold. the shell's prefers-color-scheme: dark tokens and its print rule; nothing legible in one scheme only." "every control reachable by keyboard, in reading order, with a visible focus ring."; do
+  grep -qF -- "$p" <<<"$pc" || { echo "FAIL: page-contract.md tells: $p"; exit 1; }
+done
+for p in "which diagram for which question" "svg rules" "no more than ~12 nodes in one view" "<figcaption>" "mermaid fences" "a .md page gets a light and a dark svg" "never leave a fence as the only form of a diagram" "labels are measured in this machine's browser fonts" "the hand-built svg fallback" "labels on the shapes they name" "a viewbox and no fixed width, so it scales" "colours from the shell's tokens ( var(--ink) , var(--line) , var(--accent) ), so the dark scheme holds."; do
+  grep -qF -- "$p" <<<"$dg" || { echo "FAIL: diagrams.md tells: $p"; exit 1; }
+done
+art="$(flat skills/artifact/SKILL.md)"; pat="$(flat skills/artifact/references/patterns.md)"
+grep -qF -- "references/page-contract.md" <<<"$art" && grep -qF -- "references/diagrams.md" <<<"$art" \
+  && grep -qF -- 'references/page-contract.md "charts"' <<<"$pat" && grep -qF -- 'references/diagrams.md "mermaid fences"' <<<"$pat" \
+  || { echo "FAIL: the artifact skill and patterns.md point to the page contract and the diagram rules"; exit 1; }
+echo "ok: the artifact skill and patterns.md point to the page contract and the diagram rules, and each holds the sections decision 7 lists"
 states "that this machine's viewer keeps a page's localStorage on the server" "on this machine.s viewer the preview server keeps it, in \.state/"
 states "that nothing runs until you press Allow" "nothing runs until you press allow on the strip that shows it"
 states "that an allowed command runs as you" "an allowed command runs as you, with no shell, in the project folder"
+states "that design-kit never installs esbuild" 'design-kit never installs or downloads one'
+states "that an HTML page's module scripts are reported, not compiled" 'is never compiled: it is inlined as before, and each import it holds is printed as unresolved-import:'
+states "that a fence it cannot render stays code with its line" 'a fence stays code, with a diagram: line that says why'
+states "that a project's own esbuild runs from the edit hook" "so a project.s own node_modules/\.bin/esbuild runs as you"
+states "the module-script departure" 'a departure from compiling module scripts, open to veto'
+states "the chart departure" 'a departure from shipping a chart library, open to veto'
+states "that a component inlines files under the project root alone, a linked package or a URL import refused" 'it may inline files under the project root alone: an import from outside it \(a package linked with npm link or from a global store included\) or from a url fails the bundle'
+states "that CI has no esbuild" 'ci has no esbuild: a stub proves the compile there'
+states "what 0.24.0 leaves out" 'a chart library, a syntax highlighter, mdx, vue or svelte single-file components, css preprocessors, typescript type checking, compiling an html page.s module scripts, an esbuild or a mermaid cli installed for you'
+states "what 0.24.0 leaves open, and how to run it" 'open in 0\.24\.0\. a page compiled by a real esbuild was not checked: [^.]*ci has none, so only a stub esbuild has run the compile\. to run it, npm i -d esbuild in a scratch folder outside the repository, then design_kit_require_tools=1 design_kit_esbuild=<that folder>/node_modules/\.bin/esbuild bash plugins/design-kit/scripts/__tests__/check\.test\.sh'
+states "the three departures open to veto" 'three departures stay open to veto: the markdown converter is the standard-library one, extended, not a vendored markdown library; charts ship as rules, not a chart library; an html page.s module scripts are reported, never compiled'
+entry="$(awk '/^## 0\.24\.0 /{on=1; next} /^## /{on=0} on' "$here/../CHANGELOG.md" | tr -s '*`[:space:]' ' ' | tr '[:upper:]' '[:lower:]')"
+for p in "charts ship as inline-svg rules, not a chart library" "never compiled: only a script entry is" "the markdown converter stays the standard-library one" "a rollback to 0.23.0 ships a .tsx as raw text again"; do
+  grep -qF -- "$p" <<<"$entry" || { echo "FAIL: the CHANGELOG's 0.24.0 entry says: $p"; exit 1; }
+done; echo "ok: the CHANGELOG's 0.24.0 entry names the departures of charts, module scripts and the converter, and the rollback"
 entry="$(awk '/^## 0\.23\.0 /{on=1; next} /^## /{on=0} on' "$here/../CHANGELOG.md" | tr -s '*`[:space:]' ' ' | tr '[:upper:]' '[:lower:]')"
 for p in "a rollback to 0.22.0 shows every page with empty saved state" "keys the server already holds keep the server's"; do
   grep -qF -- "$p" <<<"$entry" || { echo "FAIL: the CHANGELOG's 0.23.0 entry says: $p"; exit 1; }
@@ -1936,7 +1984,7 @@ called=""; [ ! -s "$tmp/slow.pid" ] || { called=yes; kill "$(cat "$tmp/slow.pid"
 [ -n "$called" ] && [ "$took" -lt 10 ] || { echo "FAIL: dk serve --open should return while its opener runs on, holding none of dk's output (opener called: ${called:-no}, took ${took}s): $out"; exit 1; }
 echo "ok: dk serve --open returns while the opener lives on"
 
-# the threat model: an attacker, its boundaries, one disposition and one standing in each row, every residual with what the user can do about it, and the entry points 0.21.0, 0.22.0 and 0.23.0 add, each gated once, and no row left to be built
+# the threat model: an attacker, its boundaries, one disposition and one standing in each row, every residual with what the user can do about it, and the entry points 0.21.0, 0.22.0, 0.23.0 and 0.24.0 add, each gated once, and no row left to be built
 model="$here/../../../rationale/design-kit-threat-model.md"
 if [ -d "${model%/*}" ]; then
   python3 -I - "$model" "$here/__tests__" <<'PY' || exit 1
@@ -1961,6 +2009,7 @@ lacks("the attacker", "The attacker", ["page content", "another website", "a dev
 lacks("the 0.21.0 entry points", "Boundaries", ["/_versions.json", "?v=n", "post /_restore", "snapshot?", "dksnapshot", "restores.jsonl", "servers.json", "auto-bundle.sh", "version-cut.sh", "restore-notice.sh"])
 lacks("the 0.22.0 entry points", "Boundaries", ["post /_note_reply", "post /_action", "twelfth type", "event: notes", "row kinds", ".notes-cursor"])
 lacks("the 0.23.0 entry points", "Boundaries", ["post /_state", "post /_data_allow", "post /_data_run", "get /_data", "event: data", "dk:data", "dk state", "dk data", ".state/", ".data/", ".data.json", ".data-ok.json", "design_kit_data_floor_s"])
+lacks("the 0.24.0 entry points", "Boundaries", ["esbuild", "design_kit_esbuild", "node_modules/.bin", "vendor/mermaid/mermaid.min.js", "design_kit_mermaid_js", "footnotes", "front matter", "unresolved-import:", "diagram:"])
 lacks("what was not probed", "Not probed", ["safari", "stock firefox", "second device", "webrtc", "speculation rules", "context menu", "drag", "ctrl+enter", "static=1", "screen reader"])
 lacks("a page opened from a file as a shared copy alone", "Boundaries", ["from somewhere else (a shared copy)."])
 lacks("an export's elevation as a run as root or with the variable", "STRIDE", ["an export run as root or with design_kit_browser_no_sandbox=1"])
@@ -1977,10 +2026,11 @@ THREATS = """plants a pick|steals your press|reads or rewrites another page|to a
 forges or floods|svg, xhtml or xml|leaves a service worker|out of the folder|older page or server left|board file name|status step|checked or shot|posts fill the disk|malware that runs as you|gallery thumbnail
 reads the versions list|a version's address|opened read-only|restores a version|forges the snapshot answer|snapshot or its sessionstorage|a source copy|the source it replaces|a row planted in the restore record|moved-aside ledger|publish record|list of running servers|edit outside|changed-slug mark|end-of-turn cut|forges a gallery event|exported to pdf or png
 sent to the session as yours|a resolve or a reopen|draws markup|notes nudge|hand-out cursor|handed to the session twice
-saved state is written by|seeded into another page's frame|approves a command|starts a declared command|runs twice at once|reads a page's data values|data nudge|stand-in for /_data|declares or changes a command|saved-state or data file|runs while nobody looks|applied twice or out of order|words to act on"""
+saved state is written by|seeded into another page's frame|approves a command|starts a declared command|runs twice at once|reads a page's data values|data nudge|stand-in for /_data|declares or changes a command|saved-state or data file|runs while nobody looks|applied twice or out of order|words to act on
+makes esbuild run|outside the project|import from a url|renders a page's mermaid fences|rendered diagram's svg|markdown converter's new forms|outlives the bundle|slow compile or render"""
 RESIDUALS = """preconnect, webrtc or dns|blocked navigation opens|an approved host|private address|ctrl, shift or middle click|in firefox|keyboard focus|a motion or film recording|any page may start a download|inside its own area|text edits|everything else you confirm|static=1|under dk check|print in the browser's menu|fullscreen
 its own pick strip|another port|0.19.3 session|service worker|dk export|never stops computing|dialog after dialog|1.5 s late|floods the viewer|whoever holds a content url|hard link|swapped|planted on disk|tab reload|last 50 rows|unlocked|50 ms|two launches|plain http|do not travel|focuses an element on hover|its own global
-never pruned|no publish record yet|never returns|what the page chose|by hand with|session that ended|0.21 session|resolve and reopen|newest 20 threads|older than 24 hours|sooner than notes alone|waits on you|in-codebase skill|sent again on purpose|announced in the drawer only|16,001|could not mark|plant its approval|the server's environment|files an argument names|rollback to 0.22.0|escapes the group kill|interval floor|a value a command prints|later arrival|stderr tail|what commands printed|not told to an open frame|could not send for 24 hours|keeps no site data|last 20 cids|stay only in that browser"""
+never pruned|no publish record yet|never returns|what the page chose|by hand with|session that ended|0.21 session|resolve and reopen|newest 20 threads|older than 24 hours|sooner than notes alone|waits on you|in-codebase skill|sent again on purpose|announced in the drawer only|16,001|could not mark|plant its approval|the server's environment|files an argument names|rollback to 0.22.0|escapes the group kill|interval floor|a value a command prints|later arrival|stderr tail|what commands printed|not told to an open frame|could not send for 24 hours|keeps no site data|last 20 cids|stay only in that browser|with no bash prompt|data files a compiled entry imports|not sanitized|raw html in a markdown page|28 s deadline would cut|building chrome's fonts|a bundle killed with sigkill|instead of the pinned|third-party script|a compiled page's script"""
 for name, rows, words in (("threat", threats, re.split("[|\n]", THREATS)), ("residual", residuals, re.split("[|\n]", RESIDUALS))):
     missing = [w for w in words if sum(w in flat(row[0]) for row in rows) != 1]
     unnamed = [row[0] for row in rows if not any(w in flat(row[0]) for w in words)]
@@ -2000,6 +2050,9 @@ SUBJECTS = ({"plants a pick": "/_decision", "steals your press": r"\b600 ms\b", 
              "runs twice at once": "too soon", "reads a page's data values": r"/_data\?", "data nudge": "event: data", "stand-in for /_data": r"dk:data",
              "declares or changes a command": r"\.data\.json", "saved-state or data file": r"\.data-ok\.json", "runs while nobody looks": "DESIGN_KIT_DATA_FLOOR_S",
              "applied twice or out of order": "dk-outbox", "words to act on": r"dk state|dk data show",
+             "makes esbuild run": "DESIGN_KIT_ESBUILD", "outside the project": "outside the project", "import from a url": "imports from a URL cannot be bundled",
+             "renders a page's mermaid fences": r"DESIGN_KIT_MERMAID_JS|vendor/mermaid", "rendered diagram's svg": "foreignObject", "markdown converter's new forms": "footnote",
+             "outlives the bundle": "STUB_PID", "slow compile or render": "STUB_SLEEP",
              "opened read-only": r"(?<![\w-])version=[0-9]|\?v=[0-9]"},  # not data-v: under re.I it matches the data-version that serve.test.sh and every viewer document carry
             {"any page may start a download": "download", "keyboard focus": "focus", "whoever holds a content url": "/_c/", "planted on disk": "v:2", "1.5 s late": r"1\.5 s",
              "fullscreen": "fullscreen", "another port": "moved from port", "50 ms": "50 ms"})
@@ -2044,7 +2097,11 @@ SAVED_AND_LIVE = (r"/_state", r"/_data_allow", r"/_data_run", r"/_data\?", "even
 off = [s for s in SAVED_AND_LIVE if gated.count(s) != 1]
 if off: bad.append("FAIL: each route, stored file, message and stream event of 0.23.0 has one gate row: not %s" % "; ".join(off))
 else: print("ok: threat model gates each entry point 0.23.0 added")
-pending = [r[0] for r in threats + residuals if re.search(r"\b(is|are) to be\b|\bis to say so\b", r[-1])]
+RICHER = ("DESIGN_KIT_ESBUILD", "outside the project", "imports from a URL cannot be bundled", r"DESIGN_KIT_MERMAID_JS|vendor/mermaid", "foreignObject", "footnote", "STUB_PID", "STUB_SLEEP")
+off = [s for s in RICHER if gated.count(s) != 1]
+if off: bad.append("FAIL: each compiled, rendered or converted entry point of 0.24.0 has one gate row: not %s" % "; ".join(off))
+else: print("ok: threat model gates each entry point 0.24.0 added")
+pending = [r[0] for r in threats + residuals if re.search(r"\b(is|are) to be\b|\bis to say so\b|\bno harness case holds it yet\b", r[-1])]
 if pending: bad.append("FAIL: no threat-model row says what is still to be built: %s" % "; ".join(pending))
 else: print("ok: no threat-model row says what is still to be built")
 print("\n".join(bad) or "ok: threat model names every residual")
