@@ -48,11 +48,13 @@ No chart library ships, and none is loaded from a host: draw a chart as inline S
 A `.tsx` or `.jsx` file, or a folder holding `index.tsx`, is compiled at `dk.sh bundle` by the
 project's own esbuild (never installed by design-kit). The component mounts itself into `#root`,
 which the shell provides; a first line `// title: …` names the page. It imports from the project
-alone: its CSS becomes a style, its images and fonts data URLs, and the `.json` and `.txt` files it
-imports are inlined too, so import only what you would publish. An import from a URL fails the
-bundle. With no esbuild in the project the bundle stops and says so: write the page as HTML. An
-HTML page's `<script type="module">` is never compiled: each import it holds is printed as
-`unresolved-import:`, so inline that code or write the page as a component.
+alone: its CSS becomes a style; its images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.svg`,
+`.avif`, `.ico`, `.bmp`) and fonts (`.woff`, `.woff2`, `.ttf`, `.otf`, `.eot`) become data URLs;
+the `.json` and `.txt` files it imports are inlined too, so import only what you would publish, and
+no other kind of asset. An import from a URL fails the bundle. With no esbuild in the project the
+bundle stops and says so: write the page as HTML. An HTML page's `<script type="module">` is never
+compiled: each import it holds is printed as `unresolved-import:`, so inline that code or write the
+page as a component.
 
 ## Interactions
 
@@ -64,6 +66,8 @@ HTML page's `<script type="module">` is never compiled: each import it holds is 
 
 1. One h1, a summary under it, landmarks.
 2. Every number with its unit, and an as-of date with its source.
-3. Every chart and diagram an inline SVG with text labels and a caption; every chart with its table.
+3. Every chart and diagram an inline SVG with text labels; a chart and a hand-built diagram in a
+   `<figure>` with a `<figcaption>`; a rendered Mermaid figure with no caption, its source kept in
+   `<details>` and the sentence before the fence saying what it shows; every chart with its table.
 4. No remote asset the reply does not name.
 5. Read the page once in dark and once printed; `dk.sh check` renders light and dark.

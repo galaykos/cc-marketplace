@@ -101,6 +101,8 @@ Sub head
 
 Claim with a footnote[^n] and another[^2], the first again[^n].
 
+Alts ![`say "hi"`][logo] and ![a "plain" quote][logo], links [angle](<https://example.com/angle>), [quoted inline](https://example.com/b"onclick=y), ![inline "pic"](img/p"x.png) and [in url](https://example.com/n[^n]).
+
 <https://example.org/line-start>
 
 Text <b>raw</b> & "quotes" <script>x</script>
@@ -127,6 +129,12 @@ done <<'EOF'
 <a href="https://example.com/c">collapsed</a>
 <img alt="ref image" src="img/logo.png">
 <a href="https://example.com/a&quot;onclick=x">quoted</a>
+<img alt="say &quot;hi&quot;" src="img/logo.png">
+<img alt="a &quot;plain&quot; quote" src="img/logo.png">
+<a href="https://example.com/angle">angle</a>
+<a href="https://example.com/b&quot;onclick=y">quoted inline</a>
+<img alt="inline &quot;pic&quot;" src="img/p&quot;x.png">
+<a href="https://example.com/n[^n]">in url</a>
 <a href="https://example.com/a?b=1&amp;c=2">https://example.com/a?b=1&amp;c=2</a>
 <ul><li>level one &amp; more<ul><li>level two<ol><li>level three</li></ol></li></ul></li><li><label><input type="checkbox" disabled> open &lt;task&gt;</label></li><li><label><input type="checkbox" checked disabled> done task</label></li></ul>
 <ol><li>first</li><li>second</li></ol>
@@ -141,7 +149,7 @@ for gone in 'title: Front matter title' '[docs]:' '[^n]:'; do
   grep -qF -- "$gone" "$out/rich.html" && { echo "FAIL: the converter's new forms: $gone left on the page"; exit 1; }
 done
 grep -A1 -F -- '<p>Para before a rule</p>' "$out/rich.html" | grep -qx -- '<hr>' || { echo "FAIL: --- after a blank line is not a rule"; exit 1; }
-echo "ok: the Markdown converter renders nested and task lists, reference links and images, setext headings, autolinks, aligned tables and footnotes with back links, each escaped"
+echo "ok: the Markdown converter renders nested and task lists, reference links and images, setext headings, autolinks, aligned tables and footnotes with back links, each escaped, and an image's alt and a link's or image's address (a code span, a quote, a <…> destination or a [^n] in it) stay inside their attribute"
 
 printf -- '---\nnot: front matter\n' > "$tmp/nofm.md"
 printf -- '---\nIntro paragraph\n\n## Section\n\ntext\n---\nmore\n' > "$tmp/rule.md"

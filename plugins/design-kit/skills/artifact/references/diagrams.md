@@ -22,7 +22,8 @@ Which diagram answers which question, how to draw one as SVG, and how a Mermaid 
 - A `viewBox` and no fixed width, so it scales; `role="img"` and a `<title>`.
 - Colours from the shell's tokens (`var(--ink)`, `var(--line)`, `var(--accent)`), so the dark scheme holds.
 - No more than ~12 nodes in one view: split a bigger diagram into views.
-- In a `<figure>` with a `<figcaption>` that says what the reader should see.
+- A hand-built SVG in a `<figure>` with a `<figcaption>` that says what the reader should see; a
+  rendered Mermaid figure has none (next section).
 
 ## Mermaid fences
 

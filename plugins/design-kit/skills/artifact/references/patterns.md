@@ -135,8 +135,12 @@ shows nothing without data, or calls a value live without its time.
 A `.md` input renders through the shell with a standard-library converter: ATX and setext headings,
 paragraphs, nested ordered and unordered lists, task lists (disabled checkboxes), blockquotes,
 rules, fenced code, pipe tables with column alignment, inline and reference links and images,
-autolinks, footnotes with back links, and a front matter whose `title:` names the page. Raw HTML
-passes through unchanged. A `mermaid` fence becomes inline SVG at `dk.sh bundle`:
+autolinks, footnotes with back links, and a front matter whose `title:` names the page. A line
+that starts with an HTML tag passes through unchanged; HTML inside a line is shown as text. It does
+not handle `_em_` or `__strong__`, `~~strike~~`, shortcut reference links (`[docs]` alone),
+backslash escapes, `~~~` fences or indented code, a list item wrapped onto a second line or a blank
+line between items (either ends the list), a footnote longer than one line, or a link title: say so
+if the source uses them. A `mermaid` fence becomes inline SVG at `dk.sh bundle`:
 `references/diagrams.md` "Mermaid fences".
 
 ## Keep out of every pattern

@@ -750,13 +750,18 @@ reads. Determinism, `--check` and the stamps are **gate** (harness-driven).
 every stylesheet, script, image and font inlined by `scripts/artifact-bundle.py` — written to
 `.cc-artifacts/design-kit/artifacts/<slug>.html`, versioned (`.versions/<slug>/vN.html` +
 `<slug>.versions.json`), and served on the plugin's preview URL with live reload. Without `--name`
-the artifact takes the file's name, an `index.html` or `index.htm` its folder's; a slug that
-already holds versions of another source is written all the same, with a warning that names
-`--name`. A `.md` source renders through the page shell (ATX and setext headings, nested and task
-lists, aligned pipe tables, fenced code, inline and reference links, autolinks, footnotes, a front
-matter title), and its Mermaid fences become inline SVG (Diagrams, below). A brief means the model
-writes the page from one of five patterns (walkthrough, compare, dashboard, checklist, bring-back)
-with data from this session.
+the artifact takes the file's name, an `index.html`, `index.htm`, `index.tsx` or `index.jsx` its
+folder's; a slug that already holds versions of another source is written all the same, with a
+warning that names `--name`. A `.md` source renders through the page shell (ATX and setext
+headings, nested and task lists, aligned pipe tables, fenced code, inline and reference links,
+autolinks, footnotes, a front matter title), and its Mermaid fences become inline SVG (Diagrams,
+below). A line that starts with an HTML tag passes through unchanged; HTML inside a line is shown as
+text. The converter does not handle `_em_` or `__strong__`, `~~strike~~`, shortcut reference links
+(`[docs]` alone), backslash escapes, `~~~` fences or indented code, a list item wrapped onto a
+second line or a blank line between items (either ends the list), a footnote longer than one line,
+or a link title; the artifact skill has the session say so when a source uses them. A brief means
+the model writes the page from one of five patterns (walkthrough, compare, dashboard, checklist,
+bring-back) with data from this session.
 
 **Component pages.** A `.tsx`, `.jsx`, `.ts`, `.js` or `.mjs` file, or a folder whose entry is
 `index.tsx` or `index.jsx`, is compiled when it is bundled, by the project's own esbuild: the
@@ -766,17 +771,20 @@ bundle stops (exit 2) and says to write the page as HTML or run `npm i -D esbuil
 argv with no shell, in the project root, in its own process group, killed at 60 s, before the
 slug's lock is taken. The component mounts itself into `#root`, and a first line `// title: …`
 names the page. It may inline files under the project root alone: an import from outside it (a
-package linked with npm link or from a global store included) or from a URL fails the bundle, and
-the `.json` and `.txt` files it imports ship in the page. The edit hook runs that esbuild on an
-edit under `.src/` with no Bash prompt, so a project's own `node_modules/.bin/esbuild` runs as
-you. An HTML page's `<script type="module">` is never compiled: it is inlined as before, and each
+package linked with npm link or from a global store included) or from a URL fails the bundle. The
+CSS it imports becomes a style; the images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.svg`,
+`.avif`, `.ico`, `.bmp`) and fonts (`.woff`, `.woff2`, `.ttf`, `.otf`, `.eot`) it imports become
+data URLs, and the `.json` and `.txt` files it imports ship in the page. The edit hook runs
+that esbuild on an edit under `.src/` with no Bash prompt, so a project's own
+`node_modules/.bin/esbuild` runs as you. An HTML page's `<script type="module">` is never compiled: it is inlined as before, and each
 import it holds is printed as `unresolved-import:`, a departure from compiling module scripts, open
 to veto. CI has no esbuild: a stub proves the compile there.
 
 **Diagrams.** A Mermaid fence (a fence tagged `mermaid` in Markdown, a `<pre class="mermaid">` in
 HTML) becomes inline SVG when the page is bundled, rendered in design-kit's own headless Chrome from
-the vendored mermaid.js 12.4.0 (`vendor/mermaid/`, MIT, pinned by its SHA-256), with no network and
-a throwaway profile; the page ships no Mermaid. A Markdown page gets a light and a dark SVG
+the vendored mermaid.js 12.4.0 (`vendor/mermaid/`, MIT, pinned by its SHA-256), in a sealed tab on
+`about:blank` that reaches no network, this machine's own services included, and downloads nothing,
+with a throwaway profile; the page ships no Mermaid. A Markdown page gets a light and a dark SVG
 coloured from the shell's tokens; an HTML page one SVG in Mermaid's default theme. A fence stays
 code, with a diagram: line that says why, when no browser is found or it fails, Mermaid cannot
 parse it, its SVG holds a script, a handler, `foreignObject` or a reference to another host, it is
@@ -1067,6 +1075,14 @@ credentials for a command, a chart library, a syntax highlighter, MDX, Vue or Sv
 components, CSS preprocessors, TypeScript type checking, compiling an HTML page's module scripts, an
 esbuild or a Mermaid CLI installed for you, and any hosted publishing beyond a git pages branch you
 push yourself.
+
+Open in 0.24.0. A page compiled by a real esbuild was not checked: installing one where this release
+was built was denied by that session's permission classifier, and CI has none, so only a stub
+esbuild has run the compile. To run it, `npm i -D esbuild` in a scratch folder outside the
+repository, then `DESIGN_KIT_REQUIRE_TOOLS=1 DESIGN_KIT_ESBUILD=<that folder>/node_modules/.bin/esbuild
+bash plugins/design-kit/scripts/__tests__/check.test.sh`. Three departures stay open to veto: the
+Markdown converter is the standard-library one, extended, not a vendored Markdown library; charts
+ship as rules, not a chart library; an HTML page's module scripts are reported, never compiled.
 
 No Figma bridge does not mean no route out: the design system's `tokens.json` is DTCG-shaped,
 and the paragraph under `/design-kit:system` names the value forms a Tokens Studio or

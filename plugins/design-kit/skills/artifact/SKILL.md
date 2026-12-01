@@ -31,11 +31,12 @@ Every script call goes through `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh"`; run
    Anything else is a brief: pick a pattern from this skill's `references/patterns.md`
    and write the page from `assets/page-shell.html` into
    `.cc-artifacts/design-kit/artifacts/.src/<slug>/index.html` with real content from this session.
-   `--name <slug>` names the artifact; otherwise the file's basename (an `index.html` or
-   `index.htm` takes its folder's name) or a slug of the brief's first words. Apply the
+   `--name <slug>` names the artifact; otherwise the file's basename (an `index.html`, `.htm`,
+   `.tsx` or `.jsx` takes its folder's name) or a slug of the brief's first words. Apply the
    design system's tokens ("Design system first" below).
-2. **Bundle + serve:** `dk.sh bundle <source> [--name <slug>] [--zip]`. It prints
-   `network:`, `unresolved-link:` and `WARN:` lines, then `artifact=… vN` and `url=`.
+2. **Bundle + serve:** `dk.sh bundle <source> [--name <slug>] [--zip]`. It prints `network:`,
+   `unresolved-link:`, `unresolved-import:`, `diagram:` and `WARN:` lines, then `artifact=… vN`
+   and `url=`.
    Read the findings back to the user in one short list; fix unresolved links before
    continuing. **Check before presenting:** `dk.sh check <artifact>` renders it headless at
    390, 768 and 1280 px light and 390 and 1280 px dark, and prints one JSON line per finding
@@ -129,11 +130,12 @@ page because the output is long; make it because it is visual or comparative.
 2. Write the page to a scratch path (`.cc-artifacts/design-kit/artifacts/.src/<slug>/index.html`
    with any local assets beside it).
 3. `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh" bundle <source> [--name slug]` bundles once,
-   starts or reuses the preview and prints the bundler's `network:`, `unresolved-link:`
-   and `WARN:` lines, then `url=`. Fix every unresolved link and decide each network line
-   on purpose in the source: each of your edits under `artifacts/.src/` rebuilds the page;
-   `dk.sh bundle` again is for a source elsewhere, its report, or a version at once. Give the
-   user that URL and the gallery base URL. The page reloads itself at each rebuild.
+   starts or reuses the preview and prints the bundler's `network:`, `unresolved-link:`,
+   `unresolved-import:`, `diagram:` and `WARN:` lines, then `url=`. Fix every unresolved link
+   and decide each network line on purpose in the source: each of your edits under
+   `artifacts/.src/` rebuilds the page; `dk.sh bundle` again is for a source elsewhere, its
+   report, or a version at once. Give the user that URL and the gallery base URL. The page reloads
+   itself at each rebuild.
 4. Revising means editing the source under `.cc-artifacts/design-kit/artifacts/.src/<slug>/`:
    each of your Write, Edit or MultiEdit there rebuilds the page, and the turn's end keeps a
    version (next section). With `CC_DESIGN_KIT_AUTO_BUNDLE=off`, or the option
@@ -151,8 +153,7 @@ changed: five edits to one page in a turn are one version, and a turn that left 
 they were adds none. A file written through Bash does not rebuild: after `cat >`, `sed -i` or
 a script, run `dk.sh bundle <source>`, which cuts a version at once. A source that fails to
 bundle keeps the old page and its versions, and the session is told in one line,
-`design-kit: <slug> did not rebuild: <error>`. The option `cc_design_kit_auto_bundle`
-off, or `CC_DESIGN_KIT_AUTO_BUNDLE=off`, turns the rebuild and the cut off.
+`design-kit: <slug> did not rebuild: <error>`.
 
 Every version stays: `vN.html` under `artifacts/.versions/<slug>/`, with a copy of the source
 folder as `vN.src/` when the source sits under `artifacts/.src/<slug>/` and totals 10 MB or

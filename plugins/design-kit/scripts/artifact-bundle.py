@@ -534,17 +534,30 @@ def _inline_md(text, ctx):
         held.append(markup)
         return f"\x00{len(held) - 1}\x00"
 
-    def ref_src(label, text):
+    def alt(text):
+        text = re.sub(r"\x00(\d+)\x00", lambda m: re.sub(r"<[^>]*>", "", held[int(m.group(1))]), text)
+        return html.escape(html.unescape(text))
+
+    def ref_url(label, text):
         url = ctx["refs"].get(html.unescape(label or text).strip().lower())
-        return None if url is None else hold(html.escape(url))
+        return None if url is None else html.escape(url)
 
     def ref_image(m):
-        src, alt = ref_src(m.group(2), m.group(1)), m.group(1).replace('"', "&quot;")
-        return m.group(0) if src is None else f'<img alt="{alt}" src="{src}">'
+        src = ref_url(m.group(2), m.group(1))
+        return m.group(0) if src is None else hold(f'<img alt="{alt(m.group(1))}" src="{src}">')
 
     def ref_link(m):
-        href = ref_src(m.group(2), m.group(1))
-        return m.group(0) if href is None else f'<a href="{href}">{m.group(1)}</a>'
+        href = ref_url(m.group(2), m.group(1))
+        return m.group(0) if href is None else f'<a href="{hold(href)}">{m.group(1)}</a>'
+
+    def inline_link(m):
+        bang, label, url = m.groups()
+        if not (bang or label):
+            return m.group(0)
+        url = html.escape(url[1:-1] if url.startswith("<") else url)
+        if bang:
+            return hold(f'<img alt="{alt(html.escape(label, quote=False))}" src="{url}">')
+        return hold(f'<a href="{url}">') + label + hold("</a>")
 
     def note(m):
         key = html.unescape(m.group(1)).lower()
@@ -559,11 +572,10 @@ def _inline_md(text, ctx):
 
     text = text.replace("\x00", "\ufffd")
     text = re.sub(r"`([^`]+)`", lambda m: hold(f"<code>{html.escape(m.group(1), quote=False)}</code>"), text)
+    text = re.sub(r"(!?)\[([^\]]*)\]\((<[^<>\x00]*>|[^)\s\x00]+)\)", inline_link, text)
     text = re.sub(r"<((?:https?://|mailto:)[^\s<>]+)>",
                   lambda m: hold(f'<a href="{html.escape(m.group(1))}">{html.escape(m.group(1), quote=False)}</a>'), text)
     text = html.escape(text, quote=False)
-    text = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)\)", r'<img alt="\1" src="\2">', text)
-    text = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r'<a href="\2">\1</a>', text)
     text = re.sub(r"!\[([^\]]*)\]\[([^\]]*)\]", ref_image, text)
     text = re.sub(r"\[(?!\^)([^\]]+)\]\[([^\]]*)\]", ref_link, text)
     text = re.sub(r"\[\^([^\]\s]+)\]", note, text)
