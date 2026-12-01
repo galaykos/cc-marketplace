@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a loopback page's state on the server (its outbox, one post in flight, a save mid-batch, a stopped server, refusals and retries, the move-in of 0.22.0 entries from two origins), the outboxes of two tabs, a duplicated tab, a closed tab's outbox taken up and the day-old batch dropped, a LAN page's in its browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a page's action from its strip to its row (its sentence, the payload drawn as text with its size, Send action's 600 ms, Updated, one at a time, refusals, kept in the tab, the 16,000-byte limit as serve.py writes small floats, the Sent line gone at the next strip, none in a version view or over the LAN), the page's threads in the drawer (newest activity first, 20 of them, 50 replies each under N earlier replies, You and Session, an action root, Open, waiting on you, the closed button's unseen count per tab, a reply by dk notes --reply shown within 2 s and said once, two reads answered out of order, a restart), a reply, Resolve and Reopen from the drawer (Resolve or Reopen by status, the composer outside the list over a nudge and a restart, 600 ms, a lost answer's retry under the same cid, 404 and 409 as refusals, two tabs, the focus over a redraw, 2,000 characters of ASCII or 4-byte ones and the 8 KiB body, each stored as the composer held it), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, Restore from the Versions panel (its 600 ms, the words with and without a source, the list refreshed, a double press and a lost answer as one version, offered while a note or an Allow pends, opening a version too, no Versions panel where a pick's Send can pend, none over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its filter (by title and by path, No page matches, kept in the hash with no history entry, a title's markup as text, kept over a card's refresh and, focused with its caret, over a whole reload, the focus a thumbnail takes given back to it, never to a hidden card, the 4.5:1 of its empty text), its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
+# Drives the viewer in headless Chrome on a served temp docroot: every kind of page framed with frame.js first and a null origin, the files an own-folder, a review and a deck page load, framed and raw, the bar, its frame's focus, a page that takes it from the viewer, and is stopped where it does so again and again from a note (a pointer moved by the system's way, for DevTools' own says nothing of a frame it is over; how much of what is typed such a page got is printed as a NOTE), query, hash and Back, reload (at a save of its own page, its last messages in first), the page's dkSnapshot handed to its next frame at a save alone, and dropped when out of shape or late, its sessionStorage carried at a save alone, in this tab's memory alone, within the 256 KB, the scroll kept over one, the messages it acts on, copy, download and print in a frame, what a page stores, where it stays and who sees it, in two tabs too, a full browser, a loopback page's state on the server (its outbox, one post in flight, a save mid-batch, a stopped server, refusals and retries, the move-in of 0.22.0 entries from two origins), the outboxes of two tabs, a duplicated tab, a closed tab's outbox taken up and the day-old batch dropped, a declared command's strip (its words, each argument as text, 600 ms, a changed command's 409, Not now in one tab, one at a time, none in a version view or over the LAN), a LAN page's in its browser, a frame that left or stopped answering, the deleted and server-lost strips, a lost stream that is back before its retry, a restart, also with a draft, a board's pick from its report to its row (the strip's words, what survives what, one row a send whatever becomes of the answer, what is said of it, the 600 ms in which Send pick and Discard do nothing, a flooding page), a page's action from its strip to its row (its sentence, the payload drawn as text with its size, Send action's 600 ms, Updated, one at a time, refusals, kept in the tab, the 16,000-byte limit as serve.py writes small floats, the Sent line gone at the next strip, none in a version view or over the LAN), the page's threads in the drawer (newest activity first, 20 of them, 50 replies each under N earlier replies, You and Session, an action root, Open, waiting on you, the closed button's unseen count per tab, a reply by dk notes --reply shown within 2 s and said once, two reads answered out of order, a restart), a reply, Resolve and Reopen from the drawer (Resolve or Reopen by status, the composer outside the list over a nudge and a restart, 600 ms, a lost answer's retry under the same cid, 404 and 409 as refusals, two tabs, the focus over a redraw, 2,000 characters of ASCII or 4-byte ones and the 8 KiB body, each stored as the composer held it), a note from the page or the viewer to its row (keys, what a draft survives, refusals, the list, where the drawer stands), a blocked host from its strip to the page's policy and back (Network's list, Keep blocked, refusals, an unreadable approvals file, hosts a page makes up; the policy header is the proof, nothing is loaded), the two panels, a link of each kind, over a draft and not, the 600 ms in which Allow and Open do nothing either, the contract's seven states at 1280 and 375 px (what is where, nothing sideways, axe-core, Tab order, nothing draggable, a strip said once and never focused, a screenshot of each in the temp dir), the strips' order, 40 notes and 12 blocked hosts at 375 px, the bar at its widest from 320 px, Tab into a page with nothing to focus and the ring it draws, in pixels, an artifact's Versions panel and its version view at ?v=N (local time, paging, a new version, Changes since vM, Back to live, A newer version is live with no snapshot, a missing N, over the LAN), a version view's throwaway storage and its refused note, pick and Allow, in the viewer and at the server, Restore from the Versions panel (its 600 ms, the words with and without a source, the list refreshed, a double press and a lost answer as one version, offered while a note or an Allow pends, opening a version too, no Versions panel where a pick's Send can pend, none over the LAN), the LAN viewer at this machine's own address (a SKIP line without one: at a faked peer's then), the gallery, its filter (by title and by path, No page matches, kept in the hash with no history entry, a title's markup as text, kept over a card's refresh and, focused with its caret, over a whole reload, the focus a thumbnail takes given back to it, never to a hidden card, the 4.5:1 of its empty text), its one card refreshed in place at a save, its flow strip at a workshop step, and its whole reload at a page added, retitled or removed, a worker an older server left, and, with the peer's address faked and its Sec-Fetch headers dropped as plain HTTP drops them, the bounce of a top-level framed page and what the LAN viewer asks for; browser_lib.py's exit 4 where no browser starts.
 # Misses: a hostile page (attack.test.sh), a gallery thumbnail's page taking the focus by itself, which Chrome refuses (the case's own script, run in the gallery, makes the take), what an allowed host's file does, a real second device, what a screen reader says, a page behind an open alert() or print dialog, a page that never stops computing, browsers outside Chromium; a window that really loses and gets the focus, but for a tab in front of it (document.hasFocus is faked, and the viewer kept from hearing of a lost one); a scroll by a scrollbar, which headless Chrome hides.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -2345,6 +2345,112 @@ def actions(b):
         eq("an action strip shows on %s too (criterion 10)" % name.split("/")[0], lambda: tab.wait(ACTION_ASKED, 4), True)
     forget("notes.jsonl")
 
+DATA_ASK = "#strips [data-kind=data]"
+ALLOW_DATA, NOT_NOW = DATA_ASK + " button.primary", DATA_ASK + " button:last-child"
+ASK_PARTS = "[...document.querySelectorAll('%s > *')].map((e) => [e.localName, e.textContent])" % DATA_ASK
+DATA_ASKED, DATA_UNASKED = "!!document.querySelector('%s')" % DATA_ASK, "!document.querySelector('%s')" % DATA_ASK
+ASK_HEAD = "(document.querySelector('%s p') || { textContent: '' }).textContent" % DATA_ASK
+# the viewer's /_data_allow posts, as LOG keeps /_state's: their bodies, and the status each was answered with
+DATA_LOG = "{ const real = fetch; window.posts = []; window.answers = []; window.fetch = async (at, init) => { if (String(at) !== '/_data_allow') return real(at, init); posts.push(JSON.parse(init.body)); const r = await real(at, init); answers.push(r.status); return r; }; }"
+# the viewer's stream says no data event to it
+DEAF_TO_DATA = "{ const real = EventSource; window.EventSource = class extends real { addEventListener(type, ...rest) { if (type !== 'data') super.addEventListener(type, ...rest); } }; }"
+
+def declare(page, name, argv, every=None, timeout=30, cwd=ROOT):
+    """A source of page, declared as dk data add does."""
+    return m.pagedata.source_add(ROOT, m.pagedata.source_of(page, name, argv, cwd, timeout, every))
+
+def undeclare():
+    for one in (".data.json", ".data-ok.json"):
+        with contextlib.suppress(FileNotFoundError): os.remove(os.path.join(ROOT, one))
+    shutil.rmtree(os.path.join(ROOT, ".data"), ignore_errors=True)
+
+def asks_to_run(b):
+    name = "artifacts/asks.html"
+    url = server.url + "/" + name
+    page(name, body='<a id="far" href="/decks/old.htm">far</a>')
+    undeclare()
+    try:
+        tab = visit(b, url)
+        tab.frame()
+        tab.wait(FOCUS + " === 'iframe'")
+        declare(name, "tick", ["python3", "-c", "print(1)", "<img src=x onerror=window.hit=1>\u202e"], every=120)
+        eq("within 2 s of a source dk declared an open viewer asks: the session set this page to run it, each argument drawn as text, its folder and interval (criterion 11)",
+           lambda: [tab.wait(DATA_ASKED, 2), tab.evaluate("[%s, ...((ul) => [ul.querySelectorAll('img').length, [...ul.querySelectorAll('code')].map((e) => e.textContent), ul.tabIndex, ul.ariaLabel])(document.querySelector('%s ul')), window.hit, %s]" % (ASK_PARTS, DATA_ASK, FOCUS))],
+           [True, [[["p", "The session set this page to run tick:"], ["ul", "python3-cprint(1)<img src=x onerror=window.hit=1>U+202E"], ["p", "in %s, every 120 s; it runs whatever these files hold when it runs." % ROOT], ["button", "Allow"], ["button", "Not now"]],
+                   0, ["U+202E"], 0, "Command", None, "iframe"]])
+        tab = visit(b, url, source=DATA_LOG)
+        tab.frame()
+        tab.wait(DATA_ASKED, 4)
+        press(tab, ALLOW_DATA)
+        early = [(time.sleep(0.3), tab.evaluate("posts.length"))[1], m.pagedata.approved(ROOT, name)]
+        time.sleep(ACTS)
+        press(tab, ALLOW_DATA)
+        eq("Allow records the approval once per press made 600 ms or more after the strip changed (criterion 11)",
+           lambda: [early, tab.wait(DATA_UNASKED, 4), tab.evaluate("[posts.map((p) => p.digest), answers]"), m.pagedata.approved(ROOT, name)],
+           [[0, {"tick": False}], True, [[m.pagedata.digest(m.pagedata.sources(ROOT, name)[0])], [200]], {"tick": True}])
+
+        undeclare()
+        declare(name, "odd", ["<b>x</b>\u200b"], cwd=os.path.join(ROOT, "<b>w</b>\u202e"))
+        tab = visit(b, url)
+        tab.frame()
+        eq("an argument and a folder holding hidden characters and markup are drawn as text (criterion 19)",
+           lambda: [tab.wait(DATA_ASKED, 4), tab.evaluate("((s) => [s.querySelector('ul').textContent, s.querySelector('.where').textContent, [...new Set([...s.querySelectorAll('*')].map((e) => e.localName))].sort(), [...s.querySelectorAll('code')].map((e) => e.textContent)])(document.querySelector('%s'))" % DATA_ASK)],
+           [True, ["<b>x</b>U+200B", "in %s; it runs whatever these files hold when it runs." % os.path.join(ROOT, "<b>w</b>U+202E"), ["bdi", "button", "code", "li", "p", "ul"], ["U+200B", "U+202E"]]])
+
+        undeclare()
+        declare(name, "pay", ["python3", "-c", "print(2)"])
+        tab = visit(b, url, source=DATA_LOG + DEAF_TO_DATA)
+        tab.frame()
+        tab.wait(DATA_ASKED, 4)
+        declare(name, "pay", ["python3", "-c", "print(3)"])
+        time.sleep(ACTS)
+        press(tab, ALLOW_DATA)
+        eq("a command changed between the strip and the press answers 409 and the strip redraws with the new one (criterion 11)",
+           lambda: [tab.wait("(document.querySelector('%s ul') || {}).textContent === 'python3-cprint(3)'" % DATA_ASK, 4), tab.evaluate("[posts.length, answers]"), m.pagedata.approved(ROOT, name)], [True, [1, [409]], {"pay": False}])
+
+        undeclare()
+        declare(name, "hide", ["python3", "-c", "print(4)"])
+        tab = visit(b, url)
+        tab.frame()
+        tab.wait(DATA_ASKED, 4)
+        time.sleep(ACTS)
+        press(tab, NOT_NOW)
+        hidden = tab.wait(DATA_UNASKED, 3)
+        again(b, tab).frame()
+        reloaded = (time.sleep(1), tab.evaluate(DATA_ASKED))[1]
+        beside = visit(b, url, beside=True)
+        beside.frame()
+        elsewhere_asks = beside.wait(DATA_ASKED, 4)
+        declare(name, "hide", ["python3", "-c", "print(5)"])
+        eq("Not now hides the strip for this tab until the source changes; another tab still asks (criterion 11)",
+           lambda: [hidden, reloaded, elsewhere_asks, tab.wait(DATA_ASKED, 2), tab.evaluate("document.querySelector('%s ul').textContent" % DATA_ASK)], [True, False, True, True, "python3-cprint(5)"])
+
+        undeclare()
+        declare(name, "b2", ["python3", "-c", "print(6)"])
+        declare(name, "a1", ["python3", "-c", "print(7)"])
+        tab = visit(b, url)
+        f = tab.frame()
+        first = [tab.wait(ASK_HEAD + " === 'The session set this page to run a1:'", 4), tab.evaluate("document.querySelectorAll('%s').length" % DATA_ASK)]
+        time.sleep(ACTS)
+        press(tab, ALLOW_DATA)
+        eq("one command is asked for at a time, the first by name (spec 12)", lambda: [first, tab.wait(ASK_HEAD + " === 'The session set this page to run b2:'", 4)], [[True, 1], True])
+
+        time.sleep(ACTS)
+        offered = []
+        def clicked():
+            fitted(tab, f)
+            tab.click(*f.at("#far"))
+            offered.append((time.sleep(PACE), tab.evaluate("[document.body.dataset.page, !!document.querySelector('%s')]" % LINK))[1])
+        with catching(b) as (held, _):
+            held(tab, lambda: press(tab, ALLOW_DATA), "Request", "continueRequest", clicked, routes=("*/_data_allow",))
+        tab.wait(DATA_UNASKED, 4)
+        fitted(tab, f)
+        tab.click(*f.at("#far"))
+        eq("an Allow pending keeps a link here offered in a strip, not followed, and once answered a link is followed again (resolution 41)",
+           lambda: [offered, tab.wait("document.body.dataset.page === 'decks/old.htm'", 5)], [[[name, True]], True])
+    finally:
+        undeclare()
+
 SAIDS = "window.saids = []; new MutationObserver(() => saids.push(document.querySelector('#drawer section[aria-label=\"Notes on this page\"] > p[role=status]').textContent)).observe(document.querySelector('#drawer section[aria-label=\"Notes on this page\"] > p[role=status]'), { childList: true, characterData: true, subtree: true }); 1"
 SESSION_SAID = "saids.filter((s) => s.startsWith('Session replied'))"
 LATE_NOTES = "{ const real = fetch; window.fetch = (at, ...more) => { const got = real(at, ...more); if (!String(at).startsWith('/_notes') || !window.late) return got; window.late = false; return got.then((r) => new Promise((done) => setTimeout(done, 1500, r))); }; }"
@@ -3321,6 +3427,14 @@ def states(b, w, there):
     tab.wait(ACTION_ASKED, 4)
     fitted(tab, f)
     yield "action", tab, [left + ["Notes"], ["This page asks to send add-row to the session", "7 B", "Send action", "Discard"], [], frame], ["action"], "iframe"
+    declare(BOARD, "tick", ["python3", "-c", "print(1)"], every=120)
+    try:
+        tab, f = opened()
+        tab.wait(DATA_ASKED, 4)
+        fitted(tab, f)
+        yield "data ask", tab, [left + ["Notes"], ["The session set this page to run tick:", "python3", "-c", "print(1)", "in %s, every 120 s; it runs whatever these files hold when it runs." % ROOT, "Allow", "Not now"], [], frame], ["data"], "iframe"
+    finally:
+        undeclare()
     put(".allow.json", json.dumps({BOARD: [ALLOWED]}))
     tab, f = opened()
     f.evaluate("".join("parent." + POST % json.dumps({"dk": 1, "t": "blocked", "host": host, "kind": kind}) for host, kind in ((CDN, "script"), (CDN, "style"), (IMAGES, "img"))) + "1")
@@ -3372,10 +3486,10 @@ def walk(b):
                 dragged[at] = tab.evaluate(DRAGGED) + sorted(one for one in listens(b, tab) if one[0].startswith(("drag", "drop")) or PRESSES.fullmatch(one[0]) and one[1] not in ("button", "a", "textarea") and one != ("keydown", "window"))
                 want = tab.evaluate(STOPS + ".map(%s)" % STOP)
                 order[at] = [reached(tab), want]
-    eq("8 states walked at 375 and 1280, with a screenshot of each", walked, {"%s at %d px" % (name, w): [w, 800] for w in (1280, 375) for name in ("empty", "pick", "action", "blocked", "network", "notes", "stopped", "LAN")})
-    eq("0 axe violations in 8 states at 375 and 1280", {at: found for at, found in violations.items() if found}, {})
+    eq("9 states walked at 375 and 1280, with a screenshot of each", walked, {"%s at %d px" % (name, w): [w, 800] for w in (1280, 375) for name in ("empty", "pick", "action", "data ask", "blocked", "network", "notes", "stopped", "LAN")})
+    eq("0 axe violations in 9 states at 375 and 1280", {at: found for at, found in violations.items() if found}, {})
     eq("Tab order equals DOM order, in every state", {at: both for at, both in order.items() if both[0] != both[1] or len(both[0]) < 2}, {})
-    eq("each stop is a button, a link, a textarea, the frame or the pick's list, none with a positive tabindex", {at: found for at, found in others.items() if found}, dict({"pick at %d px" % w: ["ul: Changes"] for w in (1280, 375)}, **{"action at %d px" % w: ['pre: {\n  "n": 2\n}'] for w in (1280, 375)}))
+    eq("each stop is a button, a link, a textarea, the frame or the pick's list, none with a positive tabindex", {at: found for at, found in others.items() if found}, dict({"pick at %d px" % w: ["ul: Changes"] for w in (1280, 375)}, **{"action at %d px" % w: ['pre: {\n  "n": 2\n}'] for w in (1280, 375)}, **{"data ask at %d px" % w: ["ul: Command"] for w in (1280, 375)}))
     eq("nothing draggable, and nothing else takes a press", {at: found for at, found in dragged.items() if found}, {})
 
 def ordered(b):
@@ -3710,6 +3824,7 @@ def restores(b):
 def read_only(b):
     forget()
     forget("notes.jsonl")
+    undeclare()
     name = "artifacts/kept.html"
     url = server.url + "/" + name
     try:
@@ -3730,6 +3845,7 @@ def read_only(b):
            lambda: [read, after == before, tab.frame().evaluate("[localStorage.getItem('k'), localStorage.getItem('n')]")], ["live", True, ["live", None]])
         tab = visit(b, url + "?v=1")
         f = tab.frame()
+        declare(name, "kept", ["python3", "-c", "print(1)"])
         for one in (ANCHOR, "{ dk: 1, t: 'key', name: 'notes' }", "{ dk: 1, t: 'blocked', host: '%s', kind: 'script' }" % CDN, "{ dk: 1, t: 'pick', picked: 1, knobs: {}, text: {} }", "{ dk: 1, t: 'action', name: 'forged', payload: {} }"):
             f.evaluate("parent." + POST % one + "1")
         tab.evaluate("document.querySelector('iframe').focus(); 1")
@@ -3755,6 +3871,7 @@ def read_only(b):
            [[(403, "a version is read-only: nothing was recorded")] * 4, [], [], True])
     finally:
         unversioned("kept")
+        undeclare()
 
 def lan(b):
     if not LAN:
@@ -3766,23 +3883,27 @@ def lan(b):
         words = "document.body.innerText.split('\\n').filter(Boolean)"
         want = ["Gallery", "fixture", leave_it(port, OWN + "index.html")]
         eq("under Gallery and the title alone, with where to leave notes, picks or approvals", lambda: becomes(tab, words, want), want)
-        tab = visit(b, url + "/" + BOARD)
-        f = tab.frame()
-        want[2] = leave_it(port, BOARD)
-        tab.wait(STRIPS + ".length")
-        says(f, 1, {"all": {"space": 12}})
-        blocked(f, CDN)
-        for how in ("{ dk: 1, t: 'key', name: 'notes' }", ANCHOR, ANCHOR.replace("'anchor'", "'context'").replace("anchor: {", "x: {", 1), "{ dk: 1, t: 'action', name: 'forged', payload: {} }"):
-            f.evaluate("parent." + POST % how + "1")
-        for at in ("iframe", "#bar a"):
-            tab.evaluate("document.querySelector('%s').focus(); 1" % at)
-            tab.key("Alt+n")
-        eq("LAN viewer has no composer, Send pick or Allow", lambda: [time.sleep(PACE), tab.evaluate("[%s, document.querySelectorAll('textarea, section, ul, [role=group], [data-consent], [data-host]').length, %s]" % (words, STOPS + ".map(%s)" % STOP))][1], [want, 0, ["a: Gallery", "iframe: "]])
-        unsave()
-        f.evaluate("localStorage.setItem('lan', '1'); 1")
-        refused = "fetch('/_state', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Design-Kit-State': '1' }, body: JSON.stringify({ page: '/%s', ops: [['set', 'lan', '1']], cid: '0'.repeat(16) }) }).then((r) => r.status)" % BOARD
-        eq("a LAN viewer's page stores in that browser as in 0.22.0, and /_state answers it 403 (criterion 7)",
-           lambda: [tab.wait("Object.keys(localStorage).some((k) => k.startsWith('dk-store:') && k.endsWith(':lan'))", 3), (time.sleep(0.3), os.path.exists(os.path.join(ROOT, ".state", m.pagedata.page_id(BOARD) + ".json")))[1], tab.evaluate(refused)], [True, False, 403])
+        declare(BOARD, "tick", ["python3", "-c", "print(1)"])
+        try:
+            tab = visit(b, url + "/" + BOARD)
+            f = tab.frame()
+            want[2] = leave_it(port, BOARD)
+            tab.wait(STRIPS + ".length")
+            says(f, 1, {"all": {"space": 12}})
+            blocked(f, CDN)
+            for how in ("{ dk: 1, t: 'key', name: 'notes' }", ANCHOR, ANCHOR.replace("'anchor'", "'context'").replace("anchor: {", "x: {", 1), "{ dk: 1, t: 'action', name: 'forged', payload: {} }"):
+                f.evaluate("parent." + POST % how + "1")
+            for at in ("iframe", "#bar a"):
+                tab.evaluate("document.querySelector('%s').focus(); 1" % at)
+                tab.key("Alt+n")
+            eq("LAN viewer has no composer, Send pick or Allow", lambda: [time.sleep(PACE), tab.evaluate("[%s, document.querySelectorAll('textarea, section, ul, [role=group], [data-consent], [data-host]').length, %s]" % (words, STOPS + ".map(%s)" % STOP))][1], [want, 0, ["a: Gallery", "iframe: "]])
+            unsave()
+            f.evaluate("localStorage.setItem('lan', '1'); 1")
+            refused = "fetch('/_state', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Design-Kit-State': '1' }, body: JSON.stringify({ page: '/%s', ops: [['set', 'lan', '1']], cid: '0'.repeat(16) }) }).then((r) => r.status)" % BOARD
+            eq("a LAN viewer's page stores in that browser as in 0.22.0, and /_state answers it 403 (criterion 7)",
+               lambda: [tab.wait("Object.keys(localStorage).some((k) => k.startsWith('dk-store:') && k.endsWith(':lan'))", 3), (time.sleep(0.3), os.path.exists(os.path.join(ROOT, ".state", m.pagedata.page_id(BOARD) + ".json")))[1], tab.evaluate(refused)], [True, False, 403])
+        finally:
+            undeclare()
 
 SECRET = "secret typed into the note"
 LEAKS = {}  # how many characters of it a looping page got, by the case
@@ -4275,7 +4396,7 @@ server = Server(ROOT)
 server.start()
 try:
     with browser_lib.browser(2000) as b:
-        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, saves, outbox, refusals, moves_in, tab_outboxes, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, actions, threads, replies, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, restores, read_only, lan, gallery, filters, cards, thumbnails, worker, far, rekeyed)
+        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, saves, outbox, refusals, moves_in, tab_outboxes, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, actions, asks_to_run, threads, replies, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, restores, read_only, lan, gallery, filters, cards, thumbnails, worker, far, rekeyed)
     browser_lib.check.NO_NETWORK.append("--enable-gpu-benchmarking")  # point()'s
     with browser_lib.browser(600) as b:
         run(b, steals)

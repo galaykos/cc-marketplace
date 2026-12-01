@@ -28,7 +28,7 @@ a, button { padding: 4px 10px; border: 1px solid var(--edge); border-radius: 6px
 #strips { grid-area: strips; overflow: auto; }
 #strips > * { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
 #strips p { flex: 1; margin: 0; }
-#strips :is(ul, pre, .why, .size) { flex: none; width: 100%; }
+#strips :is(ul, pre, .why, .size, .where) { flex: none; width: 100%; }
 #strips ul { max-height: 40vh; margin: 0; padding-inline-start: 20px; overflow: auto; }
 #strips pre { max-height: 40vh; margin: 0; padding: 4px 8px; overflow: auto; white-space: pre-wrap; border: 1px solid var(--line); border-radius: 6px; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--paper); }
 #strips .size { color: var(--soft); }
