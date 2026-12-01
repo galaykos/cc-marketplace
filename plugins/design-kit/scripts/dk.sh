@@ -25,6 +25,7 @@
 #   dk decision [--latest|--board FILE] [--consume] | --record "LINE"
 #   dk notes [--all] | --wait [--timeout S] | --reply ID [--text "TEXT"] [--status addressed|dismissed] | --shot ID
 #                                           notes, page actions and your replies from the preview pages, one JSON line each (data)
+#   dk state PAGE [--clear] | --all         a page's saved state, one JSON line (data); --clear empties it, --all lists every page's
 #   dk status                               the workshop flow as text
 #
 # STATE. $DK is .cc-artifacts/design-kit. Every verb appends one JSON line to $DK/usage.jsonl
@@ -88,7 +89,7 @@ DS=".cc-artifacts/design-kit/design-system"
 WS="$DK/workshop.json"; USAGE="$DK/usage.jsonl"; DEC="$DK/decisions.jsonl"
 verb="${1:-}"; [ $# -gt 0 ] && shift
 # help exits before ensure_ignored, so `dk --help` writes nothing
-case "$verb" in -h|--help|"") sed -n '2,58p' "$0"; exit 0 ;; esac
+case "$verb" in -h|--help|"") sed -n '2,59p' "$0"; exit 0 ;; esac
 
 # drift --print-hook writes nothing either: it prints the PostToolUse snippet for the user to paste, and installs nothing.
 if [ "$verb" = drift ] && [ "${1:-}" = "--print-hook" ]; then
@@ -740,6 +741,49 @@ PY
     esac
     exit "$rc" ;;
 
+  state)
+    # Saved state is page data: printed as escaped JSON, never as prose. Exit 3: nothing to print; 2: bad arguments; 1: a store that cannot be read or written.
+    state_py() { python3 -I - "$DK" "$here/serve.py" "$@" <<'PY'
+import importlib.util, os, sys
+from urllib.parse import urlsplit
+dk, serve, *args = sys.argv[1:]
+spec = importlib.util.spec_from_file_location("dkserve", serve); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+def die(msg, rc):
+    print("dk state: " + msg, file=sys.stderr); sys.exit(rc)
+def page_of(given):
+    """A page as the server files its state: from a preview URL, a path under $DK, or a docroot-relative path."""
+    if given.startswith(("http://", "https://")): given = urlsplit(given).path
+    head = os.path.join(dk, "")
+    if given.startswith(head): given = given[len(head):]
+    return m.page_name(given)
+root = os.path.abspath(dk)
+try:
+    if args == ["--all"]:
+        rows = m.pagedata.state_all(root, lambda p: m.page_file(root, p) is not None)
+        if not rows: die("no page has saved state", 3)
+        for r in rows: print(m.show(r))
+        sys.exit(0)
+    if len(args) not in (1, 2) or args[0].startswith("--") or args[1:] not in ([], ["--clear"]):
+        die("usage: dk state PAGE [--clear] | --all", 2)
+    page = page_of(args[0])
+    if not page: die("not a page: " + m.escape(args[0]), 2)
+    if args[1:] == ["--clear"]:
+        m.pagedata.state_clear(root, page)
+        print(m.show({"page": page, "cleared": True})); sys.exit(0)
+    held = m.pagedata.state_read(root, page)
+    if held["bad"]: print("dk state: the saved state of %s did not parse; moved to .bad and read as empty" % m.escape(page), file=sys.stderr)
+    print(m.show({"page": page, "updated": held["updated"], "items": held["items"]}))
+    sys.exit(0 if held["items"] else 3)
+except m.pagedata.Refused as no:
+    die(no.line, 1)
+except OSError as exc:
+    die("could not read or write %s: %s" % (m.pagedata.STATE_DIR, exc.strerror or exc), 1)
+PY
+    }
+    set +e; state_py "$@"; rc=$?; set -e
+    case "$rc" in 0) log ok ;; 3) log skip ;; *) log fail ;; esac
+    exit "$rc" ;;
+
   status)
     python3 -I - "$DK" "$here/serve.py" <<'PY'
 import importlib.util, sys
@@ -762,5 +806,5 @@ print("server: " + (m.picks.shown(u, m.picks.URL) if u else "not running"))
 PY
     log ok ;;
 
-  *) echo "dk: unknown verb $verb" >&2; sed -n '7,28p' "$0" >&2; exit 2 ;;
+  *) echo "dk: unknown verb $verb" >&2; sed -n '7,29p' "$0" >&2; exit 2 ;;
 esac

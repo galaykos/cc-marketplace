@@ -798,6 +798,73 @@ m.check.TOTAL_S = 3; sys.exit(m.main(sys.argv[2:]))' "$here/note-shot.py" --docr
 elif [ "${DESIGN_KIT_REQUIRE_BROWSER:-}" = 1 ]; then echo "FAIL: no Chromium-family browser found"; exit 1
 else echo "SKIP: no Chromium-family browser — dk notes --shot ran on stand-ins only"; fi
 
+# dk state: a page's saved state as one escaped JSON line, --all, --clear keeping the cids, a broken file, a symlinked folder
+rel="${board#.cc-artifacts/design-kit/}"
+sp() { curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-Design-Kit-State: 1' -H 'Content-Type: application/json' --data "{\"cid\":\"$(cid)\",\"page\":\"$1\",${2#?}" "http://127.0.0.1:$port/_state"; }
+sf="$(python3 -I -c 'import hashlib,sys; print(".cc-artifacts/design-kit/.state/" + hashlib.sha256(sys.argv[1].encode()).hexdigest()[:24] + ".json")' "$rel")"
+set +e; out="$(dk state "$rel" 2>/dev/null)"; rc=$?; set -e
+[ "$rc" = 3 ] && [ "$out" = '{"page": "'"$rel"'", "updated": null, "items": {}}' ] || { echo "FAIL: dk state of a page with no saved state should print it empty and exit 3 (rc=$rc): $out"; exit 1; }
+code="$(sp "$rel" '{"ops":[["set","k","v\u202e\u0007 <b>x</b>"],["set","n","1"]]}')"
+[ "$code" = 200 ] || { echo "FAIL: a /_state post for $rel: http $code"; exit 1; }
+set +e; ss="$(dk state "$rel")"; rc=$?; set -e
+[ "$rc" = 0 ] && python3 -I -c 'import json, sys, unicodedata
+out = sys.argv[1]; row = json.loads(out)
+assert out.splitlines() == [out] and not [c for c in out if unicodedata.category(c)[0] == "C"], out
+assert list(row) == ["page", "updated", "items"] and row["page"] == sys.argv[2] and isinstance(row["updated"], str), row
+assert row["items"] == {"k": "v\u202e\u0007 <b>x</b>", "n": "1"} and "<b>x</b>" in out, row' "$ss" "$rel" \
+  || { echo "FAIL: dk state should print the saved state as one escaped JSON line, markup as it stands (rc=$rc): $(printf '%s' "$ss" | cat -v)"; exit 1; }
+for given in "http://127.0.0.1:$port/$rel?x=1" ".cc-artifacts/design-kit/$rel"; do
+  [ "$(dk state "$given")" = "$ss" ] || { echo "FAIL: dk state $given should print what dk state $rel does"; exit 1; }
+done
+echo "ok: dk state prints a page's saved state as one escaped JSON line, by its path, its URL or its project path, and exits 3 when there is none"
+printf '<p>gone</p>' > .cc-artifacts/design-kit/decks/gone.html
+code="$(sp decks/gone.html '{"ops":[["set","g","1"]]}')"; rm .cc-artifacts/design-kit/decks/gone.html
+[ "$code" = 200 ] || { echo "FAIL: a /_state post for decks/gone.html: http $code"; exit 1; }
+all="$(dk state --all)"
+python3 -I -c 'import json, re, sys
+rows = [json.loads(l) for l in sys.argv[1].splitlines()]
+assert [list(r) for r in rows] == [["page", "updated", "keys", "bytes", "gone"]] * 2 and all(re.match(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\Z", r["updated"]) for r in rows), rows
+assert [{k: r[k] for k in ("page", "keys", "bytes", "gone")} for r in rows] == [{"page": sys.argv[2], "keys": 2, "bytes": 15, "gone": False}, {"page": "decks/gone.html", "keys": 1, "bytes": 2, "gone": True}], rows' "$all" "$rel" \
+  || { echo "FAIL: dk state --all should list both state files by page with their keys, bytes and gone: $all"; exit 1; }
+echo "ok: dk state --all lists each state file with its keys, bytes and gone"
+cids="$(python3 -I -c 'import json, sys; c = json.load(open(sys.argv[1]))["cids"]; assert len(c) == 1, c; print(json.dumps(c))' "$sf")"
+set +e; out="$(dk state "$rel" --clear)"; rc=$?; set -e
+[ "$rc" = 0 ] && [ "$out" = '{"page": "'"$rel"'", "cleared": true}' ] \
+  && python3 -I -c 'import json, sys; s = json.load(open(sys.argv[1])); assert s["items"] == {} and json.dumps(s["cids"]) == sys.argv[2], s' "$sf" "$cids" \
+  || { echo "FAIL: dk state --clear should print cleared, empty the items and keep the cids $cids (rc=$rc): $out $(cat "$sf")"; exit 1; }
+set +e; out="$(dk state "$rel" 2>/dev/null)"; rc=$?; set -e
+[ "$rc" = 3 ] && python3 -I -c 'import json, re, sys; r = json.loads(sys.argv[1]); assert list(r) == ["page", "updated", "items"] and r["page"] == sys.argv[2] and re.match(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\Z", r["updated"]) and r["items"] == {}, r' "$out" "$rel" \
+  || { echo "FAIL: dk state after --clear should print its stamp and no items and exit 3 (rc=$rc): $out"; exit 1; }
+echo "ok: dk state --clear empties the items and keeps the cids, after which dk state exits 3"
+printf '{nope' > "$sf"
+set +e; out="$(dk state "$rel" 2>"$tmp/state.err")"; rc=$?; set -e
+[ "$rc" = 3 ] && [ "$out" = '{"page": "'"$rel"'", "updated": null, "items": {}}' ] && grep -qF "did not parse; moved to .bad" "$tmp/state.err" && [ "$(cat "$sf.bad")" = '{nope' ] && [ ! -e "$sf" ] \
+  || { echo "FAIL: dk state should move a state file that does not parse to .bad and say so (rc=$rc): $out $(cat "$tmp/state.err")"; exit 1; }
+rm "$sf.bad"
+echo "ok: dk state moves a state file that does not parse to .bad and says so"
+mv .cc-artifacts/design-kit/.state "$tmp/state.kept"; mkdir "$tmp/outside"; ln -s "$tmp/outside" .cc-artifacts/design-kit/.state
+for args in "" --clear; do
+  set +e; dk state "$rel" $args >/dev/null 2>"$tmp/state.err"; rc=$?; set -e
+  [ "$rc" = 1 ] && grep -q symlink "$tmp/state.err" && [ -z "$(ls -A "$tmp/outside")" ] \
+    || { echo "FAIL: dk state $rel $args should refuse a symlinked .state with a line and write nothing outside (rc=$rc): $(cat "$tmp/state.err"; ls -A "$tmp/outside")"; exit 1; }
+done
+rm .cc-artifacts/design-kit/.state; mv "$tmp/state.kept" .cc-artifacts/design-kit/.state
+echo "ok: dk state refuses a symlinked .state with a line and writes nothing outside"
+for args in "" "a b" "--all x" --clear; do
+  set +e; dk state $args >/dev/null 2>"$tmp/state.err"; rc=$?; set -e
+  [ "$rc" = 2 ] && grep -qF "usage: dk state PAGE [--clear] | --all" "$tmp/state.err" || { echo "FAIL: dk state $args should exit 2 with its usage (rc=$rc): $(cat "$tmp/state.err")"; exit 1; }
+done
+echo "ok: dk state takes one page and --clear, or --all, and nothing else"
+help="$(dk --help)"
+case "$help" in *"dk state PAGE [--clear] | --all"*) ;; *) echo "FAIL: dk --help does not list dk state"; exit 1 ;; esac
+[ "$(printf '%s\n' "$help" | tail -n 1)" = "$(awk '/^# Why, limits, history:/ { print prev; exit } { prev = $0 }' "$here/dk.sh")" ] \
+  || { echo "FAIL: dk --help should end on the last line of WHAT IT DOES NOT DO: $(printf '%s\n' "$help" | tail -n 1)"; exit 1; }
+set +e; dk nosuchverb >/dev/null 2>"$tmp/state.err"; rc=$?; set -e
+[ "$rc" = 2 ] && grep -qF "dk state PAGE [--clear] | --all" "$tmp/state.err" && case "$(tail -n 1 "$tmp/state.err")" in "#   dk status "*) true ;; *) false ;; esac \
+  || { echo "FAIL: dk nosuchverb should exit 2 listing the verbs from dk serve through dk status (rc=$rc): $(tail -n 1 "$tmp/state.err")"; exit 1; }
+echo "ok: dk --help and an unknown verb list dk state"
+rm -r .cc-artifacts/design-kit/.state
+
 # SUBDIRECTORY cwd — the model's `cd` (finding 2 of the marketplace's
 # rationale/2026-09-25-session-plugin-usage-review.md). Until 0.5.1 every verb below built
 # a second .design-kit/ under src/components: its own board, decisions and usage log,
