@@ -196,8 +196,10 @@ this browser while the server is away, under a strip that says "Not saved". A LA
 browser, per project and page, as before 0.23.0; a version view reads the live page's and keeps nothing;
 what 0.22.0 kept in this browser moves to the server once, board state that 0.19.3 saved with it, keys
 the server already holds keeping the server's. What the server cannot take (past the page's 256 KB or the
-folder's 16 MiB, or a key over 256 characters) stays in this browser, where the page still reads it, and
-a strip says once a tab how many values stay and why (gate: `viewer.test.sh`). `sessionStorage` is
+folder's 16 MiB, or a key over 256 characters) stays in this browser but is not shown to the page, and a
+strip says once a tab how many values and why. Past 256 KB, free keys on that page or run
+`dk state PAGE --clear`; with the folder full, clear other pages; then open the page in a new tab, which
+tries again. A key over 256 characters stays in that browser alone (gate: `viewer.test.sh`). `sessionStorage` is
 carried across a reload that a save of the page caused, counted in the same 256 KB and kept in the viewer
 tab's memory only, never in its `localStorage`: a new tab starts with none. Cookies, IndexedDB and
 service workers are unavailable.

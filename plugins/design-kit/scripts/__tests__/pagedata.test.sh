@@ -155,7 +155,7 @@ root = fresh(); before = sorted(os.listdir(root))
 eq(c, (pd.data_read(root, PAGE), pd.approved(root, PAGE), sorted(os.listdir(root))), ({}, {}, before))
 held(c)
 
-c = "a .data.json that does not parse stops dk and reads as no source; a .data-ok.json or .data/ file that does not parse, or holds a number past a float, NaN or a lone surrogate's escape, is moved to .bad and read as empty"
+c = "a .data.json, .data-ok.json or .data/ file that does not parse, or holds a number past a float, NaN or a lone surrogate's escape, is refused before anything writes: .data.json stops dk and reads as no source, the other two are moved to .bad and read as empty"
 root = fresh(); s = pd.source_of(PAGE, "rev", ["git", "log", "-1"], root, 30, None)
 src, ok = os.path.join(root, pd.SOURCES), os.path.join(root, pd.APPROVALS)
 put(src, b"{nope")
@@ -168,10 +168,21 @@ put(ok, b"{nope")
 eq(c + ": .data-ok.json", (pd.approved(root, PAGE), disk(ok + ".bad"), os.path.lexists(ok)), ({"rev": False}, b"{nope", False))
 vals = values_at(root); put(vals, b"{nope")
 eq(c + ": the page's .data/ file", (pd.data_read(root, PAGE), disk(vals + ".bad"), os.path.lexists(vals)), ({}, b"{nope", False))
-for desc, value in (("1e400", b"1e400"), ("NaN", b"NaN"), ("a lone surrogate's escape", b'"\\ud800"')):
+UNWRITABLE = (("1e400", b"1e400"), ("NaN", b"NaN"), ("a lone surrogate's escape", b'"\\ud800"'))
+for desc, value in UNWRITABLE:
     raw = b'{"page": "%s", "data": {"x": {"value": %s, "at": "%s"}}}' % (PAGE.encode(), value, AT.encode())
     put(vals, raw)
     eq(c + ": the page's .data/ file holding " + desc, (pd.data_read(root, PAGE), disk(vals + ".bad"), os.path.lexists(vals)), ({}, raw, False))
+declared = disk(src)
+for desc, value in UNWRITABLE:
+    raw = declared.replace(b'"git"', value, 1)
+    put(src, raw)
+    eq(c + ": .data.json holding " + desc, (pd.sources(root), refused(pd.source_add, root, s)[0], "move .data.json aside" in str(refused(pd.sources, root, strict=True)[1]), disk(src)), ([], 500, True, raw))
+put(src, declared)
+for desc, value in UNWRITABLE:
+    raw = b'{"approved": {"%s": {"rev": %s}}}' % (PAGE.encode(), value)
+    put(ok, raw)
+    eq(c + ": .data-ok.json holding " + desc, (pd.approved(root, PAGE), disk(ok + ".bad"), os.path.lexists(ok)), ({"rev": False}, raw, False))
 held(c)
 
 c = "a symlinked .data, .data.json or .data-ok.json is refused with a line, nothing written outside"
@@ -318,7 +329,7 @@ finally:
     done(r, root)
 held(c)
 
-c = "a stored lone surrogate's escape is moved to .bad before a run or a removal on its page writes, and a run that raises ValueError ends with its error"
+c = "a stored lone surrogate's escape is moved to .bad before a run or a removal on its page writes, and an argument holding one makes .data.json not parse, so nothing runs"
 root = fresh(); r = pd.Runner(root, least=2)
 try:
     add(root, "z", "print(5)"); add(root, "y", "print(6)")
@@ -334,9 +345,7 @@ try:
     eq(c + ": a removal of another source", (removed, [s["name"] for s in pd.sources(root)], pd.data_read(root, PAGE)), (True, ["y"], {}))
     odd = pd.source_of(PAGE, "odd", [sys.executable, "-c", "print(1)", "\ud800"], root, 30, None, least=1)
     put(os.path.join(root, pd.SOURCES), json.dumps({"sources": pd.sources(root) + [odd]}).encode())
-    pd.approve(root, PAGE, "odd", pd.digest(odd))
-    r.start(PAGE, "odd"); got = r.wait(["odd"], PAGE, 10)
-    eq(c + ": an argument holding a lone surrogate, written into .data.json by hand", (first(got).get("ok"), "surrogates not allowed" in first(got).get("error", "")), (False, True))
+    eq(c + ": an argument holding a lone surrogate, written into .data.json by hand", (refused(pd.approve, root, PAGE, "odd", pd.digest(odd))[0], refused(r.start, PAGE, "odd"), pd.sources(root)), (500, (404, "no such source on this page"), []))
 finally:
     done(r, root)
 held(c)

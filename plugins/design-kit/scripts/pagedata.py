@@ -106,6 +106,15 @@ def _folder(root, make, name=STATE_DIR):
     return path
 
 
+def _object(raw):
+    """The JSON object in raw; ValueError when it is not one or holds what the next write could not encode (NaN, a number past a float, a lone surrogate's escape)."""
+    kept = json.loads(raw.decode("utf-8"))
+    if not isinstance(kept, dict):
+        raise ValueError("not an object")
+    _size(kept)
+    return kept
+
+
 def _held(path, page):
     """The state at path for page, never through a symlink: an empty one when there is no file or it holds another page; a file that does not parse is moved to <path>.bad and read as empty, with bad True."""
     empty = {"page": page, "updated": None, "items": {}, "cids": [], "bad": False}
@@ -120,9 +129,7 @@ def _held(path, page):
             raise Refused(500, "%s is not a file; nothing was saved" % path)
         raw = fh.read()
     try:
-        kept = json.loads(raw.decode("utf-8"))
-        if not isinstance(kept, dict):
-            raise ValueError("not an object")
+        kept = _object(raw)
     except (ValueError, RecursionError):
         os.replace(path, path + ".bad")
         return dict(empty, bad=True)
@@ -270,10 +277,7 @@ def _store(root, name):
         if not stat.S_ISREG(os.fstat(fh.fileno()).st_mode):
             raise Refused(500, "%s is not a file; nothing was written" % path)
         raw = fh.read()
-    kept = json.loads(raw.decode("utf-8"))
-    if not isinstance(kept, dict):
-        raise ValueError("not an object")
-    return kept
+    return _object(raw)
 
 
 def _sources(root):
@@ -407,10 +411,7 @@ def _values(path, page):
             raise Refused(500, "%s is not a file; nothing was written" % path)
         raw = fh.read()
     try:
-        kept = json.loads(raw.decode("utf-8"), parse_constant=_constant, parse_float=_finite)
-        if not isinstance(kept, dict):
-            raise ValueError("not an object")
-        _size(kept)  # raises for a lone surrogate's escape, which the next write could not encode
+        kept = _object(raw)
     except (ValueError, RecursionError):
         os.replace(path, path + ".bad")
         return {}

@@ -1100,6 +1100,8 @@ def leftover(prefix):
     return "Object.keys(localStorage).filter((k) => k.startsWith(%s)).map((k) => k.slice(%d)).sort()" % (json.dumps(prefix), len(prefix))
 MOVEINS = "posts.filter((p) => p.movein).map((p) => p.movein.map(([k]) => k).sort())"
 
+KEPT_HERE = "kept in this browser but not shown to the page: "
+
 def moves_refused(b):
     name = "artifacts/moved-full.html"
     unsave()
@@ -1115,10 +1117,20 @@ def moves_refused(b):
         f = tab.frame()
         first = [sorted(k for k in saving(name, lambda s: "p" in s) if k != "other"), tab.wait("%s.length === 2 && %s" % (leftover(prefix), leftover(prefix)), 3), tab.wait(KEPT_SAID, 3), tab.evaluate(MOVEINS), f.evaluate(reads)]
         f = again(b, tab).frame()
-        eq("a move-in the server refuses for the page's 256 KB posts what fits and keeps the rest in this browser, a key over 256 characters stays there unposted, the strip says once in the tab how many and why, the tab's next load posts none, and the page reads what stays (review fix K3, resolution 30)",
+        eq("a move-in the server refuses for the page's 256 KB posts what fits, keeps the rest and a key over 256 characters in this browser and out of the frame, the strip says once in the tab how many and why, and the tab's next load posts none (review fix K4, resolution 30)",
            lambda: [first, [(time.sleep(1), tab.evaluate(MOVEINS))[1], tab.evaluate(KEPT_SAID + " || null"), tab.evaluate(leftover(prefix)), f.evaluate(reads)]],
-           [[["a", "p"], [long, "q"], "1 older value stays in this browser: a key is over 256 characters. 1 older value stays in this browser: this page's saved state would pass 256 KB; nothing was saved", [["a", "p", "q"], ["a", "p"]], ["long", 60 * 1024]],
-            [[], None, [long, "q"], ["long", 60 * 1024]]])
+           [[["a", "p"], [long, "q"], "1 older value is " + KEPT_HERE + "a key is over 256 characters. 1 older value is " + KEPT_HERE + "this page's saved state would pass 256 KB", [["a", "p", "q"], ["a", "p"]], [None, 0]],
+            [[], None, [long, "q"], [None, 0]]])
+        eq("after that refusal and a reload a page write is saved, the kept entries counted nowhere and left in this browser (review fix K4)",
+           lambda: [f.evaluate("{ %s t(() => localStorage.setItem('r', '1')) }" % TRY), saving(name, lambda s: "r" in s).get("r"), tab.evaluate(leftover(prefix))], ["ok", "1", [long, "q"]])
+        f.evaluate("{ %s t(() => { localStorage.removeItem('a'); localStorage.removeItem(%s); localStorage.setItem('n', '1'); }) }" % (TRY, json.dumps(long)))
+        f.evaluate("parent." + POST % ("{ dk: 1, t: 'store', items: [[%s, null], ['m', '1']] }" % json.dumps(long)) + "1")
+        eq("a removal of the kept long key, by the page or in a store message beside other writes, is dropped alone: the other writes are saved and the entry stays (review fix K4)",
+           lambda: [sorted(k for k in saving(name, lambda s: {"m", "n"} <= set(s) and "a" not in s) if k != "other"), tab.evaluate(leftover(prefix))], [["m", "n", "p", "r"], [long, "q"]])
+        f.evaluate("localStorage.removeItem('q'); 1")
+        f = again(b, tab).frame()
+        eq("a kept entry the page never saw stays out of the frame after a removeItem of its key and a reload, and stays in this browser (review fix K4)",
+           lambda: [f.evaluate("localStorage.getItem('q')"), tab.evaluate(leftover(prefix))], [None, [long, "q"]])
     finally:
         unsave()
 
@@ -1130,21 +1142,42 @@ def moves_kept(b):
         tab = visit(b, server.url + "/" + BOARD)
         project = tab.evaluate("fetch('/_page?page=%s').then((r) => r.json()).then((at) => at.project)" % quote(BOARD))
         prefix = "dk-store:%s:%s:" % (project, name)
-        tab.evaluate("".join("localStorage.setItem(%s, %s); " % (json.dumps(prefix + k), json.dumps(v)) for k, v in (("a", "one"), ("b", "two"))) + "1")
+        m.pagedata.state_apply(ROOT, name, [["set", "h", "server"]], "0" * 15 + "d")
+        tab.evaluate("".join("localStorage.setItem(%s, %s); " % (json.dumps(prefix + k), json.dumps(v)) for k, v in (("a", "one"), ("b", "two"), ("h", "older"))) + "1")
         os.makedirs(os.path.join(ROOT, ".state"), 0o700, exist_ok=True)
         with open(os.path.join(ROOT, ".state", "filler"), "wb") as fh:
             fh.truncate(m.pagedata.STATE_TOTAL)
-        reads, said = "[localStorage.a, localStorage.b]", "2 older values stay in this browser: " + m.pagedata.STATE_FULL
+        reads, said = "[localStorage.a, localStorage.b, localStorage.h]", "2 older values are " + KEPT_HERE + m.pagedata.STATE_FULL
         tab = visit(b, server.url + "/" + name, source=LOG)
         f = tab.frame()
-        first = [tab.wait(KEPT_SAID, 3), tab.evaluate(MOVEINS), tab.evaluate(leftover(prefix)), f.evaluate(reads)]
+        first = [tab.wait(KEPT_SAID, 3), tab.evaluate(MOVEINS), tab.wait("%s.length === 2 && %s" % (leftover(prefix), leftover(prefix)), 3), f.evaluate(reads)]
+        tab.evaluate("localStorage.setItem(%s, 'older'); 1" % json.dumps(prefix + "h"))
         f = again(b, tab).frame()
         second = [(time.sleep(1), tab.evaluate(MOVEINS))[1], tab.evaluate(KEPT_SAID + " || null"), tab.evaluate(leftover(prefix)), f.evaluate(reads)]
         tab = visit(b, server.url + "/" + name, source=LOG)
         tab.frame()
-        eq("a move-in refused as the state folder is full keeps every entry in this browser, where the page reads them, says so once in the tab, is not posted again by its next load, and a new tab tries once more (review fix K3, resolution 30)",
+        held = "1 older value in this browser was kept on the server's"
+        eq("a move-in refused as the state folder is full removes the entries of keys the server holds, at the refusal and at a load that posts nothing, keeps the rest in this browser, out of the frame from the next load, says so once in the tab, is not posted again by its next load, and a new tab tries once more (review fix K4, resolution 30)",
            lambda: [first, second, [tab.wait(KEPT_SAID, 3), tab.evaluate(MOVEINS), tab.evaluate(leftover(prefix))]],
-           [[said, [["a", "b"]], ["a", "b"], ["one", "two"]], [[], None, ["a", "b"], ["one", "two"]], [said, [["a", "b"]], ["a", "b"]]])
+           [[held + ". " + said, [["a", "b"]], ["a", "b"], ["one", "two", "server"]], [[], held, ["a", "b"], [None, None, "server"]], [said, [["a", "b"]], ["a", "b"]]])
+    finally:
+        unsave()
+
+def moves_adopted(b):
+    name = "artifacts/moved-adopted.html"
+    unsave()
+    page(name)
+    try:
+        tab = visit(b, server.url + "/" + BOARD)
+        project = tab.evaluate("fetch('/_page?page=%s').then((r) => r.json()).then((at) => at.project)" % quote(BOARD))
+        prefix, old = "dk-store:%s:%s:" % (project, name), [["a", "one"], ["b", "two"]]
+        tab.evaluate("".join("localStorage.setItem(%s, %s); " % (json.dumps(prefix + k), json.dumps(v)) for k, v in old) + "1")
+        plant(tab, "dk-outbox:%s:%s:%s" % (project, name, "f" * 16), "0", "[{ cid: %s, at: Date.now(), movein: %s, names: %s, gone: [], stay: [] }]" % (json.dumps("f" * 16), json.dumps(old), json.dumps([prefix + k for k, _ in old])))
+        tab = visit(b, server.url + "/" + name, source=LOG)
+        f = tab.frame()
+        eq("a move-in waiting in an outbox this tab takes up seeds the frame and is posted once, with none of this tab's own beside it (review fix K4)",
+           lambda: [f.evaluate("[localStorage.a, localStorage.b]"), saving(name, lambda s: len(s) == 2), tab.wait("!%s.length" % leftover(prefix), 3), (time.sleep(1), tab.evaluate(MOVEINS))[1], tab.evaluate(KEPT_SAID + " || null")],
+           [["one", "two"], {"a": "one", "b": "two"}, True, [["a", "b"]], None])
     finally:
         unsave()
 
@@ -4958,7 +4991,7 @@ server = Server(ROOT)
 server.start()
 try:
     with browser_lib.browser(2000) as b:
-        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, lan_keeps, lan_shares, lan_full, saves, outbox, refusals, moves_in, moves_refused, moves_kept, full_after_outage, many_writes, tab_outboxes, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, actions, asks_to_run, runs, data_lines, ran_said, data_reframed, data_focus, threads, replies, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, restores, read_only, lan, gallery, filters, cards, thumbnails, worker, far, rekeyed)
+        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, lan_keeps, lan_shares, lan_full, saves, outbox, refusals, moves_in, moves_refused, moves_kept, moves_adopted, full_after_outage, many_writes, tab_outboxes, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, actions, asks_to_run, runs, data_lines, ran_said, data_reframed, data_focus, threads, replies, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, restores, read_only, lan, gallery, filters, cards, thumbnails, worker, far, rekeyed)
     browser_lib.check.NO_NETWORK.append("--enable-gpu-benchmarking")  # point()'s
     with browser_lib.browser(600) as b:
         run(b, steals)

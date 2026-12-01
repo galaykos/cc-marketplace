@@ -201,7 +201,7 @@
     } catch (e) { /* this browser keeps no site data: the page starts empty */ }
     return kept;
   }
-  const isItem = (i) => Array.isArray(i) && i.length === 2 && typeof i[0] === 'string' && i[0].length <= KEY_MAX && (i[1] === null || typeof i[1] === 'string');
+  const isItem = (i) => Array.isArray(i) && i.length === 2 && typeof i[0] === 'string' && (i[1] === null || typeof i[1] === 'string' && i[0].length <= KEY_MAX);
   const isSession = (s) => Array.isArray(s) && s.length <= CAP && [...s].every((i) => isItem(i) && i[1] !== null);
   const isStore = (m) => (m.items === undefined ? m.clear === true : m.clear === undefined && Array.isArray(m.items) && m.items.length <= CAP && [...m.items].every(isItem));
   function keep({ items }) {
@@ -241,7 +241,7 @@
   function rescroll() {
     if (goal) for (const ms of [0, 150, 400, 700, 1000]) setTimeout(() => { if (goal) tell('scroll', goal); }, ms);
   }
-  function build(at, carried = {}, found = []) {
+  function build(at, carried = {}) {
     const left = frame, was = focused(), mine = frame = document.createElement('iframe');
     takes = counted = [];
     dropBrought();
@@ -256,7 +256,7 @@
     frame.setAttribute('sandbox', RULES.sandbox);
     frame.setAttribute('allow', 'clipboard-write');
     frame.title = at.title;
-    const seed = { dk: 1, max: CAP, key_max: KEY_MAX, store: Object.fromEntries(isObject(at.state) ? seeded(at, found) : stored(at)), ...(isObject(at.data) ? { data: forFrame(at.data) } : {}) }; // a version view's state is the live page's, its outbox empty
+    const seed = { dk: 1, max: CAP, key_max: KEY_MAX, store: Object.fromEntries(isObject(at.state) ? seeded(at) : stored(at)), ...(isObject(at.data) ? { data: forFrame(at.data) } : {}) }; // a version view's state is the live page's, its outbox empty
     if (carried.text !== undefined) seed.snap = carried.text; // the page's own snapshot, for this one frame
     // this tab's sessionStorage of the page, as its last frame held it at the save: only where it fits the 256 KB beside what stored(at) just counted
     if (carried.session?.length && carried.session.reduce((n, [k, v]) => n + k.length + v.length, used) <= CAP) seed.session = Object.fromEntries(carried.session);
@@ -471,6 +471,7 @@
     }
     const ops = [];
     for (const [k, v] of items || []) {
+      if (k.length > KEY_MAX) continue; // a removal (isItem): the server holds no such key
       const cost = v === null ? 0 : k.length + v.length;
       if (cost && used - (costs.get(k) || 0) + cost > CAP) {
         refuseKey(k);
@@ -517,14 +518,14 @@
       list.shift();
       tries = 0;
       notSaved = '';
-      const line = said?.error || 'the server answered ' + status, fits = [], rest = [];
-      let room = Number.isInteger(said?.bytes) ? CAP - said.bytes : 0;
+      const capped = Number.isInteger(said?.bytes), line = capped ? `this page's saved state would pass ${CAP / 1024} KB` : said?.error || 'the server answered ' + status, fits = [], rest = [];
+      let room = capped ? CAP - said.bytes : 0;
       for (const [i, [k, v]] of mine.movein.entries()) {
         if (k.length + v.length <= room) { room -= k.length + v.length; fits.push(i); } else rest.push(i);
       }
       const keys = (at) => at.map((i) => mine.movein[i][0]);
       if (fits.length && rest.length) list.unshift({ ...mine, cid: newCid(), movein: fits.map((i) => mine.movein[i]), names: fits.map((i) => mine.names[i]), stay: [...mine.stay, [line, keys(rest)]], sent: false });
-      else movedIn({ names: [], gone: [], stay: [...mine.stay, [line, keys([...fits, ...rest])]] }, {});
+      else movedIn({ names: [], gone: mine.gone, stay: [...mine.stay, [line, keys([...fits, ...rest])]] }, {});
     } else if (refused) {
       list.shift();
       tries = 0;
@@ -584,10 +585,10 @@
     return { found, names };
   }
   let stayAt = '';
-  /** Queues one move-in of this origin's 0.22.0 entries for the keys the server lacks, ahead of the ops not yet sent; none while one is queued, nor of the entries this tab left in this browser already; a key over the server's length stays here (resolutions 30, 48). */
+  /** Queues one move-in of this origin's 0.22.0 entries for the keys the server lacks, ahead of the ops not yet sent; none while one waits in this tab's outbox or one it took up, nor while the keys to move are exactly those this tab left here, when only the entries the server held leave; a key over the server's length is never posted (resolutions 30, 48). */
   function moveIn(at, { found, names }) {
     stayAt = `dk-stay:${at.project}:${page}`;
-    if (!found.length || batches.some((b) => b.movein)) return;
+    if (!found.length || [...batches, ...adopted.flatMap((one) => one.batches)].some((b) => b.movein)) return;
     const mine = { movein: [], names: [], gone: [], stay: [] }, long = [];
     for (const [i, [k, v]] of found.entries()) {
       if (Object.hasOwn(at.state.items, k)) mine.gone.push(names[i]);
@@ -596,24 +597,33 @@
     }
     if (long.length) mine.stay.push([`a key is over ${KEY_MAX} characters`, long]);
     const keys = [...mine.movein.map(([k]) => k), ...long].sort();
-    if (keys.length && same(keys, keptInTab(stayAt, null))) return;
+    if (keys.length && same(keys, keptInTab(stayAt, null))) return movedIn({ names: [], gone: mine.gone, stay: [] }, {});
     if (!mine.movein.length) return movedIn(mine, {}); // the server refuses an empty move-in
     batches.splice(batches[0]?.sent ? 1 : 0, 0, { cid: newCid(), at: Date.now(), ...mine });
     keepOutbox();
   }
-  /** Once a move-in is recorded, refused or not to be posted: the entries it moved and those the server held leave this origin, the rest stay, and how many the server's own values outweighed, and how many stay in this browser and why, is said once in this tab (resolution 30). */
+  /** Once a move-in is recorded, refused or not to be posted: the entries it moved and those the server held leave this origin, the rest stay there, seeded again only by a later move-in of them, their keys kept in this tab, and the strip says how many the server's own values outweighed and how many stay and why (resolution 30). */
   function movedIn({ names, gone, stay }, said) {
     for (const name of [...names, ...gone]) try { localStorage.removeItem(name); } catch (e) { /* gone */ }
     const n = gone.length + (said.kept || 0), many = (k) => `${k} older ${k === 1 ? 'value' : 'values'}`, kept = stay.flatMap(([, keys]) => keys).sort();
     if (kept.length) keepInTab(stayAt, kept);
-    const text = [n && `${many(n)} in this browser ${n === 1 ? 'was' : 'were'} kept on the server's`, ...stay.map(([why, keys]) => `${many(keys.length)} ${keys.length === 1 ? 'stays' : 'stay'} in this browser: ${why}`)].filter(Boolean).join('. ');
+    const text = [n && `${many(n)} in this browser ${n === 1 ? 'was' : 'were'} kept on the server's`, ...stay.map(([why, keys]) => `${many(keys.length)} ${keys.length === 1 ? 'is' : 'are'} kept in this browser but not shown to the page: ${why}`)].filter(Boolean).join('. ');
     if (text) strip('kept', { text, acts: [['Dismiss', () => strip('kept', null)]] });
   }
-  /** The page's items as its frame reads them: the server's, then this origin's 0.22.0 entries for keys it lacks, then this tab's batches in order; counted for keepServed. */
-  function seeded(at, found) {
+  /** The page's items as its frame reads them: the server's, then the batches taken up and this tab's own in order, a move-in's entries for keys not held while they fit the page's 256 KB; counted for keepServed. */
+  function seeded(at) {
     const items = new Map(Object.entries(at.state.items));
-    for (const [k, v] of found) if (!items.has(k)) items.set(k, v);
-    for (const b of [...adopted.flatMap((one) => one.batches), ...batches]) for (const op of b.ops || []) apply(items, op);
+    for (const b of [...adopted.flatMap((one) => one.batches), ...batches]) {
+      if (b.ops) for (const op of b.ops) apply(items, op);
+      else {
+        let units = [...items].reduce((n, [k, v]) => n + k.length + v.length, 0);
+        for (const [k, v] of b.movein) {
+          if (items.has(k) || units + k.length + v.length > CAP) continue;
+          items.set(k, v);
+          units += k.length + v.length;
+        }
+      }
+    }
     costs.clear();
     used = 0;
     for (const [k, v] of items) count(k, k.length + v.length);
@@ -1595,7 +1605,7 @@
     openOutbox(at);
     const old = outboxAt ? oldStore(at) : { found: [], names: [] };
     moveIn(at, old);
-    build(at, carried, old.found);
+    build(at, carried);
     pump();
     hiddenAt = local && !viewed ? `dk-notnow:${at.project}:${page}` : '';
     running = {};

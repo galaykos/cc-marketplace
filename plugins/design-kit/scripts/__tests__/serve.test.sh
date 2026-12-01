@@ -1169,6 +1169,14 @@ try:
     eq(c, (s, ((d or {}).get("state") or {}).get("items"), bad, os.path.exists(state_path("decks/a.html"))), (200, {}, b"{nope", False))
     held(c)
 
+    c = "a state file holding a lone surrogate's escape is moved to .bad and read as empty, and the next post is answered and saved"
+    planted = b'{"page": "decks/a.html", "updated": null, "items": {"a": "\\ud800"}, "cids": []}'
+    with open(state_path("decks/a.html"), "wb") as fh: fh.write(planted)
+    st, out = send({"page": "decks/a.html", "ops": [["set", "b", "1"]], "cid": cid()})
+    with open(state_path("decks/a.html") + ".bad", "rb") as fh: bad = fh.read()
+    eq(c, (st, answer(out).get("recorded"), items("decks/a.html"), bad), (200, True, {"b": "1"}, planted))
+    held(c)
+
     c = "two posts of different keys keep both, two of one key keep the later"
     put("decks/two.html", "<p>two</p>")
     both = [send({"page": "decks/two.html", "ops": [op], "cid": cid()})[0] for op in (["set", "x", "1"], ["set", "y", "2"])] + [items("decks/two.html")]
