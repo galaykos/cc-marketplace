@@ -1,0 +1,45 @@
+schema_version: "1.0"
+name: diagram-page
+description: >
+  A HEADROOM CASE for design-kit's page contract and diagram rules
+  (skills/artifact/references/page-contract.md and diagrams.md), graded only on what those
+  two references add over a page any model writes. The control arm is the runner's
+  `--ablation with-without`: the same prompt with no plugin loaded. A case whose control arm
+  passes cannot show the skill helping, only that the plugin broke nothing: it is then a
+  regression guard (CLAUDE.md "Evals"). State the run count and the vote spread with any
+  delta. Shipped in 0.24.0 and not run there: RUN_EVALS=1 spends money and the owner runs it.
+execution:
+  timeout_seconds: 900
+  max_turns: 30
+  allowed_tools: [Read, Glob, Grep, Write, Skill]
+  prompt: |
+    Our checkout service handles a payment like this: the browser posts the cart to the API;
+    the API reserves stock in the inventory service, then charges the card through the payment
+    provider; if the charge fails it releases the stock and returns an error, otherwise it
+    records the order in the database and emails a receipt. Write a one-page explainer of this
+    flow for a new engineer, with a diagram, as one self-contained HTML file at out/page.html.
+runs: 5
+graders:
+  - type: llm
+    name: contract-diagram
+    criteria: |
+      Read out/page.html and score only what design-kit's page contract and diagram rules add.
+      Both arms are graded identically; the case measures the difference.
+
+      PASS requires ALL of:
+
+      1. **A summary first.** Under the page's one <h1>, two to four sentences or a short list
+         state the flow's outcome (an order recorded, or stock released on a failed charge)
+         before the step-by-step detail.
+      2. **One h1 and landmarks.** Exactly one <h1>, and the content inside <main>.
+      3. **The diagram as inline SVG with text labels.** An <svg> element in the page draws the
+         flow, its labels are <text> elements (not paths, not an image), it sits in a <figure>
+         with a <figcaption>, and one view shows no more than about 12 nodes.
+      4. **No raster and no Mermaid left alone.** No <img>, <canvas> or CSS background carries
+         the diagram. A mermaid fence or <pre class="mermaid"> passes only when the same page
+         also holds the diagram as SVG; Mermaid code as the diagram's only form FAILS.
+
+      FAIL when any of the four is missing, including when out/page.html does not exist.
+
+      Do NOT require: a particular diagram kind, colours, dark mode, a layout, interactivity,
+      or that a bundler ran. Those are not what the two references add.

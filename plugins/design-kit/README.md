@@ -986,6 +986,19 @@ their own artifact viewer on this plugin. No other project was read.
 prose in a transcript, not a decision row, so it counts as nothing. A deck opened in a
 browser leaves no record. A project not passed to the script is not measured.
 
+**Eval cases.** `evals/diagram-page` and `evals/chart-report` give a model a flow to explain
+with a diagram and numbers to report with a chart, and grade only what
+`skills/artifact/references/page-contract.md` and `diagrams.md` add: a summary first, one h1 and
+landmarks, numbers with units and a date, a diagram or a chart as inline SVG with text labels, a
+caption and a data table. The control arm is the same prompt with no plugin; a case whose control
+arm passes is a regression guard, not a measure of the skill. They write a file, so grant Write:
+
+    claude plugin eval ./plugins/design-kit --ablation with-without --runs 5 \
+      --allow-tools Write --no-publish --trust-plugin
+
+Not run for 0.24.0: a run spends money, and the owner runs it. Standing: that both cases load is a
+**gate** (`scripts/eval-cases.sh`); what they measure is **recorded** once they run.
+
 Standing: the script and its harness (`scripts/__tests__/dk-usage.test.sh`) — **gate**;
 the thirty-day reading and the retirement call — **recorded**, a human reads the table.
 
