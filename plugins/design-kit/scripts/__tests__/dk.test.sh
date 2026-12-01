@@ -1900,6 +1900,19 @@ grep -qE -- 'kept by the preview server per board file in \.state/ \(the artifac
   && grep -qF -- 'references/patterns.md "live data" says.' <<<"$(flat skills/slides/SKILL.md)" \
   || { echo "FAIL: the design and slides skills point to patterns.md's Saved state and Live data"; exit 1; }
 echo "ok: the artifact skill and patterns.md tell saved state and live data, and the design and slides skills point to them"
+# 0.24.0's page contract and diagram rules: each reference holds its sections, and the artifact skill and patterns.md point to both
+pc="$(flat skills/artifact/references/page-contract.md)"; dg="$(flat skills/artifact/references/diagrams.md)"
+for p in "what a page must have" "a summary first." "one h1" "landmarks." "the shell's tokens." "no remote assets." "text as text." "numbers formatted and dated." "what a page may use" "no chart library ships" "a <table> with the same numbers" "read the dataviz skill when the host has it" "component pages" "interactions" "prefers-reduced-motion: no-preference" "before dk.sh bundle"; do
+  grep -qF -- "$p" <<<"$pc" || { echo "FAIL: page-contract.md tells: $p"; exit 1; }
+done
+for p in "which diagram for which question" "svg rules" "no more than ~12 nodes in one view" "<figcaption>" "mermaid fences" "a .md page gets a light and a dark svg" "never leave a fence as the only form of a diagram" "labels are measured in this machine's browser fonts" "the hand-built svg fallback"; do
+  grep -qF -- "$p" <<<"$dg" || { echo "FAIL: diagrams.md tells: $p"; exit 1; }
+done
+art="$(flat skills/artifact/SKILL.md)"; pat="$(flat skills/artifact/references/patterns.md)"
+grep -qF -- "references/page-contract.md" <<<"$art" && grep -qF -- "references/diagrams.md" <<<"$art" \
+  && grep -qF -- 'references/page-contract.md "charts"' <<<"$pat" && grep -qF -- 'references/diagrams.md "mermaid fences"' <<<"$pat" \
+  || { echo "FAIL: the artifact skill and patterns.md point to the page contract and the diagram rules"; exit 1; }
+echo "ok: the artifact skill and patterns.md point to the page contract and the diagram rules, and each holds the sections decision 7 lists"
 states "that this machine's viewer keeps a page's localStorage on the server" "on this machine.s viewer the preview server keeps it, in \.state/"
 states "that nothing runs until you press Allow" "nothing runs until you press allow on the strip that shows it"
 states "that an allowed command runs as you" "an allowed command runs as you, with no shell, in the project folder"

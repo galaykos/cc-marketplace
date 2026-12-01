@@ -14,7 +14,8 @@ Every script call goes through `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh"`; run
 `dk.sh check` first and repeat its one line. Then act on `$ARGUMENTS`:
 
 1. **Resolve the input.** A path to `.html`, `.md` (the converter's limits: `references/patterns.md`
-   "Markdown input"), or a directory holding `index.html` is the source as-is. Typed with NO
+   "Markdown input"), `.tsx` or `.jsx` (built by the project's own esbuild), or a directory holding
+   `index.html` or `index.tsx` is the source as-is. Typed with NO
    argument (`/design-kit:artifact` alone), read
    `.cc-artifacts/design-kit/workshop.json` and offer (AskUserQuestion): "A bring-back page of the
    last pick (board, artboard, knobs, text edits, with a Copy-as-prompt control)" when a
@@ -101,8 +102,8 @@ page because the output is long; make it because it is visual or comparative.
 - **Write real content.** The page shows data from THIS session — the actual diff,
   the numbers already pulled, the options already drafted. Placeholder rows and
   invented figures are a fabricated report with a nicer font.
-- **Diagrams as SVG or HTML, never raster.** A screenshot embedded as a data URI is
-  the usual reason a page crosses 16 MiB and the least legible thing on it.
+- **Diagrams and charts as inline SVG, never raster:** `references/page-contract.md` and
+  `references/diagrams.md`, whose checklist runs before `dk.sh bundle`.
 - **Summarise big data; do not inline it.** Forty rows render; four thousand do not
   read. Aggregate, then offer the full set as a download only if asked.
 - **One page, in-page anchors.** A relative link to another file is dead once bundled;
@@ -213,7 +214,6 @@ hosted URL without a git remote, say what this plugin cannot do and name the zip
 ## Anti-patterns
 
 - Making a page of prose that should have been three sentences.
-- A dashboard with a chart of numbers the session never pulled.
 - Editing `.cc-artifacts/design-kit/artifacts/<slug>.html` directly — the next bundle overwrites it.
 - Publishing before the dry-run summary was read back and answered.
 - Calling the host's remote Artifact tool from this flow; this plugin's artifacts

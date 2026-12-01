@@ -44,7 +44,8 @@ For: deploy failures by service, test flake by file, open PRs by age.
 - Numbers come from a command that ran in this session; name the command in a
   `<p class="pill">` under the title with its time.
 - Charts as inline SVG (bars, sparklines) or HTML `<meter>`; a `<table>` under every
-  chart carries the same numbers for screen readers and for anyone who distrusts a bar.
+  chart carries the same numbers for screen readers and for anyone who distrusts a bar. The rules:
+  `references/page-contract.md` "Charts".
 - If the host `dataviz` skill is present, read it before choosing chart form and colour.
 
 Fails when: a bar has no table, a number has no source, or a "live" label sits on a
@@ -131,10 +132,12 @@ shows nothing without data, or calls a value live without its time.
 
 ## Markdown input
 
-A `.md` input renders through the shell with a small converter (headings, paragraphs,
-one-level lists, blockquotes, rules, fenced code, pipe tables, links, images, inline
-code, bold, italic). Nested lists, reference links, footnotes and setext headings are
-not supported; raw HTML passes through. Say so if the source uses them.
+A `.md` input renders through the shell with a standard-library converter: ATX and setext headings,
+paragraphs, nested ordered and unordered lists, task lists (disabled checkboxes), blockquotes,
+rules, fenced code, pipe tables with column alignment, inline and reference links and images,
+autolinks, footnotes with back links, and a front matter whose `title:` names the page. Raw HTML
+passes through unchanged. A `mermaid` fence becomes inline SVG at `dk.sh bundle`:
+`references/diagrams.md` "Mermaid fences".
 
 ## Keep out of every pattern
 
