@@ -865,6 +865,209 @@ set +e; dk nosuchverb >/dev/null 2>"$tmp/state.err"; rc=$?; set -e
 echo "ok: dk --help and an unknown verb list dk state"
 rm -r .cc-artifacts/design-kit/.state
 
+# dk data: declare, list, remove, run and show a page's live data, each line escaped JSON data
+unset DESIGN_KIT_DATA_FLOOR_S   # the floor checks below assume the default 60 s
+rm -rf .cc-artifacts/design-kit/.data.json .cc-artifacts/design-kit/.data-ok.json .cc-artifacts/design-kit/.data
+dd() { bash "$here/dk.sh" data "$@"; }
+top="$(git rev-parse --show-toplevel)"
+dpost() { curl -s -o "$tmp/.resp" -w '%{http_code}' -X POST -H 'X-Design-Kit-Data: 1' -H 'Content-Type: application/json' --data "$2" "http://127.0.0.1:$port/$1"; }
+da() { dpost _data_allow "$1"; }
+# digest_of NAME: the digest of NAME's line in dk data list, which prints the digested fields but not the digest
+digest_of() { dd list "$rel" | python3 -I -c 'import importlib.util, json, sys
+spec = importlib.util.spec_from_file_location("pagedata", sys.argv[1]); pd = importlib.util.module_from_spec(spec); spec.loader.exec_module(pd)
+print(next(pd.digest(r) for r in map(json.loads, sys.stdin) if r["name"] == sys.argv[2]))' "$here/pagedata.py" "$1"; }
+allow() { da '{"cid":"'"$(cid)"'","page":"'"$rel"'","name":"'"$1"'","digest":"'"$(digest_of "$1")"'"}'; }
+set +e; out="$(dd add "$rel" rev --every 120 --timeout 10 -- git log -1 --format=%s)"; rc=$?; set -e
+[ "$rc" = 0 ] && python3 -I -c 'import json, re, sys
+out = sys.argv[1]; row = json.loads(out)
+assert out.splitlines() == [out] and list(row) == ["page", "name", "argv", "cwd", "timeout", "every", "digest", "approved"], out
+assert re.fullmatch(r"[0-9a-f]{64}", row.pop("digest")), row
+assert row == {"page": sys.argv[2], "name": "rev", "argv": ["git", "log", "-1", "--format=%s"], "cwd": sys.argv[3], "timeout": 10, "every": 120, "approved": False}, row' "$out" "$rel" "$top" \
+  || { echo "FAIL: dk data add should print the source as one JSON line with the project folder, its timeout, interval and digest, not approved (rc=$rc): $out"; exit 1; }
+set +e; out="$(dd add "$rel" two -- true)"; rc=$?; set -e
+[ "$rc" = 0 ] && python3 -I -c 'import json, sys; r = json.loads(sys.argv[1]); assert (r["argv"], r["timeout"], r["every"]) == (["true"], 30, None), r' "$out" \
+  || { echo "FAIL: dk data add with no --timeout or --every should record 30 and null (rc=$rc): $out"; exit 1; }
+dd add "$rel" rev -- git status >/dev/null
+set +e; dd add "$rel" inj -- printf %s '$(touch pwned)' >/dev/null; rc=$?; set -e
+[ "$rc" = 0 ] && [ -z "$(find "$tmp" -name pwned)" ] && python3 -I -c 'import json, sys
+rows = [json.loads(l) for l in sys.argv[1].splitlines()]
+assert [(r["name"], r["argv"]) for r in rows if r["name"] in ("rev", "inj")] == [("inj", ["printf", "%s", "$(touch pwned)"]), ("rev", ["git", "status"])], rows' "$(dd list "$rel")" \
+  || { echo "FAIL: a re-added rev should replace the first, and an argument \$(touch pwned) be kept as written, running nothing (rc=$rc): $(dd list "$rel")"; exit 1; }
+echo "ok: dk data add records a source with the project folder, its timeout and its interval, and re-adding replaces it"
+refused() { # refused RC TEXT ARG...: dk data add ARG... exits RC saying TEXT, and .data.json keeps its bytes
+  local want="$1" text="$2" before rc; shift 2
+  before="$(cksum < .cc-artifacts/design-kit/.data.json)"
+  set +e; dd add "$@" >/dev/null 2>"$tmp/data.err"; rc=$?; set -e
+  [ "$rc" = "$want" ] && grep -qF -- "$text" "$tmp/data.err" && [ "$(cksum < .cc-artifacts/design-kit/.data.json)" = "$before" ] \
+    || { echo "FAIL: dk data add $(printf '%.120s' "$*") should exit $want saying $text and leave .data.json as it was (rc=$rc): $(cat "$tmp/data.err")"; exit 1; }
+}
+n41="$(printf '%041d' 0 | tr 0 a)"; a4097="$(printf '%04097d' 0 | tr 0 a)"; a4000="$(printf '%04000d' 0 | tr 0 a)"
+many=(); for i in $(seq 65); do many+=(x); done
+for name in -x Bad "$n41"; do refused 2 "a name is 1 to 40" "$rel" "$name" -- true; done
+refused 2 "usage: dk data add" "$rel" nodash true
+refused 2 "a command is 1 to 64 arguments" "$rel" empty --
+refused 2 "a command is 1 to 64 arguments" "$rel" many -- "${many[@]}"
+refused 2 "a command is 1 to 64 arguments" "$rel" wide -- printf "$a4097"
+refused 2 "at most 16 KiB together" "$rel" big -- "$a4000" "$a4000" "$a4000" "$a4000" "$a4000"
+for t in 0 121; do refused 2 "a timeout is 1 to 120 seconds" "$rel" t --timeout "$t" -- true; done
+refused 2 "--timeout takes whole seconds" "$rel" t --timeout x -- true
+for e in 59 86401; do refused 2 "an interval is 60 to 86400 seconds" "$rel" e --every "$e" -- true; done
+refused 2 "--every takes whole seconds" "$rel" e --every x -- true
+refused 2 "usage: dk data add" "$rel" c --colour red -- true
+refused 3 "no page decks/none.html is served here" decks/none.html none -- true
+plant() { # plant PAGE...: .data.json holding 20 valid sources on each PAGE
+  python3 -I -c 'import json, sys
+rows = [{"page": p, "name": "s%d" % i, "argv": ["true"], "cwd": sys.argv[1], "timeout": 30, "every": None} for p in sys.argv[2:] for i in range(20)]
+with open(".cc-artifacts/design-kit/.data.json", "w", encoding="utf-8") as fh: json.dump({"sources": rows}, fh)' "$top" "$@"; }
+cp -p .cc-artifacts/design-kit/.data.json "$tmp/data.kept"
+plant "$rel"; refused 1 "a page has at most 20 sources; remove one first" "$rel" extra -- true
+plant $(printf 'p%d.html ' $(seq 0 9)); refused 1 "the preview holds at most 200 sources; remove one first" "$rel" extra -- true
+mv "$tmp/data.kept" .cc-artifacts/design-kit/.data.json
+echo "ok: dk data add exits 2 for a bad name, argv, timeout or interval, 3 for a page not served, and 1 past its caps"
+set +e; out="$(DESIGN_KIT_DATA_FLOOR_S=5 dd add "$rel" quick --every 5 -- true)"; rc=$?; set -e
+[ "$rc" = 0 ] && python3 -I -c 'import json, sys; r = json.loads(sys.argv[1]); assert r["every"] == 5, r' "$out" \
+  || { echo "FAIL: DESIGN_KIT_DATA_FLOOR_S=5 should let dk data add take --every 5 (rc=$rc): $out"; exit 1; }
+refused 2 "an interval is 60 to 86400 seconds" "$rel" quick --every 5 -- true
+echo "ok: DESIGN_KIT_DATA_FLOOR_S lowers the least interval dk data add takes"
+code="$(allow rev)"; [ "$code" = 200 ] || { echo "FAIL: allowing rev through /_data_allow: http $code $(cat "$tmp/.resp")"; exit 1; }
+other="${deck#.cc-artifacts/design-kit/}"; dd add "$other" elsewhere -- true >/dev/null
+set +e; mine="$(dd list "$rel")"; rc=$?; every="$(dd list)"; rc2=$?; dd list decks/none.html >/dev/null 2>"$tmp/data.err"; rc3=$?; set -e
+[ "$rc" = 0 ] && [ "$rc2" = 0 ] && [ "$rc3" = 3 ] && python3 -I -c 'import json, sys
+mine, every, rel, other = sys.argv[1:]
+rows, both = [json.loads(l) for l in mine.splitlines()], [json.loads(l) for l in every.splitlines()]
+assert [(r["page"], r["name"], r["approved"]) for r in rows] == [(rel, "inj", False), (rel, "quick", False), (rel, "rev", True), (rel, "two", False)], rows
+assert both == sorted(rows + [r for r in both if r["page"] == other], key=lambda r: (r["page"], r["name"])), both
+assert [(r["name"], r["approved"]) for r in both if r["page"] == other] == [("elsewhere", False)], both' "$mine" "$every" "$rel" "$other" \
+  || { echo "FAIL: dk data list should show each source by page and name with approved true for rev alone, every page's with no PAGE, and exit 3 for none (rc=$rc $rc2 $rc3): $mine / $every"; exit 1; }
+echo "ok: dk data list shows each source with approved true or false, and exits 3 for none"
+odd="$(printf 'a\342\200\256b\342\200\213c\033d<i>e</i>')"
+dd add "$rel" odd -- printf %s "$odd" >/dev/null
+python3 -I -c 'import json, sys
+p = ".cc-artifacts/design-kit/.data.json"
+with open(p, encoding="utf-8") as fh: held = json.load(fh)
+for s in held["sources"]:
+    if s["name"] == "odd": s["cwd"] = "/" + sys.argv[1]
+with open(p, "w", encoding="utf-8") as fh: json.dump(held, fh, ensure_ascii=False)' "$odd"
+set +e; out="$(dd list "$rel")"; rc=$?; set -e
+[ "$rc" = 0 ] && python3 -I -c 'import json, sys, unicodedata
+out, odd = sys.argv[1:]
+assert not [c for c in out if unicodedata.category(c)[0] == "C" and c != "\n"], out
+row = [r for r in map(json.loads, out.splitlines()) if r["name"] == "odd"][0]
+assert row["argv"] == ["printf", "%s", odd] and row["cwd"] == "/" + odd and "d<i>e</i>" in out, row' "$out" "$odd" \
+  || { echo "FAIL: dk data list should print an argument and a folder holding U+202E, U+200B and ESC escaped, markup as it stands (rc=$rc): $(printf '%s' "$out" | cat -v)"; exit 1; }
+echo "ok: dk data list prints an argument and a folder holding hidden characters escaped (criterion 19)"
+dd add "$rel" ok -- python3 -c 'print("{\"t\": \"a\u202eb <b>x</b>\"}")' >/dev/null
+dd add "$rel" fail -- python3 -c 'import sys; sys.exit(4)' >/dev/null
+for n in ok fail; do code="$(allow "$n")"; [ "$code" = 200 ] || { echo "FAIL: allowing $n through /_data_allow: http $code $(cat "$tmp/.resp")"; exit 1; }; done
+outcome_is() { # outcome_is OUTPUT JSON: one escaped JSON line of name, ok, at and these values
+  python3 -I -c 'import json, re, sys
+out, want = sys.argv[1], json.loads(sys.argv[2]); row = json.loads(out)
+assert out.splitlines() == [out] and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", row.pop("at")), out
+assert list(row) == list(want) and row == want, row' "$@"; }
+set +e; out="$(dd run "$rel" ok)"; rc=$?; set -e
+[ "$rc" = 0 ] && outcome_is "$out" '{"name": "ok", "ok": true}' || { echo "FAIL: dk data run of an allowed source should exit 0 printing its outcome (rc=$rc): $out"; exit 1; }
+set +e; out="$(dd run "$rel" two 2>"$tmp/data.err")"; rc=$?; set -e
+[ "$rc" = 3 ] && [ -z "$out" ] && grep -qF "two is not allowed in the viewer yet" "$tmp/data.err" \
+  || { echo "FAIL: dk data run of a source not allowed should exit 3 saying so (rc=$rc): $out $(cat "$tmp/data.err")"; exit 1; }
+set +e; out="$(dd run "$rel" fail)"; rc=$?; set -e
+[ "$rc" = 1 ] && outcome_is "$out" '{"name": "fail", "ok": false, "error": "exited 4"}' || { echo "FAIL: dk data run of a failing source should exit 1 printing its error (rc=$rc): $out"; exit 1; }
+echo "ok: dk data run runs the page's allowed sources, prints each outcome, and refuses one not allowed with exit 3"
+set +e; out="$(dd show "$rel")"; rc=$?; dd show decks/none.html >/dev/null 2>&1; rc2=$?; set -e
+[ "$rc" = 0 ] && [ "$rc2" = 3 ] && python3 -I -c 'import json, sys, unicodedata
+out = sys.argv[1]; lines = out.splitlines(); rows = [json.loads(l) for l in lines]
+assert not [c for c in out if unicodedata.category(c)[0] == "C" and c != "\n"], out
+assert [r["name"] for r in rows] == ["fail", "ok"], rows
+fail, ok = rows
+assert list(ok) == ["name", "value", "at"] and ok["value"] == {"t": "a\u202eb <b>x</b>"} and "a\\u202eb <b>x</b>" in lines[1], ok
+assert list(fail) == ["name", "at", "error", "exit", "stderr"] and (fail["error"], fail["exit"], fail["stderr"]) == ("exited 4", 4, ""), fail' "$out" \
+  || { echo "FAIL: dk data show should print each stored value and error as one escaped JSON line by name, and exit 3 for none (rc=$rc $rc2): $(printf '%s' "$out" | cat -v)"; exit 1; }
+echo "ok: dk data show prints each stored value and error as an escaped JSON line, and exits 3 for none"
+set +e; out="$(dd rm "$rel" ok)"; rc=$?; set -e
+[ "$rc" = 0 ] && [ "$out" = '{"page": "'"$rel"'", "name": "ok", "removed": true}' ] || { echo "FAIL: dk data rm should print the source removed (rc=$rc): $out"; exit 1; }
+python3 -I -c 'import json, sys
+listed, shown, rel = sys.argv[1:]
+with open(".cc-artifacts/design-kit/.data-ok.json", encoding="utf-8") as fh: held = json.load(fh)["approved"][rel]
+assert "ok" not in [json.loads(l)["name"] for l in listed.splitlines()] and sorted(held) == ["fail", "rev"] and [json.loads(l)["name"] for l in shown.splitlines()] == ["fail"], (listed, held, shown)' "$(dd list "$rel")" "$(dd show "$rel")" "$rel" \
+  || { echo "FAIL: dk data rm should take ok out of dk data list, .data-ok.json and dk data show"; exit 1; }
+set +e; dd rm "$rel" ok >/dev/null 2>"$tmp/data.err"; rc=$?; set -e
+[ "$rc" = 3 ] && grep -qF "no source ok on $rel" "$tmp/data.err" || { echo "FAIL: dk data rm of a source not there should exit 3 (rc=$rc): $(cat "$tmp/data.err")"; exit 1; }
+echo "ok: dk data rm removes a source, its approval and its value, and exits 3 for none"
+slow_lock="$(python3 -I -c 'import hashlib, sys; print(".cc-artifacts/design-kit/.data/" + hashlib.sha256(sys.argv[1].encode()).hexdigest()[:24] + ".slow.run")' "$rel")"
+for stop in rm add; do
+  rm -f "$tmp/slow.pid"
+  dd add "$rel" slow -- python3 -c 'import os, sys, time
+with open(sys.argv[1], "w") as fh: fh.write(str(os.getpid()))
+time.sleep(30); print(1)' "$tmp/slow.pid" >/dev/null
+  code="$(allow slow)"; [ "$code" = 200 ] || { echo "FAIL: allowing slow through /_data_allow: http $code $(cat "$tmp/.resp")"; exit 1; }
+  code="$(dpost _data_run '{"cid":"'"$(cid)"'","page":"'"$rel"'","name":"slow"}')"
+  [ "$code" = 200 ] && python3 -I -c 'import json, sys; assert json.load(open(sys.argv[1]))["started"] == ["slow"]' "$tmp/.resp" \
+    || { echo "FAIL: /_data_run should start slow: http $code $(cat "$tmp/.resp")"; exit 1; }
+  pid="$(python3 -I -c 'import sys, time
+end = time.monotonic() + 10
+while True:
+    try: text = open(sys.argv[1]).read().strip()
+    except FileNotFoundError: text = ""
+    if text: print(text); break
+    assert time.monotonic() < end, "the server never ran slow"
+    time.sleep(0.05)' "$tmp/slow.pid")" || { echo "FAIL: the server's run of slow wrote no pid"; exit 1; }
+  if [ "$stop" = rm ]; then dd rm "$rel" slow >/dev/null; else dd add "$rel" slow -- true >/dev/null; fi
+  # the run lock is the server's until the run has stored or dropped its outcome
+  python3 -I -c 'import fcntl, os, sys, time
+pid, lock = int(sys.argv[1]), sys.argv[2]
+end = time.monotonic() + 2
+while True:
+    try: os.kill(pid, 0)
+    except ProcessLookupError: break
+    assert time.monotonic() < end, "slow still runs 2 s after dk data %s" % sys.argv[3]
+    time.sleep(0.05)
+end, fd = time.monotonic() + 5, os.open(lock, os.O_RDWR)
+while True:
+    try: fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB); break
+    except OSError: assert time.monotonic() < end, "the server still holds the run of slow"; time.sleep(0.05)
+os.close(fd)' "$pid" "$slow_lock" "$stop" || { echo "FAIL: dk data $stop should have the server kill its run of slow within 2 s"; exit 1; }
+  set +e; shown="$(dd show "$rel")"; set -e
+  python3 -I -c 'import json, sys
+listed, shown, stop = sys.argv[1:]
+assert "slow" not in [json.loads(l)["name"] for l in shown.splitlines()], shown
+slow = [(r["argv"], r["approved"]) for r in map(json.loads, listed.splitlines()) if r["name"] == "slow"]
+assert slow == ([] if stop == "rm" else [(["true"], False)]), slow' "$(dd list "$rel")" "$shown" "$stop" \
+    || { echo "FAIL: after dk data $stop the killed run of slow should store nothing, and a replacing add leave slow not approved: $shown"; exit 1; }
+done
+echo "ok: dk data rm and a replacing dk data add stop the server's run of the source, which stores nothing"
+cp -p .cc-artifacts/design-kit/.data.json "$tmp/data.kept"; printf '{nope' > .cc-artifacts/design-kit/.data.json
+for verb in add list run; do
+  case "$verb" in add) dargs=(add "$rel" late -- true) ;; list) dargs=(list) ;; run) dargs=(run "$rel") ;; esac
+  set +e; dd "${dargs[@]}" >/dev/null 2>"$tmp/data.err"; rc=$?; set -e
+  [ "$rc" = 1 ] && grep -qF "move .data.json aside" "$tmp/data.err" && [ "$(cat .cc-artifacts/design-kit/.data.json)" = '{nope' ] \
+    || { echo "FAIL: dk data $verb on a .data.json that does not parse should exit 1 saying to move it aside, leaving it (rc=$rc): $(cat "$tmp/data.err")"; exit 1; }
+done
+mv "$tmp/data.kept" .cc-artifacts/design-kit/.data.json
+echo "ok: a .data.json that does not parse makes dk data exit 1, saying to move it aside"
+printf 'outside' > "$tmp/outside.json"
+for f in .data.json .data-ok.json; do
+  mv ".cc-artifacts/design-kit/$f" "$tmp/data.kept"; ln -s "$tmp/outside.json" ".cc-artifacts/design-kit/$f"
+  for verb in add rm; do
+    case "$verb" in add) dargs=(add "$rel" late -- true) ;; rm) dargs=(rm "$rel" fail) ;; esac
+    set +e; dd "${dargs[@]}" >/dev/null 2>"$tmp/data.err"; rc=$?; set -e
+    [ "$rc" = 1 ] && grep -q symlink "$tmp/data.err" && [ "$(cat "$tmp/outside.json")" = outside ] \
+      || { echo "FAIL: dk data $verb should refuse a symlinked $f with a line and write nothing outside (rc=$rc): $(cat "$tmp/data.err"; cat "$tmp/outside.json")"; exit 1; }
+  done
+  rm ".cc-artifacts/design-kit/$f"; mv "$tmp/data.kept" ".cc-artifacts/design-kit/$f"
+done
+echo "ok: dk data refuses a symlinked .data.json or .data-ok.json with a line, writing nothing outside"
+help="$(dk --help)"
+case "$help" in *"dk data add PAGE NAME [--every S] [--timeout S] -- CMD [ARG...]"*) ;; *) echo "FAIL: dk --help does not list dk data"; exit 1 ;; esac
+[ "$(printf '%s\n' "$help" | tail -n 1)" = "$(awk '/^# Why, limits, history:/ { print prev; exit } { prev = $0 }' "$here/dk.sh")" ] \
+  || { echo "FAIL: dk --help should end on the last line of WHAT IT DOES NOT DO: $(printf '%s\n' "$help" | tail -n 1)"; exit 1; }
+set +e; dk nosuchverb >/dev/null 2>"$tmp/data.err"; rc=$?; set -e
+[ "$rc" = 2 ] && grep -qF "dk data add PAGE NAME" "$tmp/data.err" && case "$(tail -n 1 "$tmp/data.err")" in "#   dk status "*) true ;; *) false ;; esac \
+  || { echo "FAIL: dk nosuchverb should exit 2 listing the verbs from dk serve through dk status (rc=$rc): $(tail -n 1 "$tmp/data.err")"; exit 1; }
+set +e; dd >/dev/null 2>"$tmp/data.err"; rc=$?; set -e
+[ "$rc" = 2 ] && grep -qF "usage: dk data add PAGE NAME [--every S] [--timeout S] -- CMD [ARG...] | list [PAGE] | rm PAGE NAME | run PAGE [NAME] | show PAGE" "$tmp/data.err" \
+  || { echo "FAIL: dk data with no sub-verb should exit 2 with its usage (rc=$rc): $(cat "$tmp/data.err")"; exit 1; }
+echo "ok: dk --help and an unknown verb list dk data"
+rm -rf .cc-artifacts/design-kit/.data.json .cc-artifacts/design-kit/.data-ok.json .cc-artifacts/design-kit/.data
+
 # SUBDIRECTORY cwd — the model's `cd` (finding 2 of the marketplace's
 # rationale/2026-09-25-session-plugin-usage-review.md). Until 0.5.1 every verb below built
 # a second .design-kit/ under src/components: its own board, decisions and usage log,
