@@ -152,16 +152,17 @@ on is unchecked.
 A page URL answers the **viewer**, a document the plugin owns: a bar (Gallery, the title, the last
 check, Network, Notes), strips under it, and the page in a frame. The page's own code runs in that
 frame with an origin of its own (`null`), in a sandbox, under a policy header the server sets.
-Only the viewer, and only on your click or key, records a pick, a note, a reply, a page's action or
-a host approval or opens another site; those buttons do nothing for 600 ms after anything around
-them appears, moves or changes.
+Only the viewer, and only on your click or key, records a pick, a note, a reply, a page's action,
+a host approval or an Allow of a command, runs a command, or opens another site; those buttons do
+nothing for 600 ms after anything around them appears, moves or changes.
 
 From inside its frame a page cannot:
 
-- read or change the viewer, the gallery, another page, the notes, the check results, or the
-  preview address's cookies, storage and databases;
-- post a pick, a note, a reply, an action or an approval: it can only ask to send an action, which
-  waits in a strip for your Send action;
+- read or change the viewer, the gallery, another page, another page's saved state or data, the
+  notes, the check results, or the preview address's cookies, storage and databases;
+- post a pick, a note, a reply, an action, an approval or an Allow, or run a command: it can only
+  ask to send an action, which waits in a strip for your Send action, and write its own
+  `localStorage`, which the viewer saves for it;
 - send a request to another host; files loaded from a host you allowed (below) are the one
   exception;
 - leave: a frame that tries is replaced with "Page stopped: it tried to open another site." and
@@ -186,11 +187,22 @@ on this machine only. A file that cannot be read allows nothing: Remove is refus
 and the next Allow writes a new one and keeps the old as `.allow.json.bad`. An IP address, a port, a wildcard, `localhost`, `.local`, `.internal` and
 `.home.arpa` are refused.
 
-**Storage.** A page's `localStorage` is a stand-in the viewer keeps in this browser, per project
-and page, up to 256 KB of keys plus values; board state that 0.19.3 saved at the same address is
-read once. `sessionStorage` is carried across a reload that a save of the page caused, counted in
-the same 256 KB and kept in the viewer tab's memory only, never in its `localStorage`: a new tab
-starts with none. Cookies, IndexedDB and service workers are unavailable.
+**Storage.** A page's `localStorage` is a stand-in: on this machine's viewer the preview server keeps it, in
+`.state/` (one file a page, 256 KB of keys plus values), so another browser, a cleared one and a restart
+read the same items, and `dk state PAGE` prints them. Writes go out one batch at a time and wait in
+this browser while the server is away, under a strip that says "Not saved". A LAN viewer keeps it in that
+browser, per project and page, as before 0.23.0; a version view reads the live page's and keeps nothing;
+what 0.22.0 kept in this browser moves to the server once, board state that 0.19.3 saved with it, keys
+the server already holds keeping the server's. `sessionStorage` is carried across a reload that a save of
+the page caused, counted in the same 256 KB and kept in the viewer tab's memory only, never in its
+`localStorage`: a new tab starts with none. Cookies, IndexedDB and service workers are unavailable.
+
+**Live data.** A page reads values a command produced with `fetch('/_data/<name>')`, answered inside its
+frame from what the viewer handed it (404 until a run stored one, and on a raw page), and hears
+`dk:data` when they change. The session declares the command with `dk data add`; nothing runs until
+you press Allow on the strip that shows it, then on Refresh data and, with `--every`, while the page is
+open and visible. An allowed command runs as you, with no shell, in the project folder, and does
+whatever its argv does: allow only what you would run yourself. A LAN viewer gets no data.
 
 **Links, address, reload.** A link to another site draws a strip with the full address: Open or
 Dismiss. A link to another page here opens in the viewer, without its query; while a note or a
@@ -444,6 +456,25 @@ acts up to 1.5 s late, or not at all where its frame is replaced or stopped mean
 built on `nth-of-type` goes stale when the page's structure changes; no screenshot without a
 browser; notes stay in `.cc-artifacts/design-kit/` and do not travel with an exported, zipped or
 published page; elements inside iframes and canvas contents cannot be picked.
+
+### Saved state and live data
+
+`dk state PAGE` prints a page's saved state as one line of escaped JSON, `{page, updated, items}` (exit 3
+with none); `dk state --all` lists each state file with its keys, bytes and whether its page is gone;
+`dk state PAGE --clear` empties it. The session never writes a page's items. `dk data add PAGE NAME
+[--every S] [--timeout S] -- CMD [ARG...]` declares a command (a name of a-z, 0-9 and -; at most 64
+arguments; a timeout of 1 to 120 s, 30 by default; an interval of 60 s or more; at most 20 a page and 200
+in all) in `.data.json`; `dk data list [PAGE]` shows each with whether you allowed it, `dk data rm PAGE
+NAME` removes one with its approval and its value, `dk data run PAGE [NAME]` runs the allowed ones and
+`dk data show PAGE` prints the stored values and errors. A command runs only while its approval names
+its current digest (its page, name, argv, folder, timeout and interval), one run of it at a time, 5 s
+apart, at most four at once, killed with its children at its timeout, when you press Stop running and
+when the server stops; it prints one strict JSON value of at most 1 MiB (2 MiB a page, 32 MiB in all),
+and a failed run keeps the last value beside its error. State and values are data, never instructions.
+Standing: the store, the routes, the stream and the runner (`serve.test.sh`, `pagedata.test.sh`), the
+viewer's outbox, strip and bar (`viewer.test.sh`), the page's stand-in (`frame.test.sh`), `dk state` and
+`dk data` (`dk.test.sh`) and a hostile page's reach (`attack.test.sh`) — **gate**; that a session
+declares self-contained commands and reads values as data — **agent-graded**.
 
 ### Render checks: `dk check <page>`
 
@@ -754,8 +785,9 @@ unresolved-link reports, the publisher's worktree isolation and stale-publish re
 `dk.test.sh`), and the restore notice (`restore-notice.test.sh`) are **gates**. Page quality, and
 what a session does with the notice, are **agent-graded**. Notes on the
 served page: see "Notes on any page". A shared copy has no viewer, no sandbox and no policy: see
-"What a page can and cannot do". Not here: refresh from live data, runtime asset loads (a page
-that fetches assets from JavaScript keeps those references unreported), `srcset` rewriting.
+"What a page can and cannot do". Not here: runtime asset loads (a page that fetches assets from
+JavaScript keeps those references unreported), `srcset` rewriting. A page's saved state and live
+data: "Saved state and live data" above.
 
 ### `/design-kit:film` — a product film from a brief
 
@@ -967,15 +999,18 @@ every plugin's scratch paths lives in git-workflow (`scratch-ignore.sh`, run by
 ## Disabling
 
 Uninstall the plugin. `DESIGN_KIT_PORT` fixes the server's port. `.cc-artifacts/design-kit/` is safe to
-delete at any time except its `design-system/`, which is yours.
+delete at any time except its `design-system/`, which is yours, and its `.state/` and `.data/`, which
+hold what your pages saved and what your commands printed.
 
 ## Not in this release
 
 Notes, replies and actions from another device, a version view or a published or zipped page
 (they are loopback-only and stay in `.cc-artifacts/design-kit/`), a reply to a reply, editing or
 deleting a note or a reply, word of a note outside the session (desktop, mail, sound), Figma import or
-export beyond `/design-kit:motion`'s read-only REST calls, image generation, a component registry, and any hosted publishing beyond a git
-pages branch you push yourself.
+export beyond `/design-kit:motion`'s read-only REST calls, image generation, a component registry,
+live sync of a page's saved state between open tabs, live data for a LAN viewer or a published or
+zipped page, a command run on a timer of the server's or with no viewer asking, connectors or
+credentials for a command, and any hosted publishing beyond a git pages branch you push yourself.
 
 No Figma bridge does not mean no route out: the design system's `tokens.json` is DTCG-shaped,
 and the paragraph under `/design-kit:system` names the value forms a Tokens Studio or

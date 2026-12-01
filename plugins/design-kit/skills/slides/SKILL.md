@@ -119,7 +119,8 @@ memory gets wrong.
 - Not a `.pptx` reader or editor — an existing PowerPoint file is the host `pptx`
   skill's job; this skill starts from an outline.
 - Not a chart engine — a chart is an image or inline SVG you make elsewhere and
-  reference by path; the `=>` figure covers the single-number case.
+  reference by path; the `=>` figure covers the single-number case. A deck whose numbers a
+  command refreshes reads them as the artifact skill's `references/patterns.md` "Live data" says.
 - Not a theme designer — `/design-kit:system` decides tokens; this reads them.
 
 ## Honest limits
