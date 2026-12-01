@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-"""artifact-bundle.py — make ONE self-contained HTML artifact, versioned.
-
-Usage: artifact-bundle.py <page.html | page.md | entry.tsx|.jsx|.ts|.js|.mjs | dir> [--name slug] [--out-dir .cc-artifacts/design-kit/artifacts] [--shell page-shell.html] [--zip] [--json] [--live [--session ID]]. --live (the edit hook's call) rewrites <slug>.html stamped v<M>+ and marks the slug changed, adding no version. A folder's page is its index.html, else index.tsx, else index.jsx, else its only .html or .md, else (with neither) its only .tsx, .jsx, .ts or .js. A bundle equal to the newest version but for its stamps adds none and says unchanged (--json: "unchanged": true); one from artifacts/.src/<slug>/ keeps that folder beside its version. Inlines every local stylesheet, script, image, media and CSS url() target as text or a data URI; reports http(s) refs as `network:` and relative links as `unresolved-link:` and each import an HTML page's module script holds as `unresolved-import:` (the script inlined as it is, never compiled); refuses non-UTF-8 input; compiles a script entry with the project's own esbuild (DESIGN_KIT_ESBUILD, node_modules/.bin from the entry's folder up to the project root, PATH; never installed), as argv in its own process group killed at 60 s, before the slug's lock, into one inline script after #root; no esbuild, a failure, a timeout or no output exits 2 with esbuild's first 20 lines escaped, writing nothing; a compiled entry may inline files under the project root alone (its own folder when outside a project), read from esbuild's metafile, and an import from a URL exits 2; renders each Mermaid fence (a .md fence, an HTML pre.mermaid) to inline SVG before the slug's lock in one headless browser from the vendored mermaid.js through diagram-render.py, light and dark for a .md page, at most 20 and 60 s a page, keeping a fence it cannot render as code with a diagram: line; a compile runs outside the slug's lock, which is taken only to number and write: when the input's inode, size or mtime, or the slug's newest version, moved meanwhile it compiles once more, and when they moved again exits 2 writing nothing; refuses .mdx; stamps a design-kit-artifact meta; writes <slug>.html (an index.html, index.htm, index.tsx or index.jsx is named after its folder unless --name says otherwise), keeps every version under .versions/<slug>/ through versions.py, numbered under the slug's lock above the ledger and the files on disk (a linked or unreadable ledger is moved to .bad, never read through a link, and rebuilt); warns over 16 MiB, and when the slug's ledger names another source. A .md input goes through a small stdlib converter (ATX and setext headings, nested and task lists, reference links and images, autolinks, aligned pipe tables, footnotes, a front matter whose title: names the page; raw HTML passes through).
+"""artifact-bundle.py — make ONE self-contained HTML artifact, versioned, from a page, a .md, a script entry or a folder (--help lists the options): local assets inlined; remote refs, relative links and module-script imports reported; a script entry compiled by the project's own esbuild and Mermaid fences rendered before the slug's lock; exit 2 with nothing written when a compile fails, reads outside its boundary or imports a URL, or when the source moves twice.
 Misses: assets a script loads at runtime (scripts never run, so they are not reported); srcset (reported, not rewritten); a local ref outside the input's tree is left as-is with a warning, never inlined; a tool killed with SIGKILL around the bundler, which outlives it; a file the entry imports that changes during the compile, which no comparison covers; a module script's specifier built at run time; what the browser that renders Mermaid draws wrong. A source whose path changed (a moved project) reads as another source: a warning, nothing refused. The input is found under the slug's lock, the lock taken again once when that finding names another slug; a slug that changes again fails, nothing written; a missing input leaves an empty .versions/<slug>.lock; a .src/<slug>/ folder bundled without --name whose page is not index.html, index.tsx or index.jsx takes its page's slug, so it does not wait on a restore of <slug>.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/artifact-bundle.py
 """
@@ -25,9 +23,8 @@ MAX_BYTES = int(os.environ.get("DESIGN_KIT_MAX_BYTES", str(16 * 1024 * 1024)))  
 ABS_RE = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//)", re.I)
 DATA_RE = re.compile(r"^data:", re.I)
 HERE = os.path.dirname(os.path.abspath(__file__))
-ENTRY_EXT = (".tsx", ".jsx", ".ts", ".js", ".mjs")  # a script entry: compiled by the project's own esbuild (spec decision 2, resolution 19)
 TOOL_S = 60  # one esbuild run; DESIGN_KIT_ESBUILD_S lowers it, never raises it (harness only)
-LOADERS = ["--loader:.%s=dataurl" % e for e in ("png", "jpg", "jpeg", "gif", "webp", "svg", "woff", "woff2")]
+LOADERS = ["--loader:.%s=dataurl" % e for e in ("png", "jpg", "jpeg", "gif", "webp", "svg", "woff", "woff2", "ttf", "otf", "eot", "avif", "ico", "bmp")]
 NO_ESBUILD = "no esbuild in this project: write the page as HTML, or add esbuild to the project (npm i -D esbuild)"
 NO_MDX = "an .mdx page is not bundled: write it as .md, or as a .tsx component"
 URL_EXTERNALS = ["--external:http://*", "--external:https://*", "--external://*"]
@@ -46,6 +43,7 @@ def _beside(name):
 
 
 versions = _beside("versions")
+ENTRY_EXT = versions.FOLDER_SCRIPT_EXT + (".mjs",)  # a script entry: compiled by the project's own esbuild (spec decision 2, resolution 19)
 
 
 class Report:
@@ -175,6 +173,8 @@ def run_tool(argv, cwd, seconds, work):
 
 def compile_entry(entry, root, report):
     """(js, css) esbuild bundles from the entry, run from root; css is "" when esbuild wrote none. Refused when no esbuild is found, or it cannot start, fails, runs past tool_seconds() or writes no bundle."""
+    if "=" in entry:
+        raise Refused(f"an entry whose path holds = is not compiled, since esbuild reads it as out=in: {entry}; nothing was written")
     esbuild = find_tool("esbuild", os.path.dirname(entry), root)
     if esbuild is None:
         raise Refused(NO_ESBUILD)
@@ -253,15 +253,27 @@ def build_outside_lock(src, a, slug, report):
 def render_outside_lock(src, a, slug, report):
     page = os.path.abspath(src)
     mark = source_mark(page, a.out_dir, slug)
-    text = read_utf8(page)
-    if not (MD_FENCE if page.lower().endswith(".md") else HTML_FENCE).search(text):
+    try:
+        text = read_utf8(page)
+    except OSError:
+        return None
+    if not fenced(page, text):
         return None
     diagrams = _beside("diagram-render")
     cap = diagrams.render_seconds()
-    by_deadline = a.deadline_s is not None and a.deadline_s - 1 < cap
-    seconds = a.deadline_s - 1 if by_deadline else cap
-    doc = diagrams.apply(page_html(page, text, a.shell, slug), read_utf8(a.shell), seconds, report, diagrams.LATER if by_deadline else None)
+    spare = a.deadline_s - 1 - diagrams.STOP_S if a.deadline_s is not None else cap
+    seconds = min(spare, cap)
+    doc = diagrams.apply(page_html(page, text, a.shell, slug), page_kind(page), read_utf8(a.shell), seconds, report, diagrams.LATER if spare < cap else None)
     return {"path": page, "mark": mark, "doc": doc, "inline": True}
+
+
+def page_kind(page):
+    return "md" if page.lower().endswith(".md") else "html"
+
+
+def fenced(page, text):
+    """Whether page's text holds a Mermaid fence diagram-render.find_fences takes: a .md's ```mermaid fence or pre.mermaid, another page's pre.mermaid."""
+    return bool((page_kind(page) == "md" and MD_FENCE.search(text)) or HTML_FENCE.search(text))
 
 
 def page_html(src, text, shell, slug):
@@ -323,7 +335,7 @@ def locate(path, name):
     elif not os.path.isfile(page):
         error = f"no such file: {path}"
     page_name = os.path.basename(os.path.abspath(page))
-    folder = os.path.basename(os.path.dirname(os.path.abspath(page))) if not name and page_name.lower() in ("index.html", "index.htm", "index.tsx", "index.jsx") else ""
+    folder = os.path.basename(os.path.dirname(os.path.abspath(page))) if not name and page_name.lower() in versions.INDEX_NAMES + ("index.htm",) else ""
     return page, folder, slugify(name or folder or os.path.splitext(page_name)[0]), error
 
 
@@ -506,6 +518,8 @@ def module_imports(doc, report):
 _ITEM = r"^(\s*)([-*]|\d+\.)\s+(.*)$"
 _AUTOLINK = ("<http://", "<https://", "<mailto:")
 _ALIGN = {(True, True): "center", (True, False): "left", (False, True): "right"}
+_FM_KEY = re.compile(r"^[^\s#:-][^:]*:(?:[ \t]|$)")
+_FM_LINE = re.compile(r"^(?:\s*|[ \t].*|-(?:[ \t].*)?|[^\s#:-][^:]*:(?:[ \t].*)?)$")
 
 
 def _raw_html(line):
@@ -563,6 +577,8 @@ def _front_matter(lines):
         return None, lines
     for k in range(1, len(lines)):
         if lines[k].strip() == "---":
+            if not (all(map(_FM_LINE.match, lines[1:k])) and any(map(_FM_KEY.match, lines[1:k]))):
+                return None, lines
             for ln in lines[1:k]:
                 m = re.match(r"^title:\s*(.*?)\s*$", ln)
                 if m:
@@ -744,7 +760,11 @@ def main(argv=None):
                             break
                         doc = built["doc"]
                     else:
-                        doc = page_html(src, read_utf8(src), a.shell, slug)
+                        text = read_utf8(src)
+                        moved = fenced(src, text)  # a fence the render before the lock never saw
+                        if moved:
+                            break
+                        doc = page_html(src, text, a.shell, slug)
                     if not built or built["inline"]:
                         doc = inline_html(doc, base_dir, report)
                         module_imports(doc, report)
@@ -798,10 +818,11 @@ def main(argv=None):
             print(f"network: {n}")
         for u in sorted(set(report.unresolved)):
             print(f"unresolved-link: {u}")
+        escape = _beside("serve").escape if report.imports or report.diagrams else None
         for spec in sorted(set(report.imports)):
-            print(f"unresolved-import: {spec}")
+            print(f"unresolved-import: {escape(spec)}")
         for line in dict.fromkeys(d["line"] for d in report.diagrams if d["line"]):
-            print(f"diagram: {line}")
+            print(f"diagram: {escape(line)}")
         for w in report.warnings:
             print(f"WARN: {w}")
         if zip_path:

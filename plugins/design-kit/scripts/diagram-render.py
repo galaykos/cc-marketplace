@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""diagram-render.py — a page's Mermaid fences as inline SVG at write time, for artifact-bundle.py: one headless browser a page through render-check.py's DevTools driver (found and sandboxed as dk check finds and runs it, no network, a throwaway profile), a temp page loading the vendored vendor/mermaid/mermaid.min.js (DESIGN_KIT_MERMAID_JS, harness only, names another), securityLevel strict and htmlLabels off, light and dark from the shell's tokens for a .md page and mermaid's default theme for an HTML page's pre.mermaid, at most 20 diagrams and 60 s a page (DESIGN_KIT_RENDER_S lowers it), each SVG's ids prefixed with its render id, an SVG refused (its fence kept as code with a line) for a script, an on…= handler, javascript:, foreignObject, an href that is not #… or data:, a url() with a scheme or //, @import, or an id another diagram holds.
+"""diagram-render.py — a page's Mermaid fences as inline SVG at write time, for artifact-bundle.py: one headless browser a page through render-check.py's DevTools driver (found and sandboxed as dk check finds and runs it, a throwaway profile, a sealed context that refuses this machine's services too and denies downloads), about:blank running the vendored vendor/mermaid/mermaid.min.js (DESIGN_KIT_MERMAID_JS, harness only, names another), securityLevel strict and htmlLabels off, light and dark from the shell's tokens for a .md page and mermaid's default theme for a pre.mermaid, at most 20 diagrams and 60 s a page (DESIGN_KIT_RENDER_S lowers it), the browser killed at once when that time runs out, each SVG's ids prefixed with its render id, an SVG refused (its fence kept as code with a line) for a script, for markup not in the form the browser writes, for an id another diagram holds, and, read in its tags and styles with entities and CSS escapes decoded and never in its text, for an on…= handler, javascript:, foreignObject, an href that is not #… or data:, a url() or a quoted URL with a scheme or //, or @import.
 Misses: what Mermaid draws wrong; labels measured in this browser's fonts; markup the refusal list does not name (checked, not sanitized); a bundler killed with SIGKILL, which leaves the browser.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/diagram-render.py
 """
@@ -7,10 +7,10 @@ import html
 import importlib.util
 import json
 import os
-import pathlib
 import re
 import shutil
 import signal
+import subprocess
 import tempfile
 import time
 
@@ -21,14 +21,16 @@ _spec.loader.exec_module(rc)
 
 MAX_DIAGRAMS = 20
 RENDER_S = 60
+STOP_S = 0.5  # what render may run past its seconds to kill the browser: a caller with a deadline keeps it back
+CLOSE_S = 2  # the most a graceful close takes; with less of the render's time left the browser is killed at once
 MERMAID_JS = os.path.join(os.path.dirname(HERE), "vendor", "mermaid", "mermaid.min.js")
 NO_BROWSER = "not rendered (no browser found); draw it as SVG per references/diagrams.md"
 LATER = "not rendered (diagrams render at the next dk bundle)"
 DIAGRAM_CSS = "figure.diagram .dk-dark{display:none}@media (prefers-color-scheme: dark){figure.diagram .dk-light{display:none}figure.diagram .dk-dark{display:block}}"
-RENDER_PAGE = '<!doctype html><meta charset="utf-8"><body><script src="mermaid.min.js"></script></body>'
 INIT_JS = "Promise.resolve().then(() => mermaid.initialize(%s)).then(() => null, e => String((e && e.message) || e))"
 RENDER_JS = "Promise.resolve().then(() => mermaid.render(%s, %s)).then(r => ({svg: r.svg}), e => ({error: String((e && e.message) || e)}))"
-FENCE = re.compile(r'<pre><code class="language-mermaid">(.*?)</code></pre>|<pre\b([^>]*)>(.*?)</pre>', re.S | re.I)
+PRE = r'<pre\b(?P<attrs>[^>]*)>(?P<pre>.*?)</pre>'
+FENCE = {"md": re.compile(r'<pre><code class="language-mermaid">(?P<md>.*?)</code></pre>|' + PRE, re.S | re.I), "html": re.compile(PRE, re.S | re.I)}
 CLASS = re.compile(r"""\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", re.I)
 ID = re.compile(r'(?<![\w-])id="([^"]*)"')
 HEX = re.compile(r"#[0-9a-fA-F]{3,8}")
@@ -36,9 +38,14 @@ TOKEN_KEYS = (("background", "--surface"), ("primaryColor", "--surface-2"), ("pr
               ("secondaryColor", "--surface-2"), ("tertiaryColor", "--surface"), ("lineColor", "--ink-2"), ("textColor", "--ink"),
               ("mainBkg", "--surface-2"), ("nodeBorder", "--line"))
 WANTS = {"md": ("light", "dark"), "html": ("default",)}
-HANDLER = re.compile(r"\son[a-z]+\s*=", re.I)
+HANDLER = re.compile(r"""[\s/"']on[a-z]+\s*=""", re.I)
 HREF = re.compile(r"""\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", re.I)
 URL_SCHEME = re.compile(r"""url\(\s*["']?\s*(?:[a-z][a-z0-9+.-]*:|//)""", re.I)
+QUOTED_URL = re.compile(r"""["']\s*(?:[a-z][a-z0-9+.-]*:|//)""", re.I)
+# a tag as Chrome serializes one: every attribute value double-quoted, with its < > " escaped
+TAG = re.compile(r'<(/?)([A-Za-z][A-Za-z0-9:_.-]*)(?:[ \t\n\f\r]+[A-Za-z_:][A-Za-z0-9:_.-]*(?:="[^"<>]*")?)*[ \t\n\f\r]*/?>')
+STYLE_ATTR = re.compile(r'[ \t\n\f\r]style="([^"]*)"', re.I)
+CSS_ESCAPE = re.compile(r"\\(?:([0-9a-fA-F]{1,6})[ \t\n\r\f]?|(\r\n|[\n\r\f])|(.))", re.S)
 
 
 def render_seconds():
@@ -50,16 +57,16 @@ def render_seconds():
     return s if 0 < s < RENDER_S else RENDER_S
 
 
-def find_fences(doc):
-    """Each Mermaid fence of doc in page order: {"start", "end", "kind": "md" | "html", "source"}, the source unescaped."""
+def find_fences(doc, page):
+    """Each Mermaid fence of doc in page order: {"start", "end", "kind": "md" | "html", "source"}, the source unescaped; page "md" takes the converter's language-mermaid blocks and pre.mermaid, "html" pre.mermaid alone."""
     found = []
-    for m in FENCE.finditer(doc):
-        if m.group(1) is not None:
-            found.append({"start": m.start(), "end": m.end(), "kind": "md", "source": html.unescape(m.group(1))})
+    for m in FENCE[page].finditer(doc):
+        if m.groupdict().get("md") is not None:
+            found.append({"start": m.start(), "end": m.end(), "kind": "md", "source": html.unescape(m.group("md"))})
             continue
-        cls = CLASS.search(m.group(2))
+        cls = CLASS.search(m.group("attrs"))
         if cls and "mermaid" in next(g for g in cls.groups() if g is not None).split():
-            found.append({"start": m.start(), "end": m.end(), "kind": "html", "source": html.unescape(m.group(3))})
+            found.append({"start": m.start(), "end": m.end(), "kind": "html", "source": html.unescape(m.group("pre"))})
     return found
 
 
@@ -95,32 +102,26 @@ def _one_line(text):
 
 
 def render(sources, variants, seconds, cut=None):
-    """One result per (source, the variant names it takes): {"svgs": {name: svg}} or {"why": text}, the nth source rendered as dk-diagram-<n>-<name>; cut, when given, is the why of a source the time ran out on."""
+    """One result per (source, the variant names it takes): {"svgs": {name: svg}} or {"why": text}, the nth source rendered as dk-diagram-<n>-<name>; cut, when given, is the why of a source the time ran out on. Returns within seconds and STOP_S."""
     exe, _ = rc.find_browser()
     if not exe:
         return [{"why": NO_BROWSER} for _ in sources]
-    results = [{"svgs": {}} for _ in sources]
-    work = tempfile.mkdtemp(prefix="dk-render-")
-    ch = None
+    script = os.environ.get("DESIGN_KIT_MERMAID_JS") or MERMAID_JS
     try:
-        script = os.environ.get("DESIGN_KIT_MERMAID_JS") or MERMAID_JS
-        try:
-            shutil.copyfile(script, os.path.join(work, "mermaid.min.js"))
-        except OSError as exc:
-            return [{"why": "not rendered (%s cannot be read: %s)" % (script, exc.strerror or exc)} for _ in sources]
-        with open(os.path.join(work, "render.html"), "w", encoding="utf-8") as fh:
-            fh.write(RENDER_PAGE)
-        deadline = time.monotonic() + seconds
-        left = lambda: max(0.1, deadline - time.monotonic())
-        why = None
+        with open(script, encoding="utf-8", errors="replace") as fh:
+            code = fh.read()
+    except OSError as exc:
+        return [{"why": "not rendered (%s cannot be read: %s)" % (script, exc.strerror or exc)} for _ in sources]
+    results = [{"svgs": {}} for _ in sources]
+    deadline = time.monotonic() + seconds
+    left = lambda: max(0.1, deadline - time.monotonic())
+    ch, why, ended = None, None, False
+    try:
         try:
             ch = rc.Chrome(exe, deadline)
-            _, sid = ch.open(1280, 800)
-            failed = ch.call("Page.navigate", {"url": pathlib.Path(work, "render.html").as_uri()}, sid, left()).get("errorText")
-            if failed:
-                raise RuntimeError(failed)
-            if not ch.wait_for(sid, "Page.loadEventFired", left()):
-                raise TimeoutError("the page did not load")
+            ch.call("Browser.setDownloadBehavior", {"behavior": "deny"})
+            _, sid = ch.open(1280, 800, ch.sealed())
+            ch.call("Runtime.evaluate", {"expression": code}, sid, left())
             for name, conf in variants:
                 wanted = [k for k, (_, names) in enumerate(sources) if name in names]
                 if not wanted:
@@ -149,20 +150,41 @@ def render(sources, variants, seconds, cut=None):
             for k, (_, names) in enumerate(sources):
                 if "why" not in results[k] and set(results[k]["svgs"]) != set(names):
                     results[k] = {"why": why}
+        ended = True
         return results
     finally:
+        if ch is not None:
+            _stop(ch, ended and deadline - time.monotonic() >= CLOSE_S)
+
+
+def _stop(ch, graceful):
+    """Closes the render browser when graceful, else kills its group at once; its group is killed and its profile and singleton folder removed either way."""
+    try:
+        singleton = os.path.dirname(os.readlink(os.path.join(ch.profile, "SingletonSocket")))
+    except OSError:
+        singleton = None
+    try:
+        if graceful:
+            ch.close(grace=CLOSE_S / 2)
+    finally:
         try:
-            if ch is not None:
+            os.killpg(ch.proc.pid, signal.SIGKILL)
+        except OSError:
+            pass
+        if not graceful:
+            try:
+                ch.proc.wait(timeout=STOP_S)
+            except subprocess.TimeoutExpired:
+                pass
+            for fd in (ch.cmd_w, ch.out_r):
                 try:
-                    ch.close(grace=2)
-                finally:
-                    try:
-                        os.killpg(ch.proc.pid, signal.SIGKILL)
-                    except OSError:
-                        pass
-                    shutil.rmtree(ch.profile, ignore_errors=True)
-        finally:
-            shutil.rmtree(work, ignore_errors=True)
+                    os.close(fd)
+                except OSError:
+                    pass
+        shutil.rmtree(ch.profile, ignore_errors=True)
+        # a killed browser leaves the folder its profile's SingletonSocket links to in TMPDIR; a closed one removes it itself
+        if singleton and os.path.dirname(os.path.realpath(singleton)) == os.path.realpath(tempfile.gettempdir()):
+            shutil.rmtree(singleton, ignore_errors=True)
 
 
 def rewrite_ids(svg, rid):
@@ -180,25 +202,65 @@ def rewrite_ids(svg, rid):
                   svg, flags=re.S | re.I)
 
 
+def _split(svg):
+    """(tags, css) when svg is markup as the browser writes it, each < opening a TAG and each <style> closed: the text of its tags, and of its <style> contents and style= values; else None."""
+    tags, css, at, opened = [], [], 0, None
+    while True:
+        lt = svg.find("<", at)
+        if lt < 0:
+            return None if opened is not None else ("\n".join(tags), "\n".join(css))
+        m = TAG.match(svg, lt)
+        if not m:
+            return None
+        tags.append(m.group(0))
+        css += STYLE_ATTR.findall(m.group(0))
+        if m.group(2).lower() == "style":
+            if not m.group(1):
+                opened = m.end() if opened is None else opened
+            elif opened is not None:
+                css.append(svg[opened:lt])
+                opened = None
+        at = m.end()
+
+
+def _decoded(text):
+    """text as it stands, then with its CSS escapes decoded, then with its character references and CSS escapes decoded."""
+    def char(m):
+        if m.group(1):
+            n = int(m.group(1), 16)
+            return chr(n) if 0 < n <= 0x10FFFF and not 0xD800 <= n <= 0xDFFF else chr(0xFFFD)
+        return "" if m.group(2) else m.group(3)
+    return "\n".join((text, CSS_ESCAPE.sub(char, text), CSS_ESCAPE.sub(char, html.unescape(text))))
+
+
 def refused(svg):
-    """The first reason the refusal list gives to keep svg's fence as code, or None."""
-    low = svg.lower()
+    """The first reason the refusal list gives to keep svg's fence as code, or None; text between tags is never read."""
+    if "<script" in svg.lower():
+        return "its SVG holds <script"
+    split = _split(svg)
+    tags, css = split if split else (svg, svg)
+    seen, css = _decoded(tags), _decoded(css)
+    low, css_low = seen.lower(), css.lower()
     if "<script" in low:
         return "its SVG holds <script"
-    if HANDLER.search(svg):
+    if HANDLER.search(seen):
         return "its SVG holds an on…= handler"
-    if "javascript:" in low or "javascript:" in html.unescape(svg).lower():
+    if "javascript:" in low or "javascript:" in css_low:
         return "its SVG holds javascript:"
-    if "foreignobject" in low:
+    if "foreignobject" in low or "foreignobject" in css_low:
         return "its SVG holds foreignObject"
-    for m in HREF.finditer(svg):
+    for m in HREF.finditer(tags):
         value = next(g for g in m.groups() if g is not None)
         if not value.lower().startswith(("#", "data:")):
             return "its SVG holds an href to " + value[:80]
-    if URL_SCHEME.search(svg):
+    if URL_SCHEME.search(seen) or URL_SCHEME.search(css):
         return "its SVG holds url() with a scheme or //"
-    if "@import" in low:
+    if "@import" in low or "@import" in css_low:
         return "its SVG holds @import"
+    if QUOTED_URL.search(css):
+        return "its SVG holds a quoted URL with a scheme or //"
+    if split is None:
+        return "its SVG holds markup this check does not read"
     return None
 
 
@@ -209,9 +271,9 @@ def _figure(fence, svgs):
     return '<figure class="diagram">%s%s</figure>' % (svgs[0], source)
 
 
-def apply(doc, shell_text, seconds, report, cut=None):
-    """doc with each fence that rendered as a figure, the rest kept as they were, and report.diagrams given {"n", "rendered", "line"} per fence; seconds below 1 starts no browser and keeps every fence with LATER; cut is render's."""
-    fences = find_fences(doc)
+def apply(doc, page, shell_text, seconds, report, cut=None):
+    """doc with each fence that rendered as a figure, the rest kept as they were, and report.diagrams given {"n", "rendered", "line"} per fence; page is find_fences'; seconds below 1 starts no browser and keeps every fence with LATER; cut is render's."""
+    fences = find_fences(doc, page)
     if not fences:
         return doc
     head = fences[:MAX_DIAGRAMS]

@@ -37,6 +37,8 @@ SHA256 = re.compile("[0-9a-f]{64}")
 BRANCH = re.compile("[A-Za-z0-9._/-]{1,255}")
 RESTORES = "restores.jsonl"
 RESTORES_LOCK = ".restores.lock"
+INDEX_NAMES = ("index.html", "index.tsx", "index.jsx")  # a folder's entry in this order; each names its slug after the folder
+FOLDER_SCRIPT_EXT = (".tsx", ".jsx", ".ts", ".js")  # a folder's only script is its entry when it holds no page
 ARTIFACT_META = re.compile(rb'<meta\s+name="design-kit-artifact"[^>]*>', re.I)
 
 
@@ -378,13 +380,13 @@ def entry_file(folder):
         names = sorted(n for n in os.listdir(folder) if os.path.isfile(os.path.join(folder, n)))
     except OSError:
         return None
-    for index in ("index.html", "index.tsx", "index.jsx"):
+    for index in INDEX_NAMES:
         found = [n for n in names if n.lower() == index]
         if found:
             return os.path.join(folder, found[0])
     pages = [n for n in names if n.lower().endswith((".html", ".md"))]
     if not pages:
-        pages = [n for n in names if n.lower().endswith((".tsx", ".jsx", ".ts", ".js"))]
+        pages = [n for n in names if n.lower().endswith(FOLDER_SCRIPT_EXT)]
     return os.path.join(folder, pages[0]) if len(pages) == 1 else None
 
 

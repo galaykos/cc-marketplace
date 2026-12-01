@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; the converter's nested and task lists, reference links and images, setext headings, autolinks, aligned tables, footnotes and front matter render escaped, with the title from front matter, an ATX h1, a setext h1 or the slug; a stray # or | line is a paragraph, not a hang; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a bundle started while a restore has .src/<slug>/ moved aside, or whose slug changes under the lock, waits on that slug's lock and reads its source then; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files, a linked one too, never read through; an index page is named after its folder, and a slug whose ledger names another source warns; a bundle equal to the newest but for its stamps adds none and puts back a missing or stale artifact and ledger entry; a bundle from artifacts/.src/<slug>/ keeps that folder as vN.src/ within DESIGN_KIT_SRC_CAP, links as links, none from elsewhere, a size walk that fails a copy warning; a folder's entry is index.html, else index.tsx, else index.jsx, else its only .html or .md, else its only .tsx, .jsx, .ts or .js; a script entry compiled by a stub esbuild (argv, cwd, lookup order, failures, a lowered timeout, SIGTERM, .mdx), refused for an input outside its boundary, a URL import or no metafile; an HTML page's module scripts inlined as they are, each import reported, esbuild never run; a compile holds no lock: a restore meanwhile is not busy, and a source that moved twice is refused; Mermaid fences rendered to inline SVG through the vendored mermaid.js (five kinds, light and dark, unique ids, 20 diagrams timed) and through a stub mermaid.js (every refused form, a repeated id, the 21st diagram, a lowered cap, the hook's deadline), or kept as code with no browser or one that fails.
+# Drives artifact-bundle.py: inlining and numbered versions under the slug's lock, the Markdown converter's forms escaped, folder entries, script entries through a stub esbuild, an HTML page's module scripts reported, and Mermaid fences through the vendored mermaid.js and a stub one in a sealed browser that reaches no service of this machine; every refusal writes nothing.
 # NOT PROVEN here: that dk bundle prints the report (dk.test.sh); a real esbuild (check.test.sh, when one is found); how a rendered diagram looks (no pixel is compared).
+# Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/artifact-bundle.test.sh
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
-tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+tmp="$(mktemp -d)"; trap '[ -z "${lp:-}" ] || kill "$lp" 2>/dev/null; rm -rf "$tmp"' EXIT
 b="python3 $here/artifact-bundle.py"
 out="$tmp/out"
 
@@ -143,14 +144,16 @@ grep -A1 -F -- '<p>Para before a rule</p>' "$out/rich.html" | grep -qx -- '<hr>'
 echo "ok: the Markdown converter renders nested and task lists, reference links and images, setext headings, autolinks, aligned tables and footnotes with back links, each escaped"
 
 printf -- '---\nnot: front matter\n' > "$tmp/nofm.md"
+printf -- '---\nIntro paragraph\n\n## Section\n\ntext\n---\nmore\n' > "$tmp/rule.md"
 printf 'Setext First\n===\n\n# Atx Title\n' > "$tmp/atx.md"
 printf 'Only Setext\n===\n\nbody\n' > "$tmp/setx.md"
-for m in nofm atx setx; do $b "$tmp/$m.md" --out-dir "$out" >/dev/null; done
+for m in nofm rule atx setx; do $b "$tmp/$m.md" --out-dir "$out" >/dev/null; done
 for want in 'nofm.html <title>nofm</title>' 'nofm.html <hr>' 'nofm.html <p>not: front matter</p>' 'atx.html <title>Atx Title</title>' \
+    'rule.html <p>Intro paragraph</p>' 'rule.html <h2>Section</h2>' 'rule.html <p>more</p>' \
     'atx.html <h1>Setext First</h1>' 'atx.html <h1>Atx Title</h1>' 'setx.html <title>Only Setext</title>'; do
   grep -qF -- "${want#* }" "$out/${want%% *}" || { echo "FAIL: the converter's edge rules: ${want%% *} has no ${want#* }"; exit 1; }
 done
-echo "ok: front matter needs its closing ---, a line-start autolink is a link, --- right under a paragraph is a heading and after a blank line a rule, and the title is front matter's, then an ATX h1, then a setext h1, then the slug"
+echo "ok: front matter needs its closing --- and key: value lines (a leading rule keeps the lines after it), a line-start autolink is a link, --- right under a paragraph is a heading and after a blank line a rule, and the title is front matter's, then an ATX h1, then a setext h1, then the slug"
 
 printf '#tag\n\n| not a table\n' > "$tmp/stray.md"
 python3 -I -c 'import subprocess, sys; subprocess.run(sys.argv[1:], stdout=subprocess.DEVNULL, timeout=30, check=True)' \
@@ -281,6 +284,17 @@ assert [(e["v"], e["source"]) for e in d["versions"]] == [(1, True)], d
 assert "put back" in open(os.path.join(out, ".versions", "back", "v1.html")).read()
 PY
   echo "ok: a bundle that waits on a restore finds the source the restore put back"
+  # the same wait for a page with a Mermaid fence: the page found under the lock is rendered, never bundled with its fence as code and no line
+  q="$tmp/waitf/out"; mkdir -p "$q/.src/fenced" "$q/.versions"; printf '# Fenced\n\n%s\nflowchart LR\n  A --> B\n%s\n' '```mermaid' '```' > "$q/.src/fenced/index.md"
+  hold 60 "$q/.versions/fenced.lock"; mv "$q/.src/fenced" "$tmp/waitf/aside"
+  DESIGN_KIT_BROWSER=/nonexistent $b "$q/.src/fenced" --name fenced --out-dir "$q" --json > "$tmp/waitf.json" 2>&1 & wp=$!
+  waits "$wp" fenced.lock
+  mv "$tmp/waitf/aside" "$q/.src/fenced"; kill "$hp"; wait "$hp" 2>/dev/null || true
+  wait "$wp" && python3 -I -c 'import json, sys
+d = json.load(open(sys.argv[1]))["diagrams"]
+assert [(x["n"], x["rendered"], x["line"]) for x in d] == [(1, False, "not rendered (no browser found); draw it as SVG per references/diagrams.md")], d' "$tmp/waitf.json" \
+    || { echo "FAIL: a fenced page found only under the lock should be rendered, its fence named by a diagram line: $(cat "$tmp/waitf.json")"; exit 1; }
+  echo "ok: a fenced page found only under the lock is rendered once more, not bundled with its fence silently as code"
   # the folder's page changed while the bundle waited on its slug's lock: it lets that lock go and waits on the new slug's
   p="$tmp/retake/out"; mkdir -p "$p/.src/deck" "$p/.versions"; printf '<p>page</p>' > "$p/.src/deck/page.html"
   hold 60 "$p/.versions/page.lock"; ha=$hp
@@ -294,6 +308,26 @@ PY
   wait "$wp" && grep -q '<p>read under the lock</p>' "$p/deck.html" && [ ! -e "$p/page.html" ] || { echo "FAIL: a bundle whose slug changed under the lock should read the page once it holds the new slug's lock: $(cat "$tmp/retake.out")"; exit 1; }
   echo "ok: a bundle whose slug changes under the lock takes the new slug's lock before it reads"
 else echo "SKIP: no /proc — a bundle waiting on the lock cannot be seen, so the wait under a restore is not exercised"; fi
+
+# a fenced page that cannot be read before the lock (gone a moment) is read under it and rendered, not a traceback
+v="$tmp/vanish"; mkdir -p "$v"; printf '# V\n\n%s\nflowchart LR\n  A --> B\n%s\n' '```mermaid' '```' > "$v/page.md"
+DESIGN_KIT_BROWSER=/nonexistent python3 -I -B - "$here/artifact-bundle.py" "$v/page.md" "$v/out" <<'PY' || { echo "FAIL: a fenced page unreadable before the lock should be read under it and rendered"; exit 1; }
+import contextlib, importlib.util, io, json, sys
+spec = importlib.util.spec_from_file_location("ab", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+real, missed = m.read_utf8, []
+def flaky(path):
+    if path.endswith("page.md") and not missed:
+        missed.append(path)
+        raise FileNotFoundError(2, "gone a moment", path)
+    return real(path)
+m.read_utf8 = flaky
+said = io.StringIO()
+with contextlib.redirect_stdout(said):
+    m.main([sys.argv[2], "--out-dir", sys.argv[3], "--json"])
+d = json.loads(said.getvalue())["diagrams"]
+assert missed and [(x["n"], x["rendered"]) for x in d] == [(1, False)] and d[0]["line"].startswith("not rendered (no browser found)"), d
+PY
+echo "ok: a fenced page unreadable before the lock is read under it and rendered"
 
 # numbering goes on above the ledger's highest and the highest vN.html on disk, and never rewrites a version file
 n="$tmp/num"; mkdir -p "$n/out/.versions/gap"; printf '<p>seven</p>' > "$n/out/.versions/gap/v7.html"
@@ -486,6 +520,8 @@ if mode == "noout":
 with open(outfile, "w") as fh:
     fh.write('(()=>{const r={compiled:%s,by:%s};document.getElementById("root").textContent="compiled:"+r.compiled+" by "+r.by;})();'
              % (json.dumps(os.path.basename(entry)), json.dumps(sys.argv[0])))
+    if os.environ.get("STUB_TOUCH"):
+        fh.write("//%d" % os.path.getsize(entry))
 if mode == "css":
     with open(os.path.splitext(outfile)[0] + ".css", "w") as fh:
         fh.write("main{color:#123}")
@@ -529,7 +565,7 @@ assert len(rows) == 1, rows
 argv = rows[0]["argv"]
 work = os.path.dirname(argv[7].split("=", 1)[1])
 assert os.path.dirname(work) == os.path.abspath(tmpd) and os.path.basename(work).startswith("dk-tool-"), argv
-loaders = ["--loader:.%s=dataurl" % e for e in ("png", "jpg", "jpeg", "gif", "webp", "svg", "woff", "woff2")]
+loaders = ["--loader:.%s=dataurl" % e for e in ("png", "jpg", "jpeg", "gif", "webp", "svg", "woff", "woff2", "ttf", "otf", "eot", "avif", "ico", "bmp")]
 assert argv == [stub, entry, "--bundle", "--format=iife", "--platform=browser", "--target=es2020", "--log-level=error",
                 "--outfile=" + work + "/out.js", "--metafile=" + work + "/meta.json"] + loaders + ["--external:http://*", "--external:https://*", "--external://*"], argv
 assert rows[0]["cwd"] == os.path.realpath(project), rows[0]
@@ -553,7 +589,11 @@ printf '# x\n' > "$d/x.mdx"
 set +e; err="$(eb DESIGN_KIT_ESBUILD="$tmp/stub/esbuild" -- "$d/x.mdx" --out-dir "$o" 2>&1)"; rc=$?; set -e
 [ "$rc" = 2 ] && [ "$err" = "artifact-bundle: an .mdx page is not bundled: write it as .md, or as a .tsx component" ] && [ ! -e "$o/x.html" ] && [ ! -e "$o/x.versions.json" ] \
   || { echo "FAIL: an .mdx page should be refused by its line, nothing written (rc=$rc): $err"; exit 1; }
-echo "ok: .ts, .js and .mjs entries compile as .tsx does, a CSS file esbuild writes is inlined as a style, and .mdx is refused"
+mkdir -p "$p/a=b"; printf 'export {};\n' > "$p/a=b/app.tsx"; rm -f "$tmp/eq.log"
+set +e; err="$(eb DESIGN_KIT_ESBUILD="$tmp/stub/esbuild" STUB_LOG="$tmp/eq.log" -- "$p/a=b/app.tsx" --out-dir "$o" 2>&1)"; rc=$?; set -e
+[ "$rc" = 2 ] && [ "$err" = "artifact-bundle: an entry whose path holds = is not compiled, since esbuild reads it as out=in: $p/a=b/app.tsx; nothing was written" ] \
+  && [ ! -e "$tmp/eq.log" ] && [ ! -e "$o/app.html" ] || { echo "FAIL: an entry whose path holds = should be refused by its line before esbuild runs (rc=$rc): $err"; exit 1; }
+echo "ok: .ts, .js and .mjs entries compile as .tsx does, a CSS file esbuild writes is inlined as a style, and .mdx and an entry path holding = are refused"
 
 proj c
 mkdir -p "$d/node_modules/.bin" "$p/node_modules/.bin"
@@ -753,6 +793,10 @@ for kept in ("<script type=\"module\">import { a } from \"./x.js\"; import \"lit
     assert kept in page, (kept, page)
 PY
 echo "ok: an HTML page's module scripts are inlined as before and each import they hold is printed as unresolved-import:, with esbuild or without, which never runs for them"
+printf '<!doctype html><html><head></head><body><script type="module">import "b\033[2J.js";</script></body></html>\n' > "$tmp/mod/esc.html"
+o="$(eb PATH="$tmp/path" -- "$tmp/mod/esc.html" --out-dir "$tmp/mod/out")"
+case "$o" in *$'\033'*) echo "FAIL: the bundler's own report printed a page's escape character raw: $o"; exit 1 ;; *'unresolved-import: b\u001b[2J.js'*) ;; *) echo "FAIL: an import holding an escape character should print escaped: $o"; exit 1 ;; esac
+echo "ok: the bundler's own report prints an unresolved-import: line with hidden characters escaped"
 
 # Mermaid fences: rendered to inline SVG before the slug's lock in one headless browser, or kept as code with a diagram: line; TMPDIR is $tmp/tmpd throughout
 dg="$tmp/dg"; mkdir -p "$dg"
@@ -785,7 +829,19 @@ set +e; o="$(eb DESIGN_KIT_BROWSER="$tmp/stub/browser-logs" -- "$dg/two.md" --ou
 set +e; o="$(eb DESIGN_KIT_BROWSER="$tmp/stub/browser-logs" DESIGN_KIT_MERMAID_JS="$dg/none.js" -- "$dg/two.md" --out-dir "$dg/out")"; rc=$?; set -e
 [ "$rc" = 0 ] && [ "$(dline "$o")" = "diagram: not rendered ($dg/none.js cannot be read: No such file or directory)" ] && [ ! -e "$dg/started" ] && empty \
   || { echo "FAIL: a mermaid.js that cannot be read should keep every fence with its line and start no browser (rc=$rc): $o"; exit 1; }
-echo "ok: with no browser, one that fails, or no time left before the hook's deadline, every Mermaid fence stays code with its diagram: line and nothing is left behind"
+set +e; o="$(eb DESIGN_KIT_BROWSER="$tmp/stub/browser-logs" DESIGN_KIT_MERMAID_JS="$dg/none$(printf '\342\200\256').js" -- "$dg/two.md" --out-dir "$dg/out")"; rc=$?; set -e
+[ "$rc" = 0 ] && [ "$(dline "$o")" = "diagram: not rendered ($dg/none\u202e.js cannot be read: No such file or directory)" ] \
+  || { echo "FAIL: the bundler's own report should print a diagram: line with hidden characters escaped (rc=$rc): $o"; exit 1; }
+printf '<!doctype html><html><head><title>Sample</title></head><body>\n<pre class="mermaid">flowchart LR\n  A --&gt; B</pre>\n<pre><code class="language-mermaid">flowchart LR\n  X --&gt; Y</code></pre>\n</body></html>\n' > "$dg/sample.html"
+printf '# Raw\n\n<pre class="mermaid">flowchart LR; A --&gt; B</pre>\n' > "$dg/raw.md"
+set +e; jh="$(eb DESIGN_KIT_BROWSER=/nonexistent -- "$dg/sample.html" --out-dir "$dg/out" --json)"; hrc=$?
+jr="$(eb DESIGN_KIT_BROWSER=/nonexistent -- "$dg/raw.md" --out-dir "$dg/out" --json)"; mrc=$?; set -e
+[ "$hrc $mrc" = "0 0" ] && "$py" -I - "$jh" "$jr" <<'PY' || { echo "FAIL: an HTML page's fences should be its pre.mermaid alone, a .md's its mermaid fences and pre.mermaid lines (rc=$hrc $mrc): $jh $jr"; exit 1; }
+import json, sys
+for given in sys.argv[1:]:
+    assert [d["n"] for d in json.loads(given)["diagrams"]] == [1], given
+PY
+echo "ok: with no browser, one that fails, or no time left before the hook's deadline, every Mermaid fence stays code with its diagram: line, printed escaped, and nothing is left behind; an HTML page's language-mermaid sample is never a fence, a .md's pre.mermaid line is"
 
 if ! bash "$here/board-export.sh" --which >/dev/null 2>&1; then
   [ "${DESIGN_KIT_REQUIRE_BROWSER:-}" != 1 ] || { echo "FAIL: no Chromium-family browser found (DESIGN_KIT_REQUIRE_BROWSER=1)"; exit 1; }
@@ -821,6 +877,23 @@ d = json.loads(sys.argv[2])["diagrams"]
 assert len(d) == 6 and all(x["rendered"] and x["line"] is None for x in d), d
 PY
   echo "ok: a flowchart, a sequenceDiagram, a stateDiagram-v2, a classDiagram, a timeline and a second sequenceDiagram render through the vendored mermaid.js in one browser, light and dark, with no foreignObject, every id unique and no Mermaid runtime in the page"
+  TMPDIR="$tmp/tmpd" "$py" -I - "$here/render-check.py" "$dg/out/kinds.html" <<'PY' || { echo "FAIL: each figure should show its .dk-dark SVG and hide its .dk-light one under a dark preference, and the reverse under light"; exit 1; }
+import importlib.util, pathlib, sys, time
+spec = importlib.util.spec_from_file_location("rc", sys.argv[1]); rc = importlib.util.module_from_spec(spec); spec.loader.exec_module(rc)
+ch = rc.Chrome(rc.find_browser()[0], time.monotonic() + 60)
+shown = {}
+try:
+    for theme in ("light", "dark"):
+        tid, sid = ch.open(800, 600, ch.sealed(), theme=theme)
+        ch.call("Page.navigate", {"url": pathlib.Path(sys.argv[2]).as_uri()}, sid)
+        assert ch.wait_for(sid, "Page.loadEventFired", 20), theme
+        shown[theme] = ch.evaluate(sid, "[...document.querySelectorAll('figure.diagram')].map(f => getComputedStyle(f.querySelector('.dk-light')).display + ' ' + getComputedStyle(f.querySelector('.dk-dark')).display)", 10)
+        ch.close_target(tid, sid)
+finally:
+    ch.close()
+assert shown == {"light": ["block none"] * 6, "dark": ["none block"] * 6}, shown
+PY
+  echo "ok: under a dark preference each figure shows its dark SVG alone, under light its light SVG alone"
   printf '<!doctype html><html><head><title>One</title></head><body>\n<pre class="mermaid">flowchart LR\n  A --&gt; B</pre>\n</body></html>\n' > "$dg/one.html"
   rm -f "$dg/starts"
   eb DESIGN_KIT_BROWSER="$tmp/stub/browser-counts" -- "$dg/one.html" --out-dir "$dg/out" >/dev/null && starts && empty && "$py" -I - "$dg/out/one.html" <<'PY' \
@@ -832,6 +905,17 @@ assert "dk-dark" not in page and "data-dk-diagrams" not in page and 'class="merm
 assert '<pre><code class="language-mermaid">flowchart LR\n  A --&gt; B</code></pre>' in page, page
 PY
   echo "ok: an HTML page's pre.mermaid renders once in mermaid's default theme, with no dark copy"
+  fences "$dg/labels.md" $'sequenceDiagram\n  Alice->>Bob: set online=true' $'flowchart LR\n  A[JavaScript: React] --> B["url(https://x) @import href=x onclick=y()"]'
+  set +e; j="$(eb -- "$dg/labels.md" --out-dir "$dg/out" --json)"; rc=$?; set -e
+  [ "$rc" = 0 ] && empty && "$py" -I - "$dg/out/labels.html" "$j" <<'PY' || { echo "FAIL: labels that read like handlers, schemes or imports should render as text (rc=$rc): $j"; exit 1; }
+import json, re, sys
+page = open(sys.argv[1], encoding="utf-8").read()
+assert [d["rendered"] for d in json.loads(sys.argv[2])["diagrams"]] == [True, True], sys.argv[2]
+drawn = "".join(re.findall(r'<div class="dk-light">(.*?)</div><div class="dk-dark">', page, re.S))
+for label in ("set online=true", "JavaScript:", "url(https://x)", "@import", "onclick=y()"):
+    assert label in drawn, label
+PY
+  echo "ok: labels reading set online=true, JavaScript: React, url(https://…), @import and onclick=… render as text, the refusal list never reading text"
 
   cat > "$tmp/stub-mermaid.js" <<'JS'
 window.mermaid = {
@@ -852,11 +936,24 @@ window.mermaid = {
       "case:url4": '<svg id="ID"><rect style="fill:url( data:image/png;base64,AA)"/></svg>',
       "case:import": '<svg id="ID"><style>@import "x.css";</style></svg>',
       "case:twice": '<svg id="ID"><g id="ID"/></svg>',
+      "case:slash": '<svg id="ID"><animate/onbegin=alert(1) attributeName=x dur=1s/></svg>',
+      "case:quoted": '<svg id="ID"><g a="1"onclick="x()"/></svg>',
+      "case:href1": "<svg id=\"ID\"><image href='https://x.example/a.png'/></svg>",
+      "case:href2": '<svg id="ID"><use xlink:href=//x.example/s.svg#a /></svg>',
+      "case:esc1": '<svg id="ID"><style>.a{fill:url(\\68ttps://x.example/a)}</style></svg>',
+      "case:esc2": '<svg id="ID"><style>@\\69mport "https://x.example/a.css";</style></svg>',
+      "case:ent": '<svg id="ID"><rect style="fill:&#x75;rl(https://x.example/a)"/></svg>',
+      "case:imgset": '<svg id="ID"><style>.a{background:image-set("https://x.example/p.png" 1x)}</style></svg>',
+      "case:comment": '<svg id="ID"><!-- x --><text>ok</text></svg>',
+      "case:unclosed": '<svg id="ID"><style>.a{fill:red}</svg>',
+      "case:where": '<svg id="ID"><text>WHERE</text></svg>',
     };
     const svg = (w) => ({svg: svgs[w].split("ID").join(id)});
     if (word === "case:error") return Promise.reject(new Error("bad diagram"));
     if (word === "case:hang") return new Promise(() => {});
     if (word === "case:slow") return new Promise((done) => setTimeout(() => done(svg("case:ok")), 3000));
+    if (word === "case:img") return new Promise((done) => { const i = new Image(); i.onload = i.onerror = () => done(svg("case:ok")); i.src = src.trim().split(/\s+/)[1]; });
+    if (word === "case:where") return Promise.resolve({svg: svg(word).svg.replace("WHERE", location.protocol)});
     return Promise.resolve(svg(word));
   },
 };
@@ -874,7 +971,19 @@ want = ["its SVG holds <script", "its SVG holds an on…= handler", "its SVG hol
 got = [d["line"] for d in json.loads(sys.argv[2])["diagrams"]]
 assert got == ["%d not rendered (%s)" % (n, w) for n, w in enumerate(want, 1)], got
 PY
-  echo "ok: the refusal list keeps a fence as code for <script, an on…= handler, javascript:, foreignObject, an href, every url() form, @import and a repeated id, each with its line"
+  fences "$dg/refused2.md" case:slash case:quoted case:href1 case:href2 case:esc1 case:esc2 case:ent case:imgset case:comment case:unclosed
+  set +e; j="$(stub -- "$dg/refused2.md" --out-dir "$dg/out" --json)"; rc=$?; set -e
+  [ "$rc" = 0 ] && empty && "$py" -I - "$dg/out/refused2.html" "$j" <<'PY' || { echo "FAIL: a handler after / or a quote, a single-quoted or unquoted href, an escaped or entity-encoded url() or @import, image-set and markup the check does not read should each keep its fence as code (rc=$rc): $j"; exit 1; }
+import json, sys
+page = open(sys.argv[1], encoding="utf-8").read()
+assert page.count('<pre><code class="language-mermaid">') == 10 and "<figure" not in page and "<svg" not in page, page
+want = ["its SVG holds an on…= handler"] * 2 + ["its SVG holds an href to https://x.example/a.png", "its SVG holds an href to //x.example/s.svg#a",
+        "its SVG holds url() with a scheme or //", "its SVG holds @import", "its SVG holds url() with a scheme or //",
+        "its SVG holds a quoted URL with a scheme or //"] + ["its SVG holds markup this check does not read"] * 2
+got = [d["line"] for d in json.loads(sys.argv[2])["diagrams"]]
+assert got == ["%d not rendered (%s)" % (n, w) for n, w in enumerate(want, 1)], got
+PY
+  echo "ok: the refusal list keeps a fence as code for <script, an on…= handler (after a space, / or a quote), javascript:, foreignObject, an href in any quoting, every url() form, a quoted URL, @import (escaped or not), a repeated id and markup it does not read, each with its line"
 
   fences "$dg/ids.md" case:ok case:ok
   set +e; j="$(stub -- "$dg/ids.md" --out-dir "$dg/out" --json)"; rc=$?; set -e
@@ -889,6 +998,36 @@ ids = collections.Counter(re.findall(r'(?<![\w-])id="([^"]*)"', page))
 assert not [x for x, n in ids.items() if n > 1], ids
 PY
   echo "ok: ids inside a rendered SVG are prefixed with its render id, with their url(#…), href and style references"
+
+  "$py" -I -c 'import http.server, os, sys
+class Hit(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        with open(sys.argv[1], "a") as fh:
+            fh.write(self.path + "\n")
+        self.send_response(204)
+        self.end_headers()
+    def log_message(self, *args):
+        pass
+server = http.server.HTTPServer(("127.0.0.1", 0), Hit)
+with open(sys.argv[2] + ".tmp", "w") as fh:
+    fh.write(str(server.server_port))
+os.replace(sys.argv[2] + ".tmp", sys.argv[2])
+server.serve_forever()' "$dg/hits" "$dg/port" & lp=$!
+  for _ in $(seq 50); do [ -s "$dg/port" ] && break; sleep 0.1; done
+  [ -s "$dg/port" ] || { echo "FAIL: the loopback listener never started"; exit 1; }
+  at="http://127.0.0.1:$(cat "$dg/port")"
+  fences "$dg/img.md" "$(printf 'flowchart LR\n  A@{ img: "%s/mermaid", h: 60, constraint: "on" }' "$at")"
+  fences "$dg/net.md" "case:img $at/stub" case:where
+  set +e; eb -- "$dg/img.md" --out-dir "$dg/out" >/dev/null; irc=$?; j="$(stub -- "$dg/net.md" --out-dir "$dg/out" --json)"; rc=$?; set -e
+  kill "$lp" 2>/dev/null; wait "$lp" 2>/dev/null || true; lp=
+  [ "$irc $rc" = "0 0" ] && [ ! -s "$dg/hits" ] && empty && "$py" -I - "$dg/out/net.html" "$j" <<'PY' \
+    || { echo "FAIL: the render browser should reach no listener of this machine and run mermaid.js in about:blank (rc=$irc $rc, requests: $(cat "$dg/hits" 2>/dev/null)): $j"; exit 1; }
+import json, sys
+page = open(sys.argv[1], encoding="utf-8").read()
+assert [d["rendered"] for d in json.loads(sys.argv[2])["diagrams"]] == [True, True], sys.argv[2]
+assert "<text>about:</text>" in page, page
+PY
+  echo "ok: an image node of the vendored mermaid.js and a stub's new Image() reach no listener on 127.0.0.1, and the render runs in about:blank, not a file:// page"
 
   oks=(); for _ in $(seq 21); do oks+=(case:ok); done; fences "$dg/many.md" "${oks[@]}"
   fences "$dg/cap.md" case:hang case:ok; fences "$dg/late.md" case:hang
@@ -927,7 +1066,7 @@ PY
   stub -- "$ld/page.md" --out-dir "$ld/out" --json > "$ld/bundle.json" 2> "$ld/bg.err" & bp=$!
   for _ in $(seq 100); do ls -A "$tmp/tmpd" | grep -q '^dk-check-' && break; sleep 0.1; done
   set +e; rj="$(DESIGN_KIT_LOCK_WAIT=0.5 "$py" "$here/versions.py" restore "$ld/out" page 1 --json 2>&1)"; rrc=$?
-  rendering="$(ls -A "$tmp/tmpd" | grep -c '^dk-render-')"; wait "$bp"; rc=$?; set -e
+  rendering="$(ls -A "$tmp/tmpd" | grep -c '^dk-check-')"; wait "$bp"; rc=$?; set -e
   "$py" -I - "$rrc" "$rj" "$rendering" "$rc" "$ld" <<'PY' && empty || { echo "FAIL: a restore while diagrams render should not be busy, and the bundle should render once more and write v4 (restore rc=$rrc: $rj; rendering $rendering; bundle rc=$rc: $(cat "$ld/bg.err"))"; exit 1; }
 import json, os, sys
 rrc, rj, rendering, rc, ld = sys.argv[1:]

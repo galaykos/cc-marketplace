@@ -24,8 +24,9 @@ mvendor="$here/../vendor/mermaid"
 [ "$(python3 -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$mvendor/mermaid.min.js")" = c0891e4c0413d0710ad193b431d8cbbe9d031636e51c467d11daa4721ba22094 ] \
   || fail "the vendored mermaid.min.js is not mermaid 12.4.0 as published (sha256 differs)"
 grep -q 'MIT' "$mvendor/LICENSE" && grep -qx 'mermaid 12.4.0 (npm), MIT, mermaid.min.js sha256 c0891e4c0413d0710ad193b431d8cbbe9d031636e51c467d11daa4721ba22094' "$mvendor/VERSION" \
-  || fail "vendor/mermaid lacks its LICENSE or VERSION"
-echo "ok: the vendored mermaid.min.js is mermaid 12.4.0 as published, with its LICENSE and VERSION"
+  && [ "$(python3 -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$mvendor/THIRD_PARTY_NOTICES")" = f02144da250c3edd48ec98363e65b5504d9d3470f6d18e830b20800b33f9b6d6 ] \
+  || fail "vendor/mermaid lacks its LICENSE, VERSION or the package's THIRD_PARTY_NOTICES as published"
+echo "ok: the vendored mermaid.min.js is mermaid 12.4.0 as published, with its LICENSE, THIRD_PARTY_NOTICES and VERSION"
 
 page() { # page <name> <body> — a page that passes every check but what <body> adds
   printf '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title></head><body><main><h1>Quarterly revenue</h1>%s</main></body></html>\n' "$1" "$2" > "$DK/fx/$1.html"

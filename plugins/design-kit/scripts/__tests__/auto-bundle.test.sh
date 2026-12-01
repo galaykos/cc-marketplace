@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives hooks/auto-bundle.sh (PostToolUse) and hooks/version-cut.sh (Stop) with the payload the host sends: an edit under artifacts/.src/<folder>/ rebuilds the slug without a version and marks it changed; writes elsewhere bundle nothing; a failing, busy or overdue bundle keeps every file and gives one line; the slug and entry-file rules, every slug whose ledger source lies in the folder rebuilt from its own source, a slug another source holds left with one line, a deadline that only lowers; one python process, no server, no browser for a page with no fence, one workshop entry per slug, under 5 s; an index.tsx edit compiled through a stub esbuild, its first error line, a give-up during a slow compile and during a render with no process or temp folder left, a SIGTERM that ends the hook the same way, a render cut by the deadline that keeps its fences, and a fenced page rebuilt with no browser left running, a kept fence's diagram: line escaped; at the turn's end one version per slug this session changed, none when the bytes equal the newest, another session's or an unreadable mark left, an explicit bundle at once, no python with no mark; a linked ledger never read, moved aside by the rebuild; the off switch; malformed input exits 0.
+# Drives hooks/auto-bundle.sh (PostToolUse) and hooks/version-cut.sh (Stop) with the payload the host sends: an edit under artifacts/.src/<folder>/ rebuilds the slug without a version and marks it changed; writes elsewhere bundle nothing; a failing, busy or overdue bundle keeps every file and gives one line; the slug and entry-file rules, every slug whose ledger source lies in the folder rebuilt from its own source, a slug another source holds left with one line, a deadline that only lowers; one python process, no server, no browser for a page with no fence, one workshop entry per slug, under 5 s; an index.tsx edit compiled through a stub esbuild, its first error line, a give-up during a slow compile with no process or temp folder left, a SIGTERM that ends the hook the same way during a compile and during a render, a render cut by its share of the deadline that kills the browser at once and rebuilds the page with its fences as code, one the deadline would cut that starts no browser, and a fenced page rebuilt with no browser left running, a kept fence's diagram: line escaped; at the turn's end one version per slug this session changed, none when the bytes equal the newest, another session's or an unreadable mark left, an explicit bundle at once, no python with no mark; a linked ledger never read, moved aside by the rebuild; the off switch; malformed input exits 0.
 # Misses: the host itself (the matcher and the 30 s timeout in hooks.json are read only by the host); a page slower than the common fixture; a real esbuild (a stub stands in).
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/auto-bundle.test.sh
 set -euo pipefail
@@ -293,13 +293,27 @@ echo "ok: SIGTERM during a compile ends the hook with its line, no esbuild proce
 # ah
 mkdir -p "$src/fence"; printf '# Fence\n\n%s\nflowchart LR\n  a --> b\n%s\n' '```mermaid' '```' > "$src/fence/index.md"
 post Write "$src/fence/index.md" > "$tmp/fence.json"
-rm -f "$tmp/hang.pid"
+rm -f "$tmp/hang.pid" "$out/fence.html"
 hooked "$tmp/fence.json" DESIGN_KIT_BROWSER="$tmp/hang-browser" HANG_PID="$tmp/hang.pid" DESIGN_KIT_HOOK_DEADLINE=3
 [ -s "$tmp/hang.pid" ] || fail "the hanging browser never started: $o"
-gone "$tmp/hang.pid" || fail "a give-up during a render left the browser running"
-[ "$rc" = 0 ] && within 10 || fail "a give-up during a render: exit $rc after $secs s"
-! ls -A "$ht" | grep -E '^(dk-check-|dk-render-)' || fail "a give-up during a render left a temp folder"
-echo "ok: a give-up during a render leaves no browser process and no temp folder"
+gone "$tmp/hang.pid" || fail "a render cut by its time left the browser running"
+[ "$rc" = 0 ] && within 10 || fail "a render cut by its time: exit $rc after $secs s"
+[ "$(said)" = "design-kit: fence rebuilt; diagram: not rendered (diagrams render at the next dk bundle)" ] || fail "a render cut by its time should rebuild and say so: $o"
+grep -qF '<pre><code class="language-mermaid">' "$out/fence.html" 2>/dev/null && ! grep -q '<figure' "$out/fence.html" || fail "a render cut by its time did not rebuild fence.html with its fence as code"
+! ls -A "$ht" | grep -E '^(dk-check-|dk-render-)' || fail "a render cut by its time left a temp folder"
+echo "ok: a render cut by its share of the deadline kills the browser at once and rebuilds the page with its fences as code, leaving no browser process and no temp folder"
+
+# ak: SIGTERM to the hook's python during a render ends it as its deadline does
+rm -f "$tmp/hang.pid"; rm -rf "$tmp/hook-tmpd"; mkdir "$tmp/hook-tmpd"
+TMPDIR="$ht" DESIGN_KIT_BROWSER="$tmp/hang-browser" HANG_PID="$tmp/hang.pid" bash "$hook" < "$tmp/fence.json" > "$tmp/term.out" & hp=$!
+for _ in $(seq 100); do [ -s "$tmp/hang.pid" ] && break; sleep 0.1; done
+[ -s "$tmp/hang.pid" ] || { kill "$hp" 2>/dev/null; fail "the hanging browser never started"; }
+kill -TERM "$(ps -o ppid= -p "$(cat "$tmp/hang.pid")" | tr -d ' ')"
+set +e; wait "$hp"; rc=$?; set -e; o="$(cat "$tmp/term.out")"
+gone "$tmp/hang.pid" || fail "SIGTERM during a render left the browser running"
+[ "$rc" = 0 ] && [ "$(said)" = "design-kit: fence did not rebuild: stopped by SIGTERM" ] || fail "SIGTERM during a render: exit $rc, output $o"
+[ -z "$(ls -A "$ht")" ] || fail "SIGTERM during a render left $(ls -A "$ht")"
+echo "ok: SIGTERM during a render ends the hook with its line, no browser process and no temp folder"
 
 # ai
 rm -f "$tmp/browser.log" "$out/fence.html"
