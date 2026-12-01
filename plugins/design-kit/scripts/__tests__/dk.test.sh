@@ -1902,10 +1902,10 @@ grep -qE -- 'kept by the preview server per board file in \.state/ \(the artifac
 echo "ok: the artifact skill and patterns.md tell saved state and live data, and the design and slides skills point to them"
 # 0.24.0's page contract and diagram rules: each reference holds its sections, and the artifact skill and patterns.md point to both
 pc="$(flat skills/artifact/references/page-contract.md)"; dg="$(flat skills/artifact/references/diagrams.md)"
-for p in "what a page must have" "a summary first." "one h1" "landmarks." "the shell's tokens." "no remote assets." "text as text." "numbers formatted and dated." "what a page may use" "no chart library ships" "a <table> with the same numbers" "read the dataviz skill when the host has it" "component pages" "interactions" "prefers-reduced-motion: no-preference" "before dk.sh bundle"; do
+for p in "what a page must have" "a summary first." "one h1" "landmarks." "the shell's tokens." "no remote assets." "text as text." "numbers formatted and dated." "what a page may use" "no chart library ships" "a <table> with the same numbers" "read the dataviz skill when the host has it" "component pages" "interactions" "prefers-reduced-motion: no-preference" "before dk.sh bundle" "contrast. text at 4.5:1 against its background, large text and the marks a reader must see at 3:1." "a print and a dark scheme that hold. the shell's prefers-color-scheme: dark tokens and its print rule; nothing legible in one scheme only." "every control reachable by keyboard, in reading order, with a visible focus ring."; do
   grep -qF -- "$p" <<<"$pc" || { echo "FAIL: page-contract.md tells: $p"; exit 1; }
 done
-for p in "which diagram for which question" "svg rules" "no more than ~12 nodes in one view" "<figcaption>" "mermaid fences" "a .md page gets a light and a dark svg" "never leave a fence as the only form of a diagram" "labels are measured in this machine's browser fonts" "the hand-built svg fallback"; do
+for p in "which diagram for which question" "svg rules" "no more than ~12 nodes in one view" "<figcaption>" "mermaid fences" "a .md page gets a light and a dark svg" "never leave a fence as the only form of a diagram" "labels are measured in this machine's browser fonts" "the hand-built svg fallback" "labels on the shapes they name" "a viewbox and no fixed width, so it scales" "colours from the shell's tokens ( var(--ink) , var(--line) , var(--accent) ), so the dark scheme holds."; do
   grep -qF -- "$p" <<<"$dg" || { echo "FAIL: diagrams.md tells: $p"; exit 1; }
 done
 art="$(flat skills/artifact/SKILL.md)"; pat="$(flat skills/artifact/references/patterns.md)"
@@ -1922,6 +1922,11 @@ states "that a fence it cannot render stays code with its line" 'a fence stays c
 states "that a project's own esbuild runs from the edit hook" "so a project.s own node_modules/\.bin/esbuild runs as you"
 states "the module-script departure" 'a departure from compiling module scripts, open to veto'
 states "the chart departure" 'a departure from shipping a chart library, open to veto'
+states "that a component inlines files under the project root alone, a linked package or a URL import refused" 'it may inline files under the project root alone: an import from outside it \(a package linked with npm link or from a global store included\) or from a url fails the bundle'
+states "that CI has no esbuild" 'ci has no esbuild: a stub proves the compile there'
+states "what 0.24.0 leaves out" 'a chart library, a syntax highlighter, mdx, vue or svelte single-file components, css preprocessors, typescript type checking, compiling an html page.s module scripts, an esbuild or a mermaid cli installed for you'
+states "what 0.24.0 leaves open, and how to run it" 'open in 0\.24\.0\. a page compiled by a real esbuild was not checked: [^.]*ci has none, so only a stub esbuild has run the compile\. to run it, npm i -d esbuild in a scratch folder outside the repository, then design_kit_require_tools=1 design_kit_esbuild=<that folder>/node_modules/\.bin/esbuild bash plugins/design-kit/scripts/__tests__/check\.test\.sh'
+states "the three departures open to veto" 'three departures stay open to veto: the markdown converter is the standard-library one, extended, not a vendored markdown library; charts ship as rules, not a chart library; an html page.s module scripts are reported, never compiled'
 entry="$(awk '/^## 0\.24\.0 /{on=1; next} /^## /{on=0} on' "$here/../CHANGELOG.md" | tr -s '*`[:space:]' ' ' | tr '[:upper:]' '[:lower:]')"
 for p in "charts ship as inline-svg rules, not a chart library" "never compiled: only a script entry is" "the markdown converter stays the standard-library one" "a rollback to 0.23.0 ships a .tsx as raw text again"; do
   grep -qF -- "$p" <<<"$entry" || { echo "FAIL: the CHANGELOG's 0.24.0 entry says: $p"; exit 1; }

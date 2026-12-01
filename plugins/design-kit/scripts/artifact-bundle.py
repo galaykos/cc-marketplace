@@ -17,6 +17,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 
 MAX_BYTES = int(os.environ.get("DESIGN_KIT_MAX_BYTES", str(16 * 1024 * 1024)))  # env override exists for the harness only
@@ -29,7 +30,7 @@ NO_ESBUILD = "no esbuild in this project: write the page as HTML, or add esbuild
 NO_MDX = "an .mdx page is not bundled: write it as .md, or as a .tsx component"
 URL_EXTERNALS = ["--external:http://*", "--external:https://*", "--external://*"]
 NAMESPACED = re.compile(r"^[A-Za-z]+:")
-MD_FENCE = re.compile(r"^```[^\S\n]*mermaid[^\S\n]*$", re.M)
+MD_FENCE = re.compile(r"^```[^\S\n]*mermaid[^\S\n]*$", re.M | re.I)
 HTML_FENCE = re.compile(r"<pre\b[^>]*\bclass\s*=[^>]*\bmermaid\b", re.I)
 MODULE_IMPORT = re.compile(r"""(?:\bimport\s*(?:[\w$*{}\s,]+?\s*\bfrom\s*)?|\bexport\s*[\w$*{}\s,]+?\s*\bfrom\s*|\bimport\s*\(\s*)(["'])([^"'\n]+)\1""")
 
@@ -171,24 +172,24 @@ def run_tool(argv, cwd, seconds, work):
         return p.returncode, timed_out, fh.read().decode("utf-8", "replace").splitlines()
 
 
-def compile_entry(entry, root, report):
-    """(js, css) esbuild bundles from the entry, run from root; css is "" when esbuild wrote none. Refused when no esbuild is found, or it cannot start, fails, runs past tool_seconds() or writes no bundle."""
-    if "=" in entry:
+def compile_entry(entry, root, report, end):
+    """(js, css) esbuild bundles from the entry, passed as ./ and its path from root, where esbuild runs; css is "" when esbuild wrote none. Refused when no esbuild is found, or it cannot start, fails, runs past end (a time.monotonic()) or writes no bundle."""
+    arg = "./" + os.path.relpath(os.path.realpath(entry), root)
+    if "=" in arg:
         raise Refused(f"an entry whose path holds = is not compiled, since esbuild reads it as out=in: {entry}; nothing was written")
     esbuild = find_tool("esbuild", os.path.dirname(entry), root)
     if esbuild is None:
         raise Refused(NO_ESBUILD)
-    seconds = tool_seconds()
     with tool_dir() as work:
         out = os.path.join(work, "out.js")
-        argv = [esbuild, entry, "--bundle", "--format=iife", "--platform=browser", "--target=es2020", "--log-level=error",
+        argv = [esbuild, arg, "--bundle", "--format=iife", "--platform=browser", "--target=es2020", "--log-level=error",
                 "--outfile=" + out, "--metafile=" + os.path.join(work, "meta.json")] + LOADERS + URL_EXTERNALS
         try:
-            rc, timed_out, lines = run_tool(argv, root, seconds, work)
+            rc, timed_out, lines = run_tool(argv, root, max(0.0, end - time.monotonic()), work)
         except OSError as exc:
             raise Refused(f"esbuild could not run ({exc.strerror}): {esbuild}; nothing was written")
         if timed_out:
-            raise Refused("esbuild ran past %g s and was stopped; nothing was written" % seconds, lines[:20])
+            raise Refused("esbuild ran past %g s and was stopped; nothing was written" % tool_seconds(), lines[:20])
         if rc != 0:
             raise Refused("esbuild failed (exit %d); nothing was written" % rc, lines[:20])
         if not os.path.isfile(out):
@@ -240,17 +241,17 @@ def source_mark(path, out_dir, slug):
     return st.st_ino, st.st_size, st.st_mtime_ns, versions.list_versions(out_dir, slug, limit=0)["newest"]
 
 
-def build_outside_lock(src, a, slug, report):
-    """None for a page read under the lock; for a script entry, or a page holding a Mermaid fence, {"path", "mark", "doc", "inline"}: the page compiled or rendered before the lock, the mark taken before that, and whether inline_html still runs under the lock. Refused as compile_entry is."""
+def build_outside_lock(src, a, slug, report, started):
+    """None for a page read under the lock; for a script entry, or a page holding a Mermaid fence, {"path", "mark", "doc", "inline"}: the page compiled or rendered before the lock, the mark taken before that, and whether inline_html still runs under the lock. started is main's time.monotonic(), from which a page's esbuild and render seconds and --deadline-s count. Refused as compile_entry is."""
     if not src.lower().endswith(ENTRY_EXT):
-        return render_outside_lock(src, a, slug, report)
+        return render_outside_lock(src, a, slug, report, started)
     entry = os.path.abspath(src)
     mark = source_mark(entry, a.out_dir, slug)
-    js, css = compile_entry(entry, project_root(entry), report)
+    js, css = compile_entry(entry, project_root(entry), report, started + tool_seconds())
     return {"path": entry, "mark": mark, "doc": entry_page(a.shell, entry_title(entry, slug), js, css), "inline": False}
 
 
-def render_outside_lock(src, a, slug, report):
+def render_outside_lock(src, a, slug, report, started):
     page = os.path.abspath(src)
     mark = source_mark(page, a.out_dir, slug)
     try:
@@ -260,8 +261,9 @@ def render_outside_lock(src, a, slug, report):
     if not fenced(page, text):
         return None
     diagrams = _beside("diagram-render")
-    cap = diagrams.render_seconds()
-    spare = a.deadline_s - 1 - diagrams.STOP_S if a.deadline_s is not None else cap
+    now = time.monotonic()
+    cap = started + diagrams.render_seconds() - now
+    spare = started + a.deadline_s - 1 - diagrams.STOP_S - now if a.deadline_s is not None else cap
     seconds = min(spare, cap)
     doc = diagrams.apply(page_html(page, text, a.shell, slug), page_kind(page), read_utf8(a.shell), seconds, report, diagrams.LATER if spare < cap else None)
     return {"path": page, "mark": mark, "doc": doc, "inline": True}
@@ -519,7 +521,7 @@ _ITEM = r"^(\s*)([-*]|\d+\.)\s+(.*)$"
 _AUTOLINK = ("<http://", "<https://", "<mailto:")
 _ALIGN = {(True, True): "center", (True, False): "left", (False, True): "right"}
 _FM_KEY = re.compile(r"^[^\s#:-][^:]*:(?:[ \t]|$)")
-_FM_LINE = re.compile(r"^(?:\s*|[ \t].*|-(?:[ \t].*)?|[^\s#:-][^:]*:(?:[ \t].*)?)$")
+_FM_LINE = re.compile(r"^(?:\s*|[ \t].*|#.*|-(?:[ \t].*)?|[^\s#:-][^:]*:(?:[ \t].*)?)$")
 
 
 def _raw_html(line):
@@ -572,9 +574,11 @@ def _inline_md(text, ctx):
 
     text = text.replace("\x00", "\ufffd")
     text = re.sub(r"`([^`]+)`", lambda m: hold(f"<code>{html.escape(m.group(1), quote=False)}</code>"), text)
-    text = re.sub(r"(!?)\[([^\]]*)\]\((<[^<>\x00]*>|[^)\s\x00]+)\)", inline_link, text)
-    text = re.sub(r"<((?:https?://|mailto:)[^\s<>]+)>",
+    text = re.sub(r"(?<!\]\()<((?:https?://|mailto:)[^\s<>\x00]+)>",
                   lambda m: hold(f'<a href="{html.escape(m.group(1))}">{html.escape(m.group(1), quote=False)}</a>'), text)
+    dest = r"\((<[^<>\x00]*>|[^)\s\x00]+)\)"
+    text = re.sub(r"(!)\[([^\]]*)\]" + dest, inline_link, text)
+    text = re.sub(r"()\[([^\]]*)\]" + dest, inline_link, text)
     text = html.escape(text, quote=False)
     text = re.sub(r"!\[([^\]]*)\]\[([^\]]*)\]", ref_image, text)
     text = re.sub(r"\[(?!\^)([^\]]+)\]\[([^\]]*)\]", ref_link, text)
@@ -589,7 +593,7 @@ def _front_matter(lines):
         return None, lines
     for k in range(1, len(lines)):
         if lines[k].strip() == "---":
-            if not (all(map(_FM_LINE.match, lines[1:k])) and any(map(_FM_KEY.match, lines[1:k]))):
+            if k > 1 and not (all(map(_FM_LINE.match, lines[1:k])) and any(map(_FM_KEY.match, lines[1:k]))):
                 return None, lines
             for ln in lines[1:k]:
                 m = re.match(r"^title:\s*(.*?)\s*$", ln)
@@ -739,6 +743,7 @@ def main(argv=None):
     ap.add_argument("--session")
     ap.add_argument("--deadline-s", type=float)
     a = ap.parse_args(argv)
+    started = time.monotonic()
     if a.live and a.zip:
         fail("--live takes no --zip")
     if a.session is not None and not a.live:
@@ -751,7 +756,7 @@ def main(argv=None):
         if error is None and src.lower().endswith(".mdx"):
             fail(NO_MDX)
         try:
-            built = None if error else build_outside_lock(src, a, slug, report)
+            built = None if error else build_outside_lock(src, a, slug, report, started)
         except Refused as no:
             refuse(no)
         os.makedirs(a.out_dir, exist_ok=True)
@@ -826,17 +831,17 @@ def main(argv=None):
         for it in report.inlined:
             kinds[it["kind"]] = kinds.get(it["kind"], 0) + 1
         print("inlined: " + (", ".join(f"{k} {v}" for k, v in sorted(kinds.items())) or "nothing"))
+        escape = _beside("serve").escape
         for n in sorted(set(report.network)):
-            print(f"network: {n}")
+            print(f"network: {escape(n)}")
         for u in sorted(set(report.unresolved)):
-            print(f"unresolved-link: {u}")
-        escape = _beside("serve").escape if report.imports or report.diagrams else None
+            print(f"unresolved-link: {escape(u)}")
         for spec in sorted(set(report.imports)):
             print(f"unresolved-import: {escape(spec)}")
         for line in dict.fromkeys(d["line"] for d in report.diagrams if d["line"]):
             print(f"diagram: {escape(line)}")
         for w in report.warnings:
-            print(f"WARN: {w}")
+            print(f"WARN: {escape(w)}")
         if zip_path:
             print(f"zip: {zip_path}")
     return 0

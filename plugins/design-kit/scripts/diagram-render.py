@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""diagram-render.py — a page's Mermaid fences as inline SVG at write time, for artifact-bundle.py: one headless browser a page through render-check.py's DevTools driver (found and sandboxed as dk check finds and runs it, a throwaway profile, a sealed context that refuses this machine's services too and denies downloads), about:blank running the vendored vendor/mermaid/mermaid.min.js (DESIGN_KIT_MERMAID_JS, harness only, names another), securityLevel strict and htmlLabels off, light and dark from the shell's tokens for a .md page and mermaid's default theme for a pre.mermaid, at most 20 diagrams and 60 s a page (DESIGN_KIT_RENDER_S lowers it), the browser killed at once when that time runs out, each SVG's ids prefixed with its render id, an SVG refused (its fence kept as code with a line) for a script, for markup not in the form the browser writes, for an id another diagram holds, and, read in its tags and styles with entities and CSS escapes decoded and never in its text, for an on…= handler, javascript:, foreignObject, an href that is not #… or data:, a url() or a quoted URL with a scheme or //, or @import.
+"""diagram-render.py — a page's Mermaid fences as inline SVG at write time, for artifact-bundle.py: one headless browser a page through render-check.py's DevTools driver (found and sandboxed as dk check finds and runs it, a throwaway profile, a sealed context that refuses this machine's services too and denies downloads), about:blank running the vendored vendor/mermaid/mermaid.min.js (DESIGN_KIT_MERMAID_JS, harness only, names another), securityLevel strict and htmlLabels off, light and dark from the shell's tokens for a .md page and mermaid's default theme for a pre.mermaid, at most 20 diagrams and 60 s a page (DESIGN_KIT_RENDER_S lowers it), the browser killed at once when that time runs out, each SVG's ids prefixed with its render id, an SVG refused (its fence kept as code with a line) for a script, for markup not in the form the browser writes, for an id another diagram holds, and, read in its tags and styles with entities and CSS escapes decoded and never in its text, for an on…= handler, javascript:, foreignObject, an element SVG does not define (img, iframe, embed…), an href that is not #… or data:, any other attribute but xmlns and style whose value, or a ;-separated item of it, starts with a scheme other than data: or //, a url() or a quoted URL with a scheme or //, or @import.
 Misses: what Mermaid draws wrong; labels measured in this browser's fonts; markup the refusal list does not name (checked, not sanitized); a bundler killed with SIGKILL, which leaves the browser.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/diagram-render.py
 """
@@ -46,6 +46,14 @@ QUOTED_URL = re.compile(r"""["']\s*(?:[a-z][a-z0-9+.-]*:|//)""", re.I)
 TAG = re.compile(r'<(/?)([A-Za-z][A-Za-z0-9:_.-]*)(?:[ \t\n\f\r]+[A-Za-z_:][A-Za-z0-9:_.-]*(?:="[^"<>]*")?)*[ \t\n\f\r]*/?>')
 STYLE_ATTR = re.compile(r'[ \t\n\f\r]style="([^"]*)"', re.I)
 CSS_ESCAPE = re.compile(r"\\(?:([0-9a-fA-F]{1,6})[ \t\n\r\f]?|(\r\n|[\n\r\f])|(.))", re.S)
+ATTR = re.compile(r'[ \t\n\f\r]([A-Za-z_:][A-Za-z0-9:_.-]*)="([^"]*)"')
+ADDRESS = re.compile(r"[\x00-\x20]*(?!data:)(?:[a-z][a-z0-9+.-]*:|[/\\]{2})", re.I)  # a URL parser skips C0 controls and spaces before a scheme
+SVG_ELEMENTS = frozenset((
+    "a animate animatemotion animatetransform circle clippath defs desc ellipse feblend fecolormatrix fecomponenttransfer fecomposite "
+    "feconvolvematrix fediffuselighting fedisplacementmap fedistantlight fedropshadow feflood fefunca fefuncb fefuncg fefuncr fegaussianblur "
+    "feimage femerge femergenode femorphology feoffset fepointlight fespecularlighting fespotlight fetile feturbulence filter g image line "
+    "lineargradient marker mask metadata mpath path pattern polygon polyline radialgradient rect set stop style svg switch symbol text "
+    "textpath title tspan use view").split())
 
 
 def render_seconds():
@@ -143,7 +151,7 @@ def render(sources, variants, seconds, cut=None):
             if ch is not None and time.monotonic() < ch.deadline - 0.05:
                 why = "not rendered (the browser failed: %s)" % _one_line(exc)
             else:
-                why = cut or "the page's %g s render cap ran out" % seconds
+                why = cut or "the page's %g s render cap ran out" % render_seconds()
         except (OSError, EOFError, RuntimeError, ValueError) as exc:
             why = "not rendered (the browser failed: %s)" % _one_line(exc.strerror if isinstance(exc, OSError) and exc.strerror else exc)
         if why:
@@ -230,7 +238,8 @@ def _decoded(text):
             n = int(m.group(1), 16)
             return chr(n) if 0 < n <= 0x10FFFF and not 0xD800 <= n <= 0xDFFF else chr(0xFFFD)
         return "" if m.group(2) else m.group(3)
-    return "\n".join((text, CSS_ESCAPE.sub(char, text), CSS_ESCAPE.sub(char, html.unescape(text))))
+    newlines = lambda s: re.sub(r"\r\n?|\f", "\n", s)  # CSS reads CRLF, CR and FF as one LF before its escapes
+    return "\n".join((text, CSS_ESCAPE.sub(char, newlines(text)), CSS_ESCAPE.sub(char, newlines(html.unescape(text)))))
 
 
 def refused(svg):
@@ -249,10 +258,19 @@ def refused(svg):
         return "its SVG holds javascript:"
     if "foreignobject" in low or "foreignobject" in css_low:
         return "its SVG holds foreignObject"
+    for name in re.findall(r"</?([A-Za-z][\w:.-]*)", tags):
+        if name.lower() not in SVG_ELEMENTS:
+            return "its SVG holds <%s>, not an SVG element" % name[:40]
     for m in HREF.finditer(tags):
         value = next(g for g in m.groups() if g is not None)
         if not value.lower().startswith(("#", "data:")):
             return "its SVG holds an href to " + value[:80]
+    for name, value in ATTR.findall(tags):
+        if name.lower() in ("xmlns", "style") or name.lower().startswith("xmlns:"):
+            continue
+        for item in re.sub(r"[\t\n\r]", "", html.unescape(value)).split(";"):
+            if ADDRESS.match(item):
+                return "its SVG holds %s= naming %s" % (name, item.strip()[:80])
     if URL_SCHEME.search(seen) or URL_SCHEME.search(css):
         return "its SVG holds url() with a scheme or //"
     if "@import" in low or "@import" in css_low:

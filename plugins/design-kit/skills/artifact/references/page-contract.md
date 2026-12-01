@@ -66,8 +66,9 @@ page as a component.
 
 1. One h1, a summary under it, landmarks.
 2. Every number with its unit, and an as-of date with its source.
-3. Every chart and diagram an inline SVG with text labels; a chart and a hand-built diagram in a
-   `<figure>` with a `<figcaption>`; a rendered Mermaid figure with no caption, its source kept in
-   `<details>` and the sentence before the fence saying what it shows; every chart with its table.
+3. Every chart and diagram an inline SVG with text labels and a caption: a chart and a hand-built
+   diagram in a `<figure>` with a `<figcaption>`; a rendered Mermaid figure has none and counts as
+   captioned by its source kept in `<details>` and the sentence before the fence saying what it
+   shows; every chart with its table.
 4. No remote asset the reply does not name.
 5. Read the page once in dark and once printed; `dk.sh check` renders light and dark.

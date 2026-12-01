@@ -785,14 +785,15 @@ HTML) becomes inline SVG when the page is bundled, rendered in design-kit's own 
 the vendored mermaid.js 12.4.0 (`vendor/mermaid/`, MIT, pinned by its SHA-256), in a sealed tab on
 `about:blank` that reaches no network, this machine's own services included, and downloads nothing,
 with a throwaway profile; the page ships no Mermaid. A Markdown page gets a light and a dark SVG
-coloured from the shell's tokens; an HTML page one SVG in Mermaid's default theme. A fence stays
-code, with a diagram: line that says why, when no browser is found or it fails, Mermaid cannot
-parse it, its SVG holds a script, a handler, `foreignObject` or a reference to another host, it is
-past the 20th on the page, the page's 60 s of rendering run out, or the edit hook's 28 s deadline
-would cut it (the next `dk bundle` renders it). Labels are measured in the building browser's
-fonts. Charts ship as rules, not a library: the artifact skill's `references/page-contract.md` has
-the session draw them as inline SVG with a data table, a departure from shipping a chart library,
-open to veto.
+coloured from the shell's tokens; an HTML page, and a raw `<pre class="mermaid">` line in a
+Markdown page, one SVG in Mermaid's default theme with no dark copy. A fence stays code, with a
+diagram: line that says why, when no browser is found or it fails, Mermaid cannot parse it, its SVG
+holds a script, a handler, `foreignObject`, an element SVG does not define or a reference to
+another host, or markup this check does not read, it is past the 20th on the page, the page's 60 s
+of rendering run out, or the edit hook's 28 s deadline would cut it (the next `dk bundle` renders
+it). Labels are measured in the building browser's fonts. Charts ship as rules, not a library: the
+artifact skill's `references/page-contract.md` has the session draw them as inline SVG with a data
+table, a departure from shipping a chart library, open to veto.
 
 **The update loop.** A Write, Edit or MultiEdit of a file under
 `.cc-artifacts/design-kit/artifacts/.src/<slug>/` rebuilds `artifacts/<slug>.html` at once,

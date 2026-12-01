@@ -33,8 +33,10 @@ graders:
          before the step-by-step detail.
       2. **One h1 and landmarks.** Exactly one <h1>, and the content inside <main>.
       3. **The diagram as inline SVG with text labels.** An <svg> element in the page draws the
-         flow, its labels are <text> elements (not paths, not an image), it sits in a <figure>
-         with a <figcaption>, and one view shows no more than about 12 nodes.
+         flow, its labels are <text> elements (not paths, not an image), it is captioned, and one
+         view shows no more than about 12 nodes. Captioned means it sits in a <figure> with a
+         <figcaption>, or it is a rendered Mermaid figure (<figure class="diagram"> whose <details>
+         holds the diagram's Mermaid source) with a sentence right before it saying what it shows.
       4. **No raster and no Mermaid left alone.** No <img>, <canvas> or CSS background carries
          the diagram. A mermaid fence or <pre class="mermaid"> passes only when the same page
          also holds the diagram as SVG; Mermaid code as the diagram's only form FAILS.

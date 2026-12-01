@@ -22,8 +22,9 @@ Which diagram answers which question, how to draw one as SVG, and how a Mermaid 
 - A `viewBox` and no fixed width, so it scales; `role="img"` and a `<title>`.
 - Colours from the shell's tokens (`var(--ink)`, `var(--line)`, `var(--accent)`), so the dark scheme holds.
 - No more than ~12 nodes in one view: split a bigger diagram into views.
-- A hand-built SVG in a `<figure>` with a `<figcaption>` that says what the reader should see; a
-  rendered Mermaid figure has none (next section).
+- Every diagram has a caption: a hand-built SVG in a `<figure>` with a `<figcaption>` that says what
+  the reader should see; a rendered Mermaid figure has no `<figcaption>` and counts as captioned by
+  its source in `<details>` and the sentence before the fence (next section).
 
 ## Mermaid fences
 
@@ -31,17 +32,19 @@ In a `.md` page a fence tagged `mermaid`, and in an HTML page a `<pre class="mer
 inline SVG at `dk.sh bundle` and at each edit the hook rebuilds: design-kit renders it in its own
 headless browser from its vendored mermaid.js, with no network, and ships no Mermaid in the page. A
 `.md` page gets a light and a dark SVG coloured from the shell's tokens, swapped by
-`prefers-color-scheme`; an HTML page gets one SVG in Mermaid's default theme. `flowchart`,
-`sequenceDiagram`, `stateDiagram-v2`, `classDiagram` and `timeline` render. The figure keeps the
-fence's source in a `<details>` under the SVG and has no caption: write the sentence that says what
-it shows right before the fence.
+`prefers-color-scheme`; an HTML page gets one SVG in Mermaid's default theme on a transparent
+background, with no dark copy, and so does a raw `<pre class="mermaid">` line in a `.md` page.
+`flowchart`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram` and `timeline` render. The figure
+keeps the fence's source in a `<details>` under the SVG and has no caption: write the sentence that
+says what it shows right before the fence.
 
 A fence stays code, and `dk.sh bundle` prints a `diagram:` line saying why, when no browser is found
-or it fails, Mermaid cannot parse it, its SVG holds a script, a handler, `foreignObject` or a
-reference to another host, it is past the 20th on the page, the page's 60 s of rendering ran out,
-or the edit hook's deadline came first (the next `dk.sh bundle` renders it). Never leave a fence as
-the only form of a diagram: when it stays code, draw the SVG by hand. Labels are measured in this
-machine's browser fonts, and a viewer whose font is wider may see one run past its shape: keep
+or it fails, Mermaid cannot parse it, its SVG holds a script, a handler, `foreignObject`, an
+element SVG does not define or a reference to another host, or markup this check does not read (not
+written as the browser writes it), it is past the 20th on the page, the page's 60 s of rendering
+ran out, or the edit hook's deadline came first (the next `dk.sh bundle` renders it). Never leave a
+fence as the only form of a diagram: when it stays code, draw the SVG by hand. Labels are measured in
+this machine's browser fonts, and a viewer whose font is wider may see one run past its shape: keep
 labels short.
 
 ## The hand-built SVG fallback
