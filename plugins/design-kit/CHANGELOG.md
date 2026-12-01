@@ -2,6 +2,16 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.24.0 — 2026-12-01
+
+- **Component pages.** A `.tsx`, `.jsx`, `.ts`, `.js` or `.mjs` file, or a folder whose entry is `index.tsx` or `index.jsx`, is compiled at `dk bundle` and at each edit under `.src/` by the project's own esbuild (`DESIGN_KIT_ESBUILD`, `node_modules/.bin`, PATH; never installed), as argv in its own process group, killed at 60 s, outside the slug's lock; with none, or when it fails, the bundle exits 2 and writes nothing. It inlines files under the project root alone; an import from a URL fails it. `.mdx` is refused.
+- **Diagrams.** A Mermaid fence becomes inline SVG at write time in design-kit's own headless Chrome from the vendored mermaid.js 12.4.0, light and dark for a Markdown page; a fence it cannot render stays code with a `diagram:` line. The page ships no Mermaid.
+- **Markdown.** Nested and task lists, reference links and images, setext headings, autolinks, aligned tables, footnotes and a front matter title.
+- **The page contract.** The artifact skill's `references/page-contract.md` and `references/diagrams.md` say how a page is made; two eval cases (`evals/diagram-page`, `evals/chart-report`) ship unrun, to measure them against no plugin when the owner runs them.
+- **Departures, open to veto.** Charts ship as inline-SVG rules, not a chart library. An HTML page's module scripts are reported (`unresolved-import:`), never compiled: only a script entry is. The Markdown converter stays the standard-library one, extended, not a vendored library.
+- **Upgrading.** A `.js` or `.ts` file bundled as a page before 0.24.0 shipped as raw text; it is now compiled, or refused with exit 2 when the project has no esbuild. A rollback to 0.23.0 ships a `.tsx` as raw text again and leaves every fence as code.
+- **Standing.** Gates: the compile, its boundary and the module-script report (`artifact-bundle.test.sh`, `check.test.sh` with a real esbuild), the render and its refusals (`artifact-bundle.test.sh`), the vendored file's pin (`check.test.sh`), the edit hook (`auto-bundle.test.sh`), `dk bundle`'s lines (`dk.test.sh`), that the eval cases load (`scripts/eval-cases.sh`). Agent-graded: the page contract and the diagram rules.
+
 ## 0.23.0 — 2026-12-01
 
 - **A page keeps what it saves.** A page's `localStorage`, on this machine's viewer, is kept by the preview server in `.state/`, one file a page (`POST /_state`, a batch of writes applied once while its cid is among the page's last 20, 256 KB a page and 16 MiB in all): another browser, a cleared one and a restart read the same items. A tab sends one batch at a time, keeps unsent writes in its browser while the server is away under a "Not saved" strip, and a closed tab's unsent writes are sent by the next tab that opens the page. `dk state PAGE` prints a page's state, `dk state --all` lists them, `dk state PAGE --clear` empties one.

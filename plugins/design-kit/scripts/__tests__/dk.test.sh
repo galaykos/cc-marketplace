@@ -1916,6 +1916,16 @@ echo "ok: the artifact skill and patterns.md point to the page contract and the 
 states "that this machine's viewer keeps a page's localStorage on the server" "on this machine.s viewer the preview server keeps it, in \.state/"
 states "that nothing runs until you press Allow" "nothing runs until you press allow on the strip that shows it"
 states "that an allowed command runs as you" "an allowed command runs as you, with no shell, in the project folder"
+states "that design-kit never installs esbuild" 'design-kit never installs or downloads one'
+states "that an HTML page's module scripts are reported, not compiled" 'is never compiled: it is inlined as before, and each import it holds is printed as unresolved-import:'
+states "that a fence it cannot render stays code with its line" 'a fence stays code, with a diagram: line that says why'
+states "that a project's own esbuild runs from the edit hook" "so a project.s own node_modules/\.bin/esbuild runs as you"
+states "the module-script departure" 'a departure from compiling module scripts, open to veto'
+states "the chart departure" 'a departure from shipping a chart library, open to veto'
+entry="$(awk '/^## 0\.24\.0 /{on=1; next} /^## /{on=0} on' "$here/../CHANGELOG.md" | tr -s '*`[:space:]' ' ' | tr '[:upper:]' '[:lower:]')"
+for p in "charts ship as inline-svg rules, not a chart library" "never compiled: only a script entry is" "the markdown converter stays the standard-library one" "a rollback to 0.23.0 ships a .tsx as raw text again"; do
+  grep -qF -- "$p" <<<"$entry" || { echo "FAIL: the CHANGELOG's 0.24.0 entry says: $p"; exit 1; }
+done; echo "ok: the CHANGELOG's 0.24.0 entry names the departures of charts, module scripts and the converter, and the rollback"
 entry="$(awk '/^## 0\.23\.0 /{on=1; next} /^## /{on=0} on' "$here/../CHANGELOG.md" | tr -s '*`[:space:]' ' ' | tr '[:upper:]' '[:lower:]')"
 for p in "a rollback to 0.22.0 shows every page with empty saved state" "keys the server already holds keep the server's"; do
   grep -qF -- "$p" <<<"$entry" || { echo "FAIL: the CHANGELOG's 0.23.0 entry says: $p"; exit 1; }

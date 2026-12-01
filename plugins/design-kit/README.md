@@ -746,16 +746,45 @@ reads. Determinism, `--check` and the stamps are **gate** (harness-driven).
 
 ### `/design-kit:artifact` — one self-contained page, versioned, shared on a question
 
-`/design-kit:artifact [file.html | file.md | dir | brief] [--name slug] [--zip]` — every
-stylesheet, script, image and font inlined by `scripts/artifact-bundle.py` — written to
+`/design-kit:artifact [file.html | file.md | file.tsx | dir | brief] [--name slug] [--zip]` —
+every stylesheet, script, image and font inlined by `scripts/artifact-bundle.py` — written to
 `.cc-artifacts/design-kit/artifacts/<slug>.html`, versioned (`.versions/<slug>/vN.html` +
 `<slug>.versions.json`), and served on the plugin's preview URL with live reload. Without `--name`
 the artifact takes the file's name, an `index.html` or `index.htm` its folder's; a slug that
 already holds versions of another source is written all the same, with a warning that names
-`--name`. A `.md` source renders through the page shell (ATX headings, one-level lists, pipe
-tables, fenced code, links; no nested lists, footnotes or reference links). A brief means the
-model writes the page from one of five patterns (walkthrough, compare, dashboard, checklist,
-bring-back) with data from this session.
+`--name`. A `.md` source renders through the page shell (ATX and setext headings, nested and task
+lists, aligned pipe tables, fenced code, inline and reference links, autolinks, footnotes, a front
+matter title), and its Mermaid fences become inline SVG (Diagrams, below). A brief means the model
+writes the page from one of five patterns (walkthrough, compare, dashboard, checklist, bring-back)
+with data from this session.
+
+**Component pages.** A `.tsx`, `.jsx`, `.ts`, `.js` or `.mjs` file, or a folder whose entry is
+`index.tsx` or `index.jsx`, is compiled when it is bundled, by the project's own esbuild: the
+variable `DESIGN_KIT_ESBUILD`, else `node_modules/.bin/esbuild` from the file's folder up to the
+project root, else `esbuild` on PATH. design-kit never installs or downloads one: with none the
+bundle stops (exit 2) and says to write the page as HTML or run `npm i -D esbuild`. esbuild runs as
+argv with no shell, in the project root, in its own process group, killed at 60 s, before the
+slug's lock is taken. The component mounts itself into `#root`, and a first line `// title: …`
+names the page. It may inline files under the project root alone: an import from outside it (a
+package linked with npm link or from a global store included) or from a URL fails the bundle, and
+the `.json` and `.txt` files it imports ship in the page. The edit hook runs that esbuild on an
+edit under `.src/` with no Bash prompt, so a project's own `node_modules/.bin/esbuild` runs as
+you. An HTML page's `<script type="module">` is never compiled: it is inlined as before, and each
+import it holds is printed as `unresolved-import:`, a departure from compiling module scripts, open
+to veto. CI has no esbuild: a stub proves the compile there.
+
+**Diagrams.** A Mermaid fence (a fence tagged `mermaid` in Markdown, a `<pre class="mermaid">` in
+HTML) becomes inline SVG when the page is bundled, rendered in design-kit's own headless Chrome from
+the vendored mermaid.js 12.4.0 (`vendor/mermaid/`, MIT, pinned by its SHA-256), with no network and
+a throwaway profile; the page ships no Mermaid. A Markdown page gets a light and a dark SVG
+coloured from the shell's tokens; an HTML page one SVG in Mermaid's default theme. A fence stays
+code, with a diagram: line that says why, when no browser is found or it fails, Mermaid cannot
+parse it, its SVG holds a script, a handler, `foreignObject` or a reference to another host, it is
+past the 20th on the page, the page's 60 s of rendering run out, or the edit hook's 28 s deadline
+would cut it (the next `dk bundle` renders it). Labels are measured in the building browser's
+fonts. Charts ship as rules, not a library: the artifact skill's `references/page-contract.md` has
+the session draw them as inline SVG with a data table, a departure from shipping a chart library,
+open to veto.
 
 **The update loop.** A Write, Edit or MultiEdit of a file under
 `.cc-artifacts/design-kit/artifacts/.src/<slug>/` rebuilds `artifacts/<slug>.html` at once,
@@ -789,8 +818,12 @@ What has teeth: the bundler's inlining, UTF-8 refusal, stamp, version ledger, ne
 unresolved-link reports, the publisher's worktree isolation and stale-publish refusal
 (`scripts/__tests__/artifact-*.test.sh`), the edit rebuild and the end-of-turn cut
 (`auto-bundle.test.sh`), the Versions panel and restore (`serve.test.sh`, `viewer.test.sh`,
-`dk.test.sh`), and the restore notice (`restore-notice.test.sh`) are **gates**. Page quality, and
-what a session does with the notice, are **agent-graded**. Notes on the
+`dk.test.sh`), and the restore notice (`restore-notice.test.sh`), the compile, its boundary and the
+module-script report (`artifact-bundle.test.sh`, and `check.test.sh` where a real esbuild is found),
+the Mermaid render and its refusals (`artifact-bundle.test.sh`), the vendored mermaid.js's pin
+(`check.test.sh`) and the edit hook's compile and render (`auto-bundle.test.sh`) are **gates**. Page
+quality, and what a session does with the notice, are **agent-graded**. So are the page contract and
+the diagram rules; the eval cases in Measured measure them when they are run. Notes on the
 served page: see "Notes on any page". A shared copy has no viewer, no sandbox and no policy: see
 "What a page can and cannot do". Not here: runtime asset loads (a page that fetches assets from
 JavaScript keeps those references unreported), `srcset` rewriting. A page's saved state and live
@@ -1030,7 +1063,10 @@ deleting a note or a reply, word of a note outside the session (desktop, mail, s
 export beyond `/design-kit:motion`'s read-only REST calls, image generation, a component registry,
 live sync of a page's saved state between open tabs, live data for a LAN viewer or a published or
 zipped page, a command run on a timer of the server's or with no viewer asking, connectors or
-credentials for a command, and any hosted publishing beyond a git pages branch you push yourself.
+credentials for a command, a chart library, a syntax highlighter, MDX, Vue or Svelte single-file
+components, CSS preprocessors, TypeScript type checking, compiling an HTML page's module scripts, an
+esbuild or a Mermaid CLI installed for you, and any hosted publishing beyond a git pages branch you
+push yourself.
 
 No Figma bridge does not mean no route out: the design system's `tokens.json` is DTCG-shaped,
 and the paragraph under `/design-kit:system` names the value forms a Tokens Studio or
