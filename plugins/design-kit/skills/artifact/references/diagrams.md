@@ -35,7 +35,7 @@ headless browser from its vendored mermaid.js, with no network, and ships no Mer
 `prefers-color-scheme`; an HTML page gets one SVG in Mermaid's default theme on a transparent
 background, with no dark copy, and so does a raw `<pre class="mermaid">` line in a `.md` page.
 `flowchart`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram` and `timeline` render. The figure
-keeps the fence's source in a `<details>` under the SVG and has no caption: write the sentence that
+keeps the fence's source in a `<details>` under the SVG and has no `<figcaption>`: write the sentence that
 says what it shows right before the fence.
 
 A fence stays code, and `dk.sh bundle` prints a `diagram:` line saying why, when no browser is found
