@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; the converter's nested and task lists, reference links and images, setext headings, autolinks, aligned tables, footnotes and front matter render escaped, with the title from front matter, an ATX h1, a setext h1 or the slug; a stray # or | line is a paragraph, not a hang; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a bundle started while a restore has .src/<slug>/ moved aside, or whose slug changes under the lock, waits on that slug's lock and reads its source then; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files, a linked one too, never read through; an index page is named after its folder, and a slug whose ledger names another source warns; a bundle equal to the newest but for its stamps adds none and puts back a missing or stale artifact and ledger entry; a bundle from artifacts/.src/<slug>/ keeps that folder as vN.src/ within DESIGN_KIT_SRC_CAP, links as links, none from elsewhere, a size walk that fails a copy warning; a folder's entry is index.html, else index.tsx, else index.jsx, else its only .html or .md, else its only .tsx, .jsx, .ts or .js; a script entry compiled by a stub esbuild (argv, cwd, lookup order, failures, a lowered timeout, SIGTERM, .mdx); a compile holds no lock: a restore meanwhile is not busy, and a source that moved twice is refused.
+# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; the converter's nested and task lists, reference links and images, setext headings, autolinks, aligned tables, footnotes and front matter render escaped, with the title from front matter, an ATX h1, a setext h1 or the slug; a stray # or | line is a paragraph, not a hang; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a bundle started while a restore has .src/<slug>/ moved aside, or whose slug changes under the lock, waits on that slug's lock and reads its source then; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files, a linked one too, never read through; an index page is named after its folder, and a slug whose ledger names another source warns; a bundle equal to the newest but for its stamps adds none and puts back a missing or stale artifact and ledger entry; a bundle from artifacts/.src/<slug>/ keeps that folder as vN.src/ within DESIGN_KIT_SRC_CAP, links as links, none from elsewhere, a size walk that fails a copy warning; a folder's entry is index.html, else index.tsx, else index.jsx, else its only .html or .md, else its only .tsx, .jsx, .ts or .js; a script entry compiled by a stub esbuild (argv, cwd, lookup order, failures, a lowered timeout, SIGTERM, .mdx), refused for an input outside its boundary, a URL import or no metafile; an HTML page's module scripts inlined as they are, each import reported, esbuild never run; a compile holds no lock: a restore meanwhile is not busy, and a source that moved twice is refused.
 # NOT PROVEN here: that dk bundle prints the report (dk.test.sh); a real esbuild (check.test.sh, when one is found).
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -489,8 +489,13 @@ with open(outfile, "w") as fh:
 if mode == "css":
     with open(os.path.splitext(outfile)[0] + ".css", "w") as fh:
         fh.write("main{color:#123}")
-with open(metafile, "w") as fh:
-    json.dump({"inputs": {os.path.relpath(entry): {"bytes": 1, "imports": []}}, "outputs": {os.path.relpath(outfile): {"imports": []}}}, fh)
+inputs = {os.path.relpath(entry): {"bytes": 1, "imports": []}}
+if os.environ.get("STUB_INPUT"):
+    inputs[os.environ["STUB_INPUT"]] = {"bytes": 1, "imports": []}
+external = [{"path": os.environ["STUB_EXTERNAL"], "kind": "import-statement", "external": True}] if os.environ.get("STUB_EXTERNAL") else []
+if mode != "nometa":
+    with open(metafile, "w") as fh:
+        json.dump({"inputs": inputs, "outputs": {os.path.relpath(outfile): {"imports": external}}}, fh)
 PY
 chmod +x "$tmp/stub/esbuild"
 no_esb="artifact-bundle: no esbuild in this project: write the page as HTML, or add esbuild to the project (npm i -D esbuild)"
@@ -526,7 +531,7 @@ work = os.path.dirname(argv[7].split("=", 1)[1])
 assert os.path.dirname(work) == os.path.abspath(tmpd) and os.path.basename(work).startswith("dk-tool-"), argv
 loaders = ["--loader:.%s=dataurl" % e for e in ("png", "jpg", "jpeg", "gif", "webp", "svg", "woff", "woff2")]
 assert argv == [stub, entry, "--bundle", "--format=iife", "--platform=browser", "--target=es2020", "--log-level=error",
-                "--outfile=" + work + "/out.js", "--metafile=" + work + "/meta.json"] + loaders, argv
+                "--outfile=" + work + "/out.js", "--metafile=" + work + "/meta.json"] + loaders + ["--external:http://*", "--external:https://*", "--external://*"], argv
 assert rows[0]["cwd"] == os.path.realpath(project), rows[0]
 assert not os.path.isdir("/proc/self/fd") or rows[0]["stdin"] == "/dev/null", rows[0]
 PY
@@ -684,5 +689,69 @@ set +e; err="$(lkb STUB_TOUCH=1 2>&1 >/dev/null)"; rc=$?; set -e
   && [ "$(wc -l < "$lk/stub.log" | tr -d ' ')" = 2 ] && [ "$(kept)" = "$before" ] \
   || { echo "FAIL: a source that moves during both compiles should exit 2 after two compiles and write nothing (rc=$rc, $(wc -l < "$lk/stub.log") runs): $err"; exit 1; }
 echo "ok: a source that moves during both compiles exits 2 and writes nothing"
+
+# a compiled entry reads under its boundary alone, the project root or, outside a project, its own folder: the stub names one more input or a URL import
+bd="$tmp/bd/proj"; mkdir -p "$bd/src" "$bd/node_modules/inside" "$tmp/bd/store" "$tmp/bd-free/sub" "$tmp/bd-else"; git -C "$bd" init -q
+for f in "$bd/src/app.tsx" "$bd/node_modules/inside/index.js" "$tmp/bd/outside.js" "$tmp/bd/store/index.js" "$tmp/bd-free/sub/app.tsx" "$tmp/bd-free/other.js"; do printf 'export {};\n' > "$f"; done
+ln -s "$tmp/bd/store" "$bd/node_modules/linked"
+refused() { # refused <cwd> <line> [NAME=value ...] -- <bundler args>: from <cwd> the stub esbuild's bundle exits 2, its stderr exactly "artifact-bundle: <line>", no temp folder left
+  local from="$1" want="$2"; shift 2
+  set +e; err="$(cd "$from" && eb DESIGN_KIT_ESBUILD="$tmp/stub/esbuild" GIT_CEILING_DIRECTORIES="$rt" "$@" 2>&1 >/dev/null)"; rc=$?; set -e
+  [ "$rc" = 2 ] && [ "$err" = "artifact-bundle: $want" ] && [ -z "$(ls -A "$tmp/tmpd")" ] || { echo "FAIL: want exit 2 and \"$want\", got rc=$rc: $err"; exit 1; }
+}
+outside="an import reads outside the project:"
+refused "$tmp" "$outside $rt/bd/outside.js; nothing was written" STUB_INPUT=../outside.js -- "$bd/src/app.tsx" --out-dir "$bd/out"
+refused "$tmp" "$outside $rt/bd/store/index.js; nothing was written" STUB_INPUT=node_modules/linked/index.js -- "$bd/src/app.tsx" --out-dir "$bd/out"
+refused "$tmp" "$outside ns:virtual; nothing was written" STUB_INPUT=ns:virtual -- "$bd/src/app.tsx" --out-dir "$bd/out"
+refused "$tmp" "esbuild wrote no metafile; nothing was written" STUB=nometa -- "$bd/src/app.tsx" --out-dir "$bd/out"
+refused "$tmp/bd-else" "$outside $rt/bd-free/other.js; nothing was written" STUB_INPUT=../bd-free/other.js -- "$tmp/bd-free/sub/app.tsx" --out-dir "$tmp/bd-free/out"
+[ ! -e "$bd/out" ] && [ ! -e "$tmp/bd-free/out" ] || { echo "FAIL: a refused compile wrote into its out folder"; exit 1; }
+eb DESIGN_KIT_ESBUILD="$tmp/stub/esbuild" STUB_INPUT=node_modules/inside/index.js -- "$bd/src/app.tsx" --out-dir "$bd/in" >/dev/null \
+  || { echo "FAIL: an entry in a project's subfolder should inline a file elsewhere under the project root"; exit 1; }
+(cd "$tmp/bd-else" && eb DESIGN_KIT_ESBUILD="$tmp/stub/esbuild" GIT_CEILING_DIRECTORIES="$rt" -- "$tmp/bd-free/sub/app.tsx" --out-dir "$tmp/bd-free/out" >/dev/null) \
+  && grep -q 'compiled:"app.tsx"' "$tmp/bd-free/out/app.html" || { echo "FAIL: an entry outside a project whose inputs stay in its own folder should bundle"; exit 1; }
+echo "ok: a compiled entry inlines files under the project root alone, or its own folder outside a project; a file outside, a linked package included, exits 2 naming it"
+
+url="imports from a URL cannot be bundled; add the package to the project or write the page as HTML:"
+refused "$tmp" "$url https://esm.sh/x" STUB_EXTERNAL=https://esm.sh/x -- "$bd/src/app.tsx" --out-dir "$bd/out"
+refused "$tmp" "$url https://esm.sh/y\\u202e" STUB_EXTERNAL="$("$py" -I -c 'print("https://esm.sh/y\u202e", end="")')" -- "$bd/src/app.tsx" --out-dir "$bd/out"
+[ ! -e "$bd/out" ] || { echo "FAIL: a URL import wrote into its out folder"; exit 1; }
+echo "ok: a compiled entry's import from a URL exits 2 naming it"
+
+# an HTML page's module scripts are inlined as they are and their imports reported; esbuild never runs for them
+mkdir -p "$tmp/mod"
+cat > "$tmp/mod/page.html" <<'EOF'
+<!doctype html><html><head><title>Modules</title></head><body>
+<script type="module">import { a } from "./x.js"; import "lit"; const m = await import('./lazy.js');</script>
+<script type="module" src="mod.js"></script>
+<script type="module">console.log("plain")</script>
+<script>import("not-a-module")</script>
+</body></html>
+EOF
+printf 'export { b } from "./b.js";\n' > "$tmp/mod/mod.js"
+mb() { # mb <name> [NAME=value ...]: bundles the page with PATH only $tmp/path into $tmp/mod/out, text to <name>.txt, --json to <name>.json
+  local name="$1"; shift
+  eb PATH="$tmp/path" "$@" -- "$tmp/mod/page.html" --out-dir "$tmp/mod/out" > "$tmp/mod/$name.txt" \
+    && eb PATH="$tmp/path" "$@" -- "$tmp/mod/page.html" --out-dir "$tmp/mod/out" --json > "$tmp/mod/$name.json"
+}
+mb plain && mb stub DESIGN_KIT_ESBUILD="$tmp/stub/esbuild" STUB_LOG="$tmp/mod/stub.log" || { echo "FAIL: an HTML page with module scripts should bundle with no esbuild and with one"; exit 1; }
+"$py" -I - "$tmp/mod" <<'PY' || { echo "FAIL: an HTML page's module scripts should be inlined as before and every import they hold reported, with esbuild or without, which never runs"; exit 1; }
+import json, os, sys
+mod = sys.argv[1]
+want = ["./b.js", "./lazy.js", "./x.js", "lit"]
+for name in ("plain", "stub"):
+    text = open(os.path.join(mod, name + ".txt"), encoding="utf-8").read().splitlines()
+    assert [l for l in text if l.startswith("unresolved-import:")] == ["unresolved-import: " + s for s in want], (name, text)
+    assert json.load(open(os.path.join(mod, name + ".json")))["imports"] == want, name
+stub = json.load(open(os.path.join(mod, "stub.json")))
+assert stub["unchanged"] is True and stub["version"] == 1, stub
+assert not os.path.exists(os.path.join(mod, "stub.log"))
+page = open(os.path.join(mod, "out", "page.html"), encoding="utf-8").read()
+for kept in ("<script type=\"module\">import { a } from \"./x.js\"; import \"lit\"; const m = await import('./lazy.js');</script>",
+             '<script type="module" data-inlined="mod.js">\nexport { b } from "./b.js";\n\n</script>',
+             '<script type="module">console.log("plain")</script>', '<script>import("not-a-module")</script>'):
+    assert kept in page, (kept, page)
+PY
+echo "ok: an HTML page's module scripts are inlined as before and each import they hold is printed as unresolved-import:, with esbuild or without, which never runs for them"
 
 echo "PASS artifact-bundle.test.sh"

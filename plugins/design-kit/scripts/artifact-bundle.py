@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """artifact-bundle.py — make ONE self-contained HTML artifact, versioned.
 
-Usage: artifact-bundle.py <page.html | page.md | entry.tsx|.jsx|.ts|.js|.mjs | dir> [--name slug] [--out-dir .cc-artifacts/design-kit/artifacts] [--shell page-shell.html] [--zip] [--json] [--live [--session ID]]. --live (the edit hook's call) rewrites <slug>.html stamped v<M>+ and marks the slug changed, adding no version. A folder's page is its index.html, else index.tsx, else index.jsx, else its only .html or .md, else (with neither) its only .tsx, .jsx, .ts or .js. A bundle equal to the newest version but for its stamps adds none and says unchanged (--json: "unchanged": true); one from artifacts/.src/<slug>/ keeps that folder beside its version. Inlines every local stylesheet, script, image, media and CSS url() target as text or a data URI; reports http(s) refs as `network:` and relative links as `unresolved-link:`; refuses non-UTF-8 input; compiles a script entry with the project's own esbuild (DESIGN_KIT_ESBUILD, node_modules/.bin from the entry's folder up to the project root, PATH; never installed), as argv in its own process group killed at 60 s, before the slug's lock, into one inline script after #root; no esbuild, a failure, a timeout or no output exits 2 with esbuild's first 20 lines escaped, writing nothing; a compile runs outside the slug's lock, which is taken only to number and write: when the input's inode, size or mtime, or the slug's newest version, moved meanwhile it compiles once more, and when they moved again exits 2 writing nothing; refuses .mdx; stamps a design-kit-artifact meta; writes <slug>.html (an index.html, index.htm, index.tsx or index.jsx is named after its folder unless --name says otherwise), keeps every version under .versions/<slug>/ through versions.py, numbered under the slug's lock above the ledger and the files on disk (a linked or unreadable ledger is moved to .bad, never read through a link, and rebuilt); warns over 16 MiB, and when the slug's ledger names another source. A .md input goes through a small stdlib converter (ATX and setext headings, nested and task lists, reference links and images, autolinks, aligned pipe tables, footnotes, a front matter whose title: names the page; raw HTML passes through).
-Misses: assets a script loads at runtime (scripts never run, so they are not reported); srcset (reported, not rewritten); a local ref outside the input's tree is left as-is with a warning, never inlined; a tool killed with SIGKILL around the bundler, which outlives it; a file the entry imports that changes during the compile, which no comparison covers. A source whose path changed (a moved project) reads as another source: a warning, nothing refused. The input is found under the slug's lock, the lock taken again once when that finding names another slug; a slug that changes again fails, nothing written; a missing input leaves an empty .versions/<slug>.lock; a .src/<slug>/ folder bundled without --name whose page is not index.html, index.tsx or index.jsx takes its page's slug, so it does not wait on a restore of <slug>.
+Usage: artifact-bundle.py <page.html | page.md | entry.tsx|.jsx|.ts|.js|.mjs | dir> [--name slug] [--out-dir .cc-artifacts/design-kit/artifacts] [--shell page-shell.html] [--zip] [--json] [--live [--session ID]]. --live (the edit hook's call) rewrites <slug>.html stamped v<M>+ and marks the slug changed, adding no version. A folder's page is its index.html, else index.tsx, else index.jsx, else its only .html or .md, else (with neither) its only .tsx, .jsx, .ts or .js. A bundle equal to the newest version but for its stamps adds none and says unchanged (--json: "unchanged": true); one from artifacts/.src/<slug>/ keeps that folder beside its version. Inlines every local stylesheet, script, image, media and CSS url() target as text or a data URI; reports http(s) refs as `network:` and relative links as `unresolved-link:` and each import an HTML page's module script holds as `unresolved-import:` (the script inlined as it is, never compiled); refuses non-UTF-8 input; compiles a script entry with the project's own esbuild (DESIGN_KIT_ESBUILD, node_modules/.bin from the entry's folder up to the project root, PATH; never installed), as argv in its own process group killed at 60 s, before the slug's lock, into one inline script after #root; no esbuild, a failure, a timeout or no output exits 2 with esbuild's first 20 lines escaped, writing nothing; a compiled entry may inline files under the project root alone (its own folder when outside a project), read from esbuild's metafile, and an import from a URL exits 2; a compile runs outside the slug's lock, which is taken only to number and write: when the input's inode, size or mtime, or the slug's newest version, moved meanwhile it compiles once more, and when they moved again exits 2 writing nothing; refuses .mdx; stamps a design-kit-artifact meta; writes <slug>.html (an index.html, index.htm, index.tsx or index.jsx is named after its folder unless --name says otherwise), keeps every version under .versions/<slug>/ through versions.py, numbered under the slug's lock above the ledger and the files on disk (a linked or unreadable ledger is moved to .bad, never read through a link, and rebuilt); warns over 16 MiB, and when the slug's ledger names another source. A .md input goes through a small stdlib converter (ATX and setext headings, nested and task lists, reference links and images, autolinks, aligned pipe tables, footnotes, a front matter whose title: names the page; raw HTML passes through).
+Misses: assets a script loads at runtime (scripts never run, so they are not reported); srcset (reported, not rewritten); a local ref outside the input's tree is left as-is with a warning, never inlined; a tool killed with SIGKILL around the bundler, which outlives it; a file the entry imports that changes during the compile, which no comparison covers; a module script's specifier built at run time. A source whose path changed (a moved project) reads as another source: a warning, nothing refused. The input is found under the slug's lock, the lock taken again once when that finding names another slug; a slug that changes again fails, nothing written; a missing input leaves an empty .versions/<slug>.lock; a .src/<slug>/ folder bundled without --name whose page is not index.html, index.tsx or index.jsx takes its page's slug, so it does not wait on a restore of <slug>.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/artifact-bundle.py
 """
 import argparse
@@ -30,6 +30,9 @@ TOOL_S = 60  # one esbuild run; DESIGN_KIT_ESBUILD_S lowers it, never raises it 
 LOADERS = ["--loader:.%s=dataurl" % e for e in ("png", "jpg", "jpeg", "gif", "webp", "svg", "woff", "woff2")]
 NO_ESBUILD = "no esbuild in this project: write the page as HTML, or add esbuild to the project (npm i -D esbuild)"
 NO_MDX = "an .mdx page is not bundled: write it as .md, or as a .tsx component"
+URL_EXTERNALS = ["--external:http://*", "--external:https://*", "--external://*"]
+NAMESPACED = re.compile(r"^[A-Za-z]+:")
+MODULE_IMPORT = re.compile(r"""(?:\bimport\s*(?:[\w$*{}\s,]+?\s*\bfrom\s*)?|\bexport\s*[\w$*{}\s,]+?\s*\bfrom\s*|\bimport\s*\(\s*)(["'])([^"'\n]+)\1""")
 
 
 def _beside(name):
@@ -50,6 +53,7 @@ class Report:
         self.unresolved = []
         self.warnings = []
         self.compiled = None
+        self.imports = []
 
     def as_dict(self):
         return {
@@ -58,6 +62,7 @@ class Report:
             "unresolved_links": self.unresolved,
             "warnings": self.warnings,
             "compiled": self.compiled,
+            "imports": sorted(set(self.imports)),
         }
 
 
@@ -77,9 +82,9 @@ class Refused(Exception):
 
 def refuse(no):
     """Prints no.line, then each detail line indented and escaped as serve.py escapes page text, and exits 2."""
-    print(f"artifact-bundle: {no.line}", file=sys.stderr)
+    escape = _beside("serve").escape
+    print(f"artifact-bundle: {escape(no.line)}", file=sys.stderr)
     if no.detail:
-        escape = _beside("serve").escape
         for line in no.detail:
             print("  " + escape(line), file=sys.stderr)
     sys.exit(2)
@@ -173,7 +178,7 @@ def compile_entry(entry, root, report):
     with tool_dir() as work:
         out = os.path.join(work, "out.js")
         argv = [esbuild, entry, "--bundle", "--format=iife", "--platform=browser", "--target=es2020", "--log-level=error",
-                "--outfile=" + out, "--metafile=" + os.path.join(work, "meta.json")] + LOADERS
+                "--outfile=" + out, "--metafile=" + os.path.join(work, "meta.json")] + LOADERS + URL_EXTERNALS
         try:
             rc, timed_out, lines = run_tool(argv, root, seconds, work)
         except OSError as exc:
@@ -184,10 +189,35 @@ def compile_entry(entry, root, report):
             raise Refused("esbuild failed (exit %d); nothing was written" % rc, lines[:20])
         if not os.path.isfile(out):
             raise Refused("esbuild wrote no output; nothing was written", lines[:20])
+        check_metafile(os.path.join(work, "meta.json"), entry, root)
         css = os.path.join(work, "out.css")
         js, css = read_utf8(out), (read_utf8(css) if os.path.isfile(css) else "")
     report.compiled = esbuild
     return js, css
+
+
+def check_metafile(path, entry, root):
+    """Refused when esbuild's metafile is absent or not one, names an input outside the boundary (root when the entry's real path is under it, else the entry's own folder) or in another namespace, or an external import from a URL."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            meta = json.load(fh)
+    except (OSError, ValueError):
+        meta = None
+    inputs, outputs = (meta.get("inputs"), meta.get("outputs")) if isinstance(meta, dict) else (None, None)
+    if not (isinstance(inputs, dict) and inputs and isinstance(outputs, dict)):
+        raise Refused("esbuild wrote no metafile; nothing was written")
+    real = os.path.realpath(entry)
+    boundary = root if _under(real, root) else os.path.dirname(real)
+    for key in inputs:
+        named = NAMESPACED.match(key)
+        read = key if named else os.path.realpath(os.path.join(root, key))
+        if named or not _under(read, boundary):
+            raise Refused(f"an import reads outside the project: {read}; nothing was written")
+    for output in outputs.values():
+        for imp in output.get("imports") or []:
+            spec = str(imp.get("path", ""))
+            if imp.get("external") is True and spec.lower().startswith(("http:", "https:", "//")):
+                raise Refused(f"imports from a URL cannot be bundled; add the package to the project or write the page as HTML: {spec}")
 
 
 def entry_title(entry, slug):
@@ -440,6 +470,13 @@ def inline_html(doc, base_dir, report):
     return doc
 
 
+def module_imports(doc, report):
+    """Adds each specifier MODULE_IMPORT finds in a type="module" script of doc to report.imports, a comment's too; the script is never rewritten."""
+    for m in re.finditer(r"(<script\b[^>]*>)(.*?)</script>", doc, flags=re.I | re.S):
+        if (_attr(m.group(1), "type") or "").strip().lower() == "module":
+            report.imports.extend(spec for _, spec in MODULE_IMPORT.findall(m.group(2)))
+
+
 _ITEM = r"^(\s*)([-*]|\d+\.)\s+(.*)$"
 _AUTOLINK = ("<http://", "<https://", "<mailto:")
 _ALIGN = {(True, True): "center", (True, False): "left", (False, True): "right"}
@@ -686,6 +723,7 @@ def main(argv=None):
                         else:
                             doc = read_utf8(src)
                         doc = inline_html(doc, base_dir, report)
+                        module_imports(doc, report)
                     if a.live:
                         live = versions.live_rebuild(a.out_dir, slug, doc, a.session or None, report.warnings)
                     else:
@@ -736,6 +774,8 @@ def main(argv=None):
             print(f"network: {n}")
         for u in sorted(set(report.unresolved)):
             print(f"unresolved-link: {u}")
+        for spec in sorted(set(report.imports)):
+            print(f"unresolved-import: {spec}")
         for w in report.warnings:
             print(f"WARN: {w}")
         if zip_path:

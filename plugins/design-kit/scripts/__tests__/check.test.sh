@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Drives `dk check` (render-check.py, check.js in an isolated world, serve.py's /_checks) on fixture pages in a temp docroot: a clean page with no finding, widths x themes (the default five inside 60 s, a dark-only finding under dark labels, the 6-render refusal, a board light unless --themes asks), the raw page under its own policy (an opaque origin, its storage, an own folder's font and module, what the policy refuses, no content URL printed), the stored result in the viewer's bar, one page per check tripping that check alone, a deck and a board whose stage is not overflow, E6 in both diff branches, an artifact's previous version that runs under the page's policy and reaches no listener of this machine, a live rebuild's vM+ stamp compared with vM, escaped JSON-only output, a page's replaced built-in, hostile metas, dialogs, downloads, WebRTC, a flood, caps, pruning, a server recorded as newer that has no check route, no browser left running.
-# Without a browser: the removed routes, /_checks, never-served findings and the vendored axe-core and mermaid hashes still run; the rest prints SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1. Misses: the LAN 404s without a network address; browsers other than Chromium; the page as its frame shows it (viewer.test.sh); an approved host's files; the 60 s bound itself (timed by hand).
+# Drives `dk check` (render-check.py, check.js in an isolated world, serve.py's /_checks) on fixture pages in a temp docroot: a clean page with no finding, widths x themes (the default five inside 60 s, a dark-only finding under dark labels, the 6-render refusal, a board light unless --themes asks), the raw page under its own policy (an opaque origin, its storage, an own folder's font and module, what the policy refuses, no content URL printed), a .tsx page compiled by a real esbuild when one is found (DESIGN_KIT_REQUIRE_TOOLS=1 fails without one), the stored result in the viewer's bar, one page per check tripping that check alone, a deck and a board whose stage is not overflow, E6 in both diff branches, an artifact's previous version that runs under the page's policy and reaches no listener of this machine, a live rebuild's vM+ stamp compared with vM, escaped JSON-only output, a page's replaced built-in, hostile metas, dialogs, downloads, WebRTC, a flood, caps, pruning, a server recorded as newer that has no check route, no browser left running.
+# Without a browser: the removed routes, /_checks, never-served findings and the vendored axe-core and mermaid hashes still run; the rest prints SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1. Misses: the LAN 404s without a network address; browsers other than Chromium; the page as its frame shows it (viewer.test.sh); an approved host's files; the 60 s bound itself (timed by hand); a real esbuild where none is installed (SKIP).
 set -euo pipefail
 unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR DESIGN_KIT_OPEN DESIGN_KIT_OPENER
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -201,6 +201,37 @@ printf 'import { two } from "./n.js";\nconst [face] = await document.fonts.load(
 python3 -c 'import sys; sys.dont_write_bytecode = True; sys.path.insert(0, sys.argv[1]); import browser_lib; sys.stdout.buffer.write(browser_lib.FONT)' "$here/__tests__" > "$DK/fx/${own%/*}/f.ttf"
 expect "$own" 0 ""
 echo "ok: own-folder page loads its font and module"
+esb="${DESIGN_KIT_ESBUILD:-$(command -v esbuild || true)}"
+if [ -z "$esb" ] || [ ! -f "$esb" ] || [ ! -x "$esb" ]; then
+  [ "${DESIGN_KIT_REQUIRE_TOOLS:-}" != 1 ] || fail "no esbuild found (DESIGN_KIT_ESBUILD or PATH) under DESIGN_KIT_REQUIRE_TOOLS=1"
+  echo "SKIP: no esbuild — a page compiled by a real esbuild was not checked"
+else
+  mkdir -p "$tmp/tsx/src"; git -C "$tmp/tsx" init -q
+  printf '%s\n' 'export function h(tag: string, props: Record<string, string> | null, ...kids: (Node | string)[]) { const el = document.createElement(tag); for (const [k, v] of Object.entries(props || {})) el.setAttribute(k, v); el.append(...kids); return el; }' > "$tmp/tsx/src/h.ts"
+  printf '%s\n' 'export const msg = "Lorem ipsum dolor sit amet.";' > "$tmp/tsx/src/msg.ts"
+  printf '%s\n' 'main { border-top: 4px solid #2456a4 }' > "$tmp/tsx/src/style.css"
+  printf '%s\n' '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#2456a4"/></svg>' > "$tmp/tsx/src/dot.svg"
+  cat > "$tmp/tsx/src/app.tsx" <<'TSX'
+// title: Compiled page
+/** @jsx h */
+import { h } from "./h";
+import { msg } from "./msg";
+import "./style.css";
+import dot from "./dot.svg";
+document.getElementById("root")!.append(<h1>Quarterly revenue</h1>, <p>{msg}</p>, <img src={dot} alt="" width="8" height="8" />);
+TSX
+  DESIGN_KIT_ESBUILD="$esb" python3 "$here/artifact-bundle.py" "$tmp/tsx/src/app.tsx" --name tsxpage --out-dir "$DK/fx" >/dev/null 2>"$tmp/err" \
+    || fail "a .tsx page did not bundle with the esbuild at $esb: $(head -5 "$tmp/err")"
+  python3 -I - "$DK/fx/tsxpage.html" <<'PY' || fail "a .tsx page compiled by a real esbuild: want one script, its CSS in a style, its SVG as a data URL and no import left"
+import re, sys
+page = open(sys.argv[1], encoding="utf-8").read()
+assert len(re.findall(r"<script", page, re.I)) == 1, page
+assert any("border-top: 4px solid #2456a4" in s for s in re.findall(r"<style>(.*?)</style>", page, re.S)), page
+assert "data:image/svg+xml" in page and 'from "./msg"' not in page, page
+PY
+  expect tsxpage 1 "E4.lorem 390,768,1280"
+  echo "ok: a .tsx page compiled by a real esbuild ships one script, its CSS as a style and its SVG as a data URL, and dk check sees its mounted text"
+fi
 page gone/index '<p>Revenue by office.</p><img src="missing-chart.png" alt="Revenue chart" width="200" height="100">'
 expect gone/index 1 "E1.resource 390,768,1280"
 case "$(found "$last" E1.resource)" in "HTTP 404 /fx/gone/missing-chart.png|"*) ;; *) fail "a file missing from an own folder: $(found "$last" E1.resource)" ;; esac
