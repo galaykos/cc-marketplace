@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """design-kit preview server — one localhost URL for every design-kit surface.
 
-Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), an artifact's versions (/_versions.json) and each version read-only at ?v=N, the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams that speak once a burst of changes was quiet 300 ms (a page's: reload, gone, or event: notes when a row filed under it lands, told to this machine alone; the gallery's: reload for a page added, removed or retitled, else a card line for each page that moved, that card alone refreshed where it stands, and a flow line when the workshop strip changed, that strip alone redrawn), and six loopback write routes, one a restore of an artifact's version through versions.py and one a reply, Resolve or Reopen appended to a note's thread (/_note_reply), each thread folded on read (/_notes) and one a page's action, sent from the viewer (/_action). Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a note, reply, action, pick or approval from a version view, a LAN peer without the key, a restore from any peer but this machine, a service worker's script.
+Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), an artifact's versions (/_versions.json) and each version read-only at ?v=N, the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams that speak once a burst of changes was quiet 300 ms (a page's: reload, gone, or event: notes when a row filed under it lands, told to this machine alone; the gallery's: reload for a page added, removed or retitled, else a card line for each page that moved, that card alone refreshed where it stands, and a flow line when the workshop strip changed, that strip alone redrawn), and seven loopback write routes, one a restore of an artifact's version through versions.py and one a reply, Resolve or Reopen appended to a note's thread (/_note_reply), each thread folded on read (/_notes) and one a page's action, sent from the viewer (/_action) and one a page's saved state, a batch of its localStorage writes kept in .state/ through pagedata.py (/_state), which /_page hands back to this machine's viewer. Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a note, reply, action, saved state, pick or approval from a version view, a LAN peer without the key, a restore from any peer but this machine, a service worker's script.
 Misses: whoever holds the keyed URL, or a page's content URL, reads what it opens, over plain HTTP; a hard link to a never-served file; a raw page opened by hand (?static=1) has no viewer around it, and the gallery at ?static=1 or in a headless browser no give-back; a host without fcntl writes unlocked; writes 200 ms or more apart may be told as two bursts; a file a page loads from outside its own folder (a review's shots/) or from a node_modules folder refreshes neither its viewer nor its card, and a page in a node_modules folder is never listed, though served at its address; a restore re-sent after 50 later restores of its slug is made again; a server killed outright (SIGKILL) leaves its servers.json entry, which readers hide and the next writer prunes; a 0.21 session's rewrite of notes.jsonl nudges every page with a row in it. The rest: rationale/design-kit-threat-model.md.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/serve.py
 """
@@ -108,6 +108,7 @@ def _read_beside(name):
 isolate = _beside("isolate")
 picks = _beside("picks")
 versions = _beside("versions")
+pagedata = _beside("pagedata")
 ARTIFACT_PAGE = re.compile(r"artifacts/([a-z0-9-]+)\.html")
 VERSION_N = re.compile(r"[1-9][0-9]{0,8}")
 FRAME_TAG = b"<script data-design-kit-frame>" + _read_beside("frame.js") + b"</script>"
@@ -120,7 +121,7 @@ GALLERY = "/_gallery"
 # route -> (type, bytes); the plugin's, never the docroot's; read once, like the client and the rules: an update on disk must not mix with this server
 SCRIPTS = {isolate.VIEWER_JS: ("text/javascript; charset=utf-8", _read_beside("viewer.js")), isolate.VIEWER_CSS: ("text/css; charset=utf-8", _read_beside("viewer.css"))}
 # preview.sh reads this line with sed and restarts a running server of a lower version: raise it when one must not stay up after an update.
-SERVER_VERSION = 6
+SERVER_VERSION = 7
 INDEX = ("index.html", "index.htm")
 KEY_FILE = ".preview.key"
 KEY_COOKIE = "design_kit_key"  # not "key": cookies ignore the port, and taskmaster's server shares the host
@@ -146,10 +147,11 @@ ACTION_BYTES = 16000  # the most the viewer takes, measured as json.dumps here w
 ACTION_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 # What viewer.js goes by, in its document's data-rules; hidden: the inside of a JavaScript character class.
 RULES = json.dumps(dict(picks.LIMITS, hidden="".join([r"\p{%s}" % c for c in HIDDEN] + [r"\u{%X}-\u{%X}" % r for r in BLANKS]), sandbox=isolate.SANDBOX, gallery=GALLERY,
-                        note_max=NOTE_MAX, reply_chars=REPLY_CHARS, action_name=ACTION_NAME.pattern, action_bytes=ACTION_BYTES))
+                        note_max=NOTE_MAX, reply_chars=REPLY_CHARS, action_name=ACTION_NAME.pattern, action_bytes=ACTION_BYTES, state_max=pagedata.PAGE_UNITS))
 NOTES_EVENT = b"event: notes\ndata: notes\n\n"  # a page stream's nudge: a row filed under the page landed; never a row's words
 ALLOW_MAX = 8 * 1024
 RESTORE_MAX = 4096  # a page, a number, a cid and the project
+STATE_MAX = 2 * 1024 * 1024  # a /_state body: 256 K UTF-16 units of keys and values at JSON's worst escape of 6 bytes, and room
 RESTORE_WAIT_S = 3.0  # inside the viewer's 10 s (viewer.js post)
 CID = re.compile("[0-9a-f]{16}")  # made by the sender, kept for a retry of the same send
 RECENT_ROWS = 50
@@ -186,6 +188,9 @@ def notes_lock(root):
 
 def decisions_lock(root):
     return locked(os.path.join(root, DECISIONS_LOCK))
+
+
+pagedata.isolate, pagedata.locked = isolate, locked  # one replace_file, nofollow and lock for every docroot writer
 
 
 @contextlib.contextmanager
@@ -894,6 +899,15 @@ def _missing_html(page, n):
     )
 
 
+def page_file(root, page):
+    """The file of the page with this docroot-relative name under root, or None when there is none: what a page being served means to serve.py and dk.sh."""
+    parts = page.split("/")
+    full = os.path.join(root, *parts)
+    if not (all(parts) and _servable(parts) and isolate.is_page(page)):
+        return None
+    return full if os.path.isfile(full) and _real_parts(root, full) else None
+
+
 class Handler(SimpleHTTPRequestHandler):
     root = "."
     state = None  # shared: {"last": monotonic time a request ended, "streams": open /_events count}
@@ -1062,11 +1076,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _page_file(self, page):
         """The file of the page with this docroot-relative name, or None when there is none."""
-        parts = page.split("/")
-        full = os.path.join(self.root, *parts)
-        if not (all(parts) and _servable(parts) and isolate.is_page(page)):
-            return None
-        return full if os.path.isfile(full) and _real_parts(self.root, full) else None
+        return page_file(self.root, page)
 
     def _version(self, page, n):
         """(newest, path) of version n of the artifact page when its ledger lists n and its file is a plain file in the docroot, else None."""
@@ -1097,6 +1107,8 @@ class Handler(SimpleHTTPRequestHandler):
             full, more = found[1], {"v": int(v), "newest": found[0]}
         local = not self._not_local("approvals")
         hosts, error = isolate.read_allow(self.root) if local else ({}, None)
+        if local:
+            more["state"] = self._state_seed(page)
         self._json(dict({
             "page": page,
             "title": _title_of(full) or os.path.basename(page),
@@ -1107,7 +1119,7 @@ class Handler(SimpleHTTPRequestHandler):
             "writable": local,
             "version": SERVER_VERSION,
             "local": "http://127.0.0.1:%d/%s" % (self.server.server_port, quote(page)),
-        }, **more))
+        }, **more), compact=True)
 
     def _versions(self, query):
         """GET /_versions.json: an artifact's versions, newest first, and whether this peer may restore one."""
@@ -1181,6 +1193,8 @@ class Handler(SimpleHTTPRequestHandler):
             what, header, limit, record = "replies", "X-Design-Kit-Note", NOTE_MAX, self._note_reply
         elif path == "/_action":
             what, header, limit, record = "actions", "X-Design-Kit-Action", ACTION_MAX, self._action
+        elif path == "/_state":
+            what, header, limit, record = "saved changes", "X-Design-Kit-State", STATE_MAX, self._state
         elif path == "/_allow":
             what, header, limit, record = "approvals", "X-Design-Kit-Allow", ALLOW_MAX, self._allow
         elif path == "/_restore":
@@ -1192,7 +1206,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self._reject(HTTPStatus.FORBIDDEN, why)
         if not self.headers.get(header):
             return self._reject(HTTPStatus.FORBIDDEN, "missing %s header" % header)
-        if path in ("/_decision", "/_note", "/_allow", "/_note_reply", "/_action") and self.headers.get("X-Design-Kit-View") is not None:
+        if path in ("/_decision", "/_note", "/_allow", "/_note_reply", "/_action", "/_state") and self.headers.get("X-Design-Kit-View") is not None:
             return self._reject(HTTPStatus.FORBIDDEN, "a version is read-only: nothing was recorded")
         try:
             length = int(self.headers.get("Content-Length") or "0")
@@ -1267,6 +1281,30 @@ class Handler(SimpleHTTPRequestHandler):
             return self._reject(HTTPStatus.NOT_FOUND, "no such page; nothing was recorded")
         self._store(NOTES, notes_lock, row, "id", "cid", "ts")
 
+    def _state(self, body, cid):
+        """A batch of a page's localStorage writes from this machine's viewer: its ops applied once per cid under .state.lock; 404 for a page not served, 400 for a malformed body, 507 past the page's 256 KB (with its bytes) or .state/'s 16 MiB, 500 with its line for a symlinked .state or state file."""
+        page = page_name(body.get("page"))
+        if not self._page_file(page):
+            return self._reject(HTTPStatus.NOT_FOUND, "no such page; nothing was saved")
+        try:
+            ops, movein = pagedata.ops_of(_clean(body))
+            state, size, kept = pagedata.state_apply(self.root, page, ops, cid, movein)
+        except pagedata.Refused as no:
+            return self._reject(no.status, no.line, **({} if no.size is None else {"bytes": no.size}))
+        except OSError as exc:
+            return self._reject(HTTPStatus.INTERNAL_SERVER_ERROR, "could not write %s: %s" % (pagedata.STATE_DIR, exc.strerror or exc))
+        self._json(dict({"recorded": True, "updated": state["updated"], "bytes": size}, **({"kept": kept} if movein else {})))
+
+    def _state_seed(self, page):
+        """/_page's state part: the page's items and when they were last written; an empty one, with the line, when .state cannot be read."""
+        try:
+            held = pagedata.state_read(self.root, page)
+        except pagedata.Refused as no:
+            return {"items": {}, "updated": None, "error": no.line}
+        except OSError as exc:
+            return {"items": {}, "updated": None, "error": "could not read %s: %s" % (pagedata.STATE_DIR, exc.strerror or exc)}
+        return {"items": held["items"], "updated": held["updated"]}
+
     def _decision(self, body, cid):
         pick, why = picks.clean_pick(body, _clean, _hidden)
         if pick is None:
@@ -1311,8 +1349,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header(name, value)
         self.end_headers()
 
-    def _reject(self, status, why):
-        body = json.dumps({"recorded": False, "error": why}).encode()
+    def _reject(self, status, why, **more):
+        body = json.dumps(dict({"recorded": False, "error": why}, **more)).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
@@ -1364,8 +1402,8 @@ class Handler(SimpleHTTPRequestHandler):
             with self.streams_lock:
                 self.state["streams"] -= 1
 
-    def _json(self, obj):
-        self._bytes(json.dumps(obj, indent=1).encode(), "application/json")
+    def _json(self, obj, compact=False):
+        self._bytes((json.dumps(obj, separators=(",", ":")) if compact else json.dumps(obj, indent=1)).encode(), "application/json")
 
     def _control_document(self, text, policy, status=HTTPStatus.OK):
         """The head of the gallery or of a viewer, and its body to copy."""
