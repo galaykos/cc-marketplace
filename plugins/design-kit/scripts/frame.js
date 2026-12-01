@@ -1,4 +1,4 @@
-// frame.js — first in every page under /_c/: stands in for localStorage and sessionStorage (one 256 KB between them), an image's src and a POST to /_decision or /_action; framed, sends the viewer what its bridge takes (an action: its name and payload alone) and, asked at a save, the JSON of the page's own dkSnapshot() (at most 64 KB, made in 200 ms), which seeds its next frame's dkRestored, with its sessionStorage, which seeds that frame's; a version's frame keeps its storage writes to itself and loses them at its reload.
+// frame.js — first in every page under /_c/: stands in for localStorage and sessionStorage (one 256 KB between them), an image's src and a POST to /_decision or /_action; framed, sends the viewer what its bridge takes (an action: its name and payload alone) and, asked at a save, the JSON of the page's own dkSnapshot() (at most 64 KB, made in 200 ms), which seeds its next frame's dkRestored, with its sessionStorage, which seeds that frame's; a version's frame keeps its storage writes to itself and loses them at its reload; answers a page's fetch of /_data/<name> with the value its viewer seeded or last sent (404 for none) and of /_data with each name's time and error, never asking the server, and fires dk:data with the names a data message changed; a raw page's every /_data fetch is 404; the seed's max is the storage budget.
 // Misses: a page can undo or imitate all of it (the viewer is the boundary); window.open, navigation by script; img in markup, iframes, closed shadow roots; a write as the page unloads, or in the last 100 ms before the viewer drops the frame unpinged; a dkSnapshot that never returns, which blocks its own reload.
 // Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/frame.js
 (function () {
@@ -28,7 +28,7 @@
       setItem(k, v) {
         k = short(k); v = String(v);
         const next = budget.size - cost(k) + k.length + v.length;
-        if (next > 256 * 1024 || k.length > 256) throw new DOMException('over the 256 KB localStorage and sessionStorage share, or a key over 256 characters', 'QuotaExceededError');
+        if (next > cap || k.length > 256) throw new DOMException('over the 256 KB localStorage and sessionStorage share, or a key over 256 characters', 'QuotaExceededError');
         budget.size = next; map.set(k, v); changed(k, v);
       },
       removeItem(k) {
@@ -50,11 +50,13 @@
   }
 
   const saved = new Map(), waiting = new Map(), session = new Map(), budget = { size: 0 };
-  let cleared, leaving, moved = false, timer = 0, told = location.hash;
+  let cleared, leaving, moved = false, timer = 0, told = location.hash, cap = 256 * 1024, data;
   try {
     const from = JSON.parse(window.name);
     if (from.dk === 1) {
       for (const [k, v] of Object.entries(from.store)) if (typeof v === 'string') saved.set(k, v);
+      if (from.max > 0) cap = from.max;
+      if (Object(from.data) === from.data) data = from.data;
       if (framed) for (const [k, v] of Object.entries(from.session || {})) if (typeof v === 'string') session.set(k, v);
       if (framed && typeof from.snap === 'string') window.dkRestored = JSON.parse(from.snap); // read here once: flush() seeds the page's own reload without it
     }
@@ -80,8 +82,17 @@
   }, budget));
   stand('sessionStorage', storage(session, () => {}, budget));
 
+  // a page's live data, from the seed and the viewer's data messages: never a request to the server; none, every /_data fetch 404, where no viewer put data
+  const reply = (status, body) => new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  function dataOf(path) {
+    if (!data) return reply(404);
+    if (path === '/_data') return reply(200, Object.fromEntries(Object.entries(data).map(([n, e]) => [n, e.error === undefined ? { at: e.at } : { at: e.at, error: e.error }])));
+    const e = Object.hasOwn(data, path.slice(7)) && data[path.slice(7)];
+    return e && 'value' in e ? reply(200, e.value) : reply(404);
+  }
   window.fetch = (input, init) => {
     const u = url(input instanceof Request ? input.url : input), [, route] = /^\/_(decision|action)$/.exec(u.pathname) || [];
+    if (u.origin === home && /^\/_data(\/|$)/.test(u.pathname) && !/^post$/i.test(init?.method || input.method)) return Promise.resolve(dataOf(u.pathname));
     if (u.origin !== home || !route || !/^post$/i.test(init?.method || input.method)) return fetched(input, init);
     return new Request(input, init).text().then((body) => {
       const sent = JSON.parse(body);
@@ -241,6 +252,12 @@
     else if (m.t === 'print') print();
     else if (m.t === 'ask') send('context', { context: context() });
     else if (m.t === 'storefull' && saved.has(m.k)) waiting.set(m.k, saved.get(m.k));
+    else if (m.t === 'data' && Object(m.data) === m.data) {
+      const was = data || {}, key = (e) => JSON.stringify(e && [e.value, e.error]);
+      const names = [...new Set([...Object.keys(was), ...Object.keys(m.data)])].filter((n) => key(was[n]) !== key(m.data[n])).sort();
+      data = m.data;
+      if (names.length) dispatchEvent(new CustomEvent('dk:data', { detail: { names } }));
+    }
     else if (m.t === 'snapshot?') send('snapshot', { text: snapshot(), session: [...session] });
   });
   send('ready', { hash: hash() || '#' });
