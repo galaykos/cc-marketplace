@@ -4051,6 +4051,8 @@ def walk(b):
             for name, tab, seen, said, focus in states(b, w, there):
                 at = "%s at %d px" % (name, w)
                 eq("placed as the contract says: " + at, lambda: [tab.evaluate(SEEN), tab.evaluate(ASTRAY)], [seen, []])
+                if name == "data":
+                    eq("Refresh data shows Refresh alone when narrow, its name still the whole label (WCAG 2.5.3): " + at, lambda: tab.evaluate("[document.querySelector('#refresh').innerText, document.querySelector('#refresh').ariaLabel]"), ["Refresh" if w == 375 else "Refresh data", "Refresh data"])
                 eq("strips announce once and never take focus: " + at, lambda: tab.evaluate("[said, [...document.querySelectorAll('[aria-live]')].map((e) => e.id + ' ' + e.ariaLive), %s]" % FOCUS), [said, ["strips polite"], focus])
                 shot = os.path.join(shots, "%s-%d.png" % (name, w))
                 with open(shot, "wb") as fh:

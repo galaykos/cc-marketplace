@@ -877,7 +877,10 @@
     outcomes = data;
     const shown = sources.length > 0, allowed = sources.some((s) => s.approved);
     if (!$('data') && shown) {
-      $('notes').after(ranStatus, button('Data', null, { id: 'data' }), guard(button('Refresh data', null, { id: 'refresh' }), refreshData));
+      // a narrow bar hides " data" (viewer.css), so the name keeps the whole label (WCAG 2.5.3)
+      const refresh = button('Refresh', null, { id: 'refresh', ariaLabel: 'Refresh data' });
+      refresh.append(make('span', ' data'));
+      $('notes').after(ranStatus, button('Data', null, { id: 'data' }), guard(refresh, refreshData));
       panel('data', 'Live data on this page', dataList);
     }
     if (!$('data')) return;

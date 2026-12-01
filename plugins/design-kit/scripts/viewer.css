@@ -78,6 +78,7 @@ iframe[data-reached] { outline: 2px solid var(--accent); outline-offset: -2px; }
   #bar { flex-wrap: wrap; }
   #bar #title { flex: 1; }
   #notes { margin-inline-start: auto; }
+  #refresh span { display: none; }
   body { grid-template: "bar" auto "strips" auto "drawer" auto "frame" minmax(20vh, 1fr) / minmax(0, 1fr); }
   #chip { display: none; }
   #drawer { width: auto; max-height: 60vh; border-inline-start: 0; border-bottom: 1px solid var(--line); }
