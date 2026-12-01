@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a bundle started while a restore has .src/<slug>/ moved aside, or whose slug changes under the lock, waits on that slug's lock and reads its source then; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files, a linked one too, never read through; an index page is named after its folder, and a slug whose ledger names another source warns; a bundle equal to the newest but for its stamps adds none and puts back a missing or stale artifact and ledger entry; a bundle from artifacts/.src/<slug>/ keeps that folder as vN.src/ within DESIGN_KIT_SRC_CAP, links as links, none from elsewhere, a size walk that fails a copy warning; a folder's entry is index.html, else its only .html or .md.
+# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; the converter's nested and task lists, reference links and images, setext headings, autolinks, aligned tables, footnotes and front matter render escaped, with the title from front matter, an ATX h1, a setext h1 or the slug; a stray # or | line is a paragraph, not a hang; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a bundle started while a restore has .src/<slug>/ moved aside, or whose slug changes under the lock, waits on that slug's lock and reads its source then; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files, a linked one too, never read through; an index page is named after its folder, and a slug whose ledger names another source warns; a bundle equal to the newest but for its stamps adds none and puts back a missing or stale artifact and ledger entry; a bundle from artifacts/.src/<slug>/ keeps that folder as vN.src/ within DESIGN_KIT_SRC_CAP, links as links, none from elsewhere, a size walk that fails a copy warning; a folder's entry is index.html, else its only .html or .md.
 # NOT PROVEN here: that dk bundle prints the report (dk.test.sh).
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -72,6 +72,92 @@ grep -q '<pre><code class="language-sh">echo hi</code></pre>' "$d" || { echo "FA
 grep -q '<ul><li>one</li><li>two</li></ul>' "$d" || { echo "FAIL: md list"; exit 1; }
 grep -q '<em>text</em> with <code>code</code> and a <a href="https://example.com">link</a>' "$d" || { echo "FAIL: md inline"; exit 1; }
 grep -q 'data-design-kit-reload' "$d" && { echo "FAIL: reload snippet leaked into an artifact"; exit 1; }
+
+cat > "$tmp/rich.md" <<'EOF'
+---
+title: Front matter title
+---
+Setext <One> & co
+==========
+
+Intro with a [ref link][docs], a [collapsed][] link, an ![ref image][logo], a [quoted][q] link and <https://example.com/a?b=1&c=2>.
+
+Sub head
+--------
+
+- level one & more
+  - level two
+    1. level three
+- [ ] open <task>
+- [x] done task
+
+1. first
+2. second
+
+| left | centre | right | plain |
+|:--|:-:|--:|---|
+| a | b <i> | c | d |
+
+Claim with a footnote[^n] and another[^2], the first again[^n].
+
+<https://example.org/line-start>
+
+Text <b>raw</b> & "quotes" <script>x</script>
+
+Para before a rule
+
+---
+
+[docs]: https://example.com/docs "Docs"
+[collapsed]: https://example.com/c
+[logo]: img/logo.png
+[q]: https://example.com/a"onclick=x
+[^n]: The note, with <em>markup</em> & text.
+[^2]: Second note.
+EOF
+$b "$tmp/rich.md" --out-dir "$out" >/dev/null
+while IFS= read -r want; do
+  grep -qF -- "$want" "$out/rich.html" || { echo "FAIL: the converter's new forms: no $want"; exit 1; }
+done <<'EOF'
+<title>Front matter title</title>
+<h1>Setext &lt;One&gt; &amp; co</h1>
+<h2>Sub head</h2>
+<a href="https://example.com/docs">ref link</a>
+<a href="https://example.com/c">collapsed</a>
+<img alt="ref image" src="img/logo.png">
+<a href="https://example.com/a&quot;onclick=x">quoted</a>
+<a href="https://example.com/a?b=1&amp;c=2">https://example.com/a?b=1&amp;c=2</a>
+<ul><li>level one &amp; more<ul><li>level two<ol><li>level three</li></ol></li></ul></li><li><label><input type="checkbox" disabled> open &lt;task&gt;</label></li><li><label><input type="checkbox" checked disabled> done task</label></li></ul>
+<ol><li>first</li><li>second</li></ol>
+<table><thead><tr><th style="text-align:left">left</th><th style="text-align:center">centre</th><th style="text-align:right">right</th><th>plain</th></tr></thead><tbody><tr><td style="text-align:left">a</td><td style="text-align:center">b &lt;i&gt;</td><td style="text-align:right">c</td><td>d</td></tr></tbody></table>
+<p>Claim with a footnote<sup id="fnref-1"><a href="#fn-1">1</a></sup> and another<sup id="fnref-2"><a href="#fn-2">2</a></sup>, the first again<sup><a href="#fn-1">1</a></sup>.</p>
+<p><a href="https://example.org/line-start">https://example.org/line-start</a></p>
+<p>Text &lt;b&gt;raw&lt;/b&gt; &amp; "quotes" &lt;script&gt;x&lt;/script&gt;</p>
+<p>Para before a rule</p>
+<section class="footnotes"><ol><li id="fn-1">The note, with &lt;em&gt;markup&lt;/em&gt; &amp; text. <a href="#fnref-1" aria-label="Back to reference 1">↩</a></li><li id="fn-2">Second note. <a href="#fnref-2" aria-label="Back to reference 2">↩</a></li></ol></section>
+EOF
+for gone in 'title: Front matter title' '[docs]:' '[^n]:'; do
+  grep -qF -- "$gone" "$out/rich.html" && { echo "FAIL: the converter's new forms: $gone left on the page"; exit 1; }
+done
+grep -A1 -F -- '<p>Para before a rule</p>' "$out/rich.html" | grep -qx -- '<hr>' || { echo "FAIL: --- after a blank line is not a rule"; exit 1; }
+echo "ok: the Markdown converter renders nested and task lists, reference links and images, setext headings, autolinks, aligned tables and footnotes with back links, each escaped"
+
+printf -- '---\nnot: front matter\n' > "$tmp/nofm.md"
+printf 'Setext First\n===\n\n# Atx Title\n' > "$tmp/atx.md"
+printf 'Only Setext\n===\n\nbody\n' > "$tmp/setx.md"
+for m in nofm atx setx; do $b "$tmp/$m.md" --out-dir "$out" >/dev/null; done
+for want in 'nofm.html <title>nofm</title>' 'nofm.html <hr>' 'nofm.html <p>not: front matter</p>' 'atx.html <title>Atx Title</title>' \
+    'atx.html <h1>Setext First</h1>' 'atx.html <h1>Atx Title</h1>' 'setx.html <title>Only Setext</title>'; do
+  grep -qF -- "${want#* }" "$out/${want%% *}" || { echo "FAIL: the converter's edge rules: ${want%% *} has no ${want#* }"; exit 1; }
+done
+echo "ok: front matter needs its closing ---, a line-start autolink is a link, --- right under a paragraph is a heading and after a blank line a rule, and the title is front matter's, then an ATX h1, then a setext h1, then the slug"
+
+printf '#tag\n\n| not a table\n' > "$tmp/stray.md"
+python3 -I -c 'import subprocess, sys; subprocess.run(sys.argv[1:], stdout=subprocess.DEVNULL, timeout=30, check=True)' \
+  python3 "$here/artifact-bundle.py" "$tmp/stray.md" --out-dir "$out" || { echo "FAIL: a stray # or | line hung or failed the bundle"; exit 1; }
+grep -qF -- '<p>#tag</p>' "$out/stray.html" && grep -qF -- '<p>| not a table</p>' "$out/stray.html" \
+  || { echo "FAIL: a stray # or | line is not a paragraph"; exit 1; }
+echo "ok: a line starting # with no space, or | with no table under it, is a paragraph, not a hang"
 
 printf '<html><body>caf\xe9</body></html>' > "$tmp/latin.html"
 if err="$($b "$tmp/latin.html" --out-dir "$out" 2>&1)"; then echo "FAIL: latin-1 accepted"; exit 1; fi

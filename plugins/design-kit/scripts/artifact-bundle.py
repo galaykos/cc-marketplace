@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """artifact-bundle.py — make ONE self-contained HTML artifact, versioned.
 
-Usage: artifact-bundle.py <page.html | page.md | dir> [--name slug] [--out-dir .cc-artifacts/design-kit/artifacts] [--shell page-shell.html] [--zip] [--json] [--live [--session ID]]. --live (the edit hook's call) rewrites <slug>.html stamped v<M>+ and marks the slug changed, adding no version. A folder's page is its index.html, else its only .html or .md. A bundle equal to the newest version but for its stamps adds none and says unchanged (--json: "unchanged": true); one from artifacts/.src/<slug>/ keeps that folder beside its version. Inlines every local stylesheet, script, image, media and CSS url() target as text or a data URI; reports http(s) refs as `network:` and relative links as `unresolved-link:`; refuses non-UTF-8 input; stamps a design-kit-artifact meta; writes <slug>.html (an index.html or index.htm is named after its folder unless --name says otherwise), keeps every version under .versions/<slug>/ through versions.py, numbered under the slug's lock above the ledger and the files on disk (a linked or unreadable ledger is moved to .bad, never read through a link, and rebuilt); warns over 16 MiB, and when the slug's ledger names another source. A .md input goes through a small stdlib converter (no nested lists, reference links, footnotes, setext headings or task lists; raw HTML passes through).
+Usage: artifact-bundle.py <page.html | page.md | dir> [--name slug] [--out-dir .cc-artifacts/design-kit/artifacts] [--shell page-shell.html] [--zip] [--json] [--live [--session ID]]. --live (the edit hook's call) rewrites <slug>.html stamped v<M>+ and marks the slug changed, adding no version. A folder's page is its index.html, else its only .html or .md. A bundle equal to the newest version but for its stamps adds none and says unchanged (--json: "unchanged": true); one from artifacts/.src/<slug>/ keeps that folder beside its version. Inlines every local stylesheet, script, image, media and CSS url() target as text or a data URI; reports http(s) refs as `network:` and relative links as `unresolved-link:`; refuses non-UTF-8 input; stamps a design-kit-artifact meta; writes <slug>.html (an index.html or index.htm is named after its folder unless --name says otherwise), keeps every version under .versions/<slug>/ through versions.py, numbered under the slug's lock above the ledger and the files on disk (a linked or unreadable ledger is moved to .bad, never read through a link, and rebuilt); warns over 16 MiB, and when the slug's ledger names another source. A .md input goes through a small stdlib converter (ATX and setext headings, nested and task lists, reference links and images, autolinks, aligned pipe tables, footnotes, a front matter whose title: names the page; raw HTML passes through).
 Misses: assets a script loads at runtime (scripts never run, so they are not reported); srcset (reported, not rewritten); a local ref outside the input's tree is left as-is with a warning, never inlined. A source whose path changed (a moved project) reads as another source: a warning, nothing refused. The input is found under the slug's lock, the lock taken again once when that finding names another slug; a slug that changes again fails, nothing written; a missing input leaves an empty .versions/<slug>.lock; a .src/<slug>/ folder bundled without --name whose page is not index.html takes its page's slug, so it does not wait on a restore of <slug>.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/artifact-bundle.py
 """
@@ -268,19 +268,123 @@ def inline_html(doc, base_dir, report):
     return doc
 
 
-def _inline_md(text):
+_ITEM = r"^(\s*)([-*]|\d+\.)\s+(.*)$"
+_AUTOLINK = ("<http://", "<https://", "<mailto:")
+_ALIGN = {(True, True): "center", (True, False): "left", (False, True): "right"}
+
+
+def _raw_html(line):
+    s = line.lstrip()
+    return s.startswith("<") and not s.startswith(_AUTOLINK)
+
+
+def _inline_md(text, ctx):
+    held = []
+
+    def hold(markup):
+        held.append(markup)
+        return f"\x00{len(held) - 1}\x00"
+
+    def ref_src(label, text):
+        url = ctx["refs"].get(html.unescape(label or text).strip().lower())
+        return None if url is None else hold(html.escape(url))
+
+    def ref_image(m):
+        src, alt = ref_src(m.group(2), m.group(1)), m.group(1).replace('"', "&quot;")
+        return m.group(0) if src is None else f'<img alt="{alt}" src="{src}">'
+
+    def ref_link(m):
+        href = ref_src(m.group(2), m.group(1))
+        return m.group(0) if href is None else f'<a href="{href}">{m.group(1)}</a>'
+
+    def note(m):
+        key = html.unescape(m.group(1)).lower()
+        if key not in ctx["notes"]:
+            return m.group(0)
+        if key in ctx["order"]:
+            n = ctx["order"].index(key) + 1
+            return f'<sup><a href="#fn-{n}">{n}</a></sup>'
+        ctx["order"].append(key)
+        n = len(ctx["order"])
+        return f'<sup id="fnref-{n}"><a href="#fn-{n}">{n}</a></sup>'
+
+    text = text.replace("\x00", "\ufffd")
+    text = re.sub(r"`([^`]+)`", lambda m: hold(f"<code>{html.escape(m.group(1), quote=False)}</code>"), text)
+    text = re.sub(r"<((?:https?://|mailto:)[^\s<>]+)>",
+                  lambda m: hold(f'<a href="{html.escape(m.group(1))}">{html.escape(m.group(1), quote=False)}</a>'), text)
     text = html.escape(text, quote=False)
     text = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)\)", r'<img alt="\1" src="\2">', text)
     text = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r'<a href="\2">\1</a>', text)
-    text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
+    text = re.sub(r"!\[([^\]]*)\]\[([^\]]*)\]", ref_image, text)
+    text = re.sub(r"\[(?!\^)([^\]]+)\]\[([^\]]*)\]", ref_link, text)
+    text = re.sub(r"\[\^([^\]\s]+)\]", note, text)
     text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
     text = re.sub(r"(?<![*\w])\*([^*]+)\*(?!\w)", r"<em>\1</em>", text)
-    return text
+    return re.sub(r"\x00(\d+)\x00", lambda m: held[int(m.group(1))], text)
+
+
+def _front_matter(lines):
+    if not lines or lines[0].strip() != "---":
+        return None, lines
+    for k in range(1, len(lines)):
+        if lines[k].strip() == "---":
+            for ln in lines[1:k]:
+                m = re.match(r"^title:\s*(.*?)\s*$", ln)
+                if m:
+                    t = m.group(1)
+                    return (t[1:-1] if len(t) > 1 and t[0] == t[-1] and t[0] in "\"'" else t), lines[k + 1:]
+            return None, lines[k + 1:]
+    return None, lines
+
+
+def _definitions(lines, ctx):
+    kept, fence = [], False
+    for ln in lines:
+        if ln.startswith("```"):
+            fence = not fence
+        elif not fence:
+            m = re.match(r"^ {0,3}\[\^([^\]]+)\]:\s*(.*)$", ln)
+            if m:
+                ctx["notes"].setdefault(m.group(1).lower(), m.group(2).strip()); continue
+            m = re.match(r"""^ {0,3}\[([^\]^][^\]]*)\]:\s*(\S+)(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*$""", ln)
+            if m:
+                ctx["refs"].setdefault(m.group(1).strip().lower(), m.group(2)); continue
+        kept.append(ln)
+    return kept
+
+
+def _list_html(items, ctx):
+    out, stack = [], []
+    for ws, marker, text in items:
+        indent, tag = len(ws.replace("\t", "    ")), ("ul" if marker in "-*" else "ol")
+        if not stack or indent > stack[-1][0]:
+            out.append(f"<{tag}>"); stack.append([indent, tag])
+        else:
+            while len(stack) > 1 and indent <= stack[-2][0]:
+                out.append(f"</li></{stack.pop()[1]}>")
+            out.append("</li>")
+            if stack[-1][1] != tag:
+                out.append(f"</{stack[-1][1]}><{tag}>"); stack[-1][1] = tag
+        m = re.match(r"\[([ xX])\] (.*)$", text)
+        if m:
+            checked = "" if m.group(1) == " " else " checked"
+            out.append(f'<li><label><input type="checkbox"{checked} disabled> {_inline_md(m.group(2), ctx)}</label>')
+        else:
+            out.append(f"<li>{_inline_md(text, ctx)}")
+    out.extend(f"</li></{tag}>" for _, tag in reversed(stack))
+    return "".join(out)
+
+
+def _cells(tag, row, style, ctx):
+    return "".join(f"<{tag}{style[k] if k < len(style) else ''}>{_inline_md(c, ctx)}</{tag}>" for k, c in enumerate(row))
 
 
 def md_to_html(md):
-    out, i, lines = [], 0, md.splitlines()
-    title = None
+    ctx = {"refs": {}, "notes": {}, "order": []}
+    fm_title, lines = _front_matter(md.splitlines())
+    lines = _definitions(lines, ctx)
+    out, i = [], 0
+    atx_title = setext_title = None
     while i < len(lines):
         ln = lines[i]
         if ln.startswith("```"):
@@ -295,41 +399,54 @@ def md_to_html(md):
         m = re.match(r"^(#{1,6})\s+(.*)$", ln)
         if m:
             lvl = len(m.group(1)); text = m.group(2).strip()
-            if lvl == 1 and title is None:
-                title = text
-            out.append(f"<h{lvl}>{_inline_md(text)}</h{lvl}>"); i += 1; continue
+            if lvl == 1 and atx_title is None:
+                atx_title = text
+            out.append(f"<h{lvl}>{_inline_md(text, ctx)}</h{lvl}>"); i += 1; continue
         if re.match(r"^\s*(-{3,}|\*{3,})\s*$", ln):
             out.append("<hr>"); i += 1; continue
         if ln.startswith("|") and i + 1 < len(lines) and re.match(r"^\|?\s*:?-{2,}", lines[i + 1]):
             head = [c.strip() for c in ln.strip().strip("|").split("|")]
+            delim = [c.strip() for c in lines[i + 1].strip().strip("|").split("|")]
+            style = [f' style="text-align:{a}"' if a else "" for a in (_ALIGN.get((c[:1] == ":", c[-1:] == ":")) for c in delim)]
             j = i + 2; rows = []
             while j < len(lines) and lines[j].startswith("|"):
                 rows.append([c.strip() for c in lines[j].strip().strip("|").split("|")]); j += 1
-            th = "".join(f"<th>{_inline_md(c)}</th>" for c in head)
-            tb = "".join("<tr>" + "".join(f"<td>{_inline_md(c)}</td>" for c in r) + "</tr>" for r in rows)
-            out.append(f"<table><thead><tr>{th}</tr></thead><tbody>{tb}</tbody></table>")
+            tb = "".join("<tr>" + _cells("td", r, style, ctx) + "</tr>" for r in rows)
+            out.append(f"<table><thead><tr>{_cells('th', head, style, ctx)}</tr></thead><tbody>{tb}</tbody></table>")
             i = j; continue
-        if re.match(r"^\s*[-*]\s+", ln) or re.match(r"^\s*\d+\.\s+", ln):
-            ordered = bool(re.match(r"^\s*\d+\.", ln)); items = []
-            while i < len(lines) and (re.match(r"^\s*[-*]\s+", lines[i]) or re.match(r"^\s*\d+\.\s+", lines[i])):
-                items.append(re.sub(r"^\s*(?:[-*]|\d+\.)\s+", "", lines[i])); i += 1
-            tag = "ol" if ordered else "ul"
-            out.append(f"<{tag}>" + "".join(f"<li>{_inline_md(t)}</li>" for t in items) + f"</{tag}>"); continue
+        if re.match(_ITEM, ln):
+            items = []
+            while i < len(lines) and re.match(_ITEM, lines[i]):
+                items.append(re.match(_ITEM, lines[i]).groups()); i += 1
+            out.append(_list_html(items, ctx)); continue
         if ln.startswith(">"):
             buf = []
             while i < len(lines) and lines[i].startswith(">"):
                 buf.append(lines[i][1:].strip()); i += 1
-            out.append(f"<blockquote><p>{_inline_md(' '.join(buf))}</p></blockquote>"); continue
+            out.append(f"<blockquote><p>{_inline_md(' '.join(buf), ctx)}</p></blockquote>"); continue
         if ln.strip() == "":
             i += 1; continue
-        if ln.lstrip().startswith("<"):
+        if _raw_html(ln):
             out.append(ln); i += 1; continue
-        buf = []
-        while i < len(lines) and lines[i].strip() and not lines[i].lstrip().startswith(("#", "```", "|", ">", "<")) \
-                and not re.match(r"^\s*([-*]|\d+\.)\s+", lines[i]):
-            buf.append(lines[i].strip()); i += 1
-        out.append(f"<p>{_inline_md(' '.join(buf))}</p>")
-    return title, "\n".join(out)
+        buf, level = [ln.strip()], None
+        i += 1
+        while i < len(lines) and lines[i].strip() and not lines[i].lstrip().startswith(("#", "```", "|", ">")) \
+                and not _raw_html(lines[i]) and not re.match(_ITEM, lines[i]):
+            m = re.match(r"^\s*(=+|-+)\s*$", lines[i]); i += 1
+            if m:
+                level = 1 if m.group(1)[0] == "=" else 2
+                break
+            buf.append(lines[i - 1].strip())
+        text = " ".join(buf)
+        if level == 1 and setext_title is None:
+            setext_title = text
+        tag = f"h{level}" if level else "p"
+        out.append(f"<{tag}>{_inline_md(text, ctx)}</{tag}>")
+    notes = [f'<li id="fn-{n}">{_inline_md(ctx["notes"][key], ctx)} <a href="#fnref-{n}" aria-label="Back to reference {n}">↩</a></li>'
+             for n, key in enumerate(ctx["order"], 1)]
+    if notes:
+        out.append('<section class="footnotes"><ol>' + "".join(notes) + "</ol></section>")
+    return fm_title or atx_title or setext_title, "\n".join(out)
 
 
 def render_shell(shell_path, title, body):
