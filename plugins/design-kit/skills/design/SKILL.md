@@ -181,9 +181,10 @@ the answer at once while it is open.
 ## The knobs, and their limits
 
 Spacing base (6–14px), corner radius (0–24px), accent hue (0–360°), type scale
-(×0.85–1.25), density (×0.85–1.2), light/dark — global or per artboard, kept by the viewer in
-this browser per board file and per preview address, so a reload keeps them and a different
-browser or port does not. They restyle the shell's primitives only; a body's inline styles ignore them.
+(×0.85–1.25), density (×0.85–1.2), light/dark — global or per artboard, kept by the preview
+server per board file in `.state/` (the artifact skill's `references/patterns.md` "Saved state"),
+so a reload, another browser and a restart keep them; a viewer on the LAN keeps them in its own
+browser. They restyle the shell's primitives only; a body's inline styles ignore them.
 The hue knob rotates `--dk-accent` and the derived `--dk-accent-2` together and keeps
 saturation and lightness, so a brand whose
 accent is a near-neutral needs the design system's `tokens.json` rather than the

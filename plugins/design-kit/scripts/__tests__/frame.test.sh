@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Drives frame.js in headless Chrome: fixture pages under isolate.py's own segments, policy and injection, framed by a fixture parent that keeps every message the viewer would get, and by one of another origin, which gets none. Storage, the snapshot ask and dkRestored, sessionStorage seeded, sent at the ask and sharing localStorage's 256 KB, the pick and action stand-ins (a POST to /_action is one action message of its name and payload, 409, nothing from a body that is no JSON object or from a static page), images read off a canvas, hash, blocked hosts, links, note mode, commands, the scroll it says and takes, a static page, a version's frame, whose storage stays in it, the top-level bounce; browser_lib.py's exit 4 where no browser starts.
+# Drives frame.js in headless Chrome: fixture pages under isolate.py's own segments, policy and injection, framed by a fixture parent that keeps every message the viewer would get, and by one of another origin, which gets none: storage and its seed (budget, key length, a page's own reload), the snapshot ask, sessionStorage, the pick, action and /_data stand-ins, images, hash, hosts, links, note mode, commands, the scroll, a static page, a version's frame, the top-level bounce; browser_lib.py's exit 4 where no browser starts.
 # Misses: serve.py and the viewer (serve.test.sh, viewer.test.sh); Firefox and Safari; a hostile page, which frame.js cannot hold (attack.test.sh).
+# Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/frame.test.sh
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -34,12 +35,13 @@ with open(os.path.join(here, "frame.js"), "rb") as fh:
 CLIENT = b"<script data-design-kit-frame>" + SOURCE + b"</script>"
 
 STATE, LINKS, NOTES, OWN, DRAWS = "boards/state.html", "decks/links.html", "artifacts/notes.html", "motion/a b/index.html", "motion/draws/index.html"
-SNAP = "artifacts/snap.html"
+SNAP, DATA = "artifacts/snap.html", "artifacts/data.html"
 IMAGE = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 KEPT = "design-kit:/" + STATE
 PAGES = {
     STATE: "<title>state</title><script>window.early = [typeof localStorage.getItem, localStorage.getItem('seeded')]</script></head><body><h1>state</h1>",
     DRAWS: "<title>draws</title></head><body><img id=\"parsed\" src=\"i.png\">",
+    DATA: "<title>data</title><script>window.heard = []; addEventListener('dk:data', (e) => heard.push(e.detail.names)); window.loads = (window.loads || 0) + 1; localStorage.setItem('mine', 'kept')</script></head><body><h1>data</h1>",
     SNAP: "<title>snap</title><script>window.restored = 'dkRestored' in window ? dkRestored : 'none'</script></head><body><h1>snap</h1>",
     OWN: "<title>own</title><script>console.error('page script ran'); new Image().src = 'ran.png'</script></head><body><h1>own</h1>",
     "boards/older.html": "<title>older</title></head><body><h1>older</h1>" + CLIENT.decode(),
@@ -266,6 +268,50 @@ def sends(b):
     eq("a GET of /_action and a POST to another origin's /_action are the browser's own", lambda: f.evaluate("Promise.all([fetch('/_action'), fetch('https://out.example/_action', { method: 'POST' })].map((p) => p.then((r) => r.status, (e) => e.name)))"), ["TypeError", "TypeError"])
     eq("only the four posts were actions, and none reached the server", lambda: (reports(tab, "action", "name"), [p for p in asked if "_action" in p]), (["add-row"] * 4, []))
 
+SEEDED = {"a": {"value": {"n": 1}, "at": "2026-12-01T00:00:00Z"}, "b": {"at": "2026-12-01T00:00:00Z", "error": "exited 2"}}
+
+def seeded(b, data=SEEDED, more={}):
+    seed = dict({"dk": 1, "store": {}}, **({} if data is None else {"data": data}), **more)
+    tab = b.page(BASE + "/parent")
+    tab.evaluate("show(%s, null, %s)" % (json.dumps(iso.content_url(DATA, "f")), json.dumps(json.dumps(seed))))
+    tab.wait("reports('ready').length", 2)
+    return tab, tab.frame()
+
+def fetches(f, *targets):
+    """Each fetch's [status, Content-Type, JSON] when ok, its status when not, the error's name when it fails."""
+    return f.evaluate("Promise.all([%s].map((p) => p.then(async (r) => r.ok ? [r.status, r.headers.get('Content-Type'), await r.json()] : r.status, (e) => e.name)))" % ", ".join("fetch(%s)" % t for t in targets))
+
+def datas(b):
+    tab, f = seeded(b)
+    value = lambda v: [200, "application/json", v]
+    eq("fetch('/_data/<name>') answers the seeded value as JSON, and 404 for a name with none", lambda: (fetches(f, "'/_data/a'", "new Request('/_data/a')", "new URL('/_data/a', location.href)", "'/_data/b'", "'/_data/zz'", "'/_data/__proto__'"), [p for p in asked if "_data" in p]),
+       ([value({"n": 1})] * 3 + [404] * 3, []))
+    eq("fetch('/_data') answers each name's time and error, never a value", lambda: fetches(f, "'/_data'"), [value({"a": {"at": SEEDED["a"]["at"]}, "b": SEEDED["b"]})])
+    newer = {"a": {"value": {"n": 2}, "at": "2026-12-01T00:01:00Z"}, "b": SEEDED["b"], "c": {"value": 1, "at": "2026-12-01T00:01:00Z"}}
+    tab.evaluate("say(%s)" % json.dumps({"t": "data", "data": newer}))
+    eq("a data message replaces the frame's copy and fires dk:data with the names that changed, with no reload", lambda: (f.wait("heard.length"), f.evaluate("[heard, window.loads, localStorage.mine]"), fetches(f, "'/_data/a'"))[1:], ([[["a", "c"]], 1, "kept"], [value({"n": 2})]))
+    tab.evaluate("say(%s); say({ t: 'ping', n: 1 })" % json.dumps({"t": "data", "data": newer}))
+    eq("the same data message again fires no dk:data", lambda: (tab.wait("reports('pong').length"), f.evaluate("heard"))[1], [["a", "c"]])
+    other = "<script>%%s.postMessage(%s, '*')</script>" % json.dumps({"dk": 1, "t": "data", "data": {"a": {"value": {"n": 9}, "at": "2026-12-01T00:02:00Z"}}})
+    f.evaluate("window.seen = 0; addEventListener('message', (e) => { if (e.data?.t === 'data') seen++; }); 1")
+    tab.evaluate("const o = document.createElement('iframe'); o.srcdoc = %s; document.body.append(o); 1" % json.dumps(other % "parent.frames[0]"))
+    f.evaluate("const n = document.createElement('iframe'); n.srcdoc = %s; document.body.append(n); 1" % json.dumps(other % "parent"))
+    eq("a data message from another window, or from a frame inside the page, changes nothing", lambda: (f.wait("seen === 2"), f.evaluate("heard"), fetches(f, "'/_data/a'")), (True, [["a", "c"]], [value({"n": 2})]))
+    tab.evaluate("say(%s)" % json.dumps({"t": "data", "data": dict(newer, a=dict(newer["a"], at="2026-12-01T00:02:00Z"))}))
+    eq("a data message where only a value's time changed fires dk:data with its name", lambda: (f.wait("heard.length > 1"), f.evaluate("heard"))[1], [["a", "c"], ["a"]])
+    tab, f = framed(b, DATA, mode="s")
+    raw = fetches(f, "'/_data'", "'/_data/a'")
+    tab, f = seeded(b, None)
+    eq("a raw page, and a frame seeded with no data, answer 404 for every /_data fetch", lambda: (raw, fetches(f, "'/_data'", "'/_data/a'"), [p for p in asked if "_data" in p]), ([404, 404], [404, 404], []))
+    tab, f = seeded(b, more={"max": 1000, "key_max": 8})
+    eq("the seed's max is the storage budget and its key_max the longest key", lambda: f.evaluate(TRY + "[t(() => localStorage.setItem('k'.repeat(9), '1')), t(() => localStorage.setItem('k'.repeat(8), '1')), t(() => localStorage.setItem('x', 'y'.repeat(995))), t(() => localStorage.setItem('x', 'y'.repeat(980)))]"),
+       ["QuotaExceededError", "ok", "QuotaExceededError", "ok"])
+    f.evaluate("location.reload(); 1")
+    tab.wait("reports('ready').length > 1", 5)
+    f = tab.frame()
+    eq("a page that reloads itself keeps its values, its budget and its key length", lambda: [fetches(f, "'/_data/a'"), f.evaluate(TRY + "[t(() => localStorage.setItem('z', 'yy')), t(() => localStorage.setItem('k'.repeat(9), '1')), localStorage.length]")],
+       [[value({"n": 1})], ["QuotaExceededError", "QuotaExceededError", 3]])
+
 def hashes(b):
     tab, f = framed(b, STATE, after="?still=1#/7")
     eq("ready carries the hash", lambda: reports(tab, "ready", "hash"), ["#/7"])
@@ -480,7 +526,7 @@ if bad:
     sys.exit(1)
 try:
     with browser_lib.browser() as b:
-        for part in (storage, snapshots, sessions, throwaway, sends, hashes, blocked, links, notes, scrolls, elsewhere, foreign, draws, bounce):
+        for part in (storage, snapshots, sessions, throwaway, sends, datas, hashes, blocked, links, notes, scrolls, elsewhere, foreign, draws, bounce):
             try:
                 part(b)
             except Exception as exc:

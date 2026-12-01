@@ -25,6 +25,9 @@
 #   dk decision [--latest|--board FILE] [--consume] | --record "LINE"
 #   dk notes [--all] | --wait [--timeout S] | --reply ID [--text "TEXT"] [--status addressed|dismissed] | --shot ID
 #                                           notes, page actions and your replies from the preview pages, one JSON line each (data)
+#   dk state PAGE [--clear] | --all         a page's saved state, one JSON line (data); --clear empties it, --all lists every page's
+#   dk data add PAGE NAME [--every S] [--timeout S] -- CMD [ARG...] | list [PAGE] | rm PAGE NAME | run PAGE [NAME] | show PAGE
+#                                           a page's live data: commands it may run once you press Allow in its viewer, their values (data)
 #   dk status                               the workshop flow as text
 #
 # STATE. $DK is .cc-artifacts/design-kit. Every verb appends one JSON line to $DK/usage.jsonl
@@ -88,7 +91,7 @@ DS=".cc-artifacts/design-kit/design-system"
 WS="$DK/workshop.json"; USAGE="$DK/usage.jsonl"; DEC="$DK/decisions.jsonl"
 verb="${1:-}"; [ $# -gt 0 ] && shift
 # help exits before ensure_ignored, so `dk --help` writes nothing
-case "$verb" in -h|--help|"") sed -n '2,58p' "$0"; exit 0 ;; esac
+case "$verb" in -h|--help|"") sed -n '2,61p' "$0"; exit 0 ;; esac
 
 # drift --print-hook writes nothing either: it prints the PostToolUse snippet for the user to paste, and installs nothing.
 if [ "$verb" = drift ] && [ "${1:-}" = "--print-hook" ]; then
@@ -740,6 +743,110 @@ PY
     esac
     exit "$rc" ;;
 
+  data)
+    # Sources are declared here alone; values a command printed are data: printed as escaped JSON, never as prose. Exit 3: nothing to print, no such page or source, or one not allowed in the viewer yet; 2: bad arguments; 1: a cap, a store that cannot be read or written, a run that failed.
+    top="$(git -C "$DK" rev-parse --show-toplevel 2>/dev/null || pwd -P)"
+    data_py() { python3 -I - "$DK" "$here/serve.py" "$top" "$@" <<'PY'
+import importlib.util, os, sys
+dk, serve, top, *args = sys.argv[1:]
+spec = importlib.util.spec_from_file_location("dkserve", serve); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+pd, root = m.pagedata, os.path.abspath(dk)
+USAGE = "usage: dk data add PAGE NAME [--every S] [--timeout S] -- CMD [ARG...] | list [PAGE] | rm PAGE NAME | run PAGE [NAME] | show PAGE"
+def die(msg, rc):
+    print("dk data: " + msg, file=sys.stderr); sys.exit(rc)
+def seconds(flag, text):
+    try: return int(text)
+    except ValueError: die("%s takes whole seconds" % flag, 2)
+verb, rest = (args[0], args[1:]) if args else ("", [])
+try:
+    if verb == "add":
+        if "--" not in rest or rest.index("--") < 2: die(USAGE, 2)
+        at = rest.index("--"); head, argv = rest[:at], rest[at + 1:]
+        page, name, opts, every, timeout = m.page_arg(dk, head[0]), head[1], head[2:], None, pd.TIMEOUT_DEFAULT
+        while opts:
+            if opts[0] not in ("--every", "--timeout") or len(opts) < 2: die(USAGE, 2)
+            if opts[0] == "--every": every = seconds("--every", opts[1])
+            else: timeout = seconds("--timeout", opts[1])
+            opts = opts[2:]
+        if not m.page_file(root, page): die("no page %s is served here" % m.escape(page), 3)
+        src = pd.source_add(root, pd.source_of(page, name, argv, top, timeout, every))
+        print(m.show(dict(src, digest=pd.digest(src), approved=False))); sys.exit(0)
+    if verb == "list" and len(rest) <= 1:
+        found = pd.sources(root, m.page_arg(dk, rest[0]) if rest else None, strict=True)
+        if not found: die("no source is declared" + (" on " + m.escape(m.page_arg(dk, rest[0])) if rest else ""), 3)
+        ok = {p: pd.approved(root, p) for p in sorted({s["page"] for s in found})}
+        for s in found: print(m.show(dict(s, approved=ok[s["page"]].get(s["name"], False))))
+        sys.exit(0)
+    if verb == "rm" and len(rest) == 2:
+        page = m.page_arg(dk, rest[0])
+        if not pd.source_remove(root, page, rest[1]): die("no source %s on %s" % (m.escape(rest[1]), m.escape(page)), 3)
+        print(m.show({"page": page, "name": rest[1], "removed": True})); sys.exit(0)
+    if verb == "run" and len(rest) in (1, 2):
+        page, name = m.page_arg(dk, rest[0]), (rest[1] if len(rest) == 2 else None)
+        names = [s["name"] for s in pd.sources(root, page, strict=True)]
+        if name is not None and name not in names: die("no source %s on %s" % (m.escape(name), m.escape(page)), 3)
+        if not names: die("no source is declared on %s" % m.escape(page), 3)
+        ok = pd.approved(root, page)
+        if not any(ok.get(n) for n in ([name] if name else names)): die("%s is not allowed in the viewer yet" % m.escape(name) if name else "no source of %s is allowed in the viewer yet" % m.escape(page), 3)
+        runner = pd.Runner(root)
+        answer = runner.start(page, name)
+        outcomes = runner.wait(answer["started"], page)
+        for o in outcomes: print(m.show(o))
+        for s in answer["skipped"]: print(m.show({"name": s["name"], "ok": False, "skipped": s["why"]}))
+        sys.exit(0 if all(o and o["ok"] for o in outcomes) and not answer["skipped"] else 1)
+    if verb == "show" and len(rest) == 1:
+        page = m.page_arg(dk, rest[0])
+        values = pd.data_read(root, page)
+        if not values: die("no data on %s" % m.escape(page), 3)
+        for n in sorted(values): print(m.show(dict({"name": n}, **values[n])))
+        sys.exit(0)
+    die(USAGE, 2)
+except pd.Refused as no:
+    die(no.line, {400: 2, 404: 3}.get(no.status, 1))
+except OSError as exc:
+    die("could not read or write the data files: %s" % (exc.strerror or exc), 1)
+PY
+    }
+    set +e; data_py "$@"; rc=$?; set -e
+    case "$rc" in 0) log ok ;; 3) log skip ;; *) log fail ;; esac
+    exit "$rc" ;;
+
+  state)
+    # Saved state is page data: printed as escaped JSON, never as prose. Exit 3: nothing to print; 2: bad arguments; 1: a store that cannot be read or written.
+    state_py() { python3 -I - "$DK" "$here/serve.py" "$@" <<'PY'
+import importlib.util, os, sys
+dk, serve, *args = sys.argv[1:]
+spec = importlib.util.spec_from_file_location("dkserve", serve); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+def die(msg, rc):
+    print("dk state: " + msg, file=sys.stderr); sys.exit(rc)
+root = os.path.abspath(dk)
+try:
+    if args == ["--all"]:
+        rows = m.pagedata.state_all(root, lambda p: m.page_file(root, p) is not None)
+        if not rows: die("no page has saved state", 3)
+        for r in rows: print(m.show(r))
+        sys.exit(0)
+    if len(args) not in (1, 2) or args[0].startswith("--") or args[1:] not in ([], ["--clear"]):
+        die("usage: dk state PAGE [--clear] | --all", 2)
+    page = m.page_arg(dk, args[0])
+    if not page: die("not a page: " + m.escape(args[0]), 2)
+    if args[1:] == ["--clear"]:
+        if m.pagedata.state_clear(root, page) is None: die("%s has no saved state; there was nothing to clear" % m.escape(page), 3)
+        print(m.show({"page": page, "cleared": True})); sys.exit(0)
+    held = m.pagedata.state_read(root, page)
+    if held["bad"]: print("dk state: the saved state of %s did not parse; moved to .bad and read as empty" % m.escape(page), file=sys.stderr)
+    print(m.show({"page": page, "updated": held["updated"], "items": held["items"]}))
+    sys.exit(0 if held["items"] else 3)
+except m.pagedata.Refused as no:
+    die(no.line, 1)
+except OSError as exc:
+    die("could not read or write %s: %s" % (m.pagedata.STATE_DIR, exc.strerror or exc), 1)
+PY
+    }
+    set +e; state_py "$@"; rc=$?; set -e
+    case "$rc" in 0) log ok ;; 3) log skip ;; *) log fail ;; esac
+    exit "$rc" ;;
+
   status)
     python3 -I - "$DK" "$here/serve.py" <<'PY'
 import importlib.util, sys
@@ -762,5 +869,5 @@ print("server: " + (m.picks.shown(u, m.picks.URL) if u else "not running"))
 PY
     log ok ;;
 
-  *) echo "dk: unknown verb $verb" >&2; sed -n '7,28p' "$0" >&2; exit 2 ;;
+  *) echo "dk: unknown verb $verb" >&2; sed -n '7,31p' "$0" >&2; exit 2 ;;
 esac

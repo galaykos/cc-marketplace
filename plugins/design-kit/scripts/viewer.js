@@ -1,5 +1,5 @@
-// viewer.js — serve.py's /_viewer.js: the bar around a page's sandboxed frame. Asks /_page where the page is and frames it at the address's query and hash, seeded with what the page stored in this browser (its 0.19.3 board state moved in once); keeps the frame's hash, writes and print key, pings it, hands the scroll it answers with to the page's next frame and, at a save of the page, the JSON its own dkSnapshot returns, as that frame's dkRestored, kept nowhere else, and its sessionStorage with it, the same way, and says when it stops answering or left; frames it again, once its last messages are in, when the page's own /_events says so or a lost server is back; shows a board's reported pick in a strip, clamped as picks.py clamps it, until this tab sends or discards it, one row a send, by a press made 600 ms or more after the strips, the drawer or the window last changed, and says that it was sent or why not; asks in a strip for each host the page was refused, at most 10, posts an approval to /_allow and frames the page again, and lists the hosts allowed and blocked in a drawer; there too lists the page's threads, the newest 20 by their newest row, each its 50 newest replies and status changes by You or Session, read anew at the page stream's notes event, the newest read alone drawn, the closed Notes button counting the threads with a reply by session, an action or a status change this tab has not seen, a reply by session said once while the drawer is open, and has one typed, on an element picked in the page or on the page itself, and sent as a pick is; offers a link in a strip, or goes to it when it is a page here, the user acted, no note is half typed and no Send or Allow is pending; on another device has no pick, approval or note to send and says where they are; shows the last dk check, focuses the frame on load and by Tab, gives back the focus the page takes from a control of the viewer, and stops a page that took it from a text box ten times in 500 ms, or three times in 1 s, each within 500 ms of a key (while the pointer is over the page, or the viewer was last touched by a finger, each also after another key), forgets what deleted pages stored, and unregisters service workers; lists an artifact's versions in a panel, newest 20 in local time, older by number, and opens one read-only at ?v=N, marked Version N of M with Back to live, saying when a newer one is live; in a version view, hands the frame a copy of the page's storage, keeps none of its writes, and sends no note, pick or Allow; restores a version from its row on this machine alone, once per press, its reload handing the restored version no snapshot or sessionStorage, offered in a strip, as opening one is, while a note is half typed or a send, an Allow or a restore pends; takes a page's action, a name and a plain-object payload of at most 16,000 bytes of JSON, into a strip of its own with the payload's JSON as text and its size, sent as a pick is, with 404 and 409 as refusals, and kept in the tab until it is recorded, refused or discarded; on this machine alone, replies to, resolves and reopens a thread from the drawer through /_note_reply, once per press, the reply kept within 2,000 characters and its whole body within 8 KiB as it is typed, its errors said in its own composer, a 404 or 409 read as a refusal, and keeps the focus on a thread's control across a redraw.
-// Misses: a page that takes the focus gets what is typed until it is given back, a character or two, and all of it where nothing was typed for 500 ms and the pointer rests on the page or was last a finger; one that takes it more seldom, or from a button, is never stopped, and one that takes it as the pointer moves over it is, while a note on an element is open; the focus a screen reader, the browser's find or toolbar or a finger after a mouse moves into the page from a control of the viewer, given back too; a scroll inside an element of the page, or at a tab reload; until a second after the load, a page's own scroll, and a user's made with no wheel, key or press; the place in a page that reaches its height later; a host that an allowed one redirects to, which a browser reports under the allowed one's name; a host a page makes up, asked for like one it was refused; a host refused more than a second after a reload, off the list until then; an approval another tab made, until the next load; a kind of file a host is refused 300 ms or more after its first, said with the host again; the ring of a frame reached by Tab, there until the focus is back in the viewer; a note half typed at a tab reload; what a page says a note is on; the end of a long note, where what the page says of it leaves too little of the server's 8 KiB; a key or an element picked in the page while something can be sent or the Sent line shows, done up to 1.5 s late, or not at all where the frame is replaced or stopped meanwhile; messages of a frame that takes over 300 ms to answer; two tabs of one page overwrite each other's keys, and by writes at one instant pass its 256 KB; a frame that opened a blank page or a file of its own folder reads as one that does not answer; a page that never stops computing may block its own reload, which gets the same process, and so may a dkSnapshot that never returns, past the 300 ms the viewer waits for it; a page that floods it with messages slows the viewer too, and one that opens dialog after dialog keeps its Send and Discard from acting; a window that lost the focus for under 100 ms; a page drawing a bar of its own inside the frame; a Restore sent again after a tab reload is a second version; a restore made elsewhere (dk restore, another tab) hands the restored version the newer one's snapshot and sessionStorage, as a save does, and a save in the 5 s after this viewer's own restore, before its reload, hands none; an action's payload past its first 2,000 characters is sent unseen, and one of 16,001 to 16,384 bytes, which the server would take, is dropped; a reply by session that lands while the drawer is closed is counted, never said; threads past the newest 20 and replies past the newest 50 show only in dk notes --all; two threads whose newest rows share a second are ordered by their roots; a half-typed reply is lost at a tab reload; what is left changes as you type, so Send reply acts 600 ms after the last key.
+// viewer.js — serve.py's /_viewer.js: the bar around a page's sandboxed frame, and the only part that records. Frames the page seeded with its storage and data, takes its messages by their shape alone, and sends a pick, an action, a note, a reply, a host approval, a restore, an Allow, a run of its commands or a Stop running once per press made 600 ms after the strips last changed; a loopback page's localStorage goes to POST /_state through this tab's outbox, and the Data panel and the bar's status line say how each run went.
+// Misses: a page that takes the focus gets a character or two of what is typed; two tabs of one page overwrite each other's keys; a batch sent again after the server took 20 others for its page is applied twice; what the files a command names hold; a run that ends while the tab is hidden is shown at the next read; the rest, each with its limit, in the derivations.
 // Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/viewer.js
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -37,7 +37,7 @@
   const KEYLESS = { text: 'This address needs its new key: open the URL dk serve --lan prints' };
   const MOVED = 'This address serves another project now: this note is not recorded here';
   // in the order they are shown
-  const STRIPS = ['page', 'server', 'newer', 'storage', 'pick', 'action', 'sent', 'blocked', 'more', 'link', 'version', 'lan'];
+  const STRIPS = ['page', 'server', 'newer', 'storage', 'kept', 'pick', 'action', 'data', 'sent', 'blocked', 'more', 'link', 'version', 'lan'];
   /** Shows spec.text (a string or the nodes of a line), the elements of spec.more, and spec.acts (buttons, or a [label, act] for each) as the strip of this kind, and of this key where a kind has several, or removes that strip when spec is null; the same again is left alone, so it is announced once. The focus stays on the control it was on, else on the strip's first button, else goes to the frame. */
   function strip(kind, spec, key = '') {
     const all = [...$('strips').children], old = all.find((s) => s.dataset.kind === kind && s.dataset.key === key), el = make('div');
@@ -147,7 +147,7 @@
     strip('page', gone ? GONE : hung ? HUNG : null);
   }
 
-  const CAP = 256 * 1024;
+  const CAP = RULES.state_max, KEY_MAX = RULES.key_max; // serve.py's
   // the page's entries in localStorage are prefix + key; costs has what each counts towards CAP, stale says another tab changed one since, unsaved has the keys refused since the frame was built
   let prefix = '', used = 0, stale = false;
   const costs = new Map(), unsaved = new Set();
@@ -201,7 +201,7 @@
     } catch (e) { /* this browser keeps no site data: the page starts empty */ }
     return kept;
   }
-  const isItem = (i) => Array.isArray(i) && i.length === 2 && typeof i[0] === 'string' && i[0].length <= 256 && (i[1] === null || typeof i[1] === 'string');
+  const isItem = (i) => Array.isArray(i) && i.length === 2 && typeof i[0] === 'string' && (i[1] === null || typeof i[1] === 'string' && i[0].length <= KEY_MAX);
   const isSession = (s) => Array.isArray(s) && s.length <= CAP && [...s].every((i) => isItem(i) && i[1] !== null);
   const isStore = (m) => (m.items === undefined ? m.clear === true : m.clear === undefined && Array.isArray(m.items) && m.items.length <= CAP && [...m.items].every(isItem));
   function keep({ items }) {
@@ -256,7 +256,7 @@
     frame.setAttribute('sandbox', RULES.sandbox);
     frame.setAttribute('allow', 'clipboard-write');
     frame.title = at.title;
-    const seed = { dk: 1, store: Object.fromEntries(stored(at)) };
+    const seed = { dk: 1, max: CAP, key_max: KEY_MAX, store: Object.fromEntries(isObject(at.state) ? seeded(at) : stored(at)), ...(isObject(at.data) ? { data: forFrame(at.data) } : {}) }; // a version view's state is the live page's, its outbox empty
     if (carried.text !== undefined) seed.snap = carried.text; // the page's own snapshot, for this one frame
     // this tab's sessionStorage of the page, as its last frame held it at the save: only where it fits the 256 KB beside what stored(at) just counted
     if (carried.session?.length && carried.session.reduce((n, [k, v]) => n + k.length + v.length, used) <= CAP) seed.session = Object.fromEntries(carried.session);
@@ -267,7 +267,8 @@
       if (note?.asked) tell('ask'); // a frame replaced before it answered
       setTimeout(() => { if (mine === frame) { goal = null; unlist(); } }, 1000);
     };
-    strip('storage', null);
+    unsaved.clear();
+    drawStorage();
     $('frame').replaceChildren(frame);
     if (was !== left && was.checkVisibility()) take(was);
     watch();
@@ -385,7 +386,7 @@
 
   const REFUSALS = [400, 403, 413, 507];
   // the routes that read a 404 or a 409 as a refusal too: a root that is gone, or another project, is never recorded by sending again (spec 33)
-  const REFUSED_TOO = { '/_action': [404, 409], '/_note_reply': [404, 409] };
+  const REFUSED_TOO = { '/_action': [404, 409], '/_note_reply': [404, 409], '/_state': [404, 409] };
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const newCid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
   /** Posts body to a write route, under the project body names, else the one shown, else none: what it said, why it is not recorded, '' once it is (taken says which answer says so), and whether the same again would be refused too. */
@@ -393,7 +394,7 @@
     try {
       const r = await fetch(route, { method: 'POST', headers: { 'Content-Type': 'application/json', [header]: '1', ...(viewed ? { 'X-Design-Kit-View': viewed } : {}) }, body: JSON.stringify({ ...body, project: (body.project ?? project) || undefined }), signal: AbortSignal.timeout(10000) });
       const said = await r.json().catch(() => null);
-      return { said, why: r.ok && taken(said) ? '' : 'Not recorded: ' + (said?.error || 'the server answered ' + r.status), refused: REFUSALS.includes(r.status) || !!REFUSED_TOO[route]?.includes(r.status) };
+      return { said, why: r.ok && taken(said) ? '' : 'Not recorded: ' + (said?.error || 'the server answered ' + r.status), refused: REFUSALS.includes(r.status) || !!REFUSED_TOO[route]?.includes(r.status), status: r.status };
     } catch (e) {
       return { why: 'The preview server did not answer', refused: false };
     }
@@ -406,6 +407,236 @@
   function keptInTab(name, otherwise) {
     try { return JSON.parse(sessionStorage.getItem(name)); } catch (e) { return otherwise; }
   }
+  // A loopback viewer's live page keeps its state on the server (POST /_state, spec resolutions 45-48). This tab's id; where its outbox for the page is kept in this origin, '' where state stays in the browser (a LAN viewer) or is dropped (a version view); the project it was opened under; its batches, [{ cid, at, ops, sent }] or a move-in's [{ cid, at, movein, names, gone, stay, sent }], each given its cid as it is made, the first in flight once sent, the last taking new ops until it is sent; whether a post is out, the retry timer, how many retries were made, why the last batch was not saved, and whether this browser refused to keep the outbox
+  // how long an outbox's owner counts as alive, how long since it was seen before another tab takes its outbox up, and how long a batch is kept (resolutions 45, 46)
+  const ALIVE = 60 * 1000, UNSEEN = 2 * 60 * 1000, DAY = 24 * 3600 * 1000;
+  const aliveOf = (name) => { try { return JSON.parse(localStorage.getItem(name))?.alive; } catch (e) { return undefined; } };
+  // a duplicated tab carries the id of a tab still alive, and takes one of its own
+  let TAB = keptInTab('dk-tab');
+  if (!/^[0-9a-f]{16}$/.test(TAB) || entries('dk-outbox:').some((name) => name.endsWith(':' + TAB) && aliveOf(name) > Date.now() - ALIVE)) TAB = newCid();
+  keepInTab('dk-tab', TAB);
+  // the outboxes of this page that other, gone tabs left and this tab took up, [{ name, batches }], sent before its own
+  let adopted = [];
+  let outboxAt = '', stateProject = '', batches = [], posting = false, retrying = 0, tries = 0, notSaved = '', unkept = false;
+  const RETRIES = [1000, 4000, 16000], BATCH_BYTES = 1.5 * 1024 * 1024; // a batch's JSON stays under serve.py's 2 MiB STATE_MAX
+  const isOp = (op) => Array.isArray(op) && (op.length === 1 && op[0] === 'clear' || op.length === 2 && op[0] === 'del' && isText(op[1]) || op.length === 3 && op[0] === 'set' && isText(op[1]) && isText(op[2]));
+  const isPair = (p) => Array.isArray(p) && p.length === 2 && isText(p[0]) && isText(p[1]);
+  const isStay = (s) => Array.isArray(s) && s.length === 2 && isText(s[0]) && Array.isArray(s[1]) && s[1].every(isText);
+  const isBatch = (b) => isObject(b) && /^[0-9a-f]{16}$/.test(b.cid) && Number.isFinite(b.at) && (b.sent === undefined || typeof b.sent === 'boolean') && (Array.isArray(b.ops) ? b.ops.every(isOp) : Array.isArray(b.movein) && b.movein.every(isPair) && Array.isArray(b.names) && b.names.length === b.movein.length && b.names.every(isText) && Array.isArray(b.gone) && b.gone.every(isText) && Array.isArray(b.stay) && b.stay.every(isStay));
+  const unitsOf = (op) => (op[0] === 'clear' ? 0 : op[1].length + (op[0] === 'set' ? op[2].length : 0));
+  function apply(items, [verb, k, v]) {
+    if (verb === 'set') items.set(k, v); else if (verb === 'del') items.delete(k); else items.clear();
+  }
+  function keptOutbox(name) {
+    try {
+      const kept = JSON.parse(localStorage.getItem(name));
+      return Array.isArray(kept?.batches) ? kept.batches.filter(isBatch) : [];
+    } catch (e) { return []; }
+  }
+  /** Writes the outbox to this origin before anything in it is sent (write-ahead); a browser that will not keep it is remembered, and said once a batch is not saved. */
+  function keepOutbox() {
+    try {
+      localStorage.setItem(outboxAt, JSON.stringify({ alive: Date.now(), batches }));
+      for (const one of adopted) {
+        if (one.batches.length) localStorage.setItem(one.name, JSON.stringify({ alive: Date.now(), batches: one.batches }));
+        else localStorage.removeItem(one.name);
+      }
+      adopted = adopted.filter((one) => one.batches.length);
+      unkept = false;
+    } catch (e) { unkept = true; }
+  }
+  /** Adds one store message's writes to the batch that takes new ops: a later op on a key replaces an earlier one there, and a clear() drops all before it. */
+  function queue(ops) {
+    let next = batches[batches.length - 1];
+    if (!next || next.sent || next.movein) batches.push(next = { cid: newCid(), at: Date.now(), ops: [] });
+    const keys = new Set(ops.map((op) => op[1]));
+    next.ops = ops[0][0] === 'clear' ? ops : next.ops.filter((o) => o[0] === 'clear' || !keys.has(o[1])).concat(ops);
+    keepOutbox();
+  }
+  /** A key the page's 256 KB has no room for: told to the frame, which reports it again with its next write, and shown in the FULL strip. */
+  function refuseKey(k) {
+    if (unsaved.size < 1000) unsaved.add(k); // a page may name any number
+    tell('storefull', { k });
+  }
+  function drawStorage() {
+    bring('storage', () => strip('storage', notSaved ? { text: notSaved } : unsaved.size ? FULL : null));
+  }
+  /** Takes a store message of the page into the outbox, each key checked against RULES.state_max as the server counts it (resolution 23). */
+  function keepServed({ items, clear }) {
+    if (clear) {
+      costs.clear();
+      used = 0;
+      unsaved.clear();
+      queue([['clear']]);
+    }
+    const ops = [];
+    for (const [k, v] of items || []) {
+      if (k.length > KEY_MAX) continue; // a removal (isItem): the server holds no such key
+      const cost = v === null ? 0 : k.length + v.length;
+      if (cost && used - (costs.get(k) || 0) + cost > CAP) {
+        refuseKey(k);
+        continue;
+      }
+      count(k, cost);
+      unsaved.delete(k);
+      ops.push(v === null ? ['del', k] : ['set', k, v]);
+    }
+    if (ops.length) queue(ops);
+    drawStorage();
+    pump();
+  }
+  /** Sends the first batch, one post at a time, always under the cid it was made with, and acts on the answer: recorded drops it; 507 for the page's 256 KB refuses its sets and sends its removals on; a move-in refused for its size or shape (400, 413, 507) is sent again with what fits the bytes a 507 named, the rest staying in this browser, else stays there whole; any other refusal drops it with its line; no answer or a 500 is retried at 1, 4 and 16 s, then kept until the next frame build or stream reconnect (resolution 47). */
+  async function pump() {
+    const from = adopted.find((one) => one.batches.length), list = from ? from.batches : batches;
+    if (posting || retrying || tries > RETRIES.length || !outboxAt || !list.length) return;
+    const mine = list[0], at = outboxAt;
+    if (!mine.sent) {
+      let n = 0, size = 0;
+      const cut = mine.ops ? mine.ops.findIndex((op) => (n += unitsOf(op)) > CAP || (size += bytesOf(JSON.stringify(op)) + 1) > BATCH_BYTES) : -1;
+      if (cut > 0) list.splice(1, 0, { cid: newCid(), at: mine.at, ops: mine.ops.splice(cut) });
+      mine.sent = true;
+      keepOutbox();
+    }
+    posting = true;
+    const { said, why, refused, status } = await post('/_state', 'X-Design-Kit-State', { page: path, ...(mine.ops ? { ops: mine.ops } : { movein: mine.movein }), cid: mine.cid, project: stateProject });
+    posting = false;
+    if (at !== outboxAt || list[0] !== mine) return;
+    if (!why) {
+      list.shift();
+      tries = 0;
+      notSaved = '';
+      if (mine.movein) movedIn(mine, said);
+    } else if (mine.ops && Number.isInteger(said?.bytes)) {
+      list.shift();
+      tries = 0;
+      notSaved = '';
+      for (const [verb, k] of mine.ops) if (verb === 'set') { count(k, 0); refuseKey(k); }
+      used = said.bytes;
+      const rest = mine.ops.filter(([verb]) => verb !== 'set');
+      if (rest.length) list.unshift({ cid: newCid(), at: mine.at, ops: rest });
+    } else if (mine.movein && [400, 413, 507].includes(status)) {
+      list.shift();
+      tries = 0;
+      notSaved = '';
+      const capped = Number.isInteger(said?.bytes), line = capped ? `this page's saved state would pass ${CAP / 1024} KB` : said?.error || 'the server answered ' + status, fits = [], rest = [];
+      let room = capped ? CAP - said.bytes : 0;
+      for (const [i, [k, v]] of mine.movein.entries()) {
+        if (k.length + v.length <= room) { room -= k.length + v.length; fits.push(i); } else rest.push(i);
+      }
+      const keys = (at) => at.map((i) => mine.movein[i][0]);
+      if (fits.length && rest.length) list.unshift({ ...mine, cid: newCid(), movein: fits.map((i) => mine.movein[i]), names: fits.map((i) => mine.names[i]), stay: [...mine.stay, [line, keys(rest)]], sent: false });
+      else movedIn({ names: [], gone: mine.gone, stay: [...mine.stay, [line, keys([...fits, ...rest])]] }, {});
+    } else if (refused) {
+      list.shift();
+      tries = 0;
+      notSaved = 'Not saved: ' + (said?.error || 'the server refused it');
+    } else {
+      notSaved = (unkept ? 'Not saved, and this browser would not keep them: ' : 'Not saved: ') + (said?.error || 'the preview server did not answer') + '. Changes are kept in this browser and sent when it is back.';
+      if (tries < RETRIES.length) retrying = setTimeout(() => { retrying = 0; pump(); }, RETRIES[tries]);
+      tries++;
+      keepOutbox();
+      return drawStorage();
+    }
+    keepOutbox();
+    drawStorage();
+    pump();
+  }
+  /** Takes up this tab's outbox for the page shown: a loopback viewer of the live page keeps its state on the server, a LAN viewer in this browser, a version view nowhere. */
+  function openOutbox(at) {
+    const now = local && !viewed && isObject(at.state) ? `dk-outbox:${at.project}:${coded(page)}:${TAB}` : '';
+    if (now !== outboxAt) {
+      outboxAt = now;
+      stateProject = at.project;
+      posting = false;
+      batches = now ? keptOutbox(now) : [];
+      adopted = [];
+    }
+    clearTimeout(retrying);
+    retrying = tries = 0;
+    notSaved = at.state?.error ? 'Not saved: ' + at.state.error : batches.length ? notSaved : '';
+    adopt();
+  }
+  /** Takes up the outboxes other tabs left for this page, whose owner said goodbye (alive 0) or was last seen over 2 minutes ago, and drops every batch older than a day, saying how many changes went (resolutions 45, 46). */
+  function adopt() {
+    if (!outboxAt) return;
+    const now = Date.now(), mine = outboxAt.slice(0, outboxAt.lastIndexOf(':') + 1);
+    let dropped = 0;
+    const fresh = (list) => list.filter((b) => now - b.at < DAY || ((dropped += (b.ops || b.movein).length), false));
+    for (const name of entries(mine)) {
+      if (name === outboxAt || adopted.some((one) => one.name === name)) continue;
+      const alive = aliveOf(name);
+      if (alive === 0 || Number.isFinite(alive) && alive < now - UNSEEN) adopted.push({ name, batches: keptOutbox(name) });
+    }
+    batches = fresh(batches);
+    for (const one of adopted) one.batches = fresh(one.batches);
+    keepOutbox();
+    if (dropped) notSaved = `Not saved: ${dropped} ${dropped === 1 ? 'change' : 'changes'} older than a day ${dropped === 1 ? 'was' : 'were'} dropped.`;
+  }
+  /** This origin's 0.22.0 entries of the page, the 0.19.3 board key among them, as [[key, value]], and the names to remove once the server has them. */
+  function oldStore(at) {
+    const found = [], names = [];
+    prefix = `dk-store:${at.project}:${coded(page)}:`;
+    try {
+      for (const name of entries(prefix)) { found.push([name.slice(prefix.length), localStorage.getItem(name)]); names.push(name); }
+      const board = 'design-kit:/' + at.src.split('/').slice(3).join('/');
+      const old = found.some(([k]) => k === board) ? undefined : oldKeys().find((one) => localStorage.getItem(one) !== null);
+      if (old) { found.push([board, localStorage.getItem(old)]); names.push(old); }
+    } catch (e) { /* this browser keeps no site data */ }
+    return { found, names };
+  }
+  let stayAt = '';
+  /** Queues one move-in of this origin's 0.22.0 entries for the keys the server lacks, ahead of the ops not yet sent; none while one waits in this tab's outbox or one it took up, nor while the keys to move are exactly those this tab left here, when only the entries the server held leave; a key over the server's length is never posted (resolutions 30, 48). */
+  function moveIn(at, { found, names }) {
+    stayAt = `dk-stay:${at.project}:${page}`;
+    if (!found.length || [...batches, ...adopted.flatMap((one) => one.batches)].some((b) => b.movein)) return;
+    const mine = { movein: [], names: [], gone: [], stay: [] }, long = [];
+    for (const [i, [k, v]] of found.entries()) {
+      if (Object.hasOwn(at.state.items, k)) mine.gone.push(names[i]);
+      else if (k.length > KEY_MAX) long.push(k);
+      else { mine.movein.push([k, v]); mine.names.push(names[i]); }
+    }
+    if (long.length) mine.stay.push([`a key is over ${KEY_MAX} characters`, long]);
+    const keys = [...mine.movein.map(([k]) => k), ...long].sort();
+    if (keys.length && same(keys, keptInTab(stayAt, null))) return movedIn({ names: [], gone: mine.gone, stay: [] }, {});
+    if (!mine.movein.length) return movedIn(mine, {}); // the server refuses an empty move-in
+    batches.splice(batches[0]?.sent ? 1 : 0, 0, { cid: newCid(), at: Date.now(), ...mine });
+    keepOutbox();
+  }
+  /** Once a move-in is recorded, refused or not to be posted: the entries it moved and those the server held leave this origin, the rest stay there, seeded again only by a later move-in of them, their keys kept in this tab, and the strip says how many the server's own values outweighed and how many stay and why (resolution 30). */
+  function movedIn({ names, gone, stay }, said) {
+    for (const name of [...names, ...gone]) try { localStorage.removeItem(name); } catch (e) { /* gone */ }
+    const n = gone.length + (said.kept || 0), many = (k) => `${k} older ${k === 1 ? 'value' : 'values'}`, kept = stay.flatMap(([, keys]) => keys).sort();
+    if (kept.length) keepInTab(stayAt, kept);
+    const text = [n && `${many(n)} in this browser ${n === 1 ? 'was' : 'were'} kept on the server's`, ...stay.map(([why, keys]) => `${many(keys.length)} ${keys.length === 1 ? 'is' : 'are'} kept in this browser but not shown to the page: ${why}`)].filter(Boolean).join('. ');
+    if (text) strip('kept', { text, acts: [['Dismiss', () => strip('kept', null)]] });
+  }
+  /** The page's items as its frame reads them: the server's, then the batches taken up and this tab's own in order, a move-in's entries for keys not held while they fit the page's 256 KB; counted for keepServed. */
+  function seeded(at) {
+    const items = new Map(Object.entries(at.state.items));
+    for (const b of [...adopted.flatMap((one) => one.batches), ...batches]) {
+      if (b.ops) for (const op of b.ops) apply(items, op);
+      else {
+        let units = [...items].reduce((n, [k, v]) => n + k.length + v.length, 0);
+        for (const [k, v] of b.movein) {
+          if (items.has(k) || units + k.length + v.length > CAP) continue;
+          items.set(k, v);
+          units += k.length + v.length;
+        }
+      }
+    }
+    costs.clear();
+    used = 0;
+    for (const [k, v] of items) count(k, k.length + v.length);
+    return items;
+  }
+  setInterval(() => { if (outboxAt) keepOutbox(); }, 30000); // the owner is alive while it refreshes this
+  addEventListener('pagehide', () => {
+    if (!outboxAt) return;
+    try {
+      localStorage.setItem(outboxAt, JSON.stringify({ alive: 0, batches }));
+      for (const one of adopted) localStorage.setItem(one.name, JSON.stringify({ alive: 0, batches: one.batches }));
+    } catch (e) { /* this browser keeps no site data */ }
+  });
   // sessionStorage's name for this page's pick, '' where none can be sent; the pick on screen, { shot, cid, project, updated, sending, why, refused, last }, last being why the one before it was not sent; the one reported since, { shot, updated, project }; the timer that ends the Sent line
   let place = '', pick = null, newer = null, sentFor = 0;
   function stash() {
@@ -551,6 +782,189 @@
     }
     due.set(kind, presented); // bring() would draw it over this, which has not counted as a change yet
   }
+  // a page's declared commands, as the server lists them to this machine's viewer of the live page (resolution 31), [{ name, argv, cwd, every, timeout, digest, approved }]; the newest GET /_data asked, whose answer alone is taken (resolution 39); sessionStorage's name for the commands Not now hid in this tab, by digest; whether an Allow or a Stop running waits for its answer; why the last Allow of a digest was not recorded
+  let sources = [], dataAsked = 0, hiddenAt = '', allowing = false, askWhy = {};
+  const isSource = (s) => isObject(s) && isText(s.name) && Array.isArray(s.argv) && s.argv.every(isText) && isText(s.cwd) && (s.every === null || Number.isInteger(s.every)) && Number.isInteger(s.timeout) && isText(s.digest) && typeof s.approved === 'boolean';
+  /** Takes the sources /_page or GET /_data listed: none in a version view or over the LAN; a run waited on of a source no longer allowed, or changed, is waited on no more. */
+  function takeSources(list) {
+    sources = local && !viewed && Array.isArray(list) ? list.filter(isSource) : [];
+    for (const name of Object.keys(running)) if (!sources.some((s) => s.name === name && s.approved && s.digest === running[name].digest)) delete running[name];
+    bring('data', drawAsk);
+  }
+  /** Reads the page's values and sources again; an answer older than one already taken is dropped (resolution 39). */
+  async function readData() {
+    if (!local || viewed) return null;
+    const mine = ++dataAsked, got = await json(ask('/_data', path));
+    if (!got || mine !== dataAsked) return null;
+    takeSources(got.sources);
+    takeData(got);
+    return got;
+  }
+  /** The data strip for the first command by name that is not allowed and that Not now did not hide in this tab: what the session set the page to run, each argument as text, its folder and interval (spec 12, resolution 36). */
+  function drawAsk() {
+    const hidden = keptInTab(hiddenAt, {}) || {}, src = sources.find((s) => !s.approved && hidden[s.name] !== s.digest);
+    if (!src) return strip('data', null);
+    const where = make('p', null, { className: 'where' });
+    where.append('in ', drawn(src.cwd), src.every ? `, every ${src.every} s` : '', '; it runs whatever these files hold when it runs.');
+    strip('data', {
+      text: ['The session set this page to run ', drawn(src.name), ':'],
+      more: [list('Command', src.argv.map((a) => [drawn(a)]), { tabIndex: 0, className: 'argv' }), where, ...(askWhy.digest === src.digest ? [make('p', askWhy.why, { className: 'why' })] : [])],
+      acts: [guard(button('Allow', null, { className: 'primary', ariaDisabled: allowing ? 'true' : null }), () => allow(src)), guard(button('Not now'), () => notNow(src))],
+    });
+  }
+  function notNow(src) {
+    keepInTab(hiddenAt, { ...(keptInTab(hiddenAt, {}) || {}), [src.name]: src.digest });
+    drawAsk();
+  }
+  /** Posts your Allow of src's digest once per press; a 409 (the command changed) draws the strip again from a fresh read, with the new command (spec 12). */
+  async function allow(src) {
+    if (allowing) return;
+    allowing = true;
+    for (const one of document.querySelectorAll('[data-kind="data"] [data-consent]')) one.ariaDisabled = 'true';
+    const { why } = await post('/_data_allow', 'X-Design-Kit-Data', { page: path, name: src.name, digest: src.digest, cid: newCid(), project });
+    allowing = false;
+    askWhy = why ? { digest: src.digest, why } : {};
+    if (!(await readData())) drawAsk();
+  }
+  // the page's values as the frame is handed them, {name: {value?, at, error?}} (never a stderr: I6), null where it is handed none (a LAN viewer); each one's last outcome as the Data panel shows it; each run this viewer waits on, by name: { since, digest, until, pressed }; whether a press of Refresh data waits for its answer; when each interval request was last made; why the last Stop running was not recorded; what the bar says of the last press, by name
+  let values = null, outcomes = {}, running = {}, refreshing = false, stopWhy = {}, ranSaid = {};
+  const asked = {};
+  const forFrame = (data) => Object.fromEntries(Object.entries(isObject(data) ? data : {}).filter(([, e]) => isObject(e) && isText(e.at)).map(([n, e]) => [n, Object.fromEntries(['value', 'at', 'error'].filter((k) => k in e).map((k) => [k, e[k]]))]));
+  const ranAt = (e) => (isObject(e) && isText(e.at) ? Date.parse(e.at) : NaN);
+  // a stored time is cut to the second
+  const ranSince = (e, since) => ranAt(e) >= since - since % 1000;
+  const ranStatus = make('p', null, { id: 'ran', role: 'status', hidden: true });
+  let ranText = '';
+  /** Says in the bar's status line what the last press of Refresh data did, each command by name, or why it ran none; the line is shown before its words are written, so they are read out. */
+  function sayRan(why = '') {
+    ranText = why || Object.entries(ranSaid).map(([name, said]) => name + ': ' + said).join('; ');
+    if (!ranStatus.hidden) ranStatus.textContent = ranText;
+    else if (ranText) {
+      ranStatus.hidden = false;
+      requestAnimationFrame(() => { ranStatus.textContent = ranText; });
+    }
+  }
+  const told = (e) => (isObject(e) && isText(e.error) ? 'failed: ' + e.error : isObject(e) && isText(e.at) ? 'updated ' + when(e.at) : 'ran');
+  /** Waits on a run this viewer asked for since, until its source stores a time from then or its timeout and 5 s have passed; one stored already is said at once. */
+  function started(name, since, pressed) {
+    const s = sources.find((one) => one.name === name);
+    if (!s) return;
+    if (ranSince(outcomes[name], since)) {
+      if (pressed) { ranSaid[name] = told(outcomes[name]); sayRan(); }
+      return;
+    }
+    running[name] = { since, digest: s.digest, until: since + s.timeout * 1000 + 5000, pressed };
+  }
+  /** Takes a GET /_data answer: hands the frame the values (one data message, the whole set, resolution 39's newest read alone), and draws the bar's data controls and the Data panel. */
+  function takeData(got) {
+    const now = forFrame(got.data);
+    let ended = false;
+    for (const [name, run] of Object.entries(running)) {
+      if (!ranSince(got.data?.[name], run.since)) continue;
+      delete running[name];
+      if (run.pressed) { ranSaid[name] = told(got.data[name]); ended = true; }
+    }
+    if (ended) sayRan();
+    if (!same(now, values)) tell('data', { data: now });
+    values = now;
+    drawData(got.data || {});
+  }
+  const dataList = list('Commands of this page', [], { className: 'sources' });
+  // what a control of the Data panel is, so the focus finds it again in the list drawn anew
+  const dataKey = (el) => (el.dataset.stop ? 'stop ' + el.dataset.stop : el.closest('details') ? el.localName + ' ' + el.closest('details').dataset.source : '');
+  /** Refresh data in the bar while a command of the page is allowed, Data with the panel that lists each command's last outcome and its Stop running (resolution 33); a failure opened stays open, and the focus stays on its control, over a redraw. */
+  function drawData(data) {
+    outcomes = data;
+    const shown = sources.length > 0, allowed = sources.some((s) => s.approved);
+    if (!$('data') && shown) {
+      // a narrow bar hides " data" (viewer.css), so the name keeps the whole label (WCAG 2.5.3)
+      const refresh = button('Refresh', null, { id: 'refresh', ariaLabel: 'Refresh data' });
+      refresh.append(make('span', ' data'));
+      $('notes').after(ranStatus, button('Data', null, { id: 'data' }), guard(refresh, refreshData));
+      panel('data', 'Live data on this page', dataList);
+    }
+    if (!$('data')) return;
+    $('data').hidden = !shown;
+    $('refresh').hidden = !allowed;
+    ranStatus.hidden ||= !allowed;
+    $('refresh').ariaDisabled = refreshing ? 'true' : null;
+    if (!shown && open === 'data') toggle('data');
+    const now = list('Commands of this page', sources.map((s) => outcome(s, data[s.name])), { className: 'sources' });
+    const opened = new Set([...dataList.querySelectorAll('details[open]')].map((one) => one.dataset.source));
+    for (const one of now.querySelectorAll('details')) one.open = opened.has(one.dataset.source);
+    if (!dataList.isEqualNode(now)) {
+      const at = focused(), held = dataList.contains(at) && dataKey(at);
+      dataList.replaceChildren(...now.childNodes);
+      const to = held && [...dataList.querySelectorAll('[data-stop], summary, pre')].find((one) => dataKey(one) === held);
+      if (held) take(to || $('data'));
+    }
+  }
+  /** One command's line: its name, then running, updated <local time> or failed: <error> with the first 300 characters of its stderr in a details region; Stop running while it is allowed, and why the last one was not recorded. */
+  function outcome(s, e) {
+    const named = make('span');
+    named.append(drawn(s.name), ':');
+    const parts = [named, ' '];
+    if (running[s.name]) parts.push('running');
+    else if (isObject(e) && isText(e.error)) {
+      const tail = make('details'), said = make('summary', 'failed: ');
+      tail.dataset.source = s.name;
+      said.append(drawn(e.error));
+      tail.append(said);
+      if (isText(e.stderr) && e.stderr) {
+        const pre = make('pre', null, { tabIndex: 0 });
+        pre.append(drawnLines(cut(e.stderr, 300)));
+        tail.append(pre);
+      }
+      parts.push(tail);
+    } else parts.push(isObject(e) && isText(e.at) ? 'updated ' + when(e.at) : s.approved ? 'not run yet' : 'not allowed');
+    if (s.approved) {
+      const stop = guard(button('Stop running ' + s.name, null, { className: 'stop' }), () => revoke(s));
+      stop.dataset.stop = s.name;
+      parts.push(' ', stop, ...(stopWhy.name === s.name ? [make('p', stopWhy.why, { className: 'why' })] : []));
+    }
+    return parts;
+  }
+  /** Runs every allowed command of the page once per press (spec 13); the answer says which started, which did not and why, in the bar's status line, and each outcome comes by the stream's data event. */
+  async function refreshData() {
+    if (refreshing) return;
+    refreshing = true;
+    $('refresh').ariaDisabled = 'true';
+    const since = Date.now();
+    const { said, why } = await post('/_data_run', 'X-Design-Kit-Data', { page: path, cid: newCid(), project }, (s) => Array.isArray(s?.started));
+    refreshing = false;
+    ranSaid = Object.fromEntries((Array.isArray(said?.skipped) ? said.skipped : []).filter((one) => isText(one?.name) && isText(one.why) && one.why !== 'not allowed').map((one) => [one.name, one.why]));
+    sayRan(why.replace(/^Not recorded: /, 'Not run: '));
+    for (const name of why ? [] : said.started) started(name, since, true);
+    const got = await readData();
+    if (!got) drawData(outcomes);
+  }
+  /** Stop running: once the server records it, the approval is gone, so the strip asks again, and the server kills a run of it, which stores nothing (resolution 37); else the panel says why. */
+  async function revoke(s) {
+    if (allowing) return;
+    allowing = true;
+    const { why } = await post('/_data_allow', 'X-Design-Kit-Data', { page: path, name: s.name, revoke: true, cid: newCid(), project });
+    allowing = false;
+    stopWhy = why ? { name: s.name, why: why.replace(/^Not recorded: /, 'Not stopped: ') } : {};
+    if (!why) delete running[s.name];
+    if (!(await readData())) drawData(outcomes);
+  }
+  /** Each allowed command with an interval is asked for while the page's frame is shown and visible and its last run is older than its interval, an interval request naming it (spec 14, resolutions 51, 52); a hidden tab asks nothing. A run waited on past its time is waited on no more. */
+  setInterval(() => {
+    let ended = false;
+    for (const [name, run] of Object.entries(running)) if (Date.now() > run.until) ended = delete running[name];
+    if (ended) drawData(outcomes);
+    if (!frame || document.visibilityState !== 'visible' || viewed || !local) return;
+    const now = Date.now();
+    for (const s of sources) {
+      if (!s.approved || !s.every || running[s.name] || now - (asked[s.name] || 0) < s.every * 1000) continue;
+      const last = ranAt(values?.[s.name]);
+      if (now - last < s.every * 1000) continue;
+      asked[s.name] = now;
+      post('/_data_run', 'X-Design-Kit-Data', { page: path, name: s.name, interval: true, cid: newCid(), project }, (r) => Array.isArray(r?.started)).then(({ said }) => {
+        if (said?.started?.includes(s.name)) started(s.name, now, false);
+      });
+    }
+  }, 1000);
   const LOADS = new Map([['script', 'scripts'], ['style', 'styles'], ['img', 'images'], ['font', 'fonts'], ['media', 'media']]);
   const isBlocked = ({ host, kind }) => isText(host) && host.length > 0 && host.length <= 253 && LOADS.has(kind);
   const words = (kinds) => [...LOADS].filter(([kind]) => kinds.has(kind)).map(([, word]) => word).join(', ');
@@ -1089,10 +1503,10 @@
   const isSnapshot = (s) => { try { return typeof s === 'string' && s.length <= SNAPSHOT && (JSON.parse(s), true); } catch (e) { return false; } };
   // message type -> [whether its fields have their shape, what it does]
   const HANDLERS = new Map([
-    ['ready', [(m) => isHash(m.hash), () => { rescroll(); if (noting) tell('notes', { on: true }); if (document.activeElement === document.body) enter(); }]],
+    ['ready', [(m) => isHash(m.hash), () => { rescroll(); if (values) tell('data', { data: values }); if (noting) tell('notes', { on: true }); if (document.activeElement === document.body) enter(); }]], // values a data message brought while the frame loaded
     ['hash', [(m) => isHash(m.hash), (m) => history.replaceState(null, '', m.hash)]],
     ['pong', [(m) => Number.isInteger(m.n) && m.n > 0 && m.n <= pings, (m) => { expect(); say({ hung: false }); locate(m); answered(m); }]],
-    ['store', [(m) => !viewed && isStore(m), keep]],
+    ['store', [(m) => !viewed && isStore(m), (m) => (outboxAt ? keepServed(m) : keep(m))]],
     ['pick', [(m) => !viewed && place && isPick(m), report]],
     ['action', [(m) => !!actionAt && isAction(m), reportAction]],
     ['anchor', [(m) => !viewed && noting && isAnchor(m.anchor) && isContext(m.context), ({ anchor, context }) => bring('note', () => { if (noting && !note?.sending) compose(anchor && anchorOf(anchor), contextOf(context), $('notes')); })]],
@@ -1160,6 +1574,9 @@
     [() => !!reply?.sending, 'A reply is being sent'],
     [() => [...changing.values()].some((c) => c.sending), 'A Resolve or Reopen is being sent'],
     [() => !!newerAction || (!!action && !action.refused), 'An action is not sent yet'],
+    [() => batches.length > 0 || adopted.length > 0, 'A change of this page is not saved yet'],
+    [() => allowing, 'An Allow or a Stop running is being sent'],
+    [() => refreshing, "A run of the page's commands is being asked for"],
     [() => !!restoring?.sending, 'A restore is being sent'],
   ];
   const busy = () => PENDING.some(([test]) => test());
@@ -1188,7 +1605,16 @@
     document.title = $('title').textContent = $('title').title = at.title;
     unstash(at);
     unstashAction(at);
+    openOutbox(at);
+    const old = outboxAt ? oldStore(at) : { found: [], names: [] };
+    moveIn(at, old);
     build(at, carried);
+    pump();
+    hiddenAt = local && !viewed ? `dk-notnow:${at.project}:${page}` : '';
+    running = {};
+    takeSources(at.sources);
+    values = isObject(at.data) ? forFrame(at.data) : null;
+    drawData(isObject(at.data) ? at.data : {});
     admit(at);
     versionsOf();
     seenAt = local && !viewed ? `dk-seen:${at.project}:${page}` : '';
@@ -1205,6 +1631,7 @@
     events.onopen = () => { if (wait) show(); };
     events.onmessage = (e) => (viewed && e.data === 'reload' ? superseded() : show(e.data === 'reload')); // reload or gone: /_page says which; a reload is a save of the page, the one reload a snapshot crosses
     events.addEventListener('notes', () => readNotes(true)); // named, so a 0.21 viewer's onmessage never frames the page again for it (spec 12)
+    events.addEventListener('data', () => readData()); // named, so a 0.22 viewer's onmessage never frames the page again for it
     events.onerror = lose;
   }
   function superseded() {

@@ -9,7 +9,7 @@ export XDG_CACHE_HOME="$tmp/.cache"
 port=$(( 20000 + RANDOM % 10000 ))
 mkdir -p "$tmp/decks"
 printf '<!doctype html><html><head><title>Deck A</title></head><body><h1>a</h1></body></html>' > "$tmp/decks/a.html"
-unset DESIGN_KIT_LOCK_WAIT DESIGN_KIT_RESTORE_FAIL_AT DESIGN_KIT_OPEN DESIGN_KIT_OPENER
+unset DESIGN_KIT_LOCK_WAIT DESIGN_KIT_RESTORE_FAIL_AT DESIGN_KIT_OPEN DESIGN_KIT_OPENER DESIGN_KIT_DATA_FLOOR_S
 bash "$here/preview.sh" --docroot "$tmp" --port "$port" >/dev/null
 sleep 0.4
 gal="$(curl -s "http://127.0.0.1:$port/")"
@@ -69,7 +69,7 @@ eq("the viewer is handed the rules a pick, a frame and a drawn character go by",
     "decimals": 2, "picked": [1, 99], "scope": "[1-9][0-9]?", "path": "[a-z0-9:/-]{1,200}", "edits": 100, "chars": 500,
     "hidden": r"\p{C}\p{Zl}\p{Zp}\u{115F}-\u{1160}\u{180B}-\u{180F}\u{2800}-\u{2800}\u{3164}-\u{3164}\u{FE00}-\u{FE0F}\u{FFA0}-\u{FFA0}\u{E0100}-\u{E01EF}",
     "sandbox": "allow-scripts allow-forms allow-modals allow-downloads", "gallery": "/_gallery",
-    "note_max": 8192, "reply_chars": 2000, "action_name": "[a-z0-9][a-z0-9-]{0,39}", "action_bytes": 16000})
+    "note_max": 8192, "reply_chars": 2000, "action_name": "[a-z0-9][a-z0-9-]{0,39}", "action_bytes": 16000, "state_max": 262144, "key_max": 256})
 eq("the viewer's headers", [headers.get_all(h) for h in ("Content-Type", "Content-Security-Policy", "Cross-Origin-Opener-Policy", "Cache-Control")], [["text/html; charset=utf-8"], [m.isolate.viewer_policy(host)], ["same-origin"], ["no-store"]])
 again = ask("/" + page, "HEAD")
 eq("HEAD of a page URL answers the viewer's headers", (again[0], again[1]["Content-Length"], again[1]["Content-Security-Policy"], again[2]), (200, str(len(body)), m.isolate.viewer_policy(host), b""))
@@ -786,8 +786,8 @@ now = lambda: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 good = lambda **kw: dict({"page": "decks/a.html", "name": "guard", "payload": {"k": 1}, "cid": cid()}, **kw)
 entry, had_motion = disk(), os.path.isdir(os.path.join(root, "motion"))
 try:
-    c = "SERVER_VERSION is 6"
-    eq(c, m.SERVER_VERSION, 6)
+    c = "SERVER_VERSION is 7"
+    eq(c, m.SERVER_VERSION, 7)
     held(c)
 
     c = "/_action stores a page's action by you, open, on the page as served"
@@ -946,9 +946,10 @@ try:
     finally:
         shutil.rmtree(scratch)
     every = [l for page in pages[:3] for l in log[page]]
-    eq(c + ": every data: notes follows event: notes, and no data line is other than reload, gone or notes",
-       ([log[p][i - 1] if i else None for p in pages[:3] for i, l in enumerate(log[p]) if l == "data: notes"], sorted({l for l in every if l.startswith("data: ")} - {"data: reload", "data: gone", "data: notes"})),
-       (["event: notes"] * every.count("data: notes"), []))
+    after = lambda said: [log[p][i - 1] if i else None for p in pages[:3] for i, l in enumerate(log[p]) if l == said]
+    eq(c + ": every data: notes follows event: notes, every data: data follows event: data, and no data line is other than reload, gone, notes or data",
+       (after("data: notes"), after("data: data"), sorted({l for l in every if l.startswith("data: ")} - {"data: reload", "data: gone", "data: notes", "data: data"})),
+       (["event: notes"] * every.count("data: notes"), ["event: data"] * every.count("data: data"), []))
     held(c)
 finally:
     with open(path, "wb") as fh: fh.write(entry)
@@ -956,6 +957,619 @@ finally:
         if os.path.exists(os.path.join(root, name)): os.unlink(os.path.join(root, name))
     shutil.rmtree(os.path.join(root, "decks", "d" * 80), ignore_errors=True)
     shutil.rmtree(os.path.join(root, "motion" if not had_motion else "motion/v"), ignore_errors=True)
+sys.exit(1 if failed else 0)
+PY
+# saved state: /_state applies a page's batches once per cid under .state.lock, within 256 KB a page and 16 MiB in all; /_page hands it to this machine's viewer
+python3 - "$here/serve.py" "$tmp" "$port" <<'PY' || exit 1
+import http.client, importlib.util, json, os, re, shutil, stat, sys, threading, time
+spec = importlib.util.spec_from_file_location("dkserve", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+root, port = sys.argv[2], int(sys.argv[3])
+STORE, CASES, TOTAL, KEY = os.path.join(root, m.pagedata.STATE_DIR), os.path.join(root, ".state-case"), m.pagedata.STATE_TOTAL, "k" * 22
+failed, servers = [], []
+def eq(claim, got, want):
+    if got != want:
+        failed.append(claim)
+        print("FAIL: %s: got %.500r, want %.500r" % (claim, got, want), flush=True)
+def held(claim):
+    if not [f for f in failed if f == claim or f.startswith(claim + ": ")]: print("ok: " + claim, flush=True)
+def cid():
+    return os.urandom(8).hex()
+def stringify(body):
+    """body as the viewer's JSON.stringify sends it: UTF-8, a lone surrogate as its escape."""
+    return re.sub(r"[\ud800-\udfff]", lambda s: "\\u%04x" % ord(s.group()), json.dumps(body, ensure_ascii=False)).encode("utf-8")
+STATE = {"X-Design-Kit-State": "1"}
+def send(body, headers=None, route="/_state", at=None):
+    con = http.client.HTTPConnection("127.0.0.1", at or port, timeout=30)
+    con.request("POST", route, body if isinstance(body, str) else stringify(body), STATE if headers is None else headers)
+    r = con.getresponse(); out = r.read()
+    try: out = json.loads(out)
+    except ValueError: pass
+    return r.status, out
+def ask(path, at=None, method="GET", **headers):
+    con = http.client.HTTPConnection("127.0.0.1", at or port, timeout=30)
+    con.request(method, path, headers=headers)
+    r = con.getresponse()
+    return r.status, r.read()
+def about(query, at=None, **headers):
+    """/_page's status, raw answer and parsed answer."""
+    status, raw = ask("/_page?" + query, at, **headers)
+    try: return status, raw, json.loads(raw)
+    except ValueError: return status, raw, None
+def put(name, body, at=root):
+    path = os.path.join(at, name)
+    tmp = os.path.join(os.path.dirname(path), ".put")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(tmp, "w") as fh: fh.write(body)
+    os.replace(tmp, path)
+def state_path(page, at=root):
+    return os.path.join(at, m.pagedata.STATE_DIR, m.pagedata.page_id(page) + ".json")
+def state_file(page, at=root):
+    try:
+        with open(state_path(page, at), "rb") as fh: return fh.read()
+    except FileNotFoundError: return None
+def items(page, at=root):
+    raw = state_file(page, at)
+    return None if raw is None else json.loads(raw)["items"]
+def serving(at, far=False):
+    """An in-process server on port 0 over the docroot at; far: a LAN peer of one that holds KEY."""
+    class Here(m.Handler):
+        root, state = at, {"last": time.monotonic(), "streams": 0}
+    class Far(Here):
+        key = KEY
+        def setup(self):
+            super().setup()
+            self.client_address = ("192.0.2.7", 50000)
+    srv = m.ThreadingHTTPServer(("127.0.0.1", 0), Far if far else Here)
+    srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    servers.append(srv)
+    return srv.server_port
+def stop(at):
+    for srv in [s for s in servers if s.server_port == at]:
+        srv.shutdown(); srv.server_close(); servers.remove(srv)
+now = lambda: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+answer = lambda out: out if isinstance(out, dict) else {}
+had_motion, ours = os.path.isdir(os.path.join(root, "motion")), ("decks/fresh.html", "decks/mv.html", "decks/two.html", "artifacts/st.html", "artifacts/st.versions.json")
+shutil.rmtree(STORE, ignore_errors=True)
+try:
+    c = "SERVER_VERSION is 7, and RULES says state_max 262144"
+    eq(c, (m.SERVER_VERSION, json.loads(m.RULES).get("state_max")), (7, 262144))
+    held(c)
+
+    c = "/_state applies a batch's ops in order to the page's file of page, updated, items and its last 20 cids, 0600 in a 0700 folder"
+    first = {"page": "/decks/a.html?x=1", "ops": [["set", "a", "1"], ["set", "b", "2"], ["del", "a"], ["clear"], ["set", "c", "3"]], "cid": cid()}
+    t0 = now(); st, out = send(first); t1 = now()
+    stamp = answer(out).get("updated") or ""
+    eq(c + ": the answer", (st, out, bool(re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", stamp)) and t0 <= stamp <= t1), (200, {"recorded": True, "updated": stamp, "bytes": 2}, True))
+    kept = json.loads(state_file("decks/a.html") or b"{}")
+    eq(c + ": the file", (list(kept), kept.get("page"), kept.get("updated"), kept.get("items"), kept.get("cids")), (["page", "updated", "items", "cids"], "decks/a.html", stamp, {"c": "3"}, [first["cid"]]))
+    sent = [first["cid"]] + [cid() for _ in range(24)]
+    for i, k in enumerate(sent[1:]):
+        send({"page": "decks/a.html", "ops": [["set", "n", str(i)]], "cid": k})
+    eq(c + ": its last 20 cids", json.loads(state_file("decks/a.html"))["cids"], sent[-20:])
+    eq(c + ": the modes", (oct(stat.S_IMODE(os.lstat(STORE).st_mode)), oct(stat.S_IMODE(os.lstat(state_path("decks/a.html")).st_mode))), ("0o700", "0o600"))
+    st, out = send({"page": "decks/a.html", "clear": True, "cid": cid()})
+    eq(c + ": clear", (st, answer(out).get("bytes"), items("decks/a.html")), (200, 0, {}))
+    held(c)
+
+    c = "a resent cid answers the kept state and applies nothing twice"
+    x, y = cid(), cid()
+    send({"page": "decks/a.html", "ops": [["set", "k", "1"]], "cid": x})
+    second = send({"page": "decks/a.html", "ops": [["set", "k", "2"]], "cid": y})
+    was = state_file("decks/a.html")
+    again = send({"page": "decks/a.html", "ops": [["set", "k", "1"]], "cid": x})
+    eq(c, (second[0], again, items("decks/a.html"), state_file("decks/a.html") == was), (200, second, {"k": "2"}, True))
+    held(c)
+
+    c = "/_state refuses each guard, a page not served and every malformed body, writing nothing"
+    good = lambda **kw: dict({"page": "decks/a.html", "ops": [["set", "k", "refused"]], "cid": cid()}, **kw)
+    without = lambda key, **kw: {k: v for k, v in good(**kw).items() if k != key}
+    cases = [("no header", good(), {}, 403, "missing X-Design-Kit-State header"),
+             ("Origin http://127.0.0.1:1", good(), dict(STATE, Origin="http://127.0.0.1:1"), 403, "saved changes are recorded from a page opened on this machine's own address"),
+             ("Host evil.example", good(), dict(STATE, Host="evil.example:%d" % port), 403, None),
+             ("X-Design-Kit-View: 1", good(), dict(STATE, **{"X-Design-Kit-View": "1"}), 403, "a version is read-only: nothing was recorded"),
+             ("Content-Length: 2097153", "{}", dict(STATE, **{"Content-Length": "2097153"}), 413, "body must be 1..2097152 bytes"),
+             ("not json", "not json", None, 400, None), ("a list", '["a list"]', None, 400, "invalid JSON: not an object"),
+             ("another project", good(project="000000000000"), None, 409, "this address serves another project now; nothing was recorded"),
+             ("cid nope", good(cid="nope"), None, 400, "cid must be 16 of 0-9 a-f"),
+             ("page decks/none.html", good(page="decks/none.html"), None, 404, "no such page; nothing was saved")]
+    malformed = [("ops not a list", good(ops="x")), ("ops empty", good(ops=[])), ("set with no value", good(ops=[["set", "k"]])), ("put", good(ops=[["put", "k", "v"]])),
+                 ("a value not a string", good(ops=[["set", "k", 1]])), ("a key of 257", good(ops=[["set", "k" * 257, "v"]])), ("del with no key", good(ops=[["del"]])),
+                 ("clear with an argument", good(ops=[["clear", "x"]])), ("ops and clear", good(clear=True)), ("neither", without("ops")), ("clear: 1", without("ops", clear=1)),
+                 ("movein beside ops", good(movein=[["k", "v"]])), ("movein of a key alone", without("ops", movein=[["k"]]))]
+    def line_of(body):
+        try: m.pagedata.ops_of(body)
+        except m.pagedata.Refused as no: return no.line if no.status == 400 else no
+        return "ops_of took it"
+    cases += [(what, b, None, 400, line_of(b)) for what, b in malformed]
+    before, listed = state_file("decks/a.html"), sorted(os.listdir(STORE))
+    for what, b, h, code, why in cases:
+        st, out = send(b, h)
+        eq("%s: %s" % (c, what), (st, out.get("error") if why and isinstance(out, dict) else None, state_file("decks/a.html") == before), (code, why, True))
+    eq(c + ": the folder", (sorted(os.listdir(STORE)), state_file("decks/none.html")), (listed, None))
+    eq(c + ": a key of 256 characters is taken", (send(good(ops=[["set", "k" * 256, "v"]]))[0], (items("decks/a.html") or {}).get("k" * 256)), (200, "v"))
+    held(c)
+
+    c = "a batch past the page's 256 KB answers 507 with its bytes and writes nothing; one past .state/'s total answers 507"
+    st, out = send({"page": "decks/b.html", "ops": [["set", "k", "\u5b57" * 262143]], "cid": cid()})
+    eq(c + ": 262,144 units are taken", (st, answer(out).get("bytes")), (200, 262144))
+    was = state_file("decks/b.html")
+    eq(c + ": one unit more", send({"page": "decks/b.html", "ops": [["set", "l", ""]], "cid": cid()}), (507, {"recorded": False, "error": "this page's saved state would pass 256 KB; nothing was saved", "bytes": 262144}))
+    eq(c + ": the file did not move", state_file("decks/b.html") == was, True)
+    own = os.path.join(CASES, "total")
+    put("decks/c.html", "<p>c</p>", own)
+    at = serving(own)
+    m.pagedata.STATE_TOTAL = 4096
+    small = send({"page": "decks/c.html", "ops": [["set", "k", "v"]], "cid": cid()}, at=at)[0]
+    was = state_file("decks/c.html", own)
+    big = send({"page": "decks/c.html", "ops": [["set", "k", "x" * 4096]], "cid": cid()}, at=at)
+    eq(c + ": past 4096 bytes in all", (small, big, state_file("decks/c.html", own) == was, os.listdir(os.path.join(own, m.pagedata.STATE_DIR))),
+       (200, (507, {"recorded": False, "error": "the preview's state folder is full"}), True, [m.pagedata.page_id("decks/c.html") + ".json"]))
+    m.pagedata.STATE_TOTAL = TOTAL
+    stop(at)
+    held(c)
+
+    c = "a 250 K-unit CJK state is written and read back"
+    st = send({"page": "decks/a.html", "ops": [["set", "cjk", "\u5b57" * 250000]], "cid": cid()})[0]
+    got, raw, d = about("page=decks/a.html")
+    eq(c, (st, got, ((d or {}).get("state") or {}).get("items", {}).get("cjk") == "\u5b57" * 250000, b"\n" in raw), (200, 200, True, False))
+    held(c)
+
+    c = "/_page seeds a loopback viewer with its page's state, a version view with the live page's, a LAN peer with none"
+    put("artifacts/st.html", "<title>st</title><p>live</p>"); put("artifacts/.versions/st/v1.html", "<p>v1</p>"); put("decks/fresh.html", "<p>fresh</p>")
+    put("artifacts/st.versions.json", json.dumps({"slug": "st", "versions": [{"v": 1, "date": "2026-11-01T00:00:00+00:00", "bytes": 10, "sha256": "0" * 64, "source": False}]}))
+    st, out = send({"page": "artifacts/st.html", "ops": [["set", "k", "live"]], "cid": cid()})
+    live = {"items": {"k": "live"}, "updated": answer(out).get("updated")}
+    seen = [about(q) for q in ("page=artifacts/st.html", "page=artifacts/st.html&v=1", "page=decks/fresh.html")]
+    eq(c + ": here", (st, [(s, (d or {}).get("v"), (d or {}).get("state")) for s, _, d in seen]), (200, [(200, None, live), (200, 1, live), (200, None, {"items": {}, "updated": None})]))
+    at, keyed = serving(root, far=True), {"Cookie": "design_kit_key=" + KEY}
+    s, _, d = about("page=artifacts/st.html", at, **keyed)
+    eq(c + ": a LAN peer", ((s, (d or {}).get("writable"), "state" in (d or {"state": 1})), send({"page": "artifacts/st.html", "ops": [["set", "k", "far"]], "cid": cid()}, dict(STATE, **keyed), at=at), items("artifacts/st.html")),
+       ((200, False, False), (403, {"recorded": False, "error": "saved changes are recorded from this machine only"}), {"k": "live"}))
+    stop(at)
+    held(c)
+
+    c = "movein sets only the keys the page does not hold"
+    put("decks/mv.html", "<p>mv</p>")
+    send({"page": "decks/mv.html", "ops": [["set", "a", "server"]], "cid": cid()})
+    st, out = send({"page": "decks/mv.html", "movein": [["a", "old"], ["b", "old"]], "cid": cid()})
+    eq(c, (st, answer(out).get("kept"), items("decks/mv.html")), (200, 1, {"a": "server", "b": "old"}))
+    held(c)
+
+    c = "the state files are never served and reload no page"
+    put("motion/v/index.html", "<title>v</title><p>v</p>")
+    probes = ["/.state/%s.json" % m.pagedata.page_id("decks/a.html"), "/.state/", "/.state.lock"]
+    eq(c + ": GET and HEAD", [(p, how, s, b'"items"' in body) for p in probes for how in ("GET", "HEAD") for s, body in [ask(p, method=how)]], [(p, how, 404, False) for p in probes for how in ("GET", "HEAD")])
+    was = (m.page_state(root, "motion/v/index.html"), m.gallery_state(root))
+    st = send({"page": "motion/v/index.html", "ops": [["set", "k", "v"]], "cid": cid()})[0]
+    eq(c + ": a post", (st, items("motion/v/index.html"), (m.page_state(root, "motion/v/index.html"), m.gallery_state(root)) == was), (200, {"k": "v"}, True))
+    held(c)
+
+    c = "a symlinked .state or state file is refused with a line, nothing written outside"
+    linked, outside = os.path.join(CASES, "linked"), os.path.join(CASES, "outside")
+    put("decks/a.html", "<p>a</p>", linked); os.makedirs(outside)
+    os.symlink(outside, os.path.join(linked, m.pagedata.STATE_DIR))
+    at = serving(linked)
+    st, out = send({"page": "decks/a.html", "ops": [["set", "k", "v"]], "cid": cid()}, at=at)
+    eq(c + ": a symlinked .state", (st, "symlink" in (answer(out).get("error") or ""), os.listdir(outside)), (500, True, []))
+    os.unlink(os.path.join(linked, m.pagedata.STATE_DIR)); os.mkdir(os.path.join(linked, m.pagedata.STATE_DIR), 0o700)
+    target = os.path.join(outside, "target.json")
+    with open(target, "wb") as fh: fh.write(b'{"kept": "outside"}')
+    os.symlink(target, state_path("decks/a.html", linked))
+    st, out = send({"page": "decks/a.html", "ops": [["set", "k", "v"]], "cid": cid()}, at=at)
+    with open(target, "rb") as fh: still = fh.read()
+    eq(c + ": a symlinked state file", (st, "symlink" in (answer(out).get("error") or ""), still, os.path.islink(state_path("decks/a.html", linked))), (500, True, b'{"kept": "outside"}', True))
+    stop(at)
+    held(c)
+
+    c = "a state file that does not parse is moved to .bad and read as empty"
+    with open(state_path("decks/a.html"), "wb") as fh: fh.write(b"{nope")
+    s, _, d = about("page=decks/a.html")
+    with open(state_path("decks/a.html") + ".bad", "rb") as fh: bad = fh.read()
+    eq(c, (s, ((d or {}).get("state") or {}).get("items"), bad, os.path.exists(state_path("decks/a.html"))), (200, {}, b"{nope", False))
+    held(c)
+
+    c = "a state file holding a lone surrogate's escape is moved to .bad and read as empty, and the next post is answered and saved"
+    planted = b'{"page": "decks/a.html", "updated": null, "items": {"a": "\\ud800"}, "cids": []}'
+    with open(state_path("decks/a.html"), "wb") as fh: fh.write(planted)
+    st, out = send({"page": "decks/a.html", "ops": [["set", "b", "1"]], "cid": cid()})
+    with open(state_path("decks/a.html") + ".bad", "rb") as fh: bad = fh.read()
+    eq(c, (st, answer(out).get("recorded"), items("decks/a.html"), bad), (200, True, {"b": "1"}, planted))
+    held(c)
+
+    c = "two posts of different keys keep both, two of one key keep the later"
+    put("decks/two.html", "<p>two</p>")
+    both = [send({"page": "decks/two.html", "ops": [op], "cid": cid()})[0] for op in (["set", "x", "1"], ["set", "y", "2"])] + [items("decks/two.html")]
+    later = [send({"page": "decks/two.html", "ops": [["set", "x", "3"]], "cid": cid()})[0], items("decks/two.html")]
+    eq(c, (both, later), ([200, 200, {"x": "1", "y": "2"}], [200, {"x": "3", "y": "2"}]))
+    held(c)
+
+    c = "a lone surrogate in a key or value is stored as ?"
+    body = {"page": "decks/fresh.html", "ops": [["set", "k\ud83d", "v\udc00"]], "cid": cid()}
+    eq(c, (b'"k\\ud83d"' in stringify(body), send(body)[0], items("decks/fresh.html")), (True, 200, {"k?": "v?"}))
+    held(c)
+finally:
+    m.pagedata.STATE_TOTAL = TOTAL
+    for srv in servers: srv.shutdown(); srv.server_close()
+    shutil.rmtree(STORE, ignore_errors=True)
+    shutil.rmtree(CASES, ignore_errors=True)
+    for name in ours:
+        if os.path.exists(os.path.join(root, name)): os.unlink(os.path.join(root, name))
+    shutil.rmtree(os.path.join(root, "artifacts", ".versions", "st"), ignore_errors=True)
+    shutil.rmtree(os.path.join(root, "motion" if not had_motion else "motion/v"), ignore_errors=True)
+sys.exit(1 if failed else 0)
+PY
+# live data: /_data_allow and /_data_run under the write-route guards, GET /_data and /_page's data for this machine alone, the stream's event: data, runs stopped with the server, the seed's cost
+python3 - "$here/serve.py" "$tmp" "$port" <<'PY' || exit 1
+import http.client, importlib.util, json, os, re, shutil, signal, socket, statistics, subprocess, sys, threading, time
+from urllib.parse import quote
+spec = importlib.util.spec_from_file_location("dkserve", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+root, port, pd = sys.argv[2], int(sys.argv[3]), m.pagedata
+PAGE, CASES, KEY, RAN = "decks/a.html", os.path.join(root, ".data-case"), "k" * 22, os.path.join(root, ".data-ran")
+STORE, NOTES, DECISIONS, ALLOWED = os.path.join(root, pd.STATE_DIR), os.path.join(root, "notes.jsonl"), os.path.join(root, "decisions.jsonl"), os.path.join(root, ".allow.json")
+DATA = {"X-Design-Kit-Data": "1"}
+failed, servers, runners, held_pids, proc = [], [], [], [], None
+def eq(claim, got, want):
+    if got != want:
+        failed.append(claim)
+        print("FAIL: %s: got %.500r, want %.500r" % (claim, got, want), flush=True)
+def held(claim):
+    if not [f for f in failed if f == claim or f.startswith(claim + ": ")]: print("ok: " + claim, flush=True)
+def cid():
+    return os.urandom(8).hex()
+def send(body, headers=None, route="/_data_run", at=None):
+    con = http.client.HTTPConnection("127.0.0.1", at or port, timeout=30)
+    con.request("POST", route, body if isinstance(body, str) else json.dumps(body), DATA if headers is None else headers)
+    r = con.getresponse(); out = r.read()
+    try: out = json.loads(out)
+    except ValueError: pass
+    return r.status, out
+def ask(path, at=None, method="GET", **headers):
+    con = http.client.HTTPConnection("127.0.0.1", at or port, timeout=30)
+    con.request(method, path, headers=headers)
+    r = con.getresponse()
+    return r.status, r.read()
+def parsed(status, raw):
+    try: return status, raw, json.loads(raw)
+    except ValueError: return status, raw, None
+def read(page=PAGE, at=None, **headers):
+    """GET /_data's status, raw answer and parsed answer."""
+    return parsed(*ask("/_data?page=" + quote(page, safe=""), at, **headers))
+def about(query, at=None, **headers):
+    """/_page's status, raw answer and parsed answer."""
+    return parsed(*ask("/_page?" + query, at, **headers))
+def values(page=PAGE):
+    return pd.data_read(root, page)
+def disk(path):
+    try:
+        with open(path, "rb") as fh: return fh.read()
+    except FileNotFoundError: return None
+def put(name, body, at=root):
+    path = os.path.join(at, name)
+    tmp = os.path.join(os.path.dirname(path), ".put")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(tmp, "w") as fh: fh.write(body)
+    os.replace(tmp, path)
+def declare(name, code, page=PAGE, at=root, timeout=30, every=None, args=()):
+    """A source declared as dk data add declares it."""
+    src = pd.source_of(page, name, [sys.executable, "-c", code] + list(args), at, timeout, every)
+    pd.source_add(at, src)
+    return src
+def allow(src, at=None):
+    return send({"page": src["page"], "name": src["name"], "digest": pd.digest(src), "cid": cid()}, route="/_data_allow", at=at)
+def until(test, within=10):
+    end = time.monotonic() + within
+    while not test():
+        if time.monotonic() > end: return False
+        time.sleep(0.05)
+    return True
+def folder(at=root):
+    """Each file in .data/ with its bytes; None with no .data/."""
+    d = os.path.join(at, pd.DATA_DIR)
+    return {n: disk(os.path.join(d, n)) for n in sorted(os.listdir(d))} if os.path.isdir(d) else None
+def scrub(at=root):
+    shutil.rmtree(os.path.join(at, pd.DATA_DIR), ignore_errors=True)
+    for name in (pd.SOURCES, pd.APPROVALS, pd.DATA_LOCK):
+        if os.path.lexists(os.path.join(at, name)): os.unlink(os.path.join(at, name))
+def serving(at, far=False, runner=None):
+    """An in-process server on port 0 over the docroot at, running sources through runner; far: a LAN peer of one that holds KEY."""
+    class Here(m.Handler):
+        pass
+    Here.root, Here.state, Here.runner = at, {"last": time.monotonic(), "streams": 0}, runner
+    class Far(Here):
+        key = KEY
+        def setup(self):
+            super().setup()
+            self.client_address = ("192.0.2.7", 50000)
+    srv = m.ThreadingHTTPServer(("127.0.0.1", 0), Far if far else Here)
+    srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    servers.append(srv)
+    return srv.server_port
+def stop(at):
+    for srv in [s for s in servers if s.server_port == at]:
+        srv.shutdown(); srv.server_close(); servers.remove(srv)
+answer = lambda out: out if isinstance(out, dict) else {}
+had = {p: disk(p) for p in (NOTES, DECISIONS, ALLOWED)}
+had_state, ours = os.path.isdir(STORE), ("decks/tick.html", "decks/f.html", "artifacts/st.html", "artifacts/st.versions.json")
+scrub()
+try:
+    c = "/_data_allow records an approval only for the source's current digest, 409 for a changed one, 404 for none, and a revoke removes it"
+    ok_src = declare("ok", "import sys; open(sys.argv[1], 'a').write('r'); print(1)", args=[RAN])
+    first, approved = allow(ok_src), pd.approved(root, PAGE)
+    kept = disk(os.path.join(root, pd.APPROVALS))
+    changed = send({"page": PAGE, "name": "ok", "digest": "0" * 64, "cid": cid()}, route="/_data_allow")
+    none = send({"page": PAGE, "name": "nope", "digest": pd.digest(ok_src), "cid": cid()}, route="/_data_allow")
+    eq(c + ": an Allow of the current digest", (first, approved), ((200, {"recorded": True}), {"ok": True}))
+    eq(c + ": a changed digest and no such source, writing nothing", (changed, none, disk(os.path.join(root, pd.APPROVALS)) == kept, pd.approved(root, PAGE)),
+       ((409, {"recorded": False, "error": "the command changed; look again"}), (404, {"recorded": False, "error": "no such source on this page; nothing was recorded"}), True, {"ok": True}))
+    revoked = send({"page": PAGE, "name": "ok", "revoke": True, "cid": cid()}, route="/_data_allow")
+    eq(c + ": a revoke", (revoked, pd.approved(root, PAGE)), ((200, {"recorded": True}), {"ok": False}))
+    eq(c + ": allowed again", allow(ok_src)[0], 200)
+    held(c)
+
+    c = "/_data_allow and /_data_run refuse each guard, writing nothing and starting nothing"
+    shapes = {"/_data_allow": ("data approvals", "recorded", lambda **kw: dict({"page": PAGE, "name": "ok", "revoke": True, "cid": cid()}, **kw)),
+              "/_data_run": ("data runs", "run", lambda **kw: dict({"page": PAGE, "cid": cid()}, **kw))}
+    kept, listed = disk(os.path.join(root, pd.APPROVALS)), folder()
+    for route, (what, done, good) in shapes.items():
+        cases = [("no header", good(), {}, 403, "missing X-Design-Kit-Data header"),
+                 ("Origin http://127.0.0.1:1", good(), dict(DATA, Origin="http://127.0.0.1:1"), 403, "%s are recorded from a page opened on this machine's own address" % what),
+                 ("Host evil.example", good(), dict(DATA, Host="evil.example:%d" % port), 403, None),
+                 ("X-Design-Kit-View: 1", good(), dict(DATA, **{"X-Design-Kit-View": "1"}), 403, "a version is read-only: nothing was recorded"),
+                 ("Content-Length: 4097", "{}", dict(DATA, **{"Content-Length": "4097"}), 413, "body must be 1..4096 bytes"),
+                 ("not json", "not json", None, 400, None),
+                 ("another project", good(project="000000000000"), None, 409, "this address serves another project now; nothing was recorded"),
+                 ("cid nope", good(cid="nope"), None, 400, "cid must be 16 of 0-9 a-f"),
+                 ("page decks/none.html", good(page="decks/none.html"), None, 404, "no such page; nothing was %s" % done)]
+        if route == "/_data_run":
+            cases += [("an interval request with no name", good(interval=True), None, 400, "an interval request names its source"),
+                      ("a name the page does not declare", good(name="nope"), None, 404, "no such source on this page")]
+        for case, b, h, code, why in cases:
+            st, out = send(b, h, route)
+            eq("%s: %s %s" % (c, route, case), (st, answer(out).get("error") if why else None), (code, why))
+    time.sleep(0.5)
+    eq(c + ": .data-ok.json, .data/ and the command", (disk(os.path.join(root, pd.APPROVALS)) == kept, folder() == listed, disk(RAN), pd.approved(root, PAGE)), (True, True, None, {"ok": True}))
+    held(c)
+
+    c = "/_data_run starts each approved source at once and answers what started and what was skipped and why"
+    slow = declare("slow", "import time; time.sleep(2); print(2)")
+    declare("no", "print(3)")
+    allow(slow)
+    press = {"page": PAGE, "cid": cid()}
+    t0 = time.monotonic(); first = send(press); took = time.monotonic() - t0
+    eq(c + ": the first press, within 0.5 s", (first, took < 0.5), ((200, {"started": ["ok", "slow"], "skipped": [{"name": "no", "why": "not allowed"}]}), True))
+    eq(c + ": ok stored", until(lambda: "ok" in values()), True)
+    time.sleep(0.2)
+    st, again = send({"page": PAGE, "cid": cid()})
+    why = {s.get("name"): s.get("why") for s in answer(again).get("skipped", [])}
+    eq(c + ": a second press at once", (st, answer(again).get("started"), sorted(why), why.get("no"), why.get("slow"), bool(re.fullmatch(r"too soon \([01] s\)", why.get("ok") or ""))),
+       (200, [], ["no", "ok", "slow"], "not allowed", "running", True))
+    until(lambda: "slow" in values(), 5)
+    st, _, d = read()
+    eq(c + ": both values stored", (st, {n: e.get("value") for n, e in answer((d or {}).get("data")).items()}), (200, {"ok": 1, "slow": 2}))
+    held(c)
+
+    c = "a cid among the page's last 20 run cids answers the first answer and starts nothing"
+    time.sleep(max(0, t0 + 6 - time.monotonic()))
+    was, ran = values(), disk(RAN)
+    repeat = send(press)
+    time.sleep(1)
+    eq(c, (repeat, values() == was, disk(RAN) == ran), (first, True, True))
+    fresh = send({"page": PAGE, "name": "ok", "cid": cid()})
+    eq(c + ": a new cid then starts ok", (fresh, until(lambda: disk(RAN) != ran)), ((200, {"started": ["ok"], "skipped": []}), True))
+    held(c)
+
+    c = "an interval request runs a stale source, answers fresh within its interval and no interval for a source without one"
+    put("decks/tick.html", "<p>tick</p>")
+    os.environ["DESIGN_KIT_DATA_FLOOR_S"] = "2"
+    try:
+        tick, plain = declare("tick", "print(4)", page="decks/tick.html", every=4), declare("plain", "print(5)", page="decks/tick.html")
+        runner = pd.Runner(root)
+    finally:
+        os.environ.pop("DESIGN_KIT_DATA_FLOOR_S", None)
+    runners.append(runner)
+    at = serving(root, runner=runner)
+    allow(tick); allow(plain)
+    interval = lambda name: send({"page": "decks/tick.html", "name": name, "interval": True, "cid": cid()}, at=at)
+    stale = interval("tick")
+    until(lambda: "tick" in values("decks/tick.html") and not runner.live)
+    eq(c, (runner.least, stale, interval("tick"), interval("plain")),
+       (2, (200, {"started": ["tick"], "skipped": []}), (200, {"started": [], "skipped": [{"name": "tick", "why": "fresh"}]}), (200, {"started": [], "skipped": [{"name": "plain", "why": "no interval"}]})))
+    stop(at)
+    held(c)
+
+    c = "GET /_data answers this machine's viewer the page's values, errors and sources, and 403 to any other"
+    fail = declare("fail", 'import sys; sys.stderr.write("e" * 500); sys.exit(2)')
+    allow(fail)
+    eq(c + ": fail runs", send({"page": PAGE, "name": "fail", "cid": cid()}), (200, {"started": ["fail"], "skipped": []}))
+    until(lambda: "fail" in values())
+    stored = values()
+    st, raw, d = read()
+    data, listed = answer(answer(d).get("data")), answer(d).get("sources") or []
+    eq(c + ": the values", (st, sorted(data), data.get("ok"), data.get("fail")),
+       (200, ["fail", "ok", "slow"], {"value": 1, "at": stored["ok"]["at"]}, {"at": stored["fail"]["at"], "error": "exited 2", "stderr": "e" * 300}))
+    eq(c + ": the error as stored, its exit and whole tail kept from the viewer", (stored["fail"].get("exit"), stored["fail"].get("stderr")), (2, "e" * 500))
+    want = [dict({k: s[k] for k in ("name", "argv", "cwd", "every", "timeout")}, digest=pd.digest(s), approved=s["name"] != "no") for s in pd.sources(root, PAGE)]
+    eq(c + ": the sources by name, exactly these keys", ([s.get("name") for s in listed], listed, [list(s) for s in listed]),
+       (["fail", "no", "ok", "slow"], want, [["name", "argv", "cwd", "every", "timeout", "digest", "approved"]] * 4))
+    eq(c + ": compact", raw, json.dumps(d, separators=(",", ":")).encode())
+    far, keyed = serving(root, far=True), {"Cookie": "design_kit_key=" + KEY}
+    refused = [read(Origin="http://127.0.0.1:1"), read(Host="evil.example"), read(at=far, **keyed)]
+    eq(c + ": a foreign Origin, Host evil.example and a LAN peer with the key", [(s, b'"value"' in r) for s, r, _ in refused], [(403, False)] * 3)
+    eq(c + ": a page not served", read("decks/none.html")[0], 404)
+    held(c)
+
+    c = "/_page carries a loopback viewer's data and sources, a version view's data alone, and a LAN peer's neither"
+    put("artifacts/st.html", "<title>st</title><p>live</p>"); put("artifacts/.versions/st/v1.html", "<p>v1</p>")
+    put("artifacts/st.versions.json", json.dumps({"slug": "st", "versions": [{"v": 1, "date": "2026-11-01T00:00:00+00:00", "bytes": 10, "sha256": "0" * 64, "source": False}]}))
+    st_src = declare("st", "print(7)", page="artifacts/st.html")
+    allow(st_src); send({"page": "artifacts/st.html", "cid": cid()})
+    until(lambda: "st" in values("artifacts/st.html"))
+    kept = {"st": {"value": 7, "at": values("artifacts/st.html").get("st", {}).get("at")}}
+    seen = [about("page=artifacts/st.html"), about("page=artifacts/st.html&v=1"), about("page=artifacts/st.html", far, **keyed)]
+    eq(c, [(s, answer(d).get("v"), answer(d).get("data"), [x.get("name") for x in answer(d)["sources"]] if "sources" in answer(d) else None) for s, _, d in seen],
+       [(200, None, kept, ["st"]), (200, 1, kept, None), (200, None, None, None)])
+    stop(far)
+    held(c)
+
+    c = "the data event says data: data alone, to this machine's stream of the page, when a run stores and when its sources or approvals change"
+    PAIR, TWO_POLLS = ["event: data", "data: data"], 1.6
+    said = {}
+    def listen(page):
+        con = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        con.request("GET", "/_events" + ("" if page is None else "?page=" + quote(page, safe="")))
+        r = con.getresponse()
+        eq("%s: %s has a stream" % (c, page), (r.status, r.headers["Content-Type"]), (200, "text/event-stream"))
+        said[page] = []
+        def hear():
+            try:
+                for line in r:
+                    line = line.decode("utf-8", "replace").rstrip("\r\n")
+                    if line and not line.startswith(":"):
+                        said[page].append(line)
+            except (OSError, ValueError, http.client.HTTPException):
+                pass
+        threading.Thread(target=hear, daemon=True).start()
+    def heard(*first):
+        """What each stream said, TWO_POLLS after each of first said anything."""
+        until(lambda: all(said[p] for p in first), 6)
+        time.sleep(TWO_POLLS)
+        got = {p: said[p][:] for p in said if said[p]}
+        for p in said: del said[p][:]
+        return got
+    for page in (PAGE, "decks/b.html", None):
+        listen(page)
+    opened = heard(); opened.pop(None, None)
+    eq(c + ": nothing as they open", opened, {})
+    h1 = declare("h1", "print(8)")
+    told = [heard(PAGE)]
+    allow(h1); told.append(heard(PAGE))
+    send({"page": PAGE, "name": "h1", "cid": cid()}); told.append(heard(PAGE))
+    eq(c + ": a source added on decks/a.html, its Allow and its run", (told, "h1" in values()), ([{PAGE: PAIR}] * 3, True))
+    declare("h2", "print(9)", page="decks/b.html")
+    eq(c + ": a source added on decks/b.html", heard("decks/b.html"), {"decks/b.html": PAIR})
+    held(c)
+
+    c = "no route writes .data.json"
+    was = disk(os.path.join(root, pd.SOURCES))
+    note = send({"page": PAGE, "text": "data case", "cid": cid()}, {"X-Design-Kit-Note": "1"}, "/_note")
+    posts = [note[0]] + [send(b, h, r)[0] for r, h, b in (
+        ("/_decision", {"X-Design-Kit-Decision": "1"}, {"board": "a.html", "picked": 7, "cid": cid()}),
+        ("/_note_reply", {"X-Design-Kit-Note": "1"}, {"page": PAGE, "parent": answer(note[1]).get("id"), "text": "a reply", "cid": cid()}),
+        ("/_action", {"X-Design-Kit-Action": "1"}, {"page": PAGE, "name": "data-case", "payload": {}, "cid": cid()}),
+        ("/_allow", {"X-Design-Kit-Allow": "1"}, {"page": PAGE, "host": "cdn.example.org", "allow": False}),
+        ("/_state", {"X-Design-Kit-State": "1"}, {"page": PAGE, "ops": [["set", "k", "v"]], "cid": cid()}),
+        ("/_data_allow", DATA, {"page": PAGE, "name": "ok", "digest": pd.digest(ok_src), "cid": cid()}),
+        ("/_data_run", DATA, {"page": PAGE, "name": "no", "cid": cid()}))]
+    eq(c, (posts, disk(os.path.join(root, pd.SOURCES)) == was), ([200] * 8, True))
+    held(c)
+
+    c = "the data files are never served and reload no page"
+    probes = ["/" + pd.SOURCES, "/" + pd.APPROVALS, "/%s/%s.json" % (pd.DATA_DIR, pd.page_id(PAGE)), "/" + pd.DATA_LOCK]
+    eq(c + ": each is there", [os.path.exists(root + p) for p in probes], [True] * 4)
+    eq(c + ": GET and HEAD", [(p, how, s, any(w in body for w in (b'"sources"', b'"approved"', b'"value"'))) for p in probes for how in ("GET", "HEAD") for s, body in [ask(p, method=how)]],
+       [(p, how, 404, False) for p in probes for how in ("GET", "HEAD")])
+    was = (m.page_state(root, PAGE), m.gallery_state(root))
+    j = declare("j", "print(10)")
+    allow(j); send({"page": PAGE, "name": "j", "cid": cid()})
+    eq(c + ": a source declared, allowed and run", (until(lambda: "j" in values()), (m.page_state(root, PAGE), m.gallery_state(root)) == was), (True, True))
+    held(c)
+
+    c = "an error from the data folder answers /_data_run 500 with a line, and /_page and GET /_data without data and with the line"
+    case = os.path.join(CASES, "oserror")
+    put("decks/a.html", "<p>a</p>", case)
+    lk = declare("lk", "print(1)", page="decks/a.html", at=case)
+    runner = pd.Runner(case)
+    runners.append(runner)
+    at = serving(case, runner=runner)
+    def tried(fn):
+        try: return fn()
+        except (OSError, http.client.HTTPException) as exc: return "no answer: " + type(exc).__name__
+    eq(c + ": allowed", allow(lk, at)[0], 200)
+    data_at, outside = os.path.join(case, pd.DATA_DIR), os.path.join(CASES, "outside.run")
+    os.mkdir(data_at, 0o700)
+    os.symlink(outside, os.path.join(data_at, "%s.lk.run" % pd.page_id("decks/a.html")))
+    ran = tried(lambda: send({"page": "decks/a.html", "cid": cid()}, at=at))
+    eq(c + ": a symlinked .run file", (ran[0], bool(answer(ran[1]).get("error")), os.path.lexists(outside)) if isinstance(ran, tuple) else ran, (500, True, False))
+    stored = os.path.join(data_at, pd.page_id("decks/a.html") + ".json")
+    with open(stored, "w") as fh: fh.write("{nope")
+    os.mkdir(stored + ".bad")
+    seen = [tried(lambda: about("page=decks/a.html", at)), tried(lambda: read(at=at))]
+    eq(c + ": a values file that cannot be moved aside", [(s[0], answer(s[2]).get("data"), bool(answer(s[2]).get("data_error"))) if isinstance(s, tuple) else s for s in seen], [(200, {}, True)] * 2)
+    stop(at)
+    held(c)
+
+    c = "a stopped server leaves no source process running"
+    case = os.path.join(CASES, "stop")
+    put("decks/a.html", "<p>a</p>", case)
+    pids = os.path.join(case, ".pids")
+    hold = ("import os, subprocess, sys, time\n"
+            "c = subprocess.Popen(['sleep', '60'])\n"
+            "with open(sys.argv[1] + '.part', 'w') as fh: fh.write('%d %d' % (os.getpid(), c.pid))\n"
+            "os.replace(sys.argv[1] + '.part', sys.argv[1])\n"
+            "time.sleep(60)\n")
+    src = declare("hold", hold, page="decks/a.html", at=case, timeout=60, args=[pids])
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0)); free = s.getsockname()[1]
+    proc = subprocess.Popen([sys.executable, sys.argv[1], "--docroot", case, "--port", str(free)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            env=dict(os.environ, DESIGN_KIT_IDLE_MINUTES="0"))
+    def up():
+        try: return ask("/_index.json", free)[0] == 200
+        except OSError: return False
+    eq(c + ": the server is up", until(up), True)
+    started = (allow(src, free), send({"page": "decks/a.html", "cid": cid()}, at=free))
+    if until(lambda: os.path.exists(pids)):
+        held_pids += [int(p) for p in disk(pids).split()]
+    proc.send_signal(signal.SIGTERM)
+    gone = until(lambda: proc.poll() is not None and all(m.start_token(p) is None for p in held_pids), 2)
+    eq(c, (started, len(held_pids), gone, proc.wait(5)), (((200, {"recorded": True}), (200, {"started": ["hold"], "skipped": []})), 2, True, 0))
+    held(c)
+
+    c = "the page seed's median is at most 1000 ms: /_page with a 256 KB state and 2 MiB of data"
+    put("decks/f.html", "<p>f</p>")
+    seeded = send({"page": "decks/f.html", "ops": [["set", "k", "字" * (256 * 1024 - 1)]], "cid": cid()}, {"X-Design-Kit-State": "1"}, "/_state")[0]
+    big, at_ = {}, time.strftime(pd.STAMP, time.gmtime())
+    for i in range(32):
+        v = "%02d" % i + "x" * 64998
+        for _ in range(64):
+            v = [v]
+        big["v%02d" % i] = {"value": v, "at": at_}
+    size = sum(len(json.dumps(e["value"], separators=(",", ":"), ensure_ascii=False).encode("utf-8")) for e in big.values())
+    put(os.path.join(pd.DATA_DIR, pd.page_id("decks/f.html") + ".json"), json.dumps({"page": "decks/f.html", "data": big}, separators=(",", ":")))
+    times = []
+    for _ in range(5):
+        t = time.perf_counter(); s, raw = ask("/_page?page=decks/f.html"); times.append((time.perf_counter() - t) * 1000)
+    d = json.loads(raw) if s == 200 else {}
+    median = int(round(statistics.median(times)))
+    print("page seed median %d ms: /_page with a 256 KB state and 2 MiB of data" % median, flush=True)
+    if median > 300:
+        print("KILL-TRIGGER: page seed median %d ms is over 300 ms (spec Approach)" % median, flush=True)
+    eq(c + ": what it carried", (seeded, s, pd.units(answer(answer(d).get("state")).get("items", {}).get("k", "")), sorted(answer(d.get("data"))) == sorted(big), 2 * 1024 * 1024 - 16 * 1024 < size <= pd.PAGE_DATA),
+       (200, 200, 256 * 1024 - 1, True, True))
+    eq(c, median <= 1000, True)
+    held(c)
+finally:
+    os.environ.pop("DESIGN_KIT_DATA_FLOOR_S", None)
+    for r in runners: r.stop_all()
+    for srv in servers: srv.shutdown(); srv.server_close()
+    if proc and proc.poll() is None:
+        proc.kill(); proc.wait()
+    for p in held_pids:
+        if m.start_token(p) is not None:
+            try: os.kill(p, signal.SIGKILL)
+            except OSError: pass
+    scrub()
+    shutil.rmtree(CASES, ignore_errors=True)
+    if not had_state: shutil.rmtree(STORE, ignore_errors=True)
+    for path, raw in had.items():
+        if raw is None:
+            if os.path.lexists(path): os.unlink(path)
+        else:
+            with open(path, "wb") as fh: fh.write(raw)
+    for name in ours + (".data-ran",):
+        if os.path.lexists(os.path.join(root, name)): os.unlink(os.path.join(root, name))
+    shutil.rmtree(os.path.join(root, "artifacts", ".versions", "st"), ignore_errors=True)
 sys.exit(1 if failed else 0)
 PY
 
@@ -1086,7 +1700,7 @@ def about(page, **headers):
 host, seg, encoded = "127.0.0.1:%d" % port, (src.split("/") + ["", "", ""])[2], "/motion/a%3Bb%2C%20c%20%C3%BC/index.html"
 eq("/_page answers the fields of decision 21 on loopback", about(page), (200, {
     "page": page, "title": "Own & only", "src": "/_c/" + seg + encoded, "project": hashlib.sha256(os.path.realpath(root).encode()).hexdigest()[:12], "hosts": [], "hosts_error": None,
-    "writable": True, "version": m.SERVER_VERSION, "local": "http://" + host + encoded}))
+    "writable": True, "version": m.SERVER_VERSION, "local": "http://" + host + encoded, "state": {"items": {}, "updated": None}, "data": {}, "sources": []}))
 eq("/_page says not writable at an address no write route takes", (about(page, Host="192.0.2.7:%d" % port)[1] or {}).get("writable"), False)
 eq("a page with no title is named by its file", (about("decks/b.html")[1] or {}).get("title"), "b.html")
 eq("/_page is for a same-origin fetch", [about(page, Sec_Fetch_Site=s)[0] for s in ("same-origin", "cross-site", "same-site", "none", "")], [200, 403, 403, 403, 403])
@@ -1150,7 +1764,7 @@ assert apart == {"report.html.gz": [404, 200], "x.dkpage": [200, 404], "x.htm": 
 PY
 rm -f "$tmp/decks/x.dkpage" "$tmp/decks/x.htm" "$tmp/.lnk"
 # an update on disk under a running server: the viewer's files stay those it started with, like the client and the rules it sends
-mkdir "$tmp/.kit"; cp "$here/serve.py" "$here/isolate.py" "$here/picks.py" "$here/versions.py" "$here/frame.js" "$here/viewer.js" "$here/viewer.css" "$tmp/.kit"
+mkdir "$tmp/.kit"; cp "$here/serve.py" "$here/isolate.py" "$here/picks.py" "$here/versions.py" "$here/pagedata.py" "$here/frame.js" "$here/viewer.js" "$here/viewer.css" "$tmp/.kit"
 python3 - "$tmp/.kit" <<'PY' || say "an update on disk changes the viewer's files of a running server"
 import http.client, importlib.util, os, sys, threading, time
 spec = importlib.util.spec_from_file_location("dkserve", sys.argv[1] + "/serve.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
@@ -1221,21 +1835,36 @@ assert got == [200] and os.path.exists(os.path.join(sys.argv[2], ".allow.json"))
 PY
 rm -f "$tmp/.allow.json"
 # a sent Origin is http:// and the Host, letter for letter, on every write route: a page of another local port is another site
+written() { cat "$tmp/decisions.jsonl" "$tmp/notes.jsonl" | wc -l; cat "$tmp/.state"/*.json 2>/dev/null || true; cat "$tmp/.data-ok.json" 2>/dev/null || true; ls -A "$tmp/.data" 2>/dev/null || true; }
 rid="$(curl -s "$base/_notes?page=decks/a.html" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["id"])')" || { echo "FAIL: no note on decks/a.html to reply to"; exit 1; }
-for r in decision note note_reply action allow; do
+# an allowed source each for /_data_allow to revoke and /_data_run to start, so a refused post that got through would show in .data-ok.json or .data/
+rm -rf "$tmp/.data"
+python3 - "$here/serve.py" "$tmp" <<'PY' || { echo "FAIL: no source declared and allowed on decks/a.html, so the Origin cases of the data routes prove nothing"; exit 1; }
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("dkserve", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+for name, every in (("origin", None), ("run", 60)):
+    src = m.pagedata.source_add(sys.argv[2], m.pagedata.source_of("decks/a.html", name, ["printf", "1"], sys.argv[2], every=every))
+    m.pagedata.approve(sys.argv[2], "decks/a.html", name, m.pagedata.digest(src))
+PY
+for r in decision note note_reply action state data_allow data_run allow; do
   case "$r" in decision) h='X-Design-Kit-Decision: 1' b="$(with_cid '{"board":"a.html","picked":7}')" ;; note) h='X-Design-Kit-Note: 1' b="$(with_cid '{"page":"decks/a.html","text":"origin"}')" ;; allow) h="$A" b="$yes" ;;
     note_reply) h='X-Design-Kit-Note: 1' b="$(with_cid '{"page":"decks/a.html","parent":"'"$rid"'","text":"origin"}')" ;;
-    action) h='X-Design-Kit-Action: 1' b="$(with_cid '{"page":"decks/a.html","name":"origin","payload":{}}')" ;; esac
-  n="$(cat "$tmp/decisions.jsonl" "$tmp/notes.jsonl" | wc -l)"
+    action) h='X-Design-Kit-Action: 1' b="$(with_cid '{"page":"decks/a.html","name":"origin","payload":{}}')" ;;
+    state) h='X-Design-Kit-State: 1' b="$(with_cid '{"page":"decks/a.html","ops":[["set","origin","1"]]}')" ;;
+    data_allow) h='X-Design-Kit-Data: 1' b="$(with_cid '{"page":"decks/a.html","name":"origin","revoke":true}')" ;;
+    data_run) h='X-Design-Kit-Data: 1' b="$(with_cid '{"page":"decks/a.html","name":"run","interval":true}')" ;; esac
+  n="$(written)"
   for o in "http://127.0.0.1:1" "http://localhost:$port" "https://127.0.0.1:$port" "$base/" "http://127.0.0.1" null; do
     same "a sent Origin must equal http:// and the Host: /_$r from $o" "$(code -X POST -H "$h" -H "Origin: $o" --data "$b" "$base/_$r")" 403
   done
   same "an empty Origin was sent: /_$r" "$(code -X POST -H "$h" -H 'Origin;' --data "$b" "$base/_$r")" 403
-  [ "$(cat "$tmp/decisions.jsonl" "$tmp/notes.jsonl" | wc -l)" = "$n" ] && [ ! -e "$tmp/.allow.json" ] || say "a refused Origin writes nothing: /_$r"
+  [ "$(written)" = "$n" ] && [ ! -e "$tmp/.allow.json" ] || say "a refused Origin writes nothing: /_$r"
   same "the server's own Origin passes: /_$r" "$(code -X POST -H "$h" -H "Origin: http://localhost:$port" --data "$b" "http://localhost:$port/_$r")" 200
+  # the run that post started has stored its value before the next route's count is taken
+  [ "$r" != data_run ] || for _ in $(seq 50); do compgen -G "$tmp/.data/*.json" >/dev/null && break; sleep 0.1; done
 done
 # and on the routes that read them back
-for r in "_notes?page=decks/a.html" "_checks?page=decks/a.html" "_page?page=decks/a.html"; do
+for r in "_notes?page=decks/a.html" "_checks?page=decks/a.html" "_page?page=decks/a.html" "_data?page=decks/a.html"; do
   for o in "http://127.0.0.1:1" "http://localhost:$port" "https://127.0.0.1:$port" "$base/" "http://127.0.0.1" null http://attacker.example; do
     same "a sent Origin must equal http:// and the Host: /$r from $o" "$(code -H "Origin: $o" "$base/$r")" 403
   done
@@ -1244,16 +1873,20 @@ for r in "_notes?page=decks/a.html" "_checks?page=decks/a.html" "_page?page=deck
 done
 # a post that names another project (a viewer left open while another project's server took this port) records nothing; one with none is as before
 mine="$(curl -s "$base/_page?page=decks/a.html" | python3 -c 'import json,sys; print(json.load(sys.stdin)["project"])')"
-for r in decision note note_reply action allow; do
+for r in decision note note_reply action state data_allow data_run allow; do
   case "$r" in decision) h='X-Design-Kit-Decision: 1' b="$(with_cid '{"board":"a.html","picked":7}')" ;; note) h='X-Design-Kit-Note: 1' b="$(with_cid '{"page":"decks/a.html","text":"project"}')" ;; allow) h="$A" b="$yes" ;;
     note_reply) h='X-Design-Kit-Note: 1' b="$(with_cid '{"page":"decks/a.html","parent":"'"$rid"'","text":"origin"}')" ;;
-    action) h='X-Design-Kit-Action: 1' b="$(with_cid '{"page":"decks/a.html","name":"origin","payload":{}}')" ;; esac
-  rm -f "$tmp/.allow.json"; n="$(cat "$tmp/decisions.jsonl" "$tmp/notes.jsonl" | wc -l)"
+    action) h='X-Design-Kit-Action: 1' b="$(with_cid '{"page":"decks/a.html","name":"origin","payload":{}}')" ;;
+    state) h='X-Design-Kit-State: 1' b="$(with_cid '{"page":"decks/a.html","ops":[["set","origin","1"]]}')" ;;
+    data_allow) h='X-Design-Kit-Data: 1' b="$(with_cid '{"page":"decks/a.html","name":"origin","revoke":true}')" ;;
+    data_run) h='X-Design-Kit-Data: 1' b="$(with_cid '{"page":"decks/a.html","name":"run","interval":true}')" ;; esac
+  rm -f "$tmp/.allow.json"; n="$(written)"
   same "a post naming another project is 409: /_$r" "$(code -X POST -H "$h" --data "${b%\}},\"project\":\"000000000000\"}" "$base/_$r") $(answer)" "409 {\"recorded\":false,\"error\":\"thisaddressservesanotherprojectnow;nothingwasrecorded\"}"
-  [ "$(cat "$tmp/decisions.jsonl" "$tmp/notes.jsonl" | wc -l)" = "$n" ] && [ ! -e "$tmp/.allow.json" ] || say "a post naming another project writes nothing: /_$r"
+  [ "$(written)" = "$n" ] && [ ! -e "$tmp/.allow.json" ] || say "a post naming another project writes nothing: /_$r"
   same "a post naming this project passes: /_$r" "$(code -X POST -H "$h" --data "${b%\}},\"project\":\"$mine\"}" "$base/_$r")" 200
 done
 [ -z "$bad" ] || exit 1
+rm -rf "$tmp/.data" "$tmp/.data.json" "$tmp/.data-ok.json" "$tmp/.data.lock"
 rm -rf "$tmp.out" "$tmp/motion" "$tmp/decks/folder.html" "$tmp/decks/out.html" "$tmp/decks/linked.html" "$tmp/decks/turn.html" "$tmp/shots/m.js"
 # an artifact's versions: /_versions.json lists them with no path, ?v=N views one, its content URL serves that version alone, here and to a LAN peer with the key; reading them writes nothing
 python3 - "$here/serve.py" "$tmp/.versions-case" <<'PY' || exit 1
@@ -1743,6 +2376,26 @@ else
   [ "$c" = 403 ] && [ "$(wc -l < "$tmp/notes.jsonl")" = "$n" ] || { echo "FAIL: /_note_reply from a LAN peer with the key should be 403 and not append, got $c"; exit 1; }
   c="$(hc -b "design_kit_key=$key" -X POST -H 'X-Design-Kit-Action: 1' --data "$(with_cid '{"page":"decks/a.html","name":"phone","payload":{"k":1}}')" "$L/_action?key=$key")"
   [ "$c" = 403 ] && [ "$(wc -l < "$tmp/notes.jsonl")" = "$n" ] || { echo "FAIL: /_action from a LAN peer with the key should be 403 and not append, got $c"; exit 1; }
+  held_state="$(ls -A "$tmp/.state" 2>/dev/null; cat "$tmp/.state"/*.json 2>/dev/null || true)"
+  c="$(hc -b "design_kit_key=$key" -X POST -H 'X-Design-Kit-State: 1' --data "$(with_cid '{"page":"decks/a.html","ops":[["set","origin","1"]]}')" "$L/_state?key=$key")"
+  [ "$c" = 403 ] && [ "$(ls -A "$tmp/.state" 2>/dev/null; cat "$tmp/.state"/*.json 2>/dev/null || true)" = "$held_state" ] || { echo "FAIL: /_state from a LAN peer with the key should be 403 and write nothing, got $c"; exit 1; }
+  echo "ok: /_state from a LAN peer with the key is 403 and writes nothing"
+  python3 - "$here/serve.py" "$tmp" <<'PY' || { echo "FAIL: no source declared and allowed on decks/a.html, so the LAN data cases prove nothing"; exit 1; }
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("dkserve", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+src = m.pagedata.source_add(sys.argv[2], m.pagedata.source_of("decks/a.html", "lan", [sys.executable, "-c", "print(1)"], sys.argv[2]))
+m.pagedata.approve(sys.argv[2], "decks/a.html", "lan", m.pagedata.digest(src))
+PY
+  held_data="$(cat "$tmp/.data-ok.json"; ls -A "$tmp/.data" 2>/dev/null || true)"
+  for r in data_allow data_run; do
+    case "$r" in data_allow) b="$(with_cid '{"page":"decks/a.html","name":"lan","revoke":true}')" ;; data_run) b="$(with_cid '{"page":"decks/a.html"}')" ;; esac
+    c="$(hc -b "design_kit_key=$key" -X POST -H 'X-Design-Kit-Data: 1' --data "$b" "$L/_$r?key=$key")"
+    [ "$c" = 403 ] || { echo "FAIL: /_$r from a LAN peer with the key should be 403, got $c"; exit 1; }
+  done
+  c="$(hc -b "design_kit_key=$key" "$L/_data?page=decks/a.html")"; [ "$c" = 403 ] || { echo "FAIL: GET /_data from a LAN peer with the key should be 403, got $c"; exit 1; }
+  sleep 0.5
+  [ "$(cat "$tmp/.data-ok.json"; ls -A "$tmp/.data" 2>/dev/null || true)" = "$held_data" ] || { echo "FAIL: a LAN peer's /_data_allow or /_data_run wrote or ran something"; exit 1; }
+  echo "ok: /_data_allow, /_data_run and GET /_data from a LAN peer with the key are 403, recording and running nothing"
   curl -s -N --max-time 4 --interface "$far" -b "design_kit_key=$key" "$L/_events?page=decks/a.html" > "$tmp/lan.events" & lan_events=$!
   curl -s -N --max-time 4 "http://127.0.0.1:$port/_events?page=decks/a.html" > "$tmp/here.events" & here_events=$!
   sleep 1
@@ -1751,17 +2404,25 @@ else
   [ "$c" = 200 ] && grep -qx 'event: notes' "$tmp/here.events" && ! grep -q 'notes' "$tmp/lan.events" \
     || { echo "FAIL: a note nudges this machine's stream and no LAN peer's (got $c): here $(head -c 200 "$tmp/here.events" | tr '\n' '|'), LAN $(head -c 200 "$tmp/lan.events" | tr '\n' '|')"; exit 1; }
   echo "ok: no notes nudge reaches a LAN peer's stream"
-  rm -f "$tmp/lan.events" "$tmp/here.events"
+  curl -s -N --max-time 4 --interface "$far" -b "design_kit_key=$key" "$L/_events?page=decks/a.html" > "$tmp/lan.events" & lan_events=$!
+  curl -s -N --max-time 4 "http://127.0.0.1:$port/_events?page=decks/a.html" > "$tmp/here.events" & here_events=$!
+  sleep 1
+  c="$(here_hc -X POST -H 'X-Design-Kit-Data: 1' --data "$(with_cid '{"page":"decks/a.html","name":"lan"}')" "http://127.0.0.1:$port/_data_run")"
+  wait "$lan_events" || true; wait "$here_events" || true
+  [ "$c" = 200 ] && grep -qx 'event: data' "$tmp/here.events" && ! grep -qx -e 'event: data' -e 'data: data' "$tmp/lan.events" \
+    || { echo "FAIL: a run nudges this machine's stream and no LAN peer's (got $c): here $(head -c 200 "$tmp/here.events" | tr '\n' '|'), LAN $(head -c 200 "$tmp/lan.events" | tr '\n' '|')"; exit 1; }
+  echo "ok: no data event reaches a LAN peer's stream"
+  rm -rf "$tmp/lan.events" "$tmp/here.events" "$tmp/.data" "$tmp/.data.json" "$tmp/.data-ok.json" "$tmp/.data.lock"
   c="$(hc -b "design_kit_key=$key" "$L/_notes?page=decks/a.html")"; [ "$c" = 403 ] || { echo "FAIL: /_notes from a LAN peer with the key should be 403, got $c"; exit 1; }
   c="$(hc -b "design_kit_key=$key" -A "Mozilla/5.0 HeadlessChrome/130" "$L/decks/a.html?static=1")"
   [ "$c" = 200 ] && grep -q 'data-page="decks/a.html"' "$tmp/.resp" || { echo "FAIL: a LAN peer asking for the raw page should get the viewer, got $c"; exit 1; }
   # a signed content URL needs no key; what names one and what allows a host do, and a LAN peer may change nothing
   c="$(hc "$L/_page?page=decks/a.html")"; [ "$c" = 403 ] || { echo "FAIL: /_page from a LAN peer without the key should be 403, got $c"; exit 1; }
   hc -b "design_kit_key=$key" "$L/_page?page=decks/a.html" > /dev/null
-  python3 - "$tmp/.resp" "$port" <<'PY' || { echo "FAIL: /_page for a LAN peer is not writable and lists no hosts: $(head -c 400 "$tmp/.resp")"; exit 1; }
+  python3 - "$tmp/.resp" "$port" <<'PY' || { echo "FAIL: /_page for a LAN peer is not writable, lists no hosts and carries no state, data or sources: $(head -c 400 "$tmp/.resp")"; exit 1; }
 import json, sys
 with open(sys.argv[1], encoding="utf-8") as fh: d = json.load(fh)
-assert (d["page"], d["writable"], d["hosts"], d["hosts_error"], d["local"]) == ("decks/a.html", False, [], None, "http://127.0.0.1:%s/decks/a.html" % sys.argv[2]), d
+assert (d["page"], d["writable"], d["hosts"], d["hosts_error"], d["local"], "state" in d, "data" in d, "sources" in d) == ("decks/a.html", False, [], None, "http://127.0.0.1:%s/decks/a.html" % sys.argv[2], False, False, False), d
 PY
   [ "$(curl -s "http://127.0.0.1:$port/_page?page=decks/a.html" | field hosts)" = "['cdn.example.org']" ] || { echo "FAIL: /_page lost the host /_allow listed, so a LAN peer's empty list proves nothing"; exit 1; }
   lsrc="$(field src < "$tmp/.resp")"; lseg="${lsrc#/_c/}"; lseg="${lseg%%/*}"
