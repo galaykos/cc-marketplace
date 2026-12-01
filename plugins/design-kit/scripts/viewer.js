@@ -407,7 +407,7 @@
   function keptInTab(name, otherwise) {
     try { return JSON.parse(sessionStorage.getItem(name)); } catch (e) { return otherwise; }
   }
-  // A loopback viewer's live page keeps its state on the server (POST /_state, spec resolutions 45-48). This tab's id; where its outbox for the page is kept in this origin, '' where state stays in the browser (a LAN viewer) or is dropped (a version view); the project it was opened under; its batches, [{ cid, at, ops, sent }] or a move-in's [{ cid, at, movein, names, held, sent }], each given its cid as it is made, the first in flight once sent, the last taking new ops until it is sent; whether a post is out, the retry timer, how many retries were made, why the last batch was not saved, and whether this browser refused to keep the outbox
+  // A loopback viewer's live page keeps its state on the server (POST /_state, spec resolutions 45-48). This tab's id; where its outbox for the page is kept in this origin, '' where state stays in the browser (a LAN viewer) or is dropped (a version view); the project it was opened under; its batches, [{ cid, at, ops, sent }] or a move-in's [{ cid, at, movein, names, gone, stay, sent }], each given its cid as it is made, the first in flight once sent, the last taking new ops until it is sent; whether a post is out, the retry timer, how many retries were made, why the last batch was not saved, and whether this browser refused to keep the outbox
   // how long an outbox's owner counts as alive, how long since it was seen before another tab takes its outbox up, and how long a batch is kept (resolutions 45, 46)
   const ALIVE = 60 * 1000, UNSEEN = 2 * 60 * 1000, DAY = 24 * 3600 * 1000;
   const aliveOf = (name) => { try { return JSON.parse(localStorage.getItem(name))?.alive; } catch (e) { return undefined; } };
@@ -421,7 +421,8 @@
   const RETRIES = [1000, 4000, 16000], BATCH_BYTES = 1.5 * 1024 * 1024; // a batch's JSON stays under serve.py's 2 MiB STATE_MAX
   const isOp = (op) => Array.isArray(op) && (op.length === 1 && op[0] === 'clear' || op.length === 2 && op[0] === 'del' && isText(op[1]) || op.length === 3 && op[0] === 'set' && isText(op[1]) && isText(op[2]));
   const isPair = (p) => Array.isArray(p) && p.length === 2 && isText(p[0]) && isText(p[1]);
-  const isBatch = (b) => isObject(b) && /^[0-9a-f]{16}$/.test(b.cid) && Number.isFinite(b.at) && (b.sent === undefined || typeof b.sent === 'boolean') && (Array.isArray(b.ops) ? b.ops.every(isOp) : Array.isArray(b.movein) && b.movein.every(isPair) && Array.isArray(b.names) && b.names.every(isText) && Number.isInteger(b.held) && (b.lost === undefined || Number.isInteger(b.lost)));
+  const isStay = (s) => Array.isArray(s) && s.length === 2 && isText(s[0]) && Array.isArray(s[1]) && s[1].every(isText);
+  const isBatch = (b) => isObject(b) && /^[0-9a-f]{16}$/.test(b.cid) && Number.isFinite(b.at) && (b.sent === undefined || typeof b.sent === 'boolean') && (Array.isArray(b.ops) ? b.ops.every(isOp) : Array.isArray(b.movein) && b.movein.every(isPair) && Array.isArray(b.names) && b.names.length === b.movein.length && b.names.every(isText) && Array.isArray(b.gone) && b.gone.every(isText) && Array.isArray(b.stay) && b.stay.every(isStay));
   const unitsOf = (op) => (op[0] === 'clear' ? 0 : op[1].length + (op[0] === 'set' ? op[2].length : 0));
   function apply(items, [verb, k, v]) {
     if (verb === 'set') items.set(k, v); else if (verb === 'del') items.delete(k); else items.clear();
@@ -483,7 +484,7 @@
     drawStorage();
     pump();
   }
-  /** Sends the first batch, one post at a time, always under the cid it was made with, and acts on the answer: recorded drops it; 507 for the page's 256 KB refuses its sets and sends its removals on; a move-in refused for its size or shape (400, 413, 507) is sent again with what fits the server's bytes, else dropped; any other refusal drops it with its line; no answer or a 500 is retried at 1, 4 and 16 s, then kept until the next frame build or stream reconnect (resolution 47). */
+  /** Sends the first batch, one post at a time, always under the cid it was made with, and acts on the answer: recorded drops it; 507 for the page's 256 KB refuses its sets and sends its removals on; a move-in refused for its size or shape (400, 413, 507) is sent again with what fits the bytes a 507 named, the rest staying in this browser, else stays there whole; any other refusal drops it with its line; no answer or a 500 is retried at 1, 4 and 16 s, then kept until the next frame build or stream reconnect (resolution 47). */
   async function pump() {
     const from = adopted.find((one) => one.batches.length), list = from ? from.batches : batches;
     if (posting || retrying || tries > RETRIES.length || !outboxAt || !list.length) return;
@@ -516,10 +517,14 @@
       list.shift();
       tries = 0;
       notSaved = '';
+      const line = said?.error || 'the server answered ' + status, fits = [], rest = [];
       let room = Number.isInteger(said?.bytes) ? CAP - said.bytes : 0;
-      const fit = mine.movein.filter(([k, v]) => k.length + v.length <= room && (room -= k.length + v.length, true)), lost = (mine.lost || 0) + mine.movein.length - fit.length;
-      if (fit.length && fit.length < mine.movein.length) list.unshift({ ...mine, cid: newCid(), movein: fit, lost, sent: false });
-      else movedIn({ ...mine, lost: (mine.lost || 0) + mine.movein.length }, {});
+      for (const [i, [k, v]] of mine.movein.entries()) {
+        if (k.length + v.length <= room) { room -= k.length + v.length; fits.push(i); } else rest.push(i);
+      }
+      const keys = (at) => at.map((i) => mine.movein[i][0]);
+      if (fits.length && rest.length) list.unshift({ ...mine, cid: newCid(), movein: fits.map((i) => mine.movein[i]), names: fits.map((i) => mine.names[i]), stay: [...mine.stay, [line, keys(rest)]], sent: false });
+      else movedIn({ names: [], gone: [], stay: [...mine.stay, [line, keys([...fits, ...rest])]] }, {});
     } else if (refused) {
       list.shift();
       tries = 0;
@@ -578,20 +583,30 @@
     } catch (e) { /* this browser keeps no site data */ }
     return { found, names };
   }
-  /** Queues one move-in of this origin's 0.22.0 entries for the keys the server lacks, a key over the server's length left out, ahead of the ops not yet sent; none while one is queued (resolution 48). */
+  let stayAt = '';
+  /** Queues one move-in of this origin's 0.22.0 entries for the keys the server lacks, ahead of the ops not yet sent; none while one is queued, nor of the entries this tab left in this browser already; a key over the server's length stays here (resolutions 30, 48). */
   function moveIn(at, { found, names }) {
+    stayAt = `dk-stay:${at.project}:${page}`;
     if (!found.length || batches.some((b) => b.movein)) return;
-    const missing = found.filter(([k]) => !Object.hasOwn(at.state.items, k)), movein = missing.filter(([k]) => k.length <= KEY_MAX);
-    const left = { names, held: found.length - missing.length, lost: missing.length - movein.length };
-    if (!movein.length) return movedIn(left, {}); // the server refuses an empty move-in
-    batches.splice(batches[0]?.sent ? 1 : 0, 0, { cid: newCid(), at: Date.now(), movein, ...left });
+    const mine = { movein: [], names: [], gone: [], stay: [] }, long = [];
+    for (const [i, [k, v]] of found.entries()) {
+      if (Object.hasOwn(at.state.items, k)) mine.gone.push(names[i]);
+      else if (k.length > KEY_MAX) long.push(k);
+      else { mine.movein.push([k, v]); mine.names.push(names[i]); }
+    }
+    if (long.length) mine.stay.push([`a key is over ${KEY_MAX} characters`, long]);
+    const keys = [...mine.movein.map(([k]) => k), ...long].sort();
+    if (keys.length && same(keys, keptInTab(stayAt, null))) return;
+    if (!mine.movein.length) return movedIn(mine, {}); // the server refuses an empty move-in
+    batches.splice(batches[0]?.sent ? 1 : 0, 0, { cid: newCid(), at: Date.now(), ...mine });
     keepOutbox();
   }
-  /** Once a move-in is recorded or dropped: its entries leave this origin, and how many the server's own values outweighed, and how many did not fit, is said once (resolution 30). */
-  function movedIn({ names, held, lost = 0 }, said) {
-    for (const name of names) try { localStorage.removeItem(name); } catch (e) { /* gone */ }
-    const n = held + (said.kept || 0), many = (k) => `${k} older ${k === 1 ? 'value' : 'values'} in this browser`;
-    const text = [n && `${many(n)} ${n === 1 ? 'was' : 'were'} kept on the server's`, lost && `${many(lost)} did not fit on the server and ${lost === 1 ? 'was' : 'were'} dropped`].filter(Boolean).join('. ');
+  /** Once a move-in is recorded, refused or not to be posted: the entries it moved and those the server held leave this origin, the rest stay, and how many the server's own values outweighed, and how many stay in this browser and why, is said once in this tab (resolution 30). */
+  function movedIn({ names, gone, stay }, said) {
+    for (const name of [...names, ...gone]) try { localStorage.removeItem(name); } catch (e) { /* gone */ }
+    const n = gone.length + (said.kept || 0), many = (k) => `${k} older ${k === 1 ? 'value' : 'values'}`, kept = stay.flatMap(([, keys]) => keys).sort();
+    if (kept.length) keepInTab(stayAt, kept);
+    const text = [n && `${many(n)} in this browser ${n === 1 ? 'was' : 'were'} kept on the server's`, ...stay.map(([why, keys]) => `${many(keys.length)} ${keys.length === 1 ? 'stays' : 'stay'} in this browser: ${why}`)].filter(Boolean).join('. ');
     if (text) strip('kept', { text, acts: [['Dismiss', () => strip('kept', null)]] });
   }
   /** The page's items as its frame reads them: the server's, then this origin's 0.22.0 entries for keys it lacks, then this tab's batches in order; counted for keepServed. */
@@ -809,13 +824,14 @@
   // a stored time is cut to the second
   const ranSince = (e, since) => ranAt(e) >= since - since % 1000;
   const ranStatus = make('p', null, { id: 'ran', role: 'status', hidden: true });
+  let ranText = '';
   /** Says in the bar's status line what the last press of Refresh data did, each command by name, or why it ran none; the line is shown before its words are written, so they are read out. */
   function sayRan(why = '') {
-    const text = why || Object.entries(ranSaid).map(([name, said]) => name + ': ' + said).join('; ');
-    if (!ranStatus.hidden) ranStatus.textContent = text;
-    else if (text) {
+    ranText = why || Object.entries(ranSaid).map(([name, said]) => name + ': ' + said).join('; ');
+    if (!ranStatus.hidden) ranStatus.textContent = ranText;
+    else if (ranText) {
       ranStatus.hidden = false;
-      requestAnimationFrame(() => { ranStatus.textContent = text; });
+      requestAnimationFrame(() => { ranStatus.textContent = ranText; });
     }
   }
   const told = (e) => (isObject(e) && isText(e.error) ? 'failed: ' + e.error : isObject(e) && isText(e.at) ? 'updated ' + when(e.at) : 'ran');

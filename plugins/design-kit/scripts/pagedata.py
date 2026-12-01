@@ -410,6 +410,7 @@ def _values(path, page):
         kept = json.loads(raw.decode("utf-8"), parse_constant=_constant, parse_float=_finite)
         if not isinstance(kept, dict):
             raise ValueError("not an object")
+        _size(kept)  # raises for a lone surrogate's escape, which the next write could not encode
     except (ValueError, RecursionError):
         os.replace(path, path + ".bad")
         return {}
@@ -581,7 +582,7 @@ class Runner:
                         got = self._exec(src, entry)
                         if got is not None:
                             outcome = self._store(src, *got)
-        except (OSError, Refused) as exc:
+        except (OSError, Refused, ValueError) as exc:
             outcome = {"name": src["name"], "ok": False, "at": time.strftime(STAMP, time.gmtime()), "error": str(getattr(exc, "line", None) or exc)}
         finally:
             with self.lock:
