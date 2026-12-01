@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Drives frame.js in headless Chrome: fixture pages under isolate.py's own segments, policy and injection, framed by a fixture parent that keeps every message the viewer would get, and by one of another origin, which gets none. Storage, the snapshot ask and dkRestored, sessionStorage seeded, sent at the ask and sharing localStorage's 256 KB, the pick and action stand-ins (a POST to /_action is one action message of its name and payload, 409, nothing from a body that is no JSON object or from a static page), the /_data stand-in (a seeded value, the list, 404, a data message and dk:data, nothing from another window, none on a raw page), the seed's max as the storage budget, images read off a canvas, hash, blocked hosts, links, note mode, commands, the scroll it says and takes, a static page, a version's frame, whose storage stays in it, the top-level bounce; browser_lib.py's exit 4 where no browser starts.
+# Drives frame.js in headless Chrome: fixture pages under isolate.py's own segments, policy and injection, framed by a fixture parent that keeps every message the viewer would get, and by one of another origin, which gets none: storage and its seed (budget, key length, a page's own reload), the snapshot ask, sessionStorage, the pick, action and /_data stand-ins, images, hash, hosts, links, note mode, commands, the scroll, a static page, a version's frame, the top-level bounce; browser_lib.py's exit 4 where no browser starts.
 # Misses: serve.py and the viewer (serve.test.sh, viewer.test.sh); Firefox and Safari; a hostile page, which frame.js cannot hold (attack.test.sh).
+# Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/frame.test.sh
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -296,12 +297,20 @@ def datas(b):
     tab.evaluate("const o = document.createElement('iframe'); o.srcdoc = %s; document.body.append(o); 1" % json.dumps(other % "parent.frames[0]"))
     f.evaluate("const n = document.createElement('iframe'); n.srcdoc = %s; document.body.append(n); 1" % json.dumps(other % "parent"))
     eq("a data message from another window, or from a frame inside the page, changes nothing", lambda: (f.wait("seen === 2"), f.evaluate("heard"), fetches(f, "'/_data/a'")), (True, [["a", "c"]], [value({"n": 2})]))
+    tab.evaluate("say(%s)" % json.dumps({"t": "data", "data": dict(newer, a=dict(newer["a"], at="2026-12-01T00:02:00Z"))}))
+    eq("a data message where only a value's time changed fires dk:data with its name", lambda: (f.wait("heard.length > 1"), f.evaluate("heard"))[1], [["a", "c"], ["a"]])
     tab, f = framed(b, DATA, mode="s")
     raw = fetches(f, "'/_data'", "'/_data/a'")
     tab, f = seeded(b, None)
     eq("a raw page, and a frame seeded with no data, answer 404 for every /_data fetch", lambda: (raw, fetches(f, "'/_data'", "'/_data/a'"), [p for p in asked if "_data" in p]), ([404, 404], [404, 404], []))
-    tab, f = seeded(b, more={"max": 1000})
-    eq("the seed's max is the storage budget", lambda: f.evaluate(TRY + "[t(() => localStorage.setItem('x', 'y'.repeat(995))), t(() => localStorage.setItem('x', 'y'.repeat(990)))]"), ["QuotaExceededError", "ok"])
+    tab, f = seeded(b, more={"max": 1000, "key_max": 8})
+    eq("the seed's max is the storage budget and its key_max the longest key", lambda: f.evaluate(TRY + "[t(() => localStorage.setItem('k'.repeat(9), '1')), t(() => localStorage.setItem('k'.repeat(8), '1')), t(() => localStorage.setItem('x', 'y'.repeat(995))), t(() => localStorage.setItem('x', 'y'.repeat(980)))]"),
+       ["QuotaExceededError", "ok", "QuotaExceededError", "ok"])
+    f.evaluate("location.reload(); 1")
+    tab.wait("reports('ready').length > 1", 5)
+    f = tab.frame()
+    eq("a page that reloads itself keeps its values, its budget and its key length", lambda: [fetches(f, "'/_data/a'"), f.evaluate(TRY + "[t(() => localStorage.setItem('z', 'yy')), t(() => localStorage.setItem('k'.repeat(9), '1')), localStorage.length]")],
+       [[value({"n": 1})], ["QuotaExceededError", "QuotaExceededError", 3]])
 
 def hashes(b):
     tab, f = framed(b, STATE, after="?still=1#/7")

@@ -154,7 +154,9 @@ check, Network, Notes), strips under it, and the page in a frame. The page's own
 frame with an origin of its own (`null`), in a sandbox, under a policy header the server sets.
 Only the viewer, and only on your click or key, records a pick, a note, a reply, a page's action,
 a host approval or an Allow of a command, runs a command, or opens another site; those buttons do
-nothing for 600 ms after anything around them appears, moves or changes.
+nothing for 600 ms after anything around them appears, moves or changes. An allowed command also runs
+without a click: on its `--every` interval while its page is open and visible in this machine's viewer,
+and when the session runs `dk data run`. A page never starts one.
 
 From inside its frame a page cannot:
 

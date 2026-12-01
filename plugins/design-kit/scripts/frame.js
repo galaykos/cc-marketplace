@@ -1,4 +1,4 @@
-// frame.js — first in every page under /_c/: stands in for localStorage and sessionStorage (one 256 KB between them), an image's src and a POST to /_decision or /_action; framed, sends the viewer what its bridge takes (an action: its name and payload alone) and, asked at a save, the JSON of the page's own dkSnapshot() (at most 64 KB, made in 200 ms), which seeds its next frame's dkRestored, with its sessionStorage, which seeds that frame's; a version's frame keeps its storage writes to itself and loses them at its reload; answers a page's fetch of /_data/<name> with the value its viewer seeded or last sent (404 for none) and of /_data with each name's time and error, never asking the server, and fires dk:data with the names a data message changed; a raw page's every /_data fetch is 404; the seed's max is the storage budget.
+// frame.js — first in every page under /_c/: stands in for localStorage and sessionStorage (one budget and one key length, the seed's), an image's src, a POST to /_decision or /_action, and a fetch of /_data, answered from the values the viewer seeded or sent; framed, sends the viewer what its bridge takes and, asked at a save, the JSON of the page's own dkSnapshot(); a page's own reload keeps its storage, its values and its limits.
 // Misses: a page can undo or imitate all of it (the viewer is the boundary); window.open, navigation by script; img in markup, iframes, closed shadow roots; a write as the page unloads, or in the last 100 ms before the viewer drops the frame unpinged; a dkSnapshot that never returns, which blocks its own reload.
 // Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/frame.js
 (function () {
@@ -28,7 +28,7 @@
       setItem(k, v) {
         k = short(k); v = String(v);
         const next = budget.size - cost(k) + k.length + v.length;
-        if (next > cap || k.length > 256) throw new DOMException('over the 256 KB localStorage and sessionStorage share, or a key over 256 characters', 'QuotaExceededError');
+        if (next > cap || k.length > keyMax) throw new DOMException('over the 256 KB localStorage and sessionStorage share, or a key over 256 characters', 'QuotaExceededError');
         budget.size = next; map.set(k, v); changed(k, v);
       },
       removeItem(k) {
@@ -50,12 +50,13 @@
   }
 
   const saved = new Map(), waiting = new Map(), session = new Map(), budget = { size: 0 };
-  let cleared, leaving, moved = false, timer = 0, told = location.hash, cap = 256 * 1024, data;
+  let cleared, leaving, moved = false, timer = 0, told = location.hash, cap = 256 * 1024, keyMax = 256, data;
   try {
     const from = JSON.parse(window.name);
     if (from.dk === 1) {
       for (const [k, v] of Object.entries(from.store)) if (typeof v === 'string') saved.set(k, v);
       if (from.max > 0) cap = from.max;
+      if (from.key_max > 0) keyMax = from.key_max;
       if (Object(from.data) === from.data) data = from.data;
       if (framed) for (const [k, v] of Object.entries(from.session || {})) if (typeof v === 'string') session.set(k, v);
       if (framed && typeof from.snap === 'string') window.dkRestored = JSON.parse(from.snap); // read here once: flush() seeds the page's own reload without it
@@ -67,7 +68,7 @@
     if (cleared) send('store', { clear: true });
     if (waiting.size) send('store', { items: [...waiting] });
     cleared = false; waiting.clear();
-    if (leaving && !throwaway) window.name = JSON.stringify({ dk: 1, store: Object.fromEntries(saved) }); // seeds the page's own reload
+    if (leaving && !throwaway) window.name = JSON.stringify({ dk: 1, max: cap, key_max: keyMax, store: Object.fromEntries(saved), ...(data ? { data } : {}) }); // seeds the page's own reload
     if (told !== location.hash) {
       told = location.hash;
       if (hash()) send('hash', { hash: hash() });
@@ -253,7 +254,7 @@
     else if (m.t === 'ask') send('context', { context: context() });
     else if (m.t === 'storefull' && saved.has(m.k)) waiting.set(m.k, saved.get(m.k));
     else if (m.t === 'data' && Object(m.data) === m.data) {
-      const was = data || {}, key = (e) => JSON.stringify(e && [e.value, e.error]);
+      const was = data || {}, key = (e) => JSON.stringify(e && [e.value, e.error, e.at]);
       const names = [...new Set([...Object.keys(was), ...Object.keys(m.data)])].filter((n) => key(was[n]) !== key(m.data[n])).sort();
       data = m.data;
       if (names.length) dispatchEvent(new CustomEvent('dk:data', { detail: { names } }));

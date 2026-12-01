@@ -23,6 +23,7 @@ a, button { padding: 4px 10px; border: 1px solid var(--edge); border-radius: 6px
 :is(#chip, #check, .st):is(.ok, .addressed, .resolved) { color: var(--ok-ink); background: var(--ok); border-color: var(--ok-edge); }
 :is(#chip, #check, .st):is(.warn, .open) { color: var(--warn-ink); background: var(--warn); border-color: var(--warn-edge); }
 #chip:empty { display: none; }
+#bar #ran { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 12px; color: var(--soft); }
 #strips > *, .stopped { padding: 8px 12px; border-inline-start: 3px solid var(--accent); background: var(--surface); overflow-wrap: anywhere; }
 /* A window too low for them scrolls the strips, not the viewer, which a page in the frame can scroll. */
 #strips { grid-area: strips; overflow: auto; }
@@ -30,7 +31,8 @@ a, button { padding: 4px 10px; border: 1px solid var(--edge); border-radius: 6px
 #strips p { flex: 1; margin: 0; }
 #strips :is(ul, pre, .why, .size, .where) { flex: none; width: 100%; }
 #strips ul { max-height: 40vh; margin: 0; padding-inline-start: 20px; overflow: auto; }
-#strips pre { max-height: 40vh; margin: 0; padding: 4px 8px; overflow: auto; white-space: pre-wrap; border: 1px solid var(--line); border-radius: 6px; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--paper); }
+#strips pre, #drawer details pre { max-height: 40vh; margin: 0; padding: 4px 8px; overflow: auto; white-space: pre-wrap; border: 1px solid var(--line); border-radius: 6px; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--paper); }
+#strips .argv { padding-block: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
 #strips .size { color: var(--soft); }
 bdi { white-space: pre-wrap; }
 .lines { white-space: pre-wrap; }
@@ -60,10 +62,10 @@ code { padding: 0 4px; border: 1px solid var(--edge); border-radius: 4px; font-s
 #drawer label { font-weight: 600; }
 #drawer [role="group"] > div { display: flex; flex-wrap: wrap; gap: 8px; }
 #drawer li [data-act] { margin: 8px 8px 0 0; }
-#drawer .sources li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+#drawer .sources li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 #drawer .sources .stop { margin-inline-start: auto; }
-#drawer details { width: 100%; }
-#drawer details pre { max-height: 40vh; margin: 4px 0 0; padding: 4px 8px; overflow: auto; white-space: pre-wrap; border: 1px solid var(--line); border-radius: 6px; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--paper); }
+#drawer details, #drawer .sources .why { width: 100%; margin: 0; }
+#drawer details pre { margin-top: 4px; }
 #drawer .left { align-self: center; font-size: 12px; color: var(--soft); }
 textarea { display: block; width: 100%; min-height: 80px; margin-top: 4px; padding: 6px 8px; border: 1px solid var(--edge); border-radius: 6px; font: inherit; font-weight: 400; color: var(--ink); background: var(--paper); resize: vertical; }
 #frame { grid-area: frame; position: relative; }

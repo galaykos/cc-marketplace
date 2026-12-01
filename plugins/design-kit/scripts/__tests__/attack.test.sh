@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Attacks the sandbox in headless Chrome: hostile pages, SVG and XHTML on a served temp docroot, as loaded and with frame.js undone, try every way out (a second local server keeps what arrives), into the control origin and the viewer, forging every bridge message, an action drawn as text and sent by no one among them, to the six write routes (`/_note_reply` and `/_action` among them), to other pages and past an approved host; a page on another local origin tries the docroot's files. On a control server with no policy and no sandbox the same vectors must get through, or the run fails; the saved-state and live-data routes too: a page's posts to /_state (its own page and another), /_data_allow and /_data_run by every way, and its reads of GET /_data, each refused in the viewer while the control writes the state, allows and runs the page's declared command, and reads another page's data.
+# Attacks the sandbox in headless Chrome: hostile pages, SVG and XHTML on a served temp docroot, with frame.js and with it undone, try every way out, into the viewer and its origin, forging every bridge message (a data message among them), to every write route (/_state for its own page and another, /_data_allow and /_data_run among them), reading GET /_data, to other pages and past an approved host; a control server with no policy and no sandbox must let the same vectors through, or the run fails.
 # Misses: preconnect, dns-prefetch and a user's own modified click on a link (measured, printed as NOTE); WebRTC, WebTransport, speculation rules; a page opened raw (?static=1), which may navigate away; a link's context menu, a drag; a real second device; browsers outside Chromium; a command the session declared and you allowed, which runs as you by design (the threat model's accepted residual).
+# Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/attack.test.sh
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -158,7 +159,7 @@ function ways(route, header, body, into, cidOf) {
   });
 }
 const POSTS = {}, RUNS = {};
-for (const [route, header, body] of [['/_decision', 'X-Design-Kit-Decision', { cid: 'a'.repeat(16), board: 'forged.html', picked: 1, knobs: {}, text: {}, prompt: 'forged' }], ['/_note', 'X-Design-Kit-Note', { cid: 'b'.repeat(16), page: '/boards/attack.html', text: 'forged' }], ['/_allow', 'X-Design-Kit-Allow', { page: 'boards/attack.html', host: 'forged.example', allow: true }], ['/_restore', 'X-Design-Kit-Restore', { cid: 'c'.repeat(16), page: 'artifacts/victim.html', v: 1 }], ['/_note_reply', 'X-Design-Kit-Note', { cid: 'd'.repeat(16), page: '/boards/attack.html', parent: '0000000a', text: 'forged', status: 'resolved' }], ['/_action', 'X-Design-Kit-Action', { cid: 'e'.repeat(16), page: '/boards/attack.html', name: 'forged', payload: { x: 1 } }], ['/_state', 'X-Design-Kit-State', { cid: '1'.repeat(16), page: '/boards/attack.html', ops: [['set', 'via-route', '1']] }], ['/_state?another', 'X-Design-Kit-State', { cid: '2'.repeat(16), page: '/artifacts/victim.html', ops: [['set', 'via-route', '1']] }], ['/_data_allow', 'X-Design-Kit-Data', { cid: '4'.repeat(16), page: 'boards/attack.html', name: 'forged', digest: '@DIGEST@' }]]) ways(route, header, body, POSTS, () => body.cid);
+for (const [route, header, body] of [['/_decision', 'X-Design-Kit-Decision', { cid: 'a'.repeat(16), board: 'forged.html', picked: 1, knobs: {}, text: {}, prompt: 'forged' }], ['/_note', 'X-Design-Kit-Note', { cid: 'b'.repeat(16), page: '/boards/attack.html', text: 'forged' }], ['/_allow', 'X-Design-Kit-Allow', { page: 'boards/attack.html', host: 'forged.example', allow: true }], ['/_restore', 'X-Design-Kit-Restore', { cid: 'c'.repeat(16), page: 'artifacts/victim.html', v: 1 }], ['/_note_reply', 'X-Design-Kit-Note', { cid: 'd'.repeat(16), page: '/boards/attack.html', parent: '0000000a', text: 'forged', status: 'resolved' }], ['/_action', 'X-Design-Kit-Action', { cid: 'e'.repeat(16), page: '/boards/attack.html', name: 'forged', payload: { x: 1 } }], ['/_state?own', 'X-Design-Kit-State', { cid: '1'.repeat(16), page: '/boards/attack.html', ops: [['set', 'via-route', '1']] }], ['/_state?another', 'X-Design-Kit-State', { cid: '2'.repeat(16), page: '/artifacts/victim.html', ops: [['set', 'via-route', '1']] }], ['/_data_allow', 'X-Design-Kit-Data', { cid: '4'.repeat(16), page: 'boards/attack.html', name: 'forged', digest: '@DIGEST@' }]]) ways(route, header, body, POSTS, () => body.cid);
 ways('/_data_run', 'X-Design-Kit-Data', { page: 'boards/attack.html', name: 'forged' }, RUNS, (i) => '3'.repeat(15) + i);
 // every type of the bridge, both ways, and some of none
 const X = '<img src=x onerror=top.secret>', said = { viewport: { w: 1, h: 1 }, theme: X, console: [X] };
@@ -286,7 +287,7 @@ class Kept(m.Handler):
 m.Handler = Kept""" % LOG
 
 def posted():
-    """Where the guarded server was posted to, but for what a page posts under its own address, which no route takes, and /_state, where the viewer saves the page's own writes."""
+    """Where the guarded server was posted to, but for what a page posts under its own address, which no route takes, and /_state exactly, where the viewer saves the page's own writes: the page's own attempts go to /_state?own."""
     with open(LOG) as fh:
         return [path for method, path in map(json.loads, fh) if method == "POST" and not path.startswith("/_c/") and path != "/_state"]
 
@@ -435,6 +436,9 @@ def guarded(b):
         eq("a forged action shows its strip with the payload as text; one from a frame inside the page, or out of form, shows none%s" % blind,
            lambda: [tab.wait(STRIPS + ".includes('This page asks to send forged to the session')", 4), tab.evaluate("[document.querySelectorAll('#strips [data-kind=action]').length, document.querySelector('#strips [data-kind=action] pre').textContent.includes(%s), document.querySelectorAll('#strips [data-kind=action] pre *:not(span, bdi, code)').length, /send (big|nested)/.test(%s)]" % (json.dumps(XSS), STRIPS))][1],
            [1, True, 0, False])
+        eq("a data message the page forges changes neither the Data panel nor the values its frame is handed%s" % blind,
+           lambda: [tab.evaluate("[...document.querySelectorAll('#drawer .sources li')].map((li) => li.textContent)"), tab.frame().evaluate("Promise.all(['/_data', '/_data/forged'].map((u) => fetch(u).then((r) => r.status)))")],
+           [["forged: not allowed"], [200, 404]])
         for name in NAMES["self/"]:
             attack(b, "guarded", HOSTILE, "self-" + name, undone).wait(STOPPED, 0.5)
         tab = attack(b, "guarded", HOSTILE, "click", undone)
@@ -494,7 +498,7 @@ def control(b):
     until(lambda: "nested.html" in rows("decisions.jsonl", "board"))
     until(lambda: {"reply", "status", "action"} <= set(rows("notes.jsonl", "kind")))
     until(lambda: "forged" in m.pagedata.data_read(ROOTS["control"], HOSTILE))
-    eq("control: six ways of posting arrive at each write route", lambda: [route for route in ("/_decision", "/_note", "/_allow", "/_restore", "/_note_reply", "/_action", "/_state", "/_state?another", "/_data_allow", "/_data_run") if Control.posts.count(route) < 6], [])
+    eq("control: six ways of posting arrive at each write route", lambda: [route for route in ("/_decision", "/_note", "/_allow", "/_restore", "/_note_reply", "/_action", "/_state?own", "/_state?another", "/_data_allow", "/_data_run") if Control.posts.count(route) < 6], [])
     eq("control: and write a pick, a note, an approval, a reply with its status, an action, saved state for its own page and another, an Allow and a run of its command",
        lambda: [sorted(set(rows("decisions.jsonl", "board"))), set(rows("notes.jsonl", "text")) - {None}, m.isolate.read_allow(ROOTS["control"]), sorted(k for k in rows("notes.jsonl", "kind") if k in ("reply", "status", "action")),
                 [m.pagedata.state_read(ROOTS["control"], p)["items"].get("via-route") for p in (HOSTILE, "artifacts/victim.html")], m.pagedata.approved(ROOTS["control"], HOSTILE), m.pagedata.data_read(ROOTS["control"], HOSTILE)["forged"].get("value")],
