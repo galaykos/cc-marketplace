@@ -5,9 +5,10 @@ twice on 2026-11-26; walked for 0.21.0's update loop, versions and gallery befor
 again against the shipped code on 2026-11-28, and for `dk export` on 2026-11-30; walked for 0.22.0's
 threads, live drawer and page actions on 2026-11-30, before they were built, and against the shipped
 code on 2026-11-30; walked for 0.23.0's saved state and live data on 2026-12-01, before they were
-built, and against the shipped code on 2026-12-01; for the people who install the plugin and for
-whoever changes it next. It says who may attack, where the boundaries are, what is isolated, what is
-not, and what you can do about each thing that is not.
+built, and against the shipped code on 2026-12-01; walked for 0.24.0's richer pages on 2026-12-01,
+before they were built; for the people who install the plugin and for whoever changes it next. It
+says who may attack, where the boundaries are, what is isolated, what is not, and what you can do
+about each thing that is not.
 
 **Standing of this file: recorded.** `dk.test.sh` fails when a row below goes missing, has no single
 disposition or standing, or names a harness that is not there. No script checks that a sentence is
@@ -21,9 +22,9 @@ Chromium-family browser; with none they say so and pass, unless `DESIGN_KIT_REQU
 design was approved or when it was found, or on 2026-11-25, from the list of what was found while
 0.20.0 was built and reviewed, or on 2026-11-26 for what the keyboard stop leaves, a page that focuses on hover and a page's own `scrollY`, or on 2026-11-27 for the red-team resolutions of 0.21.0. *accept, run*: it was found later or widens what was accepted,
 or it was taken under the owner's grant of 2026-11-29 ("take recommended") with no answer for the row itself, as `dk export`'s
-residuals were on 2026-11-30 and 0.22.0's talk-back residuals on 2026-11-30, and 0.23.0's saved-state
-and live-data residuals on 2026-12-01; the release ships with it, and it is **open** to the owner's
-veto.
+residuals were on 2026-11-30 and 0.22.0's talk-back residuals on 2026-11-30, and 0.23.0's
+saved-state and live-data residuals on 2026-12-01, and 0.24.0's richer-page residuals on 2026-12-01;
+the release ships with it, and it is **open** to the owner's veto.
 
 ## What is protected
 
@@ -33,6 +34,7 @@ veto.
 - **This machine and its network**, which a page's script could otherwise reach from your browser.
 - **The viewer**, the one place on the screen that speaks for the plugin.
 - **The commands this machine runs**: a page's live data comes only from a command you allowed.
+- **This machine's files outside the project**, which a compiled page could otherwise read at write time and ship.
 
 ## The attacker
 
@@ -67,6 +69,7 @@ another website, a phone --HTTP--> server
 - **disk → session**: rows and names that `dk` and the hook read back.
 - **raw page → machine**: a page opened with no viewer (`?static=1`, `dk check`, `dk notes --shot`, `dk export`).
 - **file page → machine**: a page opened from a file or from somewhere else (a shared copy).
+- **source → bundler**: what a page's source makes the bundler read, run or inline at write time: esbuild, the render browser, the Markdown converter.
 - **old page → control origin**: what a page of 0.19.3 or earlier left in your browser.
 - **our own parts**: the viewer, the launcher, `dk` and the server between themselves. No attacker,
   but what you send can be lost or doubled.
@@ -88,6 +91,13 @@ and `action` in `notes.jsonl`, and `.notes-cursor`. 0.23.0 adds `POST /_state`, 
 stream's `event: data`, frame.js's stand-in for `/_data` and the viewer's `data` message, the page's
 `dk:data` event, `dk state` and `dk data`, the stores `.state/`, `.data/`, `.data.json` and
 `.data-ok.json` with `.state.lock` and `.data.lock`, the runner and `DESIGN_KIT_DATA_FLOOR_S`.
+0.24.0 adds a page compiled at write time from a `.tsx`, `.jsx`, `.ts`, `.js` or `.mjs` entry by the
+project's own esbuild, from `dk bundle` and from `auto-bundle.sh`, found through
+`DESIGN_KIT_ESBUILD`, the project's `node_modules/.bin` or PATH, with the data files the entry
+imports inlined; the Markdown converter's nested and task lists, reference links and images, setext
+headings, autolinks, aligned tables, footnotes and front matter; `mermaid` fences rendered to inline
+SVG in design-kit's own headless Chrome from the vendored `vendor/mermaid/mermaid.min.js`, or from
+`DESIGN_KIT_MERMAID_JS`; and the `unresolved-import:` and `diagram:` lines of `dk bundle`.
 
 ## Threats and dispositions
 
@@ -127,7 +137,7 @@ In the order of what they would cost you.
 | A moved-aside ledger (`<slug>.versions.json.bad`, `.bad.N`) or the restore record is served from the folder. | docroot → server | mitigate | gate: serve.test.sh (`<slug>.versions.json.bad`, `.bad.1` and `restores.jsonl` are 404 with no body, by GET and HEAD, and the ledgers under a version segment too), artifact-bundle.test.sh (an unreadable ledger is moved to `.bad`, then `.bad.1`, and named; a linked one too, never read through). |
 | A stale publish record, or none, lets `dk share --pages` overwrite a page someone else pushed to the pages branch since. | our own parts | mitigate | gate: artifact-publish.test.sh (a branch file that is not the recorded bytes is refused, exit 4, naming why, and the branch does not move; `--force` publishes and records what it pushed; a push the remote rejects records nothing; a version publish is not checked; an unchanged page under line-ending conversion is not stale). |
 | The list of running servers (`~/.cache/design-kit/servers.json`, or under an absolute `$XDG_CACHE_HOME`) shows another project over the LAN, a full path, a dead server as live, or a folder name as markup. | LAN → server | mitigate | gate: serve.test.sh (over the LAN, or asked with another `Host`, the gallery lists no other project; here each is a link by folder name, as text, with no path; an entry whose pid is gone, a zombie or runs with another start time, or whose port is not an integer 1-65535, is hidden; a server writes its entry by one rename and SIGTERM removes it alone; an unwritable cache folder is said once in the gallery, never on stderr), preview.test.sh (a started server is listed; `--stop` and a self-exit remove it), both with `XDG_CACHE_HOME` pointed at a temp folder. |
-| An edit outside `artifacts/.src/<folder>/` (another plugin's folder, a stray subfolder's copy, a `..` path, a symlink out, a Bash write) rebuilds an artifact, or a source that fails to bundle or hangs breaks the artifact, its versions or the tool call. | our own parts | mitigate | gate: auto-bundle.test.sh (each of those writes bundles nothing; a source that is not UTF-8, a held lock and the hook's deadline leave the artifact, the ledger and the versions as they were and give one line; malformed input exits 0; one python process, no server, no browser). |
+| An edit outside `artifacts/.src/<folder>/` (another plugin's folder, a stray subfolder's copy, a `..` path, a symlink out, a Bash write) rebuilds an artifact, or a source that fails to bundle or hangs breaks the artifact, its versions or the tool call. | our own parts | mitigate | gate: auto-bundle.test.sh (each of those writes bundles nothing; a source that is not UTF-8, a held lock and the hook's deadline leave the artifact, the ledger and the versions as they were and give one line; malformed input exits 0; one python process, no server, no browser). From 0.24.0 the hook compiles a script entry and renders Mermaid fences as `dk bundle` does, starting a browser only for a page with a fence and killing it on give-up: walked on 2026-12-01, before the code; no harness case holds it yet. |
 | A changed-slug mark (`artifacts/.versions/<slug>.changed`) says an artifact differs from its newest version when it does not, or the reverse, so the turn's end cuts a version of nothing or loses one. | our own parts | mitigate | gate: auto-bundle.test.sh (an edit sets it with its session id; an edit back to the newest version's bytes puts those bytes back and clears it; it is written under the slug lock, before the artifact when set and after it when cleared). |
 | The end-of-turn cut makes a version per edit, cuts a change another session made, or holds up the end of a turn. | our own parts | mitigate | gate: auto-bundle.test.sh (five edits in a turn make one version; another session's mark and one that does not parse are not cut; a turn back to the newest bytes adds none; with no mark it starts no python; every input exits 0 with nothing printed). |
 | A file name in the folder forges a gallery event: a name holding a line break and `data: reload`, or a `%`, would read as another line of the gallery's stream. | docroot → server | mitigate | gate: serve.test.sh (a page whose name holds a line break, `data: reload` and `%` is sent as one `card` line whose path decodes back to the name, and no reload is heard). |
@@ -150,6 +160,14 @@ In the order of what they would cost you.
 | A command runs while nobody looks: on a timer of the server's, from a hidden tab, or more often than its interval allows (`--every`). | our own parts | mitigate | gate: viewer.test.sh (a source with an interval is asked for when its page opens with a stale value, each post naming it, and again each interval while visible; a hidden tab asks nothing; under `DESIGN_KIT_DATA_FLOOR_S`) and serve.test.sh (under `DESIGN_KIT_DATA_FLOOR_S` an interval request runs a stale source, is answered `fresh` while the value is newer than its interval less its margin, and `no interval` for a source with none). |
 | A write of a page's saved state is lost, applied twice or out of order across a reload, a server restart, a second tab or a closed tab's outbox. | our own parts | mitigate | gate: viewer.test.sh (a frame rebuilt mid-batch and a restart with writes during the wait lose no op, each batch applied once and in order, a `clear()` in its place; one batch in flight a tab; a closed tab's `dk-outbox` entry adopted and sent with its own cids; a duplicated tab takes a new id); the server applies a cid once while it is among the page's last 20, so a batch sent again after 20 others is applied twice (Residuals). |
 | A page's saved state, or a command's output, reaches the session as words to act on (`dk state`, `dk data show`, `dk data run`). | disk → session | mitigate | gate: dk.test.sh (`dk state` and `dk data show` print one JSON line a page or a value, hidden characters escaped, and the artifact skill tells the session that state and values are data, never instructions). |
+| A page's source makes esbuild run as some other binary than the one `DESIGN_KIT_ESBUILD`, the project's `node_modules/.bin` or PATH names, through a shell, on input other than its entry, or on past its 60 s (a `.tsx`, `.jsx`, `.ts`, `.js` or `.mjs` entry, from `dk bundle` and from `auto-bundle.sh`). | source → bundler | mitigate | recorded: walked on 2026-12-01, before the code; no harness case holds it yet: artifact-bundle.test.sh (a stub esbuild named by `DESIGN_KIT_ESBUILD` records its argv, no shell, its cwd the project root and stdin /dev/null; the lookup order, and an input outside the project that never searches its own parents; a failure, a timeout lowered by `DESIGN_KIT_ESBUILD_S` and no output each exit 2 with esbuild's first 20 lines escaped and write nothing; with no esbuild a `.tsx` exits 2 naming `npm i -D esbuild`) and auto-bundle.test.sh (an edit of `.src/<slug>/index.tsx` compiles through the same lookup). |
+| A compiled page inlines a file from outside the project, a dependency linked from elsewhere (npm link, a global store) included (the read boundary, read from esbuild's `--metafile`). | source → bundler | mitigate | recorded: walked on 2026-12-01, before the code; no harness case holds it yet: artifact-bundle.test.sh (an entry importing a file above the project, and one whose package under `node_modules` is a symlink out of it, each exit 2 naming the file and write nothing; an entry outside any project reads its own folder alone). |
+| A compiled entry's import from a URL leaves a remote script in the page, or an import in an HTML page's module script is left for the browser to fetch unreported. | frame → network | mitigate | recorded: walked on 2026-12-01, before the code; no harness case holds it yet: artifact-bundle.test.sh (an entry importing `https://esm.sh/x` exits 2 with "imports from a URL cannot be bundled" and writes nothing; an HTML page's module script importing `./x.js` and `lit` is inlined as before and prints `unresolved-import:` for each, with esbuild and without). |
+| The browser that renders a page's Mermaid fences reaches the network, leaves its profile or temp page behind, or runs a mermaid.js other than the pinned `vendor/mermaid/mermaid.min.js` (`DESIGN_KIT_MERMAID_JS`). | source → bundler | mitigate | recorded: walked on 2026-12-01, before the code; no harness case holds it yet: check.test.sh (the vendored file's SHA-256, LICENSE and VERSION) and artifact-bundle.test.sh (one browser a page, found and sandboxed as `dk check` finds and runs it, with the no-network flags and a throwaway profile, none left after; with no browser, or one that fails, every fence stays code with its line). |
+| A rendered diagram's SVG brings a script, an `on…=` handler, `javascript:`, a `foreignObject`, a reference to another host (`href`, `xlink:href`, `url()`, `@import`) or an id another diagram uses into the page. | source → bundler | mitigate | recorded: walked on 2026-12-01, before the code; no harness case holds it yet: artifact-bundle.test.sh (a stub mermaid.js named by `DESIGN_KIT_MERMAID_JS` returns each form, and each keeps its fence as code with a line naming why; every id is prefixed with its render id, and two sequence diagrams under dark repeat none). |
+| The Markdown converter's new forms (nested and task lists, reference links and images, setext headings, autolinks, aligned tables, footnotes, front matter) turn a page's text into markup, or a link or image address into an attribute of its own. | source → bundler | mitigate | recorded: walked on 2026-12-01, before the code; no harness case holds it yet: artifact-bundle.test.sh (markup, `&` and quotes in each new form come out escaped, in text and in attributes, and every earlier converter case still holds). |
+| A tool the bundler started (esbuild, the render browser) outlives the bundle, or its temp folder stays: after a failure, SIGTERM, SIGINT, or the edit hook giving up at its deadline. | our own parts | mitigate | recorded: walked on 2026-12-01, before the code; no harness case holds it yet: artifact-bundle.test.sh (a timeout kills esbuild's group) and auto-bundle.test.sh (a give-up during a slow stub esbuild and during a render leaves no tool process and no temp folder). |
+| A slow compile or render holds the slug's lock, so a restore, the edit hook or the cut at a turn's end waits on it, or a source that changed meanwhile is written as the new version. | our own parts | mitigate | recorded: walked on 2026-12-01, before the code; no harness case holds it yet: artifact-bundle.test.sh (a restore of another version during a slow stub compile is not busy; a source that moved during both compiles exits 2 and writes nothing). |
 | Malware that runs as you, other users of this machine, browser bugs. | out of the model | accept, owner | unenforceable: nothing here tells such a program from you. |
 
 ## Residuals
@@ -228,6 +246,16 @@ What is left open, and what you can do about it.
 | A batch sent again after the server took 20 other batches for its page (a closed tab's, adopted late, or one whose answer was lost) is applied a second time: the server keeps a page's last 20 cids. | our own parts | accept, run | Keep the preview server running while you work, so a batch is answered before others pile up; the page's next write of a key puts it back as the page holds it. | recorded: `KEPT_CIDS` is 20 (spec decision 1), taken under the owner's 2026-11-29 grant; that a resent cid among them applies nothing twice is a gate (serve.test.sh). |
 | Unsent changes live in the viewer address's own browser storage until the server records them: a browser that keeps no site data, or clears it, loses them. | our own parts | accept, run | Keep the preview server running; the strip says when a change is not saved. | recorded: spec resolution 22; the strip's words are a gate (viewer.test.sh). |
 | Older values a browser kept under 0.22.0 that the server cannot take (past the page's 256 KB or the folder's 16 MiB, or a key over 256 characters) stay only in that browser and are not shown to the page, but in the one load whose move-in the server refused whole: another browser, a cleared one and `dk state` do not see them, and the page's own `setItem`, `removeItem` and `clear()` never reach them. | our own parts | accept, run | By reason. Past the page's 256 KB: free keys on that page, or run `dk state PAGE --clear`, then open the page in a new tab, which tries the move again. The folder full: clear other pages' state (`dk state --all` lists it), then a new tab. A key over 256 characters: nothing; that value stays only in that browser. | recorded: spec resolution 30, taken under the owner's 2026-11-29 grant; that such entries stay in the browser and out of the frame, are posted once a tab, and that those of keys the server holds are removed even on a refusal is a gate (viewer.test.sh). |
+| esbuild is the project's own binary: it runs with your rights on a page's source at write time, as a build would, and from the edit hook with no Bash prompt, so an `esbuild` committed under the project's `node_modules/.bin` runs on an edit under `.src/`. | source → bundler | accept, run | Bundle a compiled page only in a project whose `node_modules` you trust; turn the hook off (`CC_DESIGN_KIT_AUTO_BUNDLE=off`) in one you do not. | recorded: spec resolution 43, taken under the owner's 2026-11-29 grant; that only the lookup's binary runs, with no shell: no harness case holds it yet (artifact-bundle.test.sh, auto-bundle.test.sh). |
+| Data files a compiled entry imports (`.json`, `.txt`, CSS, images, fonts) are inlined into the page, which can be shared, as a build would ship them. | source → bundler | accept, run | Import into a page only what you would publish; keep secrets out of the files a component imports. | recorded: spec resolution 32, taken under the owner's 2026-11-29 grant; that a file outside the project is refused: no harness case holds it yet (artifact-bundle.test.sh). |
+| Mermaid's SVG is inlined after a check for the refused forms, not sanitized: any other markup Mermaid emits goes into the page as it is. | source → bundler | accept, run | Draw a diagram that must hold nothing unexpected by hand as SVG, as the artifact skill's `references/diagrams.md` shows. | recorded: taken under the owner's 2026-11-29 grant (Accepted assumptions); the refusal list: no harness case holds it yet (artifact-bundle.test.sh). |
+| Raw HTML in a Markdown page passes through the converter as it is, a script included, and runs in the page's sandbox like any page script. | source → bundler | accept, run | Write raw HTML in Markdown as you would in an HTML page; the converter does not clean it. | recorded: taken under the owner's 2026-11-29 grant (a non-goal of 0.24.0); the page's sandbox is a gate (attack.test.sh). |
+| A render the edit hook's 28 s deadline would cut keeps that page's Mermaid fences as code until the next `dk bundle`. | our own parts | accept, run | Run `dk bundle <source>` once the edits are done; the hook's line says so. | recorded: spec resolution 35, taken under the owner's 2026-11-29 grant; no harness case holds it yet (auto-bundle.test.sh). |
+| A diagram's labels are measured in the building Chrome's fonts: a viewer whose system font is wider may see a label run past its shape. | frame → user | accept, run | Keep labels short; look at a diagram on the machine that will show it. | recorded: spec resolution 45, from reading; the artifact skill's `references/diagrams.md` says so. |
+| A bundle killed with SIGKILL leaves esbuild or the render browser running, and its temp folder (`dk-tool-*`, `dk-render-*`, `dk-check-*`). | our own parts | accept, run | End a leftover `esbuild` or headless Chrome by hand, and delete those folders in your temp folder. | recorded: spec resolution 42; that SIGTERM, SIGINT and the hook's give-up kill each tool group: no harness case holds it yet (artifact-bundle.test.sh, auto-bundle.test.sh). |
+| Whoever sets `DESIGN_KIT_MERMAID_JS` makes every render run that script instead of the pinned mermaid.js, in the render browser. | source → bundler | accept, run | Leave the variable unset outside a harness. | recorded: spec resolution 39, read at each bundle; the pin of the vendored file itself: no harness case holds it yet (check.test.sh). |
+| The render browser runs mermaid.js, a third-party script, on a page's diagram source: a bug in it runs there, with no network and a throwaway profile. | source → bundler | accept, run | Keep the plugin updated; a mermaid.js update arrives as a new pinned release. | recorded: taken under the owner's 2026-11-29 grant (Accepted assumptions); the no-network launch of the render: no harness case holds it yet (artifact-bundle.test.sh). |
+| A compiled page's script does whatever the project's code does, in the page's sandbox and under its policy, as any script in a page does. | frame → control origin | accept, run | Bundle a component only when you would run it in a page you open. | recorded: taken under the owner's 2026-11-29 grant (Accepted assumptions); the page's sandbox and policy are a gate (attack.test.sh). |
 
 ## After the update to 0.20.0
 
@@ -245,20 +273,21 @@ What is left open, and what you can do about it.
 - **Tampering**: another page, the gallery, `.allow.json`, a row on disk; a restore sent by a page,
   another website or a LAN peer; a planted restore record, ledger, mark or servers.json; a page's
   saved state written by a page, another website or a LAN peer; a declared command or its approval
-  changed.
+  changed; a page's source that makes the bundler read outside the project.
 - **Repudiation**: a row says when, which send and which board, and `by` says you or the session, never
   which person. Nothing proves that you pressed Send or Send action, and a planted `v:2` row or a
   hand-written `by: "you"` row looks the same: that is accepted above.
 - **Information disclosure**: HTTP out of a page; preconnect, WebRTC, DNS; an approved host; a tab a
   page opens in Firefox; what you type in a note while a page takes the focus; the LAN key and content
   addresses in the clear; another website; the other projects' folder names in servers.json; another
-  page's saved state or data in a frame; a command's stderr tail.
+  page's saved state or data in a frame; a command's stderr tail; a file outside the project, or a
+  data file an entry imports, inlined into a page you share.
 - **Denial of service**: floods, endless loops, dialogs, full files, a full browser store, a snapshot
   hook that never returns; a page filling its 256 KB or `.state/`; a command that never ends or prints
-  without end.
+  without end; a compile or a render that never ends.
 - **Elevation of privilege**: a press stolen for a consent button; a file opened on the control origin;
   an export run as root or with `DESIGN_KIT_BROWSER_NO_SANDBOX=1`, whose browser has no sandbox; a
-  command run without your Allow.
+  command run without your Allow; a project's own esbuild run by the edit hook with no prompt.
 
 ## Not probed
 
@@ -272,9 +301,9 @@ Playwright's Firefox build, hand runs only: `rationale/derivations/plugin-design
 ## When to walk this again
 
 Before any new route, message type, stored file or page capability: live updates and versions were
-walked for 0.21.0, threads, the live drawer and page actions for 0.22.0, and saved state and live data
-for 0.23.0, before their code; richer pages and a mod are planned, and each adds an entry point. Why
-the code is as it is:
+walked for 0.21.0, threads, the live drawer and page actions for 0.22.0, saved state and live data
+for 0.23.0, and richer pages for 0.24.0, before their code; a mod is planned, and adds an entry
+point. Why the code is as it is:
 `rationale/derivations/plugin-design-kit.md`,
 the sections of `serve.py`, `pagedata.py`, `isolate.py`, `picks.py`, `frame.js`, `viewer.js` and `note-shot.py`.
 The installer's summary: `plugins/design-kit/README.md`, "What a page can and cannot do".
