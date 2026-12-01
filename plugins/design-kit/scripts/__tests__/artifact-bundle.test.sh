@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; the converter's nested and task lists, reference links and images, setext headings, autolinks, aligned tables, footnotes and front matter render escaped, with the title from front matter, an ATX h1, a setext h1 or the slug; a stray # or | line is a paragraph, not a hang; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a bundle started while a restore has .src/<slug>/ moved aside, or whose slug changes under the lock, waits on that slug's lock and reads its source then; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files, a linked one too, never read through; an index page is named after its folder, and a slug whose ledger names another source warns; a bundle equal to the newest but for its stamps adds none and puts back a missing or stale artifact and ledger entry; a bundle from artifacts/.src/<slug>/ keeps that folder as vN.src/ within DESIGN_KIT_SRC_CAP, links as links, none from elsewhere, a size walk that fails a copy warning; a folder's entry is index.html, else its only .html or .md.
-# NOT PROVEN here: that dk bundle prints the report (dk.test.sh).
+# Drives artifact-bundle.py: a page with local css/js/png/woff and a relative link becomes ONE file (data URIs, no local refs left), stamped, v1 then v2 kept; an https script is reported not inlined; a markdown fixture renders headings, a table and code through the shell; the converter's nested and task lists, reference links and images, setext headings, autolinks, aligned tables, footnotes and front matter render escaped, with the title from front matter, an ATX h1, a setext h1 or the slug; a stray # or | line is a paragraph, not a hang; --zip writes an archive; a Latin-1 file is refused with a position; a retitled page keeps its slug; two bundles at once wait for the slug's lock, read their source then and take two numbers, one above the ledger and the files on disk; a bundle started while a restore has .src/<slug>/ moved aside, or whose slug changes under the lock, waits on that slug's lock and reads its source then; a lock held past DESIGN_KIT_LOCK_WAIT writes nothing; an unreadable ledger moves to .bad, then .bad.N, and is rebuilt from the version files, a linked one too, never read through; an index page is named after its folder, and a slug whose ledger names another source warns; a bundle equal to the newest but for its stamps adds none and puts back a missing or stale artifact and ledger entry; a bundle from artifacts/.src/<slug>/ keeps that folder as vN.src/ within DESIGN_KIT_SRC_CAP, links as links, none from elsewhere, a size walk that fails a copy warning; a folder's entry is index.html, else its only .html or .md; a script entry compiled by a stub esbuild (argv, cwd, lookup order, failures, a lowered timeout, SIGTERM, .mdx).
+# NOT PROVEN here: that dk bundle prints the report (dk.test.sh); a real esbuild (check.test.sh, when one is found).
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -449,5 +449,176 @@ assert [(e["v"], e["source"]) for e in json.load(open(os.path.join(out, "walk.ve
 assert not os.path.exists(os.path.join(out, ".versions", "walk", "v1.src"))
 PY
 echo "ok: a source walk that fails is a named copy failure, the version still cut"
+
+# a script entry is compiled before the slug's lock by the esbuild found for its project, a stub here, as argv with no shell; a refusal writes nothing
+py="$(command -v python3)"; rt="$(cd "$tmp" && pwd -P)"
+rm -rf "$tmp/tmpd"; mkdir -p "$tmp/stub" "$tmp/tmpd" "$tmp/path"
+ln -s "$py" "$tmp/path/python3"; ln -s "$(command -v git)" "$tmp/path/git"
+{ printf '#!%s\n' "$py"; cat <<'PY'; } > "$tmp/stub/esbuild"
+import json, os, subprocess, sys, time
+if os.environ.get("STUB_LOG"):
+    with open(os.environ["STUB_LOG"], "a") as fh:
+        fh.write(json.dumps({"argv": sys.argv, "cwd": os.getcwd(), "stdin": os.path.realpath("/proc/self/fd/0")}) + "\n")
+args = sys.argv[1:]
+entry = next(a for a in args if not a.startswith("-"))
+opt = lambda name: next(a.split("=", 1)[1] for a in args if a.startswith(name + "="))
+outfile, metafile, mode = opt("--outfile"), opt("--metafile"), os.environ.get("STUB", "")
+if mode == "fail":
+    lines = ['\u2718 [ERROR] Could not resolve "./missing" \u202e'] + ["error line %d" % n for n in range(2, 26)]
+    sys.stderr.buffer.write("".join(line + "\n" for line in lines).encode("utf-8"))
+    sys.exit(1)
+if mode == "slow":
+    child = subprocess.Popen(["sleep", "30"])
+    with open(os.environ["STUB_PID"] + ".tmp", "w") as fh:
+        fh.write("%d %d" % (os.getpid(), child.pid))
+    os.replace(os.environ["STUB_PID"] + ".tmp", os.environ["STUB_PID"])
+    time.sleep(30)
+if mode == "noout":
+    sys.exit(0)
+with open(outfile, "w") as fh:
+    fh.write('(()=>{const r={compiled:%s,by:%s};document.getElementById("root").textContent="compiled:"+r.compiled+" by "+r.by;})();'
+             % (json.dumps(os.path.basename(entry)), json.dumps(sys.argv[0])))
+if mode == "css":
+    with open(os.path.splitext(outfile)[0] + ".css", "w") as fh:
+        fh.write("main{color:#123}")
+with open(metafile, "w") as fh:
+    json.dump({"inputs": {os.path.relpath(entry): {"bytes": 1, "imports": []}}, "outputs": {os.path.relpath(outfile): {"imports": []}}}, fh)
+PY
+chmod +x "$tmp/stub/esbuild"
+no_esb="artifact-bundle: no esbuild in this project: write the page as HTML, or add esbuild to the project (npm i -D esbuild)"
+eb() { # eb [NAME=value ...] -- <bundler args>: the bundler with no esbuild variable or project folder inherited, its temp folders in $tmp/tmpd
+  local vars=()
+  while [ "$1" != -- ]; do vars+=("$1"); shift; done; shift
+  env -u CLAUDE_PROJECT_DIR -u DESIGN_KIT_ESBUILD -u DESIGN_KIT_ESBUILD_S TMPDIR="$tmp/tmpd" "${vars[@]}" "$py" "$here/artifact-bundle.py" "$@"
+}
+proj() { # proj <name>: a new git project $p under $tmp/esb/, its entry folder $d named so a shell would run it, its empty out folder $o
+  p="$tmp/esb/$1"; d="$p/src/sh \$(touch PWNED) x"; o="$p/out"
+  mkdir -p "$d" "$o"; git -C "$p" init -q; printf 'export {};\n' > "$d/app.tsx"
+}
+clean() { [ -z "$(ls -A "$o")" ] && [ -z "$(ls -A "$tmp/tmpd")" ]; }
+no_shell() { [ -z "$(find "$tmp" -name PWNED)" ] && [ ! -e PWNED ]; }
+
+proj a
+printf '// title: Revenue <board>\nimport { msg } from "./msg";\ndocument.getElementById("root").textContent = msg;\n' > "$d/app.tsx"
+printf 'export const msg = "hi";\n' > "$d/msg.ts"
+set +e; j="$(eb DESIGN_KIT_ESBUILD="$tmp/stub/esbuild" STUB_LOG="$tmp/esb.log" -- "$d/app.tsx" --out-dir "$o" --json)"; rc=$?; set -e
+[ "$rc" = 0 ] || { echo "FAIL: a .tsx entry with a stub esbuild should exit 0 (rc=$rc): $j"; exit 1; }
+"$py" -I - "$o/app.html" "$j" "$tmp/esb.log" "$tmp/stub/esbuild" "$d/app.tsx" "$p" "$tmp/tmpd" <<'PY' || { echo "FAIL: a .tsx entry should compile through the named esbuild as argv, cwd the project root, stdin /dev/null, into one titled script after #root"; exit 1; }
+import json, os, re, sys
+page_path, out, log, stub, entry, project, tmpd = sys.argv[1:]
+page = open(page_path, encoding="utf-8").read()
+assert re.search(r'<div id="root"></div>\n<script>\n[^\n]*compiled:"app\.tsx"', page), page
+assert len(re.findall(r"<script", page, re.I)) == 1 and "import {" not in page, page
+assert "<title>Revenue &lt;board&gt;</title>" in page, page
+assert json.loads(out)["compiled"] == stub, out
+rows = [json.loads(line) for line in open(log)]
+assert len(rows) == 1, rows
+argv = rows[0]["argv"]
+work = os.path.dirname(argv[7].split("=", 1)[1])
+assert os.path.dirname(work) == os.path.abspath(tmpd) and os.path.basename(work).startswith("dk-tool-"), argv
+loaders = ["--loader:.%s=dataurl" % e for e in ("png", "jpg", "jpeg", "gif", "webp", "svg", "woff", "woff2")]
+assert argv == [stub, entry, "--bundle", "--format=iife", "--platform=browser", "--target=es2020", "--log-level=error",
+                "--outfile=" + work + "/out.js", "--metafile=" + work + "/meta.json"] + loaders, argv
+assert rows[0]["cwd"] == os.path.realpath(project), rows[0]
+assert not os.path.isdir("/proc/self/fd") or rows[0]["stdin"] == "/dev/null", rows[0]
+PY
+no_shell && [ -z "$(ls -A "$tmp/tmpd")" ] || { echo "FAIL: a .tsx compile ran a shell or left its temp folder"; exit 1; }
+echo "ok: a .tsx entry compiles through the esbuild DESIGN_KIT_ESBUILD names, as argv with no shell, cwd the project root and stdin /dev/null, into one inline script after #root, titled by its // title: line"
+
+proj b
+for f in b.ts c.js d.mjs; do printf 'export {};\n' > "$d/$f"; done
+for f in b.ts d.mjs; do eb DESIGN_KIT_ESBUILD="$tmp/stub/esbuild" -- "$d/$f" --out-dir "$o" >/dev/null || { echo "FAIL: a $f entry should compile"; exit 1; }; done
+eb DESIGN_KIT_ESBUILD="$tmp/stub/esbuild" STUB=css -- "$d/c.js" --out-dir "$o" >/dev/null || { echo "FAIL: a .js entry should compile"; exit 1; }
+"$py" -I - "$o" <<'PY' || { echo "FAIL: .ts, .js and .mjs entries should compile as .tsx does, titled by their slug, a CSS file esbuild writes a style in the head"; exit 1; }
+import os, sys
+for slug, name in (("b", "b.ts"), ("c", "c.js"), ("d", "d.mjs")):
+    page = open(os.path.join(sys.argv[1], slug + ".html"), encoding="utf-8").read()
+    assert 'compiled:"%s"' % name in page and "<title>%s</title>" % slug in page, (slug, page)
+    assert ("<style>\nmain{color:#123}\n</style>\n</head>" in page) == (slug == "c"), (slug, page)
+PY
+printf '# x\n' > "$d/x.mdx"
+set +e; err="$(eb DESIGN_KIT_ESBUILD="$tmp/stub/esbuild" -- "$d/x.mdx" --out-dir "$o" 2>&1)"; rc=$?; set -e
+[ "$rc" = 2 ] && [ "$err" = "artifact-bundle: an .mdx page is not bundled: write it as .md, or as a .tsx component" ] && [ ! -e "$o/x.html" ] && [ ! -e "$o/x.versions.json" ] \
+  || { echo "FAIL: an .mdx page should be refused by its line, nothing written (rc=$rc): $err"; exit 1; }
+echo "ok: .ts, .js and .mjs entries compile as .tsx does, a CSS file esbuild writes is inlined as a style, and .mdx is refused"
+
+proj c
+mkdir -p "$d/node_modules/.bin" "$p/node_modules/.bin"
+for s in "$d/node_modules/.bin/esbuild" "$p/node_modules/.bin/esbuild" "$tmp/path/esbuild" "$tmp/stub/named"; do cp "$tmp/stub/esbuild" "$s"; chmod +x "$s"; done
+uses() { # uses <esbuild> [NAME=value ...]: the lookup project's bundle, PATH only $tmp/path, names that esbuild in --json's compiled
+  local want="$1"; shift
+  eb PATH="$tmp/path" "$@" -- "$d/app.tsx" --out-dir "$o" --json \
+    | "$py" -I -c 'import json, os, sys; got = json.load(sys.stdin)["compiled"]; sys.exit(0 if os.path.realpath(got) == os.path.realpath(sys.argv[1]) else "compiled: %s" % got)' "$want"
+}
+uses "$tmp/stub/named" DESIGN_KIT_ESBUILD="$tmp/stub/named" || { echo "FAIL: DESIGN_KIT_ESBUILD should beat every other esbuild"; exit 1; }
+uses "$d/node_modules/.bin/esbuild" || { echo "FAIL: the entry folder's node_modules/.bin should beat the root's and PATH's"; exit 1; }
+rm "$d/node_modules/.bin/esbuild"
+uses "$p/node_modules/.bin/esbuild" || { echo "FAIL: the root's node_modules/.bin should be used when no folder between holds one"; exit 1; }
+rm "$p/node_modules/.bin/esbuild"
+uses "$tmp/path/esbuild" || { echo "FAIL: an esbuild on PATH should be used when no node_modules/.bin holds one"; exit 1; }
+rm "$tmp/path/esbuild"
+set +e; err="$(eb PATH="$tmp/path" DESIGN_KIT_ESBUILD="$tmp/stub/missing" -- "$d/app.tsx" --out-dir "$o" 2>&1)"; rc=$?; set -e
+[ "$rc" = 2 ] && [ "$err" = "artifact-bundle: DESIGN_KIT_ESBUILD names no executable file: $tmp/stub/missing" ] \
+  || { echo "FAIL: a DESIGN_KIT_ESBUILD that names no executable file should be refused by name (rc=$rc): $err"; exit 1; }
+mkdir -p "$tmp/esb-out/sub" "$tmp/esb-out/node_modules/.bin" "$tmp/esb-else"; cp "$tmp/stub/esbuild" "$tmp/esb-out/node_modules/.bin/esbuild"
+chmod +x "$tmp/esb-out/node_modules/.bin/esbuild"; printf 'export {};\n' > "$tmp/esb-out/sub/app.tsx"
+set +e; err="$(cd "$tmp/esb-else" && eb PATH="$tmp/path" GIT_CEILING_DIRECTORIES="$rt" -- "$tmp/esb-out/sub/app.tsx" --out-dir "$tmp/esb-out/out" 2>&1)"; rc=$?; set -e
+[ "$rc" = 2 ] && [ "$err" = "$no_esb" ] && [ ! -e "$tmp/esb-out/out" ] || { echo "FAIL: an entry outside the project should never search its own parents for esbuild (rc=$rc): $err"; exit 1; }
+no_shell || { echo "FAIL: an esbuild found under a folder named like a command ran a shell"; exit 1; }
+echo "ok: esbuild is found through DESIGN_KIT_ESBUILD, then node_modules/.bin from the entry's folder up to the project root, then PATH; an entry outside the project never searches its own parents"
+
+proj d
+set +e; err="$(eb PATH="$tmp/path" -- "$d/app.tsx" --out-dir "$o" 2>&1 >/dev/null)"; rc=$?; set -e
+[ "$rc" = 2 ] && [ "$err" = "$no_esb" ] && clean || { echo "FAIL: with no esbuild a .tsx entry should exit 2 naming npm i -D esbuild and write nothing (rc=$rc): $err $(ls -A "$o")"; exit 1; }
+echo "ok: with no esbuild a .tsx entry exits 2 naming npm i -D esbuild and writes nothing"
+
+proj e
+fails() { # fails <STUB mode> [NAME=value ...]: the stub esbuild in that mode compiles the entry; $rc and $err hold the bundle's exit and stderr
+  local mode="$1"; shift
+  set +e; err="$(eb DESIGN_KIT_ESBUILD="$tmp/stub/esbuild" STUB="$mode" "$@" -- "$d/app.tsx" --out-dir "$o" 2>&1 >/dev/null)"; rc=$?; set -e
+}
+gone() { # gone <pid file>: neither pid in it is alive within 3 s (a killed child is reaped a moment later)
+  local x alive
+  for _ in $(seq 30); do
+    alive=0; for x in $(cat "$1"); do kill -0 "$x" 2>/dev/null && alive=1; done
+    [ "$alive" = 0 ] && return 0; sleep 0.1
+  done
+  return 1
+}
+fails fail
+"$py" -I - "$rc" "$err" <<'PY' && clean || { echo "FAIL: a failing esbuild should exit 2 with its first 20 lines escaped and write nothing (rc=$rc): $err"; exit 1; }
+import sys
+rc, err = sys.argv[1:]
+lines = err.split("\n")
+assert rc == "2" and len(lines) == 21, (rc, lines)
+assert lines[0] == "artifact-bundle: esbuild failed (exit 1); nothing was written", lines[0]
+assert all(line.startswith("  ") for line in lines[1:]), lines
+assert lines[1] == '  \u2718 [ERROR] Could not resolve "./missing" \\u202e' and "\u202e" not in err, lines[1]
+PY
+rm -f "$tmp/esb.pid"; t0="$EPOCHREALTIME"
+fails slow DESIGN_KIT_ESBUILD_S=1 STUB_PID="$tmp/esb.pid"
+"$py" -I -c 'import sys; sys.exit(float(sys.argv[2].replace(",", ".")) - float(sys.argv[1].replace(",", ".")) >= 5)' "$t0" "$EPOCHREALTIME" \
+  && [ "$rc" = 2 ] && [ "$err" = "artifact-bundle: esbuild ran past 1 s and was stopped; nothing was written" ] && gone "$tmp/esb.pid" && clean \
+  || { echo "FAIL: an esbuild past its lowered timeout should exit 2 within 5 s, its group killed, nothing written (rc=$rc): $err"; exit 1; }
+fails noout
+[ "$rc" = 2 ] && [ "$err" = "artifact-bundle: esbuild wrote no output; nothing was written" ] && clean \
+  || { echo "FAIL: an esbuild that writes nothing should exit 2 and write nothing (rc=$rc): $err"; exit 1; }
+printf 'not a program\n' > "$tmp/stub/noexec"; chmod +x "$tmp/stub/noexec"
+set +e; err="$(eb DESIGN_KIT_ESBUILD="$tmp/stub/noexec" -- "$d/app.tsx" --out-dir "$o" 2>&1 >/dev/null)"; rc=$?; set -e
+[ "$rc" = 2 ] && [ "$err" = "artifact-bundle: esbuild could not run (Exec format error): $tmp/stub/noexec; nothing was written" ] && clean \
+  || { echo "FAIL: an esbuild that cannot be run should exit 2 by name and write nothing (rc=$rc): $err"; exit 1; }
+echo "ok: an esbuild that fails, runs past its lowered timeout or writes nothing exits 2 with its first 20 lines escaped, its group killed, no temp folder left and nothing written"
+
+proj f; rm -f "$tmp/esb.pid"
+env -u CLAUDE_PROJECT_DIR -u DESIGN_KIT_ESBUILD -u DESIGN_KIT_ESBUILD_S TMPDIR="$tmp/tmpd" DESIGN_KIT_ESBUILD="$tmp/stub/esbuild" STUB=slow STUB_PID="$tmp/esb.pid" \
+  "$py" "$here/artifact-bundle.py" "$d/app.tsx" --out-dir "$o" >/dev/null 2>&1 & bp=$!
+for _ in $(seq 100); do [ -s "$tmp/esb.pid" ] && break; sleep 0.1; done
+[ -s "$tmp/esb.pid" ] || { echo "FAIL: the slow stub esbuild never started"; kill "$bp" 2>/dev/null; exit 1; }
+kill -TERM "$bp"
+for _ in $(seq 50); do kill -0 "$bp" 2>/dev/null || break; sleep 0.1; done
+if kill -0 "$bp" 2>/dev/null; then echo "FAIL: SIGTERM did not end a bundle compiling within 5 s"; kill -KILL "$bp" $(cat "$tmp/esb.pid") 2>/dev/null; exit 1; fi
+set +e; wait "$bp"; rc=$?; set -e
+[ "$rc" != 0 ] && gone "$tmp/esb.pid" && clean || { echo "FAIL: SIGTERM during a compile should exit non-zero, kill esbuild's group, remove its temp folder and write nothing (rc=$rc)"; exit 1; }
+echo "ok: SIGTERM during a compile kills esbuild's group, removes its temp folder and writes nothing"
 
 echo "PASS artifact-bundle.test.sh"

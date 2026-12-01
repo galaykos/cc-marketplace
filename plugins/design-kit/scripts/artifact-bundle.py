@@ -1,25 +1,35 @@
 #!/usr/bin/env python3
 """artifact-bundle.py — make ONE self-contained HTML artifact, versioned.
 
-Usage: artifact-bundle.py <page.html | page.md | dir> [--name slug] [--out-dir .cc-artifacts/design-kit/artifacts] [--shell page-shell.html] [--zip] [--json] [--live [--session ID]]. --live (the edit hook's call) rewrites <slug>.html stamped v<M>+ and marks the slug changed, adding no version. A folder's page is its index.html, else its only .html or .md. A bundle equal to the newest version but for its stamps adds none and says unchanged (--json: "unchanged": true); one from artifacts/.src/<slug>/ keeps that folder beside its version. Inlines every local stylesheet, script, image, media and CSS url() target as text or a data URI; reports http(s) refs as `network:` and relative links as `unresolved-link:`; refuses non-UTF-8 input; stamps a design-kit-artifact meta; writes <slug>.html (an index.html or index.htm is named after its folder unless --name says otherwise), keeps every version under .versions/<slug>/ through versions.py, numbered under the slug's lock above the ledger and the files on disk (a linked or unreadable ledger is moved to .bad, never read through a link, and rebuilt); warns over 16 MiB, and when the slug's ledger names another source. A .md input goes through a small stdlib converter (ATX and setext headings, nested and task lists, reference links and images, autolinks, aligned pipe tables, footnotes, a front matter whose title: names the page; raw HTML passes through).
-Misses: assets a script loads at runtime (scripts never run, so they are not reported); srcset (reported, not rewritten); a local ref outside the input's tree is left as-is with a warning, never inlined. A source whose path changed (a moved project) reads as another source: a warning, nothing refused. The input is found under the slug's lock, the lock taken again once when that finding names another slug; a slug that changes again fails, nothing written; a missing input leaves an empty .versions/<slug>.lock; a .src/<slug>/ folder bundled without --name whose page is not index.html takes its page's slug, so it does not wait on a restore of <slug>.
+Usage: artifact-bundle.py <page.html | page.md | entry.tsx|.jsx|.ts|.js|.mjs | dir> [--name slug] [--out-dir .cc-artifacts/design-kit/artifacts] [--shell page-shell.html] [--zip] [--json] [--live [--session ID]]. --live (the edit hook's call) rewrites <slug>.html stamped v<M>+ and marks the slug changed, adding no version. A folder's page is its index.html, else its only .html or .md. A bundle equal to the newest version but for its stamps adds none and says unchanged (--json: "unchanged": true); one from artifacts/.src/<slug>/ keeps that folder beside its version. Inlines every local stylesheet, script, image, media and CSS url() target as text or a data URI; reports http(s) refs as `network:` and relative links as `unresolved-link:`; refuses non-UTF-8 input; compiles a script entry with the project's own esbuild (DESIGN_KIT_ESBUILD, node_modules/.bin from the entry's folder up to the project root, PATH; never installed), as argv in its own process group killed at 60 s, before the slug's lock, into one inline script after #root; no esbuild, a failure, a timeout or no output exits 2 with esbuild's first 20 lines escaped, writing nothing; refuses .mdx; stamps a design-kit-artifact meta; writes <slug>.html (an index.html or index.htm is named after its folder unless --name says otherwise), keeps every version under .versions/<slug>/ through versions.py, numbered under the slug's lock above the ledger and the files on disk (a linked or unreadable ledger is moved to .bad, never read through a link, and rebuilt); warns over 16 MiB, and when the slug's ledger names another source. A .md input goes through a small stdlib converter (ATX and setext headings, nested and task lists, reference links and images, autolinks, aligned pipe tables, footnotes, a front matter whose title: names the page; raw HTML passes through).
+Misses: assets a script loads at runtime (scripts never run, so they are not reported); srcset (reported, not rewritten); a local ref outside the input's tree is left as-is with a warning, never inlined; a tool killed with SIGKILL around the bundler, which outlives it. A source whose path changed (a moved project) reads as another source: a warning, nothing refused. The input is found under the slug's lock, the lock taken again once when that finding names another slug; a slug that changes again fails, nothing written; a missing input leaves an empty .versions/<slug>.lock; a .src/<slug>/ folder bundled without --name whose page is not index.html takes its page's slug, so it does not wait on a restore of <slug>.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/artifact-bundle.py
 """
 import argparse
 import base64
+import contextlib
 import html
 import importlib.util
 import json
 import mimetypes
 import os
 import re
+import shutil
+import signal
+import subprocess
 import sys
+import tempfile
 import zipfile
 
 MAX_BYTES = int(os.environ.get("DESIGN_KIT_MAX_BYTES", str(16 * 1024 * 1024)))  # env override exists for the harness only
 ABS_RE = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//)", re.I)
 DATA_RE = re.compile(r"^data:", re.I)
 HERE = os.path.dirname(os.path.abspath(__file__))
+ENTRY_EXT = (".tsx", ".jsx", ".ts", ".js", ".mjs")  # a script entry: compiled by the project's own esbuild (spec decision 2, resolution 19)
+TOOL_S = 60  # one esbuild run; DESIGN_KIT_ESBUILD_S lowers it, never raises it (harness only)
+LOADERS = ["--loader:.%s=dataurl" % e for e in ("png", "jpg", "jpeg", "gif", "webp", "svg", "woff", "woff2")]
+NO_ESBUILD = "no esbuild in this project: write the page as HTML, or add esbuild to the project (npm i -D esbuild)"
+NO_MDX = "an .mdx page is not bundled: write it as .md, or as a .tsx component"
 
 
 def _beside(name):
@@ -39,6 +49,7 @@ class Report:
         self.network = []
         self.unresolved = []
         self.warnings = []
+        self.compiled = None
 
     def as_dict(self):
         return {
@@ -46,12 +57,154 @@ class Report:
             "network": self.network,
             "unresolved_links": self.unresolved,
             "warnings": self.warnings,
+            "compiled": self.compiled,
         }
 
 
 def fail(msg, code=2):
     print(f"artifact-bundle: {msg}", file=sys.stderr)
     sys.exit(code)
+
+
+class Refused(Exception):
+    """A bundle refused before anything is written: line says why, detail holds the tool's lines to show under it."""
+
+    def __init__(self, line, detail=()):
+        super().__init__(line)
+        self.line = line
+        self.detail = list(detail)
+
+
+def refuse(no):
+    """Prints no.line, then each detail line indented and escaped as serve.py escapes page text, and exits 2."""
+    print(f"artifact-bundle: {no.line}", file=sys.stderr)
+    if no.detail:
+        escape = _beside("serve").escape
+        for line in no.detail:
+            print("  " + escape(line), file=sys.stderr)
+    sys.exit(2)
+
+
+def _under(path, root):
+    return path == root or path.startswith(root.rstrip(os.sep) + os.sep)
+
+
+def project_root(path):
+    """The real path of the git top level above path's folder, else CLAUDE_PROJECT_DIR when that folder is under it, else the current folder."""
+    folder = os.path.dirname(os.path.abspath(path))
+    try:
+        r = subprocess.run(["git", "-C", folder, "rev-parse", "--show-cdup"], capture_output=True, text=True, timeout=5, stdin=subprocess.DEVNULL)
+        if r.returncode == 0:
+            return os.path.realpath(os.path.join(folder, r.stdout.strip()))
+    except (OSError, subprocess.SubprocessError):
+        pass
+    project = os.environ.get("CLAUDE_PROJECT_DIR")
+    if project and _under(os.path.realpath(folder), os.path.realpath(project)):
+        return os.path.realpath(project)
+    return os.path.realpath(os.getcwd())
+
+
+def find_tool(name, start, root):
+    """The absolute path of the name binary to run: DESIGN_KIT_<NAME>, else node_modules/.bin/<name> in start and each parent up to root (only when start is under root), else root's, else PATH's; None when none is found. Refused when the variable names no executable file. Never installs or downloads one."""
+    var = "DESIGN_KIT_" + name.upper()
+    named = os.environ.get(var)
+    if named:
+        if not (os.path.isfile(named) and os.access(named, os.X_OK)):
+            raise Refused(f"{var} names no executable file: {named}")
+        return os.path.abspath(named)
+    here, folders = os.path.realpath(start), [root]
+    if _under(here, root):
+        folders = [here]
+        while here != root:
+            here = os.path.dirname(here)
+            folders.append(here)
+    for folder in folders:
+        tool = os.path.join(folder, "node_modules", ".bin", name)
+        if os.path.isfile(tool) and os.access(tool, os.X_OK):
+            return tool
+    found = shutil.which(name)
+    return os.path.abspath(found) if found else None
+
+
+def tool_seconds():
+    """TOOL_S, or DESIGN_KIT_ESBUILD_S when it is a positive number below it."""
+    try:
+        s = float(os.environ.get("DESIGN_KIT_ESBUILD_S", ""))
+    except ValueError:
+        return TOOL_S
+    return s if 0 < s < TOOL_S else TOOL_S
+
+
+@contextlib.contextmanager
+def tool_dir():
+    """A new dk-tool- folder in TMPDIR, removed with what it holds on any exit."""
+    work = tempfile.mkdtemp(prefix="dk-tool-")
+    try:
+        yield work
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def run_tool(argv, cwd, seconds, work):
+    """(exit code, timed out, output lines) of argv run with no shell in its own process group, stdout and stderr in work/stderr; the group is killed with SIGKILL on any exit, the wait's timeout included. OSError when argv[0] cannot be run."""
+    log, timed_out = os.path.join(work, "stderr"), False
+    with open(log, "wb") as fh:
+        p = subprocess.Popen(argv, cwd=cwd, stdin=subprocess.DEVNULL, stdout=fh, stderr=fh, start_new_session=True, close_fds=True)
+        try:
+            p.wait(timeout=seconds)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+        finally:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+            p.wait()
+    with open(log, "rb") as fh:
+        return p.returncode, timed_out, fh.read().decode("utf-8", "replace").splitlines()
+
+
+def compile_entry(entry, root, report):
+    """(js, css) esbuild bundles from the entry, run from root; css is "" when esbuild wrote none. Refused when no esbuild is found, or it cannot start, fails, runs past tool_seconds() or writes no bundle."""
+    esbuild = find_tool("esbuild", os.path.dirname(entry), root)
+    if esbuild is None:
+        raise Refused(NO_ESBUILD)
+    seconds = tool_seconds()
+    with tool_dir() as work:
+        out = os.path.join(work, "out.js")
+        argv = [esbuild, entry, "--bundle", "--format=iife", "--platform=browser", "--target=es2020", "--log-level=error",
+                "--outfile=" + out, "--metafile=" + os.path.join(work, "meta.json")] + LOADERS
+        try:
+            rc, timed_out, lines = run_tool(argv, root, seconds, work)
+        except OSError as exc:
+            raise Refused(f"esbuild could not run ({exc.strerror}): {esbuild}; nothing was written")
+        if timed_out:
+            raise Refused("esbuild ran past %g s and was stopped; nothing was written" % seconds, lines[:20])
+        if rc != 0:
+            raise Refused("esbuild failed (exit %d); nothing was written" % rc, lines[:20])
+        if not os.path.isfile(out):
+            raise Refused("esbuild wrote no output; nothing was written", lines[:20])
+        css = os.path.join(work, "out.css")
+        js, css = read_utf8(out), (read_utf8(css) if os.path.isfile(css) else "")
+    report.compiled = esbuild
+    return js, css
+
+
+def entry_title(entry, slug):
+    """The text after `// title:` on the entry's first line, else slug."""
+    with open(entry, "rb") as fh:
+        m = re.match(r"\s*//\s*title:(.*)", fh.readline().decode("utf-8", "replace"))
+    return (m.group(1).strip() if m else "") or slug
+
+
+def entry_page(shell, title, js, css):
+    """The shell holding an empty #root with js as one inline script after it, and css, when there is any, as one style before </head>; a </script in js or </style in css is written <\\/script or <\\/style."""
+    js = re.sub(r"</(script)", r"<\\/\1", js, flags=re.I)
+    doc = render_shell(shell, title, '<div id="root"></div>\n<script>\n' + js + '\n</script>')
+    if css:
+        css = re.sub(r"</(style)", r"<\\/\1", css, flags=re.I)
+        doc = doc.replace("</head>", "<style>\n" + css + "\n</style>\n</head>", 1)
+    return doc
 
 
 def dk_dir():
@@ -457,6 +610,14 @@ def render_shell(shell_path, title, body):
 
 
 def main(argv=None):
+    def stop(signum, _frame):
+        raise SystemExit(128 + signum)
+    for s in (signal.SIGTERM, signal.SIGHUP):
+        try:
+            if signal.getsignal(s) == signal.SIG_DFL:
+                signal.signal(s, stop)
+        except ValueError:
+            pass
     ap = argparse.ArgumentParser(description="make one self-contained HTML artifact")
     ap.add_argument("input")
     ap.add_argument("--name")
@@ -476,6 +637,18 @@ def main(argv=None):
     global INPUT_ROOT
     report = Report()
 
+    src0, _, _, err0 = locate(a.input, a.name)
+    compiled = None
+    if err0 is None and src0.lower().endswith(".mdx"):
+        fail(NO_MDX)
+    if err0 is None and src0.lower().endswith(ENTRY_EXT):
+        entry = os.path.abspath(src0)
+        try:
+            js, css = compile_entry(entry, project_root(entry), report)
+        except Refused as no:
+            refuse(no)
+        compiled = (entry, js, css)
+
     os.makedirs(a.out_dir, exist_ok=True)
     try:
         for _ in range(2):
@@ -488,12 +661,17 @@ def main(argv=None):
                     fail(error)
                 base_dir = os.path.dirname(os.path.abspath(src))
                 INPUT_ROOT = base_dir
-                if src.lower().endswith(".md"):
-                    title, body = md_to_html(read_utf8(src))
-                    doc = render_shell(a.shell, title or slug, body)
+                if src.lower().endswith(ENTRY_EXT):
+                    if compiled is None or os.path.abspath(src) != compiled[0]:
+                        fail("the source changed while it was bundled; run dk bundle again")
+                    doc = entry_page(a.shell, entry_title(src, slug), compiled[1], compiled[2])
                 else:
-                    doc = read_utf8(src)
-                doc = inline_html(doc, base_dir, report)
+                    if src.lower().endswith(".md"):
+                        title, body = md_to_html(read_utf8(src))
+                        doc = render_shell(a.shell, title or slug, body)
+                    else:
+                        doc = read_utf8(src)
+                    doc = inline_html(doc, base_dir, report)
                 if a.live:
                     live = versions.live_rebuild(a.out_dir, slug, doc, a.session or None, report.warnings)
                 else:
