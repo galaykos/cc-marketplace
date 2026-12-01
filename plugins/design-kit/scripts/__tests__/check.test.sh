@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Drives `dk check` (render-check.py, check.js in an isolated world, serve.py's /_checks) on fixture pages in a temp docroot: a clean page with no finding, widths x themes (the default five inside 60 s, a dark-only finding under dark labels, the 6-render refusal, a board light unless --themes asks), the raw page under its own policy (an opaque origin, its storage, an own folder's font and module, what the policy refuses, no content URL printed), the stored result in the viewer's bar, one page per check tripping that check alone, a deck and a board whose stage is not overflow, E6 in both diff branches, an artifact's previous version that runs under the page's policy and reaches no listener of this machine, a live rebuild's vM+ stamp compared with vM, escaped JSON-only output, a page's replaced built-in, hostile metas, dialogs, downloads, WebRTC, a flood, caps, pruning, a server recorded as newer that has no check route, no browser left running.
-# Without a browser: the removed routes, /_checks, never-served findings and the vendored axe-core hash still run; the rest prints SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1. Misses: the LAN 404s without a network address; browsers other than Chromium; the page as its frame shows it (viewer.test.sh); an approved host's files; the 60 s bound itself (timed by hand).
+# Without a browser: the removed routes, /_checks, never-served findings and the vendored axe-core and mermaid hashes still run; the rest prints SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1. Misses: the LAN 404s without a network address; browsers other than Chromium; the page as its frame shows it (viewer.test.sh); an approved host's files; the 60 s bound itself (timed by hand).
 set -euo pipefail
 unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR DESIGN_KIT_OPEN DESIGN_KIT_OPENER
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -19,6 +19,13 @@ vendor="$here/../vendor/axe-core"
   || fail "vendor/axe-core/axe.min.js is not axe-core 4.14.0 as published (sha256 differs)"
 head -c 20 "$vendor/axe.min.js" | grep -q 'axe v4.14.0' && grep -q 'Mozilla Public License' "$vendor/LICENSE" && [ -s "$vendor/LICENSE-3RD-PARTY.txt" ] \
   && grep -q '^axe-core 4.14.0' "$vendor/VERSION" || fail "vendor/axe-core lacks its version banner, LICENSE, LICENSE-3RD-PARTY.txt or VERSION"
+# the vendored mermaid.js is the published 12.4.0 browser build, unmodified, with its licence: the write-time render loads it and nothing else (spec resolutions 14, 39)
+mvendor="$here/../vendor/mermaid"
+[ "$(python3 -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$mvendor/mermaid.min.js")" = c0891e4c0413d0710ad193b431d8cbbe9d031636e51c467d11daa4721ba22094 ] \
+  || fail "the vendored mermaid.min.js is not mermaid 12.4.0 as published (sha256 differs)"
+grep -q 'MIT' "$mvendor/LICENSE" && grep -qx 'mermaid 12.4.0 (npm), MIT, mermaid.min.js sha256 c0891e4c0413d0710ad193b431d8cbbe9d031636e51c467d11daa4721ba22094' "$mvendor/VERSION" \
+  || fail "vendor/mermaid lacks its LICENSE or VERSION"
+echo "ok: the vendored mermaid.min.js is mermaid 12.4.0 as published, with its LICENSE and VERSION"
 
 page() { # page <name> <body> — a page that passes every check but what <body> adds
   printf '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title></head><body><main><h1>Quarterly revenue</h1>%s</main></body></html>\n' "$1" "$2" > "$DK/fx/$1.html"
