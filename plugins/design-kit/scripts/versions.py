@@ -14,6 +14,7 @@ import os
 import re
 import secrets
 import shutil
+import stat
 import sys
 import tempfile
 import threading
@@ -152,6 +153,22 @@ def _entry_from_disk(out_dir, slug, n, path):
     date = _dt.datetime.fromtimestamp(os.stat(path).st_mtime, _dt.timezone.utc).replace(microsecond=0).isoformat()
     return {"v": n, "date": date, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
             "source": os.path.isdir(os.path.join(_vdir(out_dir, slug), "v%d.src" % n))}
+
+
+def _page_mode(path):
+    """The mode a served page written to path gets: the regular file there keeps its own, else 0666 less the umask, as a plain write gives. The umask is read from /proc/self/status: serve.py restores from request threads, and os.umask's round trip, used only where that file cannot be read, sets it to 0 for a moment."""
+    with contextlib.suppress(OSError):
+        st = os.lstat(path)
+        if stat.S_ISREG(st.st_mode):
+            return stat.S_IMODE(st.st_mode)
+    mask = None
+    with contextlib.suppress(OSError, ValueError, IndexError):
+        with open("/proc/self/status", "rb") as fh:
+            mask = next((int(line.split()[1], 8) for line in fh if line.startswith(b"Umask:")), None)
+    if mask is None:
+        mask = os.umask(0)
+        os.umask(mask)
+    return 0o666 & ~mask
 
 
 def _write_ledger(out_dir, slug, ledger):
@@ -303,7 +320,7 @@ def _repair(out_dir, slug, n, path, was, ledger):
     except OSError:
         held = None
     if held != strip_stamps(was):
-        isolate.replace_file(artifact, was)
+        isolate.replace_file(artifact, was, mode=_page_mode(artifact))
     if n not in _numbers(ledger):
         ledger["versions"].append(_entry_from_disk(out_dir, slug, n, path))
         _write_ledger(out_dir, slug, ledger)
@@ -333,10 +350,11 @@ def add_version(out_dir, slug, doc, source, src_dir, warnings):
         os.makedirs(_vdir(out_dir, slug), exist_ok=True)
         if os.path.lexists(version_path):
             raise FileExistsError(version_path)
-        isolate.replace_file(version_path, data)
+        isolate.replace_file(version_path, data, mode=_page_mode(version_path))
         root = _source_root(out_dir, slug, src_dir)
         copied = bool(root) and _copy_source(out_dir, slug, n, root, warnings)
-        isolate.replace_file(os.path.join(out_dir, slug + ".html"), data)
+        artifact = os.path.join(out_dir, slug + ".html")
+        isolate.replace_file(artifact, data, mode=_page_mode(artifact))
         ledger["versions"].append({"v": n, "date": date, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "source": copied})
         _write_ledger(out_dir, slug, ledger)
         _clear_mark(out_dir, slug)
@@ -366,11 +384,11 @@ def live_rebuild(out_dir, slug, doc, session_id, warnings):
             with open(os.path.join(_vdir(out_dir, slug), "v%d.html" % newest), "rb") as fh:
                 was = fh.read()
             if strip_stamps(data) == strip_stamps(was):
-                isolate.replace_file(artifact, was)
+                isolate.replace_file(artifact, was, mode=_page_mode(artifact))
                 _clear_mark(out_dir, slug)
                 return {"changed": False, "newest": newest}
         isolate.replace_file(mark_path(out_dir, slug), json.dumps({"session": session_id, "date": date}).encode("utf-8"))
-        isolate.replace_file(artifact, data)
+        isolate.replace_file(artifact, data, mode=_page_mode(artifact))
     return {"changed": True, "newest": newest}
 
 
@@ -391,7 +409,7 @@ def entry_file(folder):
 
 
 def _cut_source(out_dir, slug, warnings):
-    """(src_dir, source) of a cut: the .src/ folder the ledger's source lies in, with that source; with no ledger source, .src/<slug>/ with its entry page; (None, None) when the ledger's source lies outside .src/ or its folder is gone, or with neither."""
+    """(src_dir, source) of a cut: the .src/ folder the ledger's source lies in, with that source, or with the folder's entry page when that source is gone, the folder is .src/<slug>/ and no other slug's ledger records that page; with no ledger source, .src/<slug>/ with its entry page; (None, None) when the ledger's source lies outside .src/ or its folder is gone, or with neither."""
     top = os.path.realpath(os.path.join(out_dir, ".src"))
     led = load_ledger(out_dir, slug, warnings).get("source")
     if isinstance(led, str) and led:
@@ -400,7 +418,11 @@ def _cut_source(out_dir, slug, warnings):
         folder = os.path.join(top, parts[0])
         if parts[0] in ("..", ".") or len(parts) < 2 or not os.path.isdir(folder):
             return None, None
-        return folder, led
+        entry = entry_file(folder) if parts[0] == slug and not os.path.isfile(led) else None
+        entry = entry and os.path.realpath(entry)
+        if entry and any(os.path.realpath(s) == entry for k, s in ledger_sources(out_dir).items() if k != slug):
+            entry = None
+        return folder, entry or led
     folder = os.path.join(top, slug)
     if not os.path.isdir(folder):
         return None, None
@@ -514,6 +536,21 @@ def _peek(out_dir, slug):
     return ledger if isinstance(ledger, dict) else {}
 
 
+def ledger_sources(out_dir):
+    """{slug: source} for each ledger in out_dir whose source is a path (a str with no NUL), read as _peek reads it: never through a link, never repaired."""
+    try:
+        names = sorted(os.listdir(out_dir))
+    except OSError:
+        return {}
+    found = {}
+    for name in names:
+        m = re.fullmatch(r"([a-z0-9-]+)\.versions\.json", name)
+        source = _peek(out_dir, m.group(1)).get("source") if m else None
+        if isinstance(source, str) and source and "\0" not in source:
+            found[m.group(1)] = source
+    return found
+
+
 def _repeat(ledger, cid):
     """The answer an earlier restore with cid gave, when it is among the slug's last RECENT_RESTORES restore entries; else None."""
     entries = ledger.get("versions")
@@ -544,7 +581,7 @@ def _held_bytes(path):
         return None
 
 
-def _put_back(path, was):
+def _put_back(path, was, mode=None):
     if was is None:
         os.unlink(path)
     elif isinstance(was, str):
@@ -556,11 +593,11 @@ def _put_back(path, was):
             os.unlink(tmp)
             raise
     else:
-        isolate.replace_file(path, was)
+        isolate.replace_file(path, was, mode=mode)
 
 
 def restore(out_dir, slug, n, cid=None, wait_s=BUNDLE_WAIT_S):
-    """Writes version n of slug again as version M+1, and n's source, when it kept one, back into .src/<slug>/, the source there kept as .versions/<slug>/replaced-<M+1>.src/; a cid among the slug's last RECENT_RESTORES restores answers that restore again. On any raise (Busy, NoVersion, ValueError, OSError) nothing is written."""
+    """Writes version n of slug again as version M+1, and n's source, when it kept one, back into .src/<slug>/, the source there kept as .versions/<slug>/replaced-<M+1>.src/; a cid among the slug's last RECENT_RESTORES restores answers that restore again. On a raise (Busy, NoVersion, ValueError, OSError) every step is undone, and an undo that fails is named in the OSError, the write it could not undo left in place."""
     if not isinstance(slug, str) or not SLUG.fullmatch(slug):
         raise ValueError("a slug is a-z, 0-9 and -")
     if not isinstance(n, int) or isinstance(n, bool) or n < 1:
@@ -625,15 +662,15 @@ def restore(out_dir, slug, n, cid=None, wait_s=BUNDLE_WAIT_S):
                 version_path, version_src = os.path.join(vdir, "v%d.html" % m1), os.path.join(vdir, "v%d.src" % m1)
                 if os.path.lexists(version_path):
                     raise FileExistsError(version_path)
-                isolate.replace_file(version_path, data)
+                isolate.replace_file(version_path, data, mode=_page_mode(version_path))
                 undo.append((os.unlink, version_path))
                 if has_src:
                     os.rename(os.path.join(tmp, "kept"), version_src)
                     undo.append((os.rename, version_src, os.path.join(tmp, "kept")))
                 _fail_at("artifact")
-                was = _held_bytes(art)
-                isolate.replace_file(art, data)
-                undo.append((_put_back, art, was))
+                was, mode = _held_bytes(art), _page_mode(art)
+                isolate.replace_file(art, data, mode=mode)
+                undo.append((_put_back, art, was, mode))
                 _fail_at("ledger")
                 ledger_path = _ledger_path(out_dir, slug)
                 before = None

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives hooks/auto-bundle.sh (PostToolUse) and hooks/version-cut.sh (Stop) with the payload the host sends: an edit under artifacts/.src/<folder>/ rebuilds the slug without a version and marks it changed; writes elsewhere bundle nothing; a failing, busy or overdue bundle keeps every file and gives one line; the slug and entry-file rules, every slug whose ledger source lies in the folder rebuilt from its own source, a slug another source holds left with one line, a deadline that only lowers; one python process, no server, no browser for a page with no fence, one workshop entry per slug, under 5 s; an index.tsx edit compiled through a stub esbuild, its first error line, a give-up during a slow compile with no process or temp folder left, a SIGTERM that ends the hook the same way during a compile and during a render, a render cut by its share of the deadline that kills the browser at once and rebuilds the page with its fences as code, one the deadline would cut that starts no browser, and a fenced page rebuilt with no browser left running, a kept fence's diagram: line escaped; at the turn's end one version per slug this session changed, none when the bytes equal the newest, another session's or an unreadable mark left, an explicit bundle at once, no python with no mark; a linked ledger never read, moved aside by the rebuild; the off switch; malformed input exits 0.
+# Drives hooks/auto-bundle.sh (PostToolUse) and hooks/version-cut.sh (Stop) with the payload the host sends: an edit under artifacts/.src/<folder>/ rebuilds the slug without a version and marks it changed; writes elsewhere bundle nothing; a failing, busy or overdue bundle keeps every file and gives one line; the slug and entry-file rules, every slug whose ledger source lies in the folder rebuilt from its own source, a source gone from the folder rebuilding the folder's own slug from its entry (recorded at the cut) and no other slug, never from an entry another slug's ledger holds, a slug another source holds left with one line, a deadline that only lowers; one python process, no server, no browser for a page with no fence, one workshop entry per slug, under 5 s; an index.tsx edit compiled through a stub esbuild, its first error line, a give-up during a slow compile with no process or temp folder left, a SIGTERM that ends the hook the same way during a compile and during a render, a render cut by its share of the deadline that kills the browser at once and rebuilds the page with its fences as code, one the deadline would cut that starts no browser, and a fenced page rebuilt with no browser left running, a kept fence's diagram: line escaped; at the turn's end one version per slug this session changed, none when the bytes equal the newest, another session's or an unreadable mark left, an explicit bundle at once, no python with no mark; a linked ledger never read, moved aside by the rebuild; the off switch; malformed input exits 0.
 # Misses: the host itself (the matcher and the 30 s timeout in hooks.json are read only by the host); a page slower than the common fixture; a real esbuild (a stub stands in).
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/auto-bundle.test.sh
 set -euo pipefail
@@ -598,5 +598,45 @@ o="$(post Edit "$src/lk/index.html" | bash "$hook")"
 [ ! -e "$out/hj.html" ] && grep -q 'lk two' "$out/lk.html" || fail "a linked ledger whose source lies in .src/lk/ took the rebuild: hj.html $(ls "$out/hj.html" 2>/dev/null || echo none)"
 [ "$(sums "$tmp/lk.out/lk.json" "$tmp/lk.out/hj.json")" = "$kept" ] || fail "a file a linked ledger names was changed"
 echo "ok: a ledger that is a link is never read, and the rebuild moves it aside"
+
+# al: a ledger source gone from its folder, replaced by another entry: the folder's own slug rebuilds from that entry and the cut records it; a slug of another name whose source went is left alone
+mkdir -p "$src/swap"
+printf '<!doctype html><html><head><title>Swap</title></head><body><p>swap one</p></body></html>\n' > "$src/swap/index.html"
+printf '<!doctype html><html><head><title>Side</title></head><body><p>side one</p></body></html>\n' > "$src/swap/side.html"
+bundle swap swap; bundle swap/side.html swap-side
+rm "$src/swap/index.html" "$src/swap/side.html"
+printf '# Swap two\n\nfrom markdown\n' > "$src/swap/index.md"
+before="$(sums "$out/swap-side.html" "$out/swap-side.versions.json")"
+o="$(post Write "$src/swap/index.md" S-SWAP | bash "$hook")"
+[ -z "$o" ] || fail "an edit after the ledger's source was replaced spoke: $o"
+grep -q '<h1>Swap two</h1>' "$out/swap.html" || fail "swap.html was not rebuilt from index.md: $(grep -o '<p>[^<]*</p>' "$out/swap.html" || true)"
+[ "$(mark swap)" = S-SWAP ] || fail "the mark of swap after its source was replaced: $(mark swap)"
+[ "$(sums "$out/swap-side.html" "$out/swap-side.versions.json")" = "$before" ] && [ "$(mark swap-side)" = none ] || fail "swap-side, whose source went from .src/swap/, was rebuilt from the folder"
+endturn S-SWAP
+[ "$(vers swap)" = "1 2" ] && grep -q '<h1>Swap two</h1>' "$out/.versions/swap/v2.html" || fail "the cut of swap: versions $(vers swap)"
+python3 -I -c 'import json, os, sys
+sys.exit(json.load(open(sys.argv[1]))["source"] != os.path.realpath(sys.argv[2]))' "$out/swap.versions.json" "$src/swap/index.md" || fail "the cut kept the gone source: $(cat "$out/swap.versions.json")"
+echo "ok: a ledger source replaced in its own folder rebuilds that folder's slug from its new entry, which the cut records"
+# the folder's entry is another slug's source: the folder's own slug keeps its artifact with its line, and its cut keeps its own source
+mkdir -p "$src/pair"
+ppage() { printf '<!doctype html><html><head><title>Pair</title></head><body><p>%s</p></body></html>\n' "$2" > "$src/pair/$1"; }
+ppage index.html "pair one"; ppage side.html "side one"
+bundle pair pair; bundle pair/side.html pair-side
+ppage index.html "pair two"
+post Edit "$src/pair/index.html" S-PAIR | bash "$hook" >/dev/null
+rm "$src/pair/index.html"; ppage side.html "side two"
+before="$(sums "$out/pair.html")"
+o="$(post Edit "$src/pair/side.html" S-PAIR | bash "$hook")"
+said | python3 -I -c 'import os, sys
+d = sys.stdin.read()[:-1]
+want = "design-kit: pair did not rebuild: no such file: %s" % os.path.realpath(sys.argv[1])
+assert d == want, (d, want)' "$src/pair/index.html" || fail "an edit of side.html, the source of pair-side, with pair's source gone: $o"
+[ "$(sums "$out/pair.html")" = "$before" ] || fail "pair.html became another slug's page: $(grep -o '<p>[^<]*</p>' "$out/pair.html" || true)"
+grep -q 'side two' "$out/pair-side.html" && [ "$(mark pair-side)" = S-PAIR ] || fail "pair-side was not rebuilt from side.html: mark $(mark pair-side)"
+endturn S-PAIR
+[ "$(vers pair)" = "1 2" ] && [ "$(vers pair-side)" = "1 2" ] || fail "the cut: pair $(vers pair), pair-side $(vers pair-side)"
+python3 -I -c 'import json, os, sys
+sys.exit(json.load(open(sys.argv[1]))["source"] != os.path.realpath(sys.argv[2]))' "$out/pair.versions.json" "$src/pair/index.html" || fail "the cut pointed pair at another slug's source: $(cat "$out/pair.versions.json")"
+echo "ok: a folder entry another slug's ledger holds never stands in for a gone source, at the edit or at the cut"
 
 echo "PASS auto-bundle.test.sh"

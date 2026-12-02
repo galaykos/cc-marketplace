@@ -78,13 +78,15 @@ def nofollow(path, flags):
     return os.open(path, flags | getattr(os, "O_NOFOLLOW", 0))
 
 
-def replace_file(path, data, aside=None):
-    """Puts data, bytes, at path in one step and 0600, a symlink there replaced; with aside, what path held is moved there once data is written. When that fails path is as it was and nothing is left beside it."""
+def replace_file(path, data, aside=None, mode=None):
+    """Puts data, bytes, at path in one step, at mode when given, else 0600, a symlink there replaced; with aside, what path held is moved there once data is written. When that fails path is as it was and nothing is left beside it."""
     # a dot name: never served, never listed, never a reload
     fd, tmp = tempfile.mkstemp(prefix="." + os.path.basename(path).lstrip(".") + ".", dir=os.path.dirname(path))
     moved = False
     try:
         with os.fdopen(fd, "wb") as fh:
+            if mode is not None:
+                os.fchmod(fd, mode)
             fh.write(data)
         if aside:
             os.replace(path, aside)
