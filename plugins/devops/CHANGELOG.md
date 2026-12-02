@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.9.12 — 2026-12-02
+
+- **The workflow guard denies every YAML spelling of a privileged trigger.** Rule 1 matched only the mapping key `pull_request_target:`, so `on: pull_request_target`, `on: [pull_request_target]`, `on: {pull_request_target: {}}` and a `- pull_request_target` list item (and the same four for `workflow_run`) with a PR-head checkout were written undenied. They now get the mapping form's verdict. `workflow-audit.sh` still reads the mapping form only, so its report misses those spellings. Standing: gate (`workflow-audit.test.sh`, 17 new cases).
+
 ## 0.9.11 — 2026-11-23
 
 - **devops-engineer reaches the rubric skills without a dispatcher.** When no dispatch injects a skill's Read path, the worker now Reads this plugin's skills at `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and another plugin's from its `installPath` in `claude plugin list --json`, falling back to the plugin cache. Only skills matching the detected stack are read, and one it cannot find or is denied is named in its return as not applied. Before, a direct dispatch with no skill-router evidence ran without its rubric and said nothing. A literal `CLAUDE_PLUGIN_ROOT` inside a skill it Reads is read as that skill's plugin root, so scripts a skill names resolve. Standing: recorded; `pc_agent_skill_reach` checks the body names each skill, not that the agent reads it.
