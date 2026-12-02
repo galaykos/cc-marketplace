@@ -61,8 +61,8 @@ every Gradle tweak, gone, with no warning that anything was lost. (The
 `workflow/prebuild` and `continuous-native-generation` guides still describe the
 pre-57 default; below SDK 57 they are right, at 57+ the changelog is.) This plugin's
 `hooks/expo-prebuild-guard.sh` asks before a prebuild without `--no-clean` when the native
-dirs hold uncommitted or untracked files, are committed and not gitignored, or sit outside
-git. Standing: **gate** for its patterns (`scripts/__tests__/expo-prebuild-guard.test.sh`, run
+dirs hold uncommitted or untracked files, or sit outside git; committed and clean, git restores
+them, so it stays silent. Standing: **gate** for its patterns (`scripts/__tests__/expo-prebuild-guard.test.sh`, run
 in CI); it does not see `npm run prebuild` or other wrappers.
 
 Native changes therefore go through a **config plugin**, not through the native

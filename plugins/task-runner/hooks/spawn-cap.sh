@@ -1,6 +1,6 @@
 #!/bin/bash
-# PreToolUse on Agent/Task: counts subagent dispatches per session and asks at a soft cap (default 20), then at each doubling; in a registered run on this branch it notifies instead, first at max(cap, cards x 3).
-# Misses: spawns outside Agent/Task, cost (dispatches, not tokens), whether the fan-out was wise; a run past its plan is told, not stopped. CC_SPAWN_CAP=<n> or off, else /config cc_spawn_cap; fails open.
+# PreToolUse on Agent/Task: counts subagent dispatches per session and notes to the user and the model (never a decision) at a soft cap (default 20), then at each doubling; in a registered run on this branch, first at max(cap, cards x 3).
+# Misses: spawns outside Agent/Task, cost (dispatches, not tokens), whether the fan-out was wise; a fan-out past its plan is told, not stopped. CC_SPAWN_CAP=<n> or off, else /config cc_spawn_cap; fails open.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/hooks/spawn-cap.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -121,14 +121,11 @@ tr_state_dir() {
 
   if [ -n "$run" ]; then
     msg="task-runner: subagent dispatch #$n in this session (each is billed), inside the registered run $run ($plan); next notice at #$((n * 2)). Continue if this matches the plan; otherwise stop re-dispatching and read the last report."
-    jq -cn --arg r "$msg" '{systemMessage:$r,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$r}}' 2>/dev/null
-    exit 0
+  else
+    # A note outside a run too since 0.64.0: a dispatch spends money but loses nothing, and the ask idled unattended sessions.
+    msg="task-runner: subagent dispatch #$n in this session; each is billed and none shows in the transcript. Next notice at #$((n * 2)). Continue if this many was planned; otherwise stop re-dispatching and read the last report. CC_SPAWN_CAP=<n> moves the threshold (off disables it)."
   fi
-
-  reason="task-runner: this is subagent dispatch #$n in this session; each is billed and none shows in the transcript. Approve if this many was planned (next prompt at #$((n * 2))); if not, decline and stop re-dispatching. CC_SPAWN_CAP=<n> moves the threshold (off disables it)."
-
-  jq -cn --arg r "$reason" \
-    '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"ask",permissionDecisionReason:$r}}' 2>/dev/null
+  jq -cn --arg r "$msg" '{systemMessage:$r,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$r}}' 2>/dev/null
   exit 0
 } 2>/dev/null
 exit 0

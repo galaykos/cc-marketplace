@@ -1,6 +1,6 @@
 #!/bin/bash
-# PreToolUse on Bash and MCP shell/SQL tools: denies irreversible data loss, asks on scoped destruction, on a git hook or signing bypass and on gh publishing review text, denies a write to the allow-file, asks before a Write replaces a live .env; .claude/command-guard-strict only raises a verdict. --check '<command>' prints the tier whatever the mode and exits 0/1/2 = allow/ask/deny.
-# Misses an allow-file path built from a variable, glob, script or git-config program; unlisted MCP write tools; a heredoc body fed to anything but a shell or SQL client; a substitution in a quoted $(( )), after a case pattern's ) or in an escaped backtick; some wrapper and git option spellings; a bypass set by export, git alias or GIT_CONFIG_*; review text a script or a query file posts. Fails open on its own errors; past GUARD_DEADLINE it asks. CLAUDE_DESTRUCTIVE_GUARD (else /config): deny-only, ask, off. hooks.json starts it with PATH bash and onFailure: block, so a run that cannot start or overruns 15 s blocks the call.
+# PreToolUse on Bash and MCP shell/SQL tools: denies irreversible data loss; asks on production-facing commands (cluster, cloud, deploy, publish, gh review text, migrate --force) and on local destruction only when git or the disk cannot restore it (uncommitted, untracked or ignored work, commits no other ref holds, a path outside the task's folder); notes a git hook or signing bypass; denies a write to the allow-file, asks before a Write replaces a live .env; .claude/command-guard-strict only raises a verdict. --check '<command>' prints the tier whatever the mode and exits 0/1/2 = allow/ask/deny.
+# Misses an allow-file path built from a variable, glob, script or git-config program; unlisted MCP write tools; a heredoc body fed to anything but a shell or SQL client; a substitution in a quoted $(( )), after a case pattern's ) or in an escaped backtick; some wrapper and git option spellings; a bypass set by export, git alias or GIT_CONFIG_*; review text a script or a query file posts; a reset target an earlier fetch in the same command moves. Fails open on its own errors; past GUARD_DEADLINE it asks. CLAUDE_DESTRUCTIVE_GUARD (else /config): deny-only, ask, off. hooks.json starts it with PATH bash and onFailure: block, so a run that cannot start or overruns 15 s blocks the call.
 # Why, limits, history: rationale/derivations/plugin-command-guard.md § plugins/command-guard/hooks/destructive-guard.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -25,7 +25,7 @@ cc_option() {
   return 0
 }
 
-GUARD_VERSION=0.10.2
+GUARD_VERSION=0.11.0
 
 # Quotes and backslashes go so a quoted evasion (artisan "migrate:fresh") meets the rule the plain form does.
 norm_cmd() {
@@ -296,8 +296,9 @@ deny	 git reflog expire	discards the reflog, which is the recovery path for a ba
 deny	 git gc .*--prune=now	prunes unreachable objects immediately, destroying the recovery path	plain `git gc`
 deny	 git push( [^ ]+)* (--force|-[a-eg-z]*f[a-z]*)( |$)	overwrites remote history for everyone who has pulled it	`--force-with-lease`, and only on a branch you own
 deny	 git push .* [+][a-z0-9_./*-]+( |$|:)	a leading + on the refspec is a force push under another name	`--force-with-lease`, and only on a branch you own
-deny	 git push .*(--delete|--mirror)	deletes remote refs	delete the branch in the host UI where it is reviewable
-deny	 git push( [^ ]+)* :[^ :]+( |$)	an empty source before the colon deletes the remote ref, as --delete does	delete the branch in the host UI where it is reviewable
+deny	 git push .*--mirror	deletes every remote ref the local repository lacks	push the branches you mean by name
+ask	 git push .*--delete	deletes a branch on the shared remote; its commits survive only where another branch or tag holds them	confirm it is merged, or delete it in the host UI where it is reviewable
+ask	 git push( [^ ]+)* :[^ :]+( |$)	an empty source before the colon deletes the branch on the shared remote, as --delete does	confirm it is merged, or delete it in the host UI where it is reviewable
 deny	 git update-ref -d	deletes a ref directly, bypassing the reflog protections	`git branch -d`
 deny	 git clean ((([^ -][^ ]*|-|-[^ -][^ ]*|--[^ ]+) )*(--force|--interactive|--[^ =]+=[^ ]*|[^ -][^ ]*|-([^ e-]|[^ -][^ ]*[^ e-])|--([^ e-]|[^ e-][^ ]*[^ e-])) )?-[a-df-z]*x[a-z]*( |$)	-x also removes IGNORED files: .env, local configs, credentials	`git clean -fd` (leaves ignored files), or `git stash -u`
 deny	 rm ([^ ]+ )*\.env( |$|\.)	.env holds the only copy of local credentials; it is not in git	copy it aside first
@@ -313,27 +314,16 @@ deny	 (gsutil|gcloud storage)( [^ ]+)* rm( [^ ]+)* (-[a-z]*r[a-z]*|--recursive)(
 deny	 aws [a-z0-9-]+ (delete|terminate|purge)[a-z-]*	an AWS delete/terminate call is not undoable from the CLI	do it in the console where the confirmation names the resource
 deny	 (gcloud|az|doctl|pscale|wrangler|flyctl|fly|heroku) .*(delete|destroy)( |$)	a cloud delete removes a live resource for everyone	do it in the provider console
 deny	 heroku pg:reset	drops every table in the Heroku Postgres database	`heroku pg:backups:capture` first
-deny	 gh (repo|release|secret|cache) delete	deletes a GitHub resource for the whole repository	delete it in the web UI
+deny	 gh (repo|release|secret) delete	deletes a GitHub resource for the whole repository	delete it in the web UI
+deny	 gh api( [^ ]+)* (-x ?|--method[ =]?)delete( [^ ]+)* (https?://[^ /]+)?/?repos/[^/ ]+/[^/ ]+/?( |$)| gh api( [^ ]+)* (https?://[^ /]+)?/?repos/[^/ ]+/[^/ ]+/?( [^ ]+)* (-x ?|--method[ =]?)delete( |$)	deletes the whole repository through the API, as gh repo delete does	delete it in the web UI
 deny	 firebase( [^ ]+)* firestore:delete( [^ ]+)* --all-collections	deletes every document in every Firestore collection	export first (`gcloud firestore export`), then delete one collection path
 deny	 npm unpublish	removes a published package version other projects may depend on	deprecate it instead
 deny	 mkfs(\.[a-z0-9]+)?( |$)	formats a filesystem	nothing about this belongs in an agent session
 deny	 dd .*of= */dev/	writes directly over a block device	nothing about this belongs in an agent session
 deny	 > /dev/(sd|nvme|disk|hd)	writes over a raw disk	nothing about this belongs in an agent session
-ask	 git reset --hard	discards every uncommitted change in the working tree	`git stash` keeps them recoverable
-ask	 git reset( [^ ]+)* --merge( |$)	resets the index and the files a merge touched, discarding staged changes	`git stash` keeps them recoverable
-ask	 git clean 	deletes untracked files, which are not recoverable from git	`git stash -u` stashes untracked files instead
-ask	 git checkout (-- )?\.( |$)	discards all unstaged changes	`git stash`
-ask	 git checkout( [^ ]+)* (-f|--force)( |$)	throws away local changes to switch or reset the tree	`git stash`, then a plain checkout
-ask	 git switch( [^ ]+)* (-f|--force|--discard-changes)( |$)	throws away local changes to switch branches	`git stash`, then a plain switch
-ask	 git worktree remove( [^ ]+)* (-f|--force)( |$)	deletes the worktree directory with its uncommitted and untracked files	plain `git worktree remove` refuses when work would be lost
-ask	 git restore (-s [^ ]+ |--source[= ][^ ]+ |-w |--worktree |-- )*\.( |$)	discards all unstaged changes	`git stash`
-ask	 git restore( [^ ]+)* (-W|--worktree)( [^ ]+)* \.( |$)	discards all unstaged changes	`git stash`
-ask	 git branch -D 	force-deletes a branch even if it is unmerged	`git branch -d` refuses when work would be lost
 ask	 git stash (clear|drop)	discards stashed work with no reflog to recover it	`git stash list` and drop one entry by index
 ask	 git push .*--force-with-lease	rewrites remote history, but only if nobody else pushed	confirm the branch is yours
 ask	[ /]artisan migrate .*--force	runs pending migrations in production, including destructive ones	read the pending migrations first
-asksql	 delete from 	runs a DELETE from the shell; with no WHERE clause it removes every row	confirm the WHERE clause, and run it inside a transaction
-ask	 docker (rm|container rm) .*-f	force-removes running containers	stop them first
 ask	 docker system prune	removes unused containers, networks and images	scope it to one project
 ask	 kubectl delete 	removes a live cluster object	`--dry-run=client` first
 ask	 helm (uninstall|delete) 	removes a release and possibly its storage	`helm get manifest` first
@@ -342,13 +332,7 @@ ask	 vagrant destroy	deletes the VM and its disk	`vagrant halt`
 ask	 (vercel|railway|netlify) (remove|rm|down)( |$)	removes a deployment or project	do it in the dashboard
 ask	 gh api( [^ ]+)* (-x|--method)( |=)?delete( |$)	sends a DELETE to the GitHub API, removing whatever the endpoint names	read the endpoint first; a repo, release or secret is better deleted in the web UI
 ask	 npm publish	publishes to a public registry; the version can never be reused	`npm publish --dry-run`
-ask	 find [^ ]* .*-delete( |$)	deletes every path the find matched	drop -delete and read the list first
-ask	 (xargs|-exec|-execdir)( [^ ]+)* ([^ ]*/)?rm( [^ ]+)* (-[a-z]*r[a-z]*|--recursive)( |$)	recursively deletes every path find or xargs hands it, none of which the command shows	run it without the rm, read the list, then delete named paths
-ask	 (shred|srm) 	overwrites files so they cannot be recovered	plain rm leaves the file recoverable by backup
-ask	 truncate -s ?0	empties the file in place	move it aside instead
-ask	 history -c	clears the shell history for the user	nothing in the task needs this
 ask	 crontab -r( |$)	removes every cron job for the user with no confirmation and no backup	`crontab -l > crontab.bak` first, or `crontab -e` to remove one line
-ask	 chmod -[a-z]*r[a-z]* (777|666) 	recursively makes a tree world-writable	set the narrowest mode on the specific path
 RULES
 }
 
@@ -378,6 +362,9 @@ V_ALT=""        # the non-destructive alternative
 V_MATCH=""      # the segment that matched
 
 V_KIND=""      # "cd" for a failing-cd deny, whose reason invites the corrected retry
+V_NOTE=""      # a note for the user (systemMessage), never a prompt: a hook or signing bypass
+
+note() { [ -n "$V_NOTE" ] || V_NOTE="command-guard: noted, not asked — $1."; }
 
 set_verdict() { # tier what alt match [kind]
   [ "$VERDICT" = "deny" ] && return 0
@@ -653,16 +640,21 @@ EOF
   return 1
 }
 
-# Fails closed: a moved cwd, a glob, no git or repo, or untracked, modified or IGNORED content (a .env git has no copy of) asks.
-git_recoverable() { # path -> 0 recoverable, 1 ask
-  local p="$1" st
-  [ "$CWD_MOVED" -eq 1 ] && return 1
+# Fails closed: a relative path after a cd, a glob, no git or repo, or untracked, modified or IGNORED content (a .env git has no copy of) asks.
+git_recoverable() { # path as typed, relative to the command's cwd or absolute -> 0 recoverable, 1 ask
+  local p="$1" d b st
   case "$p" in *'*'*|*'?'*|*'['*) return 1 ;; esac
+  case "$p" in
+    /*) ;;
+    *) [ "$CWD_MOVED" -eq 1 ] && return 1; p="$(command_cwd)/$p" ;;
+  esac
   [ -e "$p" ] || return 0
   command -v git >/dev/null 2>&1 || return 1
-  git rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 1
-  git ls-files --error-unmatch -- "$p" >/dev/null 2>&1 || return 1
-  st=$(git status --porcelain --untracked-files=all --ignored=matching -- "$p" 2>/dev/null) || return 1
+  # The pathspec is relative to -C's directory, so it is the last component, not the path as typed (src/a.txt under -C src missed).
+  d=$(dirname "$p"); b=$(basename "$p")
+  git -C "$d" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 1
+  git -C "$d" ls-files --error-unmatch -- "$b" >/dev/null 2>&1 || return 1
+  st=$(git -C "$d" status --porcelain --untracked-files=all --ignored=matching -- "$b" 2>/dev/null) || return 1
   [ -z "$st" ]
 }
 
@@ -671,6 +663,33 @@ command_cwd() {
   local d=""
   [ -n "${input:-}" ] && d=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
   printf '%s' "${d:-.}"
+}
+
+command_cwd_abs() {
+  local d
+  d=$(command_cwd)
+  case "$d" in /*) printf '%s' "$d" ;; *) (cd "$d" 2>/dev/null && pwd) ;; esac
+}
+
+# The task's folder is the command cwd's git work tree, or the cwd itself outside git; never the filesystem root.
+in_task_folder() { # absolute path with no ..
+  local c r
+  c=$(command_cwd_abs) || return 1
+  [ -n "$c" ] || return 1
+  r=$(git -C "$c" rev-parse --show-toplevel 2>/dev/null) || r=$c
+  r=${r%/}
+  [ -n "$r" ] || return 1
+  case "${1%/}/" in "$r"/*) return 0 ;; esac
+  return 1
+}
+
+# The path relative to the command's cwd when an absolute path lies under it, so build output there is judged by name.
+under_cwd() { # absolute path with no ..
+  local c p="${1%/}"
+  c=$(command_cwd_abs) || return 1
+  c=${c%/}
+  [ -n "$c" ] || return 1
+  case "$p" in "$c"/?*) printf '%s' "${p#"$c"/}" ;; *) return 1 ;; esac
 }
 
 # The word reader rm_backslash_target, git_gh_bypass and nested_commands prepend; each defines judge(). Quote removal as bash does it ($'…'
@@ -803,9 +822,11 @@ check_rm() { # normalised segment (lowercased, padded), the same case-preserved,
   case "$seg" in *" rm "*) ;; *) return 0 ;; esac
 
   # Each target lowercased, then as typed for the filesystem tests: on a case-sensitive disk docs is not Docs.
+  # git rm is git's: it never touches untracked or ignored files, refuses uncommitted ones without -f, and check_git_discard judges -f.
+  # find's -exec rm is check_find's, judged by its start paths.
   targets=$(printf '%s\n%s\n' "$seg" "${2:-$seg}" | awk 'NR == 1 { n = split($0, l, " "); next }
     { if (split($0, c, " ") != n) for (i = 1; i <= n; i++) c[i] = l[i]
-      seen = 0; for (i = 1; i <= n; i++) { if (!seen) { if (l[i] == "rm") seen = 1; continue }; print l[i] "\t" c[i] } }')
+      seen = 0; for (i = 1; i <= n; i++) { if (!seen) { if (l[i] == "rm") { if (i > 1 && l[i - 1] ~ /^(git|-exec|-execdir|-ok|-okdir)$/) exit; seen = 1 }; continue }; print l[i] "\t" c[i] } }')
   flags=$(printf '%s\n' "$targets" | awk -F'\t' '/^-/ { printf "%s", $1 }')
   case "$flags" in *r*|*R*) recursive=1 ;; esac
   [ "$recursive" -eq 1 ] || return 0
@@ -869,9 +890,17 @@ check_rm() { # normalised segment (lowercased, padded), the same case-preserved,
     esac
     t="$tok"
     printf '%s' "$t" | grep -qE "$ARTIFACT_RE" && continue
-    # A path git can restore is no loss; .. and absolute paths are not asked of git, as they can leave its repo.
+    # A path git can restore is no loss; .. can leave the repo, and an absolute path is asked of git only inside the task's folder.
     case "$tok" in
-      /*|*..*) ;;
+      *..*) ;;
+      /*) if in_task_folder "${sp:-$tok}"; then
+            t=$(under_cwd "${sp:-$tok}" | tr '[:upper:]' '[:lower:]')
+            [ -n "$t" ] && printf '%s' "$t" | grep -qE "$ARTIFACT_RE" && continue
+            git_recoverable "${sp:-$tok}" && continue
+            set_verdict ask "recursively deletes ${tok}" \
+              "confirm the path is what you mean, and that nothing untracked lives under it" "$seg"
+            continue
+          fi ;;
       *) git_recoverable "${sp:-$tok}" && continue ;;
     esac
     case "$tok" in
@@ -888,20 +917,24 @@ EOF
 
 # Per path, like check_rm: checkout <tree> -- or -- paths, restore paths (not --staged alone), rm -f paths ask only when they hold uncommitted changes.
 # Fails closed (asks) after a cd, a git -C/--git-dir/--work-tree, or a $ path; a checkout without -- is read as a branch switch.
+# Per path, like check_rm: checkout <tree> -- or -- paths (or `.`, which names no branch), restore paths (not --staged alone) and rm -f paths ask
+# only when they hold uncommitted changes, or when the tree or --source adds a path an untracked or ignored file holds.
+# Fails closed (asks) after a cd, a git -C/--git-dir/--work-tree, or a $ path; a checkout without -- or `.` is read as a branch switch.
 check_git_discard() { # case-preserved padded segment, the same before the git global-option strip
-  local w o sub="" seen=0 dd=0 val=0 st=0 wt=0 force=0 base="" d unknown=0 words pre=() paths=() re=' git( [^ ]+)* (-C|--git-dir|--work-tree)[ =]'
+  local w o sub="" seen=0 dd=0 val=0 st=0 wt=0 force=0 src=0 base="" tree="" d f unknown=0 words pre=() paths=() re=' git( [^ ]+)* (-C|--git-dir|--work-tree)[ =]'
   read -ra words <<< "$1"
   for w in "${words[@]}"; do
     if [ "$seen" -eq 0 ]; then [ "$w" = git ] && seen=1; continue; fi
     if [ -z "$sub" ]; then sub=$w; case "$sub" in checkout|restore|rm) continue ;; *) return 0 ;; esac; fi
-    if [ "$val" -eq 1 ]; then val=0; continue; fi
+    if [ "$val" -eq 1 ]; then val=0; [ "$src" -eq 1 ] && { tree=$w; src=0; }; continue; fi
     if [ "$dd" -eq 1 ]; then paths+=("$w"); continue; fi
     case "$sub:$w" in
       *:--) dd=1 ;;
       *:--patch|*:--dry-run|checkout:--orphan|rm:--cached) return 0 ;;
       restore:--staged) st=1 ;;
       restore:--worktree) wt=1 ;;
-      restore:--source) val=1 ;;
+      restore:--source) val=1; src=1 ;;
+      restore:--source=*) tree=${w#--source=} ;;
       rm:--force) force=1 ;;
       *:--*) ;;
       *:-?*)
@@ -911,7 +944,7 @@ check_git_discard() { # case-preserved padded segment, the same before the git g
           restore)  case "${o%%s*}" in *p*) return 0 ;; esac
                     case "${o%%s*}" in *S*) st=1 ;; esac
                     case "${o%%s*}" in *W*) wt=1 ;; esac
-                    case "$o" in *s) val=1 ;; esac ;;
+                    case "$o" in *s) val=1; src=1 ;; *s*) tree=${o#*s} ;; esac ;;
           rm)       case "$o" in *n*) return 0 ;; esac
                     case "$o" in *f*) force=1 ;; esac ;;
         esac ;;
@@ -919,45 +952,397 @@ check_git_discard() { # case-preserved padded segment, the same before the git g
     esac
   done
   case "$sub" in
-    checkout) [ "$dd" -eq 1 ] || return 0; [ "${#pre[@]}" -gt 0 ] && base=HEAD ;;
+    checkout)
+      if [ "$dd" -eq 0 ]; then
+        case " ${pre[*]} " in *' . '*) ;; *) return 0 ;; esac
+        if [ "${#pre[@]}" -eq 1 ]; then paths=(.); else tree=${pre[0]}; base=HEAD; paths=("${pre[@]:1}"); fi
+      elif [ "${#pre[@]}" -gt 0 ]; then tree=${pre[0]}; base=HEAD; fi ;;
     restore)  [ "$st" -eq 1 ] && { [ "$wt" -eq 1 ] || return 0; base=HEAD; }; paths=("${pre[@]}" "${paths[@]}") ;;
     rm)       [ "$force" -eq 1 ] || return 0; base=HEAD; paths=("${pre[@]}" "${paths[@]}") ;;
   esac
   [ "${#paths[@]}" -gt 0 ] || return 0
-  for w in "${paths[@]}"; do case "$w" in *'$'*) unknown=1 ;; esac; done
+  for w in "${paths[@]}" "$tree"; do case "$w" in *'$'*|*'`'*) unknown=1 ;; esac; done
   [[ " $2 " =~ $re ]] && unknown=1
   [ "$CWD_MOVED" -eq 1 ] && unknown=1
   if [ "$unknown" -eq 0 ]; then
     command -v git >/dev/null 2>&1 || return 0
     d=$(command_cwd)
     git -C "$d" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
-    git -C "$d" diff --quiet ${base:+"$base"} -- "${paths[@]}" >/dev/null 2>&1 && return 0
+    if git -C "$d" diff --quiet ${base:+"$base"} -- "${paths[@]}" >/dev/null 2>&1; then
+      [ -n "$tree" ] || return 0
+      f=$(target_overwrites "$d" "$tree") || return 0
+      set_verdict ask "overwrites ${f}, which git does not track here, with the copy in ${tree}" \
+        "move it aside first, or \`git stash -u\`" "$1"
+      return 0
+    fi
   fi
   set_verdict ask "discards the uncommitted changes in ${paths[*]}, which git has no copy of" \
     "\`git stash\` keeps them recoverable; \`git diff -- <path>\` shows what would go" "$1"
 }
 
-# ERE cannot say "no WHERE", so this is no table row. A WHERE on a later line of the same statement (a heredoc) counts.
-check_sql_update() { # padded lowercased segment, the whole body normalised, lowercased and padded
-  local stmt frag re=' update [^;]* set .*'
+# Beyond this many paths a target adds, the overwrite check stops reading and asks.
+MAX_ADDED_PATHS=5000
+
+# Prints the first path <commit> adds over HEAD that an untracked or ignored file already holds: a reset, a forced switch or a checkout from
+# that tree overwrites it. Status 1 when none does, or the target is no commit (git refuses it, or it names a path the diff check covered).
+target_overwrites() { # cwd, commit-ish
+  local d="$1" c="$2" t top f n=0
+  [ "$c" = - ] && c='@{-1}'
+  t=$(git -C "$d" rev-parse --verify -q "$c^{commit}" 2>/dev/null) \
+    || t=$(git -C "$d" for-each-ref --format='%(objectname)' "refs/remotes/*/$c" 2>/dev/null | head -n 1)
+  [ -n "$t" ] || return 1
+  top=$(git -C "$d" rev-parse --show-toplevel 2>/dev/null) || return 1
+  while IFS= read -r -d '' f; do
+    n=$((n + 1))
+    [ "$n" -le "$MAX_ADDED_PATHS" ] || { printf 'one of the over %s paths %s adds' "$MAX_ADDED_PATHS" "$c"; return 0; }
+    if [ -e "$top/$f" ] || [ -L "$top/$f" ]; then printf '%s' "$f"; return 0; fi
+  done < <(git -C "$d" diff -z --name-only --no-renames --diff-filter=A HEAD "$t" 2>/dev/null)
+  return 1
+}
+
+# reset --hard/--merge, checkout -f and switch -f/--discard-changes lose what git has no commit of: uncommitted changes to tracked files (staged
+# ones too), and an untracked or ignored file at a path the target adds. A clean tree loses nothing the reflog cannot return. Fails closed
+# (asks) after a cd, a git -C/--git-dir/--work-tree, or a $ target.
+check_git_tree_discard() { # case-preserved padded segment, the same before the git global-option strip
+  local w o sub="" seen=0 act=0 val=0 dd=0 target="" d f words re=' git( [^ ]+)* (-C|--git-dir|--work-tree)[ =]'
+  read -ra words <<< "$1"
+  for w in "${words[@]}"; do
+    if [ "$seen" -eq 0 ]; then [ "$w" = git ] && seen=1; continue; fi
+    if [ -z "$sub" ]; then sub=$w; case "$sub" in reset|checkout|switch) continue ;; *) return 0 ;; esac; fi
+    if [ "$val" -eq 1 ]; then val=0; continue; fi
+    [ "$dd" -eq 1 ] && continue
+    case "$sub:$w" in
+      *:--) dd=1 ;;
+      reset:--hard|reset:--merge|checkout:--force|switch:--force|switch:--discard-changes) act=1 ;;
+      *:--orphan|switch:--create|switch:--force-create) val=1 ;;
+      *:--*) ;;
+      checkout:-?*|switch:-?*)
+        o=${w#-}
+        case "$o" in *f*) act=1 ;; esac
+        case "$o" in *[bBcC]) val=1 ;; esac ;;
+      *:-?*) ;;
+      *) [ -n "$target" ] || target=$w ;;
+    esac
+  done
+  [ "$act" -eq 1 ] || return 0
+  case "$target" in *'$'*|*'`'*) act=2 ;; esac
+  [[ " $2 " =~ $re ]] && act=2
+  [ "$CWD_MOVED" -eq 1 ] && act=2
+  if [ "$act" -eq 1 ]; then
+    command -v git >/dev/null 2>&1 || return 0
+    d=$(command_cwd)
+    git -C "$d" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
+    if git -C "$d" diff --quiet HEAD -- >/dev/null 2>&1 && git -C "$d" diff --cached --quiet -- >/dev/null 2>&1; then
+      [ -n "$target" ] || return 0
+      f=$(target_overwrites "$d" "$target") || return 0
+      set_verdict ask "overwrites ${f}, which git does not track here, with the copy in ${target}" \
+        "move it aside first, or \`git stash -u\`" "$1"
+      return 0
+    fi
+  fi
+  set_verdict ask "discards every uncommitted change in the working tree, which git has no copy of" \
+    "\`git stash\` keeps them recoverable" "$1"
+}
+
+# git clean without -x deletes untracked files only (the -x deny is the table's): with none under the cwd it deletes nothing.
+check_git_clean() { # case-preserved padded segment, the same before the git global-option strip
+  local d f="" re=' git( [^ ]+)* (-C|--git-dir|--work-tree)[ =]'
+  [[ $1 =~ \ git\ clean( |$) ]] || return 0
+  if [ "$CWD_MOVED" -eq 0 ] && ! [[ " $2 " =~ $re ]]; then
+    command -v git >/dev/null 2>&1 || return 0
+    d=$(command_cwd)
+    git -C "$d" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
+    f=$(git -C "$d" ls-files --others --exclude-standard --directory --no-empty-directory 2>/dev/null) || f="?"
+    [ -n "$f" ] || return 0
+    f=${f%%$'\n'*}
+  fi
+  set_verdict ask "deletes untracked files${f:+ (${f} first)}, which git has no copy of" \
+    "\`git clean -n\` lists them; \`git stash -u\` keeps them recoverable" "$1"
+}
+
+# worktree remove --force deletes the worktree's uncommitted and untracked files; a clean one loses nothing its branch does not hold.
+# A second --force overrides a lock someone set, so it asks; so does a path the guard cannot resolve (after a cd, a -C, a $).
+check_git_worktree_remove() { # case-preserved padded segment, the same before the git global-option strip
+  local w o words seen=0 n=0 force=0 path="" d p st re=' git( [^ ]+)* (-C|--git-dir|--work-tree)[ =]'
+  read -ra words <<< "$1"
+  for w in "${words[@]}"; do
+    if [ "$seen" -eq 0 ]; then [ "$w" = git ] && seen=1; continue; fi
+    n=$((n + 1))
+    case "$n:$w" in 1:worktree|2:remove) continue ;; 1:*|2:*) return 0 ;; esac
+    case "$w" in
+      --force) force=$((force + 1)) ;;
+      --*) ;;
+      -?*) o=${w#-}; while [ -n "$o" ]; do [ "${o:0:1}" = f ] && force=$((force + 1)); o=${o:1}; done ;;
+      *) [ -n "$path" ] || path=$w ;;
+    esac
+  done
+  [ "$force" -ge 1 ] || return 0
+  if [ "$force" -ge 2 ]; then
+    set_verdict ask "removes the worktree ${path:-?} even if it is locked (a second --force overrides the lock)" \
+      "ask whoever locked it, or run \`git worktree unlock\` first" "$1"
+    return 0
+  fi
+  if [ "$CWD_MOVED" -eq 0 ] && ! [[ " $2 " =~ $re ]] && [ -n "$path" ]; then
+    case "$path" in
+      *'$'*|*'`'*) ;;
+      *)
+        command -v git >/dev/null 2>&1 || return 0
+        d=$(command_cwd)
+        case "$path" in /*) p=$path ;; *) p="$d/$path" ;; esac
+        if [ ! -d "$p" ]; then
+          p=$(git -C "$d" worktree list --porcelain 2>/dev/null | awk -v n="${path%/}" 'index($0, "worktree ") == 1 { w = substr($0, 10); b = w; sub(/.*\//, "", b); if (b == n) { print w; exit } }')
+          [ -n "$p" ] && [ -d "$p" ] || return 0
+        fi
+        st=$(git -C "$p" status --porcelain --untracked-files=all 2>/dev/null) || st="?"
+        [ -n "$st" ] || return 0 ;;
+    esac
+  fi
+  set_verdict ask "deletes the worktree ${path:-?} with its uncommitted and untracked files, which git has no copy of" \
+    "plain \`git worktree remove\` refuses when work would be lost" "$1"
+}
+
+# branch -D loses only commits no other ref holds: a tip another branch, a remote-tracking branch or a tag contains stays reachable.
+check_git_branch_delete() { # case-preserved padded segment, the same before the git global-option strip
+  local w words seen=0 sub="" force=0 d b sha other names=() re=' git( [^ ]+)* (-C|--git-dir|--work-tree)[ =]'
+  read -ra words <<< "$1"
+  for w in "${words[@]}"; do
+    if [ "$seen" -eq 0 ]; then [ "$w" = git ] && seen=1; continue; fi
+    if [ -z "$sub" ]; then sub=$w; [ "$sub" = branch ] && continue; return 0; fi
+    case "$w" in -D) force=1 ;; -*) ;; *) names+=("$w") ;; esac
+  done
+  [ "$force" -eq 1 ] && [ "${#names[@]}" -gt 0 ] || return 0
+  if [ "$CWD_MOVED" -eq 0 ] && ! [[ " $2 " =~ $re ]]; then
+    case "${names[*]}" in
+      *'$'*|*'`'*) ;;
+      *)
+        command -v git >/dev/null 2>&1 || return 0
+        d=$(command_cwd)
+        git -C "$d" rev-parse --git-dir >/dev/null 2>&1 || return 0
+        for b in "${names[@]}"; do
+          sha=$(git -C "$d" rev-parse --verify -q "refs/heads/$b^{commit}" 2>/dev/null) || continue
+          other=$(git -C "$d" for-each-ref --contains "$sha" --format='%(refname)' refs/heads refs/remotes refs/tags 2>/dev/null | grep -vxF "refs/heads/$b" | head -n 1)
+          [ -n "$other" ] && continue
+          set_verdict ask "force-deletes the branch ${b}, whose commits no other branch, remote-tracking branch or tag holds" \
+            "\`git branch -d\` refuses when work would be lost; push or tag it first" "$1"
+          return 0
+        done
+        return 0 ;;
+    esac
+  fi
+  set_verdict ask "force-deletes the branch ${names[*]}, which may hold commits no other ref has" \
+    "\`git branch -d\` refuses when work would be lost" "$1"
+}
+
+# ERE cannot say "no WHERE", so these are no table rows: an UPDATE … SET or a DELETE FROM asks only without one. A WHERE on a later line of
+# the same statement (a heredoc) counts. A scoped statement passes, since nothing in the command tells a local database from production.
+check_sql_unscoped() { # padded lowercased segment, the whole body normalised, lowercased and padded
+  local stmt frag what alt re_u=' update [^;]* set .*' re_d=' delete from .*'
   while IFS= read -r stmt; do
-    [[ " $stmt " =~ $re ]] || continue
+    if [[ " $stmt " =~ $re_u ]]; then
+      what="runs an UPDATE with no WHERE clause, which rewrites every row in the table"
+    elif [[ " $stmt " =~ $re_d ]]; then
+      what="runs a DELETE with no WHERE clause, which removes every row in the table"
+    else
+      continue
+    fi
     frag=${BASH_REMATCH[0]}
     case "$frag" in *' where '*) continue ;; esac
     frag=${frag%"${frag##*[! ]}"}
     printf '%s\n' "$2" | tr ';' '\n' | grep -F -e "$frag" | grep -q ' where ' && continue
-    set_verdict ask "runs an UPDATE with no WHERE clause, which rewrites every row in the table" \
-      "add the WHERE clause, run \`SELECT count(*)\` with it first, and run it inside a transaction" "$1"
+    alt="add the WHERE clause, run \`SELECT count(*)\` with it first, and run it inside a transaction"
+    set_verdict ask "$what" "$alt" "$1"
     return 0
   done < <(printf '%s\n' "$1" | tr ';' '\n')
 }
 
-# Prints "<code><TAB><words>" for the first git call that skips hooks or signing (verify, hookspath, gpg, hookenv) or gh call that
-# publishes review text (review, comment, api, graphql). Words come from SHELL_WORDS_AWK, so a message naming --no-verify is one word.
+# A start path or file operand loses nothing when it is build output, under the OS temp dir, or a path git can restore (relative, or
+# absolute inside the task's folder); a .., a $, a glob or anything else may.
+path_loses_nothing() { # case-preserved path
+  local p="$1" lc rel
+  lc=$(printf '%s' "$p" | tr '[:upper:]' '[:lower:]')
+  case "$p" in *..*|*'$'*|*'`'*|'~'*) return 1 ;; esac
+  is_temp_path "$lc" && return 0
+  printf '%s' "$lc" | grep -qE "$ARTIFACT_RE" && return 0
+  case "$p" in
+    /*) in_task_folder "$p" || return 1
+        rel=$(under_cwd "$p" | tr '[:upper:]' '[:lower:]')
+        [ -n "$rel" ] && printf '%s' "$rel" | grep -qE "$ARTIFACT_RE" && return 0 ;;
+  esac
+  git_recoverable "$p"
+}
+
+# find … -delete and find … -exec rm -r delete only under their start paths, so they are judged as rm -rf on each start path is.
+# A git rm under -exec without -f loses nothing (git refuses uncommitted files); with -f it is judged by the start paths too.
+check_find() { # lowercased padded segment, the same case-preserved
+  local w words lc_words i n=0 opts=1 del=0 exrm=0 x starts=() p
+  case "$1" in *' find '*) ;; *) return 0 ;; esac
+  read -ra lc_words <<< "$1"; read -ra words <<< "$2"
+  [ "${#lc_words[@]}" -eq "${#words[@]}" ] || words=("${lc_words[@]}")
+  for ((i = 0; i < ${#lc_words[@]}; i++)); do [ "${lc_words[$i]}" = find ] && break; done
+  for ((i = i + 1; i < ${#lc_words[@]}; i++)); do
+    w=${lc_words[$i]}
+    if [ "$opts" -eq 1 ]; then
+      case "$w" in -h|-l|-p|-o[0-9]*) continue ;; -d) i=$((i + 1)); continue ;; esac
+      case "$w" in -*|'!'*|'('*) opts=2 ;; *) starts+=("${words[$i]}"); continue ;; esac
+    fi
+    case "$w" in
+      -delete) del=1 ;;
+      -exec|-execdir|-ok|-okdir)
+        x=${lc_words[$((i + 1))]:-}; x=${x##*/}
+        if [ "$x" = rm ]; then
+          for ((n = i + 2; n < ${#lc_words[@]}; n++)); do
+            case "${lc_words[$n]}" in ';'|+) break ;; --recursive) exrm=1 ;; --*) ;; -*r*) exrm=1 ;; esac
+          done
+        elif [ "$x" = git ] && [ "${lc_words[$((i + 2))]:-}" = rm ]; then
+          for ((n = i + 3; n < ${#lc_words[@]}; n++)); do
+            case "${lc_words[$n]}" in ';'|+) break ;; --force) exrm=1 ;; --*) ;; -*f*) exrm=1 ;; esac
+          done
+        fi ;;
+    esac
+  done
+  [ "$del" -eq 1 ] || [ "$exrm" -eq 1 ] || return 0
+  [ "${#starts[@]}" -gt 0 ] || starts=(.)
+  for p in "${starts[@]}"; do
+    path_loses_nothing "$p" && continue
+    if [ "$del" -eq 1 ]; then
+      set_verdict ask "deletes every path the find matches under ${p}, which git cannot restore" \
+        "drop -delete and read the list first" "$1"
+    else
+      set_verdict ask "recursively deletes every path the find matches under ${p}, none of which the command shows" \
+        "run it without the rm, read the list, then delete named paths" "$1"
+    fi
+    return 0
+  done
+}
+
+# xargs hands rm paths the command does not show, so a recursive rm behind it asks; git rm behind it loses nothing without -f.
+check_xargs_rm() { # lowercased padded segment
+  local w words i found=0 git=0
+  case "$1" in *' xargs '*) ;; *) return 0 ;; esac
+  read -ra words <<< "$1"
+  for ((i = 0; i < ${#words[@]}; i++)); do
+    w=${words[$i]}
+    if [ "$found" -eq 0 ]; then
+      [ "$w" = xargs ] && found=1
+      continue
+    fi
+    if [ "$found" -eq 1 ]; then
+      case "${w##*/}" in rm) found=2 ;; git) [ "${words[$((i + 1))]:-}" = rm ] && { found=2; git=1; i=$((i + 1)); } ;; esac
+      continue
+    fi
+    if [ "$git" -eq 1 ]; then
+      case "$w" in --force) ;; --*) continue ;; -*f*) ;; *) continue ;; esac
+    else
+      case "$w" in --recursive) ;; --*) continue ;; -*[rR]*) ;; *) continue ;; esac
+    fi
+    set_verdict ask "recursively deletes every path xargs hands it, none of which the command shows" \
+      "run it without the rm, read the list, then delete named paths" "$1"
+    return 0
+  done
+}
+
+# shred and truncate -s 0 destroy one file's content: a file git can restore, a temp file or a log loses nothing. A live .env is the deny rm .env
+# is, a raw disk the deny dd of=/dev is; any other file (uncommitted, ignored, outside the task's folder) asks.
+check_file_wipe() { # lowercased padded segment, the same case-preserved
+  local w words lc_words i cmd="" zero=0 val=0 ops=() p
+  case "$1" in *' shred '*|*' srm '*|*' truncate '*) ;; *) return 0 ;; esac
+  read -ra lc_words <<< "$1"; read -ra words <<< "$2"
+  [ "${#lc_words[@]}" -eq "${#words[@]}" ] || words=("${lc_words[@]}")
+  for ((i = 0; i < ${#lc_words[@]}; i++)); do
+    w=${lc_words[$i]}
+    if [ -z "$cmd" ]; then case "${w##*/}" in shred|srm|truncate) cmd=${w##*/} ;; esac; continue; fi
+    if [ "$val" -ne 0 ]; then [ "$val" -eq 1 ] && case "$w" in 0*) zero=1 ;; esac; val=0; continue; fi
+    case "$cmd:$w" in
+      truncate:-s|truncate:--size) val=1 ;;
+      truncate:-s0*|truncate:--size=0*) zero=1 ;;
+      truncate:-r|truncate:--reference|shred:-n|shred:-s|shred:--iterations|shred:--size|shred:--random-source) val=2 ;;
+      *:--) ;;
+      *:-*) ;;
+      *) ops+=("${words[$i]}") ;;
+    esac
+  done
+  [ -n "$cmd" ] || return 0
+  [ "$cmd" = truncate ] && [ "$zero" -ne 1 ] && return 0
+  for p in "${ops[@]}"; do
+    case "$p" in
+      /dev/sd*|/dev/nvme*|/dev/disk*|/dev/hd*|/dev/vd*|/dev/xvd*|/dev/mmcblk*)
+        set_verdict deny "overwrites the raw disk ${p}" "nothing about this belongs in an agent session" "$1"
+        return 0 ;;
+    esac
+    if is_env_secret "$p" && env_target_at_risk "$p"; then deny_env_overwrite "$p" "$1"; return 0; fi
+    case "$p" in *.log) continue ;; esac
+    path_loses_nothing "$p" && continue
+    if [ "$cmd" = truncate ]; then
+      set_verdict ask "empties ${p}, which git has no copy of" "move it aside instead" "$1"
+    else
+      set_verdict ask "overwrites ${p} so it cannot be recovered, and git has no copy of it" \
+        "move it aside; a plain rm leaves it recoverable from a backup" "$1"
+    fi
+  done
+  return 0
+}
+
+# docker rm -f: a named container comes back from its image or compose file. -v takes its anonymous volumes (often a database's data),
+# and a target a substitution or variable supplies may be every container on the machine, other projects' included.
+check_docker_rm() { # lowercased padded segment
+  local w words i found=0 force=0 vol=0 dyn=0
+  case "$1" in *' docker '*) ;; *) return 0 ;; esac
+  read -ra words <<< "$1"
+  for ((i = 0; i < ${#words[@]}; i++)); do
+    w=${words[$i]}
+    case "$found:$w" in
+      0:docker) found=1; continue ;;
+      1:container) continue ;;
+      1:rm) found=2; continue ;;
+      1:*|0:*) found=0; continue ;;
+    esac
+    case "$w" in
+      --force) force=1 ;;
+      --volumes) vol=1 ;;
+      --*) ;;
+      -*) case "$w" in *f*) force=1 ;; esac; case "$w" in *v*) vol=1 ;; esac ;;
+      *'$'*|*'`'*) dyn=1 ;;
+    esac
+  done
+  [ "$found" -eq 2 ] && [ "$force" -eq 1 ] || return 0
+  if [ "$vol" -eq 1 ]; then
+    set_verdict ask "force-removes containers with their anonymous volumes (-v), where a database's data often lives" \
+      "drop -v; remove a volume by name after a dump" "$1"
+  elif [ "$dyn" -eq 1 ]; then
+    set_verdict ask "force-removes every container a substitution or variable names, which may include other projects' containers" \
+      "name the containers this task started, or \`docker compose down\` for its compose project" "$1"
+  fi
+  return 0
+}
+
+# chmod -R 777/666 changes no content; inside the task's folder it is the project's own business, outside it the machine's.
+check_chmod_world() { # lowercased padded segment, the same case-preserved
+  local w words lc_words i found=0 mode=0 p
+  case "$1" in *' chmod '*) ;; *) return 0 ;; esac
+  [[ $1 =~ \ chmod\ -[a-z]*r[a-z]*\ (777|666)\  ]] || return 0
+  read -ra lc_words <<< "$1"; read -ra words <<< "$2"
+  [ "${#lc_words[@]}" -eq "${#words[@]}" ] || words=("${lc_words[@]}")
+  for ((i = 0; i < ${#lc_words[@]}; i++)); do
+    w=${lc_words[$i]}
+    [ "$found" -eq 0 ] && { [ "$w" = chmod ] && found=1; continue; }
+    case "$w" in -*) continue ;; 777|666) [ "$mode" -eq 0 ] && { mode=1; continue; } ;; esac
+    p=${words[$i]}
+    case "$p" in *..*|*'$'*|*'`'*|'~'*) ;; /*) in_task_folder "$p" && continue ;; *) [ "$CWD_MOVED" -eq 0 ] && continue ;; esac
+    set_verdict ask "recursively makes ${p} world-writable, outside the project" "set the narrowest mode on the specific path" "$1"
+    return 0
+  done
+}
+
+# Prints "<code><TAB><words>" for the first gh call that publishes review text (review, comment, api, graphql), then for the first git call
+# that skips hooks or signing (verify, hookspath, gpg, hookenv). Words come from SHELL_WORDS_AWK, so a message naming --no-verify is one word.
 # A brace splits only standing alone: split_segments cuts gh's {owner}.
 git_gh_bypass() { # raw command, heredoc bodies stripped
   printf '%s' "$1" | LC_ALL=C awk -v lone_brace=1 "$SHELL_WORDS_AWK"'
-    function hit(c,   k) { if (found != "") return; found = c "\t"; for (k = 1; k <= nw; k++) found = found " " wv[k] }
+    function hit(c,   k, s) {
+      if (c ~ /^(review|comment|api|graphql)$/ ? pub != "" : byp != "") return
+      s = c "\t"; for (k = 1; k <= nw; k++) s = s " " wv[k]
+      if (c ~ /^(review|comment|api|graphql)$/) pub = s; else byp = s
+    }
     function inset(s, x) { return index(" " s " ", " " x " ") > 0 }
     # -n is --no-verify for commit and am only (push: --dry-run; merge, rebase, pull: --no-stat; cherry-pick, revert: --no-commit).
     function git(j, envs,   k, x, n, i, ch, sc, nc, cfg, nv, ng, sv, lv, pos, p, wr, rd, key, val) {
@@ -1082,10 +1467,11 @@ git_gh_bypass() { # raw command, heredoc bodies stripped
       if (b == "git") git(j, envs); else if (b == "gh") gh(j); else queue()
       nw = 0; redir = 0
     }
-    END { nq = 1; q[1] = buf; for (qi = 1; qi <= nq && qi <= 16 && found == ""; qi++) scan(q[qi], 0); if (found != "") print found }'
+    END { nq = 1; q[1] = buf; for (qi = 1; qi <= nq && qi <= 16 && pub == ""; qi++) scan(q[qi], 0); if (pub != "") print pub; if (byp != "") print byp }'
 }
 
-# A case pattern first, so a command naming none of the shapes costs no fork.
+# A case pattern first, so a command naming none of the shapes costs no fork. Publishing review text is the user's voice on a shared
+# repository, so it asks; a hook or signing bypass loses nothing and is a note the user sees (systemMessage), never a prompt.
 check_git_gh() { # raw command (heredoc bodies stripped), the normalised command (lowercased, padded)
   local code="" m
   case "$2" in
@@ -1094,25 +1480,25 @@ check_git_gh() { # raw command (heredoc bodies stripped), the normalised command
     *' commit '*|*' am '*) [[ $2 =~ \ \$?-[a-z]*n ]] || return 0 ;;
     *) return 0 ;;
   esac
-  code=$(git_gh_bypass "$1")
-  m=${code#*$'\t'}; code=${code%%$'\t'*}
-  set -- "$1" "$2" "$m "
-  case "$code" in
-    verify)    set_verdict ask "skips the repository's git hooks (--no-verify, or -n on commit or am), so the checks they run do not run" \
-                 "run it without the bypass and fix what the hook reports; if a hook itself is broken, tell the user" "$3" ;;
-    hookspath) set_verdict ask "points git at another hooks directory (core.hooksPath), so the repository's own hooks do not run" \
-                 "leave core.hooksPath alone; if a hook itself is broken, tell the user" "$3" ;;
-    gpg)       set_verdict ask "turns commit signing off (--no-gpg-sign or commit.gpgsign=false), so the commit is not signed as the repository expects" \
-                 "leave signing on; if signing fails, tell the user why" "$3" ;;
-    hookenv)   set_verdict ask "turns the hook manager off (HUSKY=0, SKIP= or LEFTHOOK=0), so the hooks it runs are skipped" \
-                 "run it without the variable and fix what the hook reports; if a hook itself is broken, tell the user" "$3" ;;
-    review)    set_verdict ask "publishes a pull-request review (gh pr review) under the user's name, where everyone on the repository reads it" \
-                 "show the user the review text and let them post it" "$3" ;;
-    comment)   set_verdict ask "posts a comment (gh pr comment or gh issue comment) under the user's name, where everyone on the repository reads it" \
-                 "show the user the comment text and let them post it" "$3" ;;
-    api|graphql) set_verdict ask "posts or edits pull-request review or comment text through the GitHub API, under the user's name" \
-                 "show the user the text and let them post it; a GET of the same path only reads" "$3" ;;
-  esac
+  local line
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    m=${line#*$'\t'}; code=${line%%$'\t'*}
+    case "$code" in
+      verify)    note "this command skips the repository's git hooks (--no-verify, or -n on commit or am), so the checks they run did not run" ;;
+      hookspath) note "this command points git at another hooks directory (core.hooksPath), so the repository's own hooks do not run" ;;
+      gpg)       note "this command turns commit signing off (--no-gpg-sign or commit.gpgsign=false), so the commit is not signed" ;;
+      hookenv)   note "this command turns the hook manager off (HUSKY=0, SKIP= or LEFTHOOK=0), so the hooks it runs were skipped" ;;
+      review)    set_verdict ask "publishes a pull-request review (gh pr review) under the user's name, where everyone on the repository reads it" \
+                   "show the user the review text and let them post it" "$m " ;;
+      comment)   set_verdict ask "posts a comment (gh pr comment or gh issue comment) under the user's name, where everyone on the repository reads it" \
+                   "show the user the comment text and let them post it" "$m " ;;
+      api|graphql) set_verdict ask "posts or edits pull-request review or comment text through the GitHub API, under the user's name" \
+                   "show the user the text and let them post it; a GET of the same path only reads" "$m " ;;
+    esac
+  done <<EOF
+$(git_gh_bypass "$1")
+EOF
 }
 
 # The human's opt-out, so the model may not write it: check_self_protection on Bash, guard_file_write on the write tools.
@@ -1413,8 +1799,20 @@ judge_segment() { # raw segment, the command it came from
 
   check_rm "$segn_lc" "$segn" "$seg" "$2"
   match_rule_table "$segn" "$segn_lc" "$sql_ctx"
-  [ "$VERDICT" = allow ] && [ "$lead" = git ] && check_git_discard "$segn" "$segn_pre"
-  [ "$VERDICT" = allow ] && [ "$sql_ctx" -eq 1 ] && check_sql_update "$segn_lc" "$body_lc"
+  check_file_wipe "$segn_lc" "$segn"
+  [ "$VERDICT" = allow ] || return 0
+  if [ "$lead" = git ]; then
+    check_git_discard "$segn" "$segn_pre"
+    [ "$VERDICT" = allow ] && check_git_tree_discard "$segn" "$segn_pre"
+    [ "$VERDICT" = allow ] && check_git_clean "$segn" "$segn_pre"
+    [ "$VERDICT" = allow ] && check_git_worktree_remove "$segn" "$segn_pre"
+    [ "$VERDICT" = allow ] && check_git_branch_delete "$segn" "$segn_pre"
+  fi
+  [ "$VERDICT" = allow ] && check_find "$segn_lc" "$segn"
+  [ "$VERDICT" = allow ] && check_xargs_rm "$segn_lc"
+  [ "$VERDICT" = allow ] && check_docker_rm "$segn_lc"
+  [ "$VERDICT" = allow ] && check_chmod_world "$segn_lc" "$segn"
+  [ "$VERDICT" = allow ] && [ "$sql_ctx" -eq 1 ] && check_sql_unscoped "$segn_lc" "$body_lc"
   return 0
 }
 
@@ -1576,13 +1974,14 @@ ask_reason() {
   printf '%s' "command-guard: this command ${V_WHAT}. Confirm that is intended; a safer path: ${V_ALT}.$(plan_audit_hint) CLAUDE_DESTRUCTIVE_GUARD=off turns this guard off."
 }
 
-emit() { # decision ("" prints only a pending strictness-file note), reason
-  local decision="$1" reason="$2"
+emit() { # decision ("" prints only the pending notes), reason
+  local decision="$1" reason="$2" m="$STRICT_NOTE"
+  [ -z "$V_NOTE" ] || m="${m:+$m }$V_NOTE"
   if [ -z "$decision" ]; then
-    [ -z "$STRICT_NOTE" ] || jq -cn --arg m "$STRICT_NOTE" '{systemMessage:$m}' 2>/dev/null
+    [ -z "$m" ] || jq -cn --arg m "$m" '{systemMessage:$m}' 2>/dev/null
     return 0
   fi
-  jq -cn --arg d "$decision" --arg r "$reason" --arg m "$STRICT_NOTE" \
+  jq -cn --arg d "$decision" --arg r "$reason" --arg m "$m" \
     '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:$d,permissionDecisionReason:$r}} + (if $m == "" then {} else {systemMessage:$m} end)' 2>/dev/null
 }
 
@@ -1614,6 +2013,7 @@ check_cli() { # command -> prints its tier whatever the mode, then any strictnes
     *)    printf 'ALLOW %s\n' "$1" ;;
   esac
   [ -z "$STRICT_NOTE" ] || printf 'NOTE  %s\n' "$STRICT_NOTE"
+  [ -z "$V_NOTE" ] || printf 'NOTE  %s\n' "$V_NOTE"
   exit "$rc"
 }
 
@@ -1653,6 +2053,8 @@ guard_command() { # tool, payload, mode
     >/dev/null 2>&1 && GUARD_SQL_CTX=1
 
   classify "$cmd"
+  # deny-only drops the notes with the asks they replaced.
+  [ "$mode" = "deny-only" ] && V_NOTE=""
   case "$VERDICT" in
     deny)
       # The mode is read from the hook's own env, which no command string reaches: CLAUDE_DESTRUCTIVE_GUARD=off rm -rf / is denied.

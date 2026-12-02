@@ -150,19 +150,18 @@ name is invisible to it. `CC_DRIFT=off` silences it.
 
 ## Counting the subagents a fan-out actually spawned
 
-`spawn-cap.sh` counts subagent dispatches per session and **asks** — a permission prompt,
-never a refusal — once the count crosses 20, then at every doubling (40, 80, …). Subagent
-turns do not appear in the transcript and they are billed, so a fan-out planned as three
-agents and grown to thirty is invisible until the invoice; this is the only place it gets
-counted. `ask` rather than `deny` because a large fan-out is sometimes right — the claim is
-not that thirty is wrong, only that thirty should be a decision somebody made. Thresholds
-double instead of firing every time, because asking at 21, 22, 23 trains reflexive approval.
+`spawn-cap.sh` counts subagent dispatches per session and **notifies** — a note to you and
+to the model, never a prompt or a refusal — once the count crosses 20, then at every doubling
+(40, 80, …). Subagent turns do not appear in the transcript and they are billed, so a fan-out
+planned as three agents and grown to thirty is invisible until the invoice; this is the only
+place it gets counted. A large fan-out is sometimes right, and a dispatch spends money without
+losing work, so the count is shown, not put to a vote. Until 0.64.0 it asked outside a run, and
+an ask left one run idle for 67 minutes while its other agents finished. Thresholds double
+instead of firing every time, because a notice at 21, 22, 23 is read past.
 
-Inside a run registered on the checked-out branch, or one whose sentinel names no branch, it
-**notifies** instead — to you and to the model — and the first threshold is three dispatches
-per card in the run's index when that is above the cap. The run is already authorized, and
-an ask there left one run idle for 67 minutes while its other agents finished. The notice
-names the plan; a run that dispatches past it is told, not stopped.
+Inside a run registered on the checked-out branch, or one whose sentinel names no branch, the
+first threshold is three dispatches per card in the run's index when that is above the cap,
+and the notice names the plan; a run that dispatches past it is told, not stopped.
 
 It counts dispatches, not cost: twenty haiku calls and twenty opus calls are one number
 here and not one bill. It cannot see an agent a subagent spawns through another mechanism,
@@ -234,8 +233,8 @@ written since 0.8.0.
 
 Why it is offered: on one 19-card run, 19 of the first 28 agents were reviewers or fixers
 of review findings. What range gives up: a bug is found at the close, across every card,
-not while the card that caused it is still open. Under range, a reviewer skip or a declared
-reduction is recorded without asking you, as on an overseer run. Standing: **agent-graded**
+not while the card that caused it is still open. A reviewer skip or a declared reduction is
+recorded with a note to you, never a question, on any run (since 0.64.0; range and overseer runs first). Standing: **agent-graded**
 for the question; the marker's effect on what the completion gate owes is a **gate** with
 candor installed. No range run started this way has been measured yet.
 
@@ -338,8 +337,8 @@ Skips stay possible and stop being silent. `scripts/review-skip.sh` (per card) a
 panel, a downgraded dispatch, a narrowed suite, a dropped coverage pass, anything
 else) record the cut with its reason and print it to the transcript at the moment of the
 decision. `--evidence <path>` records what was observed instead, for example the UI walk's
-shot dir; it must exist inside the repo. In an interactive session a PreToolUse hook asks
-you to approve it first. The
+shot dir; it must exist inside the repo. A PreToolUse hook shows you a note as it is
+recorded (an approval prompt before 0.64.0). The
 completion gate then refuses a clean stop unless the closing report names each recorded
 id. Design carve-outs — a track leaf, a reviewer plugin that is not installed — record an
 exemption and never prompt.

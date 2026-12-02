@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.9.2; earlier versions have no entries rather than invented ones.
 
+## 0.14.0 — 2026-12-02
+
+- **The probe guard notes instead of asking.** A `git commit` that adds a `[DEBUG-` line now shows you and the model a note naming the files and lines, and the commit goes ahead. A local commit is undone by an amend before anything is pushed, so it no longer stops a run for a prompt (an ask is a deny under `-p`). What is noted is unchanged. Standing: gate — `probe-guard.test.sh` asserts a note and no decision; 29 pass.
+
 ## 0.13.3 — 2026-11-23
 
 - **The debugger reads systematic-debugging.** "Load the skill" had no Skill tool behind it, so the agent ran without the discipline (probe tags, repro shrinking, red-proof). It now Reads `${CLAUDE_PLUGIN_ROOT}/skills/systematic-debugging/SKILL.md` first, and the skill's `ci-triage.sh` resolves. Standing: gate (`pc_agent_skill_reach`).

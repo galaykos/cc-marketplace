@@ -16,14 +16,13 @@ while [ $# -gt 0 ]; do
 done
 command -v jq >/dev/null 2>&1 || { printf 'settings-lint: jq not found; no settings file was read\n' >&2; exit 3; }
 
-# Commands destructive-guard.sh asks on; settings-lint.test.sh holds each to that tier.
+# Commands destructive-guard.sh asks on (the git ones in a repo holding uncommitted work and an unmerged branch); settings-lint.test.sh holds each to that tier.
 SAMPLES='git reset --hard HEAD
 git clean -fd
 git checkout -- .
 git branch -D old
 git stash clear
 git push --force-with-lease origin main
-git commit --no-verify -m wip
 rm -rf /opt/data
 find . -name x -delete
 docker system prune

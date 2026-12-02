@@ -32,10 +32,13 @@ mkproj() { # name expo-range -> dir with package.json and ios/ + android/
   printf '%s' "$d"
 }
 
-# Bare: native dirs committed, not ignored.
+# Bare: native dirs committed, not ignored. Clean, git restores them: silent since 0.13.0 (an ask before).
 bare=$(mkproj bare '~57.0.0'); G "$bare" init -q; G "$bare" add -A; G "$bare" commit -qm init
-expect ask    'bare, committed native dirs: npx expo prebuild'            "$bare" 'npx expo prebuild'
-expect ask    'bare: --clean asks too'                                    "$bare" 'npx expo prebuild --clean'
+expect silent 'bare, committed and clean: git restores it'                "$bare" 'npx expo prebuild'
+expect silent 'bare, committed and clean: --clean too'                    "$bare" 'npx expo prebuild --clean'
+echo edit >> "$bare/android/build.gradle"
+expect ask    'bare, an uncommitted edit: npx expo prebuild'              "$bare" 'npx expo prebuild'
+expect ask    'bare, an uncommitted edit: --clean asks too'               "$bare" 'npx expo prebuild --clean'
 expect silent 'bare: --no-clean stays silent'                             "$bare" 'npx expo prebuild --no-clean'
 expect ask    'bare: bunx runner'                                         "$bare" 'bunx expo prebuild'
 expect ask    'bare: after a cd from the parent'                          "$WS" 'cd bare && npx expo prebuild'
@@ -61,8 +64,9 @@ expect ask    'untracked, not ignored native files'                       "$un" 
 
 # SDK below 57: bare prebuild layers onto existing files.
 old=$(mkproj old '~56.0.0'); G "$old" init -q; G "$old" add -A; G "$old" commit -qm init
+echo edit >> "$old/ios/Info.plist"
 expect silent 'SDK 56: bare prebuild does not clean'                      "$old" 'npx expo prebuild'
-expect ask    'SDK 56: --clean does'                                      "$old" 'npx expo prebuild --clean'
+expect ask    'SDK 56: --clean does, over an uncommitted edit'            "$old" 'npx expo prebuild --clean'
 
 # Outside git.
 ng=$(mkproj nogit '~57.0.0')

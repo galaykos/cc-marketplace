@@ -16,9 +16,9 @@ that classifies the command string itself.
 
 | Verdict | When | Effect |
 |---|---|---|
-| `deny` | irreversible loss whose blast radius is not visible in the command — `migrate:fresh`, `db:wipe`, `DROP DATABASE`, `rm -rf /`, `rm .env` or a `cp`/`mv`/`tee` over a live one, `artisan key:generate` over a set `APP_KEY`, `cd /missing/dir; …` (the rest would run in the live tree), `git clean -fdx`, `git push --force`, `git push origin :branch`, `rm -rf .git`, `ALTER TABLE … DROP COLUMN`, `db.coll.drop()`, `docker compose down -v`, `kubectl delete pvc`, `terraform destroy`, `aws s3 rb`, `gsutil rm -r`, `gcloud … delete`, `firestore:delete --all-collections` | the call is blocked; the model is told not to rephrase it, and to hand the command to the user |
-| `ask` | destructive but scoped and commonly intended — `git commit --no-verify` and the other hook or signing bypasses, `gh pr review --approve` / `gh pr comment` and the API posts of review text (see [below](#hook-bypass-and-published-review-text)), `git reset --hard`, `git reset --merge`, `git switch -f`, `git clean -fd`, `git worktree remove --force`, `rm -rf ./some-dir` *when git cannot restore it* (see below), `git checkout -- <file>` / `git restore <file>` / `git rm -f <file>` *when it holds uncommitted changes*, `xargs rm -rf`, `find … -exec rm -rf`, `gh api -X DELETE`, `DELETE FROM`, an `UPDATE` with no `WHERE`, `kubectl delete pod`, `terraform apply -auto-approve`, `curl … \| sh`, a `Write` that replaces an existing `.env` | the user gets a permission prompt naming what is lost — with no interactive prompt (`claude -p`, a headless agent, `dontAsk`) the request is **auto-denied**, see [Running headless / in CI](#running-headless--in-ci) |
-| `allow` | everything else, including `rm -rf node_modules`, `rm -rf .playwright-mcp` (the Playwright MCP's scratch dir, unless it is a symlink or the command `cd`s first, in a subshell or through `env -C` too), `rm -rf /tmp/scratch-dir`, `git commit -m "drop the table step"`, `grep -r migrate:fresh .` | silent; normal permissions apply |
+| `deny` | irreversible loss whose blast radius is not visible in the command — `migrate:fresh`, `db:wipe`, `DROP DATABASE`, `rm -rf /`, `rm .env` or a `cp`/`mv`/`tee` over a live one, `artisan key:generate` over a set `APP_KEY`, `cd /missing/dir; …` (the rest would run in the live tree), `git clean -fdx`, `git push --force`, `git push --mirror`, `gh repo delete` and its API spelling `gh api -X DELETE repos/<o>/<r>`, `rm -rf .git`, `ALTER TABLE … DROP COLUMN`, `db.coll.drop()`, `docker compose down -v`, `kubectl delete pvc`, `terraform destroy`, `aws s3 rb`, `gsutil rm -r`, `gcloud … delete`, `firestore:delete --all-collections` | the call is blocked; the model is told not to rephrase it, and to hand the command to the user |
+| `ask` | production-facing, or a loss git cannot undo — `gh pr review --approve` / `gh pr comment` and the API posts of review text (see [below](#hook-bypass-a-note-and-published-review-text-an-ask)), `git push --force-with-lease`, `git push --delete` / `git push origin :branch`, `git stash drop`/`clear`, `php artisan migrate --force`, `kubectl delete pod`, `helm uninstall`, `terraform apply -auto-approve`, `docker system prune`, `npm publish`, `gh api -X DELETE` on a sub-resource, `crontab -r`, `curl … \| sh`, a `DELETE` or `UPDATE` with no `WHERE`, `xargs rm -rf`, `docker rm -f` with `-v` or a substituted list, `chmod -R 777` outside the project, a `Write` that replaces an existing `.env`; and *only when git has no copy of what would go* (see below): `git reset --hard`/`--merge`, `git checkout -f`, `git checkout .`, `git switch -f`, `git restore <path>`, `git rm -f <path>`, `git clean -fd`, `git branch -D`, `git worktree remove --force`, `rm -rf <path>`, `find … -delete`, `find … -exec rm -rf`, `shred`, `truncate -s 0` | the user gets a permission prompt naming what is lost — with no interactive prompt (`claude -p`, a headless agent, `dontAsk`) the request is **auto-denied**, see [Running headless / in CI](#running-headless--in-ci) |
+| `allow` | everything else, including `rm -rf node_modules`, `rm -rf .playwright-mcp` (the Playwright MCP's scratch dir, unless it is a symlink or the command `cd`s first, in a subshell or through `env -C` too), `rm -rf /tmp/scratch-dir`, `git rm -r --cached`, `git reset --hard` on a clean tree, `git branch -D` of a merged or pushed branch, `docker rm -f web`, `history -c`, a `DELETE … WHERE`, `git commit -m "drop the table step"`, `grep -r migrate:fresh .`; a hook or signing bypass (`git commit --no-verify`) runs with a note | silent, or a `systemMessage` note the user sees; normal permissions apply |
 
 `rm -rf` **inside the OS temp directory** is silent — under `/tmp`,
 `/private/tmp`, `/var/tmp`, macOS's `/var/folders/…/T/`, or a `$TMPDIR` the hook
@@ -40,19 +40,34 @@ before the assignment, walks out of it with `..`, names `HOME` or `TMPDIR`, or h
 the `rm` to another shell that never sees the variable (`bash -c '…'`, `ssh host
 '…'`, `bash <<'EOF'`; `trap '…'` runs here).
 
-`rm -rf` on a relative path is decided by **recoverability, not spelling**: if the
+`rm -rf` on a relative path, or an absolute one inside the task's folder (the git work tree of
+the command's working directory), is decided by **recoverability, not spelling**: if the
 path is absent, or tracked by git with nothing untracked, modified or ignored
 under it, deleting it is not a loss and there is no prompt. Ignored content
 counts as a loss — git has no copy of a `.gitignore`d `.env`. The check is
 dropped whenever the command contains `cd`/`pushd`, since the hook's working
 directory is then not the one the `rm` resolves against.
 
-A **per-file discard** is judged the same way. `git checkout -- <file>`,
+A **per-file discard** is judged the same way. `git checkout -- <file>`, `git checkout .`,
 `git checkout <tree> -- <file>`, `git restore <file>` (not `--staged` alone) and
 `git rm -f <file>` ask only when `git diff` shows the file holds changes git has no
-commit of; on an unmodified file they are silent. They ask without looking after a
+commit of, or when `<tree>` (or `restore --source`) adds a path an untracked or ignored file
+already holds; on an unmodified file they are silent. They ask without looking after a
 `cd`, a `git -C`/`--git-dir`/`--work-tree`, or a `$` in the path. A `git checkout <file>`
-with no `--` is read as a branch switch and passes.
+with no `--` and no `.` is read as a branch switch and passes. `git rm -r` without `-f` passes:
+git never touches an untracked file and refuses an uncommitted one, and `--cached` only untracks.
+
+Since 0.11.0 the **whole-tree commands** are judged by state as well. `git reset --hard` or
+`--merge`, `git checkout -f` and `git switch -f`/`--discard-changes` ask only when
+`git diff HEAD` or `git diff --cached` shows uncommitted work, or when the target adds a path an
+untracked or ignored file holds, which the switch would overwrite. `git clean -fd` asks only when
+`git ls-files --others --exclude-standard` lists something. `git branch -D` asks only when no
+other branch, remote-tracking branch or tag holds the branch's tip. `git worktree remove --force`
+asks only when that worktree holds uncommitted or untracked files, or on a second `--force`,
+which overrides a lock. `find … -delete` and `find … -exec rm -r` are judged per start path as
+`rm -rf` is, and `shred` and `truncate -s 0` per file, where a log or temp file passes. Each asks
+without looking after a `cd`, a `git -C`/`--git-dir`/`--work-tree`, or a `$` in its target. Not
+read: a `git fetch` earlier in the same command that moves the reset target.
 
 A **live `.env`** is judged by state too. `cp .env.example .env` in a clone with no
 `.env` is the setup step and passes; the same command over an existing `.env`
@@ -86,14 +101,17 @@ are listed in rules.md.
 Full rule list, the reading algorithm, and the guard's stated limits:
 [`skills/destructive-commands/references/rules.md`](skills/destructive-commands/references/rules.md).
 
-## Hook bypass and published review text
+## Hook bypass (a note) and published review text (an ask)
 
-Two asks that are not about lost data. Both are a prompt, never a block, and both go silent
-under `CLAUDE_DESTRUCTIVE_GUARD=deny-only` with the rest of the ask tier. **Under `claude -p`,
-a headless agent or `dontAsk`, an ask is a deny**: the command does not run (see
-[Running headless](#running-headless--in-ci)).
+Two signals that are not about lost data, and both go silent under
+`CLAUDE_DESTRUCTIVE_GUARD=deny-only`. Published review text speaks for the user on a shared
+repository, so it asks; **under `claude -p`, a headless agent or `dontAsk`, that ask is a deny**
+(see [Running headless](#running-headless--in-ci)). A hook or signing bypass loses nothing git
+cannot restore, so since 0.11.0 the command runs and the user sees a `systemMessage` note
+(`--check` prints it as a `NOTE` line); before that it asked. A command doing both asks and
+carries the note.
 
-- **A git command that skips the repository's hooks or signing.** `--no-verify` on `git commit`,
+- **A git command that skips the repository's hooks or signing** (a note). `--no-verify` on `git commit`,
   `push`, `merge`, `rebase`, `am`, `cherry-pick` or `pull`; `-n` on `git commit` or `git am`,
   the two subcommands whose own docs make `-n` mean `--no-verify` (on `push` it is `--dry-run`, on
   `merge`, `rebase` and `pull` `--no-stat`, on `cherry-pick` and `revert` `--no-commit`, so those
@@ -107,7 +125,7 @@ a headless agent or `dontAsk`, an ask is a deny**: the command does not run (see
   `xargs`, `stdbuf` and `flock` wrappers, `$'…'` quoting, and a `$( )` or backtick substitution,
   quoted or not. Missed: a bypass set by an earlier `export HUSKY=0`, a git alias, `GIT_CONFIG_*`
   variables, `flock -c '…'`, or a script that commits.
-- **Review or comment text published under your name.** `gh pr review` with `--approve`,
+- **Review or comment text published under your name** (an ask). `gh pr review` with `--approve`,
   `--comment`, `--request-changes`, `--body` or `--body-file` (or `-a -c -r -b -F`);
   `gh pr comment` and `gh issue comment` (not `--web`); `gh api` with POST, PATCH or PUT to a
   pull request's `reviews` or `comments`, an issue's `comments`, a review comment's `replies`, a
@@ -120,18 +138,21 @@ a headless agent or `dontAsk`, an ask is a deny**: the command does not run (see
   merge-checks hook already asks about. Missed: a mutation read from a file (`-F query=@q.graphql`),
   `--input` naming a GraphQL body, and a script or `curl` posting to the API.
 
-Standing: **gate** for both, with a human in it: `destructive-guard.test.sh` holds every
-spelling above, the silent neighbours and the payload path (sections `== hook and signing
-bypass` and `== publishing review text`).
+Standing: **gate** for both, the ask with a human in it: `destructive-guard.test.sh` holds every
+spelling above to a note or an ask, the silent neighbours to no note, and the payload path
+(sections `== hook and signing bypass` and `== publishing review text`).
 
-## The second hook: an ask before the agent edits its own guardrails
+## The second hook: an ask before the agent edits its own guardrails, a note on the rest
 
 `hooks/config-guard.sh` is a separate `PreToolUse` hook on file writes; on a Bash
-command it reads only the files the command writes. It returns **`ask`** — never a
-deny — when a `Write`/`Edit` (or an MCP `create_new_file`) targets an **existing** file that decides what the
-agent may do: `.claude/settings.json` and its variants, any `hooks.json`, any hook
-script under a `hooks/` dir, `plugin.json` / `marketplace.json`, and the lint,
-type-check and test configs a build fails on (`.eslintrc*`, `eslint.config.*`,
+command it reads only the files the command writes. It never denies. When a
+`Write`/`Edit` (or an MCP `create_new_file`) targets an **existing** file, it returns
+**`ask`** only for the agent's own permission and guard surface: `.claude/settings.json` and
+its variants, any `hooks.json`, a hook script under the `hooks/` dir that holds a `hooks.json`
+(a React app's `src/hooks/` is ordinary source), and this plugin's
+[strictness file](#making-one-project-stricter). For the rest of the list it adds a
+**note** the user sees (a `systemMessage`) and lets the write run: `plugin.json` /
+`marketplace.json`, the lint, type-check and test configs a build fails on (`.eslintrc*`, `eslint.config.*`,
 `biome.json`, `.rubocop.yml`, `ruff.toml`, `.flake8`, `setup.cfg`, `pytest.ini`,
 `pyproject.toml`, `phpstan.neon[.dist]`, `psalm.xml[.dist]`, `.php-cs-fixer*.php`,
 `.golangci.y[a]ml`, `clippy.toml`, `tsconfig.json`, `mypy.ini`, `.stylelintrc*`,
@@ -139,18 +160,18 @@ type-check and test configs a build fails on (`.eslintrc*`, `eslint.config.*`,
 `.coveragerc`, `.nycrc*`, `codecov.yml`), CI config (`.github/workflows/*.y[a]ml`,
 `.gitlab-ci.yml`), git hooks (`.git/hooks/*`, `.husky/*`, `.pre-commit-config.yaml`,
 `lefthook.yml`), analyzer baselines (`phpstan-baseline.neon[.dist]`,
-`phpstan-baseline.php`, `psalm-baseline.xml`, `eslint-suppressions.json`) and this plugin's own
-[strictness file](#making-one-project-stricter), `.claude/command-guard-strict`.
+`phpstan-baseline.php`, `psalm-baseline.xml`, `eslint-suppressions.json`). A Bash command with
+several targets is judged by its first guard-surface target, else its first listed one.
 
-An `Edit` of `pyproject.toml` or `setup.cfg` asks only when it touches a lint, type-check,
+An `Edit` of `pyproject.toml` or `setup.cfg` draws the note only when it touches a lint, type-check,
 coverage or test section (`[tool.ruff…]`, `[tool.mypy]`, `[[tool.mypy.overrides]]`,
 `[tool.pytest…]`, `[flake8]`, `[tool:pytest]`, `[mypy-…]`, `[coverage:…]`, and pylint, pyright,
 black, isort, bandit, tox and the pydoc/pycodestyle sections), adds or renames such a header, or
 cannot be placed: an `old_string` missing from the file, found twice, or above every header. A
-version or dependency edit in `[project]` passes. A `Write` or a Bash write to either file still
-asks, since neither says which section it changes.
+version or dependency edit in `[project]` passes silently. A `Write` or a Bash write to either
+file always draws it, since neither says which section it changes.
 
-It asks on a Bash command that writes baseline entries too: `--generate-baseline` (and
+It notes a Bash command that writes baseline entries too: `--generate-baseline` (and
 phpstan's `-b` after a `phpstan` word), psalm's `--set-baseline`, eslint's `--suppress-all`
 and `--suppress-rule`, read outside quotes, comments and heredoc bodies no shell reads. Shrink-only runs
 pass: psalm's `--update-baseline` and eslint's `--prune-suppressions` only drop fixed
@@ -159,15 +180,18 @@ in a regenerated baseline that turns the run green.
 
 Why: given a gate it cannot satisfy, the cheapest path out is to edit the gate — turn
 off the rule, add an ignore, delete the hook — and in a diff summary that reads
-"updated config". `ask` and not `deny`, because editing these is often exactly the
-task; the point is that it becomes a decision someone made.
+"updated config". Why the split (0.11.0): an edit to settings, hooks or the strictness file
+changes what the agent may do or which guards run, which is overstepping the user decides on
+before it happens. A lint, test or CI config edit is often exactly the task and git restores
+it, so a prompt there stalled unattended runs; the note keeps a check that went green by being
+edited in view instead.
 
-What it does not do, stated because an ask reads stronger than it is: it reads the
+What it does not do, stated because an ask or a note reads stronger than it is: it reads the
 **path, not the diff** (for a `pyproject.toml` or `setup.cfg` Edit, the path and the section), so
 adding a rule and deleting one look identical to it and the prompt says so. A file that does not exist yet is allowed through — creating a config
 is not relaxing one. An MCP `apply_patch` names no single path and passes silently.
 A Bash write onto one of these files (a redirect, `tee`, `sed -i`)
-is asked about too — not a python or php write, a `cp`/`mv` destination or a path held
+is read too — not a python or php write, a `cp`/`mv` destination or a path held
 in a variable — and a plain `rm` of a config other than the strictness file passes both
 hooks: the command guard judges only `rm -r` and `.env`. And it self-exempts
 inside a marketplace repository — one with `.claude-plugin/marketplace.json` at the git
@@ -233,7 +257,7 @@ string cannot reach the hook's environment, so
 | `CLAUDE_DESTRUCTIVE_GUARD=deny-only` | the hard stops only; the ask tier goes silent |
 | `CLAUDE_DESTRUCTIVE_GUARD=ask` | every deny becomes a prompt instead of a block |
 | `CLAUDE_DESTRUCTIVE_GUARD=off` | guard disabled |
-| `CC_CONFIG_GUARD=off` | the config-file-write ask only; leaves the command guard on |
+| `CC_CONFIG_GUARD=off` | the config-file-write ask and note only; leaves the command guard on |
 
 `CLAUDE_DESTRUCTIVE_GUARD=deny-only` and `=off` silence **config-guard** too, since
 both mean "no ask tier". Until 0.6.3 they did not: config-guard read only its own
@@ -247,10 +271,11 @@ ask running on every `tsconfig.json`, `pyproject.toml` or `hooks.json` write.
 headless agent, in a subagent, and in any session started with `dontAsk`, there is no
 interactive prompt: the host resolves the permission request by refusing it. The
 command does not run and the turn continues with a refusal, so every row of the `ask`
-tier above — `git reset --hard`, `rm -rf ./dir`, `DELETE FROM`, `kubectl delete pod`,
-`terraform apply -auto-approve`, `curl … | sh`, `git commit --no-verify`, `gh pr review
---approve`, an `ask` line in `.claude/command-guard-strict` — behaves as a hard block there, and
-so does config-guard's ask on an existing `tsconfig.json` or `hooks.json`.
+tier above — `git reset --hard` over uncommitted work, `rm -rf` of untracked files, a `DELETE`
+with no `WHERE`, `kubectl delete pod`, `terraform apply -auto-approve`, `curl … | sh`,
+`gh pr review --approve`, an `ask` line in `.claude/command-guard-strict` — behaves as a hard
+block there, and so does config-guard's ask on an existing `.claude/settings.json` or
+`hooks.json`. The notes (a hook bypass, a lint or CI config edit) never block.
 
 That makes `deny-only` the **automation profile**, not merely the quiet one: it keeps
 every irreversible-loss block and hands the scoped-and-commonly-intended tier back to
@@ -278,7 +303,7 @@ the host takes the strictest verdict: **`deny` beats `ask` beats `allow`.** A `d
 from any hook ends the call, whatever this one returned.
 
 So fixing a command for one guard can land it on a second. The worked case:
-`git reset --hard HEAD~3` is this plugin's `ask` tier; rewrite it as
+`git reset --hard HEAD~3` over uncommitted work is this plugin's `ask` tier; rewrite it as
 `git reset --hard HEAD~3 && git commit -m "…"` with an AI attribution trailer in the
 message and `git-workflow`'s `no-ai-trailer` hook **denies** the whole call — one
 payload, two verdicts, and the deny is the one you get. The reason text you are shown
@@ -369,7 +394,7 @@ and the protection: `destructive-guard.test.sh` (`== project strictness file`) a
 or directly, which is also how the test harness drives it:
 
 ```bash
-bash hooks/destructive-guard.sh --check 'git reset --hard'   # exit 1 = ask
+bash hooks/destructive-guard.sh --check 'git reset --hard'   # exit 1 = ask (a dirty tree), 0 = allow (a clean one)
 ```
 
 **That direct form does not work from inside an agent session for a deny-tier
@@ -422,13 +447,15 @@ Standing markers per the marketplace convention (see
 |---|---|---|
 | deny tier on `Bash` | **gate** — blocks the tool call | the hook returns `permissionDecision: deny`; the command does not run |
 | ask tier on `Bash` | **gate**, with a human in it | a permission prompt; the user decides |
-| hook or signing bypass, published review text | **gate**, with a human in it | the same prompt; tested in `destructive-guard.test.sh`; a deny under `-p` |
+| published review text | **gate**, with a human in it | the same prompt; tested in `destructive-guard.test.sh`; a deny under `-p` |
+| hook or signing bypass | **gate** for the note | a `systemMessage` the user sees; the command runs; tested in `destructive-guard.test.sh` |
 | `.claude/command-guard-strict` | **gate** | raises a listed command to ask or deny; a loosening line is skipped with a note; tested |
 | `/command-guard:check --settings` | **gate** for its rules, **recorded** for its use | prints one line per risky setting when you run it; nothing runs it for you |
 | agent writes to the allow-file | **gate** | denied on `Write`/`Edit`; a Bash command naming it passes only when every segment is a pure read (`cat`, `grep`, `git log`, …) |
-| agent writes to a settings / hooks / lint config or analyzer baseline file, or runs a baseline regenerate | **gate**, with a human in it — `config-guard.sh` | a permission prompt on an existing listed file or a listed flag; it reads the path or flag, so whether the change *weakens* anything is **agent-graded** |
+| agent writes to a settings or hooks file, a plugin hook script or the strictness file | **gate**, with a human in it — `config-guard.sh` | a permission prompt on an existing file; it reads the path, so whether the change *weakens* anything is **agent-graded** |
+| agent writes to a lint, test or CI config, git hook, manifest or analyzer baseline, or runs a baseline regenerate | **gate** for the note — `config-guard.sh` | a `systemMessage` the user sees; the write runs; whether it weakens a check is the user's read |
 | the classification rules themselves | **gate**, tested | the assertions in `scripts/__tests__/destructive-guard.test.sh`, run in CI for every plugin harness — recount: `bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh \| tail -1` |
-| `rm -rf` recoverability | **gate**, tested | asserted against a throwaway git repo fixture, not a mock; fails closed to `ask` on any git error |
+| recoverability of `rm -rf`, the git discards, `find -delete`, `shred` | **gate**, tested | asserted against throwaway git repo fixtures (clean, dirty, untracked, ignored), not a mock; fails closed to `ask` on any git error |
 | "do not rephrase a denied command" | **recorded** | it is instruction text in the deny reason and in the skill; nothing detects a rephrase attempt |
 | coverage of destructive shapes | **unenforceable** | the rule table matches known shapes; a command inside a script, a Makefile target, an npm script, or application code is invisible to it |
 

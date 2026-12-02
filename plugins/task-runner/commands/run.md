@@ -213,7 +213,7 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    `bash "${CLAUDE_PLUGIN_ROOT}/scripts/run-cost.sh"` prints: what the run itself cost. When cards touched UI, the report also carries one Screens table (screen · width · before · after · not observed) per `skills/task-execution/references/ui-walk.md`, whose walk is also the `--evidence` for that no-runner record.
    The rename, not a delete: the stop after the report is where candor's clause 4 reads
    the records (reviewer, control, range, disclosure), and it retires `closed-run.json`
-   when they hold. The review observer and the skip-consent ask still treat it as the run,
+   when they hold. The review observer and the skip-consent note still treat it as the run,
    so a review that block asks for is recorded; every other hook reads only
    `active-run.json`, so the run reads as ended at once. Without candor nothing retires
    the closed file, and the next registration deletes it.

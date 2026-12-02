@@ -1,5 +1,5 @@
 #!/bin/bash
-# package-command-guard.sh — PreToolUse on Bash. Denies `npx|bunx|npm exec astryx` when no package.json up the tree declares @astryxdesign/cli, and `pnpm dlx|yarn dlx astryx` or `astryx@<ver>` always (registry fetches). Asks before an npm/pnpm/yarn/bun install naming primereact bare, @latest or @11, @primereact/ui, or @primeuix/themes bare, @latest or @3, while the nearest lockfile resolves primereact 10.x.
+# package-command-guard.sh — PreToolUse on Bash. Denies `npx|bunx|npm exec astryx` when no package.json up the tree declares @astryxdesign/cli, and `pnpm dlx|yarn dlx astryx` or `astryx@<ver>` always (registry fetches). Notes to the user and the model (never a decision) when an npm/pnpm/yarn/bun install names primereact bare, @latest or @11, @primereact/ui, or @primeuix/themes bare, @latest or @3, while the nearest lockfile resolves primereact 10.x.
 # Misses: hand edits to package.json, npm update, ncu, Renovate, bun.lockb, `npx -p`, a cd it cannot follow, and a CLI declared but not yet installed. Fails open: no jq, no verdict; always exits 0.
 # Why, limits, history: rationale/derivations/plugin-ui-libraries.md § plugins/ui-libraries/hooks/package-command-guard.sh
 
@@ -97,8 +97,9 @@ EOF
   if [ -n "$deny" ]; then
     jq -cn --arg r "$deny" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: ($r + " (ui-libraries astryx-best-practices).")}}'
   elif [ -n "$ask" ]; then
-    jq -cn --arg p "$ask" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "ask",
-      permissionDecisionReason: ("The lockfile resolves primereact 10.x, and " + $p + " installs the v11 line: a rewrite under the keyed PrimeUI licence. Pin primereact@^10 (or primereact@v10-stable) unless the user asked to migrate (ui-libraries primereact-best-practices, section 9).")}}'
+    # A note since 0.7.0: an install changes local files that git and the lockfile restore; it publishes nothing.
+    jq -cn --arg p "$ask" '("ui-libraries: noted, not asked — the lockfile resolves primereact 10.x, and " + $p + " installs the v11 line: a rewrite under the keyed PrimeUI licence. Pin primereact@^10 (or primereact@v10-stable) unless the user asked to migrate; git checkout of the lockfile and package.json undoes it (ui-libraries primereact-best-practices, section 9).") as $r
+      | {systemMessage: $r, hookSpecificOutput: {hookEventName: "PreToolUse", additionalContext: $r}}'
   fi
 } 2>/dev/null
 exit 0

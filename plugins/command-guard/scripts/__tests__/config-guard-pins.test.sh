@@ -11,17 +11,17 @@ verdict() { # label status
   else fail=$((fail+1)); printf 'FAIL  %s\n' "$1"; fi
 }
 
-printf '{}\n' > "$T/tsconfig.json"
-writes() { # count -> a command writing count-1 plain files, then tsconfig.json
+mkdir -p "$T/.claude"; printf '{}\n' > "$T/.claude/settings.json"
+writes() { # count -> a command writing count-1 plain files, then .claude/settings.json (an ask since 0.11.0; tsconfig is a note)
   local i cmd=""
   for ((i = 1; i < $1; i++)); do printf 'x\n' > "$T/n$i.txt"; cmd="${cmd}echo x > n$i.txt; "; done
-  printf '%secho {} > tsconfig.json' "$cmd"
+  printf '%secho {} > .claude/settings.json' "$cmd"
 }
 bashfire() { # command
   jq -cn --arg c "$1" --arg d "$T" '{session_id:"cg", cwd:$d, tool_name:"Bash", tool_input:{command:$c}}' | bash "$HOOK" 2>/dev/null
 }
 out=$(bashfire "$(writes 8)")
-case "$out" in *'"permissionDecision":"ask"'*'(`tsconfig.json`)'*) true ;; *) false ;; esac
+case "$out" in *'"permissionDecision":"ask"'*'(`settings.json`)'*) true ;; *) false ;; esac
 verdict "target cap: the 8th file one Bash call writes is asked about" $?
 out=$(bashfire "$(writes 9)")
 [ -z "$out" ]; verdict "target cap: the 9th file one Bash call writes is not read" $?

@@ -57,11 +57,12 @@ command runs:
   `yarn dlx astryx` or `astryx@<version>` always: each fetches the unrelated npm package named
   `astryx`. The reason names `npx @astryxdesign/cli …` as the fix. A CLI declared but not yet
   installed (a fresh clone) still fetches, and the hook does not see it.
-- **PrimeReact — asks.** An npm, pnpm, yarn or bun install naming `primereact` bare, `@latest` or
+- **PrimeReact — notes.** An npm, pnpm, yarn or bun install naming `primereact` bare, `@latest` or
   `@11`, `@primereact/ui`, or `@primeuix/themes` bare, `@latest` or `@3`, while the nearest
   lockfile resolves `primereact` 10.x: that install moves the project onto v11 and its keyed
-  licence. Hand edits to `package.json`, `npm update`, ncu and Renovate never pass through it,
-  and `bun.lockb` is not read.
+  licence. You and the model get a note and the install runs (an ask before 0.7.0): git restores
+  the lockfile and `package.json`. Hand edits to `package.json`, `npm update`, ncu and Renovate
+  never pass through it, and `bun.lockb` is not read.
 
 Standing: **gate** for its patterns (`scripts/__tests__/package-command-guard.test.sh`, run in
 CI); the verdicts reach only sessions with this plugin installed.

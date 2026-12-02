@@ -4,6 +4,10 @@ All notable changes to the stack-scan plugin. Earlier releases (0.1.0–0.6.3) w
 recorded; plugin-scout, which was merged into this plugin, kept its own changelog (up to
 0.15.10) — it is in git history under its old directory, last present at commit `db97e51`.
 
+## 0.21.2 — 2026-12-02
+
+- **Plugin catalog regenerated** for the new command-guard and database descriptions (both now say which commands ask and which are only noted). No behaviour change.
+
 ## 0.21.1 — 2026-11-23
 
 - **The scout catalog's plugin-updater row names `--prune`.** Regenerated from plugin-updater 0.4.0's description; nothing else in the scout changed.

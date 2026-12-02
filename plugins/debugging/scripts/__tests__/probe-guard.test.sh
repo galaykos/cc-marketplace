@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Harness for hooks/probe-guard.sh against real PreToolUse Bash payloads in a scratch repository.
-# Load-bearing: a staged added `[DEBUG-` line asks, also on --amend and on -a; the neighbours stay silent (unstaged, removed lines,
+# Load-bearing: a staged added `[DEBUG-` line is noted (a systemMessage, no decision), also on --amend and on -a; the neighbours stay silent (unstaged, removed lines,
 # git status and git log, a commit message naming the marker, a quoted -a, echo, the off switch, no repository, a bad payload).
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -21,8 +21,8 @@ hook() { # <command> [cwd]
       tool_name:"Bash", tool_input:{command:$c, description:"check the tree, then commit"}, tool_use_id:"toolu_01"}' | bash "$H"
 }
 decision() { printf '%s' "$1" | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null; }
-reason()   { printf '%s' "$1" | jq -r '.hookSpecificOutput.permissionDecisionReason // empty' 2>/dev/null; }
-asks()   { [ "$(decision "$2")" = ask ] && ok "$1" || bad "$1 (got: $2)"; }
+reason()   { printf '%s' "$1" | jq -r '.systemMessage // empty' 2>/dev/null; }
+notes()  { [ -z "$(decision "$2")" ] && [ -n "$(reason "$2")" ] && ok "$1" || bad "$1 (got: $2)"; }
 silent() { [ -z "$2" ] && ok "$1" || bad "$1 (got: $2)"; }
 reset() { g reset -q --hard; g clean -qfd; }
 
@@ -32,18 +32,18 @@ printf 'print("[DEBUG-7c1e] old probe")\nkeep = 1\n' > "$R/old.py"
 printf '# Notes\n' > "$R/notes.md"
 g add -A; g commit -qm init
 
-printf '== asks\n'
+printf '== notes\n'
 printf 'def total(xs):\n    s = 0\n    print("[DEBUG-a4f2] xs=", xs)\n    for x in xs:\n        s += x\n    return s\n' > "$R/app.py"
 g add app.py
 out=$(hook 'git commit -m "fix total"')
-asks "a staged added [DEBUG- line asks on git commit" "$out"
+notes "a staged added [DEBUG- line is noted on git commit" "$out"
 r=$(reason "$out")
-case "$r" in *"app.py:3"*) ok "the ask names the file and line" ;; *) bad "file:line (got: $r)" ;; esac
-case "$r" in *"CC_PROBE_GUARD=off"*) ok "the ask names the off switch" ;; *) bad "off switch (got: $r)" ;; esac
-asks "git commit --amend with a staged marker asks" "$(hook 'git commit --amend --no-edit')"
-asks "a wrapped commit asks (cd, env assignment, &&)" "$(hook "cd $R && GIT_AUTHOR_NAME=x git commit -qm wip")"
-asks "a commit on a later line of the command asks" "$(hook "$(printf 'npm test\ngit commit -m wip')")"
-asks "git -C <dir> -c k=v commit asks" "$(hook "git -C $R -c commit.gpgsign=false commit -m wip")"
+case "$r" in *"app.py:3"*) ok "the note names the file and line" ;; *) bad "file:line (got: $r)" ;; esac
+case "$r" in *"CC_PROBE_GUARD=off"*) ok "the note names the off switch" ;; *) bad "off switch (got: $r)" ;; esac
+notes "git commit --amend with a staged marker is noted" "$(hook 'git commit --amend --no-edit')"
+notes "a wrapped commit is noted (cd, env assignment, &&)" "$(hook "cd $R && GIT_AUTHOR_NAME=x git commit -qm wip")"
+notes "a commit on a later line of the command is noted" "$(hook "$(printf 'npm test\ngit commit -m wip')")"
+notes "git -C <dir> -c k=v commit is noted" "$(hook "git -C $R -c commit.gpgsign=false commit -m wip")"
 mkdir -p "$R/src"; out=$(cd "$R/src" && hook 'git commit -m wip' "$R/src")
 case "$(reason "$out")" in *"app.py:3"*) ok "from a subdirectory the whole index is read, paths from the root" ;; *) bad "subdir (got: $out)" ;; esac
 
@@ -56,8 +56,8 @@ printf 'def total(xs):\n    print("[DEBUG-a4f2] unstaged")\n    return sum(xs)\n
 printf 'x = 1\n' > "$R/other.py"; g add other.py
 silent "an unstaged marker is silent" "$(hook 'git commit -m "add other"')"
 silent "a quoted -a in the message is not -a" "$(hook 'git commit -m "rename -a flag"')"
-asks "git commit -am stages the tracked marker, so it asks" "$(hook 'git commit -am wip')"
-asks "git commit --all asks too" "$(hook 'git commit --all -m wip')"
+notes "git commit -am stages the tracked marker, so it is noted" "$(hook 'git commit -am wip')"
+notes "git commit --all is noted too" "$(hook 'git commit --all -m wip')"
 silent "-ma is -m with the value a, not -a" "$(hook 'git commit -ma')"
 silent "-uall is -u with the value all, not -a" "$(hook 'git commit -uall -m x')"
 silent "-S0xa1b2 is -S with a key id, not -a" "$(hook 'git commit -S0xa1b2 -m x')"
@@ -82,7 +82,7 @@ silent "outside a repository it is silent" "$(hook 'git commit -m wip' "$T/plain
 out=$(printf 'not json' | bash "$H"); rc=$?
 [ -z "$out" ] && [ "$rc" = 0 ] && ok "a malformed payload fails open" || bad "malformed (rc=$rc out=$out)"
 N="$T/new"; mkdir -p "$N"; git -C "$N" init -q -b main; printf 'p("[DEBUG-c0de]")\n' > "$N/a.js"; git -C "$N" add a.js
-asks "a first commit (no HEAD) with a staged marker asks, -a included" "$(hook 'git commit -am first' "$N")"
+notes "a first commit (no HEAD) with a staged marker is noted, -a included" "$(hook 'git commit -am first' "$N")"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

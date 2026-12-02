@@ -3,6 +3,10 @@
 All notable changes to the `database` plugin. Entries start at 0.8.3; earlier
 releases were not recorded here and are not reconstructed.
 
+## 0.13.0 — 2026-12-02
+
+- **The destructive-SQL guard notes instead of asking.** `hooks/guard.sh` now shows the user a `systemMessage` and gives the model the same text as `additionalContext`; the write goes ahead. Writing a migration or a `.sql` file runs no SQL, and command-guard still judges the statement when a client runs it. The ask stalled unattended runs and was auto-denied under `-p`. What is noted, and what stays silent, is unchanged. Standing: gate — `guard.test.sh` now asserts a note and no permission decision on all 181 cases.
+
 ## 0.12.3 — 2026-11-23
 
 - **database-engineer reaches the rubric skills without a dispatcher.** When no dispatch injects a skill's Read path, the worker now Reads this plugin's skills at `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and another plugin's from its `installPath` in `claude plugin list --json`, falling back to the plugin cache. Only skills matching the detected stack are read, and one it cannot find or is denied is named in its return as not applied. Before, a direct dispatch with no skill-router evidence ran without its rubric and said nothing. A literal `CLAUDE_PLUGIN_ROOT` inside a skill it Reads is read as that skill's plugin root, so scripts a skill names resolve. Standing: recorded; `pc_agent_skill_reach` checks the body names each skill, not that the agent reads it.

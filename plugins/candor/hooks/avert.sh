@@ -1,6 +1,6 @@
 #!/bin/bash
-# PreToolUse on Agent, Task, Write, Edit, MultiEdit, Bash: asks the user, once per term per session, before a call whose text declares a substitute or precaution, or names a legal, generic, look-alike or inspired-by term beside a cut cue (skip, avoid, drop, instead, omit…) in one clause, and no human turn contains it.
-# Skips a topic term with no cut cue in its clause or in a write to an auto-memory note (.claude/projects/*/memory/), a Bash git commit message or gh pr create|edit body. Misses a hedge outside its vocabulary or with its cue in another clause, an avert that never names its reason, a hedge a subagent's dispatch already wrote; asks when the transcript is missing, and an ask is a deny in -p. No jq or a bad payload: silent. CC_AVERT=off disables, =notify notifies instead; unset, /config cc_avert.
+# PreToolUse on Agent, Task, Write, Edit, MultiEdit, Bash: notes to the user and the model (a systemMessage; CC_AVERT=on asks instead), once per term per session, a call whose text declares a substitute or precaution, or names a legal, generic, look-alike or inspired-by term beside a cut cue (skip, avoid, drop, instead, omit…) in one clause, and no human turn contains it.
+# Skips a topic term with no cut cue in its clause or in a write to an auto-memory note (.claude/projects/*/memory/), a Bash git commit message or gh pr create|edit body. Misses a hedge outside its vocabulary or with its cue in another clause, an avert that never names its reason, a hedge a subagent's dispatch already wrote; notes when the transcript is missing; under CC_AVERT=on an ask is a deny in -p. No jq or a bad payload: silent. CC_AVERT=on asks, =off disables; unset, /config cc_avert (default notify).
 # Why, limits, history: rationale/derivations/plugin-candor.md § plugins/candor/hooks/avert.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -70,7 +70,8 @@ unbody() {
 
 {
   command -v jq >/dev/null 2>&1 || exit 0
-  [ "$(cc_option CC_AVERT on)" = "off" ] && exit 0
+  mode=$(cc_option CC_AVERT notify)
+  [ "$mode" = "off" ] && exit 0
 
   input=$(cat)
   tool=$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null) || exit 0
@@ -114,11 +115,13 @@ unbody() {
   find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'cc-avert-*' -type d -mmin +"$MARKER_TTL_MIN" -exec rmdir {} + 2>/dev/null
   mkdir "${TMPDIR:-/tmp}/cc-avert-$key" 2>/dev/null || exit 0
 
-  reason="candor: this $what adds a hedge the user never raised (\"$term\") — doing less than what they named is their call, not yours. Ask them first, or proceed only if they already decided it; the next call with this term is not asked again. CC_AVERT=off disables this guard for the session; CC_AVERT=notify downgrades it to a notification."
-  if [ "$(cc_option CC_AVERT on)" = "notify" ]; then
-    jq -cn --arg r "$reason" '{systemMessage:$r,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$r}}' 2>/dev/null
-  else
+  reason="candor: this $what adds a hedge the user never raised (\"$term\") — doing less than what they named is their call, not yours. Ask them first, or proceed only if they already decided it; the next call with this term is not asked again. CC_AVERT=notify turns this prompt into a note; CC_AVERT=off disables this guard."
+  # 0.17.0: a note by default, since local text loses nothing and an unanswered ask stalls an unattended run; CC_AVERT=on asks.
+  if [ "$mode" = "on" ]; then
     jq -cn --arg r "$reason" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"ask",permissionDecisionReason:$r}}' 2>/dev/null
+  else
+    reason="candor: noted, not asked — this $what adds a hedge the user never raised (\"$term\"). Doing less than what they named is their call: tell them, or go on only if they already decided it. This term is not flagged again this session. CC_AVERT=on asks instead; CC_AVERT=off disables this guard."
+    jq -cn --arg r "$reason" '{systemMessage:$r,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$r}}' 2>/dev/null
   fi
 } 2>/dev/null
 exit 0

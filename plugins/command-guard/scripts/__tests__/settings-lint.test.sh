@@ -106,8 +106,14 @@ for u in cat sed awk tr head printf; do p=$(command -v "$u" 2>/dev/null) && ln -
 err=$(HOME="$H" PATH="$NOJQ" "$BASH_BIN" "$LINT" --project "$P" 2>&1 >/dev/null); rc=$?
 { [ "$rc" = 3 ] && case "$err" in *'jq not found'*) true ;; *) false ;; esac; } && ok "no jq: says so and exits 3" || bad "no jq: says so and exits 3" "rc=$rc err=$err"
 
-# The samples are the commands an allow rule must not cover; each has to stay a command destructive-guard.sh asks on.
+# The samples are the commands an allow rule must not cover; each has to stay a command destructive-guard.sh asks on. Since 0.11.0 the
+# git ones ask only when work would be lost, so they run in a repo with an uncommitted edit, an untracked file and an unmerged branch.
 G="$T/g"; mkdir -p "$G"
+( cd "$G" && printf 'x\n' > a.txt && git init -q . && git -c user.email=t@t -c user.name=t add -A \
+  && git -c user.email=t@t -c user.name=t commit -qm init && b=$(git symbolic-ref --short HEAD) && git checkout -qb old \
+  && printf 'o\n' > o.txt && git add -A && git -c user.email=t@t -c user.name=t commit -qm old && git checkout -q "$b" \
+  && printf 'edit\n' >> a.txt && printf 'u\n' > u.txt ) >/dev/null 2>&1
+[ -d "$G/.git" ] || bad "samples fixture" "could not create a git repo in $G"
 while IFS= read -r s; do
   [ -n "$s" ] || continue
   ( cd "$G" && CLAUDE_PROJECT_DIR="$G" HOME="$H" "$BASH_BIN" "$GUARD" --check "$s" >/dev/null 2>&1 ); rc=$?
