@@ -287,8 +287,9 @@ def page_html(src, text, shell, slug):
 
 
 def entry_page(shell, title, js, css):
-    """The shell holding an empty #root with js as one inline script after it, and css, when there is any, as one style before </head>; a </script in js or </style in css is written <\\/script or <\\/style, and a <!-- in js \\x3C!--: <!-- and then <script keep the script open past its </script>, and the page renders blank."""
-    js = re.sub(r"</(script)", r"<\\/\1", js, flags=re.I).replace("<!--", "\\x3C!--")
+    """The shell holding an empty #root with js as one inline script after it, and css, when there is any, as one style before </head>; a </script in js or </style in css is written <\\/script or <\\/style, and a <!-- in js \\x3C!--, a backslash right before it dropped (\\<!-- in a regex or string is <!--): <!-- and then <script keep the script open past its </script>, and the page renders blank. Misses: String.raw of a <!-- reads \\x3C!--."""
+    js = re.sub(r"</(script)", r"<\\/\1", js, flags=re.I)
+    js = re.sub(r"(\\*)<!--", lambda m: m.group(1)[:len(m.group(1)) & ~1] + "\\x3C!--", js)
     doc = render_shell(shell, title, '<div id="root"></div>\n<script>\n' + js + '\n</script>')
     if css:
         css = re.sub(r"</(style)", r"<\\/\1", css, flags=re.I)

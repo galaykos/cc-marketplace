@@ -539,7 +539,7 @@ with open(outfile, "w") as fh:
         fh.write("//%d" % os.path.getsize(entry))
 if mode == "comment":
     with open(outfile, "w") as fh:
-        fh.write('(()=>{const a="<!-- x",b="<script>",c=`<!--`,d=/<!--/u;document.getElementById("root").textContent=[a,b,c,d.test("<!--")].join("|");})();')
+        fh.write('(()=>{const a="<!-- x",b="<script>",c=`<!--`,d=/<!--/u,e=/\\<!--/,f="\\<!--",g="\\\\<!--";document.getElementById("root").textContent=[a,b,c,d.test("<!--"),e.test("<!--"),f,g].join("|");})();')
 if mode == "css":
     with open(os.path.splitext(outfile)[0] + ".css", "w") as fh:
         fh.write("main{color:#123}")
@@ -972,9 +972,9 @@ try:
     ch.close_target(tid, sid)
 finally:
     ch.close()
-assert got == "<!-- x|<script>|<!--|true", got
+assert got == "<!-- x|<script>|<!--|true|true|<!--|\\<!--", got
 PY
-  echo "ok: a compiled bundle holding <!-- and <script in a string, a template literal and a /u regex runs, each as written"
+  echo "ok: a compiled bundle holding <!-- and <script in a string, a template literal, a /u regex and after a backslash runs, each as written"
 
   cat > "$tmp/stub-mermaid.js" <<'JS'
 window.mermaid = {
