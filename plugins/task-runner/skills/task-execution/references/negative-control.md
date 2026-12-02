@@ -18,8 +18,13 @@ After the card's verify passes and before the status flips, run:
 `nc-pass-<cardId>.json`, and the completion gate refuses a clean stop when done cards
 outnumber the records in `.cc-artifacts/task-runner/nc/` — so a control that RAN without them
 counts as a control that never ran, and the run blocks having done nothing wrong. A
-documented skip (`--skip "<reason>"`, same flags) writes `nc-skip-<cardId>.json` and counts
-the same. Pass the record dir as an ABSOLUTE path whenever the control runs against a copy
+documented skip (`--skip "<reason>"`, same flags, a non-empty reason) writes
+`nc-skip-<cardId>.json`, which counts the same, after filing the reduction
+`coverage-nc-<cardId>` in the `reductions/` beside the record dir; when that write fails it
+halts (exit 5) and writes neither. The closing report must name `nc-<cardId>` and why:
+candor's gate refuses a clean stop that does not, and a PreToolUse hook notes the skip as it
+is recorded. Never hand-write an `nc-skip` record: it counts as a control and files no
+reduction. Pass the record dir as an ABSOLUTE path whenever the control runs against a copy
 of the tree (`--root`, a track worktree): the gate reads the live repo's dir, not the copy's.
 
 It works entirely in an isolated temp copy — the live working tree is never mutated. It
@@ -59,7 +64,9 @@ NOT open a new loop. On the third failed cycle, halt the card as usual.
 
 ### Residual (named): the manual-skip justification is instruction-layer (Honest limitation law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository) "The four laws".)
 
-The why-non-automatable requirement above is enforced by instruction, not by a script —
+The why-non-automatable requirement above is enforced by instruction, not by a script.
+That a skip is named in the closing report is gated (the `nc-<cardId>` reduction); that its
+reason is true is not —
 nothing mechanically rejects a manual/visual skip whose justification is missing or hollow.
 A verify line self-classified "manual/visual" that in fact wraps a shell command, an
 exit-code assertion, or a greppable expectation can still dodge this control; verify-teeth

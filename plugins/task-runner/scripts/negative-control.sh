@@ -6,7 +6,9 @@
 # Usage:
 #   negative-control.sh --verify "<cmd>" --target <impl-file> [--root <dir>] [--mutate <sed-expr> | --auto]
 #                       [--record-dir <dir> --card <id>]   # write nc-pass-<id>.json on exit 0
-#   negative-control.sh --skip "<reason>" --record-dir <dir> --card <id>   # record a documented non-run
+#   negative-control.sh --skip "<reason>" --record-dir <dir> --card <id>   # record a documented non-run:
+#                       nc-skip-<id>.json, and the reduction coverage-nc-<id> in <dir>/../reductions,
+#                       which the closing report must name (candor's gate checks)
 #   negative-control.sh --classify-stdin      # (internal) classify a red blob on stdin
 #
 # Isolation: the copy ROOT (CWD by default, or --root <dir> to narrow the copied
@@ -24,7 +26,8 @@
 #   3  usage
 #   4  invalid-control - the red was POSITIVELY a build/collection/import error,
 #                        not a behavioral failure
-#   5  isolation / mutation / baseline failure (halt)
+#   5  isolation / mutation / baseline failure (halt); with --skip, the reduction could
+#      not be written, so no nc-skip record was either
 set -euo pipefail
 
 PROG=negative-control
@@ -74,7 +77,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-# --record-dir + --card: a pass writes nc-pass-<card>.json, authored by this tool; --skip writes nc-skip-<card>.json, its reason model-authored. Card ids are path-safe only.
+# --record-dir + --card: a pass writes nc-pass-<card>.json, authored by this tool; --skip writes nc-skip-<card>.json, its reason model-authored, and a reduction. Card ids are path-safe only.
 if [ -n "$CARD" ]; then
   case "$CARD" in *[!a-zA-Z0-9._-]*) usage "--card carries path characters: $CARD" ;; esac
 fi
@@ -86,8 +89,14 @@ record_write() { # $1 = pass|skip, $2 = json body
 }
 if [ "$HAVE_SKIP" = 1 ]; then
   [ -n "$RECORD_DIR" ] && [ -n "$CARD" ] || usage "--skip needs --record-dir and --card"
+  [ -n "$SKIP_REASON" ] || usage "--skip needs a non-empty reason"
+  # An nc-skip counts as a control, so the reduction comes first: candor makes the closing report name each one, and without it the skip went unreported.
+  bash "$(dirname "$0")/reduction-record.sh" --kind coverage --id "nc-$CARD" --reason "$SKIP_REASON" \
+    --record-dir "$(dirname "$RECORD_DIR")/reductions" >/dev/null \
+    || halt "could not record the skip of card $CARD as a reduction; no nc-skip record written"
   esc_reason=$(printf '%s' "$SKIP_REASON" | sed 's/\\/\\\\/g; s/"/\\"/g')
   record_write skip "{\"card\":\"$CARD\",\"skipped\":true,\"reason\":\"$esc_reason\"}"
+  log "NEGATIVE CONTROL SKIPPED for card $CARD; name nc-$CARD and why under Skipped: in the completion report"
   echo "skip-recorded"
   exit 0
 fi

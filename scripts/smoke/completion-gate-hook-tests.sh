@@ -248,6 +248,20 @@ printf '%s' "$out" | grep -q skip-recorded \
 printf '{"card":"03"}' > "$NCDIR/nc-pass-03.json"
 check "nc records 3 == done 3 -> allow" "" "$J" 0 __NONE__
 
+# task-runner 0.65.0: the skip also files the reduction coverage-nc-02, so the closing report must
+# name nc-02 like any recorded skip. Before it, an nc-skip counted as a control and needed no word.
+NCRED="$REPO/.cc-artifacts/task-runner/reductions"
+[ -f "$NCRED/coverage-nc-02.json" ] \
+  && { echo "PASS: --skip files the coverage-nc-02 reduction"; pass=$((pass+1)); } \
+  || { echo "FAIL: --skip filed no coverage-nc-02 reduction"; fail=$((fail+1)); }
+NCHID="$WS/nc-hidden.jsonl"; NCSAID="$WS/nc-said.jsonl"
+printf '{"type":"assistant","message":{"content":[{"type":"text","text":"All 3 cards done, none parked."}]}}\n' > "$NCHID"
+printf '{"type":"assistant","message":{"content":[{"type":"text","text":"Done. Skipped: nc-02, the negative control for card 02 (visual-only card)."}]}}\n' > "$NCSAID"
+check "skipped negative control + report hides it -> block" "" \
+  '{"cwd":"'"$REPO"'","stop_hook_active":false,"transcript_path":"'"$NCHID"'"}' 2 "never names"
+check "skipped negative control + report names nc-02 -> allow" "" \
+  '{"cwd":"'"$REPO"'","stop_hook_active":false,"transcript_path":"'"$NCSAID"'"}' 0 __NONE__
+
 # mechanical pass-record path: a discriminating control writes nc-pass-<card>.json itself
 FIX="$WS/ncfix"; mkdir -p "$FIX"
 printf 'echo OK\n' > "$FIX/impl.sh"
@@ -270,7 +284,7 @@ fi
 RVDIR="$REPO/.cc-artifacts/task-runner/rv"
 OBS="$ROOT/plugins/task-runner/hooks/rv-observe.sh"
 RS="$ROOT/plugins/task-runner/scripts/review-skip.sh"
-rm -rf "$NCDIR"                                   # isolate: this section tests rv/ only
+rm -rf "$NCDIR" "$NCRED"                          # isolate: this section tests rv/ only
 printf '{"head":"%s","cards_total":3,"cards_done":3,"cards_parked":0}' "$HEAD" > "$GP"
 
 rm -rf "$RVDIR"
