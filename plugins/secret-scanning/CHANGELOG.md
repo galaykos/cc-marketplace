@@ -3,6 +3,10 @@
 All notable changes to the `secret-scanning` plugin. Entries start at 0.5.0; earlier
 releases were not recorded here and are not reconstructed.
 
+## 0.19.2 — 2026-12-02
+
+- **A well-known local-dev default no longer denies.** The URL-credential row denied the standard local connection strings in `.env.example`, docker-compose files and docs, and the PostToolUse output scan flagged the same text. A password of `password`, `postgres`, `secret`, `docker`, `laravel` or `mariadb` at `localhost`, `127.0.0.1`, `0.0.0.0`, `[::1]` or `host.docker.internal` is now released as a placeholder. Any other host (`localhost.attacker.net` included), any other password, or a default word inside a longer password still denies. A default-password URL at a compose service name (`db`) still denies: the guard cannot tell it from a remote host. Standing: gate (`scan-hook.test.sh`, `output-scan.test.sh`, `pattern-parity.test.sh`; 7 allow cases fail without the change).
+
 ## 0.19.1 — 2026-11-21
 
 - **The skill's limits name the two later layers.** It said the guard "cannot see" an interpreter write or a `cp`/`mv` and left it there; it now says the same hook warns after such a run (since 0.15.0) and `commit-scan.sh` denies a commit or push that carries the secret (since 0.17.0), and what neither sees.

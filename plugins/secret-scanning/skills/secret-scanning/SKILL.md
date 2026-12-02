@@ -28,7 +28,9 @@ agree, so the file wins), and when that file is missing or malformed the guard d
 - **Credential in a URL** — a `postgres://`/`postgresql://`, `mysql://`, `mongodb://` (plus
   `+srv`), `redis://`/`rediss://`, `amqp://`/`amqps://` or `http://`/`https://` scheme whose authority carries inline userinfo with a
   password of 6+ characters. A `${VAR}` or `{{ … }}` password is the correct shape and
-  passes, as does a scheme outside that list.
+  passes, as does a scheme outside that list. So does a well-known local-dev default: the password `password`,
+  `postgres`, `secret`, `docker`, `laravel` or `mariadb` at `localhost`, `127.0.0.1`, `0.0.0.0`, `[::1]` or `host.docker.internal`
+  (any other host or password denies; `patterns.tsv` holds the list).
 - **Slack webhook URL** — `hooks.slack.com/services/T…/B…/` + 16+ chars.
 - **Assigned secret literal** — `api_key`/`secret`/`token`/`passwd`/`password` set
   to a 24+ char base64-ish value. Matched **case-insensitively**, and the key name
