@@ -249,6 +249,47 @@ jobs:
         with:
           ref: refs/pull/${{ github.event.number }}/merge'
 
+# --- 0.9.12: every YAML spelling of a privileged trigger gets the mapping form's verdict.
+HEADREF='jobs:
+  b:
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}'
+for trig in 'pull_request_target' 'workflow_run'; do
+  hook_case "scalar on: $trig with a head checkout is denied" deny ".github/workflows/ci.yml" "on: $trig
+$HEADREF"
+  hook_case "flow list on: [$trig] with a head checkout is denied" deny ".github/workflows/ci.yml" "on: [$trig]
+$HEADREF"
+  hook_case "flow list on: [push, $trig] with a head checkout is denied" deny ".github/workflows/ci.yml" "on: [push, $trig]
+$HEADREF"
+  hook_case "block list item - $trig with a head checkout is denied" deny ".github/workflows/ci.yml" "on:
+  - push
+  - $trig
+$HEADREF"
+  hook_case "flow mapping on: {$trig: {}} with a head checkout is denied" deny ".github/workflows/ci.yml" "on: {$trig: {}}
+$HEADREF"
+  hook_case "quoted key \"on\": '$trig' with a head checkout is denied" deny ".github/workflows/ci.yml" "\"on\": '$trig'
+$HEADREF"
+done
+hook_case "scalar on: pull_request with a head checkout is allowed" allow ".github/workflows/ci.yml" "on: pull_request
+$HEADREF"
+hook_case "flow list on: [push, pull_request] with a head checkout is allowed" allow ".github/workflows/ci.yml" "on: [push, pull_request]
+$HEADREF"
+hook_case "block list item - pull_request with a head checkout is allowed" allow ".github/workflows/ci.yml" "on:
+  - pull_request
+$HEADREF"
+hook_case "a step if: naming pull_request_target under on: pull_request is allowed" allow ".github/workflows/ci.yml" "on: pull_request
+$HEADREF
+        if: github.event_name == 'pull_request_target'"
+hook_case "scalar on: pull_request_target with a base.sha checkout is allowed" allow ".github/workflows/ci.yml" "on: pull_request_target
+jobs:
+  b:
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: \${{ github.event.pull_request.base.sha }}"
+
 # --- 0.9.10: an Edit is judged for rule 1 on the file as the edit leaves it. Its new_string
 #     alone never holds the trigger line, so until then this Edit was allowed.
 hook_edit_case() { # label want disk-yaml old new [old2 new2]

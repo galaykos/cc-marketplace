@@ -207,8 +207,10 @@ in_scope() {
 }
 
 # Status 0 when $text has a privileged trigger and a ref: naming PR code (head, merge commit, refs/pull/N/*).
+# The trigger as a mapping key, a list item, or a scalar/flow value of on: (`on: x`, `on: [a, x]`, `on: {x: {}}`).
+priv_trigger='^[[:space:]]*(-[[:space:]]*|,[[:space:]]*|\[[[:space:]]*)?["'"'"']?(pull_request_target|workflow_run)["'"'"']?[[:space:]]*([:,}]|\]|#|$)|^[[:space:]]*["'"'"']?on["'"'"']?[[:space:]]*:[^#]*[^A-Za-z0-9_](pull_request_target|workflow_run)([^A-Za-z0-9_-]|$)'
 untrusted_checkout() {
-  printf '%s' "$text" | grep -qE '^[[:space:]]*(pull_request_target|workflow_run):' \
+  printf '%s' "$text" | grep -qE "$priv_trigger" \
     && printf '%s' "$text" | grep -qE '^[[:space:]]*ref:[^#]*(\$\{\{[^}]*github\.(head_ref|event\.(pull_request\.(head|merge_commit_sha)|workflow_run\.(head|pull_requests\[[0-9]*\]\.head)))|refs/pull/)'
 }
 checkout_reason="devops blocked this write: the workflow checks out the pull request's code under pull_request_target or workflow_run, which runs it with the repository's secrets and a write token. Build the PR under pull_request with no secrets, or check out the base ref and treat the PR tree as data."
