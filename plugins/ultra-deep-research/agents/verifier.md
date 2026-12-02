@@ -50,7 +50,7 @@ VERDICT: confirmed | refuted | contested | unverifiable-this-session
 FETCH: <cited URL> — retrieved <date> — "<verbatim quote from the fetched page>"
        (mandatory for confirmed; for unverifiable-this-session give the failure reason)
 REASON: <what you found — the deciding evidence>
-CORROBORATION: <independent Tier-1/2 source(s)>   # confirmed MUST name a real source here
+CORROBORATION: <independent Tier-1/2 source(s)>   # confirmed MUST name a real source you fetched this session
 COUNTER_EVIDENCE: <contradicting source(s), or "none found">
 CONFIDENCE: High | Medium | Low
 ```

@@ -4,6 +4,10 @@ All notable changes to the ultra-deep-research plugin. Entries start at 0.6.0, w
 this file was created; earlier releases have no entries rather than invented ones.
 The verdict lint referenced below landed in 0.5.0, before that.
 
+## 0.9.3 — 2026-12-02
+
+- **A verifier's `CORROBORATION:` source must be fetched too.** The check covered `url:` and `FETCH:` lines only, so a verdict could become `confirmed` on a second source the agent never opened, or invented. A URL on a `CORROBORATION:` line now needs the same WebFetch (or redirect target) as a `FETCH:` URL, and the agent is sent back to fetch it, drop it or mark the claim unverifiable. A source named without a URL is still not checked. Standing: gate (`verify-return.test.sh`, 4 cases fail without the change).
+
 ## 0.9.2 — 2026-11-23
 
 - **The verifier handles URL claims only, with a retrieval date.** A claim about a local document is checked by the orchestrator against the document; the verifier returns `unverifiable-this-session` for one. "Retrieval timestamp" became "retrieval date": the agent has no clock. Standing: recorded.
