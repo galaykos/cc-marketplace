@@ -23,7 +23,7 @@ _spec = importlib.util.spec_from_file_location("dkcheck", os.path.join(HERE, "re
 check = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(check)
 
-PNG_BUDGET_MS = 3000  # virtual time, as --virtual-time-budget=3000 gave the CLI
+PNG_BUDGET_MS = 3000  # virtual time
 BUDGET_WAIT_S = 10  # real seconds to wait for that budget
 SETTLE_S = 5
 MAX_PX = 16384
@@ -283,13 +283,13 @@ def main(argv=None):
         url = "%s/%s?static=1%s" % (origin, quote(rel), "#board=%d" % a.board if png else "")
         tab = (a.width, a.height) if png else PDF_TAB
 
-        target = os.path.realpath(a.out)  # through a symlink at FILE, as the CLI's write was
+        target = os.path.realpath(a.out)  # through a symlink at FILE
         try:
             mode = os.stat(target).st_mode & 0o7777
         except OSError:
             mask = os.umask(0)
             os.umask(mask)
-            mode = 0o666 & ~mask  # not mkstemp's 0600: an export is meant to be shared, as the CLI's was
+            mode = 0o666 & ~mask  # not mkstemp's 0600: an export is meant to be shared
         try:
             fd, tmp_out = tempfile.mkstemp(dir=os.path.dirname(target), prefix="." + os.path.basename(target) + ".", suffix=".part")
             os.fchmod(fd, mode)

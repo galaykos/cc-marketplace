@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, its filter field and each card's title and path as data, no field where its script does not run, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page, and a flow line a workshop step its strip shows; one event a burst, 300 ms after its last change), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_note_reply (its guards, one reply and status pair per cid, the pair both or neither at the cap) and the threads /_notes folds, with the fold's cost; /_action (its guards, name, payload and page, a page path past 256 characters, one row per cid, the cap) and a page stream's notes event (that page's alone, whole lines alone, never to a LAN peer); /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_versions.json and the version view at ?v=N with its content URL, /_restore (guards, a LAN peer, one version per cid, a held lock's 423, a bundle beside it, 507 and 500), /_allow, the Origin of every POST; /_notes, token badges, servers.json (its entry, readers, a zombie, the ps token read in C and UTC, the lock, one rename, SIGTERM, XDG_CACHE_HOME), the other projects' links (local only, as text, an unwritable cache folder), stop.
+# Drives serve.py through preview.sh: the viewer's document and headers at every page URL, its two files as the server started with them, the raw page's 303 (query, Sec-Fetch-Site, headless, ?static=1), the gallery (its address, reconnect client, its filter field and each card's title and path as data, no field where its script does not run, sandboxed inert thumbnails, markup in what it lists, policy), /_index.json, SSE (a page's own: reload or gone; the gallery's: reload for a page added, removed or retitled, else a card line a saved page, and a flow line a workshop step its strip shows; one event a burst, 300 ms after its last change or 2 s after its first), never-served paths (GET and HEAD, origin- and absolute-form), the Host rule, symlinks leaving the docroot or to a never-served file, the headers of every answer, SVG/XHTML/XML policy, /_decision (stored through picks.py with the server's own prompt), /_note (clamps, text required), both: body limits, lone surrogates, a cid, one row per cid under the file's lock, the 2 MiB cap, no symlink, a failed write; /_note_reply (its guards, one reply and status pair per cid, the pair both or neither at the cap) and the threads /_notes folds, with the fold's cost; /_action (its guards, name, payload and page, a page path past 256 characters, one row per cid, the cap) and a page stream's notes event (that page's alone, whole lines alone, never to a LAN peer); /_page, /_c/ (what a segment opens, the injected client, the policy on every file, links, 303, static), /_versions.json and the version view at ?v=N with its content URL, /_restore (guards, a LAN peer, one version per cid, a held lock's 423, a bundle beside it, 507 and 500), /_allow, the Origin of every POST; /_notes, token badges, servers.json (its entry, readers, a zombie, the ps token read in C and UTC, the lock, one rename, SIGTERM, XDG_CACHE_HOME), the other projects' links (local only, as text, an unwritable cache folder), stop.
 # LAN key: lan_gate and without_key as a unit, a symlinked key file, then end to end from 127.0.0.2 (not in serve.py's LOOPBACK), else this machine's network address, /_page, /_c/ and /_allow included; that half skips where neither can send.
 # Misses: what a browser does with a /_c/ answer (viewer.test.sh, attack.test.sh); the reconnect bar and the cookie page in a browser (run by hand in Chrome on 2026-11-12); Tab past the thumbnails and the gallery's give-back of the focus a thumbnail takes (viewer.test.sh; a page taking it by itself only in Firefox, by hand); a real BSD or macOS ps, whose two columns are faked in-process; a real second device, never run.
 set -euo pipefail
@@ -280,6 +280,24 @@ with open(os.path.join(root, "artifacts/burst.html"), "w") as fh:  # in place, a
     last = time.monotonic()
 eq("five writes 50 ms apart are one reload, sent 300 ms or more after the last, and what it frames is the whole page (spec 3)",
    (heard("artifacts/burst.html", more=TWO_POLLS).get("artifacts/burst.html"), [(t - last >= m.QUIET_S, body == full.encode()) for t, body in framed_then]), (["reload"], [(True, True)]))
+put("artifacts/busy.html", "<title>busy</title><p>0</p>")
+listen("artifacts/busy.html")
+heard(more=TWO_POLLS)
+writing = threading.Event()
+def rewrite():
+    n = 0
+    while not writing.wait(0.1):
+        n += 1
+        put("artifacts/busy.html", "<title>busy</title><p>%d</p>" % n)
+first = time.monotonic()
+put("artifacts/busy.html", "<title>busy</title><p>first</p>")
+writer = threading.Thread(target=rewrite, daemon=True); writer.start()
+while time.monotonic() < first + 6 and not said["artifacts/busy.html"]: time.sleep(0.02)
+spoke = time.monotonic() - first if said["artifacts/busy.html"] else None
+writing.set(); writer.join()
+heard(more=TWO_POLLS)
+eq("a page rewritten every 100 ms is told a reload within %.1f s of its first change, while the writes go on (it spoke after %s s)" % (m.BURST_MAX_S + 0.5, spoke and round(spoke, 2)),
+   spoke is not None and spoke <= m.BURST_MAX_S + 0.5, True)
 class Racing(m.Handler):
     def _page_file(self, page):
         found = super()._page_file(page)
@@ -786,8 +804,8 @@ now = lambda: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 good = lambda **kw: dict({"page": "decks/a.html", "name": "guard", "payload": {"k": 1}, "cid": cid()}, **kw)
 entry, had_motion = disk(), os.path.isdir(os.path.join(root, "motion"))
 try:
-    c = "SERVER_VERSION is 7"
-    eq(c, m.SERVER_VERSION, 7)
+    c = "SERVER_VERSION is 8"
+    eq(c, m.SERVER_VERSION, 8)
     held(c)
 
     c = "/_action stores a page's action by you, open, on the page as served"
@@ -1032,8 +1050,8 @@ answer = lambda out: out if isinstance(out, dict) else {}
 had_motion, ours = os.path.isdir(os.path.join(root, "motion")), ("decks/fresh.html", "decks/mv.html", "decks/two.html", "artifacts/st.html", "artifacts/st.versions.json")
 shutil.rmtree(STORE, ignore_errors=True)
 try:
-    c = "SERVER_VERSION is 7, and RULES says state_max 262144"
-    eq(c, (m.SERVER_VERSION, json.loads(m.RULES).get("state_max")), (7, 262144))
+    c = "SERVER_VERSION is 8, and RULES says state_max 262144"
+    eq(c, (m.SERVER_VERSION, json.loads(m.RULES).get("state_max")), (8, 262144))
     held(c)
 
     c = "/_state applies a batch's ops in order to the page's file of page, updated, items and its last 20 cids, 0600 in a 0700 folder"

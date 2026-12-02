@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives hooks/auto-bundle.sh (PostToolUse) and hooks/version-cut.sh (Stop) with the payload the host sends: an edit under artifacts/.src/<folder>/ rebuilds the slug without a version and marks it changed; writes elsewhere bundle nothing; a failing, busy or overdue bundle keeps every file and gives one line; the slug and entry-file rules, every slug whose ledger source lies in the folder rebuilt from its own source, a source gone from the folder rebuilding the folder's own slug from its entry (recorded at the cut) and no other slug, never from an entry another slug's ledger holds, a slug another source holds left with one line, a deadline that only lowers; one python process, no server, no browser for a page with no fence, one workshop entry per slug, under 5 s; an index.tsx edit compiled through a stub esbuild, its first error line, a give-up during a slow compile with no process or temp folder left, a SIGTERM that ends the hook the same way during a compile and during a render, a render cut by its share of the deadline that kills the browser at once and rebuilds the page with its fences as code, one the deadline would cut that starts no browser, and a fenced page rebuilt with no browser left running, a kept fence's diagram: line escaped; at the turn's end one version per slug this session changed, none when the bytes equal the newest, another session's or an unreadable mark left, an explicit bundle at once, no python with no mark; a linked ledger never read, moved aside by the rebuild; the off switch; malformed input exits 0.
+# Drives hooks/auto-bundle.sh (PostToolUse) and hooks/version-cut.sh (Stop) with the payload the host sends: an edit under artifacts/.src/<folder>/ rebuilds the slug without a version and marks it changed; writes elsewhere bundle nothing; a failing, busy or overdue bundle keeps every file and gives one line; the slug and entry-file rules, every slug whose ledger source lies in the folder rebuilt from its own source, a source gone from the folder rebuilding the folder's own slug from its entry (recorded at the cut, a folder whose name slugifies to the slug too, with no warning of the gone source) and no other slug, never from an entry another slug's ledger holds, a slug another source holds left with one line, a deadline that only lowers; one python process, no server, no browser for a page with no fence, one workshop entry per slug, under 5 s; an index.tsx edit compiled through a stub esbuild, its first error line, a give-up during a slow compile with no process or temp folder left, a SIGTERM that ends the hook the same way during a compile and during a render, a render cut by its share of the deadline that kills the browser at once and rebuilds the page with its fences as code, one the deadline would cut that starts no browser, and a fenced page rebuilt with no browser left running, a kept fence's diagram: line escaped; at the turn's end one version per slug this session changed, none when the bytes equal the newest, another session's or an unreadable mark left, an explicit bundle at once, no python with no mark, a cut that fails told in one systemMessage with the mark kept; a linked ledger never read, moved aside by the rebuild; the off switch; malformed input exits 0.
 # Misses: the host itself (the matcher and the 30 s timeout in hooks.json are read only by the host); a page slower than the common fixture; a real esbuild (a stub stands in).
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/auto-bundle.test.sh
 set -euo pipefail
@@ -498,6 +498,26 @@ rc=0; python3 -I "$here/scripts/versions.py" cut "$out" "Bad Slug" >/dev/null 2>
 [ "$rc" = 2 ] || fail "versions.py cut of a bad slug: exit $rc"
 echo "ok: versions.py cut cuts only the named session's mark"
 
+# y: a cut that keeps failing (here a .versions/<slug>/ it cannot write) is told in one systemMessage, the hook still exits 0 and the mark waits for the next turn's end; a busy lock stays silent (u)
+if [ "$(id -u)" = 0 ]; then
+  echo "SKIP: as root a folder cannot be made unwritable"
+else
+  turn "Turn body y"
+  chmod 555 "$out/.versions/turn"; rc=0; o="$(stop S-A | bash "$cuthook")" || rc=$?; chmod 755 "$out/.versions/turn"
+  [ "$rc" = 0 ] || fail "a cut that failed: exit $rc"
+  printf '%s' "$o" | python3 -I -c 'import json, sys
+raw = sys.stdin.read()
+said = json.loads(raw)
+want = "design-kit: could not cut a version of turn: "
+msg = said.get("systemMessage", "")
+assert "\n" not in raw and list(said) == ["systemMessage"] and msg.startswith(want) and "Permission denied" in msg and "\n" not in msg and len(msg) <= len(want) + 300, said' \
+    || fail "a cut that failed should give one systemMessage naming the slug and its error: $o"
+  [ "$(vers turn)" = "1 2 3 4 5 6 7" ] && [ "$(mark turn)" = S-A ] || fail "a failed cut: versions $(vers turn), mark $(mark turn)"
+  endturn S-A
+  [ "$(vers turn)" = "1 2 3 4 5 6 7 8" ] || fail "the Stop once the folder was writable: versions $(vers turn)"
+  echo "ok: a cut that fails is told in one systemMessage, exits 0 and keeps the mark for the next turn's end"
+fi
+
 # y: two bundled pages in one folder, each rebuilt from its own ledger source; a failing one gets its own line
 mkdir -p "$src/site"
 spage() { printf '<!doctype html><html><head><title>Site</title><link rel="stylesheet" href="style.css"></head><body><p>%s</p></body></html>\n' "$2" > "$src/site/$1"; }
@@ -638,5 +658,19 @@ endturn S-PAIR
 python3 -I -c 'import json, os, sys
 sys.exit(json.load(open(sys.argv[1]))["source"] != os.path.realpath(sys.argv[2]))' "$out/pair.versions.json" "$src/pair/index.html" || fail "the cut pointed pair at another slug's source: $(cat "$out/pair.versions.json")"
 echo "ok: a folder entry another slug's ledger holds never stands in for a gone source, at the edit or at the cut"
+
+# am: a folder whose name slugifies to its slug (.src/Year End/ is year-end): its gone source is replaced at the cut by its new entry, and the cut does not warn of the gone one
+mkdir -p "$src/Year End"
+printf '<!doctype html><html><head><title>Year</title></head><body><p>year one</p></body></html>\n' > "$src/Year End/index.html"
+python3 -I "$here/scripts/artifact-bundle.py" "$src/Year End" --out-dir "$out" > /dev/null
+[ "$(vers year-end)" = 1 ] || fail "the bundle of .src/Year End/: versions $(vers year-end)"
+rm "$src/Year End/index.html"; printf '# Year two\n\nfrom markdown\n' > "$src/Year End/index.md"
+o="$(post Write "$src/Year End/index.md" S-YE | bash "$hook")"
+[ -z "$o" ] && [ "$(mark year-end)" = S-YE ] || fail "an edit of .src/Year End/index.md after its source went: output $o, mark $(mark year-end)"
+o="$(python3 -I "$here/scripts/versions.py" cut "$out" year-end --session S-YE 2>&1)"
+[ "$o" = '{"version": 2, "unchanged": false}' ] || fail "the cut of year-end should cut v2 and warn of no gone source: $o"
+python3 -I -c 'import json, os, sys
+sys.exit(json.load(open(sys.argv[1]))["source"] != os.path.realpath(sys.argv[2]))' "$out/year-end.versions.json" "$src/Year End/index.md" || fail "the cut of year-end kept the gone source: $(cat "$out/year-end.versions.json")"
+echo "ok: a folder named other than its slug (.src/Year End/) has its gone source replaced at the cut by its entry, with no warning of the gone one"
 
 echo "PASS auto-bundle.test.sh"

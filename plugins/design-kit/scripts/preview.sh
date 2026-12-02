@@ -165,7 +165,7 @@ fi
 echo "http://$host:$port/" > "$urlfile"; echo "$bind" > "$bindfile"; echo "$port" > "$portfile"; record "$pid $version"
 echo "preview: $(python3 -I "$here/picks.py" address "$docroot")"
 if [ -n "$want_open" ] || [ "${DESIGN_KIT_OPEN:-}" = 1 ]; then open_page "$port"; fi
-[ -z "$old" ] || [ "$old" = "$port" ] || echo "preview: moved from port $old; saved knobs and page data stay on the old address"
+[ -z "$old" ] || [ "$old" = "$port" ] || echo "preview: moved from port $old; a LAN viewer's saved knobs and page data stay on the old address"
 [ -z "$unused" ] || echo "$unused"
 [ "$bind" = "0.0.0.0" ] && echo "preview: LAN mode — any device on this network with this keyed URL can open it while the server runs; a pick made from another device is not recorded (loopback only)"
 exit 0

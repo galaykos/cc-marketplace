@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives hooks/restore-notice.sh: a restores.jsonl row with told:false is told once, in every phase, on one line, and only after the file is put back with told:true by one rename; a source:false row is told as a bundle-only restore; a planted slug or number gives a count; an unwritable or unreadable record, the off switches and a missing python3 give nothing and exit 0; a real versions.py restore is told; hooks.json runs it on every prompt.
+# Drives hooks/restore-notice.sh: a restores.jsonl row with told:false is told once, in every phase, on one line, and only after the file is put back with told:true by one rename; a source:false row is told as a bundle-only restore, naming .src/<slug>/ only when the row says it was there; a planted slug or number gives a count; an unwritable, unreadable or linked record, the off switches and a missing python3 give nothing and exit 0; a real versions.py restore is told, from outside .src/ and from .src/<slug>/ with no copy kept; hooks.json runs it on every prompt.
 # Misses: whether the model re-reads the source (agent-graded); the host running two prompt hooks (only hooks.json is read).
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/restore-notice.test.sh
 set -euo pipefail
@@ -9,12 +9,17 @@ tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 rp="$tmp/proj"; rdk="$rp/.cc-artifacts/design-kit"; mkdir -p "$rdk"
 rec="$rdk/restores.jsonl"
 pay() { printf '{"cwd":"%s","prompt":"x","session_id":"S-A","transcript_path":"%s","hook_event_name":"UserPromptSubmit"}' "$rp" "$tmp/t.jsonl"; }
-row() { python3 -I -c 'import json, sys; print(json.dumps({"slug": json.loads(sys.argv[1]), "v": 3, "from": json.loads(sys.argv[2]), "date": "2026-11-27T00:00:00+00:00", "source": json.loads(sys.argv[3]), "told": False}))' "$1" "$2" "${3:-true}"; }
+row() { python3 -I -c 'import json, sys
+r = {"slug": json.loads(sys.argv[1]), "v": 3, "from": json.loads(sys.argv[2]), "date": "2026-11-27T00:00:00+00:00", "source": json.loads(sys.argv[3]), "told": False}
+if sys.argv[4]:
+    r["src_folder"] = json.loads(sys.argv[4])
+print(json.dumps(r))' "$1" "$2" "${3:-true}" "${4:-}"; }
 fail() { echo "FAIL: $*"; exit 1; }
 # fire <command…>: runs the hook under that command with the payload on stdin; its stdout lands in $out, any exit but 0 fails
 fire() { local rc=0; out="$(pay | "$@" "$hook")" || rc=$?; [ "$rc" = 0 ] || fail "exit $rc from $*: $out"; }
 said() { printf 'design-kit: the user restored %s to v%s; re-read its source before editing.' "$1" "$2"; }
 bundle_only() { printf 'design-kit: the user restored %s to v%s (its bundle only: .src/%s/ still holds the newer source, and editing it replaces the restored page); ask before editing.' "$1" "$2" "$1"; }
+elsewhere() { printf 'design-kit: the user restored %s to v%s (its bundle only: its source was not restored and still sits where it was bundled from, and editing it replaces the restored page); ask before editing.' "$1" "$2"; }
 count1='design-kit: 1 restore made in the viewer; re-read the source of each restored artifact before editing.'
 ino() { ls -i "$1" | awk '{print $1}'; }
 untold() { grep -q '"told": false' "$rec"; }
@@ -35,11 +40,11 @@ fire bash; [ "$out" = "$(said deal 5)" ] || fail "silent in a build: $out"
 rm -f "$rp/.cc-artifacts/cc-phase/S-A.json"
 echo "ok: a restore is told once, in any phase"
 
-# a2. a version that kept no source: .src/<slug>/ still holds the newer source, so the line says so and asks
-{ row '"deal"' 2 false; row '"q4-report"' 7; } > "$rec"
-fire bash; [ "$out" = "$(bundle_only deal 2) $(said q4-report 7)" ] || fail "a source:false row should be told as a bundle-only restore, a source:true row as before: $out"
+# a2. a version that kept no source: the line names .src/<slug>/ only when the row says it was there, else where the page was bundled from, and asks
+{ row '"deal"' 2 false true; row '"q4-report"' 7; row '"chart"' 4 false false; row '"memo"' 5 false; } > "$rec"
+fire bash; [ "$out" = "$(bundle_only deal 2) $(said q4-report 7) $(elsewhere chart 4) $(elsewhere memo 5)" ] || fail "a source:false row should be told as a bundle-only restore, naming .src/<slug>/ only with src_folder:true, a source:true row as before: $out"
 fire bash; [ -z "$out" ] || fail "told a bundle-only restore twice: $out"
-echo "ok: a bundle-only restore is told as one, so the session does not edit the newer source over it"
+echo "ok: a bundle-only restore is told as one, naming .src/<slug>/ only where it was, so the session does not edit the newer source over it"
 
 # b. a planted slug or number: a count, none of the row's own fields
 a65="\"$(printf 'a%.0s' $(seq 65))\""
@@ -69,6 +74,12 @@ else
   fire bash; [ -z "$out" ] || fail "spoke from a record that is not UTF-8: $out"
   echo "ok: an unwritable or unreadable restore record gives no line"
 fi
+row '"deal"' 2 > "$tmp/elsewhere.jsonl"; ln -sf "$tmp/elsewhere.jsonl" "$rec"; kept="$(cksum < "$tmp/elsewhere.jsonl")"
+fire bash
+[ -z "$out" ] || fail "spoke from a restores.jsonl that is a link: $out"
+[ -L "$rec" ] && [ "$(cksum < "$tmp/elsewhere.jsonl")" = "$kept" ] || fail "a linked restores.jsonl was replaced or its target rewritten: $(ls -l "$rec"; cat "$tmp/elsewhere.jsonl")"
+rm -f "$rec"
+echo "ok: a restores.jsonl that is a link is never read through"
 
 # d. the off switches and a missing python3
 row '"deal"' 3 > "$rec"
@@ -94,9 +105,15 @@ python3 -I "$here/scripts/artifact-bundle.py" "$tmp/one.html" --name launch --ou
 python3 -I "$here/scripts/artifact-bundle.py" "$tmp/two.html" --name launch --out-dir "$art" > /dev/null
 rm -f "$rec"
 python3 -I "$here/scripts/versions.py" restore "$art" launch 1 > /dev/null || fail "versions.py restore exited $?"
-fire bash; [ "$out" = "$(bundle_only launch 1)" ] || fail "a versions.py restore of a version with no source copy was not told as bundle-only: $out"
+fire bash; [ "$out" = "$(elsewhere launch 1)" ] || fail "a versions.py restore of a page bundled from outside .src/ should be told as bundle-only, naming no .src/launch/: $out"
 fire bash; [ -z "$out" ] || fail "a versions.py restore was told twice: $out"
-echo "ok: a versions.py restore is told"
+mkdir -p "$art/.src/big"; cp "$tmp/one.html" "$art/.src/big/index.html"
+DESIGN_KIT_SRC_CAP=1 python3 -I "$here/scripts/artifact-bundle.py" "$art/.src/big" --out-dir "$art" > /dev/null
+cp "$tmp/two.html" "$art/.src/big/index.html"
+DESIGN_KIT_SRC_CAP=1 python3 -I "$here/scripts/artifact-bundle.py" "$art/.src/big" --out-dir "$art" > /dev/null
+python3 -I "$here/scripts/versions.py" restore "$art" big 1 > /dev/null || fail "versions.py restore of big exited $?"
+fire bash; [ "$out" = "$(bundle_only big 1)" ] || fail "a versions.py restore of a .src/big/ version that kept no copy should name .src/big/: $out"
+echo "ok: a versions.py restore is told, naming .src/<slug>/ only when that folder holds the source"
 
 # g. registration: the host runs what hooks.json names, the phase guard reads what lane.tsv declares
 python3 -I - "$here/hooks/hooks.json" "$here/lane.tsv" <<'PY' || fail "hooks.json does not run restore-notice.sh on UserPromptSubmit with a timeout, or lane.tsv lacks its phase-any row"

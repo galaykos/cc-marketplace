@@ -54,20 +54,27 @@ class Server:
         self.root, self.url, self.proc = root, "http://127.0.0.1:%d" % self.port, None
 
     def start(self, *more, root=None, first=""):
-        """Until it answers; first is Python to run before it serves, where serve.py is m."""
+        """Until it answers, or until it exits; first is Python to run before it serves, where serve.py is m. Its stderr goes to serve-<port>.log in XDG_CACHE_HOME, whose tail a failed start names."""
         cache = os.environ.get("XDG_CACHE_HOME", "")
         if not os.path.isabs(cache) or os.path.realpath(cache) == os.path.realpath(os.path.join(os.path.expanduser("~"), ".cache")):
             raise OSError("serve.py needs XDG_CACHE_HOME pointed at this harness's temp folder, never the user's cache")
         env = {k: v for k, v in os.environ.items() if k not in ("DESIGN_KIT_OPEN", "DESIGN_KIT_OPENER")}
-        self.proc = subprocess.Popen([sys.executable, "-c", SERVE, os.path.join(SCRIPTS, "serve.py"), first, "--docroot", root or self.root, "--port", str(self.port), *more],
-                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=dict(env, DESIGN_KIT_IDLE_MINUTES="0", XDG_CACHE_HOME=cache))
+        os.makedirs(cache, exist_ok=True)
+        log = os.path.join(cache, "serve-%d.log" % self.port)
+        with open(log, "ab") as err:
+            self.proc = subprocess.Popen([sys.executable, "-c", SERVE, os.path.join(SCRIPTS, "serve.py"), first, "--docroot", root or self.root, "--port", str(self.port), *more],
+                                         stdout=subprocess.DEVNULL, stderr=err, env=dict(env, DESIGN_KIT_IDLE_MINUTES="0", XDG_CACHE_HOME=cache))
         for _ in range(100):
+            if self.proc.poll() is not None:
+                break
             try:
                 return socket.create_connection(("127.0.0.1", self.port), 1).close()
             except OSError:
                 time.sleep(0.05)
         self.stop()
-        raise OSError("serve.py did not start on port %d" % self.port)
+        with open(log, "rb") as fh:
+            tail = " ".join(fh.read()[-800:].decode("utf-8", "replace").split())
+        raise OSError("serve.py did not start on port %d%s" % (self.port, "; its stderr ends: " + tail if tail else ""))
 
     def stop(self):
         if self.proc:

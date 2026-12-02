@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """artifact-bundle.py — make ONE self-contained HTML artifact, versioned, from a page, a .md, a script entry or a folder (--help lists the options): local assets inlined; remote refs, relative links and module-script imports reported; a script entry compiled by the project's own esbuild and Mermaid fences rendered before the slug's lock; exit 2 with nothing written when a compile fails, reads outside its boundary or imports a URL, or when the source moves twice.
-Misses: assets a script loads at runtime (scripts never run, so they are not reported); srcset (reported, not rewritten); a local ref outside the input's tree is left as-is with a warning, never inlined; a tool killed with SIGKILL around the bundler, which outlives it; a file the entry imports that changes during the compile, which no comparison covers; a module script's specifier built at run time; what the browser that renders Mermaid draws wrong. A source whose path changed (a moved project) reads as another source: a warning, nothing refused. The input is found under the slug's lock, the lock taken again once when that finding names another slug; a slug that changes again fails, nothing written; a missing input leaves an empty .versions/<slug>.lock; a .src/<slug>/ folder bundled without --name whose page is not index.html, index.tsx or index.jsx takes its page's slug, so it does not wait on a restore of <slug>.
+Misses: assets a script loads at runtime (scripts never run, so they are not reported); srcset (reported, not rewritten); a local ref outside the input's tree is left as-is with a warning, never inlined; a tool killed with SIGKILL around the bundler, which outlives it; a file the entry imports that changes during the compile, which no comparison covers; a module script's specifier built at run time; what the browser that renders Mermaid draws wrong. A source whose path changed (a moved project) reads as another source, nothing refused, with a warning only while the old path still exists. The input is found under the slug's lock, the lock taken again once when that finding names another slug; a slug that changes again fails, nothing written; a missing input leaves an empty .versions/<slug>.lock; a .src/<slug>/ folder bundled without --name whose page is not index.html, index.tsx or index.jsx takes its page's slug, so it does not wait on a restore of <slug>.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/artifact-bundle.py
 """
 import argparse
@@ -44,7 +44,7 @@ def _beside(name):
 
 
 versions = _beside("versions")
-ENTRY_EXT = versions.FOLDER_SCRIPT_EXT + (".mjs",)  # a script entry: compiled by the project's own esbuild (spec decision 2, resolution 19)
+ENTRY_EXT = versions.FOLDER_SCRIPT_EXT + (".mjs",)  # a script entry: compiled by the project's own esbuild
 
 
 class Report:
@@ -287,8 +287,9 @@ def page_html(src, text, shell, slug):
 
 
 def entry_page(shell, title, js, css):
-    """The shell holding an empty #root with js as one inline script after it, and css, when there is any, as one style before </head>; a </script in js or </style in css is written <\\/script or <\\/style."""
+    """The shell holding an empty #root with js as one inline script after it, and css, when there is any, as one style before </head>; a </script in js or </style in css is written <\\/script or <\\/style, and a <!-- in js \\x3C!--, a backslash right before it dropped (\\<!-- in a regex or string is <!--): <!-- and then <script keep the script open past its </script>, and the page renders blank. Misses: String.raw of a <!-- reads \\x3C!--."""
     js = re.sub(r"</(script)", r"<\\/\1", js, flags=re.I)
+    js = re.sub(r"(\\*)<!--", lambda m: m.group(1)[:len(m.group(1)) & ~1] + "\\x3C!--", js)
     doc = render_shell(shell, title, '<div id="root"></div>\n<script>\n' + js + '\n</script>')
     if css:
         css = re.sub(r"</(style)", r"<\\/\1", css, flags=re.I)
@@ -321,11 +322,7 @@ def read_utf8(path):
 
 
 entry_file = versions.entry_file
-
-
-def slugify(s):
-    s = re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
-    return s or "artifact"
+slugify = versions.slugify
 
 
 def locate(path, name):
@@ -762,7 +759,7 @@ def main(argv=None):
         os.makedirs(a.out_dir, exist_ok=True)
         try:
             for _ in range(2):
-                with versions.slug_lock(a.out_dir, slug, versions.BUNDLE_WAIT_S):  # the input is found under the lock (I2), and read there unless it was built before it
+                with versions.slug_lock(a.out_dir, slug, versions.BUNDLE_WAIT_S):  # the input is found under the lock, and read there unless it was built before it
                     src, folder, found, error = locate(a.input, a.name)
                     if found != slug:
                         slug = found

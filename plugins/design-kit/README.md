@@ -62,8 +62,8 @@ starting waits for its server, 15 s at most, then exits 4 and stops nothing; `--
 long, then stops the server that is recorded. A server of this project that already runs is reused, on whatever port, and the launcher says which. Port 8123
 is the taskmaster/ui-ux mockup server's: with neither setting it is never tried, a last port of 8123
 included, while `DESIGN_KIT_PORT=8123` or `--port 8123` starts there. A start on another port than the
-last one prints `preview: moved from port <old>; saved knobs and page data stay on the old
-address`. A running server whose own version number (`SERVER_VERSION` in `serve.py`, not the
+last one prints `preview: moved from port <old>; a LAN viewer's saved knobs and page data stay on the old address`:
+a loopback viewer's saved knobs and page data live in the server's `.state/` and follow the move. A running server whose own version number (`SERVER_VERSION` in `serve.py`, not the
 plugin's version) is lower than the installed one's is restarted on its own port and bind; one
 whose number is higher is kept. The launcher prints a URL once the server has said that it is
 bound, and ends one that has not within 10 s (exit 4).
@@ -208,8 +208,8 @@ service workers are unavailable.
 **Live data.** A page reads values a command produced with `fetch('/_data/<name>')`, answered inside its
 frame from what the viewer handed it (404 until a run stored one, and on a raw page), and hears
 `dk:data` when they change. The session declares the command with `dk data add`; nothing runs until
-you press Allow on the strip that shows it, then on Refresh data and, with `--every`, while the page is
-open and visible. An allowed command runs as you, with no shell, in the project folder, and does
+you press Allow on the strip that shows it, then on Refresh data, when the session runs `dk data run`, and,
+with `--every`, while the page is open and visible. An allowed command runs as you, with no shell, in the project folder, and does
 whatever its argv does: allow only what you would run yourself. A LAN viewer gets no data.
 
 **Links, address, reload.** A link to another site draws a strip with the full address: Open or
@@ -594,8 +594,8 @@ PowerPoint is the host `pptx` skill's job.
 drafts 3 UI directions by default (up to 5, never more than 6; `--screens` is clamped to 2-6) as artboards on one canvas, `.cc-artifacts/design-kit/boards/<date>-<slug>.html`,
 served at the plugin's preview URL. Directions differ on structure (navigation, hierarchy, density,
 first screen), not colour — the knobs do colour. On the board: edit any text in place, move
-spacing/radius/hue/type/density/scheme knobs globally or per artboard (kept by the viewer in that
-browser), pick an artboard and press Send pick in the viewer; with no server, "Copy edits as prompt"
+spacing/radius/hue/type/density/scheme knobs globally or per artboard (kept by the preview server in
+`.state/`; a LAN viewer keeps them in its own browser), pick an artboard and press Send pick in the viewer; with no server, "Copy edits as prompt"
 pastes the same decision into the session. `scripts/board-export.sh` writes a PNG per artboard or one PDF
 through a headless Chromium-family browser, sandboxed and with no network (exit 3 with the install
 hint when none is found; see "What a page can and cannot do").
@@ -753,7 +753,7 @@ every stylesheet, script, image and font inlined by `scripts/artifact-bundle.py`
 `<slug>.versions.json`), and served on the plugin's preview URL with live reload. Without `--name`
 the artifact takes the file's name, an `index.html`, `index.htm`, `index.tsx` or `index.jsx` its
 folder's; a slug that already holds versions of another source is written all the same, with a
-warning that names `--name`. A `.md` source renders through the page shell (ATX and setext
+warning that names `--name` while that source still exists (one since deleted is replaced silently). A `.md` source renders through the page shell (ATX and setext
 headings, nested and task lists, aligned pipe tables, fenced code, inline and reference links,
 autolinks, footnotes, a front matter title), and its Mermaid fences become inline SVG (Diagrams,
 below). A line that starts with an HTML tag passes through unchanged; HTML inside a line is shown as
@@ -813,8 +813,8 @@ the LAN with the key. Restore, in the Versions panel on this machine only, or
 it replaces kept under `.versions/<slug>/`; a version with no source copy (a source over 10 MB,
 outside `.src/<slug>/`, or made before 0.21.0) restores the bundle only and says so, and the
 session's next prompt is told once: to re-read the source, or, after a bundle-only restore, that
-`.src/<slug>/` still holds the newer source, which an edit would put over the restored page, and
-to ask before editing (`CC_REMIND=off` or `CC_DESIGN_KIT_PICK=off` silences it). Nothing is pruned. `dk share <slug> --version N --zip` writes
+`.src/<slug>/`, when the slug has one, still holds the newer source, which an edit would put over the
+restored page, else that the source was not restored, and to ask before editing (`CC_REMIND=off` or `CC_DESIGN_KIT_PICK=off` silences it). Nothing is pruned. `dk share <slug> --version N --zip` writes
 `<slug>-vN.zip`, and `--version N --pages` publishes `artifacts/<slug>-vN.html` beside the live
 page; `dk share --pages` refuses (exit 4, "another publish changed it") when the branch's copy is
 not the one this project last published, unless `--force`, which overwrites that other publish
@@ -1075,7 +1075,7 @@ Notes, replies and actions from another device, a version view or a published or
 deleting a note or a reply, word of a note outside the session (desktop, mail, sound), Figma import or
 export beyond `/design-kit:motion`'s read-only REST calls, image generation, a component registry,
 live sync of a page's saved state between open tabs, live data for a LAN viewer or a published or
-zipped page, a command run on a timer of the server's or with no viewer asking, connectors or
+zipped page, a command run on a timer of the server's or on its `--every` interval with no viewer open, connectors or
 credentials for a command, a chart library, a syntax highlighter, MDX, Vue or Svelte single-file
 components, CSS preprocessors, TypeScript type checking, compiling an HTML page's module scripts, an
 esbuild or a Mermaid CLI installed for you, and any hosted publishing beyond a git pages branch you

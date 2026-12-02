@@ -3,18 +3,6 @@
 # POST /_feedback (one clamped pick or note row under a flock, a cid among the last 50 rows answering that row's id, another project's post 409, 507 past 2 MiB) and /_restore stay loopback-only behind their headers; GET /_page answers the viewer's record of a page; /events streams change and checked; a server exits after PREVIEW_IDLE_MINUTES (240) idle, and after PREVIEW_LAN_MINUTES (60) on the LAN.
 # Misses: preconnect, DNS prefetch, WebRTC and DNS from a page; a hard link out of the docroot; plain HTTP on the LAN (the key and content URLs in the clear); without fcntl nothing locks; a deleted file is not pushed; a ninth event stream (503); a kill mid-Restore leaves a .restore-*.tmp dot file; what a page asks for reaches the server only through viewer.js, which holds it.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/skills/visual-decisions/assets/serve.py
-"""Threaded static file server with an SSE push-reload lane.
-
-First rung of the mockup preview launch chain: static files under a docroot
-(default ``.cc-artifacts/taskmaster/mockups``) plus ``GET /events``, a Server-Sent
-Events stream that fires the changed file's docroot-relative path whenever a
-watcher thread notices an mtime change. ``ThreadingHTTPServer`` means one
-open SSE connection never blocks concurrent static requests.
-
-Stdlib only. Usage:
-
-    python3 serve.py [--port N] [--docroot DIR] [--lan]
-"""
 
 import argparse
 import contextlib
@@ -81,7 +69,7 @@ CID = re.compile(r"[0-9a-f]{16}")  # one held request in the viewer, kept by its
 CID_WINDOW = 50  # a cid one of this many newest rows holds is a resend: answered, not stored again
 OTHER_PROJECT = {"recorded": False, "error": "this post belongs to another project's preview"}
 # Raise it when a server already running would refuse or mishandle what this plugin's pages and scripts now send: preview.sh replaces one reporting less.
-SERVER_VERSION = 3
+SERVER_VERSION = 4
 CHECKS_DIR = ".checks"  # dot-named, so never served: one folder per page, one record per width, written by scripts/preview-check.sh only
 CHECK_STAMP = "run.json"  # preview-check.sh writes it last in a page's folder: the watcher streams "checked" for that page
 # By path, never "import isolate": preview.sh reads SERVER_VERSION through runpy.run_path, which puts this folder on no path.
@@ -705,7 +693,7 @@ def build_handler(state):
             if not found:
                 self._send_json({"error": "no such page in the docroot", "server": SERVER_VERSION}, 404)
                 return
-            self._send_json({"rows": [r for r in read_feedback(state.docroot) if r.get("page") == found[0]], "server": SERVER_VERSION})
+            self._send_json({"rows": [r for r in read_feedback(state.docroot) if r.get("page") == page_key(found[0])], "server": SERVER_VERSION})
 
         def handle_feedback(self):
             """Append one pick or note row to .feedback.jsonl; the guards are /_restore's, the header its own."""
@@ -1349,7 +1337,7 @@ def lifetime_loop(state, httpd, stop_event, lan_seconds, idle_seconds):
 
 
 def parse_args(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Serve a mockup folder to the preview viewer on 127.0.0.1, or on the LAN with --lan.")
     parser.add_argument(
         "--port", type=int, default=int(os.environ.get("PREVIEW_PORT", 8123)),
         help="Port to bind (default: $PREVIEW_PORT or 8123).",

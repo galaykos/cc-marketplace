@@ -1502,7 +1502,7 @@ e = led[2]
 assert re.fullmatch("[0-9a-f]{16}", e["cid"]) and e["source"] is True and e["sha256"] == hashlib.sha256(v3).hexdigest() and e["bytes"] == len(v3), e
 with open(rec) as fh:
     row = json.loads(fh.read().splitlines()[-1])
-assert re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}\+00:00", row.pop("date")) and row == {"slug": "rs", "v": 3, "from": 1, "source": True, "told": False}, row
+assert re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}\+00:00", row.pop("date")) and row == {"slug": "rs", "v": 3, "from": 1, "source": True, "src_folder": True, "told": False}, row
 PY
 echo "ok: dk restore writes v3 from v1's bundle and source, the replaced source kept"
 out="$(dk restore rs 3 2>&1)" && [ "$(head -n 1 <<<"$out")" = "artifact=$arts/rs.html v4, restored from v3" ] && python3 -I - "$arts" <<'PY' \

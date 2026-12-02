@@ -177,7 +177,7 @@ def new(r):
     at = epoch(r.get("ts"))
     return horizon is None or at is not None and at >= horizon
 def threads(rs):
-    """serve.py's fold, cut to what the counts need (spec resolution 16): each root's folded status, whether it waits on you, and its rows."""
+    """serve.py's fold, cut to what the counts need: each root's folded status, whether it waits on you, and its rows."""
     order, roots = [], {}
     for r in rs:
         if r.get("kind") in KINDS and isinstance(r.get("id"), str):

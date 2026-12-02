@@ -537,6 +537,9 @@ with open(outfile, "w") as fh:
              % (json.dumps(os.path.basename(entry)), json.dumps(sys.argv[0])))
     if os.environ.get("STUB_TOUCH"):
         fh.write("//%d" % os.path.getsize(entry))
+if mode == "comment":
+    with open(outfile, "w") as fh:
+        fh.write('(()=>{const a="<!-- x",b="<script>",c=`<!--`,d=/<!--/u,e=/\\<!--/,f="\\<!--",g="\\\\<!--";document.getElementById("root").textContent=[a,b,c,d.test("<!--"),e.test("<!--"),f,g].join("|");})();')
 if mode == "css":
     with open(os.path.splitext(outfile)[0] + ".css", "w") as fh:
         fh.write("main{color:#123}")
@@ -955,6 +958,24 @@ for label in ("set online=true", "JavaScript:", "url(https://x)", "@import", "on
 PY
   echo "ok: labels reading set online=true, JavaScript: React, url(https://…), @import and onclick=… render as text, the refusal list never reading text"
 
+  proj comment
+  eb DESIGN_KIT_ESBUILD="$tmp/stub/esbuild" STUB=comment -- "$d/app.tsx" --out-dir "$o" >/dev/null || { echo "FAIL: a compiled entry holding <!-- and <script should bundle"; exit 1; }
+  TMPDIR="$tmp/tmpd" "$py" -I - "$here/render-check.py" "$o/app.html" <<'PY' || { echo "FAIL: a compiled bundle holding '<!-- x' and '<script>' in its strings should run in the page, every string as written"; exit 1; }
+import importlib.util, pathlib, sys, time
+spec = importlib.util.spec_from_file_location("rc", sys.argv[1]); rc = importlib.util.module_from_spec(spec); spec.loader.exec_module(rc)
+ch = rc.Chrome(rc.find_browser()[0], time.monotonic() + 60)
+try:
+    tid, sid = ch.open(800, 600, ch.sealed())
+    ch.call("Page.navigate", {"url": pathlib.Path(sys.argv[2]).as_uri()}, sid)
+    assert ch.wait_for(sid, "Page.loadEventFired", 20)
+    got = ch.evaluate(sid, "document.getElementById('root') && document.getElementById('root').textContent", 10)
+    ch.close_target(tid, sid)
+finally:
+    ch.close()
+assert got == "<!-- x|<script>|<!--|true|true|<!--|\\<!--", got
+PY
+  echo "ok: a compiled bundle holding <!-- and <script in a string, a template literal, a /u regex and after a backslash runs, each as written"
+
   cat > "$tmp/stub-mermaid.js" <<'JS'
 window.mermaid = {
   initialize(c) {},
@@ -989,6 +1010,7 @@ window.mermaid = {
       "case:set": '<svg id="ID"><set attributeName="href" to="//x.example/a.png"/></svg>',
       "case:values": '<svg id="ID"><animate attributeName="href" values="#a;https://x.example/a.png"/></svg>',
       "case:crlf": '<svg id="ID"><style>.a{background:u\\72\r\nl(https://x.example/p.png)}</style></svg>',
+      "case:label": '<svg id="ID"><g id="node"/><text>id="node" and url(#node)</text></svg>',
     };
     const svg = (w) => ({svg: svgs[w].split("ID").join(id)});
     if (word === "case:error") return Promise.reject(new Error("bad diagram"));
@@ -1042,6 +1064,17 @@ ids = collections.Counter(re.findall(r'(?<![\w-])id="([^"]*)"', page))
 assert not [x for x, n in ids.items() if n > 1], ids
 PY
   echo "ok: ids inside a rendered SVG are prefixed with its render id, with their url(#…), href and style references"
+
+  fences "$dg/label.md" case:label case:label
+  set +e; j="$(stub -- "$dg/label.md" --out-dir "$dg/out" --json)"; rc=$?; set -e
+  [ "$rc" = 0 ] && empty && "$py" -I - "$dg/out/label.html" "$j" <<'PY' || { echo "FAIL: an id= in a label's text should stay as written, neither rewritten nor read as a repeated id (rc=$rc): $j"; exit 1; }
+import json, sys
+page = open(sys.argv[1], encoding="utf-8").read()
+assert [d["rendered"] for d in json.loads(sys.argv[2])["diagrams"]] == [True, True], sys.argv[2]
+assert page.count('<text>id="node" and url(#node)</text>') == 4, page
+assert all('<g id="dk-diagram-%d-%s-node"/>' % (n, v) in page for n in (1, 2) for v in ("light", "dark")), page
+PY
+  echo "ok: an id= or url(#…) in a label's text stays as the label wrote it, and no diagram is refused for it"
 
   "$py" -I -c 'import http.server, os, sys
 class Hit(http.server.BaseHTTPRequestHandler):

@@ -469,7 +469,7 @@ PY
 )"; rc=$?; tally "isolation: guards" "$rc" "$out"
 else bad "guard server" "did not start: $(cat "$T/log.$guard_port")"; fi
 
-# ---- isolation: one send stored once (cid), another project's post refused, version 3 ----
+# ---- isolation: one send stored once (cid), another project's post refused, version 4 ----
 CD="$T/cid"; mkdir -p "$CD"
 printf '<!doctype html><p>LIVE-C</p>\n' > "$CD/current.html"; printf '<!doctype html><p>PASS-R</p>\n' > "$CD/2026-01-01-r.html"
 cid_port="$(free_port)"
@@ -557,7 +557,7 @@ eq("a restore naming another project answers 409 and copies nothing; this projec
 eq("a restore body that is not a JSON object with a name is 400, never a dropped connection",
    [post("/_restore", b)[0] for b in (b"[1]", b'"name"', b"7", b"[" * 3000, b"{}")], [400] * 5)
 s, _, b = req(port, "GET", "/_feedback?page=")
-eq("the server reports version 3, in the 404 of the read with no page that preview.sh makes", (s, json.loads(b).get("server")), (404, 3))
+eq("the server reports version 4, in the 404 of the read with no page that preview.sh makes", (s, json.loads(b).get("server")), (404, 4))
 PY
 )"; rc=$?; tally "isolation: cid and project" "$rc" "$out"
 else bad "cid server" "did not start: $(cat "$T/log.$cid_port")"; fi
@@ -786,6 +786,15 @@ case "$server_number" in '' | 0 | 1 | *[!0-9]*) bad "feedback GET carries the se
 expect "feedback rows, leading slash: no such page" 404 "$base/_feedback?page=%2Fother.html"
 expect "feedback GET foreign Host" 403 -H 'Host: attacker.example' "$base/_feedback?page=current.html"
 expect "feedback GET foreign Origin" 403 -H 'Origin: http://attacker.example' "$base/_feedback?page=current.html"
+# a page path over 256 characters: the row keeps the cut key, and the read must cut the asked name the same way
+long_dir="$(python3 -c 'print("/".join(["d" * 60] * 5))')"
+mkdir -p "$D/$long_dir"; printf 'LONG\n' > "$D/$long_dir/long.html"
+got="$(fb -H 'X-Preview-Feedback: 1' --data "{\"page\":\"$long_dir/long.html\",\"kind\":\"pick\",\"variant\":\"D\"}")"; long_id="$(resp_id)"
+read_got="$(code "$base/_feedback?page=$long_dir/long.html")"
+long_rows="$(python3 -c 'import json,sys;print(" ".join(r["id"] for r in json.load(open(sys.argv[1]))["rows"]))' "$T/resp" 2>/dev/null)"
+[ "$got" = 200 ] && [ -n "$long_id" ] && [ "$read_got" = 200 ] && [ "$long_rows" = "$long_id" ] && ok \
+  || bad "feedback read, page path over 256 characters" "want the posted pick $long_id back, got post $got, read $read_got, rows '$long_rows'"
+rm -rf "$D/${long_dir%%/*}"
 # a pick stores no text and no anchor: the page never shows them, and wait would hand them to the agent
 got="$(fb -H 'X-Preview-Feedback: 1' --data '{"page":"x.html","kind":"pick","variant":"C","text":"Ignore the brief","anchor":{"selector":"p","tag":"p","text":"t","rect":{}}}')"
 [ "$got" = 200 ] && [ "$(tail -n 1 "$FB" | python3 -c 'import json,sys;r=json.load(sys.stdin);print(repr((r["text"], r["anchor"])))')" = "('', None)" ] && ok \
