@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.9.13 — 2026-12-02
+
+- **`workflow-audit.sh` reads every YAML spelling of a trigger, as the guard does since 0.9.12.** Its CRITICAL (exit 2) for a PR-head checkout, and its self-hosted-runner and secrets warnings, matched only the mapping key `pull_request_target:`, so `on: pull_request_target`, `on: [push, pull_request_target]`, `on: {pull_request_target: {}}` and a `- pull_request_target` item (and the `workflow_run` and `pull_request` equivalents) reported clean. Standing: gate (`workflow-audit.test.sh`, 13 new cases fail without the change).
+
 ## 0.9.12 — 2026-12-02
 
 - **The workflow guard denies every YAML spelling of a privileged trigger.** Rule 1 matched only the mapping key `pull_request_target:`, so `on: pull_request_target`, `on: [pull_request_target]`, `on: {pull_request_target: {}}` and a `- pull_request_target` list item (and the same four for `workflow_run`) with a PR-head checkout were written undenied. They now get the mapping form's verdict. `workflow-audit.sh` still reads the mapping form only, so its report misses those spellings. Standing: gate (`workflow-audit.test.sh`, 17 new cases).

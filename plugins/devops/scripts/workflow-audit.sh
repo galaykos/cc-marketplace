@@ -53,13 +53,21 @@ actdir="$(dirname "$dir")/actions"
 cfiles=$(find "$actdir" -maxdepth 2 -type f \( -name 'action.yml' -o -name 'action.yaml' \) 2>/dev/null | sort)
 [ -n "$files$cfiles" ] || { say "workflow-audit: no workflow files in $dir"; exit 3; }
 
+# trigger_re <name|name…>: ERE for a trigger as a mapping key, a list item, or a value of on: (`on: x`, `on: [a, x]`, `on: {x: {}}`). Same shape as hooks/workflow-guard.sh priv_trigger.
+trigger_re() {
+  printf '%s' '^[[:space:]]*(-[[:space:]]*|,[[:space:]]*|\[[[:space:]]*)?["'"'"']?('"$1"')["'"'"']?[[:space:]]*([:,}]|\]|#|$)|^[[:space:]]*["'"'"']?on["'"'"']?[[:space:]]*:[^#]*[^A-Za-z0-9_]('"$1"')([^A-Za-z0-9_-]|$)'
+}
+PRIV_RE=$(trigger_re 'pull_request_target|workflow_run')
+FORK_RE=$(trigger_re 'pull_request|pull_request_target')
+PRT_RE=$(trigger_re 'pull_request_target')
+
 for wf in $files $cfiles; do
   # Rules 1, 4, 5 and 6 read triggers, top-level permissions: and runs-on, which a composite lacks: workflow-only.
   composite=0
   case " $cfiles " in *" $wf "*) composite=1 ;; esac
   # 1. CRITICAL — pull_request_target / workflow_run checking out the PR head runs fork code with the base repo's secrets and a write token.
-  if [ "$composite" -eq 0 ] && grep -qE '^[[:space:]]*(pull_request_target|workflow_run):' "$wf"; then
-    ln=$(grep -nE '^[[:space:]]*(pull_request_target|workflow_run):' "$wf" | head -1 | cut -d: -f1)
+  if [ "$composite" -eq 0 ] && grep -qE "$PRIV_RE" "$wf"; then
+    ln=$(grep -nE "$PRIV_RE" "$wf" | head -1 | cut -d: -f1)
     # The ref names PR code: the head, the merge commit (merge_commit_sha), or refs/pull/N/merge|head.
     if grep -qE '^[[:space:]]*ref:[^#]*(\$\{\{[^}]*github\.(head_ref|event\.(pull_request\.(head|merge_commit_sha)|workflow_run\.(head|pull_requests\[[0-9]*\]\.head)))|refs/pull/)' "$wf"; then
       finding critical "$wf" "$ln" \
@@ -104,7 +112,7 @@ for wf in $files $cfiles; do
 
   # 5. WARN — a self-hosted runner on a fork-reachable trigger runs fork code on owned infrastructure.
   if [ "$composite" -eq 0 ] && grep -qE '^[[:space:]]*runs-on:.*self-hosted' "$wf" \
-     && grep -qE '^[[:space:]]*(pull_request|pull_request_target):' "$wf"; then
+     && grep -qE "$FORK_RE" "$wf"; then
     ln=$(grep -nE '^[[:space:]]*runs-on:.*self-hosted' "$wf" | head -1 | cut -d: -f1)
     finding warn "$wf" "$ln" \
       "self-hosted runner on a fork-reachable trigger" \
@@ -112,7 +120,7 @@ for wf in $files $cfiles; do
   fi
 
   # 6. WARN — script injection's quieter cousin: secrets used in a job whose trigger a fork can reach.
-  if [ "$composite" -eq 0 ] && grep -qE '^[[:space:]]*pull_request_target:' "$wf" && grep -qE '\$\{\{[[:space:]]*secrets\.' "$wf"; then
+  if [ "$composite" -eq 0 ] && grep -qE "$PRT_RE" "$wf" && grep -qE '\$\{\{[[:space:]]*secrets\.' "$wf"; then
     ln=$(grep -nE '\$\{\{[[:space:]]*secrets\.' "$wf" | head -1 | cut -d: -f1)
     finding warn "$wf" "$ln" \
       "secrets referenced in a pull_request_target workflow" \

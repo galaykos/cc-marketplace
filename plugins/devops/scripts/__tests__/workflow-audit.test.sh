@@ -41,6 +41,77 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}'
 
+# --- 0.9.13: every YAML spelling of a trigger gets the mapping form's verdict (rules 1, 5, 6).
+AUDHEAD='jobs:
+  b:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}'
+audit_out_case() { # label want-substring yaml
+  local label="$1" want="$2" yaml="$3" out
+  rm -f "$FX/wf"/*.yml
+  printf '%s\n' "$yaml" > "$FX/wf/w.yml"
+  out=$(bash "$AUDIT" --dir "$FX/wf" 2>&1)
+  if printf '%s' "$out" | grep -qF -- "$want"; then echo "PASS[audit]: $label"
+  else echo "FAIL[audit]: $label — no '$want' in: $out"; rc=1; fi
+}
+for trig in pull_request_target workflow_run; do
+  audit_case "scalar on: $trig + head checkout is critical" 2 "on: $trig
+permissions:
+  contents: read
+$AUDHEAD"
+  audit_case "flow list on: [push, $trig] + head checkout is critical" 2 "on: [push, $trig]
+permissions:
+  contents: read
+$AUDHEAD"
+  audit_case "block list item - $trig + head checkout is critical" 2 "on:
+  - push
+  - $trig
+permissions:
+  contents: read
+$AUDHEAD"
+  audit_case "flow mapping on: {$trig: {}} + head checkout is critical" 2 "on: {$trig: {}}
+permissions:
+  contents: read
+$AUDHEAD"
+  audit_case "quoted key \"on\": '$trig' + head checkout is critical" 2 "\"on\": '$trig'
+permissions:
+  contents: read
+$AUDHEAD"
+done
+audit_case "scalar on: pull_request + head checkout is not critical" 0 "on: pull_request
+permissions:
+  contents: read
+$AUDHEAD"
+audit_out_case "scalar on: pull_request_target without an untrusted checkout warns" "without an explicit untrusted checkout" "on: pull_request_target
+permissions:
+  contents: read
+jobs:
+  b:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4"
+audit_out_case "self-hosted runner under on: [pull_request] warns" "self-hosted runner on a fork-reachable trigger" "on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  b:
+    runs-on: [self-hosted, linux]
+    steps:
+      - run: make"
+audit_out_case "secrets under on: pull_request_target warn" "secrets referenced in a pull_request_target workflow" "on: pull_request_target
+permissions:
+  contents: read
+jobs:
+  b:
+    runs-on: ubuntu-latest
+    steps:
+      - run: make
+        env:
+          T: \${{ secrets.TOKEN }}"
+
 audit_case "PR title into a run: block" 2 'on:
   pull_request:
 permissions:
