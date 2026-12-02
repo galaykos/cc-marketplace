@@ -132,6 +132,14 @@ fx allow   "your- value"                          "$(printf 'API_%s=your-api-key
 fx allow   "single distinct character value"      "$(printf 'PASSWORD = "%s"' '00000000000000000000000000000000')"
 fx allow   "ghp_ of x's"                          "$(printf 'gh%s_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' 'p')"
 fx allow   "changeme password in a URL"           'DATABASE_URL=postgres://user:changeme@localhost/db'
+fx allow   "postgres default password at localhost" "$(printf 'DATABASE_URL=postgres://postgres:%s@localhost:5432/app' 'postgres')"
+fx allow   "default password at 127.0.0.1, end of text" "$(printf 'postgres://user:%s@127.0.0.1' 'password')"
+fx allow   "default password at host.docker.internal" "$(printf 'mongodb://admin:%s@host.docker.internal:27017/db' 'password')"
+fx allow   "default password at an IPv6 loopback" "$(printf 'postgres://postgres:%s@[::1]:5432/app' 'postgres')"
+fx deny    "default password at a non-local host" "$(printf 'DATABASE_URL=postgres://postgres:%s@db.internal:5432/app' 'postgres')"
+fx deny    "default password at a host starting localhost" "$(printf 'postgres://postgres:%s@localhost.attacker.net/app' 'postgres')"
+fx deny    "non-default secret at localhost"    "$(printf 'DATABASE_URL=postgres://admin:%s@localhost:5432/app' 'Sup3rS3cretVal')"
+fx deny    "default word after a colon in a longer password" "$(printf 'postgres://admin:%s@localhost/app' 'Zk93fQ:password')"
 fx allow   "lowercased AKIA (case-sensitive row)" "$(printf 'x = "akia%s"' 'abcdefghijklmnop')"
 fx allow   "GitHub token one character short"     "$(printf 'gh%s_%s' 'p' 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi')"
 fx allow   "camelCase name holding a keyword"     'tokenizerConfig = "aVeryLongConfigValue1234567890"'

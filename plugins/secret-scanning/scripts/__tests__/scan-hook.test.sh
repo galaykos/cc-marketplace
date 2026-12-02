@@ -147,6 +147,20 @@ allow "DSN with an empty password" Write 'DATABASE_URL=postgres://admin:@db/app'
 allow "port then a mail query"     Write 'see https://host.example.com:8080/mail?to=a@b.com'
 allow "changeme DSN"               Write 'DATABASE_URL=postgres://user:changeme@localhost/db'
 allow "webhook of x-runs"          Write "$(printf 'https://hooks.slack.com/services/T00000000/B00000000/%s' 'xxxxxxxxxxxxxxxxxxxxxxxx')"
+# Well-known local-only defaults are neither production nor a leak: a default password at a loopback host passes.
+# Either half changing (the host, the password) denies again.
+allow "postgres default at localhost (.env.example)" Write "$(printf 'DATABASE_URL=postgres://postgres:%s@localhost:5432/app' 'postgres')"
+allow "default password at 127.0.0.1"                Write "$(printf 'DATABASE_URL=postgres://user:%s@127.0.0.1/db' 'password')"
+allow "mysql secret default at localhost, quoted"    Write "$(printf 'url: "mysql://root:%s@localhost:3306/app"' 'secret')"
+allow "default password at localhost, end of text"   Write "$(printf 'postgres://postgres:%s@localhost' 'postgres')"
+allow "mongodb default at host.docker.internal"      Write "$(printf 'MONGO=mongodb://admin:%s@host.docker.internal:27017' 'password')"
+allow "default password at an IPv6 loopback"         Write "$(printf 'postgres://postgres:%s@[::1]:5432/app' 'postgres')"
+allow "default password at 0.0.0.0"                  Write "$(printf 'redis://default:%s@0.0.0.0:6379' 'password')"
+deny  "default password at a non-local host"         "$(printf 'DATABASE_URL=postgres://postgres:%s@db.internal:5432/app' 'postgres')"
+deny  "default password at a host starting localhost" "$(printf 'postgres://postgres:%s@localhost.attacker.net/app' 'postgres')"
+deny  "default password at a host starting 127.0.0.1" "$(printf 'postgres://postgres:%s@127.0.0.1.attacker.net/app' 'postgres')"
+deny  "non-default secret at localhost"              "$(printf 'DATABASE_URL=postgres://admin:%s@localhost:5432/app' 'Sup3rS3cretVal')"
+deny  "default word after a colon in a longer password" "$(printf 'postgres://admin:%s@localhost/app' 'Zk93fQ:password')"
 allow "ssh remote, not a DSN"      Write 'git clone git@github.com:org/repo.git'
 
 out=$(printf 'not json' | bash "$HOOK"); rc=$?

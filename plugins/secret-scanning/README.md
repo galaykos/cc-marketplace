@@ -43,7 +43,9 @@ off-switch documented only in a changelog is not reachable by the person it exis
   command whose heredoc body or `echo`/`printf` arguments land in a file, whose incoming
   text carries a high-confidence secret (cloud keys, private-key blocks, provider tokens,
   assigned secret literals, a credential embedded in a `postgres(ql)://`/`mysql://`/
-  `mongodb(+srv)://`/`redis(s)://`/`amqp(s)://`/`http(s)://` URL, a Slack incoming-webhook URL).
+  `mongodb(+srv)://`/`redis(s)://`/`amqp(s)://`/`http(s)://` URL, a Slack incoming-webhook URL). A well-known local-dev default passes: the password
+  `password`, `postgres`, `secret`, `docker`, `laravel` or `mariadb` at `localhost`, `127.0.0.1`, `0.0.0.0`, `[::1]` or
+  `host.docker.internal`; a non-local host or any other password still denies.
   The Bash path exists because the host steers file writes through heredocs: in one
   measured session 233 of the main thread's 238 file writes went through Bash, and this
   guard saw none of them. Fail-open on every error but one: an unusable

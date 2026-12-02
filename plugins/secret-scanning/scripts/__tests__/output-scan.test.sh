@@ -45,6 +45,11 @@ fires  "a Bash stdout key is named by label, never by value" "an AWS access key 
 fires  "two rows name both labels in pattern-file order" "an AWS access key ID, a GitHub token" PostToolUse Bash \
        "$(stdout_of "token $GH
 key $AWS")" "$GH"
+silent "a default local-dev URL in output stays silent" PostToolUse Bash "$(stdout_of "$(printf 'DATABASE_URL=postgres://postgres:%s@localhost:5432/app' 'postgres')")"
+fires  "the same URL at a non-local host still fires" "a credential embedded in a URL" PostToolUse Bash \
+       "$(stdout_of "$(printf 'DATABASE_URL=postgres://postgres:%s@db.internal:5432/app' 'postgres')")"
+fires  "a non-default secret at localhost still fires" "a credential embedded in a URL" PostToolUse Bash \
+       "$(stdout_of "$(printf 'DATABASE_URL=postgres://admin:%s@localhost:5432/app' 'Sup3rS3cretVal')")" "Sup3rS3cretVal"
 silent "a clean output stays silent" PostToolUse Bash "$(stdout_of 'total 0')"
 silent "a placeholder key stays silent" PostToolUse Bash "$(stdout_of "KEY=$AWS_DOC")"
 fires  "a Read result's file content is scanned" "an assigned secret literal" PostToolUse Read \
