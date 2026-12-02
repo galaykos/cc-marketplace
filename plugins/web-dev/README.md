@@ -74,8 +74,9 @@ the skill on `app.config.*` and `eas.json` edits in an Expo project.
 
 `expo-prebuild-guard` (PreToolUse on Bash) — **asks, never denies.** Before `expo prebuild`
 without `--no-clean` (npx, bunx, pnpm, yarn or bare `expo`), it asks when `ios/` or `android/`
-holds uncommitted or untracked files, is committed and not gitignored (the bare workflow), or sits
-outside git. A CNG project whose native dirs are gitignored gets no ask, and below SDK 57 only a
+holds uncommitted or untracked files, or sits outside git. Native dirs committed and clean get no
+ask since 0.13.0 (`git checkout` restores them), and neither does a CNG project whose native dirs
+are gitignored, and below SDK 57 only a
 typed `--clean` asks. It misses `npm run prebuild` and other wrappers and `eas build --local`.
 Standing: **gate** for its patterns (`scripts/__tests__/expo-prebuild-guard.test.sh`, run in CI).
 

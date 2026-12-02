@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# avert-hook.test.sh — drives hooks/avert.sh with PreToolUse payloads and synthetic transcripts under a sandboxed TMPDIR and asserts each ask or
-#   silence: the user-raised exemption, the once-per-term marker, the tool routing, notify, the off switch and fail-open.
+# avert-hook.test.sh — drives hooks/avert.sh with PreToolUse payloads and synthetic transcripts under a sandboxed TMPDIR and asserts each ask (under
+#   CC_AVERT=on) or silence: the user-raised exemption, the once-per-term marker, the tool routing, notify, the off switch and fail-open.
 # Why, limits, history: rationale/derivations/plugin-candor.md § plugins/candor/scripts/__tests__/avert-hook.test.sh
 set -u
 ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
@@ -21,7 +21,7 @@ mk_transcript() { # $1 path, $2 human text ('' = a transcript with no human ment
 run() { # $1 tool, $2 json tool_input, $3 transcript path
   jq -cn --arg tool "$1" --argjson ti "$2" --arg tp "$3" \
     '{hook_event_name:"PreToolUse",session_id:"s1",transcript_path:$tp,cwd:"/tmp",tool_name:$tool,tool_input:$ti}' \
-    | env -u CC_AVERT CLAUDE_PLUGIN_ROOT="$ROOT/plugins/candor" bash "$HOOK" 2>/dev/null \
+    | env -u CLAUDE_PLUGIN_OPTION_CC_AVERT CC_AVERT=on CLAUDE_PLUGIN_ROOT="$ROOT/plugins/candor" bash "$HOOK" 2>/dev/null \
     | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null
 }
 check(){ if [ "$2" = "$3" ]; then echo "PASS: $1"; else echo "FAIL: $1 — got: ${2:-<silent>} want: ${3:-<silent>}"; rc=1; fi; }
@@ -52,8 +52,8 @@ check "13 a substitute declared in place of the real thing asks" \
 check "14 ordinary engineering phrasing is silent" \
   "$(run Bash '{"command":"# use a Map instead of an array to avoid O(n) lookups"}' "$T1")" ""
 out=$(jq -cn '{tool_name:"Agent",tool_input:{prompt:"stand-in art for now"},session_id:"s10",transcript_path:"/nowhere/none.jsonl"}' \
-  | CC_AVERT=notify CLAUDE_PLUGIN_ROOT="$ROOT/plugins/candor" bash "$HOOK" 2>/dev/null)
-check "15 CC_AVERT=notify notifies without a decision" "$(printf '%s' "$out" | jq -r '(.hookSpecificOutput.permissionDecision // "none") + "/" + (if .systemMessage then "msg" else "nomsg" end)')" "none/msg"
+  | env -u CC_AVERT -u CLAUDE_PLUGIN_OPTION_CC_AVERT CLAUDE_PLUGIN_ROOT="$ROOT/plugins/candor" bash "$HOOK" 2>/dev/null)
+check "15 the default (0.17.0: notify) notes without a decision" "$(printf '%s' "$out" | jq -r '(.hookSpecificOutput.permissionDecision // "none") + "/" + (if .systemMessage then "msg" else "nomsg" end)')" "none/msg"
 out=$(jq -cn '{tool_name:"Agent",tool_input:{prompt:"trademarked"},session_id:"s9",transcript_path:"/nowhere.jsonl"}' \
   | CC_AVERT=off CLAUDE_PLUGIN_ROOT="$ROOT/plugins/candor" bash "$HOOK" 2>/dev/null)
 check "9 CC_AVERT=off is silent" "$out" ""

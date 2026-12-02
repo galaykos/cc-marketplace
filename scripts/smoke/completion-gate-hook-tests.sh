@@ -318,13 +318,13 @@ check "recorded skip + report hides it -> block" "" \
 check "recorded skip + report discloses it -> allow" "" \
   '{"cwd":"'"$REPO"'","stop_hook_active":false,"transcript_path":"'"$DISCLOSED"'"}' 0 __NONE__
 
-# consent gate: a discretionary skip asks; an exemption and a plain edit do not
+# consent gate: a discretionary skip is noted (task-runner 0.64.0; an ask before), never decided; an exemption and a plain edit stay silent
 CONSENT="$ROOT/plugins/task-runner/hooks/rv-consent.sh"
 ask=$(printf '{"cwd":"%s","tool_name":"Bash","tool_input":{"command":"bash review-skip.sh --card 03 --reason \\"ctx pressure\\""}}' "$REPO" | bash "$CONSENT" 2>/dev/null)
-if printf '%s' "$ask" | grep -q '"permissionDecision":"ask"' && printf '%s' "$ask" | grep -q 'card 03'; then
-  echo "PASS: consent hook asks before a discretionary skip"; pass=$((pass+1))
+if printf '%s' "$ask" | grep -q '"systemMessage"' && ! printf '%s' "$ask" | grep -q '"permissionDecision"' && printf '%s' "$ask" | grep -q 'card 03'; then
+  echo "PASS: consent hook notes a discretionary skip, no decision"; pass=$((pass+1))
 else
-  echo "FAIL: consent hook did not ask (out=<$ask>)"; fail=$((fail+1))
+  echo "FAIL: consent hook did not note the skip (out=<$ask>)"; fail=$((fail+1))
 fi
 quiet=$(printf '{"cwd":"%s","tool_name":"Bash","tool_input":{"command":"bash review-skip.sh --card 04 --exempt leaf"}}' "$REPO" | bash "$CONSENT" 2>/dev/null)
 [ -z "$quiet" ] \

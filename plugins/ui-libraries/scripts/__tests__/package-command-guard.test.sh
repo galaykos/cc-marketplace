@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# package-command-guard.test.sh — asserts hooks/package-command-guard.sh's deny / ask / silent verdict per command against throwaway package.json and lockfile fixtures under mktemp.
+# package-command-guard.test.sh — asserts hooks/package-command-guard.sh's deny / note / silent verdict per command against throwaway package.json and lockfile fixtures under mktemp.
 # Misses: the host's rendering of the verdict and real registry resolution (the payload and lockfiles are hand-built).
 set -u
 
@@ -10,13 +10,13 @@ command -v jq >/dev/null 2>&1 || { echo "SKIP: jq not installed (the hook fails 
 
 WS=$(mktemp -d); trap 'rm -rf "$WS"' EXIT
 pass=0; fail=0
-verdict() { # cwd command -> deny|ask|silent|bad
+verdict() { # cwd command -> deny|note|silent|bad (note: a systemMessage and no decision, 0.7.0)
   local out d
   out=$(jq -cn --arg c "$2" --arg d "$1" '{hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:$c},cwd:$d}' | "$HOOK")
   [ -z "$out" ] && { echo silent; return; }
   [ "$(printf '%s\n' "$out" | wc -l)" -eq 1 ] || { echo bad; return; }
-  d=$(printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecision' 2>/dev/null)
-  case "$d" in deny|ask) echo "$d" ;; *) echo bad ;; esac
+  d=$(printf '%s' "$out" | jq -r 'if .hookSpecificOutput.permissionDecision then .hookSpecificOutput.permissionDecision elif (.systemMessage | length > 0) and .systemMessage == .hookSpecificOutput.additionalContext then "note" else "bad" end' 2>/dev/null)
+  case "$d" in deny|note) echo "$d" ;; *) echo bad ;; esac
 }
 expect() { # want label cwd command
   local got; got=$(verdict "$3" "$4")
@@ -53,13 +53,13 @@ printf 'lockfileVersion: %s\n\npackages:\n\n  primereact@10.9.9:\n    resolution
 printf '"@primereact/ui@^11.0.0":\n  version "11.2.3"\n\nprimereact@^10.9.0:\n  version "10.9.9"\n' > "$WS/yarn10/yarn.lock"
 printf '"primereact@npm:^10.9.0":\n  version: 10.9.9\n' > "$WS/berry10/yarn.lock"
 printf '{\n  "packages": {\n    "primereact": ["primereact@10.9.9", "", {}, "sha512-x"],\n  }\n}\n' > "$WS/bun10/bun.lock"
-expect ask    'primereact: npm install primereact on a v10 lock'          "$WS/npm10" 'npm install primereact'
-expect ask    'primereact: npm i primereact@latest'                       "$WS/npm10" 'npm i primereact@latest'
-expect ask    'primereact: pnpm add primereact@11'                        "$WS/pnpm10" 'pnpm add primereact@11'
-expect ask    'primereact: yarn add @primereact/ui (classic lock)'        "$WS/yarn10" 'yarn add @primereact/ui'
-expect ask    'primereact: yarn add primereact@^11 (berry lock)'          "$WS/berry10" 'yarn add primereact@^11.1.0'
-expect ask    'primereact: bun add @primeuix/themes@3'                    "$WS/bun10" 'bun add @primeuix/themes@3'
-expect ask    'primereact: npm install @primeuix/themes bare (latest 3)'  "$WS/npm10" 'npm install @primeuix/themes'
+expect note   'primereact: npm install primereact on a v10 lock'          "$WS/npm10" 'npm install primereact'
+expect note   'primereact: npm i primereact@latest'                       "$WS/npm10" 'npm i primereact@latest'
+expect note   'primereact: pnpm add primereact@11'                        "$WS/pnpm10" 'pnpm add primereact@11'
+expect note   'primereact: yarn add @primereact/ui (classic lock)'        "$WS/yarn10" 'yarn add @primereact/ui'
+expect note   'primereact: yarn add primereact@^11 (berry lock)'          "$WS/berry10" 'yarn add primereact@^11.1.0'
+expect note   'primereact: bun add @primeuix/themes@3'                    "$WS/bun10" 'bun add @primeuix/themes@3'
+expect note   'primereact: npm install @primeuix/themes bare (latest 3)'  "$WS/npm10" 'npm install @primeuix/themes'
 expect silent 'primereact: pinned primereact@^10'                         "$WS/npm10" 'npm install primereact@^10'
 expect silent 'primereact: primereact@v10-stable'                         "$WS/npm10" 'npm install primereact@v10-stable'
 expect silent 'primereact: lock already on 11'                            "$WS/npm11" 'npm install @primereact/ui'

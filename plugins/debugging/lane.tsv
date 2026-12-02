@@ -14,4 +14,4 @@ debugging:remind	hook	any	stuck-loop-signal	UserPromptSubmit prompt head matches
 # generated:end
 debugging:systematic-debugging	skill	understand	incident-diagnosis	an error, failing test or unexpected behaviour needs a root cause before any fix is written	-
 debugging:fix-chain	hook	any	fix-commit-chain-signal	UserPromptSubmit after this session made two or more fix commits (fix/fixes/fixed/hotfix/bugfix subject, or a merged *fix* branch) touching a common file; once at two, once at four	debugging:remind
-debugging:probe-guard	hook	any	debug-probe-commit-consent	a git commit at a command position (not another git verb) whose staged diff, or with -a/--all the diff against HEAD, adds a line containing [DEBUG-; CC_PROBE_GUARD not off	-
+debugging:probe-guard	hook	any	debug-probe-commit-consent	a git commit at a command position (not another git verb) whose staged diff, or with -a/--all the diff against HEAD, adds a line containing [DEBUG-; CC_PROBE_GUARD not off; a note (systemMessage), never a decision	-

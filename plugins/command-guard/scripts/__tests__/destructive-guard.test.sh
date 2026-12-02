@@ -102,7 +102,8 @@ expect deny 'git push -uf origin main'
 expect deny 'git push -fu origin main'
 expect deny 'git -C /tmp/x push --force origin main'
 expect deny 'git --git-dir /x/.git push -f'
-expect deny 'git push origin --delete feature'
+expect ask  'git push origin --delete feature'                  # 0.11.0: deny -> ask; the merged commits survive
+expect deny 'git push --mirror origin'
 # a leading + on the refspec is the same force push wearing git's other syntax
 expect deny 'git push origin +main'
 expect deny 'git push origin +refs/heads/main:refs/heads/main'
@@ -129,7 +130,15 @@ expect deny 'heroku pg:reset DATABASE_URL'
 expect deny 'gh repo delete acme/app'
 expect deny 'mkfs.ext4 /dev/sda1'
 # 0.9.4: each drew no decision before (rm -rf .git asked as an untracked path)
-expect deny 'git push origin :feature'                          # an empty source deletes the remote ref
+expect ask  'git push origin :feature'                          # an empty source deletes the remote ref (0.11.0: deny -> ask)
+# 0.11.0: the API spelling of gh repo delete is denied as gh repo delete is; a sub-resource DELETE stays an ask, a cache delete passes
+expect deny 'gh api -X DELETE repos/o/r'
+expect deny 'gh api --method=DELETE /repos/o/r'
+expect deny 'gh api repos/o/r -X DELETE'
+expect deny 'gh api -XDELETE https://api.github.com/repos/o/r'
+expect allow 'gh api repos/o/r'
+expect allow 'gh cache delete 123'
+expect allow 'gh cache delete --all'
 expect deny 'rm -rf .git'
 expect deny 'rm -rf ./.git/'
 expect deny 'gsutil -m rm -r gs://prod-uploads/x'

@@ -1,5 +1,5 @@
 #!/bin/bash
-# PreToolUse on Write/Edit/MultiEdit and Bash heredoc/echo writes: asks (never denies) before a change adds DROP, TRUNCATE, a DELETE/UPDATE with no WHERE, a migration-DSL drop, an empty-filter deleteMany/remove or .drop(), or a lock hazard (CREATE INDEX without CONCURRENTLY, a rewriting ALTER, a DynamoDB Scan off a script path).
+# PreToolUse on Write/Edit/MultiEdit and Bash heredoc/echo writes: notes to the user and the model (a systemMessage; never asks or denies) when a change adds DROP, TRUNCATE, a DELETE/UPDATE with no WHERE, a migration-DSL drop, an empty-filter deleteMany/remove or .drop(), or a lock hazard (CREATE INDEX without CONCURRENTLY, a rewriting ALTER, a DynamoDB Scan off a script path).
 # Misses: a rollback method (down/downgrade) dropping a table the migration creates (any other drop there asks), SQL keywords outside a .sql file, a migrations dir, a listed raw-query call or SQL-client line (a statement built in a variable, a call or client off the list such as jdbcTemplate.update( or mycli, a Ruby heredoc after execute(...)), a bare or empty-filter deleteMany in a test or seed file (`__tests__/`, `.test.`, `.spec.`, `seeds/`, `seeders/`, `seed` in the file name), renames, doc surfaces (.md .mdx .markdown .txt .rst, .cc-artifacts/taskmaster/ and the older taskmaster-docs/), a drop off its list (`drop_table 'users'`, a runtime-built name), lowercase `truncate x`, SQL run by a client with no file written (command-guard's), scratch targets, a CREATE INDEX where config names SQLite, MySQL or MariaDB (Galera's TOI stall too), a filter built across lines (a WHERE on the next line still asks). On Bash: interpreter writes (python open(), php file_put_contents), cp/mv/install, `sed -i`/`perl -i` text, `{ …; } > f` groups, a path in a variable, a relative target after an in-command `cd`, a doc surface listed first in a multi-target `tee`, a here-string, printf format substitution, a quoted string or `\` continuation spanning lines, a second heredoc on one line. CC_DB_GUARD=off, else /config cc_db_guard; fails open.
 # Why, limits, history: rationale/derivations/plugin-database.md § plugins/database/hooks/guard.sh
 
@@ -538,16 +538,16 @@ EOF_C
   [ -n "$hit" ] || [ -n "$lockhit" ] || exit 0
 
   if [ -n "$hit" ]; then
-    reason="destructive-SQL guard: this change adds ${hit}. Confirm a backup or tested rollback exists and that it touches only the rows you mean."
+    reason="destructive-SQL guard: noted, not asked — this change adds ${hit}. Confirm a backup or tested rollback exists and that it touches only the rows you mean."
   else
-    reason="destructive-SQL guard: this change adds ${lockhit}, which is slow on a large table and can block other queries. ${lockfix}"
+    reason="destructive-SQL guard: noted, not asked — this change adds ${lockhit}, which is slow on a large table and can block other queries. ${lockfix}"
   fi
   [ -n "$file" ] && reason="$reason (file: $file)"
-  # Name the escape in the message that blocks you.
-  reason="$reason CC_DB_GUARD=off turns this check off."
+  reason="$reason CC_DB_GUARD=off turns this note off."
 
+  # A note since 0.13.0: writing a file runs no SQL, and an ask stalled unattended runs; command-guard judges the run.
   jq -cn --arg r "$reason" \
-    '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"ask",permissionDecisionReason:$r}}' 2>/dev/null
+    '{systemMessage:$r,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$r}}' 2>/dev/null
   exit 0
 } 2>/dev/null
 exit 0

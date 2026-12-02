@@ -240,7 +240,7 @@ bash_denies "no cd: a cd in a body a subshell runs moves nothing" \
 bash_denies "no cd: cat > t/foo.test.js adding an it.skip is still judged" \
   $'cat > t/foo.test.js <<EOF\nit.skip(\'b\',()=>{});\nit.skip(\'n\',()=>{});\nit(\'c\',()=>{});\nEOF'  # skip: the fixture this case must deny
 
-# Shape 3: weakened assertions ask (interactive) or warn (auto, bypass, -p); they never deny.
+# Shape 3: weakened assertions are noted in every permission mode (0.19.0; an ask in default/acceptEdits/plan before); never a decision.
 fire_pm() { # mode tool json
   python3 - "$1" "$2" "$3" <<'PY' | "${BASH:-bash}" "$HOOK" 2>/dev/null
 import json,sys,os
@@ -256,16 +256,18 @@ expect_silent() { # name mode tool json
   [ -z "$out" ] && ok "$1" || bad "$1" "expected silence, got: $out"
 }
 W_OLD="it('a',()=>{\n  expect(sum(1,2)).toBe(3);\n  expect(sum(0,0)).toBe(0);\n});"
-expect_out "weak: an Edit dropping an expect line asks" '"permissionDecision":"ask"' default Edit \
+expect_out "weak: an Edit dropping an expect line is noted in default mode" '"systemMessage"' default Edit \
   "{\"file_path\":\"$T/w.test.ts\",\"old_string\":\"$W_OLD\",\"new_string\":\"it('a',()=>{\\n  expect(sum(1,2)).toBe(3);\\n});\"}"
-expect_out "weak: an Edit rewriting the expected literal asks" 'changes the expected value' acceptEdits Edit \
+expect_out "weak: an Edit rewriting the expected literal is noted" 'changes the expected value' acceptEdits Edit \
   "{\"file_path\":\"$T/w.test.ts\",\"old_string\":\"  expect(sum(1,2)).toBe(3);\",\"new_string\":\"  expect(sum(1,2)).toBe(4);\"}"
-expect_out "weak: python assert removed in a MultiEdit asks" '"permissionDecision":"ask"' default MultiEdit \
+expect_out "weak: python assert removed in a MultiEdit is noted" '"systemMessage"' default MultiEdit \
   "{\"file_path\":\"$T/test_calc.py\",\"edits\":[{\"old_string\":\"    assert add(1, 2) == 3\\n    assert add(0, 0) == 0\",\"new_string\":\"    assert add(1, 2) == 3\"}]}"
-expect_out "weak: auto mode warns instead of asking" '"systemMessage"' auto Edit \
+expect_out "weak: auto mode notes too" '"systemMessage"' auto Edit \
   "{\"file_path\":\"$T/w.test.ts\",\"old_string\":\"$W_OLD\",\"new_string\":\"it('a',()=>{});\"}"
-out=$(fire_pm bypassPermissions Edit "{\"file_path\":\"$T/w.test.ts\",\"old_string\":\"$W_OLD\",\"new_string\":\"it('a',()=>{});\"}")
-case "$out" in *'"ask"'*|*deny*) bad "weak: bypass mode never asks or denies" "$out" ;; *) ok "weak: bypass mode never asks or denies" ;; esac
+for pm in default acceptEdits plan bypassPermissions; do
+  out=$(fire_pm "$pm" Edit "{\"file_path\":\"$T/w.test.ts\",\"old_string\":\"$W_OLD\",\"new_string\":\"it('a',()=>{});\"}")
+  case "$out" in *'"permissionDecision"'*) bad "weak: $pm mode never asks or denies" "$out" ;; *'"systemMessage"'*) ok "weak: $pm mode notes, never asks or denies" ;; *) bad "weak: $pm mode notes" "got: ${out:-<silent>}" ;; esac
+done
 expect_silent "weak: an added assertion stays silent" default Edit \
   "{\"file_path\":\"$T/w.test.ts\",\"old_string\":\"  expect(sum(1,2)).toBe(3);\",\"new_string\":\"  expect(sum(1,2)).toBe(3);\\n  expect(sum(2,2)).toBe(4);\"}"
 expect_silent "weak: re-indenting an assertion stays silent" default Edit \

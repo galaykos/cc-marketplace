@@ -296,8 +296,9 @@ deny	 git reflog expire	discards the reflog, which is the recovery path for a ba
 deny	 git gc .*--prune=now	prunes unreachable objects immediately, destroying the recovery path	plain `git gc`
 deny	 git push( [^ ]+)* (--force|-[a-eg-z]*f[a-z]*)( |$)	overwrites remote history for everyone who has pulled it	`--force-with-lease`, and only on a branch you own
 deny	 git push .* [+][a-z0-9_./*-]+( |$|:)	a leading + on the refspec is a force push under another name	`--force-with-lease`, and only on a branch you own
-deny	 git push .*(--delete|--mirror)	deletes remote refs	delete the branch in the host UI where it is reviewable
-deny	 git push( [^ ]+)* :[^ :]+( |$)	an empty source before the colon deletes the remote ref, as --delete does	delete the branch in the host UI where it is reviewable
+deny	 git push .*--mirror	deletes every remote ref the local repository lacks	push the branches you mean by name
+ask	 git push .*--delete	deletes a branch on the shared remote; its commits survive only where another branch or tag holds them	confirm it is merged, or delete it in the host UI where it is reviewable
+ask	 git push( [^ ]+)* :[^ :]+( |$)	an empty source before the colon deletes the branch on the shared remote, as --delete does	confirm it is merged, or delete it in the host UI where it is reviewable
 deny	 git update-ref -d	deletes a ref directly, bypassing the reflog protections	`git branch -d`
 deny	 git clean ((([^ -][^ ]*|-|-[^ -][^ ]*|--[^ ]+) )*(--force|--interactive|--[^ =]+=[^ ]*|[^ -][^ ]*|-([^ e-]|[^ -][^ ]*[^ e-])|--([^ e-]|[^ e-][^ ]*[^ e-])) )?-[a-df-z]*x[a-z]*( |$)	-x also removes IGNORED files: .env, local configs, credentials	`git clean -fd` (leaves ignored files), or `git stash -u`
 deny	 rm ([^ ]+ )*\.env( |$|\.)	.env holds the only copy of local credentials; it is not in git	copy it aside first
@@ -313,7 +314,8 @@ deny	 (gsutil|gcloud storage)( [^ ]+)* rm( [^ ]+)* (-[a-z]*r[a-z]*|--recursive)(
 deny	 aws [a-z0-9-]+ (delete|terminate|purge)[a-z-]*	an AWS delete/terminate call is not undoable from the CLI	do it in the console where the confirmation names the resource
 deny	 (gcloud|az|doctl|pscale|wrangler|flyctl|fly|heroku) .*(delete|destroy)( |$)	a cloud delete removes a live resource for everyone	do it in the provider console
 deny	 heroku pg:reset	drops every table in the Heroku Postgres database	`heroku pg:backups:capture` first
-deny	 gh (repo|release|secret|cache) delete	deletes a GitHub resource for the whole repository	delete it in the web UI
+deny	 gh (repo|release|secret) delete	deletes a GitHub resource for the whole repository	delete it in the web UI
+deny	 gh api( [^ ]+)* (-x ?|--method[ =]?)delete( [^ ]+)* (https?://[^ /]+)?/?repos/[^/ ]+/[^/ ]+/?( |$)| gh api( [^ ]+)* (https?://[^ /]+)?/?repos/[^/ ]+/[^/ ]+/?( [^ ]+)* (-x ?|--method[ =]?)delete( |$)	deletes the whole repository through the API, as gh repo delete does	delete it in the web UI
 deny	 firebase( [^ ]+)* firestore:delete( [^ ]+)* --all-collections	deletes every document in every Firestore collection	export first (`gcloud firestore export`), then delete one collection path
 deny	 npm unpublish	removes a published package version other projects may depend on	deprecate it instead
 deny	 mkfs(\.[a-z0-9]+)?( |$)	formats a filesystem	nothing about this belongs in an agent session

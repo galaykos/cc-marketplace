@@ -81,19 +81,21 @@ or a truncating `>` onto an existing `.env`/`.env.*` git has no clean copy of
 (`.env.example` and its kin excluded), or onto a relative one after a `cd`;
 `artisan key:generate` over a set `APP_KEY` · `cd` into an absolute path that
 does not exist, not created earlier in the command, whose chain ends in `;` · `git clean -fdx`, `push --force`,
-`push --delete` and its empty-source refspec (`push origin :branch`), `filter-branch`, `reflog expire`, `gc --prune=now`,
+`push --mirror`, `filter-branch`, `reflog expire`, `gc --prune=now`,
 `update-ref -d` · `docker compose down -v`, `docker volume rm/prune`,
 `system prune -a|--volumes` · `kubectl delete namespace|pvc|statefulset` ·
 `terraform destroy`, `pulumi destroy` · `aws s3 rb|rm --recursive|sync --delete`,
 `gsutil rm -r`, `gcloud storage rm -r`, any `aws … delete-*|terminate-*`,
 `gcloud|az|doctl|pscale|wrangler|flyctl|heroku … delete|destroy`, `heroku pg:reset`,
-`gh repo|release|secret|cache delete`, `firebase firestore:delete --all-collections` ·
+`gh repo|release|secret delete` and `gh api -X|--method DELETE repos/<o>/<r>` (the whole repository),
+`firebase firestore:delete --all-collections` ·
 `npm unpublish` · `mkfs`, `dd of=/dev/…`, redirects onto a raw device · fork bomb.
 
 **ask** — production-facing, or a loss git cannot undo, so the user is the right decider.
-Shared or production state: `push --force-with-lease` · `artisan migrate --force` ·
+Shared or production state: `push --force-with-lease` · `push --delete` and its empty-source refspec
+(`push origin :branch`; 0.11.0, a deny before) · `artisan migrate --force` ·
 `kubectl delete <pod>`, `helm uninstall`, `terraform apply -auto-approve`, `docker system prune` ·
-`npm publish` · `gh api -X|--method DELETE` · `curl … | sh` · a `DELETE FROM` or an `UPDATE … SET`
+`npm publish` · `gh api -X|--method DELETE` on a sub-resource · `curl … | sh` · a `DELETE FROM` or an `UPDATE … SET`
 with no `WHERE` in the same statement (a `WHERE` on a later heredoc line counts), in a SQL client ·
 review or comment text published under the user's name: `gh pr review` with a verdict or body,
 `gh pr comment`, `gh issue comment`, a `gh api` POST/PATCH/PUT to a pull request's `reviews` or
@@ -138,7 +140,8 @@ wrappers beside the usual ones.
 `bootstrap/cache`). Prompting on those trains the user to click through prompts,
 which costs more than it saves. Since 0.11.0 also `git rm -r` without `-f` (git never
 touches an untracked file and refuses an uncommitted one; `--cached` only untracks),
-`history -c` (the shell's own history), `docker rm -f` of a named container (its image or
+`history -c` (the shell's own history), `gh cache delete` (an Actions cache the next run rebuilds;
+a deny before), `docker rm -f` of a named container (its image or
 compose file brings it back), a `DELETE … WHERE`, and `chmod -R 777` inside the task's folder.
 Also `.playwright-mcp`, the Playwright MCP's scratch
 dir, spelled `.playwright-mcp` or `./.playwright-mcp` with or without a trailing `/`:

@@ -1,5 +1,5 @@
 #!/bin/bash
-# expo-prebuild-guard.sh — PreToolUse on Bash: asks before `expo prebuild` without --no-clean (SDK 57+ wipes ios/ and android/) when those dirs hold uncommitted or untracked-unignored files, or are committed and not gitignored (bare); outside git, whenever either dir exists. Silent below SDK 57 unless --clean is typed.
+# expo-prebuild-guard.sh — PreToolUse on Bash: asks before `expo prebuild` without --no-clean (SDK 57+ wipes ios/ and android/) when those dirs hold uncommitted or untracked-unignored files; outside git, whenever either dir exists. Committed and clean is silent since 0.13.0: git restores it. Silent below SDK 57 unless --clean is typed.
 # Misses: prebuild behind a wrapper (`npm run prebuild`, a Makefile, `eas build --local`), a cd it cannot follow, an expo version it cannot read (treated as 57+). Fails open: no jq, no ask; always exits 0.
 # Why, limits, history: rationale/derivations/plugin-web-dev.md § plugins/web-dev/hooks/expo-prebuild-guard.sh
 
@@ -51,10 +51,6 @@ command -v jq >/dev/null 2>&1 || exit 0
     if git -C "$dir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
       if [ -n "$(git -C "$dir" status --porcelain --untracked-files=all -- $present | head -n 1)" ]; then
         reason="uncommitted or untracked files under $label would be lost"
-      else
-        nt=$(git -C "$dir" ls-files -- $present | wc -l)
-        ni=$(git -C "$dir" ls-files -ci --exclude-standard -- $present | wc -l)
-        [ "$nt" -gt "$ni" ] && reason="$label: committed and not gitignored, so a bare workflow where native files are source"
       fi
     else
       reason="$label: present outside any git checkout, so nothing can restore them"

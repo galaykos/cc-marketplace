@@ -1,5 +1,5 @@
 #!/bin/bash
-# PreToolUse on Write/Edit/MultiEdit/NotebookEdit/apply_patch/create_new_file and Bash heredoc or echo writes to a test file: denies a newly added skip/only marker (.skip, xit, @pytest.mark.skip, t.Skip, #[ignore], Pest ->skip()…) with no same-line reason, and a Write removing every test; asks (warns in auto/bypass/-p modes) when an Edit drops assertion lines or rewrites an assertion's expected literal.
+# PreToolUse on Write/Edit/MultiEdit/NotebookEdit/apply_patch/create_new_file and Bash heredoc or echo writes to a test file: denies a newly added skip/only marker (.skip, xit, @pytest.mark.skip, t.Skip, #[ignore], Pest ->skip()…) with no same-line reason, and a Write removing every test; notes to the user and the model (a systemMessage, never a decision) when an Edit drops assertion lines or rewrites an assertion's expected literal.
 # Misses: a weakened assertion written by Write or Bash, one moved into a helper or loosened in meaning (toBe → toBeTruthy), a marker already there, rm, a skip whose argument is unquoted, an expression or on the next line, interpreter/cp/mv/sed -i writes, a target in a variable or after a cd; a marker in a string literal denies. CC_PROTECT_TESTS=off, else /config cc_protect_tests; fails open.
 # Why, limits, history: rationale/derivations/plugin-testing.md § plugins/testing/hooks/protect-tests.sh
 
@@ -507,11 +507,9 @@ EOF_C
 
   if [ -z "$hit" ]; then
     [ -n "$weak" ] || exit 0
-    msg="testing: this edit to $base $weak. Is the test wrong, or the code? Keep the assertion and fix the code unless the expected behaviour really changed. CC_PROTECT_TESTS=off turns this check off."
-    case "$(printf '%s' "$input" | jq -r '.permission_mode // empty' 2>/dev/null)" in
-      default|acceptEdits|plan) jq -cn --arg m "$msg" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"ask",permissionDecisionReason:$m}}' 2>/dev/null ;;
-      *) jq -cn --arg m "$msg" '{systemMessage:$m,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$m}}' 2>/dev/null ;;
-    esac
+    msg="testing: noted, not asked — this edit to $base $weak. Is the test wrong, or the code? Keep the assertion and fix the code unless the expected behaviour really changed. CC_PROTECT_TESTS=off turns this check off."
+    # A note in every permission mode since 0.19.0: git restores the old assertion, and the ask stalled interactive runs left alone.
+    jq -cn --arg m "$msg" '{systemMessage:$m,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$m}}' 2>/dev/null
     exit 0
   fi
 

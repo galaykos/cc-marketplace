@@ -6,6 +6,10 @@ Started at 0.8.0, the release that added this plugin's first hook. Earlier
 versions have no entries rather than invented ones — a backfilled history in the
 file whose job is history is worse than an honest starting point.
 
+## 0.19.0 — 2026-12-02
+
+- **A weakened assertion is noted in every mode.** `protect-tests.sh` asked in default, acceptEdits and plan modes when an Edit dropped assertion lines or rewrote an expected literal, and noted it in the others. It now notes it in all of them: a `systemMessage` to you and the same text to the model, and the edit goes ahead. git restores the old assertion, and the ask stalled runs left alone. A skip marker with no reason and an emptied test file are still denied. Standing: gate — `protect-tests.test.sh` asserts the note and no decision in four modes; 89 pass.
+
 ## 0.18.1 — 2026-11-23
 
 - **test-engineer reaches the rubric skills without a dispatcher.** When no dispatch injects a skill's Read path, the worker now Reads this plugin's skills at `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and another plugin's from its `installPath` in `claude plugin list --json`, falling back to the plugin cache. Only skills matching the detected stack are read, and one it cannot find or is denied is named in its return as not applied. Before, a direct dispatch with no skill-router evidence ran without its rubric and said nothing. A literal `CLAUDE_PLUGIN_ROOT` inside a skill it Reads is read as that skill's plugin root, so scripts a skill names resolve. Standing: recorded; `pc_agent_skill_reach` checks the body names each skill, not that the agent reads it.

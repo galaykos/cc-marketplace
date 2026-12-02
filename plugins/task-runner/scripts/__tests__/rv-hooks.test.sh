@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for rv-observe.sh (PostToolUse dispatch observer) and rv-consent.sh (PreToolUse
-# consent ask) from a payload cwd INSIDE the project — the state-root cases. Their gate
+# consent note; an ask before 0.64.0) from a payload cwd INSIDE the project — the state-root cases. Their gate
 # behaviour (counts, disclosure) is exercised with candor's gate in
 # scripts/smoke/completion-gate-hook-tests.sh; this harness covers only where they look.
 #
@@ -35,18 +35,18 @@ jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Agent", tool_input:{prompt:"RV-CA
   && ok "rv-observe creates no .claude/ or .cc-artifacts/ in the subdirectory" \
   || bad "rv-observe creates no .claude/ or .cc-artifacts/ in the subdirectory" "found one under $REPO/app"
 
-# 2) the consent ask, fired from a subdirectory, sees the root's registered run
+# 2) the consent note, fired from a subdirectory, sees the root's registered run
 out=$(jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Bash", tool_input:{command:"bash review-skip.sh --card 03 --reason \"ctx pressure\""}}' \
   | bash "$CONSENT" 2>/dev/null)
-printf '%s' "$out" | jq -e '.hookSpecificOutput.permissionDecision == "ask"' >/dev/null 2>&1 \
-  && ok "rv-consent from a subdirectory asks inside the root's run" \
-  || bad "rv-consent from a subdirectory asks inside the root's run" "out=<$out>"
+printf '%s' "$out" | jq -e '(.hookSpecificOutput.permissionDecision|not) and (.systemMessage|length > 0)' >/dev/null 2>&1 \
+  && ok "rv-consent from a subdirectory notes inside the root's run" \
+  || bad "rv-consent from a subdirectory notes inside the root's run" "out=<$out>"
 
-# 2b) what the ask SHOWS. A reason over 200 characters read "no reason given" (the pattern
+# 2b) what the note SHOWS. A reason over 200 characters read "no reason given" (the pattern
 #     wanted its closing quote inside the interval), and a shell-built id showed as `bg-`.
-consent_msg() { # <command> -> the ask's reason text
+consent_msg() { # <command> -> the note's text
   jq -cn --arg cwd "$SUB" --arg c "$1" '{cwd:$cwd, tool_name:"Bash", tool_input:{command:$c}}' \
-    | bash "$CONSENT" 2>/dev/null | jq -r '.hookSpecificOutput.permissionDecisionReason // empty' 2>/dev/null
+    | bash "$CONSENT" 2>/dev/null | jq -r '.systemMessage // empty' 2>/dev/null
 }
 r150=$(printf 'r%.0s' $(seq 150)); r250="$(printf 'q%.0s' $(seq 200))$(printf 'z%.0s' $(seq 50))"
 msg=$(consent_msg "bash review-skip.sh --card 03 --reason \"$r150\"")
@@ -60,22 +60,22 @@ case "$msg" in *'for card bg-${H:0:12}. Reason: gate is red'*) ok "rv-consent na
   *) bad "rv-consent names a shell-built id whole" "msg=<$msg>" ;; esac
 # a REDIRECT into a record named with a shell expansion is a write too; its id class lagged the display's
 msg=$(consent_msg 'H=$(git rev-parse HEAD); echo "{}" > .cc-artifacts/task-runner/rv/rv-skip-bg-${H:0:12}.json')
-case "$msg" in *'for card bg-${H:0:12}.'*) ok "rv-consent asks on a redirect into rv-skip-bg-\${H:0:12}.json" ;;
-  *) bad "rv-consent asks on a redirect into rv-skip-bg-\${H:0:12}.json" "msg=<$msg>" ;; esac
+case "$msg" in *'for card bg-${H:0:12}.'*) ok "rv-consent notes a redirect into rv-skip-bg-\${H:0:12}.json" ;;
+  *) bad "rv-consent notes a redirect into rv-skip-bg-\${H:0:12}.json" "msg=<$msg>" ;; esac
 msg=$(consent_msg 'cat .cc-artifacts/task-runner/rv/rv-skip-bg-${H:0:12}.json')
 [ -z "$msg" ] && ok "rv-consent stays silent on reading that record" || bad "rv-consent stays silent on reading that record" "msg=<$msg>"
 # any shell expansion can build the name: a command substitution, a quoted variable, a backtick
 for c in 'echo "{}" > .cc-artifacts/task-runner/rv/rv-skip-bg-$(git rev-parse --short=12 HEAD).json' \
          'echo "{}" > .cc-artifacts/task-runner/rv/rv-skip-"$H".json' \
          'echo "{}" > .cc-artifacts/task-runner/rv/rv-skip-`git rev-parse HEAD`.json'; do
-  [ -n "$(consent_msg "$c")" ] && ok "rv-consent asks on a redirect into a record named by: ${c#*rv-skip-}" \
-    || bad "rv-consent asks on a redirect into a record named by: ${c#*rv-skip-}" "silent"
+  [ -n "$(consent_msg "$c")" ] && ok "rv-consent notes a redirect into a record named by: ${c#*rv-skip-}" \
+    || bad "rv-consent notes a redirect into a record named by: ${c#*rv-skip-}" "silent"
 done
 # ...and one whose expansion holds a pipe, which read as the end of the redirect (2026-10-15)
 for c in 'echo "{}" > .cc-artifacts/task-runner/rv/rv-skip-bg-$(git rev-parse HEAD | cut -c1-12).json' \
          'echo "{}" > ".cc-artifacts/task-runner/rv/rv-skip-`git rev-parse HEAD | cut -c1-12`.json"'; do
-  [ -n "$(consent_msg "$c")" ] && ok "rv-consent asks on a redirect into a record named by a piped expansion: ${c#*rv-skip-}" \
-    || bad "rv-consent asks on a redirect into a record named by a piped expansion: ${c#*rv-skip-}" "silent"
+  [ -n "$(consent_msg "$c")" ] && ok "rv-consent notes a redirect into a record named by a piped expansion: ${c#*rv-skip-}" \
+    || bad "rv-consent notes a redirect into a record named by a piped expansion: ${c#*rv-skip-}" "silent"
 done
 c='echo "$(wc -l < /tmp/a)" > /tmp/n; ls .cc-artifacts/task-runner/rv/rv-skip-*.json'
 [ -z "$(consent_msg "$c")" ] && ok "rv-consent stays silent on a read after a redirect fed by an expansion" \
@@ -116,15 +116,15 @@ grep -q '"matcher": "Agent|Task|Skill"' "$here/../../hooks/hooks.json" \
   && ok "hooks.json routes Skill calls to rv-observe" || bad "hooks.json routes Skill calls to rv-observe" "matcher lacks Skill"
 
 # 2d) a closing run: the sentinel renamed to closed-run.json until candor's last read. A review
-#     its block asks for must still be recorded, and a skip must still ask.
+#     its block asks for must still be recorded, and a skip must still be noted.
 CLOSED="$REPO/.cc-artifacts/task-runner/closed-run.json"; mv "$SENT" "$CLOSED"
 jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Skill", tool_input:{skill:"code-review:review", args:"RV-RANGE: 89abcdef0123"}}' \
   | bash "$OBS" >/dev/null 2>&1
 [ -f "$RVD/range-89abcdef0123.json" ] && ok "rv-observe records inside a closing run" || bad "rv-observe records inside a closing run" "no range record"
 out=$(jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Bash", tool_input:{command:"bash review-skip.sh --card range-89abcdef0123 --reason \"x\""}}' \
   | bash "$CONSENT" 2>/dev/null)
-printf '%s' "$out" | jq -e '.hookSpecificOutput.permissionDecision == "ask"' >/dev/null 2>&1 \
-  && ok "rv-consent asks inside a closing run" || bad "rv-consent asks inside a closing run" "out=<$out>"
+printf '%s' "$out" | jq -e '(.hookSpecificOutput.permissionDecision|not) and (.systemMessage|length > 0)' >/dev/null 2>&1 \
+  && ok "rv-consent notes inside a closing run" || bad "rv-consent notes inside a closing run" "out=<$out>"
 mv "$CLOSED" "$SENT"
 
 # 3) no registered run → both silent, nothing written
@@ -138,30 +138,25 @@ out=$(jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Bash", tool_input:{command:
   | bash "$CONSENT" 2>/dev/null)
 [ -z "$out" ] && ok "rv-consent silent outside a registered run" || bad "rv-consent silent outside a registered run" "out=<$out>"
 
-# 5) a hands-off (Goal) or overseer (Verify: range) run is told, never asked; a plain run still asks
+# 5) every run is told, never asked (0.64.0): hands-off (Goal), overseer (Verify: range) and a plain run alike
 for marker in 'Goal: true (boost=off)' 'Verify: range' 'Goal: false'; do
   printf '# Cards\n\n%s\n' "$marker" > "$REPO/00-INDEX.md"
   printf '{"slug":"t","index_path":"00-INDEX.md"}' > "$SENT"
   out=$(jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Bash", tool_input:{command:"bash reduction-record.sh --kind coverage --id bg-1 --reason \"no C# runner\""}}' \
     | bash "$CONSENT" 2>/dev/null)
-  if [ "$marker" = 'Goal: false' ]; then
-    printf '%s' "$out" | jq -e '.hookSpecificOutput.permissionDecision == "ask"' >/dev/null 2>&1 \
-      && ok "rv-consent still asks when the index says Goal: false" || bad "rv-consent still asks when the index says Goal: false" "out=<$out>"
-  else
-    printf '%s' "$out" | jq -e '(.hookSpecificOutput|not) and (.systemMessage|test("no C# runner"))' >/dev/null 2>&1 \
-      && ok "rv-consent notifies without asking under: $marker" || bad "rv-consent notifies without asking under: $marker" "out=<$out>"
-  fi
+  printf '%s' "$out" | jq -e '(.hookSpecificOutput.permissionDecision|not) and (.systemMessage|test("no C# runner")) and .systemMessage == .hookSpecificOutput.additionalContext' >/dev/null 2>&1 \
+    && ok "rv-consent notifies the user and the model without asking under: $marker" || bad "rv-consent notifies the user and the model without asking under: $marker" "out=<$out>"
 done
 printf '{"slug":"t"}' > "$SENT"; rm -f "$REPO/00-INDEX.md"
 
-# 6) a run registered before 2026-11-14 sits in .claude/task-runner/: the consent ask still sees it, the observer records in the
+# 6) a run registered before 2026-11-14 sits in .claude/task-runner/: the consent note still sees it, the observer records in the
 #    one-time copy under .cc-artifacts/task-runner/, and the old dir is left as it was.
 OLDR="$WS/old"; mkdir -p "$OLDR/.claude/task-runner/rv"; git init -q "$OLDR" 2>/dev/null
 printf '{"slug":"t"}' > "$OLDR/.claude/task-runner/active-run.json"; printf '{}' > "$OLDR/.claude/task-runner/rv/rv-seen-01.json"
 before=$(cd "$OLDR/.claude" && find . | sort)
 out=$(jq -cn --arg cwd "$OLDR" '{cwd:$cwd, tool_name:"Bash", tool_input:{command:"bash review-skip.sh --card 03 --reason \"x\""}}' | bash "$CONSENT" 2>/dev/null)
-printf '%s' "$out" | jq -e '.hookSpecificOutput.permissionDecision == "ask"' >/dev/null 2>&1 \
-  && ok "rv-consent asks inside a run registered under .claude/task-runner/" || bad "rv-consent asks inside a legacy run" "out=<$out>"
+printf '%s' "$out" | jq -e '(.hookSpecificOutput.permissionDecision|not) and (.systemMessage|length > 0)' >/dev/null 2>&1 \
+  && ok "rv-consent notes inside a run registered under .claude/task-runner/" || bad "rv-consent notes inside a legacy run" "out=<$out>"
 jq -cn --arg cwd "$OLDR" '{cwd:$cwd, tool_name:"Agent", tool_input:{prompt:"RV-CARD: 02"}}' | bash "$OBS" >/dev/null 2>&1
 [ -f "$OLDR/.cc-artifacts/task-runner/rv/rv-seen-02.json" ] && [ -f "$OLDR/.cc-artifacts/task-runner/rv/rv-seen-01.json" ] \
   && [ "$(cd "$OLDR/.claude" && find . | sort)" = "$before" ] \

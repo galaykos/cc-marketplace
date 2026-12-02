@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.7.0 — 2026-12-02
+
+- **The PrimeReact v11 install guard notes instead of asking.** An install that would move a project whose lockfile resolves `primereact` 10.x onto v11 now shows you and the model a note naming the pin, and the install runs. The install changes only local files that git restores, and the ask stalled unattended runs (it is a deny under `-p`). The Astryx deny is unchanged. Standing: gate — `package-command-guard.test.sh` asserts the note and no decision; 29 pass.
+
 ## 0.6.0 — 2026-11-21
 
 - **New PreToolUse Bash hook `package-command-guard.sh`, this plugin's first.** It denies `npx astryx`, `bunx astryx` or `npm exec astryx` when no `package.json` at or above the working directory declares `@astryxdesign/cli`, and `pnpm dlx astryx`, `yarn dlx astryx` or `astryx@<version>` always: each runs the unrelated npm package named `astryx`. The reason names `npx @astryxdesign/cli …` as the fix. It asks before an npm, pnpm, yarn or bun install naming `primereact` bare, `@latest` or `@11`, `@primereact/ui`, or `@primeuix/themes` bare, `@latest` or `@3`, while the nearest lockfile resolves `primereact` 10.x: that install moves the project onto v11 and its keyed licence.

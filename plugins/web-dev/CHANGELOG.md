@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.11.0; earlier versions have no entries rather than invented ones.
 
+## 0.13.0 — 2026-12-02
+
+- **The prebuild guard no longer asks over a clean, committed bare project.** `expo-prebuild-guard.sh` asked before `expo prebuild` whenever `ios/` or `android/` was committed and not gitignored, even with nothing uncommitted. `git checkout` restores that tree, so it is silent now. It still asks when those dirs hold uncommitted or untracked files, or sit outside git. Standing: gate — `expo-prebuild-guard.test.sh` pins the clean bare case silent and the dirty one asking; 20 pass.
+
 ## 0.12.1 — 2026-11-23
 
 - **web-developer reaches the rubric skills without a dispatcher.** When no dispatch injects a skill's Read path, the worker now Reads this plugin's skills at `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and another plugin's from its `installPath` in `claude plugin list --json`, falling back to the plugin cache. Only skills matching the detected stack are read, and one it cannot find or is denied is named in its return as not applied. Before, a direct dispatch with no skill-router evidence ran without its rubric and said nothing. A literal `CLAUDE_PLUGIN_ROOT` inside a skill it Reads is read as that skill's plugin root, so scripts a skill names resolve. Standing: recorded; `pc_agent_skill_reach` checks the body names each skill, not that the agent reads it.

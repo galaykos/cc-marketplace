@@ -801,6 +801,36 @@ the skill is optional reading, so the hook was inviting the loosening the skill 
 allow-file's own write deny ("Ask the user to add the line") is unchanged: it fires only when a write to the file is
 already under way.
 
+### Recalibrated 2026-12-02 (0.11.0): ask only for production or a loss git cannot undo
+
+Written from an unattended build on 2026-12-02 that stalled on prompts the user would have approved unread:
+`git rm -r --cached -q .cc-artifacts/…` read as a recursive delete, and every `git reset --hard`, `git clean -fd`
+and `find … -delete` asked by spelling, clean tree or not. An unanswered ask idles a run, and under `-p` it is a
+deny. The rule the user set: a prompt is for production (deploys, prod or remote databases, cloud and cluster,
+shared-history rewrites, text published to GitHub as the user, secrets) or for serious overstepping (a loss git
+and the filesystem cannot restore, acting outside the task folder). Everything else runs, silently or with a note.
+The deny tier stays; an ask may move down to allow or up to deny, and a deny moves down only on the user's word.
+
+What changed: the git discard commands, `git clean`, `git branch -D`, `git worktree remove --force`, `rm -rf`,
+`find -delete`/`-exec rm`, `xargs rm`, `shred` and `truncate -s 0` read git's state (`diff --quiet HEAD`,
+`--cached`, `ls-files --others`, `for-each-ref --contains`) and ask only when uncommitted, untracked or ignored
+work, or commits no other ref holds, would go. `check_git_tree_discard` also asks when the target commit would
+overwrite an untracked or ignored file; it reads at most `MAX_ADDED_PATHS=5000` added paths and asks past that. A
+`cd` earlier in the command, a `git -C`/`--git-dir`/`--work-tree` or a `$` in the target asks without looking,
+since the state read would be the wrong tree's. A `DELETE` asks only without a `WHERE`, as `UPDATE` did. A hook
+or signing bypass became a note (`V_NOTE`); publishing review text still asks.
+
+The deny rows the user ruled on the same day: `gh cache delete` moved deny → allow (an Actions cache the next
+run rebuilds); `git push --delete` and `git push origin :branch` moved deny → ask (the branch's commits survive
+wherever another ref holds them, and GitHub keeps each PR's head as `refs/pull/<n>/head`), while `--mirror` stays a deny;
+`gh api -X|--method DELETE` on a bare `repos/<o>/<r>` path moved ask → deny, as `gh repo delete` is, in either
+word order and with an `https://api.github.com/` prefix. A sub-resource DELETE still asks.
+
+Residual: a `git fetch` earlier in the same command moving the target; `git branch --delete --force` spelled
+long. Harness:
+`destructive-guard.test.sh` § state-judged git and file commands (929 checks at this entry),
+`destructive-guard-pins.test.sh` (157), both run in a dirty fixture repository.
+
 ## plugins/command-guard/hooks/config-guard.sh
 
 ### Header
@@ -998,6 +1028,21 @@ Residual: a lint setting written as a dotted key under another header, a test co
 `[tool.hatch.envs.*.scripts]` or `[tool.poe.tasks]`, a line inside a multi-line TOML string that looks like a
 header, and a MultiEdit whose later `old_string` only exists after an earlier edit (that one asks, since it is not
 in the file). Harness: `config-guard.test.sh` § 0.10.2; its five silent cases fail against 0.10.1.
+
+### guard_surface (0.11.0, 2026-12-02)
+
+Same recalibration as destructive-guard's 0.11.0 entry. config-guard asked before every write to a lint, test or
+CI config, a git hook, a plugin manifest or an analyzer baseline. Those are the project's own files, reviewed in
+the diff and restored by git, and the asks stalled unattended runs. It now asks only before the agent edits its
+own guard surface: an existing `.claude/settings*.json`, a `hooks.json`, a hook script under the `hooks/` that
+holds a `hooks.json`, or the strictness file `.claude/command-guard-strict`. Every other kind draws a note (a
+`systemMessage` plus `additionalContext`) and the write runs. A Bash command naming several targets is judged by
+its guard-surface target when it has one. `config_kind`'s hook-script case now requires the sibling
+`hooks.json`, so a React app's `src/hooks/*.js` is no longer read as a hook script.
+
+Residual: a weakening written into a noted file passes with the note; the reviewer of the diff is the check.
+Harness: `config-guard.test.sh` (143 checks at this entry), `config-guard-pins.test.sh` (the eighth-target pin
+writes `.claude/settings.json`, since a tsconfig became a note).
 
 ## plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
 

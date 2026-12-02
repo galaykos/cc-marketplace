@@ -2,6 +2,10 @@
 
 All notable changes to the `candor` plugin.
 
+## 0.17.0 — 2026-12-02
+
+- **The hedge guard notes by default instead of asking.** `hooks/avert.sh` now shows the user a `systemMessage` and gives the model the same text as context, once per term per session, and the call runs. `CC_AVERT=on` (or the `cc_avert` option set to `on`) restores the permission question, which is a deny under `-p`. The option's default moves from `on` to `notify`. Why: a hedge in local text loses nothing git cannot restore, and on 2026-12-02 an unattended build stalled on the question when it wrote a font's licence file. Standing: gate — `avert-hook.test.sh` runs its ask cases under `CC_AVERT=on`, and case 15 pins the default note.
+
 ## 0.16.0 — 2026-11-23
 
 - **Clause 7 (Unity look-before-done) removed.** The Stop gate no longer sends back Unity scene, prefab or `Assets/` script work called done without a capture and a console read. `CC_UNITY_VISUAL_GATE` and the `cc_unity_visual_gate` option are gone; setting it now does nothing. The gate has seven clauses, numbered as before (1–6, 8). The SubagentStart preamble no longer lists `asset-forge:art-reviewer`, a removed agent. Standing: gate — `gate.test.sh` drops the 22 clause-7 cases; 284 pass.

@@ -142,17 +142,17 @@ locally it reports, and `--update-baseline` is a maintainer action, not a fix.
 |----------|---------|---------|--------------|
 | `CC_ALL_PLUGINS_HINT` | all-plugins | — | CC_ALL_PLUGINS_HINT=off hides the startup line naming all-plugins as the only plugin enabled |
 | `CC_ASK_LEDGER` | ask-ledger | on | Ledger what a prompt names and have the Stop gate ask for an accounting line for each: on or off |
-| `CC_AVERT` | candor | on | Ask before a write or dispatch that carries a hedge the user never raised: on, notify or off |
+| `CC_AVERT` | candor | notify | A write or dispatch that carries a hedge the user never raised: notify (a note to you and the model), on … |
 | `CC_BOOST` | craft-layer, task-runner, taskmaster | on | Boost hooks that raise model and effort when a prompt carries an ultra- token: on or off |
 | `CC_CANDOR_GATE` | candor | block | The whole candor Stop gate: block, warn (print, never block) or off |
 | `CC_CARDLINT` | taskmaster | on | Say when a card set reaches execution without its author-time linters having run: on or off |
 | `CC_CLARIFY_GATE` | taskmaster | off | Refuse the first code write after a work-shaped prompt, once per session: block or off |
 | `CC_COMMENT_GUARD` | code-review | on | Refuse a write whose comments restate the code or pass the density ceiling: on or off |
 | `CC_COMPACT_STEER` | skill-router | on | When a phase sentinel, task-runner run or taskmaster ledger is on disk, tell the compaction summarizer t … |
-| `CC_CONFIG_GUARD` | command-guard | on | Ask before a write that would weaken settings, hooks, manifests or lint and test config: on or off |
+| `CC_CONFIG_GUARD` | command-guard | on | Ask before a write to the agent's own settings, hooks or strictness file, and note one to manifests or l … |
 | `CC_CONVENTIONS` | code-review | on | Name the convention configs and the CI command enforcing them at the first code write: on or off |
 | `CC_COVERAGE_GATE` | candor | — | CC_COVERAGE_GATE=off\|warn (8); unset, /config.; clause 4 does not send back a turn whose last human prom … |
-| `CC_DB_GUARD` | database | on | Ask before a write that drops, truncates or mass-deletes data or takes a risky lock: on or off |
+| `CC_DB_GUARD` | database | on | Note a write that drops, truncates or mass-deletes data or takes a risky lock: on or off |
 | `CC_DESIGN_CONTRACT` | ui-ux | on | When the project declares .cc-artifacts/design-kit/design-system/contract.json, name UI lines an edit ad … |
 | `CC_DESIGN_KIT_AUTO_BUNDLE` | design-kit | on | Rebuild an artifact when the session edits its source under .cc-artifacts/design-kit/artifacts/.src/, an … |
 | `CC_DESIGN_KIT_PICK` | design-kit | on | Tell the session when an artboard picked on a design-kit board is waiting: on or off |
@@ -173,7 +173,7 @@ locally it reports, and `--update-baseline` is a maintainer action, not a fix.
 | `CC_PLUGIN_UPDATER_INTERVAL` | plugin-updater | 24 | Minimum hours from a folder's last completed run to its next background run; 0 runs at every session sta … |
 | `CC_PREAMBLE` | candor | on | Inject the five working moves before the first edit of a session and of each subagent: on or off |
 | `CC_PREVIEW_GUARD` | taskmaster, ui-ux | on | Ask before an HTML page is published as a remote artifact instead of served locally: on or off |
-| `CC_PROBE_GUARD` | debugging | on | Ask before a git commit whose staged lines add a [DEBUG- probe tag: on or off |
+| `CC_PROBE_GUARD` | debugging | on | Note a git commit whose staged lines add a [DEBUG- probe tag: on or off |
 | `CC_PROTECT_TESTS` | testing | on | Refuse an edit that adds a skip or only marker to a test, or empties a test file: on or off |
 | `CC_REMIND` | api-design, approaches, code-review, debugging, design-kit, secret-scanning, security, skill-router, task-runner, taskmaster, testing, ui-ux | on | Reminder hooks that add guidance to the session: on or off |
 | `CC_REVIEW_NUDGE` | code-review | on | Suggest an independent review once enough unreviewed or sensitive code has changed: on or off |
@@ -184,7 +184,7 @@ locally it reports, and `--update-baseline` is a maintainer action, not a fix.
 | `CC_SECRET_SCAN` | secret-scanning | on | Refuse a write or shell command that puts a high-confidence secret on disk: on or off |
 | `CC_SECURITY_SCAN` | security | on | Warn when a write introduces a known-dangerous sink such as eval or shell-string exec: on or off |
 | `CC_SKILL_LOG` | hindsight | on | Log each skill invocation to a machine-local ledger under ~/.claude/hindsight: on or off |
-| `CC_SPAWN_CAP` | task-runner | 20 | Ask once a session's subagent dispatches pass this count, then at every doubling: a number or off |
+| `CC_SPAWN_CAP` | task-runner | 20 | Notify once a session's subagent dispatches pass this count, then at every doubling: a number or off |
 | `CC_SUBAGENT_SKILLS` | skill-router | on | Hand a plugin subagent the paths of the best-practice skills its frontmatter declares, and a general-pur … |
 | `CC_SURFACED_LOG` | skill-router | on | Append the session's surfaced routing signals to a machine-local ledger at session end: on or off |
 | `CC_TERSE` | candor | off | Terse reply level: off, lite, full, ultra, wenyan-lite, wenyan-full, wenyan-ultra, or a reader name: new … |

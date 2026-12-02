@@ -2,6 +2,10 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.64.0 — 2026-12-02
+
+- **The spawn cap and the reduction consent note instead of asking.** `spawn-cap.sh` now shows the dispatch count at 20 and each doubling as a note to you and the model outside a run too, as it already did inside one. `rv-consent.sh` notes a reviewer skip or a declared reduction on every run, as it already did on hands-off and overseer runs, and the record is written. Neither call loses work, and the asks idled unattended runs (an ask is a deny under `-p`). The completion gate still refuses a stop whose report does not name each reduction. Standing: gate — `spawn-cap.test.sh` (26) and `rv-hooks.test.sh` assert a note and no decision.
+
 ## 0.63.4 — 2026-11-23
 
 - **`behavioral-gate.sh` no longer names a Unity Editor.** A Unity C# change with no runner still ends `no-behavioral-coverage`, without the extra line pointing at the project's pinned Editor. Standing: gate — `behavioral-gate.test.sh` case 3d removed with the line.

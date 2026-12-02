@@ -1,6 +1,6 @@
 {
   "name": "candor",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "Candour as a mechanism, not a pep talk. One blocking Stop gate, seven clauses a script can prove: a file:line resolving to no file or past its end; a marked quote: in neither the cited file nor its HEAD copy; a reversal after bare pushback with no tool call between; a completion claim after edits with nothing run since; a claim to have read every file of a named set, some never opened; a task-runner run ending without its gate pass; a manifest changed without its lockfile. Flattery, apologies and defensiveness are counted by /candor:check, never blocked. Plus a terse mode (/candor:level): prose-line budgets and a fixed report skeleton, never less work in the turn.",
   "author": {
     "name": "Ivan-WG",
@@ -15,8 +15,8 @@
     "cc_avert": {
       "type": "string",
       "title": "Hedge guard mode (CC_AVERT)",
-      "description": "Ask before a write or dispatch that carries a hedge the user never raised: on, notify or off. The environment variable CC_AVERT overrides this.",
-      "default": "on"
+      "description": "A write or dispatch that carries a hedge the user never raised: notify (a note to you and the model), on (ask first) or off. The environment variable CC_AVERT overrides this.",
+      "default": "notify"
     },
     "cc_candor_gate": {
       "type": "string",

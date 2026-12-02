@@ -14,20 +14,21 @@ fire() { # session tool
   printf '{"session_id":"%s","tool_name":"%s","tool_input":{}}' "$1" "${2:-Agent}" | "$BASH_BIN" "$HOOK" 2>/dev/null
 }
 
-# Dispatch 1..19 must be silent; 20 asks; 21..39 silent; 40 asks.
+# Dispatch 1..19 must be silent; 20 notes; 21..39 silent; 40 notes.
 asked=""
 for i in $(seq 1 41); do
   out=$(fire cap-a)
   [ -n "$out" ] && asked="$asked $i"
 done
-[ "$asked" = " 20 40" ] && ok "asks at the cap and at each doubling, silent between (got:$asked)" \
-  || bad "asks at cap then doublings" "expected ' 20 40', got '$asked'"
+[ "$asked" = " 20 40" ] && ok "notes at the cap and at each doubling, silent between (got:$asked)" \
+  || bad "notes at cap then doublings" "expected ' 20 40', got '$asked'"
 
-# The ask is an ask, never a deny — a large fan-out is sometimes right.
+# 0.64.0: a note to the user and the model, never a decision — a large fan-out is sometimes right.
 out=$(for i in $(seq 1 20); do fire cap-b; done | tail -1)
 case "$out" in
-  *'"permissionDecision":"ask"'*) ok "the verdict is ask, not deny" ;;
-  *) bad "the verdict is ask, not deny" "got: ${out:-<silent>}" ;;
+  *'"permissionDecision"'*) bad "outside a run it notes, never asks" "$out" ;;
+  *'"systemMessage"'*'"additionalContext"'*) ok "outside a run it notes, never asks" ;;
+  *) bad "outside a run it notes, never asks" "got: ${out:-<silent>}" ;;
 esac
 case "$out" in
   *deny*) bad "never emits deny" "$out" ;;
@@ -39,9 +40,9 @@ case "$out" in
   *"dispatch #20"*) ok "the reason names the dispatch number" ;;
   *) bad "the reason names the dispatch number" "got: $out" ;;
 esac
-want='task-runner: this is subagent dispatch #20 in this session; each is billed and none shows in the transcript. Approve if this many was planned (next prompt at #40); if not, decline and stop re-dispatching. CC_SPAWN_CAP=<n> moves the threshold (off disables it).'
-got=$(printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecisionReason // empty' 2>/dev/null)
-[ "$got" = "$want" ] && ok "the ask reason is the plain prompt, word for word" || bad "the ask reason is the plain prompt, word for word" "got: $got"
+want='task-runner: subagent dispatch #20 in this session; each is billed and none shows in the transcript. Next notice at #40. Continue if this many was planned; otherwise stop re-dispatching and read the last report. CC_SPAWN_CAP=<n> moves the threshold (off disables it).'
+got=$(printf '%s' "$out" | jq -r '[.systemMessage, .hookSpecificOutput.additionalContext] | unique | if length == 1 then .[0] else "user and model texts differ" end' 2>/dev/null)
+[ "$got" = "$want" ] && ok "the note is the plain sentence, word for word, to the user and the model alike" || bad "the note is the plain sentence, word for word, to the user and the model alike" "got: $got"
 
 # Sessions are counted independently.
 out=$(fire cap-c); [ -z "$out" ] && ok "a fresh session starts at zero" || bad "a fresh session starts at zero" "$out"
@@ -52,7 +53,7 @@ for i in $(seq 1 6); do
   out=$(CC_SPAWN_CAP=3 fire cap-d)
   [ -n "$out" ] && asked="$asked $i"
 done
-[ "$asked" = " 3 6" ] && ok "CC_SPAWN_CAP=3 asks at 3 and 6" || bad "CC_SPAWN_CAP moves the threshold" "got '$asked'"
+[ "$asked" = " 3 6" ] && ok "CC_SPAWN_CAP=3 notes at 3 and 6" || bad "CC_SPAWN_CAP moves the threshold" "got '$asked'"
 
 out=$(CC_SPAWN_CAP=off fire cap-e)
 [ -z "$out" ] && ok "CC_SPAWN_CAP=off disables it" || bad "CC_SPAWN_CAP=off disables it" "$out"
@@ -68,7 +69,7 @@ for i in $(seq 1 20); do out=$(fire cap-g Task); [ -n "$out" ] && asked="$asked 
 [ "$asked" = " 20" ] && ok "Task counts alongside Agent" || bad "Task counts alongside Agent" "got '$asked'"
 
 # INSIDE A REGISTERED RUN (2026-10-14): the first threshold is max(cap, cards x 3) and the
-# hook notifies instead of asking. An ask at #20 left an authorized run idle for 67 minutes.
+# hook notifies instead of asking (since 0.64.0 it notifies outside a run too). An ask at #20 left an authorized run idle for 67 minutes.
 unset CLAUDE_PROJECT_DIR
 RUN="$T/proj"; mkdir -p "$RUN/.cc-artifacts/task-runner" "$RUN/docs/tasks/demo" "$RUN/src/deep"
 git init -q -b main "$RUN" 2>/dev/null && git -C "$RUN" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
@@ -103,12 +104,13 @@ out=$(for i in $(seq 1 20); do fire_at run-c "$RUN"; done | tail -1)
 case "$out" in *'"systemMessage"'*'no card index'*) ok "an inline run notifies at the cap and says it has no plan" ;;
   *) bad "an inline run notifies at the cap and says it has no plan" "got: ${out:-<silent>}" ;; esac
 
-# A sentinel a run left on another branch is not this branch's run: it asks.
+# A sentinel a run left on another branch is not this branch's run: the session cap applies.
 printf '{"slug":"old","branch":"main"}' > "$RUN/.cc-artifacts/task-runner/active-run.json"
 git -C "$RUN" checkout -q -b other
 out=$(for i in $(seq 1 20); do fire_at run-e "$RUN"; done | tail -1)
-case "$out" in *'"permissionDecision":"ask"'*) ok "a run registered on another branch still asks at 20" ;;
-  *) bad "a run registered on another branch still asks at 20" "got: ${out:-<silent>}" ;; esac
+case "$out" in *'"permissionDecision"'*|*'registered run'*) bad "a run registered on another branch: the session note at 20" "$out" ;;
+  *'"systemMessage"'*'dispatch #20'*) ok "a run registered on another branch: the session note at 20" ;;
+  *) bad "a run registered on another branch: the session note at 20" "got: ${out:-<silent>}" ;; esac
 git -C "$RUN" checkout -q main
 
 # A tag named like the run's branch, made after registration: --abbrev-ref printed `heads/main`,
@@ -135,7 +137,7 @@ case "$out" in *'"systemMessage"'*'registered run nobranch'*) ok "a sentinel nam
   *) bad "a sentinel naming no branch is the current run: it notifies at 20" "got: ${out:-<silent>}" ;; esac
 
 # A --tracks run registered on main before its run branch existed (2026-10-15): the sentinel
-# names main, so on run/tm the hook asked at #20. Registered again on the run branch, as
+# names main, so on run/tm the hook asked at #20 (a session note since 0.64.0). Registered again on the run branch, as
 # /task-runner:run --tracks now orders it, the 8-card plan applies.
 RR="$(cd "$(dirname "$0")/../.." && pwd)/scripts/register-run.sh"
 rm -f "$RUN/.cc-artifacts/task-runner/active-run.json"
@@ -143,8 +145,9 @@ rm -f "$RUN/.cc-artifacts/task-runner/active-run.json"
 (cd "$RUN" && HOME="$T/nohome" bash "$RR" --index docs/tasks/demo/00-INDEX.md >/dev/null 2>&1)
 git -C "$RUN" checkout -q -b run/tm
 out=$(for i in $(seq 1 20); do fire_at run-g "$RUN"; done | tail -1)
-case "$out" in *'"permissionDecision":"ask"'*) ok "registered on main, then checkout -b run/tm: dispatch #20 asks" ;;
-  *) bad "registered on main, then checkout -b run/tm: dispatch #20 asks" "got: ${out:-<silent>}" ;; esac
+case "$out" in *'"permissionDecision"'*|*'registered run'*) bad "registered on main, then checkout -b run/tm: the session note at #20" "$out" ;;
+  *'"systemMessage"'*'dispatch #20'*) ok "registered on main, then checkout -b run/tm: the session note at #20" ;;
+  *) bad "registered on main, then checkout -b run/tm: the session note at #20" "got: ${out:-<silent>}" ;; esac
 (cd "$RUN" && HOME="$T/nohome" bash "$RR" --index docs/tasks/demo/00-INDEX.md >/dev/null 2>&1)
 said=""
 for i in $(seq 1 24); do out=$(fire_at run-h "$RUN"); [ -n "$out" ] && said="$said $i:${out:2:13}"; done
@@ -161,11 +164,12 @@ out=$(for i in $(seq 1 20); do fire_at run-l "$OLDP"; done | tail -1)
 case "$out" in *'"systemMessage"'*'registered run legacy'*) ok "a run under .claude/task-runner/ is still the run: it notifies at 20" ;;
   *) bad "a run under .claude/task-runner/ is still the run: it notifies at 20" "got: ${out:-<silent>}" ;; esac
 
-# Outside a run, the same cwd still asks.
+# Outside a run, the same cwd gets the session note.
 rm -f "$RUN/.cc-artifacts/task-runner/active-run.json"
 out=$(for i in $(seq 1 20); do fire_at run-d "$RUN"; done | tail -1)
-case "$out" in *'"permissionDecision":"ask"'*) ok "with no registered run it still asks at 20" ;;
-  *) bad "with no registered run it still asks at 20" "got: ${out:-<silent>}" ;; esac
+case "$out" in *'"permissionDecision"'*|*'registered run'*) bad "with no registered run: the session note at 20" "$out" ;;
+  *'"systemMessage"'*'dispatch #20'*) ok "with no registered run: the session note at 20" ;;
+  *) bad "with no registered run: the session note at 20" "got: ${out:-<silent>}" ;; esac
 
 # fail-open
 out=$(printf 'garbage' | "$BASH_BIN" "$HOOK" 2>/dev/null); rc=$?

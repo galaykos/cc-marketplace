@@ -1,6 +1,6 @@
 #!/bin/bash
-# probe-guard.sh — PreToolUse on Bash: a `git commit` at a command position whose staged diff (with -a or --all, the diff against HEAD) adds a line holding `[DEBUG-` gets an ask, never a deny, naming the files and lines. Off: CC_PROBE_GUARD=off (unset: /config option cc_probe_guard). Fails open: no jq or git, not a repository, or any error is silent.
-# Misses: a commit run through a variable, alias, script or another tool; pathspec, --only and --include content outside the index; a marker already in the commit --amend rewrites; a `cd` or `git -C` into another repository; another marker spelling. Asks on purpose for a doc line quoting the marker.
+# probe-guard.sh — PreToolUse on Bash: a `git commit` at a command position whose staged diff (with -a or --all, the diff against HEAD) adds a line holding `[DEBUG-` gets a note to the user and the model (a systemMessage, never a decision), naming the files and lines. Off: CC_PROBE_GUARD=off (unset: /config option cc_probe_guard). Fails open: no jq or git, not a repository, or any error is silent.
+# Misses: a commit run through a variable, alias, script or another tool; pathspec, --only and --include content outside the index; a marker already in the commit --amend rewrites; a `cd` or `git -C` into another repository; another marker spelling. Notes on purpose a doc line quoting the marker.
 # Why, limits, history: rationale/derivations/plugin-debugging.md § plugins/debugging/hooks/probe-guard.sh
 
 set -u
@@ -79,9 +79,10 @@ main() {
         END { if (n > max) s = s " (+" (n - max) " more)"; if (n) printf "%d\t%s", n, s }')
   [ -n "$hits" ] || exit 0
   n=${hits%%$'\t'*}; where=${hits#*$'\t'}
-  reason="debugging: this commit adds $n line(s) tagged $MARKER, the systematic-debugging probe marker: $where. Remove the probes and re-stage, or approve to commit them on purpose. CC_PROBE_GUARD=off turns this check off."
+  reason="debugging: noted, not asked — this commit adds $n line(s) tagged $MARKER, the systematic-debugging probe marker: $where. The commit goes ahead; unless the probes are meant to ship, remove them and amend before pushing. CC_PROBE_GUARD=off turns this note off."
+  # A note since 0.14.0: a local commit is undone by an amend, so it is no prompt's business.
   jq -cn --arg r "$reason" \
-    '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"ask",permissionDecisionReason:$r}}' 2>/dev/null
+    '{systemMessage:$r,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$r}}' 2>/dev/null
 }
 
 main
