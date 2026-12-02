@@ -205,16 +205,16 @@ out="$(bash "$P" --docroot "$D" --port "$other" 2>&1)"; rc=$?
   && case "$out" in *"may be refused"*) false ;; *"already running — http://"*":$port/?key=$key"*) true ;; *) false ;; esac && ok \
   || bad "same version reused" "want exit 0, pid $newpid kept and only the already-running lines, got $rc and pid $(recorded): $out"
 bash "$P" --docroot "$D" --stop >/dev/null
-# a server of version 2, the one before the isolated preview, is replaced; this serve.py's 3 is read through runpy.run_path with isolate.py beside it
+# a server of version 2, the one before the isolated preview, is replaced; this serve.py's 4 is read through runpy.run_path with isolate.py beside it
 plugin_copy two 's/^SERVER_VERSION = .*/SERVER_VERSION = 2/'
 bash "$T/two/scripts/preview.sh" --docroot "$D" --port "$port" >/dev/null
 twopid="$(recorded)"
 [ "$(number "$port")" = 2 ] && ok || bad "fixture: a version-2 server" "want 2 from port $port, got $(number "$port")"
 out="$(bash "$P" --docroot "$D" --port "$other" 2>&1)"; rc=$?
-if [ "$rc" = 0 ] && [ "$(number "$port")" = 3 ] && ! kill -0 "$twopid" 2>/dev/null && case "$out" in *"(version 2 against 3;"*) true ;; *) false ;; esac; then
-  ok; echo "ok: a version-2 server is replaced by version 3, read through runpy with isolate.py beside serve.py"
+if [ "$rc" = 0 ] && [ "$(number "$port")" = 4 ] && ! kill -0 "$twopid" 2>/dev/null && case "$out" in *"(version 2 against 4;"*) true ;; *) false ;; esac; then
+  ok; echo "ok: a version-2 server is replaced by version 4, read through runpy with isolate.py beside serve.py"
 else
-  bad "a version-2 server is replaced by version 3" "want exit 0, port $port answering 3, pid $twopid gone and the line naming version 2 against 3, got $rc, $(number "$port"): $out"
+  bad "a version-2 server is replaced by version 4" "want exit 0, port $port answering 4, pid $twopid gone and the line naming version 2 against 4, got $rc, $(number "$port"): $out"
 fi
 bash "$P" --docroot "$D" --stop >/dev/null
 

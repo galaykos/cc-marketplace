@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """design-kit preview server — one localhost URL for every design-kit surface.
 
-Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), an artifact's versions (/_versions.json) and each version read-only at ?v=N, the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams that speak once a burst of changes was quiet 300 ms (a page's: reload, gone, or event: notes when a row filed under it lands, told to this machine alone; the gallery's: reload for a page added, removed or retitled, else a card line for each page that moved, that card alone refreshed where it stands, and a flow line when the workshop strip changed, that strip alone redrawn), and nine loopback write routes, one a restore of an artifact's version through versions.py and one a reply, Resolve or Reopen appended to a note's thread (/_note_reply), each thread folded on read (/_notes) and one a page's action, sent from the viewer (/_action) and one a page's saved state, a batch of its localStorage writes kept in .state/ through pagedata.py (/_state), which /_page hands back to this machine's viewer, and two for a page's live data, your Allow or Stop running of a command dk declared (/_data_allow) and a run of the approved ones (/_data_run) through pagedata.py's runner, whose values /_page, GET /_data and the stream's event: data hand to this machine's viewer alone. Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a note, reply, action, saved state, data approval or run, pick or approval from a version view, a LAN peer without the key, a restore from any peer but this machine, a service worker's script.
+Serves a docroot's pages in the viewer, each framed at a signed, sandboxed content URL (isolate.py), an artifact's versions (/_versions.json) and each version read-only at ?v=N, the gallery, which gives back the keyboard focus a thumbnail's page takes, live streams that speak once a burst of changes was quiet 300 ms or has run 2 s (a page's: reload, gone, or event: notes when a row filed under it lands, told to this machine alone; the gallery's: reload for a page added, removed or retitled, else a card line for each page that moved, that card alone refreshed where it stands, and a flow line when the workshop strip changed, that strip alone redrawn), and nine loopback write routes, one a restore of an artifact's version through versions.py and one a reply, Resolve or Reopen appended to a note's thread (/_note_reply), each thread folded on read (/_notes) and one a page's action, sent from the viewer (/_action) and one a page's saved state, a batch of its localStorage writes kept in .state/ through pagedata.py (/_state), which /_page hands back to this machine's viewer, and two for a page's live data, your Allow or Stop running of a command dk declared (/_data_allow) and a run of the approved ones (/_data_run) through pagedata.py's runner, whose values /_page, GET /_data and the stream's event: data hand to this machine's viewer alone. Refuses a foreign Host, a path or link out of the docroot or to a state file, a post from a page or another site, a note, reply, action, saved state, data approval or run, pick or approval from a version view, a LAN peer without the key, a restore from any peer but this machine, a service worker's script.
 Misses: whoever holds the keyed URL, or a page's content URL, reads what it opens, over plain HTTP; a hard link to a never-served file; a raw page opened by hand (?static=1) has no viewer around it, and the gallery at ?static=1 or in a headless browser no give-back; a host without fcntl writes unlocked; writes 200 ms or more apart may be told as two bursts; a file a page loads from outside its own folder (a review's shots/) or from a node_modules folder refreshes neither its viewer nor its card, and a page in a node_modules folder is never listed, though served at its address; a restore re-sent after 50 later restores of its slug is made again; a server killed outright (SIGKILL) leaves its servers.json entry, which readers hide and the next writer prunes; a 0.21 session's rewrite of notes.jsonl nudges every page with a row in it; a command that detaches with setsid outlives the stop. The rest: rationale/design-kit-threat-model.md.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/serve.py
 """
@@ -115,13 +115,14 @@ FRAME_TAG = b"<script data-design-kit-frame>" + _read_beside("frame.js") + b"</s
 CONTENT, PAGE_EXT = isolate.CONTENT, isolate.PAGE_EXT  # render-check.py reads both from here
 FRAME_WAIT_S = 0.05
 POLL_S = 0.1  # how often a stream looks: changes under 0.2 s apart are one burst
-QUIET_S = 0.3  # a burst is told once nothing changed this long (spec 13)
+QUIET_S = 0.3  # a burst is told once nothing changed this long
+BURST_MAX_S = 2.0  # or once it has gone on this long since its first change, so writes under QUIET_S apart never starve a stream
 PING_S = 0.75  # a stream with nothing to say still writes this often, so a client gone is noticed
 GALLERY = "/_gallery"
 # route -> (type, bytes); the plugin's, never the docroot's; read once, like the client and the rules: an update on disk must not mix with this server
 SCRIPTS = {isolate.VIEWER_JS: ("text/javascript; charset=utf-8", _read_beside("viewer.js")), isolate.VIEWER_CSS: ("text/css; charset=utf-8", _read_beside("viewer.css"))}
 # preview.sh reads this line with sed and restarts a running server of a lower version: raise it when one must not stay up after an update.
-SERVER_VERSION = 7
+SERVER_VERSION = 8
 INDEX = ("index.html", "index.htm")
 KEY_FILE = ".preview.key"
 KEY_COOKIE = "design_kit_key"  # not "key": cookies ignore the port, and taskmaster's server shares the host
@@ -723,7 +724,7 @@ def page_lines(was, now):
 
 
 def data_watch(root, page):
-    """What a page's data event compares, as a function: the inode, size and mtime of the page's values file, and the page's own sources and approvals, read again only when .data.json or .data-ok.json moved (resolution 24)."""
+    """What a page's data event compares, as a function: the inode, size and mtime of the page's values file, and the page's own sources and approvals, read again only when .data.json or .data-ok.json moved."""
     at = {"sig": None, "mine": None}
     def stat_of(path):
         try:
@@ -1354,7 +1355,7 @@ class Handler(SimpleHTTPRequestHandler):
         return {"items": held["items"], "updated": held["updated"]}
 
     def _data_parts(self, page, listed):
-        """/_page's and GET /_data's live-data part: each value with its time and error, and for the viewer the first 300 characters of a failed run's stderr; with listed, each declared source with its digest and whether it is allowed (resolution 31)."""
+        """/_page's and GET /_data's live-data part: each value with its time and error, and for the viewer the first 300 characters of a failed run's stderr; with listed, each declared source with its digest and whether it is allowed."""
         try:
             values = pagedata.data_read(self.root, page)
             found = pagedata.sources(self.root, page) if listed else []
@@ -1385,7 +1386,7 @@ class Handler(SimpleHTTPRequestHandler):
         self._json({"recorded": True})
 
     def _data_run(self, body, cid):
-        """Starts a page's approved sources, or the one named, for your press or an interval request from this machine's viewer, answering at once what started and what was skipped and why; an interval request names its source (resolutions 32, 52)."""
+        """Starts a page's approved sources, or the one named, for your press or an interval request from this machine's viewer, answering at once what started and what was skipped and why; an interval request names its source."""
         page, name, interval = page_name(body.get("page")), body.get("name"), body.get("interval") is True
         if not self._page_file(page):
             return self._reject(HTTPStatus.NOT_FOUND, "no such page; nothing was run")
@@ -1458,7 +1459,7 @@ class Handler(SimpleHTTPRequestHandler):
         return ("static", "1") in parse_qsl(query) or "headless" in (self.headers.get("User-Agent") or "").lower()
 
     def _events(self, page):
-        """The stream of a page, or the gallery's when page is None: what a burst of changes did, once it was quiet QUIET_S, and a ping every PING_S; a page's says event: notes, never a row's words, to this machine's own peer when rows filed under the page land, and event: data, never a value, when the page's values, sources or approvals move."""
+        """The stream of a page, or the gallery's when page is None: what a burst of changes did, once it was quiet QUIET_S or had run BURST_MAX_S, and a ping every PING_S; a page's says event: notes, never a row's words, to this machine's own peer when rows filed under the page land, and event: data, never a value, when the page's values, sources or approvals move."""
         if page is not None and not self._page_file(page):
             return self.send_error(HTTPStatus.NOT_FOUND)
         if page is None:
@@ -1478,13 +1479,14 @@ class Handler(SimpleHTTPRequestHandler):
         with self.streams_lock:
             self.state["streams"] += 1
         try:
-            latest, moved, pinged = seen, None, -PING_S
+            latest, moved, began, pinged = seen, None, None, -PING_S
             while True:
                 now, at = look(), time.monotonic()
                 if now != latest:
                     latest, moved = now, at  # the burst goes on
-                elif moved is not None and at - moved >= QUIET_S:
-                    said, seen, moved = (told(seen, latest) if latest != seen else []), latest, None
+                    began = at if began is None else began
+                if moved is not None and (at - moved >= QUIET_S or at - began >= BURST_MAX_S):
+                    said, seen, moved, began = (told(seen, latest) if latest != seen else []), latest, None, None
                     if said:
                         self.wfile.write(b"".join(said))
                         pinged = at

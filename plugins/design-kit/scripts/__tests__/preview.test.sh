@@ -190,7 +190,7 @@ release() { { kill "$holder"; wait "$holder"; } 2>/dev/null || true; }
 launch() { local d="$1"; shift; rc=0; out="$(bash "$here/preview.sh" --docroot "$d" "$@" 2>&1)" || rc=$?; }
 url_of() { cat "$1/.preview.url" 2>/dev/null || true; }
 port_of() { cat "$1/.preview.port" 2>/dev/null || true; }
-moved() { printf '%s\n' "$out" | grep -cxF "preview: moved from port $1; saved knobs and page data stay on the old address" || true; }
+moved() { printf '%s\n' "$out" | grep -cxF "preview: moved from port $1; a LAN viewer's saved knobs and page data stay on the old address" || true; }
 mkdir -p "$tmp/p1" "$tmp/p2" "$tmp/p3" "$tmp/p4"; echo '<h1>p2</h1>' > "$tmp/p2/index.html"
 export DESIGN_KIT_PORT_LAST=8199
 
@@ -340,7 +340,7 @@ release; echo "$busy" > "$tmp/pb/.preview.port"; beside
 
 c="a port whose server takes no more connects does not hold a launch"; hung="$(free_port)"; hold "full:$hung"
 echo "$hung" > "$tmp/p8/.preview.port"; want="$(first_free 8124)"; s=$SECONDS; launch "$tmp/p8"; s=$(( SECONDS - s )); release
-[ "$rc" = 0 ] && [ "$s" -le 20 ] && [ "$out" = "$(printf 'preview: http://127.0.0.1:%s/\npreview: moved from port %s; saved knobs and page data stay on the old address' "$want" "$hung")" ] || fail "$c: after $s s exit $rc: $out"
+[ "$rc" = 0 ] && [ "$s" -le 20 ] && [ "$out" = "$(printf 'preview: http://127.0.0.1:%s/\npreview: moved from port %s; a LAN viewer'\''s saved knobs and page data stay on the old address' "$want" "$hung")" ] || fail "$c: after $s s exit $rc: $out"
 launch "$tmp/p8" --stop
 
 c="a second launch waits while the first still looks at a port that hangs"; hung="$(free_port)"; hold "full:$hung"; echo "$hung" > "$tmp/p9/.preview.port"
@@ -352,7 +352,7 @@ launch "$tmp/p9" --stop; rm -f "$tmp/p9/.preview.port"
 c="--stop waits for a launch that still looks at a port that hangs, then stops its server"; hung="$(free_port)"; hold "full:$hung"; echo "$hung" > "$tmp/p9/.preview.port"; want="$(first_free 8124)"
 bash "$here/preview.sh" --docroot "$tmp/p9" > "$tmp/first" 2>&1 & first=$!
 for _ in $(seq 200); do [ -s "$tmp/p9/.preview.ver" ] && break; sleep 0.02; done; early="$(ver_of "$tmp/p9")"; launch "$tmp/p9" --stop; second="$rc $out"; rc=0; wait "$first" || rc=$?; release
-[ "$early" = "- $version starting $first" ] && [ "$rc $(cat "$tmp/first")" = "$(printf '0 preview: http://127.0.0.1:%s/\npreview: moved from port %s; saved knobs and page data stay on the old address' "$want" "$hung")" ] && [ "$second" = "0 preview: stopped" ] \
+[ "$early" = "- $version starting $first" ] && [ "$rc $(cat "$tmp/first")" = "$(printf '0 preview: http://127.0.0.1:%s/\npreview: moved from port %s; a LAN viewer'\''s saved knobs and page data stay on the old address' "$want" "$hung")" ] && [ "$second" = "0 preview: stopped" ] \
   && none "$tmp/p9" && [ "$(servers "$tmp/p9")" = 0 ] || fail "$c: record $early, then $(servers "$tmp/p9") servers, pid file $(pid_of "$tmp/p9"), record $(ver_of "$tmp/p9"); the launch: exit $rc, $(cat "$tmp/first"); --stop: exit $second"
 rm -f "$tmp/p9/.preview.port"
 

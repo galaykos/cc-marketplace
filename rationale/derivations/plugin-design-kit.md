@@ -932,6 +932,10 @@ The review showed `POST /_check` let any same-origin script plant findings and a
 - **The data event.** `data_watch` stats `.data.json` and `.data-ok.json` at each poll and reads the page's sources and approvals again only when one of them moved (inode, size, mtime), beside a stat of the page's values file; any change says `event: data` with `data: data`, never a value or a command, and only to a peer GET /_data would answer (resolution 24). Named, so a 0.22 viewer's `onmessage` never frames the page again for it.
 - **The runner.** `main` makes one `pagedata.Runner` at the start, which reads the floor once then, and calls `stop_all()` in its `finally`, so a SIGTERM kills every running command with its group: in serve.test.sh a stopped server left neither a command nor its child. SERVER_VERSION 7 restarts a 0.22 server and reloads its viewers; RULES gains `state_max`, so the viewer and frame.js count against the server's number. `page_file` left the handler so that dk.sh's `state` and `data` resolve a page as the server does.
 
+### 0.24.2, 2026-12-02 — a burst has an end
+
+- **`BURST_MAX_S` = 2 s.** A stream told a burst only once nothing had changed for `QUIET_S` (0.3 s), so a file rewritten every 100 ms (a watcher, a generator writing in place) starved its page's stream and the gallery's for as long as the writes went on. A burst is now told `BURST_MAX_S` after its first change too, the next change opening a new one. Two seconds keeps a save made in several quick steps one event and bounds how long a page waits to be told; `serve.test.sh` rewrites a page every 100 ms and wants a reload within 2.5 s while the writes go on, which the stream without the cap never sent in 6 s.
+
 ## plugins/design-kit/scripts/pagedata.py
 
 ### 0.23.0, 2026-12-01 — why it exists, and how it runs a command

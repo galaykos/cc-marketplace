@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.65.1 — 2026-12-02
+
+- **`GET /_feedback?page=` returns the rows of a page whose path is over 256 characters.** A pick or note is stored under the page's path cut to 256 characters, while the read compared the whole path, so such a page's status list showed none of its picks and notes. The read now cuts the asked name the same way. The server version is now 4, so `preview.sh` replaces a server started before the update. Standing: gate (`serve.test.sh`).
+
 ## 0.65.0 — 2026-11-29
 
 - **A mockup page can no longer act as you.** Each page under `.cc-artifacts/taskmaster/mockups/` now opens in a viewer serve.py builds: the page runs in a sandboxed frame with an origin of its own, under a policy the server sends, filling the window, so it looks as before. A pick, note or restore the page asks for waits in a bar at the window's bottom and reaches the server only when you press Send there; before, any script on a served page, third-party script included, could post a pick or note the session read as yours, or restore a pass over `current.html`. A page also reaches no other host and no other page, cannot rewrite the gallery or leave a service worker, and another website or a rebound DNS name cannot read the server. The port, `preview.sh`, `preview-check.sh`, `preview-feedback.sh` and the LAN key behave as before, and pages from older shells keep working. What is still possible: `rationale/taskmaster-preview-threat-model.md`. Standing: gate (`serve.test.sh`, `viewer.test.sh`, `attack.test.sh`; `shell-controls.test.sh` drives the shell inside the viewer).

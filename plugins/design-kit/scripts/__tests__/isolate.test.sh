@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives isolate.py as units, no server: host_ok, inside, scriptable; content tokens forged, moved and cut; the policies as whole text; is_page and may_load by folder; inject against decoy heads and markup two parsers read differently; hosts and .allow.json (bad files, symlinks, caps, a failed write); replace_file.
+# Drives isolate.py as units, no server: host_ok, inside, scriptable; content tokens forged, moved and cut; the policies as whole text; is_page and may_load by folder; inject against decoy heads, markup two parsers read differently and a doctype led by comments a browser ends early or reads as bogus; hosts and .allow.json (bad files, symlinks, caps, a failed write); replace_file.
 # Misses: what the server and a browser do with the answers (serve.test.sh, viewer.test.sh, attack.test.sh); that open_segment compares in constant time; set_allow with two writers at once under serve.py's own lock; a symlink swapped between inside() and the open.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -174,6 +174,13 @@ lands("inject skips a head inside a comment", b"<!------ <head> -- ------><!doct
 lands("inject skips a head inside a comment when there is no real one", b"<!doctype html><html>", b"<!-- <head> --><body>x")
 lands("inject skips a head inside an attribute", b"<!doctype html><html data-a=\"<head>\" data-b='<head>'><head>", REST)
 lands("inject skips a head inside an attribute when there is no real one", b"<!doctype html><html>", b"<body title='<head>'>x")
+# a doctype led only by what a browser reads as comments keeps the page in standards mode, so the tag goes after it, never before
+lands("inject goes first before a comment a browser ends early", b"", b"<!--><head>")
+lands("inject goes after a doctype led by a comment ended by --!>", b"<!-- gen --!> <!doctype html>", b"<html><head>")
+lands("inject goes after a doctype led by an empty comment a browser ends early", b"<!--> <!doctype html>", b"<head>")
+lands("inject goes first when the doctype is inside a script", b"", b"<script>'<!doctype html>'</script><head>")
+lands("inject goes after a doctype led by a bogus comment", b"<!x><!doctype html>", b"<html><head>")
+lands("inject goes after a doctype led by a bogus comment of </ and no letter", b"</1> <!doctype html>", b"<head>")
 for tag in (b"script", b"style", b"textarea", b"title", b"template"):
     decoy, name = b"<" + tag + b"><head></" + tag + b">", "inject skips a head inside a " + tag.decode()
     lands(name, TOP, decoy + REST)

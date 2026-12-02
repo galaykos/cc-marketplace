@@ -34,6 +34,11 @@ FOLDER_RULES = (
     (None, 3, (), ("",)),
 )
 HEAD_SPAN = 64 * 1024
+SPACE = re.compile(r"[ \t\n\f\r]*")
+COMMENT_END = re.compile(r"--!?>")
+# What a browser's tokenizer reads as a comment to the first ">": <! not opening a comment or a doctype, <?, and </ before no letter.
+BOGUS = re.compile(r"<(?:!(?!--|doctype)|\?|/(?![A-Za-z]))[^>]*>", re.I)
+DOCTYPE = re.compile(r"<!doctype[^>]*>", re.I)
 # A start tag that every parser ends at the same character.
 PLAIN_TAG = re.compile(r"""<[a-z]+([ \t\r\n\f]+[^\s"'<>/=]+([ \t\r\n\f]*=[ \t\r\n\f]*("[^"]*"|'[^']*'|[^\s"'<>=`]+))?)*[ \t\r\n\f]*/?>""", re.I | re.A)
 HOST_NAME = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]")
@@ -247,14 +252,37 @@ class _Opening(HTMLParser):
         raise _Stop
 
 
+def _doctype_end(text):
+    """Where the doctype a browser keeps ends: one led only by whitespace, comments and bogus comments, each ended where a browser ends it; 0 when there is none."""
+    pos = SPACE.match(text, 3 if text.startswith("\xef\xbb\xbf") else 0).end()
+    while True:
+        if text.startswith("<!--", pos):
+            if text.startswith((">", "->"), pos + 4):
+                pos = text.index(">", pos + 4) + 1
+            else:
+                end = COMMENT_END.search(text, pos + 4)
+                if not end:
+                    return 0
+                pos = end.end()
+        else:
+            bogus = BOGUS.match(text, pos)
+            if not bogus:
+                break
+            pos = bogus.end()
+        pos = SPACE.match(text, pos).end()
+    doctype = DOCTYPE.match(text, pos)
+    return doctype.end() if doctype else 0
+
+
 def inject(body, tag):
-    """body with tag after its <head>, else its <html>, else its doctype, else first: before any element a browser could run."""
+    """body with tag after its <head>, else its <html>, else its doctype, else first: before any element a browser could run, and never before the doctype a browser keeps."""
     opening = _Opening(body[:HEAD_SPAN].decode("latin-1"))
     try:
         opening.feed(opening.text)
     except (_Stop, AssertionError, NotImplementedError):  # the last two: an older Python at a malformed "<!["
         pass
-    return body[:opening.at] + tag + body[opening.at:]
+    at = max(opening.at, _doctype_end(opening.text))
+    return body[:at] + tag + body[at:]
 
 
 def allowed_host(value):

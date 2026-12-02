@@ -603,6 +603,14 @@ def place(b):
     tab.evaluate("history.back(); 1")
     eq("Back after a link inside the page steps back in it", lambda: (tab.wait("location.hash === '#/4'"), time.sleep(0.5), f.evaluate("location.hash"), tab.evaluate(NEW)), (True, None, "#/4", False))
     eq("a hash typed into the address moves the frame", lambda: reframed(tab, lambda: tab.evaluate("location.hash = '#/1'; 1")).evaluate("location.hash"), "#/1")
+    tab = visit(b, server.url + deck + "#/2")
+    f = tab.frame()
+    tab.wait(FOCUS + " === 'iframe'")
+    f.wait(IN_PAGE)
+    f.evaluate("document.activeElement.blur(); 1")
+    tab.evaluate("window.focus(); 1")  # what Chrome under load can do just after the frame took the focus: the viewer's window holds it, the frame still its active element
+    eq("an arrow key moves the deck after the viewer's window takes the focus back while the frame is its active element",
+       lambda: (f.wait(IN_PAGE), tab.key("ArrowRight"), tab.wait("location.hash === '#/3'"), f.evaluate(slide))[2:], (True, ["#/3", 3]))
 
 def copies(b):
     tab = visit(b, server.url + "/artifacts/copies.html")
@@ -4992,6 +5000,13 @@ def run(b, *parts):
             print("FAIL: %s stopped: %r" % (part.__name__, exc))
             bad.append(part.__name__)
 
+began = time.monotonic()
+try:
+    Server(ROOT).start(first="raise SystemExit('serve.py stopped by the harness')")
+    started = "started"
+except OSError as exc:
+    started = str(exc)
+eq("a serve.py that exits at its start is reported at once, with its stderr's tail", ("its stderr ends: serve.py stopped by the harness" in started, time.monotonic() - began < 3), (True, True))
 server = Server(ROOT)
 server.start()
 try:

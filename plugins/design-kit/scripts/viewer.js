@@ -138,6 +138,8 @@
     return takes.length >= 10 || counted.length >= 3;
   }
   addEventListener('blur', () => setTimeout(watchFocus)); // a focus() made while this event is told moves the focus in name alone
+  // Chrome under load can give the focus back to the viewer's window just after the frame took it, the frame still its active element; inside that focus event no frame can take it
+  addEventListener('focus', () => setTimeout(() => { if (frame && document.activeElement === frame && !holder) frame.contentWindow.focus(); }));
   for (const type of ['keydown', 'input']) addEventListener(type, (e) => { typed = performance.now(); tabbed = e.key === 'Tab'; }, true);
   addEventListener('pointerover', (e) => { touched = e.pointerType === 'touch'; }, true);
 
@@ -385,7 +387,7 @@
   }
 
   const REFUSALS = [400, 403, 413, 507];
-  // the routes that read a 404 or a 409 as a refusal too: a root that is gone, or another project, is never recorded by sending again (spec 33)
+  // the routes that read a 404 or a 409 as a refusal too: a root that is gone, or another project, is never recorded by sending again
   const REFUSED_TOO = { '/_action': [404, 409], '/_note_reply': [404, 409], '/_state': [404, 409] };
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const newCid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -407,8 +409,8 @@
   function keptInTab(name, otherwise) {
     try { return JSON.parse(sessionStorage.getItem(name)); } catch (e) { return otherwise; }
   }
-  // A loopback viewer's live page keeps its state on the server (POST /_state, spec resolutions 45-48). This tab's id; where its outbox for the page is kept in this origin, '' where state stays in the browser (a LAN viewer) or is dropped (a version view); the project it was opened under; its batches, [{ cid, at, ops, sent }] or a move-in's [{ cid, at, movein, names, gone, stay, sent }], each given its cid as it is made, the first in flight once sent, the last taking new ops until it is sent; whether a post is out, the retry timer, how many retries were made, why the last batch was not saved, and whether this browser refused to keep the outbox
-  // how long an outbox's owner counts as alive, how long since it was seen before another tab takes its outbox up, and how long a batch is kept (resolutions 45, 46)
+  // A loopback viewer's live page keeps its state on the server (POST /_state). This tab's id; where its outbox for the page is kept in this origin, '' where state stays in the browser (a LAN viewer) or is dropped (a version view); the project it was opened under; its batches, [{ cid, at, ops, sent }] or a move-in's [{ cid, at, movein, names, gone, stay, sent }], each given its cid as it is made, the first in flight once sent, the last taking new ops until it is sent; whether a post is out, the retry timer, how many retries were made, why the last batch was not saved, and whether this browser refused to keep the outbox
+  // how long an outbox's owner counts as alive, how long since it was seen before another tab takes its outbox up, and how long a batch is kept
   const ALIVE = 60 * 1000, UNSEEN = 2 * 60 * 1000, DAY = 24 * 3600 * 1000;
   const aliveOf = (name) => { try { return JSON.parse(localStorage.getItem(name))?.alive; } catch (e) { return undefined; } };
   // a duplicated tab carries the id of a tab still alive, and takes one of its own
@@ -461,7 +463,7 @@
   function drawStorage() {
     bring('storage', () => strip('storage', notSaved ? { text: notSaved } : unsaved.size ? FULL : null));
   }
-  /** Takes a store message of the page into the outbox, each key checked against RULES.state_max as the server counts it (resolution 23). */
+  /** Takes a store message of the page into the outbox, each key checked against RULES.state_max as the server counts it. */
   function keepServed({ items, clear }) {
     if (clear) {
       costs.clear();
@@ -485,7 +487,7 @@
     drawStorage();
     pump();
   }
-  /** Sends the first batch, one post at a time, always under the cid it was made with, and acts on the answer: recorded drops it; 507 for the page's 256 KB refuses its sets and sends its removals on; a move-in refused for its size or shape (400, 413, 507) is sent again with what fits the bytes a 507 named, the rest staying in this browser, else stays there whole; any other refusal drops it with its line; no answer or a 500 is retried at 1, 4 and 16 s, then kept until the next frame build or stream reconnect (resolution 47). */
+  /** Sends the first batch, one post at a time, always under the cid it was made with, and acts on the answer: recorded drops it; 507 for the page's 256 KB refuses its sets and sends its removals on; a move-in refused for its size or shape (400, 413, 507) is sent again with what fits the bytes a 507 named, the rest staying in this browser, else stays there whole; any other refusal drops it with its line; no answer or a 500 is retried at 1, 4 and 16 s, then kept until the next frame build or stream reconnect. */
   async function pump() {
     const from = adopted.find((one) => one.batches.length), list = from ? from.batches : batches;
     if (posting || retrying || tries > RETRIES.length || !outboxAt || !list.length) return;
@@ -556,7 +558,7 @@
     notSaved = at.state?.error ? 'Not saved: ' + at.state.error : batches.length ? notSaved : '';
     adopt();
   }
-  /** Takes up the outboxes other tabs left for this page, whose owner said goodbye (alive 0) or was last seen over 2 minutes ago, and drops every batch older than a day, saying how many changes went (resolutions 45, 46). */
+  /** Takes up the outboxes other tabs left for this page, whose owner said goodbye (alive 0) or was last seen over 2 minutes ago, and drops every batch older than a day, saying how many changes went. */
   function adopt() {
     if (!outboxAt) return;
     const now = Date.now(), mine = outboxAt.slice(0, outboxAt.lastIndexOf(':') + 1);
@@ -585,7 +587,7 @@
     return { found, names };
   }
   let stayAt = '';
-  /** Queues one move-in of this origin's 0.22.0 entries for the keys the server lacks, ahead of the ops not yet sent; none while one waits in this tab's outbox or one it took up, nor while the keys to move are exactly those this tab left here, when only the entries the server held leave; a key over the server's length is never posted (resolutions 30, 48). */
+  /** Queues one move-in of this origin's 0.22.0 entries for the keys the server lacks, ahead of the ops not yet sent; none while one waits in this tab's outbox or one it took up, nor while the keys to move are exactly those this tab left here, when only the entries the server held leave; a key over the server's length is never posted. */
   function moveIn(at, { found, names }) {
     stayAt = `dk-stay:${at.project}:${page}`;
     if (!found.length || [...batches, ...adopted.flatMap((one) => one.batches)].some((b) => b.movein)) return;
@@ -602,7 +604,7 @@
     batches.splice(batches[0]?.sent ? 1 : 0, 0, { cid: newCid(), at: Date.now(), ...mine });
     keepOutbox();
   }
-  /** Once a move-in is recorded, refused or not to be posted: the entries it moved and those the server held leave this origin, the rest stay there, seeded again only by a later move-in of them, their keys kept in this tab, and the strip says how many the server's own values outweighed and how many stay and why (resolution 30). */
+  /** Once a move-in is recorded, refused or not to be posted: the entries it moved and those the server held leave this origin, the rest stay there, seeded again only by a later move-in of them, their keys kept in this tab, and the strip says how many the server's own values outweighed and how many stay and why. */
   function movedIn({ names, gone, stay }, said) {
     for (const name of [...names, ...gone]) try { localStorage.removeItem(name); } catch (e) { /* gone */ }
     const n = gone.length + (said.kept || 0), many = (k) => `${k} older ${k === 1 ? 'value' : 'values'}`, kept = stay.flatMap(([, keys]) => keys).sort();
@@ -782,7 +784,7 @@
     }
     due.set(kind, presented); // bring() would draw it over this, which has not counted as a change yet
   }
-  // a page's declared commands, as the server lists them to this machine's viewer of the live page (resolution 31), [{ name, argv, cwd, every, timeout, digest, approved }]; the newest GET /_data asked, whose answer alone is taken (resolution 39); sessionStorage's name for the commands Not now hid in this tab, by digest; whether an Allow or a Stop running waits for its answer; why the last Allow of a digest was not recorded
+  // a page's declared commands, as the server lists them to this machine's viewer of the live page, [{ name, argv, cwd, every, timeout, digest, approved }]; the newest GET /_data asked, whose answer alone is taken; sessionStorage's name for the commands Not now hid in this tab, by digest; whether an Allow or a Stop running waits for its answer; why the last Allow of a digest was not recorded
   let sources = [], dataAsked = 0, hiddenAt = '', allowing = false, askWhy = {};
   const isSource = (s) => isObject(s) && isText(s.name) && Array.isArray(s.argv) && s.argv.every(isText) && isText(s.cwd) && (s.every === null || Number.isInteger(s.every)) && Number.isInteger(s.timeout) && isText(s.digest) && typeof s.approved === 'boolean';
   /** Takes the sources /_page or GET /_data listed: none in a version view or over the LAN; a run waited on of a source no longer allowed, or changed, is waited on no more. */
@@ -791,7 +793,7 @@
     for (const name of Object.keys(running)) if (!sources.some((s) => s.name === name && s.approved && s.digest === running[name].digest)) delete running[name];
     bring('data', drawAsk);
   }
-  /** Reads the page's values and sources again; an answer older than one already taken is dropped (resolution 39). */
+  /** Reads the page's values and sources again; an answer older than one already taken is dropped. */
   async function readData() {
     if (!local || viewed) return null;
     const mine = ++dataAsked, got = await json(ask('/_data', path));
@@ -800,7 +802,7 @@
     takeData(got);
     return got;
   }
-  /** The data strip for the first command by name that is not allowed and that Not now did not hide in this tab: what the session set the page to run, each argument as text, its folder and interval (spec 12, resolution 36). */
+  /** The data strip for the first command by name that is not allowed and that Not now did not hide in this tab: what the session set the page to run, each argument as text, its folder and interval. */
   function drawAsk() {
     const hidden = keptInTab(hiddenAt, {}) || {}, src = sources.find((s) => !s.approved && hidden[s.name] !== s.digest);
     if (!src) return strip('data', null);
@@ -816,7 +818,7 @@
     keepInTab(hiddenAt, { ...(keptInTab(hiddenAt, {}) || {}), [src.name]: src.digest });
     drawAsk();
   }
-  /** Posts your Allow of src's digest once per press; a 409 (the command changed) draws the strip again from a fresh read, with the new command (spec 12). */
+  /** Posts your Allow of src's digest once per press; a 409 (the command changed) draws the strip again from a fresh read, with the new command. */
   async function allow(src) {
     if (allowing) return;
     allowing = true;
@@ -826,7 +828,7 @@
     askWhy = why ? { digest: src.digest, why } : {};
     if (!(await readData())) drawAsk();
   }
-  // the page's values as the frame is handed them, {name: {value?, at, error?}} (never a stderr: I6), null where it is handed none (a LAN viewer); each one's last outcome as the Data panel shows it; each run this viewer waits on, by name: { since, digest, until, pressed }; whether a press of Refresh data waits for its answer; when each interval request was last made; why the last Stop running was not recorded; what the bar says of the last press, by name
+  // the page's values as the frame is handed them, {name: {value?, at, error?}} (never a stderr), null where it is handed none (a LAN viewer); each one's last outcome as the Data panel shows it; each run this viewer waits on, by name: { since, digest, until, pressed }; whether a press of Refresh data waits for its answer; when each interval request was last made; why the last Stop running was not recorded; what the bar says of the last press, by name
   let values = null, outcomes = {}, running = {}, refreshing = false, stopWhy = {}, ranSaid = {};
   const asked = {};
   const forFrame = (data) => Object.fromEntries(Object.entries(isObject(data) ? data : {}).filter(([, e]) => isObject(e) && isText(e.at)).map(([n, e]) => [n, Object.fromEntries(['value', 'at', 'error'].filter((k) => k in e).map((k) => [k, e[k]]))]));
@@ -855,7 +857,7 @@
     }
     running[name] = { since, digest: s.digest, until: since + s.timeout * 1000 + 5000, pressed };
   }
-  /** Takes a GET /_data answer: hands the frame the values (one data message, the whole set, resolution 39's newest read alone), and draws the bar's data controls and the Data panel. */
+  /** Takes a GET /_data answer: hands the frame the values (one data message, the whole set, of the newest read alone), and draws the bar's data controls and the Data panel. */
   function takeData(got) {
     const now = forFrame(got.data);
     let ended = false;
@@ -872,7 +874,7 @@
   const dataList = list('Commands of this page', [], { className: 'sources' });
   // what a control of the Data panel is, so the focus finds it again in the list drawn anew
   const dataKey = (el) => (el.dataset.stop ? 'stop ' + el.dataset.stop : el.closest('details') ? el.localName + ' ' + el.closest('details').dataset.source : '');
-  /** Refresh data in the bar while a command of the page is allowed, Data with the panel that lists each command's last outcome and its Stop running (resolution 33); a failure opened stays open, and the focus stays on its control, over a redraw. */
+  /** Refresh data in the bar while a command of the page is allowed, Data with the panel that lists each command's last outcome and its Stop running; a failure opened stays open, and the focus stays on its control, over a redraw. */
   function drawData(data) {
     outcomes = data;
     const shown = sources.length > 0, allowed = sources.some((s) => s.approved);
@@ -924,7 +926,7 @@
     }
     return parts;
   }
-  /** Runs every allowed command of the page once per press (spec 13); the answer says which started, which did not and why, in the bar's status line, and each outcome comes by the stream's data event. */
+  /** Runs every allowed command of the page once per press; the answer says which started, which did not and why, in the bar's status line, and each outcome comes by the stream's data event. */
   async function refreshData() {
     if (refreshing) return;
     refreshing = true;
@@ -938,7 +940,7 @@
     const got = await readData();
     if (!got) drawData(outcomes);
   }
-  /** Stop running: once the server records it, the approval is gone, so the strip asks again, and the server kills a run of it, which stores nothing (resolution 37); else the panel says why. */
+  /** Stop running: once the server records it, the approval is gone, so the strip asks again, and the server kills a run of it, which stores nothing; else the panel says why. */
   async function revoke(s) {
     if (allowing) return;
     allowing = true;
@@ -948,7 +950,7 @@
     if (!why) delete running[s.name];
     if (!(await readData())) drawData(outcomes);
   }
-  /** Each allowed command with an interval is asked for while the page's frame is shown and visible and its last run is older than its interval, an interval request naming it (spec 14, resolutions 51, 52); a hidden tab asks nothing. A run waited on past its time is waited on no more. */
+  /** Each allowed command with an interval is asked for while the page's frame is shown and visible and its last run is older than its interval, an interval request naming it; a hidden tab asks nothing. A run waited on past its time is waited on no more. */
   setInterval(() => {
     let ended = false;
     for (const [name, run] of Object.entries(running)) if (Date.now() > run.until) ended = delete running[name];
@@ -1215,12 +1217,12 @@
     toggle(open);
     take(was);
   }
-  // the newest /_notes read sent, whose answer alone is drawn (spec 36); sessionStorage's name for this page's seen mark, '' where there are no notes
+  // the newest /_notes read sent, whose answer alone is drawn; sessionStorage's name for this page's seen mark, '' where there are no notes
   let notesAsked = 0, seenAt = '';
   const STATUS_WORDS = { open: 'Open', addressed: 'Addressed', dismissed: 'Dismissed', resolved: 'Resolved' };
   const rowsOf = (t) => [t, ...(Array.isArray(t.thread) ? t.thread : [])];
   const newestOf = (rows) => rows.reduce((at, r) => (isText(r.ts) && r.ts > at ? r.ts : at), '');
-  /** A row the closed Notes button counts: a reply by session, an action root, a status change (spec 21). */
+  /** A row the closed Notes button counts: a reply by session, an action root, a status change. */
   const telling = (r) => (r.kind === 'reply' && r.by === 'session') || r.kind === 'action' || r.kind === 'status';
   const bySession = (r) => r.kind === 'reply' && r.by === 'session' && isText(r.id);
   /** What names a thread in the drawer's words: Action <name>, else the first 60 characters of its note. */
@@ -1244,7 +1246,7 @@
     if (seenAt) keepInTab(seenAt, { ...next, said: all.filter(bySession).map((r) => r.id) });
     const count = noting ? 0 : threads.filter((t) => rowsOf(t).some((r) => telling(r) && unseen(r))).length;
     $('notes').textContent = count ? `Notes (${count})` : 'Notes';
-    if (nudged && !noting) return; // a hidden list redrawn would hold every consent control 600 ms, a change no one sees (spec 4)
+    if (nudged && !noting) return; // a hidden list redrawn would hold every consent control 600 ms, a change no one sees
     const order = threads.map((t, i) => [t, newestOf(rowsOf(t)), i]).sort((a, b) => (a[1] === b[1] ? b[2] - a[2] : a[1] < b[1] ? 1 : -1)).slice(0, 20).map(([t]) => t);
     const now = order.length ? threadsList(order) : notesList([['No notes on this page yet.']]);
     if (listed.isEqualNode(now)) return;
@@ -1289,7 +1291,7 @@
   let reply = null;
   // root id -> the Resolve or Reopen pressed there and not yet recorded or refused: { status, cid, project, sending }
   const changing = new Map();
-  /** A thread's Reply, and its Resolve or Reopen (spec 29), which records and so is guarded. */
+  /** A thread's Reply, and its Resolve or Reopen, which records and so is guarded. */
   function threadControls(t) {
     const id = String(t.id), to = t.status === 'resolved' ? 'open' : 'resolved', word = to === 'open' ? 'Reopen' : 'Resolve', label = labelOf(t);
     const answer = button('Reply', () => openReply(id, label), { ariaLabel: 'Reply on ' + label });
@@ -1337,7 +1339,7 @@
     said.after(box);
     return { box, on, why, text, send, cancel, left, kept: '', project };
   }
-  /** Keeps the reply within RULES.reply_chars code points and its whole body within RULES.note_max bytes: of what was typed or pasted since the last input, as many characters as fit both (spec 37); says what is left of the nearer limit. */
+  /** Keeps the reply within RULES.reply_chars code points and its whole body within RULES.note_max bytes: of what was typed or pasted since the last input, as many characters as fit both; says what is left of the nearer limit. */
   function fitReply() {
     const was = reply.kept, now = reply.text.value, fits = (s) => codePoints(s) <= RULES.reply_chars && bytesOf(replyBody(s)) <= RULES.note_max;
     let value = now;
@@ -1395,7 +1397,7 @@
     const { why, refused } = await post('/_note_reply', 'X-Design-Kit-Note', { ...body, cid: mine.cid, project: mine.project });
     pending(false);
     if (why) {
-      if (refused) mine.json = null; // a refusal keeps no cid: the next Send is a new reply (spec 33)
+      if (refused) mine.json = null; // a refusal keeps no cid: the next Send is a new reply
       tellReply(why, refused ? '' : 'Send again');
       if (!mine.box.contains(focused())) take(mine.text);
       return;
@@ -1630,7 +1632,7 @@
     events = new EventSource(about('/_events', page));
     events.onopen = () => { if (wait) show(); };
     events.onmessage = (e) => (viewed && e.data === 'reload' ? superseded() : show(e.data === 'reload')); // reload or gone: /_page says which; a reload is a save of the page, the one reload a snapshot crosses
-    events.addEventListener('notes', () => readNotes(true)); // named, so a 0.21 viewer's onmessage never frames the page again for it (spec 12)
+    events.addEventListener('notes', () => readNotes(true)); // named, so a 0.21 viewer's onmessage never frames the page again for it
     events.addEventListener('data', () => readData()); // named, so a 0.22 viewer's onmessage never frames the page again for it
     events.onerror = lose;
   }

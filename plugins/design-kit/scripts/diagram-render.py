@@ -195,19 +195,38 @@ def _stop(ch, graceful):
             shutil.rmtree(singleton, ignore_errors=True)
 
 
+def _ids(svg):
+    """The id= values of svg's tags, never of its text (Chrome leaves " unescaped there); [] when svg is not markup as the browser writes it."""
+    split = _split(svg)
+    return ID.findall(split[0]) if split else []
+
+
 def rewrite_ids(svg, rid):
-    """svg with every id but rid prefixed rid + "-", and its url(#…), href="#…", xlink:href="#…", aria-labelledby, aria-describedby and <style> #… references with it."""
-    known = {x for x in ID.findall(svg) if x != rid}
+    """svg with every id but rid prefixed rid + "-", and its url(#…), href="#…", xlink:href="#…", aria-labelledby, aria-describedby and <style> #… references with it, in its tags and <style> contents alone: a label's text is never changed."""
+    known = {x for x in _ids(svg) if x != rid}
     if not known:
         return svg
     new = lambda x: rid + "-" + x if x in known else x
-    svg = ID.sub(lambda m: 'id="%s"' % new(m.group(1)), svg)
-    svg = re.sub(r"""url\(\s*(["']?)#([^)"'\s]+)\1\s*\)""", lambda m: "url(%s#%s%s)" % (m.group(1), new(m.group(2)), m.group(1)), svg)
-    svg = re.sub(r'((?<![\w-])(?:xlink:)?href=")#([^"]*)"', lambda m: '%s#%s"' % (m.group(1), new(m.group(2))), svg)
-    svg = re.sub(r'((?<![\w-])aria-(?:labelledby|describedby)=")([^"]*)"', lambda m: m.group(1) + " ".join(map(new, m.group(2).split())) + '"', svg)
+    url = lambda s: re.sub(r"""url\(\s*(["']?)#([^)"'\s]+)\1\s*\)""", lambda m: "url(%s#%s%s)" % (m.group(1), new(m.group(2)), m.group(1)), s)
     ref = re.compile("#(%s)(?![\\w-])" % "|".join(re.escape(x) for x in sorted(known, key=len, reverse=True)))
-    return re.sub(r"(<style\b[^>]*>)(.*?)(</style>)", lambda m: m.group(1) + ref.sub(lambda r: "#" + new(r.group(1)), m.group(2)) + m.group(3),
-                  svg, flags=re.S | re.I)
+
+    def tag(t):
+        t = url(ID.sub(lambda m: 'id="%s"' % new(m.group(1)), t))
+        t = re.sub(r'((?<![\w-])(?:xlink:)?href=")#([^"]*)"', lambda m: '%s#%s"' % (m.group(1), new(m.group(2))), t)
+        return re.sub(r'((?<![\w-])aria-(?:labelledby|describedby)=")([^"]*)"', lambda m: m.group(1) + " ".join(map(new, m.group(2).split())) + '"', t)
+
+    out, at, styled = [], 0, False
+    while True:
+        lt = svg.find("<", at)
+        text = svg[at:] if lt < 0 else svg[at:lt]
+        out.append(ref.sub(lambda r: "#" + new(r.group(1)), url(text)) if styled else text)
+        if lt < 0:
+            return "".join(out)
+        m = TAG.match(svg, lt)
+        out.append(tag(m.group(0)))
+        if m.group(2).lower() == "style":
+            styled = not m.group(1)
+        at = m.end()
 
 
 def _split(svg):
@@ -312,7 +331,7 @@ def apply(doc, page, shell_text, seconds, report, cut=None):
         if whys[k]:
             continue
         mine = []
-        for x in (x for s in svgs for x in ID.findall(s)):
+        for x in (x for s in svgs for x in _ids(s)):
             if x in held or x in mine:
                 whys[k] = "its SVG repeats the id %s" % x
                 break

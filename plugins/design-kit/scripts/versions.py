@@ -331,7 +331,7 @@ def add_version(out_dir, slug, doc, source, src_dir, warnings):
     with slug_lock(out_dir, slug, BUNDLE_WAIT_S):
         ledger = load_ledger(out_dir, slug, warnings)
         earlier = ledger.get("source")
-        if source and earlier and earlier != source:
+        if source and earlier and earlier != source and os.path.exists(earlier):
             warnings.append('slug "%s" already holds versions of %s; pass --name to keep them apart' % (slug, earlier))
         if source:
             ledger["source"] = source
@@ -392,6 +392,11 @@ def live_rebuild(out_dir, slug, doc, session_id, warnings):
     return {"changed": True, "newest": newest}
 
 
+def slugify(s):
+    s = re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+    return s or "artifact"
+
+
 def entry_file(folder):
     """folder's entry page: index.html, else index.tsx, else index.jsx, else its only top-level .html or .md file, else, with neither, its only .tsx, .jsx, .ts or .js; None when it has none or several."""
     try:
@@ -409,7 +414,7 @@ def entry_file(folder):
 
 
 def _cut_source(out_dir, slug, warnings):
-    """(src_dir, source) of a cut: the .src/ folder the ledger's source lies in, with that source, or with the folder's entry page when that source is gone, the folder is .src/<slug>/ and no other slug's ledger records that page; with no ledger source, .src/<slug>/ with its entry page; (None, None) when the ledger's source lies outside .src/ or its folder is gone, or with neither."""
+    """(src_dir, source) of a cut: the .src/ folder the ledger's source lies in, with that source, or with the folder's entry page when that source is gone, the folder's name slugifies to slug and no other slug's ledger records that page; with no ledger source, .src/<slug>/ with its entry page; (None, None) when the ledger's source lies outside .src/ or its folder is gone, or with neither."""
     top = os.path.realpath(os.path.join(out_dir, ".src"))
     led = load_ledger(out_dir, slug, warnings).get("source")
     if isinstance(led, str) and led:
@@ -418,7 +423,7 @@ def _cut_source(out_dir, slug, warnings):
         folder = os.path.join(top, parts[0])
         if parts[0] in ("..", ".") or len(parts) < 2 or not os.path.isdir(folder):
             return None, None
-        entry = entry_file(folder) if parts[0] == slug and not os.path.isfile(led) else None
+        entry = entry_file(folder) if slugify(parts[0]) == slug and not os.path.isfile(led) else None
         entry = entry and os.path.realpath(entry)
         if entry and any(os.path.realpath(s) == entry for k, s in ledger_sources(out_dir).items() if k != slug):
             entry = None
@@ -683,7 +688,7 @@ def restore(out_dir, slug, n, cid=None, wait_s=BUNDLE_WAIT_S):
                 _write_ledger(out_dir, slug, ledger)
                 undo.append((_put_back, ledger_path, before))
                 _fail_at("record")
-                _record(os.path.dirname(out_dir), {"slug": slug, "v": m1, "from": n, "date": date, "source": has_src, "told": False}, wait_s)
+                _record(os.path.dirname(out_dir), {"slug": slug, "v": m1, "from": n, "date": date, "source": has_src, "src_folder": os.path.isdir(live), "told": False}, wait_s)
             except BaseException as exc:
                 broken = []
                 for inverse in reversed(undo):

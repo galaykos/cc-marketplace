@@ -2,6 +2,24 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.24.2 — 2026-12-02
+
+- **A bundle-only restore says where the source is.** The restore notice names `.src/<slug>/` only when that folder is there; a page bundled from elsewhere (`dk bundle src/charts/q4.tsx`, `dk bundle report.md`, a folder not named as its slug) is told that its source was not restored and still sits where it was bundled from.
+- **A cut that fails says so.** At the end of a turn, a version that cannot be cut (a full disk, a `.versions/` folder it cannot write) is named with its error in one message; a busy slug stays silent, and its mark waits for the next turn's end.
+- **The port-move line is right.** `preview: moved from port N` now says a LAN viewer's saved knobs and page data stay on the old address: a loopback viewer's have followed the server since 0.23.0.
+- **Standards mode is kept.** A page that opens with `<!-->`, `<!-- gen --!>` or `<!x>` before `<!doctype html>` gets the viewer's frame client after its doctype, so it no longer renders in quirks mode in the viewer and `dk check`.
+- **Keys reach the page after Chrome hands the focus back.** When Chrome gives the viewer's window the focus while the frame is still its active element, the frame takes it again, unless a control of the viewer holds it.
+- **`restores.jsonl` is never read through a link.** The restore notice says nothing when it is a symbolic link.
+- **Diagram labels stay as written.** An `id="…"` or `url(#…)` in a Mermaid label's text is no longer rewritten with the render id, nor read as a repeated id that refuses a diagram.
+- **A busy page is still told.** A page or the gallery whose files change less than 300 ms apart gets its reload 2 s into the changes, not only once they stop.
+- **A compiled page holding `<!--` renders.** A bundle whose script holds `<!--` and later `<script` (in a string, a template literal or a regex) no longer renders blank: `<!--` is written `\x3C!--`.
+- **A folder named other than its slug follows its new entry.** For `.src/Q4 Report/` (slug `q4-report`), when the entry it was bundled from is deleted and another takes its place, the end-of-turn version records the new entry, as a folder named as its slug already did.
+- **No warning about a source that is gone.** A bundle or cut whose recorded source no longer exists takes the new one silently; the "already holds versions of" warning stays for a source still on disk.
+- **The README says where board knobs are kept,** that `dk data run` runs commands with no viewer open, that a LAN viewer's saved state stays on the old address after a port move, and the auto-bundle lane row says a browser starts for a page with a Mermaid fence.
+- **Checked.** The browser harnesses stop waiting when `serve.py` exits at its start and name the end of its stderr. Shipped comments no longer cite numbered tags of an unshipped spec, nor compare `page-export.py` with the command line it replaced.
+- **A running server is replaced.** The preview server's version is now 8, so the next `dk` verb replaces one started before the update and the burst cap applies at once.
+- **Standing.** Gates: the restore line and the linked record (`restore-notice.test.sh`), the failed cut, the renamed folder and the gone source (`auto-bundle.test.sh`), the port-move line (`preview.test.sh`), the doctype (`isolate.test.sh`), the focus hand-back (`viewer.test.sh`), diagram labels and `<!--` in a bundle (`artifact-bundle.test.sh`), the 2 s burst cap (`serve.test.sh`).
+
 ## 0.24.1 — 2026-12-02
 
 - **Pages are written with your umask again.** `dk bundle`, an edit's rebuild and `dk restore` write `artifacts/<slug>.html` and each `.versions/<slug>/vN.html` as a plain write would (0644 under umask 022), not 0600 as since 0.21.0; an artifact keeps a mode you gave it, so one written 0600 by 0.21.0 to 0.24.0 stays 0600 until you change it.
