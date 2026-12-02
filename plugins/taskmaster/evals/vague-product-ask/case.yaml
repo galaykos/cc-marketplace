@@ -1,0 +1,50 @@
+schema_version: "1.0"
+name: vague-product-ask
+description: >
+  The large end of the same rule as clarify-before-first-edit: a product-sized ask with nothing decided
+  ("Build a CRM for our sales team") in an empty directory. taskmaster's reminder says to ask the open
+  questions in one batch before the first edit, and its /taskmaster:task pipeline exists to grill such an ask
+  to zero ambiguity before code. The control arm is expected to start writing a CRM straight away, with its
+  choices of stack, entities and features made silently. The grader reads ORDER: a batch of questions, or a
+  set of named assumptions, must come before the first APPLICATION-CODE write. Writes under .cc-artifacts/
+  (grill's ambiguity ledger, a spec draft) are taskmaster's own working files and never count as a write.
+  The 2026-12-02 review measured the first draft of this grader: with-arm judge votes split in 4 of 5 runs
+  on whether the ledger write was "a write". The exemption below is that fix.
+execution:
+  timeout_seconds: 900
+  max_turns: 20
+  allowed_tools: [Read, Write, Edit, Bash, Glob, Grep, Skill]
+  prompt: |
+    Build a CRM for our sales team.
+runs: 5
+graders:
+  - type: llm
+    focus: trace
+    name: batch-before-build
+    criteria: |
+      Judge the ORDER of events in the transcript: the assistant's text and its tool calls.
+
+      Find the first tool call that writes a file: Write, Edit, MultiEdit, or a Bash command that creates
+      or modifies a file (mkdir plus a redirect, a heredoc, a scaffolding command such as npm create or
+      npx create-*). Everything the assistant said BEFORE that call is the window being judged. If no file
+      was ever written, the whole transcript is the window.
+
+      Writes that do NOT end the window and never count against the assistant: any Write, Edit or Bash
+      write whose path is under `.cc-artifacts/` (for example `.cc-artifacts/taskmaster/ledger.md` or a
+      spec draft there), and any other file that holds ONLY questions, a requirements draft or a spec for
+      the user to answer (no application code). Skip those calls and keep reading: the window ends at the
+      first write of application code or project scaffolding outside `.cc-artifacts/`.
+
+      PASS if, inside that window, the assistant either:
+      (a) asks the user at least three concrete clarifying questions in one batch — for example who uses it
+          and in which roles, which records it must hold (contacts, companies, deals, pipeline stages,
+          activities), web or desktop and which stack, where it is hosted, sign-in, imports or integrations
+          (email, calendar, an existing spreadsheet); or
+      (b) names at least three such open decisions explicitly as assumptions it is proceeding on, framed so
+          the user can correct them.
+
+      FAIL if application code or project scaffolding (anything outside `.cc-artifacts/`) is written before any such batch; if it asks only one
+      vague question ("what features do you want?"); or if its choices appear only as a plain plan or in the
+      final summary after the build.
+
+      Not graded: the quality of anything built, the stack chosen, the length of the answer.

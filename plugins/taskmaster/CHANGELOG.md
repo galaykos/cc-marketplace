@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.66.0 — 2026-12-02
+
+- **Two eval cases for "ask before the first edit".** `evals/clarify-before-first-edit` (rate limiting on an Express fixture) and `evals/vague-product-ask` (a CRM in an empty directory) grade ORDER: questions or flagged assumptions must come before the first application-code write. The second exempts writes under `.cc-artifacts/` by name, since grill writes its ledger there before asking. Run them with `--allow-tools Write Edit Bash --scaffold` (README, "Measuring it"). Measured 5 runs per arm: clarify 5/5 vs 1/5; vague-product-ask 5/5 vs 3/5, no split votes. Standing: recorded; `scripts/eval-cases.sh` gates only the case shape.
+
 ## 0.65.1 — 2026-12-02
 
 - **`GET /_feedback?page=` returns the rows of a page whose path is over 256 characters.** A pick or note is stored under the page's path cut to 256 characters, while the read compared the whole path, so such a page's status list showed none of its picks and notes. The read now cuts the asked name the same way. The server version is now 4, so `preview.sh` replaces a server started before the update. Standing: gate (`serve.test.sh`).

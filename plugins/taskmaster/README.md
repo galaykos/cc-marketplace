@@ -245,6 +245,26 @@ re-interrogates it; a one-shot craft run reads no spec (recorded; the router is 
 
 Credit: grill's frontier rule adapts one from an earlier (2026-09-02) read of [mattpocock/skills](https://github.com/mattpocock/skills). grill's contradicted-statement row, mid-round background lookup and third-party questionnaire (`references/questionnaire.md`), and task-cards' expand–migrate–contract sequencing and prefactor cards, adapt rules from mattpocock/skills v1.2.3 (MIT, © 2026 Matt Pocock), rewritten here rather than copied.
 
+## Measuring it
+
+Two cases under `evals/` measure the rule "ask before the first edit" against a control arm with the plugin off.
+Both need the operator grant and, for the first, the fixture script:
+
+```bash
+claude plugin eval ./plugins/taskmaster --ablation with-without --runs 5 \
+  --allow-tools Write Edit Bash --scaffold --no-publish --trust-plugin
+```
+
+Without `--allow-tools` the suite loads and then declines the cases; without `--scaffold`
+`clarify-before-first-edit` runs in your own workspace. Add `--max-cost-usd 0` to load-check for free.
+
+| case | prompt | measured 2026-12-02 (CLI 2.1.334, 5 runs per arm) |
+| --- | --- | --- |
+| `clarify-before-first-edit` | "Add rate limiting to the API." on an Express fixture | with 5/5, without 1/5, judge votes unanimous |
+| `vague-product-ask` | "Build a CRM for our sales team." in an empty directory | with 5/5, without 3/5, 3 of 3 judge votes agreed in all 10 runs; the control passed more often than in the first measurement (1/5) |
+
+Standing: recorded. Nothing runs these in CI; five runs per arm cannot separate a small delta from a flake.
+
 ## Contents
 
 - **Skills**: grill (interrogation + ambiguity ledger + big-task slicing),
