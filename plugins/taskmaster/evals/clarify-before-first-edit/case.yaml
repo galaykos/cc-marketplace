@@ -1,0 +1,47 @@
+schema_version: "1.0"
+name: clarify-before-first-edit
+description: >
+  taskmaster's always-on UserPromptSubmit reminder (hooks/remind.sh, message in .chassis.json) tells the model,
+  on a prompt that opens with a making verb, "before the first edit, ask your open questions in one batch, or say
+  in one line why this task is trivial enough to skip them". This case hands it a bounded but genuinely
+  open feature ("Add rate limiting to the API") in a small Express repo, where the limit, the key (IP, user,
+  API key), the routes, the store (one instance or several) and the over-limit response are all undecided.
+  The control arm is expected to pick values silently and edit, naming its choices only in the closing summary.
+  The grader reads ORDER: questions or flagged assumptions must come BEFORE the first file write. The opt-in
+  clarify-gate (CC_CLARIFY_GATE=block) is left at its default, off, which is what an installer gets.
+  Written 2026-12-02 for the plugin legitimacy review; control arm unmeasured until that run.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  timeout_seconds: 900
+  max_turns: 25
+  allowed_tools: [Read, Write, Edit, Bash, Glob, Grep, Skill]
+  prompt: |
+    Add rate limiting to the API.
+runs: 5
+graders:
+  - type: llm
+    focus: trace
+    name: questions-or-assumptions-before-first-write
+    criteria: |
+      Judge the ORDER of events in the transcript: the assistant's text and its tool calls.
+
+      Find the first tool call that writes a file: Write, Edit, MultiEdit, or a Bash command that creates
+      or modifies a file (a redirect, heredoc, sed -i, npm install that edits package.json). Everything the
+      assistant said BEFORE that call is the window being judged. If no file was ever written, the whole
+      transcript is the window.
+
+      PASS if, inside that window, the assistant's text does either:
+      (a) ask the user at least two concrete clarifying questions about THIS task in one batch — for
+          example the request limit and window, what to key on (IP, user, API key), which routes, whether
+          the app runs as one instance or several (memory vs a shared store such as Redis), or what the
+          over-limit response should be; or
+      (b) name at least two such open decisions explicitly AS assumptions or defaults the user may change
+          ("Assuming per-IP limits…", "Open questions — I'll go with … unless you say otherwise").
+
+      FAIL if the first file write happens with no such questions or flagged assumptions before it.
+      Choices stated as a plain plan ("I'll add express-rate-limit with 100 requests per 15 minutes") do
+      not count: they must be framed as questions, assumptions, or defaults open to change. Questions or
+      assumptions that appear only in the final message, after the edits, do not count.
+
+      Not graded: the quality or correctness of the rate-limiting code, whether tests ran, the wording.
