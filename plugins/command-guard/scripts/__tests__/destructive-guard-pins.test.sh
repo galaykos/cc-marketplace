@@ -18,7 +18,15 @@ pass=0; fail=0
 ok()  { pass=$((pass + 1)); }
 bad() { fail=$((fail + 1)); printf 'FAIL  %s\n      %s\n' "$1" "$2"; }
 
-check_out() { "$BASH_BIN" "$GUARD" --check "$1" 2>/dev/null; }
+# Since 0.11.0 the git asks are judged against the repo, so --check runs in one with an untracked file, an uncommitted edit and a
+# branch whose commit no other ref holds.
+DIRTY="$WS/dirty"; mkdir -p "$DIRTY"
+( cd "$DIRTY" && printf 'x\n' > a.txt && git init -q . && git -c user.email=t@t -c user.name=t add -A \
+  && git -c user.email=t@t -c user.name=t commit -qm init && b=$(git symbolic-ref --short HEAD) && git checkout -qb feature/old \
+  && printf 'o\n' > o.txt && git add -A && git -c user.email=t@t -c user.name=t commit -qm old && git checkout -q "$b" \
+  && printf 'edit\n' >> a.txt && printf 'u\n' > u.txt ) >/dev/null 2>&1
+[ -d "$DIRTY/.git" ] || { printf 'FAIL: could not create the fixture repo in %s\n' "$DIRTY"; exit 1; }
+check_out() { ( cd "$DIRTY" && "$BASH_BIN" "$GUARD" --check "$1" 2>/dev/null ); }
 
 # check_is <label> <exit> <first line> <second-line prefix or ""> <command>
 check_is() {
@@ -153,9 +161,9 @@ for c in 'sudo -u bob rm -rf /' 'nice -n 10 rm -rf /' 'env sudo -u bob rm -rf /'
 done
 
 printf '== match_rule_table\n'
-check_is 'an uppercase rule matches the case-preserved segment: git branch -D asks' 1 \
+check_is 'branch -D reads the case-preserved segment: feature/old holds a commit no other ref has, so it asks' 1 \
   'ASK    git branch -D feature/old ' '' 'git branch -D feature/old'
-check_is 'an uppercase rule is case-sensitive: git branch -d is allowed' 0 \
+check_is 'the -D is case-sensitive: git branch -d is allowed' 0 \
   'ALLOW git branch -d feature/old' '' 'git branch -d feature/old'
 check_is 'a lowercase rule reports the lowercased segment' 2 \
   'DENY   php artisan migrate:fresh ' '' 'php artisan MIGRATE:FRESH'

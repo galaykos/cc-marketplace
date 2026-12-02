@@ -1,6 +1,6 @@
 #!/bin/bash
-# PreToolUse on file writes and Bash: asks, never denies, before a write to an existing settings, hooks, hook-script, plugin-manifest, lint/test, analyzer-baseline, git-hook or CI config or the command-guard-strict file (config_kind), a pyproject.toml or setup.cfg Edit only inside a lint or test section; on Bash, the first such target of the first eight, an rm/unlink/mv/git rm/git mv of an existing command-guard-strict (strict_removal), or a flag that writes baseline entries (baseline_regen). Silent in a marketplace repository.
-# Misses unlisted files, what the edit changes, new files, a lint setting a pyproject.toml Edit puts under a non-lint header (a dotted key, a hatch or poe test script), MCP apply_patch, Bash writes the targets block misses or past the eighth, a target after an in-command cd, a plain rm of any other config, the strict file removed with its directory or by glob, a quoted regenerate flag or one in a heredoc body no shell reads, phpstan's -b behind a script name. Fail-open. Off: CC_CONFIG_GUARD=off or CLAUDE_DESTRUCTIVE_GUARD=off|deny-only; unset, /config decides.
+# PreToolUse on file writes and Bash, never denies: asks before a write to the agent's own guard surface (an existing settings or hooks file, a hook script under the hooks/ that holds a hooks.json, command-guard-strict) and before an rm/unlink/mv/git rm/git mv of an existing command-guard-strict (strict_removal); notes (systemMessage, no prompt) a write to an existing plugin-manifest, lint/test, analyzer-baseline, git-hook or CI config, a pyproject.toml or setup.cfg Edit only inside a lint or test section, and a flag that writes baseline entries (baseline_regen). On Bash, the first guard-surface target of the first eight, else the first config one. Silent in a marketplace repository.
+# Misses unlisted files, a hook script whose hooks/ holds no hooks.json, what the edit changes, new files, a lint setting a pyproject.toml Edit puts under a non-lint header (a dotted key, a hatch or poe test script), MCP apply_patch, Bash writes the targets block misses or past the eighth, a target after an in-command cd, a plain rm of any other config, the strict file removed with its directory or by glob, a quoted regenerate flag or one in a heredoc body no shell reads, phpstan's -b behind a script name. Fail-open. Off: CC_CONFIG_GUARD=off or CLAUDE_DESTRUCTIVE_GUARD=off|deny-only; unset, /config decides.
 # Why, limits, history: rationale/derivations/plugin-command-guard.md § plugins/command-guard/hooks/config-guard.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -299,9 +299,22 @@ config_kind() {
     .pre-commit-config.yaml|lefthook.yml)
                            echo "a git-hook configuration"; return ;;
   esac
-  case "/$1" in
-    */hooks/*.sh|*/hooks/*.py|*/hooks/*.mjs|*/hooks/*.js) echo "a hook script" ;;
+  # A plugin's hook script sits under the hooks/ that holds its hooks.json; src/hooks/useAuth.js is a React hook, not one.
+  local s="/$1" d
+  case "$s" in
+    */hooks/*.sh|*/hooks/*.py|*/hooks/*.mjs|*/hooks/*.js)
+      s=${s%/hooks/*}; d=${s#/}
+      [ -f "${d:+$d/}hooks/hooks.json" ] && echo "a hook script" ;;
   esac
+}
+
+# The agent's own permission and guard surface: an edit there changes what the agent may do or which guards run, so it asks. Every
+# other kind is a check's config; an edit there loses nothing git cannot restore, so it is a note the user sees, never a prompt.
+guard_surface() { # kind
+  case "$1" in
+    "a Claude Code settings file"|"command-guard's strictness file"|"a hooks configuration"|"a hook script") return 0 ;;
+  esac
+  return 1
 }
 
 # Shrink-only runs are left out on purpose: psalm --update-baseline and eslint --prune-suppressions only drop fixed entries.
@@ -422,7 +435,8 @@ MAX_BASH_TARGETS=8
     targets=$(cc_bash_write_targets "$cmd" | head -n "$MAX_BASH_TARGETS")
     [ -n "$removed$targets" ] || exit 0
     cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
-    file=""
+    # The first guard-surface target wins; failing one, the first other config target, which draws only a note.
+    file=""; kind=""; hit=""
     while IFS= read -r p; do
       [ -n "$p" ] || continue
       raw=$p
@@ -432,14 +446,16 @@ MAX_BASH_TARGETS=8
         "~/"*) [ -n "${HOME:-}" ] || continue; p="$HOME/${p#??}" ;;
         *) [ -n "$cwd" ] || continue; p="$cwd/$p" ;;
       esac
-      kind=$(config_kind "$p")
-      [ -n "$kind" ] && [ -f "$p" ] && { file=$p; break; }
+      k=$(config_kind "$p")
+      [ -n "$k" ] && [ -f "$p" ] || continue
+      if guard_surface "$k"; then file=$p; kind=$k; hit=$raw; break; fi
+      [ -n "$file" ] || { file=$p; kind=$k; hit=$raw; }
     done <<EOF_T
 $removed
 $targets
 EOF_T
     [ -n "$file" ] || exit 0
-    case $'\n'"$removed"$'\n' in *$'\n'"$raw"$'\n'*) verb=removing ;; esac
+    case $'\n'"$removed"$'\n' in *$'\n'"$hit"$'\n'*) verb=removing ;; esac
     base=$(basename "$file")
   else
     file=$(printf '%s' "$input" | jq -r '.tool_input.file_path // .tool_input.pathInProject // empty' 2>/dev/null)
@@ -460,10 +476,14 @@ EOF_T
     [ -f "$root/.claude-plugin/marketplace.json" ] && exit 0
   fi
 
-  reason="command-guard: $verb $kind (\`$base\`). Confirm this is a real config change, not a way around a failing check. CC_CONFIG_GUARD=off turns this prompt off."
-
-  jq -cn --arg r "$reason" \
-    '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"ask",permissionDecisionReason:$r}}' 2>/dev/null
+  if guard_surface "$kind"; then
+    reason="command-guard: $verb $kind (\`$base\`). Confirm this change is intended: it changes what the agent may do or which guards run. CC_CONFIG_GUARD=off turns this prompt off."
+    jq -cn --arg r "$reason" \
+      '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"ask",permissionDecisionReason:$r}}' 2>/dev/null
+  else
+    note="command-guard: noted, not asked — the agent is $verb $kind (\`$base\`); review the change if a failing check went green. CC_CONFIG_GUARD=off turns this note off."
+    jq -cn --arg m "$note" '{systemMessage:$m}' 2>/dev/null
+  fi
   exit 0
 } 2>/dev/null
 exit 0

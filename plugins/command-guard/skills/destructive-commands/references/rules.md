@@ -50,9 +50,10 @@ importantly, what is not.
    `--`, or cancelled by a later `--no-dry-run`. The `-x` deny reads only a
    short-flag cluster holding `x` or `X` as a flag, so `--exclude=foo` and an `-e`
    pattern are not `-x`.
-4. **Match.** First hit wins, `deny` before `ask`. Rules containing an uppercase
-   letter match case-sensitively; that is the only way `git branch -D` can be
-   distinguished from `git branch -d`.
+4. **Match.** First hit wins, `deny` before `ask`. A rule containing an uppercase
+   letter matches case-sensitively. Then the `check_*` functions judge what a regex
+   cannot: git's state for the paths and refs a command would lose, a missing `WHERE`,
+   the start paths of a `find`.
 5. **Release.** A regex in the allow-file downgrades any verdict to allow.
 
 ## Tiers
@@ -89,41 +90,57 @@ does not exist, not created earlier in the command, whose chain ends in `;` · `
 `gh repo|release|secret|cache delete`, `firebase firestore:delete --all-collections` ·
 `npm unpublish` · `mkfs`, `dd of=/dev/…`, redirects onto a raw device · fork bomb.
 
-**ask** — destructive, commonly intended, and either scoped or recoverable, so
-the user is the right decider: `git reset --hard`, `reset --merge`, `git clean -fd`,
-`git branch -D`, `git stash clear/drop`, `checkout .` / `checkout -- .` /
-`checkout -f`, `switch -f` / `--discard-changes`, `restore .` (not `--staged`),
-`worktree remove --force`, `push --force-with-lease` · a per-path `checkout -- <path>`,
-`checkout <tree> -- <path>`, `restore <path>` (not `--staged` alone) or `rm -f <path>`
-**when `git diff` shows uncommitted changes there** (silent otherwise; after a `cd`, a
-`git -C`/`--git-dir`/`--work-tree` or a `$` path it asks without looking) ·
-`crontab -r` · `artisan migrate --force` · `DELETE FROM`, and an `UPDATE … SET` with no
-`WHERE` in the same statement (a `WHERE` on a later heredoc line counts), in a SQL client
-· `rm -rf` on a project-relative path, a deep absolute path, or a path built
-from a variable, and a recursive `rm` fed by `xargs`, `find -exec`/`-execdir` or a `{}`
-placeholder · `gh api -X|--method DELETE` · `kubectl delete <pod>`, `helm uninstall`, `terraform apply
--auto-approve`, `docker system prune`, `docker rm -f` · `npm publish` ·
-`curl … | sh` · a `Write` that replaces an existing `.env` git has no copy
-of (an `Edit` stays silent) · `find … -delete`, `shred`, `truncate -s 0`, `history -c`,
-`chmod -R 777` · a git command that skips hooks or signing: `--no-verify` on `commit`, `push`,
-`merge`, `rebase`, `am`, `cherry-pick` or `pull`, `-n` on `commit` or `am` only (git's own
-meaning of `-n` elsewhere is `--dry-run`, `--no-stat` or `--no-commit`), `-c core.hooksPath=…`
-or `git config` setting or unsetting it, `--no-gpg-sign`, `commit.gpgsign=false`, and `HUSKY=0`,
-`SKIP=…` or `LEFTHOOK=0` before one of them · review or comment text published under the
-user's name: `gh pr review` with a verdict or body, `gh pr comment`, `gh issue comment`, a
-`gh api` POST/PATCH/PUT to a pull request's `reviews` or `comments`, an issue's `comments` or a
-reply path, and a GraphQL `addPullRequestReview…`, `addComment`, `submitPullRequestReview`,
-`updateIssueComment` or `updatePullRequestReview[Comment]` mutation, `-R`/`--repo` skipped
-(`gh pr merge` is git-workflow's merge-checks ask, not this one). Both are read word by word with
-the shell's quote removal (`$'…'` included), so a commit message naming `--no-verify` passes, and
-through a shell's `-c` script, `eval`, a `$( )` or backtick substitution, an `if`/`then`/`do`/`while`/`!`
-head and the `timeout`, `xargs`, `stdbuf` and `flock` wrappers beside the usual ones.
+**ask** — production-facing, or a loss git cannot undo, so the user is the right decider.
+Shared or production state: `push --force-with-lease` · `artisan migrate --force` ·
+`kubectl delete <pod>`, `helm uninstall`, `terraform apply -auto-approve`, `docker system prune` ·
+`npm publish` · `gh api -X|--method DELETE` · `curl … | sh` · a `DELETE FROM` or an `UPDATE … SET`
+with no `WHERE` in the same statement (a `WHERE` on a later heredoc line counts), in a SQL client ·
+review or comment text published under the user's name: `gh pr review` with a verdict or body,
+`gh pr comment`, `gh issue comment`, a `gh api` POST/PATCH/PUT to a pull request's `reviews` or
+`comments`, an issue's `comments` or a reply path, and a GraphQL `addPullRequestReview…`,
+`addComment`, `submitPullRequestReview`, `updateIssueComment` or `updatePullRequestReview[Comment]`
+mutation, `-R`/`--repo` skipped (`gh pr merge` is git-workflow's merge-checks ask, not this one).
+Local loss with no copy: `git stash clear/drop` (no reflog) · `crontab -r` · a `Write` that replaces
+an existing `.env` git has no copy of (an `Edit` stays silent) · a recursive `rm` fed by `xargs` or a
+`{}` placeholder · `docker rm -f` with `-v`/`--volumes` or a target a substitution or variable
+supplies · `chmod -R 777|666` on a path outside the task's folder.
+
+**Judged by state** (0.11.0): silent when git holds a copy of everything the command would lose; each
+asks without looking after a `cd`, a `git -C`/`--git-dir`/`--work-tree` or a `$` in its target.
+`reset --hard`/`--merge`, `checkout -f` and `switch -f`/`--discard-changes` ask when `git diff HEAD`
+or `git diff --cached` shows changes, or the target adds a path an untracked or ignored file holds ·
+`git clean -fd` when `ls-files --others --exclude-standard` lists a file · `branch -D` when no other
+branch, remote-tracking branch or tag holds the tip · `worktree remove --force` when the worktree holds
+uncommitted or untracked files, or on a second `--force` (it overrides a lock) · a per-path
+`checkout -- <path>`, `checkout .`, `checkout <tree> -- <path>`, `restore <path>` (not `--staged`
+alone) or `rm -f <path>` when `git diff` shows uncommitted changes there, or the tree (`restore
+--source` too) adds a path an untracked file holds · `rm -rf` on a relative path or an absolute one
+inside the task's folder (the git work tree of the command's directory) when git cannot restore it,
+and on any other absolute path or one built from a variable · `find … -delete` and `find
+-exec`/`-execdir`/`-ok` with a recursive `rm` or a `git rm -f`, per start path as `rm -rf` is ·
+`shred`/`srm` and `truncate -s 0` per file, a `.log` or temp file passing (a live `.env` and a raw
+disk are denied).
+
+**noted, not asked** (0.11.0; an ask before) — a git command that skips hooks or signing runs, and the
+user sees a `systemMessage` (`NOTE` under `--check`): `--no-verify` on `commit`, `push`, `merge`,
+`rebase`, `am`, `cherry-pick` or `pull`, `-n` on `commit` or `am` only (git's own meaning of `-n`
+elsewhere is `--dry-run`, `--no-stat` or `--no-commit`), `-c core.hooksPath=…` or `git config`
+setting or unsetting it, `--no-gpg-sign`, `commit.gpgsign=false`, and `HUSKY=0`, `SKIP=…` or
+`LEFTHOOK=0` before one of them. A command that also publishes asks and carries the note. Both
+lists are read word by word with the shell's quote removal (`$'…'` included), so a commit message
+naming `--no-verify` passes, and through a shell's `-c` script, `eval`, a `$( )` or backtick
+substitution, an `if`/`then`/`do`/`while`/`!` head and the `timeout`, `xargs`, `stdbuf` and `flock`
+wrappers beside the usual ones.
 
 **allow, deliberately** — `rm -rf` on build output (`node_modules`, `vendor`,
 `dist`, `build`, `out`, `target`, `coverage`, `.next`, `.nuxt`, `.turbo`,
 `.cache`, `__pycache__`, `.venv`, `tmp`, Laravel's `storage/framework/*` and
 `bootstrap/cache`). Prompting on those trains the user to click through prompts,
-which costs more than it saves. Also `.playwright-mcp`, the Playwright MCP's scratch
+which costs more than it saves. Since 0.11.0 also `git rm -r` without `-f` (git never
+touches an untracked file and refuses an uncommitted one; `--cached` only untracks),
+`history -c` (the shell's own history), `docker rm -f` of a named container (its image or
+compose file brings it back), a `DELETE … WHERE`, and `chmod -R 777` inside the task's folder.
+Also `.playwright-mcp`, the Playwright MCP's scratch
 dir, spelled `.playwright-mcp` or `./.playwright-mcp` with or without a trailing `/`:
 it asks again when the command `cd`s first (in a subshell too, or through `env -C`),
 or when it is a symlink as typed, since `rm -rf link/` empties the link's target.
@@ -188,7 +205,8 @@ shapes. It cannot see:
   and 2.1.300 with a fake local Messages API (the README's Failure mode);
 - a **shape nobody has written a rule for** — a new framework's reset command,
   a CLI released next month; and these near misses of rules that exist: a
-  `git checkout <path>` with no `--` (read as a branch switch), `rm -rf sub/.git`
+  `git checkout <path>` with no `--` (read as a branch switch), `git branch --delete --force`
+  (only `-D` is read), `rm -rf sub/.git`
   (only a `.git` in the command's own directory denies; a nested one gets the ordinary
   recursive-delete judgement), `ALTER TABLE t DROP c` without `COLUMN`, an `UPDATE`
   whose `SET` sits on a later heredoc line than `UPDATE`, and `.drop()` or
@@ -222,11 +240,12 @@ variable is set there and asks when it is not — unset, that command is
 `${TMPDIR}/build` always asks: the segment splitter cuts on `{` and `}` before
 the token is ever assembled, and loosening it to read braces would weaken a
 splitter whose job is `{ cmd; }` groups and the fork bomb. Asking is the
-fail-closed side of that trade. `rm -rf` on a relative path is
-judged by asking git whether the path is restorable, so its verdict depends on
-**working-tree state, not just the string** — the same command can be silent in
-a clean repo and ask in a dirty one, and it always asks when the command moves
-directory. And under `CLAUDE_DESTRUCTIVE_GUARD=deny-only` the ask tier does not
+fail-closed side of that trade. The state-judged asks above read git, so their
+verdict depends on **working-tree state, not just the string** — the same command is
+silent in a clean repo and asks in a dirty one, and it always asks when the command
+moves directory. The state is read before the command runs: a `git fetch` or `commit`
+earlier in the same command that moves a reset target or cleans the tree is not seen,
+and a target that adds a directory where an untracked file of that name sits is a miss. And under `CLAUDE_DESTRUCTIVE_GUARD=deny-only` the ask tier does not
 run at all; the hard stops are then the entire guard.
 
 The `.env` and `cd` checks carry the same two limits. A **relative** `cd` target
@@ -321,7 +340,8 @@ Environment (set in the user's shell, before starting the session — a command
 string cannot reach it): `CLAUDE_DESTRUCTIVE_GUARD=ask` turns every deny into a
 prompt, `=deny-only` keeps every hard stop and drops the ask tier, `=off` disables
 the guard entirely. The plugin's other hook — `config-guard.sh`, an `ask` on a write
-to an existing settings / `hooks.json` / hook-script / plugin-manifest / lint, test,
-CI or git-hook config file or an analyzer baseline (`phpstan-baseline.neon`, `psalm-baseline.xml`,
-`eslint-suppressions.json`), and on a command that regenerates one — is silenced by `CC_CONFIG_GUARD=off` and by either of the two values above
+to an existing settings / `hooks.json` / plugin hook-script / strictness file, and a note (no
+prompt) on one to a plugin-manifest / lint, test, CI or git-hook config file or an analyzer
+baseline (`phpstan-baseline.neon`, `psalm-baseline.xml`, `eslint-suppressions.json`), and on a
+command that regenerates one — is silenced by `CC_CONFIG_GUARD=off` and by either of the two values above
 that mean "no ask tier" (`off`, `deny-only`).

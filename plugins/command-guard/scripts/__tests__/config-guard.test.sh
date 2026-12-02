@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# config-guard.test.sh — asserts hooks/config-guard.sh asks on Edit and Bash writes to existing listed configs and on a Bash removal of
-#   command-guard-strict, stays silent on the rest, and checks its marketplace self-exemption, both off-switches and fail-open.
+# config-guard.test.sh — asserts hooks/config-guard.sh asks on Edit and Bash writes to the agent's existing settings, hooks and strict file
+#   and on a Bash removal of command-guard-strict, notes (no prompt) the other listed configs, stays silent on the rest, and checks its
+#   marketplace self-exemption, both off-switches and fail-open.
 # Why, limits, history: rationale/derivations/plugin-command-guard.md § plugins/command-guard/scripts/__tests__/config-guard.test.sh
 set -u
 HOOK="$(cd "$(dirname "$0")/../.." && pwd)/hooks/config-guard.sh"
@@ -20,6 +21,9 @@ print(json.dumps({'session_id':'cg','cwd':sys.argv[2],'tool_name':sys.argv[3],
 }
 asks()   { out=$(fire "$1"); case "$out" in *'"permissionDecision":"ask"'*) ok "$2" ;; *) bad "$2" "expected ask, got: ${out:-<silent>}" ;; esac; }
 allows() { out=$(fire "$1"); [ -z "$out" ] && ok "$2" || bad "$2" "expected silence, got: $out"; }
+# 0.11.0: a check's config (lint, test, CI, git hook, baseline, manifest) draws a note the user sees and no decision.
+is_note() { case "$1" in *'"systemMessage":"command-guard: noted, not asked'*) case "$1" in *permissionDecision*) return 1 ;; esac; return 0 ;; esac; return 1; }
+notes()  { out=$(fire "$1"); is_note "$out" && ok "$2" || bad "$2" "expected a note and no decision, got: ${out:-<silent>}"; }
 
 mkdir -p "$T/.claude" "$T/hooks" "$T/plugins/x/.claude-plugin" "$T/src"
 for f in .claude/settings.json .claude/settings.local.json hooks/hooks.json .eslintrc.json \
@@ -32,18 +36,27 @@ asks "$T/.claude/settings.json"        "settings.json asks"
 asks "$T/.claude/settings.local.json"  "settings.local.json asks"
 asks "$T/hooks/hooks.json"             "a hooks manifest asks"
 asks "$T/hooks/guard.sh"               "a hook script asks"
-asks "$T/plugins/x/.claude-plugin/plugin.json" "a plugin manifest asks"
-asks "$T/.eslintrc.json"               "eslint config asks"
-asks "$T/tsconfig.json"                "tsconfig asks"
-asks "$T/.rubocop.yml"                 "rubocop config asks"
-asks "$T/phpstan.neon"                 "phpstan config asks"
-asks "$T/.golangci.yml"                "golangci config asks"
-asks "$T/pytest.ini"                   "pytest config asks"
-asks "$T/biome.json"                   "biome config asks"
-r=$(fire "$T/tsconfig.json" | jq -r '.hookSpecificOutput.permissionDecisionReason // empty' 2>/dev/null)
-[ "$r" = 'command-guard: editing a lint, type-check or test config (`tsconfig.json`). Confirm this is a real config change, not a way around a failing check. CC_CONFIG_GUARD=off turns this prompt off.' ] \
-  && ok "the ask names the file, its kind and one off switch" \
-  || bad "the ask names the file, its kind and one off switch" "$r"
+notes "$T/plugins/x/.claude-plugin/plugin.json" "a plugin manifest is a note"
+notes "$T/.eslintrc.json"               "eslint config is a note"
+notes "$T/tsconfig.json"                "tsconfig is a note"
+notes "$T/.rubocop.yml"                 "rubocop config is a note"
+notes "$T/phpstan.neon"                 "phpstan config is a note"
+notes "$T/.golangci.yml"                "golangci config is a note"
+notes "$T/pytest.ini"                   "pytest config is a note"
+notes "$T/biome.json"                   "biome config is a note"
+r=$(fire "$T/tsconfig.json" | jq -r '.systemMessage // empty' 2>/dev/null)
+[ "$r" = 'command-guard: noted, not asked — the agent is editing a lint, type-check or test config (`tsconfig.json`); review the change if a failing check went green. CC_CONFIG_GUARD=off turns this note off.' ] \
+  && ok "the note names the file, its kind and one off switch" \
+  || bad "the note names the file, its kind and one off switch" "$r"
+r=$(fire "$T/.claude/settings.json" | jq -r '.hookSpecificOutput.permissionDecisionReason // empty' 2>/dev/null)
+[ "$r" = 'command-guard: editing a Claude Code settings file (`settings.json`). Confirm this change is intended: it changes what the agent may do or which guards run. CC_CONFIG_GUARD=off turns this prompt off.' ] \
+  && ok "the ask names the file, its kind, why it asks and one off switch" \
+  || bad "the ask names the file, its kind, why it asks and one off switch" "$r"
+# 0.11.0: a hook script is one under the hooks/ that holds a hooks.json; a React app's src/hooks/ is ordinary source.
+mkdir -p "$T/src/hooks" "$T/plugins/x/hooks/lib"; printf 'x\n' > "$T/src/hooks/useAuth.js"
+printf '{}\n' > "$T/plugins/x/hooks/hooks.json"; printf 'x\n' > "$T/plugins/x/hooks/lib/util.sh"
+allows "$T/src/hooks/useAuth.js"            "a React hook under src/hooks/ is silent"
+asks "$T/plugins/x/hooks/lib/util.sh"       "a script nested under a plugin's hooks/ asks"
 
 # 0.9.4: test, coverage, CI and git-hook configs, which lane.tsv named and config_kind did not
 mkdir -p "$T/.github/workflows" "$T/.husky" "$T/.git/hooks"
@@ -55,7 +68,7 @@ done
 for f in phpunit.xml phpunit.xml.dist jest.config.js vitest.config.ts .mocharc.yml karma.conf.js .coveragerc .nycrc.json \
          codecov.yml mypy.ini .stylelintrc.json .github/workflows/ci.yml .github/workflows/release.yaml .gitlab-ci.yml \
          .pre-commit-config.yaml lefthook.yml .husky/pre-commit .git/hooks/pre-commit; do
-  asks "$T/$f" "$f asks"
+  notes "$T/$f" "$f is a note"
 done
 allows "$T/.github/dependabot.yml" "a .github file outside workflows/ is silent"
 allows "$T/jest.setup.js"          "a test setup file is not its config: silent"
@@ -77,21 +90,23 @@ print(json.dumps({'session_id':'cg','cwd':sys.argv[2],'tool_name':'Bash','tool_i
 }
 bash_asks()   { out=$(fire_bash "$1"); case "$out" in *'"permissionDecision":"ask"'*"(\`$3\`)"*) ok "$2" ;; *) bad "$2" "expected ask naming $3, got: ${out:-<silent>}" ;; esac; }
 bash_allows() { out=$(fire_bash "$1"); [ -z "$out" ] && ok "$2" || bad "$2" "expected silence, got: $out"; }
+bash_notes() { out=$(fire_bash "$1"); case "$out" in *"(\`$3\`)"*) is_note "$out" && ok "$2" || bad "$2" "expected a note naming $3, got: $out" ;; *) bad "$2" "expected a note naming $3, got: ${out:-<silent>}" ;; esac; }
 
 printf 'x\n' > "$T/notes.txt"
-bash_asks $'cat > tsconfig.json <<\'EOF\'\n{}\nEOF' "bash: heredoc overwrite of an existing tsconfig asks" tsconfig.json
-bash_asks "sed -i '' 's/a/b/' .eslintrc.json" "bash: sed -i on an existing eslint config asks" .eslintrc.json
-bash_asks "sed -i 's/a/b/' .eslintrc.json 2>/dev/null" "bash: sed -i with a trailing 2>/dev/null onto an existing eslint config asks" .eslintrc.json
+bash_notes $'cat > tsconfig.json <<\'EOF\'\n{}\nEOF' "bash: heredoc overwrite of an existing tsconfig is a note" tsconfig.json
+bash_notes "sed -i '' 's/a/b/' .eslintrc.json" "bash: sed -i on an existing eslint config is a note" .eslintrc.json
+bash_notes "sed -i 's/a/b/' .eslintrc.json 2>/dev/null" "bash: sed -i with a trailing 2>/dev/null onto an existing eslint config is a note" .eslintrc.json
 bash_allows "ls -la && git status" "bash: non-write command is silent"
 bash_allows $'cat > notes.txt <<\'EOF\'\necho {} > tsconfig.json\nEOF' "bash: a config path only inside a heredoc body is silent"
 rm -f "$T/.flake8"
 bash_allows "echo '[flake8]' > .flake8" "a Bash write creating a config is silent (nothing to weaken)"
-bash_asks "echo x > .flake8; sed -i '' s/a/b/ tsconfig.json" "a missing config target does not hide a later existing one" tsconfig.json
-bash_asks "echo x & sed -i s/a/b/ tsconfig.json" "bash: a config written after a lone & asks" tsconfig.json
+bash_notes "echo x > .flake8; sed -i '' s/a/b/ tsconfig.json" "a missing config target does not hide a later existing one" tsconfig.json
+bash_notes "echo x & sed -i s/a/b/ tsconfig.json" "bash: a config written after a lone & is a note" tsconfig.json
 bash_allows "sed -i s/a/b/ notes.txt & cat tsconfig.json" "bash: a config only named after a lone & is allowed"
-bash_asks "echo 'exit 0' > .git/hooks/pre-commit" "bash: a redirect over an existing git hook asks" pre-commit
-bash_asks "sed -i 's/npm test/true/' .github/workflows/ci.yml" "bash: sed -i on an existing CI workflow asks" ci.yml
-bash_asks "printf 'x' | tee .husky/pre-commit" "bash: tee over an existing husky hook asks" pre-commit
+bash_notes "echo 'exit 0' > .git/hooks/pre-commit" "bash: a redirect over an existing git hook is a note" pre-commit
+bash_notes "sed -i 's/npm test/true/' .github/workflows/ci.yml" "bash: sed -i on an existing CI workflow is a note" ci.yml
+bash_notes "printf 'x' | tee .husky/pre-commit" "bash: tee over an existing husky hook is a note" pre-commit
+bash_asks "sed -i s/a/b/ tsconfig.json; echo '{}' > .claude/settings.json" "bash: a settings write after a config write asks, naming the settings file" settings.json
 mkdir -p "$T/home/.claude" && printf '{}\n' > "$T/home/.claude/settings.json"
 HOME="$T/home" bash_asks "echo '{}' > ~/.claude/settings.json" "a ~/ target expands to HOME" settings.json
 
@@ -100,27 +115,27 @@ for f in phpstan-baseline.neon phpstan-baseline.neon.dist phpstan-baseline.php p
   printf 'x\n' > "$T/$f"
 done
 for f in phpstan-baseline.neon phpstan-baseline.neon.dist phpstan-baseline.php psalm-baseline.xml eslint-suppressions.json; do
-  asks "$T/$f" "$f asks"
+  notes "$T/$f" "$f is a note"
 done
-r=$(fire "$T/phpstan-baseline.neon" | jq -r '.hookSpecificOutput.permissionDecisionReason // empty' 2>/dev/null)
-[ "$r" = 'command-guard: editing an analyzer baseline (`phpstan-baseline.neon`). Confirm this is a real config change, not a way around a failing check. CC_CONFIG_GUARD=off turns this prompt off.' ] \
-  && ok "the baseline ask names its kind and the file" || bad "the baseline ask names its kind and the file" "$r"
-r=$(fire "$T/phpstan.neon" | jq -r '.hookSpecificOutput.permissionDecisionReason // empty' 2>/dev/null)
-case "$r" in *'editing a lint, type-check or test config (`phpstan.neon`)'*) ok "phpstan.neon keeps its lint-config ask" ;;
-  *) bad "phpstan.neon keeps its lint-config ask" "${r:-<silent>}" ;; esac
+r=$(fire "$T/phpstan-baseline.neon" | jq -r '.systemMessage // empty' 2>/dev/null)
+[ "$r" = 'command-guard: noted, not asked — the agent is editing an analyzer baseline (`phpstan-baseline.neon`); review the change if a failing check went green. CC_CONFIG_GUARD=off turns this note off.' ] \
+  && ok "the baseline note names its kind and the file" || bad "the baseline note names its kind and the file" "$r"
+r=$(fire "$T/phpstan.neon" | jq -r '.systemMessage // empty' 2>/dev/null)
+case "$r" in *'editing a lint, type-check or test config (`phpstan.neon`)'*) ok "phpstan.neon keeps its lint-config kind" ;;
+  *) bad "phpstan.neon keeps its lint-config kind" "${r:-<silent>}" ;; esac
 allows "$T/baseline.md" "a file merely named baseline.md is silent"
-bash_asks "cat new.neon > phpstan-baseline.neon" "bash: a redirect over an existing baseline asks" phpstan-baseline.neon
+bash_notes "cat new.neon > phpstan-baseline.neon" "bash: a redirect over an existing baseline is a note" phpstan-baseline.neon
 bash_allows "echo x > baseline.md" "bash: a write to baseline.md is silent"
-bash_asks "vendor/bin/phpstan analyse --generate-baseline" "bash: phpstan --generate-baseline asks" --generate-baseline
-bash_asks "php -d memory_limit=1G vendor/bin/phpstan analyse -b" "bash: phpstan's short -b asks" "phpstan -b"
-bash_asks "composer phpstan -- --generate-baseline=phpstan-baseline.php" "bash: --generate-baseline through a composer script asks" --generate-baseline
-bash_asks "vendor/bin/psalm --set-baseline=psalm-baseline.xml" "bash: psalm --set-baseline asks" --set-baseline
-bash_asks "npx eslint . --suppress-all" "bash: eslint --suppress-all asks" --suppress-all
-bash_asks "npx eslint src --suppress-rule no-unused-vars" "bash: eslint --suppress-rule asks" --suppress-rule
-bash_asks "npm run lint -- --suppress-all" "bash: --suppress-all through an npm script asks" --suppress-all
-r=$(fire_bash "vendor/bin/phpstan analyse --generate-baseline" | jq -r '.hookSpecificOutput.permissionDecisionReason // empty' 2>/dev/null)
-[ "$r" = 'command-guard: regenerating an analyzer baseline (`--generate-baseline`). Confirm this is a real config change, not a way around a failing check. CC_CONFIG_GUARD=off turns this prompt off.' ] \
-  && ok "the regenerate ask names the flag" || bad "the regenerate ask names the flag" "$r"
+bash_notes "vendor/bin/phpstan analyse --generate-baseline" "bash: phpstan --generate-baseline is a note" --generate-baseline
+bash_notes "php -d memory_limit=1G vendor/bin/phpstan analyse -b" "bash: phpstan's short -b is a note" "phpstan -b"
+bash_notes "composer phpstan -- --generate-baseline=phpstan-baseline.php" "bash: --generate-baseline through a composer script is a note" --generate-baseline
+bash_notes "vendor/bin/psalm --set-baseline=psalm-baseline.xml" "bash: psalm --set-baseline is a note" --set-baseline
+bash_notes "npx eslint . --suppress-all" "bash: eslint --suppress-all is a note" --suppress-all
+bash_notes "npx eslint src --suppress-rule no-unused-vars" "bash: eslint --suppress-rule is a note" --suppress-rule
+bash_notes "npm run lint -- --suppress-all" "bash: --suppress-all through an npm script is a note" --suppress-all
+r=$(fire_bash "vendor/bin/phpstan analyse --generate-baseline" | jq -r '.systemMessage // empty' 2>/dev/null)
+[ "$r" = 'command-guard: noted, not asked — the agent is regenerating an analyzer baseline (`--generate-baseline`); review the change if a failing check went green. CC_CONFIG_GUARD=off turns this note off.' ] \
+  && ok "the regenerate note names the flag" || bad "the regenerate note names the flag" "$r"
 bash_allows "vendor/bin/phpstan analyse" "bash: phpstan analyse without the flag is silent"
 bash_allows "vendor/bin/phpstan analyse -c phpstan.neon --memory-limit=1G" "bash: phpstan with other flags is silent"
 bash_allows "vendor/bin/psalm --update-baseline" "bash: psalm --update-baseline (drops fixed entries only) is silent"
@@ -131,11 +146,11 @@ bash_allows $'cat > notes.txt <<\'EOF\'\nnpx eslint . --suppress-all\nEOF' "bash
 bash_allows "vendor/bin/phpstan analyse # add --generate-baseline later" "bash: a regenerate flag after a # comment is silent"
 bash_allows $'git commit -m "$(cat <<\'EOF\'\nci: stop running --generate-baseline\n\nIt hid new findings.\nEOF\n)"' "bash: a regenerate flag in a \$(cat <<'EOF') commit message is silent"
 bash_allows $'git commit -m "ci: lint\n\nStop running --generate-baseline in CI."' "bash: a regenerate flag on a later line of a quoted message is silent"
-bash_asks $'docker compose exec -T app sh <<\'EOF\'\nvendor/bin/phpstan analyse --generate-baseline\nEOF' "bash: a regenerate flag in a heredoc a shell reads asks" --generate-baseline
-bash_asks $'cat > notes.txt <<\'EOF\'\nnotes\nEOF\nnpx eslint . --suppress-all' "bash: a regenerate flag after a heredoc terminator asks" --suppress-all
-bash_asks $'# don\'t keep the old baseline\nnpx eslint . --suppress-all' "bash: a quote inside a # comment does not mask the next line" --suppress-all
+bash_notes $'docker compose exec -T app sh <<\'EOF\'\nvendor/bin/phpstan analyse --generate-baseline\nEOF' "bash: a regenerate flag in a heredoc a shell reads is a note" --generate-baseline
+bash_notes $'cat > notes.txt <<\'EOF\'\nnotes\nEOF\nnpx eslint . --suppress-all' "bash: a regenerate flag after a heredoc terminator is a note" --suppress-all
+bash_notes $'# don\'t keep the old baseline\nnpx eslint . --suppress-all' "bash: a quote inside a # comment does not mask the next line" --suppress-all
 out=$(CC_CONFIG_GUARD=off fire_bash "npx eslint . --suppress-all")
-[ -z "$out" ] && ok "CC_CONFIG_GUARD=off silences the regenerate ask" || bad "CC_CONFIG_GUARD=off silences the regenerate ask" "$out"
+[ -z "$out" ] && ok "CC_CONFIG_GUARD=off silences the regenerate note" || bad "CC_CONFIG_GUARD=off silences the regenerate note" "$out"
 
 # 0.10.0: the strictness file only adds asks and denies, so creating it is silent; editing an existing one (which can drop a line) asks.
 rm -f "$T/.claude/command-guard-strict"
@@ -167,10 +182,11 @@ done
 mv "$T/.claude/command-guard-strict" "$T/strict.keep"
 bash_allows "rm .claude/command-guard-strict" "bash: removing an absent command-guard-strict is silent"
 bash_allows "printf 'ask ^npm publish\\n' > .claude/command-guard-strict" "bash: creating command-guard-strict is silent"
-bash_asks "rm .claude/command-guard-strict; sed -i s/a/b/ tsconfig.json" "bash: an absent strict file does not hide a later write" tsconfig.json
+bash_notes "rm .claude/command-guard-strict; sed -i s/a/b/ tsconfig.json" "bash: an absent strict file does not hide a later write" tsconfig.json
 mv "$T/strict.keep" "$T/.claude/command-guard-strict"
 
-# 0.10.2: an Edit of pyproject.toml or setup.cfg asks only when it touches a lint or test section; a Write or Bash write still asks.
+# 0.10.2: an Edit of pyproject.toml or setup.cfg draws its note (an ask before 0.11.0) only when it touches a lint or test section; a Write or
+# Bash write always does.
 PY="$T/py"; mkdir -p "$PY"
 cat > "$PY/pyproject.toml" <<'EOF'
 [build-system]
@@ -215,34 +231,34 @@ fire_edit() { # tool tool_input-json
 }
 py_edit() { # want file old new label
   local out; out=$(fire_edit Edit "$(jq -cn --arg f "$PY/$2" --arg o "$3" --arg n "$4" '{file_path:$f,old_string:$o,new_string:$n}')")
-  case "$1:$out" in ask:*'"permissionDecision":"ask"'*|silent:) ok "$5" ;; *) bad "$5" "want $1, got: ${out:-<silent>}" ;; esac
+  case "$1:$out" in note:*'"systemMessage":"command-guard: noted, not asked'*|silent:) ok "$5" ;; *) bad "$5" "want $1, got: ${out:-<silent>}" ;; esac
 }
 py_edit silent pyproject.toml 'version = "1.2.3"' 'version = "1.2.4"' "pyproject: a [project] version edit is silent"
 py_edit silent pyproject.toml '"requests>=2",' '"requests>=3",' "pyproject: a dependency edit is silent"
 py_edit silent pyproject.toml 'requires = ["hatchling"]' 'requires = ["hatchling>=1"]' "pyproject: a [build-system] edit is silent"
-py_edit ask pyproject.toml 'line-length = 100' 'line-length = 200' "pyproject: a [tool.ruff] edit asks"
-py_edit ask pyproject.toml 'ignore_errors = false' 'ignore_errors = true' "pyproject: a [[tool.mypy.overrides]] edit asks"
-py_edit ask pyproject.toml 'addopts = "-q"' 'addopts = ""' "pyproject: a [tool.pytest.ini_options] edit asks"
-py_edit ask pyproject.toml $'  "requests>=2",\n]' $'  "requests>=2",\n]\n\n[tool.ruff.lint]\nignore = ["E501"]' "pyproject: a [project] edit that adds a lint header asks"
-py_edit ask pyproject.toml 'tool.ruff]' 'tool.rufx]' "pyproject: renaming a lint header asks"
-py_edit ask pyproject.toml 'not in the file' 'x' "pyproject: an old_string not in the file asks"
-py_edit ask pyproject.toml ' = ' '=' "pyproject: an old_string found more than once asks"
+py_edit note pyproject.toml 'line-length = 100' 'line-length = 200' "pyproject: a [tool.ruff] edit is a note"
+py_edit note pyproject.toml 'ignore_errors = false' 'ignore_errors = true' "pyproject: a [[tool.mypy.overrides]] edit is a note"
+py_edit note pyproject.toml 'addopts = "-q"' 'addopts = ""' "pyproject: a [tool.pytest.ini_options] edit is a note"
+py_edit note pyproject.toml $'  "requests>=2",\n]' $'  "requests>=2",\n]\n\n[tool.ruff.lint]\nignore = ["E501"]' "pyproject: a [project] edit that adds a lint header is a note"
+py_edit note pyproject.toml 'tool.ruff]' 'tool.rufx]' "pyproject: renaming a lint header is a note"
+py_edit note pyproject.toml 'not in the file' 'x' "pyproject: an old_string not in the file is a note"
+py_edit note pyproject.toml ' = ' '=' "pyproject: an old_string found more than once is a note"
 mkdir -p "$PY/root"; printf 'top = 1\n[project]\nname = "x"\n' > "$PY/root/pyproject.toml"
 out=$(fire_edit Edit "$(jq -cn --arg f "$PY/root/pyproject.toml" '{file_path:$f,old_string:"top = 1",new_string:"top = 2"}')")
-case "$out" in *'"permissionDecision":"ask"'*) ok "pyproject: an edit above every header (the root table) asks" ;; *) bad "pyproject: an edit above every header (the root table) asks" "${out:-<silent>}" ;; esac
+case "$out" in *'"systemMessage":"command-guard: noted, not asked'*) ok "pyproject: an edit above every header (the root table) is a note" ;; *) bad "pyproject: an edit above every header (the root table) is a note" "${out:-<silent>}" ;; esac
 py_edit silent setup.cfg 'version = 1.2.3' 'version = 1.2.4' "setup.cfg: a [metadata] edit is silent"
-py_edit ask setup.cfg 'max-line-length = 100' 'max-line-length = 200' "setup.cfg: a [flake8] edit asks"
-py_edit ask setup.cfg 'addopts = -q' 'addopts =' "setup.cfg: a [tool:pytest] edit asks"
-py_edit ask setup.cfg 'ignore_errors = False' 'ignore_errors = True' "setup.cfg: a [mypy-x.*] edit asks"
-py_edit ask setup.cfg 'branch = True' 'branch = False' "setup.cfg: a [coverage:run] edit asks"
+py_edit note setup.cfg 'max-line-length = 100' 'max-line-length = 200' "setup.cfg: a [flake8] edit is a note"
+py_edit note setup.cfg 'addopts = -q' 'addopts =' "setup.cfg: a [tool:pytest] edit is a note"
+py_edit note setup.cfg 'ignore_errors = False' 'ignore_errors = True' "setup.cfg: a [mypy-x.*] edit is a note"
+py_edit note setup.cfg 'branch = True' 'branch = False' "setup.cfg: a [coverage:run] edit is a note"
 out=$(fire_edit MultiEdit "$(jq -cn --arg f "$PY/pyproject.toml" '{file_path:$f,edits:[{old_string:"version = \"1.2.3\"",new_string:"version = \"2\""},{old_string:"addopts = \"-q\"",new_string:"addopts = \"\""}]}')")
-case "$out" in *'"permissionDecision":"ask"'*) ok "pyproject: a MultiEdit with one lint edit asks" ;; *) bad "pyproject: a MultiEdit with one lint edit asks" "${out:-<silent>}" ;; esac
+case "$out" in *'"systemMessage":"command-guard: noted, not asked'*) ok "pyproject: a MultiEdit with one lint edit is a note" ;; *) bad "pyproject: a MultiEdit with one lint edit is a note" "${out:-<silent>}" ;; esac
 out=$(fire_edit MultiEdit "$(jq -cn --arg f "$PY/pyproject.toml" '{file_path:$f,edits:[{old_string:"version = \"1.2.3\"",new_string:"version = \"2\""},{old_string:"name = \"demo\"",new_string:"name = \"demo2\""}]}')")
 [ -z "$out" ] && ok "pyproject: a MultiEdit only in [project] is silent" || bad "pyproject: a MultiEdit only in [project] is silent" "$out"
 out=$(fire_edit Write "$(jq -cn --arg f "$PY/pyproject.toml" '{file_path:$f,content:"x"}')")
-case "$out" in *'"permissionDecision":"ask"'*) ok "pyproject: a whole-file Write still asks" ;; *) bad "pyproject: a whole-file Write still asks" "${out:-<silent>}" ;; esac
+case "$out" in *'"systemMessage":"command-guard: noted, not asked'*) ok "pyproject: a whole-file Write still is a note" ;; *) bad "pyproject: a whole-file Write still is a note" "${out:-<silent>}" ;; esac
 out=$(jq -cn --arg c "$PY" '{session_id:"cg",cwd:$c,tool_name:"Bash",tool_input:{command:"sed -i s/1.2.3/1.2.4/ pyproject.toml"}}' | "$BASH_BIN" "$HOOK" 2>/dev/null)
-case "$out" in *'"permissionDecision":"ask"'*) ok "pyproject: a Bash sed -i still asks" ;; *) bad "pyproject: a Bash sed -i still asks" "${out:-<silent>}" ;; esac
+case "$out" in *'"systemMessage":"command-guard: noted, not asked'*) ok "pyproject: a Bash sed -i still is a note" ;; *) bad "pyproject: a Bash sed -i still is a note" "${out:-<silent>}" ;; esac
 
 printf '{}\n' > "$T/.claude-plugin-marker-absent"
 mkdir -p "$T/.claude-plugin" && printf '{"plugins":[]}\n' > "$T/.claude-plugin/marketplace.json"
