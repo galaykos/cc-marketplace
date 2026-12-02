@@ -1732,6 +1732,21 @@ assert [r["repeat"] for r in said] == [False, True] and said[0]["version"] == sa
 assert count() == (was[0] + 1, was[1] + 1), (was, count())
 PY
 echo "ok: two restores with one cid at once write one version"
+# under umask 022 a bundle and a restore write the artifact and each version 0644, as a plain write does, and an artifact keeps a mode it was given
+modes() { python3 -I -c 'import os, sys; print(" ".join("%o" % (os.lstat(p).st_mode & 0o7777) for p in sys.argv[1:]))' "$@"; }
+printf '<!doctype html><html><head><title>perm</title></head><body><h1>%s</h1></body></html>\n' one > perm.html
+( umask 022; dk bundle perm.html >/dev/null 2>&1 ) || { echo "FAIL: dk bundle perm.html"; exit 1; }
+[ "$(modes "$arts/perm.html" "$arts/.versions/perm/v1.html")" = "644 644" ] \
+  || { echo "FAIL: under umask 022 dk bundle should write perm.html and v1.html 0644: $(modes "$arts/perm.html" "$arts/.versions/perm/v1.html")"; exit 1; }
+( umask 022; dk restore perm 1 >/dev/null 2>&1 ) || { echo "FAIL: dk restore perm 1"; exit 1; }
+[ "$(modes "$arts/perm.html" "$arts/.versions/perm/v2.html")" = "644 644" ] \
+  || { echo "FAIL: under umask 022 dk restore should leave perm.html and v2.html 0644: $(modes "$arts/perm.html" "$arts/.versions/perm/v2.html")"; exit 1; }
+chmod 0640 "$arts/perm.html"
+printf '<!doctype html><html><head><title>perm</title></head><body><h1>%s</h1></body></html>\n' two > perm.html
+( umask 022; dk bundle perm.html >/dev/null 2>&1 ) || { echo "FAIL: dk bundle perm.html (two)"; exit 1; }
+[ "$(modes "$arts/perm.html" "$arts/.versions/perm/v3.html")" = "640 644" ] \
+  || { echo "FAIL: a rebundle should keep perm.html at the 0640 it was given and write v3.html 0644: $(modes "$arts/perm.html" "$arts/.versions/perm/v3.html")"; exit 1; }
+echo "ok: under umask 022 a bundle and a restore write the artifact and each version 0644, and an artifact keeps a mode it was given"
 
 # a newer server left running on this machine's own address: nothing was shared, and dk says so
 ver=.cc-artifacts/design-kit/.preview.ver; kept="$(cat "$ver")"; echo "${kept% *} 999999999" > "$ver"

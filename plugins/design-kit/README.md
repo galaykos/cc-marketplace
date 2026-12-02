@@ -103,7 +103,7 @@ phone's link keeps working; `dk serve --stop` deletes it, so the next LAN start 
 and a viewer still open on the phone says "This address needs its new key: open the URL dk serve
 --lan prints".
 A phone sees the gallery, and each page under Gallery, the title and a line naming the address to
-open on this computer. Picks, notes and host approvals stay loopback-only: the three write routes
+open on this computer. Picks, notes and host approvals stay loopback-only: the write routes
 refuse a phone even with the key. A LAN server ends itself after 60 minutes
 (`DESIGN_KIT_LAN_MINUTES`; `0` means no limit), and while one runs every later command says LAN
 mode is still on and prints its URLs with the key. `dk serve --lan` and `dk share <page> --lan` fail
@@ -127,9 +127,10 @@ included; not by a page (next section), and not by another website: a `Host` tha
 `localhost` nor an IP address gets 403, and every answer outside `/_c/` carries
 `Cross-Origin-Resource-Policy: same-origin`. The key does not make the LAN private: the server
 speaks plain HTTP, so the key crosses your network in the clear, and it sits in a URL, so it lands
-in the phone's history and anywhere you paste it. Four write routes exist, `/_decision`, `/_note`,
-`/_allow` and `/_restore` — loopback only, header-gated, from the preview's own address (see the next
-sections); export and publish stay scripts.
+in the phone's history and anywhere you paste it. Nine write routes exist, `/_decision`, `/_note`,
+`/_note_reply`, `/_action`, `/_state`, `/_data_allow`, `/_data_run`, `/_allow` and `/_restore` —
+loopback only, header-gated, from the preview's own address (see the next sections);
+export and publish stay scripts.
 
 Standing: `scripts/__tests__/serve.test.sh` and `preview.test.sh` drive start, the port choice,
 the version restart, serving, the viewer's and the gallery's documents and headers, the listing,
@@ -1060,9 +1061,12 @@ every plugin's scratch paths lives in git-workflow (`scratch-ignore.sh`, run by
 
 ## Disabling
 
-Uninstall the plugin. `DESIGN_KIT_PORT` fixes the server's port. `.cc-artifacts/design-kit/` is safe to
-delete at any time except its `design-system/`, which is yours, and its `.state/` and `.data/`, which
-hold what your pages saved and what your commands printed.
+Uninstall the plugin. `DESIGN_KIT_PORT` fixes the server's port. `.cc-artifacts/design-kit/` is your
+work, not a cache: the design system, pages, decks, boards, motion showcases and films; page sources
+and every version Restore reads; notes, picks and approvals; what pages saved and commands printed.
+Deleting it removes all of that. The next `dk` verb starts an empty folder, or, in a project that
+still has a `.design-kit/` from before 0.17.0, copies that folder's picks, notes, boards, decks and
+artifacts in again.
 
 ## Not in this release
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# auto-bundle.sh — PostToolUse on Write|Edit|MultiEdit: a file written under <project root>/.cc-artifacts/design-kit/artifacts/.src/<folder>/ rebuilds in this process every slug whose ledger source lies in that folder, each from that source, else slugify(<folder>) from its entry page unless that slug's ledger holds another source (artifact-bundle.py --live: no version, the slug marked changed for the end-of-turn cut) and keeps one workshop entry per slug; a failed, busy or overdue bundle, or a slug held by another source, keeps the artifact and gets its own line in one additionalContext. Never starts the server; compiles a script entry with the project's own esbuild and renders a page's Mermaid fences as dk bundle does, passing the seconds left (--deadline-s), so it starts a browser only for a page with a fence and a render the deadline would cut leaves the fences as code with one line (escaped as dk bundle's); a give-up, at the deadline or on SIGTERM, SIGHUP or SIGINT, kills each tool it started and gives each slug not rebuilt its line; exits 0. Off: CC_DESIGN_KIT_AUTO_BUNDLE=off (unset: /config option cc_design_kit_auto_bundle).
+# auto-bundle.sh — PostToolUse on Write|Edit|MultiEdit: a file written under <project root>/.cc-artifacts/design-kit/artifacts/.src/<folder>/ rebuilds in this process every slug whose ledger source lies in that folder, each from that source (one no longer there: slugify(<folder>) from its entry page when no other slug's ledger holds that page, else its line; any other slug skipped), else slugify(<folder>) from its entry page unless that slug's ledger holds another source (artifact-bundle.py --live: no version, the slug marked changed for the end-of-turn cut) and keeps one workshop entry per slug; a failed, busy or overdue bundle, or a slug held by another source, keeps the artifact and gets its own line in one additionalContext. Never starts the server; compiles a script entry with the project's own esbuild and renders a page's Mermaid fences as dk bundle does, passing the seconds left (--deadline-s), so it starts a browser only for a page with a fence and a render the deadline would cut leaves the fences as code with one line (escaped as dk bundle's); a give-up, at the deadline or on SIGTERM, SIGHUP or SIGINT, kills each tool it started and gives each slug not rebuilt its line; exits 0. Off: CC_DESIGN_KIT_AUTO_BUNDLE=off (unset: /config option cc_design_kit_auto_bundle).
 # Misses: Bash and other interpreter writes, a relative file_path, a DESIGN_KIT_DIR elsewhere, a session cwd inside a nested git repo or submodule (the root comes from the payload's cwd, so the project's .src/ is not seen), a .src/<folder> that is a symlink out of .src/, a stray <subdir>/.cc-artifacts/design-kit/; a bundle past the 28 s deadline gives up with its line, and one the host kills at 30 s says nothing; a tool run with no Bash prompt from the project's node_modules/.bin (the threat model's residual); a tool the host's SIGKILL at 30 s leaves.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/hooks/auto-bundle.sh
 
@@ -46,7 +46,7 @@ cc_option() {
 # context-key-ok: the session id is data here: the changed-slug mark names the session whose Stop cuts it, and a subagent's edits share it on purpose.
 # No set -e: an unset variable or a failing probe must not fail the tool call.
 prog=$(cat <<'PY'
-import contextlib, importlib.util, io, json, os, re, signal, sys, time
+import contextlib, importlib.util, io, json, os, signal, sys, time
 
 root, here, cwd = sys.argv[1:4]
 try:
@@ -78,16 +78,6 @@ def load(name, path):
     return module
 
 
-def ledger_source(slug):
-    """The source slug's ledger records; None when it records none, cannot be read or is a symbolic link, never followed."""
-    try:
-        with open(os.path.join(out, slug + ".versions.json"), "rb", opener=lambda p, f: os.open(p, f | getattr(os, "O_NOFOLLOW", 0))) as fh:
-            ledger = json.loads(fh.read().decode("utf-8"))
-    except (OSError, ValueError, RecursionError):
-        return None
-    return ledger.get("source") if isinstance(ledger, dict) else None
-
-
 def inside(source):
     try:
         return isinstance(source, str) and os.path.realpath(source).startswith(os.path.realpath(folder) + os.sep)
@@ -95,16 +85,19 @@ def inside(source):
         return False
 
 
-try:
-    names = sorted(os.listdir(out))
-except OSError:
-    names = []
+dkbundle = load("dkbundle", os.path.join(here, "scripts", "artifact-bundle.py"))
+own = dkbundle.slugify(parts[0])
+recorded = dkbundle.versions.ledger_sources(out)
 targets = []
-for name in names:
-    m = re.fullmatch(r"([a-z0-9-]+)\.versions\.json", name)
-    source = ledger_source(m.group(1)) if m else None
-    if inside(source):
-        targets.append((m.group(1), source))
+for slug, source in recorded.items():
+    if not inside(source):
+        continue
+    if os.path.isfile(source):
+        targets.append((slug, source))
+    elif slug == own:  # a gone source: only the folder's own slug follows the folder's entry, and only to a page no other slug holds
+        entry = dkbundle.entry_file(folder)
+        held = entry and os.path.realpath(entry) in {os.path.realpath(s) for k, s in recorded.items() if k != own}
+        targets.append((own, source if held else folder))
 
 
 def say(failed, kept=()):
@@ -113,10 +106,9 @@ def say(failed, kept=()):
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": "\n".join(lines)}}))
 
 
-dkbundle = load("dkbundle", os.path.join(here, "scripts", "artifact-bundle.py"))
 if not targets:
-    slug = dkbundle.slugify(parts[0])
-    source = ledger_source(slug)
+    slug = own
+    source = recorded.get(slug)
     if source is not None:
         say([(slug, 'slug "%s" already holds versions of %s; bundle this folder with dk bundle --name <another slug>' % (slug, source))])
         sys.exit(0)

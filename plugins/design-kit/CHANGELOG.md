@@ -2,6 +2,16 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.24.1 — 2026-12-02
+
+- **Pages are written with your umask again.** `dk bundle`, an edit's rebuild and `dk restore` write `artifacts/<slug>.html` and each `.versions/<slug>/vN.html` as a plain write would (0644 under umask 022), not 0600 as since 0.21.0; an artifact keeps a mode you gave it, so one written 0600 by 0.21.0 to 0.24.0 stays 0600 until you change it.
+- **A replaced entry rebuilds.** When the file a slug was bundled from is deleted from its `.src/<slug>/` folder and another entry takes its place, an edit rebuilds the slug from that entry instead of saying "did not rebuild: no such file" until the next `dk bundle`, and the end-of-turn version records it; an entry another slug was bundled from is never taken over (the slug keeps its page and its line), and a slug of another name whose source left the folder is not rebuilt from it.
+- **Disabling no longer calls the folder safe to delete.** The README says `.cc-artifacts/design-kit/` is your work, not a cache, and that deleting it removes your pages, page sources, versions, notes, picks, approvals and saved data.
+- **Every write route is named.** The README lists all nine loopback-only, header-gated write routes, not four.
+- **Restore says what a failure leaves.** `versions.py restore` no longer claims a raise writes nothing: every step is undone, and an undo that fails is named with its write left in place.
+- **Checked.** `viewer.test.sh` waits for a command's last redraw before it presses Stop running, and a press that sends no request fails naming its route.
+- **Standing.** Gates: the modes (`dk.test.sh`), the replaced entry and its cut (`auto-bundle.test.sh`).
+
 ## 0.24.0 — 2026-12-01
 
 - **Component pages.** A `.tsx`, `.jsx`, `.ts`, `.js` or `.mjs` file, or a folder whose entry is `index.tsx` or `index.jsx`, is compiled at `dk bundle` and at each edit under `.src/` by the project's own esbuild (`DESIGN_KIT_ESBUILD`, `node_modules/.bin`, PATH; never installed), as argv in its own process group, killed at 60 s, outside the slug's lock; with none, or when it fails, the bundle exits 2 and writes nothing. It inlines files under the project root alone; an import from a URL fails it. Its CSS becomes a style, and the images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.svg`, `.avif`, `.ico`, `.bmp`) and fonts (`.woff`, `.woff2`, `.ttf`, `.otf`, `.eot`) it imports become data URLs. `.mdx`, and an entry whose path from the project root holds `=` (esbuild reads it as `out=in`), are refused.

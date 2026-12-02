@@ -1723,6 +1723,8 @@ def catching(b):
         while not paused and time.monotonic() < until:
             tab.evaluate("new Promise((r) => setTimeout(r, 30))")
         meanwhile()
+        if not paused:
+            raise AssertionError("no request to %s was held within 3 s" % ", ".join(routes))
         b.chrome.call("Fetch." + method, dict(params, requestId=paused.pop()), tab.sid)
         b.chrome.call("Fetch.disable", {}, tab.sid)
     try:
@@ -2896,6 +2898,7 @@ def data_lines(b):
         press(tab, "#refresh")
         line_is(tab, "slow", "slow: running")
         pids.append(pid_of(1))
+        tab.wait("((l) => l && l[0] !== 'fast: running')(%s)" % (LINE_OF % '"fast"'), 4)  # this press may run fast again, and its line's redraw holds Stop running for 600 ms
         time.sleep(ACTS)
         with catching(b) as (caught, _):
             caught(tab, lambda: press(tab, "#drawer .sources [data-stop=slow]"), "Request", "fulfillRequest", routes=("*/_data_allow",), responseCode=409, body=REFUSED)
