@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# sources-check.sh --transcript <agent.jsonl> [return-file] (stdin when none) — every URL a researcher `url:` line or verifier `FETCH:` line cites must appear in that agent's own WebFetch calls or their results (a redirect target counts). Exit 0 all fetched, 1 one `sources-check: not fetched this session: <url>` line per miss, 2 usage or no cited URL.
-# Misses: whether the fetched page says what the quote claims, URLs cited in prose outside those lines, a fetch made by another agent, and a page fetched through a tool other than WebFetch.
+# sources-check.sh --transcript <agent.jsonl> [return-file] (stdin when none) — every URL a researcher `url:` line, verifier `FETCH:` line or verifier `CORROBORATION:` line cites must appear in that agent's own WebFetch calls or their results (a redirect target counts). Exit 0 all fetched, 1 one `sources-check: not fetched this session: <url>` line per miss, 2 usage or no cited URL.
+# Misses: whether the fetched page says what the quote claims, URLs cited in prose outside those lines, a CORROBORATION source named without a URL, a source cited on a wrapped continuation line, a fetch made by another agent, and a page fetched through a tool other than WebFetch.
 # Why, limits, history: rationale/derivations/plugin-ultra-deep-research.md § plugins/ultra-deep-research/scripts/sources-check.sh
 set -u
 
@@ -19,9 +19,9 @@ ret=$(cat "${1:-/dev/stdin}") || usage "cannot read the return"
 
 norm() { sed -E 's/[)>.,;"'"'"'`]+$//; s/#.*$//; s|^http://|https://|; s|/+$||'; }
 
-cited=$(printf '%s\n' "$ret" | grep -E '^[[:space:]]*(url:|FETCH:)' \
+cited=$(printf '%s\n' "$ret" | grep -E '^[[:space:]]*(url:|FETCH:|CORROBORATION:)' \
   | grep -oE 'https?://[^[:space:]<>"`]+' | norm | sort -u)
-[ -n "$cited" ] || usage "no cited URL on a url: or FETCH: line"
+[ -n "$cited" ] || usage "no cited URL on a url:, FETCH: or CORROBORATION: line"
 
 # URLs in WebFetch inputs, plus any URL in the results of those calls (redirect targets are reported there).
 fetched=$(jq -r '

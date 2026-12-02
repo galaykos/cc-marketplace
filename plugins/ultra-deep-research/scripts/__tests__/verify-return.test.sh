@@ -39,6 +39,10 @@ VERIFIER_UNFETCHED='CLAIM: Product X shipped in 2026
 VERDICT: confirmed
 FETCH: https://invented.example.com/page — retrieved 2026-11-07T10:00Z — "made up"
 CORROBORATION: https://new.example.com/a'
+VERIFIER_CORRO_INVENTED='CLAIM: Product X shipped in 2026
+VERDICT: confirmed
+FETCH: https://example.org/report — retrieved 2026-11-07T10:00Z — "Product X shipped in March 2026"
+CORROBORATION: https://invented.example.com/second-source'
 VERIFIER_BADFORMAT='CLAIM: Product X shipped in 2026
 VERDICT: confirmed
 FETCH: https://example.org/report — retrieved 2026-11-07T10:00Z — "Product X shipped"
@@ -54,6 +58,19 @@ err=$(hook ultra-deep-research:verifier "$VERIFIER_UNFETCHED" a2 2>&1 >/dev/null
 [ "$rc" = 2 ] && printf '%s' "$err" | grep -q 'invented.example.com' && ok "an unfetched citation blocks with the URL on stderr" || bad "unfetched (rc=$rc err=$err)"
 err=$(hook ultra-deep-research:verifier "$VERIFIER_BADFORMAT" a3 2>&1 >/dev/null); rc=$?
 [ "$rc" = 2 ] && printf '%s' "$err" | grep -q 'verdict-lint' && ok "confirmed with no corroboration blocks via verdict-lint" || bad "verdict-lint (rc=$rc err=$err)"
+# CORROBORATION: is the second source that makes a verdict confirmed; it must be fetched like FETCH:.
+out=$(src "$VERIFIER_CORRO_INVENTED"); rc=$?
+[ "$rc" = 1 ] && printf '%s' "$out" | grep -q 'not fetched this session: https://invented.example.com/second-source' && ok "an unfetched CORROBORATION URL is not fetched" || bad "corroboration unfetched (rc=$rc out=$out)"
+out=$(src "$VERIFIER_OK"); rc=$?
+[ "$rc" = 0 ] && ok "a fetched CORROBORATION URL (a redirect target) passes" || bad "corroboration fetched (rc=$rc out=$out)"
+out=$(src "CORROBORATION: https://example.org/report and https://invented.example.com/second-source"); rc=$?
+[ "$rc" = 1 ] && printf '%s' "$out" | grep -q 'invented.example.com' && ! printf '%s' "$out" | grep -q 'example.org/report' && ok "one unfetched URL among several on a CORROBORATION line is named alone" || bad "mixed corroboration (rc=$rc out=$out)"
+out=$(src "CORROBORATION: https://searched.example.net/only-a-snippet"); rc=$?
+[ "$rc" = 1 ] && ok "a CORROBORATION URL seen only in WebSearch results is not fetched" || bad "corroboration search-only (rc=$rc)"
+src "FETCH: https://example.org/report — retrieved 2026-11-07 — \"q\"
+CORROBORATION: none found" >/dev/null; [ $? = 0 ] && ok "CORROBORATION with no URL adds no citation" || bad "corroboration none found"
+err=$(hook ultra-deep-research:verifier "$VERIFIER_CORRO_INVENTED" c1 2>&1 >/dev/null); rc=$?
+[ "$rc" = 2 ] && printf '%s' "$err" | grep -q 'invented.example.com/second-source' && ok "a verdict corroborated by an unfetched source blocks with its URL" || bad "hook corroboration (rc=$rc err=$err)"
 hook ultra-deep-research:researcher "  url: https://invented.example.com/page" r1 2>/dev/null; [ $? = 2 ] && ok "a researcher citing an unfetched page blocks" || bad "researcher"
 hook general-purpose "  url: https://invented.example.com/page" g1 2>/dev/null; [ $? = 0 ] && ok "other agent types pass through" || bad "other agent"
 hook ultra-deep-research:verifier "$VERIFIER_UNFETCHED" a4 2>/dev/null
