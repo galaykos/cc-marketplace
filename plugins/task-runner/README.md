@@ -317,9 +317,10 @@ re-registering is not held, so `announce.sh`'s line is what points it at `/task-
 
 A real run reviewed card 01, dropped the reviewer pass on cards 02-08 to save context,
 reported "all 8 done, none parked", and passed every gate; the user found out by asking,
-and closing the gap turned up a real bug. The step next to it — the per-card negative
-control — could not be skipped that way, because a script writes its record and the gate
-counts them. The reviewer pass was prose.
+and closing the gap turned up a real bug. The reviewer pass was prose. The step next to it,
+the per-card negative control, had a script writing its record, and the same door stood
+open there: until 0.65.0, `negative-control.sh --skip "<any reason>"` wrote a record the
+gate counted as a control, with no note and no line owed in the report.
 
 So the mandated passes now leave evidence a run cannot author for itself:
 
@@ -332,16 +333,21 @@ So the mandated passes now leave evidence a run cannot author for itself:
 | ui-ux-reviewer on a UI card | `rv-agent-<card>@<reviewer>` from the same observer, for each card whose `rv/diff-<card>.patch` names a `.tsx`, `.jsx`, `.vue`, `.svelte`, stylesheet or `.blade.php` file | a ui-ux-reviewer record, or a recorded skip or exemption |
 | teeth lens (runs whose index carries `Verify: range`, which owe no per-card reviewer, negative control or UI review) | `rt-lens-teeth-*` from the same observer, on `RT-LENS: teeth-<HEAD12>` | one record when the range shipped code, or a recorded red-team reduction |
 
-Skips stay possible and stop being silent. `scripts/review-skip.sh` (per card) and
-`scripts/reduction-record.sh` (`--kind redteam|dispatch|suite|coverage|other` — a degraded
-panel, a downgraded dispatch, a narrowed suite, a dropped coverage pass, anything
-else) record the cut with its reason and print it to the transcript at the moment of the
+Skips stay possible and stop being silent. `scripts/review-skip.sh` (per card),
+`scripts/negative-control.sh --skip` (per card; since 0.65.0 it also files the reduction
+`coverage-nc-<card>` in the `reductions/` beside its record dir, or halts and records
+nothing) and `scripts/reduction-record.sh` (`--kind redteam|dispatch|suite|coverage|other`
+— a degraded panel, a downgraded dispatch, a narrowed suite, a dropped coverage pass,
+anything else) record the cut with its reason and print it to the transcript at the moment of the
 decision. `--evidence <path>` records what was observed instead, for example the UI walk's
 shot dir; it must exist inside the repo. A PreToolUse hook shows you a note as it is
 recorded (an approval prompt before 0.64.0). The
 completion gate then refuses a clean stop unless the closing report names each recorded
-id. Design carve-outs — a track leaf, a reviewer plugin that is not installed — record an
-exemption and never prompt.
+id (`nc-<card>` for a skipped control). Design carve-outs — a track leaf, a reviewer plugin
+that is not installed — record an exemption and never prompt. **Standing: gate** with candor
+installed, for the control skip: `scripts/__tests__/negative-control.test.sh` (the reduction
+is filed, or nothing is), `rv-hooks.test.sh` (the note) and the repo's
+`scripts/smoke/completion-gate-hook-tests.sh` (candor refuses a report that hides `nc-02`).
 
 Records written before the current registration are ignored, so a fresh registration re-arms
 every check and last week's run cannot satisfy this one. A second registration of the same
@@ -349,8 +355,10 @@ index on the same branch resumes the run instead, keeping the records of its don
 (`--fresh` starts over).
 
 What this does NOT prove: that a reviewer read carefully, that a reason is honest, that a
-range review covered the range its marker names, that a UI card with no diff file got its
-ui-ux-reviewer, or anything at all in a run that never registered or was registered by hand
+range review covered the range its marker names, that an `nc-skip-*` record written by hand
+instead of by `negative-control.sh --skip` is named in the report (it counts as a control
+and files no reduction; the note still shows it and points at the script), that a UI card
+with no diff file got its ui-ux-reviewer, or anything at all in a run that never registered or was registered by hand
 (no `start_sha`, so no range review is owed). Depth is invisible to a parent hook — a
 subagent's transcript is a separate file.
 

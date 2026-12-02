@@ -2,6 +2,10 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.65.0 — 2026-12-02
+
+- **A skipped negative control must be named in the closing report.** `negative-control.sh --skip "<reason>"` wrote an `nc-skip-<card>` record that candor's gate counted as a control, with no note and no report line, so a run could drop the control on every card and say nothing; the README said it could not be skipped that way. The skip now first files the reduction `coverage-nc-<card>` in the `reductions/` beside its record dir, which candor's gate already makes the report name (`nc-<card>`); if that write fails it halts (exit 5) and writes no `nc-skip`. An empty reason is a usage error (exit 3). `rv-consent.sh` notes the skip as it does a reviewer skip: the script call, a hand-written `nc-skip-*.json` and a redirect into one, never asking. Not covered: a hand-written `nc-skip` record still counts and files no reduction; the note points it at the script. Standing: gate with candor installed — `negative-control.test.sh` (4 new cases), `rv-hooks.test.sh` (7) and `scripts/smoke/completion-gate-hook-tests.sh` (3); all 7 plugin cases that assert the new behaviour fail on 0.64.0.
+
 ## 0.64.0 — 2026-12-02
 
 - **The spawn cap and the reduction consent note instead of asking.** `spawn-cap.sh` now shows the dispatch count at 20 and each doubling as a note to you and the model outside a run too, as it already did inside one. `rv-consent.sh` notes a reviewer skip or a declared reduction on every run, as it already did on hands-off and overseer runs, and the record is written. Neither call loses work, and the asks idled unattended runs (an ask is a deny under `-p`). The completion gate still refuses a stop whose report does not name each reduction. Standing: gate — `spawn-cap.test.sh` (26) and `rv-hooks.test.sh` assert a note and no decision.

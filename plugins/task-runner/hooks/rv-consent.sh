@@ -1,5 +1,5 @@
 #!/bin/bash
-# PreToolUse on Write/Edit/MultiEdit/Bash in a registered (or just-closed) run: notes to the user and the model (never a decision) when a discretionary reduction is recorded: an rv-skip-*.json or reductions/*.json write, a redirect into rv-skip-*.json, review-skip.sh or reduction-record.sh with --reason. --exempt is silent. An ask until 0.64.0; hands-off runs were already only told.
+# PreToolUse on Write/Edit/MultiEdit/Bash in a registered (or just-closed) run: notes to the user and the model (never a decision) when a discretionary reduction is recorded: an rv-skip-*.json, nc-skip-*.json or reductions/*.json write, a redirect into rv-skip-/nc-skip-*.json, review-skip.sh or reduction-record.sh with --reason, negative-control.sh with --skip. --exempt is silent. An ask until 0.64.0.
 # Misses: a record name held in a variable or a nested $(…); a marker line edited after registration. Fails open (allow, no note).
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/hooks/rv-consent.sh
 
@@ -55,7 +55,7 @@ tr_state_dir() {
   case "$tool" in
     Write | Edit | MultiEdit)
       fp=$(printf '%s' "$input" | jq -r '.tool_input.file_path // empty' 2>/dev/null)
-      case "$fp" in *rv-skip-*.json | */reductions/*.json) discretionary=1 ;; esac
+      case "$fp" in *rv-skip-*.json | *nc-skip-*.json | */reductions/*.json) discretionary=1 ;; esac
       ;;
     Bash)
       cmdline=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)
@@ -63,9 +63,10 @@ tr_state_dir() {
          printf '%s' "$cmdline" | grep -q -- '--reason'; then
         discretionary=1
       fi
+      printf '%s' "$cmdline" | grep -q 'negative-control\.sh' && printf '%s' "$cmdline" | grep -qE -- '(^|[[:space:]])--skip[[:space:]]' && discretionary=1
       # Any expansion can build the record name, so it runs to `.json` short of a pipe or separator outside a $(…) or backtick span.
       span='([^|;&]|\$\([^)]*\)|`[^`]*`)*'
-      printf '%s' "$cmdline" | grep -qE ">[[:space:]]*${span}rv-skip-${span}\\.json" && discretionary=1
+      printf '%s' "$cmdline" | grep -qE ">[[:space:]]*${span}(rv|nc)-skip-${span}\\.json" && discretionary=1
       ;;
   esac
   printf '%s' "$blob" | grep -q -- '--exempt' && discretionary=0
@@ -78,22 +79,32 @@ tr_state_dir() {
   card=$(printf '%s' "$flat" | grep -oE -- '--(card|id) *"?[a-zA-Z0-9._{}:$-]{1,64}' | head -1 |
     sed -E 's/^--(card|id) *"?//')
   if [ -z "$card" ]; then
-    card=$(printf '%s' "$flat" | grep -oE 'rv-skip-[a-zA-Z0-9._{}:$-]{1,64}' | head -1 |
-      sed -E 's/^rv-skip-//; s/\.json$//')
+    card=$(printf '%s' "$flat" | grep -oE '(rv|nc)-skip-[a-zA-Z0-9._{}:$-]{1,64}' | head -1 |
+      sed -E 's/^(rv|nc)-skip-//; s/\.json$//')
   fi
   [ -n "$card" ] || card="(unnamed)"
 
   # {1,201}: BSD grep rejects an interval above 255, silently here. No closing quote, so a long reason is cut at 200, not lost.
-  reason=$(printf '%s' "$flat" | grep -oE -- "--reason *\"[^\"]{1,201}|--reason *'[^']{1,201}" | head -1 |
-    sed -E "s/^--reason *[\"']//")
+  reason=$(printf '%s' "$flat" | grep -oE -- "--(reason|skip) *\"[^\"]{1,201}|--(reason|skip) *'[^']{1,201}" | head -1 |
+    sed -E "s/^--(reason|skip) *[\"']//")
   [ "${#reason}" -le 200 ] || reason="${reason:0:200}…"
   [ -n "$reason" ] || reason="no reason given in the command"
 
   what="the reviewer pass for card"
   printf '%s' "$flat" | grep -q 'reduction-record\.sh' && what="a declared step for"
+  # A hand-written nc-skip counts as a control but files no reduction, the record the completion gate makes the report name.
+  how="the completion report must still disclose it."
+  if printf '%s' "$flat" | grep -qE 'negative-control\.sh|nc-skip-'; then
+    what="the negative control for card"
+    if printf '%s' "$flat" | grep -q 'negative-control\.sh'; then
+      how="the completion report must name nc-$card and why."
+    else
+      how="a hand-written nc-skip files no nc-$card reduction, so record the skip with negative-control.sh --skip instead; the completion report must name nc-$card and why."
+    fi
+  fi
   # A note for every run since 0.64.0: the ask idled hands-off runs 1.5-9.5 h (rationale/session-retro-2026-11-05.md, issue 2),
   # and a reduction is disclosed in the completion report either way.
-  msg=$(printf 'task-runner: noted, not asked — reducing %s %s. Reason: %s\n\nThe reduction is recorded and the run continues; the completion report must still disclose it.' "$what" "$card" "$reason")
+  msg=$(printf 'task-runner: noted, not asked — reducing %s %s. Reason: %s\n\nThe reduction is recorded and the run continues; %s' "$what" "$card" "$reason" "$how")
   jq -cn --arg m "$msg" \
     '{systemMessage:$m,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$m}}' 2>/dev/null
 } 2>/dev/null

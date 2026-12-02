@@ -135,7 +135,8 @@ refuses a clean stop unless a gate pass is recorded for the current HEAD — a h
 unless `TASK_RUNNER_STOP_GATE=warn` is set. Per-card negative controls (layer 2
 above) are counted there too: with records in `.cc-artifacts/task-runner/nc/`
 (`negative-control.sh --record-dir` writes `nc-pass-*` mechanically, documented skips
-`nc-skip-*`), fewer records than done cards refuses the clean stop.
+`nc-skip-*` plus a `coverage-nc-*` reduction the closing report must name), fewer records
+than done cards refuses the clean stop.
 
 Standing: gate for what it reads, unenforceable for the rest — the hook is a *records*
 check, never executes the produced tests, and fails open for a run that writes no

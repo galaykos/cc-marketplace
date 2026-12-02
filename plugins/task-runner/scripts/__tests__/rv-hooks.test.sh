@@ -89,6 +89,29 @@ for c in 'mkdir -p out 2>/dev/null; ls .cc-artifacts/task-runner/rv/rv-skip-*.js
     || bad "rv-consent stays silent on a read after another redirect: $c" "asked"
 done
 
+# 2e) a skipped negative control is noted like a reviewer skip (0.65.0; before, nothing saw it): the
+#     script call, a hand-written record and a redirect into one. A control that runs, a verify that
+#     carries its own --skip-* flag and a read of a record stay silent.
+#     (The "# reason:" tails satisfy testing's protect-tests hook: `--skip "…"` is the flag under test.)
+msg=$(consent_msg 'bash negative-control.sh --skip "visual-only card" --record-dir .cc-artifacts/task-runner/nc --card 04')  # reason: the flag under test
+case "$msg" in *'reducing the negative control for card 04. Reason: visual-only card'*'must name nc-04 and why'*)
+    ok "rv-consent notes negative-control.sh --skip with its card, reason and the id the report owes" ;;
+  *) bad "rv-consent notes negative-control.sh --skip with its card, reason and the id the report owes" "msg=<$msg>" ;; esac
+out=$(jq -cn --arg cwd "$SUB" --arg fp "$REPO/.cc-artifacts/task-runner/nc/nc-skip-05.json" \
+  '{cwd:$cwd, tool_name:"Write", tool_input:{file_path:$fp, content:"{\"card\":\"05\",\"skipped\":true}"}}' | bash "$CONSENT" 2>/dev/null)
+printf '%s' "$out" | jq -e '(.hookSpecificOutput.permissionDecision|not) and (.systemMessage|test("negative control for card 05")) and (.systemMessage|test("negative-control.sh --skip instead"))' >/dev/null 2>&1 \
+  && ok "rv-consent notes a hand-written nc-skip record and points at the script that files the reduction" \
+  || bad "rv-consent notes a hand-written nc-skip record and points at the script that files the reduction" "out=<$out>"
+msg=$(consent_msg 'echo "{}" > .cc-artifacts/task-runner/nc/nc-skip-06.json')
+case "$msg" in *'negative control for card 06.'*) ok "rv-consent notes a redirect into nc-skip-06.json" ;;
+  *) bad "rv-consent notes a redirect into nc-skip-06.json" "msg=<$msg>" ;; esac
+for c in 'bash negative-control.sh --verify "npm test" --target src/a.js --auto --record-dir .cc-artifacts/task-runner/nc --card 04' \
+         'bash negative-control.sh --verify "pytest --skip-slow" --target a.py --auto --record-dir .cc-artifacts/task-runner/nc --card 04' \
+         'cat .cc-artifacts/task-runner/nc/nc-skip-04.json' \
+         'echo "{}" > .cc-artifacts/task-runner/nc/nc-pass-04.json'; do
+  [ -z "$(consent_msg "$c")" ] && ok "rv-consent stays silent on: $c" || bad "rv-consent stays silent on: $c" "noted"
+done
+
 # 2c) the reviewer's type per card, so candor can ask for ui-ux-reviewer on a UI card by name,
 #     and the run-close range review's RV-RANGE marker, which arrives through a Skill call.
 RVD="$REPO/.cc-artifacts/task-runner/rv"

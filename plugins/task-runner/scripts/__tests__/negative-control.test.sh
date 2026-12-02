@@ -313,5 +313,47 @@ case_classify "bare fail glyph -> assertion" assertion \
 '✗ widget renders the header
     rendered output differs from the golden file'
 
+# ===================== --skip: counted as a control, and filed as a reduction =====================
+# 0.65.0: an nc-skip record counted as a control with no note and no report line, so a run could
+# drop the control on every card and say nothing. The skip now also files coverage-nc-<card> beside
+# the record dir, in the reductions/ candor's gate makes the closing report name.
+# (The "# reason:" tails below satisfy testing's protect-tests hook: `--skip "…"` is the flag under test.)
+skip_case() { # <desc> <want-rc> <check-fn> -- <negative-control args...>
+  local desc="$1" exp="$2" chk="$3"; shift 4
+  local before after
+  before=$(git_snap)
+  set +e; SKIP_OUT=$( cd "$S" && "$NC" "$@" 2>&1 ); SKIP_RC=$?; set -e
+  after=$(git_snap)
+  if [ "$SKIP_RC" = "$exp" ] && [ "$before" = "$after" ] && "$chk"; then
+    printf 'PASS: %s (rc=%s, tree-untouched)\n' "$desc" "$SKIP_RC"; pass=$((pass+1))
+  else
+    printf 'FAIL: %s (rc=%s want=%s)\n' "$desc" "$SKIP_RC" "$exp"
+    printf '%s\n' "$SKIP_OUT" | tail -8 | sed 's/^/  | /'
+    ( cd "$S" && find . -type f | sort | sed 's/^/  ls /' )
+    fail=$((fail+1))
+  fi
+}
+S="$WS/skip"; mkdir -p "$S"
+
+chk_relative() {
+  local red="$S/state/reductions/coverage-nc-07.json"
+  [ -f "$S/state/nc/nc-skip-07.json" ] && [ -f "$red" ] &&
+    grep -q '"kind":"coverage"' "$red" && grep -q '"id":"nc-07"' "$red" &&
+    grep -q '"reason":"visual-only card"' "$red" &&
+    printf '%s' "$SKIP_OUT" | grep -q 'NEGATIVE CONTROL SKIPPED for card 07; name nc-07' &&
+    printf '%s' "$SKIP_OUT" | grep -q 'skip-recorded'
+}
+skip_case "--skip writes nc-skip AND the coverage-nc-<card> reduction beside the record dir" 0 chk_relative -- --skip "visual-only card" --record-dir state/nc --card 07  # reason: the flag under test
+
+chk_absolute() { [ -f "$S/abs/nc/nc-skip-08.json" ] && [ -f "$S/abs/reductions/coverage-nc-08.json" ]; }
+skip_case "--skip with an absolute record dir and a trailing slash files the reduction beside it" 0 chk_absolute -- --skip "no single impl file" --record-dir "$S/abs/nc/" --card 08  # reason: the flag under test
+
+chk_empty() { [ ! -e "$S/empty" ]; }
+skip_case "--skip with an empty reason is refused, nothing written" 3 chk_empty -- --skip "" --record-dir empty/nc --card 09  # reason: the flag under test
+
+mkdir -p "$S/blocked"; printf 'not a dir\n' > "$S/blocked/reductions"
+chk_blocked() { [ ! -e "$S/blocked/nc/nc-skip-10.json" ]; }
+skip_case "--skip whose reduction cannot be written halts, and writes no nc-skip record" 5 chk_blocked -- --skip "visual-only card" --record-dir blocked/nc --card 10  # reason: the flag under test
+
 printf -- '---- %s passed, %s failed ----\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
