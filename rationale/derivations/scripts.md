@@ -481,6 +481,12 @@ SHORT-CIRCUIT, unmodelled: the CLI reads `process.env.SLASH_COMMAND_TOOL_CHAR_BU
 FIRST and returns it verbatim when set, so a user who exports it has no formula at all
 and every number below is wrong for them. Nothing here detects that.
 
+SERVER-SET MINIMUM (CLI 2.1.335, 2026-12-03): while skillListingBudgetFraction is UNSET the
+host may lift the budget to a GrowthBook minimum capped at HOST_LISTING_FLOOR_CAP (100,000)
+chars; 60,000 on the account measured. Writing any fraction switches it off. The channel
+cannot read a per-account flag, so it keeps reporting the formula and prints one line saying
+so; derivation under scripts/host-constants.sh § The floor cap.
+
 WHAT THIS CHANNEL REPORTS: the worst realistic case, opus-5 at 200k = 6,000 chars,
 overridable with LISTING_CTX_TOKENS / LISTING_BYTES_PER_TOKEN / LISTING_FRACTION.
 A 1M-context session gets 5x that, so an install flagged here may be entirely fine
@@ -1296,6 +1302,25 @@ WHAT IT DOES NOT CATCH:
 ```text
 The declaration, anchored on the accessor that names the cap — one forward scan, no
 leading `.{N}` window (that form backtracks for minutes on a 200 MB binary).
+```
+
+
+### The floor cap (2026-12-03, CLI 2.1.335)
+
+```text
+2.1.335 inserted a fifth constant into the declaration, between the two groups:
+  var Vws=0.01,P5n=4,Yws=200000;var Xws=1e5,c1r=1536;
+and the old regex, which expected `;var <d>=1536;function`, stopped matching: --check
+exited 1 with "restructured" on the current CLI while the pinned 2.1.300 was not on disk.
+Xws caps a GrowthBook value, tengu_typed_pebble, that the budget function returns as a
+minimum ONLY while skillListingBudgetFraction is unset:
+  max(1, floor(window x bytesPerToken x (fraction ?? 0.01)),
+      fraction === undefined ? min(flag, 100000) : 0)
+The flag was 60,000 on the account measured. So since 2.1.335 setting the key can LOWER
+the budget: 0.07 at a 200k window is 42,000 chars against the 60,000 the unset key gave.
+2.1.300 has neither the constant nor the flag, so the regex keeps the middle assignment
+optional and --check reports floorCap=none there. The flag value itself is per account
+and server-side; no file here can read it, and all-plugins.sh reads only the host's cache.
 ```
 
 ## scripts/mod-outcomes.sh
