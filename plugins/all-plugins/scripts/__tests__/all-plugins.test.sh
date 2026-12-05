@@ -16,7 +16,8 @@
 # makes self-uninstall safe; and the listing-budget step: install leaves the key
 # alone unless --budget, and with it raises
 # skillListingBudgetFraction in the SCOPE's settings file to the 0.01 step that
-# covers the leaves' entry cost (pc_listing_entry_cost's rule), never lowers a
+# covers the leaves' entry cost (pc_listing_entry_cost's rule) plus room for skills
+# from elsewhere, or the host's cached server minimum when that is larger, never lowers a
 # higher value, keeps every other key, and uninstall removes only the value install
 # sets — a foreign value, invalid JSON and --no-budget all leave the file alone.
 #
@@ -45,6 +46,8 @@ BIN="$WS/bin"; MK="$WS/mk"; PROJ="$WS/proj"
 mkdir -p "$BIN" "$MK/.claude-plugin" "$PROJ/sub"
 git -C "$PROJ" init -q 2>/dev/null || true
 PROJ_PHYS="$(cd "$PROJ" && pwd -P)"
+# The budget step reads the host's cached server minimum from ~/.claude.json; the caller's real one would move every expected fraction.
+export HOME="$WS/home"; mkdir -p "$HOME"
 
 # ---- the fixture marketplace: three plugins, deliberately unsorted ----------------------
 # It carried a fourth, a bundle with a `dependencies` array, until 2026-09-26: the script
@@ -59,8 +62,9 @@ jq -n '{name:"cc-plugins-marketplace",plugins:[
   {name:"all-plugins",source:"./plugins/all-plugins"},
   {name:"alpha",source:"./plugins/alpha"}]}' > "$MK/.claude-plugin/marketplace.json"
 
-# Six 1,500-char descriptions on alpha: (8+4+1500)x6 = 9,072 chars, x1.05 / 600,000 = 0.0159,
-# so the budget step must land on 0.02 — above the 0.01 default and below a 0.5 someone set.
+# Six 1,500-char descriptions on alpha: (8+4+1500)x6 = 9,072 chars, x1.05 + 18,000 kept for skills from
+# elsewhere = 27,526 / 600,000 = 0.0459, so the budget step must land on 0.05 — above the 0.01 default
+# and below a 0.5 someone set.
 mkdir -p "$MK/plugins/alpha/commands"
 BIG=$(printf 'x%.0s' $(seq 1 1500))
 for c in c1 c2 c3 c4 c5 c6; do printf -- '---\ndescription: %s\n---\nbody\n' "$BIG" > "$MK/plugins/alpha/commands/$c.md"; done
@@ -289,9 +293,9 @@ if [ ! -e "$SETTINGS" ]; then ok "install without --budget writes no settings"; 
 out_not "install without --budget says nothing about the budget" "skillListingBudgetFraction"
 
 run -- install --budget
-if [ "$(fraction "$SETTINGS")" = "0.02" ]; then ok "install writes the covering fraction to the local settings file"
+if [ "$(fraction "$SETTINGS")" = "0.05" ]; then ok "install writes the covering fraction to the local settings file"
 else bad "install writes the covering fraction to the local settings file" "got $(fraction "$SETTINGS")"; fi
-out_has "install reports the raise with the listing size" "skillListingBudgetFraction 0.01 -> 0.02 in $SETTINGS: the listing is 9072 chars"
+out_has "install reports the raise with the listing size" "skillListingBudgetFraction 0.01 -> 0.05 in $SETTINGS: the listing is 9072 chars"
 
 jq -n '{enabledPlugins:{"keep@x":true},skillListingBudgetFraction:0.5}' > "$SETTINGS"
 run -- install --budget
@@ -300,14 +304,14 @@ if [ "$(fraction "$SETTINGS")" = "0.5" ]; then ok "higher value untouched"; else
 
 jq -n '{enabledPlugins:{"keep@x":true},skillListingBudgetFraction:0.015}' > "$SETTINGS"
 run -- install --budget
-if [ "$(fraction "$SETTINGS")" = "0.02" ]; then ok "a lower value is raised"; else bad "a lower value is raised" "got $(fraction "$SETTINGS")"; fi
+if [ "$(fraction "$SETTINGS")" = "0.05" ]; then ok "a lower value is raised"; else bad "a lower value is raised" "got $(fraction "$SETTINGS")"; fi
 if jq -e '.enabledPlugins["keep@x"] == true' "$SETTINGS" >/dev/null; then ok "other settings keys survive the raise"
 else bad "other settings keys survive the raise" "$(cat "$SETTINGS")"; fi
 
 installed "$(entry alpha local true "$PROJ")" "$(entry beta local true "$PROJ")" "$(entry all-plugins local true "$PROJ")"
 jq -n '{}' > "$SETTINGS"
 run -- install --budget
-out_has "an all-skips run still covers the listing" "skillListingBudgetFraction 0.01 -> 0.02"
+out_has "an all-skips run still covers the listing" "skillListingBudgetFraction 0.01 -> 0.05"
 
 rm -rf "$PROJ/.claude"; installed
 run -- install --no-budget
@@ -316,17 +320,17 @@ out_not "--no-budget says nothing about the budget" "skillListingBudgetFraction"
 
 run -- install --budget --dry-run
 if [ ! -e "$SETTINGS" ]; then ok "--dry-run writes no settings"; else bad "--dry-run writes no settings" "$(cat "$SETTINGS")"; fi
-out_has "--dry-run prints the raise it would make" "DRY  set skillListingBudgetFraction 0.01 -> 0.02 in $SETTINGS"
+out_has "--dry-run prints the raise it would make" "DRY  set skillListingBudgetFraction 0.01 -> 0.05 in $SETTINGS"
 
 mkdir -p "$WS/home"
 HOME="$WS/home" run -- install --budget --scope user
-if [ "$(fraction "$WS/home/.claude/settings.json")" = "0.02" ]; then ok "--scope user writes ~/.claude/settings.json"
+if [ "$(fraction "$WS/home/.claude/settings.json")" = "0.05" ]; then ok "--scope user writes ~/.claude/settings.json"
 else bad "--scope user writes ~/.claude/settings.json" "got $(fraction "$WS/home/.claude/settings.json")"; fi
 if [ ! -e "$SETTINGS" ]; then ok "--scope user leaves the project file alone"; else bad "--scope user leaves the project file alone" "$(cat "$SETTINGS")"; fi
 # 0.7.10: the CLI keeps user settings under CLAUDE_CONFIG_DIR when it is set, as hooks/hint.sh reads them.
 rm -rf "$WS/home/.claude"; mkdir -p "$WS/cfgdir"
 CLAUDE_CONFIG_DIR="$WS/cfgdir" HOME="$WS/home" run -- install --budget --scope user
-if [ "$(fraction "$WS/cfgdir/settings.json")" = "0.02" ]; then ok "--scope user writes \$CLAUDE_CONFIG_DIR/settings.json when it is set"
+if [ "$(fraction "$WS/cfgdir/settings.json")" = "0.05" ]; then ok "--scope user writes \$CLAUDE_CONFIG_DIR/settings.json when it is set"
 else bad "--scope user writes \$CLAUDE_CONFIG_DIR/settings.json when it is set" "got $(fraction "$WS/cfgdir/settings.json")"; fi
 if [ ! -e "$WS/home/.claude/settings.json" ]; then ok "--scope user under CLAUDE_CONFIG_DIR leaves ~/.claude alone"
 else bad "--scope user under CLAUDE_CONFIG_DIR leaves ~/.claude alone" "$(cat "$WS/home/.claude/settings.json")"; fi
@@ -337,36 +341,62 @@ else bad "uninstall --scope user reverts the CLAUDE_CONFIG_DIR file" "got $(frac
 installed
 
 run "$PROJ/sub" -- install --budget --scope project
-if [ "$(fraction "$PROJ/.claude/settings.json")" = "0.02" ]; then ok "--scope project from a subdir writes the toplevel .claude/settings.json"
+if [ "$(fraction "$PROJ/.claude/settings.json")" = "0.05" ]; then ok "--scope project from a subdir writes the toplevel .claude/settings.json"
 else bad "--scope project from a subdir writes the toplevel .claude/settings.json" "got $(fraction "$PROJ/.claude/settings.json")"; fi
 rm -f "$PROJ/.claude/settings.json"
 
 mkdir -p "$PROJ/.claude"; printf '{ not json' > "$SETTINGS"
 run -- install --budget
 rc_is "invalid settings JSON does not change the exit code" 0
-err_has "invalid settings JSON is named on stderr with the value to set" "$SETTINGS is not valid JSON — skillListingBudgetFraction left untouched; set it to 0.02 by hand"
+err_has "invalid settings JSON is named on stderr with the value to set" "$SETTINGS is not valid JSON — skillListingBudgetFraction left untouched; set it to 0.05 by hand"
 if [ "$(cat "$SETTINGS")" = '{ not json' ]; then ok "invalid settings JSON is not clobbered"; else bad "invalid settings JSON is not clobbered" "$(cat "$SETTINGS")"; fi
+
+# The host's server-set minimum, read from its cached flags: a written fraction switches it off, so it never buys less.
+frac_is() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a + 0 == b + 0) }'; }
+rm -rf "$PROJ/.claude"; installed
+jq -n '{cachedGrowthBookFeatures:{tengu_typed_pebble:60000}}' > "$HOME/.claude.json"
+run -- install --budget
+if frac_is "$(fraction "$SETTINGS")" 0.10; then ok "a cached 60,000-char server minimum lifts the fraction to 0.10"
+else bad "a cached 60,000-char server minimum lifts the fraction to 0.10" "got $(fraction "$SETTINGS")"; fi
+out_has "the report names the server minimum as the default it replaces" "against a 60000-char default budget at 200k"
+installed "$(entry alpha local true "$PROJ")" "$(entry beta local true "$PROJ")" "$(entry all-plugins local true "$PROJ")"
+run -- uninstall
+if [ "$(fraction "$SETTINGS")" = "absent" ]; then ok "uninstall removes the floor-lifted value it set"
+else bad "uninstall removes the floor-lifted value it set" "got $(fraction "$SETTINGS")"; fi
+
+rm -rf "$PROJ/.claude"; installed
+jq -n '{cachedFeatureFlags:{tengu_typed_pebble:250000}}' > "$HOME/.claude.json"
+run -- install --budget
+if frac_is "$(fraction "$SETTINGS")" 0.17; then ok "a server minimum past the host's 100,000-char cap counts as 100,000"
+else bad "a server minimum past the host's 100,000-char cap counts as 100,000" "got $(fraction "$SETTINGS")"; fi
+
+rm -rf "$PROJ/.claude"; installed
+jq -n '{cachedGrowthBookFeatures:{tengu_typed_pebble:"60000"}}' > "$HOME/.claude.json"
+run -- install --budget
+if frac_is "$(fraction "$SETTINGS")" 0.05; then ok "a non-integer cached minimum is ignored, as the host ignores it"
+else bad "a non-integer cached minimum is ignored, as the host ignores it" "got $(fraction "$SETTINGS")"; fi
+rm -f "$HOME/.claude.json"; mkdir -p "$PROJ/.claude"
 
 # uninstall: remove the value install sets, keep anything else
 installed "$(entry alpha local true "$PROJ")" "$(entry beta local true "$PROJ")" "$(entry all-plugins local true "$PROJ")"
-jq -n '{enabledPlugins:{"keep@x":true},skillListingBudgetFraction:0.02}' > "$SETTINGS"
+jq -n '{enabledPlugins:{"keep@x":true},skillListingBudgetFraction:0.05}' > "$SETTINGS"
 run -- uninstall
-out_has "uninstall removes the fraction it set" "skillListingBudgetFraction 0.02 removed from $SETTINGS"
+out_has "uninstall removes the fraction it set" "skillListingBudgetFraction 0.05 removed from $SETTINGS"
 if [ "$(fraction "$SETTINGS")" = "absent" ] && jq -e '.enabledPlugins["keep@x"] == true' "$SETTINGS" >/dev/null; then ok "key gone, other keys kept"
 else bad "key gone, other keys kept" "$(cat "$SETTINGS")"; fi
 
 jq -n '{skillListingBudgetFraction:0.5}' > "$SETTINGS"
 run -- uninstall
-out_has "uninstall leaves a foreign value alone and says so" "skillListingBudgetFraction 0.5 in $SETTINGS left alone — not the value this script sets (0.02)"
+out_has "uninstall leaves a foreign value alone and says so" "skillListingBudgetFraction 0.5 in $SETTINGS left alone — not the value this script sets (0.05)"
 if [ "$(fraction "$SETTINGS")" = "0.5" ]; then ok "foreign value untouched"; else bad "foreign value untouched" "got $(fraction "$SETTINGS")"; fi
 
-jq -n '{skillListingBudgetFraction:0.02}' > "$SETTINGS"
+jq -n '{skillListingBudgetFraction:0.05}' > "$SETTINGS"
 run -- uninstall --dry-run
-out_has "uninstall --dry-run prints the removal" "DRY  remove skillListingBudgetFraction 0.02 from $SETTINGS"
-if [ "$(fraction "$SETTINGS")" = "0.02" ]; then ok "uninstall --dry-run removes nothing"; else bad "uninstall --dry-run removes nothing" "got $(fraction "$SETTINGS")"; fi
+out_has "uninstall --dry-run prints the removal" "DRY  remove skillListingBudgetFraction 0.05 from $SETTINGS"
+if [ "$(fraction "$SETTINGS")" = "0.05" ]; then ok "uninstall --dry-run removes nothing"; else bad "uninstall --dry-run removes nothing" "got $(fraction "$SETTINGS")"; fi
 
 run -- uninstall --no-budget
-if [ "$(fraction "$SETTINGS")" = "0.02" ]; then ok "uninstall --no-budget removes nothing"; else bad "uninstall --no-budget removes nothing" "got $(fraction "$SETTINGS")"; fi
+if [ "$(fraction "$SETTINGS")" = "0.05" ]; then ok "uninstall --no-budget removes nothing"; else bad "uninstall --no-budget removes nothing" "got $(fraction "$SETTINGS")"; fi
 
 jq -n '{enabledPlugins:{}}' > "$SETTINGS"
 run -- uninstall

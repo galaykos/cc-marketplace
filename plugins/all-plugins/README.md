@@ -102,8 +102,9 @@ disk before any plugin is installed.
 | The commands relay the script instead of running `claude plugin install` themselves | **agent-graded** — it is instruction text in `commands/*.md`; nothing detects a substituted loop |
 | Both commands ask for the scope when `--scope` is absent (`user` only typed, for install), and stop rather than defaulting when nobody answers | **agent-graded** — instruction text in `commands/install.md` and `commands/uninstall.md`; no harness drives a command |
 | The startup line: shown only while all-plugins is its marketplace's sole enabled plugin, on startup, to the person, off with `CC_ALL_PLUGINS_HINT=off` | **gate** — the same harness's `hint:` cases drive `hooks/hint.sh` against fixture settings files |
-| The budget step: nothing written without `--budget`; with it, the fraction written, never lowered, foreign values kept, invalid JSON untouched, removed only when it is the script's own value | **gate** — the same harness drives it against fixture settings files |
-| The overflow arithmetic | **recorded** — reproduced by `scripts/context-budget.sh`; the 0.08 figure moves as the marketplace grows, and the script recomputes it on every run |
+| The budget step: nothing written without `--budget`; with it, the fraction written with the outside-skill room and never below a cached server minimum, never lowered, foreign values kept, invalid JSON untouched, removed only when it is the script's own value | **gate** — the same harness drives it against fixture settings files |
+| The overflow arithmetic | **recorded** — reproduced by `scripts/context-budget.sh`; the figures below move as the marketplace grows, and that script recomputes them on every run |
+| The server minimum is read from the host's flag cache in `~/.claude.json` | **recorded** — an undocumented host cache; if the host renames the key, the script reads no minimum and falls back to the listing arithmetic |
 | The zero-delta firing result | **recorded** — one n=50 measurement; nothing re-runs it in CI (`scripts/smoke/listing-eviction-probe.sh` needs a live model and `LISTING_PROBE=1`) |
 
 ## The listing budget — what `install --budget` changes besides the install list
@@ -112,20 +113,29 @@ Claude Code caps the skill+command listing it sends the model at
 `contextWindowTokens x bytesPerToken x skillListingBudgetFraction` — default fraction
 0.01, so 6,000 chars on a 200k window (3-byte model) and 30,000 at 1M — and past the
 cap it drops entries to name-only, buying descriptions back in priority order. Every
-leaf here costs about 45,700 entry-chars (`name + 4 + min(description + when_to_use, 1536)` per
+leaf here costs about 39,000 entry-chars (`name + 4 + min(description + when_to_use, 1536)` per
 skill and command, the walk `scripts/lib/plugin-checks.sh`'s `pc_listing_entry_cost`
-does): 7.6x the 200k cap, 1.5x the 1M cap. The name+4 floor alone is 77% of the 200k
+does; measured 2026-12-03): 6.5x the 200k cap, 1.3x the 1M cap. The name+4 floor alone is 72% of the 200k
 cap, so no amount of description trimming makes everything fit there.
+
+The listing is not this marketplace's alone. Claude Code's own skills, your project and
+user skills and other marketplaces share it: 12,415 chars of the 50,472-char listing in
+one session measured on 2026-12-03. And since CLI 2.1.335, while the key is unset the host
+may lift the budget to a server-set minimum, at most 100,000 chars (60,000 on the account
+measured). Writing any fraction switches that minimum off.
 
 So `install --budget` finishes by computing that cost from the marketplace clone and writing
 `skillListingBudgetFraction` into the scope's settings file — `.claude/settings.local.json`
 (local), `.claude/settings.json` (project), `~/.claude/settings.json` (user; under
 `CLAUDE_CONFIG_DIR` when it is set) — at the
-smallest 0.01 step that covers cost x 1.05 at the 200k floor: 0.08 today. The fraction
+smallest 0.01 step that covers cost x 1.05 plus 18,000 chars for skills from outside this
+marketplace at the 200k floor, lifted to the server minimum cached in `~/.claude.json`
+(under `CLAUDE_CONFIG_DIR` when it is set) when that is larger, so the key never buys less
+than leaving it unset: 0.10 today. The fraction
 is a cap, not a fill, so a 1M window pays nothing extra for the larger value. It never
 lowers a value that already covers, keeps every other key, refuses to touch a file that
 is not valid JSON (stderr names the value to set by hand), and prints what it did. The
-price is the listing itself: about 14,800 system-prompt tokens per turn, almost all of
+price is the listing itself: about 13,000 system-prompt tokens per turn for this marketplace's part, almost all of
 it prompt-cache reads. `uninstall` removes the key only when it still holds the value
 `install --budget` would set now — any other value is yours and is left alone, with a
 line saying so. It does that by default, so a value an install before 0.3.0 wrote

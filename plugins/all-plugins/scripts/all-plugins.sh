@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# all-plugins.sh <install|uninstall|list> [--scope local|project|user] [--dry-run] [--self] [--budget|--no-budget] [--marketplace NAME] — installs every plugin in this marketplace's marketplace.json at one scope with zero prompts, uninstalls them, or lists their state, found through `claude plugin marketplace list --json` and `claude plugin list --json` (an entry counts only when its projectPath is this one). uninstall keeps all-plugins unless --self, then removes it LAST. --budget raises skillListingBudgetFraction in the scope's settings file to the smallest 0.01 step covering the listing at the 200k floor; uninstall removes the key only while it holds that value; --no-budget skips the removal.
+# all-plugins.sh <install|uninstall|list> [--scope local|project|user] [--dry-run] [--self] [--budget|--no-budget] [--marketplace NAME] — installs every plugin in this marketplace's marketplace.json at one scope with zero prompts, uninstalls them, or lists their state, found through `claude plugin marketplace list --json` and `claude plugin list --json` (an entry counts only when its projectPath is this one). uninstall keeps all-plugins unless --self, then removes it LAST. --budget raises skillListingBudgetFraction in the scope's settings file to the smallest 0.01 step covering the listing plus room for skills from elsewhere at the 200k floor, never below the host's cached server-set minimum; uninstall removes the key only while it holds that value; --no-budget skips the removal.
 # Misses: a plugin added to the marketplace later (run install again); other marketplaces (never touched); the session reload (/reload-plugins); a live CLI in CI (the harness drives a shim). Exit 0 done or nothing to do, 1 a per-plugin command failed (the list is still walked, every failure reported), 2 usage or a missing prerequisite.
 # Why, limits, history: rationale/derivations/plugin-all-plugins.md § plugins/all-plugins/scripts/all-plugins.sh
 set -u
@@ -12,6 +12,8 @@ SELF=0
 BUDGET=""   # unset: install leaves the key alone, uninstall removes its own value
 FLOOR_TOKENS=200000   # the default window; the fraction is a cap, so 1M costs no more
 FLOOR_BYTES_PER_TOKEN=3   # the newer tokenizer set; 4-byte models need a smaller fraction
+OUTSIDE_CHARS=18000   # listing room for skills this marketplace does not ship: built-ins, project and user skills, other marketplaces
+HOST_FLOOR_CAP=100000   # the host caps its server-set listing minimum here (CLI 2.1.335)
 BUDGET_KEY=skillListingBudgetFraction
 CMD=""
 LEAVES=""
@@ -187,9 +189,18 @@ listing_cost() { # listing_cost <root> — stdout: entry chars of every leaf, pc
   printf '%s' "$total"
 }
 
-needed_fraction() { # needed_fraction <chars> — smallest 0.01 step covering chars x 1.05 at the floor
-  awk -v c="$1" -v t="$FLOOR_TOKENS" -v b="$FLOOR_BYTES_PER_TOKEN" 'BEGIN {
-    f = (c * 1.05) / (t * b); s = int(f * 100); if (s / 100 < f) s++; if (s < 1) s = 1;
+host_floor() { # stdout: the server-set listing minimum the host applies only while the key is unset, from its cached flags; 0 when none
+  local v
+  # The host honours only an integer; a string or a fraction there leaves the minimum off.
+  v=$(jq -r '(.cachedGrowthBookFeatures.tengu_typed_pebble // .cachedFeatureFlags.tengu_typed_pebble // 0) | if type == "number" and . == floor and . > 0 then . else 0 end' "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json" 2>/dev/null)
+  case "$v" in ''|*[!0-9]*) v=0 ;; esac
+  [ "$v" -gt "$HOST_FLOOR_CAP" ] && v=$HOST_FLOOR_CAP
+  printf '%s' "$v"
+}
+
+needed_fraction() { # needed_fraction <chars> <floor> — smallest 0.01 step covering chars x 1.05 + OUTSIDE_CHARS at the 200k floor, and the host's floor
+  awk -v c="$1" -v m="${2:-0}" -v o="$OUTSIDE_CHARS" -v t="$FLOOR_TOKENS" -v b="$FLOOR_BYTES_PER_TOKEN" 'BEGIN {
+    n = c * 1.05 + o; if (m > n) n = m; f = n / (t * b); s = int(f * 100); if (s / 100 < f) s++; if (s < 1) s = 1;
     printf "%.2f", s / 100 }'
 }
 
@@ -211,9 +222,11 @@ write_settings() { # write_settings <file> <jq filter> — atomic, creates the f
 }
 
 budget_raise() { # after install: make the scope's settings cover the whole listing
-  local root="$1" file cost need cur tokens
+  local root="$1" file cost need cur tokens floor dflt
   [ "${BUDGET:-0}" -eq 1 ] || return 0
-  file=$(settings_file); cost=$(listing_cost "$root"); need=$(needed_fraction "$cost")
+  file=$(settings_file); cost=$(listing_cost "$root"); floor=$(host_floor); need=$(needed_fraction "$cost" "$floor")
+  # Unset, the key leaves the host's server minimum in force; any value written switches it off, so the default it replaces is the larger of the two.
+  dflt=$((FLOOR_TOKENS * FLOOR_BYTES_PER_TOKEN / 100)); [ "$floor" -gt "$dflt" ] && dflt=$floor
   cur=$(current_fraction "$file")
   tokens=$(( cost / FLOOR_BYTES_PER_TOKEN ))
   if [ "$cur" = invalid ]; then
@@ -223,11 +236,11 @@ budget_raise() { # after install: make the scope's settings cover the whole list
     printf '%s %s in %s already covers the %s-char listing\n' "$BUDGET_KEY" "$cur" "$file" "$cost"; return 0
   fi
   if [ "$DRY" -eq 1 ]; then
-    printf 'DRY  set %s %s -> %s in %s (listing %s chars; default budget at 200k is %s)\n' "$BUDGET_KEY" "$cur" "$need" "$file" "$cost" $((FLOOR_TOKENS * FLOOR_BYTES_PER_TOKEN / 100)); return 0
+    printf 'DRY  set %s %s -> %s in %s (listing %s chars plus %s for skills from outside this marketplace; default budget at 200k is %s)\n' "$BUDGET_KEY" "$cur" "$need" "$file" "$cost" "$OUTSIDE_CHARS" "$dflt"; return 0
   fi
   if write_settings "$file" ". + {(\$k): $need}"; then
-    printf '%s %s -> %s in %s: the listing is %s chars against a %s-char default budget at 200k; every description is now sent, about %s system-prompt tokens per turn\n' \
-      "$BUDGET_KEY" "$cur" "$need" "$file" "$cost" $((FLOOR_TOKENS * FLOOR_BYTES_PER_TOKEN / 100)) "$tokens"
+    printf '%s %s -> %s in %s: the listing is %s chars, plus %s kept for skills from outside this marketplace, against a %s-char default budget at 200k; every description is now sent, about %s system-prompt tokens per turn\n' \
+      "$BUDGET_KEY" "$cur" "$need" "$file" "$cost" "$OUTSIDE_CHARS" "$dflt" "$tokens"
   else
     printf 'all-plugins: could not write %s — set %s to %s by hand\n' "$file" "$BUDGET_KEY" "$need" >&2
   fi
@@ -238,7 +251,7 @@ budget_revert() { # after uninstall: drop the key only if it still holds the val
   [ "${BUDGET:-1}" -eq 1 ] || return 0
   file=$(settings_file)
   [ -f "$file" ] && jq -e --arg k "$BUDGET_KEY" 'type == "object" and has($k)' "$file" >/dev/null 2>&1 || return 0
-  cost=$(listing_cost "$root"); need=$(needed_fraction "$cost"); cur=$(current_fraction "$file")
+  cost=$(listing_cost "$root"); need=$(needed_fraction "$cost" "$(host_floor)"); cur=$(current_fraction "$file")
   if ! awk -v a="$cur" -v b="$need" 'BEGIN { exit !(a + 0 == b + 0) }'; then
     printf '%s %s in %s left alone — not the value this script sets (%s)\n' "$BUDGET_KEY" "$cur" "$file" "$need"; return 0
   fi
