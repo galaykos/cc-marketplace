@@ -1,5 +1,6 @@
 import type { Args, On, ResultOf } from 'claude-code'
 import { describe, expect, mock, test } from 'claude-code/testing'
+import type { Engine } from 'claude-code/testing'
 
 import { parsePatterns, secretSpans } from '../hooks/redact-core'
 
@@ -265,6 +266,10 @@ const paste = (text: string, inputText: string) => ({
   inputText,
 })
 
+// CLI 2.1.335's Engine type no longer lists prompt.edit; its engine still dispatches it, and the module's on('prompt.edit') still type-checks.
+const edit = ($: Engine, draft: ReturnType<typeof paste>) =>
+  ($.prompt as unknown as { edit(draft: ReturnType<typeof paste>): Promise<ResultOf['prompt.edit']> }).edit(draft)
+
 const typed = (text: string, kind: 'composer' | 'sdk' = 'composer') => ({ text, wait: false, origin: { kind } })
 
 const start = { surface: 'terminal' as const, isInteractive: true, cwd: '/work' }
@@ -275,7 +280,7 @@ describe('prompt box', () => {
 
     await $.session.start(start)
 
-    const r = await $.prompt.edit(paste('deploy with ', `${GH} and ${AWS}`))
+    const r = await edit($, paste('deploy with ', `${GH} and ${AWS}`))
     const awsAt = `deploy with ${GH} and `.length
 
     expect(r.text).toBe(`deploy with ${GH} and ${AWS}`)
@@ -283,8 +288,8 @@ describe('prompt box', () => {
       { start: 12, end: 12 + GH.length, ...STYLE },
       { start: awsAt, end: awsAt + AWS.length, ...STYLE },
     ])
-    expect((await $.prompt.edit(paste('nothing ', 'here'))).decorations).toBeUndefined()
-    expect((await $.prompt.edit(paste('key ', AWS_DOC))).decorations, 'a placeholder').toBeUndefined()
+    expect((await edit($, paste('nothing ', 'here'))).decorations).toBeUndefined()
+    expect((await edit($, paste('key ', AWS_DOC))).decorations, 'a placeholder').toBeUndefined()
   })
 
   test('paints a draft past the scan cap only up to it', async ($, on) => {
@@ -293,7 +298,7 @@ describe('prompt box', () => {
     await $.session.start(start)
 
     const filler = 'x '.repeat(50_005)
-    const r = await $.prompt.edit(paste(`${GH} `, `${filler}${GH}`))
+    const r = await edit($, paste(`${GH} `, `${filler}${GH}`))
 
     expect(r.text.length).toBeGreaterThan(100_000)
     expect(r.decorations, 'the second token starts past 100,000 characters').toEqual([{ start: 0, end: GH.length, ...STYLE }])
@@ -416,7 +421,7 @@ describe('prompt box', () => {
 
     await $.session.start(start)
 
-    expect((await $.prompt.edit(paste('token ', GH))).decorations).toBeUndefined()
+    expect((await edit($, paste('token ', GH))).decorations).toBeUndefined()
 
     await $.prompt.submit(typed(`token ${GH}`))
 
@@ -428,7 +433,7 @@ describe('prompt box', () => {
 
     await $.session.start(start)
 
-    expect((await $.prompt.edit(paste('token ', GH))).decorations).toBeUndefined()
+    expect((await edit($, paste('token ', GH))).decorations).toBeUndefined()
 
     await $.prompt.submit(typed(`token ${GH}`))
 
@@ -447,7 +452,7 @@ describe('prompt box', () => {
 
     await $.session.start(start)
 
-    expect((await $.prompt.edit(paste('token ', GH))).decorations).toBeUndefined()
+    expect((await edit($, paste('token ', GH))).decorations).toBeUndefined()
 
     await $.prompt.submit(typed(`token ${GH}`))
 
@@ -539,8 +544,7 @@ describe('prompt box cost', () => {
 
       const median = runs.sort((a, b) => a - b)[10] ?? Infinity
 
-      console.log(`prompt.edit scan, ${name}, ${draft.length} chars: median ${median.toFixed(2)} ms, max ${runs[20]?.toFixed(2)} ms`)
-      expect(median, name).toBeLessThan(50)
+      expect(median, `prompt.edit scan, ${name}, ${draft.length} chars: median ${median.toFixed(2)} ms, max ${runs[20]?.toFixed(2)} ms`).toBeLessThan(50)
     }
 
     expect(secretSpans(drafts.mixed, pats)).toHaveLength(1)

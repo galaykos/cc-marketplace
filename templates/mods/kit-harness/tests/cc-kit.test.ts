@@ -212,6 +212,10 @@ const write = ($: Engine, path = A_MD, agentId?: string) =>
 
 const typed = (text: string, kind: 'composer' | 'sdk' = 'composer') => ({ text, wait: false, origin: { kind } })
 
+// The module counts without awaiting; a no-op count queued behind it settles once every earlier count has landed.
+const countsLanded = () =>
+  countOutcome({ store: { get: async () => undefined, set: async () => {} } } as unknown as Parameters<typeof countOutcome>[0], 'none')
+
 const endTurn = ($: Engine) =>
   $.turn.complete({ answer: 'done', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' })
 
@@ -473,6 +477,7 @@ describe('cc-kit', () => {
     await write($)
     await endTurn($)
     await $.prompt.submit(typed('/probes are not the probe'))
+    await countsLanded()
 
     expect(world.store.get('outcomes')).toEqual({ 'suggest.probe.shown': 1, 'suggest.probe.passed': 1 })
   })

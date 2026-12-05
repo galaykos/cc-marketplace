@@ -1,5 +1,6 @@
 import type { On, SessionMessage } from 'claude-code'
 import { describe, expect, mock, test } from 'claude-code/testing'
+import type { Engine } from 'claude-code/testing'
 
 import { CAP } from '../hooks/compact'
 
@@ -41,13 +42,19 @@ function seat(on: On, live: Live = {}) {
       ? { value: { exitCode: 0, stdout: '\n', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
       : { deny: `unexpected command: ${e.argv.join(' ')}` },
   )
-  on('fs.read', ($, e) => (files[e.path] === undefined ? { deny: `ENOENT: ${e.path}` } : { value: files[e.path] }))
+  on('fs.read', ($, e) => {
+    const text = files[e.path]
+
+    return text === undefined ? { deny: `ENOENT: ${e.path}` } : { value: text }
+  })
   on('fs.exists', ($, e) => ({ value: Object.keys(files).some(path => path === e.path || path.startsWith(`${e.path}/`)) }))
-  on('fs.stat', ($, e) =>
-    files[e.path] === undefined
+  on('fs.stat', ($, e) => {
+    const text = files[e.path]
+
+    return text === undefined
       ? { deny: `ENOENT: ${e.path}` }
-      : { value: { kind: 'file' as const, size: files[e.path].length, mtimeMs: live.mtimes?.[e.path] ?? NOW, isLink: false } },
-  )
+      : { value: { kind: 'file' as const, size: text.length, mtimeMs: live.mtimes?.[e.path] ?? NOW, isLink: false } }
+  })
   on('fs.list', ($, e) => {
     const names = { [`${ROOT}/.cc-artifacts/taskmaster`]: live.ledgers, [`${ROOT}/.claude/taskmaster`]: live.oldLedgers }[e.path]
 
@@ -69,7 +76,7 @@ const PHASE = `${ROOT}/.cc-artifacts/cc-phase/s1.json`
 
 const PIPELINE = { [PHASE]: SENTINEL, [`${ROOT}/.cc-artifacts/task-runner/active-run.json`]: RUN }
 
-const compacted = async ($: Parameters<Parameters<typeof test>[1]>[0], extra: { instructions?: string; agentId?: string } = {}) =>
+const compacted = async ($: Engine, extra: { instructions?: string; agentId?: string } = {}) =>
   $.session.compact({ trigger: 'manual', messages: MESSAGES, ...extra })
 
 describe('compaction steering', () => {

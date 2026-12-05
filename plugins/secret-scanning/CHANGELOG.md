@@ -3,6 +3,10 @@
 All notable changes to the `secret-scanning` plugin. Entries start at 0.5.0; earlier
 releases were not recorded here and are not reconstructed.
 
+## 0.19.3 — 2026-12-03
+
+- **The prompt-box tests type-check on CLI 2.1.335 as well as the pinned 2.1.300.** 2.1.335's test `Engine` type no longer lists `prompt.edit`, which its engine still runs, so `tests/redact.test.ts` calls it through one typed helper; the benchmark's `console.log` line, which 2.1.335's types no longer declare, now rides in the assertion's message. No module change. Standing: gate — `official-validate.sh` failed this plugin on 2.1.335 before the change and passes on both builds after it; `claude plugin test` passes on both.
+
 ## 0.19.2 — 2026-12-02
 
 - **A well-known local-dev default no longer denies.** The URL-credential row denied the standard local connection strings in `.env.example`, docker-compose files and docs, and the PostToolUse output scan flagged the same text. A password of `password`, `postgres`, `secret`, `docker`, `laravel` or `mariadb` at `localhost`, `127.0.0.1`, `0.0.0.0`, `[::1]` or `host.docker.internal` is now released as a placeholder. Any other host (`localhost.attacker.net` included), any other password, or a default word inside a longer password still denies. A default-password URL at a compose service name (`db`) still denies: the guard cannot tell it from a remote host. Standing: gate (`scan-hook.test.sh`, `output-scan.test.sh`, `pattern-parity.test.sh`; 7 allow cases fail without the change).

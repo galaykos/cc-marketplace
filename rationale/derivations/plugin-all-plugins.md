@@ -112,3 +112,23 @@ and nothing past this point is ever read from a file that may already be gone.
 User scope wrote `$HOME/.claude/settings.json` while the CLI, and this plugin's own `hooks/hint.sh`, read
 `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json`. With a relocated config dir, `install --budget --scope user`
 wrote a file nothing read and `uninstall` reverted the wrong one. Both now use the hint's fallback.
+
+### Outside-skill room and the host's server minimum (0.8.0, 2026-12-03)
+
+Measured in one live session on CLI 2.1.335 (Opus 5.5, 3 bytes per token), from the
+`skill_listing` attachment in its transcript: 177 entries, 50,472 chars. This marketplace
+was 148 entries and 38,058 chars; Claude Code's bundled skills 7,773; project skills 2,977;
+user skills 1,314; one other marketplace's plugin 351. The 0.7.11 arithmetic covered only
+the first row, so a whole listing never fit the fraction it wrote.
+
+The budget function read out of 2.1.335 is
+`max(1, floor(window x bytesPerToken x (fraction ?? 0.01)), fraction === undefined ? min(flag, 100000) : 0)`,
+where `flag` is the GrowthBook value `tengu_typed_pebble` (60,000 on the account measured,
+cached under `cachedGrowthBookFeatures` and `cachedFeatureFlags` in `~/.claude.json`; the host
+uses it only when it is an integer). 2.1.300, the CI pin, has no such flag. So with the flag
+on, writing 0.07, the value 0.7.11 computed, cut a 200k session from 60,000 chars to 42,000.
+
+OUTSIDE_CHARS is 18,000: the 12,415 measured plus about a dozen more outside skills at the
+measured ~430-char average. It is a constant because the script cannot see those skills;
+it is not re-measured by anything. Reading the flag cache is the only way to know the
+minimum offline, and a renamed key reads as no minimum, which leaves the 0.7.11 behaviour.

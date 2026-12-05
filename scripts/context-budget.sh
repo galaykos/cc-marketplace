@@ -428,6 +428,7 @@ awk -v a="$union_chars" -v c="$LISTING_CAP" -v c1="$LISTING_CAP_1M" -v f="$LISTI
   printf "    cost of doing so: about %d system-prompt tokens every turn\n", a/b }
   function ceil3(v,  t){ t = int(v * 1000); return (v * 1000 > t + 1e-9 ? t + 1 : t) / 1000 }'
 echo "    this is the union of every plugin dir, counted once each."
+echo "    while skillListingBudgetFraction is unset, a CLI 2.1.335+ host may lift the cap to a server-set minimum (at most ${HOST_LISTING_FLOOR_CAP} chars); writing any fraction switches that minimum off"
 if [ -n "${listing_had_rows:-}" ]; then
   echo "  every install not listed above is under the cap and loses nothing to eviction"
   echo "  OVER = a LOADING warning, never a cost one: over budget the CLI reduces entries"
