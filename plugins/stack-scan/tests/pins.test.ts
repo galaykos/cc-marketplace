@@ -1,5 +1,6 @@
 import type { On } from 'claude-code'
 import { describe, expect, mock, test } from 'claude-code/testing'
+import type { Engine } from 'claude-code/testing'
 
 import { driftOf, fromComposerInstalled, fromComposerLock, fromPnpmLock, fromYarnLock, lookupDirs, stampsOf } from '../hooks/pins-core'
 
@@ -51,7 +52,7 @@ function seat(on: On, live: Live = {}) {
   return world
 }
 
-const loaded = async ($: Parameters<Parameters<typeof test>[1]>[0], text: string) => (await $.skill.prompt({ skill: 's', text })).text
+const loaded = async ($: Engine, text: string) => (await $.skill.prompt({ skill: 's', text })).text
 
 describe('stamps', () => {
   test('reads each npm package once, scoped names included', () => {
