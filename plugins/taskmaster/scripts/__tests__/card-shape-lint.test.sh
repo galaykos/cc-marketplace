@@ -134,6 +134,17 @@ run_case "walk-surface passes a route" 0 "" "$(with_walk '<walk surface="/approv
 run_case "walk-surface passes an svg web path" 0 "" "$(with_walk '<walk surface="/opengraph-image.svg">og image</walk>')"
 run_case "walk-surface passes an absolute url" 0 "" "$(with_walk '<walk surface="https://example.com/a.png">remote</walk>')"
 
+# --- WP4 N12 (review 2026-12-06): indented child tags skipped most checks; a one-line <proof> read as no criterion ---
+indented=$(printf '%s\n' "$good" | sed -E 's/^(<(file|current|target|change|interface|skill|criterion|verify|rule)[ >\/])/  \1/')
+run_case "N12 twin: the good card, children indented, passes" 0 "" "$indented"
+run_case "N12: an indented <file mode=edit> without line= is found" 2 "file-line" "$(printf '%s\n' "$good" | sed 's|^<file path="invoices/invoice.py" line="11" mode="edit">|  <file path="invoices/invoice.py" mode="edit">|')"
+run_case "N12: an indented <interface> without consumer= is found" 2 "interface-consumer" "$(printf '%s\n' "$good" | sed 's|^<interface consumer="04" kind="signature">|  <interface kind="signature">|')"
+run_case "N12: an indented <must-not> child without reason= is found" 2 "must-not-reason" "$(printf '%s\n' "$good" | sed 's|^<rule reason="card 04 imports the exact signature">|  <rule>|')"
+run_case "N12: an indented <skill> without name= is found" 2 "skill-name" "$(printf '%s\n' "$good" | sed 's|^<skill name="money-conventions"/>|  <skill/>|')"
+oneline=$(printf '%s\n' "$good" | awk '/^<proof>$/ { print "<proof><criterion>total rounds half-up</criterion><verify>python3 -m unittest tests.test_totals.TotalsTest.test_half_up_rounding</verify></proof>"; skip = 1; next } skip && /^<\/proof>$/ { skip = 0; next } skip { next } { print }')
+run_case "N12: a one-line <proof> with a <criterion> is not no-criterion" 0 "" "$oneline"
+run_case "N12 twin: a one-line <proof> without a <criterion> still is" 2 "no-criterion" "$(printf '%s\n' "$oneline" | sed 's|<criterion>[^<]*</criterion>||')"
+
 # --- usage ---
 set +e; out=$("$lint" 2>&1); rc=$?; set -e
 if [ "$rc" = 3 ]; then printf 'PASS: usage: no args (rc=3)\n'; pass=$((pass+1))

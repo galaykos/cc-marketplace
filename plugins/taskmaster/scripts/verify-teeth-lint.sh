@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # verify-teeth-lint.sh — author-time DENYLIST lint for taskmaster Verify lines: blocks known-weak SYNTACTIC forms; a pass means "not obviously toothless", never "proven to have teeth".
-# Misses: an empty suite, a vacuous assertion, whether a named test exercises the behavior (runtime gates); a build command such as `mvn package` is blocked under the bare-suite-pass name; ui-static-only's static-command list is a closed heuristic, and legacy **Verify:** cards carry no <file> to check.
+# Misses: an empty suite, a vacuous assertion, whether a named test exercises the behavior (runtime gates); a build command such as `mvn package` is blocked under the bare-suite-pass name; the runner list is closed, so an unlisted runner passes; ui-static-only's static-command list is a closed heuristic, and legacy **Verify:** cards carry no <file> to check.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/verify-teeth-lint.sh (marketplace repository)
 
 # Blocked weak forms (each -> exit 2, `verify-teeth: <reason>` on stderr, the
@@ -106,21 +106,39 @@ line=$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
 
 [ -n "$line" ] || die_usage "empty Verify line"
 
-# has <extended-regex> : case-insensitive substring/regex test against $line.
+# has <extended-regex> : case-insensitive substring/regex test against $line; hascs is the case-sensitive twin (a short flag: `-T` is not `-t`).
 has() { printf '%s' "$line" | grep -Eiq -- "$1"; }
+hascs() { printf '%s' "$line" | grep -Eq -- "$1"; }
+# noprefix: the line with every path-like token (one holding a /) dropped, so a word inside a directory name is not read as an assertion clause.
+noprefix=$(printf '%s' "$line" | sed -E 's#[^[:space:]]*/[^[:space:]]*# #g')
+has_np() { printf '%s' "$noprefix" | grep -Eiq -- "$1"; }
+
+# real_segment: true when some command segment (split on && || ; |, quoted strings dropped) is neither an existence check, a compile/type check nor a setup word — a bare && after a weak check does not make it strong.
+real_segment() {
+  local seg
+  while IFS= read -r seg; do
+    seg=$(printf '%s' "$seg" | sed -e 's/^[[:space:](]*//' -e 's/[[:space:])]*$//')
+    [ -n "$seg" ] || continue
+    printf '%s' "$seg" | grep -Eiq -- '^(test[[:space:]]+-[fed]|\[[[:space:]]+-[fed]|ls|cd|pushd|popd|export|set|unset|source|\.|echo|printf|true|:|go[[:space:]]+build)([[:space:]]|$)|tsc[^|;&]*--noemit|-fsyntax-only' || return 0
+  done < <(printf '%s' "$line" | sed -e "s/'[^']*'//g" -e 's/"[^"]*"//g' | awk '{ gsub(/&&|\|\||;|\|/, "\n"); print }')
+  return 1
+}
 
 # A closed jest-matcher list, not `\.to[a-z]+`: the wildcard matched `.toString` and passed a bare `require(...).toString()`.
-assert_re='assert|expect|throw|===|!==|\.to(Be|Equal|Contain|Match|Throw|Have|Strict|Return|Close|Greater|Less|Instance|Satisfy)|console\.assert|process\.exit|exit\([1-9]|==[[:space:]]*[0-9]|!=[[:space:]]|-eq[[:space:]]|[[:space:]]status[[:space:]]'
-strong_guard='&&|\|[[:space:]]*grep|\|[[:space:]]*wc|assert|expect'
+assert_re='assert|expect|throw|===|!==|\.to(Be|Equal|Contain|Match|Throw|Have|Strict|Return|Close|Greater|Less|Instance|Satisfy)|console\.assert|process\.exit\([^)]*[1-9]|process\.exitCode[[:space:]]*=[[:space:]]*[1-9]|exit\([1-9]|==[[:space:]]*[0-9]|!=[[:space:]]|-eq[[:space:]]|[[:space:]]status[[:space:]]'
+# A line is guarded when it asserts, or when some segment is a real command (real_segment); the old bare `&&` passed `test -f a && tsc --noEmit`.
+guarded() { has 'assert|expect' || real_segment; }
 
-# 1) always-true — the trailing boundary is any non-word char, so `cmd || true;`, `(cmd || true)` or `"npm test || true"` cannot slip past.
-if has '(\|\|[[:space:]]*(true|:)|;[[:space:]]*(true|:))([^[:alnum:]_]|$)'; then
-  weak "always-true: '|| true' / '; true' / '|| :' neuters the exit status"
+# 1) always-true — the trailing boundary is any non-word char, so `cmd || true;`, `(cmd || true)` or `"npm test || true"` cannot slip past. `|| exit 0`, `; exit 0`, `|| return 0` and `|| echo …` (no nonzero exit after it) neuter the status the same way.
+if has '(\|\|[[:space:]]*((/usr)?(/bin/)?true|:)|;[[:space:]]*(true|:))([^[:alnum:]_]|$)' \
+   || has '(\|\||;)[[:space:]]*(exit|return)[[:space:]]+0([^[:alnum:]_]|$)' \
+   || { has '\|\|[[:space:]]*(echo|printf)([[:space:]]|$)' && ! has '(exit|return)[[:space:]]+[1-9]|false'; }; then
+  weak "always-true: '|| true' / '; true' / '|| :' / '|| exit 0' / '|| echo' neuters the exit status"
 fi
 
 # 2) existence-only — `test -f/-e/-d`, `[ -f ]` or `ls` as the whole check, unless a real assertion (&&/grep) follows.
 if has '^[[:space:]]*(test[[:space:]]+-[fed][[:space:]]|\[[[:space:]]+-[fed][[:space:]]|ls([[:space:]]|$))' \
-   && ! has "$strong_guard"; then
+   && ! guarded; then
   weak "existence-only: test -f/-e/-d, [ -f ], or ls proves a path exists, not that behavior works"
 fi
 
@@ -133,7 +151,7 @@ fi
 
 # 3) compile-only — compiles/type-checks, as the whole check.
 if has '(tsc[^|;&]*--noemit|-fsyntax-only|^[[:space:]]*go[[:space:]]+build([[:space:]]|$))' \
-   && ! has "$strong_guard"; then
+   && ! guarded; then
   weak "compile-only: compiles/type-checks but runs no assertion (on a files:[] + references root, nothing at all)"
 fi
 
@@ -146,16 +164,20 @@ if has 'python[0-9]?[[:space:]]+-c' && has '(^|[^._a-z])import[[:space:]]' && ! 
 fi
 
 # 5) bare-suite-pass — a test runner with no named test and no assertion clause.
-runner_re='npm[[:space:]]+(run[[:space:]]+)?test|yarn[[:space:]]+test|pnpm[[:space:]]+(run[[:space:]]+)?test|(^|[^a-z])pytest|(^|[^a-z])jest|(^|[^a-z])vitest|(^|[^a-z])mocha|go[[:space:]]+test|rspec|cargo[[:space:]]+test|(^|[^a-z])mvnw?([[:space:]]|$)|(^|[^a-z])gradlew?([[:space:]]|$)|dotnet[[:space:]]+test|sbt[[:space:]]+test|bazel[[:space:]]+test|(^|[^a-z])ctest([[:space:]]|$)|php[[:space:]]+artisan[[:space:]]+test|(^|[^a-z])pest|(^|[^a-z])phpunit|composer[[:space:]]+test'
-named_re='-k[[:space:]]|-t[[:space:]]|-g[[:space:]]|--grep|--tests[[:space:]=]|-dtest=|--filter[[:space:]=]|-run[[:space:]]|-run=|::[a-z_]|_test\.|\.test\.|\.spec\.|test_[a-z]|-e[[:space:]]+["'\'']?[a-z]'
-clause_re='assert|including|expects?[[:space:]]|verif(y|ies|ying)|observ'
-if has "$runner_re" && ! has "$named_re" && ! has "$clause_re"; then
+runner_re='npm[[:space:]]+(run[[:space:]]+)?test|yarn[[:space:]]+test|pnpm[[:space:]]+(run[[:space:]]+)?test|(^|[^a-z])pytest|(^|[^a-z])jest|(^|[^a-z])vitest|(^|[^a-z])mocha|go[[:space:]]+test|rspec|cargo[[:space:]]+test|(^|[^a-z])mvnw?([[:space:]]|$)|(^|[^a-z])gradlew?([[:space:]]|$)|dotnet[[:space:]]+test|sbt[[:space:]]+test|bazel[[:space:]]+test|(^|[^a-z])ctest([[:space:]]|$)|php[[:space:]]+artisan[[:space:]]+test|(^|[^a-z])pest|(^|[^a-z])phpunit|composer[[:space:]]+test|bun[[:space:]]+test|deno[[:space:]]+test|(^|[^a-z])nx[[:space:]]+(run[[:space:]]+[a-z0-9:_-]+:)?test|turbo[[:space:]]+(run[[:space:]]+)?test|rake[[:space:]]+test|rails[[:space:]]+test|mix[[:space:]]+test|swift[[:space:]]+test|(flutter|dart)[[:space:]]+test|make[[:space:]]+test|(^|[^a-z])(tox|nox|behat|phpspec|codecept)([[:space:]]|$)|playwright[[:space:]]+test|cypress[[:space:]]+run'
+named_re='--grep|--tests[[:space:]=]|-dtest=|--filter[[:space:]=]|-run[[:space:]]|-run=|::[a-z_]|_test\.|\.test\.|\.spec\.|test_[a-z]'
+# A short selector flag is case-sensitive: `docker exec -T` (no tty) is not `-t` (a test name), and `-E` is not `-e`.
+named_flag_re='(^|[[:space:]])(-k|-t|-g)[[:space:]]|(^|[[:space:]])-e[[:space:]]+["'\'']?[a-z]'
+clause_re='assert|including|expects?[[:space:]]|verif(y|ies|ying)|(^|[^[:alnum:]_])observ'
+named() { has "$named_re" || hascs "$named_flag_re"; }
+# clause words are read outside path-like tokens: `./internal/observability/...` names a directory, not an observable.
+if has "$runner_re" && ! named && ! has_np "$clause_re"; then
   weak "bare-suite-pass: test runner with no named test (-k/-t/--tests/-Dtest=/file) or asserts/including clause"
 fi
 
 # 6) migration-run-only — its own reason, since bare-suite-pass would misname a migration runner.
 migrate_re='artisan[[:space:]]+migrate|alembic[[:space:]]+upgrade|db:migrate|migrate[[:space:]]+up|goose[[:space:]]+up|flyway[[:space:]]+migrate|knex[[:space:]]+migrate|prisma[[:space:]]+migrate[[:space:]]+deploy'
-if has "$migrate_re" && ! has "$named_re" && ! has "$clause_re"; then
+if has "$migrate_re" && ! named && ! has_np "$clause_re"; then
   weak "migration-run-only: migration command with no assertion about the resulting schema or data"
 fi
 

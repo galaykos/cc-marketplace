@@ -43,7 +43,8 @@ if [ "$mode" = card ]; then
   tagged=$(grep -E '^<skill([ />]|$)' "$card" 2>/dev/null || true)
   if [ -n "$tagged" ]; then
     line=$(printf '%s\n' "$tagged" | grep -Eo 'name="[^"]*"' | sed -e 's/^name="//' -e 's/"$//' | paste -sd, -)
-    files=$(grep -Ev '^<skill([ />]|$)' "$card" || true)   # the card minus the stamp lines
+    # The card minus the stamp lines and its <must-not> block: a file the card must not touch is no reason to demand a skill.
+    files=$(grep -Ev '^[[:space:]]*<skill([ />]|$)' "$card" | awk '/^[[:space:]]*<must-not[ >]/ { skip = 1 } !skip { print } /^[[:space:]]*<\/must-not>/ { skip = 0 }' || true)
   else
     raw=$(grep -E -m1 '\*\*Skills to apply:\*\*' "$card" 2>/dev/null || true)
     [ -n "$raw" ] || fail "missing-stamp: card has no <skill> element and no **Skills to apply:** line"

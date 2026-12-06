@@ -35,7 +35,8 @@ for f in "$dir"/[0-9]*.md; do
   [ -n "$id" ] || continue
   id=$(norm "$id"); n=$((n + 1))
   add "card	$id	$base"
-  deps=$(grep -m1 -oE '<depends-on>[^<]*</depends-on>' "$f" | sed -e 's/<depends-on>//' -e 's#</depends-on>##')
+  # The element may span lines: read the file as one stream, so a wrapped list is not read as "none".
+  deps=$(tr '\n' ' ' < "$f" | grep -m1 -oE '<depends-on>[^<]*</depends-on>' | sed -e 's/<depends-on>//' -e 's#</depends-on>##')
   set -f
   for d in $(printf '%s' "$deps" | tr ',;' '  '); do
     case "$d" in none | None | NONE | - | —) continue ;; esac

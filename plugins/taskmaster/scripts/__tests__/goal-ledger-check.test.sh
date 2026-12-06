@@ -63,5 +63,39 @@ if git -C "$proj" check-ignore -q .cc-artifacts/taskmaster/goal-ledger-legacy.md
   printf 'PASS: the ledger is git-ignored, a spec beside it is not\n'; pass=$((pass+1))
 else printf 'FAIL: the ledger is git-ignored, a spec beside it is not\n'; fail=$((fail+1)); fi
 
+# 8) N16 (review 2026-12-06): from a subdirectory the ledger belongs at the project root, not nested under the cwd
+mkdir -p "$proj/sub/deeper"; cd "$proj/sub/deeper"
+run_case "N16: --init from a subdirectory succeeds" 0 "" --init --slug nested
+cd "$here"
+[ -f "$proj/.cc-artifacts/taskmaster/goal-ledger-nested.md" ] && [ ! -e "$proj/sub/deeper/.cc-artifacts" ] \
+  && { printf 'PASS: N16: the ledger sits at the project root, nothing nested under the cwd\n'; pass=$((pass+1)); } \
+  || { printf 'FAIL: N16: the ledger sits at the project root, nothing nested under the cwd\n'; fail=$((fail+1)); }
+printf -- '- decision: x\n' >> "$proj/.cc-artifacts/taskmaster/goal-ledger-nested.md"
+cd "$proj/sub"
+run_case "N16: the check run from another subdirectory finds that ledger" 0 "" --slug nested
+cd "$here"
+
+# 8b) outside any repo, CLAUDE_PROJECT_DIR is the root when the cwd is under it
+mkdir -p "$tmp/nogit/sub"; cd "$tmp/nogit/sub"
+CLAUDE_PROJECT_DIR="$tmp/nogit" run_case "N16: no repo, cwd under CLAUDE_PROJECT_DIR -> --init ok" 0 "" --init --slug p
+cd "$here"
+[ -f "$tmp/nogit/.cc-artifacts/taskmaster/goal-ledger-p.md" ] && [ ! -e "$tmp/nogit/sub/.cc-artifacts" ] \
+  && { printf 'PASS: N16: the ledger sits under CLAUDE_PROJECT_DIR\n'; pass=$((pass+1)); } \
+  || { printf 'FAIL: N16: the ledger sits under CLAUDE_PROJECT_DIR\n'; fail=$((fail+1)); }
+
+# 9) N18: the precondition's purpose — a ledger that cannot be created or written must stop the run (exit 2), not pass
+if [ "$(id -u)" = 0 ]; then printf 'SKIP: N18 permission cases (root ignores modes)\n'
+else
+  : > "$tmp/afile"
+  GOAL_LEDGER_DIR="$tmp/afile/sub" run_case "N18: state dir cannot be created -> init-failed" 2 "init-failed: cannot create" --init --slug x
+  mkdir -p "$tmp/ro"; chmod 555 "$tmp/ro"
+  GOAL_LEDGER_DIR="$tmp/ro" run_case "N18: ledger cannot be created in a read-only dir -> init-failed" 2 "init-failed: cannot create" --init --slug x
+  chmod 755 "$tmp/ro"
+  mkdir -p "$tmp/rw"; printf '# Goal ledger — w\n' > "$tmp/rw/goal-ledger-w.md"; chmod 444 "$tmp/rw/goal-ledger-w.md"
+  GOAL_LEDGER_DIR="$tmp/rw" run_case "N18: an existing read-only ledger -> not-writable" 2 "not-writable" --init --slug w
+  chmod 644 "$tmp/rw/goal-ledger-w.md"
+  GOAL_LEDGER_DIR="$tmp/rw" run_case "N18 twin: the same ledger, writable again -> ok" 0 "" --init --slug w
+fi
+
 printf -- '---- %s passed, %s failed ----\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

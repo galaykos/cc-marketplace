@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # spec-ledger-lint.sh — author-time gate for grill's core rule, "no spec while the ambiguity ledger holds an UNKNOWN row" (skills/grill/SKILL.md): the spec must embed its final ledger, fully converged, and a `## Success criteria` section.
-# Misses: whether the interrogation happened or the rows are truthful (skipping convergence now means fabricating a resolved ledger); a table with no Source column at all (its last cell is the status token, so no-source passes).
+# Misses: whether the interrogation happened or the rows are truthful (skipping convergence now means fabricating a resolved ledger); a table with no Source column at all (its last cell is the status token, so no-source passes); a ledger with no header named Status, read whole-row (an UNKNOWN anywhere in the row blocks).
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/spec-ledger-lint.sh (marketplace repository)
 
 # Checks (each -> exit 2, `spec-ledger: <reason>` on stderr):
@@ -64,41 +64,54 @@ done
 [ -f "$spec" ] || die_usage "spec file not found: $spec"
 _cardlint_target="$spec"
 
-# The ledger section: from the `## Ambiguity ledger` heading (any level, optional "(final)") to the next `## ` heading or EOF.
+# The ledger section: from the `## Ambiguity ledger` heading (any level, any case, optional "(final)") to the next `## ` heading or EOF.
 section=$(awk '
-  /^##+[[:space:]]+Ambiguity ledger/ { grab=1; next }
+  tolower($0) ~ /^##+[[:space:]]+ambiguity ledger/ { grab=1; next }
   grab && /^##[^#]/ { exit }
   grab { print }
 ' "$spec")
 
 [ -n "$section" ] || violation "no-ledger: spec has no '## Ambiguity ledger (final)' section — grill must embed the converged ledger before cards"
 
-# Data rows: pipe-table rows minus the |---| separator and a "Question"- or grill's "Item"-style header (`| # | Item | Current understanding | Status | Source |`), case-insensitive.
-rows=$(printf '%s\n' "$section" | grep -E '^\|' | grep -Ev '^\|[[:space:]:|-]+\|?$' | grep -Eiv '^\|[[:space:]]*#?[[:space:]]*\|?[[:space:]]*(question|item)' || true)
+# Table rows: the row just above a |---| separator is the header (by position, not by its first word, so a data row starting "Item…" or "Question…" stays data). `H<TAB>header` once, then `R<TAB>row`.
+tbl=$(printf '%s\n' "$section" | awk '
+  /^\|/ { if ($0 ~ /^\|[[:space:]:|-]+\|?[[:space:]]*$/) { if (held != "" && !hdr) { print "H\t" held; hdr = 1 } held = ""; next }
+           if (held != "") print "R\t" held; held = $0; next }
+  { if (held != "") print "R\t" held; held = "" }
+  END { if (held != "") print "R\t" held }')
+header=$(printf '%s\n' "$tbl" | awk -F'\t' '$1 == "H" { print $2; exit }')
+# The Status column is read from the header; a ledger with no Status header falls back to the whole row.
+statcol=$(printf '%s' "$header" | awk '{ line = $0; sub(/^[[:space:]]*\|/, "", line); sub(/\|[[:space:]]*$/, "", line); n = split(line, f, "|")
+  for (i = 1; i <= n; i++) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", f[i]); if (tolower(f[i]) ~ /^status/) { print i; exit } } }')
+# `<status cell><TAB><row>` per data row.
+rows=$(printf '%s\n' "$tbl" | awk -F'\t' -v col="${statcol:-0}" '$1 == "R" {
+  row = $2; line = row; sub(/^[[:space:]]*\|/, "", line); sub(/\|[[:space:]]*$/, "", line); n = split(line, f, "|")
+  st = (col > 0 && n >= col) ? f[col] : row
+  print st "\t" row }')
 
 [ -n "$rows" ] || violation "empty-ledger: ledger section holds no data rows"
 
-open=$(printf '%s\n' "$rows" | grep -E '(^|[^[:alnum:]_])UNKNOWN([^[:alnum:]_]|$)' || true)
+open=$(printf '%s\n' "$rows" | awk -F'\t' '$1 ~ /(^|[^[:alnum:]_])UNKNOWN([^[:alnum:]_]|$)/ { print $2 }')
 if [ -n "$open" ]; then
   first=$(printf '%s\n' "$open" | head -1)
   violation "open-unknown: ledger still holds an UNKNOWN row — no spec while an UNKNOWN row holds. First: ${first}"
 fi
 
-nostatus=$(printf '%s\n' "$rows" | grep -Ev '(^|[^[:alnum:]_])(CLEAR|ASSUMED)([^[:alnum:]_]|$)' || true)
+nostatus=$(printf '%s\n' "$rows" | awk -F'\t' '$1 !~ /(^|[^[:alnum:]_])(CLEAR|ASSUMED)([^[:alnum:]_]|$)/ { print $2 }')
 if [ -n "$nostatus" ]; then
   first=$(printf '%s\n' "$nostatus" | head -1)
   violation "no-status: ledger row carries no CLEAR/ASSUMED status. First: ${first}"
 fi
 
-nosource=$(printf '%s\n' "$rows" | awk '
-  !/(^|[^[:alnum:]_])CLEAR([^[:alnum:]_]|$)/ { next }
+nosource=$(printf '%s\n' "$rows" | awk -F'\t' '
+  $1 !~ /(^|[^[:alnum:]_])CLEAR([^[:alnum:]_]|$)/ { next }
   {
-    line = $0
+    line = $2
     sub(/[[:space:]]+$/, "", line)
     sub(/\|$/, "", line)
     n = split(line, f, "|")
     src = f[n]
-    if (src !~ /[[:alnum:]]/) print $0
+    if (src !~ /[[:alnum:]]/) print $2
   }' || true)
 if [ -n "$nosource" ]; then
   first=$(printf '%s\n' "$nosource" | head -1)

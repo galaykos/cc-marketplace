@@ -93,6 +93,32 @@ run_case "weak: alembic upgrade only"     2 "migration-run-only" --line 'alembic
 run_case "weak: rails db:migrate only"    2 "migration-run-only" --line 'rails db:migrate runs cleanly'
 run_case "strong: migrate + assertion"    0 ""                   --line 'php artisan migrate then assert orders.refund_id is NOT NULL'
 
+# --- WP4 holes (review 2026-12-06, TM I2 N1-N5 + taskmaster-1): each weak row failed open before; each twin keeps its legitimate form passing ---
+run_case "F24: docker exec -T (capital) is not -t"      2 "bare-suite-pass" --line 'docker compose exec -T app php artisan test'
+run_case "F24 twin: docker exec ... --filter named"     0 ""                --line 'docker compose exec -T app php artisan test --filter RefundTest'
+run_case "F24 twin: jest -t lower-case still names"     0 ""                --line 'npx jest -t "rejects bad host"'
+run_case "F25: || exit 0 neuters the status"            2 "always-true"     --line 'pytest -k invoice || exit 0'
+run_case "F25: ; exit 0 neuters the status"             2 "always-true"     --line 'pytest -k invoice; exit 0'
+run_case "F25: || echo neuters the status"              2 "always-true"     --line 'pytest -k invoice || echo skipped'
+run_case "F25: || return 0"                             2 "always-true"     --line 'pytest -k invoice || return 0'
+run_case "F25 twin: || exit 1 keeps the status"         0 ""                --line 'pytest -k invoice || exit 1'
+run_case "F26: bun test bare"                           2 "bare-suite-pass" --line 'bun test'
+run_case "F26: deno test bare"                          2 "bare-suite-pass" --line 'deno test'
+run_case "F26: rake test bare"                          2 "bare-suite-pass" --line 'rake test'
+run_case "F26: mix test bare"                           2 "bare-suite-pass" --line 'mix test'
+run_case "F26: playwright test bare"                    2 "bare-suite-pass" --line 'npx playwright test'
+run_case "F26 twin: bun test named file"                0 ""                --line 'bun test src/refund.test.ts'
+run_case "F27: go test path containing 'observ'"        2 "bare-suite-pass" --line 'go test ./internal/observability/...'
+run_case "F27: go test path 'billing' (control)"        2 "bare-suite-pass" --line 'go test ./internal/billing/...'
+run_case "F27 twin: go test path + asserts clause"      0 ""                --line 'go test ./internal/observability/... asserts the span is closed'
+run_case "F27 twin: observable clause still counts"     0 ""                --line 'go test ./... observing the refund row'
+run_case "F28: process.exit(0) is not an assertion"     2 "require-only"    --line 'node -e "require(\"./lib\"); process.exit(0)"'
+run_case "F28 twin: process.exit(1) guard counts"       0 ""                --line 'node -e "require(\"./lib\").x || process.exit(1)"'
+run_case "F29: existence && compile-only"               2 "existence-only"  --line 'test -f dist/a.js && tsc --noEmit'
+run_case "F29: cd && compile-only"                      2 "compile-only"    --line 'cd app && tsc --noEmit'
+run_case "F29 twin: compile && named test passes"       0 ""                --line 'tsc --noEmit && vitest run a.test.ts -t "refund"'
+run_case "F29 twin: existence && grep still guarded"    0 ""                --line 'test -f dist/a.js && grep -q ready dist/a.js'
+
 # --- --card extraction: weak and strong Verify lines from a markdown card ---
 tmp_weak=$(mktemp)
 tmp_strong=$(mktemp)

@@ -275,6 +275,49 @@ $base"
 run_case "a differently-cased section heading still reads its None: line" 0 "" --spec "$tmp/inv-case.md"
 run_case "no invariants section warns and passes" 0 "WARN no-invariants" --spec "$tmp/dexact.md"
 
+# 10b) WP4 holes (review 2026-12-06, TM N10, N13)
+mk item-unknown.md '# Spec
+## Ambiguity ledger (final)
+| Question | Resolution | Status | Source |
+|----------|------------|--------|--------|
+| Auth method | Session-based | CLEAR | config/auth.php:14 |
+| Item catalog sync | open | UNKNOWN | — |
+## Success criteria
+- it works'
+run_case "N10: a data row starting 'Item' with no number column still blocks on UNKNOWN" 2 "open-unknown" --spec "$tmp/item-unknown.md"
+mk item-only.md '# Spec
+## Ambiguity ledger (final)
+| Question | Resolution | Status | Source |
+|----------|------------|--------|--------|
+| Item catalog sync | one-way | CLEAR | grill round 1 |
+## Success criteria
+- it works'
+run_case "N10 twin: that row, resolved, is a data row (ledger not empty)" 0 "" --spec "$tmp/item-only.md"
+mk lower-heading.md '# Spec
+## ambiguity LEDGER (final)
+| # | Question | Resolution | Status | Source |
+|---|----------|------------|--------|--------|
+| 1 | Auth method | Session-based | CLEAR | config/auth.php:14 |
+## Success criteria
+- it works'
+run_case "N13: a differently-cased ledger heading is found" 0 "" --spec "$tmp/lower-heading.md"
+mk word-elsewhere.md '# Spec
+## Ambiguity ledger (final)
+| # | Question | Resolution | Status | Source |
+|---|----------|------------|--------|--------|
+| 1 | What if the answer stays UNKNOWN | ask the user | CLEAR | grill round 2 |
+## Success criteria
+- it works'
+run_case "N13: UNKNOWN in the question cell, CLEAR in the status cell, passes" 0 "" --spec "$tmp/word-elsewhere.md"
+mk status-elsewhere.md '# Spec
+## Ambiguity ledger (final)
+| # | Question | Resolution | Status | Source |
+|---|----------|------------|--------|--------|
+| 1 | Is CLEAR wording needed | tbd | TBD | grill round 2 |
+## Success criteria
+- it works'
+run_case "N13: CLEAR in the question cell, no status in the status cell, blocks" 2 "no-status" --spec "$tmp/status-elsewhere.md"
+
 # 11) usage errors
 run_case "missing --spec is usage error" 3 "usage error" --line "x"
 run_case "nonexistent file is usage error" 3 "not found" --spec "$tmp/nope.md"

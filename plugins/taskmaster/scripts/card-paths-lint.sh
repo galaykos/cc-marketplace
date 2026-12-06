@@ -32,9 +32,9 @@ hit() { hits="${hits}card-paths: $1: $2"$'\n'; }
 # 1. A template token the card writer never replaced. Backtick spans are code the card quotes, not the card's own text.
 while IFS= read -r t; do
   [ -n "$t" ] && hit placeholder "$t"
-# PHP's magic constants (__DIR__) and a Blade/Vue `{{ $x }}` are code, not tokens: only an all-caps {{NAME}} counts.
+# Language constants (PHP __DIR__, C __LINE__, JS build flags __DEV__ and __VUE_OPTIONS_API__) and a Blade/Vue `{{ $x }}` are code, not tokens; any other all-caps __NAME__ or {{NAME}} counts.
 done < <(sed 's/`[^`]*`//g' "$card" | grep -oE '__[A-Z][A-Z0-9_]*__|\{\{ ?[A-Z][A-Z0-9_]{0,30} ?\}\}' \
-         | grep -vxE '__(DIR|FILE|LINE|CLASS|FUNCTION|METHOD|NAMESPACE|TRAIT|COMPILER_HALT_OFFSET)__' | sort -u)
+         | grep -vxE '__(DIR|FILE|LINE|CLASS|FUNCTION|METHOD|NAMESPACE|TRAIT|COMPILER_HALT_OFFSET|DATE|TIME|COUNTER|PRETTY_FUNCTION|STDC[A-Z0-9_]*|DEV|PROD|PRODUCTION|TEST|TESTS|DEBUG|SSR|BROWSER|VERSION|BUILD_[A-Z0-9_]*|VUE_[A-Z0-9_]*|NEXT_[A-Z0-9_]*)__' | sort -u)
 
 # Paths this card or any sibling card in the same directory creates: a verify target may be one of them.
 created=$(grep -hoE '<file[^>]*mode="(create|new)"[^>]*>|<file[^>]*>' "$(dirname "$card")"/*.md 2>/dev/null \
@@ -67,7 +67,8 @@ if [ -n "$vline" ]; then
     p=${p#./}
     [ -n "$p" ] || continue
     exists "$p" || is_created "$p" || hit verify-target-missing "$p"
-  done < <(printf '%s\n' "$vline" | tr -d '`"'"'" | tr ' =' '\n\n' \
+  # A pytest node id (tests/test_a.py::test_x) is checked on its file part.
+  done < <(printf '%s\n' "$vline" | tr -d '`"'"'" | tr ' =' '\n\n' | sed 's/::.*$//' \
            | grep -E '^[A-Za-z0-9_.@-][A-Za-z0-9_./@-]*/[A-Za-z0-9_.@-]+\.[A-Za-z0-9]{1,6}$' \
            | grep -vE '^(https?|file):|^\.\./|^/|[*?]' | sort -u)
 fi

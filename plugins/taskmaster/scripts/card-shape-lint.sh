@@ -74,10 +74,20 @@ if ! grep -Eq '^<card( |>)' "$card"; then
 fi
 
 # block <name> : the lines between <name> and </name>, exclusive of both tags.
-block() { sed -n "/^<$1[ >]/,/^<\/$1>/p" "$card" | sed '1d;$d'; }
+# Tags may be indented, and an element may open and close on one line (its body is then the text between the tags).
+block() {
+  awk -v n="$1" '
+    !inb && $0 ~ "^[[:space:]]*<" n "([ >]|$)" {
+      line = $0; sub("^[[:space:]]*<" n "[^>]*>", "", line)
+      if (line ~ "</" n ">") { sub("</" n ">.*$", "", line); if (line != "") print line; next }
+      inb = 1; if (line != "") print line; next }
+    inb { if ($0 ~ "^[[:space:]]*</" n ">") { inb = 0; next } print }' "$card" | sed -e 's/^[[:space:]]*//'
+}
+# tag_lines <name> : each line that opens <name> (indent allowed), with the indent removed.
+tag_lines() { grep -E "^[[:space:]]*<$1([ />]|\$)" "$card" | sed -e 's/^[[:space:]]*//' || true; }
 
 for sec in goal facts must proof depends-on agent; do
-  grep -Eq "^<$sec( |>)" "$card" || finding "missing-section: <$sec>"
+  grep -Eq "^[[:space:]]*<$sec( |>)" "$card" || finding "missing-section: <$sec>"
 done
 
 n=$(grep -c '<verify>' "$card" || true)
@@ -87,7 +97,7 @@ elif ! grep -Eq '<verify>.*</verify>' "$card"; then
   finding "verify-multiline: <verify> must open and close on one line — the teeth lint and the runner read a single line"
 fi
 
-if grep -Eq '^<proof( |>)' "$card" && ! block proof | grep -q '<criterion>'; then
+if grep -Eq '^[[:space:]]*<proof( |>)' "$card" && ! block proof | grep -q '<criterion>'; then
   finding "no-criterion: <proof> carries no <criterion>"
 fi
 
@@ -113,27 +123,27 @@ done < <(block must-not)
 while IFS= read -r l; do
   printf '%s' "$l" | grep -Eq 'consumer="[^"]+"' \
     || finding "interface-consumer: <interface> names who reads it, consumer=\"…\" — $l"
-done < <(grep -E '^<interface([ />]|$)' "$card" || true)
+done < <(tag_lines interface)
 
 while IFS= read -r l; do
   printf '%s' "$l" | grep -Eq 'kind="(payload|event|factory|state|route|component|signature)"' \
     || finding "interface-kind: <interface> names what crosses the boundary, kind=\"payload|event|factory|state|route|component|signature\" — $l"
-done < <(grep -E '^<interface([ />]|$)' "$card" || true)
+done < <(tag_lines interface)
 
 while IFS= read -r l; do
   printf '%s' "$l" | grep -Eq 'path="[^"]+"' && printf '%s' "$l" | grep -Eq 'symbol="[^"]+"' \
     || finding "reuse-shape: <reuse> names the existing file and symbol to extend, path=\"…\" symbol=\"…\" — $l"
-done < <(grep -E '^<reuse([ />]|$)' "$card" || true)
+done < <(tag_lines reuse)
 
 while IFS= read -r l; do
   printf '%s' "$l" | grep -Eq '^<invariant id="I[0-9]+">.*</invariant>' \
     || finding "invariant-id: <invariant id=\"I<n>\">…</invariant> on one line, the id from the spec's Shared state & invariants table — $l"
-done < <(grep -E '^<invariant([ />]|$)' "$card" || true)
+done < <(tag_lines invariant)
 
 while IFS= read -r l; do
   printf '%s' "$l" | grep -Eq 'name="[^"]+"' \
     || finding "skill-name: <skill> needs name=\"…\" — $l"
-done < <(grep -E '^<skill([ />]|$)' "$card" || true)
+done < <(tag_lines skill)
 
 vocab_file="$(dirname "$0")/../skills/task-cards/references/agent-tags.md"
 agent=$(grep -Eo '<agent>[^<]*</agent>' "$card" | head -1 | sed -e 's/<agent>//' -e 's/<\/agent>//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' || true)
@@ -154,7 +164,7 @@ while IFS= read -r l; do
   if printf '%s' "$path" | grep -Eq '\.(png|jpe?g|webp|gif|glb|gltf|blend|fbx|obj|usdz|stl|3mf|mp4|webm|mov|wav|mp3)$'; then
     finding "walk-surface: <walk> surface is a file, not a route — a look check on a render belongs in the card's <change> (render to PNG, then Read) — $l"
   fi
-done < <(grep -E '^<walk([ />]|$)' "$card" || true)
+done < <(tag_lines walk)
 
 if [ "$findings" -gt 0 ]; then
   record_run block
