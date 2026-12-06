@@ -189,12 +189,12 @@ cc_prompt_question() {
     printf '%s' "$head" | grep -qiE 'hook (success|feedback|output)|task-notification|SYSTEM NOTIFICATION|UserPromptSubmit'
   }
   # The noun must start a word or directly follow the verb, else `fix the webhook handler` counts as a hook change.
-  # hook and trigger count only beside a Claude Code word: a React hook or a DB trigger is work, and the reminder must speak.
+  # hook and trigger count only beside a Claude Code word (read unscrubbed, so a backticked hooks.json counts): a React hook or a DB trigger is work.
   is_about_hooks() {
     verb='(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?'
     printf '%s' "$head" | grep -qiE "$verb(plugin|reminder)" && return 0
     printf '%s' "$head" | grep -qiE "$verb(hook|trigger)" || return 1
-    printf '%s' "$head" | grep -qiE 'plugin|reminder|marketplace|claude code|UserPromptSubmit|(Pre|Post)ToolUse|Session(Start|End)|hooks\.json|settings\.json'
+    printf '%s' "$prompt" | tr '\n' ' ' | cut -c1-400 | grep -qiE '(^|[^a-z])(plugins?|claude code|reminder hooks?)([^a-z]|$)|UserPromptSubmit|(Pre|Post)ToolUse|Session(Start|End)|hooks\.json|\.claude/settings'
   }
   is_own_echo() {
     printf '%s' "$head" | grep -qF '/taskmaster:task'
@@ -209,15 +209,18 @@ cc_prompt_question() {
     fi
     return 1
   }
-  # yes | no | unknown for a plugin beside this one on disk, not its enablement; an unrecognised layout is unknown, so the text stays as shipped.
+  # yes | no | unknown for a plugin beside this one on disk (versioned: a version without .orphaned_at), not its enablement; an unrecognised layout is unknown, so the text stays as shipped.
   cc_sibling_state() {
     root="${CLAUDE_PLUGIN_ROOT:-}"
     own=$(jq -r '.name // empty' "$root/.claude-plugin/plugin.json" 2>/dev/null)
     [ -n "$own" ] || { echo unknown; return 0; }
-    if [ "$(basename "$root")" = "$own" ]; then base=$(dirname "$root")
-    elif [ "$(basename "$(dirname "$root")")" = "$own" ]; then base=$(dirname "$(dirname "$root")")
+    if [ "$(basename "$root")" = "$own" ]; then base=$(dirname "$root"); layout=flat
+    elif [ "$(basename "$(dirname "$root")")" = "$own" ]; then base=$(dirname "$(dirname "$root")"); layout=versioned
     else echo unknown; return 0; fi
-    if [ -d "$base/$1" ]; then echo yes; else echo no; fi
+    [ -d "$base/$1" ] || { echo no; return 0; }
+    [ "$layout" = versioned ] || { echo yes; return 0; }
+    for v in "$base/$1"/*/; do [ -d "$v" ] && [ ! -e "$v.orphaned_at" ] && { echo yes; return 0; }; done
+    echo no
   }
   # Flat, never nested under a per-key dir: the sweep's rmdir at -maxdepth 1 cannot clear a nested one.
   claim_rank() {

@@ -115,6 +115,9 @@ if [ -f "$TMR" ]; then
   assert_speaks "taskmaster [React hook is work]"        "$TMR" '{"prompt":"fix the React hook that refetches twice"}'
   assert_speaks "taskmaster [useAuth hook is work]"      "$TMR" '{"prompt":"update the useAuth hook"}'
   assert_speaks "taskmaster [DB trigger is work]"        "$TMR" '{"prompt":"write a trigger that audits salary changes"}'
+  assert_speaks "taskmaster [useReminders hook is work]"  "$TMR" '{"prompt":"fix the useReminders hook that double-fires"}'
+  assert_speaks "taskmaster [usePlugins hook is work]"    "$TMR" '{"prompt":"fix the usePlugins hook that refetches"}'
+  assert_silent "taskmaster [backticked hooks.json]"      "$TMR" '{"prompt":"fix the hook in `hooks.json` so it stops firing"}'
   assert_silent "taskmaster [hook in hooks.json]"        "$TMR" '{"prompt":"fix the hook entry in hooks.json"}'
   assert_silent "taskmaster [plugin hook]"               "$TMR" '{"prompt":"update the hook of the billing plugin"}'
   # V-20 (2026-10-13 retro), taskmaster's promptShape flag: a making verb that only governs a ship noun, a verb supplied by
@@ -275,7 +278,9 @@ if pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [routes fol
     local base="$1" place="$2"; shift 2
     local t="$WORK/route.$RANDOM" s; mkdir -p "$t" "$base/$place"
     cp -R "$ROOT/plugins/taskmaster/hooks" "$ROOT/plugins/taskmaster/.claude-plugin" "$base/$place/"
-    for s in "$@"; do mkdir -p "$base/$s"; done
+    for s in "$@"; do # a trailing ! marks the directory orphaned, as an uninstall leaves it
+      case "$s" in *'!') mkdir -p "$base/${s%!}"; : > "$base/${s%!}/.orphaned_at" ;; *) mkdir -p "$base/$s" ;; esac
+    done
     jq -nc --arg p "refactor the service" --arg s "route-$RANDOM" --arg c "$PIN_CWD" '{prompt:$p,session_id:$s,cwd:$c}' \
       | CC_REMIND=on CLAUDE_PLUGIN_ROOT="$base/$place" TMPDIR="$t" "$BASH_BIN" "$base/$place/hooks/remind.sh" 2>/dev/null
   }
@@ -291,7 +296,9 @@ if pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [routes fol
   route_case "flat, both siblings"           yes yes "$(route_out "$WORK/flat3" taskmaster code-architecture overseer)"
   route_case "flat, overseer only"           no  yes "$(route_out "$WORK/flat4" taskmaster overseer)"
   route_case "versioned cache, neither"      no  no  "$(route_out "$WORK/cache1" taskmaster/0.66.1)"
-  route_case "versioned cache, both"         yes yes "$(route_out "$WORK/cache2" taskmaster/0.66.1 code-architecture overseer)"
+  route_case "versioned cache, both"         yes yes "$(route_out "$WORK/cache2" taskmaster/0.66.1 code-architecture/1.0.0 overseer/1.0.0)"
+  route_case "versioned cache, both orphaned" no  no  "$(route_out "$WORK/cache3" taskmaster/0.66.1 'code-architecture/1.0.0!' 'overseer/1.0.0!')"
+  route_case "versioned cache, one live version" no yes "$(route_out "$WORK/cache4" taskmaster/0.66.1 'code-architecture/1.0.0!' overseer/1.0.0 'overseer/0.9.0!')"
   route_case "unrecognised layout, as shipped" yes no "$(route_out "$WORK/odd" some/where)"
 fi
 

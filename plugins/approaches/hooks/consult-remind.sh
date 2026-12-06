@@ -113,12 +113,12 @@ cc_option() {
     printf '%s' "$head" | grep -qiE 'hook (success|feedback|output)|task-notification|SYSTEM NOTIFICATION|UserPromptSubmit'
   }
   # The noun must start a word or directly follow the verb, else `fix the webhook handler` counts as a hook change.
-  # hook and trigger count only beside a Claude Code word: a React hook or a DB trigger is work, and the reminder must speak.
+  # hook and trigger count only beside a Claude Code word (read unscrubbed, so a backticked hooks.json counts): a React hook or a DB trigger is work.
   is_about_hooks() {
     verb='(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?'
     printf '%s' "$head" | grep -qiE "$verb(plugin|reminder)" && return 0
     printf '%s' "$head" | grep -qiE "$verb(hook|trigger)" || return 1
-    printf '%s' "$head" | grep -qiE 'plugin|reminder|marketplace|claude code|UserPromptSubmit|(Pre|Post)ToolUse|Session(Start|End)|hooks\.json|settings\.json'
+    printf '%s' "$prompt" | tr '\n' ' ' | cut -c1-400 | grep -qiE '(^|[^a-z])(plugins?|claude code|reminder hooks?)([^a-z]|$)|UserPromptSubmit|(Pre|Post)ToolUse|Session(Start|End)|hooks\.json|\.claude/settings'
   }
   is_own_echo() {
     printf '%s' "$head" | grep -qF '/approaches:consult'
