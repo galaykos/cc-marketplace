@@ -328,7 +328,7 @@ So the mandated passes now leave evidence a run cannot author for itself:
 
 | Mandated step | Evidence | Gate |
 |---|---|---|
-| per-card reviewer pass | `rv-seen-*` written by a PostToolUse hook that sees the dispatch's `RV-CARD` marker | records ≥ done cards |
+| per-card reviewer pass | `rv-seen-*` written by a PostToolUse hook that sees the dispatch's `RV-CARD` marker; the same hook saves the returned text whole to `rv/return-<card>@<type>.md` for the fix loop to read (no file for a background launch or a hand-back: the host sends no text) | records ≥ done cards |
 | behavioral gate | `bg-<head>.json` written by `behavioral-gate.sh` itself | must exist for the reported HEAD, and its verdict must be a passing one: `covered` (every suite it ran exited 0; a red one is `failing-suite` since 0.66.0) or `no-executable-surface` |
 | red-team panel (boosted runs that shipped code) | `rt-lens-*` / `rt-critic-*` from the same observer | 3 lenses + 1 critic, or a recorded degradation |
 | whole-range review at run close (runs registered by `register-run.sh`) | `range-<sha>` from the same observer, on `RV-RANGE: <HEAD12>` in the `/code-review:review` call | a record for the closing HEAD, or a recorded skip |

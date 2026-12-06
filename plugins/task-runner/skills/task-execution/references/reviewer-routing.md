@@ -83,6 +83,12 @@ return (delegation-contracts § Compressed returns), injected verbatim:
 > No prose introductions, no summary of the summary. Your final message is data for the
 > orchestrator, not prose for a human."
 
+**Return file** — `hooks/rv-observe.sh` saves a completed reviewer call's returned text, whole, to
+`.cc-artifacts/task-runner/rv/return-<card>@<type>.md` (`return-range-<sha>…` for an `RV-RANGE` call; `rt/return-lens-…` and
+`rt/return-critic-…` for red-team calls; 64 KiB cap, a cut says so). Build the fix list from that file, not from the summary in
+context, which may be cut off. No file for a card means the host sent no text (a background launch or a hand-back): read the
+call's own output, or re-dispatch. Standing: gate for the file (`rv-hooks.test.sh` 2i); agent-graded for reading it.
+
 **Card-criteria inject** — every reviewer dispatch ALSO carries the card's own bar,
 right after `RV-CARD`: paste the card's success criteria (or, when the card has none,
 its `Verify:` line) plus this instruction, verbatim:
