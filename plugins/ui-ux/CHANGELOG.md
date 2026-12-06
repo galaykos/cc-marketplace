@@ -4,6 +4,10 @@ Consumer-facing changes only. Newest first. Started at 0.18.0, the release that
 added this plugin's first PostToolUse hook; earlier versions have no entries
 rather than invented ones.
 
+## 0.35.3 — 2026-12-06
+
+- **shadcn-theming no longer offers `npx serve` as a preview fallback.** It fetched unpinned code at run time and served the page unisolated; the ladder ends at `php -S`. The inlined viewport bar's comment in `theme-shell.html` now says what it shares with taskmaster's toolbar (markup, `data-vd-vw` contract, 375/768 rules) instead of claiming a byte-level copy; the bar's dark colours are its own. Standing: gate for the shared parts (taskmaster's `preview.test.sh`), recorded for the fallback ladder.
+
 ## 0.35.2 — 2026-11-23
 
 - **ui-ux-engineer and a11y-engineer reach the rubric skills without a dispatcher.** When no dispatch injects a skill's Read path, the worker now Reads this plugin's skills at `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and another plugin's from its `installPath` in `claude plugin list --json`, falling back to the plugin cache. Only skills matching the detected stack are read, and one it cannot find or is denied is named in its return as not applied. Before, a direct dispatch with no skill-router evidence ran without its rubric and said nothing. A literal `CLAUDE_PLUGIN_ROOT` inside a skill it Reads is read as that skill's plugin root, so scripts a skill names resolve. Standing: recorded; `pc_agent_skill_reach` checks the body names each skill, not that the agent reads it.

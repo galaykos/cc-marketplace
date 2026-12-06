@@ -12,8 +12,10 @@ cardlint_dir() { # $1 = target file -> ledger dir (not created)
 }
 
 cardlint_file() { # $1 = target file -> that file's record path
-  # Not hashed: the basename is already a legal filename, and a ledger you can grep beats an opaque one.
-  printf '%s/%s.log' "$(cardlint_dir "$1")" "$(basename "$1")"
+  # Beside the card the basename is unique; under a shared CC_CARDLINT_DIR two sets' 01-*.md would collide, so the card's directory is added as a checksum.
+  local tag=""
+  [ -z "${CC_CARDLINT_DIR:-}" ] || tag=".$(printf '%s' "$(CDPATH= cd -- "$(dirname "$1")" 2>/dev/null && pwd)" | cksum | cut -d' ' -f1)"
+  printf '%s/%s%s.log' "$(cardlint_dir "$1")" "$(basename "$1")" "$tag"
 }
 
 cardlint_write() { # $1 = linter name, $2 = target file, $3 = verdict. Always 0.

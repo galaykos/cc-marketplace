@@ -21,7 +21,15 @@ PROG=goal-ledger
 usage() { printf '%s: usage error: %s\n' "$PROG" "$1" >&2; exit 3; }
 violation() { printf '%s: %s\n' "$PROG" "$1" >&2; exit 2; }
 
-slug=""; init=0; base="${GOAL_LEDGER_DIR:-.cc-artifacts/taskmaster}"
+slug=""; init=0
+# The default ledger dir hangs off the project root (the git top level, else CLAUDE_PROJECT_DIR, else the cwd), so a session started in a subdirectory does not nest a second ledger under it.
+if [ -n "${GOAL_LEDGER_DIR:-}" ]; then base=$GOAL_LEDGER_DIR; else
+  up=$(git rev-parse --show-cdup 2>/dev/null || true)
+  if [ -z "$up" ] && [ -n "${CLAUDE_PROJECT_DIR:-}" ] && ! git rev-parse --git-dir >/dev/null 2>&1; then
+    case "$PWD/" in "${CLAUDE_PROJECT_DIR%/}"/*) up="${CLAUDE_PROJECT_DIR%/}/" ;; esac
+  fi
+  base="${up}.cc-artifacts/taskmaster"
+fi
 while [ $# -gt 0 ]; do
   case "$1" in
     --slug) [ $# -ge 2 ] || usage "--slug needs an argument"; slug="$2"; shift 2 ;;
@@ -35,7 +43,7 @@ case "$slug" in *[!a-zA-Z0-9._-]*) usage "slug carries path characters: $slug" ;
 
 ledger="$base/goal-ledger-$slug.md"
 # Plugins before 2026-11-14 kept the ledger in .claude/taskmaster/; read it while the new one is absent, and --init copies it over once.
-old=""; [ -n "${GOAL_LEDGER_DIR:-}" ] || old=".claude/taskmaster/goal-ledger-$slug.md"
+old=""; [ -n "${GOAL_LEDGER_DIR:-}" ] || old="${base%.cc-artifacts/taskmaster}.claude/taskmaster/goal-ledger-$slug.md"
 
 if [ "$init" = 1 ]; then
   mkdir -p "$base" 2>/dev/null || violation "init-failed: cannot create $base"

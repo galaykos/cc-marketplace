@@ -52,12 +52,34 @@ case_ "retro: an edited file that does not exist (StarDef.cs)" 2 "edit-missing: 
   "$(card 13 'dotnet test core/Tests' '<file path="Assets/Scripts/StarDef.cs" line="40" mode="edit">dead reference</file>')"
 case_ "neighbour: URLs, flags, globs and absolute paths in verify are not targets" 0 "" \
   "$(card 14 'curl -fsS http://localhost/api/x.json && npx playwright test e2e/*.spec.ts --reporter=line /tmp/out.log' '<file path="app/Models/Report.php" line="3" mode="edit">x</file>')"
+# N15 (review 2026-12-06): the dunder exemption was PHP-only, and a pytest node id hid its file from the verify check.
+case_ "N15: a JS build-flag __DEV__ is code, not a token" 0 "" \
+  "$(card 30 'vendor/bin/pest tests/Feature/ReportTest.php' '<file path="app/Models/Report.php" line="3" mode="edit">guard with if (__DEV__) and __TEST__</file>')"
+case_ "N15 twin: an unlisted all-caps __B__ is still a token" 2 "placeholder: __B__" \
+  "$(card 31 'vendor/bin/pest tests/Feature/ReportTest.php' '<file path="app/Models/Report.php" line="3" mode="edit">see __B__</file>')"
+printf 'def test_x():\n  pass\n' > "$R/tests/test_real.py"
+case_ "N15: a pytest node id naming a file that does not exist blocks" 2 "verify-target-missing: tests/test_ghost.py" \
+  "$(card 32 'pytest tests/test_ghost.py::test_x' '<file path="app/Models/Report.php" line="3" mode="edit">x</file>')"
+case_ "N15 twin: a pytest node id naming a file that exists passes" 0 "" \
+  "$(card 33 'pytest tests/test_real.py::test_x -q' '<file path="app/Models/Report.php" line="3" mode="edit">x</file>')"
 printf '# Card 15\n\n**Verify:** `vendor/bin/pest tests/Feature/Ghost.php`\n' > "$R/cards/15.md"
 case_ "legacy bold Verify line is read too" 2 "verify-target-missing: tests/Feature/Ghost.php" "$R/cards/15.md"
 out=$("$lint" --card "$R/cards/nope.md" 2>&1); rc=$?
 [ "$rc" = 3 ] && { pass=$((pass+1)); echo "PASS: a missing card is a usage error"; } || { fail=$((fail+1)); echo "FAIL: missing card rc=$rc"; }
-[ -s "$WS/records/01.md.log" ] && grep -q 'card-paths' "$WS/records/01.md.log" \
+. "$here/../card-lint-record.sh"
+[ -s "$(cardlint_file "$R/cards/01.md")" ] && grep -q 'card-paths' "$(cardlint_file "$R/cards/01.md")" \
   && { pass=$((pass+1)); echo "PASS: a run record is written"; } || { fail=$((fail+1)); echo "FAIL: no run record"; }
+
+# N17 (review 2026-12-06): under CC_CARDLINT_DIR two sets' 01-*.md shared one record, so linting one marked the other as linted.
+mkdir -p "$WS/setA" "$WS/setB"
+printf '<card id="01">\n<facts>\n</facts>\n<proof><verify>true</verify></proof>\n</card>\n' > "$WS/setA/01.md"; cp "$WS/setA/01.md" "$WS/setB/01.md"
+"$lint" --card "$WS/setA/01.md" --root "$R" >/dev/null 2>&1
+if cardlint_has card-paths "$WS/setA/01.md" && ! cardlint_has card-paths "$WS/setB/01.md"; then pass=$((pass+1)); echo "PASS: N17: a record under CC_CARDLINT_DIR belongs to its own set's 01.md"
+else fail=$((fail+1)); echo "FAIL: N17: linting setA/01.md marked setB/01.md as linted"; fi
+( unset CC_CARDLINT_DIR; "$lint" --card "$WS/setA/01.md" --root "$R" >/dev/null 2>&1
+  [ "$(cardlint_file "$WS/setA/01.md")" = "$WS/setA/.lint-records/01.md.log" ] && [ -s "$WS/setA/.lint-records/01.md.log" ] ) \
+  && { pass=$((pass+1)); echo "PASS: N17 twin: with no override the record stays beside the card, named by its basename"; } \
+  || { fail=$((fail+1)); echo "FAIL: N17 twin: default record path changed"; }
 
 echo "card-paths-lint: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -361,6 +361,12 @@ one nobody can grep. (The hook's transcript key is a different thing entirely
 and IS hashed; see the header.)
 ```
 
+- 2026-12-06 review (TM N17; taskmaster 0.66.1). Records were keyed by the target's basename, so with `CC_CARDLINT_DIR` set two card sets' `01-*.md` shared one record file and linting one marked the other linted. With the override set the record name now carries a checksum of the card's directory (`<basename>.<cksum>.log`); beside the card (no override) the name is unchanged, which is what `card-lint-observe.sh` reads. Residual: two sets whose directories checksum alike would still share a file (cksum is not a hash), and records written under the old name are not read.
+
+## plugins/taskmaster/scripts/card-paths-lint.sh
+
+- 2026-12-06 review (TM N15; taskmaster 0.66.1). The placeholder check exempted only PHP's magic constants, so a card quoting a JS build flag (`__DEV__`, `__TEST__`) failed as an unreplaced token; and a pytest node id (`tests/test_a.py::test_x`) ended in `::test_x`, so the verify-target path match never saw its file. The exemption list now carries the common C, JS and bundler constants, and the verify extractor checks the part before `::`. Residual: any other all-caps `__NAME__` still reads as a token (put it in backticks); `card-set-lint.sh` carries a copy of the verify-path extractor and still skips node ids.
+
 ## plugins/taskmaster/scripts/card-set-lint.sh
 
 Added 2026-11-07 (Track 1 item PL7 of the gitignored `taskmaster-docs/integration-roadmap-2026-11-07.md`,
@@ -374,6 +380,8 @@ Run on the three card sets under `taskmaster-docs/tasks/` on 2026-11-07: the fir
 `2026-10-06-ship-claude-code-mods` (a follow-up card editing files card 10 had already created). Such a card is
 added after its producer ran, so a path already on disk now skips the create-order check; after that change all
 three sets pass. Interface ordering is still checked for those, because an interface is not a file.
+
+- 2026-12-06 review (TM N11; taskmaster 0.66.1). `<depends-on>` was read line by line, so a list wrapped over several lines read as no dependencies: a cycle went unseen and `interface-unordered` fired against a card that did declare its producer. The element is now read from the file joined into one stream. Residual: `card-shape-lint.sh` still requires the element to open at the start of a line.
 
 ## plugins/taskmaster/scripts/card-shape-lint.sh
 
@@ -430,6 +438,8 @@ A route <walk> on a card whose diff touches no UI file is walked only when its
 milestone's diff touches UI (task-runner references/ui-walk.md).
 ```
 
+- 2026-12-06 review (TM N12; taskmaster 0.66.1). Every tag check anchored at column 0, so an indented `<file>`, `<interface>`, `<reuse>`, `<invariant>`, `<skill>`, `<walk>` or must-not child skipped its check; and a one-line `<proof><criterion>…</criterion>…</proof>` read as no criterion because the range reader never saw the close on the opening line. Tags may now be indented and `block` reads a one-line element. Residual: `<verify>` must still open and close on one line (verify-multiline), and the card-set and paths lints still anchor at column 0.
+
 ## plugins/taskmaster/scripts/goal-ledger-check.sh
 
 ### Header
@@ -470,6 +480,8 @@ and takes the whole precondition check down before it can report anything useful
 writability probe: append + remove one line; a failed append here is the
 exact failure mode the precondition exists to catch.
 ```
+
+- 2026-12-06 review (TM N16, N18; taskmaster 0.66.1). The default ledger dir was `.cc-artifacts/taskmaster` relative to the cwd, so a session started in a subdirectory created a second ledger under it and the check there reported no-ledger for the real one. The dir now hangs off the git top level (else CLAUDE_PROJECT_DIR when the cwd is outside any repo, else the cwd); `GOAL_LEDGER_DIR` still wins. `not-writable` and `init-failed` (the precondition's whole purpose) gained cases in `goal-ledger-check.test.sh`; they passed before the fix, so those cases are coverage, not a regression proof. Residual: the root is found by `git rev-parse --show-cdup`, not the shared cc_state_root block (a byte-pasted block is not copied into this script).
 
 ## plugins/taskmaster/scripts/phase-sentinel.sh
 
@@ -1084,6 +1096,8 @@ since `--exclude-dir` matches a folder name and `.claude` holds more than ledger
 unknown option exits 2. Found by reading in `rationale/taskmaster-consistency-review-2026-11-14.md`
 (A1, A18); the harness gained a fixture for each.
 
+- 2026-12-06 review (TM N7, N8; taskmaster 0.66.1). Stripping the marker line from `routes/web.php` replaced the file with a 0600 `mktemp` file, so its mode, owner and a symlink were lost (a php-fpm user could stop reading the routes); and the removal `find` pruned only `.git`, so `rm -rf` reached `node_modules`, `vendor` and `.cc-artifacts` by name although the header said the last was not searched. Now the strip writes back in place and one `scan` prunes `.git`, `.cc-artifacts`, `taskmaster-docs`, the top-level `vendor` and any `node_modules`, for both removal and verification. Residual: a crash between truncate and write can leave routes/web.php short; a scratch artifact under the top-level `vendor/` is not found.
+
 ## plugins/taskmaster/scripts/preview-feedback.sh
 
 ### Why it exists (2026-11-13, taskmaster 0.58.0)
@@ -1268,6 +1282,8 @@ that made the commit, in that run on its machine; none was measured again when t
   no browser this harness is meant to fail where it printed SKIP and passed; that setting has not been
   exercised on a runner.
 
+- 2026-12-06 review (TM N9; taskmaster 0.66.1). `shot` ran Chrome without the network lockdown `preview-check.sh` gives its browser, though the page's script runs there, over loopback or `file://`. It now passes the same dead proxy, no name resolution and no WebRTC UDP flags. Residual: on the `file://` path page script keeps file-scheme reach.
+
 ## plugins/taskmaster/scripts/preview.sh
 
 ### Why it exists (2026-11-12, taskmaster 0.57.0)
@@ -1356,6 +1372,8 @@ returns it as `"server"` from `GET /_feedback`.
 - **Not tested.** A browser tab left open across a restart. A restart whose new server fails to start: that
   is exit 4 with no record of the old port. A `server` value that is not an integer.
 
+- 2026-12-06 review (TM N20, not reproduced; taskmaster 0.66.1). The claim was an unquoted `$abs` in `ours()`'s case pattern breaking `--stop` and reuse for a docroot holding `[*?`. The `$abs` sits inside the double-quoted part of the pattern, so it matches literally; a docroot named `a[b]*?c` started, was reused and stopped. `preview.test.sh` now pins that.
+
 ## plugins/taskmaster/scripts/skills-stamp-lint.sh
 
 ### Header
@@ -1433,6 +1451,8 @@ project is the card's git toplevel, else CLAUDE_PROJECT_DIR, else the working di
 Not caught: a shadow from ~/.claude/skills, and Boost twins missing from the case below.
 ```
 
+- 2026-12-06 review (TM N14; taskmaster 0.66.1). The framework-source scan read the whole card, so a `.php` file named only under `<must-not>` (a file the card must not touch) demanded a skill stamp. The `<must-not>` block is now left out of the scanned text. Residual: a framework file named in `<verify>` or prose still counts, and a legacy bold-label card has no `<must-not>` to skip.
+
 ## plugins/taskmaster/scripts/spec-ledger-lint.sh
 
 ### Header
@@ -1487,6 +1507,8 @@ Header forms accepted: "Question"-style and grill's canonical "Item"-style
 (`| # | Item | Current understanding | Status | Source |`), case-insensitive.
 ```
 
+- 2026-12-06 review (TM N10, N13; taskmaster 0.66.1). The header filter dropped any row whose first cell began "Item" or "Question", so a row `| Item catalog sync | … | UNKNOWN |` with no number column passed; the heading match was case-sensitive; status words matched anywhere in the row, so an UNKNOWN in a question cell blocked a CLEAR row and a CLEAR in a question cell hid a missing status. Now the header is the row above the `|---|` separator, the heading is matched case-insensitively and the status is read from the cell under the header named Status. Residual: a table with no Status header is read whole-row, as before.
+
 ## plugins/taskmaster/scripts/theme-axis-check.py
 
 ### Module docstring
@@ -1525,6 +1547,8 @@ single axis. "One axis per pass" stays author judgment.
 convert_charrefs defaults to True: entities resolve into handle_data,
 so a frame differing only by &mdash; vs &ndash; still shows up as a diff.
 ```
+
+- 2026-12-06 review (TM C9, H12; taskmaster 0.66.1). The docstring called this a "machine gate" while nothing invokes it; `shell-authoring.md` already said "gate when you run it". The docstring now says run by hand. Not done: wiring it into `preview-check.sh` for theme-axis passes, or deleting it (TM C9's two options) — the owner pick on the preview stack (TM-Q1) decides which.
 
 ## plugins/taskmaster/scripts/verify-teeth-lint.sh
 
@@ -1669,6 +1693,8 @@ round-trip assertion against the migrated database.
    creates a UI component/view, and every segment of the line is static.
 ```
 
+- 2026-12-06 review (TM I2 N1–N5, taskmaster-1; taskmaster 0.66.1). Six lines passed that carry no assertion: `docker compose exec -T app php artisan test` (`has()` folds case, so `-T` read as `-t`), `pytest -k x || exit 0` (always-true knew only `true` and `:`), `bun test` (closed runner list), `go test ./internal/observability/...` (clause word `observ` matched inside a path), `node -e "require('./lib'); process.exit(0)"` (`process.exit` counted as an assertion) and `test -f dist/a.js && tsc --noEmit` (a bare `&&` counted as a guard). Fixes: short selector flags read case-sensitively; `|| exit 0`, `; exit 0`, `|| return 0` and `|| echo …` without a later nonzero exit are always-true; the runner list gained bun, deno, nx, turbo, rake, rails, mix, swift, flutter, dart, make test, tox, nox, behat, phpspec, codecept, playwright test, cypress run; clause words are read outside path-like tokens; only a nonzero `process.exit(<n>)` or `process.exitCode = <n>` asserts; a guard is a real command segment (not another existence, compile or setup segment). Residual: the runner list is still closed (header says so), and `|| echo` followed by a nonzero exit is read as a handled failure. Not done: flipping to "require positive evidence" (TM I2's optional step) — a question for the user.
+
 ## plugins/taskmaster/skills/visual-decisions/SKILL.md § count rule
 
 ### Why 3 by default, up to 5, never more than 6 (2026-11-15, taskmaster 0.62.0)
@@ -1733,6 +1759,8 @@ applied frame by frame. <https://help.figma.com/hc/en-us/articles/15343816063383
   within-subjects test of 3 against 5 frames as what would settle it for this page; this change did not run it.
 - Deferred, as two briefs in gitignored `.cc-artifacts/taskmaster/followups/`: "Follow-up brief: request
   buttons on the mockup page" and "Follow-up brief: binding the picked look, and the `/ui-ux:theme` page".
+
+- 2026-12-06 review (TM C4, N19; taskmaster 0.66.1). The unpinned `npx serve` fallback rung fetched code at run time and served the page unisolated, undoing 0.65.0's isolation; it is deleted here and from ui-ux's shadcn-theming copy, and `preview.test.sh` fails if either returns. The "byte-level" claim between `preview-toolbar.html` and ui-ux's `theme-shell.html` was false (the bar's colours differ by design, a dark scheme); both comments now say what is shared, and `preview.test.sh` pins the bar markup, the 375/768 width rules and the `data-vd-vw` contract.
 
 ## plugins/taskmaster/skills/visual-decisions/assets/frame.js
 

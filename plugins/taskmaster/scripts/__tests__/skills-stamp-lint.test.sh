@@ -49,6 +49,13 @@ run_case "card: framework file + none detected -> block" 2 "framework-card-no-sk
 run_case "card: framework file + laravel skill -> ok"   0 ""                        --card "$tmp_ok"
 run_case "card: missing stamp line -> block"            2 "missing-stamp"           --card "$tmp_nostamp"
 
+# --- N14 (review 2026-12-06): a framework file named only under <must-not> is a file the card must NOT touch ---
+tmp_mn=$(mktemp); tmp_mn_fw=$(mktemp); trap 'rm -f "$tmp_fw" "$tmp_ok" "$tmp_nostamp" "$tmp_mn" "$tmp_mn_fw"' EXIT
+printf '# 05 — env loader\n\n<card id="05">\n<goal>g</goal>\n<facts>\n<file path="src/config/env.ts" line="3" mode="edit">x</file>\n</facts>\n<must>\n<change>c</change>\n<skill name="none"/>\n</must>\n<must-not>\n<file path="app/Models/User.php" reason="card 06 owns the model"/>\n</must-not>\n<proof>\n<criterion>c</criterion>\n<verify>npm test -- env.test.ts</verify>\n</proof>\n<depends-on>none</depends-on>\n<agent>generic</agent>\n</card>\n' > "$tmp_mn"
+sed 's|<file path="src/config/env.ts" line="3" mode="edit">x</file>|<file path="app/Models/User.php" line="3" mode="edit">x</file>|' "$tmp_mn" > "$tmp_mn_fw"
+run_case "N14: a .php file only under <must-not>, stamp none -> ok" 0 "" --card "$tmp_mn"
+run_case "N14 twin: the same .php file under <facts>, stamp none -> block" 2 "framework-card-no-skill" --card "$tmp_mn_fw"
+
 # --- --card extraction, role-tagged shape ---
 tmp_t_none=$(mktemp); tmp_t_ok=$(mktemp); tmp_t_two=$(mktemp); tmp_t_absent=$(mktemp)
 trap 'rm -f "$tmp_fw" "$tmp_ok" "$tmp_nostamp" "$tmp_t_none" "$tmp_t_ok" "$tmp_t_two" "$tmp_t_absent"' EXIT

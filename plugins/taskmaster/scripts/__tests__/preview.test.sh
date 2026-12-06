@@ -243,6 +243,29 @@ out="$(bash "$P" --docroot "$D" --port "$other" 2>&1)"; rc=$?
 kill -CONT "$frozen" 2>/dev/null; frozen=""
 bash "$P" --docroot "$D" --stop >/dev/null
 
+# ---- a docroot holding glob characters (review 2026-12-06 N20 claimed an unquoted `$abs` in ours()'s case pattern broke reuse and --stop; not reproduced:
+#      the `$abs` sits inside the double-quoted part of the pattern, so it matches literally. A guard, green before and after.) ----
+G="$T/a[b]*?c"; mkdir -p "$G"; gport="$(free_port)"
+bash "$P" --docroot "$G" --port "$gport" >/dev/null 2>&1; gpid="$(cat "$G/.preview.pid" 2>/dev/null)"
+out="$(bash "$P" --docroot "$G" --port "$gport" 2>&1)"
+case "$out" in *"already running"*) [ "$(cat "$G/.preview.pid" 2>/dev/null)" = "$gpid" ] && ok || bad "glob docroot: reuse" "pid changed" ;; *) bad "glob docroot: reuse" "$out" ;; esac
+out="$(bash "$P" --docroot "$G" --stop 2>&1)"
+case "$out" in *"preview: stopped"*) ok ;; *) bad "glob docroot: --stop" "$out" ;; esac
+kill -0 "$gpid" 2>/dev/null && bad "glob docroot: server gone after --stop" "pid $gpid still alive" || ok
+
+# ---- the fallback ladder names no unpinned `npx serve` rung (N20/C4, review 2026-12-06): it fetches code at run time and serves the page unisolated ----
+repo="$(cd "$here/../../../.." && pwd)"
+if grep -rq 'npx serve -l' "$repo/plugins/taskmaster/skills/visual-decisions/SKILL.md" "$repo/plugins/ui-ux/skills/shadcn-theming/SKILL.md" 2>/dev/null; then bad "npx serve rung" "a preview fallback still runs npx serve"; else ok; fi
+
+# ---- the toolbar and ui-ux's inlined copy share their markup, contract and width rules (N19: they had drifted, the "byte-level" claim was false; the colours differ by design) ----
+TB="$repo/plugins/taskmaster/skills/visual-decisions/assets/preview-toolbar.html"; TS="$repo/plugins/ui-ux/skills/shadcn-theming/assets/theme-shell.html"
+nav_of() { awk '/<nav id="vd-vp-bar"/,/<\/nav>/' "$1"; }
+[ -n "$(nav_of "$TB")" ] && [ "$(nav_of "$TB")" = "$(nav_of "$TS")" ] && ok || bad "toolbar twin: bar markup" "the <nav id=vd-vp-bar> block differs between preview-toolbar.html and theme-shell.html"
+for tok in 'width: 375px' 'width: 768px' 'data-vd-vw="phone"' 'data-vd-vw="tablet"'; do
+  { grep -qF -- "$tok" "$TB" && grep -qF -- "$tok" "$TS"; } && ok || bad "toolbar twin: width rule" "'$tok' missing from one of the two"
+done
+{ grep -q 'vdVw' "$TB" && grep -q 'vdVw' "$TS"; } && ok || bad "toolbar twin: script contract" "dataset.vdVw not written by both"
+
 # ---- bad arguments -------------------------------------------------------------
 bash "$P" --port abc >/dev/null 2>&1; rc=$?
 [ "$rc" = 2 ] && ok || bad "bad --port" "want 2, got $rc"

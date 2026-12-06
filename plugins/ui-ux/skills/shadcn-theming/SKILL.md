@@ -145,8 +145,7 @@ as variable names:
    (`lsof -ti :${PREVIEW_PORT:-8123}`), else
    start `python3 -m http.server "${PREVIEW_PORT:-8123}" --bind 127.0.0.1 -d .cc-artifacts/taskmaster/mockups`
    in background Bash with `timeout: 7200000` (no python3 →
-   `php -S 127.0.0.1:${PREVIEW_PORT:-8123} -t .cc-artifacts/taskmaster/mockups` →
-   `npx serve -l tcp://127.0.0.1:${PREVIEW_PORT:-8123} .cc-artifacts/taskmaster/mockups`) —
+   `php -S 127.0.0.1:${PREVIEW_PORT:-8123} -t .cc-artifacts/taskmaster/mockups`) —
    the stable URL is `http://localhost:${PREVIEW_PORT:-8123}/theme.html`.
 5. Iterate by rewriting the token blocks in place, re-checking the port before each round:
    from CLI 2.1.285 a background call stops at its `timeout` (30 minutes by default; from

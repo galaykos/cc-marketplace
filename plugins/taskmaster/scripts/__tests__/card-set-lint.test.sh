@@ -155,6 +155,27 @@ printf '# Spec\n## Shared state & invariants\n| ID | E | S | Writer(s) | Rule | 
 printf 'Spec: specs/s.md\n' > "$D/cards/00-INDEX.md"
 expect "a table with no Invariant column names the header, not the cards" "$D/cards" 2 invariant-header
 
+# N11: a <depends-on> split over lines read as no dependencies — a cycle was missed and an ordering FAIL was false.
+mlcard() { # <dir> <NN> <depends-on lines...> — depends-on opens and closes on separate lines
+  local d=$1 id=$2; shift 2; mkdir -p "$d"
+  { printf '# %s — title\n\n<card id="%s">\n<goal>g</goal>\n<facts>\n</facts>\n<must>\n' "$id" "$id"
+    [ "$id" = 01 ] && printf '<interface consumer="02">a()</interface>\n'
+    printf '</must>\n<proof>\n<criterion>c</criterion>\n<verify>npm test</verify>\n</proof>\n<depends-on>\n'
+    printf '%s\n' "$@"; printf '</depends-on>\n<agent>generic</agent>\n</card>\n'; } > "$d/$id-card.md"
+}
+D="$T/ml-ok"
+mlcard "$D" 01 none
+mlcard "$D" 02 01
+expect "N11: a multi-line <depends-on> orders the consumer after its producer" "$D" 0 ""
+D="$T/ml-cycle"
+mlcard "$D" 01 02
+mlcard "$D" 02 01
+expect "N11: a multi-line <depends-on> cycle is found" "$D" 2 depends-cycle
+D="$T/ml-missing"
+mlcard "$D" 01 none
+mlcard "$D" 02 01 09
+expect "N11: a multi-line <depends-on> naming a missing card fails" "$D" 2 depends-missing
+
 D="$T/empty"; mkdir -p "$D"
 expect "a dir with no cards is a usage error" "$D" 3 ""
 expect "no --dir is a usage error" "$T/nope" 3 ""

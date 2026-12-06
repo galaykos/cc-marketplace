@@ -252,6 +252,10 @@ case "$(tail -n 1 "$T/fake.log")" in file://*/current.html\?*) ok ;; *) bad "sho
 if [ "$(id -u)" = 0 ]; then grep -qx -- --no-sandbox "$T/fake.log" && ok || bad "shot as root" "--no-sandbox missing; Chrome will not start as root without it"
 else grep -qx -- --no-sandbox "$T/fake.log" && bad "shot sandbox" "--no-sandbox passed without root or PREVIEW_BROWSER_NO_SANDBOX=1" || ok; fi
 grep -q -- '^--user-data-dir=' "$T/fake.log" && ok || bad "shot profile" "no temp --user-data-dir"
+# N9 (review 2026-12-06): shot runs the page's script, so it gets the network lockdown preview-check.sh gives its browser.
+grep -qx -- '--proxy-server=http://127.0.0.1:9' "$T/fake.log" && ok || bad "shot lockdown: proxy" "no dead --proxy-server: page script reaches the network"
+grep -Fqx -- '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1' "$T/fake.log" && ok || bad "shot lockdown: names" "no --host-resolver-rules: page script resolves names"
+grep -qx -- '--webrtc-ip-handling-policy=disable_non_proxied_udp' "$T/fake.log" && ok || bad "shot lockdown: webrtc" "no WebRTC UDP policy"
 if command -v timeout >/dev/null 2>&1; then
   [ "$(tr -d ' ' < "$T/fake.log.parent")" = timeout ] && ok || bad "shot time limit" "the browser's parent is $(cat "$T/fake.log.parent"), not timeout"
 fi
