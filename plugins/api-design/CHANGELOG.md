@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.11.4; earlier versions have no entries rather than invented ones.
 
+## 0.12.4 — 2026-12-06
+
+- **The reminder speaks on "fix the React hook", "update the useAuth hook" and "write a trigger that audits salary changes".** The api-design reminder skipped any prompt where `hook` or `trigger` followed fix, update, write and the like, taking it for a prompt about Claude Code's own machinery, so code work about a React hook or a DB trigger got no reminder. `hook` and `trigger` now silence it only beside a Claude Code word (plugin, reminder, marketplace, claude code, UserPromptSubmit, PreToolUse, PostToolUse, SessionStart, SessionEnd, hooks.json, settings.json). `plugin` and `reminder` silence it as before. A prompt such as "install the hook" with no such word now gets the reminder. Standing: gate (`scripts/smoke/hook-guard-tests.sh`).
+
 ## 0.12.3 — 2026-11-23
 
 - **The scaffold and review fix dispatches carry their inputs.** The worker gets the absolute paths of the files to create, the spec or approved `api.html`, and `${CLAUDE_PLUGIN_ROOT}/skills/api-design/SKILL.md`; before it got "the mapping" and no rubric. Standing: recorded.

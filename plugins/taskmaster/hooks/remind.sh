@@ -189,8 +189,12 @@ cc_prompt_question() {
     printf '%s' "$head" | grep -qiE 'hook (success|feedback|output)|task-notification|SYSTEM NOTIFICATION|UserPromptSubmit'
   }
   # The noun must start a word or directly follow the verb, else `fix the webhook handler` counts as a hook change.
+  # hook and trigger count only beside a Claude Code word: a React hook or a DB trigger is work, and the reminder must speak.
   is_about_hooks() {
-    printf '%s' "$head" | grep -qiE '(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?(plugin|hook|reminder|trigger)'
+    verb='(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?'
+    printf '%s' "$head" | grep -qiE "$verb(plugin|reminder)" && return 0
+    printf '%s' "$head" | grep -qiE "$verb(hook|trigger)" || return 1
+    printf '%s' "$head" | grep -qiE 'plugin|reminder|marketplace|claude code|UserPromptSubmit|(Pre|Post)ToolUse|Session(Start|End)|hooks\.json|settings\.json'
   }
   is_own_echo() {
     printf '%s' "$head" | grep -qF '/taskmaster:task'
@@ -204,6 +208,16 @@ cc_prompt_question() {
         || return 0
     fi
     return 1
+  }
+  # yes | no | unknown for a plugin beside this one on disk, not its enablement; an unrecognised layout is unknown, so the text stays as shipped.
+  cc_sibling_state() {
+    root="${CLAUDE_PLUGIN_ROOT:-}"
+    own=$(jq -r '.name // empty' "$root/.claude-plugin/plugin.json" 2>/dev/null)
+    [ -n "$own" ] || { echo unknown; return 0; }
+    if [ "$(basename "$root")" = "$own" ]; then base=$(dirname "$root")
+    elif [ "$(basename "$(dirname "$root")")" = "$own" ]; then base=$(dirname "$(dirname "$root")")
+    else echo unknown; return 0; fi
+    if [ -d "$base/$1" ]; then echo yes; else echo no; fi
   }
   # Flat, never nested under a per-key dir: the sweep's rmdir at -maxdepth 1 cannot clear a nested one.
   claim_rank() {
@@ -246,7 +260,10 @@ cc_prompt_question() {
     claim_rank
     best=$(best_rank)
     if [ -z "$best" ] || [ "$best" = '25' ]; then
-      printf '%s (%s).\n' 'taskmaster: before the first edit, ask your open questions in one batch, or say in one line why this task is trivial enough to skip them; do a small change inline with /code-architecture:work, a larger one in the full pipeline' '/taskmaster:task'
+      msg='taskmaster: before the first edit, ask your open questions in one batch, or say in one line why this task is trivial enough to skip them; do a small change inline with /code-architecture:work, a larger one in the full pipeline'
+      [ "$(cc_sibling_state 'code-architecture')" = no ] && msg='taskmaster: before the first edit, ask your open questions in one batch, or say in one line why this task is trivial enough to skip them; do a small change inline, a larger one in the full pipeline'
+      printf '%s (%s).\n' "$msg" '/taskmaster:task'
+      [ "$(cc_sibling_state 'overseer')" = yes ] && printf '%s\n' 'A whole product across sessions: /overseer:start.'
       # An auth change is never trivial: the skip is withheld on the prompt-shape block's auth words (needs promptShape).
       cc_prompt_auth_ask "$head" && printf '%s\n' 'The prompt names an auth surface: the trivial skip does not apply.'
     fi

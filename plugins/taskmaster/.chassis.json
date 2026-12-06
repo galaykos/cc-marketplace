@@ -7,6 +7,10 @@
     "artifact": "taskmaster:remind",
     "arcRank": 25,
     "armsClarifyGate": true,
+    "routeNeeds": "code-architecture",
+    "messageSolo": "taskmaster: before the first edit, ask your open questions in one batch, or say in one line why this task is trivial enough to skip them; do a small change inline, a larger one in the full pipeline",
+    "routeAlso": "overseer",
+    "routeAlsoText": "A whole product across sessions: /overseer:start.",
     "promptShape": true,
     "shipVerbs": "\\b(build|create|add|implement|develop|rewrite|refactor|fix|update|change|write)\\b",
     "lane": {

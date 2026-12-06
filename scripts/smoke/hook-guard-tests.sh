@@ -110,6 +110,13 @@ if [ -f "$TMR" ]; then
   # meta-prompt about the plugin machinery) is already covered by the META fixture above.
   assert_speaks "taskmaster [webhook is not the reminder machinery]" "$TMR" \
     '{"prompt":"fix the webhook handler for billing retries"}'
+  # F39 (2026-12-06 review): hook and trigger silenced the reminder on ordinary work. Each prompt below is code work and speaks;
+  # the two silent neighbours keep the Claude Code sense (a plugin hook, hooks.json) quiet.
+  assert_speaks "taskmaster [React hook is work]"        "$TMR" '{"prompt":"fix the React hook that refetches twice"}'
+  assert_speaks "taskmaster [useAuth hook is work]"      "$TMR" '{"prompt":"update the useAuth hook"}'
+  assert_speaks "taskmaster [DB trigger is work]"        "$TMR" '{"prompt":"write a trigger that audits salary changes"}'
+  assert_silent "taskmaster [hook in hooks.json]"        "$TMR" '{"prompt":"fix the hook entry in hooks.json"}'
+  assert_silent "taskmaster [plugin hook]"               "$TMR" '{"prompt":"update the hook of the billing plugin"}'
   # V-20 (2026-10-13 retro), taskmaster's promptShape flag: a making verb that only governs a ship noun, a verb supplied by
   # a paste, and a subagent hand-back are not work requests. Fixtures are synthetic, shaped like the measured prompts; the
   # three speaking neighbours pin the narrowing: work beside a ship step, a ship noun as a feature object, an ask beside a paste.
@@ -259,6 +266,33 @@ if pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [names both
       pass "plugins/taskmaster/hooks/remind.sh [names both routes]" ;;
     *) fail "plugins/taskmaster/hooks/remind.sh [names both routes]" "got: $pin_out" ;;
   esac
+fi
+
+# F40 (2026-12-06 review): the reminder names /code-architecture:work only beside it on disk, and /overseer:start only when overseer
+# is there. Three layouts: flat (the repo), versioned (the host cache), unrecognised (text as shipped, nothing extra).
+if pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [routes follow what is installed]"; then
+  route_out() { # layout-root  siblings...: copies taskmaster into the root, runs the hook from there
+    local base="$1" place="$2"; shift 2
+    local t="$WORK/route.$RANDOM" s; mkdir -p "$t" "$base/$place"
+    cp -R "$ROOT/plugins/taskmaster/hooks" "$ROOT/plugins/taskmaster/.claude-plugin" "$base/$place/"
+    for s in "$@"; do mkdir -p "$base/$s"; done
+    jq -nc --arg p "refactor the service" --arg s "route-$RANDOM" --arg c "$PIN_CWD" '{prompt:$p,session_id:$s,cwd:$c}' \
+      | CC_REMIND=on CLAUDE_PLUGIN_ROOT="$base/$place" TMPDIR="$t" "$BASH_BIN" "$base/$place/hooks/remind.sh" 2>/dev/null
+  }
+  route_case() { # desc  want-code-architecture(yes|no)  want-overseer(yes|no)  output
+    local desc="plugins/taskmaster/hooks/remind.sh [$1]" ca=no ov=no
+    case "$4" in *'/code-architecture:work'*) ca=yes ;; esac
+    case "$4" in *'/overseer:start'*) ov=yes ;; esac
+    if [ -z "$4" ]; then fail "$desc" "wanted a reminder, got silence"
+    elif [ "$ca/$ov" = "$2/$3" ]; then pass "$desc"; else fail "$desc" "code-architecture=$ca overseer=$ov, got: $4"; fi
+  }
+  route_case "flat, neither sibling"         no  no  "$(route_out "$WORK/flat1" taskmaster)"
+  route_case "flat, code-architecture only"  yes no  "$(route_out "$WORK/flat2" taskmaster code-architecture)"
+  route_case "flat, both siblings"           yes yes "$(route_out "$WORK/flat3" taskmaster code-architecture overseer)"
+  route_case "flat, overseer only"           no  yes "$(route_out "$WORK/flat4" taskmaster overseer)"
+  route_case "versioned cache, neither"      no  no  "$(route_out "$WORK/cache1" taskmaster/0.66.1)"
+  route_case "versioned cache, both"         yes yes "$(route_out "$WORK/cache2" taskmaster/0.66.1 code-architecture overseer)"
+  route_case "unrecognised layout, as shipped" yes no "$(route_out "$WORK/odd" some/where)"
 fi
 
 for spec in "taskmaster|remind.sh|refactor the service" "approaches|consult-remind.sh|rm -rf node_modules"; do

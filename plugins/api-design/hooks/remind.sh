@@ -189,8 +189,12 @@ cc_prompt_question() {
     printf '%s' "$head" | grep -qiE 'hook (success|feedback|output)|task-notification|SYSTEM NOTIFICATION|UserPromptSubmit'
   }
   # The noun must start a word or directly follow the verb, else `fix the webhook handler` counts as a hook change.
+  # hook and trigger count only beside a Claude Code word: a React hook or a DB trigger is work, and the reminder must speak.
   is_about_hooks() {
-    printf '%s' "$head" | grep -qiE '(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?(plugin|hook|reminder|trigger)'
+    verb='(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?'
+    printf '%s' "$head" | grep -qiE "$verb(plugin|reminder)" && return 0
+    printf '%s' "$head" | grep -qiE "$verb(hook|trigger)" || return 1
+    printf '%s' "$head" | grep -qiE 'plugin|reminder|marketplace|claude code|UserPromptSubmit|(Pre|Post)ToolUse|Session(Start|End)|hooks\.json|settings\.json'
   }
   is_own_echo() {
     printf '%s' "$head" | grep -qF '/api-design:check'
@@ -244,7 +248,8 @@ cc_prompt_question() {
     claim_rank
     best=$(best_rank)
     if [ -z "$best" ] || [ "$best" = '40' ]; then
-      printf '%s (%s).\n' 'api-design: read the current official docs before writing code against this API or SDK; if you cannot reach them, ask the user for a URL or file' '/api-design:check'
+      msg='api-design: read the current official docs before writing code against this API or SDK; if you cannot reach them, ask the user for a URL or file'
+      printf '%s (%s).\n' "$msg" '/api-design:check'
     fi
     sweep_stale_markers
   fi

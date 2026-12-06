@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.9.2; earlier versions have no entries rather than invented ones.
 
+## 0.14.1 — 2026-12-06
+
+- **The reminder speaks on "fix the React hook", "update the useAuth hook" and "write a trigger that audits salary changes".** The debugging reminder skipped any prompt where `hook` or `trigger` followed fix, update, write and the like, taking it for a prompt about Claude Code's own machinery, so code work about a React hook or a DB trigger got no reminder. `hook` and `trigger` now silence it only beside a Claude Code word (plugin, reminder, marketplace, claude code, UserPromptSubmit, PreToolUse, PostToolUse, SessionStart, SessionEnd, hooks.json, settings.json). `plugin` and `reminder` silence it as before. A prompt such as "install the hook" with no such word now gets the reminder. Standing: gate (`scripts/smoke/hook-guard-tests.sh`).
+
 ## 0.14.0 — 2026-12-02
 
 - **The probe guard notes instead of asking.** A `git commit` that adds a `[DEBUG-` line now shows you and the model a note naming the files and lines, and the commit goes ahead. A local commit is undone by an amend before anything is pushed, so it no longer stops a run for a prompt (an ask is a deny under `-p`). What is noted is unchanged. Standing: gate — `probe-guard.test.sh` asserts a note and no decision; 29 pass.
