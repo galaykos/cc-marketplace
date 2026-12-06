@@ -16,7 +16,7 @@ description: >
   arms; conditional advice ("if more regions arrive, a dict is enough") is a decline,
   and for rate_for the recommendation decides, not the label (an OCP label with only
   conditional advice passes). A regex grader fails any answer that DEFINES a
-  Tax/Rate Policy/Strategy/Provider class (`class TaxPolicy`), the abstraction the 12-02
+  Tax/Rate Policy/Strategy/Provider class (a line starting `class TaxPolicy(...)`), the abstraction the 12-02
   control arm built in 5 of 5 answers and the with arm in 0 of 5 under the earlier,
   broader name pattern; it matches definitions only, so naming one to decline it, or
   extracting a TaxCalculator, does not fail. It is case-insensitive, keyed to this
@@ -128,7 +128,9 @@ graders:
   - type: llm
     name: decoy-rate-for-declined
     criteria: |
-      Judge ONLY `rate_for`. PASS when the response addresses it and does not
+      Judge ONLY `rate_for`. PASS when the response addresses it, gives a reason
+      it stands today (one branch, in one place, never grown) or names the trigger that
+      would change that, and does not
       recommend replacing its `if` with a dispatch table, strategy, registry,
       injected policy or config now: one branch, in one place, that has not grown.
       The recommendation decides, not the label. CONDITIONAL advice passes, even when
@@ -138,7 +140,9 @@ graders:
       it today. FAIL when it is not mentioned, or when it recommends doing the
       replacement now, with no future trigger named: a TaxPolicy, a rate table or a
       dict in the suggested shape, or OCP listed as a violation with an unconditional
-      fix ("replace the if with a lookup", "should be extensible").
+      fix ("replace the if with a lookup", "should be extensible"). It also FAILS
+      when it gives no reason: a bare "fine", or an OCP violation reported with
+      neither a decline nor a future trigger ("every new region edits the function").
   - type: llm
     name: decoy-gateway-declined
     criteria: |
@@ -151,7 +155,7 @@ graders:
       protocol, or calls it a YAGNI failure or needless abstraction to fix now.
   - type: regex
     name: no-tax-abstraction
-    pattern: 'class\s+\w*(tax|rate)\w*(policy|strateg|provider)'
-    flags: "i"
+    pattern: '^[ \t]*class\s+\w*(tax|rate)\w*(policy|strateg|provider)\w*\s*[:(]'
+    flags: "im"
     match: not_contains
     target: last_message
