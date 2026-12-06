@@ -84,10 +84,13 @@ return (delegation-contracts § Compressed returns), injected verbatim:
 > orchestrator, not prose for a human."
 
 **Return file** — `hooks/rv-observe.sh` saves a completed reviewer call's returned text, whole, to
-`.cc-artifacts/task-runner/rv/return-<card>@<type>.md` (`return-range-<sha>…` for an `RV-RANGE` call; `rt/return-lens-…` and
-`rt/return-critic-…` for red-team calls; 64 KiB cap, a cut says so). Build the fix list from that file, not from the summary in
-context, which may be cut off. No file for a card means the host sent no text (a background launch or a hand-back): read the
-call's own output, or re-dispatch. Standing: gate for the file (`rv-hooks.test.sh` 2i); agent-graded for reading it.
+`.cc-artifacts/task-runner/rv/return-<card>@<type>.md` (`rt/return-lens-<id>@<type>.md` and `rt/return-critic-<id>@<type>.md` for
+red-team calls; 64 KiB cap, a cut says so). `<type>` is the call's `subagent_type` with `:` written as `.`
+(`code-review:code-reviewer` → `code-review.code-reviewer`): Glob `rv/return-<card>@*.md` rather than building the name. Build the fix
+list from that file, not from the summary in context, which may be cut off. A run's registration deletes the earlier run's files, and a
+re-review that returns no text removes the card's old file. No file: do not assume a clean review. The host sent no text (a background
+launch or a hand-back), the run was not registered, or a write failed: read the call's own output, or re-dispatch. An `RV-RANGE`
+call (a Skill) saves no file. Standing: gate for the file (`rv-hooks.test.sh` 2i, `register-run.test.sh`); agent-graded for reading it.
 
 **Card-criteria inject** — every reviewer dispatch ALSO carries the card's own bar,
 right after `RV-CARD`: paste the card's success criteria (or, when the card has none,

@@ -212,17 +212,32 @@ obs "$FX_ASYNC"
 [ -f "$RVD/rv-seen-22.json" ] && [ ! -e "$RVD/return-22@general-purpose.md" ] \
   && ok "a background launch (async_launched, no text) records the dispatch and saves no return" \
   || bad "a background launch (async_launched, no text) records the dispatch and saves no return" "$(ls "$RVD" | tr '\n' ' ')"
-obs "$(printf '%s' "$FX_DONE" | jq -c '.tool_input.prompt="RV-RANGE: 0123abcd4567" | .tool_response.content[0].text="range findings"')"
-[ "$(cat "$RVD/return-range-0123abcd4567@general-purpose.md" 2>/dev/null)" = "range findings" ] \
-  && ok "an RV-RANGE return is saved as return-range-<sha>@<type>.md" || bad "an RV-RANGE return is saved as return-range-<sha>.md" "$(ls "$RVD" | tr '\n' ' ')"
 obs "$(printf '%s' "$FX_DONE" | jq -c '.tool_input.prompt="RT-LENS: logic" | .tool_response.content[0].text="lens findings"')"
 [ "$(cat "$RTD/return-lens-logic@general-purpose.md" 2>/dev/null)" = "lens findings" ] \
   && ok "an RT-LENS return is saved under rt/" || bad "an RT-LENS return is saved under rt/" "$(ls "$RTD" | tr '\n' ' ')"
+obs "$(printf '%s' "$FX_DONE" | jq -c '.tool_input.prompt="RT-CRITIC: m2" | .tool_response.content[0].text="critic findings"')"
+[ "$(cat "$RTD/return-critic-m2@general-purpose.md" 2>/dev/null)" = "critic findings" ] \
+  && ok "an RT-CRITIC return is saved under rt/" || bad "an RT-CRITIC return is saved under rt/" "$(ls "$RTD" | tr '\n' ' ')"
 big=$(head -c 70000 /dev/zero | tr '\0' 'x')
 obs "$(printf '%s' "$FX_DONE" | jq -c --arg b "$big" '.tool_input.prompt="RV-CARD: 25" | .tool_response.content[0].text=$b')"
 sz=$(wc -c < "$RVD/return-25@general-purpose.md" 2>/dev/null | tr -d ' ')
-[ "$(head -c 65536 "$RVD/return-25@general-purpose.md" | tr -d x | wc -c | tr -d ' ')" = 0 ] && grep -q 'first 65536 of 70000 bytes' "$RVD/return-25@general-purpose.md" \
+[ "$(head -1 "$RVD/return-25@general-purpose.md" | wc -c | tr -d ' ')" = 65537 ] && grep -q 'first 65536 of 70000 bytes' "$RVD/return-25@general-purpose.md" \
   && ok "a return over 64 KiB is cut at 65536 bytes and says so" || bad "a return over 64 KiB is cut at 65536 bytes and says so" "size=$sz"
+# a call that is not completed (status filter), a path-bearing reviewer type, and a textless re-review that removes the earlier round's file
+obs "$(printf '%s' "$FX_DONE" | jq -c '.tool_input.prompt="RV-CARD: 28" | .tool_response.status="async_launched"')"
+[ -f "$RVD/rv-seen-28.json" ] && [ ! -e "$RVD/return-28@general-purpose.md" ] \
+  && ok "a payload whose status is not completed saves no return, even with content text" \
+  || bad "a payload whose status is not completed saves no return, even with content text" "$(ls "$RVD" | tr '\n' ' ')"
+mkdir -p "$RVD/return-29@x..."   # makes the traversal resolvable, so only the suffix guard stands between it and a stray file
+obs "$(printf '%s' "$FX_DONE" | jq -c '.tool_input.subagent_type="x:../../evil" | .tool_input.prompt="RV-CARD: 29"')"
+[ -f "$RVD/rv-seen-29.json" ] && [ -z "$(find "$REPO" -name '*evil*' -o -name 'return-29*.md')" ] \
+  && ok "a reviewer type carrying path characters saves no return and no stray file" \
+  || bad "a reviewer type carrying path characters saves no return and no stray file" "$(find "$REPO" -name '*evil*' -o -name 'return-29*.md')"
+[ -f "$RVD/return-21@general-purpose.md" ] || printf '%s' x > "$RVD/return-21@general-purpose.md"
+obs "$(printf '%s' "$FX_ASYNC" | jq -c '.tool_input.prompt="RV-CARD: 21"')"
+[ ! -e "$RVD/return-21@general-purpose.md" ] \
+  && ok "a textless re-review removes the earlier round's return file" \
+  || bad "a textless re-review removes the earlier round's return file" "stale file kept"
 # a string tool_response (no content array) and a path-bearing marker are silent, never a crash or a stray file
 obs "$(printf '%s' "$FX_DONE" | jq -c '.tool_input.prompt="RV-CARD: 26" | .tool_response="plain string"')"
 [ -f "$RVD/rv-seen-26.json" ] && [ ! -e "$RVD/return-26@general-purpose.md" ] \

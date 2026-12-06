@@ -1,6 +1,6 @@
 #!/bin/bash
-# PostToolUse on Agent/Task/Skill in a registered run: records that a dispatch carrying RV-CARD, RV-RANGE, RT-LENS or RT-CRITIC was made (rv/, rt/ records the gate counts) and saves the returned text whole to return-<id>@<type>.md (64 KiB cap); silent.
-# Misses: whether the subagent read anything or was the right one; a marker outside tool_input; a return with no content[].text (a background launch; hand-back and Skill calls were never probed). Fails open.
+# PostToolUse on Agent/Task/Skill in a registered run: records that a dispatch carrying RV-CARD, RV-RANGE, RT-LENS or RT-CRITIC was made (rv/, rt/ records the gate counts) and saves a completed call's returned text whole to return-<id>@<type>.md (64 KiB cap); silent.
+# Misses: whether the subagent read anything or was the right one; a marker outside tool_input; a return with no completed content[].text (background launch; hand-back and Skill returns never probed: no RV-RANGE file). Fails open.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/hooks/rv-observe.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -62,14 +62,14 @@ tr_state_dir() {
 
   # The returned text, whole: the orchestrator's context may hold a cut-off copy. Host 2.1.337, probed 2026-12-06: a completed Agent call
   # carries tool_response.content[].text; a background launch (status async_launched) carries none, so nothing is written for it.
-  text=$(printf '%s' "$input" | jq -r '[.tool_response | objects | .content | arrays | .[] | select(.type == "text") | .text] | join("\n")' 2>/dev/null)
-  keep() { # keep <subdir> <name> [<suffix>]: return-<name><suffix>.md, replaced whole, cut at 64 KiB with a marker
-    [ -n "$text" ] || return 0
+  text=$(printf '%s' "$input" | jq -r '[.tool_response | objects | select((.status // "completed") == "completed") | .content | arrays | .[] | select(.type == "text") | .text] | join("\n")' 2>/dev/null)
+  keep() { # keep <subdir> <name> [<suffix>]: return-<name><suffix>.md, replaced whole, cut at 64 KiB with a marker; a call with no text removes the earlier round's file
     case "$2" in '' | *[!a-zA-Z0-9._-]*) return 0 ;; esac
     case "${3:-}" in *[!a-zA-Z0-9._@-]*) return 0 ;; esac
     local d="$tr/$1" f n
-    mkdir -p "$d" 2>/dev/null && [ -w "$d" ] || return 0
     f="$d/return-$2${3:-}.md"
+    [ -n "$text" ] || { rm -f "$f" 2>/dev/null; return 0; }
+    mkdir -p "$d" 2>/dev/null && [ -w "$d" ] || return 0
     n=$(printf '%s' "$text" | wc -c | tr -d ' ')
     { printf '%s' "$text" | head -c 65536; printf '\n'; [ "$n" -le 65536 ] || printf '[cut by rv-observe: first 65536 of %s bytes]\n' "$n"; } > "$f.tmp.$$" 2>/dev/null && mv -f "$f.tmp.$$" "$f" 2>/dev/null
     rm -f "$f.tmp.$$" 2>/dev/null
@@ -85,7 +85,7 @@ tr_state_dir() {
     [ -z "$t" ] || record rv rv-agent "$v" "@$t"
     keep rv "$v" "${t:+@$t}"
   done
-  for v in $(ids RV-RANGE '[0-9a-f]{7,40}'); do record rv range "$v"; keep rv "range-$v" "${t:+@$t}"; done
+  for v in $(ids RV-RANGE '[0-9a-f]{7,40}'); do record rv range "$v"; done
   for v in $(ids RT-LENS '[a-zA-Z0-9._-]{1,64}'); do record rt rt-lens "$v"; keep rt "lens-$v" "${t:+@$t}"; done
   for v in $(ids RT-CRITIC '[a-zA-Z0-9._-]{1,64}'); do record rt rt-critic "$v"; keep rt "critic-$v" "${t:+@$t}"; done
 } 2>/dev/null

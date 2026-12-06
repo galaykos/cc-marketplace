@@ -100,7 +100,7 @@ malformed-marker fallback, the run-start announcement, and what Goal never suppr
 no negative control or reviewer pass. Close adds one code-redteam round (`RT-LENS: teeth-<head12>`)
 and runs the suite once, by receipt. Overseer's `references/range-verify.md`.
 
-Critical/high findings send the task back into the fix loop (read the reviewer's `rv/return-<card>@<type>.md`, not the summary in context); each such round counts toward the SAME three-cycle ceiling as verify failures (under `--crew`, the crew loop
+Critical/high findings send the task back into the fix loop (read the reviewer's saved return, Glob `rv/return-<card>@*.md`, not the summary in context); each such round counts toward the SAME three-cycle ceiling as verify failures (under `--crew`, the crew loop
 uses its own fresh budget) — so the reviewer pass cannot loop unboundedly. Medium/low findings go to the follow-up backlog, except `[duplication]`/`[convention]` mediums, fixed in the card (`references/reviewer-routing.md` § Card-contract inject); after a reviewer-driven fix,
 re-run the verify command before re-review. Accessibility findings and `/ui-ux:audit` deferrals are the exception: they
 close in the run, fixed or recorded (`references/reviewer-routing.md` § UI diffs).

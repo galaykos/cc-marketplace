@@ -418,8 +418,8 @@ The harness fixtures are those two payloads with session id, transcript path, id
 Cap and layout. The text is cut at 65536 bytes (the reviewer contract asks for one line per finding, so a real return is a few KB;
 64 KiB is about 16k tokens, well over any honest return, and bounds a runaway reviewer). A cut ends with a marker naming both sizes.
 One file per card and type, replaced whole on a re-review: the fix loop wants the latest return, and the directory stays bounded at
-cards x reviewer types. A multi-card call writes the same text under each card, up to N copies of one return. The name carries the
-marker kind (`return-range-`, `rt/return-lens-`, `rt/return-critic-`) so ids cannot collide across kinds. The files sit in the run's
+cards x reviewer types within a run: `register-run.sh` deletes `rv/return-*.md` and `rt/return-*.md` on a fresh registration (a resume keeps them), so one run cannot read another's. A call with no text, or a status other than `completed`, saves nothing and removes the card's file from an earlier round. A multi-card call writes the same text under each card, up to N copies of one return. The name carries the
+marker kind (`rt/return-lens-`, `rt/return-critic-`) so ids cannot collide across kinds. `RV-RANGE` arrives through a Skill call, whose return shape is unprobed, so it saves no file. `<type>` is `subagent_type` with `:` written `.`, so a reader Globs `return-<card>@*.md`. The files sit in the run's
 gitignored `.cc-artifacts/task-runner/`; the gate globs only `rv-(seen|skip|exempt)-` and `range-`, so no gate reads them.
 Written by tmp file and rename; any failure leaves no file and exits 0.
 
