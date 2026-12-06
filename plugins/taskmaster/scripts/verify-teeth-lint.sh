@@ -113,7 +113,7 @@ hascs() { printf '%s' "$line" | grep -Eq -- "$1"; }
 noprefix=$(printf '%s' "$line" | sed -E 's#[^[:space:]]*/[^[:space:]]*# #g')
 has_np() { printf '%s' "$noprefix" | grep -Eiq -- "$1"; }
 
-# real_segment: true when a guarding segment is neither an existence check, a compile/type check nor a setup word. Only a segment joined by && or ; guards (a pipe guards only into grep/wc; a || fallback never does), quoted strings dropped.
+# real_segment: true when a guarding segment is neither an existence check, a compile/type check nor a setup word. Only a segment joined by && or ; guards (a pipe guards only into grep; a || fallback never does), quoted strings dropped.
 real_segment() {
   local seg kind
   while IFS= read -r seg; do
@@ -122,9 +122,9 @@ real_segment() {
     [ -n "$seg" ] || continue
     case "$kind" in
       O) continue ;;
-      P) printf '%s' "$seg" | grep -Eiq -- '^(grep|egrep|fgrep|rg|wc)([[:space:]]|$)' && return 0; continue ;;
+      P) printf '%s' "$seg" | grep -Eiq -- '^(grep|egrep|fgrep|rg)([[:space:]]|$)' && return 0; continue ;;
     esac
-    printf '%s' "$seg" | grep -Eiq -- '^(test[[:space:]]+-[fed]|\[[[:space:]]+-[fed]|ls|cd|pushd|popd|export|set|unset|source|\.|echo|printf|true|:|go[[:space:]]+build)([[:space:]]|$)|tsc[^|;&]*--noemit|-fsyntax-only' || return 0
+    printf '%s' "$seg" | grep -Eiq -- '^(test[[:space:]]+-[fed]|\[[[:space:]]+-[fed]|ls|cd|pushd|popd|export|set|unset|source|\.|echo|printf|exit|return|true|:|go[[:space:]]+build)([[:space:]]|$)|tsc[^|;&]*--noemit|-fsyntax-only' || return 0
   done < <(printf '%s' "$line" | sed -e "s/'[^']*'//g" -e 's/"[^"]*"//g' | awk '{ t = "A"; s = $0
     while (match(s, /&&|\|\||;|\|/)) { print t ":" substr(s, 1, RSTART - 1); m = substr(s, RSTART, RLENGTH); t = (m == "&&" || m == ";") ? "A" : (m == "||" ? "O" : "P"); s = substr(s, RSTART + RLENGTH) }
     print t ":" s }')
@@ -172,11 +172,18 @@ fi
 
 # 5) bare-suite-pass — a test runner with no named test and no assertion clause.
 runner_re='npm[[:space:]]+(run[[:space:]]+)?test|yarn[[:space:]]+test|pnpm[[:space:]]+(run[[:space:]]+)?test|(^|[^a-z])pytest|(^|[^a-z])jest|(^|[^a-z])vitest|(^|[^a-z])mocha|go[[:space:]]+test|rspec|cargo[[:space:]]+test|(^|[^a-z])mvnw?([[:space:]]|$)|(^|[^a-z])gradlew?([[:space:]]|$)|dotnet[[:space:]]+test|sbt[[:space:]]+test|bazel[[:space:]]+test|(^|[^a-z])ctest([[:space:]]|$)|php[[:space:]]+artisan[[:space:]]+test|(^|[^a-z])pest|(^|[^a-z])phpunit|composer[[:space:]]+test|bun[[:space:]]+test|deno[[:space:]]+test|(^|[^a-z])nx[[:space:]]+(run[[:space:]]+[a-z0-9:_-]+:)?test|turbo[[:space:]]+(run[[:space:]]+)?test|rake[[:space:]]+test|rails[[:space:]]+test|mix[[:space:]]+test|swift[[:space:]]+test|(flutter|dart)[[:space:]]+test|make[[:space:]]+test|(^|[^a-z])(tox|nox|behat|phpspec|codecept)([[:space:]]|$)|playwright[[:space:]]+test|cypress[[:space:]]+run'
-named_re='--grep|--tests[[:space:]=]|-dtest=|--filter[[:space:]=]|-run[[:space:]]|-run=|::[a-z_]|_test\.|\.test\.|\.spec\.|test_[a-z]|--spec[[:space:]=]|\.cy\.|\.feature|spec\.php|[a-z0-9]ce(st|pt)([^a-z0-9]|$)|--(plain-)?name[[:space:]=]|make[[:space:]]+test[-_:.][a-z0-9]|nox[[:space:]].*-s[[:space:]]+[a-z]'
-# A short selector flag is case-sensitive: `docker exec -T` (no tty) is not `-t` (a test name), and `-E` is not `-e`; the name after -e may start in any case.
-named_flag_re='(^|[[:space:]])(-k|-t|-g)[[:space:]]|(^|[[:space:]])-e[[:space:]]+["'\'']?[A-Za-z]'
+named_re='--grep|--tests[[:space:]=]|-dtest=|--filter[[:space:]=]|-run[[:space:]]|-run=|::[a-z_]|_test\.|\.test\.|\.spec\.|test_[a-z]|--spec[[:space:]=]|\.cy\.|\.feature|spec\.php|--(plain-)?name[[:space:]=]'
+# A short selector flag is case-sensitive: `docker exec -T` (no tty) is not `-t` (a test name), and `-E` is not `-e`; the name after -e may start in any case only when quoted (`-e CI=true` is an environment flag).
+named_flag_re='(^|[[:space:]])(-k|-t|-g)[[:space:]]|(^|[[:space:]])-e[[:space:]]+(["'\''][A-Za-z]|[a-z])'
 clause_re='assert|including|expects?[[:space:]]|verif(y|ies|ying)|(^|[^[:alnum:]_])observ'
-named() { has "$named_re" || hascs "$named_flag_re"; }
+# make test-<x> and nox -s <x> name a test only when <x> is no suite word; a Codecept class ends in Cest/Cept (case-sensitive: "codecept" holds "ecept").
+named_target() {
+  local t
+  t=$(printf '%s' "$line" | sed -nE 's/.*(make[[:space:]]+test[-_:.]|nox[[:space:]].*-s[[:space:]]+)([A-Za-z0-9_-]+).*/\2/p' | head -1)
+  [ -n "$t" ] || return 1
+  case "$(printf '%s' "$t" | tr 'A-Z' 'a-z')" in all|unit|units|integration|e2e|ci|full|test|tests|lint|check|fast|slow|default) return 1 ;; esac
+}
+named() { has "$named_re" || hascs "$named_flag_re" || hascs '[A-Za-z0-9]Ce(st|pt)([^A-Za-z0-9]|$)' || named_target; }
 # clause words are read outside path-like tokens: `./internal/observability/...` names a directory, not an observable.
 if has "$runner_re" && ! named && ! has_np "$clause_re"; then
   weak "bare-suite-pass: test runner with no named test (-k/-t/--tests/-Dtest=/file) or asserts/including clause"

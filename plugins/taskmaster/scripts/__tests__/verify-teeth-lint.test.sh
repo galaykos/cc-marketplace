@@ -124,7 +124,10 @@ run_case "R1: tsc --noEmit | tee is compile-only"        2 "compile-only"    --l
 run_case "R1: go build 2>&1 | tee is compile-only"       2 "compile-only"    --line 'go build ./... 2>&1 | tee build.log'
 run_case "R1: test -f || npm run build is existence-only" 2 "existence-only" --line 'test -f dist/a.js || npm run build'
 run_case "R1: ls | head is existence-only"               2 "existence-only"  --line 'ls dist | head'
-run_case "R1 twin: ls | wc -l still guarded"             0 ""                --line 'ls dist | wc -l'
+run_case "R1: wc always exits 0, so | wc guards nothing"  2 "existence-only"  --line 'ls dist | wc -l'
+run_case "R1: tsc --noEmit | wc -l is compile-only"      2 "compile-only"    --line 'tsc --noEmit | wc -l'
+run_case "R1: || (echo; exit 1) fallback never guards"   2 "existence-only"  --line 'test -f dist/a.js || (echo "missing"; exit 1)'
+run_case "R1: tsc || (echo; exit 1) is compile-only"     2 "compile-only"    --line 'tsc --noEmit || (echo "type errors"; exit 1)'
 run_case "R1 twin: tsc --noEmit | grep -c still guarded" 0 ""                --line 'tsc --noEmit | grep -c error'
 run_case "R1 twin: ls && node check.js still guarded"    0 ""                --line 'ls dist && node check.js'
 run_case "R1 twin: compile ; node check.js still guarded" 0 ""               --line 'tsc --noEmit; node check.js'
@@ -145,6 +148,15 @@ run_case "R3 twin: rspec -E is not a selector"           2 "bare-suite-pass" --l
 run_case "R4: process.exit(call ? 0 : 1) asserts"        0 ""                --line 'node -e "process.exit(require(\"./check\").ok() ? 0 : 1)"'
 run_case "R4: process.exit(code) asserts"                0 ""                --line 'node -e "const r = require(\"./x\"); process.exit(r.code)"'
 run_case "R4 twin: process.exit() is no assertion"       2 "require-only"    --line 'node -e "require(\"./lib\"); process.exit()"'
+
+# review round 1 (same PR): selectors must not let a bare suite through
+run_case "R2: codecept run bare is blocked"              2 "bare-suite-pass" --line 'codecept run'
+run_case "R2: vendor/bin/codecept run acceptance blocked" 2 "bare-suite-pass" --line 'php vendor/bin/codecept run acceptance'
+run_case "R2: make test-unit is a suite, not a test"     2 "bare-suite-pass" --line 'make test-unit'
+run_case "R2: make test-all is a suite, not a test"      2 "bare-suite-pass" --line 'make test-all'
+run_case "R2: nox -s tests is a suite, not a test"       2 "bare-suite-pass" --line 'nox -s tests'
+run_case "R3: docker run -e CI=true is an env flag"      2 "bare-suite-pass" --line 'docker compose run -e CI=true app npm test'
+run_case "R3: docker run -e RAILS_ENV=test is an env flag" 2 "bare-suite-pass" --line 'docker run --rm -e RAILS_ENV=test web rspec'
 
 # --- --card extraction: weak and strong Verify lines from a markdown card ---
 tmp_weak=$(mktemp)
