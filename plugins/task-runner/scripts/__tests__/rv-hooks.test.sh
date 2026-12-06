@@ -153,6 +153,25 @@ done
 msg=$(consent_msg 'echo "{}" > .cc-artifacts/task-runner/reductions/coverage-bg-abc123def456.json')
 case "$msg" in *'hand-written'*) bad "a coverage-bg reduction is not read as a hand-written bg record" "msg=<$msg>" ;;
   *) ok "a coverage-bg reduction is not read as a hand-written bg record" ;; esac
+# A bare name after a cd into a record dir or under a payload cwd there, a dir a variable of the command holds, rv// and rv/./.
+for c in "cd .cc-artifacts/task-runner/rv && echo '{}' > rv-seen-05.json" \
+         'cd .cc-artifacts/task-runner/bg && echo "{}" > bg-$(git rev-parse HEAD).json' \
+         "RV=.cc-artifacts/task-runner/rv; echo '{}' > \"\$RV/rv-seen-05.json\"" \
+         "echo '{}' > .cc-artifacts/task-runner/rv//rv-seen-05.json" \
+         "echo '{}' > .cc-artifacts/task-runner/rv/./rv-seen-05.json"; do
+  case "$(consent_msg "$c")" in *'hand-written'*) ok "rv-consent notes a hand-written record: $c" ;;
+    *) bad "rv-consent notes a hand-written record: $c" "silent" ;; esac
+done
+RVC="$REPO/.cc-artifacts/task-runner/rv"; mkdir -p "$RVC"
+msg=$(jq -cn --arg cwd "$RVC" --arg c "echo '{}' > range-abc123def456.json" '{cwd:$cwd, tool_name:"Bash", tool_input:{command:$c}}' \
+  | bash "$CONSENT" 2>/dev/null | jq -r '.systemMessage // empty' 2>/dev/null)
+case "$msg" in *'hand-written range-abc123def456.json'*) ok "rv-consent notes a bare record name under a payload cwd in rv/" ;;
+  *) bad "rv-consent notes a bare record name under a payload cwd in rv/" "msg=<$msg>" ;; esac
+for c in 'cd dist && node build.js > range-slider.json' \
+         'OUT=dist; node build.js > "$OUT/range-slider.json"' \
+         'node build.js > range-slider.json'; do
+  [ -z "$(consent_msg "$c")" ] && ok "rv-consent stays silent on: $c" || bad "rv-consent stays silent on: $c" "noted"
+done
 
 # 2c) the reviewer's type per card, so candor can ask for ui-ux-reviewer on a UI card by name,
 #     and the run-close range review's RV-RANGE marker, which arrives through a Skill call.

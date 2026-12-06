@@ -364,12 +364,18 @@ verdict_py() {
   parse_py
 }
 
-# pytest's stats line only ('1 failed, 2 passed in 0.12s', framed by = or not): "Found 3 errors (3 fixed)" or "1 failed attempt" elsewhere is prose.
+# pytest's stats line only ('1 failed, 3 subtests passed in 0.12s' or '… in 0.12 seconds', framed by = or not): "Found 3 errors" or "1 failed attempt" elsewhere is prose.
 # Here-strings, never `printf | grep -q`: under pipefail an early match past 64 KiB of output is SIGPIPE (141), read as no match.
+py_stats() { grep -E '(^|[^[:alnum:]_])[0-9]+ (subtests )?[a-z]+(, [0-9]+ (subtests )?[a-z]+)* in [0-9]+(\.[0-9]+)?( seconds|s)([^[:alnum:]]|$)' <<<"$CAP"; }
 py_red_stats() {
   local stats
-  stats=$(grep -E '(^|[^[:alnum:]_])[0-9]+ [a-z]+(, [0-9]+ [a-z]+)* in [0-9]+(\.[0-9]+)?s([^[:alnum:]]|$)' <<<"$CAP") || return 1
-  grep -Eq '(^|[^0-9])[1-9][0-9]* (failed|errors?)([^[:alpha:]]|$)' <<<"$stats"
+  stats=$(py_stats) || return 1
+  grep -Eq '(^|[^0-9])[1-9][0-9]* (subtests )?(failed|errors?)([^[:alpha:]]|$)' <<<"$stats"
+}
+# A wrapper's exit code may be its own: a count on the stats line, unittest's 'Ran N tests' or a -qq progress line shows a suite ran.
+py_ran() {
+  grep -Eq '(^|[^0-9])[1-9][0-9]* (subtests )?(passed|failed)' <<<"$(py_stats || :)" ||
+    grep -Eq '^Ran [1-9][0-9]* tests?|^[.FEsxX]*[.F][.FEsxX]*[[:space:]]*\[[[:space:]]*[0-9]+(%|/[0-9]+)\]' <<<"$CAP"
 }
 
 # parse_<lang>: CAP and RUN_RC -> verdict, shared with --runner-for, so a replacement must show the count the built-in would (`docker exec` into a stopped container exits 1 with none).
@@ -381,8 +387,8 @@ parse_py() { # parse_py [wrapped]: a wrapper's exit code may be its own, so a co
       # A wrapper can exit 0 over pytest's red summary: the stats line says red too.
       if py_red_stats; then
         log "pytest: summary reports failed tests or errors (exit $RUN_RC) — suite RED"; printf 'failing-suite\n'
-      elif [ -n "${1:-}" ] && ! printf '%s\n' "$CAP" | grep -Eq '[1-9][0-9]* (passed|failed)|^Ran [1-9][0-9]* tests?|^[.FEsxX]*[.F][.FEsxX]*[[:space:]]*\[[[:space:]]*[0-9]+(%|/[0-9]+)\]'; then
-        log "pytest: exit $RUN_RC but no 'N passed/failed', 'Ran N tests' or progress line — cannot confirm a suite ran (fail-closed)"
+      elif [ -n "${1:-}" ] && ! py_ran; then
+        log "pytest: exit $RUN_RC but no 'N passed/failed' stats line, 'Ran N tests' or progress line — cannot confirm a suite ran (fail-closed)"
         printf 'unverifiable-suite\n'
       else covered_or_red pytest; fi ;;                                      # exit 1: >=1 test failed
     *)   log "pytest: abnormal exit $RUN_RC — cannot confirm a suite ran (fail-closed)"; printf 'unverifiable-suite\n' ;;

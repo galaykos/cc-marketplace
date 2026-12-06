@@ -641,6 +641,9 @@ redsib java src/Calc.java Surefire '[ERROR] Tests run: 2, Failures: 1, Errors: 0
 redsib py src/calc.py 'pytest (wrapper exit 0)' '1 failed, 2 passed in 0.12s' 0
 redsib php src/Calc.php 'PHPUnit (wrapper exit 0)' "$(printf 'FAILURES!\nTests: 2, Assertions: 2, Failures: 1.')" 0
 redsib py src/calc.py 'framed pytest stats (wrapper exit 0)' '==================== 1 passed, 2 errors in 0.30s ====================' 0
+# pytest-subtests' two-word item and an older pytest's 'in 0.12 seconds' end a stats line too.
+redsib py src/calc.py 'pytest-subtests stats (wrapper exit 0)' '==== 1 failed, 2 passed, 3 subtests passed in 0.12s ====' 0
+redsib py src/calc.py 'older pytest stats (wrapper exit 0)' '==== 1 failed, 2 passed in 0.12 seconds ====' 0
 rm -f "$RF/red.out" "$RF/red.sh"
 # The built-in paths: a stubbed phpunit, real node --test, and a plain --runner.
 PHR="$WS/php-red"; mkdir -p "$PHR/vendor/bin" "$PHR/tests" "$PHR/src"
@@ -686,6 +689,9 @@ sib py src/calc.py 'pytest -qq, all skipped' 'sss                               
 # the check matched prose anywhere, so a linter's "Found 3 errors" or a warning's "1 failed attempt" turned a green run red.
 sib py src/calc.py 'ruff --fix, then pytest' "$(printf 'Found 3 errors (3 fixed, 0 remaining).\n4 passed in 0.02s')"
 sib py src/calc.py 'a warning, then pytest' "$(printf 'UserWarning: retry: 1 failed attempt, recovering\n4 passed, 1 warning in 0.02s')"
+sib py src/calc.py 'pytest-subtests, green' '==== 2 passed, 3 subtests passed in 0.12s ===='
+# Prose is no count either: a wrapper that never reached pytest and exits 0 is no proof a suite ran.
+sib py src/calc.py 'a retry banner, no pytest' 'retry: 1 failed attempt, giving up' 'unverifiable-suite(2)' 2 'unverifiable-suite'
 # A replacement's build-success line is not a test count (2026-10-15): it read covered, and the
 # built-in's weak Gradle fallback stands on a test-sources check the replacement never makes.
 sib java src/Calc.java 'a gradle wrapper' 'BUILD SUCCESSFUL in 2s' 'unverifiable-suite(2)' 2 'unverifiable-suite'

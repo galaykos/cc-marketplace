@@ -303,6 +303,15 @@ right before the name, after an optional leading quote and an optional path endi
 ones (pass on both). Left as found (lows of the same review): a chained call names the first `--card` in it, not the
 one beside `--reason`; a noclobber `>|` redirect is not noted and the Misses line does not say so.
 
+Review of the fix (PR #336, high, CONFIRMED): the dir rule silenced records 0.67.0 noted, a bare `rv-seen-05.json` after
+`cd .cc-artifacts/task-runner/rv`, a bare `bg-<sha>.json` after a `cd` into `bg/`, `"$RV/rv-seen-05.json"` with
+`RV=…/rv` set in the same command, and `rv//` or `rv/./`. The dir now also takes a variable the command assigns a path
+ending in `rv`, `rt` or `bg`, extra `/` and `./` segments, and for a bare name the last segment of the last `cd`
+target, else of the payload cwd. Harness: 2h, 6 noted cases (silent on the first 0.67.1 commit, 1eee161f) and 3 silent
+ones (`cd dist` then a bare `range-slider.json`, `$OUT` set to `dist`, a bare name at the root). Residual: a variable
+set in an earlier call or exported, a quoted dir segment (`'rv'/`), `pushd`; a `cd` after the redirect still counts,
+and a variable or `cd` into an asset dir named `bg/` draws the false note, as `public/bg/bg-hero.json` does.
+
 ### De-escaping the tostring blob: flat
 
 ```text
@@ -993,6 +1002,15 @@ classify_red. Harness: `behavioral-gate.test.sh` sib cases "ruff --fix, then pyt
 (both failed on 0.67.0) and a framed `1 passed, 2 errors` redsib case (red on both). Residual: prose that is itself
 stats-shaped ("retry: 1 failed, 2 passed in 3s") still reads red; `pytest -qq` under a wrapper exiting 0 prints no
 stats line, so its `F` letters read covered (pre-existing, `behavioral-gate.test.sh` "pytest -qq" pins it).
+
+Review of the fix (PR #336, two highs, CONFIRMED): single-word items missed pytest-subtests' `3 subtests passed` and an
+older pytest's `in 0.12 seconds`, so such a red line under a wrapper exiting 0 was no stats line, and the evidence check,
+still matching `N passed|failed` anywhere, read covered (0.67.0: failing-suite). Prose alone ("retry: 1 failed attempt,
+giving up", exit 0) read covered on the same check. `py_stats` now takes an optional `subtests ` before the word and
+` seconds` as the unit, and `py_ran` takes the passed/failed count from a stats line only (unittest's `Ran N tests` and
+the `-qq` progress line unchanged). Harness: 2 redsib cases and the "a retry banner, no pytest" sib case (all failed on
+the first 0.67.1 commit, 1eee161f), and a green subtests sib case (passes on both). Residual: another plugin's
+multi-word category still ends no stats line, and prose that is itself stats-shaped still reads red.
 
 ### --runner and the opaque surface
 
