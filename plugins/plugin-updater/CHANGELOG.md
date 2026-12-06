@@ -2,6 +2,14 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.4.2 — 2026-12-06
+
+- **The CLI's own plugins are skipped, so a run no longer ends "failed 7".** `claude plugin list --json` shows them as
+  `<name>@builtin`; there is no marketplace to update from, and each `claude plugin update` failed with `not_found`, exit 1.
+  They now show as one row under Skipped with their own reason, in dry runs and under `--prune` too, which never uninstalls
+  them. A run whose only outdated installs are built-ins exits 0. Standing: gate (`scripts/__tests__/update-all.test.sh`;
+  removing the skip fails 14 of its checks).
+
 ## 0.4.1 — 2026-11-23
 
 - **`--prune` also uninstalls removed plugins recorded for the folder's linked git worktrees.** 0.4.0 skipped them,

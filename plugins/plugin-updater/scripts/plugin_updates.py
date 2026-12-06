@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # plugin_updates.py — `update`: run `claude plugin update` for each install behind its marketplace clone, one at a time, in the current folder and at user scope (`--all`: every folder; `--prune`: uninstall the ones whose marketplace removed the plugin); `hook`: at session start, start that run detached when due, report the last one.
-# Misses: other project folders unless --all or --project names them, a remote-source plugin whose version lives only in its own plugin.json, releases the clones have not fetched when the refresh is skipped, and updates of linked git worktree installs (skipped; `--prune` does uninstall there).
+# Misses: other project folders unless --all or --project names them, a remote-source plugin whose version lives only in its own plugin.json, releases the clones have not fetched when the refresh is skipped, and updates of linked git worktree installs (skipped; `--prune` does uninstall there). A `@builtin` install is skipped, never updated or pruned.
 # Why, limits, history: rationale/derivations/plugin-plugin-updater.md § plugins/plugin-updater/scripts/plugin_updates.py
 import argparse
 import json
@@ -19,6 +19,7 @@ LOCK_GRACE = 60
 GONE = "orphaned entry: folder no longer exists"
 WORKTREE = "linked git worktree: run from here, the CLI updates the main checkout's install instead"
 REMOVED = "removed from the marketplace"
+BUILTIN = "built into the CLI: no marketplace to update from, nothing to uninstall"
 
 
 def plugins_dir():
@@ -282,7 +283,14 @@ def in_worktree_of(inst, folders):
     return os.path.basename(common) == ".git" and os.path.realpath(os.path.dirname(common)) in folders
 
 
+def is_builtin(inst):
+    """The CLI lists its own plugins as <name>@builtin; the CLI refuses a marketplace named builtin, so the suffix is theirs alone."""
+    return inst.get("id", "").rpartition("@")[2] == "builtin"
+
+
 def why_not_updatable(inst):
+    if is_builtin(inst):
+        return BUILTIN
     scope = inst.get("scope")
     if scope not in ("user", "project", "local"):
         return f"{scope} scope is set by policy, not updated here"
@@ -685,7 +693,10 @@ def print_skipped(skipped):
         return
     by_folder = {}
     other = []
+    builtin = sorted({inst["id"] for inst, why in skipped if why == BUILTIN})
     for inst, why in skipped:
+        if why == BUILTIN:
+            continue
         if why in (GONE, WORKTREE):
             by_folder.setdefault((why, inst.get("projectPath")), []).append(inst["id"])
         else:
@@ -694,6 +705,8 @@ def print_skipped(skipped):
     for (why, folder), ids in sorted(by_folder.items(), key=lambda kv: (kv[0][0], str(kv[0][1]))):
         names = ": " + ", ".join(sorted(ids)) if len(ids) <= 4 else ""
         print(f"  {folder}  {why} ({len(ids)} install(s){names})")
+    if builtin:
+        print(f"  {BUILTIN} ({len(builtin)} plugin(s): {', '.join(builtin)})")
     for inst, why in other:
         print(f"  {inst['id']}  {where(inst)}  {why}")
 

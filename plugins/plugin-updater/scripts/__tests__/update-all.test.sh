@@ -259,6 +259,37 @@ eq  "no --prune: a worktree's removed plugin is left alone" "" "$(grep -E 'plugi
 LIST="$T/list-wt.json" run --prune --project "$T/main" --no-refresh
 eq  "prune --project: that folder's two worktrees" 2 "$(grep -c $'\tplugin uninstall' <<<"$log")"
 
+# A CLI built-in (<name>@builtin, version "unknown", user scope) is skipped under its own reason: never updated, never pruned, never a failure.
+cat > "$T/list-builtin.json" <<'EOF'
+[{"id":"cc-plugin-verbs@builtin","version":"unknown","scope":"user"},
+ {"id":"cc-plugin-easel@builtin","version":"unknown","scope":"user"},
+ {"id":"cc-plugin-privacy@builtin","version":"unknown","scope":"user"},
+ {"id":"cc-plugin-agents-md@builtin","version":"unknown","scope":"user"},
+ {"id":"cc-plugin-telemetry@builtin","version":"unknown","scope":"user"}]
+EOF
+LIST="$T/list-builtin.json" run --no-refresh
+eq  "built-ins only: exit 0" 0 "$rc"
+eq  "built-ins only: no update call" 0 "$(updates)"
+has "built-ins only: failed 0" "failed           0" "$out"
+has "built-ins only: all five skipped" "skipped          5" "$out"
+has "built-ins only: one grouped row, own reason, names listed" "built into the CLI: no marketplace to update from, nothing to uninstall (5 plugin(s): cc-plugin-agents-md@builtin, cc-plugin-easel@builtin, cc-plugin-privacy@builtin, cc-plugin-telemetry@builtin, cc-plugin-verbs@builtin)" "$out"
+eq  "built-ins only: the reason prints once" 1 "$(grep -c 'built into the CLI' <<<"$out")"
+lacks "built-ins only: never reads as a missing clone" "no local clone" "$out"
+LIST="$T/list-builtin.json" run --all --prune --no-refresh
+eq  "built-ins under --prune --all: exit 0" 0 "$rc"
+lacks "built-ins under --prune --all: no uninstall or update call" $'\tplugin u' "$log"
+has "built-ins under --prune --all: failed 0" "failed           0" "$out"
+LIST="$T/list-builtin.json" run --dry-run --prune --no-refresh
+eq  "built-ins dry run: exit 0" 0 "$rc"
+lacks "built-ins dry run: nothing would run" "Would run" "$out"
+has "built-ins dry run: listed as skipped" "(5 plugin(s): cc-plugin-agents-md@builtin" "$out"
+LIST="$T/list-builtin.json" run --plugin cc-plugin-verbs --no-refresh
+eq  "built-in named by --plugin: still no call" 0 "$(updates)"
+python3 -I -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); json.dump(b+a[:1], open(sys.argv[3], "w"))' "$T/list.json" "$T/list-builtin.json" "$T/list-mixed.json"
+LIST="$T/list-mixed.json" run --no-refresh
+eq  "built-ins beside a real install: only the real one updates" "$H"$'\tplugin update alpha@mk --scope user --json' "$(grep $'\tplugin update ' <<<"$log")"
+eq  "built-ins beside a real install: exit 0" 0 "$rc"
+
 rm -rf "$D"
 hook() { : > "$T/log"; out=$(printf '{"source":"startup","cwd":"%s"}' "${CWD:-$T/proj1}" | "${clean_env[@]}" "$@" bash "$HOOK"); rc=$?; log=$(cat "$T/log"); }
 settle() { for _ in $(seq 1 200); do [ -f "$D/last-run.json" ] && [ ! -d "$D/run.lock" ] && return 0; sleep 0.1; done; return 1; }
