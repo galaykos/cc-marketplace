@@ -41,7 +41,8 @@ git -C "$REPO" checkout -q -b feature; echo b >> "$REPO/a.txt"; git -C "$REPO" c
 HEAD=$(git -C "$REPO" rev-parse HEAD); BASE=$(git -C "$REPO" rev-parse main)
 IDX="$REPO/.cc-artifacts/taskmaster/tasks/2026-01-01-demo/00-INDEX.md"; echo '| 01 | x | pending |' > "$IDX"
 TR="$REPO/.cc-artifacts/task-runner"; SENT="$TR/active-run.json"
-mkdir -p "$TR/bg"
+mkdir -p "$TR/bg" "$TR/rv" "$TR/rt"
+printf x > "$TR/rv/return-01@code-review.code-reviewer.md"; printf x > "$TR/rt/return-lens-logic@general-purpose.md"; printf '{}' > "$TR/rv/rv-seen-01.json"
 printf '{"head":"%s"}' "$HEAD" > "$TR/gate-pass.json"
 printf '{}' > "$TR/bg/bg-$HEAD.json"; printf '{}' > "$TR/closed-run.json"
 
@@ -54,6 +55,8 @@ want=$(jq -cn --arg b "$BASE" --arg h "$HEAD" '["2026-01-01-demo",$b,"feature",$
   || bad "active-run.json fields" "got=$got want=$want"
 [ ! -e "$TR/gate-pass.json" ] && [ ! -e "$TR/bg/bg-$HEAD.json" ] && [ ! -e "$TR/closed-run.json" ] \
   && ok "stale gate-pass, bg-<HEAD> and closed-run records are deleted" || bad "stale records deleted" "$(ls -R "$TR")"
+[ ! -e "$TR/rv/return-01@code-review.code-reviewer.md" ] && [ ! -e "$TR/rt/return-lens-logic@general-purpose.md" ] \
+  && ok "a fresh registration deletes the earlier run's saved reviewer returns" || bad "a fresh registration deletes saved reviewer returns" "$(ls "$TR/rv" "$TR/rt")"
 for d in rv rt bg nc reductions; do [ -d "$TR/$d" ] || bad "creates $d/" "missing"; done
 [ "$(cat "$TR/.gitignore" 2>/dev/null)" = '*' ] && ok "creates the record dirs and a self-ignoring .gitignore" || bad ".gitignore" "missing"
 [ ! -e "$REPO/app/Models/.claude" ] && [ ! -e "$REPO/app/Models/.cc-artifacts" ] && ok "writes nothing under the shell's subdirectory" || bad "subdir state" "found .claude or .cc-artifacts"
@@ -62,7 +65,9 @@ ph=$(jq -c '[.phase,.owner,.session_id]' "$REPO/.cc-artifacts/cc-phase/s-1.json"
 
 # 2) resume: the same index on the same branch keeps the registration (its mtime is the record cutoff)
 REF="$WS/ref"; touch -t 200101010000 "$REF"; touch -t 200001010000 "$SENT"; before=$(cat "$SENT"); printf '{"head":"%s"}' "$HEAD" > "$TR/gate-pass.json"
+printf x > "$TR/rv/return-02@general-purpose.md"
 out=$(cd "$REPO" && bash "$RR" --index "$IDX" --session s-2 2>/dev/null)
+[ -e "$TR/rv/return-02@general-purpose.md" ] && ok "a resume keeps the run's saved reviewer returns" || bad "resume keeps saved returns" "deleted"
 [ "$(cat "$SENT")" = "$before" ] && [ -z "$(find "$SENT" -newer "$REF")" ] && [ -e "$TR/gate-pass.json" ] \
   && ok "a second call for the same run resumes it untouched" || bad "resume" "out=<$out>"
 case "$out" in resumed*) ok "says it resumed" ;; *) bad "says it resumed" "out=<$out>" ;; esac

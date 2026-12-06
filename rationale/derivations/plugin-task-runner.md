@@ -400,6 +400,33 @@ for ui-ux-reviewer by name on a UI card, since the count alone let any reviewer 
 second `RT-LENS` in one call). Every distinct id is recorded now. Harness: `rv-hooks.test.sh` 2f (failed on 0.65.0).
 Residual: a marker names the card, not the diff the reviewer read.
 
+### Return file: return-<id>@<type>.md (0.67.0)
+
+2026-12-06, review I7: one run used cut-off reviewer text as its fix source and lost an item. Reviewers hold Read, Grep and Glob
+only, so only a hook or the orchestrator can write the text down; the hook sees the call whole.
+
+Probe (user-authorized 12-06, two `claude -p` calls on 2.1.337, haiku, project-level PostToolUse hook on `Agent|Task` appending
+stdin to a file in a throwaway /tmp project, deleted after; cost about 13 cents):
+- Call 1, a foreground Agent call: `tool_response` = `{isAsync:true, status:"async_launched", agentId, outputFile, canReadOutputFile,
+  canContinueAgent, prompt, resolvedModel}`. No text. The host backgrounded a call the model made without `run_in_background`.
+- Call 2, same prompt with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`: `{status:"completed", agentId, agentType,
+  content:[{type:"text", text}], totalDurationMs, totalTokens, totalToolUseCount, usage, canContinueAgent}`. This is the shape the
+  hooks docs name, and the only one carrying text.
+- No hand-back was produced: the two calls were the whole allowance. A hand-back's payload is unknown; nothing is written for it.
+The harness fixtures are those two payloads with session id, transcript path, ids and usage removed.
+
+Cap and layout. The text is cut at 65536 bytes (the reviewer contract asks for one line per finding, so a real return is a few KB;
+64 KiB is about 16k tokens, well over any honest return, and bounds a runaway reviewer). A cut ends with a marker naming both sizes.
+One file per card and type, replaced whole on a re-review: the fix loop wants the latest return, and the directory stays bounded at
+cards x reviewer types within a run: `register-run.sh` deletes `rv/return-*.md` and `rt/return-*.md` on a fresh registration (a resume keeps them), so one run cannot read another's. A call with no text, or a status other than `completed`, saves nothing and removes the card's file from an earlier round. A multi-card call writes the same text under each card, up to N copies of one return. The name carries the
+marker kind (`rt/return-lens-`, `rt/return-critic-`) so ids cannot collide across kinds. `RV-RANGE` arrives through a Skill call, whose return shape is unprobed, so it saves no file. `<type>` is `subagent_type` with `:` written `.`, so a reader Globs `return-<card>@*.md`. The files sit in the run's
+gitignored `.cc-artifacts/task-runner/`; the gate globs only `rv-(seen|skip|exempt)-` and `range-`, so no gate reads them.
+Written by tmp file and rename; any failure leaves no file and exits 0.
+
+Residuals. A background launch writes nothing, though its `outputFile` is named in the payload and would hold the text once the
+agent ends: copying it at launch would copy an empty file, and a later read has no hook. A hand-back, a `Skill` call's return and
+another host version's shape are unprobed. The file proves what the host sent, not that the orchestrator read it (agent-graded).
+
 ## plugins/task-runner/hooks/scope.sh
 
 ### Header

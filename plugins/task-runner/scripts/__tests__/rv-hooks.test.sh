@@ -187,6 +187,64 @@ jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Agent", tool_input:{prompt:"RT-LE
 grep -q '"matcher": "Agent|Task|Skill"' "$here/../../hooks/hooks.json" \
   && ok "hooks.json routes Skill calls to rv-observe" || bad "hooks.json routes Skill calls to rv-observe" "matcher lacks Skill"
 
+# 2i) the returned text is saved whole (0.67.0). The fixtures are the two PostToolUse payloads a live `claude -p` 2.1.337 probe
+#     recorded on 2026-12-06 (ids, paths and usage scrubbed): a completed Agent call carries content[].text; under -p the same
+#     foreground call came back `async_launched` with no text (outputFile only). A hand-back was not produced, so none is pinned.
+FX_DONE='{"tool_name":"Agent","tool_input":{"subagent_type":"general-purpose","prompt":"RV-CARD: 21\nreview"},"tool_response":{"status":"completed","agentId":"a1","agentType":"general-purpose","content":[{"type":"text","text":"a.sh:3 — high — leak — close it\n+2 more (medium/low)"}],"totalToolUseCount":0,"canContinueAgent":true}}'
+FX_ASYNC='{"tool_name":"Agent","tool_input":{"subagent_type":"general-purpose","prompt":"RV-CARD: 22\nreview"},"tool_response":{"isAsync":true,"status":"async_launched","agentId":"a2","outputFile":"/tmp/x/tasks/a2.output","canReadOutputFile":true,"canContinueAgent":true}}'
+obs() { printf '%s' "$1" | jq -c --arg cwd "$SUB" '. + {cwd:$cwd}' | bash "$OBS" >/dev/null 2>&1; }
+obs "$FX_DONE"
+want=$'a.sh:3 — high — leak — close it\n+2 more (medium/low)'
+[ -f "$RVD/return-21@general-purpose.md" ] && [ "$(cat "$RVD/return-21@general-purpose.md")" = "$want" ] \
+  && ok "rv-observe saves a completed return's text whole to return-<id>@<type>.md" \
+  || bad "rv-observe saves a completed return's text whole to return-<id>.md" "$(ls "$RVD" | tr '\n' ' ')"
+obs "$(printf '%s' "$FX_DONE" | jq -c '.tool_input.subagent_type="code-review:code-reviewer" | .tool_input.prompt="RV-CARD: 23\nRV-CARD: 24"')"
+[ "$(cat "$RVD/return-23@code-review.code-reviewer.md" 2>/dev/null)" = "$want" ] && [ -f "$RVD/return-24@code-review.code-reviewer.md" ] \
+  && ok "rv-observe names the return by card and reviewer type, one file per card in a multi-card call" \
+  || bad "rv-observe names the return by card and reviewer type, one file per card in a multi-card call" "$(ls "$RVD" | tr '\n' ' ')"
+obs "$(printf '%s' "$FX_DONE" | jq -c '.tool_response.content[0].text="second round"')"
+[ "$(cat "$RVD/return-21@general-purpose.md")" = "second round" ] \
+  && ok "a second return for the same card replaces the first" || bad "a second return for the same card replaces the first" "$(cat "$RVD/return-21@general-purpose.md")"
+obs "$(printf '%s' "$FX_DONE" | jq -c 'del(.tool_input.subagent_type) | .tool_input.prompt="RV-CARD: 27"')"
+[ "$(cat "$RVD/return-27.md" 2>/dev/null)" = "$want" ] \
+  && ok "a call with no subagent_type saves return-<id>.md" || bad "a call with no subagent_type saves return-<id>.md" "$(ls "$RVD" | tr '\n' ' ')"
+obs "$FX_ASYNC"
+[ -f "$RVD/rv-seen-22.json" ] && [ ! -e "$RVD/return-22@general-purpose.md" ] \
+  && ok "a background launch (async_launched, no text) records the dispatch and saves no return" \
+  || bad "a background launch (async_launched, no text) records the dispatch and saves no return" "$(ls "$RVD" | tr '\n' ' ')"
+obs "$(printf '%s' "$FX_DONE" | jq -c '.tool_input.prompt="RT-LENS: logic" | .tool_response.content[0].text="lens findings"')"
+[ "$(cat "$RTD/return-lens-logic@general-purpose.md" 2>/dev/null)" = "lens findings" ] \
+  && ok "an RT-LENS return is saved under rt/" || bad "an RT-LENS return is saved under rt/" "$(ls "$RTD" | tr '\n' ' ')"
+obs "$(printf '%s' "$FX_DONE" | jq -c '.tool_input.prompt="RT-CRITIC: m2" | .tool_response.content[0].text="critic findings"')"
+[ "$(cat "$RTD/return-critic-m2@general-purpose.md" 2>/dev/null)" = "critic findings" ] \
+  && ok "an RT-CRITIC return is saved under rt/" || bad "an RT-CRITIC return is saved under rt/" "$(ls "$RTD" | tr '\n' ' ')"
+big=$(head -c 70000 /dev/zero | tr '\0' 'x')
+obs "$(printf '%s' "$FX_DONE" | jq -c --arg b "$big" '.tool_input.prompt="RV-CARD: 25" | .tool_response.content[0].text=$b')"
+sz=$(wc -c < "$RVD/return-25@general-purpose.md" 2>/dev/null | tr -d ' ')
+[ "$(head -1 "$RVD/return-25@general-purpose.md" | wc -c | tr -d ' ')" = 65537 ] && grep -q 'first 65536 of 70000 bytes' "$RVD/return-25@general-purpose.md" \
+  && ok "a return over 64 KiB is cut at 65536 bytes and says so" || bad "a return over 64 KiB is cut at 65536 bytes and says so" "size=$sz"
+# a call that is not completed (status filter), a path-bearing reviewer type, and a textless re-review that removes the earlier round's file
+obs "$(printf '%s' "$FX_DONE" | jq -c '.tool_input.prompt="RV-CARD: 28" | .tool_response.status="async_launched"')"
+[ -f "$RVD/rv-seen-28.json" ] && [ ! -e "$RVD/return-28@general-purpose.md" ] \
+  && ok "a payload whose status is not completed saves no return, even with content text" \
+  || bad "a payload whose status is not completed saves no return, even with content text" "$(ls "$RVD" | tr '\n' ' ')"
+mkdir -p "$RVD/return-29@x..."   # makes the traversal resolvable, so only the suffix guard stands between it and a stray file
+obs "$(printf '%s' "$FX_DONE" | jq -c '.tool_input.subagent_type="x:../../evil" | .tool_input.prompt="RV-CARD: 29"')"
+[ -f "$RVD/rv-seen-29.json" ] && [ -z "$(find "$REPO" -name '*evil*' -o -name 'return-29*.md')" ] \
+  && ok "a reviewer type carrying path characters saves no return and no stray file" \
+  || bad "a reviewer type carrying path characters saves no return and no stray file" "$(find "$REPO" -name '*evil*' -o -name 'return-29*.md')"
+[ -f "$RVD/return-21@general-purpose.md" ] || printf '%s' x > "$RVD/return-21@general-purpose.md"
+obs "$(printf '%s' "$FX_ASYNC" | jq -c '.tool_input.prompt="RV-CARD: 21"')"
+[ ! -e "$RVD/return-21@general-purpose.md" ] \
+  && ok "a textless re-review removes the earlier round's return file" \
+  || bad "a textless re-review removes the earlier round's return file" "stale file kept"
+# a string tool_response (no content array) and a path-bearing marker are silent, never a crash or a stray file
+obs "$(printf '%s' "$FX_DONE" | jq -c '.tool_input.prompt="RV-CARD: 26" | .tool_response="plain string"')"
+[ -f "$RVD/rv-seen-26.json" ] && [ ! -e "$RVD/return-26@general-purpose.md" ] \
+  && ok "a string tool_response saves no return and still records the dispatch" || bad "a string tool_response saves no return and still records the dispatch" "$(ls "$RVD" | tr '\n' ' ')"
+[ -z "$(find "$REPO" -name 'return-*' ! -path "$RVD/*" ! -path "$RTD/*")" ] \
+  && ok "no return file lands outside rv/ and rt/" || bad "no return file lands outside rv/ and rt/" "$(find "$REPO" -name 'return-*')"
+
 # 2d) a closing run: the sentinel renamed to closed-run.json until candor's last read. A review
 #     its block asks for must still be recorded, and a skip must still be noted.
 CLOSED="$REPO/.cc-artifacts/task-runner/closed-run.json"; mv "$SENT" "$CLOSED"
