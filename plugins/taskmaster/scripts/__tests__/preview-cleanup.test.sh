@@ -52,5 +52,32 @@ out=$(bash "$CLEAN" --verfy "$T/p"); rc=$?
 if [[ $rc -eq 2 && -f "$T/p/__design-preview__.html" ]]; then pass=$((pass+1));
 else echo "FAIL unknown-option: rc=$rc or scratch deleted"; fail=$((fail+1)); fi
 
+# N7 (review 2026-12-06): stripping the marker line replaced routes/web.php with a 0600 mktemp file: mode, owner and a symlink were lost.
+mk; chmod 664 "$T/p/routes/web.php"
+bash "$CLEAN" "$T/p" >/dev/null
+m=$(stat -c %a "$T/p/routes/web.php" 2>/dev/null || stat -f %Lp "$T/p/routes/web.php")
+if [[ "$m" = 664 ]]; then pass=$((pass+1)); else echo "FAIL web.php mode: want 664 after the strip, got $m"; fail=$((fail+1)); fi
+mk; mv "$T/p/routes/web.php" "$T/p/real-web.php"; ln -s ../real-web.php "$T/p/routes/web.php"
+bash "$CLEAN" "$T/p" >/dev/null
+if [[ -L "$T/p/routes/web.php" ]] && ! grep -q "__design-preview__" "$T/p/real-web.php" && grep -q 'Route::get' "$T/p/real-web.php"; then pass=$((pass+1));
+else echo "FAIL web.php symlink: the link was replaced by a file, or its target not stripped"; fail=$((fail+1)); fi
+mk; printf 'require __DIR__."/__design-preview__.php"; // __design-preview__\n' > "$T/p/routes/web.php"
+bash "$CLEAN" "$T/p" >/dev/null; rc=$?
+if [[ $rc -eq 0 && -f "$T/p/routes/web.php" && ! -s "$T/p/routes/web.php" ]]; then pass=$((pass+1)); else echo "FAIL web.php that held only the marker line: rc=$rc"; fail=$((fail+1)); fi
+
+# N8: the removal find pruned only .git, so rm -rf reached node_modules, vendor and .cc-artifacts by NAME, though the header says the last is not searched.
+mk; mkdir -p "$T/p/node_modules/pkg" "$T/p/vendor/acme" "$T/p/.cc-artifacts/taskmaster" "$T/p/packages/a/node_modules/q"
+echo x > "$T/p/node_modules/pkg/__design-preview__.js"; echo x > "$T/p/vendor/acme/__design-preview__.php"
+echo x > "$T/p/.cc-artifacts/taskmaster/__design-preview__-notes.md"; echo x > "$T/p/packages/a/node_modules/q/__design-preview__.js"
+out=$(bash "$CLEAN" "$T/p"); rc=$?
+if [[ $rc -eq 0 && -f "$T/p/node_modules/pkg/__design-preview__.js" && -f "$T/p/vendor/acme/__design-preview__.php" \
+   && -f "$T/p/.cc-artifacts/taskmaster/__design-preview__-notes.md" && -f "$T/p/packages/a/node_modules/q/__design-preview__.js" \
+   && ! -e "$T/p/__design-preview__.html" ]]; then pass=$((pass+1));
+else echo "FAIL prune: node_modules, vendor or .cc-artifacts was reached (rc=$rc)"; echo "$out" | tail -4; fail=$((fail+1)); fi
+# The twin: a scratch dir inside src/vendor/ (not the top-level vendor/) is still removed.
+mk; mkdir -p "$T/p/src/vendor/ui"; echo x > "$T/p/src/vendor/ui/__design-preview__.tsx"
+bash "$CLEAN" "$T/p" >/dev/null
+if [[ ! -e "$T/p/src/vendor/ui/__design-preview__.tsx" ]]; then pass=$((pass+1)); else echo "FAIL prune twin: scratch under src/vendor/ was left"; fail=$((fail+1)); fi
+
 echo "design-preview cleanup tests: $pass passed, $fail failed"
 exit $((fail > 0))

@@ -1096,6 +1096,8 @@ since `--exclude-dir` matches a folder name and `.claude` holds more than ledger
 unknown option exits 2. Found by reading in `rationale/taskmaster-consistency-review-2026-11-14.md`
 (A1, A18); the harness gained a fixture for each.
 
+- 2026-12-06 review (TM N7, N8; taskmaster 0.66.1). Stripping the marker line from `routes/web.php` replaced the file with a 0600 `mktemp` file, so its mode, owner and a symlink were lost (a php-fpm user could stop reading the routes); and the removal `find` pruned only `.git`, so `rm -rf` reached `node_modules`, `vendor` and `.cc-artifacts` by name although the header said the last was not searched. Now the strip writes back in place and one `scan` prunes `.git`, `.cc-artifacts`, `taskmaster-docs`, the top-level `vendor` and any `node_modules`, for both removal and verification. Residual: a crash between truncate and write can leave routes/web.php short; a scratch artifact under the top-level `vendor/` is not found.
+
 ## plugins/taskmaster/scripts/preview-feedback.sh
 
 ### Why it exists (2026-11-13, taskmaster 0.58.0)
@@ -1280,6 +1282,8 @@ that made the commit, in that run on its machine; none was measured again when t
   no browser this harness is meant to fail where it printed SKIP and passed; that setting has not been
   exercised on a runner.
 
+- 2026-12-06 review (TM N9; taskmaster 0.66.1). `shot` ran Chrome without the network lockdown `preview-check.sh` gives its browser, though the page's script runs there, over loopback or `file://`. It now passes the same dead proxy, no name resolution and no WebRTC UDP flags. Residual: on the `file://` path page script keeps file-scheme reach.
+
 ## plugins/taskmaster/scripts/preview.sh
 
 ### Why it exists (2026-11-12, taskmaster 0.57.0)
@@ -1367,6 +1371,8 @@ returns it as `"server"` from `GET /_feedback`.
   checkout's launcher restarted that server on the same port.
 - **Not tested.** A browser tab left open across a restart. A restart whose new server fails to start: that
   is exit 4 with no record of the old port. A `server` value that is not an integer.
+
+- 2026-12-06 review (TM N20, not reproduced; taskmaster 0.66.1). The claim was an unquoted `$abs` in `ours()`'s case pattern breaking `--stop` and reuse for a docroot holding `[*?`. The `$abs` sits inside the double-quoted part of the pattern, so it matches literally; a docroot named `a[b]*?c` started, was reused and stopped. `preview.test.sh` now pins that.
 
 ## plugins/taskmaster/scripts/skills-stamp-lint.sh
 
@@ -1541,6 +1547,8 @@ single axis. "One axis per pass" stays author judgment.
 convert_charrefs defaults to True: entities resolve into handle_data,
 so a frame differing only by &mdash; vs &ndash; still shows up as a diff.
 ```
+
+- 2026-12-06 review (TM C9, H12; taskmaster 0.66.1). The docstring called this a "machine gate" while nothing invokes it; `shell-authoring.md` already said "gate when you run it". The docstring now says run by hand. Not done: wiring it into `preview-check.sh` for theme-axis passes, or deleting it (TM C9's two options) — the owner pick on the preview stack (TM-Q1) decides which.
 
 ## plugins/taskmaster/scripts/verify-teeth-lint.sh
 
@@ -1751,6 +1759,8 @@ applied frame by frame. <https://help.figma.com/hc/en-us/articles/15343816063383
   within-subjects test of 3 against 5 frames as what would settle it for this page; this change did not run it.
 - Deferred, as two briefs in gitignored `.cc-artifacts/taskmaster/followups/`: "Follow-up brief: request
   buttons on the mockup page" and "Follow-up brief: binding the picked look, and the `/ui-ux:theme` page".
+
+- 2026-12-06 review (TM C4, N19; taskmaster 0.66.1). The unpinned `npx serve` fallback rung fetched code at run time and served the page unisolated, undoing 0.65.0's isolation; it is deleted here and from ui-ux's shadcn-theming copy, and `preview.test.sh` fails if either returns. The "byte-level" claim between `preview-toolbar.html` and ui-ux's `theme-shell.html` was false (the bar's colours differ by design, a dark scheme); both comments now say what is shared, and `preview.test.sh` pins the bar markup, the 375/768 width rules and the `data-vd-vw` contract.
 
 ## plugins/taskmaster/skills/visual-decisions/assets/frame.js
 

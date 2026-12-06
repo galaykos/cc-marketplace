@@ -124,11 +124,10 @@ Always serve — every decision lands in the same tab. One server, one canonical
    either way: it starts serve.py in the background when this docroot has no server running, reuses a current
    one, restarts an older one on its port with its options, and leaves a newer one running, saying its controls
    may be refused. Exit 4, most often a busy port: rerun with `--port <next>`. Exit 3, or serve.py failing: fall
-   back to a lower rung, the first of these that runs, in background Bash with `timeout: 7200000` (it stops at
+   back to a lower rung, the first of these that runs (no `npx serve` rung: it is unpinned and runs the page unisolated), in background Bash with `timeout: 7200000` (it stops at
    its timeout; restart it when nothing answers):
    `python3 -m http.server "${PREVIEW_PORT:-8123}" --bind 127.0.0.1 -d .cc-artifacts/taskmaster/mockups`,
-   `php -S 127.0.0.1:${PREVIEW_PORT:-8123} -t .cc-artifacts/taskmaster/mockups`, <!-- removed-ok --> <!-- php -S is the PHP binary's server, not the retired php plugin -->
-   `npx serve -l tcp://127.0.0.1:${PREVIEW_PORT:-8123} .cc-artifacts/taskmaster/mockups`.
+   `php -S 127.0.0.1:${PREVIEW_PORT:-8123} -t .cc-artifacts/taskmaster/mockups`. <!-- removed-ok --> <!-- php -S is the PHP binary's server, not the retired php plugin -->
    Every lower rung serves pages raw and unisolated: no viewer, sandbox or bar, so page script there reaches the
    network and every file in the folder (recorded).
 2. Write each pass to a dated file (ledger trail). Step 3 checks it there, then copies it to `current.html` —

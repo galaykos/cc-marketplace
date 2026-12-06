@@ -46,9 +46,10 @@ body {
 }
 
 /* ---- Viewport axis --------------------------------------------------------
-   Synced copy of taskmaster's visual-decisions assets/preview-toolbar.html.
-   Kept inline so this plugin owns a working preview with no cross-plugin
-   dependency; if you change the axis, change it in both places. */
+   Inlined from taskmaster's visual-decisions assets/preview-toolbar.html: same bar
+   markup, data-vd-vw contract and 375/768 width rules, a dark scheme of its own for
+   the bar. Kept inline so this plugin owns a working preview with no cross-plugin
+   dependency; if you change the shared parts, change both places. */
 #vd-vp-bar {
   position: sticky; top: 0; z-index: 50;
   display: flex; gap: .35rem; align-items: center;

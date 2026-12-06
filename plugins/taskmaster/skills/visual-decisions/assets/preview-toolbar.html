@@ -8,9 +8,11 @@
      Pasting this file there too would yield two stacked sticky bars and a
      duplicate id="vd-vp-bar".
 
-     SYNC OBLIGATION: that theme-shell.html holds a byte-level inlined copy of
-     the style + markup + script below. Change the axis here and you must
-     change it there — nothing in validate.sh catches the drift.
+     SYNC OBLIGATION: that theme-shell.html inlines this axis: the bar's markup, the
+     script's contract (data-vd-set-vw, body[data-vd-vw]) and the 375/768 width rules
+     are shared; the bar's colours are NOT (theme-shell adds a dark scheme). Change
+     the shared parts here and there. Only those three are pinned (preview.test.sh);
+     the colours drift freely and nothing else catches a change.
 
      Contract, three lines:
        1. Paste this whole file directly after <body> — style, markup, script,

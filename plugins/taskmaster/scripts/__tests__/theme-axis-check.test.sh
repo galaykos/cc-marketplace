@@ -75,5 +75,10 @@ else
   bad "shell.html not found at $SHELL_HTML"
 fi
 
+# H12 (review 2026-12-06): the docstring called this a "machine gate" while nothing invokes it; it must say it is run by hand.
+if head -n 3 "$CHK" | grep -qi 'machine gate'; then echo "FAIL docstring: claims a machine gate, but nothing calls this script"; fail=$((fail+1))
+elif grep -rq 'theme-axis-check' "$(dirname "$CHK")/preview-check.sh" "$(dirname "$CHK")/preview.sh" 2>/dev/null; then echo "PASS-NOTE: preview scripts now call it; re-read the docstring"; pass=$((pass+1))
+else pass=$((pass+1)); fi
+
 echo "theme-axis-check tests: $pass passed, $fail failed"
 exit $((fail > 0))

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""theme-axis-check.py — machine gate for a visual-decisions theme-axis pass.
+"""theme-axis-check.py — run-by-hand check for a visual-decisions theme-axis pass: a gate only when run; nothing calls it (preview-check.sh does not).
 
 python3 theme-axis-check.py <mockup.html> — diffs every frame's `.vd-content` inner HTML against the first (the token preset sits outside it); exit 0 all identical, 1 a frame differs, 2 usage error / unreadable file.
 Misses: whether the token preset is a single axis — "one axis per pass" stays author judgment.

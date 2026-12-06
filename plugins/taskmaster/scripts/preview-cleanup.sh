@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # preview-cleanup.sh [--verify] [project-root] — removes every design-preview scratch artifact carrying the __design-preview__ marker, strips marker lines from routes/web.php, then verifies none remains (exit 1 if any does; exit 2 bad root); --verify searches only.
-# Misses: a scratch file renamed without the marker — why the skill forbids renaming scratch artifacts; marker text inside .cc-artifacts/ and taskmaster-docs/ is not searched, since ledgers and specs quote the scratch path.
+# Misses: a scratch file renamed without the marker — why the skill forbids renaming scratch artifacts; nothing under .cc-artifacts/, taskmaster-docs/, node_modules/ or the top-level vendor/ is searched or removed (ledgers and specs quote the scratch path); the strip rewrites routes/web.php in place, so a crash mid-write can leave it short.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/preview-cleanup.sh
 set -u
 MARKER="__design-preview__"
@@ -14,22 +14,27 @@ for a in "$@"; do
 done
 cd "$root" || { echo "cleanup: bad root '$root'"; exit 2; }
 
+# Never searched or removed: VCS internals, installed dependencies (node_modules anywhere, the top-level vendor/) and the ledgers and specs that quote the scratch path.
+scan() { find . \( -path ./.git -o -path ./.cc-artifacts -o -path ./taskmaster-docs -o -path ./vendor -o -name node_modules \) -prune -o -name "*${MARKER}*" -print 2>/dev/null; }
+
 list_hits() {
-  # Tracked or not, every path or file content carrying the marker, excluding VCS internals and this plugin's own shipped files.
-  { find . -path ./.git -prune -o -name "*${MARKER}*" -print 2>/dev/null
-    grep -rIl --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.cc-artifacts --exclude-dir=taskmaster-docs -- "$MARKER" . 2>/dev/null
+  # Tracked or not, every path or file content carrying the marker, excluding the dirs above and this plugin's own shipped files.
+  { scan
+    grep -rIl --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.cc-artifacts --exclude-dir=taskmaster-docs --exclude-dir=vendor -- "$MARKER" . 2>/dev/null
   } | grep -v "plugins/taskmaster" | sort -u
 }
 
 if [[ $verify_only -eq 0 ]]; then
   # Known artifact shapes from the skill: scratch HTML entries, scratch src dir, Blade view, scratch route file.
-  find . -path ./.git -prune -o -name "*${MARKER}*" -print 2>/dev/null \
+  scan \
     | grep -v "plugins/taskmaster" \
     | while IFS= read -r p; do rm -rf "$p" && echo "removed: $p"; done
   # The one permitted touch of an existing file: the require/marker line in routes/web.php (Laravel path).
   if [[ -f routes/web.php ]] && grep -q -- "$MARKER" routes/web.php; then
-    tmp=$(mktemp) && grep -v -- "$MARKER" routes/web.php > "$tmp" \
-      && mv "$tmp" routes/web.php && echo "stripped: routes/web.php marker line(s)"
+    # Written back in place (cat >, not mv): the file keeps its mode, owner and symlink; grep -v exits 1 when no line is left, which is still a strip.
+    tmp=$(mktemp) && { grep -v -- "$MARKER" routes/web.php > "$tmp"; [[ $? -le 1 ]]; } \
+      && cat "$tmp" > routes/web.php && echo "stripped: routes/web.php marker line(s)"
+    rm -f "$tmp"
   fi
 fi
 
