@@ -62,6 +62,14 @@ expect "a group naming a missing card is a usage error" 3 "no card 09" "" -- --g
 expect "a one-card group is a usage error" 3 "at least two" "" -- --group 01
 expect "a non-numeric group is a usage error" 3 "card numbers" "" -- --group 01,x
 
+# A <depends-on> list wrapped over lines read as none (2026-12-06; taskmaster's card-set-lint accepts the form since 0.66.1),
+# so a consumer was planned beside its producer.
+reset
+card 01 none '<file path="src/a.ts" mode="create"/>'
+card 02 $'\n  01\n' '<file path="src/b.ts" mode="create"/>'
+expect "a <depends-on> list wrapped over lines is read" 0 "level 1: 02" "level 0: 01 02" --
+expect "a group of a card and its wrapped dependency is refused" 1 "dependent: card 02 depends on card 01" "" -- --group 01,02
+
 reset
 card 01 02 '<file path="a" mode="create"/>'
 card 02 01 '<file path="b" mode="create"/>'

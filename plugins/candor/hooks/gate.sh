@@ -666,7 +666,9 @@ run_clause() {
             # A control whose red matched no runner signature passes, and the report names it as it would a skip.
             find "$trd/nc" -maxdepth 1 -name 'nc-pass-*.json' -newer "$sentinel" 2>/dev/null |
               while read -r f; do
-                if [ "$(jq -r '.signature // empty' "$f" 2>/dev/null)" = unknown ]; then
+                # A record jq cannot parse, or not one object, reads as unknown: a malformed record must not let the report off.
+                sig=$(jq -rs 'if length == 1 and (.[0] | type) == "object" then (.[0].signature // "") else "unknown" end' "$f" 2>/dev/null) || sig=unknown
+                if [ "$sig" = unknown ]; then
                   printf 'nc-%s\n' "$(basename "$f" .json | sed 's/^nc-pass-//')"
                 fi
               done)

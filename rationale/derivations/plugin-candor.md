@@ -535,6 +535,14 @@ when the mutated run went red with no runner's failure marker, which still count
 field (task-runner before 0.66.0) owes nothing. Harness: `gate.test.sh` "nc: an unknown-signature control the
 report never names blocks and names nc-01 only" (failed on 0.17.0) and its named-report pair.
 
+0.17.2 (2026-12-06, post-merge code review of PR #329, medium `negative-control.sh:201`, fix picked by the user as
+"3a"): task-runner 0.66.0 built the record by string, so a Verify holding a newline wrote a file jq cannot parse, the
+`jq -r '.signature // empty'` read printed nothing, and the control owed no line. The read is now `jq -rs`: a file
+that is not exactly one JSON object (invalid JSON, an empty file, two objects) reads as `unknown`, so a malformed
+record cannot let the report off. A valid object without the field still owes nothing. task-runner 0.67.1 builds the
+record with jq. Harness: `gate.test.sh` "nc: an nc-pass record jq cannot parse, or an empty one, …" (failed on
+0.17.1).
+
 ### run_clause: no gate pass for HEAD
 
 ```text

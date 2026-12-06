@@ -36,7 +36,8 @@ for f in "$dir"/[0-9]*.md; do
   printf '%s' "$shown" | grep -qE '^[0-9]+$' || continue
   id=$(norm "$shown"); n=$((n + 1))
   add "card	$id	$shown"
-  deps=$(grep -m1 -oE '<depends-on>[^<]*</depends-on>' "$f" | sed -e 's/<depends-on>//' -e 's#</depends-on>##')
+  # The element may span lines: read the file as one stream, as card-set-lint.sh does, so a wrapped list is not read as "none".
+  deps=$(tr '\n' ' ' < "$f" | grep -m1 -oE '<depends-on>[^<]*</depends-on>' | sed -e 's/<depends-on>//' -e 's#</depends-on>##')
   for d in $(printf '%s' "$deps" | tr ',;' '  ' | grep -oE '[0-9]+'); do
     add "dep	$id	$(norm "$d")"
   done

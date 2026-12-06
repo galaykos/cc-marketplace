@@ -736,6 +736,12 @@ if command -v git >/dev/null 2>&1; then
   T2="$WS/qnc.jsonl"; { user "run the cards"; asst "Done. Skipped: range-$Q12, the range review. nc-01: its control went red by a plain exit 1, no runner signature."; } > "$T2"
   qrun "$T2"
   qis "nc: the same control named in the report passes" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  # A record jq cannot parse owes the disclosure too (0.17.2): task-runner 0.66.0 wrote invalid JSON for a Verify holding a
+  # newline, the signature read failed, and the report was let off naming it.
+  printf '{"card":"03","verify":"a\nb","signature":"unknown"}' > "$QTR/nc/nc-pass-03.json"; : > "$QTR/nc/nc-pass-04.json"
+  qrun "$T2"
+  qis "nc: an nc-pass record jq cannot parse, or an empty one, is read as unknown and must be named" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'nc-03' && printf '%s' "$err" | grep -qF 'nc-04' && ! printf '%s' "$err" | grep -qF 'nc-01'; echo $?)"
   rm -rf "$QTR/nc"
   rm -f "$QRV/rv-skip-range-$Q12.json"; printf '{}' > "$QRV/range-$Q12.json"
 

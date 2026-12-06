@@ -2,6 +2,10 @@
 
 All notable changes to the `candor` plugin.
 
+## 0.17.2 — 2026-12-06
+
+- **Clause 4: an `nc-pass` record jq cannot parse must be named in the report.** The signature was read with `jq -r '.signature // empty'`, so a record that is not JSON read as having no signature and owed nothing; task-runner 0.66.0 and 0.67.0 wrote such a record for a Verify holding a newline, and its `unknown` control went unnamed. A record that is not exactly one JSON object, an empty file included, now reads as `unknown` and adds `nc-<card>` to the ids the closing report must name. Standing: gate — `gate.test.sh` (1 case, fails on 0.17.1).
+
 ## 0.17.1 — 2026-12-06
 
 - **Clause 4: a behavioral-gate record naming no verdict blocks.** An empty or absent `.verdict` in `bg-<HEAD>.json` (`{}`, or a file that is not JSON) was read as a pass. `behavioral-gate.sh` writes a verdict on every exit, so the gate now asks for it to be run against HEAD. Standing: gate — `gate.test.sh` (3 cases, fail on 0.17.0).

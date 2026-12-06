@@ -179,6 +179,10 @@ case_run "a .sh-only diff needs a runner -> no-behavioral-coverage(2)" "$D3" 2 -
 case_run "a .sh beside docs still needs a runner -> no-behavioral-coverage(2)" "$D3" 2 --label 'no-behavioral-coverage' -- --changed 'README.md deploy.sh'
 printf '#!/bin/sh\necho "3 tests, 0 failures"\n' > "$D3/sh-harness"; chmod +x "$D3/sh-harness"
 case_run "a .sh diff with its shell harness as --runner -> covered(0)" "$D3" 0 --label 'VERDICT: covered' -- --changed deploy.sh --runner './sh-harness::^0 tests'
+# A --help smoke proves the script starts, not that the change works: an --entrypoint never stands in for a suite (0.67.1
+# says so in SKILL.md step 3; the code never counted it). A pin of the documented contract, green before and after.
+chmod +x "$D3/deploy.sh"
+case_run "a .sh-only diff with a smokable --entrypoint still needs a runner -> no-behavioral-coverage(2)" "$D3" 2 --label 'no-behavioral-coverage' -- --changed deploy.sh --entrypoint ./deploy.sh
 rm -f "$D3/deploy.sh" "$D3/sh-harness"
 
 # ---- 3c. a list FILE of changed paths expands to its lines, never one .txt "doc" ----
@@ -636,6 +640,7 @@ redsib java src/Calc.java Surefire '[ERROR] Tests run: 2, Failures: 1, Errors: 0
 # A wrapper that loses the exit code: pytest's and PHPUnit's red summaries still read red.
 redsib py src/calc.py 'pytest (wrapper exit 0)' '1 failed, 2 passed in 0.12s' 0
 redsib php src/Calc.php 'PHPUnit (wrapper exit 0)' "$(printf 'FAILURES!\nTests: 2, Assertions: 2, Failures: 1.')" 0
+redsib py src/calc.py 'framed pytest stats (wrapper exit 0)' '==================== 1 passed, 2 errors in 0.30s ====================' 0
 rm -f "$RF/red.out" "$RF/red.sh"
 # The built-in paths: a stubbed phpunit, real node --test, and a plain --runner.
 PHR="$WS/php-red"; mkdir -p "$PHR/vendor/bin" "$PHR/tests" "$PHR/src"
@@ -677,6 +682,10 @@ sib js src/calc.js jest "$(printf 'web:tests: Test Suites: 1 passed, 1 total\nwe
 # unverifiable-suite. A pass or fail letter there counts; skips alone do not.
 sib py src/calc.py 'pytest -qq' '.....F.                                              [100%]'
 sib py src/calc.py 'pytest -qq, all skipped' 'sss                                                  [100%]' 'unverifiable-suite(2)' 2 'unverifiable-suite'
+# Only pytest's stats line ('N failed, M passed in 0.12s') reads red under a wrapper exiting 0 (2026-12-06 review of 0.66.0):
+# the check matched prose anywhere, so a linter's "Found 3 errors" or a warning's "1 failed attempt" turned a green run red.
+sib py src/calc.py 'ruff --fix, then pytest' "$(printf 'Found 3 errors (3 fixed, 0 remaining).\n4 passed in 0.02s')"
+sib py src/calc.py 'a warning, then pytest' "$(printf 'UserWarning: retry: 1 failed attempt, recovering\n4 passed, 1 warning in 0.02s')"
 # A replacement's build-success line is not a test count (2026-10-15): it read covered, and the
 # built-in's weak Gradle fallback stands on a test-sources check the replacement never makes.
 sib java src/Calc.java 'a gradle wrapper' 'BUILD SUCCESSFUL in 2s' 'unverifiable-suite(2)' 2 'unverifiable-suite'

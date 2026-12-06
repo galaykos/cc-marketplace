@@ -82,6 +82,14 @@ done
 if [ -n "$CARD" ]; then
   case "$CARD" in *[!a-zA-Z0-9._-]*) usage "--card carries path characters: $CARD" ;; esac
 fi
+# jq quotes every field: built by string, a Verify holding a newline or tab, or a target holding a quote, wrote invalid JSON,
+# and candor's read of the signature failed open. Without jq, control characters are dropped as review-skip.sh does.
+esc() { printf '%s' "$1" | tr -d '\000-\037' | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+pass_json() { # pass_json <signature>
+  jq -cn --arg card "$CARD" --arg target "$TARGET" --arg verify "$VERIFY" --arg signature "$1" \
+    '{card:$card,target:$target,verify:$verify,signature:$signature}' 2>/dev/null ||
+    printf '{"card":"%s","target":"%s","verify":"%s","signature":"%s"}' "$CARD" "$(esc "$TARGET")" "$(esc "$VERIFY")" "$1"
+}
 record_write() { # $1 = pass|skip, $2 = json body
   [ -n "$RECORD_DIR" ] && [ -n "$CARD" ] || return 0
   mkdir -p "$RECORD_DIR" 2>/dev/null || { printf '%s: warn: cannot create --record-dir %s\n' "$PROG" "$RECORD_DIR" >&2; return 0; }
@@ -95,8 +103,9 @@ if [ "$HAVE_SKIP" = 1 ]; then
   bash "$(dirname "$0")/reduction-record.sh" --kind coverage --id "nc-$CARD" --reason "$SKIP_REASON" \
     --record-dir "$(dirname "$RECORD_DIR")/reductions" >/dev/null \
     || halt "could not record the skip of card $CARD as a reduction; no nc-skip record written"
-  esc_reason=$(printf '%s' "$SKIP_REASON" | sed 's/\\/\\\\/g; s/"/\\"/g')
-  record_write skip "{\"card\":\"$CARD\",\"skipped\":true,\"reason\":\"$esc_reason\"}"
+  skip_json=$(jq -cn --arg card "$CARD" --arg reason "$SKIP_REASON" '{card:$card,skipped:true,reason:$reason}' 2>/dev/null) ||
+    skip_json=$(printf '{"card":"%s","skipped":true,"reason":"%s"}' "$CARD" "$(esc "$SKIP_REASON")")
+  record_write skip "$skip_json"
   log "NEGATIVE CONTROL SKIPPED for card $CARD; name nc-$CARD and why under Skipped: in the completion report"
   echo "skip-recorded"
   exit 0
@@ -188,8 +197,7 @@ case "$klass" in
     exit 4 ;;
   assertion)
     log "discriminating: mutated copy RED by assertion failure (rc=$rc_red); unmutated copy GREEN"
-    esc_v=$(printf '%s' "$VERIFY" | sed 's/\\/\\\\/g; s/"/\\"/g')
-    record_write pass "{\"card\":\"$CARD\",\"target\":\"$TARGET\",\"verify\":\"$esc_v\",\"signature\":\"assertion\"}"
+    record_write pass "$(pass_json assertion)"
     echo "discriminating"
     exit 0 ;;
   *)
@@ -197,8 +205,7 @@ case "$klass" in
     # Pass, but disclose (2026-12-06): no signature says the red was the behaviour failing, so the record says so and candor makes the report name it.
     log "discriminating: mutated copy RED (rc=$rc_red) by a non-build/collection failure; unmutated copy GREEN"
     log "signature unknown: no runner's failure marker matched; name nc-${CARD:-<card>} and how its Verify failed in the completion report"
-    esc_v=$(printf '%s' "$VERIFY" | sed 's/\\/\\\\/g; s/"/\\"/g')
-    record_write pass "{\"card\":\"$CARD\",\"target\":\"$TARGET\",\"verify\":\"$esc_v\",\"signature\":\"unknown\"}"
+    record_write pass "$(pass_json unknown)"
     echo "discriminating"
     exit 0 ;;
 esac
