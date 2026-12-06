@@ -2,6 +2,10 @@
 
 All notable changes to the code-architecture plugin.
 
+## 0.21.3 — 2026-12-06
+
+- **`evals/solid-control` grades each decoy on its own and reads conditional advice as a decline.** Part B is now three llm graders (`Money`, `rate_for`, `PaymentGateway`), the FAIL clause reads "recommends doing it now", and a regex grader fails any answer naming a `(Tax|Rate)(Policy|Strategy|Provider|Calculator)`, which the 12-02 control built in 5/5 and the with arm in 0/5. The regex is keyed to this fixture's names; the llm graders stay beside it. No skill, command or agent changed. Standing: recorded (eval text; no eval runs in CI).
+
 ## 0.21.2 — 2026-11-23
 
 - **system-architect and architecture-reviewer read system-design by path.** "Load the `system-design` skill" had no Skill tool, no preload and no path behind it; both now Read `${CLAUDE_PLUGIN_ROOT}/skills/system-design/SKILL.md` (and domain-modeling). system-architect returns an in-codebase question to its caller instead of "handing it off", which needs the Agent tool. Standing: gate (`pc_agent_skill_reach`).
