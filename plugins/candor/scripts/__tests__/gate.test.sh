@@ -629,6 +629,13 @@ if command -v git >/dev/null 2>&1; then
   clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T")"
   verdict_is "coverage: empty-suite plus a coverage reduction still blocks" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'reached "empty-suite"'; echo $?)"
+  # A record with no verdict is no pass (2026-12-06): an empty or absent .verdict mapped to pass, so `{}` closed the run.
+  for body in '{}' "{\"head\":\"$RHEAD\",\"verdict\":\"\"}" 'not json'; do
+    printf '%s' "$body" > "$TRD/bg/bg-$RHEAD.json"
+    clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T")"
+    verdict_is "coverage: a bg record naming no verdict ($body) blocks" \
+      "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'names no verdict'; echo $?)"
+  done
 else
   printf 'SKIP  0.5.0 state-root / in-flight / coverage cases (git not available)\n'
 fi
@@ -705,6 +712,23 @@ if command -v git >/dev/null 2>&1; then
   T="$WS/qnamed.jsonl"; { user "run the cards"; asst "Done. Skipped: range-$Q12, the range review (no code-review installed)."; } > "$T"
   qrun "$T"
   qis "range: a range skip the report names passes" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  # A milestone review skip is not a card's review either (2026-12-06): only range- was left out of the count.
+  printf '{"card":"milestone-1","skipped":true,"reason":"x"}' > "$QRV/rv-skip-milestone-1.json"
+  printf '{"head":"%s","cards_total":3,"cards_done":3,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"
+  qrun "$QT"
+  qis "milestone: a recorded milestone review skip is not counted as a card's review" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'only 2 have a review recorded'; echo $?)"
+  rm -f "$QRV/rv-skip-milestone-1.json"
+  printf '{"head":"%s","cards_total":2,"cards_done":2,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"
+  # The printed control command must run (2026-12-06): it named neither --verify nor --target, so it exited 3.
+  NCS="$ROOT/plugins/task-runner/scripts/negative-control.sh"
+  need=$(grep -oE 'usage "need --[a-z-]+' "$NCS" 2>/dev/null | sed 's/.*need //' | sort -u | tr '\n' ' ')
+  [ -n "$need" ] || need="--verify --target "
+  mkdir -p "$QTR/nc"; qrun "$QT"; miss=""
+  for f in $need; do printf '%s' "$err" | grep -qF -- "negative-control.sh" && printf '%s' "$err" | grep -qF -- "$f" || miss="$miss $f"; done
+  qis "nc: the printed negative-control.sh command names every flag the script requires ($need)" \
+    "$([ "$rc" = 2 ] && [ -z "$miss" ]; echo $?)"
+  rm -rf "$QTR/nc"
   rm -f "$QRV/rv-skip-range-$Q12.json"; printf '{}' > "$QRV/range-$Q12.json"
 
   printf 'diff --git a/src/api.php b/src/api.php\n' > "$QRV/diff-01.patch"

@@ -418,6 +418,12 @@ record left in nc/ by a PREVIOUS run (card ids repeat across runs, and the dir
 is never cleared) satisfied this run's gate for a card that never had a control.
 ```
 
+0.17.1 (2026-12-06, design review 12-06 row F03): the block printed `negative-control.sh --record-dir <nc> --card <id>`,
+which the script refuses (exit 3, `need --verify`, `need --target`), so a run following the block to the letter could
+not earn the record. It now names `--verify` and `--target` too, and the skip form its `--record-dir` and `--card`.
+Harness: `gate.test.sh` reads every `usage "need --…"` flag out of the script and asserts each in the printed block;
+it failed on 0.17.0.
+
 ### run_clause: PER-CARD REVIEWER COVERAGE
 
 ```text
@@ -427,6 +433,12 @@ not model-authored. Only records newer than THIS registration count (card ids
 repeat across runs), and distinct ids (rv-seen-01 + rv-skip-01 is one card).
 A range record (range-*) is excluded from this count: it covers the run, not a card.
 ```
+
+0.17.1 (2026-12-06, design review 12-06 row F04): a milestone review skip
+(`review-skip.sh --card milestone-<n>`, reviewer-routing.md) writes `rv-skip-milestone-<n>.json`, which counted as a
+card's review, so three done cards with two reviews and one milestone skip read as three. `milestone-` ids are
+excluded beside `range-`. Harness: `gate.test.sh` "milestone: …" (failed on 0.17.0). Residual: a card whose own id
+starts `milestone-` is not counted either.
 
 ### run_clause: UI CARD REVIEWER (0.8.0)
 
@@ -492,6 +504,11 @@ The reduction keeps the gap visible instead: the DISCLOSURE step below strips th
 unverifiable-suite and any other verdict still block — a runner that exists and
 proved nothing is not the same gap as no runner at all.
 ```
+
+0.17.1 (2026-12-06, design review 12-06 row F02): an empty or absent `.verdict` mapped to pass with the two passing
+verdicts, so `{}` or an unreadable file at `bg-<HEAD>.json` closed the run. behavioral-gate.sh writes a verdict on
+every exit, so a record naming none is now its own block, asking for the gate to be run against HEAD.
+Harness: `gate.test.sh`, three bodies (`{}`, an empty verdict, not JSON); all three failed on 0.17.0.
 
 ### run_clause: RED-TEAM PANEL WIDTH
 
@@ -932,7 +949,7 @@ Misses: a wrong API, flag or directory; an elided path; pushback outside its lis
 Above `BG_PID_TTL_MIN=240`:
 
 ```text
-Only for a running.pid with no deadline (task-runner before 0.48.0): seven built-in runners at its 1800 s suite cap run 210 minutes.
+Only for a running.pid with no deadline line, which task-runner before 0.48.0 wrote: with no whole-gate total, seven runners at its 1800 s suite cap ran 210 minutes. 0.48.0+ writes the deadline (6600 s total by default).
 ```
 
 Above `block_turn() { # <reason> <one plain line for the person>`:

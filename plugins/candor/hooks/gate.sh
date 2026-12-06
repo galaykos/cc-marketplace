@@ -318,7 +318,7 @@ INFLIGHT_TTL_MIN=180
 # A running background shell counts as in-flight work only when its command or description names a check: a dev server or a sleep does not.
 # Probed on CLI 2.1.325: a background Bash is listed as type "shell", and a worker that ended its turn leaves only its shell listed.
 BG_CHECK_RE='\b(tests?|testing|suite|phpunit|pest|jest|vitest|pytest|playwright|dusk|phpstan|psalm|eslint|tsc|lint|behavioral-gate|mutation|infection|checks?)\b'
-# Only for a running.pid with no deadline: seven built-in runners at task-runner's 1800 s suite cap run 210 minutes.
+# Only for a running.pid with no deadline line, which task-runner before 0.48.0 wrote: with no whole-gate total, seven runners at its 1800 s suite cap ran 210 minutes. 0.48.0+ writes the deadline (6600 s total by default).
 BG_PID_TTL_MIN=240
 DISCLOSURE_TAIL_LINES=200
 TRANSCRIPT_TAIL_LINES=4000
@@ -548,14 +548,14 @@ run_clause() {
       nc_count=$(find "$ncdir" -maxdepth 1 \( -name 'nc-pass-*.json' -o -name 'nc-skip-*.json' \) -newer "$sentinel" 2>/dev/null |
         sed -E 's#.*/nc-(pass|skip)-##; s#\.json$##' | sort -u | wc -l | tr -d ' ')
       if [ "$nc_count" -lt "$cdone" ] 2>/dev/null; then
-        run_item "checks that tests fail without the change" "$(printf 'Run the missing checks that a card'"'"'s test fails without the change (%s cards done, only %s have one in '"$trel"'/nc/) with task-runner'"'"'s scripts/negative-control.sh --record-dir '"$trel"'/nc --card <id>, or record a skip with its reason (--skip "<why>").' "$cdone" "$nc_count")"
+        run_item "checks that tests fail without the change" "$(printf 'Run the missing checks that a card'"'"'s test fails without the change (%s cards done, only %s have one in '"$trel"'/nc/) with task-runner'"'"'s scripts/negative-control.sh --verify "<the card'"'"'s Verify command>" --target <the file the card changed> --record-dir '"$trel"'/nc --card <id>, or record a skip with its reason (--skip "<why>" --record-dir '"$trel"'/nc --card <id>).' "$cdone" "$nc_count")"
       fi
     fi
     local rvdir="$trd/rv" rv_count
     if [ "$v" = "complete" ] && [ "$range_mode" = 0 ] && [ -d "$rvdir" ]; then
       cdone=$(jq -r '.cards_done' "$gatepass" 2>/dev/null)
       rv_count=$(find "$rvdir" -maxdepth 1 \( -name 'rv-seen-*.json' -o -name 'rv-skip-*.json' -o -name 'rv-exempt-*.json' \) -newer "$sentinel" 2>/dev/null |
-        sed -E 's#.*/rv-(seen|skip|exempt)-##; s#\.json$##' | grep -v '^range-' | sort -u | wc -l | tr -d ' ')
+        sed -E 's#.*/rv-(seen|skip|exempt)-##; s#\.json$##' | grep -vE '^(range|milestone)-' | sort -u | wc -l | tr -d ' ')
       if [ "$rv_count" -lt "$cdone" ] 2>/dev/null; then
         run_item "card reviews" "$(printf 'Dispatch the missing reviews (%s cards done, only %s have a review recorded in '"$trel"'/rv/) as task-runner'"'"'s skills/task-execution/references/reviewer-routing.md (Coverage marker) describes, or record why not with scripts/review-skip.sh --card <id> --reason "<why>" (or --exempt no-reviewer-installed).' "$cdone" "$rv_count")"
       fi
@@ -598,12 +598,15 @@ run_clause() {
         run_item "a behavioral-gate verdict" "$(printf 'Run task-runner'"'"'s scripts/behavioral-gate.sh against HEAD %s: gate-pass.json names it, but behavioral-gate.sh left no verdict record for it ('"$trel"'/bg/bg-<head>.json).' "${head:0:12}")"
       else
         bgv=$(jq -r '.verdict // empty' "$bgdir/bg-$head.json" 2>/dev/null)
-        case "$bgv" in covered | no-executable-surface | '') bgv="" ;; esac
+        # behavioral-gate.sh writes a verdict on every exit, so a record naming none (`{}`, unreadable) is no pass.
+        case "$bgv" in covered | no-executable-surface) bgv="" ;; '') bgv="(none)" ;; esac
         covred="$trd/reductions/coverage-bg-${head:0:12}.json"
         if [ "$bgv" = "no-behavioral-coverage" ] && [ -f "$covred" ] && [ "$covred" -nt "$sentinel" ]; then
           bgv=""
         fi
-        if [ "$bgv" = "no-behavioral-coverage" ]; then
+        if [ "$bgv" = "(none)" ]; then
+          run_item "a behavioral-gate verdict" "$(printf 'Run task-runner'"'"'s scripts/behavioral-gate.sh against HEAD %s: its record for it ('"$trel"'/bg/bg-<head>.json) names no verdict, and the script writes one on every exit.' "${head:0:12}")"
+        elif [ "$bgv" = "no-behavioral-coverage" ]; then
           run_item "tests for the changed files" "$(printf 'Add tests a runner here executes and re-run behavioral-gate.sh, which reached "no-behavioral-coverage" for HEAD %s (no test in this project exercises the files the run changed). Or, if that coverage is out of scope: from the repo root run task-runner'"'"'s scripts/reduction-record.sh --kind coverage --id bg-%s --reason "<which files no runner covers, and why>", and name bg-%s and that reason in your closing report.' "${head:0:12}" "${head:0:12}" "${head:0:12}")"
         elif [ -n "$bgv" ]; then
           run_item "a passing behavioral gate" "$(printf 'Fix what behavioral-gate.sh reports and re-run it: it reached "%s" for HEAD %s.' "$bgv" "${head:0:12}")"
