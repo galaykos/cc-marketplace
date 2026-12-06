@@ -63,7 +63,8 @@ run's live tree.
 
 1. **Classify.** Resolve a test runner for the touched-file languages. If none resolves and
    only non-executable/doc types were touched, exit 0 labeled `no-executable-surface` — an
-   honest lint-only run, not a failure. Otherwise the run needs behavioral coverage. The
+   honest lint-only run, not a failure. A shell script is not a doc type (0.66.0): a `.sh` diff
+   needs `--runner '<harness>::<empty-regex>'` or ends `no-behavioral-coverage`. Otherwise the run needs behavioral coverage. The
    classifier is objective (runner detection + file type), never author discretion, so a run
    cannot dodge the gate by declaring its untested code "lint-only".
 2. **Own-tests.** Run the resolved runner non-interactively in that worktree, under a hard
@@ -140,7 +141,7 @@ than done cards refuses the clean stop.
 
 Standing: gate for what it reads, unenforceable for the rest — the hook is a *records*
 check, never executes the produced tests, and fails open for a run that writes no
-`active-run.json` or no `nc/`; a record could be forged, a skip reason is
+`active-run.json` or no `nc/`; a record could be forged (`rv-consent.sh` notes a hand-written rv/, rt/ or bg/ record, never blocks it), a skip reason is
 model-authored, and a non-index run records no card counts, so card-completeness never
 fires for it. It closes the honest-but-forgetful skip, not deliberate evasion. (Honest
 limitation law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository) "The four laws".)

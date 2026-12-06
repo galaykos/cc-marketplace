@@ -268,6 +268,28 @@ An exemption is a design carve-out, never a judgment call: it must not prompt,
 even when the same command mentions the record directory.
 ```
 
+0.66.0 (2026-12-06, design review 12-06 row F07): the carve-out was a blanket `grep -- '--exempt'` over the whole
+call, so `review-skip.sh --card 03 --reason "x" && review-skip.sh --card 04 --exempt leaf` recorded a discretionary
+skip with no note. The line is gone: `review-skip.sh --exempt` takes no `--reason`, so an exemption alone never
+reaches the discretionary branch, and a chained skip is noted. Harness: `rv-hooks.test.sh` 2g (failed on 0.65.0).
+Open: `review-skip.sh --exempt leaf` and `--exempt no-reviewer-installed` are not checked against anything (no leaf
+marker exists, and "installed" has no reader); `completion-gate-hook-tests.sh` pins `--exempt leaf` in a plain repo.
+
+### A record a script or hook writes, written by hand (0.66.0)
+
+2026-12-06, design review 12-06 row F08: the completion gate counts `rv-seen-`, `rv-agent-`, `range-`, `rv-exempt-`,
+`rt-lens-`, `rt-critic-` and `bg-*.json` as evidence that a step ran, and only rv-observe.sh, review-skip.sh
+`--exempt` and behavioral-gate.sh write them from their own process. A Write, Edit or shell redirect into one is
+therefore a hand-written record, and the hook now notes it (never a decision) with the writer to run instead.
+The redirect pattern takes the TARGET only: no unquoted space, and the record name must open the path or follow a
+`/`, so `reductions/coverage-bg-<HEAD12>.json` (a reduction, noted by the discretionary branch) is not read as a
+`bg-` record, and `2>/dev/null .cc-artifacts/…/rv-seen-05.json` (a read) is not a write.
+Harness: `rv-hooks.test.sh` 2h, 7 noted and 6 silent cases, plus one that a `coverage-bg-` reduction is not read as a
+`bg-` record; the 7 noted ones failed on 0.65.0.
+Not covered, and why: `nc-pass-*.json` (`rv-hooks.test.sh` 2e pins a redirect into one as silent);
+`gate-pass.json` and `closed-run.json` (run.md step 4 has the model write both by design); a write by `tee`,
+`cp`, `mv` or an interpreter; a name held in a variable.
+
 ### De-escaping the tostring blob: flat
 
 ```text
@@ -370,6 +392,13 @@ route) and one record per card is what the gate counts.
 Also one file per card and reviewer type, beside the count: the completion clause asks
 for ui-ux-reviewer by name on a UI card, since the count alone let any reviewer stand in.
 ```
+
+### Every marker in the call (0.66.0)
+
+2026-12-06, design review 12-06 row F12: each marker was read with `grep -oE … | head -1`, so one dispatch carrying
+`RV-CARD: 11` and `RV-CARD: 12` recorded card 11 only, and the gate asked for card 12's review again (likewise a
+second `RT-LENS` in one call). Every distinct id is recorded now. Harness: `rv-hooks.test.sh` 2f (failed on 0.65.0).
+Residual: a marker names the card, not the diff the reviewer read.
 
 ## plugins/task-runner/hooks/scope.sh
 
@@ -876,6 +905,13 @@ candor's Stop gate then refused every close: a gate that could not be passed rat
 than a rule that could be followed. Measured on four fixtures with green suites:
 EXIT=2 all four.
 ```
+
+A shell script is executable surface (0.66.0, 2026-12-06, design review 12-06 row F01). `.sh` sat in the doc class
+beside .md/.json/.yml from commit 71a70c7e (2026-07-16, card 06), with no reason recorded and no harness case
+pinning it, so a diff touching only shell scripts ended `no-executable-surface`, exit 0, with nothing run, which the
+completion gate reads as a pass. Now it is opaque: with no `--runner` it ends `no-behavioral-coverage` (exit 2), and
+a project's shell harness declared as `--runner '<cmd>::<empty-regex>'` covers it. `.tmpl` (prose templates) stays doc.
+Harness: `behavioral-gate.test.sh` 3d, three cases; the two exit-2 cases failed on 0.65.0.
 
 ### --runner and the opaque surface
 
@@ -1532,6 +1568,15 @@ match:
   5. else unknown (still a valid discriminating red - see the caller).
 Signatures verified against real output of `node --test` and `pytest`.
 ```
+
+### classify_red: here-strings, not a pipe (0.66.0)
+
+2026-12-06, design review 12-06 row F11: each tier read `printf '%s\n' "$blob" | grep -Eq` under `set -o pipefail`.
+`grep -q` exits on its first match; once the blob outgrows the pipe buffer (64 KiB) printf takes SIGPIPE, the
+pipeline exits 141, and the `if` reads no match. A build red that printed its error early and then 200 KB of output fell
+through every tier to `unknown`, which the caller counts as discriminating. Here-strings (`grep -Eq … <<<"$blob"`)
+have no writer to kill. Harness: `negative-control.test.sh`, two classify cases and one full run; all three failed on 0.65.0.
+The same pipe shape remains in behavioral-gate.sh's output parsers (not changed here).
 
 ### classify_red: tier 1, hard assertion markers
 

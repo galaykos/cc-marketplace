@@ -344,7 +344,10 @@ shot dir; it must exist inside the repo. A PreToolUse hook shows you a note as i
 recorded (an approval prompt before 0.64.0). The
 completion gate then refuses a clean stop unless the closing report names each recorded
 id (`nc-<card>` for a skipped control). Design carve-outs — a track leaf, a reviewer plugin
-that is not installed — record an exemption and never prompt. **Standing: gate** with candor
+that is not installed — record an exemption and never prompt. Since 0.66.0 the same hook also notes a record from the
+table above written by hand (a Write, Edit or shell redirect into an `rv-seen-`, `rv-agent-`, `range-`, `rv-exempt-`,
+`rt-lens-`, `rt-critic-` or `bg-` file) and names its writer; it never blocks one, and a hand-written
+`nc-pass-*.json`, `gate-pass.json` or `closed-run.json` draws no note. **Standing: gate** with candor
 installed, for the control skip: `scripts/__tests__/negative-control.test.sh` (the reduction
 is filed, or nothing is), `rv-hooks.test.sh` (the note) and the repo's
 `scripts/smoke/completion-gate-hook-tests.sh` (candor refuses a report that hides `nc-02`).

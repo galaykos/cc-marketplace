@@ -36,23 +36,24 @@ usage() { printf '%s: usage error: %s\n' "$PROG" "$1" >&2; exit 3; }
 halt()  { printf '%s: %s\n' "$PROG" "$1" >&2; exit 5; }
 
 # classify_red: a run's combined output on stdin -> collection | build | assertion | unknown, assertion markers first, so a test asserting on the string "SyntaxError" stays an assertion.
+# Here-strings, never `printf | grep -q`: under pipefail an early match past 64 KiB of output is SIGPIPE (141), read as no match.
 classify_red() {
   local blob; blob=$(cat)
   # Never printed by a build/collection error. `not ok ` is not one: TAP prints it for any failing subtest, a load failure included.
-  if printf '%s\n' "$blob" | grep -Eq \
-     'AssertionError|ERR_ASSERTION|--- FAIL:|^E +assert|assert(ion)?[[:space:]]+(failed|error)|FAILED .*assert|expect\(|Expected:.*Received:'; then
+  if grep -Eq \
+     'AssertionError|ERR_ASSERTION|--- FAIL:|^E +assert|assert(ion)?[[:space:]]+(failed|error)|FAILED .*assert|expect\(|Expected:.*Received:' <<<"$blob"; then
     printf 'assertion\n'; return 0
   fi
-  if printf '%s\n' "$blob" | grep -Eq \
-     'ERROR collecting|errors? during collection|INTERNALERROR|ModuleNotFoundError|ImportError|Cannot find module|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|cannot find package'; then
+  if grep -Eq \
+     'ERROR collecting|errors? during collection|INTERNALERROR|ModuleNotFoundError|ImportError|Cannot find module|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|cannot find package' <<<"$blob"; then
     printf 'collection\n'; return 0
   fi
-  if printf '%s\n' "$blob" | grep -Eq \
-     'SyntaxError|IndentationError|TabError|\[build failed\]|# command-line-arguments|error TS[0-9]'; then
+  if grep -Eq \
+     'SyntaxError|IndentationError|TabError|\[build failed\]|# command-line-arguments|error TS[0-9]' <<<"$blob"; then
     printf 'build\n'; return 0
   fi
   # Only once build/collection are ruled out: node --test prints ✖ for build failures too, and `not ok 1 - <file>` under its TAP reporter.
-  if printf '%s\n' "$blob" | grep -Eq '✖|✗|not ok '; then
+  if grep -Eq '✖|✗|not ok ' <<<"$blob"; then
     printf 'assertion\n'; return 0
   fi
   printf 'unknown\n'; return 0

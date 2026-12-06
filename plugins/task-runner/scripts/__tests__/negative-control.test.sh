@@ -313,6 +313,20 @@ case_classify "bare fail glyph -> assertion" assertion \
 '✗ widget renders the header
     rendered output differs from the golden file'
 
+# --- Output past the pipe buffer (2026-12-06). Under pipefail, `printf … | grep -q` took SIGPIPE (141) when grep
+#     matched early in a blob over 64 KiB, so every signature read as absent: a build red fell to unknown, which
+#     counts as discriminating. ---
+big_tail=$(seq 1 40000)
+case_classify "a build error ahead of 200 KB of output -> build" build "SyntaxError: Unexpected end of input
+$big_tail"
+case_classify "an assertion ahead of 200 KB of output -> assertion" assertion "AssertionError: expected 5, got 4
+$big_tail"
+BR="$WS/big_build_red"; mkdir -p "$BR"
+printf 'ok=1\n' > "$BR/impl.sh"
+case_run "a mutated run printing a build error, then 200 KB -> invalid-control 4 (not discriminating)" "$BR" 4 \
+  --verify '. ./impl.sh; [ "$ok" = 1 ] && exit 0; echo "SyntaxError: Unexpected end of input"; seq 1 40000; exit 1' \
+  --target impl.sh --mutate 's/ok=1/ok=0/'
+
 # ===================== --skip: counted as a control, and filed as a reduction =====================
 # 0.65.0: an nc-skip record counted as a control with no note and no report line, so a run could
 # drop the control on every card and say nothing. The skip now also files coverage-nc-<card> beside

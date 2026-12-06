@@ -1,6 +1,6 @@
 #!/bin/bash
-# PreToolUse on Write/Edit/MultiEdit/Bash in a registered (or just-closed) run: notes to the user and the model (never a decision) when a discretionary reduction is recorded: an rv-skip-*.json, nc-skip-*.json or reductions/*.json write, a redirect into rv-skip-/nc-skip-*.json, review-skip.sh or reduction-record.sh with --reason, negative-control.sh with --skip. --exempt is silent. An ask until 0.64.0.
-# Misses: a record name held in a variable or a nested $(…); a marker line edited after registration. Fails open (allow, no note).
+# PreToolUse on Write/Edit/MultiEdit/Bash in a registered (or just-closed) run: notes to the user and the model (never a decision) when a discretionary reduction is recorded (an rv-skip-*.json, nc-skip-*.json or reductions/*.json write, a redirect into rv-skip-/nc-skip-*.json, review-skip.sh or reduction-record.sh with --reason, negative-control.sh with --skip), or when a record a script or hook writes is written by hand (an rv-seen-, rv-agent-, rv-exempt-, range-, rt-lens-, rt-critic- or bg-*.json Write, Edit or redirect). review-skip.sh --exempt is silent. An ask until 0.64.0.
+# Misses: a record name held in a variable or a nested $(…); a redirect into reductions/; a write by tee, cp, mv or an interpreter; a hand-written nc-pass-*.json (pinned silent), gate-pass.json or closed-run.json (run.md step 4 has the model write both); a marker line edited after registration. Fails open (allow, no note).
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/hooks/rv-consent.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -50,12 +50,16 @@ tr_state_dir() {
   [ -r "$tr/active-run.json" ] || [ -r "$tr/closed-run.json" ] || exit 0
 
   blob=$(printf '%s' "$input" | jq -r '.tool_input // {} | tostring' 2>/dev/null)
-  discretionary=0
+  discretionary=0; forged=""
+  # Records a script or hook writes from its own process, so a tool call writing one wrote it by hand.
+  made='(rv-seen|rv-agent|rv-exempt|range|rt-lens|rt-critic|bg)'
   # A record being written, or the recorder (which never names the file) run with a reason; `grep` or `rm` of a record is neither.
   case "$tool" in
     Write | Edit | MultiEdit)
       fp=$(printf '%s' "$input" | jq -r '.tool_input.file_path // empty' 2>/dev/null)
       case "$fp" in *rv-skip-*.json | *nc-skip-*.json | */reductions/*.json) discretionary=1 ;; esac
+      case "$fp" in */rv/rv-seen-*.json | */rv/rv-agent-*.json | */rv/rv-exempt-*.json | */rv/range-*.json | \
+                    */rt/rt-lens-*.json | */rt/rt-critic-*.json | */bg/bg-*.json) forged=${fp##*/} ;; esac
       ;;
     Bash)
       cmdline=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)
@@ -67,10 +71,32 @@ tr_state_dir() {
       # Any expansion can build the record name, so it runs to `.json` short of a pipe or separator outside a $(…) or backtick span.
       span='([^|;&]|\$\([^)]*\)|`[^`]*`)*'
       printf '%s' "$cmdline" | grep -qE ">[[:space:]]*${span}(rv|nc)-skip-${span}\\.json" && discretionary=1
+      # A redirect TARGET only: no unquoted space, and the record name opens a path segment, so coverage-bg-*.json is not bg-.
+      tspan='([^|;&[:space:]]|\$\([^)]*\)|`[^`]*`|"[^"]*")*'
+      forged=$(printf '%s' "$cmdline" | grep -oE ">[[:space:]]*(${tspan}/)?${made}-${tspan}\\.json" | head -1 |
+        grep -oE "${made}-[^/]*\\.json" | tail -1)
       ;;
   esac
-  printf '%s' "$blob" | grep -q -- '--exempt' && discretionary=0
-  [ "$discretionary" -eq 1 ] || exit 0
+  [ "$discretionary" -eq 1 ] || [ -n "$forged" ] || exit 0
+
+  # The writer to run instead, by record kind.
+  fmsg=""
+  if [ -n "$forged" ]; then
+    case "$forged" in
+      rv-seen-* | rv-agent-*) via="rv-observe.sh writes it when a reviewer dispatch carries RV-CARD: <id>, so dispatch the review" ;;
+      range-*) via="rv-observe.sh writes it when the /code-review:review call carries RV-RANGE: <HEAD12>, so run that review" ;;
+      rt-lens-* | rt-critic-*) via="rv-observe.sh writes it when a red-team dispatch carries RT-LENS: or RT-CRITIC:, so dispatch the panel" ;;
+      rv-exempt-*) via="review-skip.sh --exempt writes it, so run that script" ;;
+      *) via="behavioral-gate.sh writes it for the HEAD it judged, so run the gate" ;;
+    esac
+    fmsg=$(printf 'a hand-written %s. The completion gate counts this record as evidence that its step ran, and %s. A step that cannot run is recorded with review-skip.sh or reduction-record.sh --reason, which the completion report must name.' "$forged" "$via")
+  fi
+  if [ "$discretionary" -eq 0 ]; then
+    msg="task-runner: noted, not asked — $fmsg"
+    jq -cn --arg m "$msg" \
+      '{systemMessage:$m,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$m}}' 2>/dev/null
+    exit 0
+  fi
 
   # `tostring` backslash-escapes inner quotes; unescape only those, or a Windows path or regex in the shown reason is mangled.
   flat=$(printf '%s' "$blob" | sed 's/\\"/"/g')
@@ -105,6 +131,9 @@ tr_state_dir() {
   # A note for every run since 0.64.0: the ask idled hands-off runs 1.5-9.5 h (rationale/session-retro-2026-11-05.md, issue 2),
   # and a reduction is disclosed in the completion report either way.
   msg=$(printf 'task-runner: noted, not asked — reducing %s %s. Reason: %s\n\nThe reduction is recorded and the run continues; %s' "$what" "$card" "$reason" "$how")
+  [ -z "$fmsg" ] || msg="$msg
+
+Also $fmsg"
   jq -cn --arg m "$msg" \
     '{systemMessage:$m,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$m}}' 2>/dev/null
 } 2>/dev/null

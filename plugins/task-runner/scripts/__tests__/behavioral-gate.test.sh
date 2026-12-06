@@ -172,6 +172,15 @@ case_run "docs-only -> no-executable-surface(0)" "$D3" 0 --label 'no-executable-
 printf '# tmpl\n' > "$D3/agent.md.tmpl"
 case_run "tmpl-is-doc -> no-executable-surface(0)" "$D3" 0 --label 'no-executable-surface' -- --changed 'README.md agent.md.tmpl'
 
+# ---- 3d. a shell script is executable surface (2026-12-06). `.sh` sat in the doc class, so a shell-only diff
+#     ended no-executable-surface with nothing run; SKILL.md "What it does" 1 says a run cannot dodge the gate.
+printf '#!/bin/sh\necho deployed\n' > "$D3/deploy.sh"
+case_run "a .sh-only diff needs a runner -> no-behavioral-coverage(2)" "$D3" 2 --label 'no-behavioral-coverage' -- --changed deploy.sh
+case_run "a .sh beside docs still needs a runner -> no-behavioral-coverage(2)" "$D3" 2 --label 'no-behavioral-coverage' -- --changed 'README.md deploy.sh'
+printf '#!/bin/sh\necho "3 tests, 0 failures"\n' > "$D3/sh-harness"; chmod +x "$D3/sh-harness"
+case_run "a .sh diff with its shell harness as --runner -> covered(0)" "$D3" 0 --label 'VERDICT: covered' -- --changed deploy.sh --runner './sh-harness::^0 tests'
+rm -f "$D3/deploy.sh" "$D3/sh-harness"
+
 # ---- 3c. a list FILE of changed paths expands to its lines, never one .txt "doc" ----
 printf 'impl.py\n' > "$P2/changed.txt"
 case_run "list file changed.txt -> its paths, covered(0)" "$P2" 0 --label 'covered' -- --changed changed.txt

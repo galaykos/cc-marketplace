@@ -252,7 +252,7 @@ for f in "${CHANGED[@]}"; do
     rs)                        HAS_RS=1 ;;
     rb)                        HAS_RB=1 ;;
     java|kt)                   HAS_JAVA=1 ;;
-    md|json|txt|yml|yaml|sh|tmpl) HAS_DOC=1 ;; # .sh + .tmpl (prose templates) treated as doc/non-exec surface
+    md|json|txt|yml|yaml|tmpl) HAS_DOC=1 ;; # .tmpl: prose templates; a .sh is opaque, so a shell-only diff needs a --runner
     *)                         HAS_OPAQUE=1 ;;
   esac
 done
@@ -281,7 +281,7 @@ if [ "${#runners[@]}" -eq 0 ]; then
     bg_record no-behavioral-coverage
     exit 2
   fi
-  log "only non-executable/doc types touched (.md/.json/.txt/.yml/.yaml/.sh); no runner resolvable"
+  log "only non-executable/doc types touched (.md/.json/.txt/.yml/.yaml/.tmpl); no runner resolvable"
   log "VERDICT: no-executable-surface (honest lint-only; nothing to run)"
   bg_record no-executable-surface
   exit 0
