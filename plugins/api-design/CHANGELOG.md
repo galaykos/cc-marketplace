@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.11.4; earlier versions have no entries rather than invented ones.
 
+## 0.12.4 — 2026-12-06
+
+- **The api-design reminder speaks on prompts that touch a React hook, a DB trigger, a Vite plugin or a reminder job.** Example prompts that now get it: "fix the oauth hook that refetches twice". It skipped any prompt where `plugin`, `hook`, `reminder` or `trigger` followed fix, update, write and the like, taking it for a prompt about Claude Code's own machinery. Those four nouns now silence it only with a Claude Code word in the prompt. A word beside it means Claude Code: `claude code`, `reminder hook`, `.claude-plugin`, `plugin.json`, `/plugin`, `marketplace`, `hooks.json`, `.claude/settings`, or one of the event names `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `SessionStart`, `SessionEnd` in exactly that case. The word is read in the same text as the verb: pastes and fenced blocks removed, the first 400 characters, backticked words kept. The reminder still fires only on this plugin's own trigger words. A prompt such as "uninstall the puppeteer plugin" with no such word now gets it. Standing: gate (`scripts/smoke/hook-guard-tests.sh`).
+
 ## 0.12.3 — 2026-11-23
 
 - **The scaffold and review fix dispatches carry their inputs.** The worker gets the absolute paths of the files to create, the spec or approved `api.html`, and `${CLAUDE_PLUGIN_ROOT}/skills/api-design/SKILL.md`; before it got "the mapping" and no rubric. Standing: recorded.

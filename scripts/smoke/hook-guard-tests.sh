@@ -110,6 +110,25 @@ if [ -f "$TMR" ]; then
   # meta-prompt about the plugin machinery) is already covered by the META fixture above.
   assert_speaks "taskmaster [webhook is not the reminder machinery]" "$TMR" \
     '{"prompt":"fix the webhook handler for billing retries"}'
+  # F39 (2026-12-06 review): hook and trigger silenced the reminder on ordinary work. Each prompt below is code work and speaks;
+  # the two silent neighbours keep the Claude Code sense (a plugin hook, hooks.json) quiet.
+  assert_speaks "taskmaster [React hook is work]"        "$TMR" '{"prompt":"fix the React hook that refetches twice"}'
+  assert_speaks "taskmaster [useAuth hook is work]"      "$TMR" '{"prompt":"update the useAuth hook"}'
+  assert_speaks "taskmaster [DB trigger is work]"        "$TMR" '{"prompt":"write a trigger that audits salary changes"}'
+  assert_speaks "taskmaster [useReminders hook is work]"  "$TMR" '{"prompt":"fix the useReminders hook that double-fires"}'
+  assert_speaks "taskmaster [usePlugins hook is work]"    "$TMR" '{"prompt":"fix the usePlugins hook that refetches"}'
+  assert_silent "taskmaster [backticked hooks.json]"      "$TMR" '{"prompt":"fix the hook in `hooks.json` so it stops firing"}'
+  assert_silent "taskmaster [hook in hooks.json]"        "$TMR" '{"prompt":"fix the hook entry in hooks.json"}'
+  assert_silent "taskmaster [plugin hook, Claude Code word]" "$TMR" '{"prompt":"update the hook of the billing plugin in its plugin.json"}'
+  # Second round (2026-12-06 independent review): the Claude Code word and the verb read the same unpasted, unfenced text.
+  assert_speaks "taskmaster [Claude Code word only in a fence]" "$TMR" \
+    "$(jq -nc --arg p "$(printf 'fix the useAuth hook\n```\nclaude code marketplace plugin.json hooks.json\n```')" '{prompt:$p}')"
+  assert_silent "taskmaster [long paste before hooks.json]" "$TMR" \
+    "$(jq -nc --arg p "$(printf '<pasted_content id="p3">%s</pasted_content id="p3"> fix the hook entry in hooks.json' "$(printf 'x%.0s' $(seq 1 500))")" '{prompt:$p}')"
+  assert_speaks "taskmaster [event word inside a name]"  "$TMR" '{"prompt":"update the useSession hook so sessionEnd clears the cache"}'
+  assert_silent "taskmaster [event name as written]"     "$TMR" '{"prompt":"fix the hook that listens for SessionEnd"}'
+  assert_speaks "taskmaster [a Vite plugin is work]"     "$TMR" '{"prompt":"write a Vite plugin that inlines svg"}'
+  assert_speaks "taskmaster [a reminder email job is work]" "$TMR" '{"prompt":"update the reminder email job"}'
   # V-20 (2026-10-13 retro), taskmaster's promptShape flag: a making verb that only governs a ship noun, a verb supplied by
   # a paste, and a subagent hand-back are not work requests. Fixtures are synthetic, shaped like the measured prompts; the
   # three speaking neighbours pin the narrowing: work beside a ship step, a ship noun as a feature object, an ask beside a paste.
@@ -259,6 +278,37 @@ if pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [names both
       pass "plugins/taskmaster/hooks/remind.sh [names both routes]" ;;
     *) fail "plugins/taskmaster/hooks/remind.sh [names both routes]" "got: $pin_out" ;;
   esac
+fi
+
+# F40 (2026-12-06 review): the reminder names /code-architecture:work only beside it on disk, and /overseer:start only when overseer
+# is there. Three layouts: flat (the repo), versioned (the host cache), unrecognised (text as shipped, nothing extra).
+if pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [routes follow what is installed]"; then
+  route_out() { # layout-root  siblings...: copies taskmaster into the root, runs the hook from there
+    local base="$1" place="$2"; shift 2
+    local t="$WORK/route.$RANDOM" s; mkdir -p "$t" "$base/$place"
+    cp -R "$ROOT/plugins/taskmaster/hooks" "$ROOT/plugins/taskmaster/.claude-plugin" "$base/$place/"
+    for s in "$@"; do # a trailing ! marks the directory orphaned, as an uninstall leaves it
+      case "$s" in *'!') mkdir -p "$base/${s%!}"; : > "$base/${s%!}/.orphaned_at" ;; *) mkdir -p "$base/$s" ;; esac
+    done
+    jq -nc --arg p "refactor the service" --arg s "route-$RANDOM" --arg c "$PIN_CWD" '{prompt:$p,session_id:$s,cwd:$c}' \
+      | CC_REMIND=on CLAUDE_PLUGIN_ROOT="$base/$place" TMPDIR="$t" "$BASH_BIN" "$base/$place/hooks/remind.sh" 2>/dev/null
+  }
+  route_case() { # desc  want-code-architecture(yes|no)  want-overseer(yes|no)  output
+    local desc="plugins/taskmaster/hooks/remind.sh [$1]" ca=no ov=no
+    case "$4" in *'/code-architecture:work'*) ca=yes ;; esac
+    case "$4" in *'/overseer:start'*) ov=yes ;; esac
+    if [ -z "$4" ]; then fail "$desc" "wanted a reminder, got silence"
+    elif [ "$ca/$ov" = "$2/$3" ]; then pass "$desc"; else fail "$desc" "code-architecture=$ca overseer=$ov, got: $4"; fi
+  }
+  route_case "flat, neither sibling"         no  no  "$(route_out "$WORK/flat1" taskmaster)"
+  route_case "flat, code-architecture only"  yes no  "$(route_out "$WORK/flat2" taskmaster code-architecture)"
+  route_case "flat, both siblings"           yes yes "$(route_out "$WORK/flat3" taskmaster code-architecture overseer)"
+  route_case "flat, overseer only"           no  yes "$(route_out "$WORK/flat4" taskmaster overseer)"
+  route_case "versioned cache, neither"      no  no  "$(route_out "$WORK/cache1" taskmaster/0.66.1)"
+  route_case "versioned cache, both"         yes yes "$(route_out "$WORK/cache2" taskmaster/0.66.1 code-architecture/1.0.0 overseer/1.0.0)"
+  route_case "versioned cache, both orphaned" no  no  "$(route_out "$WORK/cache3" taskmaster/0.66.1 'code-architecture/1.0.0!' 'overseer/1.0.0!')"
+  route_case "versioned cache, one live version" no yes "$(route_out "$WORK/cache4" taskmaster/0.66.1 'code-architecture/1.0.0!' overseer/1.0.0 'overseer/0.9.0!')"
+  route_case "unrecognised layout, as shipped" yes no "$(route_out "$WORK/odd" some/where)"
 fi
 
 for spec in "taskmaster|remind.sh|refactor the service" "approaches|consult-remind.sh|rm -rf node_modules"; do

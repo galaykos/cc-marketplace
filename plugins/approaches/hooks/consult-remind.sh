@@ -113,8 +113,12 @@ cc_option() {
     printf '%s' "$head" | grep -qiE 'hook (success|feedback|output)|task-notification|SYSTEM NOTIFICATION|UserPromptSubmit'
   }
   # The noun must start a word or directly follow the verb, else `fix the webhook handler` counts as a hook change.
+  # A plugin, reminder, hook or trigger edit is about Claude Code only with a Claude Code word in `ctx`, the same unpasted, unfenced prompt as `head`
+  # (backtick spans kept, so a backticked hooks.json counts). A Vite plugin, a React hook and a DB trigger are work, and the reminder speaks.
   is_about_hooks() {
-    printf '%s' "$head" | grep -qiE '(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?(plugin|hook|reminder|trigger)'
+    printf '%s' "$head" | grep -qiE '(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?(plugin|hook|reminder|trigger)' || return 1
+    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude code|reminder hooks?)([^a-z]|$)|\.claude-plugin|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|(^|[^a-z])marketplace([^a-z]|$)|hooks\.json|\.claude/settings' && return 0
+    printf '%s' "$ctx" | grep -qE '(^|[^A-Za-z])(UserPromptSubmit|PreToolUse|PostToolUse|SessionStart|SessionEnd)([^A-Za-z]|$)'
   }
   is_own_echo() {
     printf '%s' "$head" | grep -qF '/approaches:consult'
@@ -147,8 +151,9 @@ cc_option() {
   # CC_REMIND=off silences every reminder hook, the cc_remind /config option only this plugin's; a non-empty CC_REMIND wins.
   case "$(cc_option CC_REMIND on)" in off) exit 0 ;; esac
   # Only the head outside fences and backtick spans counts: a pasted log or quote buries its keywords.
-  scrub=$(printf '%s' "$prompt" | awk '/^```/{f=!f; next} !f' | sed 's/`[^`]*`//g')
-  head=$(printf '%s' "$scrub" | tr '\n' ' ' | cut -c1-400)
+  scrub=$(printf '%s' "$prompt" | awk '/^```/{f=!f; next} !f')
+  ctx=$(printf '%s' "$scrub" | tr '\n' ' ' | cut -c1-400)
+  head=$(printf '%s' "$scrub" | sed 's/`[^`]*`//g' | tr '\n' ' ' | cut -c1-400)
   is_machinery_prompt && exit 0
   is_about_hooks && exit 0
   is_own_echo && exit 0
@@ -162,7 +167,8 @@ cc_option() {
     claim_rank
     best=$(best_rank)
     if [ -z "$best" ] || [ "$best" = '20' ]; then
-      printf '%s (%s).\n' 'ℹ approaches: for an irreversible step or a third try at a failing fix, a blind second opinion can help' '/approaches:consult'
+      msg='ℹ approaches: for an irreversible step or a third try at a failing fix, a blind second opinion can help'
+      printf '%s (%s).\n' "$msg" '/approaches:consult'
     fi
     sweep_stale_markers
   fi

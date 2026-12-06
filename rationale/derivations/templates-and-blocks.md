@@ -1317,6 +1317,11 @@ Above `cc_prompt_auth_ask "$head" && printf …`; kept as the standing fact `An 
 The trivial skip let an auth change through: withheld on the block's prompt-side auth words (needs promptShape).
 ```
 
+### 2026-12-06 review, WP5 (F39, F40)
+
+- F39: `is_about_hooks` silenced any fix/update/write verb followed by `hook` or `trigger`. Measured on the old taskmaster hook: "fix the React hook that refetches twice", "update the useAuth hook" and "write a trigger that audits salary changes" printed 0 bytes. Each silence forfeits the measured +0.8 (`clarify-before-first-edit`, 5/5 vs 1/5, 2026-12-02). Now `plugin`, `hook`, `reminder` and `trigger` need a Claude Code word (no bare "plugin"; event names case-sensitive and bounded) in the same unpasted, unfenced 400 characters the verb is read from. Residual: a React prompt that also says "claude code" stays silent; "uninstall the puppeteer plugin" with no such word now speaks.
+- F40: `routeNeeds` / `messageSolo` / `routeAlso` / `routeAlsoText` (taskmaster only). `cc_sibling_state` looks for the sibling directory beside the plugin root (flat `plugins/` or `cache/<marketplace>/<plugin>/<version>`). Residual: on-disk presence is not enablement, a sibling from another marketplace reads as absent, and an unrecognised layout is "unknown" (old text, no overseer). D21 (`/work` forbids a question round while the reminder asks for one first) is not addressed here.
+
 ## templates/boost-hook.sh.tmpl
 
 ### Off switch

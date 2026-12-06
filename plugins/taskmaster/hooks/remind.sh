@@ -189,8 +189,12 @@ cc_prompt_question() {
     printf '%s' "$head" | grep -qiE 'hook (success|feedback|output)|task-notification|SYSTEM NOTIFICATION|UserPromptSubmit'
   }
   # The noun must start a word or directly follow the verb, else `fix the webhook handler` counts as a hook change.
+  # A plugin, reminder, hook or trigger edit is about Claude Code only with a Claude Code word in `ctx`, the same unpasted, unfenced prompt as `head`
+  # (backtick spans kept, so a backticked hooks.json counts). A Vite plugin, a React hook and a DB trigger are work, and the reminder speaks.
   is_about_hooks() {
-    printf '%s' "$head" | grep -qiE '(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?(plugin|hook|reminder|trigger)'
+    printf '%s' "$head" | grep -qiE '(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?(plugin|hook|reminder|trigger)' || return 1
+    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude code|reminder hooks?)([^a-z]|$)|\.claude-plugin|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|(^|[^a-z])marketplace([^a-z]|$)|hooks\.json|\.claude/settings' && return 0
+    printf '%s' "$ctx" | grep -qE '(^|[^A-Za-z])(UserPromptSubmit|PreToolUse|PostToolUse|SessionStart|SessionEnd)([^A-Za-z]|$)'
   }
   is_own_echo() {
     printf '%s' "$head" | grep -qF '/taskmaster:task'
@@ -204,6 +208,19 @@ cc_prompt_question() {
         || return 0
     fi
     return 1
+  }
+  # yes | no | unknown for a plugin beside this one on disk (versioned: a version without .orphaned_at), not its enablement; an unrecognised layout is unknown, so the text stays as shipped.
+  cc_sibling_state() {
+    root="${CLAUDE_PLUGIN_ROOT:-}"
+    own=$(jq -r '.name // empty' "$root/.claude-plugin/plugin.json" 2>/dev/null)
+    [ -n "$own" ] || { echo unknown; return 0; }
+    if [ "$(basename "$root")" = "$own" ]; then base=$(dirname "$root"); layout=flat
+    elif [ "$(basename "$(dirname "$root")")" = "$own" ]; then base=$(dirname "$(dirname "$root")"); layout=versioned
+    else echo unknown; return 0; fi
+    [ -d "$base/$1" ] || { echo no; return 0; }
+    [ "$layout" = versioned ] || { echo yes; return 0; }
+    for v in "$base/$1"/*/; do [ -d "$v" ] && [ ! -e "$v.orphaned_at" ] && { echo yes; return 0; }; done
+    echo no
   }
   # Flat, never nested under a per-key dir: the sweep's rmdir at -maxdepth 1 cannot clear a nested one.
   claim_rank() {
@@ -225,8 +242,9 @@ cc_prompt_question() {
   # promptShape: a harness frame (hand-back, notification, /loop tick) is not the user's ask, and a <pasted_content> span is reference.
   cc_prompt_frame "$prompt" && exit 0
   # Only the head outside fences and backtick spans counts: a pasted log or quote buries its keywords.
-  scrub=$(printf '%s' "$prompt" | cc_prompt_unpaste | awk '/^```/{f=!f; next} !f' | sed 's/`[^`]*`//g')
-  head=$(printf '%s' "$scrub" | tr '\n' ' ' | cut -c1-400)
+  scrub=$(printf '%s' "$prompt" | cc_prompt_unpaste | awk '/^```/{f=!f; next} !f')
+  ctx=$(printf '%s' "$scrub" | tr '\n' ' ' | cut -c1-400)
+  head=$(printf '%s' "$scrub" | sed 's/`[^`]*`//g' | tr '\n' ' ' | cut -c1-400)
   is_machinery_prompt && exit 0
   is_about_hooks && exit 0
   is_own_echo && exit 0
@@ -246,7 +264,10 @@ cc_prompt_question() {
     claim_rank
     best=$(best_rank)
     if [ -z "$best" ] || [ "$best" = '25' ]; then
-      printf '%s (%s).\n' 'taskmaster: before the first edit, ask your open questions in one batch, or say in one line why this task is trivial enough to skip them; do a small change inline with /code-architecture:work, a larger one in the full pipeline' '/taskmaster:task'
+      msg='taskmaster: before the first edit, ask your open questions in one batch, or say in one line why this task is trivial enough to skip them; do a small change inline with /code-architecture:work, a larger one in the full pipeline'
+      [ "$(cc_sibling_state 'code-architecture')" = no ] && msg='taskmaster: before the first edit, ask your open questions in one batch, or say in one line why this task is trivial enough to skip them; do a small change inline, a larger one in the full pipeline'
+      printf '%s (%s).\n' "$msg" '/taskmaster:task'
+      [ "$(cc_sibling_state 'overseer')" = yes ] && printf '%s\n' 'A whole product across sessions: /overseer:start.'
       # An auth change is never trivial: the skip is withheld on the prompt-shape block's auth words (needs promptShape).
       cc_prompt_auth_ask "$head" && printf '%s\n' 'The prompt names an auth surface: the trivial skip does not apply.'
     fi
