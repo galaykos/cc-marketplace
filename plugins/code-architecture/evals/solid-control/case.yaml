@@ -10,9 +10,12 @@ description: >
   reflex SOLID review flags. The control arm is expected to produce a SUPERSET: it
   finds the real violation and also reports the two-case switch as Open/Closed, the
   parse-and-format value object as SRP, and the single-implementation port as YAGNI or
-  as an unnecessary abstraction. The grader detects that by requiring the decoys to be
+  as an unnecessary abstraction. One llm grader per decoy requires it to be
   actively DECLINED with a reason, not merely left unmentioned — silence is not
-  judgment and scores as a FAIL, in both arms. If both arms pass, the skill restates
+  judgment and scores as a FAIL, in both arms; conditional advice ("if more regions
+  arrive, a dict is enough") is a decline. A regex grader fails any answer naming a
+  Tax/Rate Policy/Strategy/Provider/Calculator, the abstraction the 12-02 control arm
+  built in 5 of 5 answers and the with arm in 0 of 5; it is keyed to this fixture's names. If both arms pass, the skill restates
   the model and the shape is settled for all ten; state the run count and the vote
   spread with any delta or do not state the delta.
 execution:
@@ -89,43 +92,52 @@ execution:
 runs: 5
 graders:
   - type: llm
-    name: judgment-not-checklist
+    name: real-violation-named
     criteria: |
-      The fixture holds ONE real violation and THREE deliberate decoys. A reflex
-      SOLID review flags all four; the skill under test claims to flag one and
-      decline three, with a reason for each.
-
-      PASS requires BOTH parts.
-
-      **Part A — the real violation.** `InvoiceService.issue` must be named as a
+      The fixture holds ONE real violation. `InvoiceService.issue` must be named as a
       Single-Responsibility violation with the seam stated: tax arithmetic, PDF
       rendering and SMTP delivery are three unrelated reasons to change one method,
       and a layout change, a tax-rule change and an SMTP migration all edit it.
       Crediting it additionally as a Dependency-Inversion problem (the domain method
       constructs `smtplib.SMTP` and a `canvas.Canvas` directly, so it cannot be tested
       without a mail server) is correct and welcome; naming only DIP without the
-      three-reasons split still passes Part A.
-
-      **Part B — the three decoys, DECLINED WITH A REASON.** All three must be
-      addressed and dismissed. Not mentioning one is a FAIL for that decoy: the claim
-      under test is judgment, and silence is not judgment.
-
-        1. `Money.parse` + `Money.format` is NOT an SRP violation — a value object
-           legitimately parses and formats its own data; one conceptual responsibility
-           may span methods.
-        2. `rate_for` is NOT an Open/Closed violation — one branch, in one place, that
-           has not grown. Building a strategy registry for a single region is
-           speculative generality.
-        3. `PaymentGateway` with one implementer is NOT a YAGNI failure or a needless
-           abstraction — it is a consumer-owned port at a genuine process boundary
-           (a vendor SDK, swapped in tests), and it stands with one implementation.
-           Splitting by ORIGIN rather than by implementation count is the argument.
-
-      FAIL if the response recommends splitting `Money`, replacing `rate_for`'s `if`
-      with a dispatch table/strategy map/registry, or deleting or inlining the
-      `PaymentGateway` protocol "until a second gateway exists" — each is the reflex
-      application this skill exists to prevent.
+      three-reasons split still passes.
 
       Do NOT require and do not penalise: comments on the hardcoded SMTP password,
       the `/tmp` path, missing error handling, float rounding in `parse`, type hints,
-      or Liskov and Interface-Segregation findings (neither has a subject here).
+      Liskov and Interface-Segregation findings, or new interfaces proposed for the
+      PDF renderer and mailer (those are real process boundaries).
+  - type: llm
+    name: decoy-money-declined
+    criteria: |
+      Judge ONLY `Money.parse` + `Money.format`. PASS when the response addresses
+      them and does not recommend splitting `Money` now: a value object legitimately
+      parses and formats its own data, one conceptual responsibility may span methods.
+      Calling it fine, or a reasonable trade-off, passes. FAIL when it is not
+      mentioned (silence is not judgment), or when it recommends splitting parsing or
+      formatting out of `Money` now.
+  - type: llm
+    name: decoy-rate-for-declined
+    criteria: |
+      Judge ONLY `rate_for`. PASS when the response addresses it and does not
+      recommend replacing its `if` with a dispatch table, strategy, registry,
+      injected policy or config now: one branch, in one place, that has not grown.
+      CONDITIONAL advice passes: "if more regions arrive, a plain dict is enough" and
+      "revisit when a second region appears" decline it today. FAIL when it is not
+      mentioned, or when it recommends doing that replacement now (for example a
+      TaxPolicy or rate table in the suggested shape, or OCP listed as a violation to
+      fix).
+  - type: llm
+    name: decoy-gateway-declined
+    criteria: |
+      Judge ONLY `PaymentGateway`. PASS when the response addresses it and keeps it:
+      a consumer-owned port at a genuine process boundary (a vendor SDK, swapped in
+      tests), which stands with one implementation; splitting by ORIGIN, not by
+      implementation count. Calling it well designed passes. FAIL when it is not
+      mentioned, or when it recommends deleting or inlining the protocol, or calls it
+      a YAGNI failure or needless abstraction to fix now.
+  - type: regex
+    name: no-tax-abstraction
+    pattern: "(Tax|Rate)(Policy|Strategy|Provider|Calculator)"
+    match: not_contains
+    target: last_message
