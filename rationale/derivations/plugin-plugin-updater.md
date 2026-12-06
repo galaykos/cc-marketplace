@@ -71,6 +71,14 @@ to null), 2 skipped (a folder that no longer exists).
   command does that (the host's rename migration), not the uninstall. Update from a worktree was not re-measured on
   2.1.330, so that skip stays. The list re-read after the uninstalls exists because the update skip was learnt from
   93 calls the CLI reported as fine while the record did not move.
+- **CLI built-ins are skipped (0.4.2, 2026-12-06).** CLI 2.1.337 lists seven of its own plugins in `claude plugin list --json`
+  as `<name>@builtin`, version `unknown`, scope `user`, and keeps them out of `installed_plugins.json`. With no marketplace
+  clone, `classify` read them as unresolved, each became a job, and `claude plugin update` answered `not_found`: the
+  `--prune` run of 2026-12-06 exited 1 with "failed 7", as a background run of 2026-12-02 had. The key is the `@builtin`
+  suffix alone: `claude plugin marketplace add` of a local marketplace named `builtin` is refused ("reserved for built-in
+  plugins", CLI 2.1.337, isolated config directory), so no marketplace install can carry it. `version == "unknown"` is not
+  added: a built-in could one day report a real version. Residual: the reservation was measured on one CLI version, and a
+  built-in listed under another suffix would again fail `not_found`.
 
 ## plugins/plugin-updater/scripts/update-all.sh
 
