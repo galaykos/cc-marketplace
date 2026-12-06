@@ -662,7 +662,14 @@ run_clause() {
       ids=$(find "$rvdir" -maxdepth 1 -name 'rv-skip-*.json' -newer "$sentinel" 2>/dev/null |
               sed -E 's|.*/rv-skip-||; s|\.json$||'
             find "$trd/reductions" -maxdepth 1 -name '*.json' -newer "$sentinel" 2>/dev/null |
-              sed -E 's|.*/[a-z]+-||; s|\.json$||')
+              sed -E 's|.*/[a-z]+-||; s|\.json$||'
+            # A control whose red matched no runner signature passes, and the report names it as it would a skip.
+            find "$trd/nc" -maxdepth 1 -name 'nc-pass-*.json' -newer "$sentinel" 2>/dev/null |
+              while read -r f; do
+                if [ "$(jq -r '.signature // empty' "$f" 2>/dev/null)" = unknown ]; then
+                  printf 'nc-%s\n' "$(basename "$f" .json | sed 's/^nc-pass-//')"
+                fi
+              done)
       ids=$(printf '%s\n' "$ids" | sed '/^$/d' | sort -u)
       if [ -n "$ids" ]; then
         tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
@@ -673,7 +680,7 @@ run_clause() {
             printf '%s' "$said" | grep -qF "$id" || missing="$missing $id"
           done
           if [ -n "$said" ] && [ -n "$missing" ]; then
-            run_item "naming skipped steps in the report" "$(printf 'Name each skipped or reduced step the closing report never names, and why it was cut:%s (details in '"$trel"'/rv/ and reductions/).' "$missing")"
+            run_item "naming skipped steps in the report" "$(printf 'Name each skipped or reduced step the closing report never names, and why it was cut, and each nc-<card> whose control went red with no runner signature, and how:%s (details in '"$trel"'/rv/, nc/ and reductions/).' "$missing")"
           fi
         fi
       fi

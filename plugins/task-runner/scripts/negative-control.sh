@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# negative-control.sh — proves a Verify command CAN fail: in two copies of ROOT (default cwd, minus .git) it mutates only <impl-file> and passes when the mutated run is RED by a non-build/collection failure and the unmutated run green. The live tree is never touched.
-# Misses: whether the mutation disabled the feature under test (--auto takes the first of eight fixed edits that changes the file); a red of unknown signature counts as discriminating; a flaky Verify can read either way.
+# negative-control.sh — proves a Verify command CAN fail: in two copies of ROOT (default cwd, minus .git) it mutates only <impl-file> and passes when the mutated run is RED by a non-build/collection failure and the unmutated run green; a red no runner signature matches passes with its record marked "signature":"unknown", for the report to name. The live tree is never touched.
+# Misses: whether the mutation disabled the feature under test (--auto takes the first of eight fixed edits that changes the file); whether an unknown-signature red was the behaviour failing; a flaky Verify can read either way.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/negative-control.sh (marketplace repository)
 
 # Usage:
@@ -189,14 +189,16 @@ case "$klass" in
   assertion)
     log "discriminating: mutated copy RED by assertion failure (rc=$rc_red); unmutated copy GREEN"
     esc_v=$(printf '%s' "$VERIFY" | sed 's/\\/\\\\/g; s/"/\\"/g')
-    record_write pass "{\"card\":\"$CARD\",\"target\":\"$TARGET\",\"verify\":\"$esc_v\"}"
+    record_write pass "{\"card\":\"$CARD\",\"target\":\"$TARGET\",\"verify\":\"$esc_v\",\"signature\":\"assertion\"}"
     echo "discriminating"
     exit 0 ;;
   *)
     # Outside the allowlist (TAP `not ok`, a plain `exit 1` with a diff, a bespoke assert) yet not build/collection: the Verify did discriminate.
+    # Pass, but disclose (2026-12-06): no signature says the red was the behaviour failing, so the record says so and candor makes the report name it.
     log "discriminating: mutated copy RED (rc=$rc_red) by a non-build/collection failure; unmutated copy GREEN"
+    log "signature unknown: no runner's failure marker matched; name nc-${CARD:-<card>} and how its Verify failed in the completion report"
     esc_v=$(printf '%s' "$VERIFY" | sed 's/\\/\\\\/g; s/"/\\"/g')
-    record_write pass "{\"card\":\"$CARD\",\"target\":\"$TARGET\",\"verify\":\"$esc_v\"}"
+    record_write pass "{\"card\":\"$CARD\",\"target\":\"$TARGET\",\"verify\":\"$esc_v\",\"signature\":\"unknown\"}"
     echo "discriminating"
     exit 0 ;;
 esac

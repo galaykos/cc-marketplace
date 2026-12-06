@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# behavioral-gate.sh — completion gate: maps touched files to test runners, runs the artifact's own tests under a cap with per-runner empty-detection, FAILs a needs-coverage run with no runnable own-test, smokes --entrypoint and --differential flags. Exit 0 covered or no-executable-surface, 2 fail, 3 usage or refusal to run.
-# Misses: --isolate tests HEAD (not uncommitted edits) and links vendor/ and node_modules/ from the live tree, so a suite writing there and Composer-autoloaded app classes are live; a --runner empty regex that never matches reads green; green Gradle prints no count.
+# behavioral-gate.sh — completion gate: maps touched files to test runners, runs the artifact's own tests under a cap with per-runner empty-detection, FAILs a red suite (failing-suite) and a needs-coverage run with no runnable own-test, smokes --entrypoint and --differential flags. Exit 0 covered or no-executable-surface, 2 fail, 3 usage or refusal to run.
+# Misses: a red suite whose runner exits 0 (pytest and PHPUnit summaries excepted) reads covered; --isolate tests HEAD (not uncommitted edits) and links vendor/ and node_modules/ from the live tree, so a suite writing there and Composer-autoloaded app classes are live; a --runner empty regex that never matches reads green; green Gradle prints no count.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/behavioral-gate.sh
 
 set -euo pipefail
@@ -344,6 +344,12 @@ run_capture() {
   else CAP=$(sed $'s/\033\\[[0-9;?]*[A-Za-z]//g' "$WORKTMP/cap"); fi
 }
 
+# A suite that ran tests and exited non-zero is red whatever its count shows, so never `covered` (TR-Q3, 2026-12-06).
+covered_or_red() { # covered_or_red <runner label>: reads RUN_RC from the run_capture before it
+  if [ "$RUN_RC" != 0 ]; then log "$1: suite RED (exit $RUN_RC) — tests ran and at least one failed"; printf 'failing-suite\n'
+  else printf 'covered\n'; fi
+}
+
 verdict_py() {
   if ! py_has_tests; then
     log "pytest: no test_*.py / *_test.py present — no runnable own-test"; printf 'no-behavioral-coverage\n'; return
@@ -364,11 +370,13 @@ parse_py() { # parse_py [wrapped]: a wrapper's exit code may be its own, so a co
   case "$RUN_RC" in
     5)   printf 'empty-suite\n' ;;                                             # exit 5 = no tests collected
     0|1)
-      if [ -n "${1:-}" ] && ! printf '%s\n' "$CAP" | grep -Eq '[1-9][0-9]* (passed|failed)|^Ran [1-9][0-9]* tests?|^[.FEsxX]*[.F][.FEsxX]*[[:space:]]*\[[[:space:]]*[0-9]+(%|/[0-9]+)\]'; then
+      # A wrapper can exit 0 over pytest's red summary: the count says red too.
+      if printf '%s\n' "$CAP" | grep -Eq '(^|[^0-9])[1-9][0-9]* (failed|errors?)([^[:alpha:]]|$)'; then
+        log "pytest: summary reports failed tests or errors (exit $RUN_RC) — suite RED"; printf 'failing-suite\n'
+      elif [ -n "${1:-}" ] && ! printf '%s\n' "$CAP" | grep -Eq '[1-9][0-9]* (passed|failed)|^Ran [1-9][0-9]* tests?|^[.FEsxX]*[.F][.FEsxX]*[[:space:]]*\[[[:space:]]*[0-9]+(%|/[0-9]+)\]'; then
         log "pytest: exit $RUN_RC but no 'N passed/failed', 'Ran N tests' or progress line — cannot confirm a suite ran (fail-closed)"
         printf 'unverifiable-suite\n'
-      elif [ "$RUN_RC" = 1 ]; then log "pytest: suite RED (>=1 test failed) — coverage present"; printf 'covered\n'
-      else printf 'covered\n'; fi ;;                                         # >=1 test collected & passed
+      else covered_or_red pytest; fi ;;                                      # exit 1: >=1 test failed
     *)   log "pytest: abnormal exit $RUN_RC — cannot confirm a suite ran (fail-closed)"; printf 'unverifiable-suite\n' ;;
   esac
 }
@@ -398,11 +406,11 @@ verdict_js() {
       printf 'empty-suite\n'; return
     fi
     log "node --test: pass+fail+todo=$n_exec (>0) — coverage present"
-    printf 'covered\n'; return
+    covered_or_red "node --test"; return
   fi
   # Fallback when node emitted no count summary at all: the 'tests N' heuristic.
   if printf '%s\n' "$CAP" | grep -Eq 'tests[[:space:]]+0([^0-9]|$)'; then printf 'empty-suite\n'; return; fi
-  if printf '%s\n' "$CAP" | grep -Eq 'tests[[:space:]]+[1-9][0-9]*'; then printf 'covered\n'; return; fi
+  if printf '%s\n' "$CAP" | grep -Eq 'tests[[:space:]]+[1-9][0-9]*'; then covered_or_red "node --test"; return; fi
   log "node --test: no parseable 'tests N' summary (exit=$RUN_RC) — cannot confirm (fail-closed)"
   printf 'unverifiable-suite\n'
 }
@@ -427,7 +435,7 @@ parse_js() { # the package.json script's parse; a --runner-for js command is a s
   # The count must follow jest's own 'Tests:' label: "Test Suites: 1 passed" is printed by an empty run too.
   if printf '%s\n' "$CAP" | grep -Eiq \
       'tests[[:space:]]+[1-9]|[1-9][0-9]*[[:space:]]+passing|(^|[^A-Za-z])Tests:[[:space:]]+([0-9]+[[:space:]]+[a-z]+,[[:space:]]+)*[1-9][0-9]*[[:space:]]+(passed|failed)|^[[:space:]]*[1-9][0-9]*[[:space:]]+(pass|fail)(ed)?([^[:alpha:]]|$)|Ran [1-9][0-9]* tests?'; then
-    printf 'covered\n'; return
+    covered_or_red js; return
   fi
   # Anchored to jest's own 'Tests:' label: jest prints "Snapshots:   0 total" on every run.
   if printf '%s\n' "$CAP" | grep -Eiq 'No tests found|tests[[:space:]]+0([^0-9]|$)|Tests:[[:space:]]+0[[:space:]]+total|0[[:space:]]+passing'; then
@@ -460,7 +468,7 @@ parse_go() {
   # Covered before empty (one package's 'ok' beside another's '[no test files]'); result lines only: a wrapper's "--- :go:" banner is none.
   if printf '%s\n' "$CAP" | grep -Eq \
       '^(ok|FAIL)[[:space:]]+[^[:space:]]+|^--- (PASS|FAIL|SKIP):|^(PASS|FAIL)$|^DONE [1-9][0-9]* tests?'; then
-    printf 'covered\n'; return
+    covered_or_red "go test"; return
   fi
   if printf '%s\n' "$CAP" | grep -Eq 'no test files'; then printf 'empty-suite\n'; return; fi
   log "go test: no parseable result — fail-closed"; printf 'unverifiable-suite\n'
@@ -491,7 +499,9 @@ verdict_php() {
 parse_php() {
   # PHPUnit's empty signal is "No tests executed!"; Pest's is "No tests found".
   if printf '%s\n' "$CAP" | grep -Eq 'No tests executed|No tests found'; then printf 'empty-suite\n'; return; fi
-  if printf '%s\n' "$CAP" | grep -Eq 'OK \([1-9][0-9]* test|Tests:[[:space:]]+[1-9]|FAILURES!|ERRORS!'; then printf 'covered\n'; return; fi
+  # PHPUnit prints FAILURES! / ERRORS! only on a red run, so a wrapper's exit 0 cannot turn it green.
+  if printf '%s\n' "$CAP" | grep -Eq 'FAILURES!|ERRORS!'; then log "php: FAILURES!/ERRORS! (exit $RUN_RC) — suite RED"; printf 'failing-suite\n'; return; fi
+  if printf '%s\n' "$CAP" | grep -Eq 'OK \([1-9][0-9]* test|Tests:[[:space:]]+[1-9]'; then covered_or_red php; return; fi
   log "php: no parseable test count in output — refusing to assume coverage (fail-closed)"
   printf 'unverifiable-suite\n'
 }
@@ -517,7 +527,7 @@ parse_rs() {
     printf 'unverifiable-suite\n'; return
   fi
   # Covered before empty: one 'test result:' line per target, so a 0-passed line sits beside a real one.
-  if printf '%s\n' "$CAP" | grep -Eq 'test result:.*[1-9][0-9]* passed|[1-9][0-9]* tests? run:'; then printf 'covered\n'; return; fi
+  if printf '%s\n' "$CAP" | grep -Eq 'test result:.*[1-9][0-9]* passed|[1-9][0-9]* tests? run:'; then covered_or_red "cargo test"; return; fi
   if printf '%s\n' "$CAP" | grep -Eq 'test result:.*\b0 passed'; then printf 'empty-suite\n'; return; fi
   log "cargo test: no parseable 'test result:' line — fail-closed"; printf 'unverifiable-suite\n'
 }
@@ -543,7 +553,7 @@ verdict_rb() {
 parse_rb() {
   # rspec prints one summary line per run, so '0 examples' is unambiguous and checked first.
   if printf '%s\n' "$CAP" | grep -Eq '(^|[^0-9])0 examples'; then printf 'empty-suite\n'; return; fi
-  if printf '%s\n' "$CAP" | grep -Eq '[1-9][0-9]* examples?|[1-9][0-9]* runs?, '; then printf 'covered\n'; return; fi
+  if printf '%s\n' "$CAP" | grep -Eq '[1-9][0-9]* examples?|[1-9][0-9]* runs?, '; then covered_or_red rspec; return; fi
   log "rspec: no parseable 'N examples' summary — fail-closed"; printf 'unverifiable-suite\n'
 }
 
@@ -577,7 +587,7 @@ parse_java() {
     log "java/kotlin: the test task was UP-TO-DATE — nothing executed this invocation (fail-closed)"
     printf 'unverifiable-suite\n'; return
   fi
-  if printf '%s\n' "$CAP" | grep -Eq 'Tests run: [1-9]|[1-9][0-9]* tests? completed'; then printf 'covered\n'; return; fi
+  if printf '%s\n' "$CAP" | grep -Eq 'Tests run: [1-9]|[1-9][0-9]* tests? completed'; then covered_or_red java/kotlin; return; fi
   # Weak signal, stated: green Gradle prints no count, so test sources + BUILD SUCCESSFUL reads covered (runners.md names the ways past it); built-in run only.
   if [ -z "${1:-}" ] && printf '%s\n' "$CAP" | grep -Eq 'BUILD SUCCESSFUL'; then
     log "java/kotlin: gradle printed no test counts; falling back to test-sources-exist + BUILD SUCCESSFUL (weak signal — see runners.md)"
@@ -604,7 +614,7 @@ verdict_custom() { # verdict_custom <spec> [<lang>]
     printf 'empty-suite\n'; return
   fi
   if [ -n "${2:-}" ]; then "parse_$2" wrapped; return; fi
-  printf 'covered\n'
+  covered_or_red "custom runner"
 }
 
 verdicts=()

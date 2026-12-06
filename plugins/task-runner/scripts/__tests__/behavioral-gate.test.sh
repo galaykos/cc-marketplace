@@ -616,9 +616,42 @@ case_run "--runner-for php exiting 1 with no test count -> unverifiable-suite(2)
   --changed src/Calc.php --runner-for php './down.sh::No tests found'
 case_run "--runner-for py exiting 1 with no pytest summary -> unverifiable-suite(2)" "$RF" 2 --label 'unverifiable-suite' -- \
   --changed src/calc.py --runner-for py './down.sh::no tests ran'
+# A red suite is a failing verdict (TR-Q3, answered 2026-12-06: "Red = fail"). Until 0.66.0 this case asserted
+# covered(0) on purpose: the gate measured coverage and left the pass to the suite receipt, which nothing read.
 printf '#!/bin/sh\necho "1 failed, 2 passed in 0.12s"\nexit 1\n' > "$RF/py-red.sh"; chmod +x "$RF/py-red.sh"
-case_run "--runner-for py, a red suite with a pytest summary -> covered(0)" "$RF" 0 --label 'VERDICT: covered' -- \
+case_run "--runner-for py, a red suite with a pytest summary -> failing-suite(2)" "$RF" 2 --label 'VERDICT: failing-suite' -- \
   --changed src/calc.py --runner-for py './py-red.sh::no tests ran'
+# Every parser's count line also shows on a red run; the exit code decides. Summary shapes as each runner prints them.
+redsib() { # redsib <lang> <changed> <runner> <output> <rc>
+  printf '%s\n' "$4" > "$RF/red.out"; printf '#!/bin/sh\ncat ./red.out\nexit %s\n' "$5" > "$RF/red.sh"; chmod +x "$RF/red.sh"
+  case_run "--runner-for $1, a red $3 suite (exit $5) -> failing-suite(2)" "$RF" 2 --label 'VERDICT: failing-suite' -- \
+    --changed "$2" --runner-for "$1" './red.sh::NEVER-PRINTED'
+}
+redsib js src/calc.js jest 'Tests:       1 failed, 2 passed, 3 total' 1
+redsib go src/calc.go 'go test' "$(printf -- '--- FAIL: TestAdd (0.00s)\nFAIL\nFAIL\texample/calc\t0.004s')" 1
+redsib php src/Calc.php PHPUnit "$(printf 'FAILURES!\nTests: 2, Assertions: 2, Failures: 1.')" 1
+redsib rs src/calc.rs 'cargo test' 'test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s' 101
+redsib rb src/calc.rb rspec '2 examples, 1 failure' 1
+redsib java src/Calc.java Surefire '[ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0' 1
+# A wrapper that loses the exit code: pytest's and PHPUnit's red summaries still read red.
+redsib py src/calc.py 'pytest (wrapper exit 0)' '1 failed, 2 passed in 0.12s' 0
+redsib php src/Calc.php 'PHPUnit (wrapper exit 0)' "$(printf 'FAILURES!\nTests: 2, Assertions: 2, Failures: 1.')" 0
+rm -f "$RF/red.out" "$RF/red.sh"
+# The built-in paths: a stubbed phpunit, real node --test, and a plain --runner.
+PHR="$WS/php-red"; mkdir -p "$PHR/vendor/bin" "$PHR/tests" "$PHR/src"
+printf '<?php class Calc {}\n' > "$PHR/src/Calc.php"; printf '<?php final class CalcTest {}\n' > "$PHR/tests/CalcTest.php"
+mk_stub "$PHR/vendor/bin/phpunit" .phpstub.out .phpstub.rc
+printf 'F.  2 / 2 (100%%)\n\nThere was 1 failure:\n\nFAILURES!\nTests: 2, Assertions: 2, Failures: 1.\n' > "$PHR/.phpstub.out"
+printf '1\n' > "$PHR/.phpstub.rc"
+case_run "php built-in, FAILURES! and exit 1 -> failing-suite(2)" "$PHR" 2 --label 'VERDICT: failing-suite' -- --changed src/Calc.php
+NR="$WS/node-red"; mkdir -p "$NR"
+printf 'module.exports = (a, b) => a + b;\n' > "$NR/impl.js"
+printf "const test = require('node:test'); const assert = require('node:assert');\ntest('adds', () => assert.strictEqual(require('./impl.js')(1, 1), 3));\n" > "$NR/impl.test.js"
+case_run "node --test built-in, a failing test -> failing-suite(2)" "$NR" 2 --label 'VERDICT: failing-suite' -- --changed impl.js
+printf '#!/bin/sh\necho "3 tests, 1 failure"\nexit 1\n' > "$RF/plain-red.sh"; chmod +x "$RF/plain-red.sh"
+case_run "--runner (no language), exit 1 over a count -> failing-suite(2)" "$RF" 2 --label 'VERDICT: failing-suite' -- \
+  --changed calc.ex --runner './plain-red.sh::^0 tests'
+rm -f "$RF/plain-red.sh"
 # RF_<lang> holds the flag's value and is never read from the environment.
 RF_php='./suite.sh::No tests' case_run "RF_php inherited from the environment is ignored -> the host runner decides(2)" "$RF" 2 --label 'unverifiable-suite' -- \
   --changed src/Calc.php

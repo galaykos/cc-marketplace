@@ -529,6 +529,12 @@ honest. What it removes is a cut that happened, was recorded, and never reached
 the person reading the report.
 ```
 
+0.17.1 (2026-12-06, design review 12-06 row F10): an `nc-pass-<card>.json` newer than the registration whose
+`.signature` is `unknown` adds `nc-<card>` to the ids the report must name. negative-control.sh writes that field
+when the mutated run went red with no runner's failure marker, which still counts as a control. A record without the
+field (task-runner before 0.66.0) owes nothing. Harness: `gate.test.sh` "nc: an unknown-signature control the
+report never names blocks and names nc-01 only" (failed on 0.17.0) and its named-report pair.
+
 ### run_clause: no gate pass for HEAD
 
 ```text

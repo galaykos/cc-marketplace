@@ -2,7 +2,9 @@
 
 Disciplined task execution: one task at a time, with the scope locked. Each task gets a
 bounded verify-fix inner loop: at most three cycles, then it parks with evidence. There
-is no unbounded outer loop. The run counts as complete only after the full suite passes.
+is no unbounded outer loop. The run counts as complete only after the full suite passes: a red
+suite is `failing-suite` in `behavioral-gate.sh` (0.66.0), and candor's Stop gate will not close a run
+on it. Without candor installed, nothing blocks.
 
 **Not sure where to start? Start with `/work <what you want done>`** (or `/code-architecture:work`): it routes work through `/taskmaster:task` to this plugin's `/task-runner:run` when it needs a spec.
 
@@ -327,7 +329,7 @@ So the mandated passes now leave evidence a run cannot author for itself:
 | Mandated step | Evidence | Gate |
 |---|---|---|
 | per-card reviewer pass | `rv-seen-*` written by a PostToolUse hook that sees the dispatch's `RV-CARD` marker | records ≥ done cards |
-| behavioral gate | `bg-<head>.json` written by `behavioral-gate.sh` itself | must exist for the reported HEAD, and its verdict must be a passing one |
+| behavioral gate | `bg-<head>.json` written by `behavioral-gate.sh` itself | must exist for the reported HEAD, and its verdict must be a passing one: `covered` (every suite it ran exited 0; a red one is `failing-suite` since 0.66.0) or `no-executable-surface` |
 | red-team panel (boosted runs that shipped code) | `rt-lens-*` / `rt-critic-*` from the same observer | 3 lenses + 1 critic, or a recorded degradation |
 | whole-range review at run close (runs registered by `register-run.sh`) | `range-<sha>` from the same observer, on `RV-RANGE: <HEAD12>` in the `/code-review:review` call | a record for the closing HEAD, or a recorded skip |
 | ui-ux-reviewer on a UI card | `rv-agent-<card>@<reviewer>` from the same observer, for each card whose `rv/diff-<card>.patch` names a `.tsx`, `.jsx`, `.vue`, `.svelte`, stylesheet or `.blade.php` file | a ui-ux-reviewer record, or a recorded skip or exemption |
@@ -343,7 +345,8 @@ decision. `--evidence <path>` records what was observed instead, for example the
 shot dir; it must exist inside the repo. A PreToolUse hook shows you a note as it is
 recorded (an approval prompt before 0.64.0). The
 completion gate then refuses a clean stop unless the closing report names each recorded
-id (`nc-<card>` for a skipped control). Design carve-outs — a track leaf, a reviewer plugin
+id (`nc-<card>` for a skipped control, and since 0.66.0 for a control whose red matched no runner
+signature: it passes, recorded `"signature":"unknown"`). Design carve-outs — a track leaf, a reviewer plugin
 that is not installed — record an exemption and never prompt. Since 0.66.0 the same hook also notes a record from the
 table above written by hand (a Write, Edit or shell redirect into an `rv-seen-`, `rv-agent-`, `range-`, `rv-exempt-`,
 `rt-lens-`, `rt-critic-` or `bg-` file) and names its writer; it never blocks one, and a hand-written
@@ -361,8 +364,11 @@ What this does NOT prove: that a reviewer read carefully, that a reason is hones
 range review covered the range its marker names, that an `nc-skip-*` record written by hand
 instead of by `negative-control.sh --skip` is named in the report (it counts as a control
 and files no reduction; the note still shows it and points at the script), that a UI card
-with no diff file got its ui-ux-reviewer, or anything at all in a run that never registered or was registered by hand
-(no `start_sha`, so no range review is owed). Depth is invisible to a parent hook — a
+with no diff file got its ui-ux-reviewer, that a suite is green when its runner exits 0 over a failing test (the
+verdict reads the exit code; only pytest's and PHPUnit's red summaries are read as well), that a record in `rv/`,
+`rt/`, `nc/` or `bg/` came from its script or hook (a hand-written one is noted, never blocked; a hand-written
+`nc-pass` is not even noted), or anything at all in a run that never registered or was registered by hand
+(no `start_sha`, so no range review is owed). Without candor installed none of these records is read at all. Depth is invisible to a parent hook — a
 subagent's transcript is a separate file.
 
 The block is bounded twice over: it fires only on the branch the run registered

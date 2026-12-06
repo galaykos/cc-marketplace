@@ -29,14 +29,17 @@ of the tree (`--root`, a track worktree): the gate reads the live repo's dir, no
 
 It works entirely in an isolated temp copy — the live working tree is never mutated. It
 applies a targeted disabling of the feature under test, re-runs the verify there, and
-requires the result to go RED **by assertion failure**. Then it confirms the verify is GREEN
-on the un-mutated copy and discards the temp.
+requires the result to go RED **by a behavioural failure**, not a build, collection or import
+error. Then it confirms the verify is GREEN on the un-mutated copy and discards the temp. A red no
+runner signature matches (a plain `exit 1` with a diff) still passes, but its record says
+`"signature":"unknown"` and the completion report must name `nc-<card>` and how the Verify failed
+(0.66.0; candor's gate checks the name is there).
 
 ## Exit codes and loop handling
 
 | Exit | Meaning | Inner-loop action |
 |------|---------|-------------------|
-| 0 | discriminating — assertion-red on the disabled feature, green on the real one | record evidence, flip status to done |
+| 0 | discriminating — red on the disabled feature (an assertion, or an unknown signature the report must name), green on the real one | record evidence, flip status to done |
 | 2 | vacuous — verify stayed green even with the feature disabled | back into the SAME bounded 3-cycle loop: the verify has no teeth, sharpen it |
 | 4 | invalid-control — the red was a build/collection/import error, not an assertion | back into the same loop: the mutation or verify is wrong, not the feature |
 | 5 | isolation/restore failure | halt-with-evidence (do not flip; the gate could not run safely) |

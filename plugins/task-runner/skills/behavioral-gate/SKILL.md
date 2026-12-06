@@ -73,7 +73,8 @@ run's live tree.
    SDK, CI and cloud, raise it, e.g. `14400`; candor's stop hold (a gate) follows the deadline the script writes). Apply per-runner **empty-detection**
    (see `references/runners.md`): an empty or zero-collected suite is `empty-suite` (exit 2),
    not a pass. A runner that exposes no empty signal **fails closed** for a code-producing
-   run — silence is never a pass.
+   run — silence is never a pass. A suite that ran tests and exited non-zero is `failing-suite`
+   (exit 2) whatever count it printed (0.66.0; a red suite read `covered` before).
 3. **Zero-check.** A run that needs coverage but ships neither a runnable own-test nor a
    smokable entrypoint exits 2 `no-behavioral-coverage`.
 4. **Entrypoint smoke.** Each shell-executable entrypoint is invoked in its declared
@@ -88,8 +89,8 @@ run's live tree.
 
 | Exit | Meaning | Completion action |
 |------|---------|-------------------|
-| 0 | covered, or honest `no-executable-surface` | gate passes |
-| 2 | `empty-suite` / `no-behavioral-coverage` / `unverifiable-suite` / `entrypoint-error` / `dead-affordance` | block completion (one recorded exit, below) |
+| 0 | covered (every suite ran tests and exited 0), or honest `no-executable-surface` | gate passes |
+| 2 | `failing-suite` / `empty-suite` / `no-behavioral-coverage` / `unverifiable-suite` / `entrypoint-error` / `dead-affordance` | block completion (one recorded exit, below) |
 | 3 | usage | fix the invocation |
 
 ## No runner in the project: the recorded exit

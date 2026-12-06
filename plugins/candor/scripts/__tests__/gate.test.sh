@@ -728,6 +728,14 @@ if command -v git >/dev/null 2>&1; then
   for f in $need; do printf '%s' "$err" | grep -qF -- "negative-control.sh" && printf '%s' "$err" | grep -qF -- "$f" || miss="$miss $f"; done
   qis "nc: the printed negative-control.sh command names every flag the script requires ($need)" \
     "$([ "$rc" = 2 ] && [ -z "$miss" ]; echo $?)"
+  # A control whose red matched no runner signature passes but must be named (F10, 2026-12-06): nc-<card>, as for a skip.
+  printf '{"card":"01","signature":"unknown"}' > "$QTR/nc/nc-pass-01.json"; printf '{"card":"02","signature":"assertion"}' > "$QTR/nc/nc-pass-02.json"
+  qrun "$T"
+  qis "nc: an unknown-signature control the report never names blocks and names nc-01 only" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'never names' && printf '%s' "$err" | grep -qF 'nc-01' && ! printf '%s' "$err" | grep -qF 'nc-02'; echo $?)"
+  T2="$WS/qnc.jsonl"; { user "run the cards"; asst "Done. Skipped: range-$Q12, the range review. nc-01: its control went red by a plain exit 1, no runner signature."; } > "$T2"
+  qrun "$T2"
+  qis "nc: the same control named in the report passes" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
   rm -rf "$QTR/nc"
   rm -f "$QRV/rv-skip-range-$Q12.json"; printf '{}' > "$QRV/range-$Q12.json"
 

@@ -913,6 +913,20 @@ completion gate reads as a pass. Now it is opaque: with no `--runner` it ends `n
 a project's shell harness declared as `--runner '<cmd>::<empty-regex>'` covers it. `.tmpl` (prose templates) stays doc.
 Harness: `behavioral-gate.test.sh` 3d, three cases; the two exit-2 cases failed on 0.65.0.
 
+### A red suite is failing-suite (0.66.0)
+
+2026-12-06, design review 12-06 item TR I1 and rows H19/H20, decided by the user as TR-Q3 ("Red = fail"; relayed by
+the coordinator). Every parser printed `covered` once a count showed, and a red run prints a count too: pytest's exit 1
+logged "suite RED … coverage present" and returned `covered`, PHPUnit's `FAILURES!` was one of the count signals, and
+the other parsers never read the exit code. The gate measured coverage and left the pass to the suite receipt, which
+no machine check read, while README and SKILL.md said the verdict meant "passed". Now `covered_or_red` returns
+`failing-suite` (exit 2) for a run that showed a count and exited non-zero, on every parser, `node --test` and a plain
+`--runner`. pytest's `N failed`/`N errors` summary and PHPUnit's `FAILURES!`/`ERRORS!` read red even when a
+`--runner-for` wrapper exits 0. Harness: `behavioral-gate.test.sh` RF block, one case flipped (it asserted covered on
+purpose), 11 added; all 12 failed on 0.65.0 (the two wrapper cases checked against HEAD's script by hand).
+Residual: another runner whose wrapper exits 0 over a failing test still reads covered; a non-zero exit after every
+test passed (a coverage threshold, a linter chained into the test script) reads failing-suite, as the suite command failed.
+
 ### --runner and the opaque surface
 
 ```text
@@ -1663,6 +1677,13 @@ assert). It is NOT a build/collection error, so the Verify DID discriminate
 (mutated RED, unmutated GREEN). Treat it as a valid assertion-style red
 rather than parking a working control. (Fix 2)
 ```
+
+0.66.0 (2026-12-06, design review 12-06 row F10, decided by the user as "Pass, but disclose"; relayed by the
+coordinator): `negative-control.md` required a red "by assertion failure", while an unknown red passed and said
+nothing. It still passes (exit 0, `discriminating`), so a bespoke assert is not parked, but its `nc-pass` record
+carries `"signature":"unknown"` (a recognised one `"assertion"`), stderr names `nc-<card>` for the report, and
+candor's DISCLOSURE step requires that id in the closing report. Harness: `negative-control.test.sh` two record
+checks after Fix 2's cases (both failed on 0.65.0); `gate.test.sh` "nc: an unknown-signature control …".
 
 ## plugins/task-runner/scripts/review-diff.sh
 

@@ -173,6 +173,29 @@ SH
 case_run "Fix2: plain exit-1 diff (unknown) discriminating red -> exit 0 (not 4)" "$F3" 0 \
   --verify 'source ./impl.sh; got=$(greet); [ "$got" = hello ] || { printf "want hello got %s\n" "$got"; exit 1; }' \
   --target impl.sh --mutate 's/echo hello/echo goodbye/'
+# --- Pass, but disclose (F10, answered 2026-12-06). Until 0.66.0 an unknown red passed like an assertion and said
+#     nothing, by design (Fix 2 above, and the header's Misses line). It still passes; its record is marked
+#     "signature":"unknown" and the script says the report must name nc-<card>, which candor's gate requires. ---
+F3R="$WS/plain_red_rec"
+set +e
+f3out=$( cd "$F3" && "$NC" --verify 'source ./impl.sh; got=$(greet); [ "$got" = hello ] || { printf "want hello got %s\n" "$got"; exit 1; }' \
+  --target impl.sh --mutate 's/echo hello/echo goodbye/' --record-dir "$F3R" --card 07 2>&1 ); f3rc=$?
+set -e
+if [ "$f3rc" = 0 ] && [ "$(jq -r '.signature // empty' "$F3R/nc-pass-07.json" 2>/dev/null)" = unknown ] &&
+   printf '%s' "$f3out" | grep -qF 'nc-07'; then
+  printf 'PASS: an unknown red passes, its record says "signature":"unknown", and the script names nc-07 for the report\n'; pass=$((pass+1))
+else
+  printf 'FAIL: an unknown red passes, its record says "signature":"unknown", and the script names nc-07 for the report (rc=%s record=%s)\n' \
+    "$f3rc" "$(cat "$F3R/nc-pass-07.json" 2>/dev/null)"; fail=$((fail+1))
+fi
+F2R="$WS/tap_red_rec"
+( cd "$F2" && "$NC" --verify 'source ./impl.sh; if [ "$(answer)" = 42 ]; then echo "ok 1 - answer"; else echo "not ok 1 - answer $(answer)"; exit 1; fi' \
+  --target impl.sh --mutate 's/echo 42/echo 7/' --record-dir "$F2R" --card 08 >/dev/null 2>&1 ) || true
+if [ "$(jq -r '.signature // empty' "$F2R/nc-pass-08.json" 2>/dev/null)" = assertion ]; then
+  printf 'PASS: a recognised red records "signature":"assertion", which owes no disclosure\n'; pass=$((pass+1))
+else
+  printf 'FAIL: a recognised red records "signature":"assertion" (record=%s)\n' "$(cat "$F2R/nc-pass-08.json" 2>/dev/null)"; fail=$((fail+1))
+fi
 
 # ===================== halt / usage guards =====================
 

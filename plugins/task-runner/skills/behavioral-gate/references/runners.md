@@ -3,7 +3,9 @@
 An empty suite that exits 0 is the canonical false-green, and runners signal "no tests"
 differently. `behavioral-gate.sh` is authoritative; this mirrors it. **Fail-closed:** no
 positive "N ran and passed" signal is a failure, not a pass, and unparseable output is exit
-2. Every run is capped (SKILL.md step 2): a hang is a verdict, not a block.
+2. Every run is capped (SKILL.md step 2): a hang is a verdict, not a block. **Red is a fail (0.66.0):** a count
+with a non-zero exit is `failing-suite` (exit 2), so each "covered" below needs exit 0 as well; pytest's
+`N failed`/`N errors` and PHPUnit's `FAILURES!`/`ERRORS!` read red even under a wrapper that exits 0.
 
 | Runner | Empty signal | Detection |
 |---|---|---|
