@@ -109,6 +109,20 @@ card "$D/cards" 10 '' '<invariant id="I2">the poll refreshes the fingerprint</in
 spec_with "$D" "$I1" "$I2"
 expect "poll-and-dispatch replay: card 10 paraphrasing I2 is invariant-drift" "$D/cards" 2 invariant-drift
 
+# #330 review: an indented <invariant> is read, as card-shape-lint accepts the indented tag.
+D="$T/inv-indent-drift"
+card "$D/cards" 09 '' '  <invariant id="I1">dispatched once per repo per rules version</invariant>' 'npm test' 'none'
+card "$D/cards" 10 '' '  <invariant id="I2">the poll refreshes the fingerprint</invariant>' 'npm test' '09'
+spec_with "$D" "$I1" "$I2"
+expect "R8: an indented <invariant> that paraphrases the spec is invariant-drift" "$D/cards" 2 invariant-drift
+D="$T/inv-indent-ok"
+card "$D/cards" 09 '' '  <invariant id="I1">dispatched once per repo per rules version</invariant>' 'npm test' 'none'
+card "$D/cards" 10 '' '  <invariant id="I2">a GET or poll never enqueues work;  polling stops at done/failed</invariant>' 'npm test' '09'
+spec_with "$D" "$I1" "$I2"
+err=$(bash "$L" --dir "$D/cards" 2>&1 >/dev/null); rc=$?
+if [ "$rc" = 0 ] && [ -z "$err" ]; then ok "R8 twin: indented verbatim invariants pass silently"
+else bad "R8 twin: indented verbatim invariants pass silently (rc=$rc err=$err)"; fi
+
 D="$T/inv-unknown"
 card "$D/cards" 01 '' '<invariant id="I9">x</invariant>' 'npm test' 'none'
 spec_with "$D" "$I1"

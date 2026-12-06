@@ -383,6 +383,8 @@ three sets pass. Interface ordering is still checked for those, because an inter
 
 - 2026-12-06 review (TM N11; taskmaster 0.66.1). `<depends-on>` was read line by line, so a list wrapped over several lines read as no dependencies: a cycle went unseen and `interface-unordered` fired against a card that did declare its producer. The element is now read from the file joined into one stream. Residual: `card-shape-lint.sh` still requires the element to open at the start of a line.
 
+- 2026-12-06 post-merge review of #330 (taskmaster 0.66.3). `<invariant id=…>` was found only at column 0, so an indented invariant was never compared with the spec row; `card-set-lint.sh` now allows leading whitespace, as `card-shape-lint.sh` does.
+
 ## plugins/taskmaster/scripts/card-shape-lint.sh
 
 ### Header
@@ -482,6 +484,8 @@ exact failure mode the precondition exists to catch.
 ```
 
 - 2026-12-06 review (TM N16, N18; taskmaster 0.66.1). The default ledger dir was `.cc-artifacts/taskmaster` relative to the cwd, so a session started in a subdirectory created a second ledger under it and the check there reported no-ledger for the real one. The dir now hangs off the git top level (else CLAUDE_PROJECT_DIR when the cwd is outside any repo, else the cwd); `GOAL_LEDGER_DIR` still wins. `not-writable` and `init-failed` (the precondition's whole purpose) gained cases in `goal-ledger-check.test.sh`; they passed before the fix, so those cases are coverage, not a regression proof. Residual: the root is found by `git rev-parse --show-cdup`, not the shared cc_state_root block (a byte-pasted block is not copied into this script).
+
+- 2026-12-06 post-merge review of #330 (taskmaster 0.66.3). With the project a subdirectory of the repo, the ledger sat at the git top level while `ultra/SKILL.md` told the model to append to the cwd-relative path, so the entries landed in a second file and the check halted the run with `no-entries`. `--init` now prints `ledger: <absolute path>` and the skill says to append there; the check also reads the cwd-relative ledger when the project-root one holds no entry (a stderr note says so). Residual: two files can both hold entries; the project-root one wins. A different cwd from the one that appended sees only the root ledger.
 
 ## plugins/taskmaster/scripts/phase-sentinel.sh
 
@@ -1098,6 +1102,8 @@ unknown option exits 2. Found by reading in `rationale/taskmaster-consistency-re
 
 - 2026-12-06 review (TM N7, N8; taskmaster 0.66.1). Stripping the marker line from `routes/web.php` replaced the file with a 0600 `mktemp` file, so its mode, owner and a symlink were lost (a php-fpm user could stop reading the routes); and the removal `find` pruned only `.git`, so `rm -rf` reached `node_modules`, `vendor` and `.cc-artifacts` by name although the header said the last was not searched. Now the strip writes back in place and one `scan` prunes `.git`, `.cc-artifacts`, `taskmaster-docs`, the top-level `vendor` and any `node_modules`, for both removal and verification. Residual: a crash between truncate and write can leave routes/web.php short; a scratch artifact under the top-level `vendor/` is not found.
 
+- 2026-12-06 post-merge review of #330 (taskmaster 0.66.3). The content grep's `--exclude-dir=vendor` skipped a `vendor` directory at any depth while `scan` prunes only `./vendor`, so a marker in `src/vendor/…` was not reported and the run said "verified clean". The flag is gone; paths under `./vendor/` are filtered from the grep output. Not fixed (low): `scan` prunes only the top-level `.cc-artifacts` and `taskmaster-docs`, so a nested `packages/a/.cc-artifacts/…` file carrying the marker in its name is removed.
+
 ## plugins/taskmaster/scripts/preview-feedback.sh
 
 ### Why it exists (2026-11-13, taskmaster 0.58.0)
@@ -1453,6 +1459,8 @@ Not caught: a shadow from ~/.claude/skills, and Boost twins missing from the cas
 
 - 2026-12-06 review (TM N14; taskmaster 0.66.1). The framework-source scan read the whole card, so a `.php` file named only under `<must-not>` (a file the card must not touch) demanded a skill stamp. The `<must-not>` block is now left out of the scanned text. Residual: a framework file named in `<verify>` or prose still counts, and a legacy bold-label card has no `<must-not>` to skip.
 
+- 2026-12-06 post-merge review of #330 (taskmaster 0.66.3). `tagged` found `<skill>` only at column 0, so an indented, stamped card failed with "card has no <skill> element" although `card-shape-lint.sh` accepts the indented tag; it now allows leading whitespace. Not fixed (low): the N14 block of `skills-stamp-lint.test.sh` replaces its EXIT trap twice and leaks two temp files per run.
+
 ## plugins/taskmaster/scripts/spec-ledger-lint.sh
 
 ### Header
@@ -1508,6 +1516,8 @@ Header forms accepted: "Question"-style and grill's canonical "Item"-style
 ```
 
 - 2026-12-06 review (TM N10, N13; taskmaster 0.66.1). The header filter dropped any row whose first cell began "Item" or "Question", so a row `| Item catalog sync | … | UNKNOWN |` with no number column passed; the heading match was case-sensitive; status words matched anywhere in the row, so an UNKNOWN in a question cell blocked a CLEAR row and a CLEAR in a question cell hid a missing status. Now the header is the row above the `|---|` separator, the heading is matched case-insensitively and the status is read from the cell under the header named Status. Residual: a table with no Status header is read whole-row, as before.
+
+- 2026-12-06 post-merge review of #330 (taskmaster 0.66.3). The status cell was found by splitting the row on every `|`, so an escaped `\|` or a `||` in inline code shifted the columns: a resolved row failed `no-status`, and a shifted cell could hide an UNKNOWN. An escaped pipe and any pipe inside a backtick span are masked before the split (as `card-set-lint.sh` does with `\001`), and a row whose cell count differs from the header's is read whole. Residual: a pipe in an unescaped, unbacktick cell still shifts the columns, and an odd number of backticks in a row masks the rest of it.
 
 ## plugins/taskmaster/scripts/theme-axis-check.py
 
@@ -1694,6 +1704,8 @@ round-trip assertion against the migrated database.
 ```
 
 - 2026-12-06 review (TM I2 N1–N5, taskmaster-1; taskmaster 0.66.1). Six lines passed that carry no assertion: `docker compose exec -T app php artisan test` (`has()` folds case, so `-T` read as `-t`), `pytest -k x || exit 0` (always-true knew only `true` and `:`), `bun test` (closed runner list), `go test ./internal/observability/...` (clause word `observ` matched inside a path), `node -e "require('./lib'); process.exit(0)"` (`process.exit` counted as an assertion) and `test -f dist/a.js && tsc --noEmit` (a bare `&&` counted as a guard). Fixes: short selector flags read case-sensitively; `|| exit 0`, `; exit 0`, `|| return 0` and `|| echo …` without a later nonzero exit are always-true; the runner list gained bun, deno, nx, turbo, rake, rails, mix, swift, flutter, dart, make test, tox, nox, behat, phpspec, codecept, playwright test, cypress run; clause words are read outside path-like tokens; only a nonzero `process.exit(<n>)` or `process.exitCode = <n>` asserts; a guard is a real command segment (not another existence, compile or setup segment). Residual: the runner list is still closed (header says so), and `|| echo` followed by a nonzero exit is read as a handled failure. Not done: flipping to "require positive evidence" (TM I2's optional step) — a question for the user.
+
+- 2026-12-06 post-merge review of #330 (taskmaster 0.66.3). The 0.66.1 guard accepted any segment after `|` or `||`: `tsc --noEmit | tee build.log`, `go build ./... 2>&1 | tee build.log`, `test -f dist/a.js || npm run build` and `ls dist | head` passed, although `tee` exits 0 and a `||` fallback runs only on failure. Now a segment guards only when joined by `&&` or `;`; a pipe guards only into `grep`, `egrep`, `fgrep`, `rg` or `wc`; a `||` segment never does. Also: the runners added in 0.66.1 got selectors (`--spec`, `.cy.`, `.feature`, `Spec.php`, `Cest`/`Cept`, `--name`/`--plain-name`, `make test-x`, `nox -s`); the name after `-e` may start in any case (`rspec -e "Refund rounds half up"`); only `process.exit(0)` and `process.exit()` are exempt as an assertion, so a computed exit code asserts. Residual: `| jq -e`, `| diff` and `| xargs` are not pipe guards; `pytest -k test_false_positive || echo skipped` still passes the always-true exemption for any `false` in the line (low, not fixed); `pytest -k invoice; echo done` and `docker exec -t … npm test` are the pre-existing holes the review listed.
 
 ## plugins/taskmaster/skills/visual-decisions/SKILL.md § count rule
 

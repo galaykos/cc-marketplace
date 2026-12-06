@@ -135,12 +135,12 @@ for lean/standard); or anyone who wants autonomy priced like a standard run.
 
 ## Goal audit trail
 
-1. **Goal ledger** `.cc-artifacts/taskmaster/goal-ledger-<slug>.md`, appended live per auto-take
+1. **Goal ledger** `.cc-artifacts/taskmaster/goal-ledger-<slug>.md` at the project root, appended live per auto-take
    (decision, options, pick, rationale, source `file:line`), each entry a `- ` list line or a
    `## ` heading: the check counts those, and a table row is no entry. Writability is an ACTIVATION
    PRECONDITION — run `"${CLAUDE_PLUGIN_ROOT}/scripts/goal-ledger-check.sh" --init --slug <slug>`
-   at boost time (creates the ledger and probes an append; exit 2 → halt with evidence, never
-   proceed unaudited). After grill's Step 0, record the upgraded task statement here as its
+   at boost time (creates the ledger, probes an append and prints `ledger: <path>` — append there, not to a
+   path relative to a subdirectory; exit 2 → halt with evidence, never proceed unaudited). After grill's Step 0, record the upgraded task statement here as its
    dedicated entry — grill stays goal-blind; the recording is goal's.
 2. **Spec appendix** `## Auto-decisions` — durable summary in the frozen spec.
 3. **Index marker** `Goal: true (model=auto, effort=xhigh)` (above) carries

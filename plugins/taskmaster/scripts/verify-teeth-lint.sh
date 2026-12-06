@@ -113,19 +113,26 @@ hascs() { printf '%s' "$line" | grep -Eq -- "$1"; }
 noprefix=$(printf '%s' "$line" | sed -E 's#[^[:space:]]*/[^[:space:]]*# #g')
 has_np() { printf '%s' "$noprefix" | grep -Eiq -- "$1"; }
 
-# real_segment: true when some command segment (split on && || ; |, quoted strings dropped) is neither an existence check, a compile/type check nor a setup word — a bare && after a weak check does not make it strong.
+# real_segment: true when a guarding segment is neither an existence check, a compile/type check nor a setup word. Only a segment joined by && or ; guards (a pipe guards only into grep/wc; a || fallback never does), quoted strings dropped.
 real_segment() {
-  local seg
+  local seg kind
   while IFS= read -r seg; do
+    kind=${seg%%:*}; seg=${seg#*:}
     seg=$(printf '%s' "$seg" | sed -e 's/^[[:space:](]*//' -e 's/[[:space:])]*$//')
     [ -n "$seg" ] || continue
+    case "$kind" in
+      O) continue ;;
+      P) printf '%s' "$seg" | grep -Eiq -- '^(grep|egrep|fgrep|rg|wc)([[:space:]]|$)' && return 0; continue ;;
+    esac
     printf '%s' "$seg" | grep -Eiq -- '^(test[[:space:]]+-[fed]|\[[[:space:]]+-[fed]|ls|cd|pushd|popd|export|set|unset|source|\.|echo|printf|true|:|go[[:space:]]+build)([[:space:]]|$)|tsc[^|;&]*--noemit|-fsyntax-only' || return 0
-  done < <(printf '%s' "$line" | sed -e "s/'[^']*'//g" -e 's/"[^"]*"//g' | awk '{ gsub(/&&|\|\||;|\|/, "\n"); print }')
+  done < <(printf '%s' "$line" | sed -e "s/'[^']*'//g" -e 's/"[^"]*"//g' | awk '{ t = "A"; s = $0
+    while (match(s, /&&|\|\||;|\|/)) { print t ":" substr(s, 1, RSTART - 1); m = substr(s, RSTART, RLENGTH); t = (m == "&&" || m == ";") ? "A" : (m == "||" ? "O" : "P"); s = substr(s, RSTART + RLENGTH) }
+    print t ":" s }')
   return 1
 }
 
 # A closed jest-matcher list, not `\.to[a-z]+`: the wildcard matched `.toString` and passed a bare `require(...).toString()`.
-assert_re='assert|expect|throw|===|!==|\.to(Be|Equal|Contain|Match|Throw|Have|Strict|Return|Close|Greater|Less|Instance|Satisfy)|console\.assert|process\.exit\([^)]*[1-9]|process\.exitCode[[:space:]]*=[[:space:]]*[1-9]|exit\([1-9]|==[[:space:]]*[0-9]|!=[[:space:]]|-eq[[:space:]]|[[:space:]]status[[:space:]]'
+assert_re='assert|expect|throw|===|!==|\.to(Be|Equal|Contain|Match|Throw|Have|Strict|Return|Close|Greater|Less|Instance|Satisfy)|console\.assert|process\.exit\([[:space:]]*([^0)[:space:]]|0[[:space:]]*[^)[:space:]])|process\.exitCode[[:space:]]*=[[:space:]]*[1-9]|exit\([1-9]|==[[:space:]]*[0-9]|!=[[:space:]]|-eq[[:space:]]|[[:space:]]status[[:space:]]'
 # A line is guarded when it asserts, or when some segment is a real command (real_segment); the old bare `&&` passed `test -f a && tsc --noEmit`.
 guarded() { has 'assert|expect' || real_segment; }
 
@@ -165,9 +172,9 @@ fi
 
 # 5) bare-suite-pass — a test runner with no named test and no assertion clause.
 runner_re='npm[[:space:]]+(run[[:space:]]+)?test|yarn[[:space:]]+test|pnpm[[:space:]]+(run[[:space:]]+)?test|(^|[^a-z])pytest|(^|[^a-z])jest|(^|[^a-z])vitest|(^|[^a-z])mocha|go[[:space:]]+test|rspec|cargo[[:space:]]+test|(^|[^a-z])mvnw?([[:space:]]|$)|(^|[^a-z])gradlew?([[:space:]]|$)|dotnet[[:space:]]+test|sbt[[:space:]]+test|bazel[[:space:]]+test|(^|[^a-z])ctest([[:space:]]|$)|php[[:space:]]+artisan[[:space:]]+test|(^|[^a-z])pest|(^|[^a-z])phpunit|composer[[:space:]]+test|bun[[:space:]]+test|deno[[:space:]]+test|(^|[^a-z])nx[[:space:]]+(run[[:space:]]+[a-z0-9:_-]+:)?test|turbo[[:space:]]+(run[[:space:]]+)?test|rake[[:space:]]+test|rails[[:space:]]+test|mix[[:space:]]+test|swift[[:space:]]+test|(flutter|dart)[[:space:]]+test|make[[:space:]]+test|(^|[^a-z])(tox|nox|behat|phpspec|codecept)([[:space:]]|$)|playwright[[:space:]]+test|cypress[[:space:]]+run'
-named_re='--grep|--tests[[:space:]=]|-dtest=|--filter[[:space:]=]|-run[[:space:]]|-run=|::[a-z_]|_test\.|\.test\.|\.spec\.|test_[a-z]'
-# A short selector flag is case-sensitive: `docker exec -T` (no tty) is not `-t` (a test name), and `-E` is not `-e`.
-named_flag_re='(^|[[:space:]])(-k|-t|-g)[[:space:]]|(^|[[:space:]])-e[[:space:]]+["'\'']?[a-z]'
+named_re='--grep|--tests[[:space:]=]|-dtest=|--filter[[:space:]=]|-run[[:space:]]|-run=|::[a-z_]|_test\.|\.test\.|\.spec\.|test_[a-z]|--spec[[:space:]=]|\.cy\.|\.feature|spec\.php|[a-z0-9]ce(st|pt)([^a-z0-9]|$)|--(plain-)?name[[:space:]=]|make[[:space:]]+test[-_:.][a-z0-9]|nox[[:space:]].*-s[[:space:]]+[a-z]'
+# A short selector flag is case-sensitive: `docker exec -T` (no tty) is not `-t` (a test name), and `-E` is not `-e`; the name after -e may start in any case.
+named_flag_re='(^|[[:space:]])(-k|-t|-g)[[:space:]]|(^|[[:space:]])-e[[:space:]]+["'\'']?[A-Za-z]'
 clause_re='assert|including|expects?[[:space:]]|verif(y|ies|ying)|(^|[^[:alnum:]_])observ'
 named() { has "$named_re" || hascs "$named_flag_re"; }
 # clause words are read outside path-like tokens: `./internal/observability/...` names a directory, not an observable.

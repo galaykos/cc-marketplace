@@ -9,7 +9,7 @@
 #                         task-cards stamps `Goal: true` into 00-INDEX.md.
 #   --init --slug <slug>  create the ledger with a header if absent, then verify
 #                         writability by appending+removing a probe line. Run it
-#                         at goal activation.
+#                         at goal activation. Prints `ledger: <absolute path>`: append there.
 #
 # Exit codes:
 #   0  ledger present/writable (per mode)
@@ -60,7 +60,17 @@ if [ "$init" = 1 ]; then
     violation "not-writable: append to $ledger failed — halt, never proceed unaudited"
   fi
   grep -vF '<!-- probe -->' "$ledger" > "$ledger.tmp" && mv "$ledger.tmp" "$ledger"
+  # The model appends at this path: from a package inside the repo it is not the cwd-relative one.
+  printf 'ledger: %s/goal-ledger-%s.md\n' "$(cd "$base" && pwd)" "$slug"
   exit 0
+fi
+
+# A ledger appended at the cwd-relative path (a project below the repo root) counts when the project-root one holds no entry.
+here_ledger=".cc-artifacts/taskmaster/goal-ledger-$slug.md"
+if [ -z "${GOAL_LEDGER_DIR:-}" ] && [ -f "$here_ledger" ] && grep -Eq '^(## |- )' "$here_ledger" \
+     && ! { [ -f "$ledger" ] && grep -Eq '^(## |- )' "$ledger"; }; then
+  printf '%s: note: no entry in %s, reading %s\n' "$PROG" "$ledger" "$here_ledger" >&2
+  ledger="$here_ledger"
 fi
 
 [ -f "$ledger" ] || [ -z "$old" ] || [ ! -f "$old" ] || ledger="$old"

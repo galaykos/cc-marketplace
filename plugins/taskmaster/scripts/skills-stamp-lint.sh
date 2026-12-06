@@ -40,7 +40,7 @@ if [ "$mode" = card ]; then
   [ -f "$card" ] || usage "card file not found: $card"
   _cardlint_target="$card"
   # Tagged <skill name="…"/> lines first (`name="none"` is the explicit no-skill stamp), else the legacy **Skills to apply:** label.
-  tagged=$(grep -E '^<skill([ />]|$)' "$card" 2>/dev/null || true)
+  tagged=$(grep -E '^[[:space:]]*<skill([ />]|$)' "$card" 2>/dev/null || true)
   if [ -n "$tagged" ]; then
     line=$(printf '%s\n' "$tagged" | grep -Eo 'name="[^"]*"' | sed -e 's/^name="//' -e 's/"$//' | paste -sd, -)
     # The card minus the stamp lines and its <must-not> block: a file the card must not touch is no reason to demand a skill.

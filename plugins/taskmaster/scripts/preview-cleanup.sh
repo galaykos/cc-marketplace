@@ -20,8 +20,9 @@ scan() { find . \( -path ./.git -o -path ./.cc-artifacts -o -path ./taskmaster-d
 list_hits() {
   # Tracked or not, every path or file content carrying the marker, excluding the dirs above and this plugin's own shipped files.
   { scan
-    grep -rIl --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.cc-artifacts --exclude-dir=taskmaster-docs --exclude-dir=vendor -- "$MARKER" . 2>/dev/null
-  } | grep -v "plugins/taskmaster" | sort -u
+    # vendor is filtered from the output, not by --exclude-dir: that skips it at any depth, scan prunes only ./vendor.
+    grep -rIl --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.cc-artifacts --exclude-dir=taskmaster-docs -- "$MARKER" . 2>/dev/null
+  } | grep -v "plugins/taskmaster" | grep -v '^\./vendor/' | sort -u
 }
 
 if [[ $verify_only -eq 0 ]]; then

@@ -119,6 +119,33 @@ run_case "F29: cd && compile-only"                      2 "compile-only"    --li
 run_case "F29 twin: compile && named test passes"       0 ""                --line 'tsc --noEmit && vitest run a.test.ts -t "refund"'
 run_case "F29 twin: existence && grep still guarded"    0 ""                --line 'test -f dist/a.js && grep -q ready dist/a.js'
 
+# --- #330 review (2026-12-06): only a segment joined by && guards; a pipe guards only into grep/wc; a || fallback never guards ---
+run_case "R1: tsc --noEmit | tee is compile-only"        2 "compile-only"    --line 'tsc --noEmit | tee build.log'
+run_case "R1: go build 2>&1 | tee is compile-only"       2 "compile-only"    --line 'go build ./... 2>&1 | tee build.log'
+run_case "R1: test -f || npm run build is existence-only" 2 "existence-only" --line 'test -f dist/a.js || npm run build'
+run_case "R1: ls | head is existence-only"               2 "existence-only"  --line 'ls dist | head'
+run_case "R1 twin: ls | wc -l still guarded"             0 ""                --line 'ls dist | wc -l'
+run_case "R1 twin: tsc --noEmit | grep -c still guarded" 0 ""                --line 'tsc --noEmit | grep -c error'
+run_case "R1 twin: ls && node check.js still guarded"    0 ""                --line 'ls dist && node check.js'
+run_case "R1 twin: compile ; node check.js still guarded" 0 ""               --line 'tsc --noEmit; node check.js'
+# runners added to runner_re needed a selector of their own, or a scoped line failed with a message to name a file that was named
+run_case "R2: cypress --spec names a spec"               0 ""                --line 'cypress run --spec cypress/e2e/refund.cy.ts'
+run_case "R2: phpspec RefundSpec.php names a spec"       0 ""                --line 'phpspec run spec/RefundSpec.php'
+run_case "R2: behat .feature names a feature"            0 ""                --line 'behat features/refund.feature'
+run_case "R2: codecept RefundCest names a Cest"          0 ""                --line 'codecept run unit RefundCest'
+run_case "R2: make test-refund names a target"           0 ""                --line 'make test-refund'
+run_case "R2: nox -s refund names a session"             0 ""                --line 'nox -s refund'
+run_case "R2: dart test --name names a test"             0 ""                --line 'dart test --name refund'
+run_case "R2 twin: cypress run bare still blocked"       2 "bare-suite-pass" --line 'cypress run'
+run_case "R2 twin: make test bare still blocked"         2 "bare-suite-pass" --line 'make test'
+run_case "R2 twin: nox bare still blocked"               2 "bare-suite-pass" --line 'nox'
+run_case "R2 twin: pytest -s (no capture) is no selector" 2 "bare-suite-pass" --line 'pytest -s'
+run_case "R3: rspec -e with a capitalised example name"  0 ""                --line 'rspec -e "Refund rounds half up"'
+run_case "R3 twin: rspec -E is not a selector"           2 "bare-suite-pass" --line 'rspec -E Refund'
+run_case "R4: process.exit(call ? 0 : 1) asserts"        0 ""                --line 'node -e "process.exit(require(\"./check\").ok() ? 0 : 1)"'
+run_case "R4: process.exit(code) asserts"                0 ""                --line 'node -e "const r = require(\"./x\"); process.exit(r.code)"'
+run_case "R4 twin: process.exit() is no assertion"       2 "require-only"    --line 'node -e "require(\"./lib\"); process.exit()"'
+
 # --- --card extraction: weak and strong Verify lines from a markdown card ---
 tmp_weak=$(mktemp)
 tmp_strong=$(mktemp)

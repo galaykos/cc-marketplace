@@ -57,10 +57,10 @@ for f in "$dir"/[0-9]*.md; do
   done < <(grep -oE '<file[^>]*>' "$f" | grep -E 'mode="edit"' | sed -nE 's/.*path="([^"]+)".*/\1/p' | sort -u)
   while IFS= read -r l; do
     [ -n "$l" ] || continue
-    iid=$(printf '%s' "$l" | sed -nE 's/^<invariant id="([^"]+)">.*/\1/p')
-    itx=$(printf '%s' "$l" | sed -nE 's#^<invariant id="[^"]+">(.*)</invariant>.*#\1#p')
+    iid=$(printf '%s' "$l" | sed -nE 's/^[[:space:]]*<invariant id="([^"]+)">.*/\1/p')
+    itx=$(printf '%s' "$l" | sed -nE 's#^[[:space:]]*<invariant id="[^"]+">(.*)</invariant>.*#\1#p')
     [ -n "$iid" ] && add "inv	$id	$iid	$itx"
-  done < <(grep -E '^<invariant id=' "$f")
+  done < <(grep -E '^[[:space:]]*<invariant id=' "$f")
   vline=$(grep -m1 -oE '<verify>.*</verify>' "$f" | sed -e 's/<verify>//' -e 's#</verify>##')
   if [ -n "$vline" ]; then
     while IFS= read -r p; do

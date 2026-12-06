@@ -56,6 +56,13 @@ sed 's|<file path="src/config/env.ts" line="3" mode="edit">x</file>|<file path="
 run_case "N14: a .php file only under <must-not>, stamp none -> ok" 0 "" --card "$tmp_mn"
 run_case "N14 twin: the same .php file under <facts>, stamp none -> block" 2 "framework-card-no-skill" --card "$tmp_mn_fw"
 
+# --- #330 review: an indented <skill> stamp is a stamp (card-shape-lint accepts indented tags) ---
+tmp_ind=$(mktemp); tmp_ind_none=$(mktemp); trap 'rm -f "$tmp_fw" "$tmp_ok" "$tmp_nostamp" "$tmp_mn" "$tmp_mn_fw" "$tmp_ind" "$tmp_ind_none"' EXIT
+printf '# 04\n<card id="04">\n  <facts>\n    <file path="app/Policies/PostPolicy.php" line="3" mode="edit">x</file>\n  </facts>\n  <must>\n    <skill name="laravel-best-practices"/>\n  </must>\n</card>\n' > "$tmp_ind"
+sed 's|laravel-best-practices|none|' "$tmp_ind" > "$tmp_ind_none"
+run_case "R8: an indented, stamped <skill> -> ok"                     0 ""                        --card "$tmp_ind"
+run_case "R8 twin: an indented name=none on a framework file -> block" 2 "framework-card-no-skill" --card "$tmp_ind_none"
+
 # --- --card extraction, role-tagged shape ---
 tmp_t_none=$(mktemp); tmp_t_ok=$(mktemp); tmp_t_two=$(mktemp); tmp_t_absent=$(mktemp)
 trap 'rm -f "$tmp_fw" "$tmp_ok" "$tmp_nostamp" "$tmp_t_none" "$tmp_t_ok" "$tmp_t_two" "$tmp_t_absent"' EXIT
