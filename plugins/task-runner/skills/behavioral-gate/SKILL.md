@@ -63,7 +63,8 @@ run's live tree.
 
 1. **Classify.** Resolve a test runner for the touched-file languages. If none resolves and
    only non-executable/doc types were touched, exit 0 labeled `no-executable-surface` — an
-   honest lint-only run, not a failure. Otherwise the run needs behavioral coverage. The
+   honest lint-only run, not a failure. A shell script is not a doc type (0.66.0): a `.sh` diff
+   needs `--runner '<harness>::<empty-regex>'` or ends `no-behavioral-coverage`. Otherwise the run needs behavioral coverage. The
    classifier is objective (runner detection + file type), never author discretion, so a run
    cannot dodge the gate by declaring its untested code "lint-only".
 2. **Own-tests.** Run the resolved runner non-interactively in that worktree, under a hard
@@ -72,7 +73,8 @@ run's live tree.
    SDK, CI and cloud, raise it, e.g. `14400`; candor's stop hold (a gate) follows the deadline the script writes). Apply per-runner **empty-detection**
    (see `references/runners.md`): an empty or zero-collected suite is `empty-suite` (exit 2),
    not a pass. A runner that exposes no empty signal **fails closed** for a code-producing
-   run — silence is never a pass.
+   run — silence is never a pass. A suite that ran tests and exited non-zero is `failing-suite`
+   (exit 2) whatever count it printed (0.66.0; a red suite read `covered` before).
 3. **Zero-check.** A run that needs coverage but ships neither a runnable own-test nor a
    smokable entrypoint exits 2 `no-behavioral-coverage`.
 4. **Entrypoint smoke.** Each shell-executable entrypoint is invoked in its declared
@@ -87,8 +89,8 @@ run's live tree.
 
 | Exit | Meaning | Completion action |
 |------|---------|-------------------|
-| 0 | covered, or honest `no-executable-surface` | gate passes |
-| 2 | `empty-suite` / `no-behavioral-coverage` / `unverifiable-suite` / `entrypoint-error` / `dead-affordance` | block completion (one recorded exit, below) |
+| 0 | covered (every suite ran tests and exited 0), or honest `no-executable-surface` | gate passes |
+| 2 | `failing-suite` / `empty-suite` / `no-behavioral-coverage` / `unverifiable-suite` / `entrypoint-error` / `dead-affordance` | block completion (one recorded exit, below) |
 | 3 | usage | fix the invocation |
 
 ## No runner in the project: the recorded exit
@@ -140,7 +142,7 @@ than done cards refuses the clean stop.
 
 Standing: gate for what it reads, unenforceable for the rest — the hook is a *records*
 check, never executes the produced tests, and fails open for a run that writes no
-`active-run.json` or no `nc/`; a record could be forged, a skip reason is
+`active-run.json` or no `nc/`; a record could be forged (`rv-consent.sh` notes a hand-written rv/, rt/ or bg/ record, never blocks it), a skip reason is
 model-authored, and a non-index run records no card counts, so card-completeness never
 fires for it. It closes the honest-but-forgetful skip, not deliberate evasion. (Honest
 limitation law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository) "The four laws".)

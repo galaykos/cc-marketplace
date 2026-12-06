@@ -60,21 +60,17 @@ tr_state_dir() {
     printf '{"id":"%s","dispatched":true}\n' "$3" > "$d/$2-$3${4:-}.json" 2>/dev/null
   }
 
-  m=$(printf '%s' "$blob" | grep -oE 'RV-CARD: ?[a-zA-Z0-9._-]{1,64}' | head -1)
-  if [ -n "$m" ]; then
-    v=${m#RV-CARD:}; record rv rv-seen "${v# }"
-    # One file per card and reviewer type too: the completion clause asks for ui-ux-reviewer by name on a UI card.
-    t=$(printf '%s' "$input" | jq -r '.tool_input.subagent_type // empty' 2>/dev/null | tr ':' '.')
-    [ -z "$t" ] || record rv rv-agent "${v# }" "@$t"
-  fi
+  # Every marker in the call, not the first: one dispatch can review several cards.
+  ids() { printf '%s' "$blob" | grep -oE "$1: ?$2" | sed -E "s/^$1: ?//" | sort -u; } # ids <marker> <id-regex>
 
-  m=$(printf '%s' "$blob" | grep -oE 'RV-RANGE: ?[0-9a-f]{7,40}' | head -1)
-  [ -n "$m" ] && { v=${m#RV-RANGE:}; record rv range "${v# }"; }
-
-  m=$(printf '%s' "$blob" | grep -oE 'RT-LENS: ?[a-zA-Z0-9._-]{1,64}' | head -1)
-  [ -n "$m" ] && { v=${m#RT-LENS:}; record rt rt-lens "${v# }"; }
-
-  m=$(printf '%s' "$blob" | grep -oE 'RT-CRITIC: ?[a-zA-Z0-9._-]{1,64}' | head -1)
-  [ -n "$m" ] && { v=${m#RT-CRITIC:}; record rt rt-critic "${v# }"; }
+  # One file per card and reviewer type too: the completion clause asks for ui-ux-reviewer by name on a UI card.
+  t=$(printf '%s' "$input" | jq -r '.tool_input.subagent_type // empty' 2>/dev/null | tr ':' '.')
+  for v in $(ids RV-CARD '[a-zA-Z0-9._-]{1,64}'); do
+    record rv rv-seen "$v"
+    [ -z "$t" ] || record rv rv-agent "$v" "@$t"
+  done
+  for v in $(ids RV-RANGE '[0-9a-f]{7,40}'); do record rv range "$v"; done
+  for v in $(ids RT-LENS '[a-zA-Z0-9._-]{1,64}'); do record rt rt-lens "$v"; done
+  for v in $(ids RT-CRITIC '[a-zA-Z0-9._-]{1,64}'); do record rt rt-critic "$v"; done
 } 2>/dev/null
 exit 0

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# negative-control.sh — proves a Verify command CAN fail: in two copies of ROOT (default cwd, minus .git) it mutates only <impl-file> and passes when the mutated run is RED by a non-build/collection failure and the unmutated run green. The live tree is never touched.
-# Misses: whether the mutation disabled the feature under test (--auto takes the first of eight fixed edits that changes the file); a red of unknown signature counts as discriminating; a flaky Verify can read either way.
+# negative-control.sh — proves a Verify command CAN fail: in two copies of ROOT (default cwd, minus .git) it mutates only <impl-file> and passes when the mutated run is RED by a non-build/collection failure and the unmutated run green; a red no runner signature matches passes with its record marked "signature":"unknown", for the report to name. The live tree is never touched.
+# Misses: whether the mutation disabled the feature under test (--auto takes the first of eight fixed edits that changes the file); whether an unknown-signature red was the behaviour failing; a flaky Verify can read either way.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/negative-control.sh (marketplace repository)
 
 # Usage:
@@ -36,23 +36,24 @@ usage() { printf '%s: usage error: %s\n' "$PROG" "$1" >&2; exit 3; }
 halt()  { printf '%s: %s\n' "$PROG" "$1" >&2; exit 5; }
 
 # classify_red: a run's combined output on stdin -> collection | build | assertion | unknown, assertion markers first, so a test asserting on the string "SyntaxError" stays an assertion.
+# Here-strings, never `printf | grep -q`: under pipefail an early match past 64 KiB of output is SIGPIPE (141), read as no match.
 classify_red() {
   local blob; blob=$(cat)
   # Never printed by a build/collection error. `not ok ` is not one: TAP prints it for any failing subtest, a load failure included.
-  if printf '%s\n' "$blob" | grep -Eq \
-     'AssertionError|ERR_ASSERTION|--- FAIL:|^E +assert|assert(ion)?[[:space:]]+(failed|error)|FAILED .*assert|expect\(|Expected:.*Received:'; then
+  if grep -Eq \
+     'AssertionError|ERR_ASSERTION|--- FAIL:|^E +assert|assert(ion)?[[:space:]]+(failed|error)|FAILED .*assert|expect\(|Expected:.*Received:' <<<"$blob"; then
     printf 'assertion\n'; return 0
   fi
-  if printf '%s\n' "$blob" | grep -Eq \
-     'ERROR collecting|errors? during collection|INTERNALERROR|ModuleNotFoundError|ImportError|Cannot find module|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|cannot find package'; then
+  if grep -Eq \
+     'ERROR collecting|errors? during collection|INTERNALERROR|ModuleNotFoundError|ImportError|Cannot find module|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|cannot find package' <<<"$blob"; then
     printf 'collection\n'; return 0
   fi
-  if printf '%s\n' "$blob" | grep -Eq \
-     'SyntaxError|IndentationError|TabError|\[build failed\]|# command-line-arguments|error TS[0-9]'; then
+  if grep -Eq \
+     'SyntaxError|IndentationError|TabError|\[build failed\]|# command-line-arguments|error TS[0-9]' <<<"$blob"; then
     printf 'build\n'; return 0
   fi
   # Only once build/collection are ruled out: node --test prints ✖ for build failures too, and `not ok 1 - <file>` under its TAP reporter.
-  if printf '%s\n' "$blob" | grep -Eq '✖|✗|not ok '; then
+  if grep -Eq '✖|✗|not ok ' <<<"$blob"; then
     printf 'assertion\n'; return 0
   fi
   printf 'unknown\n'; return 0
@@ -188,14 +189,16 @@ case "$klass" in
   assertion)
     log "discriminating: mutated copy RED by assertion failure (rc=$rc_red); unmutated copy GREEN"
     esc_v=$(printf '%s' "$VERIFY" | sed 's/\\/\\\\/g; s/"/\\"/g')
-    record_write pass "{\"card\":\"$CARD\",\"target\":\"$TARGET\",\"verify\":\"$esc_v\"}"
+    record_write pass "{\"card\":\"$CARD\",\"target\":\"$TARGET\",\"verify\":\"$esc_v\",\"signature\":\"assertion\"}"
     echo "discriminating"
     exit 0 ;;
   *)
     # Outside the allowlist (TAP `not ok`, a plain `exit 1` with a diff, a bespoke assert) yet not build/collection: the Verify did discriminate.
+    # Pass, but disclose (2026-12-06): no signature says the red was the behaviour failing, so the record says so and candor makes the report name it.
     log "discriminating: mutated copy RED (rc=$rc_red) by a non-build/collection failure; unmutated copy GREEN"
+    log "signature unknown: no runner's failure marker matched; name nc-${CARD:-<card>} and how its Verify failed in the completion report"
     esc_v=$(printf '%s' "$VERIFY" | sed 's/\\/\\\\/g; s/"/\\"/g')
-    record_write pass "{\"card\":\"$CARD\",\"target\":\"$TARGET\",\"verify\":\"$esc_v\"}"
+    record_write pass "{\"card\":\"$CARD\",\"target\":\"$TARGET\",\"verify\":\"$esc_v\",\"signature\":\"unknown\"}"
     echo "discriminating"
     exit 0 ;;
 esac

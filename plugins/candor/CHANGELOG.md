@@ -2,6 +2,14 @@
 
 All notable changes to the `candor` plugin.
 
+## 0.17.1 — 2026-12-06
+
+- **Clause 4: a behavioral-gate record naming no verdict blocks.** An empty or absent `.verdict` in `bg-<HEAD>.json` (`{}`, or a file that is not JSON) was read as a pass. `behavioral-gate.sh` writes a verdict on every exit, so the gate now asks for it to be run against HEAD. Standing: gate — `gate.test.sh` (3 cases, fail on 0.17.0).
+- **Clause 4: the negative-control command it prints runs.** The block named `negative-control.sh --record-dir … --card <id>` without `--verify` and `--target`, which the script requires (exit 3). It names all four now, and the skip form its record dir and card. Standing: gate — `gate.test.sh` reads the required flags from the script (fails on 0.17.0).
+- **Clause 4: a milestone review skip is not a card's review.** `rv-skip-milestone-<n>.json` counted toward the per-card reviewer count; `milestone-` ids are now left out beside `range-`. Standing: gate — `gate.test.sh` (1 case, fails on 0.17.0). Misses: a card whose own id starts `milestone-`.
+- **Clause 4: a negative control with an unknown red signature must be named in the report.** An `nc-pass` record marked `"signature":"unknown"` (task-runner 0.66.0+) adds `nc-<card>` to the ids the closing report must name, as a skip does. A record without the field owes nothing. Standing: gate — `gate.test.sh` (1 case fails on 0.17.0, 1 named-report pair).
+- The comment above `BG_PID_TTL_MIN` says again that it applies to task-runner before 0.48.0 only. No behaviour change; `gate-pins.test.sh` already pins the value.
+
 ## 0.17.0 — 2026-12-02
 
 - **The hedge guard notes by default instead of asking.** `hooks/avert.sh` now shows the user a `systemMessage` and gives the model the same text as context, once per term per session, and the call runs. `CC_AVERT=on` (or the `cc_avert` option set to `on`) restores the permission question, which is a deny under `-p`. The option's default moves from `on` to `notify`. Why: a hedge in local text loses nothing git cannot restore, and on 2026-12-02 an unattended build stalled on the question when it wrote a font's licence file. Standing: gate — `avert-hook.test.sh` runs its ask cases under `CC_AVERT=on`, and case 15 pins the default note.
