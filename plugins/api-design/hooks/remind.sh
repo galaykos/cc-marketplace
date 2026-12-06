@@ -189,12 +189,12 @@ cc_prompt_question() {
     printf '%s' "$head" | grep -qiE 'hook (success|feedback|output)|task-notification|SYSTEM NOTIFICATION|UserPromptSubmit'
   }
   # The noun must start a word or directly follow the verb, else `fix the webhook handler` counts as a hook change.
-  # hook and trigger count only beside a Claude Code word (read unscrubbed, so a backticked hooks.json counts): a React hook or a DB trigger is work.
+  # A plugin, reminder, hook or trigger edit is about Claude Code only with a Claude Code word in `ctx`, the same unpasted, unfenced prompt as `head`
+  # (backtick spans kept, so a backticked hooks.json counts). A Vite plugin, a React hook and a DB trigger are work, and the reminder speaks.
   is_about_hooks() {
-    verb='(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?'
-    printf '%s' "$head" | grep -qiE "$verb(plugin|reminder)" && return 0
-    printf '%s' "$head" | grep -qiE "$verb(hook|trigger)" || return 1
-    printf '%s' "$prompt" | tr '\n' ' ' | cut -c1-400 | grep -qiE '(^|[^a-z])(plugins?|claude code|reminder hooks?)([^a-z]|$)|UserPromptSubmit|(Pre|Post)ToolUse|Session(Start|End)|hooks\.json|\.claude/settings'
+    printf '%s' "$head" | grep -qiE '(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?(plugin|hook|reminder|trigger)' || return 1
+    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude code|reminder hooks?)([^a-z]|$)|\.claude-plugin|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|(^|[^a-z])marketplace([^a-z]|$)|hooks\.json|\.claude/settings' && return 0
+    printf '%s' "$ctx" | grep -qE '(^|[^A-Za-z])(UserPromptSubmit|PreToolUse|PostToolUse|SessionStart|SessionEnd)([^A-Za-z]|$)'
   }
   is_own_echo() {
     printf '%s' "$head" | grep -qF '/api-design:check'
@@ -229,8 +229,9 @@ cc_prompt_question() {
   # promptShape: a harness frame (hand-back, notification, /loop tick) is not the user's ask, and a <pasted_content> span is reference.
   cc_prompt_frame "$prompt" && exit 0
   # Only the head outside fences and backtick spans counts: a pasted log or quote buries its keywords.
-  scrub=$(printf '%s' "$prompt" | cc_prompt_unpaste | awk '/^```/{f=!f; next} !f' | sed 's/`[^`]*`//g')
-  head=$(printf '%s' "$scrub" | tr '\n' ' ' | cut -c1-400)
+  scrub=$(printf '%s' "$prompt" | cc_prompt_unpaste | awk '/^```/{f=!f; next} !f')
+  ctx=$(printf '%s' "$scrub" | tr '\n' ' ' | cut -c1-400)
+  head=$(printf '%s' "$scrub" | sed 's/`[^`]*`//g' | tr '\n' ' ' | cut -c1-400)
   is_machinery_prompt && exit 0
   is_about_hooks && exit 0
   is_own_echo && exit 0

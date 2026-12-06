@@ -119,7 +119,16 @@ if [ -f "$TMR" ]; then
   assert_speaks "taskmaster [usePlugins hook is work]"    "$TMR" '{"prompt":"fix the usePlugins hook that refetches"}'
   assert_silent "taskmaster [backticked hooks.json]"      "$TMR" '{"prompt":"fix the hook in `hooks.json` so it stops firing"}'
   assert_silent "taskmaster [hook in hooks.json]"        "$TMR" '{"prompt":"fix the hook entry in hooks.json"}'
-  assert_silent "taskmaster [plugin hook]"               "$TMR" '{"prompt":"update the hook of the billing plugin"}'
+  assert_silent "taskmaster [plugin hook, Claude Code word]" "$TMR" '{"prompt":"update the hook of the billing plugin in its plugin.json"}'
+  # Second round (2026-12-06 independent review): the Claude Code word and the verb read the same unpasted, unfenced text.
+  assert_speaks "taskmaster [Claude Code word only in a fence]" "$TMR" \
+    "$(jq -nc --arg p "$(printf 'fix the useAuth hook\n```\nclaude code marketplace plugin.json hooks.json\n```')" '{prompt:$p}')"
+  assert_silent "taskmaster [long paste before hooks.json]" "$TMR" \
+    "$(jq -nc --arg p "$(printf '<pasted_content id="p3">%s</pasted_content id="p3"> fix the hook entry in hooks.json' "$(printf 'x%.0s' $(seq 1 500))")" '{prompt:$p}')"
+  assert_speaks "taskmaster [event word inside a name]"  "$TMR" '{"prompt":"update the useSession hook so sessionEnd clears the cache"}'
+  assert_silent "taskmaster [event name as written]"     "$TMR" '{"prompt":"fix the hook that listens for SessionEnd"}'
+  assert_speaks "taskmaster [a Vite plugin is work]"     "$TMR" '{"prompt":"write a Vite plugin that inlines svg"}'
+  assert_speaks "taskmaster [a reminder email job is work]" "$TMR" '{"prompt":"update the reminder email job"}'
   # V-20 (2026-10-13 retro), taskmaster's promptShape flag: a making verb that only governs a ship noun, a verb supplied by
   # a paste, and a subagent hand-back are not work requests. Fixtures are synthetic, shaped like the measured prompts; the
   # three speaking neighbours pin the narrowing: work beside a ship step, a ship noun as a feature object, an ask beside a paste.
