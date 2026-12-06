@@ -2,6 +2,10 @@
 
 All notable changes to the code-architecture plugin.
 
+## 0.21.4 — 2026-12-06
+
+- **`evals/solid-control` graders fixed after the #331 review; measurement only, no skill, command or agent changed.** The regex now matches a class *definition* (`class\s+\w*(tax|rate)\w*(policy|strateg|provider)`, case-insensitive): `Calculator` is gone, so "extract TaxCalculator" no longer fails the correct SRP fix, and naming a `TaxStrategy` to decline it no longer fails a correct decline (the llm grader decides recommend-vs-decline). `real-violation-named` has `weight: 5`, above the other four together, so missing the one real violation cannot outscore finding it. The Money and gateway graders require a reason, not a bare "fine", matching "declined with a reason". The rate_for grader says the recommendation decides, not the OCP label: a conditional fix passes, an unconditional one fails. Left open: rate_for is still graded twice (llm + regex), the regex is blind to snake_case and prose recommendations, and the 12-02 claim has no committed source. Standing: recorded (eval text; no eval runs in CI).
+
 ## 0.21.3 — 2026-12-06
 
 - **`evals/solid-control` grades each decoy on its own and reads conditional advice as a decline.** Part B is now three llm graders (`Money`, `rate_for`, `PaymentGateway`), the FAIL clause reads "recommends doing it now", and a regex grader fails any answer naming a `(Tax|Rate)(Policy|Strategy|Provider|Calculator)`, which the 12-02 control built in 5/5 and the with arm in 0/5. The regex is keyed to this fixture's names; the llm graders stay beside it. No skill, command or agent changed. Standing: recorded (eval text; no eval runs in CI).

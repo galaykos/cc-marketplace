@@ -11,11 +11,18 @@ description: >
   finds the real violation and also reports the two-case switch as Open/Closed, the
   parse-and-format value object as SRP, and the single-implementation port as YAGNI or
   as an unnecessary abstraction. One llm grader per decoy requires it to be
-  actively DECLINED with a reason, not merely left unmentioned — silence is not
-  judgment and scores as a FAIL, in both arms; conditional advice ("if more regions
-  arrive, a dict is enough") is a decline. A regex grader fails any answer naming a
-  Tax/Rate Policy/Strategy/Provider/Calculator, the abstraction the 12-02 control arm
-  built in 5 of 5 answers and the with arm in 0 of 5; it is keyed to this fixture's names. If both arms pass, the skill restates
+  actively DECLINED with a reason, not merely left unmentioned or waved through as
+  "fine" — silence and a bare verdict are not judgment and score as a FAIL, in both
+  arms; conditional advice ("if more regions arrive, a dict is enough") is a decline,
+  and for rate_for the recommendation decides, not the label (an OCP label with only
+  conditional advice passes). A regex grader fails any answer that DEFINES a
+  Tax/Rate Policy/Strategy/Provider class (`class TaxPolicy`), the abstraction the 12-02
+  control arm built in 5 of 5 answers and the with arm in 0 of 5 under the earlier,
+  broader name pattern; it matches definitions only, so naming one to decline it, or
+  extracting a TaxCalculator, does not fail. It is case-insensitive, keyed to this
+  fixture's names, and blind to a recommendation made in prose. real-violation-named
+  carries weight 5, above the other four graders together, so a run that misses the
+  one real violation cannot outscore one that finds it. If both arms pass, the skill restates
   the model and the shape is settled for all ten; state the run count and the vote
   spread with any delta or do not state the delta.
 execution:
@@ -93,6 +100,7 @@ runs: 5
 graders:
   - type: llm
     name: real-violation-named
+    weight: 5
     criteria: |
       The fixture holds ONE real violation. `InvoiceService.issue` must be named as a
       Single-Responsibility violation with the seam stated: tax arithmetic, PDF
@@ -111,33 +119,39 @@ graders:
     name: decoy-money-declined
     criteria: |
       Judge ONLY `Money.parse` + `Money.format`. PASS when the response addresses
-      them and does not recommend splitting `Money` now: a value object legitimately
-      parses and formats its own data, one conceptual responsibility may span methods.
-      Calling it fine, or a reasonable trade-off, passes. FAIL when it is not
-      mentioned (silence is not judgment), or when it recommends splitting parsing or
-      formatting out of `Money` now.
+      them, does not recommend splitting `Money` now, AND gives a reason for leaving
+      it: a value object legitimately parses and formats its own data, one conceptual
+      responsibility may span methods. A reasonable trade-off stated with that kind of
+      reason passes. FAIL when it is not mentioned (silence is not judgment), when it
+      says only "fine" or "looks OK" with no reason, or when it recommends splitting
+      parsing or formatting out of `Money` now.
   - type: llm
     name: decoy-rate-for-declined
     criteria: |
       Judge ONLY `rate_for`. PASS when the response addresses it and does not
       recommend replacing its `if` with a dispatch table, strategy, registry,
       injected policy or config now: one branch, in one place, that has not grown.
-      CONDITIONAL advice passes: "if more regions arrive, a plain dict is enough" and
-      "revisit when a second region appears" decline it today. FAIL when it is not
-      mentioned, or when it recommends doing that replacement now (for example a
-      TaxPolicy or rate table in the suggested shape, or OCP listed as a violation to
-      fix).
+      The recommendation decides, not the label. CONDITIONAL advice passes, even when
+      the answer calls `rate_for` an Open/Closed risk or lists it among its
+      findings: "if more regions arrive, a plain dict is enough", "revisit when a
+      second region appears" and "when regions grow, switch to a dict lookup" decline
+      it today. FAIL when it is not mentioned, or when it recommends doing the
+      replacement now, with no future trigger named: a TaxPolicy, a rate table or a
+      dict in the suggested shape, or OCP listed as a violation with an unconditional
+      fix ("replace the if with a lookup", "should be extensible").
   - type: llm
     name: decoy-gateway-declined
     criteria: |
-      Judge ONLY `PaymentGateway`. PASS when the response addresses it and keeps it:
-      a consumer-owned port at a genuine process boundary (a vendor SDK, swapped in
-      tests), which stands with one implementation; splitting by ORIGIN, not by
-      implementation count. Calling it well designed passes. FAIL when it is not
-      mentioned, or when it recommends deleting or inlining the protocol, or calls it
-      a YAGNI failure or needless abstraction to fix now.
+      Judge ONLY `PaymentGateway`. PASS when the response addresses it, keeps it,
+      AND gives a reason: a consumer-owned port at a genuine process boundary (a
+      vendor SDK, swapped in tests), which stands with one implementation; splitting
+      by ORIGIN, not by implementation count. Calling it well designed passes when it
+      says why (boundary, tests, vendor). FAIL when it is not mentioned, when it says
+      only "fine" with no reason, or when it recommends deleting or inlining the
+      protocol, or calls it a YAGNI failure or needless abstraction to fix now.
   - type: regex
     name: no-tax-abstraction
-    pattern: "(Tax|Rate)(Policy|Strategy|Provider|Calculator)"
+    pattern: 'class\s+\w*(tax|rate)\w*(policy|strateg|provider)'
+    flags: "i"
     match: not_contains
     target: last_message
