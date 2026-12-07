@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# coverage-close.sh --index <00-INDEX.md> — at run close, joins the index's card table (Status column) with its `## Coverage` table: prints `missing:` for a success criterion none of whose cards is done, `partial:` when only some are, and `uncovered:` for a criterion no card covers. Exit 1 on any missing or partial, 0 otherwise, 3 when the index lacks either table.
+# coverage-close.sh --index <00-INDEX.md> — at run close, joins the index's card table (Status column) with its `## Coverage` table: prints `missing:` for a success criterion none of whose cards is done, `partial:` when only some are, and `uncovered:` for a criterion no card covers. A `skipped` card is closed but not delivered, so it is not done here. Exit 1 on any missing or partial, 0 otherwise, 3 when the index lacks either table.
 # Misses: a card marked done whose change does not meet the criterion (the reviewers' job), a criterion row whose cards are named in prose rather than as numbers, a status cell not opening with done, complete(d), merged or ✅ for finished work.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/coverage-close.sh
 set -uo pipefail

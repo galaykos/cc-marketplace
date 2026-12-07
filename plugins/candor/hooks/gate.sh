@@ -488,9 +488,20 @@ bg_running() { # <head> -> 1 or 0
 # idx_header <index>: the lines above the index's first table, the only lines taskmaster's index grammar
 #   (task-cards references/index-grammar.md) lets hold a marker; each marker is exact from its first character.
 idx_header() { awk '/^\|/ { exit } { print }' "$1" 2>/dev/null; }
+# idx_skipped <index>: the ids of the card rows whose status opens with the word `skipped`, closed but not delivered, so the
+#   closing report must name each; the card table is read as task-runner's card-status.sh reads it (the first table with
+#   a Card or # column and a Status column).
+idx_skipped() { awk -F'|' '
+  function trim(s) { gsub(/^[ \t`*]+|[ \t`*]+$/, "", s); return s }
+  stop { next }
+  !/^\|/ { if (sc) stop = 1; next }
+  !sc { c = s = 0; for (i = 2; i <= NF; i++) { h = tolower(trim($i)); if (!c && (h == "card" || h == "#")) c = i; if (!s && h == "status") s = i }
+        if (c && s) { cc = c; sc = s }; next }
+  $0 ~ /^\|[ \t:|-]+\|[ \t]*$/ { next }
+  { id = trim($cc); st = tolower(trim($sc)); if (id ~ /^[0-9]+$/ && st ~ /^skipped([^a-z_]|$)/) print id }' "$1" 2>/dev/null; }
 
 run_clause() {
-  local sentinel="$trd/active-run.json"
+  local sentinel="$trd/active-run.json" cskip
   [ "$evt" != "SubagentStop" ] || return 0
   case "$(cc_option TASK_RUNNER_STOP_GATE block)" in off) return 0 ;; esac
   # A run closes by renaming its sentinel (run.md step 4), so the stop after the report still reads its records; a clean read retires it.
@@ -525,11 +536,11 @@ run_clause() {
   local gatepass="$trd/gate-pass.json" v ct cdone cpark
   if [ -r "$gatepass" ] && [ "$(jq -r '.head // empty' "$gatepass" 2>/dev/null)" = "$head" ]; then
     v=$(jq -r '
-      if ((.cards_total|type)=="number" and (.cards_done|type)=="number" and (.cards_parked|type)=="number")
-      then (if (.cards_done + .cards_parked) < .cards_total then "incomplete"
-            elif (.cards_done + .cards_parked) > .cards_total then "malformed"
-            else "complete" end)
-      elif ((has("cards_total") or has("cards_done") or has("cards_parked")) | not) then "absent"
+      if ((.cards_total|type)=="number" and (.cards_done|type)=="number" and (.cards_parked|type)=="number"
+          and ((has("cards_skipped") | not) or (.cards_skipped|type)=="number"))
+      then ((.cards_done + .cards_parked + (.cards_skipped // 0)) as $closed
+            | if $closed < .cards_total then "incomplete" elif $closed > .cards_total then "malformed" else "complete" end)
+      elif ((has("cards_total") or has("cards_done") or has("cards_parked") or has("cards_skipped")) | not) then "absent"
       else "malformed" end' "$gatepass" 2>/dev/null)
     if [ "$v" = "absent" ] && [ "$(jq -r 'has("index_path")' "$sentinel" 2>/dev/null)" = "true" ]; then
       v="malformed"
@@ -538,7 +549,8 @@ run_clause() {
       ct=$(jq -r '.cards_total' "$gatepass" 2>/dev/null)
       cdone=$(jq -r '.cards_done' "$gatepass" 2>/dev/null)
       cpark=$(jq -r '.cards_parked' "$gatepass" 2>/dev/null)
-      run_item "card counts that add up" "$(printf 'Finish or park every card, then record the three counts in '"$trel"'/gate-pass.json as numbers that add up (now %s: done=%s parked=%s total=%s).' "$v" "$cdone" "$cpark" "$ct")"
+      cskip=$(jq -r '.cards_skipped // 0' "$gatepass" 2>/dev/null)
+      run_item "card counts that add up" "$(printf 'Finish, park or skip every card, then record the counts in '"$trel"'/gate-pass.json as numbers that add up, with cards_skipped beside the other three when a card was skipped (now %s: done=%s parked=%s skipped=%s total=%s).' "$v" "$cdone" "$cpark" "$cskip" "$ct")"
     fi
     # `Verify: range` in the index header (from an overseer brief, or task-runner's own range question) verifies once per run: no per-card control or review is owed; the range review and a teeth lens below are.
     local vidx range_mode=0
@@ -676,6 +688,9 @@ run_clause() {
                   printf 'nc-%s\n' "$(basename "$f" .json | sed 's/^nc-pass-//')"
                 fi
               done)
+      # A skipped card is closed but not delivered: the closing report names it (its index row is the record).
+      [ -z "$vidx" ] || ids="$ids
+$(idx_skipped "$vidx")"
       ids=$(printf '%s\n' "$ids" | sed '/^$/d' | sort -u)
       if [ -n "$ids" ]; then
         tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
@@ -686,7 +701,7 @@ run_clause() {
             printf '%s' "$said" | grep -qF "$id" || missing="$missing $id"
           done
           if [ -n "$said" ] && [ -n "$missing" ]; then
-            run_item "naming skipped steps in the report" "$(printf 'Name each skipped or reduced step the closing report never names, and why it was cut, and each nc-<card> whose control went red with no runner signature or whose record is unreadable, and how:%s (details in '"$trel"'/rv/, nc/ and reductions/).' "$missing")"
+            run_item "naming skipped steps in the report" "$(printf 'Name each skipped card (closed, not delivered) and each skipped or reduced step the closing report never names, and why it was cut, and each nc-<card> whose control went red with no runner signature or whose record is unreadable, and how:%s (details in the index'"'"'s card table, '"$trel"'/rv/, nc/ and reductions/).' "$missing")"
           fi
         fi
       fi
@@ -714,7 +729,7 @@ run_clause() {
   run_msg=$(printf '[candor] The task-runner run %s is not finished: HEAD %s has no recorded pass of behavioral-gate.sh, so do not end the turn here.
   Cards left: start the next card with a tool call now; naming it in prose and stopping leaves the user waiting.
   Need a decision: ask it with AskUserQuestion. Blocked: park the card with a reason.
-  Every card done or parked: run the whole-diff review, then from the
+  Every card done, parked or skipped: run the whole-diff review, then from the
     repo root, in the background, run task-runner'"'"'s scripts/behavioral-gate.sh --isolate --changed "<the run'"'"'s touched
     files>" with a Bash timeout of 7200000 (the default can stop it at 30 minutes). --isolate makes and removes its
     own worktree: do not build a checkout or write any .env for it.

@@ -10,8 +10,9 @@ When the brief `/taskmaster:task` was given (overseer writes one per milestone),
 header, carries a line `Verify: range`, write exactly `Verify: range` above the card table of
 `00-INDEX.md`, unprefixed, beside any `Ultra:`/`Goal:` line. Grill copies the line into the
 spec header (`commands/task.md` step 5), so a later cards session without the brief still
-sees it. task-runner then verifies per run, not per card (overseer's
-`references/range-verify.md`), and candor's clause 4 reads the same line. Never add it on your own judgment: whether per-card review is bought is the caller's call.
+sees it. task-runner then verifies per run, not per card (its task-execution skill,
+`references/range-verification.md`), and candor's clause 4 reads the same line. Never add it on
+your own judgment: whether per-card review is bought is the caller's call.
 task-runner's `/task-runner:run` also writes it, after asking, on a run of 8 or more cards.
 Overseer re-checks the index for it after task-cards (**agent-graded**); candor reads it (**gate**).
 

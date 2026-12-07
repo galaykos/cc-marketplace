@@ -122,5 +122,9 @@ printf '{"slug":"wide","index_path":"tasks/wide/00-INDEX.md"}\n' > "$WIDE/.cc-ar
 printf '%s\n' '# Index' '| 07 | a note before the table |' '' '| card | title | status |' '|---|---|---|' '| 1 | a | done |' '| 02 | b | done |' '| 100 | c | pending |' > "$WIDE/tasks/wide/00-INDEX.md"
 line=$(fire "$WIDE")
 has "25 card 100 and a | 1 | row are counted, a | 07 | line outside the card table is not" "$line" '— 1 of 3 cards still open.'
+# 26) a skipped card is closed, though not delivered (0.68.0, the user's pick): it is not counted open, nor named as odd.
+printf '%s\n' '| card | title | status |' '|---|---|---|' '| 01 | a | done |' '| 02 | b | skipped (dropped) |' '| 03 | c | pending |' > "$WIDE/tasks/wide/00-INDEX.md"
+line=$(fire "$WIDE")
+has "26 a skipped card counts closed" "$line" '— 1 of 3 cards still open.'
 
 exit $rc

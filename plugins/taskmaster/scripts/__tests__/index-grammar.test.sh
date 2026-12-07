@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # index-grammar.test.sh — one fixture 00-INDEX.md (card 100, a `| 1 |` row, a skipped row, a lowercase `goal: true`, a milestone with no Cards: line) fed to index-lint.sh and to every script that reads an index: task-runner's card-status, announce, scope, spawn-cap, coverage-close, park-check and plan-overlap, candor's gate.sh and overseer's program.sh; fails when two read it differently. Also: the lint's status words against card-status.sh's, and the doc lines the grammar settled.
-# Misses: readers that are prose (task-runner's run, a model resuming), skill-router and brain, what `skipped` counts as (printed, not asserted: an open decision), a sibling plugin absent from an install (it runs on the repo's copies); a doc line it greps is a mention, not proof a model follows it.
+# Misses: readers that are prose (task-runner's run, a model resuming), skill-router and brain, a sibling plugin absent from an install (it runs on the repo's copies); a doc line it greps is a mention, not proof a model follows it.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/index-grammar.test.sh
 set -u
 unset CLAUDE_PROJECT_DIR CLAUDE_PLUGIN_ROOT CLAUDE_PLUGIN_DATA CLAUDE_CODE_SESSION_ID CC_REMIND CC_SPAWN_CAP CC_CANDOR_GATE \
@@ -21,7 +21,6 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 export TMPDIR="$T/tmp" HOME="$T/home" CLAUDE_CONFIG_DIR="$T/cfg"; mkdir -p "$TMPDIR" "$HOME" "$CLAUDE_CONFIG_DIR/plugins"
 ok()   { printf 'PASS: %s\n' "$1"; pass=$((pass+1)); }
 bad()  { printf 'FAIL: %s\n' "$1"; fail=$((fail+1)); }
-note() { printf 'NOTE: %s\n' "$1"; }
 is()   { if [ "$2" = "$3" ]; then ok "$1"; else bad "$1 (got: $2; want: $3)"; fi; }
 
 R="$T/repo"; mkdir -p "$R/src"; R=$(cd "$R" && pwd)
@@ -124,27 +123,34 @@ case "$crc|$cov" in 1\|*'missing: 2. The hundredth thing works — no covering c
     || ok "coverage-close: card 1 done, card 100 pending, each a row" ;;
   *) bad "coverage-close (rc=$crc out=$cov)" ;; esac
 pk=$(bash "$PARK" --index "$I" 2>&1); prc=$?
-is "park-check: the split's child 100 is a card row" "$prc|$pk" "0|"
+is "park-check: the split's child 100 is a card row, and the skipped card 03 is listed for the report" "$prc|$pk" "0|skipped: card 03 — skipped"
 ovl=$(bash "$OVL" --index "$I" 2>&1)
 is "plan-overlap: milestones A and B, as the lint names them, and no order for B without its Cards: line" \
   "$(printf '%s\n' "$ovl" | sed -n 's/^milestone \([^:]*\):.*/\1/p; s/^\(after:.*\)/\1/p' | tr '\n' ' ')" "A B "
 exact > "$I"
 is "plan-overlap: with B's Cards: line, B is ordered after A (card 100 needs card 02)" "$(bash "$OVL" --index "$I" 2>&1 | grep '^after:')" "after: B needs A merged first"
 
-# what `skipped` counts as is an open decision: each reader's reading is printed, not asserted
+# A skipped card is closed but not delivered (the user's pick, 2026-12-07): progress and the close count it finished,
+#   coverage-close keeps its criterion undelivered, and the closing report names it (park-check lists it, candor holds the report).
 fixture > "$I"
-case "${open% *}" in 1) note "skipped: announce and scope count card 03 closed" ;; 2) note "skipped: announce counts card 03 open" ;; esac
-printf '%s' "$cov" | grep -q '^missing: 3\.' && note "skipped: coverage-close counts card 03 not done"
-printf '%s' "$pk" | grep -q 'card 03' || note "skipped: park-check does not look at card 03"
+is "announce: the skipped card 03 counts closed, so card 100 alone is open" "${open% *}" "1"
+printf '%s' "$cov" | grep -qF 'missing: 3. The third thing works — no covering card is done (03 skipped)' \
+  && ok "coverage-close: card 03's criterion is not delivered" || bad "coverage-close: skipped card 03 (got: $cov)"
+fixture | sed 's/| 100 | Hundredth | 02 | backend | B | pending |/| 100 | Hundredth | 02 | backend | B | done |/' > "$I"
+sc=$(jq -cn --arg c "$R" --arg f "$R/other.js" '{hook_event_name:"PostToolUse",session_id:"q",cwd:$c,tool_name:"Edit",tool_input:{file_path:$f}}' | bash "$SCOPE" 2>/dev/null)
+is "scope: with card 100 done the run is finished, the skipped card 03 closed" "$sc" ""
 
 # --- candor clause 4 and overseer dispatch check read the same markers ------------------------------------------------------
 printf '{"head":"%s","cards_total":4,"cards_done":2,"cards_parked":2}' "$HEAD" > "$R/.cc-artifacts/task-runner/gate-pass.json"
 printf '{}' > "$R/.cc-artifacts/task-runner/rv/range-$H12.json"
 printf '{"head":"%s","verdict":"covered"}' "$HEAD" > "$R/.cc-artifacts/task-runner/bg/bg-$HEAD.json"
 TP="$T/t.jsonl"; { jq -cn '{type:"user",message:{content:"run the cards"}}'; jq -cn '{type:"assistant",message:{content:[{type:"text",text:"All cards done."}]}}'; } > "$TP"
-candor() { # -> "range=<0|1> boost=<0|1>"
-  local o; o=$(jq -cn --arg c "$R" --arg t "$TP" '{hook_event_name:"Stop",session_id:"q",transcript_path:$t,cwd:$c,stop_hook_active:false}' | bash "$GATE" 2>&1)
+candor_out() { # [transcript] -> candor's whole output for a Stop
+  jq -cn --arg c "$R" --arg t "${1:-$TP}" '{hook_event_name:"Stop",session_id:"q",transcript_path:$t,cwd:$c,stop_hook_active:false}' | bash "$GATE" 2>&1
   rm -rf "$R/.cc-artifacts/candor"
+}
+candor() { # -> "range=<0|1> boost=<0|1>"
+  local o; o=$(candor_out)
   printf 'range=%s boost=%s' "$(case "$o" in *"RT-LENS: teeth-$H12"*) echo 1 ;; *'have a review recorded'*) echo 0 ;; *) echo '?' ;; esac)" \
     "$(case "$o" in *'red-team panel is short'*) echo 1 ;; *) echo 0 ;; esac)"
 }
@@ -165,6 +171,14 @@ is "overseer: Goal: true is a boost" "$(overseer)" "found=1 boost=1"
 below > "$I"
 is "candor: markers under the card table are not read" "$(candor)" "range=0 boost=0"
 is "overseer: a Goal: line under the card table is not read" "$(overseer)" "found=1 boost=0"
+fixture > "$I"
+case "$(candor_out)" in *'Name each skipped card'*'how: 03 '*) ok "candor: the skipped card 03 is owed in the closing report" ;; *) bad "candor: the skipped card 03 is owed in the report" ;; esac
+TP2="$T/t2.jsonl"; { jq -cn '{type:"user",message:{content:"run the cards"}}'; jq -cn '{type:"assistant",message:{content:[{type:"text",text:"Done. Skipped: card 03, the third thing (the user dropped it)."}]}}'; } > "$TP2"
+case "$(candor_out "$TP2")" in *'Name each skipped card'*) bad "candor: a report naming card 03 still owes it" ;; *) ok "candor: a report naming the skipped card 03 owes nothing for it" ;; esac
+printf '{"head":"%s","cards_total":4,"cards_done":1,"cards_parked":1}' "$HEAD" > "$R/.cc-artifacts/task-runner/gate-pass.json"
+case "$(candor_out "$TP2")" in *'done=1 parked=1 skipped=0 total=4'*) ok "candor: counts that leave the skipped card out do not add up" ;; *) bad "candor: counts without cards_skipped" ;; esac
+printf '{"head":"%s","cards_total":4,"cards_done":2,"cards_parked":1,"cards_skipped":1}' "$HEAD" > "$R/.cc-artifacts/task-runner/gate-pass.json"
+case "$(candor_out "$TP2")" in *'add up'*) bad "candor: cards_skipped does not close the count" ;; *) ok "candor: cards_skipped counts the skipped card closed" ;; esac
 
 # --- the doc lines the grammar settled ---------------------------------------------------------------------------------------
 doc() { # <name> <file> <fixed string> [absent]
@@ -172,6 +186,12 @@ doc() { # <name> <file> <fixed string> [absent]
   else grep -qF -- "$3" "$2" && ok "$1" || bad "$1 ($2 lacks: $3)"; fi
 }
 doc "task-execution marks a dependency-blocked card blocked, card-status's word" "$TR/skills/task-execution/SKILL.md" 'marked blocked-by' absent
+doc "task-execution: skipped is closed, not delivered" "$TR/skills/task-execution/SKILL.md" 'closed, so progress and the close count it finished, but not delivered'
+doc "run.md: the report names skipped cards" "$TR/commands/run.md" 'skipped cards by id under `Skipped:`'
+doc "task-runner owns the range procedure" "$TR/skills/task-execution/references/range-verification.md" '## At close (once per run)'
+doc "task-execution points at its own range procedure" "$TR/skills/task-execution/SKILL.md" 'The procedure is this skill'"'"'s `references/range-verification.md`'
+doc "range-verify points at task-runner's procedure" "$PL/overseer/skills/overseer/references/range-verify.md" '`references/range-verification.md`'
+doc "range-verify restates no procedure" "$PL/overseer/skills/overseer/references/range-verify.md" '## At close' absent
 doc "range-verify no longer says a plain run never has the line" "$PL/overseer/skills/overseer/references/range-verify.md" 'A plain' absent
 doc "range-verify names /task-runner:run as a writer of the line" "$PL/overseer/skills/overseer/references/range-verify.md" '`/task-runner:run` writes it'
 doc "candor's range wording is per run, not per milestone" "$GATE" 'per milestone' absent

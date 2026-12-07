@@ -827,6 +827,20 @@ if command -v git >/dev/null 2>&1; then
   printf '# Cards\nUltra: true (model=auto, effort=xhigh)\n' > "$RQ/00-INDEX.md"; qrun "$QT"
   qis "grammar control: Ultra: true above the table owes the red-team panel" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'red-team panel is short'; echo $?)"
+  # A skipped card is closed but not delivered (0.18.0, the user's pick): cards_skipped counts it closed, and the report names it.
+  printf '# Cards\nVerify: range\n\n| Card | Status |\n|---|---|\n| 01 | done |\n| 02 | parked (evidence: x) |\n| 03 | skipped (dropped) |\n' > "$RQ/00-INDEX.md"
+  printf '{}' > "$QTR/rt/rt-lens-teeth-$Q12.json"; printf '{}' > "$QRV/range-$Q12.json"
+  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$QT"
+  qis "skipped: counts that leave the skipped card out do not add up" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'done=1 parked=1 skipped=0 total=3'; echo $?)"
+  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1,"cards_skipped":"1"}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$QT"
+  qis "skipped: a cards_skipped that is not a number is malformed" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'now malformed'; echo $?)"
+  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$QT"
+  qis "skipped: cards_skipped closes the count, and a report that never names card 03 is sent back" \
+    "$([ "$rc" = 2 ] && ! printf '%s' "$err" | grep -qF 'add up' && printf '%s' "$err" | grep -qF 'Name each skipped card' && printf '%s' "$err" | grep -qE 'how: 03 '; echo $?)"
+  T="$WS/qskip.jsonl"; { user "run the cards"; asst "Done. Skipped: card 03, the export (the user dropped it)."; } > "$T"
+  qrun "$T"
+  qis "skipped: a report naming card 03 passes" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
   rm -f "$RQ/00-INDEX.md" "$QSENT"
 else
   printf 'SKIP  0.8.0 range / ui / closed-run cases (git not available)\n'

@@ -287,7 +287,7 @@ it was; an older run's `index_path` under `taskmaster-docs/` is read where it po
 **gate where run** (a legacy-fixture case in each stateful script's and hook's harness). A Stop hook — clause 4 of candor's gate since
 2026-09-14, this plugin's `hooks/completion-gate.sh` before that; install candor or
 the run can end by narration — refuses to let it end while the work is unfinished — no recorded behavioral-gate pass for the current HEAD, or
-cards neither done nor parked. Ending a turn with "starting card 01 now" and no
+cards neither done, parked nor skipped. Ending a turn with "starting card 01 now" and no
 tool call is blocked and fed back, so an announced next step actually happens
 instead of leaving a dead turn the user waits on. An intentional pause is a tool,
 not prose: a question via `AskUserQuestion`, or a parked card with a reason.

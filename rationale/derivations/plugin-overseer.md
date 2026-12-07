@@ -340,7 +340,7 @@ CHANGELOG, this file and three docs said it WARNs; the harness had asserted the 
 
 ### 2026-12-07 — the card index by `Milestone: <id>`, markers by the grammar (0.15.0)
 
-work package WP8 of the gitignored 12-06 plugin review (`.cc-artifacts/plugin-review-2026-12-06/SYNTHESIS.md`, items M9, M11, H34 and TR D2). `dispatch check --milestone` found the milestone's card index by its id as a word
+From work package WP8 of the gitignored 12-06 plugin review (`.cc-artifacts/plugin-review-2026-12-06/SYNTHESIS.md`, items M9, M11, H34 and TR D2). `dispatch check --milestone` found the milestone's card index by its id as a word
 in the index path or its first five lines. An index whose upgraded statement sat above its markers named the id past
 line 5 and was missed (the pipeline-skipped WARN fired), and a newer index of another milestone whose path held the id
 was taken (the rigour WARN read the wrong boost). task-cards' own `### Milestone B` headings name slices of one card
@@ -351,6 +351,9 @@ brief gate WARNs on a missing line rather than refusing: refusing would have cha
 The boost read moved from `head -40` and `^(Goal|Ultra): *true` to the grammar's header and exact form, as candor reads
 it. `Tracks: true` in a brief (M11) lets a hands-off program get `--tracks`: taskmaster's handoff adds the flag when the
 index carries the line, where before overseer had to stop the handoff at "Stop here", which Goal mode never does.
+The user's D3 pick (a), same day: the range-verification procedure is task-runner's. `range-verify.md` keeps overseer's
+part (every brief carries the line; the brief gate; the receipt reuse) and points at task-runner's
+`task-execution/references/range-verification.md` for the per-card and close steps instead of restating them.
 
 ## plugins/overseer/hooks/model-gate.sh
 

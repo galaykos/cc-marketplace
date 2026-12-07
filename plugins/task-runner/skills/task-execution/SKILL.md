@@ -98,7 +98,7 @@ malformed-marker fallback, the run-start announcement, and what Goal never suppr
 **Range verification:** under `Verify: range` in `00-INDEX.md`, the worker verifies via
 `scripts/check-receipt.sh run --name card-<id> --`, your re-verify is its `check`, and a card gets
 no negative control or reviewer pass. Close adds one code-redteam round (`RT-LENS: teeth-<head12>`)
-and runs the suite once, by receipt. Overseer's `references/range-verify.md`.
+and runs the suite once, by receipt. The procedure is this skill's `references/range-verification.md`.
 
 Critical/high findings send the task back into the fix loop (read the reviewer's saved return, Glob `rv/return-<card>@*.md`, not the summary in context); each such round counts toward the SAME three-cycle ceiling as verify failures (under `--crew`, the crew loop
 uses its own fresh budget) — so the reviewer pass cannot loop unboundedly. Medium/low findings go to the follow-up backlog, except `[duplication]`/`[convention]` mediums, fixed in the card (`references/reviewer-routing.md` § Card-contract inject); after a reviewer-driven fix,
@@ -122,7 +122,9 @@ or parked, the run ENDS with a report, no self-restart.
 
 - Execute in index order, respecting `<depends-on>`; parallel groups (and disjoint
   same-worker S-card batches) may be delegated ONLY if file sets are disjoint — else serial.
-- Status lives in one place (the index `00-INDEX.md`; set it with `scripts/card-status.sh`, run command step 3): pending → in_progress (exactly one) → done | parked (reason: detail). Task definitions stay immutable during the run.
+- Status lives in one place (the index `00-INDEX.md`; set it with `scripts/card-status.sh`, run command step 3): pending → in_progress (exactly one) → done | parked (reason: detail) | skipped. Task definitions stay immutable during the run.
+  `skipped` is a card deliberately not built (the user dropped it, or a decision made it moot), never a hard card (that parks on
+  evidence): closed, so progress and the close count it finished, but not delivered, so its criteria stay in `Not delivered:`.
   The cell starts with that word (`done (<sha>) — note`); readers parse only the first word.
 - A parked task never blocks unrelated tasks; dependency-blocked tasks are marked `blocked` (`card-status.sh --to blocked --detail "by <id>"`), not attempted anyway.
 - DEVIATION LEDGER: execution departing from the task/plan — different approach, extra
@@ -185,7 +187,7 @@ other. Red → the bounded loop on the card that broke it, or halt. Green → on
 
 The run is complete only when:
 
-1. Every task is done or parked-with-reason — none silently skipped.
+1. Every task is done, parked-with-reason, or `skipped` and named in the report — none skipped silently.
 2. One **whole-range review**, before the gates: `/code-review:review <start_sha>..HEAD` with `RV-RANGE: <HEAD12>` in its
    arguments (`start_sha` is in `active-run.json`; `commands/run.md` step 4). Per-card passes never substitute: they cannot
    see what changed across cards. A skip is a `review-skip.sh --card range-<HEAD12>` record and a `Skipped:` line.
@@ -194,4 +196,5 @@ The run is complete only when:
    --isolate --changed <run's files>` in background Bash, `timeout: 7200000`, never a hand-built checkout) — the repo suite may be a static linter that never runs new code.
    `/task-runner:run` runs neither drift check: `/git-workflow:finish` runs **code-architecture:drift-review** (diff vs. what was ASKED; no suite checks that); run `/api-design:drift` by hand.
 4. The final report is a table: task / status / verify command / evidence line, plus the
-   parked list grouped by reason and the follow-up backlog collected by the scope lock, plus every UI group's Screens table.
+   parked list grouped by reason, the skipped cards under `Skipped:` with why each was dropped, and the follow-up backlog
+   collected by the scope lock, plus every UI group's Screens table.

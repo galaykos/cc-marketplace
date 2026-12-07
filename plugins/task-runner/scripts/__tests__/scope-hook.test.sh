@@ -488,6 +488,9 @@ run_case "one open card keeps the check on" "$(nstdin "$N/other.js")" 0 envelope
 # card-status.sh --list reads the rows (0.68.0): with card 100 the only open card, the two-digit row pattern read the run as finished.
 printf '| # | Title | Status |\n|---|---|---|\n| 1 | a | done |\n| 02 | b | done |\n| 100 | c | pending |\n' > "$N/cards/00-INDEX.md"
 run_case "card 100 open keeps the check on" "$(nstdin "$N/other.js")" 0 envelope "other.js"
+# A skipped card is closed (0.68.0, the user's pick): a run whose cards are done, parked or skipped is finished.
+printf '| # | Title | Status |\n|---|---|---|\n| 1 | a | done |\n| 02 | b | skipped (dropped) |\n| 100 | c | parked (evidence: x) |\n' > "$N/cards/00-INDEX.md"
+run_case "a run whose open cards were all skipped is silent" "$(nstdin "$N/other.js")" 0 silent
 
 printf -- '---- %s passed, %s failed ----\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

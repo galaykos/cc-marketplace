@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# park-check.sh --index <00-INDEX.md> — at run close, reads the card table's Status column: prints `unclassified:` for a parked card whose status does not open `parked` + one of evidence, misspec, needs-user, split, guard, and `split-orphan:` for a split naming no child, itself, or a number with no card row. Exit 1 on either, 0 clean, 3 when the index has no card table.
-# Misses: a reason that is untrue (`evidence` written over a forecast), a card left pending or skipped instead of parked, a split whose children do not add up to the parent.
+# park-check.sh --index <00-INDEX.md> — at run close, reads the card table's Status column: prints `unclassified:` for a parked card whose status does not open `parked` + one of evidence, misspec, needs-user, split, guard, and `split-orphan:` for a split naming no child, itself, or a number with no card row (exit 1 on either), and `skipped:` for each skipped card, closed but not delivered, for the closing report to name (exit unaffected). Exit 0 clean, 3 when the index has no card table.
+# Misses: a reason that is untrue (`evidence` written over a forecast), a card left pending instead of parked, a card skipped that should have been parked, a split whose children do not add up to the parent.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/park-check.sh
 set -uo pipefail
 
@@ -29,6 +29,7 @@ printf '%s\n' "$rows" | awk '
     if (!n) { print "park-check: no card table with a Status column" > "/dev/stderr"; exit 3 }
     for (k = 1; k <= n; k++) {
       st = tolower(cell[k])
+      if (st ~ /^skipped([^a-z_]|$)/) { printf "skipped: card %s — %s\n", shown[k], cell[k]; continue }
       if (st !~ /^parked/) continue
       rest = st; sub(/^parked/, "", rest); sub(/^[^a-z]+/, "", rest)
       if (match(rest, /^(evidence|misspec|needs-user|split|guard)/) == 0 || substr(rest, RLENGTH + 1, 1) ~ /[a-z0-9_-]/) {

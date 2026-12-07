@@ -1186,7 +1186,7 @@ From the thinking-disciplines research run (OverclaimBench arXiv 2609.20812, 202
 
 ### 2026-12-07 — clause 4 reads the markers by taskmaster's index grammar (0.18.0)
 
-work package WP8 of the gitignored 12-06 plugin review (`.cc-artifacts/plugin-review-2026-12-06/SYNTHESIS.md`, items M5, H33 and TR D4). Clause 4 read `Verify: range` with `grep -qiE '^[[:space:]]*Verify:[[:space:]]*range'`
+From work package WP8 of the gitignored 12-06 plugin review (`.cc-artifacts/plugin-review-2026-12-06/SYNTHESIS.md`, items M5, H33 and TR D4). Clause 4 read `Verify: range` with `grep -qiE '^[[:space:]]*Verify:[[:space:]]*range'`
 and the boost with a case-insensitive `(Ultra|Goal):[[:space:]]*true`, both on any line, while overseer read exact
 case in the first 40 lines. A lowercase `goal: true` therefore owed the red-team panel here and bought nothing in
 overseer's rigour check. taskmaster 0.68.0's grammar settles one rule: a marker sits above the index's first table,
@@ -1196,6 +1196,13 @@ the per-card checks and no panel; taskmaster's `index-lint.sh` names such a line
 teeth-lens block said the run "verifies per milestone"; `Verify: range` is also written by task-runner's own range
 question on a plain run, and taskmaster and overseer say "once per run", so the block says it verifies the whole range
 once instead of per card. Not changed: what the range or boost owes.
+
+Same release, the user's M1 pick (a): a card the index marks `skipped` is closed but not delivered. `gate-pass.json` takes an
+optional `cards_skipped`, and done + parked + skipped must equal the total (absent reads 0, so an older run file still
+closes; a non-number is malformed). `idx_skipped` reads the index's card table the way task-runner's `card-status.sh` does
+(first table with a Card or # column and a Status column) and adds each skipped id to the ids the closing report must
+name. The report check is the existing one: the id string anywhere in the last assistant text, so a report holding "03"
+for another reason passes; that residual is shared with every id the clause checks.
 
 ## plugins/candor/hooks/mode.sh
 

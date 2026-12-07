@@ -1531,7 +1531,7 @@ children are done, a detail with no `|` or line break, and a rewrite of that one
 
 ### 2026-12-07 — `--list`, the one card-table parser (0.68.0)
 
-work package WP8 of the gitignored 12-06 plugin review (`.cc-artifacts/plugin-review-2026-12-06/SYNTHESIS.md`, items F21 and TR §7.3 "Index grammar"). `announce.sh`, `scope.sh` and `spawn-cap.sh` each matched
+From work package WP8 of the gitignored 12-06 plugin review (`.cc-artifacts/plugin-review-2026-12-06/SYNTHESIS.md`, items F21 and TR §7.3 "Index grammar"). `announce.sh`, `scope.sh` and `spawn-cap.sh` each matched
 `| NN |` lines with their own regex — two digits, any line, the last cell as the status — while this script found the
 card and status columns by header. The review's design (task-runner's half, agreed in both reviews): the hooks call
 this script's parser instead. `--list` prints `<id>` TAB `<status cell>` per row of the same first table the write
@@ -1539,7 +1539,17 @@ path edits, and nothing else; the cell is everything after the first tab, so a t
 is exit 1, a table with no rows prints nothing. coverage-close and park-check read through it too, which moves them
 from "every card table" to the first: taskmaster's `index-lint.sh` FAILs a second card table, so the two only
 differed on an index the grammar refuses. Each reader keeps its own reading of the words (announce's `in progress`,
-coverage-close's `complete`/`merged`/`✅` as done): what a word counts as, `skipped` first, waits on the user.
+coverage-close's `complete`/`merged`/`✅` as done): what a word counts as was the user's call for `skipped`, settled below.
+
+### 2026-12-07 — `skipped` is closed but not delivered; the range procedure is task-runner's (0.68.0)
+
+The user's picks for WP8, relayed 2026-12-07: M1 (a) and D3 (a). A `skipped` card is one deliberately not built: announce
+and scope already counted it closed and keep doing so, coverage-close already counted it not done and keeps its criteria
+`missing:` (so `Not delivered:`), park-check now prints `skipped: card <id> — <cell>` without changing its exit, and
+task-execution allows it where it said "none silently skipped", with the report naming each under `Skipped:`.
+`gate-pass.json` gains an optional `cards_skipped` (candor 0.18.0 counts it closed). The range-verification procedure moved
+from overseer's `range-verify.md` into `skills/task-execution/references/range-verification.md`: run.md step 1 and the
+skill's paragraph pointed at each other and at overseer's page, which said it was the procedure.
 
 ## plugins/task-runner/scripts/plan-overlap.sh
 

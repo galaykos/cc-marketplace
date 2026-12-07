@@ -549,10 +549,13 @@ Decisions, each the smallest rule all readers could share:
   one `Cards:` line. An orphan is reported only when every milestone has its `Cards:` line, so one missing line
   draws one FAIL, not one per card.
 
-Left open, by the user's pick (asked 2026-12-07, not answered when this shipped): what `skipped` counts as (announce
-and scope: closed; coverage-close: not done; park-check: not read; task-execution: forbidden), and which document owns
-the range procedure. The lint accepts `skipped` because `card-status.sh` writes it; `index-grammar.test.sh` prints
-each reader's reading of a `skipped` row without asserting it.
+Two picks were the user's, relayed on 2026-12-07 as "1a, 2a". What `skipped` counts as had four readings (announce and
+scope: closed; coverage-close: not done; park-check: not read; task-execution: forbidden); (a) settled it: closed but
+not delivered. Progress and the close count it finished, coverage-close keeps its criteria `missing:`, park-check lists
+it, candor's clause 4 takes `cards_skipped` in `gate-pass.json` and holds the closing report to naming the card, and
+task-execution allows it for a card deliberately not built. Which document owns the range procedure had three documents
+pointing at each other; (a) gave it to task-runner (`task-execution/references/range-verification.md`), and overseer's
+`range-verify.md` points there.
 
 ## plugins/taskmaster/scripts/__tests__/index-grammar.test.sh
 
@@ -569,7 +572,8 @@ names each missing one as a FAIL, which is why it is a repo harness and not an i
 Run against the readers at 006e6da8 it fails on announce (2 cards), scope (silent), spawn-cap (2 cards, notice at 6),
 candor (the lowercase goal read as a boost, the markers under the table read) and overseer (index not found past line
 5). coverage-close, park-check and plan-overlap already read any width; their cases guard the switch to the shared
-parser. The doc lines at its end (`blocked`, range-verify's writers, "per run", the spec header's copied markers,
+parser. The `skipped` row is asserted with the user's (a): closed for announce and scope, `missing:` for coverage-close,
+listed by park-check, owed in the report by candor, and counted closed by `cards_skipped`. The doc lines at its end (`blocked`, range-verify's writers, "per run", the spec header's copied markers,
 `Tracks:` in the handoff, grill's brief rule, the brief's `Milestone:` line) are greps: a mention, not proof a model
 follows it.
 
