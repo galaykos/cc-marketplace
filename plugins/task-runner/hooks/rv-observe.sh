@@ -88,8 +88,13 @@ tr_state_dir() {
     keep rv "$v" "${t:+@$t}"
   done
   for v in $(ids RV-RANGE '[0-9a-f]{7,40}'); do record rv range "$v"; done
-  # One red-team agent per call, a lens or the critic: a call carrying both counts as its lens only.
-  v=$(first RT-LENS '[a-zA-Z0-9._-]{1,64}'); [ -z "$v" ] || { record rt rt-lens "$v"; keep rt "lens-$v" "${t:+@$t}"; }
-  [ -n "$v" ] || { v=$(first RT-CRITIC '[a-zA-Z0-9._-]{1,64}'); [ -z "$v" ] || { record rt rt-critic "$v"; keep rt "critic-$v" "${t:+@$t}"; }; }
+  # A call is one red-team agent, its lens or else the critic.
+  lens=$(first RT-LENS '[a-zA-Z0-9._-]{1,64}')
+  if [ -n "$lens" ]; then
+    record rt rt-lens "$lens"; keep rt "lens-$lens" "${t:+@$t}"
+  else
+    critic=$(first RT-CRITIC '[a-zA-Z0-9._-]{1,64}')
+    [ -z "$critic" ] || { record rt rt-critic "$critic"; keep rt "critic-$critic" "${t:+@$t}"; }
+  fi
 } 2>/dev/null
 exit 0

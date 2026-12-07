@@ -8,7 +8,7 @@ with a non-zero exit is `failing-suite` (exit 2), so each "covered" below needs 
 stats line (`1 failed, 2 passed in 0.12s`) and PHPUnit's `FAILURES!`/`ERRORS!` read red even under a wrapper that
 exits 0; a `3 subtests passed` item and `in 0.12 seconds` end a stats line too. A linter's "Found 3 errors" printed before a green stats line is not a count, nor is prose with no stats line under a wrapper (0.67.1).
 Only the matched part of a line counts, so "1 failed attempt" before a stats-shaped tail is prose; pytest-sugar's and
-pytest-pretty's `Results (0.01s):` block, one indented `4 passed` per kind, stands in for the stats line (0.67.2).
+pytest-pretty's `Results (0.01s):` block, one indented `4 passed` per kind, stands in for the stats line (0.67.2). A stats part right after a comma-joined count item (`1 flaky-retry, 3 passed in 0.12s`) is a kind the reader cannot parse, so that line counts for nothing and a wrapper exiting 0 over it reads `unverifiable-suite` (0.67.3). Standing: gate, `behavioral-gate.test.sh` sib/redsib py cases.
 
 | Runner | Empty signal | Detection |
 |---|---|---|

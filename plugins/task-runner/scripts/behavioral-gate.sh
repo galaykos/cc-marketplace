@@ -364,17 +364,22 @@ verdict_py() {
   parse_py
 }
 
-# pytest's counts only: the matched part of its stats line ('1 failed, 3 subtests passed in 0.12s' or '… in 0.12 seconds'), so
-# "Found 3 errors" or "1 failed attempt" elsewhere, on that line too, is prose; or pytest-sugar's and pytest-pretty's block,
-# 'Results (0.03s):' then one indented '4 passed' per kind. Here-strings, never `printf | grep -q`: under pipefail an early
-# match past 64 KiB of output is SIGPIPE (141), read as no match.
+# pytest's own counts: the stats part of a line, never the prose around it, or the 'Results (Ns):' block of pytest-sugar and -pretty; a stats part
+# right after a comma-joined count item ('1 flaky-retry, ') is a kind this cannot read, so its line counts for nothing. Here-strings, never `printf | grep -q`: under pipefail an early match past 64 KiB is SIGPIPE (141), read as no match.
 py_stats() {
   local s
-  s=$(grep -oE '(^|[^[:alnum:]_])[0-9]+ (subtests )?[a-z]+(, [0-9]+ (subtests )?[a-z]+)* in [0-9]+(\.[0-9]+)?( seconds|s)([^[:alnum:]]|$)' <<<"$CAP" || :
-    awk '/^Results \([0-9]+(\.[0-9]+)?s\):[[:space:]]*$/ { b = 1; next }
-         b && /^[[:space:]]+- / { next }
-         b && /^[[:space:]]+[0-9]+ [a-z]+[[:space:]]*$/ { print; next }
-         { b = 0 }' <<<"$CAP")
+  s=$(awk '
+    /^Results \([0-9]+(\.[0-9]+)?s\):[[:space:]]*$/ { b = 1; next }
+    b && /^[[:space:]]+- / { next }
+    b && /^[[:space:]]+[0-9]+ [a-z]+[[:space:]]*$/ { print; next }
+    { b = 0; line = $0; p = 1; out = ""; skip = 0
+      while (match(substr(line, p), /[0-9]+ (subtests )?[a-z]+(, [0-9]+ (subtests )?[a-z]+)* in [0-9]+(\.[0-9]+)?( seconds|s)/)) {
+        st = p + RSTART - 1; en = st + RLENGTH; p = st + 1
+        if ((st > 1 && substr(line, st - 1, 1) ~ /[A-Za-z0-9_]/) || substr(line, en, 1) ~ /[A-Za-z0-9]/) continue
+        if (substr(line, 1, st - 1) ~ /[0-9]+ [^ ,]+, $/) { skip = 1; break }
+        out = out substr(line, st, en - st) "\n"; p = en
+      }
+      if (!skip) printf "%s", out }' <<<"$CAP")
   [ -n "$s" ] && printf '%s\n' "$s"
 }
 py_red_stats() {

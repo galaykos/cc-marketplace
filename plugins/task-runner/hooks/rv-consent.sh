@@ -76,7 +76,7 @@ tr_state_dir() {
       tspan='([^|;&[:space:]]|\$\([^)]*\)|`[^`]*`|"[^"]*")*'
       # The dir may be a variable this command sets (RV=…/rv), and a bare name lands in the last `cd`'s dir, else the payload cwd.
       dir='(rv|rt|bg)'
-      vars=$(printf '%s' "$cmdline" | grep -oE "(^|[^[:alnum:]_\$])[A-Za-z_][A-Za-z0-9_]*=[\"']?(([^;&|[:space:]\"']|\\$\\([^)]*\\)|\`[^\`]*\`)*/)?(rv|rt|bg)/?[\"']?([;&|[:space:]]|\$)" |
+      vars=$(printf '%s' "$cmdline" | grep -oE "(^|[^[:alnum:]_\$])[A-Za-z_][A-Za-z0-9_]*=[\"']?(([^;&|[:space:]\"']|\\$\\([^)]*\\)|\`[^\`]*\`|\"[^\"]*\")*/)?(rv|rt|bg)/?[\"']?([;&|[:space:]]|\$)" |
         sed -E 's/^[^A-Za-z_]//; s/=.*//' | paste -sd'|' -)
       [ -z "$vars" ] || dir="(${dir}|\\\$\\{?(${vars})\\}?[\"']?)"
       at="(${tspan}/)?${dir}/+(\\./)*"
