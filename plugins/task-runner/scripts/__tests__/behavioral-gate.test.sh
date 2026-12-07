@@ -648,6 +648,10 @@ redsib py src/calc.py 'pytest after a retry log (wrapper exit 0)' "$(printf 'con
 # pytest-sugar and pytest-pretty print a 'Results (0.01s):' block instead of the stats line (pytest 9.2.0, sugar 1.1.1, pretty 1.3.0).
 redsib py src/calc.py 'pytest-sugar (wrapper exit 0)' "$(printf 'Results (0.01s):\n       2 passed\n       1 failed\n         - test_calc.py:10 test_b\n       1 error')" 0
 redsib py src/calc.py 'pytest-pretty, an error only (wrapper exit 0)' "$(printf 'Results (0.01s):\n         3 passed\n         1 error')" 0
+# sugar's '- path:line test' detail line sits inside the block: a count after it is still the block's. pretty -q prints a bare progress line, which counted as the suite
+# having run while its red 'N failed' went unread, so 0.67.1 read this covered.
+redsib py src/calc.py 'pytest-sugar, a detail line before the only error (wrapper exit 0)' "$(printf 'Results (0.01s):\n       3 passed\n       1 skipped\n         - test_calc.py:12 test_c\n       1 error')" 0
+redsib py src/calc.py 'pytest-pretty -q, progress line and a failed (wrapper exit 0)' "$(printf '.F                                                      [100%%]\nResults (0.01s):\n         1 passed\n         1 failed')" 0
 rm -f "$RF/red.out" "$RF/red.sh"
 # The built-in paths: a stubbed phpunit, real node --test, and a plain --runner.
 PHR="$WS/php-red"; mkdir -p "$PHR/vendor/bin" "$PHR/tests" "$PHR/src"
@@ -698,9 +702,19 @@ sib py src/calc.py 'pytest-subtests, green' '==== 2 passed, 3 subtests passed in
 sib py src/calc.py 'a retry banner, no pytest' 'retry: 1 failed attempt, giving up' 'unverifiable-suite(2)' 2 'unverifiable-suite'
 # The red check reads the matched stats part of a line, not the line: "1 failed attempt" before a stats-shaped tail is prose.
 sib py src/calc.py 'a retry log, then pytest' "$(printf 'connect: 1 failed attempt, 2 retries in 1.5s\n4 passed in 0.02s')"
+# pytest lists its own kinds first and a plugin's after them ("3 subtests passed" last): a kind outside [a-z]+ is still one stats part, so the line's "1 failed" reads red.
+# A -q progress line before it shows a suite ran, which must not turn a red read into covered.
+sib py src/calc.py 'a plugin kind after pytest own kinds, -q progress line' "$(printf '.F..                                                    [100%%]\n==== 1 failed, 3 passed, 1 flaky-retry in 0.12s ====')" 'failing-suite(2)' 2 'failing-suite'
+sib py src/calc.py 'a plugin kind in the middle, -q progress line' "$(printf '.F..                                                    [100%%]\n==== 1 failed, 1 flaky-retry, 3 passed in 0.12s ====')" 'failing-suite(2)' 2 'failing-suite'
+sib py src/calc.py 'a plugin kind in the middle' '==== 1 failed, 1 flaky-retry, 3 passed in 0.12s ====' 'failing-suite(2)' 2 'failing-suite'
+# A stats part whose own count item no stats part can start from (an identifier glued to it) is no stats line: the progress line must not stand in for it.
+sib py src/calc.py 'an identifier glued to a count, -q progress line' "$(printf '.F..                                                    [100%%]\njob_1 failed, 3 passed in 0.12s')" 'unverifiable-suite(2)' 2 'unverifiable-suite'
+sib py src/calc.py 'a timing phrase, then a red stats part' 'up: 2 retries in 1.5s 1 failed, 3 passed in 0.02s' 'failing-suite(2)' 2 'failing-suite'
 sib py src/calc.py 'pytest-sugar' "$(printf ' test_calc.py ✓✓✓✓        100%% ██████████\n\nResults (0.01s):\n       4 passed')"
 sib py src/calc.py 'pytest-pretty' "$(printf 'test_calc.py ....        [100%%]\nResults (0.01s):\n         4 passed')"
 sib py src/calc.py 'a Results header, no counts' "$(printf 'Results (0.01s):\n  see report.html')" 'unverifiable-suite(2)' 2 'unverifiable-suite'
+# A prose line ends the block: a count after it is not the block's.
+sib py src/calc.py 'a Results header, prose, then a count' "$(printf 'Results (0.01s):\n  see report.html\n  4 passed')" 'unverifiable-suite(2)' 2 'unverifiable-suite'
 # A replacement's build-success line is not a test count (2026-10-15): it read covered, and the
 # built-in's weak Gradle fallback stands on a test-sources check the replacement never makes.
 sib java src/Calc.java 'a gradle wrapper' 'BUILD SUCCESSFUL in 2s' 'unverifiable-suite(2)' 2 'unverifiable-suite'

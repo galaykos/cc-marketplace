@@ -56,7 +56,7 @@ degraded run (no dispatch mechanism at all — see § Inline fallback), never a 
 with `RT-CRITIC: <ref>`. `hooks/rv-observe.sh` records those dispatches; candor's Stop gate
 (clause 4) refuses a clean stop on a boosted run whose panel is short — three lenses and one critic,
 or a recorded degradation. A call counts as one agent: one carrying an `RT-LENS` line is that lens,
-so keep lens markers out of the critic's prompt.
+so keep lens markers out of the critic's prompt (standing: recorded). The count itself: gate, `rv-hooks.test.sh` 2f'.
 
 **Tier — the caller supplies it.** This skill never reads `00-INDEX.md`; the caller
 (`task-execution`, or `track-orchestration` on the tracks path) passes the **already

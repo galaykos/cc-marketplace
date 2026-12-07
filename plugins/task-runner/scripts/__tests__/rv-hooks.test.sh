@@ -159,6 +159,8 @@ for c in "cd .cc-artifacts/task-runner/rv && echo '{}' > rv-seen-05.json" \
          "RV=.cc-artifacts/task-runner/rv; echo '{}' > \"\$RV/rv-seen-05.json\"" \
          "RV=\"\$(git rev-parse --show-toplevel)/.cc-artifacts/task-runner/rv\"; echo '{}' > \"\$RV/rv-seen-05.json\"" \
          "RV=\"\`git rev-parse --show-toplevel\`/.cc-artifacts/task-runner/rv\"; echo '{}' > \"\$RV/rv-seen-05.json\"" \
+         "RV=\"\$(git rev-parse --show-toplevel)\"/.cc-artifacts/task-runner/rv; echo '{}' > \"\$RV/rv-seen-05.json\"" \
+         "H=\"\$(git rev-parse HEAD)\"; RV=\".cc-artifacts/task-runner/rv\"; echo '{}' > \"\$RV/range-\${H:0:12}.json\"" \
          "echo '{}' > .cc-artifacts/task-runner/rv//rv-seen-05.json" \
          "echo '{}' > .cc-artifacts/task-runner/rv/./rv-seen-05.json"; do
   case "$(consent_msg "$c")" in *'hand-written'*) ok "rv-consent notes a hand-written record: $c" ;;
@@ -172,6 +174,8 @@ case "$msg" in *'hand-written range-abc123def456.json'*) ok "rv-consent notes a 
 for c in 'cd dist && node build.js > range-slider.json' \
          'OUT=dist; node build.js > "$OUT/range-slider.json"' \
          'OUT="$(git rev-parse --show-toplevel)/dist"; node build.js > "$OUT/range-slider.json"' \
+         'OUT="$(cd .cc-artifacts/task-runner/rv && pwd)/../dist"; node build.js > "$OUT/range-slider.json"' \
+         'OUT="dist"; node build.js --sprites "img/bg" > "$OUT/bg-hero.json"' \
          'node build.js > range-slider.json'; do
   [ -z "$(consent_msg "$c")" ] && ok "rv-consent stays silent on: $c" || bad "rv-consent stays silent on: $c" "noted"
 done
@@ -207,9 +211,8 @@ jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Agent", tool_input:{subagent_type
   && ok "rv-observe credits every RV-CARD marker in one call, with its reviewer type" \
   || bad "rv-observe credits every RV-CARD marker in one call, with its reviewer type" "$(ls "$RVD" | tr '\n' ' ')"
 RTD="$REPO/.cc-artifacts/task-runner/rt"
-# 2f') a call is one red-team agent: its first RT-LENS, else its first RT-CRITIC, one record and one return file (the user's
-#      "3a", 2026-12-07). Candor counts files, so one call naming three lenses and a critic passed the panel with one agent.
-#      Each call's first id in the text is last alphabetically, so a sorted pick fails here.
+# 2f') a call is one red-team agent: its first RT-LENS, else its first RT-CRITIC, one record and one return file ("3a").
+#      In the first two calls the first id in the text is last alphabetically, so a sorted pick fails there.
 rt_call() { # rt_call <prompt> <want>: a completed call into an emptied rt/, then rt/'s exact listing against <want>
   rm -rf "$RTD"
   jq -cn --arg cwd "$SUB" --arg p "$1" '{cwd:$cwd, tool_name:"Agent", tool_input:{subagent_type:"general-purpose", prompt:$p},

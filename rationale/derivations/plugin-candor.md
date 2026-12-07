@@ -546,9 +546,10 @@ record with jq. Harness: `gate.test.sh` "nc: an nc-pass record jq cannot parse, 
 0.17.3 (2026-12-07, the coordinator's independent review of PR #336, low `gate.sh:670`): the block still described
 the owed id as a control that "went red with no runner signature", which an unreadable record is not. The run_item
 text adds "or whose record is unreadable", and the README line says so. Harness: `gate.test.sh` "nc: the block says
-an unreadable record is owed, …" (failed on 0.17.2). The version skew goes in the CHANGELOG only: with task-runner
-0.66.0–0.67.0, a Verify spanning lines wrote invalid JSON, so a candor updated first asks the report to name that
-control even when its red was an assertion.
+an unreadable record is owed, …" (failed on 0.17.2). The version skew goes in the CHANGELOG only: a candor updated first asks the report to name a control
+whose record jq cannot parse even when its red was an assertion. 0.17.4 (docs only) widened the note: the string builder
+dates from task-runner 0.19.0 (bc6b8dfa, 2026-07-23) and escaped only `\` and `"` in Verify, nothing in the target, so a
+tab or control character in Verify and a quote or backslash in the target broke it too, up to 0.67.0.
 
 ### run_clause: no gate pass for HEAD
 

@@ -2,10 +2,14 @@
 
 All notable changes to the `candor` plugin.
 
+## 0.17.4 — 2026-12-07
+
+- **Docs only (PR #337's reviews).** The 0.17.3 skew note named a multi-line Verify and task-runner 0.66.0–0.67.0 only. The string builder dates from task-runner 0.19.0 and broke on a tab or control character in Verify and on a quote or backslash in the target too. The README line on an unreadable record names its standing. No behaviour change.
+
 ## 0.17.3 — 2026-12-07
 
 - **Clause 4's block names an unreadable `nc-pass` record.** Since 0.17.2 a record that is not one JSON object owes `nc-<card>` in the closing report, but the block described only a control that "went red with no runner signature". It now adds "or whose record is unreadable", and the README says so. Standing: gate — `gate.test.sh` (1 case, fails on 0.17.2).
-- **Version skew with task-runner 0.66.0–0.67.0.** Those versions built the `nc-pass` record by string, so a control whose Verify spans lines wrote a record jq cannot parse. With candor 0.17.2+ installed before task-runner 0.67.1, that record reads as `unknown` and the report must name `nc-<card>` even when the control went red by assertion. Update task-runner to 0.67.1 or later, or name the card. Recorded.
+- **Version skew with task-runner 0.19.0–0.67.0.** Those versions built the `nc-pass` record by string, escaping only `\` and `"` in Verify and nothing in the target, so a Verify holding a newline, tab or other control character, or a target holding a quote or backslash, wrote a record jq cannot parse. With candor 0.17.2+ installed before task-runner 0.67.1, that record reads as `unknown` and the report must name `nc-<card>` even when the control went red by assertion. Update task-runner to 0.67.1 or later, or name the card. Recorded.
 
 ## 0.17.2 — 2026-12-06
 

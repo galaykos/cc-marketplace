@@ -456,7 +456,7 @@ record, one return file): lens ids in the order tests, logic, security; critic i
 lens line. The last failed on 0.67.1 (four files). The first two passed on 0.67.1 and fail when `first` sorts its
 matches, which the 0.67.1 case (ids already alphabetical) passed: run on 2026-12-07 in a copy under /tmp, removed.
 Residual: a critic whose prompt quotes an `RT-LENS` marker records as that lens, so candor reads the critic missing
-and blocks; the safe direction, named in the header.
+and usually blocks; named in the header. A critic quoting a lens id no refuter ran adds that lens record, so two refuters, that critic and a second critic-only call reach candor's 3 + 1 (corrected 2026-12-07; this entry first said the direction was safe).
 
 ### Return file: return-<id>@<type>.md (0.67.0)
 
@@ -1043,8 +1043,8 @@ stats shape matched, so "connect: 1 failed attempt, 2 retries in 1.5s" (stats-sh
 (`grep -oE`). The other (the coordinator's independent review, `behavioral-gate.sh:377`): pytest-sugar and
 pytest-pretty replace the stats line with `Results (0.01s):` and one indented `N <kind>` line per kind (sugar adds an
 indented `- path:line test` line under `failed`; its error kind is singular, `1 error`), so a green run under
-`--runner-for py` read unverifiable-suite on 0.67.1 (0.67.0 matched `N passed` anywhere: covered). The brief offered
-the block or a Misses line; the block was taken: `py_stats` also prints the count lines of a `Results (Ns):` block,
+`--runner-for py` read unverifiable-suite on 0.67.1 (0.67.0 matched `N passed` anywhere: covered). The coordinator's
+review offered the block or a Misses line; the brief chose the block: `py_stats` also prints the count lines of a `Results (Ns):` block,
 which both the evidence check and the red check read. Shapes from a local run on 2026-12-07 (pytest 9.2.0,
 pytest-sugar 1.1.1 under `--force-sugar`, pytest-pretty 1.3.0; wheels from PyPI in a /tmp dir, removed): pretty's
 default verbosity prefixes its progress line with the file name, so the `-qq` progress-line check misses it too; its
@@ -1053,6 +1053,22 @@ pytest", "pytest-sugar", "pytest-pretty" and redsib "pytest-sugar", "pytest-pret
 0.67.1), with redsib "pytest after a retry log" and sib "a Results header, no counts" (pass on both). Residual: a block
 whose lines a wrapper prefixes (`app-1  | Results …`) reads as no block; prose that is itself stats-shaped still reads
 red.
+
+### 0.67.3: PR #337's open medium and lows
+
+2026-12-07, one medium and the lows of #337's review (`.scratch/review.md` there), plus two of the coordinator's. Medium
+(`behavioral-gate.sh:373`): `grep -oE` keeps the leftmost-longest match and consumes the char after it, so "1 failed, 1
+flaky-retry, 3 passed in 0.12s" kept only "3 passed in 0.12s" and "up: 2 retries in 1.5s 1 failed, 3 passed in 0.02s" lost
+its "1 failed", each reading covered under a wrapper exiting 0. `py_stats` is one awk now: it scans each line without consuming the boundary. The first fix dropped a line when a match followed `N <one word>, ` and kept the marker `unreadable-count-item` so the progress-line and `Ran N` fallbacks of `py_ran` do not count (the review of #339 found the progress line read covered before the marker). The independent review of #339 then showed pytest prints a plugin's kinds after its own ("1 failed, 3 passed, 1 flaky-retry in 0.12s"), which the dropped-line rule never saw: the item regex read a kind as `[a-z]+`. A kind is `[^ ,]+` in both item positions now, so that line is one stats part and reads red in any order; the drop rule stays for a part after a count item no part could start from (an identifier glued to it, `job_1 failed, 3 passed`). The second shape reads its own red stats part, failing-suite. The prose case
+"1 failed attempt, 2 retries in 1.5s" has two words before the comma and stays prose. mawk's `substr(s, 0, 1)` returns
+the first character, so the pre-match char is read only for a match past column 1. Awk rules use explicit ranges, not
+classes, except the two Results rules that were already class-based. Mutation check: removing the `- ` skip or `{ b = 0 }`
+fails one case each. Residuals, left as Misses by the user's pick (2026-12-07, the independent review of #339 closed the line reader): a voided line loses a red part it holds; a two-word kind (`2 flaky retries,`) before a part is not unreadable, so `1 failed, 2 flaky retries, 3 passed in 0.12s` reads covered; the word-boundary checks have no test. The `-q` progress line plus a plugin-kind line now reads failing-suite in pytest's order and in the middle. The pretty `-q` redsib fails on 0.67.1 (run against 8a6a692c's script, 8 failures there in all).
+Not run: a fresh pytest-pretty `-q` capture; its shape (bare progress line, then the Results block) is the 0.67.2
+derivation's. Lows applied as written: rv-consent's dir-variable pattern (first a `"…"` alternative, which the review of #339 showed could cross `; ` from an earlier assignment's closing quote; now a quote is an ordinary value character), rv-observe's `lens`/`critic`
+names, standing lines, comment cuts, the silent neighbour now holding a record dir inside a `$(…)`. Left unchanged: the
+independent review's "five medium findings" count, which is right (the 0.67.2 bullets cover rv-observe and 2f' in one, the
+red check, sugar/pretty and the SKILL step-3 doc as four more mediums; the hand-written note is the low).
 
 ### --runner and the opaque surface
 
