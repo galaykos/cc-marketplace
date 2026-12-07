@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # detect-analyzers.sh [project-root] — the project's OWN static-analysis setup, dependency checkers (deptrac, dependency-cruiser, import-linter, ArchUnit) included, one greppable record per line: `analyzer <lang> <tool> <config|-> <baseline|-> <invocation>`, `formatter <lang> <tool> <config>` (never graded), `strictness <tool> <key> <value>` (the config-gap evidence), `ci <workflow> <tool> direct|via-script|via-tests`, `none <reason>`. Exit 0 an analyzer found, 1 none (say so and stop — no remembered checklist), 2 bad usage.
-# Misses: monorepo workspaces, per-package configs below the root (ArchUnit tests excepted), a tool run only through a wrapper it cannot read (tox, nox, make, pre-commit), an eslint `--suppressions-location` other than the root, a dependency checker with no rules file (never reported), a Gradle project whose path is not its directory; a reported tool may still fail to run; no `ci` line means "not found by grep in .github/workflows", never "not enforced".
+# Misses: monorepo workspaces, per-package configs below the root (ArchUnit tests excepted), a tool run only through a wrapper it cannot read (tox, nox, make, pre-commit), an eslint `--suppressions-location` other than the root, a dependency checker with no rules file (never reported), a Gradle project whose path is not its directory, a test task named on a later line than its mvn or gradle command; a reported tool may still fail to run; no `ci` line means "not found by grep in .github/workflows", never "not enforced".
 # Why, limits, history: rationale/derivations/plugin-toolchain-experts.md § plugins/toolchain-experts/scripts/detect-analyzers.sh
 set -u
 
 root="${1:-.}"
+while [ "$root" != / ] && [ "${root%/}" != "$root" ]; do root="${root%/}"; done
 [ -d "$root" ] || { printf 'detect-analyzers: not a directory: %s\n' "$root" >&2; exit 2; }
 
 found=0
@@ -158,10 +159,29 @@ if [ -f "$root/package.json" ]; then
     [ "$base" = '-' ] || inv="$inv --ignore-known"
     emit "analyzer js dependency-cruiser ${cfg} ${base} '${inv}'"
     # --init writes no-circular at severity warn, and only an error fails the run: a new cycle ships with CI green.
-    if grep -qE "['\"]no-circular['\"]" "$root/$cfg" 2>/dev/null; then
-      sev=$(grep -A4 -E "['\"]no-circular['\"]" "$root/$cfg" 2>/dev/null \
-            | grep -oE "severity['\"]?[[:space:]]*:[[:space:]]*['\"](error|warn|info|ignore)" | head -1 | grep -oE '(error|warn|info|ignore)$')
+    dc_src=$(sed -E 's#(^|[^:])//.*$#\1#' "$root/$cfg" 2>/dev/null | tr '\n' ' ')
+    dc_ext=0
+    if printf '%s' "$dc_src" | grep -qE "(^|[^A-Za-z_])['\"]?extends['\"]?[[:space:]]*:"; then
+      dc_ext=1; printf 'strictness dependency-cruiser extends present\n'
+    fi
+    dc_re="name['\"]?[[:space:]]*:[[:space:]]*['\"]no-circular['\"]"
+    if printf '%s' "$dc_src" | grep -qE "$dc_re"; then
+      # Only the rule's own object, its nested from/to removed: a severity from the next rule or a nested key never counts.
+      rule=$(printf '%s\n' "$dc_src" | awk -v re="$dc_re" '{
+        if (!match($0, re)) exit
+        d = 0; st = 0
+        for (i = RSTART; i > 0; i--) { c = substr($0, i, 1); if (c == "}") d++; else if (c == "{") { if (d == 0) { st = i; break } d-- } }
+        if (!st) exit
+        d = 0
+        for (i = st; i <= length($0); i++) { c = substr($0, i, 1); if (c == "{") d++; else if (c == "}" && --d == 0) { print substr($0, st + 1, i - st - 1); exit } }
+      }')
+      while printf '%s' "$rule" | grep -qE '\{[^{}]*\}'; do rule=$(printf '%s' "$rule" | sed -E 's/\{[^{}]*\}//g'); done
+      sev=$(printf '%s' "$rule" | grep -oE "severity['\"]?[[:space:]]*:[[:space:]]*['\"](error|warn|info|ignore)" | head -1 | grep -oE '(error|warn|info|ignore)$')
+      # A rule that states no severity is warn, dependency-cruiser's default.
+      [ -n "$rule" ] && sev="${sev:-warn}"
       printf 'strictness dependency-cruiser no-circular %s\n' "${sev:-unparsed}"
+    elif [ "$dc_ext" -eq 1 ]; then
+      printf 'strictness dependency-cruiser no-circular inherited\n'
     else
       printf 'strictness dependency-cruiser no-circular absent\n'
     fi
@@ -200,18 +220,25 @@ fi
 au_found=0
 if jvm=$(first_file pom.xml build.gradle.kts build.gradle settings.gradle.kts settings.gradle); then
   # ArchUnit has no rules file: its rules are test classes, so a test importing it is the configuration.
+  # A rule holder with no test of its own runs only through a test that includes it, so only test classes are listed.
   au_files=$(find "$root" \( -name .git -o -name node_modules -o -name vendor -o -name target -o -name build -o -name .gradle \) -prune \
-               -o -path '*/src/test/*' \( -name '*.java' -o -name '*.kt' \) -type f -exec grep -l 'com\.tngtech\.archunit' {} + 2>/dev/null | sort)
+               -o -path '*/src/test/*' \( -name '*.java' -o -name '*.kt' \) -type f -exec grep -l 'com\.tngtech\.archunit' {} + 2>/dev/null \
+             | while IFS= read -r f; do grep -qE '@AnalyzeClasses|@Test([^A-Za-z]|$)' "$f" && printf '%s\n' "$f"; done | sort)
   if [ -n "$au_files" ]; then
     au_found=1
     pairs=$(while IFS= read -r f; do
       rel="${f#"$root"/}"
       case "$rel" in src/test/*) mod='' ;; *) mod="${rel%%/src/test/*}" ;; esac
-      cls=$(basename "$f"); printf '%s\t%s\n' "$mod" "${cls%.*}"
+      # Kotlin does not tie a class to its file name, so the filter takes the declared top-level names.
+      names=$(grep -oE '^((public|internal|private|protected|open|abstract|final|sealed|data)[[:space:]]+)*(class|object)[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' "$f" | awk '{ print $NF }')
+      [ -n "$names" ] || { names=$(basename "$f"); names="${names%.*}"; }
+      while IFS= read -r cls; do printf '%s\t%s\n' "$mod" "$cls"; done <<<"$names"
     done <<<"$au_files" | sort -u)
     if [ "$jvm" = pom.xml ]; then
       mvn=mvn; [ -f "$root/mvnw" ] && mvn=./mvnw
+      # Surefire hands these to the test JVM, so a review run can neither re-record violations nor rewrite the freeze store.
       inv="$mvn test -Dtest=$(cut -f2 <<<"$pairs" | sort -u | paste -sd, -) -Dsurefire.failIfNoSpecifiedTests=false"
+      inv="$inv -Darchunit.freeze.refreeze=false -Darchunit.freeze.store.default.allowStoreUpdate=false"
     else
       gw=gradle; [ -f "$root/gradlew" ] && gw=./gradlew
       # A bare `test --tests X` fails in every subproject without X, so each class goes to its own project's task.
@@ -306,10 +333,10 @@ $body"
         printf 'ci %s %s via-script\n' "${wf#"$root/"}" "$tool"
       fi
     done
-    # No workflow names ArchUnit: a Maven or Gradle step whose goal runs the tests runs its rules, unless it skips them.
+    # No workflow names ArchUnit: a Maven phase or Gradle task that runs the tests runs its rules, unless the line skips them.
     if [ "$au_found" -eq 1 ] \
-       && printf '%s\n' "$direct" | grep -E '(^|[^a-zA-Z])(mvnw?|gradlew?)([^a-zA-Z]|$).*(test|verify|install|package|deploy|check|build)' \
-          | grep -qvE 'skipTests|maven\.test\.skip|-x[[:space:]]+:?test'; then
+       && printf '%s\n' "$direct" | grep -vE 'skipTests|maven\.test\.skip|-x[[:space:]]+:?([A-Za-z0-9_-]+:)*test([[:space:]]|$)' \
+          | grep -qE '(^|[[:space:]/])mvnw?([[:space:]].*)?[[:space:]](test|verify|install|package|deploy)([[:space:]]|$)|(^|[[:space:]/])gradlew?([[:space:]].*)?[[:space:]]:?([A-Za-z0-9_-]+:)*(test|check|build)([[:space:]]|$)'; then
       printf 'ci %s archunit via-tests\n' "${wf#"$root/"}"
     fi
   done

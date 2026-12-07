@@ -115,8 +115,8 @@ decision, so ask instead of running: phpstan `--generate-baseline` or `-b`
 them, or deptrac `--formatter=baseline`, dependency-cruiser `--baseline` (or
 `depcruise-baseline`), ArchUnit `freeze.refreeze=true`. Shrink-only runs drop fixed entries and
 add none: psalm `--update-baseline`, eslint `--prune-suppressions`, dependency-cruiser
-`--baseline-mode shrink-only`; ArchUnit shrinks its store on every run that finds a frozen
-violation fixed, so report that change rather than revert it. rector and biome keep no baseline
+`--baseline-mode shrink-only`. An ArchUnit run can write its freeze store itself; the detector's
+Maven invocation forbids that, and `references/deps.md` says what to do on Gradle. rector and biome keep no baseline
 file; biome's `lint --suppress` writes ignore comments in bulk, the same move.
 
 ### 6. Report the config gaps last, and loudest

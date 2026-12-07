@@ -354,6 +354,44 @@ check "no cycle rule is reported absent, and no source dir leaves a placeholder"
   "'npx depcruise <source dirs> --config .dependency-cruiser.json --output-type err'"
 refute "no known-violations file, no --ignore-known" "$dcn" "--ignore-known"
 
+# Review of #340: grep -A4 read the next rule's severity, and an extends preset read as absent.
+dcs="$tmp/depcruise-scope"; mkdir -p "$dcs"
+echo '{"devDependencies":{"dependency-cruiser":"^16"}}' > "$dcs/package.json"
+cat > "$dcs/.dependency-cruiser.js" <<'JS'
+module.exports = {
+  forbidden: [
+    { name: 'no-circular', from: {}, to: { circular: true } },
+    { name: 'no-orphans', severity: 'error', from: { orphan: true }, to: {} }
+  ]
+};
+JS
+check "a cycle rule with no severity reads warn, not the next rule's error" "$dcs" 0 \
+  "strictness dependency-cruiser no-circular warn"
+cat > "$dcs/.dependency-cruiser.js" <<'JS'
+module.exports = {
+  forbidden: [
+    { severity: 'warn', name: 'no-circular', from: {}, to: { circular: true } },
+    { severity: 'error', name: 'not-to-test', from: {}, to: { path: '^test' } }
+  ]
+};
+JS
+check "a severity written before the name is still the rule's own" "$dcs" 0 \
+  "strictness dependency-cruiser no-circular warn"
+cat > "$dcs/.dependency-cruiser.js" <<'JS'
+module.exports = {
+  forbidden: [
+    { name: 'no-circular', from: { path: 'src' }, to: { circular: true }, severity: 'error' }
+  ]
+};
+JS
+check "a severity after the nested from and to objects is read" "$dcs" 0 \
+  "strictness dependency-cruiser no-circular error"
+echo "module.exports = { extends: 'dependency-cruiser/configs/recommended-strict', forbidden: [] };" > "$dcs/.dependency-cruiser.js"
+check "a preset the config extends is disclosed, and its cycle rule reads inherited" "$dcs" 0 \
+  "strictness dependency-cruiser extends present" \
+  "strictness dependency-cruiser no-circular inherited"
+refute "an extended preset's cycle rule is never reported absent" "$dcs" "no-circular absent"
+
 il="$tmp/importlinter"; mkdir -p "$il/.github/workflows"
 cat > "$il/pyproject.toml" <<'TOML'
 [project]
@@ -383,14 +421,14 @@ check "a pyproject.toml with no importlinter table is not a checker" "$ilno" 1 "
 
 au="$tmp/archunit"; mkdir -p "$au/src/test/java/com/acme" "$au/src/test/resources" "$au/archunit_store" "$au/.github/workflows"
 echo '<project><dependency><groupId>com.tngtech.archunit</groupId><artifactId>archunit-junit5</artifactId></dependency></project>' > "$au/pom.xml"
-printf 'package com.acme;\nimport com.tngtech.archunit.junit.AnalyzeClasses;\nclass LayerRulesTest {}\n' > "$au/src/test/java/com/acme/LayerRulesTest.java"
+printf 'package com.acme;\nimport com.tngtech.archunit.junit.AnalyzeClasses;\n@AnalyzeClasses(packages = "com.acme")\npublic class LayerRulesTest {}\n' > "$au/src/test/java/com/acme/LayerRulesTest.java"
 printf 'package com.acme;\nclass PlainTest {}\n' > "$au/src/test/java/com/acme/PlainTest.java"
 printf 'freeze.refreeze=true\narchRule.failOnEmptyShould=false\n' > "$au/src/test/resources/archunit.properties"
 echo 'run: mvn -B verify' > "$au/.github/workflows/build.yml"
 echo 'run: mvn -B -DskipTests package' > "$au/.github/workflows/release.yml"
 check "ArchUnit tests, their properties, the freeze store and a Maven invocation are reported" "$au" 0 \
   "analyzer jvm archunit src/test/resources/archunit.properties archunit_store" \
-  "'mvn test -Dtest=LayerRulesTest -Dsurefire.failIfNoSpecifiedTests=false'" \
+  "'mvn test -Dtest=LayerRulesTest -Dsurefire.failIfNoSpecifiedTests=false -Darchunit.freeze.refreeze=false -Darchunit.freeze.store.default.allowStoreUpdate=false'" \
   "strictness archunit freeze.refreeze true" \
   "strictness archunit archRule.failOnEmptyShould false"
 refute "a test that does not import ArchUnit is not run" "$au" "PlainTest"
@@ -401,10 +439,34 @@ refute "a build step that skips the tests is not credited" "$au" "release.yml ar
 aug="$tmp/archunit-gradle"; mkdir -p "$aug/app/src/test/kotlin" "$aug/lib/core/src/test/java"
 echo 'include("app", "lib:core")' > "$aug/settings.gradle.kts"
 : > "$aug/gradlew"
-printf 'import com.tngtech.archunit.core.importer.ClassFileImporter\nclass AppArchTest\n' > "$aug/app/src/test/kotlin/AppArchTest.kt"
-printf 'import com.tngtech.archunit.lang.ArchRule;\nclass CoreArchTest {}\n' > "$aug/lib/core/src/test/java/CoreArchTest.java"
+printf 'import com.tngtech.archunit.core.importer.ClassFileImporter\nclass AppArchTest {\n  @Test fun layers() {}\n}\n' > "$aug/app/src/test/kotlin/AppArchTest.kt"
+printf 'import com.tngtech.archunit.lang.ArchRule;\n@AnalyzeClasses(packages = "core")\nclass CoreArchTest {}\n' > "$aug/lib/core/src/test/java/CoreArchTest.java"
 check "each Gradle subproject's ArchUnit class goes to that project's test task" "$aug" 0 \
   "analyzer jvm archunit - - './gradlew :app:test --tests AppArchTest :lib:core:test --tests CoreArchTest'"
+# Review of #340: a root ending in / left `${f#"$root"/}` unstripped, so the task read :.:app:test.
+check "a root given with a trailing slash still yields project task paths" "$aug/" 0 \
+  "'./gradlew :app:test --tests AppArchTest :lib:core:test --tests CoreArchTest'"
+
+# Review of #340: the filter took the file name, and Kotlin need not match it to the class.
+printf 'import com.tngtech.archunit.junit.AnalyzeClasses\n@AnalyzeClasses(packages = ["app"])\nclass LayeredArchitectureTest\n' > "$aug/app/src/test/kotlin/ArchitectureRules.kt"
+printf 'import com.tngtech.archunit.junit.ArchTest\nobject SharedRules {\n  @ArchTest val noCycles = 1\n}\n' > "$aug/app/src/test/kotlin/SharedRules.kt"
+check "a Kotlin test class is named from its declaration, not its file" "$aug" 0 \
+  "--tests LayeredArchitectureTest"
+refute "the file name of a renamed class is never a filter" "$aug" "--tests ArchitectureRules"
+refute "a rule holder with no test of its own is never a filter" "$aug" "--tests SharedRules"
+
+# Review of #340: any substring after mvn or gradle read as a goal, so lint and action steps counted.
+cat > "$au/.github/workflows/lint.yml" <<'YML'
+jobs:
+  lint:
+    steps:
+      - run: mvn -B spotless:check
+      - run: mvn -B test-compile
+      - uses: gradle/gradle-build-action@v2
+      - run: ./gradlew build -x test
+YML
+refute "a step running no test phase or task does not credit ArchUnit" "$au" "lint.yml archunit"
+
 aun="$tmp/archunit-notests"; mkdir -p "$aun/src/test/java"
 echo '<project><artifactId>archunit-junit5</artifactId></project>' > "$aun/pom.xml"
 printf 'class PlainTest {}\n' > "$aun/src/test/java/PlainTest.java"

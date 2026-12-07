@@ -18,9 +18,17 @@ The step order is `analyzer-triage`'s; this file adds what is specific to these 
 4. Run the printed invocation, unless CI already passed it on this HEAD (the skill's step 4).
    dependency-cruiser's `<source dirs>` placeholder means no `src`, `lib` or `app` exists: take
    the paths from the package.json script that runs it, never from one that writes a baseline.
-   ArchUnit's `FreezingArchRule` rewrites its store when a frozen violation is fixed: compare
-   `git status --porcelain` on the store before and after, and report a change as a finding.
-   Never revert it.
+   ArchUnit's `FreezingArchRule` writes its store: it re-records every violation under
+   `freeze.refreeze=true`, records a new frozen rule's violations as known, and shrinks the
+   store when one is fixed. The Maven invocation passes `-Darchunit.freeze.refreeze=false` and
+   `-Darchunit.freeze.store.default.allowStoreUpdate=false`, so the run writes nothing; a failure
+   reading "Updating frozen violations is disabled" means the diff fixed a frozen violation or
+   added a frozen rule, and only what follows "new violations were reported" is new. Gradle
+   takes no system property for the test JVM from the command line: there, with
+   `strictness archunit freeze.refreeze true` printed, do not run it (it would pass by recording
+   the diff's violations), report the gap and the command instead; otherwise compare
+   `git status --porcelain` on the store before and after. A changed store is a baseline write:
+   report it and leave keeping or discarding it to the user.
 5. Triage into new violation / baselined or skipped / config gap.
 
 ## What only this run can report
@@ -53,7 +61,7 @@ The step order is `analyzer-triage`'s; this file adds what is specific to these 
 - [ ] The baseline or freeze store was read BEFORE the run, and its count is in the report.
 - [ ] Every violation cites the rule, layer or contract name the tool printed.
 - [ ] New or moved units no rule covers are named.
-- [ ] Nothing was edited; a freeze store the run rewrote is reported, not reverted.
+- [ ] Nothing was edited; a freeze store a Gradle run rewrote is reported for the user to keep or discard.
 
 Output: findings one line each — `path:line — severity — rule-id — problem — fix` —
 severity-ordered, then a `Config gaps` block, then one line per checker naming its config, its

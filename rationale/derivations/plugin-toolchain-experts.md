@@ -175,8 +175,35 @@ Decisions, each read from the tool's own docs or source on 2026-12-07:
 - CI: no workflow names ArchUnit, so a Maven or Gradle step whose goal runs the tests is
   labelled via-tests, unless the line skips them (-DskipTests, maven.test.skip, -x test).
 
+Review of #340 (2026-12-07), six confirmed highs fixed in one round:
+- The via-tests regex took any substring after mvn/gradle, so `mvn -B spotless:check`,
+  `mvn -B test-compile` and `uses: gradle/gradle-build-action@v2` credited CI. Now mvn
+  must be followed by a whole lifecycle phase, gradle by a whole task name.
+- no-circular's severity was the first one in the four lines after the name, the next
+  rule's included. Now only the rule's own object counts, nested from/to removed, and a
+  rule stating none reads warn (rules-reference.md: "If you leave it out
+  dependency-cruiser will assume it to be warn"). An `extends` key is disclosed and a cycle
+  rule not defined locally reads inherited, not absent.
+- The ArchUnit run could write the freeze store during a review: FreezingArchRule stores
+  and passes when the rule is not in the store or freeze.refreeze is true. Maven now passes
+  -Darchunit.freeze.refreeze=false and
+  -Darchunit.freeze.store.default.allowStoreUpdate=false; surefire promotes session user
+  properties to the test JVM's system properties, and ArchUnit lets a system property
+  override any archunit.properties key. With updates off, a save throws
+  "Updating frozen violations is disabled". Gradle passes no such property from the
+  command line, so deps.md has the agent skip a refreeze run there and report a store
+  change as a baseline write for the user.
+- The test filter used the file name; Kotlin need not match it. Now the declared top-level
+  class or object names, and only files carrying @AnalyzeClasses or @Test, since a rule
+  holder runs only through a test that includes it.
+- A root ending in / left the find prefix unstripped (`:.:app:test`); the root is now
+  normalised once at the top.
+
 Not caught: a Gradle project whose path differs from its directory, a test filter or
-surefire exclude that skips the rule classes in a via-tests step, a dependency-cruiser
-rule written with severity before name (reads unparsed), a TOML import-linter contract
-written inline, and Python or JVM CI wrappers (tox, nox, make, pre-commit).
+surefire exclude that skips the rule classes in a via-tests step, a task named on a later
+line than its command (gradle-build-action's `arguments:`), a dependency-cruiser config
+holding braces inside strings or block comments around the cycle rule, a local no-circular
+override of an extended preset that omits severity (reads warn; the merged rule keeps the
+preset's), a TOML import-linter
+contract written inline, and Python or JVM CI wrappers (tox, nox, make, pre-commit).
 ```
