@@ -1,6 +1,6 @@
 {
   "name": "taskmaster",
-  "version": "0.66.3",
+  "version": "0.67.0",
   "description": "Idea-to-execution clarification: brainstorm fuzzy ideas into approved designs, grill requirements until zero ambiguity, deliberate the implementation approach (via the approaches plugin when installed: an inline slate of 2-3, or its blind four-persona panel for rework of existing code; inline 2-3 approaches otherwise), decide visual choices with mockups, validate whole experiences with an interactive clickable demo, then emit milestone-grouped single-prompt task cards. Outputs live under .cc-artifacts/taskmaster/ (no collision with a project's own docs/).",
   "author": {
     "name": "Ivan-WG",
@@ -39,6 +39,12 @@
       "type": "boolean",
       "title": "Reminder hooks (CC_REMIND)",
       "description": "Reminder hooks that add guidance to the session: on or off. The environment variable CC_REMIND overrides this. Set in the shell, the variable mutes every plugin at once, while this option mutes only this plugin.",
+      "default": true
+    },
+    "cc_taskmaster_lint": {
+      "type": "boolean",
+      "title": "Lints on write (CC_TASKMASTER_LINT)",
+      "description": "Lint each card, index and spec written with Write or Edit, returning a FAIL as feedback: on or off. The environment variable CC_TASKMASTER_LINT overrides this.",
       "default": true
     },
     "taskmaster_boost": {

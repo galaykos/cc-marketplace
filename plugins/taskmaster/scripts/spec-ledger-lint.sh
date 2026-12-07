@@ -9,7 +9,7 @@
 #   open-unknown  : a row carries the UNKNOWN status token
 #   no-status     : a data row carries none of CLEAR / ASSUMED / UNKNOWN
 #   no-source     : a CLEAR row's Source cell holds no alphanumeric character (empty,
-#                   a dash, a "?").
+#                   a dash, a "?"), or the row has fewer cells than a header that names Status (Source dropped).
 #   no-criteria   : spec has no `## Success criteria` section.
 #   bad-detail    : a `Detail:` line whose value is not guided or exact.
 #   invariants-shape : a `## Shared state & invariants` section that is neither one
@@ -113,14 +113,16 @@ if [ -n "$nostatus" ]; then
   violation "no-status: ledger row carries no CLEAR/ASSUMED status. First: ${first}"
 fi
 
-nosource=$(printf '%s\n' "$rows" | awk -F'\t' "$mask"'
+nosource=$(printf '%s\n' "$rows" | awk -F'\t' -v ncols="${ncols:-0}" "$mask"'
   $1 !~ /(^|[^[:alnum:]_])CLEAR([^[:alnum:]_]|$)/ { next }
   {
     line = $2
+    sub(/^[[:space:]]*\|/, "", line)
     sub(/[[:space:]]+$/, "", line)
     sub(/\|$/, "", line)
     n = split(mask(line), f, "|")
-    src = f[n]
+    # Source is the last column: a row with fewer cells than the header has lost it, so its last cell is not read as one
+    src = (ncols > 0 && n < ncols) ? "" : f[n]
     if (src !~ /[[:alnum:]]/) print $2
   }' || true)
 if [ -n "$nosource" ]; then

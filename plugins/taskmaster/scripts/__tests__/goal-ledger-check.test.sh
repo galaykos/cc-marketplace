@@ -96,6 +96,11 @@ run_case "R6 twin: a cwd-relative ledger older than the project-root one is stal
 rm -r "$proj/packages/app/.cc-artifacts"
 run_case "R6 twin: header-only project-root ledger, nothing at the cwd path -> no-entries" 2 "no-entries" --slug mono
 cd "$here"
+# #335 round-2 review: with no project-root ledger (--init never ran there), a cwd-relative one does not count
+mkdir -p "$proj/packages/solo/.cc-artifacts/taskmaster"; cd "$proj/packages/solo"
+printf -- '- decision: x\n' > .cc-artifacts/taskmaster/goal-ledger-solo.md
+run_case "R6 twin: no project-root ledger, a cwd-relative one with an entry -> no-ledger" 2 "no-ledger" --slug solo
+cd "$here"
 
 # 9) N18: the precondition's purpose — a ledger that cannot be created or written must stop the run (exit 2), not pass
 if [ "$(id -u)" = 0 ]; then printf 'SKIP: N18 permission cases (root ignores modes)\n'

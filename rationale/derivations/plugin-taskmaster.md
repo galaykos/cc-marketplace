@@ -157,6 +157,118 @@ first write instead of the main session's.
 CC_CLARIFY_GATE / CC_REMIND unset: the /config options cc_clarify_gate / cc_remind decide.
 ```
 
+## plugins/taskmaster/hooks/lint-on-write.sh
+
+Added 2026-12-07 (taskmaster 0.67.0), work package WP9 of the gitignored 12-06 plugin review
+(`.cc-artifacts/plugin-review-2026-12-06/SYNTHESIS.md`, items TM I1, taskmaster-3 and H06). The user picked
+"Hook on write" for TM-Q2 on 2026-12-06. Until then every card and spec lint ran only when the model followed
+the prose that invokes it (`task-cards/SKILL.md` "Lint each card", `commands/task.md` step 5), and
+`card-shape.md` called those rows **gate**: gate when run at best, with only `card-lint-observe.sh` saying
+afterwards that a registered run's card had no record.
+
+Event and output. PostToolUse, matcher `Edit|Write|MultiEdit` (the group card-lint-observe already uses), output
+`{"decision":"block","reason":…}` on exit 0. The host doc (code.claude.com/docs/en/hooks, "PostToolUse decision
+control", read 2026-12-07): `decision: "block"` "adds the `reason` next to the tool result", and "the tool has
+already run by the time the hook fires, so any files written … have already taken effect". So the write stands
+and the model is told in the same turn, which is the point: block feedback is a nudge the model acts on, not a
+refusal. Not a PreToolUse deny: the file a lint reads does not exist before the write, and a deny on a card would
+throw away the whole Write. Not `additionalContext`: that is the warn lane (code-review's derivation calls it
+"not a blocking key"), and the review asked for the FAIL to be fixed at once. No bare `exit 2`: the JSON form
+carries the reason without relying on stderr routing, and `pc_lanes_coverage` counts only `permissionDecision`
+or a bare `exit 2` as refusal-capable, so the hook needs no `lane.tsv` row (repo-gates § Lanes: rows are owed
+by agents, Stop/UserPromptSubmit hooks and Pre/PostToolUse hooks that return a DENY).
+
+Paths. As shipped in 0.67.0's first round, from the review's design sketch: `specs/*.md` but `*-design.md`
+→ `spec-ledger-lint.sh`; `tasks/<set>/00-INDEX.md` → `card-set-lint.sh --dir <set>`; `tasks/<set>/[0-9]*.md`
+→ card-shape, verify-teeth, card-paths and skills-stamp, each `--card`. The second round (below) told a spec and a
+card by content. Exactly one level under `specs/` and two
+under `tasks/`; a `case` `*` crosses a slash, so deeper paths are ruled out first. grill's working ledger
+(`.cc-artifacts/taskmaster/ledger-<slug>.md`) and the goal ledger sit outside `specs/` and `tasks/`, so an open
+UNKNOWN mid-interrogation is never fed back. The project root is the path before `/.cc-artifacts/taskmaster/`,
+not the git top level, so a project inside a monorepo routes too; each lint runs from that root, as a hand run
+there would (card-paths and verify-teeth's tsconfig NOTE read paths against the cwd).
+
+FAIL lines only. A lint's exit 2 sends its stderr minus every `<lint>: WARN|warn|NOTE` line; exit 0 sends
+nothing, so spec-ledger's `no-detail` and `no-invariants` WARNs (expected at `commands/task.md` step 5) never
+reach the model, and nor do card-paths' `reuse-symbol`, skills-stamp's `unreachable-skill` / `shadowed-skill`
+or card-set's `invariant-orphan`. Exit 3 (usage: a half-written card with no `<verify>` yet, a set with no
+cards) is silent for that lint. At most 30 lines of at most 400 characters, then a count. Hints ride on the
+reason: an `open-unknown` FAIL is settled by asking the user, never by rewriting its status (the lint's own header
+names a fabricated ledger as its miss); verify-teeth's fixes live in its SKILL.md; card-set's fixes land in the
+cards and it re-runs on the next index write or by hand; and a `which has no card` line about a card the index
+lists is pending, not wrong. The reason also tells the model to
+name a FAIL it believes false to the user rather than rewrite the line: when the hook shipped,
+`verify-teeth-lint.sh` still exited 2 on `rspec -e "refund|credit"`, `npm ci | tail -1 && pytest -k refund` and
+`tsc --noEmit && curl -s localhost:3000/health | grep -q ok` (#335's second review). 3f088fa7 ("fix the #335 verify-teeth, spec and goal-ledger lint
+gaps", 0.67.0's second commit) fixed those three; any other false FAIL takes the same path.
+
+Subagents are linted too. card-lint-observe skips a payload carrying `agent_id` because its warning is about
+the whole set; this hook's feedback is about the file the writer just wrote, which that writer can fix.
+
+Off switch. None in the first round: a new switch adds a row to the root README's generated off-switch table
+(`generate.sh`), outside that package's boundary. The user approved one on 2026-12-07: `CC_TASKMASTER_LINT`,
+read through the shared `cc_option` block, with the `/config` option `cc_taskmaster_lint` (default on). The
+reason names it, which `pc_offswitch_named` asks of a hook that returns `decision: "block"`.
+
+Cost, measured 2026-12-07 on this workstation with `/usr/bin/time`: a card write running all four lints
+0.09 s; an index write on a 60-card set 0.97-0.99 s; any other path 0.00 s. Timeout 10 s. A killed run sends
+nothing (fail open).
+
+Records. Each lint still appends its run record beside the file (`card-lint-record.sh`), so a card written
+through Write or Edit has one whenever the hook ran (not with no jq, the switch off, a lint file missing or a
+killed run) and card-lint-observe now warns only for cards written another way (TM C8: shrink or delete it, the
+user's cut).
+
+Residuals: Bash writes (heredoc, `>` redirect, `sed -i`, an interpreter) and NotebookEdit; the older
+`taskmaster-docs/` and `.claude/taskmaster/` folders, which the lints still read; a model that ignores block
+feedback; a card edited after its index is checked against the set only when the index is next written; a
+Windows path (`C:\…`, backslashes) never matches the route; a `..` segment where `realpath -m -s` is missing
+(stock macOS) stays unfolded and routes nowhere (`/./` and `//` fold in plain bash); a card with neither a
+`<card>` nor a `**Verify:**` line that its index does not name yet; a `*-design.md` spec that lost its
+ledger heading.
+
+Harness: `scripts/__tests__/lint-on-write.test.sh` drives the hook with the host's PostToolUse payload for
+Write, Edit and MultiEdit. Each failing fixture is first run through its lint by hand, and the case asserts the
+hook's reason carries every one of those lines (an expected argument is split per line: `grep -F` reads a
+multi-line pattern as alternatives), so the harness pins routing and pass-through, not lint verdicts.
+Mutation check on 2026-12-07: dropping the depth guard, the WARN filter, the exit-2 test, the tool-name check or
+the index route each turned at least one case red. Second round, 66 cases: 19 more mutants (card-set kept to one
+line, the NOTE filter, the card test and each of its three arms, the 00- exclusion, the design-doc name and
+heading tests, the run stand-down three ways, both card-set hints, the UNKNOWN hint's trigger, the off switch,
+the C locale, the bash fold, the `cd` to the project root) each turned a case red.
+
+Second round, 2026-12-07 (the user picked every recommendation of the first round's review; three reviewers'
+findings are in that round's gitignored `.scratch/review.md`, and the coordinator's independent review added
+three lows). Spec or design doc is told by content: brainstorm's design doc (`commands/brainstorm.md` "The
+design doc") holds no `## Ambiguity ledger` section, grill's spec always does, so a grill spec slugged
+`api-design` is linted, and a `*-design.md` file without the heading is not; a spec without the heading under any
+other name is still linted, so it draws `no-ledger`. A numbered file is a card only by card-lint-observe's test
+(a `<card>` or `**Verify:**` line, or named by the set's `00-INDEX.md`, by file name or by its number opening
+a row), and a `00-` file other than the index never is: a probe-results or notes file beside the cards drew
+card-shape `no-shape` and skills-stamp `missing-stamp` before. While task-runner's `active-run.json` (under the
+project, or its git top level) names an index as `index_path`, writes to that index draw nothing: during a
+run the orchestrator edits status cells between waves and the cards are frozen, so feedback there has no taker;
+cards are still linted. Lint output is filtered with `LC_ALL=C grep -a`: in a UTF-8 locale GNU grep calls a line
+holding a Latin-1 byte binary and drops it (case: an UNKNOWN ledger row quoting `Caf\351`; card-set itself
+reads such a card as binary, so its lines are not the vehicle). `/./` and `//` fold in plain bash before
+`realpath`, so they route on a system without GNU realpath.
+
+Third round, 2026-12-07 (the round-2 review's mediums, chosen by the user, plus two of the coordinator's). The stand-down now
+also requires the run to be this session's: register-run.sh writes `session_id` and moves it on a resume, so a run another
+session left registered (aborted before its closing rename, which task-runner's README says leaves `active-run.json` in place)
+no longer silences card-set on that index for good; a file with no `session_id` (registered with `CLAUDE_CODE_SESSION_ID`
+unset) still stands down, as register-run.sh's own header says such a run holds every session. The git-top arm of `run_owns`,
+the only one a monorepo project reaches, has a case. `sed` and `cut` run under `LC_ALL=C` too: BSD sed and cut in a UTF-8 locale
+stop at a Latin-1 byte (GNU ones do not), simulated by stubs first on PATH. The GNU-grep Latin-1 case runs only where C.UTF-8
+makes the hazard real (elsewhere it prints SKIP rather than a PASS that proves nothing). The pending-card hint ignores a number
+with a `-` before it, so a dated spec path in the index (`specs/2026-12-07-refunds.md`) is no card 07 or 12. `blocks()` fails
+when its fixture printed nothing, and the run-set card case checks its fixture. Measured: 4 behaviour cases FAILed before the
+fix (empty expectation, aborted run's session, dated spec path, BSD sed/cut); 7 more mutants (no session check, a strict one, no
+git-top arm, sed or cut outside C, the date read as a card, an empty expectation accepted) each turned a case red; with the
+locale absent (simulated by a locale name that does not exist) and the hook's `LC_ALL=C` reverted, the second-round harness
+still PASSed its Latin-1 case and this one SKIPs it. Harness: 72 cases. Residual: a run registered by another session in the
+same checkout cannot be told from a stale one beyond the `session_id` it carries.
+
 ## plugins/taskmaster/hooks/shape-guard.sh
 
 Added 2026-11-07 (Track 1 item PL5 of the gitignored `taskmaster-docs/integration-roadmap-2026-11-07.md`,
@@ -486,6 +598,8 @@ exact failure mode the precondition exists to catch.
 - 2026-12-06 review (TM N16, N18; taskmaster 0.66.1). The default ledger dir was `.cc-artifacts/taskmaster` relative to the cwd, so a session started in a subdirectory created a second ledger under it and the check there reported no-ledger for the real one. The dir now hangs off the git top level (else CLAUDE_PROJECT_DIR when the cwd is outside any repo, else the cwd); `GOAL_LEDGER_DIR` still wins. `not-writable` and `init-failed` (the precondition's whole purpose) gained cases in `goal-ledger-check.test.sh`; they passed before the fix, so those cases are coverage, not a regression proof. Residual: the root is found by `git rev-parse --show-cdup`, not the shared cc_state_root block (a byte-pasted block is not copied into this script).
 
 - 2026-12-06 post-merge review of #330 (taskmaster 0.66.3). With the project a subdirectory of the repo, the ledger sat at the git top level while `ultra/SKILL.md` told the model to append to the cwd-relative path, so the entries landed in a second file and the check halted the run with `no-entries`. `--init` now prints `ledger: <absolute path>` and the skill says to append there; the check also reads the cwd-relative ledger when the project-root one holds no entry (a stderr note says so). Residual: two files can both hold entries; the project-root one wins. A different cwd from the one that appended sees only the root ledger. The cwd one counts only when newer than the root one (mtime), so a ledger left by an earlier run with the same slug does not pass a fresh `--init`.
+
+- 2026-12-07 round-2 review of #335 (taskmaster 0.67.0). With no project-root ledger at all (`--init` never ran there), an old cwd-relative ledger with an entry still passed, although the 0.66.3 changelog said a stale one never counts. The cwd ledger now counts only when the project-root one exists, holds no entry and is older; with no project-root ledger the check reports `no-ledger` for the root path (a root ledger with no entry and an older cwd one still gives `no-entries`, and a legacy `.claude/taskmaster` ledger is still read). Case: `goal-ledger-check.test.sh` "no project-root ledger, a cwd-relative one with an entry" (exit 0 before, 2 after).
 
 ## plugins/taskmaster/scripts/phase-sentinel.sh
 
@@ -1519,6 +1633,8 @@ Header forms accepted: "Question"-style and grill's canonical "Item"-style
 
 - 2026-12-06 post-merge review of #330 (taskmaster 0.66.3). The status cell was found by splitting the row on every `|`, so an escaped `\|` or a `||` in inline code shifted the columns: a resolved row failed `no-status`, and a shifted cell could hide an UNKNOWN. An escaped pipe and any pipe inside a backtick span are masked before the split (`card-set-lint.sh` masks `\|` only; backtick spans are masked here), and a row with more cells than the header (a stray pipe) is read whole: a CLEAR or ASSUMED anywhere passes it, an UNKNOWN anywhere blocks it. A row with fewer cells reads its Status cell. Residual: an odd number of backticks in a row masks the rest of it.
 
+- 2026-12-07 round-2 review of #335 (taskmaster 0.67.0). The short-row case locked in a hole: a CLEAR row that dropped its Source cell passed, because `no-source` read the row's last cell, which was then the Status cell. The no-source pass now gets the header's cell count and treats a row with fewer cells as having no Source; it also strips the row's leading pipe before counting, as the Status pass does. Case: `spec-ledger-lint.test.sh` "a short CLEAR row … lacks its Source cell" (exit 0 before, 2 after). Residual: Source is assumed to be the last column; a row that dropped a middle cell is read as missing its Source. A stray-pipe row is still read whole (the review's low, not fixed).
+
 ## plugins/taskmaster/scripts/theme-axis-check.py
 
 ### Module docstring
@@ -1706,6 +1822,10 @@ round-trip assertion against the migrated database.
 - 2026-12-06 review (TM I2 N1–N5, taskmaster-1; taskmaster 0.66.1). Six lines passed that carry no assertion: `docker compose exec -T app php artisan test` (`has()` folds case, so `-T` read as `-t`), `pytest -k x || exit 0` (always-true knew only `true` and `:`), `bun test` (closed runner list), `go test ./internal/observability/...` (clause word `observ` matched inside a path), `node -e "require('./lib'); process.exit(0)"` (`process.exit` counted as an assertion) and `test -f dist/a.js && tsc --noEmit` (a bare `&&` counted as a guard). Fixes: short selector flags read case-sensitively; `|| exit 0`, `; exit 0`, `|| return 0` and `|| echo …` without a later nonzero exit are always-true; the runner list gained bun, deno, nx, turbo, rake, rails, mix, swift, flutter, dart, make test, tox, nox, behat, phpspec, codecept, playwright test, cypress run; clause words are read outside path-like tokens; only a nonzero `process.exit(<n>)` or `process.exitCode = <n>` asserts; a guard is a real command segment (not another existence, compile or setup segment). Residual: the runner list is still closed (header says so), and `|| echo` followed by a nonzero exit is read as a handled failure. Not done: flipping to "require positive evidence" (TM I2's optional step) — a question for the user.
 
 - 2026-12-06 post-merge review of #330 (taskmaster 0.66.3). The 0.66.1 guard accepted any segment after `|` or `||`: `tsc --noEmit | tee build.log`, `go build ./... 2>&1 | tee build.log`, `test -f dist/a.js || npm run build` and `ls dist | head` passed, although `tee` exits 0 and a `||` fallback runs only on failure. Now a segment guards only when joined by `&&` or `;`; no member of a pipeline guards (the status is the last member's, and `| grep -q` only ever rescued a weak line); a `||` segment never does, and a `(`/`{` group opened right after `||` stays a fallback to its closing bracket, so `|| { echo x; exit 1; }` guards nothing; `exit`, `return` and `false` are no guard either. Also: the runners added in 0.66.1 got selectors (`--spec`, `.cy.`, `.feature`, `Spec.php`, `Cest`/`Cept` read case-sensitively, `--name`/`--plain-name`, `make test-x` and `nox -s x` unless a `-_.:` part of x is a suite word or a number: all, unit, tests, coverage, race, 3.12); the name after `-e` may start in any case when a quoted name closes before any `=` (`rspec -e "Refund rounds half up"`; `-e CI=true`, `-e "APP_ENV=testing"` stay env flags), and a flag after the first pipe is read as the downstream command's; only `process.exit(0)` and `process.exit()` are exempt as an assertion, so a computed exit code asserts. Residual: `| jq -e`, `| diff` and `| xargs` are not pipe guards; `pytest -k test_false_positive || echo skipped` still passes the always-true exemption for any `false` in the line (low, not fixed); `pytest -k invoice; echo done` and `docker exec -t … npm test` are the pre-existing holes the review listed.
+
+- 2026-12-07 round-2 review of #335 (taskmaster 0.67.0, commit 3f088fa7). 0.66.3 over-corrected: `tsc --noEmit && curl -s localhost:3000/health | grep -q ok` and `ls dist && node check.js | grep -q ok` FAILed although the pipeline exits with grep's status; `npm ci | tail -1 && pytest -k refund` and `rspec -e "refund|credit"` FAILed because the flag line was cut at the first pipe, quoted text and later segments included. Now a pipeline guards when it opens in an `&&`/`;` context, its first member is a real command and its last is grep, egrep, fgrep or rg (the tokenizer emits that first member again as kind G); a pipeline inside a `||` fallback still guards nothing. The flag line drops each `| …` only up to the next `&&`, `||` or `;`, and a pipe inside quotes is no pipe. `make test-<x>` / `nox -s <x>`: an area or tool word (api, web, db, mypy, typecheck, ruff, docs, build, py312 …) makes the target a suite unless another part names a test, so `nox -s mypy` and `make test-api` FAIL and `make test-api-refund` passes. A `|| { npm run build && node check.js; }` case now needs the group tracking (it passed with it; a mutant that never opens the group turns it red). Measured: 9 new cases FAILed before the fix (7 here, 1 spec-ledger, 1 goal-ledger), then an eighth here, the `;` flag-line case, added after its mutant survived (it FAILs at ae9ca4e2 too: 10 in all); mutants for the group, the pipe guard, its context, the `;` reset of the flag line and the area list each turned a case red. Residual: the area and suite lists are closed, so an unlisted suite name reads as a named test; `yes | npx jest -t x` still reads only the left of the pipe; `|&` and `-e "a >= 10"` stay as listed in the review.
+
+- 2026-12-07 third round on #338 (taskmaster 0.67.0, the commit after d2a47076). The round-2 review (and the coordinator's probe) found the second round too loose in three ways. (1) The flag line kept every segment after a pipe's next `&&`/`;`, so another command's flag named a suite whose status a pipe hides: `npm test 2>&1 | tee out.log && grep -e "Tests:" out.log` and `pytest | tee log && sort -k 2 log` exited 0 (ae9ca4e2 and master: 2). Selector flags are now read only in a segment (split on unquoted `&&`, `||`, `;`) that holds a runner_re match, cut at its first unquoted pipe; `npm ci | tail -1 && pytest -k refund` and `rspec -e "refund|credit"` still pass. (2) Any trailing grep guarded, so `… | grep -v "npm WARN"`, `… | grep -q .` and `! curl … | grep -q error` passed: G is not emitted for a `-v` (alone or in a flag cluster) or `--invert-match`, a match-anything pattern (`.`, `.*`, `^`, `$`, `""`; a quoted one is kept as a bare dot before quotes are dropped), or a pipeline opened with `!`. `grep -c` still guards (it exits 1 on no match). (3) Only the first member was tested, so `tsc --noEmit && echo '{…}' | node check.js | grep -q ok` FAILed: an `echo` or `printf` head now hands over to the next member. Measured: 8 new cases FAILed before the fix (R11 ×2, R12 ×5, R13); 7 mutants (no runner filter, -v allowed, dot allowed, ! allowed, no echo hand-over, no quoted-dot mapping, no cut at the pipe) each turned a case red. Residual: a grep whose pattern only ever matches the command's own banner still guards (the lint cannot read patterns for meaning); `cat file | grep` guards as before.
 
 ## plugins/taskmaster/skills/visual-decisions/SKILL.md § count rule
 

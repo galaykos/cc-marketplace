@@ -1,0 +1,143 @@
+#!/bin/bash
+# lint-on-write.sh — PostToolUse on Write|Edit|MultiEdit under <project>/.cc-artifacts/taskmaster/: a spec (specs/*.md holding an "## Ambiguity ledger" heading, or not named *-design.md) -> spec-ledger; tasks/<set>/00-INDEX.md -> card-set, except while task-runner's active-run.json names that index for this session; a card (tasks/<set>/[0-9]*.md but 00-*, holding a <card> or **Verify:** line or named by 00-INDEX.md) -> card-shape, verify-teeth, card-paths, skills-stamp. A lint's exit 2 returns block feedback with its FAIL lines (WARN and NOTE dropped); the write stands. Off: CC_TASKMASTER_LINT=off (unset: /config option cc_taskmaster_lint). Standing: gate on write.
+# Misses: Bash writes (heredoc, > redirect, sed -i) and NotebookEdit; taskmaster-docs/, .claude/taskmaster/, a Windows path, a '..' segment where GNU realpath is missing; a model that ignores the feedback; a card edited after its index; a card with neither line that its index does not name yet; a *-design.md spec with no ledger heading; an index whose run was registered with no session_id (it holds every session). Silent: no jq, a missing lint, a lint exit other than 2, a killed run.
+# Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/hooks/lint-on-write.sh
+
+# Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/option-resolver.md
+# cc_option <ENV_NAME> <default> [<level-file>] prints, status 0, the first non-empty of: variable ENV_NAME,
+# <level-file>'s first word, option CLAUDE_PLUGIN_OPTION_<ENV_NAME> (true/false as on/off), <default>.
+# The host exports only SAVED options, so <default> must equal the manifest's default.
+# Misses: a malformed name, which yields <default>; a variable passed instead of a literal name; a value outside the vocabulary.
+cc_option() {
+  local v="" opt
+  case "${1:-}" in '' | [0-9]* | *[!A-Za-z0-9_]*) printf '%s\n' "${2:-}"; return 0 ;; esac
+  v="${!1:-}"
+  if [ -z "$v" ] && [ -n "${3:-}" ] && [ -f "$3" ] && [ -r "$3" ]; then
+    read -r v _ 2>/dev/null < "$3" || :
+  fi
+  if [ -z "$v" ]; then
+    opt="CLAUDE_PLUGIN_OPTION_$1"; v="${!opt:-}"
+    case "$v" in true) v=on ;; false) v=off ;; esac
+  fi
+  [ -n "$v" ] || v="${2:-}"
+  printf '%s\n' "$v"
+  return 0
+}
+
+MAX_LINES=30
+MAX_CHARS=400
+
+# run_owns <index>: a run registered under the project or its git top names <index>, and the run is this session's.
+run_owns() {
+  local r f idx want owner
+  want="$(cd "$(dirname "$1")" 2>/dev/null && pwd -P)/$(basename "$1")"
+  for r in "$proj" "$(git -C "$proj" rev-parse --show-toplevel 2>/dev/null)"; do
+    f="$r/.cc-artifacts/task-runner/active-run.json"
+    [ -n "$r" ] && [ -r "$f" ] || continue
+    idx=$(jq -r '.index_path // empty' "$f" 2>/dev/null)
+    [ -n "$idx" ] || continue
+    case "$idx" in /*) ;; *) idx="$r/$idx" ;; esac
+    [ "$(cd "$(dirname "$idx")" 2>/dev/null && pwd -P)/$(basename "$idx")" = "$want" ] || continue
+    # register-run.sh records the owning session and moves it on a resume; a run another session left behind (aborted, never closed) is no owner.
+    owner=$(jq -r '.session_id // empty' "$f" 2>/dev/null)
+    [ -z "$owner" ] || [ -z "$sid" ] || [ "$owner" = "$sid" ] && return 0
+  done
+  return 1
+}
+
+{
+  case "$(cc_option CC_TASKMASTER_LINT on)" in off) exit 0 ;; esac
+  command -v jq >/dev/null 2>&1 || exit 0
+  input=$(cat)
+  tool=$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null) || exit 0
+  # context-key-ok: session_id is data, compared with the run owner register-run.sh records (CLAUDE_CODE_SESSION_ID); a run's subagents share it on purpose.
+  sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
+  case "$tool" in Write | Edit | MultiEdit) ;; *) exit 0 ;; esac
+  path=$(printf '%s' "$input" | jq -r '.tool_input.file_path // empty' 2>/dev/null) || exit 0
+  [ -n "$path" ] || exit 0
+  case "$path" in
+    /*) ;;
+    *) cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null); [ -n "$cwd" ] || exit 0; path="$cwd/$path" ;;
+  esac
+  # Folded in plain bash so they route where GNU realpath -m is missing (macOS); realpath then also folds '..'.
+  one=/; two=//; dot=/./
+  while :; do
+    case "$path" in *"$dot"*) path=${path//"$dot"/$one} ;; *"$two"*) path=${path//"$two"/$one} ;; *) break ;; esac
+  done
+  p=$(realpath -m -s -- "$path" 2>/dev/null) && [ -n "$p" ] && path=$p
+
+  case "$path" in */.cc-artifacts/taskmaster/*) ;; *) exit 0 ;; esac
+  proj=${path%%/.cc-artifacts/taskmaster/*}
+  rest=${path#"$proj"/.cc-artifacts/taskmaster/}
+  [ -n "$proj" ] && [ -d "$proj" ] && [ -f "$path" ] || exit 0
+  dir=$(dirname "$path"); base=$(basename "$path"); index="$dir/00-INDEX.md"
+  # A case * crosses a slash, so deeper paths are ruled out first.
+  case "$rest" in
+    specs/*/* | tasks/*/*/*) exit 0 ;;
+    specs/*.md)
+      # grill's spec carries the ledger heading, a brainstorm design doc does not; a spec that lost it is linted unless named like a design doc.
+      case "$base" in *-design.md) grep -qiE '^##+[[:space:]]+ambiguity ledger' "$path" || exit 0 ;; esac
+      lints="spec-ledger" ;;
+    tasks/*/00-INDEX.md)
+      # During a run task-runner edits its own index (status cells, waves) and the cards are frozen: feedback there has no taker.
+      run_owns "$path" && exit 0
+      lints="card-set" ;;
+    tasks/*/00-*) exit 0 ;;
+    tasks/*/[0-9]*.md)
+      # card-lint-observe's card test: a <card> or **Verify:** line, or named by the index (file name, or its number opening a row).
+      grep -Eq '^<card( |>)|\*\*Verify:\*\*' "$path" \
+        || grep -qF -- "$base" "$index" \
+        || grep -Eq "^[[:space:]]*\|[[:space:]]*${base%%-*}[[:space:]]*\|" "$index" || exit 0
+      lints="card-shape verify-teeth card-paths skills-stamp" ;;
+    *) exit 0 ;;
+  esac
+
+  plugin=$(cd "${CLAUDE_PLUGIN_ROOT:-$(dirname "$0")/..}" && pwd) || exit 0
+  scripts="$plugin/scripts"
+  found=""; failed=""
+  for l in $lints; do
+    s="$scripts/$l-lint.sh"
+    [ -f "$s" ] || continue
+    # From the project root, as a hand run there would be: card-paths and verify-teeth read paths against it.
+    case "$l" in
+      spec-ledger) out=$(cd "$proj" && "$BASH" "$s" --spec "$path" 2>&1 >/dev/null </dev/null) ;;
+      card-set) out=$(cd "$proj" && "$BASH" "$s" --dir "$dir" 2>&1 >/dev/null </dev/null) ;;
+      *) out=$(cd "$proj" && "$BASH" "$s" --card "$path" 2>&1 >/dev/null </dev/null) ;;
+    esac
+    [ $? -eq 2 ] || continue
+    # LC_ALL=C throughout (and grep -a): a lint quoting a Latin-1 byte must not make grep call it binary or BSD sed and cut stop.
+    lines=$(printf '%s\n' "$out" | LC_ALL=C grep -a -vE '^[A-Za-z-]+: (WARN|warn|NOTE)([[:space:]]|$)' | LC_ALL=C sed '/^[[:space:]]*$/d')
+    [ -n "$lines" ] || lines="$l: the lint exited 2 and printed no reason"
+    found="$found$lines
+"
+    failed="$failed${failed:+, }$l"
+  done
+  [ -n "$found" ] || exit 0
+
+  n=$(printf '%s' "$found" | LC_ALL=C grep -a -c .)
+  shown=$(printf '%s' "$found" | head -n "$MAX_LINES" | LC_ALL=C cut -c1-"$MAX_CHARS")
+  [ "$n" -gt "$MAX_LINES" ] && shown="$shown
+... and $((n - MAX_LINES)) more: run the lint by hand to see them"
+  hint=""
+  case "$found" in *"spec-ledger: open-unknown"*)
+    hint="$hint An open UNKNOWN row is settled by asking the user (grill), never by rewriting its status." ;;
+  esac
+  case "$failed" in *verify-teeth*)
+    hint="$hint The fix for each verify-teeth reason is in $plugin/skills/verify-teeth/SKILL.md." ;;
+  esac
+  case "$failed" in *card-set*)
+    hint="$hint card-set's fixes land in the cards it names; it runs again on the next write of 00-INDEX.md, or by hand ($scripts/card-set-lint.sh --dir $dir)."
+    pending=""
+    # A card file name, not a date: specs/2026-12-07-x.md holds "-07-…md" and "-12-…md", so a '-' before the number disqualifies it.
+    for m in $(printf '%s\n' "$found" | LC_ALL=C sed -nE 's/.* ([0-9]+), which has no card$/\1/p' | sort -un); do
+      grep -Eq "^[[:space:]]*\|[[:space:]]*0*$m[[:space:]]*\||(^|[^0-9A-Za-z_-])0*$m-[A-Za-z0-9._-]*\.md" "$index" && pending="$pending${pending:+, }$m"
+    done
+    [ -z "$pending" ] || hint="$hint The index lists cards not written yet ($pending): a 'which has no card' line about them clears once they exist, so write them rather than drop a correct <depends-on> or consumer." ;;
+  esac
+  rel=${path#"$proj"/}
+  reason=$(printf '[taskmaster] %s fails %s on write; the file is saved as written. Fix it now: a card or spec lint runs again on your next Write or Edit of that file. A FAIL you believe is false: leave the line and tell the user in one sentence which lint and why; CC_TASKMASTER_LINT=off turns these lints off.%s\n%s' \
+    "$rel" "$failed" "$hint" "$shown")
+  jq -cn --arg r "$reason" '{decision:"block",reason:$r}'
+} 2>/dev/null
+exit 0

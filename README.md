@@ -187,6 +187,7 @@ locally it reports, and `--update-baseline` is a maintainer action, not a fix.
 | `CC_SPAWN_CAP` | task-runner | 20 | Notify once a session's subagent dispatches pass this count, then at every doubling: a number or off |
 | `CC_SUBAGENT_SKILLS` | skill-router | on | Hand a plugin subagent the paths of the best-practice skills its frontmatter declares, and a general-pur … |
 | `CC_SURFACED_LOG` | skill-router | on | Append the session's surfaced routing signals to a machine-local ledger at session end: on or off |
+| `CC_TASKMASTER_LINT` | taskmaster | on | Lint each card, index and spec written with Write or Edit, returning a FAIL as feedback: on or off |
 | `CC_TERSE` | candor | off | Terse reply level: off, lite, full, ultra, wenyan-lite, wenyan-full, wenyan-ultra, or a reader name: new … |
 | `CC_TEST_SHAPE` | testing | on | Name the blocks in a written test file that do not earn their place: on or off |
 | `CC_UI_CHECK` | ui-ux | on | Send the turn back once when a UI file changed and was not checked in a browser since: on, warn (print,  … |
