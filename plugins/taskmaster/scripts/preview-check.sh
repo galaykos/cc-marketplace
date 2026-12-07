@@ -417,6 +417,25 @@ class Browser:
         for fd in (self.to_w, self.from_r):
             os.close(fd)
 
+    def leftover(self, profile):
+        """Removes the folder of the browser's singleton socket, which it keeps outside its profile (in its TMPDIR) and removes on a clean exit only, so a browser killed above leaves it; the profile's own SingletonSocket link names it."""
+        try:
+            target = os.readlink(os.path.join(profile, "SingletonSocket"))
+        except OSError:
+            return
+        if not os.path.isabs(target) or os.path.basename(target) != "SingletonSocket":
+            return
+        held = os.path.dirname(target)
+        for name in ("SingletonSocket", "SingletonCookie"):
+            try:
+                os.unlink(os.path.join(held, name))
+            except OSError:
+                pass
+        try:
+            os.rmdir(held)  # not rmtree: a folder holding anything else is not the browser's alone
+        except OSError:
+            pass
+
 
 def previous_pass():
     """For current.html or a ledger pass: the newest ledger pass (serve.py's /_versions.json) older than the page whose bytes differ, else None."""
@@ -567,6 +586,8 @@ finally:
         signal.signal(s, signal.SIG_IGN)  # a signal from here on would raise where nothing catches it; the run ends within seconds
     if cdp:
         cdp.close()
+        if profile:
+            cdp.leftover(profile)
     if profile:
         shutil.rmtree(profile, ignore_errors=True)
 

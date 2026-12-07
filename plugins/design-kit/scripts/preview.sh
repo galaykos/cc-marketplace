@@ -162,8 +162,10 @@ if [ "$bind" = "0.0.0.0" ]; then
   for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$keyfile" ] && break; sleep 0.1; done
   [ -s "$keyfile" ] || echo "preview.sh: the LAN server wrote no $keyfile; other devices will get 403" >&2
 fi
-echo "http://$host:$port/" > "$urlfile"; echo "$bind" > "$bindfile"; echo "$port" > "$portfile"; record "$pid $version"
-echo "preview: $(python3 -I "$here/picks.py" address "$docroot")"
+echo "http://$host:$port/" > "$urlfile"; echo "$bind" > "$bindfile"; echo "$port" > "$portfile"
+# read before the record that ends this start: a --stop that waited on it removes these files next
+address="$(python3 -I "$here/picks.py" address "$docroot")"; record "$pid $version"
+echo "preview: $address"
 if [ -n "$want_open" ] || [ "${DESIGN_KIT_OPEN:-}" = 1 ]; then open_page "$port"; fi
 [ -z "$old" ] || [ "$old" = "$port" ] || echo "preview: moved from port $old; a LAN viewer's saved knobs and page data stay on the old address"
 [ -z "$unused" ] || echo "$unused"
