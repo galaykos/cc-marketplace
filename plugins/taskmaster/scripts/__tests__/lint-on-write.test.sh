@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Harness for hooks/lint-on-write.sh: real PostToolUse payloads for Write, Edit and MultiEdit under .cc-artifacts/taskmaster/.
-# Each path routes to its lints, a clean file is silent, a failing file blocks with the very FAIL line the lint prints by hand;
-# other paths, other tools, no jq and a missing lint stay silent. Fixtures are checked against each lint first, so a lint change shows as a fixture FAIL.
+# Harness for hooks/lint-on-write.sh, real PostToolUse payloads: each path routes to its lints, a clean file is silent, a failing file blocks with every FAIL line the lint prints by hand (each fixture checked against its lint first), and other paths and tools, a non-card numbered file, a design doc, the off switch, a run-owned index, no jq and a missing lint stay silent.
+# Misses: a real host (its 10 s timeout, card-lint-observe running beside it), the lints' own verdicts (their harnesses), a real macOS or bash 3.2 run (a failing realpath is simulated), a Windows path.
+# Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/hooks/lint-on-write.sh
 set -u
-unset CLAUDE_PROJECT_DIR CLAUDE_PLUGIN_ROOT CC_CARDLINT_DIR
+unset CLAUDE_PROJECT_DIR CLAUDE_PLUGIN_ROOT CC_CARDLINT_DIR CC_TASKMASTER_LINT CLAUDE_PLUGIN_OPTION_CC_TASKMASTER_LINT
 here=$(cd "$(dirname "$0")" && pwd)
 PLUG=$(cd "$here/../.." && pwd)
 H="$PLUG/hooks/lint-on-write.sh"
@@ -36,11 +36,18 @@ payload() {
 }
 run() { payload "$@" | bash "$H"; }
 
-# blocks <name> <expected-lint-line...> -- <tool> <path> [agent]: decision block, reason names every expected line verbatim.
+# blocks <name> <expected-lint-lines...> -- <tool> <path> [agent]: decision block, reason holds every expected line verbatim.
+# An argument may hold several lines; each is checked on its own (grep -F reads a multi-line pattern as alternatives).
 blocks() {
   local name=$1; shift
   local want=() l missing=""
-  while [ "$1" != -- ]; do want+=("$1"); shift; done; shift
+  while [ "$1" != -- ]; do
+    while IFS= read -r l; do [ -n "$l" ] && want+=("$l"); done <<EOF
+$1
+EOF
+    shift
+  done
+  shift
   out=$(run "$@"); rc=$?
   if [ "$rc" != 0 ] || ! printf '%s' "$out" | jq -e '.decision == "block" and (.reason | type) == "string"' >/dev/null 2>&1; then
     bad "$name (rc=$rc got: $out)"; return
@@ -60,7 +67,7 @@ silent() {
 hand() {
   local l=$1; shift
   hand_out=$(cd "$R" && bash "$PLUG/scripts/$l-lint.sh" "$@" 2>&1 >/dev/null </dev/null); hand_rc=$?
-  hand_out=$(printf '%s\n' "$hand_out" | grep -vE '^[A-Za-z-]+: (WARN|warn|NOTE)([[:space:]]|$)' | sed '/^[[:space:]]*$/d')
+  hand_out=$(printf '%s\n' "$hand_out" | LC_ALL=C grep -a -vE '^[A-Za-z-]+: (WARN|warn|NOTE)([[:space:]]|$)' | sed '/^[[:space:]]*$/d')
 }
 # fixture <name> <lint> <expected rc> <args...>: a precondition, so a lint change reads as a fixture problem, not a hook bug.
 fixture() {
@@ -69,7 +76,7 @@ fixture() {
   [ "$hand_rc" = "$want" ] || { bad "fixture $name: $l exits $hand_rc by hand, expected $want ($hand_out)"; return 1; }
 }
 
-card() { # card <file> <goal-line> <verify> <extra facts> <skill-line>
+card() { # card <file> <goal-line> <verify> <extra facts> <skill-line> [depends-on, default none]
   cat > "$1" <<EOF
 <card id="$(basename "$1" | cut -d- -f1)">
 $2
@@ -85,7 +92,7 @@ Round half up.
 <criterion>refund(1.005) returns 1.01</criterion>
 <verify>$3</verify>
 </proof>
-<depends-on>none</depends-on>
+<depends-on>${6:-none}</depends-on>
 <agent>backend</agent>
 $5
 </card>
@@ -95,7 +102,7 @@ GOAL='<goal>Refunds round half up.</goal>'
 VERIFY='pytest tests/test_refund.py::test_rounds_half_up'
 SKILL='<skill name="none"/>'
 
-# --- cards: tasks/<set>/[0-9]*.md -> card-shape, verify-teeth, card-paths, skills-stamp -------------------------------
+# Cards: tasks/<set>/[0-9]*.md -> card-shape, verify-teeth, card-paths, skills-stamp
 C="$TM/tasks/set"
 card "$C/01-clean.md" "$GOAL" "$VERIFY" "" "$SKILL"
 for l in card-shape verify-teeth card-paths skills-stamp; do fixture "clean card / $l" "$l" 0 --card "$C/01-clean.md"; done
@@ -147,23 +154,79 @@ out=$(run Write "$C/07-half.md")
 if printf '%s' "$out" | jq -r '.reason' | grep -q '^card-shape: ' && ! printf '%s' "$out" | jq -r '.reason' | grep -q '^verify-teeth'; then
   ok "a lint's exit 3 is silent; the others still report"; else bad "exit 3 handling (got: $out)"; fi
 
-# WARN lines never reach the feedback: a framework card stamped with a skill no plugin ships only warns.
+# A lint that only warns exits 0, so nothing is sent: a framework card stamped with a skill no plugin ships.
 card "$C/08-warn.md" "$GOAL" "$VERIFY" '<file path="app/Http/Refund.php" mode="create"/>' '<skill name="nosuchplugin:nosuchskill"/>'
 fixture "WARN-only card" skills-stamp 0 --card "$C/08-warn.md" \
   && silent "a card whose lints only WARN is silent" Write "$C/08-warn.md"
 
-# --- index: tasks/<set>/00-INDEX.md -> card-set --------------------------------------------------------------------
-Y="$TM/tasks/cyc"
-card "$Y/01-a.md" "$GOAL" "$VERIFY" "" "$SKILL"; card "$Y/02-b.md" "$GOAL" "$VERIFY" "" "$SKILL"
-sed -i 's#<depends-on>none</depends-on>#<depends-on>02</depends-on>#' "$Y/01-a.md"
-sed -i 's#<depends-on>none</depends-on>#<depends-on>01</depends-on>#' "$Y/02-b.md"
-printf '# Index\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | todo |\n| 02 | 02-b.md | todo |\n' > "$Y/00-INDEX.md"
-fixture "cyclic set" card-set 2 --dir "$Y" && blocks "index routes to card-set-lint" "$hand_out" -- Edit "$Y/00-INDEX.md"
-silent "a card write does not run card-set (its cycle is not reported)" Write "$Y/01-a.md"
-sed -i 's#<depends-on>02</depends-on>#<depends-on>none</depends-on>#' "$Y/01-a.md"
-fixture "acyclic set" card-set 0 --dir "$Y" && silent "a clean index is silent" Write "$Y/00-INDEX.md"
+# A numbered file is a card only by card-lint-observe's test: a <card> or **Verify:** line, or named by its set's index.
+printf '# Probe results\n\n| probe | result |\n|---|---|\n| ping | ok |\n' > "$C/13-probe-results.md"
+silent "a numbered notes file (no <card>, no Verify, no index) is not a card" Write "$C/13-probe-results.md"
+printf '# Overview\n\njust notes\n' > "$C/00-OVERVIEW.md"
+silent "a 00- file other than 00-INDEX.md is never a card" Write "$C/00-OVERVIEW.md"
+printf '# 11 legacy\n\n- **Verify:** `pytest`\n' > "$C/11-legacy.md"
+fixture "legacy Verify card" verify-teeth 2 --card "$C/11-legacy.md" \
+  && blocks "a **Verify:** line makes a numbered file a card" "$hand_out" -- Write "$C/11-legacy.md"
+NM="$TM/tasks/named"; mkdir -p "$NM"
+printf '# Index\n\nOverview: 00-OVERVIEW.md. Card 03 is 03-named.md.\n\n| # | Card | Status |\n|---|---|---|\n| 04 | the fourth card | todo |\n' > "$NM/00-INDEX.md"
+printf '# 03\n\nnotes only\n' > "$NM/03-named.md"; printf '# 04\n\nnotes only\n' > "$NM/04-row.md"
+printf '<card id="00">\nnot a card\n' > "$NM/00-OVERVIEW.md"
+silent "a 00- file is never a card, even named by the index with a <card> line" Write "$NM/00-OVERVIEW.md"
+fixture "index-named file" card-shape 2 --card "$NM/03-named.md" \
+  && blocks "a file its index names is a card" "$hand_out" -- Write "$NM/03-named.md"
+fixture "index-row file" card-shape 2 --card "$NM/04-row.md" \
+  && blocks "a file whose number opens an index row is a card" "$hand_out" -- Write "$NM/04-row.md"
 
-# --- spec: specs/*.md, not *-design.md -> spec-ledger, FAIL rules only ------------------------------------------
+# Index: tasks/<set>/00-INDEX.md -> card-set
+Y="$TM/tasks/cyc"
+INV='<invariant id="I1">refund totals never go negative</invariant>'
+card "$Y/01-a.md" "$GOAL" "$VERIFY" "$INV" "$SKILL" 02; card "$Y/02-b.md" "$GOAL" "$VERIFY" "" "$SKILL" 01
+printf '# Index\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | todo |\n| 02 | 02-b.md | todo |\n' > "$Y/00-INDEX.md"
+for l in card-shape verify-teeth card-paths skills-stamp; do fixture "cyclic set card / $l" "$l" 0 --card "$Y/01-a.md"; done
+# The index names no spec while a card cites an invariant, so card-set prints a NOTE beside its FAIL lines.
+cs_raw=$(cd "$R" && bash "$PLUG/scripts/card-set-lint.sh" --dir "$Y" 2>&1)
+printf '%s\n' "$cs_raw" | grep -q '^card-set-lint: NOTE ' || bad "fixture cyclic set: no NOTE beside the FAIL ($cs_raw)"
+fixture "cyclic set" card-set 2 --dir "$Y" && cyc_lines=$hand_out \
+  && blocks "index routes to card-set-lint, every FAIL line" "$cyc_lines" -- Edit "$Y/00-INDEX.md"
+[ "$(printf '%s\n' "$cyc_lines" | grep -c '^card-set: depends-cycle: ')" = 2 ] || bad "fixture cyclic set: want two depends-cycle lines ($cyc_lines)"
+out=$(run Edit "$Y/00-INDEX.md"); reason=$(printf '%s' "$out" | jq -r '.reason' 2>/dev/null)
+if [ -n "$reason" ] && ! printf '%s\n' "$reason" | grep -q 'NOTE'; then ok "a NOTE beside a FAIL stays out of the feedback"; else bad "NOTE leaked or no block ($out)"; fi
+printf '%s' "$reason" | grep -qF "card-set's fixes land in the cards it names; it runs again on the next write of 00-INDEX.md, or by hand ($PLUG/scripts/card-set-lint.sh --dir $Y)." \
+  && ok "a card-set FAIL says the fix goes in the cards and how it re-runs" || bad "card-set hint (got: $reason)"
+printf '%s' "$reason" | grep -qF 'not written yet' && bad "a cycle draws the index-before-cards hint ($reason)" || ok "a cycle draws no index-before-cards hint"
+silent "a card write does not run card-set (its cycle is not reported)" Write "$Y/01-a.md"
+
+# While task-runner's registered run names this index, its writes draw nothing; cards and other indexes still do.
+TR="$R/.cc-artifacts/task-runner"; mkdir -p "$TR"
+printf '{"slug":"cyc","index_path":".cc-artifacts/taskmaster/tasks/cyc/00-INDEX.md"}\n' > "$TR/active-run.json"
+silent "a run's own index is left alone while the run is registered" Edit "$Y/00-INDEX.md"
+cp "$C/02-shape.md" "$Y/03-shape.md"
+hand card-shape --card "$Y/03-shape.md" && blocks "a card of the run's set is still linted" "$hand_out" -- Write "$Y/03-shape.md"
+rm "$Y/03-shape.md"
+printf '{"slug":"cyc","index_path":"%s"}\n' "$Y/00-INDEX.md" > "$TR/active-run.json"
+silent "an absolute index_path is matched too" Edit "$Y/00-INDEX.md"
+printf '{"slug":"other","index_path":".cc-artifacts/taskmaster/tasks/other/00-INDEX.md"}\n' > "$TR/active-run.json"
+blocks "another run's index does not silence this one" "$cyc_lines" -- Edit "$Y/00-INDEX.md"
+rm "$TR/active-run.json"
+
+card "$Y/01-a.md" "$GOAL" "$VERIFY" "$INV" "$SKILL" none
+fixture "acyclic set" card-set 0 --dir "$Y" && silent "a clean index is silent (its NOTE too)" Write "$Y/00-INDEX.md"
+
+# An index written before its cards: a 'which has no card' line about a card the index lists carries a hint.
+PT="$TM/tasks/part"; mkdir -p "$PT"
+card "$PT/01-a.md" "$GOAL" "$VERIFY" "" "$SKILL" 02
+printf '# Index\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | todo |\n| 02 | 02-b.md | todo |\n' > "$PT/00-INDEX.md"
+fixture "index before its cards" card-set 2 --dir "$PT" \
+  && blocks "an index written before its cards blocks with depends-missing" "$hand_out" -- Write "$PT/00-INDEX.md"
+out=$(run Write "$PT/00-INDEX.md")
+printf '%s' "$out" | jq -r '.reason' | grep -qF "The index lists cards not written yet (2): a 'which has no card' line about them clears once they exist" \
+  && ok "a card the index lists but nobody wrote yet draws the hint" || bad "index-before-cards hint (got: $out)"
+card "$PT/01-a.md" "$GOAL" "$VERIFY" "" "$SKILL" 03
+fixture "a dependency the index does not list" card-set 2 --dir "$PT" && out=$(run Write "$PT/00-INDEX.md")
+printf '%s' "$out" | jq -e '.decision == "block"' >/dev/null 2>&1 && ! printf '%s' "$out" | grep -qF 'not written yet' \
+  && ok "a dependency on a card the index does not list draws no hint" || bad "unlisted dependency (got: $out)"
+
+# Spec: specs/*.md holding the ledger heading, or not named *-design.md -> spec-ledger, FAIL rules only
 spec() { # spec <file> <ledger status> <detail line> <invariants section>
   cat > "$1" <<EOF
 # Spec: refunds
@@ -207,10 +270,18 @@ fixture "WARN + FAIL spec" spec-ledger 2 --spec "$S/2026-12-07-mixed.md" \
   && blocks "spec FAIL carried" "$hand_out" -- Write "$S/2026-12-07-mixed.md"
 out=$(run Write "$S/2026-12-07-mixed.md")
 if printf '%s' "$out" | jq -r '.reason' | grep -q 'WARN'; then bad "WARN line leaked into spec feedback ($out)"; else ok "spec feedback drops the WARN lines"; fi
+printf '%s' "$out" | jq -e '.decision == "block"' >/dev/null 2>&1 && ! printf '%s' "$out" | grep -qF 'never by rewriting its status' \
+  && ok "the UNKNOWN hint rides only on open-unknown" || bad "UNKNOWN hint on another spec FAIL ($out)"
+spec "$S/2026-12-07-api-design.md" UNKNOWN 'Detail: exact' ''
+fixture "spec slugged api-design" spec-ledger 2 --spec "$S/2026-12-07-api-design.md" \
+  && blocks "a spec whose slug ends in -design is linted by its ledger heading" "$hand_out" -- Write "$S/2026-12-07-api-design.md"
+printf '# Spec: refunds\n\n## Success criteria\n\n- refund(1.005) returns 1.01\n' > "$S/2026-12-07-noledger.md"
+fixture "spec without its ledger" spec-ledger 2 --spec "$S/2026-12-07-noledger.md" \
+  && blocks "a spec that lost its ledger heading is still linted (no-ledger)" "$hand_out" -- Write "$S/2026-12-07-noledger.md"
 
-# --- other paths and tools stay silent -----------------------------------------------------------------------------
-cp "$S/2026-12-07-open.md" "$S/2026-12-07-x-design.md"
-silent "a brainstorm design doc is not a spec" Write "$S/2026-12-07-x-design.md"
+# Other paths and tools stay silent
+printf '# Design: refunds\n\n## Problem\n\nRefunds round down.\n\n## Success criteria\n\n- refund(1.005) returns 1.01\n' > "$S/2026-12-07-x-design.md"
+silent "a brainstorm design doc (no ledger heading) is not a spec" Write "$S/2026-12-07-x-design.md"
 cp "$S/2026-12-07-open.md" "$TM/ledger-refunds.md"
 silent "grill's working ledger is not a spec" Write "$TM/ledger-refunds.md"
 mkdir -p "$S/old"; cp "$S/2026-12-07-open.md" "$S/old/x.md"
@@ -231,7 +302,41 @@ silent "a path that does not exist is silent" Write "$C/09-gone.md"
 out=$(printf 'not json' | bash "$H"); rc=$?
 if [ -z "$out" ] && [ "$rc" = 0 ]; then ok "malformed payload fails open"; else bad "malformed payload (rc=$rc out=$out)"; fi
 
-# --- fail open: no jq, a missing lint ----------------------------------------------------------------------------
+# The lints run from the project root: a monorepo session at the git root, the project in app/, src/x.py only there.
+M="$T/mono"; mkdir -p "$M/app/src" "$M/app/.cc-artifacts/taskmaster/tasks/m"; git -C "$M" init -q; M=$(cd "$M" && pwd)
+printf 'x = 1\n' > "$M/app/src/x.py"
+MC="$M/app/.cc-artifacts/taskmaster/tasks/m/01-mono.md"
+card "$MC" "$GOAL" "$VERIFY" '<file path="src/x.py" mode="edit" line="1"/>' "$SKILL"
+from_app=$(cd "$M/app" && bash "$PLUG/scripts/card-paths-lint.sh" --card "$MC" >/dev/null 2>&1; echo $?)
+from_top=$(cd "$M" && bash "$PLUG/scripts/card-paths-lint.sh" --card "$MC" >/dev/null 2>&1; echo $?)
+if [ "$from_app" = 0 ] && [ "$from_top" = 2 ]; then
+  out=$(cd / && payload Write "$MC" | jq -c --arg c "$M" '.cwd = $c' | bash "$H")
+  [ -z "$out" ] && ok "a monorepo card is linted from its project root, not the session's" || bad "monorepo (got: $out)"
+else bad "fixture monorepo: card-paths exits $from_app from app/ and $from_top from the git root, want 0 and 2"; fi
+
+# /./ and // fold in plain bash: a realpath that fails (no -m on macOS) is simulated by a stub first on PATH.
+NR="$T/norealpath"; mkdir -p "$NR"; printf '#!/bin/sh\nexit 1\n' > "$NR/realpath"; chmod +x "$NR/realpath"
+out=$(payload Write "$TM/tasks/./set//02-shape.md" | PATH="$NR:$PATH" bash "$H")
+printf '%s' "$out" | jq -r '.reason' 2>/dev/null | grep -qxF -- "$shape_line" \
+  && ok "a /./ and // path routes without realpath" || bad "no realpath (got: $out)"
+
+# A FAIL line quoting a Latin-1 byte reaches the feedback in a UTF-8 locale (GNU grep would call the input binary and drop it).
+printf '# Spec: refunds\n\nDetail: exact\n\n## Success criteria\n\n- x\n\n## Ambiguity ledger (final)\n\n| # | Item | Status | Source |\n|---|---|---|---|\n| 1 | Caf\351 rounding | UNKNOWN | user |\n' > "$S/2026-12-07-latin1.md"
+fixture "Latin-1 ledger row" spec-ledger 2 --spec "$S/2026-12-07-latin1.md"
+out=$(payload Write "$S/2026-12-07-latin1.md" | LC_ALL=C.UTF-8 bash "$H")
+printf '%s' "$out" | jq -r '.reason' 2>/dev/null | grep -q '^spec-ledger: open-unknown: .*Caf' \
+  && ok "a Latin-1 FAIL line is not dropped" || bad "Latin-1 line (got: $out)"
+
+# Off switch: CC_TASKMASTER_LINT, else the /config option the host exports as CLAUDE_PLUGIN_OPTION_CC_TASKMASTER_LINT.
+out=$(payload Write "$C/02-shape.md" | CC_TASKMASTER_LINT=off bash "$H")
+[ -z "$out" ] && ok "CC_TASKMASTER_LINT=off silences a failing card" || bad "env off (got: $out)"
+out=$(payload Write "$C/02-shape.md" | CLAUDE_PLUGIN_OPTION_CC_TASKMASTER_LINT=false bash "$H")
+[ -z "$out" ] && ok "the /config option off silences it" || bad "option off (got: $out)"
+out=$(payload Write "$C/02-shape.md" | CC_TASKMASTER_LINT=on CLAUDE_PLUGIN_OPTION_CC_TASKMASTER_LINT=false bash "$H")
+printf '%s' "$out" | jq -r '.reason' 2>/dev/null | grep -qF 'CC_TASKMASTER_LINT=off turns these lints off' \
+  && ok "the variable beats the option, and the feedback names the switch" || bad "env on over option off (got: $out)"
+
+# Fail open: no jq, a missing lint
 NJ="$T/nojq-bin"; mkdir -p "$NJ"
 for t in cat grep sed awk git dirname basename realpath head cut tr sort mkdir date cksum paste wc printf env; do
   p=$(command -v "$t" 2>/dev/null) && case "$p" in /*) ln -sf "$p" "$NJ/$t" ;; esac
@@ -248,7 +353,7 @@ out=$(payload Write "$C/06-all.md" | CLAUDE_PLUGIN_ROOT="$FP" bash "$FP/hooks/li
 if printf '%s' "$out" | jq -r '.reason' | grep -qxF -- "$vt_line" && ! printf '%s' "$out" | jq -r '.reason' | grep -q '^card-shape: '; then
   ok "a missing lint drops only its own lines"; else bad "missing lint, others run (got: $out)"; fi
 
-# --- bounded feedback ---------------------------------------------------------------------------------------------
+# Bounded feedback
 { printf '<card id="10">\n'; for i in $(seq 1 40); do printf '<interface kind="payload">x%s</interface>\n' "$i"; done; } > "$C/10-many.md"
 out=$(run Write "$C/10-many.md")
 n=$(printf '%s' "$out" | jq -r '.reason' | grep -c '^card-shape: ')

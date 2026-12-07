@@ -6,11 +6,14 @@ earns its place at authoring time only, via the **gate** rows (why:
 `rationale/2026-09-26-taskmaster-prose-derivations.md`).
 
 **Gate** below means gate on write: `hooks/lint-on-write.sh` runs the row's lint on every
-Write, Edit or MultiEdit of a card (`tasks/<set>/[0-9]*.md`), of `00-INDEX.md` (`card-set-lint.sh`
-only) or of a spec (`specs/*.md`) under `.cc-artifacts/taskmaster/`, and a FAIL comes back to the
-model as block feedback carrying the lint's own line. The write stands. A file written through
-Bash is linted only when someone runs the lint by hand (gate when run), and a model can ignore
-the feedback: both are the residual.
+Write, Edit or MultiEdit of a card (`tasks/<set>/[0-9]*.md` holding a `<card>` or `**Verify:**` line,
+or named by `00-INDEX.md`), of `00-INDEX.md` (`card-set-lint.sh` only, and not while task-runner's
+registered run names that index) or of a spec (`specs/*.md` with its `## Ambiguity ledger`) under
+`.cc-artifacts/taskmaster/`, and a FAIL comes back to the model as block feedback carrying the
+lint's own line. The write stands. The residual: a file written through Bash is linted only when
+someone runs the lint by hand (gate when run); a model can ignore the feedback; a card edited after
+its index is checked against the set only when the index is next written; with no `jq`, or with
+`CC_TASKMASTER_LINT=off`, nothing runs.
 
 ## What has teeth
 

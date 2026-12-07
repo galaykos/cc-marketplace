@@ -41,6 +41,12 @@
       "description": "Reminder hooks that add guidance to the session: on or off. The environment variable CC_REMIND overrides this. Set in the shell, the variable mutes every plugin at once, while this option mutes only this plugin.",
       "default": true
     },
+    "cc_taskmaster_lint": {
+      "type": "boolean",
+      "title": "Lints on write (CC_TASKMASTER_LINT)",
+      "description": "Lint each card, index and spec written with Write or Edit, returning a FAIL as feedback: on or off. The environment variable CC_TASKMASTER_LINT overrides this.",
+      "default": true
+    },
     "taskmaster_boost": {
       "type": "boolean",
       "title": "ultra-task and ultra-goal boost (TASKMASTER_BOOST)",

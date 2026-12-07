@@ -302,25 +302,30 @@ Standing: recorded. Nothing runs these in CI; five runs per arm cannot separate 
   `find-browser.sh` is the browser lookup both preview scripts source)
 - **Vendored**: `vendor/axe-core/` — axe-core 4.14.0, which the render checks run (see below)
 
-Every hook fails open, and every one but the brainstorm write guard and the lints on write has an
-off switch: that guard ends when brainstorm clears its phase (design approved, or the run stopped)
-and lapses by itself after 120 minutes, and the lints on write never stop a write.
+Every hook fails open, and every one but the brainstorm write guard has an off switch: that
+guard ends when brainstorm clears its phase (design approved, or the run stopped) and lapses by
+itself after 120 minutes.
 `CC_REMIND=off` silences the clarify directive, the clarify gate and the card observer; `CC_CARDLINT=off` just the
-observer; `CC_PREVIEW_GUARD=off` the artifact guard; `CC_BOOST=off` (or
+observer; `CC_TASKMASTER_LINT=off` the lints on write; `CC_PREVIEW_GUARD=off` the artifact guard; `CC_BOOST=off` (or
 `TASKMASTER_BOOST=off`) the boost detector.
 The clarify gate is additionally off
 unless `CC_CLARIFY_GATE=block`. `PREVIEW_PORT` moves the preview server off 8123.
 
 **Lints on write.** `hooks/lint-on-write.sh` runs the four card lints (card-shape,
-verify-teeth, card-paths, skills-stamp) on every Write, Edit or MultiEdit of
-`.cc-artifacts/taskmaster/tasks/<set>/[0-9]*.md`, `card-set-lint.sh` on that set's
-`00-INDEX.md`, and `spec-ledger-lint.sh` on `specs/*.md` (not `*-design.md`). A lint's FAIL
+verify-teeth, card-paths, skills-stamp) on every Write, Edit or MultiEdit of a card under
+`.cc-artifacts/taskmaster/tasks/<set>/`: a `[0-9]*.md` file holding a `<card>` or `**Verify:**` line,
+or named by the set's `00-INDEX.md` (a `00-` file never is, so notes beside the cards are left
+alone). It runs `card-set-lint.sh` on that `00-INDEX.md`, except while `/task-runner:run` has
+registered a run on that index (its status edits draw nothing), and `spec-ledger-lint.sh` on a
+spec under `specs/`: a file holding the `## Ambiguity ledger` heading, or any file not named
+`*-design.md` (brainstorm's design doc has no ledger). A lint's FAIL
 comes back to the model as block feedback carrying the lint's own line, so the file is fixed in
 the same turn; the write itself stands, and WARN and NOTE lines stay out. Standing: gate on write
-(`lint-on-write.test.sh`). Not covered: a file written through Bash (a heredoc, a `>` redirect,
-`sed -i`), the older `taskmaster-docs/` and `.claude/taskmaster/` folders, and a model that
-ignores the feedback; a card edited after its index is checked against the set only when the
-index is next written. A Verify line the lint FAILs in error draws that FAIL on every write of its
+(`lint-on-write.test.sh`). Off: `CC_TASKMASTER_LINT=off`, or the `cc_taskmaster_lint` option
+under `/config`. Not covered: a file written through Bash (a heredoc, a `>` redirect,
+`sed -i`), the older `taskmaster-docs/` and `.claude/taskmaster/` folders, a Windows path, and
+a model that ignores the feedback; a card edited after its index is checked against the set only
+when the index is next written. A Verify line the lint FAILs in error draws that FAIL on every write of its
 card; the feedback tells the model to name a FAIL it believes false to you rather than rewrite the line.
 
 ### The mockup page

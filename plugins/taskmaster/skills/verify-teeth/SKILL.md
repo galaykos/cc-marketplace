@@ -112,7 +112,8 @@ observation — the card is not yet a task — halt with evidence rather than lo
 
 Standing: **gate on write** — `hooks/lint-on-write.sh` runs `scripts/verify-teeth-lint.sh`
 on every Write, Edit or MultiEdit of a card under `.cc-artifacts/taskmaster/tasks/` and hands
-its exit-2 line back to the model as block feedback; the write itself stands. The lint is a
+its exit-2 line back to the model as block feedback; the write itself stands
+(`CC_TASKMASTER_LINT=off` turns that off). The lint is a
 denylist, so a pass means "not obviously toothless". A card written through Bash is gated
 only when the lint is run by hand. For that case every lint appends a run record beside the
 card (`scripts/card-lint-record.sh`), and `hooks/card-lint-observe.sh` warns on the run's

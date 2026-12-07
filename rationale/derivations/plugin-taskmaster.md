@@ -178,9 +178,10 @@ carries the reason without relying on stderr routing, and `pc_lanes_coverage` co
 or a bare `exit 2` as refusal-capable, so the hook needs no `lane.tsv` row (repo-gates § Lanes: rows are owed
 by agents, Stop/UserPromptSubmit hooks and Pre/PostToolUse hooks that return a DENY).
 
-Paths, from the review's design sketch: `specs/*.md` but `*-design.md` (brainstorm's design doc is no spec)
+Paths. As shipped in 0.67.0's first round, from the review's design sketch: `specs/*.md` but `*-design.md`
 → `spec-ledger-lint.sh`; `tasks/<set>/00-INDEX.md` → `card-set-lint.sh --dir <set>`; `tasks/<set>/[0-9]*.md`
-→ card-shape, verify-teeth, card-paths and skills-stamp, each `--card`. Exactly one level under `specs/` and two
+→ card-shape, verify-teeth, card-paths and skills-stamp, each `--card`. The second round (below) told a spec and a
+card by content. Exactly one level under `specs/` and two
 under `tasks/`; a `case` `*` crosses a slash, so deeper paths are ruled out first. grill's working ledger
 (`.cc-artifacts/taskmaster/ledger-<slug>.md`) and the goal ledger sit outside `specs/` and `tasks/`, so an open
 UNKNOWN mid-interrogation is never fed back. The project root is the path before `/.cc-artifacts/taskmaster/`,
@@ -191,9 +192,11 @@ FAIL lines only. A lint's exit 2 sends its stderr minus every `<lint>: WARN|warn
 nothing, so spec-ledger's `no-detail` and `no-invariants` WARNs (expected at `commands/task.md` step 5) never
 reach the model, and nor do card-paths' `reuse-symbol`, skills-stamp's `unreachable-skill` / `shadowed-skill`
 or card-set's `invariant-orphan`. Exit 3 (usage: a half-written card with no `<verify>` yet, a set with no
-cards) is silent for that lint. At most 30 lines of at most 400 characters, then a count. Two hints ride on the
-reason: an open UNKNOWN is settled by asking the user, never by rewriting its status (the lint's own header names
-a fabricated ledger as its miss), and verify-teeth's fixes live in its SKILL.md. The reason also tells the model to
+cards) is silent for that lint. At most 30 lines of at most 400 characters, then a count. Hints ride on the
+reason: an `open-unknown` FAIL is settled by asking the user, never by rewriting its status (the lint's own header
+names a fabricated ledger as its miss); verify-teeth's fixes live in its SKILL.md; card-set's fixes land in the
+cards and it re-runs on the next index write or by hand; and a `which has no card` line about a card the index
+lists is pending, not wrong. The reason also tells the model to
 name a FAIL it believes false to the user rather than rewrite the line: when the hook shipped,
 `verify-teeth-lint.sh` still exited 2 on `rspec -e "refund|credit"`, `npm ci | tail -1 && pytest -k refund` and
 `tsc --noEmit && curl -s localhost:3000/health | grep -q ok` (#335's second review). 0.67.0's first commit fixed
@@ -202,28 +205,53 @@ those three; any other false FAIL takes the same path.
 Subagents are linted too. card-lint-observe skips a payload carrying `agent_id` because its warning is about
 the whole set; this hook's feedback is about the file the writer just wrote, which that writer can fix.
 
-No off switch. Every other taskmaster hook but shape-guard has one, but a new switch adds a row to the root
-README's generated off-switch table (`generate.sh`), outside this package's boundary, and the hook never
-stops a write. Left as a question in the WP9 report.
+Off switch. None in the first round: a new switch adds a row to the root README's generated off-switch table
+(`generate.sh`), outside that package's boundary. The user approved one on 2026-12-07: `CC_TASKMASTER_LINT`,
+read through the shared `cc_option` block, with the `/config` option `cc_taskmaster_lint` (default on). The
+reason names it, which `pc_offswitch_named` asks of a hook that returns `decision: "block"`.
 
 Cost, measured 2026-12-07 on this workstation with `/usr/bin/time`: a card write running all four lints
 0.09 s; an index write on a 60-card set 0.97-0.99 s; any other path 0.00 s. Timeout 10 s. A killed run sends
 nothing (fail open).
 
 Records. Each lint still appends its run record beside the file (`card-lint-record.sh`), so a card written
-through Write or Edit always has one and card-lint-observe now warns only for cards written another way (TM C8:
-shrink or delete it, the user's cut).
+through Write or Edit has one whenever the hook ran (not with no jq, the switch off, a lint file missing or a
+killed run) and card-lint-observe now warns only for cards written another way (TM C8: shrink or delete it, the
+user's cut).
 
 Residuals: Bash writes (heredoc, `>` redirect, `sed -i`, an interpreter) and NotebookEdit; the older
 `taskmaster-docs/` and `.claude/taskmaster/` folders, which the lints still read; a model that ignores block
 feedback; a card edited after its index is checked against the set only when the index is next written; a
-`..` path where `realpath -m -s` is missing (stock macOS) stays unnormalised and routes nowhere.
+Windows path (`C:\…`, backslashes) never matches the route; a `..` segment where `realpath -m -s` is missing
+(stock macOS) stays unfolded and routes nowhere (`/./` and `//` fold in plain bash); a card with neither a
+`<card>` nor a `**Verify:**` line that its index does not name yet; a `*-design.md` spec that lost its
+ledger heading.
 
 Harness: `scripts/__tests__/lint-on-write.test.sh` drives the hook with the host's PostToolUse payload for
 Write, Edit and MultiEdit. Each failing fixture is first run through its lint by hand, and the case asserts the
-hook's reason carries that exact line, so the harness pins routing and pass-through, not lint verdicts.
+hook's reason carries every one of those lines (an expected argument is split per line: `grep -F` reads a
+multi-line pattern as alternatives), so the harness pins routing and pass-through, not lint verdicts.
 Mutation check on 2026-12-07: dropping the depth guard, the WARN filter, the exit-2 test, the tool-name check or
-the index route each turned at least one case red.
+the index route each turned at least one case red. Second round, 66 cases: 19 more mutants (card-set kept to one
+line, the NOTE filter, the card test and each of its three arms, the 00- exclusion, the design-doc name and
+heading tests, the run stand-down three ways, both card-set hints, the UNKNOWN hint's trigger, the off switch,
+the C locale, the bash fold, the `cd` to the project root) each turned a case red.
+
+Second round, 2026-12-07 (the user picked every recommendation of the first round's review; three reviewers'
+findings are in that round's gitignored `.scratch/review.md`, and the coordinator's independent review added
+three lows). Spec or design doc is told by content: brainstorm's design doc (`commands/brainstorm.md` "The
+design doc") holds no `## Ambiguity ledger` section, grill's spec always does, so a grill spec slugged
+`api-design` is linted, and a `*-design.md` file without the heading is not; a spec without the heading under any
+other name is still linted, so it draws `no-ledger`. A numbered file is a card only by card-lint-observe's test
+(a `<card>` or `**Verify:**` line, or named by the set's `00-INDEX.md`, by file name or by its number opening
+a row), and a `00-` file other than the index never is: a probe-results or notes file beside the cards drew
+card-shape `no-shape` and skills-stamp `missing-stamp` before. While task-runner's `active-run.json` (under the
+project, or its git top level) names an index as `index_path`, writes to that index draw nothing: during a
+run the orchestrator edits status cells between waves and the cards are frozen, so feedback there has no taker;
+cards are still linted. Lint output is filtered with `LC_ALL=C grep -a`: in a UTF-8 locale GNU grep calls a line
+holding a Latin-1 byte binary and drops it (case: an UNKNOWN ledger row quoting `Caf\351`; card-set itself
+reads such a card as binary, so its lines are not the vehicle). `/./` and `//` fold in plain bash before
+`realpath`, so they route on a system without GNU realpath.
 
 ## plugins/taskmaster/hooks/shape-guard.sh
 
