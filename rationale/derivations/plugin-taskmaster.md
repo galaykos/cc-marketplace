@@ -560,6 +560,10 @@ task-execution allows it for a card deliberately not built. Which document owns 
 pointing at each other; (a) gave it to task-runner (`task-execution/references/range-verification.md`), and overseer's
 `range-verify.md` points there.
 
+### 2026-12-07 — round 2 on #341 (0.68.0)
+
+The user's pick "all a" (relayed 2026-12-07) for the coordinator's independent review of #341 at 1b31424e. Below the card table the lint named only an exact marker, so `ultra: true (…)`, `  Ultra: true` and `Ultra:true` there passed while no reader read them (candor then owed no red-team panel that 0.17.4's case-insensitive grep owed). It now folds case, indent, bullet and the space after the colon before comparing; a value that differs (`Verify: npm test`, `Ultra: false`) stays silent and is listed in Misses. A `Files:`/`Cards:` line under no milestone heading (`## Milestone: A`, which no reader takes as a milestone) is `milestone-none`. The CR comment said every reader strips the CR; two did not (card-status.sh, candor's `idx_skipped`), so it now names the readers that do. Cases: `index-lint.test.sh` 5 (4 failing at 1b31424e, one silent control).
+
 ## plugins/taskmaster/scripts/__tests__/index-grammar.test.sh
 
 Added 2026-12-07 (taskmaster 0.68.0), the "checked on both sides" half of TM I3. One fixture index — card `100`, a

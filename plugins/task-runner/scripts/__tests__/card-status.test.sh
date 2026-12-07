@@ -82,6 +82,11 @@ printf '# Index\n\n| # | Title | Status |\n|---|---|---|\n| 1 | One | `pending` 
 run --card 01 --to done
 [ "$rc" = 0 ] && grep -qF '| 1 | One | done |' "$I" && ok "a # column and a backticked cell are read as park-check reads them" || bad "# column (rc=$rc out=$out)"
 
+seed pending pending pending pending
+refused "a skip with no detail is refused" 'says why it was dropped' -- --card 03 --to skipped
+run --card 03 --to skipped --detail 'the user dropped it'
+[ "$rc" = 0 ] && [ "$(status_of 03)" = 'skipped — the user dropped it' ] && ok "a skip with its detail is written" || bad "skip with detail (rc=$rc out=$out)"
+
 out=$(bash "$C" --card 01 --to done 2>&1); rc=$?
 [ "$rc" = 2 ] && ok "no index is a usage error, exit 2" || bad "usage (rc=$rc)"
 

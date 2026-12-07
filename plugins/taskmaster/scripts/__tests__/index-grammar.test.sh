@@ -141,7 +141,7 @@ sc=$(jq -cn --arg c "$R" --arg f "$R/other.js" '{hook_event_name:"PostToolUse",s
 is "scope: with card 100 done the run is finished, the skipped card 03 closed" "$sc" ""
 
 # --- candor clause 4 and overseer dispatch check read the same markers ------------------------------------------------------
-printf '{"head":"%s","cards_total":4,"cards_done":2,"cards_parked":2}' "$HEAD" > "$R/.cc-artifacts/task-runner/gate-pass.json"
+printf '{"head":"%s","cards_total":4,"cards_done":2,"cards_parked":1,"cards_skipped":1}' "$HEAD" > "$R/.cc-artifacts/task-runner/gate-pass.json"
 printf '{}' > "$R/.cc-artifacts/task-runner/rv/range-$H12.json"
 printf '{"head":"%s","verdict":"covered"}' "$HEAD" > "$R/.cc-artifacts/task-runner/bg/bg-$HEAD.json"
 TP="$T/t.jsonl"; { jq -cn '{type:"user",message:{content:"run the cards"}}'; jq -cn '{type:"assistant",message:{content:[{type:"text",text:"All cards done."}]}}'; } > "$TP"
@@ -171,12 +171,32 @@ is "overseer: Goal: true is a boost" "$(overseer)" "found=1 boost=1"
 below > "$I"
 is "candor: markers under the card table are not read" "$(candor)" "range=0 boost=0"
 is "overseer: a Goal: line under the card table is not read" "$(overseer)" "found=1 boost=0"
-exact | awk '{ printf "%s\r\n", $0 }' > "$I"
+# CRLF line ends, the card table's header with no closing pipe: every reader reads the exact variant's rows and markers.
+crlf() { exact | sed 's/| Parallel group | Status |$/| Parallel group | Status/' | awk '{ printf "%s\r\n", $0 }'; }
+exact > "$T/lf.md"; lfcov=$(bash "$COV" --index "$T/lf.md" 2>&1; echo "rc=$?")
+crlf > "$I"
 out=$(bash "$LINT" --index "$I" 2>&1); rc=$?
-is "lint: the exact variant with CRLF line ends is clean" "$rc|$out" "0|"
-is "card-status --list: the same four cards with CRLF line ends" "$(bash "$CS" --index "$I" --list | cut -f1 | tr '\n' ' ')" "1 02 03 100 "
+is "lint: the exact variant with CRLF line ends and a pipe-less header is clean" "$rc|$out" "0|"
+is "card-status --list: the same four cards and cells with CRLF line ends and a pipe-less header" \
+  "$(bash "$CS" --index "$I" --list | tr '\t' '=' | tr '\n' ';')" "1=done (abc1234) — landed;02=parked (split: 100);03=skipped;100=pending;"
+cp "$I" "$T/w.md"; bash "$CS" --index "$T/w.md" --card 100 --to in_progress >/dev/null 2>&1
+is "card-status --to: writes card 100 on the CRLF index and keeps the row's CR" "$(grep -c "^| 100 .*| in_progress |$(printf '\r')\$" "$T/w.md")" "1"
+ann=$(jq -cn --arg c "$R" '{hook_event_name:"SessionStart",source:"startup",cwd:$c,session_id:"q"}' | bash "$ANN" 2>/dev/null | jq -r '.hookSpecificOutput.additionalContext // empty')
+is "announce: the CRLF index has 1 of 4 cards open" "$(printf '%s' "$ann" | sed -n 's/.* \([0-9][0-9]*\) of \([0-9][0-9]*\) cards still open.*/\1 \2/p')" "1 4"
+pk=$(bash "$PARK" --index "$I" 2>&1); prc=$?
+is "park-check: the CRLF index lists the skipped card 03" "$prc|$pk" "0|skipped: card 03 — skipped"
+is "coverage-close: the CRLF index reads as the LF one" "$(bash "$COV" --index "$I" 2>&1; echo "rc=$?")" "$lfcov"
+exact | awk '{ printf "%s\r\n", $0 }' > "$T/crlf-piped.md"
+is "coverage-close: a CRLF Coverage separator is no criterion" "$(bash "$COV" --index "$T/crlf-piped.md" 2>&1; echo "rc=$?")" "$lfcov"
+exact | sed -e 's/^| Success criterion | Covered by |$/| Success criterion | Covered by/' -e '/^## Coverage/,$ s/^|---|---|$/|---|---/' > "$T/bare-cov.md"
+is "coverage-close: a Coverage header and separator with no closing pipe read as the piped ones" "$(bash "$COV" --index "$T/bare-cov.md" 2>&1; echo "rc=$?")" "$lfcov"
 is "candor: CRLF line ends read the same markers" "$(candor)" "range=1 boost=1"
+case "$(candor_out)" in *'Name each skipped card'*'how: 03 '*) ok "candor: the CRLF index's skipped card 03 is owed in the report" ;;
+  *) bad "candor: the CRLF index's skipped card 03 is owed in the report" ;; esac
 is "overseer: CRLF line ends read the same markers" "$(overseer)" "found=1 boost=1"
+crlf | sed 's/| 100 | Hundredth | 02 | backend | B | pending |/| 100 | Hundredth | 02 | backend | B | done |/' > "$I"
+sc=$(jq -cn --arg c "$R" --arg f "$R/other.js" '{hook_event_name:"PostToolUse",session_id:"q",cwd:$c,tool_name:"Edit",tool_input:{file_path:$f}}' | bash "$SCOPE" 2>/dev/null)
+is "scope: the CRLF index with every card closed is a finished run" "$sc" ""
 fixture > "$I"
 case "$(candor_out)" in *'Name each skipped card'*'how: 03 '*) ok "candor: the skipped card 03 is owed in the closing report" ;; *) bad "candor: the skipped card 03 is owed in the report" ;; esac
 TP2="$T/t2.jsonl"; { jq -cn '{type:"user",message:{content:"run the cards"}}'; jq -cn '{type:"assistant",message:{content:[{type:"text",text:"Done. Skipped: card 03, the third thing (the user dropped it)."}]}}'; } > "$TP2"
@@ -206,6 +226,10 @@ doc "the handoff adds --tracks under Tracks: true" "$TM/commands/task.md" 'index
 doc "grill says how an overseer brief's acceptance lines enter the ledger" "$TM/skills/grill/SKILL.md" 'An overseer brief'
 doc "the overseer brief carries Milestone: <id>" "$PL/overseer/skills/overseer/references/dispatch-prompts.md" 'Milestone: <id>'
 doc "index-markers names task-runner's run as a writer of Verify: range" "$TM/skills/task-cards/references/index-markers.md" 'also writes it'
+doc "run.md: any Verify: line no longer skips the review-mode question" "$TR/commands/run.md" 'whose index has no `Verify:` line' absent
+doc "run.md: only the exact Verify: range line skips the question" "$TR/commands/run.md" 'whose index header has no exact `Verify: range` line'
+doc "task-execution: a run ends when every task is done, parked or skipped" "$TR/skills/task-execution/SKILL.md" 'When every task is done, parked or skipped'
+doc "task-runner README: a run completes when every task is done, parked or skipped" "$TR/README.md" 'every task is done, parked or skipped'
 
 printf '%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

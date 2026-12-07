@@ -106,7 +106,7 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    ignored by the clause. It also seeds `.cc-artifacts/task-runner/env-notes.md` once, with "never
    read `.env`"; the preamble has every worker read it, so write an environment fact there
    (a host binary's path, a container shim, a capped test command), never into each dispatch.
-   **Review mode — ask once on a run of 8 or more cards whose index has no `Verify:` line.**
+   **Review mode — ask once on a run of 8 or more cards whose index header has no exact `Verify: range` line.**
    Before the first card, `AskUserQuestion`: "Range review (Recommended)" — no per-card reviewer
    and no per-card negative control; the close runs one whole-range review, one red-team round
    with the test-teeth lens and the suite once — or "Per-card review" — every card gets its
@@ -114,8 +114,10 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    without asking. On range, write the exact line `Verify: range` near the top of the index,
    unprefixed, above the card table, and say so beside the run plan; the task-execution skill's
    `references/range-verification.md` is then the procedure (worker verify through
-   `check-receipt.sh run --name card-<id> --`, your re-verify its `check`, close as it lists). Fewer than 8 cards, or a `Verify:`
-   line already there: no question. Why 8 is a choice and what a range run gives up:
+   `check-receipt.sh run --name card-<id> --`, your re-verify its `check`, close as it lists). Fewer than 8 cards, or the exact
+   `Verify: range` line already above the card table: no question. Any other `Verify:` line meaning range (another
+   case, indented, bulleted, below the table) is not read, since candor's clause 4 reads only the exact line above the
+   table: rewrite it into that form, or ask, before the first card. Why 8 is a choice and what a range run gives up:
    `rationale/derivations/plugin-task-runner.md` § `plugins/task-runner/commands/run.md`.
    Standing: agent-graded for the question; the marker's effect is a gate with candor installed.
 2. Execute per the task-execution skill: one task in progress, scope locked, the
@@ -158,7 +160,7 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    (task-execution § Hard cards). Each `skipped:` card is closed but not delivered (exit
    unaffected): the report names it under `Skipped:` with why it was dropped, and its criteria
    stay in `Not delivered:`. Standing: gate where run; candor's clause 4 holds the report to
-   naming each skipped card, its number on a line that says skipped (**gate** with candor installed; such a
+   naming each skipped card, its number on a line that says skipped or in the block under a `Skipped:` label (**gate** with candor installed; such a
    line naming the number for another reason also passes).
    Then finish with BOTH completion gates, never one alone:
    - the full project check suite (catches lint/type/build regressions), run after the run's

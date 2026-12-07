@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # index-lint.sh --index <00-INDEX.md> — author-time lint of one card set's index against task-cards references/index-grammar.md: the first table is the one card table (a Card or # column, a Status column), card ids are unique numbers, a status cell opens with a word of task-runner's card-status.sh, the Ultra:/Goal:/Verify:/Milestone:/Tracks: markers sit above that table exactly as the grammar writes them, each milestone heading has a Files: and a Cards: line naming card rows (every card in one milestone), a ## Coverage section has its two columns. Exit 2 with one `index: <reason>: <detail>` line per finding on stderr, 0 clean, 3 usage.
-# Misses: whether a marker belongs (a Verify: range copied from a brief, a boost the user asked for), the cards themselves (card-set-lint.sh), a Files: line that omits a card's file, a status that is untrue, a Coverage row naming a card with no row (coverage-close.sh names it at close), a table inside a code fence.
+# Misses: whether a marker belongs (a Verify: range copied from a brief, a boost the user asked for), the cards themselves (card-set-lint.sh), a Files: line that omits a card's file, a status that is untrue, a Coverage row naming a card with no row (coverage-close.sh names it at close), a table inside a code fence, a marker-like line below the table whose value differs (`Verify: npm test`, `Ultra: false`).
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/index-lint.sh
 set -uo pipefail
 
@@ -37,6 +37,14 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" '
     if (k == "milestone") return s ~ /^Milestone: [A-Za-z0-9][A-Za-z0-9._-]*[ \t]*$/
     return s ~ /^Tracks: true[ \t]*$/
   }
+  # The exact marker in any letter case, indent, bullet or spacing after the colon: below the table it is still unread.
+  function loose(k, s,   t) {
+    t = tolower(s); sub(/^[ \t]*([-*+][ \t]+)?/, "", t)
+    if (k == "ultra" || k == "goal") return t ~ ("^" k "[ \t]*:[ \t]*true([ \t]|$)")
+    if (k == "verify") return t ~ /^verify[ \t]*:[ \t]*range[ \t]*$/
+    if (k == "milestone") return t ~ /^milestone[ \t]*:[ \t]*[a-z0-9][a-z0-9._-]*[ \t]*$/
+    return t ~ /^tracks[ \t]*:[ \t]*true[ \t]*$/
+  }
   function canon(k) {
     if (k == "ultra") return "Ultra: true (model=auto, effort=xhigh)"
     if (k == "goal") return "Goal: true (...)"
@@ -51,7 +59,7 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" '
     ms = ""
   }
   BEGIN { n = split(STATUSES, w, " "); for (i = 1; i <= n; i++) word[w[i]] = 1; words = STATUSES; gsub(/ /, ", ", words) }
-  # A CRLF index reads as LF, as every reader does ([[:space:]]* takes the CR); assigning $0 re-splits the fields.
+  # A CRLF index reads as LF, as in card-status.sh, coverage-close.sh and the idx_skipped of candor gate.sh (each strips the CR first) and the marker reads ([[:space:]]* takes it); assigning $0 re-splits the fields.
   { sub(/\r$/, "") }
 
   /^\|/ {
@@ -94,7 +102,7 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" '
     k = marker_key($0)
     if (k != "") {
       if (!ntab && !exact(k, $0)) fail(sprintf("marker: line %d \"%s\" is not read as a marker; write it as \"%s\" at the start of the line, or quote it with \"> \" if it is prose", NR, show($0), canon(k)))
-      if (ntab && exact(k, $0)) fail(sprintf("marker-place: line %d \"%s\" sits below the first table (line %d); readers take markers only from the lines above it", NR, show($0), tabline[1]))
+      if (ntab && loose(k, $0)) fail(sprintf("marker-place: line %d \"%s\" sits below the first table (line %d); readers take markers only from the lines above it", NR, show($0), tabline[1]))
     }
   }
   /^#/ {
@@ -124,6 +132,9 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" '
       else if (!(c in cardms)) { cardms[c] = ms; named[++nnamed] = c; namedline[nnamed] = NR }
     }
     next
+  }
+  ms == "" && cardtab && /^(Files|Cards):/ {
+    fail(sprintf("milestone-none: line %d \"%s\" is under no milestone heading, so plan-overlap.sh never reads it; put it under \"### Milestone <id> — <title>\"", NR, show($0)))
   }
   ms != "" && tolower($0) ~ /^[ \t*-]*(files|cards)[ \t*]*:/ {
     fail(sprintf("milestone-line: line %d \"%s\": plan-overlap.sh reads only a line opening \"Files:\" or \"Cards:\" at its first character", NR, show($0)))

@@ -75,6 +75,18 @@ flags "a Milestone: marker holds one token" marker '"Milestone: m1 — refunds"'
 flags "a marker below the first table is not read" marker-place '"Verify: range" sits below the first table (line 14)' '/^## Coverage/i\
 Verify: range\
 '
+flags "a lowercase marker below the first table is named" marker-place '"ultra: true (model=auto, effort=xhigh)" sits below' '/^## Coverage/i\
+ultra: true (model=auto, effort=xhigh)\
+'
+flags "an indented marker below the first table is named" marker-place '"  Ultra: true" sits below' '/^## Coverage/i\
+\  Ultra: true\
+'
+flags "a marker with no space after its colon below the first table is named" marker-place '"Ultra:true" sits below' '/^## Coverage/i\
+Ultra:true\
+'
+silent "a marker-like line with another value below the first table is silent" '/^## Coverage/i\
+Ultra: false\
+'
 
 flags "a card cell that is not a number is no card" card-id 'line 20: "04a"' '/^| 100 |/a\
 | 04a | Extra | none | backend | B | pending |'
@@ -106,6 +118,10 @@ flags "a card on no Cards: line" milestone-orphan 'card 100 (line 19)' 's/^Cards
 flags "two milestones with one id" milestone-dup 'milestone A (line 25) repeats line 21' 's/^### Milestone B/### Milestone A/'
 flags "a heading naming a milestone mid-sentence" milestone-heading 'Plan by milestone (overview)' '/^### Milestone A/i\
 ## Plan by milestone (overview)\
+'
+flags "Files: under a heading that is no milestone heading is named" milestone-none '"Files: src/e.ts" is under no milestone heading' '/^## Coverage/i\
+## Milestone: C\
+Files: src/e.ts\
 '
 flags "a bold Cards: label is not read" milestone-line 'line 29 "**Cards:** 100"' '/^Cards: 03, 100/a\
 **Cards:** 100'

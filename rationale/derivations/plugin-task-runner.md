@@ -1451,6 +1451,10 @@ the verdict is not vacuous.
 
 Card rows come from `card-status.sh --list` (WP8): the first card table only, as the writer edits it. The done test on each cell is unchanged.
 
+### 2026-12-07 — CRLF and pipe-less Coverage rows (round 2 on #341, 0.68.0)
+
+A CRLF `## Coverage` separator (`|---|---|\r`) failed the separator test and printed `uncovered: ---`, which run.md copies into `Not delivered:`; a header with no closing pipe lost its last column (the scan stopped at `NF - 1`), so the table read as absent (exit 3). The CR is stripped first, the header is scanned to its last cell as card-status.sh does, and a separator may lack its closing pipe. Cases: taskmaster's `index-grammar.test.sh` (each failing at 1b31424e).
+
 ## plugins/task-runner/scripts/dispatch-lint.sh
 
 ### Header
@@ -1550,6 +1554,10 @@ task-execution allows it where it said "none silently skipped", with the report 
 `gate-pass.json` gains an optional `cards_skipped` (candor 0.18.0 counts it closed). The range-verification procedure moved
 from overseer's `range-verify.md` into `skills/task-execution/references/range-verification.md`: run.md step 1 and the
 skill's paragraph pointed at each other and at overseer's page, which said it was the procedure.
+
+### 2026-12-07 — CRLF, and a skip says why (round 2 on #341, 0.68.0)
+
+The coordinator's probe at 1b31424e: a CRLF index whose header has no closing pipe passed index-lint and was refused here ("no card table"), because the trim strips space, tab, backtick and `*` and the header cell read `status\r`; every reader through `--list` then counted nothing. The CR is now stripped first, and a write puts it back on the row it rewrites. `--to skipped` needs `--detail` (the user's pick on the review's skip-remedy medium): a skip with no reason left the report nothing to name. Cases: taskmaster's `index-grammar.test.sh` CRLF block, `card-status.test.sh` "a skip with no detail is refused".
 
 ## plugins/task-runner/scripts/plan-overlap.sh
 

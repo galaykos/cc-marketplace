@@ -1206,6 +1206,10 @@ SHA holding "03" passed, and wrongly refused "card 3" for row `03` (the review o
 number therefore counts only as a token, leading zeros dropped, on a line holding "skip"; such a line naming the number for
 another reason still passes.
 
+### 2026-12-07 — round 2 on #341: skipped counts, the `Skipped:` block, CRLF (0.18.0)
+
+The user's pick "all a" (relayed 2026-12-07). `cards_skipped` was taken on trust: a negative count, or one covering a pending card, read complete; it must now be ≥ 0 and, while the index has a card table, equal its skipped rows (`idx_skipped` exits 1 with no table, which leaves the count unchecked). The remedy said "Finish, park or skip every card", inviting a skip as a way out; it reads "Finish or park every card (a card the user dropped is skipped)", and task-runner's card-status.sh now refuses a skip with no detail. The skipped-card check wanted "skip" and the number on one line, but run.md and task-execution describe a `Skipped:` label with the cards listed under it, so a report written as documented was sent back; a line of the block under that label (up to a blank line or the next label) now counts. `idx_skipped` strips a CR first, as card-status.sh does. Cases: `gate.test.sh` 5 (4 failing at 1b31424e, one control), taskmaster's `index-grammar.test.sh` CRLF skipped read.
+
 ## plugins/candor/hooks/mode.sh
 
 ### Header: the shebang

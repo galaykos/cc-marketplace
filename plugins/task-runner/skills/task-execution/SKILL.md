@@ -115,8 +115,8 @@ Procedure: `references/ui-walk.md`. Standing: recorded.
 ## No unbounded outer loop
 
 The infinite outer loop of the Ralph pattern is not adopted: self-looping amplifies drift.
-The outer loop is the task list itself: finite, ordered, visible. A halted task stays halted until its definition is fixed — never silently retried. When every task is done
-or parked, the run ENDS with a report, no self-restart.
+The outer loop is the task list itself: finite, ordered, visible. A halted task stays halted until its definition is fixed — never silently retried.
+When every task is done, parked or skipped, the run ENDS with a report, no self-restart.
 
 ## Sequencing and status
 
@@ -125,6 +125,7 @@ or parked, the run ENDS with a report, no self-restart.
 - Status lives in one place (the index `00-INDEX.md`; set it with `scripts/card-status.sh`, run command step 3): pending → in_progress (exactly one) → done | parked (reason: detail) | skipped. Task definitions stay immutable during the run.
   `skipped` is a card deliberately not built (the user dropped it, or a decision made it moot), never a hard card (that parks on
   evidence): closed, so progress and the close count it finished, but not delivered, so its criteria stay in `Not delivered:`.
+  Write it with `--to skipped --detail "<why it was dropped>"`; card-status.sh refuses a skip with no detail.
   The cell starts with that word (`done (<sha>) — note`); readers parse only the first word.
 - A parked task never blocks unrelated tasks; dependency-blocked tasks are marked `blocked` (`card-status.sh --to blocked --detail "by <id>"`), not attempted anyway.
 - DEVIATION LEDGER: execution departing from the task/plan — different approach, extra

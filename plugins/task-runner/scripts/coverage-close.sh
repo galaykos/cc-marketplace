@@ -29,12 +29,13 @@ ROWS="$rows" awk -F'|' '
       cards[id] = 1; status[id] = st; done[id] = (st ~ /^(done|complete|completed|merged|✅)/); havecards = 1
     }
   }
+  { sub(/\r$/, "") }
   /^## / { insec = ($0 ~ /^## Coverage[[:space:]]*$/); mode = ""; next }
   /^\|/ {
     # A header row: find the columns by name, wherever the table sits.
     if (mode == "" ) {
       cc = sc = cr = cb = 0
-      for (i = 2; i < NF; i++) {
+      for (i = 2; i <= NF; i++) {
         h = tolower(trim($i))
         if (h == "card" || h == "#") cc = i
         if (h == "status") sc = i
@@ -45,7 +46,7 @@ ROWS="$rows" awk -F'|' '
       if (!insec && cc && sc) mode = "card"
       next
     }
-    if ($0 ~ /^\|[ \t:|-]+\|[ \t]*$/) next
+    if ($0 ~ /^\|[ \t:|-]+$/) next
     if (mode == "card") next
     if (mode == "cov") {
       crit = trim($cr); by = trim($cb); if (crit == "") next

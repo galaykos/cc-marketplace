@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# card-status.sh --index <00-INDEX.md> --card NN --to <status> [--reason R] [--detail D] [--children "NN NN"] — writes one card's Status cell; --index <00-INDEX.md> --list prints `<id>` TAB `<status cell>` per row of the same table and writes nothing (the one card-table parser task-runner's hooks, coverage-close and park-check read through; exit 1 with no card table); refuses (exit 1) an unknown status or card, a park with no reason or no detail, a split naming no child, itself or a missing row, a split parent reopened before its children are done, a detail with | or a newline. Exit 0 written, 2 usage or I/O.
+# card-status.sh --index <00-INDEX.md> --card NN --to <status> [--reason R] [--detail D] [--children "NN NN"] — writes one card's Status cell; --index <00-INDEX.md> --list prints `<id>` TAB `<status cell>` per row of the same table and writes nothing (the one card-table parser task-runner's hooks, coverage-close and park-check read through; exit 1 with no card table); refuses (exit 1) an unknown status or card, a park with no reason or no detail, a skip with no detail, a split naming no child, itself or a missing row, a split parent reopened before its children are done, a detail with | or a newline. Exit 0 written, 2 usage or I/O.
 # Misses: who calls it (a subagent can run it; only the orchestrator should), a reason that is untrue, a second in_progress card (noted on stderr, still written, since a delegated parallel group has several).
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/card-status.sh
 set -uo pipefail
@@ -39,6 +39,7 @@ trim() { local s=$1; s=${s#"${s%%[![:space:]]*}"}; printf '%s' "${s%"${s##*[![:s
 US=$'\037'
 table=$(awk -F'|' -v US="$US" '
   function trim(s) { gsub(/^[ \t`*]+|[ \t`*]+$/, "", s); return s }
+  { sub(/\r$/, "") }
   done_ { next }
   !/^\|/ { if (sc) done_ = 1; next }
   !sc {
@@ -93,6 +94,7 @@ fi
 
 detail=$(trim "$detail")
 case "$detail" in *'|'*|*$'\n'*|*$'\r'*) refuse "detail must be one line with no | in it" ;; esac
+[ "$to" != skipped ] || [ -n "$detail" ] || refuse "a skipped card says why it was dropped in --detail (the user dropped it, or the decision that made it moot)"
 
 if [ "$to" != parked ]; then
   cell=$to; [ -z "$detail" ] || cell="$to — $detail"
@@ -127,7 +129,7 @@ trap 'rm -f "$tmp"' EXIT
 # Every other byte stays as it was, a missing final newline included.
 noeol=0; [ -z "$(tail -c1 "$idx")" ] || noeol=1
 CELL=" $cell " awk -F'|' -v OFS='|' -v L="$line" -v S="$scol" -v NOEOL="$noeol" '
-  NR == L { $S = ENVIRON["CELL"] }
+  NR == L { cr = sub(/\r$/, ""); $S = ENVIRON["CELL"]; if (cr) $0 = $0 "\r" }
   NR > 1 { print prev }
   { prev = $0 }
   END { if (NR) printf "%s%s", prev, (NOEOL ? "" : "\n") }

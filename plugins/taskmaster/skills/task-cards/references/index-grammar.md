@@ -72,7 +72,7 @@ The heading is exactly `## Coverage`. Its table has a `Success criterion` column
 
 | Rule | Standing |
 |---|---|
-| Every rule above, on a written index | **gate on write**: `scripts/index-lint.sh` on each Write or Edit of `00-INDEX.md` (`hooks/lint-on-write.sh`), and in task-cards' lint step |
+| Every rule above, on a written index | **gate on write**: `scripts/index-lint.sh` on each Write or Edit of `00-INDEX.md` (`hooks/lint-on-write.sh`), and in task-cards' lint step. Its header lists what it misses: a marker-like line below the table whose value differs (`Verify: npm test`), a table inside a code fence |
 | The readers read one index alike | **gate** in CI: `scripts/__tests__/index-grammar.test.sh` feeds one fixture to the lint and to every reader script |
 | The lint's status words equal `card-status.sh`'s | **gate**: the same harness |
 | A marker belongs there (copied, never decided at card time) | **agent-graded** |

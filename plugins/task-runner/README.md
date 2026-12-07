@@ -93,7 +93,7 @@ read-only reviewer cannot). Reviewers have no shell, so each is handed a diff fi
 lines it changes. Critical/high findings re-enter the bounded fix loop. At run close one
 `/code-review:review` covers the whole range since the run started, because per-card passes
 cannot see what changed across cards.
-The run only completes when every task is done or parked AND the project's
+The run only completes when every task is done, parked or skipped AND the project's
 full check suite passes. Neither drift check runs inside the run: `/git-workflow:finish`
 runs code-architecture's drift-review, and api-design's `/api-design:drift` is run by hand.
 A green run then asks one question with git-workflow's destinations (open a PR, merge
@@ -403,7 +403,7 @@ within budget and the team then finished most of them.
   cell when it is set (`/task-runner:run` step 3), with `--reason`, `--detail` and, for a split,
   `--children "14 15"`. It rewrites that cell and no other byte, and refuses (exit 1, nothing
   written): a park with no reason or a reason outside the five (the refusal says a forecast is
-  not a reason), a reason other than `split` with no detail, a split naming no child, itself or a
+  not a reason), a reason other than `split` with no detail, a skip with no detail, a split naming no child, itself or a
   card with no row, a split parent set to anything but parked while a child it names is not
   done, an unknown card or status, and a detail holding a `|` or a line break. A second
   `in_progress` card is noted on stderr and still written, since a delegated parallel group has
