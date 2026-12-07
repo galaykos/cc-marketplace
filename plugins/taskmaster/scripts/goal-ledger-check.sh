@@ -65,9 +65,9 @@ if [ "$init" = 1 ]; then
   exit 0
 fi
 
-# A ledger appended at the cwd-relative path (a project below the repo root) counts when the project-root one holds no entry.
+# A ledger appended at the cwd-relative path (a project below the repo root) counts when the project-root one holds no entry and the cwd one is newer: a stale one from an earlier run must not pass a fresh --init.
 here_ledger=".cc-artifacts/taskmaster/goal-ledger-$slug.md"
-if [ -z "${GOAL_LEDGER_DIR:-}" ] && [ -f "$here_ledger" ] && grep -Eq '^(## |- )' "$here_ledger" \
+if [ -z "${GOAL_LEDGER_DIR:-}" ] && [ -f "$here_ledger" ] && grep -Eq '^(## |- )' "$here_ledger" && { [ ! -f "$ledger" ] || [ "$here_ledger" -nt "$ledger" ]; } \
      && ! { [ -f "$ledger" ] && grep -Eq '^(## |- )' "$ledger"; }; then
   printf '%s: note: no entry in %s, reading %s\n' "$PROG" "$ledger" "$here_ledger" >&2
   ledger="$here_ledger"

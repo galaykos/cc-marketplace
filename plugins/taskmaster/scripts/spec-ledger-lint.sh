@@ -92,10 +92,10 @@ mask='function mask(s,   o, i, c, bt, n) { o = ""; bt = 0; n = length(s)
 # The Status column is read from the header (`<index> <cell count>`); a ledger with no Status header falls back to the whole row.
 read -r statcol ncols <<< "$(printf '%s' "$header" | awk "$mask"'{ line = $0; sub(/^[[:space:]]*\|/, "", line); sub(/\|[[:space:]]*$/, "", line); n = split(mask(line), f, "|")
   for (i = 1; i <= n; i++) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", f[i]); if (tolower(f[i]) ~ /^status/) { print i, n; exit } } }')"
-# `<status cell><TAB><row>` per data row; a row whose cell count differs from the header's is read whole.
+# `<status cell><TAB><row>` per data row; a row with more cells than the header (a stray pipe) is read whole.
 rows=$(printf '%s\n' "$tbl" | awk -F'\t' -v col="${statcol:-0}" -v ncols="${ncols:-0}" "$mask"'$1 == "R" {
   row = $2; line = row; sub(/^[[:space:]]*\|/, "", line); sub(/\|[[:space:]]*$/, "", line); n = split(mask(line), f, "|")
-  st = (col > 0 && n == ncols) ? f[col] : row
+  st = (col > 0 && n >= col && n <= ncols) ? f[col] : row
   gsub(/\001/, "|", st)
   print st "\t" row }')
 

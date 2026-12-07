@@ -342,6 +342,38 @@ mk escaped-unknown.md '# Spec
 | 1 | Is a \| b allowed | tbd | UNKNOWN | grill round 2 |
 ## Success criteria
 - it works'
+mk mask-needed.md '# Spec
+## Ambiguity ledger (final)
+| # | Question | Resolution | Status | Source |
+|---|----------|------------|--------|--------|
+| 1 | Is a \| b CLEAR | tbd | TBD | grill round 2 |
+## Success criteria
+- it works'
+run_case "R5: an escaped pipe hides no CLEAR in the question from the Status cell" 2 "no-status" --spec "$tmp/mask-needed.md"
+mk mask-code.md '# Spec
+## Ambiguity ledger (final)
+| # | Question | Resolution | Status | Source |
+|---|----------|------------|--------|--------|
+| 1 | What does `a || b` give CLEAR | tbd | TBD | grill round 2 |
+## Success criteria
+- it works'
+run_case "R5: a || in inline code hides no CLEAR in the question from the Status cell" 2 "no-status" --spec "$tmp/mask-code.md"
+mk short-row.md '# Spec
+## Ambiguity ledger (final)
+| # | Question | Resolution | Status | Source |
+|---|----------|------------|--------|--------|
+| 1 | Is CLEAR wording needed | tbd | TBD |
+## Success criteria
+- it works'
+run_case "R5: a row missing its Source cell still reads its Status cell" 2 "no-status" --spec "$tmp/short-row.md"
+mk short-row-ok.md '# Spec
+## Ambiguity ledger (final)
+| # | Question | Resolution | Status | Source |
+|---|----------|------------|--------|--------|
+| 1 | What if it stays UNKNOWN | ask the user | CLEAR |
+## Success criteria
+- it works'
+run_case "R5 twin: a short row with CLEAR in its Status cell passes" 0 "" --spec "$tmp/short-row-ok.md"
 run_case "R5 twin: an escaped pipe row with UNKNOWN is still open-unknown" 2 "open-unknown" --spec "$tmp/escaped-unknown.md"
 mk extra-cells.md '# Spec
 ## Ambiguity ledger (final)

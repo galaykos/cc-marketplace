@@ -88,8 +88,11 @@ mkdir -p "$proj/packages/app"; cd "$proj/packages/app"
 set +e; out=$("$check" --init --slug mono 2>&1); rc=$?; set -e
 if [ "$rc" = 0 ] && printf '%s' "$out" | grep -qF "ledger: $proj/.cc-artifacts/taskmaster/goal-ledger-mono.md"; then printf 'PASS: R6: --init prints the resolved ledger path\n'; pass=$((pass+1))
 else printf 'FAIL: R6: --init prints the resolved ledger path (rc=%s out=<%s>)\n' "$rc" "$out"; fail=$((fail+1)); fi
+touch -t 202001010000 "$proj/.cc-artifacts/taskmaster/goal-ledger-mono.md"
 mkdir -p .cc-artifacts/taskmaster; printf -- '- decision: x\n' >> .cc-artifacts/taskmaster/goal-ledger-mono.md
 run_case "R6: an entry appended at the cwd-relative path counts" 0 "" --slug mono
+touch -t 201901010000 .cc-artifacts/taskmaster/goal-ledger-mono.md
+run_case "R6 twin: a cwd-relative ledger older than the project-root one is stale" 2 "no-entries" --slug mono
 rm -r "$proj/packages/app/.cc-artifacts"
 run_case "R6 twin: header-only project-root ledger, nothing at the cwd path -> no-entries" 2 "no-entries" --slug mono
 cd "$here"
