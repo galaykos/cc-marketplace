@@ -545,6 +545,9 @@ Decisions, each the smallest rule all readers could share:
 - **`Milestone: <id>` and `Tracks: true` are new markers**, copied from the overseer brief like `Verify: range`
   (M9, M11). `Milestone:` replaced a word search; `Tracks:` let a hands-off program get `--tracks`, which needed a
   stop at "Stop here" that Goal mode never makes.
+- **Line ends and separators as the readers take them.** The lint strips a trailing CR and skips any row of only
+  dashes, colons and pipes, closing pipe or not: the first cut FAILed both as unread lines while every reader read
+  them (the review of PR #341, confirmed by a refuter).
 - **Milestones need `Files:` and `Cards:`**, both at their first character as plan-overlap reads them, every card on
   one `Cards:` line. An orphan is reported only when every milestone has its `Cards:` line, so one missing line
   draws one FAIL, not one per card.

@@ -841,6 +841,10 @@ if command -v git >/dev/null 2>&1; then
   T="$WS/qskip.jsonl"; { user "run the cards"; asst "Done. Skipped: card 03, the export (the user dropped it)."; } > "$T"
   qrun "$T"
   qis "skipped: a report naming card 03 passes" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  T="$WS/qskipdate.jsonl"; { user "run the cards"; asst "All cards done; released 2026-12-03."; } > "$T"; qrun "$T"
+  qis "skipped: a date holding 03 does not name card 03" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how: 03 '; echo $?)"
+  T="$WS/qskip3.jsonl"; { user "run the cards"; asst "Done. Skipped: card 3, the export (the user dropped it)."; } > "$T"; qrun "$T"
+  qis "skipped: card 3 names the index's card 03" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
   rm -f "$RQ/00-INDEX.md" "$QSENT"
 else
   printf 'SKIP  0.8.0 range / ui / closed-run cases (git not available)\n'

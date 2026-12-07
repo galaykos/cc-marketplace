@@ -171,6 +171,12 @@ is "overseer: Goal: true is a boost" "$(overseer)" "found=1 boost=1"
 below > "$I"
 is "candor: markers under the card table are not read" "$(candor)" "range=0 boost=0"
 is "overseer: a Goal: line under the card table is not read" "$(overseer)" "found=1 boost=0"
+exact | awk '{ printf "%s\r\n", $0 }' > "$I"
+out=$(bash "$LINT" --index "$I" 2>&1); rc=$?
+is "lint: the exact variant with CRLF line ends is clean" "$rc|$out" "0|"
+is "card-status --list: the same four cards with CRLF line ends" "$(bash "$CS" --index "$I" --list | cut -f1 | tr '\n' ' ')" "1 02 03 100 "
+is "candor: CRLF line ends read the same markers" "$(candor)" "range=1 boost=1"
+is "overseer: CRLF line ends read the same markers" "$(overseer)" "found=1 boost=1"
 fixture > "$I"
 case "$(candor_out)" in *'Name each skipped card'*'how: 03 '*) ok "candor: the skipped card 03 is owed in the closing report" ;; *) bad "candor: the skipped card 03 is owed in the report" ;; esac
 TP2="$T/t2.jsonl"; { jq -cn '{type:"user",message:{content:"run the cards"}}'; jq -cn '{type:"assistant",message:{content:[{type:"text",text:"Done. Skipped: card 03, the third thing (the user dropped it)."}]}}'; } > "$TP2"

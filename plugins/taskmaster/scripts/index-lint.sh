@@ -51,6 +51,8 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" '
     ms = ""
   }
   BEGIN { n = split(STATUSES, w, " "); for (i = 1; i <= n; i++) word[w[i]] = 1; words = STATUSES; gsub(/ /, ", ", words) }
+  # A CRLF index reads as LF, as every reader does ([[:space:]]* takes the CR); assigning $0 re-splits the fields.
+  { sub(/\r$/, "") }
 
   /^\|/ {
     if (!intable) { intable = 1; ntab++; tabline[ntab] = NR; head = 1 } else head = 0
@@ -74,7 +76,7 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" '
       }
       next
     }
-    if (!curcard || $0 ~ /^\|[ \t:|-]+\|[ \t]*$/) next
+    if (!curcard || $0 ~ /^\|[ \t:|-]+$/) next
     id = trim($ccol)
     if (id !~ /^[0-9]+$/) { fail(sprintf("card-id: line %d: \"%s\" in the card column is not a card number, so no reader counts this row", NR, show(id))); next }
     k = norm(id)

@@ -1201,8 +1201,10 @@ Same release, the user's M1 pick (a): a card the index marks `skipped` is closed
 optional `cards_skipped`, and done + parked + skipped must equal the total (absent reads 0, so an older run file still
 closes; a non-number is malformed). `idx_skipped` reads the index's card table the way task-runner's `card-status.sh` does
 (first table with a Card or # column and a Status column) and adds each skipped id to the ids the closing report must
-name. The report check is the existing one: the id string anywhere in the last assistant text, so a report holding "03"
-for another reason passes; that residual is shared with every id the clause checks.
+name. A plain substring match (the check every other id gets) made a bare card number nearly vacuous, since any date or
+SHA holding "03" passed, and wrongly refused "card 3" for row `03` (the review of PR #341, both probed). A skipped card's
+number therefore counts only as a token, leading zeros dropped, on a line holding "skip"; such a line naming the number for
+another reason still passes.
 
 ## plugins/candor/hooks/mode.sh
 

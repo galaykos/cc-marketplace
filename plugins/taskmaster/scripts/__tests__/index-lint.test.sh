@@ -114,6 +114,10 @@ flags "a lowercase coverage heading" coverage-heading '"## coverage"' 's/^## Cov
 flags "a coverage heading with more words" coverage-heading '"## Coverage check"' 's/^## Coverage/## Coverage check/'
 flags "a Coverage table with no Covered by column" coverage-columns 'Covered by' 's/| Success criterion | Covered by |/| Success criterion | Cards |/'
 
+silent "a separator row with no closing pipe is a separator, not a card row" 's/^|---|---|---|---|---|---|$/|---|---|---|---|---|---/'
+clean | awk '{ printf "%s\r\n", $0 }' > "$I"; lint
+if [ "$rc" = 0 ] && [ -z "$out" ]; then ok "a CRLF index is clean, as its readers read it"; else bad "a CRLF index (rc=$rc out=$out)"; fi
+
 out=$(bash "$L" 2>&1); rc=$?
 [ "$rc" = 3 ] && ok "no --index is a usage error, exit 3" || bad "usage (rc=$rc out=$out)"
 out=$(bash "$L" --index "$T/none.md" 2>&1); rc=$?

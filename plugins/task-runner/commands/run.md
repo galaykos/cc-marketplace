@@ -158,7 +158,8 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    (task-execution § Hard cards). Each `skipped:` card is closed but not delivered (exit
    unaffected): the report names it under `Skipped:` with why it was dropped, and its criteria
    stay in `Not delivered:`. Standing: gate where run; candor's clause 4 holds the report to
-   naming each skipped card (**gate** with candor installed).
+   naming each skipped card, its number on a line that says skipped (**gate** with candor installed; such a
+   line naming the number for another reason also passes).
    Then finish with BOTH completion gates, never one alone:
    - the full project check suite (catches lint/type/build regressions), run after the run's
      last commit through
