@@ -320,9 +320,8 @@ the same turn; the write itself stands, and WARN and NOTE lines stay out. Standi
 (`lint-on-write.test.sh`). Not covered: a file written through Bash (a heredoc, a `>` redirect,
 `sed -i`), the older `taskmaster-docs/` and `.claude/taskmaster/` folders, and a model that
 ignores the feedback; a card edited after its index is checked against the set only when the
-index is next written. A Verify line the lint FAILs in error (open: `rspec -e "refund|credit"`,
-`npm ci | tail -1 && pytest -k refund`) now draws that FAIL on write; the feedback tells the model
-to name a FAIL it believes false to you rather than rewrite the line.
+index is next written. A Verify line the lint FAILs in error draws that FAIL on every write of its
+card; the feedback tells the model to name a FAIL it believes false to you rather than rewrite the line.
 
 ### The mockup page
 

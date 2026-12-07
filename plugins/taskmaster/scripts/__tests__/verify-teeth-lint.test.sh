@@ -172,6 +172,21 @@ run_case "R3: grep -e after a pipe is not a selector"    2 "bare-suite-pass" --l
 run_case "R3: docker run -e CI=true is an env flag"      2 "bare-suite-pass" --line 'docker compose run -e CI=true app npm test'
 run_case "R3: docker run -e RAILS_ENV=test is an env flag" 2 "bare-suite-pass" --line 'docker run --rm -e RAILS_ENV=test web rspec'
 
+# #335 round-2 review (2026-12-07): each row below exited the wrong way before its fix
+run_case "R7: a real command piped into grep guards a compile step" 0 "" --line 'tsc --noEmit && curl -s localhost:3000/health | grep -q ok'
+run_case "R7: a real command piped into grep guards an existence check" 0 "" --line 'ls dist && node check.js | grep -q ok'
+run_case "R7 twin: a pipeline inside a || fallback still guards nothing" 2 "existence-only" --line 'test -f dist/a.js || node check.js | grep -q ok'
+run_case "R7 twin: a setup word piped into grep guards nothing" 2 "compile-only" --line 'tsc --noEmit && echo ok | grep -q ok'
+run_case "R8: a selector after a later && is read past a pipe" 0 "" --line 'npm ci | tail -1 && pytest -k refund'
+run_case "R8: a pipe inside a quoted example name is no pipe" 0 "" --line 'rspec -e "refund|credit"'
+run_case "R8: a selector after a later ; is read past a pipe" 0 "" --line 'npm ci | tail -1; pytest -k refund'
+run_case "R9: a || group holding a real command is still a fallback" 2 "existence-only" --line 'test -f dist/a.js || { npm run build && node check.js; }'
+run_case "R9 twin: a command after the group closes guards" 0 "" --line 'test -f dist/a.js || { echo missing; exit 1; }; node check.js'
+run_case "R10: nox -s mypy is a type-check session, not a test" 2 "bare-suite-pass" --line 'nox -s mypy'
+run_case "R10: nox -s typecheck is no test" 2 "bare-suite-pass" --line 'nox -s typecheck'
+run_case "R10: make test-api is a suite, not a test" 2 "bare-suite-pass" --line 'make test-api'
+run_case "R10 twin: make test-api-refund still names a test" 0 "" --line 'make test-api-refund'
+
 # --- --card extraction: weak and strong Verify lines from a markdown card ---
 tmp_weak=$(mktemp)
 tmp_strong=$(mktemp)

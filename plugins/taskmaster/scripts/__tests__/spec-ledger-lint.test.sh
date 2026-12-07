@@ -373,7 +373,7 @@ mk short-row-ok.md '# Spec
 | 1 | What if it stays UNKNOWN | ask the user | CLEAR |
 ## Success criteria
 - it works'
-run_case "R5 twin: a short row with CLEAR in its Status cell passes" 0 "" --spec "$tmp/short-row-ok.md"
+run_case "R5 twin: a short CLEAR row reads its Status cell, then lacks its Source cell" 2 "no-source" --spec "$tmp/short-row-ok.md"
 run_case "R5 twin: an escaped pipe row with UNKNOWN is still open-unknown" 2 "open-unknown" --spec "$tmp/escaped-unknown.md"
 mk extra-cells.md '# Spec
 ## Ambiguity ledger (final)
