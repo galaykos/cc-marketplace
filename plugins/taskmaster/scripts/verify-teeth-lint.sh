@@ -122,7 +122,7 @@ real_segment() {
     [ -n "$seg" ] || continue
     case "$kind" in O|P|L) continue ;; esac   # A and G guard
     printf '%s' "$seg" | grep -Eiq -- '^(test[[:space:]]+-[fed]|\[[[:space:]]+-[fed]|ls|cd|pushd|popd|export|set|unset|source|\.|echo|printf|exit|return|true|false|:|go[[:space:]]+build)([[:space:]]|$)|tsc[^|;&]*--noemit|-fsyntax-only' || return 0
-  done < <(printf '%s' "$line" | sed -E -e 's/"(\.\*|\.|\^|\$|)"/./g' -e "s/'(\.\*|\.|\^|\\\$|)'/./g" -e "s/'[^']*'//g" -e 's/"[^"]*"//g' | awk 'function endpipe(   m) { m = seg; gsub(/^[[:space:]({]+|[[:space:])}]+$/, "", m)
+  done < <(printf '%s' "$line" | sed -E -e 's/"(\.\*|\.|\^|\$)?"/./g' -e "s/'(\.\*|\.|\^|\\\$)?'/./g" -e "s/'[^']*'//g" -e 's/"[^"]*"//g' | awk 'function endpipe(   m) { m = seg; gsub(/^[[:space:]({]+|[[:space:])}]+$/, "", m)
       if (pc == "A" && m ~ /^(grep|egrep|fgrep|rg)([[:space:]]|$)/ && m !~ /[[:space:]](-[A-Za-z]*v[A-Za-z]*|--invert-match)([[:space:]]|$)/ \
           && m !~ /[[:space:]](\.|\.\*|\^|\$)([[:space:]]|$)/ && pf !~ /^[[:space:]({]*!/) print "G:" pf; pc = "" }
     { s = $0; n = length(s); t = "A"; seg = ""; grp = 0; i = 1; pc = ""; pf = ""

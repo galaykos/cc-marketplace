@@ -291,5 +291,10 @@ if grep -q "$(printf '\tverify-teeth\twarn\t39-ai-controls.md')" "$ui_dir/.lint-
   printf 'PASS: ui-static-only: run record verdict is warn\n'; pass=$((pass + 1))
 else printf 'FAIL: ui-static-only: no warn record under %s\n' "$ui_dir/.lint-records"; fail=$((fail + 1)); fi
 
+# BSD/macOS regcomp rejects an empty alternation branch, "(a|)" or "(|a)"; GNU sed and grep accept it, so a Linux CI run cannot see one.
+if empty_branch=$(grep -nE '(sed|grep)[^|]* -E' "$lint" | grep -E '[|][)]|[(][|]'); then
+  printf 'FAIL: R14: an empty alternation branch in a sed -E or grep -E expression (BSD sed rejects it): %s\n' "$empty_branch"; fail=$((fail + 1))
+else printf 'PASS: R14: no empty alternation branch in a sed -E or grep -E expression\n'; pass=$((pass + 1)); fi
+
 printf -- '---- %s passed, %s failed ----\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
