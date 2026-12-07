@@ -485,6 +485,10 @@ bg_running() { # <head> -> 1 or 0
   printf '0'
 }
 
+# idx_header <index>: the lines above the index's first table, the only lines taskmaster's index grammar
+#   (task-cards references/index-grammar.md) lets hold a marker; each marker is exact from its first character.
+idx_header() { awk '/^\|/ { exit } { print }' "$1" 2>/dev/null; }
+
 run_clause() {
   local sentinel="$trd/active-run.json"
   [ "$evt" != "SubagentStop" ] || return 0
@@ -536,11 +540,11 @@ run_clause() {
       cpark=$(jq -r '.cards_parked' "$gatepass" 2>/dev/null)
       run_item "card counts that add up" "$(printf 'Finish or park every card, then record the three counts in '"$trel"'/gate-pass.json as numbers that add up (now %s: done=%s parked=%s total=%s).' "$v" "$cdone" "$cpark" "$ct")"
     fi
-    # `Verify: range` in the index (an overseer run) verifies per milestone: no per-card control or review is owed; the range review and a teeth lens below are.
+    # `Verify: range` in the index header (from an overseer brief, or task-runner's own range question) verifies once per run: no per-card control or review is owed; the range review and a teeth lens below are.
     local vidx range_mode=0
     vidx=$(jq -r '.index_path // empty' "$sentinel" 2>/dev/null)
     case "$vidx" in '' | /*) ;; *) vidx="$root/$vidx" ;; esac
-    [ -n "$vidx" ] && grep -qiE '^[[:space:]]*Verify:[[:space:]]*range' "$vidx" 2>/dev/null && range_mode=1
+    [ -n "$vidx" ] && idx_header "$vidx" | grep -qE '^Verify: range[[:space:]]*$' && range_mode=1
     # Only records newer than this registration count: card ids repeat across runs, and these dirs are never cleared.
     local ncdir="$trd/nc" nc_count
     if [ "$v" = "complete" ] && [ "$range_mode" = 0 ] && [ -d "$ncdir" ]; then
@@ -621,7 +625,7 @@ run_clause() {
       case "$idx" in /*) idxp="$idx" ;; *) idxp="$root/$idx" ;; esac
       if [ -n "$idx" ] && [ -r "$idxp" ]; then
         # a Goal: line carrying boost=off (taskmaster goal-lean) is hands-off without the boost
-        grep -iE '^[[:space:]]*(Ultra|Goal):[[:space:]]*true' "$idxp" 2>/dev/null | grep -qv 'boost=off' && boosted=1
+        idx_header "$idxp" | grep -E '^(Ultra|Goal): true([[:space:]]|$)' | grep -qv 'boost=off' && boosted=1
       fi
       if [ "$boosted" = 1 ]; then
         run_base=$(jq -r '.base // empty' "$sentinel" 2>/dev/null)
@@ -654,7 +658,7 @@ run_clause() {
         teeth=$(find "$trd/rt" -maxdepth 1 -name 'rt-lens-teeth*.json' -newer "$sentinel" 2>/dev/null | wc -l | tr -d ' ')
         [ "${teeth:-0}" -gt 0 ] 2>/dev/null ||
           [ -n "$(find "$trd/reductions" -maxdepth 1 -name 'redteam-*.json' -newer "$sentinel" 2>/dev/null)" ] ||
-          run_item "a test-teeth lens over the range" "$(printf 'Dispatch one red-team refuter with the does-the-test-have-teeth lens over the run'"'"'s range (task-runner'"'"'s code-redteam skill), its prompt opening with "RT-LENS: teeth-%s": this run verifies per milestone (Verify: range in its index), so that lens replaces the per-card negative controls. Or record why not with scripts/reduction-record.sh --kind redteam --id <ref> --reason "<why>".' "${head:0:12}")"
+          run_item "a test-teeth lens over the range" "$(printf 'Dispatch one red-team refuter with the does-the-test-have-teeth lens over the run'"'"'s range (task-runner'"'"'s code-redteam skill), its prompt opening with "RT-LENS: teeth-%s": this run verifies the whole range once instead of per card (Verify: range in its index), so that lens replaces the per-card negative controls. Or record why not with scripts/reduction-record.sh --kind redteam --id <ref> --reason "<why>".' "${head:0:12}")"
       fi
     fi
     local ids tp said missing id

@@ -172,7 +172,7 @@ printf '# 11 legacy\n\n- **Verify:** `pytest`\n' > "$C/11-legacy.md"
 fixture "legacy Verify card" verify-teeth 2 --card "$C/11-legacy.md" \
   && blocks "a **Verify:** line makes a numbered file a card" "$hand_out" -- Write "$C/11-legacy.md"
 NM="$TM/tasks/named"; mkdir -p "$NM"
-printf '# Index\n\nOverview: 00-OVERVIEW.md. Card 03 is 03-named.md.\n\n| # | Card | Status |\n|---|---|---|\n| 04 | the fourth card | todo |\n' > "$NM/00-INDEX.md"
+printf '# Index\n\nOverview: 00-OVERVIEW.md. Card 03 is 03-named.md.\n\n| # | Card | Status |\n|---|---|---|\n| 04 | the fourth card | pending |\n' > "$NM/00-INDEX.md"
 printf '# 03\n\nnotes only\n' > "$NM/03-named.md"; printf '# 04\n\nnotes only\n' > "$NM/04-row.md"
 printf '<card id="00">\nnot a card\n' > "$NM/00-OVERVIEW.md"
 silent "a 00- file is never a card, even named by the index with a <card> line" Write "$NM/00-OVERVIEW.md"
@@ -180,12 +180,21 @@ fixture "index-named file" card-shape 2 --card "$NM/03-named.md" \
   && blocks "a file its index names is a card" "$hand_out" -- Write "$NM/03-named.md"
 fixture "index-row file" card-shape 2 --card "$NM/04-row.md" \
   && blocks "a file whose number opens an index row is a card" "$hand_out" -- Write "$NM/04-row.md"
+# A card id has any width and 01 is 1 (0.68.0, taskmaster's index grammar): 5-row.md is the index's row 05, 100-row.md its row 100.
+printf '| 05 | the fifth card | pending |\n| 100 | the hundredth card | pending |\n' >> "$NM/00-INDEX.md"
+printf '# 5\n\nnotes only\n' > "$NM/5-row.md"; printf '# 100\n\nnotes only\n' > "$NM/100-row.md"
+fixture "index-row file 5" card-shape 2 --card "$NM/5-row.md" \
+  && blocks "a file 5-row.md is the index's row 05" "$hand_out" -- Write "$NM/5-row.md"
+fixture "index-row file 100" card-shape 2 --card "$NM/100-row.md" \
+  && blocks "a file 100-row.md is the index's row 100" "$hand_out" -- Write "$NM/100-row.md"
+printf '# 6\n\nnotes only\n' > "$NM/6-row.md"
+silent "a numbered notes file whose number opens no row is not a card" Write "$NM/6-row.md"
 
 # Index: tasks/<set>/00-INDEX.md -> card-set
 Y="$TM/tasks/cyc"
 INV='<invariant id="I1">refund totals never go negative</invariant>'
 card "$Y/01-a.md" "$GOAL" "$VERIFY" "$INV" "$SKILL" 02; card "$Y/02-b.md" "$GOAL" "$VERIFY" "" "$SKILL" 01
-printf '# Index\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | todo |\n| 02 | 02-b.md | todo |\n' > "$Y/00-INDEX.md"
+printf '# Index\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | pending |\n| 02 | 02-b.md | pending |\n' > "$Y/00-INDEX.md"
 for l in card-shape verify-teeth card-paths skills-stamp; do fixture "cyclic set card / $l" "$l" 0 --card "$Y/01-a.md"; done
 # The index names no spec while a card cites an invariant, so card-set prints a NOTE beside its FAIL lines.
 cs_raw=$(cd "$R" && bash "$PLUG/scripts/card-set-lint.sh" --dir "$Y" 2>&1)
@@ -221,10 +230,21 @@ rm "$TR/active-run.json"
 card "$Y/01-a.md" "$GOAL" "$VERIFY" "$INV" "$SKILL" none
 fixture "acyclic set" card-set 0 --dir "$Y" && silent "a clean index is silent (its NOTE too)" Write "$Y/00-INDEX.md"
 
+# index-lint runs beside card-set on the same write (0.68.0): an index read differently by its readers blocks with the lint's lines.
+cp "$Y/00-INDEX.md" "$T/clean-index"
+printf '# Index\n\ngoal: true (boost=off)\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | pending |\n| 02 | 02-b.md | todo |\n' > "$Y/00-INDEX.md"
+fixture "off-grammar index, its cards" card-set 0 --dir "$Y" && fixture "off-grammar index" index 2 --index "$Y/00-INDEX.md" \
+  && blocks "an index write routes to index-lint too, every FAIL line" "$hand_out" -- Write "$Y/00-INDEX.md"
+[ "$(printf '%s\n' "$hand_out" | grep -c '^index: ')" = 2 ] || bad "fixture off-grammar index: want a marker and a status line ($hand_out)"
+out=$(run Write "$Y/00-INDEX.md")
+printf '%s' "$out" | jq -r '.reason' 2>/dev/null | grep -qF "The index's form is $PLUG/skills/task-cards/references/index-grammar.md" \
+  && ok "an index FAIL points at the grammar reference" || bad "index hint (got: $out)"
+cp "$T/clean-index" "$Y/00-INDEX.md"
+
 # An index written before its cards: a 'which has no card' line about a card the index lists carries a hint.
 PT="$TM/tasks/part"; mkdir -p "$PT"
 card "$PT/01-a.md" "$GOAL" "$VERIFY" "" "$SKILL" 02
-printf '# Index\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | todo |\n| 02 | 02-b.md | todo |\n' > "$PT/00-INDEX.md"
+printf '# Index\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | pending |\n| 02 | 02-b.md | pending |\n' > "$PT/00-INDEX.md"
 fixture "index before its cards" card-set 2 --dir "$PT" \
   && blocks "an index written before its cards blocks with depends-missing" "$hand_out" -- Write "$PT/00-INDEX.md"
 out=$(run Write "$PT/00-INDEX.md")
@@ -237,7 +257,7 @@ printf '%s' "$out" | jq -e '.decision == "block"' >/dev/null 2>&1 && ! printf '%
 # A dated spec path in the index names no card: 2026-12-07 must not read as card 07 or card 12.
 PD="$TM/tasks/dated"; mkdir -p "$PD"
 card "$PD/01-a.md" "$GOAL" "$VERIFY" "" "$SKILL" "07, 12"
-printf '# Index\n\nSpec: .cc-artifacts/taskmaster/specs/2026-12-07-refunds.md\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | todo |\n' > "$PD/00-INDEX.md"
+printf '# Index\n\nSpec: .cc-artifacts/taskmaster/specs/2026-12-07-refunds.md\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | pending |\n' > "$PD/00-INDEX.md"
 fixture "dated spec in the index" card-set 2 --dir "$PD" && out=$(run Write "$PD/00-INDEX.md")
 printf '%s' "$out" | jq -e '.decision == "block"' >/dev/null 2>&1 && ! printf '%s' "$out" | grep -qF 'not written yet' \
   && ok "a date in the index's spec path is not read as a pending card" || bad "dated spec path (got: $out)"
@@ -332,7 +352,7 @@ else bad "fixture monorepo: card-paths exits $from_app from app/ and $from_top f
 # task-runner registers a monorepo run at the git top (register-run.sh), its index_path relative to that top.
 MI="$M/app/.cc-artifacts/taskmaster/tasks/mc"; mkdir -p "$MI" "$M/.cc-artifacts/task-runner"
 card "$MI/01-a.md" "$GOAL" "$VERIFY" "" "$SKILL" 02; card "$MI/02-b.md" "$GOAL" "$VERIFY" "" "$SKILL" 01
-printf '# Index\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | todo |\n| 02 | 02-b.md | todo |\n' > "$MI/00-INDEX.md"
+printf '# Index\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | pending |\n| 02 | 02-b.md | pending |\n' > "$MI/00-INDEX.md"
 mono_cs=$(cd "$M/app" && bash "$PLUG/scripts/card-set-lint.sh" --dir "$MI" >/dev/null 2>&1; echo $?)
 printf '{"slug":"mc","index_path":"app/.cc-artifacts/taskmaster/tasks/mc/00-INDEX.md","session_id":"sess-A"}\n' > "$M/.cc-artifacts/task-runner/active-run.json"
 if [ "$mono_cs" = 2 ]; then

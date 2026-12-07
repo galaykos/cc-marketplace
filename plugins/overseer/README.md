@@ -201,7 +201,11 @@ expected, not tested.
   range review, one red-team round with the teeth lens and the suite once by receipt; accept
   and `git-workflow:finish` reuse that receipt. Standing: `dispatch check --kind brief` refuses a
   brief without the line (**gate when run**); candor's clause 4 reads the marker (**gate** when
-  candor is installed); the receipt reuse is **agent-graded**. Why: one tree was verified six to seven
+  candor is installed); the receipt reuse is **agent-graded**. Every brief also carries
+  `Milestone: <id>`, which task-cards copies above the card index's table: `dispatch check` and
+  resume find the milestone's run by it (a brief without it draws a WARN; an index without it is
+  matched by the id in its path or first five lines). `Tracks: true` in a brief makes taskmaster's
+  handoff run `/task-runner:run --tracks`, hands-off included. Why: one tree was verified six to seven
   times per milestone (`rationale/session-retro-2026-11-05.md` § 1, marketplace repository). In simulation 4 that phase was
   40 of 119 minutes and found the real bugs; the profile (`dispatch-prompts.md` § Rigour)
   says when it is worth it. Hands-off buys it the same way: `goal-lean` (taskmaster

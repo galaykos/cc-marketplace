@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# Harness for index-lint.sh: a clean index (card 100, a `| 1 |` row, every marker, two milestones, ## Coverage) exits 0, and each
+#   one-line change to it draws exactly the reason that names it; prose quoted with "> " and a milestone's own Verify: line stay silent.
+# Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/index-lint.sh
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+L="$here/../index-lint.sh"
+[ -x "$L" ] || { printf 'FAIL: index-lint.sh not executable\n'; exit 1; }
+pass=0; fail=0
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+I="$T/00-INDEX.md"
+ok()  { printf 'PASS: %s\n' "$1"; pass=$((pass+1)); }
+bad() { printf 'FAIL: %s\n' "$1"; fail=$((fail+1)); }
+
+clean() {
+  cat <<'EOF'
+# Cards — refunds
+Spec: .cc-artifacts/taskmaster/specs/2026-12-07-refunds.md
+
+## Upgraded statement
+
+> Goal: refunds never go negative, quoted, so not a marker
+
+Ultra: true (model=auto, effort=xhigh)
+Goal: true (model=auto, effort=xhigh) — requires task-runner ≥0.11.0
+Verify: range
+Milestone: m1
+Tracks: true
+
+| Card | Title | Depends on | Agent | Parallel group | Status |
+|---|---|---|---|---|---|
+| 1 | One | none | backend | A | done (abc1234) — landed |
+| 02 | Two | 1 | backend | A | parked (evidence: suite red at x.test.ts:4) |
+| 03 | Three | 1 | backend | B | Blocked — by 02 |
+| 100 | Hundred | 02 | backend | B | pending |
+
+### Milestone A — first half
+Files: src/a.ts, src/b/
+Cards: 1, 02
+
+### Milestone B — second half
+Files: src/c.ts
+Verify: npm test -- refunds
+Cards: 03, 100
+
+## Coverage
+
+| Success criterion | Covered by |
+|---|---|
+| 1. A refund never goes negative | 1, 100 |
+EOF
+}
+lint() { out=$(bash "$L" --index "$I" 2>&1); rc=$?; }
+# flags <name> <reason> <detail> <sed program>: the clean index with one change exits 2 with exactly one line, that reason, holding detail.
+flags() {
+  clean | sed -e "$4" > "$I"; lint
+  if [ "$rc" = 2 ] && [ "$(printf '%s\n' "$out" | grep -c .)" = 1 ] && printf '%s' "$out" | grep -qF -- "index: $2: " && printf '%s' "$out" | grep -qF -- "$3"; then ok "$1"
+  else bad "$1 (rc=$rc out=$out)"; fi
+}
+silent() { # <name> <sed program>
+  clean | sed -e "$2" > "$I"; lint
+  if [ "$rc" = 0 ] && [ -z "$out" ]; then ok "$1"; else bad "$1 (rc=$rc out=$out)"; fi
+}
+
+silent "the clean index exits 0 and prints nothing" ''
+silent "an index with no marker, milestone or Coverage section is clean" '/^Ultra:/d; /^Goal:/d; /^Verify: range/d; /^Milestone:/d; /^Tracks:/d; /^###/,$d'
+silent "a status word in another case reads as that word" 's/| done (abc1234)/| DONE (abc1234)/'
+
+flags "a lowercase marker is not read" marker '"goal: true (boost=off)"' 's/^Goal: true.*/goal: true (boost=off)/'
+flags "an indented marker is not read" marker '"  Verify: range"' 's/^Verify: range/  Verify: range/'
+flags "a bulleted marker is not read" marker '"- Ultra: true' 's/^Ultra: true/- Ultra: true/'
+flags "a Verify: line with another value is not a marker" marker '"Verify: per-card"' 's/^Verify: range/Verify: per-card/'
+flags "prose opening Goal: in the header is read as an attempted marker" marker 'quote it with "> "' 's/^Goal: true.*/Goal: refunds never go negative/'
+flags "a Milestone: marker holds one token" marker '"Milestone: m1 — refunds"' 's/^Milestone: m1/Milestone: m1 — refunds/'
+flags "a marker below the first table is not read" marker-place '"Verify: range" sits below the first table (line 14)' '/^## Coverage/i\
+Verify: range\
+'
+
+flags "a card cell that is not a number is no card" card-id 'line 20: "04a"' '/^| 100 |/a\
+| 04a | Extra | none | backend | B | pending |'
+flags "01 and 1 are the same card" card-dup 'card 01 (line 20) repeats card 1 (line 16)' '/^| 100 |/a\
+| 01 | Again | none | backend | B | pending |'
+flags "a status outside the vocabulary" status 'card 03 (line 18): "todo"' 's/Blocked — by 02/todo/'
+flags "in progress is not in_progress" status '"in progress"' 's/Blocked — by 02/in progress/'
+flags "blocked-by is not blocked" status '"blocked-by 02"' 's/Blocked — by 02/blocked-by 02/'
+flags "an empty status cell" status 'card 03 (line 18): ""' 's/Blocked — by 02//'
+flags "a check mark is not done" status '"✅"' 's/Blocked — by 02/✅/'
+
+flags "a second card table" card-table-twice 'a second card table at line 30; task-runner reads only the first (line 14)' '/^## Coverage/i\
+| Card | Status |\
+|---|---|\
+| 101 | pending |\
+'
+flags "a table above the card table" first-table 'the first table (line 14) is not the card table (line 17)' '/^| Card |/i\
+| Group | Cards |\
+|---|---|\
+'
+flags "a card table with no Status column is no card table" no-card-table 'no table names a Card' 's/| Parallel group | Status |/| Parallel group | State |/'
+
+flags "a milestone with no Files: line" milestone-files 'milestone B (line 25)' '/^Files: src\/c.ts/d'
+flags "an empty Files: line" milestone-files 'milestone B (line 25)' 's/^Files: src\/c.ts/Files: /'
+flags "a milestone with no Cards: line, and no orphan noise" milestone-cards 'milestone B (line 25) has no Cards: line' '/^Cards: 03, 100/d'
+flags "a Cards: line naming a card with no row" milestone-cards 'names card 7, which has no row' 's/^Cards: 03, 100/Cards: 03, 100, 07/'
+flags "a card on two Cards: lines" milestone-cards 'card 2 is on the Cards: line of milestone A and of milestone B' 's/^Cards: 03, 100/Cards: 02, 03, 100/'
+flags "a card on no Cards: line" milestone-orphan 'card 100 (line 19)' 's/^Cards: 03, 100/Cards: 03/'
+flags "two milestones with one id" milestone-dup 'milestone A (line 25) repeats line 21' 's/^### Milestone B/### Milestone A/'
+flags "a heading naming a milestone mid-sentence" milestone-heading 'Plan by milestone (overview)' '/^### Milestone A/i\
+## Plan by milestone (overview)\
+'
+flags "a bold Cards: label is not read" milestone-line 'line 29 "**Cards:** 100"' '/^Cards: 03, 100/a\
+**Cards:** 100'
+
+flags "a lowercase coverage heading" coverage-heading '"## coverage"' 's/^## Coverage/## coverage/'
+flags "a coverage heading with more words" coverage-heading '"## Coverage check"' 's/^## Coverage/## Coverage check/'
+flags "a Coverage table with no Covered by column" coverage-columns 'Covered by' 's/| Success criterion | Covered by |/| Success criterion | Cards |/'
+
+out=$(bash "$L" 2>&1); rc=$?
+[ "$rc" = 3 ] && ok "no --index is a usage error, exit 3" || bad "usage (rc=$rc out=$out)"
+out=$(bash "$L" --index "$T/none.md" 2>&1); rc=$?
+[ "$rc" = 3 ] && ok "a missing index is a usage error, exit 3" || bad "missing index (rc=$rc out=$out)"
+
+printf '%d passed, %d failed\n' "$pass" "$fail"
+[ "$fail" = 0 ]

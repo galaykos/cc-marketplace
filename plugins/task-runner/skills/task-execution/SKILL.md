@@ -124,7 +124,7 @@ or parked, the run ENDS with a report, no self-restart.
   same-worker S-card batches) may be delegated ONLY if file sets are disjoint — else serial.
 - Status lives in one place (the index `00-INDEX.md`; set it with `scripts/card-status.sh`, run command step 3): pending → in_progress (exactly one) → done | parked (reason: detail). Task definitions stay immutable during the run.
   The cell starts with that word (`done (<sha>) — note`); readers parse only the first word.
-- A parked task never blocks unrelated tasks; dependency-blocked tasks are marked blocked-by, not attempted anyway.
+- A parked task never blocks unrelated tasks; dependency-blocked tasks are marked `blocked` (`card-status.sh --to blocked --detail "by <id>"`), not attempted anyway.
 - DEVIATION LEDGER: execution departing from the task/plan — different approach, extra
   file, an unmentioned edge case — gets one line at the task's status entry: what
   deviated, why. Unwritten deviations resurface as review surprises. Standing: recorded.

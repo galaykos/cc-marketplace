@@ -15,27 +15,16 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$idx" ] && [ -f "$idx" ] || usage "no index file: ${idx:-<none>}"
 
-awk -F'|' '
-  function trim(s) { gsub(/^[ \t`*]+|[ \t`*]+$/, "", s); return s }
+# The card rows come from card-status.sh, the one parser every task-runner reader of the index shares.
+rows=$(bash "$(dirname "$0")/card-status.sh" --index "$idx" --list 2>/dev/null) || rows=""
+
+printf '%s\n' "$rows" | awk '
   function norm(n) { sub(/^0+/, "", n); return n == "" ? "0" : n }
-  /^## / { mode = ""; next }
-  /^\|/ {
-    if (mode == "") {
-      cc = sc = 0
-      for (i = 2; i < NF; i++) {
-        h = tolower(trim($i))
-        if (h == "card" || h == "#") cc = i
-        if (h == "status") sc = i
-      }
-      if (cc && sc) { mode = "card"; ccol = cc; scol = sc }
-      next
-    }
-    if ($0 ~ /^\|[ \t:|-]+\|[ \t]*$/) next
-    id = trim($ccol); if (id !~ /^[0-9]+$/) next
-    n++; shown[n] = id; key[n] = norm(id); cell[n] = trim($scol); rows[norm(id)] = 1
-    next
+  {
+    t = index($0, "\t"); if (!t) next
+    id = substr($0, 1, t - 1)
+    n++; shown[n] = id; key[n] = norm(id); cell[n] = substr($0, t + 1); rows[norm(id)] = 1
   }
-  !/^\|/ { if (mode != "") mode = "" }
   END {
     if (!n) { print "park-check: no card table with a Status column" > "/dev/stderr"; exit 3 }
     for (k = 1; k <= n; k++) {
@@ -57,4 +46,4 @@ awk -F'|' '
       if (!kids) { printf "split-orphan: card %s is split into no child cards\n", shown[k]; bad = 1 }
     }
     exit bad ? 1 : 0
-  }' "$idx"
+  }'

@@ -15,9 +15,20 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$idx" ] && [ -f "$idx" ] || usage "no index file: ${idx:-<none>}"
 
-awk -F'|' '
+# The card rows come from card-status.sh, the one parser every task-runner reader of the index shares.
+rows=$(bash "$(dirname "$0")/card-status.sh" --index "$idx" --list 2>/dev/null) || rows=""
+
+ROWS="$rows" awk -F'|' '
   function trim(s) { gsub(/^[ \t`*]+|[ \t`*]+$/, "", s); return s }
   function norm(n) { sub(/^0+/, "", n); return n == "" ? "0" : n }
+  BEGIN {
+    n = split(ENVIRON["ROWS"], row, "\n")
+    for (i = 1; i <= n; i++) {
+      t = index(row[i], "\t"); if (!t) continue
+      id = norm(substr(row[i], 1, t - 1)); st = tolower(substr(row[i], t + 1))
+      cards[id] = 1; status[id] = st; done[id] = (st ~ /^(done|complete|completed|merged|✅)/); havecards = 1
+    }
+  }
   /^## / { insec = ($0 ~ /^## Coverage[[:space:]]*$/); mode = ""; next }
   /^\|/ {
     # A header row: find the columns by name, wherever the table sits.
@@ -31,16 +42,11 @@ awk -F'|' '
         if (h == "covered by") cb = i
       }
       if (insec && cr && cb) { mode = "cov"; covst = sc; next }
-      if (!insec && cc && sc) { mode = "card"; ccol = cc; scol = sc; next }
+      if (!insec && cc && sc) mode = "card"
       next
     }
     if ($0 ~ /^\|[ \t:|-]+\|[ \t]*$/) next
-    if (mode == "card") {
-      id = trim($ccol); if (id !~ /^[0-9]+$/) next
-      st = tolower(trim($scol)); id = norm(id)
-      cards[id] = 1; status[id] = st; done[id] = (st ~ /^(done|complete|completed|merged|✅)/); havecards = 1
-      next
-    }
+    if (mode == "card") next
     if (mode == "cov") {
       crit = trim($cr); by = trim($cb); if (crit == "") next
       ncov++; havecov = 1

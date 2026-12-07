@@ -811,6 +811,22 @@ if command -v git >/dev/null 2>&1; then
   printf '{}' > "$QRV/range-$Q12.json"; printf '# Cards\n' > "$RQ/00-INDEX.md"; qrun "$QT"
   qis "verify-range control: without the marker the per-card reviews are owed again" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'have a review recorded'; echo $?)"
+  # taskmaster's index grammar (0.18.0): a marker is read only above the index's first table, exact from its first character.
+  printf '# Cards\nverify: range\n' > "$RQ/00-INDEX.md"; qrun "$QT"
+  qis "grammar: a lowercase verify: range is no marker, so the per-card reviews are owed" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'have a review recorded'; echo $?)"
+  printf '# Cards\n\n| Card | Status |\n|---|---|\n| 1 | done |\n\nVerify: range\n' > "$RQ/00-INDEX.md"; qrun "$QT"
+  qis "grammar: Verify: range below the card table is not read" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'have a review recorded'; echo $?)"
+  printf '# Cards\nVerify: range\n\n| Card | Status |\n|---|---|\n| 1 | done |\n' > "$RQ/00-INDEX.md"; rm -f "$QTR"/rt/*.json; qrun "$QT"
+  qis "grammar: Verify: range above the card table is read, and the lens it owes says once per run, not per milestone" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "RT-LENS: teeth-$Q12" && printf '%s' "$err" | grep -qF 'verifies the whole range once instead of per card' && ! printf '%s' "$err" | grep -qF 'per milestone'; echo $?)"
+  printf '# Cards\nultra: true (model=auto, effort=xhigh)\n' > "$RQ/00-INDEX.md"; qrun "$QT"
+  qis "grammar: a lowercase ultra: true is no boost, so no red-team panel is owed" \
+    "$([ "$rc" = 2 ] && ! printf '%s' "$err" | grep -qF 'red-team panel is short'; echo $?)"
+  printf '# Cards\nUltra: true (model=auto, effort=xhigh)\n' > "$RQ/00-INDEX.md"; qrun "$QT"
+  qis "grammar control: Ultra: true above the table owes the red-team panel" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'red-team panel is short'; echo $?)"
   rm -f "$RQ/00-INDEX.md" "$QSENT"
 else
   printf 'SKIP  0.8.0 range / ui / closed-run cases (git not available)\n'

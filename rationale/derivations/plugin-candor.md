@@ -1184,6 +1184,19 @@ concurrency; it is the one that catches a lock primitive that is not atomic.
 
 From the thinking-disciplines research run (OverclaimBench arXiv 2609.20812, 2026-09: 67.9% of review runs skipped requested files, and 52.8% of incomplete runs claimed completeness; Kaddour et al. arXiv 2602.06948: 22% success against 77% predicted). It is decidable only when the message names its set as paths, so it stays silent on a claim naming none. Coverage counts any non-writing tool input of the turn that names the file or one of its directories as a whole path token. That deliberately admits REPL scripts (code mode wraps every read in one REPL call) and delegated Agent prompts, trading misses for no false blocks. The first draft let a sibling's path count as its parent directory: `/src/real.ts` covered `src/other.ts`, because `src` occurred in it. The ancestor match now requires the directory to end its path token. Five pre-existing `gate.test.sh` cases fail on a host with no valid locale (perl's `shasum` warns on stderr); under `LC_ALL=C` the suite is 306/306.
 
+### 2026-12-07 — clause 4 reads the markers by taskmaster's index grammar (0.18.0)
+
+work package WP8 of the gitignored 12-06 plugin review (`.cc-artifacts/plugin-review-2026-12-06/SYNTHESIS.md`, items M5, H33 and TR D4). Clause 4 read `Verify: range` with `grep -qiE '^[[:space:]]*Verify:[[:space:]]*range'`
+and the boost with a case-insensitive `(Ultra|Goal):[[:space:]]*true`, both on any line, while overseer read exact
+case in the first 40 lines. A lowercase `goal: true` therefore owed the red-team panel here and bought nothing in
+overseer's rigour check. taskmaster 0.68.0's grammar settles one rule: a marker sits above the index's first table,
+exact from its first character. `idx_header` prints those lines; range is `^Verify: range[[:space:]]*$`, a boost
+`^(Ultra|Goal): true([[:space:]]|$)` without `boost=off`. What it costs: an index writing a marker another way now owes
+the per-card checks and no panel; taskmaster's `index-lint.sh` names such a line when the index is written. The
+teeth-lens block said the run "verifies per milestone"; `Verify: range` is also written by task-runner's own range
+question on a plain run, and taskmaster and overseer say "once per run", so the block says it verifies the whole range
+once instead of per card. Not changed: what the range or boost owes.
+
 ## plugins/candor/hooks/mode.sh
 
 ### Header: the shebang

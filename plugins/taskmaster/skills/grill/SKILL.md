@@ -38,6 +38,10 @@ Every scout dispatch also carries the brain map's absolute path when one exists
   both — the prompt's words and the file:line — asked in the first question round, never
   resolved silently. With no user to ask (headless, Goal, at the cap) it becomes ASSUMED
   naming the side taken and both quotes (recorded: no lint compares prompt and code).
+- An overseer brief (`/taskmaster:task <brief>`: a file with `## Acceptance` and a `Verify: range`
+  line) relays the user's own statements: each acceptance line becomes a CLEAR row, Source
+  `brief`; ask only about what the brief leaves open. Its `Verify: range`, `Milestone:` and
+  `Tracks:` lines are copied, never asked (`../task-cards/references/index-markers.md`). Agent-graded.
 - Task tool unavailable (subagent, non-interactive)? Run the scan inline yourself, then
   derive the statement from it — never from the raw words alone. Only fresh eyes are lost.
 

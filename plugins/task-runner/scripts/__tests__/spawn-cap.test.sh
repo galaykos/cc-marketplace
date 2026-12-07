@@ -98,6 +98,13 @@ said=""
 for i in $(seq 1 20); do out=$(fire_at run-b "$RUN"); [ -n "$out" ] && said="$said $i:${out:2:13}"; done
 [ "$said" = ' 20:systemMessage' ] && ok "a 2-card run keeps the cap of 20, as a notice" || bad "a 2-card run keeps the cap of 20, as a notice" "got '$said'"
 
+# card-status.sh --list counts the plan (0.68.0): card 100 and a `| 1 |` row are cards, so 8 cards move the threshold to 24.
+#   The two-digit row pattern counted 6 here and kept the cap of 20.
+{ printf '| card | title | status |\n|---|---|---|\n'; for c in 1 02 03 04 05 06 07 100; do printf '| %s | t | pending |\n' "$c"; done; } > "$RUN/docs/tasks/demo/00-INDEX.md"
+said=""
+for i in $(seq 1 24); do out=$(fire_at run-w "$RUN"); [ -n "$out" ] && said="$said $i"; done
+[ "$said" = " 24" ] && ok "card 100 and a | 1 | row count toward the plan: 8 cards, first notice at 24" || bad "card 100 and a | 1 | row count toward the plan" "got '$said'"
+
 # A run with no card index notifies at the cap and says so.
 printf '{"slug":"inline","branch":"main"}' > "$RUN/.cc-artifacts/task-runner/active-run.json"
 out=$(for i in $(seq 1 20); do fire_at run-c "$RUN"; done | tail -1)

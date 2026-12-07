@@ -1,9 +1,11 @@
 # Range verification — `Verify: range` in the index
 
 Read this when `00-INDEX.md` carries a `Verify: range` line. Overseer writes it into every
-milestone brief, taskmaster's task-cards copies it into the index, and task-runner's
-`task-execution` skill states the rule in one paragraph; this page is the procedure. A plain
-run never has the line. Scripts named here are task-runner's (`<task-runner root>/scripts/`).
+milestone brief and taskmaster's task-cards copies it into the index; `/task-runner:run` writes it
+itself when the user picks range review on a run of 8 or more cards, or on a `Goal:` run.
+task-runner's `task-execution` skill states the rule in one paragraph; this page is the
+procedure. An index without the line is a per-card run. Scripts named here are task-runner's
+(`<task-runner root>/scripts/`).
 
 ## Why
 

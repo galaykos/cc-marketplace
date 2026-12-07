@@ -2,6 +2,11 @@
 
 All notable changes to the `candor` plugin.
 
+## 0.18.0 — 2026-12-07
+
+- **Clause 4 reads the index markers by taskmaster's grammar.** `Verify: range` and the `Ultra:`/`Goal:` boost are read only from the lines above the index's first table, exact from their first character (`task-cards/references/index-grammar.md`). Before, any line in any case counted: a lowercase `goal: true` owed the red-team panel here while overseer read no boost, and a `Verify: range` under the card table switched off the per-card checks. An index that writes a marker any other way now owes the per-card checks and no panel; taskmaster 0.68.0's index lint names such a line on write. Standing: gate — `gate.test.sh` (5 cases, 3 failing on 0.17.4); taskmaster's `index-grammar.test.sh` checks candor and overseer read one index alike.
+- **Range wording: once per run, not per milestone.** The block owing the teeth lens said the run "verifies per milestone"; it verifies the whole range once instead of per card, as taskmaster's and overseer's docs say. `Verify: range` is written by an overseer brief or by task-runner's own range question, not only by overseer.
+
 ## 0.17.4 — 2026-12-07
 
 - **Docs only (PR #337's reviews).** The 0.17.3 skew note named a multi-line Verify and task-runner 0.66.0–0.67.0 only. The string builder dates from task-runner 0.19.0 and broke on a tab or control character in Verify and on a quote or backslash in the target too. The README line on an unreadable record names its standing. No behaviour change.

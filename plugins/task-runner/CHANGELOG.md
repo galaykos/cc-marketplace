@@ -2,6 +2,11 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.68.0 — 2026-12-07
+
+- **One parser for the index's card table.** `scripts/card-status.sh --index <00-INDEX.md> --list` prints `<id>` TAB `<status cell>` for each row of the first table with a card and a status column, and writes nothing. `hooks/announce.sh`, `hooks/scope.sh`, `hooks/spawn-cap.sh`, `scripts/coverage-close.sh` and `scripts/park-check.sh` read the index through it. The three hooks matched `| NN |` lines, two digits only, anywhere in the file, and took the last cell as the status: a card `100` or a `| 1 |` row was invisible, so with card 100 the only open card `scope.sh` read the run as finished and went silent, and a `| 07 |` line outside the table was counted as a card. coverage-close and park-check read every card table; they now read the first, as `card-status.sh` writes it (taskmaster's index lint refuses a second). What each status word counts as is unchanged. Standing: gate — `card-status.test.sh` (3 cases), `announce-hook.test.sh` 25, `scope-hook.test.sh` and `spawn-cap.test.sh` (1 case each, each failing on 0.67.3); taskmaster's `index-grammar.test.sh` feeds one index to all five in CI.
+- **task-execution says `blocked`.** A dependency-blocked card was to be "marked blocked-by", a word `card-status.sh` refuses; it is `blocked` (`--detail "by <id>"`). Docs only.
+
 ## 0.67.3 — 2026-12-07
 
 Fixes from the post-merge reviews of 0.67.2 (PR #337): one medium and the lows.

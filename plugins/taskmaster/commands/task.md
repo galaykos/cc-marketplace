@@ -86,7 +86,9 @@ runs through execution to a green suite; branch-finish/merge/PR stay manual.
    the raw + upgraded statement pair (under the `**Raw prompt:**` /
    `**Upgraded statement:**` labels), goal, decisions with sources, accepted
    assumptions, the approach with rejected alternatives and kill-trigger,
-   non-goals, success criteria, and the converged ledger embedded as
+   non-goals, success criteria, the brief's `Verify: range`, `Milestone: <id>` and `Tracks: true` lines
+   verbatim when the task came from an overseer brief (task-cards copies them into the index from there,
+   so a cards session without the brief keeps them), and the converged ledger embedded as
    `## Ambiguity ledger (final)`; run
    `"${CLAUDE_PLUGIN_ROOT}/scripts/spec-ledger-lint.sh" --spec <file>`
    until exit 0 (task-cards re-runs it later as the final gate; a `WARN no-invariants` here is
@@ -122,6 +124,9 @@ runs through execution to a green suite; branch-finish/merge/PR stay manual.
      or I edit the file now" is not a handoff — those two labels are the same work, so
      the choice is false, and a plain-text offer yields a dead turn with nothing started.
      Either the ask below runs as an AskUserQuestion, or execution begins.
+   - **`Tracks: true` in the index** (copied from an overseer brief): every route here invokes
+     `/task-runner:run --tracks <index>`, Goal's auto-selected "Run now" included; it runs serially
+     when fewer than two milestones are eligible.
    - If the task-runner plugin is installed and nothing above settled it, ask via
      AskUserQuestion: "Cards are
      ready. Start execution now?" with options "Run now (Recommended)" and "Stop
@@ -133,8 +138,8 @@ runs through execution to a green suite; branch-finish/merge/PR stay manual.
      which once left the review observer, candor's completion clause and the closing
      gate silently off.
    - On "Stop here" or "Apply, stop here", or when AskUserQuestion is unavailable
-     (headless), print that exact command as the next step. The handoff never adds
-     `--tracks`: a caller who wants milestones run as concurrent tracks stops here and
-     runs `/task-runner:run --tracks` on the index.
+     (headless), print that exact command as the next step. The handoff adds `--tracks` only
+     when the index carries `Tracks: true`: any other caller who wants milestones run as
+     concurrent tracks stops here and runs `/task-runner:run --tracks` on the index.
    - Without task-runner installed, give the card paths and note each card is
      designed to run in a fresh session.

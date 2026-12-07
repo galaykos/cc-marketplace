@@ -410,6 +410,11 @@ within budget and the team then finished most of them.
   several. Exit 2 is a usage or I/O error. It replaced the `card_status` mod tool in 0.59.0, so
   it no longer refuses a subagent caller. **Gate where run** —
   `scripts/__tests__/card-status.test.sh`; nothing forces the call, so a hand edit still passes.
+  `--index <00-INDEX.md> --list` prints `<id>` TAB `<status cell>` per card row and writes nothing.
+  `announce.sh`, `scope.sh`, `spawn-cap.sh`, `coverage-close.sh` and `park-check.sh` read the
+  index through it (0.68.0), so a card `100` or a `| 1 |` row counts for each of them; the
+  index's form is taskmaster's `task-cards/references/index-grammar.md`. **Gate**:
+  taskmaster's `index-grammar.test.sh` feeds one index to all of them in CI.
 - **`scripts/park-check.sh --index <00-INDEX.md>`** runs at close and prints every parked card
   with no reason, and every split naming a child card that does not exist. Exit 0 clean, 1
   findings, 3 no card table.

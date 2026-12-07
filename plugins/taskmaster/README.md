@@ -292,13 +292,14 @@ Standing: recorded. Nothing runs these in CI; five runs per arm cannot separate 
   `/taskmaster:brainstorm` is still shaping) on PreToolUse; the card-lint observer
   (warn) and the lints on write (block feedback) on PostToolUse
 - **Scripts**: `card-shape-lint.sh`, `verify-teeth-lint.sh`, `skills-stamp-lint.sh`,
-  `card-paths-lint.sh`, `card-set-lint.sh`, `spec-ledger-lint.sh`, `goal-ledger-check.sh`,
+  `card-paths-lint.sh`, `card-set-lint.sh`, `index-lint.sh`, `spec-ledger-lint.sh`, `goal-ledger-check.sh`,
   `phase-sentinel.sh`, `card-lint-record.sh`, `preview-cleanup.sh`, `preview.sh`,
   `preview-feedback.sh`, `preview-check.sh`, `theme-axis-check.py` — each with a harness under `scripts/__tests__/`
   (`card-lint-record.sh` is covered by `card-lint-observability.test.sh`, which
   drives both its writers and its reader; `serve.test.sh` drives the preview server itself;
   `shell-controls.test.sh` drives the mockup page's controls in a headless browser;
   `shape-guard.test.sh` drives the brainstorm write guard and `lint-on-write.test.sh` the lints on write, both hooks;
+  `index-grammar.test.sh` feeds one `00-INDEX.md` to `index-lint.sh` and to every task-runner, candor and overseer script that reads one;
   `find-browser.sh` is the browser lookup both preview scripts source)
 - **Vendored**: `vendor/axe-core/` — axe-core 4.14.0, which the render checks run (see below)
 
@@ -315,7 +316,8 @@ unless `CC_CLARIFY_GATE=block`. `PREVIEW_PORT` moves the preview server off 8123
 verify-teeth, card-paths, skills-stamp) on every Write, Edit or MultiEdit of a card under
 `.cc-artifacts/taskmaster/tasks/<set>/`: a `[0-9]*.md` file holding a `<card>` or `**Verify:**` line,
 or named by the set's `00-INDEX.md` (a `00-` file never is, so notes beside the cards are left
-alone). It runs `card-set-lint.sh` on that `00-INDEX.md`, except while `/task-runner:run` has
+alone). It runs `card-set-lint.sh` and `index-lint.sh` on that `00-INDEX.md` (the index's one form,
+which task-runner, candor and overseer all read: `skills/task-cards/references/index-grammar.md`), except while `/task-runner:run` has
 registered a run on that index from the same session (its status edits draw nothing), and `spec-ledger-lint.sh` on a
 spec under `specs/`: a file holding the `## Ambiguity ledger` heading, or any file not named
 `*-design.md` (brainstorm's design doc has no ledger). A lint's FAIL

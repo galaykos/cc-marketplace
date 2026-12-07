@@ -147,7 +147,7 @@ milestones — each one independently shippable and verifiable:
 - Order milestones by risk and value, not by architectural layer: "walking
   skeleton first" beats "all migrations, then all endpoints, then all UI".
 - Parallel groups stay within a milestone; different-milestone cards never interleave (serial mode).
-- Each milestone's index entry carries a normalized `Files:` set (see `references/milestone-file-sets.md`) for `--tracks`.
+- Each milestone's index entry is a `### Milestone <id> — <title>` heading with a normalized `Files:` set (`references/milestone-file-sets.md`, for `--tracks`) and a `Cards:` line naming its cards.
 
 ## Output layout
 
@@ -157,10 +157,12 @@ milestones — each one independently shippable and verifiable:
   01-extract-invoice-totals.md ...
 ```
 
-`00-INDEX.md` holds: the spec path, a table (card / title / depends-on / agent /
-parallel group / status), and the run note — each card is executed by pasting it into a
-fresh session or `claude "$(cat 01-*.md)"`. Update the status column as cards
-land; the index is the only file that mutates during execution.
+`00-INDEX.md` holds: the spec path, ONE table (card / title / depends-on / agent /
+parallel group / status, every status `pending`), and the run note — each card is executed
+by pasting it into a fresh session or `claude "$(cat 01-*.md)"`. Its exact form — card ids, the one card table,
+marker lines above it, milestone lines, `## Coverage` — is `references/index-grammar.md`: three
+plugins parse it, and a line written another way is silently not read. task-runner sets the
+status column as cards land; the index is the only file that mutates during execution.
 
 **Upgraded statement — every run, boosted or not.** When the spec header carries the
 labeled `**Upgraded statement:**` pair, copy it VERBATIM into a `## Upgraded statement`
@@ -186,7 +188,8 @@ Once `00-INDEX.md` is written, before the task-runner handoff, in order:
    `verify-teeth-lint.sh`, `skills-stamp-lint.sh` and `card-paths-lint.sh`, each `--card <file>`; what each
    blocks is a gate row in `references/card-shape.md`.
    A `verify-teeth: <reason>` block → Read `../verify-teeth/SKILL.md` for that reason's fix; it is in no skill listing.
-   Plus `card-set-lint.sh --dir <cards dir>` once (cross-card order).
+   Plus `card-set-lint.sh --dir <cards dir>` once (cross-card order), and `index-lint.sh --index <cards dir>/00-INDEX.md`
+   once (the index grammar).
    Plus `spec-ledger-lint.sh --spec <spec>` once — an unconverged spec (open UNKNOWN, missing/empty ledger) never becomes cards; route holes back to grill.
 3. **Boosted run only: card-verify**, the builder check — `../ultra/references/dispatch-tiers.md` § Card-verify.
 4. **Suggest a project skill.** The project or user has a `project-skill-suggester` skill (no plugin ships one) → it scans the card set (three+ cards on the same uncaptured repo knowledge → offer a skill); absent → skip silently.

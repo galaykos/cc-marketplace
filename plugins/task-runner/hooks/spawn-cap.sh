@@ -105,7 +105,7 @@ tr_state_dir() {
     idxp="$idx"; case "$idx" in '' | /*) ;; *) idxp="$root/$idx" ;; esac
     cards=0
     [ -n "$idx" ] && [ -r "$idxp" ] &&
-      cards=$(grep -cE '^[[:space:]]*\|[[:space:]]*[0-9][0-9][[:space:]]*\|' "$idxp" 2>/dev/null)
+      cards=$(bash "$(dirname "$0")/../scripts/card-status.sh" --index "$idxp" --list 2>/dev/null | grep -c .)
     case "$cards" in '' | *[!0-9]*) cards=0 ;; esac
     if [ "$cards" -gt 0 ]; then
       plan="$cards cards in $idx, about $((cards * 3)) dispatches at 3 per card"

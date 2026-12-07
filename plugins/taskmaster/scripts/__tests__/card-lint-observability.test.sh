@@ -259,4 +259,15 @@ out=$(fire "$FX/t/bothrun.jsonl" "$REPO")
 if printf '%s' "$out" | grep -qF '2026-10-15-wrong' && ! printf '%s' "$out" | grep -qF '01-alpha.md'; then pass "old path: the .cc-artifacts/ registration wins over the old one"
 else bad "old path: the new registration wins (got: ${out:-<silent>})"; fi
 
+# --- 15. card ids of any width (0.68.0, taskmaster's index grammar): files 1-a.md and 100-c.md that the index names as
+# `| 01 |` and `| 100 |` are cards; the two-digit file glob before it saw neither and stayed silent.
+WIDE="$REPO/.cc-artifacts/taskmaster/tasks/2026-12-07-wide"; mkdir -p "$WIDE"
+printf '# Index\n\n| card | title | status |\n|---|---|---|\n| 01 | a | pending |\n| 100 | c | pending |\n' > "$WIDE/00-INDEX.md"
+printf '# 1 — a\n\nDo a.\n' > "$WIDE/1-a.md"; printf '# 100 — c\n\nDo c.\n' > "$WIDE/100-c.md"
+jq -nc --arg i "$WIDE/00-INDEX.md" '{slug:"wide",index_path:$i}' > "$RUN"
+out=$(fire "$FX/t/wide.jsonl" "$REPO")
+if printf '%s' "$out" | grep -qF '2 of 2' && printf '%s' "$out" | grep -qF '1-a.md' && printf '%s' "$out" | grep -qF '100-c.md'; then
+  pass "a card file 1-a.md (row 01) and 100-c.md (row 100) are counted"
+else bad "card ids of any width (got: ${out:-<silent>})"; fi
+
 exit "$rc"

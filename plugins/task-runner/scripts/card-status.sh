@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# card-status.sh --index <00-INDEX.md> --card NN --to <status> [--reason R] [--detail D] [--children "NN NN"] — writes one card's Status cell; refuses (exit 1) an unknown status or card, a park with no reason or no detail, a split naming no child, itself or a missing row, a split parent reopened before its children are done, a detail with | or a newline. Exit 0 written, 2 usage or I/O.
+# card-status.sh --index <00-INDEX.md> --card NN --to <status> [--reason R] [--detail D] [--children "NN NN"] — writes one card's Status cell; --index <00-INDEX.md> --list prints `<id>` TAB `<status cell>` per row of the same table and writes nothing (the one card-table parser task-runner's hooks, coverage-close and park-check read through; exit 1 with no card table); refuses (exit 1) an unknown status or card, a park with no reason or no detail, a split naming no child, itself or a missing row, a split parent reopened before its children are done, a detail with | or a newline. Exit 0 written, 2 usage or I/O.
 # Misses: who calls it (a subagent can run it; only the orchestrator should), a reason that is untrue, a second in_progress card (noted on stderr, still written, since a delegated parallel group has several).
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/card-status.sh
 set -uo pipefail
@@ -10,9 +10,10 @@ REASONS="evidence misspec needs-user split guard"
 die() { printf '%s: %s\n' "$PROG" "$1" >&2; exit 2; }
 refuse() { printf '%s: %s\n' "$PROG" "$1" >&2; exit 1; }
 
-idx="" card="" to="" reason="" detail="" children=""
+idx="" card="" to="" reason="" detail="" children="" list=0
 while [ $# -gt 0 ]; do
   case "$1" in
+    --list) list=1; shift ;;
     --index|--card|--to|--reason|--detail|--children)
       [ $# -ge 2 ] || die "$1 requires a value"
       case "$1" in
@@ -20,18 +21,18 @@ while [ $# -gt 0 ]; do
         --reason) reason=$2 ;; --detail) detail=$2 ;; --children) children=$2 ;;
       esac
       shift 2 ;;
-    *) die "usage: card-status.sh --index <00-INDEX.md> --card NN --to <status> [--reason R] [--detail D] [--children \"NN NN\"]" ;;
+    *) die "usage: card-status.sh --index <00-INDEX.md> --card NN --to <status> [--reason R] [--detail D] [--children \"NN NN\"] | --index <00-INDEX.md> --list" ;;
   esac
 done
 [ -n "$idx" ] && [ -f "$idx" ] || die "no index file: ${idx:-<none>}"
-[ -n "$card" ] || die "--card is required"
+[ "$list" = 1 ] || [ -n "$card" ] || die "--card is required"
 
 is_one_of() { case " $2 " in *" $1 "*) return 0 ;; esac; return 1; }
 key_of() { printf '%s' "$1" | sed -E 's/^0+([0-9])/\1/'; }
 first_word() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | grep -oE '^[a-z_]+' || true; }
 trim() { local s=$1; s=${s#"${s%%[![:space:]]*}"}; printf '%s' "${s%"${s##*[![:space:]]}"}"; }
 
-is_one_of "$to" "$STATUSES" || refuse "status is one of ${STATUSES// /, }"
+[ "$list" = 1 ] || is_one_of "$to" "$STATUSES" || refuse "status is one of ${STATUSES// /, }"
 
 # The first table whose header names a card (or #) column and a status column. One line per row:
 # <line number> US <id> US <status cell>, after a first line holding the status field number.
@@ -52,7 +53,13 @@ table=$(awk -F'|' -v US="$US" '
 
 scol=$(printf '%s\n' "$table" | head -n1)
 rows=$(printf '%s\n' "$table" | tail -n +2)
-[ -n "$scol" ] && [ -n "$rows" ] || refuse "the index has no card table with a status column"
+[ -n "$scol" ] || refuse "the index has no card table with a status column"
+if [ "$list" = 1 ]; then
+  # The cell after the first tab is the whole status cell, a tab inside it included.
+  [ -z "$rows" ] || printf '%s\n' "$rows" | awk -F"$US" '{ print $2 "\t" substr($0, length($1 $2) + 3) }'
+  exit 0
+fi
+[ -n "$rows" ] || refuse "the index has no card table with a status column"
 
 want=$(key_of "$(trim "$card")")
 line="" id="" from="" ids="" others=""
