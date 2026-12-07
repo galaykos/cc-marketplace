@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1 — 2026-12-07
+
+- **`destructive-guard.test.sh` parses under bash 3.2.** `expect_mk` read the guard's exit with `case $? in 0) … esac` inside `$(…)`, and bash 3.2 (macOS `/bin/bash`) closes the `$(…)` at `0)`, so the whole harness failed to parse there. The arms now open with `(`. Harness only; the guard changes only the version its `--version` prints.
+
 ## 0.11.0 — 2026-12-02
 
 - **The ask tier asks only for production or a loss git cannot undo.** `git reset --hard`/`--merge`, `git checkout -f`, `git checkout .`, `git switch -f`, `git restore .`, `git clean -fd`, `git branch -D`, `git worktree remove --force`, `find … -delete`, `find … -exec rm -r`, `shred` and `truncate -s 0` were asks on their spelling; each now reads git's state and asks only when uncommitted, untracked or ignored work, or commits no other ref holds, would go. A target that would overwrite an untracked or ignored file asks too. After a `cd`, a `git -C`/`--git-dir`/`--work-tree` or a `$` target each asks without looking. Misses a `git fetch` earlier in the same command moving the target, and `git branch --delete --force`. Standing: gate — `destructive-guard.test.sh` gains a clean, untracked, ignored and dirty fixture (929 checks).

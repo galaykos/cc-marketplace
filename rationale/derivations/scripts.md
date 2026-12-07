@@ -15,6 +15,20 @@ or Claude) fixes it in-session instead of at CI. Shares check logic with
 validate.sh via scripts/lib/plugin-checks.sh — no drift.
 ```
 
+## scripts/bash32-check.sh
+
+Added 2026-12-07 (branch `fix/bash32-portability`). macOS ships GNU bash 3.2.57 as `/bin/bash`, and a hook whose shebang is `#!/bin/bash` runs under it there even when a newer bash is first on `PATH`.
+
+**What shipped that made it exist.** On master 2af9c960, `bash -n` under the `bash:3.2` image failed on 3 of 395 tracked `.sh`: overseer's `hooks/model-gate.sh`, command-guard's `scripts/__tests__/destructive-guard.test.sh` and taskmaster's `scripts/__tests__/serve.test.sh`. `model-gate.sh` is a PreToolUse hook on `Agent|Task`; under 3.2 it exited 2 with `syntax error near unexpected token ';;'` before reading its payload, and the host reads exit 2 from a PreToolUse hook as a block, so every Agent and Task call was refused on macOS from overseer 0.14.0 (2026-11-22) to 0.15.0. Fourteen more sites parsed and failed only when they ran: four in taskmaster's `index-grammar.test.sh` (from PR #341) and ten in task-runner's `scope-hook.test.sh`.
+
+**Why 3.2 misreads a `$(…)`.** bash 3.2 does not parse a command substitution's body when it reads the word. `parse_matched_pair` in its `parse.y` scans the body as text: it counts `(` and `)`, pairs `'`, `"` and backquotes, and knows nothing of here-documents or `case`. It skips comments only in an unquoted `$(…)`. So a case arm written `pat)` closes the `$(…)`, and an apostrophe in a here-document body opens a quote. Inside a double-quoted `$(…)`, an apostrophe in a comment does the same. In an unquoted `$(…)`, the leftover text reaches the parser and `bash -n` fails. Inside double quotes the leftover is string text: `bash -n` passes and the `$(…)` fails when it runs. `y="$(case a in a) echo 1 ;; esac)"` gives "syntax error near unexpected token `newline'" at run time. Probed with 3.2.57 on 2026-12-07; the `parse.y` read is bash-3.2's release source.
+
+**The grep.** It flags a case arm with no leading `(`, in a `case` that opens a `$(…)`, `<(…)` or `>(…)` or follows `;`, `&`, `|` or `{` in one, with its arms on the same line or the lines after. On 2026-12-07 it had 16 hits on the tree before the fix and 0 after. The 16 are exactly the sites flagged by a one-off simulation of 3.2's scanner (each `$(…)` extracted as 3.2 extracts it, then judged by bash 5 as a whole body). Across 10,880 command substitutions, that simulation found no other early close: no here-document body or comment carried a stray `)` into a double-quoted `$(…)` that day. Nothing guards that class after it.
+
+**How it gets a bash 3.2.** It uses macOS `/bin/bash` when that reports 3.2, else `BASH32=<path>`, else the `bash:3.2` image pinned by digest (`sha256:2556c2da…`, bash 3.2.57 on Alpine 3.22, pulled 2026-12-07). The image is fed the tracked files as a tar on stdin, because not every docker host can bind-mount the checkout. Exit 2 when none of the three can run, so a runner with no docker fails the step rather than skipping it.
+
+**Not checked: run-time behaviour past the parser.** Bash 3.2's `[ a -nt b ]` compares whole seconds. bash 5.2 sees a 50 ms difference (10 of 10 probes, 2026-12-07). That fails one case of task-runner's `scope-hook.test.sh` under 3.2: "a named target older than the previous call's marker is not reported", because `hooks/scope.sh` compares a target to its marker with `-nt`. bash 4+ syntax (`${x,,}`, `mapfile`, `declare -A`) parses under 3.2 and fails only when it runs. Neither is in scope here.
+
 ## scripts/check-doc-staleness.sh
 
 ### Header

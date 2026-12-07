@@ -59,6 +59,10 @@ jobs:
         run: bash scripts/smoke/guard-tests.sh
       - name: Hook syntax smoke tests
         run: bash scripts/smoke/hook-syntax-tests.sh
+      # macOS runs every #!/bin/bash hook under bash 3.2; this pulls bash:3.2 pinned by digest.
+      # Derivation: rationale/derivations/scripts.md § scripts/bash32-check.sh.
+      - name: bash 3.2 parse check (bash -n under macOS's bash on every tracked .sh, plus the case-arm grep)
+        run: bash scripts/bash32-check.sh
       - name: Rules overlap-gate smoke tests
         run: bash scripts/smoke/rules-overlap-tests.sh
       - name: Lane-declaration gate smoke tests
