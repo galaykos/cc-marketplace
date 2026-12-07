@@ -48,6 +48,7 @@ EOF
     shift
   done
   shift
+  [ "${#want[@]}" -gt 0 ] || { bad "$name (no expected line: its fixture printed nothing)"; return; }
   out=$(run "$@"); rc=$?
   if [ "$rc" != 0 ] || ! printf '%s' "$out" | jq -e '.decision == "block" and (.reason | type) == "string"' >/dev/null 2>&1; then
     bad "$name (rc=$rc got: $out)"; return
@@ -58,6 +59,8 @@ EOF
   done
   if [ -z "$missing" ]; then ok "$name"; else bad "$name (reason lacks:$missing; reason: $reason)"; fi
 }
+# blocks() must refuse an empty expectation: a fixture that printed nothing would otherwise pass on any block.
+blocks_selfcheck() { local r; r=$(blocks "self-check" "" -- "$@"); case "$r" in FAIL:*) ok "blocks() refuses an empty expectation" ;; *) bad "blocks() passed with no expected line ($r)" ;; esac; }
 silent() {
   local name=$1; shift
   out=$(run "$@"); rc=$?
@@ -67,7 +70,7 @@ silent() {
 hand() {
   local l=$1; shift
   hand_out=$(cd "$R" && bash "$PLUG/scripts/$l-lint.sh" "$@" 2>&1 >/dev/null </dev/null); hand_rc=$?
-  hand_out=$(printf '%s\n' "$hand_out" | LC_ALL=C grep -a -vE '^[A-Za-z-]+: (WARN|warn|NOTE)([[:space:]]|$)' | sed '/^[[:space:]]*$/d')
+  hand_out=$(printf '%s\n' "$hand_out" | LC_ALL=C grep -a -vE '^[A-Za-z-]+: (WARN|warn|NOTE)([[:space:]]|$)' | LC_ALL=C sed '/^[[:space:]]*$/d')
 }
 # fixture <name> <lint> <expected rc> <args...>: a precondition, so a lint change reads as a fixture problem, not a hook bug.
 fixture() {
@@ -141,6 +144,7 @@ printf '%s' "$out" | jq -r '.reason' | head -1 | grep -qF '.cc-artifacts/taskmas
 printf '%s' "$out" | jq -r '.reason' | grep -qF "$PLUG/skills/verify-teeth/SKILL.md" \
   && ok "a verify-teeth FAIL points at its fix" || bad "verify-teeth hint (got: $out)"
 
+blocks_selfcheck Write "$C/02-shape.md"
 blocks "Edit routes the same as Write" "$shape_line" -- Edit "$C/02-shape.md"
 blocks "MultiEdit routes the same as Write" "$shape_line" -- MultiEdit "$C/02-shape.md"
 blocks "a subagent's write is linted too" "$shape_line" -- Write "$C/02-shape.md" agent-1
@@ -186,6 +190,7 @@ for l in card-shape verify-teeth card-paths skills-stamp; do fixture "cyclic set
 # The index names no spec while a card cites an invariant, so card-set prints a NOTE beside its FAIL lines.
 cs_raw=$(cd "$R" && bash "$PLUG/scripts/card-set-lint.sh" --dir "$Y" 2>&1)
 printf '%s\n' "$cs_raw" | grep -q '^card-set-lint: NOTE ' || bad "fixture cyclic set: no NOTE beside the FAIL ($cs_raw)"
+cyc_lines=""
 fixture "cyclic set" card-set 2 --dir "$Y" && cyc_lines=$hand_out \
   && blocks "index routes to card-set-lint, every FAIL line" "$cyc_lines" -- Edit "$Y/00-INDEX.md"
 [ "$(printf '%s\n' "$cyc_lines" | grep -c '^card-set: depends-cycle: ')" = 2 ] || bad "fixture cyclic set: want two depends-cycle lines ($cyc_lines)"
@@ -201,10 +206,14 @@ TR="$R/.cc-artifacts/task-runner"; mkdir -p "$TR"
 printf '{"slug":"cyc","index_path":".cc-artifacts/taskmaster/tasks/cyc/00-INDEX.md"}\n' > "$TR/active-run.json"
 silent "a run's own index is left alone while the run is registered" Edit "$Y/00-INDEX.md"
 cp "$C/02-shape.md" "$Y/03-shape.md"
-hand card-shape --card "$Y/03-shape.md" && blocks "a card of the run's set is still linted" "$hand_out" -- Write "$Y/03-shape.md"
+fixture "run-set card" card-shape 2 --card "$Y/03-shape.md" && blocks "a card of the run's set is still linted" "$hand_out" -- Write "$Y/03-shape.md"
 rm "$Y/03-shape.md"
 printf '{"slug":"cyc","index_path":"%s"}\n' "$Y/00-INDEX.md" > "$TR/active-run.json"
 silent "an absolute index_path is matched too" Edit "$Y/00-INDEX.md"
+printf '{"slug":"cyc","index_path":"%s","session_id":"sess-A"}\n' "$Y/00-INDEX.md" > "$TR/active-run.json"
+silent "the session that registered the run is left alone" Edit "$Y/00-INDEX.md"
+printf '{"slug":"cyc","index_path":"%s","session_id":"sess-OLD"}\n' "$Y/00-INDEX.md" > "$TR/active-run.json"
+blocks "a run another session left registered (aborted) does not silence the index" "$cyc_lines" -- Edit "$Y/00-INDEX.md"
 printf '{"slug":"other","index_path":".cc-artifacts/taskmaster/tasks/other/00-INDEX.md"}\n' > "$TR/active-run.json"
 blocks "another run's index does not silence this one" "$cyc_lines" -- Edit "$Y/00-INDEX.md"
 rm "$TR/active-run.json"
@@ -225,6 +234,13 @@ card "$PT/01-a.md" "$GOAL" "$VERIFY" "" "$SKILL" 03
 fixture "a dependency the index does not list" card-set 2 --dir "$PT" && out=$(run Write "$PT/00-INDEX.md")
 printf '%s' "$out" | jq -e '.decision == "block"' >/dev/null 2>&1 && ! printf '%s' "$out" | grep -qF 'not written yet' \
   && ok "a dependency on a card the index does not list draws no hint" || bad "unlisted dependency (got: $out)"
+# A dated spec path in the index names no card: 2026-12-07 must not read as card 07 or card 12.
+PD="$TM/tasks/dated"; mkdir -p "$PD"
+card "$PD/01-a.md" "$GOAL" "$VERIFY" "" "$SKILL" "07, 12"
+printf '# Index\n\nSpec: .cc-artifacts/taskmaster/specs/2026-12-07-refunds.md\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | todo |\n' > "$PD/00-INDEX.md"
+fixture "dated spec in the index" card-set 2 --dir "$PD" && out=$(run Write "$PD/00-INDEX.md")
+printf '%s' "$out" | jq -e '.decision == "block"' >/dev/null 2>&1 && ! printf '%s' "$out" | grep -qF 'not written yet' \
+  && ok "a date in the index's spec path is not read as a pending card" || bad "dated spec path (got: $out)"
 
 # Spec: specs/*.md holding the ledger heading, or not named *-design.md -> spec-ledger, FAIL rules only
 spec() { # spec <file> <ledger status> <detail line> <invariants section>
@@ -313,6 +329,17 @@ if [ "$from_app" = 0 ] && [ "$from_top" = 2 ]; then
   out=$(cd / && payload Write "$MC" | jq -c --arg c "$M" '.cwd = $c' | bash "$H")
   [ -z "$out" ] && ok "a monorepo card is linted from its project root, not the session's" || bad "monorepo (got: $out)"
 else bad "fixture monorepo: card-paths exits $from_app from app/ and $from_top from the git root, want 0 and 2"; fi
+# task-runner registers a monorepo run at the git top (register-run.sh), its index_path relative to that top.
+MI="$M/app/.cc-artifacts/taskmaster/tasks/mc"; mkdir -p "$MI" "$M/.cc-artifacts/task-runner"
+card "$MI/01-a.md" "$GOAL" "$VERIFY" "" "$SKILL" 02; card "$MI/02-b.md" "$GOAL" "$VERIFY" "" "$SKILL" 01
+printf '# Index\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | todo |\n| 02 | 02-b.md | todo |\n' > "$MI/00-INDEX.md"
+mono_cs=$(cd "$M/app" && bash "$PLUG/scripts/card-set-lint.sh" --dir "$MI" >/dev/null 2>&1; echo $?)
+printf '{"slug":"mc","index_path":"app/.cc-artifacts/taskmaster/tasks/mc/00-INDEX.md","session_id":"sess-A"}\n' > "$M/.cc-artifacts/task-runner/active-run.json"
+if [ "$mono_cs" = 2 ]; then
+  out=$(cd / && payload Edit "$MI/00-INDEX.md" | jq -c --arg c "$M" '.cwd = $c' | bash "$H")
+  [ -z "$out" ] && ok "a monorepo run registered at the git top stands its index down" || bad "monorepo stand-down (got: $out)"
+else bad "fixture monorepo cyclic set: card-set exits $mono_cs from app/, want 2"; fi
+rm "$M/.cc-artifacts/task-runner/active-run.json"
 
 # /./ and // fold in plain bash: a realpath that fails (no -m on macOS) is simulated by a stub first on PATH.
 NR="$T/norealpath"; mkdir -p "$NR"; printf '#!/bin/sh\nexit 1\n' > "$NR/realpath"; chmod +x "$NR/realpath"
@@ -323,9 +350,28 @@ printf '%s' "$out" | jq -r '.reason' 2>/dev/null | grep -qxF -- "$shape_line" \
 # A FAIL line quoting a Latin-1 byte reaches the feedback in a UTF-8 locale (GNU grep would call the input binary and drop it).
 printf '# Spec: refunds\n\nDetail: exact\n\n## Success criteria\n\n- x\n\n## Ambiguity ledger (final)\n\n| # | Item | Status | Source |\n|---|---|---|---|\n| 1 | Caf\351 rounding | UNKNOWN | user |\n' > "$S/2026-12-07-latin1.md"
 fixture "Latin-1 ledger row" spec-ledger 2 --spec "$S/2026-12-07-latin1.md"
-out=$(payload Write "$S/2026-12-07-latin1.md" | LC_ALL=C.UTF-8 bash "$H")
+# Only where the hazard exists: without a C.UTF-8 locale grep sees no encoding error and the case would pass for nothing.
+if [ -z "$(printf 'Caf\351\n' | LC_ALL=C.UTF-8 grep -v NOMATCH 2>/dev/null)" ]; then
+  out=$(payload Write "$S/2026-12-07-latin1.md" | LC_ALL=C.UTF-8 bash "$H")
+  printf '%s' "$out" | jq -r '.reason' 2>/dev/null | grep -q '^spec-ledger: open-unknown: .*Caf' \
+    && ok "a Latin-1 FAIL line is not dropped" || bad "Latin-1 line (got: $out)"
+else printf 'SKIP: Latin-1 under GNU grep: no C.UTF-8 locale here, so grep sees no encoding error\n'; fi
+# BSD sed and cut stop at a Latin-1 byte in a UTF-8 locale (GNU ones do not): stubs first on PATH behave so unless LC_ALL=C.
+BS="$T/bsdtools"; mkdir -p "$BS"
+for t in sed cut; do
+  real=$(command -v "$t")
+  cat > "$BS/$t" <<EOF
+#!/bin/bash
+[ "\${LC_ALL:-}" = C ] && exec "$real" "\$@"
+tmp=\$(mktemp); cat > "\$tmp"
+if LC_ALL=C grep -q \$'[\\x80-\\xff]' "\$tmp"; then rm -f "\$tmp"; echo "$t: RE error: illegal byte sequence" >&2; exit 1; fi
+"$real" "\$@" < "\$tmp"; rc=\$?; rm -f "\$tmp"; exit \$rc
+EOF
+  chmod +x "$BS/$t"
+done
+out=$(payload Write "$S/2026-12-07-latin1.md" | PATH="$BS:$PATH" LC_ALL=C.UTF-8 bash "$H")
 printf '%s' "$out" | jq -r '.reason' 2>/dev/null | grep -q '^spec-ledger: open-unknown: .*Caf' \
-  && ok "a Latin-1 FAIL line is not dropped" || bad "Latin-1 line (got: $out)"
+  && ok "a Latin-1 FAIL line survives a BSD-like sed and cut" || bad "BSD sed/cut Latin-1 (got: $out)"
 
 # Off switch: CC_TASKMASTER_LINT, else the /config option the host exports as CLAUDE_PLUGIN_OPTION_CC_TASKMASTER_LINT.
 out=$(payload Write "$C/02-shape.md" | CC_TASKMASTER_LINT=off bash "$H")

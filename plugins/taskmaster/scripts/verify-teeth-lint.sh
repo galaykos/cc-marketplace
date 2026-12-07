@@ -113,7 +113,7 @@ hascs() { printf '%s' "$line" | grep -Eq -- "$1"; }
 noprefix=$(printf '%s' "$line" | sed -E 's#[^[:space:]]*/[^[:space:]]*# #g')
 has_np() { printf '%s' "$noprefix" | grep -Eiq -- "$1"; }
 
-# real_segment: true when a guarding segment is neither an existence check, a compile/type check nor a setup word. A segment joined by && or ; guards, and so does the first member of a pipeline whose last member is grep or rg (the pipeline exits with grep); no other pipeline member does, and no || fallback does, group included (the segments of (…) or {…} after || stay fallback). Quoted strings dropped.
+# real_segment: true when a guarding segment is neither an existence check, a compile/type check nor a setup word. A segment joined by && or ; guards, and so does the first member of a pipeline whose last member is a grep that can fail (the pipeline exits with grep; not -v, a match-anything pattern or a negated pipeline), an echo or printf head handing over to the next member; no other pipeline member does, and no || fallback does, group included (the segments of (…) or {…} after || stay fallback). Quoted strings dropped, a quoted match-anything pattern kept as a bare dot.
 real_segment() {
   local seg kind
   while IFS= read -r seg; do
@@ -122,8 +122,9 @@ real_segment() {
     [ -n "$seg" ] || continue
     case "$kind" in O|P|L) continue ;; esac   # A and G guard
     printf '%s' "$seg" | grep -Eiq -- '^(test[[:space:]]+-[fed]|\[[[:space:]]+-[fed]|ls|cd|pushd|popd|export|set|unset|source|\.|echo|printf|exit|return|true|false|:|go[[:space:]]+build)([[:space:]]|$)|tsc[^|;&]*--noemit|-fsyntax-only' || return 0
-  done < <(printf '%s' "$line" | sed -e "s/'[^']*'//g" -e 's/"[^"]*"//g' | awk 'function endpipe(   m) { m = seg; gsub(/^[[:space:]({]+|[[:space:])}]+$/, "", m)
-      if (pc == "A" && m ~ /^(grep|egrep|fgrep|rg)([[:space:]]|$)/) print "G:" pf; pc = "" }
+  done < <(printf '%s' "$line" | sed -E -e 's/"(\.\*|\.|\^|\$|)"/./g' -e "s/'(\.\*|\.|\^|\\\$|)'/./g" -e "s/'[^']*'//g" -e 's/"[^"]*"//g' | awk 'function endpipe(   m) { m = seg; gsub(/^[[:space:]({]+|[[:space:])}]+$/, "", m)
+      if (pc == "A" && m ~ /^(grep|egrep|fgrep|rg)([[:space:]]|$)/ && m !~ /[[:space:]](-[A-Za-z]*v[A-Za-z]*|--invert-match)([[:space:]]|$)/ \
+          && m !~ /[[:space:]](\.|\.\*|\^|\$)([[:space:]]|$)/ && pf !~ /^[[:space:]({]*!/) print "G:" pf; pc = "" }
     { s = $0; n = length(s); t = "A"; seg = ""; grp = 0; i = 1; pc = ""; pf = ""
     # kinds: A guards; O a || fallback (a group opened right after || stays O until it closes); L left of a pipe; P right of a pipe;
     # G repeats the first member of a pipeline that opened in an A context and ends in grep or rg
@@ -135,6 +136,7 @@ real_segment() {
         p1 = (c == "|" && d != "||")
         k = grp > 0 ? "O" : (p1 ? "L" : t); print k ":" seg
         if (grp == 0 && p1 && t != "P") { pc = t; pf = seg }
+        else if (grp == 0 && p1 && pf ~ /^[[:space:]({]*(echo|printf)([[:space:]]|$)/) pf = seg
         if (grp == 0 && !p1 && t == "P") endpipe()
         seg = ""
         if (grp == 0) t = (d == "&&" || c == ";") ? "A" : (d == "||" ? "O" : "P")
@@ -187,7 +189,7 @@ fi
 # 5) bare-suite-pass — a test runner with no named test and no assertion clause.
 runner_re='npm[[:space:]]+(run[[:space:]]+)?test|yarn[[:space:]]+test|pnpm[[:space:]]+(run[[:space:]]+)?test|(^|[^a-z])pytest|(^|[^a-z])jest|(^|[^a-z])vitest|(^|[^a-z])mocha|go[[:space:]]+test|rspec|cargo[[:space:]]+test|(^|[^a-z])mvnw?([[:space:]]|$)|(^|[^a-z])gradlew?([[:space:]]|$)|dotnet[[:space:]]+test|sbt[[:space:]]+test|bazel[[:space:]]+test|(^|[^a-z])ctest([[:space:]]|$)|php[[:space:]]+artisan[[:space:]]+test|(^|[^a-z])pest|(^|[^a-z])phpunit|composer[[:space:]]+test|bun[[:space:]]+test|deno[[:space:]]+test|(^|[^a-z])nx[[:space:]]+(run[[:space:]]+[a-z0-9:_-]+:)?test|turbo[[:space:]]+(run[[:space:]]+)?test|rake[[:space:]]+test|rails[[:space:]]+test|mix[[:space:]]+test|swift[[:space:]]+test|(flutter|dart)[[:space:]]+test|make[[:space:]]+test|(^|[^a-z])(tox|nox|behat|phpspec|codecept)([[:space:]]|$)|playwright[[:space:]]+test|cypress[[:space:]]+run'
 named_re='--grep|--tests[[:space:]=]|-dtest=|--filter[[:space:]=]|-run[[:space:]]|-run=|::[a-z_]|_test\.|\.test\.|\.spec\.|test_[a-z]|--spec[[:space:]=]|\.cy\.|\.feature|spec\.php|(dart|flutter)[[:space:]]+test.*--(plain-)?name[[:space:]=]'
-# A short selector flag is case-sensitive: `docker exec -T` (no tty) is not `-t` (a test name), and `-E` is not `-e`; the name after -e may start in any case only when a quoted name closes before any `=` (`-e CI=true` and `-e "APP_ENV=testing"` are environment flags). Flags are read before the first pipe: `| grep -e` belongs to grep.
+# A short selector flag is case-sensitive: `docker exec -T` (no tty) is not `-t` (a test name), and `-E` is not `-e`; the name after -e may start in any case only when a quoted name closes before any `=` (`-e CI=true` and `-e "APP_ENV=testing"` are environment flags). Which text the flags are read in: flagline, below.
 named_flag_re='(^|[[:space:]])(-k|-t|-g)[[:space:]]|(^|[[:space:]])-e[[:space:]]+(["'\''][A-Za-z][^"'\''=]*["'\'']|[a-z])'
 clause_re='assert|including|expects?[[:space:]]|verif(y|ies|ying)|(^|[^[:alnum:]_])observ'
 # make test-<x> and nox -s <x> name a test only when <x> is no suite word; a Codecept class ends in Cest/Cept (case-sensitive: "codecept" holds "ecept").
@@ -206,16 +208,18 @@ named_target() {
   done
   [ "$named" = 1 ]
 }
-# a selector flag after a single pipe belongs to the downstream command, up to the next && || or ; — quoted text is no pipe (rspec -e "a|b")
-flagline=$(printf '%s' "$line" | awk '{ s = $0; n = length(s); o = ""; q = ""; drop = 0
+# Selector flags are read only in a segment (split on && || ;) that holds a runner, cut at its first pipe: `| grep -e` and `&& sort -k` belong to other commands. A quoted | ; or && splits nothing (rspec -e "a|b").
+flagline=$(printf '%s' "$line" | awk '{ s = $0; n = length(s); seg = ""; q = ""; cut = 0
   for (i = 1; i <= n; i++) { c = substr(s, i, 1); d = substr(s, i, 2)
-    if (q != "") { if (c == q) q = ""; if (!drop) o = o c; continue }
-    if (c == "\"" || c == "\047") { q = c; if (!drop) o = o c; continue }
-    if (d == "&&" || d == "||") { drop = 0; o = o d; i++; continue }
-    if (c == ";") { drop = 0; o = o c; continue }
-    if (c == "|") { drop = 1; continue }
-    if (!drop) o = o c }
-  print o }')
+    if (q != "") { if (c == q) q = ""; if (!cut) seg = seg c; continue }
+    if (c == "\"" || c == "\047") { q = c; if (!cut) seg = seg c; continue }
+    if (d == "&&" || d == "||") { print seg; seg = ""; cut = 0; i++; continue }
+    if (c == ";") { print seg; seg = ""; cut = 0; continue }
+    if (c == "|") { cut = 1; continue }
+    if (!cut) seg = seg c }
+  print seg }' | while IFS= read -r seg; do
+    if printf '%s' "$seg" | grep -Eiq -- "$runner_re"; then printf '%s\n' "$seg"; fi
+  done)
 named() { has "$named_re" || { printf '%s' "$flagline" | grep -Eq -- "$named_flag_re"; } || hascs '[A-Za-z0-9]Ce(st|pt)([^A-Za-z0-9]|$)' || named_target; }
 # clause words are read outside path-like tokens: `./internal/observability/...` names a directory, not an observable.
 if has "$runner_re" && ! named && ! has_np "$clause_re"; then

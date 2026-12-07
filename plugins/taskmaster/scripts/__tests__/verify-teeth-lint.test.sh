@@ -172,7 +172,7 @@ run_case "R3: grep -e after a pipe is not a selector"    2 "bare-suite-pass" --l
 run_case "R3: docker run -e CI=true is an env flag"      2 "bare-suite-pass" --line 'docker compose run -e CI=true app npm test'
 run_case "R3: docker run -e RAILS_ENV=test is an env flag" 2 "bare-suite-pass" --line 'docker run --rm -e RAILS_ENV=test web rspec'
 
-# #335 round-2 review (2026-12-07): each row below exited the wrong way before its fix
+# #335 round-2 review (2026-12-07): R7, R8 and R10 exited the wrong way at ae9ca4e2; R9 needs the group tracking; the twins pin the boundary
 run_case "R7: a real command piped into grep guards a compile step" 0 "" --line 'tsc --noEmit && curl -s localhost:3000/health | grep -q ok'
 run_case "R7: a real command piped into grep guards an existence check" 0 "" --line 'ls dist && node check.js | grep -q ok'
 run_case "R7 twin: a pipeline inside a || fallback still guards nothing" 2 "existence-only" --line 'test -f dist/a.js || node check.js | grep -q ok'
@@ -186,6 +186,18 @@ run_case "R10: nox -s mypy is a type-check session, not a test" 2 "bare-suite-pa
 run_case "R10: nox -s typecheck is no test" 2 "bare-suite-pass" --line 'nox -s typecheck'
 run_case "R10: make test-api is a suite, not a test" 2 "bare-suite-pass" --line 'make test-api'
 run_case "R10 twin: make test-api-refund still names a test" 0 "" --line 'make test-api-refund'
+
+# #338 round-2 review (2026-12-07): R11-R13 exited the wrong way at d2a47076; the twins pin the boundary
+run_case "R11: grep -e after a pipe's && is grep's flag, not a selector" 2 "bare-suite-pass" --line 'npm test 2>&1 | tee out.log && grep -e "Tests:" out.log'
+run_case "R11: sort -k after a pipe's && is no selector" 2 "bare-suite-pass" --line 'pytest | tee log && sort -k 2 log'
+run_case "R11 twin: a selector in the runner's own segment still names" 0 "" --line 'cd app && npm test -- -t refund'
+run_case "R12: grep -v cannot fail, so it guards nothing" 2 "compile-only" --line 'tsc --noEmit && npm run e2e 2>&1 | grep -v "npm WARN"'
+run_case "R12: a -v inside a flag cluster guards nothing" 2 "existence-only" --line 'ls dist && node check.js | grep -qv x'
+run_case "R12: grep -q . matches any output" 2 "compile-only" --line 'tsc --noEmit && node check.js 2>&1 | grep -q .'
+run_case "R12: a quoted match-anything pattern" 2 "existence-only" --line 'ls dist && node check.js | grep -q "."'
+run_case "R12: a negated pipeline into grep guards nothing" 2 "compile-only" --line 'tsc --noEmit && ! curl -s localhost:3000/health | grep -q error'
+run_case "R12 twin: grep -c still guards (it exits 1 on no match)" 0 "" --line 'tsc --noEmit && node check.js | grep -c ok'
+run_case "R13: an echo feeding a real command into grep guards" 0 "" --line 'tsc --noEmit && echo "{\"amount\":5}" | node check.js | grep -q ok'
 
 # --- --card extraction: weak and strong Verify lines from a markdown card ---
 tmp_weak=$(mktemp)

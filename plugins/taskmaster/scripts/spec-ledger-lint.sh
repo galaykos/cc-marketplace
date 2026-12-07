@@ -9,7 +9,7 @@
 #   open-unknown  : a row carries the UNKNOWN status token
 #   no-status     : a data row carries none of CLEAR / ASSUMED / UNKNOWN
 #   no-source     : a CLEAR row's Source cell holds no alphanumeric character (empty,
-#                   a dash, a "?"), or the row has fewer cells than the header (Source dropped).
+#                   a dash, a "?"), or the row has fewer cells than a header that names Status (Source dropped).
 #   no-criteria   : spec has no `## Success criteria` section.
 #   bad-detail    : a `Detail:` line whose value is not guided or exact.
 #   invariants-shape : a `## Shared state & invariants` section that is neither one

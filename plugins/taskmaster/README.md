@@ -316,16 +316,17 @@ verify-teeth, card-paths, skills-stamp) on every Write, Edit or MultiEdit of a c
 `.cc-artifacts/taskmaster/tasks/<set>/`: a `[0-9]*.md` file holding a `<card>` or `**Verify:**` line,
 or named by the set's `00-INDEX.md` (a `00-` file never is, so notes beside the cards are left
 alone). It runs `card-set-lint.sh` on that `00-INDEX.md`, except while `/task-runner:run` has
-registered a run on that index (its status edits draw nothing), and `spec-ledger-lint.sh` on a
+registered a run on that index from the same session (its status edits draw nothing), and `spec-ledger-lint.sh` on a
 spec under `specs/`: a file holding the `## Ambiguity ledger` heading, or any file not named
 `*-design.md` (brainstorm's design doc has no ledger). A lint's FAIL
 comes back to the model as block feedback carrying the lint's own line, so the file is fixed in
 the same turn; the write itself stands, and WARN and NOTE lines stay out. Standing: gate on write
 (`lint-on-write.test.sh`). Off: `CC_TASKMASTER_LINT=off`, or the `cc_taskmaster_lint` option
 under `/config`. Not covered: a file written through Bash (a heredoc, a `>` redirect,
-`sed -i`), the older `taskmaster-docs/` and `.claude/taskmaster/` folders, a Windows path, and
-a model that ignores the feedback; a card edited after its index is checked against the set only
-when the index is next written. A Verify line the lint FAILs in error draws that FAIL on every write of its
+`sed -i`), the older `taskmaster-docs/` and `.claude/taskmaster/` folders, a Windows path, a card
+with neither a `<card>` nor a `**Verify:**` line that its index does not name yet, a `*-design.md`
+spec that lost its ledger heading, and a model that ignores the feedback; a card edited after its
+index is checked against the set only when the index is next written. A Verify line the lint FAILs in error draws that FAIL on every write of its
 card; the feedback tells the model to name a FAIL it believes false to you rather than rewrite the line.
 
 ### The mockup page
