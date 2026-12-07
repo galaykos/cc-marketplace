@@ -157,6 +157,74 @@ first write instead of the main session's.
 CC_CLARIFY_GATE / CC_REMIND unset: the /config options cc_clarify_gate / cc_remind decide.
 ```
 
+## plugins/taskmaster/hooks/lint-on-write.sh
+
+Added 2026-12-07 (taskmaster 0.67.0), work package WP9 of the gitignored 12-06 plugin review
+(`.cc-artifacts/plugin-review-2026-12-06/SYNTHESIS.md`, items TM I1, taskmaster-3 and H06). The user picked
+"Hook on write" for TM-Q2 on 2026-12-06. Until then every card and spec lint ran only when the model followed
+the prose that invokes it (`task-cards/SKILL.md` "Lint each card", `commands/task.md` step 5), and
+`card-shape.md` called those rows **gate**: gate when run at best, with only `card-lint-observe.sh` saying
+afterwards that a registered run's card had no record.
+
+Event and output. PostToolUse, matcher `Edit|Write|MultiEdit` (the group card-lint-observe already uses), output
+`{"decision":"block","reason":…}` on exit 0. The host doc (code.claude.com/docs/en/hooks, "PostToolUse decision
+control", read 2026-12-07): `decision: "block"` "adds the `reason` next to the tool result", and "the tool has
+already run by the time the hook fires, so any files written … have already taken effect". So the write stands
+and the model is told in the same turn, which is the point: block feedback is a nudge the model acts on, not a
+refusal. Not a PreToolUse deny: the file a lint reads does not exist before the write, and a deny on a card would
+throw away the whole Write. Not `additionalContext`: that is the warn lane (code-review's derivation calls it
+"not a blocking key"), and the review asked for the FAIL to be fixed at once. No bare `exit 2`: the JSON form
+carries the reason without relying on stderr routing, and `pc_lanes_coverage` counts only `permissionDecision`
+or a bare `exit 2` as refusal-capable, so the hook needs no `lane.tsv` row (repo-gates § Lanes: rows are owed
+by agents, Stop/UserPromptSubmit hooks and Pre/PostToolUse hooks that return a DENY).
+
+Paths, from the review's design sketch: `specs/*.md` but `*-design.md` (brainstorm's design doc is no spec)
+→ `spec-ledger-lint.sh`; `tasks/<set>/00-INDEX.md` → `card-set-lint.sh --dir <set>`; `tasks/<set>/[0-9]*.md`
+→ card-shape, verify-teeth, card-paths and skills-stamp, each `--card`. Exactly one level under `specs/` and two
+under `tasks/`; a `case` `*` crosses a slash, so deeper paths are ruled out first. grill's working ledger
+(`.cc-artifacts/taskmaster/ledger-<slug>.md`) and the goal ledger sit outside `specs/` and `tasks/`, so an open
+UNKNOWN mid-interrogation is never fed back. The project root is the path before `/.cc-artifacts/taskmaster/`,
+not the git top level, so a project inside a monorepo routes too; each lint runs from that root, as a hand run
+there would (card-paths and verify-teeth's tsconfig NOTE read paths against the cwd).
+
+FAIL lines only. A lint's exit 2 sends its stderr minus every `<lint>: WARN|warn|NOTE` line; exit 0 sends
+nothing, so spec-ledger's `no-detail` and `no-invariants` WARNs (expected at `commands/task.md` step 5) never
+reach the model, and nor do card-paths' `reuse-symbol`, skills-stamp's `unreachable-skill` / `shadowed-skill`
+or card-set's `invariant-orphan`. Exit 3 (usage: a half-written card with no `<verify>` yet, a set with no
+cards) is silent for that lint. At most 30 lines of at most 400 characters, then a count. Two hints ride on the
+reason: an open UNKNOWN is settled by asking the user, never by rewriting its status (the lint's own header names
+a fabricated ledger as its miss), and verify-teeth's fixes live in its SKILL.md. The reason also tells the model to
+name a FAIL it believes false to the user rather than rewrite the line: on 2026-12-07 `verify-teeth-lint.sh`
+still exits 2 on `rspec -e "refund|credit"`, `npm ci | tail -1 && pytest -k refund` and
+`tsc --noEmit && curl -s localhost:3000/health | grep -q ok` (run by hand with `--line`), a pending user pick
+from #335's second review.
+
+Subagents are linted too. card-lint-observe skips a payload carrying `agent_id` because its warning is about
+the whole set; this hook's feedback is about the file the writer just wrote, which that writer can fix.
+
+No off switch. Every other taskmaster hook but shape-guard has one, but a new switch adds a row to the root
+README's generated off-switch table (`generate.sh`), outside this package's boundary, and the hook never
+stops a write. Left as a question in the WP9 report.
+
+Cost, measured 2026-12-07 on this workstation with `/usr/bin/time`: a card write running all four lints
+0.09 s; an index write on a 60-card set 0.97-0.99 s; any other path 0.00 s. Timeout 10 s. A killed run sends
+nothing (fail open).
+
+Records. Each lint still appends its run record beside the file (`card-lint-record.sh`), so a card written
+through Write or Edit always has one and card-lint-observe now warns only for cards written another way (TM C8:
+shrink or delete it, the user's cut).
+
+Residuals: Bash writes (heredoc, `>` redirect, `sed -i`, an interpreter) and NotebookEdit; the older
+`taskmaster-docs/` and `.claude/taskmaster/` folders, which the lints still read; a model that ignores block
+feedback; a card edited after its index is checked against the set only when the index is next written; a
+`..` path where `realpath -m -s` is missing (stock macOS) stays unnormalised and routes nowhere.
+
+Harness: `scripts/__tests__/lint-on-write.test.sh` drives the hook with the host's PostToolUse payload for
+Write, Edit and MultiEdit. Each failing fixture is first run through its lint by hand, and the case asserts the
+hook's reason carries that exact line, so the harness pins routing and pass-through, not lint verdicts.
+Mutation check on 2026-12-07: dropping the depth guard, the WARN filter, the exit-2 test, the tool-name check or
+the index route each turned at least one case red.
+
 ## plugins/taskmaster/hooks/shape-guard.sh
 
 Added 2026-11-07 (Track 1 item PL5 of the gitignored `taskmaster-docs/integration-roadmap-2026-11-07.md`,

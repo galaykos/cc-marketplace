@@ -286,11 +286,11 @@ Standing: recorded. Nothing runs these in CI; five runs per arm cannot separate 
 - **Commands**: `/taskmaster:task` (and its `/taskmaster:taskmaster` alias),
   `:brainstorm` (fuzzy idea → approved design doc, upstream of everything),
   `:coverage`, `:redteam`
-- **Hooks**, six: the clarify-first directive and the boost detector on
+- **Hooks**, seven: the clarify-first directive and the boost detector on
   UserPromptSubmit; the artifact preview guard (ask), the opt-in clarify gate
   (`CC_CLARIFY_GATE=block`, deny once) and the brainstorm write guard (deny while
   `/taskmaster:brainstorm` is still shaping) on PreToolUse; the card-lint observer
-  (warn) on PostToolUse
+  (warn) and the lints on write (block feedback) on PostToolUse
 - **Scripts**: `card-shape-lint.sh`, `verify-teeth-lint.sh`, `skills-stamp-lint.sh`,
   `card-paths-lint.sh`, `card-set-lint.sh`, `spec-ledger-lint.sh`, `goal-ledger-check.sh`,
   `phase-sentinel.sh`, `card-lint-record.sh`, `preview-cleanup.sh`, `preview.sh`,
@@ -298,18 +298,31 @@ Standing: recorded. Nothing runs these in CI; five runs per arm cannot separate 
   (`card-lint-record.sh` is covered by `card-lint-observability.test.sh`, which
   drives both its writers and its reader; `serve.test.sh` drives the preview server itself;
   `shell-controls.test.sh` drives the mockup page's controls in a headless browser;
-  `shape-guard.test.sh` drives the brainstorm write guard, a hook;
+  `shape-guard.test.sh` drives the brainstorm write guard and `lint-on-write.test.sh` the lints on write, both hooks;
   `find-browser.sh` is the browser lookup both preview scripts source)
 - **Vendored**: `vendor/axe-core/` — axe-core 4.14.0, which the render checks run (see below)
 
-Every hook fails open, and every one but the brainstorm write guard has an off switch: that
-guard ends when brainstorm clears its phase (design approved, or the run stopped) and lapses by
-itself after 120 minutes. `CC_REMIND=off` silences the
-clarify directive, the clarify gate and the card observer; `CC_CARDLINT=off` just the
+Every hook fails open, and every one but the brainstorm write guard and the lints on write has an
+off switch: that guard ends when brainstorm clears its phase (design approved, or the run stopped)
+and lapses by itself after 120 minutes, and the lints on write never stop a write.
+`CC_REMIND=off` silences the clarify directive, the clarify gate and the card observer; `CC_CARDLINT=off` just the
 observer; `CC_PREVIEW_GUARD=off` the artifact guard; `CC_BOOST=off` (or
 `TASKMASTER_BOOST=off`) the boost detector.
 The clarify gate is additionally off
 unless `CC_CLARIFY_GATE=block`. `PREVIEW_PORT` moves the preview server off 8123.
+
+**Lints on write.** `hooks/lint-on-write.sh` runs the four card lints (card-shape,
+verify-teeth, card-paths, skills-stamp) on every Write, Edit or MultiEdit of
+`.cc-artifacts/taskmaster/tasks/<set>/[0-9]*.md`, `card-set-lint.sh` on that set's
+`00-INDEX.md`, and `spec-ledger-lint.sh` on `specs/*.md` (not `*-design.md`). A lint's FAIL
+comes back to the model as block feedback carrying the lint's own line, so the file is fixed in
+the same turn; the write itself stands, and WARN and NOTE lines stay out. Standing: gate on write
+(`lint-on-write.test.sh`). Not covered: a file written through Bash (a heredoc, a `>` redirect,
+`sed -i`), the older `taskmaster-docs/` and `.claude/taskmaster/` folders, and a model that
+ignores the feedback; a card edited after its index is checked against the set only when the
+index is next written. A Verify line the lint FAILs in error (open: `rspec -e "refund|credit"`,
+`npm ci | tail -1 && pytest -k refund`) now draws that FAIL on write; the feedback tells the model
+to name a FAIL it believes false to you rather than rewrite the line.
 
 ### The mockup page
 

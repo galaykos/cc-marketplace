@@ -5,6 +5,13 @@ evidence (a forbidden file's why, an interface's consumer, an edited file's line
 earns its place at authoring time only, via the **gate** rows (why:
 `rationale/2026-09-26-taskmaster-prose-derivations.md`).
 
+**Gate** below means gate on write: `hooks/lint-on-write.sh` runs the row's lint on every
+Write, Edit or MultiEdit of a card (`tasks/<set>/[0-9]*.md`), of `00-INDEX.md` (`card-set-lint.sh`
+only) or of a spec (`specs/*.md`) under `.cc-artifacts/taskmaster/`, and a FAIL comes back to the
+model as block feedback carrying the lint's own line. The write stands. A file written through
+Bash is linted only when someone runs the lint by hand (gate when run), and a model can ignore
+the feedback: both are the residual.
+
 ## What has teeth
 
 | rule | standing |
@@ -24,7 +31,7 @@ earns its place at authoring time only, via the **gate** rows (why:
 | a card that touches shared state carries its `<invariant>`; the `<reuse>` is the right code to extend | **agent-graded** — spec-redteam and the reviewer; no lint knows what a diff will touch |
 | every `<skill>` has `name` | **gate** — `skill-name` |
 | `<agent>` value is in the closed vocabulary | **gate** — `agent-vocabulary`, list read from `agent-tags.md` at run time |
-| the `<verify>` text names an assertion | **gate** — `verify-teeth-lint.sh` |
+| the `<verify>` text names an assertion | **gate** on write, a denylist (gate when run by hand) — `verify-teeth-lint.sh` blocks known-weak forms; a pass means "not obviously toothless", never proven teeth |
 | a UI card's `<verify>` is more than types/lint/build/grep | **WARN** — `verify-teeth-lint.sh` `ui-static-only` |
 | a UI card has one `<walk surface="/route" widths="1280,375">state</walk>` in `<proof>` | **agent-graded** for presence; the group-close walk reads it (task-runner `skills/task-execution/references/ui-walk.md`) |
 | a `<walk>` surface is not a media file (`.png`, `.glb` …) | **gate** — `card-shape-lint.sh` `walk-surface` |
@@ -39,7 +46,7 @@ earns its place at authoring time only, via the **gate** rows (why:
 | a `<criterion>` describes behaviour, not the diff | **agent-graded** — coverage-check reads it; no script can |
 | a `guided` card's `<change>` opens `Direction (…):` with no edit list | **agent-graded** — `spec-ledger-lint.sh` reads only the spec's `Detail:` |
 | a `reason` is true; the `<change>` is the right change | **agent-graded** — spec-redteam and the reviewer |
-| the lints ran at all | **recorded + observed** — `hooks/card-lint-observe.sh` warns once per run (main thread) on a card with no record |
+| the lints ran at all | **gate** on write for a Write, Edit or MultiEdit (`hooks/lint-on-write.sh`; the set-wide `card-set-lint.sh` runs only when `00-INDEX.md` is written); **recorded + observed** for a Bash write — `hooks/card-lint-observe.sh` warns once per run (main thread) on a card with no record |
 
 `<file>`, `<interface>`, `<reuse>`, `<invariant>`, `<skill>`, `<verify>`, `<walk>`, `<agent>` are one per line — the
 scripts grep them. `<change>`, `<current>`, `<target>`, `<criterion>`, `<rule>` may span lines.

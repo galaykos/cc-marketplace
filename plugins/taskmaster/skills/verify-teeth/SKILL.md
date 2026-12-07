@@ -110,10 +110,13 @@ observation — the card is not yet a task — halt with evidence rather than lo
 
 ## What enforces this
 
-Standing: gate when it runs — `scripts/verify-teeth-lint.sh` exits non-zero on a
-toothless Verify line. That it runs at all is now **observed, not gated**: every lint
-appends a run record beside the card (`scripts/card-lint-record.sh`), and
-`hooks/card-lint-observe.sh` warns on the run's first main-thread write when a card in the
-registered set carries none. It warns and never blocks, it is keyed off the run
-registering itself (a set executed without `/task-runner:run` is still unseen), and a
-record proves invocation, not honesty — it closes forgetting, not evasion.
+Standing: **gate on write** — `hooks/lint-on-write.sh` runs `scripts/verify-teeth-lint.sh`
+on every Write, Edit or MultiEdit of a card under `.cc-artifacts/taskmaster/tasks/` and hands
+its exit-2 line back to the model as block feedback; the write itself stands. The lint is a
+denylist, so a pass means "not obviously toothless". A card written through Bash is gated
+only when the lint is run by hand. For that case every lint appends a run record beside the
+card (`scripts/card-lint-record.sh`), and `hooks/card-lint-observe.sh` warns on the run's
+first main-thread write when a card in the registered set carries none. It warns and never
+blocks, it is keyed off the run registering itself (a set executed without
+`/task-runner:run` is still unseen), and a record proves invocation, not honesty — it closes
+forgetting, not evasion.
