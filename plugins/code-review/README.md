@@ -671,6 +671,7 @@ repository) and were removed.
 | React | the eslint hook rules | whether `exhaustive-deps` is enforced, demoted to a warning, or absent |
 | Vue single-file components | vue-tsc, eslint-plugin-vue | whether CI typechecks components at all |
 | Styles and markup | stylelint, pa11y, lighthouse-ci, axe | which accessibility rules the project switched off |
+| Source a dependency checker covers (PHP, JS/TS, Python, JVM) | deptrac, dependency-cruiser, import-linter, ArchUnit | which new or moved unit no rule covers, and whether the cycle rule can fail the build |
 
 It was five agents until 0.37.0. One agent now reads one reference per language in the
 diff (`skills/analyzer-triage/references/`), so a `.tsx` edit wakes one reviewer, not three.
@@ -685,13 +686,18 @@ It never edits, and it does not replace `/ui-ux:audit` or a logic review.
 
 | Rule | Standing |
 |---|---|
-| An analyzer-free project exits 1; a baseline is reported before it can be re-flagged; a demoted rule shows its real severity; a formatter is never an analyzer | **gate** in the marketplace repository: `scripts/__tests__/detect-analyzers.test.sh` |
+| An analyzer-free project exits 1; a baseline is reported before it can be re-flagged; a demoted rule shows its real severity; a formatter is never an analyzer; a dependency checker is reported only with its rules file (an ArchUnit test for ArchUnit) | **gate** in the marketplace repository: `scripts/__tests__/detect-analyzers.test.sh` |
 | The agent reads the baseline before running the tool, reads only the references the diff needs, and skips a run CI already passed on this HEAD | **agent-graded** |
 | This beats a blind control | **recorded**, never ablated. The one-agent form is also unmeasured against the five it replaced |
 
 ## Pairs well with
 
-- **code-architecture** — the structural/YAGNI depth this review defers to, plus
-  `drift-review`: whether the same diff stayed on the declared task intent
+- **code-architecture** — the structural/YAGNI depth this review defers to: its
+  `architecture-reviewer` is the fan-in's structural pass on a diff that adds or moves a
+  module, an interface, or a public unit boundary, at most once per reviewed commit and scope
+  (a second review of the same commit, scope and clean tree reuses
+  `.cc-artifacts/code-review/rv/arch-<short tip>.md`); plus
+  `drift-review`: whether the same diff stayed on the declared task intent. Without it,
+  the review says no structural pass ran
 - **security** — deep security review beyond the correctness pass here
 - **laravel** — per-stack idiom review for detail this plugin skips

@@ -26,7 +26,12 @@ report in that case is one line naming what is missing and the cheapest thing to
 add, not a list of style opinions.
 
 What each tool family's config can hide is in `references/`, one file per language
-(`php.md`, `ts.md`, `react.md`, `vue.md`, `ui.md`). Read only the ones the diff needs.
+(`php.md`, `ts.md`, `react.md`, `vue.md`, `ui.md`), plus `deps.md` for a dependency checker
+(deptrac, dependency-cruiser, import-linter, ArchUnit) in any of them. Read only the ones the diff
+needs. A dependency checker is reported only when its rules file exists (for ArchUnit, a test that
+imports it). None reported means none of these four is configured, never that no boundary rule
+runs: a Pest `arch()` test, eslint-plugin-boundaries or `@nx/enforce-module-boundaries` inside
+eslint, or PHPat can enforce one the detector cannot see. It is never a reason to install one.
 
 ### 2. Establish which config is authoritative — BEFORE reading any of them
 
@@ -34,7 +39,8 @@ A repo can carry three analyzer configs and enforce one. The `ci` records name t
 workflow files that invoke each tool. Grade against the enforced one; a finding from
 an unenforced config is a *suggestion*, and must be labelled as one.
 
-A `ci` record ends in `direct` or `via-script`. Workflows usually do not name the
+A `ci` record ends in `direct`, `via-script` or, for ArchUnit, `via-tests` (a Maven or Gradle
+step whose goal runs the tests, which run its rules). Workflows usually do not name the
 tool: `run: composer ci:check` can hide four analyzers two script levels down, so the
 detector resolves composer and npm script chains to depth 4 and labels the reading.
 Measured on a real Laravel project — grepping the workflow alone reported zero of its
@@ -56,6 +62,10 @@ breaks the build for everyone whose baseline still lists it.
 - eslint: `eslint-suppressions.json`, its bulk-suppressions file. Inline
   `eslint-disable` comments are the per-line equivalent — a disable carrying a
   reason is a decision; a bare one is undocumented debt.
+- deptrac: `deptrac.baseline.yaml`, a `skip_violations` map imported from the main config.
+- dependency-cruiser: `.dependency-cruiser-known-violations.json`, read through `--ignore-known`.
+- ArchUnit: the `FreezingArchRule` store, `archunit_store/` unless `archunit.properties` moves it.
+- import-linter: no file; each contract's `ignore_imports` list is the equivalent.
 
 ### 4. Run it, and report the real exit code
 
@@ -71,7 +81,8 @@ blocks the skip. Report "CI ran <tool> on <short sha>: success" as its verdict. 
 still run, because CI green says nothing about which rules are off. No `gh`, not authenticated,
 offline, no run for this SHA, any run pending or failed, or a dirty tree: run it as below.
 Residual: a job skipped by a path filter or an `if:`, and a step that passes the tool a narrower
-path set than the files in scope, still read as a pass.
+path set than the files in scope, still read as a pass. Never skip a dependency checker: a green
+run says nothing about the units no rule covers, which only the run lists (`references/deps.md`).
 
 Run the exact invocation the detector printed. Never paraphrase the tool's verdict
 from reading the source: the analyzer resolves types, config layering and plugin
@@ -103,9 +114,12 @@ yet. Fix it, or suppress that one line with its reason. Writing entries is the u
 decision, so ask instead of running: phpstan `--generate-baseline` or `-b`
 (`phpstan-baseline.neon`, or `.php`), psalm `--set-baseline` (`psalm-baseline.xml`), eslint
 `--suppress-all` or `--suppress-rule` (`eslint-suppressions.json`), or a hand edit of any of
-them. Shrink-only runs drop fixed entries and add none: psalm `--update-baseline`, eslint
-`--prune-suppressions`. rector and biome keep no baseline file; biome's `lint --suppress`
-writes ignore comments in bulk, the same move.
+them, or deptrac `--formatter=baseline`, dependency-cruiser `--baseline` (or
+`depcruise-baseline`), ArchUnit `freeze.refreeze=true`. Shrink-only runs drop fixed entries and
+add none: psalm `--update-baseline`, eslint `--prune-suppressions`, dependency-cruiser
+`--baseline-mode shrink-only`. An ArchUnit run can write its freeze store itself; the detector's
+Maven invocation forbids that, and `references/deps.md` says what to do on Gradle. rector and biome keep no baseline
+file; biome's `lint --suppress` writes ignore comments in bulk, the same move.
 
 ### 6. Report the config gaps last, and loudest
 
@@ -152,7 +166,8 @@ not.
 
 **Gate** for the detector's own contract — `scripts/__tests__/detect-analyzers.test.sh`
 runs on every PR through the repo-wide plugin-harness glob, and asserts that an
-analyzer-free project exits 1 rather than returning a checklist.
+analyzer-free project exits 1 rather than returning a checklist, and that a dependency
+checker is reported with its baseline only when its rules file exists.
 
 **Agent-graded** for everything else on this page. No script can prove an agent read
 the baseline before running the tool, or that it labelled an unenforced config's
@@ -163,4 +178,5 @@ that an agent confirmed the run before skipping its own.
 The never-regenerate rule in step 5 is agent-graded here too, and a **gate, with a human in
 it,** where the command-guard plugin is installed: its `config-guard.sh` asks before an edit
 to an existing baseline file named there, or a Bash command passing `--generate-baseline`,
-`--set-baseline`, `--suppress-all`, `--suppress-rule` or phpstan's `-b`.
+`--set-baseline`, `--suppress-all`, `--suppress-rule` or phpstan's `-b`. It names none of the
+dependency checkers' baseline files or flags, so for those the rule stays agent-graded.

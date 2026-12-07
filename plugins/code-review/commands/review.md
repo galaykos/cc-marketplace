@@ -39,8 +39,9 @@ or the baseline file is written. Never run `--update-baseline` to make a red deb
 report green; growth is accepted by the user, not by the reviewer that caused it.
 
 Triage before the deep read: the short lane is a conjunction, and every clause must
-hold. A change that is single-file AND purely mechanical (a rename, a move, a format, a
-constant swap) AND under the thresholds below earns a one-line verdict — state it and
+hold. A change that is single-file AND purely mechanical (a rename, a move within one
+directory, a format, a constant swap; a move across directories, packages or namespaces is the
+structural row's below) AND under the thresholds below earns a one-line verdict — state it and
 stop; any doubt on any clause is the full pass. Take the full pass below when the change
 touches correctness-sensitive code (auth, data, migrations, concurrency), OR spans
 more than 5 files, OR exceeds 300 changed lines (a NEW file counts its full length as
@@ -60,9 +61,13 @@ changed with no covering test → testing's testing-best-practices; `.github/wor
 container files; routes, controllers, API resources, OpenAPI/GraphQL/proto files →
 api-design; Three.js / react-three-fiber imports → craft-layer's threejs-best-practices;
 a configured analyzer for the changed language (phpstan/psalm/phpcs, tsc/eslint/biome,
-vue-tsc, and for styles and markup stylelint/pa11y/axe/lighthouse-ci) → this plugin's
-`analyzer-expert` agent, which RUNS it rather than reciting it, plus the analyzer-triage
-skill to say whether CI enforces the result).
+vue-tsc, and for styles and markup stylelint/pa11y/axe/lighthouse-ci), or a configured
+dependency checker for it (deptrac, dependency-cruiser, import-linter, ArchUnit) → this
+plugin's `analyzer-expert` agent, which RUNS it rather than reciting it, plus the
+analyzer-triage skill to say whether CI enforces the result; a diff matching
+code-architecture's lane trigger for its reviewer, "diff adds or moves a module, an
+interface, or a public unit boundary, or a design doc / service topology was drafted or
+changed" → its `architecture-reviewer` agent, the structural pass below).
 Load each skill whose plugin IS installed and apply it inside the
 single pass below. Before the pass, print what resolved as a checklist, one
 `- [ ] plugin:skill` per item: every installed skill or agent the rows above and the
@@ -90,6 +95,37 @@ reviewer prompt and state "cite line numbers from the working file, not the patc
 tell a Read/Grep/Glob agent to run git. An agent that runs tools (`analyzer-expert`,
 `devops-reviewer`) has Bash and gets the scope instead. Standing: agent-graded — nothing
 checks that a dispatch named the file.
+
+**Structural pass, at most once per reviewed tip and scope.** The structural row dispatches
+`code-architecture:architecture-reviewer` when code-architecture is installed (the Agent tool
+lists that agent) and the diff matches the trigger quoted there. A pipeline can run this command
+twice on one commit (task-runner's close, then `/git-workflow:finish`), so the pass is saved
+beside the patch as `.cc-artifacts/code-review/rv/arch-<short tip>.md`. The tip is the commit
+holding the code under review: HEAD for a staged, working-tree or `<sha>..HEAD` scope; the
+branch's or the fetched PR's head (`FETCH_HEAD`) when that code is not checked out. The file's
+first line is `tip: <full sha>; scope: <scope>; tree: clean|dirty`, where `dirty` means the
+scope held uncommitted changes.
+
+- **Reuse** only when that file exists and its tip, its scope and `tree: clean` all match this
+  run, whose scope is clean too: take its finding lines as this agent's return and dispatch
+  nothing.
+- **Dispatch** in every other case: no file (the first run at this tip, or the file was
+  removed), another tip or scope, or a dirty tree on either side. Use the patch file and prompt
+  rules above, and overwrite the file. When the analyzer row fired too, dispatch after
+  `analyzer-expert` returns and paste its dependency-checker lines (the record, the findings,
+  the exit code) into the prompt, so the agent cites that run for the rules it covers; with no
+  checker in that report, dispatch at once. A return of nothing writes no file, and makes this
+  review `incomplete` (below).
+
+Either way its finding lines join the merge (quote added, then the verdict) without the refute
+pass, and the checklist's last two rows (a nit, a stylistic call) never drop them: the
+failing-input form and those rows fit correctness bugs, not a design principle no project rule
+states. A structural finding enters as `[PLAUSIBLE]` with the evidence the agent names (the
+import or call that creates the edge); the first four rows still apply. Its checklist item says
+`dispatched` or `reused`. code-architecture
+not installed, or no Agent tool: no structural pass runs; `Not checked:` says structure was
+not reviewed, and the closing line names code-architecture when it is the missing plugin.
+Standing: agent-graded — nothing checks the dispatch, the saved file or the reuse.
 
 Then:
 
@@ -170,7 +206,8 @@ Output rules:
   dispatched reviewer gets its quote added here (the quote check below), never dropped for lacking one.
 - No praise, no restating the diff, no findings on unchanged lines.
 - A `critical` or `high` finding says how to show it fails — the input or state that
-  produces the wrong output — inside its problem clause. It is the same content the
+  produces the wrong output — inside its problem clause; a structural one names the import
+  or call that creates the edge instead. It is the same content the
   `failure_scenario` field carries below; the prose line must not be the poorer copy.
 - **Also emit through `ReportFindings` when that tool is available.** This command
   is the active code-review instruction the tool's own usage rule waits for, so
@@ -208,11 +245,15 @@ Output rules:
     is a loop in which nobody runs the rubric. When `resilience` is absent, this
     review keeps the finding under step 2. The swallowed catch alone had four
     claimants; it is reported once, under one owner.
-  - Structural/YAGNI → `/code-architecture:yagni` or the architecture-reviewer
-    agent; security-deep issues → `/security:review`.
+  - Structural/YAGNI → the structural pass above: code-architecture's
+    `architecture-reviewer`, which flags speculative generality too, dispatched when its
+    trigger holds. Not installed, or a diff the trigger does not pick: no structural pass ran,
+    item 3's speculative-generality cue is all this review applies, and
+    `/code-architecture:yagni` is the user's to run — never dispatched from here.
+    Security-deep issues → `/security:review`.
 
 **Refute pass**, before the verdict. Dispatch `code-review:code-reviewer` once per `critical` and
-`high` finding, all in one message, each in its own fresh context, with a prompt that opens with
+`high` finding outside the structural pass's, all in one message, each in its own fresh context, with a prompt that opens with
 the phrase that puts the agent in its refute mode, then the finding, the patch file above and the
 checklist below: "Refute check: <finding line>. Try to prove this finding wrong against the working
 file. Reply with one line, CONFIRMED — <evidence> or REFUTED — <reason>." A REFUTED finding is

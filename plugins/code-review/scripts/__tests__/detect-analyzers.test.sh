@@ -293,6 +293,222 @@ echo '{}' > "$sup/eslint-suppressions.json"
 check "eslint-suppressions.json is reported as the baseline" "$sup" 0 \
   "analyzer js eslint eslint.config.js eslint-suppressions.json"
 
+# --- dependency checkers: reported only with a rules file -------------------
+# CA review 2026-12-06 §4 #7: no plugin detected deptrac, dependency-cruiser,
+# import-linter or ArchUnit, so architecture-reviewer traced imports by reading.
+# A checker with no rules file checks nothing, so a manifest entry alone is not one.
+dtnone="$tmp/deptrac-norules"; mkdir -p "$dtnone"
+echo '{"require-dev":{"deptrac/deptrac":"^4"}}' > "$dtnone/composer.json"
+check "deptrac in composer.json with no config is not a checker" "$dtnone" 1 "none no analyzer config found"
+refute "no deptrac record without its rules file" "$dtnone" "analyzer php deptrac"
+
+dt="$tmp/deptrac"; mkdir -p "$dt/.github/workflows"
+echo '{"require-dev":{"deptrac/deptrac":"^4"}}' > "$dt/composer.json"
+printf 'deptrac:\n  paths: [src]\n' > "$dt/deptrac.yaml"
+printf 'deptrac:\n  skip_violations: {}\n' > "$dt/deptrac.baseline.yaml"
+echo 'run: vendor/bin/deptrac analyse' > "$dt/.github/workflows/arch.yml"
+check "deptrac config, baseline and invocation are reported" "$dt" 0 \
+  "analyzer php deptrac deptrac.yaml deptrac.baseline.yaml" \
+  "'vendor/bin/deptrac analyse --config-file=deptrac.yaml --no-progress --report-uncovered'" \
+  "ci .github/workflows/arch.yml deptrac direct"
+dtp="$tmp/deptrac-php"; mkdir -p "$dtp"
+echo '{"require-dev":{"deptrac/deptrac":"^4"}}' > "$dtp/composer.json"
+echo '<?php return static function ($config): void {};' > "$dtp/deptrac.php"
+check "deptrac's PHP config, its current default, is found" "$dtp" 0 \
+  "analyzer php deptrac deptrac.php - 'vendor/bin/deptrac analyse --config-file=deptrac.php"
+
+dc="$tmp/depcruise"; mkdir -p "$dc/src" "$dc/.github/workflows"
+cat > "$dc/package.json" <<'JSON'
+{
+  "devDependencies": {"dependency-cruiser": "^16"},
+  "scripts": {"arch": "depcruise src --config .dependency-cruiser.cjs"}
+}
+JSON
+cat > "$dc/.dependency-cruiser.cjs" <<'JS'
+module.exports = {
+  forbidden: [
+    {
+      name: 'no-circular',
+      severity: 'warn',
+      from: {},
+      to: { circular: true }
+    }
+  ]
+};
+JS
+echo '[]' > "$dc/.dependency-cruiser-known-violations.json"
+echo 'jobs: { ci: { steps: [ { run: npm run arch } ] } }' > "$dc/.github/workflows/ci.yml"
+check "dependency-cruiser config, known violations and invocation are reported" "$dc" 0 \
+  "analyzer js dependency-cruiser .dependency-cruiser.cjs .dependency-cruiser-known-violations.json" \
+  "'npx depcruise src --config .dependency-cruiser.cjs --output-type err --ignore-known'" \
+  "ci .github/workflows/ci.yml dependency-cruiser via-script"
+check "a cycle rule demoted to warn reports its real severity" "$dc" 0 \
+  "strictness dependency-cruiser no-circular warn"
+printf "module.exports = { forbidden: [ { name: 'no-circular', severity: 'error', from: {}, to: { circular: true } } ] };\n" > "$dc/.dependency-cruiser.cjs"
+check "an enforced cycle rule reports error" "$dc" 0 "strictness dependency-cruiser no-circular error"
+dcn="$tmp/depcruise-nocycle"; mkdir -p "$dcn"
+echo '{"devDependencies":{"dependency-cruiser":"^16"}}' > "$dcn/package.json"
+echo '{"forbidden":[]}' > "$dcn/.dependency-cruiser.json"
+check "no cycle rule is reported absent, and no source dir leaves a placeholder" "$dcn" 0 \
+  "strictness dependency-cruiser no-circular absent" \
+  "'npx depcruise <source dirs> --config .dependency-cruiser.json --output-type err'"
+refute "no known-violations file, no --ignore-known" "$dcn" "--ignore-known"
+
+# Review of #340: grep -A4 read the next rule's severity, and an extends preset read as absent.
+dcs="$tmp/depcruise-scope"; mkdir -p "$dcs"
+echo '{"devDependencies":{"dependency-cruiser":"^16"}}' > "$dcs/package.json"
+cat > "$dcs/.dependency-cruiser.js" <<'JS'
+module.exports = {
+  forbidden: [
+    { name: 'no-circular', from: {}, to: { circular: true } },
+    { name: 'no-orphans', severity: 'error', from: { orphan: true }, to: {} }
+  ]
+};
+JS
+check "a cycle rule with no severity reads warn, not the next rule's error" "$dcs" 0 \
+  "strictness dependency-cruiser no-circular warn"
+# The rule's severity differs from both the default and the next rule's, so only a backward scan reads it.
+cat > "$dcs/.dependency-cruiser.js" <<'JS'
+module.exports = {
+  forbidden: [
+    { severity: 'error', name: 'no-circular', from: {}, to: { circular: true } },
+    { severity: 'warn', name: 'not-to-test', from: {}, to: { path: '^test' } }
+  ]
+};
+JS
+check "a severity written before the name is still the rule's own" "$dcs" 0 \
+  "strictness dependency-cruiser no-circular error"
+# Independent review of #340: the cycle rule was found by the name no-circular only.
+cat > "$dcs/.dependency-cruiser.js" <<'JS'
+module.exports = {
+  forbidden: [
+    { name: 'no-circular-deps', severity: 'error', from: {}, to: { circular: true } }
+  ]
+};
+JS
+check "a cycle rule under another name is found by its circular target" "$dcs" 0 \
+  "strictness dependency-cruiser no-circular error"
+cat > "$dcs/.dependency-cruiser.js" <<'JS'
+module.exports = {
+  forbidden: [
+    { name: 'no-circular', from: { path: 'src' }, to: { circular: true }, severity: 'error' }
+  ]
+};
+JS
+check "a severity after the nested from and to objects is read" "$dcs" 0 \
+  "strictness dependency-cruiser no-circular error"
+echo "module.exports = { extends: 'dependency-cruiser/configs/recommended-strict', forbidden: [] };" > "$dcs/.dependency-cruiser.js"
+check "a preset the config extends is disclosed, and its cycle rule reads inherited" "$dcs" 0 \
+  "strictness dependency-cruiser extends present" \
+  "strictness dependency-cruiser no-circular inherited"
+refute "an extended preset's cycle rule is never reported absent" "$dcs" "no-circular absent"
+
+il="$tmp/importlinter"; mkdir -p "$il/.github/workflows"
+cat > "$il/pyproject.toml" <<'TOML'
+[project]
+name = "shop"
+
+[tool.importlinter]
+root_package = "shop"
+
+[[tool.importlinter.contracts]]
+name = "Layers"
+type = "layers"
+layers = ["shop.api", "shop.domain"]
+ignore_imports = ["shop.domain.legacy -> shop.api.views"]
+TOML
+echo 'run: uv run lint-imports' > "$il/.github/workflows/lint.yml"
+check "import-linter in pyproject.toml is found on a Python-only repo" "$il" 0 \
+  "analyzer python import-linter pyproject.toml - 'lint-imports'" \
+  "strictness import-linter ignore_imports present" \
+  "ci .github/workflows/lint.yml import-linter direct"
+ili="$tmp/importlinter-ini"; mkdir -p "$ili"
+printf '[importlinter]\nroot_package = shop\n\n[importlinter:contract:one]\nname = One\ntype = forbidden\n' > "$ili/.importlinter"
+check "an .importlinter file is found" "$ili" 0 "analyzer python import-linter .importlinter - 'lint-imports'"
+refute "no ignore_imports, no ignore_imports line" "$ili" "ignore_imports"
+ilno="$tmp/importlinter-none"; mkdir -p "$ilno"
+printf '[project]\nname = "shop"\n\n[tool.ruff]\nline-length = 100\n' > "$ilno/pyproject.toml"
+check "a pyproject.toml with no importlinter table is not a checker" "$ilno" 1 "none"
+
+au="$tmp/archunit"; mkdir -p "$au/src/test/java/com/acme" "$au/src/test/resources" "$au/archunit_store" "$au/.github/workflows"
+echo '<project><dependency><groupId>com.tngtech.archunit</groupId><artifactId>archunit-junit5</artifactId></dependency></project>' > "$au/pom.xml"
+printf 'package com.acme;\nimport com.tngtech.archunit.junit.AnalyzeClasses;\n@AnalyzeClasses(packages = "com.acme")\npublic class LayerRulesTest {}\n' > "$au/src/test/java/com/acme/LayerRulesTest.java"
+printf 'package com.acme;\nclass PlainTest {}\n' > "$au/src/test/java/com/acme/PlainTest.java"
+printf 'freeze.refreeze=true\narchRule.failOnEmptyShould=false\n' > "$au/src/test/resources/archunit.properties"
+echo 'run: mvn -B verify' > "$au/.github/workflows/build.yml"
+echo 'run: mvn -B -DskipTests package' > "$au/.github/workflows/release.yml"
+check "ArchUnit tests, their properties, the freeze store and a Maven invocation are reported" "$au" 0 \
+  "analyzer jvm archunit src/test/resources/archunit.properties archunit_store" \
+  "'mvn test -Dtest=LayerRulesTest -Dsurefire.failIfNoSpecifiedTests=false -Darchunit.freeze.refreeze=false -Darchunit.freeze.store.default.allowStoreUpdate=false'" \
+  "strictness archunit freeze.refreeze true" \
+  "strictness archunit archRule.failOnEmptyShould false"
+refute "a test that does not import ArchUnit is not run" "$au" "PlainTest"
+check "a build step that runs the tests runs the ArchUnit rules" "$au" 0 \
+  "ci .github/workflows/build.yml archunit via-tests"
+refute "a build step that skips the tests is not credited" "$au" "release.yml archunit"
+
+aug="$tmp/archunit-gradle"; mkdir -p "$aug/app/src/test/kotlin" "$aug/lib/core/src/test/java"
+echo 'include("app", "lib:core")' > "$aug/settings.gradle.kts"
+: > "$aug/gradlew"
+printf 'import com.tngtech.archunit.core.importer.ClassFileImporter\nclass AppArchTest {\n  @Test fun layers() {}\n}\n' > "$aug/app/src/test/kotlin/AppArchTest.kt"
+printf 'import com.tngtech.archunit.lang.ArchRule;\n@AnalyzeClasses(packages = "core")\nclass CoreArchTest {}\n' > "$aug/lib/core/src/test/java/CoreArchTest.java"
+check "each Gradle subproject's ArchUnit class goes to that project's test task" "$aug" 0 \
+  "analyzer jvm archunit - - './gradlew :app:test --tests AppArchTest :lib:core:test --tests CoreArchTest'"
+# Review of #340: a root ending in / left `${f#"$root"/}` unstripped, so the task read :.:app:test.
+check "a root given with a trailing slash still yields project task paths" "$aug/" 0 \
+  "'./gradlew :app:test --tests AppArchTest :lib:core:test --tests CoreArchTest'"
+
+# Review of #340: the filter took the file name, and Kotlin need not match it to the class.
+printf 'import com.tngtech.archunit.junit.AnalyzeClasses\n@AnalyzeClasses(packages = ["app"])\nclass LayeredArchitectureTest\n' > "$aug/app/src/test/kotlin/ArchitectureRules.kt"
+printf 'import com.tngtech.archunit.junit.ArchTest\nobject SharedRules {\n  @ArchTest val noCycles = 1\n}\n' > "$aug/app/src/test/kotlin/SharedRules.kt"
+check "a Kotlin test class is named from its declaration, not its file" "$aug" 0 \
+  "--tests LayeredArchitectureTest"
+refute "the file name of a renamed class is never a filter" "$aug" "--tests ArchitectureRules"
+refute "a rule holder with no test of its own is never a filter" "$aug" "--tests SharedRules"
+mkdir -p "$aug/.github/workflows"; echo 'run: ./gradlew build' > "$aug/.github/workflows/build.yml"
+check "a Gradle build step runs the ArchUnit rules" "$aug" 0 "ci .github/workflows/build.yml archunit via-tests"
+
+# Independent review of #340: only the first module's properties were read, and the store path was printed root-relative.
+aum="$tmp/archunit-modules"; mkdir -p "$aum/core/src/test/java" "$aum/core/src/test/resources" "$aum/web/src/test/java" "$aum/web/src/test/resources"
+echo 'include("core", "web")' > "$aum/settings.gradle.kts"
+for m in core web; do
+  printf 'import com.tngtech.archunit.junit.AnalyzeClasses;\n@AnalyzeClasses(packages = "%s")\nclass %sArchTest {}\n' "$m" "$m" > "$aum/$m/src/test/java/${m}ArchTest.java"
+done
+echo 'freeze.store.default.path=frozen' > "$aum/core/src/test/resources/archunit.properties"
+echo 'freeze.refreeze=true' > "$aum/web/src/test/resources/archunit.properties"
+check "every module's properties count, and a store path is module-relative" "$aum" 0 \
+  "analyzer jvm archunit core/src/test/resources/archunit.properties,web/src/test/resources/archunit.properties core/frozen" \
+  "strictness archunit freeze.refreeze true"
+
+# Independent review of #340: a case pattern inside $(…) ended the substitution under bash 3.2 (macOS /bin/bash).
+# Runs only where a bash:3.2 image is already present; it never pulls one.
+if command -v docker >/dev/null 2>&1 && docker image inspect bash:3.2 >/dev/null 2>&1; then
+  if out=$(docker run --rm -i bash:3.2 bash -n < "$DET" 2>&1); then
+    pass=$((pass+1))
+  else
+    echo "FAIL the detector parses under bash 3.2"; echo "$out" | sed 's/^/    /'; fail=$((fail+1))
+  fi
+else
+  echo "skip: no bash:3.2 image, so the bash 3.2 parse check did not run"
+fi
+
+# Review of #340: any substring after mvn or gradle read as a goal, so lint and action steps counted.
+cat > "$au/.github/workflows/lint.yml" <<'YML'
+jobs:
+  lint:
+    steps:
+      - run: mvn -B spotless:check
+      - run: mvn -B test-compile
+      - uses: gradle/gradle-build-action@v2
+      - run: ./gradlew build -x test
+YML
+refute "a step running no test phase or task does not credit ArchUnit" "$au" "lint.yml archunit"
+
+aun="$tmp/archunit-notests"; mkdir -p "$aun/src/test/java"
+echo '<project><artifactId>archunit-junit5</artifactId></project>' > "$aun/pom.xml"
+printf 'class PlainTest {}\n' > "$aun/src/test/java/PlainTest.java"
+check "ArchUnit on the classpath with no rule class is not a checker" "$aun" 1 "none"
+
 # --- usage ------------------------------------------------------------------
 out=$(bash "$DET" "$tmp/does-not-exist" 2>&1); rc=$?
 if [ "$rc" -eq 2 ] && grep -qF 'not a directory' <<<"$out"; then

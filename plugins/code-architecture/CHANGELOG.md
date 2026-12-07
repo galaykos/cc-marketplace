@@ -2,6 +2,11 @@
 
 All notable changes to the code-architecture plugin.
 
+## 0.21.5 — 2026-12-07
+
+- **`architecture-reviewer` cites a dependency checker's run.** When its dispatch carries one (code-review 0.39.0's structural pass pastes `analyzer-expert`'s deptrac, dependency-cruiser, import-linter or ArchUnit lines), that run is the evidence for the rules it covers, and imports are read by hand only where no rule reaches; with none, it traces by reading, as before. It also reads a named `diff-*.patch` first and cites working-file lines, and a critical or high finding names its evidence: the import or call that creates the edge, or the members carrying the second responsibility. Standing: agent-graded.
+- **`plan-before-code`: a plan that moves a boundary edits the checker's rules.** Where the repo configures one of those four tools, the file map lists its config (or ArchUnit rule class) as a file to edit, so a new unit is not passed unchecked. On a repo with none configured it adds nothing. Standing: recorded.
+
 ## 0.21.4 — 2026-12-06
 
 - **`evals/solid-control` graders fixed after the #331 review; measurement only, no skill, command or agent changed.** The regex now matches a class *definition line* (`^[ \t]*class\s+\w*(tax|rate)\w*(policy|strateg|provider)\w*\s*[:(]`, case-insensitive, multiline): `Calculator` is gone, so "extract TaxCalculator" no longer fails the correct SRP fix, and naming a `TaxStrategy` to decline it no longer fails a correct decline (the llm grader decides recommend-vs-decline). `real-violation-named` has `weight: 5`, above the other four together, so missing the one real violation cannot outscore finding it. The Money and gateway graders require a reason, not a bare "fine", matching "declined with a reason". The rate_for grader says the recommendation decides, not the OCP label, and requires a reason or a named trigger: a conditional fix passes, an unconditional or reasonless one fails. Left open: rate_for is still graded twice (llm + regex), the regex is blind to snake_case and prose recommendations, and the 12-02 claim has no committed source. Standing: recorded (eval text; no eval runs in CI).

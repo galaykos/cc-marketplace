@@ -142,3 +142,86 @@ than rename the record. Bare `astro` is deliberately not a token: it
 would label `astro build` as an analyzer step.
 ```
 
+### Dependency checkers (2026-12-07, code-review 0.39.0)
+
+```text
+Why: the 2026-12-06 code-architecture review (§4 #7, N12) found no plugin detecting
+deptrac, dependency-cruiser, import-linter or ArchUnit (grep over plugins/: 0 hits), so
+architecture-reviewer's "dependency direction was actually traced" meant reading imports
+by hand with Read/Grep/Glob, and a plan that moved a boundary never touched the rules
+that enforce it.
+
+Decisions, each read from the tool's own docs or source on 2026-12-07:
+- A checker counts only with its rules file. A manifest entry alone configures no layer,
+  contract or rule, and running a checker the repo does not configure was out of bounds.
+  For ArchUnit there is no rules file: a test under */src/test/ importing
+  com.tngtech.archunit is the configuration.
+- deptrac: config deptrac.php (the current default), deptrac.yaml/.yml, depfile.yaml/.yml
+  (before 0.19); baseline deptrac.baseline.yaml (depfile.baseline.yml before 0.20). The
+  invocation passes --config-file explicitly and --report-uncovered, which lists the
+  classes no layer collects; it does not change the exit code (--fail-on-uncovered does).
+- dependency-cruiser: config names from doc/cli.md (--config defaults); only severity
+  error sets the exit code ("exit code number of violations with severity error"), and
+  src/cli/init-config/config-template.mjs writes no-circular at severity 'warn'. The
+  known-violations file is read through --ignore-known.
+- import-linter: setup.cfg, .importlinter, pyproject.toml are its default search, so the
+  bare lint-imports is the invocation. No baseline file; ignore_imports is the equivalent.
+- ArchUnit: default freeze store archunit_store (ViolationStoreFactory STORE_PATH_DEFAULT),
+  relative to the test JVM's working directory, so per module. allowStoreUpdate defaults
+  to true: a run that finds a frozen violation fixed rewrites the store. Maven gets
+  -Dtest=<classes> -Dsurefire.failIfNoSpecifiedTests=false (user property since surefire
+  2.12) so modules without the class pass; Gradle gets each class on its own project's
+  test task, because a bare test --tests X fails in every subproject with no match.
+- CI: no workflow names ArchUnit, so a Maven or Gradle step whose goal runs the tests is
+  labelled via-tests, unless the line skips them (-DskipTests, maven.test.skip, -x test).
+
+Review of #340 (2026-12-07), six confirmed highs fixed in one round:
+- The via-tests regex took any substring after mvn/gradle, so `mvn -B spotless:check`,
+  `mvn -B test-compile` and `uses: gradle/gradle-build-action@v2` credited CI. Now mvn
+  must be followed by a whole lifecycle phase, gradle by a whole task name.
+- no-circular's severity was the first one in the four lines after the name, the next
+  rule's included. Now only the rule's own object counts, nested from/to removed, and a
+  rule stating none reads warn (rules-reference.md: "If you leave it out
+  dependency-cruiser will assume it to be warn"). An `extends` key is disclosed and a cycle
+  rule not defined locally reads inherited, not absent.
+- The ArchUnit run could write the freeze store during a review: FreezingArchRule stores
+  and passes when the rule is not in the store or freeze.refreeze is true. Maven now passes
+  -Darchunit.freeze.refreeze=false and
+  -Darchunit.freeze.store.default.allowStoreUpdate=false; surefire promotes session user
+  properties to the test JVM's system properties, and ArchUnit lets a system property
+  override any archunit.properties key. With updates off, a save throws
+  "Updating frozen violations is disabled". Gradle passes no such property from the
+  command line, so deps.md has the agent skip a refreeze run there and report a store
+  change as a baseline write for the user.
+- The test filter used the file name; Kotlin need not match it. Now the declared top-level
+  class or object names, and only files carrying @AnalyzeClasses or @Test, since a rule
+  holder runs only through a test that includes it.
+- A root ending in / left the find prefix unstripped (`:.:app:test`); the root is now
+  normalised once at the top.
+
+Independent review of #340 (coordinator, 2026-12-07), fixed in the last round:
+- `case "$rel" in src/test/*) …` inside `pairs=$(…)` did not parse under bash 3.2.57
+  (macOS /bin/bash): before 4.0 the first unmatched `)` ends the substitution, so
+  `bash -n` exited 2 at that line and every repo, JVM or not, lost the JVM and CI sections.
+  Case patterns now take a leading `(`. Checked with `docker run --rm -i bash:3.2 bash -n`;
+  the harness runs that only where the image is already present.
+- The cycle rule was found by the name no-circular; it is now the rule whose `to` holds
+  `circular: true`, the second enclosing object back from that key.
+- Only the alphabetically first archunit.properties was read, and freeze.store.default.path
+  was printed root-relative. Each module with rule classes now contributes its own file
+  (comma-joined in the config field) and its store path prefixed with the module, since
+  Maven's and Gradle's test JVMs run in the module directory.
+- Prose, agent-graded: the structural pass is keyed on the reviewed tip, scope and a clean
+  tree (a review of another PR from the same checkout reused the first one's file); its
+  findings skip the correctness refute pass; dependency checkers are never skipped on a
+  green CI, because `--report-uncovered` and its peers list what a green run hides.
+
+Not caught: a Gradle project whose path differs from its directory, a test filter or
+surefire exclude that skips the rule classes in a via-tests step, a task named on a later
+line than its command (gradle-build-action's `arguments:`), a dependency-cruiser config
+holding braces inside strings or block comments around the cycle rule, a `circular: true`
+in a comment ahead of the real rule, a second cycle rule (the first is read), a local no-circular
+override of an extended preset that omits severity (reads warn; the merged rule keeps the
+preset's), a TOML import-linter
+contract written inline, and Python or JVM CI wrappers (tox, nox, make, pre-commit).
+```
