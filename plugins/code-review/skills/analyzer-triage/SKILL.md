@@ -29,8 +29,9 @@ What each tool family's config can hide is in `references/`, one file per langua
 (`php.md`, `ts.md`, `react.md`, `vue.md`, `ui.md`), plus `deps.md` for a dependency checker
 (deptrac, dependency-cruiser, import-linter, ArchUnit) in any of them. Read only the ones the diff
 needs. A dependency checker is reported only when its rules file exists (for ArchUnit, a test that
-imports it); none on the repo means no boundary rule runs, and that is the report, never a reason
-to install one.
+imports it). None reported means none of these four is configured, never that no boundary rule
+runs: a Pest `arch()` test, eslint-plugin-boundaries or `@nx/enforce-module-boundaries` inside
+eslint, or PHPat can enforce one the detector cannot see. It is never a reason to install one.
 
 ### 2. Establish which config is authoritative — BEFORE reading any of them
 
@@ -80,7 +81,8 @@ blocks the skip. Report "CI ran <tool> on <short sha>: success" as its verdict. 
 still run, because CI green says nothing about which rules are off. No `gh`, not authenticated,
 offline, no run for this SHA, any run pending or failed, or a dirty tree: run it as below.
 Residual: a job skipped by a path filter or an `if:`, and a step that passes the tool a narrower
-path set than the files in scope, still read as a pass.
+path set than the files in scope, still read as a pass. Never skip a dependency checker: a green
+run says nothing about the units no rule covers, which only the run lists (`references/deps.md`).
 
 Run the exact invocation the detector printed. Never paraphrase the tool's verdict
 from reading the source: the analyzer resolves types, config layering and plugin

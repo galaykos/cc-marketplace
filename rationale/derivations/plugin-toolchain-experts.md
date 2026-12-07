@@ -199,10 +199,28 @@ Review of #340 (2026-12-07), six confirmed highs fixed in one round:
 - A root ending in / left the find prefix unstripped (`:.:app:test`); the root is now
   normalised once at the top.
 
+Independent review of #340 (coordinator, 2026-12-07), fixed in the last round:
+- `case "$rel" in src/test/*) …` inside `pairs=$(…)` did not parse under bash 3.2.57
+  (macOS /bin/bash): before 4.0 the first unmatched `)` ends the substitution, so
+  `bash -n` exited 2 at that line and every repo, JVM or not, lost the JVM and CI sections.
+  Case patterns now take a leading `(`. Checked with `docker run --rm -i bash:3.2 bash -n`;
+  the harness runs that only where the image is already present.
+- The cycle rule was found by the name no-circular; it is now the rule whose `to` holds
+  `circular: true`, the second enclosing object back from that key.
+- Only the alphabetically first archunit.properties was read, and freeze.store.default.path
+  was printed root-relative. Each module with rule classes now contributes its own file
+  (comma-joined in the config field) and its store path prefixed with the module, since
+  Maven's and Gradle's test JVMs run in the module directory.
+- Prose, agent-graded: the structural pass is keyed on the reviewed tip, scope and a clean
+  tree (a review of another PR from the same checkout reused the first one's file); its
+  findings skip the correctness refute pass; dependency checkers are never skipped on a
+  green CI, because `--report-uncovered` and its peers list what a green run hides.
+
 Not caught: a Gradle project whose path differs from its directory, a test filter or
 surefire exclude that skips the rule classes in a via-tests step, a task named on a later
 line than its command (gradle-build-action's `arguments:`), a dependency-cruiser config
-holding braces inside strings or block comments around the cycle rule, a local no-circular
+holding braces inside strings or block comments around the cycle rule, a `circular: true`
+in a comment ahead of the real rule, a second cycle rule (the first is read), a local no-circular
 override of an extended preset that omits severity (reads warn; the merged rule keeps the
 preset's), a TOML import-linter
 contract written inline, and Python or JVM CI wrappers (tox, nox, make, pre-commit).

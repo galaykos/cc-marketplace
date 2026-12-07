@@ -4,7 +4,7 @@ All notable changes to the code-architecture plugin.
 
 ## 0.21.5 — 2026-12-07
 
-- **`architecture-reviewer` cites a dependency checker's run.** When its dispatch carries one (code-review 0.39.0's structural pass pastes `analyzer-expert`'s deptrac, dependency-cruiser, import-linter or ArchUnit lines), that run is the evidence for the rules it covers, and imports are read by hand only where no rule reaches; with none, it traces by reading, as before. It also reads a named `diff-*.patch` first and cites working-file lines. Standing: agent-graded.
+- **`architecture-reviewer` cites a dependency checker's run.** When its dispatch carries one (code-review 0.39.0's structural pass pastes `analyzer-expert`'s deptrac, dependency-cruiser, import-linter or ArchUnit lines), that run is the evidence for the rules it covers, and imports are read by hand only where no rule reaches; with none, it traces by reading, as before. It also reads a named `diff-*.patch` first and cites working-file lines, and a critical or high finding names its evidence: the import or call that creates the edge, or the members carrying the second responsibility. Standing: agent-graded.
 - **`plan-before-code`: a plan that moves a boundary edits the checker's rules.** Where the repo configures one of those four tools, the file map lists its config (or ArchUnit rule class) as a file to edit, so a new unit is not passed unchecked. On a repo with none configured it adds nothing. Standing: recorded.
 
 ## 0.21.4 — 2026-12-06

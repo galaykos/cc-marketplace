@@ -164,13 +164,14 @@ if [ -f "$root/package.json" ]; then
     if printf '%s' "$dc_src" | grep -qE "(^|[^A-Za-z_])['\"]?extends['\"]?[[:space:]]*:"; then
       dc_ext=1; printf 'strictness dependency-cruiser extends present\n'
     fi
-    dc_re="name['\"]?[[:space:]]*:[[:space:]]*['\"]no-circular['\"]"
+    # The cycle rule is the one whose `to` holds `circular: true`, whatever its name.
+    dc_re="circular['\"]?[[:space:]]*:[[:space:]]*true"
     if printf '%s' "$dc_src" | grep -qE "$dc_re"; then
       # Only the rule's own object, its nested from/to removed: a severity from the next rule or a nested key never counts.
       rule=$(printf '%s\n' "$dc_src" | awk -v re="$dc_re" '{
         if (!match($0, re)) exit
-        d = 0; st = 0
-        for (i = RSTART; i > 0; i--) { c = substr($0, i, 1); if (c == "}") d++; else if (c == "{") { if (d == 0) { st = i; break } d-- } }
+        d = 0; st = 0; up = 2
+        for (i = RSTART; i > 0; i--) { c = substr($0, i, 1); if (c == "}") d++; else if (c == "{") { if (d > 0) d--; else if (--up == 0) { st = i; break } } }
         if (!st) exit
         d = 0
         for (i = st; i <= length($0); i++) { c = substr($0, i, 1); if (c == "{") d++; else if (c == "}" && --d == 0) { print substr($0, st + 1, i - st - 1); exit } }
@@ -228,7 +229,7 @@ if jvm=$(first_file pom.xml build.gradle.kts build.gradle settings.gradle.kts se
     au_found=1
     pairs=$(while IFS= read -r f; do
       rel="${f#"$root"/}"
-      case "$rel" in src/test/*) mod='' ;; *) mod="${rel%%/src/test/*}" ;; esac
+      case "$rel" in (src/test/*) mod='' ;; (*) mod="${rel%%/src/test/*}" ;; esac
       # Kotlin does not tie a class to its file name, so the filter takes the declared top-level names.
       names=$(grep -oE '^((public|internal|private|protected|open|abstract|final|sealed|data)[[:space:]]+)*(class|object)[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' "$f" | awk '{ print $NF }')
       [ -n "$names" ] || { names=$(basename "$f"); names="${names%.*}"; }
@@ -244,24 +245,27 @@ if jvm=$(first_file pom.xml build.gradle.kts build.gradle settings.gradle.kts se
       # A bare `test --tests X` fails in every subproject without X, so each class goes to its own project's task.
       inv="$gw$(awk -F'\t' '{ t = ($1 == "") ? ":test" : ":" $1 ":test"; gsub("/", ":", t); if (t != last) printf " %s", t; last = t; printf " --tests %s", $2 }' <<<"$pairs")"
     fi
-    props=$(find "$root" \( -name .git -o -name node_modules -o -name target -o -name build \) -prune \
-              -o -path '*/src/test/resources/archunit.properties' -type f -print 2>/dev/null | sort | head -1)
-    props="${props#"$root"/}"
-    base=''
-    [ -n "$props" ] && base=$(grep -E '^[[:space:]]*freeze\.store\.default\.path[[:space:]]*=' "$root/$props" 2>/dev/null \
-                              | head -1 | sed -E 's/^[^=]*=[[:space:]]*//; s/[[:space:]]*$//')
-    if [ -z "$base" ]; then
-      while IFS= read -r m; do
-        [ -d "$root/${m:+$m/}archunit_store" ] && { base="${m:+$m/}archunit_store"; break; }
-      done <<<"$(cut -f1 <<<"$pairs" | sort -u)"
-    fi
+    # Each module with rule classes reads its own archunit.properties, so every one counts; paths are comma-joined.
+    props=''; base=''; refreeze=0; emptyok=0
+    while IFS= read -r m; do
+      p="${m:+$m/}src/test/resources/archunit.properties"; s=''
+      if [ -f "$root/$p" ]; then
+        props="${props:+$props,}$p"
+        s=$(grep -E '^[[:space:]]*freeze\.store\.default\.path[[:space:]]*=' "$root/$p" | head -1 | sed -E 's/^[^=]*=[[:space:]]*//; s/[[:space:]]*$//')
+        grep -qE '^[[:space:]]*freeze\.refreeze[[:space:]]*=[[:space:]]*true' "$root/$p" && refreeze=1
+        grep -qE '^[[:space:]]*archRule\.failOnEmptyShould[[:space:]]*=[[:space:]]*false' "$root/$p" && emptyok=1
+      fi
+      # The store path is relative to the test JVM's working directory, which Maven and Gradle set to the module.
+      case "$s" in
+        ('') [ -d "$root/${m:+$m/}archunit_store" ] && s="${m:+$m/}archunit_store" ;;
+        (/*) ;;
+        (*) s="${m:+$m/}$s" ;;
+      esac
+      [ -n "$s" ] && base="${base:+$base,}$s"
+    done <<<"$(cut -f1 <<<"$pairs" | sort -u)"
     emit "analyzer jvm archunit ${props:--} ${base:--} '${inv}'"
-    if [ -n "$props" ]; then
-      grep -qE '^[[:space:]]*freeze\.refreeze[[:space:]]*=[[:space:]]*true' "$root/$props" \
-        && printf 'strictness archunit freeze.refreeze true\n'
-      grep -qE '^[[:space:]]*archRule\.failOnEmptyShould[[:space:]]*=[[:space:]]*false' "$root/$props" \
-        && printf 'strictness archunit archRule.failOnEmptyShould false\n'
-    fi
+    [ "$refreeze" -eq 1 ] && printf 'strictness archunit freeze.refreeze true\n'
+    [ "$emptyok" -eq 1 ] && printf 'strictness archunit archRule.failOnEmptyShould false\n'
   fi
 fi
 

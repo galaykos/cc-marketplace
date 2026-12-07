@@ -59,7 +59,8 @@ Best-practice skills auto-trigger by context — `plan-before-code`,
 `architecture-reviewer` agent reviews structural changes for boundaries, cohesion,
 and cognitive load, and on a design doc or service topology audits against the
 system-design rubric. With code-review installed, `/code-review:review` dispatches it as
-its structural pass when a diff matches its lane trigger, at most once per HEAD. Where the
+its structural pass when a diff matches its lane trigger, at most once per reviewed commit and
+scope. Where the
 repo configures a dependency checker (deptrac, dependency-cruiser, import-linter, ArchUnit),
 code-review's `analyzer-expert` runs it and the reviewer cites that run instead of tracing
 imports by hand, and `plan-before-code` puts the matching rule edit in a plan that moves a

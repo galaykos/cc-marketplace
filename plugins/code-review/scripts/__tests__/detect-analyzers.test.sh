@@ -367,16 +367,27 @@ module.exports = {
 JS
 check "a cycle rule with no severity reads warn, not the next rule's error" "$dcs" 0 \
   "strictness dependency-cruiser no-circular warn"
+# The rule's severity differs from both the default and the next rule's, so only a backward scan reads it.
 cat > "$dcs/.dependency-cruiser.js" <<'JS'
 module.exports = {
   forbidden: [
-    { severity: 'warn', name: 'no-circular', from: {}, to: { circular: true } },
-    { severity: 'error', name: 'not-to-test', from: {}, to: { path: '^test' } }
+    { severity: 'error', name: 'no-circular', from: {}, to: { circular: true } },
+    { severity: 'warn', name: 'not-to-test', from: {}, to: { path: '^test' } }
   ]
 };
 JS
 check "a severity written before the name is still the rule's own" "$dcs" 0 \
-  "strictness dependency-cruiser no-circular warn"
+  "strictness dependency-cruiser no-circular error"
+# Independent review of #340: the cycle rule was found by the name no-circular only.
+cat > "$dcs/.dependency-cruiser.js" <<'JS'
+module.exports = {
+  forbidden: [
+    { name: 'no-circular-deps', severity: 'error', from: {}, to: { circular: true } }
+  ]
+};
+JS
+check "a cycle rule under another name is found by its circular target" "$dcs" 0 \
+  "strictness dependency-cruiser no-circular error"
 cat > "$dcs/.dependency-cruiser.js" <<'JS'
 module.exports = {
   forbidden: [
@@ -454,6 +465,32 @@ check "a Kotlin test class is named from its declaration, not its file" "$aug" 0
   "--tests LayeredArchitectureTest"
 refute "the file name of a renamed class is never a filter" "$aug" "--tests ArchitectureRules"
 refute "a rule holder with no test of its own is never a filter" "$aug" "--tests SharedRules"
+mkdir -p "$aug/.github/workflows"; echo 'run: ./gradlew build' > "$aug/.github/workflows/build.yml"
+check "a Gradle build step runs the ArchUnit rules" "$aug" 0 "ci .github/workflows/build.yml archunit via-tests"
+
+# Independent review of #340: only the first module's properties were read, and the store path was printed root-relative.
+aum="$tmp/archunit-modules"; mkdir -p "$aum/core/src/test/java" "$aum/core/src/test/resources" "$aum/web/src/test/java" "$aum/web/src/test/resources"
+echo 'include("core", "web")' > "$aum/settings.gradle.kts"
+for m in core web; do
+  printf 'import com.tngtech.archunit.junit.AnalyzeClasses;\n@AnalyzeClasses(packages = "%s")\nclass %sArchTest {}\n' "$m" "$m" > "$aum/$m/src/test/java/${m}ArchTest.java"
+done
+echo 'freeze.store.default.path=frozen' > "$aum/core/src/test/resources/archunit.properties"
+echo 'freeze.refreeze=true' > "$aum/web/src/test/resources/archunit.properties"
+check "every module's properties count, and a store path is module-relative" "$aum" 0 \
+  "analyzer jvm archunit core/src/test/resources/archunit.properties,web/src/test/resources/archunit.properties core/frozen" \
+  "strictness archunit freeze.refreeze true"
+
+# Independent review of #340: a case pattern inside $(…) ended the substitution under bash 3.2 (macOS /bin/bash).
+# Runs only where a bash:3.2 image is already present; it never pulls one.
+if command -v docker >/dev/null 2>&1 && docker image inspect bash:3.2 >/dev/null 2>&1; then
+  if out=$(docker run --rm -i bash:3.2 bash -n < "$DET" 2>&1); then
+    pass=$((pass+1))
+  else
+    echo "FAIL the detector parses under bash 3.2"; echo "$out" | sed 's/^/    /'; fail=$((fail+1))
+  fi
+else
+  echo "skip: no bash:3.2 image, so the bash 3.2 parse check did not run"
+fi
 
 # Review of #340: any substring after mvn or gradle read as a goal, so lint and action steps counted.
 cat > "$au/.github/workflows/lint.yml" <<'YML'

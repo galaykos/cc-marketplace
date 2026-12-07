@@ -139,7 +139,8 @@ exists today vs what you found in the code. Render both as one artifact:
 When the plan moves a boundary (a new module or layer, a split, a dependency that changes
 direction) and the repo configures a dependency checker, the file map lists its rules as a file
 to edit: `deptrac.yaml` or `deptrac.php`, a `.dependency-cruiser.*` file, an `[importlinter]`
-contract in `setup.cfg`, `.importlinter` or `pyproject.toml`, or an ArchUnit rule class. A new
+contract in `setup.cfg` or `.importlinter` (`[tool.importlinter]` in `pyproject.toml`), or an
+ArchUnit rule class. A new
 unit gets its layer or path and its allowed and forbidden edges; a moved boundary edits the rule
 that named the old one. Skip it, and the checker passes the new unit unchecked or fails the
 build on the move the plan meant. On a repo that configures none, this adds nothing: do not

@@ -694,8 +694,9 @@ It never edits, and it does not replace `/ui-ux:audit` or a logic review.
 
 - **code-architecture** — the structural/YAGNI depth this review defers to: its
   `architecture-reviewer` is the fan-in's structural pass on a diff that adds or moves a
-  module, an interface, or a public unit boundary, at most once per HEAD (a second review at
-  the same HEAD reuses `.cc-artifacts/code-review/rv/arch-<short HEAD>.md`); plus
+  module, an interface, or a public unit boundary, at most once per reviewed commit and scope
+  (a second review of the same commit, scope and clean tree reuses
+  `.cc-artifacts/code-review/rv/arch-<short tip>.md`); plus
   `drift-review`: whether the same diff stayed on the declared task intent. Without it,
   the review says no structural pass ran
 - **security** — deep security review beyond the correctness pass here
