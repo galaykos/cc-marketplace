@@ -196,6 +196,33 @@ if [ "$(jq -r '.signature // empty' "$F2R/nc-pass-08.json" 2>/dev/null)" = asser
 else
   printf 'FAIL: a recognised red records "signature":"assertion" (record=%s)\n' "$(cat "$F2R/nc-pass-08.json" 2>/dev/null)"; fail=$((fail+1))
 fi
+# --- The records are JSON whatever the Verify, target or reason holds (2026-12-06 review of 0.66.0). Built by string, a
+#     Verify with a newline or tab, or a target with a quote, wrote invalid JSON; candor's read of the signature then
+#     failed and nc-<card> went unnamed. ---
+F4="$WS/odd_chars"; mkdir -p "$F4"; printf 'greet() { echo hello; }\n' > "$F4/q\"t.sh"
+F4R="$WS/odd_chars_rec"; v4=$'source ./q*t.sh;\tgot=$(greet)\n[ "$got" = hello ] || exit 1'
+( cd "$F4" && "$NC" --verify "$v4" --target 'q"t.sh' --mutate 's/echo hello/echo bye/' --record-dir "$F4R" --card 09 >/dev/null 2>&1 ) || true
+if jq -e --arg v "$v4" '.card == "09" and .target == "q\"t.sh" and .verify == $v and .signature == "unknown"' "$F4R/nc-pass-09.json" >/dev/null 2>&1; then
+  printf 'PASS: an nc-pass record is valid JSON with a newline and tab in Verify and a quote in the target\n'; pass=$((pass+1))
+else
+  printf 'FAIL: an nc-pass record is valid JSON with a newline and tab in Verify and a quote in the target (record=%s)\n' \
+    "$(cat "$F4R/nc-pass-09.json" 2>/dev/null)"; fail=$((fail+1))
+fi
+mkdir -p "$WS/nojq"; printf '#!/bin/sh\nexit 127\n' > "$WS/nojq/jq"; chmod +x "$WS/nojq/jq"
+( cd "$F4" && PATH="$WS/nojq:$PATH" "$NC" --verify "$v4" --target 'q"t.sh' --mutate 's/echo hello/echo bye/' --record-dir "$F4R" --card 11 >/dev/null 2>&1 ) || true
+if jq -e '.target == "q\"t.sh" and .verify == "source ./q*t.sh;got=$(greet)[ \"$got\" = hello ] || exit 1" and .signature == "unknown"' "$F4R/nc-pass-11.json" >/dev/null 2>&1; then
+  printf 'PASS: without jq the nc-pass record is still valid JSON, its control characters dropped\n'; pass=$((pass+1))
+else
+  printf 'FAIL: without jq the nc-pass record is still valid JSON, its control characters dropped (record=%s)\n' "$(cat "$F4R/nc-pass-11.json" 2>/dev/null)"; fail=$((fail+1))
+fi
+r4=$'manual check:\tscreenshot\nreviewed by "ops"'
+( cd "$F4" && "$NC" --skip "$r4" --record-dir "$F4R" --card 10 >/dev/null 2>&1 ) || true  # reason: the flag under test
+if jq -e --arg r "$r4" '.card == "10" and .skipped == true and .reason == $r' "$F4R/nc-skip-10.json" >/dev/null 2>&1; then
+  printf 'PASS: an nc-skip record is valid JSON with a newline, tab and quote in the reason\n'; pass=$((pass+1))
+else
+  printf 'FAIL: an nc-skip record is valid JSON with a newline, tab and quote in the reason (record=%s)\n' \
+    "$(cat "$F4R/nc-skip-10.json" 2>/dev/null)"; fail=$((fail+1))
+fi
 
 # ===================== halt / usage guards =====================
 

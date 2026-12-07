@@ -5,7 +5,8 @@ differently. `behavioral-gate.sh` is authoritative; this mirrors it. **Fail-clos
 positive "N ran and passed" signal is a failure, not a pass, and unparseable output is exit
 2. Every run is capped (SKILL.md step 2): a hang is a verdict, not a block. **Red is a fail (0.66.0):** a count
 with a non-zero exit is `failing-suite` (exit 2), so each "covered" below needs exit 0 as well; pytest's
-`N failed`/`N errors` and PHPUnit's `FAILURES!`/`ERRORS!` read red even under a wrapper that exits 0.
+stats line (`1 failed, 2 passed in 0.12s`) and PHPUnit's `FAILURES!`/`ERRORS!` read red even under a wrapper that
+exits 0; a `3 subtests passed` item and `in 0.12 seconds` end a stats line too. A linter's "Found 3 errors" printed before a green stats line is not a count, nor is prose with no stats line under a wrapper (0.67.1).
 
 | Runner | Empty signal | Detection |
 |---|---|---|

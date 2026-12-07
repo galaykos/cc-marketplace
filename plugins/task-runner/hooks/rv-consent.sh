@@ -1,6 +1,6 @@
 #!/bin/bash
-# PreToolUse on Write/Edit/MultiEdit/Bash in a registered (or just-closed) run: notes to the user and the model (never a decision) when a discretionary reduction is recorded (an rv-skip-*.json, nc-skip-*.json or reductions/*.json write, a redirect into rv-skip-/nc-skip-*.json, review-skip.sh or reduction-record.sh with --reason, negative-control.sh with --skip), or when a record a script or hook writes is written by hand (an rv-seen-, rv-agent-, rv-exempt-, range-, rt-lens-, rt-critic- or bg-*.json Write, Edit or redirect). review-skip.sh --exempt is silent. An ask until 0.64.0.
-# Misses: a record name held in a variable or a nested $(…); a redirect into reductions/; a write by tee, cp, mv or an interpreter; a hand-written nc-pass-*.json (pinned silent), gate-pass.json or closed-run.json (run.md step 4 has the model write both); a marker line edited after registration. Fails open (allow, no note).
+# PreToolUse on Write/Edit/MultiEdit/Bash in a registered (or just-closed) run: notes to the user and the model (never a decision) when a discretionary reduction is recorded (an rv-skip-*.json, nc-skip-*.json or reductions/*.json write, a redirect into rv-skip-/nc-skip-*.json, review-skip.sh or reduction-record.sh with --reason, negative-control.sh with --skip), or when a record a script or hook writes is written by hand (an rv-seen-, rv-agent-, rv-exempt-, range-, rt-lens-, rt-critic- or bg-*.json Write, Edit or redirect into rv/, rt/ or bg/). review-skip.sh --exempt is silent. An ask until 0.64.0.
+# Misses: a record name held in a variable or a nested $(…), or its dir held in a variable set before the command, quoted alone ('rv'/) or entered by pushd; a redirect into reductions/; a write by tee, cp, mv or an interpreter; a hand-written nc-pass-*.json (pinned silent), gate-pass.json or closed-run.json (run.md step 4 has the model write both); a marker line edited after registration. Fails open (allow, no note).
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/hooks/rv-consent.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -71,9 +71,20 @@ tr_state_dir() {
       # Any expansion can build the record name, so it runs to `.json` short of a pipe or separator outside a $(…) or backtick span.
       span='([^|;&]|\$\([^)]*\)|`[^`]*`)*'
       printf '%s' "$cmdline" | grep -qE ">[[:space:]]*${span}(rv|nc)-skip-${span}\\.json" && discretionary=1
-      # A redirect TARGET only: no unquoted space, and the record name opens a path segment, so coverage-bg-*.json is not bg-.
+      # A redirect TARGET only: no unquoted space, and the record sits in an rv/, rt/ or bg/ dir as in the Write branch, so
+      # coverage-bg-*.json is not bg- and build output named dist/range-slider.json is not a record.
       tspan='([^|;&[:space:]]|\$\([^)]*\)|`[^`]*`|"[^"]*")*'
-      forged=$(printf '%s' "$cmdline" | grep -oE ">[[:space:]]*(${tspan}/)?${made}-${tspan}\\.json" | head -1 |
+      # The dir may be a variable this command sets (RV=…/rv), and a bare name lands in the last `cd`'s dir, else the payload cwd.
+      dir='(rv|rt|bg)'
+      vars=$(printf '%s' "$cmdline" | grep -oE "(^|[^[:alnum:]_\$])[A-Za-z_][A-Za-z0-9_]*=[\"']?([^;&|[:space:]\"']*/)?(rv|rt|bg)/?[\"']?([;&|[:space:]]|\$)" |
+        sed -E 's/^[^A-Za-z_]//; s/=.*//' | paste -sd'|' -)
+      [ -z "$vars" ] || dir="(${dir}|\\\$\\{?(${vars})\\}?[\"']?)"
+      at="(${tspan}/)?${dir}/+(\\./)*"
+      here=$(printf '%s' "$cmdline" | grep -oE "(^|[;&|({[:space:]])cd[[:space:]]+[\"']?[^;&|[:space:]\"')]+" | tail -1 |
+        sed -E "s/^.*cd[[:space:]]+[\"']?//")
+      here=${here:-$cwd}; here=${here%/}
+      case "${here##*/}" in rv | rt | bg) at="(${at}|(\\./)*)" ;; esac
+      forged=$(printf '%s' "$cmdline" | grep -oE ">[[:space:]]*[\"']?${at}${made}-${tspan}\\.json" | head -1 |
         grep -oE "${made}-[^/]*\\.json" | tail -1)
       ;;
   esac

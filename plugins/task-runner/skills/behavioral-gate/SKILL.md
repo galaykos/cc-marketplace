@@ -63,8 +63,10 @@ run's live tree.
 
 1. **Classify.** Resolve a test runner for the touched-file languages. If none resolves and
    only non-executable/doc types were touched, exit 0 labeled `no-executable-surface` — an
-   honest lint-only run, not a failure. A shell script is not a doc type (0.66.0): a `.sh` diff
-   needs `--runner '<harness>::<empty-regex>'` or ends `no-behavioral-coverage`. Otherwise the run needs behavioral coverage. The
+   honest lint-only run, not a failure. A shell script is not a doc type (0.66.0): a shell-only diff (`.sh` files,
+   docs at most) needs `--runner '<harness>::<empty-regex>'` or ends `no-behavioral-coverage`. A `.sh` beside a file
+   whose runner resolves (a `.py` with pytest) is not run by the gate: the verdict is that suite's, so cover the
+   script there or add a `--runner` for it. Otherwise the run needs behavioral coverage. The
    classifier is objective (runner detection + file type), never author discretion, so a run
    cannot dodge the gate by declaring its untested code "lint-only".
 2. **Own-tests.** Run the resolved runner non-interactively in that worktree, under a hard
@@ -75,8 +77,10 @@ run's live tree.
    not a pass. A runner that exposes no empty signal **fails closed** for a code-producing
    run — silence is never a pass. A suite that ran tests and exited non-zero is `failing-suite`
    (exit 2) whatever count it printed (0.66.0; a red suite read `covered` before).
-3. **Zero-check.** A run that needs coverage but ships neither a runnable own-test nor a
-   smokable entrypoint exits 2 `no-behavioral-coverage`.
+3. **Zero-check.** A run that needs coverage but ships no runnable own-test exits 2
+   `no-behavioral-coverage`, with or without `--entrypoint`: a `--help` smoke proves the binary starts, not that
+   the change works, so it adds to a suite and never stands in for one. An opaque surface (a `.sh`, or a type no
+   runner resolves) needs `--runner` (0.67.1; standing: gate, `behavioral-gate.test.sh` 3d).
 4. **Entrypoint smoke.** Each shell-executable entrypoint is invoked in its declared
    non-destructive form and asserted non-error (`entrypoint-error` on crash). For each
    declared affordance, a **differential** check runs the entrypoint with and without the

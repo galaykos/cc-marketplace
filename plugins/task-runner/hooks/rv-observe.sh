@@ -1,5 +1,5 @@
 #!/bin/bash
-# PostToolUse on Agent/Task/Skill in a registered run: records that a dispatch carrying RV-CARD, RV-RANGE, RT-LENS or RT-CRITIC was made (rv/, rt/ records the gate counts) and saves a completed call's returned text whole to return-<id>@<type>.md (64 KiB cap); silent.
+# PostToolUse on Agent/Task/Skill in a registered run: records that a dispatch carrying RV-CARD, RV-RANGE, RT-LENS or RT-CRITIC was made (rv/, rt/ records the gate counts; every RV-CARD and RV-RANGE id, the first RT-LENS and RT-CRITIC only) and saves a completed call's returned text whole to return-<id>@<type>.md (64 KiB cap); silent.
 # Misses: whether the subagent read anything or was the right one; a marker outside tool_input; a return with no completed content[].text (background launch; hand-back and Skill returns never probed: no RV-RANGE file). Fails open.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/hooks/rv-observe.sh
 
@@ -77,6 +77,8 @@ tr_state_dir() {
 
   # Every marker in the call, not the first: one dispatch can review several cards.
   ids() { printf '%s' "$blob" | grep -oE "$1: ?$2" | sed -E "s/^$1: ?//" | sort -u; } # ids <marker> <id-regex>
+  # One refuter per dispatch: candor counts rt-lens records as refuters, so a call naming three lenses is still one agent.
+  first() { printf '%s' "$blob" | grep -oE "$1: ?$2" | head -1 | sed -E "s/^$1: ?//"; } # first <marker> <id-regex>
 
   # One file per card and reviewer type too: the completion clause asks for ui-ux-reviewer by name on a UI card.
   t=$(printf '%s' "$input" | jq -r '.tool_input.subagent_type // empty' 2>/dev/null | tr ':' '.')
@@ -86,7 +88,7 @@ tr_state_dir() {
     keep rv "$v" "${t:+@$t}"
   done
   for v in $(ids RV-RANGE '[0-9a-f]{7,40}'); do record rv range "$v"; done
-  for v in $(ids RT-LENS '[a-zA-Z0-9._-]{1,64}'); do record rt rt-lens "$v"; keep rt "lens-$v" "${t:+@$t}"; done
-  for v in $(ids RT-CRITIC '[a-zA-Z0-9._-]{1,64}'); do record rt rt-critic "$v"; keep rt "critic-$v" "${t:+@$t}"; done
+  v=$(first RT-LENS '[a-zA-Z0-9._-]{1,64}'); [ -z "$v" ] || { record rt rt-lens "$v"; keep rt "lens-$v" "${t:+@$t}"; }
+  v=$(first RT-CRITIC '[a-zA-Z0-9._-]{1,64}'); [ -z "$v" ] || { record rt rt-critic "$v"; keep rt "critic-$v" "${t:+@$t}"; }
 } 2>/dev/null
 exit 0

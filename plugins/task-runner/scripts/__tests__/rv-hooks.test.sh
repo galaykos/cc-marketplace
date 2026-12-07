@@ -121,13 +121,16 @@ case "$msg" in *'for card 03. Reason: ctx pressure'*) ok "rv-consent notes a ski
   && ok "rv-consent stays silent on an exemption alone" || bad "rv-consent stays silent on an exemption alone" "noted"
 
 # 2h) a record a script or hook writes, written by hand (2026-12-06): the gate counts it as evidence, and nothing said so.
-#     nc-pass is left out: 2e pins a redirect into one as silent.
+#     nc-pass is left out: 2e pins a redirect into one as silent. A redirect counts only into an rv/, rt/ or bg/ dir (0.67.1):
+#     build output named range-slider.json or bg-hero.json drew the note.
 for c in 'echo "{}" > .cc-artifacts/task-runner/rv/rv-seen-05.json' \
          'printf "{}" > .cc-artifacts/task-runner/rv/rv-agent-05@ui-ux.ui-ux-reviewer.json' \
          'echo "{}" > .cc-artifacts/task-runner/rv/range-$(git rev-parse --short=12 HEAD).json' \
          'echo "{}" >> .cc-artifacts/task-runner/rv/rv-exempt-05.json' \
          'echo "{}" > .cc-artifacts/task-runner/rt/rt-lens-logic.json' \
-         'echo "{\"verdict\":\"covered\"}" > ".cc-artifacts/task-runner/bg/bg-$(git rev-parse HEAD).json"'; do
+         'echo "{\"verdict\":\"covered\"}" > ".cc-artifacts/task-runner/bg/bg-$(git rev-parse HEAD).json"' \
+         'cd .cc-artifacts/task-runner && echo "{}" > rv/range-abc123def456.json' \
+         'echo "{}" > "rv/rv-seen-05.json"'; do
   case "$(consent_msg "$c")" in *'hand-written'*) ok "rv-consent notes a hand-written record: ${c#*> }" ;;
     *) bad "rv-consent notes a hand-written record: ${c#*> }" "silent" ;; esac
 done
@@ -141,12 +144,34 @@ for c in 'cat .cc-artifacts/task-runner/rv/rv-seen-05.json' \
          'jq .verdict .cc-artifacts/task-runner/bg/bg-abc.json > /tmp/v.json' \
          'cat 2>/dev/null .cc-artifacts/task-runner/rv/rv-seen-05.json' \
          'bash behavioral-gate.sh --isolate --changed a.py > .cc-artifacts/task-runner/bg/run.log 2>&1' \
-         'bash review-skip.sh --card 04 --exempt leaf'; do
+         'bash review-skip.sh --card 04 --exempt leaf' \
+         'node build.js > dist/range-slider.json' \
+         'curl -s https://example.test/hero > assets/bg-hero.json' \
+         'echo "{}" > /tmp/range-check.json'; do
   [ -z "$(consent_msg "$c")" ] && ok "rv-consent stays silent on: $c" || bad "rv-consent stays silent on: $c" "noted"
 done
 msg=$(consent_msg 'echo "{}" > .cc-artifacts/task-runner/reductions/coverage-bg-abc123def456.json')
 case "$msg" in *'hand-written'*) bad "a coverage-bg reduction is not read as a hand-written bg record" "msg=<$msg>" ;;
   *) ok "a coverage-bg reduction is not read as a hand-written bg record" ;; esac
+# A bare name after a cd into a record dir or under a payload cwd there, a dir a variable of the command holds, rv// and rv/./.
+for c in "cd .cc-artifacts/task-runner/rv && echo '{}' > rv-seen-05.json" \
+         'cd .cc-artifacts/task-runner/bg && echo "{}" > bg-$(git rev-parse HEAD).json' \
+         "RV=.cc-artifacts/task-runner/rv; echo '{}' > \"\$RV/rv-seen-05.json\"" \
+         "echo '{}' > .cc-artifacts/task-runner/rv//rv-seen-05.json" \
+         "echo '{}' > .cc-artifacts/task-runner/rv/./rv-seen-05.json"; do
+  case "$(consent_msg "$c")" in *'hand-written'*) ok "rv-consent notes a hand-written record: $c" ;;
+    *) bad "rv-consent notes a hand-written record: $c" "silent" ;; esac
+done
+RVC="$REPO/.cc-artifacts/task-runner/rv"; mkdir -p "$RVC"
+msg=$(jq -cn --arg cwd "$RVC" --arg c "echo '{}' > range-abc123def456.json" '{cwd:$cwd, tool_name:"Bash", tool_input:{command:$c}}' \
+  | bash "$CONSENT" 2>/dev/null | jq -r '.systemMessage // empty' 2>/dev/null)
+case "$msg" in *'hand-written range-abc123def456.json'*) ok "rv-consent notes a bare record name under a payload cwd in rv/" ;;
+  *) bad "rv-consent notes a bare record name under a payload cwd in rv/" "msg=<$msg>" ;; esac
+for c in 'cd dist && node build.js > range-slider.json' \
+         'OUT=dist; node build.js > "$OUT/range-slider.json"' \
+         'node build.js > range-slider.json'; do
+  [ -z "$(consent_msg "$c")" ] && ok "rv-consent stays silent on: $c" || bad "rv-consent stays silent on: $c" "noted"
+done
 
 # 2c) the reviewer's type per card, so candor can ask for ui-ux-reviewer on a UI card by name,
 #     and the run-close range review's RV-RANGE marker, which arrives through a Skill call.
@@ -179,11 +204,14 @@ jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Agent", tool_input:{subagent_type
   && ok "rv-observe credits every RV-CARD marker in one call, with its reviewer type" \
   || bad "rv-observe credits every RV-CARD marker in one call, with its reviewer type" "$(ls "$RVD" | tr '\n' ' ')"
 RTD="$REPO/.cc-artifacts/task-runner/rt"
-jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Agent", tool_input:{prompt:"RT-LENS: logic\nRT-LENS: security\nRT-CRITIC: m2"}}' \
+# 2f') one RT-LENS and one RT-CRITIC per call, the first of each (0.67.1, reversing 0.66.0 for these two): candor counts one
+#      rt-lens record per refuter, so one dispatch naming three lenses and a critic passed the 3-lens panel with one agent.
+jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Agent", tool_input:{prompt:"RT-LENS: logic\nthe other refuters are RT-LENS: security and RT-LENS: tests\nRT-CRITIC: m2\nRT-CRITIC: m3"}}' \
   | bash "$OBS" >/dev/null 2>&1
-[ -f "$RTD/rt-lens-logic.json" ] && [ -f "$RTD/rt-lens-security.json" ] && [ -f "$RTD/rt-critic-m2.json" ] \
-  && ok "rv-observe credits every RT-LENS marker in one call" \
-  || bad "rv-observe credits every RT-LENS marker in one call" "$(ls "$RTD" 2>/dev/null | tr '\n' ' ')"
+[ -f "$RTD/rt-lens-logic.json" ] && [ -f "$RTD/rt-critic-m2.json" ] && [ ! -e "$RTD/rt-critic-m3.json" ] \
+  && [ "$(find "$RTD" -maxdepth 1 -name 'rt-lens-*.json' | wc -l | tr -d ' ')" = 1 ] \
+  && ok "rv-observe records one RT-LENS and one RT-CRITIC per call, the first of each" \
+  || bad "rv-observe records one RT-LENS and one RT-CRITIC per call, the first of each" "$(ls "$RTD" 2>/dev/null | tr '\n' ' ')"
 grep -q '"matcher": "Agent|Task|Skill"' "$here/../../hooks/hooks.json" \
   && ok "hooks.json routes Skill calls to rv-observe" || bad "hooks.json routes Skill calls to rv-observe" "matcher lacks Skill"
 

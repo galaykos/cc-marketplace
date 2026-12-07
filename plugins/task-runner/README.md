@@ -330,7 +330,7 @@ So the mandated passes now leave evidence a run cannot author for itself:
 |---|---|---|
 | per-card reviewer pass | `rv-seen-*` written by a PostToolUse hook that sees the dispatch's `RV-CARD` marker; the same hook saves a completed call's returned text whole to `rv/return-<card>@<type>.md` (`<type>` has `:` written `.`) for the fix loop to read; no file means the host sent no text or the run was unregistered, not a clean review, and `register-run.sh` clears the earlier run's files | records ≥ done cards |
 | behavioral gate | `bg-<head>.json` written by `behavioral-gate.sh` itself | must exist for the reported HEAD, and its verdict must be a passing one: `covered` (every suite it ran exited 0; a red one is `failing-suite` since 0.66.0) or `no-executable-surface` |
-| red-team panel (boosted runs that shipped code) | `rt-lens-*` / `rt-critic-*` from the same observer | 3 lenses + 1 critic, or a recorded degradation |
+| red-team panel (boosted runs that shipped code) | `rt-lens-*` / `rt-critic-*` from the same observer, the first `RT-LENS` and `RT-CRITIC` of each dispatch only (0.67.1), so three lenses take three dispatches | 3 lenses + 1 critic, or a recorded degradation |
 | whole-range review at run close (runs registered by `register-run.sh`) | `range-<sha>` from the same observer, on `RV-RANGE: <HEAD12>` in the `/code-review:review` call | a record for the closing HEAD, or a recorded skip |
 | ui-ux-reviewer on a UI card | `rv-agent-<card>@<reviewer>` from the same observer, for each card whose `rv/diff-<card>.patch` names a `.tsx`, `.jsx`, `.vue`, `.svelte`, stylesheet or `.blade.php` file | a ui-ux-reviewer record, or a recorded skip or exemption |
 | teeth lens (runs whose index carries `Verify: range`, which owe no per-card reviewer, negative control or UI review) | `rt-lens-teeth-*` from the same observer, on `RT-LENS: teeth-<HEAD12>` | one record when the range shipped code, or a recorded red-team reduction |
@@ -349,7 +349,7 @@ id (`nc-<card>` for a skipped control, and since 0.66.0 for a control whose red 
 signature: it passes, recorded `"signature":"unknown"`). Design carve-outs — a track leaf, a reviewer plugin
 that is not installed — record an exemption and never prompt. Since 0.66.0 the same hook also notes a record from the
 table above written by hand (a Write, Edit or shell redirect into an `rv-seen-`, `rv-agent-`, `range-`, `rv-exempt-`,
-`rt-lens-`, `rt-critic-` or `bg-` file) and names its writer; it never blocks one, and a hand-written
+`rt-lens-`, `rt-critic-` or `bg-` file under `rv/`, `rt/` or `bg/`) and names its writer; it never blocks one, and a hand-written
 `nc-pass-*.json`, `gate-pass.json` or `closed-run.json` draws no note. **Standing: gate** with candor
 installed, for the control skip: `scripts/__tests__/negative-control.test.sh` (the reduction
 is filed, or nothing is), `rv-hooks.test.sh` (the note) and the repo's

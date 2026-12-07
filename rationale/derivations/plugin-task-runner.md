@@ -290,6 +290,28 @@ Not covered, and why: `nc-pass-*.json` (`rv-hooks.test.sh` 2e pins a redirect in
 `gate-pass.json` and `closed-run.json` (run.md step 4 has the model write both by design); a write by `tee`,
 `cp`, `mv` or an interpreter; a name held in a variable.
 
+### The redirect needs a record dir (0.67.1)
+
+2026-12-06, post-merge code review of PR #329 (medium, `rv-consent.sh:76`), fix picked by the user as "3a". The
+redirect pattern asked only that the record name open a path segment, never that it sit in a record dir, so
+`node build.js > dist/range-slider.json`, `> assets/bg-hero.json` and `> /tmp/range-check.json` in a registered
+run each drew "a hand-written range-slider.json … dispatch the review", a false forgery note to the user and the
+model. The Write/Edit branch already required `*/rv/`, `*/rt/` or `*/bg/`. The redirect now needs `(rv|rt|bg)/`
+right before the name, after an optional leading quote and an optional path ending in `/`, so a relative
+`rv/range-<sha>.json` and a quoted `"rv/rv-seen-05.json"` still draw the note. The dir is not paired with the kind
+(`rv/bg-x.json` is still noted). Harness: `rv-hooks.test.sh` 2h, 3 silent cases (failed on 0.67.0) and 2 noted
+ones (pass on both). Left as found (lows of the same review): a chained call names the first `--card` in it, not the
+one beside `--reason`; a noclobber `>|` redirect is not noted and the Misses line does not say so.
+
+Review of the fix (PR #336, high, CONFIRMED): the dir rule silenced records 0.67.0 noted, a bare `rv-seen-05.json` after
+`cd .cc-artifacts/task-runner/rv`, a bare `bg-<sha>.json` after a `cd` into `bg/`, `"$RV/rv-seen-05.json"` with
+`RV=…/rv` set in the same command, and `rv//` or `rv/./`. The dir now also takes a variable the command assigns a path
+ending in `rv`, `rt` or `bg`, extra `/` and `./` segments, and for a bare name the last segment of the last `cd`
+target, else of the payload cwd. Harness: 2h, 6 noted cases (silent on the first 0.67.1 commit, 1eee161f) and 3 silent
+ones (`cd dist` then a bare `range-slider.json`, `$OUT` set to `dist`, a bare name at the root). Residual: a variable
+set in an earlier call or exported, a quoted dir segment (`'rv'/`), `pushd`; a `cd` after the redirect still counts,
+and a variable or `cd` into an asset dir named `bg/` draws the false note, as `public/bg/bg-hero.json` does.
+
 ### De-escaping the tostring blob: flat
 
 ```text
@@ -399,6 +421,19 @@ for ui-ux-reviewer by name on a UI card, since the count alone let any reviewer 
 `RV-CARD: 11` and `RV-CARD: 12` recorded card 11 only, and the gate asked for card 12's review again (likewise a
 second `RT-LENS` in one call). Every distinct id is recorded now. Harness: `rv-hooks.test.sh` 2f (failed on 0.65.0).
 Residual: a marker names the card, not the diff the reviewer read.
+
+### One RT-LENS and one RT-CRITIC per call (0.67.1)
+
+2026-12-06, post-merge code review of PR #329 (`rv-observe.sh:73`, raised high, refuted as intentional, kept as a
+medium design question), decided by the user as "3a": "record at most one RT-LENS and one RT-CRITIC per call". The
+0.66.0 loop let one dispatch whose prompt named three `RT-LENS` ids and one `RT-CRITIC` write three lens records and
+one critic record, which candor's panel check (lenses ≥ 3, critic ≥ 1, counted as files) took as a full panel from one
+agent; code-redteam asks for three blind refuters, each opening its prompt with its own `RT-LENS:` line. Now `first`
+takes the first `RT-LENS` and the first `RT-CRITIC` in the call (in `tool_input` order) and their return file is
+saved; the rest are ignored. `RV-CARD` keeps the loop (one reviewer can review several cards) and so does
+`RV-RANGE`. Harness: `rv-hooks.test.sh` 2f' (failed on 0.67.0: all five records were written). Residual: three
+dispatches are counted, not checked for blindness; a prompt that quotes another lens's marker before its own records
+the quoted one.
 
 ### Return file: return-<id>@<type>.md (0.67.0)
 
@@ -954,6 +989,29 @@ purpose), 11 added; all 12 failed on 0.65.0 (the two wrapper cases checked again
 Residual: another runner whose wrapper exits 0 over a failing test still reads covered; a non-zero exit after every
 test passed (a coverage threshold, a linter chained into the test script) reads failing-suite, as the suite command failed.
 
+### pytest: the stats line only (0.67.1)
+
+2026-12-06, post-merge code review of PR #329 (high, CONFIRMED, `behavioral-gate.sh:374`), fix picked by the user as
+"3a". The 0.66.0 red check matched `[1-9][0-9]* (failed|errors?)` anywhere in the capture, exit 0 included, so a green
+`--runner-for py` wrapper printing ruff's "Found 3 errors (3 fixed, 0 remaining)." and then "4 passed in 0.02s" read
+failing-suite (the reviewer reproduced it: rc 2 on 0.66.0, rc 0 on 0.65.0), and so would a warning such as "1 failed
+attempt". `py_red_stats` first keeps only stats-shaped lines, comma-separated `N <word>` items ending ` in <secs>s`
+(pytest's `-q` form, its `=`-framed form and its `(0:01:15)` suffix all have it), then looks for `N failed` or
+`N error(s)` there. Single-word items, so "1 failed attempt in 2.5s" is prose. Here-strings, as in negative-control's
+classify_red. Harness: `behavioral-gate.test.sh` sib cases "ruff --fix, then pytest" and "a warning, then pytest"
+(both failed on 0.67.0) and a framed `1 passed, 2 errors` redsib case (red on both). Residual: prose that is itself
+stats-shaped ("retry: 1 failed, 2 passed in 3s") still reads red; `pytest -qq` under a wrapper exiting 0 prints no
+stats line, so its `F` letters read covered (pre-existing, `behavioral-gate.test.sh` "pytest -qq" pins it).
+
+Review of the fix (PR #336, two highs, CONFIRMED): single-word items missed pytest-subtests' `3 subtests passed` and an
+older pytest's `in 0.12 seconds`, so such a red line under a wrapper exiting 0 was no stats line, and the evidence check,
+still matching `N passed|failed` anywhere, read covered (0.67.0: failing-suite). Prose alone ("retry: 1 failed attempt,
+giving up", exit 0) read covered on the same check. `py_stats` now takes an optional `subtests ` before the word and
+` seconds` as the unit, and `py_ran` takes the passed/failed count from a stats line only (unittest's `Ran N tests` and
+the `-qq` progress line unchanged). Harness: 2 redsib cases and the "a retry banner, no pytest" sib case (all failed on
+the first 0.67.1 commit, 1eee161f), and a green subtests sib case (passes on both). Residual: another plugin's
+multi-word category still ends no stats line, and prose that is itself stats-shaped still reads red.
+
 ### --runner and the opaque surface
 
 ```text
@@ -962,6 +1020,22 @@ opaque. Declaring one satisfies the opaque surface: the caller has named a comma
 and the output that means "it ran nothing", which is the only thing the classifier
 was ever supplying.
 ```
+
+### An --entrypoint never stands in for a suite (0.67.1)
+
+2026-12-06, post-merge code review of PR #329 (two mediums: `behavioral-gate.sh:255` and `SKILL.md:66`). SKILL.md
+step 3 said a run passes the zero-check with "a runnable own-test or a smokable entrypoint", but the script never
+let an entrypoint stand in: the no-runner branch exits before `smoke_entrypoints` runs, and a resolved runner with no
+own test is `no-behavioral-coverage` whatever `--entrypoint` says. On 0.65.0 a shell-only diff did exit 0, but as
+`no-executable-surface`, before the smoke too. The review offered two fixes; the doc was changed, not the code. A
+`--help` smoke runs the argument parser and proves the script starts, not that the changed logic works, so counting
+it would let a deploy script's untested change read `covered`, the false green 0.66.0 removed. Step 3 now says an
+opaque surface needs `--runner`. Step 1 says "a shell-only diff", and that a `.sh` beside a file whose runner
+resolves (a `.py` with pytest) rides on that suite: the reviewer ran `--changed "deploy.sh src/calc.py"` green and
+the script never ran. Making every opaque file beside a resolved runner need its own `--runner` was not done:
+`HAS_OPAQUE` is set by any extension outside the list (`.css`, `.toml`, `.vue`, `Dockerfile`), so it would block
+most mixed diffs. Harness: `behavioral-gate.test.sh` 3d pins the entrypoint case (green on 0.67.0 as well, a pin of
+the stated contract). The mixed-diff limit is recorded only.
 
 ### ZERO-CHECK helpers
 
@@ -1410,6 +1484,15 @@ card) and the first `mcp__` name in the card text. The tag does not tell a CLI t
 `asset` card counts. Not caught: an MCP card with another tag and no `mcp__` name, and a card missing from its
 milestone's `Cards:` line.
 
+### 2026-12-06 — a wrapped `<depends-on>` (0.67.1)
+
+Post-merge code review of PR #330 (pre-existing, refuted from high, `plan-overlap.sh:39`), fix picked by the user as
+"3a". The planner read `<depends-on>` with a line-by-line grep, so `<depends-on>\n  01\n</depends-on>` read as no
+dependency and printed "level 0: 01 02", the consumer beside its producer. taskmaster 0.66.1 (PR #330) made
+card-set-lint accept that form, which removed the `interface-unordered` FAIL that used to stop such a card set before
+planning. The card is joined with `tr '\n' ' '` before the grep, as `card-set-lint.sh:39` does. Harness:
+`plan-overlap.test.sh`, the level and the `--group` refusal for a wrapped list (both failed on 0.67.0).
+
 ## plugins/task-runner/scripts/reduction-record.sh
 
 ### Header: THE POINT, the three traces, standing
@@ -1711,6 +1794,19 @@ nothing. It still passes (exit 0, `discriminating`), so a bespoke assert is not 
 carries `"signature":"unknown"` (a recognised one `"assertion"`), stderr names `nc-<card>` for the report, and
 candor's DISCLOSURE step requires that id in the closing report. Harness: `negative-control.test.sh` two record
 checks after Fix 2's cases (both failed on 0.65.0); `gate.test.sh` "nc: an unknown-signature control …".
+
+### Records built with jq (0.67.1)
+
+2026-12-06, post-merge code review of PR #329 (medium, `negative-control.sh:201`), fix picked by the user as "3a".
+The `nc-pass` record was concatenated with `esc_v`, which escaped only `\` and `"`, and `TARGET` went in raw. A
+Verify spanning lines (the reviewer's repro: `source ./impl.sh; got=$(greet); \` and a newline) wrote invalid JSON,
+candor's `jq -r '.signature // empty'` failed, and the unknown control was never added to the ids the report must
+name: the disclosure 0.66.0 added failed open. `pass_json` builds the record with `jq -cn --arg`; with no jq it
+falls back to `esc`, which drops control characters first, as `review-skip.sh` and `reduction-record.sh` do. The
+`nc-skip` record had the same string build for its reason and goes through jq too (same defect, same file; not a
+review row). candor 0.17.2 also reads an unparseable record as `unknown`. Harness: `negative-control.test.sh`
+"nc-pass record is valid JSON with a newline and tab in Verify and a quote in the target", the same without jq
+(control characters dropped), and the `nc-skip` reason case; all three failed on 0.67.0.
 
 ## plugins/task-runner/scripts/review-diff.sh
 
