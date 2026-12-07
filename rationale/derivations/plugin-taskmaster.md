@@ -124,6 +124,12 @@ hook checked three records, so a set that skipped the newest lint drew no warnin
 four now and names the fourth script in the warning. The harness holds a case with three
 records present and one absent (`rationale/taskmaster-consistency-review-2026-11-14.md`, A14).
 
+### 2026-12-07 — card ids of any width (0.68.0)
+
+The card loop globbed `[0-9][0-9]-*.md`, so `1-a.md` and `100-c.md` were never counted, and the row test matched
+`01` only against `| 01 |`. It globs `[0-9]*-*.md`, keeps a file whose prefix before `-` is all digits, and matches
+the row with leading zeros dropped (taskmaster's index grammar: `01` is card `1`).
+
 ## plugins/taskmaster/hooks/clarify-gate.sh
 
 ### Header
@@ -268,6 +274,13 @@ git-top arm, sed or cut outside C, the date read as a card, an empty expectation
 locale absent (simulated by a locale name that does not exist) and the hook's `LC_ALL=C` reverted, the second-round harness
 still PASSed its Latin-1 case and this one SKIPs it. Harness: 72 cases. Residual: a run registered by another session in the
 same checkout cannot be told from a stale one beyond the `session_id` it carries.
+
+### 2026-12-07 — `index-lint.sh` beside card-set (0.68.0)
+
+An index write runs `card-set-lint.sh --dir` and then `index-lint.sh --index` (WP8); both FAILs go back in one block,
+with a hint naming `index-grammar.md`. The run-owned exemption covers both: during a run task-runner writes
+`Verify: range` and status cells, and the lint would have no taker. The card arm's row test now reads any id width,
+`01-a.md` matching a `| 1 |` row, as card-lint-observe does.
 
 ## plugins/taskmaster/hooks/shape-guard.sh
 
@@ -496,6 +509,80 @@ three sets pass. Interface ordering is still checked for those, because an inter
 - 2026-12-06 review (TM N11; taskmaster 0.66.1). `<depends-on>` was read line by line, so a list wrapped over several lines read as no dependencies: a cycle went unseen and `interface-unordered` fired against a card that did declare its producer. The element is now read from the file joined into one stream. Residual: `card-shape-lint.sh` still requires the element to open at the start of a line.
 
 - 2026-12-06 post-merge review of #330 (taskmaster 0.66.3). `<invariant id=…>` was found only at column 0, so an indented invariant was never compared with the spec row; `card-set-lint.sh` now allows leading whitespace, as `card-shape-lint.sh` does.
+
+## plugins/taskmaster/scripts/index-lint.sh
+
+Added 2026-12-07 (taskmaster 0.68.0), work package WP8 of the gitignored 12-06 plugin review (`.cc-artifacts/plugin-review-2026-12-06/SYNTHESIS.md`, items TM I3 and M-b, M3, M5, M7, M9 and TR §7.1 rows 15–19). Four plugins read a
+card set's `00-INDEX.md` and none checked what taskmaster wrote: the table's shape was prose
+(`task-cards/SKILL.md` "Output layout"), and each reader had its own parser. Measured at 006e6da8:
+
+- task-runner's `announce.sh:101`, `scope.sh:228` and `spawn-cap.sh:108` matched `| NN |` lines, two digits only,
+  anywhere in the file, and took the last non-empty cell as the status. Card `100` and a `| 1 |` row were not cards;
+  with card 100 the only open card, `scope.sh` read the run as finished and went silent.
+- `card-status.sh` (the only writer), `coverage-close.sh` and `park-check.sh` located the columns by header, the
+  first one table only, the other two every card table.
+- candor `gate.sh:543` and `:624` read `Verify: range` and `Ultra:`/`Goal:` case-insensitively on any line, any
+  indent; overseer `program.sh:832` read `^(Goal|Ultra): *true` in `head -40`, and `:685` (the brief) an exact
+  `^Verify: range[[:space:]]*$`. A lowercase `goal: true` was a boost to candor and none to overseer.
+- overseer `program.sh:819-826` found a milestone's index by the id as a word in its path or first five lines;
+  task-cards' own `### Milestone B` ids are a different namespace, and no line carried overseer's id.
+- `Cards:` was read by plan-overlap and track eligibility and required nowhere.
+
+Decisions, each the smallest rule all readers could share:
+
+- **Header = the lines above the first table.** Readers take markers only there (`awk '/^\|/ { exit }'`). No line
+  count: the upgraded-statement blockquote that made overseer move from `head -12` to `head -40` sits in the header
+  either way. A table above the card table would hide markers between the two, so the lint FAILs `first-table`.
+- **Exact case, from the first character.** The review's I3 design said "exact case"; the alternative (case-insensitive
+  everywhere) would have made a lowercase `goal: true` buy the code red-team in overseer too. The lint names every
+  near miss (`marker`), so a producer slip is told on write rather than read differently at close.
+- **One card table**, the one `card-status.sh` writes. task-runner's readers now share its parser (`--list`);
+  the lint FAILs `card-table-twice`, which is where "first" and "every" readers used to differ.
+- **Status words are task-runner's.** The lint carries a copy of `STATUSES` because it must run with task-runner
+  absent; `index-grammar.test.sh` fails when the copy drifts. The grammar doc cites the list, never restates it.
+  A word must be followed by nothing, a space, `(` or `:`, so `blocked-by 02` (F23's spelling) fails while
+  `card-status.sh`'s own `blocked — by 02` passes.
+- **`Milestone: <id>` and `Tracks: true` are new markers**, copied from the overseer brief like `Verify: range`
+  (M9, M11). `Milestone:` replaced a word search; `Tracks:` let a hands-off program get `--tracks`, which needed a
+  stop at "Stop here" that Goal mode never makes.
+- **Line ends and separators as the readers take them.** The lint strips a trailing CR and skips any row of only
+  dashes, colons and pipes, closing pipe or not: the first cut FAILed both as unread lines while every reader read
+  them (the review of PR #341, confirmed by a refuter).
+- **Milestones need `Files:` and `Cards:`**, both at their first character as plan-overlap reads them, every card on
+  one `Cards:` line. An orphan is reported only when every milestone has its `Cards:` line, so one missing line
+  draws one FAIL, not one per card.
+
+Two picks were the user's, relayed on 2026-12-07 as "1a, 2a". What `skipped` counts as had four readings (announce and
+scope: closed; coverage-close: not done; park-check: not read; task-execution: forbidden); (a) settled it: closed but
+not delivered. Progress and the close count it finished, coverage-close keeps its criteria `missing:`, park-check lists
+it, candor's clause 4 takes `cards_skipped` in `gate-pass.json` and holds the closing report to naming the card, and
+task-execution allows it for a card deliberately not built. Which document owns the range procedure had three documents
+pointing at each other; (a) gave it to task-runner (`task-execution/references/range-verification.md`), and overseer's
+`range-verify.md` points there.
+
+### 2026-12-07 — round 2 on #341 (0.68.0)
+
+The user's pick "all a" (relayed 2026-12-07) for the coordinator's independent review of #341 at 1b31424e. Below the card table the lint named only an exact marker, so `ultra: true (…)`, `  Ultra: true` and `Ultra:true` there passed while no reader read them (candor then owed no red-team panel that 0.17.4's case-insensitive grep owed). It now folds case, indent, bullet and the space after the colon before comparing; a value that differs (`Verify: npm test`, `Ultra: false`) stays silent and is listed in Misses. A `Files:`/`Cards:` line under no milestone heading (`## Milestone: A`, which no reader takes as a milestone) is `milestone-none`. The CR comment said every reader strips the CR; two did not (card-status.sh, candor's `idx_skipped`), so it now names the readers that do. Cases: `index-lint.test.sh` 5 (4 failing at 1b31424e, one silent control).
+
+## plugins/taskmaster/scripts/__tests__/index-grammar.test.sh
+
+Added 2026-12-07 (taskmaster 0.68.0), the "checked on both sides" half of TM I3. One fixture index — card `100`, a
+`| 1 |` row, a `skipped` row, a lowercase `goal: true`, a milestone with no `Cards:` line, `Milestone: m1` past
+line 5 — goes to `index-lint.sh` and to every script that reads an index: task-runner's `card-status.sh --list`,
+`announce.sh`, `scope.sh`, `spawn-cap.sh`, `coverage-close.sh`, `park-check.sh` and `plan-overlap.sh`, candor's
+`gate.sh` clause 4 and overseer's `program.sh dispatch check`. Two variants (the exact marker with B's `Cards:` line;
+the markers moved under the table) check candor and overseer agree on boost and range. It lives under
+`plugins/taskmaster/scripts/__tests__/` because CI runs every `plugins/*/scripts/__tests__/*.test.sh`
+(`.github/workflows/validate.yml`), so no CI change was needed; it reads the sibling plugins from the repository and
+names each missing one as a FAIL, which is why it is a repo harness and not an installer's test.
+
+Run against the readers at 006e6da8 it fails on announce (2 cards), scope (silent), spawn-cap (2 cards, notice at 6),
+candor (the lowercase goal read as a boost, the markers under the table read) and overseer (index not found past line
+5). coverage-close, park-check and plan-overlap already read any width; their cases guard the switch to the shared
+parser. The `skipped` row is asserted with the user's (a): closed for announce and scope, `missing:` for coverage-close,
+listed by park-check, owed in the report by candor, and counted closed by `cards_skipped`. The doc lines at its end (`blocked`, range-verify's writers, "per run", the spec header's copied markers,
+`Tracks:` in the handoff, grill's brief rule, the brief's `Milestone:` line) are greps: a mention, not proof a model
+follows it.
 
 ## plugins/taskmaster/scripts/card-shape-lint.sh
 

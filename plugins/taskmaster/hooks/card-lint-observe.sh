@@ -73,13 +73,15 @@ cc_option() {
 
   set_dir=$(dirname "$index")
   total=0; miss_n=0; named=""
-  for card in "$set_dir"/[0-9][0-9]-*.md; do
+  for card in "$set_dir"/[0-9]*-*.md; do
     [ -f "$card" ] || continue
     base=$(basename "$card")
     case "$base" in 00-*) continue ;; esac      # the index is not a card
-    # A card: named by the index (basename, or its number opening a table row) or in a shape card-shape-lint accepts.
+    # A card file opens with its id, digits of any width (task-cards references/index-grammar.md): 1-, 01- and 100- all count.
+    n=${base%%-*}; case "$n" in *[!0-9]*) continue ;; esac; n=$((10#$n))
+    # A card: named by the index (basename, or its number opening a table row, 01 and 1 alike) or in a shape card-shape-lint accepts.
     grep -qF -- "$base" "$index" 2>/dev/null \
-      || grep -Eq "^[[:space:]]*\|[[:space:]]*${base%%-*}[[:space:]]*\|" "$index" 2>/dev/null \
+      || grep -Eq "^[[:space:]]*\|[[:space:]]*0*$n[[:space:]]*\|" "$index" 2>/dev/null \
       || grep -Eq '^<card( |>)|\*\*Verify:\*\*' "$card" 2>/dev/null || continue
     total=$((total + 1))
     [ "$total" -gt 60 ] && break                # bounded: this runs inside the turn

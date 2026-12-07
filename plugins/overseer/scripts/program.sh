@@ -42,7 +42,8 @@
 #                                            # followup: says the preamble still binds, scope lock, VERIFY, RETURN, names the dispatch file it continues;
 #                                            # recorded in .gated like a worker — accept's stale-evidence line is the newest worker OR follow-up
 #                                            # brief: milestones/<id>/brief.md only — a literal `Verify: range` line, ## Acceptance, ## Scope, an existing skill
-#                                            # path; recorded in .gated, so on the taskmaster route its pins count at accept and no reviewer is sent to carry one
+#                                            # path (WARN: no `Milestone: <id>` line naming this milestone); recorded in .gated, so on the taskmaster route its
+#                                            # pins count at accept and no reviewer is sent to carry one
 #                                            # fix cap: a milestone's 4th fix dispatch is refused — park it. A fix is any follow-up, a worker file named
 #                                            # *fix*, and any other worker gated once the milestone has an evidence row, an accepting status or a gated
 #                                            # reviewer (re-checking an unchanged file gated before that is not one);
@@ -50,7 +51,9 @@
 #                                            # every kind but followup and brief: a MODEL: line the program's tier allows — a worker never inherits, even under
 #                                            # --model auto (simulation 3 ran two thirds of its subagent turns on the session model unasked)
 #                                            # --milestone + worker: WARN when the milestone is sized M or larger and no taskmaster index newer than
-#                                            # the milestone's registration names it — an M+ milestone is briefed to taskmaster, a direct worker needs a decision row
+#                                            # the milestone's registration names it: a `Milestone: <id>` marker above its first table (taskmaster's index
+#                                            # grammar), else, with no such marker, the id in its path or first five lines — an M+ milestone is briefed to
+#                                            # taskmaster, a direct worker needs a decision row
 #                                            # --milestone + worker + index: WARN when the index's boost marker disagrees with the rigour profile — Ultra:/Goal:
 #                                            # without boost=off on lean/standard (hands-off: brief goal-lean); adversarial with none or with Goal: (boost=off) —
 #                                            # or a surface kind (auth api data-model form) is lean
@@ -103,6 +106,8 @@ need_state() {
 }
 now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 in_list() { local x="$1"; shift; for w in "$@"; do [ "$w" = "$x" ] && return 0; done; return 1; }
+# index_header <00-INDEX.md>: the lines above the index's first table, the only lines taskmaster's index grammar lets hold a marker.
+index_header() { awk '/^\|/ { exit } { print }' "$1" 2>/dev/null; }
 arg() { [ -n "${2:-}" ] || { echo "program.sh: $1 needs a value" >&2; exit 3; }; printf '%s' "$2"; }
 # noclobber creates the lock with O_EXCL inside the shell; not mkdir(1) (uutils' exits 0 when it loses the race) nor flock (macOS lacks it).
 lock() {
@@ -691,6 +696,8 @@ case "$cmd" in
       [ -n "$(pins_in "$f")" ] || miss="$miss
   no skill pinned by an absolute path that exists (…/SKILL.md)"
       [ -n "$miss" ] && { echo "program.sh: brief $f NOT ready:$miss" >&2; exit 2; }
+      grep -qE "^Milestone: $bms[[:space:]]*\$" "$f" || warn="$warn
+  no literal 'Milestone: $bms' line — task-cards copies it into the card index, where dispatch check and resume find this milestone's run; without it they match $bms in the index path or its first five lines"
       mkind=$(jq -r --arg id "$bms" '.milestones[]|select(.id==$id)|.kind // "feature"' "$state")
       others=(); for o in "$dir/milestones/$bms/dispatch/"*.md; do [ -f "$o" ] && others+=("$o"); done
       while IFS= read -r line; do case "$line" in missing*) warn="$warn
@@ -816,20 +823,23 @@ case "$cmd" in
   kind $mkind is never lean — its defects are irreversible or leak data; re-rigour to standard or adversarial"; fi
       if [ "$kind" = worker ]; then
         # The index must name this milestone and be newer than its registration, not its brief (amending a brief mid-milestone is normal); the newest wins.
+        # An index names it by a `Milestone: <id>` marker above its first table (taskmaster's index grammar); one with no such marker, by the id in its path or first five lines.
         idx=""; idre="(^|[^a-z0-9])$ms([^a-z0-9]|$)"
         reg=$(jq -r --arg id "$ms" '.milestones[]|select(.id==$id)|.history[0].at // ""' "$state")
         # taskmaster before 2026-11-14 wrote its indexes under taskmaster-docs/tasks/: those still count.
         while IFS= read -r i; do
           [ ! "$(date -u -r "$i" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null)" \< "$reg" ] || continue
-          if printf '%s\n' "$i" | grep -qE "$idre" || head -5 "$i" | grep -qE "$idre"; then
-            if [ -z "$idx" ] || [ "$i" -nt "$idx" ]; then idx="$i"; fi; fi
+          mid=$(index_header "$i" | sed -nE 's/^Milestone: ([A-Za-z0-9][A-Za-z0-9._-]*)[[:space:]]*$/\1/p' | head -n 1)
+          if [ -n "$mid" ]; then [ "$mid" = "$ms" ] || continue
+          else printf '%s\n' "$i" | grep -qE "$idre" || head -5 "$i" | grep -qE "$idre" || continue; fi
+          if [ -z "$idx" ] || [ "$i" -nt "$idx" ]; then idx="$i"; fi
         done < <(find "$root/.cc-artifacts/taskmaster/tasks" "$root/taskmaster-docs/tasks" -name 00-INDEX.md 2>/dev/null)
         [ "$msize" = S ] || [ -n "$idx" ] || warn="$warn
   size $msize: $ms is briefed to taskmaster (/taskmaster:task <brief>), and no card index under .cc-artifacts/taskmaster/tasks/ registered after $ms names it — a direct worker here needs a decisions.md row saying why the pipeline was skipped"
         # Ultra:/Goal: is taskmaster's Extreme Boost (code red-team included); the rigour profile says whether it is worth buying. `Goal: true (boost=off)` is goal-lean (taskmaster ≥0.42.1).
         if [ -n "$idx" ]; then
-          # head -40, not -12: task-cards/SKILL.md lets an upgraded-statement blockquote sit above the markers
-          if head -40 "$idx" | grep -E '^(Goal|Ultra): *true' | grep -qv 'boost=off'; then
+          # Markers sit above the index's first table, exact from their first character (taskmaster's index grammar).
+          if index_header "$idx" | grep -E '^(Goal|Ultra): true([[:space:]]|$)' | grep -qv 'boost=off'; then
             if in_list "$mrig" lean standard; then
               if [ "$hands" = true ]; then warn="$warn
   rigour $mrig, but the card index $idx is boosted — hands-off no longer needs the boost: brief /taskmaster:task goal-lean <brief> (taskmaster ≥0.42.1, task-runner ≥0.32.0); on an older pipeline record in decisions.md that autonomy bought the code red-team"

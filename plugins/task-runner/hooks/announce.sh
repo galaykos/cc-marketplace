@@ -1,6 +1,6 @@
 #!/bin/bash
 # SessionStart (startup|resume|clear): one advisory line naming a registered run at the project root (slug, branch, open cards, this session's phase if it declared one), so a cold session knows it before candor's Stop gate refuses a clean stop.
-# Misses: a live run from an abandoned one (no TTL), work the index's status column does not record, an index without `| NN |` rows (no count), a run registered this session. CC_REMIND=off, else /config cc_remind; fails open.
+# Misses: a live run from an abandoned one (no TTL), work the index's status column does not record, an index with no card table scripts/card-status.sh --list can read (no count), a run registered this session. CC_REMIND=off, else /config cc_remind; fails open.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/hooks/announce.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -97,11 +97,11 @@ tr_state_dir() {
     abs="$index"
     case "$abs" in /*) ;; *) abs="$root/$abs" ;; esac
     if [ -r "$abs" ]; then
-      cards=$(awk -F'|' '
-        /^[[:space:]]*\|[[:space:]]*[0-9][0-9][[:space:]]*\|/ {
+      # card-status.sh's parser, shared with every task-runner reader of the index: any card id width, the Status column by its header.
+      cards=$(bash "$(dirname "$0")/../scripts/card-status.sh" --index "$abs" --list 2>/dev/null | awk '
+        {
           total++
-          s = $NF; if (s ~ /^[[:space:]]*$/ && NF > 1) s = $(NF - 1)
-          gsub(/^[[:space:]]+|[[:space:]]+$/, "", s); s = tolower(s)
+          s = tolower(substr($0, index($0, "\t") + 1))
           if (s ~ /^(done|parked|skipped)/) closed++
           else if (s != "" && s !~ /^(pending|in[ _-]?progress|blocked)/) odd++
         }
@@ -109,7 +109,7 @@ tr_state_dir() {
           if (total > 0) printf "%d of %d cards still open", total - closed, total
           if (odd > 0) printf " (%d with a status outside pending, in_progress, done, parked, blocked: counted open)", odd
         }
-      ' "$abs" 2>/dev/null)
+      ')
     fi
   fi
 

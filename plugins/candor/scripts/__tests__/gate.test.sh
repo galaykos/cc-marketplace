@@ -811,6 +811,59 @@ if command -v git >/dev/null 2>&1; then
   printf '{}' > "$QRV/range-$Q12.json"; printf '# Cards\n' > "$RQ/00-INDEX.md"; qrun "$QT"
   qis "verify-range control: without the marker the per-card reviews are owed again" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'have a review recorded'; echo $?)"
+  # taskmaster's index grammar (0.18.0): a marker is read only above the index's first table, exact from its first character.
+  printf '# Cards\nverify: range\n' > "$RQ/00-INDEX.md"; qrun "$QT"
+  qis "grammar: a lowercase verify: range is no marker, so the per-card reviews are owed" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'have a review recorded'; echo $?)"
+  printf '# Cards\n\n| Card | Status |\n|---|---|\n| 1 | done |\n\nVerify: range\n' > "$RQ/00-INDEX.md"; qrun "$QT"
+  qis "grammar: Verify: range below the card table is not read" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'have a review recorded'; echo $?)"
+  printf '# Cards\nVerify: range\n\n| Card | Status |\n|---|---|\n| 1 | done |\n' > "$RQ/00-INDEX.md"; rm -f "$QTR"/rt/*.json; qrun "$QT"
+  qis "grammar: Verify: range above the card table is read, and the lens it owes says once per run, not per milestone" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "RT-LENS: teeth-$Q12" && printf '%s' "$err" | grep -qF 'verifies the whole range once instead of per card' && ! printf '%s' "$err" | grep -qF 'per milestone'; echo $?)"
+  printf '# Cards\nultra: true (model=auto, effort=xhigh)\n' > "$RQ/00-INDEX.md"; qrun "$QT"
+  qis "grammar: a lowercase ultra: true is no boost, so no red-team panel is owed" \
+    "$([ "$rc" = 2 ] && ! printf '%s' "$err" | grep -qF 'red-team panel is short'; echo $?)"
+  printf '# Cards\nUltra: true (model=auto, effort=xhigh)\n' > "$RQ/00-INDEX.md"; qrun "$QT"
+  qis "grammar control: Ultra: true above the table owes the red-team panel" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'red-team panel is short'; echo $?)"
+  # A skipped card is closed but not delivered (0.18.0, the user's pick): cards_skipped counts it closed, and the report names it.
+  printf '# Cards\nVerify: range\n\n| Card | Status |\n|---|---|\n| 01 | done |\n| 02 | parked (evidence: x) |\n| 03 | skipped (dropped) |\n' > "$RQ/00-INDEX.md"
+  printf '{}' > "$QTR/rt/rt-lens-teeth-$Q12.json"; printf '{}' > "$QRV/range-$Q12.json"
+  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$QT"
+  qis "skipped: counts that leave the skipped card out do not add up" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'done=1 parked=1 skipped=0 total=3'; echo $?)"
+  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1,"cards_skipped":"1"}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$QT"
+  qis "skipped: a cards_skipped that is not a number is malformed" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'now malformed'; echo $?)"
+  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$QT"
+  qis "skipped: cards_skipped closes the count, and a report that never names card 03 is sent back" \
+    "$([ "$rc" = 2 ] && ! printf '%s' "$err" | grep -qF 'add up' && printf '%s' "$err" | grep -qF 'Name each skipped card' && printf '%s' "$err" | grep -qE 'how: 03 '; echo $?)"
+  T="$WS/qskip.jsonl"; { user "run the cards"; asst "Done. Skipped: card 03, the export (the user dropped it)."; } > "$T"
+  qrun "$T"
+  qis "skipped: a report naming card 03 passes" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  T="$WS/qskipdate.jsonl"; { user "run the cards"; asst "All cards done; released 2026-12-03."; } > "$T"; qrun "$T"
+  qis "skipped: a date holding 03 does not name card 03" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how: 03 '; echo $?)"
+  T="$WS/qskip3.jsonl"; { user "run the cards"; asst "Done. Skipped: card 3, the export (the user dropped it)."; } > "$T"; qrun "$T"
+  qis "skipped: card 3 names the index's card 03" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  # One line per skipped card, `Skipped: <id> — <why>` (round 3 dropped the `Skipped:` block form: a block counted any number under it).
+  T="$WS/qskipline.jsonl"; { user "run the cards"; asst "$(printf 'All cards closed.\n\nSkipped: 03 — export, the user dropped it')"; } > "$T"; qrun "$T"
+  qis "skipped: the one-line form Skipped: 03 — <why> names card 03" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  T="$WS/qskipnone.jsonl"; { user "run the cards"; asst "$(printf 'All cards closed.\n\nSkipped: none\nAll 3 suites pass.')"; } > "$T"; qrun "$T"
+  qis "skipped: Skipped: none, then a line holding 3, does not name card 03" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how: 03 '; echo $?)"
+  T="$WS/qskipfind.jsonl"; { user "run the cards"; asst "$(printf 'Halted.\n\nSkipped:\n- src/export.ts:3 — high — CSV injection, open')"; } > "$T"; qrun "$T"
+  qis "skipped: a finding's line number under a Skipped: label does not name card 03" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how: 03 '; echo $?)"
+  T="$WS/qskipline.jsonl"
+  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
+  qis "skipped: the remedy is finish or park, a dropped card skipped, and names the index's skipped rows" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'Finish or park every card (a card the user dropped is skipped)' && printf '%s' "$err" | grep -qF 'the index has 1 skipped'; echo $?)"
+  # With no card table the index cannot check the count, so only the >= 0 rule can refuse a negative one.
+  cp "$RQ/00-INDEX.md" "$WS/qskip-index.md"; printf '# Cards\nVerify: range\n' > "$RQ/00-INDEX.md"
+  printf '{"head":"%s","cards_total":3,"cards_done":2,"cards_parked":2,"cards_skipped":-1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
+  qis "skipped: a negative cards_skipped is malformed, with no card table to compare" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'now malformed: done=2 parked=2 skipped=-1 total=3)'; echo $?)"
+  cp "$WS/qskip-index.md" "$RQ/00-INDEX.md"
+  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":0,"cards_skipped":2}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
+  qis "skipped: a cards_skipped counting a card the index does not skip is malformed" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'now malformed: done=1 parked=0 skipped=2 total=3; the index has 1 skipped'; echo $?)"
   rm -f "$RQ/00-INDEX.md" "$QSENT"
 else
   printf 'SKIP  0.8.0 range / ui / closed-run cases (git not available)\n'

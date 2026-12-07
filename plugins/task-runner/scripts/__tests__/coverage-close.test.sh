@@ -52,6 +52,10 @@ expect "one of two cards halted: partial" 1 "partial: 2. The thing is wired and 
 index 'done' 'pending' 'pending' > "$T/00-INDEX.md"
 expect "neither card started: missing" 1 "missing: 2."
 
+# A skipped card is closed but not delivered (0.68.0, the user's pick): its criteria are not done.
+index 'skipped (the user dropped it)' 'done' 'done' > "$T/00-INDEX.md"
+expect "a criterion only a skipped card covers: missing" 1 "missing: 1. The thing exists — no covering card is done (01 skipped (the user dropped it))"
+
 { index 'done' 'done' 'done'; } | sed '/^## Coverage/,$d' > "$T/00-INDEX.md"
 expect "no coverage table: usage(3)" 3 "no ## Coverage table"
 

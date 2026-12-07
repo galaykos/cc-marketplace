@@ -88,11 +88,14 @@ Touch: <dirs/files>. Do not touch: <dirs/files>.
 ## Verify
 <exact commands: suite, types, lint, build>
 Verify: range
+Milestone: <id>
 ```
 
-The `Verify: range` line is literal and always present: task-cards copies it into the
-index, and task-runner then verifies once per run — range review, one red-team round with
-the teeth lens, the suite once by receipt — instead of a reviewer pass and a negative control
+The `Verify: range` and `Milestone: <id>` lines are literal and always present. task-cards
+copies both into the index header (taskmaster's `task-cards/references/index-grammar.md`):
+`Milestone:` is how `dispatch check` and resume find this milestone's card index, and a brief
+without it draws a WARN at `dispatch check --kind brief`. With `Verify: range` task-runner
+verifies once per run — range review, one red-team round with the teeth lens, the suite once by receipt — instead of a reviewer pass and a negative control
 per card (`references/range-verify.md`). Per-card review was
 30–50 % of each card's wall time and passed cards the range review then found critical
 (`rationale/session-retro-2026-11-05.md` § 1, in the marketplace repository).
@@ -111,8 +114,10 @@ without the boost, taskmaster ≥0.42.1 with task-runner ≥0.32.0) and `goal <b
 token and the boost cost is a `decisions.md` row. Every milestone sized M
 or larger goes to taskmaster; only an S milestone may skip to the worker template below, and
 the skip is a `decisions.md` row (`dispatch check --milestone` WARNs when it is missing). When
-the card index has two-plus track-eligible milestones, hand execution to `/task-runner:run --tracks`
-yourself: taskmaster's own handoff never adds the flag, so stop it at "Stop here" first.
+the cards should run as concurrent tracks, add a `Tracks: true` line under `Milestone:` before
+handing over: task-cards copies it and taskmaster's handoff then runs `/task-runner:run --tracks`,
+hands-off included (serial when fewer than two of its milestones are eligible). Without the line
+the handoff never adds the flag; interactively you may stop it at "Stop here" and run it yourself.
 
 ## Rigour — what scrutiny a milestone buys, decided from the brief, not from its size
 

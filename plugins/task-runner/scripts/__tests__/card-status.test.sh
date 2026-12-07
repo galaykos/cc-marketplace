@@ -82,8 +82,26 @@ printf '# Index\n\n| # | Title | Status |\n|---|---|---|\n| 1 | One | `pending` 
 run --card 01 --to done
 [ "$rc" = 0 ] && grep -qF '| 1 | One | done |' "$I" && ok "a # column and a backticked cell are read as park-check reads them" || bad "# column (rc=$rc out=$out)"
 
+seed pending pending pending pending
+refused "a skip with no detail is refused" 'says why it was dropped' -- --card 03 --to skipped
+run --card 03 --to skipped --detail 'the user dropped it'
+[ "$rc" = 0 ] && [ "$(status_of 03)" = 'skipped — the user dropped it' ] && ok "a skip with its detail is written" || bad "skip with detail (rc=$rc out=$out)"
+
 out=$(bash "$C" --card 01 --to done 2>&1); rc=$?
 [ "$rc" = 2 ] && ok "no index is a usage error, exit 2" || bad "usage (rc=$rc)"
+
+# --list (0.68.0), the one card-table parser task-runner's other readers call: card 100 and a `| 1 |` row are cards, a
+#   `| 07 |` line before the card table and the Coverage table are not, a tab inside a cell stays in it, nothing is written.
+printf '# Index\n\n| 07 | a pipe line before any card table |\n\n| Card | Title | Status |\n|---|---|---|\n| 1 | One | done (abc) |\n| 100 | Hundred | pending |\n| 02 | Two | `parked (evidence: x\ty)` |\n\n## Coverage\n\n| Success criterion | Covered by |\n|---|---|\n| 1. x | 1 |\n' >"$I"; cp "$I" "$T/before"
+out=$(bash "$C" --index "$I" --list 2>&1); rc=$?
+want=$(printf '1\tdone (abc)\n100\tpending\n02\tparked (evidence: x\ty)')
+[ "$rc" = 0 ] && [ "$out" = "$want" ] && unchanged && ok "--list prints each card row (card 100, a | 1 | row), no other line, and writes nothing" || bad "--list (rc=$rc out=$out)"
+printf '# Index\n\nNo table.\n' >"$I"
+out=$(bash "$C" --index "$I" --list 2>&1); rc=$?
+[ "$rc" = 1 ] && printf '%s' "$out" | grep -qF 'no card table' && ok "--list with no card table exits 1" || bad "--list with no table (rc=$rc out=$out)"
+printf '| Card | Title | Status |\n|---|---|---|\n' >"$I"
+out=$(bash "$C" --index "$I" --list 2>&1); rc=$?
+[ "$rc" = 0 ] && [ -z "$out" ] && ok "--list on a card table with no rows prints nothing, exit 0" || bad "--list on an empty table (rc=$rc out=$out)"
 
 printf '%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

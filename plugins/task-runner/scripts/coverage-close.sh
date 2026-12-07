@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# coverage-close.sh --index <00-INDEX.md> — at run close, joins the index's card table (Status column) with its `## Coverage` table: prints `missing:` for a success criterion none of whose cards is done, `partial:` when only some are, and `uncovered:` for a criterion no card covers. Exit 1 on any missing or partial, 0 otherwise, 3 when the index lacks either table.
+# coverage-close.sh --index <00-INDEX.md> — at run close, joins the index's card table (Status column) with its `## Coverage` table: prints `missing:` for a success criterion none of whose cards is done, `partial:` when only some are, and `uncovered:` for a criterion no card covers. A `skipped` card is closed but not delivered, so it is not done here. Exit 1 on any missing or partial, 0 otherwise, 3 when the index lacks either table.
 # Misses: a card marked done whose change does not meet the criterion (the reviewers' job), a criterion row whose cards are named in prose rather than as numbers, a status cell not opening with done, complete(d), merged or ✅ for finished work.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/coverage-close.sh
 set -uo pipefail
@@ -15,15 +15,27 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$idx" ] && [ -f "$idx" ] || usage "no index file: ${idx:-<none>}"
 
-awk -F'|' '
+# The card rows come from card-status.sh, the one parser every task-runner reader of the index shares.
+rows=$(bash "$(dirname "$0")/card-status.sh" --index "$idx" --list 2>/dev/null) || rows=""
+
+ROWS="$rows" awk -F'|' '
   function trim(s) { gsub(/^[ \t`*]+|[ \t`*]+$/, "", s); return s }
   function norm(n) { sub(/^0+/, "", n); return n == "" ? "0" : n }
+  BEGIN {
+    n = split(ENVIRON["ROWS"], row, "\n")
+    for (i = 1; i <= n; i++) {
+      t = index(row[i], "\t"); if (!t) continue
+      id = norm(substr(row[i], 1, t - 1)); st = tolower(substr(row[i], t + 1))
+      cards[id] = 1; status[id] = st; done[id] = (st ~ /^(done|complete|completed|merged|✅)/); havecards = 1
+    }
+  }
+  { sub(/\r$/, "") }
   /^## / { insec = ($0 ~ /^## Coverage[[:space:]]*$/); mode = ""; next }
   /^\|/ {
     # A header row: find the columns by name, wherever the table sits.
     if (mode == "" ) {
       cc = sc = cr = cb = 0
-      for (i = 2; i < NF; i++) {
+      for (i = 2; i <= NF; i++) {
         h = tolower(trim($i))
         if (h == "card" || h == "#") cc = i
         if (h == "status") sc = i
@@ -31,16 +43,11 @@ awk -F'|' '
         if (h == "covered by") cb = i
       }
       if (insec && cr && cb) { mode = "cov"; covst = sc; next }
-      if (!insec && cc && sc) { mode = "card"; ccol = cc; scol = sc; next }
+      if (!insec && cc && sc) mode = "card"
       next
     }
-    if ($0 ~ /^\|[ \t:|-]+\|[ \t]*$/) next
-    if (mode == "card") {
-      id = trim($ccol); if (id !~ /^[0-9]+$/) next
-      st = tolower(trim($scol)); id = norm(id)
-      cards[id] = 1; status[id] = st; done[id] = (st ~ /^(done|complete|completed|merged|✅)/); havecards = 1
-      next
-    }
+    if ($0 ~ /^\|[ \t:|-]+$/) next
+    if (mode == "card") next
     if (mode == "cov") {
       crit = trim($cr); by = trim($cb); if (crit == "") next
       ncov++; havecov = 1

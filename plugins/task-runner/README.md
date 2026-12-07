@@ -93,7 +93,7 @@ read-only reviewer cannot). Reviewers have no shell, so each is handed a diff fi
 lines it changes. Critical/high findings re-enter the bounded fix loop. At run close one
 `/code-review:review` covers the whole range since the run started, because per-card passes
 cannot see what changed across cards.
-The run only completes when every task is done or parked AND the project's
+The run only completes when every task is done, parked or skipped AND the project's
 full check suite passes. Neither drift check runs inside the run: `/git-workflow:finish`
 runs code-architecture's drift-review, and api-design's `/api-design:drift` is run by hand.
 A green run then asks one question with git-workflow's destinations (open a PR, merge
@@ -287,7 +287,7 @@ it was; an older run's `index_path` under `taskmaster-docs/` is read where it po
 **gate where run** (a legacy-fixture case in each stateful script's and hook's harness). A Stop hook — clause 4 of candor's gate since
 2026-09-14, this plugin's `hooks/completion-gate.sh` before that; install candor or
 the run can end by narration — refuses to let it end while the work is unfinished — no recorded behavioral-gate pass for the current HEAD, or
-cards neither done nor parked. Ending a turn with "starting card 01 now" and no
+cards neither done, parked nor skipped. Ending a turn with "starting card 01 now" and no
 tool call is blocked and fed back, so an announced next step actually happens
 instead of leaving a dead turn the user waits on. An intentional pause is a tool,
 not prose: a question via `AskUserQuestion`, or a parked card with a reason.
@@ -403,13 +403,18 @@ within budget and the team then finished most of them.
   cell when it is set (`/task-runner:run` step 3), with `--reason`, `--detail` and, for a split,
   `--children "14 15"`. It rewrites that cell and no other byte, and refuses (exit 1, nothing
   written): a park with no reason or a reason outside the five (the refusal says a forecast is
-  not a reason), a reason other than `split` with no detail, a split naming no child, itself or a
+  not a reason), a reason other than `split` with no detail, a skip with no detail, a split naming no child, itself or a
   card with no row, a split parent set to anything but parked while a child it names is not
   done, an unknown card or status, and a detail holding a `|` or a line break. A second
   `in_progress` card is noted on stderr and still written, since a delegated parallel group has
   several. Exit 2 is a usage or I/O error. It replaced the `card_status` mod tool in 0.59.0, so
   it no longer refuses a subagent caller. **Gate where run** —
   `scripts/__tests__/card-status.test.sh`; nothing forces the call, so a hand edit still passes.
+  `--index <00-INDEX.md> --list` prints `<id>` TAB `<status cell>` per card row and writes nothing.
+  `announce.sh`, `scope.sh`, `spawn-cap.sh`, `coverage-close.sh` and `park-check.sh` read the
+  index through it (0.68.0), so a card `100` or a `| 1 |` row counts for each of them; the
+  index's form is taskmaster's `task-cards/references/index-grammar.md`. **Gate**:
+  taskmaster's `index-grammar.test.sh` feeds one index to all of them in CI.
 - **`scripts/park-check.sh --index <00-INDEX.md>`** runs at close and prints every parked card
   with no reason, and every split naming a child card that does not exist. Exit 0 clean, 1
   findings, 3 no card table.

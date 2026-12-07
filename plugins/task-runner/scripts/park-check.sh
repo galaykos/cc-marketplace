@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# park-check.sh --index <00-INDEX.md> — at run close, reads the card table's Status column: prints `unclassified:` for a parked card whose status does not open `parked` + one of evidence, misspec, needs-user, split, guard, and `split-orphan:` for a split naming no child, itself, or a number with no card row. Exit 1 on either, 0 clean, 3 when the index has no card table.
-# Misses: a reason that is untrue (`evidence` written over a forecast), a card left pending or skipped instead of parked, a split whose children do not add up to the parent.
+# park-check.sh --index <00-INDEX.md> — at run close, reads the card table's Status column: prints `unclassified:` for a parked card whose status does not open `parked` + one of evidence, misspec, needs-user, split, guard, and `split-orphan:` for a split naming no child, itself, or a number with no card row (exit 1 on either), and `skipped:` for each skipped card, closed but not delivered, for the closing report to name (exit unaffected). Exit 0 clean, 3 when the index has no card table.
+# Misses: a reason that is untrue (`evidence` written over a forecast), a card left pending instead of parked, a card skipped that should have been parked, a split whose children do not add up to the parent.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/park-check.sh
 set -uo pipefail
 
@@ -15,31 +15,21 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$idx" ] && [ -f "$idx" ] || usage "no index file: ${idx:-<none>}"
 
-awk -F'|' '
-  function trim(s) { gsub(/^[ \t`*]+|[ \t`*]+$/, "", s); return s }
+# The card rows come from card-status.sh, the one parser every task-runner reader of the index shares.
+rows=$(bash "$(dirname "$0")/card-status.sh" --index "$idx" --list 2>/dev/null) || rows=""
+
+printf '%s\n' "$rows" | awk '
   function norm(n) { sub(/^0+/, "", n); return n == "" ? "0" : n }
-  /^## / { mode = ""; next }
-  /^\|/ {
-    if (mode == "") {
-      cc = sc = 0
-      for (i = 2; i < NF; i++) {
-        h = tolower(trim($i))
-        if (h == "card" || h == "#") cc = i
-        if (h == "status") sc = i
-      }
-      if (cc && sc) { mode = "card"; ccol = cc; scol = sc }
-      next
-    }
-    if ($0 ~ /^\|[ \t:|-]+\|[ \t]*$/) next
-    id = trim($ccol); if (id !~ /^[0-9]+$/) next
-    n++; shown[n] = id; key[n] = norm(id); cell[n] = trim($scol); rows[norm(id)] = 1
-    next
+  {
+    t = index($0, "\t"); if (!t) next
+    id = substr($0, 1, t - 1)
+    n++; shown[n] = id; key[n] = norm(id); cell[n] = substr($0, t + 1); rows[norm(id)] = 1
   }
-  !/^\|/ { if (mode != "") mode = "" }
   END {
     if (!n) { print "park-check: no card table with a Status column" > "/dev/stderr"; exit 3 }
     for (k = 1; k <= n; k++) {
       st = tolower(cell[k])
+      if (st ~ /^skipped([^a-z_]|$)/) { printf "skipped: card %s — %s\n", shown[k], cell[k]; continue }
       if (st !~ /^parked/) continue
       rest = st; sub(/^parked/, "", rest); sub(/^[^a-z]+/, "", rest)
       if (match(rest, /^(evidence|misspec|needs-user|split|guard)/) == 0 || substr(rest, RLENGTH + 1, 1) ~ /[a-z0-9_-]/) {
@@ -57,4 +47,4 @@ awk -F'|' '
       if (!kids) { printf "split-orphan: card %s is split into no child cards\n", shown[k]; bad = 1 }
     }
     exit bad ? 1 : 0
-  }' "$idx"
+  }'

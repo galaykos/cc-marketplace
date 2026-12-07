@@ -133,7 +133,8 @@ program until `decisions.md` carries at least one ASSUMED row (**gate**).
 3. `git branch --merged <base>` containing the branch and status not `done` → the user
    merged by hand; run acceptance anyway (merged is not proven) — never skip to `done`.
 4. Status `building` and a `.cc-artifacts/taskmaster/tasks/*/00-INDEX.md` (older
-   taskmaster: `taskmaster-docs/tasks/`) that names the milestone
+   taskmaster: `taskmaster-docs/tasks/`) whose `Milestone: <id>` line above its card table names
+   the milestone (an index with no such line: one naming it in its path or first lines)
    and postdates its registration → continue that run via `/task-runner:run <index>`;
    otherwise re-execute from the brief.
 5. Status `accepting` → acceptance re-runs from scratch. Evidence from a previous session

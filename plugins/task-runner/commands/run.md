@@ -106,16 +106,18 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    ignored by the clause. It also seeds `.cc-artifacts/task-runner/env-notes.md` once, with "never
    read `.env`"; the preamble has every worker read it, so write an environment fact there
    (a host binary's path, a container shim, a capped test command), never into each dispatch.
-   **Review mode — ask once on a run of 8 or more cards whose index has no `Verify:` line.**
+   **Review mode — ask once on a run of 8 or more cards whose index header has no exact `Verify: range` line.**
    Before the first card, `AskUserQuestion`: "Range review (Recommended)" — no per-card reviewer
    and no per-card negative control; the close runs one whole-range review, one red-team round
    with the test-teeth lens and the suite once — or "Per-card review" — every card gets its
    reviewer pass and negative control, as on a plain run. Under a `Goal:` marker take range
    without asking. On range, write the exact line `Verify: range` near the top of the index,
-   unprefixed, and say so beside the run plan; the task-execution skill's "Range verification"
-   paragraph is then the procedure (worker verify through `check-receipt.sh run --name card-<id> --`,
-   your re-verify its `check`, close as that paragraph lists). Fewer than 8 cards, or a `Verify:`
-   line already there: no question. Why 8 is a choice and what a range run gives up:
+   unprefixed, above the card table, and say so beside the run plan; the task-execution skill's
+   `references/range-verification.md` is then the procedure (worker verify through
+   `check-receipt.sh run --name card-<id> --`, your re-verify its `check`, close as it lists). Fewer than 8 cards, or the exact
+   `Verify: range` line already above the card table: no question. Any other `Verify:` line meaning range (another
+   case, indented, bulleted, below the table) is not read, since candor's clause 4 reads only the exact line above the
+   table: rewrite it into that form, or ask, before the first card. Why 8 is a choice and what a range run gives up:
    `rationale/derivations/plugin-task-runner.md` § `plugins/task-runner/commands/run.md`.
    Standing: agent-graded for the question; the marker's effect is a gate with candor installed.
 2. Execute per the task-execution skill: one task in progress, scope locked, the
@@ -155,7 +157,11 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    `unclassified:` card was parked on no stated reason: make its smallest step and run its
    verify now, then park it with what that showed, or close it. Each `split-orphan:` is an
    index error to fix. Re-run until it exits 0; the report groups parked cards by reason
-   (task-execution § Hard cards). Standing: gate where run.
+   (task-execution § Hard cards). Each `skipped:` card is closed but not delivered (exit
+   unaffected): the report names it on its own line, `Skipped: <id> — <why>`, and its criteria
+   stay in `Not delivered:`. Standing: gate where run; candor's clause 4 holds the report to
+   naming each skipped card, its number on a line that says skipped (**gate** with candor installed; such a
+   line naming the number for another reason also passes).
    Then finish with BOTH completion gates, never one alone:
    - the full project check suite (catches lint/type/build regressions), run after the run's
      last commit through
@@ -201,14 +207,14 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    object — `{"head":"<git rev-parse HEAD>"}` for a plain run; for a taskmaster-index
    run the SAME single object also carries
    `"index_path":"<00-INDEX.md>","cards_total":N,"cards_done":N,"cards_parked":N` from
-   the index bookkeeping (JSON integers, all three counts together — never a second
-   write that would clobber `head`) — and only THEN, with every card done or parked
-   and the counts recorded, rename `active-run.json` to `closed-run.json` (`mv`, which
+   the index bookkeeping, plus `"cards_skipped":N` when a card was skipped (JSON integers,
+   the counts together — never a second write that would clobber `head`) — and only THEN,
+   with every card done, parked or skipped and the counts recorded, rename `active-run.json` to `closed-run.json` (`mv`, which
    keeps its time) **and clear this session's phase sentinel** (delete
    `.cc-artifacts/cc-phase/${CLAUDE_SESSION_ID}.json` at the repo root, and its `.claude/cc-phase/` twin if an older
    taskmaster wrote one; another session's is not yours), then print the
    completion report table (task / status / verify command / evidence), parked tasks
-   with reasons, the follow-up backlog, and every recorded reduction by id and reason —
+   with reasons, each skipped card on its own line, `Skipped: <id> — <why>`, the follow-up backlog, and every recorded reduction by id and reason —
    `bg-<HEAD12>` when the no-runner exit was taken — and, beside the result, the one line
    `bash "${CLAUDE_PLUGIN_ROOT}/scripts/run-cost.sh"` prints: what the run itself cost. When cards touched UI, the report also carries one Screens table (screen · width · before · after · not observed) per `skills/task-execution/references/ui-walk.md`, whose walk is also the `--evidence` for that no-runner record.
    The rename, not a delete: the stop after the report is where candor's clause 4 reads
@@ -220,7 +226,7 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    If either gate is RED, other than
    that recorded exit, the run is not
    complete — do not print a done report. A run may not report complete while any card
-   is neither done nor parked; the completion gate checks the recorded card counts for
+   is neither done, parked nor skipped; the completion gate checks the recorded card counts for
    index runs.
 
 5. Handoff — on a green completion report, if the git-workflow plugin is

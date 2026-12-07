@@ -485,8 +485,25 @@ bg_running() { # <head> -> 1 or 0
   printf '0'
 }
 
+# idx_header <index>: the lines above the index's first table, the only lines taskmaster's index grammar
+#   (task-cards references/index-grammar.md) lets hold a marker; each marker is exact from its first character.
+idx_header() { awk '/^\|/ { exit } { print }' "$1" 2>/dev/null; }
+# idx_skipped <index>: the ids of the card rows whose status opens with the word `skipped`, closed but not delivered, so the
+#   closing report must name each; the card table is read as task-runner's card-status.sh reads it (the first table with
+#   a Card or # column and a Status column); exit 1 when it has no card table.
+idx_skipped() { awk -F'|' '
+  function trim(s) { gsub(/^[ \t`*]+|[ \t`*]+$/, "", s); return s }
+  { sub(/\r$/, "") }
+  stop { next }
+  !/^\|/ { if (sc) stop = 1; next }
+  !sc { c = s = 0; for (i = 2; i <= NF; i++) { h = tolower(trim($i)); if (!c && (h == "card" || h == "#")) c = i; if (!s && h == "status") s = i }
+        if (c && s) { cc = c; sc = s }; next }
+  $0 ~ /^\|[ \t:|-]+\|[ \t]*$/ { next }
+  { id = trim($cc); st = tolower(trim($sc)); if (id ~ /^[0-9]+$/ && st ~ /^skipped([^a-z_]|$)/) print id }
+  END { exit sc ? 0 : 1 }' "$1" 2>/dev/null; }
+
 run_clause() {
-  local sentinel="$trd/active-run.json"
+  local sentinel="$trd/active-run.json" cskip
   [ "$evt" != "SubagentStop" ] || return 0
   case "$(cc_option TASK_RUNNER_STOP_GATE block)" in off) return 0 ;; esac
   # A run closes by renaming its sentinel (run.md step 4), so the stop after the report still reads its records; a clean read retires it.
@@ -518,14 +535,21 @@ run_clause() {
   RUN_HEAD="$head"; RUN_SENTINEL="$sentinel"
   slug=$(jq -r '.slug // "the active run"' "$sentinel" 2>/dev/null)
 
-  local gatepass="$trd/gate-pass.json" v ct cdone cpark
+  local gatepass="$trd/gate-pass.json" v ct cdone cpark vidx iskip="" nskip=null idxnote=""
+  # The index's card table records which cards were skipped, so cards_skipped must equal its skipped rows when it has one.
+  vidx=$(jq -r '.index_path // empty' "$sentinel" 2>/dev/null)
+  case "$vidx" in '' | /*) ;; *) vidx="$root/$vidx" ;; esac
+  if [ -n "$vidx" ] && iskip=$(idx_skipped "$vidx"); then
+    nskip=$(printf '%s' "$iskip" | grep -c .); idxnote="; the index has $nskip skipped"
+  fi
   if [ -r "$gatepass" ] && [ "$(jq -r '.head // empty' "$gatepass" 2>/dev/null)" = "$head" ]; then
-    v=$(jq -r '
-      if ((.cards_total|type)=="number" and (.cards_done|type)=="number" and (.cards_parked|type)=="number")
-      then (if (.cards_done + .cards_parked) < .cards_total then "incomplete"
-            elif (.cards_done + .cards_parked) > .cards_total then "malformed"
-            else "complete" end)
-      elif ((has("cards_total") or has("cards_done") or has("cards_parked")) | not) then "absent"
+    v=$(jq -r --argjson ns "$nskip" '
+      if ((.cards_total|type)=="number" and (.cards_done|type)=="number" and (.cards_parked|type)=="number"
+          and ((has("cards_skipped") | not) or ((.cards_skipped|type)=="number" and .cards_skipped >= 0)))
+      then ((.cards_done + .cards_parked + (.cards_skipped // 0)) as $closed
+            | if $closed < .cards_total then "incomplete" elif $closed > .cards_total then "malformed"
+              elif $ns != null and (.cards_skipped // 0) != $ns then "malformed" else "complete" end)
+      elif ((has("cards_total") or has("cards_done") or has("cards_parked") or has("cards_skipped")) | not) then "absent"
       else "malformed" end' "$gatepass" 2>/dev/null)
     if [ "$v" = "absent" ] && [ "$(jq -r 'has("index_path")' "$sentinel" 2>/dev/null)" = "true" ]; then
       v="malformed"
@@ -534,13 +558,12 @@ run_clause() {
       ct=$(jq -r '.cards_total' "$gatepass" 2>/dev/null)
       cdone=$(jq -r '.cards_done' "$gatepass" 2>/dev/null)
       cpark=$(jq -r '.cards_parked' "$gatepass" 2>/dev/null)
-      run_item "card counts that add up" "$(printf 'Finish or park every card, then record the three counts in '"$trel"'/gate-pass.json as numbers that add up (now %s: done=%s parked=%s total=%s).' "$v" "$cdone" "$cpark" "$ct")"
+      cskip=$(jq -r '.cards_skipped // 0' "$gatepass" 2>/dev/null)
+      run_item "card counts that add up" "$(printf 'Finish or park every card (a card the user dropped is skipped), then record the counts in '"$trel"'/gate-pass.json as numbers that add up, with cards_skipped beside the other three equal to the skipped rows of the index'"'"'s card table (now %s: done=%s parked=%s skipped=%s total=%s%s).' "$v" "$cdone" "$cpark" "$cskip" "$ct" "$idxnote")"
     fi
-    # `Verify: range` in the index (an overseer run) verifies per milestone: no per-card control or review is owed; the range review and a teeth lens below are.
-    local vidx range_mode=0
-    vidx=$(jq -r '.index_path // empty' "$sentinel" 2>/dev/null)
-    case "$vidx" in '' | /*) ;; *) vidx="$root/$vidx" ;; esac
-    [ -n "$vidx" ] && grep -qiE '^[[:space:]]*Verify:[[:space:]]*range' "$vidx" 2>/dev/null && range_mode=1
+    # `Verify: range` in the index header (from an overseer brief, or task-runner's own range question) verifies once per run: no per-card control or review is owed; the range review and a teeth lens below are.
+    local range_mode=0
+    [ -n "$vidx" ] && idx_header "$vidx" | grep -qE '^Verify: range[[:space:]]*$' && range_mode=1
     # Only records newer than this registration count: card ids repeat across runs, and these dirs are never cleared.
     local ncdir="$trd/nc" nc_count
     if [ "$v" = "complete" ] && [ "$range_mode" = 0 ] && [ -d "$ncdir" ]; then
@@ -621,7 +644,7 @@ run_clause() {
       case "$idx" in /*) idxp="$idx" ;; *) idxp="$root/$idx" ;; esac
       if [ -n "$idx" ] && [ -r "$idxp" ]; then
         # a Goal: line carrying boost=off (taskmaster goal-lean) is hands-off without the boost
-        grep -iE '^[[:space:]]*(Ultra|Goal):[[:space:]]*true' "$idxp" 2>/dev/null | grep -qv 'boost=off' && boosted=1
+        idx_header "$idxp" | grep -E '^(Ultra|Goal): true([[:space:]]|$)' | grep -qv 'boost=off' && boosted=1
       fi
       if [ "$boosted" = 1 ]; then
         run_base=$(jq -r '.base // empty' "$sentinel" 2>/dev/null)
@@ -654,10 +677,10 @@ run_clause() {
         teeth=$(find "$trd/rt" -maxdepth 1 -name 'rt-lens-teeth*.json' -newer "$sentinel" 2>/dev/null | wc -l | tr -d ' ')
         [ "${teeth:-0}" -gt 0 ] 2>/dev/null ||
           [ -n "$(find "$trd/reductions" -maxdepth 1 -name 'redteam-*.json' -newer "$sentinel" 2>/dev/null)" ] ||
-          run_item "a test-teeth lens over the range" "$(printf 'Dispatch one red-team refuter with the does-the-test-have-teeth lens over the run'"'"'s range (task-runner'"'"'s code-redteam skill), its prompt opening with "RT-LENS: teeth-%s": this run verifies per milestone (Verify: range in its index), so that lens replaces the per-card negative controls. Or record why not with scripts/reduction-record.sh --kind redteam --id <ref> --reason "<why>".' "${head:0:12}")"
+          run_item "a test-teeth lens over the range" "$(printf 'Dispatch one red-team refuter with the does-the-test-have-teeth lens over the run'"'"'s range (task-runner'"'"'s code-redteam skill), its prompt opening with "RT-LENS: teeth-%s": this run verifies the whole range once instead of per card (Verify: range in its index), so that lens replaces the per-card negative controls. Or record why not with scripts/reduction-record.sh --kind redteam --id <ref> --reason "<why>".' "${head:0:12}")"
       fi
     fi
-    local ids tp said missing id
+    local ids skipids tp said missing id
     if [ "$v" = "complete" ]; then
       ids=$(find "$rvdir" -maxdepth 1 -name 'rv-skip-*.json' -newer "$sentinel" 2>/dev/null |
               sed -E 's|.*/rv-skip-||; s|\.json$||'
@@ -673,7 +696,9 @@ run_clause() {
                 fi
               done)
       ids=$(printf '%s\n' "$ids" | sed '/^$/d' | sort -u)
-      if [ -n "$ids" ]; then
+      # A skipped card is closed but not delivered: the closing report names it (its index row is the record).
+      skipids=$(printf '%s\n' "$iskip" | sed '/^$/d' | sort -u)
+      if [ -n "$ids" ] || [ -n "$skipids" ]; then
         tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
         if [ -n "$tp" ] && [ -r "$tp" ]; then
           said=$(jq -r 'select(.type=="assistant") | .message.content[]? | select(.type=="text") | .text' "$tp" 2>/dev/null | tail -"$DISCLOSURE_TAIL_LINES")
@@ -681,8 +706,12 @@ run_clause() {
           for id in $ids; do
             printf '%s' "$said" | grep -qF "$id" || missing="$missing $id"
           done
+          # A card number counts as a token, leading zeros dropped (01 is card 1), on a line that says skip: a date holding 03 is not card 3.
+          for id in $skipids; do
+            printf '%s\n' "$said" | grep -i 'skip' | grep -qE "(^|[^0-9A-Za-z])0*$((10#$id))([^0-9A-Za-z]|$)" || missing="$missing $id"
+          done
           if [ -n "$said" ] && [ -n "$missing" ]; then
-            run_item "naming skipped steps in the report" "$(printf 'Name each skipped or reduced step the closing report never names, and why it was cut, and each nc-<card> whose control went red with no runner signature or whose record is unreadable, and how:%s (details in '"$trel"'/rv/, nc/ and reductions/).' "$missing")"
+            run_item "naming skipped steps in the report" "$(printf 'Name each skipped card (closed, not delivered) on its own line, Skipped: <id> — <why>, and each skipped or reduced step the closing report never names, and why it was cut, and each nc-<card> whose control went red with no runner signature or whose record is unreadable, and how:%s (details in the index'"'"'s card table, '"$trel"'/rv/, nc/ and reductions/).' "$missing")"
           fi
         fi
       fi
@@ -710,7 +739,7 @@ run_clause() {
   run_msg=$(printf '[candor] The task-runner run %s is not finished: HEAD %s has no recorded pass of behavioral-gate.sh, so do not end the turn here.
   Cards left: start the next card with a tool call now; naming it in prose and stopping leaves the user waiting.
   Need a decision: ask it with AskUserQuestion. Blocked: park the card with a reason.
-  Every card done or parked: run the whole-diff review, then from the
+  Every card done, parked or skipped: run the whole-diff review, then from the
     repo root, in the background, run task-runner'"'"'s scripts/behavioral-gate.sh --isolate --changed "<the run'"'"'s touched
     files>" with a Bash timeout of 7200000 (the default can stop it at 30 minutes). --isolate makes and removes its
     own worktree: do not build a checkout or write any .env for it.

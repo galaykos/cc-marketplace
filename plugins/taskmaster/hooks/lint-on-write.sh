@@ -1,5 +1,5 @@
 #!/bin/bash
-# lint-on-write.sh — PostToolUse on Write|Edit|MultiEdit under <project>/.cc-artifacts/taskmaster/: a spec (specs/*.md holding an "## Ambiguity ledger" heading, or not named *-design.md) -> spec-ledger; tasks/<set>/00-INDEX.md -> card-set, except while task-runner's active-run.json names that index for this session; a card (tasks/<set>/[0-9]*.md but 00-*, holding a <card> or **Verify:** line or named by 00-INDEX.md) -> card-shape, verify-teeth, card-paths, skills-stamp. A lint's exit 2 returns block feedback with its FAIL lines (WARN and NOTE dropped); the write stands. Off: CC_TASKMASTER_LINT=off (unset: /config option cc_taskmaster_lint). Standing: gate on write.
+# lint-on-write.sh — PostToolUse on Write|Edit|MultiEdit under <project>/.cc-artifacts/taskmaster/: a spec (specs/*.md holding an "## Ambiguity ledger" heading, or not named *-design.md) -> spec-ledger; tasks/<set>/00-INDEX.md -> card-set and index, except while task-runner's active-run.json names that index for this session; a card (tasks/<set>/[0-9]*.md but 00-*, holding a <card> or **Verify:** line or named by 00-INDEX.md) -> card-shape, verify-teeth, card-paths, skills-stamp. A lint's exit 2 returns block feedback with its FAIL lines (WARN and NOTE dropped); the write stands. Off: CC_TASKMASTER_LINT=off (unset: /config option cc_taskmaster_lint). Standing: gate on write.
 # Misses: Bash writes (heredoc, > redirect, sed -i) and NotebookEdit; taskmaster-docs/, .claude/taskmaster/, a Windows path, a '..' segment where GNU realpath is missing; a model that ignores the feedback; a card edited after its index; a card with neither line that its index does not name yet; a *-design.md spec with no ledger heading; an index whose run was registered with no session_id (it holds every session). Silent: no jq, a missing lint, a lint exit other than 2, a killed run.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/hooks/lint-on-write.sh
 
@@ -82,13 +82,14 @@ run_owns() {
     tasks/*/00-INDEX.md)
       # During a run task-runner edits its own index (status cells, waves) and the cards are frozen: feedback there has no taker.
       run_owns "$path" && exit 0
-      lints="card-set" ;;
+      lints="card-set index" ;;
     tasks/*/00-*) exit 0 ;;
     tasks/*/[0-9]*.md)
       # card-lint-observe's card test: a <card> or **Verify:** line, or named by the index (file name, or its number opening a row).
+      n=${base%%-*}; case "$n" in '' | *[!0-9]*) ;; *) n="0*$((10#$n))" ;; esac
       grep -Eq '^<card( |>)|\*\*Verify:\*\*' "$path" \
         || grep -qF -- "$base" "$index" \
-        || grep -Eq "^[[:space:]]*\|[[:space:]]*${base%%-*}[[:space:]]*\|" "$index" || exit 0
+        || grep -Eq "^[[:space:]]*\|[[:space:]]*$n[[:space:]]*\|" "$index" || exit 0
       lints="card-shape verify-teeth card-paths skills-stamp" ;;
     *) exit 0 ;;
   esac
@@ -103,6 +104,7 @@ run_owns() {
     case "$l" in
       spec-ledger) out=$(cd "$proj" && "$BASH" "$s" --spec "$path" 2>&1 >/dev/null </dev/null) ;;
       card-set) out=$(cd "$proj" && "$BASH" "$s" --dir "$dir" 2>&1 >/dev/null </dev/null) ;;
+      index) out=$(cd "$proj" && "$BASH" "$s" --index "$path" 2>&1 >/dev/null </dev/null) ;;
       *) out=$(cd "$proj" && "$BASH" "$s" --card "$path" 2>&1 >/dev/null </dev/null) ;;
     esac
     [ $? -eq 2 ] || continue
@@ -125,6 +127,9 @@ run_owns() {
   esac
   case "$failed" in *verify-teeth*)
     hint="$hint The fix for each verify-teeth reason is in $plugin/skills/verify-teeth/SKILL.md." ;;
+  esac
+  case "$failed" in *index*)
+    hint="$hint The index's form is $plugin/skills/task-cards/references/index-grammar.md: task-runner, candor and overseer read only that form." ;;
   esac
   case "$failed" in *card-set*)
     hint="$hint card-set's fixes land in the cards it names; it runs again on the next write of 00-INDEX.md, or by hand ($scripts/card-set-lint.sh --dir $dir)."

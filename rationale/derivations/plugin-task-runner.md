@@ -68,6 +68,10 @@ has none, so its line names no phase; a resumed session that keeps its id sees i
 Reading the run's registering session's file would need the run to record that session;
 `active-run.json` does not (the S5 run-ownership item may add it).
 
+### 2026-12-07 — the shared parser (0.68.0)
+
+The card count reads `card-status.sh --list` (WP8, F21): any id width, the Status column by its header, only the card table. A `| 07 |` line outside the table no longer counts; an index with no headed card table gets no count.
+
 ## plugins/task-runner/hooks/drift.sh
 
 ### Header
@@ -668,6 +672,10 @@ jq builds the envelope so the message stays valid JSON whatever $rel contains.
 jq presence is guaranteed here by the guard at the top of the block.
 ```
 
+### 2026-12-07 — the shared parser (0.68.0)
+
+The open-card test reads `card-status.sh --list` (WP8, F21). With card 100 the only open card the two-digit pattern saw no open card and the hook went silent for the rest of the run (`scope-hook.test.sh` "card 100 open keeps the check on" fails on 0.67.3).
+
 ## plugins/task-runner/hooks/spawn-cap.sh
 
 ### Header
@@ -745,6 +753,10 @@ run differs only when both names are known and differ.
 ```text
 Threshold at the first one, then every doubling: 20, 40, 80, 160…
 ```
+
+### 2026-12-07 — the shared parser (0.68.0)
+
+The card count for the plan reads `card-status.sh --list` (WP8, F21), so card 100 and a `| 1 |` row move the first threshold too.
 
 ## plugins/task-runner/scripts/behavioral-gate.sh
 
@@ -1435,6 +1447,14 @@ script joins the card table's Status column with the `## Coverage` table. Run on
 `taskmaster-docs/tasks/` on 2026-11-07: all exit 0 (every card done); the harness flips one fixture's status to prove
 the verdict is not vacuous.
 
+### 2026-12-07 — the shared parser (0.68.0)
+
+Card rows come from `card-status.sh --list` (WP8): the first card table only, as the writer edits it. The done test on each cell is unchanged.
+
+### 2026-12-07 — CRLF and pipe-less Coverage rows (round 2 on #341, 0.68.0)
+
+A CRLF `## Coverage` separator (`|---|---|\r`) failed the separator test and printed `uncovered: ---`, which run.md copies into `Not delivered:`; a header with no closing pipe lost its last column (the scan stopped at `NF - 1`), so the table read as absent (exit 3). The CR is stripped first, the header is scanned to its last cell as card-status.sh does, and a separator may lack its closing pipe. Cases: taskmaster's `index-grammar.test.sh` (each failing at 1b31424e).
+
 ## plugins/task-runner/scripts/dispatch-lint.sh
 
 ### Header
@@ -1484,6 +1504,10 @@ over a forecast from a real one. Run on the three card sets under `taskmaster-do
 exit 0 (no parked card in any). Nothing here is measured on a code run: the source proved theorems against a
 machine checker, and no eval with a control arm exists for these rules.
 
+### 2026-12-07 — the shared parser (0.68.0)
+
+Card rows come from `card-status.sh --list` (WP8): the first card table only. The parked-cell rules are unchanged; a `skipped` row is still not read (an open decision).
+
 ## plugins/task-runner/scripts/card-status.sh
 
 Added 2026-11-16 (task-runner 0.59.0), replacing the `card_status` tool that `hooks/status.ts` registered from 0.53.0.
@@ -1508,6 +1532,32 @@ children are done, a detail with no `|` or line break, and a rewrite of that one
   cards can be in progress at once. The script writes the cell and prints a note on stderr naming the other card.
 - **Byte-exact.** awk rebuilds the edited line with the same `|` joins `applyStatus` used, and keeps an index with no
   final newline without one.
+
+### 2026-12-07 — `--list`, the one card-table parser (0.68.0)
+
+From work package WP8 of the gitignored 12-06 plugin review (`.cc-artifacts/plugin-review-2026-12-06/SYNTHESIS.md`, items F21 and TR §7.3 "Index grammar"). `announce.sh`, `scope.sh` and `spawn-cap.sh` each matched
+`| NN |` lines with their own regex — two digits, any line, the last cell as the status — while this script found the
+card and status columns by header. The review's design (task-runner's half, agreed in both reviews): the hooks call
+this script's parser instead. `--list` prints `<id>` TAB `<status cell>` per row of the same first table the write
+path edits, and nothing else; the cell is everything after the first tab, so a tab inside it survives. No card table
+is exit 1, a table with no rows prints nothing. coverage-close and park-check read through it too, which moves them
+from "every card table" to the first: taskmaster's `index-lint.sh` FAILs a second card table, so the two only
+differed on an index the grammar refuses. Each reader keeps its own reading of the words (announce's `in progress`,
+coverage-close's `complete`/`merged`/`✅` as done): what a word counts as was the user's call for `skipped`, settled below.
+
+### 2026-12-07 — `skipped` is closed but not delivered; the range procedure is task-runner's (0.68.0)
+
+The user's picks for WP8, relayed 2026-12-07: M1 (a) and D3 (a). A `skipped` card is one deliberately not built: announce
+and scope already counted it closed and keep doing so, coverage-close already counted it not done and keeps its criteria
+`missing:` (so `Not delivered:`), park-check now prints `skipped: card <id> — <cell>` without changing its exit, and
+task-execution allows it where it said "none silently skipped", with the report naming each on its own line, `Skipped: <id> — <why>` (round 3; round 2 also accepted a `Skipped:` block, since dropped).
+`gate-pass.json` gains an optional `cards_skipped` (candor 0.18.0 counts it closed). The range-verification procedure moved
+from overseer's `range-verify.md` into `skills/task-execution/references/range-verification.md`: run.md step 1 and the
+skill's paragraph pointed at each other and at overseer's page, which said it was the procedure.
+
+### 2026-12-07 — CRLF, and a skip says why (round 2 on #341, 0.68.0)
+
+The coordinator's probe at 1b31424e: a CRLF index whose header has no closing pipe passed index-lint and was refused here ("no card table"), because the trim strips space, tab, backtick and `*` and the header cell read `status\r`; every reader through `--list` then counted nothing. The CR is now stripped first, and a write puts it back on the row it rewrites. `--to skipped` needs `--detail` (the user's pick on the review's skip-remedy medium): a skip with no reason left the report nothing to name. Cases: taskmaster's `index-grammar.test.sh` CRLF block, `card-status.test.sh` "a skip with no detail is refused".
 
 ## plugins/task-runner/scripts/plan-overlap.sh
 

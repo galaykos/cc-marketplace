@@ -1184,6 +1184,36 @@ concurrency; it is the one that catches a lock primitive that is not atomic.
 
 From the thinking-disciplines research run (OverclaimBench arXiv 2609.20812, 2026-09: 67.9% of review runs skipped requested files, and 52.8% of incomplete runs claimed completeness; Kaddour et al. arXiv 2602.06948: 22% success against 77% predicted). It is decidable only when the message names its set as paths, so it stays silent on a claim naming none. Coverage counts any non-writing tool input of the turn that names the file or one of its directories as a whole path token. That deliberately admits REPL scripts (code mode wraps every read in one REPL call) and delegated Agent prompts, trading misses for no false blocks. The first draft let a sibling's path count as its parent directory: `/src/real.ts` covered `src/other.ts`, because `src` occurred in it. The ancestor match now requires the directory to end its path token. Five pre-existing `gate.test.sh` cases fail on a host with no valid locale (perl's `shasum` warns on stderr); under `LC_ALL=C` the suite is 306/306.
 
+### 2026-12-07 — clause 4 reads the markers by taskmaster's index grammar (0.18.0)
+
+From work package WP8 of the gitignored 12-06 plugin review (`.cc-artifacts/plugin-review-2026-12-06/SYNTHESIS.md`, items M5, H33 and TR D4). Clause 4 read `Verify: range` with `grep -qiE '^[[:space:]]*Verify:[[:space:]]*range'`
+and the boost with a case-insensitive `(Ultra|Goal):[[:space:]]*true`, both on any line, while overseer read exact
+case in the first 40 lines. A lowercase `goal: true` therefore owed the red-team panel here and bought nothing in
+overseer's rigour check. taskmaster 0.68.0's grammar settles one rule: a marker sits above the index's first table,
+exact from its first character. `idx_header` prints those lines; range is `^Verify: range[[:space:]]*$`, a boost
+`^(Ultra|Goal): true([[:space:]]|$)` without `boost=off`. What it costs: an index writing a marker another way now owes
+the per-card checks and no panel; taskmaster's `index-lint.sh` names such a line when the index is written. The
+teeth-lens block said the run "verifies per milestone"; `Verify: range` is also written by task-runner's own range
+question on a plain run, and taskmaster and overseer say "once per run", so the block says it verifies the whole range
+once instead of per card. Not changed: what the range or boost owes.
+
+Same release, the user's M1 pick (a): a card the index marks `skipped` is closed but not delivered. `gate-pass.json` takes an
+optional `cards_skipped`, and done + parked + skipped must equal the total (absent reads 0, so an older run file still
+closes; a non-number is malformed). `idx_skipped` reads the index's card table the way task-runner's `card-status.sh` does
+(first table with a Card or # column and a Status column) and adds each skipped id to the ids the closing report must
+name. A plain substring match (the check every other id gets) made a bare card number nearly vacuous, since any date or
+SHA holding "03" passed, and wrongly refused "card 3" for row `03` (the review of PR #341, both probed). A skipped card's
+number therefore counts only as a token, leading zeros dropped, on a line holding "skip"; such a line naming the number for
+another reason still passes.
+
+### 2026-12-07 — round 2 on #341: skipped counts, the `Skipped:` block, CRLF (0.18.0)
+
+The user's pick "all a" (relayed 2026-12-07). `cards_skipped` was taken on trust: a negative count, or one covering a pending card, read complete; it must now be ≥ 0 and, while the index has a card table, equal its skipped rows (`idx_skipped` exits 1 with no table, which leaves the count unchecked). The remedy said "Finish, park or skip every card", inviting a skip as a way out; it reads "Finish or park every card (a card the user dropped is skipped)", and task-runner's card-status.sh now refuses a skip with no detail. The skipped-card check wanted "skip" and the number on one line, but run.md and task-execution describe a `Skipped:` label with the cards listed under it, so a report written as documented was sent back; a line of the block under that label (up to a blank line or the next label) now counts. `idx_skipped` strips a CR first, as card-status.sh does. Cases: `gate.test.sh` 5 (4 failing at 1b31424e, one control), taskmaster's `index-grammar.test.sh` CRLF skipped read.
+
+### 2026-12-07 — round 3 on #341: the `Skipped:` block form is dropped (0.18.0)
+
+The user's pick (b), relayed 2026-12-07 ("do what is recommended"). Round 2's block reader counted any number on any line under a `Skipped:` label as a card id. The round-2 review confirmed two highs in it: a bulleted or heading label opened no block, a false block; and `Skipped: none` ran on into the next line or message, a false pass. The coordinator's review of round 2 found a third: a finding written under `Skipped:` as `- <file>:3 — high — …`, which run.md's hands-off halt asks for, counted `:3` as card 03, another false pass, which 1b31424e did not have. Patching the parser would have left more edges, so it was removed. The check is 1b31424e's again: a line that says "skip" and carries the card's number as a token. The docs now ask for one line per skipped card, `Skipped: <id> — <why>`, and the send-back message shows that form. The round-2 count checks and the CR strip in `idx_skipped` stay. Cases: `gate.test.sh` 3 replace the block pair (the one-line form passes; `Skipped: none` then "All 3 suites pass." and a finding's `:3` under `Skipped:` are each sent back naming 03, and both fail at eb79f647). The negative-count case now runs with no card table, so only the ≥ 0 rule can refuse it.
+
 ## plugins/candor/hooks/mode.sh
 
 ### Header: the shebang

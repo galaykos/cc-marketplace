@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.0 — 2026-12-07
+
+- **A milestone's card index is found by its `Milestone: <id>` line.** `dispatch check --milestone` (the pipeline-skipped WARN and the rigour WARN) took the newest index whose path or first five lines held the id as a word, so an index with an upgraded statement above its markers was missed and an index of another milestone whose path held the id was taken. It now takes an index whose `Milestone: <id>` line above its first table names the milestone; an index with no such line is matched as before. The brief template carries `Milestone: <id>` beside `Verify: range`, and `dispatch check --kind brief` WARNs without it. Resume (`state.md`) reads the same line. Standing: gate — `program.test.sh` (7 cases, 5 failing on 0.14.1).
+- **The boost marker is read by taskmaster's grammar.** `Ultra:`/`Goal:` count only above the index's first table, exact from their first character, as candor reads them; `head -40` and `Goal:true` with no space are gone. Standing: gate — `program.test.sh`; taskmaster's `index-grammar.test.sh` checks overseer and candor read one index alike.
+- **The range procedure is task-runner's (the user's pick).** `range-verify.md` keeps overseer's part — every brief carries `Verify: range`, the brief gate, the receipt reuse — and points at task-runner's `task-execution/references/range-verification.md` for the per-card and close steps instead of restating them. It no longer says "a plain run never has the line": `/task-runner:run` writes it after its range question. Docs only.
+- **Docs.** `dispatch-prompts.md`: add `Tracks: true` to a brief to run its milestones as tracks, hands-off included, instead of stopping taskmaster's handoff at "Stop here".
+
 ## 0.14.1 — 2026-11-23
 
 - **The reviewer seat reads a patch file.** The orchestrator writes `git -C <root> diff <base>...<branch>` to a `.patch` beside the dispatch and names it; a read-only reviewer has no shell to run git. Worker briefs list browser-only DONE WHEN lines as untested for the acceptance walk. Standing: recorded.

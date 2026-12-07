@@ -70,5 +70,11 @@ expect "an index with no card table exits 3" 3 "no card table"
 out=$(bash "$C" 2>&1); rc=$?
 [ "$rc" = 3 ] && ok "no --index exits 3" || bad "no --index exits 3 (rc=$rc out=$out)"
 
+# A skipped card is closed but not delivered (0.68.0, the user's pick): listed for the report, the exit unaffected.
+index 'done' 'skipped (the user dropped the export)' 'parked (evidence: suite red at x.test.ts:4)' > "$T/00-INDEX.md"
+expect "a skipped card is listed for the report and leaves the exit clean" 0 "skipped: card 02 — skipped (the user dropped the export)"
+index 'done' 'skipped' 'parked on a hunch' > "$T/00-INDEX.md"
+expect "a skipped card beside an unclassified park: the park still fails" 1 "unclassified: card 03"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

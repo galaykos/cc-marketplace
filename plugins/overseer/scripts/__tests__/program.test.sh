@@ -409,6 +409,24 @@ grep -q "carries no Ultra: marker" "$WS/err" && ok || bad "unboosted index on an
 printf '# m4 landing — task index\n\nGoal: true (boost=off)\n' > "$WS/.cc-artifacts/taskmaster/tasks/2026-09-12-landing/00-INDEX.md"
 env HOME="$FAKEHOME" "$PS" dispatch check "$WS/p2.md" --milestone m4 2> "$WS/err" >/dev/null
 grep -q "never goal-lean" "$WS/err" && ok || bad "a Goal: boost=off index on an adversarial milestone WARNs: $(grep -i marker "$WS/err")"
+# taskmaster's index grammar (0.15.0): an index names its milestone by a `Milestone: <id>` marker above its first table, and a boost
+#   marker is read there only, exact from its first character.
+W7=$(mktemp -d); git -C "$W7" init -q -b main 2>/dev/null || git -C "$W7" init -q
+OVERSEER_ROOT="$W7" "$PS" init --goal g --slug g >/dev/null 2>&1; OVERSEER_ROOT="$W7" "$PS" milestone add --id m1 --title t --branch b --rigour adversarial >/dev/null
+T7="$W7/.cc-artifacts/taskmaster/tasks"; mkdir -p "$T7/2026-12-07-refunds"
+idx7() { { printf '# Refunds — cards\n\n## Upgraded statement\n\n> Refunds never go negative.\n> Admins see each refund.\n\n'; printf '%s\n' "$@"; printf '\n| Card | Status |\n|---|---|\n| 1 | pending |\n'; } > "$T7/2026-12-07-refunds/00-INDEX.md"; }
+d7() { env HOME="$FAKEHOME" OVERSEER_ROOT="$W7" "$PS" dispatch check "$WS/p2.md" --milestone m1 2> "$WS/err" >/dev/null; }
+idx7 'Ultra: true (model=auto, effort=xhigh)' 'Milestone: m1'; d7
+grep -q "briefed to taskmaster" "$WS/err" && bad "an index naming m1 by its Milestone: marker past line 5 still draws the pipeline WARN" || ok
+grep -q "marker" "$WS/err" && bad "an Ultra: index on an adversarial milestone draws a marker WARN: $(cat "$WS/err")" || ok
+idx7 'goal: true (model=auto, effort=xhigh)' 'Milestone: m1'; d7
+grep -q "carries no Ultra: marker" "$WS/err" && ok || bad "a lowercase goal: true is no boost marker: $(grep -i marker "$WS/err")"
+idx7 'Milestone: m1'; printf '\nUltra: true (model=auto, effort=xhigh)\n' >> "$T7/2026-12-07-refunds/00-INDEX.md"; d7
+grep -q "carries no Ultra: marker" "$WS/err" && ok || bad "an Ultra: line below the card table is no boost marker: $(grep -i marker "$WS/err")"
+idx7 'Milestone: m1'; sleep 1; mkdir -p "$T7/2026-12-07-m1-retry"
+printf '# m1 retry\nUltra: true (model=auto, effort=xhigh)\nMilestone: m2\n\n| Card | Status |\n|---|---|\n| 1 | pending |\n' > "$T7/2026-12-07-m1-retry/00-INDEX.md"; d7
+grep -q "carries no Ultra: marker" "$WS/err" && ok || bad "a newer index whose path names m1 but whose Milestone: marker names m2 does not stand for m1: $(grep -i marker "$WS/err")"
+rm -rf "$W7"
 rm -rf "$WS/.cc-artifacts/taskmaster"
 "$PS" milestone add --id m5 --title Small --branch ov/m5 --size S >/dev/null 2>&1
 env HOME="$FAKEHOME" "$PS" dispatch check "$WS/p2.md" --milestone m5 2> "$WS/err" >/dev/null
@@ -862,11 +880,13 @@ brief14 "$W14/sk/SKILL.md" "Verify: range"
 expect 0 "a complete brief gates" -- P14 dispatch check "$B14" --kind brief
 grep -q "pins stack" "$WS/err" && ok || bad "a brief missing a kind group WARNs: $(cat "$WS/err")"
 grep -qE '^[0-9]+ brief \.\./brief\.md [0-9T:Z-]+$' "$S14/milestones/m1/dispatch/.gated" && ok || bad "the brief is recorded in .gated"
+grep -q "no literal 'Milestone: m1' line" "$WS/err" && ok || bad "a brief with no Milestone: line WARNs (0.15.0): $(cat "$WS/err")"
 expect 2 "accept still refuses a group the brief does not pin" -- P14 accept --id m1
 grep -q "never send a reviewer only to carry a pin" "$WS/err" && ok || bad "unpinned refusal points at the brief"
-brief14 "$W14/.claude/skills/proj/SKILL.md" "Verify: range"
+brief14 "$W14/.claude/skills/proj/SKILL.md" $'Verify: range\nMilestone: m1'
 expect 2 "an edited brief is no longer gated" -- P14 accept --id m1
 expect 0 "the brief gates again" -- P14 dispatch check "$B14" --kind brief
+grep -q "Milestone: m1" "$WS/err" && bad "a brief carrying Milestone: m1 still WARNs: $(cat "$WS/err")" || ok
 expect 0 "accept on the taskmaster route: a gated brief, no dispatch of the overseer's own" -- P14 accept --id m1
 grep -q "no gated reviewer" "$WS/err" && bad "a gated brief still drew the no-reviewer WARN" || ok
 fu14() { printf 'Fix cycle — same preamble and rules as your card %s/dispatch/1.md; same TOUCH ONLY set; same VERIFY; same RETURN shape.\n1. %s\n' "$S14/milestones/m2" "$1" > "$S14/milestones/m2/dispatch/$1"; }
