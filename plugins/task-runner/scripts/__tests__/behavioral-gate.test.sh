@@ -705,6 +705,8 @@ sib py src/calc.py 'a retry log, then pytest' "$(printf 'connect: 1 failed attem
 # A count item before a kind the stats pattern cannot read ('1 flaky-retry,') once left only the tail '3 passed in 0.12s' (2026-12-07 review of 0.67.2):
 # the matched part dropped the red count, and a red under a wrapper exiting 0 read covered. Such a line is no stats line now; a stats part after prose reads red.
 sib py src/calc.py 'a flaky-retry kind in the stats line' '==== 1 failed, 1 flaky-retry, 3 passed in 0.12s ====' 'unverifiable-suite(2)' 2 'unverifiable-suite'
+# pytest -q prints a progress line first: it must not stand in for the count the dropped line held.
+sib py src/calc.py 'a progress line, then a flaky-retry kind' "$(printf '.F..                                                    [100%%]\n==== 1 failed, 1 flaky-retry, 3 passed in 0.12s ====')" 'unverifiable-suite(2)' 2 'unverifiable-suite'
 sib py src/calc.py 'a timing phrase, then a red stats part' 'up: 2 retries in 1.5s 1 failed, 3 passed in 0.02s' 'failing-suite(2)' 2 'failing-suite'
 sib py src/calc.py 'pytest-sugar' "$(printf ' test_calc.py ✓✓✓✓        100%% ██████████\n\nResults (0.01s):\n       4 passed')"
 sib py src/calc.py 'pytest-pretty' "$(printf 'test_calc.py ....        [100%%]\nResults (0.01s):\n         4 passed')"

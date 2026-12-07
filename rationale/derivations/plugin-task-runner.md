@@ -1060,14 +1060,15 @@ red.
 (`behavioral-gate.sh:373`): `grep -oE` keeps the leftmost-longest match and consumes the char after it, so "1 failed, 1
 flaky-retry, 3 passed in 0.12s" kept only "3 passed in 0.12s" and "up: 2 retries in 1.5s 1 failed, 3 passed in 0.02s" lost
 its "1 failed", each reading covered under a wrapper exiting 0. `py_stats` is one awk now: it scans each line without
-consuming the boundary and drops the whole line when a match follows `N <one word>, ` (fail closed: no stats, so a wrapper
-exiting 0 reads unverifiable-suite); the second shape now reads its own red stats part, failing-suite. The prose case
+consuming the boundary and drops the whole line when a match follows `N <one word>, ` (fail closed: no stats, and an `unreadable-count-item` marker line keeps the progress-line and `Ran N` fallbacks of
+`py_ran` from counting, so a wrapper exiting 0 reads unverifiable-suite; the review of #339 found the progress line
+read covered before the marker); the second shape now reads its own red stats part, failing-suite. The prose case
 "1 failed attempt, 2 retries in 1.5s" has two words before the comma and stays prose. mawk's `substr(s, 0, 1)` returns
 the first character, so the pre-match char is read only for a match past column 1. Awk rules use explicit ranges, not
 classes, except the two Results rules that were already class-based. Mutation check: removing the `- ` skip or `{ b = 0 }`
 fails one case each. The pretty `-q` redsib fails on 0.67.1 (run against 8a6a692c's script, 8 failures there in all).
 Not run: a fresh pytest-pretty `-q` capture; its shape (bare progress line, then the Results block) is the 0.67.2
-derivation's. Lows applied as written: rv-consent's `"…"` span in the dir-variable pattern, rv-observe's `lens`/`critic`
+derivation's. Lows applied as written: rv-consent's dir-variable pattern (first a `"…"` alternative, which the review of #339 showed could cross `; ` from an earlier assignment's closing quote; now a quote is an ordinary value character), rv-observe's `lens`/`critic`
 names, standing lines, comment cuts, the silent neighbour now holding a record dir inside a `$(…)`. Left unchanged: the
 independent review's "five medium findings" count, which is right (the 0.67.2 bullets cover rv-observe and 2f' in one, the
 red check, sugar/pretty and the SKILL step-3 doc as four more mediums; the hand-written note is the low).

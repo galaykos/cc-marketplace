@@ -379,7 +379,7 @@ py_stats() {
         if (substr(line, 1, st - 1) ~ /[0-9]+ [^ ,]+, $/) { skip = 1; break }
         out = out substr(line, st, en - st) "\n"; p = en
       }
-      if (!skip) printf "%s", out }' <<<"$CAP")
+      if (skip) print "unreadable-count-item"; else printf "%s", out }' <<<"$CAP")
   [ -n "$s" ] && printf '%s\n' "$s"
 }
 py_red_stats() {
@@ -389,8 +389,9 @@ py_red_stats() {
 }
 # A wrapper's exit code may be its own: a count on the stats line, unittest's 'Ran N tests' or a -qq progress line shows a suite ran.
 py_ran() {
-  grep -Eq '(^|[^0-9])[1-9][0-9]* (subtests )?(passed|failed)' <<<"$(py_stats || :)" ||
-    grep -Eq '^Ran [1-9][0-9]* tests?|^[.FEsxX]*[.F][.FEsxX]*[[:space:]]*\[[[:space:]]*[0-9]+(%|/[0-9]+)\]' <<<"$CAP"
+  local stats; stats=$(py_stats || :)
+  grep -Eq '(^|[^0-9])[1-9][0-9]* (subtests )?(passed|failed)' <<<"$stats" ||
+    { ! grep -Fxq unreadable-count-item <<<"$stats" && grep -Eq '^Ran [1-9][0-9]* tests?|^[.FEsxX]*[.F][.FEsxX]*[[:space:]]*\[[[:space:]]*[0-9]+(%|/[0-9]+)\]' <<<"$CAP"; }
 }
 
 # parse_<lang>: CAP and RUN_RC -> verdict, shared with --runner-for, so a replacement must show the count the built-in would (`docker exec` into a stopped container exits 1 with none).

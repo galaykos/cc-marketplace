@@ -160,6 +160,7 @@ for c in "cd .cc-artifacts/task-runner/rv && echo '{}' > rv-seen-05.json" \
          "RV=\"\$(git rev-parse --show-toplevel)/.cc-artifacts/task-runner/rv\"; echo '{}' > \"\$RV/rv-seen-05.json\"" \
          "RV=\"\`git rev-parse --show-toplevel\`/.cc-artifacts/task-runner/rv\"; echo '{}' > \"\$RV/rv-seen-05.json\"" \
          "RV=\"\$(git rev-parse --show-toplevel)\"/.cc-artifacts/task-runner/rv; echo '{}' > \"\$RV/rv-seen-05.json\"" \
+         "H=\"\$(git rev-parse HEAD)\"; RV=\".cc-artifacts/task-runner/rv\"; echo '{}' > \"\$RV/range-\${H:0:12}.json\"" \
          "echo '{}' > .cc-artifacts/task-runner/rv//rv-seen-05.json" \
          "echo '{}' > .cc-artifacts/task-runner/rv/./rv-seen-05.json"; do
   case "$(consent_msg "$c")" in *'hand-written'*) ok "rv-consent notes a hand-written record: $c" ;;
@@ -174,6 +175,7 @@ for c in 'cd dist && node build.js > range-slider.json' \
          'OUT=dist; node build.js > "$OUT/range-slider.json"' \
          'OUT="$(git rev-parse --show-toplevel)/dist"; node build.js > "$OUT/range-slider.json"' \
          'OUT="$(cd .cc-artifacts/task-runner/rv && pwd)/../dist"; node build.js > "$OUT/range-slider.json"' \
+         'OUT="dist"; node build.js --sprites "img/bg" > "$OUT/bg-hero.json"' \
          'node build.js > range-slider.json'; do
   [ -z "$(consent_msg "$c")" ] && ok "rv-consent stays silent on: $c" || bad "rv-consent stays silent on: $c" "noted"
 done
