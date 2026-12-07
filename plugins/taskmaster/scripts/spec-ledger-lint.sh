@@ -80,13 +80,23 @@ tbl=$(printf '%s\n' "$section" | awk '
   { if (held != "") print "R\t" held; held = "" }
   END { if (held != "") print "R\t" held }')
 header=$(printf '%s\n' "$tbl" | awk -F'\t' '$1 == "H" { print $2; exit }')
-# The Status column is read from the header; a ledger with no Status header falls back to the whole row.
-statcol=$(printf '%s' "$header" | awk '{ line = $0; sub(/^[[:space:]]*\|/, "", line); sub(/\|[[:space:]]*$/, "", line); n = split(line, f, "|")
-  for (i = 1; i <= n; i++) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", f[i]); if (tolower(f[i]) ~ /^status/) { print i; exit } } }')
-# `<status cell><TAB><row>` per data row.
-rows=$(printf '%s\n' "$tbl" | awk -F'\t' -v col="${statcol:-0}" '$1 == "R" {
-  row = $2; line = row; sub(/^[[:space:]]*\|/, "", line); sub(/\|[[:space:]]*$/, "", line); n = split(line, f, "|")
-  st = (col > 0 && n >= col) ? f[col] : row
+# A pipe is no column break when escaped (\|) or inside a backtick span; mask() turns those into \001 before a row is split.
+mask='function mask(s,   o, i, c, bt, n) { o = ""; bt = 0; n = length(s)
+  for (i = 1; i <= n; i++) { c = substr(s, i, 1)
+    if (c == "\\" && substr(s, i + 1, 1) == "|") { o = o "\001"; i++; continue }
+    if (c == "`") bt = !bt
+    if (c == "|" && bt) c = "\001"
+    o = o c }
+  return o }
+'
+# The Status column is read from the header (`<index> <cell count>`); a ledger with no Status header falls back to the whole row.
+read -r statcol ncols <<< "$(printf '%s' "$header" | awk "$mask"'{ line = $0; sub(/^[[:space:]]*\|/, "", line); sub(/\|[[:space:]]*$/, "", line); n = split(mask(line), f, "|")
+  for (i = 1; i <= n; i++) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", f[i]); if (tolower(f[i]) ~ /^status/) { print i, n; exit } } }')"
+# `<status cell><TAB><row>` per data row; a row with more cells than the header (a stray pipe) is read whole.
+rows=$(printf '%s\n' "$tbl" | awk -F'\t' -v col="${statcol:-0}" -v ncols="${ncols:-0}" "$mask"'$1 == "R" {
+  row = $2; line = row; sub(/^[[:space:]]*\|/, "", line); sub(/\|[[:space:]]*$/, "", line); n = split(mask(line), f, "|")
+  st = (col > 0 && n >= col && n <= ncols) ? f[col] : row
+  gsub(/\001/, "|", st)
   print st "\t" row }')
 
 [ -n "$rows" ] || violation "empty-ledger: ledger section holds no data rows"
@@ -103,13 +113,13 @@ if [ -n "$nostatus" ]; then
   violation "no-status: ledger row carries no CLEAR/ASSUMED status. First: ${first}"
 fi
 
-nosource=$(printf '%s\n' "$rows" | awk -F'\t' '
+nosource=$(printf '%s\n' "$rows" | awk -F'\t' "$mask"'
   $1 !~ /(^|[^[:alnum:]_])CLEAR([^[:alnum:]_]|$)/ { next }
   {
     line = $2
     sub(/[[:space:]]+$/, "", line)
     sub(/\|$/, "", line)
-    n = split(line, f, "|")
+    n = split(mask(line), f, "|")
     src = f[n]
     if (src !~ /[[:alnum:]]/) print $2
   }' || true)

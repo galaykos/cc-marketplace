@@ -79,5 +79,13 @@ mk; mkdir -p "$T/p/src/vendor/ui"; echo x > "$T/p/src/vendor/ui/__design-preview
 bash "$CLEAN" "$T/p" >/dev/null
 if [[ ! -e "$T/p/src/vendor/ui/__design-preview__.tsx" ]]; then pass=$((pass+1)); else echo "FAIL prune twin: scratch under src/vendor/ was left"; fail=$((fail+1)); fi
 
+# #330 review: --exclude-dir=vendor skipped vendor at any depth while the scan prunes only the top-level one, so a marker inside src/vendor/ read as "verified clean".
+mk; mkdir -p "$T/p/src/vendor/ui"; echo '// __design-preview__ scratch import' > "$T/p/src/vendor/ui/Button.tsx"
+out=$(bash "$CLEAN" --verify "$T/p"); rc=$?
+if [[ $rc -eq 1 ]] && grep -q "src/vendor/ui/Button.tsx" <<<"$out"; then pass=$((pass+1)); else echo "FAIL nested vendor: a marker in src/vendor/ was not reported (rc=$rc)"; fail=$((fail+1)); fi
+mk; mkdir -p "$T/p/vendor/acme"; echo '// __design-preview__ in a dependency' > "$T/p/vendor/acme/x.php"
+out=$(bash "$CLEAN" "$T/p"); rc=$?
+if [[ $rc -eq 0 ]] && grep -q "verified clean" <<<"$out"; then pass=$((pass+1)); else echo "FAIL top-level vendor: a marker in vendor/ must stay unsearched (rc=$rc)"; fail=$((fail+1)); fi
+
 echo "design-preview cleanup tests: $pass passed, $fail failed"
 exit $((fail > 0))
