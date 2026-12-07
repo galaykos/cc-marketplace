@@ -34,13 +34,16 @@ its `skills/` folder. In short:
    | `*.tsx`, `*.jsx`, or a file calling hooks | eslint | `react.md`, with `ts.md` for the types |
    | `*.vue` | vue-tsc, eslint-plugin-vue | `vue.md` |
    | stylesheets, templates, component markup | stylelint, pa11y, lighthouse-ci, axe | `ui.md` |
+   | source the checker covers: `*.php`, `*.js`/`*.ts`, `*.py`, `*.java`/`*.kt` | deptrac, dependency-cruiser, import-linter, archunit | `deps.md`, beside the language's own |
 
    A language in the diff with no matching record: say that no tool covers it here
    and move on. Do not grade it from memory.
 3. Read the `ci` records to learn which config is authoritative before opening any.
 4. Read any baseline the reference names before running anything.
 5. Run the exact invocation the detector printed. Report the real exit code. Skip it
-   when CI already passed it on this HEAD (the skill's step 4 says how to tell).
+   when CI already passed it on this HEAD (the skill's step 4 says how to tell). Run
+   only what the detector printed: a dependency checker the repo does not configure is
+   reported as absent, never installed or configured to have something to run.
 6. Triage into new defect / baselined or suppressed debt / config gap.
 7. Report config gaps last and loudest, one block per reference you read.
 

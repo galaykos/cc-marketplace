@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# detect-analyzers.sh [project-root] — the project's OWN static-analysis setup, one greppable record per line: `analyzer <lang> <tool> <config|-> <baseline|-> <invocation>`, `formatter <lang> <tool> <config>` (never graded), `strictness <tool> <key> <value>` (the config-gap evidence), `ci <workflow> <tool> direct|via-script`, `none <reason>`. Exit 0 an analyzer found, 1 none (say so and stop — no remembered checklist), 2 bad usage.
-# Misses: monorepo workspaces, per-package configs below the root, a tool run only through a wrapper it cannot read, an eslint `--suppressions-location` other than the root; a reported tool may still fail to run; no `ci` line means "not found by grep in .github/workflows", never "not enforced".
+# detect-analyzers.sh [project-root] — the project's OWN static-analysis setup, dependency checkers (deptrac, dependency-cruiser, import-linter, ArchUnit) included, one greppable record per line: `analyzer <lang> <tool> <config|-> <baseline|-> <invocation>`, `formatter <lang> <tool> <config>` (never graded), `strictness <tool> <key> <value>` (the config-gap evidence), `ci <workflow> <tool> direct|via-script|via-tests`, `none <reason>`. Exit 0 an analyzer found, 1 none (say so and stop — no remembered checklist), 2 bad usage.
+# Misses: monorepo workspaces, per-package configs below the root (ArchUnit tests excepted), a tool run only through a wrapper it cannot read (tox, nox, make, pre-commit), an eslint `--suppressions-location` other than the root, a dependency checker with no rules file (never reported), a Gradle project whose path is not its directory; a reported tool may still fail to run; no `ci` line means "not found by grep in .github/workflows", never "not enforced".
 # Why, limits, history: rationale/derivations/plugin-toolchain-experts.md § plugins/toolchain-experts/scripts/detect-analyzers.sh
 set -u
 
@@ -53,6 +53,11 @@ if [ -f "$root/composer.json" ]; then
   fi
   if cfg=$(first_file rector.php); then
     emit "analyzer php rector ${cfg} - 'vendor/bin/rector process --dry-run'"
+  fi
+  # A dependency checker counts only with its rules file: an installed package with no layers checks nothing.
+  if cfg=$(first_file deptrac.php deptrac.yaml deptrac.yml depfile.yaml depfile.yml); then
+    base=$(first_file deptrac.baseline.yaml deptrac.baseline.yml depfile.baseline.yml depfile.baseline.yaml) || base='-'
+    emit "analyzer php deptrac ${cfg} ${base} 'vendor/bin/deptrac analyse --config-file=${cfg} --no-progress --report-uncovered'"
   fi
   if cfg=$(first_file .php-cs-fixer.php .php-cs-fixer.dist.php .php_cs .php_cs.dist); then
     printf 'formatter php php-cs-fixer %s\n' "$cfg"
@@ -143,6 +148,24 @@ if [ -f "$root/package.json" ]; then
   if cfg=$(first_file .oxlintrc.json); then
     emit "analyzer js oxlint ${cfg} - 'npx oxlint'"
   fi
+  if cfg=$(first_file .dependency-cruiser.js .dependency-cruiser.cjs .dependency-cruiser.mjs \
+                      .dependency-cruiser.ts .dependency-cruiser.cts .dependency-cruiser.mts .dependency-cruiser.json); then
+    base=$(first_file .dependency-cruiser-known-violations.json) || base='-'
+    dirs=''
+    for d in src lib app; do [ -d "$root/$d" ] && dirs="$dirs $d"; done
+    inv="npx depcruise ${dirs# } --config ${cfg} --output-type err"
+    [ -n "$dirs" ] || inv="npx depcruise <source dirs> --config ${cfg} --output-type err"
+    [ "$base" = '-' ] || inv="$inv --ignore-known"
+    emit "analyzer js dependency-cruiser ${cfg} ${base} '${inv}'"
+    # --init writes no-circular at severity warn, and only an error fails the run: a new cycle ships with CI green.
+    if grep -qE "['\"]no-circular['\"]" "$root/$cfg" 2>/dev/null; then
+      sev=$(grep -A4 -E "['\"]no-circular['\"]" "$root/$cfg" 2>/dev/null \
+            | grep -oE "severity['\"]?[[:space:]]*:[[:space:]]*['\"](error|warn|info|ignore)" | head -1 | grep -oE '(error|warn|info|ignore)$')
+      printf 'strictness dependency-cruiser no-circular %s\n' "${sev:-unparsed}"
+    else
+      printf 'strictness dependency-cruiser no-circular absent\n'
+    fi
+  fi
   if cfg=$(first_file .stylelintrc .stylelintrc.json .stylelintrc.js .stylelintrc.cjs stylelint.config.js stylelint.config.cjs stylelint.config.mjs); then
     emit "analyzer ui stylelint ${cfg} - 'npx stylelint \"**/*.{css,scss,vue}\"'"
   fi
@@ -158,6 +181,60 @@ if [ -f "$root/package.json" ]; then
     && printf 'strictness axe harness playwright\n' && found=1
   if cfg=$(first_file .prettierrc .prettierrc.json .prettierrc.js prettier.config.js prettier.config.cjs); then
     printf 'formatter js prettier %s\n' "$cfg"
+  fi
+fi
+
+# ------------------------------------------------------------- Python
+il_cfg=''
+if grep -qE '^\[importlinter\]' "$root/setup.cfg" 2>/dev/null; then il_cfg=setup.cfg
+elif grep -qE '^\[importlinter\]' "$root/.importlinter" 2>/dev/null; then il_cfg=.importlinter
+elif grep -qE '^\[tool\.importlinter\]' "$root/pyproject.toml" 2>/dev/null; then il_cfg=pyproject.toml
+fi
+if [ -n "$il_cfg" ]; then
+  emit "analyzer python import-linter ${il_cfg} - 'lint-imports'"
+  # ignore_imports exempts named imports from a contract, so a kept contract can still hide them.
+  grep -qE '^[[:space:]]*ignore_imports' "$root/$il_cfg" 2>/dev/null && printf 'strictness import-linter ignore_imports present\n'
+fi
+
+# ---------------------------------------------------------------- JVM
+au_found=0
+if jvm=$(first_file pom.xml build.gradle.kts build.gradle settings.gradle.kts settings.gradle); then
+  # ArchUnit has no rules file: its rules are test classes, so a test importing it is the configuration.
+  au_files=$(find "$root" \( -name .git -o -name node_modules -o -name vendor -o -name target -o -name build -o -name .gradle \) -prune \
+               -o -path '*/src/test/*' \( -name '*.java' -o -name '*.kt' \) -type f -exec grep -l 'com\.tngtech\.archunit' {} + 2>/dev/null | sort)
+  if [ -n "$au_files" ]; then
+    au_found=1
+    pairs=$(while IFS= read -r f; do
+      rel="${f#"$root"/}"
+      case "$rel" in src/test/*) mod='' ;; *) mod="${rel%%/src/test/*}" ;; esac
+      cls=$(basename "$f"); printf '%s\t%s\n' "$mod" "${cls%.*}"
+    done <<<"$au_files" | sort -u)
+    if [ "$jvm" = pom.xml ]; then
+      mvn=mvn; [ -f "$root/mvnw" ] && mvn=./mvnw
+      inv="$mvn test -Dtest=$(cut -f2 <<<"$pairs" | sort -u | paste -sd, -) -Dsurefire.failIfNoSpecifiedTests=false"
+    else
+      gw=gradle; [ -f "$root/gradlew" ] && gw=./gradlew
+      # A bare `test --tests X` fails in every subproject without X, so each class goes to its own project's task.
+      inv="$gw$(awk -F'\t' '{ t = ($1 == "") ? ":test" : ":" $1 ":test"; gsub("/", ":", t); if (t != last) printf " %s", t; last = t; printf " --tests %s", $2 }' <<<"$pairs")"
+    fi
+    props=$(find "$root" \( -name .git -o -name node_modules -o -name target -o -name build \) -prune \
+              -o -path '*/src/test/resources/archunit.properties' -type f -print 2>/dev/null | sort | head -1)
+    props="${props#"$root"/}"
+    base=''
+    [ -n "$props" ] && base=$(grep -E '^[[:space:]]*freeze\.store\.default\.path[[:space:]]*=' "$root/$props" 2>/dev/null \
+                              | head -1 | sed -E 's/^[^=]*=[[:space:]]*//; s/[[:space:]]*$//')
+    if [ -z "$base" ]; then
+      while IFS= read -r m; do
+        [ -d "$root/${m:+$m/}archunit_store" ] && { base="${m:+$m/}archunit_store"; break; }
+      done <<<"$(cut -f1 <<<"$pairs" | sort -u)"
+    fi
+    emit "analyzer jvm archunit ${props:--} ${base:--} '${inv}'"
+    if [ -n "$props" ]; then
+      grep -qE '^[[:space:]]*freeze\.refreeze[[:space:]]*=[[:space:]]*true' "$root/$props" \
+        && printf 'strictness archunit freeze.refreeze true\n'
+      grep -qE '^[[:space:]]*archRule\.failOnEmptyShould[[:space:]]*=[[:space:]]*false' "$root/$props" \
+        && printf 'strictness archunit archRule.failOnEmptyShould false\n'
+    fi
   fi
 fi
 
@@ -214,11 +291,14 @@ $body"
       queue="$next"
       depth=$((depth + 1))
     done
-    for tool in phpstan psalm phpcs rector pint tsc vue-tsc svelte-check astro-check eslint biome oxlint stylelint pa11y lhci axe prettier; do
+    for tool in phpstan psalm phpcs rector pint tsc vue-tsc svelte-check astro-check eslint biome oxlint stylelint pa11y lhci axe prettier \
+                deptrac dependency-cruiser import-linter; do
       # Scripts write `astro check`, the record says astro-check: match both; bare `astro` would label `astro build`.
       case "$tool" in
-        astro-check) pat="(^|[^a-zA-Z-])astro[ -]check([^a-zA-Z-]|$)" ;;
-        *)           pat="(^|[^a-zA-Z-])${tool}([^a-zA-Z-]|$)" ;;
+        astro-check)        pat="(^|[^a-zA-Z-])astro[ -]check([^a-zA-Z-]|$)" ;;
+        dependency-cruiser) pat="(^|[^a-zA-Z-])(depcruise|dependency-cruiser)([^a-zA-Z-]|$)" ;;
+        import-linter)      pat="(^|[^a-zA-Z-])(lint-imports|import-linter)([^a-zA-Z-]|$)" ;;
+        *)                  pat="(^|[^a-zA-Z-])${tool}([^a-zA-Z-]|$)" ;;
       esac
       if printf '%s' "$direct" | grep -qE "$pat"; then
         printf 'ci %s %s direct\n' "${wf#"$root/"}" "$tool"
@@ -226,6 +306,12 @@ $body"
         printf 'ci %s %s via-script\n' "${wf#"$root/"}" "$tool"
       fi
     done
+    # No workflow names ArchUnit: a Maven or Gradle step whose goal runs the tests runs its rules, unless it skips them.
+    if [ "$au_found" -eq 1 ] \
+       && printf '%s\n' "$direct" | grep -E '(^|[^a-zA-Z])(mvnw?|gradlew?)([^a-zA-Z]|$).*(test|verify|install|package|deploy|check|build)' \
+          | grep -qvE 'skipTests|maven\.test\.skip|-x[[:space:]]+:?test'; then
+      printf 'ci %s archunit via-tests\n' "${wf#"$root/"}"
+    fi
   done
 fi
 

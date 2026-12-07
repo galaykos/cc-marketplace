@@ -293,6 +293,123 @@ echo '{}' > "$sup/eslint-suppressions.json"
 check "eslint-suppressions.json is reported as the baseline" "$sup" 0 \
   "analyzer js eslint eslint.config.js eslint-suppressions.json"
 
+# --- dependency checkers: reported only with a rules file -------------------
+# CA review 2026-12-06 §4 #7: no plugin detected deptrac, dependency-cruiser,
+# import-linter or ArchUnit, so architecture-reviewer traced imports by reading.
+# A checker with no rules file checks nothing, so a manifest entry alone is not one.
+dtnone="$tmp/deptrac-norules"; mkdir -p "$dtnone"
+echo '{"require-dev":{"deptrac/deptrac":"^4"}}' > "$dtnone/composer.json"
+check "deptrac in composer.json with no config is not a checker" "$dtnone" 1 "none no analyzer config found"
+refute "no deptrac record without its rules file" "$dtnone" "analyzer php deptrac"
+
+dt="$tmp/deptrac"; mkdir -p "$dt/.github/workflows"
+echo '{"require-dev":{"deptrac/deptrac":"^4"}}' > "$dt/composer.json"
+printf 'deptrac:\n  paths: [src]\n' > "$dt/deptrac.yaml"
+printf 'deptrac:\n  skip_violations: {}\n' > "$dt/deptrac.baseline.yaml"
+echo 'run: vendor/bin/deptrac analyse' > "$dt/.github/workflows/arch.yml"
+check "deptrac config, baseline and invocation are reported" "$dt" 0 \
+  "analyzer php deptrac deptrac.yaml deptrac.baseline.yaml" \
+  "'vendor/bin/deptrac analyse --config-file=deptrac.yaml --no-progress --report-uncovered'" \
+  "ci .github/workflows/arch.yml deptrac direct"
+dtp="$tmp/deptrac-php"; mkdir -p "$dtp"
+echo '{"require-dev":{"deptrac/deptrac":"^4"}}' > "$dtp/composer.json"
+echo '<?php return static function ($config): void {};' > "$dtp/deptrac.php"
+check "deptrac's PHP config, its current default, is found" "$dtp" 0 \
+  "analyzer php deptrac deptrac.php - 'vendor/bin/deptrac analyse --config-file=deptrac.php"
+
+dc="$tmp/depcruise"; mkdir -p "$dc/src" "$dc/.github/workflows"
+cat > "$dc/package.json" <<'JSON'
+{
+  "devDependencies": {"dependency-cruiser": "^16"},
+  "scripts": {"arch": "depcruise src --config .dependency-cruiser.cjs"}
+}
+JSON
+cat > "$dc/.dependency-cruiser.cjs" <<'JS'
+module.exports = {
+  forbidden: [
+    {
+      name: 'no-circular',
+      severity: 'warn',
+      from: {},
+      to: { circular: true }
+    }
+  ]
+};
+JS
+echo '[]' > "$dc/.dependency-cruiser-known-violations.json"
+echo 'jobs: { ci: { steps: [ { run: npm run arch } ] } }' > "$dc/.github/workflows/ci.yml"
+check "dependency-cruiser config, known violations and invocation are reported" "$dc" 0 \
+  "analyzer js dependency-cruiser .dependency-cruiser.cjs .dependency-cruiser-known-violations.json" \
+  "'npx depcruise src --config .dependency-cruiser.cjs --output-type err --ignore-known'" \
+  "ci .github/workflows/ci.yml dependency-cruiser via-script"
+check "a cycle rule demoted to warn reports its real severity" "$dc" 0 \
+  "strictness dependency-cruiser no-circular warn"
+printf "module.exports = { forbidden: [ { name: 'no-circular', severity: 'error', from: {}, to: { circular: true } } ] };\n" > "$dc/.dependency-cruiser.cjs"
+check "an enforced cycle rule reports error" "$dc" 0 "strictness dependency-cruiser no-circular error"
+dcn="$tmp/depcruise-nocycle"; mkdir -p "$dcn"
+echo '{"devDependencies":{"dependency-cruiser":"^16"}}' > "$dcn/package.json"
+echo '{"forbidden":[]}' > "$dcn/.dependency-cruiser.json"
+check "no cycle rule is reported absent, and no source dir leaves a placeholder" "$dcn" 0 \
+  "strictness dependency-cruiser no-circular absent" \
+  "'npx depcruise <source dirs> --config .dependency-cruiser.json --output-type err'"
+refute "no known-violations file, no --ignore-known" "$dcn" "--ignore-known"
+
+il="$tmp/importlinter"; mkdir -p "$il/.github/workflows"
+cat > "$il/pyproject.toml" <<'TOML'
+[project]
+name = "shop"
+
+[tool.importlinter]
+root_package = "shop"
+
+[[tool.importlinter.contracts]]
+name = "Layers"
+type = "layers"
+layers = ["shop.api", "shop.domain"]
+ignore_imports = ["shop.domain.legacy -> shop.api.views"]
+TOML
+echo 'run: uv run lint-imports' > "$il/.github/workflows/lint.yml"
+check "import-linter in pyproject.toml is found on a Python-only repo" "$il" 0 \
+  "analyzer python import-linter pyproject.toml - 'lint-imports'" \
+  "strictness import-linter ignore_imports present" \
+  "ci .github/workflows/lint.yml import-linter direct"
+ili="$tmp/importlinter-ini"; mkdir -p "$ili"
+printf '[importlinter]\nroot_package = shop\n\n[importlinter:contract:one]\nname = One\ntype = forbidden\n' > "$ili/.importlinter"
+check "an .importlinter file is found" "$ili" 0 "analyzer python import-linter .importlinter - 'lint-imports'"
+refute "no ignore_imports, no ignore_imports line" "$ili" "ignore_imports"
+ilno="$tmp/importlinter-none"; mkdir -p "$ilno"
+printf '[project]\nname = "shop"\n\n[tool.ruff]\nline-length = 100\n' > "$ilno/pyproject.toml"
+check "a pyproject.toml with no importlinter table is not a checker" "$ilno" 1 "none"
+
+au="$tmp/archunit"; mkdir -p "$au/src/test/java/com/acme" "$au/src/test/resources" "$au/archunit_store" "$au/.github/workflows"
+echo '<project><dependency><groupId>com.tngtech.archunit</groupId><artifactId>archunit-junit5</artifactId></dependency></project>' > "$au/pom.xml"
+printf 'package com.acme;\nimport com.tngtech.archunit.junit.AnalyzeClasses;\nclass LayerRulesTest {}\n' > "$au/src/test/java/com/acme/LayerRulesTest.java"
+printf 'package com.acme;\nclass PlainTest {}\n' > "$au/src/test/java/com/acme/PlainTest.java"
+printf 'freeze.refreeze=true\narchRule.failOnEmptyShould=false\n' > "$au/src/test/resources/archunit.properties"
+echo 'run: mvn -B verify' > "$au/.github/workflows/build.yml"
+echo 'run: mvn -B -DskipTests package' > "$au/.github/workflows/release.yml"
+check "ArchUnit tests, their properties, the freeze store and a Maven invocation are reported" "$au" 0 \
+  "analyzer jvm archunit src/test/resources/archunit.properties archunit_store" \
+  "'mvn test -Dtest=LayerRulesTest -Dsurefire.failIfNoSpecifiedTests=false'" \
+  "strictness archunit freeze.refreeze true" \
+  "strictness archunit archRule.failOnEmptyShould false"
+refute "a test that does not import ArchUnit is not run" "$au" "PlainTest"
+check "a build step that runs the tests runs the ArchUnit rules" "$au" 0 \
+  "ci .github/workflows/build.yml archunit via-tests"
+refute "a build step that skips the tests is not credited" "$au" "release.yml archunit"
+
+aug="$tmp/archunit-gradle"; mkdir -p "$aug/app/src/test/kotlin" "$aug/lib/core/src/test/java"
+echo 'include("app", "lib:core")' > "$aug/settings.gradle.kts"
+: > "$aug/gradlew"
+printf 'import com.tngtech.archunit.core.importer.ClassFileImporter\nclass AppArchTest\n' > "$aug/app/src/test/kotlin/AppArchTest.kt"
+printf 'import com.tngtech.archunit.lang.ArchRule;\nclass CoreArchTest {}\n' > "$aug/lib/core/src/test/java/CoreArchTest.java"
+check "each Gradle subproject's ArchUnit class goes to that project's test task" "$aug" 0 \
+  "analyzer jvm archunit - - './gradlew :app:test --tests AppArchTest :lib:core:test --tests CoreArchTest'"
+aun="$tmp/archunit-notests"; mkdir -p "$aun/src/test/java"
+echo '<project><artifactId>archunit-junit5</artifactId></project>' > "$aun/pom.xml"
+printf 'class PlainTest {}\n' > "$aun/src/test/java/PlainTest.java"
+check "ArchUnit on the classpath with no rule class is not a checker" "$aun" 1 "none"
+
 # --- usage ------------------------------------------------------------------
 out=$(bash "$DET" "$tmp/does-not-exist" 2>&1); rc=$?
 if [ "$rc" -eq 2 ] && grep -qF 'not a directory' <<<"$out"; then
