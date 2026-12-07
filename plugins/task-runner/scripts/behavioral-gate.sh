@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # behavioral-gate.sh — completion gate: maps touched files to test runners, runs the artifact's own tests under a cap with per-runner empty-detection, FAILs a red suite (failing-suite) and a needs-coverage run with no runnable own-test, smokes --entrypoint and --differential flags. Exit 0 covered or no-executable-surface, 2 fail, 3 usage or refusal to run.
-# Misses: a red suite whose runner exits 0 (a pytest stats line and PHPUnit's FAILURES! excepted) reads covered; an opaque file (a .sh) beside a resolved runner is never run itself, and an --entrypoint smoke never stands in for a suite; --isolate tests HEAD (not uncommitted edits) and links vendor/ and node_modules/ from the live tree, so a suite writing there and Composer-autoloaded app classes are live; a --runner empty regex that never matches reads green; green Gradle prints no count.
+# Misses: a red suite whose runner exits 0 (pytest's stats line or Results block and PHPUnit's FAILURES! excepted) reads covered; an opaque file (a .sh) beside a resolved runner is never run itself, and an --entrypoint smoke never stands in for a suite; --isolate tests HEAD (not uncommitted edits) and links vendor/ and node_modules/ from the live tree, so a suite writing there and Composer-autoloaded app classes are live; a --runner empty regex that never matches reads green; green Gradle prints no count.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/behavioral-gate.sh
 
 set -euo pipefail
@@ -364,9 +364,19 @@ verdict_py() {
   parse_py
 }
 
-# pytest's stats line only ('1 failed, 3 subtests passed in 0.12s' or '… in 0.12 seconds', framed by = or not): "Found 3 errors" or "1 failed attempt" elsewhere is prose.
-# Here-strings, never `printf | grep -q`: under pipefail an early match past 64 KiB of output is SIGPIPE (141), read as no match.
-py_stats() { grep -E '(^|[^[:alnum:]_])[0-9]+ (subtests )?[a-z]+(, [0-9]+ (subtests )?[a-z]+)* in [0-9]+(\.[0-9]+)?( seconds|s)([^[:alnum:]]|$)' <<<"$CAP"; }
+# pytest's counts only: the matched part of its stats line ('1 failed, 3 subtests passed in 0.12s' or '… in 0.12 seconds'), so
+# "Found 3 errors" or "1 failed attempt" elsewhere, on that line too, is prose; or pytest-sugar's and pytest-pretty's block,
+# 'Results (0.03s):' then one indented '4 passed' per kind. Here-strings, never `printf | grep -q`: under pipefail an early
+# match past 64 KiB of output is SIGPIPE (141), read as no match.
+py_stats() {
+  local s
+  s=$(grep -oE '(^|[^[:alnum:]_])[0-9]+ (subtests )?[a-z]+(, [0-9]+ (subtests )?[a-z]+)* in [0-9]+(\.[0-9]+)?( seconds|s)([^[:alnum:]]|$)' <<<"$CAP" || :
+    awk '/^Results \([0-9]+(\.[0-9]+)?s\):[[:space:]]*$/ { b = 1; next }
+         b && /^[[:space:]]+- / { next }
+         b && /^[[:space:]]+[0-9]+ [a-z]+[[:space:]]*$/ { print; next }
+         { b = 0 }' <<<"$CAP")
+  [ -n "$s" ] && printf '%s\n' "$s"
+}
 py_red_stats() {
   local stats
   stats=$(py_stats) || return 1

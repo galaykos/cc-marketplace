@@ -7,6 +7,8 @@ positive "N ran and passed" signal is a failure, not a pass, and unparseable out
 with a non-zero exit is `failing-suite` (exit 2), so each "covered" below needs exit 0 as well; pytest's
 stats line (`1 failed, 2 passed in 0.12s`) and PHPUnit's `FAILURES!`/`ERRORS!` read red even under a wrapper that
 exits 0; a `3 subtests passed` item and `in 0.12 seconds` end a stats line too. A linter's "Found 3 errors" printed before a green stats line is not a count, nor is prose with no stats line under a wrapper (0.67.1).
+Only the matched part of a line counts, so "1 failed attempt" before a stats-shaped tail is prose; pytest-sugar's and
+pytest-pretty's `Results (0.01s):` block, one indented `4 passed` per kind, stands in for the stats line (0.67.2).
 
 | Runner | Empty signal | Detection |
 |---|---|---|

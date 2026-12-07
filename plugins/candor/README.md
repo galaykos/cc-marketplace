@@ -81,7 +81,8 @@ root, task-runner's `scripts/reduction-record.sh --kind coverage --id bg-<HEAD12
 The disclosure check then requires `bg-<HEAD12>` in the closing report. `failing-suite` (a red suite,
 task-runner 0.66.0+), `empty-suite`, `unverifiable-suite` and every other red verdict keep blocking.
 Since 0.17.1 the disclosure check also asks for `nc-<card>` when that card's `nc-pass` record says
-`"signature":"unknown"`: a control whose red matched no runner signature passes, and the report says so.
+`"signature":"unknown"`: a control whose red matched no runner signature passes, and the report says so. A record it
+cannot read (not one JSON object) owes the same line (0.17.2).
 
 Clause 4 is dormant outside a registered run, on another branch than the run's,
 and without git — a records check, never a test run. On `SubagentStop` only

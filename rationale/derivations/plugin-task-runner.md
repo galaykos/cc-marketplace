@@ -312,6 +312,14 @@ ones (`cd dist` then a bare `range-slider.json`, `$OUT` set to `dist`, a bare na
 set in an earlier call or exported, a quoted dir segment (`'rv'/`), `pushd`; a `cd` after the redirect still counts,
 and a variable or `cd` into an asset dir named `bg/` draws the false note, as `public/bg/bg-hero.json` does.
 
+0.67.2 (2026-12-07, the coordinator's independent review of PR #336, low `rv-consent.sh:79`): the variable's value
+pattern, `[^;&|[:space:]"']*/`, stopped at the space inside `$(git rev-parse --show-toplevel)`, so
+`RV="$(git rev-parse --show-toplevel)/.cc-artifacts/task-runner/rv"; echo '{}' > "$RV/rv-seen-05.json"` drew no note
+(0.67.0 noted it, before the dir rule). The value now also takes a `$(…)` or backtick span whole, the alternatives
+`tspan` already used. Harness: 2h, the `$(…)` and backtick forms (both silent on 0.67.1) and a silent
+`OUT="$(git rev-parse --show-toplevel)/dist"` neighbour (silent on both). Residual: as in `tspan`, a `$(…)` holding a `)`
+ends the span early.
+
 ### De-escaping the tostring blob: flat
 
 ```text
@@ -434,6 +442,21 @@ saved; the rest are ignored. `RV-CARD` keeps the loop (one reviewer can review s
 `RV-RANGE`. Harness: `rv-hooks.test.sh` 2f' (failed on 0.67.0: all five records were written). Residual: three
 dispatches are counted, not checked for blindness; a prompt that quotes another lens's marker before its own records
 the quoted one.
+
+### A lens or the critic, not both (0.67.2)
+
+2026-12-07, open medium of PR #336's review (`rv-observe.sh:92`, raised high by the host built-in, refuted as
+intended under the 0.67.1 wording), decided by the user as "3a": "a call can then count as a red-team lens or the
+critic, not both." 0.67.1 recorded the first `RT-LENS` and the first `RT-CRITIC` of a call, so three dispatches with
+one doubling as critic passed candor's panel check (lenses ≥ 3, critic ≥ 1) while code-redteam spawns the critic as its
+own agent. Now `RT-CRITIC` is read only when the call carries no `RT-LENS`; a call with both records the lens and its
+return only. code-redteam's coverage-markers paragraph tells the orchestrator to keep lens markers out of the critic's
+prompt. Harness: `rv-hooks.test.sh` 2f', three calls into an emptied rt/, each asserting rt/'s exact listing (one
+record, one return file): lens ids in the order tests, logic, security; critic ids m3, m2; and a critic line before a
+lens line. The last failed on 0.67.1 (four files). The first two passed on 0.67.1 and fail when `first` sorts its
+matches, which the 0.67.1 case (ids already alphabetical) passed: run on 2026-12-07 in a copy under /tmp, removed.
+Residual: a critic whose prompt quotes an `RT-LENS` marker records as that lens, so candor reads the critic missing
+and blocks; the safe direction, named in the header.
 
 ### Return file: return-<id>@<type>.md (0.67.0)
 
@@ -1012,6 +1035,25 @@ the `-qq` progress line unchanged). Harness: 2 redsib cases and the "a retry ban
 the first 0.67.1 commit, 1eee161f), and a green subtests sib case (passes on both). Residual: another plugin's
 multi-word category still ends no stats line, and prose that is itself stats-shaped still reads red.
 
+### pytest: the matched part, and the Results block (0.67.2)
+
+2026-12-07, two open mediums of PR #336's reviews. One (`behavioral-gate.sh:373`): `py_stats` kept the whole line a
+stats shape matched, so "connect: 1 failed attempt, 2 retries in 1.5s" (stats-shaped at its tail) then "4 passed in
+0.02s", exit 0, read failing-suite on the "1 failed" at the line's head. `py_stats` now keeps only the matched part
+(`grep -oE`). The other (the coordinator's independent review, `behavioral-gate.sh:377`): pytest-sugar and
+pytest-pretty replace the stats line with `Results (0.01s):` and one indented `N <kind>` line per kind (sugar adds an
+indented `- path:line test` line under `failed`; its error kind is singular, `1 error`), so a green run under
+`--runner-for py` read unverifiable-suite on 0.67.1 (0.67.0 matched `N passed` anywhere: covered). The brief offered
+the block or a Misses line; the block was taken: `py_stats` also prints the count lines of a `Results (Ns):` block,
+which both the evidence check and the red check read. Shapes from a local run on 2026-12-07 (pytest 9.2.0,
+pytest-sugar 1.1.1 under `--force-sugar`, pytest-pretty 1.3.0; wheels from PyPI in a /tmp dir, removed): pretty's
+default verbosity prefixes its progress line with the file name, so the `-qq` progress-line check misses it too; its
+`-q` form already read covered through that check. Harness: `behavioral-gate.test.sh` sib "a retry log, then
+pytest", "pytest-sugar", "pytest-pretty" and redsib "pytest-sugar", "pytest-pretty, an error only" (all fail on
+0.67.1), with redsib "pytest after a retry log" and sib "a Results header, no counts" (pass on both). Residual: a block
+whose lines a wrapper prefixes (`app-1  | Results …`) reads as no block; prose that is itself stats-shaped still reads
+red.
+
 ### --runner and the opaque surface
 
 ```text
@@ -1036,6 +1078,11 @@ the script never ran. Making every opaque file beside a resolved runner need its
 `HAS_OPAQUE` is set by any extension outside the list (`.css`, `.toml`, `.vue`, `Dockerfile`), so it would block
 most mixed diffs. Harness: `behavioral-gate.test.sh` 3d pins the entrypoint case (green on 0.67.0 as well, a pin of
 the stated contract). The mixed-diff limit is recorded only.
+
+0.67.2 (2026-12-07, open medium of PR #336's review, `SKILL.md:82`): step 3 said "an opaque surface needs --runner"
+without step 1's condition, so a reader took a `.py` + `.sh` diff with no `--runner` for a failure, while the
+script reads it covered on the pytest suite. It now says an opaque-only diff (a `.sh`, or a type no runner resolves,
+docs at most) needs `--runner`. Doc only.
 
 ### ZERO-CHECK helpers
 

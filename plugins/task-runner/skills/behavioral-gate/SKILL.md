@@ -79,8 +79,8 @@ run's live tree.
    (exit 2) whatever count it printed (0.66.0; a red suite read `covered` before).
 3. **Zero-check.** A run that needs coverage but ships no runnable own-test exits 2
    `no-behavioral-coverage`, with or without `--entrypoint`: a `--help` smoke proves the binary starts, not that
-   the change works, so it adds to a suite and never stands in for one. An opaque surface (a `.sh`, or a type no
-   runner resolves) needs `--runner` (0.67.1; standing: gate, `behavioral-gate.test.sh` 3d).
+   the change works, so it adds to a suite and never stands in for one. An opaque-only diff (a `.sh`, or a type no
+   runner resolves, docs at most) needs `--runner` (0.67.1; standing: gate, `behavioral-gate.test.sh` 3d).
 4. **Entrypoint smoke.** Each shell-executable entrypoint is invoked in its declared
    non-destructive form and asserted non-error (`entrypoint-error` on crash). For each
    declared affordance, a **differential** check runs the entrypoint with and without the

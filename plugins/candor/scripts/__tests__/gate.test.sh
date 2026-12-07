@@ -742,6 +742,8 @@ if command -v git >/dev/null 2>&1; then
   qrun "$T2"
   qis "nc: an nc-pass record jq cannot parse, or an empty one, is read as unknown and must be named" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'nc-03' && printf '%s' "$err" | grep -qF 'nc-04' && ! printf '%s' "$err" | grep -qF 'nc-01'; echo $?)"
+  qis "nc: the block says an unreadable record is owed, not only a red with no runner signature" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'or whose record is unreadable'; echo $?)"
   rm -rf "$QTR/nc"
   rm -f "$QRV/rv-skip-range-$Q12.json"; printf '{}' > "$QRV/range-$Q12.json"
 
