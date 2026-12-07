@@ -158,9 +158,9 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    verify now, then park it with what that showed, or close it. Each `split-orphan:` is an
    index error to fix. Re-run until it exits 0; the report groups parked cards by reason
    (task-execution § Hard cards). Each `skipped:` card is closed but not delivered (exit
-   unaffected): the report names it under `Skipped:` with why it was dropped, and its criteria
+   unaffected): the report names it on its own line, `Skipped: <id> — <why>`, and its criteria
    stay in `Not delivered:`. Standing: gate where run; candor's clause 4 holds the report to
-   naming each skipped card, its number on a line that says skipped or in the block under a `Skipped:` label (**gate** with candor installed; such a
+   naming each skipped card, its number on a line that says skipped (**gate** with candor installed; such a
    line naming the number for another reason also passes).
    Then finish with BOTH completion gates, never one alone:
    - the full project check suite (catches lint/type/build regressions), run after the run's
@@ -214,7 +214,7 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    `.cc-artifacts/cc-phase/${CLAUDE_SESSION_ID}.json` at the repo root, and its `.claude/cc-phase/` twin if an older
    taskmaster wrote one; another session's is not yours), then print the
    completion report table (task / status / verify command / evidence), parked tasks
-   with reasons, skipped cards by id under `Skipped:`, the follow-up backlog, and every recorded reduction by id and reason —
+   with reasons, each skipped card on its own line, `Skipped: <id> — <why>`, the follow-up backlog, and every recorded reduction by id and reason —
    `bg-<HEAD12>` when the no-runner exit was taken — and, beside the result, the one line
    `bash "${CLAUDE_PLUGIN_ROOT}/scripts/run-cost.sh"` prints: what the run itself cost. When cards touched UI, the report also carries one Screens table (screen · width · before · after · not observed) per `skills/task-execution/references/ui-walk.md`, whose walk is also the `--evidence` for that no-runner record.
    The rename, not a delete: the stop after the report is where candor's clause 4 reads

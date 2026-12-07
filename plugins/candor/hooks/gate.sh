@@ -501,13 +501,6 @@ idx_skipped() { awk -F'|' '
   $0 ~ /^\|[ \t:|-]+\|[ \t]*$/ { next }
   { id = trim($cc); st = tolower(trim($sc)); if (id ~ /^[0-9]+$/ && st ~ /^skipped([^a-z_]|$)/) print id }
   END { exit sc ? 0 : 1 }' "$1" 2>/dev/null; }
-# skip_lines: the report lines (stdin) that may name a skipped card: a line saying skip, and each line of the block under a
-#   `Skipped:` label, which ends at a blank line or the next label.
-skip_lines() { awk '
-  { l = tolower($0) }
-  blk && (l ~ /^[ \t]*$/ || (l !~ /^[ \t]*([-*+]|[0-9]+[.)])[ \t]/ && l ~ /^[ \t*_#>]*[a-z][a-z _\/-]*[*_]*:/)) { blk = 0 }
-  blk || l ~ /skip/ { print }
-  l ~ /^[ \t*_#>]*skipped[ \t]*[*_]*:/ { blk = 1 }'; }
 
 run_clause() {
   local sentinel="$trd/active-run.json" cskip
@@ -687,7 +680,7 @@ run_clause() {
           run_item "a test-teeth lens over the range" "$(printf 'Dispatch one red-team refuter with the does-the-test-have-teeth lens over the run'"'"'s range (task-runner'"'"'s code-redteam skill), its prompt opening with "RT-LENS: teeth-%s": this run verifies the whole range once instead of per card (Verify: range in its index), so that lens replaces the per-card negative controls. Or record why not with scripts/reduction-record.sh --kind redteam --id <ref> --reason "<why>".' "${head:0:12}")"
       fi
     fi
-    local ids skipids tp said sk missing id
+    local ids skipids tp said missing id
     if [ "$v" = "complete" ]; then
       ids=$(find "$rvdir" -maxdepth 1 -name 'rv-skip-*.json' -newer "$sentinel" 2>/dev/null |
               sed -E 's|.*/rv-skip-||; s|\.json$||'
@@ -713,13 +706,12 @@ run_clause() {
           for id in $ids; do
             printf '%s' "$said" | grep -qF "$id" || missing="$missing $id"
           done
-          # A card number counts as a token, leading zeros dropped (01 is card 1), on a line that says skip or under a Skipped: label: a date holding 03 is not card 3.
-          sk=$(printf '%s\n' "$said" | skip_lines)
+          # A card number counts as a token, leading zeros dropped (01 is card 1), on a line that says skip: a date holding 03 is not card 3.
           for id in $skipids; do
-            printf '%s\n' "$sk" | grep -qE "(^|[^0-9A-Za-z])0*$((10#$id))([^0-9A-Za-z]|$)" || missing="$missing $id"
+            printf '%s\n' "$said" | grep -i 'skip' | grep -qE "(^|[^0-9A-Za-z])0*$((10#$id))([^0-9A-Za-z]|$)" || missing="$missing $id"
           done
           if [ -n "$said" ] && [ -n "$missing" ]; then
-            run_item "naming skipped steps in the report" "$(printf 'Name each skipped card (closed, not delivered) and each skipped or reduced step the closing report never names, and why it was cut, and each nc-<card> whose control went red with no runner signature or whose record is unreadable, and how:%s (details in the index'"'"'s card table, '"$trel"'/rv/, nc/ and reductions/).' "$missing")"
+            run_item "naming skipped steps in the report" "$(printf 'Name each skipped card (closed, not delivered) on its own line, Skipped: <id> — <why>, and each skipped or reduced step the closing report never names, and why it was cut, and each nc-<card> whose control went red with no runner signature or whose record is unreadable, and how:%s (details in the index'"'"'s card table, '"$trel"'/rv/, nc/ and reductions/).' "$missing")"
           fi
         fi
       fi

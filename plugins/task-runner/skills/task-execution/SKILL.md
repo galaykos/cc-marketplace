@@ -197,5 +197,5 @@ The run is complete only when:
    --isolate --changed <run's files>` in background Bash, `timeout: 7200000`, never a hand-built checkout) — the repo suite may be a static linter that never runs new code.
    `/task-runner:run` runs neither drift check: `/git-workflow:finish` runs **code-architecture:drift-review** (diff vs. what was ASKED; no suite checks that); run `/api-design:drift` by hand.
 4. The final report is a table: task / status / verify command / evidence line, plus the
-   parked list grouped by reason, the skipped cards under `Skipped:` with why each was dropped, and the follow-up backlog
+   parked list grouped by reason, one line per skipped card, `Skipped: <id> — <why>`, and the follow-up backlog
    collected by the scope lock, plus every UI group's Screens table.

@@ -845,16 +845,22 @@ if command -v git >/dev/null 2>&1; then
   qis "skipped: a date holding 03 does not name card 03" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how: 03 '; echo $?)"
   T="$WS/qskip3.jsonl"; { user "run the cards"; asst "Done. Skipped: card 3, the export (the user dropped it)."; } > "$T"; qrun "$T"
   qis "skipped: card 3 names the index's card 03" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
-  T="$WS/qskipblk.jsonl"; { user "run the cards"; asst "$(printf 'All cards closed.\n\nSkipped:\n- 03 — export, the user dropped it')"; } > "$T"; qrun "$T"
-  qis "skipped: card 03 listed under a Skipped: label is named" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
-  T="$WS/qskipblk2.jsonl"; { user "run the cards"; asst "$(printf 'All cards closed.\n\nSkipped:\n\n- 03 shipped later')"; } > "$T"; qrun "$T"
-  qis "skipped control: a line past the Skipped: block's blank line does not name card 03" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how: 03 '; echo $?)"
-  T="$WS/qskipblk.jsonl"
+  # One line per skipped card, `Skipped: <id> — <why>` (round 3 dropped the `Skipped:` block form: a block counted any number under it).
+  T="$WS/qskipline.jsonl"; { user "run the cards"; asst "$(printf 'All cards closed.\n\nSkipped: 03 — export, the user dropped it')"; } > "$T"; qrun "$T"
+  qis "skipped: the one-line form Skipped: 03 — <why> names card 03" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  T="$WS/qskipnone.jsonl"; { user "run the cards"; asst "$(printf 'All cards closed.\n\nSkipped: none\nAll 3 suites pass.')"; } > "$T"; qrun "$T"
+  qis "skipped: Skipped: none, then a line holding 3, does not name card 03" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how: 03 '; echo $?)"
+  T="$WS/qskipfind.jsonl"; { user "run the cards"; asst "$(printf 'Halted.\n\nSkipped:\n- src/export.ts:3 — high — CSV injection, open')"; } > "$T"; qrun "$T"
+  qis "skipped: a finding's line number under a Skipped: label does not name card 03" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how: 03 '; echo $?)"
+  T="$WS/qskipline.jsonl"
   printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
   qis "skipped: the remedy is finish or park, a dropped card skipped, and names the index's skipped rows" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'Finish or park every card (a card the user dropped is skipped)' && printf '%s' "$err" | grep -qF 'the index has 1 skipped'; echo $?)"
+  # With no card table the index cannot check the count, so only the >= 0 rule can refuse a negative one.
+  cp "$RQ/00-INDEX.md" "$WS/qskip-index.md"; printf '# Cards\nVerify: range\n' > "$RQ/00-INDEX.md"
   printf '{"head":"%s","cards_total":3,"cards_done":2,"cards_parked":2,"cards_skipped":-1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
-  qis "skipped: a negative cards_skipped is malformed" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'now malformed'; echo $?)"
+  qis "skipped: a negative cards_skipped is malformed, with no card table to compare" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'now malformed: done=2 parked=2 skipped=-1 total=3)'; echo $?)"
+  cp "$WS/qskip-index.md" "$RQ/00-INDEX.md"
   printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":0,"cards_skipped":2}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
   qis "skipped: a cards_skipped counting a card the index does not skip is malformed" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'now malformed: done=1 parked=0 skipped=2 total=3; the index has 1 skipped'; echo $?)"

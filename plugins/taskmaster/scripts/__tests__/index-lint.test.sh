@@ -84,6 +84,9 @@ flags "an indented marker below the first table is named" marker-place '"  Ultra
 flags "a marker with no space after its colon below the first table is named" marker-place '"Ultra:true" sits below' '/^## Coverage/i\
 Ultra:true\
 '
+flags "a bulleted marker below the first table is named" marker-place '"- Ultra: true" sits below' '/^## Coverage/i\
+- Ultra: true\
+'
 silent "a marker-like line with another value below the first table is silent" '/^## Coverage/i\
 Ultra: false\
 '

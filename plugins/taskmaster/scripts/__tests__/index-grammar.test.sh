@@ -179,8 +179,9 @@ out=$(bash "$LINT" --index "$I" 2>&1); rc=$?
 is "lint: the exact variant with CRLF line ends and a pipe-less header is clean" "$rc|$out" "0|"
 is "card-status --list: the same four cards and cells with CRLF line ends and a pipe-less header" \
   "$(bash "$CS" --index "$I" --list | tr '\t' '=' | tr '\n' ';')" "1=done (abc1234) — landed;02=parked (split: 100);03=skipped;100=pending;"
-cp "$I" "$T/w.md"; bash "$CS" --index "$T/w.md" --card 100 --to in_progress >/dev/null 2>&1
-is "card-status --to: writes card 100 on the CRLF index and keeps the row's CR" "$(grep -c "^| 100 .*| in_progress |$(printf '\r')\$" "$T/w.md")" "1"
+# Row 100 without its closing pipe: its CR ends the status cell itself, so only the write's restore keeps it.
+awk '/^\| 100 / { sub(/ \|\r$/, "\r") } { print }' "$I" > "$T/w.md"; bash "$CS" --index "$T/w.md" --card 100 --to in_progress >/dev/null 2>&1
+is "card-status --to: writes card 100's pipe-less CRLF row and keeps its CR" "$(grep -c "^| 100 .*| in_progress $(printf '\r')\$" "$T/w.md")" "1"
 ann=$(jq -cn --arg c "$R" '{hook_event_name:"SessionStart",source:"startup",cwd:$c,session_id:"q"}' | bash "$ANN" 2>/dev/null | jq -r '.hookSpecificOutput.additionalContext // empty')
 is "announce: the CRLF index has 1 of 4 cards open" "$(printf '%s' "$ann" | sed -n 's/.* \([0-9][0-9]*\) of \([0-9][0-9]*\) cards still open.*/\1 \2/p')" "1 4"
 pk=$(bash "$PARK" --index "$I" 2>&1); prc=$?
@@ -213,7 +214,9 @@ doc() { # <name> <file> <fixed string> [absent]
 }
 doc "task-execution marks a dependency-blocked card blocked, card-status's word" "$TR/skills/task-execution/SKILL.md" 'marked blocked-by' absent
 doc "task-execution: skipped is closed, not delivered" "$TR/skills/task-execution/SKILL.md" 'closed, so progress and the close count it finished, but not delivered'
-doc "run.md: the report names skipped cards" "$TR/commands/run.md" 'skipped cards by id under `Skipped:`'
+doc "run.md: the report names each skipped card on its own line" "$TR/commands/run.md" 'each skipped card on its own line, `Skipped: <id> — <why>`'
+doc "run.md: no Skipped: block form" "$TR/commands/run.md" 'in the block under a `Skipped:` label' absent
+doc "task-execution: one line per skipped card" "$TR/skills/task-execution/SKILL.md" 'one line per skipped card, `Skipped: <id> — <why>`'
 doc "task-runner owns the range procedure" "$TR/skills/task-execution/references/range-verification.md" '## At close (once per run)'
 doc "task-execution points at its own range procedure" "$TR/skills/task-execution/SKILL.md" 'The procedure is this skill'"'"'s `references/range-verification.md`'
 doc "range-verify points at task-runner's procedure" "$PL/overseer/skills/overseer/references/range-verify.md" '`references/range-verification.md`'

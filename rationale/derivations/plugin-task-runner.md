@@ -1550,7 +1550,7 @@ coverage-close's `complete`/`merged`/`✅` as done): what a word counts as was t
 The user's picks for WP8, relayed 2026-12-07: M1 (a) and D3 (a). A `skipped` card is one deliberately not built: announce
 and scope already counted it closed and keep doing so, coverage-close already counted it not done and keeps its criteria
 `missing:` (so `Not delivered:`), park-check now prints `skipped: card <id> — <cell>` without changing its exit, and
-task-execution allows it where it said "none silently skipped", with the report naming each under `Skipped:`.
+task-execution allows it where it said "none silently skipped", with the report naming each on its own line, `Skipped: <id> — <why>` (round 3; round 2 also accepted a `Skipped:` block, since dropped).
 `gate-pass.json` gains an optional `cards_skipped` (candor 0.18.0 counts it closed). The range-verification procedure moved
 from overseer's `range-verify.md` into `skills/task-execution/references/range-verification.md`: run.md step 1 and the
 skill's paragraph pointed at each other and at overseer's page, which said it was the procedure.
