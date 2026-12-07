@@ -543,6 +543,13 @@ record cannot let the report off. A valid object without the field still owes no
 record with jq. Harness: `gate.test.sh` "nc: an nc-pass record jq cannot parse, or an empty one, …" (failed on
 0.17.1).
 
+0.17.3 (2026-12-07, the coordinator's independent review of PR #336, low `gate.sh:670`): the block still described
+the owed id as a control that "went red with no runner signature", which an unreadable record is not. The run_item
+text adds "or whose record is unreadable", and the README line says so. Harness: `gate.test.sh` "nc: the block says
+an unreadable record is owed, …" (failed on 0.17.2). The version skew goes in the CHANGELOG only: with task-runner
+0.66.0–0.67.0, a Verify spanning lines wrote invalid JSON, so a candor updated first asks the report to name that
+control even when its red was an assertion.
+
 ### run_clause: no gate pass for HEAD
 
 ```text

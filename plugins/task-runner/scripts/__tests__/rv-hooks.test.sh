@@ -157,6 +157,8 @@ case "$msg" in *'hand-written'*) bad "a coverage-bg reduction is not read as a h
 for c in "cd .cc-artifacts/task-runner/rv && echo '{}' > rv-seen-05.json" \
          'cd .cc-artifacts/task-runner/bg && echo "{}" > bg-$(git rev-parse HEAD).json' \
          "RV=.cc-artifacts/task-runner/rv; echo '{}' > \"\$RV/rv-seen-05.json\"" \
+         "RV=\"\$(git rev-parse --show-toplevel)/.cc-artifacts/task-runner/rv\"; echo '{}' > \"\$RV/rv-seen-05.json\"" \
+         "RV=\"\`git rev-parse --show-toplevel\`/.cc-artifacts/task-runner/rv\"; echo '{}' > \"\$RV/rv-seen-05.json\"" \
          "echo '{}' > .cc-artifacts/task-runner/rv//rv-seen-05.json" \
          "echo '{}' > .cc-artifacts/task-runner/rv/./rv-seen-05.json"; do
   case "$(consent_msg "$c")" in *'hand-written'*) ok "rv-consent notes a hand-written record: $c" ;;
@@ -169,6 +171,7 @@ case "$msg" in *'hand-written range-abc123def456.json'*) ok "rv-consent notes a 
   *) bad "rv-consent notes a bare record name under a payload cwd in rv/" "msg=<$msg>" ;; esac
 for c in 'cd dist && node build.js > range-slider.json' \
          'OUT=dist; node build.js > "$OUT/range-slider.json"' \
+         'OUT="$(git rev-parse --show-toplevel)/dist"; node build.js > "$OUT/range-slider.json"' \
          'node build.js > range-slider.json'; do
   [ -z "$(consent_msg "$c")" ] && ok "rv-consent stays silent on: $c" || bad "rv-consent stays silent on: $c" "noted"
 done
@@ -204,14 +207,21 @@ jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Agent", tool_input:{subagent_type
   && ok "rv-observe credits every RV-CARD marker in one call, with its reviewer type" \
   || bad "rv-observe credits every RV-CARD marker in one call, with its reviewer type" "$(ls "$RVD" | tr '\n' ' ')"
 RTD="$REPO/.cc-artifacts/task-runner/rt"
-# 2f') one RT-LENS and one RT-CRITIC per call, the first of each (0.67.1, reversing 0.66.0 for these two): candor counts one
-#      rt-lens record per refuter, so one dispatch naming three lenses and a critic passed the 3-lens panel with one agent.
-jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Agent", tool_input:{prompt:"RT-LENS: logic\nthe other refuters are RT-LENS: security and RT-LENS: tests\nRT-CRITIC: m2\nRT-CRITIC: m3"}}' \
-  | bash "$OBS" >/dev/null 2>&1
-[ -f "$RTD/rt-lens-logic.json" ] && [ -f "$RTD/rt-critic-m2.json" ] && [ ! -e "$RTD/rt-critic-m3.json" ] \
-  && [ "$(find "$RTD" -maxdepth 1 -name 'rt-lens-*.json' | wc -l | tr -d ' ')" = 1 ] \
-  && ok "rv-observe records one RT-LENS and one RT-CRITIC per call, the first of each" \
-  || bad "rv-observe records one RT-LENS and one RT-CRITIC per call, the first of each" "$(ls "$RTD" 2>/dev/null | tr '\n' ' ')"
+# 2f') a call is one red-team agent: its first RT-LENS, else its first RT-CRITIC, one record and one return file (the user's
+#      "3a", 2026-12-07). Candor counts files, so one call naming three lenses and a critic passed the panel with one agent.
+#      Each call's first id in the text is last alphabetically, so a sorted pick fails here.
+rt_call() { # rt_call <prompt> <want>: a completed call into an emptied rt/, then rt/'s exact listing against <want>
+  rm -rf "$RTD"
+  jq -cn --arg cwd "$SUB" --arg p "$1" '{cwd:$cwd, tool_name:"Agent", tool_input:{subagent_type:"general-purpose", prompt:$p},
+    tool_response:{status:"completed", content:[{type:"text", text:"findings"}]}}' | bash "$OBS" >/dev/null 2>&1
+  got=$(cd "$RTD" 2>/dev/null && ls | LC_ALL=C sort | tr '\n' ' ')
+  [ "$got" = "$2" ] && ok "rv-observe on '$(printf '%s' "$1" | tr '\n' ' ')' writes $2" \
+    || bad "rv-observe on '$(printf '%s' "$1" | tr '\n' ' ')' writes $2" "rt/=<$got>"
+}
+rt_call $'RT-LENS: tests\nthe other refuters are RT-LENS: logic and RT-LENS: security' 'return-lens-tests@general-purpose.md rt-lens-tests.json '
+rt_call $'RT-CRITIC: m3\nRT-CRITIC: m2' 'return-critic-m3@general-purpose.md rt-critic-m3.json '
+rt_call $'RT-CRITIC: m3\nRT-LENS: tests' 'return-lens-tests@general-purpose.md rt-lens-tests.json '
+rm -rf "$RTD"
 grep -q '"matcher": "Agent|Task|Skill"' "$here/../../hooks/hooks.json" \
   && ok "hooks.json routes Skill calls to rv-observe" || bad "hooks.json routes Skill calls to rv-observe" "matcher lacks Skill"
 

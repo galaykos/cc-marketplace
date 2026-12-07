@@ -682,7 +682,7 @@ run_clause() {
             printf '%s' "$said" | grep -qF "$id" || missing="$missing $id"
           done
           if [ -n "$said" ] && [ -n "$missing" ]; then
-            run_item "naming skipped steps in the report" "$(printf 'Name each skipped or reduced step the closing report never names, and why it was cut, and each nc-<card> whose control went red with no runner signature, and how:%s (details in '"$trel"'/rv/, nc/ and reductions/).' "$missing")"
+            run_item "naming skipped steps in the report" "$(printf 'Name each skipped or reduced step the closing report never names, and why it was cut, and each nc-<card> whose control went red with no runner signature or whose record is unreadable, and how:%s (details in '"$trel"'/rv/, nc/ and reductions/).' "$missing")"
           fi
         fi
       fi

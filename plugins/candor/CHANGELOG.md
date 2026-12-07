@@ -2,6 +2,11 @@
 
 All notable changes to the `candor` plugin.
 
+## 0.17.3 — 2026-12-07
+
+- **Clause 4's block names an unreadable `nc-pass` record.** Since 0.17.2 a record that is not one JSON object owes `nc-<card>` in the closing report, but the block described only a control that "went red with no runner signature". It now adds "or whose record is unreadable", and the README says so. Standing: gate — `gate.test.sh` (1 case, fails on 0.17.2).
+- **Version skew with task-runner 0.66.0–0.67.0.** Those versions built the `nc-pass` record by string, so a control whose Verify spans lines wrote a record jq cannot parse. With candor 0.17.2+ installed before task-runner 0.67.1, that record reads as `unknown` and the report must name `nc-<card>` even when the control went red by assertion. Update task-runner to 0.67.1 or later, or name the card. Recorded.
+
 ## 0.17.2 — 2026-12-06
 
 - **Clause 4: an `nc-pass` record jq cannot parse must be named in the report.** The signature was read with `jq -r '.signature // empty'`, so a record that is not JSON read as having no signature and owed nothing; task-runner 0.66.0 and 0.67.0 wrote such a record for a Verify holding a newline, and its `unknown` control went unnamed. A record that is not exactly one JSON object, an empty file included, now reads as `unknown` and adds `nc-<card>` to the ids the closing report must name. Standing: gate — `gate.test.sh` (1 case, fails on 0.17.1).
