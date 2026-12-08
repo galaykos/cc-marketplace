@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # bash32-check.sh — fails when a tracked *.sh does not parse under bash 3.2 (macOS /bin/bash): bash -n in 3.2 on every file, plus a grep for a case arm with no leading ( inside a $(…), which 3.2 closes at that arm's ) and which bash -n misses when the $(…) sits in double quotes.
-# Misses: files not named *.sh; a case reached in its $(…) after a ), after a keyword other than do then else elif ! (time, while), or on a later line than the $(; a case word with an unquoted space (${a% *}) or an escaped quote; an esac word inside an arm body (echo esac, a nested case with no $( of its own), which ends the case early; any other stray ) (a heredoc body, a comment) inside "$(…)", which 3.2 also closes early unseen; 3.2 faults past the parser (${x,,}, mapfile, declare -A). Exit 2 when no bash 3.2 can run (BASH32=<path>, macOS /bin/bash, or docker).
+# Misses (each in the derivation's Not checked): files not named *.sh; a case reached in its $(…) after a ), after a keyword other than do then else elif ! (time, while), or on a later line than the $(; a case word with an unquoted space (${a% *}) or an escaped quote; an esac word inside an arm body, which ends the case early; bash-4-only syntax (|& ;& ;;& coproc) inside a $(…), <(…) or >(…) body, which 3.2 parses only when it runs; an even count of stray ' (a heredoc body, a comment in "$(…)") or a stray ) in a heredoc body in "$(…)", which 3.2's scan pairs or closes on unseen; 3.2 faults past the parser (${x,,}, mapfile, declare -A). False hits: $(case in single-quoted data, a heredoc body, a trailing comment. Exit 2 when no bash 3.2 can run (BASH32=<path>, macOS /bin/bash, or docker, pulled in 3 tries) or it parsed a count other than the tracked one.
 # Why, limits, history: rationale/derivations/scripts.md § scripts/bash32-check.sh
 
 set -uo pipefail
@@ -41,12 +41,29 @@ arm_grep() { awk '
   { scan($0, expect) }
 ' "$@"; }
 
-# 2. bash -n under bash 3.2 itself: BASH32 when set, else macOS /bin/bash when it reports 3.2, else the pinned docker image fed a tar on stdin.
-loop='n=0; while IFS= read -r f; do n=$((n + 1)); e=$("$BASH" -n "$f" 2>&1) || printf "FAIL %s\n%s\n" "$f" "$e"; done; echo "bash $BASH_VERSION parsed $n files"'
+# 2. bash -n under bash 3.2 itself: BASH32 when set, else macOS /bin/bash when it reports 3.2, else the pinned docker image fed a tar on stdin and the list as arguments.
+loop='n=0; while IFS= read -r f; do n=$((n + 1)); e=$("$BASH" -n "./$f" 2>&1) || printf "FAIL %s\n%s\n" "$f" "$e"; done; echo "bash $BASH_VERSION parsed $n files"'
 b32=${BASH32:-}
 [ -z "$b32" ] && [ -x /bin/bash ] && [ "$(/bin/bash -c 'echo "${BASH_VERSINFO[0]}.${BASH_VERSINFO[1]}"' 2>/dev/null)" = 3.2 ] && b32=/bin/bash
 no32() { echo "bash32-check: no bash 3.2 to run: not macOS /bin/bash, BASH32 unset, no docker for $IMAGE"; exit 2; }
-ran32() { case "$1" in *"bash 3.2."*" parsed "*) ;; *) printf 'bash32-check: bash 3.2 did not run (exit %s):\n%s\n' "$2" "$1"; exit 2 ;; esac; }
+# ran32 <output> <exit> <files sent>: exit 2 unless the output's last 3.2 banner counts every file sent.
+ran32() {
+  local n
+  n=$(printf '%s\n' "$1" | sed -n 's/^bash 3\.2\.[^ ]* parsed \([0-9][0-9]*\) files$/\1/p' | tail -n 1)
+  [ -n "$n" ] || { printf 'bash32-check: bash 3.2 did not run (exit %s):\n%s\n' "$2" "$1"; exit 2; }
+  [ "$n" -eq "$3" ] || { printf 'bash32-check: bash 3.2 parsed %s files of %s sent, so the list did not reach it whole (exit %s):\n%s\n' "$n" "$3" "$2" "$1"; exit 2; }
+}
+# An image already here is not pulled again; a registry blip (a 429, a 5xx) gets 3 tries, 5 s then 15 s apart.
+pull32() {
+  local try=1 err
+  docker image inspect "$IMAGE" >/dev/null 2>&1 && return 0
+  while :; do
+    err=$(docker pull -q "$IMAGE" 2>&1) && return 0
+    printf 'bash32-check: docker pull failed (try %s of 3): %s\n' "$try" "$err"
+    [ "$try" -lt 3 ] || { echo "bash32-check: no bash 3.2 to run: $IMAGE did not pull in 3 tries"; exit 2; }
+    sleep $((try * 10 - 5)); try=$((try + 1))
+  done
+}
 
 # Fixture text writes @( for $( and % for ', so this file never holds the forms it greps for.
 fixture() { local f=$1; shift; printf '%s\n' "$@" | sed -e 's/@(/$(/g' -e "s/%/'/g" > "$f"; }
@@ -90,20 +107,45 @@ self_test() {
   fixture "$t/f1.sh" 'fm=@(case "$t" in' '  *:*) ls ;;' '  *) ls ;;' ' esac)'
   if [ -n "$b32" ]; then
     mkdir "$t/stub" && printf '#!/bin/sh\nexit 0\n' > "$t/stub/bash" && chmod +x "$t/stub/bash" || exit 2
-    out=$(printf '%s\n' "$t/f1.sh" | PATH="$t/stub:$PATH" "$b32" -c "$loop" 2>&1); rc=$?
+    out=$(cd "$t" && printf 'f1.sh\n' | PATH="$t/stub:$PATH" "$b32" -c "$loop" 2>&1); rc=$?
   elif command -v docker >/dev/null 2>&1; then
-    out=$(docker run --rm -i "$IMAGE" /usr/local/bin/bash -c 'cat > /f1.sh && mkdir /stub && printf "#!/bin/sh\nexit 0\n" > /stub/bash && chmod +x /stub/bash && echo /f1.sh | PATH=/stub:$PATH /usr/local/bin/bash -c "$1"' sh "$loop" < "$t/f1.sh" 2>&1); rc=$?
+    pull32
+    out=$(docker run --rm -i "$IMAGE" /usr/local/bin/bash -c 'cat > /f1.sh && mkdir /stub && printf "#!/bin/sh\nexit 0\n" > /stub/bash && chmod +x /stub/bash && cd / && echo f1.sh | PATH=/stub:$PATH /usr/local/bin/bash -c "$1"' sh "$loop" < "$t/f1.sh" 2>&1); rc=$?
   else
     no32
   fi
-  ran32 "$out" "$rc"
-  got=no; case "$out" in *"FAIL "*) got=yes ;; esac
+  ran32 "$out" "$rc" 1
+  got=no; case "$out" in *"FAIL f1.sh"*"syntax error"*) got=yes ;; esac
   check 'flow: bash -n runs the 3.2 shell, not a stub bash first on PATH (FAIL line printed)' yes "$got"
 
   mkdir "$t/repo" && (cd "$t/repo" && git init -q && echo 'echo ok' > a.sh && cp a.sh b.sh && git add a.sh b.sh && rm a.sh) || exit 2
   out=$(cd "$t/repo" && "$BASH" "$self" 2>&1); rc=$?
   got=$rc; case "$out" in *"awk exited"*) ;; *) got="$rc, no awk-exit line" ;; esac
   check 'flow: a tracked .sh missing on disk exits 2' 2 "$got"
+
+  # bad.sh parses under bash 5 and has no grep hit; only 3.2's scan of "$(…)" reads the comment's ' as an open quote. -v.sh must parse as a file, not as options.
+  mkdir "$t/two" && fixture "$t/two/-v.sh" 'echo ok' && fixture "$t/two/bad.sh" 'y="@(' '# it%s here' 'echo 1' ')"' \
+    && (cd "$t/two" && git init -q && git add -- -v.sh bad.sh) || exit 2
+  out=$(cd "$t/two" && "$BASH" "$self" 2>&1); rc=$?
+  got=$rc; case "$out" in *"FAIL bad.sh"*" parsed 2 files"*"2 tracked *.sh, 1 fail bash -n under 3.2, 0 case-arm grep hits"*) ;; *) got="$rc, not [FAIL bad.sh, parsed 2 files, 1 fail, 0 hits]" ;; esac
+  check 'flow: the main path on a two-file repo fails the one file only 3.2 rejects, and reads -v.sh as a file' 1 "$got"
+
+  mkdir "$t/short" && printf '#!/bin/sh\necho "bash 3.2.57(1)-release parsed 1 files"\n' > "$t/short/bash" && chmod +x "$t/short/bash" || exit 2
+  out=$(cd "$t/two" && BASH32="$t/short/bash" "$BASH" "$self" 2>&1); rc=$?
+  got=$rc; case "$out" in *"parsed 1 files of 2 sent"*) ;; *) got="$rc, no count line" ;; esac
+  check 'flow: a 3.2 that parsed fewer files than were sent exits 2' 2 "$got"
+
+  mkdir "$t/link" && printf 'echo ok\n' > "$t/link/run" && ln -s run "$t/link/link.sh" \
+    && (cd "$t/link" && git init -q && git add run link.sh) || exit 2
+  out=$(cd "$t/link" && "$BASH" "$self" 2>&1); rc=$?
+  got=$rc; case "$out" in *"1 tracked *.sh, 0 fail bash -n under 3.2"*) ;; *) got="$rc, not [1 tracked, 0 fail]" ;; esac
+  check 'flow: a tracked .sh symlink to a file not named *.sh is parsed through the link' 0 "$got"
+
+  mkdir "$t/pull" && printf '#!/bin/sh\necho "docker $*" >> "%s/calls"\nexit 1\n' "$t" > "$t/pull/docker" \
+    && printf '#!/bin/sh\necho "sleep $*" >> "%s/calls"\n' "$t" > "$t/pull/sleep" && chmod +x "$t/pull/docker" "$t/pull/sleep" || exit 2
+  out=$(PATH="$t/pull:$PATH"; pull32 2>&1); rc=$?
+  got="$rc: $(grep -c '^docker pull ' "$t/calls") pulls, $(grep '^sleep ' "$t/calls" | tr '\n' ' ')"
+  check 'flow: a pull that fails 3 times exits 2, 5 s then 15 s apart' '2: 3 pulls, sleep 5 sleep 15 ' "$got"
 
   echo "bash32-check --self-test: $fails failed"
   [ "$fails" -eq 0 ]
@@ -121,12 +163,13 @@ nhits=0; [ -n "$hits" ] && nhits=$(printf '%s\n' "$hits" | wc -l | tr -d ' ')
 if [ -n "$b32" ]; then
   parse=$(printf '%s\n' "${files[@]}" | "$b32" -c "$loop" 2>&1); rc=$?
 elif command -v docker >/dev/null 2>&1; then
-  parse=$(printf '%s\0' "${files[@]}" | tar --null -T - -cf - \
-    | docker run --rm -i "$IMAGE" bash -c "mkdir /w && cd /w && tar xf - && find . -type f -name '*.sh' | sed 's|^\./||' | sort | { $loop; }" 2>&1); rc=$?
+  pull32
+  parse=$(printf '%s\0' "${files[@]}" | tar --null -h -T - -cf - \
+    | docker run --rm -i "$IMAGE" bash -c "mkdir /w && cd /w && tar xf - && printf '%s\n' \"\$@\" | { $loop; }" sh "${files[@]}" 2>&1); rc=$?
 else
   no32
 fi
-ran32 "$parse" "$rc"
+ran32 "$parse" "$rc" "${#files[@]}"
 nfail=$(printf '%s\n' "$parse" | grep -c '^FAIL ')
 
 [ -n "$hits" ] && printf '%s\n' "$hits"
