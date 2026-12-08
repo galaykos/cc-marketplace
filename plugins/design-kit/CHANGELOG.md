@@ -2,6 +2,12 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.24.3 — 2026-12-07
+
+- **A start that a `--stop` waited on prints its address.** `preview.sh` read the address it prints only after it had marked the start done, so a `preview.sh --stop` waiting on that start could remove the address first, and the start printed `preview: ` with nothing after it. The start now reads its address before it marks itself done.
+- **Checked.** `viewer.test.sh`'s thief board starts taking the focus only after the harness has pressed Tab, which fell in the page in 2 runs of 100 under load.
+- **Standing.** Gate: the address (`preview.test.sh`, "--stop waits for a launch until it has read its address").
+
 ## 0.24.2 — 2026-12-02
 
 - **A bundle-only restore says where the source is.** The restore notice names `.src/<slug>/` only when that folder is there; a page bundled from elsewhere (`dk bundle src/charts/q4.tsx`, `dk bundle report.md`, a folder not named as its slug) is told that its source was not restored and still sits where it was bundled from.

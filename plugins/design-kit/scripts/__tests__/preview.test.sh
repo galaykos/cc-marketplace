@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Drives preview.sh and serve.py's lifecycle: idempotent start, the port choice (8124 busy, the recorded port, an explicit port, a full range, a port that answers though a server starts on it, one that takes no more connects, the moved-port line), a python3 that is late (its port another project's, a second launch meanwhile, one that waits too long, a launcher killed, a bind that never comes), the version record (an older server replaced on its port and bind, a newer one kept), --stop, --lan restarting a loopback server, a recorded pid that is not serve.py or cannot be named (exit 6),
-# state files gone after a self-exit, kept when they name another server, the servers.json entry (XDG_CACHE_HOME) at start, --stop and a self-exit, dk status on a dead server, the LAN and idle limits (DESIGN_KIT_LAN_MINUTES, DESIGN_KIT_IDLE_MINUTES in both modes, 0 = off; 403s do not count, an open stream of the gallery or of a page does).
+# Drives preview.sh and serve.py's lifecycle: idempotent start, the port choice (8124 busy, the recorded port, an explicit port, a full range, a port that answers though a server starts on it, one that takes no more connects, the moved-port line), a python3 that is late (its port another project's, a second launch meanwhile, one that waits too long, a launcher killed, a bind that never comes, a --stop while it reads its address), the version record (an older server replaced on its port and bind, a newer one kept), --stop, --lan restarting a loopback server, a recorded pid that is not serve.py or cannot be named (exit 6), state files gone after a self-exit, kept when they name another server, the servers.json entry (XDG_CACHE_HOME) at start, --stop and a self-exit, dk status on a dead server, the LAN and idle limits (DESIGN_KIT_LAN_MINUTES, DESIGN_KIT_IDLE_MINUTES in both modes, 0 = off; 403s do not count, an open stream of the gallery or of a page does).
 # Misses: whether a browser tab's stream really holds the server open; the LAN half skips with no network address; two launches that both find nothing recorded.
+# Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/preview.test.sh
 set -euo pipefail
 unset DESIGN_KIT_PORT DESIGN_KIT_PORT_LAST DESIGN_KIT_OPEN DESIGN_KIT_OPENER
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -354,6 +354,15 @@ bash "$here/preview.sh" --docroot "$tmp/p9" > "$tmp/first" 2>&1 & first=$!
 for _ in $(seq 200); do [ -s "$tmp/p9/.preview.ver" ] && break; sleep 0.02; done; early="$(ver_of "$tmp/p9")"; launch "$tmp/p9" --stop; second="$rc $out"; rc=0; wait "$first" || rc=$?; release
 [ "$early" = "- $version starting $first" ] && [ "$rc $(cat "$tmp/first")" = "$(printf '0 preview: http://127.0.0.1:%s/\npreview: moved from port %s; a LAN viewer'\''s saved knobs and page data stay on the old address' "$want" "$hung")" ] && [ "$second" = "0 preview: stopped" ] \
   && none "$tmp/p9" && [ "$(servers "$tmp/p9")" = 0 ] || fail "$c: record $early, then $(servers "$tmp/p9") servers, pid file $(pid_of "$tmp/p9"), record $(ver_of "$tmp/p9"); the launch: exit $rc, $(cat "$tmp/first"); --stop: exit $second"
+rm -f "$tmp/p9/.preview.port"
+
+c="--stop waits for a launch until it has read its address"; mkdir -p "$tmp/slowread"
+# a python3 that reads the address only once the pid file is gone, or after 2 s: a --stop that went on too early has removed the URL by then
+printf '#!/bin/sh\ncase "$2" in */picks.py) for _ in $(seq 100); do [ -e "%s" ] || break; "%s" 0.02; done ;; esac\nexec "%s" "$@"\n' "$tmp/p9/.preview.pid" "$(command -v sleep)" "$(command -v python3)" > "$tmp/slowread/python3"; chmod +x "$tmp/slowread/python3"
+want="$(first_free 8124)"; PATH="$tmp/slowread:$PATH" bash "$here/preview.sh" --docroot "$tmp/p9" > "$tmp/first" 2>&1 & first=$!
+for _ in $(seq 200); do [ -s "$tmp/p9/.preview.ver" ] && break; sleep 0.02; done; launch "$tmp/p9" --stop; second="$rc $out"; rc=0; wait "$first" || rc=$?
+[ "$rc $(cat "$tmp/first")" = "0 preview: http://127.0.0.1:$want/" ] && [ "$second" = "0 preview: stopped" ] && none "$tmp/p9" && [ "$(servers "$tmp/p9")" = 0 ] \
+  || fail "$c: $(servers "$tmp/p9") servers, pid file $(pid_of "$tmp/p9"); the launch: exit $rc, $(cat "$tmp/first"); --stop: exit $second"
 rm -f "$tmp/p9/.preview.port"
 
 for args in "--port $other" ""; do

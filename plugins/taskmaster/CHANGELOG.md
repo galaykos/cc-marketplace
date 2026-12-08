@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.2 — 2026-12-08
+
+- **A browser the check had to kill leaves no folder in your temp directory.** When the browser did not close in time, `preview-check.sh` killed it, and Chrome's `com.google.Chrome.XXXXXX` folder (its singleton socket) stayed in `$TMPDIR`. The check now removes that folder, found through the link in the browser's profile. Standing: gate (`preview-check.test.sh`, "killed: its singleton folder"). Not covered: a browser killed before it made that link.
+
 ## 0.68.1 — 2026-12-07
 
 - **Two harnesses parse under bash 3.2 (macOS `/bin/bash`).** bash 3.2 reads a `$(…)` body as text, here-documents included, pairing quotes and counting parentheses. `serve.test.sh` did not parse: an apostrophe in each of two Python comments inside `"$(python3 … <<'PY' … )"` opened a quote that ran to the end of the file. The two comments are reworded. `index-grammar.test.sh`'s four `"$(case …)"` checks (0.68.0) closed at their first arm's `)` when run; the arms now open with `(`. Harness only.
