@@ -76,9 +76,10 @@ tr_state_dir() {
   }
 
   # Every marker in the call, not the first: one dispatch can review several cards.
-  ids() { printf '%s' "$blob" | grep -oE "$1: ?$2" | sed -E "s/^$1: ?//" | sort -u; } # ids <marker> <id-regex>
+  # A sentence's full stop is not part of the id: "RV-CARD: 05." records 05.
+  ids() { printf '%s' "$blob" | grep -oE "$1: ?$2" | sed -E "s/^$1: ?//; s/[.]+\$//" | sort -u; } # ids <marker> <id-regex>
   # One refuter per dispatch: candor counts rt-lens records as refuters, so a call naming three lenses is still one agent.
-  first() { printf '%s' "$blob" | grep -oE "$1: ?$2" | head -1 | sed -E "s/^$1: ?//"; } # first <marker> <id-regex>
+  first() { printf '%s' "$blob" | grep -oE "$1: ?$2" | head -1 | sed -E "s/^$1: ?//; s/[.]+\$//"; } # first <marker> <id-regex>
 
   # One file per card and reviewer type too: the completion clause asks for ui-ux-reviewer by name on a UI card.
   t=$(printf '%s' "$input" | jq -r '.tool_input.subagent_type // empty' 2>/dev/null | tr ':' '.')

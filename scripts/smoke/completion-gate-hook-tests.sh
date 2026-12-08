@@ -261,6 +261,12 @@ check "skipped negative control + report hides it -> block" "" \
   '{"cwd":"'"$REPO"'","stop_hook_active":false,"transcript_path":"'"$NCHID"'"}' 2 "never names"
 check "skipped negative control + report names nc-02 -> allow" "" \
   '{"cwd":"'"$REPO"'","stop_hook_active":false,"transcript_path":"'"$NCSAID"'"}' 0 __NONE__
+# A hand-written nc-skip files no reduction, yet counts as a control: candor lists its id for disclosure as it lists an rv-skip's.
+rm -rf "$NCRED"; NCHID2="$WS/nc-hidden2.jsonl"; cp "$NCHID" "$NCHID2"   # a new transcript: the nudge is keyed on it
+check "hand-written nc-skip (no reduction) + report hides it -> block naming nc-02" "" \
+  '{"cwd":"'"$REPO"'","stop_hook_active":false,"transcript_path":"'"$NCHID2"'"}' 2 "how: nc-02"
+check "hand-written nc-skip (no reduction) + report names nc-02 -> allow" "" \
+  '{"cwd":"'"$REPO"'","stop_hook_active":false,"transcript_path":"'"$NCSAID"'"}' 0 __NONE__
 
 # mechanical pass-record path: a discriminating control writes nc-pass-<card>.json itself
 FIX="$WS/ncfix"; mkdir -p "$FIX"
