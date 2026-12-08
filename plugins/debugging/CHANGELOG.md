@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.9.2; earlier versions have no entries rather than invented ones.
 
+## 0.14.2 — 2026-12-08
+
+- **`ci-triage.test.sh` runs under bash 3.2 (macOS `/bin/bash`).** It expanded an empty `"${envs[@]}"` under `set -u`, which bash 3.2 reads as unbound, so 35 cases failed before `ci-triage.sh` ran. The array is expanded as `${envs[@]+"${envs[@]}"}`. Harness only; `ci-triage.sh` passes all 40 cases under 3.2. Standing: recorded — no CI job runs bash 3.2 yet.
+
 ## 0.14.1 — 2026-12-06
 
 - **The debugging reminder speaks on prompts that touch a React hook, a DB trigger, a Vite plugin or a reminder job.** Example prompts that now get it: "the useAuth hook is still failing, fix the hook". It skipped any prompt where `plugin`, `hook`, `reminder` or `trigger` followed fix, update, write and the like, taking it for a prompt about Claude Code's own machinery. Those four nouns now silence it only with a Claude Code word in the prompt. A word beside it means Claude Code: `claude code`, `reminder hook`, `.claude-plugin`, `plugin.json`, `/plugin`, `marketplace`, `hooks.json`, `.claude/settings`, or one of the event names `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `SessionStart`, `SessionEnd` in exactly that case. The word is read in the same text as the verb: pastes and fenced blocks removed, the first 400 characters, backticked words kept. The reminder still fires only on this plugin's own trigger words. A prompt such as "uninstall the puppeteer plugin" with no such word now gets it. Standing: gate (`scripts/smoke/hook-guard-tests.sh`).

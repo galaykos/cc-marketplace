@@ -237,6 +237,32 @@ case "$ctx" in *"src/old.js"*"card 07"*)
 lacks "older scope file's task is not named" "$ctx" "card 99"
 rm -f "$OLD"
 
+# 15b) The same inside one second, which bash 3.2 reads -nt to: the order within it decides. Times pinned with python3.
+# pin_ns <ns> <file>...: atime and mtime to <ns> since the epoch; status 1 without python3 or on a filesystem that keeps less.
+pin_ns() { command -v python3 >/dev/null 2>&1 && python3 -c 'import os, sys
+n = int(sys.argv[1])
+for f in sys.argv[2:]:
+    os.utime(f, ns=(n, n))
+    if os.stat(f).st_mtime_ns != n: sys.exit(1)' "$@" 2>/dev/null; }
+sec_of() { python3 -c 'import os, sys; print(os.stat(sys.argv[1]).st_mtime_ns // 10**9)' "$1" 2>/dev/null; } # <file>: its mtime's whole second
+NSEC=1000000000
+printf '{"allow":["src/old.js"],"task":"card 99"}' > "$OLD"
+if SEC=$(sec_of "$ACTIVE") && pin_ns $((SEC * NSEC + 900000000)) "$ACTIVE" && pin_ns $((SEC * NSEC + 100000000)) "$OLD"; then
+  ctx=$(ctx_of "$(stdin_for "$CWD/src/old.js")")
+  case "$ctx" in *"src/old.js"*"card 07"*)
+    printf 'PASS: scope file older than active-run.json within its second -> its allow list is ignored\n'; pass=$((pass+1)) ;;
+    *) printf 'FAIL: scope file older than active-run.json within its second still honoured (ctx=<%s>)\n' "$ctx"; fail=$((fail+1)) ;; esac
+  pin_ns $((SEC * NSEC + 100000000)) "$ACTIVE"; pin_ns $((SEC * NSEC + 900000000)) "$OLD"
+  ctx=$(ctx_of "$(stdin_for "$CWD/src/old.js")")
+  if [ -z "$ctx" ]; then printf 'PASS: scope file newer than active-run.json within its second -> live\n'; pass=$((pass+1))
+  else printf 'FAIL: scope file newer than active-run.json within its second was dropped (ctx=<%s>)\n' "$ctx"; fail=$((fail+1)); fi
+  pin_ns $((SEC * NSEC)) "$ACTIVE"
+else
+  printf 'SKIP 15b: no python3, or a filesystem that keeps whole-second mtimes\n'
+  touch -t 202601010000 "$ACTIVE"
+fi
+rm -f "$OLD"
+
 # 16) BASH WRITES. PostToolUse, so a target counts only if it exists after the call.
 mkdir -p "$CWD/other" "$CWD/src"
 echo x > "$CWD/other/out.js"; echo x > "$CWD/src/allowed.js"; echo '{}' > "$CWD/.cc-artifacts/task-runner/gate-pass.json"
@@ -364,6 +390,10 @@ PY")
   check "failed redirect, no marker yet: the named target takes the effects wording (ctx=<$ctx>)" \
     "$(case "$ctx" in (*"other/x.js changed since"*) echo 1 ;; esac)"
   lacks "failed redirect, no marker yet: never told to revert" "$ctx" "revert this edit"
+  # x.js and the marker pinned into one second, x.js first: bash 3.2 reads -nt to the whole second, so only find orders them.
+  TM="$T/.cc-artifacts/task-runner/bash-effects.mark"
+  SEC=$(( $(sec_of "$TM") - 2 )) && pin_ns $((SEC * NSEC + 100000000)) "$T/other/x.js" && pin_ns $((SEC * NSEC + 900000000)) "$TM" \
+    || echo "SKIP pin: no python3, or whole-second mtimes; the next case runs unpinned"
   ctx=$(wctx "$T" t1 'npm test && echo done > other/x.js' sess PostToolUseFailure)
   check "failed redirect: a named target older than the previous call's marker is not reported (ctx=<$ctx>)" "$([ -z "$ctx" ] && echo 1)"
   # Under bash 5 -nt alone decides: a find with no sub-second answer (busybox reads whole seconds) brings no false edit back.
@@ -382,6 +412,29 @@ PY")
   ctx=$(wctx "$T" t1 'echo y > other/l.js; false' sess PostToolUseFailure)
   check "failed command after its redirect ran through a link: the named link still warns as an edit (ctx=<$ctx>)" \
     "$(case "$ctx" in (*"other/l.js was edited"*) echo 1 ;; esac)"
+  # The marker in active-run.json's own second, pinned: written after the registration, effects are read and a failed call's
+  # older target is skipped; written before it, effects read nothing. bash 3.2 reads -nt to the whole second.
+  E="$WS/fx-same-second"; mkrun "$E"; wb "$E" e1 'ls' >/dev/null
+  EM="$E/.cc-artifacts/task-runner/bash-effects.mark"; EA="$E/.cc-artifacts/task-runner/active-run.json"
+  (cd "$E" && python3 -c "open('other/ss.js', 'w').write('x\n')")
+  if SEC=$(( $(sec_of "$EM") - 2 )) && pin_ns $((SEC * NSEC + 100000000)) "$EA" && pin_ns $((SEC * NSEC + 500000000)) "$EM" \
+    && pin_ns $((SEC * NSEC + 900000000)) "$E/other/ss.js" && pin_ns $(((SEC + 1) * NSEC)) "$E/.cc-artifacts/task-runner/scope.json"; then
+    ctx=$(wctx "$E" e1 "python3 -c 'print(1)'")
+    check "effects: a marker newer than active-run.json within its second reads the write after it (ctx=<$ctx>)" \
+      "$(case "$ctx" in (*"other/ss.js changed since"*) echo 1 ;; esac)"
+    pin_ns $((SEC * NSEC + 500000000)) "$EA"; pin_ns $((SEC * NSEC + 100000000)) "$EM"; pin_ns $((SEC * NSEC + 900000000)) "$E/other/ss.js"
+    ctx=$(wctx "$E" e1 "python3 -c 'print(1)'")
+    check "effects: a marker older than active-run.json within its second reads nothing (ctx=<$ctx>)" "$([ -z "$ctx" ] && echo 1)"
+    V="$WS/fx-failed-same-second"; mkrun "$V"; echo theirs > "$V/other/y.js"; wb "$V" v1 'ls' >/dev/null
+    VM="$V/.cc-artifacts/task-runner/bash-effects.mark"; SEC=$(( $(sec_of "$VM") - 2 ))
+    pin_ns $((SEC * NSEC + 100000000)) "$V/.cc-artifacts/task-runner/active-run.json"; pin_ns $((SEC * NSEC + 300000000)) "$V/other/y.js"
+    pin_ns $((SEC * NSEC + 600000000)) "$VM"; pin_ns $(((SEC + 1) * NSEC)) "$V/.cc-artifacts/task-runner/scope.json"
+    ctx=$(wctx "$V" v1 'npm test && echo done > other/y.js' sess PostToolUseFailure)
+    check "failed redirect, marker in active-run.json's second: a named target older than the marker is not reported (ctx=<$ctx>)" \
+      "$([ -z "$ctx" ] && echo 1)"
+  else
+    echo "SKIP same-second effects cases: a filesystem that keeps whole-second mtimes"
+  fi
   check "effects: scope.sh is registered on PostToolUseFailure for Bash" \
     "$(jq -e '.hooks.PostToolUseFailure[] | select(.matcher == "Bash") | .hooks[] | select(.command | test("hooks/scope.sh"))' \
       "$(dirname "$HOOK")/hooks.json" >/dev/null 2>&1 && echo 1)"

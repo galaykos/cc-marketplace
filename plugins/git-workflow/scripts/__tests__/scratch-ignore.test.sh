@@ -3,7 +3,7 @@
 # writes one managed block that opens with .cc-artifacts/, ignores it and the legacy
 # dirs older versions wrote, leaves tracked/state paths alone, keeps legacy plugin-data
 # patterns and keeps home rows out, a second --apply does not duplicate, an empty repo
-# and a non-repo exit 0.
+# and a non-repo exit 0, and a scratch dir whose tracked paths pass a pipe buffer reads tracked.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"; s="$here/scratch-ignore.sh"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -59,6 +59,16 @@ out="$(bash "$s" --check)"; grep -q "clean" <<<"$out" || fail "empty repo should
 
 nongit="$tmp/nongit"; mkdir -p "$nongit"; cd "$nongit"
 out="$(bash "$s" --check)"; grep -q "not a git repository" <<<"$out" || fail "non-repo: $out"
+
+# The pipefail race (git-workflow 0.17.3): `git ls-files -- <pattern> | head -1` under pipefail. head stopped after one line, git died of
+# SIGPIPE writing the rest, and the script exited 141 with no row. 1,000 tracked paths of ~210 bytes (210 KiB, past twice the 64 KiB
+# pipe buffer of Linux and macOS) under one scratch pattern fail every old run.
+big="$tmp/big"; mkdir -p "$big/.design-kit/decks"; cd "$big"; git init -q
+long=$(printf '%0180d' 0); ( cd .design-kit/decks && seq -w 1 1000 | sed "s/$/-$long.html/" | xargs touch )
+git add -f .design-kit
+set +e; out="$(bash "$s" --check)"; rc=$?; set -e
+[ "$rc" -eq 0 ] || fail "a scratch dir with 210 KiB of tracked paths: --check should exit 0 (rc=$rc): $(printf '%s' "$out" | tail -n 3)"
+grep -qE '^\.design-kit/ .*tracked=yes .*TRACKED — not touched' <<<"$out" || fail "a scratch dir with 210 KiB of tracked paths is not reported tracked: $out"
 
 # every inventory row has five tab-separated fields, a known kind and location, and
 # a pattern starting ~/ exactly when its location is home

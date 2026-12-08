@@ -1830,7 +1830,8 @@ for args in "board spec.json" "board missing.json" "bundle page.html --name pg" 
 done
 env HANG=1 PATH="$tmp/shim:$PATH" TMPDIR="$tmp/t" bash "$here/dk.sh" bundle page.html >/dev/null 2>&1 & pid=$!
 for _ in $(seq 100); do [ -s "$tmp/hung" ] && break; sleep 0.1; done
-kill -TERM "$pid"; wait "$pid" 2>/dev/null || true; kill "$(cat "$tmp/hung")"
+# Under bash 3.2 the builder ends with dk.sh, whose EXIT trap is set; bash 5 leaves it running, so this kill may find none.
+kill -TERM "$pid"; wait "$pid" 2>/dev/null || true; kill "$(cat "$tmp/hung")" 2>/dev/null || true
 gone "bundle, killed"
 
 # a phrase may wrap, so each text is read as one line, its markup dropped

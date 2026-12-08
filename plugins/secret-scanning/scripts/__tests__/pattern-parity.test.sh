@@ -209,7 +209,7 @@ for t in "${texts[@]}"; do payloads+=("$(payload "$t")"); done
 if ! core_out=$(printf '%s\n' "${payloads[@]}" | node --input-type=module -e "$CORE_REDACT" "$CORE" "$PAT" 2>"$TMP/err"); then
   echo "FAIL: node could not run redact-core.ts: $(cat "$TMP/err")"; exit 1
 fi
-mapfile -t core <<<"$core_out"
+core=(); while IFS= read -r l; do core+=("$l"); done <<<"$core_out"
 [ "${#core[@]}" -eq "${#texts[@]}" ] || { echo "FAIL: redact-core answered ${#core[@]} of ${#texts[@]} fixtures"; exit 1; }
 
 for i in "${!texts[@]}"; do
@@ -304,7 +304,7 @@ const { parsePatterns } = await import(pathToFileURL(process.argv[1]).href)
 for (const path of process.argv.slice(2)) {
   try { parsePatterns(readFileSync(path, "utf8")); console.log("accepted") } catch (e) { console.log(e.message) }
 }'
-mapfile -t parsed < <(node --input-type=module -e "$CORE_PARSE" "$CORE" "${bad[@]}" 2>&1)
+parsed=(); while IFS= read -r l || [ -n "$l" ]; do parsed+=("$l"); done < <(node --input-type=module -e "$CORE_PARSE" "$CORE" "${bad[@]}" 2>&1)
 mkdir "$TMP/hook"; cp "$HOOK" "$ROOT/hooks/patterns.sh" "$TMP/hook/"
 CLEAN=$(payload 'const x = 1;')
 where() { [[ $1 =~ ^(line\ [0-9]+) ]] && printf '%s' "${BASH_REMATCH[1]}" || printf '%s' "$1"; }

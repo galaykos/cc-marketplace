@@ -32,7 +32,9 @@
 # directory without adding its row is invisible here: the inventory is a
 # recorded list, nothing proves it complete. Nothing outside a git repo is
 # touched (one line, exit 0).
+# Why, limits, history: rationale/derivations/plugin-git-workflow.md § plugins/git-workflow/scripts/scratch-ignore.sh
 set -euo pipefail
+# Under pipefail a reader that stops early (head, grep -q) never reads a pipe of two or more lines: past a pipe buffer the writer dies of SIGPIPE and set -e exits 141. Capture the whole output, then test it.
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TSV="${HERE}/../skills/branch-completion/references/marketplace-scratch.tsv"
@@ -65,7 +67,7 @@ while IFS=$'\t' read -r pattern plugin kind location why; do
   probe="$pattern"; [ "${pattern%/}" != "$pattern" ] && probe="${pattern}.scratch-ignore-probe"
   present=no; [ -e "$pattern" ] && present=yes
   ignored=no; git check-ignore -q "$probe" 2>/dev/null && ignored=yes
-  tracked="$(git ls-files -- "$pattern" 2>/dev/null | head -1)"
+  tracked="$(git ls-files -- "$pattern" 2>/dev/null)"
   has_tracked=no; [ -n "$tracked" ] && has_tracked=yes
   verdict="ok"
   case "$kind" in
