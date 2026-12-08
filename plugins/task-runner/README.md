@@ -345,12 +345,13 @@ decision. `--evidence <path>` records what was observed instead, for example the
 shot dir; it must exist inside the repo. A PreToolUse hook shows you a note as it is
 recorded (an approval prompt before 0.64.0). The
 completion gate then refuses a clean stop unless the closing report names each recorded
-id (`nc-<card>` for a skipped control, and since 0.66.0 for a control whose red matched no runner
+id (`nc-<card>` for a skipped control, a hand-written `nc-skip` included with candor 0.18.3+, and since 0.66.0 for a control whose red matched no runner
 signature: it passes, recorded `"signature":"unknown"`). Design carve-outs — a track leaf, a reviewer plugin
-that is not installed — record an exemption and never prompt. Since 0.66.0 the same hook also notes a record from the
-table above written by hand (a Write, Edit or shell redirect into an `rv-seen-`, `rv-agent-`, `range-`, `rv-exempt-`,
-`rt-lens-`, `rt-critic-` or `bg-` file under `rv/`, `rt/` or `bg/`) and names its writer; it never blocks one, and a hand-written
-`nc-pass-*.json`, `gate-pass.json` or `closed-run.json` draws no note. **Standing: gate** with candor
+that is not installed — record an exemption and never prompt; since 0.68.8 `review-skip.sh` refuses a
+`no-reviewer-installed` exemption (exit 4) where `claude plugin list --json` shows enabled a reviewer the card still owes. Since 0.66.0 the same hook also notes a record from the
+table above written by hand (a Write, Edit or shell redirect, `>|` included, of `rv-seen-`, `rv-agent-`, `rv-exempt-` or `range-`
+into `rv/`, `rt-lens-` or `rt-critic-` into `rt/`, `bg-` into `bg/`, and since 0.68.8 `nc-pass-` into `nc/`) and names its writer;
+it never blocks one, and a hand-written `gate-pass.json` or `closed-run.json` draws no note. **Standing: gate** with candor
 installed, for the control skip: `scripts/__tests__/negative-control.test.sh` (the reduction
 is filed, or nothing is), `rv-hooks.test.sh` (the note) and the repo's
 `scripts/smoke/completion-gate-hook-tests.sh` (candor refuses a report that hides `nc-02`).
@@ -361,13 +362,12 @@ index on the same branch resumes the run instead, keeping the records of its don
 (`--fresh` starts over).
 
 What this does NOT prove: that a reviewer read carefully, that a reason is honest, that a
-range review covered the range its marker names, that an `nc-skip-*` record written by hand
-instead of by `negative-control.sh --skip` is named in the report (it counts as a control
-and files no reduction; the note still shows it and points at the script), that a UI card
+range review covered the range its marker names, that a hand-written `nc-skip-*` record is named in the report
+when candor is older than 0.18.3 (it counts as a control and files no reduction; the note still shows it and points at
+the script), that a UI card
 with no diff file got its ui-ux-reviewer, that a suite is green when its runner exits 0 over a failing test (the
 verdict reads the exit code; only pytest's and PHPUnit's red summaries are read as well), that a record in `rv/`,
-`rt/`, `nc/` or `bg/` came from its script or hook (a hand-written one is noted, never blocked; a hand-written
-`nc-pass` is not even noted), or anything at all in a run that never registered or was registered by hand
+`rt/`, `nc/` or `bg/` came from its script or hook (a hand-written one is noted, never blocked), or anything at all in a run that never registered or was registered by hand
 (no `start_sha`, so no range review is owed). Without candor installed none of these records is read at all. Depth is invisible to a parent hook — a
 subagent's transcript is a separate file.
 
