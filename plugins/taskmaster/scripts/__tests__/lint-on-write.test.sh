@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Harness for hooks/lint-on-write.sh, real PostToolUse payloads: each path routes to its lints, a clean file is silent, a failing file blocks with every FAIL line the lint prints by hand (each fixture checked against its lint first), and other paths and tools, a non-card numbered file, a design doc, the off switch, a run-owned index, no jq and a missing lint stay silent.
+# Harness for hooks/lint-on-write.sh, real PostToolUse payloads: each path routes to its lints, a clean file is silent, a failing file blocks with every FAIL line the lint prints by hand (each fixture checked against its lint first), and other paths and tools, a non-card numbered file, a design doc, the off switch, a run-owned index, no jq and a missing lint stay silent, and a lint that crashes blocks.
 # Misses: a real host (its 10 s timeout, card-lint-observe running beside it), the lints' own verdicts (their harnesses), a real macOS or bash 3.2 run (a failing realpath is simulated), a Windows path.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/hooks/lint-on-write.sh
 set -u
@@ -433,6 +433,33 @@ hand verify-teeth --card "$C/06-all.md"; vt_line=$hand_out
 out=$(payload Write "$C/06-all.md" | CLAUDE_PLUGIN_ROOT="$FP" bash "$FP/hooks/lint-on-write.sh")
 if printf '%s' "$out" | jq -r '.reason' | grep -qxF -- "$vt_line" && ! printf '%s' "$out" | jq -r '.reason' | grep -q '^card-shape: '; then
   ok "a missing lint drops only its own lines"; else bad "missing lint, others run (got: $out)"; fi
+
+# A lint that crashes gives no verdict, so it blocks instead of passing the file (taskmaster 0.68.5): under 0.68.4 every exit but 2 read
+# clean, which is how spec-ledger's exit 141 hid an open UNKNOWN. One case per lint the hook runs: a plugin copy whose lint is a stub
+# exiting with a crash's status, the file one its real lints pass, so the crash line is the whole feedback.
+crash_case() { # crash_case <lint> <exit status> <stub stderr line, or ''> <tool> <path>
+  local l=$1 code=$2 msg=$3 CP="$T/crash-$1" r; shift 3
+  mkdir -p "$CP/hooks" "$CP/scripts"; cp "$H" "$CP/hooks/"; cp "$PLUG"/scripts/*.sh "$CP/scripts/"; ln -sfn "$PLUG/skills" "$CP/skills"
+  { printf '#!/bin/bash\n'; [ -z "$msg" ] || printf 'echo %q >&2\n' "$msg"; printf 'exit %s\n' "$code"; } > "$CP/scripts/$l-lint.sh"
+  out=$(payload "$@" | CLAUDE_PLUGIN_ROOT="$CP" bash "$CP/hooks/lint-on-write.sh"); r=$(printf '%s' "$out" | jq -r '.reason' 2>/dev/null)
+  if printf '%s' "$out" | jq -e '.decision == "block"' >/dev/null 2>&1 \
+    && printf '%s\n' "$r" | grep -qxF "the $l lint crashed (exit $code)" \
+    && { [ -z "$msg" ] || printf '%s\n' "$r" | grep -qxF -- "$msg"; } \
+    && printf '%s\n' "$r" | head -n 1 | grep -qF " fails $l on write" \
+    && printf '%s' "$r" | grep -qF "A crashed lint ($l) gave no verdict on the file"; then
+    ok "a crashing $l lint (exit $code) blocks"
+  else bad "a crashing $l lint (exit $code) (got: $out)"; fi
+}
+for l in card-shape verify-teeth card-paths skills-stamp; do fixture "crash cases: clean card / $l" "$l" 0 --card "$C/01-clean.md"; done
+fixture "crash cases: clean index / card-set" card-set 0 --dir "$Y"; fixture "crash cases: clean index" index 0 --index "$Y/00-INDEX.md"
+fixture "crash cases: WARN-only spec" spec-ledger 0 --spec "$S/2026-12-07-warn.md"
+crash_case card-shape 1 'card-shape-lint.sh: line 102: unbound variable' Write "$C/01-clean.md"
+crash_case verify-teeth 141 '' Edit "$C/01-clean.md"
+crash_case card-paths 126 'card-paths-lint.sh: line 43: /usr/bin/grep: Permission denied' MultiEdit "$C/01-clean.md"
+crash_case skills-stamp 143 'Terminated' Write "$C/01-clean.md"
+crash_case card-set 1 'card-set-lint.sh: line 60: syntax error near unexpected token' Write "$Y/00-INDEX.md"
+crash_case index 127 'index-lint.sh: line 12: awk: command not found' Edit "$Y/00-INDEX.md"
+crash_case spec-ledger 141 '' Write "$S/2026-12-07-warn.md"
 
 # Bounded feedback
 { printf '<card id="10">\n'; for i in $(seq 1 40); do printf '<interface kind="payload">x%s</interface>\n' "$i"; done; } > "$C/10-many.md"

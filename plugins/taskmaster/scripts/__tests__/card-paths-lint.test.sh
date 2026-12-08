@@ -99,5 +99,14 @@ out=$( (trap '' XFSZ; ulimit -f 0; "$lint" --card "$BG/01.md" --root "$R") 2>&1 
 if [ "$rc" = 0 ]; then pass=$((pass+1)); printf 'PASS: no temp file: a path a sibling creates, first of 180 KiB, is not edit-missing\n'
 else fail=$((fail+1)); printf 'FAIL: no temp file: a path a sibling creates (rc=%s want=0 out=<%.300s>)\n' "$rc" "$out"; fi
 
+# A created path that starts with '-' (taskmaster 0.68.5): with no '--' grep read it as options, so a sibling's -legacy/a.py never
+# counted as created and this card's edit of it read edit-missing.
+DS="$WS/dash-set"; mkdir -p "$DS"
+printf '<card id="01">\n<facts>\n<file path="-legacy/a.py" mode="create"/>\n</facts>\n<proof><verify>vendor/bin/pest tests/Feature/ReportTest.php</verify></proof>\n</card>\n' > "$DS/01.md"
+printf '<card id="02">\n<facts>\n<file path="-legacy/a.py" line="1" mode="edit">x</file>\n</facts>\n<proof><verify>vendor/bin/pest tests/Feature/ReportTest.php</verify></proof>\n</card>\n' > "$DS/02.md"
+case_ "a path starting with - that a sibling creates is not edit-missing" 0 "" "$DS/02.md"
+case_ "twin: a path starting with - that no sibling creates is still edit-missing" 2 "edit-missing: -legacy/b.py" \
+  "$(sed 's|-legacy/a.py|-legacy/b.py|' "$DS/02.md" > "$DS/03.md"; printf '%s' "$DS/03.md")"
+
 echo "card-paths-lint: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

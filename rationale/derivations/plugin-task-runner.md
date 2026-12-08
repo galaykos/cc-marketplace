@@ -1391,6 +1391,16 @@ existing path, or any `@file`, now expands to its lines; a prose `.txt` still cl
 Not done: lerd's vite worker provisioning the gate's throwaway worktree (`public/hot`, `.env`, partial
 `node_modules`, 24d655d6) — the trigger lerd uses was not established, so no fix was attempted.
 
+**2026-12-08, the pipefail race (task-runner 0.68.4).** Standing: `gate` for the 25 reads below, `recorded` for the rule.
+
+- **What shipped.** Under `set -euo pipefail`, 25 reads tested captured runner output as `printf '%s\n' "$CAP" | grep -q…`: the node `--test` fallback (2), `parse_js` (2), `parse_go` (3), `parse_php` (3), `parse_rs` (3), `parse_rb` (2), `parse_java` (4), `verdict_custom`'s empty regex, the `--help` probe's usage test, and the four `--differential` reads of `$out_with` and `$out_without`. The comment above `py_stats` already forbade the form; `py_stats`, `py_red_stats` and `py_ran` read here-strings.
+- **What it did.** `grep -q` stops at its first match. Once more than a pipe buffer follows the match, `printf` dies of SIGPIPE and pipefail makes 141 the test's status, read as no match. A PHPUnit `FAILURES!` followed by a long failure listing read `covered` when a wrapper exited 0 and the `Tests:` line came last; usage text followed by a long `--help` printout and a non-zero exit read as a crash (`entrypoint-error`); an early empty or covered signal fell to `unverifiable-suite`; a differential marker early in long output read as missing (a wired flag drew `dead-affordance`) or a marker that must be absent read as absent (an unwired flag passed).
+- **Found.** PR #347's cross-plugin scan (its report, 2026-12-08, "Findings").
+- **The fix.** `text_grep <text> <grep args…>` runs grep on a process substitution of the text: no pipe status is read and no temp file is made, and `printf`'s stderr goes to /dev/null, so a parent that ignores SIGPIPE leaves no "write error" line in the gate's log. The pytest readers' four here-strings read through it too, so the file follows one rule, stated in one comment under `set`. No case tells those four apart: the gate's own capture (`$WORKTMP/cap`) needs a writable temp dir, so where a here-string cannot write a file, `run_capture` cannot either.
+- **Left alone.** The seven `find … -print -quit | grep -q .` tests (`*_has_tests`): find writes one line at most, so grep has read it whole before it can stop. The three `grep -oE … | grep -oE … | tail -1` count reads in `verdict_js`: every reader there reads to the end.
+- **Proof.** 25 `race:` cases in `behavioral-gate.test.sh`, each runner printing its signal line and then 280 KiB (past twice the 64 KiB pipe buffer of Linux and macOS), with a closing line where the old form would read that instead. All 25 red against 0.68.2's script, green on the fix; each site reverted on its own turns exactly its own case red (25 mutants, 2026-12-08). Every `--runner-for` case goes through `parse_<lang> wrapped`; the built-in gradle path, the node fallback (a stub `node` first on PATH), `--runner`, `--help` and `--differential` have their own.
+- **Residual.** Nothing gates the rule: a new `| grep -q` after a pipe of runner output passes every check until a case covers it. `negative-control.sh` still reads here-strings (0.65.x), outside this change.
+
 ## plugins/task-runner/scripts/check-receipt.sh
 
 ### Header

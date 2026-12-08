@@ -275,6 +275,10 @@ locale absent (simulated by a locale name that does not exist) and the hook's `L
 still PASSed its Latin-1 case and this one SKIPs it. Harness: 72 cases. Residual: a run registered by another session in the
 same checkout cannot be told from a stale one beyond the `session_id` it carries.
 
+### 2026-12-08 — a crashed lint blocks (0.68.5)
+
+Review A3 on PR #347 (the user's pick (a), 2026-12-08). The hook read every lint exit but 2 as clean (`[ $? -eq 2 ] || continue`), which is how spec-ledger's exit 141 under the pipefail race hid an open UNKNOWN (§ taskmaster 0.68.4); a lint that crashed for any reason passed its file. Exit 0 and exit 3 (usage: a half-written card with no `<verify>` yet, a set with no cards) stay silent. Any other exit (1 from `set -e`, 126 or 127 from a tool that will not run, 141 from SIGPIPE, 143 from TERM) blocks with the line `the <lint> lint crashed (exit N)` followed by the lint's own output, WARN and NOTE dropped as for a FAIL, and a hint that a crash is no verdict on the file, so the model names it to the user rather than edits the file to quiet it. The reason's head names failing lints, then crashed ones; the verify-teeth, index and card-set hints ride only on a real FAIL. The write still stands and the hook still exits 0: a crash is feedback, not a refusal. Harness: seven cases, one per lint the hook runs, each a plugin copy whose lint is a stub exiting 1, 141, 126, 143, 1, 127 or 141 on a file its real lints pass; all seven red on 0.68.4's hook, green on 0.68.5's. Residual: a lint that is killed with the hook (its 10 s timeout) sends nothing; a lint that wrongly exits 0 or 3 still reads as clean or usage.
+
 ### 2026-12-07 — `index-lint.sh` beside card-set (0.68.0)
 
 An index write runs `card-set-lint.sh --dir` and then `index-lint.sh --index` (WP8); both FAILs go back in one block,
@@ -507,6 +511,10 @@ and IS hashed; see the header.)
 
 - 2026-12-08 (taskmaster 0.68.4): `is_created` piped the sibling cards' create list into `grep -qxF`, so a path early in a long list read as missing under pipefail; it reads a process substitution. Story: § taskmaster 0.68.4: the pipefail race in the lints.
 
+- 2026-12-08 (taskmaster 0.68.5; review A5 on PR #347): `is_created` passed the path to grep with no `--`, so a created path starting with `-` was read as options (`-legacy/a.py` as `-l -e gacy/a.py`) and a sibling's create never counted: the card drew `edit-missing`. It passes `--`. A `card-paths-lint.test.sh` case and its twin; the case is red on 0.68.4's lint.
+
+- Origin, moved from the script's header on 2026-12-08 (review A9 on PR #347), verbatim: "Why, limits, history: rationale/session-retro-2026-11-05.md § 2 issue 9 (cards 08/10/11 halted on missing files, a verify target that did not exist, `__B__` left in verify lines)."
+
 ## plugins/taskmaster/scripts/card-set-lint.sh
 
 Added 2026-11-07 (Track 1 item PL7 of the gitignored `taskmaster-docs/integration-roadmap-2026-11-07.md`,
@@ -659,6 +667,8 @@ milestone's diff touches UI (task-runner references/ui-walk.md).
 - 2026-12-06 review (TM N12; taskmaster 0.66.1). Every tag check anchored at column 0, so an indented `<file>`, `<interface>`, `<reuse>`, `<invariant>`, `<skill>`, `<walk>` or must-not child skipped its check; and a one-line `<proof><criterion>…</criterion>…</proof>` read as no criterion because the range reader never saw the close on the opening line. Tags may now be indented and `block` reads a one-line element. Residual: `<verify>` must still open and close on one line (verify-multiline), and the card-set and paths lints still anchor at column 0.
 
 - 2026-12-08 (taskmaster 0.68.4): `block proof | grep -q '<criterion>'` under pipefail blocked a clean card at random; the proof is captured and tested with `case`. The vocabulary test reads a process substitution and the `<agent>` line is a first-line expansion. Story: § taskmaster 0.68.4: the pipefail race in the lints.
+
+- 2026-12-08 (taskmaster 0.68.5; review A2 on PR #347): the vocabulary test was `grep -qx`, a regex, so `<agent>b.ck.nd</agent>` matched `backend` and `<agent>.*</agent>` matched every entry; both passed. It is `grep -qxF`. Two `card-shape-lint.test.sh` cases, red on 0.68.4's lint.
 
 ## plugins/taskmaster/scripts/goal-ledger-check.sh
 

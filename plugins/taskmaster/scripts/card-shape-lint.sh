@@ -153,7 +153,7 @@ agent=${agent%%$'\n'*}
 if [ -n "$agent" ]; then
   if [ -r "$vocab_file" ]; then
     vocab=$(sed -n '/^## Closed vocabulary/,/^## /p' "$vocab_file" | sed -n '/^```$/,/^```$/p' | grep -v '^```' | tr -s ' \n' '\n' | sed '/^$/d')
-    grep -qx -- "$agent" < <(printf '%s\n' "$vocab") \
+    grep -qxF -- "$agent" < <(printf '%s\n' "$vocab") \
       || finding "agent-vocabulary: <agent>$agent</agent> is not in the closed list ($(printf '%s' "$vocab" | tr '\n' ' ' | sed 's/ $//'))"
   else
     printf '%s: NOTE agent vocabulary list unreadable at %s — <agent> value not checked\n' "$PROG" "$vocab_file" >&2
