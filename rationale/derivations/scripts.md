@@ -77,6 +77,8 @@ Added 2026-12-08 (branch `ci/bash32-harnesses`) with the CI job `plugin-tests-ba
 
 **Fixes the first run needed.** Every harness that failed in the container, and why, is in PR #348's report. Three needed a fix here: `register-run.test.sh` (its no-CLI `PATH` loop dropped the last entry, Alpine's `/bin`), design-kit `preview.sh` (a `Terminated` line under 3.2) and its harness's stand-in `sleep` (a hang where `/bin/sh` answers `kill -0 ""` with 0). The last two are in `plugin-design-kit.md` under those files.
 
+**Red proof.** On a scratch copy with PR #348's `mapfile` fix in secret-scanning's `pattern-parity.test.sh` reverted, shard 0/2 exited 1, its one red harness printing "mapfile: command not found" (2026-12-08). Before the three fixes above, the whole set exited 1 with `register-run.test.sh` and design-kit's `preview.test.sh` red.
+
 **Not checked.**
 - macOS itself: BSD userland, APFS timestamps, and macOS's `/bin/sh`, which runs bash 3.2. The image's `/bin/sh` is busybox, so a harness's `#!/bin/sh` stub runs under busybox here and under dash in `plugin-tests`.
 - Node 24: the image has Alpine 3.22's nodejs-current, 23.11.
