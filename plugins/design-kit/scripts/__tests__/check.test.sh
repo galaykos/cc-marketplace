@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Drives `dk check` (render-check.py, check.js in an isolated world, serve.py's /_checks) on fixture pages in a temp docroot: a clean page with no finding, widths x themes (the default five inside 60 s, a dark-only finding under dark labels, the 6-render refusal, a board light unless --themes asks), the raw page under its own policy (an opaque origin, its storage, an own folder's font and module, what the policy refuses, no content URL printed), a .tsx page compiled by a real esbuild when one is found (DESIGN_KIT_REQUIRE_TOOLS=1 fails without one), the stored result in the viewer's bar, one page per check tripping that check alone, a deck and a board whose stage is not overflow, E6 in both diff branches, an artifact's previous version that runs under the page's policy and reaches no listener of this machine, a live rebuild's vM+ stamp compared with vM, escaped JSON-only output, a page's replaced built-in, hostile metas, dialogs, downloads, WebRTC, a flood, caps, pruning, a server recorded as newer that has no check route, no browser left running.
+# Drives `dk check` (render-check.py, check.js in an isolated world, serve.py's /_checks) on fixture pages in a temp docroot: a clean page with no finding, widths x themes (the default five inside 60 s, a dark-only finding under dark labels, the 6-render refusal, a board light unless --themes asks), the raw page under its own policy (an opaque origin, its storage, an own folder's font and module, what the policy refuses, no content URL printed), a .tsx page compiled by a real esbuild when one is found (DESIGN_KIT_REQUIRE_TOOLS=1 fails without one), the stored result in the viewer's bar, one page per check tripping that check alone, a deck and a board whose stage is not overflow, E6 in both diff branches, an artifact's previous version that runs under the page's policy and reaches no listener of this machine, a live rebuild's vM+ stamp compared with vM, escaped JSON-only output, a page's replaced built-in, hostile metas, dialogs, downloads, WebRTC, a flood, caps, pruning, a server recorded as newer that has no check route, a browser killed for not closing (its singleton folder in TMPDIR removed), no browser of its own left running.
 # Without a browser: the removed routes, /_checks, never-served findings and the vendored axe-core and mermaid hashes still run; the rest prints SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1. Misses: the LAN 404s without a network address; browsers other than Chromium; the page as its frame shows it (viewer.test.sh); an approved host's files; the 60 s bound itself (timed by hand); a real esbuild where none is installed (SKIP).
+# Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/check.test.sh
 set -euo pipefail
 unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR DESIGN_KIT_OPEN DESIGN_KIT_OPENER
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; port=$(( 20000 + RANDOM % 10000 ))
 export XDG_CACHE_HOME="$tmp/.cache"
 bgpids=""
-trap 'cd /; for p in $bgpids; do kill "$p" 2>/dev/null || true; done; bash "$here/preview.sh" --docroot "$tmp/dk" --stop >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
+trap 'cd /; for p in $bgpids; do kill "$p" 2>/dev/null || true; done; pkill -KILL -f -- "--user-data-dir=$tmp/tmpd/dk-check-" 2>/dev/null || true; bash "$here/preview.sh" --docroot "$tmp/dk" --stop >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 DK="$tmp/dk"; mkdir -p "$DK/fx" "$tmp/tmpd"; cd "$tmp"
 export DESIGN_KIT_PORT="$port" DESIGN_KIT_DIR="$DK" DESIGN_KIT_IGNORE=off TMPDIR="$tmp/tmpd"
 dk() { bash "$here/dk.sh" "$@"; }
@@ -554,6 +555,31 @@ s="$(date +%s)"; expect hang 1 "E1.no-report 390"
 case "$(notes "$last" "not checked")" in *"768 px|skipped: at 390 px the page did not finish loading"*) ;; *) fail "the widths after a hung one should be skipped, saying why: $last" ;; esac
 [ $(( $(date +%s) - s )) -le 20 ] || fail "a hung page took $(( $(date +%s) - s )) s; the other widths should not each wait it out"
 
+# a browser that does not close in time is killed by group, and the folder of its singleton socket, which it keeps in TMPDIR outside its profile, goes too.
+# The wrapper adds --enable-logging=stderr: the page's console line in the profile's browser-stderr says the job's tab is open, so the kill path holds its Target.closeTarget (5 s); a cold browser may take START_S (30 s) to get there.
+real="$(bash "$here/board-export.sh" --which)"
+printf '#!/bin/sh\nexec "%s" --enable-logging=stderr "$@"\n' "$real" > "$tmp/logging-browser"; chmod +x "$tmp/logging-browser"
+page killed '<script>console.log("dk-killed-page"); for (;;) {}</script>'
+DESIGN_KIT_BROWSER="$tmp/logging-browser" python3 "$here/render-check.py" --docroot "$DK" fx/killed.html --widths 390 >/dev/null 2>&1 & drv=$!
+seen=0; for _ in $(seq 600); do grep -q dk-killed-page "$tmp"/tmpd/dk-check-*/browser-stderr 2>/dev/null && { seen=1; break; }; sleep 0.1; done
+if [ "$seen" = 0 ]; then
+  kill -TERM "$drv" 2>/dev/null || true; wait "$drv" || true; pkill -KILL -f -- "--user-data-dir=$tmp/tmpd/dk-check-" 2>/dev/null || true
+  fail "killed: the page's console line never reached the profile's browser-stderr in 60 s"
+fi
+link="$(readlink "$tmp"/tmpd/dk-check-*/SingletonSocket 2>/dev/null || true)"; lock="$(readlink "$tmp"/tmpd/dk-check-*/SingletonLock 2>/dev/null || true)"; main="${lock##*-}"
+# the browser writes its own pid into SingletonLock; it is stopped only when that process holds this run's profile
+case "$(ps -ww -o args= -p "${main:-0}" 2>/dev/null)" in *"--user-data-dir=$tmp/tmpd/dk-check-"*) kill -STOP "$main" ;; *) main="" ;; esac
+t0="$(python3 -c 'import time; print(time.monotonic())')"; kill -TERM "$drv"; wait "$drv" || true
+took="$(python3 -c 'import sys, time; print(int((time.monotonic() - float(sys.argv[1])) * 1000))' "$t0")"
+for _ in $(seq 20); do pgrep -f -- "--user-data-dir=$tmp/tmpd/dk-check-" >/dev/null || break; sleep 0.1; done
+running="$(pgrep -f -- "--user-data-dir=$tmp/tmpd/dk-check-" || true)"; left="$(ls -A "$tmp/tmpd")"; gone=0; [ -n "$link" ] && [ ! -e "${link%/*}" ] && gone=1
+# cleaned before any fail, which exits: a stopped browser would outlive the harness
+pkill -KILL -f -- "--user-data-dir=$tmp/tmpd/dk-check-" 2>/dev/null || true; case "$link" in "$tmp"/tmpd/*/SingletonSocket) rm -rf "${link%/*}" ;; esac
+[ -n "$main" ] && [ "$took" -ge 19500 ] && [ "$took" -lt 30000 ] \
+  || fail "killed: the kill path: the driver ended $took ms after the TERM (want 19500 to 29999: the tab's closeTarget 5 s, Browser.close 5 s, then the 10 s wait); browser pid '$main'"
+[ -z "$running" ] || fail "killed: a browser is still running: $running"
+[ "$gone" = 1 ] && [ -z "$left" ] || fail "killed: its singleton folder: link '$link', left behind in TMPDIR: $left"
+
 # a server recorded as newer is kept, and this one answers no check route: the check needs none
 bash "$here/preview.sh" --docroot "$DK" --stop >/dev/null
 mkdir -p "$tmp/old"
@@ -571,6 +597,6 @@ kill -0 "$!" 2>/dev/null || fail "the launcher replaced a server recorded as new
 kill $bgpids 2>/dev/null || true; rm -f "$DK/.preview.pid" "$DK/.preview.url" "$DK/.preview.ver"
 
 sleep 0.5
-pgrep -f -- '--user-data-dir=[^ ]*/dk-check-' >/dev/null 2>&1 && fail "a browser from dk check is still running: $(pgrep -af -- '--user-data-dir=[^ ]*/dk-check-' | head -3)"
+pgrep -f -- "--user-data-dir=$tmp/tmpd/dk-check-" >/dev/null 2>&1 && fail "a browser from dk check is still running: $(pgrep -af -- "--user-data-dir=$tmp/tmpd/dk-check-" | head -3)"
 [ -z "$(ls -A "$tmp/tmpd")" ] || fail "a profile was left in TMPDIR: $(ls -A "$tmp/tmpd")"
 echo "PASS check.test.sh"

@@ -364,7 +364,28 @@ class Chrome:
                 os.close(fd)
             except OSError:
                 pass
+        if self.proc.returncode is not None:
+            self.leftover()
         shutil.rmtree(self.profile, ignore_errors=True)
+
+    def leftover(self):
+        """Removes the folder of the browser's singleton socket, which it keeps outside its profile (in its TMPDIR) and removes on a clean exit only, so a browser killed above leaves it; the profile's own SingletonSocket link names it. Called once the browser has ended."""
+        try:
+            target = os.readlink(os.path.join(self.profile, "SingletonSocket"))
+        except OSError:
+            return
+        if not os.path.isabs(target) or os.path.basename(target) != "SingletonSocket":
+            return
+        held = os.path.dirname(target)
+        for name in ("SingletonSocket", "SingletonCookie"):
+            try:
+                os.unlink(os.path.join(held, name))
+            except OSError:
+                pass
+        try:
+            os.rmdir(held)  # not rmtree: a folder holding anything else is not the browser's alone
+        except OSError:
+            pass
 
 
 def short(u, origin):

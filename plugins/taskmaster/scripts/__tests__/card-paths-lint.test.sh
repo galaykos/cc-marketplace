@@ -17,7 +17,7 @@ card() { # name verify-line [extra lines] -> path
 }
 case_() { # desc want-rc want-substr card
   local out rc; out=$("$lint" --card "$4" --root "$R" 2>&1); rc=$?
-  if [ "$rc" = "$2" ] && { [ -z "$3" ] || printf '%s' "$out" | grep -qF -- "$3"; }; then pass=$((pass+1)); printf 'PASS: %s\n' "$1"
+  if [ "$rc" = "$2" ] && { [ -z "$3" ] || grep -qF -- "$3" <<< "$out"; }; then pass=$((pass+1)); printf 'PASS: %s\n' "$1"
   else fail=$((fail+1)); printf 'FAIL: %s (rc=%s want=%s out=<%s>)\n' "$1" "$rc" "$2" "$out"; fi
 }
 
@@ -47,7 +47,7 @@ printf 'export class Money { sum(a) {} }\n' > "$R/app/Models/money.ts"
 case_ "a dotted symbol is looked up by its last segment" 0 "" \
   "$(card 17 'vendor/bin/pest tests/Feature/ReportTest.php' '<reuse path="app/Models/money.ts" symbol="Money.sum">x</reuse>')"
 out=$("$lint" --card "$R/cards/17.md" --root "$R" 2>&1)
-if printf '%s' "$out" | grep -q 'WARN reuse-symbol'; then fail=$((fail+1)); printf 'FAIL: dotted symbol warned (%s)\n' "$out"; else pass=$((pass+1)); printf 'PASS: a dotted symbol present in the file does not warn\n'; fi
+if grep -q 'WARN reuse-symbol' <<< "$out"; then fail=$((fail+1)); printf 'FAIL: dotted symbol warned (%s)\n' "$out"; else pass=$((pass+1)); printf 'PASS: a dotted symbol present in the file does not warn\n'; fi
 case_ "retro: an edited file that does not exist (StarDef.cs)" 2 "edit-missing: Assets/Scripts/StarDef.cs" \
   "$(card 13 'dotnet test core/Tests' '<file path="Assets/Scripts/StarDef.cs" line="40" mode="edit">dead reference</file>')"
 case_ "neighbour: URLs, flags, globs and absolute paths in verify are not targets" 0 "" \
@@ -80,6 +80,24 @@ else fail=$((fail+1)); echo "FAIL: N17: linting setA/01.md marked setB/01.md as 
   [ "$(cardlint_file "$WS/setA/01.md")" = "$WS/setA/.lint-records/01.md.log" ] && [ -s "$WS/setA/.lint-records/01.md.log" ] ) \
   && { pass=$((pass+1)); echo "PASS: N17 twin: with no override the record stays beside the card, named by its basename"; } \
   || { fail=$((fail+1)); echo "FAIL: N17 twin: default record path changed"; }
+
+# pipefail race (taskmaster 0.68.4): is_created piped the sibling cards' create list into grep -qxF, which stopped at its match; printf
+# died of SIGPIPE and pipefail read the path as missing. A 180 KiB list (past twice any 64 KiB pipe buffer) whose first path is the one
+# edited fails every old run.
+BG="$WS/race-set"; mkdir -p "$BG"
+printf '<card id="01">\n<facts>\n<file path="aaa/first.py" line="3" mode="edit">x</file>\n</facts>\n<proof><verify>vendor/bin/pest tests/Feature/ReportTest.php</verify></proof>\n</card>\n' > "$BG/01.md"
+{ printf '<card id="02">\n<facts>\n<file path="aaa/first.py" mode="create"/>\n'
+  awk 'BEGIN { for (i = 1; i <= 3000; i++) printf "<file path=\"src/generated/module_%05d_named_long_enough_to_fill_a_pipe.py\" mode=\"create\"/>\n", i }'
+  printf '</facts>\n<proof><verify>vendor/bin/pest tests/Feature/ReportTest.php</verify></proof>\n</card>\n'; } > "$BG/02.md"
+case_ "race: a path a sibling creates, first of 180 KiB of created paths, is not edit-missing" 0 "" "$BG/01.md"
+case_ "race twin: a path no sibling creates is still edit-missing" 2 "edit-missing: aaa/second.py" \
+  "$(sed 's|aaa/first.py|aaa/second.py|' "$BG/01.md" > "$BG/03.md"; printf '%s' "$BG/03.md")"
+
+# No temp file can be written (ulimit -f 0, SIGXFSZ ignored): a here-string fails there before its grep runs, so a test built on one reads
+# false. Review A1 on PR #347 (taskmaster 0.68.4): the first fix used here-strings; a process substitution needs no file.
+out=$( (trap '' XFSZ; ulimit -f 0; "$lint" --card "$BG/01.md" --root "$R") 2>&1 ); rc=$?
+if [ "$rc" = 0 ]; then pass=$((pass+1)); printf 'PASS: no temp file: a path a sibling creates, first of 180 KiB, is not edit-missing\n'
+else fail=$((fail+1)); printf 'FAIL: no temp file: a path a sibling creates (rc=%s want=0 out=<%.300s>)\n' "$rc" "$out"; fi
 
 echo "card-paths-lint: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
