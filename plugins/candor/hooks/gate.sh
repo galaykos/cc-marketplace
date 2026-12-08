@@ -964,8 +964,10 @@ EOF_QUOTES
         else empty end
       | split("\n")[] | select(test("quotes text that is not in that file: `") | not) | sub("^ *[0-9]+(\t|→)"; "")' "$qtmp.in" > "$qtmp.raw" 2>/dev/null & jp=$!
     ( sleep "$QUOTE_EXTRACT_SECONDS"; kill "$jp" 2>/dev/null ) </dev/null >/dev/null 2>&1 & kp=$!
+    # bash 3.2 prints "Terminated" on stderr for a killed job: the watchdog is disowned, and wait's stderr takes jq's.
+    disown "$kp" 2>/dev/null
     # Killed at its budget, the extraction leaves every quote not judged.
-    if wait "$jp"; then
+    if wait "$jp" 2>/dev/null; then
       kill "$kp" 2>/dev/null
       LC_ALL=C tr -d '\000' < "$qtmp.raw" > "$qtmp"
       while IFS=$'\037' read -r label q; do
