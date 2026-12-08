@@ -47,15 +47,15 @@ in_container() {
   run_list "$@"
 }
 
-# try3 <what> <command>...: 3 tries, 5 s then 15 s apart. A missing image or package, or a refused login, is not retried.
+# try3 <what> <command>...: 3 tries, 5 s then 15 s apart, each failure's last 20 lines printed; an answer no retry changes (not found, manifest unknown, unauthorized) ends it at once.
 try3() {
   local what=$1 try=1 err
   shift
   while :; do
     err=$("$@" 2>&1) && return 0
-    printf 'bash32-harnesses: %s failed (try %s of 3): %s\n' "$what" "$try" "$(printf '%s\n' "$err" | tail -n 5)"
+    printf 'bash32-harnesses: %s failed (try %s of 3):\n%s\n' "$what" "$try" "$(printf '%s\n' "$err" | tail -n 20)"
     case $err in
-      (*'not found'* | *'manifest unknown'* | *unauthorized* | *'no such package'*) echo "bash32-harnesses: $what: not retried, a retry cannot fix that"; exit 2 ;;
+      (*'not found'* | *'manifest unknown'* | *unauthorized*) echo "bash32-harnesses: $what: not retried, a retry cannot fix that"; exit 2 ;;
     esac
     [ "$try" -lt 3 ] || { echo "bash32-harnesses: $what did not succeed in 3 tries"; exit 2; }
     sleep $((try * 10 - 5)); try=$((try + 1))
@@ -90,7 +90,8 @@ image() {
   docker image inspect "$base" > /dev/null 2>&1 || try3 "docker pull $base" docker pull -q "$base"
   try3 "docker build" build
 }
-build() { docker build -q -t "$tag" - < "$DOCKERFILE"; }
+# Plain progress: quiet mode (-q) leaves a failed RUN step's log out, so apk's reason would never reach the job log.
+build() { docker build --progress=plain -t "$tag" - < "$DOCKERFILE"; }
 # The working tree's files, tracked and untracked but not ignored, less those deleted on disk.
 tree() {
   local f
@@ -132,6 +133,13 @@ rc=2" "$got"
   : > "$t/calls"; out=$(PATH="$t/pull:$PATH"; MSG='manifest unknown' try3 'docker pull x' docker pull x 2>&1); rc=$?
   got="$rc: $(grep -c '^docker pull ' "$t/calls") pulls, $(grep -c '^sleep ' "$t/calls") sleeps"
   check 'try3: a missing image is not retried' '2: 1 pulls, 0 sleeps' "$got"
+  # apk says "(no such package)" for a package Alpine lacks and for a mirror it cannot reach, so a failed build is retried.
+  mkdir "$t/bld" && printf '#!/bin/sh\necho "docker $*" >> "%s/bcalls"\nprintf "#5 1.3 ERROR: unable to select packages:\\n#5 1.3   cc-x (no such package):\\n" >&2\nfor i in 1 2 3 4 5 6 7 8 9 10 11 12; do echo "#5 log line $i" >&2; done\necho "ERROR: failed to build: did not complete successfully: exit code: 1" >&2\nexit 1\n' "$t" > "$t/bld/docker" \
+    && chmod +x "$t/bld/docker" || exit 2
+  : > "$t/calls"; out=$(PATH="$t/bld:$t/pull:$PATH"; tag=x DOCKERFILE=/dev/null try3 'docker build' build 2>&1); rc=$?
+  got="$rc: $(grep -c '^docker build --progress=plain ' "$t/bcalls") plain builds, $(grep -c '^sleep ' "$t/calls") sleeps"
+  case "$out" in (*'try 3 of 3'*'(no such package)'*) ;; (*) got="$got, apk's reason not in the last try's lines" ;; esac
+  check 'try3: a build failing on a package is retried, with apk'"'"'s reason in the log' '2: 3 plain builds, 2 sleeps' "$got"
 
   # The host path on a two-harness repo, docker a stub that prints the banner each case asks for.
   mkdir -p "$t/repo/plugins/p/scripts/__tests__" "$t/repo/scripts" "$t/run" \
