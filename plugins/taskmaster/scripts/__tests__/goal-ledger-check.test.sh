@@ -15,7 +15,7 @@ run_case() {
   set +e; out=$("$check" "$@" 2>&1); rc=$?; set -e
   ok=1
   [ "$rc" = "$exp_rc" ] || ok=0
-  [ -n "$exp_sub" ] && { printf '%s' "$out" | grep -q -- "$exp_sub" || ok=0; }
+  [ -n "$exp_sub" ] && { grep -q -- "$exp_sub" <<< "$out" || ok=0; }
   if [ "$ok" = 1 ]; then printf 'PASS: %s (rc=%s)\n' "$desc" "$rc"; pass=$((pass+1))
   else printf 'FAIL: %s (rc=%s want=%s; out=<%s>)\n' "$desc" "$rc" "$exp_rc" "$out"; fail=$((fail+1)); fi
 }
@@ -86,7 +86,7 @@ cd "$here"
 # 8c) #330 review: a project that is a subdirectory of the repo. --init prints the path to append to; an entry appended at the cwd-relative path is still found.
 mkdir -p "$proj/packages/app"; cd "$proj/packages/app"
 set +e; out=$("$check" --init --slug mono 2>&1); rc=$?; set -e
-if [ "$rc" = 0 ] && printf '%s' "$out" | grep -qF "ledger: $proj/.cc-artifacts/taskmaster/goal-ledger-mono.md"; then printf 'PASS: R6: --init prints the resolved ledger path\n'; pass=$((pass+1))
+if [ "$rc" = 0 ] && grep -qF "ledger: $proj/.cc-artifacts/taskmaster/goal-ledger-mono.md" <<< "$out"; then printf 'PASS: R6: --init prints the resolved ledger path\n'; pass=$((pass+1))
 else printf 'FAIL: R6: --init prints the resolved ledger path (rc=%s out=<%s>)\n' "$rc" "$out"; fail=$((fail+1)); fi
 touch -t 202001010000 "$proj/.cc-artifacts/taskmaster/goal-ledger-mono.md"
 mkdir -p .cc-artifacts/taskmaster; printf -- '- decision: x\n' >> .cc-artifacts/taskmaster/goal-ledger-mono.md

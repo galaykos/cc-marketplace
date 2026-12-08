@@ -315,6 +315,21 @@ printf '# Spec: refunds\n\n## Success criteria\n\n- refund(1.005) returns 1.01\n
 fixture "spec without its ledger" spec-ledger 2 --spec "$S/2026-12-07-noledger.md" \
   && blocks "a spec that lost its ledger heading is still linted (no-ledger)" "$hand_out" -- Write "$S/2026-12-07-noledger.md"
 
+# The pipefail race (taskmaster 0.68.4), end to end: a lint's reader that stopped at its match left the writer to SIGPIPE. A clean card
+# with a long <proof> drew a false no-criterion; a spec whose ledger outran the pipe made spec-ledger exit 141, which this hook reads as
+# clean, so its open UNKNOWN went unreported. 140 lines of 2 KiB (280 KiB) are past twice any pipe buffer: both fail every old run.
+x2k=$(awk 'BEGIN { x = sprintf("%2000s", ""); gsub(/ /, "x", x); print x }')
+LP="$TM/tasks/long"; mkdir -p "$LP"
+card "$LP/01-long-proof.md" "$GOAL" "$VERIFY" "" "$SKILL"
+awk -v x="$x2k" '{ print } /^<criterion>/ { for (i = 1; i <= 140; i++) printf "filler %03d %s\n", i, x }' "$LP/01-long-proof.md" > "$T/long-proof" \
+  && mv "$T/long-proof" "$LP/01-long-proof.md"
+long_ok=1; for l in card-shape verify-teeth card-paths skills-stamp; do fixture "long-proof card / $l" "$l" 0 --card "$LP/01-long-proof.md" || long_ok=0; done
+[ "$long_ok" = 1 ] && silent "race: a clean card with 280 KiB of <proof> after its <criterion> is silent" Write "$LP/01-long-proof.md"
+{ printf '# Spec: refunds\n\nDetail: exact\n\n## Success criteria\n\n- refund(1.005) returns 1.01\n\n## Ambiguity ledger (final)\n\n| # | Item | Status | Source |\n|---|---|---|---|\n| 1 | Rounding mode | UNKNOWN | user, round 1 |\n'
+  awk -v x="$x2k" 'BEGIN { for (i = 2; i <= 140; i++) printf "| %d | Rounding %s | UNKNOWN | user, round 1 |\n", i, x }'; } > "$S/2026-12-07-long-ledger.md"
+fixture "long open ledger" spec-ledger 2 --spec "$S/2026-12-07-long-ledger.md" \
+  && blocks "race: a spec whose 280 KiB ledger holds open UNKNOWN rows blocks" "$hand_out" -- Write "$S/2026-12-07-long-ledger.md"
+
 # Other paths and tools stay silent
 printf '# Design: refunds\n\n## Problem\n\nRefunds round down.\n\n## Success criteria\n\n- refund(1.005) returns 1.01\n' > "$S/2026-12-07-x-design.md"
 silent "a brainstorm design doc (no ledger heading) is not a spec" Write "$S/2026-12-07-x-design.md"

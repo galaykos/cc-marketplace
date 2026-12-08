@@ -12,7 +12,7 @@ run_case() {
   set +e; out=$("$lint" "$@" 2>&1); rc=$?; set -e
   ok=1
   [ "$rc" = "$exp_rc" ] || ok=0
-  [ -n "$exp_sub" ] && { printf '%s' "$out" | grep -q -- "$exp_sub" || ok=0; }
+  [ -n "$exp_sub" ] && { grep -q -- "$exp_sub" <<< "$out" || ok=0; }
   if [ "$ok" = 1 ]; then printf 'PASS: %s (rc=%s)\n' "$desc" "$rc"; pass=$((pass+1))
   else printf 'FAIL: %s (rc=%s want=%s; out=<%s>)\n' "$desc" "$rc" "$exp_rc" "$out"; fail=$((fail+1)); fi
 }
@@ -87,7 +87,7 @@ printf -- '---\nname: laravel-best-practices\n---\n' > "$cache/laravel/skills/la
 set +e
 out=$(CLAUDE_PLUGIN_ROOT="$cache/taskmaster" "$lint" --line 'laravel-best-practices' --files 'app/Models/User.php' 2>&1); rc=$?
 set -e
-if [ "$rc" = 0 ] && ! printf '%s' "$out" | grep -q unreachable-skill; then
+if [ "$rc" = 0 ] && ! grep -q unreachable-skill <<< "$out"; then
   printf 'PASS: reachable skill emits no warning (rc=%s)\n' "$rc"; pass=$((pass+1))
 else
   printf 'FAIL: reachable skill emits no warning (rc=%s out=<%s>)\n' "$rc" "$out"; fail=$((fail+1))
@@ -97,7 +97,7 @@ fi
 set +e
 out=$(CLAUDE_PLUGIN_ROOT="$cache/taskmaster" "$lint" --line 'vue3-best-practices' --files 'resources/js/App.vue' 2>&1); rc=$?
 set -e
-if [ "$rc" = 0 ] && printf '%s' "$out" | grep -q 'unreachable-skill: "vue3-best-practices"'; then
+if [ "$rc" = 0 ] && grep -q 'unreachable-skill: "vue3-best-practices"' <<< "$out"; then
   printf 'PASS: unreachable skill warns but exits 0 (rc=%s)\n' "$rc"; pass=$((pass+1))
 else
   printf 'FAIL: unreachable skill warns but exits 0 (rc=%s out=<%s>)\n' "$rc" "$out"; fail=$((fail+1))
@@ -117,7 +117,7 @@ EOF2
   set +e
   out=$(env -u CLAUDE_PLUGIN_ROOT "$bypath" --line "$st" --files "$fl" 2>&1); rc=$?
   set -e
-  hit=0; printf '%s' "$out" | grep -q unreachable-skill && hit=1
+  hit=0; grep -q unreachable-skill <<< "$out" && hit=1
   if [ "$rc" = 0 ] && [ "$hit" = "$want" ]; then
     printf 'PASS: no CLAUDE_PLUGIN_ROOT, %s stamp: probe from the script location (warned=%s)\n' "$d" "$hit"; pass=$((pass+1))
   else
@@ -133,7 +133,7 @@ run_case "no-skill message suggests the plugin:skill form" 2 "e.g. laravel:larav
 check_warn() { # desc present|absent substring cmd...
   local desc=$1 want=$2 sub=$3 out rc hit=0; shift 3
   set +e; out=$("$@" 2>&1); rc=$?; set -e
-  printf '%s' "$out" | grep -qF -- "$sub" && hit=1
+  grep -qF -- "$sub" <<< "$out" && hit=1
   if [ "$rc" = 0 ] && { { [ "$want" = present ] && [ "$hit" = 1 ]; } || { [ "$want" = absent ] && [ "$hit" = 0 ]; }; }; then
     printf 'PASS: %s (rc=%s)\n' "$desc" "$rc"; pass=$((pass+1))
   else
@@ -197,6 +197,22 @@ check_warn "qualified, cache layout: an absent plugin warns" present 'unreachabl
   env CLAUDE_PLUGIN_ROOT="$cache/mkt/taskmaster/0.48.1" "$lint" --line 'ghost:ghost-best-practices' --files 'app/Models/User.php'
 check_warn "qualified, no CLAUDE_PLUGIN_ROOT: an absent plugin still warns" present 'unreachable-skill: "ghost:ghost-best-practices"' \
   env -u CLAUDE_PLUGIN_ROOT "$lint" --line 'ghost:ghost-best-practices' --files 'app/Models/User.php'
+
+# --- pipefail race (taskmaster 0.68.4): `printf "$files" | grep -Eiq` stopped at the first framework path, printf died of SIGPIPE, and
+#     pipefail read 141 as "no framework file", so a card stamped none passed. 280 KiB after the path is past twice any pipe buffer
+#     (64 KiB on Linux and macOS), so the old form failed every run. ---
+big_fw="$cache/race-fw.md"
+{ printf '# 04\n<card id="04">\n<facts>\n<file path="app/Policies/PostPolicy.php" line="3" mode="edit">x</file>\n'
+  awk 'BEGIN { x = sprintf("%2000s", ""); gsub(/ /, "x", x); for (i = 1; i <= 140; i++) printf "filler %03d %s\n", i, x }'
+  printf '</facts>\n<must>\n<skill name="none"/>\n</must>\n</card>\n'; } > "$big_fw"
+run_case "race: a framework file, then 280 KiB of card, stamp none -> block" 2 "framework-card-no-skill" --card "$big_fw"
+sed 's|<skill name="none"/>|<skill name="laravel-best-practices"/>|' "$big_fw" > "$cache/race-ok.md"
+run_case "race twin: the same card stamped with a skill -> ok" 0 "" --card "$cache/race-ok.md"
+# No temp file can be written (ulimit -f 0, SIGXFSZ ignored): a here-string fails there before its grep runs, so a test built on one reads
+# false. Review A1 on PR #347 (taskmaster 0.68.4): the first fix used here-strings; a process substitution needs no file.
+set +e; out=$( (trap '' XFSZ; ulimit -f 0; "$lint" --card "$big_fw") 2>&1 ); rc=$?; set -e
+if [ "$rc" = 2 ] && grep -q framework-card-no-skill < <(printf '%s' "$out"); then printf 'PASS: no temp file: a framework file then 280 KiB of card, stamp none -> block (rc=2)\n'; pass=$((pass+1))
+else printf 'FAIL: no temp file: a framework file then 280 KiB of card, stamp none (rc=%s want=2; out=<%.300s>)\n' "$rc" "$out"; fail=$((fail+1)); fi
 
 printf -- '---- %s passed, %s failed ----\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
