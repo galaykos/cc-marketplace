@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# review-skip.test.sh — drives scripts/review-skip.sh: the records it writes and its stderr, and --exempt no-reviewer-installed checked
-#   against a stub `claude plugin list --json` (refused while every reviewer the gate asks for is enabled here; recorded with a note
-#   when no CLI, no JSON list or a CLI without --json can tell). --exempt leaf stays unchecked. The gate's reading is in scripts/smoke/.
+# review-skip.test.sh — drives scripts/review-skip.sh: the records it writes and its stderr, and --exempt no-reviewer-installed against a
+#   stub `claude plugin list --json`: refused where it waives a review an enabled reviewer still owes the card, recorded with a note when the
+#   check cannot run (no CLI or jq, no JSON list, a hung CLI). --exempt leaf stays unchecked. The gate's reading is in scripts/smoke/.
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -16,69 +16,108 @@ WS=$(mktemp -d); trap 'rm -rf "$WS"' EXIT
 REPO="$WS/repo"; mkdir -p "$REPO"; git init -q "$REPO" 2>/dev/null
 REPO_P=$(cd "$REPO" && pwd -P)
 RV="$WS/rv"
-# A PATH with no claude on it: every entry holding one is left out (the last entry read too, though no newline ends it).
-NOCLI=""
-while IFS= read -r d || [ -n "$d" ]; do
-  [ -n "$d" ] && [ ! -x "$d/claude" ] && NOCLI="${NOCLI:+$NOCLI:}$d"
-done <<EOF
-$(printf '%s' "$PATH" | tr ':' '\n')
-EOF
 STUB="$WS/stub"; mkdir -p "$STUB"
 # stub <body>: a claude whose `plugin list --json` runs <body> and exits 0 unless the body exits; any other call exits 1.
 stub() { printf '#!/bin/sh\nif [ "$*" = "plugin list --json" ]; then\n%s\nexit 0\nfi\nexit 1\n' "$1" > "$STUB/claude"; chmod +x "$STUB/claude"; }
 # list <json>: the stub prints <json> as the plugin list.
 list() { printf '%s' "$1" > "$WS/list.json"; stub "cat '$WS/list.json'"; }
-# skip <args>: review-skip.sh from the repo with the stub first on PATH; sets out, err, code.
-skip() { rm -rf "$RV"; out=$(cd "$REPO" && PATH="$STUB:$NOCLI" bash "$RS" --record-dir "$RV" "$@" 2>"$WS/err"); code=$?; err=$(cat "$WS/err"); }
+# skip <args>: review-skip.sh from the repo, the stub first on PATH (or $SKIP_PATH); sets out, err, code. The rv/ dir is kept.
+skip() { out=$(cd "$REPO" && PATH="$STUB:${SKIP_PATH:-$PATH}" bash "$RS" --record-dir "$RV" "$@" 2>"$WS/err"); code=$?; err=$(cat "$WS/err"); }
+fresh_rv() { rm -rf "$RV" "$WS/active-run.json"; mkdir -p "$RV"; }
 row() { jq -cn --arg id "$1" --arg s "$2" --arg p "$3" --argjson e "$4" '{id:$id, scope:$s, projectPath:$p, enabled:$e}'; }
 both="[$(row code-review@m local "$REPO_P" true),$(row ui-ux@m user "" true)]"
+ui_diff() { printf 'diff --git a/src/Button.tsx b/src/Button.tsx\n' > "$RV/diff-$1.patch"; }
 
-# 1) every reviewer the gate asks for is enabled here: the exemption is refused and nothing is recorded.
-list "$both"; skip --card 05 --exempt no-reviewer-installed
-[ "$code" = 4 ] && [ ! -e "$RV/rv-exempt-05.json" ] && printf '%s' "$err" | grep -qF 'refused for card 05' && printf '%s' "$err" | grep -qF -- '--card 05 --reason' \
-  && ok "no-reviewer-installed with code-review and ui-ux enabled here: exit 4, no record, the --reason form named" \
-  || bad "no-reviewer-installed with code-review and ui-ux enabled here is refused" "code=$code err=<$err> $(ls "$RV" 2>/dev/null)"
-list "[$(row code-review@m user "" true)]"; skip --card range-0123456789ab --exempt no-reviewer-installed
-[ "$code" = 4 ] && [ ! -e "$RV/rv-exempt-range-0123456789ab.json" ] \
-  && ok "a range review needs only code-review: enabled at user scope, its exemption is refused" \
-  || bad "a range exemption with code-review enabled is refused" "code=$code err=<$err>"
-skip --card milestone-2 --exempt no-reviewer-installed
-[ "$code" = 4 ] && ok "a milestone review needs only code-review: its exemption is refused too" || bad "a milestone exemption with code-review enabled is refused" "code=$code err=<$err>"
+# 1) code-review is enabled and no review of the card is recorded: refused, nothing written, the reviewer to dispatch named.
+list "$both"; fresh_rv; skip --card 05 --exempt no-reviewer-installed
+[ "$code" = 4 ] && [ ! -e "$RV/rv-exempt-05.json" ] && printf '%s' "$err" | grep -qF 'no review of card 05 is recorded: dispatch code-review:code-reviewer with RV-CARD: 05' \
+  && printf '%s' "$err" | grep -qF -- '--card 05 --reason' \
+  && ok "code-review enabled, card 05 unreviewed: exit 4, no record, code-reviewer and the --reason form named" \
+  || bad "code-review enabled, card 05 unreviewed: refused" "code=$code err=<$err>"
+list "[$(row code-review@m local "$REPO_P" true)]"; fresh_rv; skip --card 05 --exempt no-reviewer-installed
+[ "$code" = 4 ] && ok "code-review enabled and ui-ux missing: an unreviewed card is still refused" || bad "code-review only, unreviewed card refused" "code=$code err=<$err>"
+for c in range-0123456789ab milestone-2; do
+  list "[$(row code-review@m user "" true)]"; fresh_rv; skip --card "$c" --exempt no-reviewer-installed
+  [ "$code" = 4 ] && [ ! -e "$RV/rv-exempt-$c.json" ] && ok "$c is /code-review:review itself: refused while code-review is enabled at user scope" \
+    || bad "$c refused while code-review is enabled" "code=$code err=<$err>"
+done
 
-# 2) a reviewer the card may need is missing here: the exemption is recorded, silently.
+# 2) the card's reviews that can run have run: an exemption for a reviewer that is not installed (architecture, security) is recorded.
+list "$both"; fresh_rv; printf '{}' > "$RV/rv-seen-05.json"; skip --card 05 --exempt no-reviewer-installed
+[ "$code" = 0 ] && [ "$(jq -r .exempt "$RV/rv-exempt-05.json" 2>/dev/null)" = no-reviewer-installed ] && ! printf '%s' "$err" | grep -qE 'refused|could not check' \
+  && ok "a reviewed card with no UI diff: the exemption (a missing architecture or security reviewer) is recorded" \
+  || bad "a reviewed non-UI card's exemption is recorded" "code=$code err=<$err>"
+# 3) a UI card owes ui-ux-reviewer while ui-ux is enabled, whatever else is missing.
+list "$both"; fresh_rv; printf '{}' > "$RV/rv-seen-05.json"; ui_diff 05; skip --card 05 --exempt no-reviewer-installed
+[ "$code" = 4 ] && printf '%s' "$err" | grep -qF 'card 05 changed UI files: dispatch ui-ux:ui-ux-reviewer with RV-CARD: 05' \
+  && ok "a reviewed UI card with ui-ux enabled and no ui-ux-reviewer record: refused" || bad "UI card owes ui-ux-reviewer" "code=$code err=<$err>"
+printf '{}' > "$RV/rv-agent-05@ui-ux.ui-ux-reviewer.json"; skip --card 05 --exempt no-reviewer-installed
+[ "$code" = 0 ] && [ -f "$RV/rv-exempt-05.json" ] && ok "the same UI card with its ui-ux-reviewer record: recorded" || bad "UI card reviewed by ui-ux: recorded" "code=$code err=<$err>"
+list "[$(row ui-ux@m user "" true)]"; fresh_rv; ui_diff 06; skip --card 06 --exempt no-reviewer-installed
+[ "$code" = 4 ] && printf '%s' "$err" | grep -qF 'dispatch ui-ux:ui-ux-reviewer' && ok "code-review missing, ui-ux enabled: a UI card's exemption is refused" \
+  || bad "code-review missing, UI card refused" "code=$code err=<$err>"
+printf 'diff --git a/src/__tests__/Button.test.tsx b/src/__tests__/Button.test.tsx\n' > "$RV/diff-06.patch"; skip --card 06 --exempt no-reviewer-installed
+[ "$code" = 0 ] && ok "a card whose only UI-extension file is a test owes no ui-ux-reviewer: recorded" || bad "test-only UI diff recorded" "code=$code err=<$err>"
+list "[$(row code-review@m local "$REPO_P" true)]"; fresh_rv; printf '{}' > "$RV/rv-seen-07.json"; ui_diff 07; skip --card 07 --exempt no-reviewer-installed
+[ "$code" = 0 ] && [ -f "$RV/rv-exempt-07.json" ] && ok "ui-ux missing: a reviewed UI card's exemption is recorded" || bad "ui-ux missing, UI card recorded" "code=$code err=<$err>"
+# a review recorded before this run's registration is another run's
+list "$both"; fresh_rv; printf '{}' > "$RV/rv-seen-05.json"; touch -t 200001010000 "$RV/rv-seen-05.json"; printf '{}' > "$WS/active-run.json"
 skip --card 05 --exempt no-reviewer-installed
-[ "$code" = 0 ] && [ "$(jq -r .exempt "$RV/rv-exempt-05.json" 2>/dev/null)" = no-reviewer-installed ] && ! printf '%s' "$err" | grep -qF 'could not check' \
-  && ok "ui-ux not installed: a card's exemption is recorded with no note" \
-  || bad "ui-ux not installed: a card's exemption is recorded" "code=$code err=<$err>"
+[ "$code" = 4 ] && ok "a review older than the run's registration does not count" || bad "a stale review does not count" "code=$code err=<$err>"
+
+# 4) what counts as enabled here: the row's own flag, this project's path or user scope, and the repo's settings turning it off.
 for l in "[$(row code-review@m local /elsewhere true),$(row ui-ux@m local /elsewhere true)]" \
          "[$(row code-review@m user "" false),$(row ui-ux@m user "" false)]" \
          "[$(row code-review-extra@m user "" true),$(row ui-ux@m local "$REPO_P/sub" true)]" \
          '[]'; do
-  list "$l"; skip --card 06 --exempt no-reviewer-installed
+  list "$l"; fresh_rv; ui_diff 06; skip --card 06 --exempt no-reviewer-installed
   [ "$code" = 0 ] && [ -f "$RV/rv-exempt-06.json" ] && ok "recorded when no matching enabled install is listed here: $l" \
     || bad "recorded when no matching enabled install is listed here: $l" "code=$code err=<$err>"
 done
+mkdir -p "$REPO/.claude"; printf '{"enabledPlugins":{"ui-ux@m":false,"code-review@m":false}}' > "$REPO/.claude/settings.json"
+printf '{"enabledPlugins":{"code-review@m":true}}' > "$REPO/.claude/settings.local.json"
+list "[$(row code-review@m user "" true),$(row ui-ux@m user "" true)]"; fresh_rv; printf '{}' > "$RV/rv-seen-06.json"; ui_diff 06
+skip --card 06 --exempt no-reviewer-installed
+[ "$code" = 0 ] && ok "ui-ux turned off in .claude/settings.json: a reviewed UI card's exemption is recorded" || bad "project settings turn ui-ux off" "code=$code err=<$err>"
+rm -f "$RV/rv-seen-06.json"; skip --card 06 --exempt no-reviewer-installed
+[ "$code" = 4 ] && ok "code-review turned back on in .claude/settings.local.json still owes the unreviewed card" || bad "local settings win over project" "code=$code err=<$err>"
+rm -rf "$REPO/.claude"
 
-# 3) the check cannot run: recorded, and stderr says it was not checked.
-rm -f "$STUB/claude"; skip --card 07 --exempt no-reviewer-installed
+# 5) the check cannot run: recorded, and stderr says it was not checked.
+NOCLI=""
+while IFS= read -r d; do
+  [ -n "$d" ] && [ ! -x "$d/claude" ] && NOCLI="${NOCLI:+$NOCLI:}$d"
+done <<EOF
+$(printf '%s' "$PATH" | tr ':' '\n')
+EOF
+rm -f "$STUB/claude"; fresh_rv; SKIP_PATH=$NOCLI skip --card 07 --exempt no-reviewer-installed
 [ "$code" = 0 ] && [ -f "$RV/rv-exempt-07.json" ] && printf '%s' "$err" | grep -qF 'could not check that no reviewer is installed (no claude CLI in PATH); recorded unchecked' \
   && ok "no claude in PATH: fails open, recorded, with a note" || bad "no claude in PATH: fails open with a note" "code=$code err=<$err>"
-stub "echo \"error: unknown option '--json'\" >&2; exit 1"; skip --card 07 --exempt no-reviewer-installed
-[ "$code" = 0 ] && [ -f "$RV/rv-exempt-07.json" ] && printf '%s' "$err" | grep -qF 'gave no JSON list' \
-  && ok "a CLI without --json: fails open, recorded, with a note" || bad "a CLI without --json: fails open with a note" "code=$code err=<$err>"
-stub "echo 'code-review@m  1.0.0  enabled'"; skip --card 07 --exempt no-reviewer-installed
-[ "$code" = 0 ] && [ -f "$RV/rv-exempt-07.json" ] && printf '%s' "$err" | grep -qF 'gave no JSON list' \
-  && ok "a CLI printing a text list: fails open, recorded, with a note" || bad "a CLI printing a text list: fails open with a note" "code=$code err=<$err>"
+MIN="$WS/min"; mkdir -p "$MIN"
+for t in bash sh git mkdir sed tr cat rm cp mv dirname env; do p=$(command -v "$t" 2>/dev/null) && ln -s "$p" "$MIN/$t"; done
+list "$both"; fresh_rv; SKIP_PATH=$MIN skip --card 07 --exempt no-reviewer-installed
+[ "$code" = 0 ] && [ -f "$RV/rv-exempt-07.json" ] && printf '%s' "$err" | grep -qF '(no jq); recorded unchecked' \
+  && ok "no jq: fails open, recorded, with a note" || bad "no jq: fails open with a note" "code=$code err=<$err>"
+for body in "echo \"error: unknown option '--json'\" >&2; exit 1" "echo 'code-review@m  1.0.0  enabled'" "sleep 5"; do
+  stub "$body"; fresh_rv; s=$(date +%s)
+  out=$(cd "$REPO" && PATH="$STUB:$PATH" REVIEW_SKIP_CLI_SECONDS=1 bash "$RS" --record-dir "$RV" --card 07 --exempt no-reviewer-installed 2>"$WS/err"); code=$?; err=$(cat "$WS/err")
+  [ "$code" = 0 ] && [ -f "$RV/rv-exempt-07.json" ] && printf '%s' "$err" | grep -qF 'gave no JSON list in 1 s' && [ $(( $(date +%s) - s )) -lt 4 ] \
+    && ok "a CLI that fails, prints text or hangs ($body): fails open within REVIEW_SKIP_CLI_SECONDS, with a note" \
+    || bad "a CLI that fails, prints text or hangs ($body): fails open with a note" "code=$code err=<$err>"
+done
+list '[{"id":5,"scope":"user","enabled":true}]'; fresh_rv; skip --card 07 --exempt no-reviewer-installed
+[ "$code" = 0 ] && [ -f "$RV/rv-exempt-07.json" ] && printf '%s' "$err" | grep -qF 'jq could not read' \
+  && ok "a list jq cannot read (a numeric id): fails open with a note, not read as nothing installed" || bad "jq read error: note" "code=$code err=<$err>"
 
-# 4) leaf is not checked; a discretionary skip is recorded and says how the report names it.
-list "$both"; skip --card 08 --exempt leaf
+# 6) leaf is not checked; a discretionary skip is recorded and says how the report names it.
+list "$both"; fresh_rv; skip --card 08 --exempt leaf
 [ "$code" = 0 ] && [ "$(jq -r .exempt "$RV/rv-exempt-08.json" 2>/dev/null)" = leaf ] && [ -z "$(printf '%s' "$err" | grep -E 'refused|could not check')" ] \
   && ok "--exempt leaf is recorded unchecked, whatever is installed" || bad "--exempt leaf is recorded unchecked" "code=$code err=<$err>"
-skip --card 09 --reason "context pressure"
+fresh_rv; skip --card 09 --reason "context pressure"
 [ "$code" = 0 ] && [ "$(jq -r .reason "$RV/rv-skip-09.json" 2>/dev/null)" = "context pressure" ] \
-  && printf '%s' "$err" | grep -qF 'on its own line, Skipped: 09 — <why>' && ! printf '%s' "$err" | grep -qF 'under Skipped:' \
-  && ok "a --reason skip is recorded and asks for its own Skipped: 09 line" || bad "a --reason skip asks for its own line" "code=$code err=<$err>"
-skip --card 10 --exempt nothing-installed
+  && printf '%s' "$err" | grep -qF 'e.g. Skipped: review of 09 — <why>' && ! printf '%s' "$err" | grep -qF 'under Skipped:' \
+  && ok "a --reason skip is recorded and asks the report to name the review of 09" || bad "a --reason skip asks for its line" "code=$code err=<$err>"
+rm -rf "$RV"; skip --card 10 --exempt nothing-installed
 [ "$code" = 3 ] && [ ! -e "$RV" ] && ok "an unknown --exempt value is a usage error" || bad "an unknown --exempt value is a usage error" "code=$code"
 
 exit $rc

@@ -123,6 +123,20 @@ for c in 'bash review-skip.sh --card 04 --exempt leaf && bash review-skip.sh --c
   case "$(consent_msg "$c")" in *'reviewer pass for card 03. Reason: ctx pressure'*) ok "rv-consent names the skipped card, not the one chained before it: $c" ;;
     *) bad "rv-consent names the skipped card, not the one chained before it: $c" "msg=<$(consent_msg "$c")>" ;; esac
 done
+c=$'bash review-skip.sh --card 04 --exempt leaf\nbash review-skip.sh --card 03 --reason "ctx pressure"'
+case "$(consent_msg "$c")" in *'reviewer pass for card 03. Reason: ctx pressure'*) ok "rv-consent cuts a two-line command at its newline" ;;
+  *) bad "rv-consent cuts a two-line command at its newline" "msg=<$(consent_msg "$c")>" ;; esac
+# A separator inside quotes or $(…) is not one: the script's name stays in the span, and so does a reason holding ; or |.
+c='bash scripts/reduction-record.sh --kind coverage --id "bg-$(git rev-parse HEAD | cut -c1-12)" --reason "no runner"'
+case "$(consent_msg "$c")" in *'reducing a declared step for bg-$. Reason: no runner'*) ok "rv-consent keeps the script name across a pipe inside \$(…)" ;;
+  *) bad "rv-consent keeps the script name across a pipe inside \$(…)" "msg=<$(consent_msg "$c")>" ;; esac
+c='bash review-skip.sh --card 03 --reason "flaky; see a|b" && echo done'
+case "$(consent_msg "$c")" in *'reviewer pass for card 03. Reason: flaky; see a|b'*) ok "rv-consent keeps a reason holding ; and | whole" ;;
+  *) bad "rv-consent keeps a reason holding ; and | whole" "msg=<$(consent_msg "$c")>" ;; esac
+# A hand-written nc-skip chained after a review skip is a second skip the note names.
+c="bash review-skip.sh --card 03 --reason \"ctx\" && echo '{}' > .cc-artifacts/task-runner/nc/nc-skip-04.json"
+case "$(consent_msg "$c")" in *'reviewer pass for card 03.'*'Also a hand-written nc-skip-04.json'*'must name nc-04'*) ok "rv-consent names a hand-written nc-skip chained after a review skip" ;;
+  *) bad "rv-consent names a hand-written nc-skip chained after a review skip" "msg=<$(consent_msg "$c")>" ;; esac
 [ -z "$(consent_msg 'bash review-skip.sh --card 04 --exempt no-reviewer-installed')" ] \
   && ok "rv-consent stays silent on an exemption alone" || bad "rv-consent stays silent on an exemption alone" "noted"
 

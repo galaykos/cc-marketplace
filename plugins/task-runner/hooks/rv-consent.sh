@@ -116,16 +116,33 @@ tr_state_dir() {
   # `tostring` backslash-escapes inner quotes; unescape only those, or a Windows path or regex in the shown reason is mangled.
   flat=$(printf '%s' "$blob" | sed 's/\\"/"/g')
 
-  # The reduction's own command, from the separator before its quoted --reason or --skip to the one after: a chained
-  # exemption or control names another card. Without a quoted reason (a redirect), the whole call.
-  seg=$(printf '%s' "$flat" | awk '
+  # The reduction's own command, from the separator before its quoted --reason or --skip to the one after, a separator inside
+  #   quotes or $(…) not counting: a chained exemption or control names another card. Bash's raw command keeps its newlines.
+  src=$flat; [ "$tool" != Bash ] || src=$cmdline
+  seg=$(printf '%s' "$src" | awk '
+    # sep(s, from, to, first): the first (first=1) or last top-level ; & | or newline in s[from..to], 0 when none
+    function sep(s, from, to, first,   i, c, q, d, last) {
+      q = ""; d = 0; last = 0
+      for (i = from; i <= to; i++) {
+        c = substr(s, i, 1)
+        if (q == Q1) { if (c == Q1) q = ""; continue }
+        if (c == "\\") { i++; continue }
+        if (q == "`") { if (c == "`") q = ""; continue }
+        if (c == "$" && substr(s, i + 1, 1) == "(") { d++; i++; continue }
+        if (d > 0) { if (c == "(") d++; else if (c == ")") d--; continue }
+        if (q == "\"") { if (c == "\"") q = ""; continue }
+        if (c == Q1 || c == "\"" || c == "`") { q = c; continue }
+        if (c == ";" || c == "&" || c == "|" || c == "\n") { if (first) return i; last = i }
+      }
+      return last
+    }
     { s = s (NR > 1 ? "\n" : "") $0 }
     END {
-      q = sprintf("%c", 39)
-      if (!match(s, "--(reason|skip) *(\"[^\"]*\"|" q "[^" q "]*" q ")")) { printf "%s", s; exit }
-      pre = substr(s, 1, RSTART - 1); arg = substr(s, RSTART, RLENGTH); post = substr(s, RSTART + RLENGTH)
-      n = split(pre, a, /[;&|\n]/); sub(/[;&|\n].*/, "", post)
-      printf "%s%s%s", a[n], arg, post
+      Q1 = sprintf("%c", 39)
+      if (!match(s, "--(reason|skip) *(\"[^\"]*\"|" Q1 "[^" Q1 "]*" Q1 ")")) { printf "%s", s; exit }
+      b = sep(s, 1, RSTART - 1, 0) + 1; e = sep(s, RSTART + RLENGTH, length(s), 1)
+      if (e == 0) e = length(s) + 1
+      printf "%s", substr(s, b, e - b)
     }')
   [ -n "$seg" ] || seg=$flat
   # The id class takes `$ { } :` so a shell-built id such as `bg-${H:0:12}` is shown as written.
@@ -152,6 +169,13 @@ tr_state_dir() {
     else
       how="a hand-written nc-skip files no nc-$card reduction, so record the skip with negative-control.sh --skip instead; the completion report must name nc-$card and why."
     fi
+  fi
+  # A hand-written nc-skip chained after another reduction is a second skip the note must not drop.
+  ncs=$(printf '%s' "$flat" | grep -oE "nc-skip-$idre" | head -1 | sed -E 's/^nc-skip-//; s/\.json$//')
+  if [ -n "$ncs" ] && ! printf '%s' "$seg" | grep -q 'nc-skip-'; then
+    fmsg="${fmsg:+$fmsg
+
+Also }a hand-written nc-skip-$ncs.json, which files no nc-$ncs reduction: record that skip with negative-control.sh --skip instead; the completion report must name nc-$ncs and why."
   fi
   # A note for every run since 0.64.0: the ask idled hands-off runs 1.5-9.5 h (rationale/session-retro-2026-11-05.md, issue 2),
   # and a reduction is disclosed in the completion report either way.

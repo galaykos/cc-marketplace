@@ -768,6 +768,11 @@ if command -v git >/dev/null 2>&1; then
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how:.* nc-05 '; echo $?)"
   # Ids match as whole tokens: nc-070 is not nc-07, and a date holding 03 does not name review skip 03.
   rm -f "$QTR"/nc/*.json; printf '{"card":"07","signature":"unknown"}' > "$QTR/nc/nc-pass-07.json"; printf '{"card":"08","signature":"assertion"}' > "$QTR/nc/nc-pass-08.json"
+  # jq 1.7+ prints a 3.0 literal as written, which the integer tests below cannot read: the count is read through floor.
+  printf '{"head":"%s","cards_total":3,"cards_done":3.0,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$QT"
+  qis "counts: cards_done 3.0 still owes the third card's control and review" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'only 2 have one in' && printf '%s' "$err" | grep -qF 'only 2 have a review recorded'; echo $?)"
+  printf '{"head":"%s","cards_total":2,"cards_done":2,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"
   T3="$WS/qnc070.jsonl"; { user "run the cards"; asst "Done. Skipped: range-$Q12, the range review. nc-070: red by a plain exit 1."; } > "$T3"; qrun "$T3"
   qis "nc: nc-070 in the report does not name nc-07" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'how: nc-07 '; echo $?)"
   T3="$WS/qnc07.jsonl"; { user "run the cards"; asst "Done. Skipped: range-$Q12, the range review. nc-07: red by a plain exit 1."; } > "$T3"; qrun "$T3"
@@ -777,6 +782,23 @@ if command -v git >/dev/null 2>&1; then
   qis "rv-skip: a date holding 03 does not name review skip 03" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'how: 03 '; echo $?)"
   T3="$WS/qrv03name.jsonl"; { user "run the cards"; asst "Done. Skipped: range-$Q12, the range review; rv-skip-03.json, context. nc-07: red by a plain exit 1."; } > "$T3"; qrun "$T3"
   qis "rv-skip: the record's name rv-skip-03.json names it" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  # A bg- id is a HEAD prefix: the full sha names the coverage reduction too.
+  mkdir -p "$QTR/reductions"; printf '{}' > "$QTR/reductions/coverage-bg-$Q12.json"
+  T3="$WS/qbgfull.jsonl"; { user "run the cards"; asst "Done. Skipped: range-$Q12; rv-skip-03.json, context; no runner for bg-$QHEAD. nc-07: red by a plain exit 1."; } > "$T3"; qrun "$T3"
+  qis "reduction: bg-<full HEAD> names the bg-<HEAD12> reduction" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  T3="$WS/qbgnone.jsonl"; { user "run the cards"; asst "Done. Skipped: range-$Q12; rv-skip-03.json, context. nc-07: red by a plain exit 1."; } > "$T3"; qrun "$T3"
+  qis "reduction control: a report without it owes bg-<HEAD12>" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "how: bg-$Q12 "; echo $?)"
+  # The payload's last_assistant_message counts for recorded ids, before it reaches the transcript file.
+  qrun_msg() { rm -rf "$RQ/.cc-artifacts/candor"; gate "" "$(jq -cn --arg cwd "$RQ" --arg tp "$1" --arg m "$2" \
+    '{hook_event_name:"Stop",session_id:"q",transcript_path:$tp,cwd:$cwd,stop_hook_active:false,last_assistant_message:$m}')"; }
+  qrun_msg "$T3" "Done. Skipped: range-$Q12; rv-skip-03.json, context; bg-$Q12, no runner. nc-07: red by a plain exit 1."
+  qis "reduction: the payload's final message names the ids the transcript lacks" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  # A malformed transcript line before the report does not hide the report from the id check.
+  T3="$WS/qbadline.jsonl"; { user "run the cards"; printf 'not json\n'; asst "Done. Skipped: range-$Q12; rv-skip-03.json, context; bg-$Q12, no runner. nc-07: red by a plain exit 1."; } > "$T3"; qrun "$T3"
+  qis "disclosure: a malformed line earlier in the transcript leaves the ids named" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  T3="$WS/qbadline2.jsonl"; { user "run the cards"; printf 'not json\n'; asst "Done. Skipped: range-$Q12; rv-skip-03.json, context. nc-07: red by a plain exit 1."; } > "$T3"; qrun "$T3"
+  qis "disclosure: after a malformed line, a report that leaves bg-<HEAD12> out is still sent back" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "how: bg-$Q12 "; echo $?)"
+  rm -rf "$QTR/reductions"
   rm -f "$QRV/rv-skip-03.json"
   rm -rf "$QTR/nc"
   rm -f "$QRV/rv-skip-range-$Q12.json"; printf '{}' > "$QRV/range-$Q12.json"
@@ -789,6 +811,10 @@ if command -v git >/dev/null 2>&1; then
   qrun "$QT"
   qis "jq control: with jq 1.5+ the same records block" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'only 1 have a review recorded'; echo $?)"
   printf '{}' > "$QRV/rv-seen-02.json"
+  # A counts read that prints nothing is malformed, not a pass.
+  printf '#!/bin/sh\ncase "$*" in *"def count"*) exit 3 ;; esac\nexec %s "$@"\n' "$(command -v jq)" > "$JQSHIM/jq"; chmod +x "$JQSHIM/jq"
+  PATH="$JQSHIM:$PATH" qrun "$QT"
+  qis "jq: a counts read that fails is malformed, not a pass" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'now malformed'; echo $?)"
   # busybox find reads -newer to the whole second: a record written in the registration's second still counts (bash 5's -nt).
   if command -v busybox >/dev/null 2>&1 && busybox find "$QRV" -maxdepth 0 >/dev/null 2>&1 && bash -c '[ "${BASH_VERSINFO[0]}" -ge 5 ]' \
      && SEC=$(sec_of "$QSENT") && pin_ns $((SEC * NSEC + 100000000)) "$QSENT" && pin_ns $((SEC * NSEC + 900000000)) "$QRV/rv-seen-02.json"; then
@@ -909,6 +935,10 @@ if command -v git >/dev/null 2>&1; then
   qis "skipped: a file:line on a Skipped: line does not name card 03" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how: 03 '; echo $?)"
   T="$WS/qskipver.jsonl"; { user "run the cards"; asst "All cards closed; nothing skipped since 1.03."; } > "$T"; qrun "$T"
   qis "skipped: a version holding 03 on a skip line does not name card 03" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how: 03 '; echo $?)"
+  for line in 'Skipped: card-03 — export, the user dropped it' 'Skipped: tasks/03-export.md — the user dropped it'; do
+    T="$WS/qskipform.jsonl"; { user "run the cards"; asst "$(printf 'All cards closed.\n\n%s' "$line")"; } > "$T"; qrun "$T"
+    qis "skipped: '$line' names card 03" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  done
   T="$WS/qskipmid.jsonl"; { user "run the cards"; asst "Skipped: 03 — export, the user dropped it"; tools Bash; tres; asst "All cards closed."; } > "$T"; qrun "$T"
   qis "skipped: card 03 named mid-turn, not in the closing report, is still owed" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how: 03 '; echo $?)"
   qrun_last() { rm -rf "$RQ/.cc-artifacts/candor"; gate "" "$(jq -cn --arg cwd "$RQ" --arg tp "$1" --arg m "$2" \
@@ -940,6 +970,12 @@ if command -v git >/dev/null 2>&1; then
   qis "counts: a null or string count is shown as written, not as 0 or a number" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'parked="1" skipped=null total=3'; echo $?)"
   printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
   qis "counts control: whole counts matching the index pass" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  # An id outside the grammar (02a) is not counted, so cards_total is not held to the table.
+  printf '# Cards\nVerify: range\n\n| Card | Status |\n|---|---|\n| 01 | done |\n| 02a | done |\n| 03 | skipped (dropped) |\n' > "$RQ/00-INDEX.md"
+  printf '{"head":"%s","cards_total":3,"cards_done":2,"cards_parked":0,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"
+  T="$WS/qskipline.jsonl"; qrun "$T"
+  qis "counts: a card table holding a non-digit id leaves cards_total unchecked" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"
   # A card id of 19+ digits: its zeros are cut as text, since 10# arithmetic wraps there.
   printf '# Cards\nVerify: range\n\n| Card | Status |\n|---|---|\n| 01 | done |\n| 02 | parked (evidence: x) |\n| 0012345678901234567890 | skipped (dropped) |\n' > "$RQ/00-INDEX.md"
   T="$WS/qskiplong.jsonl"; { user "run the cards"; asst "$(printf 'All cards closed.\n\nSkipped: 12345678901234567890 — export, the user dropped it')"; } > "$T"; qrun "$T"
@@ -1272,7 +1308,8 @@ if command -v git >/dev/null 2>&1; then
     "$([ "$rc" = 2 ] && [ ! -e "$ISD/gate-nudge-$KB" ] && [ -e "$ISD/gate-nudge-$KA" ]; echo $?)"
   # Under busybox find (whole seconds), B's nudge written in the registration's second is still B's, not swept.
   printf '%s' "$IHEAD" > "$ISD/gate-nudge-$KB"
-  if command -v busybox >/dev/null 2>&1 && busybox find "$ISD" -maxdepth 0 >/dev/null 2>&1 && bash -c '[ "${BASH_VERSINFO[0]}" -ge 5 ]' \
+  : > "$WS/bbdel"
+  if command -v busybox >/dev/null 2>&1 && busybox find "$WS/bbdel" -maxdepth 0 -delete 2>/dev/null && [ ! -e "$WS/bbdel" ] && bash -c '[ "${BASH_VERSINFO[0]}" -ge 5 ]' \
      && SEC=$(sec_of "$ITR/active-run.json") && pin_ns $((SEC * NSEC)) "$ISD/gate-nudge-$KA" \
      && pin_ns $((SEC * NSEC + 100000000)) "$ITR/active-run.json" && pin_ns $((SEC * NSEC + 900000000)) "$ISD/gate-nudge-$KB"; then
     BBF="$WS/bbfind"; mkdir -p "$BBF"; printf '#!/bin/sh\nexec busybox find "$@"\n' > "$BBF/find"; chmod +x "$BBF/find"
@@ -1280,7 +1317,7 @@ if command -v git >/dev/null 2>&1; then
     iso_is "sessions: under busybox find a nudge written in the registration's second is not swept" \
       "$([ "$rc" = 2 ] && [ -e "$ISD/gate-nudge-$KB" ]; echo $?)"
   else
-    printf 'SKIP  busybox same-second sweep case: no busybox find, bash before 5, or no sub-second mtimes\n'
+    printf 'SKIP  busybox same-second sweep case: no busybox find -delete, bash before 5, or no sub-second mtimes\n'
   fi
 
   # Run ownership (task-runner 0.56.0 records session_id): only the registering session is held. The four non-owner cases are red on 0.12.6.
