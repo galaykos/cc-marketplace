@@ -20,8 +20,8 @@
   if [ -z "$passed" ] && [ -n "$type" ]; then
     # An agent file with no model: key inherits; copies that disagree (two cached versions) leave the default unknown.
     fm=$(case "$type" in
-          *:*) ls "$HOME"/.claude/plugins/cache/*/"${type%%:*}"/*/agents/"${type#*:}".md 2>/dev/null ;;
-          *) ls "$root/.claude/agents/$type.md" "$HOME/.claude/agents/$type.md" 2>/dev/null ;;
+          (*:*) ls "$HOME"/.claude/plugins/cache/*/"${type%%:*}"/*/agents/"${type#*:}".md 2>/dev/null ;;
+          (*) ls "$root/.claude/agents/$type.md" "$HOME/.claude/agents/$type.md" 2>/dev/null ;;
          esac | while IFS= read -r a; do
            awk '/^---[[:space:]]*$/ { c++; if (c == 2) exit; next } c == 1 && /^model:/ { sub(/^model:[[:space:]]*/, ""); gsub(/["\047[:space:]]/, ""); print; m = 1; exit } END { if (!m) print "inherit" }' "$a"
          done | sort -u)

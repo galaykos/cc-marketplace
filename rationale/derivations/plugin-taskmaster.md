@@ -1267,7 +1267,7 @@ Changed behaviour, from the review of the fix round:
 
 Harness: 205 cases to 237; with the new cases and the code unfixed, 229 passed and 8 failed.
 
-### A killed browser's singleton folder (2026-12-07, taskmaster 0.68.1)
+### A killed browser's singleton folder (2026-12-07, taskmaster 0.68.2)
 
 - **Seen.** Master run 46904091033 at db7f9b04 (2026-12-02): `FAIL TERM: profile: left behind: com.google.Chrome.9g6pxX`, then `FAIL temp profiles removed: com.google.Chrome.9g6pxX`; the next run passed.
 - **What it is.** Chrome (158 here) keeps the folder of its singleton socket in its TMPDIR: `com.google.Chrome.XXXXXX`, holding `SingletonSocket` and `SingletonCookie`, named by the `SingletonSocket` link in the profile. It removes the folder on a clean exit only.

@@ -171,7 +171,7 @@ from urllib.parse import quote
 sys.path.insert(0, sys.argv[1])
 from iso import eq, req, module
 assets, port, root, bare = sys.argv[2], int(sys.argv[3]), sys.argv[4], int(sys.argv[5])
-iso = module(assets, "isolate")  # its own secret: what it signs is another server start's
+iso = module(assets, "isolate")  # its own secret: what it signs belongs to another server start
 client = open(assets + "/frame.js", "rb").read()
 TAG = b"<script data-taskmaster-frame>" + client + b"</script>"
 HOST = "127.0.0.1:%d" % port
@@ -848,7 +848,7 @@ def pick(i, page, **kw):
     row = {"id": i, "page": page, "kind": "pick", "variant": "A", "pass": 1, "switchers": {}, "status": "open", "reply": "", "handed_out": False}
     row.update(kw)
     return json.dumps(row, ensure_ascii=False).encode("utf-8")
-# 300 picks of another page (over one 64 KiB read), this page's newest pick, then three lines.
+# 300 picks of another page (over one 64 KiB read), the newest pick of this page, then three lines.
 lines = [pick("old%d" % i, "elsewhere", reply="r" * 200) for i in range(300)] + [pick("new", "p"), pick("o1", "q"), b"garbage", pick("o2", "q")]
 file.write_bytes(b"\n".join(lines) + b"\n")
 parsed, loads = [], json.loads
