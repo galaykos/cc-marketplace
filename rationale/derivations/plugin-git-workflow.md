@@ -390,4 +390,5 @@ Written 2026-12-08 (git-workflow 0.17.3), with the pointer the script's header n
 - **Found.** PR #347's cross-plugin scan (its report, 2026-12-08, "Findings"): rare, since it takes a scratch pattern whose tracked paths outrun 64 KiB.
 - **The fix.** The whole listing is captured; only whether it is empty is read. A git failure still ends the script under `set -e`, as before. The rule sits in one comment under `set`.
 - **Proof.** `scratch-ignore.test.sh`: 1,000 tracked paths of about 210 bytes under `.design-kit/` (210 KiB, past twice the pipe buffer). 0.17.1's script exits 141 every run; the fix prints the row `tracked=yes … TRACKED — not touched` and exits 0.
-- **Residual.** The listing is held in memory, so a pattern with very many tracked paths costs that much. The header stays long because `--help` prints lines 2-34 of it; the pointer and the rule comment sit after it.
+- **Residual.** The listing is held in memory, so a pattern with very many tracked paths costs that much.
+- **Header: a recorded exception** to CLAUDE.md's three-line header rule (the coordinator's pick M2 (b), PR #349 round 2). Lines 2-34 are the `--help` text (`sed -n '2,34p'`), usage rather than history; the pointer and the rule comment sit after them.

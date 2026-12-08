@@ -436,18 +436,21 @@ if printf '%s' "$out" | jq -r '.reason' | grep -qxF -- "$vt_line" && ! printf '%
 
 # A lint that crashes gives no verdict, so it blocks instead of passing the file (taskmaster 0.68.5): under 0.68.4 every exit but 2 read
 # clean, which is how spec-ledger's exit 141 hid an open UNKNOWN. One case per lint the hook runs: a plugin copy whose lint is a stub
-# exiting with a crash's status, the file one its real lints pass, so the crash line is the whole feedback.
+# exiting with a crash's status, the file one its real lints pass, so the block is a crash-only one with its own lead.
+stub_plugin() { # stub_plugin <dir> <lint> <stub body>: a copy of the plugin whose <lint>-lint.sh is the stub
+  mkdir -p "$1/hooks" "$1/scripts"; cp "$H" "$1/hooks/"; cp "$PLUG"/scripts/*.sh "$1/scripts/"; ln -sfn "$PLUG/skills" "$1/skills"
+  printf '#!/bin/bash\n%s\n' "$3" > "$1/scripts/$2-lint.sh"
+}
 crash_case() { # crash_case <lint> <exit status> <stub stderr line, or ''> <tool> <path>
-  local l=$1 code=$2 msg=$3 CP="$T/crash-$1" r; shift 3
-  mkdir -p "$CP/hooks" "$CP/scripts"; cp "$H" "$CP/hooks/"; cp "$PLUG"/scripts/*.sh "$CP/scripts/"; ln -sfn "$PLUG/skills" "$CP/skills"
-  { printf '#!/bin/bash\n'; [ -z "$msg" ] || printf 'echo %q >&2\n' "$msg"; printf 'exit %s\n' "$code"; } > "$CP/scripts/$l-lint.sh"
+  local l=$1 code=$2 msg=$3 CP="$T/crash-$1" r rel; shift 3; rel=${2#"$R"/}
+  stub_plugin "$CP" "$l" "$([ -z "$msg" ] || printf 'echo %q >&2\n' "$msg"; printf 'exit %s' "$code")"
   out=$(payload "$@" | CLAUDE_PLUGIN_ROOT="$CP" bash "$CP/hooks/lint-on-write.sh"); r=$(printf '%s' "$out" | jq -r '.reason' 2>/dev/null)
   if printf '%s' "$out" | jq -e '.decision == "block"' >/dev/null 2>&1 \
     && printf '%s\n' "$r" | grep -qxF "the $l lint crashed (exit $code)" \
     && { [ -z "$msg" ] || printf '%s\n' "$r" | grep -qxF -- "$msg"; } \
-    && printf '%s\n' "$r" | head -n 1 | grep -qF " fails $l on write" \
-    && printf '%s' "$r" | grep -qF "A crashed lint ($l) gave no verdict on the file"; then
-    ok "a crashing $l lint (exit $code) blocks"
+    && printf '%s\n' "$r" | head -n 1 | grep -qF "[taskmaster] the $l lint crashed on $rel; no verdict on the file" \
+    && ! printf '%s' "$r" | grep -qF 'Fix it now'; then
+    ok "a crashing $l lint (exit $code) blocks with the crash-only lead"
   else bad "a crashing $l lint (exit $code) (got: $out)"; fi
 }
 for l in card-shape verify-teeth card-paths skills-stamp; do fixture "crash cases: clean card / $l" "$l" 0 --card "$C/01-clean.md"; done
@@ -460,6 +463,32 @@ crash_case skills-stamp 143 'Terminated' Write "$C/01-clean.md"
 crash_case card-set 1 'card-set-lint.sh: line 60: syntax error near unexpected token' Write "$Y/00-INDEX.md"
 crash_case index 127 'index-lint.sh: line 12: awk: command not found' Edit "$Y/00-INDEX.md"
 crash_case spec-ledger 141 '' Write "$S/2026-12-07-warn.md"
+# A real FAIL and a crash on one write: the head names the failing lint, then the crashed one, and keeps "Fix it now" for the FAIL.
+for l in card-paths skills-stamp; do fixture "mixed case: shape-only card / $l" "$l" 0 --card "$C/02-shape.md"; done
+stub_plugin "$T/mixed" verify-teeth 'exit 141'
+out=$(payload Write "$C/02-shape.md" | CLAUDE_PLUGIN_ROOT="$T/mixed" bash "$T/mixed/hooks/lint-on-write.sh"); r=$(printf '%s' "$out" | jq -r '.reason' 2>/dev/null)
+if printf '%s\n' "$r" | head -n 1 | grep -qF '.cc-artifacts/taskmaster/tasks/set/02-shape.md fails card-shape, verify-teeth on write; the file is saved as written. Fix it now' \
+  && printf '%s\n' "$r" | grep -qxF -- "$shape_line" && printf '%s\n' "$r" | grep -qxF 'the verify-teeth lint crashed (exit 141)' \
+  && printf '%s' "$r" | grep -qF 'A crashed lint (verify-teeth) gave no verdict on the file'; then
+  ok "a FAIL and a crash on one write: the head names the failing lint, then the crashed one"
+else bad "FAIL plus crash on one write (got: $out)"; fi
+# A lint that printed a FAIL line and then crashed: the FAIL still counts, so the block keeps "Fix it now" and says the lines may be partial.
+stub_plugin "$T/partial" card-shape 'echo "card-shape: missing-section: <goal>" >&2
+exit 1'
+out=$(payload Write "$C/01-clean.md" | CLAUDE_PLUGIN_ROOT="$T/partial" bash "$T/partial/hooks/lint-on-write.sh"); r=$(printf '%s' "$out" | jq -r '.reason' 2>/dev/null)
+if printf '%s\n' "$r" | head -n 1 | grep -qF '.cc-artifacts/taskmaster/tasks/set/01-clean.md fails card-shape on write; the file is saved as written. Fix it now' \
+  && printf '%s\n' "$r" | grep -qxF 'card-shape: missing-section: <goal>' && printf '%s\n' "$r" | grep -qxF 'the card-shape lint crashed (exit 1)' \
+  && printf '%s' "$r" | grep -qF 'A lint that crashed after its FAIL lines (card-shape): fix those lines, which may be only part of its findings'; then
+  ok "a lint that crashed after a FAIL line still reports the FAIL as one"
+else bad "FAIL line then crash (got: $out)"; fi
+# A legacy card (no <card> wrapper, so card-shape stops at its NOTE) whose <skill> has no name="…": skills-stamp gives a verdict, not a crash.
+printf '# 12 legacy refund\n\n- Files: `app/Http/Refund.php`\n<skill>laravel-best-practices</skill>\n\n**Verify:** `pytest tests/test_refund.py::test_rounds_half_up`\n' > "$C/12-legacy-skill.md"
+legacy_ok=1; for l in card-shape verify-teeth card-paths; do fixture "legacy nameless-skill card / $l" "$l" 0 --card "$C/12-legacy-skill.md" || legacy_ok=0; done
+if [ "$legacy_ok" = 1 ] && fixture "legacy nameless-skill card" skills-stamp 2 --card "$C/12-legacy-skill.md"; then
+  blocks "a legacy card's nameless <skill> draws skills-stamp's FAIL" "$hand_out" -- Write "$C/12-legacy-skill.md"
+  run Write "$C/12-legacy-skill.md" | jq -r '.reason' | grep -q 'crashed' && bad "a legacy card's nameless <skill> reads as a crash" || ok "a legacy card's nameless <skill> is no crash"
+fi
+rm -f "$C/12-legacy-skill.md"
 
 # Bounded feedback
 { printf '<card id="10">\n'; for i in $(seq 1 40); do printf '<interface kind="payload">x%s</interface>\n' "$i"; done; } > "$C/10-many.md"

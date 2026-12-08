@@ -1,5 +1,5 @@
 #!/bin/bash
-# lint-on-write.sh — PostToolUse on Write|Edit|MultiEdit under <project>/.cc-artifacts/taskmaster/: a spec (specs/*.md holding an "## Ambiguity ledger" heading, or not named *-design.md) -> spec-ledger; tasks/<set>/00-INDEX.md -> card-set and index, except while task-runner's active-run.json names that index for this session; a card (tasks/<set>/[0-9]*.md but 00-*, holding a <card> or **Verify:** line or named by 00-INDEX.md) -> card-shape, verify-teeth, card-paths, skills-stamp. A lint's exit 2 returns block feedback with its FAIL lines (WARN and NOTE dropped), and any exit but 0, 2 or 3 blocks as "the <lint> lint crashed (exit N)"; the write stands. Off: CC_TASKMASTER_LINT=off (unset: /config option cc_taskmaster_lint). Standing: gate on write.
+# lint-on-write.sh — PostToolUse on Write|Edit|MultiEdit under <project>/.cc-artifacts/taskmaster/: a spec (specs/*.md holding an "## Ambiguity ledger" heading, or not named *-design.md) -> spec-ledger; tasks/<set>/00-INDEX.md -> card-set and index, except while task-runner's active-run.json names that index for this session; a card (tasks/<set>/[0-9]*.md but 00-*, holding a <card> or **Verify:** line or named by 00-INDEX.md) -> card-shape, verify-teeth, card-paths, skills-stamp. A lint's exit 2 returns block feedback with its FAIL lines (WARN and NOTE dropped), and any exit but 0, 2 or 3 blocks as "the <lint> lint crashed (exit N)" (a FAIL line printed before the crash still counts as a FAIL); the write stands. Off: CC_TASKMASTER_LINT=off (unset: /config option cc_taskmaster_lint). Standing: gate on write.
 # Misses: Bash writes (heredoc, > redirect, sed -i) and NotebookEdit; taskmaster-docs/, .claude/taskmaster/, a Windows path, a '..' segment where GNU realpath is missing; a model that ignores the feedback; a card edited after its index; a card with neither line that its index does not name yet; a *-design.md spec with no ledger heading; an index whose run was registered with no session_id (it holds every session). Silent: no jq, a missing lint, a lint's exit 3 (usage), a killed run.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/hooks/lint-on-write.sh
 
@@ -96,7 +96,7 @@ run_owns() {
 
   plugin=$(cd "${CLAUDE_PLUGIN_ROOT:-$(dirname "$0")/..}" && pwd) || exit 0
   scripts="$plugin/scripts"
-  found=""; failed=""; crashed=""
+  found=""; failed=""; crashed_only=""; partial=""
   for l in $lints; do
     s="$scripts/$l-lint.sh"
     [ -f "$s" ] || continue
@@ -116,9 +116,12 @@ run_owns() {
       [ -n "$lines" ] || lines="$l: the lint exited 2 and printed no reason"
       failed="$failed${failed:+, }$l"
     else
+      # A FAIL line printed before the crash is still a finding on the file: that lint counts as failing too, so its fix hints ride along.
+      case "
+$lines" in *"
+$l: "*) failed="$failed${failed:+, }$l"; partial="$partial${partial:+, }$l" ;; *) crashed_only="$crashed_only${crashed_only:+, }$l" ;; esac
       lines="the $l lint crashed (exit $rc)${lines:+
 $lines}"
-      crashed="$crashed${crashed:+, }$l"
     fi
     found="$found$lines
 "
@@ -133,7 +136,8 @@ $lines}"
   case "$found" in *"spec-ledger: open-unknown"*)
     hint="$hint An open UNKNOWN row is settled by asking the user (grill), never by rewriting its status." ;;
   esac
-  [ -z "$crashed" ] || hint="$hint A crashed lint ($crashed) gave no verdict on the file: tell the user which one rather than change the file to quiet it."
+  [ -z "$partial" ] || hint="$hint A lint that crashed after its FAIL lines ($partial): fix those lines, which may be only part of its findings, and tell the user it crashed."
+  [ -z "$failed" ] || [ -z "$crashed_only" ] || hint="$hint A crashed lint ($crashed_only) gave no verdict on the file: tell the user which one rather than change the file to quiet it."
   case "$failed" in *verify-teeth*)
     hint="$hint The fix for each verify-teeth reason is in $plugin/skills/verify-teeth/SKILL.md." ;;
   esac
@@ -150,8 +154,13 @@ $lines}"
     [ -z "$pending" ] || hint="$hint The index lists cards not written yet ($pending): a 'which has no card' line about them clears once they exist, so write them rather than drop a correct <depends-on> or consumer." ;;
   esac
   rel=${path#"$proj"/}
-  reason=$(printf '[taskmaster] %s fails %s on write; the file is saved as written. Fix it now: a card or spec lint runs again on your next Write or Edit of that file. A FAIL you believe is false: leave the line and tell the user in one sentence which lint and why; CC_TASKMASTER_LINT=off turns these lints off.%s\n%s' \
-    "$rel" "$failed${failed:+${crashed:+, }}$crashed" "$hint" "$shown")
+  if [ -n "$failed" ]; then
+    lead="$rel fails $failed${crashed_only:+, $crashed_only} on write; the file is saved as written. Fix it now: a card or spec lint runs again on your next Write or Edit of that file. A FAIL you believe is false: leave the line and tell the user in one sentence which lint and why"
+  else
+    case "$crashed_only" in *,*) what="$crashed_only lints" ;; *) what="$crashed_only lint" ;; esac
+    lead="the $what crashed on $rel; no verdict on the file, which is saved as written. Tell the user which lint crashed, and leave the file as it is unless you see a fault in it yourself"
+  fi
+  reason=$(printf '[taskmaster] %s; CC_TASKMASTER_LINT=off turns these lints off.%s\n%s' "$lead" "$hint" "$shown")
   jq -cn --arg r "$reason" '{decision:"block",reason:$r}'
 } 2>/dev/null
 exit 0
