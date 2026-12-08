@@ -1985,34 +1985,57 @@ emit() { # decision ("" prints only the pending notes), reason
     '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:$d,permissionDecisionReason:$r}} + (if $m == "" then {} else {systemMessage:$m} end)' 2>/dev/null
 }
 
+# end_judgment <-pgid or pid>: TERM it, then KILL what is left after about 1 s; TERM first, so a git the judgment started can drop its index.lock.
+end_judgment() {
+  local n=0
+  # A group kill of 0 or 1 would reach the host or every process: signal only a real pid.
+  case ${1#-} in '' | *[!0-9]* | [01]) return 0 ;; esac
+  kill -TERM -- "$1" 2>/dev/null
+  while kill -0 -- "$1" 2>/dev/null; do
+    [ $((n += 1)) -le 10 ] || { kill -KILL -- "$1" 2>/dev/null; return 0; }
+    sleep 0.1 >/dev/null 2>&1
+  done
+}
+
+# judge_signalled <exit status>: the trap judge_in_time sets; reads its locals, ends its timer and its job's group, exits.
+judge_signalled() {
+  # A signal between the fork and the line that sets grp: $! is already the job.
+  [ -n "$grp" ] || [ "$!" = "$timer" ] || { grp=-$!; kill -0 -- "$grp" 2>/dev/null || grp=$!; }
+  [ -z "$timer" ] || kill "$timer" 2>/dev/null
+  end_judgment "$grp"
+  rm -f "$out"
+  exit "$1"
+}
+
 # A judgment still running after GUARD_DEADLINE seconds (12; the harness lowers it) is stopped and asks in every mode, inside hooks.json's 15 s onFailure: block. No mktemp or sleep: unwatched.
 judge_in_time() { # guard function, its arguments
-  local out timer job grp n=0
+  local out timer job grp=
   out=$(mktemp "${TMPDIR:-/tmp}/command-guard.XXXXXX" 2>/dev/null) || { "$@"; return 0; }
   sleep "${GUARD_DEADLINE:-12}" >/dev/null 2>&1 &
   timer=$!
-  # The job leaves this shell's process group below, so a host that ends the hook by TERM, HUP or INT must end the job's too; KILL cannot be caught.
-  trap 'kill "$timer" 2>/dev/null; [ -z "$grp" ] || kill -TERM -- "$grp" 2>/dev/null; rm -f "$out"; exit 143' TERM HUP INT
+  # The job leaves this shell's process group below, so a host signal to the hook must end the job's group too; KILL cannot be caught.
+  trap 'judge_signalled 143' TERM; trap 'judge_signalled 129' HUP; trap 'judge_signalled 130' INT
   # set -m, on for this one fork, puts the job in a process group of its own, so the deadline's kill reaches the awk or jq it runs.
   set -m 2>/dev/null
   # Only this shell writes the hook's stdout: the job's verdict goes through the file, so a late one cannot follow the ask.
   { "$@"; kill "$timer" 2>/dev/null; } < /dev/null > "$out" &
   job=$!
-  case $- in *m*) set +m; grp=-$job ;; *) grp=$job ;; esac
+  # bash ignores a failed setpgid, so the group is checked before the kill relies on it.
+  case $- in *m*) set +m; grp=-$job; kill -0 -- "$grp" 2>/dev/null || grp=$job ;; *) grp=$job ;; esac
   # bash 3.2 writes "<pid> Terminated" to stderr for a job a signal ended: wait's 2>/dev/null drops the timer's, and a disowned job gets none.
   if wait "$timer" 2>/dev/null; then
+    timer=
     disown "$job" 2>/dev/null
-    # A group kill of 0 or 1 would reach the host or every process: signal only a real pid.
-    case $job in '' | *[!0-9]* | [01]) grp= ;; esac
-    # TERM first, so a git the judgment started can drop its index.lock; a child that ignores TERM gets KILL about 1 s later.
-    [ -z "$grp" ] || kill -TERM -- "$grp" 2>/dev/null
-    emit ask "command-guard: this call took over ${GUARD_DEADLINE:-12} s to check, so data loss is not ruled out. Confirm it is safe, or split it into smaller calls. CLAUDE_DESTRUCTIVE_GUARD=off turns this guard off."
-    while [ -n "$grp" ] && kill -0 -- "$grp" 2>/dev/null; do
-      [ $((n += 1)) -le 10 ] || { kill -KILL -- "$grp" 2>/dev/null; break; }
-      sleep 0.1 >/dev/null 2>&1
-    done
+    end_judgment "$grp"; grp=reaped
+    # A judgment that ended in the race with the timer keeps a deny it computed; any other verdict asks.
+    if jq -e '.hookSpecificOutput.permissionDecision == "deny"' "$out" >/dev/null 2>&1; then
+      cat "$out"
+    else
+      emit ask "command-guard: this call took over ${GUARD_DEADLINE:-12} s to check, so data loss is not ruled out. Confirm it is safe, or split it into smaller calls. CLAUDE_DESTRUCTIVE_GUARD=off turns this guard off."
+    fi
   else
-    wait "$job"
+    timer=
+    wait "$job"; grp=reaped
     cat "$out"
   fi
   trap - TERM HUP INT

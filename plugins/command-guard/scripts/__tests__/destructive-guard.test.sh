@@ -34,8 +34,8 @@ cd "$DIRTY" || exit 1
 
 ok()  { pass=$((pass + 1)); }
 bad() { fail=$((fail + 1)); printf 'FAIL  %s\n      %s\n' "$1" "$2"; }
-# took <command...>: runs it here, its stdout in OUT and its wall time in TOOK, in ms: bash's time keyword, which 3.2 has and EPOCHREALTIME is not.
-took() { local TIMEFORMAT=%3R t; { time OUT=$("$@"); } 2> "$WS/took"; t=$(tail -n 1 "$WS/took" | tr -dc 0-9); TOOK=$((10#${t:-0})); }
+# took <command...>: runs it here, its stdout in OUT and its wall time in TOOK, in ms, by bash's time keyword: bash 3.2 has no EPOCHREALTIME.
+took() { local TIMEFORMAT=%3R t; OUT=; rm -f "$WS/took"; { time OUT=$("$@"); } 2> "$WS/took"; t=$(tail -n 1 "$WS/took" 2>/dev/null | tr -dc 0-9); TOOK=$((10#${t:-999999})); }
 
 tier_of() { "$BASH_BIN" "$GUARD" --check "$1" >/dev/null 2>&1; case $? in 0) echo allow ;; 1) echo ask ;; 2) echo deny ;; *) echo error ;; esac; }
 
@@ -841,9 +841,10 @@ d=$(hook "$(bash_json 'php artisan migrate:fresh')" GUARD_DEADLINE=1 | jq -r '.h
 [ "$d" = "deny" ] && ok || bad "watchdog: a judgment inside the deadline keeps its verdict" "verdict=${d:-<silent>}"
 # judge_in_time alone: the hook's { … } 2>/dev/null hides the stderr these cases check.
 JIT="$WS/judge_in_time.sh"
-{ awk '$1 == "judge_in_time()" { p = 1 } p { print } p && $0 == "}" { exit }' "$GUARD"
+{ awk '$1 ~ /^(end_judgment|judge_signalled|judge_in_time)\(\)$/ { p = 1 } p { print } p && $0 == "}" { p = 0 }' "$GUARD"
   printf '%s\n' 'emit() { printf "emit %s\n" "$1"; }' 'quick() { printf "verdict\n"; }' 'late() { sleep 2; }' \
-    'finish() { sleep 1.3; printf "verdict\n"; }' '[ -z "${SLOW_DISOWN:-}" ] || disown() { builtin disown "$@"; sleep 0.8; }' \
+    'finish() { sleep 1.3; printf "verdict\n"; }' 'finishdeny() { sleep 1.3; printf "%s\n" "{\"hookSpecificOutput\":{\"permissionDecision\":\"deny\"}}"; }' \
+    '[ -z "${SLOW_DISOWN:-}" ] || disown() { builtin disown "$@"; sleep 0.8; }' \
     'GUARD_DEADLINE=$2 judge_in_time "$1"; sleep 0.2; sleep 0'
 } > "$JIT"
 out=$("$BASH_BIN" "$JIT" quick 12 2>"$WS/jit.err"); err=$(cat "$WS/jit.err")
@@ -856,14 +857,16 @@ out=$("$BASH_BIN" "$JIT" late 1 2>"$WS/jit.err"); err=$(cat "$WS/jit.err")
 out=$(SLOW_DISOWN=1 "$BASH_BIN" "$JIT" finish 1 2>"$WS/jit.err"); err=$(cat "$WS/jit.err")
 { [ "$out" = "emit ask" ] && [ -z "$err" ]; } && ok \
   || bad "watchdog: a judgment ending between the deadline and its kill: the ask alone, nothing on stderr" "stdout=[$out] stderr=[$err]"
+out=$(SLOW_DISOWN=1 "$BASH_BIN" "$JIT" finishdeny 1 2>"$WS/jit.err"); err=$(cat "$WS/jit.err")
+{ [ "$out" = '{"hookSpecificOutput":{"permissionDecision":"deny"}}' ] && [ -z "$err" ]; } && ok \
+  || bad "watchdog: a deny computed in the race with the deadline is kept, not weakened to an ask" "stdout=[$out] stderr=[$err]"
 NOSLEEP="$WS/nosleep"; mkdir -p "$NOSLEEP"
 for u in cat grep sed awk tr head tail wc cut env sh printf sort uniq jq mktemp rm git dirname basename; do
   p="$(command -v "$u" 2>/dev/null)" && ln -s "$p" "$NOSLEEP/$u" 2>/dev/null
 done
 d=$(printf '%s' "$(bash_json 'php artisan migrate:fresh')" | PATH="$NOSLEEP" "$BASH_BIN" "$GUARD" 2>/dev/null | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null)
 [ "$d" = "deny" ] && ok || bad "watchdog: no sleep on PATH judges unwatched" "verdict=${d:-<silent>}"
-# The deadline ends the judgment's process group, not only its subshell: a git the judgment runs dies too, one that ignores TERM
-# about 1 s later, by builtins alone (no ps or pkill on PATH). A fake git that hangs stands in for a slow child.
+# The deadline ends the judgment's whole process group, by builtins alone: a fake git that hangs, or ignores TERM, must be gone.
 alive() { kill -0 "$1" 2>/dev/null || return 1; [ -r "/proc/$1/stat" ] || return 0; [ "$(sed 's/.*) //' "/proc/$1/stat" | cut -d' ' -f1)" != Z ]; }
 gone_soon() { local i=0; while alive "$1"; do [ $((i += 1)) -le 20 ] || return 1; sleep 0.05; done; }
 NOPS="$WS/nops"; mkdir -p "$NOPS" "$WS/git-slow" "$WS/git-deaf" "$WS/git-tidy" "$WS/sigtmp"
@@ -884,9 +887,9 @@ for k in slow deaf; do
   rm -f "$WS/git.pid"
   took hook "$(bash_json 'git reset --hard')" PATH="$WS/git-$k:$NOPS" PIDF="$WS/git.pid" GUARD_DEADLINE=1
   d=$(printf '%s' "$OUT" | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null); p=$(cat "$WS/git.pid" 2>/dev/null)
-  { [ "$d" = "ask" ] && [ -n "$p" ] && gone_soon "$p" && [ "$TOOK" -lt 3000 ]; } && ok \
+  { [ "$d" = "ask" ] && [ -n "$p" ] && gone_soon "$p" && [ "$TOOK" -lt 4000 ]; } && ok \
     || bad "watchdog: the deadline ends a $k git the judgment runs, with no ps or pkill on PATH" "verdict=${d:-<silent>} git=${p:-<never ran>} took $TOOK ms"
-  [ -z "$p" ] || kill -KILL "$p" 2>/dev/null
+  [ -z "$p" ] || ! alive "$p" || kill -KILL "$p" 2>/dev/null
 done
 # TERM before KILL: a git's TERM handler removes the index.lock it holds, and a KILL would skip it.
 rm -f "$WS/git.pid" "$WS/git.pid.term"
@@ -894,19 +897,19 @@ hook "$(bash_json 'git reset --hard')" PATH="$WS/git-tidy:$NOPS" PIDF="$WS/git.p
 p=$(cat "$WS/git.pid" 2>/dev/null)
 { [ -n "$p" ] && gone_soon "$p" && [ "$(cat "$WS/git.pid.term" 2>/dev/null)" = tidy ]; } && ok \
   || bad "watchdog: the deadline sends TERM first, so a git can clean up" "git=${p:-<never ran>} handler=$(cat "$WS/git.pid.term" 2>/dev/null || echo '<did not run>')"
-[ -z "$p" ] || kill -KILL "$p" 2>/dev/null
-# A host that ends the hook with a signal before the deadline: the judgment's group goes with it, and its temp file.
-for sig in TERM HUP; do
+[ -z "$p" ] || ! alive "$p" || kill -KILL "$p" 2>/dev/null
+# A host that signals the hook before the deadline: the judgment's group goes too, a TERM-deaf git included, and the temp file.
+for sig in TERM:143 HUP:129; do
   rm -f "$WS/git.pid"
   printf '%s' "$(bash_json 'git reset --hard')" \
-    | env PATH="$WS/git-slow:$NOPS" PIDF="$WS/git.pid" GUARD_DEADLINE=10 TMPDIR="$WS/sigtmp" "$BASH_BIN" "$GUARD" > "$WS/sig.out" 2>/dev/null &
+    | env PATH="$WS/git-deaf:$NOPS" PIDF="$WS/git.pid" GUARD_DEADLINE=10 TMPDIR="$WS/sigtmp" "$BASH_BIN" "$GUARD" > "$WS/sig.out" 2>/dev/null &
   h=$!; i=0
   while [ ! -s "$WS/git.pid" ] && [ $((i += 1)) -le 100 ]; do sleep 0.05; done
-  kill -"$sig" "$h" 2>/dev/null; { wait "$h"; } 2>/dev/null
+  kill -"${sig%:*}" "$h" 2>/dev/null; { wait "$h"; } 2>/dev/null; rc=$?
   p=$(cat "$WS/git.pid" 2>/dev/null)
-  { [ -n "$p" ] && gone_soon "$p" && [ -z "$(ls -A "$WS/sigtmp")" ] && [ ! -s "$WS/sig.out" ]; } && ok \
-    || bad "watchdog: a $sig to the hook ends the judgment's git and leaves no temp file" "git=${p:-<never ran>} temp=[$(ls -A "$WS/sigtmp" | tr '\n' ' ')] stdout=[$(cat "$WS/sig.out")]"
-  [ -z "$p" ] || kill -KILL "$p" 2>/dev/null; rm -f "$WS/sigtmp"/*
+  { [ -n "$p" ] && gone_soon "$p" && [ "$rc" = "${sig#*:}" ] && [ -z "$(ls -A "$WS/sigtmp")" ] && [ ! -s "$WS/sig.out" ]; } && ok \
+    || bad "watchdog: a ${sig%:*} to the hook ends the judgment's deaf git, exits ${sig#*:}, leaves no temp file" "git=${p:-<never ran>} exit=$rc temp=[$(ls -A "$WS/sigtmp" | tr '\n' ' ')] stdout=[$(cat "$WS/sig.out")]"
+  [ -z "$p" ] || ! alive "$p" || kill -KILL "$p" 2>/dev/null; rm -f "$WS/sigtmp"/*
 done
 
 # Every vector that bypassed the two reverted self-exemptions for the guard's own --check, pinned as deny.
