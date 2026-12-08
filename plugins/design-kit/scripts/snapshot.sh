@@ -192,7 +192,7 @@ PY
   if [ -n "$state" ]; then
     python3 -I - "$browser" "$state" "${base_url%/}" ${jobs[@]+"${jobs[@]}"} <<'PY' \
       || not_measured "the signed-in shoot stopped before every route was shot"
-import base64, json, os, select, shutil, subprocess, sys, tempfile, time, urllib.parse
+import base64, contextlib, json, os, select, shutil, signal, subprocess, sys, tempfile, time, urllib.parse
 
 browser, state_path, base = sys.argv[1:4]
 jobs = [j.split("\t") for j in sys.argv[4:]]
@@ -235,13 +235,41 @@ storage ={o["origin"]: [[i["name"], i["value"]] for i in o.get("localStorage", [
 seed = ("(() => { try { const e = %s[location.origin];"
         " if (e) for (const [k, v] of e) localStorage.setItem(k, v); } catch (_) {} })()" % json.dumps(storage))
 
+SIGNALS = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)
+stopping = []
+
+
+def stop(signum, _frame):  # the first signal ends the shoot through its finally, which closes the browser; any later one is ignored
+    if not stopping:
+        stopping.append(signum)
+        raise SystemExit(2)
+
+
+for s in SIGNALS:
+    signal.signal(s, stop)
+
+
+@contextlib.contextmanager
+def held():  # signals wait while the browser starts and while it is closed: raised there, one would leave it running
+    old = signal.pthread_sigmask(signal.SIG_BLOCK, SIGNALS)
+    try:
+        yield
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, old)
+
+
 # Chrome reads commands on fd 3 and writes replies on fd 4, each a JSON text ending in NUL.
 profile = tempfile.mkdtemp(prefix="dk-snapshot-")
 cmd_r, cmd_w = os.pipe()
 out_r, out_w = os.pipe()
+os.set_blocking(cmd_w, False)  # send() waits for room in select(), up to its deadline, never inside write()
+env = dict(os.environ)
+if env.get("TMPDIR") and not os.path.isabs(env["TMPDIR"]):
+    env["TMPDIR"] = os.path.abspath(env["TMPDIR"])  # Chrome links its profile's SingletonSocket into TMPDIR as given; leftover() follows an absolute link only
 
 
-def wire():  # in the child before exec: its two pipe ends onto fds 3 and 4, inheritable
+def wire():  # in the child before exec: signals unblocked, its two pipe ends onto fds 3 and 4, inheritable
+    signal.pthread_sigmask(signal.SIG_UNBLOCK, SIGNALS)
     a, b = os.dup(cmd_r), os.dup(out_w)
     os.dup2(a, 3)
     os.dup2(b, 4)
@@ -249,20 +277,14 @@ def wire():  # in the child before exec: its two pipe ends onto fds 3 and 4, inh
     os.set_inheritable(4, True)
 
 
-proc = subprocess.Popen(
-    [browser, "--headless=new", "--disable-gpu", "--no-sandbox", "--hide-scrollbars", "--no-first-run",
-     "--no-default-browser-check", "--remote-debugging-pipe", "--user-data-dir=" + profile, "about:blank"],
-    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    preexec_fn=wire, close_fds=False)
-os.close(cmd_r)
-os.close(out_w)
+proc = None
 buf, seq, sid, loaded, last_net, inflight = b"", 0, None, False, 0.0, set()
 
 
 def read(deadline):
     global buf
     while b"\0" not in buf:
-        left = deadline - time.time()
+        left = deadline - time.monotonic()
         if left <= 0 or not select.select([out_r], [], [], left)[0]:
             raise TimeoutError("no answer from the browser in time")
         chunk = os.read(out_r, 1 << 16)
@@ -280,10 +302,10 @@ def note(m):  # an event of the current tab: requests in flight, and the load ev
         return
     if name == "Network.requestWillBeSent":
         inflight.add(p.get("requestId"))
-        last_net = time.time()
+        last_net = time.monotonic()
     elif name in ("Network.loadingFinished", "Network.loadingFailed"):
         inflight.discard(p.get("requestId"))
-        last_net = time.time()
+        last_net = time.monotonic()
     elif name == "Page.loadEventFired":
         loaded = True
 
@@ -294,10 +316,16 @@ def call(method, params=None, session=None, timeout=30):
     msg = {"id": seq, "method": method, "params": params or {}}
     if session:
         msg["sessionId"] = session
-    data = json.dumps(msg).encode() + b"\0"
-    while data:
-        data = data[os.write(cmd_w, data):]
-    deadline = time.time() + timeout
+    data = memoryview(json.dumps(msg).encode() + b"\0")
+    deadline = time.monotonic() + timeout
+    while data:  # a browser that stopped reading fills the pipe: the write, too, ends at the call's deadline
+        left = deadline - time.monotonic()
+        if left <= 0 or not select.select([], [cmd_w], [], left)[1]:
+            raise TimeoutError("the browser took no command in time")
+        try:
+            data = data[os.write(cmd_w, data):]
+        except BlockingIOError:
+            pass
     while True:
         m = read(deadline)
         if m.get("id") == seq:
@@ -308,22 +336,23 @@ def call(method, params=None, session=None, timeout=30):
 
 
 def settle():  # the load event, then 500 ms with nothing in flight, at most 3 s
-    end = time.time() + 3
-    while time.time() < end and (inflight or time.time() - last_net < 0.5):
+    end = time.monotonic() + 3
+    while time.monotonic() < end and (inflight or time.monotonic() - last_net < 0.5):
         try:
             note(read(end if inflight else min(end, last_net + 0.5)))
         except TimeoutError:
             pass
 
 
-def leftover():
-    """Removes the folder of the browser's singleton socket, which it keeps outside its profile (in its TMPDIR) and removes on a clean exit only, so a killed browser leaves it; the profile's own SingletonSocket link names it."""
+def leftover(profile):
+    """Removes the folder of the singleton socket of the browser that used profile: Chrome keeps it outside the profile, in its TMPDIR, and removes it on a clean exit only, so a killed browser leaves it; the profile's SingletonSocket link names it. Call it once the browser has ended."""
+    # One of three byte-identical copies, kept equal by check.test.sh: design-kit render-check.py and snapshot.sh, taskmaster preview-check.sh.
     try:
         target = os.readlink(os.path.join(profile, "SingletonSocket"))
     except OSError:
         return
     if not os.path.isabs(target) or os.path.basename(target) != "SingletonSocket":
-        return
+        return  # read against this process's directory, a relative link could name another folder: the browser gets an absolute TMPDIR
     held = os.path.dirname(target)
     for name in ("SingletonSocket", "SingletonCookie"):
         try:
@@ -343,6 +372,14 @@ def landed_elsewhere(want, got):
 
 failed = None
 try:
+    with held():
+        proc = subprocess.Popen(
+            [browser, "--headless=new", "--disable-gpu", "--no-sandbox", "--hide-scrollbars", "--no-first-run",
+             "--no-default-browser-check", "--remote-debugging-pipe", "--user-data-dir=" + profile, "about:blank"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env,
+            preexec_fn=wire, close_fds=False, start_new_session=True)  # its own group: a kill reaches what a wrapper that does not exec started
+        os.close(cmd_r)
+        os.close(out_w)
     for n, (dev, w, h, route, png) in enumerate(jobs):
         url = base + route
         tid = call("Target.createTarget", {"url": "about:blank"})["targetId"]
@@ -359,11 +396,11 @@ try:
             call("Page.addScriptToEvaluateOnNewDocument", {"source": seed}, sid)
         call("Emulation.setDeviceMetricsOverride",
              {"width": int(w), "height": int(h), "deviceScaleFactor": 1, "mobile": False}, sid)
-        loaded, last_net = False, time.time()
+        loaded, last_net = False, time.monotonic()
         nav = call("Page.navigate", {"url": url}, sid)
         if nav.get("errorText"):
             raise RuntimeError("%s (%s): %s" % (route, dev, nav["errorText"]))
-        deadline = time.time() + 30
+        deadline = time.monotonic() + 30
         while not loaded:
             note(read(deadline))
         settle()
@@ -381,21 +418,26 @@ try:
 except (OSError, ValueError, KeyError, RuntimeError, EOFError) as e:
     failed = e
 finally:
-    try:
-        call("Browser.close", timeout=5)
-    except Exception:
-        pass
-    try:
-        proc.wait(timeout=10)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            pass
-    if proc.returncode is not None:
-        leftover()
-    shutil.rmtree(profile, ignore_errors=True)
+    with held():
+        if proc is not None:
+            try:
+                call("Browser.close", timeout=5)
+            except Exception:
+                pass
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)  # not reaped yet, so its pid is still its group's
+                except OSError:
+                    pass
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    pass
+            if proc.returncode is not None:
+                leftover(profile)
+        shutil.rmtree(profile, ignore_errors=True)
 if failed:
     print("snapshot: %s" % (str(failed) or type(failed).__name__), file=sys.stderr)
     sys.exit(2)

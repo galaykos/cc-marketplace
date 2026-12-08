@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # preview-cleanup.sh [--verify] [project-root] — removes every design-preview scratch artifact carrying the __design-preview__ marker, strips marker lines from routes/web.php, then verifies none remains (exit 1 if any does; exit 2 bad root); --verify searches only.
-# Misses: a scratch file renamed without the marker — why the skill forbids renaming scratch artifacts; nothing under .cc-artifacts/, taskmaster-docs/, node_modules/ or the top-level vendor/ is searched or removed (ledgers and specs quote the scratch path); the strip rewrites routes/web.php in place, so a crash mid-write can leave it short.
+# Misses: a scratch file renamed without the marker — why the skill forbids renaming scratch artifacts; nothing under a .cc-artifacts/, taskmaster-docs/ or node_modules/ at any depth or the top-level vendor/ is searched or removed (ledgers and specs quote the scratch path); the strip rewrites routes/web.php in place, so a crash mid-write can leave it short.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/preview-cleanup.sh
 set -u
 MARKER="__design-preview__"
@@ -14,8 +14,8 @@ for a in "$@"; do
 done
 cd "$root" || { echo "cleanup: bad root '$root'"; exit 2; }
 
-# Never searched or removed: VCS internals, installed dependencies (node_modules anywhere, the top-level vendor/) and the ledgers and specs that quote the scratch path.
-scan() { find . \( -path ./.git -o -path ./.cc-artifacts -o -path ./taskmaster-docs -o -path ./vendor -o -name node_modules \) -prune -o -name "*${MARKER}*" -print 2>/dev/null; }
+# Never searched or removed: VCS internals, installed dependencies (node_modules anywhere, the top-level vendor/) and the ledgers and specs that quote the scratch path, at any depth (a monorepo package keeps its own .cc-artifacts/).
+scan() { find . \( -path ./.git -o -name .cc-artifacts -o -name taskmaster-docs -o -path ./vendor -o -name node_modules \) -prune -o -name "*${MARKER}*" -print 2>/dev/null; }
 
 list_hits() {
   # Tracked or not, every path or file content carrying the marker, excluding the dirs above and this plugin's own shipped files.

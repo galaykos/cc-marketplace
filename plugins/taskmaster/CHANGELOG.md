@@ -2,6 +2,15 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.8 — 2026-12-09
+
+- **`preview-check.sh` closes its browser after a signal that arrives as it starts.** A TERM between the browser's start and the moment the driver held it skipped the close: the browser kept running and its profile was removed under it. The signal now waits until the driver holds the browser. Standing: gate — a `preview.test.sh` case sends the signal at that moment, red on 0.68.7.
+- **`preview-check.sh` gives every write to the browser a deadline.** A browser that stopped reading held the run in the write of axe-core's 652 KB message until `timeout 90` ended it; the write now ends at its call's deadline and the run exits 5 with the width not reported. Standing: gate — a `preview.test.sh` case, red on 0.68.7.
+- **A relative `TMPDIR` no longer leaves Chrome's singleton folder** after `preview-check.sh`: the browser gets `TMPDIR` made absolute. Standing: gate — a `preview.test.sh` case.
+- **`preview-cleanup.sh` no longer deletes a monorepo package's own ledgers.** A `packages/a/.cc-artifacts/` or `packages/a/taskmaster-docs/` file named with the marker was removed; both are skipped at any depth now, as `node_modules` is. Standing: gate — a `preview.test.sh` case, red on 0.68.7.
+- **Headers say more of what they miss.** `preview.sh`: a start that read the owner of a live lock just as that owner ended can break the next start's lock, no kill needed. `serve.py`: the LAN key's cookie reaches any server on the same host, the feedback list reads the whole file unlocked on each poll, and a feedback line nested past Python's JSON depth ends its request with no answer. Standing: recorded.
+- **Harness only.** `preview.test.sh` kills its hang server when interrupted and pins that `end_server` writes nothing on stderr.
+
 ## 0.68.7 — 2026-12-08
 
 - **A lint crash with exit 2 no longer reads as a FAIL.** bash exits 2 on a syntax error, and so does a grep that cannot parse its pattern under `set -e`; `hooks/lint-on-write.sh` sent that as a FAIL and told the model to fix the file. An exit 2 is a FAIL now only beside a `<lint>: ` line other than a WARN or NOTE; otherwise it blocks as "the <lint> lint crashed (exit 2)" with the crash lead. A lint that exits 2 after printing a FAIL line still reads as a plain FAIL, its crash unnamed. Standing: gate — three `lint-on-write.test.sh` cases, red on 0.68.6.
@@ -38,7 +47,7 @@ Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions 
 
 ## 0.68.1 — 2026-12-07
 
-- **Two harnesses parse under bash 3.2 (macOS `/bin/bash`).** bash 3.2 reads a `$(…)` body as text, here-documents included, pairing quotes and counting parentheses. `serve.test.sh` did not parse: an apostrophe in each of two Python comments inside `"$(python3 … <<'PY' … )"` opened a quote that ran to the end of the file. The two comments are reworded. `index-grammar.test.sh`'s four `"$(case …)"` checks (0.68.0) closed at their first arm's `)` when run; the arms now open with `(`. Harness only.
+- **Two harnesses parse under bash 3.2 (macOS `/bin/bash`).** bash 3.2 reads a `$(…)` body as text, here-documents included, pairing quotes and counting parentheses. `serve.test.sh` did not parse: an apostrophe in each of two Python comments, one inside `"$(python3 … <<'PY' … )"` and one inside `"$(python3 … <<'EOF' … )"`, opened a quote that ran to the end of the file. The two comments are reworded. `index-grammar.test.sh`'s four `"$(case …)"` checks (0.68.0) closed at their first arm's `)` when run; the arms now open with `(`. Harness only.
 
 ## 0.68.0 — 2026-12-07
 

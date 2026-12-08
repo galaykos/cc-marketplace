@@ -175,16 +175,19 @@ def _stop(ch, graceful):
         if graceful:
             ch.close(grace=CLOSE_S / 2)
     finally:
-        try:
-            os.killpg(ch.proc.pid, signal.SIGKILL)
-        except OSError:
-            pass
+        if ch.proc.returncode is None:  # once close() reaped it, its pid and group id are free for another process to take
+            try:
+                os.killpg(ch.proc.pid, signal.SIGKILL)
+            except OSError:
+                pass
         if not graceful:
             try:
                 ch.proc.wait(timeout=STOP_S)
             except subprocess.TimeoutExpired:
                 pass
             for fd in (ch.cmd_w, ch.out_r):
+                if fd is None:
+                    continue
                 try:
                     os.close(fd)
                 except OSError:

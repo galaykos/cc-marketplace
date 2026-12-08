@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives snapshot.sh: the argument errors (1), the unreachable exits (2, NOT MEASURED), the --storage-state refusals, review over fixture sets in both diff-engine branches (no Pillow: forced by a stub), from a subdirectory, against a git ref (its shots in the new folder or the old one) and over sets outside shots/ (copies the page's own policy lets it load, where the help says, no symlink's, none left of a route that is gone); with a Chromium-family browser, two routes at two sizes, a cookie-guarded one through a state file (the server logs the cookie and the localStorage beacon), an expired session's WARN, a stand-in browser that never closes (killed, its singleton folder in TMPDIR removed), and the review page's images drawn.
+# Drives snapshot.sh: the argument errors (1), the unreachable exits (2, NOT MEASURED), the --storage-state refusals, review over fixture sets in both diff-engine branches (no Pillow: forced by a stub), from a subdirectory, against a git ref (its shots in the new folder or the old one) and over sets outside shots/ (copies the page's own policy lets it load, where the help says, no symlink's, none left of a route that is gone); with a Chromium-family browser, two routes at two sizes, a cookie-guarded one through a state file (the server logs the cookie and the localStorage beacon), an expired session's WARN, a stand-in browser that never closes (killed, its singleton folder in TMPDIR removed), one behind a wrapper that forks it and stops reading (the write's deadline, the group kill), a relative TMPDIR, and the review page's images drawn.
 # Misses: that a shot looks right; a change of part of a page (the fixtures are 4x4 colour fields, 0 or 100%); a state file Playwright saved (hand-written here); without a browser the shoots, and it says so; the two dead-URL picks ($port_dead, $port_free) trust bind-then-close.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/snapshot.test.sh
 set -euo pipefail
@@ -11,6 +11,7 @@ export XDG_CACHE_HOME="$tmp/.cache"
 stop_all() {
   bash "$here/preview.sh" --docroot "$tmp/proj/.cc-artifacts/design-kit" --stop >/dev/null 2>&1 || true
   bash "$here/preview.sh" --docroot "$tmp/repo/.cc-artifacts/design-kit" --stop >/dev/null 2>&1 || true
+  pkill -KILL -f -- "$tmp/stuck-browser" 2>/dev/null || true   # an interrupted run's stand-in browser, whatever profile it holds
 }
 trap 'stop_all; rm -rf "$tmp"' EXIT
 fail() { echo "FAIL: $*"; exit 1; }
@@ -251,7 +252,7 @@ bash "$here/preview.sh" --docroot "$repo/.cc-artifacts/design-kit" --stop >/dev/
 
 # --- the real surface: a throwaway server, a real browser, two devices ----------
 if [ "$have_browser" = 0 ]; then
-  echo "snapshot.test.sh: no Chromium-family browser on this machine — the SHOOT path and the signed-in shoot were NOT exercised (arguments, the state-file checks, exit 2 and pairing were)"
+  echo "SKIP: snapshot.test.sh: no Chromium-family browser on this machine — the SHOOT path and the signed-in shoot were NOT exercised (arguments, the state-file checks, exit 2 and pairing were)"
 else
   site="$tmp/site"; mkdir -p "$site"
   printf '<!doctype html><title>a</title><body style="background:#123456">A</body>\n' > "$site/index.html"
@@ -276,38 +277,77 @@ PY
   echo "snapshot.test.sh: shot 4 real PNGs through $(bash "$here/board-export.sh" --which)"
 
   # A browser that does not close in time is killed: the folder of its singleton socket, which it keeps in TMPDIR outside its profile, goes too.
-  # The stand-in lays that folder out as Chrome does and answers every command but Browser.close; a stopped Chrome would hold the run 30 s more, each call's limit.
+  # The stand-in lays that folder out as Chrome does, in its TMPDIR as given, and answers every command but Browser.close; a stopped Chrome would
+  # hold the run 30 s more, each call's limit. On its pipe's end it writes "eof" to STAND_IN_LOG and exits, so an interrupted run leaves none;
+  # one the shoot killed never writes it. STAND_IN_MODE=deaf stops reading at the localStorage seed; quit at Browser.close exits unanswered.
   cat > "$tmp/stuck-browser" <<'PY'
 #!/usr/bin/env python3
-import json, os, sys, tempfile, time
+import json, os, sys, time
 profile = next(a.split("=", 1)[1] for a in sys.argv if a.startswith("--user-data-dir="))
-held = tempfile.mkdtemp(prefix="com.google.Chrome.")
+held = os.path.join(os.environ.get("TMPDIR") or "/tmp", "com.google.Chrome.stuck%d" % os.getpid())
+os.makedirs(held)
 open(os.path.join(held, "SingletonSocket"), "w").close()
 os.symlink("4242", os.path.join(held, "SingletonCookie"))
-os.symlink(os.path.join(held, "SingletonSocket"), os.path.join(profile, "SingletonSocket"))
-buf = b""
+try:
+    os.symlink(os.path.join(held, "SingletonSocket"), os.path.join(profile, "SingletonSocket"))
+except OSError:
+    pass  # its profile already removed: a browser a driver lost track of keeps running all the same
+log, mode, buf = os.environ.get("STAND_IN_LOG"), os.environ.get("STAND_IN_MODE", ""), b""
 while True:
     chunk = os.read(3, 65536)
     if not chunk:
-        time.sleep(3600)
+        if log:
+            open(log, "a").write("eof\n")
+        raise SystemExit(0)
     buf += chunk
+    if mode == "deaf" and b'"method": "Page.addScriptToEvaluateOnNewDocument"' in buf:
+        time.sleep(3600)
     while b"\0" in buf:
         raw, buf = buf.split(b"\0", 1)
         msg = json.loads(raw)
+        if msg.get("method") == "Browser.close" and mode == "quit":
+            raise SystemExit(0)
         if msg.get("method") != "Browser.close":
-            os.write(4, json.dumps({"id": msg["id"], "result": {}}).encode() + b"\0")
+            ids = {"Target.createTarget": {"targetId": "T1"}, "Target.attachToTarget": {"sessionId": "S1"}} if mode == "deaf" else {}  # else no tab: the shoot fails at once
+            os.write(4, json.dumps({"id": msg["id"], "result": ids.get(msg["method"], {})}).encode() + b"\0")
 PY
   chmod +x "$tmp/stuck-browser"; mkdir -p "$tmp/snaptmp"; printf '%s' "$state_ok" > "$tmp/kill-state.json"
-  t0="$(python3 -c 'import time; print(time.monotonic())')"
-  rc_of bash -c "cd '$proj' && TMPDIR='$tmp/snaptmp' DESIGN_KIT_BROWSER='$tmp/stuck-browser' bash '$snap' snapshot --routes / --base-url http://127.0.0.1:$sport --storage-state '$tmp/kill-state.json' --out '$tmp/killshot'"
-  took="$(python3 -c 'import sys, time; print(int((time.monotonic() - float(sys.argv[1])) * 1000))' "$t0")"
-  for _ in $(seq 20); do pgrep -f -- "--user-data-dir=$tmp/snaptmp/" >/dev/null || break; sleep 0.1; done
-  running="$(pgrep -f -- "--user-data-dir=$tmp/snaptmp/" || true)"; left="$(ls -A "$tmp/snaptmp")"
-  pkill -KILL -f -- "--user-data-dir=$tmp/snaptmp/" 2>/dev/null || true   # before any fail, which exits
-  [ "$rc" = 2 ] && [ "$took" -ge 14500 ] && [ "$took" -lt 30000 ] \
-    || fail "killed: the kill path: want exit 2 after 14500 to 29999 ms (Browser.close 5 s, then the 10 s wait), got $rc after $took ms: $out"
-  [ -z "$running" ] || fail "killed: the browser is still running: $running"
-  [ -z "$left" ] || fail "killed: its singleton folder: left behind in TMPDIR: $left"
+  # killed_by_shoot <label> <ms-from> <ms-to>: after a shoot through the stand-in, exit 2 in that window, the stand-in killed (none running, none that
+  # read its pipe's end), TMPDIR empty
+  killed_by_shoot() {
+    for _ in $(seq 20); do pgrep -f -- "$tmp/stuck-browser" >/dev/null || break; sleep 0.1; done
+    running="$(pgrep -f -- "$tmp/stuck-browser" || true)"; left="$(ls -A "$tmp/snaptmp")"; eof="$(grep -c '^eof$' "$tmp/stuck.log" 2>/dev/null || true)"
+    pkill -KILL -f -- "$tmp/stuck-browser" 2>/dev/null || true   # before any fail, which exits
+    [ "$rc" = 2 ] && [ "$took" -ge "$2" ] && [ "$took" -lt "$3" ] || fail "$1: the kill path: want exit 2 after $2 to $(( $3 - 1 )) ms, got $rc after $took ms: $out"
+    [ -z "$running" ] && [ "${eof:-0}" = 0 ] || fail "$1: the browser was not killed: running [$running], read its pipe's end $eof time(s)"
+    [ -z "$left" ] || fail "$1: its singleton folder: left behind in TMPDIR: $left"
+  }
+  shoot_through() { # shoot_through <browser> [env...]: a signed-in shoot of / through that browser, its time in ms in took
+    local b="$1"; shift; : > "$tmp/stuck.log"
+    t0="$(python3 -c 'import time; print(time.monotonic())')"
+    rc_of env "$@" STAND_IN_LOG="$tmp/stuck.log" TMPDIR="$tmp/snaptmp" DESIGN_KIT_BROWSER="$b" bash -c "cd '$proj' && bash '$snap' snapshot --routes / --base-url http://127.0.0.1:$sport --storage-state '$tmp/kill-state.json' --out '$tmp/killshot'"
+    took="$(python3 -c 'import sys, time; print(int((time.monotonic() - float(sys.argv[1])) * 1000))' "$t0")"
+  }
+  shoot_through "$tmp/stuck-browser"
+  killed_by_shoot "killed" 14500 30000
+  # A wrapper that forks the browser and waits, as snap's chromium and a shell wrapper do, with a browser that stops reading as a 400 KB
+  # localStorage seed is written: the write ends at its call's 30 s, and the kill reaches the browser behind the wrapper (Browser.close 5 s, wait 10 s)
+  printf '#!/bin/sh\n"%s" "$@"\nexit $?\n' "$tmp/stuck-browser" > "$tmp/wrapper-browser"; chmod +x "$tmp/wrapper-browser"
+  python3 -c 'import json,sys;print(json.dumps({"cookies":[],"origins":[{"origin":sys.argv[1],"localStorage":[{"name":"big","value":"v"*400000}]}]}))' "http://127.0.0.1:$sport" > "$tmp/big-state.json"
+  cp "$tmp/kill-state.json" "$tmp/kill-state.kept"; cp "$tmp/big-state.json" "$tmp/kill-state.json"
+  ( shoot_through "$tmp/wrapper-browser" STAND_IN_MODE=deaf; echo "$rc $took" > "$tmp/deaf.rc"; printf '%s' "$out" > "$tmp/deaf.out" ) & deaf=$!
+  for _ in $(seq 700); do kill -0 "$deaf" 2>/dev/null || break; sleep 0.1; done
+  if kill -0 "$deaf" 2>/dev/null; then
+    pkill -KILL -f -- "--user-data-dir=$tmp/snaptmp/" 2>/dev/null || true; pkill -KILL -f -- "$tmp/stuck-browser" 2>/dev/null || true; wait "$deaf" 2>/dev/null || true
+    fail "deaf behind a wrapper: the shoot still ran 70 s after it started: a write to a browser that stopped reading has no deadline"
+  fi
+  wait "$deaf" 2>/dev/null || true; read -r rc took < "$tmp/deaf.rc"; out="$(cat "$tmp/deaf.out")"; cp "$tmp/kill-state.kept" "$tmp/kill-state.json"
+  killed_by_shoot "deaf behind a wrapper" 44500 60000
+  # a relative TMPDIR: the browser gets it absolute, so its singleton link is absolute and the folder goes once the browser has ended
+  mkdir -p "$proj/reltmp"; : > "$tmp/stuck.log"
+  rc_of env STAND_IN_MODE=quit TMPDIR=reltmp DESIGN_KIT_BROWSER="$tmp/stuck-browser" bash -c "cd '$proj' && bash '$snap' snapshot --routes / --base-url http://127.0.0.1:$sport --storage-state '$tmp/kill-state.json' --out '$tmp/relshot'"
+  left="$(ls -A "$proj/reltmp")"; rm -rf "$proj/reltmp"
+  [ "$rc" = 2 ] && [ -z "$left" ] || fail "a relative TMPDIR: want exit 2 and nothing left in it, got $rc, [$left]: $out"
 
   # --- behind a login: a cookie-guarded route through a saved state, off the real browser.
   # The SERVER is the witness: it logs whether the cookie arrived, and the guarded page

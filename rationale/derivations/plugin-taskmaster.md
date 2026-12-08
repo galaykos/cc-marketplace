@@ -288,6 +288,8 @@ with a hint naming `index-grammar.md`. The run-owned exemption covers both: duri
 `Verify: range` and status cells, and the lint would have no taker. The card arm's row test now reads any id width,
 `01-a.md` matching a `| 1 |` row, as card-lint-observe does.
 
+### 2026-12-08 — `lint-on-write.test.sh`'s Misses line (0.68.6)
+
 - 2026-12-08 (taskmaster 0.68.6): `lint-on-write.test.sh`'s Misses line drops "or bash 3.2": CI's `plugin-tests-bash32` job (PR #350) runs the harness under bash 3.2. A real macOS run stays missed.
 
 ### 2026-12-08 — the lint follow-up (0.68.7)
@@ -385,7 +387,7 @@ isolate.py's rules, loaded by path as serve.py loads them, with no server and no
 
 Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: § taskmaster 0.65.0: the preview isolation, above.
 
-The killed-browser case (the browser's pid from the process tree, the 7.5 s floor, the 30 s ceiling): § plugins/taskmaster/scripts/preview-check.sh, "A killed browser's singleton folder", "The case's teeth".
+The killed-browser case (the browser's pid from the process tree, the 7.5 s floor, the 30 s ceiling): § plugins/taskmaster/scripts/preview-check.sh, "A killed browser's singleton folder", "The case's teeth" and "Residual".
 
 ### Why it exists (2026-11-29, taskmaster 0.65.0)
 
@@ -430,6 +432,12 @@ Drives scripts/preview.sh: start serves the docroot and records pid/URL, a secon
 ### A server that never says it is serving (2026-12-08, taskmaster 0.68.6)
 
 The case, its red run with the TERM trap removed, and why it is green on 0.68.5 as shipped: § plugins/taskmaster/scripts/preview.sh, The failed start's kill under bash 3.2.
+
+### Cleanup, end_server, and other scripts' cases (2026-12-09, taskmaster 0.68.8)
+
+- **Backlog L351-3.** `cleanup()` now kills the hang case's serve.py (`pkill -f "$T/hang/skills"`), and the stand-in browser and the `$T/pc` server of the cases below. By hand, 2026-12-09: a SIGINT to the harness's process group during the hang case (a terminal's Ctrl-C) left nothing with this harness; with 0.68.7's, the hang server was still running 3 s later, as a background job of a non-interactive shell ignores SIGINT. A TERM to the harness alone left nothing either.
+- **Backlog L351-7.** "end_server in --stop" and "end_server in a restart": nothing on stderr when `end_server` ends a server an earlier run started. That server is no job of the shell that kills it, so neither bash 3.2 nor 5 reports it; the cases pin that. A guard, green before and after: no version of preview.sh failed them.
+- **Cases for other scripts.** preview-cleanup.sh's "cleanup: nested ledgers" and preview-check.sh's three stand-in cases (§ plugins/taskmaster/scripts/preview-cleanup.sh and § plugins/taskmaster/scripts/preview-check.sh, 2026-12-09) live here because the brief's file list named this harness alone.
 
 ## plugins/taskmaster/scripts/__tests__/serve.test.sh
 
@@ -1339,6 +1347,13 @@ Harness: 205 cases to 237; with the new cases and the code unfixed, 229 passed a
 - **The case's teeth (2026-12-08).** The case took as the browser the last process whose arguments held neither `--type=` nor a leading `timeout`, so a helper could win: one gone before `ps` read it, or, on macOS, one whose arguments `ps` without `-ww` cut before `--type=`. Chrome then closes on its own and the case could pass with the fix reverted. It now takes the driver's child, or that child's child when the child is `timeout`, and asks for at least 7.5 s between the TERM and the driver's end. The code guarantees 8 s on the kill path: `Browser.close` gets 3 s, then `proc.wait(5)`, both deadlines on `time.monotonic` that end no sooner; the 0.5 s is slack for the timers. Measured: 8,019 and 8,018 ms with the browser stopped; 46 ms with the stop left out, which fails "killed: the kill path". With `leftover()` reverted, "killed: its singleton folder" fails (`left behind: com.google.Chrome.Y3wetn`); restored, 241 passed in 5 runs. After the driver ends, "killed: browser" gives the killed processes 2 s to go before it fails. The cleanup removes a folder only when the link names `$T/tmp/*/SingletonSocket`.
 - **Residual.** A browser killed before it made the link; a driver killed with SIGKILL itself. Since 2026-12-08 (0.68.3) "killed: the kill path" has a ceiling too: a driver that ends 30 s or more after the TERM fails it, where before one that ended late for another reason passed on the floor alone. The independent review of #343 read one such end and did not reproduce it: the STOP lands inside the write of the 652 KB axe-core message, `close()` then blocks on the full pipe until `timeout 90` ends the browser, and that browser exits cleanly. A late end under 30 s still reads as the kill path.
 
+### The browser's start, writes with a deadline, an absolute TMPDIR (2026-12-09, taskmaster 0.68.8)
+
+- **What.** Backlog L343-4, L346-8 and L346-4. A signal between `Popen` and the assignment `cdp = Browser(profile)` raised `Stop` with `cdp` still `None`, so the `finally` skipped `close()` and `leftover()`, removed the profile and left the browser running in its own session. `send()` was one blocking `os.write`: the Residual above names the run it cost, a STOP inside the write of axe-core's 652 KB message holding `close()` on the full pipe until `timeout 90` ended the browser. And Chrome links `SingletonSocket` into TMPDIR as given, so a relative TMPDIR made a relative link that `leftover()`'s `isabs` guard skips.
+- **Fix.** While the browser starts, the handler records the signal (`starting`) and returns after setting the three to ignored as before; `Stop` is raised once `cdp` names the browser, so `close()` and `leftover()` run. A flag rather than design-kit's `pthread_sigmask` block: the handler is this script's own, and the browser starts through `bash -c 'exec …'`, which would inherit a blocked mask. The write end of the command pipe is non-blocking and `send()` waits for room in `select()` up to the call's `until` (10 s when none), never past the run's limit; `close()`'s `Browser.close` gets its 3 s for the write too, then the 5 s wait and the group kill. The browser starts with TMPDIR made absolute. `leftover(profile)` is a module-level function, byte-identical to design-kit's two copies (render-check.py, snapshot.sh), each naming the other two, held equal by design-kit's check.test.sh (backlog L346-5).
+- **Cases (preview.test.sh, a stand-in browser).** "preview-check: a signal as the browser starts" (a `sitecustomize.py` sends TERM right after that `Popen`): red with 0.68.7's preview-check.sh and with the deferral alone reverted (`got 6, [], eof 1`: the stand-in outlived the driver and read its pipe's end). "preview-check: a relative TMPDIR": red with the environment left as it is (`[com.google.Chrome.standin229970]`). "preview-check: a browser that stops reading": red with the write left blocking (`the run still went 65 s after it started`); green it ends with exit 5 after the width's 20 s, the screenshot's 10 s, `Browser.close`'s 3 s and the 5 s wait. In preview.test.sh, not preview-check.test.sh: the brief's file list named preview.test.sh alone (a question in the PR's report).
+- **Residual.** A signal before the handler is set (line `for s in …: signal.signal(s, stop)`) ends the driver by the default action, with no browser yet. SIGKILL. A browser killed before it made its link keeps its folder.
+
 ## plugins/taskmaster/scripts/preview-cleanup.sh
 
 ### Header
@@ -1376,6 +1391,10 @@ unknown option exits 2. Found by reading in `rationale/taskmaster-consistency-re
 - 2026-12-06 review (TM N7, N8; taskmaster 0.66.1). Stripping the marker line from `routes/web.php` replaced the file with a 0600 `mktemp` file, so its mode, owner and a symlink were lost (a php-fpm user could stop reading the routes); and the removal `find` pruned only `.git`, so `rm -rf` reached `node_modules`, `vendor` and `.cc-artifacts` by name although the header said the last was not searched. Now the strip writes back in place and one `scan` prunes `.git`, `.cc-artifacts`, `taskmaster-docs`, the top-level `vendor` and any `node_modules`, for both removal and verification. Residual: a crash between truncate and write can leave routes/web.php short; a scratch artifact under the top-level `vendor/` is not found.
 
 - 2026-12-06 post-merge review of #330 (taskmaster 0.66.3). The content grep's `--exclude-dir=vendor` skipped a `vendor` directory at any depth while `scan` prunes only `./vendor`, so a marker in `src/vendor/…` was not reported and the run said "verified clean". The flag is gone; paths under `./vendor/` are filtered from the grep output. Not fixed (low): `scan` prunes only the top-level `.cc-artifacts` and `taskmaster-docs`, so a nested `packages/a/.cc-artifacts/…` file carrying the marker in its name is removed.
+
+### Ledgers at any depth (2026-12-09, taskmaster 0.68.8)
+
+Backlog R330-L2 (#330's report, a low). `scan` pruned `./.cc-artifacts` and `./taskmaster-docs` at the top only, so in a monorepo a package's own `packages/a/.cc-artifacts/…` or `packages/a/taskmaster-docs/…` file named with the marker was found and `rm -rf`'d, though ledgers and specs quote the scratch path by design. They are pruned by name at any depth now, as `node_modules` was; the content grep already excluded them at any depth. `vendor/` stays top-level. Case: preview.test.sh's "cleanup: nested ledgers" (a nested ledger and spec kept, a scratch view beside them removed), red with 0.68.7's script (`removed: ./packages/a/resources/views/__design-preview__.blade.php` and the two nested files with it), green with the fix. In preview.test.sh for the reason the entry above gives. Residual: a real scratch artifact inside a directory named `.cc-artifacts` or `taskmaster-docs` anywhere is no longer removed or reported.
 
 ## plugins/taskmaster/scripts/preview-feedback.sh
 
@@ -1661,6 +1680,10 @@ returns it as `"server"` from `GET /_feedback`.
 - **Case.** `preview.test.sh` starts a serve.py that never says it is serving: exit 4, nothing on stdout, stderr exactly the launcher's two lines, no pid file, no server left; the first case to reach this kill. Under bash 3.2 it is green on 0.68.5 and 0.68.6 as shipped; with the trap removed, red on 0.68.5 (`92 passed, 1 failed`) and green on 0.68.6 (93 passed). Green under bash 5 on all of them. It takes the readiness loop's 5 s.
 - **Standing.** What a caller sees (exit 4, the launcher's two lines on stderr, no pid file, no server left) is a gate: the case. The disown itself is recorded: today `take_lock`'s TERM trap hides the line, so no case fails if only the disown is reverted. The trap-removed runs above were made by hand and are not in the harness (PR #351 review M1, option (b)).
 - **Not checked.** `end_server`'s kill (`--stop` and the restart path) ends a server an earlier run started, which is no job of this shell, so neither version reports it; no case pins that.
+
+### The header names the three-contender lock break (2026-12-09, taskmaster 0.68.8)
+
+Backlog H02 (SYNTHESIS §2b, marked UNSURE). The header's Misses named only "two starts that find a stale lock (owner killed -9) at the same moment can both take it"; the residual recorded above under "The race case's port" (C reads A's pid, A ends and its trap removes the lock, B takes it, C finds A dead and removes B's live lock) needs no kill. Reproduced before the header changed: `take_lock` as shipped, three and six contenders each holding the lock 50 ms, gave no overlap in 300 rounds of three and 400 of six (2026-12-09); the same function with 0.3 s between reading the owner and testing it gave 12 overlaps in 20 rounds of three, with every owner ending normally. So the window is real and narrow. The header line now names both; the code is unchanged, as the brief asked (WP13 rows are honesty rows).
 
 ## plugins/taskmaster/scripts/skills-stamp-lint.sh
 
@@ -2406,6 +2429,10 @@ Never served (404): a dot-prefixed file or folder at any depth (the .preview.* s
 Every mode exits after PREVIEW_IDLE_MINUTES (240) with no completed request that passed the key gate and no open event stream; 0 turns either limit off. Restore writes a dot temp file, then renames it over current.html. POST /_feedback (X-Preview-Feedback, local Host/Origin, 1..8192 bytes of a JSON pick or note; else 403/413/400) appends one clamped row (numbers to +-1e7, a lone surrogate as ?, a pass outside 1..9 or a refused look name as null) to .feedback.jsonl under a flock on .feedback.lock, 507 once that file would pass 2 MiB; a pick equal (letter, pass, look) to its page's newest pick while that one is unread appends nothing and answers 200 with that row's id; GET /_feedback?page= returns that page's rows and "server": SERVER_VERSION, which scripts/preview.sh compares with its own serve.py's to replace an older running server. Render check: no route serves check.js or takes findings (scripts/preview-check.sh runs it in an isolated world and writes .checks/<page>-<hash>/<width>.json itself); GET /_checks?page= counts those records while the page's bytes still match (a page key with a control character is no page: 404), and a new run.json there streams a "checked" event. Harnesses: plugins/taskmaster/scripts/__tests__/serve.test.sh, preview-check.test.sh.
 Misses: a page served from here, third-party script included, can post a pick or a note, and note text is unverified; without fcntl nothing locks, so two equal picks posted together can both be stored; a deleted file (only changed or new paths are pushed); a ninth open stream (503); a symlink in the docroot is followed out of it; under --lan read routes skip the Origin/Host check and the key crosses the network in plain HTTP; the synthesized landing and gallery pages never reload; a kill mid-Restore leaves a .restore-*.tmp dot file behind.
 ```
+
+### The header names three limits (2026-12-09, taskmaster 0.68.8)
+
+Backlog H03 (SYNTHESIS §2b, marked UNSURE). Read against the code before the change: the LAN key's cookie is `Path=/; HttpOnly; SameSite=Strict` with no port, so any server on the same host gets it; `read_feedback`, which `GET /_feedback?page=` uses, parses the whole file on each poll and takes no lock; and it catches `ValueError` alone, so a line nested past Python's JSON depth raises `RecursionError` out of the request. Reproduced the last: a `.feedback.jsonl` line of 100,000 nested brackets, then that GET answered nothing (curl exit 52, empty reply) while a page on the same server answered 200 (2026-12-09). All three were in this derivation's residuals ("Private paths, LAN key, time limits" and "The scheme as its own field") and not in the header; its Misses line now names them, still three comment lines. The code is unchanged (a header-only row).
 
 ## plugins/taskmaster/skills/visual-decisions/assets/shell.html
 

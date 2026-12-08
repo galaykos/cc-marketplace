@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # preview.sh [--lan|--stop] [--open] [--port N] [--docroot DIR] — starts serve.py on DIR (default ./.cc-artifacts/design-kit) once, prints its URL and writes DIR/.preview.{pid,url,bind,port,ver}; a second start reuses it, or restarts an older version on its own port and bind. Port: --port or DESIGN_KIT_PORT, or exit 4; else DIR's last, 8124, then 8125 to 8139 (DESIGN_KIT_PORT_LAST), the first free, or exit 4. --stop ends it, only when the recorded pid is serve.py on DIR, and deletes those files but .port, and the LAN key.
-# --lan binds 0.0.0.0 and prints the URL with the ?key= another device needs; serve.py ends itself (DESIGN_KIT_LAN_MINUTES 60, DESIGN_KIT_IDLE_MINUTES 240, 0 = off). --open, or DESIGN_KIT_OPEN=1 at a start, opens http://127.0.0.1:<port>/ with DESIGN_KIT_OPENER, else xdg-open or open, once per start or per --open on a running server; never with CI set, nor on Linux with neither DISPLAY nor WAYLAND_DISPLAY. Exit 6: the recorded pid is alive and neither ps nor /proc names it; nothing signalled or removed.
+# --lan binds 0.0.0.0 and prints the URL with the ?key= another device needs (exit 4, nothing started or stopped, when no network address is found); serve.py ends itself (DESIGN_KIT_LAN_MINUTES 60, DESIGN_KIT_IDLE_MINUTES 240, 0 = off). --open, or DESIGN_KIT_OPEN=1 at a start, opens http://127.0.0.1:<port>/ with DESIGN_KIT_OPENER, else xdg-open or open, once per start or per --open on a running server; never with CI set, nor on Linux with neither DISPLAY nor WAYLAND_DISPLAY. Exit 6: the recorded pid is alive and neither ps nor /proc names it; nothing signalled or removed.
 # Misses: serve.py's errors are discarded, so any start that ends before its bind reads as a busy port, and one that takes over 10 s is ended, exit 4; the LAN host is a guess; a server this one could bind beside (macOS, BSD) is seen only where it answers on 127.0.0.1 within 1 s, and by a bash with /dev/tcp; two starts, or a start and a --stop, are not locked: one that meets a start's record waits 15 s at most for that server, then a start ends with exit 4 and a --stop goes on; one that comes before that record starts a server of its own, or stops none; whether a browser opened: the opener runs in the background, its output discarded. Harness: scripts/__tests__/preview.test.sh.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/preview.sh
 set -euo pipefail
@@ -52,6 +52,13 @@ settled() {
   done
   return 1
 }
+# lan_address: this machine's first network address, or nothing; a --lan start that finds none starts nothing, rather than write http://:<port>/
+lan_address() { { ipconfig getifaddr en0 2>/dev/null || hostname -I 2>/dev/null || true; } | awk 'NF && !n { print $1; n = 1 }'; }
+need_lan() {
+  [ "$bind" = "0.0.0.0" ] || return 0
+  host="$(lan_address)"
+  [ -n "$host" ] || { echo "preview.sh: no LAN address found; rerun without --lan" >&2; exit 4; }
+}
 # open_page <port>: the server's own loopback address, never .preview.url's; not with CI set, nor on Linux with neither DISPLAY nor WAYLAND_DISPLAY
 open_page() {
   local url="http://127.0.0.1:$1/" opener="${DESIGN_KIT_OPENER:-}"
@@ -100,6 +107,7 @@ if [ "$rc" = 0 ]; then
     [ "$running" != "0.0.0.0" ] || bind="0.0.0.0"
   elif [ "$recorded" -eq "$version" ] && [ "$bind" = "0.0.0.0" ] && [ "$running" != "0.0.0.0" ]; then restart=1; fi
   if [ -n "$restart" ]; then
+    need_lan
     kill "$pid" 2>/dev/null || true
     for _ in $(seq 30); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
     if ours "$pid"; then echo "preview.sh: pid $pid on port $at did not stop; kept the state files" >&2; exit 4; fi
@@ -117,6 +125,7 @@ if [ "$rc" = 0 ]; then
 else
   rm -f "${state[@]}"
 fi
+need_lan
 lan_flag=""; [ "$bind" = "0.0.0.0" ] && lan_flag="--lan"
 old="$(cat "$portfile" 2>/dev/null || true)"; case "$old" in 0* | *[!0-9]* | ??????*) old="" ;; esac
 last="${DESIGN_KIT_PORT_LAST:-8139}"; case "$last" in 0* | *[!0-9]* | ??????*) last=8139 ;; esac
@@ -158,7 +167,7 @@ if [ -z "$started" ]; then
   elif [ -n "$exact" ]; then echo "preview.sh: server did not start (port $port busy?)" >&2; else echo "preview.sh: no free port from 8124 to $last" >&2; fi
   exit 4
 fi
-host="127.0.0.1"; [ "$bind" = "0.0.0.0" ] && host="$(ipconfig getifaddr en0 2>/dev/null || hostname -I 2>/dev/null | awk '{print $1}' || echo 127.0.0.1)"
+[ "$bind" = "0.0.0.0" ] || host="127.0.0.1"
 if [ "$bind" = "0.0.0.0" ]; then
   for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$keyfile" ] && break; sleep 0.1; done
   [ -s "$keyfile" ] || echo "preview.sh: the LAN server wrote no $keyfile; other devices will get 403" >&2
