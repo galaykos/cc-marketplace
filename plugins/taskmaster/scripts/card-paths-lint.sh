@@ -3,6 +3,8 @@
 # Misses: a <reuse> symbol that is present but is the wrong code, a file the change needs but the card never lists, a stale card number in prose, a path built from a variable or a glob in <verify>, a sibling that creates the file only after this card runs (order is the index's job).
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/card-paths-lint.sh
 set -uo pipefail
+# Bytes, not characters: in a UTF-8 locale GNU grep drops a line holding a Latin-1 byte as binary, so a check on that line would be skipped.
+export LC_ALL=C
 # Under pipefail a reader that can stop early (grep -q, head, an awk exit) never sits after a pipe of two or more lines: the writer would die of SIGPIPE and fail the pipe at random. Capture the text, then test it: case, grep < <(printf …) or ${v%%$'\n'*}. Not a here-string: it is a temp file, and where none can be written bash skips the test. A one-line pipe is safe.
 
 PROG=card-paths-lint

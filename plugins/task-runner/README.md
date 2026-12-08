@@ -347,10 +347,10 @@ recorded (an approval prompt before 0.64.0). The
 completion gate then refuses a clean stop unless the closing report names each recorded
 id (`nc-<card>` for a skipped control, a hand-written `nc-skip` included with candor 0.18.3+, and since 0.66.0 for a control whose red matched no runner
 signature: it passes, recorded `"signature":"unknown"`). Design carve-outs — a track leaf, a reviewer plugin
-that is not installed — record an exemption and never prompt; since 0.68.7 `review-skip.sh` refuses a
+that is not installed — record an exemption and never prompt; since 0.68.8 `review-skip.sh` refuses a
 `no-reviewer-installed` exemption (exit 4) where `claude plugin list --json` shows enabled a reviewer the card still owes. Since 0.66.0 the same hook also notes a record from the
 table above written by hand (a Write, Edit or shell redirect, `>|` included, of `rv-seen-`, `rv-agent-`, `rv-exempt-` or `range-`
-into `rv/`, `rt-lens-` or `rt-critic-` into `rt/`, `bg-` into `bg/`, and since 0.68.7 `nc-pass-` into `nc/`) and names its writer;
+into `rv/`, `rt-lens-` or `rt-critic-` into `rt/`, `bg-` into `bg/`, and since 0.68.8 `nc-pass-` into `nc/`) and names its writer;
 it never blocks one, and a hand-written `gate-pass.json` or `closed-run.json` draws no note. **Standing: gate** with candor
 installed, for the control skip: `scripts/__tests__/negative-control.test.sh` (the reduction
 is filed, or nothing is), `rv-hooks.test.sh` (the note) and the repo's

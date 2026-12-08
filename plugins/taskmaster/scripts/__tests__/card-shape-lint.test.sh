@@ -97,7 +97,7 @@ run_case "<agent> outside vocabulary" 2 "agent-vocabulary" \
   "$(printf '%s' "$good" | sed 's|<agent>backend</agent>|<agent>wizard</agent>|')"
 run_case "<agent>generic</agent> is in vocabulary" 0 "" \
   "$(printf '%s' "$good" | sed 's|<agent>backend</agent>|<agent>generic</agent>|')"
-# The list is matched as fixed strings (taskmaster 0.68.5): as a regex, a dot matched any letter and .* matched every entry.
+# The list is matched as fixed strings: as a regex, a dot would match any letter and .* every entry.
 run_case "<agent>b.ck.nd</agent> is not backend" 2 "agent-vocabulary: <agent>b.ck.nd</agent>" \
   "$(printf '%s' "$good" | sed 's|<agent>backend</agent>|<agent>b.ck.nd</agent>|')"
 run_case "<agent>.*</agent> is not in vocabulary" 2 "agent-vocabulary: <agent>.*</agent>" \
@@ -164,8 +164,8 @@ cp "$lint" "$here/../card-lint-record.sh" "$VP/scripts/"
 set +e; out=$("$VP/scripts/card-shape-lint.sh" --card "$FX/good_card_passes.md" 2>&1); rc=$?; set -e
 if [ "$rc" = 0 ]; then printf 'PASS: race: an <agent> first in a 240 KiB vocabulary is in it (rc=0)\n'; pass=$((pass+1))
 else printf 'FAIL: race: an <agent> first in a 240 KiB vocabulary (rc=%s out=<%.300s>)\n' "$rc" "$out"; fail=$((fail+1)); fi
-# No temp file can be written (ulimit -f 0, SIGXFSZ ignored): a here-string fails there before its grep runs, so a test built on one reads
-# false. Review A1 on PR #347 (taskmaster 0.68.4): the first fix used here-strings; a process substitution needs no file.
+# No temp file can be written (ulimit -f 0, SIGXFSZ ignored): a here-string is a temp file, so a test built on one fails there before its
+# grep runs and reads false; a process substitution needs no file.
 set +e; out=$( (trap '' XFSZ; ulimit -f 0; "$VP/scripts/card-shape-lint.sh" --card "$FX/good_card_passes.md") 2>&1 ); rc=$?; set -e
 if [ "$rc" = 0 ]; then printf 'PASS: no temp file: an <agent> first in a 240 KiB vocabulary is in it (rc=0)\n'; pass=$((pass+1))
 else printf 'FAIL: no temp file: an <agent> first in a 240 KiB vocabulary (rc=%s out=<%.300s>)\n' "$rc" "$out"; fail=$((fail+1)); fi
@@ -175,6 +175,14 @@ bad_runs=0
 for i in $(seq 1 50); do "$lint" --card "$FX/good_card_passes.md" >/dev/null 2>&1 || bad_runs=$((bad_runs + 1)); done
 if [ "$bad_runs" = 0 ]; then printf 'PASS: race: 50 runs of the good card, all clean\n'; pass=$((pass+1))
 else printf 'FAIL: race: %s of 50 runs of the good card failed\n' "$bad_runs"; fail=$((fail+1)); fi
+
+# A Latin-1 byte on an <interface> line: in a UTF-8 locale GNU grep drops the line as binary, so its checks would be skipped. Only where that hazard exists.
+if [ "$(printf 'Caf\351\n' | LC_ALL=C.UTF-8 grep -v NOMATCH 2>/dev/null)" != "$(printf 'Caf\351')" ]; then
+  printf '%s\n' "$good" | awk -v l="$(printf '<interface>caf\351</interface>')" '{ print } /^<must>/ { print l }' > "$FX/latin1.md"
+  set +e; out=$(LC_ALL=C.UTF-8 "$lint" --card "$FX/latin1.md" 2>&1); rc=$?; set -e
+  if [ "$rc" = 2 ] && grep -q 'interface-consumer: .*<interface>caf' < <(printf '%s' "$out"); then printf 'PASS: a Latin-1 <interface> line is checked in a UTF-8 locale (rc=2)\n'; pass=$((pass+1))
+  else printf 'FAIL: a Latin-1 <interface> line in a UTF-8 locale (rc=%s want=2; out=<%s>)\n' "$rc" "$out"; fail=$((fail+1)); fi
+else printf 'SKIP: Latin-1 <interface> line: grep keeps the line under C.UTF-8 here, so the hazard is absent\n'; fi
 
 # --- usage ---
 set +e; out=$("$lint" 2>&1); rc=$?; set -e

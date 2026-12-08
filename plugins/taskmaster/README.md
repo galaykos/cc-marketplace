@@ -318,11 +318,16 @@ verify-teeth, card-paths, skills-stamp) on every Write, Edit or MultiEdit of a c
 or named by the set's `00-INDEX.md` (a `00-` file never is, so notes beside the cards are left
 alone). It runs `card-set-lint.sh` and `index-lint.sh` on that `00-INDEX.md` (the index's one form,
 which task-runner, candor and overseer all read: `skills/task-cards/references/index-grammar.md`), except while `/task-runner:run` has
-registered a run on that index from the same session (its status edits draw nothing), and `spec-ledger-lint.sh` on a
+registered a run on that index from the same session (its status edits draw nothing; a run file that names no session, and
+a payload with none, stand down too, and an aborted run of this session holds until the session ends), and `spec-ledger-lint.sh` on a
 spec under `specs/`: a file holding the `## Ambiguity ledger` heading, or any file not named
 `*-design.md` (brainstorm's design doc has no ledger). A lint's FAIL
 comes back to the model as block feedback carrying the lint's own line, so the file is fixed in
-the same turn; the write itself stands, and WARN and NOTE lines stay out. Standing: gate on write
+the same turn; the write itself stands, and WARN and NOTE lines stay out. A lint that crashes gives no verdict, so it does not
+pass the file: any exit but 0, 2 or 3, and an exit 2 that printed no `<lint>: ` line other than a WARN or NOTE (bash's status for a syntax error), blocks
+with "the <lint> lint crashed (exit N)" and asks the model to tell you rather than change the file; a FAIL line printed before a
+crash still counts as a FAIL, and exit 3 (usage: a half-written card) stays silent. The card lints read bytes (`LC_ALL=C`), and spec-ledger
+its `Detail:` line, so a Latin-1 line in a card or spec is checked, not dropped as binary. Standing: gate on write
 (`lint-on-write.test.sh`). Off: `CC_TASKMASTER_LINT=off`, or the `cc_taskmaster_lint` option
 under `/config`. Not covered: a file written through Bash (a heredoc, a `>` redirect,
 `sed -i`), the older `taskmaster-docs/` and `.claude/taskmaster/` folders, a Windows path, a card

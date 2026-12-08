@@ -352,7 +352,7 @@ over 200 characters read "no reason given". The 201st character only marks a cut
 shown as "…". Residual: an unterminated quote shows the rest of the command.
 ```
 
-### 2026-12-08 — nc-pass noted; each kind in its own dir; `>|`; the skip's own command (0.68.7)
+### 2026-12-08 — nc-pass noted; each kind in its own dir; `>|`; the skip's own command (0.68.8)
 
 Ledger P02 (F08 with Q7 a, L-336f, R329-L1, R329-L3, L-336a). `negative-control.sh --verify` writes `nc-pass-<card>.json` from its own process, so one written by a tool call is a forged control, the same as a hand-written `rv-seen-`. 0.66.0 left it out and `rv-hooks.test.sh` 2e pinned a redirect into one as silent. The user's pick (a) notes it, and 2e's silent case moved to 2h deliberately.
 
@@ -499,7 +499,7 @@ Residuals. A background launch writes nothing, though its `outputFile` is named 
 agent ends: copying it at launch would copy an empty file, and a later read has no hook. A hand-back, a `Skill` call's return and
 another host version's shape are unprobed. The file proves what the host sent, not that the orchestrator read it (agent-graded).
 
-### A sentence's full stop (0.68.7)
+### A sentence's full stop (0.68.8)
 
 L-336d. The id classes take `.`, so a prompt ending "RV-CARD: 05." recorded `rv-seen-05..json`, `rv-agent-05.@<type>.json` and `return-05.@<type>.md`. The gate counts distinct ids, so the count still held, but the UI-review check globs `rv-agent-05@*`, so card 05's ui-ux-reviewer record never matched. "RT-LENS: logic." gave `rt-lens-logic..json`. `ids` and `first` now drop trailing dots; an inner dot (`1.4`) stays, and an id made only of dots is empty, so nothing is recorded for it.
 
@@ -1650,6 +1650,10 @@ card-set-lint accept that form, which removed the `interface-unordered` FAIL tha
 planning. The card is joined with `tr '\n' ' '` before the grep, as `card-set-lint.sh:39` does. Harness:
 `plan-overlap.test.sh`, the level and the `--group` refusal for a wrapped list (both failed on 0.67.0).
 
+### 2026-12-08 — which `<depends-on>`, a CRLF index, Latin-1 (0.68.7)
+
+The 12-08 backlog's L-336b and L341r2-9, with taskmaster 0.68.7's card-set-lint. The joined file's `grep -o` read every `<depends-on>` element, so a prose example, a `<must-not>` child or a second element added a dependency and could make a cycle (exit 3). The planner now reads the first element that opens a line outside `<must-not>` and a code fence, the same awk card-set-lint.sh carries. `--index` drops a trailing CR from each line: a `Files:` path already lost it to the trailing-whitespace sed (the row's "paths ending in CR" did not reproduce), but a milestone heading with no title kept it in its id ("milestone A\r: …"). `LC_ALL=C`: in a UTF-8 locale GNU grep dropped a `<file>` match holding a Latin-1 byte, so two cards writing one path read as `no-files`. Seven cases red on 0.68.6 (prose, `<must-not>`, a `~~~` fence, a second element, the CRLF id twice, Latin-1); a self-closing `<must-not/>` before the card's own element is read through (the first draft of this change hid it: PR #354's review, high CONFIRMED). Mutants for the CR strip and the locale each turned one red. Residual (header): a `<depends-on>` example that opens a line before the card's own outside `<must-not>` and a fence; a numbered notes file is still read as a card (card-set-lint no longer does).
+
 ## plugins/task-runner/scripts/reduction-record.sh
 
 ### Header: THE POINT, the three traces, standing
@@ -2025,7 +2029,7 @@ Loud on purpose: this line is the mid-run disclosure. A skip the user only learn
 about when they ask is the failure this whole mechanism exists to prevent.
 ```
 
-### --exempt no-reviewer-installed is checked (0.68.7)
+### --exempt no-reviewer-installed is checked (0.68.8)
 
 F07, the user's pick Q8 (b). The exemption counts as the card's review at candor's clause 4 and owes no line in the report, so writing it while a reviewer could run is a silent skip. The first version refused it whenever code-review and ui-ux were both enabled. The PR #352 review confirmed that this refused task-execution's documented use, a missing architecture or security reviewer, which the gate never asks for. It also let one exemption stand in for code-review while only ui-ux was missing. The rule is now the gate's own reading: refuse where the exemption waives a review an enabled reviewer still owes. That is code-review before any `rv-seen-<card>` of this run, and the range or milestone review (which is `/code-review:review`) while code-review is enabled. It is also ui-ux on a card whose `diff-<card>.patch` names a UI file, by candor's extension list and test exclusion, with no `rv-agent-<card>@*ui-ux-reviewer` record. A record older than `active-run.json` is another run's (a card id repeats). Residuals, in the header: a UI card with no review diff, and any reviewer but these two.
 

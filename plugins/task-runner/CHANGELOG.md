@@ -2,7 +2,7 @@
 
 All notable changes to the task-runner plugin.
 
-## 0.68.7 — 2026-12-08
+## 0.68.8 — 2026-12-08
 
 - **A hand-written `nc-pass-*.json` is noted (the user's pick).** `negative-control.sh --verify` writes this record from its own process, and candor counts it as the card's negative control. A Write, Edit or redirect into `nc/nc-pass-<card>.json` now draws the same "hand-written" note as the other script-written records, naming the script to run instead. **Harness flip, deliberate:** `rv-hooks.test.sh` 2e pinned a redirect into `nc-pass-04.json` as silent. That case moved to 2h's noted list, with a `Write` case, a variable-dir case and a bare name after `cd nc`. Standing: gate — 5 cases, all failing on 0.68.6.
 - **A record kind counts only in its own dir.** The Bash branch accepted any script-written kind under any of `rv/`, `rt/` or `bg/`. So `rt/rv-seen-05.json`, `rv/bg-abc.json` and `bg/rt-lens-x.json` drew the "hand-written" note, though the gate never reads those paths. Each kind now pairs with its dir, as the Write branch already did: `rv-seen-`, `rv-agent-`, `rv-exempt-` and `range-` with `rv/`; `rt-lens-` and `rt-critic-` with `rt/`; `bg-` with `bg/`; `nc-pass-` with `nc/`. Standing: gate — 6 silent cases. 3 fail on 0.68.6; the 3 that also pass there are controls.
@@ -12,6 +12,11 @@ All notable changes to the task-runner plugin.
 - **review-skip.sh asks the report to name the review.** Its stderr said the skip "must appear under Skipped:", which reads as a block form candor does not use for cards. It now says to name it and why, for example `Skipped: review of <card> — <why>`. That form keeps a skipped review apart from a skipped card. Standing: gate (`review-skip.test.sh`).
 - **rv-observe drops a sentence's full stop from an id.** "RV-CARD: 05." recorded `rv-seen-05..json` and `return-05.@….md`, so card 05's ui-ux-reviewer record never matched. "RT-LENS: logic." wrote `rt-lens-logic..json`. Trailing dots are now dropped and an inner dot is kept (`1.4`). Standing: gate — 3 cases, failing on 0.68.6.
 - `README.md` says the same: a hand-written `nc-pass` is noted, a hand-written `nc-skip` owes its report line with candor 0.18.3+, and a `no-reviewer-installed` exemption can be refused. Harness only: three `rv-hooks.test.sh` comments that retold old bugs (2e, 2f, 2h) now state the standing behaviour.
+
+## 0.68.7 — 2026-12-08
+
+- **`plan-overlap.sh` reads a card's own `<depends-on>` only.** It read every element in the card, so a prose example, a `<must-not>` child or a second element added a dependency, and two cards could read as a cycle (exit 3, no plan). It reads the first element that opens a line outside a `<must-not>` block (a self-closing `<must-not/>` opens none) and a ``` or ~~~ fence, as taskmaster's `card-set-lint.sh` does. Standing: gate — five `plan-overlap.test.sh` cases, four of them red on 0.68.6 (the self-closing one pins the new reader).
+- **A CRLF index and a Latin-1 path.** `--index` drops a line's trailing CR, so a milestone heading with no title no longer prints its id with a CR in it; and the planner reads bytes (`LC_ALL=C`), so a `<file>` path holding a Latin-1 byte is no longer dropped in a UTF-8 locale, which read both cards as `no-files` and hid their overlap. Standing: gate — three `plan-overlap.test.sh` cases, red on 0.68.6 (the Latin-1 one where C.UTF-8 makes the hazard real; elsewhere it prints SKIP). Not covered: a numbered notes file still reads as a card here.
 
 ## 0.68.6 — 2026-12-08
 

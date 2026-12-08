@@ -41,7 +41,9 @@ run_case ".md/.json docs + none -> ok" 0 "" \
 
 # --- --card extraction ---
 tmp_fw=$(mktemp); tmp_ok=$(mktemp); tmp_nostamp=$(mktemp)
-trap 'rm -f "$tmp_fw" "$tmp_ok" "$tmp_nostamp"' EXIT
+# One trap for every temp file and dir made below: a later trap would replace this one and leak what it did not name.
+rec=$(mktemp -d); export CC_CARDLINT_DIR="$rec"   # run records stay out of $TMPDIR
+trap 'rm -rf "$rec"; rm -f "$tmp_fw" "$tmp_ok" "$tmp_nostamp" "${tmp_mn:-}" "${tmp_mn_fw:-}" "${tmp_ind:-}" "${tmp_ind_none:-}" "${tmp_t_none:-}" "${tmp_t_ok:-}" "${tmp_t_two:-}" "${tmp_t_absent:-}"; rm -rf "${cache:-}"' EXIT
 printf '# 04 — add policy\n\n**Context:**\n- Files: `app/Policies/PostPolicy.php`\n\n**Skills to apply:** none detected\n' > "$tmp_fw"
 printf '# 04 — add policy\n\n**Context:**\n- Files: `app/Policies/PostPolicy.php`\n\n**Skills to apply:** laravel-best-practices\n' > "$tmp_ok"
 printf '# 04 — add policy\n\n**Context:**\n- Files: `app/Policies/PostPolicy.php`\n\n**Agent:** backend\n' > "$tmp_nostamp"
@@ -50,14 +52,14 @@ run_case "card: framework file + laravel skill -> ok"   0 ""                    
 run_case "card: missing stamp line -> block"            2 "missing-stamp"           --card "$tmp_nostamp"
 
 # --- N14 (review 2026-12-06): a framework file named only under <must-not> is a file the card must NOT touch ---
-tmp_mn=$(mktemp); tmp_mn_fw=$(mktemp); trap 'rm -f "$tmp_fw" "$tmp_ok" "$tmp_nostamp" "$tmp_mn" "$tmp_mn_fw"' EXIT
+tmp_mn=$(mktemp); tmp_mn_fw=$(mktemp)
 printf '# 05 — env loader\n\n<card id="05">\n<goal>g</goal>\n<facts>\n<file path="src/config/env.ts" line="3" mode="edit">x</file>\n</facts>\n<must>\n<change>c</change>\n<skill name="none"/>\n</must>\n<must-not>\n<file path="app/Models/User.php" reason="card 06 owns the model"/>\n</must-not>\n<proof>\n<criterion>c</criterion>\n<verify>npm test -- env.test.ts</verify>\n</proof>\n<depends-on>none</depends-on>\n<agent>generic</agent>\n</card>\n' > "$tmp_mn"
 sed 's|<file path="src/config/env.ts" line="3" mode="edit">x</file>|<file path="app/Models/User.php" line="3" mode="edit">x</file>|' "$tmp_mn" > "$tmp_mn_fw"
 run_case "N14: a .php file only under <must-not>, stamp none -> ok" 0 "" --card "$tmp_mn"
 run_case "N14 twin: the same .php file under <facts>, stamp none -> block" 2 "framework-card-no-skill" --card "$tmp_mn_fw"
 
 # --- #330 review: an indented <skill> stamp is a stamp (card-shape-lint accepts indented tags) ---
-tmp_ind=$(mktemp); tmp_ind_none=$(mktemp); trap 'rm -f "$tmp_fw" "$tmp_ok" "$tmp_nostamp" "$tmp_mn" "$tmp_mn_fw" "$tmp_ind" "$tmp_ind_none"' EXIT
+tmp_ind=$(mktemp); tmp_ind_none=$(mktemp)
 printf '# 04\n<card id="04">\n  <facts>\n    <file path="app/Policies/PostPolicy.php" line="3" mode="edit">x</file>\n  </facts>\n  <must>\n    <skill name="laravel-best-practices"/>\n  </must>\n</card>\n' > "$tmp_ind"
 sed 's|laravel-best-practices|none|' "$tmp_ind" > "$tmp_ind_none"
 run_case "R8: an indented, stamped <skill> -> ok"                     0 ""                        --card "$tmp_ind"
@@ -65,7 +67,6 @@ run_case "R8 twin: an indented name=none on a framework file -> block" 2 "framew
 
 # --- --card extraction, role-tagged shape ---
 tmp_t_none=$(mktemp); tmp_t_ok=$(mktemp); tmp_t_two=$(mktemp); tmp_t_absent=$(mktemp)
-trap 'rm -f "$tmp_fw" "$tmp_ok" "$tmp_nostamp" "$tmp_t_none" "$tmp_t_ok" "$tmp_t_two" "$tmp_t_absent"' EXIT
 printf '# 04\n<card id="04">\n<facts>\n<file path="app/Policies/PostPolicy.php" line="3" mode="edit">x</file>\n</facts>\n<must>\n<skill name="none"/>\n</must>\n</card>\n' > "$tmp_t_none"
 printf '# 04\n<card id="04">\n<facts>\n<file path="app/Policies/PostPolicy.php" line="3" mode="edit">x</file>\n</facts>\n<must>\n<skill name="laravel-best-practices"/>\n</must>\n</card>\n' > "$tmp_t_ok"
 printf '# 04\n<card id="04">\n<facts>\n<file path="resources/js/Modal.vue" mode="create"/>\n</facts>\n<must>\n<skill name="vue-best-practices"/>\n<skill name="inertia-best-practices"/>\n</must>\n</card>\n' > "$tmp_t_two"
@@ -79,7 +80,7 @@ run_case "tagged: no <skill> element -> missing-stamp"  2 "missing-stamp"       
 run_case "usage: no args" 3 "usage"
 
 # --- reachability probe (WARN-only, CLAUDE_PLUGIN_ROOT-gated) ---
-cache=$(mktemp -d); trap 'rm -f "$tmp_fw" "$tmp_ok" "$tmp_nostamp"; rm -rf "$cache"' EXIT
+cache=$(mktemp -d)
 mkdir -p "$cache/taskmaster" "$cache/laravel/skills/laravel-best-practices"
 printf -- '---\nname: laravel-best-practices\n---\n' > "$cache/laravel/skills/laravel-best-practices/SKILL.md"
 
@@ -208,18 +209,26 @@ big_fw="$cache/race-fw.md"
 run_case "race: a framework file, then 280 KiB of card, stamp none -> block" 2 "framework-card-no-skill" --card "$big_fw"
 sed 's|<skill name="none"/>|<skill name="laravel-best-practices"/>|' "$big_fw" > "$cache/race-ok.md"
 run_case "race twin: the same card stamped with a skill -> ok" 0 "" --card "$cache/race-ok.md"
-# No temp file can be written (ulimit -f 0, SIGXFSZ ignored): a here-string fails there before its grep runs, so a test built on one reads
-# false. Review A1 on PR #347 (taskmaster 0.68.4): the first fix used here-strings; a process substitution needs no file.
+# No temp file can be written (ulimit -f 0, SIGXFSZ ignored): a here-string is a temp file, so a test built on one fails there before its
+# grep runs and reads false; a process substitution needs no file.
 set +e; out=$( (trap '' XFSZ; ulimit -f 0; "$lint" --card "$big_fw") 2>&1 ); rc=$?; set -e
 if [ "$rc" = 2 ] && grep -q framework-card-no-skill < <(printf '%s' "$out"); then printf 'PASS: no temp file: a framework file then 280 KiB of card, stamp none -> block (rc=2)\n'; pass=$((pass+1))
 else printf 'FAIL: no temp file: a framework file then 280 KiB of card, stamp none (rc=%s want=2; out=<%.300s>)\n' "$rc" "$out"; fail=$((fail+1)); fi
 
-# A <skill> element with no name="…" is an empty stamp (taskmaster 0.68.5): grep -Eo found no name, and set -e ended the lint with exit 1
+# A <skill> element with no name="…" is an empty stamp: grep -Eo finds no name there, which under set -e would end the lint with exit 1
 # instead of a verdict.
 printf '# 12 legacy\n\n- Files: `app/Http/Refund.php`\n<skill>laravel-best-practices</skill>\n\n**Verify:** `vendor/bin/pest --filter=refund`\n' > "$cache/noname-fw.md"
 run_case "card: a nameless <skill> on a framework card -> framework-card-no-skill" 2 "framework-card-no-skill" --card "$cache/noname-fw.md"
 printf '# 13 legacy\n\n- Files: `src/refund.py`\n<skill/>\n\n**Verify:** `pytest tests/test_refund.py::test_x`\n' > "$cache/noname-py.md"
 run_case "card: a nameless <skill/> on a non-framework card -> ok" 0 "" --card "$cache/noname-py.md"
+
+# A Latin-1 byte on a <file> line: in a UTF-8 locale GNU grep drops the line as binary, so the framework file would go unseen. Only where that hazard exists.
+if [ "$(printf 'Caf\351\n' | LC_ALL=C.UTF-8 grep -v NOMATCH 2>/dev/null)" != "$(printf 'Caf\351')" ]; then
+  printf '# 14\n<card id="14">\n<facts>\n<file path="app/Http/Caf\351.php" mode="create"/>\n</facts>\n<must>\n<skill name="none"/>\n</must>\n</card>\n' > "$cache/latin1.md"
+  set +e; out=$(LC_ALL=C.UTF-8 "$lint" --card "$cache/latin1.md" 2>&1); rc=$?; set -e
+  if [ "$rc" = 2 ] && grep -q framework-card-no-skill < <(printf '%s' "$out"); then printf 'PASS: a Latin-1 <file> line is read in a UTF-8 locale (rc=2)\n'; pass=$((pass+1))
+  else printf 'FAIL: a Latin-1 <file> line in a UTF-8 locale (rc=%s want=2; out=<%s>)\n' "$rc" "$out"; fail=$((fail+1)); fi
+else printf 'SKIP: Latin-1 <file> line: grep keeps the line under C.UTF-8 here, so the hazard is absent\n'; fi
 
 printf -- '---- %s passed, %s failed ----\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
