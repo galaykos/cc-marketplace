@@ -508,6 +508,9 @@ bg_running() { # <head> -> 1 or 0
 # decides only when neither -nt direction holds. GNU and current BSD find keep the nanoseconds; -nt stays for a find that does not (busybox).
 newer() { [ "$1" -nt "$2" ] || { ! [ "$2" -nt "$1" ] && [ -n "$(find -L "$1" -prune -newer "$2" 2>/dev/null)" ]; }; }
 # since <ref> <file>...: each existing <file> newer than <ref>, by newer(), as busybox's find -newer reads whole seconds.
+# numre <digits>: an ERE for that card number as a token, leading zeros aside (cut as text: 10# wraps at 19 digits); a date, a
+#   version or a file:line holding it (2026-12-03, 1.03, a.ts:3) is no match, card-03 is.
+numre() { local n=${1#"${1%%[!0]*}"}; printf '(^|[^0-9A-Za-z:.-]|[A-Za-z]-)0*%s([^0-9A-Za-z.:]|[.:]([^0-9A-Za-z]|$)|$)' "${n:-0}"; }
 since() { local ref=$1 f; shift; for f in "$@"; do [ -e "$f" ] && newer "$f" "$ref" && printf '%s\n' "$f"; done; return 0; }
 # idx_header <index>: the lines above the index's first table, the only lines taskmaster's index grammar
 #   (task-cards references/index-grammar.md) lets hold a marker; each marker is exact from its first character.
@@ -755,20 +758,19 @@ $report}"
           [ -n "$idl" ] || continue
           id=${idl%%"$tab"*}
           re=$(printf '%s' "$idl" | sed 's/[][\.*^$+?(){}|]/\\&/g' | tr '\t' '|')
-          # An id of digits is a card number, leading zeros aside, as for a skipped card: rv-skip-3 is named by 03.
-          case "$id" in '' | *[!0-9]*) ;; *) n=${id#"${id%%[!0]*}"}; re="0*${n:-0}|$re" ;; esac
           # A bg- or range- id is a HEAD prefix, so the full sha names it too.
           hx=""; case "$id" in bg-* | range-*) hx='[0-9a-f]*' ;; esac
-          printf '%s\n' "$said" | grep -qE "(^|[^A-Za-z0-9_.-])($re)$hx(\.json)?([^A-Za-z0-9_.-]|[.]([^A-Za-z0-9_-]|\$)|\$)" || missing="$missing $id"
+          printf '%s\n' "$said" | grep -qE "(^|[^A-Za-z0-9_.-])($re)$hx(\.json)?([^A-Za-z0-9_.-]|[.]([^A-Za-z0-9_-]|\$)|\$)" && continue
+          # An id of digits is a card number: with its leading zeros cut it also counts on a line that says skip, as a skipped card does.
+          case "$id" in '' | *[!0-9]*) ;; *) printf '%s\n' "$said" | grep -i 'skip' | grep -qE "$(numre "$id")" && continue ;; esac
+          missing="$missing $id"
         done <<EOF
 $ids
 EOF
-        # A card number counts as a token, leading zeros dropped (01 is card 1), on a line that says skip; a date, a version or a
-        #   file:line holding it (2026-12-03, 1.03, a.ts:3) does not name it; card-03 does. Zeros are cut as text: 10# wraps at 19 digits.
+        # A skipped card's number counts as a token (numre) on a line of the closing report that says skip.
         [ -n "$report" ] || skipids=""
         for id in $skipids; do
-          n=${id#"${id%%[!0]*}"}; [ -n "$n" ] || n=0
-          printf '%s\n' "$report" | grep -i 'skip' | grep -qE "(^|[^0-9A-Za-z:.-]|[A-Za-z]-)0*$n([^0-9A-Za-z.:]|[.:]([^0-9A-Za-z]|\$)|\$)" || missing="$missing $id"
+          printf '%s\n' "$report" | grep -i 'skip' | grep -qE "$(numre "$id")" || missing="$missing $id"
         done
         if [ -n "$missing" ]; then
           run_item "naming skipped steps in the report" "$(printf 'Name each skipped card (closed, not delivered) on its own line, Skipped: <id> — <why>, and each skipped or reduced step the closing report never names, and why it was cut, and each nc-<card> whose control went red with no runner signature or whose record is unreadable, and how:%s (details in the index'"'"'s card table, '"$trel"'/rv/, nc/ and reductions/).' "$missing")"

@@ -786,6 +786,8 @@ if command -v git >/dev/null 2>&1; then
   T3="$WS/qrv3.jsonl"; { user "run the cards"; asst "Done. Skipped: range-$Q12, the range review; the review of 03, context. nc-07: red by a plain exit 1."; } > "$T3"; qrun "$T3"
   qis "rv-skip: an id of digits is named with leading zeros, as a skipped card is" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
   mv "$QRV/rv-skip-3.json" "$QRV/rv-skip-03.json"
+  T3="$WS/qrv3count.jsonl"; { user "run the cards"; asst "$(printf 'Done. Skipped: range-%s, the range review.\nAll 3 cards done, none parked.\nnc-07: red by a plain exit 1.' "$Q12")"; } > "$T3"; qrun "$T3"
+  qis "rv-skip control: a count of 3 on a line without skip does not name review skip 03" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'how: 03 '; echo $?)"
   # A bg- id is a HEAD prefix: the full sha names the coverage reduction too.
   mkdir -p "$QTR/reductions"; printf '{}' > "$QTR/reductions/coverage-bg-$Q12.json"
   T3="$WS/qbgfull.jsonl"; { user "run the cards"; asst "Done. Skipped: range-$Q12; rv-skip-03.json, context; no runner for bg-$QHEAD. nc-07: red by a plain exit 1."; } > "$T3"; qrun "$T3"
