@@ -94,6 +94,8 @@ case "$out" in *'index: marker-place: line 18 "Goal: true'*'index: marker-place:
   *) bad "lint: markers below the card table (rc=$rc out=$out)" ;; esac
 csw=$(sed -n 's/^STATUSES="\(.*\)"$/\1/p' "$CS"); lw=$(sed -n 's/^STATUSES="\(.*\)"$/\1/p' "$LINT")
 [ -n "$csw" ] && is "lint: its status words are card-status.sh's" "$lw" "$csw" || bad "lint: no STATUSES line in card-status.sh"
+tow=$(sed -n 's/^- `Status: \([a-z]*\).*/\1/p' "$TR/skills/track-orchestration/SKILL.md" | tr '\n' ' '); mw=$(sed -n 's/^MSTATES="\(.*\)"$/\1/p' "$LINT")
+[ -n "$tow" ] && is "lint: its track states are track-orchestration's Status: lines" "$mw " "$tow" || bad "lint: no Status: bullets in track-orchestration SKILL.md"
 
 # --- task-runner: one parser, card-status.sh --list -------------------------------------------------------------------------
 fixture > "$I"
@@ -258,9 +260,9 @@ is "lint: an empty card table FAILs, nothing else" "$(bash "$LINT" --index "$I" 
 is "readers: an empty card table lists nothing, and coverage-close and park-check exit 3 naming it" \
   "$(bash "$CS" --index "$I" --list; echo "cs=$?"; bash "$COV" --index "$I" 2>&1 >/dev/null; echo "cov=$?"; bash "$PARK" --index "$I" 2>&1; echo "park=$?")" \
   "cs=0
-coverage-close: the card table has no card rows
+coverage-close: the card table has no numbered card rows
 cov=3
-park-check: the card table has no card rows
+park-check: the card table has no numbered card rows
 park=3"
 exact | sed -e '/^| Card |/,/^$/d' > "$I"
 is "lint: no card table FAILs, nothing else" "$(bash "$LINT" --index "$I" 2>&1)" "index: no-card-table: no table names a Card (or #) column and a Status column; task-runner reads card rows only from one"
@@ -274,7 +276,7 @@ park=3"
 exact | sed 's/^Cards: 03, 100$/Cards: 03/' > "$I"
 case "$(bash "$LINT" --index "$I" 2>&1)" in *"index: milestone-orphan: card 100"*) ok "lint: the split child 100 on no Cards: line is an orphan" ;; *) bad "lint: split child orphan" ;; esac
 is "park-check: the split child 100 on no Cards: line is named, with its parent's milestone" "$(bash "$PARK" --index "$I" 2>&1; echo "rc=$?")" \
-  "split-orphan: card 02's child 100 is on no milestone's Cards: line, so plan-overlap.sh and --tracks never see it; add it to milestone A's, where card 02 is
+  "split-orphan: card 02's child 100 is on no milestone's Cards: line, so plan-overlap.sh and --tracks never see it; add it to the Cards: line of milestone A, where card 02 is
 skipped: card 03 — skipped
 rc=1"
 # A bold marker is read by no reader, and the lint names it; an Ultra: line beside a boost=off Goal: line is a boost to every reader.

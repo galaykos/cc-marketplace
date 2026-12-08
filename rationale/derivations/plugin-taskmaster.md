@@ -628,19 +628,25 @@ relayed from the user's 12-08 "do all recommended, until we are done":
 
 - **A digit-first row outside the card and Coverage tables FAILs** (`stray-row`, L341-1). "Digit-first" is read as the
   grammar's card id, a first cell of digits only, so a Coverage criterion `1. …` or a `W1` wave row stays silent. A
-  second card table's rows draw only `card-table-twice`, and a table above the card table only `first-table`.
+  second card table's rows draw only `card-table-twice`, and a table above the card table only `first-table`. An
+  indented row opening with a card number after the card table is one too: it ends the table for card-status.sh.
 - **No `\|` in a cell** (`pipe-escape`, L341-2). Every reader runs `awk -F'|'`, so a `\|` in a title moved card 03's
   Status column to the next cell (`B` in the harness). The lint names it in card rows, as picked, and in Coverage rows,
   where coverage-close reads `Covered by` by position the same way.
-- **Malformed, duplicate and conflicting markers FAIL** (L341-3). The tier is fixed (`ultra/SKILL.md` § Fixed tier), so
-  the exact forms carry it: a boost line that candor and overseer read (`^(Ultra|Goal): true`) in another form is
-  `marker-form`, since task-runner's boost-execution falls to a legacy tier on it. A key written twice is `marker-dup`
+- **Malformed, duplicate and conflicting markers FAIL** (L341-3). A boost line that candor and overseer read
+  (`^(Ultra|Goal): true`) whose tier is not a well-formed `(model=<m>[, effort=<e>])` (or `(boost=off)` on `Goal:`) is
+  `marker-form`, since task-runner's boost-execution falls to a legacy tier on it. The first cut accepted only the fixed
+  `(model=auto, effort=xhigh)` (`ultra/SKILL.md` § Fixed tier); PR #357's review found task-runner documents a hand-set
+  `Ultra: true (model=haiku)` as a lever (`delegation-contracts/references/role-floors.md`), so any well-formed tier, and
+  a bare marker, pass. A key written twice is `marker-dup`
   (same value) or `marker-conflict` (two values; overseer takes the first `Milestone:`). `Ultra:` beside
   `Goal: true (boost=off)` is `marker-conflict`: goal-lean writes no `Ultra:` line, and every reader takes it as a
   boost. A bold or colon-less marker is folded before the key, colon-less only for `ultra/goal/tracks true` and
   `verify range`, since `Milestone A ships first` is ordinary prose.
 - **`- goal: true north …` below the table is prose** (L341r2-2): an `Ultra:`/`Goal:` value below the table counts as an
-  attempted marker only when `true` ends the line or meets `(`.
+  attempted marker only when `true` ends the line or meets `(` or `—` (the grammar's note separator, so `Goal: true —
+  hands-off` is still named). A colon-less header line counts only when its value ends the line, so `Verify range of the
+  table before merge.` is prose.
 - **`milestone-none` said plan-overlap never reads a line it reads** (L341r2-1). plan-overlap's case pattern
   `'##'*[Mm]ilestone\ *` takes `## Plan by milestone (overview)` as a milestone, so a `Files:` line under it is read
   there. Under such a heading only `milestone-heading` fires, and its own test now uses the same `[Mm]ilestone ` match, so
@@ -653,13 +659,16 @@ relayed from the user's 12-08 "do all recommended, until we are done":
 - **A milestone `Status:` line** (L-TO): track-orchestration's `queued`/`running(worktree)`/`merged` had no place in
   the grammar and landed in card cells, where announce and scope count them open. The line sits under the milestone
   heading, holds a track state (`milestone-status`), at most once. Nothing outside a `Status:` line under a milestone is
-  checked for one: no script reads it, so a stray one costs nothing.
+  checked for one: no script reads it, so a stray one costs nothing. The states are track-orchestration's; the lint's copy
+  (`MSTATES`) is compared with that SKILL's `Status:` bullets by `index-grammar.test.sh`, as `STATUSES` is with
+  card-status.sh.
 - **One card table** (L341-4): the grammar allows one, so the lint FAILs a second and the readers keep reading the first;
   `index-grammar.test.sh` now holds both halves.
 - L341r2-3 (header names `milestone-none`), L341r3-7 (Misses listed a milestone's legitimate `Verify: npm test`) and
   L352-Q2 (the CR comment cited candor's `idx_skipped`, `idx_cards` since #352) are wording.
 
-Measured: `index-lint.test.sh` 78 cases, 25 red on 0.68.7; `index-grammar.test.sh` 90 cases, 16 red on 0.68.7. Both
+Measured after the review round: `index-lint.test.sh` 84 cases, 26 red on 0.68.7; `index-grammar.test.sh` 91 cases, 17 red
+on 0.68.7. Both
 green under mawk 1.3.4, busybox awk and, in `scripts/bash32-harnesses.sh`'s bash 3.2 image, gawk.
 
 ## plugins/taskmaster/scripts/__tests__/index-grammar.test.sh

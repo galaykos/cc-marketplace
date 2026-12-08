@@ -1504,11 +1504,16 @@ A CRLF `## Coverage` separator (`|---|---|\r`) failed the separator test and pri
 The done test was `^(done|complete|completed|merged|✅)` since the script was added, while taskmaster's index lint
 (0.68.0) FAILs every word outside card-status.sh's `STATUSES`. The pick, relayed from the user's 12-08 "do all
 recommended": one vocabulary, the grammar's. Only `done` is done; any other first word prints `status:` with the card and
-its cell, counts not done, and makes the exit 1, the exit a run already reads as "not everything delivered". The words come
+its cell, counts not done, and makes the exit 1. `commands/run.md` step 4 (another PR's file) does not route a `status:`
+line and reads coverage-close's exit 1 as a criterion with no done card, so the line itself carries its fix, the
+`card-status.sh --card <id> --to <word>` call. The words come
 from card-status.sh's `STATUSES` line at run time, so the reader cannot drift from the writer; the lint keeps its own copy,
 checked by `index-grammar.test.sh`. The word test is the lint's: a word followed by nothing, a space, `(` or `:`. "The
 line" is named by card id and cell, since `card-status.sh --list` carries no line number. An empty card table now says so
-(`LRC`: `--list` exits 0 with no rows) instead of "no card table".
+(`LRC`: `--list` exits 0 with no rows) instead of "no card table". The review of PR #357 found card-status.sh's own
+failures (exit 2, 127) read as "no card table", the crash-as-verdict pattern this PR removes from index-lint; they exit 3
+naming the failure, as does a card-status.sh with no `STATUSES` line. The awk runs `LC_ALL=C`, as the lint's does: gawk
+in tr_TR folds `SKIPPED` to a dotless i.
 
 ## plugins/task-runner/scripts/dispatch-lint.sh
 
@@ -1575,7 +1580,10 @@ milestone's `Cards:` line, so plan-overlap and `--tracks` never see them and the
 (index-lint's orphan rule, so one missing line draws no flood), a split child on none is a `split-orphan:`, which run.md
 step 4 already sends back as an index error to fix. A child on another milestone's line is seen by plan-overlap and passes:
 requiring the parent's milestone flagged index-grammar.test.sh's fixture, whose split child 100 sits in milestone B.
-The index is read for `### Milestone` headings and `Cards:` lines the way index-lint.sh reads them.
+The index is read for milestone headings with plan-overlap.sh's case pattern `'##'*[Mm]ilestone\ *`, not index-lint's
+narrower one (PR #357's structural review): the message speaks for plan-overlap, so a child under `## Wave milestone B`
+is seen. The status words and the milestone parse are a second and third copy (word() also lives in coverage-close and
+index-lint; milestone headings in plan-overlap and index-lint): one classifier in card-status.sh is outside this PR.
 
 ## plugins/task-runner/scripts/card-status.sh
 

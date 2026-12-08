@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# park-check.sh --index <00-INDEX.md> — at run close, reads the card table's Status column: prints `unclassified:` for a parked card whose status does not open `parked` + one of evidence, misspec, needs-user, split, guard; `split-orphan:` for a split naming no child, itself, or a number with no card row, or, when every milestone has a Cards: line, a child on none of them; `status:` for a cell that opens with no word of card-status.sh's STATUSES (merged, complete, ✅, empty) (exit 1 on any of these); and `skipped:` for each skipped card, closed but not delivered, for the closing report to name (exit unaffected). Exit 0 clean, 3 when the index has no card table or its card table has no rows.
+# park-check.sh --index <00-INDEX.md> — at run close, reads the card table's Status column: prints `unclassified:` for a parked card whose status does not open `parked` + one of evidence, misspec, needs-user, split, guard; `split-orphan:` for a split naming no child, itself, or a number with no card row, or, when every milestone has a Cards: line, a child on none of them; `status:` for a cell that opens with no word of card-status.sh's STATUSES (merged, complete, ✅, empty), with the card-status.sh call that fixes it (exit 1 on any of these); and `skipped:` for each skipped card, closed but not delivered, for the closing report to name (exit unaffected). Exit 0 clean, 3 when the index has no card table, its card table has no numbered rows, or card-status.sh fails.
 # Misses: a reason that is untrue (`evidence` written over a forecast), a card left pending instead of parked, a card skipped that should have been parked, a split whose children do not add up to the parent, a card row in a second card table (taskmaster's index-lint.sh FAILs that table).
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/park-check.sh
 set -uo pipefail
@@ -18,11 +18,12 @@ done
 # The card rows come from card-status.sh, the one parser every task-runner reader of the index shares, and so do the status words.
 cs="$(dirname "$0")/card-status.sh"
 rows=$(bash "$cs" --index "$idx" --list 2>/dev/null); lrc=$?
-[ "$lrc" = 0 ] || rows=""
+case "$lrc" in 0) ;; 1) rows="" ;; *) usage "card-status.sh --list failed (exit $lrc) on $idx, so no card was read" ;; esac
 statuses=$(sed -n 's/^STATUSES="\(.*\)"$/\1/p' "$cs" 2>/dev/null)
+[ -n "$statuses" ] || usage "no STATUSES line in $cs, so no status word can be checked"
 
-# The index itself is read only for its milestones' Cards: lines, as taskmaster's index-lint.sh and plan-overlap.sh read them.
-ROWS="$rows" LRC="$lrc" STATUSES="$statuses" awk '
+# The index itself is read only for its milestones' Cards: lines, with plan-overlap.sh's heading test (its case pattern ##*[Mm]ilestone\ *).
+ROWS="$rows" LRC="$lrc" STATUSES="$statuses" LC_ALL=C awk '
   function norm(n) { sub(/^0+/, "", n); return n == "" ? "0" : n }
   function show(s) { return length(s) > 70 ? substr(s, 1, 67) "..." : s }
   # The status word a cell opens with, as taskmaster index-lint.sh reads it: one of STATUSES, followed by nothing, a space, ( or :; else "".
@@ -43,7 +44,10 @@ ROWS="$rows" LRC="$lrc" STATUSES="$statuses" awk '
   { sub(/\r$/, "") }
   /^#/ {
     ms = ""
-    if ($0 ~ /^##+ +[Mm]ilestone +[^ ]/) { ms = $0; sub(/^#+ +[Mm]ilestone +/, "", ms); sub(/ .*/, "", ms); if (!(ms in msseen)) { msseen[ms] = 1; nms++ } }
+    if ($0 ~ /^##.*[Mm]ilestone /) {
+      ms = $0; if (ms ~ /^#+ +[Mm]ilestone +[^ ]/) { sub(/^#+ +[Mm]ilestone +/, "", ms); sub(/ .*/, "", ms) }
+      if (!(ms in msseen)) { msseen[ms] = 1; nms++ }
+    }
     next
   }
   ms != "" && /^Cards:/ {
@@ -52,12 +56,12 @@ ROWS="$rows" LRC="$lrc" STATUSES="$statuses" awk '
     while (match(rest, /[0-9]+/)) { c = norm(substr(rest, RSTART, RLENGTH)); rest = substr(rest, RSTART + RLENGTH); if (!(c in cardms)) cardms[c] = ms }
   }
   END {
-    if (!n) { print (ENVIRON["LRC"] == "0" ? "park-check: the card table has no card rows" : "park-check: no card table with a Status column") > "/dev/stderr"; exit 3 }
+    if (!n) { print (ENVIRON["LRC"] == "0" ? "park-check: the card table has no numbered card rows" : "park-check: no card table with a Status column") > "/dev/stderr"; exit 3 }
     words = ENVIRON["STATUSES"]; gsub(/ /, ", ", words)
     # A split child goes on a milestone Cards: line, checked as index-lint.sh checks an orphan card: only when every milestone has one.
     allnamed = (nms > 0 && nmscards == nms)
     for (k = 1; k <= n; k++) {
-      if (word(cell[k]) == "") { printf "status: card %s: \"%s\" does not open with a task-runner status word (%s)\n", shown[k], show(cell[k]), words; bad = 1; continue }
+      if (word(cell[k]) == "") { printf "status: card %s: \"%s\" does not open with a task-runner status word (%s); write its true status with card-status.sh --card %s --to <word>\n", shown[k], show(cell[k]), words, shown[k]; bad = 1; continue }
       st = tolower(cell[k])
       if (st ~ /^skipped([^a-z_]|$)/) { printf "skipped: card %s — %s\n", shown[k], cell[k]; continue }
       if (st !~ /^parked/) continue
@@ -68,7 +72,7 @@ ROWS="$rows" LRC="$lrc" STATUSES="$statuses" awk '
       if (rest !~ /^split/) continue
       sub(/^split/, "", rest); sub(/\).*$/, "", rest)
       m = split(rest, parts, /[^0-9]+/); kids = 0
-      pm = (key[k] in cardms) ? "milestone " cardms[key[k]] "'"'"'s, where card " shown[k] " is" : "the milestone it belongs to"
+      pm = (key[k] in cardms) ? "the Cards: line of milestone " cardms[key[k]] ", where card " shown[k] " is" : "the Cards: line of its milestone"
       for (j = 1; j <= m; j++) {
         if (parts[j] == "") continue
         kids++; c = norm(parts[j])

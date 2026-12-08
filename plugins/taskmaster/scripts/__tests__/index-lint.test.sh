@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Harness for index-lint.sh: a clean index (card 100, a `| 1 |` row, every marker, two milestones, ## Coverage) exits 0, and each
-#   one-line change to it draws exactly the reason that names it, the newer reasons on a CRLF copy too; prose quoted with "> ", a milestone's
-#   own Verify: line, a bulleted `goal: true north` below the table and a milestone's track Status: line stay silent; a failed awk exits 4.
+# Harness for index-lint.sh: a clean index (card 100, a `| 1 |` row, every marker, two milestones, ## Coverage) exits 0, each one-line change
+#   draws exactly the reason that names it (flags_crlf: on CRLF too), prose and a milestone's Verify: or Status: line stay silent; a failed awk exits 4.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/index-lint.sh
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -53,17 +52,14 @@ EOF
 }
 lint() { out=$(bash "$L" --index "$I" 2>&1); rc=$?; }
 # flags <name> <reason> <detail> <sed program>: the clean index with one change exits 2 with exactly one line, that reason, holding detail.
-flags() {
-  clean | sed -e "$4" > "$I"; lint
+# check <name> <reason> <detail>: the last lint exited 2 with exactly one line, that reason, holding detail.
+check() {
   if [ "$rc" = 2 ] && [ "$(printf '%s\n' "$out" | grep -c .)" = 1 ] && printf '%s' "$out" | grep -qF -- "index: $2: " && printf '%s' "$out" | grep -qF -- "$3"; then ok "$1"
   else bad "$1 (rc=$rc out=$out)"; fi
 }
+flags() { clean | sed -e "$4" > "$I"; lint; check "$@"; }
 # flags_crlf: flags on the changed index written with CRLF line ends, as Windows editors save it.
-flags_crlf() {
-  clean | sed -e "$4" | awk '{ printf "%s\r\n", $0 }' > "$I"; lint
-  if [ "$rc" = 2 ] && [ "$(printf '%s\n' "$out" | grep -c .)" = 1 ] && printf '%s' "$out" | grep -qF -- "index: $2: " && printf '%s' "$out" | grep -qF -- "$3"; then ok "$1 (CRLF)"
-  else bad "$1 (CRLF) (rc=$rc out=$out)"; fi
-}
+flags_crlf() { clean | sed -e "$4" | awk '{ printf "%s\r\n", $0 }' > "$I"; lint; check "$1 (CRLF)" "$2" "$3"; }
 silent() { # <name> <sed program>
   clean | sed -e "$2" > "$I"; lint
   if [ "$rc" = 0 ] && [ -z "$out" ]; then ok "$1"; else bad "$1 (rc=$rc out=$out)"; fi
@@ -123,6 +119,9 @@ flags "a headerless pipe table after the card table: its card row is named" stra
 flags_crlf "a headerless pipe table after the card table: its card row is named" stray-row 'line 21' '/^| 100 |/a\
 \
 | 7 | Seven | none | backend | B | pending |'
+flags "an indented card row after the card table is named" stray-row 'line 21 "  | 7 | Seven' '/^| 100 |/a\
+\
+\  | 7 | Seven | none | backend | B | pending |'
 flags "a numbered row in another table after the card table is named" stray-row 'line 32 "| 1 | 1, 02 |"' '/^## Coverage/i\
 | Wave | Cards |\
 |---|---|\
@@ -149,8 +148,12 @@ flags "a card table with no Status column is no card table" no-card-table 'no ta
 flags "a bold marker in the header is not read" marker '"**Verify:** range"' 's/^Verify: range/**Verify:** range/'
 flags "a colon-less marker in the header is not read" marker '"Tracks true"' 's/^Tracks: true/Tracks true/'
 flags_crlf "a bold marker in the header is not read" marker '"**Verify:** range"' 's/^Verify: range/**Verify:** range/'
-flags "an Ultra: line with another tier is read but malformed" marker-form '"Ultra: true (model=opus, effort=high)" is read as a boost marker' 's/^Ultra: true.*/Ultra: true (model=opus, effort=high)/'
-flags "a bare Ultra: true is read but malformed" marker-form '"Ultra: true"' 's/^Ultra: true.*/Ultra: true/'
+silent "a hand-set tier is well formed (task-runner's role-floors lever)" 's/^Ultra: true.*/Ultra: true (model=haiku)/'
+silent "another tier with its effort is well formed" 's/^Ultra: true.*/Ultra: true (model=opus, effort=high)/'
+silent "a bare Ultra: true carries no tier, which is well formed" 's/^Ultra: true.*/Ultra: true/'
+flags "an Ultra: line holding boost=off is malformed" marker-form '"Ultra: true (boost=off)" is read as a boost marker but its tier is malformed' 's/^Ultra: true.*/Ultra: true (boost=off)/'
+flags "a misspelt tier key is malformed" marker-form '"Ultra: true (modle=opus)"' 's/^Ultra: true.*/Ultra: true (modle=opus)/'
+silent "colon-less prose in the header with more after the word is silent" 's/^Spec:.*/Verify range of the refund table before merge./'
 flags "a misspelt boost=off is read but malformed" marker-form '"Goal: true (boost=of)' 's/^Goal: true.*/Goal: true (boost=of) — lean/'
 flags "a marker written twice" marker-dup 'line 11 repeats the Verify: range marker of line 10' '/^Verify: range/a\
 Verify: range'
@@ -165,6 +168,9 @@ flags "a bold marker below the first table is named" marker-place '"**Ultra:** t
 '
 flags "a colon-less marker below the first table is named" marker-place '"Verify range" sits below' '/^## Coverage/i\
 Verify range\
+'
+flags "a Goal: line with its note below the first table is named" marker-place '"Goal: true — hands-off" sits below' '/^## Coverage/i\
+Goal: true — hands-off\
 '
 flags "a bulleted boost=off goal below the first table is named" marker-place '"- goal: true (boost=off)" sits below' '/^## Coverage/i\
 - goal: true (boost=off)\

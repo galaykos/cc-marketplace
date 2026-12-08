@@ -67,10 +67,10 @@ A worker that does not return within its dispatch timeout is treated as a parked
 
 ## Status the orchestrator writes
 
-Between waves, the orchestrator writes each milestone's state on one `Status:` line directly
-under its milestone heading in `00-INDEX.md`, from the line's first character, replacing the
-one it wrote before (taskmaster's `task-cards/references/index-grammar.md` § Milestones).
-The per-track lifecycle is:
+Between waves, the orchestrator writes each track milestone's state on one `Status:` line
+directly under its milestone heading in `00-INDEX.md`, from the line's first character,
+replacing the one it wrote before. This list is the line's vocabulary; a serial milestone gets
+no `Status:` line, its cards' cells carry its progress. The per-track lifecycle is:
 
 - `Status: queued` — eligible, waiting for a free slot or an unmet dependency to merge.
 - `Status: running(worktree)` — dispatched to a track-worker in its worktree this wave.

@@ -41,11 +41,11 @@ index 'done (abc123)' 'done (def456)' 'done' > "$T/00-INDEX.md"
 expect "all cards done: clean, accepted gap listed" 0 "uncovered: 3. A note nobody built"
 
 index 'complete (abc)' 'merged' '✅ shipped' > "$T/00-INDEX.md"
-expect "complete is no status word: named, its criterion missing" 1 'status: card 01: "complete (abc)" does not open with a task-runner status word (pending, in_progress, done, parked, blocked, skipped), so it is not done'
+expect "complete is no status word: named with the call that fixes it, its criterion missing" 1 'status: card 01: "complete (abc)" does not open with a task-runner status word (pending, in_progress, done, parked, blocked, skipped), so it is not done; write its true status with card-status.sh --card 01 --to <word>'
 expect "merged is no status word: named" 1 'status: card 02: "merged"'
 expect "a check mark is no status word: named" 1 'status: card 03: "✅ shipped"'
 expect "none of them counts done" 1 "missing: 2. The thing is wired and tested — no covering card is done (02 merged, 03 ✅ shipped)"
-index 'Done (abc)' 'DONE' 'done: landed' > "$T/00-INDEX.md"
+index 'Done(abc)' 'DONE' 'done: landed' > "$T/00-INDEX.md"
 expect "done in any letter case, before a space, ( or :, is done" 0 "uncovered: 3."
 index 'completed' 'done' 'doneish' | awk '{ printf "%s\r\n", $0 }' > "$T/00-INDEX.md"
 expect "a CRLF index: completed and a word glued to done are named" 1 'status: card 03: "doneish"'
@@ -71,7 +71,17 @@ printf '# empty\n' > "$T/00-INDEX.md"
 expect "no card table: usage(3)" 3 "no card table with a Status column"
 
 index 'done' 'done' 'done' | sed '/^| 0[123] |/d' > "$T/00-INDEX.md"
-expect "an empty card table: usage(3), named as such" 3 "the card table has no card rows"
+expect "an empty card table: usage(3), named as such, and no criterion line" 3 "the card table has no numbered card rows"
+case "$out" in *missing:*) bad "an empty card table prints no missing: line (out=$out)" ;; *) ok "an empty card table prints no missing: line" ;; esac
+
+# card-status.sh failing, or holding no STATUSES line, is no verdict: exit 3 naming it, never "no card table".
+mkdir -p "$T/alone" "$T/fake"; cp "$C" "$T/alone/"; cp "$C" "$T/fake/"
+printf '#!/usr/bin/env bash\nprintf "01\\tdone\\n"\n' > "$T/fake/card-status.sh"
+index 'done' 'done' 'done' > "$T/00-INDEX.md"
+out=$(bash "$T/alone/coverage-close.sh" --index "$T/00-INDEX.md" 2>&1); rc=$?
+case "$rc|$out" in "3|coverage-close: card-status.sh --list failed (exit 127)"*) ok "card-status.sh missing: exit 3, named" ;; *) bad "card-status.sh missing (rc=$rc out=$out)" ;; esac
+out=$(bash "$T/fake/coverage-close.sh" --index "$T/00-INDEX.md" 2>&1); rc=$?
+case "$rc|$out" in "3|coverage-close: no STATUSES line in"*) ok "no STATUSES line: exit 3, named" ;; *) bad "no STATUSES line (rc=$rc out=$out)" ;; esac
 
 out=$(bash "$C" --index "$T/nope.md" 2>&1); rc=$?
 [ "$rc" = 3 ] && ok "missing index file: usage(3)" || bad "missing index (rc=$rc)"
