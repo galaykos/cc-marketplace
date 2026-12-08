@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Harness for index-lint.sh: a clean index (card 100, a `| 1 |` row, every marker, two milestones, ## Coverage) exits 0, and each
-#   one-line change to it draws exactly the reason that names it; prose quoted with "> " and a milestone's own Verify: line stay silent.
+#   one-line change to it draws exactly the reason that names it, the newer reasons on a CRLF copy too; prose quoted with "> ", a milestone's
+#   own Verify: line, a bulleted `goal: true north` below the table and a milestone's track Status: line stay silent; a failed awk exits 4.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/index-lint.sh
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -57,6 +58,12 @@ flags() {
   if [ "$rc" = 2 ] && [ "$(printf '%s\n' "$out" | grep -c .)" = 1 ] && printf '%s' "$out" | grep -qF -- "index: $2: " && printf '%s' "$out" | grep -qF -- "$3"; then ok "$1"
   else bad "$1 (rc=$rc out=$out)"; fi
 }
+# flags_crlf: flags on the changed index written with CRLF line ends, as Windows editors save it.
+flags_crlf() {
+  clean | sed -e "$4" | awk '{ printf "%s\r\n", $0 }' > "$I"; lint
+  if [ "$rc" = 2 ] && [ "$(printf '%s\n' "$out" | grep -c .)" = 1 ] && printf '%s' "$out" | grep -qF -- "index: $2: " && printf '%s' "$out" | grep -qF -- "$3"; then ok "$1 (CRLF)"
+  else bad "$1 (CRLF) (rc=$rc out=$out)"; fi
+}
 silent() { # <name> <sed program>
   clean | sed -e "$2" > "$I"; lint
   if [ "$rc" = 0 ] && [ -z "$out" ]; then ok "$1"; else bad "$1 (rc=$rc out=$out)"; fi
@@ -100,6 +107,33 @@ flags "in progress is not in_progress" status '"in progress"' 's/Blocked — by 
 flags "blocked-by is not blocked" status '"blocked-by 02"' 's/Blocked — by 02/blocked-by 02/'
 flags "an empty status cell" status 'card 03 (line 18): ""' 's/Blocked — by 02//'
 flags "a check mark is not done" status '"✅"' 's/Blocked — by 02/✅/'
+flags "complete is not done" status '"complete"' 's/Blocked — by 02/complete/'
+flags "completed is not done" status '"completed (abc1234)"' 's/Blocked — by 02/completed (abc1234)/'
+flags "merged is a track state, not a card status" status '"merged (abc1234)"' 's/Blocked — by 02/merged (abc1234)/'
+flags "queued is a track state, not a card status" status '"queued"' 's/Blocked — by 02/queued/'
+flags "running(worktree) is a track state, not a card status" status '"running(worktree)"' 's/Blocked — by 02/running(worktree)/'
+flags_crlf "merged is a track state, not a card status" status '"merged"' 's/Blocked — by 02/merged/'
+
+flags "a \\| in a card row moves its Status column" pipe-escape 'card 03 (line 18)' 's/| 03 | Three |/| 03 | Three a\\|b |/'
+flags_crlf "a \\| in a card row moves its Status column" pipe-escape 'card 03 (line 18)' 's/| 03 | Three |/| 03 | Three a\\|b |/'
+flags "a \\| in a Coverage row moves its Covered by column" pipe-escape 'line 34' 's/| 1. A refund never goes negative |/| 1. A refund a\\|b |/'
+flags "a headerless pipe table after the card table: its card row is named" stray-row 'line 21 "| 7 | Seven' '/^| 100 |/a\
+\
+| 7 | Seven | none | backend | B | pending |'
+flags_crlf "a headerless pipe table after the card table: its card row is named" stray-row 'line 21' '/^| 100 |/a\
+\
+| 7 | Seven | none | backend | B | pending |'
+flags "a numbered row in another table after the card table is named" stray-row 'line 32 "| 1 | 1, 02 |"' '/^## Coverage/i\
+| Wave | Cards |\
+|---|---|\
+| 1 | 1, 02 |\
+'
+silent "another table after the card table whose rows open with words is silent" '/^## Coverage/i\
+| Wave | Cards |\
+|---|---|\
+| A | 1, 02 |\
+'
+flags "an empty card table" card-rows 'the card table (line 14) has no card rows' '16,19d; /^###/,$d'
 
 flags "a second card table" card-table-twice 'a second card table at line 30; task-runner reads only the first (line 14)' '/^## Coverage/i\
 | Card | Status |\
@@ -111,6 +145,45 @@ flags "a table above the card table" first-table 'the first table (line 14) is n
 |---|---|\
 '
 flags "a card table with no Status column is no card table" no-card-table 'no table names a Card' 's/| Parallel group | Status |/| Parallel group | State |/'
+
+flags "a bold marker in the header is not read" marker '"**Verify:** range"' 's/^Verify: range/**Verify:** range/'
+flags "a colon-less marker in the header is not read" marker '"Tracks true"' 's/^Tracks: true/Tracks true/'
+flags_crlf "a bold marker in the header is not read" marker '"**Verify:** range"' 's/^Verify: range/**Verify:** range/'
+flags "an Ultra: line with another tier is read but malformed" marker-form '"Ultra: true (model=opus, effort=high)" is read as a boost marker' 's/^Ultra: true.*/Ultra: true (model=opus, effort=high)/'
+flags "a bare Ultra: true is read but malformed" marker-form '"Ultra: true"' 's/^Ultra: true.*/Ultra: true/'
+flags "a misspelt boost=off is read but malformed" marker-form '"Goal: true (boost=of)' 's/^Goal: true.*/Goal: true (boost=of) — lean/'
+flags "a marker written twice" marker-dup 'line 11 repeats the Verify: range marker of line 10' '/^Verify: range/a\
+Verify: range'
+flags_crlf "a marker written twice" marker-dup 'line 11 repeats the Verify: range marker of line 10' '/^Verify: range/a\
+Verify: range'
+flags "one marker with two values" marker-conflict 'line 11 "Milestone: m1" and line 12 "Milestone: m2"' '/^Milestone: m1/a\
+Milestone: m2'
+flags "an Ultra: line beside a boost=off Goal: line" marker-conflict 'line 8 "Ultra: true (model=auto, effort=xhigh)" beside line 9 "Goal: true (boost=off)' 's/^Goal: true.*/Goal: true (boost=off) — requires task-runner ≥0.32.0/'
+silent "a boost=off Goal: line with no Ultra: line is clean" '/^Ultra:/d; s/^Goal: true.*/Goal: true (boost=off) — requires task-runner ≥0.32.0/'
+flags "a bold marker below the first table is named" marker-place '"**Ultra:** true (model=auto, effort=xhigh)" sits below' '/^## Coverage/i\
+**Ultra:** true (model=auto, effort=xhigh)\
+'
+flags "a colon-less marker below the first table is named" marker-place '"Verify range" sits below' '/^## Coverage/i\
+Verify range\
+'
+flags "a bulleted boost=off goal below the first table is named" marker-place '"- goal: true (boost=off)" sits below' '/^## Coverage/i\
+- goal: true (boost=off)\
+'
+silent "a bulleted goal: true prose line below the first table is silent" '/^## Coverage/i\
+- goal: true north for this set: refunds never go negative\
+'
+
+silent "a milestone's Status: line with a track state is clean" '/^Cards: 1, 02/a\
+Status: running(worktree)'
+silent "a milestone's Status: merged line with its sha is clean" '/^Cards: 03, 100/a\
+Status: merged (abc1234)'
+flags "a card status on a milestone's Status: line" milestone-status '"Status: done"' '/^Cards: 1, 02/a\
+Status: done'
+flags_crlf "a card status on a milestone's Status: line" milestone-status '"Status: done"' '/^Cards: 1, 02/a\
+Status: done'
+flags "a second Status: line under one milestone" milestone-status 'line 25 repeats the Status: line of milestone A (line 24)' '/^Cards: 1, 02/a\
+Status: queued\
+Status: running(worktree)'
 
 flags "a milestone with no Files: line" milestone-files 'milestone B (line 25)' '/^Files: src\/c.ts/d'
 flags "an empty Files: line" milestone-files 'milestone B (line 25)' 's/^Files: src\/c.ts/Files: /'
@@ -126,6 +199,10 @@ flags "Files: under a heading that is no milestone heading is named" milestone-n
 ## Milestone: C\
 Files: src/e.ts\
 '
+flags "Files: under a heading plan-overlap.sh reads as a milestone draws only the heading's FAIL" milestone-heading 'line 30 "## Plan by milestone (overview)"' '/^## Coverage/i\
+## Plan by milestone (overview)\
+Files: src/e.ts\
+'
 flags "a bold Cards: label is not read" milestone-line 'line 29 "**Cards:** 100"' '/^Cards: 03, 100/a\
 **Cards:** 100'
 
@@ -136,6 +213,12 @@ flags "a Coverage table with no Covered by column" coverage-columns 'Covered by'
 silent "a separator row with no closing pipe is a separator, not a card row" 's/^|---|---|---|---|---|---|$/|---|---|---|---|---|---/'
 clean | awk '{ printf "%s\r\n", $0 }' > "$I"; lint
 if [ "$rc" = 0 ] && [ -z "$out" ]; then ok "a CRLF index is clean, as its readers read it"; else bad "a CRLF index (rc=$rc out=$out)"; fi
+
+# A failed awk (here a stand-in that exits 2) is a crash with no verdict: exit 4 and a line naming it, never the silent usage exit 3.
+mkdir -p "$T/bin"; printf '#!/bin/sh\nexit 2\n' > "$T/bin/awk"; chmod +x "$T/bin/awk"
+clean > "$I"; out=$(PATH="$T/bin:$PATH" bash "$L" --index "$I" 2>&1); rc=$?
+case "$rc|$out" in "4|index-lint: awk failed (exit 2) reading $I; no verdict on the index") ok "a failed awk exits 4 and names itself" ;;
+  *) bad "a failed awk (rc=$rc out=$out)" ;; esac
 
 out=$(bash "$L" 2>&1); rc=$?
 [ "$rc" = 3 ] && ok "no --index is a usage error, exit 3" || bad "usage (rc=$rc out=$out)"

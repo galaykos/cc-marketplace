@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# index-lint.sh --index <00-INDEX.md> — author-time lint of one card set's index against task-cards references/index-grammar.md: the first table is the one card table (a Card or # column, a Status column), card ids are unique numbers, a status cell opens with a word of task-runner's card-status.sh, the Ultra:/Goal:/Verify:/Milestone:/Tracks: markers sit above that table exactly as the grammar writes them, each milestone heading has a Files: and a Cards: line naming card rows (every card in one milestone), a ## Coverage section has its two columns. Exit 2 with one `index: <reason>: <detail>` line per finding on stderr, 0 clean, 3 usage.
-# Misses: whether a marker belongs (a Verify: range copied from a brief, a boost the user asked for), the cards themselves (card-set-lint.sh), a Files: line that omits a card's file, a status that is untrue, a Coverage row naming a card with no row (coverage-close.sh names it at close), a table inside a code fence, a marker-like line below the table whose value differs (`Verify: npm test`, `Ultra: false`).
+# index-lint.sh --index <00-INDEX.md> — author-time lint of one card set's index against task-cards references/index-grammar.md, one `index: <reason>: <detail>` line per finding on stderr, exit 2: the first table is the one card table, with rows (first-table, card-table-twice, no-card-table, card-rows); card ids are unique numbers (card-id, card-dup); a status cell opens with a word of task-runner's card-status.sh (status); no card or Coverage cell holds `\|` (pipe-escape); no row outside the card and Coverage tables opens with a card number (stray-row); the Ultra:/Goal:/Verify:/Milestone:/Tracks: markers sit above that table in the grammar's exact form, once each, a bold or colon-less one named too (marker, marker-form, marker-dup, marker-conflict, marker-place); each milestone heading has a Files: and a Cards: line naming card rows, every card on one, and at most one Status: line holding a track state (milestone-heading, milestone-dup, milestone-files, milestone-cards, milestone-orphan, milestone-none, milestone-line, milestone-status); ## Coverage has its two columns (coverage-heading, coverage-columns). Exit 0 clean, 3 usage, 4 the awk failed (a crash, named on stderr, no verdict).
+# Misses: whether a marker belongs (a Verify: range copied from a brief, a boost the user asked for), the cards themselves (card-set-lint.sh), a Files: line that omits a card's file, a status that is untrue, a Coverage row naming a card with no row (coverage-close.sh names it at close), a table inside a code fence, a marker-like line below the table with another value (`Ultra: false`, `- goal: true north`), a `\|` in another table's cell.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/index-lint.sh
 set -uo pipefail
 
@@ -8,6 +8,8 @@ PROG=index-lint
 # task-runner's scripts/card-status.sh STATUSES, copied: this lint runs where task-runner is not installed.
 # scripts/__tests__/index-grammar.test.sh fails when the two lists differ.
 STATUSES="pending in_progress done parked blocked skipped"
+# The track states task-runner's track-orchestration writes on a milestone's Status: line (its SKILL.md § Status the orchestrator writes).
+MSTATES="queued running merged parked"
 usage() { printf '%s: usage: %s --index <00-INDEX.md>\n' "$PROG" "$PROG" >&2; exit 3; }
 
 idx=""
@@ -19,31 +21,47 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$idx" ] && [ -f "$idx" ] || usage
 
-hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" '
+hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" '
   function trim(s) { gsub(/^[ \t`*]+|[ \t`*]+$/, "", s); return s }
   function norm(n) { sub(/^0+/, "", n); return n == "" ? "0" : n }
   function show(s) { return length(s) > 70 ? substr(s, 1, 67) "..." : s }
   function fail(s) { hit[++nh] = "index: " s }
-  # A marker-like line: Ultra:, Goal:, Verify:, Milestone: or Tracks: in any case, indented or bulleted. "" when not one.
-  function marker_key(s,   t) {
-    t = tolower(s)
-    if (t !~ /^[ \t]*([-*+][ \t]+)?(ultra|goal|verify|milestone|tracks)[ \t]*:/) return ""
-    sub(/^[ \t]*([-*+][ \t]+)?/, "", t); sub(/[ \t]*:.*/, "", t); return t
+  function listed(l) { gsub(/ /, ", ", l); return l }
+  # The word a cell opens with when it is one of vocab (space-separated), else "": a word is followed by nothing, a space, ( or :.
+  function word(s, vocab,   lo, fw, nx) {
+    lo = tolower(s); if (!match(lo, /^[a-z_]+/)) return ""
+    fw = substr(lo, 1, RLENGTH); nx = substr(lo, RLENGTH + 1, 1)
+    if (nx != "" && nx !~ /[ \t(:]/) return ""
+    return index(" " vocab " ", " " fw " ") ? fw : ""
   }
+  # A marker-like line: Ultra:, Goal:, Verify:, Milestone: or Tracks: in any case, indented, bulleted, in bold or italics; or, with no
+  #   colon, "ultra true", "goal true", "tracks true" or "verify range". Returns the key and sets mrest to the text after it; "" when not one.
+  function marker_key(s,   t, k, r) {
+    t = tolower(s); sub(/^[ \t]*([-*+][ \t]+)?[*_]*/, "", t)
+    if (!match(t, /^(ultra|goal|verify|milestone|tracks)/)) return ""
+    k = substr(t, 1, RLENGTH); r = substr(t, RLENGTH + 1)
+    if (match(r, /^[*_]*[ \t]*:[*_]*/)) { mrest = substr(r, RLENGTH + 1); return k }
+    if (k == "milestone" || !match(r, /^[*_]*[ \t]+/)) return ""
+    r = substr(r, RLENGTH + 1)
+    if (r !~ (k == "verify" ? "^range([^a-z0-9_-]|$)" : "^true([^a-z0-9_-]|$)")) return ""
+    mrest = r; return k
+  }
+  # The exact form the grammar writes, from the first character.
   function exact(k, s) {
-    if (k == "ultra") return s ~ /^Ultra: true([ \t]|$)/
-    if (k == "goal") return s ~ /^Goal: true([ \t]|$)/
+    if (k == "ultra") return s ~ /^Ultra: true \(model=auto, effort=xhigh\)[ \t]*$/
+    if (k == "goal") return s ~ /^Goal: true \((model=auto, effort=xhigh|boost=off)\)([ \t]*$|[ \t]+—[ \t])/
     if (k == "verify") return s ~ /^Verify: range[ \t]*$/
     if (k == "milestone") return s ~ /^Milestone: [A-Za-z0-9][A-Za-z0-9._-]*[ \t]*$/
     return s ~ /^Tracks: true[ \t]*$/
   }
-  # The exact marker in any letter case, indent, bullet or spacing after the colon: below the table it is still unread.
-  function loose(k, s,   t) {
-    t = tolower(s); sub(/^[ \t]*([-*+][ \t]+)?/, "", t)
-    if (k == "ultra" || k == "goal") return t ~ ("^" k "[ \t]*:[ \t]*true([ \t]|$)")
-    if (k == "verify") return t ~ /^verify[ \t]*:[ \t]*range[ \t]*$/
-    if (k == "milestone") return t ~ /^milestone[ \t]*:[ \t]*[a-z0-9][a-z0-9._-]*[ \t]*$/
-    return t ~ /^tracks[ \t]*:[ \t]*true[ \t]*$/
+  # The marker with its value in any letter case, indent, bullet, emphasis, colon or spacing: below the table it is still unread.
+  #   An Ultra:/Goal: value is "true" alone or before "(", so "- goal: true north" is prose.
+  function loose(k,   r) {
+    r = mrest; gsub(/\*/, "", r); sub(/^[ \t_]+/, "", r); sub(/[ \t_]+$/, "", r)
+    if (k == "ultra" || k == "goal") return r ~ /^true[ \t]*(\(|$)/
+    if (k == "verify") return r == "range"
+    if (k == "milestone") return r ~ /^[a-z0-9][a-z0-9._-]*$/
+    return r == "true"
   }
   function canon(k) {
     if (k == "ultra") return "Ultra: true (model=auto, effort=xhigh)"
@@ -58,8 +76,8 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" '
     if (!mscards[ms]) fail(sprintf("milestone-cards: milestone %s (line %d) has no Cards: line, so plan-overlap.sh cannot order it against the other milestones", ms, msline[ms]))
     ms = ""
   }
-  BEGIN { n = split(STATUSES, w, " "); for (i = 1; i <= n; i++) word[w[i]] = 1; words = STATUSES; gsub(/ /, ", ", words) }
-  # A CRLF index reads as LF, as in card-status.sh, coverage-close.sh and the idx_skipped of candor gate.sh (each strips the CR first) and the marker reads ([[:space:]]* takes it); assigning $0 re-splits the fields.
+  function endtable() { intable = 0; curcard = 0; curcov = 0; curother = 0 }
+  # A CRLF index reads as LF, as in card-status.sh, coverage-close.sh and the idx_cards of candor gate.sh (each strips the CR first) and the marker reads ([[:space:]]* takes it); assigning $0 re-splits the fields.
   { sub(/\r$/, "") }
 
   /^\|/ {
@@ -73,40 +91,62 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" '
         if (h ~ /^success criteri/) cr = i
         if (h == "covered by") cb = i
       }
-      curcard = 0
-      if (incov) {
-        if (!covtab) { covtab = 1; if (!cr || !cb) fail(sprintf("coverage-columns: the ## Coverage table (line %d) has no \"Success criterion\" and \"Covered by\" columns, which coverage-close.sh reads", NR)) }
-      } else if (cc && sc) {
+      curcard = curcov = curother = 0
+      if (incov && !covtab) {
+        covtab = 1; curcov = 1
+        if (!cr || !cb) fail(sprintf("coverage-columns: the ## Coverage table (line %d) has no \"Success criterion\" and \"Covered by\" columns, which coverage-close.sh reads", NR))
+      } else if (cc && sc && !incov) {
         if (!cardtab) {
           cardtab = ntab; ccol = cc; scol = sc; cardline = NR; curcard = 1
           if (ntab > 1) fail(sprintf("first-table: the first table (line %d) is not the card table (line %d): readers take the markers only from the lines above the first table", tabline[1], NR))
         } else fail(sprintf("card-table-twice: a second card table at line %d; task-runner reads only the first (line %d), so list every card there and name each milestone'"'"'s cards on its Cards: line", NR, cardline))
+      } else if (cardtab) {
+        # Neither table: no reader reads it, so a row that opens with a card number is a card no one sees. Its first line may be such a row.
+        curother = 1
+        if (trim($2) ~ /^[0-9]+$/) fail(sprintf("stray-row: line %d \"%s\" opens with a card number outside the card table (line %d), and no reader reads it; put the card in the card table, or open the row with no bare number", NR, show($0), cardline))
       }
       next
     }
-    if (!curcard || $0 ~ /^\|[ \t:|-]+$/) next
+    if ($0 ~ /^\|[ \t:|-]+$/) next
+    if (curcov) {
+      if (index($0, "\\|")) fail(sprintf("pipe-escape: line %d \"%s\": coverage-close.sh splits a row at every |, a \\| too, so the Covered by column moves; write the cell without |", NR, show($0)))
+      next
+    }
+    if (curother) {
+      if (trim($2) ~ /^[0-9]+$/) fail(sprintf("stray-row: line %d \"%s\" opens with a card number outside the card table (line %d), and no reader reads it; put the card in the card table, or open the row with no bare number", NR, show($0), cardline))
+      next
+    }
+    if (!curcard) next
+    cardrows++
     id = trim($ccol)
     if (id !~ /^[0-9]+$/) { fail(sprintf("card-id: line %d: \"%s\" in the card column is not a card number, so no reader counts this row", NR, show(id))); next }
     k = norm(id)
     if (k in rowline) fail(sprintf("card-dup: card %s (line %d) repeats card %s (line %d)", id, NR, rowid[k], rowline[k]))
     else { rowline[k] = NR; rowid[k] = id; order[++nrow] = k }
-    st = trim($scol); lo = tolower(st); fw = ""; nx = ""
-    if (match(lo, /^[a-z_]+/)) { fw = substr(lo, 1, RLENGTH); nx = substr(lo, RLENGTH + 1, 1) }
-    if (!(fw in word) || (nx != "" && nx !~ /[ \t(:]/))
-      fail(sprintf("status: card %s (line %d): \"%s\" does not open with a task-runner status word (%s)", id, NR, show(st), words))
+    if (index($0, "\\|")) { fail(sprintf("pipe-escape: card %s (line %d): every reader splits a row at every |, a \\| too, so its Status column reads another cell; write the cell without |", id, NR)); next }
+    st = trim($scol)
+    if (word(st, STATUSES) == "")
+      fail(sprintf("status: card %s (line %d): \"%s\" does not open with a task-runner status word (%s)", id, NR, show(st), listed(STATUSES)))
     next
   }
 
   {
-    intable = 0; curcard = 0
+    endtable()
     k = marker_key($0)
-    if (k != "") {
-      if (!ntab && !exact(k, $0)) fail(sprintf("marker: line %d \"%s\" is not read as a marker; write it as \"%s\" at the start of the line, or quote it with \"> \" if it is prose", NR, show($0), canon(k)))
-      if (ntab && loose(k, $0)) fail(sprintf("marker-place: line %d \"%s\" sits below the first table (line %d); readers take markers only from the lines above it", NR, show($0), tabline[1]))
+    if (k != "" && !ntab) {
+      if (exact(k, $0)) {
+        v = $0; sub(/[ \t]+$/, "", v)
+        if (!(k in mkline)) { mkline[k] = NR; mkval[k] = v }
+        else if (mkval[k] == v) fail(sprintf("marker-dup: line %d repeats the %s marker of line %d; write each marker once", NR, canon(k), mkline[k]))
+        else fail(sprintf("marker-conflict: line %d \"%s\" and line %d \"%s\" are one marker with two values, and readers differ on which counts; keep one", mkline[k], show(mkval[k]), NR, show(v)))
+      } else if ((k == "ultra" || k == "goal") && $0 ~ /^(Ultra|Goal): true([ \t]|$)/)
+        fail(sprintf("marker-form: line %d \"%s\" is read as a boost marker but is not in the grammar'"'"'s form, so readers may take another tier or boost than meant; write it exactly as \"%s\"", NR, show($0), (k == "ultra" ? canon(k) : "Goal: true (model=auto, effort=xhigh) — ...\" or \"Goal: true (boost=off) — ...")))
+      else fail(sprintf("marker: line %d \"%s\" is not read as a marker; write it as \"%s\" at the start of the line, or quote it with \"> \" if it is prose", NR, show($0), canon(k)))
     }
+    if (k != "" && ntab && loose(k)) fail(sprintf("marker-place: line %d \"%s\" sits below the first table (line %d); readers take markers only from the lines above it", NR, show($0), tabline[1]))
   }
   /^#/ {
-    close_ms()
+    close_ms(); pohead = 0
     if ($0 ~ /^## /) { incov = ($0 ~ /^## Coverage[ \t]*$/); covtab = 0 }
     t = tolower($0)
     if (t ~ /^##+[ \t]*coverage/ && $0 !~ /^## Coverage[ \t]*$/)
@@ -115,8 +155,11 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" '
       ms = $0; sub(/^#+ +[Mm]ilestone +/, "", ms); sub(/ .*/, "", ms)
       if (ms in msline) fail(sprintf("milestone-dup: milestone %s (line %d) repeats line %d", ms, NR, msline[ms]))
       else { msline[ms] = NR; msorder[++nms] = ms }
-    } else if ($0 ~ /^##/ && t ~ /milestone /)
+    } else if ($0 ~ /^##.*[Mm]ilestone /) {
+      # plan-overlap.sh takes this heading as a milestone (its case pattern ##*[Mm]ilestone\ *), so the lines under it are read there.
+      pohead = 1
       fail(sprintf("milestone-heading: line %d \"%s\": plan-overlap.sh reads a ## heading holding \"milestone \" as a milestone; open it with \"Milestone <id> —\" or reword it", NR, show($0)))
+    }
     next
   }
   ms != "" && /^Files:/ {
@@ -133,7 +176,14 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" '
     }
     next
   }
-  ms == "" && cardtab && /^(Files|Cards):/ {
+  ms != "" && /^Status:/ {
+    if (ms in msstat) fail(sprintf("milestone-status: line %d repeats the Status: line of milestone %s (line %d); the orchestrator replaces it, so keep one", NR, ms, msstat[ms]))
+    else msstat[ms] = NR
+    if (word(trim(substr($0, 8)), MSTATES) == "")
+      fail(sprintf("milestone-status: line %d \"%s\": a milestone'"'"'s Status: line opens with a track state (%s); a card'"'"'s own status goes in its card row", NR, show($0), listed(MSTATES)))
+    next
+  }
+  ms == "" && !pohead && cardtab && /^(Files|Cards):/ {
     fail(sprintf("milestone-none: line %d \"%s\" is under no milestone heading, so plan-overlap.sh never reads it; put it under \"### Milestone <id> — <title>\"", NR, show($0)))
   }
   ms != "" && tolower($0) ~ /^[ \t*-]*(files|cards)[ \t*]*:/ {
@@ -141,7 +191,10 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" '
   }
   END {
     close_ms()
-    if (!cardtab) { fail("no-card-table: no table names a Card (or #) column and a Status column; task-runner reads card rows only from one"); }
+    if (!cardtab) fail("no-card-table: no table names a Card (or #) column and a Status column; task-runner reads card rows only from one")
+    else if (!cardrows) fail(sprintf("card-rows: the card table (line %d) has no card rows; task-runner'"'"'s coverage-close.sh and park-check.sh stop on it (exit 3)", cardline))
+    if (("ultra" in mkline) && ("goal" in mkline) && index(mkval["goal"], "(boost=off)"))
+      fail(sprintf("marker-conflict: line %d \"%s\" beside line %d \"%s\": goal-lean declines the boost and writes no Ultra: line, while every reader takes the Ultra: line as one; keep one", mkline["ultra"], show(mkval["ultra"]), mkline["goal"], show(mkval["goal"])))
     for (i = 1; i <= nnamed; i++) if (cardtab && !(named[i] in rowline))
       fail(sprintf("milestone-cards: line %d names card %s, which has no row in the card table", namedline[i], named[i]))
     allnamed = (nms > 0)
@@ -149,7 +202,11 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" '
     if (allnamed) for (i = 1; i <= nrow; i++) if (!(order[i] in cardms))
       fail(sprintf("milestone-orphan: card %s (line %d) is on no milestone'"'"'s Cards: line", rowid[order[i]], rowline[order[i]]))
     for (i = 1; i <= nh; i++) print hit[i]
-  }' "$idx") || { printf '%s: cannot read %s\n' "$PROG" "$idx" >&2; exit 3; }
+  }' "$idx"); arc=$?
+if [ "$arc" -ne 0 ]; then
+  printf '%s: awk failed (exit %s) reading %s; no verdict on the index\n' "$PROG" "$arc" "$idx" >&2
+  exit 4
+fi
 
 if [ -n "$hits" ]; then
   printf '%s\n' "$hits" >&2

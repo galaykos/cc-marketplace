@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Harness for coverage-close.sh. Load-bearing: a criterion whose only card was parked is reported `missing`,
 # one with a parked and a done card `partial`; an all-done index is clean (so the clean verdict is not vacuous,
-# the parked case flips the same fixture).
+# the parked case flips the same fixture); only `done` is done, and a word outside card-status.sh's STATUSES is named.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 C="$here/../coverage-close.sh"
@@ -41,7 +41,15 @@ index 'done (abc123)' 'done (def456)' 'done' > "$T/00-INDEX.md"
 expect "all cards done: clean, accepted gap listed" 0 "uncovered: 3. A note nobody built"
 
 index 'complete (abc)' 'merged' '✅ shipped' > "$T/00-INDEX.md"
-expect "complete, merged and ✅ count as done: clean" 0 "uncovered: 3."
+expect "complete is no status word: named, its criterion missing" 1 'status: card 01: "complete (abc)" does not open with a task-runner status word (pending, in_progress, done, parked, blocked, skipped), so it is not done'
+expect "merged is no status word: named" 1 'status: card 02: "merged"'
+expect "a check mark is no status word: named" 1 'status: card 03: "✅ shipped"'
+expect "none of them counts done" 1 "missing: 2. The thing is wired and tested — no covering card is done (02 merged, 03 ✅ shipped)"
+index 'Done (abc)' 'DONE' 'done: landed' > "$T/00-INDEX.md"
+expect "done in any letter case, before a space, ( or :, is done" 0 "uncovered: 3."
+index 'completed' 'done' 'doneish' | awk '{ printf "%s\r\n", $0 }' > "$T/00-INDEX.md"
+expect "a CRLF index: completed and a word glued to done are named" 1 'status: card 03: "doneish"'
+expect "a CRLF index: completed is named" 1 'status: card 01: "completed"'
 
 index 'parked — 3 failed cycles' 'done' 'done' > "$T/00-INDEX.md"
 expect "only card parked: missing" 1 "missing: 1. The thing exists — no covering card is done (01 parked"
@@ -52,7 +60,7 @@ expect "one of two cards halted: partial" 1 "partial: 2. The thing is wired and 
 index 'done' 'pending' 'pending' > "$T/00-INDEX.md"
 expect "neither card started: missing" 1 "missing: 2."
 
-# A skipped card is closed but not delivered (0.68.0, the user's pick): its criteria are not done.
+# A skipped card is closed but not delivered: its criteria are not done.
 index 'skipped (the user dropped it)' 'done' 'done' > "$T/00-INDEX.md"
 expect "a criterion only a skipped card covers: missing" 1 "missing: 1. The thing exists — no covering card is done (01 skipped (the user dropped it))"
 
@@ -60,7 +68,10 @@ expect "a criterion only a skipped card covers: missing" 1 "missing: 1. The thin
 expect "no coverage table: usage(3)" 3 "no ## Coverage table"
 
 printf '# empty\n' > "$T/00-INDEX.md"
-expect "no card table: usage(3)" 3 "no card table"
+expect "no card table: usage(3)" 3 "no card table with a Status column"
+
+index 'done' 'done' 'done' | sed '/^| 0[123] |/d' > "$T/00-INDEX.md"
+expect "an empty card table: usage(3), named as such" 3 "the card table has no card rows"
 
 out=$(bash "$C" --index "$T/nope.md" 2>&1); rc=$?
 [ "$rc" = 3 ] && ok "missing index file: usage(3)" || bad "missing index (rc=$rc)"
