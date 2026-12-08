@@ -2,6 +2,12 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.24.6 — 2026-12-08
+
+- **A preview server that does not bind in time is ended without a stray `Terminated` line under bash 3.2.** When the server did not bind its port within 10 s, `preview.sh` ended it and exited 4 with its own message. macOS's `/bin/bash` (bash 3.2) then also wrote `preview.sh: line 159: <pid> Terminated …` on stderr, as it does for any background job a signal ended; bash 5 writes none for SIGTERM. The server's job is now disowned before the kill, so bash has no job to report. `preview.test.sh`'s "a server that does not bind in time is ended" holds the output to the one message; it failed under bash 3.2 and passes now.
+- **`preview.test.sh` no longer hangs where `/bin/sh` is busybox, or bash 5 in sh mode.** Its stand-in `sleep` for the port-order cases waited while `kill -0` on the pid file's content succeeded. Once the file was gone that was `kill -0 ""`, which busybox sh and bash 5's sh mode answer with 0, so the wait never ended: the harness hung to its limit in the bash 3.2 container. It now ends when the file is absent or empty. Dash and bash 3.2 refuse an empty pid, so Ubuntu's and macOS's `/bin/sh` never hung. Harness only.
+- **The bash 3.2 cases are a gate now.** The repo's CI job `plugin-tests-bash32` runs every plugin harness under bash 3.2.57 in a Linux container and fails the build on a red one. 0.24.5 called `dk.test.sh`'s bash 3.2 run recorded because no CI job ran bash 3.2; that standing is now gate. The render cases still need a browser, which the container lacks, so they run under bash 5 only.
+
 ## 0.24.5 — 2026-12-08
 
 - **`dk.test.sh` runs to its end under bash 3.2 (macOS `/bin/bash`).** Its killed-builder case sends TERM to `dk.sh` and then kills the hung builder itself. Under bash 3.2 the builder ends with `dk.sh`, whose EXIT trap is set, so that `kill` found no process and `set -e` ended the run with exit 1 before the cases after it. The `kill` now accepts a builder already gone; no assertion changed. Harness only. Standing: recorded — it passes under bash 3.2 now (Linux container), and no CI job runs bash 3.2 yet. Known, not changed: under bash 5 a builder outlives a `dk.sh` that TERM killed, until it ends on its own.

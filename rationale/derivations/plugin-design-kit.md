@@ -1559,6 +1559,13 @@ The launcher's two printed addresses, "already running" and the one after a star
 - **Measured.** The case alone, copied out of the harness: 0 failures in 50 runs, and 0 in 50 under 64 CPU burners on 32 cores, so the window was never hit on this machine. With a python3 that reads the address only once the pid file is gone, or after 2 s: 20 failures in 20 runs before the change, with the output CI printed, and 0 in 20 after. The harness case "--stop waits for a launch until it has read its address" drives that python3; with the old `preview.sh` it fails (`the launch: exit 0, preview: ; --stop: exit 0 preview: stopped`), with the new one the harness passes.
 - **Residual.** A start and a --stop are still not locked (the header's Misses).
 
+### A server ended for a slow bind left a `Terminated` line under bash 3.2 (2026-12-08, 0.24.6)
+
+- **Seen.** In the bash 3.2 container (`scripts/bash32-harnesses.sh`, `bash:3.2` with `--init`), `preview.test.sh`'s "a server that does not bind in time is ended" failed 3 runs of 3: the output held, besides the exit-4 message, `preview.sh: line 159: <pid> Terminated ( unset DESIGN_KIT_PORT; exec python3 "$here/serve.py" … )`. PR #348's full-suite run found it first.
+- **Cause.** bash 3.2 (macOS `/bin/bash`) writes a status line on stderr for a background job a signal ended, at the next command boundary after it is reaped; bash 5 writes none for SIGTERM. The start kills the server job it launched when the bind takes over 10 s, then reports at line 159. The class candor's `gate.sh` fixed in 0.18.1.
+- **Fix.** The job is disowned before the kill, so bash holds no job to report. `wait` would also take the line, but blocks for as long as a server that ignores SIGTERM lives.
+- **Measured.** After the fix the case passed 3 runs of 3 under bash 3.2 in the container. The harness then reached the port-order cases and hung there: see `preview.test.sh` below.
+
 ## plugins/design-kit/scripts/__tests__/preview.test.sh
 
 ### Header, 2026-12-08 (0.24.3)
@@ -1568,6 +1575,12 @@ The two lines listing what the harness drives became one when this pointer came 
 ### A python3 that reads the address late (2026-12-07, 0.24.3)
 
 "--stop waits for a launch until it has read its address" puts a `python3` first on PATH that holds a call whose second argument is `picks.py` (after `-I`) until the docroot's `.preview.pid` is gone, or 2 s, then hands every call to the real one. The --stop's removal of the state files then always falls between the start's last record and its address read, the window CI hit: with the `preview.sh` of 0.24.2 the launch prints `preview: ` with no address, as on CI; with 0.24.3's it prints the address. Cause, fix and counts: § plugins/design-kit/scripts/preview.sh, "A --stop that waited on a start removed the address it printed".
+
+### The stand-in sleep that never woke (2026-12-08, 0.24.6)
+
+- **Seen.** With `preview.sh`'s `Terminated` line fixed (above), `preview.test.sh` hung under bash 3.2 in the `bash:3.2` container to the job's 600 s limit, and under bash 5 with `--init` PR #348 saw the same hang (600 s and 900 s, not traced then). `ps` while hung: `preview.sh --docroot …/p4` waiting on the port-order cases' stand-in `sleep 0.01`, which spun on `cat …/p4/.preview.pid`; the file did not exist.
+- **Cause.** The stand-in waited `while kill -0 "$(cat <pid file>)"`. With no pid file that is `kill -0 ""`: busybox sh (the image's `/bin/sh`) and bash 5.3 in sh mode answer 0, dash answers 2 and bash 3.2 answers 1 (probed 2026-12-08). So it hung only where `/bin/sh` is busybox or bash 5, never on Ubuntu (dash) or macOS (bash 3.2). Under bash 3.2 the case before it had failed and ended the harness, which hid the hang until that case passed.
+- **Fix.** The stand-in reads the file into a variable and stops when it is absent or empty. The harness then passed 3 runs of 3 under bash 3.2 in the container (55 s each).
 
 ## plugins/design-kit/scripts/artifact-publish.sh
 

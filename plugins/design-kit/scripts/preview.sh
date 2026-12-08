@@ -149,7 +149,8 @@ for port in "${candidates[@]}"; do
     kill -0 "$pid" 2>/dev/null || continue 2
     sleep 0.05
   done
-  kill "$pid" 2>/dev/null || true; slow=1; break
+  # bash 3.2 reports a job a signal ended ("<pid> Terminated") on stderr at a later command; a disowned one it does not.
+  disown "$pid" 2>/dev/null || true; kill "$pid" 2>/dev/null || true; slow=1; break
 done
 if [ -z "$started" ]; then
   rm -f "$pidfile" "$verfile"

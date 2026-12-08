@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # bash32-check.sh — fails when a tracked *.sh does not parse under bash 3.2 (macOS /bin/bash): bash -n in 3.2 on every file, plus a grep for a case arm with no leading ( inside a $(…), which 3.2 closes at that arm's ) and which bash -n misses when the $(…) sits in double quotes.
-# Misses (each in the derivation's Not checked): files not named *.sh; a case reached in its $(…) after a ), after a keyword other than do then else elif ! (time, while), or on a later line than the $(; a case word with an unquoted space (${a% *}) or an escaped quote; an esac word inside an arm body, which ends the case early; bash-4-only syntax (|& ;& ;;& coproc) inside a $(…), <(…) or >(…) body, which 3.2 parses only when it runs; an even count of stray ' (a heredoc body, a comment in "$(…)") or a stray ) in a heredoc body in "$(…)", which 3.2's scan pairs or closes on unseen; 3.2 faults past the parser (${x,,}, mapfile, declare -A). False hits: $(case in single-quoted data, a heredoc body, a trailing comment. Exit 2 when no bash 3.2 can run (BASH32=<path>, macOS /bin/bash, or docker, pulled in 3 tries) or it parsed a count other than the tracked one.
+# Misses (each in the derivation's Not checked): files not named *.sh; a case reached in its $(…) after a ), after a keyword other than do then else elif ! (time, while), or on a later line than the $(; a case word with an unquoted space (${a% *}) or an escaped quote; an esac word inside an arm body, which ends the case early; bash-4-only syntax (|& ;& ;;& coproc) inside a $(…), <(…) or >(…) body, which 3.2 parses only when it runs; an even count of stray ' (a heredoc body, a comment in "$(…)") or a stray ) in a heredoc body in "$(…)", which 3.2's scan pairs or closes on unseen; 3.2 faults past the parser (${x,,}, mapfile, declare -A), which bash32-harnesses.sh meets where a plugin harness reaches them. False hits: $(case in single-quoted data, a heredoc body, a trailing comment. Exit 2 when no bash 3.2 can run (BASH32=<path>, macOS /bin/bash, or docker, pulled in 3 tries) or it parsed a count other than the tracked one.
 # Why, limits, history: rationale/derivations/scripts.md § scripts/bash32-check.sh
 
 set -uo pipefail
 case $0 in /*) self=$0 ;; *) self=$PWD/$0 ;; esac
+# The one bash:3.2 pin is the FROM line of the image bash32-harnesses.sh builds, beside this script.
+IMAGE=$(sed -n 's/^FROM \([^ ]*\).*/\1/p' "${self%/*}/bash32-harnesses.Dockerfile" 2>/dev/null | head -n 1)
+# A relative BASH32 names a file from where it was given, so it is made absolute before the cd below.
+case ${BASH32:-} in ([!/]*/*) BASH32=$PWD/$BASH32 ;; esac
 cd "$(git rev-parse --show-toplevel)" || exit 2
-IMAGE='bash:3.2@sha256:2556c2da19c32c1614d318645c73a7bf64d38be21cf69e98e3ca51f053983719'
 
 # 1. The grep: every arm of a case that opens a $(…), <(…) or >(…), follows ; & | { ( ! do then else elif in it, or nests in an arm body there, must start with "(".
 arm_grep() { awk '
@@ -53,13 +56,16 @@ ran32() {
   [ -n "$n" ] || { printf 'bash32-check: bash 3.2 did not run (exit %s):\n%s\n' "$2" "$1"; exit 2; }
   [ "$n" -eq "$3" ] || { printf 'bash32-check: bash 3.2 parsed %s files of %s sent, so the list did not reach it whole (exit %s):\n%s\n' "$n" "$3" "$2" "$1"; exit 2; }
 }
-# An image already here is not pulled again; a registry blip (a 429, a 5xx) gets 3 tries, 5 s then 15 s apart.
+# No daemon: exit 2 at once. An image already here is not pulled; a failed pull gets 3 tries, 5 s then 15 s apart, but not a missing reference or a refused login.
 pull32() {
   local try=1 err
+  [ -n "$IMAGE" ] || { echo "bash32-check: no bash 3.2 to run: no FROM line in ${self%/*}/bash32-harnesses.Dockerfile"; exit 2; }
+  docker info >/dev/null 2>&1 || { echo "bash32-check: no bash 3.2 to run: docker is installed but no daemon answers (docker info failed)"; exit 2; }
   docker image inspect "$IMAGE" >/dev/null 2>&1 && return 0
   while :; do
     err=$(docker pull -q "$IMAGE" 2>&1) && return 0
     printf 'bash32-check: docker pull failed (try %s of 3): %s\n' "$try" "$err"
+    case $err in (*'not found'* | *'manifest unknown'* | *unauthorized*) echo "bash32-check: no bash 3.2 to run: $IMAGE: not retried, a retry cannot fix that"; exit 2 ;; esac
     [ "$try" -lt 3 ] || { echo "bash32-check: no bash 3.2 to run: $IMAGE did not pull in 3 tries"; exit 2; }
     sleep $((try * 10 - 5)); try=$((try + 1))
   done
@@ -110,7 +116,7 @@ self_test() {
     out=$(cd "$t" && printf 'f1.sh\n' | PATH="$t/stub:$PATH" "$b32" -c "$loop" 2>&1); rc=$?
   elif command -v docker >/dev/null 2>&1; then
     pull32
-    out=$(docker run --rm -i "$IMAGE" /usr/local/bin/bash -c 'cat > /f1.sh && mkdir /stub && printf "#!/bin/sh\nexit 0\n" > /stub/bash && chmod +x /stub/bash && cd / && echo f1.sh | PATH=/stub:$PATH /usr/local/bin/bash -c "$1"' sh "$loop" < "$t/f1.sh" 2>&1); rc=$?
+    out=$(docker run --rm -i --network none --pull=never "$IMAGE" /usr/local/bin/bash -c 'cat > /f1.sh && mkdir /stub && printf "#!/bin/sh\nexit 0\n" > /stub/bash && chmod +x /stub/bash && cd / && echo f1.sh | PATH=/stub:$PATH /usr/local/bin/bash -c "$1"' sh "$loop" < "$t/f1.sh" 2>&1); rc=$?
   else
     no32
   fi
@@ -135,17 +141,39 @@ self_test() {
   got=$rc; case "$out" in *"parsed 1 files of 2 sent"*) ;; *) got="$rc, no count line" ;; esac
   check 'flow: a 3.2 that parsed fewer files than were sent exits 2' 2 "$got"
 
+  mkdir "$t/two/sub" || exit 2
+  out=$(cd "$t/two/sub" && BASH32=../../short/bash "$BASH" "$self" 2>&1); rc=$?
+  got=$rc; case "$out" in *"parsed 1 files of 2 sent"*) ;; *) got="$rc, no count line" ;; esac
+  check 'flow: a relative BASH32 names the file from the directory it was given in' 2 "$got"
+
   mkdir "$t/link" && printf 'echo ok\n' > "$t/link/run" && ln -s run "$t/link/link.sh" \
     && (cd "$t/link" && git init -q && git add run link.sh) || exit 2
   out=$(cd "$t/link" && "$BASH" "$self" 2>&1); rc=$?
   got=$rc; case "$out" in *"1 tracked *.sh, 0 fail bash -n under 3.2"*) ;; *) got="$rc, not [1 tracked, 0 fail]" ;; esac
   check 'flow: a tracked .sh symlink to a file not named *.sh is parsed through the link' 0 "$got"
 
-  mkdir "$t/pull" && printf '#!/bin/sh\necho "docker $*" >> "%s/calls"\nexit 1\n' "$t" > "$t/pull/docker" \
+  mkdir "$t/pull" && printf '#!/bin/sh\necho "docker $*" >> "%s/calls"\n[ "$1" != info ] || exit "${INFO:-0}"\necho "${MSG:-connection reset}"\nexit 1\n' "$t" > "$t/pull/docker" \
     && printf '#!/bin/sh\necho "sleep $*" >> "%s/calls"\n' "$t" > "$t/pull/sleep" && chmod +x "$t/pull/docker" "$t/pull/sleep" || exit 2
   out=$(PATH="$t/pull:$PATH"; pull32 2>&1); rc=$?
   got="$rc: $(grep -c '^docker pull ' "$t/calls") pulls, $(grep '^sleep ' "$t/calls" | tr '\n' ' ')"
   check 'flow: a pull that fails 3 times exits 2, 5 s then 15 s apart' '2: 3 pulls, sleep 5 sleep 15 ' "$got"
+  : > "$t/calls"; out=$(PATH="$t/pull:$PATH"; MSG='manifest unknown' pull32 2>&1); rc=$?
+  got="$rc: $(grep -c '^docker pull ' "$t/calls") pulls, $(grep -c '^sleep ' "$t/calls") sleeps"
+  check 'flow: a pull the registry answers manifest unknown is not retried' '2: 1 pulls, 0 sleeps' "$got"
+  : > "$t/calls"; out=$(PATH="$t/pull:$PATH"; INFO=1 pull32 2>&1); rc=$?
+  got="$rc: $(grep -c '^docker pull ' "$t/calls") pulls"; case "$out" in *"no daemon answers"*) ;; *) got="$got, no daemon line" ;; esac
+  check 'flow: a docker whose daemon does not answer exits 2 before any pull' '2: 0 pulls' "$got"
+  if [ -n "$b32" ]; then
+    echo "SKIP flow: the main path pulls through the retry (it runs $b32, not docker)"
+  else
+    : > "$t/calls"; out=$(cd "$t/two" && PATH="$t/pull:$PATH" "$BASH" "$self" 2>&1); rc=$?
+    got="$rc: $(grep -c '^docker pull ' "$t/calls") pulls, $(grep '^sleep ' "$t/calls" | tr '\n' ' ')"
+    check 'flow: the main path pulls through the retry: 3 pulls, exit 2' '2: 3 pulls, sleep 5 sleep 15 ' "$got"
+    zeros=$(printf '0%.0s' $(seq 64))
+    mkdir "$t/pin" && cp "$self" "$t/pin/bash32-check.sh" && printf 'FROM bash:3.2@sha256:%s\n' "$zeros" > "$t/pin/bash32-harnesses.Dockerfile" || exit 2
+    : > "$t/calls"; out=$(cd "$t/two" && PATH="$t/pull:$PATH" "$BASH" "$t/pin/bash32-check.sh" 2>&1)
+    check 'flow: the image pulled is the FROM line of the Dockerfile beside the script, so the two pins cannot drift' "docker pull -q bash:3.2@sha256:$zeros" "$(grep -m 1 '^docker pull ' "$t/calls")"
+  fi
 
   echo "bash32-check --self-test: $fails failed"
   [ "$fails" -eq 0 ]
@@ -165,7 +193,7 @@ if [ -n "$b32" ]; then
 elif command -v docker >/dev/null 2>&1; then
   pull32
   parse=$(printf '%s\0' "${files[@]}" | tar --null -h -T - -cf - \
-    | docker run --rm -i "$IMAGE" bash -c "mkdir /w && cd /w && tar xf - && printf '%s\n' \"\$@\" | { $loop; }" sh "${files[@]}" 2>&1); rc=$?
+    | docker run --rm -i --network none --pull=never "$IMAGE" bash -c "mkdir /w && cd /w && tar xf - && printf '%s\n' \"\$@\" | { $loop; }" sh "${files[@]}" 2>&1); rc=$?
 else
   no32
 fi

@@ -124,6 +124,7 @@ jobs:
       # macOS runs every #!/bin/bash hook under bash 3.2; this pulls bash:3.2 pinned by digest.
       # Derivation: rationale/derivations/scripts.md § scripts/bash32-check.sh.
       - name: bash 3.2 parse check (bash -n under macOS's bash on every tracked .sh, plus the case-arm grep)
+        timeout-minutes: 10
         run: bash scripts/bash32-check.sh --self-test && bash scripts/bash32-check.sh
       # The host's own validator, pinned to the CLI this repo was measured against —
       # scripts/official-validate.sh is the local twin; derivation: rationale/derivations/scripts.md § scripts/official-validate.sh.
@@ -213,3 +214,18 @@ jobs:
             [ $(( (i - 1) % 4 )) -eq ${{ matrix.shard }} ] || continue
             echo "== $t"; bash "$t"
           done
+
+  # The same harnesses again under bash 3.2, macOS's /bin/bash, in a container built from scripts/bash32-harnesses.Dockerfile:
+  # bash32-check.sh proves each .sh parses there, this proves each harness passes there. Shards by file index; the matrix
+  # alone sets their count. Derivation: rationale/derivations/scripts.md § scripts/bash32-harnesses.sh.
+  plugin-tests-bash32:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Plugin harnesses under bash 3.2 (container; self-test first)
+        run: bash scripts/bash32-harnesses.sh --self-test && bash scripts/bash32-harnesses.sh --shard ${{ strategy.job-index }}/${{ strategy.job-total }}

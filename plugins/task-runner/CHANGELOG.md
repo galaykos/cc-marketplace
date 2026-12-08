@@ -2,6 +2,11 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.68.6 — 2026-12-08
+
+- **`register-run.test.sh` keeps the last `PATH` entry when it filters out the CLI.** Its no-CLI `PATH` came from a `while read` loop over `PATH` split at `:`. The last entry has no newline after it, so `read` dropped it, and where that entry is the only one holding `mkdir` (Alpine's `/bin`) four cases failed with "cannot create …". The loop now reads a last line that has no newline. Harness only; `register-run.sh` is unchanged.
+- **The bash 3.2 cases are a gate now.** The repo's CI job `plugin-tests-bash32` runs every plugin harness under bash 3.2.57 (macOS `/bin/bash`) in a Linux container and fails the build on a red one. 0.68.2 and 0.68.5 called their bash 3.2 cases recorded because no CI job ran bash 3.2; that standing is now gate for every case the harnesses run there. macOS's own userland (BSD find, APFS) is still not run.
+
 ## 0.68.5 — 2026-12-08
 
 - **`hooks/scope.sh`'s three other `-nt` tests order files within one second under bash 3.2.** A scope file older than the run's registration (`active-run.json`) is dropped, and the bash-effects marker is read only when newer than the registration, both for an interpreter's writes and for a failed call's named targets. bash 3.2 (macOS `/bin/bash`) reads `-nt` to the whole second, so in the registration's own second a stale scope file stayed live, an interpreter's write went unread, and a failed call's target older than the marker was reported as changed. All four tests, `bash_rel`'s included, now go through one `newer` helper: `-nt`, then `find -L … -newer` only when neither `-nt` direction holds, which under bash 3.2 and 4 means two files in one second. Under bash 5 the answer is `-nt`'s, and find runs only for two identical timestamps; a missing marker is settled by `-nt` too. Standing: recorded for bash 3.2 — five new `scope-hook.test.sh` cases pin the files into one second with python3 `os.utime`; the three that need the order fail under bash 3.2 on 0.68.2 and pass on 0.68.5 (bash 3.2 with GNU find, Linux container), the two written-before neighbours pass on both, and no CI job runs bash 3.2 yet. Under bash 5 all five pass on both versions.
