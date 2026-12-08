@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # destructive-guard.test.sh — asserts hooks/destructive-guard.sh's verdict per command through --check and PreToolUse stdin, allow-tier
-#   false-positive controls and evasions included, and its fail-open; fails if plugins/command-guard's git status changed during the run.
+#   false-positive controls and evasions included, its fail-open and judge_in_time's own stdout and stderr; fails if plugins/command-guard's git status changed during the run.
 # Misses: a write the guard makes outside plugins/command-guard (the status snapshot is scoped to that directory).
 # Why, limits, history: rationale/derivations/plugin-command-guard.md § plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
 set -u
@@ -838,6 +838,19 @@ d=$(printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecision // empty'
 [ -z "$(ls -A "$WS/tmpd")" ] && ok || bad "watchdog: no temp file is left behind" "$(ls -A "$WS/tmpd" | tr '\n' ' ')"
 d=$(hook "$(bash_json 'php artisan migrate:fresh')" GUARD_DEADLINE=1 | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null)
 [ "$d" = "deny" ] && ok || bad "watchdog: a judgment inside the deadline keeps its verdict" "verdict=${d:-<silent>}"
+# judge_in_time run alone, not inside the hook's { … } 2>/dev/null, which hides its stderr from every other case: on 0.11.1 bash 3.2 (macOS
+# /bin/bash) wrote "<pid> Terminated" there for the timer a judgment in time ends and for a judgment ended at the deadline; bash 5 writes neither.
+JIT="$WS/judge_in_time.sh"
+{ awk '$1 == "judge_in_time()" { p = 1 } p { print } p && $0 == "}" { exit }' "$GUARD"
+  printf '%s\n' 'emit() { printf "emit %s\n" "$1"; }' 'quick() { printf "verdict\n"; }' 'late() { sleep 2; }' \
+    'GUARD_DEADLINE=$2 judge_in_time "$1"; sleep 0.2; sleep 0'
+} > "$JIT"
+out=$("$BASH_BIN" "$JIT" quick 12 2>"$WS/jit.err"); err=$(cat "$WS/jit.err")
+{ [ "$out" = verdict ] && [ -z "$err" ]; } && ok \
+  || bad "watchdog: judge_in_time prints a verdict in time alone, nothing on stderr" "stdout=[$out] stderr=[$err]"
+out=$("$BASH_BIN" "$JIT" late 1 2>"$WS/jit.err"); err=$(cat "$WS/jit.err")
+{ [ "$out" = "emit ask" ] && [ -z "$err" ]; } && ok \
+  || bad "watchdog: judge_in_time past the deadline prints the ask alone, nothing on stderr" "stdout=[$out] stderr=[$err]"
 NOSLEEP="$WS/nosleep"; mkdir -p "$NOSLEEP"
 for u in cat grep sed awk tr head tail wc cut env sh printf sort uniq jq mktemp rm git dirname basename; do
   p="$(command -v "$u" 2>/dev/null)" && ln -s "$p" "$NOSLEEP/$u" 2>/dev/null

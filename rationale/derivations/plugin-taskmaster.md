@@ -288,6 +288,8 @@ with a hint naming `index-grammar.md`. The run-owned exemption covers both: duri
 `Verify: range` and status cells, and the lint would have no taker. The card arm's row test now reads any id width,
 `01-a.md` matching a `| 1 |` row, as card-lint-observe does.
 
+- 2026-12-08 (taskmaster 0.68.6): `lint-on-write.test.sh`'s Misses line drops "or bash 3.2": CI's `plugin-tests-bash32` job (PR #350) runs the harness under bash 3.2. A real macOS run stays missed.
+
 ## plugins/taskmaster/hooks/shape-guard.sh
 
 Added 2026-11-07 (Track 1 item PL5 of the gitignored `taskmaster-docs/integration-roadmap-2026-11-07.md`,
@@ -410,6 +412,10 @@ The line below described the harness before 0.65.0 and was moved when the versio
 ```text
 Drives scripts/preview.sh: start serves the docroot and records pid/URL, a second start reuses it, --lan over a loopback server is refused, --stop ends only a pid that is serve.py on this docroot, a busy port fails cleanly, two starts at once leave one server, a live pid nothing can name is exit 6, --lan relays the loopback URL, a running server reporting a lower version, none, or nothing is replaced on its own port with its own --lan (exit 4, state kept, when it will not exit), the same version is reused, a newer one is left running with a warning.
 ```
+
+### A server that never says it is serving (2026-12-08, taskmaster 0.68.6)
+
+The case, its red run with the TERM trap removed, and why it is green on 0.68.5 as shipped: § plugins/taskmaster/scripts/preview.sh, The failed start's kill under bash 3.2.
 
 ## plugins/taskmaster/scripts/__tests__/serve.test.sh
 
@@ -1622,6 +1628,15 @@ returns it as `"server"` from `GET /_feedback`.
   is exit 4 with no record of the old port. A `server` value that is not an integer.
 
 - 2026-12-06 review (TM N20, not reproduced; taskmaster 0.66.1). The claim was an unquoted `$abs` in `ours()`'s case pattern breaking `--stop` and reuse for a docroot holding `[*?`. The `$abs` sits inside the double-quoted part of the pattern, so it matches literally; a docroot named `a[b]*?c` started, was reused and stopped. `preview.test.sh` now pins that.
+
+### The failed start's kill under bash 3.2 (2026-12-08, 0.68.6)
+
+- **Asked.** PR #350's review named the kill of a server that has not printed its `Serving` line within 5 s. bash 3.2 (macOS `/bin/bash`) writes `<pid> Terminated` on stderr for a background job a signal ended, which bash 5 does not for SIGTERM, and design-kit's twin launcher wrote it there (design-kit 0.24.6).
+- **Seen** (2026-12-08, the `bash:3.2` image of `scripts/bash32-harnesses.sh`, against 0.68.5). Not reproduced as shipped: a serve.py that logs one line and sleeps gave exit 4 and stderr exactly `preview.sh: serve.py did not start on port <p>:` then that line, 3 runs of 3, as under bash 5. The cause is `take_lock`, which runs `trap 'exit 130' INT TERM HUP` before every start: bash 3.2 does not report a job ended by a signal the shell traps. With that trap cut out by sed, the line opened stderr in 3 runs of 3: `…/preview.sh: line 144: <pid> Terminated nohup python3 "$serve" --docroot "$abs" …`.
+- **Fix.** The job is `disown`ed before the kill, so the line's absence no longer rests on a trap set for the lock. No fork or wait added; bash 5's output is unchanged.
+- **Case.** `preview.test.sh` starts a serve.py that never says it is serving: exit 4, nothing on stdout, stderr exactly the launcher's two lines, no pid file, no server left; the first case to reach this kill. Under bash 3.2 it is green on 0.68.5 and 0.68.6 as shipped; with the trap removed, red on 0.68.5 (`92 passed, 1 failed`) and green on 0.68.6 (93 passed). Green under bash 5 on all of them. It takes the readiness loop's 5 s.
+- **Standing.** What a caller sees (exit 4, the launcher's two lines on stderr, no pid file, no server left) is a gate: the case. The disown itself is recorded: today `take_lock`'s TERM trap hides the line, so no case fails if only the disown is reverted. The trap-removed runs above were made by hand and are not in the harness (PR #351 review M1, option (b)).
+- **Not checked.** `end_server`'s kill (`--stop` and the restart path) ends a server an earlier run started, which is no job of this shell, so neither version reports it; no case pins that.
 
 ## plugins/taskmaster/scripts/skills-stamp-lint.sh
 

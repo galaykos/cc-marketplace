@@ -136,7 +136,8 @@ for _ in $(seq 1 50); do
   sleep 0.1
 done
 if [ -z "$url" ] || ! kill -0 "$pid" 2>/dev/null; then
-  kill "$pid" 2>/dev/null
+  # bash 3.2 writes "<pid> Terminated" to stderr for a job a signal ended unless TERM is trapped (take_lock traps it); a disowned job gets none.
+  disown "$pid" 2>/dev/null; kill "$pid" 2>/dev/null
   [ "$(cat "$pidfile" 2>/dev/null)" = "$pid" ] && rm -f "$pidfile"
   echo "preview.sh: serve.py did not start on port $port:" >&2
   tail -n 3 "$logfile" >&2

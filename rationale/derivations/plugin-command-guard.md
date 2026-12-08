@@ -831,6 +831,14 @@ long. Harness:
 `destructive-guard.test.sh` § state-judged git and file commands (929 checks at this entry),
 `destructive-guard-pins.test.sh` (157), both run in a dirty fixture repository.
 
+### The watchdog's `Terminated` lines under bash 3.2 (2026-12-08, 0.11.2)
+
+- **Asked.** PR #350's review (its R16) named `judge_in_time`: every judgment in time ends the `sleep` timer with `kill`, and the deadline path kills the judgment's job. bash 3.2 (macOS `/bin/bash`) writes `<file>: line <n>: <pid> Terminated <command>` on stderr for a background job a signal ended; bash 5 writes none for SIGTERM. The question was where the line lands: the hook's stderr, its stdout, or `$out`, the file the verdict is read from.
+- **Seen** (2026-12-08, the image `scripts/bash32-harnesses.sh` builds, bash 3.2.57, against 0.11.1). The function run alone, three calls each: a judgment in time wrote the timer's line inside `wait "$timer"`, before the verdict reached stdout; the deadline path wrote the judgment job's line at a later command, after `emit`. Both on the main shell's fd 2. The whole hook, two judgments in time and three past `GUARD_DEADLINE=1`: stdout the one JSON object bash 5 gives, stderr empty. The `{ … } 2>/dev/null` around the hook's body points that fd 2 at `/dev/null`. `$out` is the job's stdout only, and the shell writes these reports to its own stderr, so neither line can reach the verdict file or stdout: the verdict was never at risk.
+- **Fix.** `wait "$timer" 2>/dev/null` takes the timer's line. `disown` does not fit there: the `wait` is how the shell learns the judgment finished, and a disowned pid cannot be waited for. The judgment is `disown`ed before the deadline kill, as design-kit's `preview.sh` does (0.24.6); nothing waits for it after. No fork or wait is added: 28 ms a call on the host (bash 5.3) before and after, 32 to 33 before and 34 after under 3.2 in the container, 80 calls each of a deny (`rm -rf /`).
+- **Cases.** `destructive-guard.test.sh` runs `judge_in_time`, cut from the hook by awk, in a shell with no wrapper: in time, stdout the verdict and stderr empty; past a 1 s deadline, stdout the ask and stderr empty. Red under bash 3.2 on 0.11.1 (`929 passed, 2 failed`, the two cases), green on 0.11.2 (931 passed), green under bash 5 on both. They reach behind the hook's boundary on purpose: a case at the boundary is green on 0.11.1 too, because the wrapper hides the line, so it could not show the fix or catch its reversal.
+- **Residual.** A judgment killed at the deadline leaves its own children (a slow awk or jq) running to their end, as before. `wait "$job"` still reports a judgment that died of another signal (KILL, SEGV) under both versions, into the wrapper's `/dev/null`.
+
 ## plugins/command-guard/hooks/config-guard.sh
 
 ### Header
@@ -1254,6 +1262,10 @@ after \$\$ bash opens a plain quote and zsh an ANSI one (measured on bash 3.2 an
 zsh); neither reading may hide the next command
 ---------------------------------------------------------------------------
 ```
+
+### judge_in_time run alone (2026-12-08, 0.11.2)
+
+The two cases after the watchdog's, why they cut `judge_in_time` out of the hook rather than run the hook, and their red run: § plugins/command-guard/hooks/destructive-guard.sh, The watchdog's `Terminated` lines under bash 3.2.
 
 ## plugins/command-guard/scripts/__tests__/config-guard.test.sh
 

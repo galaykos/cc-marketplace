@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.2 — 2026-12-08
+
+- **The watchdog leaves no `Terminated` line under bash 3.2.** `judge_in_time` kills its `sleep` timer on every judgment that finishes in time, and the judgment itself at the deadline. bash 3.2 (macOS `/bin/bash`) wrote `<pid> Terminated` to the hook's stderr for each; bash 5 writes neither. The hook's `{ … } 2>/dev/null` already discarded both lines, and neither could reach its stdout or the verdict file, so no verdict changed. The timer's `wait` now runs with `2>/dev/null`, and the judgment is `disown`ed before the deadline kill. No fork or wait added: 28 ms a call under bash 5.3, 32 to 34 under 3.2, before and after. Standing: gate — two `destructive-guard.test.sh` cases run `judge_in_time` outside that wrapper and hold its stdout to the verdict and its stderr empty; red under bash 3.2 on 0.11.1, green under bash 5 on both, and CI's `plugin-tests-bash32` job runs them under 3.2.
+
 ## 0.11.1 — 2026-12-07
 
 - **`destructive-guard.test.sh` parses under bash 3.2.** `expect_mk` read the guard's exit with `case $? in 0) … esac` inside `$(…)`, and bash 3.2 (macOS `/bin/bash`) closes the `$(…)` at `0)`, so the whole harness failed to parse there. The arms now open with `(`. Harness only; the guard changes only the version its `--version` prints.

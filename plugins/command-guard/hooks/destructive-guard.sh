@@ -25,7 +25,7 @@ cc_option() {
   return 0
 }
 
-GUARD_VERSION=0.11.1
+GUARD_VERSION=0.11.2
 
 # Quotes and backslashes go so a quoted evasion (artisan "migrate:fresh") meets the rule the plain form does.
 norm_cmd() {
@@ -1994,7 +1994,9 @@ judge_in_time() { # guard function, its arguments
   # Only this shell writes the hook's stdout: the job's verdict goes through the file, so a late one cannot follow the ask.
   { "$@"; kill "$timer" 2>/dev/null; } > "$out" &
   job=$!
-  if wait "$timer"; then
+  # bash 3.2 writes "<pid> Terminated" to stderr for a job a signal ended: wait's 2>/dev/null drops the timer's, and a disowned job gets none.
+  if wait "$timer" 2>/dev/null; then
+    disown "$job" 2>/dev/null
     kill "$job" 2>/dev/null
     emit ask "command-guard: this call took over ${GUARD_DEADLINE:-12} s to check, so data loss is not ruled out. Confirm it is safe, or split it into smaller calls. CLAUDE_DESTRUCTIVE_GUARD=off turns this guard off."
   else
