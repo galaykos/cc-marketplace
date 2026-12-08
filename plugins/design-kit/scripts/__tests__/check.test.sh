@@ -556,12 +556,16 @@ case "$(notes "$last" "not checked")" in *"768 px|skipped: at 390 px the page di
 [ $(( $(date +%s) - s )) -le 20 ] || fail "a hung page took $(( $(date +%s) - s )) s; the other widths should not each wait it out"
 
 # a browser that does not close in time is killed by group, and the folder of its singleton socket, which it keeps in TMPDIR outside its profile, goes too.
-# The wrapper adds --enable-logging=stderr: the page's console line in the profile's browser-stderr says the run is past the browser's first answer, before which Browser.close waits 30 s (START_S).
+# The wrapper adds --enable-logging=stderr: the page's console line in the profile's browser-stderr says the job's tab is open, so the kill path holds its Target.closeTarget (5 s); a cold browser may take START_S (30 s) to get there.
 real="$(bash "$here/board-export.sh" --which)"
 printf '#!/bin/sh\nexec "%s" --enable-logging=stderr "$@"\n' "$real" > "$tmp/logging-browser"; chmod +x "$tmp/logging-browser"
 page killed '<script>console.log("dk-killed-page"); for (;;) {}</script>'
 DESIGN_KIT_BROWSER="$tmp/logging-browser" python3 "$here/render-check.py" --docroot "$DK" fx/killed.html --widths 390 >/dev/null 2>&1 & drv=$!
-seen=0; for _ in $(seq 100); do grep -q dk-killed-page "$tmp"/tmpd/dk-check-*/browser-stderr 2>/dev/null && { seen=1; break; }; sleep 0.1; done
+seen=0; for _ in $(seq 600); do grep -q dk-killed-page "$tmp"/tmpd/dk-check-*/browser-stderr 2>/dev/null && { seen=1; break; }; sleep 0.1; done
+if [ "$seen" = 0 ]; then
+  kill -TERM "$drv" 2>/dev/null || true; wait "$drv" || true; pkill -KILL -f -- "--user-data-dir=$tmp/tmpd/dk-check-" 2>/dev/null || true
+  fail "killed: the page's console line never reached the profile's browser-stderr in 60 s"
+fi
 link="$(readlink "$tmp"/tmpd/dk-check-*/SingletonSocket 2>/dev/null || true)"; lock="$(readlink "$tmp"/tmpd/dk-check-*/SingletonLock 2>/dev/null || true)"; main="${lock##*-}"
 # the browser writes its own pid into SingletonLock; it is stopped only when that process holds this run's profile
 case "$(ps -ww -o args= -p "${main:-0}" 2>/dev/null)" in *"--user-data-dir=$tmp/tmpd/dk-check-"*) kill -STOP "$main" ;; *) main="" ;; esac
@@ -572,7 +576,7 @@ running="$(pgrep -f -- "--user-data-dir=$tmp/tmpd/dk-check-" || true)"; left="$(
 # cleaned before any fail, which exits: a stopped browser would outlive the harness
 pkill -KILL -f -- "--user-data-dir=$tmp/tmpd/dk-check-" 2>/dev/null || true; case "$link" in "$tmp"/tmpd/*/SingletonSocket) rm -rf "${link%/*}" ;; esac
 [ -n "$main" ] && [ "$took" -ge 19500 ] && [ "$took" -lt 30000 ] \
-  || fail "killed: the kill path: the driver ended $took ms after the TERM (want 19500 to 29999: the tab's closeTarget 5 s, Browser.close 5 s, then the 10 s wait); browser pid '$main', the page's console line seen: $seen"
+  || fail "killed: the kill path: the driver ended $took ms after the TERM (want 19500 to 29999: the tab's closeTarget 5 s, Browser.close 5 s, then the 10 s wait); browser pid '$main'"
 [ -z "$running" ] || fail "killed: a browser is still running: $running"
 [ "$gone" = 1 ] && [ -z "$left" ] || fail "killed: its singleton folder: link '$link', left behind in TMPDIR: $left"
 
