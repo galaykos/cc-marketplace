@@ -3,6 +3,10 @@
 All notable changes to the `secret-scanning` plugin. Entries start at 0.5.0; earlier
 releases were not recorded here and are not reconstructed.
 
+## 0.19.4 — 2026-12-08
+
+- **`output-scan.test.sh` and `pattern-parity.test.sh` run under bash 3.2 (macOS `/bin/bash`).** The first expanded an empty `"${ENVS[@]}"` under `set -u`, which bash 3.2 reads as unbound, and the second read lines with `mapfile`, which bash 3.2 lacks, so both failed before judging a hook (9 and 89 failures). The array is expanded as `${ENVS[@]+"${ENVS[@]}"}` and the lines are read with `while read`. Harness only; the hooks they drive pass under 3.2. Standing: recorded — both pass under bash 3.2 now (Linux container), and no CI job runs bash 3.2 yet.
+
 ## 0.19.3 — 2026-12-03
 
 - **The prompt-box tests type-check on CLI 2.1.335 as well as the pinned 2.1.300.** 2.1.335's test `Engine` type no longer lists `prompt.edit`, which its engine still runs, so `tests/redact.test.ts` calls it through one typed helper; the benchmark's `console.log` line, which 2.1.335's types no longer declare, now rides in the assertion's message. No module change. Standing: gate — `official-validate.sh` failed this plugin on 2.1.335 before the change and passes on both builds after it; `claude plugin test` passes on both.

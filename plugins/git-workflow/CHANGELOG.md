@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.13.5; earlier versions have no entries rather than invented ones.
 
+## 0.17.4 — 2026-12-08
+
+- **`scripts/merge-when-green.sh` and `scripts/receipt-fresh.sh` run under bash 3.2 (macOS `/bin/bash`).** Without `--repo`, merge-when-green expanded an empty `"${R[@]}"` under `set -u`, which bash 3.2 reads as an unbound variable, so every lookup failed and the script exited 4 without reading the PR (`merge-when-green.test.sh`: 22 failures under 3.2). receipt-fresh's `local -x GIT_INDEX_FILE` with no value made bash 3.2 export it empty; git read the index path `./`, `cp -p` failed, and every check read "could not read the working tree" (`receipt-fresh.test.sh`: 24 failures). The array is now expanded as `${R[@]+"${R[@]}"}`, and the variable is declared with its value once the temporary index exists; `tree_digest` stays byte-identical to task-runner's `check-receipt.sh`. Under bash 5 neither changes what runs. Standing: recorded for bash 3.2 — both harnesses pass under 3.2 now (Linux container), and no CI job runs bash 3.2 yet.
+
 ## 0.17.3 — 2026-12-08
 
 - **`scripts/scratch-ignore.sh` no longer dies on a scratch path with many tracked files.** It read `git ls-files -- <pattern> | head -1` under `set -o pipefail`. With more than a pipe buffer (64 KiB) of tracked paths under one pattern, git died of SIGPIPE and the script exited 141 before printing a row, so `/git-workflow:finish`'s scratch check failed with no reason. It reads the whole list now. Standing: gate — `scratch-ignore.test.sh` (1,000 tracked paths under `.design-kit/`; exit 141 on 0.17.1).

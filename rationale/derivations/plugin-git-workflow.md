@@ -381,6 +381,10 @@ Measured: the harness's 40 assertions pass; with the no-checks branch replaced b
 and with every unfinished CheckRun read as finished 5 fail. Not measured: a live merge. The first
 live call was a `--dry-run --timeout 0` against a PR with running checks, which exited 6.
 
+### 2026-12-08 — an empty `R` under bash 3.2 (0.17.4)
+
+Without `--repo`, `R=()` and both `gh` calls expanded `"${R[@]}"`. Under `set -u` bash 3.2 (macOS `/bin/bash`) reports an empty array's `[@]` as unbound, so the lookup's command substitution failed five times and the script exited 4, "could not read PR", without reading it (`merge-when-green.test.sh`: 22 failures, 3.2 only). Both calls now expand `${R[@]+"${R[@]}"}`, which is empty under every bash when `R` is and the same words when it is not.
+
 ## plugins/git-workflow/scripts/scratch-ignore.sh
 
 Written 2026-12-08 (git-workflow 0.17.3), with the pointer the script's header now carries. Standing: `gate` for the fix, `recorded` for the rule.

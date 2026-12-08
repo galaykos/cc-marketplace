@@ -25,13 +25,13 @@ esac
 # Byte-for-byte copy of task-runner's check-receipt.sh tree_digest; scripts/smoke/receipt-contract-tests.sh fails when the two differ.
 tree_digest() {
   local diff=(diff --binary --no-color --no-ext-diff --no-textconv --no-renames --submodule=diff --ignore-submodules=none)
-  local -x GIT_INDEX_FILE
   local idx tmp f p mode out rc n=0 paths=() hashed=() hashes=()
   idx=$(git -C "$ROOT" rev-parse --git-path index) || return 1
   case "$idx" in /*) ;; *) idx="$ROOT/$idx" ;; esac
   tmp=$(mktemp "${TMPDIR:-/tmp}/receipt-index.XXXXXX") || return 1
   if ! cp -p "$idx" "$tmp" 2>/dev/null; then rm -f "$tmp"; return 1; fi
-  GIT_INDEX_FILE=$tmp
+  # Declared with its value: bash 3.2 exports a bare `local -x` as an empty string, and git then reads the index path `./`.
+  local -x GIT_INDEX_FILE="$tmp"
   if ! { git -C "$ROOT" ls-files -z --others --exclude-standard -- . ':(exclude).claude/' ':(exclude).cc-artifacts/' ':(exclude)taskmaster-docs/' &&
     git -C "$ROOT" ls-files -z --others --exclude-standard -- .claude/skills .claude/agents .claude/commands .claude/hooks .claude/settings.json &&
     git -C "$ROOT" ls-files -z --others --ignored --exclude-standard -- '.env*'; } > "$tmp.paths"; then
