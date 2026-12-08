@@ -198,7 +198,7 @@ check_warn "qualified, cache layout: an absent plugin warns" present 'unreachabl
 check_warn "qualified, no CLAUDE_PLUGIN_ROOT: an absent plugin still warns" present 'unreachable-skill: "ghost:ghost-best-practices"' \
   env -u CLAUDE_PLUGIN_ROOT "$lint" --line 'ghost:ghost-best-practices' --files 'app/Models/User.php'
 
-# --- pipefail race (taskmaster 0.68.3): `printf "$files" | grep -Eiq` stopped at the first framework path, printf died of SIGPIPE, and
+# --- pipefail race (taskmaster 0.68.4): `printf "$files" | grep -Eiq` stopped at the first framework path, printf died of SIGPIPE, and
 #     pipefail read 141 as "no framework file", so a card stamped none passed. 280 KiB after the path is past twice any pipe buffer
 #     (64 KiB on Linux and macOS), so the old form failed every run. ---
 big_fw="$cache/race-fw.md"

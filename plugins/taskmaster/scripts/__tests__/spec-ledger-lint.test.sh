@@ -384,7 +384,7 @@ mk extra-cells.md '# Spec
 - it works'
 run_case "R5: a row with more cells than the header is read whole, UNKNOWN found" 2 "open-unknown" --spec "$tmp/extra-cells.md"
 
-# 10b) pipefail race (taskmaster 0.68.3): a reader that stopped early (the header awk's exit, head -1 on each First: line and on the
+# 10b) pipefail race (taskmaster 0.68.4): a reader that stopped early (the header awk's exit, head -1 on each First: line and on the
 #     invariants check) left its writer to SIGPIPE; under set -e the lint exited 141, which lint-on-write reads as clean, so the violation
 #     went unreported. 140 rows of 2 KiB (280 KiB) are past twice any pipe buffer (64 KiB on Linux and macOS): every old run fails.
 #     A table with no |---| row has no header line, so the awk exit cannot fire first and each First: line is reached on its own.
@@ -405,6 +405,13 @@ run_case "race: 280 KiB of CLEAR rows with no source -> no-source, the first nam
   printf '## Shared state & invariants\n| Id | State | Writer(s) | Reader(s) | Invariant | Card |\n|---|---|---|---|---|---|\n'
   rows 'X%I% | s %F% | w | r | inv | 01'; } > "$tmp/race-inv.md"
 run_case "race: 280 KiB of bad invariant rows -> invariants-shape, the first named" 2 "invariants-shape: row id is not I<n>: | X1 | s x" --spec "$tmp/race-inv.md"
+
+# 10c) No temp file can be written (ulimit -f 0, SIGXFSZ ignored). The header read was a here-string (`read … <<< "$(…)"`): under bash 3.2 to 5.0
+#     it failed there, set -e exited 1, and lint-on-write read the spec as clean. Bash 5.1 and later pipe a short here-string, so CI's
+#     bash 5 cannot show this red; the bash:3.2 container did (taskmaster 0.68.4, PR #347 round 2).
+set +e; out=$( (trap '' XFSZ; ulimit -f 0; "$lint" --spec "$tmp/unknown.md") 2>&1 ); rc=$?; set -e
+if [ "$rc" = 2 ] && grep -q open-unknown < <(printf '%s' "$out"); then printf 'PASS: no temp file: an open UNKNOWN row is still open-unknown (rc=2)\n'; pass=$((pass + 1))
+else printf 'FAIL: no temp file: an open UNKNOWN row (rc=%s want=2; out=<%.300s>)\n' "$rc" "$out"; fail=$((fail + 1)); fi
 
 # 11) usage errors
 run_case "missing --spec is usage error" 3 "usage error" --line "x"

@@ -81,7 +81,7 @@ else fail=$((fail+1)); echo "FAIL: N17: linting setA/01.md marked setB/01.md as 
   && { pass=$((pass+1)); echo "PASS: N17 twin: with no override the record stays beside the card, named by its basename"; } \
   || { fail=$((fail+1)); echo "FAIL: N17 twin: default record path changed"; }
 
-# pipefail race (taskmaster 0.68.3): is_created piped the sibling cards' create list into grep -qxF, which stopped at its match; printf
+# pipefail race (taskmaster 0.68.4): is_created piped the sibling cards' create list into grep -qxF, which stopped at its match; printf
 # died of SIGPIPE and pipefail read the path as missing. A 180 KiB list (past twice any 64 KiB pipe buffer) whose first path is the one
 # edited fails every old run.
 BG="$WS/race-set"; mkdir -p "$BG"

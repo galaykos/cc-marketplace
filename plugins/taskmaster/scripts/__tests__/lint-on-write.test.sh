@@ -315,7 +315,7 @@ printf '# Spec: refunds\n\n## Success criteria\n\n- refund(1.005) returns 1.01\n
 fixture "spec without its ledger" spec-ledger 2 --spec "$S/2026-12-07-noledger.md" \
   && blocks "a spec that lost its ledger heading is still linted (no-ledger)" "$hand_out" -- Write "$S/2026-12-07-noledger.md"
 
-# The pipefail race (taskmaster 0.68.3), end to end: a lint's reader that stopped at its match left the writer to SIGPIPE. A clean card
+# The pipefail race (taskmaster 0.68.4), end to end: a lint's reader that stopped at its match left the writer to SIGPIPE. A clean card
 # with a long <proof> drew a false no-criterion; a spec whose ledger outran the pipe made spec-ledger exit 141, which this hook reads as
 # clean, so its open UNKNOWN went unreported. 140 lines of 2 KiB (280 KiB) are past twice any pipe buffer: both fail every old run.
 x2k=$(awk 'BEGIN { x = sprintf("%2000s", ""); gsub(/ /, "x", x); print x }')

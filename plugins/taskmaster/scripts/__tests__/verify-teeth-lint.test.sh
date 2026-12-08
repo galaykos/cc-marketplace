@@ -291,7 +291,7 @@ if grep -q "$(printf '\tverify-teeth\twarn\t39-ai-controls.md')" "$ui_dir/.lint-
   printf 'PASS: ui-static-only: run record verdict is warn\n'; pass=$((pass + 1))
 else printf 'FAIL: ui-static-only: no warn record under %s\n' "$ui_dir/.lint-records"; fail=$((fail + 1)); fi
 
-# pipefail race (taskmaster 0.68.3): the selector test piped every runner segment (one line each) into grep -Eq, which stopped at the
+# pipefail race (taskmaster 0.68.4): the selector test piped every runner segment (one line each) into grep -Eq, which stopped at the
 # first -k; printf died of SIGPIPE and pipefail read "no selector", so a named test drew bare-suite-pass. 140 segments of 2 KiB (280 KiB,
 # past twice any 64 KiB pipe buffer) fail every old run. has() and has_np() read --line text, which Linux caps at 128 KiB an argument,
 # under twice a pipe buffer: no case here can make their race certain.

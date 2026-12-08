@@ -145,7 +145,7 @@ oneline=$(printf '%s\n' "$good" | awk '/^<proof>$/ { print "<proof><criterion>to
 run_case "N12: a one-line <proof> with a <criterion> is not no-criterion" 0 "" "$oneline"
 run_case "N12 twin: a one-line <proof> without a <criterion> still is" 2 "no-criterion" "$(printf '%s\n' "$oneline" | sed 's|<criterion>[^<]*</criterion>||')"
 
-# --- pipefail race (taskmaster 0.68.3): `block proof | grep -q '<criterion>'` stopped reading at its match, the block's sed died of
+# --- pipefail race (taskmaster 0.68.4): `block proof | grep -q '<criterion>'` stopped reading at its match, the block's sed died of
 #     SIGPIPE, and pipefail read 141 as "no criterion", so a clean card was blocked at random. Each writer here has 280 KiB after the match,
 #     past twice any pipe buffer (64 KiB on Linux and macOS): a reader that stops early leaves its writer mid-write, so it fails every run. ---
 with_filler() { awk -v at="$1" '{ print } index($0, at) == 1 { x = sprintf("%2000s", ""); gsub(/ /, "x", x); for (i = 1; i <= 140; i++) printf "filler %03d %s\n", i, x }'; }
