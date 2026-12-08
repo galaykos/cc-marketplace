@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # review-skip.sh — record a card whose reviewer pass did not run.
-# Misses: whether the reason is true (model-authored); what it buys is the reason echoed to stderr at the moment of the skip, into the transcript.
+# Misses: whether the reason is true (model-authored); whether a card is a leaf (--exempt leaf is unchecked); for no-reviewer-installed, a card owing no UI review exempted while only ui-ux is missing, and a check with no CLI, jq or JSON list (recorded with a note). Buys the reason on stderr at the skip, into the transcript.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/review-skip.sh (marketplace repository)
 
 # Usage:
@@ -15,6 +15,9 @@
 #   --exempt  a DESIGN carve-out — a parallel-group/track leaf gets no reviewer pass by
 #             the routing rules, and a reviewer plugin that is not installed cannot run.
 #             Writes rv-exempt-<card>.json. Routine, never prompts, still counted.
+#             no-reviewer-installed is refused (exit 4) while `claude plugin list --json`
+#             shows every reviewer the gate asks for enabled here: code-review, plus
+#             ui-ux for a card (not for a range- or milestone- id).
 #
 # Default --record-dir is <repo-root>/.cc-artifacts/task-runner/rv, where the observer hook and
 # the completion gate look.
@@ -61,6 +64,38 @@ case "$EXEMPT" in
   *) usage "--exempt takes leaf or no-reviewer-installed, got: $EXEMPT" ;;
 esac
 
+# enabled <plugin> <list>: the CLI lists an enabled install of <plugin> for this project or at user scope (as register-run.sh reads it).
+enabled() {
+  printf '%s' "$2" | jq -e --arg p "$1@" --arg a "$ROOT_DIR" --arg b "$ROOT_P" --arg c "$PWD" --arg d "$PWD_P" '
+    any(.[]; type == "object" and .enabled == true and ((.id // "") | startswith($p))
+        and (.scope == "user" or (.projectPath as $pp | any($a, $b, $c, $d; . == $pp))))' >/dev/null 2>&1
+}
+if [ "$EXEMPT" = no-reviewer-installed ]; then
+  case "$CARD" in range-* | milestone-*) need="code-review" ;; *) need="code-review ui-ux" ;; esac
+  ROOT_P=$(cd "$ROOT_DIR" 2>/dev/null && pwd -P) || ROOT_P=$ROOT_DIR
+  PWD_P=$(pwd -P 2>/dev/null) || PWD_P=$PWD
+  unchecked="" list=""
+  if ! command -v claude >/dev/null 2>&1; then unchecked="no claude CLI in PATH"
+  elif ! command -v jq >/dev/null 2>&1; then unchecked="no jq"
+  else
+    tmo=""; command -v timeout >/dev/null 2>&1 && tmo="timeout 60"
+    list=$($tmo claude plugin list --json 2>/dev/null </dev/null) || list=""
+    printf '%s' "$list" | jq -e 'type == "array"' >/dev/null 2>&1 ||
+      unchecked="\`claude plugin list --json\` gave no JSON list (a CLI without --json?)"
+  fi
+  if [ -n "$unchecked" ]; then
+    printf '%s: could not check that no reviewer is installed (%s); recorded unchecked.\n' "$PROG" "$unchecked" >&2
+  else
+    missing=""
+    for p in $need; do enabled "$p" "$list" || missing="$missing $p"; done
+    if [ -z "$missing" ]; then
+      printf '%s: --exempt no-reviewer-installed refused for card %s: claude plugin list --json shows %s enabled here.\n' "$PROG" "$CARD" "$(printf '%s' "$need" | sed 's/ / and /')" >&2
+      printf '%s: dispatch the review, or record a skip the report must name: --card %s --reason "<why>".\n' "$PROG" "$CARD" >&2
+      exit 4
+    fi
+  fi
+fi
+
 [ -n "$DIR" ] || DIR="$(tr_state_dir "$ROOT_DIR")/rv"
 mkdir -p "$DIR" 2>/dev/null || { printf '%s: cannot create %s\n' "$PROG" "$DIR" >&2; exit 5; }
 # Only the default state root ignores itself (as hooks/scope.sh does), never a --record-dir override.
@@ -79,5 +114,5 @@ fi
 printf '{"card":"%s","skipped":true,"reason":"%s"}\n' "$CARD" "$(esc "$REASON")" > "$DIR/rv-skip-$CARD.json"
 # Loud on purpose: this line is the mid-run disclosure.
 printf '%s: REVIEWER PASS SKIPPED for card %s — %s\n' "$PROG" "$CARD" "$REASON" >&2
-printf '%s: this must appear under Skipped: in the completion report; the gate checks.\n' "$PROG" >&2
+printf '%s: name it in the completion report on its own line, Skipped: %s — <why>; the gate checks.\n' "$PROG" "$CARD" >&2
 echo "skip-recorded"

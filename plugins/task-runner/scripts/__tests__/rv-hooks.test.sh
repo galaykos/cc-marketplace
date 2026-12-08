@@ -89,9 +89,9 @@ for c in 'mkdir -p out 2>/dev/null; ls .cc-artifacts/task-runner/rv/rv-skip-*.js
     || bad "rv-consent stays silent on a read after another redirect: $c" "asked"
 done
 
-# 2e) a skipped negative control is noted like a reviewer skip (0.65.0; before, nothing saw it): the
-#     script call, a hand-written record and a redirect into one. A control that runs, a verify that
-#     carries its own --skip-* flag and a read of a record stay silent.
+# 2e) a skipped negative control is noted like a reviewer skip: the script call, a hand-written record and a
+#     redirect into one. A control that runs, a verify that carries its own --skip-* flag and a read of a record stay
+#     silent; a hand-written nc-pass is a forged control, noted in 2h.
 #     (The "# reason:" tails satisfy testing's protect-tests hook: `--skip "…"` is the flag under test.)
 msg=$(consent_msg 'bash negative-control.sh --skip "visual-only card" --record-dir .cc-artifacts/task-runner/nc --card 04')  # reason: the flag under test
 case "$msg" in *'reducing the negative control for card 04. Reason: visual-only card'*'must name nc-04 and why'*)
@@ -107,8 +107,7 @@ case "$msg" in *'negative control for card 06.'*) ok "rv-consent notes a redirec
   *) bad "rv-consent notes a redirect into nc-skip-06.json" "msg=<$msg>" ;; esac
 for c in 'bash negative-control.sh --verify "npm test" --target src/a.js --auto --record-dir .cc-artifacts/task-runner/nc --card 04' \
          'bash negative-control.sh --verify "pytest --skip-slow" --target a.py --auto --record-dir .cc-artifacts/task-runner/nc --card 04' \
-         'cat .cc-artifacts/task-runner/nc/nc-skip-04.json' \
-         'echo "{}" > .cc-artifacts/task-runner/nc/nc-pass-04.json'; do
+         'cat .cc-artifacts/task-runner/nc/nc-skip-04.json'; do
   [ -z "$(consent_msg "$c")" ] && ok "rv-consent stays silent on: $c" || bad "rv-consent stays silent on: $c" "noted"
 done
 
@@ -117,12 +116,18 @@ done
 msg=$(consent_msg 'bash review-skip.sh --card 03 --reason "ctx pressure" && bash review-skip.sh --card 04 --exempt leaf')
 case "$msg" in *'for card 03. Reason: ctx pressure'*) ok "rv-consent notes a skip chained with an exemption" ;;
   *) bad "rv-consent notes a skip chained with an exemption" "msg=<$msg>" ;; esac
+# The card is read from the skip's own command, so an exemption or a control chained before it does not name the card.
+for c in 'bash review-skip.sh --card 04 --exempt leaf && bash review-skip.sh --card 03 --reason "ctx pressure"' \
+         'bash review-skip.sh --card 04 --exempt leaf; bash review-skip.sh --reason "ctx pressure" --card 03' \
+         'bash negative-control.sh --verify "npm test" --target a.js --record-dir nc --card 04 || bash review-skip.sh --card 03 --reason "ctx pressure"'; do
+  case "$(consent_msg "$c")" in *'reviewer pass for card 03. Reason: ctx pressure'*) ok "rv-consent names the skipped card, not the one chained before it: $c" ;;
+    *) bad "rv-consent names the skipped card, not the one chained before it: $c" "msg=<$(consent_msg "$c")>" ;; esac
+done
 [ -z "$(consent_msg 'bash review-skip.sh --card 04 --exempt no-reviewer-installed')" ] \
   && ok "rv-consent stays silent on an exemption alone" || bad "rv-consent stays silent on an exemption alone" "noted"
 
-# 2h) a record a script or hook writes, written by hand (2026-12-06): the gate counts it as evidence, and nothing said so.
-#     nc-pass is left out: 2e pins a redirect into one as silent. A redirect counts only into an rv/, rt/ or bg/ dir (0.67.1):
-#     build output named range-slider.json or bg-hero.json drew the note.
+# 2h) a record a script or hook writes, written by hand: the gate counts it as evidence. A redirect counts only with the
+#     record in its own dir (rv-seen- in rv/, bg- in bg/, nc-pass- in nc/), so build output named range-slider.json is silent.
 for c in 'echo "{}" > .cc-artifacts/task-runner/rv/rv-seen-05.json' \
          'printf "{}" > .cc-artifacts/task-runner/rv/rv-agent-05@ui-ux.ui-ux-reviewer.json' \
          'echo "{}" > .cc-artifacts/task-runner/rv/range-$(git rev-parse --short=12 HEAD).json' \
@@ -130,7 +135,12 @@ for c in 'echo "{}" > .cc-artifacts/task-runner/rv/rv-seen-05.json' \
          'echo "{}" > .cc-artifacts/task-runner/rt/rt-lens-logic.json' \
          'echo "{\"verdict\":\"covered\"}" > ".cc-artifacts/task-runner/bg/bg-$(git rev-parse HEAD).json"' \
          'cd .cc-artifacts/task-runner && echo "{}" > rv/range-abc123def456.json' \
-         'echo "{}" > "rv/rv-seen-05.json"'; do
+         'echo "{}" > "rv/rv-seen-05.json"' \
+         'echo "{}" > .cc-artifacts/task-runner/nc/nc-pass-04.json' \
+         "NC=.cc-artifacts/task-runner/nc; echo '{}' > \"\$NC/nc-pass-04.json\"" \
+         "cd .cc-artifacts/task-runner/nc && echo '{}' > nc-pass-04.json" \
+         "echo '{}' >| .cc-artifacts/task-runner/rv/rv-seen-05.json" \
+         "echo '{}' >|.cc-artifacts/task-runner/nc/nc-pass-04.json"; do
   case "$(consent_msg "$c")" in *'hand-written'*) ok "rv-consent notes a hand-written record: ${c#*> }" ;;
     *) bad "rv-consent notes a hand-written record: ${c#*> }" "silent" ;; esac
 done
@@ -139,6 +149,23 @@ out=$(jq -cn --arg cwd "$SUB" --arg fp "$REPO/.cc-artifacts/task-runner/bg/bg-ab
 printf '%s' "$out" | jq -e '(.hookSpecificOutput.permissionDecision|not) and (.systemMessage|test("hand-written bg-abc123.json")) and (.systemMessage|test("behavioral-gate.sh"))' >/dev/null 2>&1 \
   && ok "rv-consent notes a Write of bg-<head>.json and names the script that writes it" \
   || bad "rv-consent notes a Write of bg-<head>.json and names the script that writes it" "out=<$out>"
+out=$(jq -cn --arg cwd "$SUB" --arg fp "$REPO/.cc-artifacts/task-runner/nc/nc-pass-04.json" \
+  '{cwd:$cwd, tool_name:"Write", tool_input:{file_path:$fp, content:"{\"card\":\"04\"}"}}' | bash "$CONSENT" 2>/dev/null)
+printf '%s' "$out" | jq -e '(.hookSpecificOutput.permissionDecision|not) and (.systemMessage|test("hand-written nc-pass-04.json")) and (.systemMessage|test("negative-control.sh --verify writes it"))' >/dev/null 2>&1 \
+  && ok "rv-consent notes a Write of nc-pass-04.json and names the script that writes it" \
+  || bad "rv-consent notes a Write of nc-pass-04.json and names the script that writes it" "out=<$out>"
+# A redirect of noclobber's >| into a skip record is the skip.
+case "$(consent_msg "echo '{}' >| .cc-artifacts/task-runner/rv/rv-skip-07.json")" in *'reviewer pass for card 07.'*) ok "rv-consent notes a >| redirect into rv-skip-07.json" ;;
+  *) bad "rv-consent notes a >| redirect into rv-skip-07.json" "silent" ;; esac
+# A record kind outside its own dir is no record the gate reads.
+for c in "echo '{}' > .cc-artifacts/task-runner/rt/rv-seen-05.json" \
+         "echo '{}' > .cc-artifacts/task-runner/rv/bg-abc123.json" \
+         "echo '{}' > .cc-artifacts/task-runner/bg/rt-lens-logic.json" \
+         "echo '{}' > .cc-artifacts/task-runner/rv/nc-pass-04.json" \
+         "echo '{}' > .cc-artifacts/task-runner/nc/range-abc123def456.json" \
+         "RV=.cc-artifacts/task-runner/rv; echo '{}' > \"\$RV/nc-pass-04.json\""; do
+  [ -z "$(consent_msg "$c")" ] && ok "rv-consent stays silent on a record kind outside its dir: $c" || bad "rv-consent stays silent on a record kind outside its dir: $c" "noted"
+done
 for c in 'cat .cc-artifacts/task-runner/rv/rv-seen-05.json' \
          'ls .cc-artifacts/task-runner/bg/ > /tmp/bg-list.txt' \
          'jq .verdict .cc-artifacts/task-runner/bg/bg-abc.json > /tmp/v.json' \
@@ -203,14 +230,18 @@ jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Skill", tool_input:{skill:"code-r
 [ -z "$(find "$RVD" -name 'range-*' ! -name 'range-4567def89abc.json')" ] \
   && ok "an unfilled RV-RANGE placeholder records nothing" \
   || bad "an unfilled RV-RANGE placeholder records nothing" "$(ls "$RVD" | tr '\n' ' ')"
-# 2f) every marker in one call counts (2026-12-06): `head -1` credited only the first, so one dispatch reviewing two
-#     cards recorded one of them, and the gate asked for the other's review again.
+# 2f) every RV-CARD marker in one call counts: one dispatch can review several cards.
 jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Agent", tool_input:{subagent_type:"code-review:code-reviewer", prompt:"RV-CARD: 11\nRV-CARD: 12\nreview both diffs"}}' \
   | bash "$OBS" >/dev/null 2>&1
 [ -f "$RVD/rv-seen-11.json" ] && [ -f "$RVD/rv-seen-12.json" ] && [ -f "$RVD/rv-agent-12@code-review.code-reviewer.json" ] \
   && ok "rv-observe credits every RV-CARD marker in one call, with its reviewer type" \
   || bad "rv-observe credits every RV-CARD marker in one call, with its reviewer type" "$(ls "$RVD" | tr '\n' ' ')"
 RTD="$REPO/.cc-artifacts/task-runner/rt"
+# A sentence's full stop is not part of the id; a dot inside one is.
+jq -cn --arg cwd "$SUB" '{cwd:$cwd, tool_name:"Agent", tool_input:{prompt:"Review card 13. RV-CARD: 13.\nThen RV-CARD: 1.4.."}}' | bash "$OBS" >/dev/null 2>&1
+[ -f "$RVD/rv-seen-13.json" ] && [ -f "$RVD/rv-seen-1.4.json" ] && [ -z "$(find "$RVD" -name '*..json')" ] \
+  && ok "rv-observe drops a trailing full stop from an RV-CARD id, keeps an inner dot" \
+  || bad "rv-observe drops a trailing full stop from an RV-CARD id, keeps an inner dot" "$(ls "$RVD" | tr '\n' ' ')"
 # 2f') a call is one red-team agent: its first RT-LENS, else its first RT-CRITIC, one record and one return file ("3a").
 #      In the first two calls the first id in the text is last alphabetically, so a sorted pick fails there.
 rt_call() { # rt_call <prompt> <want>: a completed call into an emptied rt/, then rt/'s exact listing against <want>
@@ -224,6 +255,8 @@ rt_call() { # rt_call <prompt> <want>: a completed call into an emptied rt/, the
 rt_call $'RT-LENS: tests\nthe other refuters are RT-LENS: logic and RT-LENS: security' 'return-lens-tests@general-purpose.md rt-lens-tests.json '
 rt_call $'RT-CRITIC: m3\nRT-CRITIC: m2' 'return-critic-m3@general-purpose.md rt-critic-m3.json '
 rt_call $'RT-CRITIC: m3\nRT-LENS: tests' 'return-lens-tests@general-purpose.md rt-lens-tests.json '
+rt_call $'Refute it. RT-LENS: logic.' 'return-lens-logic@general-purpose.md rt-lens-logic.json '
+rt_call $'RT-CRITIC: m2.' 'return-critic-m2@general-purpose.md rt-critic-m2.json '
 rm -rf "$RTD"
 grep -q '"matcher": "Agent|Task|Skill"' "$here/../../hooks/hooks.json" \
   && ok "hooks.json routes Skill calls to rv-observe" || bad "hooks.json routes Skill calls to rv-observe" "matcher lacks Skill"
