@@ -416,6 +416,12 @@ port, but the two dead-URL picks ($port_dead, $port_free) still trust bind-then-
 they misfire only if another process binds that exact port AND answers HTTP in the run.
 ```
 
+### A browser killed for not closing (2026-12-08, 0.24.4)
+
+A stand-in browser (`stuck-browser`, python3) lays out the singleton folder as Chrome 158 does: `com.google.Chrome.XXXXXX` in TMPDIR holding `SingletonSocket` and a `SingletonCookie` link, named by the profile's `SingletonSocket` link. It answers every command but `Browser.close` with an empty result and never exits. The signed-in shoot then fails at once (no `targetId`) and takes the kill path: `Browser.close` 5 s, the 10 s wait, then the kill. The case asks for exit 2 within 14.5 to 30 s, no stand-in left, and TMPDIR empty. Red with snapshot.sh of 0.24.3: `FAIL: killed: its singleton folder: left behind in TMPDIR: com.google.Chrome.t7tyl4gh`. Green with the fix, 3 runs in 3.
+
+Why not a real browser stopped, as check.test.sh's case does: every call of the shoot waits 30 s for its answer, so a stopped Chrome holds the case 45 s (measured, § plugins/design-kit/scripts/snapshot.sh). The real layout is the one check.test.sh's case meets. The stand-in's `SingletonSocket` is a plain file, not a socket: a socket's path under a deep TMPDIR can pass the 104 bytes macOS allows. The case sits in the half that has a browser, for its site server, so it is not run where no browser is found.
+
 ## plugins/design-kit/scripts/__tests__/unread-pick.test.sh
 
 ### Header, moved 2026-11-25 (0.20.0)
@@ -581,6 +587,14 @@ The help said that shots outside the docroot open from disk and are 404 through 
 
 - The inline python3 of `find_set`, `check_state`, the base-URL probe, the signed-in shoot and the `--base` path run with `-I`: a project's own `json.py` at the root ran under `dk snapshot --storage-state` and `dk review`. The review-page writer is the exception: it drops the cwd, `''` included, from `sys.path` instead, so a Pillow installed with `pip --user`, and `PYTHONPATH`, still load. `dk.test.sh`'s shadow case runs both verbs.
 - The `url=` line is `picks.py address` with the review's path (picks.py above). (0.20.2's review round, relayed.)
+
+### A killed browser's singleton folder (2026-12-08, 0.24.4)
+
+- **What.** The signed-in shoot's `finally` kills a browser that neither answers `Browser.close` in 5 s nor exits in the next 10 s (`proc.kill()`, the main process alone), and then removed the profile. So Chrome's singleton folder stayed in TMPDIR (§ plugins/design-kit/scripts/render-check.py has the layout).
+- **Fix.** After the kill it waits up to 5 s for the browser to end. Once it has, `leftover()` removes that folder as render-check.py's does. It is a copy in the heredoc, which keeps to the standard library.
+- **Measured.** Chrome 158.0.8127.107, 2026-12-08. A route that never loads, its browser stopped (SIGSTOP) as soon as its `SingletonLock` named it: the shoot's pending call ran out at 30 s, then the kill path, exit 2 after 44,969 to 45,018 ms. Before the fix, TMPDIR kept the singleton folder in 4 runs of 4. In 1 of them it kept the profile too (`dk-snapshot-k397m61z`). The `rmtree` ran right after the kill with no wait; read as the browser's helpers still writing into the profile, not shown. With the fix, TMPDIR was empty in 4 runs of 4.
+- **Residual.** The kill reaches the main process alone, since the browser shares the shoot's process group. Its helpers end on their own once it is gone, and the profile's removal could still meet one; not seen in 4 runs.
+- **Case.** snapshot.test.sh's "killed: its singleton folder", through a stand-in browser (§ plugins/design-kit/scripts/__tests__/snapshot.test.sh).
 
 ## plugins/design-kit/scripts/codebase-scaffold.sh
 
@@ -1437,6 +1451,30 @@ The board twin compare stays inside one theme. An artboard and its own dark rend
 
 Time: the five default renders of the clean page took 0.9 s in check.test.sh here (Chrome 158.0.8127.36, 2026-11-28); the three renders before took 0.6 s. CI's design-kit step prints the same `ok: the five default renders finish inside 60 s (<seconds> s)` line; that number is not recorded here yet. `TOTAL_S`, `LOAD_S` and `CHECK_S` are unchanged. Red, on the code before the change (2026-11-28, a copy that kept going past the first FAIL): `FAIL: 8 renders should be refused naming the count`, `FAIL: clean summary: … "at": ["375", "768", "1280"]`, `FAIL: clean: wanted exit 0 and [], got exit 2 and []` for each `--themes` run, `FAIL: dark-only: wanted exit 1 and [E3.color-contrast 390,1280], got exit 0 and []`, `FAIL: a live rebuild stamped v1+ should compare with v1: 1280 px|nothing to compare …` and `FAIL: a board with --themes dark`.
 
+### A killed browser's singleton folder (2026-12-08, 0.24.4)
+
+- **What.** Chrome keeps the folder of its singleton socket in its TMPDIR: `com.google.Chrome.XXXXXX`, holding `SingletonSocket` and `SingletonCookie`, named by the `SingletonSocket` link in the profile. It removes that folder on a clean exit only (taskmaster's § plugins/taskmaster/scripts/preview-check.sh, "A killed browser's singleton folder", has CI's sighting). `Chrome.close()` kills the group of a browser that neither answers `Browser.close` in 5 s nor exits in the next 10 s, and then removed the profile alone, so the folder stayed. Raised by the built-in review of taskmaster's fix in #343 as pre-existing here.
+- **Fix.** Once the browser has ended (`proc.returncode` set), `close()` calls `leftover()`, a copy of preview-check.sh's. It reads the profile's link and goes on only for an absolute path whose last part is `SingletonSocket`. It unlinks those two entries and `rmdir`s the folder, so a folder that holds anything else stays. A browser still alive 2 s after the kill keeps its folder. Every caller of `close()` gets it: `dk check`, note-shot.py, page-export.py's `ExportChrome` (page and board export), the harnesses' browser_lib.py and diagram-render.py's graceful close. diagram-render.py's `_stop` keeps its own removal (an `rmtree` of the folder when its parent is the temp dir), which runs on both its paths: on the graceful one, `Chrome.leftover()` inside `close()` runs first and `_stop`'s `rmtree` after it.
+- **Measured.** Chrome 158.0.8127.107, 2026-12-08, one run each. A `dk check` of a page that never loads, its browser stopped (SIGSTOP), then the driver sent TERM: exit 4 after 20,037 ms, and TMPDIR then held `com.google.Chrome.oPf3NV`. With the fix: 20,041 ms, TMPDIR empty. The 20 s are the job's `Target.closeTarget` (5 s), `Browser.close` (5 s) and the 10 s wait.
+- **Case.** check.test.sh's "killed: its singleton folder" (§ plugins/design-kit/scripts/__tests__/check.test.sh).
+
+## plugins/design-kit/scripts/__tests__/check.test.sh
+
+### Header (2026-12-08, 0.24.4)
+
+The pointer came in as the third comment line. The first line gained the killed browser, and "no browser left running" became "no browser of its own left running" (below).
+
+### A browser killed for not closing (2026-12-08, 0.24.4)
+
+- **What it does.** `render-check.py` runs on a page that logs a line and then loops (`for (;;) {}`), through a wrapper that adds `--enable-logging=stderr` to the real browser. Once that line is in the profile's `browser-stderr`, the job's tab is open. Before that, the job's `Target.closeTarget` is not sent (its tab id is not set yet), so a TERM then takes the 15 s path and fails the floor. The case waits up to 60 s for the line, since a cold browser may take `START_S` (30 s) to its first answer, and fails by name when the line never comes (review fix, 2026-12-08: the wait was 10 s, and its comment had `Browser.close` waiting `START_S`, which it never does: `close()` passes `last=True`). The browser's pid is the one Chrome writes into the profile's `SingletonLock`. It is stopped (SIGSTOP) only when that process's arguments name this run's profile, and then the driver gets TERM.
+- **Teeth.** The kill path takes 20 s at least: the job's `Target.closeTarget` (5 s), `Browser.close` (5 s), then `proc.wait(10)`, each on `time.monotonic`. The case asks for 19.5 to 30 s between the TERM and the driver's end, no browser with the run's profile 2 s after, and the folder the link named gone with TMPDIR empty. A browser that closed cleanly would remove its folder itself and end the driver within a second, which fails the floor. Measured: 20,037 and 20,041 ms (§ plugins/design-kit/scripts/render-check.py). Red with render-check.py of 0.24.3: `FAIL: killed: its singleton folder: link '…/tmpd/com.google.Chrome.20s8Iq/SingletonSocket', left behind in TMPDIR: com.google.Chrome.20s8Iq`. Green with the fix, 3 runs in 3.
+- **Cleanup.** Before any `fail`, which exits, the case kills what is left of the run's browser. It removes the folder only when the link names `$tmp/tmpd/*/SingletonSocket`. The EXIT trap kills a browser with the run's profile too.
+- **Residual.** A browser killed before it made the link; a late end under 30 s for another reason still reads as the kill path.
+
+### Only its own browsers (2026-12-08, 0.24.4)
+
+The last check asked `pgrep` for any process with a `dk-check-` profile on the machine. So it failed while another session ran a design-kit browser: `dk check`, an export, a diagram render or a harness's browser_lib.py. #343's report traced one such failure to another worktree's viewer.test.sh (relayed). It now names the harness's own TMPDIR, `$tmp/tmpd/dk-check-`. Proof, 2026-12-08: a headless Chrome on `--user-data-dir=<another temp dir>/dk-check-other` stayed alive through both runs. check.test.sh of 0.24.3 failed (`FAIL: a browser from dk check is still running: <that browser's pid> …`), and this one passed.
+
 ## plugins/design-kit/scripts/preview.sh
 
 ### Header, moved 2026-11-25 (0.20.0)
@@ -1525,7 +1563,7 @@ The launcher's two printed addresses, "already running" and the one after a star
 
 ### Header, 2026-12-08 (0.24.3)
 
-The two lines listing what the harness drives became one when this pointer came in, so the header keeps three comment lines; no word changed.
+The two lines listing what the harness drives became one when this pointer came in, so the header keeps three comment lines; the join changed no word, and the line it made carries the clause "a --stop while it reads its address", which 0.24.3's first round (commit `417d842c`) had added.
 
 ### A python3 that reads the address late (2026-12-07, 0.24.3)
 

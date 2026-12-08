@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives snapshot.sh: the argument errors (1), the unreachable exits (2, NOT MEASURED), the --storage-state refusals, review over fixture sets in both diff-engine branches (no Pillow: forced by a stub), from a subdirectory, against a git ref (its shots in the new folder or the old one) and over sets outside shots/ (copies the page's own policy lets it load, where the help says, no symlink's, none left of a route that is gone); with a Chromium-family browser, two routes at two sizes, a cookie-guarded one through a state file (the server logs the cookie and the localStorage beacon), an expired session's WARN, and the review page's images drawn.
+# Drives snapshot.sh: the argument errors (1), the unreachable exits (2, NOT MEASURED), the --storage-state refusals, review over fixture sets in both diff-engine branches (no Pillow: forced by a stub), from a subdirectory, against a git ref (its shots in the new folder or the old one) and over sets outside shots/ (copies the page's own policy lets it load, where the help says, no symlink's, none left of a route that is gone); with a Chromium-family browser, two routes at two sizes, a cookie-guarded one through a state file (the server logs the cookie and the localStorage beacon), an expired session's WARN, a stand-in browser that never closes (killed, its singleton folder in TMPDIR removed), and the review page's images drawn.
 # Misses: that a shot looks right; a change of part of a page (the fixtures are 4x4 colour fields, 0 or 100%); a state file Playwright saved (hand-written here); without a browser the shoots, and it says so; the two dead-URL picks ($port_dead, $port_free) trust bind-then-close.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/snapshot.test.sh
 set -euo pipefail
@@ -274,6 +274,40 @@ a, m = (w(p) for p in sys.argv[1:3])
 assert a == 1440 and m == 390, (a, m)
 PY
   echo "snapshot.test.sh: shot 4 real PNGs through $(bash "$here/board-export.sh" --which)"
+
+  # A browser that does not close in time is killed: the folder of its singleton socket, which it keeps in TMPDIR outside its profile, goes too.
+  # The stand-in lays that folder out as Chrome does and answers every command but Browser.close; a stopped Chrome would hold the run 30 s more, each call's limit.
+  cat > "$tmp/stuck-browser" <<'PY'
+#!/usr/bin/env python3
+import json, os, sys, tempfile, time
+profile = next(a.split("=", 1)[1] for a in sys.argv if a.startswith("--user-data-dir="))
+held = tempfile.mkdtemp(prefix="com.google.Chrome.")
+open(os.path.join(held, "SingletonSocket"), "w").close()
+os.symlink("4242", os.path.join(held, "SingletonCookie"))
+os.symlink(os.path.join(held, "SingletonSocket"), os.path.join(profile, "SingletonSocket"))
+buf = b""
+while True:
+    chunk = os.read(3, 65536)
+    if not chunk:
+        time.sleep(3600)
+    buf += chunk
+    while b"\0" in buf:
+        raw, buf = buf.split(b"\0", 1)
+        msg = json.loads(raw)
+        if msg.get("method") != "Browser.close":
+            os.write(4, json.dumps({"id": msg["id"], "result": {}}).encode() + b"\0")
+PY
+  chmod +x "$tmp/stuck-browser"; mkdir -p "$tmp/snaptmp"; printf '%s' "$state_ok" > "$tmp/kill-state.json"
+  t0="$(python3 -c 'import time; print(time.monotonic())')"
+  rc_of bash -c "cd '$proj' && TMPDIR='$tmp/snaptmp' DESIGN_KIT_BROWSER='$tmp/stuck-browser' bash '$snap' snapshot --routes / --base-url http://127.0.0.1:$sport --storage-state '$tmp/kill-state.json' --out '$tmp/killshot'"
+  took="$(python3 -c 'import sys, time; print(int((time.monotonic() - float(sys.argv[1])) * 1000))' "$t0")"
+  for _ in $(seq 20); do pgrep -f -- "--user-data-dir=$tmp/snaptmp/" >/dev/null || break; sleep 0.1; done
+  running="$(pgrep -f -- "--user-data-dir=$tmp/snaptmp/" || true)"; left="$(ls -A "$tmp/snaptmp")"
+  pkill -KILL -f -- "--user-data-dir=$tmp/snaptmp/" 2>/dev/null || true   # before any fail, which exits
+  [ "$rc" = 2 ] && [ "$took" -ge 14500 ] && [ "$took" -lt 30000 ] \
+    || fail "killed: the kill path: want exit 2 after 14500 to 29999 ms (Browser.close 5 s, then the 10 s wait), got $rc after $took ms: $out"
+  [ -z "$running" ] || fail "killed: the browser is still running: $running"
+  [ -z "$left" ] || fail "killed: its singleton folder: left behind in TMPDIR: $left"
 
   # --- behind a login: a cookie-guarded route through a saved state, off the real browser.
   # The SERVER is the witness: it logs whether the cookie arrived, and the guarded page
