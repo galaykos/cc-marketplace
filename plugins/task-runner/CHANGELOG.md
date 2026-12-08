@@ -2,6 +2,10 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.68.1 — 2026-12-07
+
+- **`scope-hook.test.sh`'s ten `"$(case …)"` checks run under bash 3.2.** bash 3.2 (macOS `/bin/bash`) closes a `$(…)` at a case arm's `)`, so each check ran a cut-off `case` and failed with a syntax error. The arms now open with `(`. Harness only. Known, not fixed here: under bash 3.2 one case still fails ("a named target older than the previous call's marker is not reported"). `hooks/scope.sh` compares a target to its marker with `-nt`, which bash 3.2 reads to the whole second, so a file written in the marker's second is reported as an edit.
+
 ## 0.68.0 — 2026-12-07
 
 - **One parser for the index's card table.** `scripts/card-status.sh --index <00-INDEX.md> --list` prints `<id>` TAB `<status cell>` for each row of the first table with a card and a status column, and writes nothing. `hooks/announce.sh`, `hooks/scope.sh`, `hooks/spawn-cap.sh`, `scripts/coverage-close.sh` and `scripts/park-check.sh` read the index through it. The three hooks matched `| NN |` lines, two digits only, anywhere in the file, and took the last cell as the status: a card `100` or a `| 1 |` row was invisible, so with card 100 the only open card `scope.sh` read the run as finished and went silent, and a `| 07 |` line outside the table was counted as a card. coverage-close and park-check read every card table; they now read the first, as `card-status.sh` writes it (taskmaster's index lint refuses a second). What each status word counts as is unchanged. A CRLF index, or a card-table header with no closing pipe, reads as LF (a write keeps the row's CR); `coverage-close.sh` reads a CRLF `## Coverage` table and one whose header or separator has no closing pipe. Standing: gate — `card-status.test.sh` (3 cases), `announce-hook.test.sh` 25, `scope-hook.test.sh` and `spawn-cap.test.sh` (1 case each, each failing on 0.67.3); taskmaster's `index-grammar.test.sh` feeds one index to all five in CI.

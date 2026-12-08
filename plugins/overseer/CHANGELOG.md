@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.1 — 2026-12-07
+
+- **`model-gate.sh` parses under macOS's `/bin/bash` (bash 3.2).** Its agent-file lookup ran a `case` inside `$(…)` with arms written `*:*)` and `*)`. bash 3.2 closes a `$(…)` at the first such `)`, so the hook never parsed: it exited 2 with `syntax error near unexpected token ';;'` on stderr before reading its payload. The hook runs on PreToolUse for `Agent|Task`, and the host reads exit 2 there as a block. So on macOS, from 0.14.0, every Agent and Task call was refused with that error as the tool's error, in every project, whether or not a program was open. Linux, whose `/bin/bash` is 4 or later, was not affected. The arms now read `(*:*)` and `(*)`; nothing else changed. Reproduced with bash 3.2.57 in the `bash:3.2` image, not on a macOS host. Standing: gate — the repo's CI step "bash 3.2 parse check" runs `bash -n` under bash 3.2 on every tracked `.sh`; `model-gate.test.sh` (19 cases) passes under bash 3.2.
+
 ## 0.15.0 — 2026-12-07
 
 - **A milestone's card index is found by its `Milestone: <id>` line.** `dispatch check --milestone` (the pipeline-skipped WARN and the rigour WARN) took the newest index whose path or first five lines held the id as a word, so an index with an upgraded statement above its markers was missed and an index of another milestone whose path held the id was taken. It now takes an index whose `Milestone: <id>` line above its first table names the milestone; an index with no such line is matched as before. The brief template carries `Milestone: <id>` beside `Verify: range`, and `dispatch check --kind brief` WARNs without it. Resume (`state.md`) reads the same line. Standing: gate — `program.test.sh` (7 cases, 5 failing on 0.14.1).

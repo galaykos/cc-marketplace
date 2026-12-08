@@ -151,16 +151,16 @@ candor_out() { # [transcript] -> candor's whole output for a Stop
 }
 candor() { # -> "range=<0|1> boost=<0|1>"
   local o; o=$(candor_out)
-  printf 'range=%s boost=%s' "$(case "$o" in *"RT-LENS: teeth-$H12"*) echo 1 ;; *'have a review recorded'*) echo 0 ;; *) echo '?' ;; esac)" \
-    "$(case "$o" in *'red-team panel is short'*) echo 1 ;; *) echo 0 ;; esac)"
+  printf 'range=%s boost=%s' "$(case "$o" in (*"RT-LENS: teeth-$H12"*) echo 1 ;; (*'have a review recorded'*) echo 0 ;; (*) echo '?' ;; esac)" \
+    "$(case "$o" in (*'red-team panel is short'*) echo 1 ;; (*) echo 0 ;; esac)"
 }
 export OVERSEER_ROOT="$R"
 bash "$PROG" init --goal g --slug g >/dev/null 2>&1; bash "$PROG" milestone add --id m1 --title t --branch b --rigour adversarial >/dev/null 2>&1
 printf 'MODEL: opus\nTOUCH ONLY src/\nVERIFY: make test\n' > "$T/p.md"
 overseer() { # -> "found=<0|1> boost=<0|1>"
   local o; touch "$I"; o=$(bash "$PROG" dispatch check "$T/p.md" --milestone m1 2>&1)
-  printf 'found=%s boost=%s' "$(case "$o" in *'briefed to taskmaster'*) echo 0 ;; *) echo 1 ;; esac)" \
-    "$(case "$o" in *'carries no Ultra: marker'*) echo 0 ;; *) echo 1 ;; esac)"
+  printf 'found=%s boost=%s' "$(case "$o" in (*'briefed to taskmaster'*) echo 0 ;; (*) echo 1 ;; esac)" \
+    "$(case "$o" in (*'carries no Ultra: marker'*) echo 0 ;; (*) echo 1 ;; esac)"
 }
 fixture > "$I"
 is "candor: Verify: range is read, the lowercase goal: true is no boost" "$(candor)" "range=1 boost=0"

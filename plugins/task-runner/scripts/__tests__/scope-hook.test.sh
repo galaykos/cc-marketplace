@@ -301,7 +301,7 @@ PY")
 open('other/py.js', 'w').write('x\n')
 PY")
   check "effects: a python heredoc write outside scope warns that it changed and may not be the command's, never to revert it (bash=<$ctx_b>)" \
-    "$(case "$ctx_b" in *"other/py.js changed since the previous tool call"*"git diff -- other/py.js"*"never revert a change you did not make"*) echo 1 ;; esac)"
+    "$(case "$ctx_b" in (*"other/py.js changed since the previous tool call"*"git diff -- other/py.js"*"never revert a change you did not make"*) echo 1 ;; esac)"
   lacks "effects: a file the effects found is never told 'revert this edit'" "$ctx_b" "revert this edit"
   ctx=$(runb "$R" "python3 - <<'PY'
 open('src/allowed.js', 'w').write('x\n'); open('lib/deep.js', 'w').write('x\n')
@@ -314,11 +314,11 @@ PY")
 open('other/py2.js', 'w').write('x\n')
 PY")
   check "effects: the next interpreter write outside scope warns (ctx=<$ctx>)" \
-    "$(case "$ctx" in *"other/py2.js changed since"*) echo 1 ;; esac)"
+    "$(case "$ctx" in (*"other/py2.js changed since"*) echo 1 ;; esac)"
   lacks "effects: a file an Edit changed between two Bash calls is not read again" "$ctx" "other/edited.js"
   ctx=$(runb "$R" "cp src/allowed.js other/copied.js")
   check "effects: a cp destination outside scope warns (ctx=<$ctx>)" \
-    "$(case "$ctx" in *"other/copied.js changed since"*) echo 1 ;; esac)"
+    "$(case "$ctx" in (*"other/copied.js changed since"*) echo 1 ;; esac)"
   touch -t 202501010000 "$MK"
   ctx=$(runb "$R" "python3 - <<'PY'
 open('other/late.js', 'w').write('x\n')
@@ -343,7 +343,7 @@ PY")
 open('other/stray.js', 'w').write('x\n')
 PY")
   check "effects: two workers, one tree — A hears of B's file as maybe not its own and is never told to revert it; B is silent (a=<$ctx_a> b=<$ctx_bw>)" \
-    "$(case "$ctx_a" in *"other/stray.js changed since"*"never revert a change you did not make"*) [ -z "$ctx_bw" ] && echo 1 ;; esac)"
+    "$(case "$ctx_a" in (*"other/stray.js changed since"*"never revert a change you did not make"*) [ -z "$ctx_bw" ] && echo 1 ;; esac)"
   lacks "effects: two workers — A is not told to revert B's file" "$ctx_a" "revert this edit"
 
   # A marker another session dated reads nothing: a user's edit between sessions is not the next session's write.
@@ -362,14 +362,14 @@ PY")
   T="$WS/fx-failed-redirect"; mkrun "$T"; echo theirs > "$T/other/x.js"
   ctx=$(wctx "$T" t1 'npm test && echo done > other/x.js' sess PostToolUseFailure)
   check "failed redirect, no marker yet: the named target takes the effects wording (ctx=<$ctx>)" \
-    "$(case "$ctx" in *"other/x.js changed since"*) echo 1 ;; esac)"
+    "$(case "$ctx" in (*"other/x.js changed since"*) echo 1 ;; esac)"
   lacks "failed redirect, no marker yet: never told to revert" "$ctx" "revert this edit"
   ctx=$(wctx "$T" t1 'npm test && echo done > other/x.js' sess PostToolUseFailure)
   check "failed redirect: a named target older than the previous call's marker is not reported (ctx=<$ctx>)" "$([ -z "$ctx" ] && echo 1)"
   echo y > "$T/other/w.js"
   ctx=$(wctx "$T" t1 'echo y > other/w.js; false' sess PostToolUseFailure)
   check "failed command after its redirect ran: the named target still warns as an edit (ctx=<$ctx>)" \
-    "$(case "$ctx" in *"other/w.js was edited"*) echo 1 ;; esac)"
+    "$(case "$ctx" in (*"other/w.js was edited"*) echo 1 ;; esac)"
   check "effects: scope.sh is registered on PostToolUseFailure for Bash" \
     "$(jq -e '.hooks.PostToolUseFailure[] | select(.matcher == "Bash") | .hooks[] | select(.command | test("hooks/scope.sh"))' \
       "$(dirname "$HOOK")/hooks.json" >/dev/null 2>&1 && echo 1)"
@@ -392,7 +392,7 @@ printf '{"slug":"t","index_path":"%s/00-INDEX.md"}' "$BI" > "$B/.cc-artifacts/ta
 touch -t 202601010000 "$B/.cc-artifacts/task-runner/active-run.json"
 silent_edit() { local c; c=$(edit_ctx "$B" "$B/$1"); check "bookkeeping: Edit $1 -> silent (ctx=<$c>)" "$([ -z "$c" ] && echo 1)"; }
 warns_edit() { local c; c=$(edit_ctx "$B" "$B/$1"); check "bookkeeping: Edit $1 -> still warns (ctx=<$c>)" \
-  "$(case "$c" in *"$1 was edited but is NOT among the files card 07 declared"*) echo 1 ;; esac)"; }
+  "$(case "$c" in (*"$1 was edited but is NOT among the files card 07 declared"*) echo 1 ;; esac)"; }
 for p in "$BI/00-INDEX.md" "$BI/PLAN.md" "$BI/03-add-endpoint.md" "$BI/.lint-records/03-add-endpoint.md.log" \
          .claude/code-review/.gitignore .claude/approaches/approaches.md .claude/candor/ledger.md \
          .claude/overseer/findings.md .claude/overseer/decisions.md .claude/overseer/dispatch/03.md; do silent_edit "$p"; done
@@ -409,7 +409,7 @@ ctx=$(runb "$B" "bash lint.sh > $BI/.lint-records/04.md.log 2>&1")
 check "bookkeeping: Bash redirect to the index dir's .lint-records/ -> silent (ctx=<$ctx>)" "$([ -z "$ctx" ] && echo 1)"
 ctx=$(runb "$B" "echo x > app/Y.php")
 check "bookkeeping: Bash redirect to an app file -> still warns (ctx=<$ctx>)" \
-  "$(case "$ctx" in *"app/Y.php was edited"*) echo 1 ;; esac)"
+  "$(case "$ctx" in (*"app/Y.php was edited"*) echo 1 ;; esac)"
 printf '{"slug":"t","index_path":"%s/%s/00-INDEX.md"}' "$B" "$BI" > "$B/.cc-artifacts/task-runner/active-run.json"
 touch -t 202601010000 "$B/.cc-artifacts/task-runner/active-run.json"
 silent_edit "$BI/PLAN.md"
@@ -445,7 +445,7 @@ find "$L/.claude" -type d -exec touch -t 202601010000 {} +; touch -t 20260101010
 before=$(cd "$L/.claude" && find . | sort)
 ctx=$(edit_ctx "$L" "$L/other/file.js")
 check "legacy run: an Edit outside the old dir's scope still warns (ctx=<$ctx>)" \
-  "$(case "$ctx" in *"other/file.js was edited but is NOT among the files card 07 declared"*) echo 1 ;; esac)"
+  "$(case "$ctx" in (*"other/file.js was edited but is NOT among the files card 07 declared"*) echo 1 ;; esac)"
 check "legacy run: active-run.json and scope.json are copied with their mtimes, iso/ is not, and the copy ignores itself" \
   "$([ "$L/.cc-artifacts/task-runner/active-run.json" -ot "$L/.cc-artifacts/task-runner/scope.json" ] \
     && [ ! "$L/.cc-artifacts/task-runner/active-run.json" -nt "$L/.claude/task-runner/active-run.json" ] \
@@ -456,7 +456,7 @@ check "legacy run: the old dir is left as it was" \
 printf '{"allow":["other/"],"task":"card 08"}' > "$L/.claude/task-runner/scope-08.json"
 ctx=$(edit_ctx "$L" "$L/other/file.js")
 check "legacy run: once copied, a scope file written to the old dir is not read (ctx=<$ctx>)" \
-  "$(case "$ctx" in *"other/file.js was edited"*) echo 1 ;; esac)"
+  "$(case "$ctx" in (*"other/file.js was edited"*) echo 1 ;; esac)"
 
 # --- noise fixes: card labels, the preview server's scratch, another branch's run, a finished run ---
 N="$WS/noise"; mkdir -p "$N/.cc-artifacts/task-runner" "$N/cards"

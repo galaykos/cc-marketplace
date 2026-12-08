@@ -1046,7 +1046,7 @@ expect deny  $'export X="$(cat <<\'EOF\'\nphp artisan migrate:fresh\nEOF\n)"\nba
 # 0.9.6: rm -rf of a variable the same command had just set from mktemp asked (retro 2026-11-05 #23). TMP and TMPDIR are
 # unset: is_temp_path reads $tmp/ as the hook's own $TMP, which would pass a sub-path case by itself.
 printf '== a mktemp variable set in the same command\n'
-expect_mk() { local got; got=$(env -u TMP -u TMPDIR "$BASH_BIN" "$GUARD" --check "$2" >/dev/null 2>&1; case $? in 0) echo allow ;; 1) echo ask ;; 2) echo deny ;; *) echo error ;; esac); [ "$got" = "$1" ] && ok || bad "want $1, got $got (mktemp)" "$2"; }
+expect_mk() { local got; got=$(env -u TMP -u TMPDIR "$BASH_BIN" "$GUARD" --check "$2" >/dev/null 2>&1; case $? in (0) echo allow ;; (1) echo ask ;; (2) echo deny ;; (*) echo error ;; esac); [ "$got" = "$1" ] && ok || bad "want $1, got $got (mktemp)" "$2"; }
 expect_mk allow 'o=$(mktemp -d); cd "$o" && git init -q; cd - >/dev/null; rm -rf "$o"'   # the retro's shape
 expect_mk allow 'tmp=$(mktemp -d) && rm -rf "$tmp"'
 expect_mk allow 'tmp=$(mktemp -d); rm -rf "${tmp}"'
