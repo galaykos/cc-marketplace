@@ -1,4 +1,4 @@
-# The image scripts/bash32-harnesses.sh runs the plugin harnesses in: bash 3.2.57 as /bin/bash, the only bash on it, beside GNU userland, python3, node and git, as a non-root user.
+# The image scripts/bash32-harnesses.sh runs the plugin harnesses in: bash 3.2.57 as /bin/bash, the only bash on it, beside GNU userland, python3, node and git, as a non-root user. Its FROM is the repo's one bash:3.2 pin, which bash32-check.sh reads too.
 # Misses: macOS's own userland (BSD tools, APFS); a browser (no Chromium: render cases skip themselves); Node 24 (Alpine 3.22's nodejs-current is 23.11). apk versions float within Alpine 3.22.
 # Why, limits, history: rationale/derivations/scripts.md § scripts/bash32-harnesses.sh
 FROM bash:3.2@sha256:2556c2da19c32c1614d318645c73a7bf64d38be21cf69e98e3ca51f053983719

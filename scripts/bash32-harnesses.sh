@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# bash32-harnesses.sh — runs every plugins/*/scripts/__tests__/*.test.sh under bash 3.2 (macOS /bin/bash) in a container built from scripts/bash32-harnesses.Dockerfile, and fails on a red one; --shard I/N runs every Nth, harness paths given run only those, --list prints the set and runs nothing.
-# Misses: macOS's own userland (BSD tools, APFS); the cases a harness skips itself (no browser, Playwright, pytest or docker), printed in the summary, not failed; a harness green only after another ran in the same container. Exit 2 when it cannot run: no docker, an image not built in 3 tries, a stale skip-list entry, a run reporting a harness count other than the one sent.
+# bash32-harnesses.sh — runs every plugins/*/scripts/__tests__/*.test.sh under bash 3.2 (macOS /bin/bash) in a container built from scripts/bash32-harnesses.Dockerfile and fails on a red one; its summary names each harness that ran no case. --shard I/N runs every Nth, harness paths given run only those, --list prints the set and runs nothing.
+# Misses: macOS's own userland (BSD tools, APFS); hook cases that live only in scripts/smoke/; the cases a harness skips itself (no browser, Playwright, pytest, ffmpeg or docker), listed when a line starts SKIP or says NOT exercised or '... skipped', not failed; a harness green only after another ran in the same container. Exit 2 when it cannot run: no docker, an image not built in 3 tries, a stale skip-list entry, a run reporting a harness count other than the one sent.
 # Why, limits, history: rationale/derivations/scripts.md § scripts/bash32-harnesses.sh
 
 set -uo pipefail
@@ -9,10 +9,21 @@ PER_HARNESS=600 # seconds; the slowest took 140 s in the container on 2026-12-08
 
 # Whole harnesses not run, one "<path> <reason>" per line, each for a reason that is not a bash difference; a harness red under bash 3.2 is a fault to fix, never an entry.
 SKIPS=''
+# A self-skip line starts SKIP or skip, or says NOT exercised, not exercised, or unittest's "... skipped".
+SKIP_ERE='^[[:space:]]*(SKIP|skip)([: ]|$)|NOT exercised|not exercised|[.][.][.] skipped'
+
+# ran_no_case <output file>: 0 when the output skipped something and reports no case passing (a PASS or ok line not saying "nothing ran", or a pass count above 0).
+ran_no_case() {
+  awk -v skip="$SKIP_ERE" '
+    $0 ~ skip { s = 1 }
+    /^[[:space:]]*(PASS|ok)([: ]|$)/ && !/nothing ran/ { p = 1 }
+    /(^|[^0-9])[1-9][0-9]* (tests? )?passed|(^|[^[:alpha:]])pass [1-9]|Ran [1-9][0-9]* tests?/ { p = 1 }
+    END { exit !(s && !p) }' "$1"
+}
 
 # run_list <harness>...: runs each with bash, at most PER_HARNESS s, prints its output and then a summary; exit 1 when one is red.
 run_list() {
-  local t s rc n=0 nred=0 red='' out skips
+  local t s rc n=0 nred=0 nnone=0 red='' none='' out skips
   out=$(mktemp) && skips=$(mktemp) || exit 2
   for t in "$@"; do
     n=$((n + 1)); s=$(date +%s)
@@ -26,19 +37,26 @@ run_list() {
       red="$red
 "
     fi
-    grep -E '^[[:space:]]*(SKIP|skip)([: ]|$)' "$out" | sed -e 's/^[[:space:]]*//' -e "s|^|  $t: |" >> "$skips"
+    if [ "$rc" -eq 0 ] && ran_no_case "$out"; then
+      nnone=$((nnone + 1)); none="$none  $t
+"
+    fi
+    grep -E "$SKIP_ERE" "$out" | sed -e 's/^[[:space:]]*//' -e "s|^|  $t: |" >> "$skips"
   done
   echo "bash32-harnesses: cases the harnesses skipped themselves (printed, not failed):"
   if [ -s "$skips" ]; then cat "$skips"; else echo "  none"; fi
+  echo "bash32-harnesses: harnesses that ran no case, every case skipping itself (counted, not failed):"
+  if [ -n "$none" ]; then printf '%s' "$none"; else echo "  none"; fi
   [ -z "$red" ] || printf 'bash32-harnesses: red under bash 3.2:\n%s' "$red"
   rm -f "$out" "$skips"
-  echo "bash32-harnesses: bash $BASH_VERSION ran $n harnesses, $nred red"
+  echo "bash32-harnesses: bash $BASH_VERSION ran $n harnesses, $nred red, $nnone ran no case"
   [ "$nred" -eq 0 ]
 }
 
-# In the image, in the unpacked tree: every way a harness reaches bash must be 3.2, and the tree a git repo, as a checkout is.
+# In the image, in the unpacked tree, which no git repo holds yet: every way a harness reaches bash must be 3.2, and the tree a git repo, as a checkout is.
 in_container() {
   local how
+  git rev-parse --git-dir > /dev/null 2>&1 && { echo "bash32-harnesses: --in-container runs only in the image's unpacked tree; $PWD is already in a git repo, so nothing was committed"; exit 2; }
   for how in bash /bin/bash '/usr/bin/env bash'; do
     [ "$($how -c 'echo "${BASH_VERSINFO[0]}.${BASH_VERSINFO[1]}"' 2> /dev/null)" = 3.2 ] \
       || { echo "bash32-harnesses: '$how' is not bash 3.2 in the image"; exit 2; }
@@ -110,11 +128,19 @@ self_test() {
   mkdir -p "$t/h" && fixture_harness "$t/h/green.test.sh" 'echo ok; echo "SKIP: no browser here"' \
     && fixture_harness "$t/h/red.test.sh" 'echo "FAIL one"; exit 3' && fixture_harness "$t/h/slow.test.sh" 'sleep 30' || exit 2
   out=$(run_list "$t/h/green.test.sh" "$t/h/red.test.sh" 2>&1); rc=$?
-  got=$rc; case "$out" in (*"$t/h/green.test.sh: SKIP: no browser here"*"red under bash 3.2:"*"$t/h/red.test.sh: exit 3"*" ran 2 harnesses, 1 red") ;; (*) got="$rc, not [the SKIP line, red.test.sh exit 3, ran 2, 1 red]" ;; esac
+  got=$rc; case "$out" in (*"$t/h/green.test.sh: SKIP: no browser here"*"red under bash 3.2:"*"$t/h/red.test.sh: exit 3"*" ran 2 harnesses, 1 red, 0 ran no case") ;; (*) got="$rc, not [the SKIP line, red.test.sh exit 3, ran 2, 1 red, 0 ran no case]" ;; esac
   check 'run: a red harness fails the run, named with its exit; a SKIP line is printed' 1 "$got"
   out=$(PER_HARNESS=1 run_list "$t/h/slow.test.sh" 2>&1); rc=$?
   got=$rc; case "$out" in (*"slow.test.sh: exit 124, ended after 1 s"*) ;; (*) got="$rc, no ended-after line" ;; esac
   check 'run: a harness past its time is ended and red' 1 "$got"
+  fixture_harness "$t/h/none1.test.sh" 'echo "SKIP: no browser here"' && fixture_harness "$t/h/none2.test.sh" 'echo "SKIP: x"; echo "PASS a.test.sh (no browser: nothing ran)"' \
+    && fixture_harness "$t/h/none3.test.sh" 'echo "SKIP: x"; echo "0 passed, 0 failed"' && fixture_harness "$t/h/some.test.sh" 'echo "SKIP: x"; echo "3 passed, 0 failed"' \
+    && fixture_harness "$t/h/wide.test.sh" 'echo "PASS a"; echo "x: the SHOOT path was NOT exercised"; echo "test_x ... skipped %no ffmpeg%" | tr % "\047"' || exit 2
+  out=$(cd "$t/h" && run_list none1.test.sh none2.test.sh none3.test.sh some.test.sh wide.test.sh 2>&1); rc=$?
+  got="$rc: $(printf '%s\n' "$out" | sed -n '/harnesses that ran no case/,/^bash32-harnesses: bash /p' | sed -n 's/^  //p' | tr '\n' ' ')| $(printf '%s\n' "$out" | tail -n 1 | sed 's/.* red, //')"
+  check 'run: a harness whose every case skipped itself is named as running no case' '0: none1.test.sh none2.test.sh none3.test.sh | 3 ran no case' "$got"
+  got=no; case "$out" in (*"wide.test.sh: x: the SHOOT path was NOT exercised"*"wide.test.sh: test_x ... skipped 'no ffmpeg'"*) got=yes ;; esac
+  check 'run: a NOT exercised line and a unittest skipped line reach the skip summary' yes "$got"
 
   set -- a b c d e
   got="$(pick 0 2 '' "$@" | tr '\n' ' ')| $(pick 1 2 '' "$@" | tr '\n' ' ')"
@@ -147,16 +173,25 @@ rc=2" "$got"
     && (cd "$t/repo" && git init -q && git add -A) \
     && printf '#!/bin/sh\ncase $1 in run) cat > /dev/null; printf "%%s\\n" "$BANNER"; exit "${RC:-0}" ;; esac\nexit 0\n' > "$t/run/docker" && chmod +x "$t/run/docker" || exit 2
   host() { (cd "$t/repo" && PATH="$t/run:$PATH" BANNER="$1" RC="$2" "$BASH" "$self" 2>&1); }
-  out=$(host 'bash32-harnesses: bash 3.2.57(1)-release ran 2 harnesses, 0 red' 0); rc=$?
+  out=$(host 'bash32-harnesses: bash 3.2.57(1)-release ran 2 harnesses, 0 red, 0 ran no case' 0); rc=$?
   check 'host: a run that reports every harness sent and none red exits 0' 0 "$rc"
-  out=$(host 'bash32-harnesses: bash 3.2.57(1)-release ran 2 harnesses, 1 red' 1); rc=$?
+  out=$(host 'bash32-harnesses: bash 3.2.57(1)-release ran 2 harnesses, 1 red, 0 ran no case' 1); rc=$?
   check 'host: a run with a red harness exits 1' 1 "$rc"
-  out=$(host 'bash32-harnesses: bash 3.2.57(1)-release ran 1 harnesses, 0 red' 0); rc=$?
+  out=$(host 'bash32-harnesses: bash 3.2.57(1)-release ran 1 harnesses, 0 red, 0 ran no case' 0); rc=$?
   got=$rc; case "$out" in (*"ran 1 harnesses of 2 sent"*) ;; (*) got="$rc, no count line" ;; esac
   check 'host: a run that reports fewer harnesses than were sent exits 2' 2 "$got"
-  out=$(host 'bash32-harnesses: bash 5.2.37(1)-release ran 2 harnesses, 0 red' 0); rc=$?
+  out=$(host 'bash32-harnesses: bash 5.2.37(1)-release ran 2 harnesses, 0 red, 0 ran no case' 0); rc=$?
   got=$rc; case "$out" in (*"did not finish"*) ;; (*) got="$rc, no did-not-finish line" ;; esac
   check 'host: a run whose banner is not bash 3.2 exits 2' 2 "$got"
+  out=$(cd "$t/repo" && "$BASH" "$self" --in-container plugins/p/scripts/__tests__/a.test.sh 2>&1); rc=$?
+  got=$rc; case "$out" in (*"already in a git repo"*) ;; (*) got="$rc, no git-repo line" ;; esac
+  ! git -C "$t/repo" rev-parse -q --verify HEAD > /dev/null || got="$got, a commit was made"
+  check 'in-container: a directory already in a git repo is refused, nothing committed' 2 "$got"
+  got=$(cd "$t/repo/plugins" && "$BASH" "$self" --list p/scripts/__tests__/a.test.sh "$t/repo/plugins/p/scripts/__tests__/b.test.sh" 2>&1 | tr '\n' ' ')
+  check 'args: a harness given from a subdirectory or as an absolute path is sent as its path from the top level' 'plugins/p/scripts/__tests__/a.test.sh plugins/p/scripts/__tests__/b.test.sh ' "$got"
+  out=$(cd "$t/repo" && "$BASH" "$self" --list "$t/h/none1.test.sh" 2>&1); rc=$?
+  got=$rc; case "$out" in (*"outside this repo"*) ;; (*) got="$rc, no outside line" ;; esac
+  check 'args: a harness outside the repo exits 2' 2 "$got"
 
   echo "bash32-harnesses --self-test: $fails failed"
   [ "$fails" -eq 0 ]
@@ -177,12 +212,19 @@ while [ $# -gt 0 ]; do
 done
 case "$shard/$count" in (*[!0-9/]* | /* | */ | */0 | */*/*) echo "bash32-harnesses: --shard wants I/N, 0 <= I < N" >&2; exit 2 ;; esac
 [ "$shard" -lt "$count" ] || { echo "bash32-harnesses: --shard wants I/N, 0 <= I < N" >&2; exit 2; }
-cd "$(git rev-parse --show-toplevel)" || exit 2
+top=$(git rev-parse --show-toplevel) && top=$(cd "$top" && pwd -P) || exit 2
 
 all=()
 if [ "${#only[@]}" -gt 0 ]; then
-  for t in "${only[@]}"; do [ -f "$t" ] || { echo "bash32-harnesses: no harness $t"; exit 2; }; all+=("$t"); done
-else
+  # Read from where it was given, sent as its path from the top level, the only path the image has.
+  for t in "${only[@]}"; do
+    case $t in (/*) ;; (*) t=$PWD/$t ;; esac
+    d=$(cd "${t%/*}" 2> /dev/null && pwd -P) && [ -f "$d/${t##*/}" ] || { echo "bash32-harnesses: no harness $t"; exit 2; }
+    case $d/${t##*/} in ("$top"/*) all+=("${d#"$top"/}/${t##*/}") ;; (*) echo "bash32-harnesses: $t is outside this repo ($top)"; exit 2 ;; esac
+  done
+fi
+cd "$top" || exit 2
+if [ "${#only[@]}" -eq 0 ]; then
   for t in plugins/*/scripts/__tests__/*.test.sh; do [ -f "$t" ] && all+=("$t"); done
 fi
 [ "${#all[@]}" -gt 0 ] || { echo "bash32-harnesses: no plugins/*/scripts/__tests__/*.test.sh found"; exit 2; }
@@ -204,7 +246,7 @@ tree | tar --null -T - -cf - \
     bash -c 'mkdir w && cd w && tar xf - && exec bash scripts/bash32-harnesses.sh --in-container "$@"' sh "${run[@]}" 2>&1 \
   | tee "$log"
 rc=${PIPESTATUS[2]}
-n=$(sed -n 's/^bash32-harnesses: bash 3\.2\.[^ ]* ran \([0-9][0-9]*\) harnesses, [0-9][0-9]* red$/\1/p' "$log" | tail -n 1)
+n=$(sed -n 's/^bash32-harnesses: bash 3\.2\.[^ ]* ran \([0-9][0-9]*\) harnesses, [0-9][0-9]* red, [0-9][0-9]* ran no case$/\1/p' "$log" | tail -n 1)
 [ -n "$n" ] || { echo "bash32-harnesses: the bash 3.2 run did not finish (exit $rc)"; exit 2; }
 [ "$n" -eq "${#run[@]}" ] || { echo "bash32-harnesses: bash 3.2 ran $n harnesses of ${#run[@]} sent (exit $rc)"; exit 2; }
 case $rc in (0 | 1) exit "$rc" ;; (*) exit 2 ;; esac

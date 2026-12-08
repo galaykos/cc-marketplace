@@ -5,10 +5,11 @@
 
 set -uo pipefail
 case $0 in /*) self=$0 ;; *) self=$PWD/$0 ;; esac
+# The one bash:3.2 pin is the FROM line of the image bash32-harnesses.sh builds, beside this script.
+IMAGE=$(sed -n 's/^FROM \([^ ]*\).*/\1/p' "${self%/*}/bash32-harnesses.Dockerfile" 2>/dev/null | head -n 1)
 # A relative BASH32 names a file from where it was given, so it is made absolute before the cd below.
 case ${BASH32:-} in ([!/]*/*) BASH32=$PWD/$BASH32 ;; esac
 cd "$(git rev-parse --show-toplevel)" || exit 2
-IMAGE='bash:3.2@sha256:2556c2da19c32c1614d318645c73a7bf64d38be21cf69e98e3ca51f053983719'
 
 # 1. The grep: every arm of a case that opens a $(…), <(…) or >(…), follows ; & | { ( ! do then else elif in it, or nests in an arm body there, must start with "(".
 arm_grep() { awk '
@@ -58,6 +59,7 @@ ran32() {
 # No daemon: exit 2 at once. An image already here is not pulled; a failed pull gets 3 tries, 5 s then 15 s apart, but not a missing reference or a refused login.
 pull32() {
   local try=1 err
+  [ -n "$IMAGE" ] || { echo "bash32-check: no bash 3.2 to run: no FROM line in ${self%/*}/bash32-harnesses.Dockerfile"; exit 2; }
   docker info >/dev/null 2>&1 || { echo "bash32-check: no bash 3.2 to run: docker is installed but no daemon answers (docker info failed)"; exit 2; }
   docker image inspect "$IMAGE" >/dev/null 2>&1 && return 0
   while :; do
@@ -167,6 +169,10 @@ self_test() {
     : > "$t/calls"; out=$(cd "$t/two" && PATH="$t/pull:$PATH" "$BASH" "$self" 2>&1); rc=$?
     got="$rc: $(grep -c '^docker pull ' "$t/calls") pulls, $(grep '^sleep ' "$t/calls" | tr '\n' ' ')"
     check 'flow: the main path pulls through the retry: 3 pulls, exit 2' '2: 3 pulls, sleep 5 sleep 15 ' "$got"
+    zeros=$(printf '0%.0s' $(seq 64))
+    mkdir "$t/pin" && cp "$self" "$t/pin/bash32-check.sh" && printf 'FROM bash:3.2@sha256:%s\n' "$zeros" > "$t/pin/bash32-harnesses.Dockerfile" || exit 2
+    : > "$t/calls"; out=$(cd "$t/two" && PATH="$t/pull:$PATH" "$BASH" "$t/pin/bash32-check.sh" 2>&1)
+    check 'flow: the image pulled is the FROM line of the Dockerfile beside the script, so the two pins cannot drift' "docker pull -q bash:3.2@sha256:$zeros" "$(grep -m 1 '^docker pull ' "$t/calls")"
   fi
 
   echo "bash32-check --self-test: $fails failed"
