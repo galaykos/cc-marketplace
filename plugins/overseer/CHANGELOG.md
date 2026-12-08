@@ -1,8 +1,13 @@
 # Changelog
 
+## 0.15.2 — 2026-12-08
+
+- **`model-gate.sh`'s header no longer says it fails open on any error.** A bash that cannot parse the script exits 2, and the host reads exit 2 from a PreToolUse hook as a block. That is how 0.14.0 to 0.15.0 refused every Agent and Task call on macOS. The header now says it fails open on a run-time error or a kill, and that a parse failure blocks the call. Comment only; no behaviour changed. Standing: recorded.
+- The 0.15.1 entry no longer reads as if CI ran `model-gate.test.sh` under bash 3.2. It passed once there.
+
 ## 0.15.1 — 2026-12-07
 
-- **`model-gate.sh` parses under macOS's `/bin/bash` (bash 3.2).** Its agent-file lookup ran a `case` inside `$(…)` with arms written `*:*)` and `*)`. bash 3.2 closes a `$(…)` at the first such `)`, so the hook never parsed: it exited 2 with `syntax error near unexpected token ';;'` on stderr before reading its payload. The hook runs on PreToolUse for `Agent|Task`, and the host reads exit 2 there as a block. So on macOS, from 0.14.0, every Agent and Task call was refused with that error as the tool's error, in every project, whether or not a program was open. Linux, whose `/bin/bash` is 4 or later, was not affected. The arms now read `(*:*)` and `(*)`; nothing else changed. Reproduced with bash 3.2.57 in the `bash:3.2` image, not on a macOS host. Standing: gate — the repo's CI step "bash 3.2 parse check" runs `bash -n` under bash 3.2 on every tracked `.sh`; `model-gate.test.sh` (19 cases) passes under bash 3.2.
+- **`model-gate.sh` parses under macOS's `/bin/bash` (bash 3.2).** Its agent-file lookup ran a `case` inside `$(…)` with arms written `*:*)` and `*)`. bash 3.2 closes a `$(…)` at the first such `)`, so the hook never parsed: it exited 2 with `syntax error near unexpected token ';;'` on stderr before reading its payload. The hook runs on PreToolUse for `Agent|Task`, and the host reads exit 2 there as a block. So on macOS, from 0.14.0, every Agent and Task call was refused with that error as the tool's error, in every project, whether or not a program was open. Linux, whose `/bin/bash` is 4 or later, was not affected. The arms now read `(*:*)` and `(*)`; nothing else changed. Reproduced with bash 3.2.57 in the `bash:3.2` image, not on a macOS host. Standing: gate — the repo's CI step "bash 3.2 parse check" runs `bash -n` under bash 3.2 on every tracked `.sh`; `model-gate.test.sh` (19 cases) passed once under bash 3.2.57 in the `bash:3.2` image on 2026-12-07 (recorded; CI runs it under bash 5).
 
 ## 0.15.0 — 2026-12-07
 
