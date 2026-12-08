@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.24.5 — 2026-12-08
+
+- **`dk.test.sh` runs to its end under bash 3.2 (macOS `/bin/bash`).** Its killed-builder case sends TERM to `dk.sh` and then kills the hung builder itself. Under bash 3.2 the builder ends with `dk.sh`, whose EXIT trap is set, so that `kill` found no process and `set -e` ended the run with exit 1 before the cases after it. The `kill` now accepts a builder already gone; no assertion changed. Harness only. Standing: recorded — it passes under bash 3.2 now (Linux container), and no CI job runs bash 3.2 yet. Known, not changed: under bash 5 a builder outlives a `dk.sh` that TERM killed, until it ends on its own.
+
 ## 0.24.3 — 2026-12-07
 
 - **A start that a `--stop` waited on prints its address.** `preview.sh` read the address it prints only after it had marked the start done, so a `preview.sh --stop` waiting on that start could remove the address first, and the start printed `preview: ` with nothing after it. The start now reads its address before it marks itself done.

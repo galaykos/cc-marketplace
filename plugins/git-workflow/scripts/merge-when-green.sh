@@ -38,7 +38,7 @@ while :; do
   elapsed=$((SECONDS - start))
   [ "$elapsed" -le "$timeout" ] || die 6 "PR #$pr still has pending checks after ${timeout}s; nothing was merged"
   # One call for state, head and checks, so the verdict belongs to the head it names. (`gh pr checks --json` needs gh 2.50; this runs on 2.46.)
-  view=$(gh pr view "$pr" "${R[@]}" --json state,headRefOid,statusCheckRollup 2>/dev/null) && state=$(jq -r '.state // empty' <<<"$view" 2>/dev/null) && [ -n "$state" ] || {
+  view=$(gh pr view "$pr" ${R[@]+"${R[@]}"} --json state,headRefOid,statusCheckRollup 2>/dev/null) && state=$(jq -r '.state // empty' <<<"$view" 2>/dev/null) && [ -n "$state" ] || {
     misses=$((misses + 1)); [ "$misses" -lt 5 ] || die 4 "could not read PR #$pr five times in a row; nothing was merged"
     sleep "$interval"; continue
   }
@@ -66,5 +66,5 @@ done
 if [ "$dry" = true ]; then
   printf '%s: PR #%s is green at %s (%s checks); --dry-run, not merged\n' "$PROG" "$pr" "${sha:0:12}" "$total"; exit 0
 fi
-out=$(gh pr merge "$pr" "${R[@]}" "--$method" --match-head-commit "$sha" 2>&1) || die 7 "gh refused to merge PR #$pr at ${sha:0:12}: $(printf '%s' "$out" | tr '\n' ' ' | cut -c1-300)"
+out=$(gh pr merge "$pr" ${R[@]+"${R[@]}"} "--$method" --match-head-commit "$sha" 2>&1) || die 7 "gh refused to merge PR #$pr at ${sha:0:12}: $(printf '%s' "$out" | tr '\n' ' ' | cut -c1-300)"
 printf '%s: merged PR #%s at %s (%s, %s checks green)\n' "$PROG" "$pr" "${sha:0:12}" "$method" "$total"

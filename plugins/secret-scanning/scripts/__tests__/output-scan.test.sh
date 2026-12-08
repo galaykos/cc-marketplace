@@ -28,7 +28,7 @@ payload() {
     '{session_id:"s1", transcript_path:"/tmp/t.jsonl", cwd:$cwd, hook_event_name:$ev, tool_name:$t, tool_input:{}} + {("'"$key"'"):$v}'
 }
 stdout_of() { jq -cn --arg s "$1" '{stdout:$s, stderr:"", interrupted:false}'; }
-run() { out=$(payload "$@" | env "${ENVS[@]}" "$HOOK" 2>&1); }
+run() { out=$(payload "$@" | env ${ENVS[@]+"${ENVS[@]}"} "$HOOK" 2>&1); }
 ENVS=()
 
 # fires <name> <labels> <event> <tool> <response> [<secret that must not appear>]

@@ -59,7 +59,7 @@ run() {
   local envs=()
   while [ "${1:-}" = --env ]; do envs+=("$2"); shift 2; done
   : > "$GH_CALLS"
-  (cd "$R" && env PATH="$BIN:$PATH" "${envs[@]}" "$BASH_BIN" "$S" "$@") > "$T/o" 2> "$T/e"
+  (cd "$R" && env PATH="$BIN:$PATH" ${envs[@]+"${envs[@]}"} "$BASH_BIN" "$S" "$@") > "$T/o" 2> "$T/e"
   rc=$?
 }
 has()  { grep -qF -- "$2" "$T/$1"; }

@@ -624,7 +624,7 @@ run_clause() {
         # behavioral-gate.sh writes a verdict on every exit, so a record naming none (`{}`, unreadable) is no pass.
         case "$bgv" in covered | no-executable-surface) bgv="" ;; '') bgv="(none)" ;; esac
         covred="$trd/reductions/coverage-bg-${head:0:12}.json"
-        if [ "$bgv" = "no-behavioral-coverage" ] && [ -f "$covred" ] && [ "$covred" -nt "$sentinel" ]; then
+        if [ "$bgv" = "no-behavioral-coverage" ] && [ -f "$covred" ] && { [ "$covred" -nt "$sentinel" ] || [ -n "$(find -L "$covred" -prune -newer "$sentinel" 2>/dev/null)" ]; }; then
           bgv=""
         fi
         if [ "$bgv" = "(none)" ]; then
@@ -789,7 +789,8 @@ if [ "$verdict" = "run" ]; then
     # It sits in candor's own state dir: a run registered under .claude/task-runner/ must not be written to, nor a new run dir made beside it.
     nudge="$state_dir/gate-nudge"
     [ -z "$ctx" ] || nudge="$nudge-$ctxk"
-    if [ -r "$nudge" ] && [ "$nudge" -nt "$RUN_SENTINEL" ] && [ "$(cat "$nudge" 2>/dev/null)" = "$RUN_HEAD" ]; then
+    # bash before 5 reads -nt to the whole second, so find -L -newer orders a nudge written in the registration's own second.
+    if [ -r "$nudge" ] && { [ "$nudge" -nt "$RUN_SENTINEL" ] || [ -n "$(find -L "$nudge" -prune -newer "$RUN_SENTINEL" 2>/dev/null)" ]; } && [ "$(cat "$nudge" 2>/dev/null)" = "$RUN_HEAD" ]; then
       pass_note="$run_owed"               # bounded at this HEAD — printed, not blocked
     elif mkdir -p "$state_dir" 2>/dev/null && { [ -e "$state_dir/.gitignore" ] || printf '*\n' > "$state_dir/.gitignore" 2>/dev/null || :; } \
          && printf '%s' "$RUN_HEAD" > "$nudge" 2>/dev/null; then
@@ -964,7 +965,7 @@ EOF_QUOTES
         else empty end
       | split("\n")[] | select(test("quotes text that is not in that file: `") | not) | sub("^ *[0-9]+(\t|→)"; "")' "$qtmp.in" > "$qtmp.raw" 2>/dev/null & jp=$!
     ( sleep "$QUOTE_EXTRACT_SECONDS"; kill "$jp" 2>/dev/null ) </dev/null >/dev/null 2>&1 & kp=$!
-    # bash 3.2 prints "Terminated" on stderr for a killed job: the watchdog is disowned, and wait's stderr takes jq's.
+    # bash 3.2 prints "Terminated" on stderr for a killed job: the watchdog is disowned, and wait's 2>/dev/null drops the line for jq.
     disown "$kp" 2>/dev/null
     # Killed at its budget, the extraction leaves every quote not judged.
     if wait "$jp" 2>/dev/null; then
@@ -1219,7 +1220,7 @@ EOF_TOK
     [ -n "$m" ] || continue
     d=$m; anc=0
     while [ -n "$d" ]; do
-      if printf '%s' "$inputs" | grep -qE "(^|[^A-Za-z0-9_.-])$(printf '%s' "$d" | sed 's/[][\.*^$+?(){}|/]/\\&/g')/?([^A-Za-z0-9_./-]|$)"; then anc=1; break; fi
+      if printf '%s' "$inputs" | grep -qE "(^|[^A-Za-z0-9_.-])$(printf '%s' "$d" | sed 's/[][\.*^$+?(){}|]/\\&/g')/?([^A-Za-z0-9_./-]|$)"; then anc=1; break; fi
       case "$d" in */*) d=${d%/*} ;; *) d="" ;; esac
     done
     [ "$anc" = 1 ] && continue

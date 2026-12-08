@@ -233,8 +233,8 @@ tr_state_dir() {
   scopes=()
   for s in "$tr_dir"/scope.json "$tr_dir"/scope-*.json; do
     [ -r "$s" ] || continue
-    # mtimes compare at whole seconds under macOS's bash 3.2: a stale scope file written in the registration's second counts as live.
-    [ "$sentinel" -nt "$s" ] && continue
+    # bash before 5 reads -nt to the whole second; find -L -newer also drops a scope file written earlier in the registration's second.
+    { [ "$sentinel" -nt "$s" ] || [ -n "$(find -L "$sentinel" -prune -newer "$s" 2>/dev/null)" ]; } && continue
     scopes+=("$s")
   done
   # Effects read against the previous call's marker; one older than active-run.json would span calls between runs, so it reads nothing.
@@ -242,7 +242,7 @@ tr_state_dir() {
   cmd=""; effects=""
   if [ "$tool" = "Bash" ] && [ "${#scopes[@]}" -gt 0 ]; then
     cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)
-    [ -n "$cmd" ] && [ "$effects_mark" -nt "$sentinel" ] \
+    [ -n "$cmd" ] && { [ "$effects_mark" -nt "$sentinel" ] || [ -n "$(find -L "$effects_mark" -prune -newer "$sentinel" 2>/dev/null)" ]; } \
       && effects=$(cc_bash_write_effects "$root" "$effects_mark" "$cmd" "$MAX_BASH_EFFECTS" "$sess")
   fi
   # Dated on the way out: a failed call's named targets are read against the previous call's marker below.
@@ -282,7 +282,8 @@ tr_state_dir() {
       # Relative targets resolve against the Bash call's cwd, where the shell wrote them.
       case "$1" in /*) p="$1" ;; *) p="$cwd/$1" ;; esac
       [ -f "$p" ] || return 1
-      # bash before 5 reads -nt to the whole second; find -L -newer follows a link as -nt does and keeps the nanoseconds. Neither says newer wrongly.
+      # bash before 5 reads -nt to the whole second; find -L -newer follows a link as -nt does. GNU and current BSD find keep the nanoseconds;
+      # -nt stays for a find that does not (busybox). Neither says newer wrongly.
       [ -n "${2:-}" ] && { [ "$2" -nt "$p" ] || [ -n "$(find -L "$2" -prune -newer "$p" 2>/dev/null)" ]; } && return 1
       case "$p" in */./* | */../*)
         d=$(CDPATH= cd -- "${p%/*}" 2>/dev/null && pwd) || return 1
@@ -294,7 +295,7 @@ tr_state_dir() {
       rels+=("$rel")
     }
     # A failed command may stop before its redirect: a target older than the previous marker was not written; with no marker, effects wording.
-    old=""; [ "$hev" = PostToolUseFailure ] && [ "$effects_mark" -nt "$sentinel" ] && old="$effects_mark"
+    old=""; [ "$hev" = PostToolUseFailure ] && { [ "$effects_mark" -nt "$sentinel" ] || [ -n "$(find -L "$effects_mark" -prune -newer "$sentinel" 2>/dev/null)" ]; } && old="$effects_mark"
     n=0
     while IFS= read -r t; do
       [ -n "$t" ] || continue

@@ -22,6 +22,14 @@ CWD="$WS/proj"; mkdir -p "$CWD/src" "$CWD/deep/nested"
 export CLAUDE_CONFIG_DIR="$WS/cfg"; mkdir -p "$CLAUDE_CONFIG_DIR/plugins"
 MARKER="$CWD/.cc-artifacts/candor/last"
 CLAIMED="$CWD/.cc-artifacts/candor/blocked"
+# pin_ns <ns> <file>...: atime and mtime to <ns> since the epoch; status 1 without python3 or on a filesystem that keeps less.
+pin_ns() { command -v python3 >/dev/null 2>&1 && python3 -c 'import os, sys
+n = int(sys.argv[1])
+for f in sys.argv[2:]:
+    os.utime(f, ns=(n, n))
+    if os.stat(f).st_mtime_ns != n: sys.exit(1)' "$@" 2>/dev/null; }
+sec_of() { python3 -c 'import os, sys; print(os.stat(sys.argv[1]).st_mtime_ns // 10**9)' "$1" 2>/dev/null; } # <file>: its mtime's whole second
+NSEC=1000000000
 
 printf 'a\nb\nc\nd\ne\n' > "$CWD/src/real.ts"           # 5 lines
 printf 'x\ny\n'          > "$CWD/deep/nested/deep.ts"   # 2 lines
@@ -620,6 +628,18 @@ if command -v git >/dev/null 2>&1; then
   clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T")"
   verdict_is "coverage: a reduction older than the run's registration does not count" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'reached "no-behavioral-coverage"'; echo $?)"
+  # The same inside the registration's second, which bash 3.2 reads -nt to: the order within it decides. Times pinned with python3.
+  if SEC=$(sec_of "$RSENT") && pin_ns $((SEC * NSEC + 100000000)) "$RSENT" && pin_ns $((SEC * NSEC + 900000000)) "$COVRED"; then
+    clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T")"
+    verdict_is "coverage: a reduction written after the registration within its second counts" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+    pin_ns $((SEC * NSEC + 900000000)) "$RSENT"; pin_ns $((SEC * NSEC + 100000000)) "$COVRED"
+    clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T")"
+    verdict_is "coverage: a reduction written before the registration within its second does not count" \
+      "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'reached "no-behavioral-coverage"'; echo $?)"
+    pin_ns $((SEC * NSEC)) "$RSENT"
+  else
+    printf 'SKIP  same-second coverage cases: no python3, or a filesystem that keeps whole-second mtimes\n'
+  fi
   touch "$COVRED"
   printf '{"head":"%s","verdict":"unverifiable-suite"}' "$RHEAD" > "$TRD/bg/bg-$RHEAD.json"
   clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T")"
@@ -1172,6 +1192,18 @@ if command -v git >/dev/null 2>&1; then
     "$([ "$(cat "$ISD/gate-nudge-$KA" 2>/dev/null)" = "$IHEAD" ] && [ "$(cat "$ISD/gate-nudge-$KB" 2>/dev/null)" = "$IHEAD" ] && [ ! -e "$ISD/gate-nudge" ]; echo $?)"
   gate "" "$(ipay "$TA" sA)"
   iso_is "sessions: A's second stop at the HEAD is bounded by A's own nudge" "$([ "$rc" = 0 ] && printf '%s' "$err" | grep -qF 'has no recorded pass of behavioral-gate.sh'; echo $?)"
+  # Inside the registration's second, which bash 3.2 reads -nt to: a nudge written after it bounds the stop, one before it does not.
+  if SEC=$(sec_of "$ITR/active-run.json") && pin_ns $((SEC * NSEC + 100000000)) "$ITR/active-run.json" && pin_ns $((SEC * NSEC + 900000000)) "$ISD/gate-nudge-$KA"; then
+    rm -f "$ISD"/last* "$ISD"/blocked*; gate "" "$(ipay "$TA" sA)"
+    iso_is "sessions: a nudge written after the registration within its second bounds the stop" \
+      "$([ "$rc" = 0 ] && printf '%s' "$err" | grep -qF 'has no recorded pass of behavioral-gate.sh'; echo $?)"
+    pin_ns $((SEC * NSEC + 900000000)) "$ITR/active-run.json"; pin_ns $((SEC * NSEC + 100000000)) "$ISD/gate-nudge-$KA"
+    rm -f "$ISD"/last* "$ISD"/blocked*; gate "" "$(ipay "$TA" sA)"
+    iso_is "sessions: a nudge written before the registration within its second does not bound the stop" \
+      "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'has no recorded pass of behavioral-gate.sh'; echo $?)"
+  else
+    printf 'SKIP  same-second nudge cases: no python3, or a filesystem that keeps whole-second mtimes\n'
+  fi
   touch -t 200001010000 "$ISD/gate-nudge-$KA" "$ISD/gate-nudge-$KB"; touch -t 200101010000 "$ITR/active-run.json"
   rm -f "$ISD"/last* "$ISD"/blocked*; gate "" "$(ipay "$TA" sA)"
   iso_is "sessions: a nudge older than the registration is swept when another context blocks" \
