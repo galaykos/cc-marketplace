@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.13.5; earlier versions have no entries rather than invented ones.
 
+## 0.17.3 — 2026-12-08
+
+- **`scripts/scratch-ignore.sh` no longer dies on a scratch path with many tracked files.** It read `git ls-files -- <pattern> | head -1` under `set -o pipefail`. With more than a pipe buffer (64 KiB) of tracked paths under one pattern, git died of SIGPIPE and the script exited 141 before printing a row, so `/git-workflow:finish`'s scratch check failed with no reason. It reads the whole list now. Standing: gate — `scratch-ignore.test.sh` (1,000 tracked paths under `.design-kit/`; exit 141 on 0.17.1).
+
 ## 0.17.1 — 2026-11-21
 
 - **Standing labels say what holds them.** `--to` handling (`finish.md`, `references/destination-ahead.md`), the PR body and CODEOWNERS rules (`branch-completion`) and the PR-template read (`review-exchange`) were labelled agent-graded with no reviewer behind them; each now reads **recorded**. The scratch check was called a gate inside `/git-workflow:finish`, though running it is prose and "Leave it" continues: it is now **gate** for the script's verdict, **recorded** for running it.

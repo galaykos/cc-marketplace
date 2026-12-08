@@ -381,3 +381,14 @@ Measured: the harness's 40 assertions pass; with the no-checks branch replaced b
 and with every unfinished CheckRun read as finished 5 fail. Not measured: a live merge. The first
 live call was a `--dry-run --timeout 0` against a PR with running checks, which exited 6.
 
+## plugins/git-workflow/scripts/scratch-ignore.sh
+
+Written 2026-12-08 (git-workflow 0.17.3), with the pointer the script's header now carries. Standing: `gate` for the fix, `recorded` for the rule.
+
+- **What shipped.** `tracked="$(git ls-files -- "$pattern" 2>/dev/null | head -1)"` under `set -euo pipefail`.
+- **What it did.** `head -1` exits after one line. With more than a pipe buffer of tracked paths under one inventory pattern, git died of SIGPIPE, the substitution's status was 141, and `set -e` ended the script with exit 141 before it printed a row, so `/git-workflow:finish`'s scratch check failed with no reason.
+- **Found.** PR #347's cross-plugin scan (its report, 2026-12-08, "Findings"): rare, since it takes a scratch pattern whose tracked paths outrun 64 KiB.
+- **The fix.** The whole listing is captured; only whether it is empty is read. A git failure still ends the script under `set -e`, as before. The rule sits in one comment under `set`.
+- **Proof.** `scratch-ignore.test.sh`: 1,000 tracked paths of about 210 bytes under `.design-kit/` (210 KiB, past twice the pipe buffer). 0.17.1's script exits 141 every run; the fix prints the row `tracked=yes … TRACKED — not touched` and exits 0.
+- **Residual.** The listing is held in memory, so a pattern with very many tracked paths costs that much.
+- **Header: a recorded exception** to CLAUDE.md's three-line header rule (the coordinator's pick M2 (b), PR #349 round 2). Lines 2-34 are the `--help` text (`sed -n '2,34p'`), usage rather than history; the pointer and the rule comment sit after them.

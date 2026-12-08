@@ -214,5 +214,12 @@ set +e; out=$( (trap '' XFSZ; ulimit -f 0; "$lint" --card "$big_fw") 2>&1 ); rc=
 if [ "$rc" = 2 ] && grep -q framework-card-no-skill < <(printf '%s' "$out"); then printf 'PASS: no temp file: a framework file then 280 KiB of card, stamp none -> block (rc=2)\n'; pass=$((pass+1))
 else printf 'FAIL: no temp file: a framework file then 280 KiB of card, stamp none (rc=%s want=2; out=<%.300s>)\n' "$rc" "$out"; fail=$((fail+1)); fi
 
+# A <skill> element with no name="…" is an empty stamp (taskmaster 0.68.5): grep -Eo found no name, and set -e ended the lint with exit 1
+# instead of a verdict.
+printf '# 12 legacy\n\n- Files: `app/Http/Refund.php`\n<skill>laravel-best-practices</skill>\n\n**Verify:** `vendor/bin/pest --filter=refund`\n' > "$cache/noname-fw.md"
+run_case "card: a nameless <skill> on a framework card -> framework-card-no-skill" 2 "framework-card-no-skill" --card "$cache/noname-fw.md"
+printf '# 13 legacy\n\n- Files: `src/refund.py`\n<skill/>\n\n**Verify:** `pytest tests/test_refund.py::test_x`\n' > "$cache/noname-py.md"
+run_case "card: a nameless <skill/> on a non-framework card -> ok" 0 "" --card "$cache/noname-py.md"
+
 printf -- '---- %s passed, %s failed ----\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

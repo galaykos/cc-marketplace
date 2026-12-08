@@ -4,6 +4,8 @@
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/behavioral-gate.sh
 
 set -euo pipefail
+# Under pipefail a reader that stops early (grep -q, head, an awk exit) never reads a pipe of runner output: past a pipe buffer the writer dies of SIGPIPE (141) and the test reads false. Test captured text with text_grep; not a here-string, which is a temp file. A one-line pipe (find -print -quit) is safe.
+text_grep() { local t="$1"; shift; grep "$@" < <(printf '%s\n' "$t" 2>/dev/null); } # text_grep <text> <grep args...>
 
 PROG=behavioral-gate
 BG_RECORD_DIR=
@@ -365,7 +367,7 @@ verdict_py() {
 }
 
 # pytest's own counts: the stats part of a line (a kind is any one word, a plugin's after pytest's own), never the prose around it, or the 'Results (Ns):' block of
-# pytest-sugar and -pretty; a part right after a count item no part could start from ('job_1 failed, ') voids its line. Here-strings, never `printf | grep -q`: under pipefail an early match past 64 KiB is SIGPIPE (141), read as no match.
+# pytest-sugar and -pretty; a part right after a count item no part could start from ('job_1 failed, ') voids its line.
 py_stats() {
   local s
   s=$(awk '
@@ -379,19 +381,19 @@ py_stats() {
         if (substr(line, 1, st - 1) ~ /[0-9]+ [^ ,]+, $/) { skip = 1; break }
         out = out substr(line, st, en - st) "\n"; p = en
       }
-      if (skip) print "unreadable-count-item"; else printf "%s", out }' <<<"$CAP")
+      if (skip) print "unreadable-count-item"; else printf "%s", out }' < <(printf '%s\n' "$CAP"))
   [ -n "$s" ] && printf '%s\n' "$s"
 }
 py_red_stats() {
   local stats
   stats=$(py_stats) || return 1
-  grep -Eq '(^|[^0-9])[1-9][0-9]* (subtests )?(failed|errors?)([^[:alpha:]]|$)' <<<"$stats"
+  text_grep "$stats" -Eq '(^|[^0-9])[1-9][0-9]* (subtests )?(failed|errors?)([^[:alpha:]]|$)'
 }
 # A wrapper's exit code may be its own: a count on the stats line, unittest's 'Ran N tests' or a -qq progress line shows a suite ran.
 py_ran() {
   local stats; stats=$(py_stats || :)
-  grep -Eq '(^|[^0-9])[1-9][0-9]* (subtests )?(passed|failed)' <<<"$stats" ||
-    { ! grep -Fxq unreadable-count-item <<<"$stats" && grep -Eq '^Ran [1-9][0-9]* tests?|^[.FEsxX]*[.F][.FEsxX]*[[:space:]]*\[[[:space:]]*[0-9]+(%|/[0-9]+)\]' <<<"$CAP"; }
+  text_grep "$stats" -Eq '(^|[^0-9])[1-9][0-9]* (subtests )?(passed|failed)' ||
+    { ! text_grep "$stats" -Fxq unreadable-count-item && text_grep "$CAP" -Eq '^Ran [1-9][0-9]* tests?|^[.FEsxX]*[.F][.FEsxX]*[[:space:]]*\[[[:space:]]*[0-9]+(%|/[0-9]+)\]'; }
 }
 
 # parse_<lang>: CAP and RUN_RC -> verdict, shared with --runner-for, so a replacement must show the count the built-in would (`docker exec` into a stopped container exits 1 with none).
@@ -439,8 +441,8 @@ verdict_js() {
     covered_or_red "node --test"; return
   fi
   # Fallback when node emitted no count summary at all: the 'tests N' heuristic.
-  if printf '%s\n' "$CAP" | grep -Eq 'tests[[:space:]]+0([^0-9]|$)'; then printf 'empty-suite\n'; return; fi
-  if printf '%s\n' "$CAP" | grep -Eq 'tests[[:space:]]+[1-9][0-9]*'; then covered_or_red "node --test"; return; fi
+  if text_grep "$CAP" -Eq 'tests[[:space:]]+0([^0-9]|$)'; then printf 'empty-suite\n'; return; fi
+  if text_grep "$CAP" -Eq 'tests[[:space:]]+[1-9][0-9]*'; then covered_or_red "node --test"; return; fi
   log "node --test: no parseable 'tests N' summary (exit=$RUN_RC) — cannot confirm (fail-closed)"
   printf 'unverifiable-suite\n'
 }
@@ -463,12 +465,12 @@ verdict_pkg() {
 
 parse_js() { # the package.json script's parse; a --runner-for js command is a script too
   # The count must follow jest's own 'Tests:' label: "Test Suites: 1 passed" is printed by an empty run too.
-  if printf '%s\n' "$CAP" | grep -Eiq \
+  if text_grep "$CAP" -Eiq \
       'tests[[:space:]]+[1-9]|[1-9][0-9]*[[:space:]]+passing|(^|[^A-Za-z])Tests:[[:space:]]+([0-9]+[[:space:]]+[a-z]+,[[:space:]]+)*[1-9][0-9]*[[:space:]]+(passed|failed)|^[[:space:]]*[1-9][0-9]*[[:space:]]+(pass|fail)(ed)?([^[:alpha:]]|$)|Ran [1-9][0-9]* tests?'; then
     covered_or_red js; return
   fi
   # Anchored to jest's own 'Tests:' label: jest prints "Snapshots:   0 total" on every run.
-  if printf '%s\n' "$CAP" | grep -Eiq 'No tests found|tests[[:space:]]+0([^0-9]|$)|Tests:[[:space:]]+0[[:space:]]+total|0[[:space:]]+passing'; then
+  if text_grep "$CAP" -Eiq 'No tests found|tests[[:space:]]+0([^0-9]|$)|Tests:[[:space:]]+0[[:space:]]+total|0[[:space:]]+passing'; then
     printf 'empty-suite\n'; return
   fi
   log "js: no parseable test count in output — refusing to assume coverage (fail-closed)"
@@ -491,16 +493,16 @@ verdict_go() {
 
 parse_go() {
   # A build failure runs zero tests yet prints 'FAIL pkg [build failed]': unverifiable before the covered check.
-  if printf '%s\n' "$CAP" | grep -Eq '\[(build|setup) failed\]'; then
+  if text_grep "$CAP" -Eq '\[(build|setup) failed\]'; then
     log "go test: package failed to build/setup — no tests executed (fail-closed)"
     printf 'unverifiable-suite\n'; return
   fi
   # Covered before empty (one package's 'ok' beside another's '[no test files]'); result lines only: a wrapper's "--- :go:" banner is none.
-  if printf '%s\n' "$CAP" | grep -Eq \
+  if text_grep "$CAP" -Eq \
       '^(ok|FAIL)[[:space:]]+[^[:space:]]+|^--- (PASS|FAIL|SKIP):|^(PASS|FAIL)$|^DONE [1-9][0-9]* tests?'; then
     covered_or_red "go test"; return
   fi
-  if printf '%s\n' "$CAP" | grep -Eq 'no test files'; then printf 'empty-suite\n'; return; fi
+  if text_grep "$CAP" -Eq 'no test files'; then printf 'empty-suite\n'; return; fi
   log "go test: no parseable result — fail-closed"; printf 'unverifiable-suite\n'
 }
 
@@ -528,10 +530,10 @@ verdict_php() {
 
 parse_php() {
   # PHPUnit's empty signal is "No tests executed!"; Pest's is "No tests found".
-  if printf '%s\n' "$CAP" | grep -Eq 'No tests executed|No tests found'; then printf 'empty-suite\n'; return; fi
+  if text_grep "$CAP" -Eq 'No tests executed|No tests found'; then printf 'empty-suite\n'; return; fi
   # PHPUnit prints FAILURES! / ERRORS! only on a red run, so a wrapper's exit 0 cannot turn it green.
-  if printf '%s\n' "$CAP" | grep -Eq 'FAILURES!|ERRORS!'; then log "php: FAILURES!/ERRORS! (exit $RUN_RC) — suite RED"; printf 'failing-suite\n'; return; fi
-  if printf '%s\n' "$CAP" | grep -Eq 'OK \([1-9][0-9]* test|Tests:[[:space:]]+[1-9]'; then covered_or_red php; return; fi
+  if text_grep "$CAP" -Eq 'FAILURES!|ERRORS!'; then log "php: FAILURES!/ERRORS! (exit $RUN_RC) — suite RED"; printf 'failing-suite\n'; return; fi
+  if text_grep "$CAP" -Eq 'OK \([1-9][0-9]* test|Tests:[[:space:]]+[1-9]'; then covered_or_red php; return; fi
   log "php: no parseable test count in output — refusing to assume coverage (fail-closed)"
   printf 'unverifiable-suite\n'
 }
@@ -552,13 +554,13 @@ verdict_rs() {
 
 parse_rs() {
   # A compile error runs zero tests: unverifiable before anything else, like go's '[build failed]'.
-  if printf '%s\n' "$CAP" | grep -Eq 'error\[E[0-9]+\]|error: could not compile|^error: aborting'; then
+  if text_grep "$CAP" -Eq 'error\[E[0-9]+\]|error: could not compile|^error: aborting'; then
     log "cargo test: crate failed to compile — no tests executed (fail-closed)"
     printf 'unverifiable-suite\n'; return
   fi
   # Covered before empty: one 'test result:' line per target, so a 0-passed line sits beside a real one.
-  if printf '%s\n' "$CAP" | grep -Eq 'test result:.*[1-9][0-9]* passed|[1-9][0-9]* tests? run:'; then covered_or_red "cargo test"; return; fi
-  if printf '%s\n' "$CAP" | grep -Eq 'test result:.*\b0 passed'; then printf 'empty-suite\n'; return; fi
+  if text_grep "$CAP" -Eq 'test result:.*[1-9][0-9]* passed|[1-9][0-9]* tests? run:'; then covered_or_red "cargo test"; return; fi
+  if text_grep "$CAP" -Eq 'test result:.*\b0 passed'; then printf 'empty-suite\n'; return; fi
   log "cargo test: no parseable 'test result:' line — fail-closed"; printf 'unverifiable-suite\n'
 }
 
@@ -582,8 +584,8 @@ verdict_rb() {
 
 parse_rb() {
   # rspec prints one summary line per run, so '0 examples' is unambiguous and checked first.
-  if printf '%s\n' "$CAP" | grep -Eq '(^|[^0-9])0 examples'; then printf 'empty-suite\n'; return; fi
-  if printf '%s\n' "$CAP" | grep -Eq '[1-9][0-9]* examples?|[1-9][0-9]* runs?, '; then covered_or_red rspec; return; fi
+  if text_grep "$CAP" -Eq '(^|[^0-9])0 examples'; then printf 'empty-suite\n'; return; fi
+  if text_grep "$CAP" -Eq '[1-9][0-9]* examples?|[1-9][0-9]* runs?, '; then covered_or_red rspec; return; fi
   log "rspec: no parseable 'N examples' summary — fail-closed"; printf 'unverifiable-suite\n'
 }
 
@@ -609,17 +611,17 @@ verdict_java() {
 }
 
 parse_java() {
-  if printf '%s\n' "$CAP" | grep -Eq 'Tests run: 0|Task :[a-zA-Z:]*test NO-SOURCE|No tests found|There are no tests to run|did not discover any tests'; then
+  if text_grep "$CAP" -Eq 'Tests run: 0|Task :[a-zA-Z:]*test NO-SOURCE|No tests found|There are no tests to run|did not discover any tests'; then
     printf 'empty-suite\n'; return
   fi
   # UP-TO-DATE ran nothing this invocation (a wrapper or init script can still skip the task): not a pass.
-  if printf '%s\n' "$CAP" | grep -Eq 'Task :[a-zA-Z:]*test UP-TO-DATE'; then
+  if text_grep "$CAP" -Eq 'Task :[a-zA-Z:]*test UP-TO-DATE'; then
     log "java/kotlin: the test task was UP-TO-DATE — nothing executed this invocation (fail-closed)"
     printf 'unverifiable-suite\n'; return
   fi
-  if printf '%s\n' "$CAP" | grep -Eq 'Tests run: [1-9]|[1-9][0-9]* tests? completed'; then covered_or_red java/kotlin; return; fi
+  if text_grep "$CAP" -Eq 'Tests run: [1-9]|[1-9][0-9]* tests? completed'; then covered_or_red java/kotlin; return; fi
   # Weak signal, stated: green Gradle prints no count, so test sources + BUILD SUCCESSFUL reads covered (runners.md names the ways past it); built-in run only.
-  if [ -z "${1:-}" ] && printf '%s\n' "$CAP" | grep -Eq 'BUILD SUCCESSFUL'; then
+  if [ -z "${1:-}" ] && text_grep "$CAP" -Eq 'BUILD SUCCESSFUL'; then
     log "java/kotlin: gradle printed no test counts; falling back to test-sources-exist + BUILD SUCCESSFUL (weak signal — see runners.md)"
     printf 'covered\n'; return
   fi
@@ -639,7 +641,7 @@ verdict_custom() { # verdict_custom <spec> [<lang>]
     log "custom runner: did not start (exit $RUN_RC: not-executable/not-found/signal) — fail-closed"
     printf 'unverifiable-suite\n'; return
   fi
-  if printf '%s\n' "$CAP" | grep -Eq -- "$empty"; then
+  if text_grep "$CAP" -Eq -- "$empty"; then
     log "custom runner: output matched the declared empty signal /$empty/"
     printf 'empty-suite\n'; return
   fi
@@ -708,7 +710,7 @@ smoke_entrypoints() {
         bg_record entrypoint-error
         exit 2
       fi
-      if printf '%s\n' "$CAP" | grep -Eiq 'usage|help|option|--[a-z]'; then
+      if text_grep "$CAP" -Eiq 'usage|help|option|--[a-z]'; then
         log "entrypoint[$ep]: exit $RUN_RC but printed usage/help — conventional usage exit, not a crash"
       else
         log "entrypoint[$ep]: errored on invoke (exit $RUN_RC) with no usage output — treating as crash"
@@ -737,10 +739,10 @@ smoke_entrypoints() {
       run_capture "$ep2" "$flag"; out_with="$CAP";    total_spent "entrypoint[$ep2] $flag"
       run_capture "$ep2";         out_without="$CAP"; total_spent "entrypoint[$ep2]"
       ok=1
-      if ! printf '%s\n' "$out_with"    | grep -qF -- "$with";    then ok=0; fi
-      if   printf '%s\n' "$out_without" | grep -qF -- "$with";    then ok=0; fi
-      if ! printf '%s\n' "$out_without" | grep -qF -- "$without"; then ok=0; fi
-      if   printf '%s\n' "$out_with"    | grep -qF -- "$without"; then ok=0; fi
+      if ! text_grep "$out_with"    -qF -- "$with";    then ok=0; fi
+      if   text_grep "$out_without" -qF -- "$with";    then ok=0; fi
+      if ! text_grep "$out_without" -qF -- "$without"; then ok=0; fi
+      if   text_grep "$out_with"    -qF -- "$without"; then ok=0; fi
       if [ "$out_with" = "$out_without" ]; then
         log "entrypoint[$ep2]: '$flag' produced IDENTICAL output with/without — no observable effect"
         ok=0
