@@ -163,5 +163,37 @@ printf '# Index\n\nno milestones here\n' > "$T/00-INDEX.md"
 ix "an index with no milestone heading is a usage error" 3 "no \"### Milestone" ""
 expect "--index with --group is a usage error" 3 "usage" "" -- --index "$T/00-INDEX.md" --group 01,02
 
+# Which <depends-on> is the card's own: the first that opens a line outside <must-not> and a code fence, as card-set-lint.sh reads it.
+reset
+card 01 02 '<file path="src/a.ts" mode="create"/>'
+card 02 none '<file path="src/b.ts" mode="create"/>'
+{ printf '# 02\n\nThe old card used <depends-on>01</depends-on> here.\n\n'; cat "$T/02-card.md"; } > "$T/x" && mv "$T/x" "$T/02-card.md"
+expect "a <depends-on> inside prose is not the card's (no cycle)" 0 "level 1: 01" "cycle" --
+awk '{ print } /^<\/facts>/ { print "<must-not>"; print "<depends-on>01</depends-on>"; print "</must-not>" }' "$T/01-card.md" > "$T/x" && mv "$T/x" "$T/01-card.md"
+sed 's/^<depends-on>01<\/depends-on>$//' "$T/02-card.md" > "$T/x" && mv "$T/x" "$T/02-card.md"
+awk '{ print } /^<\/facts>/ { print "<must-not>"; print "<depends-on>01</depends-on>"; print "</must-not>" }' "$T/02-card.md" > "$T/x" && mv "$T/x" "$T/02-card.md"
+expect "a <depends-on> inside <must-not> is not the card's (no cycle)" 0 "level 1: 01" "cycle" --
+printf '<depends-on>01</depends-on>\n' >> "$T/02-card.md"
+expect "only the first element is read" 0 "level 1: 01" "cycle" --
+
+# A CRLF index: a milestone id read from a heading with no title would end in CR ("milestone A\r: …"); a Files: path loses its CR either way.
+reset
+card 01 none '<file path="src/a/x.ts" mode="create"/>'
+card 02 none '<file path="src/a/y.ts" mode="create"/>'
+printf '### Milestone A\r\nFiles: src/a/\r\nCards: 01\r\n\r\n### Milestone B\r\nFiles: src/a/y.ts\r\nCards: 02\r\n' > "$T/00-INDEX.md"
+ix "a CRLF index: milestone B's id and its overlap read without CR" 0 "milestone B: serial — overlaps A on src/a/y.ts" ""
+ix "a CRLF index: milestone A's too" 0 "milestone A: serial — overlaps B on src/a/y.ts" ""
+
+# A Latin-1 byte in a <file> path: in a UTF-8 locale GNU grep drops the match, so both cards would read as no-files. Only where that hazard exists.
+case "$(printf 'Caf\351\n' | LC_ALL=C.UTF-8 grep -v NOMATCH 2>/dev/null)" in
+  "$(printf 'Caf\351')") printf 'SKIP: Latin-1 <file> path: grep keeps the line under C.UTF-8 here, so the hazard is absent\n' ;;
+  *) reset
+     printf '<card id="01">\n<depends-on>none</depends-on>\n<facts>\n<file path="src/caf\351.py" mode="create"/>\n</facts>\n</card>\n' > "$T/01-card.md"
+     printf '<card id="02">\n<depends-on>none</depends-on>\n<facts>\n<file path="src/caf\351.py" line="1" mode="edit">x</file>\n</facts>\n</card>\n' > "$T/02-card.md"
+     out=$(LC_ALL=C.UTF-8 bash "$C" --dir "$T" --group 01,02 2>&1); rc=$?
+     if [ "$rc" = 1 ] && printf '%s' "$out" | grep -q 'overlap: cards 01 and 02 both write src/caf'; then ok "a Latin-1 <file> path is read in a UTF-8 locale"
+     else bad "a Latin-1 <file> path in a UTF-8 locale (rc=$rc out=$out)"; fi ;;
+esac
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

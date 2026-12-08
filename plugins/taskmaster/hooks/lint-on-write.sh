@@ -1,6 +1,6 @@
 #!/bin/bash
-# lint-on-write.sh — PostToolUse on Write|Edit|MultiEdit under <project>/.cc-artifacts/taskmaster/: a spec (specs/*.md holding an "## Ambiguity ledger" heading, or not named *-design.md) -> spec-ledger; tasks/<set>/00-INDEX.md -> card-set and index, except while task-runner's active-run.json names that index for this session; a card (tasks/<set>/[0-9]*.md but 00-*, holding a <card> or **Verify:** line or named by 00-INDEX.md) -> card-shape, verify-teeth, card-paths, skills-stamp. A lint's exit 2 returns block feedback with its FAIL lines (WARN and NOTE dropped), and any exit but 0, 2 or 3 blocks as "the <lint> lint crashed (exit N)" (a FAIL line printed before the crash still counts as a FAIL); the write stands. Off: CC_TASKMASTER_LINT=off (unset: /config option cc_taskmaster_lint). Standing: gate on write.
-# Misses: Bash writes (heredoc, > redirect, sed -i) and NotebookEdit; taskmaster-docs/, .claude/taskmaster/, a Windows path, a '..' segment where GNU realpath is missing; a model that ignores the feedback; a card edited after its index; a card with neither line that its index does not name yet; a *-design.md spec with no ledger heading; an index whose run was registered with no session_id (it holds every session). Silent: no jq, a missing lint, a lint's exit 3 (usage), a killed run.
+# lint-on-write.sh — PostToolUse on Write|Edit|MultiEdit under <project>/.cc-artifacts/taskmaster/: a spec (specs/*.md holding an "## Ambiguity ledger" heading, or not named *-design.md) -> spec-ledger; tasks/<set>/00-INDEX.md -> card-set and index, except while task-runner's active-run.json names that index for this session; a card (tasks/<set>/[0-9]*.md but 00-*, holding a <card> or **Verify:** line or named by 00-INDEX.md) -> card-shape, verify-teeth, card-paths, skills-stamp. A lint's exit 2 with a "<lint>: " line returns block feedback with its FAIL lines (WARN and NOTE dropped); any other exit but 0 or 3, and an exit 2 with no such line, blocks as "the <lint> lint crashed (exit N)" (a FAIL line printed before the crash still counts as a FAIL); the write stands. Off: CC_TASKMASTER_LINT=off (unset: /config option cc_taskmaster_lint). Standing: gate on write.
+# Misses: Bash writes (heredoc, > redirect, sed -i) and NotebookEdit; taskmaster-docs/, .claude/taskmaster/, a Windows path, a '..' segment where GNU realpath is missing; a model that ignores the feedback; a card edited after its index; a card with neither line that its index does not name yet; a *-design.md spec with no ledger heading; an index whose run holds this session: one registered with no session_id (it holds every session), a payload with no session_id, a run this session left registered (aborted) until the session ends, and after an id change (/clear) the run's own index draws feedback; a lint that crashed after printing a "<lint>: " line reads as a FAIL. Silent: no jq, a missing lint, a lint's exit 3 (usage), a killed run.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/hooks/lint-on-write.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -28,7 +28,6 @@ cc_option() {
 MAX_LINES=30
 MAX_CHARS=400
 
-# run_owns <index>: a run registered under the project or its git top names <index>, and the run is this session's.
 run_owns() {
   local r f idx want owner
   want="$(cd "$(dirname "$1")" 2>/dev/null && pwd -P)/$(basename "$1")"
@@ -87,9 +86,11 @@ run_owns() {
     tasks/*/[0-9]*.md)
       # card-lint-observe's card test: a <card> or **Verify:** line, or named by the index (file name, or its number opening a row).
       n=${base%%-*}; case "$n" in '' | *[!0-9]*) ;; *) n="0*$((10#$n))" ;; esac
+      # The file name counts as a whole word only (1-a.md is not named by 11-a.md); a number counts only when it is digits.
+      esc=$(printf '%s' "$base" | LC_ALL=C sed 's/[][\.*^$+?(){}|]/\\&/g')
       grep -Eq '^<card( |>)|\*\*Verify:\*\*' "$path" \
-        || grep -qF -- "$base" "$index" \
-        || grep -Eq "^[[:space:]]*\|[[:space:]]*$n[[:space:]]*\|" "$index" || exit 0
+        || LC_ALL=C grep -Eq -- "(^|[^A-Za-z0-9._-])$esc([^A-Za-z0-9_-]|$)" "$index" \
+        || { case "$n" in 0\**) grep -Eq "^[[:space:]]*\|[[:space:]]*$n[[:space:]]*\|" "$index" ;; *) false ;; esac; } || exit 0
       lints="card-shape verify-teeth card-paths skills-stamp" ;;
     *) exit 0 ;;
   esac
@@ -108,18 +109,19 @@ run_owns() {
       *) out=$(cd "$proj" && "$BASH" "$s" --card "$path" 2>&1 >/dev/null </dev/null) ;;
     esac
     rc=$?
-    # 0 clean, 3 usage (a half-written card, a set with no cards): no feedback. Any exit but 2 left is a crash, never a clean pass.
+    # 0 clean, 3 usage (a half-written card, a set with no cards): no feedback. Any other exit is a crash, never a clean pass, and so is
+    # an exit 2 with no "<lint>: " line: bash exits 2 on a syntax error, and so does a grep that cannot parse its pattern under set -e.
     case "$rc" in 0 | 3) continue ;; esac
     # LC_ALL=C throughout (and grep -a): a lint quoting a Latin-1 byte must not make grep call it binary or BSD sed and cut stop.
     lines=$(printf '%s\n' "$out" | LC_ALL=C grep -a -vE '^[A-Za-z-]+: (WARN|warn|NOTE)([[:space:]]|$)' | LC_ALL=C sed '/^[[:space:]]*$/d')
-    if [ "$rc" = 2 ]; then
-      [ -n "$lines" ] || lines="$l: the lint exited 2 and printed no reason"
+    case "
+$lines" in *"
+$l: "*) has_fail=1 ;; *) has_fail=0 ;; esac
+    if [ "$rc" = 2 ] && [ "$has_fail" = 1 ]; then
       failed="$failed${failed:+, }$l"
     else
       # A FAIL line printed before the crash is still a finding on the file: that lint counts as failing too, so its fix hints ride along.
-      case "
-$lines" in *"
-$l: "*) failed="$failed${failed:+, }$l"; partial="$partial${partial:+, }$l" ;; *) crashed_only="$crashed_only${crashed_only:+, }$l" ;; esac
+      if [ "$has_fail" = 1 ]; then failed="$failed${failed:+, }$l"; partial="$partial${partial:+, }$l"; else crashed_only="$crashed_only${crashed_only:+, }$l"; fi
       lines="the $l lint crashed (exit $rc)${lines:+
 $lines}"
     fi
@@ -145,12 +147,13 @@ $lines}"
     hint="$hint The index's form is $plugin/skills/task-cards/references/index-grammar.md: task-runner, candor and overseer read only that form." ;;
   esac
   case "$failed" in *card-set*)
-    hint="$hint card-set's fixes land in the cards it names; it runs again on the next write of 00-INDEX.md, or by hand ($scripts/card-set-lint.sh --dir $dir)."
+    hint="$hint card-set's fixes land in the cards it names; it runs again on the next write of 00-INDEX.md, or by hand ('$scripts/card-set-lint.sh' --dir '$dir')."
     pending=""
-    # A card file name, not a date: specs/2026-12-07-x.md holds "-07-…md" and "-12-…md", so a '-' before the number disqualifies it.
+    # A card file name, not a date: specs/2026-12-07-x.md holds "-07-…md" and "-12-…md", so a '-' before the number disqualifies it (an '_' does not: _02-b.md_ is italics).
     for m in $(printf '%s\n' "$found" | LC_ALL=C sed -nE 's/.* ([0-9]+), which has no card$/\1/p' | sort -un); do
-      grep -Eq "^[[:space:]]*\|[[:space:]]*0*$m[[:space:]]*\||(^|[^0-9A-Za-z_-])0*$m-[A-Za-z0-9._-]*\.md" "$index" && pending="$pending${pending:+, }$m"
+      grep -Eq "^[[:space:]]*\|[[:space:]]*0*$m[[:space:]]*\||(^|[^0-9A-Za-z-])0*$m-[A-Za-z0-9._-]*\.md" "$index" && pending="$pending${pending:+, }$m"
     done
+    case "$pending" in *,*) pending="cards $pending" ;; ?*) pending="card $pending" ;; esac
     [ -z "$pending" ] || hint="$hint The index lists cards not written yet ($pending): a 'which has no card' line about them clears once they exist, so write them rather than drop a correct <depends-on> or consumer." ;;
   esac
   rel=${path#"$proj"/}

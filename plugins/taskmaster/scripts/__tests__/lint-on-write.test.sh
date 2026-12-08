@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Harness for hooks/lint-on-write.sh, real PostToolUse payloads: each path routes to its lints, a clean file is silent, a failing file blocks with every FAIL line the lint prints by hand (each fixture checked against its lint first), and other paths and tools, a non-card numbered file, a design doc, the off switch, a run-owned index, no jq and a missing lint stay silent, and a lint that crashes blocks.
-# Misses: a real host (its 10 s timeout, card-lint-observe running beside it), the lints' own verdicts (their harnesses), a real macOS run (a failing realpath is simulated), a Windows path.
+# Misses: a real host (its 10 s timeout, card-lint-observe running beside it, the payload's session_id against register-run.sh's), the lints' own verdicts (their harnesses), a real macOS run (a failing realpath, BSD sed and cut are simulated; the stubs refuse any high byte, valid UTF-8 too), a Windows path; the GNU-grep Latin-1 case SKIPs where C.UTF-8 keeps the line.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/hooks/lint-on-write.sh
 set -u
 unset CLAUDE_PROJECT_DIR CLAUDE_PLUGIN_ROOT CC_CARDLINT_DIR CC_TASKMASTER_LINT CLAUDE_PLUGIN_OPTION_CC_TASKMASTER_LINT
@@ -60,7 +60,7 @@ EOF
   if [ -z "$missing" ]; then ok "$name"; else bad "$name (reason lacks:$missing; reason: $reason)"; fi
 }
 # blocks() must refuse an empty expectation: a fixture that printed nothing would otherwise pass on any block.
-blocks_selfcheck() { local r; r=$(blocks "self-check" "" -- "$@"); case "$r" in FAIL:*) ok "blocks() refuses an empty expectation" ;; *) bad "blocks() passed with no expected line ($r)" ;; esac; }
+blocks_selfcheck() { local r; r=$(blocks "self-check" "" -- "$@"); case "$r" in "FAIL: self-check (no expected line"*) ok "blocks() refuses an empty expectation" ;; *) bad "blocks() passed with no expected line ($r)" ;; esac; }
 silent() {
   local name=$1; shift
   out=$(run "$@"); rc=$?
@@ -157,6 +157,11 @@ fixture "half-written card" verify-teeth 3 --card "$C/07-half.md"
 out=$(run Write "$C/07-half.md")
 if printf '%s' "$out" | jq -r '.reason' | grep -q '^card-shape: ' && ! printf '%s' "$out" | jq -r '.reason' | grep -q '^verify-teeth'; then
   ok "a lint's exit 3 is silent; the others still report"; else bad "exit 3 handling (got: $out)"; fi
+# An empty <verify></verify> is a finished card no command can check: verify-teeth FAILs it, where a card with no element yet stays usage.
+card "$C/15-empty.md" "$GOAL" "" "" "$SKILL"
+fixture "empty verify (shape)" card-shape 0 --card "$C/15-empty.md" && fixture "empty verify" verify-teeth 2 --card "$C/15-empty.md" \
+  && blocks "an empty <verify></verify> blocks with verify-teeth's empty-verify" "$hand_out" -- Write "$C/15-empty.md"
+rm -f "$C/15-empty.md"
 
 # A lint that only warns exits 0, so nothing is sent: a framework card stamped with a skill no plugin ships.
 card "$C/08-warn.md" "$GOAL" "$VERIFY" '<file path="app/Http/Refund.php" mode="create"/>' '<skill name="nosuchplugin:nosuchskill"/>'
@@ -165,9 +170,11 @@ fixture "WARN-only card" skills-stamp 0 --card "$C/08-warn.md" \
 
 # A numbered file is a card only by card-lint-observe's test: a <card> or **Verify:** line, or named by its set's index.
 printf '# Probe results\n\n| probe | result |\n|---|---|\n| ping | ok |\n' > "$C/13-probe-results.md"
-silent "a numbered notes file (no <card>, no Verify, no index) is not a card" Write "$C/13-probe-results.md"
-printf '# Overview\n\njust notes\n' > "$C/00-OVERVIEW.md"
-silent "a 00- file other than 00-INDEX.md is never a card" Write "$C/00-OVERVIEW.md"
+fixture "notes file, if routed" card-shape 2 --card "$C/13-probe-results.md" \
+  && silent "a numbered notes file (no <card>, no Verify, no index) is not a card" Write "$C/13-probe-results.md"
+printf '<card id="00">\n# Overview\n\njust notes\n' > "$C/00-OVERVIEW.md"
+fixture "00- file with a <card> line, if routed" card-shape 2 --card "$C/00-OVERVIEW.md" \
+  && silent "a 00- file other than 00-INDEX.md is never a card, even with a <card> line and no index" Write "$C/00-OVERVIEW.md"
 printf '# 11 legacy\n\n- **Verify:** `pytest`\n' > "$C/11-legacy.md"
 fixture "legacy Verify card" verify-teeth 2 --card "$C/11-legacy.md" \
   && blocks "a **Verify:** line makes a numbered file a card" "$hand_out" -- Write "$C/11-legacy.md"
@@ -188,7 +195,12 @@ fixture "index-row file 5" card-shape 2 --card "$NM/5-row.md" \
 fixture "index-row file 100" card-shape 2 --card "$NM/100-row.md" \
   && blocks "a file 100-row.md is the index's row 100" "$hand_out" -- Write "$NM/100-row.md"
 printf '# 6\n\nnotes only\n' > "$NM/6-row.md"
-silent "a numbered notes file whose number opens no row is not a card" Write "$NM/6-row.md"
+fixture "notes file 6, if routed" card-shape 2 --card "$NM/6-row.md" \
+  && silent "a numbered notes file whose number opens no row is not a card" Write "$NM/6-row.md"
+# The index names a file by its whole name: 1-a.md is not named by "11-a.md".
+printf 'Card 11 is 11-a.md.\n' >> "$NM/00-INDEX.md"; printf '# 1\n\nnotes only\n' > "$NM/1-a.md"
+fixture "notes file 1-a.md, if routed" card-shape 2 --card "$NM/1-a.md" \
+  && silent "a file name inside a longer index name (1-a.md in 11-a.md) is not a card" Write "$NM/1-a.md"
 
 # Index: tasks/<set>/00-INDEX.md -> card-set
 Y="$TM/tasks/cyc"
@@ -205,7 +217,7 @@ fixture "cyclic set" card-set 2 --dir "$Y" && cyc_lines=$hand_out \
 [ "$(printf '%s\n' "$cyc_lines" | grep -c '^card-set: depends-cycle: ')" = 2 ] || bad "fixture cyclic set: want two depends-cycle lines ($cyc_lines)"
 out=$(run Edit "$Y/00-INDEX.md"); reason=$(printf '%s' "$out" | jq -r '.reason' 2>/dev/null)
 if [ -n "$reason" ] && ! printf '%s\n' "$reason" | grep -q 'NOTE'; then ok "a NOTE beside a FAIL stays out of the feedback"; else bad "NOTE leaked or no block ($out)"; fi
-printf '%s' "$reason" | grep -qF "card-set's fixes land in the cards it names; it runs again on the next write of 00-INDEX.md, or by hand ($PLUG/scripts/card-set-lint.sh --dir $Y)." \
+printf '%s' "$reason" | grep -qF "card-set's fixes land in the cards it names; it runs again on the next write of 00-INDEX.md, or by hand ('$PLUG/scripts/card-set-lint.sh' --dir '$Y')." \
   && ok "a card-set FAIL says the fix goes in the cards and how it re-runs" || bad "card-set hint (got: $reason)"
 printf '%s' "$reason" | grep -qF 'not written yet' && bad "a cycle draws the index-before-cards hint ($reason)" || ok "a cycle draws no index-before-cards hint"
 silent "a card write does not run card-set (its cycle is not reported)" Write "$Y/01-a.md"
@@ -223,6 +235,8 @@ printf '{"slug":"cyc","index_path":"%s","session_id":"sess-A"}\n' "$Y/00-INDEX.m
 silent "the session that registered the run is left alone" Edit "$Y/00-INDEX.md"
 printf '{"slug":"cyc","index_path":"%s","session_id":"sess-OLD"}\n' "$Y/00-INDEX.md" > "$TR/active-run.json"
 blocks "a run another session left registered (aborted) does not silence the index" "$cyc_lines" -- Edit "$Y/00-INDEX.md"
+out=$(payload Edit "$Y/00-INDEX.md" | jq -c 'del(.session_id)' | bash "$H")
+[ -z "$out" ] && ok "a payload with no session_id stands down for a registered run (named in Misses)" || bad "no session_id in the payload (got: $out)"
 printf '{"slug":"other","index_path":".cc-artifacts/taskmaster/tasks/other/00-INDEX.md"}\n' > "$TR/active-run.json"
 blocks "another run's index does not silence this one" "$cyc_lines" -- Edit "$Y/00-INDEX.md"
 rm "$TR/active-run.json"
@@ -248,8 +262,15 @@ printf '# Index\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | pendin
 fixture "index before its cards" card-set 2 --dir "$PT" \
   && blocks "an index written before its cards blocks with depends-missing" "$hand_out" -- Write "$PT/00-INDEX.md"
 out=$(run Write "$PT/00-INDEX.md")
-printf '%s' "$out" | jq -r '.reason' | grep -qF "The index lists cards not written yet (2): a 'which has no card' line about them clears once they exist" \
+printf '%s' "$out" | jq -r '.reason' | grep -qF "The index lists cards not written yet (card 2): a 'which has no card' line about them clears once they exist" \
   && ok "a card the index lists but nobody wrote yet draws the hint" || bad "index-before-cards hint (got: $out)"
+# A card name in underscore italics (_03-c.md_) is still a card the index lists; two pending cards read "(cards 2, 3)".
+card "$PT/01-a.md" "$GOAL" "$VERIFY" "" "$SKILL" "02, 03"
+printf '# Index\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | pending |\n| 02 | 02-b.md | pending |\n\nNext: _03-c.md_\n' > "$PT/00-INDEX.md"
+fixture "index before two cards" card-set 2 --dir "$PT" && out=$(run Write "$PT/00-INDEX.md")
+printf '%s' "$out" | jq -r '.reason' 2>/dev/null | grep -qF "The index lists cards not written yet (cards 2, 3)" \
+  && ok "an underscore before a card name does not hide it, and two pending cards are named as cards" || bad "underscore / plural hint (got: $out)"
+printf '# Index\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | pending |\n| 02 | 02-b.md | pending |\n' > "$PT/00-INDEX.md"
 card "$PT/01-a.md" "$GOAL" "$VERIFY" "" "$SKILL" 03
 fixture "a dependency the index does not list" card-set 2 --dir "$PT" && out=$(run Write "$PT/00-INDEX.md")
 printf '%s' "$out" | jq -e '.decision == "block"' >/dev/null 2>&1 && ! printf '%s' "$out" | grep -qF 'not written yet' \
@@ -259,6 +280,7 @@ PD="$TM/tasks/dated"; mkdir -p "$PD"
 card "$PD/01-a.md" "$GOAL" "$VERIFY" "" "$SKILL" "07, 12"
 printf '# Index\n\nSpec: .cc-artifacts/taskmaster/specs/2026-12-07-refunds.md\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | pending |\n' > "$PD/00-INDEX.md"
 fixture "dated spec in the index" card-set 2 --dir "$PD" && out=$(run Write "$PD/00-INDEX.md")
+for m in 07 12; do printf '%s\n' "$hand_out" | grep -qF "depends on ${m#0}, which has no card" || bad "fixture dated spec: card-set names no missing card $m ($hand_out)"; done
 printf '%s' "$out" | jq -e '.decision == "block"' >/dev/null 2>&1 && ! printf '%s' "$out" | grep -qF 'not written yet' \
   && ok "a date in the index's spec path is not read as a pending card" || bad "dated spec path (got: $out)"
 
@@ -375,6 +397,9 @@ if [ "$mono_cs" = 2 ]; then
   [ -z "$out" ] && ok "a monorepo run registered at the git top stands its index down" || bad "monorepo stand-down (got: $out)"
 else bad "fixture monorepo cyclic set: card-set exits $mono_cs from app/, want 2"; fi
 rm "$M/.cc-artifacts/task-runner/active-run.json"
+out=$(cd / && payload Edit "$MI/00-INDEX.md" | jq -c --arg c "$M" '.cwd = $c' | bash "$H")
+printf '%s' "$out" | jq -e '.decision == "block"' >/dev/null 2>&1 \
+  && ok "the same monorepo index write blocks once the run is gone (control)" || bad "monorepo control (got: $out)"
 
 # /./ and // fold in plain bash: a realpath that fails (no -m on macOS) is simulated by a stub first on PATH.
 NR="$T/norealpath"; mkdir -p "$NR"; printf '#!/bin/sh\nexit 1\n' > "$NR/realpath"; chmod +x "$NR/realpath"
@@ -386,18 +411,29 @@ printf '%s' "$out" | jq -r '.reason' 2>/dev/null | grep -qxF -- "$shape_line" \
 printf '# Spec: refunds\n\nDetail: exact\n\n## Success criteria\n\n- x\n\n## Ambiguity ledger (final)\n\n| # | Item | Status | Source |\n|---|---|---|---|\n| 1 | Caf\351 rounding | UNKNOWN | user |\n' > "$S/2026-12-07-latin1.md"
 fixture "Latin-1 ledger row" spec-ledger 2 --spec "$S/2026-12-07-latin1.md"
 # Only where the hazard exists: without a C.UTF-8 locale grep sees no encoding error and the case would pass for nothing.
-if [ -z "$(printf 'Caf\351\n' | LC_ALL=C.UTF-8 grep -v NOMATCH 2>/dev/null)" ]; then
+# The probe compares the line: GNU grep before 3.5 prints "Binary file (standard input) matches" on stdout instead of dropping it silently.
+if [ "$(printf 'Caf\351\n' | LC_ALL=C.UTF-8 grep -v NOMATCH 2>/dev/null)" != "$(printf 'Caf\351')" ]; then
   out=$(payload Write "$S/2026-12-07-latin1.md" | LC_ALL=C.UTF-8 bash "$H")
   printf '%s' "$out" | jq -r '.reason' 2>/dev/null | grep -q '^spec-ledger: open-unknown: .*Caf' \
     && ok "a Latin-1 FAIL line is not dropped" || bad "Latin-1 line (got: $out)"
-else printf 'SKIP: Latin-1 under GNU grep: no C.UTF-8 locale here, so grep sees no encoding error\n'; fi
-# BSD sed and cut stop at a Latin-1 byte in a UTF-8 locale (GNU ones do not): stubs first on PATH behave so unless LC_ALL=C.
+  # A Latin-1 byte on a card's <verify> line: the lints read bytes, so verify-teeth still sees the bare suite (it read no <verify>: exit 3, silent).
+  card "$C/14-latin1.md" "$GOAL" "$(printf 'npm test # caf\351')" "" "$SKILL"
+  out=$(payload Write "$C/14-latin1.md" | LC_ALL=C.UTF-8 bash "$H")
+  printf '%s' "$out" | jq -r '.reason' 2>/dev/null | grep -q '^verify-teeth: bare-suite-pass' \
+    && ok "a Latin-1 <verify> line is linted in a UTF-8 locale" || bad "Latin-1 verify line (got: $out)"
+  rm -f "$C/14-latin1.md"
+else printf 'SKIP: Latin-1 under GNU grep: grep keeps the line under C.UTF-8 here (no such locale, or no encoding check)\n'; fi
+# BSD sed and cut stop at a Latin-1 byte in a UTF-8 locale (GNU ones do not): stubs first on PATH behave so unless LC_ALL=C, on piped
+# input and on a file argument alike, so a lint's own sed or cut on the spec is held to it too. The shebang is this bash: no /bin/bash needed.
 BS="$T/bsdtools"; mkdir -p "$BS"
 for t in sed cut; do
   real=$(command -v "$t")
   cat > "$BS/$t" <<EOF
-#!/bin/bash
+#!$BASH
 [ "\${LC_ALL:-}" = C ] && exec "$real" "\$@"
+for a in "\$@"; do
+  [ -f "\$a" ] && LC_ALL=C grep -q \$'[\\x80-\\xff]' "\$a" && { echo "$t: \$a: illegal byte sequence" >&2; exit 1; }
+done
 tmp=\$(mktemp); cat > "\$tmp"
 if LC_ALL=C grep -q \$'[\\x80-\\xff]' "\$tmp"; then rm -f "\$tmp"; echo "$t: RE error: illegal byte sequence" >&2; exit 1; fi
 "$real" "\$@" < "\$tmp"; rc=\$?; rm -f "\$tmp"; exit \$rc
@@ -434,9 +470,9 @@ out=$(payload Write "$C/06-all.md" | CLAUDE_PLUGIN_ROOT="$FP" bash "$FP/hooks/li
 if printf '%s' "$out" | jq -r '.reason' | grep -qxF -- "$vt_line" && ! printf '%s' "$out" | jq -r '.reason' | grep -q '^card-shape: '; then
   ok "a missing lint drops only its own lines"; else bad "missing lint, others run (got: $out)"; fi
 
-# A lint that crashes gives no verdict, so it blocks instead of passing the file (taskmaster 0.68.5): under 0.68.4 every exit but 2 read
-# clean, which is how spec-ledger's exit 141 hid an open UNKNOWN. One case per lint the hook runs: a plugin copy whose lint is a stub
-# exiting with a crash's status, the file one its real lints pass, so the block is a crash-only one with its own lead.
+# A lint that crashes gives no verdict, so it blocks rather than passing the file. One case per lint the hook runs: a plugin copy whose
+# lint is a stub exiting with a crash's status and a neutral line (a stub claims no cause), the file one its real lints pass, so the
+# block is a crash-only one with its own lead.
 stub_plugin() { # stub_plugin <dir> <lint> <stub body>: a copy of the plugin whose <lint>-lint.sh is the stub
   mkdir -p "$1/hooks" "$1/scripts"; cp "$H" "$1/hooks/"; cp "$PLUG"/scripts/*.sh "$1/scripts/"; ln -sfn "$PLUG/skills" "$1/skills"
   printf '#!/bin/bash\n%s\n' "$3" > "$1/scripts/$2-lint.sh"
@@ -456,13 +492,23 @@ crash_case() { # crash_case <lint> <exit status> <stub stderr line, or ''> <tool
 for l in card-shape verify-teeth card-paths skills-stamp; do fixture "crash cases: clean card / $l" "$l" 0 --card "$C/01-clean.md"; done
 fixture "crash cases: clean index / card-set" card-set 0 --dir "$Y"; fixture "crash cases: clean index" index 0 --index "$Y/00-INDEX.md"
 fixture "crash cases: WARN-only spec" spec-ledger 0 --spec "$S/2026-12-07-warn.md"
-crash_case card-shape 1 'card-shape-lint.sh: line 102: unbound variable' Write "$C/01-clean.md"
+crash_case card-shape 1 'stub: card-shape crash output' Write "$C/01-clean.md"
 crash_case verify-teeth 141 '' Edit "$C/01-clean.md"
-crash_case card-paths 126 'card-paths-lint.sh: line 43: /usr/bin/grep: Permission denied' MultiEdit "$C/01-clean.md"
-crash_case skills-stamp 143 'Terminated' Write "$C/01-clean.md"
-crash_case card-set 1 'card-set-lint.sh: line 60: syntax error near unexpected token' Write "$Y/00-INDEX.md"
-crash_case index 127 'index-lint.sh: line 12: awk: command not found' Edit "$Y/00-INDEX.md"
+crash_case card-paths 126 'stub: card-paths crash output' MultiEdit "$C/01-clean.md"
+crash_case skills-stamp 143 'stub: skills-stamp crash output' Write "$C/01-clean.md"
+crash_case card-set 1 'stub: card-set crash output' Write "$Y/00-INDEX.md"
+crash_case index 127 'stub: index crash output' Edit "$Y/00-INDEX.md"
 crash_case spec-ledger 141 '' Write "$S/2026-12-07-warn.md"
+# Exit 2 is a FAIL only beside a "<lint>: " line: bash exits 2 on a syntax error, and so does a grep that cannot parse its pattern under set -e.
+crash_case card-shape 2 'stub: card-shape crash output' Write "$C/01-clean.md"
+crash_case card-set 2 '' Write "$Y/00-INDEX.md"
+stub_plugin "$T/warn2" verify-teeth 'echo "verify-teeth: WARN a warning is no FAIL line" >&2
+exit 2'
+out=$(payload Write "$C/01-clean.md" | CLAUDE_PLUGIN_ROOT="$T/warn2" bash "$T/warn2/hooks/lint-on-write.sh"); r=$(printf '%s' "$out" | jq -r '.reason' 2>/dev/null)
+if printf '%s\n' "$r" | head -n 1 | grep -qF "[taskmaster] the verify-teeth lint crashed on .cc-artifacts/taskmaster/tasks/set/01-clean.md; no verdict" \
+  && printf '%s\n' "$r" | grep -qxF 'the verify-teeth lint crashed (exit 2)' && ! printf '%s' "$r" | grep -q 'WARN'; then
+  ok "an exit 2 beside only a WARN line is a crash, and the WARN stays out"
+else bad "exit 2 with a WARN line only (got: $out)"; fi
 # A real FAIL and a crash on one write: the head names the failing lint, then the crashed one, and keeps "Fix it now" for the FAIL.
 for l in card-paths skills-stamp; do fixture "mixed case: shape-only card / $l" "$l" 0 --card "$C/02-shape.md"; done
 stub_plugin "$T/mixed" verify-teeth 'exit 141'

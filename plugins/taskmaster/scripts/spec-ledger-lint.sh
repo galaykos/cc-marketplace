@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # spec-ledger-lint.sh — author-time gate for grill's core rule, "no spec while the ambiguity ledger holds an UNKNOWN row" (skills/grill/SKILL.md): the spec must embed its final ledger, fully converged, and a `## Success criteria` section.
-# Misses: whether the interrogation happened or the rows are truthful (skipping convergence now means fabricating a resolved ledger); a table with no Source column at all (its last cell is the status token, so no-source passes); a ledger with no header named Status, read whole-row (an UNKNOWN anywhere in the row blocks).
+# Misses: whether the interrogation happened or the rows are truthful (skipping convergence now means fabricating a resolved ledger); a table with no Source column at all (its last cell is the status token, so no-source passes); a ledger with no header named Status, read whole-row (an UNKNOWN anywhere in the row blocks); a second, narrower table in the ledger, whose rows are read against the first table's header (a short row draws no-source).
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/spec-ledger-lint.sh (marketplace repository)
 
 # Checks (each -> exit 2, `spec-ledger: <reason>` on stderr):
@@ -25,6 +25,8 @@
 #   2  violation (reason on stderr)
 #   3  usage error (Honest limitation law: .claude/skills/authoring-skills/SKILL.md (in the marketplace repository) "The four laws".)
 set -euo pipefail
+# Bytes, not characters: in a UTF-8 locale GNU grep drops a line holding a Latin-1 byte as binary, so a check on that line would be skipped.
+export LC_ALL=C
 # Under pipefail a reader that can stop early (grep -q, head, an awk exit) never sits after a pipe of two or more lines: the writer would die of SIGPIPE and fail the pipe at random. Capture the text, then test it: case, grep < <(printf …) or ${v%%$'\n'*}. Not a here-string: it is a temp file, and where none can be written bash skips the test. A one-line pipe is safe.
 
 # Run record (card-lint-record.sh), written on both outcomes: the lint ran and what it said, never that the spec is good.

@@ -385,8 +385,8 @@ mk extra-cells.md '# Spec
 run_case "R5: a row with more cells than the header is read whole, UNKNOWN found" 2 "open-unknown" --spec "$tmp/extra-cells.md"
 
 # 10b) pipefail race (taskmaster 0.68.4): a reader that stopped early (the header awk's exit, head -1 on each First: line and on the
-#     invariants check) left its writer to SIGPIPE; under set -e the lint exited 141, which lint-on-write reads as clean, so the violation
-#     went unreported. 140 rows of 2 KiB (280 KiB) are past twice any pipe buffer (64 KiB on Linux and macOS): every old run fails.
+#     invariants check) left its writer to SIGPIPE; under set -e the lint exited 141, which lint-on-write read as clean before 0.68.5,
+#     so the violation went unreported. 140 rows of 2 KiB (280 KiB) are past twice any pipe buffer (64 KiB on Linux and macOS): every old run fails.
 #     A table with no |---| row has no header line, so the awk exit cannot fire first and each First: line is reached on its own.
 rows() { # rows <cells>: 140 rows "| <cells> |", %I% the row number, %F% 2 KiB of x
   awk -v c="$1" 'BEGIN { x = sprintf("%2000s", ""); gsub(/ /, "x", x)
@@ -412,6 +412,15 @@ run_case "race: 280 KiB of bad invariant rows -> invariants-shape, the first nam
 set +e; out=$( (trap '' XFSZ; ulimit -f 0; "$lint" --spec "$tmp/unknown.md") 2>&1 ); rc=$?; set -e
 if [ "$rc" = 2 ] && grep -q open-unknown < <(printf '%s' "$out"); then printf 'PASS: no temp file: an open UNKNOWN row is still open-unknown (rc=2)\n'; pass=$((pass + 1))
 else printf 'FAIL: no temp file: an open UNKNOWN row (rc=%s want=2; out=<%.300s>)\n' "$rc" "$out"; fail=$((fail + 1)); fi
+
+# 10d) A Latin-1 byte on the Detail: line: in a UTF-8 locale GNU grep drops the line as binary, so a good spec would draw bad-detail ''.
+#     Only where that hazard exists.
+if [ "$(printf 'Caf\351\n' | LC_ALL=C.UTF-8 grep -v NOMATCH 2>/dev/null)" != "$(printf 'Caf\351')" ]; then
+  printf '# Spec\n\nDetail: exact (caf\351)\n\n## Success criteria\n\n- x\n\n## Ambiguity ledger (final)\n\n| # | Item | Status | Source |\n|---|---|---|---|\n| 1 | Rounding | CLEAR | user |\n\n## Shared state & invariants\n\nNone: one card, no shared state.\n' > "$tmp/latin1-detail.md"
+  set +e; out=$(LC_ALL=C.UTF-8 "$lint" --spec "$tmp/latin1-detail.md" 2>&1); rc=$?; set -e
+  if [ "$rc" = 0 ]; then printf 'PASS: a Latin-1 Detail: line is read in a UTF-8 locale (rc=0)\n'; pass=$((pass + 1))
+  else printf 'FAIL: a Latin-1 Detail: line in a UTF-8 locale (rc=%s want=0; out=<%s>)\n' "$rc" "$out"; fail=$((fail + 1)); fi
+else printf 'SKIP: Latin-1 Detail: line: grep keeps the line under C.UTF-8 here, so the hazard is absent\n'; fi
 
 # 11) usage errors
 run_case "missing --spec is usage error" 3 "usage error" --line "x"

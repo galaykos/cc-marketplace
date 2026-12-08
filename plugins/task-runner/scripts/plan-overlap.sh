@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # plan-overlap.sh — computes a card set's dependency levels and the same-level card pairs that write one path (a `dir/` entry covers what is under it). --group exits 1 when the named cards cannot run at once (shared path, a dependency, no written file). --index prints each milestone of a 00-INDEX.md as eligible for a track or serial, with the file, dependency or asset/MCP card that decides it.
-# Misses: a file a card writes but does not list, a path built from a glob or variable, generated and lock files a build rewrites, a legacy bold-label card's `Files` text (reported as no-files), a milestone `Files:` line that omits a card's file, a card needing an MCP tool that is not tagged `asset`, names no `mcp__` tool or is missing from its milestone's `Cards:` line, shared ports, databases and caches.
+# Misses: a file a card writes but does not list, a path built from a glob or variable, generated and lock files a build rewrites, a legacy bold-label card's `Files` text (reported as no-files), a milestone `Files:` line that omits a card's file, a card needing an MCP tool that is not tagged `asset`, names no `mcp__` tool or is missing from its milestone's `Cards:` line, a <depends-on> example that opens a line before the card's own outside <must-not> and a code fence, a numbered notes file (read as a card), shared ports, databases and caches.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/plan-overlap.sh
 set -uo pipefail
+# Bytes, not characters: in a UTF-8 locale GNU grep drops a match holding a Latin-1 byte, so a card's <file> path would go unread.
+export LC_ALL=C
 
 PROG=plan-overlap
 usage() { printf '%s: usage: %s --dir <cards dir> [--group <card,card,...>] | --index <00-INDEX.md>\n' "$PROG" "$PROG" >&2; exit 3; }
@@ -23,6 +25,16 @@ fi
 [ -n "$dir" ] && [ -d "$dir" ] || usage
 
 norm() { local n; n=$(printf '%s' "$1" | sed 's/^0*//'); printf '%s' "${n:-0}"; }
+# first_depends <card>: the first <depends-on> element that opens a line outside <must-not> and outside a code fence; it may span lines. One rule here and in taskmaster's card-set-lint.sh.
+first_depends() {
+  awk '{ sub(/\r$/, "") }
+    /^[[:space:]]*```/ { fence = !fence; next }
+    fence { next }
+    !on && /^[[:space:]]*<must-not/ { mn = 1 }
+    mn { if (index($0, "</must-not>")) mn = 0; next }
+    !on && (/^[[:space:]]*<depends-on>/ || /^[[:space:]]*<depends-on[[:space:]]/ || /^[[:space:]]*<depends-on$/) { on = 1; sub(/^[[:space:]]*<depends-on[^>]*>/, "") }
+    on { buf = buf " " $0; if (index(buf, "</depends-on>")) { sub(/<\/depends-on>.*/, "", buf); print buf; exit } }' "$1"
+}
 
 facts=""
 add() { facts="${facts}$1"$'\n'; }
@@ -36,8 +48,7 @@ for f in "$dir"/[0-9]*.md; do
   printf '%s' "$shown" | grep -qE '^[0-9]+$' || continue
   id=$(norm "$shown"); n=$((n + 1))
   add "card	$id	$shown"
-  # The element may span lines: read the file as one stream, as card-set-lint.sh does, so a wrapped list is not read as "none".
-  deps=$(tr '\n' ' ' < "$f" | grep -m1 -oE '<depends-on>[^<]*</depends-on>' | sed -e 's/<depends-on>//' -e 's#</depends-on>##')
+  deps=$(first_depends "$f")
   for d in $(printf '%s' "$deps" | tr ',;' '  ' | grep -oE '[0-9]+'); do
     add "dep	$id	$(norm "$d")"
   done
@@ -64,6 +75,7 @@ fi
 if [ -n "$index" ]; then
   ms=""; found_ms=0
   while IFS= read -r line; do
+    line=${line%$'\r'}   # a CRLF index: no path or milestone id ends in CR
     case "$line" in
       '##'*[Mm]ilestone\ *)
         ms=$(printf '%s' "$line" | sed -E 's/^#+ +[Mm]ilestone +([^ ]+).*/\1/'); found_ms=1; add "ms	$ms" ;;

@@ -1636,6 +1636,10 @@ card-set-lint accept that form, which removed the `interface-unordered` FAIL tha
 planning. The card is joined with `tr '\n' ' '` before the grep, as `card-set-lint.sh:39` does. Harness:
 `plan-overlap.test.sh`, the level and the `--group` refusal for a wrapped list (both failed on 0.67.0).
 
+### 2026-12-08 — which `<depends-on>`, a CRLF index, Latin-1 (0.68.7)
+
+The 12-08 backlog's L-336b and L341r2-9, with taskmaster 0.68.7's card-set-lint. The joined file's `grep -o` read every `<depends-on>` element, so a prose example, a `<must-not>` child or a second element added a dependency and could make a cycle (exit 3). The planner now reads the first element that opens a line outside `<must-not>` and a code fence, the same awk card-set-lint.sh carries. `--index` drops a trailing CR from each line: a `Files:` path already lost it to the trailing-whitespace sed (the row's "paths ending in CR" did not reproduce), but a milestone heading with no title kept it in its id ("milestone A\r: …"). `LC_ALL=C`: in a UTF-8 locale GNU grep dropped a `<file>` match holding a Latin-1 byte, so two cards writing one path read as `no-files`. Six cases red on 0.68.6; mutants for the CR strip and the locale each turned one red. Residual (header): a `<depends-on>` example that opens a line before the card's own outside `<must-not>` and a fence; a numbered notes file is still read as a card (card-set-lint no longer does).
+
 ## plugins/task-runner/scripts/reduction-record.sh
 
 ### Header: THE POINT, the three traces, standing

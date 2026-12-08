@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # card-set-lint.sh — author-time lint across ONE card set: a <depends-on> naming no card or itself, a dependency cycle, an <interface consumer="Y"> whose card Y is missing or does not depend (directly or through others) on the producer, a card that edits or verifies a path a sibling creates without depending on that sibling, and an <invariant> whose id the spec's `## Shared state & invariants` lacks or whose text differs from that row's Invariant cell (spec path from --spec or 00-INDEX.md; WARN for a spec invariant no card cites). Exit 2 with one `card-set: <reason>: <detail>` line per finding on stderr, 0 clean, 3 usage.
-# Misses: a card that touches shared state but cites no <invariant>; a dependency the cards never declare (an import named only in prose), an interface written as prose outside <interface>, a path built from a variable or glob, ordering the index table overrides by hand, a create-order gap on a path already on disk (its creator ran); no lint record is written, so card-lint-observe cannot see that it ran.
+# Misses: a card that touches shared state but cites no <invariant>; a dependency the cards never declare (an import named only in prose), an interface written as prose outside <interface>, a path built from a variable or glob, ordering the index table overrides by hand, a create-order gap on a path already on disk (its creator ran), a <depends-on> example that opens a line before the card's own outside <must-not> and a code fence; no lint record is written, so card-lint-observe cannot see that it ran.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/card-set-lint.sh
 set -uo pipefail
+# Bytes, not characters: in a UTF-8 locale GNU grep drops a line holding a Latin-1 byte as binary, so an <invariant> or <verify> on it would go unread.
+export LC_ALL=C
 # Under pipefail a reader that can stop early (grep -q, head, an awk exit) never sits after a pipe of two or more lines: the writer would die of SIGPIPE and fail the pipe at random. Capture the text, then test it: case, grep < <(printf …) or ${v%%$'\n'*}. Not a here-string: it is a temp file, and where none can be written bash skips the test. A one-line pipe is safe.
 
 PROG=card-set-lint
@@ -24,20 +26,43 @@ root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || root=$PWD
 on_disk() { [ -e "$root/$1" ]; }
 norm() { local n; n=$(printf '%s' "$1" | sed 's/^0*//'); printf '%s' "${n:-0}"; }
 
+# first_depends <card>: the first <depends-on> element that opens a line outside <must-not> and outside a code fence; it may span lines. One rule in card-set-lint.sh and task-runner's plan-overlap.sh.
+first_depends() {
+  awk '{ sub(/\r$/, "") }
+    /^[[:space:]]*```/ { fence = !fence; next }
+    fence { next }
+    !on && /^[[:space:]]*<must-not/ { mn = 1 }
+    mn { if (index($0, "</must-not>")) mn = 0; next }
+    !on && (/^[[:space:]]*<depends-on>/ || /^[[:space:]]*<depends-on[[:space:]]/ || /^[[:space:]]*<depends-on$/) { on = 1; sub(/^[[:space:]]*<depends-on[^>]*>/, "") }
+    on { buf = buf " " $0; if (index(buf, "</depends-on>")) { sub(/<\/depends-on>.*/, "", buf); print buf; exit } }' "$1"
+}
+# is_card <file> <base>: card-lint-observe's test, as lint-on-write.sh applies it: a <card> or **Verify:** line, or named by the set's
+# 00-INDEX.md (the file name as a whole word, or its number opening a row); a probe-results or notes file beside the cards is none.
+is_card() {
+  local nn esc
+  grep -Eq '^<card( |>)|\*\*Verify:\*\*' "$1" && return 0
+  [ -f "$dir/00-INDEX.md" ] || return 1
+  esc=$(printf '%s' "$2" | sed 's/[][\.*^$+?(){}|]/\\&/g')
+  grep -Eq -- "(^|[^A-Za-z0-9._-])$esc([^A-Za-z0-9_-]|$)" "$dir/00-INDEX.md" && return 0
+  nn=${2%%-*}; case "$nn" in '' | *[!0-9]*) return 1 ;; esac
+  grep -Eq "^[[:space:]]*\|[[:space:]]*0*$((10#$nn))[[:space:]]*\|" "$dir/00-INDEX.md"
+}
+
 facts=""
 add() { facts="${facts}$1"$'\n'; }
 n=0
 for f in "$dir"/[0-9]*.md; do
   [ -f "$f" ] || continue
   base=$(basename "$f")
-  case "$base" in 00-INDEX.md) continue ;; esac
+  # A 00- file (the index, an overview) is never a card.
+  case "$base" in 00-*) continue ;; esac
+  is_card "$f" "$base" || continue
   id=$(grep -m1 -oE '<card id="[^"]+"' "$f" | sed -E 's/<card id="([^"]+)"/\1/')
   [ -n "$id" ] || id=$(printf '%s' "$base" | grep -oE '^[0-9]+')
   [ -n "$id" ] || continue
   id=$(norm "$id"); n=$((n + 1))
   add "card	$id	$base"
-  # The element may span lines: read the file as one stream, so a wrapped list is not read as "none".
-  deps=$(tr '\n' ' ' < "$f" | grep -m1 -oE '<depends-on>[^<]*</depends-on>' | sed -e 's/<depends-on>//' -e 's#</depends-on>##')
+  deps=$(first_depends "$f")
   set -f
   for d in $(printf '%s' "$deps" | tr ',;' '  '); do
     case "$d" in none | None | NONE | - | —) continue ;; esac
