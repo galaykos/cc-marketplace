@@ -20,7 +20,7 @@ run_case() { # <desc> <expected_rc> <expected_stderr_substr> <card-body>
   set +e; out=$("$lint" --card "$f" 2>&1); rc=$?; set -e
   ok=1
   [ "$rc" = "$exp_rc" ] || ok=0
-  [ -n "$exp_sub" ] && { printf '%s' "$out" | grep -qF -- "$exp_sub" || ok=0; }
+  [ -n "$exp_sub" ] && { grep -qF -- "$exp_sub" <<< "$out" || ok=0; }
   if [ "$ok" = 1 ]; then printf 'PASS: %s (rc=%s)\n' "$desc" "$rc"; pass=$((pass+1))
   else printf 'FAIL: %s (rc=%s want=%s; out=<%s> want-substr=<%s>)\n' "$desc" "$rc" "$exp_rc" "$out" "$exp_sub"; fail=$((fail+1)); fi
 }
@@ -122,7 +122,7 @@ run_case "UI card with a <walk> line passes" 0 "" \
 f="$FX/multi.md"
 printf '%s\n' "$good" | sed -e 's| consumer="04"||' -e 's| line="11"||' > "$f"
 set +e; out=$("$lint" --card "$f" 2>&1); rc=$?; set -e
-if [ "$rc" = 2 ] && printf '%s' "$out" | grep -q interface-consumer && printf '%s' "$out" | grep -q file-line; then
+if [ "$rc" = 2 ] && grep -q interface-consumer <<< "$out" && grep -q file-line <<< "$out"; then
   printf 'PASS: two defects -> both reported (rc=%s)\n' "$rc"; pass=$((pass+1))
 else printf 'FAIL: two defects -> both reported (rc=%s out=<%s>)\n' "$rc" "$out"; fail=$((fail+1)); fi
 
@@ -144,6 +144,27 @@ run_case "N12: an indented <skill> without name= is found" 2 "skill-name" "$(pri
 oneline=$(printf '%s\n' "$good" | awk '/^<proof>$/ { print "<proof><criterion>total rounds half-up</criterion><verify>python3 -m unittest tests.test_totals.TotalsTest.test_half_up_rounding</verify></proof>"; skip = 1; next } skip && /^<\/proof>$/ { skip = 0; next } skip { next } { print }')
 run_case "N12: a one-line <proof> with a <criterion> is not no-criterion" 0 "" "$oneline"
 run_case "N12 twin: a one-line <proof> without a <criterion> still is" 2 "no-criterion" "$(printf '%s\n' "$oneline" | sed 's|<criterion>[^<]*</criterion>||')"
+
+# --- pipefail race (taskmaster 0.68.3): `block proof | grep -q '<criterion>'` stopped reading at its match, the block's sed died of
+#     SIGPIPE, and pipefail read 141 as "no criterion", so a clean card was blocked at random. Each writer here has 280 KiB after the match,
+#     past twice any pipe buffer (64 KiB on Linux and macOS): a reader that stops early leaves its writer mid-write, so it fails every run. ---
+with_filler() { awk -v at="$1" '{ print } index($0, at) == 1 { x = sprintf("%2000s", ""); gsub(/ /, "x", x); for (i = 1; i <= 140; i++) printf "filler %03d %s\n", i, x }'; }
+big_proof=$(printf '%s\n' "$good" | with_filler '<criterion>Invoice')
+run_case "race: a <criterion> followed by 280 KiB more <proof> passes" 0 "" "$big_proof"
+run_case "race twin: that <proof> without its <criterion> is no-criterion" 2 "no-criterion" "$(printf '%s\n' "$big_proof" | grep -v '<criterion>')"
+# The agent list (118 bytes in agent-tags.md today, so latent there): a copy of the lint beside a 240 KiB vocabulary that opens with the card's agent.
+VP="$FX/vocab-plugin"; mkdir -p "$VP/scripts" "$VP/skills/task-cards/references"
+cp "$lint" "$here/../card-lint-record.sh" "$VP/scripts/"
+{ printf '## Closed vocabulary\n\n```\nbackend\n'; awk 'BEGIN { for (i = 1; i <= 20000; i++) printf "agent-%05d\n", i }'; printf '```\n'; } > "$VP/skills/task-cards/references/agent-tags.md"
+set +e; out=$("$VP/scripts/card-shape-lint.sh" --card "$FX/good_card_passes.md" 2>&1); rc=$?; set -e
+if [ "$rc" = 0 ]; then printf 'PASS: race: an <agent> first in a 240 KiB vocabulary is in it (rc=0)\n'; pass=$((pass+1))
+else printf 'FAIL: race: an <agent> first in a 240 KiB vocabulary (rc=%s out=<%.300s>)\n' "$rc" "$out"; fail=$((fail+1)); fi
+# The race at its natural size: 50 runs of the good card. A quiet host rarely loses one even before the fix (0 of 40 measured), a busy
+# runner can; the cases above are the deterministic proof.
+bad_runs=0
+for i in $(seq 1 50); do "$lint" --card "$FX/good_card_passes.md" >/dev/null 2>&1 || bad_runs=$((bad_runs + 1)); done
+if [ "$bad_runs" = 0 ]; then printf 'PASS: race: 50 runs of the good card, all clean\n'; pass=$((pass+1))
+else printf 'FAIL: race: %s of 50 runs of the good card failed\n' "$bad_runs"; fail=$((fail+1)); fi
 
 # --- usage ---
 set +e; out=$("$lint" 2>&1); rc=$?; set -e

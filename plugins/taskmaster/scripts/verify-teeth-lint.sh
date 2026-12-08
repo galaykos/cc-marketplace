@@ -42,6 +42,7 @@
 #   2  weak form matched (reason on stderr)
 #   3  usage error (Honest limitation law: .claude/skills/authoring-skills/SKILL.md (in the marketplace repository) "The four laws".)
 set -euo pipefail
+# Under pipefail a reader that can stop early (grep -q, head, an awk exit) never sits after a pipe of two or more lines: the writer would die of SIGPIPE and fail the pipe at random. Capture the text, then test it (case, a here-string, ${v%%$'\n'*}); a one-line pipe is safe, as no reader acts before its end.
 
 # Run record (card-lint-record.sh), written on every outcome: the lint ran and what it said, never that the card is good.
 _cardlint_target=""
@@ -107,11 +108,11 @@ line=$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
 [ -n "$line" ] || die_usage "empty Verify line"
 
 # has <extended-regex> : case-insensitive substring/regex test against $line; hascs is the case-sensitive twin (a short flag: `-T` is not `-t`).
-has() { printf '%s' "$line" | grep -Eiq -- "$1"; }
-hascs() { printf '%s' "$line" | grep -Eq -- "$1"; }
+has() { grep -Eiq -- "$1" <<< "$line"; }
+hascs() { grep -Eq -- "$1" <<< "$line"; }
 # noprefix: the line with every path-like token (one holding a /) dropped, so a word inside a directory name is not read as an assertion clause.
 noprefix=$(printf '%s' "$line" | sed -E 's#[^[:space:]]*/[^[:space:]]*# #g')
-has_np() { printf '%s' "$noprefix" | grep -Eiq -- "$1"; }
+has_np() { grep -Eiq -- "$1" <<< "$noprefix"; }
 
 # real_segment: true when a guarding segment is neither an existence check, a compile/type check nor a setup word. A segment joined by && or ; guards, and so does the first member of a pipeline whose last member is a grep that can fail (the pipeline exits with grep; not -v, a match-anything pattern or a negated pipeline), an echo or printf head handing over to the next member; no other pipeline member does, and no || fallback does, group included (the segments of (…) or {…} after || stay fallback). Quoted strings dropped, a quoted match-anything pattern kept as a bare dot.
 real_segment() {
@@ -195,7 +196,8 @@ clause_re='assert|including|expects?[[:space:]]|verif(y|ies|ying)|(^|[^[:alnum:]
 # make test-<x> and nox -s <x> name a test only when <x> is no suite word; a Codecept class ends in Cest/Cept (case-sensitive: "codecept" holds "ecept").
 named_target() {
   local t p named=0
-  t=$(printf '%s' "$line" | sed -nE 's/.*(make[[:space:]]+test[-_:.]|nox[[:space:]].*-s[[:space:]]+)([A-Za-z0-9_.:-]+).*/\2/p' | head -1)
+  t=$(printf '%s' "$line" | sed -nE 's/.*(make[[:space:]]+test[-_:.]|nox[[:space:]].*-s[[:space:]]+)([A-Za-z0-9_.:-]+).*/\2/p')
+  t=${t%%$'\n'*}
   [ -n "$t" ] || return 1
   # any part of the target that is a suite word or a number (a version) makes it a suite, not a test;
   # an area or tool word (api, mypy) makes it one only when no other part names a test (make test-api-refund names one)
@@ -220,7 +222,7 @@ flagline=$(printf '%s' "$line" | awk '{ s = $0; n = length(s); seg = ""; q = "";
   print seg }' | while IFS= read -r seg; do
     if printf '%s' "$seg" | grep -Eiq -- "$runner_re"; then printf '%s\n' "$seg"; fi
   done)
-named() { has "$named_re" || { printf '%s' "$flagline" | grep -Eq -- "$named_flag_re"; } || hascs '[A-Za-z0-9]Ce(st|pt)([^A-Za-z0-9]|$)' || named_target; }
+named() { has "$named_re" || grep -Eq -- "$named_flag_re" <<< "$flagline" || hascs '[A-Za-z0-9]Ce(st|pt)([^A-Za-z0-9]|$)' || named_target; }
 # clause words are read outside path-like tokens: `./internal/observability/...` names a directory, not an observable.
 if has "$runner_re" && ! named && ! has_np "$clause_re"; then
   weak "bare-suite-pass: test runner with no named test (-k/-t/--tests/-Dtest=/file) or asserts/including clause"
@@ -237,7 +239,8 @@ if [ "$mode" = "card" ]; then
   ui_path_re='(^|/)(views|pages|components)/(.*/)?[^/]+\.(tsx|jsx|vue|svelte|blade\.php)$'
   ui_file=$(grep -E '^[[:space:]]*<file[[:space:]].*mode="(edit|create)"' "$value" 2>/dev/null \
     | grep -Eo 'path="[^"]*"' | sed -e 's/^path="//' -e 's/"$//' \
-    | grep -Eiv '(\.test|\.spec)\.|(^|/)__tests__/' | grep -Ei -- "$ui_path_re" | head -1 || true)
+    | grep -Eiv '(\.test|\.spec)\.|(^|/)__tests__/' | grep -Ei -- "$ui_path_re" || true)
+  ui_file=${ui_file%%$'\n'*}
   browser_re='playwright|cypress|artisan[[:space:]]+dusk|webdriverio|(^|[^a-z])wdio|testcafe|nightwatch|test-storybook|--browser'
   if [ -n "$ui_file" ] && ! has "$runner_re" && ! has "$browser_re"; then
     static_head='^(cd|grep|egrep|rg|wc|test|\[|ls|cat|head|tail|echo|stat|find|diff|tsc|vue-tsc|svelte-check|eslint|biome|oxlint|stylelint|prettier|phpstan|psalm|pint|php-cs-fixer|rector)([[:space:]]|$)'

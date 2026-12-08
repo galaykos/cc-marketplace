@@ -25,6 +25,7 @@
 #   2  violation (reason on stderr)
 #   3  usage error (Honest limitation law: .claude/skills/authoring-skills/SKILL.md (in the marketplace repository) "The four laws".)
 set -euo pipefail
+# Under pipefail a reader that can stop early (grep -q, head, an awk exit) never sits after a pipe of two or more lines: the writer would die of SIGPIPE and fail the pipe at random. Capture the text, then test it (case, a here-string, ${v%%$'\n'*}); a one-line pipe is safe, as no reader acts before its end.
 
 # Run record (card-lint-record.sh), written on both outcomes: the lint ran and what it said, never that the spec is good.
 _cardlint_target=""
@@ -79,7 +80,7 @@ tbl=$(printf '%s\n' "$section" | awk '
            if (held != "") print "R\t" held; held = $0; next }
   { if (held != "") print "R\t" held; held = "" }
   END { if (held != "") print "R\t" held }')
-header=$(printf '%s\n' "$tbl" | awk -F'\t' '$1 == "H" { print $2; exit }')
+header=$(printf '%s\n' "$tbl" | awk -F'\t' '$1 == "H" && !h { h = 1; print $2 }')
 # A pipe is no column break when escaped (\|) or inside a backtick span; mask() turns those into \001 before a row is split.
 mask='function mask(s,   o, i, c, bt, n) { o = ""; bt = 0; n = length(s)
   for (i = 1; i <= n; i++) { c = substr(s, i, 1)
@@ -103,13 +104,13 @@ rows=$(printf '%s\n' "$tbl" | awk -F'\t' -v col="${statcol:-0}" -v ncols="${ncol
 
 open=$(printf '%s\n' "$rows" | awk -F'\t' '$1 ~ /(^|[^[:alnum:]_])UNKNOWN([^[:alnum:]_]|$)/ { print $2 }')
 if [ -n "$open" ]; then
-  first=$(printf '%s\n' "$open" | head -1)
+  first=${open%%$'\n'*}
   violation "open-unknown: ledger still holds an UNKNOWN row — no spec while an UNKNOWN row holds. First: ${first}"
 fi
 
 nostatus=$(printf '%s\n' "$rows" | awk -F'\t' '$1 !~ /(^|[^[:alnum:]_])(CLEAR|ASSUMED)([^[:alnum:]_]|$)/ { print $2 }')
 if [ -n "$nostatus" ]; then
-  first=$(printf '%s\n' "$nostatus" | head -1)
+  first=${nostatus%%$'\n'*}
   violation "no-status: ledger row carries no CLEAR/ASSUMED status. First: ${first}"
 fi
 
@@ -126,7 +127,7 @@ nosource=$(printf '%s\n' "$rows" | awk -F'\t' -v ncols="${ncols:-0}" "$mask"'
     if (src !~ /[[:alnum:]]/) print $2
   }' || true)
 if [ -n "$nosource" ]; then
-  first=$(printf '%s\n' "$nosource" | head -1)
+  first=${nosource%%$'\n'*}
   violation "no-source: CLEAR row cites no source — a settled decision must name what settled it. First: ${first}"
 fi
 
@@ -163,7 +164,8 @@ if grep -qEi '^##+[[:space:]]+Shared state' "$spec"; then
       seen[f[1]] = 1
       if (n < 6 || f[ci] !~ /[[:alnum:]]/ || f[cw] !~ /[[:alnum:]]/) print "row " f[1] " lacks six cells or an empty Writer(s)/Invariant"
     }
-    END { if (!none && !rows) print "neither a None: <reason> line nor any data row" }' | head -1)
+    END { if (!none && !rows) print "neither a None: <reason> line nor any data row" }')
+  bad=${bad%%$'\n'*}
   [ -z "$bad" ] || violation "invariants-shape: ${bad} — see grill references/contracts.md"
 else
   printf 'spec-ledger: WARN no-invariants: no ## Shared state & invariants section — a multi-card spec writes one, or `None: <why>` (grill references/contracts.md)\n' >&2

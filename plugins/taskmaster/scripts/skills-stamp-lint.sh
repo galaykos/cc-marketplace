@@ -11,6 +11,7 @@
 #   2  block: missing-stamp | framework-card-no-skill
 #   3  usage
 set -euo pipefail
+# Under pipefail a reader that can stop early (grep -q, head, an awk exit) never sits after a pipe of two or more lines: the writer would die of SIGPIPE and fail the pipe at random. Capture the text, then test it (case, a here-string, ${v%%$'\n'*}); a one-line pipe is safe, as no reader acts before its end.
 
 # Run record (card-lint-record.sh), written on both outcomes: the lint ran and what it said, never that the card is good.
 _cardlint_target=""
@@ -60,7 +61,7 @@ val=$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e
 
 # framework-strong source signal: extensions that unambiguously map to a plugin skill
 fw_re='\.blade\.php|\.(php|vue|jsx|tsx)([^a-z0-9]|$)'
-if printf '%s' "$files" | grep -Eiq -- "$fw_re"; then
+if grep -Eiq -- "$fw_re" <<< "$files"; then
   low=$(printf '%s' "$val" | tr 'A-Z' 'a-z')
   case "$low" in
     ""|none*|"n/a"|"n\a"|"-"|"—")

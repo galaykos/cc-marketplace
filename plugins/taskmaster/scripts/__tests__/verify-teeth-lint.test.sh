@@ -23,7 +23,7 @@ run_case() {
   ok=1
   [ "$rc" = "$exp_rc" ] || ok=0
   if [ -n "$exp_sub" ]; then
-    printf '%s' "$out" | grep -q -- "$exp_sub" || ok=0
+    grep -q -- "$exp_sub" <<< "$out" || ok=0
   fi
   if [ "$ok" = 1 ]; then
     printf 'PASS: %s (rc=%s)\n' "$desc" "$rc"
@@ -276,7 +276,7 @@ run_case "ui-static-only: Inertia Pages/ (any case)"    0 "WARN ui-static-only" 
 run_quiet() {
   desc="$1"; shift
   set +e; out=$("$lint" "$@" 2>&1); rc=$?; set -e
-  if [ "$rc" = 0 ] && ! printf '%s' "$out" | grep -q 'ui-static-only'; then
+  if [ "$rc" = 0 ] && ! grep -q 'ui-static-only' <<< "$out"; then
     printf 'PASS: %s (rc=%s, no WARN)\n' "$desc" "$rc"; pass=$((pass + 1))
   else
     printf 'FAIL: %s (rc=%s out=<%s>)\n' "$desc" "$rc" "$out"; fail=$((fail + 1))
@@ -290,6 +290,17 @@ run_quiet "ui-static-only: --line mode has no files"        --line "$p1_line"
 if grep -q "$(printf '\tverify-teeth\twarn\t39-ai-controls.md')" "$ui_dir/.lint-records/39-ai-controls.md.log" 2>/dev/null; then
   printf 'PASS: ui-static-only: run record verdict is warn\n'; pass=$((pass + 1))
 else printf 'FAIL: ui-static-only: no warn record under %s\n' "$ui_dir/.lint-records"; fail=$((fail + 1)); fi
+
+# pipefail race (taskmaster 0.68.3): the selector test piped every runner segment (one line each) into grep -Eq, which stopped at the
+# first -k; printf died of SIGPIPE and pipefail read "no selector", so a named test drew bare-suite-pass. 140 segments of 2 KiB (280 KiB,
+# past twice any 64 KiB pipe buffer) fail every old run. has() and has_np() read --line text, which Linux caps at 128 KiB an argument,
+# under twice a pipe buffer: no case here can make their race certain.
+x2k=$(awk 'BEGIN { x = sprintf("%2000s", ""); gsub(/ /, "x", x); print x }')
+segs="pytest -k refund"; for i in $(seq 1 140); do segs="$segs && pytest tests/$x2k"; done
+printf '<card id="50">\n<proof>\n<verify>%s</verify>\n</proof>\n</card>\n' "$segs" > "$ui_dir/50-race.md"
+run_case "race: a 280 KiB verify whose first runner segment names -k passes" 0 "" --card "$ui_dir/50-race.md"
+printf '<card id="51">\n<proof>\n<verify>%s</verify>\n</proof>\n</card>\n' "${segs#pytest -k refund}" | sed 's|<verify> \&\& |<verify>|' > "$ui_dir/51-race.md"
+run_case "race twin: the same verify with no -k is bare-suite-pass" 2 "bare-suite-pass" --card "$ui_dir/51-race.md"
 
 # BSD/macOS regcomp rejects an empty alternation branch, "(a|)" or "(|a)"; GNU sed and grep accept it, so a Linux CI run cannot see one.
 if empty_branch=$(grep -nE '(sed|grep)[^|]* -E' "$lint" | grep -E '[|][)]|[(][|]'); then

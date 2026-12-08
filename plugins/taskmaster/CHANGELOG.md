@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.4 — 2026-12-08
+
+- **The card and spec lints no longer block a clean card, or pass a bad spec, at random.** Six lints ran under `set -o pipefail` and piped text into a reader that stops at its first match (`grep -q`, `head -1`, an awk `exit`). The writer then died of SIGPIPE and the pipe read as failed. On write, `lint-on-write.sh` blocked a clean card with `card-shape: no-criterion` (85 to 96 runs in 200 in an Alpine container, under bash 5 and 3.2; seldom on a quiet machine). A spec whose ledger or invariants table ran long made `spec-ledger-lint.sh` exit 141, which reads as clean, so an open UNKNOWN went unreported. The same form passed a framework card stamped `none` (skills-stamp), called a path that a sibling card creates missing (card-paths) and called a named test bare (verify-teeth). Each test now reads text captured first. Standing: gate (13 cases in the six lint harnesses and `lint-on-write.test.sh`, each red on 0.68.2 in every run). Not covered: a `--line` value of two or more lines given to verify-teeth by hand (no case makes that race certain), and a new pipe of this shape, which no check refuses.
+
 ## 0.68.2 — 2026-12-08
 
 - **A browser the check had to kill leaves no folder in your temp directory.** When the browser did not close in time, `preview-check.sh` killed it, and Chrome's `com.google.Chrome.XXXXXX` folder (its singleton socket) stayed in `$TMPDIR`. The check now removes that folder, found through the link in the browser's profile. Standing: gate (`preview-check.test.sh`, "killed: its singleton folder"). Not covered: a browser killed before it made that link.

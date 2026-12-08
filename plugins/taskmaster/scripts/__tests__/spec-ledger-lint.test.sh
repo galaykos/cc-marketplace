@@ -25,7 +25,7 @@ run_case() {
   ok=1
   [ "$rc" = "$exp_rc" ] || ok=0
   if [ -n "$exp_sub" ]; then
-    printf '%s' "$out" | grep -q -- "$exp_sub" || ok=0
+    grep -q -- "$exp_sub" <<< "$out" || ok=0
   fi
   if [ "$ok" = 1 ]; then
     printf 'PASS: %s (rc=%s)\n' "$desc" "$rc"
@@ -383,6 +383,28 @@ mk extra-cells.md '# Spec
 ## Success criteria
 - it works'
 run_case "R5: a row with more cells than the header is read whole, UNKNOWN found" 2 "open-unknown" --spec "$tmp/extra-cells.md"
+
+# 10b) pipefail race (taskmaster 0.68.3): a reader that stopped early (the header awk's exit, head -1 on each First: line and on the
+#     invariants check) left its writer to SIGPIPE; under set -e the lint exited 141, which lint-on-write reads as clean, so the violation
+#     went unreported. 140 rows of 2 KiB (280 KiB) are past twice any pipe buffer (64 KiB on Linux and macOS): every old run fails.
+#     A table with no |---| row has no header line, so the awk exit cannot fire first and each First: line is reached on its own.
+rows() { # rows <cells>: 140 rows "| <cells> |", %I% the row number, %F% 2 KiB of x
+  awk -v c="$1" 'BEGIN { x = sprintf("%2000s", ""); gsub(/ /, "x", x)
+    for (i = 1; i <= 140; i++) { r = c; gsub(/%I%/, i, r); gsub(/%F%/, x, r); printf "| %s |\n", r } }'
+}
+{ printf '# Spec\n## Ambiguity ledger (final)\n| # | Question | Resolution | Status | Source |\n|---|---|---|---|---|\n'
+  rows '%I% | q%I% %F% | a | CLEAR | src.md:%I%'; printf '## Success criteria\n- it works\n'; } > "$tmp/race-clean.md"
+run_case "race: a converged 280 KiB ledger passes (the header awk)" 0 "" --spec "$tmp/race-clean.md"
+{ printf '# Spec\n## Ambiguity ledger (final)\n'; rows '%I% | q%I% %F% | ? | UNKNOWN | -'; printf '## Success criteria\n- it works\n'; } > "$tmp/race-open.md"
+run_case "race: 280 KiB of UNKNOWN rows -> open-unknown, the first named" 2 "open-unknown: .*First: | 1 | q1 x" --spec "$tmp/race-open.md"
+{ printf '# Spec\n## Ambiguity ledger (final)\n'; rows '%I% | q%I% %F% | a | PENDING | src'; printf '## Success criteria\n- it works\n'; } > "$tmp/race-nostatus.md"
+run_case "race: 280 KiB of rows with no status -> no-status, the first named" 2 "no-status: .*First: | 1 | q1 x" --spec "$tmp/race-nostatus.md"
+{ printf '# Spec\n## Ambiguity ledger (final)\n'; rows '%I% | q%I% %F% | a | CLEAR | -'; printf '## Success criteria\n- it works\n'; } > "$tmp/race-nosource.md"
+run_case "race: 280 KiB of CLEAR rows with no source -> no-source, the first named" 2 "no-source: .*First: | 1 | q1 x" --spec "$tmp/race-nosource.md"
+{ printf '# Spec\n## Ambiguity ledger (final)\n| # | Question | Resolution | Status | Source |\n|---|---|---|---|---|\n| 1 | q | a | CLEAR | src |\n## Success criteria\n- it works\n'
+  printf '## Shared state & invariants\n| Id | State | Writer(s) | Reader(s) | Invariant | Card |\n|---|---|---|---|---|---|\n'
+  rows 'X%I% | s %F% | w | r | inv | 01'; } > "$tmp/race-inv.md"
+run_case "race: 280 KiB of bad invariant rows -> invariants-shape, the first named" 2 "invariants-shape: row id is not I<n>: | X1 | s x" --spec "$tmp/race-inv.md"
 
 # 11) usage errors
 run_case "missing --spec is usage error" 3 "usage error" --line "x"
