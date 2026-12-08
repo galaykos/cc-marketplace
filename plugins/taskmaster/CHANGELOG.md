@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.6 — 2026-12-08
+
+- **`preview.sh` disowns a server that never said it was serving before ending it.** bash 3.2 (macOS `/bin/bash`) writes `<pid> Terminated` to stderr for a background job a signal ends, which would open the exit-4 message. The TERM trap the launcher sets with its docroot lock already kept bash 3.2 from writing it, so nothing you see changes; the disown keeps it off if that trap moves. Standing: gate — a `preview.test.sh` case starts a serve.py that never says it is serving: exit 4, stderr exactly the launcher's two lines, no pid file, no server left. Green on 0.68.5 as shipped; with the trap removed, red under bash 3.2 on 0.68.5 and green on 0.68.6.
+- **`lint-on-write.test.sh` no longer lists a bash 3.2 run among what it misses**: CI's `plugin-tests-bash32` job runs it there. Harness only.
+
 ## 0.68.5 — 2026-12-08
 
 - **A lint that crashes no longer passes the file.** `hooks/lint-on-write.sh` read every lint exit but 2 as clean, which is how spec-ledger's exit 141 hid an open UNKNOWN before 0.68.4. Any exit but 0, 2 or 3 now returns block feedback with the line "the <lint> lint crashed (exit N)" and the lint's own output. When only crashes are in it, the block opens "the <lint> lint crashed on <file>; no verdict on the file" and asks you to be told, not for the file to change; a FAIL line a lint printed before crashing still counts as a FAIL. The write still stands, and exit 3 (usage: a half-written card) stays silent. Standing: gate — `lint-on-write.test.sh`, one case per lint the hook runs (7), each red on 0.68.4, plus a FAIL and a crash on one write and a FAIL line before a crash.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives scripts/preview.sh: start serves the docroot and records pid/URL, a second start reuses it, --lan over a loopback server is refused, --stop ends only a pid that is serve.py on this docroot, a busy port fails cleanly, two starts at once leave one server, a live pid nothing can name is exit 6, --lan relays the loopback URL, a running server reporting a lower version, none, or nothing is replaced on its own port with its own --lan (exit 4, state kept, when it will not exit), a version-2 server replaced by this version-3 serve.py, its age read through runpy.run_path with isolate.py beside serve.py, the same version is reused, a newer one is left running with a warning; the state files at 0600 and 404 over HTTP, the idle notice relayed, a previous run's log line never taken for readiness, a LAN start's keyed URL, its reuse and its time limit, /proc naming the server with no usable ps, a bad argument (exit 2).
+# Drives scripts/preview.sh: start serves the docroot and records pid/URL, a second start reuses it, --lan over a loopback server is refused, --stop ends only a pid that is serve.py on this docroot, a busy port fails cleanly, a server that never says it is serving is ended (exit 4, the launcher's lines alone on stderr), two starts at once leave one server, a live pid nothing can name is exit 6, --lan relays the loopback URL, a running server reporting a lower version, none, or nothing is replaced on its own port with its own --lan (exit 4, state kept, when it will not exit), a version-2 server replaced by this version-3 serve.py, its age read through runpy.run_path with isolate.py beside serve.py, the same version is reused, a newer one is left running with a warning; the state files at 0600 and 404 over HTTP, the idle notice relayed, a previous run's log line never taken for readiness, a LAN start's keyed URL, its reuse and its time limit, /proc naming the server with no usable ps, a bad argument (exit 2).
 # Misses: exit 3 (python3 absent) is not exercised; the LAN half needs a non-loopback address and skips without one; the other-version servers are this serve.py with one line changed by sed, not a released older copy; a restart whose new server fails to start is not exercised.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/preview.test.sh
 set -u
@@ -96,6 +96,20 @@ for _ in $(seq 1 30); do grep -q up "$T/busy" && break; sleep 0.1; done
 out="$(bash "$P" --docroot "$D" --port "$busy" 2>&1)"; rc=$?
 [ "$rc" = 4 ] && ok || bad "busy port exit" "want 4, got $rc: $out"
 [ -e "$D/.preview.pid" ] && bad "busy port state" "pid file left behind" || ok
+
+# ---- a server that never says it is serving is ended: exit 4, only the launcher's two lines on stderr, no pid file, no server left ----
+#      bash 3.2 writes "<pid> Terminated" to stderr for a job a signal ended; take_lock's TERM trap and the disown before the kill each keep it off.
+HS="$T/hang"; HD="$T/hang-docroot"; hport="$(free_port)"
+mkdir -p "$HS/scripts" "$HS/skills/visual-decisions/assets" "$HD"
+cp "$P" "$HS/scripts/preview.sh"
+printf 'import time\nprint("booting", flush=True)\ntime.sleep(30)\n' > "$HS/skills/visual-decisions/assets/serve.py"
+out="$(bash "$HS/scripts/preview.sh" --docroot "$HD" --port "$hport" 2>"$T/hang.err")"; rc=$?
+err="$(cat "$T/hang.err")"
+[ "$rc" = 4 ] && [ -z "$out" ] && [ "$err" = "preview.sh: serve.py did not start on port $hport:
+booting" ] && ok || bad "a server that never says it is serving" "want exit 4, no stdout, stderr [preview.sh: serve.py did not start on port $hport: / booting]; got $rc, [$out], [$err]"
+[ -e "$HD/.preview.pid" ] && bad "a server that never says it is serving: pid file" "left behind" || ok
+for _ in $(seq 1 30); do pgrep -f "$HS/skills" >/dev/null || break; sleep 0.1; done
+if pgrep -f "$HS/skills" >/dev/null; then bad "a server that never says it is serving: ended" "still running"; pkill -f "$HS/skills"; else ok; fi
 
 # ---- LAN: keyed URL, reuse says LAN is on, the time limit ends it -------------
 out="$(PREVIEW_LAN_MINUTES=0.05 bash "$P" --docroot "$D" --port "$port" --lan)"; rc=$?

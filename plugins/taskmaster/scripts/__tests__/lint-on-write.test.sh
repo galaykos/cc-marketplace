@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Harness for hooks/lint-on-write.sh, real PostToolUse payloads: each path routes to its lints, a clean file is silent, a failing file blocks with every FAIL line the lint prints by hand (each fixture checked against its lint first), and other paths and tools, a non-card numbered file, a design doc, the off switch, a run-owned index, no jq and a missing lint stay silent, and a lint that crashes blocks.
-# Misses: a real host (its 10 s timeout, card-lint-observe running beside it), the lints' own verdicts (their harnesses), a real macOS or bash 3.2 run (a failing realpath is simulated), a Windows path.
+# Misses: a real host (its 10 s timeout, card-lint-observe running beside it), the lints' own verdicts (their harnesses), a real macOS run (a failing realpath is simulated), a Windows path.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/hooks/lint-on-write.sh
 set -u
 unset CLAUDE_PROJECT_DIR CLAUDE_PLUGIN_ROOT CC_CARDLINT_DIR CC_TASKMASTER_LINT CLAUDE_PLUGIN_OPTION_CC_TASKMASTER_LINT
