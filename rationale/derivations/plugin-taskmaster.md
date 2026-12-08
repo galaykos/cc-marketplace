@@ -1267,6 +1267,17 @@ Changed behaviour, from the review of the fix round:
 
 Harness: 205 cases to 237; with the new cases and the code unfixed, 229 passed and 8 failed.
 
+### A killed browser's singleton folder (2026-12-07, taskmaster 0.68.2)
+
+- **Seen.** Master run 46904091033 at db7f9b04 (2026-12-02): `FAIL TERM: profile: left behind: com.google.Chrome.9g6pxX`, then `FAIL temp profiles removed: com.google.Chrome.9g6pxX`; the next run passed.
+- **What it is.** Chrome (158 here) keeps the folder of its singleton socket in its TMPDIR: `com.google.Chrome.XXXXXX`, holding `SingletonSocket` and `SingletonCookie`, named by the `SingletonSocket` link in the profile. It removes the folder on a clean exit only.
+- **Cause.** The driver removes the profile and never that folder, so any end of the browser but a clean exit leaves it. One such end is the driver's own: a browser that neither answers `Browser.close` in 3 s nor exits in the next 5 s is killed with SIGKILL. That path gives CI's output exactly (below); a browser that crashed would too.
+- **Measured.** The TERM case alone: 0 in 10 runs, 0 in 20 under 64 CPU burners on 32 cores, 0 in 17 with the TERM sent 0.15 to 1.5 s into the run; Chrome answered `Browser.close` at once and exited 0.03 to 0.16 s later every time. With the browser's main process stopped (SIGSTOP) before the TERM, the driver killed it at 8.0 s and the folder stayed, 3 runs in 3, as on CI. Why CI's browser did not close in time on 2026-12-02 is not known.
+- **Fix.** Once the browser has ended, the driver reads the profile's `SingletonSocket` link and removes those two entries and the folder it names; `rmdir`, so a folder that holds anything else stays. The harness case "killed: its singleton folder" stops the browser and signals the driver; without the fix it fails (`left behind: com.google.Chrome.hPt3Vz`), with it the harness passes, 240 cases.
+- **Not chosen.** A TMPDIR inside the profile for the browser: the socket's path grows by the profile's name, against the 104-byte limit macOS sets for one.
+- **The case's teeth (2026-12-08).** The case took as the browser the last process whose arguments held neither `--type=` nor a leading `timeout`, so a helper could win: one gone before `ps` read it, or, on macOS, one whose arguments `ps` without `-ww` cut before `--type=`. Chrome then closes on its own and the case passed with the fix reverted. It now takes the driver's child, or that child's child when the child is `timeout`, and asks for at least 7.5 s between the TERM and the driver's end. The code guarantees 8 s on the kill path: `Browser.close` gets 3 s, then `proc.wait(5)`, both deadlines on `time.monotonic` that end no sooner; the 0.5 s is slack for the timers. Measured: 8,019 and 8,018 ms with the browser stopped; 46 ms with the stop left out, which fails "killed: the kill path". With `leftover()` reverted, "killed: its singleton folder" fails (`left behind: com.google.Chrome.Y3wetn`); restored, 241 passed in 5 runs. After the driver ends, "killed: browser" gives the killed processes 2 s to go before it fails. The cleanup removes a folder only when the link names `$T/tmp/*/SingletonSocket`.
+- **Residual.** A browser killed before it made the link; a driver killed with SIGKILL itself.
+
 ## plugins/taskmaster/scripts/preview-cleanup.sh
 
 ### Header

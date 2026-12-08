@@ -4539,9 +4539,10 @@ def steals(b):
     names = {how: "artifacts/thief-%d.html" % n for n, how in enumerate(loops)}
     for how, name in names.items():
         page(name, body=loops[how])
-    page("boards/thief.html", body=thief % 100)
+    starts = TYPED + '<script>window.start = (ms) => { clearInterval(window.timer); window.timer = setInterval(() => document.querySelector("#i").focus(), ms); }</script>'
+    page("boards/thief.html", body=starts)
     page("artifacts/field.html", body=field)
-    page("artifacts/start.html", body=TYPED + '<script>window.start = (ms) => { clearInterval(window.timer); window.timer = setInterval(() => document.querySelector("#i").focus(), ms); }</script>')
+    page("artifacts/start.html", body=starts)
     def pressed_in(tab, f):
         """Once the pointer pressed in the page: Chrome lets it take the focus for 5 s from then."""
         for _ in range(5):
@@ -4749,6 +4750,7 @@ def steals(b):
     point(tab, tab.at("#notes"), press=False)
     tab.evaluate("document.querySelector('#notes').focus(); 1")
     tab.key("Tab")
+    f.evaluate("start(100); 1")  # after the Tab: one pressed in the moment the page has the focus is the page's (viewer.js's Misses)
     tab.evaluate("window.on = []; setInterval(() => on.push(document.activeElement.textContent === 'Send pick'), 10); 1")
     eq("with a keyboard Send pick keeps the focus from it", lambda: [time.sleep(1), tab.evaluate("on.filter(Boolean).length > 0.8 * on.length")][1], True)
     for _ in range(5):  # one may fall in the moment the page has it
