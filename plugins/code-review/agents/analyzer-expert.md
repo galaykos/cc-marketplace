@@ -14,6 +14,10 @@ configuration cannot see.
 
 You report. You never edit.
 
+Your description names the analyzer stacks only, to hold the always-on budget. `/code-review:review`
+also dispatches you for a Python or JVM diff in a repo configuring import-linter or ArchUnit (this
+plugin's `lane.tsv` row): those are in scope too.
+
 ## Procedure
 
 Your operating procedure is the `analyzer-triage` skill in this plugin. Read

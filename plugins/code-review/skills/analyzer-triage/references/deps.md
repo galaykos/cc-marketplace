@@ -9,7 +9,10 @@ The step order is `analyzer-triage`'s; this file adds what is specific to these 
    or write its config to have something to run.
 2. Read the `ci` records. ArchUnit's rules are tests, so its record reads `via-tests`: a Maven or
    Gradle step whose goal runs the test suite. A filter or exclude in the build file can still
-   skip the rule classes; check before calling them enforced.
+   skip the rule classes; check before calling them enforced. Maven's surefire selects only
+   `Test*`, `*Test`, `*Tests` and `*TestCase` unless a pom names its own `<includes>`, so
+   `strictness archunit outside-surefire-includes <Class>` is a rule class `mvn verify` never runs
+   (the printed `-Dtest=` run does run it): its rules are not enforced by that step.
 3. Read the baseline before running anything: deptrac's `deptrac.baseline.yaml` (a
    `skip_violations` map, imported from the main config), dependency-cruiser's
    `.dependency-cruiser-known-violations.json`, ArchUnit's freeze store (`archunit_store/` or the
@@ -19,17 +22,22 @@ The step order is `analyzer-triage`'s; this file adds what is specific to these 
    this run lists, and the structural pass cites this run.
    dependency-cruiser's `<source dirs>` placeholder means no `src`, `lib` or `app` exists: take
    the paths from the package.json script that runs it, never from one that writes a baseline.
+   deptrac reads its config only as an argument before 0.19 (`analyse depfile.yaml`), either way
+   in 0.19, and only through `--config-file` from 0.20. The detector takes the version from
+   composer.lock; with no entry there, a `depfile.*` config gets the argument form. A run that
+   stops on "Too many arguments" or a missing `deptrac.yaml` is a newer deptrac: rerun it with
+   `--config-file=<config>`.
    ArchUnit's `FreezingArchRule` writes its store: it re-records every violation under
    `freeze.refreeze=true`, records a new frozen rule's violations as known, and shrinks the
-   store when one is fixed. The Maven invocation passes `-Darchunit.freeze.refreeze=false` and
-   `-Darchunit.freeze.store.default.allowStoreUpdate=false`, so the run writes nothing; a failure
-   reading "Updating frozen violations is disabled" means the diff fixed a frozen violation or
-   added a frozen rule, and only what follows "new violations were reported" is new. Gradle
-   takes no system property for the test JVM from the command line: there, with
-   `strictness archunit freeze.refreeze true` printed, do not run it (it would pass by recording
-   the diff's violations), report the gap and the command instead; otherwise compare
-   `git status --porcelain` on the store before and after. A changed store is a baseline write:
-   report it and leave keeping or discarding it to the user.
+   store when one is fixed. Both invocations set `archunit.freeze.refreeze=false` and
+   `archunit.freeze.store.default.allowStoreUpdate=false`, so the run writes nothing: Maven as
+   `-D` flags, which surefire hands to the test JVM, and Gradle through `JAVA_TOOL_OPTIONS`, which
+   the forked test JVM inherits (the printed form appends to any value the shell already sets). A
+   failure reading "Updating frozen violations is disabled" means the diff fixed a frozen violation
+   or added a frozen rule, and only what follows "new violations were reported" is new. A Gradle
+   build that replaces the test task's `environment` drops the variable, so compare
+   `git status --porcelain` on the store before and after the Gradle run. A changed store is a
+   baseline write: report it and leave keeping or discarding it to the user.
 5. Triage into new violation / baselined or skipped / config gap.
 
 ## What only this run can report
@@ -37,7 +45,9 @@ The step order is `analyzer-triage`'s; this file adds what is specific to these 
 - **A unit no rule names.** deptrac prints an `Uncovered` count, and `--report-uncovered` lists
   the classes; a file outside every dependency-cruiser `from` path or import-linter contract is
   never checked. When the diff adds or moves a module, name the new units no rule covers: the
-  checker passes them by not looking.
+  checker passes them by not looking, unless the config fails on them (deptrac's
+  `--fail-on-uncovered` in the CI step; a dependency-cruiser `allowed` list with `allowedSeverity`
+  `error`, whose `not-in-allowed` violations set the exit code).
 - **A cycle rule that cannot fail.** `strictness dependency-cruiser no-circular warn` reads the
   rule whose `to` holds `circular: true`, whatever its name (`--init` writes it at `warn`): only
   `error` violations set the exit code, so a new cycle ships with CI green. `absent` (no such
@@ -63,7 +73,7 @@ The step order is `analyzer-triage`'s; this file adds what is specific to these 
 - [ ] The baseline or freeze store was read BEFORE the run, and its count is in the report.
 - [ ] Every violation cites the rule, layer or contract name the tool printed.
 - [ ] New or moved units no rule covers are named.
-- [ ] Nothing was edited; a freeze store a Gradle run rewrote is reported for the user to keep or discard.
+- [ ] Nothing was edited; a freeze store a run rewrote is reported for the user to keep or discard.
 
 Output: findings one line each — `path:line — severity — rule-id — problem — fix` —
 severity-ordered, then a `Config gaps` block, then one line per checker naming its config, its

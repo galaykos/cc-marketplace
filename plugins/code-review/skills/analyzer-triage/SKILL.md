@@ -114,11 +114,12 @@ yet. Fix it, or suppress that one line with its reason. Writing entries is the u
 decision, so ask instead of running: phpstan `--generate-baseline` or `-b`
 (`phpstan-baseline.neon`, or `.php`), psalm `--set-baseline` (`psalm-baseline.xml`), eslint
 `--suppress-all` or `--suppress-rule` (`eslint-suppressions.json`), or a hand edit of any of
-them, or deptrac `--formatter=baseline`, dependency-cruiser `--baseline` (or
-`depcruise-baseline`), ArchUnit `freeze.refreeze=true`. Shrink-only runs drop fixed entries and
+them, or deptrac `--formatter=baseline`, dependency-cruiser `--baseline` (or the deprecated
+`depcruise-baseline`, or the `baseline` reporter, `--output-type baseline` / `-T baseline`),
+ArchUnit `freeze.refreeze=true` or `freeze.store.default.allowStoreCreation=true`. Shrink-only runs drop fixed entries and
 add none: psalm `--update-baseline`, eslint `--prune-suppressions`, dependency-cruiser
 `--baseline-mode shrink-only`. An ArchUnit run can write its freeze store itself; the detector's
-Maven invocation forbids that, and `references/deps.md` says what to do on Gradle. rector and biome keep no baseline
+invocations forbid that on Maven and Gradle alike, and `references/deps.md` says how to check. rector and biome keep no baseline
 file; biome's `lint --suppress` writes ignore comments in bulk, the same move.
 
 ### 6. Report the config gaps last, and loudest
@@ -175,8 +176,10 @@ findings as suggestions. Saying so is the point: the order is enforced by the
 reader, not by the build. That includes the CI-green skip in step 4: no script checks
 that an agent confirmed the run before skipping its own.
 
-The never-regenerate rule in step 5 is agent-graded here too, and a **gate, with a human in
-it,** where the command-guard plugin is installed: its `config-guard.sh` asks before an edit
-to an existing baseline file named there, or a Bash command passing `--generate-baseline`,
-`--set-baseline`, `--suppress-all`, `--suppress-rule` or phpstan's `-b`. It names none of the
-dependency checkers' baseline files or flags, so for those the rule stays agent-graded.
+The never-regenerate rule in step 5 is agent-graded here too. Where the command-guard plugin is
+installed, its `config-guard.sh` is a **gate for a note, not for the write**: it adds a
+`systemMessage` the user sees (no prompt since command-guard 0.11.0) on an edit to an existing
+baseline file named there, or a Bash command passing `--generate-baseline`, `--set-baseline`,
+`--suppress-all`, `--suppress-rule` or phpstan's `-b`; from command-guard 0.11.4 also the
+dependency checkers' baselines (a deptrac baseline, dependency-cruiser's known violations, an
+ArchUnit freeze store) and their writers listed in step 5. The write runs either way.

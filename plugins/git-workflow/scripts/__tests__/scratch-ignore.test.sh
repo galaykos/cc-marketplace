@@ -30,6 +30,10 @@ git check-ignore -q __design-kit__/x.html || fail "cleaned pattern should be in 
 git check-ignore -q .claude/skill-router/x || fail "legacy plugin-data pattern not in the block"
 git check-ignore -q .cc-artifacts/taskmaster/specs/a.md || fail ".cc-artifacts/ not ignored after --apply"
 [ "$(sed -n '/cc-plugins-marketplace scratch (managed/{n;p;}' .gitignore)" = ".cc-artifacts/" ] || fail ".cc-artifacts/ is not the block's first pattern"
+grep -qx '\.cc-artifacts/code-review/rv/' .gitignore || fail "code-review's current rv/ row is not in the block"
+mkdir -p .cc-artifacts/code-review/rv && echo x > .cc-artifacts/code-review/rv/arch-1111111.md
+out="$(bash "$s" --check)"
+grep -qE '^\.cc-artifacts/code-review/rv/ +cleaned +on-disk=yes ignored=yes .*ignored$' <<<"$out" || fail "an rv/ holding arch-<tip>.md is not reported cleaned and ignored: $out"
 for p in .claude/hindsight/x .claude/code-architecture/x .claude/security/x .claude/secret-scanning/x .craft-layer/x taskmaster-docs/x; do
   git check-ignore -q "$p" || fail "legacy dir $p not in the block"
 done
@@ -72,6 +76,10 @@ grep -qE '^\.design-kit/ .*tracked=yes .*TRACKED — not touched' <<<"$out" || f
 
 # every inventory row has five tab-separated fields, a known kind and location, and
 # a pattern starting ~/ exactly when its location is home
+grep -qE '^\.cc-artifacts/code-review/rv/	code-review	cleaned	project	' "$here/../skills/branch-completion/references/marketplace-scratch.tsv" \
+  || fail "no current row for code-review's .cc-artifacts/code-review/rv/ (the legacy .claude/code-review/ row is not it)"
+grep -qE '^\.claude/code-review/	' "$here/../skills/branch-completion/references/marketplace-scratch.tsv" || fail "the legacy .claude/code-review/ row is gone"
+
 awk -F'\t' '!/^#/ && NF {if (NF!=5 || $3!~/^(scratch|cleaned|state)$/ || $4!~/^(project|plugin-data|home)$/ || ($4=="home") != ($1~/^~\//)) {print "bad row: " $0; bad=1}} END {exit bad}' \
   "$here/../skills/branch-completion/references/marketplace-scratch.tsv" || fail "inventory shape"
 echo "PASS scratch-ignore.test.sh"

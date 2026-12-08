@@ -225,3 +225,30 @@ override of an extended preset that omits severity (reads warn; the merged rule 
 preset's), a TOML import-linter
 contract written inline, and Python or JVM CI wrappers (tox, nox, make, pre-commit).
 ```
+
+### Review lows (2026-12-09, code-review 0.39.1)
+
+```text
+From the independent review of #340 (lows 10-17) and the delegate's own lows.
+- deptrac: --config-file is a global option from 0.19 (src/Console/Application.php at
+  0.19.0); 0.18's AnalyseCommand takes the config only as the depfile argument, and 0.20
+  made the option mandatory (docs/upgrade.md). The version comes from composer.lock (the
+  first "version" after a deptrac package's "name"); with none, a depfile.* config, the
+  default name before 0.19, gets the argument form, which 0.20-0.23 ignore and 0.24 rejects
+  loudly rather than running the wrong config.
+- Gradle: Test.environment "Defaults to the environment of this process", and the client
+  sends its environment variables to the daemon (Gradle DSL and daemon docs, read
+  2026-12-09), so JAVA_TOOL_OPTIONS reaches the forked test JVM. The record appends to the
+  caller's value instead of replacing it. Not run against a real Gradle build here.
+- surefire: default includes **/Test*.java, **/*Test.java, **/*Tests.java,
+  **/*TestCase.java (test-mojo page). Any <include> in the root or module pom silences
+  the outside-surefire-includes line, a miss when the include belongs to resources.
+- CI: ci_commands joins each run: value (folded, literal with \ continuations, plain
+  multi-line) and drops name: lines; the ArchUnit via-tests check and the three
+  dependency checkers read it. Other tools still read the raw workflow text, so
+  phpstan.neon in a paths filter still credits phpstan (pre-existing).
+- dependency checkers match as a command word (deptrac[.phar], depcruise,
+  dependency-cruiser, lint-imports) after install clauses (npm/pnpm/yarn/bun
+  install|i|add, pip install, uv/poetry/pdm add, composer require) are cut.
+- The section banners went (comment-discipline kill case).
+```

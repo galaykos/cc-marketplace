@@ -294,8 +294,6 @@ check "eslint-suppressions.json is reported as the baseline" "$sup" 0 \
   "analyzer js eslint eslint.config.js eslint-suppressions.json"
 
 # --- dependency checkers: reported only with a rules file -------------------
-# CA review 2026-12-06 §4 #7: no plugin detected deptrac, dependency-cruiser,
-# import-linter or ArchUnit, so architecture-reviewer traced imports by reading.
 # A checker with no rules file checks nothing, so a manifest entry alone is not one.
 dtnone="$tmp/deptrac-norules"; mkdir -p "$dtnone"
 echo '{"require-dev":{"deptrac/deptrac":"^4"}}' > "$dtnone/composer.json"
@@ -316,6 +314,30 @@ echo '{"require-dev":{"deptrac/deptrac":"^4"}}' > "$dtp/composer.json"
 echo '<?php return static function ($config): void {};' > "$dtp/deptrac.php"
 check "deptrac's PHP config, its current default, is found" "$dtp" 0 \
   "analyzer php deptrac deptrac.php - 'vendor/bin/deptrac analyse --config-file=deptrac.php"
+
+# deptrac takes its config as an argument before 0.19, either way in 0.19, and only through --config-file from 0.20.
+dlock() { # dir package version
+  printf '{\n    "packages-dev": [\n        {\n            "name": "%s",\n            "version": "%s",\n            "require": {\n                "php": "^8.1"\n            }\n        }\n    ]\n}\n' "$2" "$3" > "$1/composer.lock"
+}
+dto="$tmp/deptrac-old"; mkdir -p "$dto"
+echo '{"require-dev":{"qossmic/deptrac-shim":"^0.18"}}' > "$dto/composer.json"
+printf 'paths: [src]\n' > "$dto/depfile.yaml"
+dlock "$dto" qossmic/deptrac-shim 0.18.0
+check "deptrac 0.18 from composer.lock gets its config as an argument" "$dto" 0 \
+  "analyzer php deptrac depfile.yaml - 'vendor/bin/deptrac analyse depfile.yaml --no-progress --report-uncovered'"
+refute "deptrac 0.18 never gets --config-file, an option it does not have" "$dto" "--config-file"
+dlock "$dto" sensiolabs-de/deptrac-shim v0.10.2
+check "a v-prefixed old version from composer.lock gets the argument form" "$dto" 0 \
+  "'vendor/bin/deptrac analyse depfile.yaml --no-progress"
+dlock "$dto" qossmic/deptrac-shim 0.19.3
+check "deptrac 0.19 takes --config-file, even for a depfile.yaml" "$dto" 0 \
+  "'vendor/bin/deptrac analyse --config-file=depfile.yaml --no-progress --report-uncovered'"
+dlock "$dto" deptrac/deptrac 2.0.1
+check "a current deptrac in composer.lock outranks the old file name" "$dto" 0 \
+  "'vendor/bin/deptrac analyse --config-file=depfile.yaml"
+rm -f "$dto/composer.lock"
+check "no composer.lock and a depfile.yaml, the pre-0.19 default, gets the argument form" "$dto" 0 \
+  "'vendor/bin/deptrac analyse depfile.yaml --no-progress --report-uncovered'"
 
 dc="$tmp/depcruise"; mkdir -p "$dc/src" "$dc/.github/workflows"
 cat > "$dc/package.json" <<'JSON'
@@ -353,6 +375,13 @@ check "no cycle rule is reported absent, and no source dir leaves a placeholder"
   "strictness dependency-cruiser no-circular absent" \
   "'npx depcruise <source dirs> --config .dependency-cruiser.json --output-type err'"
 refute "no known-violations file, no --ignore-known" "$dcn" "--ignore-known"
+
+# The package installed with no rules file is not a configured checker: README's gate row for dependency-cruiser and import-linter.
+dcno="$tmp/depcruise-norules"; mkdir -p "$dcno/node_modules/dependency-cruiser" "$dcno/src"
+echo '{"devDependencies":{"dependency-cruiser":"^16"},"scripts":{"arch":"depcruise src"}}' > "$dcno/package.json"
+echo '{"name":"dependency-cruiser","version":"16.4.0"}' > "$dcno/node_modules/dependency-cruiser/package.json"
+check "dependency-cruiser in package.json and node_modules with no config is not a checker" "$dcno" 1 "none no analyzer config found"
+refute "no dependency-cruiser record without its rules file" "$dcno" "dependency-cruiser"
 
 # Review of #340: grep -A4 read the next rule's severity, and an extends preset read as absent.
 dcs="$tmp/depcruise-scope"; mkdir -p "$dcs"
@@ -429,6 +458,48 @@ refute "no ignore_imports, no ignore_imports line" "$ili" "ignore_imports"
 ilno="$tmp/importlinter-none"; mkdir -p "$ilno"
 printf '[project]\nname = "shop"\n\n[tool.ruff]\nline-length = 100\n' > "$ilno/pyproject.toml"
 check "a pyproject.toml with no importlinter table is not a checker" "$ilno" 1 "none"
+ilpkg="$tmp/importlinter-norules"; mkdir -p "$ilpkg/.venv/lib/python3.12/site-packages/importlinter"
+printf '[project]\nname = "shop"\n\n[project.optional-dependencies]\ndev = ["import-linter>=2"]\n' > "$ilpkg/pyproject.toml"
+echo 'import-linter==2.1' > "$ilpkg/requirements-dev.txt"
+: > "$ilpkg/.venv/lib/python3.12/site-packages/importlinter/__init__.py"
+check "import-linter in pyproject.toml and site-packages with no contract is not a checker" "$ilpkg" 1 "none no analyzer config found"
+refute "no import-linter record without a contract" "$ilpkg" "import-linter"
+
+# Independent review of #340: a package name, a config file name in a paths filter or a step name read as a run.
+dci="$tmp/depcheck-ci"; mkdir -p "$dci/src" "$dci/.github/workflows"
+echo '{"require-dev":{"deptrac/deptrac":"^2"}}' > "$dci/composer.json"
+printf 'deptrac:\n  paths: [src]\n' > "$dci/deptrac.yaml"
+echo '{"devDependencies":{"dependency-cruiser":"^16"}}' > "$dci/package.json"
+echo '{"forbidden":[]}' > "$dci/.dependency-cruiser.json"
+printf '[importlinter]\nroot_package = shop\n' > "$dci/.importlinter"
+cat > "$dci/.github/workflows/install.yml" <<'YML'
+on:
+  push:
+    paths: ['.dependency-cruiser.json', 'deptrac.yaml', '.importlinter']
+jobs:
+  a:
+    steps:
+      - run: npm i -D dependency-cruiser
+      - run: pip install import-linter
+      - run: composer require --dev deptrac/deptrac
+      - name: depcruise
+        run: echo later
+YML
+for t in deptrac dependency-cruiser import-linter; do
+  refute "installing $t, naming its config or a step after it is not a run" "$dci" "install.yml $t"
+done
+cat > "$dci/.github/workflows/checks.yml" <<'YML'
+jobs:
+  a:
+    steps:
+      - run: npm i -D dependency-cruiser && npx depcruise src --config .dependency-cruiser.json
+      - run: pip install import-linter && lint-imports
+      - run: php deptrac.phar analyse --config-file=deptrac.yaml
+YML
+check "a run after an install on the same line still counts" "$dci" 0 \
+  "ci .github/workflows/checks.yml deptrac direct" \
+  "ci .github/workflows/checks.yml dependency-cruiser direct" \
+  "ci .github/workflows/checks.yml import-linter direct"
 
 au="$tmp/archunit"; mkdir -p "$au/src/test/java/com/acme" "$au/src/test/resources" "$au/archunit_store" "$au/.github/workflows"
 echo '<project><dependency><groupId>com.tngtech.archunit</groupId><artifactId>archunit-junit5</artifactId></dependency></project>' > "$au/pom.xml"
@@ -452,11 +523,12 @@ echo 'include("app", "lib:core")' > "$aug/settings.gradle.kts"
 : > "$aug/gradlew"
 printf 'import com.tngtech.archunit.core.importer.ClassFileImporter\nclass AppArchTest {\n  @Test fun layers() {}\n}\n' > "$aug/app/src/test/kotlin/AppArchTest.kt"
 printf 'import com.tngtech.archunit.lang.ArchRule;\n@AnalyzeClasses(packages = "core")\nclass CoreArchTest {}\n' > "$aug/lib/core/src/test/java/CoreArchTest.java"
-check "each Gradle subproject's ArchUnit class goes to that project's test task" "$aug" 0 \
-  "analyzer jvm archunit - - './gradlew :app:test --tests AppArchTest :lib:core:test --tests CoreArchTest'"
+JTO='JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Darchunit.freeze.refreeze=false -Darchunit.freeze.store.default.allowStoreUpdate=false"'
+check "each Gradle subproject's ArchUnit class goes to that project's test task, the overrides riding JAVA_TOOL_OPTIONS" "$aug" 0 \
+  "analyzer jvm archunit - - '$JTO ./gradlew :app:test --tests AppArchTest :lib:core:test --tests CoreArchTest'"
 # Review of #340: a root ending in / left `${f#"$root"/}` unstripped, so the task read :.:app:test.
 check "a root given with a trailing slash still yields project task paths" "$aug/" 0 \
-  "'./gradlew :app:test --tests AppArchTest :lib:core:test --tests CoreArchTest'"
+  " ./gradlew :app:test --tests AppArchTest :lib:core:test --tests CoreArchTest'"
 
 # Review of #340: the filter took the file name, and Kotlin need not match it to the class.
 printf 'import com.tngtech.archunit.junit.AnalyzeClasses\n@AnalyzeClasses(packages = ["app"])\nclass LayeredArchitectureTest\n' > "$aug/app/src/test/kotlin/ArchitectureRules.kt"
@@ -479,6 +551,31 @@ echo 'freeze.refreeze=true' > "$aum/web/src/test/resources/archunit.properties"
 check "every module's properties count, and a store path is module-relative" "$aum" 0 \
   "analyzer jvm archunit core/src/test/resources/archunit.properties,web/src/test/resources/archunit.properties core/frozen" \
   "strictness archunit freeze.refreeze true"
+
+# A Groovy settings.gradle with several includes, run where the shell already sets JAVA_TOOL_OPTIONS: the record keeps the variable literal.
+agm="$tmp/archunit-gradle-multi"; mkdir -p "$agm/api/src/test/java" "$agm/core/src/test/java" "$agm/web/src/test/kotlin" "$agm/docs"
+printf "rootProject.name = 'shop'\ninclude 'api', 'core'\ninclude 'web'\ninclude 'docs'\n" > "$agm/settings.gradle"
+: > "$agm/gradlew"
+for m in api core; do
+  printf 'import com.tngtech.archunit.junit.AnalyzeClasses;\n@AnalyzeClasses(packages = "%s")\nclass %sRulesTest {}\n' "$m" "$m" > "$agm/$m/src/test/java/${m}RulesTest.java"
+done
+printf 'import com.tngtech.archunit.junit.AnalyzeClasses\n@AnalyzeClasses(packages = ["web"])\nclass WebArchitecture\n' > "$agm/web/src/test/kotlin/WebArchitecture.kt"
+export JAVA_TOOL_OPTIONS='-Dfile.encoding=UTF-8'
+check "a multi-module Gradle build gets one task per module and the overrides once" "$agm" 0 \
+  "analyzer jvm archunit - - '$JTO ./gradlew :api:test --tests apiRulesTest :core:test --tests coreRulesTest :web:test --tests WebArchitecture'"
+refute "the shell's own JAVA_TOOL_OPTIONS is never expanded into the record" "$agm" "file.encoding"
+unset JAVA_TOOL_OPTIONS
+refute "Gradle finds test classes by scanning, so no surefire-includes line" "$agm" "outside-surefire-includes"
+
+# Surefire's default includes are Test*, *Test, *Tests and *TestCase: `mvn verify` never runs a rule class named otherwise.
+aus="$tmp/archunit-surefire"; mkdir -p "$aus/src/test/java/com/acme"
+echo '<project><artifactId>archunit-junit5</artifactId></project>' > "$aus/pom.xml"
+printf 'package com.acme;\nimport com.tngtech.archunit.junit.AnalyzeClasses;\n@AnalyzeClasses(packages = "com.acme")\npublic class ArchitectureRules {}\n' > "$aus/src/test/java/com/acme/ArchitectureRules.java"
+check "a Maven rule class outside surefire's default includes is flagged" "$aus" 0 \
+  "strictness archunit outside-surefire-includes ArchitectureRules"
+refute "a rule class named *Test is inside the default includes" "$au" "outside-surefire-includes"
+echo '<project><build><plugins><plugin><artifactId>maven-surefire-plugin</artifactId><configuration><includes><include>**/*Rules.java</include></includes></configuration></plugin></plugins></build></project>' > "$aus/pom.xml"
+refute "a pom naming its own includes is left to the reader" "$aus" "outside-surefire-includes"
 
 # Independent review of #340: a case pattern inside $(…) ended the substitution under bash 3.2 (macOS /bin/bash).
 # Runs only where a bash:3.2 image is already present; it never pulls one.
@@ -503,6 +600,53 @@ jobs:
       - run: ./gradlew build -x test
 YML
 refute "a step running no test phase or task does not credit ArchUnit" "$au" "lint.yml archunit"
+
+# Independent review of #340: the skip filter read one line at a time, and a step's name read as its command.
+cat > "$au/.github/workflows/named.yml" <<'YML'
+jobs:
+  b:
+    steps:
+      - name: mvn package
+        run: mvn -B -DskipTests package
+YML
+cat > "$au/.github/workflows/folded.yml" <<'YML'
+jobs:
+  b:
+    steps:
+      - run: >
+          mvn -B package
+          -DskipTests
+YML
+cat > "$au/.github/workflows/literal.yml" <<'YML'
+jobs:
+  b:
+    steps:
+      - run: |
+          mvn -B verify \
+            -DskipTests
+YML
+cat > "$au/.github/workflows/plain.yml" <<'YML'
+jobs:
+  b:
+    steps:
+      - name: Package
+        run: mvn -B package
+          -Dmaven.test.skip=true
+YML
+cat > "$au/.github/workflows/multi.yml" <<'YML'
+jobs:
+  b:
+    steps:
+      - name: Test
+        run: |
+          echo building
+          mvn -B verify
+        working-directory: app
+YML
+for w in named folded literal plain; do
+  refute "a skip on another line of the step ($w.yml) is not credited" "$au" "$w.yml archunit"
+done
+check "a literal run block's own test command still credits ArchUnit" "$au" 0 "ci .github/workflows/multi.yml archunit via-tests"
 
 aun="$tmp/archunit-notests"; mkdir -p "$aun/src/test/java"
 echo '<project><artifactId>archunit-junit5</artifactId></project>' > "$aun/pom.xml"

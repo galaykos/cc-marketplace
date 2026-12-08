@@ -159,8 +159,14 @@ its variants, any `hooks.json`, a hook script under the `hooks/` dir that holds 
 `phpunit.xml[.dist]`, `jest.config.*`, `vitest.config.*`, `.mocharc*`, `karma.conf.*`,
 `.coveragerc`, `.nycrc*`, `codecov.yml`), CI config (`.github/workflows/*.y[a]ml`,
 `.gitlab-ci.yml`), git hooks (`.git/hooks/*`, `.husky/*`, `.pre-commit-config.yaml`,
-`lefthook.yml`), analyzer baselines (`phpstan-baseline.neon[.dist]`,
-`phpstan-baseline.php`, `psalm-baseline.xml`, `eslint-suppressions.json`). A Bash command with
+`lefthook.yml`), the dependency checkers' configs (`deptrac.yaml`, `deptrac.php`, `depfile.yaml`,
+`.dependency-cruiser.*`, `.importlinter`, `archunit.properties`), analyzer baselines
+(`phpstan-baseline.neon[.dist]`, `phpstan-baseline.php`, `psalm-baseline.xml`,
+`eslint-suppressions.json`, `deptrac.baseline.y[a]ml`, `depfile.baseline.y[a]ml`,
+`.dependency-cruiser-known-violations.json`, an ArchUnit freeze store: `archunit_store/`, or any
+directory holding its `stored.rules` index), and under a name the project picked, a YAML holding
+deptrac's `skip_violations` or the JSON a `package.json` script passes to dependency-cruiser's
+`--ignore-known` or `--baseline`. A symlink to a listed file counts as the file. A Bash command with
 several targets is judged by its first guard-surface target, else its first listed one.
 
 An `Edit` of `pyproject.toml` or `setup.cfg` draws the note only when it touches a lint, type-check,
@@ -173,9 +179,11 @@ file always draws it, since neither says which section it changes.
 
 It notes a Bash command that writes baseline entries too: `--generate-baseline` (and
 phpstan's `-b` after a `phpstan` word), psalm's `--set-baseline`, eslint's `--suppress-all`
-and `--suppress-rule`, read outside quotes, comments and heredoc bodies no shell reads. Shrink-only runs
-pass: psalm's `--update-baseline` and eslint's `--prune-suppressions` only drop fixed
-entries. A new finding belongs in a fix or a one-line suppression with its reason, not
+and `--suppress-rule`, deptrac's `--formatter=baseline`, dependency-cruiser's `--baseline`,
+`depcruise-baseline` and `--output-type baseline`, and ArchUnit's `-Darchunit.freeze.refreeze=true`
+or `allowStoreCreation=true`, read outside quotes, comments and heredoc bodies no shell reads.
+Shrink-only runs pass: psalm's `--update-baseline`, eslint's `--prune-suppressions` and
+dependency-cruiser's `--baseline-mode shrink-only` only drop fixed entries. A new finding belongs in a fix or a one-line suppression with its reason, not
 in a regenerated baseline that turns the run green.
 
 Why: given a gate it cannot satisfy, the cheapest path out is to edit the gate — turn

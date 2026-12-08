@@ -1064,6 +1064,41 @@ Residual: a weakening written into a noted file passes with the note; the review
 Harness: `config-guard.test.sh` (143 checks at this entry), `config-guard-pins.test.sh` (the eighth-target pin
 writes `.claude/settings.json`, since a tsconfig became a note).
 
+### Dependency checkers (0.11.4, 2026-12-09)
+
+From the WP15 leftovers (L-WP15c): code-review 0.39.0 taught the review to run deptrac, dependency-cruiser,
+import-linter and ArchUnit, and its `analyzer-triage` said config-guard named none of their baselines or writers. The
+backlog asked for an ask "the way it asks before other baseline edits"; since 0.11.0 those draw a note, so the checkers
+get the same note, not an ask. Facts read 2026-12-09 from each tool's source or docs, not from memory:
+
+- deptrac (github.com/deptrac/deptrac): the baseline formatter is `--formatter=baseline`, shortcut `-f` since 0.19
+  (`AnalyseCommand` at 0.19.0 and main), output `-o|--output` (0.18: `--baseline-dump`); default file
+  `./depfile.baseline.yml` through 0.19, `./deptrac.baseline.yaml` from 0.20 (`BaselineOutputFormatter::DEFAULT_PATH`,
+  docs/upgrade.md). The baseline holds a `skip_violations` map, so a YAML carrying that key is one whatever its name.
+- dependency-cruiser (doc/cli.md, main): `--baseline [file]` creates or updates the known violations (default
+  `.dependency-cruiser-known-violations.json`), `--baseline-mode shrink-only|format` adds nothing, `depcruise-baseline` is
+  a deprecated alias, and the `baseline` reporter (`-T|--output-type baseline`, `-f|--output-to`) writes the same list.
+  The file is CLI-only (`--ignore-known [file]`), so a project's own path lives in a package.json script.
+- ArchUnit (TNG/ArchUnit main): `TextFileBasedViolationStore` keeps `stored.rules` plus one UUID-named file per rule in
+  `archunit_store` or `freeze.store.default.path`; `allowStoreCreation` defaults to false and `allowStoreUpdate` to true;
+  `ArchConfiguration` lets an `archunit.`-prefixed system property override any `archunit.properties` key.
+
+`-T`, `-f` and `--baseline` are generic flags (docker's `-T`, ktlint's `-f`, other tools' `--baseline`), so they count only
+in a segment holding the tool's word; `--output-type baseline` and `--formatter=baseline` count anywhere, as the long flags
+above do. A file a project names itself is found on disk, only for an existing target the name list missed: a sibling
+`stored.rules`, a `skip_violations` key, or a `package.json` up to the repository root (eight levels at most) whose
+`--ignore-known`/`--baseline` value resolves to the target's path; a basename match alone stays silent, so a same-named
+JSON elsewhere draws nothing. A symlink is read one link deep. Both branches call one `kind_of`, so Write/Edit and Bash
+cannot drift.
+
+Cost, 21 runs each, two interleaved rounds on the same machine: `git status && ls -la` median 9.3 / 9.9 ms before,
+9.4 / 10.1 ms after; an Edit of an unlisted `.json` (one walk to the repository root) 9.0 / 9.5 ms before, 10.0 / 10.5 ms
+after. Harness: `config-guard.test.sh` 143 → 202 checks, 42 red against 0.11.3.
+
+Residual: a quoted flag or `JAVA_TOOL_OPTIONS='…'`, `--baseline` reached through a script name, a known-violations path
+named only in a CI file or a non-package.json runner, a store that holds no `stored.rules` yet, a symlink chain past its
+first link, and a `..` inside a script's path.
+
 ## plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
 
 ### Header

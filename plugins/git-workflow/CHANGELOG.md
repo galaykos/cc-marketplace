@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.13.5; earlier versions have no entries rather than invented ones.
 
+## 0.17.5 — 2026-12-09
+
+- **`references/marketplace-scratch.tsv` lists `.cc-artifacts/code-review/rv/` as its own current row**, kind `cleaned`: code-review's reviewer patches and saved structural passes (`arch-<short tip>.md`), which `/code-review:review` now deletes itself after 14 days. The legacy `.claude/code-review/` row stays. Standing: gate for the row's presence and its `--check` verdict (`scratch-ignore.test.sh`); the sweep's own gate is code-review's `rv-sweep.test.sh`.
+
 ## 0.17.4 — 2026-12-08
 
 - **`scripts/merge-when-green.sh` and `scripts/receipt-fresh.sh` run under bash 3.2 (macOS `/bin/bash`).** Without `--repo`, merge-when-green expanded an empty `"${R[@]}"` under `set -u`, which bash 3.2 reads as an unbound variable, so every lookup failed and the script exited 4 without reading the PR (`merge-when-green.test.sh`: 22 failures under 3.2). receipt-fresh's `local -x GIT_INDEX_FILE` with no value made bash 3.2 export it empty; git read the index path `./`, `cp -p` failed, and every check read "could not read the working tree" (`receipt-fresh.test.sh`: 24 failures). The array is now expanded as `${R[@]+"${R[@]}"}`, and the variable is declared with its value once the temporary index exists; `tree_digest` stays byte-identical to task-runner's `check-receipt.sh`. Under bash 5 neither changes what runs. Standing: recorded for bash 3.2 — both harnesses pass under 3.2 now (Linux container), and no CI job runs bash 3.2 yet.
