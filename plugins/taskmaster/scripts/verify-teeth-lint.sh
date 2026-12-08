@@ -42,7 +42,7 @@
 #   2  weak form matched (reason on stderr)
 #   3  usage error (Honest limitation law: .claude/skills/authoring-skills/SKILL.md (in the marketplace repository) "The four laws".)
 set -euo pipefail
-# Under pipefail a reader that can stop early (grep -q, head, an awk exit) never sits after a pipe of two or more lines: the writer would die of SIGPIPE and fail the pipe at random. Capture the text, then test it (case, a here-string, ${v%%$'\n'*}); a one-line pipe is safe, as no reader acts before its end.
+# Under pipefail a reader that can stop early (grep -q, head, an awk exit) never sits after a pipe of two or more lines: the writer would die of SIGPIPE and fail the pipe at random. Capture the text, then test it: case, grep < <(printf …) or ${v%%$'\n'*}. Not a here-string: it is a temp file, and where none can be written bash skips the test. A one-line pipe is safe.
 
 # Run record (card-lint-record.sh), written on every outcome: the lint ran and what it said, never that the card is good.
 _cardlint_target=""
@@ -108,11 +108,11 @@ line=$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
 [ -n "$line" ] || die_usage "empty Verify line"
 
 # has <extended-regex> : case-insensitive substring/regex test against $line; hascs is the case-sensitive twin (a short flag: `-T` is not `-t`).
-has() { grep -Eiq -- "$1" <<< "$line"; }
-hascs() { grep -Eq -- "$1" <<< "$line"; }
+has() { grep -Eiq -- "$1" < <(printf '%s' "$line"); }
+hascs() { grep -Eq -- "$1" < <(printf '%s' "$line"); }
 # noprefix: the line with every path-like token (one holding a /) dropped, so a word inside a directory name is not read as an assertion clause.
 noprefix=$(printf '%s' "$line" | sed -E 's#[^[:space:]]*/[^[:space:]]*# #g')
-has_np() { grep -Eiq -- "$1" <<< "$noprefix"; }
+has_np() { grep -Eiq -- "$1" < <(printf '%s' "$noprefix"); }
 
 # real_segment: true when a guarding segment is neither an existence check, a compile/type check nor a setup word. A segment joined by && or ; guards, and so does the first member of a pipeline whose last member is a grep that can fail (the pipeline exits with grep; not -v, a match-anything pattern or a negated pipeline), an echo or printf head handing over to the next member; no other pipeline member does, and no || fallback does, group included (the segments of (…) or {…} after || stay fallback). Quoted strings dropped, a quoted match-anything pattern kept as a bare dot.
 real_segment() {
@@ -222,7 +222,7 @@ flagline=$(printf '%s' "$line" | awk '{ s = $0; n = length(s); seg = ""; q = "";
   print seg }' | while IFS= read -r seg; do
     if printf '%s' "$seg" | grep -Eiq -- "$runner_re"; then printf '%s\n' "$seg"; fi
   done)
-named() { has "$named_re" || grep -Eq -- "$named_flag_re" <<< "$flagline" || hascs '[A-Za-z0-9]Ce(st|pt)([^A-Za-z0-9]|$)' || named_target; }
+named() { has "$named_re" || grep -Eq -- "$named_flag_re" < <(printf '%s' "$flagline") || hascs '[A-Za-z0-9]Ce(st|pt)([^A-Za-z0-9]|$)' || named_target; }
 # clause words are read outside path-like tokens: `./internal/observability/...` names a directory, not an observable.
 if has "$runner_re" && ! named && ! has_np "$clause_re"; then
   weak "bare-suite-pass: test runner with no named test (-k/-t/--tests/-Dtest=/file) or asserts/including clause"

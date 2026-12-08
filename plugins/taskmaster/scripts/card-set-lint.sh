@@ -3,7 +3,7 @@
 # Misses: a card that touches shared state but cites no <invariant>; a dependency the cards never declare (an import named only in prose), an interface written as prose outside <interface>, a path built from a variable or glob, ordering the index table overrides by hand, a create-order gap on a path already on disk (its creator ran); no lint record is written, so card-lint-observe cannot see that it ran.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/card-set-lint.sh
 set -uo pipefail
-# Under pipefail a reader that can stop early (grep -q, head, an awk exit) never sits after a pipe of two or more lines: the writer would die of SIGPIPE and fail the pipe at random. Capture the text, then test it (case, a here-string, ${v%%$'\n'*}); a one-line pipe is safe, as no reader acts before its end.
+# Under pipefail a reader that can stop early (grep -q, head, an awk exit) never sits after a pipe of two or more lines: the writer would die of SIGPIPE and fail the pipe at random. Capture the text, then test it: case, grep < <(printf …) or ${v%%$'\n'*}. Not a here-string: it is a temp file, and where none can be written bash skips the test. A one-line pipe is safe.
 
 PROG=card-set-lint
 usage() { printf '%s: usage: %s --dir <cards dir> [--spec <spec.md>]\n' "$PROG" "$PROG" >&2; exit 3; }

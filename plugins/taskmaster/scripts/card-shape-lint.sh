@@ -35,7 +35,7 @@
 #   2  one or more findings (each on stderr)
 #   3  usage error
 set -euo pipefail
-# Under pipefail a reader that can stop early (grep -q, head, an awk exit) never sits after a pipe of two or more lines: the writer would die of SIGPIPE and fail the pipe at random. Capture the text, then test it (case, a here-string, ${v%%$'\n'*}); a one-line pipe is safe, as no reader acts before its end.
+# Under pipefail a reader that can stop early (grep -q, head, an awk exit) never sits after a pipe of two or more lines: the writer would die of SIGPIPE and fail the pipe at random. Capture the text, then test it: case, grep < <(printf …) or ${v%%$'\n'*}. Not a here-string: it is a temp file, and where none can be written bash skips the test. A one-line pipe is safe.
 
 _cardlint_target=""
 . "$(dirname "$0")/card-lint-record.sh" 2>/dev/null || true
@@ -153,7 +153,7 @@ agent=${agent%%$'\n'*}
 if [ -n "$agent" ]; then
   if [ -r "$vocab_file" ]; then
     vocab=$(sed -n '/^## Closed vocabulary/,/^## /p' "$vocab_file" | sed -n '/^```$/,/^```$/p' | grep -v '^```' | tr -s ' \n' '\n' | sed '/^$/d')
-    grep -qx -- "$agent" <<< "$vocab" \
+    grep -qx -- "$agent" < <(printf '%s\n' "$vocab") \
       || finding "agent-vocabulary: <agent>$agent</agent> is not in the closed list ($(printf '%s' "$vocab" | tr '\n' ' ' | sed 's/ $//'))"
   else
     printf '%s: NOTE agent vocabulary list unreadable at %s — <agent> value not checked\n' "$PROG" "$vocab_file" >&2

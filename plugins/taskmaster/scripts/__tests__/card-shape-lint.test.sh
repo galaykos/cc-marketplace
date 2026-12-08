@@ -159,6 +159,11 @@ cp "$lint" "$here/../card-lint-record.sh" "$VP/scripts/"
 set +e; out=$("$VP/scripts/card-shape-lint.sh" --card "$FX/good_card_passes.md" 2>&1); rc=$?; set -e
 if [ "$rc" = 0 ]; then printf 'PASS: race: an <agent> first in a 240 KiB vocabulary is in it (rc=0)\n'; pass=$((pass+1))
 else printf 'FAIL: race: an <agent> first in a 240 KiB vocabulary (rc=%s out=<%.300s>)\n' "$rc" "$out"; fail=$((fail+1)); fi
+# No temp file can be written (ulimit -f 0, SIGXFSZ ignored): a here-string fails there before its grep runs, so a test built on one reads
+# false. Review A1 on PR #347 (taskmaster 0.68.4): the first fix used here-strings; a process substitution needs no file.
+set +e; out=$( (trap '' XFSZ; ulimit -f 0; "$VP/scripts/card-shape-lint.sh" --card "$FX/good_card_passes.md") 2>&1 ); rc=$?; set -e
+if [ "$rc" = 0 ]; then printf 'PASS: no temp file: an <agent> first in a 240 KiB vocabulary is in it (rc=0)\n'; pass=$((pass+1))
+else printf 'FAIL: no temp file: an <agent> first in a 240 KiB vocabulary (rc=%s out=<%.300s>)\n' "$rc" "$out"; fail=$((fail+1)); fi
 # The race at its natural size: 50 runs of the good card. A quiet host rarely loses one even before the fix (0 of 40 measured), a busy
 # runner can; the cases above are the deterministic proof.
 bad_runs=0

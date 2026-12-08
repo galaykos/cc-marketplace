@@ -93,5 +93,11 @@ case_ "race: a path a sibling creates, first of 180 KiB of created paths, is not
 case_ "race twin: a path no sibling creates is still edit-missing" 2 "edit-missing: aaa/second.py" \
   "$(sed 's|aaa/first.py|aaa/second.py|' "$BG/01.md" > "$BG/03.md"; printf '%s' "$BG/03.md")"
 
+# No temp file can be written (ulimit -f 0, SIGXFSZ ignored): a here-string fails there before its grep runs, so a test built on one reads
+# false. Review A1 on PR #347 (taskmaster 0.68.4): the first fix used here-strings; a process substitution needs no file.
+out=$( (trap '' XFSZ; ulimit -f 0; "$lint" --card "$BG/01.md" --root "$R") 2>&1 ); rc=$?
+if [ "$rc" = 0 ]; then pass=$((pass+1)); printf 'PASS: no temp file: a path a sibling creates, first of 180 KiB, is not edit-missing\n'
+else fail=$((fail+1)); printf 'FAIL: no temp file: a path a sibling creates (rc=%s want=0 out=<%.300s>)\n' "$rc" "$out"; fi
+
 echo "card-paths-lint: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -208,6 +208,11 @@ big_fw="$cache/race-fw.md"
 run_case "race: a framework file, then 280 KiB of card, stamp none -> block" 2 "framework-card-no-skill" --card "$big_fw"
 sed 's|<skill name="none"/>|<skill name="laravel-best-practices"/>|' "$big_fw" > "$cache/race-ok.md"
 run_case "race twin: the same card stamped with a skill -> ok" 0 "" --card "$cache/race-ok.md"
+# No temp file can be written (ulimit -f 0, SIGXFSZ ignored): a here-string fails there before its grep runs, so a test built on one reads
+# false. Review A1 on PR #347 (taskmaster 0.68.4): the first fix used here-strings; a process substitution needs no file.
+set +e; out=$( (trap '' XFSZ; ulimit -f 0; "$lint" --card "$big_fw") 2>&1 ); rc=$?; set -e
+if [ "$rc" = 2 ] && grep -q framework-card-no-skill < <(printf '%s' "$out"); then printf 'PASS: no temp file: a framework file then 280 KiB of card, stamp none -> block (rc=2)\n'; pass=$((pass+1))
+else printf 'FAIL: no temp file: a framework file then 280 KiB of card, stamp none (rc=%s want=2; out=<%.300s>)\n' "$rc" "$out"; fail=$((fail+1)); fi
 
 printf -- '---- %s passed, %s failed ----\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

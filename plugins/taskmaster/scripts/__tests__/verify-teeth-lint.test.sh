@@ -301,6 +301,11 @@ printf '<card id="50">\n<proof>\n<verify>%s</verify>\n</proof>\n</card>\n' "$seg
 run_case "race: a 280 KiB verify whose first runner segment names -k passes" 0 "" --card "$ui_dir/50-race.md"
 printf '<card id="51">\n<proof>\n<verify>%s</verify>\n</proof>\n</card>\n' "${segs#pytest -k refund}" | sed 's|<verify> \&\& |<verify>|' > "$ui_dir/51-race.md"
 run_case "race twin: the same verify with no -k is bare-suite-pass" 2 "bare-suite-pass" --card "$ui_dir/51-race.md"
+# No temp file can be written (ulimit -f 0, SIGXFSZ ignored): a here-string fails there before its grep runs, so a test built on one reads
+# false. Review A1 on PR #347 (taskmaster 0.68.4): the first fix used here-strings; a process substitution needs no file.
+set +e; out=$( (trap '' XFSZ; ulimit -f 0; "$lint" --card "$ui_dir/51-race.md") 2>&1 ); rc=$?; set -e
+if [ "$rc" = 2 ] && grep -q bare-suite-pass < <(printf '%s' "$out"); then printf 'PASS: no temp file: a 280 KiB bare suite is still bare-suite-pass (rc=2)\n'; pass=$((pass + 1))
+else printf 'FAIL: no temp file: a 280 KiB bare suite (rc=%s want=2; out=<%.300s>)\n' "$rc" "$out"; fail=$((fail + 1)); fi
 
 # BSD/macOS regcomp rejects an empty alternation branch, "(a|)" or "(|a)"; GNU sed and grep accept it, so a Linux CI run cannot see one.
 if empty_branch=$(grep -nE '(sed|grep)[^|]* -E' "$lint" | grep -E '[|][)]|[(][|]'); then

@@ -3,7 +3,7 @@
 # Misses: a <reuse> symbol that is present but is the wrong code, a file the change needs but the card never lists, a stale card number in prose, a path built from a variable or a glob in <verify>, a sibling that creates the file only after this card runs (order is the index's job).
 # Why, limits, history: rationale/session-retro-2026-11-05.md § 2 issue 9 (cards 08/10/11 halted on missing files, a verify target that did not exist, `__B__` left in verify lines).
 set -uo pipefail
-# Under pipefail a reader that can stop early (grep -q, head, an awk exit) never sits after a pipe of two or more lines: the writer would die of SIGPIPE and fail the pipe at random. Capture the text, then test it (case, a here-string, ${v%%$'\n'*}); a one-line pipe is safe, as no reader acts before its end.
+# Under pipefail a reader that can stop early (grep -q, head, an awk exit) never sits after a pipe of two or more lines: the writer would die of SIGPIPE and fail the pipe at random. Capture the text, then test it: case, grep < <(printf …) or ${v%%$'\n'*}. Not a here-string: it is a temp file, and where none can be written bash skips the test. A one-line pipe is safe.
 
 PROG=card-paths-lint
 usage() { printf '%s: usage: %s --card <card.md> [--root <repo root>]\n' "$PROG" "$PROG" >&2; exit 3; }
@@ -40,7 +40,7 @@ done < <(sed 's/`[^`]*`//g' "$card" | grep -oE '__[A-Z][A-Z0-9_]*__|\{\{ ?[A-Z][
 # Paths this card or any sibling card in the same directory creates: a verify target may be one of them.
 created=$(grep -hoE '<file[^>]*mode="(create|new)"[^>]*>|<file[^>]*>' "$(dirname "$card")"/*.md 2>/dev/null \
   | grep -E 'mode="(create|new)"' | sed -nE 's/.*path="([^"]+)".*/\1/p' | sort -u)
-is_created() { grep -qxF "$1" <<< "$created"; }
+is_created() { grep -qxF "$1" < <(printf '%s\n' "$created"); }
 exists() { [ -e "$root/$1" ] || [ -e "$1" ]; }
 
 # 2. An edited file that does not exist: the card describes a tree that is not this one.
