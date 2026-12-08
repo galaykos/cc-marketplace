@@ -843,8 +843,8 @@ d=$(hook "$(bash_json 'php artisan migrate:fresh')" GUARD_DEADLINE=1 | jq -r '.h
 JIT="$WS/judge_in_time.sh"
 { awk '$1 ~ /^(end_judgment|judge_signalled|judge_in_time)\(\)$/ { p = 1 } p { print } p && $0 == "}" { p = 0 }' "$GUARD"
   printf '%s\n' 'emit() { printf "emit %s\n" "$1"; }' 'quick() { printf "verdict\n"; }' 'late() { sleep 2; }' \
-    'finish() { sleep 1.3; printf "verdict\n"; }' 'finishdeny() { sleep 1.3; printf "%s\n" "{\"hookSpecificOutput\":{\"permissionDecision\":\"deny\"}}"; }' \
-    '[ -z "${SLOW_DISOWN:-}" ] || disown() { builtin disown "$@"; sleep 0.8; }' \
+    'finish() { sleep 2; printf "verdict\n"; }' 'finishdeny() { sleep 2; printf "%s\n" "{\"hookSpecificOutput\":{\"permissionDecision\":\"deny\"}}"; }' \
+    '[ -z "${SLOW_DISOWN:-}" ] || disown() { builtin disown "$@"; sleep 2; }' \
     'GUARD_DEADLINE=$2 judge_in_time "$1"; sleep 0.2; sleep 0'
 } > "$JIT"
 out=$("$BASH_BIN" "$JIT" quick 12 2>"$WS/jit.err"); err=$(cat "$WS/jit.err")
@@ -869,7 +869,7 @@ d=$(printf '%s' "$(bash_json 'php artisan migrate:fresh')" | PATH="$NOSLEEP" "$B
 # The deadline ends the judgment's whole process group, by builtins alone: a fake git that hangs, or ignores TERM, must be gone.
 alive() { kill -0 "$1" 2>/dev/null || return 1; [ -r "/proc/$1/stat" ] || return 0; [ "$(sed 's/.*) //' "/proc/$1/stat" | cut -d' ' -f1)" != Z ]; }
 gone_soon() { local i=0; while alive "$1"; do [ $((i += 1)) -le 20 ] || return 1; sleep 0.05; done; }
-NOPS="$WS/nops"; mkdir -p "$NOPS" "$WS/git-slow" "$WS/git-deaf" "$WS/git-tidy" "$WS/sigtmp"
+NOPS="$WS/nops"; mkdir -p "$NOPS" "$WS/git-slow" "$WS/git-deaf" "$WS/git-tidy" "$WS/git-stop" "$WS/sigtmp"
 for u in cat grep sed awk tr head tail wc cut env sh printf sort uniq jq mktemp rm dirname basename sleep; do
   p="$(command -v "$u" 2>/dev/null)" && ln -s "$p" "$NOPS/$u" 2>/dev/null
 done
@@ -882,7 +882,15 @@ echo $$ > "$PIDF"
 sleep 5 &
 wait
 SH
-chmod +x "$WS/git-slow/git" "$WS/git-deaf/git" "$WS/git-tidy/git"
+cat > "$WS/git-stop/git" <<'SH'
+#!/bin/sh
+trap 'echo tidy > "$PIDF.term"; exit 143' TERM
+echo $$ > "$PIDF"
+kill -STOP $$
+sleep 5 &
+wait
+SH
+chmod +x "$WS/git-slow/git" "$WS/git-deaf/git" "$WS/git-tidy/git" "$WS/git-stop/git"
 for k in slow deaf; do
   rm -f "$WS/git.pid"
   took hook "$(bash_json 'git reset --hard')" PATH="$WS/git-$k:$NOPS" PIDF="$WS/git.pid" GUARD_DEADLINE=1
@@ -891,24 +899,30 @@ for k in slow deaf; do
     || bad "watchdog: the deadline ends a $k git the judgment runs, with no ps or pkill on PATH" "verdict=${d:-<silent>} git=${p:-<never ran>} took $TOOK ms"
   [ -z "$p" ] || ! alive "$p" || kill -KILL "$p" 2>/dev/null
 done
-# TERM before KILL: a git's TERM handler removes the index.lock it holds, and a KILL would skip it.
-rm -f "$WS/git.pid" "$WS/git.pid.term"
-hook "$(bash_json 'git reset --hard')" PATH="$WS/git-tidy:$NOPS" PIDF="$WS/git.pid" GUARD_DEADLINE=1 >/dev/null
-p=$(cat "$WS/git.pid" 2>/dev/null)
-{ [ -n "$p" ] && gone_soon "$p" && [ "$(cat "$WS/git.pid.term" 2>/dev/null)" = tidy ]; } && ok \
-  || bad "watchdog: the deadline sends TERM first, so a git can clean up" "git=${p:-<never ran>} handler=$(cat "$WS/git.pid.term" 2>/dev/null || echo '<did not run>')"
-[ -z "$p" ] || ! alive "$p" || kill -KILL "$p" 2>/dev/null
+# TERM before KILL: a git's TERM handler removes the index.lock it holds, and a KILL would skip it; a stopped git needs CONT to run it.
+for k in tidy stop; do
+  rm -f "$WS/git.pid" "$WS/git.pid.term"
+  hook "$(bash_json 'git reset --hard')" PATH="$WS/git-$k:$NOPS" PIDF="$WS/git.pid" GUARD_DEADLINE=1 >/dev/null
+  p=$(cat "$WS/git.pid" 2>/dev/null)
+  { [ -n "$p" ] && gone_soon "$p" && [ "$(cat "$WS/git.pid.term" 2>/dev/null)" = tidy ]; } && ok \
+    || bad "watchdog: the deadline's TERM reaches a $k git's handler before any KILL" "git=${p:-<never ran>} handler=$(cat "$WS/git.pid.term" 2>/dev/null || echo '<did not run>')"
+  [ -z "$p" ] || ! alive "$p" || kill -KILL "$p" 2>/dev/null
+done
 # A host that signals the hook before the deadline: the judgment's group goes too, a TERM-deaf git included, and the temp file.
-for sig in TERM:143 HUP:129; do
+# set -m around the launch: a job started without job control ignores INT, and its trap could not be set.
+json=$(bash_json 'git reset --hard')
+for sig in TERM:143 HUP:129 INT:130; do
   rm -f "$WS/git.pid"
-  printf '%s' "$(bash_json 'git reset --hard')" \
+  set -m
+  printf '%s' "$json" \
     | env PATH="$WS/git-deaf:$NOPS" PIDF="$WS/git.pid" GUARD_DEADLINE=10 TMPDIR="$WS/sigtmp" "$BASH_BIN" "$GUARD" > "$WS/sig.out" 2>/dev/null &
   h=$!; i=0
+  set +m
   while [ ! -s "$WS/git.pid" ] && [ $((i += 1)) -le 100 ]; do sleep 0.05; done
   kill -"${sig%:*}" "$h" 2>/dev/null; { wait "$h"; } 2>/dev/null; rc=$?
   p=$(cat "$WS/git.pid" 2>/dev/null)
   { [ -n "$p" ] && gone_soon "$p" && [ "$rc" = "${sig#*:}" ] && [ -z "$(ls -A "$WS/sigtmp")" ] && [ ! -s "$WS/sig.out" ]; } && ok \
-    || bad "watchdog: a ${sig%:*} to the hook ends the judgment's deaf git, exits ${sig#*:}, leaves no temp file" "git=${p:-<never ran>} exit=$rc temp=[$(ls -A "$WS/sigtmp" | tr '\n' ' ')] stdout=[$(cat "$WS/sig.out")]"
+    || bad "watchdog: ${sig%:*} sent to the hook ends the judgment's deaf git, exits ${sig#*:}, leaves no temp file" "git=${p:-<never ran>} exit=$rc temp=[$(ls -A "$WS/sigtmp" | tr '\n' ' ')] stdout=[$(cat "$WS/sig.out")]"
   [ -z "$p" ] || ! alive "$p" || kill -KILL "$p" 2>/dev/null; rm -f "$WS/sigtmp"/*
 done
 

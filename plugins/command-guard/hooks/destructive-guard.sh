@@ -1991,6 +1991,8 @@ end_judgment() {
   # A group kill of 0 or 1 would reach the host or every process: signal only a real pid.
   case ${1#-} in '' | *[!0-9]* | [01]) return 0 ;; esac
   kill -TERM -- "$1" 2>/dev/null
+  # A member stopped on the terminal (SIGTTIN) holds the TERM pending until it is continued.
+  kill -CONT -- "$1" 2>/dev/null
   while kill -0 -- "$1" 2>/dev/null; do
     [ $((n += 1)) -le 10 ] || { kill -KILL -- "$1" 2>/dev/null; return 0; }
     sleep 0.1 >/dev/null 2>&1
@@ -2002,8 +2004,8 @@ judge_signalled() {
   # A signal between the fork and the line that sets grp: $! is already the job.
   [ -n "$grp" ] || [ "$!" = "$timer" ] || { grp=-$!; kill -0 -- "$grp" 2>/dev/null || grp=$!; }
   [ -z "$timer" ] || kill "$timer" 2>/dev/null
-  end_judgment "$grp"
   rm -f "$out"
+  end_judgment "$grp"
   exit "$1"
 }
 
@@ -2038,8 +2040,8 @@ judge_in_time() { # guard function, its arguments
     wait "$job"; grp=reaped
     cat "$out"
   fi
-  trap - TERM HUP INT
   rm -f "$out"
+  trap - TERM HUP INT
 }
 
 check_cli() { # command -> prints its tier whatever the mode, then any strictness-file note; exits 0 allow, 1 ask, 2 deny
