@@ -199,6 +199,10 @@ tr_state_dir() {
   printf '%s\n' "$new"
 }
 
+# newer <a> <b>: a is newer than b. bash before 5 reads -nt to the whole second, so find -L -newer (-L follows a link as -nt does)
+# decides only when neither -nt direction holds. GNU and current BSD find keep the nanoseconds; -nt stays for a find that does not (busybox).
+newer() { [ "$1" -nt "$2" ] || { ! [ "$2" -nt "$1" ] && [ -n "$(find -L "$1" -prune -newer "$2" 2>/dev/null)" ]; }; }
+
 {
   input=$(cat)
   command -v jq >/dev/null 2>&1 || { echo "task-runner scope-lock: jq not found — scope not enforced this call" >&3; exit 0; }
@@ -233,8 +237,7 @@ tr_state_dir() {
   scopes=()
   for s in "$tr_dir"/scope.json "$tr_dir"/scope-*.json; do
     [ -r "$s" ] || continue
-    # bash before 5 reads -nt to the whole second; find -L -newer also drops a scope file written earlier in the registration's second.
-    { [ "$sentinel" -nt "$s" ] || [ -n "$(find -L "$sentinel" -prune -newer "$s" 2>/dev/null)" ]; } && continue
+    newer "$sentinel" "$s" && continue
     scopes+=("$s")
   done
   # Effects read against the previous call's marker; one older than active-run.json would span calls between runs, so it reads nothing.
@@ -242,7 +245,7 @@ tr_state_dir() {
   cmd=""; effects=""
   if [ "$tool" = "Bash" ] && [ "${#scopes[@]}" -gt 0 ]; then
     cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)
-    [ -n "$cmd" ] && { [ "$effects_mark" -nt "$sentinel" ] || [ -n "$(find -L "$effects_mark" -prune -newer "$sentinel" 2>/dev/null)" ]; } \
+    [ -n "$cmd" ] && newer "$effects_mark" "$sentinel" \
       && effects=$(cc_bash_write_effects "$root" "$effects_mark" "$cmd" "$MAX_BASH_EFFECTS" "$sess")
   fi
   # Dated on the way out: a failed call's named targets are read against the previous call's marker below.
@@ -282,9 +285,7 @@ tr_state_dir() {
       # Relative targets resolve against the Bash call's cwd, where the shell wrote them.
       case "$1" in /*) p="$1" ;; *) p="$cwd/$1" ;; esac
       [ -f "$p" ] || return 1
-      # bash before 5 reads -nt to the whole second; find -L -newer follows a link as -nt does. GNU and current BSD find keep the nanoseconds;
-      # -nt stays for a find that does not (busybox). Neither says newer wrongly.
-      [ -n "${2:-}" ] && { [ "$2" -nt "$p" ] || [ -n "$(find -L "$2" -prune -newer "$p" 2>/dev/null)" ]; } && return 1
+      [ -n "${2:-}" ] && newer "$2" "$p" && return 1
       case "$p" in */./* | */../*)
         d=$(CDPATH= cd -- "${p%/*}" 2>/dev/null && pwd) || return 1
         p="$d/${p##*/}" ;;
@@ -295,7 +296,7 @@ tr_state_dir() {
       rels+=("$rel")
     }
     # A failed command may stop before its redirect: a target older than the previous marker was not written; with no marker, effects wording.
-    old=""; [ "$hev" = PostToolUseFailure ] && { [ "$effects_mark" -nt "$sentinel" ] || [ -n "$(find -L "$effects_mark" -prune -newer "$sentinel" 2>/dev/null)" ]; } && old="$effects_mark"
+    old=""; [ "$hev" = PostToolUseFailure ] && newer "$effects_mark" "$sentinel" && old="$effects_mark"
     n=0
     while IFS= read -r t; do
       [ -n "$t" ] || continue

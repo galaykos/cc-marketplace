@@ -485,6 +485,9 @@ bg_running() { # <head> -> 1 or 0
   printf '0'
 }
 
+# newer <a> <b>: a is newer than b. bash before 5 reads -nt to the whole second, so find -L -newer (-L follows a link as -nt does)
+# decides only when neither -nt direction holds. GNU and current BSD find keep the nanoseconds; -nt stays for a find that does not (busybox).
+newer() { [ "$1" -nt "$2" ] || { ! [ "$2" -nt "$1" ] && [ -n "$(find -L "$1" -prune -newer "$2" 2>/dev/null)" ]; }; }
 # idx_header <index>: the lines above the index's first table, the only lines taskmaster's index grammar
 #   (task-cards references/index-grammar.md) lets hold a marker; each marker is exact from its first character.
 idx_header() { awk '/^\|/ { exit } { print }' "$1" 2>/dev/null; }
@@ -624,7 +627,7 @@ run_clause() {
         # behavioral-gate.sh writes a verdict on every exit, so a record naming none (`{}`, unreadable) is no pass.
         case "$bgv" in covered | no-executable-surface) bgv="" ;; '') bgv="(none)" ;; esac
         covred="$trd/reductions/coverage-bg-${head:0:12}.json"
-        if [ "$bgv" = "no-behavioral-coverage" ] && [ -f "$covred" ] && { [ "$covred" -nt "$sentinel" ] || [ -n "$(find -L "$covred" -prune -newer "$sentinel" 2>/dev/null)" ]; }; then
+        if [ "$bgv" = "no-behavioral-coverage" ] && [ -f "$covred" ] && newer "$covred" "$sentinel"; then
           bgv=""
         fi
         if [ "$bgv" = "(none)" ]; then
@@ -789,8 +792,7 @@ if [ "$verdict" = "run" ]; then
     # It sits in candor's own state dir: a run registered under .claude/task-runner/ must not be written to, nor a new run dir made beside it.
     nudge="$state_dir/gate-nudge"
     [ -z "$ctx" ] || nudge="$nudge-$ctxk"
-    # bash before 5 reads -nt to the whole second, so find -L -newer orders a nudge written in the registration's own second.
-    if [ -r "$nudge" ] && { [ "$nudge" -nt "$RUN_SENTINEL" ] || [ -n "$(find -L "$nudge" -prune -newer "$RUN_SENTINEL" 2>/dev/null)" ]; } && [ "$(cat "$nudge" 2>/dev/null)" = "$RUN_HEAD" ]; then
+    if [ -r "$nudge" ] && newer "$nudge" "$RUN_SENTINEL" && [ "$(cat "$nudge" 2>/dev/null)" = "$RUN_HEAD" ]; then
       pass_note="$run_owed"               # bounded at this HEAD — printed, not blocked
     elif mkdir -p "$state_dir" 2>/dev/null && { [ -e "$state_dir/.gitignore" ] || printf '*\n' > "$state_dir/.gitignore" 2>/dev/null || :; } \
          && printf '%s' "$RUN_HEAD" > "$nudge" 2>/dev/null; then

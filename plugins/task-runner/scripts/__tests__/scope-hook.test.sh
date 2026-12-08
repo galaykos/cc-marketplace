@@ -392,7 +392,7 @@ PY")
   lacks "failed redirect, no marker yet: never told to revert" "$ctx" "revert this edit"
   # x.js and the marker pinned into one second, x.js first: bash 3.2 reads -nt to the whole second, so only find orders them.
   TM="$T/.cc-artifacts/task-runner/bash-effects.mark"
-  SEC=$(sec_of "$TM") && pin_ns $((SEC * NSEC + 100000000)) "$T/other/x.js" && pin_ns $((SEC * NSEC + 900000000)) "$TM" \
+  SEC=$(( $(sec_of "$TM") - 2 )) && pin_ns $((SEC * NSEC + 100000000)) "$T/other/x.js" && pin_ns $((SEC * NSEC + 900000000)) "$TM" \
     || echo "SKIP pin: no python3, or whole-second mtimes; the next case runs unpinned"
   ctx=$(wctx "$T" t1 'npm test && echo done > other/x.js' sess PostToolUseFailure)
   check "failed redirect: a named target older than the previous call's marker is not reported (ctx=<$ctx>)" "$([ -z "$ctx" ] && echo 1)"
