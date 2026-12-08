@@ -373,6 +373,23 @@ run_case "R26: a pipe continued on the next line is one pipeline" 0 "" --line "$
 run_case "R26: an echo that opens a later line closes nothing" 0 "" --line "$(printf 'pytest -k x; echo start\nnode check.js')"
 run_case "R26: pipefail inside a test name is no pipefail" 2 "always-true" --line 'pytest -k test_pipefail_exit | tail -5'
 run_case "R26 twin: |& into a grep that can fail keeps a status" 0 "" --line 'pytest -k refund |& grep -q passed'
+# Round 3 (the coordinator's review of #354): a failure exit before a closing echo, a later check on saved output, and the lists' edges.
+run_case "R27: || { echo; exit 1; } before a closing echo fails the line first" 0 "" --line 'pytest -k refund || { echo FAIL; exit 1; }; echo PASS'
+run_case "R27: if ! …; then exit 1; fi before a closing echo likewise" 0 "" --line 'if ! pytest -k refund; then exit 1; fi; echo ok'
+run_case "R27: || false before a closing echo likewise" 0 "" --line 'pytest -k refund || false; echo done'
+run_case 'R27: an echo inside $(…) closes nothing' 0 "" --line '[ $(pytest -k x >/dev/null; echo $?) -eq 0 ]'
+run_case "R27 twin: a bare closing echo still wins the status" 2 "always-true" --line 'pytest -k refund; echo done'
+run_case "R27: set -E is errtrace, not errexit" 2 "always-true" --line 'set -E; pytest -k refund; echo done'
+run_case "R27: errexit inside a test name is no errexit" 2 "always-true" --line 'pytest -k test_errexit; echo done'
+run_case "R27 twin: set -o errexit stops the line" 0 "" --line 'set -o errexit; pytest -k refund; echo done'
+run_case "R27: jq -e on what tee saved is a later check" 0 "" --line "npx jest -t refund --json | tee r.json && jq -e '.numFailedTests == 0' r.json"
+run_case "R27: diff on what tee saved is a later check" 0 "" --line 'pytest -k refund | tee out.txt && diff out.txt expected.txt'
+run_case "R27: a script reading the saved file is a later check" 0 "" --line 'pytest -k refund | tee out.txt && node check.js out.txt'
+run_case "R27: test -s on the saved file is a later check" 0 "" --line 'pytest -k refund | tee out.txt && test -s out.txt'
+run_case "R27 twin: cat of the saved file checks nothing" 2 "always-true: a test runner piped into 'tee'" --line 'pytest -k refund | tee out.txt && cat out.txt'
+run_case "R27: ^.$ matches only a one-character line, so it can fail" 0 "" --line "tsc --noEmit && node check.js | grep -q '^.$'"
+run_case "R27: a log named after a runner before a ; is no runner" 0 "" --line 'tsc --noEmit && node check.js > jest.log; grep -q ok jest.log'
+run_case "R27: a quoted log named after a runner is no runner" 0 "" --line 'tsc --noEmit && node check.js > "jest.log" && grep -q ok jest.log'
 set +e; out=$(element=1 "$lint" --line '' 2>&1); rc=$?; set -e
 if [ "$rc" = 3 ]; then printf 'PASS: R25: an empty --line is usage whatever the caller exports (rc=3)\n'; pass=$((pass + 1))
 else printf 'FAIL: R25: an empty --line with element=1 exported (rc=%s want=3; out=<%s>)\n' "$rc" "$out"; fail=$((fail + 1)); fi

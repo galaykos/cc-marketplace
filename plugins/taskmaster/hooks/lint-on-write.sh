@@ -84,7 +84,7 @@ run_owns() {
       lints="card-set index" ;;
     tasks/*/00-*) exit 0 ;;
     tasks/*/[0-9]*.md)
-      # card-lint-observe's card test: a <card> or **Verify:** line, or named by the index (file name, or its number opening a row).
+      # A card: a <card> or **Verify:** line, or named by the index (file name, or its number opening a row). card-lint-observe matches the name as a substring, so the two can disagree.
       n=${base%%-*}; case "$n" in '' | *[!0-9]*) ;; *) n="0*$((10#$n))" ;; esac
       # The file name counts as a whole name only (1-a.md is not named by 11-a.md; _03-c.md_ italics is); a number counts only when it is digits.
       esc=$(printf '%s' "$base" | LC_ALL=C sed 's/[][\.*^$+?(){}|]/\\&/g')
