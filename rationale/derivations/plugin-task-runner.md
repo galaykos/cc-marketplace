@@ -676,6 +676,10 @@ jq presence is guaranteed here by the guard at the top of the block.
 
 The open-card test reads `card-status.sh --list` (WP8, F21). With card 100 the only open card the two-digit pattern saw no open card and the hook went silent for the rest of the run (`scope-hook.test.sh` "card 100 open keeps the check on" fails on 0.67.3).
 
+### 2026-12-08 — a named target against the marker, under bash 3.2 (0.68.2)
+
+`bash_rel` skipped a named target the previous call's marker post-dates with `[ "$2" -nt "$p" ]`. bash 3.2 (macOS `/bin/bash`) compares `-nt` to the whole second; bash 5.2 compares the full timestamp (#342's delegate, 10 of 10 probes). Under 3.2 a target written in the marker's own second therefore read as not older, and a command that failed before its redirect was told it had edited that file and should revert it: `scope-hook.test.sh` "failed redirect: a named target older than the previous call's marker is not reported" failed under 3.2 only, and 0.68.1's CHANGELOG named it. The test is now `find "$2" -prune -newer "$p"`, the primary the bash-write-effects block already uses on the same marker. GNU find compares the full timestamp; so does macOS find: `f_newer` in apple-oss-distributions/shell_cmds `find/function.c` returns `ft.tv_sec > t_data.tv_sec || (ft.tv_sec == t_data.tv_sec && ft.tv_nsec > t_data.tv_nsec)`, with `t_data` the reference file's `st_mtim` (read 2026-12-08; not run on a Mac). On a filesystem that stores whole seconds both read seconds, as `-nt` did. Not changed: lines testing a scope file against `active-run.json` and the marker against `active-run.json` still use `-nt`, so under 3.2 a scope file older than the sentinel by less than a second stays live and a marker dated in the sentinel's second reads no effects; no harness case puts those files in one second (the harness backdates `active-run.json` to 2026-01-01).
+
 ## plugins/task-runner/hooks/spawn-cap.sh
 
 ### Header

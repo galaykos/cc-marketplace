@@ -2,6 +2,10 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.68.2 — 2026-12-08
+
+- **`hooks/scope.sh` dates a failed call's named target to the sub-second under bash 3.2.** A command that fails may stop before its redirect, so a named target older than the previous call's marker is skipped. The test was `-nt`, which bash 3.2 (macOS `/bin/bash`) compares to the whole second: a file written in the marker's own second was reported as this call's edit, with "revert this edit". It is now `find -newer`, as the bash-write-effects block already reads the marker; GNU find and macOS find compare the full timestamp. Nothing changes under bash 5. Standing: gate — `scope-hook.test.sh` "failed redirect: a named target older than the previous call's marker is not reported", named in 0.68.1 as failing under bash 3.2, passes under 3.2 and 5; CI runs it under bash 5 only. Not changed: the hook's three other `-nt` tests (a scope file and the marker against `active-run.json`) still read whole seconds under bash 3.2; no harness case puts those files in one second.
+
 ## 0.68.1 — 2026-12-07
 
 - **`scope-hook.test.sh`'s ten `"$(case …)"` checks run under bash 3.2.** bash 3.2 (macOS `/bin/bash`) closes a `$(…)` at a case arm's `)`, so each check ran a cut-off `case` and failed with a syntax error. The arms now open with `(`. Harness only. Known, not fixed here: under bash 3.2 one case still fails ("a named target older than the previous call's marker is not reported"). `hooks/scope.sh` compares a target to its marker with `-nt`, which bash 3.2 reads to the whole second, so a file written in the marker's second is reported as an edit.
