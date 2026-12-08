@@ -806,12 +806,16 @@ pgrep -f -- "--user-data-dir=$T/tmp" >/dev/null && bad "TERM: browser" "$(pgrep 
 # A browser that does not close in time is killed: the folder of its singleton socket, which it keeps outside its profile, goes too.
 bash "$R" --docroot "$D" --page f/busy.html --widths 375 >/dev/null 2>&1 & drv=$!
 link=""; for _ in $(seq 100); do link="$(readlink "$T"/tmp/vd-check-*/SingletonSocket 2>/dev/null)" && [ -n "$link" ] && break; sleep 0.1; done
-main=""; for p in $(pgrep -f -- "--user-data-dir=$T/tmp"); do case "$(ps -o args= -p "$p")" in *--type=* | timeout*) ;; *) main="$p" ;; esac; done
-[ -n "$main" ] && kill -STOP "$main"; kill -TERM "$drv"; wait "$drv"
+# The browser is the driver's child, or that child's child under timeout(1); its kill takes 8 s at least (Browser.close's 3 s, then the 5 s wait).
+c="$(pgrep -P "$drv")"; case "$(ps -ww -o args= -p "$c" 2>/dev/null)" in timeout*) main="$(pgrep -P "$c")" ;; *) main="$c" ;; esac
+[ -n "$main" ] && kill -STOP "$main"; t0="$(python3 -c 'import time; print(time.monotonic())')"; kill -TERM "$drv"; wait "$drv"
+took="$(python3 -c 'import sys, time; print(int((time.monotonic() - float(sys.argv[1])) * 1000))' "$t0")"
+[ "$took" -ge 7500 ] && ok || bad "killed: the kill path" "the driver ended $took ms after the TERM; browser pid '$main'"
+for _ in $(seq 20); do pgrep -f -- "--user-data-dir=$T/tmp" >/dev/null || break; sleep 0.1; done
 pgrep -f -- "--user-data-dir=$T/tmp" >/dev/null && bad "killed: browser" "$(pgrep -af -- "--user-data-dir=$T/tmp")" || ok
 [ -n "$link" ] && [ -n "$main" ] && [ ! -e "$(dirname "$link")" ] && [ -z "$(ls -A "$T/tmp")" ] && ok \
   || bad "killed: its singleton folder" "link '$link', browser pid '$main', left behind: $(ls -A "$T/tmp")"
-pkill -KILL -f -- "--user-data-dir=$T/tmp" 2>/dev/null; rm -rf "${link%/*}"
+pkill -KILL -f -- "--user-data-dir=$T/tmp" 2>/dev/null; case "$link" in "$T"/tmp/*/SingletonSocket) rm -rf "${link%/*}" ;; esac
 
 # A page deleted since its check: its folder goes at the next run.
 run f/gone.html --widths 375

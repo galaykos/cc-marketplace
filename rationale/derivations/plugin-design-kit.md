@@ -1515,11 +1515,21 @@ The launcher's two printed addresses, "already running" and the one after a star
 
 ### A --stop that waited on a start removed the address it printed (2026-12-07, 0.24.3)
 
-- **Seen.** `preview.test.sh`'s "--stop waits for a launch that still looks at a port that hangs, then stops its server" failed on CI three times, each passing on re-run: #326 run 46907238464 (2026-12-02), #340 run 47856297414 (2026-12-07) and once more on 2026-12-02 by the coordinator's count (that run not read here). Each time the launch printed `preview: ` with no address, and the --stop `preview: stopped`.
+- **Seen.** `preview.test.sh`'s "--stop waits for a launch that still looks at a port that hangs, then stops its server" failed on CI three times, each passing on re-run: #326 run 46907238464 (2026-12-02), #340 run 47856297414 (2026-12-07) and once more on 2026-12-02 by the coordinator's count (that run not read here). In the two runs read, the launch printed `preview: ` with no address, and the --stop `preview: stopped`.
 - **Cause.** The start wrote its last record (`<pid> <version>`, no `starting`) and only then ran `picks.py address`, which reads `.preview.url`. A --stop waiting in `settled()` goes on at that record: it stops the server and removes the state files. A `picks.py` that took longer to read the URL than the --stop took to remove it (about 0.1 to 0.2 s) found none.
 - **Fix.** The start reads its address before that record.
 - **Measured.** The case alone, copied out of the harness: 0 failures in 50 runs, and 0 in 50 under 64 CPU burners on 32 cores, so the window was never hit on this machine. With a python3 that reads the address only once the pid file is gone, or after 2 s: 20 failures in 20 runs before the change, with the output CI printed, and 0 in 20 after. The harness case "--stop waits for a launch until it has read its address" drives that python3; with the old `preview.sh` it fails (`the launch: exit 0, preview: ; --stop: exit 0 preview: stopped`), with the new one the harness passes.
 - **Residual.** A start and a --stop are still not locked (the header's Misses).
+
+## plugins/design-kit/scripts/__tests__/preview.test.sh
+
+### Header, 2026-12-08 (0.24.3)
+
+The two lines listing what the harness drives became one when this pointer came in, so the header keeps three comment lines; no word changed.
+
+### A python3 that reads the address late (2026-12-07, 0.24.3)
+
+"--stop waits for a launch until it has read its address" puts a `python3` first on PATH that holds a call whose second argument is `picks.py` (after `-I`) until the docroot's `.preview.pid` is gone, or 2 s, then hands every call to the real one. The --stop's removal of the state files then always falls between the start's last record and its address read, the window CI hit: with the `preview.sh` of 0.24.2 the launch prints `preview: ` with no address, as on CI; with 0.24.3's it prints the address. Cause, fix and counts: § plugins/design-kit/scripts/preview.sh, "A --stop that waited on a start removed the address it printed".
 
 ## plugins/design-kit/scripts/artifact-publish.sh
 
