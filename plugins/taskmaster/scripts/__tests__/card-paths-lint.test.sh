@@ -93,20 +93,28 @@ case_ "race: a path a sibling creates, first of 180 KiB of created paths, is not
 case_ "race twin: a path no sibling creates is still edit-missing" 2 "edit-missing: aaa/second.py" \
   "$(sed 's|aaa/first.py|aaa/second.py|' "$BG/01.md" > "$BG/03.md"; printf '%s' "$BG/03.md")"
 
-# No temp file can be written (ulimit -f 0, SIGXFSZ ignored): a here-string fails there before its grep runs, so a test built on one reads
-# false. Review A1 on PR #347 (taskmaster 0.68.4): the first fix used here-strings; a process substitution needs no file.
+# No temp file can be written (ulimit -f 0, SIGXFSZ ignored): a here-string is a temp file, so a test built on one fails there before its
+# grep runs and reads false; a process substitution needs no file.
 out=$( (trap '' XFSZ; ulimit -f 0; "$lint" --card "$BG/01.md" --root "$R") 2>&1 ); rc=$?
 if [ "$rc" = 0 ]; then pass=$((pass+1)); printf 'PASS: no temp file: a path a sibling creates, first of 180 KiB, is not edit-missing\n'
 else fail=$((fail+1)); printf 'FAIL: no temp file: a path a sibling creates (rc=%s want=0 out=<%.300s>)\n' "$rc" "$out"; fi
 
-# A created path that starts with '-' (taskmaster 0.68.5): with no '--' grep read it as options, so a sibling's -legacy/a.py never
-# counted as created and this card's edit of it read edit-missing.
+# A created path that starts with '-': grep given no '--' reads it as options, so a sibling's -legacy/a.py would never count as
+# created and this card's edit of it would read edit-missing.
 DS="$WS/dash-set"; mkdir -p "$DS"
 printf '<card id="01">\n<facts>\n<file path="-legacy/a.py" mode="create"/>\n</facts>\n<proof><verify>vendor/bin/pest tests/Feature/ReportTest.php</verify></proof>\n</card>\n' > "$DS/01.md"
 printf '<card id="02">\n<facts>\n<file path="-legacy/a.py" line="1" mode="edit">x</file>\n</facts>\n<proof><verify>vendor/bin/pest tests/Feature/ReportTest.php</verify></proof>\n</card>\n' > "$DS/02.md"
 case_ "a path starting with - that a sibling creates is not edit-missing" 0 "" "$DS/02.md"
 case_ "twin: a path starting with - that no sibling creates is still edit-missing" 2 "edit-missing: -legacy/b.py" \
   "$(sed 's|-legacy/a.py|-legacy/b.py|' "$DS/02.md" > "$DS/03.md"; printf '%s' "$DS/03.md")"
+
+# A Latin-1 byte on an edited <file> line: in a UTF-8 locale GNU grep drops the match, so a missing file would go unreported. Only where that hazard exists.
+if [ "$(printf 'Caf\351\n' | LC_ALL=C.UTF-8 grep -v NOMATCH 2>/dev/null)" != "$(printf 'Caf\351')" ]; then
+  f=$(card 15 'vendor/bin/pest tests/Feature/ReportTest.php' "$(printf '<file path="app/Models/Caf\351.php" line="3" mode="edit">x</file>')")
+  out=$(LC_ALL=C.UTF-8 "$lint" --card "$f" --root "$R" 2>&1); rc=$?
+  if [ "$rc" = 2 ] && grep -q 'edit-missing: app/Models/Caf' < <(printf '%s' "$out"); then pass=$((pass+1)); printf 'PASS: a Latin-1 edited path is checked in a UTF-8 locale\n'
+  else fail=$((fail+1)); printf 'FAIL: a Latin-1 edited path in a UTF-8 locale (rc=%s want=2 out=<%s>)\n' "$rc" "$out"; fi
+else printf 'SKIP: Latin-1 <file> line: grep keeps the line under C.UTF-8 here, so the hazard is absent\n'; fi
 
 echo "card-paths-lint: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

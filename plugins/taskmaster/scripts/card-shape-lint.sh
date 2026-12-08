@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # card-shape-lint.sh — author-time STRUCTURAL lint for a role-tagged task card (task-cards `references/card-shape.md`); a legacy bold-label card (no <card> wrapper, a **Verify:** line) passes with a NOTE.
-# Misses: whether a card that touches shared state cites its <invariant> or the right <reuse> (agent-graded); whether a <criterion> describes behaviour rather than the diff, whether a reason="…" is true, whether the <change> is right (agent-graded in task-cards); the <verify> text (verify-teeth-lint.sh); <skill> names against the touched files (skills-stamp-lint.sh); whether a UI card has a <walk> line, and a route <walk> on a card whose diff touches no UI file (walked only when its milestone's diff touches UI); a single-quoted or missing <walk> surface (skipped).
+# Misses: whether a card that touches shared state cites its <invariant> or the right <reuse> (agent-graded); whether a <criterion> describes behaviour rather than the diff, whether a reason="…" is true, whether the <change> is right (agent-graded in task-cards); the <verify> text (verify-teeth-lint.sh); <skill> names against the touched files (skills-stamp-lint.sh); whether a UI card has a <walk> line, and a route <walk> on a card whose diff touches no UI file (walked only when its milestone's diff touches UI); a single-quoted or missing <walk> surface (skipped). False FAIL: a route that serves a listed media file (Next.js /icon.png, /opengraph-image.png) is walk-surface; walk the page that shows it.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/card-shape-lint.sh (marketplace repository)
 
 # WHAT IT CATCHES (each -> exit 2, one `card-shape: <reason>` line on stderr per
@@ -35,6 +35,8 @@
 #   2  one or more findings (each on stderr)
 #   3  usage error
 set -euo pipefail
+# Bytes, not characters: in a UTF-8 locale GNU grep drops a line holding a Latin-1 byte as binary, so a check on that line would be skipped.
+export LC_ALL=C
 # Under pipefail a reader that can stop early (grep -q, head, an awk exit) never sits after a pipe of two or more lines: the writer would die of SIGPIPE and fail the pipe at random. Capture the text, then test it: case, grep < <(printf …) or ${v%%$'\n'*}. Not a here-string: it is a temp file, and where none can be written bash skips the test. A one-line pipe is safe.
 
 _cardlint_target=""

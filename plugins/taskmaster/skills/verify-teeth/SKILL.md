@@ -40,7 +40,10 @@ owns the pattern set and its caveats (the `tsc --noEmit` project-references NOTE
 them). This is only the fix table.
 
 - `existence-only` → run the code and assert an observable *value*, not that a file exists.
-- `always-true` (`|| true`, `; true`, `|| :`) → never swallow the exit code.
+- `always-true` (`|| true`, `; true`, `|| :`, a closing `; echo`, or a named runner piped into a
+  pass-through filter such as `| tail` or `| tee` with no later check) → never swallow the exit code:
+  drop the pipe or end it in a grep that can fail, `set -o pipefail`, or exit nonzero on failure.
+- `empty-verify` (an empty `<verify></verify>`) → write the command whose exit proves the criterion.
 - `require-only` / `import-only` → a load proves the module parses, not that it behaves; assert.
 - `compile-only` → compiling is not behaving; exercise the changed code path (`tsc -b` on a
   project-references root, where `--noEmit` checks nothing).

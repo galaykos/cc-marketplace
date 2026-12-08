@@ -190,6 +190,78 @@ mlcard "$D" 01 none
 mlcard "$D" 02 01 09
 expect "N11: a multi-line <depends-on> naming a missing card fails" "$D" 2 depends-missing
 
+# --- what counts as a card, and which <depends-on> is the card's own ---
+# A 00- file is never a card, and a numbered file is one only by card-lint-observe's test (a <card> or **Verify:** line, or named by the index).
+D="$T/notes-dep"
+card "$D" 01 '' '<change>x</change>' 'npm test' '13'
+printf '# Probe results\n\n| probe | result |\n|---|---|\n| ping | ok |\n' > "$D/13-probe-results.md"
+expect "a numbered notes file is no card, so depending on it is depends-missing" "$D" 2 depends-missing
+D="$T/notes-row"
+card "$D" 01 '' '<change>x</change>' 'npm test' '13'
+printf '# Probe results\n\nnotes\n' > "$D/13-probe-results.md"
+printf '# Index\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-card.md | pending |\n| 13 | probes | pending |\n' > "$D/00-INDEX.md"
+expect "twin: a numbered file whose number opens an index row is a card" "$D" 0 ""
+D="$T/notes-name"
+card "$D" 01 '' '<change>x</change>' 'npm test' '1'
+mv "$D/01-card.md" "$D/02-card.md"; sed -i.bak 's/<card id="01">/<card id="02">/' "$D/02-card.md"; rm -f "$D/02-card.md.bak"
+printf '# 1 notes\n' > "$D/1-a.md"
+printf '# Index\n\nCard 11 is 11-a.md.\n\n| # | Card | Status |\n|---|---|---|\n| 02 | 02-card.md | pending |\n' > "$D/00-INDEX.md"
+expect "a file name inside a longer index name (1-a.md in 11-a.md) is no card" "$D" 2 depends-missing
+printf 'Notes: _1-a.md_ holds the probe.\n' >> "$D/00-INDEX.md"
+expect "twin: a file the index names in _italics_ is a card" "$D" 0 ""
+D="$T/only-notes"; mkdir -p "$D"
+printf '# Overview\n\n<card id="00">\n' > "$D/00-OVERVIEW.md"; printf '# Probe results\n' > "$D/13-probe-results.md"
+expect "a set holding only an overview and notes has no cards (usage)" "$D" 3 ""
+D="$T/prose-dep"
+card "$D" 01 '' '<change>x</change>' 'npm test' '02'
+card "$D" 02 '' '<change>x</change>' 'npm test' 'none'
+{ printf '# 02 — title\n\nThe old card used <depends-on>01</depends-on> here, which was wrong.\n\n'; cat "$D/02-card.md"; } > "$D/x" && mv "$D/x" "$D/02-card.md"
+expect "a <depends-on> inside prose is not the card's" "$D" 0 ""
+D="$T/mustnot-dep"
+card "$D" 01 '' '<change>x</change>' 'npm test' '02'
+card "$D" 02 '' '<change>x</change>' 'npm test' 'none'
+awk '{ print } /^<\/must>/ { print "<must-not>"; print "<depends-on>01</depends-on>"; print "</must-not>" }' "$D/02-card.md" > "$D/x" && mv "$D/x" "$D/02-card.md"
+expect "a <depends-on> inside <must-not> is not the card's" "$D" 0 ""
+D="$T/fence-dep"
+card "$D" 01 '' '<change>x</change>' 'npm test' '02'
+card "$D" 02 '' '<change>x</change>' 'npm test' 'none'
+awk '{ print } /^<must>/ { print "\140\140\140"; print "<depends-on>01</depends-on>"; print "\140\140\140" }' "$D/02-card.md" > "$D/x" && mv "$D/x" "$D/02-card.md"
+expect "a <depends-on> inside a code fence is not the card's" "$D" 0 ""
+D="$T/tilde-dep"
+card "$D" 01 '' '<change>x</change>' 'npm test' '02'
+card "$D" 02 '' '<change>x</change>' 'npm test' 'none'
+awk '{ print } /^<must>/ { print "~~~"; print "<depends-on>01</depends-on>"; print "~~~" }' "$D/02-card.md" > "$D/x" && mv "$D/x" "$D/02-card.md"
+expect "a <depends-on> inside a ~~~ fence is not the card's" "$D" 0 ""
+D="$T/selfclose-dep"
+card "$D" 01 '' '<change>x</change>' 'npm test' '02'
+card "$D" 02 '' '<change>x</change>' 'npm test' '01'
+awk '/^<proof>/ { print "<must-not/>" } { print }' "$D/02-card.md" > "$D/x" && mv "$D/x" "$D/02-card.md"
+expect "a self-closing <must-not/> before the card's <depends-on> hides nothing (cycle found)" "$D" 2 depends-cycle
+D="$T/second-dep"
+card "$D" 01 '' '<change>x</change>' 'npm test' '02'
+card "$D" 02 '' '<change>x</change>' 'npm test' 'none'
+printf '<depends-on>01</depends-on>\n' >> "$D/02-card.md"
+expect "only the first element is read, not a second one after it" "$D" 0 ""
+D="$T/twin-dep"
+card "$D" 01 '' '<change>x</change>' 'npm test' '02'
+card "$D" 02 '' '<change>x</change>' 'npm test' '01'
+{ printf '# 02 — title\n\nprose\n\n'; cat "$D/02-card.md"; } > "$D/x" && mv "$D/x" "$D/02-card.md"
+expect "twin: the card's own <depends-on> after prose is still read" "$D" 2 depends-cycle
+D="$T/crlf"
+mlcard "$D" 01 02; mlcard "$D" 02 01
+for f in "$D"/*.md; do awk '{ printf "%s\r\n", $0 }' "$f" > "$f.x" && mv "$f.x" "$f"; done
+expect "a CRLF card's multi-line <depends-on> reads its numbers (cycle found)" "$D" 2 depends-cycle
+# A Latin-1 byte on an <invariant> line: in a UTF-8 locale GNU grep drops the line, so the drift would go unseen. Only where that hazard exists.
+case "$(printf 'Caf\351\n' | LC_ALL=C.UTF-8 grep -v NOMATCH 2>/dev/null)" in
+  "$(printf 'Caf\351')") printf 'SKIP: Latin-1 <invariant>: grep keeps the line under C.UTF-8 here, so the hazard is absent\n' ;;
+  *) D="$T/inv-latin1"
+     card "$D/cards" 09 '' "$(printf '<invariant id="I1">caf\351 totals never go negative</invariant>')" 'npm test' 'none'
+     spec_with "$D" '| I1 | Fingerprint | q | w | dispatched once per repo per rules version | e |'
+     err=$(LC_ALL=C.UTF-8 bash "$L" --dir "$D/cards" 2>&1 >/dev/null); rc=$?
+     if [ "$rc" = 2 ] && printf '%s' "$err" | grep -q 'invariant-drift'; then ok "a Latin-1 <invariant> line is read in a UTF-8 locale"
+     else bad "a Latin-1 <invariant> line in a UTF-8 locale (rc=$rc err=$err)"; fi ;;
+esac
+
 D="$T/empty"; mkdir -p "$D"
 expect "a dir with no cards is a usage error" "$D" 3 ""
 expect "no --dir is a usage error" "$T/nope" 3 ""

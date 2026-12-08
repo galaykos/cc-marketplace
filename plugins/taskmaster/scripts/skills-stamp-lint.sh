@@ -11,6 +11,8 @@
 #   2  block: missing-stamp | framework-card-no-skill
 #   3  usage
 set -euo pipefail
+# Bytes, not characters: in a UTF-8 locale GNU grep drops a line holding a Latin-1 byte as binary, so a check on that line would be skipped.
+export LC_ALL=C
 # Under pipefail a reader that can stop early (grep -q, head, an awk exit) never sits after a pipe of two or more lines: the writer would die of SIGPIPE and fail the pipe at random. Capture the text, then test it: case, grep < <(printf …) or ${v%%$'\n'*}. Not a here-string: it is a temp file, and where none can be written bash skips the test. A one-line pipe is safe.
 
 # Run record (card-lint-record.sh), written on both outcomes: the lint ran and what it said, never that the card is good.

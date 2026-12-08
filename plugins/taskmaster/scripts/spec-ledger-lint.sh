@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # spec-ledger-lint.sh — author-time gate for grill's core rule, "no spec while the ambiguity ledger holds an UNKNOWN row" (skills/grill/SKILL.md): the spec must embed its final ledger, fully converged, and a `## Success criteria` section.
-# Misses: whether the interrogation happened or the rows are truthful (skipping convergence now means fabricating a resolved ledger); a table with no Source column at all (its last cell is the status token, so no-source passes); a ledger with no header named Status, read whole-row (an UNKNOWN anywhere in the row blocks).
+# Misses: whether the interrogation happened or the rows are truthful (skipping convergence now means fabricating a resolved ledger); a table with no Source column at all (its last cell is the status token, so no-source passes); a ledger with no header named Status, read whole-row (an UNKNOWN anywhere in the row blocks); a second, narrower table in the ledger, whose rows are read against the first table's header (a short row draws no-source).
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/spec-ledger-lint.sh (marketplace repository)
 
 # Checks (each -> exit 2, `spec-ledger: <reason>` on stderr):
@@ -136,7 +136,8 @@ grep -qEi '^##+[[:space:]]+Success criteria' "$spec" \
   || violation "no-criteria: spec has no '## Success criteria' section — coverage-check and spec-redteam both read that heading"
 
 # grill's detail question: `Detail: guided|exact` (bold label allowed). Missing only warns, so a spec written before the question existed still converts.
-detail=$(grep -m1 -E '^(\*\*)?Detail:' "$spec" | sed -E 's/^(\*\*)?Detail:(\*\*)?[[:space:]]*//; s/[[:space:]`*].*$//' | tr 'A-Z' 'a-z' || true)
+# The Detail line is read as bytes (a Latin-1 byte makes GNU grep drop the line as binary); the awk tables keep the user's locale, so [[:alnum:]] holds a non-ASCII source.
+detail=$(LC_ALL=C grep -m1 -E '^(\*\*)?Detail:' "$spec" | LC_ALL=C sed -E 's/^(\*\*)?Detail:(\*\*)?[[:space:]]*//; s/[[:space:]`*].*$//' | tr 'A-Z' 'a-z' || true)
 if grep -qE '^(\*\*)?Detail:' "$spec"; then
   case "$detail" in guided|exact) ;; *) violation "bad-detail: 'Detail:' is '${detail}' — grill writes exactly guided or exact" ;; esac
 else

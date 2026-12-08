@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # verify-teeth-lint.sh — author-time DENYLIST lint for taskmaster Verify lines: blocks known-weak SYNTACTIC forms; a pass means "not obviously toothless", never "proven to have teeth".
-# Misses: an empty suite, a vacuous assertion, whether a named test exercises the behavior (runtime gates); a build command such as `mvn package` is blocked under the bare-suite-pass name; the runner list is closed, so an unlisted runner passes, and so is the suite-word list, so an unlisted suite after make test-/nox -s reads as a named test; ui-static-only's static-command list is a closed heuristic, and legacy **Verify:** cards carry no <file> to check.
+# Misses: an empty suite, a vacuous assertion, whether a named test exercises the behavior (runtime gates); a build command such as `mvn package` is blocked under the bare-suite-pass name; the runner list is closed, so an unlisted runner passes, and so is the suite-word list, so an unlisted suite after make test-/nox -s reads as a named test; a runner or pipe inside a quoted string (bash -c "…"); the match-anything, pass-through and setup-word lists are closed; False FAIL: a runner piped into a pass-through filter whose status a pipefail set outside the line keeps, and a later segment the setup-word list misreads as no check; ui-static-only's static-command list is a closed heuristic, and legacy **Verify:** cards carry no <file> to check.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/verify-teeth-lint.sh (marketplace repository)
 
 # Blocked weak forms (each -> exit 2, `verify-teeth: <reason>` on stderr, the
 # reason names the matched pattern):
 #   existence-only  : `test -f/-e/-d`, `[ -f ... ]`, or `ls ` as the whole check
 #   always-true     : `|| true`, `; true`, or `|| :` anywhere, incl. when
-#                     followed by `;`/`)`/`"` (neuters the exit status)
+#                     followed by `;`/`)`/`"` (neuters the exit status); `|| exit 0`,
+#                     `|| echo`, a closing `; echo`; a named runner piped into a
+#                     pass-through filter (cat, tee, head, tail, sort, …) or a grep that
+#                     cannot fail, with no later check (`pytest -k x | tail`)
+#   empty-verify    : a <verify></verify> element holding no command (--card mode)
 #   require-only    : `node -e "require(...)"`  with no assertion following
 #   import-only     : `python -c "import ..."`  with no assertion following
 #   compile-only    : `tsc --noEmit`, `-fsyntax-only`, or `go build` as the whole check
@@ -42,6 +46,8 @@
 #   2  weak form matched (reason on stderr)
 #   3  usage error (Honest limitation law: .claude/skills/authoring-skills/SKILL.md (in the marketplace repository) "The four laws".)
 set -euo pipefail
+# Bytes, not characters: in a UTF-8 locale GNU grep drops a line holding a Latin-1 byte as binary, so a card's <verify> would read as absent.
+export LC_ALL=C
 # Under pipefail a reader that can stop early (grep -q, head, an awk exit) never sits after a pipe of two or more lines: the writer would die of SIGPIPE and fail the pipe at random. Capture the text, then test it: case, grep < <(printf …) or ${v%%$'\n'*}. Not a here-string: it is a temp file, and where none can be written bash skips the test. A one-line pipe is safe.
 
 # Run record (card-lint-record.sh), written on every outcome: the lint ran and what it said, never that the card is good.
@@ -84,12 +90,14 @@ done
 
 [ -n "$mode" ] || die_usage "need --line \"<verify text>\" or --card <file>"
 
+element=0
 if [ "$mode" = "card" ]; then
   [ -f "$value" ] || die_usage "card file not found: $value"
   _cardlint_target="$value"
   # The tagged <verify>…</verify> element first (a card carrying both is linted on it), else the legacy **Verify:** label.
   raw=$(grep -E -m1 '<verify>.*</verify>' "$value" 2>/dev/null || true)
   if [ -n "$raw" ]; then
+    element=1
     line=$(printf '%s' "$raw" | sed -e 's/.*<verify>//' -e 's/<\/verify>.*//')
   else
     raw=$(grep -E -m1 '\*\*Verify:\*\*' "$value" 2>/dev/null || true)
@@ -105,6 +113,8 @@ line=$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
 line=$(printf '%s' "$line" | sed -e 's/^`//' -e 's/`$//')
 line=$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
 
+# An empty element is a finished card that can never be checked, not a half-written one (no element yet: usage, above).
+[ -n "$line" ] || [ "$element" = 0 ] || weak "empty-verify: the <verify> element holds no command, so nothing can ever check the card — write the command whose exit proves the criterion"
 [ -n "$line" ] || die_usage "empty Verify line"
 
 # has <extended-regex> : case-insensitive substring/regex test against $line; hascs is the case-sensitive twin (a short flag: `-T` is not `-t`).
@@ -114,7 +124,76 @@ hascs() { grep -Eq -- "$1" < <(printf '%s' "$line"); }
 noprefix=$(printf '%s' "$line" | sed -E 's#[^[:space:]]*/[^[:space:]]*# #g')
 has_np() { grep -Eiq -- "$1" < <(printf '%s' "$noprefix"); }
 
-# real_segment: true when a guarding segment is neither an existence check, a compile/type check nor a setup word. A segment joined by && or ; guards, and so does the first member of a pipeline whose last member is a grep that can fail (the pipeline exits with grep; not -v, a match-anything pattern or a negated pipeline), an echo or printf head handing over to the next member; no other pipeline member does, and no || fallback does, group included (the segments of (…) or {…} after || stay fallback). Quoted strings dropped, a quoted match-anything pattern kept as a bare dot.
+# qline: the line with quoted strings dropped in one quote-aware pass ($'…' opening a word read as '…', an unclosed quote kept as written); a quoted pattern
+# made only of . ^ $ * + is kept bare and an empty one as @EMPTY@, so a match-anything pattern stays visible.
+qline=$(printf '%s' "$line" | awk '{ s = $0; n = length(s); o = ""; q = ""; b = ""; ansi = 0
+  for (i = 1; i <= n; i++) { c = substr(s, i, 1)
+    if (q == "") {
+      if (c == "\\") { o = o substr(s, i, 2); i++; continue }
+      if (c == "$" && substr(s, i + 1, 1) == "\047" && (i == 1 || substr(s, i - 1, 1) ~ /[[:space:]]/)) { q = "\047"; b = ""; ansi = 1; i++; continue }
+      if (c == "\"" || c == "\047") { q = c; b = ""; ansi = 0; continue }
+      o = o c; continue }
+    if (c == "\\" && (q == "\"" || ansi)) { b = b substr(s, i, 2); i++; continue }
+    if (c == q) { if (b == "") o = o " @EMPTY@ "; else if (b ~ /^[.^$*+]+$/) o = o b; q = ""; continue }
+    b = b c }
+  if (q != "") o = o q b
+  print o }')
+hasq() { grep -Eiq -- "$1" < <(printf '%s' "$qline"); }
+# qjoin: qline as one command line, a line break read as ";" unless the line ends in | && || or a backslash; hasj tests it.
+qjoin=$(printf '%s\n' "$qline" | awk '{ l = $0; sub(/\\[[:space:]]*$/, "", l); if (NR > 1) o = o (p ~ /(\||&&|\\)[[:space:]]*$/ ? " " : "; "); o = o l; p = $0 } END { print o }')
+hasj() { grep -Eiq -- "$1" < <(printf '%s' "$qjoin"); }
+# qtop: qjoin with the inside of $(…), ${…} and backticks read as S, so an echo inside a substitution closes nothing; hastop tests it, case-sensitive.
+qtop=$(printf '%s' "$qjoin" | awk '{ s = $0; n = length(s); o = ""; dep = 0; bt = 0
+  for (i = 1; i <= n; i++) { c = substr(s, i, 1); d = substr(s, i, 2)
+    if (bt) { if (c == "\140") bt = 0; continue }
+    if (dep) { if (c == dopen) dep++; else if (c == dclose) dep--; continue }
+    if (c == "\140") { bt = 1; o = o "S"; continue }
+    if (d == "$(" || d == "${") { dep = 1; dopen = substr(d, 2, 1); dclose = (dopen == "(") ? ")" : "}"; o = o "$S"; i++; continue }
+    o = o c }
+  print o }')
+hastop() { grep -Eq -- "$1" < <(printf '%s' "$qtop"); }
+# A runner named inside a data file's name is none (`tee pytest.log`); a script that runs one keeps its name (`node_modules/jest/bin/jest.js`).
+mask_file_tokens() { printf '%s\n' "$1" | awk '{ o = ""; n = split($0, w, /[[:space:]]+/)
+  for (i = 1; i <= n; i++) { t = w[i]; b = t; gsub(/^["\047(<>]+|[;)"\047|&]+$/, "", b)
+    if (b ~ /\.[A-Za-z][A-Za-z0-9]*$/ && b !~ /\.(js|mjs|cjs|ts|mts|cts|sh|bash|py|rb|php|phar|pl|cmd|bat|ps1|exe)$/) t = "file"
+    o = o t " " }
+  print o }'; }
+# grep_can_fail (awk): the member is a grep, egrep, fgrep or rg that can exit 1: no -v, --invert…, or grep's -L/--files-without-match; options read up to --, an option's argument skipped;
+# its pattern (the first operand, or -e/-f/--regexp) is not match-anything: @EMPTY@, ., .*, .+, ^, $, ^.*$ and their kin (^$ can fail), and under -x/--line-regexp only the .* forms.
+awk_grep='function cmdword(m,    n, w, i, c) { gsub(/^[[:space:]({!]+/, "", m); n = split(m, w, /[[:space:]]+/)
+  for (i = 1; i <= n; i++) { if (w[i] ~ /^[A-Za-z_][A-Za-z0-9_]*=/ || w[i] == "command" || w[i] == "env") continue; c = w[i]; sub(/.*\//, "", c); CW = i; return c }
+  CW = n + 1; return "" }
+function grep_can_fail(m,    n, w, i, j, c, k, inv, x, p, got, endo, rg, g) {
+  g = cmdword(m); gsub(/^[[:space:]({!]+|[[:space:])}]+$/, "", m); n = split(m, w, /[[:space:]]+/)
+  if (g !~ /^(grep|egrep|fgrep|rg|zgrep|zegrep|zfgrep|ggrep)$/) return 0
+  rg = (g == "rg"); inv = 0; x = 0; p = ""; got = 0; endo = 0
+  for (i = CW + 1; i <= n; i++) {
+    if (w[i] == "") continue
+    if (!endo && w[i] == "--") { endo = 1; continue }
+    if (!endo && w[i] ~ /^--./) {
+      if (w[i] ~ /^--inv/ || w[i] ~ /^--files-without/) inv = 1
+      else if (w[i] ~ /^--line-r/) x = 1
+      else if (w[i] ~ /^--(regexp|file)=/) { if (!got) { p = substr(w[i], index(w[i], "=") + 1); got = 1 } }
+      else if (w[i] ~ /^--(regexp|file)$/) { i++; if (!got) { p = w[i]; got = 1 } }
+      else if (w[i] ~ /^--(max-count|context|before-context|after-context|include|exclude|exclude-dir|exclude-from|label|glob|iglob|type|type-not|max-depth|max-columns|threads|replace)$/) i++
+      continue }
+    if (!endo && w[i] ~ /^-./) {
+      for (j = 2; j <= length(w[i]); j++) { c = substr(w[i], j, 1)
+        if (c == "v" || (c == "L" && !rg)) inv = 1
+        else if (c == "x") x = 1
+        else if (index("efABCmdD", c) || (rg && index("gtTMjr", c))) {
+          k = substr(w[i], j + 1); if (k == "") { i++; k = w[i] }
+          if ((c == "e" || c == "f") && !got) { p = k; got = 1 }
+          break } }
+      continue }
+    if (!got) { p = w[i]; got = 1 } }
+  if (inv) return 0
+  if (!got || p == "") return 1
+  if (p == "@EMPTY@") return x
+  if (x) return p !~ /^\^?\.\*\$?$/
+  return p == "^$" || p == "^.$" || p !~ /^\^?(\.[*+]?)?\$?$/ }'
+
+# real_segment: true when a guarding segment is neither an existence check, a compile/type check nor a setup word. A segment joined by && or ; guards, and so does the first member of a pipeline whose last member is a grep that can fail (grep_can_fail; not a negated pipeline), an echo or printf head handing over to the next member that is no pass-through filter (cat, tee, sed, tr, head, tail, sort, uniq, cut, wc, awk, jq, a grep); no other pipeline member does, and no || fallback does, group included (the segments of (…) or {…} after || stay fallback). Read on qline.
 real_segment() {
   local seg kind
   while IFS= read -r seg; do
@@ -123,9 +202,9 @@ real_segment() {
     [ -n "$seg" ] || continue
     case "$kind" in O|P|L) continue ;; esac   # A and G guard
     printf '%s' "$seg" | grep -Eiq -- '^(test[[:space:]]+-[fed]|\[[[:space:]]+-[fed]|ls|cd|pushd|popd|export|set|unset|source|\.|echo|printf|exit|return|true|false|:|go[[:space:]]+build)([[:space:]]|$)|tsc[^|;&]*--noemit|-fsyntax-only' || return 0
-  done < <(printf '%s' "$line" | sed -E -e 's/"(\.\*|\.|\^|\$)?"/./g' -e "s/'(\.\*|\.|\^|\\\$)?'/./g" -e "s/'[^']*'//g" -e 's/"[^"]*"//g' | awk 'function endpipe(   m) { m = seg; gsub(/^[[:space:]({]+|[[:space:])}]+$/, "", m)
-      if (pc == "A" && m ~ /^(grep|egrep|fgrep|rg)([[:space:]]|$)/ && m !~ /[[:space:]](-[A-Za-z]*v[A-Za-z]*|--invert-match)([[:space:]]|$)/ \
-          && m !~ /[[:space:]](\.|\.\*|\^|\$)([[:space:]]|$)/ && pf !~ /^[[:space:]({]*!/) print "G:" pf; pc = "" }
+  done < <(printf '%s' "$qline" | awk "$awk_grep"'
+    function passthru(s) { sub(/^[[:space:]({]+/, "", s); return s ~ /^(cat|tee|sed|tr|head|tail|sort|uniq|cut|wc|awk|jq|grep|egrep|fgrep|rg)([[:space:]]|$)/ }
+    function endpipe() { if (pc == "A" && grep_can_fail(seg) && pf !~ /^[[:space:]({]*!/) print "G:" pf; pc = "" }
     { s = $0; n = length(s); t = "A"; seg = ""; grp = 0; i = 1; pc = ""; pf = ""
     # kinds: A guards; O a || fallback (a group opened right after || stays O until it closes); L left of a pipe; P right of a pipe;
     # G repeats the first member of a pipeline that opened in an A context and ends in grep or rg
@@ -137,7 +216,7 @@ real_segment() {
         p1 = (c == "|" && d != "||")
         k = grp > 0 ? "O" : (p1 ? "L" : t); print k ":" seg
         if (grp == 0 && p1 && t != "P") { pc = t; pf = seg }
-        else if (grp == 0 && p1 && pf ~ /^[[:space:]({]*(echo|printf)([[:space:]]|$)/) pf = seg
+        else if (grp == 0 && p1 && pf ~ /^[[:space:]({]*(echo|printf)([[:space:]]|$)/ && !passthru(seg)) pf = seg
         if (grp == 0 && !p1 && t == "P") endpipe()
         seg = ""
         if (grp == 0) t = (d == "&&" || c == ";") ? "A" : (d == "||" ? "O" : "P")
@@ -153,11 +232,16 @@ assert_re='assert|expect|throw|===|!==|\.to(Be|Equal|Contain|Match|Throw|Have|St
 # A line is guarded when it asserts, or when some segment is a real command (real_segment); the old bare `&&` passed `test -f a && tsc --noEmit`.
 guarded() { has 'assert|expect' || real_segment; }
 
-# 1) always-true — the trailing boundary is any non-word char, so `cmd || true;`, `(cmd || true)` or `"npm test || true"` cannot slip past. `|| exit 0`, `; exit 0`, `|| return 0` and `|| echo …` (no nonzero exit after it) neuter the status the same way.
+# 1) always-true — the trailing boundary is any non-word char, so `cmd || true;`, `(cmd || true)` or `"npm test || true"` cannot slip past. `|| exit 0`, `; exit 0`, `|| return 0`, `|| echo …`
+#    (no `false`, `exit N` or `return N` run after it, outside quotes) and a closing `; echo …` outside a substitution (the line exits with echo's 0, unless set -e, set -o errexit
+#    or a failure exit — `exit N`, `return N`, `false` as a command — stops it first) neuter the status the same way.
 if has '(\|\|[[:space:]]*((/usr)?(/bin/)?true|:)|;[[:space:]]*(true|:))([^[:alnum:]_]|$)' \
    || has '(\|\||;)[[:space:]]*(exit|return)[[:space:]]+0([^[:alnum:]_]|$)' \
-   || { has '\|\|[[:space:]]*(echo|printf)([[:space:]]|$)' && ! has '(exit|return)[[:space:]]+[1-9]|false'; }; then
-  weak "always-true: '|| true' / '; true' / '|| :' / '|| exit 0' / '|| echo' neuters the exit status"
+   || { has '\|\|[[:space:]]*(echo|printf)([[:space:]]|$)' && ! hasq '(;|&&)[[:space:]]*(false|(exit|return)[[:space:]]+[1-9])([^[:alnum:]_]|$)'; } \
+   || { hastop ';[[:space:]]*(echo|printf)([[:space:]][^;&|]*)?$' \
+        && ! hastop '(^|[;&|{(![:space:]])(set|bash)[[:space:]]+(-[a-z]*e[a-z]*|-o[[:space:]]+errexit)([[:space:];]|$)' \
+        && ! hastop '(^|[;&|{(!]|then|else|do)[[:space:]]*((exit|return)[[:space:]]+[1-9]|false([[:space:];&|)}]|$))'; }; then
+  weak "always-true: '|| true' / '; true' / '|| :' / '|| exit 0' / '|| echo' / a closing '; echo' neuters the exit status"
 fi
 
 # 2) existence-only — `test -f/-e/-d`, `[ -f ]` or `ls` as the whole check, unless a real assertion (&&/grep) follows.
@@ -210,7 +294,8 @@ named_target() {
   done
   [ "$named" = 1 ]
 }
-# Selector flags are read only in a segment (split on && || ;) that holds a runner, cut at its first pipe: `| grep -e` and `&& sort -k` belong to other commands. A quoted | ; or && splits nothing (rspec -e "a|b").
+# Selector flags are read only in a segment (split on && || ;) that holds a runner, cut at its first pipe and read from the runner on: `| grep -e`, `&& sort -k` and
+# `docker exec -t` belong to other commands, a runner inside a file name (`tee pytest.log`) is none, and tox and nox own their flags up to `--`. A quoted | ; or && splits nothing (rspec -e "a|b").
 flagline=$(printf '%s' "$line" | awk '{ s = $0; n = length(s); seg = ""; q = ""; cut = 0
   for (i = 1; i <= n; i++) { c = substr(s, i, 1); d = substr(s, i, 2)
     if (q != "") { if (c == q) q = ""; if (!cut) seg = seg c; continue }
@@ -220,12 +305,55 @@ flagline=$(printf '%s' "$line" | awk '{ s = $0; n = length(s); seg = ""; q = "";
     if (c == "|") { cut = 1; continue }
     if (!cut) seg = seg c }
   print seg }' | while IFS= read -r seg; do
-    if printf '%s' "$seg" | grep -Eiq -- "$runner_re"; then printf '%s\n' "$seg"; fi
+    b=$(mask_file_tokens "$seg"); low=$(printf '%s' "$b" | tr 'A-Z' 'a-z')
+    pre=$(printf '%s' "$low" | sed -E "s/($runner_re).*//")
+    [ "$pre" != "$low" ] || continue
+    r=${b:${#pre}}
+    if printf '%s' "$r" | grep -Eiq -- '^[^a-z]?(tox|nox)([[:space:]]|$)'; then
+      case "$r" in (*' -- '*) r=${r#*' -- '} ;; (*) r="" ;; esac   # arms open with ( for bash 3.2, which reads a $(…) body as text
+    fi
+    printf '%s\n' "$r"
   done)
 named() { has "$named_re" || grep -Eq -- "$named_flag_re" < <(printf '%s' "$flagline") || hascs '[A-Za-z0-9]Ce(st|pt)([^A-Za-z0-9]|$)' || named_target; }
 # clause words are read outside path-like tokens: `./internal/observability/...` names a directory, not an observable.
-if has "$runner_re" && ! named && ! has_np "$clause_re"; then
+if grep -Eiq -- "$runner_re" < <(mask_file_tokens "$line") && ! named && ! has_np "$clause_re"; then
   weak "bare-suite-pass: test runner with no named test (-k/-t/--tests/-Dtest=/file) or asserts/including clause"
+fi
+
+# 5b) always-true — a runner piped into a pass-through filter (cat, tee, head, tail, sort, uniq, cut, sed, tr, wc, …) or a grep that cannot fail: the pipeline
+#     exits with that member's status, not the suite's. A (…) or {…} group is one member. Not when the last member can judge the output (jq -e, awk, a script),
+#     the pipeline sits inside $(…), ${…} or backticks, a later && or ; segment checks something (no pass-through filter, setup word or grep that cannot fail), or the line
+#     sets -o pipefail or reads PIPESTATUS. After bare-suite-pass, so a bare runner keeps that reason.
+if ! has '-[A-Za-z]*o[[:space:]]+pipefail|PIPESTATUS\['; then
+  while IFS='	' read -r before last; do
+    if grep -Eiq -- "$runner_re" < <(mask_file_tokens "$before"); then
+      weak "always-true: a test runner piped into '$last' exits with $last's status, not the suite's — drop the pipe, end it in a grep that can fail, or set -o pipefail"
+    fi
+  done < <(printf '%s' "$qjoin" | awk "$awk_grep"'
+    function lastm(k,   t) { t = mem[k, nm[k]]; return t }
+    function passw(w) { return w ~ /^(cat|tee|head|tail|sort|uniq|cut|sed|tr|wc|less|more|column|fold|paste|nl|rev|tac|fmt|expand|unexpand|strings|xxd|od)$/ }
+    function isgrep(w) { return w ~ /^(grep|egrep|fgrep|rg|zgrep|zegrep|zfgrep|ggrep)$/ }
+    function hides(k,   w) { if (nm[k] < 2) return 0; w = cmdword(lastm(k)); if (isgrep(w)) return !grep_can_fail(lastm(k)); return passw(w) }
+    function setupseg(k,   m) { m = mem[k, 1]; sub(/^[[:space:]({!]+/, "", m)
+      return m ~ /^(test[[:space:]]+-[fed]|\[[[:space:]]+-[fed]|(ls|cd|pushd|popd|export|set|unset|source|\.|echo|printf|exit|return|true|false|:|sleep)([[:space:]]|$))/ || tolower(m) ~ /tsc[^|;&]*--noemit/ }
+    function checks(k,   w) { w = cmdword(lastm(k)); if (w == "") return 0; if (isgrep(w)) return grep_can_fail(lastm(k)); return !passw(w) && !(nm[k] == 1 && setupseg(k)) }
+    { s = $0; n = length(s); ns = 1; nm[1] = 1; mem[1, 1] = ""; op[1] = ""; dep = 0; bt = 0; grp = 0
+      for (i = 1; i <= n; i++) { c = substr(s, i, 1); d = substr(s, i, 2)
+        if (bt) { if (c == "\140") bt = 0; continue }
+        if (c == "\140") { bt = 1; continue }
+        if (dep) { if (c == dopen) dep++; else if (c == dclose) dep--; continue }
+        if (d == "$(" || d == "${") { dep = 1; dopen = substr(d, 2, 1); dclose = (dopen == "(") ? ")" : "}"; i++; continue }
+        if (c == "(" || c == "{") grp++
+        else if ((c == ")" || c == "}") && grp > 0) grp--
+        else if (grp == 0 && (d == "&&" || d == "||" || c == ";")) { ns++; nm[ns] = 1; mem[ns, 1] = ""; op[ns] = (c == ";") ? ";" : d; if (c != ";") i++; continue }
+        else if (grp == 0 && c == "|") { nm[ns]++; mem[ns, nm[ns]] = ""; if (substr(s, i + 1, 1) == "&") i++; continue }
+        mem[ns, nm[ns]] = mem[ns, nm[ns]] c }
+      for (k = 1; k <= ns; k++) {
+        if (!hides(k)) continue
+        guard = 0; for (j = k + 1; j <= ns; j++) if (op[j] != "||" && checks(j)) guard = 1
+        if (guard) continue
+        pre = ""; for (j = 1; j < nm[k]; j++) pre = pre mem[k, j] " | "
+        printf "%s\t%s\n", pre, cmdword(lastm(k)) } }')
 fi
 
 # 6) migration-run-only — its own reason, since bare-suite-pass would misname a migration runner.

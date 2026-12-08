@@ -291,21 +291,117 @@ if grep -q "$(printf '\tverify-teeth\twarn\t39-ai-controls.md')" "$ui_dir/.lint-
   printf 'PASS: ui-static-only: run record verdict is warn\n'; pass=$((pass + 1))
 else printf 'FAIL: ui-static-only: no warn record under %s\n' "$ui_dir/.lint-records"; fail=$((fail + 1)); fi
 
-# pipefail race (taskmaster 0.68.4): the selector test piped every runner segment (one line each) into grep -Eq, which stopped at the
-# first -k; printf died of SIGPIPE and pipefail read "no selector", so a named test drew bare-suite-pass. 140 segments of 2 KiB (280 KiB,
-# past twice any 64 KiB pipe buffer) fail every old run. has() and has_np() read --line text, which Linux caps at 128 KiB an argument,
-# under twice a pipe buffer: no case here can make their race certain.
+# pipefail race: a selector test that piped every runner segment into grep -Eq stopped at the first -k, printf died of SIGPIPE and
+# pipefail read "no selector", so a named test drew bare-suite-pass. 140 segments of 2 KiB (280 KiB, past twice any 64 KiB pipe buffer)
+# fail that form every run. has(), hascs() and has_np() read a process substitution, whose writer's status nothing reads.
 x2k=$(awk 'BEGIN { x = sprintf("%2000s", ""); gsub(/ /, "x", x); print x }')
 segs="pytest -k refund"; for i in $(seq 1 140); do segs="$segs && pytest tests/$x2k"; done
 printf '<card id="50">\n<proof>\n<verify>%s</verify>\n</proof>\n</card>\n' "$segs" > "$ui_dir/50-race.md"
 run_case "race: a 280 KiB verify whose first runner segment names -k passes" 0 "" --card "$ui_dir/50-race.md"
 printf '<card id="51">\n<proof>\n<verify>%s</verify>\n</proof>\n</card>\n' "${segs#pytest -k refund}" | sed 's|<verify> \&\& |<verify>|' > "$ui_dir/51-race.md"
 run_case "race twin: the same verify with no -k is bare-suite-pass" 2 "bare-suite-pass" --card "$ui_dir/51-race.md"
-# No temp file can be written (ulimit -f 0, SIGXFSZ ignored): a here-string fails there before its grep runs, so a test built on one reads
-# false. Review A1 on PR #347 (taskmaster 0.68.4): the first fix used here-strings; a process substitution needs no file.
+# No temp file can be written (ulimit -f 0, SIGXFSZ ignored): a here-string is a temp file, so a test built on one fails there before its
+# grep runs and reads false; a process substitution needs no file. Both halves: the runner test (51, bare) and the selector test (50, named).
 set +e; out=$( (trap '' XFSZ; ulimit -f 0; "$lint" --card "$ui_dir/51-race.md") 2>&1 ); rc=$?; set -e
 if [ "$rc" = 2 ] && grep -q bare-suite-pass < <(printf '%s' "$out"); then printf 'PASS: no temp file: a 280 KiB bare suite is still bare-suite-pass (rc=2)\n'; pass=$((pass + 1))
 else printf 'FAIL: no temp file: a 280 KiB bare suite (rc=%s want=2; out=<%.300s>)\n' "$rc" "$out"; fail=$((fail + 1)); fi
+set +e; out=$( (trap '' XFSZ; ulimit -f 0; "$lint" --card "$ui_dir/50-race.md") 2>&1 ); rc=$?; set -e
+if [ "$rc" = 0 ]; then printf 'PASS: no temp file: a 280 KiB verify whose first runner segment names -k still passes (rc=0)\n'; pass=$((pass + 1))
+else printf 'FAIL: no temp file: a 280 KiB verify naming -k (rc=%s want=0; out=<%.300s>)\n' "$rc" "$out"; fail=$((fail + 1)); fi
+
+# --- Each weak row below has a twin that must keep passing ---
+run_case "R15: a closing ; echo leaves echo's 0 as the line's status" 2 "always-true" --line 'pytest -k invoice; echo done'
+run_case "R15 twin: && echo keeps the suite's status" 0 "" --line 'pytest -k invoice && echo done'
+run_case "R15 twin: an echo before the suite is no tail" 0 "" --line 'echo start; pytest -k invoice'
+run_case "R16: a test name holding false is no nonzero exit after || echo" 2 "always-true" --line 'pytest -k test_false_refund || echo failed'
+run_case "R16: false inside a quoted message is no exit either" 2 "always-true" --line 'pytest -k invoice || echo "is false"'
+run_case "R16 twin: an exit 1 after || echo keeps a failing status" 0 "" --line 'pytest -k test_false_refund || echo failed; exit 1'
+run_case "R17: docker's -t before the runner is no selector" 2 "bare-suite-pass" --line 'docker exec -t app npm test'
+run_case "R17: tox -e picks an environment, not a test" 2 "bare-suite-pass" --line 'tox -e py311'
+run_case "R17 twin: a selector after tox's -- names a test" 0 "" --line 'tox -e py311 -- -k refund'
+run_case "R17 twin: a selector after the runner still names" 0 "" --line 'docker exec -t app npm test -- -t refund'
+run_case "R18: a named runner piped into tail exits with tail's status" 2 "always-true: a test runner piped into 'tail'" --line 'pytest -k refund | tail -5'
+run_case "R18: a named runner piped into tee likewise" 2 "always-true: a test runner piped into 'tee'" --line 'npm test -- -t refund 2>&1 | tee out.log'
+run_case "R18: a named runner piped into grep -v likewise (grep -v cannot fail)" 2 "always-true" --line 'pytest -k refund | grep -v WARN'
+run_case "R18 twin: a pipe into a grep that can fail keeps a status" 0 "" --line 'pytest -k refund | grep -q "1 passed"'
+run_case "R18 twin: set -o pipefail keeps the suite's status" 0 "" --line 'set -o pipefail; pytest -k refund | tail -5'
+run_case "R18 twin: PIPESTATUS keeps it too" 0 "" --line 'npm test -- -t refund 2>&1 | tee out.log; exit ${PIPESTATUS[0]}'
+run_case "R11: a runner name inside a log file name is no runner" 2 "bare-suite-pass" --line 'pytest | tee pytest.log && sort -k 2 pytest.log'
+run_case "R11: grep -e on jest.log is grep's flag" 2 "bare-suite-pass" --line 'npx jest 2>&1 | tee jest.log && grep -e "Tests:" jest.log'
+run_case "R11: a flag after a log named for the runner is that command's" 2 "bare-suite-pass" --line 'pytest | tee pytest.log && sort pytest.log -k 2'
+run_case "R19: an echo through cat into grep tests the literal only" 2 "compile-only" --line 'tsc --noEmit && echo "ok" | cat | grep -q ok'
+run_case "R19: an echo through tee likewise" 2 "compile-only" --line 'tsc --noEmit && printf x | tee f | grep -q x'
+run_case "R19 twin: an echo through cat into a real command still guards" 0 "" --line 'tsc --noEmit && echo x | cat | node check.js | grep -q ok'
+run_case "R20: grep -qE '.+' matches any output" 2 "compile-only" --line "tsc --noEmit && node check.js | grep -qE '.+'"
+run_case "R20: grep -q '^.*$' matches any line" 2 "compile-only" --line "tsc --noEmit && node check.js | grep -q '^.*$'"
+run_case "R20: a single-quoted $ matches any line" 2 "existence-only" --line "ls dist && node check.js | grep -q '$'"
+run_case "R20: grep -x '.*' matches any line" 2 "compile-only" --line "tsc --noEmit && node check.js | grep -qx '.*'"
+run_case "R20 twin: an ANSI-C quoted pattern is a real pattern" 0 "" --line "ls dist && node check.js | grep -q $'\\tok'"
+run_case "R20 twin: ^$ matches only an empty line, so it can fail" 0 "" --line "ls dist && node check.js | grep -q '^$'"
+run_case "R21: --invert (an abbreviation) cannot fail" 2 "compile-only" --line 'tsc --noEmit && node check.js | grep --invert ok'
+run_case "R21: --invert-match likewise" 2 "existence-only" --line 'ls dist && node check.js | grep --invert-match x'
+run_case "R21: grep -L exits 0 when nothing matches" 2 "compile-only" --line 'tsc --noEmit && node check.js | grep -L ok'
+run_case "R21 twin: -v after -- is the pattern" 0 "" --line 'ls dist && node check.js | grep -q -- -v'
+run_case "R21 twin: -x with an empty pattern matches only an empty line" 0 "" --line 'tsc --noEmit && node check.js | grep -qx ""'
+run_case "R21: an option's argument is skipped, so grep -m 5 . still matches any output" 2 "compile-only" --line 'tsc --noEmit && node check.js | grep -m 5 .'
+run_case "R21 twin: -x with a dot matches only a one-character line, so it can fail" 0 "" --line 'tsc --noEmit && node check.js | grep -qx "."'
+run_case "R22: a migration checked by a bare DESCRIBE asserts nothing about columns" 2 "migration-run-only" --line 'php artisan migrate && mysql -e "DESCRIBE refunds" app'
+run_case "R22 twin: a migration and a named schema test" 0 "" --line 'php artisan migrate && php artisan test --filter RefundSchemaTest'
+printf '<card id="52">\n<proof>\n<verify></verify>\n</proof>\n</card>\n' > "$ui_dir/52-empty.md"
+run_case "R23: an empty <verify></verify> is empty-verify, not a half-written card" 2 "empty-verify" --card "$ui_dir/52-empty.md"
+printf '<card id="53">\n<proof>\n<verify>``</verify>\n</proof>\n</card>\n' > "$ui_dir/53-empty.md"
+run_case "R23: a <verify> holding only backticks is empty too" 2 "empty-verify" --card "$ui_dir/53-empty.md"
+# Round 2 (PR #354 review): legitimate lines the first draft of R15-R21 blocked; each exited 2 on that draft.
+run_case "R25: a pipe into jq -e asserts on the output" 0 "" --line "npx jest -t refund --json | jq -e '.numFailedTests == 0'"
+run_case "R25: a pipe into an awk that exits on a match asserts" 0 "" --line "pytest -k refund -q | awk '/1 passed/ {ok=1} END {exit !ok}'"
+run_case "R25: a pipe into a script judges the output" 0 "" --line 'go test -run TestRefund -json ./... | node scripts/assert-pass.js'
+run_case 'R25: a pipeline inside $(…) is not the line'"'"'s status' 0 "" --line '[ $(npx jest -t refund --json | jq .numFailedTests) -eq 0 ]'
+run_case "R25: a later grep that can fail on what tee saved asserts" 0 "" --line 'pytest -k x | tee out.txt && grep -q "1 passed" out.txt'
+run_case "R25: an apostrophe inside double quotes pairs with no later quote" 0 "" --line "npx jest -t \"doesn't crash\" && grep -Eq 'a|b' out.log"
+run_case "R25: an env-prefixed grep is a grep" 0 "" --line 'pytest -k test_x | LC_ALL=C grep -q passed'
+run_case "R25: a path-qualified grep is a grep" 0 "" --line 'pytest -k test_x | /usr/bin/grep -q passed'
+run_case "R25: set -e stops the line before a closing echo" 0 "" --line 'set -e; pytest -k test_refund; echo done'
+run_case "R25: || exit 1 stops it too" 0 "" --line 'pytest -k test_refund || exit 1; echo PASS'
+run_case "R25 twin: a long option's value is not the pattern, so grep . still matches any output" 2 "always-true" --line 'pytest -k x | grep -q --max-count 1 .'
+run_case "R25 twin: a pipe into cat still hides the status" 2 "always-true: a test runner piped into 'cat'" --line 'npx jest -t "x" | cat'
+run_case "R26: a runner run by its script path keeps its selector" 0 "" --line 'node --experimental-vm-modules node_modules/jest/bin/jest.js -t refund'
+run_case "R26: a log named after a runner is no runner" 0 "" --line 'tsc --noEmit && node check.js > jest.log && grep -q ok jest.log'
+run_case "R26: a { …; } group piped into tail hides the suite's status" 2 "always-true: a test runner piped into 'tail'" --line '{ pytest -k refund; } | tail -5'
+run_case "R26: a ( … ) group piped into tail likewise" 2 "always-true" --line '(pytest -k refund; echo done) | tail -5'
+run_case 'R26: a pipe inside an assignment'"'"'s $(…) is not the line'"'"'s status' 0 "" --line 'out=$(pytest -k refund | tail -1); case $out in *"1 passed"*) ;; *) exit 1 ;; esac'
+run_case "R26: a pipe continued on the next line is one pipeline" 0 "" --line "$(printf 'pytest -k refund |\n  grep -q "1 passed"')"
+run_case "R26: an echo that opens a later line closes nothing" 0 "" --line "$(printf 'pytest -k x; echo start\nnode check.js')"
+run_case "R26: pipefail inside a test name is no pipefail" 2 "always-true" --line 'pytest -k test_pipefail_exit | tail -5'
+run_case "R26 twin: |& into a grep that can fail keeps a status" 0 "" --line 'pytest -k refund |& grep -q passed'
+# Round 3 (the coordinator's review of #354): a failure exit before a closing echo, a later check on saved output, and the lists' edges.
+run_case "R27: || { echo; exit 1; } before a closing echo fails the line first" 0 "" --line 'pytest -k refund || { echo FAIL; exit 1; }; echo PASS'
+run_case "R27: if ! …; then exit 1; fi before a closing echo likewise" 0 "" --line 'if ! pytest -k refund; then exit 1; fi; echo ok'
+run_case "R27: || false before a closing echo likewise" 0 "" --line 'pytest -k refund || false; echo done'
+run_case 'R27: an echo inside $(…) closes nothing' 0 "" --line '[ $(pytest -k x >/dev/null; echo $?) -eq 0 ]'
+run_case "R27 twin: a bare closing echo still wins the status" 2 "always-true" --line 'pytest -k refund; echo done'
+run_case "R27: set -E is errtrace, not errexit" 2 "always-true" --line 'set -E; pytest -k refund; echo done'
+run_case "R27: errexit inside a test name is no errexit" 2 "always-true" --line 'pytest -k test_errexit; echo done'
+run_case "R27 twin: set -o errexit stops the line" 0 "" --line 'set -o errexit; pytest -k refund; echo done'
+run_case "R27: jq -e on what tee saved is a later check" 0 "" --line "npx jest -t refund --json | tee r.json && jq -e '.numFailedTests == 0' r.json"
+run_case "R27: diff on what tee saved is a later check" 0 "" --line 'pytest -k refund | tee out.txt && diff out.txt expected.txt'
+run_case "R27: a script reading the saved file is a later check" 0 "" --line 'pytest -k refund | tee out.txt && node check.js out.txt'
+run_case "R27: test -s on the saved file is a later check" 0 "" --line 'pytest -k refund | tee out.txt && test -s out.txt'
+run_case "R27 twin: cat of the saved file checks nothing" 2 "always-true: a test runner piped into 'tee'" --line 'pytest -k refund | tee out.txt && cat out.txt'
+run_case "R27: ^.$ matches only a one-character line, so it can fail" 0 "" --line "tsc --noEmit && node check.js | grep -q '^.$'"
+run_case "R27: a log named after a runner before a ; is no runner" 0 "" --line 'tsc --noEmit && node check.js > jest.log; grep -q ok jest.log'
+run_case "R27: a quoted log named after a runner is no runner" 0 "" --line 'tsc --noEmit && node check.js > "jest.log" && grep -q ok jest.log'
+set +e; out=$(element=1 "$lint" --line '' 2>&1); rc=$?; set -e
+if [ "$rc" = 3 ]; then printf 'PASS: R25: an empty --line is usage whatever the caller exports (rc=3)\n'; pass=$((pass + 1))
+else printf 'FAIL: R25: an empty --line with element=1 exported (rc=%s want=3; out=<%s>)\n' "$rc" "$out"; fail=$((fail + 1)); fi
+# A Latin-1 byte on the <verify> line: in a UTF-8 locale GNU grep calls the line binary and drops it, so the card would read as having none
+# (exit 3, silent on write). Only where that hazard exists (GNU grep and a C.UTF-8 locale): elsewhere the case would pass for nothing.
+printf '<card id="54">\n<proof>\n<verify>npm test # caf\351</verify>\n</proof>\n</card>\n' > "$ui_dir/54-latin1.md"
+case "$(printf 'Caf\351\n' | LC_ALL=C.UTF-8 grep -v NOMATCH 2>/dev/null)" in
+  "$(printf 'Caf\351')") printf 'SKIP: Latin-1 <verify> line: grep keeps the line under C.UTF-8 here, so the hazard is absent\n' ;;
+  *) set +e; out=$(LC_ALL=C.UTF-8 "$lint" --card "$ui_dir/54-latin1.md" 2>&1); rc=$?; set -e
+     if [ "$rc" = 2 ] && grep -q bare-suite-pass < <(printf '%s' "$out"); then printf 'PASS: R24: a Latin-1 <verify> line is read in a UTF-8 locale (rc=2)\n'; pass=$((pass + 1))
+     else printf 'FAIL: R24: a Latin-1 <verify> line in a UTF-8 locale (rc=%s want=2; out=<%s>)\n' "$rc" "$out"; fail=$((fail + 1)); fi ;;
+esac
 
 # BSD/macOS regcomp rejects an empty alternation branch, "(a|)" or "(|a)"; GNU sed and grep accept it, so a Linux CI run cannot see one.
 if empty_branch=$(grep -nE '(sed|grep)[^|]* -E' "$lint" | grep -E '[|][)]|[(][|]'); then
