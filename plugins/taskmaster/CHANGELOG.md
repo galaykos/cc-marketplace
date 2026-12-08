@@ -4,7 +4,7 @@ Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions 
 
 ## 0.68.6 — 2026-12-08
 
-- **`preview.sh` disowns a server that never said it was serving before ending it.** bash 3.2 (macOS `/bin/bash`) writes `<pid> Terminated` to stderr for a background job a signal ends, which would open the exit-4 message. The TERM trap the launcher sets with its docroot lock already kept bash 3.2 from writing it, so nothing you see changes; the disown keeps it off if that trap moves. Standing: gate — a `preview.test.sh` case starts a serve.py that never says it is serving: exit 4, stderr exactly the launcher's two lines, no pid file, no server left. Green on 0.68.5 as shipped; with the trap removed, red under bash 3.2 on 0.68.5 and green on 0.68.6.
+- **`preview.sh` disowns a server that never said it was serving before ending it.** bash 3.2 (macOS `/bin/bash`) writes `<pid> Terminated` to stderr for a background job a signal ends, which would open the exit-4 message. The TERM trap the launcher sets with its docroot lock already kept bash 3.2 from writing it, so nothing you see changes; the disown keeps it off if that trap moves. Standing of the disown: recorded — today `take_lock`'s TERM trap is what hides the line, so no case fails if only the disown is reverted; with the trap removed, bash 3.2 wrote the line on 0.68.5 and not on 0.68.6, a run made once by hand and not in the harness. Standing of what a caller sees: gate — a `preview.test.sh` case starts a serve.py that never says it is serving: exit 4, stderr exactly the launcher's two lines, no pid file, no server left.
 - **`lint-on-write.test.sh` no longer lists a bash 3.2 run among what it misses**: CI's `plugin-tests-bash32` job runs it there. Harness only.
 
 ## 0.68.5 — 2026-12-08
