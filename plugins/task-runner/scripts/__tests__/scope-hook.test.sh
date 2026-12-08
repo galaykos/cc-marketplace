@@ -366,10 +366,22 @@ PY")
   lacks "failed redirect, no marker yet: never told to revert" "$ctx" "revert this edit"
   ctx=$(wctx "$T" t1 'npm test && echo done > other/x.js' sess PostToolUseFailure)
   check "failed redirect: a named target older than the previous call's marker is not reported (ctx=<$ctx>)" "$([ -z "$ctx" ] && echo 1)"
+  # Under bash 5 -nt alone decides: a find with no sub-second answer (busybox reads whole seconds) brings no false edit back.
+  if [ "$(bash -c 'echo "${BASH_VERSINFO[0]}"')" -ge 5 ]; then
+    mkdir -p "$WS/find-none"; printf '#!/bin/sh\nexit 0\n' > "$WS/find-none/find"; chmod +x "$WS/find-none/find"
+    ctx=$(PATH="$WS/find-none:$PATH" wctx "$T" t1 'npm test && echo done > other/x.js' sess PostToolUseFailure)
+    check "failed redirect, find with no answer: under bash 5 the older target is still not reported (ctx=<$ctx>)" "$([ -z "$ctx" ] && echo 1)"
+  fi
   echo y > "$T/other/w.js"
   ctx=$(wctx "$T" t1 'echo y > other/w.js; false' sess PostToolUseFailure)
   check "failed command after its redirect ran: the named target still warns as an edit (ctx=<$ctx>)" \
     "$(case "$ctx" in (*"other/w.js was edited"*) echo 1 ;; esac)"
+  # A named target that is a link older than the marker, written through after it: dated by the file it names, as -nt does.
+  echo theirs > "$T/other/real.js"; ln -s real.js "$T/other/l.js"; wb "$T" t1 'ls' >/dev/null
+  echo y > "$T/other/l.js"
+  ctx=$(wctx "$T" t1 'echo y > other/l.js; false' sess PostToolUseFailure)
+  check "failed command after its redirect ran through a link: the named link still warns as an edit (ctx=<$ctx>)" \
+    "$(case "$ctx" in (*"other/l.js was edited"*) echo 1 ;; esac)"
   check "effects: scope.sh is registered on PostToolUseFailure for Bash" \
     "$(jq -e '.hooks.PostToolUseFailure[] | select(.matcher == "Bash") | .hooks[] | select(.command | test("hooks/scope.sh"))' \
       "$(dirname "$HOOK")/hooks.json" >/dev/null 2>&1 && echo 1)"
