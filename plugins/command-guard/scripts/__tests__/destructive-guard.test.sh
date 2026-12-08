@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # destructive-guard.test.sh — asserts hooks/destructive-guard.sh's verdict per command through --check and PreToolUse stdin, allow-tier
-#   false-positive controls and evasions included, its fail-open and judge_in_time's own stdout and stderr; fails if plugins/command-guard's git status changed during the run.
+#   false-positive controls and evasions included, its fail-open, judge_in_time's own stdout and stderr and what its deadline leaves running; fails if plugins/command-guard's git status changed during the run.
 # Misses: a write the guard makes outside plugins/command-guard (the status snapshot is scoped to that directory).
 # Why, limits, history: rationale/derivations/plugin-command-guard.md § plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
 set -u
@@ -34,7 +34,8 @@ cd "$DIRTY" || exit 1
 
 ok()  { pass=$((pass + 1)); }
 bad() { fail=$((fail + 1)); printf 'FAIL  %s\n      %s\n' "$1" "$2"; }
-ms_now() { local t; if [ -n "${EPOCHREALTIME:-}" ]; then t=${EPOCHREALTIME/[.,]/}; printf '%s' "${t%???}"; else printf '%s000' "$(date +%s)"; fi; }
+# took <command...>: runs it here, its stdout in OUT and its wall time in TOOK, in ms: bash's time keyword, which 3.2 has and EPOCHREALTIME is not.
+took() { local TIMEFORMAT=%3R t; { time OUT=$("$@"); } 2> "$WS/took"; t=$(tail -n 1 "$WS/took" | tr -dc 0-9); TOOK=$((10#${t:-0})); }
 
 tier_of() { "$BASH_BIN" "$GUARD" --check "$1" >/dev/null 2>&1; case $? in 0) echo allow ;; 1) echo ask ;; 2) echo deny ;; *) echo error ;; esac; }
 
@@ -831,18 +832,18 @@ slow="bash <<'EOF'"$'\n'
 for i in $(seq 1 2000); do slow+="echo row_$i compute alpha beta transform item $i"$'\n'; done
 slow+="EOF"
 mkdir -p "$WS/tmpd"
-t0=$(ms_now); out=$(hook "$(bash_json "$slow")" GUARD_DEADLINE=1 TMPDIR="$WS/tmpd"); t1=$(ms_now)
+took hook "$(bash_json "$slow")" GUARD_DEADLINE=1 TMPDIR="$WS/tmpd"; out=$OUT
 d=$(printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null)
-{ [ "$d" = "ask" ] && [ "$(printf '%s\n' "$out" | grep -c .)" = 1 ] && [ $((t1 - t0)) -lt 3000 ]; } && ok \
-  || bad "watchdog: a judgment past GUARD_DEADLINE asks once, in time" "verdict=${d:-<silent>} lines=$(printf '%s\n' "$out" | grep -c .) took $((t1 - t0)) ms"
+{ [ "$d" = "ask" ] && [ "$(printf '%s\n' "$out" | grep -c .)" = 1 ] && [ "$TOOK" -lt 3000 ]; } && ok \
+  || bad "watchdog: a judgment past GUARD_DEADLINE asks once, in time" "verdict=${d:-<silent>} lines=$(printf '%s\n' "$out" | grep -c .) took $TOOK ms"
 [ -z "$(ls -A "$WS/tmpd")" ] && ok || bad "watchdog: no temp file is left behind" "$(ls -A "$WS/tmpd" | tr '\n' ' ')"
 d=$(hook "$(bash_json 'php artisan migrate:fresh')" GUARD_DEADLINE=1 | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null)
 [ "$d" = "deny" ] && ok || bad "watchdog: a judgment inside the deadline keeps its verdict" "verdict=${d:-<silent>}"
-# judge_in_time run alone, not inside the hook's { … } 2>/dev/null, which hides its stderr from every other case: on 0.11.1 bash 3.2 (macOS
-# /bin/bash) wrote "<pid> Terminated" there for the timer a judgment in time ends and for a judgment ended at the deadline; bash 5 writes neither.
+# judge_in_time alone: the hook's { … } 2>/dev/null hides the stderr these cases check.
 JIT="$WS/judge_in_time.sh"
 { awk '$1 == "judge_in_time()" { p = 1 } p { print } p && $0 == "}" { exit }' "$GUARD"
   printf '%s\n' 'emit() { printf "emit %s\n" "$1"; }' 'quick() { printf "verdict\n"; }' 'late() { sleep 2; }' \
+    'finish() { sleep 1.3; printf "verdict\n"; }' '[ -z "${SLOW_DISOWN:-}" ] || disown() { builtin disown "$@"; sleep 0.8; }' \
     'GUARD_DEADLINE=$2 judge_in_time "$1"; sleep 0.2; sleep 0'
 } > "$JIT"
 out=$("$BASH_BIN" "$JIT" quick 12 2>"$WS/jit.err"); err=$(cat "$WS/jit.err")
@@ -851,12 +852,62 @@ out=$("$BASH_BIN" "$JIT" quick 12 2>"$WS/jit.err"); err=$(cat "$WS/jit.err")
 out=$("$BASH_BIN" "$JIT" late 1 2>"$WS/jit.err"); err=$(cat "$WS/jit.err")
 { [ "$out" = "emit ask" ] && [ -z "$err" ]; } && ok \
   || bad "watchdog: judge_in_time past the deadline prints the ask alone, nothing on stderr" "stdout=[$out] stderr=[$err]"
+# The stub disown holds the kill until the judgment has ended, so the group it signals is gone.
+out=$(SLOW_DISOWN=1 "$BASH_BIN" "$JIT" finish 1 2>"$WS/jit.err"); err=$(cat "$WS/jit.err")
+{ [ "$out" = "emit ask" ] && [ -z "$err" ]; } && ok \
+  || bad "watchdog: a judgment ending between the deadline and its kill: the ask alone, nothing on stderr" "stdout=[$out] stderr=[$err]"
 NOSLEEP="$WS/nosleep"; mkdir -p "$NOSLEEP"
 for u in cat grep sed awk tr head tail wc cut env sh printf sort uniq jq mktemp rm git dirname basename; do
   p="$(command -v "$u" 2>/dev/null)" && ln -s "$p" "$NOSLEEP/$u" 2>/dev/null
 done
 d=$(printf '%s' "$(bash_json 'php artisan migrate:fresh')" | PATH="$NOSLEEP" "$BASH_BIN" "$GUARD" 2>/dev/null | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null)
 [ "$d" = "deny" ] && ok || bad "watchdog: no sleep on PATH judges unwatched" "verdict=${d:-<silent>}"
+# The deadline ends the judgment's process group, not only its subshell: a git the judgment runs dies too, one that ignores TERM
+# about 1 s later, by builtins alone (no ps or pkill on PATH). A fake git that hangs stands in for a slow child.
+alive() { kill -0 "$1" 2>/dev/null || return 1; [ -r "/proc/$1/stat" ] || return 0; [ "$(sed 's/.*) //' "/proc/$1/stat" | cut -d' ' -f1)" != Z ]; }
+gone_soon() { local i=0; while alive "$1"; do [ $((i += 1)) -le 20 ] || return 1; sleep 0.05; done; }
+NOPS="$WS/nops"; mkdir -p "$NOPS" "$WS/git-slow" "$WS/git-deaf" "$WS/git-tidy" "$WS/sigtmp"
+for u in cat grep sed awk tr head tail wc cut env sh printf sort uniq jq mktemp rm dirname basename sleep; do
+  p="$(command -v "$u" 2>/dev/null)" && ln -s "$p" "$NOPS/$u" 2>/dev/null
+done
+printf '#!/bin/sh\necho $$ > "$PIDF"\nexec sleep 5\n' > "$WS/git-slow/git"
+printf '#!/bin/sh\ntrap "" TERM\necho $$ > "$PIDF"\nexec sleep 5\n' > "$WS/git-deaf/git"
+cat > "$WS/git-tidy/git" <<'SH'
+#!/bin/sh
+trap 'echo tidy > "$PIDF.term"; exit 143' TERM
+echo $$ > "$PIDF"
+sleep 5 &
+wait
+SH
+chmod +x "$WS/git-slow/git" "$WS/git-deaf/git" "$WS/git-tidy/git"
+for k in slow deaf; do
+  rm -f "$WS/git.pid"
+  took hook "$(bash_json 'git reset --hard')" PATH="$WS/git-$k:$NOPS" PIDF="$WS/git.pid" GUARD_DEADLINE=1
+  d=$(printf '%s' "$OUT" | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null); p=$(cat "$WS/git.pid" 2>/dev/null)
+  { [ "$d" = "ask" ] && [ -n "$p" ] && gone_soon "$p" && [ "$TOOK" -lt 3000 ]; } && ok \
+    || bad "watchdog: the deadline ends a $k git the judgment runs, with no ps or pkill on PATH" "verdict=${d:-<silent>} git=${p:-<never ran>} took $TOOK ms"
+  [ -z "$p" ] || kill -KILL "$p" 2>/dev/null
+done
+# TERM before KILL: a git's TERM handler removes the index.lock it holds, and a KILL would skip it.
+rm -f "$WS/git.pid" "$WS/git.pid.term"
+hook "$(bash_json 'git reset --hard')" PATH="$WS/git-tidy:$NOPS" PIDF="$WS/git.pid" GUARD_DEADLINE=1 >/dev/null
+p=$(cat "$WS/git.pid" 2>/dev/null)
+{ [ -n "$p" ] && gone_soon "$p" && [ "$(cat "$WS/git.pid.term" 2>/dev/null)" = tidy ]; } && ok \
+  || bad "watchdog: the deadline sends TERM first, so a git can clean up" "git=${p:-<never ran>} handler=$(cat "$WS/git.pid.term" 2>/dev/null || echo '<did not run>')"
+[ -z "$p" ] || kill -KILL "$p" 2>/dev/null
+# A host that ends the hook with a signal before the deadline: the judgment's group goes with it, and its temp file.
+for sig in TERM HUP; do
+  rm -f "$WS/git.pid"
+  printf '%s' "$(bash_json 'git reset --hard')" \
+    | env PATH="$WS/git-slow:$NOPS" PIDF="$WS/git.pid" GUARD_DEADLINE=10 TMPDIR="$WS/sigtmp" "$BASH_BIN" "$GUARD" > "$WS/sig.out" 2>/dev/null &
+  h=$!; i=0
+  while [ ! -s "$WS/git.pid" ] && [ $((i += 1)) -le 100 ]; do sleep 0.05; done
+  kill -"$sig" "$h" 2>/dev/null; { wait "$h"; } 2>/dev/null
+  p=$(cat "$WS/git.pid" 2>/dev/null)
+  { [ -n "$p" ] && gone_soon "$p" && [ -z "$(ls -A "$WS/sigtmp")" ] && [ ! -s "$WS/sig.out" ]; } && ok \
+    || bad "watchdog: a $sig to the hook ends the judgment's git and leaves no temp file" "git=${p:-<never ran>} temp=[$(ls -A "$WS/sigtmp" | tr '\n' ' ')] stdout=[$(cat "$WS/sig.out")]"
+  [ -z "$p" ] || kill -KILL "$p" 2>/dev/null; rm -f "$WS/sigtmp"/*
+done
 
 # Every vector that bypassed the two reverted self-exemptions for the guard's own --check, pinned as deny.
 printf '== no self-exemption\n'
@@ -967,9 +1018,9 @@ for k in 1 2 3 4 5 6 7; do
 done
 [ "${#big}" -ge 20000 ] && [ "$(printf '%s' "$big" | grep -c '<<')" = 7 ] && ok || bad "timing fixture must be 20 KB with 7 heredocs" "bytes=${#big}"
 for v in "$big" "${big}git reset --hard"; do
-  t0=$(ms_now); out=$(hook "$(bash_json "$v")"); t1=$(ms_now)
-  d=$(printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null)
-  [ $((t1 - t0)) -lt 2000 ] && ok || bad "heredoc: a 20 KB command with 7 bodies must be judged under 2 s" "took $((t1 - t0)) ms"
+  took hook "$(bash_json "$v")"
+  d=$(printf '%s' "$OUT" | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null)
+  [ "$TOOK" -lt 2000 ] && ok || bad "heredoc: a 20 KB command with 7 bodies must be judged under 2 s" "took $TOOK ms"
   case "$v" in
     *'git reset --hard') [ "$d" = "ask" ] && ok || bad "heredoc: an ask outside the bodies still asks" "verdict=${d:-<silent>}" ;;
     *) [ -z "$d" ] && ok || bad "heredoc: a destructive line inside a cat body is data, not a command" "verdict=$d" ;;
@@ -1049,8 +1100,8 @@ expect deny  $'cat > s.sh <<\'EOF\'\nphp artisan migrate:fresh\nEOF\ngrep -v "^#
 big="python3 - <<'EOF'"$'\n'
 for i in $(seq 1 240); do big+="    row_$i = compute(alpha, beta) + transform(\"item $i\", key=$i)  # fixture"$'\n'; done
 big+=$'EOF\ngit status --short | grep -c bash\ngit reset --hard'
-t0=$(ms_now); d=$(hook "$(bash_json "$big")" | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null); t1=$(ms_now)
-[ $((t1 - t0)) -lt 2000 ] && ok || bad "heredoc: a 19 KB body before | grep -c bash must be judged under 2 s" "took $((t1 - t0)) ms"
+took hook "$(bash_json "$big")"; d=$(printf '%s' "$OUT" | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null)
+[ "$TOOK" -lt 2000 ] && ok || bad "heredoc: a 19 KB body before | grep -c bash must be judged under 2 s" "took $TOOK ms"
 [ "$d" = "ask" ] && ok || bad "heredoc: the reset after a dropped body and | grep -c bash still asks" "verdict=${d:-<silent>}"
 # Only an assigned "$( )" can be run later; a commit message's is not, so a later bash -c leaves it data.
 expect allow $'git commit -m "$(cat <<\'EOF\'\nremove the git push --force origin main step\nEOF\n)" && bash -c \'npm test\''

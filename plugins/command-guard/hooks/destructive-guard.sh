@@ -25,7 +25,7 @@ cc_option() {
   return 0
 }
 
-GUARD_VERSION=0.11.2
+GUARD_VERSION=0.11.3
 
 # Quotes and backslashes go so a quoted evasion (artisan "migrate:fresh") meets the rule the plain form does.
 norm_cmd() {
@@ -1987,22 +1987,35 @@ emit() { # decision ("" prints only the pending notes), reason
 
 # A judgment still running after GUARD_DEADLINE seconds (12; the harness lowers it) is stopped and asks in every mode, inside hooks.json's 15 s onFailure: block. No mktemp or sleep: unwatched.
 judge_in_time() { # guard function, its arguments
-  local out timer job
+  local out timer job grp n=0
   out=$(mktemp "${TMPDIR:-/tmp}/command-guard.XXXXXX" 2>/dev/null) || { "$@"; return 0; }
   sleep "${GUARD_DEADLINE:-12}" >/dev/null 2>&1 &
   timer=$!
+  # The job leaves this shell's process group below, so a host that ends the hook by TERM, HUP or INT must end the job's too; KILL cannot be caught.
+  trap 'kill "$timer" 2>/dev/null; [ -z "$grp" ] || kill -TERM -- "$grp" 2>/dev/null; rm -f "$out"; exit 143' TERM HUP INT
+  # set -m, on for this one fork, puts the job in a process group of its own, so the deadline's kill reaches the awk or jq it runs.
+  set -m 2>/dev/null
   # Only this shell writes the hook's stdout: the job's verdict goes through the file, so a late one cannot follow the ask.
-  { "$@"; kill "$timer" 2>/dev/null; } > "$out" &
+  { "$@"; kill "$timer" 2>/dev/null; } < /dev/null > "$out" &
   job=$!
+  case $- in *m*) set +m; grp=-$job ;; *) grp=$job ;; esac
   # bash 3.2 writes "<pid> Terminated" to stderr for a job a signal ended: wait's 2>/dev/null drops the timer's, and a disowned job gets none.
   if wait "$timer" 2>/dev/null; then
     disown "$job" 2>/dev/null
-    kill "$job" 2>/dev/null
+    # A group kill of 0 or 1 would reach the host or every process: signal only a real pid.
+    case $job in '' | *[!0-9]* | [01]) grp= ;; esac
+    # TERM first, so a git the judgment started can drop its index.lock; a child that ignores TERM gets KILL about 1 s later.
+    [ -z "$grp" ] || kill -TERM -- "$grp" 2>/dev/null
     emit ask "command-guard: this call took over ${GUARD_DEADLINE:-12} s to check, so data loss is not ruled out. Confirm it is safe, or split it into smaller calls. CLAUDE_DESTRUCTIVE_GUARD=off turns this guard off."
+    while [ -n "$grp" ] && kill -0 -- "$grp" 2>/dev/null; do
+      [ $((n += 1)) -le 10 ] || { kill -KILL -- "$grp" 2>/dev/null; break; }
+      sleep 0.1 >/dev/null 2>&1
+    done
   else
     wait "$job"
     cat "$out"
   fi
+  trap - TERM HUP INT
   rm -f "$out"
 }
 
