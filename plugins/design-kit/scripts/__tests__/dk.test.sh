@@ -1758,8 +1758,8 @@ for args in "serve --lan" "share previews/kit.html --lan"; do
 done
 [ "$(dk serve 2>/dev/null)" = "url=http://127.0.0.1:$port/" ] || { echo "FAIL: dk serve with no --lan should reuse a newer server"; exit 1; }
 echo "$kept" > "$ver"
-# a host with no network address (hostname -I prints an empty line, no ipconfig): --lan stops, starts and writes nothing, and says why
-mkdir -p "$tmp/nolan"; printf '#!/bin/sh\necho\n' > "$tmp/nolan/hostname"; printf '#!/bin/sh\nexit 1\n' > "$tmp/nolan/ipconfig"; chmod +x "$tmp/nolan/hostname" "$tmp/nolan/ipconfig"
+# a host with no network address (hostname -I prints an empty line, no ipconfig, no ip): --lan stops, starts and writes nothing, and says why
+mkdir -p "$tmp/nolan"; printf '#!/bin/sh\necho\n' > "$tmp/nolan/hostname"; printf '#!/bin/sh\nexit 1\n' > "$tmp/nolan/ipconfig"; printf '#!/bin/sh\nexit 127\n' > "$tmp/nolan/ip"; chmod +x "$tmp/nolan/hostname" "$tmp/nolan/ipconfig" "$tmp/nolan/ip"
 st=.cc-artifacts/design-kit; was="$(cat "$st/.preview.pid") $(cat "$st/.preview.url") $(cat "$st/.preview.bind")"
 set +e; out="$(PATH="$tmp/nolan:$PATH" dk serve --lan 2>"$tmp/err")"; rc=$?; set -e
 [ "$rc" = 4 ] && [ -z "$out" ] && grep -qx 'preview.sh: no LAN address found; rerun without --lan' "$tmp/err" && [ "$(cat "$st/.preview.pid") $(cat "$st/.preview.url") $(cat "$st/.preview.bind")" = "$was" ] && kill -0 "${was%% *}" \

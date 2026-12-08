@@ -52,8 +52,14 @@ settled() {
   done
   return 1
 }
-# lan_address: this machine's first network address, or nothing; a --lan start that finds none starts nothing, rather than write http://:<port>/
-lan_address() { { ipconfig getifaddr en0 2>/dev/null || hostname -I 2>/dev/null || true; } | awk 'NF && !n { print $1; n = 1 }'; }
+# lan_address: this machine's network address (macOS en0, else hostname -I, else the source of a route lookup that sends nothing, for busybox), or nothing
+lan_address() {
+  local a
+  a="$(ipconfig getifaddr en0 2>/dev/null)" || a=""
+  [ -n "$a" ] || a="$(hostname -I 2>/dev/null | awk 'NF && !n { print $1; n = 1 }')" || a=""
+  [ -n "$a" ] || a="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "src" && !n) { print $(i + 1); n = 1 } }')" || a=""
+  printf '%s' "$a"
+}
 need_lan() {
   [ "$bind" = "0.0.0.0" ] || return 0
   host="$(lan_address)"
