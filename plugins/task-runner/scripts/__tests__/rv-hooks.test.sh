@@ -137,6 +137,10 @@ case "$(consent_msg "$c")" in *'reviewer pass for card 03. Reason: flaky; see a|
 c="bash review-skip.sh --card 03 --reason \"ctx\" && echo '{}' > .cc-artifacts/task-runner/nc/nc-skip-04.json"
 case "$(consent_msg "$c")" in *'reviewer pass for card 03.'*'Also a hand-written nc-skip-04.json'*'must name nc-04'*) ok "rv-consent names a hand-written nc-skip chained after a review skip" ;;
   *) bad "rv-consent names a hand-written nc-skip chained after a review skip" "msg=<$(consent_msg "$c")>" ;; esac
+c='bash negative-control.sh --skip "visual-only card" --record-dir .cc-artifacts/task-runner/nc --card 04 && cat .cc-artifacts/task-runner/nc/nc-skip-04.json'  # reason: the flag under test
+case "$(consent_msg "$c")" in *'Also a hand-written'*) bad "rv-consent reads a cat of the record it just wrote as no second skip" "msg=<$(consent_msg "$c")>" ;;
+  *'negative control for card 04.'*) ok "rv-consent reads a cat of the record it just wrote as no second skip" ;;
+  *) bad "rv-consent reads a cat of the record it just wrote as no second skip" "msg=<$(consent_msg "$c")>" ;; esac
 [ -z "$(consent_msg 'bash review-skip.sh --card 04 --exempt no-reviewer-installed')" ] \
   && ok "rv-consent stays silent on an exemption alone" || bad "rv-consent stays silent on an exemption alone" "noted"
 

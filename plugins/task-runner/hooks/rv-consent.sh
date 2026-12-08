@@ -170,8 +170,10 @@ tr_state_dir() {
       how="a hand-written nc-skip files no nc-$card reduction, so record the skip with negative-control.sh --skip instead; the completion report must name nc-$card and why."
     fi
   fi
-  # A hand-written nc-skip chained after another reduction is a second skip the note must not drop.
-  ncs=$(printf '%s' "$flat" | grep -oE "nc-skip-$idre" | head -1 | sed -E 's/^nc-skip-//; s/\.json$//')
+  # A redirect into an nc-skip chained after another reduction is a second skip the note must not drop; a read of one is not.
+  ncs=""
+  [ "$tool" != Bash ] || ncs=$(printf '%s' "$cmdline" | grep -oE ">[|]?[[:space:]]*${span}nc-skip-${span}\\.json" | grep -oE "nc-skip-$idre" | head -1 |
+    sed -E 's/^nc-skip-//; s/\.json$//')
   if [ -n "$ncs" ] && ! printf '%s' "$seg" | grep -q 'nc-skip-'; then
     fmsg="${fmsg:+$fmsg
 

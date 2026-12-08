@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # review-skip.sh — record a card whose reviewer pass did not run.
-# Misses: whether the reason is true (model-authored); whether a card is a leaf (--exempt leaf is unchecked); for no-reviewer-installed, a UI card with no review diff, any reviewer but code-review and ui-ux, and a check with no CLI, jq or JSON list, or a CLI past REVIEW_SKIP_CLI_SECONDS (recorded with a note). Buys the reason on stderr at the skip, into the transcript.
+# Misses: whether the reason is true (model-authored); whether a card is a leaf (--exempt leaf is unchecked); for no-reviewer-installed, a UI card with no review diff, any reviewer but code-review and ui-ux, and a check with no CLI, jq or JSON list, or a CLI past REVIEW_SKIP_CLI_SECONDS (recorded with a note); on the perl or busybox timeout path, a CLI child that keeps stdout open past it. Buys the reason on stderr at the skip, into the transcript.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/review-skip.sh (marketplace repository)
 
 # Usage:
@@ -94,7 +94,8 @@ if [ "$EXEMPT" = no-reviewer-installed ]; then
     list=$($tmo claude plugin list --json 2>/dev/null </dev/null) || list=""
     printf '%s' "$list" | jq -e 'type == "array"' >/dev/null 2>&1 ||
       unchecked="claude plugin list --json gave no JSON list in $secs s (a CLI without --json, or one that failed or hung)"
-    off=$(cat "$ROOT_DIR/.claude/settings.json" "$ROOT_DIR/.claude/settings.local.json" 2>/dev/null |
+    # Only the settings files that exist are read: under pipefail one missing file fails a cat of both.
+    off=$(for f in settings.json settings.local.json; do [ ! -r "$ROOT_DIR/.claude/$f" ] || cat "$ROOT_DIR/.claude/$f"; done |
       jq -cs 'reduce (.[] | objects | .enabledPlugins | objects) as $e ({}; . * $e)' 2>/dev/null) || off="{}"
     [ -n "$off" ] || off="{}"
   fi
@@ -109,9 +110,10 @@ if [ "$EXEMPT" = no-reviewer-installed ]; then
         *)
           if [ "$cr" -eq 0 ] && ! fresh "$DIR/rv-seen-$CARD.json"; then
             owed="code-review is enabled here and no review of card $CARD is recorded: dispatch code-review:code-reviewer with RV-CARD: $CARD first"
+          # A captured list, not grep -q: under pipefail an early exit SIGPIPEs the first grep on a long diff.
           elif [ "$ux" -eq 0 ] && fresh "$DIR/diff-$CARD.patch" &&
-               grep -E '^diff --git a/.* b/.*\.(tsx|jsx|vue|svelte|css|scss|sass|less|blade\.php)$' "$DIR/diff-$CARD.patch" 2>/dev/null |
-                 grep -qvE '/(__tests__|tests)/|\.(test|spec|stories)\.[^/]*$'; then
+               [ -n "$(grep -E '^diff --git a/.* b/.*\.(tsx|jsx|vue|svelte|css|scss|sass|less|blade\.php)$' "$DIR/diff-$CARD.patch" 2>/dev/null |
+                 grep -vE '/(__tests__|tests)/|\.(test|spec|stories)\.[^/]*$')" ]; then
             seen=""
             for f in "$DIR/rv-agent-$CARD@"*ui-ux-reviewer.json; do fresh "$f" && { seen=1; break; }; done
             [ -n "$seen" ] || owed="ui-ux is enabled here and card $CARD changed UI files: dispatch ui-ux:ui-ux-reviewer with RV-CARD: $CARD first"

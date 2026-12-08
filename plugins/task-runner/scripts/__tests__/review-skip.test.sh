@@ -81,7 +81,19 @@ skip --card 06 --exempt no-reviewer-installed
 [ "$code" = 0 ] && ok "ui-ux turned off in .claude/settings.json: a reviewed UI card's exemption is recorded" || bad "project settings turn ui-ux off" "code=$code err=<$err>"
 rm -f "$RV/rv-seen-06.json"; skip --card 06 --exempt no-reviewer-installed
 [ "$code" = 4 ] && ok "code-review turned back on in .claude/settings.local.json still owes the unreviewed card" || bad "local settings win over project" "code=$code err=<$err>"
-rm -rf "$REPO/.claude"
+# One settings file alone is read too.
+for f in settings.json settings.local.json; do
+  rm -rf "$REPO/.claude"; mkdir -p "$REPO/.claude"; printf '{"enabledPlugins":{"ui-ux@m":false}}' > "$REPO/.claude/$f"
+  fresh_rv; printf '{}' > "$RV/rv-seen-06.json"; ui_diff 06; skip --card 06 --exempt no-reviewer-installed
+  [ "$code" = 0 ] && ok "ui-ux turned off in .claude/$f alone: a reviewed UI card's exemption is recorded" || bad "ui-ux off in $f alone" "code=$code err=<$err>"
+done
+rm -rf "$REPO/.claude"; fresh_rv; printf '{}' > "$RV/rv-seen-06.json"; ui_diff 06; skip --card 06 --exempt no-reviewer-installed
+[ "$code" = 4 ] && ok "no settings file: ui-ux stays enabled and the UI card owes it" || bad "no settings file" "code=$code err=<$err>"
+# A long review diff: the UI read must not lose its first grep to SIGPIPE under pipefail.
+fresh_rv; printf '{}' > "$RV/rv-seen-06.json"
+i=0; while [ "$i" -lt 4000 ]; do printf 'diff --git a/src/C%s.tsx b/src/C%s.tsx\n' "$i" "$i"; i=$((i + 1)); done > "$RV/diff-06.patch"
+skip --card 06 --exempt no-reviewer-installed
+[ "$code" = 4 ] && printf '%s' "$err" | grep -qF 'changed UI files' && ok "a review diff of 4000 UI files still reads as UI" || bad "a long UI diff reads as UI" "code=$code err=<$err>"
 
 # 5) the check cannot run: recorded, and stderr says it was not checked.
 NOCLI=""
@@ -98,13 +110,24 @@ for t in bash sh git mkdir sed tr cat rm cp mv dirname env; do p=$(command -v "$
 list "$both"; fresh_rv; SKIP_PATH=$MIN skip --card 07 --exempt no-reviewer-installed
 [ "$code" = 0 ] && [ -f "$RV/rv-exempt-07.json" ] && printf '%s' "$err" | grep -qF '(no jq); recorded unchecked' \
   && ok "no jq: fails open, recorded, with a note" || bad "no jq: fails open with a note" "code=$code err=<$err>"
-for body in "echo \"error: unknown option '--json'\" >&2; exit 1" "echo 'code-review@m  1.0.0  enabled'" "sleep 5"; do
+for body in "echo \"error: unknown option '--json'\" >&2; exit 1" "echo 'code-review@m  1.0.0  enabled'" "exec sleep 5"; do
   stub "$body"; fresh_rv; s=$(date +%s)
   out=$(cd "$REPO" && PATH="$STUB:$PATH" REVIEW_SKIP_CLI_SECONDS=1 bash "$RS" --record-dir "$RV" --card 07 --exempt no-reviewer-installed 2>"$WS/err"); code=$?; err=$(cat "$WS/err")
   [ "$code" = 0 ] && [ -f "$RV/rv-exempt-07.json" ] && printf '%s' "$err" | grep -qF 'gave no JSON list in 1 s' && [ $(( $(date +%s) - s )) -lt 4 ] \
     && ok "a CLI that fails, prints text or hangs ($body): fails open within REVIEW_SKIP_CLI_SECONDS, with a note" \
     || bad "a CLI that fails, prints text or hangs ($body): fails open with a note" "code=$code err=<$err>"
 done
+# Without timeout or gtimeout on PATH, perl's alarm bounds the CLI.
+if command -v perl >/dev/null 2>&1; then
+  PL="$WS/pl"; mkdir -p "$PL"
+  for t in bash sh git mkdir sed tr cat rm cp mv dirname env jq perl sleep date; do p=$(command -v "$t" 2>/dev/null) && ln -s "$p" "$PL/$t"; done
+  stub "exec sleep 5"; fresh_rv; s=$(date +%s)
+  out=$(cd "$REPO" && PATH="$STUB:$PL" REVIEW_SKIP_CLI_SECONDS=1 bash "$RS" --record-dir "$RV" --card 07 --exempt no-reviewer-installed 2>"$WS/err"); code=$?; err=$(cat "$WS/err")
+  [ "$code" = 0 ] && [ -f "$RV/rv-exempt-07.json" ] && printf '%s' "$err" | grep -qF 'gave no JSON list in 1 s' && [ $(( $(date +%s) - s )) -lt 4 ] \
+    && ok "no timeout(1): perl's alarm ends a hung CLI within REVIEW_SKIP_CLI_SECONDS" || bad "perl alarm path" "code=$code err=<$err>"
+else
+  echo "SKIP: no perl, so the alarm fallback is not exercised"
+fi
 list '[{"id":5,"scope":"user","enabled":true}]'; fresh_rv; skip --card 07 --exempt no-reviewer-installed
 [ "$code" = 0 ] && [ -f "$RV/rv-exempt-07.json" ] && printf '%s' "$err" | grep -qF 'jq could not read' \
   && ok "a list jq cannot read (a numeric id): fails open with a note, not read as nothing installed" || bad "jq read error: note" "code=$code err=<$err>"

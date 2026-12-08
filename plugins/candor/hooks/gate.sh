@@ -1,6 +1,6 @@
 #!/bin/bash
 # Stop and SubagentStop: refuses a turn end (Stop: JSON block; SubagentStop: exit 2) for one clause per stop, tried 4, 1, 6, 2, 3, 8, 5: an incomplete task-runner run this session registered (or one naming no session), a file:line resolving to nothing, a file:line's quote: `…` in neither that file, its HEAD copy nor the transcript tail's tool output or user turns, a reversal after bare pushback, a naked completion claim (after an Edit or a Bash write to a non-prose file), a claim to have read or reviewed every file of a named set when no tool input of the turn names a member or its directory, lockfile drift.
-# Misses a wrong API, flag or directory, a Bash write cc_bash_write_targets cannot see (interpreter, cp/mv, a path in a variable), a closing report's skip line holding a skipped card's number for another reason, a report printed before a later tool call, a short recorded id the last 200 lines of assistant text hold for another reason, pushback outside its list, entries before the transcript tail, unmatched dependency lines, a UI card with no review diff, quotes past MAX_QUOTES_CHECKED or QUOTE_DEADLINE_SECONDS or beside an ambiguous path; blocks on a citation into a file the turn shortened, renamed or deleted. Fail-open. Off: CC_CANDOR_GATE=off|warn (all), CC_EVIDENCE_GATE=off|warn (3), TASK_RUNNER_STOP_GATE=off|warn (4), CC_LOCKFILE_GATE=off (5), CC_COVERAGE_GATE=off|warn (8); unset, /config.; clause 4 does not send back a turn whose last human prompt was a pause or a question with no work verb (it names the owed run).
+# Misses a wrong API, flag or directory, a Bash write cc_bash_write_targets cannot see (interpreter, cp/mv, a path in a variable), a closing report's skip line holding a skipped card's number for another reason, a report printed before a later tool call (unless a send-back came between), a short recorded id the last 200 lines of assistant text hold for another reason, pushback outside its list, entries before the transcript tail, unmatched dependency lines, a UI card with no review diff, quotes past MAX_QUOTES_CHECKED or QUOTE_DEADLINE_SECONDS or beside an ambiguous path; blocks on a citation into a file the turn shortened, renamed or deleted. Fail-open. Off: CC_CANDOR_GATE=off|warn (all), CC_EVIDENCE_GATE=off|warn (3), TASK_RUNNER_STOP_GATE=off|warn (4), CC_LOCKFILE_GATE=off (5), CC_COVERAGE_GATE=off|warn (8); unset, /config.; clause 4 does not send back a turn whose last human prompt was a pause or a question with no work verb (it names the owed run).
 # Why, limits, history: rationale/derivations/plugin-candor.md § plugins/candor/hooks/gate.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -326,10 +326,25 @@ MAX_QUOTES_CHECKED=20
 # Seconds since the hook started (bash SECONDS), past which no quote check starts: a check reads a 1 MiB file once or twice at 0.7-2.5 s a read under mawk, and the hook is killed at 15.
 QUOTE_DEADLINE_SECONDS=6
 QUOTE_EXCERPT_BYTES=262144
-# The final message's text in a JSONL slurp, the same for clause 4's closing report and the other clauses' last_msg.
-LAST_TEXT_JQ='[ .[] | select(.type=="assistant")
-      | ((.message.content // []) | map(select(.type=="text") | .text) | join("\n"))
-      | select(length > 0) ] | last // empty'
+# An entry's text blocks, joined: the final message for clause 4's closing report and for the other clauses' last_msg.
+TEXT_DEFS='def atext: [(.message.content // [])[]? | select(type == "object" and .type == "text") | .text] | join("\n");'
+LAST_TEXT_JQ="$TEXT_DEFS"' [ .[] | select(type == "object" and .type == "assistant") | atext | select(length > 0) ] | last // empty'
+# The closing report: the final message ($m when the payload carries it), and each earlier stop this turn that a Stop hook sent
+#   back, so a reply naming only what the send-back asked for does not unname the rest. The turn starts at the last human prompt.
+CLOSING_JQ="$TEXT_DEFS"'
+  def utext: if (.message.content | type) == "string" then .message.content else atext end;
+  def lead: utext | ltrimstr(" ") | ltrimstr("\n");
+  def sentback: .type == "user" and (lead | startswith("Stop hook feedback:"));
+  def human: .type == "user" and (.isMeta != true) and (.isCompactSummary | not)
+    and ([(.message.content // [])[]? | select(type == "object" and .type == "tool_result")] | length) == 0
+    and (lead | (startswith("<") or startswith("[SYSTEM NOTIFICATION") or startswith("Stop hook feedback:")
+                 or startswith("Caveat:") or startswith("Another Claude session sent")) | not);
+  [ .[] | select(type == "object") ] as $e
+  | ([ range(0; $e | length) | select($e[.] | human) ] | last // -1) as $h
+  | [ range($h + 1; $e | length) | select($e[.] | sentback) ] as $fb
+  | [ $fb[] as $i | [ range($h + 1; $i) | $e[.] | select(.type == "assistant") | atext | select(length > 0) ] | last // empty ]
+  + [ if $m != "" then $m else ([ $e[] | select(.type == "assistant") | atext | select(length > 0) ] | last // "") end ]
+  | join("\n")'
 # Real 10-17 MB transcript tails extract in 0.1-0.15 s; a 22 MB synthetic one took 7.9 s.
 QUOTE_EXTRACT_SECONDS=2
 DISCLOSURE_TAIL_LINES=200
@@ -522,9 +537,9 @@ run_clause() {
   owner=$(jq -r '.session_id? // empty' "$sentinel" 2>/dev/null) || { say "[candor] $trel/active-run.json is malformed, so the task-runner run is not checked."; return 0; }
   # A run names the session that registered it (task-runner 0.56.0): another session is not held, told to delete it, or let retire it.
   [ -z "$owner" ] || [ -z "$sid" ] || [ "$owner" = "$sid" ] || return 0
-  # The reads below need jq 1.5 (test, inputs, try; --argjson came with them).
-  jq -n --argjson x 1 '$x | tostring | test("1")' >/dev/null 2>&1 ||
-    { say "[candor] This jq has no --argjson or test (jq 1.5+), so the task-runner run is not checked."; return 0; }
+  # The reads below need jq 1.5 (inputs, try, floor; --argjson came with them). inflight_count's regex has its own fallback.
+  jq -n --argjson x 1 '[inputs] | $x' </dev/null >/dev/null 2>&1 ||
+    { say "[candor] This jq has no --argjson or inputs (jq 1.5+), so the task-runner run is not checked."; return 0; }
   command -v git >/dev/null 2>&1 || { say "[candor] git not found, so the task-runner run is not checked."; return 0; }
   local head run_branch cur_branch slug
   head=$(git -C "$root" rev-parse HEAD 2>/dev/null) || { say "[candor] Not a git repository, so the task-runner run is not checked."; return 0; }
@@ -704,7 +719,7 @@ run_clause() {
           run_item "a test-teeth lens over the range" "$(printf 'Dispatch one red-team refuter with the does-the-test-have-teeth lens over the run'"'"'s range (task-runner'"'"'s code-redteam skill), its prompt opening with "RT-LENS: teeth-%s": this run verifies the whole range once instead of per card (Verify: range in its index), so that lens replaces the per-card negative controls. Or record why not with scripts/reduction-record.sh --kind redteam --id <ref> --reason "<why>".' "${head:0:12}")"
       fi
     fi
-    local ids skipids tp said report idl id n re hx missing tab
+    local ids skipids tp said pm report idl id n re hx missing tab
     if [ "$v" = "complete" ]; then
       tab=$(printf '\t')
       # Each id the closing report owes, then the record names that name it too: a review skip, a reduction, a hand-written
@@ -725,9 +740,10 @@ run_clause() {
       if [ -n "$ids" ] || [ -n "$skipids" ]; then
         tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null); said=""
         [ -z "$tp" ] || [ ! -r "$tp" ] || said=$(jq -nRr 'inputs | fromjson? | select(type == "object" and .type == "assistant") | .message.content[]? | select(type == "object" and .type == "text") | .text' "$tp" 2>/dev/null | tail -"$DISCLOSURE_TAIL_LINES")
-        # A skipped card is named in the closing report, the turn's final message: a mid-run "skipping 03 for now" names nothing.
-        report=$(printf '%s' "$input" | jq -r '.last_assistant_message // empty' 2>/dev/null)
-        [ -n "$report" ] || [ -z "$tp" ] || [ ! -r "$tp" ] || report=$(tail -n "$TRANSCRIPT_TAIL_LINES" "$tp" 2>/dev/null | jq -rs "$LAST_TEXT_JQ" 2>/dev/null)
+        # A skipped card is named in the closing report (CLOSING_JQ): a mid-run "skipping 03 for now" names nothing.
+        pm=$(printf '%s' "$input" | jq -r '.last_assistant_message // empty' 2>/dev/null); report=$pm
+        [ -z "$tp" ] || [ ! -r "$tp" ] || report=$(tail -n "$TRANSCRIPT_TAIL_LINES" "$tp" 2>/dev/null |
+          jq -nRr --arg m "$pm" "[inputs | fromjson?] | $CLOSING_JQ" 2>/dev/null) || report=$pm
         # The payload's report may not have reached the transcript file yet.
         said="$said${report:+
 $report}"
@@ -739,6 +755,8 @@ $report}"
           [ -n "$idl" ] || continue
           id=${idl%%"$tab"*}
           re=$(printf '%s' "$idl" | sed 's/[][\.*^$+?(){}|]/\\&/g' | tr '\t' '|')
+          # An id of digits is a card number, leading zeros aside, as for a skipped card: rv-skip-3 is named by 03.
+          case "$id" in '' | *[!0-9]*) ;; *) n=${id#"${id%%[!0]*}"}; re="0*${n:-0}|$re" ;; esac
           # A bg- or range- id is a HEAD prefix, so the full sha names it too.
           hx=""; case "$id" in bg-* | range-*) hx='[0-9a-f]*' ;; esac
           printf '%s\n' "$said" | grep -qE "(^|[^A-Za-z0-9_.-])($re)$hx(\.json)?([^A-Za-z0-9_.-]|[.]([^A-Za-z0-9_-]|\$)|\$)" || missing="$missing $id"

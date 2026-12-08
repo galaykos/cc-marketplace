@@ -782,6 +782,10 @@ if command -v git >/dev/null 2>&1; then
   qis "rv-skip: a date holding 03 does not name review skip 03" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'how: 03 '; echo $?)"
   T3="$WS/qrv03name.jsonl"; { user "run the cards"; asst "Done. Skipped: range-$Q12, the range review; rv-skip-03.json, context. nc-07: red by a plain exit 1."; } > "$T3"; qrun "$T3"
   qis "rv-skip: the record's name rv-skip-03.json names it" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  mv "$QRV/rv-skip-03.json" "$QRV/rv-skip-3.json"
+  T3="$WS/qrv3.jsonl"; { user "run the cards"; asst "Done. Skipped: range-$Q12, the range review; the review of 03, context. nc-07: red by a plain exit 1."; } > "$T3"; qrun "$T3"
+  qis "rv-skip: an id of digits is named with leading zeros, as a skipped card is" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  mv "$QRV/rv-skip-3.json" "$QRV/rv-skip-03.json"
   # A bg- id is a HEAD prefix: the full sha names the coverage reduction too.
   mkdir -p "$QTR/reductions"; printf '{}' > "$QTR/reductions/coverage-bg-$Q12.json"
   T3="$WS/qbgfull.jsonl"; { user "run the cards"; asst "Done. Skipped: range-$Q12; rv-skip-03.json, context; no runner for bg-$QHEAD. nc-07: red by a plain exit 1."; } > "$T3"; qrun "$T3"
@@ -802,12 +806,12 @@ if command -v git >/dev/null 2>&1; then
   rm -f "$QRV/rv-skip-03.json"
   rm -rf "$QTR/nc"
   rm -f "$QRV/rv-skip-range-$Q12.json"; printf '{}' > "$QRV/range-$Q12.json"
-  # A jq before 1.5 (no --argjson) failed every count read, and the clause passed with nothing said.
+  # A jq with no --argjson or inputs (before 1.5) says the run is not checked; a counts read that prints nothing is malformed.
   JQSHIM="$WS/jqshim"; mkdir -p "$JQSHIM"
   printf '#!/bin/sh\nfor a in "$@"; do [ "$a" = --argjson ] && { echo "jq: Unknown arguments: --argjson" >&2; exit 2; }; done\nexec %s "$@"\n' "$(command -v jq)" > "$JQSHIM/jq"; chmod +x "$JQSHIM/jq"
   rm -f "$QRV/rv-seen-02.json"; PATH="$JQSHIM:$PATH" qrun "$QT"
   qis "jq: a jq with no --argjson says the run is not checked" \
-    "$([ "$rc" = 0 ] && printf '%s' "$err" | grep -qF 'has no --argjson or test (jq 1.5+), so the task-runner run is not checked'; echo $?)"
+    "$([ "$rc" = 0 ] && printf '%s' "$err" | grep -qF 'has no --argjson or inputs (jq 1.5+), so the task-runner run is not checked'; echo $?)"
   qrun "$QT"
   qis "jq control: with jq 1.5+ the same records block" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'only 1 have a review recorded'; echo $?)"
   printf '{}' > "$QRV/rv-seen-02.json"
@@ -941,9 +945,21 @@ if command -v git >/dev/null 2>&1; then
   done
   T="$WS/qskipmid.jsonl"; { user "run the cards"; asst "Skipped: 03 — export, the user dropped it"; tools Bash; tres; asst "All cards closed."; } > "$T"; qrun "$T"
   qis "skipped: card 03 named mid-turn, not in the closing report, is still owed" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how: 03 '; echo $?)"
-  qrun_last() { rm -rf "$RQ/.cc-artifacts/candor"; gate "" "$(jq -cn --arg cwd "$RQ" --arg tp "$1" --arg m "$2" \
-    '{hook_event_name:"Stop",session_id:"q",transcript_path:$tp,cwd:$cwd,stop_hook_active:false,last_assistant_message:$m}')"; }
-  qrun_last "$T" "$(printf 'All cards closed.\n\nSkipped: 03 — export, the user dropped it')"
+  T="$WS/qskipbad.jsonl"; { user "run the cards"; printf 'not json\n'; asst "All cards closed."; } > "$T"; qrun "$T"
+  qis "skipped: a malformed transcript line does not drop the check" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how: 03 '; echo $?)"
+  # A reply to a send-back that names only what it was asked for keeps the closing report's earlier names.
+  cp "$RQ/00-INDEX.md" "$WS/qskip-index2.md"
+  printf '# Cards\nVerify: range\n\n| Card | Status |\n|---|---|\n| 01 | done |\n| 02 | skipped (dropped) |\n| 03 | skipped (dropped) |\n' > "$RQ/00-INDEX.md"
+  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":0,"cards_skipped":2}' "$QHEAD" > "$QTR/gate-pass.json"
+  T="$WS/qskipback.jsonl"; { user "run the cards"; asst "$(printf 'All cards closed.\n\nSkipped: 02 — the user dropped it')"
+    jq -cn '{type:"user",isMeta:true,message:{content:"Stop hook feedback:\n[candor] how: 03"}}'; asst "Skipped: 03 — the user dropped it"; } > "$T"; qrun "$T"
+  qis "skipped: after a send-back, the reply naming 03 and the earlier report naming 02 close the run" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  T="$WS/qskipback2.jsonl"; { user "run the cards"; asst "$(printf 'All cards closed.\n\nSkipped: 02 — the user dropped it')"
+    jq -cn '{type:"user",isMeta:true,message:{content:"Stop hook feedback:\n[candor] how: 03"}}'; user "carry on"; asst "Skipped: 03 — the user dropped it"; } > "$T"; qrun "$T"
+  qis "skipped control: a send-back before the last human prompt is another turn's" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how: 02 '; echo $?)"
+  cp "$WS/qskip-index2.md" "$RQ/00-INDEX.md"
+  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"
+  qrun_msg "$T" "$(printf 'All cards closed.\n\nSkipped: 03 — export, the user dropped it')"
   qis "skipped: the payload's last_assistant_message is the closing report" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
   T="$WS/qskipline.jsonl"
   printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
@@ -972,7 +988,7 @@ if command -v git >/dev/null 2>&1; then
   qis "counts control: whole counts matching the index pass" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
   # An id outside the grammar (02a) is not counted, so cards_total is not held to the table.
   printf '# Cards\nVerify: range\n\n| Card | Status |\n|---|---|\n| 01 | done |\n| 02a | done |\n| 03 | skipped (dropped) |\n' > "$RQ/00-INDEX.md"
-  printf '{"head":"%s","cards_total":3,"cards_done":2,"cards_parked":0,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"
+  printf '{"head":"%s","cards_total":2,"cards_done":1,"cards_parked":0,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"
   T="$WS/qskipline.jsonl"; qrun "$T"
   qis "counts: a card table holding a non-digit id leaves cards_total unchecked" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
   printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"
