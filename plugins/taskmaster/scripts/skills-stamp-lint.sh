@@ -43,7 +43,8 @@ if [ "$mode" = card ]; then
   # Tagged <skill name="…"/> lines first (`name="none"` is the explicit no-skill stamp), else the legacy **Skills to apply:** label.
   tagged=$(grep -E '^[[:space:]]*<skill([ />]|$)' "$card" 2>/dev/null || true)
   if [ -n "$tagged" ]; then
-    line=$(printf '%s\n' "$tagged" | grep -Eo 'name="[^"]*"' | sed -e 's/^name="//' -e 's/"$//' | paste -sd, -)
+    # A <skill> with no name="…" is an empty stamp, as an empty **Skills to apply:** value is; under set -e grep's no-match would end the lint.
+    line=$(printf '%s\n' "$tagged" | grep -Eo 'name="[^"]*"' | sed -e 's/^name="//' -e 's/"$//' | paste -sd, -) || line=""
     # The card minus the stamp lines and its <must-not> block: a file the card must not touch is no reason to demand a skill.
     files=$(grep -Ev '^[[:space:]]*<skill([ />]|$)' "$card" | awk '/^[[:space:]]*<must-not[ >]/ { skip = 1 } !skip { print } /^[[:space:]]*<\/must-not>/ { skip = 0 }' || true)
   else

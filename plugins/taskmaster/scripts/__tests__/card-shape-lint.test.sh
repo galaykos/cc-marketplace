@@ -97,6 +97,11 @@ run_case "<agent> outside vocabulary" 2 "agent-vocabulary" \
   "$(printf '%s' "$good" | sed 's|<agent>backend</agent>|<agent>wizard</agent>|')"
 run_case "<agent>generic</agent> is in vocabulary" 0 "" \
   "$(printf '%s' "$good" | sed 's|<agent>backend</agent>|<agent>generic</agent>|')"
+# The list is matched as fixed strings (taskmaster 0.68.5): as a regex, a dot matched any letter and .* matched every entry.
+run_case "<agent>b.ck.nd</agent> is not backend" 2 "agent-vocabulary: <agent>b.ck.nd</agent>" \
+  "$(printf '%s' "$good" | sed 's|<agent>backend</agent>|<agent>b.ck.nd</agent>|')"
+run_case "<agent>.*</agent> is not in vocabulary" 2 "agent-vocabulary: <agent>.*</agent>" \
+  "$(printf '%s' "$good" | sed 's|<agent>backend</agent>|<agent>.*</agent>|')"
 
 # --- contract tags (grill references/contracts.md): <interface kind>, <reuse path symbol>, <invariant id> ---
 with_must() { printf '%s\n' "$good" | L="$1" awk '{ print } /^<must>/ { print ENVIRON["L"] }'; }

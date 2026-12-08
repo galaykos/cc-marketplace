@@ -1001,6 +1001,72 @@ BEHAVIORAL_GATE_TIMEOUT=1m case_run "BEHAVIORAL_GATE_TIMEOUT=1m caps a suite at 
 BEHAVIORAL_GATE_TIMEOUT=1.5m case_run "BEHAVIORAL_GATE_TIMEOUT=1.5m is refused -> usage error(3)" "$TT" 3 \
   --label 'BEHAVIORAL_GATE_TIMEOUT must be whole seconds' -- --changed calc.ex --runner 'echo 3 tests::^0 tests'
 
+# ---- PF. the pipefail race (task-runner 0.68.4). Under pipefail, `printf '%s\n' "$CAP" | grep -q` stopped reading at its match, printf
+# died of SIGPIPE writing the rest, and the test read false. Each runner here prints its signal line, then 280 KiB (past twice the 64 KiB
+# pipe buffer of Linux and macOS), so the old form fails every run; a closing line, where one is given, is what the old form read instead.
+PF="$WS/pipefail"; mkdir -p "$PF/bin" "$PF/java/src/main/java" "$PF/java/src/test/java" "$PF/node"
+awk 'BEGIN { x = sprintf("%2000s", ""); gsub(/ /, "x", x); for (i = 1; i <= 140; i++) print x }' > "$PF/filler"
+printf '#!/bin/sh\ncat ./race.head "%s"\n[ ! -f ./race.tail ] || cat ./race.tail\nexit 0\n' "$PF/filler" > "$PF/race.sh"; chmod +x "$PF/race.sh"
+pf() { # pf <desc> <lang> <changed> <want rc> <want label> <signal line> [<closing line>]
+  printf '%s\n' "$6" > "$PF/race.head"
+  if [ -n "${7:-}" ]; then printf '%s\n' "$7" > "$PF/race.tail"; else rm -f "$PF/race.tail"; fi
+  case_run "race: --runner-for $2, $1" "$PF" "$4" --label "$5" -- --changed "$3" --runner-for "$2" './race.sh::NEVER-PRINTED'
+}
+pf "jest 'Tests: 3 passed' first -> covered(0)" js src/calc.js 0 'VERDICT: covered' 'Tests:       3 passed, 3 total'
+pf "jest 'No tests found' first -> empty-suite(2)" js src/calc.js 2 'VERDICT: empty-suite' 'No tests found, exiting with code 1'
+pf "a [build failed] package first, an ok package last -> unverifiable-suite(2)" go src/calc.go 2 'VERDICT: unverifiable-suite' \
+  '{"Action":"output","Package":"example/calc","Output":"FAIL\texample/calc [build failed]\n"}' "$(printf 'ok  \texample/util\t0.004s')"
+pf "an ok package first -> covered(0)" go src/calc.go 0 'VERDICT: covered' "$(printf 'ok  \texample/calc\t0.004s')"
+pf "'[no test files]' first -> empty-suite(2)" go src/calc.go 2 'VERDICT: empty-suite' "$(printf '?   \texample/calc\t[no test files]')"
+pf "PHPUnit 'No tests executed!' first -> empty-suite(2)" php src/Calc.php 2 'VERDICT: empty-suite' 'No tests executed!'
+pf "PHPUnit FAILURES! first, its Tests: line last, wrapper exit 0 -> failing-suite(2)" php src/Calc.php 2 'VERDICT: failing-suite' \
+  'FAILURES!' 'Tests: 2, Assertions: 2, Failures: 1.'
+pf "PHPUnit 'OK (3 tests' first -> covered(0)" php src/Calc.php 0 'VERDICT: covered' 'OK (3 tests, 3 assertions)'
+pf "a compile error first, a passing test result last -> unverifiable-suite(2)" rs src/calc.rs 2 'VERDICT: unverifiable-suite' \
+  'error[E0425]: cannot find value x in this scope' 'test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s'
+pf "'3 passed' test result first -> covered(0)" rs src/calc.rs 0 'VERDICT: covered' 'test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s'
+pf "'0 passed' test result first -> empty-suite(2)" rs src/calc.rs 2 'VERDICT: empty-suite' 'test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s'
+pf "'0 examples' first -> empty-suite(2)" rb src/calc.rb 2 'VERDICT: empty-suite' '0 examples, 0 failures'
+pf "'3 examples' first -> covered(0)" rb src/calc.rb 0 'VERDICT: covered' '3 examples, 0 failures'
+pf "'Tests run: 0' first -> empty-suite(2)" java src/Calc.java 2 'VERDICT: empty-suite' '[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0'
+pf "test UP-TO-DATE first, a count last -> unverifiable-suite(2)" java src/Calc.java 2 'VERDICT: unverifiable-suite' \
+  '> Task :test UP-TO-DATE' '[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0'
+pf "'Tests run: 3' first -> covered(0)" java src/Calc.java 0 'VERDICT: covered' '[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0'
+rm -f "$PF/race.tail"
+# The built-in gradle path's weak signal.
+printf 'public class Calc {}\n' > "$PF/java/src/main/java/Calc.java"; printf 'public class CalcTest {}\n' > "$PF/java/src/test/java/CalcTest.java"
+mk_stub "$PF/java/gradlew" .gradlestub.out .gradlestub.rc
+{ printf 'BUILD SUCCESSFUL in 572ms\n'; cat "$PF/filler"; } > "$PF/java/.gradlestub.out"
+case_run "race: gradle built-in, BUILD SUCCESSFUL first -> covered(0)" "$PF/java" 0 --label 'VERDICT: covered' -- --changed src/main/java/Calc.java
+# node --test's fallback when it printed no pass/fail/todo count: a stub node first on PATH.
+printf 'module.exports = 1;\n' > "$PF/node/impl.js"; : > "$PF/node/impl.test.js"
+mk_stub "$PF/bin/node" .nodestub.out .nodestub.rc
+{ printf '# tests 0\n'; cat "$PF/filler"; } > "$PF/node/.nodestub.out"
+PATH="$PF/bin:$PATH" case_run "race: node --test, 'tests 0' first -> empty-suite(2)" "$PF/node" 2 --label 'VERDICT: empty-suite' -- --changed impl.js
+{ printf '# tests 3\n'; cat "$PF/filler"; } > "$PF/node/.nodestub.out"
+PATH="$PF/bin:$PATH" case_run "race: node --test, 'tests 3' first -> covered(0)" "$PF/node" 0 --label 'VERDICT: covered' -- --changed impl.js
+# A --runner's own empty regex.
+printf '0 tests, 0 failures\n' > "$PF/race.head"
+case_run "race: --runner, its empty signal first -> empty-suite(2)" "$PF" 2 --label 'VERDICT: empty-suite' -- --changed calc.ex --runner './race.sh::^0 tests'
+# An entrypoint's usage text on a non-zero --help, and the four differential reads.
+{ printf 'usage: tool [--flag]\n'; cat "$PF/filler"; } > "$PF/usage.out"
+printf '#!/bin/sh\ncat ./usage.out\nexit 2\n' > "$PF/usage-tool"; chmod +x "$PF/usage-tool"
+case_run "race: --help exits 2 after usage text -> not entrypoint-error, covered(0)" "$PF" 0 --label 'VERDICT: covered' -- \
+  --changed calc.ex --runner 'echo 3 tests::^0 tests' --entrypoint ./usage-tool
+printf '#!/bin/sh\ncase "${1:-}" in\n  --help) echo "usage: diff-tool [--flag]" ;;\n  --flag) cat ./ep.with ;;\n  *) cat ./ep.without ;;\nesac\n' > "$PF/diff-tool"; chmod +x "$PF/diff-tool"
+pfd() { # pfd <desc> <want rc> <want label>: ./ep.with and ./ep.without are already written
+  case_run "race: differential, $1" "$PF" "$2" --label "$3" -- \
+    --changed calc.ex --runner 'echo 3 tests::^0 tests' --entrypoint ./diff-tool --differential '--flag::mode=flagged::mode=default'
+}
+{ printf 'mode=flagged\n'; cat "$PF/filler"; } > "$PF/ep.with"; printf 'mode=default\n' > "$PF/ep.without"
+pfd "its with-marker first in the flagged output -> covered(0)" 0 'VERDICT: covered'
+printf 'mode=flagged\n' > "$PF/ep.with"; { printf 'mode=flagged\n'; cat "$PF/filler"; printf 'mode=default\n'; } > "$PF/ep.without"
+pfd "its with-marker first in the unflagged output too -> dead-affordance(2)" 2 'VERDICT: dead-affordance'
+printf 'mode=flagged\n' > "$PF/ep.with"; { printf 'mode=default\n'; cat "$PF/filler"; } > "$PF/ep.without"
+pfd "its without-marker first in the unflagged output -> covered(0)" 0 'VERDICT: covered'
+{ printf 'mode=default\n'; cat "$PF/filler"; printf 'mode=flagged\n'; } > "$PF/ep.with"; printf 'mode=default\n' > "$PF/ep.without"
+pfd "its without-marker first in the flagged output too -> dead-affordance(2)" 2 'VERDICT: dead-affordance'
+
 # ---- tally ----
 printf '\nbehavioral-gate.test: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
