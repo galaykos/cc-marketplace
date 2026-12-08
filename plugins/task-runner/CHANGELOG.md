@@ -2,6 +2,12 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.68.7 — 2026-12-08
+
+- **`register-run.sh` no longer writes or deletes the phase sentinel itself.** It runs taskmaster's `phase-sentinel.sh` through the new `scripts/phase.sh`, and when there is no taskmaster for the project it writes no sentinel and says nothing; before, it wrote the JSON by hand then, and also when the writer it ran (a taskmaster before 0.56.0) left no per-session file. A sentinel an older plugin left under `.claude/cc-phase/` stays until the writer's clear. `phase.sh` finds the writer the registry records for this project (project, then local, then user scope; the higher version directory name on a tie; a missing installPath skipped), reading `installed_plugins.json` when the `claude` CLI is not on PATH, and honours `CLAUDE_CONFIG_DIR`. Standing: gate (`scripts/__tests__/phase.test.sh`, `register-run.test.sh`).
+- **Two registrations at once no longer collide on one temp file.** A fresh registration wrote `active-run.json.tmp`, a name every caller shared: two at once truncated each other's file and one exited 5, and a file or link already at that name was written through. Each write now takes its own `mktemp` file beside `active-run.json` (mode 0600), so the rename stays atomic. Standing: gate (`register-run.test.sh`: a planted link at the old name is left alone; twelve registrations at once all exit 0 and leave whole files).
+- **`/task-runner:run` clears the sentinel at the close with `scripts/phase.sh clear`** instead of deleting the file by hand. Standing: gate for the text (`phase.test.sh`); recorded for the model running it.
+
 ## 0.68.6 — 2026-12-08
 
 - **`register-run.test.sh` keeps the last `PATH` entry when it filters out the CLI.** Its no-CLI `PATH` came from a `while read` loop over `PATH` split at `:`. The last entry has no newline after it, so `read` dropped it, and where that entry is the only one holding `mkdir` (Alpine's `/bin`) four cases failed with "cannot create …". The loop now reads a last line that has no newline. Harness only; `register-run.sh` is unchanged.

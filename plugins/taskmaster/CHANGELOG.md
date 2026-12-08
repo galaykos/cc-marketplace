@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.7 — 2026-12-08
+
+- **`phase-sentinel.sh` is the one writer of the sentinel, in fact.** task-runner, git-workflow and code-architecture no longer write the JSON by hand when they cannot find this script, and `/task-runner:run` no longer deletes it by hand; they run it through their own `scripts/phase.sh`. The header says so and names what is not gated: a script writing or deleting the file. The script's behaviour is unchanged.
+
 ## 0.68.6 — 2026-12-08
 
 - **`preview.sh` disowns a server that never said it was serving before ending it.** bash 3.2 (macOS `/bin/bash`) writes `<pid> Terminated` to stderr for a background job a signal ends, which would open the exit-4 message. The TERM trap the launcher sets with its docroot lock already kept bash 3.2 from writing it, so nothing you see changes; the disown keeps it off if that trap moves. Standing of the disown: recorded — today `take_lock`'s TERM trap is what hides the line, so no case fails if only the disown is reverted; with the trap removed, bash 3.2 wrote the line on 0.68.5 and not on 0.68.6, a run made once by hand and not in the harness. Standing of what a caller sees: gate — a `preview.test.sh` case starts a serve.py that never says it is serving: exit 4, stderr exactly the launcher's two lines, no pid file, no server left.

@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first. Started at 0.13.5; earlier versions have no entries rather than invented ones.
 
+## 0.17.5 — 2026-12-08
+
+- **`/git-workflow:finish` writes and clears its phase sentinel through `scripts/phase.sh`, never by hand.** The command found taskmaster's `phase-sentinel.sh` with `find ~/.claude/plugins/cache … | sort -V | tail -1`, which skipped the copy Claude Code loaded and, over full paths, ordered by marketplace name before version; when that missed it had the model write the JSON itself. `phase.sh` runs the copy the plugin registry records for this project (project, then local, then user scope; the higher version directory name on a tie), else this marketplace's newest, else the plugin cache's newest (said on stderr). With no taskmaster installed it runs nothing, prints nothing and exits 0, and no sentinel is written. Standing: gate for the resolver (task-runner's `scripts/__tests__/phase.test.sh`, and `pc_shared_blocks` on the pasted `templates/blocks/phase-writer.md`) and for the command naming it (`scripts/__tests__/phase.test.sh`); recorded for the model running the line.
+- **`scripts/receipt-fresh.sh` points to its derivation**, and `--help` prints the two lines saying what it reads and misses. Behaviour unchanged.
+
 ## 0.17.4 — 2026-12-08
 
 - **`scripts/merge-when-green.sh` and `scripts/receipt-fresh.sh` run under bash 3.2 (macOS `/bin/bash`).** Without `--repo`, merge-when-green expanded an empty `"${R[@]}"` under `set -u`, which bash 3.2 reads as an unbound variable, so every lookup failed and the script exited 4 without reading the PR (`merge-when-green.test.sh`: 22 failures under 3.2). receipt-fresh's `local -x GIT_INDEX_FILE` with no value made bash 3.2 export it empty; git read the index path `./`, `cp -p` failed, and every check read "could not read the working tree" (`receipt-fresh.test.sh`: 24 failures). The array is now expanded as `${R[@]+"${R[@]}"}`, and the variable is declared with its value once the temporary index exists; `tree_digest` stays byte-identical to task-runner's `check-receipt.sh`. Under bash 5 neither changes what runs. Standing: recorded for bash 3.2 — both harnesses pass under 3.2 now (Linux container), and no CI job runs bash 3.2 yet.

@@ -2,6 +2,10 @@
 
 All notable changes to the code-architecture plugin.
 
+## 0.21.6 — 2026-12-08
+
+- **`/code-architecture:work` writes and clears its phase sentinel through `scripts/phase.sh`, never by hand.** The quick lane described a four-step search for taskmaster's `phase-sentinel.sh` for the model to run, then had it write the JSON itself when none was found. `phase.sh` runs the copy the plugin registry records for this project (project, then local, then user scope; the higher version directory name on a tie), else this marketplace's newest, else the plugin cache's newest (said on stderr); with no taskmaster installed it runs nothing, prints nothing and exits 0. Standing: gate for the resolver (task-runner's `scripts/__tests__/phase.test.sh`, `pc_shared_blocks`) and for the command naming it (`scripts/__tests__/phase.test.sh`); recorded for the model running the line.
+
 ## 0.21.5 — 2026-12-07
 
 - **`architecture-reviewer` cites a dependency checker's run.** When its dispatch carries one (code-review 0.39.0's structural pass pastes `analyzer-expert`'s deptrac, dependency-cruiser, import-linter or ArchUnit lines), that run is the evidence for the rules it covers, and imports are read by hand only where no rule reaches; with none, it traces by reading, as before. It also reads a named `diff-*.patch` first and cites working-file lines, and a critical or high finding names its evidence: the import or call that creates the edge, or the members carrying the second responsibility. Standing: agent-graded.

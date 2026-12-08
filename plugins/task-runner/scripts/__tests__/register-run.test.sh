@@ -129,7 +129,7 @@ git -C "$REPO" checkout -q feature
 # never exists, and `find | sort -V` over full paths sorts by marketplace name first (2026-10-31).
 CACHE="$HOME/.claude/plugins/cache"; INST="$CACHE/cc-plugins-marketplace/task-runner/0.49.10/scripts"
 mkdir -p "$INST" "$CACHE/lonely/task-runner/1.0.0/scripts"
-cp "$RR" "$INST/register-run.sh"; cp "$RR" "$CACHE/lonely/task-runner/1.0.0/scripts/register-run.sh"
+cp "$RR" "$PLUGIN/scripts/phase.sh" "$INST/"; cp "$RR" "$PLUGIN/scripts/phase.sh" "$CACHE/lonely/task-runner/1.0.0/scripts/"
 for v in zz-other/taskmaster/9.9.9 cc-plugins-marketplace/taskmaster/0.50.6 cc-plugins-marketplace/taskmaster/0.50.10; do
   mkdir -p "$CACHE/$v/scripts"; printf '#!/bin/sh\necho %s > "%s"\n' "$v" "$WS/picked" > "$CACHE/$v/scripts/phase-sentinel.sh"
 done
@@ -154,11 +154,18 @@ printf '#!/bin/sh\n[ "$*" = "plugin list --json" ] && cat "%s"\n' "$WS/list.json
 got=$(pick "$STUB:$NOCLI" "$INST/register-run.sh")
 [ "$got" = cc-plugins-marketplace/taskmaster/0.50.6 ] && ok "installed, with the CLI: runs the enabled install's installPath, not the newest on disk or another project's" \
   || bad "installed, with the CLI: runs the enabled install's installPath" "picked=<$got>"
-# An older taskmaster exits 0 without the new per-session file (these stubs write none): register-run writes it.
-[ "$(jq -r '.phase + "|" + .session_id' "$REPO/.cc-artifacts/cc-phase/s-p.json" 2>/dev/null)" = "build|s-p" ] \
-  && grep -q 'wrote no per-session sentinel' "$WS/err" \
-  && ok "a writer that exits 0 without the per-session file: register-run writes it and says so" \
-  || bad "old-writer fallback" "err=<$(cat "$WS/err")> files=<$(ls -a "$REPO/.cc-artifacts/cc-phase" 2>/dev/null | tr '\n' ' ')>"
+# phase-sentinel.sh is the one writer: a writer that exits 0 without the per-session file (these stubs write none, as a
+# taskmaster before 0.56.0 would) leaves none, and register-run neither writes it by hand nor speaks of it.
+[ ! -e "$REPO/.cc-artifacts/cc-phase/s-p.json" ] && [ ! -s "$WS/err" ] \
+  && ok "a writer that exits 0 without the per-session file: register-run writes none itself, silently" \
+  || bad "a writer that writes nothing: register-run writes none itself" "err=<$(cat "$WS/err")> files=<$(ls -a "$REPO/.cc-artifacts/cc-phase" 2>/dev/null | tr '\n' ' ')>"
+# taskmaster not installed: the registry lists no taskmaster (the stub copies above stay in the cache), so nothing runs.
+jq -n '{version: 2, plugins: {"task-runner@cc-plugins-marketplace": [{scope: "user", installPath: "unused"}]}}' > "$HOME/.claude/plugins/installed_plugins.json"
+rm -f "$WS/picked"; out=$(cd "$REPO" && PATH="$NOCLI" bash "$INST/register-run.sh" --index "$IDX" --fresh --session s-n 2>"$WS/err"); r=$?
+[ "$r" = 0 ] && [ ! -s "$WS/err" ] && [ ! -e "$WS/picked" ] && [ ! -e "$REPO/.cc-artifacts/cc-phase/s-n.json" ] && case "$out" in registered*) true ;; *) false ;; esac \
+  && ok "taskmaster not installed: registers (exit 0), writes no sentinel, nothing on stderr" \
+  || bad "taskmaster not installed" "rc=$r out=<$out> err=<$(cat "$WS/err")> picked=<$(cat "$WS/picked" 2>/dev/null)> files=<$(ls -a "$REPO/.cc-artifacts/cc-phase" 2>/dev/null | tr '\n' ' ')>"
+rm -f "$HOME/.claude/plugins/installed_plugins.json"
 
 # 5) ownership (0.56.0): the run names the session that registered it, the one candor's Stop gate holds. Before it, a
 # second session in the repo was held by a run it never registered and told the run file might be left over.
@@ -186,7 +193,7 @@ out=$(cd "$REPO" && CLAUDE_CODE_SESSION_ID=sess-B bash "$RR" --index "$IDX" 2>/d
 
 # 6) a run registered before 2026-11-14 sits in .claude/task-runner/ with its index under taskmaster-docs/: the next call copies the dir
 # once, mtimes kept and iso/ (git worktrees) left out, resumes from the copy and leaves the old dir as it was; a sentinel this session
-# left in .claude/cc-phase/ is cleared with the new one written.
+# left in .claude/cc-phase/ stays for phase-sentinel.sh's clear, which removes it with the new one.
 L="$WS/legacy"; mkdir -p "$L/taskmaster-docs/tasks/old-run" "$L/.claude/task-runner/rv" "$L/.claude/task-runner/iso/bg.1/tree" "$L/.claude/cc-phase"
 git -C "$L" init -q -b feature && git -C "$L" config user.email t@t.t && git -C "$L" config user.name t
 echo a > "$L/a.txt"; git -C "$L" add a.txt && git -C "$L" commit -qm init
@@ -206,8 +213,30 @@ case "$out" in resumed*) [ "$r" = 0 ] && ok "a run registered under .claude/task
   && ok "its records and notes are copied to .cc-artifacts/task-runner/ with the registration's mtime, iso/ left out" || bad "legacy copy" "$(ls -AR "$LT" 2>&1)"
 [ "$(cd "$L/.claude/task-runner" && find . -type f -exec cksum {} + | sort)" = "$old" ] && [ -z "$(find "$L/.claude/task-runner" -newer "$REF")" ] \
   && ok "the old .claude/task-runner/ is left as it was" || bad "legacy dir untouched" "$(find "$L/.claude/task-runner" -newer "$REF")"
-[ ! -e "$L/.claude/cc-phase/s-l.json" ] && [ "$(jq -r .phase "$L/.cc-artifacts/cc-phase/s-l.json" 2>/dev/null)" = build ] \
-  && ok "the session's sentinel is written under .cc-artifacts/cc-phase/ and its .claude/cc-phase/ copy cleared" || bad "legacy sentinel" "$(ls -A "$L/.claude/cc-phase" "$L/.cc-artifacts/cc-phase" 2>&1)"
+[ "$(jq -r .phase "$L/.cc-artifacts/cc-phase/s-l.json" 2>/dev/null)" = build ] && [ -z "$(find "$L/.claude/cc-phase/s-l.json" -newer "$REF")" ] \
+  && ok "the session's sentinel is written under .cc-artifacts/cc-phase/; register-run leaves its .claude/cc-phase/ copy to the writer's clear" \
+  || bad "legacy sentinel" "$(ls -A "$L/.claude/cc-phase" "$L/.cc-artifacts/cc-phase" 2>&1)"
+(cd "$L" && bash "$PLUGIN/scripts/phase.sh" clear --session s-l >/dev/null 2>&1)
+[ ! -e "$L/.claude/cc-phase/s-l.json" ] && [ ! -e "$L/.cc-artifacts/cc-phase/s-l.json" ] \
+  && ok "phase.sh clear removes the session's sentinel at both paths" || bad "phase.sh clear" "$(ls -A "$L/.claude/cc-phase" "$L/.cc-artifacts/cc-phase" 2>&1)"
+
+# 7) two registrations at once: each writes active-run.json through a temp file of its own beside it, so neither writes
+# through a name the other (or anything planted there) holds, and a reader never sees half a file.
+printf keep > "$WS/victim"; rm -f "$SENT"; ln -s "$WS/victim" "$SENT.tmp"
+(cd "$REPO" && bash "$RR" --index "$IDX" --fresh >/dev/null 2>&1); r=$?
+[ "$r" = 0 ] && [ "$(cat "$WS/victim")" = keep ] && [ -L "$SENT.tmp" ] && [ ! -L "$SENT" ] && jq -e .start_sha "$SENT" >/dev/null 2>&1 \
+  && ok "a file already at active-run.json.tmp is neither written through nor renamed into place" \
+  || bad "fixed temp name" "rc=$r victim=<$(cat "$WS/victim")> sent=<$(ls -l "$SENT" 2>&1)>"
+rm -f "$SENT.tmp"
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  (cd "$REPO" && bash "$RR" --index "$IDX" --fresh --session "s-c$i" >/dev/null 2>"$WS/err-c$i"; echo $? > "$WS/rc-c$i") &
+done
+wait
+bad_rc=""; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do [ "$(cat "$WS/rc-c$i")" = 0 ] || bad_rc="$bad_rc s-c$i:$(cat "$WS/rc-c$i") $(cat "$WS/err-c$i")"; done
+bad_ph=""; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do [ "$(jq -r .session_id "$REPO/.cc-artifacts/cc-phase/s-c$i.json" 2>/dev/null)" = "s-c$i" ] || bad_ph="$bad_ph s-c$i"; done
+[ -z "$bad_rc" ] && [ -z "$bad_ph" ] && jq -e .start_sha "$SENT" >/dev/null 2>&1 && [ -z "$(ls -A "$TR" | grep '^\.active-run\.')" ] \
+  && ok "twelve registrations at once: each exits 0, active-run.json parses, each session's sentinel is whole, no temp file is left" \
+  || bad "concurrent registrations" "rc:$bad_rc sentinels:$bad_ph left:<$(ls -A "$TR" | grep '^\.active-run\.' | tr '\n' ' ')>"
 
 # 4) refusals
 (cd "$REPO" && bash "$RR" --index nope/00-INDEX.md >/dev/null 2>&1); r=$?

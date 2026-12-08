@@ -1159,6 +1159,34 @@ turn-cost.sh prints requests and an estimated spend, not tokens; its request cou
 
 One jq process per call, plus two globs. On this session's transcripts (20 MB main, 68 agent transcripts totalling 177 MB), 1.83–1.84 s over three runs, Linux, jq 1.8.1: every file is read whatever `<since>` is. Not run under bash 3.2 or an older jq.
 
+## templates/blocks/phase-writer.md
+
+Written 2026-12-08 when the block shipped (task-runner, git-workflow and code-architecture `scripts/phase.sh`; backlog P03, rows WP7, F47, H07), not moved from code. Standing: `recorded`; the byte-for-byte copies are a **gate** (`pc_shared_blocks`, pair `phase-writer:cc_phase_(writer|newest)`), and the resolver's behaviour is a **gate** through `plugins/task-runner/scripts/__tests__/phase.test.sh` (CI runs every plugin harness, under bash 5 and bash 3.2).
+
+### Why it exists
+
+Four places found taskmaster's `phase-sentinel.sh` from another plugin, each its own way. git-workflow's `commands/finish.md` tried the source-checkout sibling, then `find ~/.claude/plugins/cache -path '*/taskmaster/*/scripts/phase-sentinel.sh' | sort -V | tail -1`, with no step for the copy the host loaded (F47). code-architecture's `commands/work.md` described the CLI's `installPath` step in prose for the model to run. task-runner's `register-run.sh` had the fullest chain in code (sibling, `claude plugin list --json`, its own marketplace by version name, the cache-wide find). Three of the four also wrote the sentinel JSON by hand when the writer missed or was older than 0.56.0, while `phase-sentinel.sh` called itself the one writer (H07), and `task-runner/commands/run.md` deleted the file by hand at the run's close. Plugins install alone, so the resolver cannot be sourced from one place: it is a block, pasted whole into one small script per calling plugin, `scripts/phase.sh`, which runs the writer it finds with the caller's arguments.
+
+### What it decides, and why that way
+
+- **The order:** the source-checkout sibling `<plugin_root>/../taskmaster` (it exists only in a source tree, `plugins/<name>/`, where it is the copy matching the caller's commit; an installed plugin sits at `<cache>/<marketplace>/<plugin>/<version>/` and never has it); the registry (decision K1, 2026-12-06: the installPath the plugin registry records, before any cache-wide search); the caller's own marketplace's newest; the cache-wide newest, said on stderr.
+- **The registry is `claude plugin list --json` when the CLI is on PATH, else `installed_plugins.json`.** The existing resolvers (overseer's `skill-path.sh`, task-runner's `register-run.sh`) used the CLI, and it alone knows `enabled`; the file is read when there is no CLI, or the CLI fails or prints something that is not the expected array. Both go through one jq program, so they rank the same way. The CLI runs from `<root>` with stdin closed. Observed 2026-12-08 on the owner's machine: the file is `{"version": 2, "plugins": {"<name>@<marketplace>": [{scope, projectPath?, installPath, version, …}]}}`, scopes `user`, `project`, `local`; the CLI prints an array of rows with `id`, `scope`, `enabled`, `projectEnabled`, `projectPath` (null for user scope) and `installPath`, and listed this worktree's `local` taskmaster row among 115 taskmaster rows, almost all other projects'.
+- **Which row:** an install for this project only, where this project is `<root>`, its physical path, `CLAUDE_PROJECT_DIR` or that one's physical path; another project's `project` or `local` row is never used. Rank project, then local, then user, then a scope with no projectPath the block does not know (the coordinator's pick, 2026-12-08); within a rank, the higher version directory name by `sort -V`. The name alone, never the full path: over full paths `sort -V` orders by marketplace name first, so `a-cache/taskmaster/0.10.0` lost to `z-cache/taskmaster/0.9.0`. A tie on the name keeps the first row seen. An installPath with no `scripts/phase-sentinel.sh` (an update moved it) is skipped.
+- **Not installed is silent.** A registry that was read and names no taskmaster for this project (or only disabled ones, from the CLI) is "not installed": no output, status 1, nothing on stderr, and `phase.sh` exits 0 having run nothing. Copies left in the cache are not used then: they are code the user uninstalled, or installed for another project. Rows for this project that are all stale fall through to the marketplace and cache steps instead, since an update leaves the registry pointing at a removed version for a moment.
+- **`CLAUDE_CONFIG_DIR`** moves the registry and the cache with it; the old code read `$HOME/.claude` only.
+- **Safe under `set -euo pipefail`:** every capture that may fail carries its own `|| …`, no pipeline ends on an early-exiting reader, and both functions return a status instead of exiting. No arrays, no `mapfile`, no `local -x` (bash 3.2).
+
+### What it misses
+
+- An install recorded under a path that is neither `<root>` nor `CLAUDE_PROJECT_DIR` (a CLI launched in a subdirectory of the project, or in the main checkout of a worktree): it reads as another project's.
+- Without the CLI, a disabled install counts: the file does not record `enabled`.
+- Without jq, the registry is not read at all; the marketplace and cache steps still run.
+- Whether the copy it picks is the one Claude Code loaded, when it comes from the marketplace or cache steps.
+
+### Checked (2026-12-08)
+
+`plugins/task-runner/scripts/__tests__/phase.test.sh`, 30 cases, every path with a space in it. Nine mutations of the block, each run against the harness, each turned at least one case red: full-path sorting (2 cases), no not-installed stop (3), no stale skip (7), the rank order reversed (4), no CLI (2), `enabled` ignored (1), no own-marketplace step (2), no physical-path match (1), `CLAUDE_CONFIG_DIR` ignored (1).
+
 ## templates/reminder-hook.sh.tmpl
 
 ### Off switch

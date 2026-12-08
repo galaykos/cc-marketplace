@@ -396,3 +396,30 @@ Written 2026-12-08 (git-workflow 0.17.3), with the pointer the script's header n
 - **Proof.** `scratch-ignore.test.sh`: 1,000 tracked paths of about 210 bytes under `.design-kit/` (210 KiB, past twice the pipe buffer). 0.17.1's script exits 141 every run; the fix prints the row `tracked=yes … TRACKED — not touched` and exits 0.
 - **Residual.** The listing is held in memory, so a pattern with very many tracked paths costs that much.
 - **Header: a recorded exception** to CLAUDE.md's three-line header rule (the coordinator's pick M2 (b), PR #349 round 2). Lines 2-34 are the `--help` text (`sed -n '2,34p'`), usage rather than history; the pointer and the rule comment sit after them.
+
+- **Moved 2026-12-08 from `scripts/__tests__/scratch-ignore.test.sh`** (backlog L349-2, the harness comment narrating old history), the comment above the 1,000-path case as it stood, `# ` leaders removed; the harness keeps two lines saying what the case proves:
+
+```text
+The pipefail race (git-workflow 0.17.3): `git ls-files -- <pattern> | head -1` under pipefail. head stopped after one line, git died of
+SIGPIPE writing the rest, and the script exited 141 with no row. 1,000 tracked paths of ~210 bytes (210 KiB, past twice the 64 KiB
+pipe buffer of Linux and macOS) under one scratch pattern fail every old run.
+```
+
+## plugins/git-workflow/scripts/phase.sh
+
+Written 2026-12-08 when the script shipped (backlog P03, WP7), not moved from code. Standing: `gate` for the copy (`pc_shared_blocks` holds its `cc_phase_writer` block to `templates/blocks/phase-writer.md`, and task-runner's `scripts/__tests__/phase.test.sh` holds the whole file equal to task-runner's copy but for its pointer line).
+
+- **What it is.** The same script in task-runner, git-workflow and code-architecture: the state-root and phase-writer blocks, then six lines that take the project root from `--cwd` (else the shell's directory) and run the writer `cc_phase_writer` finds with every argument unchanged. No taskmaster for the project: it runs nothing, prints nothing and exits 0, for a write and a clear alike. Why the resolver is a block and what it decides: `rationale/derivations/templates-and-blocks.md` § templates/blocks/phase-writer.md.
+- **Why a script per plugin.** Plugins install alone and cannot source each other, and a command body cannot carry a function a gate reads, so each plugin that writes a sentinel through taskmaster ships this copy.
+- **Caller.** `commands/finish.md`, for the `ship` write and its clear. Before 0.17.5 it named the sibling path, then `find ~/.claude/plugins/cache -path '*/taskmaster/*/scripts/phase-sentinel.sh' | sort -V | tail -1` (F47: no registry step, and over full paths `sort -V` orders by marketplace name first), and wrote the JSON by hand when that missed or left no per-session file.
+- **Proof.** `scripts/__tests__/phase.test.sh`: a round trip through the source-checkout writer, silence with no taskmaster, and finish.md naming this script for the write and the clear and spelling no JSON (red on the 0.17.4 text).
+
+## plugins/git-workflow/scripts/receipt-fresh.sh
+
+Written 2026-12-08 with the pointer the script's header now carries (backlog L348-3); its history was in the CHANGELOG and commits only. Standing: `recorded`.
+
+- **What shipped (0.13.2, af5658b1, 2026-10-26).** A reader for task-runner's suite receipt, so `/git-workflow:finish` reuses a suite that already passed on this exact tree instead of running it again. It never runs task-runner; `tree_digest` is a byte-for-byte copy of task-runner's `check-receipt.sh`, held equal by `scripts/smoke/receipt-contract-tests.sh`.
+- **0.15.1 (12719f3b).** The digest hashes the tree through a copy of the git index; the copy took a new modification time, so git trusted a changed file's size and time and missed a same-size edit made soon after the receipt. `cp -p` keeps the index's time. Measured on task-runner's copy: 6 of 300 runs wrongly fresh before, 0 of 300 after.
+- **0.17.0 (669bb962).** The receipt moved to `.cc-artifacts/task-runner/receipt.json`; `.claude/task-runner/` is read only while the new one is absent, and untracked files under `.cc-artifacts/` do not count as changes.
+- **0.17.2 (b789c127; the CHANGELOG entry is 0.17.4).** bash 3.2 exported a bare `local -x GIT_INDEX_FILE` as an empty string, git read the index path `./`, and every check read "could not read the working tree" (24 harness failures under 3.2); the variable is declared with its value once the temporary index exists.
+- **0.17.5.** Header held to three comment lines: the two lines saying what it does merged into one, and `--help` prints lines 2-3, so the pointer is not part of the help text.

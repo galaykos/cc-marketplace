@@ -317,6 +317,8 @@ allowed byte would read no sentinel, which means proceed, silently. design-kit's
 the generated reminder hooks carry it raw, so they pass unchanged. Fixture:
 `scripts/smoke/lanes-tests.sh`, "[phase] a drifted cc_phase_file copy …".
 
+2026-12-08: pair `phase-writer:cc_phase_(writer|newest)` added with `templates/blocks/phase-writer.md`, the one resolver for taskmaster's `phase-sentinel.sh` (one ERE, so either function pasted alone is held to the whole block). Its copies sit in task-runner's, git-workflow's and code-architecture's `scripts/phase.sh`. Fixture: `plugins/task-runner/scripts/__tests__/phase.test.sh`, "pc_shared_blocks fails a phase.sh whose cc_phase_newest drifted from the block"; that harness also holds the three `phase.sh` files equal but for their pointer line, which no gate here reads.
+
 ### pc_offswitch_named
 
 ```text
