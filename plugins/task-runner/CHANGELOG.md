@@ -2,11 +2,16 @@
 
 All notable changes to the task-runner plugin.
 
-## 0.68.7 — 2026-12-08
+## 0.68.8 — 2026-12-08
 
 - **`register-run.sh` no longer writes or deletes the phase sentinel itself.** It runs taskmaster's `phase-sentinel.sh` through the new `scripts/phase.sh`, and when there is no taskmaster for the project it writes no sentinel and says nothing; before, it wrote the JSON by hand then, and also when the writer it ran (a taskmaster before 0.56.0) left no per-session file. A sentinel an older plugin left under `.claude/cc-phase/` stays until the writer's clear. `phase.sh` finds the writer the registry records for this project or its main worktree (project, then local, then user scope; the higher version directory name on a tie; a missing installPath skipped), reading `installed_plugins.json` when the `claude` CLI is not on PATH, and honours `CLAUDE_CONFIG_DIR`. A registry naming taskmaster only for other projects goes on to this marketplace's newest copy, then the plugin cache's. Standing: gate (`scripts/__tests__/phase.test.sh`, `register-run.test.sh`).
 - **Two registrations at once no longer collide on one temp file.** A fresh registration wrote `active-run.json.tmp`, a name every caller shared: two at once truncated each other's file and one exited 5, and a file or link already at that name was written through. Each write now takes its own `mktemp` file beside `active-run.json`, with the mode a plain redirect gives, so the rename stays atomic; one ended by HUP, INT or TERM before its rename is removed. Standing: gate (`register-run.test.sh`: a planted link at the old name is left alone; twelve registrations at once all exit 0 and leave whole files; the umask's mode; a TERM before the rename leaves no temp file).
 - **`/task-runner:run` clears the sentinel at the close with `scripts/phase.sh clear`** instead of deleting the file by hand. Standing: gate for the text (`phase.test.sh`); recorded for the model running it.
+
+## 0.68.7 — 2026-12-08
+
+- **`plan-overlap.sh` reads a card's own `<depends-on>` only.** It read every element in the card, so a prose example, a `<must-not>` child or a second element added a dependency, and two cards could read as a cycle (exit 3, no plan). It reads the first element that opens a line outside a `<must-not>` block (a self-closing `<must-not/>` opens none) and a ``` or ~~~ fence, as taskmaster's `card-set-lint.sh` does. Standing: gate — five `plan-overlap.test.sh` cases, four of them red on 0.68.6 (the self-closing one pins the new reader).
+- **A CRLF index and a Latin-1 path.** `--index` drops a line's trailing CR, so a milestone heading with no title no longer prints its id with a CR in it; and the planner reads bytes (`LC_ALL=C`), so a `<file>` path holding a Latin-1 byte is no longer dropped in a UTF-8 locale, which read both cards as `no-files` and hid their overlap. Standing: gate — three `plan-overlap.test.sh` cases, red on 0.68.6 (the Latin-1 one where C.UTF-8 makes the hazard real; elsewhere it prints SKIP). Not covered: a numbered notes file still reads as a card here.
 
 ## 0.68.6 — 2026-12-08
 

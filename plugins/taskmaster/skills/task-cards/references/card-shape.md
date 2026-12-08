@@ -8,7 +8,7 @@ earns its place at authoring time only, via the **gate** rows (why:
 **Gate** below means gate on write: `hooks/lint-on-write.sh` runs the row's lint on every
 Write, Edit or MultiEdit of a card (`tasks/<set>/[0-9]*.md` holding a `<card>` or `**Verify:**` line,
 or named by `00-INDEX.md`), of `00-INDEX.md` (`card-set-lint.sh` only, and not while task-runner's
-registered run of this session names that index) or of a spec (`specs/*.md` holding `## Ambiguity ledger`, or not named `*-design.md`) under
+registered run of this session names that index; a run file that names no session silences it in every session) or of a spec (`specs/*.md` holding `## Ambiguity ledger`, or not named `*-design.md`) under
 `.cc-artifacts/taskmaster/`, and a FAIL comes back to the model as block feedback carrying the
 lint's own line. The write stands. The residual: a file written through Bash is linted only when
 someone runs the lint by hand (gate when run); a model can ignore the feedback; a card edited after

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# card-lint-record.sh — the one definition of the card-lint run record, sourced by the four card linters and hooks/card-lint-observe.sh: one TSV line appended per run (<iso8601-utc> <linter> <verdict> <target-basename>) to .lint-records/<target-basename>.log beside the target (CC_CARDLINT_DIR overrides), keyed on the card because cards are linted in one session and run in another.
+# card-lint-record.sh — the one definition of the card-lint run record, sourced by the five card linters (card-shape, verify-teeth, card-paths, skills-stamp, spec-ledger) and hooks/card-lint-observe.sh: one TSV line appended per run (<iso8601-utc> <linter> <verdict> <target-basename>) to .lint-records/<target-basename>.log beside the target (CC_CARDLINT_DIR overrides), keyed on the card because cards are linted in one session and run in another.
 # Misses: whether the card is good — a record proves only that the linter ran on that file; nothing re-reads the card, and a record can be written by hand. The writers fail silently and return 0 — a linter must never fail because its bookkeeping could not be written; cardlint_has returns 1 when no record exists.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/card-lint-record.sh
 
