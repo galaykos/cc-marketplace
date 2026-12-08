@@ -68,6 +68,12 @@ mkdir -p "$TR/rv" "$TR/rt" "$TR/bg" "$TR/nc" "$TR/reductions" 2>/dev/null || die
   'Every worker reads this before its first command. Add a fact here once; do not paste it into each dispatch.' '' \
   '- Never read, grep or print `.env` or a `.env.*` file other than `.env.example`: they hold credentials.' > "$TR/env-notes.md" || die "cannot write $TR/env-notes.md"
 
+# Each write of active-run.json goes through a temp file of its own beside it, with the mode a plain redirect gives; an interrupted one is removed.
+tmp=""
+trap '[ -z "$tmp" ] || rm -f "$tmp"' EXIT
+trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
+mk_tmp() { tmp=$(mktemp "$TR/.active-run.XXXXXX") && chmod "$(printf '%o' $(( 0666 & ~0$(umask) )))" "$tmp"; }
+
 resumed=0; reclaimed=0
 if [ "$FRESH" = 0 ] && [ -n "$IDX_REL" ] && [ -r "$SENT" ] && command -v jq >/dev/null 2>&1; then
   if [ "$(jq -r '[.branch // "", .slug // "", .index_path // ""] | join("\t")' "$SENT" 2>/dev/null)" \
@@ -75,9 +81,10 @@ if [ "$FRESH" = 0 ] && [ -n "$IDX_REL" ] && [ -r "$SENT" ] && command -v jq >/de
     resumed=1
     # A resume from another session takes the run over; touch -r keeps the mtime every gate record counts from.
     if [ "$(jq -r '.session_id // empty' "$SENT" 2>/dev/null)" != "$OWNER" ]; then
-      tmp=$(mktemp "$TR/.active-run.XXXXXX") || die "cannot write $SENT"
+      mk_tmp || die "cannot write $SENT"
       jq -c --arg o "$OWNER" 'if $o == "" then del(.session_id) else .session_id = $o end' "$SENT" > "$tmp" 2>/dev/null \
-        && touch -c -r "$SENT" "$tmp" && mv -f "$tmp" "$SENT" || { rm -f "$tmp"; die "cannot write $SENT"; }
+        && touch -c -r "$SENT" "$tmp" && mv -f "$tmp" "$SENT" || die "cannot write $SENT"
+      tmp=""
       [ -z "$OWNER" ] || reclaimed=1
     fi
   fi
@@ -97,11 +104,11 @@ if [ "$resumed" = 0 ]; then
   idx_json=""; own_json=""
   [ -z "$IDX_REL" ] || idx_json=$(printf ',"index_path":"%s"' "$(esc "$IDX_REL")")
   [ -z "$OWNER" ] || own_json=$(printf ',"session_id":"%s"' "$OWNER")
-  # A temp name of its own beside the file, so two registrations at once never share one and the rename stays atomic.
-  tmp=$(mktemp "$TR/.active-run.XXXXXX") || die "cannot write $SENT"
+  mk_tmp || die "cannot write $SENT"
   printf '{"slug":"%s","base":"%s","branch":"%s","start_sha":"%s"%s%s}\n' \
     "$(esc "$SLUG")" "$BASE" "$(esc "$BRANCH")" "$HEAD" "$idx_json" "$own_json" > "$tmp" && mv -f "$tmp" "$SENT" \
-    || { rm -f "$tmp"; die "cannot write $SENT"; }
+    || die "cannot write $SENT"
+  tmp=""
 fi
 
 here=$(cd "$(dirname "$0")" && pwd)

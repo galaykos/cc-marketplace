@@ -133,7 +133,11 @@ cp "$RR" "$PLUGIN/scripts/phase.sh" "$INST/"; cp "$RR" "$PLUGIN/scripts/phase.sh
 for v in zz-other/taskmaster/9.9.9 cc-plugins-marketplace/taskmaster/0.50.6 cc-plugins-marketplace/taskmaster/0.50.10; do
   mkdir -p "$CACHE/$v/scripts"; printf '#!/bin/sh\necho %s > "%s"\n' "$v" "$WS/picked" > "$CACHE/$v/scripts/phase-sentinel.sh"
 done
-NOCLI=$(printf '%s' "$PATH" | tr ':' '\n' | while IFS= read -r d || [ -n "$d" ]; do [ -x "$d/claude" ] || printf '%s:' "$d"; done); NOCLI=${NOCLI%:}
+# PATH without claude: a directory holding it is replaced by links to everything else in it, so a jq or git beside it stays.
+NOCLI=$(printf '%s' "$PATH" | tr ':' '\n' | { n=0; while IFS= read -r d || [ -n "$d" ]; do
+  if [ -x "$d/claude" ]; then n=$((n + 1)); s="$WS/nocli$n"; mkdir -p "$s"
+    for e in "$d"/*; do [ "${e##*/}" = claude ] || ln -s "$e" "$s/" 2>/dev/null; done; printf '%s:' "$s"
+  else printf '%s:' "$d"; fi; done; }); NOCLI=${NOCLI%:}
 pick() { rm -f "$WS/picked"; (cd "$REPO" && PATH="$1" bash "$2" --index "$IDX" --fresh --session s-p >/dev/null 2>"$WS/err"); cat "$WS/picked" 2>/dev/null; }
 if PATH="$NOCLI" command -v claude >/dev/null 2>&1; then bad "installed copy, no CLI" "claude still on the filtered PATH"
 else
@@ -213,7 +217,7 @@ case "$out" in resumed*) [ "$r" = 0 ] && ok "a run registered under .claude/task
   && ok "its records and notes are copied to .cc-artifacts/task-runner/ with the registration's mtime, iso/ left out" || bad "legacy copy" "$(ls -AR "$LT" 2>&1)"
 [ "$(cd "$L/.claude/task-runner" && find . -type f -exec cksum {} + | sort)" = "$old" ] && [ -z "$(find "$L/.claude/task-runner" -newer "$REF")" ] \
   && ok "the old .claude/task-runner/ is left as it was" || bad "legacy dir untouched" "$(find "$L/.claude/task-runner" -newer "$REF")"
-[ "$(jq -r .phase "$L/.cc-artifacts/cc-phase/s-l.json" 2>/dev/null)" = build ] && [ -z "$(find "$L/.claude/cc-phase/s-l.json" -newer "$REF")" ] \
+[ "$(jq -r .phase "$L/.cc-artifacts/cc-phase/s-l.json" 2>/dev/null)" = build ] && [ -e "$L/.claude/cc-phase/s-l.json" ] && [ -z "$(find "$L/.claude/cc-phase/s-l.json" -newer "$REF")" ] \
   && ok "the session's sentinel is written under .cc-artifacts/cc-phase/; register-run leaves its .claude/cc-phase/ copy to the writer's clear" \
   || bad "legacy sentinel" "$(ls -A "$L/.claude/cc-phase" "$L/.cc-artifacts/cc-phase" 2>&1)"
 (cd "$L" && bash "$PLUGIN/scripts/phase.sh" clear --session s-l >/dev/null 2>&1)
@@ -237,6 +241,17 @@ bad_ph=""; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do [ "$(jq -r .session_id "$REPO
 [ -z "$bad_rc" ] && [ -z "$bad_ph" ] && jq -e .start_sha "$SENT" >/dev/null 2>&1 && [ -z "$(ls -A "$TR" | grep '^\.active-run\.')" ] \
   && ok "twelve registrations at once: each exits 0, active-run.json parses, each session's sentinel is whole, no temp file is left" \
   || bad "concurrent registrations" "rc:$bad_rc sentinels:$bad_ph left:<$(ls -A "$TR" | grep '^\.active-run\.' | tr '\n' ' ')>"
+
+# 7b) the file keeps the mode a plain redirect gives (mktemp's is 0600), and a registration ended between its temp file and the
+# rename leaves no temp file behind: the mv here is a shim that sends the script TERM, as a Ctrl-C or a timeout would.
+(cd "$REPO" && umask 027 && bash "$RR" --index "$IDX" --fresh >/dev/null 2>&1)
+check_mode=$(ls -l "$SENT" | cut -c1-10)
+[ "$check_mode" = "-rw-r-----" ] && ok "active-run.json is written with the umask's mode (027: -rw-r-----)" || bad "umask mode" "got $check_mode"
+KILLMV="$WS/killmv"; mkdir -p "$KILLMV"; printf '#!/bin/sh\nkill -TERM "$PPID"\nsleep 2\nexit 1\n' > "$KILLMV/mv"; chmod +x "$KILLMV/mv"
+(cd "$REPO" && PATH="$KILLMV:$PATH" bash "$RR" --index "$IDX" --fresh >/dev/null 2>&1); r=$?
+[ "$r" = 143 ] && [ -z "$(ls -A "$TR" | grep '^\.active-run\.')" ] && jq -e .start_sha "$SENT" >/dev/null 2>&1 \
+  && ok "a registration ended by TERM before its rename exits 143, leaves no temp file, and the last active-run.json stands" \
+  || bad "TERM before the rename" "rc=$r left:<$(ls -A "$TR" | grep '^\.active-run\.' | tr '\n' ' ')>"
 
 # 4) refusals
 (cd "$REPO" && bash "$RR" --index nope/00-INDEX.md >/dev/null 2>&1); r=$?

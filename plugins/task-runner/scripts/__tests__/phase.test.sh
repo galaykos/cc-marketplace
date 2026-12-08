@@ -15,11 +15,15 @@ check() { if [ "$2" = "$3" ]; then echo "PASS: $1"; pass=$((pass + 1)); else ech
 WS=$(mktemp -d); trap 'rm -rf "$WS"' EXIT
 export HOME="$WS/home dir"; CFG="$HOME/.claude"; CACHE="$CFG/plugins/cache"; mkdir -p "$CACHE"
 export RAN="$WS/ran log"
-NOCLI=$(printf '%s' "$PATH" | tr ':' '\n' | while IFS= read -r d || [ -n "$d" ]; do [ -x "$d/claude" ] || printf '%s:' "$d"; done); NOCLI=${NOCLI%:}
+# PATH without claude: a directory holding it is replaced by links to everything else in it, so a jq or git beside it stays.
+NOCLI=$(printf '%s' "$PATH" | tr ':' '\n' | { n=0; while IFS= read -r d || [ -n "$d" ]; do
+  if [ -x "$d/claude" ]; then n=$((n + 1)); s="$WS/no cli $n"; mkdir -p "$s"
+    for e in "$d"/*; do [ "${e##*/}" = claude ] || ln -s "$e" "$s/" 2>/dev/null; done; printf '%s:' "$s"
+  else printf '%s:' "$d"; fi; done; }); NOCLI=${NOCLI%:}
 STUB="$WS/stub bin"; mkdir -p "$STUB"
 
 PROJ="$WS/my proj"; mkdir -p "$PROJ/app/sub dir"
-git -C "$PROJ" init -q && git -C "$PROJ" config user.email t@t.t && git -C "$PROJ" config user.name t
+git -C "$PROJ" init -q && git -C "$PROJ" config user.email t@t.t && git -C "$PROJ" config user.name t && git -C "$PROJ" commit -q --allow-empty -m init
 PROJP=$(cd "$PROJ" && pwd -P)
 # The caller as installed: <cache>/<marketplace>/task-runner/<version>/scripts/phase.sh, where no source sibling exists.
 INST="$CACHE/mk-own/task-runner/1.0.0/scripts/phase.sh"; mkdir -p "${INST%/*}"; cp "$PH" "$INST"
@@ -93,6 +97,12 @@ run "$NOCLI" "$WS/link to proj" "$INST" $W
 check "a project reached through a symlink matches the physical projectPath" "mk-p/taskmaster/0.1.0|$W" "$GOT"
 run "$NOCLI" "$WS" "$INST" $W --cwd "$PROJ"
 check "--cwd names the project when the shell is elsewhere; the writer gets --cwd too" "mk-p/taskmaster/0.1.0|$W --cwd $PROJ" "$GOT"
+run "$NOCLI" "$WS" "$INST" $W --cwd="$PROJ"
+check "--cwd=<dir> names it as well" "mk-p/taskmaster/0.1.0|$W --cwd=$PROJ" "$GOT"
+# A git worktree of the project: the project-scope install is recorded at the main checkout.
+git -C "$PROJ" worktree add -q "$WS/the worktree" -b wt 2>/dev/null
+run "$NOCLI" "$WS/the worktree" "$INST" $W
+check "a git worktree of the project: the main checkout's project-scope install runs" "mk-p/taskmaster/0.1.0|$W" "$GOT"
 
 # A registry installPath that no longer exists (an update moved it) is skipped, never fatal.
 reg "$PROJP" '[{id: "taskmaster@mk-p", scope: "project", projectPath: $p, v: "0.0.1-gone"}, {id: "taskmaster@mk-l", scope: "local", projectPath: $p, v: "0.2.0"}]'
@@ -102,6 +112,13 @@ tm mk-own/taskmaster/0.3.9; tm mk-own/taskmaster/0.3.10
 reg "$PROJP" '[{id: "taskmaster@mk-own", scope: "project", projectPath: $p, v: "0.3.1-gone"}]'
 run "$NOCLI" "$PROJ" "$INST" $W
 check "every install for this project stale: the caller's own marketplace's newest runs (0.3.10 over 0.3.9)" "0 mk-own/taskmaster/0.3.10|$W" "$RC $GOT"
+
+# Installs only for other projects (or recorded under a path this one does not match): the next steps run, not silence.
+tm mk-own/taskmaster/0.4.0
+reg "$WS/another project" '[{id: "taskmaster@mk-p", scope: "project", projectPath: $p, v: "0.1.0"}]'
+run "$NOCLI" "$PROJ" "$INST" $W
+check "taskmaster installed only for another project: the caller's own marketplace's copy runs" "0 mk-own/taskmaster/0.4.0|$W" "$RC $GOT"
+untm mk-own/taskmaster/0.4.0
 
 # ---- not installed: nothing runs, nothing is said, exit 0 --------------------------------------------------------------
 reg "" '[{id: "task-runner@mk-own", scope: "user", v: "1.0.0"}]'
@@ -153,10 +170,11 @@ printf '#!/bin/sh\nprintf "%%s|%%s\\n" alt "$*" >> "$RAN"\n' > "$ALT/plugins/cac
 jq -n --arg c "$ALT/plugins/cache" '{version: 2, plugins: {"taskmaster@mk-x": [{scope: "user", installPath: ($c + "/mk-x/taskmaster/3.0.0")}]}}' > "$ALT/plugins/installed_plugins.json"
 rm -f "$RAN"; (cd "$PROJ" && CLAUDE_CONFIG_DIR="$ALT" PATH="$NOCLI" bash "$INST" $W >/dev/null 2>&1); GOT=$(cat "$RAN" 2>/dev/null)
 check "CLAUDE_CONFIG_DIR: its registry and cache are the ones read" "alt|$W" "$GOT"
-sed -n '/^# Shared block templates\/blocks\/phase-writer.md/,/^cc_phase_writer() {/p' "$PH" > "$WS/block.sh"
-sed -n '/^cc_phase_writer() {/,/^}$/p' "$PH" | sed 1d >> "$WS/block.sh"
+sed -n '/^# Shared block templates\/blocks\/state-root.md/,$p' "$PH" | sed '$d' > "$WS/block.sh"
 got=$(cd "$PROJ" && PATH="$NOCLI" bash -c 'set -euo pipefail; . "$1"; p=$(cc_phase_writer "$2" "") || p=none; echo "$p"; cc_phase_writer "$2" "" >/dev/null && echo found || echo "status $?"' _ "$WS/block.sh" "$PROJ" 2>&1)
 check "the block under set -euo pipefail: nothing found is status 1, and the shell lives on" "none status 1" "$(printf '%s' "$got" | tr '\n' ' ' | sed 's/ $//')"
+got=$(cd "$PROJ" && PATH="$NOCLI" bash -c 'set -euo pipefail; . "$1"; cc_phase_run ""; echo "run 0"; cc_phase_run; echo "bare 0"' _ "$WS/block.sh" 2>&1)
+check "cc_phase_run under set -u with no writer, and with no arguments at all: status 0, silent" "run 0 bare 0" "$(printf '%s' "$got" | tr '\n' ' ' | sed 's/ $//')"
 
 # ---- repo checks: the copies, the drift gate and the by-hand JSON --------------------------------------------------
 TOP=$(cd "$PLUGIN/../.." && pwd)
@@ -171,9 +189,10 @@ if [ -f "$TOP/templates/blocks/phase-writer.md" ] && [ -f "$TOP/scripts/lib/plug
   cp "$PH" "$F/a/scripts/phase.sh"; sed 's/sort -V | tail -n 1/sort | tail -n 1/' "$PH" > "$F/b/scripts/phase.sh"
   got=$( (. "$TOP/scripts/lib/plugin-checks.sh" && cd "$TOP" && pc_shared_blocks "$F" templates/blocks) 2>/dev/null | sed "s|$F/||")
   check "pc_shared_blocks fails a phase.sh whose cc_phase_newest drifted from the block, and only that one" "shared-block-drift b/scripts/phase.sh phase-writer.md" "$got"
-  # The sentinel's JSON spelled in a command or skill is an instruction to write it by hand; phase-sentinel.sh is the one writer.
-  got=$(cd "$TOP" && grep -rlE '\{"phase": ?"' plugins/*/commands plugins/*/skills 2>/dev/null | tr '\n' ' ')
-  check "no command or skill spells the sentinel's JSON for the model to write" "" "$got"
+  # A command, skill or agent spelling the sentinel's JSON, or deleting the file, tells the model to do by hand what only phase-sentinel.sh does.
+  got=$(cd "$TOP" && for f in plugins/*/commands/*.md plugins/*/agents/*.md $(find plugins/*/skills -name '*.md' 2>/dev/null); do
+    [ -f "$f" ] && tr '\n' ' ' < "$f" | grep -qE '\{ *"phase" *:|(rm( -f)?|delete) +.?\.(cc-artifacts|claude)/cc-phase' && printf '%s ' "$f"; done)
+  check "no command, skill or agent spells the sentinel's JSON or deletes the file for the model" "" "$got"
 else
   echo "SKIP: not in the marketplace repo — the copy, drift-gate and by-hand JSON cases"
 fi

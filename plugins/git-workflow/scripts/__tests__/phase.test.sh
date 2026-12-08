@@ -12,7 +12,11 @@ pass=0; fail=0
 check() { if [ "$2" = "$3" ]; then echo "PASS: $1"; pass=$((pass + 1)); else echo "FAIL: $1 — want [$2], got [$3]"; fail=$((fail + 1)); fi; }
 WS=$(mktemp -d); trap 'rm -rf "$WS"' EXIT
 export HOME="$WS/home dir"; mkdir -p "$HOME/.claude/plugins/cache"
-NOCLI=$(printf '%s' "$PATH" | tr ':' '\n' | while IFS= read -r d || [ -n "$d" ]; do [ -x "$d/claude" ] || printf '%s:' "$d"; done); NOCLI=${NOCLI%:}
+# PATH without claude: a directory holding it is replaced by links to everything else in it, so a jq or git beside it stays.
+NOCLI=$(printf '%s' "$PATH" | tr ':' '\n' | { n=0; while IFS= read -r d || [ -n "$d" ]; do
+  if [ -x "$d/claude" ]; then n=$((n + 1)); s="$WS/no cli $n"; mkdir -p "$s"
+    for e in "$d"/*; do [ "${e##*/}" = claude ] || ln -s "$e" "$s/" 2>/dev/null; done; printf '%s:' "$s"
+  else printf '%s:' "$d"; fi; done; }); NOCLI=${NOCLI%:}
 PROJ="$WS/my proj"; mkdir -p "$PROJ/sub dir"; git -C "$PROJ" init -q
 S="$PROJ/.cc-artifacts/cc-phase/S1.json"
 

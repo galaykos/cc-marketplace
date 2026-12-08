@@ -4,7 +4,7 @@ Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions 
 
 ## 0.68.7 — 2026-12-08
 
-- **`phase-sentinel.sh` is the one writer of the sentinel, in fact.** task-runner, git-workflow and code-architecture no longer write the JSON by hand when they cannot find this script, and `/task-runner:run` no longer deletes it by hand; they run it through their own `scripts/phase.sh`. The header says so and names what is not gated: a script writing or deleting the file. The script's behaviour is unchanged.
+- **`phase-sentinel.sh` is the one writer of the sentinel, in fact.** task-runner, git-workflow and code-architecture no longer write the JSON by hand when they cannot find this script, and `/task-runner:run` no longer deletes it by hand; they run it through their own `scripts/phase.sh`. The header says so and names what is not gated: a script writing or deleting the file. The script's behaviour is unchanged; its harness now also pins the `--cwd=<dir>` form those scripts read. Standing: gate in this repository for a command, skill or agent body that spells the JSON or deletes the file (task-runner's `scripts/__tests__/phase.test.sh`); recorded for a script doing it.
 
 ## 0.68.6 — 2026-12-08
 
