@@ -402,7 +402,8 @@ for _ in $(seq 30); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done; ! k
 
 # The order, with a python3 that only records the port it was given and dies: nothing is bound, 8123 and the whole default range included.
 mkdir -p "$tmp/fake"; printf '#!/bin/sh\necho "$5" >> "%s"\nexit 1\n' "$tmp/tried" > "$tmp/fake/python3"
-printf '#!/bin/sh\nwhile kill -0 "$(cat "%s" 2>/dev/null)" 2>/dev/null; do :; done\n' "$tmp/p4/.preview.pid" > "$tmp/fake/sleep"; chmod +x "$tmp/fake/python3" "$tmp/fake/sleep"
+# An absent pid file ends the wait: kill -0 "" succeeds in busybox sh and in bash 5's sh mode, so it must not be asked.
+printf '#!/bin/sh\nwhile p=$(cat "%s" 2>/dev/null) && [ -n "$p" ] && kill -0 "$p" 2>/dev/null; do :; done\n' "$tmp/p4/.preview.pid" > "$tmp/fake/sleep"; chmod +x "$tmp/fake/python3" "$tmp/fake/sleep"
 # order <recorded> <ports> <last>: what a start with no port tries, less the ports something on this machine answers on, and the message when all of it fails
 taken=" $(python3 -c 'import socket, sys
 for p in sys.argv[1:]:

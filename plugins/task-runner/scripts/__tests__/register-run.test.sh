@@ -133,7 +133,7 @@ cp "$RR" "$INST/register-run.sh"; cp "$RR" "$CACHE/lonely/task-runner/1.0.0/scri
 for v in zz-other/taskmaster/9.9.9 cc-plugins-marketplace/taskmaster/0.50.6 cc-plugins-marketplace/taskmaster/0.50.10; do
   mkdir -p "$CACHE/$v/scripts"; printf '#!/bin/sh\necho %s > "%s"\n' "$v" "$WS/picked" > "$CACHE/$v/scripts/phase-sentinel.sh"
 done
-NOCLI=$(printf '%s' "$PATH" | tr ':' '\n' | while IFS= read -r d; do [ -x "$d/claude" ] || printf '%s:' "$d"; done); NOCLI=${NOCLI%:}
+NOCLI=$(printf '%s' "$PATH" | tr ':' '\n' | while IFS= read -r d || [ -n "$d" ]; do [ -x "$d/claude" ] || printf '%s:' "$d"; done); NOCLI=${NOCLI%:}
 pick() { rm -f "$WS/picked"; (cd "$REPO" && PATH="$1" bash "$2" --index "$IDX" --fresh --session s-p >/dev/null 2>"$WS/err"); cat "$WS/picked" 2>/dev/null; }
 if PATH="$NOCLI" command -v claude >/dev/null 2>&1; then bad "installed copy, no CLI" "claude still on the filtered PATH"
 else

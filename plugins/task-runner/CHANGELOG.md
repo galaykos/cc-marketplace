@@ -2,6 +2,11 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.68.6 — 2026-12-08
+
+- **`register-run.test.sh` keeps the last `PATH` entry when it filters out the CLI.** Its no-CLI `PATH` came from a `while read` loop over `PATH` split at `:`. The last entry has no newline after it, so `read` dropped it, and where that entry is the only one holding `mkdir` (Alpine's `/bin`) four cases failed with "cannot create …". The loop now reads a last line that has no newline. Harness only; `register-run.sh` is unchanged.
+- **The bash 3.2 cases are a gate now.** The repo's CI job `plugin-tests-bash32` runs every plugin harness under bash 3.2.57 (macOS `/bin/bash`) in a Linux container and fails the build on a red one. 0.68.2 and 0.68.3 called their bash 3.2 cases recorded because no CI job ran bash 3.2; that standing is now gate for every case the harnesses run there. macOS's own userland (BSD find, APFS) is still not run.
+
 ## 0.68.2 — 2026-12-08
 
 - **`hooks/scope.sh` dates a failed call's named target to the sub-second under bash 3.2.** A command that fails may stop before its redirect, so a named target older than the previous call's marker is skipped. The test was `-nt` alone, which bash 3.2 (macOS `/bin/bash`) and bash 4 compare to the whole second: a file written in the marker's own second was reported as this call's edit, with "revert this edit". The target is now skipped when `-nt` or `find -L … -newer` says the marker is newer. `find -L` follows a link as `-nt` does, and GNU and macOS find compare the full timestamp. Neither test says "newer" wrongly, so under bash 5 the answer is `-nt`'s, also where find reads whole seconds (busybox). Standing: gate for both halves under bash 5 — two new `scope-hook.test.sh` cases fail when `-nt` is dropped (a find that never answers) or `-L` is (a link written through after the marker); recorded for bash 3.2 — "failed redirect: a named target older than the previous call's marker is not reported", named in 0.68.1, passes under 3.2 now, and no CI job runs bash 3.2 yet. Not changed: the hook's three other `-nt` tests (a scope file and the marker against `active-run.json`) still read whole seconds under bash 3.2; no harness case puts those files in one second.
