@@ -119,7 +119,8 @@ them, or deptrac `--formatter=baseline`, dependency-cruiser `--baseline` (or the
 ArchUnit `freeze.refreeze=true` or `freeze.store.default.allowStoreCreation=true`. Shrink-only runs drop fixed entries and
 add none: psalm `--update-baseline`, eslint `--prune-suppressions`, dependency-cruiser
 `--baseline-mode shrink-only`. An ArchUnit run can write its freeze store itself; the detector's
-invocations forbid that on Maven and Gradle alike, and `references/deps.md` says how to check. rector and biome keep no baseline
+invocations set the overrides that forbid it on Maven and on Gradle, and `references/deps.md` names
+what can still beat them and how to check. rector and biome keep no baseline
 file; biome's `lint --suppress` writes ignore comments in bulk, the same move.
 
 ### 6. Report the config gaps last, and loudest
@@ -178,8 +179,6 @@ that an agent confirmed the run before skipping its own.
 
 The never-regenerate rule in step 5 is agent-graded here too. Where the command-guard plugin is
 installed, its `config-guard.sh` is a **gate for a note, not for the write**: it adds a
-`systemMessage` the user sees (no prompt since command-guard 0.11.0) on an edit to an existing
-baseline file named there, or a Bash command passing `--generate-baseline`, `--set-baseline`,
-`--suppress-all`, `--suppress-rule` or phpstan's `-b`; from command-guard 0.11.4 also the
-dependency checkers' baselines (a deptrac baseline, dependency-cruiser's known violations, an
-ArchUnit freeze store) and their writers listed in step 5. The write runs either way.
+`systemMessage` the user sees on an edit to an existing baseline file or a Bash command that
+writes baseline entries, and the write runs. Which files and flags it reads is in command-guard's
+README, not restated here.

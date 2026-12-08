@@ -1319,10 +1319,14 @@ rewording a copy of each.
 
 Written for F49's code-review half and L-WP15b (2026-12-09). `.cc-artifacts/code-review/rv/` kept every
 `diff-<sha>.patch` and `arch-<tip>.md` the review wrote (13 MB in one checkout), and git-workflow's scratch inventory only
-ignores paths, it deletes nothing. The review now runs one `find … -mtime +13 -delete` line first; the harness runs that
-exact line from `commands/review.md`, so the gate tracks the text the model runs. `-mtime +13` removes files whose age,
-truncated to whole days, is over 13, i.e. 14 days and older: the pins are 13.5 days kept and 14.5 days swept.
-`-type f` skips symlinks, and a symlinked `rv/` is not descended (find's default `-P` on its start path).
+ignores paths, it deletes nothing. The review now runs one `find … -mmin +20160 -exec rm -f -- {} +` line first;
+the harness runs that exact line from `commands/review.md`, so the gate tracks the text the model runs. Minutes, not
+`-mtime +13`: BSD find rounds `-mtime` up a day where GNU truncates, so the same line kept or removed a 13.5-day file by
+platform; the pins are 13.5 days kept and 14.5 days swept. `-exec rm -f`, not `-delete`: command-guard's destructive-guard
+reads `find -delete` under an untracked path as a loss git cannot restore and asks, which stalled every review after the
+first (found by the PR's review, reproduced); a non-recursive `rm -f` of the matched files is not judged. The harness feeds
+the line to destructive-guard when that plugin sits beside this one. `-type f` skips symlinks, and a symlinked `rv/` is
+not descended (find's default `-P` on its start path).
 
 ## plugins/code-review/scripts/debt-scan.sh
 

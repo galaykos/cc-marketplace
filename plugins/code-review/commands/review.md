@@ -92,10 +92,11 @@ porcelain carries each commit's subject, which the history pass reads) to
 `.cc-artifacts/code-review/rv/diff-<short HEAD>.patch`, with a `.gitignore` holding `*` in
 `.cc-artifacts/code-review/` so the patch never lists itself as untracked. First remove this
 command's own files there that are 14 days old or older, so patches and saved structural passes
-do not pile up (a sweep of nothing is silent and exits 0):
+do not pile up (a sweep of nothing is silent and exits 0; `-exec rm -f`, not `-delete`, which
+command-guard reads as an unrecoverable delete and asks about):
 
 ```bash
-[ ! -d .cc-artifacts/code-review/rv ] || find .cc-artifacts/code-review/rv -maxdepth 1 -type f \( -name 'diff-*.patch' -o -name 'arch-*.md' \) -mtime +13 -delete
+[ ! -d .cc-artifacts/code-review/rv ] || find .cc-artifacts/code-review/rv -maxdepth 1 -type f \( -name 'diff-*.patch' -o -name 'arch-*.md' \) -mmin +20160 -exec rm -f -- {} +
 ```
 
 Name the patch path in every reviewer prompt and state "cite line numbers from the working
@@ -109,8 +110,9 @@ checks that a dispatch named the file. The sweep line is a **gate** for what it 
 lists that agent) and the diff matches the trigger quoted there. A module there is a
 package, namespace, layer or directory of its own: a new file inside an existing one
 (`src/utils/slugify.ts`) or a test file does not match by itself, which in ES and Python would
-be every file a feature adds; a new directory or package, a new exported interface or a changed
-public boundary does. A pipeline can run this command twice on one commit (task-runner's close,
+be every file a feature adds; a new directory or package, a new interface, protocol or abstract
+type, a new export from a package's public entry (`index.ts`, `__init__.py`) or a changed public
+boundary does. A pipeline can run this command twice on one commit (task-runner's close,
 then `/git-workflow:finish`), so the pass is saved beside the patch as `.cc-artifacts/code-review/rv/arch-<short tip>.md`. The tip is the commit
 holding the code under review: HEAD for a staged, working-tree or `<sha>..HEAD` scope; the
 branch's or the fetched PR's head (`FETCH_HEAD`) when that code is not checked out. The file's

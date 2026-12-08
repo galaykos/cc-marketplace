@@ -161,13 +161,18 @@ for f in deptrac.baseline.yaml deptrac.baseline.yml depfile.baseline.yml depfile
   printf 'x\n' > "$T/dc/$f"
 done
 printf 'deptrac:\n  skip_violations:\n    App\\Billing\\Invoice:\n      - App\\Http\\Request\n' > "$T/dc/config/arch-baseline.yaml"
-printf '{"scripts":{"arch":"depcruise src --ignore-known ./config/known.json","arch:base":"depcruise src --baseline config/known.json"}}\n' > "$T/dc/package.json"
+printf 'x\n' > "$T/dc/config/base.json"; mkdir -p "$T/dc/perf"; printf 'x\n' > "$T/dc/perf/base.json"
+printf '{"scripts":{\n"arch":"depcruise src --ignore-known ./config/known.json",\n"arch:base":"depcruise src --baseline config/base.json",\n"bench":"some-bench --baseline perf/base.json"\n}}\n' > "$T/dc/package.json"
 for f in deptrac.baseline.yaml deptrac.baseline.yml depfile.baseline.yml depfile.baseline.yaml .dependency-cruiser-known-violations.json \
          archunit_store/stored.rules archunit_store/6fc2fd04-b3ab-44e0-8f78-215c66f2174a frozen/stored.rules; do
   notes "$T/dc/$f" "$f is a note"
 done
 notes "$T/dc/frozen/0a1b2c3d"       "a violation file beside stored.rules (a store under its configured path) is a note"
-notes "$T/dc/config/known.json"     "the known-violations file a package.json script names is a note"
+notes "$T/dc/config/known.json"     "the file a package.json script passes to --ignore-known is a note"
+notes "$T/dc/config/base.json"      "the file a package.json script passes to dependency-cruiser's --baseline is a note"
+allows "$T/dc/perf/base.json"       "a file another tool's script passes to --baseline is silent"
+out=$(cd "$T/dc" && jq -cn --arg d "$T/dc" '{session_id:"cg",cwd:$d,tool_name:"create_new_file",tool_input:{pathInProject:"config/known.json",text:"x"}}' | "$BASH_BIN" "$HOOK" 2>/dev/null)
+is_note "$out" && ok "a relative path walks up to the package.json that names it" || bad "a relative path walks up to the package.json that names it" "${out:-<silent>}"
 notes "$T/dc/config/arch-baseline.yaml" "a YAML holding deptrac's skip_violations, whatever its name, is a note"
 r=$(fire "$T/dc/deptrac.baseline.yaml" | jq -r '.systemMessage // empty' 2>/dev/null)
 case "$r" in *'editing an analyzer baseline (`deptrac.baseline.yaml`)'*) ok "a deptrac baseline is named as an analyzer baseline" ;;
@@ -186,6 +191,7 @@ notes "$T/dc/plain/kv.json"         "a symlink to a known-violations file is a n
 ln -s missing.yaml "$T/dc/plain/gone.yaml"
 allows "$T/dc/plain/gone.yaml"      "a dangling symlink is silent"
 bash_notes "echo x > ./dc/deptrac.baseline.yaml" "bash: a ./-led baseline target is a note" deptrac.baseline.yaml
+bash_notes "echo x > ./dc/config/known.json" "bash: a ./-led target only the package.json walk resolves is a note" known.json
 bash_notes "echo x >> $T/dc/archunit_store/stored.rules" "bash: an absolute store target appended to is a note" stored.rules
 bash_notes $'cat > dc/depfile.baseline.yml <<\'EOF\'\nskip_violations: {}\nEOF' "bash: a heredoc over a deptrac baseline is a note" depfile.baseline.yml
 bash_notes "sed -i 's/a/b/' dc/.dependency-cruiser-known-violations.json" "bash: sed -i on the known violations is a note" .dependency-cruiser-known-violations.json
@@ -195,7 +201,7 @@ for c in "vendor/bin/deptrac analyse --formatter=baseline" "vendor/bin/deptrac a
          "vendor/bin/deptrac analyse -f baseline -o deptrac.baseline.yaml" "php deptrac.phar analyse depfile.yaml --formatter=baseline --baseline-dump=x.yml"; do
   bash_notes "$c" "bash: $c is a note" --formatter=baseline
 done
-for c in "npx depcruise src --baseline" "npx dependency-cruiser src test --baseline my-baseline.json" "node_modules/.bin/depcruise src --baseline-mode full --baseline"; do
+for c in "npx depcruise src --baseline" "npx dependency-cruiser src test --baseline my-baseline.json" "npx dependency-cruiser@16 src --baseline" "node_modules/.bin/depcruise src --baseline-mode full --baseline"; do
   bash_notes "$c" "bash: $c is a note" --baseline
 done
 bash_notes "npx depcruise-baseline src test" "bash: depcruise-baseline is a note" depcruise-baseline
@@ -212,6 +218,14 @@ for c in "npx depcruise src --baseline --baseline-mode shrink-only" "npx depcrui
          $'cat > notes.txt <<\'EOF\'\nnpx depcruise src --baseline\nEOF'; do
   bash_allows "$c" "bash: $(printf '%s' "$c" | head -n 1) is silent"
 done
+for c in "grep -rn depcruise-baseline ." "which depcruise-baseline" "grep -n deptrac package.json -f baseline.txt"; do
+  bash_allows "$c" "bash: $c names a tool outside command position: silent"
+done
+bash_asks "grep -rn depcruise-baseline .; sed -i s/a/b/ .claude/settings.json" "bash: a tool word outside command position does not hide a settings write" settings.json
+bash_asks "mvn test -Darchunit.freeze.refreeze=true; echo {} > .claude/settings.json" "bash: a regenerate before a settings write still asks about the settings" settings.json
+bash_notes "npx eslint . --suppress-all; sed -i s/a/b/ tsconfig.json" "bash: a regenerate outranks another config's note" --suppress-all
+ln -s .claude/settings.json "$T/settings-link.json"
+asks "$T/settings-link.json" "a symlink to a settings file asks like the file it names"
 
 # 0.10.0: the strictness file only adds asks and denies, so creating it is silent; editing an existing one (which can drop a line) asks.
 rm -f "$T/.claude/command-guard-strict"

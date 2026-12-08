@@ -12,7 +12,9 @@ The step order is `analyzer-triage`'s; this file adds what is specific to these 
    skip the rule classes; check before calling them enforced. Maven's surefire selects only
    `Test*`, `*Test`, `*Tests` and `*TestCase` unless a pom names its own `<includes>`, so
    `strictness archunit outside-surefire-includes <Class>` is a rule class `mvn verify` never runs
-   (the printed `-Dtest=` run does run it): its rules are not enforced by that step.
+   (the printed `-Dtest=` run does run it): its rules are not enforced by that step, and when
+   every rule class is outside, no Maven step earns `via-tests`. A pom naming
+   `maven-failsafe-plugin` runs `IT*`, `*IT` and `*ITCase` under `verify`, so those count as inside.
 3. Read the baseline before running anything: deptrac's `deptrac.baseline.yaml` (a
    `skip_violations` map, imported from the main config), dependency-cruiser's
    `.dependency-cruiser-known-violations.json`, ArchUnit's freeze store (`archunit_store/` or the
@@ -25,8 +27,10 @@ The step order is `analyzer-triage`'s; this file adds what is specific to these 
    deptrac reads its config only as an argument before 0.19 (`analyse depfile.yaml`), either way
    in 0.19, and only through `--config-file` from 0.20. The detector takes the version from
    composer.lock; with no entry there, a `depfile.*` config gets the argument form. A run that
-   stops on "Too many arguments" or a missing `deptrac.yaml` is a newer deptrac: rerun it with
-   `--config-file=<config>`.
+   rejects the argument ("Too many arguments", "No arguments expected") or stops on a missing
+   `deptrac.yaml` is a newer deptrac: rerun it with `--config-file=<config>`. One that rejects the
+   option ("The "--config-file" option does not exist") is older than 0.19: rerun it with the
+   config as the argument.
    ArchUnit's `FreezingArchRule` writes its store: it re-records every violation under
    `freeze.refreeze=true`, records a new frozen rule's violations as known, and shrinks the
    store when one is fixed. Both invocations set `archunit.freeze.refreeze=false` and
@@ -35,8 +39,10 @@ The step order is `analyzer-triage`'s; this file adds what is specific to these 
    the forked test JVM inherits (the printed form appends to any value the shell already sets). A
    failure reading "Updating frozen violations is disabled" means the diff fixed a frozen violation
    or added a frozen rule, and only what follows "new violations were reported" is new. A Gradle
-   build that replaces the test task's `environment` drops the variable, so compare
-   `git status --porcelain` on the store before and after the Gradle run. A changed store is a
+   build that replaces the test task's `environment` drops the variable, and a test task's own
+   `systemProperty` or `jvmArgs` for an `archunit.freeze.*` key beats it (the JVM reads the
+   variable first), so read the build file for both and compare `git status --porcelain` on the
+   store before and after the Gradle run. A changed store is a
    baseline write: report it and leave keeping or discarding it to the user.
 5. Triage into new violation / baselined or skipped / config gap.
 

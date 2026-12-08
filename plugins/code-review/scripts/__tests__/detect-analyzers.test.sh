@@ -326,9 +326,11 @@ dlock "$dto" qossmic/deptrac-shim 0.18.0
 check "deptrac 0.18 from composer.lock gets its config as an argument" "$dto" 0 \
   "analyzer php deptrac depfile.yaml - 'vendor/bin/deptrac analyse depfile.yaml --no-progress --report-uncovered'"
 refute "deptrac 0.18 never gets --config-file, an option it does not have" "$dto" "--config-file"
+mv "$dto/depfile.yaml" "$dto/deptrac.yaml"
 dlock "$dto" sensiolabs-de/deptrac-shim v0.10.2
-check "a v-prefixed old version from composer.lock gets the argument form" "$dto" 0 \
-  "'vendor/bin/deptrac analyse depfile.yaml --no-progress"
+check "a v-prefixed old version read from composer.lock gets the argument form, whatever the config's name" "$dto" 0 \
+  "'vendor/bin/deptrac analyse deptrac.yaml --no-progress"
+mv "$dto/deptrac.yaml" "$dto/depfile.yaml"
 dlock "$dto" qossmic/deptrac-shim 0.19.3
 check "deptrac 0.19 takes --config-file, even for a depfile.yaml" "$dto" 0 \
   "'vendor/bin/deptrac analyse --config-file=depfile.yaml --no-progress --report-uncovered'"
@@ -465,7 +467,7 @@ echo 'import-linter==2.1' > "$ilpkg/requirements-dev.txt"
 check "import-linter in pyproject.toml and site-packages with no contract is not a checker" "$ilpkg" 1 "none no analyzer config found"
 refute "no import-linter record without a contract" "$ilpkg" "import-linter"
 
-# Independent review of #340: a package name, a config file name in a paths filter or a step name read as a run.
+# A package name, a config file name in a paths filter or a step name never reads as a run.
 dci="$tmp/depcheck-ci"; mkdir -p "$dci/src" "$dci/.github/workflows"
 echo '{"require-dev":{"deptrac/deptrac":"^2"}}' > "$dci/composer.json"
 printf 'deptrac:\n  paths: [src]\n' > "$dci/deptrac.yaml"
@@ -500,6 +502,50 @@ check "a run after an install on the same line still counts" "$dci" 0 \
   "ci .github/workflows/checks.yml deptrac direct" \
   "ci .github/workflows/checks.yml dependency-cruiser direct" \
   "ci .github/workflows/checks.yml import-linter direct"
+cat > "$dci/.github/workflows/pinned.yml" <<'YML'
+jobs:
+  a:
+    steps:
+      - run: npx dependency-cruiser@16 src --config .dependency-cruiser.json
+      - run: pre-commit run import-linter --all-files
+      - run: vendor/bin/deptrac;
+YML
+check "a version-pinned npx dependency-cruiser@16 run still counts" "$dci" 0 "ci .github/workflows/pinned.yml dependency-cruiser direct"
+check "a wrapper naming import-linter (pre-commit run import-linter) still counts" "$dci" 0 "ci .github/workflows/pinned.yml import-linter direct"
+check "a deptrac run ended by ; still counts" "$dci" 0 "ci .github/workflows/pinned.yml deptrac direct"
+cat > "$dci/.github/workflows/keys.yml" <<'YML'
+jobs:
+  a:
+    steps:
+      - uses: shivammathur/setup-php@v2
+        with:
+          tools: deptrac
+      - uses: actions/cache@v4
+        with:
+          path: var/cache/deptrac
+      # - run: vendor/bin/deptrac analyse
+      - run: |
+          # npx depcruise src
+          pipx install import-linter
+        working-directory: tools/deptrac
+YML
+for t in deptrac dependency-cruiser import-linter; do
+  refute "a key other than run:, a comment and a pipx install never credit $t" "$dci" "keys.yml $t"
+done
+cat > "$dci/composer.json" <<'JSON'
+{"require":{"php":"^8.2","deptrac/deptrac":"^2"},"scripts":{"deptrac":"vendor/bin/deptrac analyse","arch":"vendor/bin/deptrac analyse"}}
+JSON
+cat > "$dci/.github/workflows/queue.yml" <<'YML'
+jobs:
+  a:
+    steps:
+      - name: composer deptrac (off for now)
+        run: echo skipped
+      - run: composer require --dev deptrac/deptrac
+YML
+refute "a step name or a composer require never queues a script that credits deptrac" "$dci" "queue.yml deptrac"
+echo 'run: composer arch' > "$dci/.github/workflows/script.yml"
+check "a composer script a run: value invokes still credits deptrac via-script" "$dci" 0 "ci .github/workflows/script.yml deptrac via-script"
 
 au="$tmp/archunit"; mkdir -p "$au/src/test/java/com/acme" "$au/src/test/resources" "$au/archunit_store" "$au/.github/workflows"
 echo '<project><dependency><groupId>com.tngtech.archunit</groupId><artifactId>archunit-junit5</artifactId></dependency></project>' > "$au/pom.xml"
@@ -560,11 +606,12 @@ for m in api core; do
   printf 'import com.tngtech.archunit.junit.AnalyzeClasses;\n@AnalyzeClasses(packages = "%s")\nclass %sRulesTest {}\n' "$m" "$m" > "$agm/$m/src/test/java/${m}RulesTest.java"
 done
 printf 'import com.tngtech.archunit.junit.AnalyzeClasses\n@AnalyzeClasses(packages = ["web"])\nclass WebArchitecture\n' > "$agm/web/src/test/kotlin/WebArchitecture.kt"
+jto_set=${JAVA_TOOL_OPTIONS+set}; jto_old=${JAVA_TOOL_OPTIONS-}
 export JAVA_TOOL_OPTIONS='-Dfile.encoding=UTF-8'
 check "a multi-module Gradle build gets one task per module and the overrides once" "$agm" 0 \
   "analyzer jvm archunit - - '$JTO ./gradlew :api:test --tests apiRulesTest :core:test --tests coreRulesTest :web:test --tests WebArchitecture'"
 refute "the shell's own JAVA_TOOL_OPTIONS is never expanded into the record" "$agm" "file.encoding"
-unset JAVA_TOOL_OPTIONS
+if [ "$jto_set" = set ]; then JAVA_TOOL_OPTIONS=$jto_old; else unset JAVA_TOOL_OPTIONS; fi
 refute "Gradle finds test classes by scanning, so no surefire-includes line" "$agm" "outside-surefire-includes"
 
 # Surefire's default includes are Test*, *Test, *Tests and *TestCase: `mvn verify` never runs a rule class named otherwise.
@@ -576,6 +623,19 @@ check "a Maven rule class outside surefire's default includes is flagged" "$aus"
 refute "a rule class named *Test is inside the default includes" "$au" "outside-surefire-includes"
 echo '<project><build><plugins><plugin><artifactId>maven-surefire-plugin</artifactId><configuration><includes><include>**/*Rules.java</include></includes></configuration></plugin></plugins></build></project>' > "$aus/pom.xml"
 refute "a pom naming its own includes is left to the reader" "$aus" "outside-surefire-includes"
+echo '<project><artifactId>archunit-junit5</artifactId></project>' > "$aus/pom.xml"
+mkdir -p "$aus/.github/workflows"; echo 'run: mvn -B verify' > "$aus/.github/workflows/build.yml"
+refute "a Maven repo whose every rule class is outside the includes gets no via-tests credit" "$aus" "build.yml archunit"
+rm -f "$aus/src/test/java/com/acme/ArchitectureRules.java"
+printf 'package com.acme;\nimport com.tngtech.archunit.junit.AnalyzeClasses;\n@AnalyzeClasses(packages = "com.acme")\npublic class ArchitectureIT {}\n' > "$aus/src/test/java/com/acme/ArchitectureIT.java"
+check "without failsafe, an *IT rule class is outside the includes" "$aus" 0 "strictness archunit outside-surefire-includes ArchitectureIT"
+echo '<project><build><plugins><plugin><artifactId>maven-failsafe-plugin</artifactId></plugin></plugins></build></project>' > "$aus/pom.xml"
+refute "a pom naming maven-failsafe-plugin runs *IT classes under verify" "$aus" "outside-surefire-includes"
+check "and its via-tests credit stands" "$aus" 0 "ci .github/workflows/build.yml archunit via-tests"
+auk="$tmp/archunit-kotlin-maven"; mkdir -p "$auk/src/test/kotlin"
+echo '<project><artifactId>archunit-junit5</artifactId></project>' > "$auk/pom.xml"
+printf 'import com.tngtech.archunit.junit.AnalyzeClasses\n@AnalyzeClasses(packages = ["app"])\nclass ArchitectureTest\nobject Layers\n' > "$auk/src/test/kotlin/ArchitectureTest.kt"
+refute "a helper object beside a test class in its file is never flagged" "$auk" "outside-surefire-includes"
 
 # Independent review of #340: a case pattern inside $(…) ended the substitution under bash 3.2 (macOS /bin/bash).
 # Runs only where a bash:3.2 image is already present; it never pulls one.
@@ -601,7 +661,7 @@ jobs:
 YML
 refute "a step running no test phase or task does not credit ArchUnit" "$au" "lint.yml archunit"
 
-# Independent review of #340: the skip filter read one line at a time, and a step's name read as its command.
+# A skip on another line of the step withholds the credit, and a step's name is never its command.
 cat > "$au/.github/workflows/named.yml" <<'YML'
 jobs:
   b:

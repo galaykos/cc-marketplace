@@ -74,12 +74,12 @@ set +e; out="$(bash "$s" --check)"; rc=$?; set -e
 [ "$rc" -eq 0 ] || fail "a scratch dir with 210 KiB of tracked paths: --check should exit 0 (rc=$rc): $(printf '%s' "$out" | tail -n 3)"
 grep -qE '^\.design-kit/ .*tracked=yes .*TRACKED — not touched' <<<"$out" || fail "a scratch dir with 210 KiB of tracked paths is not reported tracked: $out"
 
-# every inventory row has five tab-separated fields, a known kind and location, and
-# a pattern starting ~/ exactly when its location is home
 grep -qE '^\.cc-artifacts/code-review/rv/	code-review	cleaned	project	' "$here/../skills/branch-completion/references/marketplace-scratch.tsv" \
   || fail "no current row for code-review's .cc-artifacts/code-review/rv/ (the legacy .claude/code-review/ row is not it)"
 grep -qE '^\.claude/code-review/	' "$here/../skills/branch-completion/references/marketplace-scratch.tsv" || fail "the legacy .claude/code-review/ row is gone"
 
+# every inventory row has five tab-separated fields, a known kind and location, and
+# a pattern starting ~/ exactly when its location is home
 awk -F'\t' '!/^#/ && NF {if (NF!=5 || $3!~/^(scratch|cleaned|state)$/ || $4!~/^(project|plugin-data|home)$/ || ($4=="home") != ($1~/^~\//)) {print "bad row: " $0; bad=1}} END {exit bad}' \
   "$here/../skills/branch-completion/references/marketplace-scratch.tsv" || fail "inventory shape"
 echo "PASS scratch-ignore.test.sh"

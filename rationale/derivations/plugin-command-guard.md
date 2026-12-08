@@ -1091,9 +1091,20 @@ above do. A file a project names itself is found on disk, only for an existing t
 JSON elsewhere draws nothing. A symlink is read one link deep. Both branches call one `kind_of`, so Write/Edit and Bash
 cannot drift.
 
-Cost, 21 runs each, two interleaved rounds on the same machine: `git status && ls -la` median 9.3 / 9.9 ms before,
-9.4 / 10.1 ms after; an Edit of an unlisted `.json` (one walk to the repository root) 9.0 / 9.5 ms before, 10.0 / 10.5 ms
-after. Harness: `config-guard.test.sh` 143 → 202 checks, 42 red against 0.11.3.
+The PR's review (2026-12-09) changed four things in the same release. A guard-surface target now outranks a regenerate
+flag: `baseline_regen` used to short-circuit the target scan, so any regenerate word before a settings write turned the ask
+into a note (true since 0.9.5 for `--generate-baseline`; the new words made it easy to hit). A tool word (`depcruise`, `deptrac`,
+`depcruise-baseline`) counts only as the command word, the first word that is no assignment, wrapper (`npx`, `pnpm exec`,
+`sudo`, `env`, `php`) or flag, read through an `@version` suffix, so `grep -rn depcruise-baseline .` stays silent. A
+`package.json` value counts only from a script line naming dependency-cruiser. The on-disk checks are one function per
+tool, and `parent_of` walks a relative path up to `.` instead of re-reading one directory. A symlink is judged as the
+file it names, settings and hooks included; `sed -i` through it replaces the link, so that ask can fire on a write that
+never reaches the file it names (named in the header).
+
+Cost, 21 runs each, two interleaved rounds on the same machine, after the review round: `git status && ls -la`
+median 9.1 / 9.5 ms before, 10.4 / 9.7 ms after (max 11.4 ms); an Edit of an unlisted `.json` (one walk to the
+repository root) 9.5 / 9.1 ms before, 11.2 / 11.2 ms after (max 14.7 ms). Harness: `config-guard.test.sh` 143 → 214
+checks, 47 red against 0.11.3.
 
 Residual: a quoted flag or `JAVA_TOOL_OPTIONS='…'`, `--baseline` reached through a script name, a known-violations path
 named only in a CI file or a non-package.json runner, a store that holds no `stored.rules` yet, a symlink chain past its

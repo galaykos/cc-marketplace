@@ -166,13 +166,16 @@ its variants, any `hooks.json`, a hook script under the `hooks/` dir that holds 
 `.dependency-cruiser-known-violations.json`, an ArchUnit freeze store: `archunit_store/`, or any
 directory holding its `stored.rules` index), and under a name the project picked, a YAML holding
 deptrac's `skip_violations` or the JSON a `package.json` script passes to dependency-cruiser's
-`--ignore-known` or `--baseline`. A symlink to a listed file counts as the file. A Bash command with
-several targets is judged by its first guard-surface target, else its first listed one.
+`--ignore-known` or `--baseline`. A symlink to a listed file counts as the file, a settings or hooks
+file included (a `sed -i` through the link draws it too, though sed replaces the link). A Bash
+command is judged by its first guard-surface target, else a baseline-writing flag below, else its
+first listed target.
 
 An `Edit` of `pyproject.toml` or `setup.cfg` draws the note only when it touches a lint, type-check,
 coverage or test section (`[tool.ruff…]`, `[tool.mypy]`, `[[tool.mypy.overrides]]`,
 `[tool.pytest…]`, `[flake8]`, `[tool:pytest]`, `[mypy-…]`, `[coverage:…]`, and pylint, pyright,
-black, isort, bandit, tox and the pydoc/pycodestyle sections), adds or renames such a header, or
+black, isort, bandit, tox, import-linter's `[tool.importlinter…]` and `[importlinter…]` and the
+pydoc/pycodestyle sections), adds or renames such a header, or
 cannot be placed: an `old_string` missing from the file, found twice, or above every header. A
 version or dependency edit in `[project]` passes silently. A `Write` or a Bash write to either
 file always draws it, since neither says which section it changes.
@@ -183,7 +186,7 @@ and `--suppress-rule`, deptrac's `--formatter=baseline`, dependency-cruiser's `-
 `depcruise-baseline` and `--output-type baseline`, and ArchUnit's `-Darchunit.freeze.refreeze=true`
 or `allowStoreCreation=true`, read outside quotes, comments and heredoc bodies no shell reads.
 Shrink-only runs pass: psalm's `--update-baseline`, eslint's `--prune-suppressions` and
-dependency-cruiser's `--baseline-mode shrink-only` only drop fixed entries. A new finding belongs in a fix or a one-line suppression with its reason, not
+dependency-cruiser's `--baseline-mode shrink-only` (or `format`) add no entries. A new finding belongs in a fix or a one-line suppression with its reason, not
 in a regenerated baseline that turns the run green.
 
 Why: given a gate it cannot satisfy, the cheapest path out is to edit the gate — turn

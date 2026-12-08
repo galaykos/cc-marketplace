@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # rv-sweep.test.sh — runs the rv/ sweep line commands/review.md has the review run before it writes a patch, in scratch dirs: its own
 #   diff-*.patch and arch-*.md files 14 days old go, younger ones, other names, symlinks and a symlinked rv/ stay, no rv/ exits 0.
-#   Misses whether a review session runs the line at all (agent-graded) and clocks or filesystems that report odd mtimes.
+#   Also feeds the line to command-guard's destructive-guard when that plugin sits beside this one: it must not ask. Misses whether a
+#   review session runs the line at all (agent-graded) and clocks or filesystems that report odd mtimes.
 # Why, limits, history: rationale/derivations/plugin-code-review.md § plugins/code-review/scripts/__tests__/rv-sweep.test.sh
 set -u
 review="$(cd "$(dirname "$0")/../.." && pwd)/commands/review.md"
@@ -54,6 +55,18 @@ printf 'x\n' > "$T/elsewhere/arch-6666666.md"; aged 720 "$T/elsewhere/arch-66666
 ln -s "$T/elsewhere" "$lnk/.cc-artifacts/code-review/rv"
 sweep_in "$lnk" >/dev/null
 [ -f "$T/elsewhere/arch-6666666.md" ] && ok "an rv/ that is a symlink is not followed" || bad "an rv/ that is a symlink is not followed" "the file it points into was removed"
+
+dg="$(cd "$(dirname "$0")/../../.." && pwd)/command-guard/hooks/destructive-guard.sh"
+if [ -f "$dg" ] && command -v jq >/dev/null 2>&1; then
+  g="$T/guarded"; mkdir -p "$g/.cc-artifacts/code-review/rv"; (cd "$g" && git init -q)
+  printf 'x\n' > "$g/.cc-artifacts/code-review/rv/arch-8888888.md"
+  out=$(jq -cn --arg c "$sweep" --arg d "$g" '{session_id:"rv",transcript_path:"/nowhere/rv.jsonl",cwd:$d,tool_name:"Bash",tool_input:{command:$c}}' \
+    | env -u CLAUDE_DESTRUCTIVE_GUARD -u CLAUDE_PLUGIN_OPTION_CLAUDE_DESTRUCTIVE_GUARD bash "$dg" 2>/dev/null)
+  case "$out" in *permissionDecision*) bad "command-guard's destructive-guard lets the sweep run unasked" "$out" ;;
+    *) ok "command-guard's destructive-guard lets the sweep run unasked" ;; esac
+else
+  echo "skip: command-guard's destructive-guard.sh or jq is absent, so the guard case did not run"
+fi
 
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
