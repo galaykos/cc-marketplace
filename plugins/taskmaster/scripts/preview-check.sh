@@ -586,8 +586,7 @@ finally:
         signal.signal(s, signal.SIG_IGN)  # a signal from here on would raise where nothing catches it; the run ends within seconds
     if cdp:
         cdp.close()
-        if profile:
-            cdp.leftover(profile)
+        cdp.leftover(profile)
     if profile:
         shutil.rmtree(profile, ignore_errors=True)
 
