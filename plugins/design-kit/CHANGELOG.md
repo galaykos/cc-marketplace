@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.24.4 — 2026-12-08
+
+- **A browser design-kit had to kill leaves no singleton folder in your temp directory.** When the browser did not close in time, `dk check`, `dk notes --shot`, page and board export and `dk snapshot --storage-state` killed it, and Chrome's `com.google.Chrome.XXXXXX` folder (its singleton socket) stayed in `$TMPDIR`. Each now removes that folder once the browser has ended, found through the link in the browser's profile. `dk snapshot --storage-state` also waits for the browser it killed before it removes the profile, which a kill left behind in 1 run of 4: that is less likely now, not gone, since the kill reaches the browser's main process only and its helpers can still be writing into the profile. Standing: gate (`check.test.sh` and `snapshot.test.sh`, "killed: its singleton folder"). Not covered: a browser killed before it made that link, or one still running 2 s (`dk check`) or 5 s (`dk snapshot`) after the kill; other files a killed Chrome leaves in `$TMPDIR`, such as `.com.google.Chrome.XXXXXX` and `com.google.Chrome.chrome_chrome_url_fetcher_.XXXXXX`, seen once from a browser killed 0.5 s after its start.
+- **`check.test.sh` passes while another session runs a design-kit browser.** Its last check looked for a `dk-check-` browser anywhere on the machine; it now looks in its own temp directory. Harness only.
+
 ## 0.24.3 — 2026-12-07
 
 - **A start that a `--stop` waited on prints its address.** `preview.sh` read the address it prints only after it had marked the start done, so a `preview.sh --stop` waiting on that start could remove the address first, and the start printed `preview: ` with nothing after it. The start now reads its address before it marks itself done.

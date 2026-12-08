@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.3 — 2026-12-08
+
+- **The killed-browser case has a ceiling.** `preview-check.test.sh`'s "killed: the kill path" fails a driver that ends 30 s or more after the TERM, as well as one that ends under 7.5 s, so a driver that ends late for another reason no longer passes as the kill path. `preview-check.sh` drops a guard that could never be false; no change in what it does. Harness only.
+
 ## 0.68.2 — 2026-12-08
 
 - **A browser the check had to kill leaves no folder in your temp directory.** When the browser did not close in time, `preview-check.sh` killed it, and Chrome's `com.google.Chrome.XXXXXX` folder (its singleton socket) stayed in `$TMPDIR`. The check now removes that folder, found through the link in the browser's profile. Standing: gate (`preview-check.test.sh`, "killed: its singleton folder"). Not covered: a browser killed before it made that link.

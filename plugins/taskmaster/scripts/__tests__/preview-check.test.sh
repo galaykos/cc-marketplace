@@ -810,7 +810,7 @@ link=""; for _ in $(seq 100); do link="$(readlink "$T"/tmp/vd-check-*/SingletonS
 c="$(pgrep -P "$drv")"; case "$(ps -ww -o args= -p "$c" 2>/dev/null)" in timeout*) main="$(pgrep -P "$c")" ;; *) main="$c" ;; esac
 [ -n "$main" ] && kill -STOP "$main"; t0="$(python3 -c 'import time; print(time.monotonic())')"; kill -TERM "$drv"; wait "$drv"
 took="$(python3 -c 'import sys, time; print(int((time.monotonic() - float(sys.argv[1])) * 1000))' "$t0")"
-[ "$took" -ge 7500 ] && ok || bad "killed: the kill path" "the driver ended $took ms after the TERM; browser pid '$main'"
+[ "$took" -ge 7500 ] && [ "$took" -lt 30000 ] && ok || bad "killed: the kill path" "the driver ended $took ms after the TERM, want 7500 to 29999; browser pid '$main'"
 for _ in $(seq 20); do pgrep -f -- "--user-data-dir=$T/tmp" >/dev/null || break; sleep 0.1; done
 pgrep -f -- "--user-data-dir=$T/tmp" >/dev/null && bad "killed: browser" "$(pgrep -af -- "--user-data-dir=$T/tmp")" || ok
 [ -n "$link" ] && [ -n "$main" ] && [ ! -e "$(dirname "$link")" ] && [ -z "$(ls -A "$T/tmp")" ] && ok \
