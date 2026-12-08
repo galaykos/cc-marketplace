@@ -135,6 +135,12 @@ self_test() {
   got=$rc; case "$out" in *"parsed 1 files of 2 sent"*) ;; *) got="$rc, no count line" ;; esac
   check 'flow: a 3.2 that parsed fewer files than were sent exits 2' 2 "$got"
 
+  mkdir "$t/link" && printf 'echo ok\n' > "$t/link/run" && ln -s run "$t/link/link.sh" \
+    && (cd "$t/link" && git init -q && git add run link.sh) || exit 2
+  out=$(cd "$t/link" && "$BASH" "$self" 2>&1); rc=$?
+  got=$rc; case "$out" in *"1 tracked *.sh, 0 fail bash -n under 3.2"*) ;; *) got="$rc, not [1 tracked, 0 fail]" ;; esac
+  check 'flow: a tracked .sh symlink to a file not named *.sh is parsed through the link' 0 "$got"
+
   mkdir "$t/pull" && printf '#!/bin/sh\necho "docker $*" >> "%s/calls"\nexit 1\n' "$t" > "$t/pull/docker" \
     && printf '#!/bin/sh\necho "sleep $*" >> "%s/calls"\n' "$t" > "$t/pull/sleep" && chmod +x "$t/pull/docker" "$t/pull/sleep" || exit 2
   out=$(PATH="$t/pull:$PATH"; pull32 2>&1); rc=$?
@@ -158,7 +164,7 @@ if [ -n "$b32" ]; then
   parse=$(printf '%s\n' "${files[@]}" | "$b32" -c "$loop" 2>&1); rc=$?
 elif command -v docker >/dev/null 2>&1; then
   pull32
-  parse=$(printf '%s\0' "${files[@]}" | tar --null -T - -cf - \
+  parse=$(printf '%s\0' "${files[@]}" | tar --null -h -T - -cf - \
     | docker run --rm -i "$IMAGE" bash -c "mkdir /w && cd /w && tar xf - && printf '%s\n' \"\$@\" | { $loop; }" sh "${files[@]}" 2>&1); rc=$?
 else
   no32
