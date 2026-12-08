@@ -282,8 +282,8 @@ tr_state_dir() {
       # Relative targets resolve against the Bash call's cwd, where the shell wrote them.
       case "$1" in /*) p="$1" ;; *) p="$cwd/$1" ;; esac
       [ -f "$p" ] || return 1
-      # find -newer, not -nt: bash 3.2 reads -nt to the whole second, so a target written in the marker's second read as written after it.
-      [ -n "${2:-}" ] && [ -n "$(find "$2" -prune -newer "$p" 2>/dev/null)" ] && return 1
+      # bash before 5 reads -nt to the whole second; find -L -newer follows a link as -nt does and keeps the nanoseconds. Neither says newer wrongly.
+      [ -n "${2:-}" ] && { [ "$2" -nt "$p" ] || [ -n "$(find -L "$2" -prune -newer "$p" 2>/dev/null)" ]; } && return 1
       case "$p" in */./* | */../*)
         d=$(CDPATH= cd -- "${p%/*}" 2>/dev/null && pwd) || return 1
         p="$d/${p##*/}" ;;
