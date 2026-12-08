@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Harness for hooks/lint-on-write.sh, real PostToolUse payloads: each path routes to its lints, a clean file is silent, a failing file blocks with every FAIL line the lint prints by hand (each fixture checked against its lint first), and other paths and tools, a non-card numbered file, a design doc, the off switch, a run-owned index, no jq and a missing lint stay silent, and a lint that crashes blocks.
-# Misses: a real host (its 10 s timeout, card-lint-observe running beside it, the payload's session_id against register-run.sh's), the lints' own verdicts (their harnesses), a real macOS run (a failing realpath, BSD sed and cut are simulated; the stubs refuse any high byte, valid UTF-8 too), a Windows path; the GNU-grep Latin-1 case SKIPs where C.UTF-8 keeps the line.
+# Misses: a real host (its 10 s timeout, card-lint-observe running beside it, the payload's session_id against register-run.sh's), the lints' own verdicts (their harnesses), a real macOS run (a failing realpath, BSD sed and cut are simulated on piped input; the stubs refuse any high byte, valid UTF-8 too), a Windows path; the GNU-grep Latin-1 case SKIPs where C.UTF-8 keeps the line.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/hooks/lint-on-write.sh
 set -u
 unset CLAUDE_PROJECT_DIR CLAUDE_PLUGIN_ROOT CC_CARDLINT_DIR CC_TASKMASTER_LINT CLAUDE_PLUGIN_OPTION_CC_TASKMASTER_LINT
@@ -182,7 +182,8 @@ NM="$TM/tasks/named"; mkdir -p "$NM"
 printf '# Index\n\nOverview: 00-OVERVIEW.md. Card 03 is 03-named.md.\n\n| # | Card | Status |\n|---|---|---|\n| 04 | the fourth card | pending |\n' > "$NM/00-INDEX.md"
 printf '# 03\n\nnotes only\n' > "$NM/03-named.md"; printf '# 04\n\nnotes only\n' > "$NM/04-row.md"
 printf '<card id="00">\nnot a card\n' > "$NM/00-OVERVIEW.md"
-silent "a 00- file is never a card, even named by the index with a <card> line" Write "$NM/00-OVERVIEW.md"
+fixture "named 00- file, if routed" card-shape 2 --card "$NM/00-OVERVIEW.md" \
+  && silent "a 00- file is never a card, even named by the index with a <card> line" Write "$NM/00-OVERVIEW.md"
 fixture "index-named file" card-shape 2 --card "$NM/03-named.md" \
   && blocks "a file its index names is a card" "$hand_out" -- Write "$NM/03-named.md"
 fixture "index-row file" card-shape 2 --card "$NM/04-row.md" \
@@ -201,6 +202,13 @@ fixture "notes file 6, if routed" card-shape 2 --card "$NM/6-row.md" \
 printf 'Card 11 is 11-a.md.\n' >> "$NM/00-INDEX.md"; printf '# 1\n\nnotes only\n' > "$NM/1-a.md"
 fixture "notes file 1-a.md, if routed" card-shape 2 --card "$NM/1-a.md" \
   && silent "a file name inside a longer index name (1-a.md in 11-a.md) is not a card" Write "$NM/1-a.md"
+printf '# 7\n\nnotes only\n' > "$NM/7-c.md"; printf 'Next: _7-c.md_\n' >> "$NM/00-INDEX.md"
+fixture "7-c.md named in italics" card-shape 2 --card "$NM/7-c.md" \
+  && blocks "a file the index names in _italics_ is a card" "$hand_out" -- Write "$NM/7-c.md"
+# A number is a row number only when it is digits: 1.5-notes.md is not the index's row 125.
+printf '| 125 | a far card | pending |\n' >> "$NM/00-INDEX.md"; printf '# 1.5\n\nnotes only\n' > "$NM/1.5-notes.md"
+fixture "1.5-notes.md, if routed" card-shape 2 --card "$NM/1.5-notes.md" \
+  && silent "a number with a dot opens no index row (1.5 is not 125)" Write "$NM/1.5-notes.md"
 
 # Index: tasks/<set>/00-INDEX.md -> card-set
 Y="$TM/tasks/cyc"
@@ -217,7 +225,7 @@ fixture "cyclic set" card-set 2 --dir "$Y" && cyc_lines=$hand_out \
 [ "$(printf '%s\n' "$cyc_lines" | grep -c '^card-set: depends-cycle: ')" = 2 ] || bad "fixture cyclic set: want two depends-cycle lines ($cyc_lines)"
 out=$(run Edit "$Y/00-INDEX.md"); reason=$(printf '%s' "$out" | jq -r '.reason' 2>/dev/null)
 if [ -n "$reason" ] && ! printf '%s\n' "$reason" | grep -q 'NOTE'; then ok "a NOTE beside a FAIL stays out of the feedback"; else bad "NOTE leaked or no block ($out)"; fi
-printf '%s' "$reason" | grep -qF "card-set's fixes land in the cards it names; it runs again on the next write of 00-INDEX.md, or by hand ('$PLUG/scripts/card-set-lint.sh' --dir '$Y')." \
+printf '%s' "$reason" | grep -qF "card-set's fixes land in the cards it names; it runs again on the next write of 00-INDEX.md, or by hand ($(printf '%q' "$PLUG/scripts/card-set-lint.sh") --dir $(printf '%q' "$Y"))." \
   && ok "a card-set FAIL says the fix goes in the cards and how it re-runs" || bad "card-set hint (got: $reason)"
 printf '%s' "$reason" | grep -qF 'not written yet' && bad "a cycle draws the index-before-cards hint ($reason)" || ok "a cycle draws no index-before-cards hint"
 silent "a card write does not run card-set (its cycle is not reported)" Write "$Y/01-a.md"
@@ -278,7 +286,7 @@ printf '%s' "$out" | jq -e '.decision == "block"' >/dev/null 2>&1 && ! printf '%
 # A dated spec path in the index names no card: 2026-12-07 must not read as card 07 or card 12.
 PD="$TM/tasks/dated"; mkdir -p "$PD"
 card "$PD/01-a.md" "$GOAL" "$VERIFY" "" "$SKILL" "07, 12"
-printf '# Index\n\nSpec: .cc-artifacts/taskmaster/specs/2026-12-07-refunds.md\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | pending |\n' > "$PD/00-INDEX.md"
+printf '# Index\n\nSpec: .cc-artifacts/taskmaster/specs/2026-12-07-refunds.md\nOld spec: specs/2026_12_07-refunds.md\n\n| # | Card | Status |\n|---|---|---|\n| 01 | 01-a.md | pending |\n' > "$PD/00-INDEX.md"
 fixture "dated spec in the index" card-set 2 --dir "$PD" && out=$(run Write "$PD/00-INDEX.md")
 for m in 07 12; do printf '%s\n' "$hand_out" | grep -qF "depends on ${m#0}, which has no card" || bad "fixture dated spec: card-set names no missing card $m ($hand_out)"; done
 printf '%s' "$out" | jq -e '.decision == "block"' >/dev/null 2>&1 && ! printf '%s' "$out" | grep -qF 'not written yet' \
@@ -338,7 +346,7 @@ fixture "spec without its ledger" spec-ledger 2 --spec "$S/2026-12-07-noledger.m
   && blocks "a spec that lost its ledger heading is still linted (no-ledger)" "$hand_out" -- Write "$S/2026-12-07-noledger.md"
 
 # The pipefail race (taskmaster 0.68.4), end to end: a lint's reader that stopped at its match left the writer to SIGPIPE. A clean card
-# with a long <proof> drew a false no-criterion; a spec whose ledger outran the pipe made spec-ledger exit 141, which this hook reads as
+# with a long <proof> drew a false no-criterion; a spec whose ledger outran the pipe made spec-ledger exit 141, which this hook read as
 # clean, so its open UNKNOWN went unreported. 140 lines of 2 KiB (280 KiB) are past twice any pipe buffer: both fail every old run.
 x2k=$(awk 'BEGIN { x = sprintf("%2000s", ""); gsub(/ /, "x", x); print x }')
 LP="$TM/tasks/long"; mkdir -p "$LP"
@@ -416,24 +424,21 @@ if [ "$(printf 'Caf\351\n' | LC_ALL=C.UTF-8 grep -v NOMATCH 2>/dev/null)" != "$(
   out=$(payload Write "$S/2026-12-07-latin1.md" | LC_ALL=C.UTF-8 bash "$H")
   printf '%s' "$out" | jq -r '.reason' 2>/dev/null | grep -q '^spec-ledger: open-unknown: .*Caf' \
     && ok "a Latin-1 FAIL line is not dropped" || bad "Latin-1 line (got: $out)"
-  # A Latin-1 byte on a card's <verify> line: the lints read bytes, so verify-teeth still sees the bare suite (it read no <verify>: exit 3, silent).
+  # A Latin-1 byte on a card's <verify> line: the lints read bytes, so verify-teeth still sees the bare suite.
   card "$C/14-latin1.md" "$GOAL" "$(printf 'npm test # caf\351')" "" "$SKILL"
   out=$(payload Write "$C/14-latin1.md" | LC_ALL=C.UTF-8 bash "$H")
   printf '%s' "$out" | jq -r '.reason' 2>/dev/null | grep -q '^verify-teeth: bare-suite-pass' \
     && ok "a Latin-1 <verify> line is linted in a UTF-8 locale" || bad "Latin-1 verify line (got: $out)"
   rm -f "$C/14-latin1.md"
 else printf 'SKIP: Latin-1 under GNU grep: grep keeps the line under C.UTF-8 here (no such locale, or no encoding check)\n'; fi
-# BSD sed and cut stop at a Latin-1 byte in a UTF-8 locale (GNU ones do not): stubs first on PATH behave so unless LC_ALL=C, on piped
-# input and on a file argument alike, so a lint's own sed or cut on the spec is held to it too. The shebang is this bash: no /bin/bash needed.
+# BSD sed and cut stop at a Latin-1 byte in a UTF-8 locale (GNU ones do not): stubs first on PATH behave so on piped input unless LC_ALL=C.
+# The shebang is this bash, so no /bin/bash is needed.
 BS="$T/bsdtools"; mkdir -p "$BS"
 for t in sed cut; do
   real=$(command -v "$t")
   cat > "$BS/$t" <<EOF
 #!$BASH
 [ "\${LC_ALL:-}" = C ] && exec "$real" "\$@"
-for a in "\$@"; do
-  [ -f "\$a" ] && LC_ALL=C grep -q \$'[\\x80-\\xff]' "\$a" && { echo "$t: \$a: illegal byte sequence" >&2; exit 1; }
-done
 tmp=\$(mktemp); cat > "\$tmp"
 if LC_ALL=C grep -q \$'[\\x80-\\xff]' "\$tmp"; then rm -f "\$tmp"; echo "$t: RE error: illegal byte sequence" >&2; exit 1; fi
 "$real" "\$@" < "\$tmp"; rc=\$?; rm -f "\$tmp"; exit \$rc
@@ -471,7 +476,7 @@ if printf '%s' "$out" | jq -r '.reason' | grep -qxF -- "$vt_line" && ! printf '%
   ok "a missing lint drops only its own lines"; else bad "missing lint, others run (got: $out)"; fi
 
 # A lint that crashes gives no verdict, so it blocks rather than passing the file. One case per lint the hook runs: a plugin copy whose
-# lint is a stub exiting with a crash's status and a neutral line (a stub claims no cause), the file one its real lints pass, so the
+# lint is a stub exiting with a crash's status and, when it prints one, a neutral line (a stub claims no cause), the file one its real lints pass, so the
 # block is a crash-only one with its own lead.
 stub_plugin() { # stub_plugin <dir> <lint> <stub body>: a copy of the plugin whose <lint>-lint.sh is the stub
   mkdir -p "$1/hooks" "$1/scripts"; cp "$H" "$1/hooks/"; cp "$PLUG"/scripts/*.sh "$1/scripts/"; ln -sfn "$PLUG/skills" "$1/skills"

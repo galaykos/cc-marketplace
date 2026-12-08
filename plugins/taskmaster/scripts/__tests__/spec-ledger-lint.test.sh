@@ -422,6 +422,15 @@ if [ "$(printf 'Caf\351\n' | LC_ALL=C.UTF-8 grep -v NOMATCH 2>/dev/null)" != "$(
   else printf 'FAIL: a Latin-1 Detail: line in a UTF-8 locale (rc=%s want=0; out=<%s>)\n' "$rc" "$out"; fail=$((fail + 1)); fi
 else printf 'SKIP: Latin-1 Detail: line: grep keeps the line under C.UTF-8 here, so the hazard is absent\n'; fi
 
+# 10e) A non-ASCII Source or Invariant cell counts as content: the awk tables run in the caller's locale, so [[:alnum:]] holds a Cyrillic letter.
+#     Only where awk classifies UTF-8 letters (gawk under C.UTF-8; mawk and BWK awk read bytes, where such a cell drew no-source before this change too).
+if [ "$(printf 'д\n' | LC_ALL=C.UTF-8 awk '/[[:alnum:]]/ { print "y" }' 2>/dev/null)" = y ]; then
+  printf '# Spec\n\nDetail: exact\n\n## Success criteria\n\n- x\n\n## Ambiguity ledger (final)\n\n| # | Item | Status | Source |\n|---|---|---|---|\n| 1 | Округление | CLEAR | пользователь |\n\n## Shared state & invariants\n\nNone: одна карточка.\n' > "$tmp/cyrillic.md"
+  set +e; out=$(LC_ALL=C.UTF-8 "$lint" --spec "$tmp/cyrillic.md" 2>&1); rc=$?; set -e
+  if [ "$rc" = 0 ]; then printf 'PASS: a Cyrillic Source cell and None: reason count as content (rc=0)\n'; pass=$((pass + 1))
+  else printf 'FAIL: a Cyrillic Source cell (rc=%s want=0; out=<%s>)\n' "$rc" "$out"; fail=$((fail + 1)); fi
+else printf 'SKIP: Cyrillic Source cell: this awk does not class UTF-8 letters as [[:alnum:]]\n'; fi
+
 # 11) usage errors
 run_case "missing --spec is usage error" 3 "usage error" --line "x"
 run_case "nonexistent file is usage error" 3 "not found" --spec "$tmp/nope.md"

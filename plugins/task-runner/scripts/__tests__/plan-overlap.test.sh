@@ -169,12 +169,19 @@ card 01 02 '<file path="src/a.ts" mode="create"/>'
 card 02 none '<file path="src/b.ts" mode="create"/>'
 { printf '# 02\n\nThe old card used <depends-on>01</depends-on> here.\n\n'; cat "$T/02-card.md"; } > "$T/x" && mv "$T/x" "$T/02-card.md"
 expect "a <depends-on> inside prose is not the card's (no cycle)" 0 "level 1: 01" "cycle" --
-awk '{ print } /^<\/facts>/ { print "<must-not>"; print "<depends-on>01</depends-on>"; print "</must-not>" }' "$T/01-card.md" > "$T/x" && mv "$T/x" "$T/01-card.md"
-sed 's/^<depends-on>01<\/depends-on>$//' "$T/02-card.md" > "$T/x" && mv "$T/x" "$T/02-card.md"
-awk '{ print } /^<\/facts>/ { print "<must-not>"; print "<depends-on>01</depends-on>"; print "</must-not>" }' "$T/02-card.md" > "$T/x" && mv "$T/x" "$T/02-card.md"
-expect "a <depends-on> inside <must-not> is not the card's (no cycle)" 0 "level 1: 01" "cycle" --
+sed '/^The old card used/d' "$T/02-card.md" > "$T/x" && mv "$T/x" "$T/02-card.md"
+awk '{ print } /^<card / { print "<must-not>"; print "<depends-on reason=\"x\">01</depends-on>"; print "<depends-on>01</depends-on>"; print "</must-not>" }' "$T/02-card.md" > "$T/x" && mv "$T/x" "$T/02-card.md"
+expect "a <depends-on> inside <must-not>, before the card's own, is not the card's (no cycle)" 0 "level 1: 01" "cycle" --
+sed '/^<must-not>$/,/^<\/must-not>$/d' "$T/02-card.md" > "$T/x" && mv "$T/x" "$T/02-card.md"
+awk '{ print } /^<card / { print "~~~"; print "<depends-on>01</depends-on>"; print "~~~" }' "$T/02-card.md" > "$T/x" && mv "$T/x" "$T/02-card.md"
+expect "a <depends-on> inside a ~~~ fence is not the card's (no cycle)" 0 "level 1: 01" "cycle" --
+sed '/^~~~$/,/^~~~$/d' "$T/02-card.md" > "$T/x" && mv "$T/x" "$T/02-card.md"
 printf '<depends-on>01</depends-on>\n' >> "$T/02-card.md"
 expect "only the first element is read" 0 "level 1: 01" "cycle" --
+reset
+card 01 none '<file path="src/a.ts" mode="create"/>'
+printf '<card id="02">\n<must-not/>\n<depends-on>01</depends-on>\n<facts>\n<file path="src/b.ts" mode="create"/>\n</facts>\n</card>\n' > "$T/02-card.md"
+expect "a self-closing <must-not/> before <depends-on> hides nothing" 1 "dependent: card 02 depends on card 01" "" -- --group 01,02
 
 # A CRLF index: a milestone id read from a heading with no title would end in CR ("milestone A\r: …"); a Files: path loses its CR either way.
 reset

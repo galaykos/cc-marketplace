@@ -25,14 +25,14 @@ fi
 [ -n "$dir" ] && [ -d "$dir" ] || usage
 
 norm() { local n; n=$(printf '%s' "$1" | sed 's/^0*//'); printf '%s' "${n:-0}"; }
-# first_depends <card>: the first <depends-on> element that opens a line outside <must-not> and outside a code fence; it may span lines. One rule here and in taskmaster's card-set-lint.sh.
+# first_depends <card>: the first <depends-on> element that opens a line outside a <must-not> block (a self-closing <must-not/> opens none) and a ``` or ~~~ fence; it may span lines. The same awk is in taskmaster's card-set-lint.sh (standing: recorded, nothing compares the copies).
 first_depends() {
   awk '{ sub(/\r$/, "") }
-    /^[[:space:]]*```/ { fence = !fence; next }
+    /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
     fence { next }
-    !on && /^[[:space:]]*<must-not/ { mn = 1 }
+    !on && !mn && (/^[[:space:]]*<must-not>/ || /^[[:space:]]*<must-not[[:space:]]/ || /^[[:space:]]*<must-not$/) { if (!index($0, "</must-not>") && $0 !~ /^[[:space:]]*<must-not[^>]*\/>/) mn = 1; next }
     mn { if (index($0, "</must-not>")) mn = 0; next }
-    !on && (/^[[:space:]]*<depends-on>/ || /^[[:space:]]*<depends-on[[:space:]]/ || /^[[:space:]]*<depends-on$/) { on = 1; sub(/^[[:space:]]*<depends-on[^>]*>/, "") }
+    !on && (/^[[:space:]]*<depends-on>/ || /^[[:space:]]*<depends-on[[:space:]][^>]*>/) { on = 1; sub(/^[[:space:]]*<depends-on[^>]*>/, "") }
     on { buf = buf " " $0; if (index(buf, "</depends-on>")) { sub(/<\/depends-on>.*/, "", buf); print buf; exit } }' "$1"
 }
 

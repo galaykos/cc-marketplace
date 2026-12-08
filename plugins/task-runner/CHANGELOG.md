@@ -4,7 +4,7 @@ All notable changes to the task-runner plugin.
 
 ## 0.68.7 — 2026-12-08
 
-- **`plan-overlap.sh` reads a card's own `<depends-on>` only.** It read every element in the card, so a prose example, a `<must-not>` child or a second element added a dependency, and two cards could read as a cycle (exit 3, no plan). It reads the first element that opens a line outside `<must-not>` and a code fence, as taskmaster's `card-set-lint.sh` does. Standing: gate — three `plan-overlap.test.sh` cases, red on 0.68.6.
+- **`plan-overlap.sh` reads a card's own `<depends-on>` only.** It read every element in the card, so a prose example, a `<must-not>` child or a second element added a dependency, and two cards could read as a cycle (exit 3, no plan). It reads the first element that opens a line outside a `<must-not>` block (a self-closing `<must-not/>` opens none) and a ``` or ~~~ fence, as taskmaster's `card-set-lint.sh` does. Standing: gate — five `plan-overlap.test.sh` cases, four of them red on 0.68.6 (the self-closing one pins the new reader).
 - **A CRLF index and a Latin-1 path.** `--index` drops a line's trailing CR, so a milestone heading with no title no longer prints its id with a CR in it; and the planner reads bytes (`LC_ALL=C`), so a `<file>` path holding a Latin-1 byte is no longer dropped in a UTF-8 locale, which read both cards as `no-files` and hid their overlap. Standing: gate — three `plan-overlap.test.sh` cases, red on 0.68.6 (the Latin-1 one where C.UTF-8 makes the hazard real; elsewhere it prints SKIP). Not covered: a numbered notes file still reads as a card here.
 
 ## 0.68.6 — 2026-12-08

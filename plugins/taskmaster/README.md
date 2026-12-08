@@ -324,10 +324,10 @@ spec under `specs/`: a file holding the `## Ambiguity ledger` heading, or any fi
 `*-design.md` (brainstorm's design doc has no ledger). A lint's FAIL
 comes back to the model as block feedback carrying the lint's own line, so the file is fixed in
 the same turn; the write itself stands, and WARN and NOTE lines stay out. A lint that crashes gives no verdict, so it does not
-pass the file: any exit but 0, 2 or 3, and an exit 2 that printed no `<lint>: ` line (bash's status for a syntax error), blocks
+pass the file: any exit but 0, 2 or 3, and an exit 2 that printed no `<lint>: ` line other than a WARN or NOTE (bash's status for a syntax error), blocks
 with "the <lint> lint crashed (exit N)" and asks the model to tell you rather than change the file; a FAIL line printed before a
-crash still counts as a FAIL, and exit 3 (usage: a half-written card) stays silent. The card and spec lints read bytes (`LC_ALL=C`), so
-a Latin-1 line in a card or spec is checked, not dropped as binary. Standing: gate on write
+crash still counts as a FAIL, and exit 3 (usage: a half-written card) stays silent. The card lints read bytes (`LC_ALL=C`), and spec-ledger
+its `Detail:` line, so a Latin-1 line in a card or spec is checked, not dropped as binary. Standing: gate on write
 (`lint-on-write.test.sh`). Off: `CC_TASKMASTER_LINT=off`, or the `cc_taskmaster_lint` option
 under `/config`. Not covered: a file written through Bash (a heredoc, a `>` redirect,
 `sed -i`), the older `taskmaster-docs/` and `.claude/taskmaster/` folders, a Windows path, a card

@@ -26,24 +26,23 @@ root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || root=$PWD
 on_disk() { [ -e "$root/$1" ]; }
 norm() { local n; n=$(printf '%s' "$1" | sed 's/^0*//'); printf '%s' "${n:-0}"; }
 
-# first_depends <card>: the first <depends-on> element that opens a line outside <must-not> and outside a code fence; it may span lines. One rule in card-set-lint.sh and task-runner's plan-overlap.sh.
+# first_depends <card>: the first <depends-on> element that opens a line outside a <must-not> block (a self-closing <must-not/> opens none) and a ``` or ~~~ fence; it may span lines. The same awk is in task-runner's plan-overlap.sh (standing: recorded, nothing compares the copies).
 first_depends() {
   awk '{ sub(/\r$/, "") }
-    /^[[:space:]]*```/ { fence = !fence; next }
+    /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
     fence { next }
-    !on && /^[[:space:]]*<must-not/ { mn = 1 }
+    !on && !mn && (/^[[:space:]]*<must-not>/ || /^[[:space:]]*<must-not[[:space:]]/ || /^[[:space:]]*<must-not$/) { if (!index($0, "</must-not>") && $0 !~ /^[[:space:]]*<must-not[^>]*\/>/) mn = 1; next }
     mn { if (index($0, "</must-not>")) mn = 0; next }
-    !on && (/^[[:space:]]*<depends-on>/ || /^[[:space:]]*<depends-on[[:space:]]/ || /^[[:space:]]*<depends-on$/) { on = 1; sub(/^[[:space:]]*<depends-on[^>]*>/, "") }
+    !on && (/^[[:space:]]*<depends-on>/ || /^[[:space:]]*<depends-on[[:space:]][^>]*>/) { on = 1; sub(/^[[:space:]]*<depends-on[^>]*>/, "") }
     on { buf = buf " " $0; if (index(buf, "</depends-on>")) { sub(/<\/depends-on>.*/, "", buf); print buf; exit } }' "$1"
 }
-# is_card <file> <base>: card-lint-observe's test, as lint-on-write.sh applies it: a <card> or **Verify:** line, or named by the set's
-# 00-INDEX.md (the file name as a whole word, or its number opening a row); a probe-results or notes file beside the cards is none.
+# is_card <file> <base>: lint-on-write.sh's card test (a <card> or **Verify:** line, or named by 00-INDEX.md); a notes file beside the cards is none.
 is_card() {
   local nn esc
   grep -Eq '^<card( |>)|\*\*Verify:\*\*' "$1" && return 0
   [ -f "$dir/00-INDEX.md" ] || return 1
   esc=$(printf '%s' "$2" | sed 's/[][\.*^$+?(){}|]/\\&/g')
-  grep -Eq -- "(^|[^A-Za-z0-9._-])$esc([^A-Za-z0-9_-]|$)" "$dir/00-INDEX.md" && return 0
+  grep -Eq -- "(^|[^A-Za-z0-9.-])$esc([^A-Za-z0-9-]|$)" "$dir/00-INDEX.md" && return 0
   nn=${2%%-*}; case "$nn" in '' | *[!0-9]*) return 1 ;; esac
   grep -Eq "^[[:space:]]*\|[[:space:]]*0*$((10#$nn))[[:space:]]*\|" "$dir/00-INDEX.md"
 }

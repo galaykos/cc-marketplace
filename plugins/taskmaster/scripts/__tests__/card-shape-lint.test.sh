@@ -180,7 +180,7 @@ else printf 'FAIL: race: %s of 50 runs of the good card failed\n' "$bad_runs"; f
 if [ "$(printf 'Caf\351\n' | LC_ALL=C.UTF-8 grep -v NOMATCH 2>/dev/null)" != "$(printf 'Caf\351')" ]; then
   printf '%s\n' "$good" | awk -v l="$(printf '<interface>caf\351</interface>')" '{ print } /^<must>/ { print l }' > "$FX/latin1.md"
   set +e; out=$(LC_ALL=C.UTF-8 "$lint" --card "$FX/latin1.md" 2>&1); rc=$?; set -e
-  if [ "$rc" = 2 ] && grep -q interface-consumer < <(printf '%s' "$out"); then printf 'PASS: a Latin-1 <interface> line is checked in a UTF-8 locale (rc=2)\n'; pass=$((pass+1))
+  if [ "$rc" = 2 ] && grep -q 'interface-consumer: .*<interface>caf' < <(printf '%s' "$out"); then printf 'PASS: a Latin-1 <interface> line is checked in a UTF-8 locale (rc=2)\n'; pass=$((pass+1))
   else printf 'FAIL: a Latin-1 <interface> line in a UTF-8 locale (rc=%s want=2; out=<%s>)\n' "$rc" "$out"; fail=$((fail+1)); fi
 else printf 'SKIP: Latin-1 <interface> line: grep keeps the line under C.UTF-8 here, so the hazard is absent\n'; fi
 

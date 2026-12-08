@@ -207,6 +207,8 @@ mv "$D/01-card.md" "$D/02-card.md"; sed -i.bak 's/<card id="01">/<card id="02">/
 printf '# 1 notes\n' > "$D/1-a.md"
 printf '# Index\n\nCard 11 is 11-a.md.\n\n| # | Card | Status |\n|---|---|---|\n| 02 | 02-card.md | pending |\n' > "$D/00-INDEX.md"
 expect "a file name inside a longer index name (1-a.md in 11-a.md) is no card" "$D" 2 depends-missing
+printf 'Notes: _1-a.md_ holds the probe.\n' >> "$D/00-INDEX.md"
+expect "twin: a file the index names in _italics_ is a card" "$D" 0 ""
 D="$T/only-notes"; mkdir -p "$D"
 printf '# Overview\n\n<card id="00">\n' > "$D/00-OVERVIEW.md"; printf '# Probe results\n' > "$D/13-probe-results.md"
 expect "a set holding only an overview and notes has no cards (usage)" "$D" 3 ""
@@ -225,6 +227,16 @@ card "$D" 01 '' '<change>x</change>' 'npm test' '02'
 card "$D" 02 '' '<change>x</change>' 'npm test' 'none'
 awk '{ print } /^<must>/ { print "\140\140\140"; print "<depends-on>01</depends-on>"; print "\140\140\140" }' "$D/02-card.md" > "$D/x" && mv "$D/x" "$D/02-card.md"
 expect "a <depends-on> inside a code fence is not the card's" "$D" 0 ""
+D="$T/tilde-dep"
+card "$D" 01 '' '<change>x</change>' 'npm test' '02'
+card "$D" 02 '' '<change>x</change>' 'npm test' 'none'
+awk '{ print } /^<must>/ { print "~~~"; print "<depends-on>01</depends-on>"; print "~~~" }' "$D/02-card.md" > "$D/x" && mv "$D/x" "$D/02-card.md"
+expect "a <depends-on> inside a ~~~ fence is not the card's" "$D" 0 ""
+D="$T/selfclose-dep"
+card "$D" 01 '' '<change>x</change>' 'npm test' '02'
+card "$D" 02 '' '<change>x</change>' 'npm test' '01'
+awk '/^<proof>/ { print "<must-not/>" } { print }' "$D/02-card.md" > "$D/x" && mv "$D/x" "$D/02-card.md"
+expect "a self-closing <must-not/> before the card's <depends-on> hides nothing (cycle found)" "$D" 2 depends-cycle
 D="$T/second-dep"
 card "$D" 01 '' '<change>x</change>' 'npm test' '02'
 card "$D" 02 '' '<change>x</change>' 'npm test' 'none'
@@ -237,7 +249,7 @@ card "$D" 02 '' '<change>x</change>' 'npm test' '01'
 expect "twin: the card's own <depends-on> after prose is still read" "$D" 2 depends-cycle
 D="$T/crlf"
 mlcard "$D" 01 02; mlcard "$D" 02 01
-for f in "$D"/*.md; do sed 's/$/\r/' "$f" > "$f.x" && mv "$f.x" "$f"; done
+for f in "$D"/*.md; do awk '{ printf "%s\r\n", $0 }' "$f" > "$f.x" && mv "$f.x" "$f"; done
 expect "a CRLF card's multi-line <depends-on> reads its numbers (cycle found)" "$D" 2 depends-cycle
 # A Latin-1 byte on an <invariant> line: in a UTF-8 locale GNU grep drops the line, so the drift would go unseen. Only where that hazard exists.
 case "$(printf 'Caf\351\n' | LC_ALL=C.UTF-8 grep -v NOMATCH 2>/dev/null)" in

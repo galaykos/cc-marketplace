@@ -25,8 +25,6 @@
 #   2  violation (reason on stderr)
 #   3  usage error (Honest limitation law: .claude/skills/authoring-skills/SKILL.md (in the marketplace repository) "The four laws".)
 set -euo pipefail
-# Bytes, not characters: in a UTF-8 locale GNU grep drops a line holding a Latin-1 byte as binary, so a check on that line would be skipped.
-export LC_ALL=C
 # Under pipefail a reader that can stop early (grep -q, head, an awk exit) never sits after a pipe of two or more lines: the writer would die of SIGPIPE and fail the pipe at random. Capture the text, then test it: case, grep < <(printf …) or ${v%%$'\n'*}. Not a here-string: it is a temp file, and where none can be written bash skips the test. A one-line pipe is safe.
 
 # Run record (card-lint-record.sh), written on both outcomes: the lint ran and what it said, never that the spec is good.
@@ -138,7 +136,8 @@ grep -qEi '^##+[[:space:]]+Success criteria' "$spec" \
   || violation "no-criteria: spec has no '## Success criteria' section — coverage-check and spec-redteam both read that heading"
 
 # grill's detail question: `Detail: guided|exact` (bold label allowed). Missing only warns, so a spec written before the question existed still converts.
-detail=$(grep -m1 -E '^(\*\*)?Detail:' "$spec" | sed -E 's/^(\*\*)?Detail:(\*\*)?[[:space:]]*//; s/[[:space:]`*].*$//' | tr 'A-Z' 'a-z' || true)
+# The Detail line is read as bytes (a Latin-1 byte makes GNU grep drop the line as binary); the awk tables keep the user's locale, so [[:alnum:]] holds a non-ASCII source.
+detail=$(LC_ALL=C grep -m1 -E '^(\*\*)?Detail:' "$spec" | LC_ALL=C sed -E 's/^(\*\*)?Detail:(\*\*)?[[:space:]]*//; s/[[:space:]`*].*$//' | tr 'A-Z' 'a-z' || true)
 if grep -qE '^(\*\*)?Detail:' "$spec"; then
   case "$detail" in guided|exact) ;; *) violation "bad-detail: 'Detail:' is '${detail}' — grill writes exactly guided or exact" ;; esac
 else
