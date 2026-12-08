@@ -2,6 +2,10 @@
 
 All notable changes to the `candor` plugin.
 
+## 0.18.1 — 2026-12-08
+
+- **Clause 6 leaves no `Terminated` line on stderr under bash 3.2.** macOS `/bin/bash` (3.2.57) writes a status line on stderr for a background job a signal killed; bash 5 in a script writes none. When a `quote:` was in neither the cited file nor its HEAD copy, the transcript search killed its watchdog once jq finished, or jq at its 2 s budget, so the hook's stderr carried `gate.sh: line 883: <pid> Terminated ( sleep … )`. The watchdog is now disowned, and the wait for jq discards its stderr, where bash 3.2 reports jq's death. The verdict was never affected. Nothing changes under bash 5. Standing: gate — `gate.test.sh` (11 cases) and `gate-pins.test.sh` (3), which hold stderr empty, fail under bash 3.2 on 0.18.0 and pass on 0.18.1; CI runs them under bash 5 only.
+
 ## 0.18.0 — 2026-12-07
 
 - **Clause 4 reads the index markers by taskmaster's grammar.** `Verify: range` and the `Ultra:`/`Goal:` boost are read only from the lines above the index's first table, exact from their first character (`task-cards/references/index-grammar.md`). Before, any line in any case counted: a lowercase `goal: true` owed the red-team panel here while overseer read no boost, and a `Verify: range` under the card table switched off the per-card checks. An index that writes a marker any other way now owes the per-card checks and no panel; taskmaster 0.68.0's index lint names such a line on a Write or Edit (a Bash write is not linted). Standing: gate — `gate.test.sh` (5 cases, 4 failing on 0.17.4); taskmaster's `index-grammar.test.sh` checks candor and overseer read one index alike.
