@@ -72,6 +72,14 @@ Reading the run's registering session's file would need the run to record that s
 
 The card count reads `card-status.sh --list` (WP8, F21): any id width, the Status column by its header, only the card table. A `| 07 |` line outside the table no longer counts; an index with no headed card table gets no count.
 
+
+### 2026-12-09 — the card count reads card-status.sh's status word (0.68.12)
+
+The closed/open/odd count read the cell by prefix (`^(done|parked|skipped)`), so `doneish` and `parked-later` counted
+closed, and it accepted `in progress` and `in-progress`, which taskmaster's index-lint FAILs. It reads the word column of
+`card-status.sh --list --words` now (that script's § 2026-12-09); `announce-hook.test.sh` 27 fails on 0.68.11, and 6b's
+fixture moved from `in progress` to `in_progress` to stay a vocabulary-only index.
+
 ## plugins/task-runner/hooks/drift.sh
 
 ### Header
@@ -107,8 +115,8 @@ LIMITATION (honest scope — the four laws, see
   - A legitimately wide mechanical request IS a false positive. The breadth-marker list
     below ("everywhere", "rename", "migrate", …) exists to cut the obvious cases, and it
     is a word list, so it will miss phrasings nobody thought of.
-  - It reads the LAST typed user message only. A request built up over three turns is
-    scored against its final sentence.
+  - It reads the LAST human prompt only (0.68.11: candor gate.sh's `human`, not the last
+    string user line). A request built up over three turns is scored against its final sentence.
   - It cannot see a fan-out's total: each subagent context counts its own edits, the same
     aggregate blind spot code-review/hooks/density.sh names for itself.
   - Whether a given extra file was NECESSARY needs a reader. That judgment stays
@@ -156,7 +164,8 @@ leave a leftover muting BOTH hooks.
 
 ```text
 Only the tail is read: a long session's transcript is large, and everything this needs
-sits after the last typed user message.
+sits after the last human prompt (0.68.11: a byte window grown back to that prompt, at
+most 8 MiB, its lines read raw with jq -R, where `fromjson?` is right; see below).
 Transcript lines are JSON OBJECTS, one per line — not JSON-encoded strings. An
 earlier draft piped them through `fromjson`, which wants a string, so every line was
 discarded and the hook was silent on every input including the ones it exists for.
@@ -189,6 +198,32 @@ One question per user message, not per edit. Keyed on the transcript AND the ask
 hashed: the raw key is an absolute path, and pasting one into a filename names a file
 whose parents never existed — see authoring-hooks, references/one-shot-state.md.
 ```
+
+
+### 2026-12-09 — the ask is the last human prompt, read back up to 8 MiB; a run mutes only while live (0.68.12)
+
+From work package WP3 of the gitignored 12-06 plugin review (F13, F14, F15, H26; backlog ledger P01). Each defect has a
+`drift.test.sh` case that fails on 0.68.11:
+
+- **The ask was any string user line.** Stop hook feedback, a compact summary, a slash command's `<command-name>`
+  wrapper, a skill's `isMeta` body and a `[SYSTEM NOTIFICATION` are all written as string user lines, so one written
+  after twelve edits became "the request" with no edit after it, and the hook went silent (seven cases). The ask is now
+  candor gate.sh's `human` (its CLOSING_JQ since #352), copied, not sourced: one plugin cannot read another's files
+  where only one is installed. A prompt of text blocks counts (a case); one opening `<` does not (a control). Residual:
+  a turn a slash command started is read against the typed prompt before it, as candor reads it.
+- **A fixed 900-line tail.** A long turn put the prompt out of reach, and the hook went silent (a 25,000-line case). It
+  now reads back to the prompt: the last 256 KiB, then four times as much on each miss, up to 8 MiB (TAIL_MAX_BYTES).
+  Lines are read raw and parsed one by one (`jq -R`, `fromjson?`), so the line a byte window cuts, or one the host is
+  still writing, is skipped instead of failing the whole read. Past 8 MiB with 12+ files edited in the window, it says
+  once that it could not find the request (marker `drift-far-<cksum of the transcript path>`, removed when a request is
+  found again) instead of scoring the window against an older line.
+  Latency (one machine, three runs each, synthetic transcripts): 2.7 KB, 50 ms before and after; a 2.8 MB 25k-line
+  turn, 13 ms before (silent, wrongly) and 185 ms after; 8.5 MB past the bound, 12 ms before and 435 ms after. The
+  hook's timeout is 5 s.
+- **Any active-run.json muted it for good.** An abandoned run, or another session's, kept drift silent in every later
+  session. It mutes now only while the file was modified within 24 h (RUN_TTL_MINUTES=1440, `find -mmin`, the age the
+  chassis reminder hooks sweep markers at) and its `session_id` is the payload's or absent, the owner test candor's
+  run_clause applies. Residual: a run past 24 h that never rewrites active-run.json gets drift's nudge beside scope.sh.
 
 ## plugins/task-runner/hooks/rv-consent.sh
 
@@ -705,6 +740,13 @@ The three tests 0.68.2 left (above, "Not changed") now share `bash_rel`'s test, 
 Cases (`scope-hook.test.sh`, times pinned with python3 `os.utime(ns=…)`; a filesystem that keeps whole seconds makes them SKIP): 15b's two scope files, one each side of `active-run.json` within its second; a marker after the registration within its second reads the write after it, and one before reads nothing; a failed redirect whose target is older than a marker dated in the registration's second is not reported. The three after-or-older-than-marker cases fail under bash 3.2 on 0.68.2 and pass on 0.68.5; under bash 5 all pass on both. 0.68.1's case "failed redirect: a named target older than the previous call's marker is not reported" was a coin toss under 3.2 (the review's low on :368): it needed `x.js` and the marker to share a wall-clock second. Both are pinned now, `x.js` at .1 s and the marker at .9 s of the second two before the marker's own (so the marker the next hook run writes is always newer than `x.js`, which the bash-5 stub-find case after it needs); with the test back to `-nt` alone it fails on every 3.2 run.
 
 Cost: `newer` forks find only when neither `-nt` direction holds. Under bash 3.2 and 4 that is two files in one whole second: a scope file, the marker or a named target written in the registration's or the marker's second, one find each per call. Under bash 5 it is two identical timestamps, which the tests never meet in practice, so no find runs. A missing `bash-effects.mark` (a run root with no `.git`, where `cc_bash_effects_mark` writes none) is settled by `-nt` as well: the sentinel exists and the marker does not. Before the helper, round 1's `-nt || find` forked one find per live scope file on every tool call, and one or two per Bash call while the marker was missing, under bash 5 too (the coordinator's review low on #348).
+
+
+### 2026-12-09 — a finished run reads card-status.sh's status word (0.68.12)
+
+"Every card closed" read the cell by prefix, so a card left `doneish` turned the scope check off. It reads the word column
+of `card-status.sh --list --words` now; `scope-hook.test.sh` "a card whose cell opens doneish keeps the check on" fails
+on 0.68.11.
 
 ## plugins/task-runner/hooks/spawn-cap.sh
 
@@ -1462,6 +1504,31 @@ kernel; the fix is by measurement, not by a full account of the cause.
 
 `tree_digest` declared `local -x GIT_INDEX_FILE` with no value and assigned the temporary index later. bash 3.2 gives a bare `local -x` an empty value and exports it, so `git rev-parse --git-path index` and every later git call saw `GIT_INDEX_FILE=`: the index path read `./`, `cp -p` failed, and `check-receipt.test.sh` failed 41 cases under 3.2 only (git-workflow's `receipt-fresh.sh`, the byte-identical twin, 24). The variable is now declared with its value, `local -x GIT_INDEX_FILE="$tmp"`, where the plain assignment was. Probed under 3.2 and 5.2 (PR 2's container): with the old form 3.2 exports an empty string when the caller has none and hides an inherited value before the assignment; with the new form both bashes show a child the inherited value (or none) before the assignment, the temporary index after it, and the caller's value after return, which is what 5.2 showed with the old form.
 
+
+### 2026-12-09 — a lock on the receipt; a tee failure is no failed check (0.68.12)
+
+WP3 F16 and F17 (backlog P01). **The lock.** `run` read receipt.json, added its entry and renamed a temp file over it with
+no lock, so runs at once dropped each other's entries: on 0.68.11 eight at once beside a `suite` entry kept
+`p1 p2 p5 suite`, and eight with no receipt yet kept one (`check-receipt.test.sh`). The read-modify-write, and the log
+write with it so a name's log and entry come from one run, now hold `.cc-artifacts/task-runner/.receipt.lock`: a noclobber
+(O_CREAT|O_EXCL) file. The brief said "mkdir (uutils-safe per #297)"; #297's own derivation (plugin-candor.md § Marker
+lock) found mkdir(1) under uutils coreutils exits 0 when it loses the race, and its uutils-safe lock is noclobber, so this
+is that lock. The eight-at-once case also runs with a `mkdir` on PATH that reports success and makes nothing. A lock
+older than 10 s (RECEIPT_LOCK_STALE_SECONDS) is taken over; a waiter tries 150 times 0.1 s apart, past that age, then
+writes unlocked and says so. Whether the receipt is extended or replaced is decided under the lock, so the first of several
+runs on a new commit writes it and the rest extend it. Residual, candor's too: two waiters that both judge one lock stale
+can both take it.
+
+**The tee.** Output went through `tee` into a temp file. A tee that stopped early left the command to die of SIGPIPE,
+recorded as exit 141; one that failed its file and kept passing output left an empty tail above `exit 0`, saying nothing.
+Reproduced with stub `tee`s on PATH (one exiting at once, one draining and exiting 1); the review relayed a crash nobody
+traced, so these are how a tee failure looks to the script, not a measured production failure. A tee that fails now hands
+the rest of the output to `cat`, the command's own exit is recorded, the log holds `(output not kept: tee exited N writing
+the temp log)` where the tail goes, and `run` says so on stderr. A TMPDIR with no room for a temp file no longer refuses
+to run (exit 5): the command runs, and since the tree digest needs a temp index there too, no receipt is written, saying
+why. TAIL_LINES stays 60, nothing in the code argues for another; CHECK_RECEIPT_TAIL_LINES sets another whole number, and
+anything else is a usage error.
+
 ## plugins/task-runner/scripts/code-redteam-diff.sh
 
 ### Header
@@ -1528,6 +1595,13 @@ line" is named by card id and cell, since `card-status.sh --list` carries no lin
 failures (exit 2, 127) read as "no card table", the crash-as-verdict pattern this PR removes from index-lint; they exit 3
 naming the failure, as does a card-status.sh with no `STATUSES` line. The awk runs `LC_ALL=C`, as the lint's does: gawk
 in tr_TR folds `SKIPPED` to a dotless i.
+
+
+### 2026-12-09 — the words come from card-status.sh (0.68.12)
+
+#357 gave this script its own whole-word `word()` over a vocabulary sed-scraped from card-status.sh's STATUSES line. It
+reads `card-status.sh --list --words` and `--statuses` now, the one classifier (card-status.sh § 2026-12-09); a
+card-status.sh that prints no vocabulary, or rows with no word column, exits 3 naming it. Every message is unchanged.
 
 ## plugins/task-runner/scripts/dispatch-lint.sh
 
@@ -1605,6 +1679,12 @@ would read done for code the run branch never got, and coverage-close would coun
 step 3 now, and a parked track's cards carry the worker's own reason (needs-user, misspec), `evidence` only for a conflict,
 an overlap or a timeout, so the close's group-by-reason report files them right. Recorded: no script reads that prose.
 
+
+### 2026-12-09 — the words come from card-status.sh (0.68.12)
+
+As coverage-close.sh: `--list --words` and `--statuses` replace #357's own `word()` and the sed scrape, and the
+`skipped` and `parked` tests read the word column instead of a prefix of the cell. Every message is unchanged.
+
 ## plugins/task-runner/scripts/card-status.sh
 
 Added 2026-11-16 (task-runner 0.59.0), replacing the `card_status` tool that `hooks/status.ts` registered from 0.53.0.
@@ -1655,6 +1735,29 @@ skill's paragraph pointed at each other and at overseer's page, which said it wa
 ### 2026-12-07 — CRLF, and a skip says why (round 2 on #341, 0.68.0)
 
 The coordinator's probe at 1b31424e: a CRLF index whose header has no closing pipe passed index-lint and was refused here ("no card table"), because the trim strips space, tab, backtick and `*` and the header cell read `status\r`; every reader through `--list` then counted nothing. The CR is now stripped first, and a write puts it back on the row it rewrites. `--to skipped` needs `--detail` (the user's pick on the review's skip-remedy medium): a skip with no reason left the report nothing to name. Cases: taskmaster's `index-grammar.test.sh` CRLF block, `card-status.test.sh` "a skip with no detail is refused".
+
+
+### 2026-12-09 — one status-word classifier; an atomic write (0.68.12)
+
+From #357's report (Q5) and WP3 F20 (backlog P01). **The classifier.** Five readers tested a status cell five ways: this
+script's `first_word` (any `[a-z_]` run, so `done-later` read done at the split-parent check and `in_progress-ish`
+drew the second-in_progress note), announce.sh and scope.sh by prefix (`doneish` and `parked-later` read closed), and
+coverage-close.sh and park-check.sh by #357's whole-word `word()` over a vocabulary they sed-scraped from this file. The one
+classifier is now `word()` in this script's table reader, the rule taskmaster's index-lint.sh applies: a STATUSES word,
+whole, followed by nothing, a space, `(` or `:`, read as bytes. `--list --words` prints it between the id and the cell
+(`-` for none) and `--statuses` prints the vocabulary. Of the two forms the brief offered, the word column: a vocabulary
+alone leaves each reader its own copy of the rule. It sits behind `--words` because taskmaster's `index-grammar.test.sh`
+pins the two columns `--list` prints. Changed behaviour: `in progress` and `in-progress`, which announce.sh accepted,
+are outside the vocabulary there too, as the lint FAILs them. Cases red on 0.68.11: `--list --words`, `--statuses`,
+`--words` without `--list`, the `done-later` child, the `in_progress-ish` note.
+
+**The write.** The cell went in by `cat tmp > index`, so a reader (announce, scope, another card-status) could read a
+truncated index mid-write. The new text now goes into a temp file beside the real file, copied first with `cp -p` so it
+has the index's mode, then is renamed over it. A symlinked index is resolved link by link (at most 40) and written at its
+target, so the link stays a link and the temp file needs only the target's directory: on 0.68.11 a link in a directory the
+run cannot write failed (exit 2). Cases red on 0.68.11: a new inode after the write, the read-only link directory; guards
+that pass on both: the mode kept, no temp file left after a write or a refusal. Residual: another hard link keeps the old
+bytes, and two writers at once still race, the last rename winning (the run's rule makes the orchestrator the one writer).
 
 ## plugins/task-runner/scripts/plan-overlap.sh
 
@@ -2178,6 +2281,13 @@ Target set moved: new files carrying the pattern that were not frozen. A file
 added mid-run is the case a one-shot grep cannot see at all.
 ```
 
+
+### 2026-12-09 — an option with no value (0.68.12)
+
+WP3 F18 (backlog P01). The six value options ended `shift 2`; with one argument left bash's `shift 2` fails and shifts
+nothing, so `--measure --id` looped forever. Each now needs its value (`<option> needs a value`, exit 3); the harness
+runs the six under a 10 s cap, and on 0.68.11 all six hit it. Seen, not changed: `--glob` is parsed and never read.
+
 ## plugins/task-runner/scripts/track-ports.sh
 
 Added 2026-11-11. Tracks run in separate worktrees and share every port. No run of this marketplace was counted
@@ -2189,6 +2299,17 @@ make a project's dev server take a port from there, so a hardcoded port is the r
 the git common dir's parent so a claim made from a worktree lands in the main repository. `mkdir` is the lock; one
 older than a minute is taken over, since a killed claimer leaves it behind. Block size 10 and base 4100 are
 choices. "Nothing listens" is a connect to 127.0.0.1 at claim time only.
+
+
+### 2026-12-09 — the harness picks ports it has probed free (0.68.12)
+
+L352-F1 (backlog P01): `track-ports.test.sh` expected fixed blocks from 47100, and on a CI runner something listened in
+47100-47109, so the claim moved on and "the first claim gets the base block" failed once (green on rerun). 47100 sits in
+Linux's ephemeral range (32768-60999), where any test that binds port 0 can land. The harness now takes the first stretch
+of 200 ports from 21100 on which the script's own connect probe finds no listener, below both ephemeral ranges, and names
+every expected block from it; the ceiling block (65526-65535) is probed and its two cases skipped if something listens
+there. The finder checks itself: with a listener planted in its first stretch it must hand out a later one. With listeners
+held on 47103 and 21103, the 0.68.11 harness failed 6 cases and this one passed all. The script is unchanged.
 
 ## plugins/task-runner/scripts/worker-check.sh
 

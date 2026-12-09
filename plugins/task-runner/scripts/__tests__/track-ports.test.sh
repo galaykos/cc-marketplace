@@ -81,7 +81,7 @@ if command -v python3 >/dev/null 2>&1; then
   else
     printf 'SKIP: could not open a listener on %s\n' "$((BASE + 105))"
   fi
-  kill "$LPID" 2>/dev/null
+  kill "$LPID" 2>/dev/null; wait "$LPID" 2>/dev/null
 else
   printf 'SKIP: listening-port case (python3 is required)\n'
 fi
