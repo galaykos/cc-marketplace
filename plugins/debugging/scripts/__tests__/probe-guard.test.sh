@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Harness for hooks/probe-guard.sh against real PreToolUse Bash payloads in a scratch repository.
 # Load-bearing: a staged added `[DEBUG-` code line is noted (a systemMessage, no decision), also on --amend and on -a, and a .sh comment below its header; silent: unstaged, removed lines, git status and git log,
-# a commit message naming the marker, a quoted -a, echo, the off switch, no repository, a bad payload, a doc (*.md, *.txt but CMakeLists.txt, CHANGELOG, .claude-plugin/plugin.json), a .sh file's leading # run (index; disk with -a; no fsmonitor).
+# a commit message naming the marker, a quoted -a, echo, the off switch, no repository, a bad payload, a doc (*.md, *.txt but CMakeLists.txt, CHANGELOG, .claude-plugin/plugin.json), a .sh file's leading # run (index; disk with -a; no fsmonitor; first 100 files).
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 H="$here/../../hooks/probe-guard.sh"
@@ -97,8 +97,13 @@ stage .claude-plugin/plugin.json '{"description": "Note a commit adding a [DEBUG
 silent "a plugin.json naming [DEBUG- is silent" "$(hook 'git commit -m docs')"
 stage docs/notes.txt 'grep for [DEBUG- before you push\n'
 silent "a .txt line naming [DEBUG- is silent" "$(hook 'git commit -m docs')"
-stage 'docs/caf\303\251.md' 'tag probes [DEBUG-\n'
-silent "a .md whose name git quotes (non-ASCII) is silent" "$(hook 'git commit -m docs')"
+stage $'docs/caf\303\251.md' 'tag probes [DEBUG-\n'
+silent "a non-ASCII .md name is silent" "$(hook 'git commit -m docs')"
+stage $'hooks/caf\303\251.sh' '#!/bin/bash\n# notes [DEBUG- lines\nset -u\n'
+silent "a non-ASCII .sh name's header is read: silent" "$(hook 'git commit -m docs')"
+stage $'src/caf\303\251.js' 'console.log("[DEBUG-a1]")\n'
+r=$(reason "$(hook 'git commit -m wip')")
+case "$r" in *$'src/caf\303\251.js:1.'*) ok "a non-ASCII code file is noted under its own name" ;; *) bad "non-ASCII code name (got: $r)" ;; esac
 stage hooks/guard.sh '#!/bin/bash\n# guard.sh — notes a line holding `[DEBUG-`\n\n# Misses: [DEBUG- in a variable\nset -u\nexit 0\n'
 silent "a shell hook's leading # lines naming [DEBUG- are silent, a blank line among them" "$(hook 'git commit -m docs')"
 stage hooks/guard.sh '#!/bin/bash\n# guard.sh — header\nset -u\necho "[DEBUG-a4f2] x=$x" >&2\n'
@@ -143,10 +148,23 @@ stage src/plugin.json '{"debug": "[DEBUG-a1]"}\n'
 notes "a plugin.json outside .claude-plugin/ is read as code" "$(hook 'git commit -m wip')"
 stage hooks/guard.sh '#!/bin/bash\n# notes [DEBUG- lines\nset -u\n'
 git -C "$R" config core.fsmonitor "touch $T/fsmonitor-add; false"; g add hooks/guard.sh
+git -C "$R" config core.fsmonitor "touch $T/fsmonitor-control; false"
+git -C "$R" cat-file blob :0:hooks/guard.sh >/dev/null 2>&1
 git -C "$R" config core.fsmonitor "touch $T/fsmonitor-hook; false"
 out=$(hook 'git commit -m doc'); git -C "$R" config --unset core.fsmonitor
-[ ! -e "$T/fsmonitor-hook" ] && ok "a repository's core.fsmonitor command is not run by the header read" || bad "core.fsmonitor ran from the hook"
+if [ -e "$T/fsmonitor-control" ]; then
+  ok "control: this git runs core.fsmonitor on the same index read without the override"
+  [ ! -e "$T/fsmonitor-hook" ] && ok "a repository's core.fsmonitor command is not run by the header read" || bad "core.fsmonitor ran from the hook"
+else
+  printf 'SKIP: this git runs no core.fsmonitor on a cat-file index read, so the fsmonitor case is NOT exercised\n'
+fi
 silent "with core.fsmonitor set the header line is still silent" "$out"
+reset
+mkdir -p "$R/many"; i=1
+while [ "$i" -le 101 ]; do printf '#!/bin/bash\n# notes [DEBUG- lines\n' > "$R/many/h$(printf '%03d' "$i").sh"; i=$((i + 1)); done
+g add -A
+r=$(reason "$(hook 'git commit -m docs')")
+case "$r" in *"adds 1 line(s)"*"many/h101.sh:2."*) ok "headers past MAX_HEADER_READS (100 .sh files) are read as code: only the 101st is noted" ;; *) bad "header-read cap (got: $r)" ;; esac
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

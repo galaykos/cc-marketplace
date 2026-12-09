@@ -173,6 +173,8 @@ denies "a bats skip \"…\" in a .test.sh still denies" Edit \
   "{\"file_path\":\"$T/run.test.sh\",\"old_string\":\"zz\",\"new_string\":\"  skip \\\"needs docker\\\"\"}"  # skip: the fixture this case must deny
 denies "a bats skip with a single-quoted reason in a tests/*.bats file denies" Edit \
   "{\"file_path\":\"$T/tests/hook.bats\",\"old_string\":\"zz\",\"new_string\":\"  skip 'no network'\"}"  # skip: the fixture this case must deny
+allows "a --pending \"…\" flag in a Ruby file is not an RSpec pending" Edit \
+  "{\"file_path\":\"$T/calc_spec.rb\",\"old_string\":\"zz\",\"new_string\":\"    out = run_cli('--pending \\\"slow\\\"')\"}"  # reason: the flag under test
 denies "a --skip flag and a bare skip \"…\" on one line still denies" Edit \
   "{\"file_path\":\"$T/run.test.sh\",\"old_string\":\"zz\",\"new_string\":\"run --skip \\\"x\\\"; skip \\\"needs docker\\\"\"}"  # skip: the fixture this case must deny
 denies "jest test.skip beside a --skip in its title still denies" Edit \

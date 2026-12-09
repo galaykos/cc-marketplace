@@ -8,7 +8,7 @@ file whose job is history is worse than an honest starting point.
 
 ## 0.19.1 — 2026-12-09
 
-- **A `--skip "…"` flag in a test file is no longer read as a skip.** `protect-tests.sh` denied a line such as `run_case --skip "visual-only card"` in a `.test.sh` harness, taking the flag for bats' or minitest's bare `skip "…"`, so harnesses carried a `# reason:` tail on each such line. A bare `skip` right after a `-` (`--skip "x"`, go test's `-skip "TestX"`) is now a flag, in an Edit, a Write and a Bash heredoc or echo. A bats `skip "…"`, `@pytest.mark.skip`, `it.skip(`/`test.skip(` and Pest's `->skip()` still deny, also on a line holding such a flag. Standing: gate — `protect-tests.test.sh`, 11 new cases, 4 of which fail on 0.19.0; 100 pass.
+- **A `--skip "…"` flag in a test file is no longer read as a skip.** `protect-tests.sh` denied a line such as `run_case --skip "visual-only card"` in a `.test.sh` harness, taking the flag for bats' or minitest's bare `skip "…"`, so harnesses carried a `# reason:` tail on each such line. A bare `skip` right after a `-` (`--skip "x"`, go test's `-skip "TestX"`) is now a flag, in an Edit, a Write and a Bash heredoc or echo; so is `--pending "x"` in a Ruby file, which the RSpec `pending "…"` rule read the same way. A bats `skip "…"`, RSpec's `pending "…"`, `@pytest.mark.skip`, `it.skip(`/`test.skip(` and Pest's `->skip()` still deny, also on a line holding such a flag. Standing: gate — `protect-tests.test.sh`, 12 new cases, 5 of which fail on 0.19.0; 101 pass.
 
 ## 0.19.0 — 2026-12-02
 

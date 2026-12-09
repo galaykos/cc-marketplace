@@ -1,6 +1,6 @@
 #!/bin/bash
 # PreToolUse on Write/Edit/MultiEdit/NotebookEdit/apply_patch/create_new_file and Bash heredoc or echo writes to a test file: denies a newly added skip/only marker (.skip, xit, @pytest.mark.skip, t.Skip, #[ignore], Pest ->skip()…) with no same-line reason, and a Write removing every test; notes to the user and the model (a systemMessage, never a decision) when an Edit drops assertion lines or rewrites an assertion's expected literal.
-# Misses: a weakened assertion written by Write or Bash, one moved into a helper or loosened in meaning (toBe → toBeTruthy), a marker already there, rm, a skip whose argument is unquoted, an expression or on the next line, a bare skip "…" right after a - (read as a flag: --skip "x"), interpreter/cp/mv/sed -i writes, a target in a variable or after a cd; a marker in a string literal denies. CC_PROTECT_TESTS=off, else /config cc_protect_tests; fails open.
+# Misses: a weakened assertion written by Write or Bash, one moved into a helper or loosened in meaning (toBe → toBeTruthy), a marker already there, rm, a skip whose argument is unquoted, an expression or on the next line, a bare skip or pending "…" right after a - (read as a flag: --skip "x"), interpreter/cp/mv/sed -i writes, a target in a variable or after a cd; a marker in a string literal denies. CC_PROTECT_TESTS=off, else /config cc_protect_tests; fails open.
 # Why, limits, history: rationale/derivations/plugin-testing.md § plugins/testing/hooks/protect-tests.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -358,10 +358,10 @@ cc_strip_heredoc_bodies() {
 
   # `.skip(`/`.only(` hang off a test keyword followed by \b: bare, they match a Java or Rust iterator's `.skip(1)` and `it` inside `iter`.
   # Paren-less Ruby arms need a quote after the keyword, which tells a skip from `items.skip 2`; paren-less `pending "…"` is read in .rb files only.
-  # A bare `skip "…"` right after a `-` is a command's flag (`--skip "why"`, go test's `-skip "TestX"`), not bats' or minitest's skip.
+  # A bare `skip "…"` or Ruby `pending "…"` right after a `-` is a command's flag (`--skip "why"`, go test's `-skip "TestX"`), not a skip.
   # Pest: `->only` needs empty parens and `->skip(` Pest's own argument (none, a quoted reason, a closure, a boolean), so a Collection's `->skip(2)` stays silent; a `->`-led line is read in .php files only.
   skip_re='(\b(it|test|describe|context|suite|scenario|feature|bench|fixture|story)\b(\.[A-Za-z]+(\([^)]*\))?)*\.(skip|only|todo|failing)[[:space:]]*\(|\bx(it|describe|test|context|specify)[[:space:]]*[("'\''"]|@pytest\.mark\.skip|markTestSkipped|markTestIncomplete|\bt\.Skip(Now)?[[:space:]]*\(|#\[ignore\]|@Disabled\b|@Ignore\b|\bpending[[:space:]]*\(|(^|[^-[:alnum:]_])skip[[:space:]]+["'\'']|\.skipIf[[:space:]]*\(|(\}\)|\b(it|test|describe|beforeEach)\([^()]*\))([[:space:]]*->[[:space:]]*[A-Za-z]+[[:space:]]*\([^()]*\))*[[:space:]]*->[[:space:]]*(only[[:space:]]*\([[:space:]]*\)|skip[[:space:]]*\([[:space:]]*(\)|["'\'']|fn\b|function\b|true\b|false\b)|(skip(On[A-Za-z]+|Locally)|onlyOn[A-Za-z]+|todo)[[:space:]]*\())'
-  rspec_re='\bpending[[:space:]]+["'\'']'
+  rspec_re='(^|[^-[:alnum:]_])pending[[:space:]]+["'\'']'
   pest_next_re='^[[:space:]]*(->[[:space:]]*[A-Za-z]+[[:space:]]*\([^()]*\)[[:space:]]*)*->[[:space:]]*(only[[:space:]]*\([[:space:]]*\)|skip[[:space:]]*\([[:space:]]*(\)|["'\'']|fn\b|function\b|true\b|false\b)|(skip(On[A-Za-z]+|Locally)|onlyOn[A-Za-z]+|todo)[[:space:]]*\()'
 
   # Reads tool, file, new and old; sets hit, empty when the write is allowed.
