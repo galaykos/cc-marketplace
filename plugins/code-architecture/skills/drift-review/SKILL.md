@@ -72,31 +72,32 @@ Independence breaks the self-grading loop, but it is **best-effort, not guarante
   without the author's bias. **Diff delivery:** a Read/Grep/Glob reviewer has no shell;
   told to diff, it re-reads whole files and grades against memory. Write step 1's diff
   (plus untracked files as `git diff --no-index /dev/null <file>`, plus
-  `git blame -L <a>,+<b> <base> -- <file>` for each modified hunk `@@ -<a>,<b>`) to
-  `.cc-artifacts/code-architecture/rv/diff-<short HEAD>.patch`, with a `.gitignore` holding `*`
-  in `.cc-artifacts/code-architecture/`. Name that path in the prompt and state "cite line
-  numbers from the working file, not the patch". Never tell a Read/Grep/Glob agent to run
-  git. Standing: agent-graded.
-- **Patch cleanup, independent path only.** Before writing the patch, remove this skill's
-  patches a day old or older, left by a run interrupted before its own cleanup; a younger
-  one may be another session's live review, so it stays:
+  `git blame -L <a>,+<b> <base> -- <file>` for each modified hunk `@@ -<a>,<b>`) to a file
+  this run reserves with the line below. Run from wherever the shell sits, it works at the
+  repo root: it writes a `.gitignore` holding `*` in `.cc-artifacts/code-architecture/` when
+  none is there, removes this skill's patches a day old or older (a run interrupted before
+  its own cleanup; a younger one may be another session's live review, so it stays), and
+  prints the absolute path of a new, empty file of this run's own, so two reviews at one
+  HEAD never share one:
 
   ```bash
-  [ ! -d .cc-artifacts/code-architecture/rv ] || find .cc-artifacts/code-architecture/rv -maxdepth 1 -type f -name 'diff-*.patch' -mmin +1440 -exec rm -f -- {} +
+  (cd "$(git rev-parse --show-toplevel)" && rv=.cc-artifacts/code-architecture/rv && mkdir -p "$rv" && { [ -f .cc-artifacts/code-architecture/.gitignore ] || printf '*\n' > .cc-artifacts/code-architecture/.gitignore; } && find "$rv" -maxdepth 1 -type f -name 'diff-*' -mmin +1440 -exec rm -f -- {} + && mktemp "$PWD/$rv/diff-$(git rev-parse --short HEAD).XXXXXX")
   ```
 
-  When the reviewer returns, or returns nothing, delete the patch you wrote, by the
-  `<short HEAD>` in the path you named, before any fix moves HEAD:
+  Name that printed path in the prompt and state "cite line numbers from the working file,
+  not the patch". Never tell a Read/Grep/Glob agent to run git. Standing: agent-graded.
+- **Patch cleanup, independent path only.** When the reviewer returns, or returns nothing,
+  delete the file the reservation printed, before anything else:
 
   ```bash
-  rm -f -- .cc-artifacts/code-architecture/rv/diff-<short HEAD>.patch
+  rm -f -- '<the path the reservation printed>'
   ```
 
-  What stays: the `.gitignore` and an empty `rv/`, and a patch whose run stopped between
-  writing and deleting it, until a later run here finds it a day old. Delete
+  What stays: the `.gitignore`, an empty `rv/`, and a patch whose run stopped between
+  reserving and deleting it, until a later reservation here finds it a day old. Delete
   `.cc-artifacts/code-architecture/rv/` by hand at any time. Standing: gate for what the
-  two lines remove (`scripts/__tests__/drift-review-cleanup.test.sh` runs them from this
-  file); running them is recorded, since no script or agent checks it.
+  two lines make and remove (`scripts/__tests__/drift-review-cleanup.test.sh` runs them from
+  this file); running them is recorded, since no script or agent checks it.
 - **Self-review fallback — inside a subagent, headless, no budget, or where subagent
   dispatch is unavailable.** A subagent cannot dispatch another subagent, and delegated
   execution is the common case here. Then you review the same diff against the same

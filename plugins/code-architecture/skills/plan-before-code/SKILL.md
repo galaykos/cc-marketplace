@@ -159,14 +159,15 @@ a renamed interface moves neither: no offer, not even the question.
 1. Find where the repo keeps its records, from the repo root:
 
    ```bash
-   (cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && for d in "$(cat .adr-dir 2>/dev/null)" docs/adr docs/decisions doc/adr adr; do [ -n "$d" ] && [ -d "$d" ] && { printf '%s\n' "$d"; break; }; done; :)
+   (cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && for d in "$(cat .adr-dir 2>/dev/null)" docs/adr docs/decisions doc/adr adr; do [ -n "$d" ] && [ -d "$d" ] && { (cd "$d" && pwd); break; }; done; :)
    ```
 
-2. Ask once, through AskUserQuestion, before writing anything. A directory printed: "Write
-   `<dir>/<NNNN>-<slug>.md` (Recommended)" / "Skip", where NNNN follows the highest number there
-   (0001 in an empty one) and the repo's own naming wins. Nothing printed: say the repo keeps no
-   decision records and offer "Skip (Recommended)" / "Create `docs/adr/0001-<slug>.md`"; the
-   user may name another path. Write only on a pick: never start a `docs/adr/` or any other
+2. Ask once, through AskUserQuestion, before writing anything. A directory printed (an
+   absolute path; use it as printed, whatever the shell's directory): "Write
+   `<dir>/<NNNN>-<slug>.md` (Recommended)" / "Skip", where NNNN follows the highest number in
+   that directory (0001 in an empty one) and the repo's own naming wins. Nothing printed: say
+   the repo keeps no decision records and offer "Skip (Recommended)" / "Create
+   `docs/adr/0001-<slug>.md` at the repo root"; the user may name another path. Write only on a pick: never start a `docs/adr/` or any other
    `docs/` convention unasked. Headless, or without AskUserQuestion (a subagent): write nothing,
    and put the path it would take, or that none exists, and the draft in the plan or the return,
    for the caller to ask.
