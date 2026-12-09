@@ -23,7 +23,7 @@ repo_root=$(cd "$here" && git rev-parse --show-toplevel)
 command -v node >/dev/null 2>&1 || { printf 'FAIL: node is required to run these tests\n'; exit 1; }
 
 WS=$(mktemp -d)
-trap 'rm -rf "$WS"' EXIT
+trap 'chmod -R u+rwx "$WS" 2>/dev/null; rm -rf "$WS"' EXIT
 pass=0; fail=0
 unset BEHAVIORAL_GATE_TIMEOUT BEHAVIORAL_GATE_TOTAL   # the default-cap and deadline cases read the script's own defaults
 
@@ -84,13 +84,13 @@ mk_stub "$LANGBIN/rspec" .rspecstub.out .rspecstub.rc
 export PATH="$LANGBIN:$PATH"
 
 # ---- case harness: exit code + optional stderr label + live-tree-untouched ----
-# usage: case_run <desc> <workdir> <expected_rc> [--label <substr>] -- <gate args...>
+# usage: case_run <desc> <workdir> <expected_rc> [--label <substr>]... -- <gate args...>
 case_run() {
   local desc="$1" wd="$2" exp="$3"; shift 3
-  local want_label=""
-  if [ "${1:-}" = "--label" ]; then want_label="$2"; shift 2; fi
+  local -a labels; labels=()
+  while [ "${1:-}" = "--label" ]; do labels+=("$2"); shift 2; done
   [ "${1:-}" = "--" ] && shift
-  local before after out rc ok reason
+  local before after out rc ok reason l
   before=$(git_snap)
   set +e
   out=$( cd "$wd" && "$BG" "$@" 2>&1 )
@@ -99,9 +99,9 @@ case_run() {
   after=$(git_snap)
   ok=1; reason=""
   [ "$rc" = "$exp" ] || { ok=0; reason="rc=$rc want=$exp"; }
-  if [ -n "$want_label" ] && ! printf '%s\n' "$out" | grep -q "$want_label"; then
-    ok=0; reason="${reason:+$reason; }missing verdict label '$want_label'"
-  fi
+  for l in ${labels[@]+"${labels[@]}"}; do
+    if ! printf '%s\n' "$out" | grep -q -- "$l"; then ok=0; reason="${reason:+$reason; }missing verdict label '$l'"; fi
+  done
   if [ "$before" != "$after" ]; then
     ok=0; reason="${reason:+$reason; }git-status CHANGED (live tree mutated!)"
   fi
@@ -179,8 +179,7 @@ case_run "a .sh-only diff needs a runner -> no-behavioral-coverage(2)" "$D3" 2 -
 case_run "a .sh beside docs still needs a runner -> no-behavioral-coverage(2)" "$D3" 2 --label 'no-behavioral-coverage' -- --changed 'README.md deploy.sh'
 printf '#!/bin/sh\necho "3 tests, 0 failures"\n' > "$D3/sh-harness"; chmod +x "$D3/sh-harness"
 case_run "a .sh diff with its shell harness as --runner -> covered(0)" "$D3" 0 --label 'VERDICT: covered' -- --changed deploy.sh --runner './sh-harness::^0 tests'
-# A --help smoke proves the script starts, not that the change works: an --entrypoint never stands in for a suite (0.67.1
-# says so in SKILL.md step 3; the code never counted it). A pin of the documented contract, green before and after.
+# A --help smoke proves the script starts, not that the change works: an --entrypoint never stands in for a suite (SKILL.md step 3).
 chmod +x "$D3/deploy.sh"
 case_run "a .sh-only diff with a smokable --entrypoint still needs a runner -> no-behavioral-coverage(2)" "$D3" 2 --label 'no-behavioral-coverage' -- --changed deploy.sh --entrypoint ./deploy.sh
 rm -f "$D3/deploy.sh" "$D3/sh-harness"
@@ -594,6 +593,17 @@ case_run "--runner naming a missing command -> unverifiable-suite(2)" "$CR2" 2 -
 case_run "--runner without the :: separator -> usage error(3)" "$CR2" 3 --label 'usage error' -- \
   --changed calc.ex --runner 'justacommand'
 
+# ---- C5. the empty-output regex: one grep -E cannot read, an empty one, or one matching every line is a usage error(3); one
+# matching only an empty line is not.
+case_run "--runner whose empty-output regex grep -E cannot read -> usage error(3), not covered" "$CR2" 3 --label 'not one grep -E can read' -- \
+  --changed calc.ex --runner './suite.sh::(^0 tests'
+case_run "--runner with an empty empty-output regex -> usage error(3)" "$CR2" 3 --label 'must be non-empty' -- \
+  --changed calc.ex --runner './suite.sh::'
+case_run "--runner whose empty-output regex matches every line -> usage error(3)" "$CR1" 3 --label 'matches an empty line and ordinary text' -- \
+  --changed calc.ex --runner './suite.sh::.*'
+case_run "--runner whose empty-output regex matches only an empty line is accepted -> covered(0)" "$CR1" 0 --label 'VERDICT: covered' -- \
+  --changed calc.ex --runner './suite.sh::^$'
+
 # ---- RF. --runner-for <lang> REPLACES the built-in runner (2026-10-14). A suite reachable only
 # through a container passed as a --runner while the host phpunit beside it failed, and the gate
 # read unverifiable-suite on a green suite. The fixture's host phpunit prints no count.
@@ -611,6 +621,8 @@ case_run "--runner-for an unknown language -> usage error(3)" "$RF" 3 --label 'l
   --changed src/Calc.php --runner-for elixir './suite.sh::No tests'
 case_run "--runner-for without the :: separator -> usage error(3)" "$RF" 3 --label 'must be' -- \
   --changed src/Calc.php --runner-for php './suite.sh'
+case_run "--runner-for whose empty-output regex grep -E cannot read -> usage error(3), not covered" "$RF" 3 --label 'not one grep -E can read' -- \
+  --changed src/Calc.php --runner-for php './suite.sh::No tests['
 case_run "--runner-for a language nothing touched is not run -> no-executable-surface(0)" "$RF" 0 --label 'no-executable-surface' -- \
   --changed notes.md --runner-for php 'no-such-binary-here::x'
 # The replacement keeps the language's own evidence that tests ran (2026-10-15): a `docker exec`
@@ -626,17 +638,44 @@ printf '#!/bin/sh\necho "1 failed, 2 passed in 0.12s"\nexit 1\n' > "$RF/py-red.s
 case_run "--runner-for py, a red suite with a pytest summary -> failing-suite(2)" "$RF" 2 --label 'VERDICT: failing-suite' -- \
   --changed src/calc.py --runner-for py './py-red.sh::no tests ran'
 # Every parser's count line also shows on a red run; the exit code decides. Summary shapes as each runner prints them.
-redsib() { # redsib <lang> <changed> <runner> <output> <rc>
+redsib() { # redsib <lang> <changed> <runner> <output> <rc> [<log line it must print>]
   printf '%s\n' "$4" > "$RF/red.out"; printf '#!/bin/sh\ncat ./red.out\nexit %s\n' "$5" > "$RF/red.sh"; chmod +x "$RF/red.sh"
-  case_run "--runner-for $1, a red $3 suite (exit $5) -> failing-suite(2)" "$RF" 2 --label 'VERDICT: failing-suite' -- \
+  case_run "--runner-for $1, a red $3 suite (exit $5) -> failing-suite(2)" "$RF" 2 --label 'VERDICT: failing-suite' ${6:+--label "$6"} -- \
     --changed "$2" --runner-for "$1" './red.sh::NEVER-PRINTED'
 }
-redsib js src/calc.js jest 'Tests:       1 failed, 2 passed, 3 total' 1
-redsib go src/calc.go 'go test' "$(printf -- '--- FAIL: TestAdd (0.00s)\nFAIL\nFAIL\texample/calc\t0.004s')" 1
-redsib php src/Calc.php PHPUnit "$(printf 'FAILURES!\nTests: 2, Assertions: 2, Failures: 1.')" 1
-redsib rs src/calc.rs 'cargo test' 'test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s' 101
-redsib rb src/calc.rb rspec '2 examples, 1 failure' 1
-redsib java src/Calc.java Surefire '[ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0' 1
+named='tests ran and at least one failed'
+redsib js src/calc.js jest 'Tests:       1 failed, 2 passed, 3 total' 1 "$named"
+redsib go src/calc.go 'go test' "$(printf -- '--- FAIL: TestAdd (0.00s)\nFAIL\nFAIL\texample/calc\t0.004s')" 1 "$named"
+redsib php src/Calc.php PHPUnit "$(printf 'FAILURES!\nTests: 2, Assertions: 2, Failures: 1.')" 1 'FAILURES!/ERRORS!'
+redsib php src/Calc.php Pest "$(printf '  FAILED  Tests\\Unit\\CalcTest > adds\n  Tests:    1 failed, 2 passed (3 assertions)')" 1 "$named"
+redsib rs src/calc.rs 'cargo test' 'test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s' 101 "$named"
+redsib rb src/calc.rb rspec '2 examples, 1 failure' 1 "$named"
+redsib java src/Calc.java Surefire '[ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0' 1 "$named"
+redsib java src/Calc.java 'Gradle test logging' "$(printf 'CalcTest > adds() FAILED\n    org.opentest4j.AssertionFailedError at CalcTest.java:9\n3 tests completed, 1 failed')" 1 "$named"
+# A non-zero exit whose output names no failing test (a coverage threshold, a linter chained after the suite) is still red; the
+# log says no failing test is named and quotes the last line naming fail, error or a threshold, else the last line.
+nonamed() { # nonamed <lang> <changed> <what> <output> <rc> <last line>
+  printf '%s\n' "$4" > "$RF/nn.out"; printf '#!/bin/sh\ncat ./nn.out\nexit %s\n' "$5" > "$RF/nn.sh"; chmod +x "$RF/nn.sh"
+  case_run "--runner-for $1, $3 (exit $5) -> failing-suite(2), no failing test named" "$RF" 2 --label 'VERDICT: failing-suite' \
+    --label "exited $5 with no failing test named; it says: $6" -- --changed "$2" --runner-for "$1" './nn.sh::NEVER-PRINTED'
+}
+nonamed js src/calc.js 'a jest coverage threshold' "$(printf 'PASS src/calc.test.js\nAll files |      85 |      100 |      50 |      85 |\nJest: "global" coverage threshold for lines (90%%) not met: 85%%\nTest Suites: 1 passed, 1 total\nTests:       3 passed, 3 total\nSnapshots:   0 total\nTime:        0.512 s\nRan all test suites.')" 1 \
+  'Jest: "global" coverage threshold for lines (90%) not met: 85%'
+nonamed js src/calc.js 'eslint chained after jest' "$(printf "Tests:       3 passed, 3 total\nRan all test suites.\n\n/app/src/calc.js\n  3:7  error  'x' is assigned a value but never used  no-unused-vars\n\n✖ 1 problem (1 error, 0 warnings)\n")" 1 \
+  '✖ 1 problem (1 error, 0 warnings)'
+# pytest 9.2.0 with pytest-cov and --cov-fail-under=100, -q (2026-12-09): the threshold line sits inside the progress line.
+nonamed py src/calc.py 'a pytest-cov threshold' "$(printf '.\nERROR: Coverage failure: total of 50 is less than fail-under=100\n%73s[100%%]\n%s\nName      Stmts   Miss  Cover\n-----------------------------\ncalc.py       6      3    50%%\n-----------------------------\nTOTAL         6      3    50%%\nFAIL Required test coverage of 100%% not reached. Total coverage: 50.00%%\n1 passed in 0.01s' '' '================================ tests coverage ================================')" 1 \
+  'FAIL Required test coverage of 100% not reached'
+nonamed go src/calc.go 'goleak failing the binary after every test passed' "$(printf 'PASS\ngoleak: Errors on successful test run: found unexpected goroutines\nFAIL\texample/calc\t0.450s\nFAIL')" 1 'FAIL'
+printf '#!/bin/sh\necho "3 tests, 0 failures"\necho "Found 2 errors."\nexit 1\n' > "$RF/lint-after.sh"; chmod +x "$RF/lint-after.sh"
+case_run "--runner (no language), a linter failing after a green count (exit 1) -> failing-suite(2), no failing test named" "$RF" 2 \
+  --label 'VERDICT: failing-suite' --label 'exited 1 with no failing test named; it says: Found 2 errors.' -- \
+  --changed calc.ex --runner './lint-after.sh::^0 tests'
+printf '#!/bin/sh\necho "3 tests, 0 failures"\necho "lint: 2 problems"\nexit 1\n' > "$RF/lint-after.sh"
+case_run "--runner, no line names a failure after a '0 failures' count (exit 1) -> failing-suite(2), the last line quoted" "$RF" 2 \
+  --label 'VERDICT: failing-suite' --label 'exited 1 with no failing test named; it says: lint: 2 problems' -- \
+  --changed calc.ex --runner './lint-after.sh::^0 tests'
+rm -f "$RF/nn.out" "$RF/nn.sh" "$RF/lint-after.sh"
 # A wrapper that loses the exit code: pytest's and PHPUnit's red summaries still read red.
 redsib py src/calc.py 'pytest (wrapper exit 0)' '1 failed, 2 passed in 0.12s' 0
 redsib php src/Calc.php 'PHPUnit (wrapper exit 0)' "$(printf 'FAILURES!\nTests: 2, Assertions: 2, Failures: 1.')" 0
@@ -648,10 +687,10 @@ redsib py src/calc.py 'pytest after a retry log (wrapper exit 0)' "$(printf 'con
 # pytest-sugar and pytest-pretty print a 'Results (0.01s):' block instead of the stats line (pytest 9.2.0, sugar 1.1.1, pretty 1.3.0).
 redsib py src/calc.py 'pytest-sugar (wrapper exit 0)' "$(printf 'Results (0.01s):\n       2 passed\n       1 failed\n         - test_calc.py:10 test_b\n       1 error')" 0
 redsib py src/calc.py 'pytest-pretty, an error only (wrapper exit 0)' "$(printf 'Results (0.01s):\n         3 passed\n         1 error')" 0
-# sugar's '- path:line test' detail line sits inside the block: a count after it is still the block's. pretty -q prints a bare progress line, which counted as the suite
-# having run while its red 'N failed' went unread, so 0.67.1 read this covered.
+# sugar's '- path:line test' detail line sits inside the block: a count after it is still the block's. pretty -q prints a bare progress line, which must not
+# stand in for the block's red 'N failed'; it holds no F here, so the block alone decides.
 redsib py src/calc.py 'pytest-sugar, a detail line before the only error (wrapper exit 0)' "$(printf 'Results (0.01s):\n       3 passed\n       1 skipped\n         - test_calc.py:12 test_c\n       1 error')" 0
-redsib py src/calc.py 'pytest-pretty -q, progress line and a failed (wrapper exit 0)' "$(printf '.F                                                      [100%%]\nResults (0.01s):\n         1 passed\n         1 failed')" 0
+redsib py src/calc.py 'pytest-pretty -q, progress line and a failed (wrapper exit 0)' "$(printf '..                                                      [100%%]\nResults (0.01s):\n         1 passed\n         1 failed')" 0
 rm -f "$RF/red.out" "$RF/red.sh"
 # The built-in paths: a stubbed phpunit, real node --test, and a plain --runner.
 PHR="$WS/php-red"; mkdir -p "$PHR/vendor/bin" "$PHR/tests" "$PHR/src"
@@ -663,9 +702,9 @@ case_run "php built-in, FAILURES! and exit 1 -> failing-suite(2)" "$PHR" 2 --lab
 NR="$WS/node-red"; mkdir -p "$NR"
 printf 'module.exports = (a, b) => a + b;\n' > "$NR/impl.js"
 printf "const test = require('node:test'); const assert = require('node:assert');\ntest('adds', () => assert.strictEqual(require('./impl.js')(1, 1), 3));\n" > "$NR/impl.test.js"
-case_run "node --test built-in, a failing test -> failing-suite(2)" "$NR" 2 --label 'VERDICT: failing-suite' -- --changed impl.js
+case_run "node --test built-in, a failing test -> failing-suite(2)" "$NR" 2 --label 'VERDICT: failing-suite' --label "$named" -- --changed impl.js
 printf '#!/bin/sh\necho "3 tests, 1 failure"\nexit 1\n' > "$RF/plain-red.sh"; chmod +x "$RF/plain-red.sh"
-case_run "--runner (no language), exit 1 over a count -> failing-suite(2)" "$RF" 2 --label 'VERDICT: failing-suite' -- \
+case_run "--runner (no language), exit 1 over a count -> failing-suite(2)" "$RF" 2 --label 'VERDICT: failing-suite' --label "$named" -- \
   --changed calc.ex --runner './plain-red.sh::^0 tests'
 rm -f "$RF/plain-red.sh"
 # RF_<lang> holds the flag's value and is never read from the environment.
@@ -689,12 +728,24 @@ sib js src/calc.js bun 'Ran 5 tests across 1 files.'
 sib js src/calc.js Playwright '  5 passed (3.2s)'
 # ...while jest's suite count is still not a test count, under a workspace prefix too.
 sib js src/calc.js jest "$(printf 'web:tests: Test Suites: 1 passed, 1 total\nweb:tests: Tests:       0 total')" 'empty-suite(2)' 2 'empty-suite'
-# `pytest -qq` prints no summary, only its progress line (2026-10-15): a green wrapper read
-# unverifiable-suite. A pass or fail letter there counts; skips alone do not.
-sib py src/calc.py 'pytest -qq' '.....F.                                              [100%]'
+# `pytest -qq` prints no summary, only its progress line: a pass or fail letter there counts, skips alone do not, and an F or E
+# letter, a FAILED or ERROR line naming a test, or unittest's 'FAILED (' is a red test under a wrapper exiting 0.
+sib py src/calc.py 'pytest -qq' '.......                                              [100%]'
 sib py src/calc.py 'pytest -qq, all skipped' 'sss                                                  [100%]' 'unverifiable-suite(2)' 2 'unverifiable-suite'
-# Only pytest's stats line ('N failed, M passed in 0.12s') reads red under a wrapper exiting 0 (2026-12-06 review of 0.66.0):
-# the check matched prose anywhere, so a linter's "Found 3 errors" or a warning's "1 failed attempt" turned a green run red.
+sib py src/calc.py 'pytest -qq, an F letter' '.....F.                                              [100%]' 'failing-suite(2)' 2 'failing-suite'
+sib py src/calc.py 'pytest -qq, an E letter' '..E.                                                 [100%]' 'failing-suite(2)' 2 'failing-suite'
+# pytest 9.2.0 -qq output (2026-12-09): a failed test, then pytest-cov's warnings splitting the progress line from its [100%].
+sib py src/calc.py 'pytest -qq, a failed test' "$(printf '.F                                                                       [100%%]\n=================================== FAILURES ===================================\n____________________________________ test_b ____________________________________\n\n    def test_b():\n>       assert 1 == 2\nE       assert 1 == 2\n\ntest_calc.py:5: AssertionError\n=========================== short test summary info ============================\nFAILED test_calc.py::test_b - assert 1 == 2')" 'failing-suite(2)' 2 'failing-suite'
+sib py src/calc.py 'pytest -qq --cov, a failed test, the progress line split' "$(printf '.F/usr/lib/python3/coverage/control.py:981: CoverageWarning: No data was collected.\nERROR: Coverage failure: total of 0 is less than fail-under=100\n%73s[100%%]\nFAILED test_calc.py::test_b - assert 1 == 2' '')" 'failing-suite(2)' 2 'failing-suite'
+sib py src/calc.py 'pytest -qq --cov, a setup error, the progress line split' "$(printf '.E/usr/lib/python3/coverage/control.py:981: CoverageWarning: No data was collected.\nERROR: Coverage failure: total of 0 is less than fail-under=100\n%73s[100%%]\nERROR test_calc.py::test_c - RuntimeError: setup boom' '')" 'failing-suite(2)' 2 'failing-suite'
+sib py src/calc.py 'unittest, a failure' "$(printf 'Ran 2 tests in 0.000s\n\nFAILED (failures=1)')" 'failing-suite(2)' 2 'failing-suite'
+sib py src/calc.py 'pytest -qq, a rerun then an F' 'R.F                                                  [100%]' 'failing-suite(2)' 2 'failing-suite'
+sib py src/calc.py 'pytest -qq, a rerun then passes' 'R..                                                  [100%]'
+sib py src/calc.py 'unittest, an unexpected success after a skip' "$(printf 'Ran 3 tests in 0.001s\n\nFAILED (skipped=1, unexpected successes=1)')" 'failing-suite(2)' 2 'failing-suite'
+# A log line that opens FAILED or ERROR names no pytest test unless a path.py:: follows: a Rust tracing line or prose before a green line.
+sib py src/calc.py 'a tracing log line, then pytest' "$(printf 'ERROR my_crate::module: retrying connection\n4 passed in 0.02s')"
+sib py src/calc.py 'a FAILED ( prose line, then pytest' "$(printf 'FAILED (see deploy.log), retrying\n4 passed in 0.02s')"
+# A linter's or a warning's count before a green stats line is prose, not a red count.
 sib py src/calc.py 'ruff --fix, then pytest' "$(printf 'Found 3 errors (3 fixed, 0 remaining).\n4 passed in 0.02s')"
 sib py src/calc.py 'a warning, then pytest' "$(printf 'UserWarning: retry: 1 failed attempt, recovering\n4 passed, 1 warning in 0.02s')"
 sib py src/calc.py 'pytest-subtests, green' '==== 2 passed, 3 subtests passed in 0.12s ===='
@@ -703,13 +754,16 @@ sib py src/calc.py 'a retry banner, no pytest' 'retry: 1 failed attempt, giving 
 # The red check reads the matched stats part of a line, not the line: "1 failed attempt" before a stats-shaped tail is prose.
 sib py src/calc.py 'a retry log, then pytest' "$(printf 'connect: 1 failed attempt, 2 retries in 1.5s\n4 passed in 0.02s')"
 # pytest lists its own kinds first and a plugin's after them ("3 subtests passed" last): a kind outside [a-z]+ is still one stats part, so the line's "1 failed" reads red.
-# A -q progress line before it shows a suite ran, which must not turn a red read into covered.
-sib py src/calc.py 'a plugin kind after pytest own kinds, -q progress line' "$(printf '.F..                                                    [100%%]\n==== 1 failed, 3 passed, 1 flaky-retry in 0.12s ====')" 'failing-suite(2)' 2 'failing-suite'
-sib py src/calc.py 'a plugin kind in the middle, -q progress line' "$(printf '.F..                                                    [100%%]\n==== 1 failed, 1 flaky-retry, 3 passed in 0.12s ====')" 'failing-suite(2)' 2 'failing-suite'
+# A -q progress line before it shows a suite ran, which must not turn a red read into covered; it holds no F, so the stats line alone decides.
+sib py src/calc.py 'a plugin kind after pytest own kinds, -q progress line' "$(printf '....                                                    [100%%]\n==== 1 failed, 3 passed, 1 flaky-retry in 0.12s ====')" 'failing-suite(2)' 2 'failing-suite'
+sib py src/calc.py 'a plugin kind in the middle, -q progress line' "$(printf '....                                                    [100%%]\n==== 1 failed, 1 flaky-retry, 3 passed in 0.12s ====')" 'failing-suite(2)' 2 'failing-suite'
 sib py src/calc.py 'a plugin kind in the middle' '==== 1 failed, 1 flaky-retry, 3 passed in 0.12s ====' 'failing-suite(2)' 2 'failing-suite'
 # A stats part whose own count item no stats part can start from (an identifier glued to it) is no stats line: the progress line must not stand in for it.
-sib py src/calc.py 'an identifier glued to a count, -q progress line' "$(printf '.F..                                                    [100%%]\njob_1 failed, 3 passed in 0.12s')" 'unverifiable-suite(2)' 2 'unverifiable-suite'
+sib py src/calc.py 'an identifier glued to a count, -q progress line' "$(printf '....                                                    [100%%]\njob_1 failed, 3 passed in 0.12s')" 'unverifiable-suite(2)' 2 'unverifiable-suite'
 sib py src/calc.py 'a timing phrase, then a red stats part' 'up: 2 retries in 1.5s 1 failed, 3 passed in 0.02s' 'failing-suite(2)' 2 'failing-suite'
+# A count glued to an identifier before it, or a time glued to a word after it, is no stats part: the green line after it decides.
+sib py src/calc.py 'an identifier glued to a count before its time' "$(printf 'job_2 failed in 1.5s\n4 passed in 0.02s')"
+sib py src/calc.py 'a time glued to a word after it' "$(printf 'retry: 1 failed in 2sec\n4 passed in 0.02s')"
 sib py src/calc.py 'pytest-sugar' "$(printf ' test_calc.py ✓✓✓✓        100%% ██████████\n\nResults (0.01s):\n       4 passed')"
 sib py src/calc.py 'pytest-pretty' "$(printf 'test_calc.py ....        [100%%]\nResults (0.01s):\n         4 passed')"
 sib py src/calc.py 'a Results header, no counts' "$(printf 'Results (0.01s):\n  see report.html')" 'unverifiable-suite(2)' 2 'unverifiable-suite'
@@ -1001,9 +1055,9 @@ BEHAVIORAL_GATE_TIMEOUT=1m case_run "BEHAVIORAL_GATE_TIMEOUT=1m caps a suite at 
 BEHAVIORAL_GATE_TIMEOUT=1.5m case_run "BEHAVIORAL_GATE_TIMEOUT=1.5m is refused -> usage error(3)" "$TT" 3 \
   --label 'BEHAVIORAL_GATE_TIMEOUT must be whole seconds' -- --changed calc.ex --runner 'echo 3 tests::^0 tests'
 
-# ---- PF. the pipefail race (task-runner 0.68.4). Under pipefail, `printf '%s\n' "$CAP" | grep -q` stopped reading at its match, printf
-# died of SIGPIPE writing the rest, and the test read false. Each runner here prints its signal line, then 280 KiB (past twice the 64 KiB
-# pipe buffer of Linux and macOS), so the old form fails every run; a closing line, where one is given, is what the old form read instead.
+# ---- PF. long runner output. Each runner here prints its signal line, then 280 KiB (past twice the 64 KiB pipe buffer of Linux and
+# macOS): a reader that stops at its match must not lose it to SIGPIPE under pipefail. A closing line, where one is given, is what a
+# reader that lost the signal would read instead.
 PF="$WS/pipefail"; mkdir -p "$PF/bin" "$PF/java/src/main/java" "$PF/java/src/test/java" "$PF/node"
 awk 'BEGIN { x = sprintf("%2000s", ""); gsub(/ /, "x", x); for (i = 1; i <= 140; i++) print x }' > "$PF/filler"
 printf '#!/bin/sh\ncat ./race.head "%s"\n[ ! -f ./race.tail ] || cat ./race.tail\nexit 0\n' "$PF/filler" > "$PF/race.sh"; chmod +x "$PF/race.sh"
@@ -1066,6 +1120,54 @@ printf 'mode=flagged\n' > "$PF/ep.with"; { printf 'mode=default\n'; cat "$PF/fil
 pfd "its without-marker first in the unflagged output -> covered(0)" 0 'VERDICT: covered'
 { printf 'mode=default\n'; cat "$PF/filler"; printf 'mode=flagged\n'; } > "$PF/ep.with"; printf 'mode=default\n' > "$PF/ep.without"
 pfd "its without-marker first in the flagged output too -> dead-affordance(2)" 2 'VERDICT: dead-affordance'
+
+# ---- UD. a directory find cannot read, visited before the test file: the probe goes by find's output, not its exit status, which the
+# unreadable directory makes non-zero. One case per language probe; they skip only where find reads the dir anyway (root).
+UD="$WS/unreadable"; mkdir -p "$UD/bin"
+printf '#!/bin/sh\necho "1 passed in 0.01s"\n' > "$UD/bin/pytest"
+printf '#!/bin/sh\nprintf "# tests 1\\n# pass 1\\n# fail 0\\n"\n' > "$UD/bin/node"; chmod +x "$UD/bin/pytest" "$UD/bin/node"
+# lock_before <fixture> <parent> <test file in parent>: makes two dirs in <parent>, locks the one find lists first and moves the test
+# file into the other, so no file system's readdir order (hashed, creation or newest first) can put the test first; 2 as root.
+lock_before() {
+  local p="$1/$2" first
+  mkdir "$p/ud-a" "$p/ud-b"
+  first=$(cd "$p" && find . -mindepth 1 -maxdepth 1 \( -name ud-a -o -name ud-b \) -print -quit)
+  case $first in
+    ./ud-a) mv "$p/$3" "$p/ud-b/" ;;
+    ./ud-b) mv "$p/$3" "$p/ud-a/" ;;
+    *) return 1 ;;
+  esac
+  chmod 000 "$p/${first#./}"
+  ( cd "$1" && ! find . > /dev/null 2>&1 ) || return 2
+}
+ud() { # ud <lang> <fixture> <parent of the test file> <test file> <changed>
+  local rc=0
+  lock_before "$2" "$3" "$4" || rc=$?
+  case $rc in
+    0) PATH="$UD/bin:$PATH" case_run "unreadable dir before the $1 test file -> covered(0), not no-behavioral-coverage" "$2" 0 --label 'VERDICT: covered' -- --changed "$5" ;;
+    2) printf 'SKIP: unreadable dir before the %s test file (find reads an unreadable dir here: root)\n' "$1" ;;
+    *) printf 'FAIL: unreadable dir before the %s test file (find listed neither new dir)\n' "$1"; fail=$((fail+1)) ;;
+  esac
+  chmod 755 "$2/$3/ud-a" "$2/$3/ud-b" 2> /dev/null || true
+}
+mkdir -p "$UD/py" "$UD/js" "$UD/go" "$UD/php/vendor/bin" "$UD/rs/src" "$UD/rs/tests" "$UD/rb" "$UD/java/src/main/java"
+: > "$UD/py/impl.py"; : > "$UD/py/test_impl.py"
+printf 'module.exports = 1;\n' > "$UD/js/impl.js"; : > "$UD/js/impl.test.js"
+printf 'package p\n' > "$UD/go/impl.go"; printf 'package p\n' > "$UD/go/impl_test.go"; printf 'ok  \texample/pkg\t0.010s\n' > "$UD/go/.gostub.out"
+printf '<?php class Calc {}\n' > "$UD/php/Calc.php"; printf '<?php final class CalcTest {}\n' > "$UD/php/CalcTest.php"
+mk_stub "$UD/php/vendor/bin/phpunit" .phpstub.out .phpstub.rc; printf 'OK (1 test, 1 assertion)\n' > "$UD/php/.phpstub.out"
+printf 'pub fn add(a: i32, b: i32) -> i32 { a + b }\n' > "$UD/rs/src/lib.rs"; printf '// an integration test\n' > "$UD/rs/tests/it.rs"
+printf 'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n' > "$UD/rs/.cargostub.out"
+printf 'module Calc\nend\n' > "$UD/rb/calc.rb"; : > "$UD/rb/calc_spec.rb"; printf '1 example, 0 failures\n' > "$UD/rb/.rspecstub.out"
+printf 'public class Calc {}\n' > "$UD/java/src/main/java/Calc.java"; printf 'public class CalcTest {}\n' > "$UD/java/CalcTest.java"
+mk_stub "$UD/java/gradlew" .gradlestub.out .gradlestub.rc; printf '[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0\n' > "$UD/java/.gradlestub.out"
+ud py "$UD/py" . test_impl.py impl.py
+ud js "$UD/js" . impl.test.js impl.js
+ud go "$UD/go" . impl_test.go impl.go
+ud php "$UD/php" . CalcTest.php Calc.php
+ud rs "$UD/rs" tests it.rs src/lib.rs
+ud rb "$UD/rb" . calc_spec.rb calc.rb
+ud java "$UD/java" . CalcTest.java src/main/java/Calc.java
 
 # ---- tally ----
 printf '\nbehavioral-gate.test: %d passed, %d failed\n' "$pass" "$fail"
