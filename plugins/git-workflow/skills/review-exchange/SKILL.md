@@ -17,7 +17,7 @@ else does, looking for debug prints, commented-out blocks, leftover TODOs, an
 accidentally committed fixture, a rename half-applied. Every one of those a
 reviewer finds instead costs a round-trip and spends credibility that real design
 questions need. Two have a mechanism where the plugin is installed: debugging's
-probe-guard asks at a commit staging a `[DEBUG-` probe, and code-review's comment
+probe-guard notes a commit staging a `[DEBUG-` probe, and code-review's comment
 guard blocks an edit adding commented-out code. The rest is the read.
 If the diff surprises its own author anywhere, fix that before requesting.
 

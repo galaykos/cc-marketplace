@@ -1,6 +1,6 @@
 #!/bin/bash
-# probe-guard.sh — PreToolUse on Bash: a `git commit` at a command position whose staged diff (with -a or --all, the diff against HEAD) adds a line holding `[DEBUG-` gets a note to the user and the model (a systemMessage, never a decision), naming the files and lines. Off: CC_PROBE_GUARD=off (unset: /config option cc_probe_guard). Fails open: no jq or git, not a repository, or any error is silent.
-# Misses: a commit run through a variable, alias, script or another tool; pathspec, --only and --include content outside the index; a marker already in the commit --amend rewrites; a `cd` or `git -C` into another repository; another marker spelling. Notes on purpose a doc line quoting the marker.
+# probe-guard.sh — PreToolUse on Bash: a `git commit` at a command position whose staged diff (with -a or --all, the diff against HEAD) adds a line holding `[DEBUG-`, outside a doc or a .sh file's header, gets a note to the user and the model (a systemMessage, never a decision), naming the files and lines. Off: CC_PROBE_GUARD=off (unset: /config option cc_probe_guard). Fails open: no jq or git, not a repository, or any error is silent.
+# Misses: a commit run through a variable, alias, script or another tool; pathspec, --only and --include content outside the index; a marker already in the commit --amend rewrites; a `cd` or `git -C` into another repository; another marker spelling; a probe in a *.md or *.txt file (not CMakeLists.txt), a CHANGELOG, a .claude-plugin/plugin.json or a .sh file's leading run of # and blank lines, which it skips as docs. Still notes a marker named in another doc (.rst, .tsv, CHANGELOG.rst, any other .json), in a .sh comment below that run, in an extensionless shell script, in a .sh file past the first MAX_HEADER_READS, or in code (this hook's MARKER line).
 # Why, limits, history: rationale/derivations/plugin-debugging.md § plugins/debugging/hooks/probe-guard.sh
 
 set -u
@@ -29,6 +29,7 @@ cc_option() {
 
 MARKER='[DEBUG-'
 MAX_NAMES=5
+MAX_HEADER_READS=100
 # git-workflow's no-ai-trailer.sh GIT_WRITE_RE anchor and wrapper tokens with the verb commit only, plus a `-C <dir>` or `-c <key>=<value>` pair.
 COMMIT_RE='(^|[;&|`()]|\$\()[[:space:]]*(([a-z_][a-z0-9_]*=[^[:space:]]*|bash|sh|zsh|dash|ksh|eval|exec|command|sudo|doas|env|nohup|timeout|nice|time|xargs|then|do|else|elif|if|while|until|-[-a-z0-9]*|[0-9]+|"|'"'"')[[:space:]]*)*([^[:space:]]*/)?git([[:space:]]+(-[Cc][[:space:]]+[^-[:space:]][^[:space:]]*|-[^[:space:]]*|[/.~][^[:space:]]*|[^[:space:]]*=[^[:space:]]*))*[[:space:]]+commit([[:space:]]|$)'
 
@@ -53,10 +54,20 @@ commits_all() {
   return 1
 }
 
+# header_end <dir> <range> <path>: the count of leading # or blank lines in the index copy (range HEAD: the disk's); 0 if unreadable.
+header_end() {
+  local top
+  if [ "$2" = HEAD ]; then
+    top=$(git -C "$1" -c core.fsmonitor=false rev-parse --show-toplevel 2>/dev/null) && cat -- "$top/$3" 2>/dev/null
+  else
+    git -C "$1" -c core.fsmonitor=false cat-file blob ":0:$3" 2>/dev/null
+  fi | LC_ALL=C awk '!/^[[:space:]]*(#|$)/ { exit } { n = NR } END { print n + 0 }'
+}
+
 main() {
   command -v jq >/dev/null 2>&1 && command -v git >/dev/null 2>&1 || exit 0
   [ "$(cc_option CC_PROBE_GUARD on)" = off ] && exit 0
-  local input cmd m dir range hits n where reason
+  local input cmd m dir range raw ends hits n where reason
   input=$(cat 2>/dev/null) || exit 0
   case "$input" in *commit*) ;; *) exit 0 ;; esac
   cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null) || exit 0
@@ -69,13 +80,24 @@ main() {
   git -C "$dir" rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
   range=--cached
   commits_all "$m" && git -C "$dir" rev-parse -q --verify HEAD >/dev/null 2>&1 && range=HEAD
-  hits=$(git -C "$dir" -c core.quotePath=true -c core.fsmonitor=false -c diff.relative=false \
+  # One "<path>\t<line>\t<1 for a .sh file>" per added marker line, a doc's lines dropped.
+  raw=$(git -C "$dir" -c core.quotePath=false -c core.fsmonitor=false -c diff.relative=false \
       diff "$range" --no-color --no-ext-diff --no-textconv -U0 --src-prefix=a/ --dst-prefix=b/ -G'\[DEBUG-' 2>/dev/null \
-    | LC_ALL=C awk -v mk="$MARKER" -v max="$MAX_NAMES" '
-        /^diff --git / { h = 0; next }
-        !h && /^\+\+\+ / { f = substr($0, 5); sub(/^b\//, "", f); next }
+    | LC_ALL=C awk -v mk="$MARKER" '
+        /^diff --git / { h = 0; doc = 0; sh = 0; next }
+        !h && /^\+\+\+ / {
+          f = substr($0, 5); sub(/\t$/, "", f); sub(/^b\//, "", f); q = f; gsub(/"/, "", q); sub(/^b\//, "", q); b = q; sub(/.*\//, "", b)
+          doc = b ~ /\.(md|txt)$/ && b != "CMakeLists.txt" || b == "CHANGELOG" || q ~ /(^|\/)\.claude-plugin\/plugin\.json$/; sh = b ~ /\.sh$/; next
+        }
         /^@@ / { h = 1; split($3, p, ","); ln = substr(p[1], 2) + 0; next }
-        h && /^\+/ { if (index($0, mk)) { n++; if (n <= max) s = s (s == "" ? "" : ", ") f ":" ln }; ln++ }
+        h && /^\+/ { if (!doc && index($0, mk)) print f "\t" ln "\t" sh; ln++ }')
+  [ -n "$raw" ] || exit 0
+  # One "<path>\t<header lines>" per distinct .sh path, the first MAX_HEADER_READS; a path past them keeps every line.
+  ends=$(printf '%s\n' "$raw" | LC_ALL=C awk -F'\t' -v max="$MAX_HEADER_READS" '$3 == 1 && !seen[$1]++ && ++n <= max { print $1 }' \
+    | while IFS= read -r f; do printf '%s\t%s\n' "$f" "$(header_end "$dir" "$range" "$f")"; done)
+  hits=$(printf '%s\n%s\n' "$ends" "$raw" | LC_ALL=C awk -F'\t' -v max="$MAX_NAMES" '
+        NF == 2 { he[$1] = $2; next }
+        NF == 3 { if ($3 == 1 && $2 <= he[$1] + 0) next; n++; if (n <= max) s = s (s == "" ? "" : ", ") $1 ":" $2 }
         END { if (n > max) s = s " (+" (n - max) " more)"; if (n) printf "%d\t%s", n, s }')
   [ -n "$hits" ] || exit 0
   n=${hits%%$'\t'*}; where=${hits#*$'\t'}

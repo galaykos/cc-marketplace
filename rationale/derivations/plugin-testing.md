@@ -127,6 +127,10 @@ That arm reads .php files only, with the same argument shapes, so `->skip(2)` on
 continuation line stays silent; a scheduler's `->skip(fn () => …)` there denies.
 ```
 
+### A flag is not a skip (0.19.1, 2026-12-09)
+
+The paren-less arm read `\bskip[[:space:]]+["']`, and `\b` holds between `-` and `s`, so a command's flag in a `.test.sh` harness (`negative-control.sh --skip "visual-only card"`) denied as a bats skip. task-runner's `negative-control.test.sh` and `rv-hooks.test.sh` carried a `# reason: the flag under test` tail on every such line to get through (backlog 2026-12-08, L-T1). The arm now needs start of line or a character other than `-`, a letter, a digit or `_` before `skip`; any other neighbour still matches as before (`obj.skip "x"`, `; skip "x"`). The paren-less RSpec arm (`rspec_re`, `.rb` files only) had the same `\b` and read `--pending "x"` as `pending "…"`; it takes the same left boundary (round 2 of #361). Residual: a real skip or pending spelled right after a `-` is not read; no test DSL spells one that way. Proof: 12 harness cases, the 5 allow cases fail on 0.19.0 (`--skip` and `-skip` in an Edit, a heredoc and an echo append, `--pending` in a `.rb` Edit); bats in a `.test.sh` and a `.bats` file, a flag and a skip on one line, `test.skip`, `@pytest.mark.skip` and Pest `->skip()` beside a `--skip` still deny.
+
 ### Markers added vs already there
 
 ```text
