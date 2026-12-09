@@ -85,11 +85,16 @@ survivor is yours to find". This hook checks the one moment a survivor becomes h
   stop in a short cluster) each fail at least one of its cases.
 - **Docs and shell headers skipped (0.14.3, 2026-12-09).** Every added line holding `[DEBUG-` was noted, so a commit to this
   plugin's README, CHANGELOG, plugin.json or the hook's own header drew a probe note (backlog 2026-12-08, L-DBG). The
-  narrowest rule that silences those and still notes code: a file named `*.md`, `*.txt`, `CHANGELOG*` or `plugin.json`
-  is skipped by name, and a `.sh` file's leading run of `#` and blank lines (the header the repo's header rule puts
-  there) is skipped by line, read from the copy the commit takes: the index, or the working tree with `-a`, via
-  `git cat-file blob :0:<path>` (no textconv runs). A file it cannot read counts 0 header lines, so its lines stay noted.
-  Residual, named in the header: other doc formats (`.rst`, `.tsv` such as `lane.tsv`, any other `.json`), a `.sh` comment
-  below the first code line (a commented-out probe), extensionless shell scripts, and code that quotes the marker (this
-  hook's `MARKER` line, the harnesses' fixtures) are still noted. Proof: 16 harness cases, 10 fail on 0.14.2; five
-  mutants (read the disk always, the index always, any `.sh` comment, any `.json`, no blank line in the header) each fail one.
+  narrowest rule that silences those and still notes code: a `*.md` or `*.txt` file other than `CMakeLists.txt`, a file
+  named exactly `CHANGELOG` and a `.claude-plugin/plugin.json` are skipped by name, and a `.sh` file's leading run of `#`
+  and blank lines (the header the repo's header rule puts there) is skipped by line, read from the copy the commit takes:
+  the index (`git cat-file blob :0:<path>`, no textconv) or, with `-a`, the working tree. A file it cannot read counts 0
+  header lines, so its lines stay noted. The PR review (#361) caught three gaps in the first cut: the header read ran
+  without `-c core.fsmonitor=false`, so a repository's fsmonitor command ran from the hook (reproduced on git 2.53); git
+  ends a `+++` line with a tab when the path holds a space, which defeated both name tests; and the brief's `*.txt`,
+  `CHANGELOG*` and `plugin.json` also matched code (`CMakeLists.txt`, `CHANGELOG-gen.sh`, `src/plugin.json`).
+  Residual, named in the header: other doc formats (`.rst`, `.tsv` such as `lane.tsv`, `CHANGELOG.rst`, any other `.json`),
+  a `.sh` comment below the first code line (a commented-out probe), extensionless shell scripts, and code that quotes the
+  marker (this hook's `MARKER` line, the harnesses' fixtures) are still noted. Proof: 24 harness cases, 14 fail on 0.14.2
+  and the 6 added after review fail on the first cut; five mutants (read the disk always, the index always, any `.sh`
+  comment, any `.json`, no blank line in the header) each fail one.

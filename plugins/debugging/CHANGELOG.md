@@ -4,7 +4,7 @@ Consumer-facing changes only. Newest first. Started at 0.9.2; earlier versions h
 
 ## 0.14.3 — 2026-12-09
 
-- **The probe guard no longer notes docs that only name the marker.** A commit adding a line holding `[DEBUG-` to a `*.md`, `*.txt`, `CHANGELOG*` or `plugin.json` file, or to a `.sh` file's leading run of `#` and blank lines (a hook's header), drew a probe note. Those lines are now skipped; the header is read from the copy the commit takes (the index, or the working tree with `-a`). Still noted: a marker in code, a `.sh` comment below the first code line, any other `.json`, other doc formats (`.rst`, `.tsv`). Standing: gate — `probe-guard.test.sh`, 16 new cases, 10 of which fail on 0.14.2; 45 pass.
+- **The probe guard no longer notes docs that only name the marker.** A commit adding a line holding `[DEBUG-` to a `*.md` or `*.txt` file, a `CHANGELOG`, a `.claude-plugin/plugin.json`, or a `.sh` file's leading run of `#` and blank lines (a hook's header) drew a probe note. Those lines are now skipped; the header is read from the copy the commit takes (the index, or the working tree with `-a`), with the repository's `core.fsmonitor` command switched off as for the diff. Still noted: a marker in code, `CMakeLists.txt`, a script named `CHANGELOG-…`, a `.sh` comment below the first code line, any other `.json` or `plugin.json`, other doc formats (`.rst`, `.tsv`). Standing: gate — `probe-guard.test.sh`, 24 new cases, 14 of which fail on 0.14.2; 53 pass.
 
 ## 0.14.2 — 2026-12-08
 

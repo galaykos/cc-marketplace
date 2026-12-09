@@ -164,8 +164,7 @@ allows "a Collection's ->skip(2) on a continuation line is not a Pest skip" Edit
 allows "a continuation-line ->skip() outside a .php file is not read as Pest" Edit \
   "{\"file_path\":\"$T/a.test.ts\",\"old_string\":\"it('a'\",\"new_string\":\"it('a'\n    ->skip()\"}"
 
-# A bare `skip` right after a `-` is a command's flag (`--skip` with a quoted reason), not a test skip (2026-12-09): task-runner's
-# harnesses carried a `# reason:` tail on each such line to get past this hook. Each DSL's skip still denies.
+# A bare `skip` right after a `-` is a command's flag (`--skip` with a quoted reason), not a test skip; each DSL's skip still denies.
 allows "a --skip \"…\" flag in a .test.sh is not a test skip" Edit \
   "{\"file_path\":\"$T/run.test.sh\",\"old_string\":\"zz\",\"new_string\":\"run_case --skip \\\"visual-only card\\\" --card 04\"}"  # reason: the flag under test
 allows "go test's single-dash -skip flag in a .test.sh is not a test skip" Edit \

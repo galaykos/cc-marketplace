@@ -1,6 +1,6 @@
 #!/bin/bash
 # probe-guard.sh — PreToolUse on Bash: a `git commit` at a command position whose staged diff (with -a or --all, the diff against HEAD) adds a line holding `[DEBUG-`, outside a doc or a .sh file's header, gets a note to the user and the model (a systemMessage, never a decision), naming the files and lines. Off: CC_PROBE_GUARD=off (unset: /config option cc_probe_guard). Fails open: no jq or git, not a repository, or any error is silent.
-# Misses: a commit run through a variable, alias, script or another tool; pathspec, --only and --include content outside the index; a marker already in the commit --amend rewrites; a `cd` or `git -C` into another repository; another marker spelling; a probe in a *.md, *.txt, CHANGELOG* or plugin.json file or in a .sh file's leading run of # and blank lines, which it skips as docs. Still notes a marker named in another doc (.rst, .tsv, another .json), in a .sh comment below that run, or in code (this hook's MARKER line).
+# Misses: a commit run through a variable, alias, script or another tool; pathspec, --only and --include content outside the index; a marker already in the commit --amend rewrites; a `cd` or `git -C` into another repository; another marker spelling; a probe in a *.md or *.txt file (not CMakeLists.txt), a CHANGELOG, a .claude-plugin/plugin.json or a .sh file's leading run of # and blank lines, which it skips as docs. Still notes a marker named in another doc (.rst, .tsv, CHANGELOG.rst, any other .json), in a .sh comment below that run, or in code (this hook's MARKER line).
 # Why, limits, history: rationale/derivations/plugin-debugging.md § plugins/debugging/hooks/probe-guard.sh
 
 set -u
@@ -57,9 +57,9 @@ commits_all() {
 header_end() {
   local top
   if [ "$2" = HEAD ]; then
-    top=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) && cat -- "$top/$3" 2>/dev/null
+    top=$(git -C "$1" -c core.fsmonitor=false rev-parse --show-toplevel 2>/dev/null) && cat -- "$top/$3" 2>/dev/null
   else
-    git -C "$1" cat-file blob ":0:$3" 2>/dev/null
+    git -C "$1" -c core.fsmonitor=false cat-file blob ":0:$3" 2>/dev/null
   fi | LC_ALL=C awk '!/^[[:space:]]*(#|$)/ { exit } { n = NR } END { print n + 0 }'
 }
 
@@ -85,8 +85,8 @@ main() {
     | LC_ALL=C awk -v mk="$MARKER" '
         /^diff --git / { h = 0; doc = 0; sh = 0; next }
         !h && /^\+\+\+ / {
-          f = substr($0, 5); sub(/^b\//, "", f); b = f; gsub(/"/, "", b); sub(/.*\//, "", b)
-          doc = b ~ /\.(md|txt)$/ || b ~ /^CHANGELOG/ || b == "plugin.json"; sh = b ~ /\.sh$/; next
+          f = substr($0, 5); sub(/\t$/, "", f); sub(/^b\//, "", f); q = f; gsub(/"/, "", q); sub(/^b\//, "", q); b = q; sub(/.*\//, "", b)
+          doc = b ~ /\.(md|txt)$/ && b != "CMakeLists.txt" || b == "CHANGELOG" || q ~ /(^|\/)\.claude-plugin\/plugin\.json$/; sh = b ~ /\.sh$/; next
         }
         /^@@ / { h = 1; split($3, p, ","); ln = substr(p[1], 2) + 0; next }
         h && /^\+/ { if (!doc && index($0, mk)) print f "\t" ln "\t" sh; ln++ }')

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Harness for hooks/probe-guard.sh against real PreToolUse Bash payloads in a scratch repository.
 # Load-bearing: a staged added `[DEBUG-` code line is noted (a systemMessage, no decision), also on --amend and on -a, and a .sh comment below its header; silent: unstaged, removed lines, git status and git log,
-# a commit message naming the marker, a quoted -a, echo, the off switch, no repository, a bad payload, a doc (*.md, *.txt, CHANGELOG*, plugin.json), a .sh file's leading # run (index; disk with -a).
+# a commit message naming the marker, a quoted -a, echo, the off switch, no repository, a bad payload, a doc (*.md, *.txt but CMakeLists.txt, CHANGELOG, .claude-plugin/plugin.json), a .sh file's leading # run (index; disk with -a; no fsmonitor).
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 H="$here/../../hooks/probe-guard.sh"
@@ -128,6 +128,25 @@ cp "$H" "$R/hooks/probe-guard.sh"; g add hooks/probe-guard.sh; g commit -qm hook
 sed '2s/PreToolUse on Bash/PreToolUse on Bash (edited)/' "$H" > "$R/hooks/probe-guard.sh"; g add hooks/probe-guard.sh
 case "$(git -C "$R" diff --cached -U0)" in *'+# probe-guard.sh'*'[DEBUG-'*) ;; *) bad "own-header fixture: line 2 no longer names [DEBUG-" ;; esac
 silent "an edit to this hook's own header line naming [DEBUG- is silent" "$(hook 'git commit -m "hook header"')"
+stage 'docs/User Guide.md' '# Guide\nTag probes [DEBUG-a1]\n'
+silent "a .md whose path holds a space is silent (git ends its +++ line with a tab)" "$(hook 'git commit -m docs')"
+stage 'hooks/my hook.sh' '#!/bin/bash\n# my hook.sh — notes [DEBUG- lines\nset -u\n'
+silent "a .sh header in a path holding a space is silent" "$(hook 'git commit -m docs')"
+stage 'src/my probe.js' 'console.log("[DEBUG-a1]")\n'
+r=$(reason "$(hook 'git commit -m wip')")
+case "$r" in *"src/my probe.js:1."*) ok "a code file whose path holds a space is noted, named without git's tab" ;; *) bad "spaced code path (got: $r)" ;; esac
+stage CMakeLists.txt 'message(STATUS "[DEBUG-a1] x=${X}")\n'
+notes "CMakeLists.txt is code, not a .txt doc: noted" "$(hook 'git commit -m wip')"
+stage scripts/CHANGELOG-gen.sh 'echo "[DEBUG-a1] building"\n'
+notes "a script whose name starts with CHANGELOG is code: noted" "$(hook 'git commit -m wip')"
+stage src/plugin.json '{"debug": "[DEBUG-a1]"}\n'
+notes "a plugin.json outside .claude-plugin/ is read as code" "$(hook 'git commit -m wip')"
+stage hooks/guard.sh '#!/bin/bash\n# notes [DEBUG- lines\nset -u\n'
+git -C "$R" config core.fsmonitor "touch $T/fsmonitor-add; false"; g add hooks/guard.sh
+git -C "$R" config core.fsmonitor "touch $T/fsmonitor-hook; false"
+out=$(hook 'git commit -m doc'); git -C "$R" config --unset core.fsmonitor
+[ ! -e "$T/fsmonitor-hook" ] && ok "a repository's core.fsmonitor command is not run by the header read" || bad "core.fsmonitor ran from the hook"
+silent "with core.fsmonitor set the header line is still silent" "$out"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]
