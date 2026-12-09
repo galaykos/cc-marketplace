@@ -100,7 +100,7 @@ printf '{"slug":"2026-10-08-odd","index_path":"tasks/odd/00-INDEX.md"}\n' > "$OD
 printf '%s\n' '| card | title | status |' '|---|---|---|' '| 01 | a | committed e93ffc7 — verify 7/7 |' \
   '| 02 | b | Committed 3f6acd7 |' '| 03 | c | done (f403ab9) |' '| 04 | d | pending |' > "$ODD/tasks/odd/00-INDEX.md"
 line=$(fire "$ODD")
-has "20 a status outside the vocabulary is counted open and named" "$line" '3 of 4 cards still open (2 with a status outside pending, in_progress, done, parked, blocked: counted open)'
+has "20 a status outside the vocabulary is counted open and named, with the whole vocabulary" "$line" '3 of 4 cards still open (2 with a status outside pending, in_progress, done, parked, blocked, skipped: counted open)'
 
 # 21-24) a run registered before 2026-11-14: its run file under .claude/task-runner/, its index under taskmaster-docs/,
 #        this session's phase under .claude/cc-phase/. Announced from a one-time copy; the old files stay as they were.
@@ -131,5 +131,12 @@ has "26 a skipped card counts closed" "$line" '— 1 of 3 cards still open.'
 printf '%s\n' '| card | title | status |' '|---|---|---|' '| 01 | a | doneish |' '| 02 | b | parked-later |' '| 03 | c | in progress |' '| 04 | d | done |' > "$WIDE/tasks/wide/00-INDEX.md"
 line=$(fire "$WIDE")
 has "27 doneish, parked-later and in progress are open, named outside the vocabulary" "$line" '— 3 of 4 cards still open (3 with a status outside'
+# 28) The closed set and the vocabulary come from card-status.sh (--closed, --statuses): a copy that closes only done counts
+#     a parked card open, and its vocabulary is the one named.
+FK="$WS/fake-plugin"; mkdir -p "$FK/hooks" "$FK/scripts"; cp "$HOOK" "$FK/hooks/announce.sh"
+sed -e 's/^CLOSED=.*/CLOSED="done"/' -e 's/^STATUSES=.*/STATUSES="pending done parked"/' "$(dirname "$HOOK")/../scripts/card-status.sh" > "$FK/scripts/card-status.sh"
+printf '%s\n' '| card | title | status |' '|---|---|---|' '| 01 | a | done |' '| 02 | b | parked (evidence: x) |' '| 03 | c | in_progress |' > "$WIDE/tasks/wide/00-INDEX.md"
+line=$(printf '{"hook_event_name":"SessionStart","source":"startup","cwd":"%s","session_id":"S1"}' "$WIDE" | bash "$FK/hooks/announce.sh" 2>/dev/null | jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null)
+has "28 the closed set and the vocabulary are card-status.sh's" "$line" '— 2 of 3 cards still open (1 with a status outside pending, done, parked: counted open)'
 
 exit $rc

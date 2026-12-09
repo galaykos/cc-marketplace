@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
-# card-status.sh --index <00-INDEX.md> --card NN --to <status> [--reason R] [--detail D] [--children "NN NN"] — writes one card's Status cell atomically (a temp file beside the real file, a symlink's target included, renamed over it with its mode); --list [--words] prints `<id>` TAB [`<status word, else ->` TAB] `<status cell>` per row of the same table, writing nothing (the one card-table parser and status-word classifier every task-runner reader calls: a STATUSES word, whole, then nothing, a space, ( or :; exit 1 with no card table); --statuses prints STATUSES. Refuses (exit 1) an unknown status or card, a park with no reason or no detail, a skip with no detail, a split naming no child, itself or a missing row, a split parent reopened before its children are done, a detail with | or a newline. Exit 0 written, 2 usage or I/O.
+# card-status.sh --index <00-INDEX.md> --card NN --to <status> [--reason R] [--detail D] [--children "NN NN"] — writes one card's Status cell atomically (a temp file beside the real file, a symlink's target included, renamed over it with its mode); --list [--words] prints `<id>` TAB [`<status word, else ->` TAB] `<status cell>` per row of the same table, writing nothing (the one card-table parser and status-word classifier every task-runner reader calls: a STATUSES word, whole, then nothing, a space, ( or :; exit 1 with no card table); --statuses, --closed and --reasons print the vocabulary, the words that close a card, and the park reasons, each alone. Refuses (exit 1) an unknown status or card, a park with no reason or no detail, a skip with no detail, a split naming no child, itself or a missing row, a split parent reopened before its children are done, a detail with | or a newline. Exit 0 written, 2 usage or I/O.
 # Misses: who calls it (a subagent can run it; only the orchestrator should), a reason that is untrue, a second in_progress card (noted on stderr, still written, since a delegated parallel group has several), two writers at once (the last rename wins), another hard link to the index (keeps the old bytes).
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/card-status.sh
 set -uo pipefail
 
 PROG=card-status
 STATUSES="pending in_progress done parked blocked skipped"
+CLOSED="done parked skipped"
 REASONS="evidence misspec needs-user split guard"
 die() { printf '%s: %s\n' "$PROG" "$1" >&2; exit 2; }
 refuse() { printf '%s: %s\n' "$PROG" "$1" >&2; exit 1; }
 
-idx="" card="" to="" reason="" detail="" children="" list=0 words=0 statuses=0
+idx="" card="" to="" reason="" detail="" children="" list=0 words=0 vocab=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --statuses) statuses=1; shift ;;
+    --statuses|--closed|--reasons) [ -z "$vocab" ] || die "$vocab and $1 go alone"; vocab=$1; shift ;;
     --list) list=1; shift ;;
     --words) words=1; shift ;;
     --index|--card|--to|--reason|--detail|--children)
@@ -23,12 +24,13 @@ while [ $# -gt 0 ]; do
         --reason) reason=$2 ;; --detail) detail=$2 ;; --children) children=$2 ;;
       esac
       shift 2 ;;
-    *) die "usage: card-status.sh --index <00-INDEX.md> --card NN --to <status> [--reason R] [--detail D] [--children \"NN NN\"] | --index <00-INDEX.md> --list [--words] | --statuses" ;;
+    *) die "usage: card-status.sh --index <00-INDEX.md> --card NN --to <status> [--reason R] [--detail D] [--children \"NN NN\"] | --index <00-INDEX.md> --list [--words] | --statuses | --closed | --reasons" ;;
   esac
 done
-if [ "$statuses" = 1 ]; then
-  [ -z "$idx$card$to$reason$detail$children" ] && [ "$list$words" = 00 ] || die "--statuses takes no other argument"
-  printf '%s\n' "$STATUSES"; exit 0
+if [ -n "$vocab" ]; then
+  [ -z "$idx$card$to$reason$detail$children" ] && [ "$list$words" = 00 ] || die "$vocab takes no other argument"
+  case "$vocab" in --statuses) printf '%s\n' "$STATUSES" ;; --closed) printf '%s\n' "$CLOSED" ;; --reasons) printf '%s\n' "$REASONS" ;; esac
+  exit 0
 fi
 [ -n "$idx" ] && [ -f "$idx" ] || die "no index file: ${idx:-<none>}"
 [ "$list" = 1 ] || [ "$words" = 0 ] || die "--words goes with --list"

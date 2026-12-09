@@ -95,13 +95,18 @@ expect "once fixed, neither state file counts as residual" 0 --measure --id m5 -
 # An option given no value is a usage error (0.68.12). Each runs under a 10 s cap where one exists, so a loop reads as a
 # FAIL (124), never a hung harness.
 cap=""; for b in timeout gtimeout; do command -v "$b" >/dev/null 2>&1 && { cap=$b; break; }; done
-for args in "--measure --id" "--freeze --id m9 --pattern" "--freeze --id m9 --pattern x --dir" "--freeze --id m9 --pattern x --glob" \
+for args in "--measure --id" "--freeze --id m9 --pattern" "--freeze --id m9 --pattern x --dir" \
             "--allow --id m1 --file" "--allow --id m1 --file x --reason"; do
   if [ -n "$cap" ]; then out=$($cap 10 bash "$S" $args 2>&1); got=$?; else out=$(bash "$S" $args 2>&1); got=$?; fi
   last=${args##* }
   if [ "$got" = 3 ] && [ "$out" = "sweep-residual.sh: usage error: $last needs a value" ]; then echo "PASS: $last as the last argument is a usage error (rc=3)"
   else echo "FAIL: $last as the last argument — want rc=3 and '$last needs a value', got rc=$got: $out"; rc=1; fi
 done
+
+# The id lands in a file name (sweep-<id>.json), so it takes the id characters only; --glob was parsed and never read, and is gone.
+expect "an id with a slash is a usage error"  3 --freeze --id ../x --dir "$FX" --pattern 'axios'
+[ ! -e "$FX/.cc-artifacts/x.json" ] && [ ! -e "$FX/x.json" ] && echo "PASS: and nothing is written outside the state dir" || { echo "FAIL: an id with a slash wrote outside the state dir"; rc=1; }
+expect "--glob is no option"                  3 --freeze --id m10 --dir "$FX" --pattern 'axios' --glob ts
 
 [ "$rc" -eq 0 ] && echo "All sweep-residual fixtures passed."
 exit "$rc"

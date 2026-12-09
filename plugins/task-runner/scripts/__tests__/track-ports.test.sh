@@ -89,6 +89,29 @@ fi
 mkdir -p "$R/.cc-artifacts/task-runner/ports/.lock"; touch -d '5 minutes ago' "$R/.cc-artifacts/task-runner/ports/.lock"
 expect "a lock left by a killed run is taken over" 0 "this track's (late)" "$R" claim --id late --base $BASE
 
+# A stale lock is broken by a rename: a lock another claim took between this claim's look and its rename is linked back,
+#   not deleted. This mv stands in for that claim: it swaps in a fresh lock holding A just before the rename, notes a second
+#   later whether A's lock is still there, then releases it as A would.
+MVD="$T/mv-race"; mkdir -p "$MVD"
+cat > "$MVD/mv" <<'EOF'
+#!/bin/sh
+case "$1" in */ports/.lock)
+  if [ ! -e "$RACE_FLAG" ]; then
+    : > "$RACE_FLAG"; rm -rf "$1"; printf 'A\n' > "$1"
+    ( sleep 1; if [ "$(cat "$1" 2>/dev/null)" = A ]; then echo kept; else echo lost; fi > "$RACE_OUT"; rm -f "$1" ) &
+  fi ;;
+esac
+exec "$REAL_MV" "$@"
+EOF
+chmod +x "$MVD/mv"
+rm -rf "$R/.cc-artifacts/task-runner/ports/.lock"; printf 'old\n' > "$R/.cc-artifacts/task-runner/ports/.lock"
+touch -d '5 minutes ago' "$R/.cc-artifacts/task-runner/ports/.lock"
+out=$(REAL_MV=$(command -v mv) RACE_FLAG="$T/race.flag" RACE_OUT="$T/race.out" PATH="$MVD:$PATH" run "$R" claim --id raced --base $BASE); rc=$?
+sleep 1.5
+[ "$rc" = 0 ] && [ "$(cat "$T/race.out" 2>/dev/null)" = kept ] && printf '%s' "$out" | grep -q "this track's (raced)" \
+  && ok "a lock another claim took since the stale look is put back, not deleted; this claim waits, then claims" \
+  || bad "stale-lock race (rc=$rc race=$(cat "$T/race.out" 2>&1) out=$out)"
+
 # Eight claims started together: each gets its own block. A mkdir lock let two through under uutils mkdir.
 CR="$T/conc"; mkdir -p "$CR"
 git -C "$CR" init -q && git -C "$CR" config user.email t@t.t && git -C "$CR" config user.name t \

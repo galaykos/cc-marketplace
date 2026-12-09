@@ -64,13 +64,21 @@ fi
 
 # One claimer at a time, and a lock older than a minute was left by a killed run. A noclobber (O_EXCL) file, not a mkdir:
 # uutils mkdir (Ubuntu 26.04) let two racing callers both succeed. A dir lock from an older copy is still aged out.
-lock="$dir/.lock"; tries=0
-until ( set -C; : > "$lock" ) 2>/dev/null; do
-  [ -n "$(find "$lock" -maxdepth 0 -mmin +1 2>/dev/null)" ] && { rm -rf "$lock"; continue; }
+# The lock holds this claim's token. A stale one is broken by a rename, which one waiter wins; a lock another claim took since
+# the look is linked back; the claim is written only while the token is still there, and only a lock holding it is removed.
+lock="$dir/.lock"; tries=0; token="$$.$(date +%s).$RANDOM"
+until ( set -C; printf '%s\n' "$token" > "$lock" ) 2>/dev/null; do
+  if [ -n "$(find "$lock" -maxdepth 0 -mmin +1 2>/dev/null)" ]; then
+    if mv "$lock" "$lock.stale.$$" 2>/dev/null; then
+      [ -n "$(find "$lock.stale.$$" -maxdepth 0 -mmin +1 2>/dev/null)" ] || ln "$lock.stale.$$" "$lock" 2>/dev/null
+      rm -rf "$lock.stale.$$"
+    fi
+    continue
+  fi
   tries=$((tries + 1)); [ "$tries" -lt 100 ] || { printf '%s: another claim holds %s\n' "$PROG" "$lock" >&2; exit 1; }
   sleep 0.1
 done
-trap 'rm -f "$lock"' EXIT
+trap '[ "$(cat "$lock" 2>/dev/null)" != "$token" ] || rm -f "$lock"' EXIT
 
 if [ -f "$dir/$id.claim" ]; then
   read -r b c < "$dir/$id.claim"
@@ -89,6 +97,7 @@ while [ $((b + count)) -le 65536 ]; do
     while [ "$p" -lt $((b + count)) ]; do listening "$p" && { free=0; break; }; p=$((p + 1)); done
   fi
   if [ "$free" = 1 ]; then
+    [ "$(cat "$lock" 2>/dev/null)" = "$token" ] || { printf '%s: another claim took %s while this one looked; claim again\n' "$PROG" "$lock" >&2; exit 1; }
     printf '%s %s\n' "$b" "$count" > "$dir/$id.claim" || { printf '%s: cannot write the claim\n' "$PROG" >&2; exit 1; }
     say "$b" "$count" "$id"; exit 0
   fi

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # coverage-close.sh --index <00-INDEX.md> — at run close, joins the index's card table (Status column) with its `## Coverage` table: prints `missing:` for a success criterion none of whose cards is done, `partial:` when only some are, and `uncovered:` for a criterion no card covers. Done is the word `done`: a `skipped` card is closed but not delivered, and a cell card-status.sh --list --words finds no status word in (complete, merged, ✅, doneish, empty) prints `status:` with the card, its cell and the card-status.sh call that fixes it, and is not done. Exit 1 on any missing, partial or status line, 0 otherwise, 3 when the index lacks either table, its card table has no numbered rows, or card-status.sh fails.
-# Misses: a card marked done whose change does not meet the criterion (the reviewers' job), a criterion row whose cards are named in prose rather than as numbers, a card row in a second card table (taskmaster's index-lint.sh FAILs that table).
+# Misses: a card marked done whose change does not meet the criterion (the reviewers' job), a criterion row whose cards are named in prose rather than as numbers, a card row in a second card table (taskmaster's index-lint.sh FAILs that table); its own table locator, a second copy of card-status.sh's header test, read only to skip card rows.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/coverage-close.sh
 set -uo pipefail
 

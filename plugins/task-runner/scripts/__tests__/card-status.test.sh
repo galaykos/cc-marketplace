@@ -113,6 +113,12 @@ out=$(bash "$C" --index "$I" --list 2>&1)
 [ "$out" = "$(printf '1\tDone (abc)\n2\tdone-later\n3\tdoneish\n4\tparked-later\n5\tin_progress: x\ty\n6\t\n7\t✅')" ] && ok "--list without --words prints <id> TAB <cell> as before" || bad "--list default (out=$out)"
 out=$(bash "$C" --statuses 2>&1); rc=$?
 [ "$rc" = 0 ] && [ "$out" = "pending in_progress done parked blocked skipped" ] && ok "--statuses prints the vocabulary" || bad "--statuses (rc=$rc out=$out)"
+out=$(bash "$C" --closed 2>&1); rc=$?
+[ "$rc" = 0 ] && [ "$out" = "done parked skipped" ] && ok "--closed prints the words that close a card" || bad "--closed (rc=$rc out=$out)"
+out=$(bash "$C" --reasons 2>&1); rc=$?
+[ "$rc" = 0 ] && [ "$out" = "evidence misspec needs-user split guard" ] && ok "--reasons prints the park reasons" || bad "--reasons (rc=$rc out=$out)"
+out=$(bash "$C" --closed --reasons 2>&1); rc=$?
+[ "$rc" = 2 ] && ok "two vocabulary flags at once are a usage error" || bad "--closed --reasons (rc=$rc out=$out)"
 out=$(bash "$C" --index "$I" --card 1 --to done --words 2>&1); rc=$?
 [ "$rc" = 2 ] && ok "--words without --list is a usage error" || bad "--words alone (rc=$rc out=$out)"
 out=$(bash "$C" --index "$I" --card 1 --to done --statuses 2>&1); rc=$?
@@ -135,8 +141,11 @@ board done pending pending pending >"$T/want"
 [ "$(ls -l "$I" | cut -c1-10)" = "-rw-r-----" ] && ok "the index keeps its mode (640)" || bad "mode not kept: $(ls -l "$I")"
 [ -z "$(find "$T" -maxdepth 1 -name '00-INDEX.md.*' 2>/dev/null)" ] && ok "no temp file is left beside it" || bad "a temp file was left: $(ls "$T")"
 cp "$I" "$T/before"
-refused "a refusal leaves no temp file either" 'status is one of' -- --card 01 --to committed
-[ -z "$(find "$T" -maxdepth 1 -name '00-INDEX.md.*' 2>/dev/null)" ] && ok "and nothing is left beside it after a refusal" || bad "a temp file was left after a refusal"
+# A write that fails after its temp file exists (the rename refused) leaves the index as it was and no temp file beside it.
+MVF="$T/mv-fails"; mkdir -p "$MVF"; printf '#!/bin/sh\nexit 1\n' > "$MVF/mv"; chmod +x "$MVF/mv"
+out=$(PATH="$MVF:$PATH" bash "$C" --index "$I" --card 02 --to done 2>&1); rc=$?
+[ "$rc" = 2 ] && unchanged && [ -z "$(find "$T" -maxdepth 1 -name '00-INDEX.md.*' 2>/dev/null)" ] \
+  && ok "a rename that fails leaves the index as it was and no temp file" || bad "failed rename (rc=$rc out=$out left=$(ls "$T"))"
 
 # A symlinked index (a run's link into a taskmaster dir): written through to its target, the link kept; the temp file goes
 #   beside the target, so a link in a directory this run cannot write still updates.

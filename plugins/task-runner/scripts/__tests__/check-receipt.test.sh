@@ -208,6 +208,30 @@ sleep 1.5
   && ok "a lock taken by another run since the stale look is put back, not deleted; this run waits for it, then records" \
   || bad "stale-lock race" "rc=$r race=$(cat "$WS/mv-race.out" 2>&1) keys=$(jq -c '.checks | keys' "$(RJ)")"
 
+# The rename happens only while this run's token is in the lock: a run that broke the lock and wrote meanwhile keeps its entry.
+#   This jq stands in for that run: after the write to the temp file, it puts its own token in the lock, adds its entry to
+#   receipt.json, and releases the lock a second later.
+JQD="$WS/jq-thief"; mkdir -p "$JQD"
+cat > "$JQD/jq" <<'EOF'
+#!/bin/sh
+"$JQ_REAL" "$@"; s=$?
+for a do last=$a; done
+case "$*" in *'.checks[$n] = $e'*)
+  if [ ! -e "$JQ_FLAG" ]; then
+    : > "$JQ_FLAG"; L="$(dirname "$last")/.receipt.lock"
+    printf 'thief\n' > "$L"
+    "$JQ_REAL" '.checks.thief = {cmd: "true", exit: 0, log: "x", at: "x"}' "$last" > "$last.thief" && mv "$last.thief" "$last"
+    ( sleep 1; [ "$(cat "$L" 2>/dev/null)" = thief ] && rm -f "$L" ) &
+  fi ;;
+esac
+exit $s
+EOF
+chmod +x "$JQD/jq"
+seeded; (JQ_REAL=$(command -v jq) JQ_FLAG="$WS/jq-thief.done" PATH="$JQD:$PATH"; export JQ_REAL JQ_FLAG; in_r run --name mine -- true >/dev/null 2>&1); r=$?
+[ "$r" = 0 ] && [ "$(jq -c '.checks | keys' "$(RJ)")" = '["mine","suite","thief"]' ] \
+  && ok "a lock taken by another run before the rename: the write starts over and keeps the other run's entry" \
+  || bad "token re-check" "rc=$r keys=$(jq -c '.checks | keys' "$(RJ)")"
+
 # A tee that fails does not fail the run (0.68.12): the command's exit is recorded, its log says the output was not kept.
 TEE1="$WS/tee-dies"; mkdir -p "$TEE1"; printf '#!/bin/sh\nexit 1\n' > "$TEE1/tee"; chmod +x "$TEE1/tee"
 seeded; H=$(git -C "$R" rev-parse HEAD); L="$R/.cc-artifacts/task-runner/receipts/big-${H:0:12}.txt"
@@ -224,6 +248,9 @@ out=$(PATH="$TEE2:$PATH"; in_r run --name lint -- sh -c 'echo shown; exit 4' 2>/
   && ok "a tee that fails its file but passes the output: shown, recorded, its log says why it is empty" || bad "tee fails file" "rc=$r out=<$out> log=$(cat "$L" 2>&1)"
 seeded; out=$(TMPDIR="$WS/no-such-dir"; export TMPDIR; in_r run --name suite -- sh -c 'echo ran' 2>/dev/null); r=$?
 [ "$r" = 0 ] && [ "$out" = ran ] && ok "a TMPDIR it cannot write still runs the command and exits with its status" || bad "no TMPDIR" "rc=$r out=<$out>"
+err=$(TMPDIR="$WS/no-such-dir"; export TMPDIR; in_r run --name late -- true 2>&1 >/dev/null)
+[ "$(printf '%s\n' "$err" | tail -n 1)" = "check-receipt: late exited 0; no receipt written: no temp file could be made in $WS/no-such-dir, so the working tree could not be read" ] \
+  && [ "$(jq -c '.checks | keys' "$(RJ)")" = '["suite"]' ] && ok "and writes no receipt, naming the TMPDIR" || bad "no TMPDIR message" "<$err> keys=$(jq -c '.checks | keys' "$(RJ)")"
 seeded; H=$(git -C "$R" rev-parse HEAD)
 (CHECK_RECEIPT_TAIL_LINES=5; export CHECK_RECEIPT_TAIL_LINES; in_r run --name five -- seq 1 100 >/dev/null 2>&1)
 L="$R/.cc-artifacts/task-runner/receipts/five-${H:0:12}.txt"

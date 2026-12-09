@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # check-receipt.sh — `run` runs a check from the repo root and records it in .cc-artifacts/task-runner/receipt.json (under a noclobber lock, so runs at once keep every entry; a tee failure records the run with no output tail, saying why); `check` says it still holds: same HEAD, exit 0, its own log ending `exit 0`, an unchanged digest of tracked changes, untracked files and root .env* files.
-# Misses: skip-worktree/assume-unchanged files, other gitignored files, untracked files inside submodules, nested non-submodule repos, a receipt written by hand, a lock holder stalled past RECEIPT_LOCK_STALE_SECONDS.
+# Misses: skip-worktree/assume-unchanged files, other gitignored files, untracked files inside submodules, nested non-submodule repos, a receipt written by hand, a lock holder stalled past RECEIPT_LOCK_STALE_SECONDS between its token check and its rename.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/check-receipt.sh
 set -uo pipefail
 
@@ -10,6 +10,7 @@ TAIL_LINES=${CHECK_RECEIPT_TAIL_LINES:-60}
 # A receipt lock this old was left by a killed run: its holder reads and rewrites two small files in milliseconds.
 RECEIPT_LOCK_STALE_SECONDS=10
 RECEIPT_LOCK_TRIES=150 # 0.1 s apart: past the stale age, so a lock a killed run left is always taken over
+RECEIPT_WRITE_TRIES=5
 
 print_usage() {
   printf '%s\n' "usage: $PROG run --name <name> [--timeout <seconds>] -- <command...>" \
@@ -156,7 +157,7 @@ if [ "$MODE" = check ]; then
 fi
 
 # Runs at once share receipt.json: a noclobber (O_EXCL) file serializes the read-modify-write, not mkdir (uutils mkdir lets two
-# win, rationale/derivations/plugin-candor.md § Marker lock) or flock (not on macOS); `true`, as `:` exits POSIX mode.
+# win, rationale/derivations/plugin-candor.md § Marker lock) or flock (not on macOS); `printf`, since a failed redirect on `:` exits POSIX mode.
 # The lock holds this run's token. A stale one is broken by a rename, which only one waiter wins, and a lock another run
 # took since the stat is linked back; a run removes only a lock holding its own token.
 lock_file="$TR/.receipt.lock"; lock_held=""; lock_token="$$.$(date +%s).$RANDOM"
@@ -190,7 +191,8 @@ lock_drop() {
 CMD=$(words "$@")
 TREE=""
 [ -z "$HEAD" ] || TREE=$(tree_digest) || TREE=""
-# The output tail is kept from a temp file; with none, or a tee that fails, the run still runs and is recorded without it.
+# The output tail is kept from a temp file. With none the command still runs, but the tree digest needed one in the same TMPDIR,
+# so no receipt is written (said below); a tee that fails leaves the run recorded without its tail.
 OUT=$(mktemp "${TMPDIR:-/tmp}/check-receipt.XXXXXX" 2>/dev/null) || OUT=""
 trap '[ -z "$OUT" ] || rm -f "$OUT"; lock_drop' EXIT
 
@@ -218,10 +220,19 @@ fi
 
 skip() { printf '%s: %s exited %s; no receipt written: %s\n' "$PROG" "$NAME" "$RC" "$1" >&2; exit "$RC"; }
 [ -n "$HEAD" ] || skip "the repository has no commit yet"
-[ -n "$TREE" ] || skip "the working tree could not be read"
+if [ -z "$TREE" ]; then
+  [ -n "$OUT" ] || skip "no temp file could be made in ${TMPDIR:-/tmp}, so the working tree could not be read"
+  skip "the working tree could not be read"
+fi
 command -v jq >/dev/null 2>&1 || skip "jq is not installed"
 mkdir -p "$TR/receipts" 2>/dev/null || skip "cannot create .cc-artifacts/task-runner/receipts"
 [ -e "$TR/.gitignore" ] || printf '*\n' > "$TR/.gitignore" 2>/dev/null
+AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+# The rename into receipt.json happens only while the lock still holds this run's token: a lock another run broke and took
+# meanwhile is seen there, and the read-modify-write starts over from a fresh read, at most RECEIPT_WRITE_TRIES times.
+tries=0
+while :; do
+tries=$((tries + 1))
 lock_take || printf '%s: %s is held past %ss; writing the receipt unlocked\n' "$PROG" "${lock_file#"$ROOT"/}" "$((RECEIPT_LOCK_TRIES / 10))" >&2
 # Read under the lock: another run may have rewritten the receipt while this one ran.
 SAME=$(jq -r --arg h "$HEAD" --arg t "$TREE" 'type == "object" and .version == 1 and .head == $h and .tree == $t and (.checks | type) == "object"' \
@@ -241,13 +252,20 @@ fi
   printf 'exit %s\n' "$RC"
 } > "$ROOT/$LOG_REL" 2>/dev/null || skip "cannot write $LOG_REL"
 
-ENTRY=$(jq -n --arg cmd "$CMD" --argjson exit "$RC" --arg log "$LOG_REL" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+ENTRY=$(jq -n --arg cmd "$CMD" --argjson exit "$RC" --arg log "$LOG_REL" --arg at "$AT" \
   '{cmd: $cmd, exit: $exit, log: $log, at: $at}') || skip "cannot build the receipt entry"
 if [ "$SAME" = true ]; then
   jq --arg n "$NAME" --argjson e "$ENTRY" '.checks[$n] = $e' "$RECEIPT" > "$RECEIPT.tmp.$$"
 else
   jq -n --arg n "$NAME" --argjson e "$ENTRY" --arg h "$HEAD" --arg t "$TREE" '{version: 1, head: $h, tree: $t, checks: {($n): $e}}' > "$RECEIPT.tmp.$$"
-fi && mv "$RECEIPT.tmp.$$" "$RECEIPT" || { rm -f "$RECEIPT.tmp.$$"; skip "cannot write $RECEIPT_REL"; }
+fi || { rm -f "$RECEIPT.tmp.$$"; skip "cannot write $RECEIPT_REL"; }
+if [ -z "$lock_held" ] || [ "$(cat "$lock_file" 2>/dev/null)" = "$lock_token" ]; then
+  mv "$RECEIPT.tmp.$$" "$RECEIPT" || { rm -f "$RECEIPT.tmp.$$"; skip "cannot write $RECEIPT_REL"; }
+  break
+fi
+rm -f "$RECEIPT.tmp.$$"; lock_held=""
+[ "$tries" -lt "$RECEIPT_WRITE_TRIES" ] || skip "another run took the receipt lock $tries times while this one wrote; run it again"
+done
 lock_drop
 printf '%s: %s exited %s at %s; recorded in %s%s\n' "$PROG" "$NAME" "$RC" "${HEAD:0:7}" "$RECEIPT_REL" "${NOTAIL:+ with no output in its log: $NOTAIL}" >&2
 exit "$RC"

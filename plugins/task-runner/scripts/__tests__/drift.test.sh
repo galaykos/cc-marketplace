@@ -26,9 +26,11 @@ fail() { printf 'FAIL  %s\n      %s\n' "$1" "$2"; rc=1; }
 # assertion then passed because the hook exited early on a missing transcript — green
 # because the fixture was broken. Exactly the vacuous-assertion failure this suite exists
 # to catch elsewhere.
-_n=0
+# next_n: the counter lives in a file, since mk runs in a $(…) subshell whose increments the caller never sees.
+next_n() { _n=$(( $(cat "$TMP/.n" 2>/dev/null || echo 0) + 1 )); echo "$_n" > "$TMP/.n"; }
+newdir() { next_n; mkdir -p "$TMP/cwd$_n"; printf '%s' "$TMP/cwd$_n"; }
 mk() {
-  _n=$((_n + 1))
+  next_n
   local tp="$TMP/t$_n.jsonl"
   printf '{"type":"user","message":{"role":"user","content":%s}}\n' "$(jq -Rn --arg a "$1" '$a')" > "$tp"
   local i; for i in $(seq 1 "$2"); do
@@ -45,7 +47,7 @@ print(json.dumps({"hook_event_name":"PostToolUse","tool_name":"Edit","cwd":sys.a
 }
 
 # ---- 1. FIRES: many files, none named, narrow ask ---------------------------------------
-c="$TMP/cwd$_n"; mkdir -p "$c"
+c=$(newdir)
 out="$(fire "$(mk 'fix the login page title' 20)" "$c")"
 case "$out" in *"20 files edited"*"20 of them not named"*) pass "fires on wide drift from a narrow ask" ;;
   *) fail "fires on wide drift from a narrow ask" "got: ${out:-<silent>}" ;; esac
@@ -54,13 +56,13 @@ case "$out" in *"Breadth is not wrongness"*) pass "asks a question rather than r
 
 # ---- 2. SILENT below the measured floor -------------------------------------------------
 # p90 of 169 real edit-turns is 12. 8 is ordinary work, not drift.
-c="$TMP/cwd$_n"; mkdir -p "$c"
+c=$(newdir)
 out="$(fire "$(mk 'fix the login page title' 8)" "$c")"
 [ -z "$out" ] && pass "silent below the measured p90 floor" || fail "silent below the measured p90 floor" "$out"
 
 # ---- 3. SILENT when the request ASKED for breadth ---------------------------------------
 for ask in 'rename User to Account everywhere' 'migrate the whole codebase to strict mode' 'update all the files'; do
-  c="$TMP/cwd$_n"; mkdir -p "$c"
+  c=$(newdir)
   out="$(fire "$(mk "$ask" 20)" "$c")"
   [ -z "$out" ] && pass "silent when the ask requests breadth: ${ask:0:28}" \
     || fail "silent when the ask requests breadth: ${ask:0:28}" "$out"
@@ -68,25 +70,27 @@ done
 
 # ---- 4. SILENT when the files were named in the ask -------------------------------------
 named="update"; for i in $(seq 1 20); do named="$named mod$i.ts"; done
-c="$TMP/cwd$_n"; mkdir -p "$c"
+c=$(newdir)
 out="$(fire "$(mk "$named" 20)" "$c")"
 [ -z "$out" ] && pass "silent when the ask names the files" || fail "silent when the ask names the files" "$out"
 
 # ---- 5. SILENT while a run is registered — scope.sh owns that turn ---------------------
-c="$TMP/cwd$_n"; mkdir -p "$c"; mkdir -p "$c/.cc-artifacts/task-runner"
+c=$(newdir); mkdir -p "$c/.cc-artifacts/task-runner"
 echo '{"slug":"t"}' > "$c/.cc-artifacts/task-runner/active-run.json"
+echo '{"allow":["src/"],"task":"01"}' > "$c/.cc-artifacts/task-runner/scope.json"
 out="$(fire "$(mk 'fix the login page title' 20)" "$c")"
 [ -z "$out" ] && pass "silent while a run is registered (no two voices on one lane)" \
   || fail "silent while a run is registered (no two voices on one lane)" "$out"
 # A run registered before 2026-11-14 under .claude/task-runner/ is still a run.
-c="$TMP/cwd$_n-old"; mkdir -p "$c/.claude/task-runner"
+c="$(newdir)-old"; mkdir -p "$c/.claude/task-runner"
 echo '{"slug":"t"}' > "$c/.claude/task-runner/active-run.json"
+echo '{"allow":["src/"],"task":"01"}' > "$c/.claude/task-runner/scope.json"
 out="$(fire "$(mk 'fix the login page title' 20)" "$c")"
 [ -z "$out" ] && pass "silent while a run registered under .claude/task-runner/ is open" \
   || fail "silent while a run registered under .claude/task-runner/ is open" "$out"
 # A LEFTOVER scope.json with no run: scope.sh ignores it since 0.41.0, so yielding to it
 # would leave nobody watching.
-c="$TMP/cwd$_n-left"; mkdir -p "$c/.cc-artifacts/task-runner"
+c="$(newdir)-left"; mkdir -p "$c/.cc-artifacts/task-runner"
 echo '{"allow":[]}' > "$c/.cc-artifacts/task-runner/scope.json"
 out="$(fire "$(mk 'fix the login page title' 20)" "$c")"
 [ -n "$out" ] && pass "a leftover scope.json with no run does not mute it" \
@@ -110,7 +114,7 @@ done
 # ---- 7. FAIL-OPEN and off switches -------------------------------------------------------
 printf '' | bash "$HOOK" >/dev/null 2>&1 && pass "empty stdin exits 0" || fail "empty stdin exits 0" "non-zero"
 printf 'not json' | bash "$HOOK" >/dev/null 2>&1 && pass "malformed stdin exits 0" || fail "malformed stdin exits 0" "non-zero"
-c="$TMP/cwd$_n"; mkdir -p "$c"
+c=$(newdir)
 out="$(CC_DRIFT=off bash -c 'python3 -c "import json,sys
 print(json.dumps({\"hook_event_name\":\"PostToolUse\",\"tool_name\":\"Edit\",\"cwd\":sys.argv[2],\"transcript_path\":sys.argv[1],\"tool_input\":{\"file_path\":\"/p/x.ts\"}}))" "$1" "$2" | bash "$0"' "$HOOK" "$(mk 'fix the login page title' 20)" "$c")"
 [ -z "$out" ] && pass "CC_DRIFT=off silences it" || fail "CC_DRIFT=off silences it" "$out"
@@ -131,6 +135,7 @@ out="$(fire "$(mk 'fix the login page title' 20)" "$G/app/Models")"
 # The run registered at the root must be seen from the subdirectory too. Before, the
 # yield looked under the payload cwd and spoke over scope.sh during a live run.
 echo '{"slug":"t"}' > "$G/.cc-artifacts/task-runner/active-run.json"
+echo '{"allow":["src/"],"task":"01"}' > "$G/.cc-artifacts/task-runner/scope.json"
 out="$(fire "$(mk 'fix the header nav' 20)" "$G/app/Models")"
 [ -z "$out" ] && pass "subdirectory cwd: yields to the run registered at the root" \
   || fail "subdirectory cwd: yields to the run registered at the root" "$out"
@@ -139,7 +144,7 @@ out="$(fire "$(mk 'fix the header nav' 20)" "$G/app/Models")"
 # "build a homepage" wrote 12 new files under a new components/welcome/ and was told 12 of 12
 # were unnamed (2026-10-13 retro). The transcript marks each Write that created its file.
 mkc() { # $1 ask, $2 dir, $3 count -> transcript path; each file is created on disk too
-  _n=$((_n + 1)); local tp="$TMP/t$_n.jsonl" i f
+  next_n; local tp="$TMP/t$_n.jsonl" i f
   printf '{"type":"user","message":{"role":"user","content":%s}}\n' "$(jq -Rn --arg a "$1" '$a')" > "$tp"
   mkdir -p "$2"
   for i in $(seq 1 "$3"); do
@@ -180,7 +185,7 @@ done <<'EOF'
 {"type":"user","message":{"role":"user","content":[{"type":"text","text":"<system-reminder>x</system-reminder>"}]}}
 EOF
 # A prompt whose content is a list of text blocks (text pasted beside an image) is a request too.
-_n=$((_n + 1)); tp="$TMP/t$_n.jsonl"
+next_n; tp="$TMP/t$_n.jsonl"
 printf '{"type":"user","message":{"role":"user","content":[{"type":"text","text":"fix the login page title"}]}}\n' > "$tp"
 for i in $(seq 1 20); do
   printf '{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","name":"Edit","input":{"file_path":"/p/mod%s.ts"}}]}}\n' "$i" >> "$tp"
@@ -199,7 +204,7 @@ out="$(fire "$tp" "$c")"
 case "$out" in *"20 files edited"*) pass "a 25k-line turn: the request is found and the 20 edits counted" ;;
   *) fail "a 25k-line turn: the request is found and the 20 edits counted" "got: ${out:-<silent>} ($(wc -c < "$tp") bytes)" ;; esac
 # Past the bound: the request, 9 MiB of output, then 20 edits. Drift says it cannot find the request, once.
-_n=$((_n + 1)); tp="$TMP/t$_n.jsonl"
+next_n; tp="$TMP/t$_n.jsonl"
 printf '{"type":"user","message":{"role":"user","content":"fix the login page title"}}\n' > "$tp"
 filler "$tp" 75000
 for i in $(seq 1 20); do
@@ -210,6 +215,15 @@ a="$(fire "$tp" "$c")"; b="$(fire "$tp" "$c")"
 case "$a" in *"20 files were edited in the last 8 MiB"*"does not guess"*) pass "past 8 MiB: says it could not find the request" ;;
   *) fail "past 8 MiB: says it could not find the request" "got: ${a:-<silent>} ($(wc -c < "$tp") bytes)" ;; esac
 [ -z "$b" ] && pass "past 8 MiB: said once, not on every edit" || fail "past 8 MiB: said once, not on every edit" "$b"
+far=$(find "$c/.cc-artifacts/task-runner" -name 'drift-far-*' 2>/dev/null | head -n 1)
+[ "$(cat "$far" 2>/dev/null)" = "$(wc -c < "$tp" | tr -d ' ') 20 1" ] && pass "past 8 MiB: the marker keeps the size searched, the files seen and that it spoke" \
+  || fail "past 8 MiB: the marker keeps the size searched" "$(cat "$far" 2>&1)"
+# Later calls read only what was written after that size. A prompt planted 1 MiB before it, same byte count, is never read
+# again: rescanning the 8 MiB would find it and count the 20 edits after it.
+L=$(( $(wc -l < "$tp") - 20 - 9500 ))
+awk -v k="$L" 'NR == k { s = "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"fix the header nav\"}"; while (length(s) < length($0) - 1) s = s " "; print s "}"; next } { print }' "$tp" > "$tp.new" && mv "$tp.new" "$tp"
+out="$(fire "$tp" "$c")"
+[ -z "$out" ] && pass "past 8 MiB: a later call reads only the bytes written since, not the 8 MiB again" || fail "past 8 MiB: a later call rescanned the window" "$out"
 printf '{"type":"user","message":{"role":"user","content":"now fix the footer"}}\n' >> "$tp"
 for i in $(seq 21 40); do
   printf '{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","name":"Edit","input":{"file_path":"/p/mod%s.ts"}}]}}\n' "$i" >> "$tp"
@@ -220,7 +234,7 @@ case "$out" in *"20 files edited since the request"*) pass "past 8 MiB: a new re
 [ -z "$(find "$c/.cc-artifacts/task-runner" -name 'drift-far-*' 2>/dev/null)" ] && pass "past 8 MiB: the found request clears the could-not-find marker" \
   || fail "past 8 MiB: the found request clears the could-not-find marker" "still there"
 # Under the floor past the bound: nothing to say.
-_n=$((_n + 1)); tp="$TMP/t$_n.jsonl"
+next_n; tp="$TMP/t$_n.jsonl"
 printf '{"type":"user","message":{"role":"user","content":"fix the login page title"}}\n' > "$tp"; filler "$tp" 75000
 c="$TMP/cwd-far-quiet"; mkdir -p "$c"
 [ -z "$(fire "$tp" "$c")" ] && pass "past 8 MiB with no edits in the window: silent" || fail "past 8 MiB with no edits in the window: silent" "spoke"
@@ -228,15 +242,18 @@ c="$TMP/cwd-far-quiet"; mkdir -p "$c"
 # ---- 12. A RUN MUTES ONLY WHILE LIVE: 24 h, this session or none, where scope.sh checks (0.68.12)
 stamp_old() { touch -t "$(date -d '25 hours ago' +%Y%m%d%H%M 2>/dev/null || date -v-25H +%Y%m%d%H%M)" "$1"; }
 c="$TMP/cwd-stale"; mkdir -p "$c/.cc-artifacts/task-runner"
-echo '{"slug":"t"}' > "$c/.cc-artifacts/task-runner/active-run.json"; stamp_old "$c/.cc-artifacts/task-runner/active-run.json"
+echo '{"slug":"t"}' > "$c/.cc-artifacts/task-runner/active-run.json"; echo '{"allow":["src/"],"task":"01"}' > "$c/.cc-artifacts/task-runner/scope.json"
+stamp_old "$c/.cc-artifacts/task-runner/active-run.json"; stamp_old "$c/.cc-artifacts/task-runner/scope.json"
 out="$(fire "$(mk 'fix the login page title' 20)" "$c")"
 [ -n "$out" ] && pass "an active-run.json older than 24 h mutes nothing" || fail "an active-run.json older than 24 h mutes nothing" "stayed silent"
 c="$TMP/cwd-other"; mkdir -p "$c/.cc-artifacts/task-runner"
 echo '{"slug":"t","session_id":"99999999-0000-0000-0000-000000000000"}' > "$c/.cc-artifacts/task-runner/active-run.json"
+echo '{"allow":["src/"],"task":"01"}' > "$c/.cc-artifacts/task-runner/scope.json"
 out="$(fire "$(mk 'fix the login page title' 20)" "$c")"
 [ -n "$out" ] && pass "another session's run mutes nothing" || fail "another session's run mutes nothing" "stayed silent"
 c="$TMP/cwd-mine"; mkdir -p "$c/.cc-artifacts/task-runner"
 echo '{"slug":"t","session_id":"11111111-2222-3333-4444-555555555555"}' > "$c/.cc-artifacts/task-runner/active-run.json"
+echo '{"allow":["src/"],"task":"01"}' > "$c/.cc-artifacts/task-runner/scope.json"
 out="$(fire "$(mk 'fix the login page title' 20)" "$c")"
 [ -z "$out" ] && pass "this session's run, under 24 h old, mutes it" || fail "this session's run, under 24 h old, mutes it" "$out"
 # scope.sh stands down on a run registered on another branch, or one whose cards are all closed: drift speaks there.
@@ -244,27 +261,97 @@ B="$TMP/branchrepo"; mkdir -p "$B/.cc-artifacts/task-runner" "$B/cards"; git ini
 git -C "$B" symbolic-ref HEAD refs/heads/feature 2>/dev/null
 printf '| # | Title | Status |\n|---|---|---|\n| 01 | a | done |\n| 02 | b | pending |\n' > "$B/cards/00-INDEX.md"
 echo '{"slug":"t","branch":"feature","index_path":"cards/00-INDEX.md"}' > "$B/.cc-artifacts/task-runner/active-run.json"
+echo '{"allow":["src/"],"task":"01"}' > "$B/.cc-artifacts/task-runner/scope.json"
 out="$(fire "$(mk 'fix the login page title' 20)" "$B")"
 [ -z "$out" ] && pass "a run on this branch with an open card mutes it" || fail "a run on this branch with an open card mutes it" "$out"
-echo '{"slug":"t","branch":"other","index_path":"cards/00-INDEX.md"}' > "$B/.cc-artifacts/task-runner/active-run.json"
+echo '{"slug":"t","branch":"other","index_path":"cards/00-INDEX.md"}' > "$B/.cc-artifacts/task-runner/active-run.json"; touch "$B/.cc-artifacts/task-runner/scope.json"
 out="$(fire "$(mk 'fix the login page title' 20)" "$B")"
 [ -n "$out" ] && pass "a run registered on another branch mutes nothing (scope.sh is silent there)" || fail "a run registered on another branch mutes nothing" "stayed silent"
-echo '{"slug":"t","branch":"feature","index_path":"cards/00-INDEX.md"}' > "$B/.cc-artifacts/task-runner/active-run.json"
+echo '{"slug":"t","branch":"feature","index_path":"cards/00-INDEX.md"}' > "$B/.cc-artifacts/task-runner/active-run.json"; touch "$B/.cc-artifacts/task-runner/scope.json"
 printf '| # | Title | Status |\n|---|---|---|\n| 01 | a | done |\n| 02 | b | skipped (dropped) |\n' > "$B/cards/00-INDEX.md"
 rm -rf "$B/.cc-artifacts/task-runner"/drift-*
 out="$(fire "$(mk 'fix the login page title' 20)" "$B")"
 [ -n "$out" ] && pass "a run whose cards are all closed mutes nothing (scope.sh is silent there)" || fail "a run whose cards are all closed mutes nothing" "stayed silent"
+# scope.sh reads only scope files not older than active-run.json: with none, it checks nothing, so drift speaks.
+c=$(newdir); mkdir -p "$c/.cc-artifacts/task-runner"; echo '{"slug":"t"}' > "$c/.cc-artifacts/task-runner/active-run.json"
+out="$(fire "$(mk 'fix the login page title' 20)" "$c")"
+[ -n "$out" ] && pass "a live run with no scope file mutes nothing" || fail "a live run with no scope file mutes nothing" "stayed silent"
+echo '{"allow":["src/"],"task":"01"}' > "$c/.cc-artifacts/task-runner/scope.json"; touch -t 202501010000 "$c/.cc-artifacts/task-runner/scope.json"
+rm -f "$c/.cc-artifacts/task-runner"/drift-*
+out="$(fire "$(mk 'fix the login page title' 20)" "$c")"
+[ -n "$out" ] && pass "a scope file older than active-run.json mutes nothing" || fail "a scope file older than active-run.json mutes nothing" "stayed silent"
+# The run's index is its heartbeat too: a registration two days old whose index moved an hour ago is live.
+stamp() { date -d "$1 ago" +%Y%m%d%H%M 2>/dev/null || date -v-"$2" +%Y%m%d%H%M; }
+c=$(newdir); mkdir -p "$c/.cc-artifacts/task-runner" "$c/cards"
+printf '| # | Title | Status |\n|---|---|---|\n| 01 | a | pending |\n' > "$c/cards/00-INDEX.md"
+echo '{"slug":"t","index_path":"cards/00-INDEX.md"}' > "$c/.cc-artifacts/task-runner/active-run.json"
+echo '{"allow":["src/"],"task":"01"}' > "$c/.cc-artifacts/task-runner/scope.json"
+touch -t "$(stamp '2 days' 48H)" "$c/.cc-artifacts/task-runner/active-run.json"; touch -t "$(stamp '1 hour' 1H)" "$c/cards/00-INDEX.md"
+out="$(fire "$(mk 'fix the login page title' 20)" "$c")"
+[ -z "$out" ] && pass "a run registered two days ago whose index moved an hour ago mutes it" || fail "a run whose index moved an hour ago mutes it" "$out"
+touch -t "$(stamp '2 days' 48H)" "$c/cards/00-INDEX.md"
+out="$(fire "$(mk 'fix the login page title' 20)" "$c")"
+[ -n "$out" ] && pass "a run whose registration and index are both two days old mutes nothing" || fail "a run idle two days mutes nothing" "stayed silent"
 
 # The request rule is candor gate.sh's: its `def human` and this hook's must read alike, or one plugin learns a new injected
 # prefix and the other takes that line as the request.
 G2="$ROOT/../candor/hooks/gate.sh"
-defs() { awk '/def human:/ { on = 1 } on { print } on && /\| not\);/ { exit }' "$1" | tr -s ' \t\n' ' '; }
+# jqdef <file> <name>: the text of `def <name>: … ;`, whitespace folded; the closing ; is the first outside brackets and strings.
+jqdef() { python3 -c 'import sys
+s = open(sys.argv[1]).read(); i = s.find("def %s:" % sys.argv[2])
+if i < 0: sys.exit(1)
+d = 0; q = False; e = False; j = i
+while j < len(s):
+    c = s[j]
+    if q:
+        if e: e = False
+        elif c == "\\": e = True
+        elif c == "\"": q = False
+    elif c == "\"": q = True
+    elif c in "([{": d += 1
+    elif c in ")]}": d -= 1
+    elif c == ";" and d == 0: break
+    j += 1
+print(" ".join(s[i:j + 1].split()))' "$1" "$2" 2>/dev/null; }
 if [ -f "$G2" ]; then
-  a=$(defs "$HOOK"); b=$(defs "$G2")
-  [ -n "$a" ] && [ "$a" = "$b" ] && pass "def human matches candor gate.sh's" || fail "def human matches candor gate.sh's" "drift: $a | candor: $b"
+  for name in atext utext lead human ide_skip; do
+    a=$(jqdef "$HOOK" "$name"); b=$(jqdef "$G2" "$name")
+    if [ -z "$b" ] && [ "$name" = ide_skip ]; then printf 'SKIP: candor gate.sh has no def ide_skip yet, so it is not compared\n'; continue; fi
+    [ -n "$a" ] && [ "$a" = "$b" ] && pass "def $name matches candor gate.sh's" || fail "def $name matches candor gate.sh's" "drift: $a | candor: $b"
+  done
 else
-  printf 'SKIP: candor gate.sh not beside this plugin, so def human is not compared\n'
+  printf 'SKIP: candor gate.sh not beside this plugin, so the request defs are not compared\n'
 fi
+
+# Leading IDE-context text (an <ide_opened_file> block) is dropped before the prompt is judged, in its own block or the same one.
+for content in '[{"type":"text","text":"<ide_opened_file>The user opened /p/x.ts in the IDE.</ide_opened_file>"},{"type":"text","text":"fix the login page title"}]' \
+               '"<ide_selection>The user selected lines 1-3.</ide_selection>\nfix the login page title"'; do
+  next_n; tp="$TMP/t$_n.jsonl"
+  printf '{"type":"user","message":{"role":"user","content":%s}}\n' "$content" > "$tp"
+  for i in $(seq 1 20); do
+    printf '{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","name":"Edit","input":{"file_path":"/p/mod%s.ts"}}]}}\n' "$i" >> "$tp"
+  done
+  c=$(newdir); out="$(fire "$tp" "$c")"
+  case "$out" in *"20 files edited"*) pass "a prompt behind IDE context is the request: ${content:0:40}" ;;
+    *) fail "a prompt behind IDE context is the request: ${content:0:40}" "got: ${out:-<silent>}" ;; esac
+done
+
+# A slash command carrying arguments is a request; its arguments name the files or do not.
+typed_tp() { # $1 args -> transcript: an older prompt, the command with $1, its isMeta expansion, 20 edits
+  next_n; local tp="$TMP/t$_n.jsonl" i
+  printf '{"type":"user","message":{"role":"user","content":"hello, look at the repo"}}\n' > "$tp"
+  jq -cn --arg a "$1" '{type:"user",message:{role:"user",content:("<command-message>code-architecture:work</command-message>\n<command-name>/code-architecture:work</command-name>\n<command-args>" + $a + "</command-args>")}}' >> "$tp"
+  printf '{"type":"user","isMeta":true,"message":{"role":"user","content":[{"type":"text","text":"Start any coding work here."}]}}\n' >> "$tp"
+  for i in $(seq 1 20); do
+    printf '{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","name":"Edit","input":{"file_path":"/p/mod%s.ts"}}]}}\n' "$i" >> "$tp"
+  done
+  printf '%s' "$tp"
+}
+named=""; for i in $(seq 1 20); do named="$named mod$i.ts"; done
+c=$(newdir); out="$(fire "$(typed_tp "update$named")" "$c")"
+[ -z "$out" ] && pass "a slash command whose arguments name the files is the request: silent" || fail "a slash command naming the files" "$out"
+c=$(newdir); out="$(fire "$(typed_tp "fix the login page title")" "$c")"
+case "$out" in *"20 files edited"*"20 of them not named"*) pass "a slash command whose arguments name none: fires" ;; *) fail "a slash command naming none" "got: ${out:-<silent>}" ;; esac
 
 printf '\n'
 [ "$rc" -eq 0 ] && printf 'drift.test: all cases passed\n' || printf 'drift.test: FAILURES above\n'

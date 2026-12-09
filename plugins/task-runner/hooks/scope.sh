@@ -1,6 +1,6 @@
 #!/bin/bash
 # PostToolUse (and PostToolUseFailure on Bash) in a registered run: warns when an edited path, a Bash write target or a file changed after an interpreter run (8 each) is outside the union of the run's live scope*.json allow lists; never checked: the run's index dir, taskmaster's ledgers, .cc-artifacts/<dir>/ other than taskmaster and .claude/<dir>/ state except skills, agents, commands, hooks, rules, output-styles, worktrees.
-# Misses: a run registered on another branch or with every index card closed (silent by design), a worker in another worktree, scope files written mid-run (they widen the union), writes neither the parser nor git can name, absolute paths outside the root, any file in the index's dir (an index at the root exempts nothing); a malformed scope file disarms the call. Advisory; fails open.
+# Misses: a run registered on another branch, with every index card closed, idle over 24 h or owned by another session (silent by design, templates/blocks/run-live.md), a worker in another worktree, scope files written mid-run (they widen the union), writes neither the parser nor git can name, absolute paths outside the root, any file in the index's dir (an index at the root exempts nothing); a malformed scope file disarms the call. Advisory; fails open.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/hooks/scope.sh
 MAX_BASH_TARGETS=8
 MAX_BASH_EFFECTS=8
@@ -203,6 +203,42 @@ tr_state_dir() {
 # decides only when neither -nt direction holds. GNU and current BSD find keep the nanoseconds; -nt stays for a find that does not (busybox).
 newer() { [ "$1" -nt "$2" ] || { ! [ "$2" -nt "$1" ] && [ -n "$(find -L "$1" -prune -newer "$2" 2>/dev/null)" ]; }; }
 
+# Shared block templates/blocks/run-live.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/run-live.md
+# cc_run_live <tr_dir> <root> <session_id> <card-status.sh>: status 0 when <tr_dir>/active-run.json is a run scope.sh checks: it or
+# its index modified within cc_run_ttl_min, naming <session_id> or no session (or no <session_id> given), registered on the branch
+# <root> has checked out (or HEAD detached), and its index unreadable or holding a card whose status word is not in --closed.
+# cc_run_scopes <tr_dir>: each scope.json or scope-*.json there not older than active-run.json, one per line.
+# Misses: a run idle past the TTL (no write to active-run.json or its index); a scope path holding a newline.
+cc_run_ttl_min=1440
+cc_run_live() {
+  local run="$1/active-run.json" idx owner rb here closed open
+  [ -r "$run" ] || return 1
+  idx=$(jq -r '.index_path? // empty' "$run" 2>/dev/null)
+  case "$idx" in '') ;; /*) ;; *) idx="$2/$idx" ;; esac
+  [ -n "$idx" ] && [ -r "$idx" ] || idx=""
+  [ -n "$(find "$run" ${idx:+"$idx"} -prune -mmin -"$cc_run_ttl_min" 2>/dev/null)" ] || return 1
+  owner=$(jq -r '.session_id? // empty' "$run" 2>/dev/null)
+  [ -z "$owner" ] || [ -z "$3" ] || [ "$owner" = "$3" ] || return 1
+  rb=$(jq -r '.branch? // empty' "$run" 2>/dev/null)
+  here=$(git -C "$2" symbolic-ref -q HEAD 2>/dev/null) && here=${here#refs/heads/} || here=""
+  [ -z "$rb" ] || [ -z "$here" ] || [ "$rb" = "$here" ] || return 1
+  [ -n "$idx" ] || return 0
+  closed=$(bash "$4" --closed 2>/dev/null) || closed=""
+  open=$(bash "$4" --index "$idx" --list --words 2>/dev/null |
+    awk -F'\t' -v C=" $closed " '{ t++; if (!index(C, " " $2 " ")) o++ } END { if (t > 0) print o + 0 }')
+  [ "$open" != 0 ]
+}
+cc_run_scopes() {
+  local run="$1/active-run.json" s
+  for s in "$1"/scope.json "$1"/scope-*.json; do
+    [ -r "$s" ] || continue
+    # bash before 5 reads -nt to the whole second; find -newer decides when neither direction holds.
+    if [ "$run" -nt "$s" ] || { ! [ "$s" -nt "$run" ] && [ -n "$(find -L "$run" -prune -newer "$s" 2>/dev/null)" ]; }; then continue; fi
+    printf '%s\n' "$s"
+  done
+}
+
 {
   input=$(cat)
   command -v jq >/dev/null 2>&1 || { echo "task-runner scope-lock: jq not found — scope not enforced this call" >&3; exit 0; }
@@ -218,28 +254,14 @@ newer() { [ "$1" -nt "$2" ] || { ! [ "$2" -nt "$1" ] && [ -n "$(find -L "$1" -pr
   # Nothing in .cc-artifacts/task-runner/ belongs in a commit: the first hook to see the directory makes it ignore itself.
   if [ -d "$tr_dir" ] && [ ! -e "$tr_dir/.gitignore" ]; then printf '*\n' > "$tr_dir/.gitignore" 2>/dev/null; fi
 
-  # No registered run: every scope file is a leftover; one older than active-run.json is from an earlier registration.
+  # A live run, as drift.sh reads it too (templates/blocks/run-live.md): under 24 h idle, this session's or none, this branch or a
+  # detached HEAD (a track leaf), a card still open. Scope files older than active-run.json are an earlier registration's leftovers.
   sentinel="$tr_dir/active-run.json"
-  [ -f "$sentinel" ] || exit 0
-  # A run registered on another branch is not this checkout's scope; a detached HEAD (a track leaf) still checks.
-  run_branch=$(jq -r '.branch // empty' "$sentinel" 2>/dev/null)
-  here=$(git -C "$root" symbolic-ref -q HEAD 2>/dev/null) && here=${here#refs/heads/} || here=""
-  [ -n "$run_branch" ] && [ -n "$here" ] && [ "$run_branch" != "$here" ] && exit 0
-  # A run whose index has cards and none still open is finished; its scope files are leftovers until the next registration.
-  run_index=$(jq -r '.index_path // empty' "$sentinel" 2>/dev/null)
-  case "$run_index" in '') ;; /*) ;; *) run_index="$root/$run_index" ;; esac
-  if [ -n "$run_index" ] && [ -r "$run_index" ]; then
-    # card-status.sh's parser and status-word classifier, shared with every task-runner reader of the index: <id> TAB <word, else -> TAB <cell>.
-    open=$(bash "$(dirname "$0")/../scripts/card-status.sh" --index "$run_index" --list --words 2>/dev/null |
-      awk -F'\t' '{ t++; if ($2 != "done" && $2 != "parked" && $2 != "skipped") o++ } END { if (t > 0) print o + 0 }')
-    [ "$open" = 0 ] && exit 0
-  fi
+  cc_run_live "$tr_dir" "$root" "$sess" "$(dirname "$0")/../scripts/card-status.sh" || exit 0
   scopes=()
-  for s in "$tr_dir"/scope.json "$tr_dir"/scope-*.json; do
-    [ -r "$s" ] || continue
-    newer "$sentinel" "$s" && continue
-    scopes+=("$s")
-  done
+  while IFS= read -r s; do [ -n "$s" ] && scopes+=("$s"); done <<EOF
+$(cc_run_scopes "$tr_dir")
+EOF
   # Effects read against the previous call's marker; one older than active-run.json would span calls between runs, so it reads nothing.
   effects_mark="$(cc_plugin_state "$root" task-runner)/bash-effects.mark"
   cmd=""; effects=""

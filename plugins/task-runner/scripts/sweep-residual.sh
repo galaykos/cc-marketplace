@@ -3,7 +3,7 @@
 # Misses: one ERE over text, so a call built at runtime from pieces no regex spans is invisible; the freeze keeps the file list and a tree hash, not contents.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/sweep-residual.sh (marketplace repository)
 
-#   sweep-residual.sh --freeze  --id <id> --pattern <ere> [--dir DIR] [--glob EXT]…
+#   sweep-residual.sh --freeze  --id <id> --pattern <ere> [--dir DIR]
 #   sweep-residual.sh --measure --id <id> [--dir DIR]
 #   sweep-residual.sh --allow   --id <id> --file PATH --reason "why"
 #
@@ -36,18 +36,17 @@ tr_state_dir() {
 }
 
 mode="" id="" pattern="" dir="." file="" reason=""
-globs=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --freeze) mode=freeze; shift ;;
     --measure) mode=measure; shift ;;
     --allow) mode=allow; shift ;;
-    --id|--pattern|--dir|--glob|--file|--reason)
+    --id|--pattern|--dir|--file|--reason)
       # `shift 2` with one argument left shifts nothing, so a missing value is refused before it.
       [ $# -ge 2 ] || usage "$1 needs a value"
       case "$1" in
         --id) id=$2 ;; --pattern) pattern=$2 ;; --dir) dir=$2 ;;
-        --glob) globs="$globs $2" ;; --file) file=$2 ;; --reason) reason=$2 ;;
+        --file) file=$2 ;; --reason) reason=$2 ;;
       esac
       shift 2 ;;
     -h|--help) grep -E '^#' "$0" | sed 's/^#!.*//; s/^# \{0,1\}//'; exit 0 ;;
@@ -57,6 +56,8 @@ done
 
 [ -n "$mode" ] || usage "one of --freeze / --measure / --allow is required"
 [ -n "$id" ] || usage "--id is required"
+# The id names the state file, sweep-<id>.json: a / or other path character would write outside the state dir.
+case "$id" in *[!A-Za-z0-9._-]*) usage "--id takes letters, digits, '.', '_' and '-' only: $id" ;; esac
 command -v jq >/dev/null 2>&1 || halt "jq required"
 [ -d "$dir" ] || halt "no such directory: $dir"
 
