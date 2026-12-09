@@ -196,9 +196,7 @@ if [ "$(jq -r '.signature // empty' "$F2R/nc-pass-08.json" 2>/dev/null)" = asser
 else
   printf 'FAIL: a recognised red records "signature":"assertion" (record=%s)\n' "$(cat "$F2R/nc-pass-08.json" 2>/dev/null)"; fail=$((fail+1))
 fi
-# --- The records are JSON whatever the Verify, target or reason holds (2026-12-06 review of 0.66.0). Built by string, a
-#     Verify with a newline or tab, or a target with a quote, wrote invalid JSON; candor's read of the signature then
-#     failed and nc-<card> went unnamed. ---
+# --- The records are valid JSON whatever the Verify, target or reason holds. ---
 F4="$WS/odd_chars"; mkdir -p "$F4"; printf 'greet() { echo hello; }\n' > "$F4/q\"t.sh"
 F4R="$WS/odd_chars_rec"; v4=$'source ./q*t.sh;\tgot=$(greet)\n[ "$got" = hello ] || exit 1'
 ( cd "$F4" && "$NC" --verify "$v4" --target 'q"t.sh' --mutate 's/echo hello/echo bye/' --record-dir "$F4R" --card 09 >/dev/null 2>&1 ) || true
@@ -363,13 +361,31 @@ case_classify "bare fail glyph -> assertion" assertion \
 '✗ widget renders the header
     rendered output differs from the golden file'
 
-# --- Output past the pipe buffer (2026-12-06). Under pipefail, `printf … | grep -q` took SIGPIPE (141) when grep
-#     matched early in a blob over 64 KiB, so every signature read as absent: a build red fell to unknown, which
-#     counts as discriminating. ---
+# --- Output past the pipe buffer: a signature early in a blob over 64 KiB is still read, so a build red never falls
+#     to unknown, which counts as discriminating. ---
 big_tail=$(seq 1 40000)
 case_classify "a build error ahead of 200 KB of output -> build" build "SyntaxError: Unexpected end of input
 $big_tail"
 case_classify "an assertion ahead of 200 KB of output -> assertion" assertion "AssertionError: expected 5, got 4
+$big_tail"
+# --- No temp file can be written (TMPDIR a missing dir, a file-size limit of 0): every tier still reads a blob past the pipe
+#     buffer, where bash would write a here-string to a temp file. ---
+case_classify_notmp() { # <desc> <want> <blob>
+  local got
+  got=$( (ulimit -f 0; trap '' XFSZ; printf '%s' "$3" | TMPDIR=/nonexistent "$NC" --classify-stdin) 2>/dev/null ) || true
+  if [ "$got" = "$2" ]; then
+    printf 'PASS: classify, no temp file can be written: %s -> %s\n' "$1" "$got"; pass=$((pass+1))
+  else
+    printf 'FAIL: classify, no temp file can be written: %s -> got=%s want=%s\n' "$1" "$got" "$2"; fail=$((fail+1))
+  fi
+}
+case_classify_notmp "an assertion ahead of 200 KB" assertion "AssertionError: expected 5, got 4
+$big_tail"
+case_classify_notmp "a missing module ahead of 200 KB" collection "ModuleNotFoundError: No module named 'impl'
+$big_tail"
+case_classify_notmp "a build error ahead of 200 KB" build "SyntaxError: Unexpected end of input
+$big_tail"
+case_classify_notmp "a bare fail glyph ahead of 200 KB" assertion "✗ widget renders the header
 $big_tail"
 BR="$WS/big_build_red"; mkdir -p "$BR"
 printf 'ok=1\n' > "$BR/impl.sh"

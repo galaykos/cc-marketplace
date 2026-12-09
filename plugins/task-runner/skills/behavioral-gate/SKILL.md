@@ -76,7 +76,9 @@ run's live tree.
    (see `references/runners.md`): an empty or zero-collected suite is `empty-suite` (exit 2),
    not a pass. A runner that exposes no empty signal **fails closed** for a code-producing
    run — silence is never a pass. A suite that ran tests and exited non-zero is `failing-suite`
-   (exit 2) whatever count it printed (0.66.0; a red suite read `covered` before).
+   (exit 2) whatever count it printed (0.66.0; a red suite read `covered` before), a coverage
+   threshold or a linter chained after the suite included: the log then says no failing test
+   was named and quotes the output's last line (0.68.9).
 3. **Zero-check.** A run that needs coverage but ships no runnable own-test exits 2
    `no-behavioral-coverage`, with or without `--entrypoint`: a `--help` smoke proves the binary starts, not that
    the change works, so it adds to a suite and never stands in for one. An opaque-only diff (a `.sh`, or a type no
@@ -105,7 +107,8 @@ measured run with ~40 such files could close only by deleting `active-run.json`.
 instead, against the HEAD the gate ran on:
 
 1. `"${CLAUDE_PLUGIN_ROOT}/scripts/reduction-record.sh" --kind coverage --id bg-$(git rev-parse HEAD | cut -c1-12) --reason "<which files, why no runner>"`
-   — in an interactive session a PreToolUse hook asks the user before the record exists.
+   — inside a registered run, a PreToolUse hook (`rv-consent.sh`) notes the record to the user
+   and to you as it is written; it neither asks nor blocks.
 2. Write the gate pass to `gate-pass.json` as for a green gate.
 3. Name `bg-<HEAD12>` and its reason in the closing report.
 
