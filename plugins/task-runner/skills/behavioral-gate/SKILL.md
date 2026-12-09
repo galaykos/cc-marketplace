@@ -78,7 +78,8 @@ run's live tree.
    run — silence is never a pass. A suite that ran tests and exited non-zero is `failing-suite`
    (exit 2) whatever count it printed (0.66.0; a red suite read `covered` before), a coverage
    threshold or a linter chained after the suite included: the log then says no failing test
-   was named and quotes the output's last line (0.68.9).
+   was named and quotes the output's last line (0.68.9; standing: gate, `behavioral-gate.test.sh`
+   no-failing-test-named cases).
 3. **Zero-check.** A run that needs coverage but ships no runnable own-test exits 2
    `no-behavioral-coverage`, with or without `--entrypoint`: a `--help` smoke proves the binary starts, not that
    the change works, so it adds to a suite and never stands in for one. An opaque-only diff (a `.sh`, or a type no
@@ -149,7 +150,7 @@ than done cards refuses the clean stop.
 
 Standing: gate for what it reads, unenforceable for the rest — the hook is a *records*
 check, never executes the produced tests, and fails open for a run that writes no
-`active-run.json` or no `nc/`; a record could be forged (`rv-consent.sh` notes a hand-written rv/, rt/ or bg/ record, never blocks it), a skip reason is
+`active-run.json` or no `nc/`; a record could be forged (`rv-consent.sh` notes a hand-written rv/, rt/, bg/ or nc/ record, never blocks it), a skip reason is
 model-authored, and a non-index run records no card counts, so card-completeness never
 fires for it. It closes the honest-but-forgetful skip, not deliberate evasion. (Honest
 limitation law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository) "The four laws".)

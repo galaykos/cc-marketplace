@@ -6,12 +6,13 @@ positive "N ran and passed" signal is a failure, not a pass, and unparseable out
 2. Every run is capped (SKILL.md step 2): a hang is a verdict, not a block. **Red is a fail (0.66.0):** a count
 with a non-zero exit is `failing-suite` (exit 2), so each "covered" below needs exit 0 as well; pytest's
 stats line (`1 failed, 2 passed in 0.12s`) and PHPUnit's `FAILURES!`/`ERRORS!` read red even under a wrapper that
-exits 0; a `3 subtests passed` item and `in 0.12 seconds` end a stats line too, and so do quieter reds (0.68.9): an `F` or `E` letter in
-`pytest -qq`'s progress line, a `FAILED <path>::<test>` or `ERROR <path>::<test>` line, unittest's `FAILED (failures=1)`. A non-zero exit
+exits 0; a `3 subtests passed` item and `in 0.12 seconds` end a stats line too. Under a wrapper exiting 0, quieter reds read red as well (0.68.9):
+an `F` or `E` letter in `pytest -qq`'s progress line, a `FAILED <path>.py::<test>` or `ERROR <path>.py::<test>` line, unittest's `FAILED (failures=1)`;
+a log line opening `ERROR` with no `.py::` test after it is prose. A non-zero exit
 after every test passed (a coverage threshold, a linter chained after the suite) is `failing-suite` too, logged as naming no failing
 test, with the output's last line (0.68.9). A linter's "Found 3 errors" printed before a green stats line is not a count, nor is prose with no stats line under a wrapper (0.67.1).
 Only the matched part of a line counts, so "1 failed attempt" before a stats-shaped tail is prose; pytest-sugar's and
-pytest-pretty's `Results (0.01s):` block, one indented `4 passed` per kind, stands in for the stats line (0.67.2); a kind there is one lowercase word. On the stats line a kind is any one word (a plugin's kind after pytest's own: `1 failed, 3 passed, 1 flaky-retry in 0.12s` reads red); a part right after a count item no part could start from (`job_1 failed, 3 passed in 0.12s`) voids its line, and a `-q` progress line or `Ran N tests` no longer stands in for it (0.67.3). Misses: a voided line loses a red part it holds; a red count before a two-word kind is lost, so `1 failed, 2 flaky retries, 3 passed in 0.12s` reads `covered`. Standing: gate, `behavioral-gate.test.sh` sib and redsib py cases.
+pytest-pretty's `Results (0.01s):` block, one indented `4 passed` per kind, stands in for the stats line (0.67.2); a kind there is one lowercase word. On the stats line a kind is any one word (a plugin's kind after pytest's own: `1 failed, 3 passed, 1 flaky-retry in 0.12s` reads red); a part right after a count item no part could start from (`job_1 failed, 3 passed in 0.12s`) voids its line, and a `-q` progress line or `Ran N tests` no longer stands in for it (0.67.3). Misses: a voided line loses a red part it holds; a red count before a two-word kind is lost, so `1 failed, 2 flaky retries, 3 passed in 0.12s` reads `covered` unless an `F` letter or a `FAILED`/`ERROR` line names the failure. Standing: gate, `behavioral-gate.test.sh` sib and redsib py cases.
 
 | Runner | Empty signal | Detection |
 |---|---|---|
@@ -25,8 +26,8 @@ pytest-pretty's `Results (0.01s):` block, one indented `4 passed` per kind, stan
 | `cargo test` | `0 passed` on **every** target | covered first (one line per target); `error[E…]` ⇒ `unverifiable-suite` |
 | `bundle exec rspec`, else `rspec` | `0 examples` | empty first — one summary line per run |
 | `./gradlew test --rerun-tasks`, else `./mvnw test`, else system `gradle`/`mvn` (wrappers first) | `Tests run: 0`, `:test NO-SOURCE`, `did not discover any tests` | covered needs `Tests run: N≥1` or `N tests completed`, else the weak row below; `:test UP-TO-DATE` ⇒ `unverifiable-suite` |
-| `--runner '<cmd>::<empty-regex>'` | the caller's regex | escape for a language with no row; the gate still owns not-started (126/127/signal) and timeout (124); a regex `grep -E` cannot read, or one matching every line, is a usage error (exit 3, 0.68.9) |
-| `--runner-for <lang> '<cmd>::<empty-regex>'` | the caller's regex, then the row's | REPLACES the row's runner, e.g. a suite only a container runs; `--runner` only adds one. Needs the row's count or a sibling's: `Ran N tests` (unittest, bun), minitest `N runs,`, nextest `N tests run:`, gotestsum `DONE N tests`, a line opening `N passed` (Playwright), pytest `-qq`'s progress line (an `F` or `E` there reads red); never the weak row |
+| `--runner '<cmd>::<empty-regex>'` | the caller's regex | escape for a language with no row; the gate still owns not-started (126/127/signal) and timeout (124); a regex `grep -E` cannot read, or one matching an empty line and ordinary text (`.*`), is a usage error (exit 3, 0.68.9); a broad one that misses an empty line (`.`) is accepted and reads every run with output empty |
+| `--runner-for <lang> '<cmd>::<empty-regex>'` | the caller's regex, then the row's | the same regex refusals as `--runner` (exit 3). REPLACES the row's runner, e.g. a suite only a container runs; `--runner` only adds one. Needs the row's count or a sibling's: `Ran N tests` (unittest, bun), minitest `N runs,`, nextest `N tests run:`, gotestsum `DONE N tests`, a line opening `N passed` (Playwright), pytest `-qq`'s progress line (an `F` or `E` there reads red); never the weak row |
 
 **The one weak row.** A green `gradle test` prints no counts, only `BUILD SUCCESSFUL`
 (9.7.1, 2026-09-22), so it falls back to *sources exist and the task did not fail*. Past it:

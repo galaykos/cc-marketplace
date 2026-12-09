@@ -599,7 +599,7 @@ case_run "--runner whose empty-output regex grep -E cannot read -> usage error(3
   --changed calc.ex --runner './suite.sh::(^0 tests'
 case_run "--runner with an empty empty-output regex -> usage error(3)" "$CR2" 3 --label 'must be non-empty' -- \
   --changed calc.ex --runner './suite.sh::'
-case_run "--runner whose empty-output regex matches every line -> usage error(3)" "$CR1" 3 --label 'matches every line' -- \
+case_run "--runner whose empty-output regex matches every line -> usage error(3)" "$CR1" 3 --label 'matches an empty line and ordinary text' -- \
   --changed calc.ex --runner './suite.sh::.*'
 case_run "--runner whose empty-output regex matches only an empty line is accepted -> covered(0)" "$CR1" 0 --label 'VERDICT: covered' -- \
   --changed calc.ex --runner './suite.sh::^$'
@@ -659,13 +659,14 @@ nonamed() { # nonamed <lang> <changed> <what> <output> <rc> <last line>
   case_run "--runner-for $1, $3 (exit $5) -> failing-suite(2), no failing test named" "$RF" 2 --label 'VERDICT: failing-suite' \
     --label "exited $5 with no failing test named; its last output line: $6" -- --changed "$2" --runner-for "$1" './nn.sh::NEVER-PRINTED'
 }
-nonamed js src/calc.js 'a jest coverage threshold' "$(printf 'Tests:       3 passed, 3 total\nJest: "global" coverage threshold for lines (90%%) not met: 85%%')" 1 \
-  'Jest: "global" coverage threshold for lines (90%) not met: 85%'
-nonamed js src/calc.js 'eslint chained after jest' "$(printf "Tests:       3 passed, 3 total\n\n/app/src/calc.js\n  3:7  error  'x' is assigned a value but never used  no-unused-vars\n\n✖ 1 problem (1 error, 0 warnings)\n")" 1 \
+nonamed js src/calc.js 'a jest coverage threshold' "$(printf 'PASS src/calc.test.js\nAll files |      85 |      100 |      50 |      85 |\nJest: "global" coverage threshold for lines (90%%) not met: 85%%\nTest Suites: 1 passed, 1 total\nTests:       3 passed, 3 total\nSnapshots:   0 total\nTime:        0.512 s\nRan all test suites.')" 1 \
+  'Ran all test suites.'
+nonamed js src/calc.js 'eslint chained after jest' "$(printf "Tests:       3 passed, 3 total\nRan all test suites.\n\n/app/src/calc.js\n  3:7  error  'x' is assigned a value but never used  no-unused-vars\n\n✖ 1 problem (1 error, 0 warnings)\n")" 1 \
   '✖ 1 problem (1 error, 0 warnings)'
 # pytest 9.2.0 with pytest-cov and --cov-fail-under=100, -q (2026-12-09): the threshold line sits inside the progress line.
 nonamed py src/calc.py 'a pytest-cov threshold' "$(printf '.\nERROR: Coverage failure: total of 50 is less than fail-under=100\n%73s[100%%]\n%s\nName      Stmts   Miss  Cover\n-----------------------------\ncalc.py       6      3    50%%\n-----------------------------\nTOTAL         6      3    50%%\nFAIL Required test coverage of 100%% not reached. Total coverage: 50.00%%\n1 passed in 0.01s' '' '================================ tests coverage ================================')" 1 \
   '1 passed in 0.01s'
+nonamed go src/calc.go 'goleak failing the binary after every test passed' "$(printf 'PASS\ngoleak: Errors on successful test run: found unexpected goroutines\nFAIL\texample/calc\t0.450s\nFAIL')" 1 'FAIL'
 printf '#!/bin/sh\necho "3 tests, 0 failures"\necho "Found 2 errors."\nexit 1\n' > "$RF/lint-after.sh"; chmod +x "$RF/lint-after.sh"
 case_run "--runner (no language), a linter failing after a green count (exit 1) -> failing-suite(2), no failing test named" "$RF" 2 \
   --label 'VERDICT: failing-suite' --label 'exited 1 with no failing test named; its last output line: Found 2 errors.' -- \
@@ -734,6 +735,10 @@ sib py src/calc.py 'pytest -qq, a failed test' "$(printf '.F                    
 sib py src/calc.py 'pytest -qq --cov, a failed test, the progress line split' "$(printf '.F/usr/lib/python3/coverage/control.py:981: CoverageWarning: No data was collected.\nERROR: Coverage failure: total of 0 is less than fail-under=100\n%73s[100%%]\nFAILED test_calc.py::test_b - assert 1 == 2' '')" 'failing-suite(2)' 2 'failing-suite'
 sib py src/calc.py 'pytest -qq --cov, a setup error, the progress line split' "$(printf '.E/usr/lib/python3/coverage/control.py:981: CoverageWarning: No data was collected.\nERROR: Coverage failure: total of 0 is less than fail-under=100\n%73s[100%%]\nERROR test_calc.py::test_c - RuntimeError: setup boom' '')" 'failing-suite(2)' 2 'failing-suite'
 sib py src/calc.py 'unittest, a failure' "$(printf 'Ran 2 tests in 0.000s\n\nFAILED (failures=1)')" 'failing-suite(2)' 2 'failing-suite'
+sib py src/calc.py 'pytest -qq, a rerun then an F' 'R.F                                                  [100%]' 'failing-suite(2)' 2 'failing-suite'
+# A log line that opens FAILED or ERROR names no pytest test unless a path.py:: follows: a Rust tracing line or prose before a green line.
+sib py src/calc.py 'a tracing log line, then pytest' "$(printf 'ERROR my_crate::module: retrying connection\n4 passed in 0.02s')"
+sib py src/calc.py 'a FAILED ( prose line, then pytest' "$(printf 'FAILED (see deploy.log), retrying\n4 passed in 0.02s')"
 # A linter's or a warning's count before a green stats line is prose, not a red count.
 sib py src/calc.py 'ruff --fix, then pytest' "$(printf 'Found 3 errors (3 fixed, 0 remaining).\n4 passed in 0.02s')"
 sib py src/calc.py 'a warning, then pytest' "$(printf 'UserWarning: retry: 1 failed attempt, recovering\n4 passed, 1 warning in 0.02s')"
@@ -1111,30 +1116,34 @@ pfd "its without-marker first in the unflagged output -> covered(0)" 0 'VERDICT:
 pfd "its without-marker first in the flagged output too -> dead-affordance(2)" 2 'VERDICT: dead-affordance'
 
 # ---- UD. a directory find cannot read, visited before the test file: the probe goes by find's output, not its exit status, which the
-# unreadable directory makes non-zero. One case per language probe; where find reads every directory (root), they skip.
+# unreadable directory makes non-zero. One case per language probe; they skip only where find reads the dir anyway (root).
 UD="$WS/unreadable"; mkdir -p "$UD/bin"
 printf '#!/bin/sh\necho "1 passed in 0.01s"\n' > "$UD/bin/pytest"
 printf '#!/bin/sh\nprintf "# tests 1\\n# pass 1\\n# fail 0\\n"\n' > "$UD/bin/node"; chmod +x "$UD/bin/pytest" "$UD/bin/node"
-lock_before() { # lock_before <fixture> <dir holding the test>: makes an unreadable dir find visits first; 1 when none could be
-  local i first
+first_of() { (cd "$1" && find . -mindepth 1 -maxdepth 1 \( -name "$2" -o -name "$3" \) -print -quit); }
+lock_before() { # lock_before <fixture> <dir holding the test>: 0 when an unreadable dir lists before it, 2 when find reads it anyway, 1 when none lists first
+  local i
   for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do
     mkdir "$1/locked$i"
-    first=$(cd "$1" && find . -mindepth 1 -maxdepth 1 \( -name "locked$i" -o -name "$2" \) -print -quit)
-    if [ "$first" = "./locked$i" ]; then
+    # A file system listing entries in creation order (btrfs, newer tmpfs) lists a renamed entry last.
+    [ "$(first_of "$1" "locked$i" "$2")" = "./locked$i" ] || { mv "$1/$2" "$1/$2.mv" && mv "$1/$2.mv" "$1/$2"; }
+    if [ "$(first_of "$1" "locked$i" "$2")" = "./locked$i" ]; then
       chmod 000 "$1/locked$i"
       ( cd "$1" && ! find . > /dev/null 2>&1 ) && return 0
-      return 1
+      return 2
     fi
     rmdir "$1/locked$i"
   done
   return 1
 }
 ud() { # ud <lang> <fixture> <dir holding the test> <changed>
-  if lock_before "$2" "$3"; then
-    PATH="$UD/bin:$PATH" case_run "unreadable dir before the $1 test file -> covered(0), not no-behavioral-coverage" "$2" 0 --label 'VERDICT: covered' -- --changed "$4"
-  else
-    printf 'SKIP: unreadable dir before the %s test file (find reads every directory here, or none landed first)\n' "$1"
-  fi
+  local rc=0
+  lock_before "$2" "$3" || rc=$?
+  case $rc in
+    0) PATH="$UD/bin:$PATH" case_run "unreadable dir before the $1 test file -> covered(0), not no-behavioral-coverage" "$2" 0 --label 'VERDICT: covered' -- --changed "$4" ;;
+    2) printf 'SKIP: unreadable dir before the %s test file (find reads an unreadable dir here: root)\n' "$1" ;;
+    *) printf 'FAIL: unreadable dir before the %s test file (no locked dir lists before %s here)\n' "$1" "$3"; fail=$((fail+1)) ;;
+  esac
   chmod 755 "$2"/locked* 2> /dev/null || true
 }
 mkdir -p "$UD/py/t" "$UD/js/t" "$UD/go/t" "$UD/php/t" "$UD/php/vendor/bin" "$UD/rs/src" "$UD/rs/tests" "$UD/rb/t" "$UD/java/src/main/java" "$UD/java/t"

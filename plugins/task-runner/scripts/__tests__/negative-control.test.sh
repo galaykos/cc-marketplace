@@ -196,7 +196,6 @@ if [ "$(jq -r '.signature // empty' "$F2R/nc-pass-08.json" 2>/dev/null)" = asser
 else
   printf 'FAIL: a recognised red records "signature":"assertion" (record=%s)\n' "$(cat "$F2R/nc-pass-08.json" 2>/dev/null)"; fail=$((fail+1))
 fi
-# --- The records are valid JSON whatever the Verify, target or reason holds. ---
 F4="$WS/odd_chars"; mkdir -p "$F4"; printf 'greet() { echo hello; }\n' > "$F4/q\"t.sh"
 F4R="$WS/odd_chars_rec"; v4=$'source ./q*t.sh;\tgot=$(greet)\n[ "$got" = hello ] || exit 1'
 ( cd "$F4" && "$NC" --verify "$v4" --target 'q"t.sh' --mutate 's/echo hello/echo bye/' --record-dir "$F4R" --card 09 >/dev/null 2>&1 ) || true
@@ -368,11 +367,14 @@ case_classify "a build error ahead of 200 KB of output -> build" build "SyntaxEr
 $big_tail"
 case_classify "an assertion ahead of 200 KB of output -> assertion" assertion "AssertionError: expected 5, got 4
 $big_tail"
-# --- No temp file can be written (TMPDIR a missing dir, a file-size limit of 0): every tier still reads a blob past the pipe
-#     buffer, where bash would write a here-string to a temp file. ---
+# --- No temp file can be written (a file-size limit of 0 fails every file write): every tier still reads a blob past the pipe
+#     buffer, which bash would write to a temp file as a here-string. Where that write does not fail, the case cannot tell. ---
 case_classify_notmp() { # <desc> <want> <blob>
   local got
-  got=$( (ulimit -f 0; trap '' XFSZ; printf '%s' "$3" | TMPDIR=/nonexistent "$NC" --classify-stdin) 2>/dev/null ) || true
+  if ( ulimit -f 0; trap '' XFSZ; grep -q . <<<"$3" ) 2>/dev/null; then
+    printf 'SKIP: classify, no temp file can be written: %s (a here-string under a file-size limit of 0 still reads here)\n' "$1"; return 0
+  fi
+  got=$( (ulimit -f 0; trap '' XFSZ; printf '%s' "$3" | "$NC" --classify-stdin) 2>/dev/null ) || true
   if [ "$got" = "$2" ]; then
     printf 'PASS: classify, no temp file can be written: %s -> %s\n' "$1" "$got"; pass=$((pass+1))
   else

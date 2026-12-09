@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# behavioral-gate.sh — completion gate: maps touched files to test runners, runs the artifact's own tests under a cap with per-runner empty-detection, FAILs a red suite (failing-suite) and a needs-coverage run with no runnable own-test, smokes --entrypoint (never in place of a suite) and --differential flags. Exit 0 covered or no-executable-surface, 2 fail, 3 usage (an empty-output regex grep -E cannot read, or one matching every line, included) or refusal to run.
-# Misses: a red suite whose runner exits 0 reads covered unless the output names a failure (pytest's stats line, Results block, an F or E progress letter, a FAILED or ERROR test line, unittest's FAILED (…); PHPUnit's FAILURES!/ERRORS!); an opaque file (a .sh) beside a resolved runner is never run itself; --isolate tests HEAD (not uncommitted edits) and links vendor/ and node_modules/ from the live tree, so a suite writing there and Composer-autoloaded app classes are live; a --runner empty-output regex that never matches an empty run reads it green; green Gradle prints no count; pytest's stats reader loses a red part on a voided line, and a red count before a two-word kind, which reads covered; a non-zero exit after every test passed (a coverage threshold, a chained linter) reads failing-suite, logged as naming no failing test.
+# behavioral-gate.sh — completion gate: maps touched files to test runners, runs the artifact's own tests under a cap with per-runner empty-detection, FAILs a red suite (failing-suite) and a needs-coverage run with no runnable own-test, smokes --entrypoint (never in place of a suite) and --differential flags. Exit 0 covered or no-executable-surface, 2 fail, 3 usage (an empty-output regex grep -E cannot read, or one matching an empty line and ordinary text, included) or refusal to run.
+# Misses: a red suite whose runner exits 0 reads covered unless the output names a failure (pytest's stats line, Results block, an F or E progress letter, a FAILED or ERROR test line, unittest's FAILED (…); PHPUnit's FAILURES!/ERRORS!); an opaque file (a .sh) beside a resolved runner is never run itself; --isolate tests HEAD (not uncommitted edits) and links vendor/ and node_modules/ from the live tree, so a suite writing there and Composer-autoloaded app classes are live; a --runner empty-output regex that never matches an empty run reads it green, and a broad one that misses an empty line (.) reads every run empty-suite; green Gradle prints no count; pytest's stats reader loses a red part on a voided line, and a red count before a two-word kind, which reads covered unless an F letter or a FAILED/ERROR line names it; a non-zero exit after every test passed (a coverage threshold, a chained linter) reads failing-suite, logged as naming no failing test.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/behavioral-gate.sh
 
 set -euo pipefail
-# Under pipefail a reader that stops early (grep -q, head, an awk exit) never reads a pipe of runner output: past a pipe buffer the writer dies of SIGPIPE (141) and the test reads false. Test captured text with text_grep, not a here-string (a temp file); probe for a file with has_file, whose output decides, never find's exit status.
-text_grep() { local t="$1"; shift; grep "$@" < <(printf '%s\n' "$t" 2>/dev/null); } # text_grep <text> <grep args...>
+# Under pipefail a reader that stops early (grep -q, head, an awk exit) never reads a pipe of runner output: past a pipe buffer the writer dies of SIGPIPE (141) and the test reads false. Test captured text with text_grep, a pipe whose reader drains the rest: no SIGPIPE, no temp file (a here-string) and no /dev/fd (a process substitution).
+text_grep() { local t="$1"; shift; printf '%s\n' "$t" 2>/dev/null | { r=0; grep "$@" || r=$?; cat > /dev/null; exit "$r"; }; } # text_grep <text> <grep args...>
 
 PROG=behavioral-gate
 BG_RECORD_DIR=
@@ -121,7 +121,7 @@ check_spec() { # check_spec <flag> <spec>
   text_grep '' -Eq -- "$re" 2>/dev/null || rc=$?
   [ "$rc" -le 1 ] || usage "$1 empty-output regex is not one grep -E can read (got: $re)"
   if [ "$rc" = 0 ] && text_grep 'zq behavioral-gate probe' -Eq -- "$re" 2>/dev/null; then
-    usage "$1 empty-output regex matches every line, so every run would read empty-suite (got: $re)"
+    usage "$1 empty-output regex matches an empty line and ordinary text, so almost every run would read empty-suite (got: $re)"
   fi
 }
 # --runner-for replaces the language's built-in runner (--runner only adds one); RF_<lang>: bash 3.2 has no assoc arrays.
@@ -353,7 +353,7 @@ run_capture() {
   else CAP=$(sed $'s/\033\\[[0-9;?]*[A-Za-z]//g' "$WORKTMP/cap"); fi
 }
 
-# A suite that ran tests and exited non-zero is red whatever its count shows, so never `covered` (TR-Q3, 2026-12-06); the log says whether the output names a failing test.
+# A suite that ran tests and exited non-zero is red whatever its count shows, so never `covered` (TR-Q3, 2026-12-06).
 covered_or_red() { # covered_or_red <runner label> <kind for red_named>: reads RUN_RC from the run_capture before it
   if [ "$RUN_RC" = 0 ]; then printf 'covered\n'; return; fi
   if red_named "$2"; then log "$1: suite RED (exit $RUN_RC) — tests ran and at least one failed"
@@ -364,19 +364,19 @@ covered_or_red() { # covered_or_red <runner label> <kind for red_named>: reads R
 red_named() {
   local re
   case "$1" in
-    py)   py_red_stats || py_red_named; return ;;
+    py)   return 1 ;; # parse_py logs a named red itself, before covered_or_red
     node) re='(^|[^[:alnum:]_])fail[[:space:]]+[1-9]|^not ok ' ;;
     js)   re='Tests:.*[1-9][0-9]*[[:space:]]+failed|Tests[[:space:]]+[1-9][0-9]*[[:space:]]+failed|[1-9][0-9]*[[:space:]]+failing|^[[:space:]]*[1-9][0-9]*[[:space:]]+fail(ed)?([^[:alpha:]]|$)|(^|[^[:alnum:]_])fail[[:space:]]+[1-9]|^not ok |^[[:space:]]*FAIL[[:space:]]' ;;
-    go)   re='^--- FAIL:|^FAIL([[:space:]]|$)|DONE [0-9]+ tests?.*[1-9][0-9]* failures?' ;;
-    php)  re='FAILURES!|ERRORS!|Tests:.*[1-9][0-9]*[[:space:]]+failed|(Failures|Errors): [1-9]' ;;
+    go)   re='^[[:space:]]*--- FAIL:|^panic: test timed out|DONE [0-9]+ tests?.*[1-9][0-9]* failures?' ;;
+    php)  re='Tests:.*[1-9][0-9]*[[:space:]]+failed|(Failures|Errors): [1-9]' ;;
     rs)   re='test result: FAILED|[1-9][0-9]* failed' ;;
     rb)   re='(^|[^0-9])[1-9][0-9]* (failures?|errors?)([^[:alpha:]]|$)' ;;
     java) re='(Failures|Errors): [1-9]|tests completed, [1-9][0-9]* failed|^[^>[:space:]][^>]* > .* FAILED$' ;;
-    *)    re='(^|[^0-9])[1-9][0-9]* (failed|failing|failures?)([^[:alpha:]]|$)|^--- FAIL|^not ok |FAILURES!|ERRORS!|test result: FAILED' ;;
+    *)    re='(^|[^0-9])[1-9][0-9]* (failed|failing|failures?)([^[:alpha:]]|$)|^[[:space:]]*--- FAIL|^not ok |FAILURES!|ERRORS!|test result: FAILED' ;;
   esac
   text_grep "$CAP" -Eq -- "$re"
 }
-last_line() { awk 'NF { l = $0 } END { if (l == "") print "(none)"; else print substr(l, 1, 200) }' < <(printf '%s\n' "$CAP" 2>/dev/null); }
+last_line() { printf '%s\n' "$CAP" 2>/dev/null | awk 'NF { l = $0 } END { if (l == "") print "(none)"; else print substr(l, 1, 200) }'; }
 
 verdict_py() {
   if ! py_has_tests; then
@@ -396,7 +396,7 @@ verdict_py() {
 # pytest-sugar and -pretty; a part right after a count item no part could start from ('job_1 failed, ') voids its line.
 py_stats() {
   local s
-  s=$(awk '
+  s=$(printf '%s\n' "$CAP" 2>/dev/null | awk '
     /^Results \([0-9]+(\.[0-9]+)?s\):[[:space:]]*$/ { b = 1; next }
     b && /^[[:space:]]+- / { next }
     b && /^[[:space:]]+[0-9]+ [a-z]+[[:space:]]*$/ { print; next }
@@ -407,7 +407,7 @@ py_stats() {
         if (substr(line, 1, st - 1) ~ /[0-9]+ [^ ,]+, $/) { skip = 1; break }
         out = out substr(line, st, en - st) "\n"; p = en
       }
-      if (skip) print "unreadable-count-item"; else printf "%s", out }' < <(printf '%s\n' "$CAP"))
+      if (skip) print "unreadable-count-item"; else printf "%s", out }')
   [ -n "$s" ] && printf '%s\n' "$s"
 }
 py_red_stats() {
@@ -415,10 +415,9 @@ py_red_stats() {
   stats=$(py_stats) || return 1
   text_grep "$stats" -Eq '(^|[^0-9])[1-9][0-9]* (subtests )?(failed|errors?)([^[:alpha:]]|$)'
 }
-# pytest -qq prints no stats line, so an F or E progress letter or a FAILED/ERROR line naming a test (path::name) is its red count; unittest prints 'FAILED ('.
-py_red_named() {
-  text_grep "$CAP" -Eq '^[.FEsxX]*[FE][.FEsxX]*[[:space:]]*\[[[:space:]]*[0-9]+(%|/[0-9]+)\]|^(FAILED|ERROR) [^[:space:]]+::|^FAILED \('
-}
+# pytest -qq prints no stats line, so an F or E progress letter (R: a rerun) or a FAILED/ERROR line naming a test (path.py::name) is its red count; unittest prints 'FAILED (failures=N'.
+PY_RED_RE='^[.FEsxXR]*[FE][.FEsxXR]*[[:space:]]*\[[[:space:]]*[0-9]+(%|/[0-9]+)\]|^(FAILED|ERROR) [^[:space:]]+\.py::|^FAILED \((failures|errors|unexpected successes)='
+py_red_named() { text_grep "$CAP" -Eq "$PY_RED_RE"; }
 # A wrapper's exit code may be its own: a count on the stats line, unittest's 'Ran N tests' or a -qq progress line shows a suite ran.
 py_ran() {
   local stats; stats=$(py_stats || :)
@@ -428,7 +427,7 @@ py_ran() {
 
 # parse_<lang>: CAP and RUN_RC -> verdict, shared with --runner-for, so a replacement must show the count the built-in would (`docker exec` into a stopped container exits 1 with none).
 parse_py() { # parse_py [wrapped]: a wrapper's exit code may be its own, so a count must show too
-  # `pytest -qq` prints only its progress line (`....F  [100%]`): a pass or fail letter there is the count, an F or E a red test.
+  # `pytest -qq` prints no stats line: a pass or fail letter in its progress line (`....F  [100%]`) is the count, an F or E a red test.
   case "$RUN_RC" in
     5)   printf 'empty-suite\n' ;;                                             # exit 5 = no tests collected
     0|1)
@@ -436,11 +435,11 @@ parse_py() { # parse_py [wrapped]: a wrapper's exit code may be its own, so a co
       if py_red_stats; then
         log "pytest: summary reports failed tests or errors (exit $RUN_RC) — suite RED"; printf 'failing-suite\n'
       elif py_red_named; then
-        log "pytest: an F or E progress letter, or a FAILED or ERROR line, names a red test (exit $RUN_RC) — suite RED"; printf 'failing-suite\n'
+        log "pytest: a red test is named (exit $RUN_RC) — suite RED: $(text_grep "$CAP" -m1 -E "$PY_RED_RE" | cut -c1-200)"; printf 'failing-suite\n'
       elif [ -n "${1:-}" ] && ! py_ran; then
         log "pytest: exit $RUN_RC but no 'N passed/failed' stats line, 'Ran N tests' or progress line — cannot confirm a suite ran (fail-closed)"
         printf 'unverifiable-suite\n'
-      else covered_or_red pytest py; fi ;;                                      # exit 1: red, whether or not a test is named
+      else covered_or_red pytest py; fi ;;                                      # exit 1 with no red named: covered_or_red logs that
     *)   log "pytest: abnormal exit $RUN_RC — cannot confirm a suite ran (fail-closed)"; printf 'unverifiable-suite\n' ;;
   esac
 }

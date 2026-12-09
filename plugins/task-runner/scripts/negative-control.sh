@@ -35,9 +35,9 @@ log()   { printf '%s: %s\n' "$PROG" "$*" >&2; }
 usage() { printf '%s: usage error: %s\n' "$PROG" "$1" >&2; exit 3; }
 halt()  { printf '%s: %s\n' "$PROG" "$1" >&2; exit 5; }
 
+# text_grep <text> <grep args...>: a pipe whose reader drains the rest. A bare `printf | grep -q` reads SIGPIPE (141) past 64 KiB as no match under pipefail; a here-string is a temp file and a process substitution a /dev/fd path, each failing where none can be had.
+text_grep() { local t="$1"; shift; printf '%s\n' "$t" 2>/dev/null | { r=0; grep "$@" || r=$?; cat > /dev/null; exit "$r"; }; }
 # classify_red: a run's combined output on stdin -> collection | build | assertion | unknown, assertion markers first, so a test asserting on the string "SyntaxError" stays an assertion.
-# Each tier greps a process substitution: `printf | grep -q` under pipefail reads SIGPIPE (141) past 64 KiB as no match, and a here-string is a temp file, which fails where none can be written.
-text_grep() { local t="$1"; shift; grep "$@" < <(printf '%s\n' "$t" 2>/dev/null); } # text_grep <text> <grep args...>
 classify_red() {
   local blob; blob=$(cat)
   # Never printed by a build/collection error. `not ok ` is not one: TAP prints it for any failing subtest, a load failure included.
