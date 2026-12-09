@@ -22,7 +22,7 @@ aged() { # hours file... -> set each file's mtime that many hours back (GNU date
   s=$(date -d "@$e" +%Y%m%d%H%M.%S 2>/dev/null || date -r "$e" +%Y%m%d%H%M.%S)
   touch -h -t "$s" "$@"
 }
-repo() { mkdir -p "$1" && (cd "$1" && git init -q && git commit -q --allow-empty -m init) && (cd "$1" && pwd -P); }
+repo() { mkdir -p "$1" && (cd "$1" && git init -q && git -c user.name=harness -c user.email=harness@example.invalid -c commit.gpgsign=false commit -q --allow-empty -m init) && (cd "$1" && pwd -P); }
 reserve_in() { (cd "$1" && bash -c "$reserve") 2>&1; }
 delete_in() { (cd "$1" && bash -c "${del/"$ph"/$2}") 2>&1; }
 
