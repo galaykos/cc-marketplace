@@ -76,7 +76,11 @@ run's live tree.
    (see `references/runners.md`): an empty or zero-collected suite is `empty-suite` (exit 2),
    not a pass. A runner that exposes no empty signal **fails closed** for a code-producing
    run — silence is never a pass. A suite that ran tests and exited non-zero is `failing-suite`
-   (exit 2) whatever count it printed (0.66.0; a red suite read `covered` before).
+   (exit 2) whatever count it printed (0.66.0; a red suite read `covered` before), a coverage
+   threshold or a linter chained after the suite included: the log then says no failing test
+   was named and quotes the line naming fail, error or a threshold, else the last line (0.68.11;
+   standing: gate, `behavioral-gate.test.sh`
+   no-failing-test-named cases).
 3. **Zero-check.** A run that needs coverage but ships no runnable own-test exits 2
    `no-behavioral-coverage`, with or without `--entrypoint`: a `--help` smoke proves the binary starts, not that
    the change works, so it adds to a suite and never stands in for one. An opaque-only diff (a `.sh`, or a type no
@@ -105,7 +109,8 @@ measured run with ~40 such files could close only by deleting `active-run.json`.
 instead, against the HEAD the gate ran on:
 
 1. `"${CLAUDE_PLUGIN_ROOT}/scripts/reduction-record.sh" --kind coverage --id bg-$(git rev-parse HEAD | cut -c1-12) --reason "<which files, why no runner>"`
-   — in an interactive session a PreToolUse hook asks the user before the record exists.
+   — inside a registered run, a PreToolUse hook (`rv-consent.sh`) notes the record to the user
+   and to you as it is written; it neither asks nor blocks.
 2. Write the gate pass to `gate-pass.json` as for a green gate.
 3. Name `bg-<HEAD12>` and its reason in the closing report.
 
@@ -146,7 +151,7 @@ than done cards refuses the clean stop.
 
 Standing: gate for what it reads, unenforceable for the rest — the hook is a *records*
 check, never executes the produced tests, and fails open for a run that writes no
-`active-run.json` or no `nc/`; a record could be forged (`rv-consent.sh` notes a hand-written rv/, rt/ or bg/ record, never blocks it), a skip reason is
+`active-run.json` or no `nc/`; a record could be forged (`rv-consent.sh` notes a hand-written rv/, rt/, bg/ or nc/ record, never blocks it), a skip reason is
 model-authored, and a non-index run records no card counts, so card-completeness never
 fires for it. It closes the honest-but-forgetful skip, not deliberate evasion. (Honest
 limitation law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository) "The four laws".)
