@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Harness for park-check.sh. Load-bearing: the same index is clean with a classified park and red with a
-# forecast in its place, so the clean verdict is not vacuous; a split must name child rows that exist.
+# forecast in its place, so the clean verdict is not vacuous; a split must name child rows that exist, on a Cards: line when
+# every milestone has one; a status cell outside card-status.sh's words (merged, complete, ✅) is named, as index-lint FAILs it.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 C="$here/../park-check.sh"
@@ -36,10 +37,10 @@ expect() { # name rc grep [absent-grep]
 index 'done (abc123)' 'done' 'pending' > "$T/00-INDEX.md"
 expect "no parked card is clean" 0 ""
 
-index 'done' 'parked (evidence: 3 cycles, TypeError at parse.py:41)' 'blocked-by 02' > "$T/00-INDEX.md"
+index 'done' 'parked (evidence: 3 cycles, TypeError at parse.py:41)' 'blocked — by 02' > "$T/00-INDEX.md"
 expect "a park carrying evidence is clean" 0 ""
 
-index 'done' 'parked — too large for one session' 'blocked-by 02' > "$T/00-INDEX.md"
+index 'done' 'parked — too large for one session' 'blocked — by 02' > "$T/00-INDEX.md"
 expect "the same park written as a forecast is unclassified" 1 "unclassified: card 02 — parked — too large for one session"
 
 index 'parked(infeasible in budget)' 'parked' 'Parked (Guard: scope.sh refused src/x.ts)' > "$T/00-INDEX.md"
@@ -70,11 +71,46 @@ expect "an index with no card table exits 3" 3 "no card table"
 out=$(bash "$C" 2>&1); rc=$?
 [ "$rc" = 3 ] && ok "no --index exits 3" || bad "no --index exits 3 (rc=$rc out=$out)"
 
-# A skipped card is closed but not delivered (0.68.0, the user's pick): listed for the report, the exit unaffected.
+# A skipped card is closed but not delivered: listed for the report, the exit unaffected.
 index 'done' 'skipped (the user dropped the export)' 'parked (evidence: suite red at x.test.ts:4)' > "$T/00-INDEX.md"
 expect "a skipped card is listed for the report and leaves the exit clean" 0 "skipped: card 02 — skipped (the user dropped the export)"
 index 'done' 'skipped' 'parked on a hunch' > "$T/00-INDEX.md"
 expect "a skipped card beside an unclassified park: the park still fails" 1 "unclassified: card 03"
+
+# The status words are card-status.sh's STATUSES: a word outside them is named with its card and fails the check, as the lint FAILs it.
+index 'merged (abc1234)' 'complete' '✅' > "$T/00-INDEX.md"
+expect "merged is no status word, named with the call that fixes it" 1 'status: card 01: "merged (abc1234)" does not open with a task-runner status word (pending, in_progress, done, parked, blocked, skipped); write its true status with card-status.sh --card 01 --to <word>'
+expect "complete is no status word" 1 'status: card 02: "complete"'
+expect "a check mark is no status word" 1 'status: card 03: "✅"'
+index 'done' 'blocked-by 02' 'Done (abc)' > "$T/00-INDEX.md"
+expect "a status word glued to more text is no status word; another letter case is one" 1 'status: card 02: "blocked-by 02"' 'card 03'
+index 'done' '' 'pending' > "$T/00-INDEX.md"
+expect "an empty status cell is named" 1 'status: card 02: ""'
+index 'completed' 'done' 'pending' | awk '{ printf "%s\r\n", $0 }' > "$T/00-INDEX.md"
+expect "a CRLF index names completed alike" 1 'status: card 01: "completed"'
+
+# A split child goes on a milestone's Cards: line when every milestone has one (index-lint.sh's milestone-orphan rule).
+milestones() { # <Cards: line of milestone A> <Cards: line of milestone B>
+  index 'parked (split: 04)' 'done' 'done' | sed '/^| 03 |/a\
+| 04 | Half the thing | S | none | generic | A | pending |'
+  printf '\n### Milestone A — first\nFiles: src/a.ts\n%s\n\n### Milestone B — second\nFiles: src/b.ts\n%s\n' "$1" "$2"
+}
+milestones 'Cards: 01, 04' 'Cards: 02, 03' > "$T/00-INDEX.md"
+expect "a split child on its parent's Cards: line is clean" 0 ""
+milestones 'Cards: 01' 'Cards: 02, 03' > "$T/00-INDEX.md"
+expect "a split child on no Cards: line is an orphan, its parent's milestone named" 1 "split-orphan: card 01's child 04 is on no milestone's Cards: line, so plan-overlap.sh and --tracks never see it; add it to the Cards: line of milestone A, where card 01 is"
+milestones 'Cards: 01' 'Cards: 02, 03' | sed 's/^### Milestone B — second$/## Wave milestone B/; s/^Cards: 02, 03$/Cards: 02, 03, 04/' > "$T/00-INDEX.md"
+expect "a split child under a heading plan-overlap.sh reads as a milestone is seen, so clean" 0 ""
+milestones 'Cards: 01' 'Cards: 02, 03, 04' > "$T/00-INDEX.md"
+expect "a split child on another milestone's Cards: line is seen, so clean" 0 ""
+milestones 'Cards: 01' '' > "$T/00-INDEX.md"
+expect "with a milestone missing its Cards: line, no orphan is named (index-lint names that line)" 0 ""
+
+printf '# Index\n\n| Card | Status |\n|---|---|\n\nNo rows.\n' > "$T/00-INDEX.md"
+expect "an empty card table exits 3, named as such" 3 "the card table has no numbered card rows"
+mkdir -p "$T/alone"; cp "$C" "$T/alone/"; index 'done' 'done' 'done' > "$T/00-INDEX.md"
+out=$(bash "$T/alone/park-check.sh" --index "$T/00-INDEX.md" 2>&1); rc=$?
+case "$rc|$out" in "3|park-check: card-status.sh --list failed (exit 127)"*) ok "card-status.sh missing: exit 3, named, never no card table" ;; *) bad "card-status.sh missing (rc=$rc out=$out)" ;; esac
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

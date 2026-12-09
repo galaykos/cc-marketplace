@@ -225,3 +225,83 @@ override of an extended preset that omits severity (reads warn; the merged rule 
 preset's), a TOML import-linter
 contract written inline, and Python or JVM CI wrappers (tox, nox, make, pre-commit).
 ```
+
+### Review lows (2026-12-09, code-review 0.39.1)
+
+```text
+From the independent review of #340 (lows 10-17) and the delegate's own lows.
+- deptrac: --config-file is a global option from 0.19 (src/Console/Application.php at
+  0.19.0); 0.18's AnalyseCommand takes the config only as the depfile argument, and 0.20
+  made the option mandatory (docs/upgrade.md). The version comes from composer.lock (the
+  first "version" after a deptrac package's "name"); with none, a depfile.* config, the
+  default name before 0.19, gets the argument form, which 0.20-0.23 ignore and 0.24 rejects
+  loudly rather than running the wrong config.
+- Gradle: Test.environment "Defaults to the environment of this process", and the client
+  sends its environment variables to the daemon (Gradle DSL and daemon docs, read
+  2026-12-09), so JAVA_TOOL_OPTIONS reaches the forked test JVM. The record appends to the
+  caller's value instead of replacing it. Not run against a real Gradle build here.
+- surefire: default includes **/Test*.java, **/*Test.java, **/*Tests.java,
+  **/*TestCase.java (test-mojo page). Any <include> in the root or module pom silences
+  the outside-surefire-includes line, a miss when the include belongs to resources.
+- CI: ci_commands joins each run: value (folded, literal with \ continuations, plain
+  multi-line) and drops name: lines; the ArchUnit via-tests check and the three
+  dependency checkers read it. Other tools still read the raw workflow text, so
+  phpstan.neon in a paths filter still credits phpstan (pre-existing).
+- dependency checkers match as a command word (deptrac[.phar], depcruise,
+  dependency-cruiser, lint-imports) after install clauses (npm/pnpm/yarn/bun
+  install|i|add, pip install, uv/poetry/pdm add, composer require) are cut.
+- The section banners went (comment-discipline kill case).
+```
+
+### The PR's review round (2026-12-09, code-review 0.39.1)
+
+```text
+- CI credit for the dependency checkers and ArchUnit reads only run: values
+  (ci_commands): other keys (setup-php tools:, a cache path:, working-directory:) and
+  # lines credited deptrac before. Flow mappings ({ run: cmd }) are read up to the next
+  , or }. The checkers' script queue starts from those values after dep_runs, and
+  script_refs never queues a package manager's own command, so composer require no longer
+  reads composer.json's "require" line as a script body.
+- The command-word suffix allows @ ; & | ), so npx dependency-cruiser@16 and deptrac;
+  count; import-linter is a word again (pre-commit run import-linter, tox -e
+  import-linter), and pipx, uv tool and phive installs are cut with the others.
+- outside-surefire-includes judges a rule file, not each name in it: a helper object
+  beside ArchitectureTest is no rule class of its own. failsafe's IT*, *IT and *ITCase
+  count as inside when a pom names maven-failsafe-plugin. When every rule file is
+  outside, no Maven step earns via-tests.
+- Raw text still decides the other 17 tools: a uses: action (php-actions/phpstan) is a
+  run that lives outside run:, and moving those tools is a change of its own.
+- A Gradle test task's systemProperty or jvmArgs beats JAVA_TOOL_OPTIONS (the JVM reads
+  the variable before its command line); deps.md has the agent read the build file.
+```
+
+### Coordinator review, round 2 (2026-12-09, code-review 0.39.1)
+
+```text
+- script_refs dropped any script named like a package manager command however it
+  was called, so npm run validate lost the via-script credit of every tool its script
+  ran (a regression against 0.39.0, reproduced). The built-in filter now applies only
+  to the word after bare composer, pnpm or yarn; a name after run, run-script or an
+  "@" reference is always a script.
+- The checkers match as the command word of a command (dep_cmds): assignments and
+  wrappers are skipped (npx, bunx, pnpm exec, bare pnpm or yarn, npm exec|run, uv,
+  poetry, pipx, pdm or hatch run, python -m, php, env, sudo, pre-commit run, tox -e),
+  so arguments of composer install|bin, pip, pipenv or conda, docker pull, chmod and
+  echo never count. A shell -c string, docker run, make and script files are not
+  looked into. JSON keys and braces are cut from script bodies, and commas split
+  commands, so a one-line composer.json reads as its values.
+- An empty run: whose first deeper line is key: value (defaults: run: shell:) is a
+  mapping, not a command.
+- The deptrac version falls back to vendor/composer/installed.json (v1 list and v2
+  {packages} shapes both keep "name" before "version").
+- The outside-includes record names the rule class: the class after @AnalyzeClasses,
+  else the one holding the first @Test, else the first declared type.
+- failsafe counts only outside <pluginManagement>; rules only failsafe runs earn
+  via-tests only from verify, install or deploy, and -DskipITs withholds it.
+- The Gradle JAVA_TOOL_OPTIONS route, run once (2026-12-09) in gradle:jdk21-alpine
+  (Gradle 9.9.3, JDK 21, sha256:923dc6af89d1…), one ArchUnit 1.3.0 rule frozen with
+  allowStoreCreation, then a new violation and freeze.refreeze=true, the daemon
+  started by the first run without the variable: the printed invocation failed
+  aMustNotUseB and left archunit_store byte-identical; the same task without the
+  prefix passed and rewrote the store. Not gated: the harness checks the printed text.
+```
