@@ -99,5 +99,108 @@ REASON: supported
 CORROBORATION: n/a
 EOF
 
+check "a CORROBORATION wrapped onto the next line counts" 0 "" <<'EOF'
+CLAIM: PostgreSQL 18 ships core uuidv7()
+VERDICT: confirmed
+FETCH: https://www.postgresql.org/about/news/x — retrieved 2026-08-12 — "adds a uuidv7() function"
+CORROBORATION:
+  https://xata.io/blog/postgres-18-features (independent Tier-2)
+COUNTER_EVIDENCE: none found
+EOF
+
+check "none found with a note wrapped below it still fails" 1 "impossible combination" <<'EOF'
+CLAIM: Vapor mode is stable in Vue 3.6
+VERDICT: confirmed
+FETCH: https://blog.example.com — retrieved 2026-08-12 — "Vapor is stable"
+CORROBORATION: none found
+  searched three outlets, see https://news.example.org/vue
+COUNTER_EVIDENCE: none found
+EOF
+
+check "a confirmed CORROBORATION naming no URL warns as unverifiable, exit 0" 0 "warning: block 1 (PostgreSQL 18 ships core uuidv7()): CORROBORATION names no URL (the PostgreSQL 18 release notes (Tier-1))" <<'EOF'
+CLAIM: PostgreSQL 18 ships core uuidv7()
+VERDICT: confirmed
+FETCH: https://www.postgresql.org/about/news/x — retrieved 2026-08-12 — "adds a uuidv7() function"
+CORROBORATION: the PostgreSQL 18 release notes (Tier-1)
+COUNTER_EVIDENCE: none found
+EOF
+
+for label in 'COUNTER-EVIDENCE:' '**COUNTER_EVIDENCE:**' 'Counter evidence:'; do
+  check "an empty CORROBORATION ended by a $label line is rejected" 1 "impossible combination" <<EOF
+CLAIM: Vapor mode is stable in Vue 3.6
+VERDICT: confirmed
+FETCH: https://blog.example.com — retrieved 2026-08-12 — "Vapor is stable"
+CORROBORATION:
+$label https://counter.example.com/y
+EOF
+done
+
+check "an empty CORROBORATION in a CRLF block is rejected" 1 "impossible combination" < <(printf '%s\r\n' 'CLAIM: Vapor mode is stable in Vue 3.6' 'VERDICT: confirmed' \
+  'FETCH: https://blog.example.com — retrieved 2026-08-12 — "Vapor is stable"' 'CORROBORATION:' 'COUNTER_EVIDENCE: none found')
+
+quiet() { # quiet <name> <<'EOF' ... EOF — exit 0 and no output at all
+  local out rc
+  out=$(bash "$LINT" /dev/stdin 2>&1); rc=$?
+  if [[ $rc -eq 0 && -z "$out" ]]; then pass=$((pass+1)); else echo "FAIL $1: exit $rc, output '$out'"; fail=$((fail+1)); fi
+}
+
+quiet "a named source whose URL is wrapped onto the next line draws no warning" <<'EOF'
+CLAIM: PostgreSQL 18 ships core uuidv7()
+VERDICT: confirmed
+FETCH: https://www.postgresql.org/about/news/x — retrieved 2026-08-12 — "adds a uuidv7() function"
+CORROBORATION: Xata's Postgres 18 roundup (independent Tier-2),
+  https://xata.io/blog/postgres-18-features
+COUNTER_EVIDENCE: none found
+EOF
+
+quiet "a named source with no URL on a contested verdict draws no warning" <<'EOF'
+CLAIM: Vapor mode is stable in Vue 3.6
+VERDICT: contested
+FETCH: https://blog.example.com — retrieved 2026-08-12 — "Vapor is stable"
+CORROBORATION: the Vue core team's RFC thread
+COUNTER_EVIDENCE: https://github.com/vuejs/core/issues/1
+EOF
+
+for bullet in '- Xata (Tier-2):' '- Xata:'; do
+  quiet "a bulleted source list ($bullet) below an empty CORROBORATION: passes with no warning" <<EOF
+CLAIM: PostgreSQL 18 ships core uuidv7()
+VERDICT: confirmed
+FETCH: https://www.postgresql.org/about/news/x — retrieved 2026-08-12 — "adds a uuidv7() function"
+CORROBORATION:
+$bullet https://xata.io/blog/postgres-18-features
+COUNTER_EVIDENCE: none found
+EOF
+done
+
+for none in '- none found' '- N/A' '**none found**'; do
+  check "a confirmed CORROBORATION of only '$none' is rejected" 1 "impossible combination" <<EOF
+CLAIM: Vapor mode is stable in Vue 3.6
+VERDICT: confirmed
+FETCH: https://blog.example.com — retrieved 2026-08-12 — "Vapor is stable"
+CORROBORATION:
+$none
+COUNTER_EVIDENCE: none found
+EOF
+done
+
+check "an empty CORROBORATION ended by a label with no space after its colon is rejected" 1 "impossible combination" <<'EOF'
+CLAIM: Vapor mode is stable in Vue 3.6
+VERDICT: confirmed
+FETCH: https://blog.example.com — retrieved 2026-08-12 — "Vapor is stable"
+CORROBORATION:
+COUNTER_EVIDENCE:https://counter.example.com/y
+EOF
+
+quiet "a researcher label (Tier:) inside a CORROBORATION value does not end it" <<'EOF'
+CLAIM: PostgreSQL 18 ships core uuidv7()
+VERDICT: confirmed
+FETCH: https://www.postgresql.org/about/news/x — retrieved 2026-08-12 — "adds a uuidv7() function"
+CORROBORATION:
+- Xata roundup
+  Tier: 2
+  https://xata.io/blog/postgres-18-features
+COUNTER_EVIDENCE: none found
+EOF
+
 echo "verdict-lint tests: $pass passed, $fail failed"
 exit $((fail > 0))

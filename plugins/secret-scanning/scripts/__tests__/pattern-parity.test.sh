@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
-# pattern-parity.test.sh — one fixture set through hooks/scan.sh (a PreToolUse Write), hooks/output-scan.sh (a PostToolUse Bash
-#   stdout) and hooks/redact-core.ts (redact, under node): scan.sh denies exactly when the core reports a label and names the core's
-#   first label, output-scan.sh flags exactly then and names that label first, scan.sh passes the core's redacted
-#   text, a fixture's exact redacted text holds, both reject a malformed patterns.tsv at the same line, and redact stays under
-#   a time bound on an adversarial line. A documented grep/JavaScript difference is a divergence fixture naming the side that
-#   flags and its label. Every failure counts in the parity line. Secret shapes are assembled at runtime: the guard would deny
-#   a write of this file.
+# pattern-parity.test.sh — fixtures through hooks/scan.sh, output-scan.sh and redact-core.ts (node 22.18+ or 23.6+, to import .ts unflagged): all three agree
+#   on deny or allow and the first label, redacted text passes scan.sh, a bad patterns.tsv fails both at one line, redact is time-bound, a grep/JavaScript
+#   difference is a named divergence; secrets are built at runtime. Misses: inputs outside the fixtures, a locale other than C.UTF-8 (tr_TR grep -i folds i apart from I).
+# Why, limits, history: rationale/derivations/plugin-secret-scanning.md § plugins/secret-scanning/scripts/__tests__/pattern-parity.test.sh
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 HOOK="$ROOT/hooks/scan.sh"; OUT_HOOK="$ROOT/hooks/output-scan.sh"; CORE="$ROOT/hooks/redact-core.ts"; PAT="$ROOT/hooks/patterns.tsv"
@@ -140,6 +137,13 @@ fx deny    "default password at a non-local host" "$(printf 'DATABASE_URL=postgr
 fx deny    "default password at a host starting localhost" "$(printf 'postgres://postgres:%s@localhost.attacker.net/app' 'postgres')"
 fx deny    "non-default secret at localhost"    "$(printf 'DATABASE_URL=postgres://admin:%s@localhost:5432/app' 'Sup3rS3cretVal')"
 fx deny    "default word after a colon in a longer password" "$(printf 'postgres://admin:%s@localhost/app' 'Zk93fQ:password')"
+fx allow   "default password at LOCALHOST (the URL row's flag i)" "$(printf 'DATABASE_URL=postgres://postgres:%s@LOCALHOST:5432/app' 'postgres')"
+fx allow   "default password at LocalHost, end of text" "$(printf 'postgres://postgres:%s@LocalHost' 'password')"
+fx deny    "non-default secret at LOCALHOST"    "$(printf 'DATABASE_URL=postgres://admin:%s@LOCALHOST:5432/app' 'Sup3rS3cretVal')"
+fx deny    "default password at a host starting LOCALHOST" "$(printf 'postgres://postgres:%s@LOCALHOST.attacker.net/app' 'postgres')"
+fx deny    "real credential behind an upper-case scheme" "$(printf 'POSTGRES://admin:%s@db.internal:5432/app' 'Sup3rS3cretVal')"
+fx deny    "U+0131 in a loopback host (grep -i folds it into i, the placeholder read does not)" \
+           "$(printf 'mongodb://admin:%s@host.docker.%snternal:27017/db' 'password' "$DOTLESS_I")"
 fx allow   "lowercased AKIA (case-sensitive row)" "$(printf 'x = "akia%s"' 'abcdefghijklmnop')"
 fx allow   "GitHub token one character short"     "$(printf 'gh%s_%s' 'p' 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi')"
 fx allow   "camelCase name holding a keyword"     'tokenizerConfig = "aVeryLongConfigValue1234567890"'

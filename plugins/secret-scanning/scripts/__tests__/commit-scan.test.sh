@@ -64,6 +64,18 @@ reset
 printf '%s\n' "$FIX" > "$R/fixture.txt"; g add fixture.txt
 silent "a staged placeholder value (the fixture escape) is silent" "$(hook 'git commit -m fixture')"
 reset
+# A well-known local-dev default at a loopback host, in any letter case, is a placeholder here too; a real password there is not.
+{ printf 'DATABASE_URL=postgres://postgres:%s@localhost:5432/app\n' 'postgres'; printf 'DB2=postgres://postgres:%s@LOCALHOST:5432/app\n' 'password'
+  printf 'DB3=postgres://postgres:%s@[::1]:5432/app\n' 'postgres'; } > "$R/env.example"; g add env.example
+silent "a staged local-dev default URL, the host in any letter case, is silent" "$(hook 'git commit -m env')"
+g commit -qm env
+silent "git push of a commit adding only local-dev default URLs is silent" "$(hook 'git push')"
+g reset -q --hard HEAD~1
+printf 'DATABASE_URL=postgres://admin:%s@LocalHost:5432/app\n' 'Sup3rS3cretVal' > "$R/env.local"; g add env.local
+out=$(hook 'git commit -m env')
+case "$(reason "$out")" in *"env.local:1 a credential embedded in a URL"*) ok "a staged real password at LocalHost denies, naming file:line" ;;
+  *) bad "a staged real password at LocalHost denies, naming file:line (got: ${out:-<empty>})" ;; esac
+reset
 
 printf 'k=%s\n' "$TOK" >> "$R/a.txt"
 denies "-a with an unstaged tracked secret denies" "$(hook 'git commit -am wip')"

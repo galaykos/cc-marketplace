@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# scan-range.test.sh — fixture cases for scripts/scan-range.sh in a throwaway git repo: a token on an added line is found, named by
-#   file:line and masked; the same token on a removed line, a clean range, a placeholder and a binary file are silent; a path is read
-#   whole; the patterns come from hooks/patterns.tsv through scan.sh's reader, hooks/patterns.sh (a temp copy without the row finds nothing,
-#   a row only scan.sh's checks reject exits 2); names git pads or quotes keep file:line; --cached reads the index; bad input exits 2.
-#   Secret shapes are assembled at runtime: the write guard would deny a write of this file.
+# scan-range.test.sh — scripts/scan-range.sh in throwaway git repos: a token on an added line is named by file:line, masked; a removed line, a placeholder
+#   (a local-dev default URL at a loopback host, any letter case), a binary file and a clean range are silent; every mode, hooks/patterns.sh, git-quoted
+#   names, bad input. Misses: BSD userland, submodules under --tracked, a merge commit's own changes. Secrets are built at runtime: the guard would deny this file.
+# Why, limits, history: rationale/derivations/plugin-secret-scanning.md § plugins/secret-scanning/scripts/__tests__/scan-range.test.sh
 set -u
 SCRIPT="$(cd "$(dirname "$0")/.." && pwd)/scan-range.sh"
 PAT="$(cd "$(dirname "$0")/../.." && pwd)/hooks/patterns.tsv"
@@ -76,6 +75,25 @@ out=$(cd "$R" && bash "$C/scripts/scan-range.sh" new.txt 2>&1); rc=$?
 out=$(cd "$R" && bash "$C/scripts/scan-range.sh" new.txt 2>&1); rc=$?
 case "$out" in *"escapes a character"*) [ "$rc" -eq 2 ] ;; *) false ;; esac && ok "a row scan.sh rejects for its dialect exits 2 here too" \
   || bad "a row scan.sh rejects for its dialect exits 2 here too" "rc=$rc out=$out"
+
+# A well-known local-dev default (patterns.tsv's loopback placeholder row) passes here as in scan.sh, the host in any letter case;
+#   a real password at a loopback host, and the default at a host that only starts like one, are still found.
+L="$T/local"; mkdir -p "$L"
+{ printf 'DATABASE_URL=postgres://postgres:%s@localhost:5432/app\n' 'postgres'
+  printf 'DB2=postgres://postgres:%s@LOCALHOST:5432/app\n' 'password'
+  printf 'DB3=mysql://root:%s@LocalHost/app\n' 'secret'
+  printf 'DB4=postgres://postgres:%s@[::1]:5432/app\n' 'postgres'
+  printf 'DB5=redis://default:%s@[::1]\n' 'password'; } > "$L/.env.example"
+out=$(cd "$L" && bash "$SCRIPT" .env.example 2>/dev/null); rc=$?
+[ "$rc" -eq 0 ] && [ -z "$out" ] && ok "a local-dev default URL at a loopback host, in any letter case, exits 0, silent" \
+  || bad "a local-dev default URL at a loopback host, in any letter case, exits 0, silent" "rc=$rc out=$out"
+{ printf 'ok=postgres://postgres:%s@LOCALHOST/app\n' 'postgres'
+  printf 'DATABASE_URL=postgres://admin:%s@LOCALHOST:5432/app\n' 'Sup3rS3cretVal'
+  printf 'DB2=postgres://postgres:%s@localhost.localdomain/app\n' 'postgres'; } > "$L/.env"
+out=$(cd "$L" && bash "$SCRIPT" .env 2>/dev/null); rc=$?
+want=$(printf '%s\n' '.env:2 a credential embedded in a URL (post****, 42 chars)' '.env:3 a credential embedded in a URL (post****, 29 chars)')
+[ "$rc" -eq 1 ] && [ "$out" = "$want" ] && ok "a real password at LOCALHOST and a default at localhost.localdomain are found, the default at LOCALHOST is not" \
+  || bad "a real password at LOCALHOST and a default at localhost.localdomain are found, the default at LOCALHOST is not" "rc=$rc out=$out"
 
 run; [ "$rc" -eq 2 ] && ok "no argument exits 2" || bad "no argument exits 2" "rc=$rc"
 run nope..nada; [ "$rc" -eq 2 ] && ok "a range git cannot diff exits 2" || bad "a range git cannot diff exits 2" "rc=$rc"

@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.9.2; earlier versions have no entries rather than invented ones.
 
+## 0.14.3 — 2026-12-09
+
+- **The probe guard no longer notes docs that only name the marker.** A commit adding a line holding `[DEBUG-` to a `*.md` or `*.txt` file, a `CHANGELOG`, a `.claude-plugin/plugin.json`, or a `.sh` file's leading run of `#` and blank lines (a hook's header) drew a probe note. Those lines are now skipped, for a name with spaces or non-ASCII letters too. The header is read from the copy the commit takes (the index, or the working tree with `-a`), with the repository's `core.fsmonitor` command switched off as for the diff, for the first 100 `.sh` files in the commit. Still noted: a marker in code, `CMakeLists.txt`, a script named `CHANGELOG-…`, a `.sh` comment below the first code line, a `.sh` file past the first 100, an extensionless shell script, any other `.json` or `plugin.json`, other doc formats (`.rst`, `.tsv`). A note's file names now show non-ASCII letters as they are. A commit adding 200,000 marker lines takes about 0.4 s under bash 3.2. Standing: gate — `probe-guard.test.sh`, 28 new cases, 17 of which fail on 0.14.2; 57 pass.
+
 ## 0.14.2 — 2026-12-08
 
 - **`ci-triage.test.sh` runs under bash 3.2 (macOS `/bin/bash`).** It expanded an empty `"${envs[@]}"` under `set -u`, which bash 3.2 reads as unbound, so 35 cases failed before `ci-triage.sh` ran. The array is expanded as `${envs[@]+"${envs[@]}"}`. Harness only; `ci-triage.sh` passes all 40 cases under 3.2. Standing: recorded — no CI job runs bash 3.2 yet.

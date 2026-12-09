@@ -38,12 +38,14 @@ MAX_OUTPUT_BYTES=1048576
   [ -n "$text" ] || exit 0
 
   pat_file="$(dirname "$0")/patterns.tsv"
+  . "$(dirname "$0")/patterns.sh" || exit 0
+  pat_pin
   # Cheap exit before the validating load: most output matches no row. One alternation per flag, read as scan.sh's detect reads it.
   any_row() { awk -F'\t' -v f="$1" '/^#/ || NF != 4 || $1 == "placeholder" || $3 != f { next } { printf "%s(%s)", (n++ ? "|" : ""), $4 }' "$pat_file" 2>/dev/null; }
   cs=$(any_row -); ci=$(any_row i)
-  { [ -n "$cs" ] && printf '%s' "$text" | grep -qE -- "$cs"; } || { [ -n "$ci" ] && printf '%s' "$text" | grep -qiE -- "$ci"; } || exit 0
+  { [ -n "$cs" ] && printf '%s' "$text" | pat_grep -qE -- "$cs"; } || { [ -n "$ci" ] && printf '%s' "$text" | pat_grep -qiE -- "$ci"; } || exit 0
 
-  . "$(dirname "$0")/patterns.sh" && load_patterns "$pat_file" || exit 0
+  load_patterns "$pat_file" || exit 0
   # An assigned value is a path, not a secret, when the part before its last / is a directory: an echoed `secret-…: <path>` line.
   is_path() {
     local dir=${1%/*}
@@ -64,7 +66,7 @@ MAX_OUTPUT_BYTES=1048576
       [ "${pat_kind[$k]}" = assigned ] && is_path "$pat_v" && continue
       labels="$labels${labels:+, }${pat_label[$k]}"
       break
-    done < <(printf '%s' "$text" | grep "$opts" -- "${pat_re[$k]}" 2>/dev/null)
+    done < <(printf '%s' "$text" | pat_grep "$opts" -- "${pat_re[$k]}" 2>/dev/null)
   done
   [ -n "$labels" ] || exit 0
   jq -cn --arg c "secret-scanning: this ${tool:-tool} output holds what looks like ${labels}. It reached you unmasked: never repeat, log, commit or write the value; refer to it by its variable or file name. If it is real and was not meant to be read, tell the user so they can rotate it. CC_SECRET_OUTPUT_SCAN=off turns this off." \
