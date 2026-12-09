@@ -9,27 +9,16 @@ first. If a branch was named and is not checked out, switch to it (or its
 worktree) before doing anything else. `--to pr|merge|keep` in $ARGUMENTS is not a
 branch name: it answers the destination question ahead of time (below).
 
-Write this session's arc phase sentinel first, with taskmaster's writer
-and never by hand —
-`bash "${CLAUDE_PLUGIN_ROOT}/../taskmaster/scripts/phase-sentinel.sh" write ship --owner git-workflow:finish --session "${CLAUDE_SESSION_ID}"`.
-It ships in taskmaster, which may not be installed: if that path does not resolve (an
-installed plugin sits at `<marketplace>/<plugin>/<version>/`, so the sibling path
-resolves only from a source checkout), run the newest installed copy —
-`find ~/.claude/plugins/cache -path '*/taskmaster/*/scripts/phase-sentinel.sh' | sort -V | tail -1`
-— and only if that misses too, or the copy you ran left no
-`.cc-artifacts/cc-phase/${CLAUDE_SESSION_ID}.json` (nor, from a taskmaster before 2026-11-14,
-`.claude/cc-phase/${CLAUDE_SESSION_ID}.json`; one before 0.56.0 writes a repo-wide file),
-write the JSON yourself to `.cc-artifacts/cc-phase/${CLAUDE_SESSION_ID}.json` at the repo root (`git rev-parse --show-toplevel`; outside git,
-the project directory), never under a subdirectory the shell has `cd`'d into — the
-readers look only at the root —
-`{"phase":"ship","owner":"git-workflow:finish","session_id":"${CLAUDE_SESSION_ID}","started_at":"<ISO-8601 UTC>"}`
-— spelling `ship` exactly, because the script exists to catch the typo that makes a
-sentinel read to every hook as no sentinel at all. The sentinel is what makes
+Write this session's arc phase sentinel first, with taskmaster's writer and never by hand —
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase.sh" write ship --owner git-workflow:finish --session "${CLAUDE_SESSION_ID}"`.
+`phase.sh` runs taskmaster's `scripts/phase-sentinel.sh`: the copy the plugin registry records for
+this project, else the newest cached one (said on stderr). With no taskmaster installed it writes
+the same file itself, silently. The sentinel is what makes
 prompt-channel reminder hooks that own an earlier phase stand down while the branch is
 being finished; a clarify-the-requirements nudge on a merge decision is noise.
-**Clear it before this command returns — `phase-sentinel.sh clear --session "${CLAUDE_SESSION_ID}"`,
-else delete that file — on every path: merge, PR, keep, discard, and the red-suite stop below.** A TTL
-bounds a leaked sentinel, but the clear is this command's responsibility.
+**Clear it before this command returns — `bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase.sh" clear --session "${CLAUDE_SESSION_ID}"`
+— on every path: merge, PR, keep, discard, and the red-suite stop below.** Never write or delete the
+file yourself. A TTL bounds a leaked sentinel, but the clear is this command's responsibility.
 
 Before the gate, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/scratch-ignore.sh" --check`.
 Exit 1 means a marketplace plugin's scratch (a mockup dir, preview state, a scratch

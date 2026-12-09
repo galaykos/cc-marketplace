@@ -885,6 +885,12 @@ and 11 (22 of 45 fail on the old script and reader), `shape-guard.test.sh` (B's 
 leaves A's guard up; an owner-less file guards no session), and
 `scripts/smoke/hook-guard-tests.sh` "two sessions: B's phase stays out of A's claim key".
 
+### 2026-12-08 (backlog P03, H07): the one writer, in fact
+
+The header called this "the one script writer" while task-runner's `register-run.sh`, git-workflow's `/git-workflow:finish` and code-architecture's `/code-architecture:work` each wrote the JSON by hand when this script missed, and task-runner's `/task-runner:run` deleted the file by hand at the run's close. Those four now run this script through their own `scripts/phase.sh` (`templates/blocks/phase-writer.md` finds it), and do nothing when there is no taskmaster; the header says "the one writer". Its Misses line names what still is not gated: a command or skill spelling the sentinel's JSON fails task-runner's `scripts/__tests__/phase.test.sh`, a script writing or deleting the file does not. The script itself is unchanged: `write` still leaves a legacy `.claude/cc-phase/<key>.json` alone, `clear` removes both.
+
+Round 2 (2026-12-09): the header now reads "the one writer … where taskmaster is installed", and names `templates/blocks/phase-writer.md`'s fallback, which writes the same file for hosts without it. A command, agent or skill body spelling the JSON or deleting the file fails `validate.sh` (`pc_phase_handwrite`), no longer a grep in task-runner's harness. The harness pins `--cwd=<dir>`.
+
 ## plugins/taskmaster/scripts/preview-check.sh
 
 ### Why it exists (2026-11-13, taskmaster 0.59.0)

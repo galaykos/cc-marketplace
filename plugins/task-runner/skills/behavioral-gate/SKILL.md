@@ -78,7 +78,7 @@ run's live tree.
    run — silence is never a pass. A suite that ran tests and exited non-zero is `failing-suite`
    (exit 2) whatever count it printed (0.66.0; a red suite read `covered` before), a coverage
    threshold or a linter chained after the suite included: the log then says no failing test
-   was named and quotes the output's last line (0.68.9; standing: gate, `behavioral-gate.test.sh`
+   was named and quotes the output's last line (0.68.10; standing: gate, `behavioral-gate.test.sh`
    no-failing-test-named cases).
 3. **Zero-check.** A run that needs coverage but ships no runnable own-test exits 2
    `no-behavioral-coverage`, with or without `--entrypoint`: a `--help` smoke proves the binary starts, not that

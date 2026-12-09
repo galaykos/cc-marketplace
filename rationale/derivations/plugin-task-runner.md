@@ -1052,7 +1052,7 @@ no machine check read, while README and SKILL.md said the verdict meant "passed"
 `--runner-for` wrapper exits 0. Harness: `behavioral-gate.test.sh` RF block, one case flipped (it asserted covered on
 purpose), 11 added; all 12 failed on 0.65.0 (the two wrapper cases checked against HEAD's script by hand).
 Residual: another runner whose wrapper exits 0 over a failing test still reads covered; a non-zero exit after every
-test passed (a coverage threshold, a linter chained into the test script) reads failing-suite, as the suite command failed (its log names no failing test since 0.68.9).
+test passed (a coverage threshold, a linter chained into the test script) reads failing-suite, as the suite command failed (its log names no failing test since 0.68.10).
 
 ### pytest: the stats line only (0.67.1)
 
@@ -1066,7 +1066,7 @@ attempt". `py_red_stats` first keeps only stats-shaped lines, comma-separated `N
 classify_red. Harness: `behavioral-gate.test.sh` sib cases "ruff --fix, then pytest" and "a warning, then pytest"
 (both failed on 0.67.0) and a framed `1 passed, 2 errors` redsib case (red on both). Residual: prose that is itself
 stats-shaped ("retry: 1 failed, 2 passed in 3s") still reads red; `pytest -qq` under a wrapper exiting 0 prints no
-stats line, so its `F` letters read covered (pre-existing, `behavioral-gate.test.sh` "pytest -qq" pinned it then; read red since 0.68.9, sib "pytest -qq, an F letter").
+stats line, so its `F` letters read covered (pre-existing, `behavioral-gate.test.sh` "pytest -qq" pinned it then; read red since 0.68.10, sib "pytest -qq, an F letter").
 
 Review of the fix (PR #336, two highs, CONFIRMED): single-word items missed pytest-subtests' `3 subtests passed` and an
 older pytest's `in 0.12 seconds`, so such a red line under a wrapper exiting 0 was no stats line, and the evidence check,
@@ -1105,7 +1105,7 @@ its "1 failed", each reading covered under a wrapper exiting 0. `py_stats` is on
 "1 failed attempt, 2 retries in 1.5s" has two words before the comma and stays prose. mawk's `substr(s, 0, 1)` returns
 the first character, so the pre-match char is read only for a match past column 1. Awk rules use explicit ranges, not
 classes, except the two Results rules that were already class-based. Mutation check: removing the `- ` skip or `{ b = 0 }`
-fails one case each. Residuals, left as Misses by the user's pick (2026-12-07, the independent review of #339 closed the line reader): a voided line loses a red part it holds; a two-word kind (`2 flaky retries,`) before a part does not trigger the `unreadable-count-item` marker, so `1 failed, 2 flaky retries, 3 passed in 0.12s` reads covered; the trailing word-boundary check has no test (sib "an identifier glued to a count" pins the leading one; both have cases since 0.68.9). The `-q` progress line plus a plugin-kind line now reads failing-suite in pytest's order and in the middle. The pretty `-q` redsib fails on 0.67.1 (run against 8a6a692c's script, 8 failures there in all).
+fails one case each. Residuals, left as Misses by the user's pick (2026-12-07, the independent review of #339 closed the line reader): a voided line loses a red part it holds; a two-word kind (`2 flaky retries,`) before a part does not trigger the `unreadable-count-item` marker, so `1 failed, 2 flaky retries, 3 passed in 0.12s` reads covered; the trailing word-boundary check has no test (sib "an identifier glued to a count" pins the leading one; both have cases since 0.68.10). The `-q` progress line plus a plugin-kind line now reads failing-suite in pytest's order and in the middle. The pretty `-q` redsib fails on 0.67.1 (run against 8a6a692c's script, 8 failures there in all).
 Not run: a fresh pytest-pretty `-q` capture; its shape (bare progress line, then the Results block) is the 0.67.2
 derivation's. Lows applied as written: rv-consent's dir-variable pattern (first a `"…"` alternative, which the review of #339 showed could cross `; ` from an earlier assignment's closing quote; now a quote is an ordinary value character), rv-observe's `lens`/`critic`
 names, standing lines, comment cuts, the silent neighbour now holding a record dir inside a `$(…)`. Left unchanged: the
@@ -1153,7 +1153,7 @@ which pipefail makes the probe's verdict. Every repo large enough to matter read
 unreadable directory find reaches before the first match still exits non-zero.
 ```
 
-That residual closed in 0.68.9 (§ 2026-12-09 below).
+That residual closed in 0.68.10 (§ 2026-12-09 below).
 
 ### rs_has_tests
 
@@ -1423,9 +1423,9 @@ Not done: lerd's vite worker provisioning the gate's throwaway worktree (`public
 - **The fix.** `text_grep <text> <grep args…>` runs grep on a process substitution of the text: no pipe status is read and no temp file is made, and `printf`'s stderr goes to /dev/null, so a parent that ignores SIGPIPE leaves no "write error" line in the gate's log. The pytest readers' four here-strings read through it too, so the file follows one rule, stated in one comment under `set`. No case tells those four apart: the gate's own capture (`$WORKTMP/cap`) needs a writable temp dir, so where a here-string cannot write a file, `run_capture` cannot either.
 - **Left alone.** The seven `find … -print -quit | grep -q .` tests (`*_has_tests`): find writes one line at most, so grep has read it whole before it can stop. (Right about SIGPIPE; the pipeline's status was still find's, non-zero past an unreadable directory: § 2026-12-09.) The three `grep -oE … | grep -oE … | tail -1` count reads in `verdict_js`: every reader there reads to the end.
 - **Proof.** 25 `race:` cases in `behavioral-gate.test.sh`, each runner printing its signal line and then 280 KiB (past twice the 64 KiB pipe buffer of Linux and macOS), with a closing line where the old form would read that instead. All 25 red against 0.68.2's script, green on the fix; each site reverted on its own turns exactly its own case red (25 mutants, 2026-12-08). Every `--runner-for` case goes through `parse_<lang> wrapped`; the built-in gradle path, the node fallback (a stub `node` first on PATH), `--runner`, `--help` and `--differential` have their own.
-- **Residual.** Nothing gates the rule: a new `| grep -q` after a pipe of runner output passes every check until a case covers it. `negative-control.sh` still reads here-strings (0.65.x), outside this change (a drained pipe since 0.68.9).
+- **Residual.** Nothing gates the rule: a new `| grep -q` after a pipe of runner output passes every check until a case covers it. `negative-control.sh` still reads here-strings (0.65.x), outside this change (a drained pipe since 0.68.10).
 
-### 2026-12-09 — four edges of the gate (0.68.9)
+### 2026-12-09 — four edges of the gate (0.68.10)
 
 The 12-08 backlog's P09 rows: L349-6, L349-7d, L-336c, L-336e, R329-L2, L-339 and the #336 lows in this file, then one fix round on PR #359's review (one high, CONFIRMED, and the mediums and lows inside the brief). Standing: `gate` for each behaviour below unless it says otherwise.
 
@@ -1722,6 +1722,15 @@ Strips control characters as well as escaping: a newline in --reason wrote a rec
 that is not valid JSON, which nothing reads back today but breaks the first tool that does.
 ```
 
+## plugins/task-runner/scripts/phase.sh
+
+Written 2026-12-08 when the script shipped (backlog P03, WP7), not moved from code. Standing: `gate` for the copy (`pc_shared_blocks` holds its `cc_phase_writer` block to `templates/blocks/phase-writer.md`, and task-runner's `scripts/__tests__/phase.test.sh` holds the whole file equal to task-runner's copy but for its pointer line).
+
+- **What it is.** The same script in task-runner, git-workflow and code-architecture: the state-root, phase-file and phase-writer blocks, then one line calling `cc_phase_run` with this plugin's root and every argument unchanged. Without taskmaster (or with one before 0.56.0) the block's fallback writes or clears the same file the commands used to write by hand (round 2, 2026-12-09). No taskmaster for the project: it runs nothing, prints nothing and exits 0, for a write and a clear alike. Why the resolver is a block and what it decides: `rationale/derivations/templates-and-blocks.md` § templates/blocks/phase-writer.md.
+- **Why a script per plugin.** Plugins install alone and cannot source each other, and a command body cannot carry a function a gate reads, so each plugin that writes a sentinel through taskmaster ships this copy.
+- **Callers.** `scripts/register-run.sh` (the `build` write) and `commands/run.md` (the clear at the run's close, which deleted the file by hand before).
+- **Proof.** `scripts/__tests__/phase.test.sh`: the resolver's cases (scopes, two marketplaces, version names, stale installPaths, the CLI and the file, `CLAUDE_CONFIG_DIR`, not installed, `set -euo pipefail`), the copies' equality, the drift gate, and the run.md clear.
+
 ## plugins/task-runner/scripts/register-run.sh
 
 ### Header
@@ -1834,6 +1843,13 @@ Harness: `register-run.test.sh` § 5, six cases. Two fail on 0.55.0 (the fresh o
 re-claim); the owner's untouched resume, the no-id drop, the malformed id and the no-id fresh
 shape are neighbours and pass on both.
 
+### 2026-12-08 (backlog P03): one writer, its own temp file
+
+Round 2 (2026-12-09) corrects the H07 bullet below: with no taskmaster, or a writer that leaves no per-session file, the phase-writer block's fallback in `scripts/phase.sh` writes the same file register-run wrote by hand (silent in the first case, a stderr line in the second), because approaches, debugging, api-design, design-kit and skill-router read it to stand their reminders down; the first cut wrote none (the coordinator's brief said so in error). register-run now passes `--cwd "$PWD"`, so an install recorded from the shell's subdirectory matches. Harness: the two H07 cases flipped to assert the fallback's file.
+
+- **H07.** The build sentinel was written by hand when the resolved writer left no per-session file (a taskmaster before 0.56.0) or when none was found, and the file and its `.claude/cc-phase/` twin were deleted first to tell the two apart, while `phase-sentinel.sh` said it was the one writer. Now register-run calls `scripts/phase.sh write build` and nothing else touches the sentinel: no taskmaster for the project means no sentinel and nothing on stderr, an older writer means whatever that writer does, and a legacy twin stays until the writer's clear removes it (the writer never touches the legacy path on a write, by design). The resolution chain moved into `templates/blocks/phase-writer.md` with the old order kept, the registry file read added when there is no CLI, and "not installed" made silent. Harness: "a writer that exits 0 without the per-session file: register-run writes none itself, silently" and "taskmaster not installed", both red on the 0.68.6 script.
+- **F20.** A fresh registration wrote `$SENT.tmp`, one name for every caller: two registrations at once truncated each other's temp file, and the second `mv` found nothing and exited 5 ("cannot write"); a file or link already at that name was written through. Both writes, the fresh one and a resume's re-claim (which used `$SENT.tmp.$$`), now take `mktemp "$TR/.active-run.XXXXXX"`, beside the target so the rename stays atomic. The code review the same day: the temp file takes the mode a redirect gives (0666 less the umask), not mktemp's 0600, and an EXIT trap (HUP, INT and TERM turned into exits) removes it when a registration ends between the temp file and the rename. Harness: "active-run.json is written with the umask's mode" and "a registration ended by TERM before its rename" (an `mv` shim sends the script TERM), both red on the first cut. Harness: "a file already at active-run.json.tmp is neither written through nor renamed into place" (red on 0.68.6: the link's target got the JSON) and "twelve registrations at once" (red on 0.68.6 in the run that checked it, one exit 5; a race, so not red every run).
+
 ## plugins/task-runner/scripts/negative-control.sh
 
 ### Header
@@ -1874,7 +1890,7 @@ Signatures verified against real output of `node --test` and `pytest`.
 `grep -q` exits on its first match; once the blob outgrows the pipe buffer (64 KiB) printf takes SIGPIPE, the
 pipeline exits 141, and the `if` reads no match. A build red that printed its error early and then 200 KB of output fell
 through every tier to `unknown`, which the caller counts as discriminating. Here-strings (`grep -Eq … <<<"$blob"`)
-have no writer to kill (but a temp file to write: § No here-strings, 0.68.9). Harness: `negative-control.test.sh`, two classify cases and one full run; all three failed on 0.65.0.
+have no writer to kill (but a temp file to write: § No here-strings, 0.68.10). Harness: `negative-control.test.sh`, two classify cases and one full run; all three failed on 0.65.0.
 The same pipe shape remains in behavioral-gate.sh's output parsers (not changed here).
 
 ### classify_red: tier 1, hard assertion markers
@@ -1983,7 +1999,7 @@ review row). candor 0.17.2 also reads an unparseable record as `unknown`. Harnes
 "nc-pass record is valid JSON with a newline and tab in Verify and a quote in the target", the same without jq
 (control characters dropped), and the `nc-skip` reason case; all three failed on 0.67.0.
 
-### No here-strings, no process substitutions (0.68.9)
+### No here-strings, no process substitutions (0.68.10)
 
 2026-12-09, the 12-08 backlog's L349-7f, picked as the rest of the repo reads text: no here-string. bash writes a here-string to a temp file, always under 3.2 and past the 64 KiB pipe buffer from 5.1. Where no temp file can be written (TMPDIR and /tmp read-only), bash prints "cannot create temp file for here-document" and skips the grep, the `if` reads no match, every tier missed, and a build red past 64 KiB read `unknown`, which counts as discriminating. Reproduced 2026-12-09 on 0.68.8: under bash 5.3 with a file-size limit of 0 (`ulimit -f 0`, SIGXFSZ ignored), which fails the temp file's write the same way, a 200 KB build red read `unknown` and a short one `build`; under bash 3.2 in the harness image run `--read-only` (no writable /tmp or cwd), a short one read `unknown` too. The first cut read a process substitution, as `behavioral-gate.sh` then did; PR #359's review found that it opens `/dev/fd/N`, absent on Linux without /proc, where the same misses follow. Each tier now greps through `text_grep`, the same helper as `behavioral-gate.sh`: a pipe into `{ grep …; cat >/dev/null; }`, which drains what grep leaves, so no SIGPIPE, no temp file and no /dev/fd. Harness: four `negative-control.test.sh` classify cases under that limit, one per tier, all red on 0.68.8, each red when its own tier alone goes back to a here-string; each first checks that the limit fails a here-string in that shell and skips where it does not. Taking the drain out turns the long-output cases red. Recorded: the /dev/fd case. The 0.66.0 entry above holds for SIGPIPE; the temp file was its blind spot.
 
@@ -2161,6 +2177,10 @@ threshold of 8 cards is a choice, not a measurement. Side effect, not designed: 
 `Verify: range` index as a run with nobody to answer and records a reduction without asking, so an interactive
 range run loses that prompt. The procedure page is overseer's `references/range-verify.md`; a plain run without
 overseer installed has the one paragraph in `task-execution/SKILL.md` and the lines in `run.md`.
+
+### 2026-12-08 — the close clears through the writer
+
+The run's close deleted `.cc-artifacts/cc-phase/${CLAUDE_SESSION_ID}.json` and its `.claude/cc-phase/` twin by hand. It now runs `scripts/phase.sh clear`, so `phase-sentinel.sh` is the only thing that writes or removes the file (backlog P03, WP7). Pinned by `scripts/__tests__/phase.test.sh`, "commands/run.md clears this session's sentinel through scripts/phase.sh, never by hand" (red on the 0.68.6 text).
 
 
 ## plugins/task-runner/hooks/floors.ts (removed in 0.60.0)
