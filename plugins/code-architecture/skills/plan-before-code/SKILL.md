@@ -159,17 +159,18 @@ a renamed interface moves neither: no offer, not even the question.
 1. Find where the repo keeps its records, from the repo root:
 
    ```bash
-   (cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && for d in "$(cat .adr-dir 2>/dev/null)" docs/adr docs/decisions doc/adr adr; do [ -n "$d" ] && [ -d "$d" ] && { (cd "$d" && pwd); break; }; done; :)
+   (top=$(git rev-parse --show-toplevel 2>/dev/null || pwd) && cd "$top" && for d in "$(cat .adr-dir 2>/dev/null)" docs/adr docs/decisions doc/adr adr; do [ -n "$d" ] && [ -d "$d" ] && { (cd "$d" && pwd); exit 0; }; done; printf 'none %s\n' "$PWD")
    ```
 
 2. Ask once, through AskUserQuestion, before writing anything. A directory printed (an
    absolute path; use it as printed, whatever the shell's directory): "Write
    `<dir>/<NNNN>-<slug>.md` (Recommended)" / "Skip", where NNNN follows the highest number in
-   that directory (0001 in an empty one) and the repo's own naming wins. Nothing printed: say
-   the repo keeps no decision records and offer "Skip (Recommended)" / "Create
-   `docs/adr/0001-<slug>.md` at the repo root"; the user may name another path. Write only on a pick: never start a `docs/adr/` or any other
+   that directory (0001 in an empty one) and the repo's own naming wins. `none <root>` printed:
+   say the repo keeps no decision records and offer "Skip (Recommended)" / "Create
+   `<root>/docs/adr/0001-<slug>.md`", with the absolute root it printed; the user may name
+   another path. Write only on a pick: never start a `docs/adr/` or any other
    `docs/` convention unasked. Headless, or without AskUserQuestion (a subagent): write nothing,
-   and put the path it would take, or that none exists, and the draft in the plan or the return,
+   and put the path it would take, or `none <root>`, and the draft in the plan or the return,
    for the caller to ask.
 3. Follow the template the repo's records already use; with none, this one:
 

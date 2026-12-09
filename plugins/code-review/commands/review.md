@@ -67,10 +67,10 @@ plugin's `analyzer-expert` agent, which RUNS it rather than reciting it, plus th
 analyzer-triage skill to say whether CI enforces the result; a diff matching
 code-architecture's lane trigger for its reviewer, "diff adds or moves a module (a
 package, namespace, layer or directory of its own; a new file inside an existing one, such
-as src/utils/slugify.ts, or a test file is not one by itself, or every file a feature adds
-in ES or Python would match), an interface (a new interface, protocol or abstract type), or
-a public unit boundary (a new export from a package's public entry such as index.ts or
-__init__.py, or a changed public boundary), or a design doc / service topology was drafted or
+as src/utils/slugify.ts, or a test file is not one by itself — otherwise every file a feature
+adds in ES or Python would match), an interface (or a protocol or abstract type), or a public
+unit boundary (a new export from a package's public entry such as index.ts or __init__.py, or
+a changed public boundary), or a design doc / service topology was drafted or
 changed" → its `architecture-reviewer` agent, the structural pass below).
 Load each skill whose plugin IS installed and apply it inside the
 single pass below. Before the pass, print what resolved as a checklist, one

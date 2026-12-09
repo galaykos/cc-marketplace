@@ -90,8 +90,8 @@ is a **gate** wherever candor is installed — its clause 3 blocks a done-claim 
 after a mutation with nothing executed — while `drift-review` is **agent-graded**: a
 read-only reviewer subagent judges the diff when one can be dispatched, else the model
 reviews its own work and says so. `/git-workflow:finish` runs it among its review passes
-before offering a destination; elsewhere it runs when the model reaches for it at done
-time. No script checks that it ran or what it found. Its patch cleanup is the one part
+before offering a destination, and git-workflow's `review-exchange` skill before a review
+request; elsewhere it runs when the model reaches for it at done time. No script checks that it ran or what it found. Its patch cleanup is the one part
 with a harness. Cooperative, not tamper-proof; neither is a security boundary.
 
 ## The evidence gate lives in candor

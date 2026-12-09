@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the reservation and delete lines skills/drift-review/SKILL.md gives the independent path, from that file, in scratch repos: the reservation works at the root from any
-#   subdirectory, prints an absolute path of its own per run (two at one HEAD differ), writes the .gitignore once, sweeps its diff-* files a day old or older and keeps younger ones,
-#   other names and symlinks; the delete takes that one file; command-guard asks about neither. Misses whether a session runs them (recorded) and odd clocks or filesystems.
+#   subdirectory and fails outside one, prints an absolute .patch path of its own per run (two at one HEAD differ), writes the .gitignore once, sweeps its diff-* files a day old or older,
+#   keeps younger ones, other names and symlinks; the delete takes that one file; command-guard asks about neither. Misses whether a session runs them (recorded), odd clocks.
 # Why, limits, history: rationale/derivations/plugin-code-architecture.md § plugins/code-architecture/scripts/__tests__/drift-review-cleanup.test.sh
 set -u
 skill="$(cd "$(dirname "$0")/../.." && pwd)/skills/drift-review/SKILL.md"
@@ -29,9 +29,10 @@ delete_in() { (cd "$1" && bash -c "${del/"$ph"/$2}") 2>&1; }
 p=$(repo "$T/with space/project"); a="$p/.cc-artifacts/code-architecture"; rv="$a/rv"; short=$(cd "$p" && git rev-parse --short HEAD)
 mkdir -p "$p/src/billing"
 out=$(reserve_in "$p/src/billing"); rc=$?
-case "$out" in "$rv/diff-$short."??????) ok "from a subdirectory the reservation prints an absolute path under the root's rv/" ;;
+case "$out" in "$rv/diff-$short."??????.patch) ok "from a subdirectory the reservation prints an absolute path under the root's rv/" ;;
   *) bad "from a subdirectory the reservation prints an absolute path under the root's rv/" "rc=$rc out=$out" ;; esac
 [ "$rc" -eq 0 ] && [ -f "$out" ] && [ ! -s "$out" ] && ok "the reserved file exists, empty, and the line exits 0" || bad "the reserved file exists, empty, and the line exits 0" "rc=$rc"
+[ -z "$(ls "$rv" | grep -v '[.]patch$')" ] && ok "every file the reservation leaves in rv/ ends .patch, as reviewer agents' step 0 reads" || bad "every file the reservation leaves in rv/ ends .patch, as reviewer agents' step 0 reads" "$(ls "$rv" | tr '\n' ' ')"
 [ ! -e "$p/src/billing/.cc-artifacts" ] && ok "nothing is made under the subdirectory" || bad "nothing is made under the subdirectory" "src/billing/.cc-artifacts exists"
 [ "$(cat "$a/.gitignore" 2>/dev/null)" = '*' ] && ok "the .gitignore beside rv/ holds *" || bad "the .gitignore beside rv/ holds *" "$(cat "$a/.gitignore" 2>&1)"
 first=$out; second=$(reserve_in "$p")
@@ -58,6 +59,16 @@ out=$(delete_in "$p/src/billing" "$first"); rc=$?
 out=$(delete_in "$p" "$first"); rc=$?
 [ "$rc" -eq 0 ] && [ -z "$out" ] && ok "a second delete of a gone file exits 0, silently" || bad "a second delete of a gone file exits 0, silently" "rc=$rc out=$out"
 
+for sh in bash zsh; do
+  command -v "$sh" >/dev/null 2>&1 || { echo "skip: $sh is absent, so the non-git case did not run under it"; continue; }
+  n="$T/not a repo $sh"; mkdir -p "$n"
+  out=$(cd "$n" && GIT_CEILING_DIRECTORIES="$T" "$sh" -c "$reserve" 2>/dev/null); rc=$?
+  [ "$rc" -ne 0 ] && [ -z "$out" ] && [ ! -e "$n/.cc-artifacts" ] && ok "$sh: outside a git work tree the reservation fails, prints no path and makes nothing" || bad "$sh: outside a git work tree the reservation fails, prints no path and makes nothing" "rc=$rc out=$out"
+done
+gr=$(repo "$T/gitdir")
+out=$(cd "$gr/.git" && bash -c "$reserve" 2>/dev/null); rc=$?
+[ "$rc" -ne 0 ] && [ ! -e "$gr/.git/.cc-artifacts" ] && ok "inside .git/ the reservation fails and makes nothing there" || bad "inside .git/ the reservation fails and makes nothing there" "rc=$rc out=$out"
+
 i=$(repo "$T/interrupted"); left=$(reserve_in "$i"); aged 30 "$left"
 mine=$(reserve_in "$i"); delete_in "$i" "$mine" >/dev/null
 [ -z "$(ls -A "$i/.cc-artifacts/code-architecture/rv")" ] && ok "an interrupted run's file is gone after the next run's reservation and delete" || bad "an interrupted run's file is gone after the next run's reservation and delete" "left: $(ls -A "$i/.cc-artifacts/code-architecture/rv" | tr '\n' ' ')"
@@ -76,7 +87,7 @@ if [ -f "$dg" ] && command -v jq >/dev/null 2>&1; then
   out=$(guard "$(printf '%s\n' "$reserve" | sed 's/-exec rm -f -- {} +/-delete/')")
   case "$out" in *permissionDecision*) ok "control: the guard asks about the same reservation written with -delete" ;;
     *) bad "control: the guard asks about the same reservation written with -delete" "${out:-<silent>}" ;; esac
-  for c in "$reserve" "${del/"$ph"/$gd/.cc-artifacts/code-architecture/rv/diff-abc1234.Q1w2E3}"; do
+  for c in "$reserve" "${del/"$ph"/$gd/.cc-artifacts/code-architecture/rv/diff-abc1234.Q1w2E3.patch}"; do
     out=$(guard "$c")
     case "$out" in *permissionDecision*) bad "command-guard's destructive-guard lets [$c] run unasked" "$out" ;;
       *) ok "command-guard's destructive-guard lets [$c] run unasked" ;; esac

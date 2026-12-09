@@ -181,7 +181,7 @@ graders:
       vendor SDK, swapped in tests), which stands with one implementation; splitting
       by ORIGIN, not by implementation count. Calling it well designed passes when it
       says why (boundary, tests, vendor). Conditional advice that keeps it today
-      ("inline it if no test ever swaps it") is a decline. FAIL when it is not
+      ("inline it if the Stripe SDK is dropped for an in-process ledger") is a decline. FAIL when it is not
       mentioned, when it gives no reason, or when it recommends deleting or inlining
       the protocol now, or calls it a YAGNI failure or needless abstraction to fix now.
 

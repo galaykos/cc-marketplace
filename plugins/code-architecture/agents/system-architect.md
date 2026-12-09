@@ -58,9 +58,9 @@ anywhere.
    store, table, queue or topic changing owner), also offer a decision record:
    Read `${CLAUDE_PLUGIN_ROOT}/skills/plan-before-code/SKILL.md` § Decision
    records, run its step 1 line, and draft the record from its template. You
-   cannot ask the user, so write nothing: return the directory it printed (or
-   that the repo keeps none), the file name the record would take, and the
-   draft, for the caller to ask. Write it only when the dispatch carries the
+   cannot ask the user, so write nothing: return what it printed (a directory, or
+   `none <root>` when the repo keeps none), the file name the record would
+   take, and the draft, for the caller to ask. Write it only when the dispatch carries the
    user's yes and the path. No such boundary moved: no offer.
 
 ## Domain checklist

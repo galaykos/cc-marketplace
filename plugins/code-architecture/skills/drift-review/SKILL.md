@@ -24,9 +24,9 @@ per Edit.
 
 ## 0 — Establish a usable X first
 
-X is read from the invoking context, in this order. This skill keeps no state file: the one
-file it writes, step 2's patch, is the reviewer's copy of the diff, deleted when the reviewer
-returns (step 2 names what can stay).
+X is read from the invoking context, in this order. This skill keeps no state file. It writes
+two files: step 2's patch, the reviewer's copy of the diff, deleted when the reviewer returns,
+and the `.gitignore` beside it, which stays (step 2 names what can stay).
 
 1. **An active task card** — the card currently in progress, or the
    `.cc-artifacts/taskmaster/tasks/*/00-INDEX.md` (older projects: `taskmaster-docs/tasks/`) referenced this session. Its acceptance criteria
@@ -50,9 +50,10 @@ Review the **whole unit of work**, not just the uncommitted working tree — oth
 anything already committed mid-session escapes the review entirely.
 
 - **Git repo:** diff against the point this work started. The base is the first that
-  applies: a range the caller passes (`/git-workflow:finish`, which runs this skill among its
-  review passes, passes none; a run by hand after `/task-runner:run` can pass its
-  `<start_sha>..HEAD`); else, when
+  applies: a range the caller passes (neither caller in this marketplace passes one:
+  `/git-workflow:finish` runs this skill among its review passes, and git-workflow's
+  `review-exchange` skill before a review request; a run by hand after `/task-runner:run` can
+  pass its `<start_sha>..HEAD`); else, when
   `.cc-artifacts/task-runner/active-run.json` (older projects: `.claude/task-runner/`) names the current branch, its `start_sha` — on a
   stacked branch the merge-base would charge the parent branch's commits to this work;
   else `git merge-base HEAD <default-branch>`. `git diff <base>` gives the
@@ -77,15 +78,16 @@ Independence breaks the self-grading loop, but it is **best-effort, not guarante
   repo root: it writes a `.gitignore` holding `*` in `.cc-artifacts/code-architecture/` when
   none is there, removes this skill's patches a day old or older (a run interrupted before
   its own cleanup; a younger one may be another session's live review, so it stays), and
-  prints the absolute path of a new, empty file of this run's own, so two reviews at one
-  HEAD never share one:
+  prints the absolute path of a new, empty `.patch` file of this run's own, so two reviews
+  at one HEAD never share one. Outside a git work tree it fails and makes nothing:
 
   ```bash
-  (cd "$(git rev-parse --show-toplevel)" && rv=.cc-artifacts/code-architecture/rv && mkdir -p "$rv" && { [ -f .cc-artifacts/code-architecture/.gitignore ] || printf '*\n' > .cc-artifacts/code-architecture/.gitignore; } && find "$rv" -maxdepth 1 -type f -name 'diff-*' -mmin +1440 -exec rm -f -- {} + && mktemp "$PWD/$rv/diff-$(git rev-parse --short HEAD).XXXXXX")
+  (top=$(git rev-parse --show-toplevel) && cd "$top" && rv=.cc-artifacts/code-architecture/rv && mkdir -p "$rv" && { [ -f .cc-artifacts/code-architecture/.gitignore ] || printf '*\n' > .cc-artifacts/code-architecture/.gitignore; } && find "$rv" -maxdepth 1 -type f -name 'diff-*' -mmin +1440 -exec rm -f -- {} + && f=$(mktemp "$PWD/$rv/diff-$(git rev-parse --short HEAD).XXXXXX") && mv -- "$f" "$f.patch" && printf '%s\n' "$f.patch")
   ```
 
   Name that printed path in the prompt and state "cite line numbers from the working file,
-  not the patch". Never tell a Read/Grep/Glob agent to run git. Standing: agent-graded.
+  not the patch". Never tell a Read/Grep/Glob agent to run git. Standing: recorded — no script
+  or agent checks that the line ran or that the prompt named the path.
 - **Patch cleanup, independent path only.** When the reviewer returns, or returns nothing,
   delete the file the reservation printed, before anything else:
 
