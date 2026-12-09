@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# gate-mutations-tests.sh — drives scripts/gate-mutations.sh with throwaway registries: a killed row exits 0, and a survivor, a find text absent or doubled, a red baseline and a malformed row each fail with their own word.
-# Misses: whether the real registry's rows still hit live code (the CI step runs that), and timeouts, which no row here reaches.
+# gate-mutations-tests.sh — drives scripts/gate-mutations.sh with throwaway registries: a killed row exits 0 (an empty replacement too), and a survivor, a hang, a find text absent or doubled, a red baseline and a malformed row each fail with their own word.
+# Misses: whether the real registry's rows still hit live code (the CI step runs that); the hang case is skipped on a host with no timeout command.
 # Why, limits, history: rationale/derivations/scripts.md § scripts/gate-mutations.sh
 set -u
 cd "$(dirname "$0")/../.." || exit 2
@@ -11,10 +11,10 @@ trap 'rm -rf "$T"' EXIT
 rc=0
 TAB=$'\t'
 row() { printf '%s\t%s\t%s\t%s\t%s\n' "$@"; }
-expect() { # <desc> <want exit> <want substring> <registry rows…>
+expect() { # <desc> <want exit> <want substring> <registry rows…>  (EXTRA holds extra runner flags)
   local desc=$1 want=$2 sub=$3 out got; shift 3
   printf '%s\n' "$@" > "$T/reg.tsv"
-  out=$(bash "$RUN" --registry "$T/reg.tsv" 2>&1); got=$?
+  out=$(bash "$RUN" --registry "$T/reg.tsv" ${EXTRA:-} 2>&1); got=$?
   if [ "$got" = "$want" ] && printf '%s' "$out" | grep -qF -- "$sub"; then echo "PASS: $desc"
   else echo "FAIL: $desc — exit $got (want $want), output: $(printf '%s' "$out" | tail -n 3 | tr '\n' ' ')"; rc=1; fi
 }
@@ -22,6 +22,14 @@ expect() { # <desc> <want exit> <want substring> <registry rows…>
 KEEP="grep -q '^# Repository conventions' CLAUDE.md"
 expect "a row whose harness turns red is KILLED, exit 0" 0 "1 of 1 killed" \
   "$(row heading-renamed CLAUDE.md '# Repository conventions' '# Renamed' "$KEEP")"
+expect "an empty replacement deletes the find text and still reads the harness" 0 "1 of 1 killed" \
+  "$(row heading-deleted CLAUDE.md '# Repository conventions' '' "$KEEP")"
+if command -v timeout >/dev/null 2>&1; then
+  EXTRA="--max-seconds 2" expect "a harness hung past --max-seconds is TIMEOUT, never KILLED, exit 1" 1 "TIMEOUT       heading-hang" \
+    "$(row heading-hang CLAUDE.md '# Repository conventions' '# Renamed' "$KEEP || sleep 30")"
+else
+  echo "SKIP: the hang case needs a timeout command — not a pass"
+fi
 expect "a harness still green with the defect planted is SURVIVED, exit 1" 1 "SURVIVED      heading-ignored" \
   "$(row heading-ignored CLAUDE.md '# Repository conventions' '# Renamed' true)"
 expect "a find text the file does not hold is CANNOT PLANT, exit 1" 1 "holds the find text 0 times" \

@@ -8,7 +8,8 @@ count it carries. Beyond the four scripts: each harness under `scripts/smoke/` i
 step. The plugin harnesses (author-time lints) run in one shared CI step globbing
 `plugins/*/scripts/__tests__/*.test.sh`, so ANY plugin shipping a harness is enforced the moment it
 lands. `scripts/eval-cases.sh` (`CLAUDE.md` § Evals) and `scripts/mod-tests.sh` are steps of
-their own. The host's own validator, `claude plugin validate --strict` over
+their own, and so is `scripts/gate-mutations.sh`, in a job of its own: each named defect in
+`scripts/gate-mutations.tsv` must turn its harness red, after the runner's own self-test. The host's own validator, `claude plugin validate --strict` over
 every plugin and the marketplace manifest, runs through `scripts/official-validate.sh` with its
 pinned CLI version asserted. It catches manifest SCHEMA errors and hooks.json, `.mcp.json`,
 install-name and component-path faults `validate.sh` never models, and fails a mod gating hook

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # plugin-data-state-tests.sh — fires a prompt, two edits and a stop through every registered hook in a control and a CLAUDE_PLUGIN_DATA scratch repo: moved state must leave the repo only with the variable set, and no hook may change an owner file or write outside .cc-artifacts/ and .claude/.
-# Misses: events it never fires (SessionStart, SubagentStop, PostToolUse on Agent|Task|Skill or Bash), so a writer there goes unseen; payload shapes beyond these few.
+# Misses: events it never fires (SessionStart, SubagentStop, PostToolUse on Agent|Task|Skill or Bash), so a writer there goes unseen; payload shapes beyond these few; the host exports CLAUDE_PLUGIN_DATA only to SessionStart, this sets it for every event.
 # Why, limits, history: rationale/derivations/scripts.md § scripts/smoke/plugin-data-state-tests.sh
 set -u
 cd "$(dirname "$0")/../.." || exit 2   # repo root
