@@ -1,5 +1,5 @@
-# patterns.sh — sourced, never run, by hooks/scan.sh and scripts/scan-range.sh: the one reader of hooks/patterns.tsv. load_patterns <file> fills pat_kind/pat_label/pat_flags/pat_re and ph_i/ph_c, or returns 1 with pat_bad set.
-# placeholder <value>: 0 when the value announces itself as fake. pat_value <kind> <match>: sets pat_v to the value a match is judged on. A dialect the checks below do not name is not refused.
+# patterns.sh — sourced, never run, by hooks/scan.sh, hooks/output-scan.sh and scripts/scan-range.sh: the one reader of hooks/patterns.tsv. load_patterns <file> fills pat_kind/pat_label/pat_flags/pat_re and ph_i/ph_c, or returns 1 with pat_bad set.
+# placeholder <value>: 0 when the value announces itself as fake. pat_value <kind> <match>: sets pat_v to the value a match is judged on. pat_pin, then pat_grep <args>: grep under a fixed UTF-8 locale. A dialect the checks below do not name is not refused.
 # Why, limits, history: rationale/derivations/plugin-secret-scanning.md § plugins/secret-scanning/hooks/patterns.sh
 
 load_patterns() {
@@ -60,3 +60,15 @@ pat_value() {
   [ "$1" = assigned ] && pat_v=$(printf '%s' "$2" | sed -E 's/^[^:=]*[:=]["'"'"' ]*//')
   pat_v=${pat_v:-$2}
 }
+
+# grep -i folds by the locale: tr_TR and az_AZ pair I with a dotless ı, not i. pat_pin sets pat_lc to the first of C.UTF-8 and
+#   en_US.UTF-8 this grep reads as UTF-8 (U+017F is one character), else empty; pat_grep runs grep under it, else under the caller's.
+pat_pin() {
+  local lc
+  pat_lc=""
+  for lc in C.UTF-8 en_US.UTF-8; do
+    printf '\305\277' | LC_ALL=$lc grep -qx . 2>/dev/null && { pat_lc=$lc; return 0; }
+  done
+  return 0
+}
+pat_grep() { if [ -n "${pat_lc:-}" ]; then LC_ALL=$pat_lc grep "$@"; else grep "$@"; fi; }

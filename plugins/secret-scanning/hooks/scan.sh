@@ -300,7 +300,7 @@ MAX_EFFECT_BYTES=1048576
       pat_value "$1" "$m"
       placeholder "$pat_v" || { hit="$2"; return 0; }
     done <<EOF_M
-$(printf '%s' "$text" | grep "$opts" -- "$4" 2>/dev/null)
+$(printf '%s' "$text" | pat_grep "$opts" -- "$4" 2>/dev/null)
 EOF_M
   }
   # scan_for_secret <text>: resets hit, then sets it to the first label whose match is no placeholder; the first non-empty text loads $pat_file, and an unusable one ends the run with a deny.
@@ -310,7 +310,7 @@ EOF_M
     [ -n "$text" ] || return 0
     if [ -z "$pat_loaded" ]; then
       load_patterns "$pat_file" || deny "secret-scanning: blocked this write because the pattern file $pat_file is unusable ($pat_bad). Reinstall or update the plugin. CC_SECRET_SCAN=off turns this check off."
-      pat_loaded=1
+      pat_pin; pat_loaded=1
     fi
     for k in "${!pat_re[@]}"; do
       detect "${pat_kind[$k]}" "${pat_label[$k]}" "${pat_flags[$k]}" "${pat_re[$k]}"
@@ -331,7 +331,7 @@ EOF_M
     [ -n "$effects" ] || exit 0
     # An unusable pattern file is the PreToolUse lane's to refuse; a lane that cannot deny stays silent.
     load_patterns "$pat_file" || exit 0
-    pat_loaded=1; found=""
+    pat_pin; pat_loaded=1; found=""
     while IFS= read -r f; do
       [ -n "$f" ] || continue
       rel="${f#"$root"/}"

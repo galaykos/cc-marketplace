@@ -28,7 +28,8 @@ reason=""
   problems=""
   if [ "$type" = ultra-deep-research:verifier ]; then
     lint=$(printf '%s\n' "$msg" | bash "$here/scripts/verdict-lint.sh" 2>&1); rc=$?
-    [ "$rc" = 1 ] && problems="$lint"
+    # A warning line is the orchestrator's to weigh, not a fix to send back.
+    [ "$rc" = 1 ] && problems=$(printf '%s\n' "$lint" | grep -v '^verdict-lint: warning:')
   fi
   if [ -n "$tp" ] && [ -r "$tp" ]; then
     src=$(printf '%s\n' "$msg" | bash "$here/scripts/sources-check.sh" --transcript "$tp"); rc=$?
