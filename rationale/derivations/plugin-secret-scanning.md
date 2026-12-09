@@ -462,6 +462,10 @@ load_patterns <file>: reads <file> into pat_kind/pat_label/pat_flags/pat_re (sec
 placeholder <value>: 0 when the value announces itself as fake. pat_value <kind> <match>: sets pat_v to the value a match is judged on.
 ```
 
+### pat_pin and pat_grep (0.19.5, 2026-12-09)
+
+A coordinator review of PR #360 asked for the pattern greps to stop depending on the user's locale. Under `tr_TR` or `az_AZ`, GNU grep's `-i` pairs `I` with U+0131 and `i` with U+0130, so `REDIS://` (an `I`) missed the `i`-flagged URL row and `HOST.DOCKER.INTERNAL` missed the loopback host; the mod folds ASCII in every locale. Checked by hand on 2026-12-09 in a `node:24-trixie-slim` container (GNU grep 3.11, glibc, `tr_TR.UTF-8` generated): with the 0.19.4 hooks under `LC_ALL=tr_TR.UTF-8` a real `REDIS://` credential was allowed and a default at `HOST.DOCKER.INTERNAL` denied; with these hooks, the reverse. `pat_pin` picks `C.UTF-8`, else `en_US.UTF-8`, the first one this grep reads as UTF-8: U+017F (two bytes) must match `-x .`, which a missing locale (read as C) fails. `LC_ALL`, not `LC_CTYPE`, because a user's `LC_ALL` outranks `LC_CTYPE`. A UTF-8 locale, not C, because `pattern-parity.test.sh` holds the hooks to grep's folding of U+017F and U+0131 under `C.UTF-8`, which `redact-core.ts` mirrors. With neither locale the greps keep the caller's locale, as before. `placeholder` keeps its own `LC_ALL=C`, and `scripts/scan-range.sh` exports `LC_ALL=C` and does not call `pat_grep`. Cost: one or two `grep` runs per hook call that loads the patterns. CI's runners are not known to carry `tr_TR`, so the harnesses' `tr_TR` cases print `NOT exercised` there; the U+017F-under-C cases run wherever a UTF-8 locale exists and fail against the 0.19.4 hooks.
+
 ## plugins/secret-scanning/hooks/patterns.tsv
 
 ### The provider rows adapted from gitleaks (0.15.7)
@@ -502,7 +506,7 @@ Logged as a residual of #322/#323 (backlog L322-1, UNSURE because the loopback p
 
 Fix: flag `i` on the credential row, not a host group spelled `[Ll][Oo]…`. RFC 3986 makes a URI's scheme (3.1) and host (3.2.2) case-insensitive, and the rest of the row is negated classes and digits that case does not touch. Side effect, kept: a real credential behind an upper-case scheme (`POSTGRES://admin:<pw>@db`) passed before, because the scheme alternation did not match it; it now denies. No tracked file in this repository holds such a URL (`git grep`, 2026-12-09), so the change denies nothing here.
 
-The grep/JavaScript folding difference carries over safely: under a UTF-8 locale `grep -i` folds U+0131 into `i`, so `host.docker.` + U+0131 + `nternal` puts the host into the match, but the placeholder read runs under `LC_ALL=C` and does not fold it, so the URL denies; `redact-core.ts` folds the same characters before matching an `i` row and reads the placeholder on the original text, so it denies too (a `pattern-parity.test.sh` fixture). Residual, untested (no `tr_TR` or `az_AZ` locale is installed here): under such a locale `scan.sh` and `output-scan.sh` run `grep -i` in the user's locale, which folds `i` apart from `I`, so an upper-case `REDIS://` scheme or `HOST.DOCKER.INTERNAL` is read as before 0.19.5 there while the mod (JavaScript) folds ASCII; the assigned row has the same split; `scan-range.sh` exports `LC_ALL=C` and is unaffected.
+The grep/JavaScript folding difference carries over safely: under a UTF-8 locale `grep -i` folds U+0131 into `i`, so `host.docker.` + U+0131 + `nternal` puts the host into the match, but the placeholder read runs under `LC_ALL=C` and does not fold it, so the URL denies; `redact-core.ts` folds the same characters before matching an `i` row and reads the placeholder on the original text, so it denies too (a `pattern-parity.test.sh` fixture). Under a `tr_TR` or `az_AZ` locale `grep -i` folds `I` apart from `i`, which this row's new flag would have carried into `scan.sh` and `output-scan.sh`; the same release pins their greps to a UTF-8 locale (the patterns.sh section, "pat_pin and pat_grep").
 
 Settled without a user decision, as the safer option: `localhost.localdomain` stays out of the loopback list and still denies with a default password. Every surface reads this row, so `output-scan.sh`, `scan-range.sh`, `commit-scan.sh` and the mod changed with it. Harness: 13 cases fail with the 0.19.4 row and pass now (`scan-hook.test.sh` 5, `scan-range.test.sh` 2, `commit-scan.test.sh` 2, `output-scan.test.sh` 1, `pattern-parity.test.sh` 3).
 
@@ -579,6 +583,8 @@ its value class, so 24 characters of path match. A real value with a `/` is base
 an assigned value is read as a path when the part before its last `/` is a directory under the call's cwd (or absolute, or
 under `~`). Lowercase-only and dictionary tests were rejected: paths carry `README` and `Components`. The rule is this
 hook's only; `scan.sh` and the mod still flag that line, which is a write or a prompt, not something a command printed.
+
+2026-12-09 (0.19.5): the cheap exit and the per-row greps run through `pat_grep` (see the patterns.sh section), so `patterns.sh` is now sourced before the cheap exit; a missing `patterns.sh` still exits 0, as the load did before.
 
 ## plugins/secret-scanning/scripts/__tests__/scan-hook.test.sh
 

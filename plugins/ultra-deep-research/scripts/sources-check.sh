@@ -17,17 +17,19 @@ done
 command -v jq >/dev/null 2>&1 || usage "jq is required"
 ret=$(cat "${1:-/dev/stdin}") || usage "cannot read the return"
 
-# Cuts a trailing run of ASCII punctuation, markdown emphasis or the Unicode punctuation listed, on both sides; a non-ASCII letter is kept.
-norm() { LC_ALL=C sed -E 's/([])}>.,;:!?*"'"'"'`]|”|“|’|‘|…|»|«|—|–|。|、|）|」|』)+$//; s/#.*$//; s|^http://|https://|; s|/+$||'; }
+# Cuts, on both sides of the compare, a trailing run of ] ) } > . , ; : ! ? * " ' ` | and the Unicode punctuation listed; a non-ASCII letter is kept.
+norm() { LC_ALL=C sed -E 's/([])}>.,;:!?*"'"'"'`|]|”|“|’|‘|…|»|«|—|–|。|、|）|」|』)+$//; s/#.*$//; s|^http://|https://|; s|/+$||'; }
 
-# A cited value runs on to a blank line or the next field line of the researcher's or verifier's format; verdict-lint.sh ends CORROBORATION so on the verifier's names alone.
+# A cited value runs on to a blank line or the next field line: a url: value to a field name of either agent's format, a FETCH: or
+#   CORROBORATION: value to the verifier's names alone, the list verdict-lint.sh ends CORROBORATION on.
 cited=$(printf '%s\n' "$ret" | awk '
-    function field(s) { return s ~ /^[ \t]*([-*][ \t]+)?(\*\*)?(facet|claims?|quote|url|date|tier|unverified|not[-_ ]?found|verdict|fetch|reason|corroboration|counter[-_ ]?evidence|confidence)(\*\*)?:(\*\*)?([ \t]|$)/ }
+    function verifier(s) { return s ~ /^[ \t]*([-*][ \t]+)?(\*\*)?(claim|verdict|fetch|reason|corroboration|counter[-_ ]?evidence|confidence)(\*\*)?:/ }
+    function researcher(s) { return s ~ /^[ \t]*([-*][ \t]+)?(\*\*)?(facet|claims|quote|url|date|tier|unverified|not[-_ ]?found)(\*\*)?:/ }
     function cites(s) { return s ~ /^[ \t]*([-*][ \t]+)?(\*\*)?(url|fetch|corroboration)(\*\*)?:/ }
-    { sub(/\r$/, "") }
-    /^[ \t]*$/ || field(tolower($0)) { on = 0 }
-    cites(tolower($0)) { on = 1 }
-    on' | grep -oE 'https?://[^[:space:]<>"`]+' | norm | sort -u)
+    { sub(/\r$/, ""); t = tolower($0) }
+    /^[ \t]*$/ || verifier(t) || (on == "url" && researcher(t)) { on = "" }
+    cites(t) { on = (researcher(t) ? "url" : "verdict") }
+    on != ""' | grep -oE 'https?://[^[:space:]<>"`]+' | norm | sort -u)
 [ -n "$cited" ] || usage "no cited URL on a url:, FETCH: or CORROBORATION: line"
 
 # URLs in WebFetch inputs, plus any URL in the results of those calls (redirect targets are reported there).

@@ -173,6 +173,27 @@ deny  "non-default secret at [::1] with a port"       "$(printf 'DATABASE_URL=po
 deny  "default password at a host starting LOCALHOST" "$(printf 'postgres://postgres:%s@LOCALHOST.attacker.net/app' 'postgres')"
 deny  "default password at localhost.localdomain"     "$(printf 'postgres://postgres:%s@localhost.localdomain:5432/app' 'postgres')"
 deny  "real credential behind an upper-case scheme"   "$(printf 'DATABASE_URL=POSTGRES://admin:%s@db.internal:5432/app' 'Sup3rS3cretVal')"
+# The pattern greps run under a fixed UTF-8 locale (hooks/patterns.sh pat_pin), so the user's locale does not change what -i folds.
+locale_run() { # locale_run <locale> <content> -> hook stdout, the hook run under LC_ALL=<locale>
+  jq -cn --arg c "$2" '{tool_name:"Write", tool_input:{file_path:"/tmp/x.txt", content:$c}}' | LC_ALL=$1 bash "$HOOK"
+}
+if printf '\305\277' | LC_ALL=C.UTF-8 grep -qx . 2>/dev/null; then
+  out=$(locale_run C "$(printf '\305\277ecret=%s' "$LONGVAL")")
+  if grep -q '"permissionDecision":"deny"' <<<"$out"; then pass=$((pass+1));
+  else echo "FAIL U+017F in an assigned name under a user locale of C: expected deny, got: ${out:-<empty>}"; fail=$((fail+1)); fi
+else
+  echo "NOT exercised: no C.UTF-8 locale here, so the greps keep the caller's locale (U+017F under a user locale of C)"
+fi
+if locale -a 2>/dev/null | grep -qiE '^tr_TR\.utf-?8$'; then
+  out=$(locale_run tr_TR.UTF-8 "$(printf 'REDIS_URL=REDIS://admin:%s@db.internal:6379' 'Sup3rS3cretVal')")
+  if grep -q '"permissionDecision":"deny"' <<<"$out"; then pass=$((pass+1));
+  else echo "FAIL REDIS:// credential under tr_TR.UTF-8: expected deny, got: ${out:-<empty>}"; fail=$((fail+1)); fi
+  out=$(locale_run tr_TR.UTF-8 "$(printf 'MONGO=mongodb://admin:%s@HOST.DOCKER.INTERNAL:27017' 'password')")
+  if [[ -z "$out" ]]; then pass=$((pass+1));
+  else echo "FAIL default password at HOST.DOCKER.INTERNAL under tr_TR.UTF-8: expected silence, got: $out"; fail=$((fail+1)); fi
+else
+  echo "NOT exercised: no tr_TR.UTF-8 locale here (the Turkish I/i fold cases)"
+fi
 allow "ssh remote, not a DSN"      Write 'git clone git@github.com:org/repo.git'
 
 out=$(printf 'not json' | bash "$HOOK"); rc=$?

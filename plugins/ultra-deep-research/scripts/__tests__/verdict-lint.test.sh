@@ -172,5 +172,35 @@ COUNTER_EVIDENCE: none found
 EOF
 done
 
+for none in '- none found' '- N/A' '**none found**'; do
+  check "a confirmed CORROBORATION of only '$none' is rejected" 1 "impossible combination" <<EOF
+CLAIM: Vapor mode is stable in Vue 3.6
+VERDICT: confirmed
+FETCH: https://blog.example.com — retrieved 2026-08-12 — "Vapor is stable"
+CORROBORATION:
+$none
+COUNTER_EVIDENCE: none found
+EOF
+done
+
+check "an empty CORROBORATION ended by a label with no space after its colon is rejected" 1 "impossible combination" <<'EOF'
+CLAIM: Vapor mode is stable in Vue 3.6
+VERDICT: confirmed
+FETCH: https://blog.example.com — retrieved 2026-08-12 — "Vapor is stable"
+CORROBORATION:
+COUNTER_EVIDENCE:https://counter.example.com/y
+EOF
+
+quiet "a researcher label (Tier:) inside a CORROBORATION value does not end it" <<'EOF'
+CLAIM: PostgreSQL 18 ships core uuidv7()
+VERDICT: confirmed
+FETCH: https://www.postgresql.org/about/news/x — retrieved 2026-08-12 — "adds a uuidv7() function"
+CORROBORATION:
+- Xata roundup
+  Tier: 2
+  https://xata.io/blog/postgres-18-features
+COUNTER_EVIDENCE: none found
+EOF
+
 echo "verdict-lint tests: $pass passed, $fail failed"
 exit $((fail > 0))

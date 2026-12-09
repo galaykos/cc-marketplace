@@ -71,7 +71,8 @@ out=$(src "CORROBORATION: https://searched.example.net/only-a-snippet"); rc=$?
 [ "$rc" = 1 ] && ok "a CORROBORATION URL seen only in WebSearch results is not fetched" || bad "corroboration search-only (rc=$rc)"
 src "FETCH: https://example.org/report — retrieved 2026-11-07 — \"q\"
 CORROBORATION: none found" >/dev/null; [ $? = 0 ] && ok "CORROBORATION with no URL adds no citation" || bad "corroboration none found"
-# A value wrapped onto the lines below its field is read up to a blank line or the next `<word>:` line, so a URL there is cited too.
+# A value wrapped onto the lines below its field is read up to a blank line or the next field line of either agent's format (a FETCH: or
+#   CORROBORATION: value ends on the verifier's field names only), so a URL there is cited too.
 out=$(src "$(printf '%s\n' 'CORROBORATION: an independent roundup (Tier-2),' '  https://invented.example.com/wrapped' 'COUNTER_EVIDENCE: none found')"); rc=$?
 [ "$rc" = 1 ] && printf '%s' "$out" | grep -q 'not fetched this session: https://invented.example.com/wrapped' && ok "an unfetched URL wrapped below a CORROBORATION line is not fetched" || bad "wrapped corroboration (rc=$rc out=$out)"
 src "$(printf '%s\n' 'CORROBORATION:' '  https://new.example.com/a')" >/dev/null; [ $? = 0 ] && ok "a fetched URL wrapped below an empty CORROBORATION: passes" || bad "wrapped fetched corroboration"
@@ -90,6 +91,12 @@ for bullet in '- Xata (Tier-2):' '- Xata:'; do
 done
 out=$(src "$(printf '%s\n' 'CORROBORATION: https://new.example.com/a' 'Counter-Evidence: https://invented.example.com/counter')"); rc=$?
 [ "$rc" = 0 ] && ok "a drifted field label (Counter-Evidence:) ends a wrapped value" || bad "drifted label (rc=$rc out=$out)"
+src "CORROBORATION: https://new.example.com/a|" >/dev/null; [ $? = 0 ] && ok "a fetched URL closing an unpadded table cell (a trailing |) passes" || bad "trailing pipe"
+out=$(src "$(printf '%s\n' 'FETCH: https://example.org/report — retrieved 2026-11-07 — "q"' 'CORROBORATION:' '- Xata roundup' '  Tier: 2' '  https://invented.example.com/x')"); rc=$?
+[ "$rc" = 1 ] && printf '%s' "$out" | grep -q 'not fetched this session: https://invented.example.com/x' && ok "a researcher label (Tier:) inside a CORROBORATION value does not end it, so the URL below is cited" || bad "researcher label in corroboration (rc=$rc out=$out)"
+src "$(printf '%s\n' '  url: https://example.org/report' '  quote: "see https://invented.example.com/quoted"')" >/dev/null; [ $? = 0 ] && ok "a url: value still ends at the researcher's quote: field" || bad "url value bound"
+out=$(src "$(printf '%s\n' 'CORROBORATION: https://new.example.com/a' 'COUNTER_EVIDENCE:https://invented.example.com/nospace')"); rc=$?
+[ "$rc" = 0 ] && ok "a field label with no space after its colon ends a wrapped value" || bad "no-space label (rc=$rc out=$out)"
 VERIFIER_WRAPPED='CLAIM: Product X shipped in 2026
 VERDICT: confirmed
 FETCH: https://example.org/report — retrieved 2026-11-07T10:00Z — "Product X shipped in March 2026"
@@ -130,6 +137,17 @@ FETCH: https://example.org/report — retrieved 2026-11-07T10:00Z — "Product X
 CORROBORATION: https://new.example.com/a'
 err=$(hook ultra-deep-research:verifier "$VERIFIER_ANNOTATED" a5 2>&1 >/dev/null); rc=$?
 [ "$rc" = 2 ] && printf '%s' "$err" | grep -q 'invalid VERDICT' && ok "an annotated VERDICT line blocks" || bad "annotated verdict (rc=$rc err=$err)"
+
+VERIFIER_TWO='CLAIM: Product X shipped in 2026
+VERDICT: confirmed
+FETCH: https://example.org/report — "Product X shipped in March 2026"
+CORROBORATION: https://new.example.com/a
+CLAIM: Product Y shipped in 2026
+VERDICT: confirmed
+FETCH: https://example.org/report — retrieved 2026-11-07T10:00Z — "Product Y shipped in May 2026"
+CORROBORATION: the vendor press release (Tier-1)'
+err=$(hook ultra-deep-research:verifier "$VERIFIER_TWO" q3 2>&1 >/dev/null); rc=$?
+[ "$rc" = 2 ] && printf '%s' "$err" | grep -q 'retrieval timestamp' && ! printf '%s' "$err" | grep -q 'warning' && ok "a return sent back for one block's violation does not carry another block's warning" || bad "warning forwarded (rc=$rc err=$err)"
 
 out=$(printf 'not json' | bash "$H" 2>&1); rc=$?
 [ "$rc" = 0 ] && ok "malformed payload fails open" || bad "malformed (rc=$rc)"
