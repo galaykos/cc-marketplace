@@ -30,6 +30,10 @@ git check-ignore -q __design-kit__/x.html || fail "cleaned pattern should be in 
 git check-ignore -q .claude/skill-router/x || fail "legacy plugin-data pattern not in the block"
 git check-ignore -q .cc-artifacts/taskmaster/specs/a.md || fail ".cc-artifacts/ not ignored after --apply"
 [ "$(sed -n '/cc-plugins-marketplace scratch (managed/{n;p;}' .gitignore)" = ".cc-artifacts/" ] || fail ".cc-artifacts/ is not the block's first pattern"
+grep -qx '\.cc-artifacts/code-review/rv/' .gitignore || fail "code-review's current rv/ row is not in the block"
+mkdir -p .cc-artifacts/code-review/rv && echo x > .cc-artifacts/code-review/rv/arch-1111111.md
+out="$(bash "$s" --check)"
+grep -qE '^\.cc-artifacts/code-review/rv/ +cleaned +on-disk=yes ignored=yes .*ignored$' <<<"$out" || fail "an rv/ holding arch-<tip>.md is not reported cleaned and ignored: $out"
 for p in .claude/hindsight/x .claude/code-architecture/x .claude/security/x .claude/secret-scanning/x .craft-layer/x taskmaster-docs/x; do
   git check-ignore -q "$p" || fail "legacy dir $p not in the block"
 done
@@ -60,15 +64,18 @@ out="$(bash "$s" --check)"; grep -q "clean" <<<"$out" || fail "empty repo should
 nongit="$tmp/nongit"; mkdir -p "$nongit"; cd "$nongit"
 out="$(bash "$s" --check)"; grep -q "not a git repository" <<<"$out" || fail "non-repo: $out"
 
-# The pipefail race (git-workflow 0.17.3): `git ls-files -- <pattern> | head -1` under pipefail. head stopped after one line, git died of
-# SIGPIPE writing the rest, and the script exited 141 with no row. 1,000 tracked paths of ~210 bytes (210 KiB, past twice the 64 KiB
-# pipe buffer of Linux and macOS) under one scratch pattern fail every old run.
+# Tracked paths past a pipe buffer under one scratch pattern: 1,000 of ~210 bytes (210 KiB, twice the 64 KiB buffer of Linux and macOS).
+# A reader that stops at the first path must not kill the git still writing the rest under pipefail (exit 141, no row).
 big="$tmp/big"; mkdir -p "$big/.design-kit/decks"; cd "$big"; git init -q
 long=$(printf '%0180d' 0); ( cd .design-kit/decks && seq -w 1 1000 | sed "s/$/-$long.html/" | xargs touch )
 git add -f .design-kit
 set +e; out="$(bash "$s" --check)"; rc=$?; set -e
 [ "$rc" -eq 0 ] || fail "a scratch dir with 210 KiB of tracked paths: --check should exit 0 (rc=$rc): $(printf '%s' "$out" | tail -n 3)"
 grep -qE '^\.design-kit/ .*tracked=yes .*TRACKED — not touched' <<<"$out" || fail "a scratch dir with 210 KiB of tracked paths is not reported tracked: $out"
+
+grep -qE '^\.cc-artifacts/code-review/rv/	code-review	cleaned	project	' "$here/../skills/branch-completion/references/marketplace-scratch.tsv" \
+  || fail "no current row for code-review's .cc-artifacts/code-review/rv/ (the legacy .claude/code-review/ row is not it)"
+grep -qE '^\.claude/code-review/	' "$here/../skills/branch-completion/references/marketplace-scratch.tsv" || fail "the legacy .claude/code-review/ row is gone"
 
 # every inventory row has five tab-separated fields, a known kind and location, and
 # a pattern starting ~/ exactly when its location is home

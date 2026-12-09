@@ -90,17 +90,30 @@ in scope as `git diff --no-index /dev/null <file>`, plus
 `git blame --porcelain -L <a>,+<b> <base> -- <file>` for each modified hunk `@@ -<a>,<b>`;
 porcelain carries each commit's subject, which the history pass reads) to
 `.cc-artifacts/code-review/rv/diff-<short HEAD>.patch`, with a `.gitignore` holding `*` in
-`.cc-artifacts/code-review/` so the patch never lists itself as untracked. Name that path in every
-reviewer prompt and state "cite line numbers from the working file, not the patch". Never
-tell a Read/Grep/Glob agent to run git. An agent that runs tools (`analyzer-expert`,
+`.cc-artifacts/code-review/` so the patch never lists itself as untracked. First remove this
+command's own files there that are 14 days old or older, so patches and saved structural passes
+do not pile up (a sweep of nothing is silent and exits 0; `-exec rm -f`, not `-delete`, which
+command-guard reads as an unrecoverable delete and asks about):
+
+```bash
+[ ! -d .cc-artifacts/code-review/rv ] || find .cc-artifacts/code-review/rv -maxdepth 1 -type f \( -name 'diff-*.patch' -o -name 'arch-*.md' \) -mmin +20160 -exec rm -f -- {} +
+```
+
+Name the patch path in every reviewer prompt and state "cite line numbers from the working
+file, not the patch". Never tell a Read/Grep/Glob agent to run git. An agent that runs tools (`analyzer-expert`,
 `devops-reviewer`) has Bash and gets the scope instead. Standing: agent-graded — nothing
-checks that a dispatch named the file.
+checks that a dispatch named the file. The sweep line is a **gate** for what it removes
+(`scripts/__tests__/rv-sweep.test.sh` runs it from this file); running it is agent-graded.
 
 **Structural pass, at most once per reviewed tip and scope.** The structural row dispatches
 `code-architecture:architecture-reviewer` when code-architecture is installed (the Agent tool
-lists that agent) and the diff matches the trigger quoted there. A pipeline can run this command
-twice on one commit (task-runner's close, then `/git-workflow:finish`), so the pass is saved
-beside the patch as `.cc-artifacts/code-review/rv/arch-<short tip>.md`. The tip is the commit
+lists that agent) and the diff matches the trigger quoted there. A module there is a
+package, namespace, layer or directory of its own: a new file inside an existing one
+(`src/utils/slugify.ts`) or a test file does not match by itself, which in ES and Python would
+be every file a feature adds; a new directory or package, a new interface, protocol or abstract
+type, a new export from a package's public entry (`index.ts`, `__init__.py`) or a changed public
+boundary does. A pipeline can run this command twice on one commit (task-runner's close,
+then `/git-workflow:finish`), so the pass is saved beside the patch as `.cc-artifacts/code-review/rv/arch-<short tip>.md`. The tip is the commit
 holding the code under review: HEAD for a staged, working-tree or `<sha>..HEAD` scope; the
 branch's or the fetched PR's head (`FETCH_HEAD`) when that code is not checked out. The file's
 first line is `tip: <full sha>; scope: <scope>; tree: clean|dirty`, where `dirty` means the
@@ -247,9 +260,11 @@ Output rules:
     claimants; it is reported once, under one owner.
   - Structural/YAGNI → the structural pass above: code-architecture's
     `architecture-reviewer`, which flags speculative generality too, dispatched when its
-    trigger holds. Not installed, or a diff the trigger does not pick: no structural pass ran,
-    item 3's speculative-generality cue is all this review applies, and
-    `/code-architecture:yagni` is the user's to run — never dispatched from here.
+    trigger holds. Not installed, or a diff the trigger does not pick: no structural pass ran.
+    On the inline branch item 3's speculative-generality cue is then the only YAGNI check; when
+    the host built-in ran the generic pass, nothing checked it (the catalog only filters the
+    built-in's findings), and `Not checked:` says so. `/code-architecture:yagni` is the user's
+    to run — never dispatched from here.
     Security-deep issues → `/security:review`.
 
 **Refute pass**, before the verdict. Dispatch `code-review:code-reviewer` once per `critical` and

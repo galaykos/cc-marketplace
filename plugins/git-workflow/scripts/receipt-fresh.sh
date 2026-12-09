@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# receipt-fresh.sh --name <check> [--root <dir>] [--cmd <expected command>] — reads task-runner's .cc-artifacts/task-runner/receipt.json (else .claude/task-runner/'s); never runs task-runner.
-# Fresh (exit 0): same HEAD, exit 0, the expected command if given, its own log ending `exit 0`, an unchanged digest of tracked changes, untracked files and root .env* files.
+# receipt-fresh.sh --name <check> [--root <dir>] [--cmd <expected command>] — reads task-runner's .cc-artifacts/task-runner/receipt.json (else .claude/task-runner/'s); never runs task-runner. Fresh (exit 0): same HEAD, exit 0, the expected command if given, its own log ending `exit 0`, an unchanged digest of tracked changes, untracked files and root .env* files.
 # Misses: skip-worktree/assume-unchanged files, other gitignored files, untracked files inside submodules, nested non-submodule repos, a receipt written by hand.
+# Why, limits, history: rationale/derivations/plugin-git-workflow.md § plugins/git-workflow/scripts/receipt-fresh.sh
 set -uo pipefail
 PROG=receipt-fresh
 usage() { printf '%s: usage error: %s\n' "$PROG" "$1" >&2; exit 2; }
@@ -13,7 +13,7 @@ while [ $# -gt 0 ]; do
     --name) [ $# -ge 2 ] || usage "--name needs an argument"; name="$2"; shift 2 ;;
     --root) [ $# -ge 2 ] || usage "--root needs an argument"; dir="$2"; shift 2 ;;
     --cmd) [ $# -ge 2 ] || usage "--cmd needs an argument"; want="$2"; has_want=1; shift 2 ;;
-    -h | --help) sed -n '2,4p' "$0"; exit 0 ;;
+    -h | --help) sed -n '2,3p' "$0"; exit 0 ;;
     *) usage "unknown argument: $1" ;;
   esac
 done

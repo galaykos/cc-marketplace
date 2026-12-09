@@ -22,6 +22,7 @@
 # directory adds its row here; nothing proves this list complete (standing: recorded).
 # Read by scripts/scratch-ignore.sh. Tab-separated: pattern	plugin	kind	location	why
 .cc-artifacts/	all	scratch	project	every plugin since 2026-11-14 — .cc-artifacts/<plugin>/: taskmaster specs, cards, ledgers and mockups; task-runner and overseer run state; design-kit decks and design-system/; craft-layer run log and shots; ultra-deep-research reports; the brain map; hindsight's anti-patterns.md; cc-phase sentinels; and hook state when ${CLAUDE_PLUGIN_DATA} is unset (the plugin-state block, cc_plugin_state)
+.cc-artifacts/code-review/rv/	code-review	cleaned	project	code-review/commands/review.md § Diff delivery — diff-<short HEAD>.patch for dispatched reviewers and the structural pass's arch-<short tip>.md; the review deletes its own files there 14 days old or older before it writes the next patch (gated by code-review's rv-sweep.test.sh); ignored by the .cc-artifacts/ row above and by the .gitignore holding * in .cc-artifacts/code-review/
 __design-kit__/	design-kit	cleaned	project	design-kit/scripts/codebase-scaffold.sh § MARK — scratch entry on the project's dev server; codebase-cleanup.sh removes it after the pick
 .playwright-mcp/	overseer	scratch	project	overseer/skills/overseer/references/acceptance.md:93 — the Playwright MCP's capture dir under the session cwd
 .claude/worktrees/	git-workflow	scratch	project	git-workflow/skills/worktree-isolation/SKILL.md:40 — where EnterWorktree puts feature worktrees; a checkout inside a checkout must never be committed
