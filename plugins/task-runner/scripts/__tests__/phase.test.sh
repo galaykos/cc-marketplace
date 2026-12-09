@@ -210,7 +210,7 @@ untm a-cache; untm z-cache
 tm mk-own/taskmaster/0.6.0
 reg "" '[{id: "task-runner@mk-own", scope: "user", v: "1.0.0"}]'
 NOJQ=$(path_without claude jq)
-if PATH="$NOJQ" command -v jq >/dev/null 2>&1; then check "no-jq PATH" "no jq" "jq still found"
+if (PATH="$NOJQ"; command -v jq >/dev/null 2>&1); then check "no-jq PATH" "no jq" "jq still found"
 else
   run "$NOJQ" "$PROJ" "$INST" $W
   check "no jq: the registry is not read; the caller's own marketplace's copy runs" "0 mk-own/taskmaster/0.6.0|$W" "$RC $GOT"
