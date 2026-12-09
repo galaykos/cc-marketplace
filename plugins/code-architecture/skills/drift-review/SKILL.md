@@ -24,8 +24,9 @@ per Edit.
 
 ## 0 — Establish a usable X first
 
-X is read from the invoking context, in this order. Nothing is persisted; this skill
-writes no state file (step 2's patch is the reviewer's copy of the diff, not a record).
+X is read from the invoking context, in this order. This skill keeps no state file: the one
+file it writes, step 2's patch, is the reviewer's copy of the diff, deleted when the reviewer
+returns (step 2 names what can stay).
 
 1. **An active task card** — the card currently in progress, or the
    `.cc-artifacts/taskmaster/tasks/*/00-INDEX.md` (older projects: `taskmaster-docs/tasks/`) referenced this session. Its acceptance criteria
@@ -49,7 +50,9 @@ Review the **whole unit of work**, not just the uncommitted working tree — oth
 anything already committed mid-session escapes the review entirely.
 
 - **Git repo:** diff against the point this work started. The base is the first that
-  applies: a range your caller passed (task-runner passes `<start_sha>..HEAD`); else, when
+  applies: a range the caller passes (`/git-workflow:finish`, which runs this skill among its
+  review passes, passes none; a run by hand after `/task-runner:run` can pass its
+  `<start_sha>..HEAD`); else, when
   `.cc-artifacts/task-runner/active-run.json` (older projects: `.claude/task-runner/`) names the current branch, its `start_sha` — on a
   stacked branch the merge-base would charge the parent branch's commits to this work;
   else `git merge-base HEAD <default-branch>`. `git diff <base>` gives the
@@ -74,6 +77,26 @@ Independence breaks the self-grading loop, but it is **best-effort, not guarante
   in `.cc-artifacts/code-architecture/`. Name that path in the prompt and state "cite line
   numbers from the working file, not the patch". Never tell a Read/Grep/Glob agent to run
   git. Standing: agent-graded.
+- **Patch cleanup, independent path only.** Before writing the patch, remove this skill's
+  patches a day old or older, left by a run interrupted before its own cleanup; a younger
+  one may be another session's live review, so it stays:
+
+  ```bash
+  [ ! -d .cc-artifacts/code-architecture/rv ] || find .cc-artifacts/code-architecture/rv -maxdepth 1 -type f -name 'diff-*.patch' -mmin +1440 -exec rm -f -- {} +
+  ```
+
+  When the reviewer returns, or returns nothing, delete the patch you wrote, by the
+  `<short HEAD>` in the path you named, before any fix moves HEAD:
+
+  ```bash
+  rm -f -- .cc-artifacts/code-architecture/rv/diff-<short HEAD>.patch
+  ```
+
+  What stays: the `.gitignore` and an empty `rv/`, and a patch whose run stopped between
+  writing and deleting it, until a later run here finds it a day old. Delete
+  `.cc-artifacts/code-architecture/rv/` by hand at any time. Standing: gate for what the
+  two lines remove (`scripts/__tests__/drift-review-cleanup.test.sh` runs them from this
+  file); running them is recorded, since no script or agent checks it.
 - **Self-review fallback — inside a subagent, headless, no budget, or where subagent
   dispatch is unavailable.** A subagent cannot dispatch another subagent, and delegated
   execution is the common case here. Then you review the same diff against the same

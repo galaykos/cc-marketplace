@@ -3,6 +3,10 @@
 Consumer-facing changes only. A version bump with nothing here is a number; this
 file is what makes an upgrade readable. Newest first.
 
+## 0.39.2 — 2026-12-09
+
+- **The structural row quotes code-architecture's trigger whole.** The "module" narrowing moved into code-architecture 0.21.7's `lane.tsv` trigger, which `review.md` quotes, so the line the dispatch reads and the line its owner declares are one text, held equal by `scripts/__tests__/review-trigger-parity.test.sh`. The narrowing itself is unchanged: a new file inside an existing directory, or a test file, does not dispatch the structural pass by itself. Standing: gate for the parity; agent-graded for the dispatch.
+
 ## 0.39.1 — 2026-12-09
 
 - **deptrac before 0.19 gets an invocation it can run.** `detect-analyzers.sh` passed `--config-file` to every deptrac, an option 0.18 and earlier do not have. It now reads deptrac's version from `composer.lock`, else `vendor/composer/installed.json` (`qossmic/deptrac-shim`, `qossmic/deptrac`, `deptrac/deptrac`, `sensiolabs-de/*`): before 0.19 the config goes as an argument (`analyse depfile.yaml`), 0.19 and later get `--config-file`. With neither entry a `depfile.*` config, the pre-0.19 default name, gets the argument form; `deps.md` says to rerun with `--config-file` when a newer deptrac rejects it.

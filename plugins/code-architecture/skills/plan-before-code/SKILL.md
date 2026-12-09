@@ -145,7 +145,51 @@ unit gets its layer or path and its allowed and forbidden edges; a moved boundar
 that named the old one. Skip it, and the checker passes the new unit unchecked or fails the
 build on the move the plan meant. On a repo that configures none, this adds nothing: do not
 install one or write a config to satisfy it. Standing: recorded — nothing checks that a plan
-names the rule; where CI runs the checker it fails a forbidden edge, never a unit no rule names.
+names the rule. Where CI runs the checker it fails a forbidden edge; a unit no rule names passes
+unchecked unless the config fails on it (deptrac's `--fail-on-uncovered`, a dependency-cruiser
+`allowed` list at `allowedSeverity: error`; code-review's `analyzer-triage/references/deps.md`).
+
+## Decision records — only when a service or data boundary moves — All models
+
+Offer a short decision record (MADR-lite) when the plan moves a service or data boundary: a
+service is added, split or merged, or a store, table, queue or topic changes the service that
+owns it (the one that writes it). A module split, a moved file, a new layer inside one service or
+a renamed interface moves neither: no offer, not even the question.
+
+1. Find where the repo keeps its records, from the repo root:
+
+   ```bash
+   (cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && for d in "$(cat .adr-dir 2>/dev/null)" docs/adr docs/decisions doc/adr adr; do [ -n "$d" ] && [ -d "$d" ] && { printf '%s\n' "$d"; break; }; done; :)
+   ```
+
+2. Ask once, through AskUserQuestion, before writing anything. A directory printed: "Write
+   `<dir>/<NNNN>-<slug>.md` (Recommended)" / "Skip", where NNNN follows the highest number there
+   (0001 in an empty one) and the repo's own naming wins. Nothing printed: say the repo keeps no
+   decision records and offer "Skip (Recommended)" / "Create `docs/adr/0001-<slug>.md`"; the
+   user may name another path. Write only on a pick: never start a `docs/adr/` or any other
+   `docs/` convention unasked. Headless, or without AskUserQuestion (a subagent): write nothing,
+   and put the path it would take, or that none exists, and the draft in the plan or the return,
+   for the caller to ask.
+3. Follow the template the repo's records already use; with none, this one:
+
+   ```markdown
+   # <NNNN>. <the decision, as a short title>
+
+   Status: proposed | accepted (<YYYY-MM-DD>)
+
+   ## Context
+   <what moves and why now: the forces, and the measurement if one drove it>
+
+   ## Decision
+   <the shape chosen, in one paragraph>
+
+   ## Consequences
+   <what gets easier, what gets harder, each rejected option and why it lost>
+   ```
+
+Standing: gate for what step 1 prints (`scripts/__tests__/decision-record.test.sh` runs it from
+this file in repos holding `docs/adr/`, `docs/decisions/`, both, or neither); recorded for the
+boundary test, the question and the write, which nothing checks.
 
 ## Red flags that you skipped this step
 

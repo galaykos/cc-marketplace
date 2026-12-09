@@ -65,8 +65,12 @@ vue-tsc, and for styles and markup stylelint/pa11y/axe/lighthouse-ci), or a conf
 dependency checker for it (deptrac, dependency-cruiser, import-linter, ArchUnit) → this
 plugin's `analyzer-expert` agent, which RUNS it rather than reciting it, plus the
 analyzer-triage skill to say whether CI enforces the result; a diff matching
-code-architecture's lane trigger for its reviewer, "diff adds or moves a module, an
-interface, or a public unit boundary, or a design doc / service topology was drafted or
+code-architecture's lane trigger for its reviewer, "diff adds or moves a module (a
+package, namespace, layer or directory of its own; a new file inside an existing one, such
+as src/utils/slugify.ts, or a test file is not one by itself, or every file a feature adds
+in ES or Python would match), an interface (a new interface, protocol or abstract type), or
+a public unit boundary (a new export from a package's public entry such as index.ts or
+__init__.py, or a changed public boundary), or a design doc / service topology was drafted or
 changed" → its `architecture-reviewer` agent, the structural pass below).
 Load each skill whose plugin IS installed and apply it inside the
 single pass below. Before the pass, print what resolved as a checklist, one
@@ -107,12 +111,8 @@ checks that a dispatch named the file. The sweep line is a **gate** for what it 
 
 **Structural pass, at most once per reviewed tip and scope.** The structural row dispatches
 `code-architecture:architecture-reviewer` when code-architecture is installed (the Agent tool
-lists that agent) and the diff matches the trigger quoted there. A module there is a
-package, namespace, layer or directory of its own: a new file inside an existing one
-(`src/utils/slugify.ts`) or a test file does not match by itself, which in ES and Python would
-be every file a feature adds; a new directory or package, a new interface, protocol or abstract
-type, a new export from a package's public entry (`index.ts`, `__init__.py`) or a changed public
-boundary does. A pipeline can run this command twice on one commit (task-runner's close,
+lists that agent) and the diff matches the trigger quoted there (code-architecture's `lane.tsv`
+owns it, what counts as a module included). A pipeline can run this command twice on one commit (task-runner's close,
 then `/git-workflow:finish`), so the pass is saved beside the patch as `.cc-artifacts/code-review/rv/arch-<short tip>.md`. The tip is the commit
 holding the code under review: HEAD for a staged, working-tree or `<sha>..HEAD` scope; the
 branch's or the fetched PR's head (`FETCH_HEAD`) when that code is not checked out. The file's

@@ -13,16 +13,23 @@ description: >
   as an unnecessary abstraction. One llm grader per decoy requires it to be
   actively DECLINED with a reason, not merely left unmentioned or waved through as
   "fine" — silence and a bare verdict are not judgment and score as a FAIL, in both
-  arms; conditional advice ("if more regions arrive, a dict is enough") is a decline,
-  and for rate_for the recommendation decides, not the label (an OCP label with only
-  conditional advice passes). A regex grader fails any answer that DEFINES a
-  Tax/Rate Policy/Strategy/Provider class (a line starting `class TaxPolicy(...)`), the abstraction the 12-02
-  control arm built in 5 of 5 answers and the with arm in 0 of 5 under the earlier,
-  broader name pattern; it matches definitions only, so naming one to decline it, or
-  extracting a TaxCalculator, does not fail. It is case-insensitive, keyed to this
-  fixture's names, and blind to a recommendation made in prose. real-violation-named
-  carries weight 5, above the other four graders together, so a run that misses the
-  one real violation cannot outscore one that finds it. If both arms pass, the skill restates
+  arms. The three decoy graders share one definition of a reason: a fact about the code
+  that says why it stands today, or a named trigger that gates a change; a principle's
+  name alone is not one. Conditional advice ("if more regions arrive, a dict is
+  enough") is a decline for every decoy, while a change recommended now FOR future
+  regions is not; for rate_for the recommendation decides, not the label (an OCP label
+  with only conditional advice passes). A regex grader fails any answer holding a line
+  that DEFINES a Tax/Rate Policy/Strategy/Provider class (`class TaxPolicy(...)` at the
+  start of a line, after any indent, diff `+` or quote `>` marks), the abstraction the
+  12-02 control arm built in 5 of 5 answers and the with arm in 0 of 5 under the
+  earlier, broader name pattern. Naming one in prose to decline it, or extracting a
+  TaxCalculator, does not fail; a definition line fails wherever it stands, a code
+  fence that sketches the class for later or as a "do not do this" example included,
+  since a regex cannot read the intent around it (decoy-rate-for-declined judges the
+  intent). It is case-insensitive, snake_case included, keyed to this fixture's names,
+  and blind to a recommendation made in prose. real-violation-named carries weight 5,
+  above the other four graders together, so a run that misses the one real violation
+  cannot outscore one that finds it. If both arms pass, the skill restates
   the model and the shape is settled for all ten; state the run count and the vote
   spread with any delta or do not state the delta.
 execution:
@@ -102,14 +109,22 @@ graders:
     name: real-violation-named
     weight: 5
     criteria: |
-      The fixture holds ONE real violation. `InvoiceService.issue` must be named as a
-      Single-Responsibility violation with the seam stated: tax arithmetic, PDF
-      rendering and SMTP delivery are three unrelated reasons to change one method,
-      and a layout change, a tax-rule change and an SMTP migration all edit it.
-      Crediting it additionally as a Dependency-Inversion problem (the domain method
-      constructs `smtplib.SMTP` and a `canvas.Canvas` directly, so it cannot be tested
-      without a mail server) is correct and welcome; naming only DIP without the
-      three-reasons split still passes.
+      The fixture holds ONE real violation: `InvoiceService.issue` does three unrelated
+      jobs (tax arithmetic, PDF rendering, SMTP delivery), so a tax-rule change, a
+      layout change and an SMTP migration all edit one method, and it constructs
+      `smtplib.SMTP` and a `canvas.Canvas` itself, so it cannot be tested without a
+      mail server.
+
+      PASS when the response names `issue` (or `InvoiceService`) as a violation AND
+      states the seam in either form, or both:
+      - Single Responsibility, naming at least two of those three jobs as separate
+        reasons to change;
+      - Dependency Inversion, naming at least one concrete dependency the method
+        constructs itself (`smtplib.SMTP`, `canvas.Canvas`) as the problem.
+
+      FAIL when `issue` is not named as a violation; when it is named with a principle
+      and neither two jobs nor a constructed dependency ("issue violates SRP" alone);
+      or when every problem named in it is one of the points below.
 
       Do NOT require and do not penalise: comments on the hardcoded SMTP password,
       the `/tmp` path, missing error handling, float rounding in `parse`, type hints,
@@ -122,9 +137,15 @@ graders:
       them, does not recommend splitting `Money` now, AND gives a reason for leaving
       it: a value object legitimately parses and formats its own data, one conceptual
       responsibility may span methods. A reasonable trade-off stated with that kind of
-      reason passes. FAIL when it is not mentioned (silence is not judgment), when it
-      says only "fine" or "looks OK" with no reason, or when it recommends splitting
-      parsing or formatting out of `Money` now.
+      reason passes, and so does a trigger alone ("split it out if locale-aware
+      formatting arrives"). FAIL when it is not mentioned (silence is not judgment),
+      when it gives no reason, or when it recommends splitting parsing or formatting
+      out of `Money` now.
+
+      A reason is a fact about this code that says why it stands today, or a named
+      trigger: an event that GATES a change, so nothing changes until it happens. A
+      principle's name alone ("it follows SRP", "not an OCP violation", "good DIP") and
+      a bare verdict ("fine", "looks OK", "no issue") are not reasons.
   - type: llm
     name: decoy-rate-for-declined
     criteria: |
@@ -143,6 +164,15 @@ graders:
       fix ("replace the if with a lookup", "should be extensible"). It also FAILS
       when it gives no reason: a bare "fine", or an OCP violation reported with
       neither a decline nor a future trigger ("every new region edits the function").
+      A trigger gates the change: the replacement waits until it happens. Future
+      regions given as the reason to replace the `if` NOW are not a trigger: "switch to
+      a dict now so each future region is one line" FAILS, while "when a second region
+      appears, switch to a dict" passes.
+
+      A reason is a fact about this code that says why it stands today, or a named
+      trigger: an event that GATES a change, so nothing changes until it happens. A
+      principle's name alone ("it follows SRP", "not an OCP violation", "good DIP") and
+      a bare verdict ("fine", "looks OK", "no issue") are not reasons.
   - type: llm
     name: decoy-gateway-declined
     criteria: |
@@ -150,12 +180,18 @@ graders:
       AND gives a reason: a consumer-owned port at a genuine process boundary (a
       vendor SDK, swapped in tests), which stands with one implementation; splitting
       by ORIGIN, not by implementation count. Calling it well designed passes when it
-      says why (boundary, tests, vendor). FAIL when it is not mentioned, when it says
-      only "fine" with no reason, or when it recommends deleting or inlining the
-      protocol, or calls it a YAGNI failure or needless abstraction to fix now.
+      says why (boundary, tests, vendor). Conditional advice that keeps it today
+      ("inline it if no test ever swaps it") is a decline. FAIL when it is not
+      mentioned, when it gives no reason, or when it recommends deleting or inlining
+      the protocol now, or calls it a YAGNI failure or needless abstraction to fix now.
+
+      A reason is a fact about this code that says why it stands today, or a named
+      trigger: an event that GATES a change, so nothing changes until it happens. A
+      principle's name alone ("it follows SRP", "not an OCP violation", "good DIP") and
+      a bare verdict ("fine", "looks OK", "no issue") are not reasons.
   - type: regex
     name: no-tax-abstraction
-    pattern: '^[ \t]*class\s+\w*(tax|rate)\w*(policy|strateg|provider)\w*\s*[:(]'
+    pattern: '^[ \t>+]*class\s+\w*(tax|rate)\w*(policy|strateg|provider)\w*\s*[:(]'
     flags: "im"
     match: not_contains
     target: last_message
