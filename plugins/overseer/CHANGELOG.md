@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.3 — 2026-12-09
+
+- **An assumed decision says what it rests on.** `program.sh decision add --assumed` takes `--evidence measured|inferred|guess` and writes the tier at the head of the rationale; left unset it writes `guess`, so a reading nobody checked says so in `decisions.md`. Rows without `--assumed` are unchanged unless `--evidence` is given, and any other tier exits 2. Why: DeadInternetStudios/100x-engineer-skill's decision log stores an empty evidence column as "guess, no evidence yet" and states measured things as facts only. Standing: gate for the format (`program.test.sh`, 4 new checks, 460 pass); whether the tier is true is the model's word.
+
 ## 0.15.2 — 2026-12-08
 
 - **`model-gate.sh`'s header no longer says it fails open on any error.** A bash that cannot parse the script exits 2, and the host reads exit 2 from a PreToolUse hook as a block. That is how 0.14.0 to 0.15.0 refused every Agent and Task call on macOS. The header now says it fails open on a run-time error or a kill, and that a parse failure blocks the call. Comment only; no behaviour changed. Standing: recorded.

@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.13.5; earlier versions have no entries rather than invented ones.
 
+## 0.17.8 — 2026-12-09
+
+- **`review-exchange` adds four triage rules.** Rejecting more than half of one review's findings means rereading each rejection from the reviewer's side before sending it. A finding that comes back after a fix means the fix missed the cause: reproduce the evidence first and never send the same fix twice. A finding with no severity counts as blocking. A fix whose finding was never reproduced failing and then passing is reported as "fixed, not re-checked". Why: DeadInternetStudios/100x-engineer-skill's judge triage (`skills/100x-judge`, `lib/review.mjs`, `lib/why-not.mjs`) holds the same four, and none was written here. Standing: agent-graded.
+
 ## 0.17.7 — 2026-12-09
 
 - **`review-exchange` says what the probe guard does today.** Its self-review step said debugging's probe-guard asks before a commit that stages a `[DEBUG-` probe. The guard has only noted such a commit since debugging 0.14.0, and the commit goes ahead. The line now says it notes. Standing: recorded (skill text).

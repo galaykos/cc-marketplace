@@ -228,10 +228,14 @@ expect 0 "decision add" -- "$PS" decision add --text "shadcn" --rationale "alrea
 grep -q "| shadcn | shadcn | mui | already in tree |" "$SD/decisions.md" && ok || bad "decision row"
 expect 2 "assumed needs alternative" -- "$PS" decision add --assumed --text "gallery" --rationale "r"
 expect 0 "assumed decision" -- "$PS" decision add --assumed --text "team gallery" --alternative "profile avatar" --rationale "goal says users upload photos, plural"
-grep -q "| ASSUMED: team gallery | not taken: profile avatar |" "$SD/decisions.md" && ok || bad "assumed row"
+grep -q "| ASSUMED: team gallery | not taken: profile avatar | guess: goal says" "$SD/decisions.md" && ok || bad "assumed row, guess by default"
+expect 0 "assumed decision, measured" -- "$PS" decision add --assumed --text "postgres" --alternative "sqlite" --rationale "docker-compose.yml runs postgres 16" --evidence measured
+grep -q "| ASSUMED: postgres | not taken: sqlite | measured: docker-compose.yml" "$SD/decisions.md" && ok || bad "assumed row keeps its evidence tier"
+expect 2 "evidence tier outside the three" -- "$PS" decision add --assumed --text "x" --alternative "y" --rationale "z" --evidence certain
+grep -q "| shadcn | shadcn | mui | already in tree |" "$SD/decisions.md" && ok || bad "a row without --evidence or --assumed keeps a bare rationale"
 expect 0 "status prints" -- "$PS" status
 "$PS" status > "$WS/out"; grep -q "model: opus" "$WS/out" && grep -qE "^m1	[a-z]+	feature	M	" "$WS/out" && ok || bad "status shows the model tier and each milestone's size: $(head -4 "$WS/out")"
-grep -q "next: m2" "$WS/out" && grep -q "assumed decisions: 1" "$WS/out" && ok || bad "status names next and assumption count"
+grep -q "next: m2" "$WS/out" && grep -q "assumed decisions: 2" "$WS/out" && ok || bad "status names next and assumption count"
 
 # ---- parked is closed, for next and for the hook ----------------------------------------------
 expect 0 "parked with reason" -- "$PS" milestone set --id m2 --status parked --reason "branch missing"
