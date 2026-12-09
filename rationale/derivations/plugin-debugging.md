@@ -76,10 +76,34 @@ survivor is yours to find". This hook checks the one moment a survivor becomes h
 - **Ask, not deny.** The roadmap asked for an ask. `.claude/skills/authoring-hooks/SKILL.md` records that an unanswered
   ask idles a background run and is a deny under `-p` (session retro 2026-10-13); a headless commit that stages a probe
   is therefore refused, which is the cost of the check. A doc line that quotes the marker (this plugin's own SKILL.md and
-  harnesses) asks too: approve it.
+  harnesses) asked too; it has been a note since 0.14.0, and since 0.14.3 a doc's line and a `.sh` header are skipped (below).
 - **Timeout.** 10 s. A PreToolUse hook killed at its timeout is a non-blocking error, so the commit proceeds: fail open.
 - **Lane.** `permissionDecision` brings a Pre/PostToolUse hook under `pc_lanes_coverage`, so it has the row
   `debugging:probe-guard` with the new noun `debug-probe-commit-consent`. The off switch `CC_PROBE_GUARD` mirrors the
   plugin's `cc_probe_guard` option, as command-guard, database and git-workflow do for their ask guards.
   Harness: `scripts/__tests__/probe-guard.test.sh`; four mutants (worktree diff, any git verb, any added line, no value
   stop in a short cluster) each fail at least one of its cases.
+- **Docs and shell headers skipped (0.14.3, 2026-12-09).** Every added line holding `[DEBUG-` was noted, so a commit to this
+  plugin's README, CHANGELOG, plugin.json or the hook's own header drew a probe note (backlog 2026-12-08, L-DBG). The
+  narrowest rule that silences those and still notes code: a `*.md` or `*.txt` file other than `CMakeLists.txt`, a file
+  named exactly `CHANGELOG` and a `.claude-plugin/plugin.json` are skipped by name, and a `.sh` file's leading run of `#`
+  and blank lines (the header the repo's header rule puts there) is skipped by line, read from the copy the commit takes:
+  the index (`git cat-file blob :0:<path>`, no textconv) or, with `-a`, the working tree. A file it cannot read counts 0
+  header lines, so its lines stay noted. The PR review (#361) caught three gaps in the first cut: the header read ran
+  without `-c core.fsmonitor=false`, so a repository's fsmonitor command ran from the hook (reproduced on git 2.53); git
+  ends a `+++` line with a tab when the path holds a space, which defeated both name tests; and the brief's `*.txt`,
+  `CHANGELOG*` and `plugin.json` also matched code (`CMakeLists.txt`, `CHANGELOG-gen.sh`, `src/plugin.json`).
+  The coordinator's independent review (round 2) found three more: the diff ran with `core.quotePath=true`, so a non-ASCII
+  path reached `header_end` still quoted and its header was noted (the diff now runs with `core.quotePath=false`; a path git
+  still quotes, one holding a `"`, `\` or a control character, keeps every line noted); the harness's "non-ASCII" case
+  staged a name with literal backslashes; and the first cut filtered every marker line in a bash `while read` loop, which
+  reads a pipe a byte at a time. On a commit adding 2×10^5 `[DEBUG-` lines (a `.log` and a `.sh`, half each), three runs
+  each: 0.14.2 took 0.05 s under bash 5.3 and 0.09 s under bash 3.2.57; the first cut 1.22 s and 6.2 s; the awk join that
+  replaced it 0.19 s and 0.38 s. `header_end` now runs once per distinct `.sh` path, for the first `MAX_HEADER_READS` (100)
+  of them; a path past that keeps every line noted, so a huge commit cannot spend the 10 s timeout on header reads.
+  Residual, named in the header: other doc formats (`.rst`, `.tsv` such as `lane.tsv`, `CHANGELOG.rst`, any other `.json`),
+  a `.sh` comment below the first code line (a commented-out probe), an extensionless shell script, a `.sh` file past the
+  first 100, and code that quotes the marker (this hook's `MARKER` line, the harnesses' fixtures) are still noted. Proof:
+  28 harness cases plus a positive control for the fsmonitor case (it prints SKIP on a git that runs no fsmonitor on that
+  read); five mutants (read the disk always, the index always, any `.sh` comment, any `.json`, no blank line in the header)
+  each fail one.

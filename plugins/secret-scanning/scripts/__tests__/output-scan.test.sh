@@ -46,6 +46,15 @@ fires  "two rows name both labels in pattern-file order" "an AWS access key ID, 
        "$(stdout_of "token $GH
 key $AWS")" "$GH"
 silent "a default local-dev URL in output stays silent" PostToolUse Bash "$(stdout_of "$(printf 'DATABASE_URL=postgres://postgres:%s@localhost:5432/app' 'postgres')")"
+silent "the same default URL at LOCALHOST stays silent (host case ignored)" PostToolUse Bash "$(stdout_of "$(printf 'DATABASE_URL=postgres://postgres:%s@LOCALHOST:5432/app' 'postgres')")"
+if printf '\305\277' | LC_ALL=C.UTF-8 grep -qx . 2>/dev/null; then
+  ENVS=(LC_ALL=C)
+  fires "U+017F in an assigned name fires under a user locale of C (the greps run under a fixed UTF-8 locale)" "an assigned secret literal" PostToolUse Bash \
+         "$(stdout_of "$(printf '\305\277ecret=%s' "$LONGVAL")")" "$LONGVAL"
+  ENVS=()
+else
+  echo "NOT exercised: no C.UTF-8 locale here, so the greps keep the caller's locale"
+fi
 fires  "the same URL at a non-local host still fires" "a credential embedded in a URL" PostToolUse Bash \
        "$(stdout_of "$(printf 'DATABASE_URL=postgres://postgres:%s@db.internal:5432/app' 'postgres')")"
 fires  "a non-default secret at localhost still fires" "a credential embedded in a URL" PostToolUse Bash \

@@ -55,8 +55,10 @@ and 7 are the same either way.
    `bash "${CLAUDE_PLUGIN_ROOT}/scripts/verdict-lint.sh"` (the SubagentStop hook already sent back
    one that failed, at most twice) — a `confirmed` that fails
    the lint (no verbatim quote, no retrieval timestamp, or empty corroboration) is
-   DEMOTED to `contested`, never patched up on the verifier's behalf. The lint is a
-   format gate only; whether the quote is real stays your judgment. Stated limitation:
+   DEMOTED to `contested`, never patched up on the verifier's behalf. A `confirmed` whose
+   corroboration draws a `verdict-lint: warning:` line (a source named with no URL, so no
+   check shows it was fetched) lands `unconfirmed`. The lint is a format gate only;
+   whether the quote is real stays your judgment. Stated limitation:
    verification is one-directional — the researcher never sees or answers a
    refutation, so a claim killed on a misread source dies undefended. The
    majority-vote panel is the mitigation, not a cure.
