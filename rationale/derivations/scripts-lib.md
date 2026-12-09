@@ -2760,6 +2760,120 @@ FALSE POSITIVES: a file name or path in a README span or prose is read as words,
 while the term has a row; it inflates the count only when it has none.
 ```
 
+### pc_scan_floor
+
+```text
+pc_scan_floor <label> <visited> <pathspec>...
+Counts the files `git ls-files -- <pathspec>...` lists that still exist on disk, and
+prints `scan-floor <label> visited <n> of <m> tracked` (returns 1) when the caller's
+loop visited none, or fewer than that count. A <visited> that is not a whole number
+prints `(not a count)` and returns 1. Outside a git work tree, or with no pathspec, the
+tracked count is 0 and only the zero floor holds.
+
+WHY IT EXISTS: lesson 10 of the 2026-12-09 review of DeadInternetStudios/
+100x-engineer-skill (report in .cc-artifacts/100x-review/, gitignored). That repo makes
+every check refuse to pass when it checked nothing: its prose test asserts it scanned
+more than 150 files, its manifest test that at least 6 manifests were found, its routing
+eval that "an accuracy over 0 messages is no number". This repository had the same
+failure more than once and fixed it only where it struck: the eval suites that loaded
+zero cases on 2026-09-14 (rationale/claude-md-incident-log.md, now gated by
+scripts/smoke/eval-case-tests.sh), skill-router routing zero files in every lowercase
+project (rationale/derivations/plugin-skill-router.md), a code-review CI half whose
+pattern matched nothing in a real workflow (rationale/derivations/plugin-code-review.md).
+validate.sh's own content loops had no floor: a glob or find edited by mistake would
+have gated fewer files, or none, and still printed OK.
+
+THE ORACLE IS GIT, NOT THE SAME GLOB. A floor of "more than zero" catches only total
+loss; a loop that drops the references/ arm of a find still visits hundreds of files.
+So each call names, as git pathspecs, the scope its loop exists to cover, and the git
+index is the independent count. `:(glob)` magic makes `*` stop at a slash, as a shell
+glob does; `**/` crosses directories. The loop may visit more (an untracked new file, a
+find broader than the pathspec); visiting fewer is the failure. A tracked file deleted
+from the working tree is not owed, so a half-done `git rm` does not fail. A symlinked
+skill directory is one tracked entry, never its contents, which matches the skill loop
+skipping symlinks.
+
+WIRED: four loops in validate.sh, each with its own counter: the skill frontmatter and
+budget loop (`n_skill`), the command and agent frontmatter loop (`n_cmd_agent`), the
+jargon / removed-ref / host-overlap / handoff loop (`n_content`), and the doc-location
+loop over every .md under plugins/ (`n_md`). Measured 2026-12-09 on this branch: 126
+tracked SKILL.md files in scope and 433 tracked .md files under plugins/; validate.sh
+passed. A copy of validate.sh with the skill glob changed to `plugins/*/skill/*/` and
+the doc-location find narrowed to `plugins/code-review` printed `visited 16 of 126` and
+`visited 17 of 433` and failed; the copy was then deleted.
+
+STANDING: gate (FAIL). gate-fixtures-check.sh holds both arms in a temporary git repo
+(equal, short, zero, untracked extra, `*` vs `**`, deleted file, not a number, no git)
+and a wiring grep per call. The two-line mutant (the `-ge` test dropped) fails two of
+them.
+
+WHAT IT DOES NOT CATCH: a loop that visits every file and checks nothing in it (a check
+whose body broke); scope a pathspec never names (the pathspec is the claim, kept beside
+the loop by hand); a counter incremented before a `continue` that skips the check
+(each counter sits where the check is reached, which no test proves); the pc_* functions
+that walk a directory themselves, which are called with a literal root and proved to
+fire by their own fixture arms; partial loss outside a git work tree.
+```
+
+### pc_hidden_chars
+
+```text
+pc_hidden_chars <root>...
+Reads every regular file under each root (find; `.git` and `node_modules` pruned) that
+decodes as UTF-8 and prints `hidden-char <path>:<line>:<col> U+XXXX` for each
+zero-width space, zero-width non-joiner or joiner, word joiner, soft hyphen, BOM past
+the first character, bidi embedding / override / isolate (U+202A-202E, U+2066-2069) and
+Unicode tag character (U+E0000-E007F). Reading no file at all prints
+`hidden-char-scan-empty <roots>`. Returns 1 on either, 2 with no python3 (validate.sh
+WARNs then; CI has python3).
+
+WHY IT EXISTS: lesson 2 of the 2026-12-09 100x-engineer-skill review. Its skill-lint
+fails a skill holding hidden, bidi or tag characters, with a planted case per rule. Here,
+secret-scanning's hooks/unicode-scan.sh already names the same characters, but as a
+PostToolUse WARNING in a session that has the plugin installed and wrote or read the
+file. A pull request whose file was written anywhere else (a web edit, another tool, a
+contributor's machine) reaches every installer of the plugin with nothing having looked.
+A hidden character in a SKILL.md is text the model reads and a reviewer does not see.
+Measured 2026-12-09 on this branch: 1,076 files under plugins/ and .claude/skills/ read
+in under 0.1 s, none holding a hidden character, so the gate FAILs from the start.
+
+WHAT WAS LEFT OUT, MEASURED: the 100x lint has two more rules, pipe-to-shell and
+permission-bypass flags. On the same tree every `curl … | sh` hit was legitimate:
+command-guard's README, CHANGELOG and rules documenting the shape it guards, its own test
+input, two prompt-injection samples in harness text, and one deliberate third-party
+install line in plugin-scout's outside-tools table. The only bypass-flag file was
+command-guard's README, documenting the flag. Each rule would have needed an escape on
+every current hit to catch nothing, and command-guard already asks on `curl … | sh` when
+a session runs it. Revisit if the marketplace is ever submitted to a directory whose
+policy review bans the words themselves.
+
+EXEMPTION: a ZWJ or ZWNJ between two visible non-ASCII characters passes. Emoji ZWJ
+sequences (U+1F468 U+200D U+1F4BB) and Arabic, Persian and Indic shaping need them; a
+smuggled instruction is ASCII text, and a joiner next to ASCII or next to another hidden
+character still fails. A leading BOM is a file encoding and passes.
+
+PARITY: the fixture harness reads every codepoint in unicode-scan.sh's NAMED table, plus
+both ends of its tag range, and requires this check to fail each one between ASCII
+neighbours, so the write-time warning and the PR gate cannot drift apart silently. The
+two keep their own code on purpose: the hook ships inside a plugin that installs alone,
+and the gate runs in this repository only.
+
+STANDING: gate (FAIL). gate-fixtures-check.sh: a clean file, a named zero-width space
+with line and column, a leading BOM, emoji sequences and a non-UTF-8 file passing, a
+mid-file BOM and a tag character named, node_modules skipped, an empty root failing,
+the parity arm, and a wiring grep. A mutant dropping U+FEFF from the class fails two
+arms. A planted U+200B in a scratch plugin file failed validate.sh end to end; the file
+was then deleted.
+
+WHAT IT DOES NOT CATCH: homoglyphs (Cyrillic a for Latin a); a character written as a
+`\u` escape or an HTML entity, which is visible text; files that are not UTF-8; a
+symlinked file, which `find -type f` never reads (none is tracked today); a flag
+emoji's tag sequence, which fails although it is legitimate (no shipped file holds one);
+anything outside plugins/ and .claude/skills/, such as scripts/ and templates/, which
+ship nothing directly; untracked files under plugins/ are read too, so a local scratch
+file can fail a local run that CI would pass.
+```
+
 ## scripts/lib/template-engine.sh
 
 ### Header
