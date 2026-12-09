@@ -129,7 +129,8 @@ try:
 except OSError:
     pass  # its profile already removed: a browser a driver lost track of keeps running all the same
 mode, buf = os.environ.get("STAND_IN_MODE", ""), b""
-answers = {"Target.createTarget": {"targetId": "T1"}, "Target.attachToTarget": {"sessionId": "S1"}, "Page.navigate": {"frameId": "F1"}}
+answers = {"Target.createTarget": {"targetId": "T1"}, "Target.attachToTarget": {"sessionId": "S1"}, "Page.navigate": {"frameId": "F1"},
+           "Page.createIsolatedWorld": {"executionContextId": 7}}
 if os.environ.get("STAND_IN_TABS") == "0":
     answers = {}  # no targetId: the run fails at once and goes to close()
 while True:
@@ -138,10 +139,17 @@ while True:
         log.write("eof\n")
         raise SystemExit(0)
     buf += chunk
+    if mode == "deaf-eval" and b'"method": "Runtime.evaluate"' in buf:
+        log.write("deaf\n")
+        time.sleep(3600)
     while b"\0" in buf:
         raw, buf = buf.split(b"\0", 1)
         msg = json.loads(raw)
         log.write(msg["method"] + "\n")
+        if msg["method"] == "Page.navigate" and mode == "deaf-eval":
+            os.write(4, json.dumps({"id": msg["id"], "result": answers["Page.navigate"]}).encode() + b"\0")
+            os.write(4, json.dumps({"method": "Page.loadEventFired", "sessionId": "S1", "params": {}}).encode() + b"\0")
+            continue
         if msg["method"] == "Browser.close" and mode == "slow-close":
             time.sleep(2)
             raise SystemExit(0)
@@ -154,7 +162,7 @@ while True:
         os.write(4, json.dumps({"id": msg["id"], "result": answers.get(msg["method"], {})}).encode() + b"\0")
 PY
 chmod +x "$tmp/stand-in"
-# held <log>: the stand-ins still running, by their log; standin_clear <log>: none left, whatever a red run left
+# standins: the stand-ins still running, found by path; standin_clear: kills them and removes their folders and profiles
 standins() { pgrep -f -- "$tmp/stand-in" || true; }
 standin_clear() { pkill -KILL -f -- "$tmp/stand-in" 2>/dev/null || true; rm -rf "$tmp"/tmpd/com.google.Chrome.standin* "$tmp"/tmpd/dk-check-* "$tmp"/reltmp; }
 
@@ -163,9 +171,11 @@ standin_clear() { pkill -KILL -f -- "$tmp/stand-in" 2>/dev/null || true; rm -rf 
 : > "$tmp/si.log"
 STAND_IN_LOG="$tmp/si.log" STAND_IN_MODE=slow-close DESIGN_KIT_BROWSER="$tmp/stand-in" python3 "$here/render-check.py" --docroot "$DK" fx/clean.html --widths 390 >/dev/null 2>"$tmp/si.err" & drv=$!
 for _ in $(seq 100); do grep -qx Page.navigate "$tmp/si.log" && break; sleep 0.1; done
+grep -qx Page.navigate "$tmp/si.log" || { kill -KILL "$drv" 2>/dev/null; standin_clear; fail "a second signal during close(): setup: the job's Page.navigate never reached the stand-in in 10 s"; }
 kill -TERM "$drv" 2>/dev/null || true
 for _ in $(seq 100); do grep -qx Browser.close "$tmp/si.log" && break; sleep 0.05; done
-kill -INT "$drv" 2>/dev/null || true; set +e; wait "$drv"; rc=$?; set -e
+grep -qx Browser.close "$tmp/si.log" && kill -INT "$drv" 2>/dev/null || { kill -KILL "$drv" 2>/dev/null; standin_clear; fail "a second signal during close(): setup: no Browser.close in 5 s after the TERM, or the driver had already ended, so no INT reached the close"; }
+set +e; wait "$drv"; rc=$?; set -e
 left="$(ls -A "$tmp/tmpd")"; alive="$(standins)"; standin_clear
 [ "$rc" = 4 ] && [ -z "$left" ] && [ -z "$alive" ] && ! grep -q Traceback "$tmp/si.err" \
   || fail "a second signal during close(): want exit 4, nothing left in TMPDIR, no stand-in running, no traceback; got $rc, [$left], [$alive]: $(head -5 "$tmp/si.err")"
@@ -175,7 +185,8 @@ echo "ok: a second signal while the browser closes does not cut the close short"
 : > "$tmp/si.log"
 STAND_IN_LOG="$tmp/si.log" STAND_IN_MODE=slow-close STAND_IN_TABS=0 DESIGN_KIT_BROWSER="$tmp/stand-in" python3 "$here/render-check.py" --docroot "$DK" fx/clean.html --widths 390 >/dev/null 2>"$tmp/si.err" & drv=$!
 for _ in $(seq 100); do grep -qx Browser.close "$tmp/si.log" && break; sleep 0.05; done
-kill -TERM "$drv" 2>/dev/null || true; set +e; wait "$drv"; rc=$?; set -e
+grep -qx Browser.close "$tmp/si.log" && kill -TERM "$drv" 2>/dev/null || { kill -KILL "$drv" 2>/dev/null; standin_clear; fail "a signal during a close no signal began: setup: no Browser.close in 5 s, or the driver had already ended"; }
+set +e; wait "$drv"; rc=$?; set -e
 left="$(ls -A "$tmp/tmpd")"; alive="$(standins)"; standin_clear
 [ "$rc" = 4 ] && [ -z "$left" ] && [ -z "$alive" ] && ! grep -q Traceback "$tmp/si.err" \
   || fail "a signal during a close no signal began: want exit 4, nothing left in TMPDIR, no stand-in running, no traceback; got $rc, [$left], [$alive]: $(head -5 "$tmp/si.err")"
@@ -221,7 +232,7 @@ try:
     try:
         ch.call("Runtime.evaluate", {"expression": "x" * 300000}, timeout=1)
         print("answered")
-    except TimeoutError:
+    except rc.Stalled:
         print("timed out after %.1f s" % (time.monotonic() - t0))
 finally:
     ch.close(grace=1)
@@ -237,13 +248,25 @@ PY
 [ -z "$alive" ] && [ -z "$left" ] || fail "a browser that stops reading: want it killed and TMPDIR empty after close(), got [$alive], [$left]"
 echo "ok: a write to a browser that stops reading ends at its deadline"
 
-# diagram-render's _stop never signals a reaped pid's group: here a group of the harness's own takes that pid, as the system could give it to another process
+# dk check with a browser that stops reading as axe-core (about 500 KB) is written: the browser failed, not checked (exit 4), never a finding against the page
+: > "$tmp/si.log"
+set +e; out="$(STAND_IN_LOG="$tmp/si.log" STAND_IN_MODE=deaf-eval DESIGN_KIT_BROWSER="$tmp/stand-in" python3 "$here/render-check.py" --docroot "$DK" fx/clean.html --widths 390 2>"$tmp/si.err")"; rc=$?; set -e
+for _ in $(seq 20); do [ -z "$(standins)" ] && break; sleep 0.1; done
+alive="$(standins)"; left="$(ls -A "$tmp/tmpd")"; eof="$(grep -c '^eof$' "$tmp/si.log" || true)"; standin_clear
+[ "$rc" = 4 ] && grep -qx deaf "$tmp/si.log" && ! grep -qx Browser.close "$tmp/si.log" && case "$out" in *'"check": "E1.no-report"'*) false ;; *"the browser failed"*) true ;; *) false ;; esac \
+  && [ -z "$alive" ] && [ "$eof" = 0 ] && [ -z "$left" ] \
+  || fail "a browser that stops reading mid-check: want exit 4, 'the browser failed', no E1.no-report, no Browser.close after the cut command, the stand-in killed, TMPDIR empty; got $rc, [$alive], eof $eof, [$left]: $out $(head -3 "$tmp/si.err")"
+echo "ok: a browser that stops reading mid-check is the browser's failure, not the page's"
+
+# diagram-render's _stop, through Chrome.close(), never signals a reaped pid's group: here a group of the harness's own takes that pid, as the system could give it to another process
 python3 - "$here" <<'PY' || fail "diagram-render's _stop signalled the group of a pid close() had already reaped"
-import importlib.util, os, signal, subprocess, sys, tempfile, types
+import importlib.util, os, signal, subprocess, sys, tempfile, time
 spec = importlib.util.spec_from_file_location("dr", os.path.join(sys.argv[1], "diagram-render.py")); dr = importlib.util.module_from_spec(spec); spec.loader.exec_module(dr)
 victim = subprocess.Popen(["sleep", "30"], start_new_session=True)
 reaped = subprocess.Popen(["true"]); reaped.wait(); reaped.pid = victim.pid
-ch = types.SimpleNamespace(proc=reaped, profile=tempfile.mkdtemp(prefix="dk-dr-"), cmd_w=None, out_r=None, close=lambda grace: None)
+ch = dr.rc.Chrome.__new__(dr.rc.Chrome)  # its state after a browser that closed cleanly was reaped; its pipe is cut, so Browser.close is not sent
+ch.proc, ch.profile, ch.cmd_w, ch.out_r, ch.closed, ch.broken, ch.until = reaped, tempfile.mkdtemp(prefix="dk-dr-"), None, None, False, True, None
+ch.seq, ch.answered, ch.call_s, ch.deadline = 0, True, 1.0, time.monotonic() + 5
 dr._stop(ch, True)
 try:
     victim.wait(timeout=1)
@@ -255,20 +278,20 @@ sys.exit(0 if alive and not os.path.exists(ch.profile) else 1)
 PY
 echo "ok: diagram-render's _stop leaves a reaped pid's group alone"
 
-# the three copies of leftover() stay byte-identical
+# the three copies of Stalled, write_by(), browser_env() and leftover() stay byte-identical (taskmaster's preview.test.sh asks the same)
 python3 - "$here/render-check.py" "$here/snapshot.sh" "$here/../../taskmaster/scripts/preview-check.sh" <<'PY'
 import os, re, sys
 blocks = {}
 for path in sys.argv[1:]:
     if not os.path.isfile(path):
-        print("SKIP: %s is not beside this plugin (an installed copy): the leftover() parity is not checked" % path)
+        print("SKIP: %s is not beside this plugin (an installed copy): the shared block's parity is not checked" % path)
         sys.exit(0)
-    m = re.search(r"^def leftover\(profile\):\n(?:(?:    .*)?\n)+", open(path, encoding="utf-8").read(), re.M)
+    m = re.search(r"^# Stalled, write_by\(\), browser_env\(\) and leftover\(\):.*\n(?:.*\n)*?def leftover\(profile\):\n(?:(?:    .*)?\n)+", open(path, encoding="utf-8").read(), re.M)
     blocks[path] = m.group(0).rstrip("\n") if m else None
 if None in blocks.values() or len(set(blocks.values())) != 1:
-    print("FAIL: the leftover() copies differ or one is missing: " + ", ".join("%s %s" % (os.path.basename(p), "missing" if b is None else "%d bytes" % len(b)) for p, b in blocks.items()))
+    print("FAIL: the shared block's copies differ or one is missing: " + ", ".join("%s %s" % (os.path.basename(p), "missing" if b is None else "%d bytes" % len(b)) for p, b in blocks.items()))
     sys.exit(1)
-print("ok: the three leftover() copies are byte-identical")
+print("ok: the three copies of Stalled, write_by(), browser_env() and leftover() are byte-identical")
 PY
 
 if ! bash "$here/board-export.sh" --which >/dev/null 2>&1; then

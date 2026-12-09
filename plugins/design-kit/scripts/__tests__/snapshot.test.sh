@@ -331,7 +331,7 @@ PY
   shoot_through "$tmp/stuck-browser"
   killed_by_shoot "killed" 14500 30000
   # A wrapper that forks the browser and waits, as snap's chromium and a shell wrapper do, with a browser that stops reading as a 400 KB
-  # localStorage seed is written: the write ends at its call's 30 s, and the kill reaches the browser behind the wrapper (Browser.close 5 s, wait 10 s)
+  # localStorage seed is written: the write ends at its call's 30 s, Browser.close is not sent after a cut command, and after the 10 s wait the kill reaches the browser behind the wrapper
   printf '#!/bin/sh\n"%s" "$@"\nexit $?\n' "$tmp/stuck-browser" > "$tmp/wrapper-browser"; chmod +x "$tmp/wrapper-browser"
   python3 -c 'import json,sys;print(json.dumps({"cookies":[],"origins":[{"origin":sys.argv[1],"localStorage":[{"name":"big","value":"v"*400000}]}]}))' "http://127.0.0.1:$sport" > "$tmp/big-state.json"
   cp "$tmp/kill-state.json" "$tmp/kill-state.kept"; cp "$tmp/big-state.json" "$tmp/kill-state.json"
@@ -342,7 +342,7 @@ PY
     fail "deaf behind a wrapper: the shoot still ran 70 s after it started: a write to a browser that stopped reading has no deadline"
   fi
   wait "$deaf" 2>/dev/null || true; read -r rc took < "$tmp/deaf.rc"; out="$(cat "$tmp/deaf.out")"; cp "$tmp/kill-state.kept" "$tmp/kill-state.json"
-  killed_by_shoot "deaf behind a wrapper" 44500 60000
+  killed_by_shoot "deaf behind a wrapper" 39500 60000
   # a relative TMPDIR: the browser gets it absolute, so its singleton link is absolute and the folder goes once the browser has ended
   mkdir -p "$proj/reltmp"; : > "$tmp/stuck.log"
   rc_of env STAND_IN_MODE=quit TMPDIR=reltmp DESIGN_KIT_BROWSER="$tmp/stuck-browser" bash -c "cd '$proj' && bash '$snap' snapshot --routes / --base-url http://127.0.0.1:$sport --storage-state '$tmp/kill-state.json' --out '$tmp/relshot'"

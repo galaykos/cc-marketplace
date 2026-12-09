@@ -370,15 +370,15 @@ subprocess.Popen = Popen
 PY
 checked_through "" PYTHONPATH="$T/sitepy"
 alive="$(standins)"; left="$(ls -A "$T/pctmp")"; pkill -KILL -f -- "$T/tm-stand-in" 2>/dev/null; rm -rf "$T/pctmp"/*
-[ "$rc" = 6 ] && [ -z "$alive" ] && [ "$eof" = 0 ] && grep -qx Browser.close "$T/si.log" && [ -z "$left" ] && ok \
-  || bad "preview-check: a signal as the browser starts" "want exit 6, Browser.close sent, the stand-in closed rather than left to read its pipe's end, TMPDIR empty; got $rc, [$alive], eof $eof, [$left]: $out"
+[ "$rc" = 6 ] && case "$out" in *"stopped by signal 15"*) true ;; *) false ;; esac && [ -z "$alive" ] && [ "$eof" = 0 ] && grep -qx Browser.close "$T/si.log" && [ -z "$left" ] && ok \
+  || bad "preview-check: a signal as the browser starts" "want exit 6 'stopped by signal 15', Browser.close sent, the stand-in closed rather than left to read its pipe's end, TMPDIR empty; got $rc, [$alive], eof $eof, [$left]: $out"
 # a relative TMPDIR: the browser gets it absolute, so its singleton link is absolute and the folder goes once it has ended
 mkdir -p "$T/rel"
 checked_through one TMPDIR=rel
 left="$(ls -A "$T/rel")"; pkill -KILL -f -- "$T/tm-stand-in" 2>/dev/null
 [ "$rc" = 6 ] && [ -z "$left" ] && ok || bad "preview-check: a relative TMPDIR" "want exit 6 and nothing left in it, got $rc, [$left]: $out"
-# a browser that stops reading at axe-core's 650 KB evaluate: the write ends at the width's 20 s, the screenshot's at 10 s, Browser.close's at 3 s,
-# then the 5 s wait and the kill; no deadline left it blocked until timeout(1) ended the browser at 90 s
+# a browser that stops reading at axe-core's 650 KB evaluate: the write ends at the width's 20 s and the run fails (exit 6); Browser.close is not sent
+# after a cut command, then the 5 s wait and the kill; with no deadline the write blocked until timeout(1) ended the browser at 90 s
 ( checked_through deaf; echo "$rc $eof" > "$T/deaf.rc"; printf '%s' "$out" > "$T/deaf.out" ) & deaf=$!
 t0="$(date +%s)"; for _ in $(seq 650); do kill -0 "$deaf" 2>/dev/null || break; sleep 0.1; done
 if kill -0 "$deaf" 2>/dev/null; then
@@ -386,10 +386,22 @@ if kill -0 "$deaf" 2>/dev/null; then
   bad "preview-check: a browser that stops reading" "the run still went 65 s after it started: a write has no deadline"
 else
   wait "$deaf"; read -r rc eof < "$T/deaf.rc"; out="$(cat "$T/deaf.out")"; alive="$(standins)"; left="$(ls -A "$T/pctmp")"; pkill -KILL -f -- "$T/tm-stand-in" 2>/dev/null
-  [ "$rc" = 5 ] && grep -qx deaf "$T/si.log" && [ -z "$alive" ] && [ "$eof" = 0 ] && [ -z "$left" ] && ok \
-    || bad "preview-check: a browser that stops reading" "want exit 5 in under 65 s, the stand-in killed, TMPDIR empty; got $rc after $(( $(date +%s) - t0 )) s, [$alive], eof $eof, [$left]: $out"
+  [ "$rc" = 6 ] && grep -qx deaf "$T/si.log" && ! grep -qx Browser.close "$T/si.log" && [ -z "$alive" ] && [ "$eof" = 0 ] && [ -z "$left" ] && ok \
+    || bad "preview-check: a browser that stops reading" "want exit 6 in under 65 s, no Browser.close glued to the cut command, the stand-in killed, TMPDIR empty; got $rc after $(( $(date +%s) - t0 )) s, [$alive], eof $eof, [$left]: $out"
 fi
 bash "$P" --docroot "$PD" --stop >/dev/null 2>&1
+# Stalled, write_by(), browser_env() and leftover() are byte-identical to design-kit's two copies (its check.test.sh asks the same)
+DKS="$here/../../../design-kit/scripts"
+if [ -f "$DKS/render-check.py" ] && [ -f "$DKS/snapshot.sh" ]; then
+  python3 - "$R" "$DKS/render-check.py" "$DKS/snapshot.sh" <<'PY' && ok || bad "shared block parity" "the copies of Stalled, write_by(), browser_env() and leftover() differ from design-kit's, or one is missing"
+import re, sys
+blocks = set()
+for path in sys.argv[1:]:
+    m = re.search(r"^# Stalled, write_by\(\), browser_env\(\) and leftover\(\):.*\n(?:.*\n)*?def leftover\(profile\):\n(?:(?:    .*)?\n)+", open(path, encoding="utf-8").read(), re.M)
+    blocks.add(m.group(0).rstrip("\n") if m else None)
+sys.exit(0 if None not in blocks and len(blocks) == 1 else 1)
+PY
+else echo "SKIP: design-kit is not beside this plugin (an installed copy): the shared block's parity is not checked"; fi
 
 # ---- bad arguments -------------------------------------------------------------
 bash "$P" --port abc >/dev/null 2>&1; rc=$?

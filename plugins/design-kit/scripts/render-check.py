@@ -112,6 +112,29 @@ def signals_held():
         signal.pthread_sigmask(signal.SIG_SETMASK, old)
 
 
+# Stalled, write_by(), browser_env() and leftover(): one of three byte-identical copies (design-kit render-check.py and snapshot.sh, taskmaster preview-check.sh), held equal by check.test.sh and preview.test.sh.
+class Stalled(OSError):
+    """The browser has not taken a whole command by the write's deadline: it stopped reading, which no page can make it do (so an OSError, as a closed pipe is, and not the TimeoutError of a slow answer). taken: the bytes of it the browser did take."""
+
+    def __init__(self, text, taken=0):
+        OSError.__init__(self, text)
+        self.taken = taken
+
+
+def write_by(fd, data, deadline):
+    """Writes data to fd, set non-blocking, by deadline (time.monotonic()); Stalled when the reader has not taken all of it by then."""
+    view = memoryview(data)
+    while view:
+        try:
+            view = view[os.write(fd, view):]
+            continue
+        except BlockingIOError:
+            pass
+        left = deadline - time.monotonic()
+        if left <= 0 or not select.select([], [fd], [], left)[1]:
+            raise Stalled("the browser took %d of a command's %d bytes in time" % (len(data) - len(view), len(data)), len(data) - len(view))
+
+
 def browser_env():
     """This environment with TMPDIR made absolute: Chrome links its profile's SingletonSocket into TMPDIR as given, and leftover() follows an absolute link only."""
     env = dict(os.environ)
@@ -122,7 +145,6 @@ def browser_env():
 
 def leftover(profile):
     """Removes the folder of the singleton socket of the browser that used profile: Chrome keeps it outside the profile, in its TMPDIR, and removes it on a clean exit only, so a killed browser leaves it; the profile's SingletonSocket link names it. Call it once the browser has ended."""
-    # One of three byte-identical copies, kept equal by check.test.sh: design-kit render-check.py and snapshot.sh, taskmaster preview-check.sh.
     try:
         target = os.readlink(os.path.join(profile, "SingletonSocket"))
     except OSError:
@@ -211,7 +233,8 @@ class Chrome:
         self.parts, self.held, self.nul = [], 0, -1  # bytes read and not yet parsed, their length, the offset of their first NUL
         self.seq, self.events, self.kept, self.lost, self.urls = 0, [], {}, {}, {}
         self.proc = self.cmd_w = self.out_r = None
-        self.closed = False
+        self.closed = self.broken = False  # broken: the browser holds part of a command, so nothing more is sent
+        self.until = None  # the deadline of the read under way: a send made inside it, an override's included, keeps to it
         self.profile = tempfile.mkdtemp(prefix="dk-check-")
         self.err_path = os.path.join(self.profile, "browser-stderr")
         cmd_r = out_w = None
@@ -252,6 +275,7 @@ class Chrome:
             raise
 
     def read(self, deadline):
+        self.until = deadline
         while self.nul < 0:
             left = deadline - time.monotonic()
             if left <= 0 or not select.select([self.out_r], [], [], left)[0]:
@@ -276,21 +300,20 @@ class Chrome:
         return msg
 
     def send(self, method, params=None, session=None, deadline=None):
-        """Writes one command: TimeoutError when the browser has not taken all of it by deadline (by default call_s from now, within the run's), as a stopped one never does once the pipe is full."""
+        """Writes one command by deadline, else by the read's under way, else call_s from now within the run's; Stalled when the browser has not taken it, and at once after one it took part of, whose rest would garble the next."""
+        if self.broken:
+            raise Stalled("the browser holds part of an earlier command: nothing more is sent")
         self.seq += 1
         msg = {"id": self.seq, "method": method, "params": params or {}}
         if session:
             msg["sessionId"] = session
-        data = memoryview(json.dumps(msg).encode() + b"\0")
-        deadline = min(time.monotonic() + self.call_s, self.deadline) if deadline is None else deadline
-        while data:
-            left = deadline - time.monotonic()
-            if left <= 0 or not select.select([], [self.cmd_w], [], left)[1]:
-                raise TimeoutError("the %d s limit ran out" % TOTAL_S if time.monotonic() >= self.deadline else "the browser took no command in time")
-            try:
-                data = data[os.write(self.cmd_w, data):]
-            except BlockingIOError:
-                pass
+        if deadline is None:
+            deadline = self.until if self.until is not None else min(time.monotonic() + self.call_s, self.deadline)
+        try:
+            write_by(self.cmd_w, json.dumps(msg).encode() + b"\0", deadline)
+        except Stalled as exc:
+            self.broken = exc.taken > 0
+            raise
         return self.seq
 
     def keep(self, e):
@@ -408,12 +431,12 @@ class Chrome:
         except OSError:
             return ""
 
-    def close(self, grace=10):
-        """Asks the browser to close and waits grace seconds (none at 0), then kills its group; removes its profile and singleton folder. Runs once, with signals held: a second TERM cannot cut it short."""
-        if self.closed:
-            return
-        self.closed = True
+    def close(self, grace=10, reap=2):
+        """Asks the browser to close and waits grace seconds (none at 0), then kills its group, never once reaped, and waits reap seconds more; removes its profile, and its singleton folder once it has ended. Runs once, signals held throughout."""
         with signals_held():
+            if self.closed:
+                return
+            self.closed = True
             if self.proc is not None:
                 if grace > 0:
                     try:
@@ -428,7 +451,7 @@ class Chrome:
                     except OSError:
                         pass
                     try:
-                        self.proc.wait(timeout=2)
+                        self.proc.wait(timeout=reap)
                     except subprocess.TimeoutExpired:
                         pass
             for fd in (self.cmd_w, self.out_r):

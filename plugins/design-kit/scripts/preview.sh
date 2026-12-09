@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # preview.sh [--lan|--stop] [--open] [--port N] [--docroot DIR] — starts serve.py on DIR (default ./.cc-artifacts/design-kit) once, prints its URL and writes DIR/.preview.{pid,url,bind,port,ver}; a second start reuses it, or restarts an older version on its own port and bind. Port: --port or DESIGN_KIT_PORT, or exit 4; else DIR's last, 8124, then 8125 to 8139 (DESIGN_KIT_PORT_LAST), the first free, or exit 4. --stop ends it, only when the recorded pid is serve.py on DIR, and deletes those files but .port, and the LAN key.
-# --lan binds 0.0.0.0 and prints the URL with the ?key= another device needs (exit 4, nothing started or stopped, when no network address is found); serve.py ends itself (DESIGN_KIT_LAN_MINUTES 60, DESIGN_KIT_IDLE_MINUTES 240, 0 = off). --open, or DESIGN_KIT_OPEN=1 at a start, opens http://127.0.0.1:<port>/ with DESIGN_KIT_OPENER, else xdg-open or open, once per start or per --open on a running server; never with CI set, nor on Linux with neither DISPLAY nor WAYLAND_DISPLAY. Exit 6: the recorded pid is alive and neither ps nor /proc names it; nothing signalled or removed.
+# --lan binds 0.0.0.0 and prints the URL with the ?key= another device needs (when no network address is found: exit 4, nothing started or stopped, and a LAN server restarted for its version comes back on loopback, said on stderr); serve.py ends itself (DESIGN_KIT_LAN_MINUTES 60, DESIGN_KIT_IDLE_MINUTES 240, 0 = off). --open, or DESIGN_KIT_OPEN=1 at a start, opens http://127.0.0.1:<port>/ with DESIGN_KIT_OPENER, else xdg-open or open, once per start or per --open on a running server; never with CI set, nor on Linux with neither DISPLAY nor WAYLAND_DISPLAY. Exit 6: the recorded pid is alive and neither ps nor /proc names it; nothing signalled or removed.
 # Misses: serve.py's errors are discarded, so any start that ends before its bind reads as a busy port, and one that takes over 10 s is ended, exit 4; the LAN host is a guess; a server this one could bind beside (macOS, BSD) is seen only where it answers on 127.0.0.1 within 1 s, and by a bash with /dev/tcp; two starts, or a start and a --stop, are not locked: one that meets a start's record waits 15 s at most for that server, then a start ends with exit 4 and a --stop goes on; one that comes before that record starts a server of its own, or stops none; whether a browser opened: the opener runs in the background, its output discarded. Harness: scripts/__tests__/preview.test.sh.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/preview.sh
 set -euo pipefail
 
-docroot=".cc-artifacts/design-kit"; port="${DESIGN_KIT_PORT:-}"; exact="${port:+1}"; bind="127.0.0.1"; stop=0; want_open=""
+docroot=".cc-artifacts/design-kit"; port="${DESIGN_KIT_PORT:-}"; exact="${port:+1}"; bind="127.0.0.1"; stop=0; want_open=""; asked_lan=""; host=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --stop) stop=1 ;;
-    --lan) bind="0.0.0.0" ;;
+    --lan) bind="0.0.0.0"; asked_lan=1 ;;
     --open) want_open=1 ;;
     --port) port="$2"; exact=1; shift ;;
     --docroot) docroot="$2"; shift ;;
@@ -52,18 +52,26 @@ settled() {
   done
   return 1
 }
-# lan_address: this machine's network address (macOS en0, else hostname -I, else the source of a route lookup that sends nothing, for busybox), or nothing
+# lan_address: this machine's network address (macOS: en0, else its default route's interface; else hostname -I; else the source of a route lookup that sends nothing, for busybox), or nothing
 lan_address() {
-  local a
+  local a i
   a="$(ipconfig getifaddr en0 2>/dev/null)" || a=""
+  if [ -z "$a" ]; then
+    i="$(route -n get default 2>/dev/null | awk '$1 == "interface:" && !n { print $2; n = 1 }')" || i=""
+    [ -z "$i" ] || a="$(ipconfig getifaddr "$i" 2>/dev/null)" || a=""
+  fi
   [ -n "$a" ] || a="$(hostname -I 2>/dev/null | awk 'NF && !n { print $1; n = 1 }')" || a=""
   [ -n "$a" ] || a="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "src" && !n) { print $(i + 1); n = 1 } }')" || a=""
   printf '%s' "$a"
 }
+# need_lan: sets host, once, before anything is stopped or started; with no address a --lan the user typed is refused, and a LAN bind kept from the server being replaced becomes loopback
 need_lan() {
-  [ "$bind" = "0.0.0.0" ] || return 0
+  [ "$bind" = "0.0.0.0" ] && [ -z "$host" ] || return 0
   host="$(lan_address)"
-  [ -n "$host" ] || { echo "preview.sh: no LAN address found; rerun without --lan" >&2; exit 4; }
+  [ -z "$host" ] || return 0
+  [ -z "$asked_lan" ] || { echo "preview.sh: no LAN address found; rerun without --lan" >&2; exit 4; }
+  bind="127.0.0.1"
+  echo "preview.sh: no LAN address found: the server starts again on this machine's own address only" >&2
 }
 # open_page <port>: the server's own loopback address, never .preview.url's; not with CI set, nor on Linux with neither DISPLAY nor WAYLAND_DISPLAY
 open_page() {

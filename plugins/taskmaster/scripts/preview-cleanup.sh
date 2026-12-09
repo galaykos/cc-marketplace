@@ -14,14 +14,21 @@ for a in "$@"; do
 done
 cd "$root" || { echo "cleanup: bad root '$root'"; exit 2; }
 
-# Never searched or removed: VCS internals, installed dependencies (node_modules anywhere, the top-level vendor/) and the ledgers and specs that quote the scratch path, at any depth (a monorepo package keeps its own .cc-artifacts/).
-scan() { find . \( -path ./.git -o -name .cc-artifacts -o -name taskmaster-docs -o -path ./vendor -o -name node_modules \) -prune -o -name "*${MARKER}*" -print 2>/dev/null; }
+# Never searched or removed, by both scan and list_hits: VCS internals, installed dependencies and the ledgers and specs that quote the scratch path, at any depth (a monorepo package keeps its own .cc-artifacts/), and the top-level vendor/.
+SKIP_DIRS=".git .cc-artifacts taskmaster-docs node_modules"
+scan() {
+  local prune=() d
+  for d in $SKIP_DIRS; do prune+=(-name "$d" -o); done
+  find . \( "${prune[@]}" -path ./vendor \) -prune -o -name "*${MARKER}*" -print 2>/dev/null
+}
 
 list_hits() {
   # Tracked or not, every path or file content carrying the marker, excluding the dirs above and this plugin's own shipped files.
+  local exclude=() d
+  for d in $SKIP_DIRS; do exclude+=(--exclude-dir="$d"); done
   { scan
     # vendor is filtered from the output, not by --exclude-dir: that skips it at any depth, scan prunes only ./vendor.
-    grep -rIl --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.cc-artifacts --exclude-dir=taskmaster-docs -- "$MARKER" . 2>/dev/null
+    grep -rIl "${exclude[@]}" -- "$MARKER" . 2>/dev/null
   } | grep -v "plugins/taskmaster" | grep -v '^\./vendor/' | sort -u
 }
 

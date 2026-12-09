@@ -8,10 +8,6 @@ import importlib.util
 import json
 import os
 import re
-import shutil
-import signal
-import subprocess
-import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -166,36 +162,8 @@ def render(sources, variants, seconds, cut=None):
 
 
 def _stop(ch, graceful):
-    """Closes the render browser when graceful, else kills its group at once; its group is killed and its profile and singleton folder removed either way."""
-    try:
-        singleton = os.path.dirname(os.readlink(os.path.join(ch.profile, "SingletonSocket")))
-    except OSError:
-        singleton = None
-    try:
-        if graceful:
-            ch.close(grace=CLOSE_S / 2)
-    finally:
-        if ch.proc.returncode is None:  # once close() reaped it, its pid and group id are free for another process to take
-            try:
-                os.killpg(ch.proc.pid, signal.SIGKILL)
-            except OSError:
-                pass
-        if not graceful:
-            try:
-                ch.proc.wait(timeout=STOP_S)
-            except subprocess.TimeoutExpired:
-                pass
-            for fd in (ch.cmd_w, ch.out_r):
-                if fd is None:
-                    continue
-                try:
-                    os.close(fd)
-                except OSError:
-                    pass
-        shutil.rmtree(ch.profile, ignore_errors=True)
-        # a killed browser leaves the folder its profile's SingletonSocket links to in TMPDIR; a closed one removes it itself
-        if singleton and os.path.dirname(os.path.realpath(singleton)) == os.path.realpath(tempfile.gettempdir()):
-            shutil.rmtree(singleton, ignore_errors=True)
+    """Closes the render browser when graceful, else kills its group at once, both through Chrome.close(): it reaps the browser, kills the group only before reaping it, and removes the profile, and the singleton folder once the browser has ended."""
+    ch.close(grace=CLOSE_S / 2 if graceful else 0, reap=2 if graceful else STOP_S)
 
 
 def _ids(svg):

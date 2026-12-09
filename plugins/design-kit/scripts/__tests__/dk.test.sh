@@ -1769,6 +1769,22 @@ set +e; out="$(PATH="$tmp/nolan:$PATH" bash "$here/preview.sh" --docroot "$tmp/n
 pgrep -f "serve.py --docroot $tmp/nolan-dk" >/dev/null && { pkill -f "serve.py --docroot $tmp/nolan-dk"; echo "FAIL: preview.sh --lan with no network address started a server: $out"; exit 1; }
 [ "$rc" = 4 ] && [ ! -e "$tmp/nolan-dk/.preview.url" ] && [ ! -e "$tmp/nolan-dk/.preview.pid" ] || { echo "FAIL: preview.sh --lan with no network address should exit 4 and write no URL (rc=$rc): $out $(cat "$tmp/nolan-dk/.preview.url" 2>/dev/null)"; exit 1; }
 echo "ok: --lan with no network address starts nothing and writes no URL"
+# a Mac whose network is not on en0: the address of its default route's interface (stubs: en0 has none, route names en7)
+mkdir -p "$tmp/maclan" "$tmp/maclan-dk"; printf '#!/bin/sh\ncase "$2" in en7) echo 192.0.2.77 ;; *) exit 1 ;; esac\n' > "$tmp/maclan/ipconfig"
+printf '#!/bin/sh\nprintf "   route to: default\\n  interface: en7\\n"\n' > "$tmp/maclan/route"; cp "$tmp/nolan/hostname" "$tmp/nolan/ip" "$tmp/maclan/"; chmod +x "$tmp/maclan/"*
+mport="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')"
+set +e; out="$(PATH="$tmp/maclan:$PATH" bash "$here/preview.sh" --docroot "$tmp/maclan-dk" --port "$mport" --lan 2>&1)"; rc=$?; set -e
+url="$(cat "$tmp/maclan-dk/.preview.url" 2>/dev/null || true)"
+[ "$rc" = 0 ] && [ "$url" = "http://192.0.2.77:$mport/" ] || { bash "$here/preview.sh" --docroot "$tmp/maclan-dk" --stop >/dev/null 2>&1; echo "FAIL: --lan on a Mac whose network is on en7 should print that interface's address (rc=$rc, url $url): $out"; exit 1; }
+# a LAN server replaced for its version on a host that has lost its address: a start with no --lan comes back on loopback and says so, never "rerun without --lan"
+mpid="$(cat "$tmp/maclan-dk/.preview.pid" 2>/dev/null || true)"; echo "$mpid 1" > "$tmp/maclan-dk/.preview.ver"
+set +e; out="$(PATH="$tmp/nolan:$PATH" bash "$here/preview.sh" --docroot "$tmp/maclan-dk" 2>"$tmp/err")"; rc=$?; set -e
+bind="$(cat "$tmp/maclan-dk/.preview.bind" 2>/dev/null || true)"; url="$(cat "$tmp/maclan-dk/.preview.url" 2>/dev/null || true)"
+bash "$here/preview.sh" --docroot "$tmp/maclan-dk" --stop >/dev/null 2>&1
+[ "$rc" = 0 ] && [ "$bind" = 127.0.0.1 ] && [ "$url" = "http://127.0.0.1:$mport/" ] && ! kill -0 "$mpid" 2>/dev/null \
+  && grep -q "no LAN address found: the server starts again on this machine's own address only" "$tmp/err" && ! grep -q 'rerun without --lan' "$tmp/err" \
+  || { echo "FAIL: an older LAN server replaced with no network address should come back on loopback, saying so (rc=$rc, bind $bind, url $url, old pid $mpid): $out $(cat "$tmp/err")"; exit 1; }
+echo "ok: --lan finds a Mac's address on its default route's interface; a LAN server replaced with no address comes back on loopback"
 # dk share finds its page as dk check does; until 0.20.0 only a path typed from the project root worked
 cp page.html '.cc-artifacts/design-kit/previews/p #1.html'; zip="$tmp/.cc-artifacts/design-kit/previews/p #1.zip"; bad=""
 lan_url() { case "$(dk share "$1" --lan 2>/dev/null || true)" in "url=http://"*":$port/previews/p%20%231.html?key=$(cat "$tmp/.cc-artifacts/design-kit/.preview.key")") ;; *) return 1 ;; esac; }

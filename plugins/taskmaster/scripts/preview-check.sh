@@ -211,9 +211,39 @@ def stop(signum, _frame):
     raise Stop("stopped by signal %d" % signum)
 
 
+# Stalled, write_by(), browser_env() and leftover(): one of three byte-identical copies (design-kit render-check.py and snapshot.sh, taskmaster preview-check.sh), held equal by check.test.sh and preview.test.sh.
+class Stalled(OSError):
+    """The browser has not taken a whole command by the write's deadline: it stopped reading, which no page can make it do (so an OSError, as a closed pipe is, and not the TimeoutError of a slow answer). taken: the bytes of it the browser did take."""
+
+    def __init__(self, text, taken=0):
+        OSError.__init__(self, text)
+        self.taken = taken
+
+
+def write_by(fd, data, deadline):
+    """Writes data to fd, set non-blocking, by deadline (time.monotonic()); Stalled when the reader has not taken all of it by then."""
+    view = memoryview(data)
+    while view:
+        try:
+            view = view[os.write(fd, view):]
+            continue
+        except BlockingIOError:
+            pass
+        left = deadline - time.monotonic()
+        if left <= 0 or not select.select([], [fd], [], left)[1]:
+            raise Stalled("the browser took %d of a command's %d bytes in time" % (len(data) - len(view), len(data)), len(data) - len(view))
+
+
+def browser_env():
+    """This environment with TMPDIR made absolute: Chrome links its profile's SingletonSocket into TMPDIR as given, and leftover() follows an absolute link only."""
+    env = dict(os.environ)
+    if env.get("TMPDIR") and not os.path.isabs(env["TMPDIR"]):
+        env["TMPDIR"] = os.path.abspath(env["TMPDIR"])
+    return env
+
+
 def leftover(profile):
     """Removes the folder of the singleton socket of the browser that used profile: Chrome keeps it outside the profile, in its TMPDIR, and removes it on a clean exit only, so a killed browser leaves it; the profile's SingletonSocket link names it. Call it once the browser has ended."""
-    # One of three byte-identical copies, kept equal by check.test.sh: design-kit render-check.py and snapshot.sh, taskmaster preview-check.sh.
     try:
         target = os.readlink(os.path.join(profile, "SingletonSocket"))
     except OSError:
@@ -242,10 +272,7 @@ class Browser:
         a, b = fcntl.fcntl(to_r, fcntl.F_DUPFD_CLOEXEC, 10), fcntl.fcntl(from_w, fcntl.F_DUPFD_CLOEXEC, 10)
         os.close(to_r)
         os.close(from_w)
-        os.set_blocking(self.to_w, False)  # send() waits for room in select(), up to its deadline, never inside write()
-        env = dict(os.environ)
-        if env.get("TMPDIR") and not os.path.isabs(env["TMPDIR"]):
-            env["TMPDIR"] = os.path.abspath(env["TMPDIR"])  # Chrome links its profile's SingletonSocket into TMPDIR as given; leftover() follows an absolute link only
+        os.set_blocking(self.to_w, False)  # write_by() waits for room in select(), up to its deadline, never inside write()
         args = (limit.split() if limit else []) + [
             browser, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check",
             "--disable-background-networking", "--disable-extensions", "--disable-sync", "--no-pings",
@@ -255,10 +282,11 @@ class Browser:
             "--user-data-dir=" + profile, "--remote-debugging-pipe"] + ([sandbox] if sandbox else []) + ["about:blank"]
         self.proc = subprocess.Popen(["bash", "-c", 'exec "$@" 3<&%d 4>&%d %d<&- %d>&-' % (a, b, a, b), "bash"] + args,
                                      pass_fds=(a, b), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                     stderr=subprocess.DEVNULL, start_new_session=True, env=env)
+                                     stderr=subprocess.DEVNULL, start_new_session=True, env=browser_env())
         os.close(a)
         os.close(b)
         self.buf, self.next_id, self.events, self.session, self.lost, self.visited, self.left, self.slowest, self.stuck = b"", 0, [], None, 0, 0, STATE_BUDGET, 0.0, False
+        self.broken = False  # the browser holds part of a command: nothing more is sent
 
     def recv(self, until):
         while b"\0" not in self.buf:
@@ -291,21 +319,18 @@ class Browser:
                 self.lost += 1
 
     def send(self, method, params=None, session=None, until=None):
-        """Writes one command by until (10 s from now when none), never past the run's limit: TimeoutError when the browser has not taken all of it, as a stopped one never does once the pipe is full."""
+        """Writes one command by until (10 s from now when none), never past the run's limit; Stalled when the browser has not taken it (the run then fails, exit 6), and at once after one it took part of, whose rest would garble the next."""
+        if self.broken:
+            raise Stalled("the browser holds part of an earlier command: nothing more is sent")
         self.next_id += 1
         msg = {"id": self.next_id, "method": method, "params": params or {}}
         if session:
             msg["sessionId"] = session
-        data = memoryview(json.dumps(msg).encode("utf-8") + b"\0")
-        until = until or time.monotonic() + 10
-        while data:
-            wait = min(until, DEADLINE) - time.monotonic()
-            if wait <= 0 or not select.select([], [self.to_w], [], wait)[1]:
-                raise TimeoutError("passed %d s" % (DEADLINE - started) if time.monotonic() >= DEADLINE else "the browser took no command in time")
-            try:
-                data = data[os.write(self.to_w, data):]
-            except BlockingIOError:
-                pass
+        try:
+            write_by(self.to_w, json.dumps(msg).encode("utf-8") + b"\0", min(until or time.monotonic() + 10, DEADLINE))
+        except Stalled as exc:
+            self.broken = exc.taken > 0
+            raise
         return self.next_id
 
     def call(self, method, params=None, timeout=10, page_session=True, until=None):

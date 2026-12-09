@@ -250,7 +250,7 @@ for s in SIGNALS:
 
 
 @contextlib.contextmanager
-def held():  # signals wait while the browser starts and while it is closed: raised there, one would leave it running
+def signals_held():  # signals wait while the browser starts and while it is closed: raised there, one would leave it running
     old = signal.pthread_sigmask(signal.SIG_BLOCK, SIGNALS)
     try:
         yield
@@ -262,10 +262,7 @@ def held():  # signals wait while the browser starts and while it is closed: rai
 profile = tempfile.mkdtemp(prefix="dk-snapshot-")
 cmd_r, cmd_w = os.pipe()
 out_r, out_w = os.pipe()
-os.set_blocking(cmd_w, False)  # send() waits for room in select(), up to its deadline, never inside write()
-env = dict(os.environ)
-if env.get("TMPDIR") and not os.path.isabs(env["TMPDIR"]):
-    env["TMPDIR"] = os.path.abspath(env["TMPDIR"])  # Chrome links its profile's SingletonSocket into TMPDIR as given; leftover() follows an absolute link only
+os.set_blocking(cmd_w, False)  # write_by() waits for room in select(), up to its deadline, never inside write()
 
 
 def wire():  # in the child before exec: signals unblocked, its two pipe ends onto fds 3 and 4, inheritable
@@ -278,6 +275,7 @@ def wire():  # in the child before exec: signals unblocked, its two pipe ends on
 
 
 proc = None
+broken = False  # the browser holds part of a command: nothing more is sent
 buf, seq, sid, loaded, last_net, inflight = b"", 0, None, False, 0.0, set()
 
 
@@ -311,21 +309,19 @@ def note(m):  # an event of the current tab: requests in flight, and the load ev
 
 
 def call(method, params=None, session=None, timeout=30):
-    global seq
+    global seq, broken
+    if broken:
+        raise Stalled("the browser holds part of an earlier command: nothing more is sent")
     seq += 1
     msg = {"id": seq, "method": method, "params": params or {}}
     if session:
         msg["sessionId"] = session
-    data = memoryview(json.dumps(msg).encode() + b"\0")
     deadline = time.monotonic() + timeout
-    while data:  # a browser that stopped reading fills the pipe: the write, too, ends at the call's deadline
-        left = deadline - time.monotonic()
-        if left <= 0 or not select.select([], [cmd_w], [], left)[1]:
-            raise TimeoutError("the browser took no command in time")
-        try:
-            data = data[os.write(cmd_w, data):]
-        except BlockingIOError:
-            pass
+    try:
+        write_by(cmd_w, json.dumps(msg).encode() + b"\0", deadline)
+    except Stalled as exc:
+        broken = exc.taken > 0
+        raise
     while True:
         m = read(deadline)
         if m.get("id") == seq:
@@ -344,9 +340,39 @@ def settle():  # the load event, then 500 ms with nothing in flight, at most 3 s
             pass
 
 
+# Stalled, write_by(), browser_env() and leftover(): one of three byte-identical copies (design-kit render-check.py and snapshot.sh, taskmaster preview-check.sh), held equal by check.test.sh and preview.test.sh.
+class Stalled(OSError):
+    """The browser has not taken a whole command by the write's deadline: it stopped reading, which no page can make it do (so an OSError, as a closed pipe is, and not the TimeoutError of a slow answer). taken: the bytes of it the browser did take."""
+
+    def __init__(self, text, taken=0):
+        OSError.__init__(self, text)
+        self.taken = taken
+
+
+def write_by(fd, data, deadline):
+    """Writes data to fd, set non-blocking, by deadline (time.monotonic()); Stalled when the reader has not taken all of it by then."""
+    view = memoryview(data)
+    while view:
+        try:
+            view = view[os.write(fd, view):]
+            continue
+        except BlockingIOError:
+            pass
+        left = deadline - time.monotonic()
+        if left <= 0 or not select.select([], [fd], [], left)[1]:
+            raise Stalled("the browser took %d of a command's %d bytes in time" % (len(data) - len(view), len(data)), len(data) - len(view))
+
+
+def browser_env():
+    """This environment with TMPDIR made absolute: Chrome links its profile's SingletonSocket into TMPDIR as given, and leftover() follows an absolute link only."""
+    env = dict(os.environ)
+    if env.get("TMPDIR") and not os.path.isabs(env["TMPDIR"]):
+        env["TMPDIR"] = os.path.abspath(env["TMPDIR"])
+    return env
+
+
 def leftover(profile):
     """Removes the folder of the singleton socket of the browser that used profile: Chrome keeps it outside the profile, in its TMPDIR, and removes it on a clean exit only, so a killed browser leaves it; the profile's SingletonSocket link names it. Call it once the browser has ended."""
-    # One of three byte-identical copies, kept equal by check.test.sh: design-kit render-check.py and snapshot.sh, taskmaster preview-check.sh.
     try:
         target = os.readlink(os.path.join(profile, "SingletonSocket"))
     except OSError:
@@ -372,11 +398,11 @@ def landed_elsewhere(want, got):
 
 failed = None
 try:
-    with held():
+    with signals_held():
         proc = subprocess.Popen(
             [browser, "--headless=new", "--disable-gpu", "--no-sandbox", "--hide-scrollbars", "--no-first-run",
              "--no-default-browser-check", "--remote-debugging-pipe", "--user-data-dir=" + profile, "about:blank"],
-            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env,
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=browser_env(),
             preexec_fn=wire, close_fds=False, start_new_session=True)  # its own group: a kill reaches what a wrapper that does not exec started
         os.close(cmd_r)
         os.close(out_w)
@@ -418,7 +444,7 @@ try:
 except (OSError, ValueError, KeyError, RuntimeError, EOFError) as e:
     failed = e
 finally:
-    with held():
+    with signals_held():
         if proc is not None:
             try:
                 call("Browser.close", timeout=5)

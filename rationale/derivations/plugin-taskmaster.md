@@ -439,6 +439,10 @@ The case, its red run with the TERM trap removed, and why it is green on 0.68.5 
 - **Backlog L351-7.** "end_server in --stop" and "end_server in a restart": nothing on stderr when `end_server` ends a server an earlier run started. That server is no job of the shell that kills it, so neither bash 3.2 nor 5 reports it; the cases pin that. A guard, green before and after: no version of preview.sh failed them.
 - **Cases for other scripts.** preview-cleanup.sh's "cleanup: nested ledgers" and preview-check.sh's three stand-in cases (§ plugins/taskmaster/scripts/preview-cleanup.sh and § plugins/taskmaster/scripts/preview-check.sh, 2026-12-09) live here because the brief's file list named this harness alone.
 
+### Review round 1 (PR #358, 2026-12-09)
+
+The shared block's parity check runs here as well as in design-kit's check.test.sh, printing SKIP where design-kit is not beside this plugin, so an edit to preview-check.sh's copy fails a taskmaster harness (architecture review, medium). Moving it to a repo-level gate in `scripts/validate.sh` is outside this PR's files and left as a question.
+
 ## plugins/taskmaster/scripts/__tests__/serve.test.sh
 
 Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: § taskmaster 0.65.0: the preview isolation, above.
@@ -1354,6 +1358,10 @@ Harness: 205 cases to 237; with the new cases and the code unfixed, 229 passed a
 - **Cases (preview.test.sh, a stand-in browser).** "preview-check: a signal as the browser starts" (a `sitecustomize.py` sends TERM right after that `Popen`): red with 0.68.7's preview-check.sh and with the deferral alone reverted (`got 6, [], eof 1`: the stand-in outlived the driver and read its pipe's end). "preview-check: a relative TMPDIR": red with the environment left as it is (`[com.google.Chrome.standin229970]`). "preview-check: a browser that stops reading": red with the write left blocking (`the run still went 65 s after it started`); green it ends with exit 5 after the width's 20 s, the screenshot's 10 s, `Browser.close`'s 3 s and the 5 s wait. In preview.test.sh, not preview-check.test.sh: the brief's file list named preview.test.sh alone (a question in the PR's report).
 - **Residual.** A signal before the handler is set (line `for s in …: signal.signal(s, stop)`) ends the driver by the default action, with no browser yet. SIGKILL. A browser killed before it made its link keeps its folder.
 
+### Review round 1 (PR #358, 2026-12-09)
+
+The write loop and the absolute-TMPDIR environment are now the shared block's `write_by()` and `browser_env()`, beside `Stalled` and `leftover()`, byte-identical to design-kit's render-check.py and snapshot.sh and compared by both plugins' harnesses. A write timeout raises `Stalled`, an `OSError`: the width's `except TimeoutError` no longer takes it as a slow check, so the run fails as the browser's (exit 6, "the browser run failed"), and after a write the browser took part of nothing more is sent, so `close()` sends no `Browser.close` glued to half a message. "a browser that stops reading" now asks for exit 6 and no `Browser.close` in the stand-in's log, and ends in about 25 s (the width's 20 s, then the 5 s wait). "a signal as the browser starts" asks for `stopped by signal 15` in the output (review medium: without it, a run the signal never reached also ended exit 6, through the stand-in's empty screenshot answer).
+
 ## plugins/taskmaster/scripts/preview-cleanup.sh
 
 ### Header
@@ -1395,6 +1403,10 @@ unknown option exits 2. Found by reading in `rationale/taskmaster-consistency-re
 ### Ledgers at any depth (2026-12-09, taskmaster 0.68.8)
 
 Backlog R330-L2 (#330's report, a low). `scan` pruned `./.cc-artifacts` and `./taskmaster-docs` at the top only, so in a monorepo a package's own `packages/a/.cc-artifacts/…` or `packages/a/taskmaster-docs/…` file named with the marker was found and `rm -rf`'d, though ledgers and specs quote the scratch path by design. They are pruned by name at any depth now, as `node_modules` was; the content grep already excluded them at any depth. `vendor/` stays top-level. Case: preview.test.sh's "cleanup: nested ledgers" (a nested ledger and spec kept, a scratch view beside them removed), red with 0.68.7's script (`removed: ./packages/a/resources/views/__design-preview__.blade.php` and the two nested files with it), green with the fix. In preview.test.sh for the reason the entry above gives. Residual: a real scratch artifact inside a directory named `.cc-artifacts` or `taskmaster-docs` anywhere is no longer removed or reported.
+
+### One exclusion list (review round 1, PR #358, 2026-12-09)
+
+`scan`'s `find` prune and `list_hits`'s `grep --exclude-dir` are built from one list, `SKIP_DIRS`; the top-level `vendor/` stays a case of its own. The vendor bug of 2026-12-06 and this entry's depth bug were both drift between the two writers (architecture review, low). `.git` is now pruned at any depth in `scan` too, as grep already skipped it. preview-cleanup.test.sh: 15 passed, 0 failed.
 
 ## plugins/taskmaster/scripts/preview-feedback.sh
 
