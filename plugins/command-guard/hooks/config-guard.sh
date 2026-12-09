@@ -1,6 +1,6 @@
 #!/bin/bash
-# PreToolUse on file writes and Bash, never denies: asks before a write to the agent's own guard surface (an existing settings or hooks file, a hook script under the hooks/ that holds a hooks.json, command-guard-strict) and before an rm/unlink/mv/git rm/git mv of an existing command-guard-strict (strict_removal); notes (systemMessage, no prompt) a write to an existing plugin-manifest, lint/test, analyzer-baseline, git-hook or CI config, a pyproject.toml or setup.cfg Edit only inside a lint or test section, and a flag that writes baseline entries (baseline_regen). On Bash, the first guard-surface target of the first eight, else the first config one. Silent in a marketplace repository.
-# Misses unlisted files, a hook script whose hooks/ holds no hooks.json, what the edit changes, new files, a lint setting a pyproject.toml Edit puts under a non-lint header (a dotted key, a hatch or poe test script), MCP apply_patch, Bash writes the targets block misses or past the eighth, a target after an in-command cd, a plain rm of any other config, the strict file removed with its directory or by glob, a quoted regenerate flag or one in a heredoc body no shell reads, phpstan's -b behind a script name. Fail-open. Off: CC_CONFIG_GUARD=off or CLAUDE_DESTRUCTIVE_GUARD=off|deny-only; unset, /config decides.
+# PreToolUse on file writes and Bash, never denies: asks before a write to the agent's own guard surface (an existing settings or hooks file, a hook script under the hooks/ that holds a hooks.json, command-guard-strict) and before an rm/unlink/mv/git rm/git mv of an existing command-guard-strict (strict_removal); notes (systemMessage, no prompt) a write to an existing plugin-manifest, lint/test (dependency checkers' configs included), analyzer-baseline (deptrac's, dependency-cruiser's known violations, an ArchUnit freeze store) or git-hook or CI config, or a symlink to one, a pyproject.toml or setup.cfg Edit only inside a lint or test section, and a flag or command that writes baseline entries (baseline_regen: deptrac's baseline formatter, dependency-cruiser's --baseline, depcruise-baseline and baseline reporter, ArchUnit's refreeze or store creation). On Bash, the first guard-surface target of the first eight, else a baseline-writing flag, else the first config one. Silent in a marketplace repository.
+# Misses unlisted files, a hook script whose hooks/ holds no hooks.json, what the edit changes, new files, a lint setting a pyproject.toml Edit puts under a non-lint header (a dotted key, a hatch or poe test script), MCP apply_patch, Bash writes the targets block misses or past the eighth, a target after an in-command cd, a plain rm of any other config, the strict file removed with its directory or by glob, a quoted regenerate flag (a quoted JAVA_TOOL_OPTIONS or _JAVA_OPTIONS value is read) or one in a heredoc body no shell reads, phpstan's -b and dependency-cruiser's --baseline behind a script name, a checker baseline under a name nothing marks (no stored.rules beside it, no skip_violations, no package.json script passing its path, a .. in that path), a tool word behind another command word (docker exec, bash), a symlink chain past its first link; sed -i or perl -i through a symlink is judged as the file it names, though it replaces the link. Fail-open. Off: CC_CONFIG_GUARD=off or CLAUDE_DESTRUCTIVE_GUARD=off|deny-only; unset, /config decides.
 # Why, limits, history: rationale/derivations/plugin-command-guard.md § plugins/command-guard/hooks/config-guard.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -284,16 +284,21 @@ config_kind() {
     */.claude/hooks/*|*/hooks/hooks.json)                                            echo "a hooks configuration"; return ;;
     */.github/workflows/*.yml|*/.github/workflows/*.yaml)                             echo "a CI configuration"; return ;;
     */.husky/*|*/.git/hooks/*)                                                       echo "a git hook"; return ;;
+    */archunit_store/*)                                                              echo "an analyzer baseline"; return ;;
   esac
   case "$b" in
     hooks.json)            echo "a hooks configuration"; return ;;
     phpstan-baseline.neon|phpstan-baseline.neon.dist|phpstan-baseline.php|psalm-baseline.xml|eslint-suppressions.json)
+                           echo "an analyzer baseline"; return ;;
+    deptrac.baseline.yaml|deptrac.baseline.yml|depfile.baseline.yml|depfile.baseline.yaml|.dependency-cruiser-known-violations.json|stored.rules)
                            echo "an analyzer baseline"; return ;;
     plugin.json|marketplace.json)
                            echo "a plugin manifest"; return ;;
     .eslintrc|.eslintrc.*|eslint.config.*|biome.json|.rubocop.yml|ruff.toml|.flake8|setup.cfg|pytest.ini|pyproject.toml|phpstan.neon|phpstan.neon.dist|psalm.xml|psalm.xml.dist|.php-cs-fixer.php|.php-cs-fixer.dist.php|.golangci.yml|.golangci.yaml|clippy.toml|tsconfig.json|mypy.ini|.stylelintrc|.stylelintrc.*)
                            echo "a lint, type-check or test config"; return ;;
     phpunit.xml|phpunit.xml.dist|jest.config.*|vitest.config.*|.mocharc|.mocharc.*|karma.conf.*|.coveragerc|.nycrc|.nycrc.*|codecov.yml)
+                           echo "a lint, type-check or test config"; return ;;
+    deptrac.yaml|deptrac.yml|deptrac.php|depfile.yaml|depfile.yml|.dependency-cruiser.*|.importlinter|archunit.properties)
                            echo "a lint, type-check or test config"; return ;;
     .gitlab-ci.yml)        echo "a CI configuration"; return ;;
     .pre-commit-config.yaml|lefthook.yml)
@@ -306,6 +311,47 @@ config_kind() {
       s=${s%/hooks/*}; d=${s#/}
       [ -f "${d:+$d/}hooks/hooks.json" ] && echo "a hook script" ;;
   esac
+}
+
+# A dependency checker's baseline under a name the project picked, one check per tool; each prints the kind and returns 0, or returns 1.
+archunit_store_file() { local d=${1%/*}; [ "$d" != "$1" ] || d=.; [ -n "$d" ] || d=/; [ -f "$d/stored.rules" ] && echo "an analyzer baseline"; }
+deptrac_baseline_yaml() {
+  case "$1" in *.yaml|*.yml) grep -qE '^[[:space:]]*skip_violations[[:space:]]*:' "$1" 2>/dev/null && echo "an analyzer baseline" ;; *) return 1 ;; esac
+}
+depcruise_known_file() { # the JSON a package.json script up to the repository root passes to dependency-cruiser's --ignore-known or --baseline
+  local p=$1 d n=0
+  case "$p" in *.json) ;; *) return 1 ;; esac
+  d=${p%/*}; [ "$d" != "$p" ] || d=.; [ -n "$d" ] || d=/
+  while [ "$n" -lt 8 ]; do
+    if [ -f "$d/package.json" ] && awk -v d="$d" -v p="$p" '
+        function norm(s) { while (sub(/\/\.\//, "/", s)) ; while (sub(/\/\/+/, "/", s)) ; sub(/^\.\//, "", s); return s }
+        /depcruise|dependency-cruiser/ { s = $0
+          while (match(s, /--(ignore-known|baseline)[= ]+[^ "&;|]+/)) {
+            v = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH); sub(/^--[a-z-]+[= ]+/, "", v); sub(/^\.\//, "", v)
+            if (v !~ /^\//) v = d "/" v
+            if (norm(v) == norm(p)) { f = 1; exit }
+          }
+        }
+        END { exit !f }' "$d/package.json" 2>/dev/null; then
+      echo "an analyzer baseline"; return 0
+    fi
+    [ -e "$d/.git" ] && return 1
+    case "$d" in /|.) return 1 ;; */*) d=${d%/*}; [ -n "$d" ] || d=/ ;; *) d=. ;; esac
+    n=$((n + 1))
+  done
+  return 1
+}
+baseline_on_disk() { archunit_store_file "$1" || deptrac_baseline_yaml "$1" || depcruise_known_file "$1"; }
+
+kind_of() {
+  local k t
+  k=$(config_kind "$1"); [ -n "$k" ] && { echo "$k"; return; }
+  [ -f "$1" ] || return
+  k=$(baseline_on_disk "$1"); [ -n "$k" ] && { echo "$k"; return; }
+  [ -L "$1" ] && t=$(readlink "$1" 2>/dev/null) || return
+  case "$t" in /*) ;; *) case "$1" in */*) t="${1%/*}/$t" ;; esac ;; esac
+  k=$(config_kind "$t"); [ -n "$k" ] || k=$(baseline_on_disk "$t")
+  printf '%s' "$k"
 }
 
 # The agent's own permission and guard surface: an edit there changes what the agent may do or which guards run, so it asks. Every
@@ -340,14 +386,39 @@ baseline_regen() {
     }
     {
       m = mask($0)
+      # A quoted JAVA_TOOL_OPTIONS value is masked: read it from the line itself, only where the masked line shows the assignment.
+      if (match(m, /(^|[ \t;&|(])(JAVA_TOOL_OPTIONS|_JAVA_OPTIONS)=("[^"]*"|\047[^\047]*\047)/)) {
+        v = tolower(substr($0, RSTART, RLENGTH))
+        if (v ~ /-darchunit\.freeze\.refreeze=true/) { print "archunit.freeze.refreeze=true"; exit }
+        if (v ~ /-darchunit\.freeze\.store\.default\.allowstorecreation=true/) { print "archunit.freeze.store.default.allowStoreCreation=true"; exit }
+      }
       n = split(m, seg, /[;&|()`]/)
       for (s = 1; s <= n; s++) {
-        php = 0; k = split(seg[s], w, /[ \t]+/)
+        k = split(seg[s], w, /[ \t]+/); dc = 0; dt = 0; shrink = 0; cw = 0
         for (i = 1; i <= k; i++) {
-          b = w[i]; sub(/.*\//, "", b)
+          if (w[i] ~ /^--baseline-mode=(shrink-only|format)$/ || w[i] == "--baseline-mode" && w[i + 1] ~ /^(shrink-only|format)$/) shrink = 1
+          # Only the command word names the tool: the first word that is no assignment, wrapper (npx, pnpm exec, sudo, env, php) or its flag.
+          if (cw || w[i] == "" || w[i] ~ /^[A-Za-z_][A-Za-z0-9_]*=/ || w[i] ~ /^-/) continue
+          b = w[i]; sub(/.*\//, "", b); sub(/@[^@]*$/, "", b)
+          if (b ~ /^(sudo|env|command|exec|nohup|time|npx|bunx|pnpx|npm|pnpm|yarn|bun|run|dlx|php)$/) continue
+          cw = 1
+          if (b ~ /^(depcruise|depcruise-fmt|dependency-cruiser)$/) dc = 1
+          if (b == "depcruise-baseline") { print b; exit }
+          if (b ~ /^deptrac(\.phar)?$/) dt = 1
+        }
+        php = 0
+        for (i = 1; i <= k; i++) {
+          b = w[i]; sub(/.*\//, "", b); x = tolower(w[i])
           if (b ~ /^phpstan(\.phar)?$/) php = 1
           if (w[i] ~ /^--(generate-baseline|set-baseline|suppress-all|suppress-rule)(=|$)/) { sub(/=.*/, "", w[i]); print w[i]; exit }
           if (php && w[i] ~ /^-b/) { print "phpstan -b"; exit }
+          if (dc && !shrink && w[i] ~ /^--baseline(=|$)/) { print "--baseline"; exit }
+          if (w[i] == "--output-type=baseline" || w[i] == "--output-type" && w[i + 1] == "baseline" \
+              || dc && (w[i] == "-Tbaseline" || w[i] == "-T" && w[i + 1] == "baseline")) { print "--output-type baseline"; exit }
+          if (w[i] == "--formatter=baseline" || w[i] == "--formatter" && w[i + 1] == "baseline" \
+              || dt && (w[i] == "-fbaseline" || w[i] == "-f" && w[i + 1] == "baseline")) { print "--formatter=baseline"; exit }
+          if (x ~ /-darchunit\.freeze\.refreeze=true$/) { print "archunit.freeze.refreeze=true"; exit }
+          if (x ~ /-darchunit\.freeze\.store\.default\.allowstorecreation=true$/) { print "archunit.freeze.store.default.allowStoreCreation=true"; exit }
         }
       }
     }' 2>/dev/null
@@ -390,7 +461,7 @@ py_config_outside() {
     def ishdr: if $ini == 1 then test("^\\[[^\\]]+\\][ \\t\\r]*([#;].*)?$")
       else test("^[ \\t]*\\[\\[?[^\\]\\[,=]+\\]\\]?[ \\t\\r]*(#.*)?$") end;
     def guarded: sub("[#;].*$"; "") | gsub("[\\[\\]\"\u0027 \\t\\r]"; "") | ascii_downcase
-      | test("^((tool[.:])?(ruff|mypy|pytest|flake8|coverage|pylint|pyright|basedpyright|black|isort|pydocstyle|pycodestyle|bandit|tox)([.:_-]|$)|tool$)");
+      | test("^((tool[.:])?(ruff|mypy|pytest|flake8|coverage|pylint|pyright|basedpyright|black|isort|pydocstyle|pycodestyle|bandit|tox|importlinter)([.:_-]|$)|tool$)");
     def heads: split("\n") | map(select(ishdr));
     [ (.tool_input.edits // [.tool_input])[] | (.old_string // "") as $o | (.new_string // "") as $n
       | if $o == "" then "inside"
@@ -426,16 +497,12 @@ MAX_BASH_TARGETS=8
   verb=editing; base=""
   if [ "$tool" = Bash ]; then
     cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)
-    base=$(baseline_regen "$cmd")
-  fi
-  if [ -n "$base" ]; then
-    verb=regenerating; kind="an analyzer baseline"
-  elif [ "$tool" = Bash ]; then
+    regen=$(baseline_regen "$cmd")
     removed=$(strict_removal "$cmd")
     targets=$(cc_bash_write_targets "$cmd" | head -n "$MAX_BASH_TARGETS")
-    [ -n "$removed$targets" ] || exit 0
+    [ -n "$regen$removed$targets" ] || exit 0
     cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
-    # The first guard-surface target wins; failing one, the first other config target, which draws only a note.
+    # The first guard-surface target wins; failing one, a baseline regenerate; failing that, the first other config target. Only the first asks.
     file=""; kind=""; hit=""
     while IFS= read -r p; do
       [ -n "$p" ] || continue
@@ -446,7 +513,7 @@ MAX_BASH_TARGETS=8
         "~/"*) [ -n "${HOME:-}" ] || continue; p="$HOME/${p#??}" ;;
         *) [ -n "$cwd" ] || continue; p="$cwd/$p" ;;
       esac
-      k=$(config_kind "$p")
+      k=$(kind_of "$p")
       [ -n "$k" ] && [ -f "$p" ] || continue
       if guard_surface "$k"; then file=$p; kind=$k; hit=$raw; break; fi
       [ -n "$file" ] || { file=$p; kind=$k; hit=$raw; }
@@ -454,14 +521,18 @@ MAX_BASH_TARGETS=8
 $removed
 $targets
 EOF_T
-    [ -n "$file" ] || exit 0
-    case $'\n'"$removed"$'\n' in *$'\n'"$hit"$'\n'*) verb=removing ;; esac
-    base=$(basename "$file")
+    if [ -n "$regen" ] && { [ -z "$file" ] || ! guard_surface "$kind"; }; then
+      verb=regenerating; kind="an analyzer baseline"; base=$regen
+    else
+      [ -n "$file" ] || exit 0
+      case $'\n'"$removed"$'\n' in *$'\n'"$hit"$'\n'*) verb=removing ;; esac
+      base=$(basename "$file")
+    fi
   else
     file=$(printf '%s' "$input" | jq -r '.tool_input.file_path // .tool_input.pathInProject // empty' 2>/dev/null)
     [ -n "$file" ] || exit 0
     base=$(basename "$file")
-    kind=$(config_kind "$file")
+    kind=$(kind_of "$file")
     [ -n "$kind" ] || exit 0
 
     # Nothing to weaken if it does not exist yet: creating a config is not relaxing one.
