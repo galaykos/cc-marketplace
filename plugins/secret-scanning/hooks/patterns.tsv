@@ -35,15 +35,17 @@ secret	a Hugging Face access token	-	hf_[A-Za-z]{34}
 secret	a SendGrid API key	-	SG\.[A-Za-z0-9=_.-]{66}
 secret	an npm access token	-	npm_[A-Za-z0-9]{36}
 secret	a PyPI upload token	-	pypi-AgEIcHlwaS5vcmc[A-Za-z0-9_-]{50,}
-secret	a credential embedded in a URL	-	(postgres|postgresql|mysql|mongodb(\+srv)?|redis|rediss|amqp|amqps|https?)://[^:/@ ]+:[^@ /?#${][^@ /?#]{5,}@((localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|host\.docker\.internal)([:/?#]|$))?
+secret	a credential embedded in a URL	i	(postgres|postgresql|mysql|mongodb(\+srv)?|redis|rediss|amqp|amqps|https?)://[^:/@ ]+:[^@ /?#${][^@ /?#]{5,}@((localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|host\.docker\.internal)([:/?#]|$))?
 secret	a Slack webhook URL	-	hooks\.slack\.com/services/T[^/]+/B[^/]+/.{16,}
-# i on the assigned row only: on a provider prefix it would loosen the shape toward noise.
+# i on the URL and assigned rows only: on a provider prefix it would loosen the shape toward noise. A URL's scheme and host
+#   are case-insensitive (RFC 3986 3.1, 3.2.2), so LOCALHOST is the loopback host below and POSTGRES:// still names the scheme.
 # {1,64} and {0,12} bound the name's segments: unbounded, JavaScript backtracks quadratically on token- repeated
 #   (scripts/__tests__/pattern-parity.test.sh times it). Missed: a thirteenth segment after the keyword, or one over 64 characters.
 assigned	an assigned secret literal	i	(api[_-]?key|secret|token|passwd|password)([_-][A-Za-z0-9]{1,64}){0,12}["' ]*[:=]["' ]*[A-Za-z0-9/+=_-]{24,}
 placeholder	a placeholder word	i	example|placeholder|changeme|change-me|your[_-]|dummy|redacted|sample|fake|todo|xxxx
 # A well-known local-dev default: userinfo whose password is one of these words, then a loopback host. The credential row's optional
 #   host group pulls the host into its match only when the host is exactly one of these (a ./?#: or the end follows), so
-#   localhost.attacker.net, a non-local host, or a longer or different password is judged as before.
+#   localhost.attacker.net, localhost.localdomain, a non-local host, or a longer or different password is judged as before; the
+#   letter case of the scheme, the host and the password is not.
 placeholder	a default local-dev password at a loopback host	i	://[^:/@ ]+:(password|postgres|secret|docker|laravel|mariadb)@(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|host\.docker\.internal)([:/?#]|$)
 placeholder	an EXAMPLE suffix	i	example$
