@@ -157,23 +157,35 @@ fi
 
 # Runs at once share receipt.json: a noclobber (O_EXCL) file serializes the read-modify-write, not mkdir (uutils mkdir lets two
 # win, rationale/derivations/plugin-candor.md § Marker lock) or flock (not on macOS); `true`, as `:` exits POSIX mode.
-lock_file="$TR/.receipt.lock"; lock_held=""
+# The lock holds this run's token. A stale one is broken by a rename, which only one waiter wins, and a lock another run
+# took since the stat is linked back; a run removes only a lock holding its own token.
+lock_file="$TR/.receipt.lock"; lock_held=""; lock_token="$$.$(date +%s).$RANDOM"
+mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null; }
 lock_take() {
   local n=0 m rc
   while [ "$n" -lt "$RECEIPT_LOCK_TRIES" ]; do
-    set -C; { true > "$lock_file"; } 2>/dev/null; rc=$?; set +C
+    set -C; { printf '%s\n' "$lock_token" > "$lock_file"; } 2>/dev/null; rc=$?; set +C
     [ "$rc" = 0 ] && { lock_held=1; return 0; }
-    m=$(stat -c %Y "$lock_file" 2>/dev/null || stat -f %m "$lock_file" 2>/dev/null)
+    m=$(mtime "$lock_file")
     case "$m" in
       '') [ -e "$lock_file" ] || [ -w "$TR" ] || return 1 ;;
       *[!0-9]*) sleep 0.1 ;;
-      *) if [ $(( $(date +%s) - m )) -gt "$RECEIPT_LOCK_STALE_SECONDS" ]; then rm -f "$lock_file" 2>/dev/null; else sleep 0.1; fi ;;
+      *)
+        if [ $(( $(date +%s) - m )) -le "$RECEIPT_LOCK_STALE_SECONDS" ]; then sleep 0.1
+        elif mv "$lock_file" "$lock_file.stale.$$" 2>/dev/null; then
+          m=$(mtime "$lock_file.stale.$$")
+          case "$m" in '' | *[!0-9]*) ;; *) [ $(( $(date +%s) - m )) -gt "$RECEIPT_LOCK_STALE_SECONDS" ] || ln "$lock_file.stale.$$" "$lock_file" 2>/dev/null ;; esac
+          rm -f "$lock_file.stale.$$" 2>/dev/null
+        fi ;;
     esac
     n=$((n + 1))
   done
   return 1
 }
-lock_drop() { [ -z "$lock_held" ] || rm -f "$lock_file" 2>/dev/null; lock_held=""; }
+lock_drop() {
+  [ -z "$lock_held" ] || [ "$(cat "$lock_file" 2>/dev/null)" != "$lock_token" ] || rm -f "$lock_file" 2>/dev/null
+  lock_held=""
+}
 
 CMD=$(words "$@")
 TREE=""

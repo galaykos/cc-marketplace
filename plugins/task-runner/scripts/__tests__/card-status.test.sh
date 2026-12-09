@@ -103,7 +103,7 @@ printf '| Card | Title | Status |\n|---|---|---|\n' >"$I"
 out=$(bash "$C" --index "$I" --list 2>&1); rc=$?
 [ "$rc" = 0 ] && [ -z "$out" ] && ok "--list on a card table with no rows prints nothing, exit 0" || bad "--list on an empty table (rc=$rc out=$out)"
 
-# One status-word classifier (0.68.11): --list --words adds <word, else -> between the id and the cell, whole words only, so
+# One status-word classifier (0.68.12): --list --words adds <word, else -> between the id and the cell, whole words only, so
 #   done-later, doneish and parked-later carry no word; the default --list output is unchanged; --statuses prints the vocabulary.
 printf '| Card | Status |\n|---|---|\n| 1 | Done (abc) |\n| 2 | done-later |\n| 3 | doneish |\n| 4 | parked-later |\n| 5 | in_progress: x\ty |\n| 6 | |\n| 7 | ✅ |\n' >"$I"; cp "$I" "$T/before"
 out=$(bash "$C" --index "$I" --list --words 2>&1); rc=$?
@@ -115,15 +115,17 @@ out=$(bash "$C" --statuses 2>&1); rc=$?
 [ "$rc" = 0 ] && [ "$out" = "pending in_progress done parked blocked skipped" ] && ok "--statuses prints the vocabulary" || bad "--statuses (rc=$rc out=$out)"
 out=$(bash "$C" --index "$I" --card 1 --to done --words 2>&1); rc=$?
 [ "$rc" = 2 ] && ok "--words without --list is a usage error" || bad "--words alone (rc=$rc out=$out)"
+out=$(bash "$C" --index "$I" --card 1 --to done --statuses 2>&1); rc=$?
+[ "$rc" = 2 ] && unchanged && ok "--statuses beside a write is a usage error, nothing written" || bad "--statuses with a write (rc=$rc out=$out)"
 
-# The split parent reads its children through the classifier: done-later is not done (its first word was read as done before).
+# The split parent reads its children through the classifier: done-later opens with no status word, so it is not done.
 seed done 'parked (split: 03 04)' done 'done-later'
 refused "a child whose cell opens done-later is not done, so the parent stays parked" 'its child 04 is not done' -- --card 02 --to pending
 seed 'in_progress-ish' done pending pending
 run --card 03 --to in_progress
 [ "$rc" = 0 ] && ! printf '%s' "$out" | grep -q 'also in_progress' && ok "in_progress-ish on another card is no second in_progress" || bad "in_progress-ish (out=$out)"
 
-# The write is atomic (0.68.11): a temp file beside the real file, renamed over it, so a reader never sees half an index.
+# The write is atomic (0.68.12): a temp file beside the real file, renamed over it, so a reader never sees half an index.
 seed pending pending pending pending
 ino() { ls -i "$1" | awk '{ print $1 }'; }
 chmod 640 "$I"; before_ino=$(ino "$I")

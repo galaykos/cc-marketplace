@@ -163,9 +163,8 @@ in_r run --name lint -- true >/dev/null 2>&1
   && [ "$(cd "$R/.claude" && find . -type f -exec cksum {} + | sort)" = "$old" ] \
   && ok "a later run writes the new receipt and log, leaving .claude/task-runner/ as it was" || bad "legacy write" "$(cat "$R/.cc-artifacts/task-runner/receipt.json")"
 
-# Runs at once share receipt.json (0.68.11): under the noclobber lock each re-reads it, so none drops another's entry. Without
-#   the lock, eight at once kept as few as one. A mkdir(1) that reports success and makes nothing (uutils losing its race, made
-#   permanent) changes nothing, since the lock is no mkdir.
+# Runs at once share receipt.json (0.68.12): under the noclobber lock each re-reads it, so none drops another's entry. A
+#   mkdir(1) that reports success and makes nothing (uutils losing its race, made permanent) changes nothing: the lock is no mkdir.
 RJ() { printf '%s' "$R/.cc-artifacts/task-runner/receipt.json"; }
 seeded
 for i in 1 2 3 4 5 6 7 8; do in_r run --name "p$i" -- true >/dev/null 2>&1 & done; wait
@@ -185,8 +184,31 @@ touch -t "$(date -d '1 minute ago' +%Y%m%d%H%M 2>/dev/null || date -v-1M +%Y%m%d
 in_r run --name late -- true >/dev/null 2>&1; r=$?
 [ "$r" = 0 ] && [ "$(jq -c '.checks | keys' "$(RJ)")" = '["late","suite"]' ] && [ ! -e "$R/.cc-artifacts/task-runner/.receipt.lock" ] \
   && ok "a lock a killed run left (a minute old) is taken over" || bad "stale lock" "rc=$r $(jq -c '.checks | keys' "$(RJ)")"
+# A stale lock is broken by a rename: when another run took the lock between this run's look and its rename, the rename
+#   moves that live lock, and it is linked back. This mv stands in for that run: it swaps in a fresh lock holding A just
+#   before the rename, notes after a second whether A's lock is still in place, then releases it as A would.
+MVD="$WS/mv-race"; mkdir -p "$MVD"
+cat > "$MVD/mv" <<EOF
+#!/bin/sh
+case "\$1" in
+  */.receipt.lock)
+    if [ ! -e "$WS/mv-race.done" ]; then
+      : > "$WS/mv-race.done"; rm -f "\$1"; printf 'A\n' > "\$1"
+      ( sleep 1; [ "\$(cat "\$1" 2>/dev/null)" = A ] && echo kept > "$WS/mv-race.out" || echo lost > "$WS/mv-race.out"; rm -f "\$1" ) &
+    fi ;;
+esac
+exec $(command -v mv) "\$@"
+EOF
+chmod +x "$MVD/mv"
+seeded; printf 'old\n' > "$R/.cc-artifacts/task-runner/.receipt.lock"
+touch -t "$(date -d '1 minute ago' +%Y%m%d%H%M 2>/dev/null || date -v-1M +%Y%m%d%H%M)" "$R/.cc-artifacts/task-runner/.receipt.lock"
+(PATH="$MVD:$PATH"; in_r run --name raced -- true >/dev/null 2>&1); r=$?
+sleep 1.5
+[ "$r" = 0 ] && [ "$(cat "$WS/mv-race.out" 2>/dev/null)" = kept ] && [ "$(jq -c '.checks | keys' "$(RJ)")" = '["raced","suite"]' ] \
+  && ok "a lock taken by another run since the stale look is put back, not deleted; this run waits for it, then records" \
+  || bad "stale-lock race" "rc=$r race=$(cat "$WS/mv-race.out" 2>&1) keys=$(jq -c '.checks | keys' "$(RJ)")"
 
-# A tee that fails does not fail the run (0.68.11): the command's exit is recorded, its log says the output was not kept.
+# A tee that fails does not fail the run (0.68.12): the command's exit is recorded, its log says the output was not kept.
 TEE1="$WS/tee-dies"; mkdir -p "$TEE1"; printf '#!/bin/sh\nexit 1\n' > "$TEE1/tee"; chmod +x "$TEE1/tee"
 seeded; H=$(git -C "$R" rev-parse HEAD); L="$R/.cc-artifacts/task-runner/receipts/big-${H:0:12}.txt"
 out=$(PATH="$TEE1:$PATH"; in_r run --name big -- seq 1 200000 2>&1 >/dev/null); r=$?
@@ -201,7 +223,7 @@ out=$(PATH="$TEE2:$PATH"; in_r run --name lint -- sh -c 'echo shown; exit 4' 2>/
 [ "$r" = 4 ] && [ "$out" = shown ] && [ "$(sed -n 2p "$L")" = "(output not kept: tee exited 1 writing the temp log)" ] && [ "$(tail -1 "$L")" = "exit 4" ] \
   && ok "a tee that fails its file but passes the output: shown, recorded, its log says why it is empty" || bad "tee fails file" "rc=$r out=<$out> log=$(cat "$L" 2>&1)"
 seeded; out=$(TMPDIR="$WS/no-such-dir"; export TMPDIR; in_r run --name suite -- sh -c 'echo ran' 2>/dev/null); r=$?
-[ "$r" = 0 ] && [ "$out" = ran ] && ok "a TMPDIR it cannot write still runs the command, exit 0 (it refused with exit 5 before)" || bad "no TMPDIR" "rc=$r out=<$out>"
+[ "$r" = 0 ] && [ "$out" = ran ] && ok "a TMPDIR it cannot write still runs the command and exits with its status" || bad "no TMPDIR" "rc=$r out=<$out>"
 seeded; H=$(git -C "$R" rev-parse HEAD)
 (CHECK_RECEIPT_TAIL_LINES=5; export CHECK_RECEIPT_TAIL_LINES; in_r run --name five -- seq 1 100 >/dev/null 2>&1)
 L="$R/.cc-artifacts/task-runner/receipts/five-${H:0:12}.txt"

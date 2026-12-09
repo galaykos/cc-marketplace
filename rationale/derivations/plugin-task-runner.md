@@ -223,7 +223,19 @@ From work package WP3 of the gitignored 12-06 plugin review (F13, F14, F15, H26;
 - **Any active-run.json muted it for good.** An abandoned run, or another session's, kept drift silent in every later
   session. It mutes now only while the file was modified within 24 h (RUN_TTL_MINUTES=1440, `find -mmin`, the age the
   chassis reminder hooks sweep markers at) and its `session_id` is the payload's or absent, the owner test candor's
-  run_clause applies. Residual: a run past 24 h that never rewrites active-run.json gets drift's nudge beside scope.sh.
+  run_clause applies. Residual: a run past 24 h that never rewrites active-run.json gets drift's nudge beside scope.sh;
+  register-run.sh keeps the mtime on purpose (gate records count from it), so that is any run resumed after a day.
+
+Review round (PR #362, the structural pass): drift muted on any live run, while scope.sh, the hook it hands the turn to,
+stands down on a run registered on another branch or one whose cards are all closed, so both were silent there. Drift now
+mutes only where scope.sh checks: scope.sh's two tests, copied (the run's branch against `symbolic-ref`, a detached HEAD
+counting as this branch; an open card through `card-status.sh --list --words`). Two cases red before. scope.sh keeps no
+TTL or owner test, so an abandoned or another session's run on this branch still has scope.sh checking beside drift. The
+`human` copy has a parity case: `drift.test.sh` extracts `def human` from this hook and from candor's gate.sh and
+compares them, whitespace folded; it skips where candor is not beside this plugin. Seen and left: the built-in review
+found that a slash command with arguments (`<command-args>`) is no request under `human`, so its turn is read against the
+typed prompt before it, where 0.68.11 read the wrapper and its arguments; that follows the brief's definition and is a
+question in the PR's report.
 
 ## plugins/task-runner/hooks/rv-consent.sh
 
@@ -1519,6 +1531,14 @@ writes unlocked and says so. Whether the receipt is extended or replaced is deci
 runs on a new commit writes it and the rest extend it. Residual, candor's too: two waiters that both judge one lock stale
 can both take it.
 
+Review round (PR #362, the built-in review, refuted to low): a waiter that judged the lock stale removed whatever file was
+there, so A could break the stale lock and take it, then B, which judged the same stale lock, removed A's live one. The
+lock now holds the run's token (`$$.<epoch>.$RANDOM`); a stale one is broken by `mv` to a name of the waiter's own, which
+only one waiter wins; when the moved file is fresh (another run took the lock between the look and the rename) it is linked
+back with `ln`, which fails if a third run took the lock meanwhile; and a run removes only a lock holding its token. The
+harness drives that race with an `mv` on PATH that swaps in a fresh lock just before the rename: the lock is kept, the run
+waits, then records (red before). Residual: the third-run window above, and a holder stalled past 10 s.
+
 **The tee.** Output went through `tee` into a temp file. A tee that stopped early left the command to die of SIGPIPE,
 recorded as exit 141; one that failed its file and kept passing output left an empty tail above `exit 0`, saying nothing.
 Reproduced with stub `tee`s on PATH (one exiting at once, one draining and exiting 1); the review relayed a crash nobody
@@ -1745,7 +1765,8 @@ drew the second-in_progress note), announce.sh and scope.sh by prefix (`doneish`
 coverage-close.sh and park-check.sh by #357's whole-word `word()` over a vocabulary they sed-scraped from this file. The one
 classifier is now `word()` in this script's table reader, the rule taskmaster's index-lint.sh applies: a STATUSES word,
 whole, followed by nothing, a space, `(` or `:`, read as bytes. `--list --words` prints it between the id and the cell
-(`-` for none) and `--statuses` prints the vocabulary. Of the two forms the brief offered, the word column: a vocabulary
+(`-` for none) and `--statuses` prints the vocabulary and takes no other argument (the review round: it had exited from the argument loop,
+so `--card 1 --to done --statuses` wrote nothing and exited 0). Of the two forms the brief offered, the word column: a vocabulary
 alone leaves each reader its own copy of the rule. It sits behind `--words` because taskmaster's `index-grammar.test.sh`
 pins the two columns `--list` prints. Changed behaviour: `in progress` and `in-progress`, which announce.sh accepted,
 are outside the vocabulary there too, as the lint FAILs them. Cases red on 0.68.11: `--list --words`, `--statuses`,

@@ -1,5 +1,5 @@
 #!/bin/bash
-# PostToolUse on Edit/Write/MultiEdit outside a live run (an active-run.json under 24 h old naming this session or none): asks once per request when 12+ files (p90 of measured edit-turns) were edited since the last human prompt and at least half go unnamed in it; new-directory files and breadth words ("rename", "everywhere") exempt.
+# PostToolUse on Edit/Write/MultiEdit outside a live run (an active-run.json under 24 h old naming this session or none, on this branch with a card open): asks once per request when 12+ files (p90 of measured edit-turns) were edited since the last human prompt and at least half go unnamed in it; new-directory files and breadth words ("rename", "everywhere") exempt.
 # The prompt is candor gate.sh's `human`: no meta line, compact summary or tool result, no text opening `<`, [SYSTEM NOTIFICATION, Stop hook feedback:, Caveat: or Another Claude session sent; read back at most 8 MiB, past which it says it could not find it.
 # Misses: depth inside a named file, a fan-out's total, a request built over several messages, wide phrasings off the word list; advisory. CC_REMIND=off or CC_DRIFT=off, else /config cc_remind / cc_drift; fails open.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/hooks/drift.sh
@@ -79,12 +79,26 @@ tr_state_dir() {
 
   # A live run, not a scope file, hands the turn to scope.sh: a leftover scope.json would mute both hooks. Live: touched
   # within RUN_TTL_MINUTES and owned by this session or none, so an abandoned or another session's run mutes nothing.
+  # And only where scope.sh checks (its own two tests, copied): this branch or a detached HEAD, and a card still open.
   RUN_TTL_MINUTES=1440
   run="$tr_dir/active-run.json"
   if [ -r "$run" ] && [ -n "$(find "$run" -prune -mmin -"$RUN_TTL_MINUTES" 2>/dev/null)" ]; then
     owner=$(jq -r '.session_id? // empty' "$run" 2>/dev/null)
     sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
-    if [ -z "$owner" ] || [ -z "$sid" ] || [ "$owner" = "$sid" ]; then exit 0; fi
+    if [ -z "$owner" ] || [ -z "$sid" ] || [ "$owner" = "$sid" ]; then
+      mute=1
+      run_branch=$(jq -r '.branch // empty' "$run" 2>/dev/null)
+      here=$(git -C "$root" symbolic-ref -q HEAD 2>/dev/null) && here=${here#refs/heads/} || here=""
+      [ -n "$run_branch" ] && [ -n "$here" ] && [ "$run_branch" != "$here" ] && mute=0
+      run_index=$(jq -r '.index_path // empty' "$run" 2>/dev/null)
+      case "$run_index" in '') ;; /*) ;; *) run_index="$root/$run_index" ;; esac
+      if [ "$mute" = 1 ] && [ -n "$run_index" ] && [ -r "$run_index" ]; then
+        open=$(bash "$(dirname "$0")/../scripts/card-status.sh" --index "$run_index" --list --words 2>/dev/null |
+          awk -F'\t' '{ t++; if ($2 != "done" && $2 != "parked" && $2 != "skipped") o++ } END { if (t > 0) print o + 0 }')
+        [ "$open" = 0 ] && mute=0
+      fi
+      [ "$mute" = 0 ] || exit 0
+    fi
   fi
 
   tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)

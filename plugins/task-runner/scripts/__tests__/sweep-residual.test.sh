@@ -92,8 +92,8 @@ else echo "FAIL: legacy sweep state"; rc=1; fi
 printf 'fetch(a)\n' > "$O/src/a.ts"
 expect "once fixed, neither state file counts as residual" 0 --measure --id m5 --dir "$O"
 
-# An option given no value is a usage error (0.68.11): `shift 2` with one argument left shifted nothing, so it looped forever.
-# Each runs under a 10 s cap where one exists, so the old loop reads as a FAIL (124), never a hung harness.
+# An option given no value is a usage error (0.68.12). Each runs under a 10 s cap where one exists, so a loop reads as a
+# FAIL (124), never a hung harness.
 cap=""; for b in timeout gtimeout; do command -v "$b" >/dev/null 2>&1 && { cap=$b; break; }; done
 for args in "--measure --id" "--freeze --id m9 --pattern" "--freeze --id m9 --pattern x --dir" "--freeze --id m9 --pattern x --glob" \
             "--allow --id m1 --file" "--allow --id m1 --file x --reason"; do

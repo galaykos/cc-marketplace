@@ -159,9 +159,9 @@ out="$(fire "$(mkc 'fix the login page title' "$E/components/shared" 14)" "$E")"
 case "$out" in *"14 files edited"*) pass "new files in a directory that already held one still count" ;;
   *) fail "new files in a directory that already held one still count" "got: ${out:-<silent>}" ;; esac
 
-# ---- 10. THE ASK IS THE LAST HUMAN PROMPT (0.68.11) ------------------------------------
-# candor gate.sh's `human`: a line the host writes as "user" after the edits is no request. Before, the last string user
-# line was the ask, so each of these, written after 20 edits, left "0 files since the request" and the hook silent.
+# ---- 10. THE ASK IS THE LAST HUMAN PROMPT (0.68.12) ------------------------------------
+# candor gate.sh's `human`: a line the host writes as "user" is no request. Each of these follows 20 edits; read as the
+# request, it would leave "0 files since the request" and the hook silent.
 i=0
 while IFS= read -r line; do
   i=$((i + 1)); tp="$(mk 'fix the login page title' 20)"; printf '%s\n' "$line" >> "$tp"
@@ -189,10 +189,10 @@ c="$TMP/cwd-blocks"; mkdir -p "$c"
 out="$(fire "$tp" "$c")"
 case "$out" in *"20 files edited"*) pass "a prompt of text blocks is the request" ;; *) fail "a prompt of text blocks is the request" "got: ${out:-<silent>}" ;; esac
 
-# ---- 11. A LONG TURN: read back to the prompt, bounded by 8 MiB (0.68.11) ---------------
+# ---- 11. A LONG TURN: read back to the prompt, bounded by 8 MiB (0.68.12) ---------------
 # filler <file> <lines>: tool results, the bulk of a real long turn, ~130 bytes each.
 filler() { awk -v n="$2" 'BEGIN { for (i = 1; i <= n; i++) printf "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"content\":\"line %08d of output\"}]}}\n", i }' >> "$1"; }
-# A 25k-line turn: the request, its 20 edits, then 25,000 lines of tool output. The 900-line window before read none of it.
+# A 25k-line turn: the request, its 20 edits, then 25,000 lines of tool output, far more than any fixed line window holds.
 tp="$(mk 'fix the login page title' 20)"; filler "$tp" 25000
 c="$TMP/cwd-long"; mkdir -p "$c"
 out="$(fire "$tp" "$c")"
@@ -225,7 +225,7 @@ printf '{"type":"user","message":{"role":"user","content":"fix the login page ti
 c="$TMP/cwd-far-quiet"; mkdir -p "$c"
 [ -z "$(fire "$tp" "$c")" ] && pass "past 8 MiB with no edits in the window: silent" || fail "past 8 MiB with no edits in the window: silent" "spoke"
 
-# ---- 12. A RUN MUTES ONLY WHILE LIVE: 24 h, this session or none (0.68.11) --------------
+# ---- 12. A RUN MUTES ONLY WHILE LIVE: 24 h, this session or none, where scope.sh checks (0.68.12)
 stamp_old() { touch -t "$(date -d '25 hours ago' +%Y%m%d%H%M 2>/dev/null || date -v-25H +%Y%m%d%H%M)" "$1"; }
 c="$TMP/cwd-stale"; mkdir -p "$c/.cc-artifacts/task-runner"
 echo '{"slug":"t"}' > "$c/.cc-artifacts/task-runner/active-run.json"; stamp_old "$c/.cc-artifacts/task-runner/active-run.json"
@@ -239,6 +239,32 @@ c="$TMP/cwd-mine"; mkdir -p "$c/.cc-artifacts/task-runner"
 echo '{"slug":"t","session_id":"11111111-2222-3333-4444-555555555555"}' > "$c/.cc-artifacts/task-runner/active-run.json"
 out="$(fire "$(mk 'fix the login page title' 20)" "$c")"
 [ -z "$out" ] && pass "this session's run, under 24 h old, mutes it" || fail "this session's run, under 24 h old, mutes it" "$out"
+# scope.sh stands down on a run registered on another branch, or one whose cards are all closed: drift speaks there.
+B="$TMP/branchrepo"; mkdir -p "$B/.cc-artifacts/task-runner" "$B/cards"; git init -q "$B" 2>/dev/null
+git -C "$B" symbolic-ref HEAD refs/heads/feature 2>/dev/null
+printf '| # | Title | Status |\n|---|---|---|\n| 01 | a | done |\n| 02 | b | pending |\n' > "$B/cards/00-INDEX.md"
+echo '{"slug":"t","branch":"feature","index_path":"cards/00-INDEX.md"}' > "$B/.cc-artifacts/task-runner/active-run.json"
+out="$(fire "$(mk 'fix the login page title' 20)" "$B")"
+[ -z "$out" ] && pass "a run on this branch with an open card mutes it" || fail "a run on this branch with an open card mutes it" "$out"
+echo '{"slug":"t","branch":"other","index_path":"cards/00-INDEX.md"}' > "$B/.cc-artifacts/task-runner/active-run.json"
+out="$(fire "$(mk 'fix the login page title' 20)" "$B")"
+[ -n "$out" ] && pass "a run registered on another branch mutes nothing (scope.sh is silent there)" || fail "a run registered on another branch mutes nothing" "stayed silent"
+echo '{"slug":"t","branch":"feature","index_path":"cards/00-INDEX.md"}' > "$B/.cc-artifacts/task-runner/active-run.json"
+printf '| # | Title | Status |\n|---|---|---|\n| 01 | a | done |\n| 02 | b | skipped (dropped) |\n' > "$B/cards/00-INDEX.md"
+rm -rf "$B/.cc-artifacts/task-runner"/drift-*
+out="$(fire "$(mk 'fix the login page title' 20)" "$B")"
+[ -n "$out" ] && pass "a run whose cards are all closed mutes nothing (scope.sh is silent there)" || fail "a run whose cards are all closed mutes nothing" "stayed silent"
+
+# The request rule is candor gate.sh's: its `def human` and this hook's must read alike, or one plugin learns a new injected
+# prefix and the other takes that line as the request.
+G2="$ROOT/../candor/hooks/gate.sh"
+defs() { awk '/def human:/ { on = 1 } on { print } on && /\| not\);/ { exit }' "$1" | tr -s ' \t\n' ' '; }
+if [ -f "$G2" ]; then
+  a=$(defs "$HOOK"); b=$(defs "$G2")
+  [ -n "$a" ] && [ "$a" = "$b" ] && pass "def human matches candor gate.sh's" || fail "def human matches candor gate.sh's" "drift: $a | candor: $b"
+else
+  printf 'SKIP: candor gate.sh not beside this plugin, so def human is not compared\n'
+fi
 
 printf '\n'
 [ "$rc" -eq 0 ] && printf 'drift.test: all cases passed\n' || printf 'drift.test: FAILURES above\n'

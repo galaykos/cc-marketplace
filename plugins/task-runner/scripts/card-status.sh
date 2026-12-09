@@ -10,10 +10,10 @@ REASONS="evidence misspec needs-user split guard"
 die() { printf '%s: %s\n' "$PROG" "$1" >&2; exit 2; }
 refuse() { printf '%s: %s\n' "$PROG" "$1" >&2; exit 1; }
 
-idx="" card="" to="" reason="" detail="" children="" list=0 words=0
+idx="" card="" to="" reason="" detail="" children="" list=0 words=0 statuses=0
 while [ $# -gt 0 ]; do
   case "$1" in
-    --statuses) printf '%s\n' "$STATUSES"; exit 0 ;;
+    --statuses) statuses=1; shift ;;
     --list) list=1; shift ;;
     --words) words=1; shift ;;
     --index|--card|--to|--reason|--detail|--children)
@@ -26,6 +26,10 @@ while [ $# -gt 0 ]; do
     *) die "usage: card-status.sh --index <00-INDEX.md> --card NN --to <status> [--reason R] [--detail D] [--children \"NN NN\"] | --index <00-INDEX.md> --list [--words] | --statuses" ;;
   esac
 done
+if [ "$statuses" = 1 ]; then
+  [ -z "$idx$card$to$reason$detail$children" ] && [ "$list$words" = 00 ] || die "--statuses takes no other argument"
+  printf '%s\n' "$STATUSES"; exit 0
+fi
 [ -n "$idx" ] && [ -f "$idx" ] || die "no index file: ${idx:-<none>}"
 [ "$list" = 1 ] || [ "$words" = 0 ] || die "--words goes with --list"
 [ "$list" = 1 ] || [ -n "$card" ] || die "--card is required"

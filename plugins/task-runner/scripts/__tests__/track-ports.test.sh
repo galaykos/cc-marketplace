@@ -15,9 +15,9 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 R="$T/repo"; mkdir -p "$R"
 git -C "$R" init -q && git -C "$R" config user.email t@t.t && git -C "$R" config user.name t \
   && echo a > "$R/a.txt" && git -C "$R" add a.txt && git -C "$R" commit -qm seed || { printf 'FAIL: cannot build a repository\n'; exit 1; }
-# A fixed 47100 failed once on CI: something listened in 47100-47109, so the claim moved on (#352). BASE is now the first of
-#   200 ports this harness finds no listener on, by the script's own connect probe, below 32768 so no port-0 listener
-#   (Linux hands those out from 32768-60999, macOS from 49152) can land there between the probe and the claims.
+# BASE is the first of 200 ports this harness finds no listener on, by the script's own connect probe, so a listener on the
+#   runner cannot move an expected block; below 32768, so no port-0 listener (Linux hands those out from 32768-60999, macOS
+#   from 49152) can land there between the probe and the claims.
 listening() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 none_listen() { # <first> <last>: status 0 when nothing listens on any port from first to last
   local p=$1

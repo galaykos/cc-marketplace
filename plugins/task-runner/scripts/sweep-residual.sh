@@ -43,7 +43,7 @@ while [ $# -gt 0 ]; do
     --measure) mode=measure; shift ;;
     --allow) mode=allow; shift ;;
     --id|--pattern|--dir|--glob|--file|--reason)
-      # `shift 2` with one argument left shifts nothing, so an option given no value looped here forever.
+      # `shift 2` with one argument left shifts nothing, so a missing value is refused before it.
       [ $# -ge 2 ] || usage "$1 needs a value"
       case "$1" in
         --id) id=$2 ;; --pattern) pattern=$2 ;; --dir) dir=$2 ;;
