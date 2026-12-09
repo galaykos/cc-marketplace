@@ -2237,3 +2237,64 @@ if read == 0:
 sys.exit(bad)
 ' "$*"
 }
+
+# pc_prose_fidelity <old_md> <new_md> — net loss between two versions of one prose file: fewer negations in total, a condition word (unless, only if, otherwise, …) dropped, binding modals traded for permissive ones, or a code span, number or link gone; prints one "fidelity-<kind> <items>" line per kind, returns 1 if any, 2 if a file is unreadable or python3 is missing.
+# Misses fenced code blocks, a negation moved to another word ("not X" to "never X" keeps the total), a rule cut whole with no such word in it, a bare 1, list numbers, a fact moved to another sentence, and whether the loss was the point of the edit.
+# Why, limits, history: rationale/derivations/scripts-lib.md § pc_prose_fidelity
+pc_prose_fidelity() {
+  command -v python3 >/dev/null 2>&1 || return 2
+  [ -r "$1" ] && [ -r "$2" ] || return 2
+  python3 -I -c '
+import re, sys
+from collections import Counter
+Q = chr(39)
+def load(path):
+    with open(path, "rb") as fh:
+        t = fh.read().decode("utf-8", "replace")
+    t = t.replace(chr(0x2019), Q).replace(chr(0x2018), Q)
+    t = re.sub(r"(?ms)^[ \t]*(`{3,}|~{3,}).*?^[ \t]*\1[^\n]*$", " ", t)
+    spans = Counter(re.findall(r"`[^`\n]+`", t))
+    t = re.sub(r"`[^`\n]+`", " ", t)
+    links = Counter(re.findall(r"\]\(([^)\s]+)", t))
+    t = re.sub(r"\]\([^)]*\)", "] ", t)
+    links.update(re.findall(r"https?://[^\s)>\]]*[^\s)>\].,;:!?]", t))
+    t = re.sub(r"https?://[^\s)>\]]+", " ", t)
+    t = re.sub(r"(?m)^[ \t]*\d+[.)][ \t]", " ", t)
+    nums = Counter(n for n in re.findall(r"(?<![\w.-])\d+(?:[.,]\d+)*%?", t) if n != "1")
+    low = t.lower().replace("n" + Q + "t", " not")
+    def count(pattern):
+        return Counter(m.group(0) for m in re.finditer(pattern, low))
+    return {
+        "neg": count(r"\b(?:not|never|no|cannot|without|nothing|none|nor|neither|unable)\b"),
+        "cond": count(r"\b(?:unless|only\s+if|only\s+when|as\s+long\s+as|so\s+long\s+as|provided\s+that|otherwise|except\s+(?:when|if))\b"),
+        "bind": count(r"\b(?:must|shall|required|needs?\s+to|ha(?:ve|s)\s+to)\b"),
+        "perm": count(r"\b(?:may|might|can|could|optional|optionally)\b"),
+        "span": spans, "num": nums, "link": links,
+    }
+def norm(c):
+    return Counter({re.sub(r"\s+", " ", k): v for k, v in c.items()})
+def show(c, sign):
+    items = ["%s %s%d" % (k, sign, v) for k, v in sorted(c.items())]
+    return ", ".join(items[:6]) + (", and %d more" % (len(items) - 6) if len(items) > 6 else "")
+try:
+    old, new = load(sys.argv[1]), load(sys.argv[2])
+except OSError:
+    sys.exit(2)
+out = []
+on, nn = norm(old["neg"]), norm(new["neg"])
+if sum(nn.values()) < sum(on.values()):
+    out.append("fidelity-negation-dropped " + show(on - nn, "-"))
+lost = norm(old["cond"]) - norm(new["cond"])
+if lost:
+    out.append("fidelity-condition-dropped " + show(lost, "-"))
+bl, pg = norm(old["bind"]) - norm(new["bind"]), norm(new["perm"]) - norm(old["perm"])
+if bl and pg:
+    out.append("fidelity-modal-weakened " + show(bl, "-") + "; " + show(pg, "+"))
+for key, kind in (("span", "code-span-missing"), ("num", "number-missing"), ("link", "link-missing")):
+    lost = old[key] - new[key]
+    if lost:
+        out.append("fidelity-%s %s" % (kind, show(lost, "-")))
+print("\n".join(out)) if out else None
+sys.exit(1 if out else 0)
+' "$1" "$2"
+}
