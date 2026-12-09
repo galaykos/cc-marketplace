@@ -822,6 +822,197 @@ echo '<project><artifactId>archunit-junit5</artifactId></project>' > "$aun/pom.x
 printf 'class PlainTest {}\n' > "$aun/src/test/java/PlainTest.java"
 check "ArchUnit on the classpath with no rule class is not a checker" "$aun" 1 "none"
 
+# --- CI credit for every analyzer: run: values, the scripts they reach and mapped uses: actions --------
+# Backlog L356-Q3 (#356 REPORT Q3): every analyzer but the dependency checkers read the raw workflow text, so phpstan.neon in a
+# paths: filter, a step name or a cache key credited the tool. Each record now needs a run: command word, a script it reaches,
+# or a uses: action in action_tool's map.
+cic="$tmp/ci-credit"; mkdir -p "$cic/.github/workflows"
+cat > "$cic/composer.json" <<'JSON'
+{
+    "require-dev": {"phpstan/phpstan": "^2", "vimeo/psalm": "^6", "squizlabs/php_codesniffer": "^3", "laravel/pint": "^1"},
+    "scripts": {
+        "analyse": "@php vendor/bin/phpstan analyse --memory-limit=1G",
+        "cs": [
+            "@php vendor/bin/phpcs"
+        ]
+    }
+}
+JSON
+cat > "$cic/package.json" <<'JSON'
+{
+  "devDependencies": {"typescript": "^5", "eslint": "^9", "@biomejs/biome": "^2", "stylelint": "^16", "pa11y-ci": "^3", "@lhci/cli": "^0.14"},
+  "scripts": {"typecheck": "cross-env NODE_OPTIONS=--max-old-space-size=4096 tsc --noEmit", "lint": "eslint ."}
+}
+JSON
+printf 'parameters:\n    level: 8\n' > "$cic/phpstan.neon"
+echo '<?xml version="1.0"?><psalm errorLevel="3"></psalm>' > "$cic/psalm.xml"
+echo '<ruleset/>' > "$cic/phpcs.xml"; echo '{}' > "$cic/pint.json"
+echo '{"compilerOptions":{"strict":true}}' > "$cic/tsconfig.json"; echo 'export default [];' > "$cic/eslint.config.js"
+echo '{}' > "$cic/biome.json"; echo '{}' > "$cic/.stylelintrc.json"; echo '{}' > "$cic/.pa11yci"; echo '{}' > "$cic/lighthouserc.json"
+cat > "$cic/.github/workflows/noise.yml" <<'YML'
+on:
+  push:
+    paths: ['phpstan.neon', 'psalm.xml', 'eslint.config.js', 'tsconfig.json']
+  pull_request:
+    paths-ignore:
+      - 'phpcs.xml'
+      - '.stylelintrc.json'
+jobs:
+  a:
+    steps:
+      - name: Run phpstan, psalm, tsc and eslint
+        run: echo "phpstan psalm tsc stylelint are off for now"
+      - uses: shivammathur/setup-php@v2
+        with:
+          tools: phpstan, psalm, phpcs
+      - uses: biomejs/setup-biome@v2
+      - uses: actions/cache@v4
+        with:
+          path: var/cache/phpstan
+          key: tsc-${{ hashFiles('tsconfig.json') }}
+      # - uses: php-actions/phpcs@v3
+      # - run: vendor/bin/pint --test
+      - run: composer require --dev phpstan/phpstan vimeo/psalm laravel/pint
+      - run: npm i -D eslint stylelint typescript pa11y-ci @lhci/cli
+YML
+for t in phpstan psalm phpcs pint tsc eslint biome stylelint pa11y lighthouse-ci; do
+  refute "a paths filter, a step name, an echo, an install, a cache key, a setup action or a comment never credits $t" "$cic" "noise.yml $t"
+done
+cat > "$cic/.github/workflows/lookup.yml" <<'YML'
+jobs:
+  a:
+    steps:
+      - run: command -v vendor/bin/phpstan || composer install
+      - run: curl -LO https://github.com/phpstan/phpstan/releases/latest/download/phpstan.phar && chmod +x phpstan.phar
+      - run: which psalm
+YML
+for t in phpstan psalm; do
+  refute "looking $t up, downloading it or making it executable is not its run" "$cic" "lookup.yml $t"
+done
+cat > "$cic/.github/workflows/matrix.yml" <<'YML'
+jobs:
+  a:
+    strategy:
+      matrix:
+        cmd: ['vendor/bin/phpstan analyse', 'vendor/bin/psalm', 'npx eslint .']
+    steps:
+      - run: ${{ matrix.cmd }}
+YML
+for t in phpstan psalm eslint; do
+  refute "a matrix value behind run: \${{ matrix.cmd }} is not read, so it never credits $t" "$cic" "matrix.yml $t"
+done
+cat > "$cic/.github/workflows/block.yml" <<'YML'
+jobs:
+  a:
+    steps:
+      - name: Static analysis
+        run: |
+          set -e
+          if [ -f phpstan.neon ]; then
+            vendor/bin/phpstan analyse --no-progress
+          fi
+      - run: >
+          php -d memory_limit=-1
+          vendor/bin/psalm --no-progress
+YML
+check "a literal run: | block and a folded run: > block credit the tool they run" "$cic" 0 \
+  "ci .github/workflows/block.yml phpstan direct" "ci .github/workflows/block.yml psalm direct"
+printf 'jobs:\n  a:\n    steps:\n      - uses: php-actions/phpstan@v3\n' > "$cic/.github/workflows/action-bare.yml"
+cat > "$cic/.github/workflows/action-with.yml" <<'YML'
+jobs:
+  a:
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHPStan
+        uses: php-actions/phpstan@v3
+        with:
+          level: 5
+          configuration: phpstan.neon
+YML
+check "uses: php-actions/phpstan@v3, with and without with: inputs, credits phpstan via-action" "$cic" 0 \
+  "ci .github/workflows/action-bare.yml phpstan via-action" "ci .github/workflows/action-with.yml phpstan via-action"
+cat > "$cic/.github/workflows/actions.yml" <<'YML'
+jobs:
+  a:
+    steps:
+      - uses: "docker://ghcr.io/psalm/psalm-github-actions:6.20.6"
+      - { uses: aglipanci/laravel-pint-action@2.4, with: { testMode: true } }
+      - uses: EPMatt/reviewdog-action-tsc@v1 # pinned
+      - uses: reviewdog/action-eslint@v1
+        with:
+          fail_level: error
+      - uses: mongolyy/reviewdog-action-biome@v2
+      - uses: reviewdog/action-stylelint@v1
+      - uses: treosh/lighthouse-ci-action@v12
+YML
+check "a docker:// image, a flow mapping, a mixed-case name and a pinned action credit their tool via-action" "$cic" 0 \
+  "ci .github/workflows/actions.yml psalm via-action" "ci .github/workflows/actions.yml pint via-action" \
+  "ci .github/workflows/actions.yml tsc via-action" "ci .github/workflows/actions.yml eslint via-action" \
+  "ci .github/workflows/actions.yml biome via-action" "ci .github/workflows/actions.yml stylelint via-action" \
+  "ci .github/workflows/actions.yml lighthouse-ci via-action"
+printf 'jobs:\r\n  a:\r\n    steps:\r\n      - uses: php-actions/phpcs@v3\r\n' > "$cic/.github/workflows/crlf.yml"
+check "a CRLF workflow's uses: still credits its tool" "$cic" 0 "ci .github/workflows/crlf.yml phpcs via-action"
+cat > "$cic/.github/workflows/unmapped.yml" <<'YML'
+jobs:
+  a:
+    uses: ./.github/workflows/phpstan.yml
+  b:
+    steps:
+      - uses: wearerequired/lint-action@v2
+        with:
+          eslint: true
+          stylelint: true
+YML
+for t in phpstan eslint stylelint; do
+  refute "a reusable workflow or an action outside the map never credits $t" "$cic" "unmapped.yml $t"
+done
+printf 'jobs:\n  a:\n    steps:\n      - uses: biomejs/setup-biome@v2\n      - run: biome ci .\n' > "$cic/.github/workflows/biome.yml"
+check "setup-biome followed by a biome run credits biome from the run" "$cic" 0 "ci .github/workflows/biome.yml biome direct"
+echo 'run: npx @biomejs/biome format --write .' > "$cic/.github/workflows/biomefmt.yml"
+refute "biome format runs no lint rule, so it never credits biome" "$cic" "biomefmt.yml biome"
+cat > "$cic/.github/workflows/both.yml" <<'YML'
+jobs:
+  a:
+    steps:
+      - run: vendor/bin/phpstan analyse
+      - uses: php-actions/phpstan@v3
+YML
+check "a run: beside a mapped action reads direct" "$cic" 0 "ci .github/workflows/both.yml phpstan direct"
+refute "and is not reported twice" "$cic" "both.yml phpstan via-action"
+cat > "$cic/.github/workflows/scripts.yml" <<'YML'
+jobs:
+  a:
+    steps:
+      - run: |
+          composer analyse
+          npm run typecheck
+          composer cs
+YML
+check "a script a run: block invokes keeps via-script: @php, cross-env and a composer array" "$cic" 0 \
+  "ci .github/workflows/scripts.yml phpstan via-script" "ci .github/workflows/scripts.yml tsc via-script" \
+  "ci .github/workflows/scripts.yml phpcs via-script"
+echo 'run: npx pa11y-ci' > "$cic/.github/workflows/pa11y.yml"
+check "pa11y-ci, the binary the detector prints, credits pa11y" "$cic" 0 "ci .github/workflows/pa11y.yml pa11y direct"
+echo 'run: npx @lhci/cli@0.14 autorun' > "$cic/.github/workflows/lhci.yml"
+check "a lighthouse-ci run reads lighthouse-ci, the analyzer record's name" "$cic" 0 "ci .github/workflows/lhci.yml lighthouse-ci direct"
+refute "never lhci" "$cic" "lhci.yml lhci"
+echo 'run: npx vue-tsc --noEmit && npx astro build' > "$cic/.github/workflows/near.yml"
+refute "vue-tsc never credits tsc" "$cic" "near.yml tsc"
+refute "astro build never credits astro-check" "$cic" "near.yml astro-check"
+wcase() { printf 'jobs:\n  a:\n    steps:\n      - run: %s\n' "$2" > "$cic/.github/workflows/$1.yml"; }
+wcase w-filter 'pnpm --filter web exec eslint .'
+wcase w-node 'node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit'
+wcase w-timeout 'timeout 10m vendor/bin/pint --test'
+wcase w-npxp 'npx -p typescript tsc --noEmit'
+wcase w-cexec 'composer exec phpstan -- analyse'
+wcase w-phpd 'php -d xdebug.mode=off vendor/bin/psalm'
+wcase w-xargs 'git diff --name-only | xargs -n 50 vendor/bin/phpcs'
+wcase w-yarnws 'yarn workspace web stylelint "**/*.css"'
+wcase w-if 'if [ -f phpstan.neon ]; then vendor/bin/phpstan analyse; fi'
+for c in w-filter:eslint w-node:tsc w-timeout:pint w-npxp:tsc w-cexec:phpstan w-phpd:psalm w-xargs:phpcs w-yarnws:stylelint w-if:phpstan; do
+  check "a tool behind a wrapper still counts (${c%%:*}.yml)" "$cic" 0 "ci .github/workflows/${c%%:*}.yml ${c#*:} direct"
+done
+
 # --- usage ------------------------------------------------------------------
 out=$(bash "$DET" "$tmp/does-not-exist" 2>&1); rc=$?
 if [ "$rc" -eq 2 ] && grep -qF 'not a directory' <<<"$out"; then

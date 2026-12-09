@@ -305,3 +305,61 @@ From the independent review of #340 (lows 10-17) and the delegate's own lows.
   aMustNotUseB and left archunit_store byte-identical; the same task without the
   prefix passed and rewrote the store. Not gated: the harness checks the printed text.
 ```
+
+### CI credit from run: values and uses: actions (2026-12-09, code-review 0.39.3)
+
+```text
+Why: backlog L356-Q3 (#356 REPORT Q3). After 0.39.1 only the dependency checkers and
+ArchUnit read run: values; the other 17 tools still grepped the raw workflow text, so
+phpstan.neon in a paths: filter, a step name:, a cache key:, setup-php's tools:, an echo
+or composer require phpstan/phpstan earned "ci <wf> phpstan direct". 22 of the 41 new
+harness checks fail against 0.39.1.
+
+Decisions:
+- One reader for every tool: dep_cmds became cmd_words, which prints each command's
+  command word and the word after it (astro check, biome ci). The direct, via-script and
+  ArchUnit readings share ci_commands; no tool kept the raw reading, since each real run
+  the old grep caught is a run: command word, a script it reaches, or a mapped action.
+- Wrappers added, each a run #356's dep_cmds would have lost (checked by piping the
+  commands through 0.39.1's dep_cmds: it printed "", cross-env, pnpm, node, timeout,
+  typescript, composer, xdebug.mode=off, xargs, workspace, if and cli): composer's @php,
+  composer exec, cross-env, node <path>/bin/<tool>[.js], timeout <duration>, xargs and its
+  value flags, npx -p <pkg>, php -d/-c/-z, npm/pnpm/yarn/bun flags before the subcommand
+  (--filter, -F, -C, --dir, --prefix, --cwd, --workspace, npm -w), yarn workspace <name>,
+  shell keywords if then else elif do while until !. command -v/-V is a lookup, not a
+  wrapper. @lhci/cli and @axe-core/cli are mapped to their binaries.
+- uses: credit is a closed map (action_tool), labelled via-action, not direct: the
+  action's inputs decide enforcement. Each entry read 2026-12-09 through gh api
+  (repo exists, not archived, action.yml or README runs the tool): php-actions/phpstan
+  (command defaults to analyse), oskarstark/phpstan-ga (docker image, README uses
+  docker://oskarstark/phpstan-ga), psalm/psalm-github-actions (README uses
+  docker://ghcr.io/psalm/psalm-github-actions[:tag]), php-actions/phpcs,
+  aglipanci/laravel-pint-action (fixes unless testMode: true), EPMatt/reviewdog-action-tsc,
+  reviewdog/action-eslint and reviewdog/action-stylelint (fail_level defaults to none),
+  mongolyy/reviewdog-action-biome, oxc-project/oxlint-action (changed files on a PR unless
+  all-files), sibiraj-s/action-eslint (changed files unless all-files),
+  treosh/lighthouse-ci-action. Not mapped: php-actions/psalm, reviewdog/action-phpstan,
+  rectorphp/rector-github-action, biomejs/biome-action, reviewdog/action-oxlint and
+  actionsx/prettier do not exist (404); biomejs/setup-biome only installs;
+  wearerequired/lint-action and super-linter pick tools from inputs; creyD/prettier_action
+  formats with --write by default. A setup-only action earns nothing by itself.
+- biome counts only as check, ci or lint: biome format runs no lint rule.
+- pa11y matches pa11y and pa11y-ci: the old pattern refused the hyphen, so the detector's
+  own printed invocation, npx pa11y-ci, never earned a record. The ci record for
+  Lighthouse CI says lighthouse-ci, the analyzer record's name (was lhci).
+- A matrix value behind run: ${{ matrix.cmd }} is not read (the brief's pick): a
+  matrix holds commands and non-commands alike, and run: ${{ … }} names neither.
+- ruff and mypy are not in the map: the detector reports neither tool.
+
+Not caught: docker run of an analyzer image (the old grep credited it), concurrently,
+npm-run-all, a shell -c string, make, a reusable workflow, a local composite action, a
+retry action's command: input, a uses: line inside a run: | block (read as a step), a
+biome or npm flag before the subcommand other than those listed, sudo or env flags with
+values other than -u, -g, -C, --unset, --chdir, and a workflow that never triggers
+(workflow_dispatch only) still reads as a run.
+
+/code-review:review's rv/ sweep (same release): the line ran in the shell's directory,
+so from a subdirectory it missed the root's rv/; it now runs in a subshell at
+git rev-parse --show-toplevel, as code-architecture's drift-review patch line does
+(#363), falling back to the current directory outside git.
+```

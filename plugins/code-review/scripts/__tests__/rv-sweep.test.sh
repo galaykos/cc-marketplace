@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # rv-sweep.test.sh — runs the rv/ sweep line commands/review.md has the review run before it writes a patch, in scratch dirs: its own
-#   diff-*.patch and arch-*.md files 14 days old go, younger ones, other names, symlinks and a symlinked rv/ stay, no rv/ exits 0.
+#   diff-*.patch and arch-*.md files 14 days old go, younger ones, other names, symlinks and a symlinked rv/ stay, no rv/ exits 0, and run from a subdirectory it clears the root's rv/.
 #   Also feeds the line to command-guard's destructive-guard when that plugin sits beside this one: it must not ask. Misses whether a
 #   review session runs the line at all (agent-graded) and clocks or filesystems that report odd mtimes.
 # Why, limits, history: rationale/derivations/plugin-code-review.md § plugins/code-review/scripts/__tests__/rv-sweep.test.sh
@@ -56,13 +56,22 @@ ln -s "$T/elsewhere" "$lnk/.cc-artifacts/code-review/rv"
 sweep_in "$lnk" >/dev/null
 [ -f "$T/elsewhere/arch-6666666.md" ] && ok "an rv/ that is a symlink is not followed" || bad "an rv/ that is a symlink is not followed" "the file it points into was removed"
 
+# Run from a subdirectory, the sweep still clears the repository root's rv/, where the review writes its patch.
+sd="$T/subdir"; mkdir -p "$sd/.cc-artifacts/code-review/rv" "$sd/src/deep"; (cd "$sd" && git init -q)
+printf 'x\n' > "$sd/.cc-artifacts/code-review/rv/arch-9999999.md"; printf 'x\n' > "$sd/.cc-artifacts/code-review/rv/diff-9999999.patch"
+aged 720 "$sd/.cc-artifacts/code-review/rv/arch-9999999.md"
+out=$(sweep_in "$sd/src/deep"); rc=$?
+[ "$rc" -eq 0 ] && [ -z "$out" ] && [ ! -e "$sd/.cc-artifacts/code-review/rv/arch-9999999.md" ] && [ -f "$sd/.cc-artifacts/code-review/rv/diff-9999999.patch" ] \
+  && ok "run from a subdirectory, the sweep clears the repository root's rv/" || bad "run from a subdirectory, the sweep clears the repository root's rv/" "rc=$rc out=$out"
+[ ! -e "$sd/src/deep/.cc-artifacts" ] && ok "and makes nothing in the subdirectory" || bad "and makes nothing in the subdirectory" "created"
+
 dg="$(cd "$(dirname "$0")/../../.." && pwd)/command-guard/hooks/destructive-guard.sh"
 if [ -f "$dg" ] && command -v jq >/dev/null 2>&1; then
   g="$T/guarded"; mkdir -p "$g/.cc-artifacts/code-review/rv"; (cd "$g" && git init -q)
   printf 'x\n' > "$g/.cc-artifacts/code-review/rv/arch-8888888.md"
   guard() { jq -cn --arg c "$1" --arg d "$g" '{session_id:"rv",transcript_path:"/nowhere/rv.jsonl",cwd:$d,tool_name:"Bash",tool_input:{command:$c}}' \
     | env -u CLAUDE_DESTRUCTIVE_GUARD -u CLAUDE_PLUGIN_OPTION_CLAUDE_DESTRUCTIVE_GUARD bash "$dg" 2>/dev/null; }
-  out=$(guard "${sweep%-exec rm -f -- \{\} +}-delete")
+  out=$(guard "${sweep/-exec rm -f -- \{\} +/-delete}")
   case "$out" in *permissionDecision*) ok "control: the guard asks about the same sweep written with -delete" ;;
     *) bad "control: the guard asks about the same sweep written with -delete" "${out:-<silent>}" ;; esac
   out=$(guard "$sweep")

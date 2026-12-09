@@ -96,7 +96,7 @@ do not pile up (a sweep of nothing is silent and exits 0; `-exec rm -f`, not `-d
 command-guard reads as an unrecoverable delete and asks about):
 
 ```bash
-[ ! -d .cc-artifacts/code-review/rv ] || find .cc-artifacts/code-review/rv -maxdepth 1 -type f \( -name 'diff-*.patch' -o -name 'arch-*.md' \) -mmin +20160 -exec rm -f -- {} +
+(cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && { [ ! -d .cc-artifacts/code-review/rv ] || find .cc-artifacts/code-review/rv -maxdepth 1 -type f \( -name 'diff-*.patch' -o -name 'arch-*.md' \) -mmin +20160 -exec rm -f -- {} +; })
 ```
 
 Name the patch path in every reviewer prompt and state "cite line numbers from the working
