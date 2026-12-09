@@ -17,9 +17,11 @@ while IFS= read -r start; do
   verdict=$(printf '%s\n' "$block" | sed -n 's/^VERDICT:[[:space:]]*//p' | head -1 | tr -d '[:space:]')
   # FETCH runs until the next ALL-CAPS field line.
   fetch=$(printf '%s\n' "$block" | awk '/^FETCH:/{f=1} f && /^[A-Z_]+:/ && !/^FETCH:/{f=0} f{print}')
-  # CORROBORATION runs on over the lines below it, to a blank line or the next `<word>:` line, as sources-check.sh reads it.
+  # CORROBORATION runs on to a blank line or the next field line of the verifier's format; sources-check.sh ends a value so, with the researcher's field names added.
   corr=$(printf '%s\n' "$block" | awk '
-    on && (/^[ \t\r]*$/ || /^[ \t]*(-[ \t]+)?[A-Za-z_]+:([ \t\r]|$)/) { exit }
+    function field(s) { return s ~ /^[ \t]*([-*][ \t]+)?(\*\*)?(claim|verdict|fetch|reason|corroboration|counter[-_ ]?evidence|confidence)(\*\*)?:(\*\*)?([ \t]|$)/ }
+    { sub(/\r$/, "") }
+    on && (/^[ \t]*$/ || field(tolower($0))) { exit }
     /^CORROBORATION:/ { on = 1; sub(/^CORROBORATION:[ \t]*/, "") }
     on { sub(/^[ \t]+/, ""); print }')
   # Its first non-empty line is what the none-check reads, so a note wrapped below "none found" cannot pass it.
@@ -42,7 +44,7 @@ while IFS= read -r start; do
     if [[ -z "$corr_head" ]] || printf '%s' "$corr_head" | grep -qiE '^(none( found)?|n/a|-|—)[[:space:].]*$'; then
       bad "confirmed with empty/none CORROBORATION — impossible combination; demote to contested"
     elif ! printf '%s' "$corr" | grep -qE 'https?://'; then
-      warn "CORROBORATION names no URL ($(printf '%s' "$corr_head" | cut -c1-60)), so no check can show it was fetched this session; read it as unverifiable"
+      warn "CORROBORATION names no URL ($(printf '%s' "$corr_head" | cut -c1-60)): unverifiable, since no check can show it was fetched this session; add the URL of the page you fetched"
     fi
   elif [[ "$verdict" == unverifiable-this-session* ]]; then
     frs=$(printf '%s' "$fetch" | sed 's/^FETCH:[[:space:]]*//' | tr -d '[:space:]')

@@ -125,6 +125,19 @@ CORROBORATION: the PostgreSQL 18 release notes (Tier-1)
 COUNTER_EVIDENCE: none found
 EOF
 
+for label in 'COUNTER-EVIDENCE:' '**COUNTER_EVIDENCE:**' 'Counter evidence:'; do
+  check "an empty CORROBORATION ended by a $label line is rejected" 1 "impossible combination" <<EOF
+CLAIM: Vapor mode is stable in Vue 3.6
+VERDICT: confirmed
+FETCH: https://blog.example.com — retrieved 2026-08-12 — "Vapor is stable"
+CORROBORATION:
+$label https://counter.example.com/y
+EOF
+done
+
+check "an empty CORROBORATION in a CRLF block is rejected" 1 "impossible combination" < <(printf '%s\r\n' 'CLAIM: Vapor mode is stable in Vue 3.6' 'VERDICT: confirmed' \
+  'FETCH: https://blog.example.com — retrieved 2026-08-12 — "Vapor is stable"' 'CORROBORATION:' 'COUNTER_EVIDENCE: none found')
+
 quiet() { # quiet <name> <<'EOF' ... EOF — exit 0 and no output at all
   local out rc
   out=$(bash "$LINT" /dev/stdin 2>&1); rc=$?
@@ -147,6 +160,17 @@ FETCH: https://blog.example.com — retrieved 2026-08-12 — "Vapor is stable"
 CORROBORATION: the Vue core team's RFC thread
 COUNTER_EVIDENCE: https://github.com/vuejs/core/issues/1
 EOF
+
+for bullet in '- Xata (Tier-2):' '- Xata:'; do
+  quiet "a bulleted source list ($bullet) below an empty CORROBORATION: passes with no warning" <<EOF
+CLAIM: PostgreSQL 18 ships core uuidv7()
+VERDICT: confirmed
+FETCH: https://www.postgresql.org/about/news/x — retrieved 2026-08-12 — "adds a uuidv7() function"
+CORROBORATION:
+$bullet https://xata.io/blog/postgres-18-features
+COUNTER_EVIDENCE: none found
+EOF
+done
 
 echo "verdict-lint tests: $pass passed, $fail failed"
 exit $((fail > 0))

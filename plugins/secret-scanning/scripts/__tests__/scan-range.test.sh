@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# scan-range.test.sh — scripts/scan-range.sh in throwaway git repos: a token on an added line is named by file:line, masked; a removed line,
-#   a placeholder (a local-dev default URL at a loopback host, any letter case), a binary file and a clean range are silent; every mode, the
-#   shared reader hooks/patterns.sh, git-quoted names and bad input. Secret shapes are assembled at runtime: the guard would deny this file.
+# scan-range.test.sh — scripts/scan-range.sh in throwaway git repos: a token on an added line is named by file:line, masked; a removed line, a placeholder
+#   (a local-dev default URL at a loopback host, any letter case), a binary file and a clean range are silent; every mode, hooks/patterns.sh, git-quoted
+#   names, bad input. Misses: BSD userland, submodules under --tracked, a merge commit's own changes. Secrets are built at runtime: the guard would deny this file.
 # Why, limits, history: rationale/derivations/plugin-secret-scanning.md § plugins/secret-scanning/scripts/__tests__/scan-range.test.sh
 set -u
 SCRIPT="$(cd "$(dirname "$0")/.." && pwd)/scan-range.sh"

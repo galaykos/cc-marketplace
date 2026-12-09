@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# pattern-parity.test.sh — one fixture set through hooks/scan.sh, hooks/output-scan.sh and hooks/redact-core.ts (node >= 22.6): all three agree
-#   on deny or allow and the first label, the core's redacted text passes scan.sh, a malformed patterns.tsv fails both at the same line, redact
-#   stays under a time bound; a documented grep/JavaScript difference is a named divergence. Secret shapes are assembled at runtime.
+# pattern-parity.test.sh — fixtures through hooks/scan.sh, output-scan.sh and redact-core.ts (node 22.18+ or 23.6+, to import .ts unflagged): all three agree
+#   on deny or allow and the first label, redacted text passes scan.sh, a bad patterns.tsv fails both at one line, redact is time-bound, a grep/JavaScript
+#   difference is a named divergence; secrets are built at runtime. Misses: inputs outside the fixtures, a locale other than C.UTF-8 (tr_TR grep -i folds i apart from I).
 # Why, limits, history: rationale/derivations/plugin-secret-scanning.md § plugins/secret-scanning/scripts/__tests__/pattern-parity.test.sh
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"

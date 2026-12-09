@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# sources-check.sh --transcript <agent.jsonl> [return-file] (stdin when none) — every URL a researcher `url:` line, verifier `FETCH:` line or verifier `CORROBORATION:` line cites, or a line wrapped below one before a blank or `<word>:` line, must appear in that agent's own WebFetch calls or their results (a redirect target counts). Exit 0 all fetched, 1 one `sources-check: not fetched this session: <url>` line per miss, 2 usage or no cited URL.
+# sources-check.sh --transcript <agent.jsonl> [return-file] (stdin when none) — every URL a researcher `url:` line, verifier `FETCH:` line or verifier `CORROBORATION:` line cites, in any case, bulleted or bold, or a line wrapped below one before a blank or field line, must appear in that agent's own WebFetch calls or their results (a redirect target counts). Exit 0 all fetched, 1 one `sources-check: not fetched this session: <url>` line per miss, 2 usage or no cited URL.
 # Misses: whether the fetched page says what the quote claims, URLs cited in prose outside those lines, a source named without a URL (verdict-lint.sh warns on a confirmed one), a URL itself broken across lines, a fetch made by another agent, and a page fetched through a tool other than WebFetch.
 # Why, limits, history: rationale/derivations/plugin-ultra-deep-research.md § plugins/ultra-deep-research/scripts/sources-check.sh
 set -u
@@ -17,13 +17,16 @@ done
 command -v jq >/dev/null 2>&1 || usage "jq is required"
 ret=$(cat "${1:-/dev/stdin}") || usage "cannot read the return"
 
-# Cuts trailing prose punctuation, markdown emphasis and a non-ASCII run (a curly quote, an ellipsis) on both sides of the compare.
-norm() { LC_ALL=C sed -E 's/([])}>.,;:!?*"'"'"'`]|[^ -~])+$//; s/#.*$//; s|^http://|https://|; s|/+$||'; }
+# Cuts a trailing run of ASCII punctuation, markdown emphasis or the Unicode punctuation listed, on both sides; a non-ASCII letter is kept.
+norm() { LC_ALL=C sed -E 's/([])}>.,;:!?*"'"'"'`]|”|“|’|‘|…|»|«|—|–|。|、|）|」|』)+$//; s/#.*$//; s|^http://|https://|; s|/+$||'; }
 
-# A cited field's value runs on over the lines below it, to a blank line or the next `<word>:` line; verdict-lint.sh reads CORROBORATION so.
+# A cited value runs on to a blank line or the next field line of the researcher's or verifier's format; verdict-lint.sh ends CORROBORATION so on the verifier's names alone.
 cited=$(printf '%s\n' "$ret" | awk '
-    /^[ \t\r]*$/ || /^[ \t]*(-[ \t]+)?[A-Za-z_]+:([ \t\r]|$)/ { on = 0 }
-    /^[ \t]*(url:|FETCH:|CORROBORATION:)/ { on = 1 }
+    function field(s) { return s ~ /^[ \t]*([-*][ \t]+)?(\*\*)?(facet|claims?|quote|url|date|tier|unverified|not[-_ ]?found|verdict|fetch|reason|corroboration|counter[-_ ]?evidence|confidence)(\*\*)?:(\*\*)?([ \t]|$)/ }
+    function cites(s) { return s ~ /^[ \t]*([-*][ \t]+)?(\*\*)?(url|fetch|corroboration)(\*\*)?:/ }
+    { sub(/\r$/, "") }
+    /^[ \t]*$/ || field(tolower($0)) { on = 0 }
+    cites(tolower($0)) { on = 1 }
     on' | grep -oE 'https?://[^[:space:]<>"`]+' | norm | sort -u)
 [ -n "$cited" ] || usage "no cited URL on a url:, FETCH: or CORROBORATION: line"
 

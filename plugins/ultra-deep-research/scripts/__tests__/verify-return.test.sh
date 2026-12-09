@@ -21,6 +21,8 @@ TR="$T/agent.jsonl"
   jq -cn '{type:"user", message:{content:[{type:"tool_result", tool_use_id:"t2", content:"REDIRECT DETECTED: The URL redirects to a different host. Redirect URL: https://new.example.com/a"}]}}'
   jq -cn '{type:"assistant", message:{content:[{type:"tool_use", id:"t3", name:"WebSearch", input:{query:"q"}}]}}'
   jq -cn '{type:"user", message:{content:[{type:"tool_result", tool_use_id:"t3", content:"https://searched.example.net/only-a-snippet"}]}}'
+  jq -cn '{type:"assistant", message:{content:[{type:"tool_use", id:"t4", name:"WebFetch", input:{url:"https://ja.wikipedia.org/wiki/大阪", prompt:"p"}}]}}'
+  jq -cn '{type:"user", message:{content:[{type:"tool_result", tool_use_id:"t4", content:"page text"}]}}'
 } > "$TR"
 
 src() { printf '%s\n' "$1" | bash "$S" --transcript "$TR"; }
@@ -77,6 +79,17 @@ out=$(src "$(printf '%s\n' 'CORROBORATION: https://new.example.com/a' 'COUNTER_E
 [ "$rc" = 0 ] && ok "a wrapped value stops at the next field line and at a blank line" || bad "wrap bounds (rc=$rc out=$out)"
 out=$(src "CORROBORATION: [https://new.example.com/a], **https://example.org/report**, https://new.example.com/a?! (“https://example.org/report”…) https://new.example.com/a:"); rc=$?
 [ "$rc" = 0 ] && ok "trailing brackets, emphasis, ?, !, :, a curly quote and an ellipsis are cut before the compare" || bad "trailing punctuation (rc=$rc out=$out)"
+out=$(src 'FETCH: https://ja.wikipedia.org/wiki/東京 — retrieved 2026-11-07 — "q"'); rc=$?
+[ "$rc" = 1 ] && printf '%s' "$out" | grep -q 'not fetched this session: https://ja.wikipedia.org/wiki/東京' && ok "a path ending in non-ASCII letters is compared whole, so a fetched sibling page does not cover it" || bad "non-ASCII path (rc=$rc out=$out)"
+src 'CORROBORATION: “https://ja.wikipedia.org/wiki/大阪”…' >/dev/null; [ $? = 0 ] && ok "a fetched non-ASCII path in curly quotes before an ellipsis passes" || bad "curly-quoted non-ASCII path"
+out=$(src "- url: https://invented.example.com/bulleted"); rc=$?
+[ "$rc" = 1 ] && printf '%s' "$out" | grep -q 'not fetched this session: https://invented.example.com/bulleted' && ok "a bulleted url: line is cited" || bad "bulleted url (rc=$rc out=$out)"
+for bullet in '- Xata (Tier-2):' '- Xata:'; do
+  out=$(src "$(printf '%s\n' 'CORROBORATION:' "$bullet https://invented.example.com/bullet")"); rc=$?
+  [ "$rc" = 1 ] && printf '%s' "$out" | grep -q 'not fetched this session: https://invented.example.com/bullet' && ok "a URL in a bulleted source list under CORROBORATION: is cited ($bullet)" || bad "bulleted corroboration $bullet (rc=$rc out=$out)"
+done
+out=$(src "$(printf '%s\n' 'CORROBORATION: https://new.example.com/a' 'Counter-Evidence: https://invented.example.com/counter')"); rc=$?
+[ "$rc" = 0 ] && ok "a drifted field label (Counter-Evidence:) ends a wrapped value" || bad "drifted label (rc=$rc out=$out)"
 VERIFIER_WRAPPED='CLAIM: Product X shipped in 2026
 VERDICT: confirmed
 FETCH: https://example.org/report — retrieved 2026-11-07T10:00Z — "Product X shipped in March 2026"
