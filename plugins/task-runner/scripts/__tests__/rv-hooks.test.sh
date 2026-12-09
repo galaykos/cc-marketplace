@@ -225,6 +225,35 @@ for c in 'cd dist && node build.js > range-slider.json' \
   [ -z "$(consent_msg "$c")" ] && ok "rv-consent stays silent on: $c" || bad "rv-consent stays silent on: $c" "noted"
 done
 
+# 2j) close-run.sh's gate-pass.json and closed-run.json, written by hand (0.68.13): a Write or Edit, a redirect, or the last operand
+#     of tee, cp or mv into the run dir, as run.md step 4 had the model do before close-run.sh. A read, a copy out, the script
+#     itself, a reopen by hand and a gate-pass.json outside task-runner/ stay silent.
+for fp in "$REPO/.cc-artifacts/task-runner/gate-pass.json" "$REPO/.cc-artifacts/task-runner/closed-run.json" "$REPO/.claude/task-runner/gate-pass.json"; do
+  out=$(jq -cn --arg cwd "$SUB" --arg fp "$fp" '{cwd:$cwd, tool_name:"Write", tool_input:{file_path:$fp, content:"{}"}}' | bash "$CONSENT" 2>/dev/null)
+  printf '%s' "$out" | jq -e --arg n "${fp##*/}" '(.hookSpecificOutput.permissionDecision|not) and (.systemMessage|test("hand-written " + $n)) and (.systemMessage|test("close-run.sh"))' >/dev/null 2>&1 \
+    && ok "rv-consent notes a Write of ${fp#"$REPO"/} and names close-run.sh" || bad "rv-consent notes a Write of ${fp#"$REPO"/}" "out=<$out>"
+done
+for c in "printf '{\"head\":\"x\"}' > .cc-artifacts/task-runner/gate-pass.json" \
+         "jq -n '{head:\"x\",cards_total:3}' > \".cc-artifacts/task-runner/gate-pass.json\"" \
+         "echo '{}' >| .cc-artifacts/task-runner/gate-pass.json" \
+         "jq -n '{}' | tee .cc-artifacts/task-runner/gate-pass.json >/dev/null" \
+         "mv .cc-artifacts/task-runner/active-run.json .cc-artifacts/task-runner/closed-run.json" \
+         "mv .cc-artifacts/task-runner/active-run.json .cc-artifacts/task-runner/closed-run.json 2>/dev/null && echo closed" \
+         "cd .cc-artifacts/task-runner && mv active-run.json closed-run.json" \
+         "cp /tmp/gp.json .cc-artifacts/task-runner/gate-pass.json"; do
+  case "$(consent_msg "$c")" in *'hand-written gate-pass.json'*'close-run.sh writes it'*|*'hand-written closed-run.json'*'close-run.sh renames'*) ok "rv-consent notes: $c" ;;
+    *) bad "rv-consent notes: $c" "msg=<$(consent_msg "$c")>" ;; esac
+done
+for c in 'cat .cc-artifacts/task-runner/gate-pass.json' \
+         'jq .head .cc-artifacts/task-runner/gate-pass.json > /tmp/h' \
+         'cp .cc-artifacts/task-runner/gate-pass.json /tmp/gp.json' \
+         'bash "$CLAUDE_PLUGIN_ROOT/scripts/close-run.sh" --session s1' \
+         'mv .cc-artifacts/task-runner/closed-run.json .cc-artifacts/task-runner/active-run.json' \
+         'rm -f .cc-artifacts/task-runner/gate-pass.json' \
+         'node build.js > dist/gate-pass.json'; do
+  [ -z "$(consent_msg "$c")" ] && ok "rv-consent stays silent on: $c" || bad "rv-consent stays silent on: $c" "noted"
+done
+
 # 2c) the reviewer's type per card, so candor can ask for ui-ux-reviewer on a UI card by name,
 #     and the run-close range review's RV-RANGE marker, which arrives through a Skill call.
 RVD="$REPO/.cc-artifacts/task-runner/rv"

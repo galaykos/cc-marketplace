@@ -1238,6 +1238,57 @@ jq before 1.5 (L341r2-11). `--argjson`, `test`, `inputs` and `try` arrived in jq
 
 busybox find (L348-6). busybox compares `-newer` on `st_mtime` seconds. Every clause-4 count was a `find … -newer "$sentinel"`, so under busybox a record written in the registration's own second was not counted and the stop blocked. The nudge sweep, `find ! -newer "$RUN_SENTINEL" -delete`, removed another context's nudge written in that second. The counts now go through `since`, which loops `newer()` over a glob. The sweep loops `newer()` and removes what it does not call newer. `newer()` is `-nt` (sub-second under bash 5), with find only where `-nt` cannot order the pair. Ubuntu's busybox 1.37 has no `-delete`, so there the old sweep deleted nothing and its case skips (it probes `-delete`). In Alpine (busybox 1.37 with `-delete`, bash 5.2.37) both cases fail on 0.18.2 and pass on 0.18.3 (probed 2026-12-08 in a throwaway container from the bash32 image, bash 5 added with apk). Under bash 3.2 `-nt` reads whole seconds as well, and with busybox the residual stays; both cases skip below bash 5.
 
+### run_clause: close-run.sh's pass, the index's counts and the Not delivered criteria (0.18.4)
+
+Ledger row WP11 (plugin review 2026-12-06, SYNTHESIS §3; TR review I2), with F22, H18, H29's second half, Q19's first part,
+L352-Q3, L352-Q4, L357-Q4a and, routed from #362, L362-Q5 and L362-F2. task-runner 0.68.13 ships `scripts/close-run.sh`, the
+one writer of `gate-pass.json`: it reads the counts from the index through `card-status.sh`, checks the suite receipt and
+the behavioral-gate record for HEAD, runs coverage-close and park-check, and writes `"closed_by":"close-run.sh"` with the
+counts, `coverage` and the `not_delivered` criteria. Until then the model typed the pass, so its counts were its word
+(a run wrote `cards_done:8` while skipping reviews) and nothing read coverage-close's output back.
+
+- **closed_by.** A pass at HEAD without it draws one item, "a gate pass from close-run.sh". The field is no secret: a pass
+  typed with it passes, and task-runner's rv-consent.sh notes the write. What it closes is the common path, a model following
+  old prose or improvising, which never writes the field. A task-runner older than CLOSE_RUN_SINCE has no close-run.sh; the
+  item says so, and the one-block-per-HEAD bound keeps it from stalling such a run.
+- **done and parked held to the index.** Since 0.18.3 `cards_total` and `cards_skipped` were compared with the card table;
+  done and parked were not, so `done=3 parked=0` over an index with one parked card passed and set how many controls and
+  reviews were owed. Both are compared now, under the same digit-id guard, and the note names the table's counts
+  ("the index has 1 skipped of 3 cards (1 done, 1 parked)"), keeping 0.18.3's wording as its prefix.
+- **idx_cards reads the word as card-status.sh does (L362-Q5).** It matched `^skipped([^a-z_]|$)`, so `skipped-later` was a
+  skipped card here and no status word to task-runner (#362's classifier: the word whole, then nothing, a space, `(` or `:`).
+  candor cannot call task-runner's script, so `word()` and `IDX_STATUSES` are copied; taskmaster's `index-grammar.test.sh`
+  compares IDX_STATUSES with card-status.sh's STATUSES and feeds both readers a `skipped-later` cell.
+- **Not delivered (Q19, the coordinator's pick under the user's 12-08 "do your pick until we 100% done").** A `missing:` line
+  (and `partial:`, `uncovered:`) does not stop the close; the closing report must name each criterion at or after a line
+  holding `Not delivered:`. Compared lowercased with `*` and backticks dropped and blanks squeezed, so bold or code
+  formatting does not unname it. partial: and uncovered: are held too: they are criteria the run did not deliver, run.md
+  already asked for all three, and an honest report names them anyway, so holding them can only send back a report that
+  hides one. A report the hook cannot read is said on stderr, not passed in silence.
+- **The closing report only (L352-Q3).** Recorded ids (rv-skip, reductions, nc-) were read from the last 200 lines of every
+  assistant message (DISCLOSURE_TAIL_LINES), so an id said mid-run counted at the close. They are read from CLOSING_JQ's
+  report now, as skipped cards have been since 0.18.3. That waited on L352-Q4: run.md printed run-cost.sh's line after the
+  report, so the report was not the final message and the stop was sent back once; close-run.sh now runs run-cost.sh and
+  prints its line last, before the report is written. gate-pins.test.sh's 200/201-line pin became three closing-report pins:
+  the final message counts however long the text before it, an earlier message of the same turn does not, nor one before
+  the last human prompt.
+- **IDE context (#362's review).** A prompt typed in an IDE reaches the transcript as text blocks, the first
+  `<ide_opened_file>…` or `<ide_selection>…`. CLOSING_JQ's `human` read the joined text, which opens with `<`, so the
+  prompt was no human turn, the turn reached back to an earlier prompt and an earlier turn's send-back counted. `utext`
+  drops the leading blocks that open with `<ide_` (no regex: a jq without Oniguruma still reads it). task-runner's drift.sh
+  keeps the same defs; the two are compared by name there.
+
+### Marker lock: broken by a rename (0.18.4, L362-F2)
+
+A lock older than MARKER_LOCK_STALE_SECONDS was removed with `rm`. Two gates that both saw it stale could both proceed: the
+first removed it and took its own, the second, acting on its earlier look, removed the first's live lock. #362 fixed the same
+race in task-runner's check-receipt.sh; the fix is copied: the lock file holds a token (PID and two $RANDOMs), a stale one is
+renamed aside (one waiter wins a rename), a lock found fresh after the rename was taken since the look and is linked back,
+and lock_drop removes only a lock holding its own token. Harness: a shim on `mv` and `rm` swaps in another session's fresh
+lock just before whichever command breaks the stale one, and checks a second later that it is still there: "lost" on 0.18.3,
+"kept" on 0.18.4. Residual: a holder stalled past the stale age loses its lock, as before; it then cannot remove the
+taker's.
+
 ## plugins/candor/hooks/mode.sh
 
 ### Header: the shebang

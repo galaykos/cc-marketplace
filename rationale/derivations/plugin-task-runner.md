@@ -362,6 +362,16 @@ noclobber. `>|` overrides `set -C` and is a redirect like `>`, but the target pa
 
 The skip's own command. The card was the first `--card` or `--id` anywhere in the call, so `review-skip.sh --card 04 --exempt leaf && review-skip.sh --card 03 --reason "…"` named card 04 (reproduced on 0.68.6). An awk pass over Bash's raw command (the `tostring` blob holds a newline as the two characters `\n`) cuts at the last separator (`;`, `&`, `|`, newline) before the first quoted `--reason` or `--skip`, and at the first one after its quoted value. A separator inside quotes, backticks or `$(…)` does not count: the first cut at any `|` lost the script name from `reduction-record.sh --id "bg-$(git rev-parse HEAD | cut -c1-12)"`, the documented coverage command (PR #352 review). Inside `$(…)` quotes are not tracked, so `$(echo ")")` ends the substitution early. The card, the reason and the kind (`reduction-record.sh`, `negative-control.sh`, `nc-skip-`) are read from that span. Without a quoted reason (a redirect) the whole call is read as before, and a span with no `--card` falls back to the record's name, then to the call's first `--card`. A redirect into an `nc-skip-<card>` elsewhere in the call is a second skip: it gets its own "Also" line naming `nc-<card>`, which 0.68.6's whole-call read gave by accident. The id comes from a redirect target, the same match as the discretionary test, so `negative-control.sh --skip … && cat nc/nc-skip-04.json` draws no second note (round 2 of PR #352).
 
+### gate-pass.json and closed-run.json written by hand (0.68.13)
+
+Ledger row F08, its second half (the nc-pass half shipped in #352): run.md step 4 had the model write `gate-pass.json` and
+`mv` `active-run.json` to `closed-run.json`, so the hook could not note either without noting the procedure. close-run.sh writes
+both now, so a Write or Edit of either under `task-runner/`, a redirect into one, or one as the last operand of `tee`, `cp` or
+`mv` (the old `mv active-run.json closed-run.json`, bare after a `cd` into the run dir too) draws the note naming the script.
+`tee`, `cp` and `mv` are read for these two only, because the rename was the documented habit. Silent: a read, a copy out, the
+script itself, a reopen by hand (`mv closed-run.json active-run.json`), `rm`, and a `gate-pass.json` outside `task-runner/`
+(build output). Missed: a dir held in a variable, an interpreter's write. rv-hooks.test.sh 2j, red on 0.68.11.
+
 ## plugins/task-runner/hooks/rv-observe.sh
 
 ### Header
@@ -1462,6 +1472,50 @@ kernel; the fix is by measurement, not by a full account of the cause.
 
 `tree_digest` declared `local -x GIT_INDEX_FILE` with no value and assigned the temporary index later. bash 3.2 gives a bare `local -x` an empty value and exports it, so `git rev-parse --git-path index` and every later git call saw `GIT_INDEX_FILE=`: the index path read `./`, `cp -p` failed, and `check-receipt.test.sh` failed 41 cases under 3.2 only (git-workflow's `receipt-fresh.sh`, the byte-identical twin, 24). The variable is now declared with its value, `local -x GIT_INDEX_FILE="$tmp"`, where the plain assignment was. Probed under 3.2 and 5.2 (PR 2's container): with the old form 3.2 exports an empty string when the caller has none and hides an inherited value before the assignment; with the new form both bashes show a child the inherited value (or none) before the assignment, the temporary index after it, and the caller's value after return, which is what 5.2 showed with the old form.
 
+## plugins/task-runner/scripts/close-run.sh
+
+New in 0.68.13: ledger row WP11 (plugin review 2026-12-06: SYNTHESIS §3 WP11, TR review I2), carrying F22, H18, H29's second
+half, Q19's first part, L352-Q4 and L357-Q4a; F08's gate-pass/closed-run half is rv-consent.sh's, below.
+
+Why a script. run.md step 4 was prose the model executed: it typed `cards_total/done/parked/skipped` into gate-pass.json (a
+real run wrote `cards_done:8` while skipping seven reviews), ran coverage-close.sh with a handler for exit 1 only (F22: exit 3,
+an index with no `## Coverage`, had none) under "Standing: gate where run" although "the run may still close" (H18), copied
+coverage-close's `status:` lines into Not delivered instead of routing them to card-status.sh (L357-Q4a), printed run-cost.sh's
+line after the report so candor sent the report back once (L352-Q4), and renamed active-run.json and cleared the phase by hand.
+The script does each in a fixed order and refuses to write anything until every check holds.
+
+Order and exits. coverage-close.sh, then park-check.sh, then the counts (card-status.sh `--list --words`; a card-status.sh
+without `--words`, task-runner 0.68.11 and before, is read with the same word rule), then the suite receipt
+(`check-receipt.sh check --name suite`) and `bg/bg-<HEAD>.json` (no bg/ dir: said, not checked, since such a run's gate writes
+no record). Exit 1 prints one line per blocker and writes nothing; a gate-pass.json naming HEAD is removed then, since it
+no longer holds (an earlier close at this commit, or one typed by hand). Exit 2 is a run that is not this session's to close:
+none registered, another session's (register-run.sh from this session takes it over and keeps its records), another branch's,
+or only a closed-run.json left by another HEAD or session (a crashed run), which is named and left alone: register-run.sh
+deletes it at the next registration, and candor's clause 4 retires it once HEAD moves past its pass.
+
+Picks made here (the coordinator's 12-08 blanket, "do your pick until we 100% done, take edge cases into account").
+- **Q19, a `missing:` line.** It does not stop the close: the criterion goes into `not_delivered` and the printed
+  `Not delivered:` lines, and candor's clause 4 holds the closing report to naming each. `partial:` and `uncovered:` go the
+  same way: both are criteria the run did not deliver, and run.md already asked for all three.
+- **Coverage not checked.** coverage-close's exit 3 (no `## Coverage`, no card table, card-status.sh failing) and a run with no
+  index close with `Coverage: not checked — <reason>` and `"coverage":"not-checked"`, never called a gate.
+- **A second close.** At the same HEAD, from this session, with the pass this script wrote, it closes again (the pass is
+  refreshed). One that finds a blocker reopens the run, closed-run.json back to active-run.json with its time kept, so the
+  records still count and the hooks see a live run, rather than leaving a closed run whose index says otherwise.
+- **The suite receipt is required.** The TR review's K8 put the receipt read "inside WP11's script" rather than in candor;
+  run.md has run the suite through check-receipt.sh since its receipts shipped.
+
+Counts that disagree with the index (L341r2-8): the script's read wins and the line names both ("gate-pass.json said done=3
+parked=0 …; the index has done=2 parked=1 …"). candor 0.18.4 compares the same four counts with its own read of the table.
+
+Not done: the out-of-scope list at close (TR C6, `git diff --name-only start_sha..HEAD` against the scope union) waits on
+TR-Q2/Q4, two real runs that count what scope.sh's per-call warning catches, so it stays out.
+
+Harness: `scripts/__tests__/close-run.test.sh`, a throwaway repo registered by register-run.sh, each exit and edge above; run
+under bash 3.2 by `scripts/bash32-harnesses.sh`. End to end with candor: the repo's
+`scripts/smoke/completion-gate-hook-tests.sh` (the script's lines copied into a report pass; leaving out the Not delivered
+line is sent back). Not run: a live model calling it.
+
 ## plugins/task-runner/scripts/code-redteam-diff.sh
 
 ### Header
@@ -2221,6 +2275,14 @@ overseer installed has the one paragraph in `task-execution/SKILL.md` and the li
 
 The run's close deleted `.cc-artifacts/cc-phase/${CLAUDE_SESSION_ID}.json` and its `.claude/cc-phase/` twin by hand. It now runs `scripts/phase.sh clear`, so `phase-sentinel.sh` is the only thing that writes or removes the file (backlog P03, WP7). Pinned by `scripts/__tests__/phase.test.sh`, "commands/run.md clears this session's sentinel through scripts/phase.sh, never by hand" (red on the 0.68.6 text).
 
+### Step 4's close is one script (0.68.13)
+
+The gate-pass write, the counts, coverage-close's and park-check's exits, the rename, the phase clear and the cost line moved
+into `scripts/close-run.sh` (its own heading above: why, the order, the picks). Step 4 keeps the range review and the two
+completion gates and then makes one call; it routes the script's exit-1 lines (a `status:` cell to card-status.sh, never into
+Not delivered, L357-Q4a) and says which of its exit-0 lines the report copies. The coverage standing it printed, "gate where
+run", described nothing the run enforced (H18): the run closed on exit 1. It now says what holds: the script for what it
+computes, candor for naming each undelivered criterion, nothing for whether a criterion is delivered.
 
 ## plugins/task-runner/hooks/floors.ts (removed in 0.60.0)
 

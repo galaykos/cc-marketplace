@@ -1,6 +1,6 @@
 #!/bin/bash
-# PreToolUse on Write/Edit/MultiEdit/Bash in a registered (or just-closed) run: notes to the user and the model (never a decision) when a discretionary reduction is recorded (an rv-skip-*.json, nc-skip-*.json or reductions/*.json write, a redirect into rv-skip-/nc-skip-*.json, review-skip.sh or reduction-record.sh with --reason, negative-control.sh with --skip), or when a record a script or hook writes is written by hand (a Write, Edit or redirect, `>|` too, of rv-seen-, rv-agent-, rv-exempt- or range- into rv/, rt-lens- or rt-critic- into rt/, bg- into bg/, nc-pass- into nc/). review-skip.sh --exempt is silent. An ask until 0.64.0.
-# Misses: a record name held in a variable or a nested $(…), or its dir held in a variable set before the command, quoted alone ('rv'/) or entered by pushd; a redirect into reductions/; a write by tee, cp, mv or an interpreter; a hand-written gate-pass.json or closed-run.json (run.md step 4 has the model write both); a marker line edited after registration. Fails open (allow, no note).
+# PreToolUse on Write/Edit/MultiEdit/Bash in a registered (or just-closed) run: notes to the user and the model (never a decision) when a discretionary reduction is recorded (an rv-skip-*.json, nc-skip-*.json or reductions/*.json write, a redirect into rv-skip-/nc-skip-*.json, review-skip.sh or reduction-record.sh with --reason, negative-control.sh with --skip), or when a record a script or hook writes is written by hand (a Write, Edit or redirect, `>|` too, of rv-seen-, rv-agent-, rv-exempt- or range- into rv/, rt-lens- or rt-critic- into rt/, bg- into bg/, nc-pass- into nc/), and gate-pass.json or closed-run.json written into the run dir by a Write, Edit, redirect, tee, cp or mv, which close-run.sh writes. review-skip.sh --exempt is silent. An ask until 0.64.0.
+# Misses: a record name held in a variable or a nested $(…), or its dir held in a variable set before the command, quoted alone ('rv'/) or entered by pushd; a redirect into reductions/; a write by tee, cp, mv or an interpreter (gate-pass.json and closed-run.json aside); either of those two in a dir held in a variable, or by an interpreter; a marker line edited after registration. Fails open (allow, no note).
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/hooks/rv-consent.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -59,7 +59,8 @@ tr_state_dir() {
       fp=$(printf '%s' "$input" | jq -r '.tool_input.file_path // empty' 2>/dev/null)
       case "$fp" in *rv-skip-*.json | *nc-skip-*.json | */reductions/*.json) discretionary=1 ;; esac
       case "$fp" in */rv/rv-seen-*.json | */rv/rv-agent-*.json | */rv/rv-exempt-*.json | */rv/range-*.json | \
-                    */rt/rt-lens-*.json | */rt/rt-critic-*.json | */bg/bg-*.json | */nc/nc-pass-*.json) forged=${fp##*/} ;; esac
+                    */rt/rt-lens-*.json | */rt/rt-critic-*.json | */bg/bg-*.json | */nc/nc-pass-*.json | \
+                    */task-runner/gate-pass.json | */task-runner/closed-run.json) forged=${fp##*/} ;; esac
       ;;
     Bash)
       cmdline=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)
@@ -89,6 +90,14 @@ tr_state_dir() {
       done
       forged=$(printf '%s' "$cmdline" | grep -oE ">[|]?[[:space:]]*[\"']?(${alt})-${tspan}\\.json" | head -1 |
         grep -oE "${made}-[^/]*\\.json" | tail -1)
+      # close-run.sh's two files: a redirect into one, or one as the last operand of tee, cp or mv, in a path through task-runner/
+      #   (or bare, from that dir), the way run.md step 4 had the model write the pass and rename the run file before 0.68.13.
+      if [ -z "$forged" ]; then
+        trp="[\"']?([^|;&[:space:]\"']*task-runner/+(\\./)*)"
+        [ "${here##*/}" != task-runner ] || trp="[\"']?(([^|;&[:space:]\"']*task-runner/+)?(\\./)*)"
+        forged=$(printf '%s' "$cmdline" | grep -oE ">[|]?[[:space:]]*${trp}(gate-pass|closed-run)\\.json|(^|[;&|({[:space:]])(tee|cp|mv)[[:space:]]([^;&|]*[[:space:]])?${trp}(gate-pass|closed-run)\\.json[\"']?([[:space:]]*($|[;&|)])|[[:space:]]+[0-9]*>)" |
+          head -1 | grep -oE '(gate-pass|closed-run)\.json' | tail -1)
+      fi
       ;;
   esac
   [ "$discretionary" -eq 1 ] || [ -n "$forged" ] || exit 0
@@ -102,6 +111,8 @@ tr_state_dir() {
       rt-lens-* | rt-critic-*) via="rv-observe.sh writes it when a red-team dispatch carries RT-LENS: or RT-CRITIC:, so dispatch the panel" ;;
       rv-exempt-*) via="review-skip.sh --exempt writes it, so run that script" ;;
       nc-pass-*) via="negative-control.sh --verify writes it when the card's test fails without the change, so run that script" ;;
+      gate-pass.json) via="close-run.sh writes it once the suite receipt, the behavioral-gate verdict, park-check and coverage-close hold for HEAD, with the card counts it reads from the index, so run that script (run.md step 4)" ;;
+      closed-run.json) via="close-run.sh renames active-run.json to it after writing gate-pass.json, so run that script (run.md step 4)" ;;
       *) via="behavioral-gate.sh writes it for the HEAD it judged, so run the gate" ;;
     esac
     fmsg=$(printf 'a hand-written %s. The completion gate counts this record as evidence that its step ran, and %s. A step that cannot run is recorded with review-skip.sh or reduction-record.sh --reason, or negative-control.sh --skip, which the completion report must name.' "$forged" "$via")

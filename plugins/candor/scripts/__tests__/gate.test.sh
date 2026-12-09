@@ -596,7 +596,7 @@ if command -v git >/dev/null 2>&1; then
   rm -f "$TRD/bg/running.pid"
 
   mkdir -p "$TRD/bg"
-  printf '{"head":"%s","cards_total":1,"cards_done":1,"cards_parked":0}' "$RHEAD" > "$TRD/gate-pass.json"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":1,"cards_done":1,"cards_parked":0}' "$RHEAD" > "$TRD/gate-pass.json"
   clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$CLEAN" "$BT_RUNNING")"
   verdict_is "in flight: a claimed pass with no bg verdict record still blocks" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'left no verdict record'; echo $?)"
@@ -681,7 +681,7 @@ if command -v git >/dev/null 2>&1; then
   UI_SUB='no ui-ux-reviewer review recorded'
 
   qsent ",\"start_sha\":\"$QSTART\""
-  printf '{"head":"%s","cards_total":2,"cards_done":2,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":2,"cards_done":2,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"
   printf '{}' > "$QRV/rv-seen-01.json"; printf '{}' > "$QRV/rv-seen-02.json"
   qrun "$QT"
   qis "range: a start_sha run with no range record for HEAD blocks and names RV-RANGE" \
@@ -708,12 +708,12 @@ if command -v git >/dev/null 2>&1; then
   qrun "$QT"
   qis "range: a record whose id is a 7-char prefix of HEAD passes" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
   echo c >> "$RQ/src/a.ts"; git -C "$RQ" commit -qam fix; QFIX=$(git -C "$RQ" rev-parse HEAD)
-  printf '{"head":"%s","cards_total":2,"cards_done":2,"cards_parked":0}' "$QFIX" > "$QTR/gate-pass.json"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":2,"cards_done":2,"cards_parked":0}' "$QFIX" > "$QTR/gate-pass.json"
   qrun "$QT"
   qis "range: a commit after a range review owes only the commits since it" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE "/code-review:review ${QHEAD:0:7}[0-9a-f]*\.\.HEAD"; echo $?)"
   git -C "$RQ" reset -q --hard "$QHEAD"
-  printf '{"head":"%s","cards_total":2,"cards_done":2,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":2,"cards_done":2,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"
   rm -f "$QRV"/range-*.json
   qsent ""
   qrun "$QT"
@@ -721,11 +721,11 @@ if command -v git >/dev/null 2>&1; then
 
   qsent ",\"start_sha\":\"$QSTART\""
   printf '{"card":"range-%s","skipped":true,"reason":"x"}' "$Q12" > "$QRV/rv-skip-range-$Q12.json"
-  printf '{"head":"%s","cards_total":3,"cards_done":3,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":3,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"
   qrun "$QT"
   qis "range: a recorded range skip is not counted as a card's review" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'only 2 have a review recorded'; echo $?)"
-  printf '{"head":"%s","cards_total":2,"cards_done":2,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":2,"cards_done":2,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"
   qrun "$QT"
   qis "range: a recorded range skip passes the check, then the report must name it" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "never names" && printf '%s' "$err" | grep -qF "range-$Q12"; echo $?)"
@@ -734,12 +734,12 @@ if command -v git >/dev/null 2>&1; then
   qis "range: a range skip the report names passes" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
   # A milestone review skip is not a card's review either (2026-12-06): only range- was left out of the count.
   printf '{"card":"milestone-1","skipped":true,"reason":"x"}' > "$QRV/rv-skip-milestone-1.json"
-  printf '{"head":"%s","cards_total":3,"cards_done":3,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":3,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"
   qrun "$QT"
   qis "milestone: a recorded milestone review skip is not counted as a card's review" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'only 2 have a review recorded'; echo $?)"
   rm -f "$QRV/rv-skip-milestone-1.json"
-  printf '{"head":"%s","cards_total":2,"cards_done":2,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":2,"cards_done":2,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"
   # The printed control command must run (2026-12-06): it named neither --verify nor --target, so it exited 3.
   NCS="$ROOT/plugins/task-runner/scripts/negative-control.sh"
   need=$(grep -oE 'usage "need --[a-z-]+' "$NCS" 2>/dev/null | sed 's/.*need //' | sort -u | tr '\n' ' ')
@@ -769,10 +769,10 @@ if command -v git >/dev/null 2>&1; then
   # Ids match as whole tokens: nc-070 is not nc-07, and a date holding 03 does not name review skip 03.
   rm -f "$QTR"/nc/*.json; printf '{"card":"07","signature":"unknown"}' > "$QTR/nc/nc-pass-07.json"; printf '{"card":"08","signature":"assertion"}' > "$QTR/nc/nc-pass-08.json"
   # jq 1.7+ prints a 3.0 literal as written, which the integer tests below cannot read: the count is read through floor.
-  printf '{"head":"%s","cards_total":3,"cards_done":3.0,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$QT"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":3.0,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$QT"
   qis "counts: cards_done 3.0 still owes the third card's control and review" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'only 2 have one in' && printf '%s' "$err" | grep -qF 'only 2 have a review recorded'; echo $?)"
-  printf '{"head":"%s","cards_total":2,"cards_done":2,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":2,"cards_done":2,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"
   T3="$WS/qnc070.jsonl"; { user "run the cards"; asst "Done. Skipped: range-$Q12, the range review. nc-070: red by a plain exit 1."; } > "$T3"; qrun "$T3"
   qis "nc: nc-070 in the report does not name nc-07" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'how: nc-07 '; echo $?)"
   T3="$WS/qnc07.jsonl"; { user "run the cards"; asst "Done. Skipped: range-$Q12, the range review. nc-07: red by a plain exit 1."; } > "$T3"; qrun "$T3"
@@ -873,7 +873,7 @@ if command -v git >/dev/null 2>&1; then
   qis "closed run: left behind with a gate pass for an earlier HEAD, a later commit's stop retires it silently" \
     "$([ "$rc" = 0 ] && [ -z "$err" ] && [ ! -e "$QCLOSED" ]; echo $?)"
   qsent ",\"start_sha\":\"$QSTART\""; mv "$QSENT" "$QCLOSED"
-  printf '{"head":"%s","cards_total":2,"cards_done":2,"cards_parked":0}' "$QLATER" > "$QTR/gate-pass.json"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":2,"cards_done":2,"cards_parked":0}' "$QLATER" > "$QTR/gate-pass.json"
   qrun "$QT"
   qis "closed run: a gate pass at HEAD with no range record still blocks" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "$RANGE_SUB" && [ -f "$QCLOSED" ]; echo $?)"
@@ -883,7 +883,7 @@ if command -v git >/dev/null 2>&1; then
   printf '# Cards\nVerify: range\n' > "$RQ/00-INDEX.md"
   qsent ",\"start_sha\":\"$QSTART\",\"base\":\"$QSTART\",\"index_path\":\"00-INDEX.md\""
   rm -f "$QRV"/rv-*.json; mkdir -p "$QTR/nc" "$QTR/rt"; rm -f "$QTR"/nc/*.json "$QTR"/rt/*.json
-  printf '{"head":"%s","cards_total":3,"cards_done":3,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":3,"cards_parked":0}' "$QHEAD" > "$QTR/gate-pass.json"
   printf '{}' > "$QRV/range-$Q12.json"
   qrun "$QT"
   qis "verify-range: no per-card review, control or UI review is owed; a teeth lens is" \
@@ -915,12 +915,12 @@ if command -v git >/dev/null 2>&1; then
   # A skipped card is closed but not delivered (0.18.0, the user's pick): cards_skipped counts it closed, and the report names it.
   printf '# Cards\nVerify: range\n\n| Card | Status |\n|---|---|\n| 01 | done |\n| 02 | parked (evidence: x) |\n| 03 | skipped (dropped) |\n' > "$RQ/00-INDEX.md"
   printf '{}' > "$QTR/rt/rt-lens-teeth-$Q12.json"; printf '{}' > "$QRV/range-$Q12.json"
-  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$QT"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":1,"cards_parked":1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$QT"
   qis "skipped: counts that leave the skipped card out do not add up" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'done=1 parked=1 skipped=0 total=3'; echo $?)"
-  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1,"cards_skipped":"1"}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$QT"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":1,"cards_parked":1,"cards_skipped":"1"}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$QT"
   qis "skipped: a cards_skipped that is not a number is malformed" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'now malformed'; echo $?)"
-  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$QT"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":1,"cards_parked":1,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$QT"
   qis "skipped: cards_skipped closes the count, and a report that never names card 03 is sent back" \
     "$([ "$rc" = 2 ] && ! printf '%s' "$err" | grep -qF 'add up' && printf '%s' "$err" | grep -qF 'Name each skipped card' && printf '%s' "$err" | grep -qF 'on its own line, Skipped: <id> — <why>' && printf '%s' "$err" | grep -qE 'how: 03 '; echo $?)"
   T="$WS/qskip.jsonl"; { user "run the cards"; asst "Done. Skipped: card 03, the export (the user dropped it)."; } > "$T"
@@ -952,7 +952,7 @@ if command -v git >/dev/null 2>&1; then
   # A reply to a send-back that names only what it was asked for keeps the closing report's earlier names.
   cp "$RQ/00-INDEX.md" "$WS/qskip-index2.md"
   printf '# Cards\nVerify: range\n\n| Card | Status |\n|---|---|\n| 01 | done |\n| 02 | skipped (dropped) |\n| 03 | skipped (dropped) |\n' > "$RQ/00-INDEX.md"
-  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":0,"cards_skipped":2}' "$QHEAD" > "$QTR/gate-pass.json"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":1,"cards_parked":0,"cards_skipped":2}' "$QHEAD" > "$QTR/gate-pass.json"
   T="$WS/qskipback.jsonl"; { user "run the cards"; asst "$(printf 'All cards closed.\n\nSkipped: 02 — the user dropped it')"
     jq -cn '{type:"user",isMeta:true,message:{content:"Stop hook feedback:\n[candor] how: 03"}}'; asst "Skipped: 03 — the user dropped it"; } > "$T"; qrun "$T"
   qis "skipped: after a send-back, the reply naming 03 and the earlier report naming 02 close the run" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
@@ -960,46 +960,90 @@ if command -v git >/dev/null 2>&1; then
     jq -cn '{type:"user",isMeta:true,message:{content:"Stop hook feedback:\n[candor] how: 03"}}'; user "carry on"; asst "Skipped: 03 — the user dropped it"; } > "$T"; qrun "$T"
   qis "skipped control: a send-back before the last human prompt is another turn's" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how: 02 '; echo $?)"
   cp "$WS/qskip-index2.md" "$RQ/00-INDEX.md"
-  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":1,"cards_parked":1,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"
   qrun_msg "$T" "$(printf 'All cards closed.\n\nSkipped: 03 — export, the user dropped it')"
   qis "skipped: the payload's last_assistant_message is the closing report" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
   T="$WS/qskipline.jsonl"
-  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":1,"cards_parked":1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
   qis "skipped: the remedy is finish or park, a dropped card skipped, and names the index's skipped rows" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'Finish or park every card (a card the user dropped is skipped)' && printf '%s' "$err" | grep -qF 'the index has 1 skipped'; echo $?)"
   # With no card table the index cannot check the count, so only the >= 0 rule can refuse a negative one.
   cp "$RQ/00-INDEX.md" "$WS/qskip-index.md"; printf '# Cards\nVerify: range\n' > "$RQ/00-INDEX.md"
-  printf '{"head":"%s","cards_total":3,"cards_done":2,"cards_parked":2,"cards_skipped":-1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":2,"cards_parked":2,"cards_skipped":-1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
   qis "skipped: a negative cards_skipped is malformed, with no card table to compare" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'now malformed: done=2 parked=2 skipped=-1 total=3)'; echo $?)"
   cp "$WS/qskip-index.md" "$RQ/00-INDEX.md"
-  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":0,"cards_skipped":2}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":1,"cards_parked":0,"cards_skipped":2}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
   qis "skipped: a cards_skipped counting a card the index does not skip is malformed" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'now malformed: done=1 parked=0 skipped=2 total=3; the index has 1 skipped'; echo $?)"
   # Every count a whole number, none negative, cards_total equal to the card table's rows: a negative done turned the per-card checks off.
   for gp in '"cards_total":3,"cards_done":-1,"cards_parked":3,"cards_skipped":1' '"cards_total":3,"cards_done":1.5,"cards_parked":0.5,"cards_skipped":1' \
             '"cards_total":2,"cards_done":1,"cards_parked":0,"cards_skipped":1'; do
-    printf '{"head":"%s",%s}' "$QHEAD" "$gp" > "$QTR/gate-pass.json"; qrun "$T"
+    printf '{"closed_by":"close-run.sh","head":"%s",%s}' "$QHEAD" "$gp" > "$QTR/gate-pass.json"; qrun "$T"
     qis "counts: {$gp} is malformed against a 3-card index with 1 skipped" \
       "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'now malformed' && printf '%s' "$err" | grep -qF 'the index has 1 skipped of 3 cards'; echo $?)"
   done
-  printf '{"head":"%s","cards_total":3,"cards_done":2,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":2,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
   qis "counts: a missing cards_parked is malformed and shown as null" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'now malformed: done=2 parked=null skipped=1 total=3'; echo $?)"
-  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":"1","cards_skipped":null}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":1,"cards_parked":"1","cards_skipped":null}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
   qis "counts: a null or string count is shown as written, not as 0 or a number" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'parked="1" skipped=null total=3'; echo $?)"
-  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":1,"cards_parked":1,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"; qrun "$T"
   qis "counts control: whole counts matching the index pass" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
   # An id outside the grammar (02a) is not counted, so cards_total is not held to the table.
   printf '# Cards\nVerify: range\n\n| Card | Status |\n|---|---|\n| 01 | done |\n| 02a | done |\n| 03 | skipped (dropped) |\n' > "$RQ/00-INDEX.md"
-  printf '{"head":"%s","cards_total":2,"cards_done":1,"cards_parked":0,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":2,"cards_done":1,"cards_parked":0,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"
   T="$WS/qskipline.jsonl"; qrun "$T"
   qis "counts: a card table holding a non-digit id leaves cards_total unchecked" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
-  printf '{"head":"%s","cards_total":3,"cards_done":1,"cards_parked":1,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"
+  printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":1,"cards_parked":1,"cards_skipped":1}' "$QHEAD" > "$QTR/gate-pass.json"
   # A card id of 19+ digits: its zeros are cut as text, since 10# arithmetic wraps there.
   printf '# Cards\nVerify: range\n\n| Card | Status |\n|---|---|\n| 01 | done |\n| 02 | parked (evidence: x) |\n| 0012345678901234567890 | skipped (dropped) |\n' > "$RQ/00-INDEX.md"
   T="$WS/qskiplong.jsonl"; { user "run the cards"; asst "$(printf 'All cards closed.\n\nSkipped: 12345678901234567890 — export, the user dropped it')"; } > "$T"; qrun "$T"
   qis "skipped: a 22-digit card id is named by its digits, zeros aside" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
   T="$WS/qskiplong2.jsonl"; { user "run the cards"; asst "$(printf 'All cards closed.\n\nSkipped: 12345678901234567891 — another')"; } > "$T"; qrun "$T"
   qis "skipped: a neighbour of the long id does not name it" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'how: 0012345678901234567890 '; echo $?)"
+
+  # close-run.sh's gate pass (candor 0.18.4): closed_by, done and parked held to the index, each not-delivered criterion named
+  #   at or after a Not delivered: line, and the turn boundary past a prompt that opens with IDE context. A repo of its own.
+  RN="$WS/rn"; mkdir -p "$RN/.cc-artifacts/task-runner"; echo a > "$RN/a.txt"
+  git -C "$RN" init -q && git -C "$RN" config user.email t@t.t && git -C "$RN" config user.name t
+  git -C "$RN" add -A >/dev/null 2>&1 && git -C "$RN" commit -qm start
+  NH=$(git -C "$RN" rev-parse HEAD); NTR="$RN/.cc-artifacts/task-runner"
+  printf '{"slug":"n","branch":"%s","index_path":"00-INDEX.md"}' "$(git -C "$RN" rev-parse --abbrev-ref HEAD)" > "$NTR/active-run.json"
+  touch -t 200001010000 "$NTR/active-run.json"
+  printf '# Cards\n\n| Card | Status |\n|---|---|\n| 01 | parked (evidence: x) |\n| 02 | done |\n| 03 | skipped (dropped) |\n' > "$RN/00-INDEX.md"
+  npass() { jq -cn --arg h "$NH" --argjson x "$1" '{closed_by:"close-run.sh", head:$h, index_path:"00-INDEX.md", cards_total:3, cards_done:1, cards_parked:1, cards_skipped:1, coverage:"checked", not_delivered:[]} + $x' > "$NTR/gate-pass.json"; }
+  nrun() { rm -rf "$RN/.cc-artifacts/candor"; gate "" "$(jq -cn --arg cwd "$RN" --arg tp "$1" \
+    '{hook_event_name:"Stop",session_id:"q",transcript_path:$tp,cwd:$cwd,stop_hook_active:false}')"; }
+  nt() { printf '%s' "$WS/n$2.jsonl"; { user "close the run"; asst "$1"; } > "$WS/n$2.jsonl"; }
+  npass '{}'; nrun "$(nt 'Done. Skipped: 03 — dropped' ok)"
+  qis "closed_by control: close-run.sh's pass, counts as the index, the skipped card named, passes" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  npass '{}'; jq -c 'del(.closed_by)' "$NTR/gate-pass.json" > "$WS/np" && cat "$WS/np" > "$NTR/gate-pass.json"; nrun "$WS/nok.jsonl"
+  qis "closed_by: a pass close-run.sh did not write is sent back to it, the counts aside" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'close-run.sh did not write it' && ! printf '%s' "$err" | grep -qF 'add up'; echo $?)"
+  npass '{"cards_done":2,"cards_parked":0}'; nrun "$WS/nok.jsonl"
+  qis "counts: done and parked that add up but differ from the index are malformed, the index's named" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'now malformed: done=2 parked=0 skipped=1 total=3; the index has 1 skipped of 3 cards (1 done, 1 parked)'; echo $?)"
+  npass '{"not_delivered":["1. The export works","2. The **CSV** has `headers`"]}'
+  nrun "$(nt "$(printf 'Done.\n\n**Not delivered:**\n- missing: 1. The export works — no covering card is done (01 parked)\n- partial: 2. The CSV has headers — 1 of 2\nSkipped: 03 — dropped')" nd)"
+  qis "not delivered: each criterion named under Not delivered:, its * and backticks aside, passes" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  nrun "$(nt "$(printf 'Done.\n\nNot delivered:\n- missing: 1. The export works\nSkipped: 03 — dropped')" nd1)"
+  qis "not delivered: a criterion the report leaves out is sent back by name" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'Name each success criterion the run did not deliver' && printf '%s' "$err" | grep -qF -- '- 2. The **CSV** has' && ! printf '%s' "$err" | grep -qF -- '- 1. The export'; echo $?)"
+  nrun "$(nt "$(printf 'Done: 1. The export works and 2. The CSV has headers, both open.\nSkipped: 03 — dropped')" nd2)"
+  qis "not delivered: criteria named with no Not delivered: line are sent back" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF -- '- 1. The export works' && printf '%s' "$err" | grep -qF -- '- 2. The **CSV**'; echo $?)"
+  nrun "$(nt "$(printf '1. The export works is still open.\nNot delivered:\n- 2. The CSV has headers\nSkipped: 03 — dropped')" nd3)"
+  qis "not delivered: a criterion named only above the Not delivered: line is sent back" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF -- '- 1. The export works' && ! printf '%s' "$err" | grep -qF -- '- 2. The'; echo $?)"
+  # The last human prompt opens with IDE context: its send-back is another turn's, so the earlier report naming 02 does not count.
+  printf '# Cards\n\n| Card | Status |\n|---|---|\n| 01 | done |\n| 02 | skipped (dropped) |\n| 03 | skipped (dropped) |\n' > "$RN/00-INDEX.md"
+  npass '{"cards_done":1,"cards_parked":0,"cards_skipped":2}'
+  T="$WS/nide.jsonl"; { user "close the run"; asst "Skipped: 02 — the user dropped it"
+    jq -cn '{type:"user",isMeta:true,message:{content:"Stop hook feedback:\n[candor] how: 03"}}'
+    jq -cn '{type:"user",message:{content:[{type:"text",text:"<ide_opened_file>The user opened the file 00-INDEX.md in the IDE.</ide_opened_file>"},{type:"text",text:"carry on"}]}}'
+    asst "Skipped: 03 — the user dropped it"; } > "$T"; nrun "$T"
+  qis "IDE context: a prompt that opens with <ide_opened_file> is the turn's start, so 02 is still owed" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how: 02 '; echo $?)"
+  rm -rf "$RN"
   rm -f "$RQ/00-INDEX.md" "$QSENT"
 else
   printf 'SKIP  0.8.0 range / ui / closed-run cases (git not available)\n'
@@ -1341,7 +1385,7 @@ if command -v git >/dev/null 2>&1; then
   # Run ownership (task-runner 0.56.0 records session_id): only the registering session is held. The four non-owner cases are red on 0.12.6.
   OWN_SUB='has no recorded pass of behavioral-gate.sh'
   osent() { printf '{"slug":"iso"%s}' "$1" > "$ITR/$2"; touch -t 200001010000 "$ITR/$2"; }
-  opass() { printf '{"head":"%s","cards_total":1,"cards_done":1,"cards_parked":0}' "$1" > "$ITR/gate-pass.json"; }
+  opass() { printf '{"closed_by":"close-run.sh","head":"%s","cards_total":1,"cards_done":1,"cards_parked":0}' "$1" > "$ITR/gate-pass.json"; }
   rm -rf "$ISD"; osent ',"session_id":"sA"' active-run.json
   gate "" "$(ipay "$TB" sB)"
   iso_is "owner: another session's stop passes silently, with no delete line and no nudge" \
@@ -1446,6 +1490,33 @@ rm -rf "$LKS"; mkdir -p "$LKS"; : > "$LKF"; ls0=$SECONDS
 gate "" "$(lpay)"
 iso_is "lock: a live lock never released still lets the gate write within its bound (fail open)" \
   "$([ "$rc" = 2 ] && lhas "$KB" "$LKS/last" && [ -f "$LKF" ] && [ $((SECONDS - ls0)) -lt 5 ]; echo $?)"
+
+# A stale lock is broken by a rename (0.18.4): when another session took the lock between this gate's look and its break, the
+#   break must not delete that live lock. The shims stand in for that session on whichever command breaks the lock (rm before
+#   0.18.4, mv since): just before it, they swap in a fresh lock holding A, note a second later whether A's lock is still there,
+#   then release it as A would.
+RACEBIN="$WS/racebin"; mkdir -p "$RACEBIN"
+for c in mv rm; do
+  cat > "$RACEBIN/$c" <<EOF
+#!/bin/sh
+for a in "\$@"; do
+  if [ "\$a" = "$LKF" ] && [ ! -e "$WS/race.done" ]; then
+    : > "$WS/race.done"; $(command -v rm) -f "$LKF"; printf 'A\n' > "$LKF"
+    ( sleep 1; [ "\$(cat "$LKF" 2>/dev/null)" = A ] && echo kept > "$WS/race.out" || echo lost > "$WS/race.out"; $(command -v rm) -f "$LKF" ) &
+  fi
+done
+exec $(command -v $c) "\$@"
+EOF
+  chmod +x "$RACEBIN/$c"
+done
+rm -rf "$LKS" "$WS/race.done" "$WS/race.out"; mkdir -p "$LKS"; printf 'old\n' > "$LKF"; touch -t 200001010000 "$LKF"
+gate "PATH=$RACEBIN:$BASE_PATH" "$(lpay)"; sleep 1.5
+iso_is "lock: a lock another session took since this gate's look is put back, not deleted, and the block is still recorded" \
+  "$([ "$rc" = 2 ] && [ "$(cat "$WS/race.out" 2>/dev/null)" = kept ] && lhas "$KB" "$LKS/last"; echo $?)"
+rm -rf "$LKS"; mkdir -p "$LKS"; printf 'other\n' > "$LKF"; touch -t 200001010000 "$LKF"
+gate "" "$(lpay)"
+iso_is "lock: a stale lock broken by its rename leaves no .stale. file behind" \
+  "$([ "$rc" = 2 ] && [ ! -e "$LKF" ] && [ -z "$(ls -A "$LKS" | grep -F .stale.)" ]; echo $?)"
 
 # Real concurrency, so it also catches a lock primitive that is not atomic (uutils mkdir was not); b80faf31 kept both lines of two in 0/20.
 LKP="$WS/lkp"; mkdir -p "$LKP"

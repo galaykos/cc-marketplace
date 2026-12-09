@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+# close-run.test.sh — drives scripts/close-run.sh in a throwaway repo registered by register-run.sh: the clean close (counts from the index, closed_by, the rename, the phase, run-cost's line last), coverage not checked (no ## Coverage), missing:, skipped and parked lines, each blocker (a status word, an open card, an unclassified park, the suite receipt, the behavioral-gate record), counts that disagree with the index, a closed-run.json left behind, a second close, another session or branch, run-cost.sh missing or failing.
+# Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/close-run.sh
+set -u
+unset CLAUDE_PROJECT_DIR CLAUDE_CODE_SESSION_ID CLAUDE_PLUGIN_DATA
+here=$(cd "$(dirname "$0")" && pwd)
+S=$(cd "$here/.." && pwd)
+CR="$S/close-run.sh"; REG="$S/register-run.sh"; CKR="$S/check-receipt.sh"; CS="$S/card-status.sh"
+[ -x "$CR" ] || { printf 'FAIL: close-run.sh not executable\n'; exit 1; }
+for c in jq git; do command -v "$c" >/dev/null 2>&1 || { printf 'SKIP: %s not installed\n' "$c"; exit 0; }; done
+pass=0; fail=0
+ok()  { printf 'PASS: %s\n' "$1"; pass=$((pass+1)); }
+bad() { printf 'FAIL: %s\n' "$1"; fail=$((fail+1)); }
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+export TMPDIR="$T/tmp" HOME="$T/home"; mkdir -p "$TMPDIR" "$HOME"
+
+R="$T/repo"; mkdir -p "$R/src"; R=$(cd "$R" && pwd -P)
+git -C "$R" init -q -b main 2>/dev/null || git -C "$R" init -q
+g() { git -C "$R" -c user.email=t@t -c user.name=t "$@"; }
+printf 'a\n' > "$R/src/a.sh"; g add -A; g commit -qm start
+g checkout -q -b run
+printf 'b\n' >> "$R/src/a.sh"; g commit -qam card
+REL=".cc-artifacts/taskmaster/tasks/2026-12-09-close"; I="$R/$REL/00-INDEX.md"; mkdir -p "$R/$REL"
+TRD="$R/.cc-artifacts/task-runner"
+index() { # <status 01> <status 02> <status 03> [nocov]
+  printf '# Cards\n\n| Card | Title | Status |\n|---|---|---|\n| 01 | One | %s |\n| 02 | Two | %s |\n| 03 | Three | %s |\n' "$1" "$2" "$3"
+  [ "${4:-}" = nocov ] || printf '\n## Coverage\n\n| Success criterion | Covered by |\n|---|---|\n| 1. The thing exists | 01 |\n| 2. The thing is wired | 02, 03 |\n'
+}
+HEAD=$(g rev-parse HEAD); H12=${HEAD:0:12}
+# fresh <index statuses...>: a new registration, a fresh suite receipt and a covered verdict at HEAD.
+fresh() {
+  rm -rf "$TRD"; index "$@" > "$I"
+  (cd "$R" && bash "$REG" --index "$I" --fresh >/dev/null 2>&1)
+  touch -t 200001010000 "$TRD/active-run.json"
+  (cd "$R" && bash "$CKR" run --name suite -- true >/dev/null 2>&1)
+  printf '{"head":"%s","verdict":"covered"}' "$HEAD" > "$TRD/bg/bg-$HEAD.json"
+}
+run() { out=$(cd "$R" && env ${CENV:-} bash "${CRX:-$CR}" "$@" 2>&1); rc=$?; }
+gp() { jq -c "$1" "$TRD/gate-pass.json" 2>/dev/null; }
+is() { if [ "$2" = "$3" ]; then ok "$1"; else bad "$1 (got: $2; want: $3)"; fi; }
+has() { case "$out" in *"$2"*) ok "$1" ;; *) bad "$1 (rc=$rc out=$out)" ;; esac; }
+
+# 1) no run registered
+rm -rf "$TRD"; run
+is "no registered run: exit 2" "$rc" 2; has "no registered run: says so" "no registered run"
+
+# 2) the clean close: counts read from the index, closed_by, the rename (time kept), coverage checked, run-cost's line last
+fresh 'done' 'done' 'done'
+run
+is "clean close: exit 0" "$rc" 0
+is "clean close: gate-pass.json carries the index's counts and closed_by" \
+  "$(gp '[.head == "'"$HEAD"'", .closed_by, .index_path, .cards_total, .cards_done, .cards_parked, .cards_skipped, .coverage, .not_delivered]')" \
+  '[true,"close-run.sh","'"$REL"'/00-INDEX.md",3,3,0,0,"checked",[]]'
+[ ! -e "$TRD/active-run.json" ] && [ -f "$TRD/closed-run.json" ] && [ -z "$(find "$TRD/closed-run.json" -newer "$I")" ] \
+  && ok "clean close: active-run.json renamed to closed-run.json, its time kept" || bad "clean close: the rename ($(ls "$TRD"))"
+has "clean close: the Cards line" "Cards: 3 in $REL/00-INDEX.md — 3 done, 0 parked, 0 skipped."
+has "clean close: coverage checked, nothing undelivered" "Coverage: checked against the index's ## Coverage table; 0 criteria not delivered."
+printf '%s\n' "$out" | grep -q '^Not delivered:' && bad "clean close: no Not delivered: line" || ok "clean close: no Not delivered: line"
+has "clean close: suite and verdict named" "Behavioral gate: covered at $H12."
+is "clean close: run-cost's line is printed last (before the report, never after)" "$(printf '%s\n' "$out" | sed -n '$p' | cut -c1-14)" "Process cost: "
+
+# 3) a criterion with no done card closes, is named under Not delivered:, and recorded for candor; parked and skipped cards get lines
+fresh 'parked (evidence: 3 cycles, TypeError at a.sh:2)' 'done' 'skipped — the user dropped it'
+run
+is "missing and partial: exit 0" "$rc" 0
+is "missing and partial: gate-pass.json not_delivered names each criterion" "$(gp '[.cards_done, .cards_parked, .cards_skipped, .not_delivered]')" \
+  '[1,1,1,["1. The thing exists","2. The thing is wired"]]'
+has "missing: printed under Not delivered:" "Not delivered:
+- missing: 1. The thing exists — no covering card is done (01 parked (evidence: 3 cycles, typeerror at a.sh:2))
+- partial: 2. The thing is wired — 1 of 2 covering cards done (03 skipped — the user dropped it)"
+has "skipped card: one line with its reason" "Skipped: 03 — the user dropped it"
+has "parked card: one line with its cell" "Parked: 01 — parked (evidence: 3 cycles, TypeError at a.sh:2)"
+has "missing and partial: the count line says how many" "2 criteria not delivered."
+
+# 4) an index with no ## Coverage (coverage-close exit 3): the run closes, the coverage is named not checked, never a gate
+fresh 'done' 'done' 'done' nocov
+run
+is "no ## Coverage: exit 0" "$rc" 0
+is "no ## Coverage: recorded not-checked with the reason" "$(gp '[.coverage, .coverage_note, .not_delivered]')" \
+  '["not-checked","no ## Coverage table (Success criterion | Covered by)",[]]'
+has "no ## Coverage: the report line says why and that nothing held the criteria" \
+  "Coverage: not checked — no ## Coverage table (Success criterion | Covered by). Nothing held this run to its success criteria."
+
+# 5) a run with no taskmaster index (an inline list): no counts, coverage no-index
+rm -rf "$TRD"; (cd "$R" && bash "$REG" --slug inline --fresh >/dev/null 2>&1)
+(cd "$R" && bash "$CKR" run --name suite -- true >/dev/null 2>&1); printf '{"verdict":"covered"}' > "$TRD/bg/bg-$HEAD.json"
+run
+is "no index: exit 0" "$rc" 0
+is "no index: gate-pass.json carries no counts" "$(gp '[.closed_by, .coverage, has("cards_total"), has("index_path")]')" '["close-run.sh","no-index",false,false]'
+has "no index: the Cards line says so" "Cards: no taskmaster index (an inline list); coverage not checked."
+
+# 6) a cell with a word outside the vocabulary (a run started before 0.68.10: complete), routed to card-status.sh, nothing written
+fresh 'complete' 'done' 'done'
+run
+is "old status word: exit 1" "$rc" 1
+has "old status word: names the card and the card-status.sh call, then a re-run" \
+  "status: card 01: \"complete\" opens with no status word (pending, in_progress, done, parked, blocked, skipped), so it is not done: write its true status with card-status.sh --index $REL/00-INDEX.md --card 01 --to <word>, then run close-run.sh again"
+case "$out" in *'Not delivered'*|*'missing:'*) bad "old status word: its criterion is not copied into Not delivered" ;; *) ok "old status word: its criterion is not copied into Not delivered" ;; esac
+[ ! -e "$TRD/gate-pass.json" ] && [ -f "$TRD/active-run.json" ] && ok "old status word: nothing written, the run still active" || bad "old status word: wrote ($(ls "$TRD"))"
+(cd "$R" && bash "$CS" --index "$I" --card 01 --to done >/dev/null 2>&1); run
+is "old status word: after the card-status.sh fix the close passes" "$rc" 0
+
+# 7) an open card, an unclassified park, a skipped-later cell
+fresh 'done' 'pending' 'done'; run
+is "open card: exit 1" "$rc" 1; has "open card: named" "open: card 02 is pending: finish it"
+fresh 'parked' 'done' 'done'; run
+is "unclassified park: exit 1" "$rc" 1; has "unclassified park: park-check's line, routed" "unclassified: card 01 — parked: make its smallest step"
+fresh 'done' 'skipped-later' 'done'; run
+is "skipped-later is no skipped card: exit 1" "$rc" 1; has "skipped-later: named as no status word" "status: card 02: \"skipped-later\" opens with no status word"
+
+# 8) the suite receipt and the behavioral-gate record at HEAD
+fresh 'done' 'done' 'done'; rm -f "$R/.cc-artifacts/task-runner/receipt.json"; run
+is "no suite receipt: exit 1" "$rc" 1; has "no suite receipt: named with the call" "suite: no receipt has been written (.cc-artifacts/task-runner/receipt.json): run the whole suite at this commit through check-receipt.sh run --name suite"
+fresh 'done' 'done' 'done'; (cd "$R" && bash "$CKR" run --name suite -- false >/dev/null 2>&1); run
+is "red suite: exit 1" "$rc" 1; has "red suite: named" "suite: suite failed at"
+fresh 'done' 'done' 'done'; rm -f "$TRD/bg/bg-$HEAD.json"; run
+is "no verdict record: exit 1" "$rc" 1; has "no verdict record: named" "behavioral gate: no verdict record for HEAD $H12"
+fresh 'done' 'done' 'done'; printf '{"verdict":"failing-suite"}' > "$TRD/bg/bg-$HEAD.json"; run
+is "red verdict: exit 1" "$rc" 1; has "red verdict: named" "behavioral gate: failing-suite at $H12"
+fresh 'done' 'done' 'done'; printf '{"verdict":"no-behavioral-coverage"}' > "$TRD/bg/bg-$HEAD.json"; run
+is "no-behavioral-coverage without a reduction: exit 1" "$rc" 1; has "no-behavioral-coverage: names the reduction" "reduction-record.sh --kind coverage --id bg-$H12"
+(cd "$R" && bash "$S/reduction-record.sh" --kind coverage --id "bg-$H12" --reason "no shell runner here" --record-dir "$TRD/reductions" >/dev/null 2>&1); run
+is "no-behavioral-coverage with its reduction: exit 0" "$rc" 0; has "the reduction is a report line" "Reduced: bg-$H12 — no shell runner here"
+
+# 9) counts in a gate-pass.json that disagree with the index: the index wins, the mismatch is named
+fresh 'done' 'done' 'parked (needs-user: which API?)'
+printf '{"head":"%s","cards_total":3,"cards_done":3,"cards_parked":0}' "$HEAD" > "$TRD/gate-pass.json"; run
+is "disagreeing counts: exit 0" "$rc" 0
+has "disagreeing counts: named" "Counts: gate-pass.json said done=3 parked=0 skipped=0 total=3; the index has done=2 parked=1 skipped=0 total=3"
+is "disagreeing counts: the pass carries the index's" "$(gp '[.cards_done, .cards_parked]')" '[2,1]'
+# a pass at HEAD written by hand while the run cannot close is removed
+fresh 'done' 'pending' 'done'; printf '{"head":"%s"}' "$HEAD" > "$TRD/gate-pass.json"; run
+is "hand pass, open card: exit 1" "$rc" 1
+[ ! -e "$TRD/gate-pass.json" ] && ok "hand pass, open card: the pass at HEAD is removed" || bad "hand pass, open card: pass kept"
+
+# 10) closed-run.json: left by a crashed run (another HEAD), beside a new run, a second close, a reopen
+fresh 'done' 'done' 'done'; run; printf '{"head":"0123456789abcdef0123456789abcdef01234567","closed_by":"close-run.sh"}' > "$TRD/gate-pass.json"; run
+is "stale closed-run.json, no active run: exit 2" "$rc" 2; has "stale closed-run.json: named, nothing closed" "closed-run.json is left from a run closed at 0123456789abcdef0123456789abcdef01234567"
+fresh 'done' 'done' 'done'; printf '{"slug":"old"}' > "$TRD/closed-run.json"; run
+is "stale closed-run.json beside an active run: exit 0" "$rc" 0; has "stale closed-run.json: replaced, said" "Replaced .cc-artifacts/task-runner/closed-run.json, left by an earlier run."
+run
+is "second close at the same HEAD: exit 0" "$rc" 0; has "second close: says again" "closed the run 2026-12-09-close at $H12 again"
+index 'done' 'pending' 'done' > "$I"; run
+is "second close after a card reopened: exit 1" "$rc" 1
+[ -f "$TRD/active-run.json" ] && [ ! -e "$TRD/closed-run.json" ] && [ ! -e "$TRD/gate-pass.json" ] && [ -z "$(find "$TRD/active-run.json" -newer "$I")" ] \
+  && ok "second close after a card reopened: the run is active again, its time kept, the pass removed" || bad "reopen ($(ls "$TRD"))"
+
+# 11) another session's run, another branch
+fresh 'done' 'done' 'done'; jq -c '.session_id = "sA"' "$TRD/active-run.json" > "$T/s" && cat "$T/s" > "$TRD/active-run.json"
+CENV="CLAUDE_CODE_SESSION_ID=sB"; run; CENV=""
+is "another session's run: exit 2" "$rc" 2; has "another session's run: names the takeover" "registered by session sA, not this one (sB): run register-run.sh"
+CENV="CLAUDE_CODE_SESSION_ID=sA"; run; CENV=""
+is "the owner session closes it" "$rc" 0
+fresh 'done' 'done' 'done'; jq -c '.branch = "elsewhere"' "$TRD/active-run.json" > "$T/s" && cat "$T/s" > "$TRD/active-run.json"; run
+is "another branch: exit 2" "$rc" 2; has "another branch: named" "registered on branch elsewhere and HEAD is on run"
+
+# 12) the phase sentinel is cleared; run-cost.sh missing or failing still closes and says so
+fresh 'done' 'done' 'done'; (cd "$R" && bash "$S/phase.sh" write build --owner task-runner:run --cwd "$R" --session ph1 >/dev/null 2>&1)
+PH="$R/.cc-artifacts/cc-phase/ph1.json"
+if [ -f "$PH" ]; then run --session ph1; [ "$rc" = 0 ] && [ ! -e "$PH" ] && ok "--session: the build phase is cleared" || bad "--session: phase kept (rc=$rc)"
+else bad "fixture: phase.sh wrote no sentinel"; fi
+mkdir -p "$T/nocost"; for f in "$S"/*.sh; do [ "${f##*/}" = run-cost.sh ] || cp "$f" "$T/nocost/"; done
+fresh 'done' 'done' 'done'; CRX="$T/nocost/close-run.sh"; run; CRX=""
+is "run-cost.sh missing: still closes" "$rc" 0; has "run-cost.sh missing: says so" "Process cost: unknown — run-cost.sh is missing"
+printf '#!/usr/bin/env bash\nexit 1\n' > "$T/nocost/run-cost.sh"
+fresh 'done' 'done' 'done'; CRX="$T/nocost/close-run.sh"; run; CRX=""
+is "run-cost.sh failing: still closes" "$rc" 0; has "run-cost.sh failing: says so" "Process cost: unknown — run-cost.sh printed nothing (exit 1)"
+
+# 13) the index gone
+fresh 'done' 'done' 'done'; mv "$I" "$T/gone.md"; run; mv "$T/gone.md" "$I"
+is "index gone: exit 1" "$rc" 1; has "index gone: named" "index: $REL/00-INDEX.md, the run's index, is gone"
+
+printf '\n%d passed, %d failed\n' "$pass" "$fail"
+[ "$fail" = 0 ]

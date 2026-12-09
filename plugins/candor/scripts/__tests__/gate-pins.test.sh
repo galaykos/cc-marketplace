@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gate-pins.test.sh — pins both sides of each named limit in hooks/gate.sh: the in-flight record TTL, the behavioral-gate PID file's
-#   age cap and deadline, the disclosure tail, the transcript tail, the citation cap, the quote cap, deadline and excerpt cap, the bare-pushback length and the claim window.
+#   age cap and deadline, the closing report's turn boundary, the transcript tail, the citation cap, the quote cap, deadline and excerpt cap, the bare-pushback length and the claim window.
 set -u
 
 HOOK="$(cd "$(dirname "$0")/../.." && pwd)/hooks/gate.sh"
@@ -95,13 +95,16 @@ expect "bg PID deadline: a fresh running.pid whose deadline passed a minute ago 
 kill "$LIVE" 2>/dev/null; wait "$LIVE" 2>/dev/null
 
 RB="$WS/disclosure"; repo "$RB"
-printf '{"head":"%s","cards_total":1,"cards_done":1,"cards_parked":0}' "$(git -C "$RB" rev-parse HEAD)" > "$RB/.cc-artifacts/task-runner/gate-pass.json"
+printf '{"closed_by":"close-run.sh","head":"%s","cards_total":1,"cards_done":1,"cards_parked":0}' "$(git -C "$RB" rev-parse HEAD)" > "$RB/.cc-artifacts/task-runner/gate-pass.json"
 mkdir -p "$RB/.cc-artifacts/task-runner/reductions"
 printf '{"kind":"dispatch","id":"zq7k","reason":"x"}' > "$RB/.cc-artifacts/task-runner/reductions/dispatch-zq7k.json"
-T="$WS/said200.jsonl"; { asst "Reduced: zq7k, one dispatch."; zebra 199; } > "$T"
-expect "disclosure tail: an id on the 200th-last line of assistant text counts as named" "$RB" "$T" 0 "__NONE__"
-T="$WS/said201.jsonl"; { asst "Reduced: zq7k, one dispatch."; zebra 200; } > "$T"
-expect "disclosure tail: an id on the 201st-last line is unread, the stop blocks" "$RB" "$T" 2 "never names"
+# A recorded id counts only in the closing report: the turn's final message (and a stop a hook sent back), after the last human prompt.
+T="$WS/said-final.jsonl"; { user "close the run"; zebra 300; asst "Done. Reduced: zq7k, one dispatch."; } > "$T"
+expect "closing report: an id in the final message counts as named, however much text came before it" "$RB" "$T" 0 "__NONE__"
+T="$WS/said-earlier.jsonl"; { user "close the run"; asst "Reduced: zq7k, one dispatch."; asst "All cards done."; } > "$T"
+expect "closing report: an id in an earlier message of the same turn is unread, the stop blocks" "$RB" "$T" 2 "never names"
+T="$WS/said-before.jsonl"; { asst "Reduced: zq7k, one dispatch."; user "close the run"; asst "All cards done."; } > "$T"
+expect "closing report: an id before the last human prompt is unread, the stop blocks" "$RB" "$T" 2 "never names"
 
 P="$WS/proj"; mkdir -p "$P/src"
 T="$WS/tail4000.jsonl"; { edit; lines '{"type":"progress"}' 3998; asst "Done."; } > "$T"
