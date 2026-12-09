@@ -364,8 +364,8 @@ def links(b):
     tab.click(*f.at("#last"))
     tab.wait("reports('link').some((m) => m.href.includes('last'))")
     here_url = BASE + "/"
-    eq("javascript:, data:, file:, tel:, a link the page handled or is editing, a hash and an over-long address report nothing; the rest report once, the content path removed", lambda: [h[:60] for h in reports(tab, "link", "href")],
-       ["http://blank.example/", "https://stopped.example/", here_url + "decks/other.html?x=1#/2", here_url + "boards/b.html", "mailto:a@b.example", here_url + "decks/data.json", "https://most.example/" + "x" * 39, "https://svg.example/", "https://ctrl.example/", "https://middle.example/", "https://last.example/"])
+    eq("javascript:, data:, file:, tel:, a link the page handled or is editing, a hash and an over-long address report nothing; the rest report once, the content path removed", lambda: sorted(h[:60] for h in reports(tab, "link", "href")),  # sorted: the reports' order follows the clicks' handling, which a loaded machine can swap
+       sorted(["http://blank.example/", "https://stopped.example/", here_url + "decks/other.html?x=1#/2", here_url + "boards/b.html", "mailto:a@b.example", here_url + "decks/data.json", "https://most.example/" + "x" * 39, "https://svg.example/", "https://ctrl.example/", "https://middle.example/", "https://last.example/"]))
     eq("the page stays through every click, and its links keep their target", lambda: f.evaluate("[window.alive, location.hash, document.querySelector('#out').hasAttribute('target'), document.querySelector('#blank').target]"), [1, "#sec", False, "_blank"])
     eq("no click opened a tab, and the downloads began", lambda: (tabs(b), b.chrome.downloads), (before, ["x.txt", "y.txt"]))
     tab.evaluate("got.length = 0")

@@ -4540,7 +4540,7 @@ def steals(b):
     for how, name in names.items():
         page(name, body=loops[how])
     starts = TYPED + '<script>window.start = (ms) => { clearInterval(window.timer); window.timer = setInterval(() => document.querySelector("#i").focus(), ms); }</script>'
-    page("boards/thief.html", body=starts)
+    page("boards/thief.html", body=starts + '<script>window.takes = 0; document.querySelector("#i").addEventListener("focus", () => takes++)</script>')
     page("artifacts/field.html", body=field)
     page("artifacts/start.html", body=starts)
     def pressed_in(tab, f):
@@ -4750,9 +4750,10 @@ def steals(b):
     point(tab, tab.at("#notes"), press=False)
     tab.evaluate("document.querySelector('#notes').focus(); 1")
     tab.key("Tab")
-    f.evaluate("start(100); 1")  # after the Tab: one pressed in the moment the page has the focus is the page's (viewer.js's Misses)
+    f.evaluate("takes = 0; start(100); 1")  # after the Tab: one pressed in the moment the page has the focus is the page's (viewer.js's Misses)
     tab.evaluate("window.on = []; setInterval(() => on.push(document.activeElement.textContent === 'Send pick'), 10); 1")
     eq("with a keyboard Send pick keeps the focus from it", lambda: [time.sleep(1), tab.evaluate("on.filter(Boolean).length > 0.8 * on.length")][1], True)
+    eq("while the page did take it, and had it taken back", lambda: f.evaluate("takes > 0"), True)  # none: the press of 5 s ago had lapsed, and the case above proved nothing
     for _ in range(5):  # one may fall in the moment the page has it
         tab.key("Enter")
         if tab.wait(GONE, 0.5):

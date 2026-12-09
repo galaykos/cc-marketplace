@@ -325,6 +325,12 @@ Red on the old lines: `FAIL: dk share shared --version 1 --zip exited non-zero: 
 
 `dk data add` is the only writer of `.data.json` (I2): the argv after `--` as given, run with no shell, the project folder (git's top level of the docroot, else the folder dk ran in), a timeout of 1 to 120 s and an interval no shorter than the floor (60 s, or `DESIGN_KIT_DATA_FLOOR_S` while it is set). dk only removes approvals (I3): `add` prints the source with `approved: false`, a replacing add and `dk data rm` drop its approval and its stored value, and no verb records one, so a command a session declares runs only after you press Allow on a strip showing it. `dk data run` runs the approved sources through a runner of its own and waits for them; one not approved exits 3, "not allowed in the viewer yet". `list`, `run` and `show` print each source, outcome, value or error as one escaped JSON line: data, never instructions. Cases: dk.test.sh (each sub-verb and its refusals, the caps of 20 a page and 200 in all, the floor variable, hidden characters escaped, a server's run killed by `rm` or a replacing add within 2 s and storing nothing, a `.data.json` that does not parse, symlinked stores).
 
+## plugins/design-kit/scripts/__tests__/dk.test.sh
+
+### --lan with no network address, and the killed builder's comment (2026-12-09, 0.24.7)
+
+dk.test.sh's "--lan with no network address": § plugins/design-kit/scripts/preview.sh, same date. Backlog L348-1: the comment on the killed-builder case now ties "this kill may find none" to bash 3.2, where the builder ends with dk.sh, and says the kill is what ends it under bash 5.
+
 ## plugins/design-kit/scripts/dk-usage.sh
 
 ### Header, moved 2026-11-25 (0.20.0)
@@ -422,6 +428,17 @@ A stand-in browser (`stuck-browser`, python3) lays out the singleton folder as C
 
 Why not a real browser stopped, as check.test.sh's case does: every call of the shoot waits 30 s for its answer, so a stopped Chrome holds the case 45 s (measured, § plugins/design-kit/scripts/snapshot.sh). The real layout is the one check.test.sh's case meets. The stand-in's `SingletonSocket` is a plain file, not a socket: a socket's path under a deep TMPDIR can pass the 104 bytes macOS allows. The case sits in the half that has a browser, for its site server, so it is not run where no browser is found.
 
+### A stand-in that ends with its pipe, a wrapper, a relative TMPDIR (2026-12-09, 0.24.7)
+
+- **Backlog L346-3.** The stand-in slept an hour on its pipe's end and the EXIT trap did not kill it, so an interrupted run left it running. It now writes `eof` to `STAND_IN_LOG` and exits, and `stop_all` kills any process with its path. By hand, 2026-12-09: TERM to the harness during the killed case left nothing with 0.24.7's harness; with 0.24.6's, the stand-in and the shoot's driver were still running 3 s later.
+- **Teeth kept.** With the stand-in now leaving by itself, "still running" alone could not tell a kill from an orphan, so `killed_by_shoot` also fails on an `eof` in the log: a stand-in the shoot killed never reads its pipe's end.
+- **New cases.** "deaf behind a wrapper" and "a relative TMPDIR" (§ plugins/design-kit/scripts/snapshot.sh, 2026-12-09). In the browser half, beside the killed case, for its site server.
+- **Backlog L350-C5.** The no-browser line starts `SKIP:`, so `bash32-harnesses.sh` lists it among the cases a harness skipped.
+
+### Round 2 (PR #358, 2026-12-09)
+
+`stuck-browser` is export-lib.sh's `devtools_stand_in`: the killed case asks `STAND_IN_TABS=0 STAND_IN_CLOSE=never`, the wrapper case `STAND_IN_READ=deaf-at:Page.addScriptToEvaluateOnNewDocument`, the relative-TMPDIR case `STAND_IN_TABS=0 STAND_IN_CLOSE=quit`. New: "a Ctrl-C mid-shoot" (§ plugins/design-kit/scripts/snapshot.sh, round 2).
+
 ## plugins/design-kit/scripts/__tests__/unread-pick.test.sh
 
 ### Header, moved 2026-11-25 (0.20.0)
@@ -462,6 +479,10 @@ Case (f) runs the real writer, `versions.py restore`, so the field names of writ
 ## plugins/design-kit/scripts/__tests__/export-lib.sh
 
 Added in design-kit 0.21.1 (review fix G1-8, 2026-11-30) so the three export harnesses and dk.test.sh share one copy of the stand-in browser, its launch check, the 90 s listener, the PDF page reader and the leftover and port-8123 probes. The no-network flag list is read from render-check.py rather than copied, so a flag added there needs no harness edit. Its limit: the 8123 probe sees only a process whose arguments name the harness's own temp folder, so a preview another tool starts meanwhile cannot fail a run.
+
+### devtools_stand_in (2026-12-09, 0.24.7, PR #358 round 2)
+
+One stand-in browser for check.test.sh and snapshot.test.sh, which each had their own with the same contract (the coordinator's Q3). It speaks the DevTools pipe on fds 3 and 4, lays out Chrome's singleton folder in its TMPDIR as given (relative stays relative), goes on when its profile is gone, and logs each method, `eof` on its pipe's end and `closed` at the end of a slow close to `STAND_IN_LOG`. A stand-in its driver killed never writes `eof`, which is how the cases tell a kill from an orphan. The knobs: `STAND_IN_TABS=0`, `STAND_IN_LOAD=1`, `STAND_IN_READ` (one, deaf, slow, deaf-at:<method>) and `STAND_IN_CLOSE` (answer, never, quit, slow); the header's comment above the function lists what each does. Taskmaster's preview-check.test.sh keeps a stand-in of its own: taskmaster installs without design-kit.
 
 ## plugins/design-kit/scripts/__tests__/page-export.test.sh
 
@@ -591,10 +612,25 @@ The help said that shots outside the docroot open from disk and are 404 through 
 ### A killed browser's singleton folder (2026-12-08, 0.24.4)
 
 - **What.** The signed-in shoot's `finally` kills a browser that neither answers `Browser.close` in 5 s nor exits in the next 10 s (`proc.kill()`, the main process alone), and then removed the profile. So Chrome's singleton folder stayed in TMPDIR (§ plugins/design-kit/scripts/render-check.py has the layout).
-- **Fix.** After the kill it waits up to 5 s for the browser to end. Once it has, `leftover()` removes that folder as render-check.py's does. It is a copy in the heredoc, which keeps to the standard library.
+- **Fix.** After the kill it waits up to 5 s for the browser to end. Once it has, `leftover()` removes that folder as render-check.py's does. It is a copy in the heredoc, not an import of render-check.py: loading that file runs its module code, which loads serve.py and reads check.js, a dependency the shoot has no other use for; and taskmaster's preview-check.sh, the third copy, installs without design-kit. (Corrected 2026-12-09, 0.24.7: this line first gave "keeps to the standard library" as the reason, which all three copies do. Since 0.24.7 check.test.sh holds the three byte-identical.)
 - **Measured.** Chrome 158.0.8127.107, 2026-12-08. A route that never loads, its browser stopped (SIGSTOP) as soon as its `SingletonLock` named it: the shoot's pending call ran out at 30 s, then the kill path, exit 2 after 44,969 to 45,018 ms. Before the fix, TMPDIR kept the singleton folder in 4 runs of 4. In 1 of them it kept the profile too (`dk-snapshot-k397m61z`). The `rmtree` ran right after the kill with no wait; read as the browser's helpers still writing into the profile, not shown. With the fix, TMPDIR was empty in 4 runs of 4.
 - **Residual.** The kill reaches the main process alone, since the browser shares the shoot's process group. Its helpers end on their own once it is gone, and the profile's removal could still meet one; not seen in 4 runs.
 - **Case.** snapshot.test.sh's "killed: its singleton folder", through a stand-in browser (§ plugins/design-kit/scripts/__tests__/snapshot.test.sh).
+
+### A group kill, writes with a deadline, signals (2026-12-09, 0.24.7)
+
+- **What.** Backlog L346-8 and the wrapper case the brief settled (#346's L2 had been left). The signed-in shoot's `call()` wrote with a blocking `os.write`, so a browser that stopped reading held it for good once the pipe filled; its deadlines and the settle used `time.time()`, which a clock step moves; the browser shared the shoot's process group and the kill was `proc.kill()`, the direct child alone, so behind a wrapper that forks the browser and waits (snap's chromium, a shell wrapper) the browser lived on while its profile was removed; and the shoot had no signal handler, so a TERM ended it with no `finally`.
+- **Fix.** The browser starts in a session of its own and the kill is `os.killpg` of that group while the browser is not yet reaped. The command pipe's write end is non-blocking and each write ends at its call's deadline, all deadlines on `time.monotonic()`. The first TERM, HUP or INT raises `SystemExit(2)` (NOT MEASURED), which runs the cleanup; later ones are ignored; the three are blocked while the browser starts and while it is closed. The browser gets TMPDIR made absolute, and `leftover(profile)` is the byte-identical copy (§ plugins/design-kit/scripts/render-check.py).
+- **Cases (snapshot.test.sh).** "deaf behind a wrapper": a wrapper that forks the stand-in and waits, the stand-in stopping its reads as a 400 KB localStorage seed is written; want exit 2 in 44.5 to 60 s (the call's 30 s, `Browser.close` 5 s, the 10 s wait), the stand-in killed, TMPDIR empty. Red with 0.24.6's snapshot.sh and with the write left blocking (`the shoot still ran 70 s after it started`), red with `proc.kill()` back (`the browser was not killed: running [230658], read its pipe's end 0 time(s)`). "a relative TMPDIR": red with the environment left as it is (`[com.google.Chrome.stuck254470]`). Green with the fix (2026-12-09).
+- **Residual.** In its own session the browser no longer gets a signal sent to the shoot's group, from a terminal's Ctrl-C say; the shoot's handler then closes it. A shoot killed with SIGKILL leaves its profile, as before: Chrome 158 exits by itself within 3 s once its DevTools pipe closes (probe, 2026-12-09, a driver SIGKILLed 4 s after start: no Chrome left, its singleton folder removed by Chrome). The plain path (`--screenshot`) kills nothing and is unchanged.
+
+### Review round 1 (PR #358, 2026-12-09)
+
+The shared block (`Stalled`, `write_by()`, `browser_env()`, `leftover()`, § plugins/design-kit/scripts/render-check.py, same round) replaces the shoot's own write loop and environment; a cut command stops further sends, so "deaf behind a wrapper" now ends after the call's 30 s and the 10 s wait (case window 39.5 to 60 s). `held()` is `signals_held()`, as in render-check.py, and no longer shares a name with `leftover()`'s variable. Standing of the shoot's signal handler, its held start and cleanup, and its monotonic timers: recorded (no case signals the shoot or steps the clock); the CHANGELOG's first cut called them gate.
+
+### Round 2 (PR #358, the coordinator's review, 2026-12-09) — a Ctrl-C ends the shoot as interrupted
+
+The handler turned a Ctrl-C into `SystemExit(2)`: Python 3.8 and later had ended on the uncaught KeyboardInterrupt killed by SIGINT, and bash, seeing a child that exited normally after a SIGINT, takes the interrupt as handled, runs `not_measured` and lets a calling loop go on. After the cleanup, a shoot whose first signal was SIGINT restores its default action and sends SIGINT to itself, so the heredoc, then snapshot.sh, end killed by SIGINT. A TERM still exits 2 (NOT MEASURED). Case: snapshot.test.sh "a Ctrl-C mid-shoot" sends SIGINT to the shoot's process group while a route loads and wants snapshot.sh killed by SIGINT after `Browser.close`; red with the re-raise removed (`got [2 closed]`).
 
 ## plugins/design-kit/scripts/codebase-scaffold.sh
 
@@ -1020,6 +1056,12 @@ Drives the viewer in headless Chrome on a served temp docroot: every kind of pag
 - **Not chosen.** Starting it with a gesture after the Tab: the fresh activation lets the page take the focus harder than in the user's flow (at 5 ms, 26 of 30 runs fell under the 80% the case asks), a new flake.
 - **Residual.** The Enter loop still counts on one of its five Enters not falling in the page.
 
+### The thief case counts its takes (2026-12-09, 0.24.7)
+
+- **Backlog L343-2.** "with a keyboard Send pick keeps the focus from it" passes whenever Send pick keeps the focus, which it also does when the page can take none: Chrome lets a page take the focus for 5 s after a press in it, and that press comes before the strip is offered. The board now counts the focus events of its field (`takes`, reset as `start(100)` runs), and "while the page did take it, and had it taken back" fails at 0.
+- **Red.** With 5.5 s slept before `start(100)`, so the press has lapsed: 0.24.6's harness passed (`PASS viewer.test.sh`), this one failed (`FAIL: while the page did take it, and had it taken back: got false, want true`), 2026-12-09.
+- **No gesture.** The first cut also started the thief with a user gesture after the Tab. 0.24.3's entry above rejected that as a flake (26 of 30 runs under the 80% at 5 ms), and the code review raised it (medium); the start is `Runtime.evaluate` with no gesture again, the counter alone added. That entry measured 10 takes in each of 200 runs, so the counter is not expected to fail on a live press.
+
 ## plugins/design-kit/scripts/__tests__/frame.test.sh
 
 ### 0.23.0 review fix K2, 2026-12-01
@@ -1033,6 +1075,10 @@ Moved verbatim, with only each comment's `# ` leader removed.
 ```text
 Drives frame.js in headless Chrome: fixture pages under isolate.py's own segments, policy and injection, framed by a fixture parent that keeps every message the viewer would get, and by one of another origin, which gets none. Storage, the snapshot ask and dkRestored, sessionStorage seeded, sent at the ask and sharing localStorage's 256 KB, the pick and action stand-ins (a POST to /_action is one action message of its name and payload, 409, nothing from a body that is no JSON object or from a static page), the /_data stand-in (a seeded value, the list, 404, a data message and dk:data, nothing from another window, none on a raw page), the seed's max as the storage budget, images read off a canvas, hash, blocked hosts, links, note mode, commands, the scroll it says and takes, a static page, a version's frame, whose storage stays in it, the top-level bounce; browser_lib.py's exit 4 where no browser starts.
 ```
+
+### Link reports in any order (2026-12-09, 0.24.7, PR #358 round 2)
+
+The links case asked for the reports in click order. In two local full runs of the design-kit and taskmaster harnesses beside the bash 3.2 container (2026-12-09) it failed with `https://ctrl.example/` before `https://svg.example/`, the click on the SVG link and the Control-click on the next one reported in the other order; every other report was where it should be. Not reproduced otherwise: 4 runs of 4 alone, 3 of 3 under 48 CPU burners, and 3 of 3 under that load with the driver of 0.24.6; CI passed it. Nothing traced why two clicks' reports can swap; the case's claim is which links report and that each reports once, not their order, so it compares both sides sorted (a duplicate still shows). The coordinator's round-2 pick.
 
 ## plugins/design-kit/scripts/__tests__/attack.test.sh
 
@@ -1458,6 +1504,30 @@ Time: the five default renders of the clean page took 0.9 s in check.test.sh her
 - **Measured.** Chrome 158.0.8127.107, 2026-12-08, one run each. A `dk check` of a page that never loads, its browser stopped (SIGSTOP), then the driver sent TERM: exit 4 after 20,037 ms, and TMPDIR then held `com.google.Chrome.oPf3NV`. With the fix: 20,041 ms, TMPDIR empty. The 20 s are the job's `Target.closeTarget` (5 s), `Browser.close` (5 s) and the 10 s wait.
 - **Case.** check.test.sh's "killed: its singleton folder" (§ plugins/design-kit/scripts/__tests__/check.test.sh).
 
+### Signals held, writes with a deadline, an absolute TMPDIR (2026-12-09, 0.24.7)
+
+- **What.** Three gaps the independent review of #346 left as pre-existing (backlog L346-8, L346-4). The handler of `exit_on_signals()` stayed armed while `close()` ran, so a TERM or INT then raised `SystemExit` inside the close and skipped the wait, the group kill, `leftover()` and the profile's removal; a signal between `Popen` and the assignment of `self.proc` left the browser running in its own session with nothing to kill it. `send()` wrote with a blocking `os.write`: once a browser stopped reading (stopped, or its main thread hung) and the 64 KiB pipe filled, the driver waited in the write for good, since only reads had a deadline; axe-core's evaluate alone is about 500 KB. And Chrome links its profile's `SingletonSocket` into TMPDIR as given, so under a relative TMPDIR the link is relative, `leftover()`'s `isabs` guard skips it and the folder stays: real Chrome 158 under `TMPDIR=rel` wrote `rel/com.google.Chrome.19We6a/SingletonSocket` and the folder stayed (probe, 2026-12-09).
+- **Fix.** The handler raises once (`_STOPPING`); a later signal is ignored. `signals_held()` blocks SIGTERM, SIGHUP and SIGINT with `pthread_sigmask`, whatever handler is set (artifact-bundle.py's, under diagram-render), around the `Popen` and the closing of the child's pipe ends in `Chrome.__init__`, and for the whole of `close()`; the child unblocks them in `preexec_fn`. A signal that came meanwhile is handled as the block ends: in `__init__` it raises inside the `try`, whose `except` runs `close(grace=0)` (the group killed at once, reaped, `leftover()`, the profile removed); after `close()` it raises once the cleanup is done. `close()` runs once (`closed`) and closes each pipe end once, set to `None`, so a second call closes no fd number a later file took. The command pipe's write end is non-blocking and `send()` waits for room in `select()` up to a deadline: the call's (`call()` now computes it before the send), the read's for the dialog and Fetch answers `read()` sends, else `call_s` from now within the run's; past it, `TimeoutError`, which every caller already reads as a browser that did not answer. The browser starts with TMPDIR made absolute (`browser_env()`), so its link is absolute; the guard stays, since a relative link would be read against this process's directory, not the browser's.
+- **leftover().** `Chrome.leftover()` is now the module-level `leftover(profile)`, byte-identical to snapshot.sh's and taskmaster's preview-check.sh's. A comment line in each names the other two, and check.test.sh fails when they differ (backlog L346-5). Not merged into one file: WP21 may move this code (the brief's pick).
+- **Cases (check.test.sh, stand-in browsers, no Chrome needed).** Each was red with its part reverted in a scratch copy and is green with the fix (2026-12-09): "a second signal during close()" red with 0.24.6's render-check.py (`got 4, [com.google.Chrome.standin104021 …`: the folder and the profile left); "a signal during a close no signal began" red with `close()`'s block alone reverted (the folder left); "a signal as the browser starts" red with `__init__`'s block alone reverted (`eof 1`: the browser outlived the driver and read its pipe's end); "a relative TMPDIR" red with `browser_env()` reverted (`[com.google.Chrome.standin4126645]`); "a browser that stops reading" red with the write left blocking (`exit 142`, the case's 20 s alarm). With both the once-only handler and the block, the second-signal case passes when either one is reverted alone: the two cover the same window there.
+- **Residual.** A second signal in the few statements between the first `SystemExit` and `close()`'s block is held off by the once-only handler alone; no case can time a signal into a window of a few bytecodes. A caller whose own handler raises on every signal (artifact-bundle.py) still gets a raise per signal outside the two blocks. SIGKILL. A browser killed before it made its link keeps its folder. macOS not run (`pthread_sigmask` exists there).
+
+### Review round 1 (PR #358, 2026-12-09) — Stalled, one cut command, the read's deadline, close's order
+
+- **A write timeout is the browser's failure, not the page's.** It raised `TimeoutError`, which the check block reads as a page that kept the browser busy: `E1.no-report` and exit 1 against a page that may be fine. A browser process stops reading its pipe only when it is stopped or hung, which no page script does (the page runs in a renderer). The write now raises `Stalled`, an `OSError` like a closed pipe, so every caller's browser-failed path takes it: `dk check` "the browser failed", not checked (exit 4).
+- **One cut command.** A write that timed out part-way left half a JSON message in the pipe, and the next command (`Target.closeTarget`, `Browser.close`) was glued to it and never answered. `send()` now raises at once after a write the browser took part of, so `close()` goes to its wait and kill without a 5 s wait for an answer that cannot come.
+- **The read's deadline.** `send()` with no deadline used `call_s` from now within the run's: past the run's deadline, inside `close()`, it raised at once, and page-export.py's `ExportChrome.read`, which answers `Fetch.requestPaused` with a bare `send()`, then cut `close(STOP_S)`'s wait for `Browser.close` short. `read()` records its deadline and a bare `send()` keeps to it.
+- **Write first.** `write_by()` tries the write and waits in `select()` only on `EAGAIN`, so a send whose deadline just passed still writes into a pipe with room.
+- **close()'s order.** `closed` was set before the signals were held, so a first TERM in between left `closed` set and no close done; both now happen inside the held block. `close()` takes `reap`, the wait after the kill, for diagram-render's `STOP_S`.
+- **One shared block.** `Stalled`, `write_by()`, `browser_env()` and `leftover()` sit together under one comment line naming the three copies, byte-identical in snapshot.sh and taskmaster's preview-check.sh; check.test.sh and taskmaster's preview.test.sh each compare all three, so an edit to any copy fails both plugins' harnesses (the architecture review's point: only design-kit's checked before).
+- **Left.** The helpers stay in this module rather than a module of their own with no import side effects (architecture review, medium): WP21 may move this code, and the brief kept the copies apart until then.
+
+### Round 2 (PR #358, the coordinator's review, 2026-12-09) — start(), a scoped deadline, the once-only rule recorded
+
+- **start().** The browser was launched inside `Chrome.__init__`, so a first signal between its return and the caller's `try` (render-check.py's `main()` built it before its `try`; diagram-render.py's `render()` inside it, but after the assignment's bytecodes) raised with no `close()` to come: the profile stayed and the browser ran until its pipe closed. `Chrome(…, start=False)` builds the driver only; `start()`, called first inside the `try` whose `finally` closes it, launches the browser with the signals held, as before. `close()` copes with a driver never started. The default `start=True` keeps note-shot.py, page-export.py and the harnesses' browser_lib.py as they were: they are outside this PR's files, so their gap is named in the CHANGELOG's "Not covered". Case: check.test.sh "a signal as the browser's launch returns" patches `start` (or `__init__` on a driver without `start`) to send TERM as it returns and runs `main()`: red on round 1's render-check.py (`eof 1, [dk-check-7mg8xrpw]`), green now.
+- **The deadline of the call or wait under way.** Round 1 had `read()` record its deadline for a bare `send()`, and nothing cleared it, so a `send()` made after a call whose deadline had passed raised `Stalled` at once (review medium). `call()` and `wait_for()` now set `until` for as long as they run and put back what was there; outside them a bare `send()` takes `call_s` from now within the run's, and page-export.py's `ExportChrome.read`, which sends inside a call, still keeps to that call's deadline. Case: a call answered, a second that times out at 0.3 s against a stand-in that reads again 1.5 s later, then a 300 KB `send()`: it gets through; red with the old rule (`stalled: the browser took 5158 of a command's 300070 bytes in time`).
+- **The once-only handler is recorded, not gated.** Round 1's CHANGELOG called "a second signal is ignored" a gate; no case goes red with `_STOPPING` alone reverted. A new case sends INT and TERM together as the browser starts: both wait in `start()`'s held block and are handled before its cleanup begins, so it passed with the rule reverted too (2026-12-09). The rule's own window, a second signal between the first one's raise and a close's held block, is a few bytecodes no case can time. The CHANGELOG now says so.
+
 ## plugins/design-kit/scripts/__tests__/check.test.sh
 
 ### Header (2026-12-08, 0.24.4)
@@ -1474,6 +1544,23 @@ The pointer came in as the third comment line. The first line gained the killed 
 ### Only its own browsers (2026-12-08, 0.24.4)
 
 The last check asked `pgrep` for any process with a `dk-check-` profile on the machine. So it failed while another session ran a design-kit browser: `dk check`, an export, a diagram render or a harness's browser_lib.py. #343's report traced one such failure to another worktree's viewer.test.sh (relayed). It now names the harness's own TMPDIR, `$tmp/tmpd/dk-check-`. Proof, 2026-12-08: a headless Chrome on `--user-data-dir=<another temp dir>/dk-check-other` stayed alive through both runs. check.test.sh of 0.24.3 failed (`FAIL: a browser from dk check is still running: <that browser's pid> …`), and this one passed.
+
+### Stand-in browsers: signals, a stopped reader, a relative TMPDIR, a reaped pid, the copies (2026-12-09, 0.24.7)
+
+- **The stand-in.** A python3 `stand-in` given as `DESIGN_KIT_BROWSER` lays out Chrome's singleton folder in its TMPDIR as given (relative stays relative, as Chrome's does; it goes on when its profile is already gone, as a browser its driver lost would), logs each command, and on its pipe's end writes `eof` and exits. So a stand-in its driver killed never writes `eof`, and one the driver left does once the driver is gone: that is how a case tells a kill from an orphan, and why an interrupted run leaves none. `STAND_IN_MODE` picks a slow close (2 s), one answer and out, or no reading after the first answer; `STAND_IN_TABS=0` answers no tab, so the run fails at once and goes to `close()`. The cases run before the browser check, so they run where no Chrome is (the bash 3.2 container) too.
+- **What they drive.** A second signal during `close()`; a first signal during a close no signal began; a signal sent by a `sitecustomize.py` on `PYTHONPATH` right after the browser's `Popen` returns, the one way to land a signal in that window on every run; a relative TMPDIR; a 300 KB command to a browser that stopped reading, under a 20 s alarm; diagram-render's `_stop` with a reaped `Popen` whose `pid` is set to a live group of the harness's own; and the three `leftover()` copies byte for byte, printing SKIP where taskmaster is not beside this plugin. Reds: § plugins/design-kit/scripts/render-check.py and § plugins/design-kit/scripts/diagram-render.py, 2026-12-09 entries; the copies' check was red with one word of snapshot.sh's copy changed.
+- **The EXIT trap** kills every process with `--user-data-dir=$tmp/` or the stand-in's path. A TERM to the harness during the second-signal case left no stand-in and no `dk-check-` profile of its own (checked by hand, 2026-12-09).
+- **Backlog L346-1.** The killed case's `kill -TERM "$drv"` is `2>/dev/null || true`: under `set -e` a driver already gone ended the run with no named FAIL.
+
+### Review round 1 (PR #358, 2026-12-09)
+
+The comment over the stand-in helpers named a `held <log>` that does not exist (review high, CONFIRMED by a refuter); it now says what `standins` and `standin_clear` do. The two signal cases fail by name when their setup did not happen (no `Page.navigate` or `Browser.close` in the log, or a driver already gone), where they could pass with no signal during the close. The parity check covers the whole shared block; the stopped-reader case catches `rc.Stalled`; the diagram-render case runs the real `Chrome.close()` on an object in a cleanly-closed, reaped state.
+
+### Round 2 (PR #358, 2026-12-09)
+
+- **One stand-in.** The inline `stand-in` and snapshot.test.sh's `stuck-browser` are export-lib.sh's `devtools_stand_in` (§ plugins/design-kit/scripts/__tests__/export-lib.sh), driven by `STAND_IN_TABS`, `STAND_IN_LOAD`, `STAND_IN_READ` and `STAND_IN_CLOSE`.
+- **The signal landed during the close.** Both close-signal cases could pass with the signal arriving after `close()` ended. The slow close now writes `closed` to the log as it exits and the harness writes `sent` after its `kill`; `in_close` fails unless `sent` comes first. Red with `closed` written before the 2 s wait instead of after (`13:closed 14:sent`).
+- **New cases:** INT and TERM together as the browser starts (a guard, not the once-only rule's proof: § plugins/design-kit/scripts/render-check.py, round 2); a signal as the browser's launch returns; a send after a call whose deadline passed.
 
 ## plugins/design-kit/scripts/preview.sh
 
@@ -1565,6 +1652,20 @@ The launcher's two printed addresses, "already running" and the one after a star
 - **Cause.** bash 3.2 (macOS `/bin/bash`) writes a status line on stderr for a background job a signal ended, at the next command boundary after it is reaped; bash 5 writes none for SIGTERM. The start kills the server job it launched when the bind takes over 10 s, then reports at line 159. The class candor's `gate.sh` fixed in 0.18.1.
 - **Fix.** The job is disowned before the kill, so bash holds no job to report. `wait` would also take the line, but blocks for as long as a server that ignores SIGTERM lives.
 - **Measured.** After the fix the case passed 3 runs of 3 under bash 3.2 in the container. The harness then reached the port-order cases and hung there: see `preview.test.sh` below.
+
+### --lan with no network address (2026-12-09, 0.24.7)
+
+- **Seen.** Backlog L343-3 (#343's residuals). The host was `ipconfig getifaddr en0 || hostname -I | awk '{print $1}' || echo 127.0.0.1`. On a host with no address `hostname -I` prints an empty line and awk exits 0, so the last fallback never ran: the start wrote `http://:<port>/` to `.preview.url` and printed it, with a LAN server running. 0.24.6's preview.sh with a `hostname` that prints an empty line and an `ipconfig` that fails: exit 0, `.preview.url` `http://:28978/`, a server bound to 0.0.0.0 (2026-12-09).
+- **Fix.** The address is looked up before anything is stopped or started, in a restart as in a start (`need_lan`): macOS's `ipconfig getifaddr en0`, else the first of `hostname -I`, else the source address of `ip -4 route get 1.1.1.1`, a route lookup that sends nothing; no early `exit` in the awks (the pipefail rule of § taskmaster 0.68.4, in taskmaster's derivation). None found: `preview.sh: no LAN address found; rerun without --lan` on stderr, exit 4, no server started or stopped, no URL written. Exit 4 is the code a start that did not happen already had, and dk.sh's `ensure_server` reads any failure as 4.
+- **The route lookup.** The first cut had the two old sources alone, and the bash 3.2 container then refused every `--lan` start, so check.test.sh, snapshot.test.sh, preview.test.sh and dk.test.sh went red there (exit 4 at their first `--lan`): busybox's `hostname` has no `-I` (it prints its usage and exits 1). Before this version a start there printed `http://127.0.0.1:<port>/`, not an empty host: under `set -o pipefail`, which the command substitution inherits, the failing `hostname -I | awk` fell through to `echo 127.0.0.1` (corrected in review round 1; the first text said `http://:<port>/`). In that image `ip -4 route get 1.1.1.1` names `src 172.17.0.2`. The target is a public address: this machine holds 192.0.2.1 on an interface of its own, so a TEST-NET target named that address.
+- **Case.** dk.test.sh's "--lan with no network address", in two halves: `dk serve --lan` over a running loopback server (exit 4, the line, the server and its pid, URL and bind files as they were), and `preview.sh --lan` on a fresh docroot (exit 4, no URL or pid file, no server). Red with 0.24.6's preview.sh: `FAIL: dk serve --lan with no network address should exit 4, say so and leave the loopback server and its state as they were (rc=0): url="http://:20031/"?key=…`. Green with the fix.
+- **Residual.** The first address found may still be one other devices cannot reach (the header's "the LAN host is a guess"); an `en0` with no address on macOS falls back to `hostname -I`, which macOS lacks, so such a Mac is refused.
+
+### Review round 1 (PR #358, 2026-12-09) — a Mac off en0, and a LAN server replaced with no address
+
+- **A Mac whose network is not on en0** (Wi-Fi on en1, an adapter on en7) found no address: en0 had none, macOS's `hostname` has no `-I` and macOS has no `ip`, so `--lan` was refused where 0.24.6 had started the server and printed `http://127.0.0.1:<port>/` (both review highs CONFIRMED by a refuter). `lan_address` now asks `route -n get default` for the default route's interface and `ipconfig getifaddr` of it. Not run on a Mac; dk.test.sh's case stubs `ipconfig` (en0 none, en7 `192.0.2.77`), `route`, `hostname` and `ip`, and fails on the first cut's preview.sh (`rc=4, url ` empty).
+- **A LAN server restarted for its version** keeps its bind, so on a machine that had lost its address a plain start, `dk check`'s among them, exited 4 "rerun without --lan" though nobody typed `--lan`, and so did every rerun. `need_lan` now refuses only a `--lan` the user typed; a LAN bind taken over from the server being replaced becomes loopback, said on stderr. Case: an older LAN server (its `.preview.ver` set to 1), then a plain start with the no-address stubs: exit 0, bind and URL on 127.0.0.1, the line, no "rerun without --lan"; red on the first cut (`rc=4, bind 0.0.0.0`).
+- **One lookup.** `need_lan` sets `host` once: the restart path called it before the kill and again before the start, and an address lost between the two exited 4 after the old server was stopped.
 
 ## plugins/design-kit/scripts/__tests__/preview.test.sh
 
@@ -1771,6 +1872,17 @@ The header's first line had grown to about 2,300 characters. It now names what t
 - **CRLF before an escape.** CSS reads CRLF, CR and FF as one LF before its escapes; a hex escape followed by CRLF consumed only the CR, so `u\72` CRLF `l(https://…)` decoded to `ur` LF `l(` and passed every url() check. The decoded forms now turn those into LF first.
 - **The cap's line names the cap.** A render now gets what is left of the page's 60 s (artifact-bundle.py's L3 note), so the line of a render the cap cut names the cap, not the seconds its pass had.
 - **THIRD_PARTY_NOTICES.** `vendor/mermaid/` holds four files, not the three card 02 named: review fix L1 (commit `babb0d23`) added the package's THIRD_PARTY_NOTICES, the MIT notice of the layout code (ported from Pele) that mermaid.min.js bundles, because that licence asks for its notice in every copy. check.test.sh pins it by SHA-256 beside the script.
+
+### _stop and a reaped pid (2026-12-09, 0.24.7)
+
+- **What.** Backlog L346-8. On the graceful path `ch.close()` reaps the browser, and `_stop`'s `finally` then sent SIGKILL to the process group of that pid. A reaped pid's number is free, so a group that took it since would be killed.
+- **Fix.** The group is killed only while the browser is not reaped (`returncode` still `None`): until then its pid, and so its group's id, cannot be another process's. (Review round 1 moved this into `Chrome.close()`, below.)
+- **Case.** check.test.sh's "diagram-render's _stop": a reaped `Popen` whose `pid` is set to a live process group of the harness's own, as the system could reuse it; the real reuse cannot be timed in a case. Red with 0.24.6's diagram-render.py and with the guard alone reverted (`FAIL: diagram-render's _stop signalled the group of a pid close() had already reaped`), green with the fix.
+- **Residual.** The non-graceful path still removes the singleton folder by its own `rmtree` and not through `leftover()` (#346's M3, option (a), left).
+
+### Review round 1 (PR #358, 2026-12-09) — one owner of the close
+
+`_stop` ran the close from outside `Chrome`: its own group kill, wait, fd closes, profile `rmtree` and an `rmtree` of the singleton folder, and its non-graceful branch closed the fds without marking them closed. It is now `ch.close(grace, reap)`: `CLOSE_S / 2` and 2 s when graceful, 0 and `STOP_S` when not. `Chrome.close()` kills the group only in its kill branch, before reaping, and removes the singleton folder through `leftover()` once the browser has ended (#346's M3, option (a), which waited for this file to be touched). The check.test.sh case builds the `Chrome` that `close()` sees after a clean close and reap, its pid set to a live group of the harness's own; red with 0.24.6's `_stop`. Residual: after a clean close the group is not killed, so a helper still in it, or a browser a wrapper left, lives on (a clean Chrome exit ends its helpers); a non-graceful close whose browser is not reaped within `STOP_S` keeps its singleton folder, which the old `rmtree` took while the browser might still run.
 
 ## plugins/design-kit/scripts/versions.py
 

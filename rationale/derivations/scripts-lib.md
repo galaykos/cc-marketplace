@@ -2417,6 +2417,32 @@ comment is over-reported, an arrow function or a renamed copy is missed. An unre
 <canonical> skips the whole check.
 ```
 
+### pc_browser_copies
+
+```text
+pc_browser_copies <plugins_root>
+Prints one line per fault and returns 1 if any:
+  browser-copy-drift <file>     design-kit/scripts/snapshot.sh or taskmaster/scripts/preview-check.sh whose
+                                shared block differs from design-kit/scripts/render-check.py's
+  browser-copy-missing <file>   a file with no block: no line starting "# Stalled, write_by(), browser_env()
+                                and leftover():", or (for render-check.py) an empty one
+The block runs from that comment line to the end of leftover()'s body: blank lines inside it kept, trailing
+ones dropped, compared as text. An unreadable render-check.py skips the whole check.
+
+WHY IT EXISTS: the three browser drivers keep their own copies of Stalled, write_by(), browser_env() and
+leftover() (PR #358, design-kit 0.24.7, taskmaster 0.68.10): snapshot.sh's is an inline heredoc that cannot
+import render-check.py without running its module code, and taskmaster installs without design-kit. The
+harnesses compared them first (design-kit's check.test.sh, taskmaster's preview-check.test.sh), each only
+when its own run happens; the coordinator's review of #358 (Q2, 2026-12-09) asked for a repo-level gate,
+since moving the code into one place waits for WP21 (P24), the last wave.
+
+WHAT IT DOES NOT CATCH: identity proves the copies match, not that they are right (the harnesses' stand-in
+cases test that). A fourth copy in another file is not looked for. A block whose comment line was changed
+in all three copies alike reads as missing in all three. Fixtures: scripts/smoke/validate-fixtures/
+gate-fixtures-check.sh (identical copies pass; an edited comment and a renamed argument are each named;
+a copy without the comment line is named missing; the validate.sh wiring).
+```
+
 ### pc_role_floors
 
 ```text
