@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.11 — 2026-12-09
+
+- **`serve.test.sh` no longer fails about one run in 280.** Its another-project case sent the project id in upper case, and an id made only of digits has none, so the server rightly took the post. A letter now replaces the first digit in that case. Standing: gate — the harness, red on 0.68.10 with a temp path whose id is all digits.
+
 ## 0.68.10 — 2026-12-09
 
 - **`preview-check.sh` closes its browser after a signal that arrives as it starts.** A TERM between the browser's start and the moment the driver held it skipped the close: the browser kept running and its profile was removed under it. The signal now waits until the driver holds the browser. Standing: gate — a `preview-check.test.sh` case sends the signal at that moment, red on 0.68.7.
