@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# behavioral-gate.sh — completion gate: maps touched files to test runners, runs the artifact's own tests under a cap with per-runner empty-detection, FAILs a red suite (failing-suite) and a needs-coverage run with no runnable own-test, smokes --entrypoint and --differential flags. Exit 0 covered or no-executable-surface, 2 fail, 3 usage or refusal to run.
-# Misses: a red suite whose runner exits 0 (pytest's stats line or Results block and PHPUnit's FAILURES! excepted) reads covered; an opaque file (a .sh) beside a resolved runner is never run itself, and an --entrypoint smoke never stands in for a suite; --isolate tests HEAD (not uncommitted edits) and links vendor/ and node_modules/ from the live tree, so a suite writing there and Composer-autoloaded app classes are live; a --runner empty regex that never matches reads green; green Gradle prints no count; pytest's stats reader loses a red part on a voided line, skips a two-word kind and leaves its word-boundary checks untested.
+# behavioral-gate.sh — completion gate: maps touched files to test runners, runs the artifact's own tests under a cap with per-runner empty-detection, FAILs a red suite (failing-suite) and a needs-coverage run with no runnable own-test, smokes --entrypoint (never in place of a suite) and --differential flags. Exit 0 covered or no-executable-surface, 2 fail, 3 usage (an empty-output regex grep -E cannot read, or one matching an empty line and ordinary text, included) or refusal to run.
+# Misses: a red suite whose runner exits 0 reads covered unless the output names a failure (pytest's stats line, Results block, an F or E progress letter, a FAILED or ERROR test line, unittest's FAILED (…); PHPUnit's FAILURES!/ERRORS!); an opaque file (a .sh) beside a resolved runner is never run itself; --isolate tests HEAD (not uncommitted edits) and links vendor/ and node_modules/ from the live tree, so a suite writing there and Composer-autoloaded app classes are live; a --runner empty-output regex that never matches an empty run reads it green, and a broad one that misses an empty line (.) reads every run empty-suite; green Gradle prints no count; pytest's stats reader loses a red part on a voided line, and a red count before a two-word kind, which reads covered unless an F letter or a FAILED/ERROR line names it; a non-zero exit after every test passed (a coverage threshold, a chained linter) reads failing-suite, logged as naming no failing test.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/behavioral-gate.sh
 
 set -euo pipefail
-# Under pipefail a reader that stops early (grep -q, head, an awk exit) never reads a pipe of runner output: past a pipe buffer the writer dies of SIGPIPE (141) and the test reads false. Test captured text with text_grep; not a here-string, which is a temp file. A one-line pipe (find -print -quit) is safe.
-text_grep() { local t="$1"; shift; grep "$@" < <(printf '%s\n' "$t" 2>/dev/null); } # text_grep <text> <grep args...>
+# Under pipefail a reader that stops early (grep -q, head, an awk exit) never reads a pipe of runner output: past a pipe buffer the writer dies of SIGPIPE (141) and the test reads false. Test captured text with text_grep, a pipe whose reader drains the rest: no SIGPIPE, no temp file (a here-string) and no /dev/fd (a process substitution).
+text_grep() { local t="$1"; shift; printf '%s\n' "$t" 2>/dev/null | { r=0; grep "$@" || r=$?; cat > /dev/null; exit "$r"; }; } # text_grep <text> <grep args...>
 
 PROG=behavioral-gate
 BG_RECORD_DIR=
@@ -113,9 +113,16 @@ add_changed() {
   IFS="$_o"; set +f
 }
 check_spec() { # check_spec <flag> <spec>
+  local re="${2#*::}" rc=0
   case "$2" in *"::"*) : ;; *) usage "$1 must be '<cmd>::<empty-output-regex>' (got: $2)" ;; esac
   [ -n "${2%%::*}" ] || usage "$1 command must be non-empty (got: $2)"
-  [ -n "${2#*::}" ]  || usage "$1 empty-output regex must be non-empty (got: $2)"
+  [ -n "$re" ]        || usage "$1 empty-output regex must be non-empty (got: $2)"
+  # grep exits 2 on a regex it cannot read, which a match test takes for no match: an empty run would read covered.
+  text_grep '' -Eq -- "$re" 2>/dev/null || rc=$?
+  [ "$rc" -le 1 ] || usage "$1 empty-output regex is not one grep -E can read (got: $re)"
+  if [ "$rc" = 0 ] && text_grep 'zq behavioral-gate probe' -Eq -- "$re" 2>/dev/null; then
+    usage "$1 empty-output regex matches an empty line and ordinary text, so almost every run would read empty-suite (got: $re)"
+  fi
 }
 # --runner-for replaces the language's built-in runner (--runner only adds one); RF_<lang>: bash 3.2 has no assoc arrays.
 set_runner_for() { # set_runner_for <lang> <spec>
@@ -134,8 +141,8 @@ while [ $# -gt 0 ]; do
     --entrypoint=*)   ENTRYPOINTS+=("${1#--entrypoint=}"); shift ;;
     --differential)   shift; [ $# -gt 0 ] || usage "--differential requires a value"; DIFFERENTIALS+=("$1"); shift ;;
     --differential=*) DIFFERENTIALS+=("${1#--differential=}"); shift ;;
-    --runner)         shift; [ $# -gt 0 ] || usage "--runner requires a value"; CUSTOM_RUNNERS+=("$1"); shift ;;
-    --runner=*)       CUSTOM_RUNNERS+=("${1#--runner=}"); shift ;;
+    --runner)         shift; [ $# -gt 0 ] || usage "--runner requires a value"; check_spec --runner "$1"; CUSTOM_RUNNERS+=("$1"); shift ;;
+    --runner=*)       check_spec --runner "${1#--runner=}"; CUSTOM_RUNNERS+=("${1#--runner=}"); shift ;;
     --runner-for)     shift; [ $# -ge 2 ] || usage "--runner-for requires <lang> '<cmd>::<empty-output-regex>'"; set_runner_for "$1" "$2"; shift 2 ;;
     --isolate)        ISOLATE=1; shift ;;
     --in-place)       IN_PLACE=1; shift ;;
@@ -271,7 +278,6 @@ runners=()
 # A --runner satisfies an opaque surface: the caller names the command and the output meaning it ran nothing.
 ci=0
 for _cr in ${CUSTOM_RUNNERS[@]+"${CUSTOM_RUNNERS[@]}"}; do
-  check_spec --runner "$_cr"
   ci=$((ci + 1)); runners+=("custom$ci")
 done
 
@@ -289,28 +295,29 @@ if [ "${#runners[@]}" -eq 0 ]; then
   exit 0
 fi
 
-# `-print -quit`, never `-print | grep -q .`: past 64 KB of paths find dies of SIGPIPE (141), which pipefail makes the verdict.
-py_has_tests() { find . -type f \( -name 'test_*.py' -o -name '*_test.py' \) -print -quit 2>/dev/null | grep -q .; }
+# has_file <find args>: 0 when find prints a path. Its output decides, never its exit status, which an unreadable directory before the match makes non-zero.
+has_file() { [ -n "$(find "$@" -print -quit 2>/dev/null)" ]; }
+py_has_tests() { has_file . -type f \( -name 'test_*.py' -o -name '*_test.py' \); }
 js_has_tests() {
-  find . -type d -name node_modules -prune -o -type f \
+  has_file . -type d -name node_modules -prune -o -type f \
     \( -name '*.test.js' -o -name '*.test.mjs' -o -name '*.test.cjs' -o -name '*.test.ts' \
-       -o -name '*.spec.js' -o -name '*-test.js' -o -name '*_test.js' \) -print -quit 2>/dev/null | grep -q .
+       -o -name '*.spec.js' -o -name '*-test.js' -o -name '*_test.js' \)
 }
-go_has_tests() { find . -type f -name '*_test.go' -print -quit 2>/dev/null | grep -q .; }
+go_has_tests() { has_file . -type f -name '*_test.go'; }
 php_has_tests() {
-  find . -type d -name vendor -prune -o -type f \
-    \( -name '*Test.php' -o -name '*_test.php' -o -path './tests/*.php' \) -print -quit 2>/dev/null | grep -q .
+  has_file . -type d -name vendor -prune -o -type f \
+    \( -name '*Test.php' -o -name '*_test.php' -o -path './tests/*.php' \)
 }
 # Loose on purpose (any #[…test…] attribute, never #[cfg(test)]): over-matching costs a cargo run, under-matching a false no-behavioral-coverage.
 rs_has_tests() {
-  { find . -type d -name target -prune -o -type f -path './tests/*.rs' -print -quit 2>/dev/null | grep -q .; } && return 0
+  has_file . -type d -name target -prune -o -type f -path './tests/*.rs' && return 0
   grep -rqm1 --include='*.rs' --exclude-dir=target -E '#\[[a-z_:]*test' . 2>/dev/null
 }
-rb_has_tests() { find . -type f \( -name '*_spec.rb' -o -name '*_test.rb' \) -print -quit 2>/dev/null | grep -q .; }
+rb_has_tests() { has_file . -type f \( -name '*_spec.rb' -o -name '*_test.rb' \); }
 java_has_tests() {
-  find . -type d \( -name build -o -name target -o -name .gradle \) -prune -o -type f \
+  has_file . -type d \( -name build -o -name target -o -name .gradle \) -prune -o -type f \
     \( -name '*Test.java'  -o -name '*Tests.java'  -o -name '*TestCase.java' \
-    -o -name '*Test.kt'    -o -name '*Tests.kt'    -o -name '*Spec.kt' \) -print -quit 2>/dev/null | grep -q .
+    -o -name '*Test.kt'    -o -name '*Tests.kt'    -o -name '*Spec.kt' \)
 }
 
 pkg_test_script() {
@@ -347,9 +354,35 @@ run_capture() {
 }
 
 # A suite that ran tests and exited non-zero is red whatever its count shows, so never `covered` (TR-Q3, 2026-12-06).
-covered_or_red() { # covered_or_red <runner label>: reads RUN_RC from the run_capture before it
-  if [ "$RUN_RC" != 0 ]; then log "$1: suite RED (exit $RUN_RC) — tests ran and at least one failed"; printf 'failing-suite\n'
-  else printf 'covered\n'; fi
+covered_or_red() { # covered_or_red <runner label> <kind for red_named>: reads RUN_RC from the run_capture before it
+  if [ "$RUN_RC" = 0 ]; then printf 'covered\n'; return; fi
+  if red_named "$2"; then log "$1: suite RED (exit $RUN_RC) — tests ran and at least one failed"
+  else log "$1: suite RED (exit $RUN_RC) — the runner exited $RUN_RC with no failing test named; it says: $(cause_line)"; fi
+  printf 'failing-suite\n'
+}
+# red_named <py|node|js|go|php|rs|rb|java|custom>: 0 when CAP names a failing or erroring test as that runner reports one. A coverage threshold or a linter chained after the suite names none.
+red_named() {
+  local re
+  case "$1" in
+    py)   return 1 ;; # parse_py logs a named red itself, before covered_or_red
+    node) re='(^|[^[:alnum:]_])fail[[:space:]]+[1-9]|^not ok ' ;;
+    js)   re='Tests:.*[1-9][0-9]*[[:space:]]+failed|Tests[[:space:]]+[1-9][0-9]*[[:space:]]+failed|[1-9][0-9]*[[:space:]]+failing|^[[:space:]]*[1-9][0-9]*[[:space:]]+fail(ed)?([^[:alpha:]]|$)|(^|[^[:alnum:]_])fail[[:space:]]+[1-9]|^not ok |^[[:space:]]*FAIL[[:space:]]' ;;
+    go)   re='^[[:space:]]*--- FAIL:|^panic: test timed out|DONE [0-9]+ tests?.*[1-9][0-9]* failures?' ;;
+    php)  re='Tests:.*[1-9][0-9]*[[:space:]]+failed|(Failures|Errors): [1-9]' ;;
+    rs)   re='test result: FAILED|[1-9][0-9]* failed' ;;
+    rb)   re='(^|[^0-9])[1-9][0-9]* (failures?|errors?)([^[:alpha:]]|$)' ;;
+    java) re='(Failures|Errors): [1-9]|tests completed, [1-9][0-9]* failed|^[^>[:space:]][^>]* > .* FAILED$' ;;
+    *)    re='(^|[^0-9])[1-9][0-9]* (failed|failing|failures?)([^[:alpha:]]|$)|^[[:space:]]*--- FAIL|^not ok |FAILURES!|ERRORS!|test result: FAILED' ;;
+  esac
+  text_grep "$CAP" -Eq -- "$re"
+}
+# cause_line: the last line naming fail, error or a threshold (a zero count of failures or errors is no cause), else the last line; 200 characters.
+cause_line() {
+  printf '%s\n' "$CAP" 2>/dev/null | awk '
+    NF { l = $0; t = tolower($0)
+         gsub(/(^|[^0-9])0 [a-z]*(fail|error)[a-z]*/, " ", t); gsub(/(fail|error)[a-z]*: *0([^0-9]|$)/, " ", t)
+         if (t ~ /fail|error|threshold/) f = $0 }
+    END { x = (f != "") ? f : l; if (x == "") print "(none)"; else print substr(x, 1, 200) }'
 }
 
 verdict_py() {
@@ -370,7 +403,7 @@ verdict_py() {
 # pytest-sugar and -pretty; a part right after a count item no part could start from ('job_1 failed, ') voids its line.
 py_stats() {
   local s
-  s=$(awk '
+  s=$(printf '%s\n' "$CAP" 2>/dev/null | awk '
     /^Results \([0-9]+(\.[0-9]+)?s\):[[:space:]]*$/ { b = 1; next }
     b && /^[[:space:]]+- / { next }
     b && /^[[:space:]]+[0-9]+ [a-z]+[[:space:]]*$/ { print; next }
@@ -381,7 +414,7 @@ py_stats() {
         if (substr(line, 1, st - 1) ~ /[0-9]+ [^ ,]+, $/) { skip = 1; break }
         out = out substr(line, st, en - st) "\n"; p = en
       }
-      if (skip) print "unreadable-count-item"; else printf "%s", out }' < <(printf '%s\n' "$CAP"))
+      if (skip) print "unreadable-count-item"; else printf "%s", out }')
   [ -n "$s" ] && printf '%s\n' "$s"
 }
 py_red_stats() {
@@ -389,26 +422,31 @@ py_red_stats() {
   stats=$(py_stats) || return 1
   text_grep "$stats" -Eq '(^|[^0-9])[1-9][0-9]* (subtests )?(failed|errors?)([^[:alpha:]]|$)'
 }
+# pytest -qq prints no stats line, so an F or E progress letter (R: a rerun) or a FAILED/ERROR line naming a test (path.py::name) is its red count; unittest prints 'FAILED (<kind>=N'.
+PY_RED_RE='^[.FEsxXR]*[FE][.FEsxXR]*[[:space:]]*\[[[:space:]]*[0-9]+(%|/[0-9]+)\]|^(FAILED|ERROR) [^[:space:]]+\.py::|^FAILED \([a-z ]+=[0-9]+'
+py_red_named() { text_grep "$CAP" -Eq "$PY_RED_RE"; }
 # A wrapper's exit code may be its own: a count on the stats line, unittest's 'Ran N tests' or a -qq progress line shows a suite ran.
 py_ran() {
   local stats; stats=$(py_stats || :)
   text_grep "$stats" -Eq '(^|[^0-9])[1-9][0-9]* (subtests )?(passed|failed)' ||
-    { ! text_grep "$stats" -Fxq unreadable-count-item && text_grep "$CAP" -Eq '^Ran [1-9][0-9]* tests?|^[.FEsxX]*[.F][.FEsxX]*[[:space:]]*\[[[:space:]]*[0-9]+(%|/[0-9]+)\]'; }
+    { ! text_grep "$stats" -Fxq unreadable-count-item && text_grep "$CAP" -Eq '^Ran [1-9][0-9]* tests?|^[.FEsxXR]*[.F][.FEsxXR]*[[:space:]]*\[[[:space:]]*[0-9]+(%|/[0-9]+)\]'; }
 }
 
 # parse_<lang>: CAP and RUN_RC -> verdict, shared with --runner-for, so a replacement must show the count the built-in would (`docker exec` into a stopped container exits 1 with none).
 parse_py() { # parse_py [wrapped]: a wrapper's exit code may be its own, so a count must show too
-  # `pytest -qq` prints only its progress line (`....F  [100%]`): a pass or fail letter there is the count.
+  # `pytest -qq` prints no stats line: a pass or fail letter in its progress line (`....F  [100%]`) is the count, an F or E a red test.
   case "$RUN_RC" in
     5)   printf 'empty-suite\n' ;;                                             # exit 5 = no tests collected
     0|1)
       # A wrapper can exit 0 over pytest's red summary: the stats line says red too.
       if py_red_stats; then
         log "pytest: summary reports failed tests or errors (exit $RUN_RC) — suite RED"; printf 'failing-suite\n'
+      elif py_red_named; then
+        log "pytest: a red test is named (exit $RUN_RC) — suite RED: $(text_grep "$CAP" -m1 -E "$PY_RED_RE" | cut -c1-200)"; printf 'failing-suite\n'
       elif [ -n "${1:-}" ] && ! py_ran; then
         log "pytest: exit $RUN_RC but no 'N passed/failed' stats line, 'Ran N tests' or progress line — cannot confirm a suite ran (fail-closed)"
         printf 'unverifiable-suite\n'
-      else covered_or_red pytest; fi ;;                                      # exit 1: >=1 test failed
+      else covered_or_red pytest py; fi ;;                                      # exit 1 with no red named: covered_or_red logs that
     *)   log "pytest: abnormal exit $RUN_RC — cannot confirm a suite ran (fail-closed)"; printf 'unverifiable-suite\n' ;;
   esac
 }
@@ -438,11 +476,11 @@ verdict_js() {
       printf 'empty-suite\n'; return
     fi
     log "node --test: pass+fail+todo=$n_exec (>0) — coverage present"
-    covered_or_red "node --test"; return
+    covered_or_red "node --test" node; return
   fi
   # Fallback when node emitted no count summary at all: the 'tests N' heuristic.
   if text_grep "$CAP" -Eq 'tests[[:space:]]+0([^0-9]|$)'; then printf 'empty-suite\n'; return; fi
-  if text_grep "$CAP" -Eq 'tests[[:space:]]+[1-9][0-9]*'; then covered_or_red "node --test"; return; fi
+  if text_grep "$CAP" -Eq 'tests[[:space:]]+[1-9][0-9]*'; then covered_or_red "node --test" node; return; fi
   log "node --test: no parseable 'tests N' summary (exit=$RUN_RC) — cannot confirm (fail-closed)"
   printf 'unverifiable-suite\n'
 }
@@ -467,7 +505,7 @@ parse_js() { # the package.json script's parse; a --runner-for js command is a s
   # The count must follow jest's own 'Tests:' label: "Test Suites: 1 passed" is printed by an empty run too.
   if text_grep "$CAP" -Eiq \
       'tests[[:space:]]+[1-9]|[1-9][0-9]*[[:space:]]+passing|(^|[^A-Za-z])Tests:[[:space:]]+([0-9]+[[:space:]]+[a-z]+,[[:space:]]+)*[1-9][0-9]*[[:space:]]+(passed|failed)|^[[:space:]]*[1-9][0-9]*[[:space:]]+(pass|fail)(ed)?([^[:alpha:]]|$)|Ran [1-9][0-9]* tests?'; then
-    covered_or_red js; return
+    covered_or_red js js; return
   fi
   # Anchored to jest's own 'Tests:' label: jest prints "Snapshots:   0 total" on every run.
   if text_grep "$CAP" -Eiq 'No tests found|tests[[:space:]]+0([^0-9]|$)|Tests:[[:space:]]+0[[:space:]]+total|0[[:space:]]+passing'; then
@@ -500,7 +538,7 @@ parse_go() {
   # Covered before empty (one package's 'ok' beside another's '[no test files]'); result lines only: a wrapper's "--- :go:" banner is none.
   if text_grep "$CAP" -Eq \
       '^(ok|FAIL)[[:space:]]+[^[:space:]]+|^--- (PASS|FAIL|SKIP):|^(PASS|FAIL)$|^DONE [1-9][0-9]* tests?'; then
-    covered_or_red "go test"; return
+    covered_or_red "go test" go; return
   fi
   if text_grep "$CAP" -Eq 'no test files'; then printf 'empty-suite\n'; return; fi
   log "go test: no parseable result — fail-closed"; printf 'unverifiable-suite\n'
@@ -533,7 +571,7 @@ parse_php() {
   if text_grep "$CAP" -Eq 'No tests executed|No tests found'; then printf 'empty-suite\n'; return; fi
   # PHPUnit prints FAILURES! / ERRORS! only on a red run, so a wrapper's exit 0 cannot turn it green.
   if text_grep "$CAP" -Eq 'FAILURES!|ERRORS!'; then log "php: FAILURES!/ERRORS! (exit $RUN_RC) — suite RED"; printf 'failing-suite\n'; return; fi
-  if text_grep "$CAP" -Eq 'OK \([1-9][0-9]* test|Tests:[[:space:]]+[1-9]'; then covered_or_red php; return; fi
+  if text_grep "$CAP" -Eq 'OK \([1-9][0-9]* test|Tests:[[:space:]]+[1-9]'; then covered_or_red php php; return; fi
   log "php: no parseable test count in output — refusing to assume coverage (fail-closed)"
   printf 'unverifiable-suite\n'
 }
@@ -559,7 +597,7 @@ parse_rs() {
     printf 'unverifiable-suite\n'; return
   fi
   # Covered before empty: one 'test result:' line per target, so a 0-passed line sits beside a real one.
-  if text_grep "$CAP" -Eq 'test result:.*[1-9][0-9]* passed|[1-9][0-9]* tests? run:'; then covered_or_red "cargo test"; return; fi
+  if text_grep "$CAP" -Eq 'test result:.*[1-9][0-9]* passed|[1-9][0-9]* tests? run:'; then covered_or_red "cargo test" rs; return; fi
   if text_grep "$CAP" -Eq 'test result:.*\b0 passed'; then printf 'empty-suite\n'; return; fi
   log "cargo test: no parseable 'test result:' line — fail-closed"; printf 'unverifiable-suite\n'
 }
@@ -585,7 +623,7 @@ verdict_rb() {
 parse_rb() {
   # rspec prints one summary line per run, so '0 examples' is unambiguous and checked first.
   if text_grep "$CAP" -Eq '(^|[^0-9])0 examples'; then printf 'empty-suite\n'; return; fi
-  if text_grep "$CAP" -Eq '[1-9][0-9]* examples?|[1-9][0-9]* runs?, '; then covered_or_red rspec; return; fi
+  if text_grep "$CAP" -Eq '[1-9][0-9]* examples?|[1-9][0-9]* runs?, '; then covered_or_red rspec rb; return; fi
   log "rspec: no parseable 'N examples' summary — fail-closed"; printf 'unverifiable-suite\n'
 }
 
@@ -619,7 +657,7 @@ parse_java() {
     log "java/kotlin: the test task was UP-TO-DATE — nothing executed this invocation (fail-closed)"
     printf 'unverifiable-suite\n'; return
   fi
-  if text_grep "$CAP" -Eq 'Tests run: [1-9]|[1-9][0-9]* tests? completed'; then covered_or_red java/kotlin; return; fi
+  if text_grep "$CAP" -Eq 'Tests run: [1-9]|[1-9][0-9]* tests? completed'; then covered_or_red java/kotlin java; return; fi
   # Weak signal, stated: green Gradle prints no count, so test sources + BUILD SUCCESSFUL reads covered (runners.md names the ways past it); built-in run only.
   if [ -z "${1:-}" ] && text_grep "$CAP" -Eq 'BUILD SUCCESSFUL'; then
     log "java/kotlin: gradle printed no test counts; falling back to test-sources-exist + BUILD SUCCESSFUL (weak signal — see runners.md)"
@@ -646,7 +684,7 @@ verdict_custom() { # verdict_custom <spec> [<lang>]
     printf 'empty-suite\n'; return
   fi
   if [ -n "${2:-}" ]; then "parse_$2" wrapped; return; fi
-  covered_or_red "custom runner"
+  covered_or_red "custom runner" custom
 }
 
 verdicts=()
