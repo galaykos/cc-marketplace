@@ -2874,6 +2874,77 @@ ship nothing directly; untracked files under plugins/ are read too, so a local s
 file can fail a local run that CI would pass.
 ```
 
+### pc_prose_fidelity
+
+```text
+pc_prose_fidelity <old_md> <new_md>
+Compares two versions of one prose text as whole-text counts, after dropping fenced
+blocks, list numbers and a bare 1, and prints one line per kind of net loss:
+  fidelity-negation-dropped    fewer negations in total (not, never, no, cannot, without,
+                               nothing, none, nor, neither, unable; n't reads as not)
+  fidelity-condition-dropped   a condition phrase lost: unless, only if, only when, as/so
+                               long as, provided that, otherwise, except when/if
+  fidelity-modal-weakened      binding words lost (must, shall, required, need/have to)
+                               AND permissive words gained (may, might, can, could, optional)
+  fidelity-code-span-missing   an inline code span gone
+  fidelity-number-missing      a number gone
+  fidelity-link-missing        a link target or URL gone
+Returns 1 if any line, 0 if none, 2 when a file is unreadable or python3 is missing.
+
+WHY IT EXISTS: lesson 1 of the 2026-12-09 review of DeadInternetStudios/
+100x-engineer-skill. Its vendored unslop-text `check` compares a text before and after a
+rewrite and flags exactly these losses; its references/failures.md catalogues 14 bad
+rewrites it exists to stop, and its fidelity.md names the classes. This repository's
+byte budgets (16,000 B per SKILL.md body, 300 characters per line, 500 characters per
+description pair) push authors to compress, and compression is where "unless", "not" and
+a flag in backticks fall out.
+
+WHY NOT A validate.sh WARNING, MEASURED: on the 200 non-merge commits before 3df3d2a3, a
+per-file comparison warned on 45 of 133 modified skill, reference, command and agent
+files; treating each plugin's prose as one text (so a move from a SKILL.md into its
+references/ is no loss) still warned on 35 of 74 plugin changes, 30 of them for a code
+span. Those were ordinary content edits removing things on purpose: a renamed path, a
+flag list moved to a README "not restated here", a behaviour change. A branch-wide
+warning on half of all plugin changes would be read by no one.
+
+WHERE IT RUNS INSTEAD: scripts/authoring-guard.sh, at the edit, and only when the edit is
+a rewrite that got shorter (non-empty replacement, fewer characters than the original).
+On the same history, split into diff hunks: 264 hunks, of which 210 grew or kept their
+length and 32 were pure additions or deletions; 22 were shrinking rewrites and 16 of
+those warned (code span 15, negation 7, number 5, condition 1, counted per kind). The
+warned ones are worth one look each, and some are false alarms: "no record means stop
+here" cut from a step of analyzer-triage's deps.md (20ef7ee8), "prints nothing" turned
+into "writes the same file" (47f84fa8, a deliberate behaviour change), and a second
+statement of design-kit's off switch `CC_DESIGN_KIT_AUTO_BUNDLE=off` removed from the
+artifact SKILL (41ca80f1) while the first, 14 lines up, stayed: a de-duplication, which
+this check cannot tell from a loss. About one edit in twelve is a shrinking rewrite
+there, so silence is the common case.
+
+TOTALS, NOT POSITIONS: negations compare as a total, so "do not" becoming "never" is
+quiet; conditions, spans, numbers and links compare as multisets, so a sentence moved
+within the text is quiet. A modal warns only on a trade (binding down AND permissive up):
+"must rebase" becoming "rebase" is a cut, and cuts are the author's call.
+
+STANDING: agent-graded. authoring-guard.sh names each loss by script and never blocks;
+whether to put it back is the author's judgment.
+gate-fixtures-check.sh holds the function's arms: each kind named with its exact line, six
+quiet cases (identical text, a swapped negation, a must dropped without a permissive word,
+fenced code, list numbers and a bare 1, curly vs straight apostrophes) and exit 2 on an
+unreadable file. Four mutants each fail an arm: dropping the apostrophe normalisation, the
+fence strip, the negation total (compared per word instead) and the modal trade (any must
+lost). guard-tests.sh holds the hook's arms.
+
+WHAT IT DOES NOT CATCH: a rule cut whole when it held none of these words; a fact moved
+into another sentence (counts still match); a negation that now negates a different word;
+"before" turned into "after" and other opposites; content inside fenced blocks; a bare 1,
+which a rewrite legitimately spells "one"; whether the loss was the point of the edit,
+which only the author knows. In the hook, a deletion and a longer rewrite are never read.
+
+FALSE ALARMS: removing a repeated statement (a span, number or condition said twice loses
+one copy); a MultiEdit that moves a token from a shorter pair into a longer one (only the
+shorter pairs are read).
+```
+
 ## scripts/lib/template-engine.sh
 
 ### Header

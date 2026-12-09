@@ -5,7 +5,7 @@
 # 2026-09-25 session review, pc_plugin_dependencies from the 2026-09-26 suite
 # retirement, pc_agent_tool_fit from the 2026-10-13 session retro, and pc_gating_catch and
 # pc_plugin_root_quoting from the 2026-10-15 host review, with official-validate.sh's report
-# handling and turn-cost.sh's catalog prices from its re-review, pc_changelog_versions and pc_phase_handwrite (PR #355), pc_browser_copies (PR #358), and pc_scan_floor and pc_hidden_chars (100x-engineer-skill review, 2026-12-09). Each gets BOTH arms: a planted violation that must be
+# handling and turn-cost.sh's catalog prices from its re-review, pc_changelog_versions and pc_phase_handwrite (PR #355), pc_browser_copies (PR #358), and pc_scan_floor, pc_hidden_chars and pc_prose_fidelity (100x-engineer-skill review, 2026-12-09). Each gets BOTH arms: a planted violation that must be
 # named, and a clean twin that must not be. A check that only ever runs against the live
 # tree proves nothing on the day the tree is clean, which is the day it lands.
 #
@@ -1160,6 +1160,38 @@ else
   echo "SKIP: pc_hidden_chars arms need python3 — not a pass"
 fi
 grep -v '^[[:space:]]*#' scripts/validate.sh | grep -qF 'hc_out=$(pc_hidden_chars plugins .claude/skills)' && pass "wiring: validate.sh runs pc_hidden_chars over plugins and project skills" || fail "wiring: validate.sh runs pc_hidden_chars over plugins and project skills" "no call"
+
+# ---- pc_prose_fidelity -----------------------------------------------------------
+PF="$T/pf"; mkdir -p "$PF"
+pf() { printf '%s' "$1" > "$PF/old.md"; printf '%s' "$2" > "$PF/new.md"; out=$(pc_prose_fidelity "$PF/old.md" "$PF/new.md") && r=0 || r=$?; }
+pf_names() { # $1 desc  $2 old  $3 new  $4 the exact line the check must print
+  pf "$2" "$3"
+  [ "$r" -eq 1 ] && [ "$out" = "$4" ] && pass "prose-fidelity: $1" || fail "prose-fidelity: $1" "rc=$r got: ${out:-<empty>}"
+}
+pf_quiet() { # $1 desc  $2 old  $3 new
+  pf "$2" "$3"
+  [ "$r" -eq 0 ] && [ -z "$out" ] && pass "prose-fidelity: $1" || fail "prose-fidelity: $1" "rc=$r got: $out"
+}
+if command -v python3 >/dev/null 2>&1; then
+  pf_names "a dropped negation is named" "Do not push. Never force." "Push. Never force." "fidelity-negation-dropped not -1"
+  pf_names "a contraction counts as its negation" "Don't push until green." "Push until green." "fidelity-negation-dropped not -1"
+  pf_names "a dropped condition word is named" "Merge unless CI is red." "Merge when CI is green." "fidelity-condition-dropped unless -1"
+  pf_names "must traded for may is a weakened modal" "You must rebase first." "You may rebase first." "fidelity-modal-weakened must -1; may +1"
+  pf_names "a lost code span is named" 'Run `validate.sh` then `gate.sh`.' 'Run `validate.sh`.' 'fidelity-code-span-missing `gate.sh` -1'
+  pf_names "a lost number is named" "Cap it at 300 chars and 16,000 bytes." "Cap it at 16,000 bytes." "fidelity-number-missing 300 -1"
+  pf_names "a lost link is named" "See [the doc](a/b.md) and https://x.dev/y." "See the doc and https://x.dev/y." "fidelity-link-missing a/b.md -1"
+  pf_quiet "identical text is silent" "Never push unless green; see \`x\`, 300." "Never push unless green; see \`x\`, 300."
+  pf_quiet "a negation swapped for another keeps the total" "Do not force-push." "Never force-push."
+  pf_quiet "a must dropped with no permissive word gained is silent" "You must rebase first." "Rebase first."
+  pf_quiet "fenced code is not read" $'Run:\n```bash\necho not 999 unless\n```\n' $'Run:\n```bash\necho 111\n```\n'
+  pf_quiet "list renumbering and a bare 1 are not numbers" $'1. one\n2. two\nKeep 1 copy.\n' $'1. one\n3. two\nKeep a copy.\n'
+  pf_quiet "curly and straight apostrophes are one contraction" "Don't push." "Don’t push."
+  pc_prose_fidelity "$PF/missing.md" "$PF/new.md" >/dev/null 2>&1; r=$?
+  [ "$r" -eq 2 ] && pass "prose-fidelity: an unreadable file exits 2, never 0" || fail "prose-fidelity: an unreadable file exits 2, never 0" "rc=$r"
+else
+  echo "SKIP: pc_prose_fidelity arms need python3 — not a pass"
+fi
+grep -v '^[[:space:]]*#' scripts/authoring-guard.sh | grep -qF 'fid=$(pc_prose_fidelity "$fo" "$fn")' && pass "wiring: authoring-guard.sh runs pc_prose_fidelity" || fail "wiring: authoring-guard.sh runs pc_prose_fidelity" "no call"
 
 [ "$rc" -eq 0 ] && echo "All panel gate-fixture asserts passed."
 exit "$rc"

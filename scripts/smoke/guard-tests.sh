@@ -61,6 +61,57 @@ check "non-plugin edit"   "$ROOT/src/app.ts"                                    
 check "absolute README"   "$ROOT/plugins/debugging/README.md"                       none
 check "worktree path"     "$ROOT/.claude/worktrees/foo/plugins/x/skills/y/SKILL.md" none
 
+# ---- prose fidelity: a shrinking rewrite of model-read prose that lost a guarded token ----
+check_payload() { # $1 desc  $2 payload JSON  $3 want: none|<substring of the warning>  [$4 guard path]
+  local out ex body g="${4:-$GUARD}"
+  out=$(printf '%s' "$2" | bash "$g"; printf 'EXIT:%s' "$?")
+  ex=${out##*EXIT:}; body=${out%EXIT:*}
+  if [ "$ex" != 0 ]; then echo "FAIL[$1]: exit $ex (want 0)"; rc=1; return; fi
+  if [ "$3" = none ]; then
+    [ -z "$body" ] && echo "PASS[$1]: silent, exit 0" || { echo "FAIL[$1]: wanted silence, got: $body"; rc=1; }
+  elif printf '%s' "$body" | jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null | grep -qF -- "$3"; then
+    echo "PASS[$1]: warned ($3), exit 0"
+  else echo "FAIL[$1]: wanted a warning holding '$3', got: $body"; rc=1; fi
+}
+edit_json() { jq -cn --arg p "$1" --arg o "$2" --arg n "$3" '{hook_event_name:"PostToolUse",tool_name:"Edit",tool_input:{file_path:$p,old_string:$o,new_string:$n,replace_all:false}}'; }
+FSK="$ROOT/$CLEANSK/SKILL.md"
+check_payload "fidelity: shorter rewrite drops never/unless/span" \
+  "$(edit_json "$FSK" 'Never run it unless the user asked, and pass `--dry-run` first.' 'Run it when asked.')" \
+  'lost negation: never -1; condition: unless -1; code span: `--dry-run` -1'
+check_payload "fidelity: must traded for may" \
+  "$(edit_json "$FSK" 'The reviewer must re-run the suite after every fix, start to end.' 'The reviewer may re-run the suite after a fix.')" \
+  'modal: must -1; may +1'
+check_payload "fidelity: a backslash span survives the %b print" \
+  "$(edit_json "$FSK" 'Match `\d+\c` here, and only if the user asked for it.' 'Match digits.')" \
+  'code span: `\d+\c` -1'
+check_payload "fidelity: a longer rewrite is not a compression" \
+  "$(edit_json "$FSK" 'Run it.' 'Never run it unless the user asked.')" none
+check_payload "fidelity: a shorter rewrite that keeps every guarded token" \
+  "$(edit_json "$FSK" 'Do not run it when the tree is dirty, ever, at all.' 'Do not run it on a dirty tree.')" none
+check_payload "fidelity: a pure deletion is a cut, not a rewrite" \
+  "$(edit_json "$FSK" 'Never run it unless asked.' '')" none
+for fp in skills/x/references/deep/notes.md commands/run.md agents/reviewer.md; do
+  check_payload "fidelity: a shorter rewrite of plugins/<p>/$fp is read" \
+    "$(edit_json "$ROOT/plugins/debugging/$fp" 'Stop unless the suite is green, every single time.' 'Stop when red.')" \
+    'condition: unless -1'
+done
+check_payload "fidelity: prose outside commands/agents/skills is not read" \
+  "$(edit_json "$ROOT/plugins/debugging/README.md" 'Never run it unless asked, see `x`.' 'Run it.')" none
+check_payload "fidelity: MultiEdit reads only its shrinking pairs" \
+  "$(jq -cn --arg p "$FSK" '{tool_name:"MultiEdit",tool_input:{file_path:$p,edits:[{old_string:"Run it.",new_string:"Run it only if the tree is clean and the user asked."},{old_string:"Stop unless the suite is green, every time.",new_string:"Stop when red."}]}}')" \
+  'condition: unless -1'
+# Write: the old text is HEAD's copy, so this arm runs the guard from a mirror repo with one committed skill.
+MIR=$(mktemp -d) || exit 2
+mkdir -p "$MIR/scripts/lib" "$MIR/plugins/demo/skills/demo"
+cp "$GUARD" "$MIR/scripts/" && cp scripts/lib/plugin-checks.sh "$MIR/scripts/lib/" && cp scripts/host-constants.sh scripts/removed-plugins.tsv "$MIR/scripts/"
+printf -- '---\nname: demo\ndescription: Use when testing.\n---\nNever push unless the suite is green; run `scripts/validate.sh` first.\n' > "$MIR/plugins/demo/skills/demo/SKILL.md"
+( cd "$MIR" && git init -q . && git add . && git -c user.email=f@f -c user.name=f -c commit.gpgsign=false commit -qm fixture --no-verify ) || { echo "FAIL[fidelity mirror]: git"; rc=1; }
+printf -- '---\nname: demo\ndescription: Use when testing.\n---\nPush when green.\n' > "$MIR/plugins/demo/skills/demo/SKILL.md"
+check_payload "fidelity: a shorter Write is compared with HEAD's copy" \
+  "$(jq -cn --arg p "$MIR/plugins/demo/skills/demo/SKILL.md" '{tool_name:"Write",tool_input:{file_path:$p,content:"x"}}')" \
+  'condition: unless -1' "$MIR/scripts/authoring-guard.sh"
+rm -rf "$MIR"
+
 badex=$(printf 'not json' | bash "$GUARD" >/dev/null 2>&1; echo $?)
 [ "$badex" = 0 ] && echo "PASS[bad JSON]: exit 0" || { echo "FAIL[bad JSON]: exit $badex"; rc=1; }
 

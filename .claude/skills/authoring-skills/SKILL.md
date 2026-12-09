@@ -82,6 +82,10 @@ line-neutral, twice (150 lines in August, 197 in November). Wrap prose at
 skills, or a `references/` file: a body keeps every rule that must hold for the
 whole task (Claude Code does not re-read the skill), and points to a path for
 detail read once. History: `rationale/derivations/scripts-lib.md` § pc_skill_budget.
+Compressing to fit is where `unless`, `not` and a flag in backticks fall out: an edit
+that rewrites prose shorter draws a `Prose fidelity` warning from
+`scripts/authoring-guard.sh` naming each one lost. The script never blocks; putting each
+back unless the cut was the point is **agent-graded** (§ pc_prose_fidelity, same file).
 
 ## Body structure
 

@@ -15,6 +15,25 @@ or Claude) fixes it in-session instead of at CI. Shares check logic with
 validate.sh via scripts/lib/plugin-checks.sh — no drift.
 ```
 
+### Prose fidelity (2026-12-09)
+
+A third warning, from the review of DeadInternetStudios/100x-engineer-skill (lesson 1).
+An Edit or MultiEdit pair on a skill, a reference, a command or an agent under plugins/
+whose replacement is non-empty and shorter than the text it replaced is compared with
+`pc_prose_fidelity`; a Write is compared with HEAD's copy when the file got shorter. HEAD,
+not the text just before the Write: an uncommitted Edit earlier in the session counts as
+that Write's change, and a Write shorter than the text before it but not than HEAD is
+never read (the payload's pre-write field was not verified, so it is not used). The
+warning names what was lost (a negation, a condition word, a binding modal traded for a
+permissive one, a code span, a number, a link) and asks for each to be put back unless
+losing it was the point. Why at the edit and not in validate.sh, with the measurements:
+rationale/derivations/scripts-lib.md § pc_prose_fidelity. The message goes through
+`printf %b`, so backslashes in a code span are doubled first: an unescaped `\c` there
+would end the message mid-word. guard-tests.sh: seven Edit cases (two naming four kinds
+between them, a backslash span, a longer rewrite, a lossless shorter one, a pure deletion,
+a README) plus a MultiEdit case and a Write case run from a mirror repo with one committed
+skill, since the old text of a Write is HEAD's copy.
+
 ## scripts/bash32-check.sh
 
 Added 2026-12-07 (branch `fix/bash32-portability`). macOS ships GNU bash 3.2.57 as `/bin/bash`, and a hook whose shebang is `#!/bin/bash` runs under it there even when a newer bash is first on `PATH`.
