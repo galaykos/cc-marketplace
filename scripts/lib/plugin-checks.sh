@@ -1769,6 +1769,34 @@ pc_mod_kit() {
   return $bad
 }
 
+# pc_browser_copies <plugins_root> — the browser drivers' shared block (Stalled, write_by(), browser_env(), leftover()) in snapshot.sh and taskmaster's preview-check.sh not byte-identical to render-check.py's.
+# Prints browser-copy-drift|browser-copy-missing <file>. Proves the copies match, not that the code is right; a copy in any other file is not looked for.
+# Why, limits, history: rationale/derivations/scripts-lib.md § pc_browser_copies
+pc_browser_copies() {
+  local root="${1%/}" canon want got f bad=0
+  canon="$root/design-kit/scripts/render-check.py"
+  [ -r "$canon" ] || return 0
+  want=$(_pc_browser_block "$canon")
+  [ -n "$want" ] || { printf 'browser-copy-missing %s\n' "$canon"; return 1; }
+  for f in "$root/design-kit/scripts/snapshot.sh" "$root/taskmaster/scripts/preview-check.sh"; do
+    got=""; [ -r "$f" ] && got=$(_pc_browser_block "$f")
+    if [ -z "$got" ]; then printf 'browser-copy-missing %s\n' "$f"; bad=1
+    elif [ "$got" != "$want" ]; then printf 'browser-copy-drift %s\n' "$f"; bad=1; fi
+  done
+  return $bad
+}
+# _pc_browser_block <file>: the lines from the block's comment to the end of leftover()'s body, blank lines inside kept and trailing ones dropped
+_pc_browser_block() {
+  awk '
+    /^# Stalled, write_by\(\), browser_env\(\) and leftover\(\):/ { on = 1 }
+    !on || done { next }
+    lo && $0 != "" && substr($0, 1, 4) != "    " { done = 1; next }
+    /^def leftover\(profile\):/ { lo = 1 }
+    $0 == "" { gap = gap "\n"; next }
+    { printf "%s%s\n", gap, $0; gap = "" }
+  ' "$1"
+}
+
 # pc_role_floors <registry_md> <plugins_root> — role-floors.md rows against agent model:/floor:/floor-reason: frontmatter: "fail <validate.sh text>" per violation, "exempt <agent>: <reason>".
 # Misses a false floor-reason, floor: values other than none, agents with no model:. Keep `done < <(…)`, grep -qxF (a * key globs under case) and bash 3.2.
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_role_floors

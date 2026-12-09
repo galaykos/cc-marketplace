@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Drives `dk check` (render-check.py, check.js in an isolated world, serve.py's /_checks) on fixture pages in a temp docroot: a clean page with no finding, widths x themes (the default five inside 60 s, a dark-only finding under dark labels, the 6-render refusal, a board light unless --themes asks), the raw page under its own policy (an opaque origin, its storage, an own folder's font and module, what the policy refuses, no content URL printed), a .tsx page compiled by a real esbuild when one is found (DESIGN_KIT_REQUIRE_TOOLS=1 fails without one), the stored result in the viewer's bar, one page per check tripping that check alone, a deck and a board whose stage is not overflow, E6 in both diff branches, an artifact's previous version that runs under the page's policy and reaches no listener of this machine, a live rebuild's vM+ stamp compared with vM, escaped JSON-only output, a page's replaced built-in, hostile metas, dialogs, downloads, WebRTC, a flood, caps, pruning, a server recorded as newer that has no check route, a browser killed for not closing (its singleton folder in TMPDIR removed), no browser of its own left running.
-# Without a browser: the removed routes, /_checks, never-served findings and the vendored axe-core and mermaid hashes still run; the rest prints SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1. Misses: the LAN 404s without a network address; browsers other than Chromium; the page as its frame shows it (viewer.test.sh); an approved host's files; the 60 s bound itself (timed by hand); a real esbuild where none is installed (SKIP).
+# Drives `dk check` (render-check.py, check.js in an isolated world, serve.py's /_checks) on fixture pages in a temp docroot: a clean page with no finding, widths x themes (the default five inside 60 s, a dark-only finding under dark labels, the 6-render refusal, a board light unless --themes asks), the raw page under its own policy (an opaque origin, its storage, an own folder's font and module, what the policy refuses, no content URL printed), a .tsx page compiled by a real esbuild when one is found (DESIGN_KIT_REQUIRE_TOOLS=1 fails without one), the stored result in the viewer's bar, one page per check tripping that check alone, a deck and a board whose stage is not overflow, E6 in both diff branches, an artifact's previous version that runs under the page's policy and reaches no listener of this machine, a live rebuild's vM+ stamp compared with vM, escaped JSON-only output, a page's replaced built-in, hostile metas, dialogs, downloads, WebRTC, a flood, caps, pruning, a server recorded as newer that has no check route, a browser killed for not closing (its singleton folder in TMPDIR removed), no browser of its own left running; through stand-in browsers, a second signal during close() and a first one during a close, a signal as the browser starts, a relative TMPDIR, a browser that stops reading, diagram-render's _stop on a reaped pid, a signal as the browser's launch returns, a send after a call whose deadline passed, and the three leftover() copies byte-identical.
+# Without a browser: the removed routes, /_checks, never-served findings, the stand-in cases and the vendored axe-core and mermaid hashes still run; the rest prints SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1. Misses: the LAN 404s without a network address; browsers other than Chromium; the page as its frame shows it (viewer.test.sh); an approved host's files; the 60 s bound itself (timed by hand); a real esbuild where none is installed (SKIP).
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/check.test.sh
 set -euo pipefail
 unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR DESIGN_KIT_OPEN DESIGN_KIT_OPENER
@@ -8,11 +8,12 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; port=$(( 20000 + RANDOM % 10000 ))
 export XDG_CACHE_HOME="$tmp/.cache"
 bgpids=""
-trap 'cd /; for p in $bgpids; do kill "$p" 2>/dev/null || true; done; pkill -KILL -f -- "--user-data-dir=$tmp/tmpd/dk-check-" 2>/dev/null || true; bash "$here/preview.sh" --docroot "$tmp/dk" --stop >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
+trap 'cd /; for p in $bgpids; do kill "$p" 2>/dev/null || true; done; pkill -KILL -f -- "--user-data-dir=$tmp/" 2>/dev/null || true; pkill -KILL -f -- "$tmp/stand-in" 2>/dev/null || true; bash "$here/preview.sh" --docroot "$tmp/dk" --stop >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 DK="$tmp/dk"; mkdir -p "$DK/fx" "$tmp/tmpd"; cd "$tmp"
 export DESIGN_KIT_PORT="$port" DESIGN_KIT_DIR="$DK" DESIGN_KIT_IGNORE=off TMPDIR="$tmp/tmpd"
 dk() { bash "$here/dk.sh" "$@"; }
 fail() { echo "FAIL: $*"; exit 1; }
+. "$here/__tests__/export-lib.sh"
 
 # the vendored axe-core is the published 4.14.0 file, unmodified, with its licences
 vendor="$here/../vendor/axe-core"
@@ -112,6 +113,194 @@ set +e; out="$(DESIGN_KIT_BROWSER="$tmp/dies" dk check fx/clean.html 2>&1)"; rc=
 set +e; out="$(DESIGN_KIT_BROWSER="$tmp/answers-once" dk check fx/clean.html 2>&1)"; rc=$?; set -e
 [ "$rc" = 4 ] && case "$out" in *NO_SANDBOX*) false ;; *) true ;; esac || fail "a browser that answered, then failed: want exit 4 and no sandbox hint, got $rc: $out"
 [ -z "$(ls -A "$tmp/tmpd")" ] || fail "a failed browser left a profile: $(ls -A "$tmp/tmpd")"
+
+# The browser's end under signals and stopped pipes, through export-lib.sh's devtools_stand_in, which needs no Chrome: a stand-in
+# its driver killed never writes "eof" to its log, one the driver left behind does once the driver is gone.
+devtools_stand_in "$tmp/stand-in"
+# standins: the stand-ins still running, found by path; standin_clear: kills them and removes their folders and profiles
+standins() { pgrep -f -- "$tmp/stand-in" || true; }
+standin_clear() { pkill -KILL -f -- "$tmp/stand-in" 2>/dev/null || true; rm -rf "$tmp"/tmpd/com.google.Chrome.standin* "$tmp"/tmpd/dk-check-* "$tmp"/reltmp; }
+# in_close <case>: the harness's "sent" fell before the stand-in's "closed": the signal reached the driver while its close() waited on the browser
+in_close() { awk '/^sent$/ && !s { s = NR } /^closed$/ && !c { c = NR } END { exit !(s && c && s < c) }' "$tmp/si.log" || fail "$1: the signal did not land during close() (the log's sent and closed: $(grep -nx 'sent\|closed' "$tmp/si.log" | tr '\n' ' '))"; }
+
+# a second signal while close() runs: the first TERM ends the run, an INT lands while the browser takes 2 s to close; the close
+# still waits for it, removes the profile and the singleton folder, and the exit is 4 with no traceback
+: > "$tmp/si.log"
+STAND_IN_LOG="$tmp/si.log" STAND_IN_CLOSE=slow DESIGN_KIT_BROWSER="$tmp/stand-in" python3 "$here/render-check.py" --docroot "$DK" fx/clean.html --widths 390 >/dev/null 2>"$tmp/si.err" & drv=$!
+for _ in $(seq 100); do grep -qx Page.navigate "$tmp/si.log" && break; sleep 0.1; done
+grep -qx Page.navigate "$tmp/si.log" || { kill -KILL "$drv" 2>/dev/null; standin_clear; fail "a second signal during close(): setup: the job's Page.navigate never reached the stand-in in 10 s"; }
+kill -TERM "$drv" 2>/dev/null || true
+for _ in $(seq 100); do grep -qx Browser.close "$tmp/si.log" && break; sleep 0.05; done
+grep -qx Browser.close "$tmp/si.log" && kill -INT "$drv" 2>/dev/null && echo sent >> "$tmp/si.log" || { kill -KILL "$drv" 2>/dev/null; standin_clear; fail "a second signal during close(): setup: no Browser.close in 5 s after the TERM, or the driver had already ended, so no INT reached the close"; }
+set +e; wait "$drv"; rc=$?; set -e
+left="$(ls -A "$tmp/tmpd")"; alive="$(standins)"; standin_clear
+in_close "a second signal during close()"
+[ "$rc" = 4 ] && [ -z "$left" ] && [ -z "$alive" ] && ! grep -q Traceback "$tmp/si.err" \
+  || fail "a second signal during close(): want exit 4, nothing left in TMPDIR, no stand-in running, no traceback; got $rc, [$left], [$alive]: $(head -5 "$tmp/si.err")"
+echo "ok: a second signal while the browser closes does not cut the close short"
+
+# the first signal while a run that failed by itself closes the browser: the close still ends, and only then the exit 4
+: > "$tmp/si.log"
+STAND_IN_LOG="$tmp/si.log" STAND_IN_CLOSE=slow STAND_IN_TABS=0 DESIGN_KIT_BROWSER="$tmp/stand-in" python3 "$here/render-check.py" --docroot "$DK" fx/clean.html --widths 390 >/dev/null 2>"$tmp/si.err" & drv=$!
+for _ in $(seq 100); do grep -qx Browser.close "$tmp/si.log" && break; sleep 0.05; done
+grep -qx Browser.close "$tmp/si.log" && kill -TERM "$drv" 2>/dev/null && echo sent >> "$tmp/si.log" || { kill -KILL "$drv" 2>/dev/null; standin_clear; fail "a signal during a close no signal began: setup: no Browser.close in 5 s, or the driver had already ended"; }
+set +e; wait "$drv"; rc=$?; set -e
+left="$(ls -A "$tmp/tmpd")"; alive="$(standins)"; standin_clear
+in_close "a signal during a close no signal began"
+[ "$rc" = 4 ] && [ -z "$left" ] && [ -z "$alive" ] && ! grep -q Traceback "$tmp/si.err" \
+  || fail "a signal during a close no signal began: want exit 4, nothing left in TMPDIR, no stand-in running, no traceback; got $rc, [$left], [$alive]: $(head -5 "$tmp/si.err")"
+echo "ok: a signal while the browser closes waits for the close"
+
+# signals the moment the browser starts, before the driver has named it (a sitecustomize sends them right after that Popen): the browser is killed, not orphaned.
+# INT and TERM together wait in start()'s held block; both are handled before start()'s cleanup begins, so this passes with the once-only handler
+# reverted too: that handler's own window (a second signal between the first one's raise and a close's held block) no case can time
+mkdir -p "$tmp/sitepy"
+cat > "$tmp/sitepy/sitecustomize.py" <<'PY'
+import os, signal, subprocess
+_Popen = subprocess.Popen
+class Popen(_Popen):
+    def __init__(self, args, *a, **k):
+        super().__init__(args, *a, **k)
+        if any("--remote-debugging-pipe" in str(x) for x in args):
+            for s in os.environ.get("SEND_SIGNALS", "TERM").split():
+                os.kill(os.getpid(), getattr(signal, "SIG" + s))
+subprocess.Popen = Popen
+PY
+for sigs in TERM "INT TERM"; do
+  : > "$tmp/si.log"
+  set +e; SEND_SIGNALS="$sigs" PYTHONPATH="$tmp/sitepy" STAND_IN_LOG="$tmp/si.log" DESIGN_KIT_BROWSER="$tmp/stand-in" python3 "$here/render-check.py" --docroot "$DK" fx/clean.html --widths 390 >/dev/null 2>"$tmp/si.err"; rc=$?; set -e
+  for _ in $(seq 20); do [ -z "$(standins)" ] && break; sleep 0.1; done
+  left="$(cd "$tmp/tmpd" && ls -d dk-check-* 2>/dev/null || true)"; alive="$(standins)"; eof="$(grep -c '^eof$' "$tmp/si.log" || true)"; standin_clear
+  [ "$rc" = 4 ] && [ -z "$alive" ] && [ "$eof" = 0 ] && [ -z "$left" ] && ! grep -q Traceback "$tmp/si.err" \
+    || fail "$sigs as the browser starts: want exit 4 and the browser killed (no stand-in running, none that read its pipe's end), no profile left; got $rc, [$alive], eof $eof, [$left]: $(head -5 "$tmp/si.err")"
+done
+echo "ok: a signal, or two, as the browser starts kills it"
+
+# a signal just after the browser started, before render-check.py's main() holds it in a try (start() patched to send it as it returns): closed all the same
+: > "$tmp/si.log"
+set +e; STAND_IN_LOG="$tmp/si.log" DESIGN_KIT_BROWSER="$tmp/stand-in" python3 - "$here" "$DK" <<'PY' >/dev/null 2>"$tmp/si.err"
+import importlib.util, os, signal, sys
+spec = importlib.util.spec_from_file_location("rc", os.path.join(sys.argv[1], "render-check.py")); rc = importlib.util.module_from_spec(spec); spec.loader.exec_module(rc)
+name = "start" if hasattr(rc.Chrome, "start") else "__init__"  # before start() existed, __init__ launched the browser
+launch = getattr(rc.Chrome, name)
+def launched(self, *a, **k):
+    launch(self, *a, **k)
+    os.kill(os.getpid(), signal.SIGTERM)
+setattr(rc.Chrome, name, launched)
+sys.exit(rc.main(["--docroot", sys.argv[2], "fx/clean.html", "--widths", "390"]))
+PY
+rc=$?; set -e
+for _ in $(seq 20); do [ -z "$(standins)" ] && break; sleep 0.1; done
+left="$(cd "$tmp/tmpd" && ls -d dk-check-* 2>/dev/null || true)"; alive="$(standins)"; eof="$(grep -c '^eof$' "$tmp/si.log" || true)"; standin_clear
+[ "$rc" = 4 ] && [ -z "$alive" ] && [ "$eof" = 0 ] && [ -z "$left" ] \
+  || fail "a signal as the browser's launch returns: want exit 4, the browser killed, no profile left; got $rc, [$alive], eof $eof, [$left]: $(head -5 "$tmp/si.err")"
+echo "ok: a signal as the browser's launch returns is inside the close's try"
+
+# a relative TMPDIR: the browser is given it absolute, so its singleton link is absolute and the folder goes once it has ended
+mkdir -p "$tmp/reltmp"; : > "$tmp/si.log"
+set +e; ( cd "$tmp" && TMPDIR=reltmp STAND_IN_LOG="$tmp/si.log" STAND_IN_READ=one DESIGN_KIT_BROWSER="$tmp/stand-in" python3 "$here/render-check.py" --docroot "$DK" fx/clean.html --widths 390 >/dev/null 2>"$tmp/si.err" ); rc=$?; set -e
+left="$(ls -A "$tmp/reltmp")"; standin_clear
+[ "$rc" = 4 ] && [ -z "$left" ] || fail "a relative TMPDIR: want exit 4 and nothing left in it, got $rc, [$left]: $(head -5 "$tmp/si.err")"
+echo "ok: a relative TMPDIR leaves no singleton folder"
+
+# a browser that stops reading: a command larger than the pipe holds ends at its call's deadline, not never; and a send outside any call,
+# after one whose deadline has passed, waits call_s for a browser that reads again 1.5 s later rather than give up at once
+: > "$tmp/si.log"
+set +e; STAND_IN_LOG="$tmp/si.log" STAND_IN_READ=deaf DESIGN_KIT_BROWSER="$tmp/stand-in" python3 - "$here" <<'PY' >"$tmp/si.err" 2>&1
+import importlib.util, os, signal, sys, time
+signal.alarm(20)  # a write with no deadline blocks for good: this ends the run instead (exit 142)
+spec = importlib.util.spec_from_file_location("rc", os.path.join(sys.argv[1], "render-check.py")); rc = importlib.util.module_from_spec(spec); spec.loader.exec_module(rc)
+ch = rc.Chrome(os.environ["DESIGN_KIT_BROWSER"], time.monotonic() + 60)
+try:
+    ch.call("Browser.getVersion")
+    t0 = time.monotonic()
+    try:
+        ch.call("Runtime.evaluate", {"expression": "x" * 300000}, timeout=1)
+        print("answered")
+    except rc.Stalled:
+        print("timed out after %.1f s" % (time.monotonic() - t0))
+finally:
+    ch.close(grace=1)
+PY
+rc=$?; set -e
+alive="$(standins)"; left="$(ls -A "$tmp/tmpd")"; standin_clear
+[ "$rc" = 0 ] || fail "a browser that stops reading: want the driver to end, got exit $rc (142: blocked until its 20 s alarm): $(cat "$tmp/si.err")"
+python3 - "$tmp/si.err" <<'PY' || fail "a browser that stops reading: want one 'timed out after' line under 3 s: $(cat "$tmp/si.err")"
+import re, sys
+m = re.search(r"timed out after ([0-9.]+) s", open(sys.argv[1]).read())
+sys.exit(0 if m and float(m.group(1)) < 3 else 1)
+PY
+[ -z "$alive" ] && [ -z "$left" ] || fail "a browser that stops reading: want it killed and TMPDIR empty after close(), got [$alive], [$left]"
+: > "$tmp/si.log"
+set +e; STAND_IN_LOG="$tmp/si.log" STAND_IN_READ=slow DESIGN_KIT_BROWSER="$tmp/stand-in" python3 - "$here" <<'PY' >"$tmp/si.err" 2>&1
+import importlib.util, os, signal, sys, time
+signal.alarm(20)
+spec = importlib.util.spec_from_file_location("rc", os.path.join(sys.argv[1], "render-check.py")); rc = importlib.util.module_from_spec(spec); spec.loader.exec_module(rc)
+ch = rc.Chrome(os.environ["DESIGN_KIT_BROWSER"], time.monotonic() + 60, call_s=5)
+try:
+    ch.call("Browser.getVersion")
+    try:
+        ch.call("Target.getTargets", timeout=0.3)  # unanswered: the stand-in reads again only 1.5 s after its first answer
+    except TimeoutError:
+        pass
+    time.sleep(0.2)
+    ch.send("Runtime.evaluate", {"expression": "x" * 300000})
+    print("sent")
+except rc.Stalled as exc:
+    print("stalled: %s" % exc)
+finally:
+    ch.close(grace=1)
+PY
+rc=$?; set -e
+alive="$(standins)"; standin_clear
+[ "$rc" = 0 ] && grep -qx sent "$tmp/si.err" && [ -z "$alive" ] || fail "a send after a call whose deadline passed: want it to wait call_s and get through, got $rc, [$alive]: $(cat "$tmp/si.err")"
+echo "ok: a write to a browser that stops reading ends at its deadline; one outside a call keeps to call_s"
+
+# dk check with a browser that stops reading as axe-core (about 500 KB) is written: the browser failed, not checked (exit 4), never a finding against the page
+: > "$tmp/si.log"
+set +e; out="$(STAND_IN_LOG="$tmp/si.log" STAND_IN_READ=deaf-at:Runtime.evaluate STAND_IN_LOAD=1 DESIGN_KIT_BROWSER="$tmp/stand-in" python3 "$here/render-check.py" --docroot "$DK" fx/clean.html --widths 390 2>"$tmp/si.err")"; rc=$?; set -e
+for _ in $(seq 20); do [ -z "$(standins)" ] && break; sleep 0.1; done
+alive="$(standins)"; left="$(ls -A "$tmp/tmpd")"; eof="$(grep -c '^eof$' "$tmp/si.log" || true)"; standin_clear
+[ "$rc" = 4 ] && grep -qx deaf "$tmp/si.log" && ! grep -qx Browser.close "$tmp/si.log" && case "$out" in *'"check": "E1.no-report"'*) false ;; *"the browser failed"*) true ;; *) false ;; esac \
+  && [ -z "$alive" ] && [ "$eof" = 0 ] && [ -z "$left" ] \
+  || fail "a browser that stops reading mid-check: want exit 4, 'the browser failed', no E1.no-report, no Browser.close after the cut command, the stand-in killed, TMPDIR empty; got $rc, [$alive], eof $eof, [$left]: $out $(head -3 "$tmp/si.err")"
+echo "ok: a browser that stops reading mid-check is the browser's failure, not the page's"
+
+# diagram-render's _stop, through Chrome.close(), never signals a reaped pid's group: here a group of the harness's own takes that pid, as the system could give it to another process
+python3 - "$here" <<'PY' || fail "diagram-render's _stop signalled the group of a pid close() had already reaped"
+import importlib.util, os, signal, subprocess, sys, tempfile, time
+spec = importlib.util.spec_from_file_location("dr", os.path.join(sys.argv[1], "diagram-render.py")); dr = importlib.util.module_from_spec(spec); spec.loader.exec_module(dr)
+victim = subprocess.Popen(["sleep", "30"], start_new_session=True)
+reaped = subprocess.Popen(["true"]); reaped.wait(); reaped.pid = victim.pid
+ch = dr.rc.Chrome.__new__(dr.rc.Chrome)  # its state after a browser that closed cleanly was reaped; its pipe is cut, so Browser.close is not sent
+ch.proc, ch.profile, ch.cmd_w, ch.out_r, ch.closed, ch.broken, ch.until = reaped, tempfile.mkdtemp(prefix="dk-dr-"), None, None, False, True, None
+ch.seq, ch.answered, ch.call_s, ch.deadline = 0, True, 1.0, time.monotonic() + 5
+dr._stop(ch, True)
+try:
+    victim.wait(timeout=1)
+    alive = False
+except subprocess.TimeoutExpired:
+    alive = True
+victim.kill(); victim.wait()
+sys.exit(0 if alive and not os.path.exists(ch.profile) else 1)
+PY
+echo "ok: diagram-render's _stop leaves a reaped pid's group alone"
+
+# the three copies of Stalled, write_by(), browser_env() and leftover() stay byte-identical (taskmaster's preview.test.sh asks the same)
+python3 - "$here/render-check.py" "$here/snapshot.sh" "$here/../../taskmaster/scripts/preview-check.sh" <<'PY'
+import os, re, sys
+blocks = {}
+for path in sys.argv[1:]:
+    if not os.path.isfile(path):
+        print("SKIP: %s is not beside this plugin (an installed copy): the shared block's parity is not checked" % path)
+        sys.exit(0)
+    m = re.search(r"^# Stalled, write_by\(\), browser_env\(\) and leftover\(\):.*\n(?:.*\n)*?def leftover\(profile\):\n(?:(?:    .*)?\n)+", open(path, encoding="utf-8").read(), re.M)
+    blocks[path] = m.group(0).rstrip("\n") if m else None
+if None in blocks.values() or len(set(blocks.values())) != 1:
+    print("FAIL: the shared block's copies differ or one is missing: " + ", ".join("%s %s" % (os.path.basename(p), "missing" if b is None else "%d bytes" % len(b)) for p, b in blocks.items()))
+    sys.exit(1)
+print("ok: the three copies of Stalled, write_by(), browser_env() and leftover() are byte-identical")
+PY
 
 if ! bash "$here/board-export.sh" --which >/dev/null 2>&1; then
   [ "${DESIGN_KIT_REQUIRE_BROWSER:-}" != 1 ] || fail "no Chromium-family browser found"
@@ -569,7 +758,7 @@ fi
 link="$(readlink "$tmp"/tmpd/dk-check-*/SingletonSocket 2>/dev/null || true)"; lock="$(readlink "$tmp"/tmpd/dk-check-*/SingletonLock 2>/dev/null || true)"; main="${lock##*-}"
 # the browser writes its own pid into SingletonLock; it is stopped only when that process holds this run's profile
 case "$(ps -ww -o args= -p "${main:-0}" 2>/dev/null)" in *"--user-data-dir=$tmp/tmpd/dk-check-"*) kill -STOP "$main" ;; *) main="" ;; esac
-t0="$(python3 -c 'import time; print(time.monotonic())')"; kill -TERM "$drv"; wait "$drv" || true
+t0="$(python3 -c 'import time; print(time.monotonic())')"; kill -TERM "$drv" 2>/dev/null || true; wait "$drv" || true
 took="$(python3 -c 'import sys, time; print(int((time.monotonic() - float(sys.argv[1])) * 1000))' "$t0")"
 for _ in $(seq 20); do pgrep -f -- "--user-data-dir=$tmp/tmpd/dk-check-" >/dev/null || break; sleep 0.1; done
 running="$(pgrep -f -- "--user-data-dir=$tmp/tmpd/dk-check-" || true)"; left="$(ls -A "$tmp/tmpd")"; gone=0; [ -n "$link" ] && [ ! -e "${link%/*}" ] && gone=1
