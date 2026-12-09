@@ -14,7 +14,9 @@ The step order is `analyzer-triage`'s; this file adds what is specific to these 
    `strictness archunit outside-surefire-includes <Class>` is a rule class `mvn verify` never runs
    (the printed `-Dtest=` run does run it): its rules are not enforced by that step, and when
    every rule class is outside, no Maven step earns `via-tests`. A pom naming
-   `maven-failsafe-plugin` runs `IT*`, `*IT` and `*ITCase` under `verify`, so those count as inside.
+   `maven-failsafe-plugin` outside `<pluginManagement>` runs `IT*`, `*IT` and `*ITCase` under
+   `verify`, so those count as inside, and only a `verify`, `install` or `deploy` step without
+   `-DskipITs` earns them `via-tests`.
 3. Read the baseline before running anything: deptrac's `deptrac.baseline.yaml` (a
    `skip_violations` map, imported from the main config), dependency-cruiser's
    `.dependency-cruiser-known-violations.json`, ArchUnit's freeze store (`archunit_store/` or the
@@ -36,7 +38,8 @@ The step order is `analyzer-triage`'s; this file adds what is specific to these 
    store when one is fixed. Both invocations set `archunit.freeze.refreeze=false` and
    `archunit.freeze.store.default.allowStoreUpdate=false`, so the run writes nothing: Maven as
    `-D` flags, which surefire hands to the test JVM, and Gradle through `JAVA_TOOL_OPTIONS`, which
-   the forked test JVM inherits (the printed form appends to any value the shell already sets). A
+   the forked test JVM inherits (the printed form appends to any value the shell already sets;
+   checked once on Gradle 9.9.3, while the harness gates only the printed text). A
    failure reading "Updating frozen violations is disabled" means the diff fixed a frozen violation
    or added a frozen rule, and only what follows "new violations were reported" is new. A Gradle
    build that replaces the test task's `environment` drops the variable, and a test task's own

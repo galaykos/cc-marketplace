@@ -119,8 +119,9 @@ them, or deptrac `--formatter=baseline`, dependency-cruiser `--baseline` (or the
 ArchUnit `freeze.refreeze=true` or `freeze.store.default.allowStoreCreation=true`. Shrink-only runs drop fixed entries and
 add none: psalm `--update-baseline`, eslint `--prune-suppressions`, dependency-cruiser
 `--baseline-mode shrink-only`. An ArchUnit run can write its freeze store itself; the detector's
-invocations set the overrides that forbid it on Maven and on Gradle, and `references/deps.md` names
-what can still beat them and how to check. rector and biome keep no baseline
+invocations set the overrides that forbid it on Maven and on Gradle (the Gradle route was checked once
+on Gradle 9.9.3, not gated: standing recorded), and `references/deps.md` has the agent compare the
+store before and after the run, and names what can still beat the overrides. rector and biome keep no baseline
 file; biome's `lint --suppress` writes ignore comments in bulk, the same move.
 
 ### 6. Report the config gaps last, and loudest

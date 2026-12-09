@@ -1110,6 +1110,13 @@ Residual: a quoted flag or `JAVA_TOOL_OPTIONS='…'`, `--baseline` reached throu
 named only in a CI file or a non-package.json runner, a store that holds no `stored.rules` yet, a symlink chain past its
 first link, and a `..` inside a script's path.
 
+Round 2 (the coordinator's review, 2026-12-09): a quoted `JAVA_TOOL_OPTIONS` or `_JAVA_OPTIONS` value is read for the
+ArchUnit properties where the masked line shows the assignment itself, so a commit message quoting the same text stays
+silent; the walk to `package.json` forks no subshell per level and runs one awk per file; the header names the regenerate
+flag between the guard-surface target and other configs. Cost after it, 21 runs, two rounds: `git status && ls -la`
+10.0 / 9.9 ms on 0.11.3, 9.9 / 10.0 ms now; an Edit of a `.json` six directories deep 9.3 / 9.1 ms on 0.11.3, 12.4 / 12.6 ms
+before round 2, 10.6 / 10.7 ms now. Harness 217 checks, 49 red against 0.11.3.
+
 ## plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
 
 ### Header

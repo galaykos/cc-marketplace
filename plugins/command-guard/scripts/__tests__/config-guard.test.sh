@@ -208,13 +208,16 @@ bash_notes "npx depcruise-baseline src test" "bash: depcruise-baseline is a note
 for c in "npx depcruise src -T baseline -f known.json" "npx depcruise src --output-type=baseline" "npm run arch -- --output-type baseline" "npx depcruise-fmt -T baseline result.json"; do
   bash_notes "$c" "bash: $c is a note" "--output-type baseline"
 done
-for c in "mvn test -Darchunit.freeze.refreeze=true" "JAVA_TOOL_OPTIONS=-Darchunit.freeze.refreeze=TRUE ./gradlew test"; do
+for c in "mvn test -Darchunit.freeze.refreeze=true" "JAVA_TOOL_OPTIONS=-Darchunit.freeze.refreeze=TRUE ./gradlew test" \
+         "JAVA_TOOL_OPTIONS='-Dfile.encoding=UTF-8 -Darchunit.freeze.refreeze=true' ./gradlew test" 'env _JAVA_OPTIONS="-Darchunit.freeze.refreeze=true" mvn test'; do
   bash_notes "$c" "bash: $c is a note" archunit.freeze.refreeze=true
 done
 bash_notes "mvn test -Darchunit.freeze.store.default.allowStoreCreation=true" "bash: allowing ArchUnit to create its store is a note" archunit.freeze.store.default.allowStoreCreation=true
 for c in "npx depcruise src --baseline --baseline-mode shrink-only" "npx depcruise src --baseline-mode=format --baseline" "vendor/bin/deptrac analyse --formatter=table" \
          "npx depcruise src -T err" "mvn test -Darchunit.freeze.refreeze=false" "docker compose exec -T baseline sh -c true" "ktlint -f baseline" \
-         "some-linter --baseline" 'git commit -m "stop running deptrac --formatter=baseline"' "JAVA_TOOL_OPTIONS='-Darchunit.freeze.refreeze=true' ./gradlew test" \
+         "some-linter --baseline" 'git commit -m "stop running deptrac --formatter=baseline"' \
+         'git commit -m "JAVA_TOOL_OPTIONS='"'"'-Darchunit.freeze.refreeze=true'"'"' ./gradlew test rewrote the store"' \
+         "JAVA_TOOL_OPTIONS='-Darchunit.freeze.refreeze=false' ./gradlew test" \
          $'cat > notes.txt <<\'EOF\'\nnpx depcruise src --baseline\nEOF'; do
   bash_allows "$c" "bash: $(printf '%s' "$c" | head -n 1) is silent"
 done

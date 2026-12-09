@@ -274,3 +274,34 @@ From the independent review of #340 (lows 10-17) and the delegate's own lows.
 - A Gradle test task's systemProperty or jvmArgs beats JAVA_TOOL_OPTIONS (the JVM reads
   the variable before its command line); deps.md has the agent read the build file.
 ```
+
+### Coordinator review, round 2 (2026-12-09, code-review 0.39.1)
+
+```text
+- script_refs dropped any script named like a package manager command however it
+  was called, so npm run validate lost the via-script credit of every tool its script
+  ran (a regression against 0.39.0, reproduced). The built-in filter now applies only
+  to the word after bare composer, pnpm or yarn; a name after run, run-script or an
+  "@" reference is always a script.
+- The checkers match as the command word of a command (dep_cmds): assignments and
+  wrappers are skipped (npx, bunx, pnpm exec, bare pnpm or yarn, npm exec|run, uv,
+  poetry, pipx, pdm or hatch run, python -m, php, env, sudo, pre-commit run, tox -e),
+  so arguments of composer install|bin, pip, pipenv or conda, docker pull, chmod and
+  echo never count. A shell -c string, docker run, make and script files are not
+  looked into. JSON keys and braces are cut from script bodies, and commas split
+  commands, so a one-line composer.json reads as its values.
+- An empty run: whose first deeper line is key: value (defaults: run: shell:) is a
+  mapping, not a command.
+- The deptrac version falls back to vendor/composer/installed.json (v1 list and v2
+  {packages} shapes both keep "name" before "version").
+- The outside-includes record names the rule class: the class after @AnalyzeClasses,
+  else the one holding the first @Test, else the first declared type.
+- failsafe counts only outside <pluginManagement>; rules only failsafe runs earn
+  via-tests only from verify, install or deploy, and -DskipITs withholds it.
+- The Gradle JAVA_TOOL_OPTIONS route, run once (2026-12-09) in gradle:jdk21-alpine
+  (Gradle 9.9.3, JDK 21, sha256:923dc6af89d1…), one ArchUnit 1.3.0 rule frozen with
+  allowStoreCreation, then a new violation and freeze.refreeze=true, the daemon
+  started by the first run without the variable: the printed invocation failed
+  aMustNotUseB and left archunit_store byte-identical; the same task without the
+  prefix passed and rewrote the store. Not gated: the harness checks the printed text.
+```

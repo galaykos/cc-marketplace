@@ -60,8 +60,12 @@ dg="$(cd "$(dirname "$0")/../../.." && pwd)/command-guard/hooks/destructive-guar
 if [ -f "$dg" ] && command -v jq >/dev/null 2>&1; then
   g="$T/guarded"; mkdir -p "$g/.cc-artifacts/code-review/rv"; (cd "$g" && git init -q)
   printf 'x\n' > "$g/.cc-artifacts/code-review/rv/arch-8888888.md"
-  out=$(jq -cn --arg c "$sweep" --arg d "$g" '{session_id:"rv",transcript_path:"/nowhere/rv.jsonl",cwd:$d,tool_name:"Bash",tool_input:{command:$c}}' \
-    | env -u CLAUDE_DESTRUCTIVE_GUARD -u CLAUDE_PLUGIN_OPTION_CLAUDE_DESTRUCTIVE_GUARD bash "$dg" 2>/dev/null)
+  guard() { jq -cn --arg c "$1" --arg d "$g" '{session_id:"rv",transcript_path:"/nowhere/rv.jsonl",cwd:$d,tool_name:"Bash",tool_input:{command:$c}}' \
+    | env -u CLAUDE_DESTRUCTIVE_GUARD -u CLAUDE_PLUGIN_OPTION_CLAUDE_DESTRUCTIVE_GUARD bash "$dg" 2>/dev/null; }
+  out=$(guard "${sweep%-exec rm -f -- \{\} +}-delete")
+  case "$out" in *permissionDecision*) ok "control: the guard asks about the same sweep written with -delete" ;;
+    *) bad "control: the guard asks about the same sweep written with -delete" "${out:-<silent>}" ;; esac
+  out=$(guard "$sweep")
   case "$out" in *permissionDecision*) bad "command-guard's destructive-guard lets the sweep run unasked" "$out" ;;
     *) ok "command-guard's destructive-guard lets the sweep run unasked" ;; esac
 else

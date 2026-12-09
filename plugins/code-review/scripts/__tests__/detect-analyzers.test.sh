@@ -340,6 +340,15 @@ check "a current deptrac in composer.lock outranks the old file name" "$dto" 0 \
 rm -f "$dto/composer.lock"
 check "no composer.lock and a depfile.yaml, the pre-0.19 default, gets the argument form" "$dto" 0 \
   "'vendor/bin/deptrac analyse depfile.yaml --no-progress --report-uncovered'"
+# With no composer.lock (a library), vendor/composer/installed.json carries the version: its v2 {packages} and v1 list shapes.
+mkdir -p "$dto/vendor/composer"
+printf '{\n    "packages": [\n        {\n            "name": "qossmic/deptrac-shim",\n            "version": "0.18.0"\n        }\n    ]\n}\n' > "$dto/vendor/composer/installed.json"
+mv "$dto/depfile.yaml" "$dto/deptrac.yaml"
+check "deptrac 0.18 from installed.json (v2 shape) gets the argument form" "$dto" 0 "'vendor/bin/deptrac analyse deptrac.yaml --no-progress"
+mv "$dto/deptrac.yaml" "$dto/depfile.yaml"
+printf '[\n    {\n        "name": "qossmic/deptrac",\n        "version": "1.0.2"\n    }\n]\n' > "$dto/vendor/composer/installed.json"
+check "deptrac 1.0 from installed.json (v1 shape) gets --config-file, even for a depfile.yaml" "$dto" 0 "'vendor/bin/deptrac analyse --config-file=depfile.yaml"
+rm -rf "$dto/vendor"
 
 dc="$tmp/depcruise"; mkdir -p "$dc/src" "$dc/.github/workflows"
 cat > "$dc/package.json" <<'JSON'
@@ -546,6 +555,86 @@ YML
 refute "a step name or a composer require never queues a script that credits deptrac" "$dci" "queue.yml deptrac"
 echo 'run: composer arch' > "$dci/.github/workflows/script.yml"
 check "a composer script a run: value invokes still credits deptrac via-script" "$dci" 0 "ci .github/workflows/script.yml deptrac via-script"
+cat > "$dci/.github/workflows/cmdpos.yml" <<'YML'
+jobs:
+  a:
+    steps:
+      - run: composer bin deptrac install
+      - run: composer install --working-dir=tools/deptrac
+      - run: docker pull qossmic/deptrac
+      - run: chmod +x deptrac.phar
+      - run: echo "deptrac skipped"
+      - run: pipenv install import-linter
+      - run: conda install -c conda-forge import-linter
+      - run: pnpm --filter web add dependency-cruiser
+YML
+for t in deptrac dependency-cruiser import-linter; do
+  refute "$t named as an argument (install, pull, chmod, echo) is not its run" "$dci" "cmdpos.yml $t"
+done
+cat > "$dci/.github/workflows/wrappers.yml" <<'YML'
+jobs:
+  a:
+    steps:
+      - run: pnpm exec depcruise src
+      - run: poetry run lint-imports
+      - run: env APP_ENV=ci vendor/bin/deptrac analyse
+YML
+check "a checker behind a wrapper (pnpm exec, poetry run, env) still counts" "$dci" 0 \
+  "ci .github/workflows/wrappers.yml dependency-cruiser direct" \
+  "ci .github/workflows/wrappers.yml import-linter direct" \
+  "ci .github/workflows/wrappers.yml deptrac direct"
+cat > "$dci/.github/workflows/defaults.yml" <<'YML'
+defaults:
+  run:
+    shell: bash
+    working-directory: tools/deptrac
+jobs:
+  a:
+    steps:
+      - run: echo hi
+YML
+refute "a defaults: run: mapping (shell:, working-directory:) is no command" "$dci" "defaults.yml deptrac"
+cat > "$dci/.github/workflows/nextline.yml" <<'YML'
+jobs:
+  a:
+    steps:
+      - run:
+          vendor/bin/deptrac analyse
+YML
+check "a run: value starting on the next line is still read" "$dci" 0 "ci .github/workflows/nextline.yml deptrac direct"
+
+# A script named after a package manager's own command still runs when called through run: npm run validate is a script.
+sr="$tmp/scriptrun"; mkdir -p "$sr/src" "$sr/.github/workflows"
+cat > "$sr/package.json" <<'JSON'
+{
+  "devDependencies": {"eslint": "^9", "dependency-cruiser": "^16"},
+  "scripts": {
+    "validate": "eslint . && depcruise src",
+    "audit": "depcruise src",
+    "init": "depcruise src"
+  }
+}
+JSON
+cat > "$sr/composer.json" <<'JSON'
+{
+    "require-dev": {"deptrac/deptrac": "^2"},
+    "scripts": {
+        "check": "vendor/bin/deptrac analyse"
+    }
+}
+JSON
+echo 'export default [];' > "$sr/eslint.config.js"; echo '{"forbidden":[]}' > "$sr/.dependency-cruiser.json"; printf 'deptrac:\n  paths: [src]\n' > "$sr/deptrac.yaml"
+echo 'run: npm run validate' > "$sr/.github/workflows/validate.yml"
+echo 'run: pnpm run audit' > "$sr/.github/workflows/audit.yml"
+echo 'run: yarn run init' > "$sr/.github/workflows/init.yml"
+echo 'run: composer run-script check' > "$sr/.github/workflows/check.yml"
+echo 'run: pnpm audit' > "$sr/.github/workflows/builtin.yml"
+check "npm run validate credits the tools its script runs" "$sr" 0 \
+  "ci .github/workflows/validate.yml eslint via-script" "ci .github/workflows/validate.yml dependency-cruiser via-script"
+check "pnpm run audit and yarn run init follow scripts of those names" "$sr" 0 \
+  "ci .github/workflows/audit.yml dependency-cruiser via-script" "ci .github/workflows/init.yml dependency-cruiser via-script"
+check "composer run-script check follows the composer script" "$sr" 0 "ci .github/workflows/check.yml deptrac via-script"
+refute "bare pnpm audit is pnpm's own command, no script" "$sr" "builtin.yml dependency-cruiser"
 
 au="$tmp/archunit"; mkdir -p "$au/src/test/java/com/acme" "$au/src/test/resources" "$au/archunit_store" "$au/.github/workflows"
 echo '<project><dependency><groupId>com.tngtech.archunit</groupId><artifactId>archunit-junit5</artifactId></dependency></project>' > "$au/pom.xml"
@@ -632,10 +721,30 @@ check "without failsafe, an *IT rule class is outside the includes" "$aus" 0 "st
 echo '<project><build><plugins><plugin><artifactId>maven-failsafe-plugin</artifactId></plugin></plugins></build></project>' > "$aus/pom.xml"
 refute "a pom naming maven-failsafe-plugin runs *IT classes under verify" "$aus" "outside-surefire-includes"
 check "and its via-tests credit stands" "$aus" 0 "ci .github/workflows/build.yml archunit via-tests"
+echo 'run: mvn -B package' > "$aus/.github/workflows/pkg.yml"
+echo 'run: mvn -B verify -DskipITs' > "$aus/.github/workflows/skipits.yml"
+refute "rules only failsafe runs are not run by mvn package" "$aus" "pkg.yml archunit"
+refute "-DskipITs skips the failsafe-run rules" "$aus" "skipits.yml archunit"
+cat > "$aus/pom.xml" <<'XML'
+<project>
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin><artifactId>maven-failsafe-plugin</artifactId></plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+</project>
+XML
+check "a failsafe only under pluginManagement runs nothing: the *IT class is outside" "$aus" 0 "strictness archunit outside-surefire-includes ArchitectureIT"
+refute "and no step earns via-tests" "$aus" "build.yml archunit"
 auk="$tmp/archunit-kotlin-maven"; mkdir -p "$auk/src/test/kotlin"
 echo '<project><artifactId>archunit-junit5</artifactId></project>' > "$auk/pom.xml"
 printf 'import com.tngtech.archunit.junit.AnalyzeClasses\n@AnalyzeClasses(packages = ["app"])\nclass ArchitectureTest\nobject Layers\n' > "$auk/src/test/kotlin/ArchitectureTest.kt"
 refute "a helper object beside a test class in its file is never flagged" "$auk" "outside-surefire-includes"
+printf 'import com.tngtech.archunit.junit.AnalyzeClasses\nprivate object Layers\n@AnalyzeClasses(packages = ["app"])\nclass ArchitectureRules\n' > "$auk/src/test/kotlin/ArchitectureTest.kt"
+check "the outside line names the class carrying @AnalyzeClasses, not a helper above it" "$auk" 0 "strictness archunit outside-surefire-includes ArchitectureRules"
+refute "never the helper object" "$auk" "outside-surefire-includes Layers"
 
 # Independent review of #340: a case pattern inside $(…) ended the substitution under bash 3.2 (macOS /bin/bash).
 # Runs only where a bash:3.2 image is already present; it never pulls one.

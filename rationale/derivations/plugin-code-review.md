@@ -1325,7 +1325,8 @@ the harness runs that exact line from `commands/review.md`, so the gate tracks t
 platform; the pins are 13.5 days kept and 14.5 days swept. `-exec rm -f`, not `-delete`: command-guard's destructive-guard
 reads `find -delete` under an untracked path as a loss git cannot restore and asks, which stalled every review after the
 first (found by the PR's review, reproduced); a non-recursive `rm -f` of the matched files is not judged. The harness feeds
-the line to destructive-guard when that plugin sits beside this one. `-type f` skips symlinks, and a symlinked `rv/` is
+the line to destructive-guard when that plugin sits beside this one, after a control: the same line written with
+`-delete` must draw the ask, so a guard that exits silently cannot pass the case. `-type f` skips symlinks, and a symlinked `rv/` is
 not descended (find's default `-P` on its start path).
 
 ## plugins/code-review/scripts/debt-scan.sh
