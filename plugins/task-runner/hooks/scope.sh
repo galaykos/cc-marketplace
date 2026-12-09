@@ -229,9 +229,9 @@ newer() { [ "$1" -nt "$2" ] || { ! [ "$2" -nt "$1" ] && [ -n "$(find -L "$1" -pr
   run_index=$(jq -r '.index_path // empty' "$sentinel" 2>/dev/null)
   case "$run_index" in '') ;; /*) ;; *) run_index="$root/$run_index" ;; esac
   if [ -n "$run_index" ] && [ -r "$run_index" ]; then
-    # card-status.sh's parser, shared with every task-runner reader of the index: any card id width, the Status column by its header.
-    open=$(bash "$(dirname "$0")/../scripts/card-status.sh" --index "$run_index" --list 2>/dev/null |
-      awk '{ t++; if (tolower(substr($0, index($0, "\t") + 1)) !~ /^(done|parked|skipped)/) o++ } END { if (t > 0) print o + 0 }')
+    # card-status.sh's parser and status-word classifier, shared with every task-runner reader of the index: <id> TAB <word, else -> TAB <cell>.
+    open=$(bash "$(dirname "$0")/../scripts/card-status.sh" --index "$run_index" --list --words 2>/dev/null |
+      awk -F'\t' '{ t++; if ($2 != "done" && $2 != "parked" && $2 != "skipped") o++ } END { if (t > 0) print o + 0 }')
     [ "$open" = 0 ] && exit 0
   fi
   scopes=()

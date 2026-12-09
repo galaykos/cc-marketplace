@@ -97,13 +97,12 @@ tr_state_dir() {
     abs="$index"
     case "$abs" in /*) ;; *) abs="$root/$abs" ;; esac
     if [ -r "$abs" ]; then
-      # card-status.sh's parser, shared with every task-runner reader of the index: any card id width, the Status column by its header.
-      cards=$(bash "$(dirname "$0")/../scripts/card-status.sh" --index "$abs" --list 2>/dev/null | awk '
+      # card-status.sh's parser and status-word classifier, shared with every task-runner reader of the index: <id> TAB <word, else -> TAB <cell>.
+      cards=$(bash "$(dirname "$0")/../scripts/card-status.sh" --index "$abs" --list --words 2>/dev/null | awk -F'\t' '
         {
           total++
-          s = tolower(substr($0, index($0, "\t") + 1))
-          if (s ~ /^(done|parked|skipped)/) closed++
-          else if (s != "" && s !~ /^(pending|in[ _-]?progress|blocked)/) odd++
+          if ($2 == "done" || $2 == "parked" || $2 == "skipped") closed++
+          else if ($2 == "-" && $3 != "") odd++
         }
         END {
           if (total > 0) printf "%d of %d cards still open", total - closed, total

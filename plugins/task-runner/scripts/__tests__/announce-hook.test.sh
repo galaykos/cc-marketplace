@@ -37,7 +37,7 @@ cat > "$RUN/tasks/demo/00-INDEX.md" <<'EOF'
 | card | title | status |
 |---|---|---|
 | 01 | a | done |
-| 02 | b | in progress |
+| 02 | b | in_progress |
 | 03 | c | parked — blocked on an API key |
 | 04 | d |  |
 EOF
@@ -126,5 +126,10 @@ has "25 card 100 and a | 1 | row are counted, a | 07 | line outside the card tab
 printf '%s\n' '| card | title | status |' '|---|---|---|' '| 01 | a | done |' '| 02 | b | skipped (dropped) |' '| 03 | c | pending |' > "$WIDE/tasks/wide/00-INDEX.md"
 line=$(fire "$WIDE")
 has "26 a skipped card counts closed" "$line" '— 1 of 3 cards still open.'
+# 27) card-status.sh's classifier (0.68.11): whole words only, so doneish and parked-later are open and named, as is
+#     "in progress", which taskmaster's index-lint FAILs; the prefix match before counted the first two closed.
+printf '%s\n' '| card | title | status |' '|---|---|---|' '| 01 | a | doneish |' '| 02 | b | parked-later |' '| 03 | c | in progress |' '| 04 | d | done |' > "$WIDE/tasks/wide/00-INDEX.md"
+line=$(fire "$WIDE")
+has "27 doneish, parked-later and in progress are open, named outside the vocabulary" "$line" '— 3 of 4 cards still open (3 with a status outside'
 
 exit $rc

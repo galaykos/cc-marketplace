@@ -556,6 +556,9 @@ run_case "card 100 open keeps the check on" "$(nstdin "$N/other.js")" 0 envelope
 # A skipped card is closed (0.68.0, the user's pick): a run whose cards are done, parked or skipped is finished.
 printf '| # | Title | Status |\n|---|---|---|\n| 1 | a | done |\n| 02 | b | skipped (dropped) |\n| 100 | c | parked (evidence: x) |\n' > "$N/cards/00-INDEX.md"
 run_case "a run whose open cards were all skipped is silent" "$(nstdin "$N/other.js")" 0 silent
+# card-status.sh's classifier (0.68.11): doneish is no status word, so its card is open and the check stays on.
+printf '| # | Title | Status |\n|---|---|---|\n| 1 | a | done |\n| 02 | b | doneish |\n' > "$N/cards/00-INDEX.md"
+run_case "a card whose cell opens doneish keeps the check on" "$(nstdin "$N/other.js")" 0 envelope "other.js"
 
 printf -- '---- %s passed, %s failed ----\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# coverage-close.sh --index <00-INDEX.md> — at run close, joins the index's card table (Status column) with its `## Coverage` table: prints `missing:` for a success criterion none of whose cards is done, `partial:` when only some are, and `uncovered:` for a criterion no card covers. Done is the word `done`: a `skipped` card is closed but not delivered, and a cell that opens with no word of card-status.sh's STATUSES (complete, merged, ✅, empty) prints `status:` with the card, its cell and the card-status.sh call that fixes it, and is not done. Exit 1 on any missing, partial or status line, 0 otherwise, 3 when the index lacks either table, its card table has no numbered rows, or card-status.sh fails.
+# coverage-close.sh --index <00-INDEX.md> — at run close, joins the index's card table (Status column) with its `## Coverage` table: prints `missing:` for a success criterion none of whose cards is done, `partial:` when only some are, and `uncovered:` for a criterion no card covers. Done is the word `done`: a `skipped` card is closed but not delivered, and a cell card-status.sh --list --words finds no status word in (complete, merged, ✅, doneish, empty) prints `status:` with the card, its cell and the card-status.sh call that fixes it, and is not done. Exit 1 on any missing, partial or status line, 0 otherwise, 3 when the index lacks either table, its card table has no numbered rows, or card-status.sh fails.
 # Misses: a card marked done whose change does not meet the criterion (the reviewers' job), a criterion row whose cards are named in prose rather than as numbers, a card row in a second card table (taskmaster's index-lint.sh FAILs that table).
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/coverage-close.sh
 set -uo pipefail
@@ -15,30 +15,26 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$idx" ] && [ -f "$idx" ] || usage "no index file: ${idx:-<none>}"
 
-# The card rows come from card-status.sh, the one parser every task-runner reader of the index shares, and so do the status words.
+# The card rows, their status words and the vocabulary come from card-status.sh, the one parser and classifier every task-runner reader shares.
 cs="$(dirname "$0")/card-status.sh"
-rows=$(bash "$cs" --index "$idx" --list 2>/dev/null); lrc=$?
+rows=$(bash "$cs" --index "$idx" --list --words 2>/dev/null); lrc=$?
 case "$lrc" in 0) ;; 1) rows="" ;; *) usage "card-status.sh --list failed (exit $lrc) on $idx, so no card was read" ;; esac
-statuses=$(sed -n 's/^STATUSES="\(.*\)"$/\1/p' "$cs" 2>/dev/null)
-[ -n "$statuses" ] || usage "no STATUSES line in $cs, so no status word can be checked"
+statuses=$(bash "$cs" --statuses 2>/dev/null) || statuses=""
+case "$statuses" in '' | *[!a-z_\ ]*) usage "card-status.sh --statuses printed no status words, so no status word can be checked" ;; esac
+[ -z "$rows" ] || printf '%s\n' "$rows" | awk -F'\t' 'NF < 3 { exit 1 }' || usage "card-status.sh --list --words printed a row with no status-word column"
 
 ROWS="$rows" LRC="$lrc" STATUSES="$statuses" LC_ALL=C awk -F'|' '
   function trim(s) { gsub(/^[ \t`*]+|[ \t`*]+$/, "", s); return s }
   function norm(n) { sub(/^0+/, "", n); return n == "" ? "0" : n }
   function show(s) { return length(s) > 70 ? substr(s, 1, 67) "..." : s }
-  # The status word a cell opens with, as taskmaster index-lint.sh reads it: one of STATUSES, followed by nothing, a space, ( or :; else "".
-  function word(s,   lo, fw, nx) {
-    lo = tolower(s); if (!match(lo, /^[a-z_]+/)) return ""
-    fw = substr(lo, 1, RLENGTH); nx = substr(lo, RLENGTH + 1, 1)
-    if (nx != "" && nx !~ /[ \t(:]/) return ""
-    return index(" " ENVIRON["STATUSES"] " ", " " fw " ") ? fw : ""
-  }
   BEGIN {
     words = ENVIRON["STATUSES"]; gsub(/ /, ", ", words)
     n = split(ENVIRON["ROWS"], row, "\n")
     for (i = 1; i <= n; i++) {
+      # <id> TAB <status word, else -> TAB <cell>; the cell keeps any tab inside it.
       t = index(row[i], "\t"); if (!t) continue
-      raw = substr(row[i], 1, t - 1); id = norm(raw); cell = substr(row[i], t + 1); w = word(cell)
+      raw = substr(row[i], 1, t - 1); id = norm(raw); rest = substr(row[i], t + 1)
+      u = index(rest, "\t"); w = substr(rest, 1, u - 1); cell = substr(rest, u + 1); if (w == "-") w = ""
       if (w == "") { printf "status: card %s: \"%s\" does not open with a task-runner status word (%s), so it is not done; write its true status with card-status.sh --card %s --to <word>, then run coverage-close again\n", raw, show(cell), words, raw; bad = 1 }
       cards[id] = 1; status[id] = tolower(cell); done[id] = (w == "done"); havecards = 1
     }

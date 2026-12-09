@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# check-receipt.sh — `run` runs a check from the repo root and records it in .cc-artifacts/task-runner/receipt.json; `check` says it still holds: same HEAD, exit 0, its own log ending `exit 0`, an unchanged digest of tracked changes, untracked files and root .env* files.
-# Misses: skip-worktree/assume-unchanged files, other gitignored files, untracked files inside submodules, nested non-submodule repos, a receipt written by hand.
+# check-receipt.sh — `run` runs a check from the repo root and records it in .cc-artifacts/task-runner/receipt.json (under a noclobber lock, so runs at once keep every entry; a tee failure records the run with no output tail, saying why); `check` says it still holds: same HEAD, exit 0, its own log ending `exit 0`, an unchanged digest of tracked changes, untracked files and root .env* files.
+# Misses: skip-worktree/assume-unchanged files, other gitignored files, untracked files inside submodules, nested non-submodule repos, a receipt written by hand, a lock holder stalled past RECEIPT_LOCK_STALE_SECONDS.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/check-receipt.sh
 set -uo pipefail
 
 PROG=check-receipt
-TAIL_LINES=60
+# The log keeps the command's last TAIL_LINES lines of output; CHECK_RECEIPT_TAIL_LINES sets another whole number.
+TAIL_LINES=${CHECK_RECEIPT_TAIL_LINES:-60}
+# A receipt lock this old was left by a killed run: its holder reads and rewrites two small files in milliseconds.
+RECEIPT_LOCK_STALE_SECONDS=10
+RECEIPT_LOCK_TRIES=150 # 0.1 s apart: past the stale age, so a lock a killed run left is always taken over
 
 print_usage() {
   printf '%s\n' "usage: $PROG run --name <name> [--timeout <seconds>] -- <command...>" \
@@ -53,6 +57,7 @@ esac
 case "$TIMEOUT" in "" | *[!0-9]*) [ -z "$TIMEOUT" ] || bad "--timeout takes whole seconds: $TIMEOUT" ;; esac
 [ "$MODE" = check ] && [ $# -gt 0 ] && bad "check takes no command"
 [ "$MODE" = run ] && [ $# -eq 0 ] && bad "need the command after --"
+[ "$MODE" = check ] || case "$TAIL_LINES" in '' | *[!0-9]*) bad "CHECK_RECEIPT_TAIL_LINES takes a whole number: $TAIL_LINES" ;; esac
 
 if ! ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || [ -z "$ROOT" ]; then
   [ "$MODE" = check ] && stale "not inside a git work tree"
@@ -150,11 +155,32 @@ if [ "$MODE" = check ]; then
   exit 0
 fi
 
+# Runs at once share receipt.json: a noclobber (O_EXCL) file serializes the read-modify-write, not mkdir (uutils mkdir lets two
+# win, rationale/derivations/plugin-candor.md § Marker lock) or flock (not on macOS); `true`, as `:` exits POSIX mode.
+lock_file="$TR/.receipt.lock"; lock_held=""
+lock_take() {
+  local n=0 m rc
+  while [ "$n" -lt "$RECEIPT_LOCK_TRIES" ]; do
+    set -C; { true > "$lock_file"; } 2>/dev/null; rc=$?; set +C
+    [ "$rc" = 0 ] && { lock_held=1; return 0; }
+    m=$(stat -c %Y "$lock_file" 2>/dev/null || stat -f %m "$lock_file" 2>/dev/null)
+    case "$m" in
+      '') [ -e "$lock_file" ] || [ -w "$TR" ] || return 1 ;;
+      *[!0-9]*) sleep 0.1 ;;
+      *) if [ $(( $(date +%s) - m )) -gt "$RECEIPT_LOCK_STALE_SECONDS" ]; then rm -f "$lock_file" 2>/dev/null; else sleep 0.1; fi ;;
+    esac
+    n=$((n + 1))
+  done
+  return 1
+}
+lock_drop() { [ -z "$lock_held" ] || rm -f "$lock_file" 2>/dev/null; lock_held=""; }
+
 CMD=$(words "$@")
 TREE=""
 [ -z "$HEAD" ] || TREE=$(tree_digest) || TREE=""
-OUT=$(mktemp "${TMPDIR:-/tmp}/check-receipt.XXXXXX") || { printf '%s: cannot create a temp file; nothing was run\n' "$PROG" >&2; exit 5; }
-trap 'rm -f "$OUT"' EXIT
+# The output tail is kept from a temp file; with none, or a tee that fails, the run still runs and is recorded without it.
+OUT=$(mktemp "${TMPDIR:-/tmp}/check-receipt.XXXXXX" 2>/dev/null) || OUT=""
+trap '[ -z "$OUT" ] || rm -f "$OUT"; lock_drop' EXIT
 
 CAP=()
 if [ -n "$TIMEOUT" ]; then
@@ -166,29 +192,40 @@ if [ -n "$TIMEOUT" ]; then
   [ ${#CAP[@]} -gt 0 ] || printf '%s: no timeout or gtimeout here; running without the %ss cap\n' "$PROG" "$TIMEOUT" >&2
 fi
 
-if [ ${#CAP[@]} -gt 0 ]; then
-  (cd "$ROOT" && exec "${CAP[@]}" "$@") 2>&1 | tee "$OUT"
+run_cmd() { cd "$ROOT" || exit 1; if [ ${#CAP[@]} -gt 0 ]; then exec "${CAP[@]}" "$@"; else exec "$@"; fi; }
+NOTAIL=""
+if [ -n "$OUT" ]; then
+  # A tee that stops early hands the rest of the output to cat, so the command never dies of a closed pipe.
+  (run_cmd "$@") 2>&1 | { tee "$OUT" || { s=$?; cat; exit "$s"; }; }
+  PS=("${PIPESTATUS[@]}"); RC=${PS[0]}
+  [ "${PS[1]:-1}" = 0 ] || NOTAIL="tee exited ${PS[1]:-?} writing the temp log"
 else
-  (cd "$ROOT" && exec "$@") 2>&1 | tee "$OUT"
+  (run_cmd "$@") 2>&1
+  RC=$?; NOTAIL="no temp file could be made in ${TMPDIR:-/tmp}"
 fi
-RC=${PIPESTATUS[0]}
 
 skip() { printf '%s: %s exited %s; no receipt written: %s\n' "$PROG" "$NAME" "$RC" "$1" >&2; exit "$RC"; }
 [ -n "$HEAD" ] || skip "the repository has no commit yet"
 [ -n "$TREE" ] || skip "the working tree could not be read"
 command -v jq >/dev/null 2>&1 || skip "jq is not installed"
+mkdir -p "$TR/receipts" 2>/dev/null || skip "cannot create .cc-artifacts/task-runner/receipts"
+[ -e "$TR/.gitignore" ] || printf '*\n' > "$TR/.gitignore" 2>/dev/null
+lock_take || printf '%s: %s is held past %ss; writing the receipt unlocked\n' "$PROG" "${lock_file#"$ROOT"/}" "$((RECEIPT_LOCK_TRIES / 10))" >&2
+# Read under the lock: another run may have rewritten the receipt while this one ran.
 SAME=$(jq -r --arg h "$HEAD" --arg t "$TREE" 'type == "object" and .version == 1 and .head == $h and .tree == $t and (.checks | type) == "object"' \
   "$RECEIPT" 2>/dev/null) || SAME=false
 if [ "$SAME" = true ]; then
   FAILED=$(jq -r --arg n "$NAME" --arg c "$CMD" '.checks[$n] | select(type == "object" and .exit != 0 and .cmd != $c) | .cmd | tostring' "$RECEIPT" 2>/dev/null)
   [ -z "$FAILED" ] || skip "the receipt keeps the failed run of a different command at this commit ($FAILED); run that command again to replace it"
 fi
-mkdir -p "$TR/receipts" 2>/dev/null || skip "cannot create .cc-artifacts/task-runner/receipts"
-[ -e "$TR/.gitignore" ] || printf '*\n' > "$TR/.gitignore" 2>/dev/null
 {
   printf '$ %s\n' "$CMD"
-  tail -n "$TAIL_LINES" "$OUT"
-  [ ! -s "$OUT" ] || [ -z "$(tail -c 1 "$OUT")" ] || printf '\n'
+  if [ -n "$NOTAIL" ]; then
+    printf '(output not kept: %s)\n' "$NOTAIL"
+  else
+    tail -n "$TAIL_LINES" "$OUT"
+    [ ! -s "$OUT" ] || [ "$TAIL_LINES" = 0 ] || [ -z "$(tail -c 1 "$OUT")" ] || printf '\n'
+  fi
   printf 'exit %s\n' "$RC"
 } > "$ROOT/$LOG_REL" 2>/dev/null || skip "cannot write $LOG_REL"
 
@@ -199,5 +236,6 @@ if [ "$SAME" = true ]; then
 else
   jq -n --arg n "$NAME" --argjson e "$ENTRY" --arg h "$HEAD" --arg t "$TREE" '{version: 1, head: $h, tree: $t, checks: {($n): $e}}' > "$RECEIPT.tmp.$$"
 fi && mv "$RECEIPT.tmp.$$" "$RECEIPT" || { rm -f "$RECEIPT.tmp.$$"; skip "cannot write $RECEIPT_REL"; }
-printf '%s: %s exited %s at %s; recorded in %s\n' "$PROG" "$NAME" "$RC" "${HEAD:0:7}" "$RECEIPT_REL" >&2
+lock_drop
+printf '%s: %s exited %s at %s; recorded in %s%s\n' "$PROG" "$NAME" "$RC" "${HEAD:0:7}" "$RECEIPT_REL" "${NOTAIL:+ with no output in its log: $NOTAIL}" >&2
 exit "$RC"
