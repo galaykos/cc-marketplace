@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.8 — 2026-12-09
+
+- **`phase-sentinel.sh` is the one writer of the sentinel where taskmaster is installed.** task-runner, git-workflow and code-architecture no longer write the JSON by hand; they run this script through their own `scripts/phase.sh`, and without taskmaster `templates/blocks/phase-writer.md`'s fallback (pasted in those scripts) writes the same file. `/task-runner:run` no longer deletes it by hand. The header says so and names what is not gated: a script writing or deleting the file. The script's behaviour is unchanged; its harness now also pins the `--cwd=<dir>` form those scripts read. Standing: gate in the marketplace repository for a command, agent or skill body that spells the JSON or deletes the file (`validate.sh`, `pc_phase_handwrite`); recorded for a script doing it.
+
 ## 0.68.7 — 2026-12-08
 
 - **A lint crash with exit 2 no longer reads as a FAIL.** bash exits 2 on a syntax error, and so does a grep that cannot parse its pattern under `set -e`; `hooks/lint-on-write.sh` sent that as a FAIL and told the model to fix the file. An exit 2 is a FAIL now only beside a `<lint>: ` line other than a WARN or NOTE; otherwise it blocks as "the <lint> lint crashed (exit 2)" with the crash lead. A lint that exits 2 after printing a FAIL line still reads as a plain FAIL, its crash unnamed. Standing: gate — three `lint-on-write.test.sh` cases, red on 0.68.6.
