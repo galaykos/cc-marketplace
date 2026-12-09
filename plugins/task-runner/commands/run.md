@@ -98,8 +98,9 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    completion clause on this branch only, for this session only; deletes the `gate-pass.json` and
    `bg/bg-<HEAD>.json` an earlier run left, which that clause would trust for HEAD;
    creates `rv/`, `rt/`, `bg/`, `nc/` and `reductions/`, each arming one record check by
-   existing; and writes this session's `build` arc phase sentinel through taskmaster's writer, so the
-   reminder hooks that own an earlier phase stand down. A second call for the same index on
+   existing; and writes this session's `build` arc phase sentinel through `scripts/phase.sh`, which runs
+   taskmaster's writer or, without taskmaster, writes the same file itself, so the reminder hooks that
+   own an earlier phase stand down. A second call for the same index on
    the same branch resumes the run rather than discarding its records (`--fresh` starts
    over); from another session, it moves `session_id` to that session. The task-execution skill's step 1 and `/task-runner:plan`'s "Run now" call the
    same script, so no route runs unregistered. Records older than the registration are
@@ -210,9 +211,9 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    the index bookkeeping, plus `"cards_skipped":N` when a card was skipped (JSON integers,
    the counts together — never a second write that would clobber `head`) — and only THEN,
    with every card done, parked or skipped and the counts recorded, rename `active-run.json` to `closed-run.json` (`mv`, which
-   keeps its time) **and clear this session's phase sentinel** (delete
-   `.cc-artifacts/cc-phase/${CLAUDE_SESSION_ID}.json` at the repo root, and its `.claude/cc-phase/` twin if an older
-   taskmaster wrote one; another session's is not yours), then print the
+   keeps its time) **and clear this session's phase sentinel** with taskmaster's writer,
+   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase.sh" clear --session "${CLAUDE_SESSION_ID}"` (this session's file and its
+   legacy twin, with or without taskmaster; never touch the file yourself), then print the
    completion report table (task / status / verify command / evidence), parked tasks
    with reasons, each skipped card on its own line, `Skipped: <id> — <why>`, the follow-up backlog, and every recorded reduction by id and reason —
    `bg-<HEAD12>` when the no-runner exit was taken — and, beside the result, the one line

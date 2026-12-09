@@ -64,9 +64,8 @@ out="$(bash "$s" --check)"; grep -q "clean" <<<"$out" || fail "empty repo should
 nongit="$tmp/nongit"; mkdir -p "$nongit"; cd "$nongit"
 out="$(bash "$s" --check)"; grep -q "not a git repository" <<<"$out" || fail "non-repo: $out"
 
-# The pipefail race (git-workflow 0.17.3): `git ls-files -- <pattern> | head -1` under pipefail. head stopped after one line, git died of
-# SIGPIPE writing the rest, and the script exited 141 with no row. 1,000 tracked paths of ~210 bytes (210 KiB, past twice the 64 KiB
-# pipe buffer of Linux and macOS) under one scratch pattern fail every old run.
+# Tracked paths past a pipe buffer under one scratch pattern: 1,000 of ~210 bytes (210 KiB, twice the 64 KiB buffer of Linux and macOS).
+# A reader that stops at the first path must not kill the git still writing the rest under pipefail (exit 141, no row).
 big="$tmp/big"; mkdir -p "$big/.design-kit/decks"; cd "$big"; git init -q
 long=$(printf '%0180d' 0); ( cd .design-kit/decks && seq -w 1 1000 | sed "s/$/-$long.html/" | xargs touch )
 git add -f .design-kit

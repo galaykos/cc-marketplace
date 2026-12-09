@@ -218,7 +218,7 @@ FILES
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_shared_blocks
 pc_shared_blocks() {
   local root="${1:-plugins}" bdir="${2:-templates/blocks}" bad=0 f blk content fn name pair
-  for pair in state-root:cc_state_root bash-write-targets:cc_bash_write_targets bash-write-chunks:cc_bash_write_chunks option-resolver:cc_option plugin-state:cc_plugin_state heredoc-bodies:cc_strip_heredoc_bodies 'bash-write-effects:cc_bash_(effects_mark|write_effects)' 'prompt-shape:cc_prompt_[a-z_]+' 'write-scope:cc_scope_[a-z]+' quote-match:cc_quote_match process-cost:cc_process_cost phase-file:cc_phase_file phase-guard:cc_phase_guard; do
+  for pair in state-root:cc_state_root bash-write-targets:cc_bash_write_targets bash-write-chunks:cc_bash_write_chunks option-resolver:cc_option plugin-state:cc_plugin_state heredoc-bodies:cc_strip_heredoc_bodies 'bash-write-effects:cc_bash_(effects_mark|write_effects)' 'prompt-shape:cc_prompt_[a-z_]+' 'write-scope:cc_scope_[a-z]+' quote-match:cc_quote_match process-cost:cc_process_cost phase-file:cc_phase_file phase-guard:cc_phase_guard 'phase-writer:cc_phase_(writer|newest|run)'; do
     name=${pair%%:*}; fn=${pair#*:}
     [ -r "$bdir/$name.md" ] || continue
     blk=$(cat "$bdir/$name.md")
@@ -232,6 +232,41 @@ pc_shared_blocks() {
 $(grep -rlE "^[[:space:]]*$fn\(\)[[:space:]]*\{" "$root" --include='*.sh' 2>/dev/null | sort)
 DEFS
   done
+  return $bad
+}
+
+# pc_changelog_versions <plugins_root> — a plugin CHANGELOG.md holding one `## <version>` heading twice: prints "changelog-duplicate-version <path> <version>".
+# Misses a duplicate entry under two different headings, a heading not starting with a digit, and a damaged entry body.
+# Why, limits, history: rationale/derivations/scripts-lib.md § pc_changelog_versions
+pc_changelog_versions() {
+  local root="${1:-plugins}" bad=0 f v
+  for f in "$root"/*/CHANGELOG.md; do
+    [ -f "$f" ] || continue
+    while IFS= read -r v; do
+      [ -n "$v" ] || continue
+      printf 'changelog-duplicate-version %s %s\n' "$f" "$v"
+      bad=1
+    done <<VERSIONS
+$(sed -n 's/^## \([0-9][^ ]*\).*/\1/p' "$f" | LC_ALL=C sort | uniq -d)
+VERSIONS
+  done
+  return $bad
+}
+
+# pc_phase_handwrite <plugins_root> — a command, agent or skill .md telling the model to write the phase sentinel's JSON, or to rm,
+# delete or remove a file within 80 characters before `cc-phase/`: prints "phase-handwrite <path> <match>". Misses a script or hook doing it.
+# Why, limits, history: rationale/derivations/scripts-lib.md § pc_phase_handwrite
+pc_phase_handwrite() {
+  local root="${1:-plugins}" bad=0 f m
+  while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    m=$(tr '\n' ' ' < "$f" | LC_ALL=C grep -oiE '(rm|delete|remove).{0,80}cc-phase/|\{ *\\?"phase\\?" *:' | head -n 1)
+    [ -n "$m" ] || continue
+    printf 'phase-handwrite %s %s\n' "$f" "$m"
+    bad=1
+  done <<FILES
+$( { ls "$root"/*/commands/*.md "$root"/*/agents/*.md 2>/dev/null; find "$root"/*/skills -name '*.md' 2>/dev/null; } | LC_ALL=C sort)
+FILES
   return $bad
 }
 
