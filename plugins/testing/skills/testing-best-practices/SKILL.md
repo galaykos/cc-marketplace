@@ -20,6 +20,11 @@ behavior must not break a test. Corollaries:
 - Prove a limit by lowering it in the test (configure or inject a cap of 3, write 4),
   never by exceeding a production-sized constant: seeding 100,001 rows to prove a
   100,000-row cap ran a workstation out of memory twice.
+- A guard test needs three things, or a planted bug walks past it. Assert HOW the code
+  refuses (the error, the status, or the state left unchanged), not only that it did
+  not succeed: a silent no-op passes "did not succeed". Assert every field the step
+  changes, not only the total. And feed the guard zero, a negative, a fraction and one
+  past each side of the limit: with only typical values, deleting the guard stays green.
 
 ## Pyramid pragmatics
 
