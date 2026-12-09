@@ -435,6 +435,10 @@ Why not a real browser stopped, as check.test.sh's case does: every call of the 
 - **New cases.** "deaf behind a wrapper" and "a relative TMPDIR" (§ plugins/design-kit/scripts/snapshot.sh, 2026-12-09). In the browser half, beside the killed case, for its site server.
 - **Backlog L350-C5.** The no-browser line starts `SKIP:`, so `bash32-harnesses.sh` lists it among the cases a harness skipped.
 
+### Round 2 (PR #358, 2026-12-09)
+
+`stuck-browser` is export-lib.sh's `devtools_stand_in`: the killed case asks `STAND_IN_TABS=0 STAND_IN_CLOSE=never`, the wrapper case `STAND_IN_READ=deaf-at:Page.addScriptToEvaluateOnNewDocument`, the relative-TMPDIR case `STAND_IN_TABS=0 STAND_IN_CLOSE=quit`. New: "a Ctrl-C mid-shoot" (§ plugins/design-kit/scripts/snapshot.sh, round 2).
+
 ## plugins/design-kit/scripts/__tests__/unread-pick.test.sh
 
 ### Header, moved 2026-11-25 (0.20.0)
@@ -475,6 +479,10 @@ Case (f) runs the real writer, `versions.py restore`, so the field names of writ
 ## plugins/design-kit/scripts/__tests__/export-lib.sh
 
 Added in design-kit 0.21.1 (review fix G1-8, 2026-11-30) so the three export harnesses and dk.test.sh share one copy of the stand-in browser, its launch check, the 90 s listener, the PDF page reader and the leftover and port-8123 probes. The no-network flag list is read from render-check.py rather than copied, so a flag added there needs no harness edit. Its limit: the 8123 probe sees only a process whose arguments name the harness's own temp folder, so a preview another tool starts meanwhile cannot fail a run.
+
+### devtools_stand_in (2026-12-09, 0.24.7, PR #358 round 2)
+
+One stand-in browser for check.test.sh and snapshot.test.sh, which each had their own with the same contract (the coordinator's Q3). It speaks the DevTools pipe on fds 3 and 4, lays out Chrome's singleton folder in its TMPDIR as given (relative stays relative), goes on when its profile is gone, and logs each method, `eof` on its pipe's end and `closed` at the end of a slow close to `STAND_IN_LOG`. A stand-in its driver killed never writes `eof`, which is how the cases tell a kill from an orphan. The knobs: `STAND_IN_TABS=0`, `STAND_IN_LOAD=1`, `STAND_IN_READ` (one, deaf, slow, deaf-at:<method>) and `STAND_IN_CLOSE` (answer, never, quit, slow); the header's comment above the function lists what each does. Taskmaster's preview-check.test.sh keeps a stand-in of its own: taskmaster installs without design-kit.
 
 ## plugins/design-kit/scripts/__tests__/page-export.test.sh
 
@@ -619,6 +627,10 @@ The help said that shots outside the docroot open from disk and are 404 through 
 ### Review round 1 (PR #358, 2026-12-09)
 
 The shared block (`Stalled`, `write_by()`, `browser_env()`, `leftover()`, § plugins/design-kit/scripts/render-check.py, same round) replaces the shoot's own write loop and environment; a cut command stops further sends, so "deaf behind a wrapper" now ends after the call's 30 s and the 10 s wait (case window 39.5 to 60 s). `held()` is `signals_held()`, as in render-check.py, and no longer shares a name with `leftover()`'s variable. Standing of the shoot's signal handler, its held start and cleanup, and its monotonic timers: recorded (no case signals the shoot or steps the clock); the CHANGELOG's first cut called them gate.
+
+### Round 2 (PR #358, the coordinator's review, 2026-12-09) — a Ctrl-C ends the shoot as interrupted
+
+The handler turned a Ctrl-C into `SystemExit(2)`: Python 3.8 and later had ended on the uncaught KeyboardInterrupt killed by SIGINT, and bash, seeing a child that exited normally after a SIGINT, takes the interrupt as handled, runs `not_measured` and lets a calling loop go on. After the cleanup, a shoot whose first signal was SIGINT restores its default action and sends SIGINT to itself, so the heredoc, then snapshot.sh, end killed by SIGINT. A TERM still exits 2 (NOT MEASURED). Case: snapshot.test.sh "a Ctrl-C mid-shoot" sends SIGINT to the shoot's process group while a route loads and wants snapshot.sh killed by SIGINT after `Browser.close`; red with the re-raise removed (`got [2 closed]`).
 
 ## plugins/design-kit/scripts/codebase-scaffold.sh
 
@@ -1064,6 +1076,10 @@ Moved verbatim, with only each comment's `# ` leader removed.
 Drives frame.js in headless Chrome: fixture pages under isolate.py's own segments, policy and injection, framed by a fixture parent that keeps every message the viewer would get, and by one of another origin, which gets none. Storage, the snapshot ask and dkRestored, sessionStorage seeded, sent at the ask and sharing localStorage's 256 KB, the pick and action stand-ins (a POST to /_action is one action message of its name and payload, 409, nothing from a body that is no JSON object or from a static page), the /_data stand-in (a seeded value, the list, 404, a data message and dk:data, nothing from another window, none on a raw page), the seed's max as the storage budget, images read off a canvas, hash, blocked hosts, links, note mode, commands, the scroll it says and takes, a static page, a version's frame, whose storage stays in it, the top-level bounce; browser_lib.py's exit 4 where no browser starts.
 ```
 
+### Link reports in any order (2026-12-09, 0.24.7, PR #358 round 2)
+
+The links case asked for the reports in click order. In two local full runs of the design-kit and taskmaster harnesses beside the bash 3.2 container (2026-12-09) it failed with `https://ctrl.example/` before `https://svg.example/`, the click on the SVG link and the Control-click on the next one reported in the other order; every other report was where it should be. Not reproduced otherwise: 4 runs of 4 alone, 3 of 3 under 48 CPU burners, and 3 of 3 under that load with the driver of 0.24.6; CI passed it. Nothing traced why two clicks' reports can swap; the case's claim is which links report and that each reports once, not their order, so it compares both sides sorted (a duplicate still shows). The coordinator's round-2 pick.
+
 ## plugins/design-kit/scripts/__tests__/attack.test.sh
 
 ### 0.23.0 review fix K2, 2026-12-01
@@ -1506,6 +1522,12 @@ Time: the five default renders of the clean page took 0.9 s in check.test.sh her
 - **One shared block.** `Stalled`, `write_by()`, `browser_env()` and `leftover()` sit together under one comment line naming the three copies, byte-identical in snapshot.sh and taskmaster's preview-check.sh; check.test.sh and taskmaster's preview.test.sh each compare all three, so an edit to any copy fails both plugins' harnesses (the architecture review's point: only design-kit's checked before).
 - **Left.** The helpers stay in this module rather than a module of their own with no import side effects (architecture review, medium): WP21 may move this code, and the brief kept the copies apart until then.
 
+### Round 2 (PR #358, the coordinator's review, 2026-12-09) — start(), a scoped deadline, the once-only rule recorded
+
+- **start().** The browser was launched inside `Chrome.__init__`, so a first signal between its return and the caller's `try` (render-check.py's `main()` built it before its `try`; diagram-render.py's `render()` inside it, but after the assignment's bytecodes) raised with no `close()` to come: the profile stayed and the browser ran until its pipe closed. `Chrome(…, start=False)` builds the driver only; `start()`, called first inside the `try` whose `finally` closes it, launches the browser with the signals held, as before. `close()` copes with a driver never started. The default `start=True` keeps note-shot.py, page-export.py and the harnesses' browser_lib.py as they were: they are outside this PR's files, so their gap is named in the CHANGELOG's "Not covered". Case: check.test.sh "a signal as the browser's launch returns" patches `start` (or `__init__` on a driver without `start`) to send TERM as it returns and runs `main()`: red on round 1's render-check.py (`eof 1, [dk-check-7mg8xrpw]`), green now.
+- **The deadline of the call or wait under way.** Round 1 had `read()` record its deadline for a bare `send()`, and nothing cleared it, so a `send()` made after a call whose deadline had passed raised `Stalled` at once (review medium). `call()` and `wait_for()` now set `until` for as long as they run and put back what was there; outside them a bare `send()` takes `call_s` from now within the run's, and page-export.py's `ExportChrome.read`, which sends inside a call, still keeps to that call's deadline. Case: a call answered, a second that times out at 0.3 s against a stand-in that reads again 1.5 s later, then a 300 KB `send()`: it gets through; red with the old rule (`stalled: the browser took 5158 of a command's 300070 bytes in time`).
+- **The once-only handler is recorded, not gated.** Round 1's CHANGELOG called "a second signal is ignored" a gate; no case goes red with `_STOPPING` alone reverted. A new case sends INT and TERM together as the browser starts: both wait in `start()`'s held block and are handled before its cleanup begins, so it passed with the rule reverted too (2026-12-09). The rule's own window, a second signal between the first one's raise and a close's held block, is a few bytecodes no case can time. The CHANGELOG now says so.
+
 ## plugins/design-kit/scripts/__tests__/check.test.sh
 
 ### Header (2026-12-08, 0.24.4)
@@ -1533,6 +1555,12 @@ The last check asked `pgrep` for any process with a `dk-check-` profile on the m
 ### Review round 1 (PR #358, 2026-12-09)
 
 The comment over the stand-in helpers named a `held <log>` that does not exist (review high, CONFIRMED by a refuter); it now says what `standins` and `standin_clear` do. The two signal cases fail by name when their setup did not happen (no `Page.navigate` or `Browser.close` in the log, or a driver already gone), where they could pass with no signal during the close. The parity check covers the whole shared block; the stopped-reader case catches `rc.Stalled`; the diagram-render case runs the real `Chrome.close()` on an object in a cleanly-closed, reaped state.
+
+### Round 2 (PR #358, 2026-12-09)
+
+- **One stand-in.** The inline `stand-in` and snapshot.test.sh's `stuck-browser` are export-lib.sh's `devtools_stand_in` (§ plugins/design-kit/scripts/__tests__/export-lib.sh), driven by `STAND_IN_TABS`, `STAND_IN_LOAD`, `STAND_IN_READ` and `STAND_IN_CLOSE`.
+- **The signal landed during the close.** Both close-signal cases could pass with the signal arriving after `close()` ended. The slow close now writes `closed` to the log as it exits and the harness writes `sent` after its `kill`; `in_close` fails unless `sent` comes first. Red with `closed` written before the 2 s wait instead of after (`13:closed 14:sent`).
+- **New cases:** INT and TERM together as the browser starts (a guard, not the once-only rule's proof: § plugins/design-kit/scripts/render-check.py, round 2); a signal as the browser's launch returns; a send after a call whose deadline passed.
 
 ## plugins/design-kit/scripts/preview.sh
 

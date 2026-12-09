@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives scripts/preview-check.sh and serve.py's check routes on a temp docroot, each page loaded with ?static=1 from 127.0.0.1, which the isolated serve.py answers with the page alone under its sandbox policy: the axe-core pin, no route serving the check or taking findings, GET /_checks (checked, stale, a NUL), .checks never served, then with a real browser one fixture page per check (ids, texts, widths, exit codes), a clean shell page and a plain one, shell pages of one to six frames at 375, a finding in the fourth, fifth or sixth frame named by position, the limits of a layout or creative pass (E7: seven frames, five options, a fourth switcher written by hand among the header's controls and one put into the look row, a name used twice, a name serve.py refuses in a switcher and on a palette, a style and a type that is its kind's one option; none on the same pages with no pass mark, under another pass-kind value, on a page at every limit, or for a control a frame draws with the switcher attributes; such a control of the palette, style or type kind adding no state), each palette's contrast in light and in dark (E8: soft text at 3:1 in a palette's dark set only, named with palette, scheme, ratio, colours and element, once across three widths, at the first width given when 375 is not among them, and none with the value fixed; soft text at 4.47:1 reported and at 4.54:1 not; each of the seven pairs lowered alone on a page that draws every primitive; all seven on a page that draws none, measured on a probe, one colour in oklch(), one see-through; a see-through background over a tinted paper; a palette with no dark set beside one with an empty rule; a palette whose first rule is empty and a later one filled; a dark rule inside @media screen, and inside @media print, @supports, a narrower @media screen or a block nested in one; the same reading on shell-controls.test.sh's scheme pages, against a table kept here; a palette that is its kind's one option; four passing palettes on a ledger pair, whose screenshot after the run E6 finds equal to a load nothing switched), layout at 375 px under each style and each type option (E2: a heading a Mono type widens and a row a Roomy style widens, each named with its option, with none in the look at load; at 375 when another width comes first and at no other width; under the first option when the page authors the second; a finding the look at load draws printed once beside one an option adds; two types that each widen one element, a finding under each; a style that overflows only with the type the page loaded with; a type switcher written by hand among the header's controls; a width given twice loaded once; a clipping box an option moves; six frames with four palettes, four styles and four types in 14 states, and no state on a page with no switcher; 18 states of which 16 run; with the time the states share lowered, none of it, states too slow to all fit, states at two widths (the one at the second not started once a slower one ran at the first, and run when there is room) and one that outlasts it once started, each state not run named, the width recorded, exit 5), escaping, forged answers and posts, an image and a font from another server, each refused with no connection to that server, a download, WebRTC, a busy page, a signal, a browser killed for not closing, pruning, E6 against the ledger, the server auto-start, no process left behind.
+# Drives scripts/preview-check.sh and serve.py's check routes on a temp docroot, each page loaded with ?static=1 from 127.0.0.1, which the isolated serve.py answers with the page alone under its sandbox policy: the axe-core pin, no route serving the check or taking findings, GET /_checks (checked, stale, a NUL), .checks never served, then with a real browser one fixture page per check (ids, texts, widths, exit codes), a clean shell page and a plain one, shell pages of one to six frames at 375, a finding in the fourth, fifth or sixth frame named by position, the limits of a layout or creative pass (E7: seven frames, five options, a fourth switcher written by hand among the header's controls and one put into the look row, a name used twice, a name serve.py refuses in a switcher and on a palette, a style and a type that is its kind's one option; none on the same pages with no pass mark, under another pass-kind value, on a page at every limit, or for a control a frame draws with the switcher attributes; such a control of the palette, style or type kind adding no state), each palette's contrast in light and in dark (E8: soft text at 3:1 in a palette's dark set only, named with palette, scheme, ratio, colours and element, once across three widths, at the first width given when 375 is not among them, and none with the value fixed; soft text at 4.47:1 reported and at 4.54:1 not; each of the seven pairs lowered alone on a page that draws every primitive; all seven on a page that draws none, measured on a probe, one colour in oklch(), one see-through; a see-through background over a tinted paper; a palette with no dark set beside one with an empty rule; a palette whose first rule is empty and a later one filled; a dark rule inside @media screen, and inside @media print, @supports, a narrower @media screen or a block nested in one; the same reading on shell-controls.test.sh's scheme pages, against a table kept here; a palette that is its kind's one option; four passing palettes on a ledger pair, whose screenshot after the run E6 finds equal to a load nothing switched), layout at 375 px under each style and each type option (E2: a heading a Mono type widens and a row a Roomy style widens, each named with its option, with none in the look at load; at 375 when another width comes first and at no other width; under the first option when the page authors the second; a finding the look at load draws printed once beside one an option adds; two types that each widen one element, a finding under each; a style that overflows only with the type the page loaded with; a type switcher written by hand among the header's controls; a width given twice loaded once; a clipping box an option moves; six frames with four palettes, four styles and four types in 14 states, and no state on a page with no switcher; 18 states of which 16 run; with the time the states share lowered, none of it, states too slow to all fit, states at two widths (the one at the second not started once a slower one ran at the first, and run when there is room) and one that outlasts it once started, each state not run named, the width recorded, exit 5), escaping, forged answers and posts, an image and a font from another server, each refused with no connection to that server, a download, WebRTC, a busy page, a signal, a browser killed for not closing, through a stand-in browser with no Chrome a signal as the browser starts, a relative TMPDIR and a browser that stops reading, the write, environment and singleton-folder code byte-identical to design-kit's two copies, pruning, E6 against the ledger, the server auto-start, no process left behind.
 # Misses: whether the model runs the script or acts on a finding; of E7, a switcher written by hand on a page with no pass mark, an empty option name, a refused or repeated name in the style or type switcher, a fifth option there, and two limits broken on one page; of E8, a see-through colour that is not rgba(), most of the soft-text primitives, a palette on a page with no frame, and a state whose check throws; of the states' limits, the 16 s itself (lowered here, never waited out), the run ending at its own limit before the browser's, and a state that cannot be stopped in 3 s (no case reads the reason that says so); a style or type name used twice; macOS and Edge lookup paths; whether the browser ignores a proxy in the environment and the 3 s font limit (the static policy refuses an image or font from another server before either is reached); a page's local image, now refused as one from another server is; a browser that is found but cannot start; the PNGs' content (looked at by eye, not here). With no browser the browser half prints SKIP, and fails under PREVIEW_REQUIRE_BROWSER=1, as a missing python3 or curl does.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/preview-check.test.sh
 set -u
@@ -30,7 +30,8 @@ img_port="$(free_port)"
 # The server below names its own --port; a run() that found none would start one here, never on 8123.
 export PREVIEW_PORT="$(free_port)"
 cleanup() {
-  for d in "$D" "$T/auto"; do [ -d "$d" ] && bash "$P" --docroot "$d" --stop >/dev/null 2>&1; done
+  for d in "$D" "$T/auto" "$T/pc"; do [ -d "$d" ] && bash "$P" --docroot "$d" --stop >/dev/null 2>&1; done
+  pkill -KILL -f -- "$T/tm-stand-in" 2>/dev/null
   for p in $pids; do kill "$p" 2>/dev/null; done
   for p in $pids; do wait "$p" 2>/dev/null; done
   rm -rf "$T"
@@ -437,6 +438,102 @@ bash "$R" --docroot "$D" --page ../x.html >/dev/null 2>&1; [ $? = 2 ] && ok || b
 bash "$R" --docroot "$D" --page f/missing.html >/dev/null 2>&1; [ $? = 2 ] && ok || bad "--page missing" "want exit 2"
 out="$(PREVIEW_BROWSER="$T/no-such-browser" bash "$R" --docroot "$D" --page f/clean.html 2>"$T/err")"; rc=$?
 [ "$rc" = 4 ] && [ -z "$out" ] && [ "$(wc -l < "$T/err" | tr -d ' ')" = 1 ] && ok || bad "no browser" "want exit 4, one stderr line, no stdout; got $rc: $out $(cat "$T/err")"
+
+# ---- preview-check.sh's browser, through a stand-in that needs no Chrome: it lays out Chrome's singleton folder in its TMPDIR as given,
+#      logs each command, exits after answering Browser.close, and on its pipe's end writes "eof" and exits (one the driver killed never does) ----
+cat > "$T/tm-stand-in" <<'PY'
+#!/usr/bin/env python3
+import json, os, sys, time
+log = open(os.environ["STAND_IN_LOG"], "a", buffering=1)
+profile = next(a.split("=", 1)[1] for a in sys.argv if a.startswith("--user-data-dir="))
+held = os.path.join(os.environ.get("TMPDIR") or "/tmp", "com.google.Chrome.standin%d" % os.getpid())
+os.makedirs(held)
+open(os.path.join(held, "SingletonSocket"), "w").close()
+try:
+    os.symlink(os.path.join(held, "SingletonSocket"), os.path.join(profile, "SingletonSocket"))
+except OSError:
+    pass  # its profile already removed: a browser a driver lost track of keeps running all the same
+mode, buf = os.environ.get("STAND_IN_MODE", ""), b""
+answers = {"Target.createTarget": {"targetId": "T1"}, "Target.attachToTarget": {"sessionId": "S1"}, "Page.navigate": {"frameId": "F1"},
+           "Page.createIsolatedWorld": {"executionContextId": 7}}
+def put(obj):
+    os.write(4, json.dumps(obj).encode() + b"\0")
+while True:
+    chunk = os.read(3, 65536)
+    if not chunk:
+        log.write("eof\n")
+        raise SystemExit(0)
+    buf += chunk
+    while b"\0" in buf:
+        raw, buf = buf.split(b"\0", 1)
+        msg = json.loads(raw)
+        log.write(msg["method"] + "\n")
+        put({"id": msg["id"], "result": answers.get(msg["method"], {})})
+        if msg["method"] == "Browser.close" or mode == "one":
+            raise SystemExit(0)
+        if msg["method"] == "Page.navigate":
+            put({"method": "Page.loadEventFired", "sessionId": "S1", "params": {}})
+    if mode == "deaf" and b'"method": "Runtime.evaluate"' in buf:
+        log.write("deaf\n")
+        time.sleep(3600)
+PY
+chmod +x "$T/tm-stand-in"
+PD="$T/pc"; mkdir -p "$PD" "$T/pctmp"; printf '<!doctype html><p>PAGE-OK</p>\n' > "$PD/current.html"
+bash "$P" --docroot "$PD" --port "$(free_port)" >/dev/null 2>&1
+standins() { pgrep -f -- "$T/tm-stand-in" || true; }
+# checked_through <mode> [env...]: preview-check.sh on $PD through the stand-in, TMPDIR $T/pctmp unless the env names one; sets rc, out, eof
+checked_through() {
+  local mode="$1"; shift; : > "$T/si.log"
+  out="$(cd "$T" && env TMPDIR="$T/pctmp" "$@" STAND_IN_LOG="$T/si.log" STAND_IN_MODE="$mode" PREVIEW_BROWSER="$T/tm-stand-in" bash "$R" --docroot "$PD" --widths 375 2>&1)"; rc=$?
+  for _ in $(seq 20); do [ -z "$(standins)" ] && break; sleep 0.1; done
+  eof="$(grep -c '^eof$' "$T/si.log")"
+}
+# a signal the moment the browser starts, before the driver names it (a sitecustomize sends it right after that Popen): close() and leftover() still run
+mkdir -p "$T/sitepy"
+cat > "$T/sitepy/sitecustomize.py" <<'PY'
+import os, signal, subprocess
+_Popen = subprocess.Popen
+class Popen(_Popen):
+    def __init__(self, args, *a, **k):
+        super().__init__(args, *a, **k)
+        if any("--remote-debugging-pipe" in str(x) for x in args):
+            os.kill(os.getpid(), signal.SIGTERM)
+subprocess.Popen = Popen
+PY
+checked_through "" PYTHONPATH="$T/sitepy"
+alive="$(standins)"; left="$(ls -A "$T/pctmp")"; pkill -KILL -f -- "$T/tm-stand-in" 2>/dev/null; rm -rf "$T/pctmp"/*
+[ "$rc" = 6 ] && case "$out" in *"stopped by signal 15"*) true ;; *) false ;; esac && [ -z "$alive" ] && [ "$eof" = 0 ] && grep -qx Browser.close "$T/si.log" && [ -z "$left" ] && ok \
+  || bad "preview-check: a signal as the browser starts" "want exit 6 'stopped by signal 15', Browser.close sent, the stand-in closed rather than left to read its pipe's end, TMPDIR empty; got $rc, [$alive], eof $eof, [$left]: $out"
+# a relative TMPDIR: the browser gets it absolute, so its singleton link is absolute and the folder goes once it has ended
+mkdir -p "$T/rel"
+checked_through one TMPDIR=rel
+left="$(ls -A "$T/rel")"; pkill -KILL -f -- "$T/tm-stand-in" 2>/dev/null
+[ "$rc" = 6 ] && [ -z "$left" ] && ok || bad "preview-check: a relative TMPDIR" "want exit 6 and nothing left in it, got $rc, [$left]: $out"
+# a browser that stops reading at axe-core's 650 KB evaluate: the write ends at the width's 20 s and the run fails (exit 6); Browser.close is not sent
+# after a cut command, then the 5 s wait and the kill; with no deadline the write blocked until timeout(1) ended the browser at 90 s
+( checked_through deaf; echo "$rc $eof" > "$T/deaf.rc"; printf '%s' "$out" > "$T/deaf.out" ) & deaf=$!
+t0="$(date +%s)"; for _ in $(seq 650); do kill -0 "$deaf" 2>/dev/null || break; sleep 0.1; done
+if kill -0 "$deaf" 2>/dev/null; then
+  pkill -KILL -f -- "$T/tm-stand-in" 2>/dev/null; wait "$deaf" 2>/dev/null
+  bad "preview-check: a browser that stops reading" "the run still went 65 s after it started: a write has no deadline"
+else
+  wait "$deaf"; read -r rc eof < "$T/deaf.rc"; out="$(cat "$T/deaf.out")"; alive="$(standins)"; left="$(ls -A "$T/pctmp")"; pkill -KILL -f -- "$T/tm-stand-in" 2>/dev/null
+  [ "$rc" = 6 ] && grep -qx deaf "$T/si.log" && ! grep -qx Browser.close "$T/si.log" && [ -z "$alive" ] && [ "$eof" = 0 ] && [ -z "$left" ] && ok \
+    || bad "preview-check: a browser that stops reading" "want exit 6 in under 65 s, no Browser.close glued to the cut command, the stand-in killed, TMPDIR empty; got $rc after $(( $(date +%s) - t0 )) s, [$alive], eof $eof, [$left]: $out"
+fi
+bash "$P" --docroot "$PD" --stop >/dev/null 2>&1
+# Stalled, write_by(), browser_env() and leftover() are byte-identical to design-kit's two copies (its check.test.sh asks the same)
+DKS="$here/../../../design-kit/scripts"
+if [ -f "$DKS/render-check.py" ] && [ -f "$DKS/snapshot.sh" ]; then
+  python3 - "$R" "$DKS/render-check.py" "$DKS/snapshot.sh" <<'PY' && ok || bad "shared block parity" "the copies of Stalled, write_by(), browser_env() and leftover() differ from design-kit's, or one is missing"
+import re, sys
+blocks = set()
+for path in sys.argv[1:]:
+    m = re.search(r"^# Stalled, write_by\(\), browser_env\(\) and leftover\(\):.*\n(?:.*\n)*?def leftover\(profile\):\n(?:(?:    .*)?\n)+", open(path, encoding="utf-8").read(), re.M)
+    blocks.add(m.group(0).rstrip("\n") if m else None)
+sys.exit(0 if None not in blocks and len(blocks) == 1 else 1)
+PY
+else echo "SKIP: design-kit is not beside this plugin (an installed copy): the shared block's parity is not checked"; fi
 
 # ---- the browser half ------------------------------------------------------------
 # run <page> [args]: prints findings to $T/out, stderr to $T/err, sets $rc and $secs.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives scripts/preview.sh: start serves the docroot and records pid/URL, a second start reuses it, --lan over a loopback server is refused, --stop ends only a pid that is serve.py on this docroot, a busy port fails cleanly, a server that never says it is serving is ended (exit 4, the launcher's lines alone on stderr), two starts at once leave one server, a live pid nothing can name is exit 6, --lan relays the loopback URL, a running server reporting a lower version, none, or nothing is replaced on its own port with its own --lan (exit 4, state kept, when it will not exit), a version-2 server replaced by this version-3 serve.py, its age read through runpy.run_path with isolate.py beside serve.py, the same version is reused, a newer one is left running with a warning; the state files at 0600 and 404 over HTTP, the idle notice relayed, a previous run's log line never taken for readiness, a LAN start's keyed URL, its reuse and its time limit, /proc naming the server with no usable ps, end_server's kill in --stop and in a restart with nothing on stderr, preview-cleanup.sh keeping a package's own .cc-artifacts/ and taskmaster-docs/, preview-check.sh's browser through a stand-in (a signal as it starts, a relative TMPDIR, one that stops reading), a bad argument (exit 2).
+# Drives scripts/preview.sh: start serves the docroot and records pid/URL, a second start reuses it, --lan over a loopback server is refused, --stop ends only a pid that is serve.py on this docroot, a busy port fails cleanly, a server that never says it is serving is ended (exit 4, the launcher's lines alone on stderr), two starts at once leave one server, a live pid nothing can name is exit 6, --lan relays the loopback URL, a running server reporting a lower version, none, or nothing is replaced on its own port with its own --lan (exit 4, state kept, when it will not exit), a version-2 server replaced by this version-3 serve.py, its age read through runpy.run_path with isolate.py beside serve.py, the same version is reused, a newer one is left running with a warning; the state files at 0600 and 404 over HTTP, the idle notice relayed, a previous run's log line never taken for readiness, a LAN start's keyed URL, its reuse and its time limit, /proc naming the server with no usable ps, end_server's kill in --stop and in a restart with nothing on stderr, a bad argument (exit 2).
 # Misses: exit 3 (python3 absent) is not exercised; the LAN half needs a non-loopback address and skips without one; the other-version servers are this serve.py with one line changed by sed, not a released older copy; a restart whose new server fails to start is not exercised.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/preview.test.sh
 set -u
@@ -21,9 +21,7 @@ extra=""; frozen=""
 cleanup() {
   [ -n "$frozen" ] && kill -CONT "$frozen" 2>/dev/null
   bash "$P" --docroot "$D" --stop >/dev/null 2>&1
-  bash "$P" --docroot "$T/pc" --stop >/dev/null 2>&1
   pkill -f "$T/hang/skills" 2>/dev/null   # the hang case's serve.py, when the run is cut short before preview.sh ends it
-  pkill -KILL -f -- "$T/tm-stand-in" 2>/dev/null
   for p in $extra; do kill "$p" 2>/dev/null; done
   for p in $extra; do wait "$p" 2>/dev/null; done
   rm -rf "$T"
@@ -295,113 +293,6 @@ out="$(bash "$P" --docroot "$ED" --port "$eport" 2>"$T/end.err")"; rc=$?
 [ "$rc" = 0 ] && [ ! -s "$T/end.err" ] && ! kill -0 "$endpid" 2>/dev/null && ok \
   || bad "end_server in a restart" "want exit 0, the older pid $endpid gone and nothing on stderr, got $rc: $out / $(cat "$T/end.err")"
 bash "$P" --docroot "$ED" --stop >/dev/null 2>&1
-
-# ---- preview-cleanup.sh: a monorepo package's own .cc-artifacts/ and taskmaster-docs/ quote the scratch path and are never removed ----
-C="$here/../preview-cleanup.sh"; CR="$T/cleanroot"
-mkdir -p "$CR/packages/a/.cc-artifacts/taskmaster/specs" "$CR/packages/a/taskmaster-docs" "$CR/packages/a/resources/views"
-printf 'ledger\n' > "$CR/packages/a/.cc-artifacts/taskmaster/specs/__design-preview__-notes.md"
-printf 'spec\n' > "$CR/packages/a/taskmaster-docs/__design-preview__.md"
-printf 'scratch\n' > "$CR/packages/a/resources/views/__design-preview__.blade.php"
-out="$(bash "$C" "$CR" 2>&1)"; rc=$?
-[ "$rc" = 0 ] && [ -f "$CR/packages/a/.cc-artifacts/taskmaster/specs/__design-preview__-notes.md" ] && [ -f "$CR/packages/a/taskmaster-docs/__design-preview__.md" ] \
-  && [ ! -e "$CR/packages/a/resources/views/__design-preview__.blade.php" ] && ok \
-  || bad "cleanup: nested ledgers" "want exit 0, the scratch view removed and the nested .cc-artifacts/ and taskmaster-docs/ files kept, got $rc: $out"
-
-# ---- preview-check.sh's browser, through a stand-in that needs no Chrome: it lays out Chrome's singleton folder in its TMPDIR as given,
-#      logs each command, exits after answering Browser.close, and on its pipe's end writes "eof" and exits (one the driver killed never does) ----
-cat > "$T/tm-stand-in" <<'PY'
-#!/usr/bin/env python3
-import json, os, sys, time
-log = open(os.environ["STAND_IN_LOG"], "a", buffering=1)
-profile = next(a.split("=", 1)[1] for a in sys.argv if a.startswith("--user-data-dir="))
-held = os.path.join(os.environ.get("TMPDIR") or "/tmp", "com.google.Chrome.standin%d" % os.getpid())
-os.makedirs(held)
-open(os.path.join(held, "SingletonSocket"), "w").close()
-try:
-    os.symlink(os.path.join(held, "SingletonSocket"), os.path.join(profile, "SingletonSocket"))
-except OSError:
-    pass  # its profile already removed: a browser a driver lost track of keeps running all the same
-mode, buf = os.environ.get("STAND_IN_MODE", ""), b""
-answers = {"Target.createTarget": {"targetId": "T1"}, "Target.attachToTarget": {"sessionId": "S1"}, "Page.navigate": {"frameId": "F1"},
-           "Page.createIsolatedWorld": {"executionContextId": 7}}
-def put(obj):
-    os.write(4, json.dumps(obj).encode() + b"\0")
-while True:
-    chunk = os.read(3, 65536)
-    if not chunk:
-        log.write("eof\n")
-        raise SystemExit(0)
-    buf += chunk
-    while b"\0" in buf:
-        raw, buf = buf.split(b"\0", 1)
-        msg = json.loads(raw)
-        log.write(msg["method"] + "\n")
-        put({"id": msg["id"], "result": answers.get(msg["method"], {})})
-        if msg["method"] == "Browser.close" or mode == "one":
-            raise SystemExit(0)
-        if msg["method"] == "Page.navigate":
-            put({"method": "Page.loadEventFired", "sessionId": "S1", "params": {}})
-    if mode == "deaf" and b'"method": "Runtime.evaluate"' in buf:
-        log.write("deaf\n")
-        time.sleep(3600)
-PY
-chmod +x "$T/tm-stand-in"
-R="$here/../preview-check.sh"; PD="$T/pc"; mkdir -p "$PD" "$T/pctmp"; printf '<!doctype html><p>PAGE-OK</p>\n' > "$PD/current.html"
-bash "$P" --docroot "$PD" --port "$(free_port)" >/dev/null 2>&1
-standins() { pgrep -f -- "$T/tm-stand-in" || true; }
-# checked_through <mode> [env...]: preview-check.sh on $PD through the stand-in, TMPDIR $T/pctmp unless the env names one; sets rc, out, eof
-checked_through() {
-  local mode="$1"; shift; : > "$T/si.log"
-  out="$(cd "$T" && env TMPDIR="$T/pctmp" "$@" STAND_IN_LOG="$T/si.log" STAND_IN_MODE="$mode" PREVIEW_BROWSER="$T/tm-stand-in" bash "$R" --docroot "$PD" --widths 375 2>&1)"; rc=$?
-  for _ in $(seq 20); do [ -z "$(standins)" ] && break; sleep 0.1; done
-  eof="$(grep -c '^eof$' "$T/si.log")"
-}
-# a signal the moment the browser starts, before the driver names it (a sitecustomize sends it right after that Popen): close() and leftover() still run
-mkdir -p "$T/sitepy"
-cat > "$T/sitepy/sitecustomize.py" <<'PY'
-import os, signal, subprocess
-_Popen = subprocess.Popen
-class Popen(_Popen):
-    def __init__(self, args, *a, **k):
-        super().__init__(args, *a, **k)
-        if any("--remote-debugging-pipe" in str(x) for x in args):
-            os.kill(os.getpid(), signal.SIGTERM)
-subprocess.Popen = Popen
-PY
-checked_through "" PYTHONPATH="$T/sitepy"
-alive="$(standins)"; left="$(ls -A "$T/pctmp")"; pkill -KILL -f -- "$T/tm-stand-in" 2>/dev/null; rm -rf "$T/pctmp"/*
-[ "$rc" = 6 ] && case "$out" in *"stopped by signal 15"*) true ;; *) false ;; esac && [ -z "$alive" ] && [ "$eof" = 0 ] && grep -qx Browser.close "$T/si.log" && [ -z "$left" ] && ok \
-  || bad "preview-check: a signal as the browser starts" "want exit 6 'stopped by signal 15', Browser.close sent, the stand-in closed rather than left to read its pipe's end, TMPDIR empty; got $rc, [$alive], eof $eof, [$left]: $out"
-# a relative TMPDIR: the browser gets it absolute, so its singleton link is absolute and the folder goes once it has ended
-mkdir -p "$T/rel"
-checked_through one TMPDIR=rel
-left="$(ls -A "$T/rel")"; pkill -KILL -f -- "$T/tm-stand-in" 2>/dev/null
-[ "$rc" = 6 ] && [ -z "$left" ] && ok || bad "preview-check: a relative TMPDIR" "want exit 6 and nothing left in it, got $rc, [$left]: $out"
-# a browser that stops reading at axe-core's 650 KB evaluate: the write ends at the width's 20 s and the run fails (exit 6); Browser.close is not sent
-# after a cut command, then the 5 s wait and the kill; with no deadline the write blocked until timeout(1) ended the browser at 90 s
-( checked_through deaf; echo "$rc $eof" > "$T/deaf.rc"; printf '%s' "$out" > "$T/deaf.out" ) & deaf=$!
-t0="$(date +%s)"; for _ in $(seq 650); do kill -0 "$deaf" 2>/dev/null || break; sleep 0.1; done
-if kill -0 "$deaf" 2>/dev/null; then
-  pkill -KILL -f -- "$T/tm-stand-in" 2>/dev/null; wait "$deaf" 2>/dev/null
-  bad "preview-check: a browser that stops reading" "the run still went 65 s after it started: a write has no deadline"
-else
-  wait "$deaf"; read -r rc eof < "$T/deaf.rc"; out="$(cat "$T/deaf.out")"; alive="$(standins)"; left="$(ls -A "$T/pctmp")"; pkill -KILL -f -- "$T/tm-stand-in" 2>/dev/null
-  [ "$rc" = 6 ] && grep -qx deaf "$T/si.log" && ! grep -qx Browser.close "$T/si.log" && [ -z "$alive" ] && [ "$eof" = 0 ] && [ -z "$left" ] && ok \
-    || bad "preview-check: a browser that stops reading" "want exit 6 in under 65 s, no Browser.close glued to the cut command, the stand-in killed, TMPDIR empty; got $rc after $(( $(date +%s) - t0 )) s, [$alive], eof $eof, [$left]: $out"
-fi
-bash "$P" --docroot "$PD" --stop >/dev/null 2>&1
-# Stalled, write_by(), browser_env() and leftover() are byte-identical to design-kit's two copies (its check.test.sh asks the same)
-DKS="$here/../../../design-kit/scripts"
-if [ -f "$DKS/render-check.py" ] && [ -f "$DKS/snapshot.sh" ]; then
-  python3 - "$R" "$DKS/render-check.py" "$DKS/snapshot.sh" <<'PY' && ok || bad "shared block parity" "the copies of Stalled, write_by(), browser_env() and leftover() differ from design-kit's, or one is missing"
-import re, sys
-blocks = set()
-for path in sys.argv[1:]:
-    m = re.search(r"^# Stalled, write_by\(\), browser_env\(\) and leftover\(\):.*\n(?:.*\n)*?def leftover\(profile\):\n(?:(?:    .*)?\n)+", open(path, encoding="utf-8").read(), re.M)
-    blocks.add(m.group(0).rstrip("\n") if m else None)
-sys.exit(0 if None not in blocks and len(blocks) == 1 else 1)
-PY
-else echo "SKIP: design-kit is not beside this plugin (an installed copy): the shared block's parity is not checked"; fi
 
 # ---- bad arguments -------------------------------------------------------------
 bash "$P" --port abc >/dev/null 2>&1; rc=$?

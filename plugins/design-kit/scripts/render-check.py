@@ -112,7 +112,7 @@ def signals_held():
         signal.pthread_sigmask(signal.SIG_SETMASK, old)
 
 
-# Stalled, write_by(), browser_env() and leftover(): one of three byte-identical copies (design-kit render-check.py and snapshot.sh, taskmaster preview-check.sh), held equal by check.test.sh and preview.test.sh.
+# Stalled, write_by(), browser_env() and leftover(): one of three byte-identical copies (design-kit render-check.py and snapshot.sh, taskmaster preview-check.sh), held equal by validate.sh's pc_browser_copies and both plugins' harnesses.
 class Stalled(OSError):
     """The browser has not taken a whole command by the write's deadline: it stopped reading, which no page can make it do (so an OSError, as a closed pipe is, and not the TimeoutError of a slow answer). taken: the bytes of it the browser did take."""
 
@@ -223,7 +223,9 @@ class Chrome:
 
     PREFS = None  # the throwaway profile's Preferences, written before the launch
 
-    def __init__(self, exe, deadline, call_s=10.0):
+    def __init__(self, exe, deadline, call_s=10.0, start=True):
+        """The driver of one browser at exe. With start=False the browser starts at start(), which a caller runs inside the try whose finally closes it, so no signal falls between the launch and that try."""
+        self.exe = exe
         self.deadline = deadline  # absolute: no read waits past it
         self.call_s = call_s  # what a call that names no timeout waits
         self.stand_in = None  # the answer open_bytes gives each request it pauses
@@ -232,9 +234,15 @@ class Chrome:
         self.sandboxed = not (os.geteuid() == 0 or os.environ.get("DESIGN_KIT_BROWSER_NO_SANDBOX") == "1")
         self.parts, self.held, self.nul = [], 0, -1  # bytes read and not yet parsed, their length, the offset of their first NUL
         self.seq, self.events, self.kept, self.lost, self.urls = 0, [], {}, {}, {}
-        self.proc = self.cmd_w = self.out_r = None
+        self.proc = self.cmd_w = self.out_r = self.profile = None
+        self.err_path = ""
         self.closed = self.broken = False  # broken: the browser holds part of a command, so nothing more is sent
-        self.until = None  # the deadline of the read under way: a send made inside it, an override's included, keeps to it
+        self.until = None  # the deadline of the call or wait under way, which a send made inside it (an override's answer to an event) keeps to
+        if start:
+            self.start()
+
+    def start(self):
+        """Launches the browser with SIGTERM, SIGHUP and SIGINT held; on any failure, a signal's included, closes what it started and raises."""
         self.profile = tempfile.mkdtemp(prefix="dk-check-")
         self.err_path = os.path.join(self.profile, "browser-stderr")
         cmd_r = out_w = None
@@ -260,7 +268,7 @@ class Chrome:
                       file=sys.stderr)
             with signals_held(), open(self.err_path, "wb") as err:
                 self.proc = subprocess.Popen(
-                    [exe, "--headless=new", "--disable-gpu", *sandbox, "--hide-scrollbars", "--no-first-run", "--no-default-browser-check",
+                    [self.exe, "--headless=new", "--disable-gpu", *sandbox, "--hide-scrollbars", "--no-first-run", "--no-default-browser-check",
                      "--remote-debugging-pipe", "--user-data-dir=" + self.profile, *NO_NETWORK, "about:blank"],
                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=err, env=browser_env(),
                     preexec_fn=wire, close_fds=False, start_new_session=True)
@@ -275,7 +283,6 @@ class Chrome:
             raise
 
     def read(self, deadline):
-        self.until = deadline
         while self.nul < 0:
             left = deadline - time.monotonic()
             if left <= 0 or not select.select([self.out_r], [], [], left)[0]:
@@ -300,7 +307,7 @@ class Chrome:
         return msg
 
     def send(self, method, params=None, session=None, deadline=None):
-        """Writes one command by deadline, else by the read's under way, else call_s from now within the run's; Stalled when the browser has not taken it, and at once after one it took part of, whose rest would garble the next."""
+        """Writes one command by deadline, else by the call or wait under way, else call_s from now within the run's; Stalled when the browser has not taken it, and at once after one it took part of, whose rest would garble the next."""
         if self.broken:
             raise Stalled("the browser holds part of an earlier command: nothing more is sent")
         self.seq += 1
@@ -343,30 +350,38 @@ class Chrome:
         if not last:
             deadline = min(deadline, self.deadline)
         want = self.send(method, params, session, deadline)
-        while True:
-            r = self.read(deadline)
-            if r.get("id") == want:
-                self.answered = True
-                if "error" in r:
-                    raise RuntimeError("%s: %s" % (method, r["error"].get("message", r["error"])))
-                return r.get("result", {})
-            if "method" in r:
-                self.keep(r)
+        outer, self.until = self.until, deadline
+        try:
+            while True:
+                r = self.read(deadline)
+                if r.get("id") == want:
+                    self.answered = True
+                    if "error" in r:
+                        raise RuntimeError("%s: %s" % (method, r["error"].get("message", r["error"])))
+                    return r.get("result", {})
+                if "method" in r:
+                    self.keep(r)
+        finally:
+            self.until = outer
 
     def wait_for(self, session, method, timeout):
         deadline = min(time.monotonic() + timeout, self.deadline)
         seen = 0
-        while True:
-            for e in self.events[seen:]:
-                if e.get("sessionId") == session and e["method"] == method:
-                    return True
-            seen = len(self.events)
-            try:
-                r = self.read(deadline)
-            except TimeoutError:
-                return False
-            if "method" in r:
-                self.keep(r)
+        outer, self.until = self.until, deadline
+        try:
+            while True:
+                for e in self.events[seen:]:
+                    if e.get("sessionId") == session and e["method"] == method:
+                        return True
+                seen = len(self.events)
+                try:
+                    r = self.read(deadline)
+                except TimeoutError:
+                    return False
+                if "method" in r:
+                    self.keep(r)
+        finally:
+            self.until = outer
 
     def evaluate(self, session, expression, timeout, context=None):
         params = {"expression": expression, "awaitPromise": True, "returnByValue": True}
@@ -461,9 +476,10 @@ class Chrome:
                     except OSError:
                         pass
             self.cmd_w = self.out_r = None
-            if self.proc is None or self.proc.returncode is not None:
-                leftover(self.profile)
-            shutil.rmtree(self.profile, ignore_errors=True)
+            if self.profile is not None:
+                if self.proc is None or self.proc.returncode is not None:
+                    leftover(self.profile)
+                shutil.rmtree(self.profile, ignore_errors=True)
 
 
 def short(u, origin):
@@ -678,12 +694,13 @@ def main(argv=None):
     changes, prior = [], previous_version(real, head) if not last else None
 
     exit_on_signals()
-    try:
-        ch = Chrome(exe, started + TOTAL_S)
-    except OSError as exc:
-        die("could not start %s: %s; not checked" % (exe, exc.strerror or exc), 4)
+    ch = Chrome(exe, started + TOTAL_S, start=False)
     failed = None
     try:
+        try:
+            ch.start()
+        except OSError as exc:
+            die("could not start %s: %s; not checked" % (exe, exc.strerror or exc), 4)
         # first command: a page cannot save a file of its choosing during a check
         ch.call("Browser.setDownloadBehavior", {"behavior": "deny"})
         stuck = None  # a page that hangs, or never runs the check, does the same at every width

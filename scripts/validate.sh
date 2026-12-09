@@ -187,6 +187,7 @@ done < <(grep -roEH '/[a-z][a-z0-9-]*:[a-z][a-z0-9-]*' README.md plugins/*/READM
 while IFS= read -r m; do err "$m"; done < <(pc_hook_exec plugins)
 while IFS= read -r m; do err "$m"; done < <(pc_mod_modules plugins)
 while IFS= read -r m; do err "$m"; done < <(pc_mod_kit plugins templates/mods/cc-kit.ts)
+while IFS= read -r m; do err "$m"; done < <(pc_browser_copies plugins)
 
 # Plugins ship only functional .md: root README/CHANGELOG/ROADMAP, SKILL.md and references/, commands/, agents/, evals/ (read by `claude plugin eval`).
 allow_md='^(README|CHANGELOG|ROADMAP)\.md$|^skills/[^/]+/SKILL\.md$|^skills/[^/]+/references/.+\.md$|^commands/[^/]+\.md$|^agents/[^/]+\.md$|^evals/.+\.md$'

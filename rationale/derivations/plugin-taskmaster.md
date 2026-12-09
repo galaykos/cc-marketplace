@@ -401,6 +401,10 @@ Under 0.65.0 `preview-check.sh` still loads each page with `?static=1` from 127.
 
 From the review of the whole change (finding M8): the font and image cases passed with the policy gone, since a font the policy let out still met check.js's 3 s limit and an image still failed behind the dead proxy. The image now names a loopback server on a free port, the one kind of host the dead proxy leaves reachable, which also stands in as the environment's proxy, and the font server counts what it accepts; the run fails on any request or connection either one gets. Against a scratch isolate.py whose static policy allowed `http://127.0.0.1:*` for images and fonts: `preview-check.sh tests: 236 passed, 2 failed`, exactly those two. The run after: `preview-check.sh tests: 238 passed, 0 failed`, exit 0.
 
+### The stand-in cases (2026-12-09, taskmaster 0.68.10, PR #358 round 2)
+
+Moved here from preview.test.sh with no change but their place (§ plugins/taskmaster/scripts/preview-check.sh, "The browser's start, writes with a deadline, an absolute TMPDIR" and round 1, for what each proves and its red run): a signal as the browser starts, a relative TMPDIR, a browser that stops reading, and the shared block byte-identical to design-kit's two copies (SKIP where design-kit is not beside this plugin). They sit before the browser half, so they run where no Chrome is. `cleanup()` stops the `$T/pc` server and kills the stand-in.
+
 ## plugins/taskmaster/scripts/__tests__/preview-feedback.test.sh
 
 Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: § taskmaster 0.65.0: the preview isolation, above.
@@ -442,6 +446,10 @@ The case, its red run with the TERM trap removed, and why it is green on 0.68.5 
 ### Review round 1 (PR #358, 2026-12-09)
 
 The shared block's parity check runs here as well as in design-kit's check.test.sh, printing SKIP where design-kit is not beside this plugin, so an edit to preview-check.sh's copy fails a taskmaster harness (architecture review, medium). Moving it to a repo-level gate in `scripts/validate.sh` is outside this PR's files and left as a question.
+
+### Round 2 (PR #358, 2026-12-09)
+
+The cases for preview-check.sh and preview-cleanup.sh and the parity check moved to those scripts' own harnesses; this one keeps the hang-server cleanup and the end_server cases.
 
 ## plugins/taskmaster/scripts/__tests__/serve.test.sh
 
@@ -1368,6 +1376,10 @@ Harness: 205 cases to 237; with the new cases and the code unfixed, 229 passed a
 
 The write loop and the absolute-TMPDIR environment are now the shared block's `write_by()` and `browser_env()`, beside `Stalled` and `leftover()`, byte-identical to design-kit's render-check.py and snapshot.sh and compared by both plugins' harnesses. A write timeout raises `Stalled`, an `OSError`: the width's `except TimeoutError` no longer takes it as a slow check, so the run fails as the browser's (exit 6, "the browser run failed"), and after a write the browser took part of nothing more is sent, so `close()` sends no `Browser.close` glued to half a message. "a browser that stops reading" now asks for exit 6 and no `Browser.close` in the stand-in's log, and ends in about 25 s (the width's 20 s, then the 5 s wait). "a signal as the browser starts" asks for `stopped by signal 15` in the output (review medium: without it, a run the signal never reached also ended exit 6, through the stand-in's empty screenshot answer).
 
+### Round 2 (PR #358, 2026-12-09) — the cases' home
+
+preview-check.sh's three stand-in cases and the shared block's parity check moved from preview.test.sh into preview-check.test.sh, before its browser half so they run with no Chrome (the coordinator's Q1: README and visual-decisions' SKILL.md name preview-check.test.sh as this script's gate). `scripts/validate.sh` now fails when the shared block drifts (`pc_browser_copies`, § in rationale/derivations/scripts-lib.md).
+
 ## plugins/taskmaster/scripts/preview-cleanup.sh
 
 ### Header
@@ -1413,6 +1425,10 @@ Backlog R330-L2 (#330's report, a low). `scan` pruned `./.cc-artifacts` and `./t
 ### One exclusion list (review round 1, PR #358, 2026-12-09)
 
 `scan`'s `find` prune and `list_hits`'s `grep --exclude-dir` are built from one list, `SKIP_DIRS`; the top-level `vendor/` stays a case of its own. The vendor bug of 2026-12-06 and this entry's depth bug were both drift between the two writers (architecture review, low). `.git` is now pruned at any depth in `scan` too, as grep already skipped it. preview-cleanup.test.sh: 15 passed, 0 failed.
+
+### Round 2 (PR #358, 2026-12-09)
+
+The nested-ledger case moved from preview.test.sh into preview-cleanup.test.sh, as "nested ledgers" (the coordinator's Q1). Red on 0.68.7's script, green now.
 
 ## plugins/taskmaster/scripts/preview-feedback.sh
 

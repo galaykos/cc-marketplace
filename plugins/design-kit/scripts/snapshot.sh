@@ -340,7 +340,7 @@ def settle():  # the load event, then 500 ms with nothing in flight, at most 3 s
             pass
 
 
-# Stalled, write_by(), browser_env() and leftover(): one of three byte-identical copies (design-kit render-check.py and snapshot.sh, taskmaster preview-check.sh), held equal by check.test.sh and preview.test.sh.
+# Stalled, write_by(), browser_env() and leftover(): one of three byte-identical copies (design-kit render-check.py and snapshot.sh, taskmaster preview-check.sh), held equal by validate.sh's pc_browser_copies and both plugins' harnesses.
 class Stalled(OSError):
     """The browser has not taken a whole command by the write's deadline: it stopped reading, which no page can make it do (so an OSError, as a closed pipe is, and not the TimeoutError of a slow answer). taken: the bytes of it the browser did take."""
 
@@ -464,6 +464,9 @@ finally:
             if proc.returncode is not None:
                 leftover(profile)
         shutil.rmtree(profile, ignore_errors=True)
+    if stopping == [signal.SIGINT]:  # a Ctrl-C ends the shoot killed by SIGINT, so the shell that ran it, and a loop around that, stop too
+        signal.signal(signal.SIGINT, signal.SIG_DFL)
+        os.kill(os.getpid(), signal.SIGINT)
 if failed:
     print("snapshot: %s" % (str(failed) or type(failed).__name__), file=sys.stderr)
     sys.exit(2)

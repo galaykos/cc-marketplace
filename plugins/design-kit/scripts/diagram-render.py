@@ -119,10 +119,11 @@ def render(sources, variants, seconds, cut=None):
     results = [{"svgs": {}} for _ in sources]
     deadline = time.monotonic() + seconds
     left = lambda: max(0.1, deadline - time.monotonic())
-    ch, why, ended = None, None, False
+    why, ended = None, False
+    ch = rc.Chrome(exe, deadline, start=False)
     try:
         try:
-            ch = rc.Chrome(exe, deadline)
+            ch.start()
             ch.call("Browser.setDownloadBehavior", {"behavior": "deny"})
             _, sid = ch.open(1280, 800, ch.sealed())
             ch.call("Runtime.evaluate", {"expression": code}, sid, left())
@@ -144,7 +145,7 @@ def render(sources, variants, seconds, cut=None):
                     else:
                         results[k] = {"why": "mermaid: " + _one_line(got.get("error") or "no SVG")}
         except TimeoutError as exc:
-            if ch is not None and time.monotonic() < ch.deadline - 0.05:
+            if time.monotonic() < ch.deadline - 0.05:
                 why = "not rendered (the browser failed: %s)" % _one_line(exc)
             else:
                 why = cut or "the page's %g s render cap ran out" % render_seconds()
@@ -157,8 +158,7 @@ def render(sources, variants, seconds, cut=None):
         ended = True
         return results
     finally:
-        if ch is not None:
-            _stop(ch, ended and deadline - time.monotonic() >= CLOSE_S)
+        _stop(ch, ended and deadline - time.monotonic() >= CLOSE_S)
 
 
 def _stop(ch, graceful):
