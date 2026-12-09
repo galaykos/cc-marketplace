@@ -13,7 +13,8 @@ spec header (`commands/task.md` step 5), so a later cards session without the br
 sees it. task-runner then verifies per run, not per card (its task-execution skill,
 `references/range-verification.md`), and candor's clause 4 reads the same line. Never add it on
 your own judgment: whether per-card review is bought is the caller's call.
-task-runner's `/task-runner:run` also writes it, after asking, on a run of 8 or more cards.
+`/task-runner:run` also writes it on a run of 8 or more cards, when the user picks range review or,
+under `Goal:`, without asking (its `commands/run.md` step 1).
 Overseer re-checks the index for it after task-cards (**agent-graded**); candor reads it (**gate**).
 
 ## `Ultra:` and `Goal:`
