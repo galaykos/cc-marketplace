@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.13.5; earlier versions have no entries rather than invented ones.
 
+## 0.17.7 — 2026-12-09
+
+- **`review-exchange` says what the probe guard does today.** Its self-review step said debugging's probe-guard asks before a commit that stages a `[DEBUG-` probe. The guard has only noted such a commit since debugging 0.14.0, and the commit goes ahead. The line now says it notes. Standing: recorded (skill text).
+
 ## 0.17.6 — 2026-12-09
 
 - **`references/marketplace-scratch.tsv` lists `.cc-artifacts/code-review/rv/` as its own current row**, kind `cleaned`: code-review's reviewer patches and saved structural passes (`arch-<short tip>.md`), which `/code-review:review` now deletes itself after 14 days. The legacy `.claude/code-review/` row stays. Standing: gate for the row's presence and its `--check` verdict (`scratch-ignore.test.sh`); the sweep's own gate is code-review's `rv-sweep.test.sh`.
