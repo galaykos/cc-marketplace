@@ -352,6 +352,16 @@ over 200 characters read "no reason given". The 201st character only marks a cut
 shown as "…". Residual: an unterminated quote shows the rest of the command.
 ```
 
+### 2026-12-08 — nc-pass noted; each kind in its own dir; `>|`; the skip's own command (0.68.8)
+
+Ledger P02 (F08 with Q7 a, L-336f, R329-L1, R329-L3, L-336a). `negative-control.sh --verify` writes `nc-pass-<card>.json` from its own process, so one written by a tool call is a forged control, the same as a hand-written `rv-seen-`. 0.66.0 left it out and `rv-hooks.test.sh` 2e pinned a redirect into one as silent. The user's pick (a) notes it, and 2e's silent case moved to 2h deliberately.
+
+Pairing. The Bash branch built one `(rv|rt|bg)/` prefix and accepted any kind after it, so `rt/rv-seen-05.json` or `rv/bg-abc.json` drew the note, though the gate reads neither path (reproduced 2026-12-08 on 0.68.6). The Write branch already paired them. Each dir now has its own alternative: `rv/` with `rv-seen`, `rv-agent`, `rv-exempt` and `range`; `rt/` with `rt-lens` and `rt-critic`; `bg/` with `bg`; `nc/` with `nc-pass`. Its variable names (`RV=…/rv`) and the bare-name case come from that dir alone.
+
+noclobber. `>|` overrides `set -C` and is a redirect like `>`, but the target pattern allowed only spaces after `>`, so `>| rv/rv-seen-05.json` and `>| rv/rv-skip-07.json` drew nothing (reproduced on 0.68.6). Both patterns take an optional `|`.
+
+The skip's own command. The card was the first `--card` or `--id` anywhere in the call, so `review-skip.sh --card 04 --exempt leaf && review-skip.sh --card 03 --reason "…"` named card 04 (reproduced on 0.68.6). An awk pass over Bash's raw command (the `tostring` blob holds a newline as the two characters `\n`) cuts at the last separator (`;`, `&`, `|`, newline) before the first quoted `--reason` or `--skip`, and at the first one after its quoted value. A separator inside quotes, backticks or `$(…)` does not count: the first cut at any `|` lost the script name from `reduction-record.sh --id "bg-$(git rev-parse HEAD | cut -c1-12)"`, the documented coverage command (PR #352 review). Inside `$(…)` quotes are not tracked, so `$(echo ")")` ends the substitution early. The card, the reason and the kind (`reduction-record.sh`, `negative-control.sh`, `nc-skip-`) are read from that span. Without a quoted reason (a redirect) the whole call is read as before, and a span with no `--card` falls back to the record's name, then to the call's first `--card`. A redirect into an `nc-skip-<card>` elsewhere in the call is a second skip: it gets its own "Also" line naming `nc-<card>`, which 0.68.6's whole-call read gave by accident. The id comes from a redirect target, the same match as the discretionary test, so `negative-control.sh --skip … && cat nc/nc-skip-04.json` draws no second note (round 2 of PR #352).
+
 ## plugins/task-runner/hooks/rv-observe.sh
 
 ### Header
@@ -488,6 +498,10 @@ Written by tmp file and rename; any failure leaves no file and exits 0.
 Residuals. A background launch writes nothing, though its `outputFile` is named in the payload and would hold the text once the
 agent ends: copying it at launch would copy an empty file, and a later read has no hook. A hand-back, a `Skill` call's return and
 another host version's shape are unprobed. The file proves what the host sent, not that the orchestrator read it (agent-graded).
+
+### A sentence's full stop (0.68.8)
+
+L-336d. The id classes take `.`, so a prompt ending "RV-CARD: 05." recorded `rv-seen-05..json`, `rv-agent-05.@<type>.json` and `return-05.@<type>.md`. The gate counts distinct ids, so the count still held, but the UI-review check globs `rv-agent-05@*`, so card 05's ui-ux-reviewer record never matched. "RT-LENS: logic." gave `rt-lens-logic..json`. `ids` and `first` now drop trailing dots; an inner dot (`1.4`) stays, and an id made only of dots is empty, so nothing is recorded for it.
 
 ## plugins/task-runner/hooks/scope.sh
 
@@ -2028,6 +2042,16 @@ that is not valid JSON, which nothing reads back today but breaks the first tool
 Loud on purpose: this line is the mid-run disclosure. A skip the user only learns
 about when they ask is the failure this whole mechanism exists to prevent.
 ```
+
+### --exempt no-reviewer-installed is checked (0.68.8)
+
+F07, the user's pick Q8 (b). The exemption counts as the card's review at candor's clause 4 and owes no line in the report, so writing it while a reviewer could run is a silent skip. The first version refused it whenever code-review and ui-ux were both enabled. The PR #352 review confirmed that this refused task-execution's documented use, a missing architecture or security reviewer, which the gate never asks for. It also let one exemption stand in for code-review while only ui-ux was missing. The rule is now the gate's own reading: refuse where the exemption waives a review an enabled reviewer still owes. That is code-review before any `rv-seen-<card>` of this run, and the range or milestone review (which is `/code-review:review`) while code-review is enabled. It is also ui-ux on a card whose `diff-<card>.patch` names a UI file, by candor's extension list and test exclusion, with no `rv-agent-<card>@*ui-ux-reviewer` record. A record older than `active-run.json` is another run's (a card id repeats). Residuals, in the header: a UI card with no review diff, and any reviewer but these two.
+
+"Enabled here" is an enabled row of `claude plugin list --json` whose id starts `<plugin>@`, at user scope or with `projectPath` equal to the repo top, its physical path, the cwd or the cwd's physical path. That is register-run.sh's reading with an exact compare (`inside` would match a substring). The repo's `.claude/settings.json` merged with `.claude/settings.local.json` (local wins) can turn an id off. Each file is read only when it exists: under `set -o pipefail` a `cat` of both failed when one was missing, and the `|| off="{}"` fallback dropped the other's map, so the usual one-file setup refused a legitimate exemption (round 2, high). The UI-diff read captures its list rather than piping into `grep -q`, which under pipefail can SIGPIPE the first grep on a long diff. Whether the CLI's `enabled` already folds that in was not settled; reading it again costs one jq.
+
+Failing open, the coordinator's edge case. With no `claude` in `PATH`, no `jq`, a CLI that rejects `--json` or exits non-zero, output that is not a JSON array, or a list jq cannot read (exit above 1, e.g. a numeric `.id`), the exemption is recorded and stderr says the check could not run. `REVIEW_SKIP_CLI_SECONDS` (60) bounds the call through `timeout`, else `gtimeout`, else perl's `alarm`, which survives the exec (macOS ships perl, not `timeout`). perl's alarm and busybox `timeout` signal only the exec'd process, so a CLI child that keeps stdout open past the deadline holds the `$(…)` until it exits; the header names this. The real list took 4.4 s here, at 1 MiB with 3,320 local rows. `--exempt leaf` stays unchecked until a leaf marker exists (Q8 a, later).
+
+The stderr line asked for the skip "under Skipped:". It now asks for it to be named with its reason, e.g. `Skipped: review of <card> — <why>`. candor matches an `rv-skip` id as a token anywhere in the last 200 lines, and the bare `Skipped: <card>` form is what run.md and candor keep for a card closed but not delivered (L341r3-5, this file's part).
 
 ## plugins/task-runner/scripts/run-cost.sh
 
