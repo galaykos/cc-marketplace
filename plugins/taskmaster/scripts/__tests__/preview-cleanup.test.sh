@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fixture tests for preview-cleanup.sh — builds a fake project tree with every scratch
-# artifact shape the skill names, proves removal + verification + the residual.
+# artifact shape the skill names, proves removal + verification + the residual, and that ledgers at any depth are kept.
 set -u
 CLEAN="$(cd "$(dirname "$0")/.." && pwd)/preview-cleanup.sh"
 pass=0; fail=0
@@ -86,6 +86,15 @@ if [[ $rc -eq 1 ]] && grep -q "src/vendor/ui/Button.tsx" <<<"$out"; then pass=$(
 mk; mkdir -p "$T/p/vendor/acme"; echo '// __design-preview__ in a dependency' > "$T/p/vendor/acme/x.php"
 out=$(bash "$CLEAN" "$T/p"); rc=$?
 if [[ $rc -eq 0 ]] && grep -q "verified clean" <<<"$out"; then pass=$((pass+1)); else echo "FAIL top-level vendor: a marker in vendor/ must stay unsearched (rc=$rc)"; fail=$((fail+1)); fi
+
+# #330 review: only the top-level .cc-artifacts/ and taskmaster-docs/ were pruned, so a monorepo package's own ledger and spec, which quote the scratch path, were removed.
+mk; mkdir -p "$T/p/packages/a/.cc-artifacts/taskmaster/specs" "$T/p/packages/a/taskmaster-docs" "$T/p/packages/a/resources/views"
+echo ledger > "$T/p/packages/a/.cc-artifacts/taskmaster/specs/__design-preview__-notes.md"; echo spec > "$T/p/packages/a/taskmaster-docs/__design-preview__.md"
+echo scratch > "$T/p/packages/a/resources/views/__design-preview__.blade.php"
+out=$(bash "$CLEAN" "$T/p"); rc=$?
+if [[ $rc -eq 0 && -f "$T/p/packages/a/.cc-artifacts/taskmaster/specs/__design-preview__-notes.md" && -f "$T/p/packages/a/taskmaster-docs/__design-preview__.md" \
+   && ! -e "$T/p/packages/a/resources/views/__design-preview__.blade.php" ]]; then pass=$((pass+1));
+else echo "FAIL nested ledgers: a package's own .cc-artifacts/ or taskmaster-docs/ file was removed, or its scratch view kept (rc=$rc)"; echo "$out" | tail -4; fail=$((fail+1)); fi
 
 echo "design-preview cleanup tests: $pass passed, $fail failed"
 exit $((fail > 0))

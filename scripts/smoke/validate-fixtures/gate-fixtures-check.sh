@@ -5,7 +5,7 @@
 # 2026-09-25 session review, pc_plugin_dependencies from the 2026-09-26 suite
 # retirement, pc_agent_tool_fit from the 2026-10-13 session retro, and pc_gating_catch and
 # pc_plugin_root_quoting from the 2026-10-15 host review, with official-validate.sh's report
-# handling and turn-cost.sh's catalog prices from its re-review, and pc_changelog_versions and pc_phase_handwrite (PR #355). Each gets BOTH arms: a planted violation that must be
+# handling and turn-cost.sh's catalog prices from its re-review, pc_changelog_versions and pc_phase_handwrite (PR #355), and pc_browser_copies (PR #358). Each gets BOTH arms: a planted violation that must be
 # named, and a clean twin that must not be. A check that only ever runs against the live
 # tree proves nothing on the day the tree is clean, which is the day it lands.
 #
@@ -1069,6 +1069,24 @@ out=$(pc_phase_handwrite "$HW") && r=0 || r=$?
 for w in 'clver_gap=$(pc_changelog_versions plugins)' 'phw_gap=$(pc_phase_handwrite plugins)'; do
   grep -v '^[[:space:]]*#' scripts/validate.sh | grep -qF "$w" && pass "wiring: validate.sh runs ${w#*=}" || fail "wiring: validate.sh runs ${w#*=}" "no call"
 done
+
+# ---- pc_browser_copies ----------------------------------------------------------
+BC="$T/bc"; mkdir -p "$BC/design-kit/scripts" "$BC/taskmaster/scripts"
+cp plugins/design-kit/scripts/render-check.py plugins/design-kit/scripts/snapshot.sh "$BC/design-kit/scripts/"
+cp plugins/taskmaster/scripts/preview-check.sh "$BC/taskmaster/scripts/"
+out=$(pc_browser_copies "$BC") && r=0 || r=$?
+[ "$r" -eq 0 ] && [ -z "$out" ] && pass "browser-copies: three identical copies pass silently" || fail "browser-copies: three identical copies pass silently" "rc=$r got: $out"
+sed -i.bak 's/not rmtree: a folder holding anything else/not rmtree: a folder holding something else/' "$BC/design-kit/scripts/snapshot.sh"
+sed -i.bak 's/^def write_by(fd, data, deadline):/def write_by(fd, data, until):/' "$BC/taskmaster/scripts/preview-check.sh"
+out=$(pc_browser_copies "$BC") && r=0 || r=$?
+[ "$r" -eq 1 ] && [ "$out" = "browser-copy-drift $BC/design-kit/scripts/snapshot.sh
+browser-copy-drift $BC/taskmaster/scripts/preview-check.sh" ] && pass "browser-copies: an edited comment and a renamed argument are each named" \
+  || fail "browser-copies: each drifted copy named" "rc=$r got: $out"
+sed -i.bak '/^# Stalled, write_by(), browser_env() and leftover():/d' "$BC/taskmaster/scripts/preview-check.sh"
+out=$(pc_browser_copies "$BC") && r=0 || r=$?
+case "$out" in *"browser-copy-missing $BC/taskmaster/scripts/preview-check.sh"*) pass "browser-copies: a copy without the block's comment line is named missing" ;;
+  *) fail "browser-copies: a copy without the block's comment line is named missing" "rc=$r got: $out" ;; esac
+grep -v '^[[:space:]]*#' scripts/validate.sh | grep -qF 'done < <(pc_browser_copies plugins)' && pass "wiring: validate.sh err()s every pc_browser_copies line" || fail "wiring: validate.sh err()s every pc_browser_copies line" "no call"
 
 [ "$rc" -eq 0 ] && echo "All panel gate-fixture asserts passed."
 exit "$rc"

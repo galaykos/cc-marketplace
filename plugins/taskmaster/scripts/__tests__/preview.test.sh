@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives scripts/preview.sh: start serves the docroot and records pid/URL, a second start reuses it, --lan over a loopback server is refused, --stop ends only a pid that is serve.py on this docroot, a busy port fails cleanly, a server that never says it is serving is ended (exit 4, the launcher's lines alone on stderr), two starts at once leave one server, a live pid nothing can name is exit 6, --lan relays the loopback URL, a running server reporting a lower version, none, or nothing is replaced on its own port with its own --lan (exit 4, state kept, when it will not exit), a version-2 server replaced by this version-3 serve.py, its age read through runpy.run_path with isolate.py beside serve.py, the same version is reused, a newer one is left running with a warning; the state files at 0600 and 404 over HTTP, the idle notice relayed, a previous run's log line never taken for readiness, a LAN start's keyed URL, its reuse and its time limit, /proc naming the server with no usable ps, a bad argument (exit 2).
+# Drives scripts/preview.sh: start serves the docroot and records pid/URL, a second start reuses it, --lan over a loopback server is refused, --stop ends only a pid that is serve.py on this docroot, a busy port fails cleanly, a server that never says it is serving is ended (exit 4, the launcher's lines alone on stderr), two starts at once leave one server, a live pid nothing can name is exit 6, --lan relays the loopback URL, a running server reporting a lower version, none, or nothing is replaced on its own port with its own --lan (exit 4, state kept, when it will not exit), a version-2 server replaced by this version-3 serve.py, its age read through runpy.run_path with isolate.py beside serve.py, the same version is reused, a newer one is left running with a warning; the state files at 0600 and 404 over HTTP, the idle notice relayed, a previous run's log line never taken for readiness, a LAN start's keyed URL, its reuse and its time limit, /proc naming the server with no usable ps, end_server's kill in --stop and in a restart with nothing on stderr, a bad argument (exit 2).
 # Misses: exit 3 (python3 absent) is not exercised; the LAN half needs a non-loopback address and skips without one; the other-version servers are this serve.py with one line changed by sed, not a released older copy; a restart whose new server fails to start is not exercised.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/preview.test.sh
 set -u
@@ -21,6 +21,7 @@ extra=""; frozen=""
 cleanup() {
   [ -n "$frozen" ] && kill -CONT "$frozen" 2>/dev/null
   bash "$P" --docroot "$D" --stop >/dev/null 2>&1
+  pkill -f "$T/hang/skills" 2>/dev/null   # the hang case's serve.py, when the run is cut short before preview.sh ends it
   for p in $extra; do kill "$p" 2>/dev/null; done
   for p in $extra; do wait "$p" 2>/dev/null; done
   rm -rf "$T"
@@ -279,6 +280,19 @@ for tok in 'width: 375px' 'width: 768px' 'data-vd-vw="phone"' 'data-vd-vw="table
   { grep -qF -- "$tok" "$TB" && grep -qF -- "$tok" "$TS"; } && ok || bad "toolbar twin: width rule" "'$tok' missing from one of the two"
 done
 { grep -q 'vdVw' "$TB" && grep -q 'vdVw' "$TS"; } && ok || bad "toolbar twin: script contract" "dataset.vdVw not written by both"
+
+# ---- end_server's kill, in --stop and in a restart: the server an earlier run started is no job of this shell, so neither bash 3.2 nor 5 writes a "Terminated" line ----
+ED="$T/end"; mkdir -p "$ED"; eport="$(free_port)"
+bash "$P" --docroot "$ED" --port "$eport" >/dev/null 2>&1
+out="$(bash "$P" --docroot "$ED" --stop 2>"$T/end.err")"; rc=$?
+[ "$rc" = 0 ] && [ ! -s "$T/end.err" ] && case "$out" in *"preview: stopped"*) true ;; *) false ;; esac && ok \
+  || bad "end_server in --stop" "want exit 0, 'preview: stopped' and nothing on stderr, got $rc: $out / $(cat "$T/end.err")"
+plugin_copy endold 's/^SERVER_VERSION = .*/SERVER_VERSION = 1/'
+bash "$T/endold/scripts/preview.sh" --docroot "$ED" --port "$eport" >/dev/null 2>&1; endpid="$(cat "$ED/.preview.pid" 2>/dev/null)"
+out="$(bash "$P" --docroot "$ED" --port "$eport" 2>"$T/end.err")"; rc=$?
+[ "$rc" = 0 ] && [ ! -s "$T/end.err" ] && ! kill -0 "$endpid" 2>/dev/null && ok \
+  || bad "end_server in a restart" "want exit 0, the older pid $endpid gone and nothing on stderr, got $rc: $out / $(cat "$T/end.err")"
+bash "$P" --docroot "$ED" --stop >/dev/null 2>&1
 
 # ---- bad arguments -------------------------------------------------------------
 bash "$P" --port abc >/dev/null 2>&1; rc=$?
