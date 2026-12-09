@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # detect-analyzers.sh [project-root] — the project's OWN static-analysis setup, dependency checkers (deptrac, dependency-cruiser, import-linter, ArchUnit) included, one greppable record per line: `analyzer <lang> <tool> <config|-> <baseline|-> <invocation>`, `formatter <lang> <tool> <config>` (never graded), `strictness <tool> <key> <value>` (the config-gap evidence), `ci <workflow> <tool> direct|via-script|via-tests`, `none <reason>`. Exit 0 an analyzer found, 1 none (say so and stop — no remembered checklist), 2 bad usage.
-# Misses: monorepo workspaces, per-package configs below the root (ArchUnit tests excepted), a tool run only through a wrapper it cannot read (tox, nox, make, pre-commit), an eslint `--suppressions-location` other than the root, a dependency checker with no rules file (never reported), a Gradle project whose path is not its directory, a test task named on a later line than its mvn or gradle command; a reported tool may still fail to run; no `ci` line means "not found by grep in .github/workflows", never "not enforced".
+# Misses: monorepo workspaces, per-package configs below the root (ArchUnit tests excepted), a tool run only through a wrapper it cannot read (tox, nox, make, pre-commit), an eslint `--suppressions-location` other than the root, a dependency checker with no rules file (never reported), a Gradle project whose path is not its directory, a test task outside its step's `run:` value (gradle-build-action `arguments:`), a deptrac version in neither composer.lock nor vendor/composer/installed.json (a `depfile.*` config then gets the pre-0.19 argument form), surefire includes from a parent pom (any `<include>` in the pom silences the outside-includes line), a dependency checker run from a key other than `run:` (setup-php `tools:`, an action's inputs) or inside a shell `-c` string, `docker run`, `make` or a script file (only a command word after the wrappers dep_cmds names counts), a Gradle test task's own `systemProperty` or `jvmArgs` overriding the JAVA_TOOL_OPTIONS ones; a reported tool may still fail to run; no `ci` line means "not found by grep in .github/workflows", never "not enforced".
 # Why, limits, history: rationale/derivations/plugin-toolchain-experts.md § plugins/toolchain-experts/scripts/detect-analyzers.sh
 set -u
 
@@ -26,7 +26,6 @@ manifest_has() {
 
 emit() { printf '%s\n' "$*"; found=1; }
 
-# ---------------------------------------------------------------- PHP
 if [ -f "$root/composer.json" ]; then
   if cfg=$(first_file phpstan.neon phpstan.neon.dist phpstan.dist.neon) \
      || manifest_has composer.json phpstan; then
@@ -58,7 +57,16 @@ if [ -f "$root/composer.json" ]; then
   # A dependency checker counts only with its rules file: an installed package with no layers checks nothing.
   if cfg=$(first_file deptrac.php deptrac.yaml deptrac.yml depfile.yaml depfile.yml); then
     base=$(first_file deptrac.baseline.yaml deptrac.baseline.yml depfile.baseline.yml depfile.baseline.yaml) || base='-'
-    emit "analyzer php deptrac ${cfg} ${base} 'vendor/bin/deptrac analyse --config-file=${cfg} --no-progress --report-uncovered'"
+    # deptrac takes the config as an argument before 0.19, as either form in 0.19 and only as --config-file from 0.20.
+    # The version comes from composer.lock, else vendor/composer/installed.json (its v1 list and v2 {packages} shapes alike).
+    dv=$(for f in composer.lock vendor/composer/installed.json; do
+           awk '/"name": *"(qossmic|sensiolabs-de|deptrac)\/deptrac(-shim)?"/ { f = 1; next } f && /"version":/ { sub(/^[^:]*: *"v?/, ""); sub(/".*/, ""); print; exit }' "$root/$f" 2>/dev/null
+         done | head -n 1)
+    case "$dv:$cfg" in
+      (0.[0-9]:*|0.[0-9].*:*|0.1[0-8]:*|0.1[0-8].*:*|:depfile.*) dinv="vendor/bin/deptrac analyse ${cfg}" ;;
+      (*) dinv="vendor/bin/deptrac analyse --config-file=${cfg}" ;;
+    esac
+    emit "analyzer php deptrac ${cfg} ${base} '${dinv} --no-progress --report-uncovered'"
   fi
   if cfg=$(first_file .php-cs-fixer.php .php-cs-fixer.dist.php .php_cs .php_cs.dist); then
     printf 'formatter php php-cs-fixer %s\n' "$cfg"
@@ -68,7 +76,6 @@ if [ -f "$root/composer.json" ]; then
   fi
 fi
 
-# ------------------------------------------------------------- JS / TS
 if [ -f "$root/package.json" ]; then
   if cfg=$(first_file tsconfig.json tsconfig.base.json); then
     # vue-tsc, astro check and svelte-check supersede tsc, which parses none of their components; two such frameworks report the first match.
@@ -205,7 +212,6 @@ if [ -f "$root/package.json" ]; then
   fi
 fi
 
-# ------------------------------------------------------------- Python
 il_cfg=''
 if grep -qE '^\[importlinter\]' "$root/setup.cfg" 2>/dev/null; then il_cfg=setup.cfg
 elif grep -qE '^\[importlinter\]' "$root/.importlinter" 2>/dev/null; then il_cfg=.importlinter
@@ -217,7 +223,33 @@ if [ -n "$il_cfg" ]; then
   grep -qE '^[[:space:]]*ignore_imports' "$root/$il_cfg" 2>/dev/null && printf 'strictness import-linter ignore_imports present\n'
 fi
 
-# ---------------------------------------------------------------- JVM
+# rule_names <file> — the top-level class and object names a test file declares (Kotlin need not match its file name), else its file name.
+rule_names() {
+  local n
+  n=$(grep -oE '^((public|internal|private|protected|open|abstract|final|sealed|data)[[:space:]]+)*(class|object)[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' "$1" | awk '{ print $NF }')
+  [ -n "$n" ] || { n=${1##*/}; n=${n%.*}; }
+  printf '%s\n' "$n"
+}
+
+# rule_class <file> — the class carrying @AnalyzeClasses, else the one holding the first @Test, else the first declared, else the file name.
+rule_class() {
+  awk -v fb="${1##*/}" '
+    function out(x) { if (!done) { print x; done = 1 } }
+    match($0, /^((public|internal|private|protected|open|abstract|final|sealed|data)[ \t]+)*(class|object)[ \t]+[A-Za-z_][A-Za-z0-9_]*/) {
+      d = substr($0, RSTART, RLENGTH); sub(/.*[ \t]/, "", d); if (first == "") first = d; if (want) out(d); last = d
+    }
+    /@AnalyzeClasses/ { want = 1 }
+    /@Test([^A-Za-z]|$)/ && last != "" { out(last) }
+    END { if (!done) { if (first == "") { first = fb; sub(/\.[^.]*$/, "", first) }; print first } }' "$1"
+}
+
+# pom_runs_failsafe <pom> — 0 when the pom names maven-failsafe-plugin outside <pluginManagement>, which only declares it.
+pom_runs_failsafe() {
+  [ -f "$1" ] && tr '\n' ' ' < "$1" | awk '{ s = $0
+    while ((i = index(s, "<pluginManagement>")) && (j = index(s, "</pluginManagement>")) > i) s = substr(s, 1, i - 1) substr(s, j + 19)
+    exit !index(s, "maven-failsafe-plugin") }'
+}
+
 au_found=0
 if jvm=$(first_file pom.xml build.gradle.kts build.gradle settings.gradle.kts settings.gradle); then
   # ArchUnit has no rules file: its rules are test classes, so a test importing it is the configuration.
@@ -226,13 +258,11 @@ if jvm=$(first_file pom.xml build.gradle.kts build.gradle settings.gradle.kts se
                -o -path '*/src/test/*' \( -name '*.java' -o -name '*.kt' \) -type f -exec grep -l 'com\.tngtech\.archunit' {} + 2>/dev/null \
              | while IFS= read -r f; do grep -qE '@AnalyzeClasses|@Test([^A-Za-z]|$)' "$f" && printf '%s\n' "$f"; done | sort)
   if [ -n "$au_files" ]; then
-    au_found=1
+    au_found=1; outside=''
     pairs=$(while IFS= read -r f; do
       rel="${f#"$root"/}"
       case "$rel" in (src/test/*) mod='' ;; (*) mod="${rel%%/src/test/*}" ;; esac
-      # Kotlin does not tie a class to its file name, so the filter takes the declared top-level names.
-      names=$(grep -oE '^((public|internal|private|protected|open|abstract|final|sealed|data)[[:space:]]+)*(class|object)[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' "$f" | awk '{ print $NF }')
-      [ -n "$names" ] || { names=$(basename "$f"); names="${names%.*}"; }
+      names=$(rule_names "$f")
       while IFS= read -r cls; do printf '%s\t%s\n' "$mod" "$cls"; done <<<"$names"
     done <<<"$au_files" | sort -u)
     if [ "$jvm" = pom.xml ]; then
@@ -240,10 +270,27 @@ if jvm=$(first_file pom.xml build.gradle.kts build.gradle settings.gradle.kts se
       # Surefire hands these to the test JVM, so a review run can neither re-record violations nor rewrite the freeze store.
       inv="$mvn test -Dtest=$(cut -f2 <<<"$pairs" | sort -u | paste -sd, -) -Dsurefire.failIfNoSpecifiedTests=false"
       inv="$inv -Darchunit.freeze.refreeze=false -Darchunit.freeze.store.default.allowStoreUpdate=false"
+      # One line per rule file: S surefire runs its rule class (Test*, *Test, *Tests, *TestCase, or a pom lists includes), F only failsafe (IT*, *IT, *ITCase), O neither.
+      runs=$(while IFS= read -r f; do
+        rel="${f#"$root"/}"; case "$rel" in (src/test/*) m='' ;; (*) m="${rel%%/src/test/*}" ;; esac
+        grep -qs '<include>' "$root/pom.xml" "$root/${m:+$m/}pom.xml" && { echo S; continue; }
+        cls=$(rule_class "$f")
+        case "$cls" in
+          (Test*|*Test|*Tests|*TestCase) echo S ;;
+          (IT*|*IT|*ITCase)
+            if pom_runs_failsafe "$root/pom.xml" || { [ -n "$m" ] && pom_runs_failsafe "$root/$m/pom.xml"; }; then echo F; else echo "O $cls"; fi ;;
+          (*) echo "O $cls" ;;
+        esac
+      done <<<"$au_files")
+      outside=$(printf '%s\n' "$runs" | sed -n 's/^O //p' | sort -u)
+      # au_found 2: only failsafe runs the rules, so only a goal reaching its phase earns via-tests; 0: no Maven step runs them.
+      if printf '%s\n' "$runs" | grep -qx S; then :; elif printf '%s\n' "$runs" | grep -qx F; then au_found=2; else au_found=0; fi
     else
       gw=gradle; [ -f "$root/gradlew" ] && gw=./gradlew
+      # Gradle hands no -D to the forked test JVM, which inherits the environment, so JAVA_TOOL_OPTIONS carries the overrides there.
+      inv='JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Darchunit.freeze.refreeze=false -Darchunit.freeze.store.default.allowStoreUpdate=false" '
       # A bare `test --tests X` fails in every subproject without X, so each class goes to its own project's task.
-      inv="$gw$(awk -F'\t' '{ t = ($1 == "") ? ":test" : ":" $1 ":test"; gsub("/", ":", t); if (t != last) printf " %s", t; last = t; printf " --tests %s", $2 }' <<<"$pairs")"
+      inv="$inv$gw$(awk -F'\t' '{ t = ($1 == "") ? ":test" : ":" $1 ":test"; gsub("/", ":", t); if (t != last) printf " %s", t; last = t; printf " --tests %s", $2 }' <<<"$pairs")"
     fi
     # Each module with rule classes reads its own archunit.properties, so every one counts; paths are comma-joined.
     props=''; base=''; refreeze=0; emptyok=0
@@ -266,10 +313,10 @@ if jvm=$(first_file pom.xml build.gradle.kts build.gradle settings.gradle.kts se
     emit "analyzer jvm archunit ${props:--} ${base:--} '${inv}'"
     [ "$refreeze" -eq 1 ] && printf 'strictness archunit freeze.refreeze true\n'
     [ "$emptyok" -eq 1 ] && printf 'strictness archunit archRule.failOnEmptyShould false\n'
+    [ "$jvm" != pom.xml ] || [ -z "$outside" ] || printf 'strictness archunit outside-surefire-includes %s\n' $outside
   fi
 fi
 
-# ------------------------------------------------------- CI cross-check
 # Which of the above CI runs: script references (`composer ci:check`, `npm run types:check`) resolve transitively to depth 4, and each record names its reading.
 
 # script_body <manifest> <script-name> — a script's definition text, scalar ("lint": "eslint .") or array (composer) shape.
@@ -292,55 +339,131 @@ script_body() {
   ' "$root/$1"
 }
 
-# script_refs — read text on stdin, print every script name it invokes.
-script_refs() {
-  {
-    grep -oE '(composer|npm run|pnpm run|yarn run|pnpm|yarn) [a-z@][a-zA-Z0-9:_.-]*' || true
-    grep -oE '"@[a-z][a-zA-Z0-9:_.-]*"' || true
-  } | sed -e 's/.*[[:space:]]//' -e 's/"//g' -e 's/^@//' | sort -u
+# ci_commands <workflow> — only its run: values, one command per line: a folded, plain or \-continued block joined, # lines dropped.
+ci_commands() {
+  awk '
+    function flush() { if (cur != "") print cur; cur = ""; inrun = 0 }
+    {
+      line = $0; sub(/\r$/, "", line)
+      match(line, /^[ \t]*/); ind = RLENGTH; body = substr(line, ind + 1)
+      if (skip) { if (body == "" || ind > sind) next; skip = 0 }
+      if (inrun) {
+        if (body == "") next
+        if (ind > rind) {
+          if (body ~ /^#/) next
+          # An empty run: whose first deeper line is key: value is a mapping (defaults: run: shell:, working-directory:), not a command.
+          if (pend) { pend = 0; if (body ~ /^[A-Za-z0-9_.-]+:([ \t]|$)/) { inrun = 0; cur = ""; skip = 1; sind = rind; next } }
+          if (!lit) cur = cur " " body
+          else if (cur ~ /\\$/) { sub(/\\$/, "", cur); cur = cur " " body }
+          else { if (cur != "") print cur; cur = body }
+          next
+        }
+        flush()
+      }
+      if (body ~ /^#/) next
+      if (match(body, /^(-[ \t]+)?run:[ \t]*/)) {
+        rest = substr(body, RLENGTH + 1); match(body, /^(-[ \t]+)?/); rind = ind + RLENGTH; inrun = 1; pend = (rest == "")
+        if (rest ~ /^[|>][-+0-9]*[ \t]*(#.*)?$/) { lit = (rest ~ /^[|]/); cur = "" }
+        else { lit = 0; cur = rest; if (cur ~ /^["\047]/) { cur = substr(cur, 2); sub(/["\047][ \t]*$/, "", cur) } }
+        next
+      }
+      # A flow mapping, { run: cmd }, ends its value at the next , or }.
+      s = body
+      while (match(s, /[{,][ \t]*run:[ \t]*/)) { s = substr(s, RSTART + RLENGTH); v = s; sub(/[,}].*$/, "", v); sub(/[ \t]+$/, "", v); if (v != "") print v }
+    }
+    END { flush() }' "$1"
 }
 
+# dep_cmds — commands on stdin (run: values, script bodies), one command word per command: assignments, wrappers and their flags skipped.
+# Wrappers: sudo, env, time, exec, nohup, npx, bunx, pnpx, php, npm/pnpm/yarn/bun exec|dlx|x|run, bare pnpm or yarn, uv/poetry/pipx/pdm/hatch run,
+# python -m, pre-commit run (its hook id), tox -e (its env name). A shell -c string, docker run, make and a script file are not looked into.
+dep_cmds() {
+  awk '{
+    s = $0; gsub(/"[^"]*"[ \t]*:/, " ", s); gsub(/[{}()"\047]/, " ", s); gsub(/\[/, " ", s); gsub(/\]/, " ", s)
+    n = split(s, seg, /&&|\|\||[;|&,]/)
+    for (k = 1; k <= n; k++) {
+      m = split(seg[k], w, /[ \t]+/); i = 1
+      while (i <= m) {
+        while (i <= m && (w[i] == "" || w[i] ~ /^[A-Za-z_][A-Za-z0-9_]*=/)) i++
+        if (i > m) break
+        b = w[i]; sub(/.*\//, "", b); sub(/@[^@]*$/, "", b); nx = w[i + 1]
+        if (b ~ /^(sudo|env|time|exec|nohup|npx|bunx|pnpx|php|command)$/) { i++; while (i <= m && w[i] ~ /^-/) i++; continue }
+        if (b ~ /^(npm|pnpm|yarn|bun)$/ && nx ~ /^(exec|dlx|x|run)$/) { i += 2; while (i <= m && w[i] ~ /^-/) i++; continue }
+        if (b ~ /^(pnpm|yarn)$/ && nx != "" && nx !~ /^-/) { i++; continue }
+        if (b ~ /^(uv|poetry|pipx|pdm|hatch)$/ && nx == "run") { i += 2; while (i <= m && w[i] ~ /^-/) i++; continue }
+        if (b ~ /^python[0-9.]*$/ && nx == "-m") { i += 2; continue }
+        if (b == "pre-commit" && nx == "run") { i += 2; while (i <= m && w[i] ~ /^-/) i++; continue }
+        if (b == "tox") for (j = i + 1; j < m; j++) if (w[j] == "-e") { b = w[j + 1]; break }
+        print b; break
+      }
+    }
+  }'
+}
+
+# script_bodies <text> — the definitions of the scripts the text invokes, followed through composer and npm scripts to depth 4.
+script_bodies() {
+  local queue next name body seen=' ' depth=0
+  queue=$(printf '%s' "$1" | script_refs)
+  while [ -n "$queue" ] && [ "$depth" -lt 4 ]; do
+    next=''
+    for name in $queue; do
+      case "$seen" in *" $name "*) continue ;; esac
+      seen="$seen$name "
+      body=$(script_body composer.json "$name"; script_body package.json "$name")
+      [ -n "$body" ] || continue
+      printf '%s\n' "$body"
+      next="$next $(printf '%s' "$body" | script_refs)"
+    done
+    queue="$next"
+    depth=$((depth + 1))
+  done
+}
+
+# script_refs — read text on stdin, print every script name it invokes; a word after bare composer, pnpm or yarn that is the tool's own
+# command (composer require, pnpm add) is no script, while a name after run (npm run validate, composer run-script audit) always is one.
+script_refs() {
+  {
+    grep -oE '(composer run-script|composer run|composer|npm run|pnpm run|yarn run|pnpm|yarn) [a-z@][a-zA-Z0-9:_.-]*' || true
+    grep -oE '"@[a-z][a-zA-Z0-9:_.-]*"' || true
+  } | awk '{ n = $NF; gsub(/"/, "", n); sub(/^@/, "", n) }
+    NF == 2 && $1 ~ /^(composer|pnpm|yarn)$/ && n ~ /^(require|install|update|upgrade|remove|add|i|exec|dlx|global|config|validate|show|outdated|audit|dump-autoload|dumpautoload|create-project|init|why|why-not|depends|reinstall|bump|self-update|selfupdate|diagnose|clear-cache|licenses|search|status|suggests|fund|archive|browse|home|bin|check-platform-reqs)$/ { next }
+    { print n }' | sort -u
+}
+
+au_skip='skipTests|maven\.test\.skip|-x[[:space:]]+:?([A-Za-z0-9_-]+:)*test([[:space:]]|$)'; au_goal='test|verify|install|package|deploy'
+# Rules only failsafe runs need its integration-test phase: verify, install or deploy reach it, and -DskipITs skips it.
+[ "$au_found" -ne 2 ] || { au_skip="$au_skip|skipITs"; au_goal='verify|install|deploy'; }
 if [ -d "$root/.github/workflows" ]; then
   for wf in "$root/.github/workflows"/*; do
     [ -f "$wf" ] || continue
     direct=$(cat "$wf")
-    blob="$direct"
-    queue=$(printf '%s' "$direct" | script_refs)
-    seen=' '
-    depth=0
-    while [ -n "$queue" ] && [ "$depth" -lt 4 ]; do
-      next=''
-      for name in $queue; do
-        case "$seen" in *" $name "*) continue ;; esac
-        seen="$seen$name "
-        body=$(script_body composer.json "$name"; script_body package.json "$name")
-        [ -n "$body" ] || continue
-        blob="$blob
-$body"
-        next="$next $(printf '%s' "$body" | script_refs)"
-      done
-      queue="$next"
-      depth=$((depth + 1))
-    done
+    blob="$direct
+$(script_bodies "$direct")"
+    # A dependency checker counts only as the command word of a run: value or of a script it reaches: never an argument or another key.
+    cmds=$(ci_commands "$wf")
+    cdirect=$(printf '%s\n' "$cmds" | dep_cmds)
+    cblob=$(printf '%s\n%s\n' "$cmds" "$(script_bodies "$cmds")" | dep_cmds)
     for tool in phpstan psalm phpcs rector pint tsc vue-tsc svelte-check astro-check eslint biome oxlint stylelint pa11y lhci axe prettier \
                 deptrac dependency-cruiser import-linter; do
       # Scripts write `astro check`, the record says astro-check: match both; bare `astro` would label `astro build`.
+      d=$direct; b=$blob
       case "$tool" in
-        astro-check)        pat="(^|[^a-zA-Z-])astro[ -]check([^a-zA-Z-]|$)" ;;
-        dependency-cruiser) pat="(^|[^a-zA-Z-])(depcruise|dependency-cruiser)([^a-zA-Z-]|$)" ;;
-        import-linter)      pat="(^|[^a-zA-Z-])(lint-imports|import-linter)([^a-zA-Z-]|$)" ;;
-        *)                  pat="(^|[^a-zA-Z-])${tool}([^a-zA-Z-]|$)" ;;
+        (astro-check)        pat="(^|[^a-zA-Z-])astro[ -]check([^a-zA-Z-]|$)" ;;
+        (deptrac)            pat='^deptrac([.]phar)?$'; d=$cdirect; b=$cblob ;;
+        (dependency-cruiser) pat='^(depcruise|dependency-cruiser)$'; d=$cdirect; b=$cblob ;;
+        (import-linter)      pat='^(lint-imports|import-linter)$'; d=$cdirect; b=$cblob ;;
+        (*)                  pat="(^|[^a-zA-Z-])${tool}([^a-zA-Z-]|$)" ;;
       esac
-      if printf '%s' "$direct" | grep -qE "$pat"; then
+      if printf '%s' "$d" | grep -qE "$pat"; then
         printf 'ci %s %s direct\n' "${wf#"$root/"}" "$tool"
-      elif printf '%s' "$blob" | grep -qE "$pat"; then
+      elif printf '%s' "$b" | grep -qE "$pat"; then
         printf 'ci %s %s via-script\n' "${wf#"$root/"}" "$tool"
       fi
     done
     # No workflow names ArchUnit: a Maven phase or Gradle task that runs the tests runs its rules, unless the line skips them.
-    if [ "$au_found" -eq 1 ] \
-       && printf '%s\n' "$direct" | grep -vE 'skipTests|maven\.test\.skip|-x[[:space:]]+:?([A-Za-z0-9_-]+:)*test([[:space:]]|$)' \
-          | grep -qE '(^|[[:space:]/])mvnw?([[:space:]].*)?[[:space:]](test|verify|install|package|deploy)([[:space:]]|$)|(^|[[:space:]/])gradlew?([[:space:]].*)?[[:space:]]:?([A-Za-z0-9_-]+:)*(test|check|build)([[:space:]]|$)'; then
+    if [ "$au_found" -ne 0 ] \
+       && printf '%s\n' "$cmds" | grep -vE "$au_skip" \
+          | grep -qE "(^|[[:space:]/])mvnw?([[:space:]].*)?[[:space:]]($au_goal)([[:space:]]|\$)|(^|[[:space:]/])gradlew?([[:space:]].*)?[[:space:]]:?([A-Za-z0-9_-]+:)*(test|check|build)([[:space:]]|\$)"; then
       printf 'ci %s archunit via-tests\n' "${wf#"$root/"}"
     fi
   done

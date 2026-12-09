@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# index-grammar.test.sh — one fixture 00-INDEX.md (card 100, a `| 1 |` row, a skipped row, a lowercase `goal: true`, a milestone with no Cards: line) fed to index-lint.sh and to every script that reads an index: task-runner's card-status, announce, scope, spawn-cap, coverage-close, park-check and plan-overlap, candor's gate.sh and overseer's program.sh; fails when two read it differently. Also: the lint's status words against card-status.sh's, and the doc lines the grammar settled.
+# index-grammar.test.sh — one fixture 00-INDEX.md (card 100, a `| 1 |` row, a skipped row, a lowercase `goal: true`, a milestone with no Cards: line) fed to index-lint.sh and to every script that reads an index: task-runner's card-status, announce, scope, spawn-cap, coverage-close, park-check and plan-overlap, candor's gate.sh and overseer's program.sh; fails when two read it differently. Its variants hold what the lint FAILs and the readers miss or misread: merged, complete(d) and ✅ status words, a second card table, a headerless table, a \| in a cell, an empty or absent card table, a split child on no Cards: line, a bold marker, an Ultra: beside a boost=off Goal:; a milestone's track Status: line changes no reader. Also: the lint's status words against card-status.sh's, and the doc lines the grammar settled.
 # Misses: readers that are prose (task-runner's run, a model resuming), skill-router and brain, a sibling plugin absent from an install (it runs on the repo's copies); a doc line it greps is a mention, not proof a model follows it.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/index-grammar.test.sh
 set -u
@@ -94,6 +94,8 @@ case "$out" in *'index: marker-place: line 18 "Goal: true'*'index: marker-place:
   *) bad "lint: markers below the card table (rc=$rc out=$out)" ;; esac
 csw=$(sed -n 's/^STATUSES="\(.*\)"$/\1/p' "$CS"); lw=$(sed -n 's/^STATUSES="\(.*\)"$/\1/p' "$LINT")
 [ -n "$csw" ] && is "lint: its status words are card-status.sh's" "$lw" "$csw" || bad "lint: no STATUSES line in card-status.sh"
+tow=$(sed -n 's/^- `Status: \([a-z]*\).*/\1/p' "$TR/skills/track-orchestration/SKILL.md" | tr '\n' ' '); mw=$(sed -n 's/^MSTATES="\(.*\)"$/\1/p' "$LINT")
+[ -n "$tow" ] && is "lint: its track states are track-orchestration's Status: lines" "$mw " "$tow" || bad "lint: no Status: bullets in track-orchestration SKILL.md"
 
 # --- task-runner: one parser, card-status.sh --list -------------------------------------------------------------------------
 fixture > "$I"
@@ -130,7 +132,7 @@ is "plan-overlap: milestones A and B, as the lint names them, and no order for B
 exact > "$I"
 is "plan-overlap: with B's Cards: line, B is ordered after A (card 100 needs card 02)" "$(bash "$OVL" --index "$I" 2>&1 | grep '^after:')" "after: B needs A merged first"
 
-# A skipped card is closed but not delivered (the user's pick, 2026-12-07): progress and the close count it finished,
+# A skipped card is closed but not delivered: progress and the close count it finished,
 #   coverage-close keeps its criterion undelivered, and the closing report names it (park-check lists it, candor holds the report).
 fixture > "$I"
 is "announce: the skipped card 03 counts closed, so card 100 alone is open" "${open% *}" "1"
@@ -182,6 +184,8 @@ is "card-status --list: the same four cards and cells with CRLF line ends and a 
 # Row 100 without its closing pipe: its CR ends the status cell itself, so only the write's restore keeps it.
 awk '/^\| 100 / { sub(/ \|\r$/, "\r") } { print }' "$I" > "$T/w.md"; bash "$CS" --index "$T/w.md" --card 100 --to in_progress >/dev/null 2>&1
 is "card-status --to: writes card 100's pipe-less CRLF row and keeps its CR" "$(grep -c "^| 100 .*| in_progress $(printf '\r')\$" "$T/w.md")" "1"
+cp "$I" "$T/wp.md"; bash "$CS" --index "$T/wp.md" --card 100 --to in_progress >/dev/null 2>&1
+is "card-status --to: writes card 100's piped CRLF row and keeps its CR" "$(grep -c "^| 100 .*| in_progress |$(printf '\r')\$" "$T/wp.md")" "1"
 ann=$(jq -cn --arg c "$R" '{hook_event_name:"SessionStart",source:"startup",cwd:$c,session_id:"q"}' | bash "$ANN" 2>/dev/null | jq -r '.hookSpecificOutput.additionalContext // empty')
 is "announce: the CRLF index has 1 of 4 cards open" "$(printf '%s' "$ann" | sed -n 's/.* \([0-9][0-9]*\) of \([0-9][0-9]*\) cards still open.*/\1 \2/p')" "1 4"
 pk=$(bash "$PARK" --index "$I" 2>&1); prc=$?
@@ -206,6 +210,84 @@ printf '{"head":"%s","cards_total":4,"cards_done":1,"cards_parked":1}' "$HEAD" >
 case "$(candor_out "$TP2")" in *'done=1 parked=1 skipped=0 total=4'*) ok "candor: counts that leave the skipped card out do not add up" ;; *) bad "candor: counts without cards_skipped" ;; esac
 printf '{"head":"%s","cards_total":4,"cards_done":2,"cards_parked":1,"cards_skipped":1}' "$HEAD" > "$R/.cc-artifacts/task-runner/gate-pass.json"
 case "$(candor_out "$TP2")" in *'add up'*) bad "candor: cards_skipped does not close the count" ;; *) ok "candor: cards_skipped counts the skipped card closed" ;; esac
+
+# --- one vocabulary and one card table: what the lint FAILs, the readers miss or misread -----------------------------------------
+# A word outside card-status.sh's STATUSES: the lint FAILs it, and coverage-close and park-check name it and count it not done.
+for w in merged complete completed '✅'; do
+  for le in lf crlf; do
+    if [ "$le" = lf ]; then exact; else crlf; fi | sed "s/| done (abc1234) — landed |/| $w |/" > "$I"
+    l=$(bash "$LINT" --index "$I" 2>&1); lr=$?; c=$(bash "$COV" --index "$I" 2>&1); cr=$?; p=$(bash "$PARK" --index "$I" 2>&1); pr=$?
+    case "$lr$cr$pr" in 211) ;; *) bad "status word $w ($le): exits lint=$lr coverage-close=$cr park-check=$pr, want 2 1 1"; continue ;; esac
+    case "$l" in "index: status: card 1 (line 15): \"$w\" does not open"*) ;; *) bad "lint: $w ($le) (got: $l)"; continue ;; esac
+    case "$c" in *"status: card 1: \"$w\" does not open"*"missing: 1. The first thing works — no covering card is done (1 $w)"*) ;; *) bad "coverage-close: $w ($le) (got: $c)"; continue ;; esac
+    case "$p" in *"status: card 1: \"$w\" does not open"*) ok "status word $w ($le): the lint FAILs it, coverage-close and park-check name it, not done" ;; *) bad "park-check: $w ($le) (got: $p)" ;; esac
+  done
+done
+# A milestone's Status: line holds the --tracks orchestrator's state; no reader of the card table sees it.
+exact > "$SET/plain.md"; exact | sed '/^Cards: 1, 02/a\
+Status: merged (abc1234)' > "$I"
+is "lint: a milestone's Status: merged line is clean" "$(bash "$LINT" --index "$I" 2>&1; echo "rc=$?")" "rc=0"
+is "readers: a milestone's Status: line changes no card, coverage, park or plan reading" \
+  "$(bash "$CS" --index "$I" --list; bash "$COV" --index "$I" 2>&1; bash "$PARK" --index "$I" 2>&1; bash "$OVL" --index "$I" 2>&1)" \
+  "$(bash "$CS" --index "$SET/plain.md" --list; bash "$COV" --index "$SET/plain.md" 2>&1; bash "$PARK" --index "$SET/plain.md" 2>&1; bash "$OVL" --index "$SET/plain.md" 2>&1)"
+rm -f "$SET/plain.md"
+# One card table: the lint FAILs a second, and the readers read the first only.
+exact | sed -e '/^## Coverage/i\
+| Card | Status |\
+|---|---|\
+| 101 | done |\
+' -e '/^| 3. The third thing works/a\
+| 4. The extra thing works | 101 |' > "$I"
+case "$(bash "$LINT" --index "$I" 2>&1)" in "index: card-table-twice: a second card table at line"*) ok "lint: a second card table FAILs" ;; *) bad "lint: a second card table" ;; esac
+is "card-status --list: the second table's card 101 is no card" "$(bash "$CS" --index "$I" --list | cut -f1 | tr '\n' ' ')" "1 02 03 100 "
+case "$(bash "$COV" --index "$I" 2>&1)" in *'missing: 4. The extra thing works — no covering card is done (101 has no card row)'*) ok "coverage-close: card 101 of the second table has no card row" ;; *) bad "coverage-close: second card table" ;; esac
+is "park-check: the second table's card is not read, the first table's skipped card is" "$(bash "$PARK" --index "$I" 2>&1; echo "rc=$?")" "skipped: card 03 — skipped
+rc=0"
+# A headerless table after the card table: the lint FAILs its card-like row, which no reader sees.
+for le in lf crlf; do
+  if [ "$le" = lf ]; then exact; else crlf; fi | sed '/^| 100 |/a\
+\
+| 7 | Seventh | none | backend | B | done |' > "$I"
+  case "$(bash "$LINT" --index "$I" 2>&1)" in "index: stray-row: line 20 \"| 7 | Seventh"*) ok "lint: a headerless table's card row FAILs ($le)" ;; *) bad "lint: headerless table ($le)" ;; esac
+  is "card-status --list: the headerless table's card 7 is no card ($le)" "$(bash "$CS" --index "$I" --list | cut -f1 | tr '\n' ' ')" "1 02 03 100 "
+done
+# A \| in a cell: every reader splits there, so card 03's Status column reads the cell after it.
+exact | sed 's/| 03 | Third |/| 03 | Third a\\|b |/' > "$I"
+case "$(bash "$LINT" --index "$I" 2>&1)" in "index: pipe-escape: card 03 (line 17)"*) ok "lint: a \\| in a card row FAILs" ;; *) bad "lint: \\| in a card row" ;; esac
+is "card-status --list: the \\| moves card 03's status to the next cell" "$(bash "$CS" --index "$I" --list | grep '^03' | cut -f2)" "B"
+# An empty card table, and none: the lint FAILs both, and coverage-close and park-check stop (exit 3) on both.
+exact | sed -e '/^| [0-9]* | [A-Z]/d' -e '/^### Milestone A/,/^Cards: 03, 100/d' > "$I"
+is "lint: an empty card table FAILs, nothing else" "$(bash "$LINT" --index "$I" 2>&1 | sed 's/(line [0-9]*)/(line N)/')" "index: card-rows: the card table (line N) has no card rows; task-runner's coverage-close.sh and park-check.sh stop on it (exit 3)"
+is "readers: an empty card table lists nothing, and coverage-close and park-check exit 3 naming it" \
+  "$(bash "$CS" --index "$I" --list; echo "cs=$?"; bash "$COV" --index "$I" 2>&1 >/dev/null; echo "cov=$?"; bash "$PARK" --index "$I" 2>&1; echo "park=$?")" \
+  "cs=0
+coverage-close: the card table has no numbered card rows
+cov=3
+park-check: the card table has no numbered card rows
+park=3"
+exact | sed -e '/^| Card |/,/^$/d' > "$I"
+is "lint: no card table FAILs, nothing else" "$(bash "$LINT" --index "$I" 2>&1)" "index: no-card-table: no table names a Card (or #) column and a Status column; task-runner reads card rows only from one"
+is "readers: no card table, and coverage-close and park-check exit 3 naming it" \
+  "$(bash "$COV" --index "$I" 2>&1 >/dev/null; echo "cov=$?"; bash "$PARK" --index "$I" 2>&1; echo "park=$?")" \
+  "coverage-close: no card table with a Status column
+cov=3
+park-check: no card table with a Status column
+park=3"
+# A split child appended to the card table but to no Cards: line: the lint and park-check both name it.
+exact | sed 's/^Cards: 03, 100$/Cards: 03/' > "$I"
+case "$(bash "$LINT" --index "$I" 2>&1)" in *"index: milestone-orphan: card 100"*) ok "lint: the split child 100 on no Cards: line is an orphan" ;; *) bad "lint: split child orphan" ;; esac
+is "park-check: the split child 100 on no Cards: line is named, with its parent's milestone" "$(bash "$PARK" --index "$I" 2>&1; echo "rc=$?")" \
+  "split-orphan: card 02's child 100 is on no milestone's Cards: line, so plan-overlap.sh and --tracks never see it; add it to the Cards: line of milestone A, where card 02 is
+skipped: card 03 — skipped
+rc=1"
+# A bold marker is read by no reader, and the lint names it; an Ultra: line beside a boost=off Goal: line is a boost to every reader.
+exact | sed 's/^Verify: range/**Verify:** range/' > "$I"
+case "$(bash "$LINT" --index "$I" 2>&1)" in 'index: marker: line 10 "**Verify:** range"'*) ok "lint: a bold Verify: marker FAILs" ;; *) bad "lint: bold marker" ;; esac
+is "candor: a bold Verify: marker is not read" "$(candor)" "range=0 boost=1"
+exact | sed -e 's/^Goal: true.*/Goal: true (boost=off) — lean/' -e '/^Goal: true/i\
+Ultra: true (model=auto, effort=xhigh)' > "$I"
+case "$(bash "$LINT" --index "$I" 2>&1)" in "index: marker-conflict: line 9 \"Ultra: true"*) ok "lint: Ultra: beside a boost=off Goal: FAILs" ;; *) bad "lint: Ultra beside boost=off" ;; esac
+is "candor and overseer: the Ultra: line makes it a boost" "$(candor) $(overseer)" "range=1 boost=1 found=1 boost=1"
 
 # --- the doc lines the grammar settled ---------------------------------------------------------------------------------------
 doc() { # <name> <file> <fixed string> [absent]

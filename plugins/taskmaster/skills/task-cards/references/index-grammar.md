@@ -10,19 +10,24 @@ written another way is not read at all, and nothing says so at run time.
    `## Upgraded statement` section (task-cards `SKILL.md` "Output layout") and the markers.
 2. **The card table**: the first table in the file.
 3. **Milestones**, when the set has them: a heading per milestone with its `Files:` and
-   `Cards:` lines.
+   `Cards:` lines, and during a `--tracks` run its `Status:` line.
 4. **`## Coverage`**, which coverage-check writes.
 
 ## The card table
 
 - Its header row names a `Card` column (or `#`) and a `Status` column. Case, spaces,
   backticks and `*` around a header are ignored. The other columns (title, depends-on,
-  agent, parallel group) are for people; no script reads them.
+  agent, parallel group) are for people; no script reads their text.
+- No cell of the card table or of `## Coverage` holds a `|`, escaped `\|` included: every
+  reader splits a row at each `|`, so a `\|` in a title moves the `Status` column one cell right.
 - One row per card, each line opening with `|`. The table ends at the first line that does
   not. A card id is digits only, of any width: `1`, `01` and `100` are cards, and `01`
   is card `1`. Ids are unique.
 - One card table per index. With milestones, every card still goes in this table and each
   milestone names its cards on its `Cards:` line: task-runner reads no second table.
+- Below the card table, no table but `## Coverage` has a row whose first cell is a bare number,
+  and no indented row opens with one: a card row there, headerless or indented, is read by no one.
+  Number such rows another way (`W1`).
 
 ## The status cell
 
@@ -31,25 +36,32 @@ It opens with one word of task-runner's status vocabulary, the `STATUSES` line o
 by nothing, a space, `(` or `:`, and free text may follow: `done (a1b2c3d) — note`.
 taskmaster writes `pending`; after that only `card-status.sh` writes the cell. What each
 word counts as (open, closed, done) is task-runner's to say, in its task-execution skill.
+No other word is a status: `complete`, `merged`, `✅` or a track state is not done.
+`coverage-close.sh` and `park-check.sh` name such a cell with its card and exit 1.
 
 ## Markers
 
-A marker is a header line written exactly as below, from its first character. Readers take
-markers only from the header: a marker below the first table, indented, bulleted, quoted
-with `> ` or in another letter case is not read. A header line that opens with `Ultra:`,
-`Goal:`, `Verify:`, `Milestone:` or `Tracks:` in any case is taken as a marker, so prose
-starting that way is quoted with `> `.
+A marker is a header line written exactly as below, from its first character, once. Readers
+take markers only from the header: a marker below the first table, indented, bulleted, in
+bold, without its colon, quoted with `> ` or in another letter case is not read. The lint
+FAILs a header line opening with `Ultra:`, `Goal:`, `Verify:`, `Milestone:` or `Tracks:`
+in any case, indented, bulleted or in bold, or with `ultra true`, `goal true`, `tracks true`
+or `verify range` alone, that is not the exact form; prose starting that way is quoted with `> `.
 
 | Marker | Exact form | Written by | Read by |
 |---|---|---|---|
 | boost | `Ultra: true (model=auto, effort=xhigh)` | task-cards under `ULTRA-TASK` or `ULTRA-GOAL` | candor clause 4, overseer `program.sh`, task-runner (prose) |
 | hands-off | `Goal: true (model=auto, effort=xhigh) — …` or `Goal: true (boost=off) — …` | task-cards in Goal mode | candor, overseer, task-runner (prose) |
-| range | `Verify: range` | task-cards, copied from a brief or the spec header; task-runner `/task-runner:run` after its review-mode question | candor clause 4, task-runner (prose) |
+| range | `Verify: range` | task-cards, copied from a brief or the spec header; `/task-runner:run` on a run of 8 or more cards, when the user picks range review or, under `Goal:`, without asking | candor clause 4, task-runner (prose) |
 | overseer milestone | `Milestone: <id>`, one token | task-cards, copied from an overseer brief or the spec header | overseer `program.sh` dispatch check, overseer resume |
 | tracks | `Tracks: true` | task-cards, copied from an overseer brief or the spec header | taskmaster's handoff (`commands/task.md` step 9) |
 
 A run is boosted when an `Ultra: true` or `Goal: true` marker does not hold `boost=off`.
-When each marker is written: `index-markers.md`.
+task-cards writes the tier `model=auto, effort=xhigh`; a tier set by hand, `(model=haiku)` or
+`(model=<m>, effort=<e>)` (task-runner's role-floors lever), is read too. A parenthesis of
+another shape right after `true`, or `boost=off` on `Ultra:`, is malformed; text after the tier is a
+note every reader ignores. An `Ultra:` line beside
+`Goal: true (boost=off)` conflicts: goal-lean writes none, and every reader takes it as a boost. When each marker is written: `index-markers.md`.
 
 ## Milestones
 
@@ -60,7 +72,14 @@ When each marker is written: `index-markers.md`.
   normalized set, `milestone-file-sets.md`) and `Cards: <id>, <id>`. Both are required:
   without `Files:` `--tracks` runs the milestone serially, and without `Cards:`
   task-runner's `plan-overlap.sh` cannot order it against the others.
-- With milestones, each card row is on exactly one `Cards:` line.
+- With milestones, each card row is on exactly one `Cards:` line. When a card is split, its
+  children go on a `Cards:` line as they are appended: the parent's milestone's by convention
+  (recorded); on some line (park-check.sh, at close).
+- Optional, under the heading from its first character: `Status: <state>`, written only by
+  task-runner's `--tracks` orchestrator, which owns the states (its track-orchestration
+  `SKILL.md`): `queued`, `running(worktree)`, `merged (a1b2c3d)`,
+  `parked (evidence: conflict in src/a.ts)`, one line per milestone. A track state never goes
+  in a card's `Status` cell. The lint checks the line's form; no reader script reads it.
 
 ## `## Coverage`
 
@@ -75,5 +94,6 @@ The heading is exactly `## Coverage`. Its table has a `Success criterion` column
 | Every rule above, on a written index | **gate on write**: `scripts/index-lint.sh` on each Write or Edit of `00-INDEX.md` (`hooks/lint-on-write.sh`), and in task-cards' lint step. What it does not catch is the `Misses:` line of its header |
 | The readers read one index alike | **gate** in CI: `scripts/__tests__/index-grammar.test.sh` feeds one fixture to the lint and to every reader script |
 | The lint's status words equal `card-status.sh`'s | **gate**: the same harness |
+| A split child on some `Cards:` line; a status outside the vocabulary | **gate where run**: `park-check.sh` and `coverage-close.sh` at close, which a run's own edits reach. The parent's milestone is **recorded** |
 | A marker belongs there (copied, never decided at card time) | **agent-graded** |
 | An index written through Bash, or edited during its own run | not linted on write: the hook sees Write and Edit only, and stands down while the run owns the index |

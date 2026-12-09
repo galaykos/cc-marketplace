@@ -1513,6 +1513,22 @@ Card rows come from `card-status.sh --list` (WP8): the first card table only, as
 
 A CRLF `## Coverage` separator (`|---|---|\r`) failed the separator test and printed `uncovered: ---`, which run.md copies into `Not delivered:`; a header with no closing pipe lost its last column (the scan stopped at `NF - 1`), so the table read as absent (exit 3). The CR is stripped first, the header is scanned to its last cell as card-status.sh does, and a separator may lack its closing pipe. Cases: taskmaster's `index-grammar.test.sh` (each failing at 1b31424e).
 
+### 2026-12-09 — one status vocabulary (0.68.10, backlog P04b, L341-4)
+
+The done test was `^(done|complete|completed|merged|✅)` since the script was added, while taskmaster's index lint
+(0.68.0) FAILs every word outside card-status.sh's `STATUSES`. The pick, relayed from the user's 12-08 "do all
+recommended": one vocabulary, the grammar's. Only `done` is done; any other first word prints `status:` with the card and
+its cell, counts not done, and makes the exit 1. `commands/run.md` step 4 (another PR's file) does not route a `status:`
+line and reads coverage-close's exit 1 as a criterion with no done card, so the line itself carries its fix, the
+`card-status.sh --card <id> --to <word>` call. The words come
+from card-status.sh's `STATUSES` line at run time, so the reader cannot drift from the writer; the lint keeps its own copy,
+checked by `index-grammar.test.sh`. The word test is the lint's: a word followed by nothing, a space, `(` or `:`. "The
+line" is named by card id and cell, since `card-status.sh --list` carries no line number. An empty card table now says so
+(`LRC`: `--list` exits 0 with no rows) instead of "no card table". The review of PR #357 found card-status.sh's own
+failures (exit 2, 127) read as "no card table", the crash-as-verdict pattern this PR removes from index-lint; they exit 3
+naming the failure, as does a card-status.sh with no `STATUSES` line. The awk runs `LC_ALL=C`, as the lint's does: gawk
+in tr_TR folds `SKIPPED` to a dotless i.
+
 ## plugins/task-runner/scripts/dispatch-lint.sh
 
 ### Header
@@ -1565,6 +1581,29 @@ machine checker, and no eval with a control arm exists for these rules.
 ### 2026-12-07 — the shared parser (0.68.0)
 
 Card rows come from `card-status.sh --list` (WP8): the first card table only. The parked-cell rules are unchanged; a `skipped` row is still not read (an open decision).
+
+### 2026-12-09 — status words and split children (0.68.10, backlog P04b, L341-4 and L341-3)
+
+A cell whose first word is not in card-status.sh's `STATUSES` was skipped silently (only `parked` and `skipped` were
+read), so `merged` from a `--tracks` run or a hand-typed `complete` passed the close. It prints `status:` and fails, as
+coverage-close does; the fixture's `blocked-by 02` became `blocked — by 02`, the word card-status.sh writes.
+
+#341's review found the split step (`task-execution/SKILL.md`) appends the children but never adds them to the
+milestone's `Cards:` line, so plan-overlap and `--tracks` never see them and the next index edit FAILs
+`milestone-orphan`. That step is outside P04b's files, so the teeth went here: when every milestone has a `Cards:` line
+(index-lint's orphan rule, so one missing line draws no flood), a split child on none is a `split-orphan:`, which run.md
+step 4 already sends back as an index error to fix. A child on another milestone's line is seen by plan-overlap and passes:
+requiring the parent's milestone flagged index-grammar.test.sh's fixture, whose split child 100 sits in milestone B.
+The index is read for milestone headings with plan-overlap.sh's case pattern `'##'*[Mm]ilestone\ *`, not index-lint's
+narrower one (PR #357's structural review): the message speaks for plan-overlap, so a child under `## Wave milestone B`
+is seen. The status words and the milestone parse are a second and third copy (word() also lives in coverage-close and
+index-lint; milestone headings in plan-overlap and index-lint): one classifier in card-status.sh is outside this PR.
+
+The coordinator's review of #357 found the first cut of `references/algorithm.md` writing a green track's cards `done` and its
+`Status: merged` at the wave's end, before § Merge, which can still park it (an undeclared overlap, a conflict): those cards
+would read done for code the run branch never got, and coverage-close would count them. Both are written only at § Merge
+step 3 now, and a parked track's cards carry the worker's own reason (needs-user, misspec), `evidence` only for a conflict,
+an overlap or a timeout, so the close's group-by-reason report files them right. Recorded: no script reads that prose.
 
 ## plugins/task-runner/scripts/card-status.sh
 
