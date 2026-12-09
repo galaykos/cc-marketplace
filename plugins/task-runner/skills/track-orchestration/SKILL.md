@@ -74,14 +74,17 @@ no `Status:` line, its cards' cells carry its progress. The per-track lifecycle 
 
 - `Status: queued` — eligible, waiting for a free slot or an unmet dependency to merge.
 - `Status: running(worktree)` — dispatched to a track-worker in its worktree this wave.
-- `Status: merged (<sha>)` — its branch merged clean into the run branch.
-- `Status: parked (evidence: <which>)` — a merge conflict, an undeclared-overlap, or a timeout;
-  retained for inspection and listed in the backlog.
+- `Status: merged (<sha>)` — its branch merged clean into the run branch; written only once
+  the merge commit exists (`references/algorithm.md` § Merge step 3), never at the wave's end.
+- `Status: parked (<reason>: <which>)` — the worker's own park reason, or `evidence` for a
+  merge conflict, an undeclared overlap or a timeout; retained for inspection and listed in the
+  backlog.
 
 A track state never goes in a card's Status cell: there announce and scope count it open,
 coverage-close and park-check name it (exit 1), and index-lint FAILs it. Each card's cell keeps
 the card vocabulary, written through `scripts/card-status.sh`: a merged milestone's cards
-`done`, a parked track's cards `parked` with reason `evidence`.
+`done` once its merge commit exists, a parked track's cards `parked` with the same reason as its
+`Status:` line (the worker's, or `evidence` for a conflict, an overlap or a timeout).
 
 ## Merge, park, and partial failure
 

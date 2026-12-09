@@ -59,7 +59,8 @@ or `verify range` alone, that is not the exact form; prose starting that way is 
 A run is boosted when an `Ultra: true` or `Goal: true` marker does not hold `boost=off`.
 task-cards writes the tier `model=auto, effort=xhigh`; a tier set by hand, `(model=haiku)` or
 `(model=<m>, effort=<e>)` (task-runner's role-floors lever), is read too. A parenthesis of
-another shape, or `boost=off` on `Ultra:`, is malformed. An `Ultra:` line beside
+another shape right after `true`, or `boost=off` on `Ultra:`, is malformed; text after the tier is a
+note every reader ignores. An `Ultra:` line beside
 `Goal: true (boost=off)` conflicts: goal-lean writes none, and every reader takes it as a boost. When each marker is written: `index-markers.md`.
 
 ## Milestones

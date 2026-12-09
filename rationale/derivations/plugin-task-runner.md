@@ -1499,7 +1499,7 @@ Card rows come from `card-status.sh --list` (WP8): the first card table only, as
 
 A CRLF `## Coverage` separator (`|---|---|\r`) failed the separator test and printed `uncovered: ---`, which run.md copies into `Not delivered:`; a header with no closing pipe lost its last column (the scan stopped at `NF - 1`), so the table read as absent (exit 3). The CR is stripped first, the header is scanned to its last cell as card-status.sh does, and a separator may lack its closing pipe. Cases: taskmaster's `index-grammar.test.sh` (each failing at 1b31424e).
 
-### 2026-12-09 — one status vocabulary (0.68.9, backlog P04b, L341-4)
+### 2026-12-09 — one status vocabulary (0.68.10, backlog P04b, L341-4)
 
 The done test was `^(done|complete|completed|merged|✅)` since the script was added, while taskmaster's index lint
 (0.68.0) FAILs every word outside card-status.sh's `STATUSES`. The pick, relayed from the user's 12-08 "do all
@@ -1568,7 +1568,7 @@ machine checker, and no eval with a control arm exists for these rules.
 
 Card rows come from `card-status.sh --list` (WP8): the first card table only. The parked-cell rules are unchanged; a `skipped` row is still not read (an open decision).
 
-### 2026-12-09 — status words and split children (0.68.9, backlog P04b, L341-4 and L341-3)
+### 2026-12-09 — status words and split children (0.68.10, backlog P04b, L341-4 and L341-3)
 
 A cell whose first word is not in card-status.sh's `STATUSES` was skipped silently (only `parked` and `skipped` were
 read), so `merged` from a `--tracks` run or a hand-typed `complete` passed the close. It prints `status:` and fails, as
@@ -1584,6 +1584,12 @@ The index is read for milestone headings with plan-overlap.sh's case pattern `'#
 narrower one (PR #357's structural review): the message speaks for plan-overlap, so a child under `## Wave milestone B`
 is seen. The status words and the milestone parse are a second and third copy (word() also lives in coverage-close and
 index-lint; milestone headings in plan-overlap and index-lint): one classifier in card-status.sh is outside this PR.
+
+The coordinator's review of #357 found the first cut of `references/algorithm.md` writing a green track's cards `done` and its
+`Status: merged` at the wave's end, before § Merge, which can still park it (an undeclared overlap, a conflict): those cards
+would read done for code the run branch never got, and coverage-close would count them. Both are written only at § Merge
+step 3 now, and a parked track's cards carry the worker's own reason (needs-user, misspec), `evidence` only for a conflict,
+an overlap or a timeout, so the close's group-by-reason report files them right. Recorded: no script reads that prose.
 
 ## plugins/task-runner/scripts/card-status.sh
 
@@ -1741,6 +1747,15 @@ Strips control characters as well as escaping: a newline in --reason wrote a rec
 that is not valid JSON, which nothing reads back today but breaks the first tool that does.
 ```
 
+## plugins/task-runner/scripts/phase.sh
+
+Written 2026-12-08 when the script shipped (backlog P03, WP7), not moved from code. Standing: `gate` for the copy (`pc_shared_blocks` holds its `cc_phase_writer` block to `templates/blocks/phase-writer.md`, and task-runner's `scripts/__tests__/phase.test.sh` holds the whole file equal to task-runner's copy but for its pointer line).
+
+- **What it is.** The same script in task-runner, git-workflow and code-architecture: the state-root, phase-file and phase-writer blocks, then one line calling `cc_phase_run` with this plugin's root and every argument unchanged. Without taskmaster (or with one before 0.56.0) the block's fallback writes or clears the same file the commands used to write by hand (round 2, 2026-12-09). No taskmaster for the project: it runs nothing, prints nothing and exits 0, for a write and a clear alike. Why the resolver is a block and what it decides: `rationale/derivations/templates-and-blocks.md` § templates/blocks/phase-writer.md.
+- **Why a script per plugin.** Plugins install alone and cannot source each other, and a command body cannot carry a function a gate reads, so each plugin that writes a sentinel through taskmaster ships this copy.
+- **Callers.** `scripts/register-run.sh` (the `build` write) and `commands/run.md` (the clear at the run's close, which deleted the file by hand before).
+- **Proof.** `scripts/__tests__/phase.test.sh`: the resolver's cases (scopes, two marketplaces, version names, stale installPaths, the CLI and the file, `CLAUDE_CONFIG_DIR`, not installed, `set -euo pipefail`), the copies' equality, the drift gate, and the run.md clear.
+
 ## plugins/task-runner/scripts/register-run.sh
 
 ### Header
@@ -1852,6 +1867,13 @@ registering session and hold only it.
 Harness: `register-run.test.sh` § 5, six cases. Two fail on 0.55.0 (the fresh owner and the
 re-claim); the owner's untouched resume, the no-id drop, the malformed id and the no-id fresh
 shape are neighbours and pass on both.
+
+### 2026-12-08 (backlog P03): one writer, its own temp file
+
+Round 2 (2026-12-09) corrects the H07 bullet below: with no taskmaster, or a writer that leaves no per-session file, the phase-writer block's fallback in `scripts/phase.sh` writes the same file register-run wrote by hand (silent in the first case, a stderr line in the second), because approaches, debugging, api-design, design-kit and skill-router read it to stand their reminders down; the first cut wrote none (the coordinator's brief said so in error). register-run now passes `--cwd "$PWD"`, so an install recorded from the shell's subdirectory matches. Harness: the two H07 cases flipped to assert the fallback's file.
+
+- **H07.** The build sentinel was written by hand when the resolved writer left no per-session file (a taskmaster before 0.56.0) or when none was found, and the file and its `.claude/cc-phase/` twin were deleted first to tell the two apart, while `phase-sentinel.sh` said it was the one writer. Now register-run calls `scripts/phase.sh write build` and nothing else touches the sentinel: no taskmaster for the project means no sentinel and nothing on stderr, an older writer means whatever that writer does, and a legacy twin stays until the writer's clear removes it (the writer never touches the legacy path on a write, by design). The resolution chain moved into `templates/blocks/phase-writer.md` with the old order kept, the registry file read added when there is no CLI, and "not installed" made silent. Harness: "a writer that exits 0 without the per-session file: register-run writes none itself, silently" and "taskmaster not installed", both red on the 0.68.6 script.
+- **F20.** A fresh registration wrote `$SENT.tmp`, one name for every caller: two registrations at once truncated each other's temp file, and the second `mv` found nothing and exited 5 ("cannot write"); a file or link already at that name was written through. Both writes, the fresh one and a resume's re-claim (which used `$SENT.tmp.$$`), now take `mktemp "$TR/.active-run.XXXXXX"`, beside the target so the rename stays atomic. The code review the same day: the temp file takes the mode a redirect gives (0666 less the umask), not mktemp's 0600, and an EXIT trap (HUP, INT and TERM turned into exits) removes it when a registration ends between the temp file and the rename. Harness: "active-run.json is written with the umask's mode" and "a registration ended by TERM before its rename" (an `mv` shim sends the script TERM), both red on the first cut. Harness: "a file already at active-run.json.tmp is neither written through nor renamed into place" (red on 0.68.6: the link's target got the JSON) and "twelve registrations at once" (red on 0.68.6 in the run that checked it, one exit 5; a race, so not red every run).
 
 ## plugins/task-runner/scripts/negative-control.sh
 
@@ -2176,6 +2198,10 @@ threshold of 8 cards is a choice, not a measurement. Side effect, not designed: 
 `Verify: range` index as a run with nobody to answer and records a reduction without asking, so an interactive
 range run loses that prompt. The procedure page is overseer's `references/range-verify.md`; a plain run without
 overseer installed has the one paragraph in `task-execution/SKILL.md` and the lines in `run.md`.
+
+### 2026-12-08 — the close clears through the writer
+
+The run's close deleted `.cc-artifacts/cc-phase/${CLAUDE_SESSION_ID}.json` and its `.claude/cc-phase/` twin by hand. It now runs `scripts/phase.sh clear`, so `phase-sentinel.sh` is the only thing that writes or removes the file (backlog P03, WP7). Pinned by `scripts/__tests__/phase.test.sh`, "commands/run.md clears this session's sentinel through scripts/phase.sh, never by hand" (red on the 0.68.6 text).
 
 
 ## plugins/task-runner/hooks/floors.ts (removed in 0.60.0)

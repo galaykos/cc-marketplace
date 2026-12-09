@@ -241,7 +241,8 @@ exact | sed -e '/^## Coverage/i\
 case "$(bash "$LINT" --index "$I" 2>&1)" in "index: card-table-twice: a second card table at line"*) ok "lint: a second card table FAILs" ;; *) bad "lint: a second card table" ;; esac
 is "card-status --list: the second table's card 101 is no card" "$(bash "$CS" --index "$I" --list | cut -f1 | tr '\n' ' ')" "1 02 03 100 "
 case "$(bash "$COV" --index "$I" 2>&1)" in *'missing: 4. The extra thing works — no covering card is done (101 has no card row)'*) ok "coverage-close: card 101 of the second table has no card row" ;; *) bad "coverage-close: second card table" ;; esac
-is "park-check: the second table's card is not read" "$(bash "$PARK" --index "$I" 2>&1 | grep -c 101)" "0"
+is "park-check: the second table's card is not read, the first table's skipped card is" "$(bash "$PARK" --index "$I" 2>&1; echo "rc=$?")" "skipped: card 03 — skipped
+rc=0"
 # A headerless table after the card table: the lint FAILs its card-like row, which no reader sees.
 for le in lf crlf; do
   if [ "$le" = lf ]; then exact; else crlf; fi | sed '/^| 100 |/a\

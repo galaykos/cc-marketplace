@@ -65,10 +65,12 @@ Repeat until no eligible milestone remains:
    carry specialist tags: it runs mixed cards INLINE as a leaf (§Dispatch item 4), so
    there is no per-card resolution to bind, and per-card skill priming is what carries
    the framework knowledge instead.
-4. **Await** the whole batch. Update `00-INDEX.md` (only the orchestrator writes it): each
-   milestone's `Status:` line under its heading, `running(worktree)` → `merged (<sha>)` /
-   `parked (evidence: <reason>)`, and its cards' cells through `scripts/card-status.sh`
-   (`done`, or `parked` with reason `evidence`). A track state never goes in a card cell.
+4. **Await** the whole batch. Update `00-INDEX.md` (only the orchestrator writes it) for a
+   track that returned a park reason or timed out: its milestone's `Status:` line under the
+   heading, `running(worktree)` → `parked (<reason>: <detail>)`, and its cards' cells through
+   `scripts/card-status.sh`, `parked` with the worker's own reason (`evidence` for a timeout).
+   A green track keeps `running(worktree)` and its cards stay as they are until §Merge writes
+   them. A track state never goes in a card cell.
 5. **Merge greens** (§Merge). A merge unblocks dependent milestones for the next wave.
 6. Interleave any now-unblocked **serial** milestones (run inline in the main tree).
 
@@ -115,11 +117,14 @@ The prompt to each track-worker contains, in order:
 
 1. `git -C <wt> diff --name-only <run-branch>...` → the track's **actually-touched** set.
    If any touched path is undeclared AND overlaps another track's set → **park** (do not
-   merge); reason = undeclared overlap + the paths.
+   merge); reason = undeclared overlap + the paths: `Status: parked (evidence: …)`, its cards
+   `parked` with reason `evidence`.
 2. Else `git -C <repo> merge --no-ff <run-branch>-track-<slug>` into the run branch. A
-   textual conflict → `git merge --abort`, **park** with the conflicting files; never
-   auto-resolve.
-3. On clean merge → `Status: merged (<sha>)` on the milestone, its cards `done`. Keep the worktree+branch for now
+   textual conflict → `git merge --abort`, **park** with the conflicting files as evidence, the
+   same two writes as step 1; never auto-resolve.
+3. On clean merge, and only then → `Status: merged (<merge sha>)` on the milestone and its
+   cards `done` through `card-status.sh`: a card reads done only for code the run branch
+   holds. Keep the worktree+branch for now
    (removed only after a green final gate).
 
 ## 3. Serial milestones + final gate

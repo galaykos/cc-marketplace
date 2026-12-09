@@ -127,6 +127,22 @@ flags "a numbered row in another table after the card table is named" stray-row 
 |---|---|\
 | 1 | 1, 02 |\
 '
+silent "a fenced example row below the card table is no card (a backtick fence)" '/^## Coverage/i\
+```\
+| 1 | example |\
+```\
+'
+silent "a fenced example row below the card table is no card (a tilde fence)" '/^## Coverage/i\
+~~~\
+| 1 | example |\
+~~~\
+'
+flags "a card-number row after a closed fence is named" stray-row 'line 33 "| 7 | x |"' '/^## Coverage/i\
+```\
+| 1 | example |\
+```\
+| 7 | x |\
+'
 silent "another table after the card table whose rows open with words is silent" '/^## Coverage/i\
 | Wave | Cards |\
 |---|---|\
@@ -152,6 +168,9 @@ silent "a hand-set tier is well formed (task-runner's role-floors lever)" 's/^Ul
 silent "another tier with its effort is well formed" 's/^Ultra: true.*/Ultra: true (model=opus, effort=high)/'
 silent "a bare Ultra: true carries no tier, which is well formed" 's/^Ultra: true.*/Ultra: true/'
 flags "an Ultra: line holding boost=off is malformed" marker-form '"Ultra: true (boost=off)" is read as a boost marker but its tier is malformed' 's/^Ultra: true.*/Ultra: true (boost=off)/'
+silent "a tier followed by an ASCII-hyphen note is well formed" 's/^Goal: true.*/Goal: true (model=auto, effort=xhigh) - requires task-runner 0.11.0/'
+silent "a tier followed by another parenthesis is well formed" 's/^Ultra: true.*/Ultra: true (model=auto, effort=xhigh) (from brief)/'
+flags "a parenthesis right after true that is no tier is malformed" marker-form '"Ultra: true (from brief)" is read as a boost marker but its tier is malformed' 's/^Ultra: true.*/Ultra: true (from brief)/'
 flags "a misspelt tier key is malformed" marker-form '"Ultra: true (modle=opus)"' 's/^Ultra: true.*/Ultra: true (modle=opus)/'
 silent "colon-less prose in the header with more after the word is silent" 's/^Spec:.*/Verify range of the refund table before merge./'
 flags "a misspelt boost=off is read but malformed" marker-form '"Goal: true (boost=of)' 's/^Goal: true.*/Goal: true (boost=of) — lean/'

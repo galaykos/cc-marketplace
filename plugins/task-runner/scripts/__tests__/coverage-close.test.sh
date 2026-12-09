@@ -41,7 +41,7 @@ index 'done (abc123)' 'done (def456)' 'done' > "$T/00-INDEX.md"
 expect "all cards done: clean, accepted gap listed" 0 "uncovered: 3. A note nobody built"
 
 index 'complete (abc)' 'merged' '✅ shipped' > "$T/00-INDEX.md"
-expect "complete is no status word: named with the call that fixes it, its criterion missing" 1 'status: card 01: "complete (abc)" does not open with a task-runner status word (pending, in_progress, done, parked, blocked, skipped), so it is not done; write its true status with card-status.sh --card 01 --to <word>'
+expect "complete is no status word: named with the call that fixes it, its criterion missing" 1 'status: card 01: "complete (abc)" does not open with a task-runner status word (pending, in_progress, done, parked, blocked, skipped), so it is not done; write its true status with card-status.sh --card 01 --to <word>, then run coverage-close again'
 expect "merged is no status word: named" 1 'status: card 02: "merged"'
 expect "a check mark is no status word: named" 1 'status: card 03: "✅ shipped"'
 expect "none of them counts done" 1 "missing: 2. The thing is wired and tested — no covering card is done (02 merged, 03 ✅ shipped)"

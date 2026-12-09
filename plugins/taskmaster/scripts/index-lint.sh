@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # index-lint.sh --index <00-INDEX.md> — author-time lint of one card set's index against task-cards references/index-grammar.md, one `index: <reason>: <detail>` line per finding on stderr, exit 2: the first table is the one card table, with rows (first-table, card-table-twice, no-card-table, card-rows); card ids are unique numbers (card-id, card-dup); a status cell opens with a word of task-runner's card-status.sh (status); no card or Coverage cell holds `\|` (pipe-escape); no row outside the card and Coverage tables, an indented one included, opens with a card number (stray-row); the Ultra:/Goal:/Verify:/Milestone:/Tracks: markers sit above that table in the grammar's exact form, once each, a bold or colon-less one named too, and a boost marker's tier well formed (marker, marker-form, marker-dup, marker-conflict, marker-place); each milestone heading has a Files: and a Cards: line naming card rows, every card on one, and at most one Status: line holding a track state (milestone-heading, milestone-dup, milestone-files, milestone-cards, milestone-orphan, milestone-none, milestone-line, milestone-status); ## Coverage has its two columns (coverage-heading, coverage-columns). Exit 0 clean, 3 usage, 4 the awk failed (a crash, named on stderr, no verdict).
-# Misses: whether a marker belongs (a Verify: range copied from a brief, a boost the user asked for), the cards themselves (card-set-lint.sh), a Files: line that omits a card's file, a status that is untrue, a Coverage row naming a card with no row (coverage-close.sh names it at close), a table inside a code fence, a marker-like line below the table with another value (`Ultra: false`, `- goal: true north`), a `\|` in another table's cell, a bare | inside a card or Coverage cell (in backticks), which splits it as a `\|` does.
+# Misses: whether a marker belongs (a Verify: range copied from a brief, a boost the user asked for), the cards themselves (card-set-lint.sh), a Files: line that omits a card's file, a status that is untrue, a Coverage row naming a card with no row (coverage-close.sh names it at close), a table inside a code fence (only stray-row skips fenced lines), a marker-like line below the table with another value (`Ultra: false`, `- goal: true north`), a `\|` in another table's cell, a bare | inside a card or Coverage cell (in backticks), which splits it as a `\|` does.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/index-lint.sh
 set -uo pipefail
 
@@ -47,9 +47,16 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" '
     out["rest"] = r; return k
   }
   # A boost tier is any well-formed (model=<m>[, effort=<e>]): the task-runner role-floors lever sets (model=haiku) by hand.
+  #   Only a parenthesis right after "true" is a tier; text after it is a note every reader ignores.
+  function tier_ok(s, lean,   t) {
+    t = s; sub(/^[A-Za-z]+: true[ \t]*/, "", t)
+    if (substr(t, 1, 1) != "(") return 1
+    if (t ~ /^\(model=[A-Za-z0-9._-]+(, effort=[a-z]+)?\)/) return 1
+    return lean && t ~ /^\(boost=off\)/
+  }
   function exact(k, s) {
-    if (k == "ultra") return s ~ /^Ultra: true( \(model=[A-Za-z0-9._-]+(, effort=[a-z]+)?\))?([ \t]*$|[ \t]+—[ \t])/
-    if (k == "goal") return s ~ /^Goal: true( \((model=[A-Za-z0-9._-]+(, effort=[a-z]+)?|boost=off)\))?([ \t]*$|[ \t]+—[ \t])/
+    if (k == "ultra") return s ~ /^Ultra: true([ \t]|$)/ && tier_ok(s, 0)
+    if (k == "goal") return s ~ /^Goal: true([ \t]|$)/ && tier_ok(s, 1)
     if (k == "verify") return s ~ /^Verify: range[ \t]*$/
     if (k == "milestone") return s ~ /^Milestone: [A-Za-z0-9][A-Za-z0-9._-]*[ \t]*$/
     return s ~ /^Tracks: true[ \t]*$/
@@ -79,7 +86,7 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" '
   function endtable() { intable = 0; curcard = 0; curcov = 0; curother = 0 }
   # A row no reader reads as a card: in a table that is neither the card nor the Coverage table, or indented (it ends the table).
   function stray(how) {
-    if (trim($2) ~ /^[0-9]+$/) fail(sprintf("stray-row: line %d \"%s\" opens with a card number %s, and no reader reads it; put the card in the card table (line %d), or open the row with no bare number", NR, show($0), how, cardline))
+    if (!infence && trim($2) ~ /^[0-9]+$/) fail(sprintf("stray-row: line %d \"%s\" opens with a card number %s, and no reader reads it; put the card in the card table (line %d), or open the row with no bare number", NR, show($0), how, cardline))
   }
   # A CRLF index reads as LF, as in card-status.sh, coverage-close.sh and the idx_cards of candor gate.sh (each strips the CR first) and the marker reads ([[:space:]]* takes it); assigning $0 re-splits the fields.
   { sub(/\r$/, "") }
@@ -132,6 +139,8 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" '
 
   {
     endtable()
+    # A fenced example is no row: stray-row skips lines between ``` or ~~~ fences, as the first_depends of plan-overlap.sh does.
+    if ($0 ~ /^[ \t]*(```|~~~)/) { f = $0; sub(/^[ \t]*/, "", f); f = substr(f, 1, 3); if (!infence) { infence = 1; fencech = f } else if (f == fencech) infence = 0 }
     if (cardtab && $0 ~ /^[ \t]+\|/) stray("on an indented line, which ends the table for every reader,")
     k = marker_key($0, mk)
     if (k != "" && !ntab) {

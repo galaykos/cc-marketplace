@@ -39,7 +39,7 @@ ROWS="$rows" LRC="$lrc" STATUSES="$statuses" LC_ALL=C awk -F'|' '
     for (i = 1; i <= n; i++) {
       t = index(row[i], "\t"); if (!t) continue
       raw = substr(row[i], 1, t - 1); id = norm(raw); cell = substr(row[i], t + 1); w = word(cell)
-      if (w == "") { printf "status: card %s: \"%s\" does not open with a task-runner status word (%s), so it is not done; write its true status with card-status.sh --card %s --to <word>\n", raw, show(cell), words, raw; bad = 1 }
+      if (w == "") { printf "status: card %s: \"%s\" does not open with a task-runner status word (%s), so it is not done; write its true status with card-status.sh --card %s --to <word>, then run coverage-close again\n", raw, show(cell), words, raw; bad = 1 }
       cards[id] = 1; status[id] = tolower(cell); done[id] = (w == "done"); havecards = 1
     }
   }

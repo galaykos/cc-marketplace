@@ -619,7 +619,7 @@ pointing at each other; (a) gave it to task-runner (`task-execution/references/r
 
 The user's pick "all a" (relayed 2026-12-07) for the coordinator's independent review of #341 at 1b31424e. Below the card table the lint named only an exact marker, so `ultra: true (…)`, `  Ultra: true` and `Ultra:true` there passed while no reader read them (candor then owed no red-team panel that 0.17.4's case-insensitive grep owed). It now folds case, indent, bullet and the space after the colon before comparing; a value that differs (`Verify: npm test`, `Ultra: false`) stays silent and is listed in Misses. A `Files:`/`Cards:` line under no milestone heading (`## Milestone: A`, which no reader takes as a milestone) is `milestone-none`. The CR comment said every reader strips the CR; two did not (card-status.sh, candor's `idx_skipped`), so it now names the readers that do. Cases: `index-lint.test.sh` 5 (4 failing at 1b31424e, one silent control).
 
-### 2026-12-09 — one vocabulary, one table shape (0.68.8, backlog P04b)
+### 2026-12-09 — one vocabulary, one table shape (0.68.9, backlog P04b)
 
 Twelve rows of the 12-08 backlog ledger (`.cc-artifacts/plugin-review-2026-12-06/BACKLOG-2026-12-08.md`, gitignored): the
 #341 review lows (WP8, round 2, round 3), #349's 7c and track-orchestration's status words. The goal: a row the lint passes
@@ -629,7 +629,9 @@ relayed from the user's 12-08 "do all recommended, until we are done":
 - **A digit-first row outside the card and Coverage tables FAILs** (`stray-row`, L341-1). "Digit-first" is read as the
   grammar's card id, a first cell of digits only, so a Coverage criterion `1. …` or a `W1` wave row stays silent. A
   second card table's rows draw only `card-table-twice`, and a table above the card table only `first-table`. An
-  indented row opening with a card number after the card table is one too: it ends the table for card-status.sh.
+  indented row opening with a card number after the card table is one too: it ends the table for card-status.sh. Lines
+  inside a ``` or ~~~ fence are skipped (the coordinator's review of #357: a fenced example FAILed every write), the
+  way plan-overlap.sh's `first_depends` skips them; the other rules still read fenced lines, as the readers do.
 - **No `\|` in a cell** (`pipe-escape`, L341-2). Every reader runs `awk -F'|'`, so a `\|` in a title moved card 03's
   Status column to the next cell (`B` in the harness). The lint names it in card rows, as picked, and in Coverage rows,
   where coverage-close reads `Covered by` by position the same way.
@@ -638,7 +640,9 @@ relayed from the user's 12-08 "do all recommended, until we are done":
   `marker-form`, since task-runner's boost-execution falls to a legacy tier on it. The first cut accepted only the fixed
   `(model=auto, effort=xhigh)` (`ultra/SKILL.md` § Fixed tier); PR #357's review found task-runner documents a hand-set
   `Ultra: true (model=haiku)` as a lever (`delegation-contracts/references/role-floors.md`), so any well-formed tier, and
-  a bare marker, pass. A key written twice is `marker-dup`
+  a bare marker, pass. The coordinator's review of #357 then found the tier and its tail checked as one pattern, so
+  `(model=auto, effort=xhigh) - requires …` drew "tier is malformed", which was false: only the parenthesis right after
+  `true` is a tier now, and text after it is a note. A key written twice is `marker-dup`
   (same value) or `marker-conflict` (two values; overseer takes the first `Milestone:`). `Ultra:` beside
   `Goal: true (boost=off)` is `marker-conflict`: goal-lean writes no `Ultra:` line, and every reader takes it as a
   boost. A bold or colon-less marker is folded before the key, colon-less only for `ultra/goal/tracks true` and
@@ -667,8 +671,8 @@ relayed from the user's 12-08 "do all recommended, until we are done":
 - L341r2-3 (header names `milestone-none`), L341r3-7 (Misses listed a milestone's legitimate `Verify: npm test`) and
   L352-Q2 (the CR comment cited candor's `idx_skipped`, `idx_cards` since #352) are wording.
 
-Measured after the review round: `index-lint.test.sh` 84 cases, 26 red on 0.68.7; `index-grammar.test.sh` 91 cases, 17 red
-on 0.68.7. Both
+Measured after the coordinator's round: `index-lint.test.sh` 90 cases, 28 red on 0.68.8; `index-grammar.test.sh` 91 cases,
+17 red on 0.68.8. Both
 green under mawk 1.3.4, busybox awk and, in `scripts/bash32-harnesses.sh`'s bash 3.2 image, gawk.
 
 ## plugins/taskmaster/scripts/__tests__/index-grammar.test.sh
@@ -936,6 +940,12 @@ Red on 0.55.0, green on 0.56.0: `scripts/__tests__/phase-sentinel.test.sh` secti
 and 11 (22 of 45 fail on the old script and reader), `shape-guard.test.sh` (B's clear
 leaves A's guard up; an owner-less file guards no session), and
 `scripts/smoke/hook-guard-tests.sh` "two sessions: B's phase stays out of A's claim key".
+
+### 2026-12-08 (backlog P03, H07): the one writer, in fact
+
+The header called this "the one script writer" while task-runner's `register-run.sh`, git-workflow's `/git-workflow:finish` and code-architecture's `/code-architecture:work` each wrote the JSON by hand when this script missed, and task-runner's `/task-runner:run` deleted the file by hand at the run's close. Those four now run this script through their own `scripts/phase.sh` (`templates/blocks/phase-writer.md` finds it), and do nothing when there is no taskmaster; the header says "the one writer". Its Misses line names what still is not gated: a command or skill spelling the sentinel's JSON fails task-runner's `scripts/__tests__/phase.test.sh`, a script writing or deleting the file does not. The script itself is unchanged: `write` still leaves a legacy `.claude/cc-phase/<key>.json` alone, `clear` removes both.
+
+Round 2 (2026-12-09): the header now reads "the one writer … where taskmaster is installed", and names `templates/blocks/phase-writer.md`'s fallback, which writes the same file for hosts without it. A command, agent or skill body spelling the JSON or deleting the file fails `validate.sh` (`pc_phase_handwrite`), no longer a grep in task-runner's harness. The harness pins `--cwd=<dir>`.
 
 ## plugins/taskmaster/scripts/preview-check.sh
 
