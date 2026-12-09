@@ -116,7 +116,7 @@ merge, no negotiation. Naming taste, structural style, "I would have used a
 map here": preferences — worth considering, fine to decline with a reason.
 Label which is which in both directions; treating preferences as blockers
 stalls work, and treating defects as preferences ships them. A finding that
-carries no severity counts as blocking until its author says otherwise.
+carries no severity counts as blocking until its author says otherwise (**agent-graded**).
 
 ## After applying
 
@@ -126,7 +126,7 @@ system — exactly the conditions that produce regressions two modules away.
 The change that goes back for re-review is the verified one, and the reply
 says what changed and how it was re-verified, not just "done". A fix whose
 finding you never reproduced failing and then passing is reported as "fixed,
-not re-checked", never as verified.
+not re-checked", never as verified. Standing: **agent-graded**.
 
 ## Inline review threads on a PR
 

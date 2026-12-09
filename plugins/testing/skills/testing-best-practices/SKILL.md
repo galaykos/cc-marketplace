@@ -25,6 +25,7 @@ behavior must not break a test. Corollaries:
   not succeed: a silent no-op passes "did not succeed". Assert every field the step
   changes, not only the total. And feed the guard zero, a negative, a fraction and one
   past each side of the limit: with only typical values, deleting the guard stays green.
+  Standing: **agent-graded**.
 
 ## Pyramid pragmatics
 
