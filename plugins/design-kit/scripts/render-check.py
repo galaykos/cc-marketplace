@@ -6,6 +6,7 @@ Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/desi
 """
 import argparse
 import base64
+import contextlib
 import hashlib
 import importlib.util
 import json
@@ -55,6 +56,8 @@ DEFAULT_WIDTHS = [390, 768, 1280]
 DEFAULT_RENDERS = [(390, "light"), (768, "light"), (1280, "light"), (390, "dark"), (1280, "dark")]
 THEMES = ("light", "dark")
 MAX_RENDERS = 6
+SIGNALS = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)
+_STOPPING = []  # the signal that began the exit: those after it are ignored
 
 
 def die(msg, rc):
@@ -89,11 +92,75 @@ def start_server(docroot):
 
 
 def exit_on_signals():
-    """Makes SIGTERM, SIGHUP and SIGINT an exit 4 that still closes the browser and removes its profile."""
+    """Makes SIGTERM, SIGHUP and SIGINT an exit 4 that still closes the browser and removes its profile: the first one raises, any later one is ignored."""
     def stop(signum, _frame):
+        if _STOPPING:
+            return
+        _STOPPING.append(signum)
         raise SystemExit(4)
-    for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+    for s in SIGNALS:
         signal.signal(s, stop)
+
+
+@contextlib.contextmanager
+def signals_held():
+    """SIGTERM, SIGHUP and SIGINT blocked for the block, whatever handler is set, and handled as it ends: one raised inside would leave a browser started and unnamed, or a close cut short."""
+    old = signal.pthread_sigmask(signal.SIG_BLOCK, SIGNALS)
+    try:
+        yield
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, old)
+
+
+# Stalled, write_by(), browser_env() and leftover(): one of three byte-identical copies (design-kit render-check.py and snapshot.sh, taskmaster preview-check.sh), held equal by validate.sh's pc_browser_copies and both plugins' harnesses.
+class Stalled(OSError):
+    """The browser has not taken a whole command by the write's deadline: it stopped reading, which no page can make it do (so an OSError, as a closed pipe is, and not the TimeoutError of a slow answer). taken: the bytes of it the browser did take."""
+
+    def __init__(self, text, taken=0):
+        OSError.__init__(self, text)
+        self.taken = taken
+
+
+def write_by(fd, data, deadline):
+    """Writes data to fd, set non-blocking, by deadline (time.monotonic()); Stalled when the reader has not taken all of it by then."""
+    view = memoryview(data)
+    while view:
+        try:
+            view = view[os.write(fd, view):]
+            continue
+        except BlockingIOError:
+            pass
+        left = deadline - time.monotonic()
+        if left <= 0 or not select.select([], [fd], [], left)[1]:
+            raise Stalled("the browser took %d of a command's %d bytes in time" % (len(data) - len(view), len(data)), len(data) - len(view))
+
+
+def browser_env():
+    """This environment with TMPDIR made absolute: Chrome links its profile's SingletonSocket into TMPDIR as given, and leftover() follows an absolute link only."""
+    env = dict(os.environ)
+    if env.get("TMPDIR") and not os.path.isabs(env["TMPDIR"]):
+        env["TMPDIR"] = os.path.abspath(env["TMPDIR"])
+    return env
+
+
+def leftover(profile):
+    """Removes the folder of the singleton socket of the browser that used profile: Chrome keeps it outside the profile, in its TMPDIR, and removes it on a clean exit only, so a killed browser leaves it; the profile's SingletonSocket link names it. Call it once the browser has ended."""
+    try:
+        target = os.readlink(os.path.join(profile, "SingletonSocket"))
+    except OSError:
+        return
+    if not os.path.isabs(target) or os.path.basename(target) != "SingletonSocket":
+        return  # read against this process's directory, a relative link could name another folder: the browser gets an absolute TMPDIR
+    held = os.path.dirname(target)
+    for name in ("SingletonSocket", "SingletonCookie"):
+        try:
+            os.unlink(os.path.join(held, name))
+        except OSError:
+            pass
+    try:
+        os.rmdir(held)  # not rmtree: a folder holding anything else is not the browser's alone
+    except OSError:
+        pass
 
 
 def resolve(docroot, page):
@@ -156,15 +223,29 @@ class Chrome:
 
     PREFS = None  # the throwaway profile's Preferences, written before the launch
 
-    def __init__(self, exe, deadline, call_s=10.0):
+    def __init__(self, exe, deadline, call_s=10.0, start=True):
+        """The driver of one browser at exe. With start=False the browser starts at start(), which a caller runs inside the try whose finally closes it, so no signal falls between the launch and that try."""
+        self.exe = exe
         self.deadline = deadline  # absolute: no read waits past it
         self.call_s = call_s  # what a call that names no timeout waits
         self.stand_in = None  # the answer open_bytes gives each request it pauses
         self.answered = False  # the browser answered a command: a later failure is not a sandbox that never started
         # The sandbox stays on, as for dk notes --shot: off only as root, where Chrome refuses it, or on DESIGN_KIT_BROWSER_NO_SANDBOX=1.
         self.sandboxed = not (os.geteuid() == 0 or os.environ.get("DESIGN_KIT_BROWSER_NO_SANDBOX") == "1")
+        self.parts, self.held, self.nul = [], 0, -1  # bytes read and not yet parsed, their length, the offset of their first NUL
+        self.seq, self.events, self.kept, self.lost, self.urls = 0, [], {}, {}, {}
+        self.proc = self.cmd_w = self.out_r = self.profile = None
+        self.err_path = ""
+        self.closed = self.broken = False  # broken: the browser holds part of a command, so nothing more is sent
+        self.until = None  # the deadline of the call or wait under way, which a send made inside it (an override's answer to an event) keeps to
+        if start:
+            self.start()
+
+    def start(self):
+        """Launches the browser with SIGTERM, SIGHUP and SIGINT held; on any failure, a signal's included, closes what it started and raises."""
         self.profile = tempfile.mkdtemp(prefix="dk-check-")
         self.err_path = os.path.join(self.profile, "browser-stderr")
+        cmd_r = out_w = None
         try:
             if self.PREFS:
                 os.mkdir(os.path.join(self.profile, "Default"))
@@ -172,8 +253,10 @@ class Chrome:
                     json.dump(self.PREFS, fh)
             cmd_r, self.cmd_w = os.pipe()
             self.out_r, out_w = os.pipe()
+            os.set_blocking(self.cmd_w, False)  # send() waits for room in select(), up to its deadline, never inside write()
 
             def wire():
+                signal.pthread_sigmask(signal.SIG_UNBLOCK, SIGNALS)  # the browser does not inherit the block below
                 a, b = os.dup(cmd_r), os.dup(out_w)
                 os.dup2(a, 3)
                 os.dup2(b, 4)
@@ -183,19 +266,21 @@ class Chrome:
                 sandbox = ["--no-sandbox"]
                 print("dk check: the browser's sandbox is off (%s)" % ("running as root" if os.geteuid() == 0 else "DESIGN_KIT_BROWSER_NO_SANDBOX=1"),
                       file=sys.stderr)
-            with open(self.err_path, "wb") as err:
+            with signals_held(), open(self.err_path, "wb") as err:
                 self.proc = subprocess.Popen(
-                    [exe, "--headless=new", "--disable-gpu", *sandbox, "--hide-scrollbars", "--no-first-run", "--no-default-browser-check",
+                    [self.exe, "--headless=new", "--disable-gpu", *sandbox, "--hide-scrollbars", "--no-first-run", "--no-default-browser-check",
                      "--remote-debugging-pipe", "--user-data-dir=" + self.profile, *NO_NETWORK, "about:blank"],
-                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=err,
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=err, env=browser_env(),
                     preexec_fn=wire, close_fds=False, start_new_session=True)
+                os.close(cmd_r)
+                os.close(out_w)
+                cmd_r = out_w = None
         except BaseException:
-            shutil.rmtree(self.profile, ignore_errors=True)
+            for fd in (cmd_r, out_w):
+                if fd is not None:
+                    os.close(fd)
+            self.close(grace=0)
             raise
-        os.close(cmd_r)
-        os.close(out_w)
-        self.parts, self.held, self.nul = [], 0, -1  # bytes read and not yet parsed, their length, the offset of their first NUL
-        self.seq, self.events, self.kept, self.lost, self.urls = 0, [], {}, {}, {}
 
     def read(self, deadline):
         while self.nul < 0:
@@ -216,19 +301,26 @@ class Chrome:
         msg = json.loads(raw)
         if msg.get("method") == "Page.javascriptDialogOpening":
             # alert(), confirm() and prompt() block the page until answered: accept, as a user clicking OK would
-            self.send("Page.handleJavaScriptDialog", {"accept": True}, msg.get("sessionId"))
+            self.send("Page.handleJavaScriptDialog", {"accept": True}, msg.get("sessionId"), deadline)
         elif msg.get("method") == "Fetch.requestPaused" and self.stand_in:
-            self.send("Fetch.fulfillRequest", dict(self.stand_in, requestId=msg["params"]["requestId"]), msg.get("sessionId"))
+            self.send("Fetch.fulfillRequest", dict(self.stand_in, requestId=msg["params"]["requestId"]), msg.get("sessionId"), deadline)
         return msg
 
-    def send(self, method, params=None, session=None):
+    def send(self, method, params=None, session=None, deadline=None):
+        """Writes one command by deadline, else by the call or wait under way, else call_s from now within the run's; Stalled when the browser has not taken it, and at once after one it took part of, whose rest would garble the next."""
+        if self.broken:
+            raise Stalled("the browser holds part of an earlier command: nothing more is sent")
         self.seq += 1
         msg = {"id": self.seq, "method": method, "params": params or {}}
         if session:
             msg["sessionId"] = session
-        data = json.dumps(msg).encode() + b"\0"
-        while data:
-            data = data[os.write(self.cmd_w, data):]
+        if deadline is None:
+            deadline = self.until if self.until is not None else min(time.monotonic() + self.call_s, self.deadline)
+        try:
+            write_by(self.cmd_w, json.dumps(msg).encode() + b"\0", deadline)
+        except Stalled as exc:
+            self.broken = exc.taken > 0
+            raise
         return self.seq
 
     def keep(self, e):
@@ -253,35 +345,43 @@ class Chrome:
         self.events.append(e)
 
     def call(self, method, params=None, session=None, timeout=None, last=False):
-        want = self.send(method, params, session)
         timeout = self.call_s if timeout is None else timeout
         deadline = time.monotonic() + (timeout if self.answered or last else max(timeout, START_S))
         if not last:
             deadline = min(deadline, self.deadline)
-        while True:
-            r = self.read(deadline)
-            if r.get("id") == want:
-                self.answered = True
-                if "error" in r:
-                    raise RuntimeError("%s: %s" % (method, r["error"].get("message", r["error"])))
-                return r.get("result", {})
-            if "method" in r:
-                self.keep(r)
+        want = self.send(method, params, session, deadline)
+        outer, self.until = self.until, deadline
+        try:
+            while True:
+                r = self.read(deadline)
+                if r.get("id") == want:
+                    self.answered = True
+                    if "error" in r:
+                        raise RuntimeError("%s: %s" % (method, r["error"].get("message", r["error"])))
+                    return r.get("result", {})
+                if "method" in r:
+                    self.keep(r)
+        finally:
+            self.until = outer
 
     def wait_for(self, session, method, timeout):
         deadline = min(time.monotonic() + timeout, self.deadline)
         seen = 0
-        while True:
-            for e in self.events[seen:]:
-                if e.get("sessionId") == session and e["method"] == method:
-                    return True
-            seen = len(self.events)
-            try:
-                r = self.read(deadline)
-            except TimeoutError:
-                return False
-            if "method" in r:
-                self.keep(r)
+        outer, self.until = self.until, deadline
+        try:
+            while True:
+                for e in self.events[seen:]:
+                    if e.get("sessionId") == session and e["method"] == method:
+                        return True
+                seen = len(self.events)
+                try:
+                    r = self.read(deadline)
+                except TimeoutError:
+                    return False
+                if "method" in r:
+                    self.keep(r)
+        finally:
+            self.until = outer
 
     def evaluate(self, session, expression, timeout, context=None):
         params = {"expression": expression, "awaitPromise": True, "returnByValue": True}
@@ -346,46 +446,40 @@ class Chrome:
         except OSError:
             return ""
 
-    def close(self, grace=10):
-        try:
-            self.call("Browser.close", timeout=min(5, grace), last=True)
-        except Exception:
-            pass
-        try:
-            self.proc.wait(timeout=grace)
-        except subprocess.TimeoutExpired:
-            os.killpg(self.proc.pid, signal.SIGKILL)
-            try:
-                self.proc.wait(timeout=2)
-            except subprocess.TimeoutExpired:
-                pass
-        for fd in (self.cmd_w, self.out_r):
-            try:
-                os.close(fd)
-            except OSError:
-                pass
-        if self.proc.returncode is not None:
-            self.leftover()
-        shutil.rmtree(self.profile, ignore_errors=True)
-
-    def leftover(self):
-        """Removes the folder of the browser's singleton socket, which it keeps outside its profile (in its TMPDIR) and removes on a clean exit only, so a browser killed above leaves it; the profile's own SingletonSocket link names it. Called once the browser has ended."""
-        try:
-            target = os.readlink(os.path.join(self.profile, "SingletonSocket"))
-        except OSError:
-            return
-        if not os.path.isabs(target) or os.path.basename(target) != "SingletonSocket":
-            return
-        held = os.path.dirname(target)
-        for name in ("SingletonSocket", "SingletonCookie"):
-            try:
-                os.unlink(os.path.join(held, name))
-            except OSError:
-                pass
-        try:
-            os.rmdir(held)  # not rmtree: a folder holding anything else is not the browser's alone
-        except OSError:
-            pass
+    def close(self, grace=10, reap=2):
+        """Asks the browser to close and waits grace seconds (none at 0), then kills its group, never once reaped, and waits reap seconds more; removes its profile, and its singleton folder once it has ended. Runs once, signals held throughout."""
+        with signals_held():
+            if self.closed:
+                return
+            self.closed = True
+            if self.proc is not None:
+                if grace > 0:
+                    try:
+                        self.call("Browser.close", timeout=min(5, grace), last=True)
+                    except Exception:
+                        pass
+                try:
+                    self.proc.wait(timeout=grace)
+                except subprocess.TimeoutExpired:
+                    try:
+                        os.killpg(self.proc.pid, signal.SIGKILL)  # not reaped yet, so its pid is still its group's
+                    except OSError:
+                        pass
+                    try:
+                        self.proc.wait(timeout=reap)
+                    except subprocess.TimeoutExpired:
+                        pass
+            for fd in (self.cmd_w, self.out_r):
+                if fd is not None:
+                    try:
+                        os.close(fd)
+                    except OSError:
+                        pass
+            self.cmd_w = self.out_r = None
+            if self.profile is not None:
+                if self.proc is None or self.proc.returncode is not None:
+                    leftover(self.profile)
+                shutil.rmtree(self.profile, ignore_errors=True)
 
 
 def short(u, origin):
@@ -600,12 +694,13 @@ def main(argv=None):
     changes, prior = [], previous_version(real, head) if not last else None
 
     exit_on_signals()
-    try:
-        ch = Chrome(exe, started + TOTAL_S)
-    except OSError as exc:
-        die("could not start %s: %s; not checked" % (exe, exc.strerror or exc), 4)
+    ch = Chrome(exe, started + TOTAL_S, start=False)
     failed = None
     try:
+        try:
+            ch.start()
+        except OSError as exc:
+            die("could not start %s: %s; not checked" % (exe, exc.strerror or exc), 4)
         # first command: a page cannot save a file of its choosing during a check
         ch.call("Browser.setDownloadBehavior", {"behavior": "deny"})
         stuck = None  # a page that hangs, or never runs the check, does the same at every width

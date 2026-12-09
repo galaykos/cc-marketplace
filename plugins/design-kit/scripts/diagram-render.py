@@ -8,10 +8,6 @@ import importlib.util
 import json
 import os
 import re
-import shutil
-import signal
-import subprocess
-import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -123,10 +119,11 @@ def render(sources, variants, seconds, cut=None):
     results = [{"svgs": {}} for _ in sources]
     deadline = time.monotonic() + seconds
     left = lambda: max(0.1, deadline - time.monotonic())
-    ch, why, ended = None, None, False
+    why, ended = None, False
+    ch = rc.Chrome(exe, deadline, start=False)
     try:
         try:
-            ch = rc.Chrome(exe, deadline)
+            ch.start()
             ch.call("Browser.setDownloadBehavior", {"behavior": "deny"})
             _, sid = ch.open(1280, 800, ch.sealed())
             ch.call("Runtime.evaluate", {"expression": code}, sid, left())
@@ -148,7 +145,7 @@ def render(sources, variants, seconds, cut=None):
                     else:
                         results[k] = {"why": "mermaid: " + _one_line(got.get("error") or "no SVG")}
         except TimeoutError as exc:
-            if ch is not None and time.monotonic() < ch.deadline - 0.05:
+            if time.monotonic() < ch.deadline - 0.05:
                 why = "not rendered (the browser failed: %s)" % _one_line(exc)
             else:
                 why = cut or "the page's %g s render cap ran out" % render_seconds()
@@ -161,38 +158,12 @@ def render(sources, variants, seconds, cut=None):
         ended = True
         return results
     finally:
-        if ch is not None:
-            _stop(ch, ended and deadline - time.monotonic() >= CLOSE_S)
+        _stop(ch, ended and deadline - time.monotonic() >= CLOSE_S)
 
 
 def _stop(ch, graceful):
-    """Closes the render browser when graceful, else kills its group at once; its group is killed and its profile and singleton folder removed either way."""
-    try:
-        singleton = os.path.dirname(os.readlink(os.path.join(ch.profile, "SingletonSocket")))
-    except OSError:
-        singleton = None
-    try:
-        if graceful:
-            ch.close(grace=CLOSE_S / 2)
-    finally:
-        try:
-            os.killpg(ch.proc.pid, signal.SIGKILL)
-        except OSError:
-            pass
-        if not graceful:
-            try:
-                ch.proc.wait(timeout=STOP_S)
-            except subprocess.TimeoutExpired:
-                pass
-            for fd in (ch.cmd_w, ch.out_r):
-                try:
-                    os.close(fd)
-                except OSError:
-                    pass
-        shutil.rmtree(ch.profile, ignore_errors=True)
-        # a killed browser leaves the folder its profile's SingletonSocket links to in TMPDIR; a closed one removes it itself
-        if singleton and os.path.dirname(os.path.realpath(singleton)) == os.path.realpath(tempfile.gettempdir()):
-            shutil.rmtree(singleton, ignore_errors=True)
+    """Closes the render browser when graceful, else kills its group at once, both through Chrome.close(): it reaps the browser, kills the group only before reaping it, and removes the profile, and the singleton folder once the browser has ended."""
+    ch.close(grace=CLOSE_S / 2 if graceful else 0, reap=2 if graceful else STOP_S)
 
 
 def _ids(svg):

@@ -1,4 +1,4 @@
-# export-lib.sh, sourced by the export harnesses and dk.test.sh once $tmp (the harness's temp dir) is set: nonet (render-check.py's NO_NETWORK, read from it), stand_in, launched, listen, pdfis, port8123 and left (which reads $tt, page-export.py's TMPDIR).
+# export-lib.sh, sourced by the export harnesses, dk.test.sh, check.test.sh and snapshot.test.sh once $tmp (the harness's temp dir) is set: nonet (render-check.py's NO_NETWORK, read from it), stand_in, devtools_stand_in, launched, listen, pdfis, port8123 and left (which reads $tt, page-export.py's TMPDIR).
 # Misses: port8123 sees only a process whose arguments name $tmp, through /proc (else lsof, else it says it cannot look); launched reads a stand-in's arguments, not what a real browser did with them.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/export-lib.sh
 nonet=()
@@ -14,6 +14,67 @@ stand_in() {
 for a in "$@"; do printf '%s\n' "$a" >> "$FAKE_LOG"; done
 EOF
     printf 'echo %s >&2\nexit 1\n' "'${2:-No usable sandbox!}'"; } > "$1"
+  chmod +x "$1"
+}
+
+# devtools_stand_in <path>: a browser that speaks the DevTools pipe and needs no Chrome. It lays out Chrome's singleton folder in its TMPDIR as given (relative
+# stays relative, as Chrome's does; it runs on when its profile is already gone, as a browser its driver lost would) and appends each command's method, then
+# "eof" on its pipe's end before it exits, to STAND_IN_LOG: a stand-in its driver killed never writes "eof". STAND_IN_TABS=0 answers no tab ids;
+# STAND_IN_LOAD=1 sends the load event after Page.navigate; STAND_IN_READ: one (answer one command, exit), deaf (answer one, stop reading), slow (answer one,
+# read on 1.5 s later), deaf-at:<method> (stop reading once a command naming it begins); STAND_IN_CLOSE: answer (default), never, quit (exit unanswered),
+# slow (2 s, then "closed" in the log, then exit).
+devtools_stand_in() {
+  cat > "$1" <<'PY'
+#!/usr/bin/env python3
+import json, os, sys, time
+log = open(os.environ.get("STAND_IN_LOG") or os.devnull, "a", buffering=1)
+profile = next(a.split("=", 1)[1] for a in sys.argv if a.startswith("--user-data-dir="))
+held = os.path.join(os.environ.get("TMPDIR") or "/tmp", "com.google.Chrome.standin%d" % os.getpid())
+os.makedirs(held)
+open(os.path.join(held, "SingletonSocket"), "w").close()
+os.symlink("4242", os.path.join(held, "SingletonCookie"))
+try:
+    os.symlink(os.path.join(held, "SingletonSocket"), os.path.join(profile, "SingletonSocket"))
+except OSError:
+    pass
+read, close = os.environ.get("STAND_IN_READ", ""), os.environ.get("STAND_IN_CLOSE", "answer")
+answers = {} if os.environ.get("STAND_IN_TABS") == "0" else {
+    "Target.createTarget": {"targetId": "T1"}, "Target.attachToTarget": {"sessionId": "S1"}, "Page.navigate": {"frameId": "F1"},
+    "Page.createIsolatedWorld": {"executionContextId": 7}}
+put = lambda obj: os.write(4, json.dumps(obj).encode() + b"\0")
+buf, n = b"", 0
+while True:
+    chunk = os.read(3, 65536)
+    if not chunk:
+        log.write("eof\n")
+        raise SystemExit(0)
+    buf += chunk
+    if read.startswith("deaf-at:") and ('"method": "%s"' % read[8:]).encode() in buf:
+        log.write("deaf\n")
+        time.sleep(3600)
+    while b"\0" in buf:
+        raw, buf = buf.split(b"\0", 1)
+        msg = json.loads(raw)
+        log.write(msg["method"] + "\n")
+        if msg["method"] == "Browser.close" and close != "answer":
+            if close == "slow":
+                time.sleep(2)
+                log.write("closed\n")
+            if close != "never":
+                raise SystemExit(0)
+            continue
+        put({"id": msg["id"], "result": answers.get(msg["method"], {})})
+        if msg["method"] == "Page.navigate" and os.environ.get("STAND_IN_LOAD") == "1":
+            put({"method": "Page.loadEventFired", "sessionId": "S1", "params": {}})
+        n += 1
+        if n == 1 and read == "one":
+            raise SystemExit(0)
+        if n == 1 and read == "deaf":
+            log.write("deaf\n")
+            time.sleep(3600)
+        if n == 1 and read == "slow":
+            time.sleep(1.5)
+PY
   chmod +x "$1"
 }
 
