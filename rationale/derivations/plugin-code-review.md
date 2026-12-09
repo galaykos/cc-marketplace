@@ -1307,6 +1307,28 @@ The 2026-11-08 session: a PR merged on the host, then `git switch master` and a 
 pull, charged the whole reviewed branch to the switch's landing point.
 ```
 
+## plugins/code-review/scripts/__tests__/review-trigger-parity.test.sh
+
+Written for the WP15 leftover L-WP15a (2026-12-09). `commands/review.md` quotes code-architecture's lane trigger for its
+reviewer to decide when to dispatch the structural pass; nothing compared the two, so either could change alone. The
+harness reads the quote (wrapped lines joined by one space) and the `code-architecture:architecture-reviewer` row's
+fifth field (line 6 of that `lane.tsv` at this writing) and compares them byte for byte, then proves it can fail by
+rewording a copy of each.
+
+## plugins/code-review/scripts/__tests__/rv-sweep.test.sh
+
+Written for F49's code-review half and L-WP15b (2026-12-09). `.cc-artifacts/code-review/rv/` kept every
+`diff-<sha>.patch` and `arch-<tip>.md` the review wrote (13 MB in one checkout), and git-workflow's scratch inventory only
+ignores paths, it deletes nothing. The review now runs one `find … -mmin +20160 -exec rm -f -- {} +` line first;
+the harness runs that exact line from `commands/review.md`, so the gate tracks the text the model runs. Minutes, not
+`-mtime +13`: BSD find rounds `-mtime` up a day where GNU truncates, so the same line kept or removed a 13.5-day file by
+platform; the pins are 13.5 days kept and 14.5 days swept. `-exec rm -f`, not `-delete`: command-guard's destructive-guard
+reads `find -delete` under an untracked path as a loss git cannot restore and asks, which stalled every review after the
+first (found by the PR's review, reproduced); a non-recursive `rm -f` of the matched files is not judged. The harness feeds
+the line to destructive-guard when that plugin sits beside this one, after a control: the same line written with
+`-delete` must draw the ask, so a guard that exits silently cannot pass the case. `-type f` skips symlinks, and a symlinked `rv/` is
+not descended (find's default `-P` on its start path).
+
 ## plugins/code-review/scripts/debt-scan.sh
 
 ### Exclusions

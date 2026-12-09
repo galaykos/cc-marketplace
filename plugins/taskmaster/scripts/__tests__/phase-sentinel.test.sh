@@ -247,5 +247,12 @@ else
   printf 'SKIP: jq or remind.sh absent — two-session cases skipped\n'
 fi
 
+# ---- 13. --cwd=<dir>: other plugins' scripts/phase.sh read the project from --cwd <dir> and --cwd=<dir> before passing them here.
+E="$T/eq proj"; mkdir -p "$E"
+"$S" write build --owner task-runner:run --session EQ --cwd="$E" >/dev/null 2>&1; RC=$?
+[ "$RC" = 0 ] && [ -f "$E/.cc-artifacts/cc-phase/EQ.json" ] && ok "--cwd=<dir> writes at that directory's root" || bad "--cwd=<dir> write" "rc=$RC"
+"$S" clear --session EQ --cwd="$E" >/dev/null 2>&1; RC=$?
+[ "$RC" = 0 ] && [ ! -e "$E/.cc-artifacts/cc-phase/EQ.json" ] && ok "--cwd=<dir> clears there" || bad "--cwd=<dir> clear" "rc=$RC"
+
 printf -- '---- phase-sentinel: %s passed, %s failed ----\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

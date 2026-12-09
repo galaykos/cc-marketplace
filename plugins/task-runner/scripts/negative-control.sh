@@ -35,25 +35,26 @@ log()   { printf '%s: %s\n' "$PROG" "$*" >&2; }
 usage() { printf '%s: usage error: %s\n' "$PROG" "$1" >&2; exit 3; }
 halt()  { printf '%s: %s\n' "$PROG" "$1" >&2; exit 5; }
 
+# text_grep <text> <grep args...>: a pipe whose reader drains the rest. A bare `printf | grep -q` reads SIGPIPE (141) past 64 KiB as no match under pipefail; a here-string is a temp file and a process substitution a /dev/fd path, each failing where none can be had.
+text_grep() { local t="$1"; shift; printf '%s\n' "$t" 2>/dev/null | { r=0; grep "$@" || r=$?; cat > /dev/null; exit "$r"; }; }
 # classify_red: a run's combined output on stdin -> collection | build | assertion | unknown, assertion markers first, so a test asserting on the string "SyntaxError" stays an assertion.
-# Here-strings, never `printf | grep -q`: under pipefail an early match past 64 KiB of output is SIGPIPE (141), read as no match.
 classify_red() {
   local blob; blob=$(cat)
   # Never printed by a build/collection error. `not ok ` is not one: TAP prints it for any failing subtest, a load failure included.
-  if grep -Eq \
-     'AssertionError|ERR_ASSERTION|--- FAIL:|^E +assert|assert(ion)?[[:space:]]+(failed|error)|FAILED .*assert|expect\(|Expected:.*Received:' <<<"$blob"; then
+  if text_grep "$blob" -Eq \
+     'AssertionError|ERR_ASSERTION|--- FAIL:|^E +assert|assert(ion)?[[:space:]]+(failed|error)|FAILED .*assert|expect\(|Expected:.*Received:'; then
     printf 'assertion\n'; return 0
   fi
-  if grep -Eq \
-     'ERROR collecting|errors? during collection|INTERNALERROR|ModuleNotFoundError|ImportError|Cannot find module|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|cannot find package' <<<"$blob"; then
+  if text_grep "$blob" -Eq \
+     'ERROR collecting|errors? during collection|INTERNALERROR|ModuleNotFoundError|ImportError|Cannot find module|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|cannot find package'; then
     printf 'collection\n'; return 0
   fi
-  if grep -Eq \
-     'SyntaxError|IndentationError|TabError|\[build failed\]|# command-line-arguments|error TS[0-9]' <<<"$blob"; then
+  if text_grep "$blob" -Eq \
+     'SyntaxError|IndentationError|TabError|\[build failed\]|# command-line-arguments|error TS[0-9]'; then
     printf 'build\n'; return 0
   fi
   # Only once build/collection are ruled out: node --test prints ✖ for build failures too, and `not ok 1 - <file>` under its TAP reporter.
-  if grep -Eq '✖|✗|not ok ' <<<"$blob"; then
+  if text_grep "$blob" -Eq '✖|✗|not ok '; then
     printf 'assertion\n'; return 0
   fi
   printf 'unknown\n'; return 0
@@ -82,8 +83,7 @@ done
 if [ -n "$CARD" ]; then
   case "$CARD" in *[!a-zA-Z0-9._-]*) usage "--card carries path characters: $CARD" ;; esac
 fi
-# jq quotes every field: built by string, a Verify holding a newline or tab, or a target holding a quote, wrote invalid JSON,
-# and candor's read of the signature failed open. Without jq, control characters are dropped as review-skip.sh does.
+# jq quotes every field, so a newline, tab or quote in the Verify, target or reason stays valid JSON; without jq, esc drops control characters as review-skip.sh does.
 esc() { printf '%s' "$1" | tr -d '\000-\037' | sed 's/\\/\\\\/g; s/"/\\"/g'; }
 pass_json() { # pass_json <signature>
   jq -cn --arg card "$CARD" --arg target "$TARGET" --arg verify "$VERIFY" --arg signature "$1" \
