@@ -496,6 +496,16 @@ Residual:
 - Any token format newer than that commit is missed.
 - So is an OpenAI key whose halves are neither 58 nor 74 characters.
 
+### The URL row reads case-insensitively (0.19.5, 2026-12-09)
+
+Logged as a residual of #322/#323 (backlog L322-1, UNSURE because the loopback placeholder row already carried `i`). Reproduced 2026-12-09 against `scan.sh` before the change: a default password at `LOCALHOST`, `LOCALHOST:5432`, `LocalHost:5432/app` and `HOST.DOCKER.INTERNAL` denied, while the lowercase hosts, `127.0.0.1`, `0.0.0.0:3306` and `[::1]` with or without a port passed. Cause: the credential row was case-sensitive (`-`), so its optional host group did not match an upper-case host, the match ended at the `@`, and the placeholder row, which needs the host inside the match, never saw it. The placeholder row's own `i` could not help.
+
+Fix: flag `i` on the credential row, not a host group spelled `[Ll][Oo]…`. RFC 3986 makes a URI's scheme (3.1) and host (3.2.2) case-insensitive, and the rest of the row is negated classes and digits that case does not touch. Side effect, kept: a real credential behind an upper-case scheme (`POSTGRES://admin:<pw>@db`) passed before, because the scheme alternation did not match it; it now denies. No tracked file in this repository holds such a URL (`git grep`, 2026-12-09), so the change denies nothing here.
+
+The grep/JavaScript folding difference carries over safely: under a UTF-8 locale `grep -i` folds U+0131 into `i`, so `host.docker.` + U+0131 + `nternal` puts the host into the match, but the placeholder read runs under `LC_ALL=C` and does not fold it, so the URL denies; `redact-core.ts` folds the same characters before matching an `i` row and reads the placeholder on the original text, so it denies too (a `pattern-parity.test.sh` fixture).
+
+Settled without a user decision, as the safer option: `localhost.localdomain` stays out of the loopback list and still denies with a default password. Every surface reads this row, so `output-scan.sh`, `scan-range.sh`, `commit-scan.sh` and the mod changed with it. Harness: 13 cases fail with the 0.19.4 row and pass now (`scan-hook.test.sh` 5, `scan-range.test.sh` 2, `commit-scan.test.sh` 2, `output-scan.test.sh` 1, `pattern-parity.test.sh` 3).
+
 ## plugins/secret-scanning/hooks/redact.ts
 
 ### The Higgsfield signed upload URL (0.16.0, 2026-11-09)
@@ -677,6 +687,40 @@ command, so each fixture file is created first and the payload carries the comma
 wrote it. The cwd is a SUBDIRECTORY of a temp git repo, as after the model's `cd`.
 ```
 
+## plugins/secret-scanning/scripts/__tests__/scan-range.test.sh
+
+### Header
+
+Moved 2026-12-09 when the header was cut to three lines.
+
+```text
+# scan-range.test.sh — fixture cases for scripts/scan-range.sh in a throwaway git repo: a token on an added line is found, named by
+#   file:line and masked; the same token on a removed line, a clean range, a placeholder and a binary file are silent; a path is read
+#   whole; the patterns come from hooks/patterns.tsv through scan.sh's reader, hooks/patterns.sh (a temp copy without the row finds nothing,
+#   a row only scan.sh's checks reject exits 2); names git pads or quotes keep file:line; --cached reads the index; bad input exits 2.
+#   Secret shapes are assembled at runtime: the write guard would deny a write of this file.
+```
+
+### Local-dev default cases (0.19.5, 2026-12-09)
+
+Backlog L322-2: the loopback placeholder row (0.19.2) was proved through `scan.sh`, `output-scan.sh` and the parity harness only. Two path-mode cases now run it here: five default URLs (lower-, upper- and mixed-case hosts, `[::1]` with and without a port) exit 0, silent; a file holding a default at `LOCALHOST`, a real password at `LOCALHOST` and a default at `localhost.localdomain` names exactly the last two lines. Both fail against the 0.19.4 row, which was case-sensitive.
+
+## plugins/secret-scanning/scripts/__tests__/pattern-parity.test.sh
+
+### Header
+
+Moved 2026-12-09 when the header was cut to three lines.
+
+```text
+# pattern-parity.test.sh — one fixture set through hooks/scan.sh (a PreToolUse Write), hooks/output-scan.sh (a PostToolUse Bash
+#   stdout) and hooks/redact-core.ts (redact, under node): scan.sh denies exactly when the core reports a label and names the core's
+#   first label, output-scan.sh flags exactly then and names that label first, scan.sh passes the core's redacted
+#   text, a fixture's exact redacted text holds, both reject a malformed patterns.tsv at the same line, and redact stays under
+#   a time bound on an adversarial line. A documented grep/JavaScript difference is a divergence fixture naming the side that
+#   flags and its label. Every failure counts in the parity line. Secret shapes are assembled at runtime: the guard would deny
+#   a write of this file.
+```
+
 ## plugins/secret-scanning/scripts/scan-range.sh
 
 ### Header
@@ -743,6 +787,8 @@ Before 0.17.0 no hook ran on these calls, so each figure is the added cost. The 
 ### Harness
 
 `scripts/__tests__/commit-scan.test.sh`, against real PreToolUse payloads in a scratch repository with a bare remote. First written with 41 cases, of which 17 failed against a stub hook that prints nothing; the first CHANGELOG entry said 18, but the never-prints-the-value assertion passed on an empty reason. It now fails on one. After the 2026-11-12 review: 71 cases, 33 failing against that stub (every deny and every reason assertion), 16 failing against the first 0.17.0 hook. Required pairs: a staged secret denies, a clean commit is silent; `-a` with an unstaged tracked secret denies, a plain commit beside it is silent; a secret an earlier outgoing commit added (a later one deleted it) denies `git push`, the same after `git push` is silent; a placeholder value is silent. Silent neighbours named by the row: `git log`, `git commit --dry-run`, `echo "git commit"`, `git push --dry-run`.
+
+2026-12-09 (0.19.5, backlog L322-2): three cases run the loopback placeholder row through this hook. A staged file of default URLs at `localhost`, `LOCALHOST` and `[::1]` commits silently, the commit holding it pushes silently, and a staged real password at `LocalHost` denies, naming file:line. The first two fail against the 0.19.4 row.
 
 ### Review fixes (2026-11-12)
 

@@ -69,6 +69,22 @@ out=$(src "CORROBORATION: https://searched.example.net/only-a-snippet"); rc=$?
 [ "$rc" = 1 ] && ok "a CORROBORATION URL seen only in WebSearch results is not fetched" || bad "corroboration search-only (rc=$rc)"
 src "FETCH: https://example.org/report — retrieved 2026-11-07 — \"q\"
 CORROBORATION: none found" >/dev/null; [ $? = 0 ] && ok "CORROBORATION with no URL adds no citation" || bad "corroboration none found"
+# A value wrapped onto the lines below its field is read up to a blank line or the next `<word>:` line, so a URL there is cited too.
+out=$(src "$(printf '%s\n' 'CORROBORATION: an independent roundup (Tier-2),' '  https://invented.example.com/wrapped' 'COUNTER_EVIDENCE: none found')"); rc=$?
+[ "$rc" = 1 ] && printf '%s' "$out" | grep -q 'not fetched this session: https://invented.example.com/wrapped' && ok "an unfetched URL wrapped below a CORROBORATION line is not fetched" || bad "wrapped corroboration (rc=$rc out=$out)"
+src "$(printf '%s\n' 'CORROBORATION:' '  https://new.example.com/a')" >/dev/null; [ $? = 0 ] && ok "a fetched URL wrapped below an empty CORROBORATION: passes" || bad "wrapped fetched corroboration"
+out=$(src "$(printf '%s\n' 'CORROBORATION: https://new.example.com/a' 'COUNTER_EVIDENCE: https://invented.example.com/counter' '' 'CORROBORATION: https://example.org/report' '' 'see also https://invented.example.com/prose')"); rc=$?
+[ "$rc" = 0 ] && ok "a wrapped value stops at the next field line and at a blank line" || bad "wrap bounds (rc=$rc out=$out)"
+out=$(src "CORROBORATION: [https://new.example.com/a], **https://example.org/report**, https://new.example.com/a?! (“https://example.org/report”…) https://new.example.com/a:"); rc=$?
+[ "$rc" = 0 ] && ok "trailing brackets, emphasis, ?, !, :, a curly quote and an ellipsis are cut before the compare" || bad "trailing punctuation (rc=$rc out=$out)"
+VERIFIER_WRAPPED='CLAIM: Product X shipped in 2026
+VERDICT: confirmed
+FETCH: https://example.org/report — retrieved 2026-11-07T10:00Z — "Product X shipped in March 2026"
+CORROBORATION: a second outlet (Tier-2),
+  https://invented.example.com/wrapped
+COUNTER_EVIDENCE: none found'
+err=$(hook ultra-deep-research:verifier "$VERIFIER_WRAPPED" w1 2>&1 >/dev/null); rc=$?
+[ "$rc" = 2 ] && printf '%s' "$err" | grep -q 'invented.example.com/wrapped' && ok "a verdict corroborated by an unfetched URL on a wrapped line blocks" || bad "hook wrapped corroboration (rc=$rc err=$err)"
 err=$(hook ultra-deep-research:verifier "$VERIFIER_CORRO_INVENTED" c1 2>&1 >/dev/null); rc=$?
 [ "$rc" = 2 ] && printf '%s' "$err" | grep -q 'invented.example.com/second-source' && ok "a verdict corroborated by an unfetched source blocks with its URL" || bad "hook corroboration (rc=$rc err=$err)"
 hook ultra-deep-research:researcher "  url: https://invented.example.com/page" r1 2>/dev/null; [ $? = 2 ] && ok "a researcher citing an unfetched page blocks" || bad "researcher"

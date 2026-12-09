@@ -161,6 +161,18 @@ deny  "default password at a host starting localhost" "$(printf 'postgres://post
 deny  "default password at a host starting 127.0.0.1" "$(printf 'postgres://postgres:%s@127.0.0.1.attacker.net/app' 'postgres')"
 deny  "non-default secret at localhost"              "$(printf 'DATABASE_URL=postgres://admin:%s@localhost:5432/app' 'Sup3rS3cretVal')"
 deny  "default word after a colon in a longer password" "$(printf 'postgres://admin:%s@localhost/app' 'Zk93fQ:password')"
+# A URL's scheme and host are case-insensitive, so the URL row carries flag i: a loopback host in any letter case is released with a
+#   default password, and a real password there, a host that only starts like one, or an upper-case scheme still denies.
+allow "default password at LOCALHOST with a port"     Write "$(printf 'DATABASE_URL=postgres://postgres:%s@LOCALHOST:5432/app' 'postgres')"
+allow "default password at LocalHost, end of text"    Write "$(printf 'postgres://postgres:%s@LocalHost' 'password')"
+allow "default password at HOST.DOCKER.INTERNAL"      Write "$(printf 'MONGO=mongodb://admin:%s@HOST.DOCKER.INTERNAL:27017' 'password')"
+allow "upper-case default password at LOCALHOST"      Write "$(printf 'postgres://postgres:%s@LOCALHOST/app' 'POSTGRES')"
+allow "default password at [::1] without a port"      Write "$(printf 'postgres://postgres:%s@[::1]/app' 'postgres')"
+deny  "non-default secret at LOCALHOST"               "$(printf 'DATABASE_URL=postgres://admin:%s@LOCALHOST:5432/app' 'Sup3rS3cretVal')"
+deny  "non-default secret at [::1] with a port"       "$(printf 'DATABASE_URL=postgres://admin:%s@[::1]:5432/app' 'Sup3rS3cretVal')"
+deny  "default password at a host starting LOCALHOST" "$(printf 'postgres://postgres:%s@LOCALHOST.attacker.net/app' 'postgres')"
+deny  "default password at localhost.localdomain"     "$(printf 'postgres://postgres:%s@localhost.localdomain:5432/app' 'postgres')"
+deny  "real credential behind an upper-case scheme"   "$(printf 'DATABASE_URL=POSTGRES://admin:%s@db.internal:5432/app' 'Sup3rS3cretVal')"
 allow "ssh remote, not a DSN"      Write 'git clone git@github.com:org/repo.git'
 
 out=$(printf 'not json' | bash "$HOOK"); rc=$?

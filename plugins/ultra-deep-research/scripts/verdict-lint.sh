@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# verdict-lint.sh [file] (stdin when none) — format check over verifier verdict blocks (agents/verifier.md): CLAIM present, VERDICT one of four values; confirmed needs a verbatim quote ("...") and a retrieval timestamp in FETCH and a CORROBORATION naming a real source; unverifiable-this-session needs a failure reason. Exit 0 all pass, 1 violations (one line each on stdout), 2 no verdict block.
+# verdict-lint.sh [file] (stdin when none) — format check over verifier verdict blocks (agents/verifier.md): CLAIM present, VERDICT one of four values; confirmed needs a verbatim quote ("...") and a retrieval timestamp in FETCH and a CORROBORATION naming a real source (one wrapped onto the lines below counts; one with no URL draws a `verdict-lint: warning:` line, as unverifiable); unverifiable-this-session needs a failure reason. Exit 0 all pass (warnings may print), 1 violations (one line each on stdout), 2 no verdict block.
 # Misses: whether the quote is real, the fetch happened, or the corroborating source is independent — the orchestrator's judgment and the verifier's own rules.
 # Why, limits, history: rationale/derivations/plugin-ultra-deep-research.md § plugins/ultra-deep-research/scripts/verdict-lint.sh
 set -u
@@ -15,11 +15,18 @@ while IFS= read -r start; do
     NR >= s { if (NR > s && $0 ~ /^CLAIM:/) exit; print }')
   claim=$(printf '%s\n' "$block" | sed -n '1s/^CLAIM:[[:space:]]*//p' | cut -c1-50)
   verdict=$(printf '%s\n' "$block" | sed -n 's/^VERDICT:[[:space:]]*//p' | head -1 | tr -d '[:space:]')
-  # FETCH / CORROBORATION values run until the next ALL-CAPS field line.
+  # FETCH runs until the next ALL-CAPS field line.
   fetch=$(printf '%s\n' "$block" | awk '/^FETCH:/{f=1} f && /^[A-Z_]+:/ && !/^FETCH:/{f=0} f{print}')
-  corr=$(printf '%s\n' "$block" | sed -n 's/^CORROBORATION:[[:space:]]*//p' | head -1)
+  # CORROBORATION runs on over the lines below it, to a blank line or the next `<word>:` line, as sources-check.sh reads it.
+  corr=$(printf '%s\n' "$block" | awk '
+    on && (/^[ \t\r]*$/ || /^[ \t]*(-[ \t]+)?[A-Za-z_]+:([ \t\r]|$)/) { exit }
+    /^CORROBORATION:/ { on = 1; sub(/^CORROBORATION:[ \t]*/, "") }
+    on { sub(/^[ \t]+/, ""); print }')
+  # Its first non-empty line is what the none-check reads, so a note wrapped below "none found" cannot pass it.
+  corr_head=$(printf '%s\n' "$corr" | awk 'NF { print; exit }')
 
   bad() { printf 'verdict-lint: block %d (%s): %s\n' "$blocks" "${claim:-no claim}" "$1"; fail=1; }
+  warn() { printf 'verdict-lint: warning: block %d (%s): %s\n' "$blocks" "${claim:-no claim}" "$1"; }
 
   case "$verdict" in
     confirmed|refuted|contested|unverifiable-this-session*) : ;;
@@ -32,8 +39,10 @@ while IFS= read -r start; do
       || bad "confirmed without a retrieval timestamp in FETCH"
     [[ $(printf '%s' "$fetch" | grep -c '"') -ge 1 && "$fetch" == *'"'*'"'* ]] \
       || bad "confirmed without a verbatim quote in FETCH"
-    if [[ -z "$corr" ]] || printf '%s' "$corr" | grep -qiE '^(none( found)?|n/a|-|—)[[:space:].]*$'; then
+    if [[ -z "$corr_head" ]] || printf '%s' "$corr_head" | grep -qiE '^(none( found)?|n/a|-|—)[[:space:].]*$'; then
       bad "confirmed with empty/none CORROBORATION — impossible combination; demote to contested"
+    elif ! printf '%s' "$corr" | grep -qE 'https?://'; then
+      warn "CORROBORATION names no URL ($(printf '%s' "$corr_head" | cut -c1-60)), so no check can show it was fetched this session; read it as unverifiable"
     fi
   elif [[ "$verdict" == unverifiable-this-session* ]]; then
     frs=$(printf '%s' "$fetch" | sed 's/^FETCH:[[:space:]]*//' | tr -d '[:space:]')

@@ -46,6 +46,7 @@ fires  "two rows name both labels in pattern-file order" "an AWS access key ID, 
        "$(stdout_of "token $GH
 key $AWS")" "$GH"
 silent "a default local-dev URL in output stays silent" PostToolUse Bash "$(stdout_of "$(printf 'DATABASE_URL=postgres://postgres:%s@localhost:5432/app' 'postgres')")"
+silent "the same default URL at LOCALHOST stays silent (host case ignored)" PostToolUse Bash "$(stdout_of "$(printf 'DATABASE_URL=postgres://postgres:%s@LOCALHOST:5432/app' 'postgres')")"
 fires  "the same URL at a non-local host still fires" "a credential embedded in a URL" PostToolUse Bash \
        "$(stdout_of "$(printf 'DATABASE_URL=postgres://postgres:%s@db.internal:5432/app' 'postgres')")"
 fires  "a non-default secret at localhost still fires" "a credential embedded in a URL" PostToolUse Bash \

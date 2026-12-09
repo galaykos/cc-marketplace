@@ -25,6 +25,12 @@ real, the fetch happened, or the corroborating source is independent. Those
 stay with the orchestrator's judgment and the verifier's own rules.
 ```
 
+### Wrapped and URL-less CORROBORATION (0.9.4, 2026-12-09)
+
+Backlog L322-3, a residual of #322/#323. Reproduced 2026-12-09: `CORROBORATION:` with its URL on the next line failed the lint as empty, sending a legitimate verdict back, and a confirmed verdict corroborated by a source named without a URL passed silently. The value now runs over the lines below to a blank line or the next `<word>:` line, the rule `sources-check.sh` uses. The none-check reads the value's first non-empty line only, so `none found` with a note wrapped below it still fails as before.
+
+A confirmed CORROBORATION with no URL anywhere in its value prints a `verdict-lint: warning:` line and leaves the exit status alone. FAIL was the other option; the brief asked for the one that does not block a legitimate report, and a verifier may corroborate from a document it read with Read, which has no URL. The warning reaches the orchestrator, which pipes each verifier return through the lint (SKILL.md step 4); the SubagentStop hook prints lint output only on exit 1, so the agent itself sees it only beside a real violation. A value holding at least one URL draws no warning even when it also names a source without one: one fetched independent source meets the confirmed rule, and `sources-check.sh` checks that URL. Harness: `verdict-lint.test.sh`, 5 new cases, 2 failing before the change.
+
 ## plugins/ultra-deep-research/scripts/sources-check.sh
 
 Added 2026-11-07 (Process track PR3; `rationale/plugin-landscape-comparison-2026-10-31.md` rank 7, after
@@ -33,6 +39,8 @@ rule 1 ("fetch the cited source THIS session") and the researcher's "only cite p
 The check reads the agent's own transcript: WebFetch `input.url` plus every URL in those calls' results, because
 WebFetch reports a cross-host redirect in its result rather than following it. URLs are compared after dropping a
 fragment, trailing punctuation and trailing slashes, and with http folded to https.
+
+2026-12-09 (0.9.4, backlog L322-3): a URL wrapped onto the line below its `url:`, `FETCH:` or `CORROBORATION:` line went unchecked, so a verdict could rest on an unfetched second source by putting it on a continuation line. The value now runs over the following lines up to a blank line or a `<word>:` line; `https:` followed by `//` is not one. A source named without a URL is `verdict-lint.sh`'s to flag. Reproduced the same day: a trailing `]`, `**`, `!`, `?`, `:`, a curly quote or an ellipsis after a fetched URL read as a different, unfetched URL and sent the agent back. `norm` now cuts those and any trailing non-ASCII run, on both sides of the compare, under `LC_ALL=C`. Still missed: a URL itself broken across two lines. Harness: `verify-return.test.sh`, 5 new cases, 4 failing before the change.
 
 ## plugins/ultra-deep-research/hooks/verify-return.sh
 

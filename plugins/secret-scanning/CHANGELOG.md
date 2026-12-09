@@ -3,6 +3,11 @@
 All notable changes to the `secret-scanning` plugin. Entries start at 0.5.0; earlier
 releases were not recorded here and are not reconstructed.
 
+## 0.19.5 — 2026-12-09
+
+- **A local-dev default URL passes whatever the letter case of its host.** A default password at `LOCALHOST`, `LocalHost` or `HOST.DOCKER.INTERNAL` denied, because the URL-credential row in `hooks/patterns.tsv` was case-sensitive and pulled only a lowercase host into the match the placeholder row reads. The row now carries flag `i` (RFC 3986 makes a URL's scheme and host case-insensitive), so every reader of the file follows: the write guard, the output scan, `scripts/scan-range.sh`, the commit and push scan and the prompt-masking mod. A real password at a loopback host still denies in any case, and so does a default at `localhost.localdomain` or `LOCALHOST.attacker.net`. Also new: a real credential behind an upper-case scheme (`POSTGRES://…`) denies; it passed before. Standing: gate (13 cases across `scan-hook`, `scan-range`, `commit-scan`, `output-scan` and `pattern-parity` fail with the old row).
+- **`commit-scan.sh` and `scan-range.sh` are tested on the local-dev default.** Their harnesses had no case for it: a staged file of default URLs now commits and pushes silently, a real password at `LocalHost` denies naming file:line, and `scan-range.sh` reads both shapes in path mode. Harness only. Standing: gate.
+
 ## 0.19.4 — 2026-12-08
 
 - **`output-scan.test.sh` and `pattern-parity.test.sh` run under bash 3.2 (macOS `/bin/bash`).** The first expanded an empty `"${ENVS[@]}"` under `set -u`, which bash 3.2 reads as unbound, and the second read lines with `mapfile`, which bash 3.2 lacks, so both failed before judging a hook (9 and 89 failures). The array is expanded as `${ENVS[@]+"${ENVS[@]}"}` and the lines are read with `while read`. Harness only; the hooks they drive pass under 3.2. Standing: recorded — both pass under bash 3.2 now (Linux container), and no CI job runs bash 3.2 yet.

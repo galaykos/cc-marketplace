@@ -99,5 +99,54 @@ REASON: supported
 CORROBORATION: n/a
 EOF
 
+check "a CORROBORATION wrapped onto the next line counts" 0 "" <<'EOF'
+CLAIM: PostgreSQL 18 ships core uuidv7()
+VERDICT: confirmed
+FETCH: https://www.postgresql.org/about/news/x — retrieved 2026-08-12 — "adds a uuidv7() function"
+CORROBORATION:
+  https://xata.io/blog/postgres-18-features (independent Tier-2)
+COUNTER_EVIDENCE: none found
+EOF
+
+check "none found with a note wrapped below it still fails" 1 "impossible combination" <<'EOF'
+CLAIM: Vapor mode is stable in Vue 3.6
+VERDICT: confirmed
+FETCH: https://blog.example.com — retrieved 2026-08-12 — "Vapor is stable"
+CORROBORATION: none found
+  searched three outlets, see https://news.example.org/vue
+COUNTER_EVIDENCE: none found
+EOF
+
+check "a confirmed CORROBORATION naming no URL warns as unverifiable, exit 0" 0 "warning: block 1 (PostgreSQL 18 ships core uuidv7()): CORROBORATION names no URL (the PostgreSQL 18 release notes (Tier-1))" <<'EOF'
+CLAIM: PostgreSQL 18 ships core uuidv7()
+VERDICT: confirmed
+FETCH: https://www.postgresql.org/about/news/x — retrieved 2026-08-12 — "adds a uuidv7() function"
+CORROBORATION: the PostgreSQL 18 release notes (Tier-1)
+COUNTER_EVIDENCE: none found
+EOF
+
+quiet() { # quiet <name> <<'EOF' ... EOF — exit 0 and no output at all
+  local out rc
+  out=$(bash "$LINT" /dev/stdin 2>&1); rc=$?
+  if [[ $rc -eq 0 && -z "$out" ]]; then pass=$((pass+1)); else echo "FAIL $1: exit $rc, output '$out'"; fail=$((fail+1)); fi
+}
+
+quiet "a named source whose URL is wrapped onto the next line draws no warning" <<'EOF'
+CLAIM: PostgreSQL 18 ships core uuidv7()
+VERDICT: confirmed
+FETCH: https://www.postgresql.org/about/news/x — retrieved 2026-08-12 — "adds a uuidv7() function"
+CORROBORATION: Xata's Postgres 18 roundup (independent Tier-2),
+  https://xata.io/blog/postgres-18-features
+COUNTER_EVIDENCE: none found
+EOF
+
+quiet "a named source with no URL on a contested verdict draws no warning" <<'EOF'
+CLAIM: Vapor mode is stable in Vue 3.6
+VERDICT: contested
+FETCH: https://blog.example.com — retrieved 2026-08-12 — "Vapor is stable"
+CORROBORATION: the Vue core team's RFC thread
+COUNTER_EVIDENCE: https://github.com/vuejs/core/issues/1
+EOF
+
 echo "verdict-lint tests: $pass passed, $fail failed"
 exit $((fail > 0))
