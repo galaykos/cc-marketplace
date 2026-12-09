@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.9.2; earlier versions have no entries rather than invented ones.
 
+## 0.14.3 — 2026-12-09
+
+- **The probe guard no longer notes docs that only name the marker.** A commit adding a line holding `[DEBUG-` to a `*.md`, `*.txt`, `CHANGELOG*` or `plugin.json` file, or to a `.sh` file's leading run of `#` and blank lines (a hook's header), drew a probe note. Those lines are now skipped; the header is read from the copy the commit takes (the index, or the working tree with `-a`). Still noted: a marker in code, a `.sh` comment below the first code line, any other `.json`, other doc formats (`.rst`, `.tsv`). Standing: gate — `probe-guard.test.sh`, 16 new cases, 10 of which fail on 0.14.2; 45 pass.
+
 ## 0.14.2 — 2026-12-08
 
 - **`ci-triage.test.sh` runs under bash 3.2 (macOS `/bin/bash`).** It expanded an empty `"${envs[@]}"` under `set -u`, which bash 3.2 reads as unbound, so 35 cases failed before `ci-triage.sh` ran. The array is expanded as `${envs[@]+"${envs[@]}"}`. Harness only; `ci-triage.sh` passes all 40 cases under 3.2. Standing: recorded — no CI job runs bash 3.2 yet.

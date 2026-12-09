@@ -83,3 +83,13 @@ survivor is yours to find". This hook checks the one moment a survivor becomes h
   plugin's `cc_probe_guard` option, as command-guard, database and git-workflow do for their ask guards.
   Harness: `scripts/__tests__/probe-guard.test.sh`; four mutants (worktree diff, any git verb, any added line, no value
   stop in a short cluster) each fail at least one of its cases.
+- **Docs and shell headers skipped (0.14.3, 2026-12-09).** Every added line holding `[DEBUG-` was noted, so a commit to this
+  plugin's README, CHANGELOG, plugin.json or the hook's own header drew a probe note (backlog 2026-12-08, L-DBG). The
+  narrowest rule that silences those and still notes code: a file named `*.md`, `*.txt`, `CHANGELOG*` or `plugin.json`
+  is skipped by name, and a `.sh` file's leading run of `#` and blank lines (the header the repo's header rule puts
+  there) is skipped by line, read from the copy the commit takes: the index, or the working tree with `-a`, via
+  `git cat-file blob :0:<path>` (no textconv runs). A file it cannot read counts 0 header lines, so its lines stay noted.
+  Residual, named in the header: other doc formats (`.rst`, `.tsv` such as `lane.tsv`, any other `.json`), a `.sh` comment
+  below the first code line (a commented-out probe), extensionless shell scripts, and code that quotes the marker (this
+  hook's `MARKER` line, the harnesses' fixtures) are still noted. Proof: 16 harness cases, 10 fail on 0.14.2; five
+  mutants (read the disk always, the index always, any `.sh` comment, any `.json`, no blank line in the header) each fail one.

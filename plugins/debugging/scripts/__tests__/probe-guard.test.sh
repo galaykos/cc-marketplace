@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Harness for hooks/probe-guard.sh against real PreToolUse Bash payloads in a scratch repository.
-# Load-bearing: a staged added `[DEBUG-` line is noted (a systemMessage, no decision), also on --amend and on -a; the neighbours stay silent (unstaged, removed lines,
-# git status and git log, a commit message naming the marker, a quoted -a, echo, the off switch, no repository, a bad payload).
+# Load-bearing: a staged added `[DEBUG-` code line is noted (a systemMessage, no decision), also on --amend and on -a, and a .sh comment below its header; silent: unstaged, removed lines, git status and git log,
+# a commit message naming the marker, a quoted -a, echo, the off switch, no repository, a bad payload, a doc (*.md, *.txt, CHANGELOG*, plugin.json), a .sh file's leading # run (index; disk with -a).
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 H="$here/../../hooks/probe-guard.sh"
@@ -83,6 +83,51 @@ out=$(printf 'not json' | bash "$H"); rc=$?
 [ -z "$out" ] && [ "$rc" = 0 ] && ok "a malformed payload fails open" || bad "malformed (rc=$rc out=$out)"
 N="$T/new"; mkdir -p "$N"; git -C "$N" init -q -b main; printf 'p("[DEBUG-c0de]")\n' > "$N/a.js"; git -C "$N" add a.js
 notes "a first commit (no HEAD) with a staged marker is noted, -a included" "$(hook 'git commit -am first' "$N")"
+
+printf '== docs and shell headers skipped, code noted\n'
+# stage <path> <printf format>: HEAD's tree plus that one file staged.
+stage() { reset; mkdir -p "$(dirname "$R/$1")"; printf "$2" > "$R/$1"; g add -- "$1"; }
+stage README.md '# Tool\nEvery probe is tagged `[DEBUG-a4f2]`, so cleanup is one grep.\n'
+silent "a README.md line naming [DEBUG- is silent" "$(hook 'git commit -m docs')"
+stage CHANGELOG.md '## 0.2.0\n- The guard notes a `[DEBUG-` line.\n'
+silent "a CHANGELOG.md line naming [DEBUG- is silent" "$(hook 'git commit -m docs')"
+stage CHANGELOG 'v2: notes [DEBUG- lines\n'
+silent "a CHANGELOG with no extension is silent" "$(hook 'git commit -m docs')"
+stage .claude-plugin/plugin.json '{"description": "Note a commit adding a [DEBUG- probe tag"}\n'
+silent "a plugin.json naming [DEBUG- is silent" "$(hook 'git commit -m docs')"
+stage docs/notes.txt 'grep for [DEBUG- before you push\n'
+silent "a .txt line naming [DEBUG- is silent" "$(hook 'git commit -m docs')"
+stage 'docs/caf\303\251.md' 'tag probes [DEBUG-\n'
+silent "a .md whose name git quotes (non-ASCII) is silent" "$(hook 'git commit -m docs')"
+stage hooks/guard.sh '#!/bin/bash\n# guard.sh — notes a line holding `[DEBUG-`\n\n# Misses: [DEBUG- in a variable\nset -u\nexit 0\n'
+silent "a shell hook's leading # lines naming [DEBUG- are silent, a blank line among them" "$(hook 'git commit -m docs')"
+stage hooks/guard.sh '#!/bin/bash\n# guard.sh — header\nset -u\necho "[DEBUG-a4f2] x=$x" >&2\n'
+r=$(reason "$(hook 'git commit -m wip')")
+case "$r" in *"adds 1 line(s)"*"hooks/guard.sh:4"*) ok "a .sh code line with [DEBUG- below the header is noted" ;; *) bad "sh code line (got: $r)" ;; esac
+stage hooks/guard.sh '#!/bin/bash\n# header\nset -u\n# echo "[DEBUG-a4f2] x"\n'
+notes "a .sh comment below the first code line is noted: only the leading run is skipped" "$(hook 'git commit -m wip')"
+stage src/probe.js 'console.log("[DEBUG-a4f2]", xs)\n'
+notes "a .js code line with [DEBUG- is noted" "$(hook 'git commit -m wip')"
+stage package.json '{"scripts": {"dbg": "echo [DEBUG-a4f2]"}}\n'
+notes "a .json other than plugin.json is read as code" "$(hook 'git commit -m wip')"
+reset
+printf '# Tool\n`[DEBUG-a4f2]` tags every probe\n' > "$R/README.md"; printf 'console.log("[DEBUG-a4f2]")\n' > "$R/app.js"; g add -A
+r=$(reason "$(hook 'git commit -m wip')")
+case "$r" in *README*) bad "doc beside code: README.md named (got: $r)" ;; *"adds 1 line(s)"*"app.js:1"*) ok "a doc beside code: only the code line is counted and named" ;; *) bad "doc beside code (got: $r)" ;; esac
+stage hooks/guard.sh 'set -u\n# [DEBUG-a4f2] after code\n'
+printf '# header\n# [DEBUG-a4f2] after code\n' > "$R/hooks/guard.sh"
+notes "the header is read from the index, not the disk: a staged marker after code is noted" "$(hook 'git commit -m wip')"
+reset
+mkdir -p "$R/hooks"; printf '#!/bin/bash\nset -u\n' > "$R/hooks/tracked.sh"; g add hooks/tracked.sh; g commit -qm tracked
+printf '#!/bin/bash\n# tracked.sh — notes [DEBUG- lines\nset -u\n' > "$R/hooks/tracked.sh"
+silent "with -a the header is read from the working tree: a new header line naming [DEBUG- is silent" "$(hook 'git commit -am doc')"
+printf '#!/bin/bash\nset -u\necho "[DEBUG-a4f2]"\n' > "$R/hooks/tracked.sh"
+notes "with -a a .sh code line with [DEBUG- is noted" "$(hook 'git commit -am wip')"
+reset
+cp "$H" "$R/hooks/probe-guard.sh"; g add hooks/probe-guard.sh; g commit -qm hook
+sed '2s/PreToolUse on Bash/PreToolUse on Bash (edited)/' "$H" > "$R/hooks/probe-guard.sh"; g add hooks/probe-guard.sh
+case "$(git -C "$R" diff --cached -U0)" in *'+# probe-guard.sh'*'[DEBUG-'*) ;; *) bad "own-header fixture: line 2 no longer names [DEBUG-" ;; esac
+silent "an edit to this hook's own header line naming [DEBUG- is silent" "$(hook 'git commit -m "hook header"')"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]
