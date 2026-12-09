@@ -653,23 +653,27 @@ redsib rb src/calc.rb rspec '2 examples, 1 failure' 1 "$named"
 redsib java src/Calc.java Surefire '[ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0' 1 "$named"
 redsib java src/Calc.java 'Gradle test logging' "$(printf 'CalcTest > adds() FAILED\n    org.opentest4j.AssertionFailedError at CalcTest.java:9\n3 tests completed, 1 failed')" 1 "$named"
 # A non-zero exit whose output names no failing test (a coverage threshold, a linter chained after the suite) is still red; the
-# log says no failing test is named and quotes the last line.
+# log says no failing test is named and quotes the last line naming fail, error or a threshold, else the last line.
 nonamed() { # nonamed <lang> <changed> <what> <output> <rc> <last line>
   printf '%s\n' "$4" > "$RF/nn.out"; printf '#!/bin/sh\ncat ./nn.out\nexit %s\n' "$5" > "$RF/nn.sh"; chmod +x "$RF/nn.sh"
   case_run "--runner-for $1, $3 (exit $5) -> failing-suite(2), no failing test named" "$RF" 2 --label 'VERDICT: failing-suite' \
-    --label "exited $5 with no failing test named; its last output line: $6" -- --changed "$2" --runner-for "$1" './nn.sh::NEVER-PRINTED'
+    --label "exited $5 with no failing test named; it says: $6" -- --changed "$2" --runner-for "$1" './nn.sh::NEVER-PRINTED'
 }
 nonamed js src/calc.js 'a jest coverage threshold' "$(printf 'PASS src/calc.test.js\nAll files |      85 |      100 |      50 |      85 |\nJest: "global" coverage threshold for lines (90%%) not met: 85%%\nTest Suites: 1 passed, 1 total\nTests:       3 passed, 3 total\nSnapshots:   0 total\nTime:        0.512 s\nRan all test suites.')" 1 \
-  'Ran all test suites.'
+  'Jest: "global" coverage threshold for lines (90%) not met: 85%'
 nonamed js src/calc.js 'eslint chained after jest' "$(printf "Tests:       3 passed, 3 total\nRan all test suites.\n\n/app/src/calc.js\n  3:7  error  'x' is assigned a value but never used  no-unused-vars\n\n✖ 1 problem (1 error, 0 warnings)\n")" 1 \
   '✖ 1 problem (1 error, 0 warnings)'
 # pytest 9.2.0 with pytest-cov and --cov-fail-under=100, -q (2026-12-09): the threshold line sits inside the progress line.
 nonamed py src/calc.py 'a pytest-cov threshold' "$(printf '.\nERROR: Coverage failure: total of 50 is less than fail-under=100\n%73s[100%%]\n%s\nName      Stmts   Miss  Cover\n-----------------------------\ncalc.py       6      3    50%%\n-----------------------------\nTOTAL         6      3    50%%\nFAIL Required test coverage of 100%% not reached. Total coverage: 50.00%%\n1 passed in 0.01s' '' '================================ tests coverage ================================')" 1 \
-  '1 passed in 0.01s'
+  'FAIL Required test coverage of 100% not reached'
 nonamed go src/calc.go 'goleak failing the binary after every test passed' "$(printf 'PASS\ngoleak: Errors on successful test run: found unexpected goroutines\nFAIL\texample/calc\t0.450s\nFAIL')" 1 'FAIL'
 printf '#!/bin/sh\necho "3 tests, 0 failures"\necho "Found 2 errors."\nexit 1\n' > "$RF/lint-after.sh"; chmod +x "$RF/lint-after.sh"
 case_run "--runner (no language), a linter failing after a green count (exit 1) -> failing-suite(2), no failing test named" "$RF" 2 \
-  --label 'VERDICT: failing-suite' --label 'exited 1 with no failing test named; its last output line: Found 2 errors.' -- \
+  --label 'VERDICT: failing-suite' --label 'exited 1 with no failing test named; it says: Found 2 errors.' -- \
+  --changed calc.ex --runner './lint-after.sh::^0 tests'
+printf '#!/bin/sh\necho "3 tests, 0 failures"\necho "lint: 2 problems"\nexit 1\n' > "$RF/lint-after.sh"
+case_run "--runner, no line names a failure after a '0 failures' count (exit 1) -> failing-suite(2), the last line quoted" "$RF" 2 \
+  --label 'VERDICT: failing-suite' --label 'exited 1 with no failing test named; it says: lint: 2 problems' -- \
   --changed calc.ex --runner './lint-after.sh::^0 tests'
 rm -f "$RF/nn.out" "$RF/nn.sh" "$RF/lint-after.sh"
 # A wrapper that loses the exit code: pytest's and PHPUnit's red summaries still read red.
@@ -736,6 +740,8 @@ sib py src/calc.py 'pytest -qq --cov, a failed test, the progress line split' "$
 sib py src/calc.py 'pytest -qq --cov, a setup error, the progress line split' "$(printf '.E/usr/lib/python3/coverage/control.py:981: CoverageWarning: No data was collected.\nERROR: Coverage failure: total of 0 is less than fail-under=100\n%73s[100%%]\nERROR test_calc.py::test_c - RuntimeError: setup boom' '')" 'failing-suite(2)' 2 'failing-suite'
 sib py src/calc.py 'unittest, a failure' "$(printf 'Ran 2 tests in 0.000s\n\nFAILED (failures=1)')" 'failing-suite(2)' 2 'failing-suite'
 sib py src/calc.py 'pytest -qq, a rerun then an F' 'R.F                                                  [100%]' 'failing-suite(2)' 2 'failing-suite'
+sib py src/calc.py 'pytest -qq, a rerun then passes' 'R..                                                  [100%]'
+sib py src/calc.py 'unittest, an unexpected success after a skip' "$(printf 'Ran 3 tests in 0.001s\n\nFAILED (skipped=1, unexpected successes=1)')" 'failing-suite(2)' 2 'failing-suite'
 # A log line that opens FAILED or ERROR names no pytest test unless a path.py:: follows: a Rust tracing line or prose before a green line.
 sib py src/calc.py 'a tracing log line, then pytest' "$(printf 'ERROR my_crate::module: retrying connection\n4 passed in 0.02s')"
 sib py src/calc.py 'a FAILED ( prose line, then pytest' "$(printf 'FAILED (see deploy.log), retrying\n4 passed in 0.02s')"
@@ -1120,50 +1126,48 @@ pfd "its without-marker first in the flagged output too -> dead-affordance(2)" 2
 UD="$WS/unreadable"; mkdir -p "$UD/bin"
 printf '#!/bin/sh\necho "1 passed in 0.01s"\n' > "$UD/bin/pytest"
 printf '#!/bin/sh\nprintf "# tests 1\\n# pass 1\\n# fail 0\\n"\n' > "$UD/bin/node"; chmod +x "$UD/bin/pytest" "$UD/bin/node"
-first_of() { (cd "$1" && find . -mindepth 1 -maxdepth 1 \( -name "$2" -o -name "$3" \) -print -quit); }
-lock_before() { # lock_before <fixture> <dir holding the test>: 0 when an unreadable dir lists before it, 2 when find reads it anyway, 1 when none lists first
-  local i
-  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do
-    mkdir "$1/locked$i"
-    # A file system listing entries in creation order (btrfs, newer tmpfs) lists a renamed entry last.
-    [ "$(first_of "$1" "locked$i" "$2")" = "./locked$i" ] || { mv "$1/$2" "$1/$2.mv" && mv "$1/$2.mv" "$1/$2"; }
-    if [ "$(first_of "$1" "locked$i" "$2")" = "./locked$i" ]; then
-      chmod 000 "$1/locked$i"
-      ( cd "$1" && ! find . > /dev/null 2>&1 ) && return 0
-      return 2
-    fi
-    rmdir "$1/locked$i"
-  done
-  return 1
-}
-ud() { # ud <lang> <fixture> <dir holding the test> <changed>
-  local rc=0
-  lock_before "$2" "$3" || rc=$?
-  case $rc in
-    0) PATH="$UD/bin:$PATH" case_run "unreadable dir before the $1 test file -> covered(0), not no-behavioral-coverage" "$2" 0 --label 'VERDICT: covered' -- --changed "$4" ;;
-    2) printf 'SKIP: unreadable dir before the %s test file (find reads an unreadable dir here: root)\n' "$1" ;;
-    *) printf 'FAIL: unreadable dir before the %s test file (no locked dir lists before %s here)\n' "$1" "$3"; fail=$((fail+1)) ;;
+# lock_before <fixture> <parent> <test file in parent>: makes two dirs in <parent>, locks the one find lists first and moves the test
+# file into the other, so no file system's readdir order (hashed, creation or newest first) can put the test first; 2 as root.
+lock_before() {
+  local p="$1/$2" first
+  mkdir "$p/ud-a" "$p/ud-b"
+  first=$(cd "$p" && find . -mindepth 1 -maxdepth 1 \( -name ud-a -o -name ud-b \) -print -quit)
+  case $first in
+    ./ud-a) mv "$p/$3" "$p/ud-b/" ;;
+    ./ud-b) mv "$p/$3" "$p/ud-a/" ;;
+    *) return 1 ;;
   esac
-  chmod 755 "$2"/locked* 2> /dev/null || true
+  chmod 000 "$p/${first#./}"
+  ( cd "$1" && ! find . > /dev/null 2>&1 ) || return 2
 }
-mkdir -p "$UD/py/t" "$UD/js/t" "$UD/go/t" "$UD/php/t" "$UD/php/vendor/bin" "$UD/rs/src" "$UD/rs/tests" "$UD/rb/t" "$UD/java/src/main/java" "$UD/java/t"
-: > "$UD/py/impl.py"; : > "$UD/py/t/test_impl.py"
-printf 'module.exports = 1;\n' > "$UD/js/impl.js"; : > "$UD/js/t/impl.test.js"
-printf 'package p\n' > "$UD/go/impl.go"; printf 'package p\n' > "$UD/go/t/impl_test.go"; printf 'ok  \texample/pkg\t0.010s\n' > "$UD/go/.gostub.out"
-printf '<?php class Calc {}\n' > "$UD/php/Calc.php"; printf '<?php final class CalcTest {}\n' > "$UD/php/t/CalcTest.php"
+ud() { # ud <lang> <fixture> <parent of the test file> <test file> <changed>
+  local rc=0
+  lock_before "$2" "$3" "$4" || rc=$?
+  case $rc in
+    0) PATH="$UD/bin:$PATH" case_run "unreadable dir before the $1 test file -> covered(0), not no-behavioral-coverage" "$2" 0 --label 'VERDICT: covered' -- --changed "$5" ;;
+    2) printf 'SKIP: unreadable dir before the %s test file (find reads an unreadable dir here: root)\n' "$1" ;;
+    *) printf 'FAIL: unreadable dir before the %s test file (find listed neither new dir)\n' "$1"; fail=$((fail+1)) ;;
+  esac
+  chmod 755 "$2/$3/ud-a" "$2/$3/ud-b" 2> /dev/null || true
+}
+mkdir -p "$UD/py" "$UD/js" "$UD/go" "$UD/php/vendor/bin" "$UD/rs/src" "$UD/rs/tests" "$UD/rb" "$UD/java/src/main/java"
+: > "$UD/py/impl.py"; : > "$UD/py/test_impl.py"
+printf 'module.exports = 1;\n' > "$UD/js/impl.js"; : > "$UD/js/impl.test.js"
+printf 'package p\n' > "$UD/go/impl.go"; printf 'package p\n' > "$UD/go/impl_test.go"; printf 'ok  \texample/pkg\t0.010s\n' > "$UD/go/.gostub.out"
+printf '<?php class Calc {}\n' > "$UD/php/Calc.php"; printf '<?php final class CalcTest {}\n' > "$UD/php/CalcTest.php"
 mk_stub "$UD/php/vendor/bin/phpunit" .phpstub.out .phpstub.rc; printf 'OK (1 test, 1 assertion)\n' > "$UD/php/.phpstub.out"
 printf 'pub fn add(a: i32, b: i32) -> i32 { a + b }\n' > "$UD/rs/src/lib.rs"; printf '// an integration test\n' > "$UD/rs/tests/it.rs"
 printf 'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n' > "$UD/rs/.cargostub.out"
-printf 'module Calc\nend\n' > "$UD/rb/calc.rb"; : > "$UD/rb/t/calc_spec.rb"; printf '1 example, 0 failures\n' > "$UD/rb/.rspecstub.out"
-printf 'public class Calc {}\n' > "$UD/java/src/main/java/Calc.java"; printf 'public class CalcTest {}\n' > "$UD/java/t/CalcTest.java"
+printf 'module Calc\nend\n' > "$UD/rb/calc.rb"; : > "$UD/rb/calc_spec.rb"; printf '1 example, 0 failures\n' > "$UD/rb/.rspecstub.out"
+printf 'public class Calc {}\n' > "$UD/java/src/main/java/Calc.java"; printf 'public class CalcTest {}\n' > "$UD/java/CalcTest.java"
 mk_stub "$UD/java/gradlew" .gradlestub.out .gradlestub.rc; printf '[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0\n' > "$UD/java/.gradlestub.out"
-ud py "$UD/py" t impl.py
-ud js "$UD/js" t impl.js
-ud go "$UD/go" t impl.go
-ud php "$UD/php" t Calc.php
-ud rs "$UD/rs" tests src/lib.rs
-ud rb "$UD/rb" t calc.rb
-ud java "$UD/java" t src/main/java/Calc.java
+ud py "$UD/py" . test_impl.py impl.py
+ud js "$UD/js" . impl.test.js impl.js
+ud go "$UD/go" . impl_test.go impl.go
+ud php "$UD/php" . CalcTest.php Calc.php
+ud rs "$UD/rs" tests it.rs src/lib.rs
+ud rb "$UD/rb" . calc_spec.rb calc.rb
+ud java "$UD/java" . CalcTest.java src/main/java/Calc.java
 
 # ---- tally ----
 printf '\nbehavioral-gate.test: %d passed, %d failed\n' "$pass" "$fail"

@@ -357,7 +357,7 @@ run_capture() {
 covered_or_red() { # covered_or_red <runner label> <kind for red_named>: reads RUN_RC from the run_capture before it
   if [ "$RUN_RC" = 0 ]; then printf 'covered\n'; return; fi
   if red_named "$2"; then log "$1: suite RED (exit $RUN_RC) — tests ran and at least one failed"
-  else log "$1: suite RED (exit $RUN_RC) — the runner exited $RUN_RC with no failing test named; its last output line: $(last_line)"; fi
+  else log "$1: suite RED (exit $RUN_RC) — the runner exited $RUN_RC with no failing test named; it says: $(cause_line)"; fi
   printf 'failing-suite\n'
 }
 # red_named <py|node|js|go|php|rs|rb|java|custom>: 0 when CAP names a failing or erroring test as that runner reports one. A coverage threshold or a linter chained after the suite names none.
@@ -376,7 +376,14 @@ red_named() {
   esac
   text_grep "$CAP" -Eq -- "$re"
 }
-last_line() { printf '%s\n' "$CAP" 2>/dev/null | awk 'NF { l = $0 } END { if (l == "") print "(none)"; else print substr(l, 1, 200) }'; }
+# cause_line: the last line naming fail, error or a threshold (a zero count of failures or errors is no cause), else the last line; 200 characters.
+cause_line() {
+  printf '%s\n' "$CAP" 2>/dev/null | awk '
+    NF { l = $0; t = tolower($0)
+         gsub(/(^|[^0-9])0 [a-z]*(fail|error)[a-z]*/, " ", t); gsub(/(fail|error)[a-z]*: *0([^0-9]|$)/, " ", t)
+         if (t ~ /fail|error|threshold/) f = $0 }
+    END { x = (f != "") ? f : l; if (x == "") print "(none)"; else print substr(x, 1, 200) }'
+}
 
 verdict_py() {
   if ! py_has_tests; then
@@ -415,14 +422,14 @@ py_red_stats() {
   stats=$(py_stats) || return 1
   text_grep "$stats" -Eq '(^|[^0-9])[1-9][0-9]* (subtests )?(failed|errors?)([^[:alpha:]]|$)'
 }
-# pytest -qq prints no stats line, so an F or E progress letter (R: a rerun) or a FAILED/ERROR line naming a test (path.py::name) is its red count; unittest prints 'FAILED (failures=N'.
-PY_RED_RE='^[.FEsxXR]*[FE][.FEsxXR]*[[:space:]]*\[[[:space:]]*[0-9]+(%|/[0-9]+)\]|^(FAILED|ERROR) [^[:space:]]+\.py::|^FAILED \((failures|errors|unexpected successes)='
+# pytest -qq prints no stats line, so an F or E progress letter (R: a rerun) or a FAILED/ERROR line naming a test (path.py::name) is its red count; unittest prints 'FAILED (<kind>=N'.
+PY_RED_RE='^[.FEsxXR]*[FE][.FEsxXR]*[[:space:]]*\[[[:space:]]*[0-9]+(%|/[0-9]+)\]|^(FAILED|ERROR) [^[:space:]]+\.py::|^FAILED \([a-z ]+=[0-9]+'
 py_red_named() { text_grep "$CAP" -Eq "$PY_RED_RE"; }
 # A wrapper's exit code may be its own: a count on the stats line, unittest's 'Ran N tests' or a -qq progress line shows a suite ran.
 py_ran() {
   local stats; stats=$(py_stats || :)
   text_grep "$stats" -Eq '(^|[^0-9])[1-9][0-9]* (subtests )?(passed|failed)' ||
-    { ! text_grep "$stats" -Fxq unreadable-count-item && text_grep "$CAP" -Eq '^Ran [1-9][0-9]* tests?|^[.FEsxX]*[.F][.FEsxX]*[[:space:]]*\[[[:space:]]*[0-9]+(%|/[0-9]+)\]'; }
+    { ! text_grep "$stats" -Fxq unreadable-count-item && text_grep "$CAP" -Eq '^Ran [1-9][0-9]* tests?|^[.FEsxXR]*[.F][.FEsxXR]*[[:space:]]*\[[[:space:]]*[0-9]+(%|/[0-9]+)\]'; }
 }
 
 # parse_<lang>: CAP and RUN_RC -> verdict, shared with --runner-for, so a replacement must show the count the built-in would (`docker exec` into a stopped container exits 1 with none).
