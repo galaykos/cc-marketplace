@@ -433,7 +433,7 @@ Drives scripts/preview.sh: start serves the docroot and records pid/URL, a secon
 
 The case, its red run with the TERM trap removed, and why it is green on 0.68.5 as shipped: § plugins/taskmaster/scripts/preview.sh, The failed start's kill under bash 3.2.
 
-### Cleanup, end_server, and other scripts' cases (2026-12-09, taskmaster 0.68.8)
+### Cleanup, end_server, and other scripts' cases (2026-12-09, taskmaster 0.68.10)
 
 - **Backlog L351-3.** `cleanup()` now kills the hang case's serve.py (`pkill -f "$T/hang/skills"`), and the stand-in browser and the `$T/pc` server of the cases below. By hand, 2026-12-09: a SIGINT to the harness's process group during the hang case (a terminal's Ctrl-C) left nothing with this harness; with 0.68.7's, the hang server was still running 3 s later, as a background job of a non-interactive shell ignores SIGINT. A TERM to the harness alone left nothing either.
 - **Backlog L351-7.** "end_server in --stop" and "end_server in a restart": nothing on stderr when `end_server` ends a server an earlier run started. That server is no job of the shell that kills it, so neither bash 3.2 nor 5 reports it; the cases pin that. A guard, green before and after: no version of preview.sh failed them.
@@ -897,6 +897,12 @@ and 11 (22 of 45 fail on the old script and reader), `shape-guard.test.sh` (B's 
 leaves A's guard up; an owner-less file guards no session), and
 `scripts/smoke/hook-guard-tests.sh` "two sessions: B's phase stays out of A's claim key".
 
+### 2026-12-08 (backlog P03, H07): the one writer, in fact
+
+The header called this "the one script writer" while task-runner's `register-run.sh`, git-workflow's `/git-workflow:finish` and code-architecture's `/code-architecture:work` each wrote the JSON by hand when this script missed, and task-runner's `/task-runner:run` deleted the file by hand at the run's close. Those four now run this script through their own `scripts/phase.sh` (`templates/blocks/phase-writer.md` finds it), and do nothing when there is no taskmaster; the header says "the one writer". Its Misses line names what still is not gated: a command or skill spelling the sentinel's JSON fails task-runner's `scripts/__tests__/phase.test.sh`, a script writing or deleting the file does not. The script itself is unchanged: `write` still leaves a legacy `.claude/cc-phase/<key>.json` alone, `clear` removes both.
+
+Round 2 (2026-12-09): the header now reads "the one writer … where taskmaster is installed", and names `templates/blocks/phase-writer.md`'s fallback, which writes the same file for hosts without it. A command, agent or skill body spelling the JSON or deleting the file fails `validate.sh` (`pc_phase_handwrite`), no longer a grep in task-runner's harness. The harness pins `--cwd=<dir>`.
+
 ## plugins/taskmaster/scripts/preview-check.sh
 
 ### Why it exists (2026-11-13, taskmaster 0.59.0)
@@ -1351,7 +1357,7 @@ Harness: 205 cases to 237; with the new cases and the code unfixed, 229 passed a
 - **The case's teeth (2026-12-08).** The case took as the browser the last process whose arguments held neither `--type=` nor a leading `timeout`, so a helper could win: one gone before `ps` read it, or, on macOS, one whose arguments `ps` without `-ww` cut before `--type=`. Chrome then closes on its own and the case could pass with the fix reverted. It now takes the driver's child, or that child's child when the child is `timeout`, and asks for at least 7.5 s between the TERM and the driver's end. The code guarantees 8 s on the kill path: `Browser.close` gets 3 s, then `proc.wait(5)`, both deadlines on `time.monotonic` that end no sooner; the 0.5 s is slack for the timers. Measured: 8,019 and 8,018 ms with the browser stopped; 46 ms with the stop left out, which fails "killed: the kill path". With `leftover()` reverted, "killed: its singleton folder" fails (`left behind: com.google.Chrome.Y3wetn`); restored, 241 passed in 5 runs. After the driver ends, "killed: browser" gives the killed processes 2 s to go before it fails. The cleanup removes a folder only when the link names `$T/tmp/*/SingletonSocket`.
 - **Residual.** A browser killed before it made the link; a driver killed with SIGKILL itself. Since 2026-12-08 (0.68.3) "killed: the kill path" has a ceiling too: a driver that ends 30 s or more after the TERM fails it, where before one that ended late for another reason passed on the floor alone. The independent review of #343 read one such end and did not reproduce it: the STOP lands inside the write of the 652 KB axe-core message, `close()` then blocks on the full pipe until `timeout 90` ends the browser, and that browser exits cleanly. A late end under 30 s still reads as the kill path.
 
-### The browser's start, writes with a deadline, an absolute TMPDIR (2026-12-09, taskmaster 0.68.8)
+### The browser's start, writes with a deadline, an absolute TMPDIR (2026-12-09, taskmaster 0.68.10)
 
 - **What.** Backlog L343-4, L346-8 and L346-4. A signal between `Popen` and the assignment `cdp = Browser(profile)` raised `Stop` with `cdp` still `None`, so the `finally` skipped `close()` and `leftover()`, removed the profile and left the browser running in its own session. `send()` was one blocking `os.write`: the Residual above names the run it cost, a STOP inside the write of axe-core's 652 KB message holding `close()` on the full pipe until `timeout 90` ended the browser. And Chrome links `SingletonSocket` into TMPDIR as given, so a relative TMPDIR made a relative link that `leftover()`'s `isabs` guard skips.
 - **Fix.** While the browser starts, the handler records the signal (`starting`) and returns after setting the three to ignored as before; `Stop` is raised once `cdp` names the browser, so `close()` and `leftover()` run. A flag rather than design-kit's `pthread_sigmask` block: the handler is this script's own, and the browser starts through `bash -c 'exec …'`, which would inherit a blocked mask. The write end of the command pipe is non-blocking and `send()` waits for room in `select()` up to the call's `until` (10 s when none), never past the run's limit; `close()`'s `Browser.close` gets its 3 s for the write too, then the 5 s wait and the group kill. The browser starts with TMPDIR made absolute. `leftover(profile)` is a module-level function, byte-identical to design-kit's two copies (render-check.py, snapshot.sh), each naming the other two, held equal by design-kit's check.test.sh (backlog L346-5).
@@ -1400,7 +1406,7 @@ unknown option exits 2. Found by reading in `rationale/taskmaster-consistency-re
 
 - 2026-12-06 post-merge review of #330 (taskmaster 0.66.3). The content grep's `--exclude-dir=vendor` skipped a `vendor` directory at any depth while `scan` prunes only `./vendor`, so a marker in `src/vendor/…` was not reported and the run said "verified clean". The flag is gone; paths under `./vendor/` are filtered from the grep output. Not fixed (low): `scan` prunes only the top-level `.cc-artifacts` and `taskmaster-docs`, so a nested `packages/a/.cc-artifacts/…` file carrying the marker in its name is removed.
 
-### Ledgers at any depth (2026-12-09, taskmaster 0.68.8)
+### Ledgers at any depth (2026-12-09, taskmaster 0.68.10)
 
 Backlog R330-L2 (#330's report, a low). `scan` pruned `./.cc-artifacts` and `./taskmaster-docs` at the top only, so in a monorepo a package's own `packages/a/.cc-artifacts/…` or `packages/a/taskmaster-docs/…` file named with the marker was found and `rm -rf`'d, though ledgers and specs quote the scratch path by design. They are pruned by name at any depth now, as `node_modules` was; the content grep already excluded them at any depth. `vendor/` stays top-level. Case: preview.test.sh's "cleanup: nested ledgers" (a nested ledger and spec kept, a scratch view beside them removed), red with 0.68.7's script (`removed: ./packages/a/resources/views/__design-preview__.blade.php` and the two nested files with it), green with the fix. In preview.test.sh for the reason the entry above gives. Residual: a real scratch artifact inside a directory named `.cc-artifacts` or `taskmaster-docs` anywhere is no longer removed or reported.
 
@@ -1693,7 +1699,7 @@ returns it as `"server"` from `GET /_feedback`.
 - **Standing.** What a caller sees (exit 4, the launcher's two lines on stderr, no pid file, no server left) is a gate: the case. The disown itself is recorded: today `take_lock`'s TERM trap hides the line, so no case fails if only the disown is reverted. The trap-removed runs above were made by hand and are not in the harness (PR #351 review M1, option (b)).
 - **Not checked.** `end_server`'s kill (`--stop` and the restart path) ends a server an earlier run started, which is no job of this shell, so neither version reports it; no case pins that.
 
-### The header names the three-contender lock break (2026-12-09, taskmaster 0.68.8)
+### The header names the three-contender lock break (2026-12-09, taskmaster 0.68.10)
 
 Backlog H02 (SYNTHESIS §2b, marked UNSURE). The header's Misses named only "two starts that find a stale lock (owner killed -9) at the same moment can both take it"; the residual recorded above under "The race case's port" (C reads A's pid, A ends and its trap removes the lock, B takes it, C finds A dead and removes B's live lock) needs no kill. Reproduced before the header changed: `take_lock` as shipped, three and six contenders each holding the lock 50 ms, gave no overlap in 300 rounds of three and 400 of six (2026-12-09); the same function with 0.3 s between reading the owner and testing it gave 12 overlaps in 20 rounds of three, with every owner ending normally. So the window is real and narrow. The header line now names both; the code is unchanged, as the brief asked (WP13 rows are honesty rows).
 
@@ -2442,7 +2448,7 @@ Every mode exits after PREVIEW_IDLE_MINUTES (240) with no completed request that
 Misses: a page served from here, third-party script included, can post a pick or a note, and note text is unverified; without fcntl nothing locks, so two equal picks posted together can both be stored; a deleted file (only changed or new paths are pushed); a ninth open stream (503); a symlink in the docroot is followed out of it; under --lan read routes skip the Origin/Host check and the key crosses the network in plain HTTP; the synthesized landing and gallery pages never reload; a kill mid-Restore leaves a .restore-*.tmp dot file behind.
 ```
 
-### The header names three limits (2026-12-09, taskmaster 0.68.8)
+### The header names three limits (2026-12-09, taskmaster 0.68.10)
 
 Backlog H03 (SYNTHESIS §2b, marked UNSURE). Read against the code before the change: the LAN key's cookie is `Path=/; HttpOnly; SameSite=Strict` with no port, so any server on the same host gets it; `read_feedback`, which `GET /_feedback?page=` uses, parses the whole file on each poll and takes no lock; and it catches `ValueError` alone, so a line nested past Python's JSON depth raises `RecursionError` out of the request. Reproduced the last: a `.feedback.jsonl` line of 100,000 nested brackets, then that GET answered nothing (curl exit 52, empty reply) while a page on the same server answered 200 (2026-12-09). All three were in this derivation's residuals ("Private paths, LAN key, time limits" and "The scheme as its own field") and not in the header; its Misses line now names them, still three comment lines. The code is unchanged (a header-only row).
 

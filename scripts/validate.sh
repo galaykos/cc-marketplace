@@ -643,6 +643,14 @@ stroot_gap=$(pc_state_root plugins) || true
 shblk_gap=$(pc_shared_blocks plugins templates/blocks) || true
 [ -n "$shblk_gap" ] && lane_err "$shblk_gap" "a copy of a shared block differs from templates/blocks/<name>.md — paste the block file unchanged; change the block itself (and every copy) if the helper must change"
 
+# A CHANGELOG naming one version twice is a damaged file (an insert that pasted the history again) — pc_changelog_versions.
+clver_gap=$(pc_changelog_versions plugins) || true
+[ -n "$clver_gap" ] && lane_err "$clver_gap" "a plugin CHANGELOG.md holds one version heading twice — restore the file and add the new entry once"
+
+# Only taskmaster's phase-sentinel.sh and the phase-writer block's fallback write the phase sentinel — pc_phase_handwrite.
+phw_gap=$(pc_phase_handwrite plugins) || true
+[ -n "$phw_gap" ] && lane_err "$phw_gap" "a command, agent or skill tells the model to write or delete the phase sentinel by hand — run the plugin's scripts/phase.sh (or taskmaster's scripts/phase-sentinel.sh) write|clear instead"
+
 # A guard that can refuse names its off switch (WARN; per-message attribution is agent-graded — pc_offswitch_named).
 offsw_gap=$(pc_offswitch_named plugins) || true
 if [ -n "$offsw_gap" ]; then

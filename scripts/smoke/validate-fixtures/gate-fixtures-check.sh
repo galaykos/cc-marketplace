@@ -5,7 +5,7 @@
 # 2026-09-25 session review, pc_plugin_dependencies from the 2026-09-26 suite
 # retirement, pc_agent_tool_fit from the 2026-10-13 session retro, and pc_gating_catch and
 # pc_plugin_root_quoting from the 2026-10-15 host review, with official-validate.sh's report
-# handling and turn-cost.sh's catalog prices from its re-review. Each gets BOTH arms: a planted violation that must be
+# handling and turn-cost.sh's catalog prices from its re-review, and pc_changelog_versions and pc_phase_handwrite (PR #355). Each gets BOTH arms: a planted violation that must be
 # named, and a clean twin that must not be. A check that only ever runs against the live
 # tree proves nothing on the day the tree is clean, which is the day it lands.
 #
@@ -1035,6 +1035,40 @@ esac
 out=$(quote_block "$Q/clean")
 [ "$out" = "fail=0" ] && pass "root-quoting: validate.sh's block passes a quoted path silently" \
   || fail "root-quoting: validate.sh's block passes a quoted path silently" "got: ${out:-<empty>}"
+
+# ---- pc_changelog_versions: one version heading twice is a damaged CHANGELOG ---------------------------------
+CV="$T/cv"; mkdir -p "$CV/dup" "$CV/ok"
+printf '# Changelog\n\n## 0.2.0 — 2026-12-08\n\n- b\n\n## 0.1.0 — 2026-12-01\n\n- a\n\n## 0.1.0 — 2026-12-01\n\n- a\n' > "$CV/dup/CHANGELOG.md"
+printf '# Changelog\n\n## 0.10.0 — 2026-12-08\n\n- b\n\n## 0.1.0 — 2026-12-01\n\n- a, see 0.10.0\n' > "$CV/ok/CHANGELOG.md"
+out=$(pc_changelog_versions "$CV") && r=0 || r=$?
+[ "$r" -eq 1 ] && [ "$out" = "changelog-duplicate-version $CV/dup/CHANGELOG.md 0.1.0" ] \
+  && pass "changelog-versions: a version heading twice is named, the clean twin is not" \
+  || fail "changelog-versions: a version heading twice is named, the clean twin is not" "rc=$r got: $out"
+rm -rf "$CV/dup"
+out=$(pc_changelog_versions "$CV") && r=0 || r=$?
+[ "$r" -eq 0 ] && [ -z "$out" ] && pass "changelog-versions: distinct headings (0.1.0 and 0.10.0) pass silently" \
+  || fail "changelog-versions: distinct headings pass silently" "rc=$r got: $out"
+
+# ---- pc_phase_handwrite: a body telling the model to write or delete the phase sentinel by hand ------------------
+HW="$T/hw"; mkdir -p "$HW/a/commands" "$HW/b/commands" "$HW/c/agents" "$HW/d/skills/s/references" "$HW/e/commands" "$HW/ok/commands"
+printf 'Write `{"phase":"build","owner":"a:b"}` to the file.\n' > "$HW/a/commands/json.md"
+printf 'At the end run\n`rm -rf .cc-artifacts/cc-phase/` to tidy up.\n' > "$HW/b/commands/rmrf.md"
+printf 'Then `rm -f "$ROOT/.cc-artifacts/cc-phase/${CLAUDE_SESSION_ID}.json"`.\n' > "$HW/c/agents/quoted.md"
+printf 'Remove the file `.claude/cc-phase/<session>.json` when done.\n' > "$HW/d/skills/s/references/remove.md"
+printf 'Write { "phase" : "ship" } yourself.\n' > "$HW/e/commands/spaced.md"
+printf 'Clear it with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase.sh" clear --session "${CLAUDE_SESSION_ID}"`; never touch the file. Readers look in .cc-artifacts/cc-phase/.\n' > "$HW/ok/commands/ok.md"
+out=$(pc_phase_handwrite "$HW") && r=0 || r=$?
+got=$(printf '%s\n' "$out" | sed "s|$HW/||" | cut -d' ' -f2 | tr '\n' ' ')
+[ "$r" -eq 1 ] && [ "$got" = "a/commands/json.md b/commands/rmrf.md c/agents/quoted.md d/skills/s/references/remove.md e/commands/spaced.md " ] \
+  && pass "phase-handwrite: the JSON, rm -rf, a quoted \$ROOT path, remove, and a spaced JSON key are named; the clean twin is not" \
+  || fail "phase-handwrite: each by-hand body named, the clean twin not" "rc=$r got: $got"
+rm -rf "$HW/a" "$HW/b" "$HW/c" "$HW/d" "$HW/e"
+out=$(pc_phase_handwrite "$HW") && r=0 || r=$?
+[ "$r" -eq 0 ] && [ -z "$out" ] && pass "phase-handwrite: a body clearing through phase.sh and naming the directory passes silently" \
+  || fail "phase-handwrite: the clean twin passes silently" "rc=$r got: $out"
+for w in 'clver_gap=$(pc_changelog_versions plugins)' 'phw_gap=$(pc_phase_handwrite plugins)'; do
+  grep -v '^[[:space:]]*#' scripts/validate.sh | grep -qF "$w" && pass "wiring: validate.sh runs ${w#*=}" || fail "wiring: validate.sh runs ${w#*=}" "no call"
+done
 
 [ "$rc" -eq 0 ] && echo "All panel gate-fixture asserts passed."
 exit "$rc"

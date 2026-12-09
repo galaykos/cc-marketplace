@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# register-run.sh — the one writer of .cc-artifacts/task-runner/active-run.json: resumes a same branch+slug+index run (its mtime is where gate records count from, kept even when a resume from another session moves session_id, the owner candor's Stop gate holds; --fresh, or no --index, registers anew); else deletes stale gate records and saved reviewer returns, arms rv/ rt/ bg/ nc/ reductions/, writes slug, base, branch, start_sha, session_id. Sets this session's phase build (none without --session); seeds env-notes.md.
-# Misses: whether the model runs the line it reads (agent-graded); a sentinel written by hand, which carries no start_sha and so does not arm the range-review check; an owner when CLAUDE_CODE_SESSION_ID is unset (every session is then held); without the CLI or a taskmaster in its own marketplace, a cache-wide phase-sentinel.sh that may not be the loaded copy (said on stderr).
+# register-run.sh — the one writer of .cc-artifacts/task-runner/active-run.json: resumes a same branch+slug+index run (its mtime is where gate records count from, kept even when a resume from another session moves session_id, the owner candor's Stop gate holds; --fresh, or no --index, registers anew); else deletes stale gate records and saved reviewer returns, arms rv/ rt/ bg/ nc/ reductions/, writes slug, base, branch, start_sha, session_id. Sets this session's phase build through phase.sh: taskmaster's writer, else its fallback (none without --session); seeds env-notes.md.
+# Misses: whether the model runs the line it reads (agent-graded); a sentinel written by hand, which carries no start_sha and so does not arm the range-review check; an owner when CLAUDE_CODE_SESSION_ID is unset (every session is then held); a phase writer that may not be the copy Claude Code loaded (phase.sh's Misses).
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/register-run.sh (marketplace repository)
 
 # Usage:
@@ -68,6 +68,12 @@ mkdir -p "$TR/rv" "$TR/rt" "$TR/bg" "$TR/nc" "$TR/reductions" 2>/dev/null || die
   'Every worker reads this before its first command. Add a fact here once; do not paste it into each dispatch.' '' \
   '- Never read, grep or print `.env` or a `.env.*` file other than `.env.example`: they hold credentials.' > "$TR/env-notes.md" || die "cannot write $TR/env-notes.md"
 
+# Each write of active-run.json goes through a temp file of its own beside it, with the mode a plain redirect gives; an interrupted one is removed.
+tmp=""
+trap '[ -z "$tmp" ] || rm -f "$tmp"' EXIT
+trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
+mk_tmp() { tmp=$(mktemp "$TR/.active-run.XXXXXX") && chmod "$(printf '%o' $(( 0666 & ~0$(umask) )))" "$tmp"; }
+
 resumed=0; reclaimed=0
 if [ "$FRESH" = 0 ] && [ -n "$IDX_REL" ] && [ -r "$SENT" ] && command -v jq >/dev/null 2>&1; then
   if [ "$(jq -r '[.branch // "", .slug // "", .index_path // ""] | join("\t")' "$SENT" 2>/dev/null)" \
@@ -75,8 +81,10 @@ if [ "$FRESH" = 0 ] && [ -n "$IDX_REL" ] && [ -r "$SENT" ] && command -v jq >/de
     resumed=1
     # A resume from another session takes the run over; touch -r keeps the mtime every gate record counts from.
     if [ "$(jq -r '.session_id // empty' "$SENT" 2>/dev/null)" != "$OWNER" ]; then
-      jq -c --arg o "$OWNER" 'if $o == "" then del(.session_id) else .session_id = $o end' "$SENT" > "$SENT.tmp.$$" 2>/dev/null \
-        && touch -c -r "$SENT" "$SENT.tmp.$$" && mv "$SENT.tmp.$$" "$SENT" || { rm -f "$SENT.tmp.$$"; die "cannot write $SENT"; }
+      mk_tmp || die "cannot write $SENT"
+      jq -c --arg o "$OWNER" 'if $o == "" then del(.session_id) else .session_id = $o end' "$SENT" > "$tmp" 2>/dev/null \
+        && touch -c -r "$SENT" "$tmp" && mv -f "$tmp" "$SENT" || die "cannot write $SENT"
+      tmp=""
       [ -z "$OWNER" ] || reclaimed=1
     fi
   fi
@@ -96,50 +104,21 @@ if [ "$resumed" = 0 ]; then
   idx_json=""; own_json=""
   [ -z "$IDX_REL" ] || idx_json=$(printf ',"index_path":"%s"' "$(esc "$IDX_REL")")
   [ -z "$OWNER" ] || own_json=$(printf ',"session_id":"%s"' "$OWNER")
+  mk_tmp || die "cannot write $SENT"
   printf '{"slug":"%s","base":"%s","branch":"%s","start_sha":"%s"%s%s}\n' \
-    "$(esc "$SLUG")" "$BASE" "$(esc "$BRANCH")" "$HEAD" "$idx_json" "$own_json" > "$SENT.tmp" && mv "$SENT.tmp" "$SENT" \
+    "$(esc "$SLUG")" "$BASE" "$(esc "$BRANCH")" "$HEAD" "$idx_json" "$own_json" > "$tmp" && mv -f "$tmp" "$SENT" \
     || die "cannot write $SENT"
+  tmp=""
 fi
 
 here=$(cd "$(dirname "$0")" && pwd)
-PS="$here/../../taskmaster/scripts/phase-sentinel.sh"
-if [ ! -f "$PS" ] && command -v claude >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
-  # the enabled install for this project, else user scope: overseer's scripts/skill-path.sh, copied (plugins cannot import each other)
-  p=$(claude plugin list --json 2>/dev/null | jq -r --arg r "$TOP" --arg rp "$ROOT" '
-    [.[] | select(.enabled and (.id | startswith("taskmaster@")))]
-    | (map(select(.scope != "user" and (.projectPath == $r or .projectPath == $rp))) + map(select(.scope == "user")))
-    | .[0].installPath // empty' 2>/dev/null || true)
-  [ -z "$p" ] || PS="$p/scripts/phase-sentinel.sh"
-fi
-if [ ! -f "$PS" ]; then
-  # sort -V on the version directory alone: over full cache paths it orders by marketplace name first.
-  mk="$here/../../../taskmaster"
-  v=$(for d in "$mk"/*/; do [ -f "$d/scripts/phase-sentinel.sh" ] && basename "$d"; done 2>/dev/null | sort -V | tail -1 || true)
-  [ -z "$v" ] || PS="$mk/$v/scripts/phase-sentinel.sh"
-fi
-if [ ! -f "$PS" ]; then
-  PS=$(find "$HOME/.claude/plugins/cache" -path '*/taskmaster/*/scripts/phase-sentinel.sh' 2>/dev/null | sort -V | tail -1 || true)
-  [ -z "$PS" ] || printf '%s: using %s from a cache-wide search; it may not be the copy Claude Code loaded\n' "$PROG" "$PS" >&2
-fi
 # One sentinel per session (taskmaster 0.56.0): no --session, no sentinel; the key is templates/blocks/phase-file.md's.
-# A taskmaster before 0.56.0 exits 0 but writes the repo-wide file, so success is read from the per-session file, not the exit.
+# phase.sh runs taskmaster's writer, or without one its block's fallback writes the same file; the shell's directory lets an install recorded there match.
 KEY=$(printf '%s' "$SESSION" | LC_ALL=C tr -cd 'A-Za-z0-9_-')
 if [ -z "$KEY" ]; then
   printf '%s: no --session, so no build phase sentinel was written\n' "$PROG" >&2
 else
-  PF="$ROOT/.cc-artifacts/cc-phase/$KEY.json"
-  # Plugins before 2026-11-14 wrote the sentinel under .claude/cc-phase/, which readers still take while the new one is absent.
-  rm -f "$PF" "$ROOT/.claude/cc-phase/$KEY.json" 2>/dev/null || true
-  if [ -n "$PS" ] && [ -f "$PS" ]; then
-    bash "$PS" write build --owner task-runner:run --cwd "$ROOT" --session "$SESSION" >/dev/null || true
-    [ -f "$PF" ] || printf '%s: %s wrote no per-session sentinel (an older taskmaster?); writing it here\n' "$PROG" "$PS" >&2
-  fi
-  if [ ! -f "$PF" ]; then
-    { mkdir -p "${PF%/*}" && { [ -e "${PF%/*}/.gitignore" ] || printf '*\n' > "${PF%/*}/.gitignore"; } \
-      && printf '{"phase":"build","owner":"task-runner:run","session_id":"%s","started_at":"%s"}\n' \
-           "$(esc "$SESSION")" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$PF.$$.tmp" && mv -f "$PF.$$.tmp" "$PF"; } 2>/dev/null \
-      || { rm -f "$PF.$$.tmp" 2>/dev/null; printf '%s: could not write %s\n' "$PROG" "$PF" >&2; }
-  fi
+  bash "$here/phase.sh" write build --owner task-runner:run --cwd "$PWD" --session "$SESSION" >/dev/null || true
 fi
 
 if [ "$resumed" = 1 ]; then

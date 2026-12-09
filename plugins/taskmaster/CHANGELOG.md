@@ -2,7 +2,7 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
-## 0.68.8 — 2026-12-09
+## 0.68.10 — 2026-12-09
 
 - **`preview-check.sh` closes its browser after a signal that arrives as it starts.** A TERM between the browser's start and the moment the driver held it skipped the close: the browser kept running and its profile was removed under it. The signal now waits until the driver holds the browser. Standing: gate — a `preview.test.sh` case sends the signal at that moment, red on 0.68.7.
 - **`preview-check.sh` gives every write to the browser a deadline.** A browser that stopped reading held the run in the write of axe-core's 652 KB message until `timeout 90` ended it; the write now ends at its call's deadline, the run exits 6 (the browser failed) and nothing more is sent after a command the browser took only part of. Standing: gate — a `preview.test.sh` case, red on 0.68.7.
@@ -10,6 +10,10 @@ Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions 
 - **`preview-cleanup.sh` no longer deletes a monorepo package's own ledgers.** A `packages/a/.cc-artifacts/` or `packages/a/taskmaster-docs/` file named with the marker was removed; both are skipped at any depth now, as `node_modules` is. Standing: gate — a `preview.test.sh` case, red on 0.68.7.
 - **Headers say more of what they miss.** `preview.sh`: a start that read the owner of a live lock just as that owner ended can break the next start's lock, no kill needed. `serve.py`: the LAN key's cookie reaches any server on the same host, the feedback list reads the whole file unlocked on each poll, and a feedback line nested past Python's JSON depth ends its request with no answer. Standing: recorded.
 - **Harness only.** `preview.test.sh` kills its hang server when interrupted, pins that `end_server` writes nothing on stderr, and holds preview-check.sh's write, environment and singleton-folder code byte-identical to design-kit's two copies. `preview-cleanup.sh` now builds its find and its grep exclusions from one list of directory names (no change in what it skips).
+
+## 0.68.8 — 2026-12-09
+
+- **`phase-sentinel.sh` is the one writer of the sentinel where taskmaster is installed.** task-runner, git-workflow and code-architecture no longer write the JSON by hand; they run this script through their own `scripts/phase.sh`, and without taskmaster `templates/blocks/phase-writer.md`'s fallback (pasted in those scripts) writes the same file. `/task-runner:run` no longer deletes it by hand. The header says so and names what is not gated: a script writing or deleting the file. The script's behaviour is unchanged; its harness now also pins the `--cwd=<dir>` form those scripts read. Standing: gate in the marketplace repository for a command, agent or skill body that spells the JSON or deletes the file (`validate.sh`, `pc_phase_handwrite`); recorded for a script doing it.
 
 ## 0.68.7 — 2026-12-08
 
