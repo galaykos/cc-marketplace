@@ -5,7 +5,7 @@
 # 2026-09-25 session review, pc_plugin_dependencies from the 2026-09-26 suite
 # retirement, pc_agent_tool_fit from the 2026-10-13 session retro, and pc_gating_catch and
 # pc_plugin_root_quoting from the 2026-10-15 host review, with official-validate.sh's report
-# handling and turn-cost.sh's catalog prices from its re-review, pc_changelog_versions and pc_phase_handwrite (PR #355), and pc_browser_copies (PR #358). Each gets BOTH arms: a planted violation that must be
+# handling and turn-cost.sh's catalog prices from its re-review, pc_changelog_versions and pc_phase_handwrite (PR #355), pc_browser_copies (PR #358), and pc_scan_floor and pc_hidden_chars (100x-engineer-skill review, 2026-12-09). Each gets BOTH arms: a planted violation that must be
 # named, and a clean twin that must not be. A check that only ever runs against the live
 # tree proves nothing on the day the tree is clean, which is the day it lands.
 #
@@ -1087,6 +1087,79 @@ out=$(pc_browser_copies "$BC") && r=0 || r=$?
 case "$out" in *"browser-copy-missing $BC/taskmaster/scripts/preview-check.sh"*) pass "browser-copies: a copy without the block's comment line is named missing" ;;
   *) fail "browser-copies: a copy without the block's comment line is named missing" "rc=$r got: $out" ;; esac
 grep -v '^[[:space:]]*#' scripts/validate.sh | grep -qF 'done < <(pc_browser_copies plugins)' && pass "wiring: validate.sh err()s every pc_browser_copies line" || fail "wiring: validate.sh err()s every pc_browser_copies line" "no call"
+
+# ---- pc_scan_floor ---------------------------------------------------------------
+SF="$T/sf"; mkdir -p "$SF/p/a/deep"
+( cd "$SF" && git init -q . && : > p/a/one.md && : > p/a/two.md && : > p/a/deep/three.md && git add . \
+    && git -c user.email=f@f -c user.name=f -c commit.gpgsign=false commit -qm fixture ) || fail "scan-floor: fixture repo" "git init/commit failed"
+sf_run() { ( cd "$SF" && pc_scan_floor "$@" ); }
+out=$(sf_run lbl 2 ':(glob)p/*/*.md') && r=0 || r=$?
+[ "$r" -eq 0 ] && [ -z "$out" ] && pass "scan-floor: visiting every tracked file passes silently" || fail "scan-floor: visiting every tracked file passes silently" "rc=$r got: $out"
+out=$(sf_run lbl 1 ':(glob)p/*/*.md') && r=0 || r=$?
+[ "$r" -eq 1 ] && [ "$out" = "scan-floor lbl visited 1 of 2 tracked" ] && pass "scan-floor: a loop that lost a tracked file is named" || fail "scan-floor: a loop that lost a tracked file is named" "rc=$r got: $out"
+out=$(sf_run lbl 0) && r=0 || r=$?
+[ "$r" -eq 1 ] && [ "$out" = "scan-floor lbl visited 0 of 0 tracked" ] && pass "scan-floor: zero visited fails even with no pathspec" || fail "scan-floor: zero visited fails even with no pathspec" "rc=$r got: $out"
+out=$(sf_run lbl 3 ':(glob)p/*/*.md') && r=0 || r=$?
+[ "$r" -eq 0 ] && pass "scan-floor: an untracked extra file visited is no failure" || fail "scan-floor: an untracked extra file visited is no failure" "rc=$r got: $out"
+out=$(sf_run lbl 2 ':(glob)p/**/*.md') && r=0 || r=$?
+[ "$r" -eq 1 ] && [ "$out" = "scan-floor lbl visited 2 of 3 tracked" ] && pass "scan-floor: ** reaches nested files, * does not cross a slash" || fail "scan-floor: ** reaches nested files, * does not cross a slash" "rc=$r got: $out"
+rm "$SF/p/a/two.md"
+out=$(sf_run lbl 1 ':(glob)p/*/*.md') && r=0 || r=$?
+[ "$r" -eq 0 ] && pass "scan-floor: a tracked file deleted from disk is not owed" || fail "scan-floor: a tracked file deleted from disk is not owed" "rc=$r got: $out"
+out=$(sf_run lbl x2 ':(glob)p/*/*.md') && r=0 || r=$?
+[ "$r" -eq 1 ] && [ "$out" = "scan-floor lbl visited x2 (not a count)" ] && pass "scan-floor: a count that is not a number fails" || fail "scan-floor: a count that is not a number fails" "rc=$r got: $out"
+mkdir -p "$T/sf-nogit"
+out=$(cd "$T/sf-nogit" && GIT_CEILING_DIRECTORIES="$T" pc_scan_floor lbl 0 ':(glob)p/*/*.md') && r=0 || r=$?
+[ "$r" -eq 1 ] && pass "scan-floor: outside a git work tree the zero floor still holds" || fail "scan-floor: outside a git work tree the zero floor still holds" "rc=$r got: $out"
+out=$(cd "$T/sf-nogit" && GIT_CEILING_DIRECTORIES="$T" pc_scan_floor lbl 1 ':(glob)p/*/*.md') && r=0 || r=$?
+[ "$r" -eq 0 ] && [ -z "$out" ] && pass "scan-floor: outside a git work tree nothing is owed, so one visited file passes" || fail "scan-floor: outside a git work tree nothing is owed, so one visited file passes" "rc=$r got: $out"
+for w in 'pc_scan_floor skill-frontmatter "$n_skill"' 'pc_scan_floor command-agent-frontmatter "$n_cmd_agent"' 'pc_scan_floor jargon-removed-handoff "$n_content"' 'pc_scan_floor doc-location "$n_md"'; do
+  grep -v '^[[:space:]]*#' scripts/validate.sh | grep -qF "$w" && pass "wiring: validate.sh runs $w" || fail "wiring: validate.sh runs $w" "no call"
+done
+
+# ---- pc_hidden_chars -------------------------------------------------------------
+HC="$T/hc"; mkdir -p "$HC/p"
+hc_put() { python3 -I -c 'import sys; open(sys.argv[1], "w", encoding="utf-8").write(sys.argv[2].replace("@", chr(int(sys.argv[3], 16))))' "$@"; }
+if command -v python3 >/dev/null 2>&1; then
+  printf 'clean text, no hiders\n' > "$HC/p/clean.md"
+  out=$(pc_hidden_chars "$HC/p") && r=0 || r=$?
+  [ "$r" -eq 0 ] && [ -z "$out" ] && pass "hidden-chars: a clean file passes silently" || fail "hidden-chars: a clean file passes silently" "rc=$r got: $out"
+  hc_put "$HC/p/zw.md" $'line one\nab@cd\n' 200B
+  out=$(pc_hidden_chars "$HC/p") && r=0 || r=$?
+  [ "$r" -eq 1 ] && [ "$out" = "hidden-char $HC/p/zw.md:2:3 U+200B" ] && pass "hidden-chars: a zero-width space is named with line and column" || fail "hidden-chars: a zero-width space is named with line and column" "rc=$r got: $out"
+  rm "$HC/p/zw.md"
+  hc_put "$HC/p/bom.md" '@leading BOM is an encoding' FEFF
+  python3 -I -c 'import sys; open(sys.argv[1], "w", encoding="utf-8").write("dev " + chr(0x1F468) + chr(0x200D) + chr(0x1F4BB) + " and fire " + chr(0x2764) + chr(0xFE0F) + chr(0x200D) + chr(0x1F525) + "\n")' "$HC/p/emoji.md"
+  printf '\377\376 not utf-8 \342\200\213\n' > "$HC/p/bin.dat"
+  out=$(pc_hidden_chars "$HC/p") && r=0 || r=$?
+  [ "$r" -eq 0 ] && [ -z "$out" ] && pass "hidden-chars: a leading BOM, emoji ZWJ sequences and a non-UTF-8 file pass" || fail "hidden-chars: a leading BOM, emoji ZWJ sequences and a non-UTF-8 file pass" "rc=$r got: $out"
+  hc_put "$HC/p/midbom.md" 'a@b' FEFF
+  hc_put "$HC/p/tag.md" 'flag@' E0067
+  out=$(pc_hidden_chars "$HC/p") && r=0 || r=$?
+  case "$out" in *"midbom.md:1:2 U+FEFF"*"tag.md:1:5 U+E0067"*|*"tag.md:1:5 U+E0067"*"midbom.md:1:2 U+FEFF"*) pass "hidden-chars: a mid-file BOM and a tag character are named" ;;
+    *) fail "hidden-chars: a mid-file BOM and a tag character are named" "rc=$r got: $out" ;; esac
+  rm -f "$HC/p/midbom.md" "$HC/p/tag.md"
+  mkdir -p "$HC/node_modules/x" && hc_put "$HC/node_modules/x/i.js" 'a@b' 202E
+  out=$(pc_hidden_chars "$HC") && r=0 || r=$?
+  [ "$r" -eq 0 ] && pass "hidden-chars: node_modules is skipped" || fail "hidden-chars: node_modules is skipped" "rc=$r got: $out"
+  mkdir -p "$HC/empty"
+  out=$(pc_hidden_chars "$HC/empty") && r=0 || r=$?
+  [ "$r" -eq 1 ] && [ "$out" = "hidden-char-scan-empty $HC/empty" ] && pass "hidden-chars: a root with no file to read fails, never passes" || fail "hidden-chars: a root with no file to read fails, never passes" "rc=$r got: $out"
+  # Parity: every codepoint secret-scanning's write-time warning names, plus both ends of its tag range, fails this gate between ASCII neighbours.
+  cps=$(sed -n '/^NAMED = {/,/^}/p' plugins/secret-scanning/hooks/unicode-scan.sh | grep -oE '0x[0-9A-F]{4}' | sed 's/^0x//')
+  grep -qF '0xE0000 <= cp <= 0xE007F' plugins/secret-scanning/hooks/unicode-scan.sh && cps="$cps E0000 E007F"
+  n=0; miss=""
+  mkdir -p "$HC/par"
+  for cp in $cps; do
+    n=$((n + 1)); rm -f "$HC/par/f.md"; hc_put "$HC/par/f.md" 'a@b' "$cp"
+    pc_hidden_chars "$HC/par" >/dev/null || continue
+    miss="$miss U+$cp"
+  done
+  [ "$n" -gt 2 ] && [ -z "$miss" ] && pass "hidden-chars: parity with unicode-scan.sh ($n codepoints)" || fail "hidden-chars: parity with unicode-scan.sh" "read $n codepoints; passed:$miss"
+else
+  echo "SKIP: pc_hidden_chars arms need python3 — not a pass"
+fi
+grep -v '^[[:space:]]*#' scripts/validate.sh | grep -qF 'hc_out=$(pc_hidden_chars plugins .claude/skills)' && pass "wiring: validate.sh runs pc_hidden_chars over plugins and project skills" || fail "wiring: validate.sh runs pc_hidden_chars over plugins and project skills" "no call"
 
 [ "$rc" -eq 0 ] && echo "All panel gate-fixture asserts passed."
 exit "$rc"
