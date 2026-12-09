@@ -164,6 +164,26 @@ allows "a Collection's ->skip(2) on a continuation line is not a Pest skip" Edit
 allows "a continuation-line ->skip() outside a .php file is not read as Pest" Edit \
   "{\"file_path\":\"$T/a.test.ts\",\"old_string\":\"it('a'\",\"new_string\":\"it('a'\n    ->skip()\"}"
 
+# A bare `skip` right after a `-` is a command's flag (`--skip` with a quoted reason), not a test skip; each DSL's skip still denies.
+allows "a --skip \"…\" flag in a .test.sh is not a test skip" Edit \
+  "{\"file_path\":\"$T/run.test.sh\",\"old_string\":\"zz\",\"new_string\":\"run_case --skip \\\"visual-only card\\\" --card 04\"}"  # reason: the flag under test
+allows "go test's single-dash -skip flag in a .test.sh is not a test skip" Edit \
+  "{\"file_path\":\"$T/run.test.sh\",\"old_string\":\"zz\",\"new_string\":\"go test -skip 'TestSlow' ./...\"}"  # reason: the flag under test
+denies "a bats skip \"…\" in a .test.sh still denies" Edit \
+  "{\"file_path\":\"$T/run.test.sh\",\"old_string\":\"zz\",\"new_string\":\"  skip \\\"needs docker\\\"\"}"  # skip: the fixture this case must deny
+denies "a bats skip with a single-quoted reason in a tests/*.bats file denies" Edit \
+  "{\"file_path\":\"$T/tests/hook.bats\",\"old_string\":\"zz\",\"new_string\":\"  skip 'no network'\"}"  # skip: the fixture this case must deny
+allows "a --pending \"…\" flag in a Ruby file is not an RSpec pending" Edit \
+  "{\"file_path\":\"$T/calc_spec.rb\",\"old_string\":\"zz\",\"new_string\":\"    out = run_cli('--pending \\\"slow\\\"')\"}"  # reason: the flag under test
+denies "a --skip flag and a bare skip \"…\" on one line still denies" Edit \
+  "{\"file_path\":\"$T/run.test.sh\",\"old_string\":\"zz\",\"new_string\":\"run --skip \\\"x\\\"; skip \\\"needs docker\\\"\"}"  # skip: the fixture this case must deny
+denies "jest test.skip beside a --skip in its title still denies" Edit \
+  "{\"file_path\":\"$T/a.test.ts\",\"old_string\":\"zz\",\"new_string\":\"test.skip('runs with --skip', () => {});\"}"  # skip: the fixture this case must deny
+denies "pytest's mark.skip decorator over a test passing --skip still denies" Write \
+  "{\"file_path\":\"$T/test_cli.py\",\"content\":\"@pytest.mark.skip('flaky')\\ndef test_cli(): run(['--skip', 'x'])\\n\"}"  # skip: the fixture this case must deny
+denies "Pest ->skip() on a test whose title names --skip \"…\" still denies" Edit \
+  "{\"file_path\":\"$T/tests/Feature/CliTest.php\",\"old_string\":\"zz\",\"new_string\":\"test('cli --skip \\\"x\\\"')->skip();\"}"  # skip: the fixture this case must deny
+
 # The escape hatch must work when the same hunk carries an OLD unreasoned marker
 # through unchanged: only the ADDED marker is judged.
 printf "it.skip('b',()=>{});\n" > "$T/pre.test.ts"
@@ -239,6 +259,13 @@ bash_denies "no cd: a cd in a body a subshell runs moves nothing" \
   $'bash <<\'EOF\'\ncd packages/api\nEOF\necho "it.skip(\'x\')" > b10.test.js'  # skip: the fixture this case must deny
 bash_denies "no cd: cat > t/foo.test.js adding an it.skip is still judged" \
   $'cat > t/foo.test.js <<EOF\nit.skip(\'b\',()=>{});\nit.skip(\'n\',()=>{});\nit(\'c\',()=>{});\nEOF'  # skip: the fixture this case must deny
+
+bash_allows "bash: a heredoc writing a --skip \"…\" flag into a .test.sh is allowed" \
+  $'cat > run.test.sh <<\'EOF\'\nrun_case --skip "visual-only card" --card 04\nEOF'  # reason: the flag under test
+bash_allows "bash: echo >> appending a --skip \"…\" flag line to a .test.sh is allowed" \
+  "echo 'run_case --skip \"x\" --card 05' >> run.test.sh"  # reason: the flag under test
+bash_denies "bash: a heredoc writing a bats skip \"…\" into a .test.sh denies" \
+  $'cat > run.test.sh <<\'EOF\'\n  skip "needs docker"\nEOF'  # skip: the fixture this case must deny
 
 # Shape 3: weakened assertions are noted in every permission mode (0.19.0; an ask in default/acceptEdits/plan before); never a decision.
 fire_pm() { # mode tool json
