@@ -12,8 +12,8 @@ branch name: it answers the destination question ahead of time (below).
 Write this session's arc phase sentinel first, with taskmaster's writer and never by hand —
 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase.sh" write ship --owner git-workflow:finish --session "${CLAUDE_SESSION_ID}"`.
 `phase.sh` runs taskmaster's `scripts/phase-sentinel.sh`: the copy the plugin registry records for
-this project, else the newest cached one (said on stderr). With no taskmaster installed it prints
-nothing, writes nothing and exits 0; go on without a sentinel. The sentinel is what makes
+this project, else the newest cached one (said on stderr). With no taskmaster installed it writes
+the same file itself, silently. The sentinel is what makes
 prompt-channel reminder hooks that own an earlier phase stand down while the branch is
 being finished; a clarify-the-requirements nudge on a merge decision is noise.
 **Clear it before this command returns — `bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase.sh" clear --session "${CLAUDE_SESSION_ID}"`

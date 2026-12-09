@@ -158,16 +158,18 @@ printf '#!/bin/sh\n[ "$*" = "plugin list --json" ] && cat "%s"\n' "$WS/list.json
 got=$(pick "$STUB:$NOCLI" "$INST/register-run.sh")
 [ "$got" = cc-plugins-marketplace/taskmaster/0.50.6 ] && ok "installed, with the CLI: runs the enabled install's installPath, not the newest on disk or another project's" \
   || bad "installed, with the CLI: runs the enabled install's installPath" "picked=<$got>"
-# phase-sentinel.sh is the one writer: a writer that exits 0 without the per-session file (these stubs write none, as a
-# taskmaster before 0.56.0 would) leaves none, and register-run neither writes it by hand nor speaks of it.
-[ ! -e "$REPO/.cc-artifacts/cc-phase/s-p.json" ] && [ ! -s "$WS/err" ] \
-  && ok "a writer that exits 0 without the per-session file: register-run writes none itself, silently" \
-  || bad "a writer that writes nothing: register-run writes none itself" "err=<$(cat "$WS/err")> files=<$(ls -a "$REPO/.cc-artifacts/cc-phase" 2>/dev/null | tr '\n' ' ')>"
-# taskmaster not installed: the registry lists no taskmaster (the stub copies above stay in the cache), so nothing runs.
+# A writer that exits 0 without the per-session file (these stubs write none, as a taskmaster before 0.56.0 would): phase.sh's
+# fallback writes it and says so, as register-run itself did before phase.sh.
+[ "$(jq -r '.phase + "|" + .session_id' "$REPO/.cc-artifacts/cc-phase/s-p.json" 2>/dev/null)" = "build|s-p" ] && grep -q 'wrote no per-session sentinel' "$WS/err" \
+  && ok "a writer that exits 0 without the per-session file: the fallback writes it and says so on stderr" \
+  || bad "a writer that writes nothing: the fallback writes it" "err=<$(cat "$WS/err")> files=<$(ls -a "$REPO/.cc-artifacts/cc-phase" 2>/dev/null | tr '\n' ' ')>"
+# taskmaster not installed: the registry lists no taskmaster (the stub copies above stay in the cache), so no writer runs and
+# the fallback writes the build sentinel, silently, as register-run's own hand-write did before phase.sh.
 jq -n '{version: 2, plugins: {"task-runner@cc-plugins-marketplace": [{scope: "user", installPath: "unused"}]}}' > "$HOME/.claude/plugins/installed_plugins.json"
 rm -f "$WS/picked"; out=$(cd "$REPO" && PATH="$NOCLI" bash "$INST/register-run.sh" --index "$IDX" --fresh --session s-n 2>"$WS/err"); r=$?
-[ "$r" = 0 ] && [ ! -s "$WS/err" ] && [ ! -e "$WS/picked" ] && [ ! -e "$REPO/.cc-artifacts/cc-phase/s-n.json" ] && case "$out" in registered*) true ;; *) false ;; esac \
-  && ok "taskmaster not installed: registers (exit 0), writes no sentinel, nothing on stderr" \
+[ "$r" = 0 ] && [ ! -s "$WS/err" ] && [ ! -e "$WS/picked" ] && [ "$(jq -r '.phase + "|" + .owner + "|" + .session_id' "$REPO/.cc-artifacts/cc-phase/s-n.json" 2>/dev/null)" = "build|task-runner:run|s-n" ] \
+  && case "$out" in registered*) true ;; *) false ;; esac \
+  && ok "taskmaster not installed: registers (exit 0), the fallback writes the build sentinel, nothing on stderr" \
   || bad "taskmaster not installed" "rc=$r out=<$out> err=<$(cat "$WS/err")> picked=<$(cat "$WS/picked" 2>/dev/null)> files=<$(ls -a "$REPO/.cc-artifacts/cc-phase" 2>/dev/null | tr '\n' ' ')>"
 rm -f "$HOME/.claude/plugins/installed_plugins.json"
 

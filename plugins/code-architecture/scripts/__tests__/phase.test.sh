@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Drives this plugin's scripts/phase.sh, its way to taskmaster's phase-sentinel.sh: a source-checkout round trip through the real writer,
-# silence when no taskmaster is installed, and commands/work.md writing and clearing through it. task-runner's phase.test.sh holds the resolver cases.
+# the block's fallback writing and clearing the same file, silently, when no taskmaster is installed, and commands/work.md writing and clearing through it. task-runner's phase.test.sh holds the resolver cases.
 set -u
 unset CLAUDE_PROJECT_DIR CLAUDE_CODE_SESSION_ID CLAUDE_CONFIG_DIR
 here=$(cd "$(dirname "$0")" && pwd)
@@ -33,9 +33,10 @@ fi
 # Installed alone: <cache>/<marketplace>/code-architecture/<version>/, no taskmaster in the registry or the cache.
 INST="$HOME/.claude/plugins/cache/mk/code-architecture/1.0.0/scripts/phase.sh"; mkdir -p "${INST%/*}"; cp "$PH" "$INST"
 out=$(cd "$PROJ" && PATH="$NOCLI" bash "$INST" write build --owner code-architecture:work --session S1 2>&1); rc=$?
-check "taskmaster not installed: no output, exit 0, no sentinel" "0||none" "$rc|$out|$([ -e "$S" ] && echo written || echo none)"
+check "taskmaster not installed: no output, exit 0, the fallback writes this session's build sentinel" "0||build|code-architecture:work" \
+  "$rc|$out|$(sed -n 's/.*"phase":"\([^"]*\)","owner":"\([^"]*\)".*/\1|\2/p' "$S" 2>/dev/null)"
 out=$(cd "$PROJ" && PATH="$NOCLI" bash "$INST" clear --session S1 2>&1); rc=$?
-check "taskmaster not installed: a clear is as silent" "0|" "$rc|$out"
+check "taskmaster not installed: a clear removes it, as silently" "0||gone" "$rc|$out|$([ -e "$S" ] && echo kept || echo gone)"
 
 # commands/work.md is what the model reads: both the write and the clear name this script, and it spells no sentinel JSON to write by hand.
 C="$PLUGIN/commands/work.md"

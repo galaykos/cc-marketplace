@@ -319,6 +319,45 @@ the generated reminder hooks carry it raw, so they pass unchanged. Fixture:
 
 2026-12-08: pair `phase-writer:cc_phase_(writer|newest|run)` added with `templates/blocks/phase-writer.md`, the one resolver for taskmaster's `phase-sentinel.sh` and the wrapper that runs it (one ERE, so any of the three functions pasted alone is held to the whole block). Its copies sit in task-runner's, git-workflow's and code-architecture's `scripts/phase.sh`. Fixture: `plugins/task-runner/scripts/__tests__/phase.test.sh`, "pc_shared_blocks fails a phase.sh whose cc_phase_newest drifted from the block"; that harness also holds the three `phase.sh` files equal but for their pointer line, which no gate here reads.
 
+### pc_changelog_versions
+
+```text
+pc_changelog_versions <plugins_root>
+Every plugins/<name>/CHANGELOG.md: a "## <version>" heading (one starting with a digit) that
+appears twice prints "changelog-duplicate-version <path> <version>"; returns 1.
+```
+
+Added 2026-12-09 (PR #355, round 2). The first cut of #355 inserted taskmaster's 0.68.8 entry
+with a JavaScript `replace` whose replacement string held the merged 0.68.7 entry; a `$'` in
+that entry's text (`'^.*$'`) expanded to the rest of the file, so the CHANGELOG grew from 258
+to 997 lines with `## 0.68.6` four times and the 0.68.7 bullet cut mid-sentence.
+`check-version-bumps.sh` reads only the new version's heading, and every other gate passed;
+the coordinator's review caught it. No CHANGELOG on master had a duplicated version that day,
+so the check FAILs from the start. Misses: a duplicate entry under two different headings, a
+heading not starting with a digit, and a damaged body under one heading. Fixture:
+`scripts/smoke/validate-fixtures/gate-fixtures-check.sh`, "changelog-versions: …".
+
+### pc_phase_handwrite
+
+```text
+pc_phase_handwrite <plugins_root>
+Every commands/*.md, agents/*.md and skills/**/*.md under <plugins_root>, its lines joined:
+the phase sentinel's JSON ({"phase": …, spaces allowed) or rm/delete/remove (any case, any
+flags) within 80 characters before "cc-phase/" prints "phase-handwrite <path> <match>";
+returns 1.
+```
+
+Added 2026-12-09 (PR #355, round 2; the coordinator's pick (c) for where the check lives).
+taskmaster's `phase-sentinel.sh` is the one writer where taskmaster is installed, and the
+phase-writer block's fallback writes the same file without it; three command bodies had told
+the model to write the JSON or delete the file by hand. The first cut held this as a grep in
+task-runner's `phase.test.sh` that matched only `rm`, `rm -f` or `delete` right before the
+path, so `rm -rf`, a quoted `"$ROOT/.cc-artifacts/cc-phase/…"` and "remove" passed (the
+coordinator's review). Misses: a script or hook writing or deleting the file (recorded in
+`phase-sentinel.sh`'s header), wording that names the directory without the trailing slash,
+and a by-hand instruction more than 80 characters from the path. Fixture:
+`scripts/smoke/validate-fixtures/gate-fixtures-check.sh`, "phase-handwrite: …".
+
 ### pc_offswitch_named
 
 ```text

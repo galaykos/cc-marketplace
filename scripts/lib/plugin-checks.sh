@@ -235,6 +235,41 @@ DEFS
   return $bad
 }
 
+# pc_changelog_versions <plugins_root> — a plugin CHANGELOG.md holding one `## <version>` heading twice: prints "changelog-duplicate-version <path> <version>".
+# Misses a duplicate entry under two different headings, a heading not starting with a digit, and a damaged entry body.
+# Why, limits, history: rationale/derivations/scripts-lib.md § pc_changelog_versions
+pc_changelog_versions() {
+  local root="${1:-plugins}" bad=0 f v
+  for f in "$root"/*/CHANGELOG.md; do
+    [ -f "$f" ] || continue
+    while IFS= read -r v; do
+      [ -n "$v" ] || continue
+      printf 'changelog-duplicate-version %s %s\n' "$f" "$v"
+      bad=1
+    done <<VERSIONS
+$(sed -n 's/^## \([0-9][^ ]*\).*/\1/p' "$f" | LC_ALL=C sort | uniq -d)
+VERSIONS
+  done
+  return $bad
+}
+
+# pc_phase_handwrite <plugins_root> — a command, agent or skill .md telling the model to write the phase sentinel's JSON, or to rm,
+# delete or remove a file within 80 characters before `cc-phase/`: prints "phase-handwrite <path> <match>". Misses a script or hook doing it.
+# Why, limits, history: rationale/derivations/scripts-lib.md § pc_phase_handwrite
+pc_phase_handwrite() {
+  local root="${1:-plugins}" bad=0 f m
+  while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    m=$(tr '\n' ' ' < "$f" | LC_ALL=C grep -oiE '(rm|delete|remove).{0,80}cc-phase/|\{ *\\?"phase\\?" *:' | head -n 1)
+    [ -n "$m" ] || continue
+    printf 'phase-handwrite %s %s\n' "$f" "$m"
+    bad=1
+  done <<FILES
+$( { ls "$root"/*/commands/*.md "$root"/*/agents/*.md 2>/dev/null; find "$root"/*/skills -name '*.md' 2>/dev/null; } | LC_ALL=C sort)
+FILES
+  return $bad
+}
+
 # pc_switch_reads <hook> — the off-switch names one hook reads, sorted: `${NAME:-`, `plugin_switch=NAME`, `cc_option NAME`; in a module `$.env.get('NAME')`, and registerSuggestion( as CC_SUGGEST.
 # One source for pc_offswitch_named and generate.sh's off-switch table. Skips comment lines and host variables; never pass it cc-kit.ts, which reads CC_SUGGEST in every mod.
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_switch_reads

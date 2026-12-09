@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# register-run.sh — the one writer of .cc-artifacts/task-runner/active-run.json: resumes a same branch+slug+index run (its mtime is where gate records count from, kept even when a resume from another session moves session_id, the owner candor's Stop gate holds; --fresh, or no --index, registers anew); else deletes stale gate records and saved reviewer returns, arms rv/ rt/ bg/ nc/ reductions/, writes slug, base, branch, start_sha, session_id. Sets this session's phase build through phase.sh, taskmaster's writer (none without --session or a taskmaster); seeds env-notes.md.
+# register-run.sh — the one writer of .cc-artifacts/task-runner/active-run.json: resumes a same branch+slug+index run (its mtime is where gate records count from, kept even when a resume from another session moves session_id, the owner candor's Stop gate holds; --fresh, or no --index, registers anew); else deletes stale gate records and saved reviewer returns, arms rv/ rt/ bg/ nc/ reductions/, writes slug, base, branch, start_sha, session_id. Sets this session's phase build through phase.sh: taskmaster's writer, else its fallback (none without --session); seeds env-notes.md.
 # Misses: whether the model runs the line it reads (agent-graded); a sentinel written by hand, which carries no start_sha and so does not arm the range-review check; an owner when CLAUDE_CODE_SESSION_ID is unset (every session is then held); a phase writer that may not be the copy Claude Code loaded (phase.sh's Misses).
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/register-run.sh (marketplace repository)
 
@@ -113,12 +113,12 @@ fi
 
 here=$(cd "$(dirname "$0")" && pwd)
 # One sentinel per session (taskmaster 0.56.0): no --session, no sentinel; the key is templates/blocks/phase-file.md's.
-# Only taskmaster's phase-sentinel.sh writes it, reached through phase.sh: with no taskmaster for this project, no sentinel and no word.
+# phase.sh runs taskmaster's writer, or without one its block's fallback writes the same file; the shell's directory lets an install recorded there match.
 KEY=$(printf '%s' "$SESSION" | LC_ALL=C tr -cd 'A-Za-z0-9_-')
 if [ -z "$KEY" ]; then
   printf '%s: no --session, so no build phase sentinel was written\n' "$PROG" >&2
 else
-  bash "$here/phase.sh" write build --owner task-runner:run --cwd "$ROOT" --session "$SESSION" >/dev/null || true
+  bash "$here/phase.sh" write build --owner task-runner:run --cwd "$PWD" --session "$SESSION" >/dev/null || true
 fi
 
 if [ "$resumed" = 1 ]; then

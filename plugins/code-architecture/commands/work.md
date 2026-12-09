@@ -64,7 +64,7 @@ and show which and the steps ahead before anything runs.
      `bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase.sh" write build --owner code-architecture:work --session "${CLAUDE_SESSION_ID}"`.
      It runs the copy of taskmaster's `scripts/phase-sentinel.sh` the plugin registry records for
      this project, else the newest cached one (said on stderr); with no taskmaster installed it
-     writes nothing and exits 0. Do the work, reading a primed path when the work reaches
+     writes the same file itself. Do the work, reading a primed path when the work reaches
      that surface; verify it; then clear it
      (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase.sh" clear --session "${CLAUDE_SESSION_ID}"`; never
      delete the file yourself, nor another session's). No other lane writes it: the receiving commands write their own.
