@@ -130,6 +130,10 @@ The card loop globbed `[0-9][0-9]-*.md`, so `1-a.md` and `100-c.md` were never c
 `01` only against `| 01 |`. It globs `[0-9]*-*.md`, keeps a file whose prefix before `-` is all digits, and matches
 the row with leading zeros dropped (taskmaster's index grammar: `01` is card `1`).
 
+### 2026-12-10 — the shared card test (0.68.14, backlog P04c, L354-Q1)
+
+The hook's own test matched the file name as a substring of the index (`grep -qF`), so `1-a.md` beside an index naming `11-a.md` counted as a card and drew the warning, where `lint-on-write.sh` (whole name since 0.68.7) read it as notes. It sources `scripts/card-read.sh` now and calls `cc_card_file`; a missing file is silence, as a missing `card-lint-record.sh` is. The loop globs `[0-9]*.md`, so a card file with no dash (`05.md`) counts here as in the other two. Cases 16 and its twin, red on 0.68.13.
+
 ## plugins/taskmaster/hooks/clarify-gate.sh
 
 ### Header
@@ -305,6 +309,10 @@ The 12-08 backlog's P04a rows (gitignored `.cc-artifacts/plugin-review-2026-12-0
 - **Latin-1.** The card lints export `LC_ALL=C` themselves and spec-ledger sets it only on its `Detail:` grep and sed (§ each lint), so a `<verify>`, `<interface>` or `<file>` line, or a `Detail:` line, holding a Latin-1 byte is checked rather than dropped by GNU grep as binary. Case: a Latin-1 `<verify>` line through the hook under `LC_ALL=C.UTF-8` (red on 0.68.6: verify-teeth saw no element, exit 3, silent). The hook sets no locale for the lints: `index-lint.sh` reads with awk only, so no case could show it.
 - Measured: 9 hook-harness cases red on 0.68.6's scripts; mutants that read exit 2 as a FAIL again, refuse `_` again or drop the card/cards wording each turned a case red. Harness: 101 cases.
 - Round 2 (PR #354's review: three dispatched reviewers and the host built-in; refute pass on the highs). The whole-name test lets `_` stand beside the name (`_7-c.md_` italics names a card), as the pending hint does, and the hint refuses an `_` after a digit, so an underscore date (`2026_12_07-x.md`) is no card 7. The by-hand command is `printf %q`-quoted, which a path holding `'` survived badly in single quotes. A digit-only guard on the row number has a case (`1.5-notes.md` beside a row 125). The stubs' file-argument scan is gone: the card lints set `LC_ALL=C` and spec-ledger runs its one sed under it, so no lint's sed or cut reached the scan, and the claim went with it. The header's crash residual is an exit 2 after a FAIL line (its crash goes unnamed; an exit 1 after one still says "crashed"), and the /clear case is named as a false fire, not a miss. Round 3: the hook's card-test comment says the two tests differ, and `card-shape.md` names the no-session run file (the coordinator widened the boundary to both docs for this). Still open: `hooks/card-lint-observe.sh` matches the index by substring, so it counts `1-a.md` beside `11-a.md` as a card where this hook and card-set-lint do not (outside this PR's files; a question in its report).
+
+### 2026-12-10 — the shared card test (0.68.14, backlog P04c, L354-Q1)
+
+The card test moved to `scripts/card-read.sh` (`cc_card_file`, block `templates/blocks/card-file.md`), sourced from beside the hook. Two things widened with it: an indented `<card>` line counts, and so does a number on a milestone's `Cards:` line. card-shape-lint still wants `<card>` at column 0, so it FAILs the indented one as `no-shape`, which is the feedback the writer gets. A missing `card-read.sh` is silent, as a missing lint is.
 
 ## plugins/taskmaster/hooks/shape-guard.sh
 
@@ -574,6 +582,12 @@ and IS hashed; see the header.)
 
 - 2026-12-08 (taskmaster 0.68.7). `LC_ALL=C`: in a UTF-8 locale GNU grep dropped an edited `<file>` match holding a Latin-1 byte, so a missing file went unreported (case red on 0.68.6).
 
+- 2026-12-10 (taskmaster 0.68.14, backlog P04c, R330-res). An indented `<reuse>` and an indented legacy `**Verify:**` line were skipped (both anchored at column 0); both are read. The verify-path extractor is `card_verify_paths` in `scripts/card-read.sh`, which card-set-lint reads too. A missing `card-read.sh` exits 4, which the hook names as a crash, where a silent pass would hide every verify path. A bulleted `- **Verify:**` line is still not read, as before.
+
+## plugins/taskmaster/scripts/card-read.sh
+
+Added 2026-12-10 (taskmaster 0.68.14, backlog P04c, L354-Q1 pick (b): one sourced card test). lint-on-write.sh, card-set-lint.sh and card-lint-observe.sh each carried the test of which numbered file is a card; two matched the index's file names whole and one as a substring. The file is sourced rather than pasted because all its readers ship in taskmaster; its first half is the block `templates/blocks/card-file.md`, so the copy in task-runner's plan-overlap.sh cannot drift from it (`pc_shared_blocks`). `card_verify_paths` sits outside the block: only taskmaster's two lints read verify paths. Neither the execute bit nor a usage line: it is never run.
+
 ## plugins/taskmaster/scripts/card-set-lint.sh
 
 Added 2026-11-07 (Track 1 item PL7 of the gitignored `taskmaster-docs/integration-roadmap-2026-11-07.md`,
@@ -597,6 +611,8 @@ three sets pass. Interface ordering is still checked for those, because an inter
 - 2026-12-08 (taskmaster 0.68.7; LINT-2, L-336b). A `00-` file is never a card, and a numbered file is one only by card-lint-observe's test (a `<card>` or `**Verify:**` line, or the index names it as a whole file name or opens a row with its number), so a probe-results file no longer satisfies a `<depends-on>` and a set of notes alone is a usage error. `<depends-on>` is the first element that opens a line outside `<must-not>` and a code fence (it may span lines; CR is dropped), where the joined file's `grep -o` read every element: a prose example, a must-not child or a second element made a false cycle, and a CRLF card's wrapped list read as `bad-ref`. task-runner's `plan-overlap.sh` reads it the same way. `LC_ALL=C`: in a UTF-8 locale GNU grep dropped an `<invariant>` line holding a Latin-1 byte, so its drift went unseen. Nine cases red on 0.68.6; mutants for the name anchor, the 00- skip, the must-not and fence skips, the CR strip and the locale each turned one red. Residual: a `<depends-on>` example that opens a line before the card's own outside `<must-not>` and a fence is read as the card's.
 
 - Round 2 (PR #354's review, high CONFIRMED by a refuter). The first draft opened its `<must-not>` zone on any line starting `<must-not`, and only `</must-not>` closed it, so a self-closing `<must-not/>` before `<depends-on>` hid the dependency and could hide a cycle. A zone opens only on `<must-not>`, `<must-not …>` or a bare `<must-not` line that neither closes on that line nor ends `/>`. `~~~` fences count as fences; an open tag with no `>` on its line no longer starts the element. The name test lets `_` stand beside the name, as lint-on-write does. Cases: a self-closing `<must-not/>` (cycle found), a `~~~` fence (red on 0.68.6), an `_italics_` name (a card). The CRLF fixture is made with awk, since BSD sed writes `\r` as `r`. The awk is copied into plan-overlap.sh; nothing compares the copies (recorded); a shared block under `templates/blocks/` with a `pc_shared_blocks` check is the question in this PR's report.
+
+- 2026-12-10 (taskmaster 0.68.14, backlog P04c; L354-Q1, L354-Q4, R330-res). `is_card` and `first_depends` are gone: `cc_card_file` and `cc_card_depends` come from `scripts/card-read.sh`, the sourced copy of `templates/blocks/card-file.md`, byte-locked against plan-overlap.sh's. An indented `<card>` makes a card (read as notes before, so its dependents drew `depends-missing`). The verify-path copy here dropped a pytest node id (`tests/x.py::test_y`), so a verify on a sibling-created test file drew no `create-unordered`; the shared extractor reads it, and a legacy `**Verify:**` line as well, which this lint never read. Exit 4 when `card-read.sh` is missing.
 
 ## plugins/taskmaster/scripts/index-lint.sh
 
@@ -707,6 +723,14 @@ relayed from the user's 12-08 "do all recommended, until we are done":
 Measured after the coordinator's round: `index-lint.test.sh` 90 cases, 28 red on 0.68.8; `index-grammar.test.sh` 91 cases,
 17 red on 0.68.8. Both
 green under mawk 1.3.4, busybox awk and, in `scripts/bash32-harnesses.sh`'s bash 3.2 image, gawk.
+
+### 2026-12-10 — a bare | and the shared milestone heading (0.68.14, backlog P04c, L357-F1 and L357-F2)
+
+`pipe-escape` named only `\|`. A bare `|` in a cell, in backticks too, splits the row just the same: in a card title it drew a misleading `status` FAIL (the shifted cell), in a Coverage criterion nothing. `cell-count` FAILs a card or Coverage row with more cells than its header, before the id and status checks, so one slip draws one line; a row holding `\|` still draws `pipe-escape` alone. A row short of a cell elsewhere comes out even and passes (Misses). Trailing blanks and a missing closing `|` change no count.
+
+The count splits the row itself. The first cut read `NF` in a function, then as its argument, and mawk 1.3.4 (20260129, the workstation's awk) gave a stale `NF` both ways: with it in the body the header row read as having no fields, so every index drew `no-card-table`; as an argument a Coverage row's count came out wrong. Two minimal programs did not reproduce it, so the trigger is not known.
+
+The milestone heading is `milestone_id()`, from `templates/blocks/milestone-heading.md`, shared with plan-overlap.sh and park-check.sh; no verdict changed.
 
 ## plugins/taskmaster/scripts/__tests__/index-grammar.test.sh
 
@@ -837,6 +861,8 @@ exact failure mode the precondition exists to catch.
 - 2026-12-06 post-merge review of #330 (taskmaster 0.66.3). With the project a subdirectory of the repo, the ledger sat at the git top level while `ultra/SKILL.md` told the model to append to the cwd-relative path, so the entries landed in a second file and the check halted the run with `no-entries`. `--init` now prints `ledger: <absolute path>` and the skill says to append there; the check also reads the cwd-relative ledger when the project-root one holds no entry (a stderr note says so). Residual: two files can both hold entries; the project-root one wins. A different cwd from the one that appended sees only the root ledger. The cwd one counts only when newer than the root one (mtime), so a ledger left by an earlier run with the same slug does not pass a fresh `--init`.
 
 - 2026-12-07 round-2 review of #335 (taskmaster 0.67.0). With no project-root ledger at all (`--init` never ran there), an old cwd-relative ledger with an entry still passed, although the 0.66.3 changelog said a stale one never counts. The cwd ledger now counts only when the project-root one exists, holds no entry and is older; with no project-root ledger the check reports `no-ledger` for the root path (a root ledger with no entry and an older cwd one still gives `no-entries`, and a legacy `.claude/taskmaster` ledger is still read). Case: `goal-ledger-check.test.sh` "no project-root ledger, a cwd-relative one with an entry" (exit 0 before, 2 after).
+
+- 2026-12-10 (taskmaster 0.68.14, backlog P04c; R330-res, L354-Q6). The root is `cc_state_root` (`templates/blocks/state-root.md`), where the script had its own `git rev-parse --show-cdup` walk, so the ledger path is absolute. That fixes one wrong answer: at the project root the path was the relative `.cc-artifacts/taskmaster`, and `cd` searches `CDPATH` for a relative path, so with a `CDPATH` holding such a directory `--init` printed another project's ledger (case red on 0.68.13). `--help` prints the header alone, since the pasted block brings comment lines of its own. The second `[ -f "$ledger" ]` in the cwd-relative test was always true where it stood and is gone.
 
 ## plugins/taskmaster/scripts/phase-sentinel.sh
 

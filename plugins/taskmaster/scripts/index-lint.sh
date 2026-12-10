@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# index-lint.sh --index <00-INDEX.md> — author-time lint of one card set's index against task-cards references/index-grammar.md, one `index: <reason>: <detail>` line per finding on stderr, exit 2: the first table is the one card table, with rows (first-table, card-table-twice, no-card-table, card-rows); card ids are unique numbers (card-id, card-dup); a status cell opens with a word of task-runner's card-status.sh (status); no card or Coverage cell holds `\|` (pipe-escape); no row outside the card and Coverage tables, an indented one included, opens with a card number (stray-row); the Ultra:/Goal:/Verify:/Milestone:/Tracks: markers sit above that table in the grammar's exact form, once each, a bold or colon-less one named too, and a boost marker's tier well formed (marker, marker-form, marker-dup, marker-conflict, marker-place); each milestone heading has a Files: and a Cards: line naming card rows, every card on one, and at most one Status: line holding a track state (milestone-heading, milestone-dup, milestone-files, milestone-cards, milestone-orphan, milestone-none, milestone-line, milestone-status); ## Coverage has its two columns (coverage-heading, coverage-columns). Exit 0 clean, 3 usage, 4 the awk failed (a crash, named on stderr, no verdict).
-# Misses: whether a marker belongs (a Verify: range copied from a brief, a boost the user asked for), the cards themselves (card-set-lint.sh), a Files: line that omits a card's file, a status that is untrue, a Coverage row naming a card with no row (coverage-close.sh names it at close), a table inside a code fence (only stray-row skips fenced lines), a marker-like line below the table with another value (`Ultra: false`, `- goal: true north`), a `\|` in another table's cell, a bare | inside a card or Coverage cell (in backticks), which splits it as a `\|` does.
+# index-lint.sh --index <00-INDEX.md> — author-time lint of one card set's index against task-cards references/index-grammar.md, one `index: <reason>: <detail>` line per finding on stderr, exit 2: the first table is the one card table, with rows (first-table, card-table-twice, no-card-table, card-rows); card ids are unique numbers (card-id, card-dup); a status cell opens with a word of task-runner's card-status.sh (status); no card or Coverage cell holds `\|` (pipe-escape), and no such row has more cells than its header, which a bare | in a cell makes (cell-count); no row outside the card and Coverage tables, an indented one included, opens with a card number (stray-row); the Ultra:/Goal:/Verify:/Milestone:/Tracks: markers sit above that table in the grammar's exact form, once each, a bold or colon-less one named too, and a boost marker's tier well formed (marker, marker-form, marker-dup, marker-conflict, marker-place); each milestone heading has a Files: and a Cards: line naming card rows, every card on one, and at most one Status: line holding a track state (milestone-heading, milestone-dup, milestone-files, milestone-cards, milestone-orphan, milestone-none, milestone-line, milestone-status); ## Coverage has its two columns (coverage-heading, coverage-columns). Exit 0 clean, 3 usage, 4 the awk failed (a crash, named on stderr, no verdict).
+# Misses: whether a marker belongs (a Verify: range copied from a brief, a boost the user asked for), the cards themselves (card-set-lint.sh), a Files: line that omits a card's file, a status that is untrue, a Coverage row naming a card with no row (coverage-close.sh names it at close), a table inside a code fence (only stray-row skips fenced lines), a marker-like line below the table with another value (`Ultra: false`, `- goal: true north`), a | or `\|` in another table's cell, a bare | in a row that lacks a cell elsewhere (the count comes out even).
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/index-lint.sh
 set -uo pipefail
 
@@ -12,6 +12,20 @@ STATUSES="pending in_progress done parked blocked skipped"
 MSTATES="queued running merged parked"
 usage() { printf '%s: usage: %s --index <00-INDEX.md>\n' "$PROG" "$PROG" >&2; exit 3; }
 
+# Shared block templates/blocks/milestone-heading.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/milestone-heading.md
+# cc_milestone_awk prints the awk function milestone_id(line), for the head of an awk program: "" when <line> is no milestone heading of a
+# 00-INDEX.md; its id, the one token after "Milestone ", on a "## Milestone <id>" heading of any level from ##; the whole line on another ##
+# heading that holds "milestone " (## Plan by milestone (overview)), which every reader takes as a milestone and index-lint.sh FAILs.
+# Misses: a heading inside a code fence (read as one); "MILESTONE", "Milestones" and a heading ending in "Milestone" are none. Strip a CR first.
+cc_milestone_awk() {
+  printf '%s\n' 'function milestone_id(s) {
+    if (s !~ /^##.*[Mm]ilestone /) return ""
+    if (s ~ /^#+ +[Mm]ilestone +[^ ]/) { sub(/^#+ +[Mm]ilestone +/, "", s); sub(/ .*/, "", s) }
+    return s
+  }'
+}
+
 idx=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -21,11 +35,14 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$idx" ] && [ -f "$idx" ] || usage
 
-hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" '
+hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" "$(cc_milestone_awk)"'
   function trim(s) { gsub(/^[ \t`*]+|[ \t`*]+$/, "", s); return s }
   function norm(n) { sub(/^0+/, "", n); return n == "" ? "0" : n }
   function show(s) { return length(s) > 70 ? substr(s, 1, 67) "..." : s }
   function fail(s) { hit[++nh] = "index: " s }
+  # The cells of a row, the blank after its closing | not counted. Split here, not read from NF, which mawk 1.3.4 gave stale.
+  function cells(s,   c, n) { n = split(s, c, "|"); return n - 1 - (c[n] ~ /^[ \t]*$/ ? 1 : 0) }
+  function split_msg() { return "every reader splits a row at every |, in backticks too, so the cells after it shift; write the cell without |" }
   function listed(l) { gsub(/ /, ", ", l); return l }
   # The word a cell opens with when it is one of vocab (space-separated), else "": a word is followed by nothing, a space, ( or :.
   function word(s, vocab,   lo, fw, nx) {
@@ -104,11 +121,11 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" '
       }
       curcard = curcov = curother = 0
       if (incov && !covtab) {
-        covtab = 1; curcov = 1
+        covtab = 1; curcov = 1; covcells = cells($0)
         if (!cr || !cb) fail(sprintf("coverage-columns: the ## Coverage table (line %d) has no \"Success criterion\" and \"Covered by\" columns, which coverage-close.sh reads", NR))
       } else if (cc && sc && !incov) {
         if (!cardtab) {
-          cardtab = ntab; ccol = cc; scol = sc; cardline = NR; curcard = 1
+          cardtab = ntab; ccol = cc; scol = sc; cardline = NR; curcard = 1; cardcells = cells($0)
           if (ntab > 1) fail(sprintf("first-table: the first table (line %d) is not the card table (line %d): readers take the markers only from the lines above the first table", tabline[1], NR))
         } else fail(sprintf("card-table-twice: a second card table at line %d; task-runner reads only the first (line %d), so list every card there and name each milestone'"'"'s cards on its Cards: line", NR, cardline))
       } else if (cardtab) {
@@ -120,17 +137,21 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" '
     if ($0 ~ /^\|[ \t:|-]+$/) next
     if (curcov) {
       if (index($0, "\\|")) fail(sprintf("pipe-escape: line %d \"%s\": coverage-close.sh splits a row at every |, a \\| too, so the Covered by column moves; write the cell without |", NR, show($0)))
+      else if (cells($0) > covcells) fail(sprintf("cell-count: line %d \"%s\" has %d cells where the ## Coverage header has %d: %s", NR, show($0), cells($0), covcells, split_msg()))
       next
     }
     if (curother) { stray("outside the card table"); next }
     if (!curcard) next
     cardrows++
     id = trim($ccol)
+    wide = (cells($0) > cardcells && !index($0, "\\|")) ? sprintf("has %d cells where the header (line %d) has %d: %s", cells($0), cardline, cardcells, split_msg()) : ""
+    if (wide != "" && id !~ /^[0-9]+$/) { fail(sprintf("cell-count: line %d \"%s\" %s", NR, show($0), wide)); next }
     if (id !~ /^[0-9]+$/) { fail(sprintf("card-id: line %d: \"%s\" in the card column is not a card number, so no reader counts this row", NR, show(id))); next }
     k = norm(id)
     if (k in rowline) fail(sprintf("card-dup: card %s (line %d) repeats card %s (line %d)", id, NR, rowid[k], rowline[k]))
     else { rowline[k] = NR; rowid[k] = id; order[++nrow] = k }
     if (index($0, "\\|")) { fail(sprintf("pipe-escape: card %s (line %d): every reader splits a row at every |, a \\| too, so the cells after it shift and the Status column may read another; write the cell without |", id, NR)); next }
+    if (wide != "") { fail(sprintf("cell-count: card %s (line %d) %s", id, NR, wide)); next }
     st = trim($scol)
     if (word(st, STATUSES) == "")
       fail(sprintf("status: card %s (line %d): \"%s\" does not open with a task-runner status word (%s)", id, NR, show(st), listed(STATUSES)))
@@ -139,7 +160,7 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" '
 
   {
     endtable()
-    # A fenced example is no row: stray-row skips lines between ``` or ~~~ fences, as the first_depends of plan-overlap.sh does.
+    # A fenced example is no row: stray-row skips lines between ``` or ~~~ fences, as cc_card_depends (templates/blocks/card-file.md) does.
     if ($0 ~ /^[ \t]*(```|~~~)/) { f = $0; sub(/^[ \t]*/, "", f); f = substr(f, 1, 3); if (!infence) { infence = 1; fencech = f } else if (f == fencech) infence = 0 }
     if (cardtab && $0 ~ /^[ \t]+\|/) stray("on an indented line, which ends the table for every reader,")
     k = marker_key($0, mk)
@@ -161,14 +182,14 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" '
     t = tolower($0)
     if (t ~ /^##+[ \t]*coverage/ && $0 !~ /^## Coverage[ \t]*$/)
       fail(sprintf("coverage-heading: line %d \"%s\": coverage-close.sh reads only a \"## Coverage\" heading", NR, show($0)))
-    if ($0 ~ /^##+ +[Mm]ilestone +[^ ]/) {
-      ms = $0; sub(/^#+ +[Mm]ilestone +/, "", ms); sub(/ .*/, "", ms)
+    ms = milestone_id($0)
+    if (ms == $0) {
+      # A heading every reader takes as a milestone, in another form than the grammar: the lines under it are read there.
+      ms = ""; pohead = 1
+      fail(sprintf("milestone-heading: line %d \"%s\": plan-overlap.sh reads a ## heading holding \"milestone \" as a milestone; open it with \"Milestone <id> —\" or reword it", NR, show($0)))
+    } else if (ms != "") {
       if (ms in msline) fail(sprintf("milestone-dup: milestone %s (line %d) repeats line %d", ms, NR, msline[ms]))
       else { msline[ms] = NR; msorder[++nms] = ms }
-    } else if ($0 ~ /^##.*[Mm]ilestone /) {
-      # plan-overlap.sh takes this heading as a milestone (its case pattern ##*[Mm]ilestone\ *), so the lines under it are read there.
-      pohead = 1
-      fail(sprintf("milestone-heading: line %d \"%s\": plan-overlap.sh reads a ## heading holding \"milestone \" as a milestone; open it with \"Milestone <id> —\" or reword it", NR, show($0)))
     }
     next
   }

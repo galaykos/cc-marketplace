@@ -213,7 +213,7 @@ else
   printf 'FAIL: without jq the nc-pass record is still valid JSON, its control characters dropped (record=%s)\n' "$(cat "$F4R/nc-pass-11.json" 2>/dev/null)"; fail=$((fail+1))
 fi
 r4=$'manual check:\tscreenshot\nreviewed by "ops"'
-( cd "$F4" && "$NC" --skip "$r4" --record-dir "$F4R" --card 10 >/dev/null 2>&1 ) || true  # reason: the flag under test
+( cd "$F4" && "$NC" --skip "$r4" --record-dir "$F4R" --card 10 >/dev/null 2>&1 ) || true
 if jq -e --arg r "$r4" '.card == "10" and .skipped == true and .reason == $r' "$F4R/nc-skip-10.json" >/dev/null 2>&1; then
   printf 'PASS: an nc-skip record is valid JSON with a newline, tab and quote in the reason\n'; pass=$((pass+1))
 else
@@ -399,7 +399,6 @@ case_run "a mutated run printing a build error, then 200 KB -> invalid-control 4
 # 0.65.0: an nc-skip record counted as a control with no note and no report line, so a run could
 # drop the control on every card and say nothing. The skip now also files coverage-nc-<card> beside
 # the record dir, in the reductions/ candor's gate makes the closing report name.
-# (The "# reason:" tails below satisfy testing's protect-tests hook: `--skip "…"` is the flag under test.)
 skip_case() { # <desc> <want-rc> <check-fn> -- <negative-control args...>
   local desc="$1" exp="$2" chk="$3"; shift 4
   local before after
@@ -425,17 +424,17 @@ chk_relative() {
     printf '%s' "$SKIP_OUT" | grep -q 'NEGATIVE CONTROL SKIPPED for card 07; name nc-07' &&
     printf '%s' "$SKIP_OUT" | grep -q 'skip-recorded'
 }
-skip_case "--skip writes nc-skip AND the coverage-nc-<card> reduction beside the record dir" 0 chk_relative -- --skip "visual-only card" --record-dir state/nc --card 07  # reason: the flag under test
+skip_case "--skip writes nc-skip AND the coverage-nc-<card> reduction beside the record dir" 0 chk_relative -- --skip "visual-only card" --record-dir state/nc --card 07
 
 chk_absolute() { [ -f "$S/abs/nc/nc-skip-08.json" ] && [ -f "$S/abs/reductions/coverage-nc-08.json" ]; }
-skip_case "--skip with an absolute record dir and a trailing slash files the reduction beside it" 0 chk_absolute -- --skip "no single impl file" --record-dir "$S/abs/nc/" --card 08  # reason: the flag under test
+skip_case "--skip with an absolute record dir and a trailing slash files the reduction beside it" 0 chk_absolute -- --skip "no single impl file" --record-dir "$S/abs/nc/" --card 08
 
 chk_empty() { [ ! -e "$S/empty" ]; }
-skip_case "--skip with an empty reason is refused, nothing written" 3 chk_empty -- --skip "" --record-dir empty/nc --card 09  # reason: the flag under test
+skip_case "--skip with an empty reason is refused, nothing written" 3 chk_empty -- --skip "" --record-dir empty/nc --card 09
 
 mkdir -p "$S/blocked"; printf 'not a dir\n' > "$S/blocked/reductions"
 chk_blocked() { [ ! -e "$S/blocked/nc/nc-skip-10.json" ]; }
-skip_case "--skip whose reduction cannot be written halts, and writes no nc-skip record" 5 chk_blocked -- --skip "visual-only card" --record-dir blocked/nc --card 10  # reason: the flag under test
+skip_case "--skip whose reduction cannot be written halts, and writes no nc-skip record" 5 chk_blocked -- --skip "visual-only card" --record-dir blocked/nc --card 10
 
 printf -- '---- %s passed, %s failed ----\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

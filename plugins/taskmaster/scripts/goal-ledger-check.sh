@@ -21,20 +21,35 @@ PROG=goal-ledger
 usage() { printf '%s: usage error: %s\n' "$PROG" "$1" >&2; exit 3; }
 violation() { printf '%s: %s\n' "$PROG" "$1" >&2; exit 2; }
 
-slug=""; init=0
-# The default ledger dir hangs off the project root (the git top level, else CLAUDE_PROJECT_DIR, else the cwd), so a session started in a subdirectory does not nest a second ledger under it.
-if [ -n "${GOAL_LEDGER_DIR:-}" ]; then base=$GOAL_LEDGER_DIR; else
-  up=$(git rev-parse --show-cdup 2>/dev/null || true)
-  if [ -z "$up" ] && [ -n "${CLAUDE_PROJECT_DIR:-}" ] && ! git rev-parse --git-dir >/dev/null 2>&1; then
-    case "$PWD/" in "${CLAUDE_PROJECT_DIR%/}"/*) up="${CLAUDE_PROJECT_DIR%/}/" ;; esac
+# Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/state-root.md
+# cc_state_root <cwd> prints the root that holds hook state: the git toplevel above <cwd>, else
+# CLAUDE_PROJECT_DIR when <cwd> is under it, else <cwd>. A <cwd> that no longer exists: no output, status 1.
+# --show-cdup, not --show-toplevel: git resolves a symlinked /tmp there, breaking the caller's path-prefix compares.
+cc_state_root() {
+  [ -n "$1" ] && [ -d "$1" ] || return 1
+  local up pd="${CLAUDE_PROJECT_DIR:-}"; pd="${pd%/}"
+  if up=$(git -C "$1" rev-parse --show-cdup 2>/dev/null); then
+    [ -n "$up" ] || { printf '%s\n' "$1"; return 0; }
+    (CDPATH= cd -- "$1/$up" 2>/dev/null && pwd) && return 0
   fi
-  base="${up}.cc-artifacts/taskmaster"
+  if [ -n "$pd" ] && [ -d "$pd" ]; then
+    case "$1/" in "$pd"/*) printf '%s\n' "$pd"; return 0 ;; esac
+  fi
+  printf '%s\n' "$1"
+}
+
+slug=""; init=0
+# The default ledger dir hangs off the project root, so a session started in a subdirectory does not nest a second ledger under it.
+if [ -n "${GOAL_LEDGER_DIR:-}" ]; then base=$GOAL_LEDGER_DIR; else
+  root=$(cc_state_root "$PWD") || root=$PWD
+  base="$root/.cc-artifacts/taskmaster"
 fi
 while [ $# -gt 0 ]; do
   case "$1" in
     --slug) [ $# -ge 2 ] || usage "--slug needs an argument"; slug="$2"; shift 2 ;;
     --init) init=1; shift ;;
-    -h|--help) grep -E '^#' "$0" | sed 's/^#!.*//; s/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) awk 'NR > 1 && !/^#/ && NF { exit } NR > 1 && /^#/ { sub(/^# ?/, ""); print }' "$0"; exit 0 ;;
     *) usage "unknown argument: $1" ;;
   esac
 done
@@ -68,7 +83,7 @@ fi
 # A ledger appended at the cwd-relative path (a project below the repo root) counts when the project-root one exists, holds no entry and is older: a stale one from an earlier run must not pass a fresh --init, nor stand in for an --init that never ran.
 here_ledger=".cc-artifacts/taskmaster/goal-ledger-$slug.md"
 if [ -z "${GOAL_LEDGER_DIR:-}" ] && [ -f "$here_ledger" ] && grep -Eq '^(## |- )' "$here_ledger" && [ -f "$ledger" ] && [ "$here_ledger" -nt "$ledger" ] \
-     && ! { [ -f "$ledger" ] && grep -Eq '^(## |- )' "$ledger"; }; then
+     && ! grep -Eq '^(## |- )' "$ledger"; then
   printf '%s: note: no entry in %s, reading %s\n' "$PROG" "$ledger" "$here_ledger" >&2
   ledger="$here_ledger"
 fi

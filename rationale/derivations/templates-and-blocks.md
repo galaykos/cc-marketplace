@@ -1223,6 +1223,20 @@ scope file, and drift does not (an inline run writes none, and its request names
 A run idle past the TTL (nothing written to active-run.json, its index or a scope file for a day, one long card) is dead to both
 hooks until a card moves or arms its scope file. A card-status.sh that fails reads every card open, so the run stays live. A scope path holding a newline.
 
+## templates/blocks/card-file.md
+
+Written 2026-12-10 when the block shipped (taskmaster 0.68.14, task-runner 0.68.15; backlog P04c, rows L354-Q1, L354-Q4, L354-Q7). Standing: `recorded`; the copies are a **gate** (`pc_shared_blocks`, pair `card-file:cc_card_(file|depends)`), the behaviour a **gate** through `card-set-lint.test.sh`, `lint-on-write.test.sh`, `card-lint-observability.test.sh` and `plan-overlap.test.sh`.
+
+Four scripts in two plugins decided which numbered file is a card, with three different tests, and two carried one awk for `<depends-on>` under a comment saying nothing compared the copies. Plugins install alone, so task-runner cannot source taskmaster's file: it is a block, pasted into taskmaster's `scripts/card-read.sh` (which its lints and hooks source) and task-runner's `scripts/plan-overlap.sh`. Both functions sit in one block because plan-overlap needs both and a script pasting one alone is held to the whole.
+
+What counts as a card, and why each arm: a `<card>` line (indented or not, as every other card tag may be) or a `**Verify:**` label (the legacy shape card-shape-lint accepts); else the index naming it, by whole file name (`1-a.md` is not named by `11-a.md`; `_03-c.md_` in italics is), by a row opening with its number, or by its number on a milestone's `Cards:` line. A `00-` file never is. Residual: a notes file the index mentions by name is a card; so is one that quotes a card or a `**Verify:**` label; the fence test flips on either mark, so a ``` fence holding a `~~~` line reads as closed there.
+
+## templates/blocks/milestone-heading.md
+
+Written 2026-12-10 when the block shipped (taskmaster 0.68.14, task-runner 0.68.15; backlog P04c, row L357-F2). Standing: `recorded`; the copies are a **gate** (`pc_shared_blocks`, pair `milestone-heading:cc_milestone_awk`), the behaviour a **gate** through `index-lint.test.sh`, `plan-overlap.test.sh` and `park-check.test.sh`.
+
+index-lint.sh, plan-overlap.sh and park-check.sh each parsed a milestone heading; #357 aligned their tests by hand on plan-overlap's case pattern `##*[Mm]ilestone\ *` and left three copies. The block is a shell function that prints an awk function, because two of the readers are single awk programs: `awk "$(cc_milestone_awk)"'…'`. A shell function name is what `pc_shared_blocks` finds. `milestone_id()` returns the whole line for a heading that holds "milestone " out of the grammar's form: that is the id plan-overlap and park-check already gave it, and index-lint tests for it to FAIL `milestone-heading`. It is printed with `printf`, not a here-document, which needs a temp file.
+
 ## templates/reminder-hook.sh.tmpl
 
 ### Off switch

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # plan-overlap.sh — computes a card set's dependency levels and the same-level card pairs that write one path (a `dir/` entry covers what is under it). --group exits 1 when the named cards cannot run at once (shared path, a dependency, no written file). --index prints each milestone of a 00-INDEX.md as eligible for a track or serial, with the file, dependency or asset/MCP card that decides it.
-# Misses: a file a card writes but does not list, a path built from a glob or variable, generated and lock files a build rewrites, a legacy bold-label card's `Files` text (reported as no-files), a milestone `Files:` line that omits a card's file, a card needing an MCP tool that is not tagged `asset`, names no `mcp__` tool or is missing from its milestone's `Cards:` line, a <depends-on> example that opens a line before the card's own outside <must-not> and a code fence, a numbered notes file (read as a card), shared ports, databases and caches.
+# Misses: a file a card writes but does not list, a path built from a glob or variable, generated and lock files a build rewrites, a legacy bold-label card's `Files` text (reported as no-files), a milestone `Files:` line that omits a card's file, a card needing an MCP tool that is not tagged `asset`, names no `mcp__` tool or is missing from its milestone's `Cards:` line, a <depends-on> example that opens a line before the card's own outside <must-not> and a code fence, a numbered notes file the index names (read as a card) and a card file that holds no <card> or **Verify:** line and that no index names (not read as one), shared ports, databases and caches.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/plan-overlap.sh
 set -uo pipefail
 # Bytes, not characters: in a UTF-8 locale GNU grep drops a match holding a Latin-1 byte, so a card's <file> path would go unread.
@@ -25,9 +25,30 @@ fi
 [ -n "$dir" ] && [ -d "$dir" ] || usage
 
 norm() { local n; n=$(printf '%s' "$1" | sed 's/^0*//'); printf '%s' "${n:-0}"; }
-# first_depends <card>: the first <depends-on> element that opens a line outside a <must-not> block (a self-closing <must-not/> opens none) and a ``` or ~~~ fence; it may span lines. The same awk is in taskmaster's card-set-lint.sh (standing: recorded, nothing compares the copies).
-first_depends() {
-  awk '{ sub(/\r$/, "") }
+# Shared block templates/blocks/card-file.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/card-file.md
+# cc_card_file <file> [<index>]: status 0 when <file> is a card of its set. Its name opens with a digit and is no 00- file, and it holds a line
+# opening <card> or a **Verify:** label, or the index (default: the 00-INDEX.md beside it) names the whole file name, or opens a table row with its number or holds it on a Cards: line (01 is 1).
+# cc_card_depends <file> prints the text of the card's own <depends-on>: the first element that opens a line outside a <must-not> block (a
+# self-closing <must-not/> opens none) and a ``` or ~~~ fence; it may span lines. A card with none: no output.
+# Misses: a notes file the index names or that quotes a card; a <depends-on> example that opens a line before the card's own elsewhere; a fence holding a line of the other fence mark.
+cc_card_file() {
+  local base="${1##*/}" idx="${2:-}" n esc
+  case "$base" in 00-*) return 1 ;; [0-9]*.md) ;; *) return 1 ;; esac
+  LC_ALL=C grep -Eq '^[[:space:]]*<card([[:space:]]|>)|\*\*Verify:\*\*' "$1" 2>/dev/null && return 0
+  if [ -z "$idx" ]; then
+    case "$1" in */*) idx="${1%/*}/00-INDEX.md" ;; *) idx=00-INDEX.md ;; esac
+  fi
+  [ -f "$idx" ] || return 1
+  # A whole name only: 1-a.md is not named by 11-a.md; _03-c.md_ in italics is named.
+  esc=$(printf '%s' "$base" | LC_ALL=C sed 's/[][\.*^$+?(){}|]/\\&/g')
+  LC_ALL=C grep -Eq -- "(^|[^A-Za-z0-9.-])$esc([^A-Za-z0-9-]|$)" "$idx" 2>/dev/null && return 0
+  n="${base%%-*}"
+  case "$n" in *[!0-9]*) return 1 ;; esac
+  LC_ALL=C grep -Eq "^[[:space:]]*\|[[:space:]]*0*$((10#$n))[[:space:]]*\||^Cards:(.*[^0-9])?0*$((10#$n))([^0-9]|$)" "$idx" 2>/dev/null
+}
+cc_card_depends() {
+  LC_ALL=C awk '{ sub(/\r$/, "") }
     /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
     fence { next }
     !on && !mn && (/^[[:space:]]*<must-not>/ || /^[[:space:]]*<must-not[[:space:]]/ || /^[[:space:]]*<must-not$/) { if (!index($0, "</must-not>") && $0 !~ /^[[:space:]]*<must-not[^>]*\/>/) mn = 1; next }
@@ -36,19 +57,33 @@ first_depends() {
     on { buf = buf " " $0; if (index(buf, "</depends-on>")) { sub(/<\/depends-on>.*/, "", buf); print buf; exit } }' "$1"
 }
 
+# Shared block templates/blocks/milestone-heading.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/milestone-heading.md
+# cc_milestone_awk prints the awk function milestone_id(line), for the head of an awk program: "" when <line> is no milestone heading of a
+# 00-INDEX.md; its id, the one token after "Milestone ", on a "## Milestone <id>" heading of any level from ##; the whole line on another ##
+# heading that holds "milestone " (## Plan by milestone (overview)), which every reader takes as a milestone and index-lint.sh FAILs.
+# Misses: a heading inside a code fence (read as one); "MILESTONE", "Milestones" and a heading ending in "Milestone" are none. Strip a CR first.
+cc_milestone_awk() {
+  printf '%s\n' 'function milestone_id(s) {
+    if (s !~ /^##.*[Mm]ilestone /) return ""
+    if (s ~ /^#+ +[Mm]ilestone +[^ ]/) { sub(/^#+ +[Mm]ilestone +/, "", s); sub(/ .*/, "", s) }
+    return s
+  }'
+}
+
 facts=""
 add() { facts="${facts}$1"$'\n'; }
 n=0
 for f in "$dir"/[0-9]*.md; do
   [ -f "$f" ] || continue
   base=$(basename "$f")
-  case "$base" in 00-INDEX.md) continue ;; esac
+  cc_card_file "$f" "$index" || continue
   shown=$(grep -m1 -oE '<card id="[^"]+"' "$f" | sed -E 's/<card id="([^"]+)"/\1/')
   [ -n "$shown" ] || shown=$(printf '%s' "$base" | grep -oE '^[0-9]+')
   printf '%s' "$shown" | grep -qE '^[0-9]+$' || continue
   id=$(norm "$shown"); n=$((n + 1))
   add "card	$id	$shown"
-  deps=$(first_depends "$f")
+  deps=$(cc_card_depends "$f")
   for d in $(printf '%s' "$deps" | tr ',;' '  ' | grep -oE '[0-9]+'); do
     add "dep	$id	$(norm "$d")"
   done
@@ -77,9 +112,9 @@ if [ -n "$index" ]; then
   while IFS= read -r line; do
     line=${line%$'\r'}   # a CRLF index: no path or milestone id ends in CR
     case "$line" in
-      '##'*[Mm]ilestone\ *)
-        ms=$(printf '%s' "$line" | sed -E 's/^#+ +[Mm]ilestone +([^ ]+).*/\1/'); found_ms=1; add "ms	$ms" ;;
-      '#'*) ms="" ;;
+      '#'*)
+        ms=$(printf '%s\n' "$line" | awk "$(cc_milestone_awk)"' { print milestone_id($0) }')
+        [ -z "$ms" ] || { found_ms=1; add "ms	$ms"; } ;;
       Files:*)
         [ -n "$ms" ] || continue
         while IFS= read -r p; do

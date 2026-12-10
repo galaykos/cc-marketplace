@@ -102,6 +102,18 @@ printf -- '- decision: x\n' > .cc-artifacts/taskmaster/goal-ledger-solo.md
 run_case "R6 twin: no project-root ledger, a cwd-relative one with an entry -> no-ledger" 2 "no-ledger" --slug solo
 cd "$here"
 
+# 8d) the root is cc_state_root's (templates/blocks/state-root.md), an absolute path: a CDPATH holding a .cc-artifacts/taskmaster of its
+#     own does not move the printed path.
+mkdir -p "$tmp/cdp/.cc-artifacts/taskmaster"; cd "$proj"
+set +e; out=$(CDPATH="$tmp/cdp" "$check" --init --slug cdp 2>&1); rc=$?; set -e
+cd "$here"
+if [ "$rc" = 0 ] && [ "$out" = "ledger: $proj/.cc-artifacts/taskmaster/goal-ledger-cdp.md" ]; then printf 'PASS: a CDPATH does not move the printed ledger path\n'; pass=$((pass+1))
+else printf 'FAIL: a CDPATH does not move the printed ledger path (rc=%s out=<%s>)\n' "$rc" "$out"; fail=$((fail+1)); fi
+out=$("$check" --help)
+case "$out" in *"Shared block"*) printf 'FAIL: --help prints the shared block header\n'; fail=$((fail+1)) ;;
+  *"--slug <slug>"*"Exit codes:"*) printf 'PASS: --help prints the header alone\n'; pass=$((pass+1)) ;;
+  *) printf 'FAIL: --help (out=<%s>)\n' "$out"; fail=$((fail+1)) ;; esac
+
 # 9) N18: the precondition's purpose — a ledger that cannot be created or written must stop the run (exit 2), not pass
 if [ "$(id -u)" = 0 ]; then printf 'SKIP: N18 permission cases (root ignores modes)\n'
 else
