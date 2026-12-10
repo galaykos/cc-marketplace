@@ -1358,6 +1358,10 @@ outside git, so a stray value would make a fixture look like part of this repo.
      one-shot, so a skill fired by an earlier case cannot mask a later one.
 ```
 
+### Case 28, 2026-12-10
+
+The 2026-12-02 landing-page run never loaded `ui-ux:motion-best-practices`: its CSS held only `transition:` declarations (one broken after the colon) and its script `sg.animate(` with the array on the next line. Both shapes are cases. Against the 0.35.2 rules eleven of the twelve positive cases fail; `@keyframes` already routed and is kept as a guard.
+
 ## plugins/skill-router/scripts/__tests__/compact-capsule.test.sh
 
 ### Header

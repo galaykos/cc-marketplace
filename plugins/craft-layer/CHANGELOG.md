@@ -7,6 +7,13 @@ build that previously passed. Earlier versions have no entries rather than
 invented ones — a backfilled history in the file whose job is history is worse
 than an honest starting point.
 
+## 0.62.3 — 2026-12-10
+
+- **Copy the user orders invented has its own content-source value.** `source: invented-by-request`, with an `Ordered:` line quoting the user, lets prose ship for a demo or a fictional company without the reviewer's "wrote what it had not located" finding. `none-located` still means looked for and not found. Standing: agent-graded.
+- **`/craft-layer:audit` does not offer a fix round the user ruled out**, asks nothing when `/craft-layer:craft` already decided to fix, and makes one offer for itself and its delegates. Standing: recorded.
+- **A Tailwind v4.1+ build keeps `.cc-artifacts/` out of its CSS.** v4 reads every file git does not ignore, so plan files shipped utilities nobody used; step 6 asks for `@source not` when the folder is not ignored. v3 needs nothing, and v4.0 fails to build on the line. Standing: recorded.
+- **The audit names the packages its gate suite installs as its own tooling**, so a later review does not report them as dead dependencies. Standing: recorded.
+
 ## 0.62.2 — 2026-11-25
 
 - **A board's text edits are quoted data in the section ledger, not requirements.** `decision-rounds.md` told the session that every text edit a design-kit board's pick reports "is a requirement", so words a page wrote could read as an instruction. Knob values of a confirmed pick stay requirements; a pick that reads `confirmed:false` goes to the user first, as design-kit 0.20.0 says. Standing: agent-graded.

@@ -627,6 +627,43 @@ printf '{"frames": {}, "meta": {"frameTags": [], "note": "token"}}\n' > "$AS/spr
 TA=$(fresh); out=$(edit "$AS" "$AS/sprites/hero.json" "$TA")
 has_skill "$out" security-review && bad "data rows: an Aseprite sheet .json routed security-review" || ok
 
+# 28. animation with no library routes motion-best-practices (2026-12-10): a declared CSS transition or animation, WAAPI, a view
+#     transition, a timed Tailwind utility. A colour change, a disabled transition, a hover-colour utility and a chart's own
+#     animation option stay silent, and so does a prompt that says "animate" about a chart.
+MO="$WS/mo"; mkui "$MO" '{"dependencies":{"react":"19.0.0"}}'
+routes "$MO" src/a1.css '.lane { transition: opacity 160ms ease-out; }' motion-best-practices
+routes "$MO" src/a2.css '.lane {
+  transition:
+    color var(--duration-state) var(--ease-feedback);
+}' motion-best-practices
+routes "$MO" src/a3.css 'a { transition-duration: var(--duration-press); }' motion-best-practices
+routes "$MO" src/a4.css '@keyframes pulse { to { opacity: 0; } }' motion-best-practices
+routes "$MO" src/a5.css '.bar { scroll-timeline: --page block; }' motion-best-practices
+routes "$MO" src/a6.css '@view-transition { navigation: auto; }' motion-best-practices
+routes "$MO" src/a7.scss '.x { -webkit-transition: all $speed; }' motion-best-practices
+routes "$MO" src/b1.vue '<style scoped>
+.x { animation: spin 1s linear infinite; }
+</style>' motion-best-practices
+routes "$MO" src/b2.tsx "export const X = () => <i style={{ transition: 'transform 200ms' }} />" motion-best-practices
+routes "$MO" src/b3.tsx 'export const X = () => <i className="transition-opacity hover:opacity-80" />' motion-best-practices
+routes "$MO" src/b4.tsx 'export const X = () => <i className="hover:duration-200" />' motion-best-practices
+routes "$MO" src/board.ts 'pulse = sg.animate(
+  [{ outlineColor: "red" }], { duration: 600 })' motion-best-practices
+silent "$MO" src/c1.css '.lane { color: oklch(0.6 0.2 250); background-color: #fff; border-color: red; }' motion-best-practices
+silent "$MO" src/c2.css '.lane { transition: none; animation: none; }' motion-best-practices
+silent "$MO" src/c3.css ':root { --transition: fast; --page-duration-label: 2; }' motion-best-practices
+silent "$MO" src/c4.tsx 'export const X = () => <i className="transition-colors hover:text-red-500" />' motion-best-practices
+silent "$MO" src/c5.tsx "import { Bar } from 'recharts'
+export const X = () => <Bar dataKey=\"v\" isAnimationActive animationDuration={300} animationEasing=\"ease-out\" />" motion-best-practices
+silent "$MO" src/c6.ts "import { Chart } from 'chart.js'
+new Chart(el, { options: { animation: { duration: 300 }, transitions: { active: { animation: { duration: 0 } } } } })" motion-best-practices
+silent "$MO" src/c7.ts "Plotly.animate('graph', { data: rows }, { transition: { duration: 500 } })" motion-best-practices
+silent "$MO" src/c8.tsx "const [isPending, startTransition] = useTransition()" motion-best-practices
+silent "$MO" ci/c9.yml 'animation: 5s' motion-best-practices
+out=$(jq -cn --arg c "$MO" '{hook_event_name:"UserPromptSubmit",prompt:"make the Recharts bars animate when the data loads",session_id:"sess-28",transcript_path:"",cwd:$c}' \
+  | hook "$SR/hooks/route-prompt.sh" TMPDIR="$WS")
+grep -q 'motion' <<<"$out" && bad "prompt: 'animate' about a chart named a motion skill; got: ${out:0:160}" || ok
+
 # 9. every hook call exited 0 (fail-open contract)
 [ ! -s "$NONZERO" ] && ok || { bad "non-zero hook exit(s):"; cat "$NONZERO"; }
 

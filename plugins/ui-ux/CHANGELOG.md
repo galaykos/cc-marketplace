@@ -4,6 +4,12 @@ Consumer-facing changes only. Newest first. Started at 0.18.0, the release that
 added this plugin's first PostToolUse hook; earlier versions have no entries
 rather than invented ones.
 
+## 0.35.4 — 2026-12-10
+
+- **`/ui-ux:audit` does not offer a fix round the user ruled out.** Its closing question recommended applying the fixes even when the request said report only. It now reports without asking in that case, in a headless run, and when another command runs the audit. An interactive audit still offers the fix. Standing: recorded.
+- **A new page's decided `Motion:` line gives the build worker the motion skill.** `/ui-ux:build` looked for animation in the target files, and a page not yet written has none. A CSS `transition:` or `animation:` declaration and `el.animate()` count too. Standing: recorded.
+- **motion-best-practices names the CSS time-token trap.** Minifiers rewrite `600ms` to `.6s`, so a token read in JS with `parseFloat` runs a thousand times too short in production only. Standing: recorded.
+
 ## 0.35.3 — 2026-12-06
 
 - **shadcn-theming no longer offers `npx serve` as a preview fallback.** It fetched unpinned code at run time and served the page unisolated; the ladder ends at `php -S`. The inlined viewport bar's comment in `theme-shell.html` now says what it shares with taskmaster's toolbar (markup, `data-vd-vw` contract, 375/768 rules) instead of claiming a byte-level copy; the bar's dark colours are its own. Standing: gate for the shared parts (taskmaster's `preview.test.sh`), recorded for the fallback ladder.

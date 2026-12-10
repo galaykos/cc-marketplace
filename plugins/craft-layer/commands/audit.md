@@ -83,7 +83,8 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
    PLUGIN, never a copy: a vendored gate is a snapshot with no freshness signal, and a stale gate reports
    green with authority. `gates.spec.ts` costs `@playwright/test` + `@axe-core/playwright` + a Chromium
    download in the target's tree — install those only when the suite is actually going to run, this
-   session, against a reachable server.
+   session, against a reachable server, and name them in step 8 as the audit's own tooling: nothing in
+   the project imports them, so a later review reads them as dead dependencies.
 
    ```
    cd <project> && CLAUDE_PLUGIN_ROOT=<craft-layer root> \
@@ -233,7 +234,8 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
 7. **Delegate what craft-layer does not own** — do not re-implement: full accessibility →
    `/ui-ux:audit $ARGUMENTS` (the accent-vs-surface contrast pre-check stays a craft gate; a11y owns the
    comprehensive pass); performance / Core Web Vitals → `/resilience:review --concern performance $ARGUMENTS`, skipped when
-   the `resilience` plugin is absent. Same scope, collect both verdicts.
+   the `resilience` plugin is absent. Same scope, collect both verdicts. Neither delegate asks its own
+   fix question: step 10 makes the one offer.
 
 8. **Report — lead with COVERAGE, of gates AND of triggers.**
 
@@ -289,16 +291,23 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
    is treated as EMPTY and warned about, never fatal. This is what the next run's `draw-repeat` grades
    against — an unwritten row makes the next run repeat this one.
 
-10. **Offer the fix.** When findings map to real files, offer it as an AskUserQuestion choice: "Fix the
-    craft findings now" / "Report only". craft-layer ships no writer — both its agents are read-only —
+10. **Offer the fix, when one is open.** Findings that map to real files, first match wins:
+    - **The user ruled fixes out**: their request, or a brief it told you to follow, says report only,
+      change nothing or no fix round. Report only, ask nothing. Their latest word counts.
+    - **The command running this audit already decided to fix** (`/craft-layer:craft` step 7 does): no
+      question, dispatch the fixes below.
+    - **Headless**: report only, and print the exact `/ui-ux:audit` and
+      `/resilience:review --concern performance` commands to rerun.
+    - **Otherwise** an AskUserQuestion choice: "Fix the craft findings now" / "Report only".
+
+    Standing: recorded. craft-layer ships no writer — both its agents are read-only —
     so route accepted fixes to `task-runner:task-executor` when installed, else `ui-ux:ui-ux-engineer`
     for markup/style/component work, else apply inline. Findings owned by a delegate go to that
     delegate's worker (`ui-ux:a11y-engineer`, `resilience:performance-engineer`). Each fix dispatch
     names, per finding, the skill that owns it; a craft finding also carries the absolute
     `${CLAUDE_PLUGIN_ROOT}/skills/<skill>/SKILL.md` and the absolute step-6 Read paths its check cites —
-    none of these workers can load a skill by name. Headless: report only,
-    and print the exact `/ui-ux:audit` and `/resilience:review --concern performance` commands to rerun.
+    none of these workers can load a skill by name.
 
-    After an "Apply now" pick lands, re-run the step-4 script gates (divergence, contrast, the gate
+    After the fixes land, re-run the step-4 script gates (divergence, contrast, the gate
     suite) on the changed scope before reporting done — a fix is verified by the gate that failed,
     never by the fixer's word. A fix that cannot be gate-checked (prose, copy) is named as unverified.

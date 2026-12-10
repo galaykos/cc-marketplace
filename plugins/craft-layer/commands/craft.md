@@ -90,7 +90,7 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    run's working area — `.cc-artifacts/taskmaster/` when the project has a taskmaster docs area (an
    older `taskmaster-docs/` counts, but is never written), else session scratch; never the shipped tree. Persist AFTER the archetype is classified or the Archetype row ships
    empty, and write the content source even when nothing was found: `source: none-located` is a
-   recorded DECISION, and an absent artifact is indistinguishable from a run that never asked. Every
+   recorded DECISION, `invented-by-request` is the one for copy the user ordered made up, and an absent artifact is indistinguishable from a run that never asked. Every
    artifact carries the Part 8 `Run:` stamp BYTE-IDENTICAL on its first line, the build task
    included; `craft-stamp` fails on disagreement.
 
@@ -107,7 +107,7 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    that artifact's Sources table with its `Method` and date, fetched or failed; a named source with no
    row is a finding at every tier, because a brief-named URL is a supplied input rather than research —
    ambition buys mining DEPTH, not whether the run read what the user handed it. Copy nobody located
-   ships as visible `{{lorem}}`; API and schema facts never substitute for marketing copy, which is how
+   ships as visible `{{lorem}}` unless the user ordered it invented; API and schema facts never substitute for marketing copy, which is how
    a sales page ships reading as documentation. On a boosted run the mining is LIVE per the research
    mandate, and `craft/reference-board.md` is persisted and echoed before step 2.
 
@@ -219,6 +219,13 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    there, while the same disclosure is exactly what `how it works` and `objection` are FOR
    (`.../register-corpus.md`). **Every dispatch carries the `Banned vocabulary:` line**; a section built
    before the line existed is re-checked, not assumed clean.
+
+   **Tailwind v4.1+: the run's own notes stay out of the CSS.** v4 scans every file git does not ignore,
+   so a plan file under `.cc-artifacts/` ships the utilities its prose names (`fixed`, `static`). When
+   the entry CSS holds `@import "tailwindcss"` and `git check-ignore -q .cc-artifacts/x` fails, the
+   dispatch asks for `@source not "<path from that CSS file to .cc-artifacts>";` under the import. Add
+   nothing on v3 (`@tailwind` directives or a `content` list; it has no `@source`), on an import that
+   carries `source(…)`, or on v4.0, where the line fails the build. Standing: recorded.
 
 7. **Audit — the run is NOT complete until this has run.** Run `/craft-layer:audit` on the result and
    resolve every failed gate before declaring the surface done. That command OWNS the audit — the gate

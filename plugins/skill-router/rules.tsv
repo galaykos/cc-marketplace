@@ -258,6 +258,13 @@ content	['"]@primeuix/	primereact-best-practices	ui-libraries	high	?package.json
 # `lenis` and `react-three` left this row 2026-09-26: the skill mentions neither, and
 # they now route to scroll-orchestration and threejs-best-practices below.
 content	\b(framer-motion|motion/react|animejs|gsap|ScrollTrigger|keyframes|animation-timeline|starting-style|startViewTransition)\b	motion-best-practices	ui-ux	high
+# Motion with no library (2026-12-10): the row above knows packages and `keyframes`, so a landing page whose CSS
+# held `transition:` and whose .ts called `el.animate([` drew nothing. A declaration counts with a time, a var() or
+# a Sass variable, so `transition: none` and Chart.js's `animation: { duration: 300 }` stay silent. LIMITATION: it
+# reads the whole file, so a colour edit in a stylesheet that also animates draws it once per context; it skips
+# `transition-colors`, `transition-all`, bare `transition` and `animate-spin` utilities, `.animate(frames, …)` with
+# a variable, and any multi-line `Plotly.animate(` call reads as motion.
+content	((^|[^[:alnum:]_$-])(-webkit-)?(transition|animation)(-[a-z-]+|[DTPN][A-Za-z]+)?['"]?[[:space:]]*:([^;{}]*([0-9]m?s\b|var\(--|\$)|[[:space:]]*$)|transitions\.create\(|\.animate\([[:space:]]*([[{]|$)|(@|::)view-transition|view-transition-name|viewTransitionName|<ViewTransition\b|scroll-timeline|view-timeline|(^|[^[:alnum:]_-])(transition-(opacity|transform|\[)|duration-(\[|[0-9])|animate-\[))	motion-best-practices	ui-ux	high	@base~\.(css|s[ac]ss|less|pcss|vue|svelte|astro|html|php|[cm]?[jt]sx?)$
 content	(\bWebGPURenderer\b|three/webgpu|\bnew THREE\.|@react-three/|from ['"]three['"/])	threejs-best-practices	craft-layer	high
 content	(['"]lenis(/react)?['"]|['"]locomotive-scroll['"/]|@studio-freight/(lenis|react-lenis)|\bScrollTrigger\b|\bScrollSmoother\b)	scroll-orchestration	craft-layer	high
 # Spline routes here because motion-tiers owns it: references/hosted-runtimes.md holds its

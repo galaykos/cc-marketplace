@@ -80,13 +80,20 @@ argument-hint: [files-or-diff]
    real screen-reader behavior (VoiceOver/NVDA), 200% zoom and reflow,
    live focus order in a running browser, reduced-motion rendering — so
    a human can finish the audit.
-8. **When violations exist, offer the next step** as a selectable choice
-   (AskUserQuestion): "Apply the fixes now (Recommended)" / "Blockers
-   only" / "Stop here". On apply, dispatch the `a11y-engineer` worker with the
+8. **When violations exist, settle whether a fix round is open.** First match wins:
+   - **The user ruled it out**: their request, or a brief it told you to follow, says report
+     only, change nothing or no fix round. Report only, ask nothing. Their latest word counts.
+   - **Another command runs this audit.** `/craft-layer:audit` takes the violations back, its
+     own last step makes the one offer. A command that already decided to fix gets the dispatch
+     below. Either way, ask nothing.
+   - **Headless**: report only.
+   - **Otherwise offer it** as a selectable choice (AskUserQuestion): "Apply the fixes now
+     (Recommended)" / "Blockers only" / "Stop here".
+
+   Standing: recorded. On apply, dispatch the `a11y-engineer` worker with the
    violation list — it prefers the semantic fix over the ARIA patch and tags each
    change with the WCAG criterion it satisfies. Then, before reporting done, re-run on
    the changed scope each script that ran in steps 3–5 (`axe-run.mjs`, finish lint,
    `contrast.mjs`) and report its new exit code and lines; re-read the checklist only
    for the violations no script covers. The worker's diff is not the evidence: the
-   re-run output is, plus the re-checked list for the rest, which is agent-graded. In
-   headless runs, report only.
+   re-run output is, plus the re-checked list for the rest, which is agent-graded.

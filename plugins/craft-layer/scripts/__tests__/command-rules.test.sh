@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# command-rules.test.sh — pins when /craft-layer:audit may offer a fix round, the content-source value for copy the user ordered invented, and the Tailwind v4 `@source not` rule.
+#   A text pin: it fails when a rule leaves the file, and cannot tell whether a model follows it.
+# Why, limits, history: rationale/derivations/plugin-craft-layer.md § plugins/craft-layer/scripts/__tests__/command-rules.test.sh
+set -u
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+pass=0; fail=0
+ok()  { pass=$((pass+1)); echo "PASS  $1"; }
+bad() { fail=$((fail+1)); echo "FAIL  $1"; }
+flat() { tr -s '[:space:]' ' ' < "$ROOT/$1"; }  # one line, so a re-wrap is not a change
+has() { # name, file, literal text
+  if flat "$2" | grep -qF -- "$3"; then ok "$1"; else bad "$1: '$3' is not in $2"; fi
+}
+lacks() { # name, file, literal text
+  if flat "$2" | grep -qF -- "$3"; then bad "$1: '$3' is in $2"; else ok "$1"; fi
+}
+before() { # name, file, text A, text B — A's first occurrence comes before B's
+  local f a b; f=$(flat "$2"); a=${f%%"$3"*}; b=${f%%"$4"*}
+  if [ "$a" != "$f" ] && [ "$b" != "$f" ] && [ "${#a}" -lt "${#b}" ]; then ok "$1"; else bad "$1: '$3' does not come before '$4' in $2"; fi
+}
+
+A=commands/audit.md; C=commands/craft.md; REF=skills/creative-direction/references
+has    "audit: a request that rules fixes out draws no question" "$A" "**The user ruled fixes out**: their request, or a brief it told you to follow, says report only, change nothing or no fix round. Report only, ask nothing."
+has    "audit: a command that already decided to fix is not asked" "$A" "**The command running this audit already decided to fix** (\`/craft-layer:craft\` step 7 does): no question"
+has    "audit: the delegates leave the one offer to step 10" "$A" "Neither delegate asks its own fix question"
+before "audit: the ruled-out case is read before the deciding command" "$A" "**The user ruled fixes out**" "**The command running this audit already decided"
+before "audit: the headless case is read before the offer" "$A" "**Headless**: report only" "**Otherwise** an AskUserQuestion choice"
+lacks  "audit: the offer marks no fix round Recommended" "$A" "(Recommended)"
+has    "audit: the suite's packages are named as its own" "$A" "a later review reads them as dead dependencies"
+
+has "content source: the template lists the value" "$REF/content-source.md" "source: located | partial | none-located | invented-by-request"
+has "content source: the value needs the user's words" "$REF/content-source.md" "**No quote, no value**"
+has "content source: none-located still means looked for and not found" "$REF/content-source.md" "\`source: none-located\` with page copy that reads as authored marketing prose is a finding"
+for f in agents/craft-reviewer.md "$REF/concept-deck.md" "$C"; do has "content source: $f accepts the value" "$f" invented-by-request; done
+has "content source: the reviewer still fails prose under none-located" agents/craft-reviewer.md "no authored marketing prose under \`source: none-located\`"
+
+has "tailwind: v4.1+ keeps .cc-artifacts out of the scan" "$C" '@source not "<path from that CSS file to .cc-artifacts>";'
+has "tailwind: an ignored folder needs no line" "$C" 'git check-ignore -q .cc-artifacts/x'
+has "tailwind: v3 and v4.0 get no line" "$C" "nothing on v3 (\`@tailwind\` directives or a \`content\` list; it has no \`@source\`), on an import that carries \`source(…)\`, or on v4.0, where the line fails the build"
+
+echo "command-rules: $pass passed, $fail failed"
+[ "$fail" -eq 0 ]
