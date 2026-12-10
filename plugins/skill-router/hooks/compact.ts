@@ -6,6 +6,8 @@ export const CAP = 1200
 
 const PHASE_TTL_MS = 120 * 60 * 1000
 
+const RUN_STATE_TIMEOUT_MS = 3000
+
 const ASK =
   'Pipeline state is open on disk (skill-router read it). In the summary keep, word for word where the conversation states them: the current arc phase; the active run slug, branch and card index path; the id of the card in progress and its success criteria; the scope lock; and the list of cards already done. Never mark a card done that the conversation does not show done.'
 
@@ -44,6 +46,30 @@ async function freshSentinel($: EngineInterface, root: string): Promise<{ dir: s
   return null
 }
 
+// What task-runner's run-state.sh says of the run, one [key, value] per line; null when no task-runner here ships it, or it fails.
+// compact-capsule.sh finds the script, so the resolver is written once.
+async function runState($: EngineInterface, root: string): Promise<[string, string][] | null> {
+  try {
+    const argv = ['bash', `${$.plugin.root}/hooks/compact-capsule.sh`, '--run-state', root, await $.session.cwd(), await $.session.id()]
+    const ran = await $.process.run(argv, { cwd: root, timeoutMs: RUN_STATE_TIMEOUT_MS })
+
+    return ran.exitCode === 0
+      ? ran.stdout.split('\n').flatMap((line): [string, string][] => (line.includes('=') ? [[line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]] : []))
+      : null
+  } catch {
+    return null
+  }
+}
+
+const RUN_NOTES: Record<string, string> = {
+  idle: ', idle over 24 h',
+  'other-session': ', registered by another session',
+  'other-branch': ', not the branch checked out',
+  'closed-cards': ', every card closed',
+}
+
+const SCOPES_NAMED = 4
+
 // The ledgers of one kind in the first directory holding any.
 function ledgersOf(lists: readonly (readonly [string, string[]])[], shape: RegExp): { dir: string; names: string[] } | null {
   for (const [dir, names] of lists) {
@@ -66,14 +92,24 @@ export async function stateLines($: EngineInterface, root: string): Promise<stri
       .catch(() => [] as string[])
   // task-runner copies its old directory into the new one once, so the old one counts only until the new one exists.
   const runDir = (await $.fs.exists(`${root}/.cc-artifacts/task-runner`).catch(() => false)) ? '.cc-artifacts/task-runner' : `${LEGACY}/task-runner`
-  const [sentinel, run, scope, fresh, old] = await Promise.all([
+  const [sentinel, state, file, oneScope, inRunDir, fresh, old] = await Promise.all([
     freshSentinel($, root),
+    runState($, root),
     $.fs.read(`${root}/${runDir}/active-run.json`).catch(() => null),
     $.fs.exists(`${root}/${runDir}/scope.json`).catch(() => false),
+    listed(runDir),
     listed('.cc-artifacts/taskmaster'),
     listed(`${LEGACY}/taskmaster`),
   ])
   const lines: string[] = []
+  const told = (key: string) => (state ?? []).flatMap(([name, value]) => (name === key ? [value] : []))
+  const word = state === null ? (file === null ? 'none' : 'live') : (told('run')[0] ?? 'none')
+  const field = (key: string, inFile: string) => (state === null ? fieldOf(file, inFile) : cleaned(told(key)[0] ?? ''))
+  // Without task-runner's answer any scope file is a lock: a delegated card's is scope-<id>.json.
+  const scopes =
+    state === null
+      ? [...(oneScope ? ['scope.json'] : []), ...inRunDir.filter(name => /^scope-.+\.json$/.test(name))].map(name => `${runDir}/${cleaned(name)}`)
+      : told('scope').map(path => cleaned(path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path))
   const phase = fieldOf(sentinel?.text ?? null, 'phase')
 
   if (phase !== '') {
@@ -82,16 +118,18 @@ export async function stateLines($: EngineInterface, root: string): Promise<stri
     lines.push(`arc phase ${phase}${owner === '' ? '' : ` owned by ${owner}`}, declared by this session (${sentinel?.dir})`)
   }
 
-  if (run !== null) {
-    const slug = fieldOf(run, 'slug')
-    const branch = fieldOf(run, 'branch')
-    const index = fieldOf(run, 'index_path')
+  if (word !== 'none') {
+    const slug = field('slug', 'slug')
+    const branch = field('branch', 'branch')
+    const index = field('index', 'index_path')
 
-    lines.push(`task-runner run${slug === '' ? '' : ` ${slug}`}${branch === '' ? '' : ` on branch ${branch}`}${index === '' ? '' : `, cards at ${index}`} (${runDir}/active-run.json)`)
+    lines.push(`task-runner run${slug === '' ? '' : ` ${slug}`}${branch === '' ? '' : ` on branch ${branch}`}${RUN_NOTES[word] ?? ''}${index === '' ? '' : `, cards at ${index}`} (${runDir}/active-run.json)`)
   }
 
-  if (scope) {
-    lines.push(`scope lock active (${runDir}/scope.json)`)
+  if (scopes.length > 0) {
+    const more = scopes.length > SCOPES_NAMED ? `, +${scopes.length - SCOPES_NAMED} more` : ''
+
+    lines.push(`scope lock active (${scopes.slice(0, SCOPES_NAMED).join(', ')}${more})`)
   }
 
   const lists = [

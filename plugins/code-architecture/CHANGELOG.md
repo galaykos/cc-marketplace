@@ -2,9 +2,14 @@
 
 All notable changes to the code-architecture plugin.
 
-## 0.21.8 — 2026-12-10
+## 0.21.9 — 2026-12-10
 
 - **`plan-before-code`'s worked-example reference no longer repeats the skill.** The request, file map, interfaces and decisions were in both; the reference keeps the task sequence and the closing narrative, and points to the skill for the rest.
+
+## 0.21.8 — 2026-12-10
+
+- **drift-review takes `start_sha` from task-runner's `run-state.sh status`.** It read `active-run.json` itself, which stays the fallback with no task-runner or one before 0.68.18. Standing: recorded — a model runs the line.
+- **The README no longer says task-runner applies work-verification.** It does not load the skill; it runs its own verify commands.
 
 ## 0.21.7 — 2026-12-09
 

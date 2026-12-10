@@ -520,6 +520,8 @@ cd_effect_added <root> <file> prints what a run added to <file>, nothing past 1 
 
 ## plugins/code-review/hooks/review-debt.sh
 
+**2026-12-10, 0.39.4 (backlog WP12).** "A crashed run's stale one too" was this hook's own named miss. Only `idle` and `other-branch` stop silencing: another session's live run commits to the same HEAD, and a run whose cards are all closed still owes its own close review, so both stay silent. A malformed or unowned run reads live and stays silent too. The script is asked with no session id: with one it names `other-session` first, which hid that the same run was another branch's (code review of PR #383).
+
 ### Header, THE RULE
 
 Moved when the reminder stopped saying "Per-card reviews do not cover cross-card changes." (code-review 0.34.1): the clause spoke of task-runner cards to users who never ran task-runner.
@@ -1281,7 +1283,7 @@ a future evaluation, and saying that is the honest scope.
 
 ## plugins/code-review/scripts/__tests__/command-rules.test.sh
 
-Written 2026-12-10 (0.39.4, L380-F1). In #380's session the host's built-in `code-review` ran in the background and the generic pass ran twice, the command having no rule for a late return. The coordinator's pick: use the first, never run the pass twice. "First" is read as the findings complete first. A text pin, on ui-ux's command-rules.test.sh; all but the interactive offer fail on 0.39.3's review.md. The review of the pull request found that a ruled-out fix round was lost when `/resilience:review` handed its scope up, so the offer here honours it too.
+Written 2026-12-10 (0.39.5, L380-F1). In #380's session the host's built-in `code-review` ran in the background and the generic pass ran twice, the command having no rule for a late return. The coordinator's pick: use the first, never run the pass twice. "First" is read as the findings complete first. A text pin, on ui-ux's command-rules.test.sh; all but the interactive offer fail on 0.39.3's review.md. The review of the pull request found that a ruled-out fix round was lost when `/resilience:review` handed its scope up, so the offer here honours it too.
 
 ## plugins/code-review/scripts/__tests__/review-debt.test.sh
 

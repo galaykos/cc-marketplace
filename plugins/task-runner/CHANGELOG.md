@@ -2,10 +2,16 @@
 
 All notable changes to the task-runner plugin.
 
-## 0.68.18 — 2026-12-10
+## 0.68.19 — 2026-12-10
 
 - **behavioral-gate: an all-red mocha or cargo run reads `failing-suite`.** `0 passing` over `2 failing`, or `0 passed; 2 failed`, read `empty-suite`, under a `--runner` or `--runner-for` whose empty regex matches those words too. Exit 2 as before, with the right verdict and log line. A run with no tests still reads `empty-suite`. Gate: `behavioral-gate.test.sh` ZR.
 - **A saved reviewer return over 64 KiB ends on a whole character.** The cut could split a multi-byte UTF-8 character and leave its first bytes in `return-<id>@<type>.md`. The file's last line names the bytes kept. Gate: `rv-hooks.test.sh`.
+
+## 0.68.18 — 2026-12-10
+
+- **`scripts/run-state.sh status` says what state the registered run is in.** It prints one `key=value` line each for `run` (`live`, `idle`, `other-session`, `other-branch`, `closed-cards`, or `none`), slug, branch, owner, start_sha and index, plus one `scope=` per scope file in force. `live` is the test the scope lock uses. skill-router, brain, taskmaster and code-review call it from their hooks when task-runner is installed, instead of reading its files their own way; code-architecture's drift-review asks the model to. `status` only: what a run still owes is candor's clause 4, which reads the files itself, because candor must work with no task-runner installed. Standing: gate — `run-state.test.sh` gives one fixture to the script, to scope.sh and to each of those hooks; which copy the model runs is recorded.
+- **`check-receipt.sh run` warns before a run whose result will not be recorded.** When the receipt holds a failed run of a different command at this commit and tree, it says so on stderr before the command starts, not only after; the run still happens. Standing: gate — `check-receipt.test.sh`.
+- **Three lines say what the code does.** `review-skip.sh`'s usage said the hook asks the user about a skip (it notes it), `negative-control.sh` asked for an entry under a `Skipped:` heading no doc describes, and the plugin description said every review routes to task-executor (it is the shared worker when no domain worker is named).
 
 ## 0.68.17 — 2026-12-10
 
