@@ -237,7 +237,7 @@ Installed in this project, read by stack-scan when this skill loaded:
   2026-10-25; that check was by hand, once. **Recorded.**
 - **Drift** is judged at the precision the stamp names: a stamp of `16` ignores minors,
   `16.3` does not. **Gate** — "drift is judged at the precision the stamp names".
-- **Off.** `CC_VERSION_PINS=off` (or `0`, `false`), or the `/config` option
+- **Off.** `CC_VERSION_PINS=off` (or `0`, `false`, `no`), or the `/config` option
   `cc_version_pins`. Below CLI 2.1.291, with mods off in the host, or under an
   organization's `allowManagedModsOnly`, no line is added. A failure while reading leaves
   the skill's text as it was. **Gate** — the off, floor and failure cases in the same file.

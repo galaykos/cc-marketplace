@@ -3,6 +3,10 @@
 All notable changes to the `secret-scanning` plugin. Entries start at 0.5.0; earlier
 releases were not recorded here and are not reconstructed.
 
+## 0.19.7 — 2026-12-10
+
+- **`CC_SECRET_PROMPT=no` switches off the prompt masking and the check on writing a mask back, together.** Both read `off`, `0` and `false` alone; they now read every off word the other switches do, spaces and any case included. The harness held that `no` still refuses the write; that case is flipped. Standing: gate — `scan-hook.test.sh` and `tests/redact.test.ts`.
+
 ## 0.19.6 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_REMIND`, `CC_SECRET_COMMIT_SCAN`, `CC_SECRET_OUTPUT_SCAN`, `CC_SECRET_SCAN` and `CC_UNICODE_SCAN` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. `CC_SECRET_PROMPT` is read as before, so the check on writing a mask back and the masking itself stay in step. Standing: gate — `scripts/smoke/option-resolver-tests.sh` and `scan-hook.test.sh`.

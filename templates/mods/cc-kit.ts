@@ -92,7 +92,7 @@ export function switchOn(value: string | undefined, option?: boolean): boolean {
     return option ?? true
   }
 
-  return !/^(off|0|false)$/i.test(value)
+  return !/^\s*(off|0|false|no)\s*$/i.test(value)
 }
 
 export async function gitLine(host: Host, args: string[]): Promise<string | null> {

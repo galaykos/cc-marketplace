@@ -427,6 +427,8 @@ jq -n '{enabledPlugins:{"all-plugins@cc-plugins-marketplace":true,"tool@other-ma
 hint_case "all-plugins alone (another marketplace's plugin does not count)" speaks "$(hint startup)"
 hint_case "a resume or compaction stays silent" silent "$(hint resume)"
 hint_case "CC_ALL_PLUGINS_HINT=off" silent "$(hint startup CC_ALL_PLUGINS_HINT=off)"
+for w in OFF false False 0 no NO ' off '; do hint_case "CC_ALL_PLUGINS_HINT='$w'" silent "$(hint startup "CC_ALL_PLUGINS_HINT=$w")"; done
+for w in on 1 nope; do hint_case "CC_ALL_PLUGINS_HINT=$w" speaks "$(hint startup "CC_ALL_PLUGINS_HINT=$w")"; done
 jq -n '{enabledPlugins:{"alpha@cc-plugins-marketplace":true}}' > "$HP/.claude/settings.local.json"
 hint_case "a leaf enabled at local scope silences it" silent "$(hint startup)"
 jq -n '{enabledPlugins:{"alpha@cc-plugins-marketplace":false}}' > "$HP/.claude/settings.local.json"

@@ -153,7 +153,7 @@ render_reminder_hook() { # obj plugin-dir
   local file
   file="$(printf '%s' "$obj" | jq -r '.file // "hooks/remind.sh"')"
   printf '%s' "$obj" | jq \
-    '{arcRank: 50, armsClarifyGate: false} + .' > "$dfile"
+    '{arcRank: 50, armsClarifyGate: false} + . + {routes: (.routeNeeds // .routeAlso)}' > "$dfile"
   ensure_engine
   render_template "$TEMPLATES/reminder-hook.sh.tmpl" "$dfile" > "$rfile" || die "render failed: ${2#$ROOT/} $file"
   emit "$rfile" "$pdir/$file" 1 "$pdir"

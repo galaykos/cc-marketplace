@@ -238,14 +238,14 @@ describe('cc-kit', () => {
     expect(isSupported('')).toBe(false)
   })
 
-  test('switchOn reads off, 0 and false in any case as off', () => {
-    for (const value of ['off', 'OFF', '0', 'false', 'False']) {
+  test('switchOn reads off, 0, false and no in any case as off, as cc_option does', () => {
+    for (const value of ['off', 'OFF', '0', 'false', 'False', 'no', 'NO', ' no ', 'off ']) {
       expect(switchOn(value, true), value).toBe(false)
     }
   })
 
   test('switchOn reads any other non-empty value as on', () => {
-    for (const value of ['on', '1', 'yes']) {
+    for (const value of ['on', '1', 'yes', 'nope', '00']) {
       expect(switchOn(value, false), value).toBe(true)
     }
   })

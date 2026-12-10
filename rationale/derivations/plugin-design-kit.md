@@ -1087,6 +1087,8 @@ Drives frame.js in headless Chrome: fixture pages under isolate.py's own segment
 
 The links case asked for the reports in click order. In two local full runs of the design-kit and taskmaster harnesses beside the bash 3.2 container (2026-12-09) it failed with `https://ctrl.example/` before `https://svg.example/`, the click on the SVG link and the Control-click on the next one reported in the other order; every other report was where it should be. Not reproduced otherwise: 4 runs of 4 alone, 3 of 3 under 48 CPU burners, and 3 of 3 under that load with the driver of 0.24.6; CI passed it. Nothing traced why two clicks' reports can swap; the case's claim is which links report and that each reports once, not their order, so it compares both sides sorted (a duplicate still shows). The coordinator's round-2 pick.
 
+2026-12-10 (L389-F2): `browser_lib.browser()` launches a second time. `attack.test.sh` was red once on master (ac5b213f): no answer to the first DevTools command within `WAIT_S`, 30 s, exit 4; the next run was green. #373 raised waits and fixed five causes inside the harnesses; it did not touch the launch. The fix is in the one launcher attack, check, frame, snapshot and viewer share. Not covered: `artifact-bundle.test.sh` and some `check.test.sh` cases drive render-check.py's `Chrome` directly, and taskmaster's harnesses have a `browser_lib.py` of their own. Standing: gate, two frame.test.sh cases.
+
 ## plugins/design-kit/scripts/__tests__/attack.test.sh
 
 ### 0.23.0 review fix K2, 2026-12-01

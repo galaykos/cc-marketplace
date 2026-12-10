@@ -3,7 +3,7 @@
 # Misses: managed policy settings, --settings files and --plugin-dir loads: an all-plugins enabled only there stays silent, leaves enabled only there draw a wrong line.
 # Why, limits, history: rationale/derivations/plugin-all-plugins.md § plugins/all-plugins/hooks/hint.sh
 {
-  [ "${CC_ALL_PLUGINS_HINT:-on}" = off ] && exit 0
+  case "$(printf '%s' "${CC_ALL_PLUGINS_HINT:-on}" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in off | false | 0 | no) exit 0 ;; esac
   command -v jq >/dev/null 2>&1 || exit 0
   input=$(cat)
   [ "$(printf '%s' "$input" | jq -r '.source // "startup"' 2>/dev/null)" = startup ] || exit 0

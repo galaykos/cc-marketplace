@@ -9,7 +9,7 @@ if [ -z "$switch" ]; then
   switch="$(jq -r 'first(.pluginConfigs? | objects | to_entries[] | select(.key | startswith("session-hud@"))
     | .value.options.cc_hud_subagents? | select(. != null) | tostring) // empty' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json" 2>/dev/null)"
 fi
-case "$switch" in off | OFF | Off | 0 | false | FALSE | False) exit 0 ;; esac
+case "$(printf '%s' "$switch" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in off | false | 0 | no) exit 0 ;; esac
 
 jq -c --argjson now "$(date +%s)" '
   def pad2: tostring | if length < 2 then "0" + . else . end;

@@ -233,5 +233,13 @@ else
   fi
 fi
 
+# routeAlso without routeNeeds needs cc_sibling_state as much (L-333).
+RA="$MIR/plugins/debugging"; mkdir -p "$WORK/ra-tmp"
+jq '(if type == "array" then .[0] else . end) + {routeAlso: "overseer", routeAlsoText: "ROUTE-ALSO LINE"}' "$RA/.chassis.json" > "$WORK/ra.json" && cp "$WORK/ra.json" "$RA/.chassis.json"
+bash "$MIR/scripts/generate.sh" --write >/dev/null 2>&1
+ra_out=$(printf '{"prompt":"the login test is still failing","session_id":"ra","cwd":"%s"}' "$WORK" \
+  | CC_REMIND=on CLAUDE_PLUGIN_ROOT="$RA" TMPDIR="$WORK/ra-tmp" bash "$RA/hooks/remind.sh" 2>/dev/null)
+case "$ra_out" in *'ROUTE-ALSO LINE'*) pass "routeAlso with no routeNeeds prints its line" ;; *) fail "routeAlso with no routeNeeds prints its line" "got: $ra_out" ;; esac
+
 if [[ $rc -eq 0 ]]; then printf '\nAll chassis-template asserts passed.\n'; else printf '\nSome asserts FAILED.\n'; fi
 exit $rc

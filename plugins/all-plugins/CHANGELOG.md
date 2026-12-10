@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.7.1; earlier versions have no entries rather than invented ones.
 
+## 0.8.1 — 2026-12-10
+
+- **`CC_ALL_PLUGINS_HINT=false`, `0` or `no` hides the startup line too**, in any case; only `off` did. Standing: gate — `all-plugins.test.sh`.
+
 ## 0.8.0 — 2026-12-03
 
 - **`install --budget` keeps room for skills from outside this marketplace and never buys less than leaving the key unset.** The fraction now covers the listing x 1.05 plus 18,000 chars (Claude Code's own skills, project and user skills, other marketplaces took 12,415 chars of one measured 50,472-char listing), and is lifted to the server-set minimum the host caches in `~/.claude.json` when that is larger. Since CLI 2.1.335 that minimum (60,000 chars on the account measured, capped at 100,000) applies only while the key is unset, so 0.7.11 wrote 0.07 and cut a 200k session from 60,000 to 42,000 chars. Today's value is 0.10. Standing: gate — four new harness cases fail against 0.7.11, and the expected fractions moved from 0.02 to 0.05.

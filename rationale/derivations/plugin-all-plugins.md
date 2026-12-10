@@ -19,6 +19,8 @@ leaves enabled only through a channel unread here: a wrong line.
 Fail open: no jq, unreadable settings or any error prints nothing.
 ```
 
+2026-12-10 (L389-F1): `CC_ALL_PLUGINS_HINT` takes `false`, `0` and `no` too, the words `cc_option` reads as off. The block itself is not pasted here: one variable, no /config option.
+
 ## plugins/all-plugins/scripts/all-plugins.sh
 
 ### Header

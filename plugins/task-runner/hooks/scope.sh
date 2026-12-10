@@ -1,5 +1,5 @@
 #!/bin/bash
-# PostToolUse (and PostToolUseFailure on Bash) in a registered run: warns when an edited path, a Bash write target or a file changed after an interpreter run (8 each) is outside the union of the run's live scope*.json allow lists; never checked: the run's index dir, taskmaster's ledgers, .cc-artifacts/<dir>/ other than taskmaster and .claude/<dir>/ state except skills, agents, commands, hooks, rules, output-styles, worktrees.
+# PostToolUse (and PostToolUseFailure on Bash) in a registered run: warns when an edited path, a Bash write target or a file changed after an interpreter run (8 each) is outside the union of the run's live scope*.json allow lists; never checked: the run's index dir, taskmaster's ledgers and specs, .cc-artifacts/<dir>/ other than taskmaster and .claude/<dir>/ state except skills, agents, commands, hooks, rules, output-styles, worktrees.
 # Misses: a run registered on another branch, with every index card closed, idle over 24 h or owned by another session (silent by design, templates/blocks/run-live.md), a worker in another worktree, scope files written mid-run (they widen the union), writes neither the parser nor git can name, absolute paths outside the root, any file in the index's dir (an index at the root exempts nothing); a malformed scope file disarms the call. Advisory; fails open.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/hooks/scope.sh
 MAX_BASH_TARGETS=8
@@ -309,6 +309,8 @@ EOF
       .cc-artifacts/taskmaster/ledger-* | .cc-artifacts/taskmaster/goal-ledger-*) return 0 ;;
       # The preview server's pages, logs and check records: scratch, never a card's deliverable.
       .cc-artifacts/taskmaster/mockups/*) return 0 ;;
+      # A spec is amended during the run when a card showed it wrong (task-execution § Hard cards).
+      .cc-artifacts/taskmaster/specs/*.md | taskmaster-docs/specs/*.md) return 0 ;;
       .cc-artifacts/taskmaster/*) ;;
       .claude/*/* | .cc-artifacts/*/*) return 0 ;;
     esac

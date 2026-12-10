@@ -90,7 +90,8 @@ hand-back. "fix the failing PR", "add tags to the blog" and "add PRs to the dash
 ship noun before to, into, onto or with is a feature object) still fire. Before the first code edit,
 run one batched clarifying round to zero ambiguity or state in one line why
 the task is trivial. It holds `arcRank` 25 in the shared reminder-rank election
-(bounded at one line per eligible hook, never a guarantee of one per prompt) — no plugin is privileged there, so it earns its place by arc position:
+(at most one reminder per eligible hook, never a guarantee of one per prompt; this one adds a
+line when overseer is installed and one when the prompt names an auth surface) — no plugin is privileged there, so it earns its place by arc position:
 clarification is `shape`, ahead of build-vs-buy (`decide`, 30) and the API docs
 check (`build`, 40), behind only the two `any`-phase guards, a stuck-loop nudge
 (10) and an irreversible-command warning (20). Between 2026-08-16 and 2026-09-14
