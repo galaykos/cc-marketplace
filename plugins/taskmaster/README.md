@@ -279,8 +279,9 @@ control was not asked for and did not do.
 What the pass mark hides, read by hand by one reader who knew the arms, so weak evidence: `spec-redteam` named all
 six holes in every run and the control four or five. On the cards the control also named, in all five runs, two
 cards in one parallel group that edit one file and a view no card adds to the page; no `coverage-check` answer did
-(it checks criteria against cards and nothing else). Not measured: a longer or subtler spec, a weaker model, and
-whether the questions that follow change what gets built. How the arms were run, with the numbers:
+(it checks criteria against cards and nothing else). Not measured: `coverage-check` since
+0.68.16 gave cards criterion ids, a longer or subtler spec, a weaker model, and whether the questions that follow
+change what gets built. How the arms were run, with the numbers:
 [`rationale/derivations/plugin-taskmaster.md`](../../rationale/derivations/plugin-taskmaster.md).
 
 Standing: recorded. Nothing runs these in CI; five runs per arm cannot separate a small delta from a flake.
@@ -313,10 +314,10 @@ Standing: recorded. Nothing runs these in CI; five runs per arm cannot separate 
   (warn) and the lints on write (block feedback) on PostToolUse
 - **Scripts**: `card-shape-lint.sh`, `verify-teeth-lint.sh`, `skills-stamp-lint.sh`,
   `card-paths-lint.sh`, `card-set-lint.sh`, `index-lint.sh`, `spec-ledger-lint.sh`, `goal-ledger-check.sh`,
-  `phase-sentinel.sh`, `card-lint-record.sh`, `preview-cleanup.sh`, `preview.sh`,
+  `phase-sentinel.sh`, `card-lint-record.sh`, `card-read.sh`, `preview-cleanup.sh`, `preview.sh`,
   `preview-feedback.sh`, `preview-check.sh`, `theme-axis-check.py` — each with a harness under `scripts/__tests__/`
   (`card-lint-record.sh` is covered by `card-lint-observability.test.sh`, which
-  drives both its writers and its reader; `serve.test.sh` drives the preview server itself;
+  drives both its writers and its reader; `card-read.sh`, how the card readers read a card, by theirs; `serve.test.sh` drives the preview server itself;
   `shell-controls.test.sh` drives the mockup page's controls in a headless browser;
   `shape-guard.test.sh` drives the brainstorm write guard and `lint-on-write.test.sh` the lints on write, both hooks;
   `index-grammar.test.sh` feeds one `00-INDEX.md` to `index-lint.sh` and to every task-runner, candor and overseer script that reads one;

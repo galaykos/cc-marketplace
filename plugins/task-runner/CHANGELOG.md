@@ -2,6 +2,10 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.68.19 — 2026-12-10
+
+- **`coverage-close.sh` joins by criterion id.** When a `## Coverage` row opens with an id (`C3. The export works`), the cards beside the index whose `<proof>` cites it (taskmaster's `<criterion ref="C3"/>`) count as its covering cards too, with those its `Covered by` cell names. So a card that cites the criterion and is not done makes it `partial:` though the table left that card out, and a done one delivers a criterion the table left uncovered. A row with no id, or a set whose cards cite none, reads as before.
+
 ## 0.68.18 — 2026-12-10
 
 - **`scripts/run-state.sh status` says what state the registered run is in.** It prints one `key=value` line each for `run` (`live`, `idle`, `other-session`, `other-branch`, `closed-cards`, or `none`), slug, branch, owner, start_sha and index, plus one `scope=` per scope file in force. `live` is the test the scope lock uses. skill-router, brain, taskmaster and code-review call it from their hooks when task-runner is installed, instead of reading its files their own way; code-architecture's drift-review asks the model to. `status` only: what a run still owes is candor's clause 4, which reads the files itself, because candor must work with no task-runner installed. Standing: gate — `run-state.test.sh` gives one fixture to the script, to scope.sh and to each of those hooks; which copy the model runs is recorded.
