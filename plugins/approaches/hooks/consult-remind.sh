@@ -130,14 +130,13 @@ cc_option() {
     printf '%s' "$head" | grep -qiE 'hook (success|feedback|output)|task-notification|SYSTEM NOTIFICATION|UserPromptSubmit'
   }
   # The noun must start a word or directly follow the verb, else `fix the webhook handler` counts as a hook change.
-  # A plugin, reminder, hook or trigger edit is about Claude Code only with a Claude Code word in `head` or `ctx`, the same unpasted, unfenced prompt with
-  # what backticks quote kept, so a backticked hooks.json counts. A Vite plugin, a React hook and a DB trigger are work, and the reminder speaks; so are
-  # a plain stop and notification: those two count only as the host spells the event, beside hook.
+  # A React hook, a Vite plugin or a DB trigger is work: only a Claude Code word in `head` or `ctx` (which keeps what backticks quote) makes an edit of one about Claude Code.
+  # Stop and Notification are plain words too: they count as the host spells them, inside a sentence, before hook.
   is_about_hooks() {
     printf '%s' "$head" | grep -qiE '(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?(plugin|hook|reminder|trigger)' || return 1
-    ctx="$head $ctx"
-    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude[ -]code|claude[ -]plugins?|(claude|reminder|plugin)[ -]hooks?|marketplace)([^a-z]|$)|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|hooks\.json|\.claude/(settings|hooks)' && return 0
-    printf '%s' "$ctx" | grep -qE '(^|[^A-Za-z])(UserPromptSubmit|PreToolUse|PostToolUse(Failure)?|SessionStart|SessionEnd|SubagentStart|SubagentStop|PreCompact|PermissionRequest|(Stop|Notification)[ -]hook)([^A-Za-z]|$)'
+    ctx=$(printf '%s\n%s' "$head" "$ctx")
+    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude[ -]code|claude[ -]plugins?|(claude|reminder|plugin)[ -]hooks?|marketplace|skill-router)([^a-z]|$)|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|hooks\.json|\.claude/(settings|hooks)' && return 0
+    printf '%s' "$ctx" | grep -qE '(^|[^A-Za-z])(UserPromptSubmit|PreToolUse|PostToolUse(Failure)?|SessionStart|SessionEnd|SubagentStart|SubagentStop|PreCompact|PermissionRequest)([^A-Za-z]|$)|[A-Za-z] (Stop|Notification)[ -]hook([^A-Za-z]|$)'
   }
   is_own_echo() {
     printf '%s' "$head" | grep -qF '/approaches:consult'

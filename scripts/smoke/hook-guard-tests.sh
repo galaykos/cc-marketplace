@@ -128,7 +128,7 @@ if [ -f "$TMR" ]; then
   assert_speaks "taskmaster [event word inside a name]"  "$TMR" '{"prompt":"update the useSession hook so sessionEnd clears the cache"}'
   assert_silent "taskmaster [event name as written]"     "$TMR" '{"prompt":"fix the hook that listens for SessionEnd"}'
   # L-333, L374-F1 (2026-12-10): the rest of the hook events and claude-code count; a plain stop or notification does not.
-  for w in 'in claude-code' 'for PreCompact' 'for PermissionRequest' 'for SubagentStart' 'for SubagentStop' 'for PostToolUseFailure' 'under .claude/hooks' 'or the plugin hook'; do
+  for w in 'in claude-code' 'for PreCompact' 'for PermissionRequest' 'for SubagentStart' 'for SubagentStop' 'for PostToolUseFailure' 'under .claude/hooks' 'or the plugin hook' 'in skill-router'; do
     assert_silent "taskmaster [a hook, $w]" "$TMR" "$(jq -nc --arg p "fix the hook $w" '{prompt:$p}')"
   done
   assert_silent "taskmaster [a Stop hook]"               "$TMR" '{"prompt":"write a Stop hook"}'
@@ -141,6 +141,8 @@ if [ -f "$TMR" ]; then
   assert_speaks "taskmaster [a plain stop beside a hook]" "$TMR" '{"prompt":"please stop the server, then fix the useAuth hook"}'
   assert_speaks "taskmaster [Stop opening a sentence]"   "$TMR" '{"prompt":"Stop the server. Then fix the useAuth hook."}'
   assert_speaks "taskmaster [Stop hooks, a plain verb]"  "$TMR" '{"prompt":"Stop hooks from firing twice: fix the useAuth hook"}'
+  assert_speaks "taskmaster [Stop hook, a plain verb]"   "$TMR" '{"prompt":"Stop hook calls firing twice: fix the useAuth hook"}'
+  assert_speaks "taskmaster [a hook in the first word, a plugin in the last]" "$TMR" '{"prompt":"Hook up the login form and fix the Vite plugin"}'
   assert_speaks "taskmaster [a plain notification beside a hook]" "$TMR" '{"prompt":"update the useAuth hook to send a notification"}'
   assert_speaks "taskmaster [a Notification component]"  "$TMR" '{"prompt":"fix the hook in the Notification component"}'
   assert_speaks "taskmaster [useNotification hook]"      "$TMR" '{"prompt":"fix the useNotification hook"}'
@@ -311,7 +313,7 @@ if pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [routes fol
       case "$s" in *'!') mkdir -p "$base/${s%!}"; : > "$base/${s%!}/.orphaned_at" ;; *) mkdir -p "$base/$s" ;; esac
     done
     jq -nc --arg p "refactor the service" --arg s "route-$RANDOM" --arg c "$PIN_CWD" '{prompt:$p,session_id:$s,cwd:$c}' \
-      | CC_REMIND=on CLAUDE_CONFIG_DIR="$base.user" CLAUDE_PROJECT_DIR="$base.project" CLAUDE_PLUGIN_ROOT="$base/$place" TMPDIR="$t" "$BASH_BIN" "$base/$place/hooks/remind.sh" 2>/dev/null
+      | CC_REMIND=on CLAUDE_CONFIG_DIR="$base.user" CLAUDE_PROJECT_DIR="${R_PROJ:-$base.project}" CLAUDE_PLUGIN_ROOT="$base/$place" TMPDIR="$t" "$BASH_BIN" "$base/$place/hooks/remind.sh" 2>/dev/null
   }
   route_case() { # desc  want-code-architecture(yes|no)  want-overseer(yes|no)  output
     local desc="plugins/taskmaster/hooks/remind.sh [$1]" ca=no ov=no
@@ -337,7 +339,8 @@ if pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [routes fol
       case "${l%%=*}" in user) f="$b.user/settings.json" ;; project) f="$b.project/.claude/settings.json" ;; local) f="$b.project/.claude/settings.local.json" ;;
         managed) f="$b.managed/managed-settings.json" ;; mac) f="$b.managed/mac-managed-settings.json" ;; esac
       case "${l#*=}" in OFF) printf '{"enabledPlugins":{"overseer@%s":false}}' "${b##*/}" ;; ON) printf '{"enabledPlugins":{"overseer@%s":true}}' "${b##*/}" ;;
-        OFFC) printf '{"enabledPlugins":{"code-architecture@%s":false}}' "${b##*/}" ;; *) printf '%s' "${l#*=}" ;; esac > "$f"
+        OFFC) printf '{"enabledPlugins":{"code-architecture@%s":false}}' "${b##*/}" ;; OWN) printf '{"enabledPlugins":{"taskmaster@%s":true}}' "${b##*/}" ;;
+        OFFOWN) printf '{"enabledPlugins":{"taskmaster@%s":false}}' "${b##*/}" ;; BOTH) printf '{"enabledPlugins":{"taskmaster@%s":true,"overseer@%s":true}}' "${b##*/}" "${b##*/}" ;; *) printf '%s' "${l#*=}" ;; esac > "$f"
     done
     route_case "$n" "$ca" "$ov" "$(route_out "$b" taskmaster/0.66.1 code-architecture/1.0.0 overseer/1.0.0)"
   }
@@ -355,6 +358,17 @@ if pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [routes fol
   switch_case "managed on, local off"                  yes yes local=OFF managed=ON
   switch_case "managed off, local on"                  yes no  local=ON managed=OFF
   switch_case "managed off at the macOS path"          yes no  user=ON mac=OFF
+  switch_case "taskmaster listed, its siblings not"    no  no  user=OWN
+  switch_case "taskmaster and overseer listed"         no  yes user=BOTH
+  switch_case "taskmaster itself listed as off"        yes yes user=OFFOWN
+  G="$WORK/routegit"; mkdir -p "$G/main/.claude" "$G/main/sub"; git init -q "$G/main"
+  git -C "$G/main" -c user.name=t -c user.email=t@t commit -q --allow-empty -m a && git -C "$G/main" worktree add -q "$G/wt" 2>/dev/null
+  printf '{"enabledPlugins":{"overseer@gitcache":false}}' > "$G/main/.claude/settings.local.json"
+  for R_PROJ in "$G/wt" "$G/main/sub" "$G/main"; do
+    b="$G/r$RANDOM/gitcache"; mkdir -p "$b"
+    route_case "off in settings.local.json, seen from ${R_PROJ##*/}" yes no "$(route_out "$b" taskmaster/0.66.1 code-architecture/1.0.0 overseer/1.0.0)"
+  done
+  R_PROJ=""
 fi
 
 for spec in "taskmaster|remind.sh|refactor the service" "approaches|consult-remind.sh|rm -rf node_modules"; do

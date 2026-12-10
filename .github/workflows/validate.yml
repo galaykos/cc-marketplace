@@ -187,8 +187,8 @@ jobs:
         run: bash scripts/smoke/gate-mutations-tests.sh && bash scripts/gate-mutations.sh
 
   # The plugin harnesses were one serial step: 593 s of a 944 s run (run 43253645877). Four shards by
-  # file index, each a fresh runner. Does NOT catch a harness that only passes after another one ran
-  # in the same checkout; none is known to. A new shard count must change the matrix AND the modulus.
+  # measured seconds (scripts/plugin-tests.weights), each a fresh runner; the matrix alone sets their count.
+  # Does NOT catch a harness that only passes after another one ran in the same checkout; none is known to.
   plugin-tests:
     runs-on: ubuntu-latest
     strategy:

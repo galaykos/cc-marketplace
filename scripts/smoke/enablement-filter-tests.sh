@@ -18,9 +18,9 @@
 # firing ones: a "fix" that made the filter always suppress would pass the
 # suppression tests and fail the fail-open ones, and vice versa.
 #
-# HONEST LIMIT: managed-policy settings are not read by the code under test and
-# are not modelled here. See the header of plugins-dir.sh for why that is the one
-# case where a live plugin can be suppressed.
+# HONEST LIMIT: server-managed settings and managed-settings.d are not read by the
+# code under test and are not modelled here. See the header of plugins-dir.sh for why
+# that is the one case where a live plugin can be suppressed.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 LIB="$ROOT/plugins/skill-router/hooks/plugins-dir.sh"
@@ -99,7 +99,6 @@ expect "settings.local.json counts, and re-enables a user-scope false" \
   "$(roots_for "$CFG" "$PROJ3" "$CFG/plugins/mkt/alpha")" "alpha beta"
 
 # ---- a project turns a plugin off (R333-res) ----------------------------------
-# The layers used to be unioned, so a user-scope true outlived the project's false.
 layer() { # $1 name, then user|project|local|managed=<json>...; prints "<config dir> <project dir>"
   local n="$1" c p l f; shift
   c=$(mkcfg "${n}_cfg" ''); p="$TMP/${n}_proj"; mkdir -p "$p/.claude"
@@ -126,6 +125,13 @@ layered "a project file that does not parse -> the user's word stands" "alpha" l
 layered "enabledPlugins not an object -> that file counts for nothing" "alpha beta" l8 "user=$ON_AB" 'project={"enabledPlugins":["beta"]}'
 layered "managed on beats local off" "alpha beta" l9 "user=$ON_AB" 'local={"enabledPlugins":{"beta@mkt":false}}' 'managed={"enabledPlugins":{"beta@mkt":true}}'
 layered "managed off beats local on" "alpha" l10 "user=$ON_AB" 'local={"enabledPlugins":{"beta@mkt":true}}' 'managed={"enabledPlugins":{"beta@mkt":false}}'
+G="$TMP/gitproj"; mkdir -p "$G/main/.claude" "$G/main/sub"; git init -q "$G/main"
+git -C "$G/main" -c user.name=t -c user.email=t@t commit -q --allow-empty -m a && git -C "$G/main" worktree add -q "$G/wt" 2>/dev/null
+printf '%s\n' '{"enabledPlugins":{"beta@mkt":false}}' > "$G/main/.claude/settings.local.json"
+d=$(layer lg "user=$ON_AB")
+expect "a worktree: the main checkout's settings.local.json turns a plugin off" "$(roots_for "${d% *}" "$G/wt" "${d% *}/plugins/mkt/alpha")" "alpha"
+expect "a subdirectory: the git toplevel's settings.local.json turns a plugin off" "$(roots_for "${d% *}" "$G/main/sub" "${d% *}/plugins/mkt/alpha")" "alpha"
+expect "CLAUDE_CONFIG_DIR ending in a slash filters as well" "$(roots_for "$CFG/" "$NOPROJ" "$CFG/plugins/mkt/alpha")" "alpha"
 d=$(layer l11 "user=$ON_AB" 'project={"enabledPlugins":{"beta@mkt":false}}')
 expect "pr_plugin_installed: a project's off -> no" "$(installed_for "${d% *}" "${d#* }" "${d% *}/plugins/mkt/alpha" beta)" "no"
 

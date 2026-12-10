@@ -14,27 +14,50 @@ for exe in /nonexistent "$tmp/dies"; do
     rc=0; out="$(DESIGN_KIT_BROWSER="$exe" DESIGN_KIT_REQUIRE_BROWSER="$need" python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import browser_lib
 with browser_lib.browser(): print("started")' "$here/__tests__" 2>&1)" || rc=$?
     # Only a browser there to launch is launched twice: one NOTE, then the verdict.
-    case "$exe" in */dies) first="NOTE: the browser did not start: the browser exited; launching it a second time
-" ;; *) first="" ;; esac
-    case "$rc:$out" in "4:$first$want: "*) ;; *) echo "FAIL: a browser that cannot start ($exe, DESIGN_KIT_REQUIRE_BROWSER=$need): want exit 4 and $want, got exit $rc: $out"; exit 1 ;; esac
+    note=""; case "$exe" in */dies) note="NOTE: the browser did not start: *; launching it a second time
+" ;; esac
+    # shellcheck disable=SC2254 # a pattern on purpose: a browser that dies names its exit or the broken pipe
+    case "$rc:$out" in "4:"$note"$want: "*) ;; *) echo "FAIL: a browser that cannot start ($exe, DESIGN_KIT_REQUIRE_BROWSER=$need): want exit 4 and $want, got exit $rc: $out"; exit 1 ;; esac
   done
 done
 
-# A browser whose first launch dies: the second one serves the harness, once, and a failure of the harness's own is never tried again.
-real="$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import browser_lib; print(browser_lib.check.find_browser()[0] or "")' "$here/__tests__" 2>/dev/null)" || real=""
-if [ -n "$real" ]; then
-  printf '#!/bin/sh\necho x >> "%s/launches"\n[ -e "%s/up" ] || { : > "%s/up"; exit 1; }\nexec "%s" "$@"\n' "$tmp" "$tmp" "$tmp" "$real" > "$tmp/late"; chmod +x "$tmp/late"
-  late() { # python body -> rc, out, and the launches so far in n
-    rc=0; out="$(DESIGN_KIT_BROWSER="$tmp/late" DESIGN_KIT_REQUIRE_BROWSER=1 python3 -c "import sys; sys.path.insert(0, sys.argv[1]); import browser_lib
-with browser_lib.browser(): $1" "$here/__tests__" 2>&1)" || rc=$?
-    n="$(grep -c . "$tmp/launches")"
-  }
-  late 'print("started")'
-  case "$rc:$n:$out" in "0:2:NOTE: the browser did not start:"*"launching it a second time
-started") ;; *) echo "FAIL: a browser whose first launch dies: want exit 0, one NOTE, 2 launches and the harness run once, got exit $rc, $n launches: $out"; exit 1 ;; esac
-  late 'raise TimeoutError("the harness itself")'
-  case "$rc:$n:$out" in *NOTE*) echo "FAIL: a failure inside the harness was taken for the launch: $out"; exit 1 ;; "1:3:"*"the harness itself"*) ;; *) echo "FAIL: a failure inside the harness: want exit 1 and no new launch, got exit $rc, $n launches: $out"; exit 1 ;; esac
-fi
+# Stand-ins for Chrome: one answers every DevTools command, the late one dies at its first launch and then answers.
+cat > "$tmp/answers.py" <<'PY'
+import json, os
+held = b""
+while True:
+    got = os.read(3, 65536)
+    if not got:
+        break
+    held += got
+    while b"\0" in held:
+        one, held = held.split(b"\0", 1)
+        cmd = json.loads(one)
+        os.write(4, json.dumps({"id": cmd["id"], "result": {}}).encode() + b"\0")
+        if cmd["method"] == "Browser.close":
+            raise SystemExit
+PY
+printf '#!/bin/sh\necho x >> "%s/launches"\n[ -e "%s/up" ] || { : > "%s/up"; exit 1; }\nexec python3 "%s/answers.py"\n' "$tmp" "$tmp" "$tmp" "$tmp" > "$tmp/late"; chmod +x "$tmp/late"
+late() { # python lines before the launch, the harness's own line -> rc, out (stdout), err, and the launches so far in n
+  rc=0; out="$(DESIGN_KIT_BROWSER="$tmp/late" DESIGN_KIT_REQUIRE_BROWSER=1 python3 -c "import sys; sys.path.insert(0, sys.argv[1]); import browser_lib
+$1
+with browser_lib.browser(): $2" "$here/__tests__" 2> "$tmp/late.err")" || rc=$?
+  err="$(cat "$tmp/late.err")"; n="$(grep -c . "$tmp/launches")"
+}
+late '' 'print("started")'
+case "$rc:$n:$out:$err" in "0:2:started:NOTE: the browser did not start: "*"; launching it a second time") ;;
+  *) echo "FAIL: a browser whose first launch dies: want exit 0, 2 launches, the harness's own stdout alone and one NOTE on stderr, got exit $rc, $n launches, stdout $out, stderr $err"; exit 1 ;; esac
+late '' 'raise TimeoutError("the harness itself")'
+case "$rc:$n:$err" in *NOTE*) echo "FAIL: a failure inside the harness was taken for the launch: $err"; exit 1 ;; "1:3:"*"the harness itself"*) ;; *) echo "FAIL: a failure inside the harness: want exit 1 and no second launch, got exit $rc, $n launches: $err"; exit 1 ;; esac
+late 'first, told = browser_lib._Driver.call, []
+def call(self, *a, **k):
+    if not told:
+        told.append(1)
+        raise KeyboardInterrupt
+    return first(self, *a, **k)
+browser_lib._Driver.call = call' 'print("started")'
+left="$(find "$tmp" -maxdepth 1 -name 'dk-check-*' | wc -l | tr -d ' ')"
+case "$n:$left:$err" in *NOTE*) echo "FAIL: Ctrl-C during the launch was taken for a browser that did not start: $err"; exit 1 ;; 4:0:*KeyboardInterrupt*) ;; *) echo "FAIL: Ctrl-C during the launch: want no second launch and no profile left, got $n launches, $left profiles: $err"; exit 1 ;; esac
 
 rc=0
 python3 - "$here" <<'PY' || rc=$?

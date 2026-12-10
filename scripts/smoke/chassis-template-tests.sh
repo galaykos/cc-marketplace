@@ -233,7 +233,7 @@ else
   fi
 fi
 
-# routeAlso without routeNeeds (L-333): cc_sibling_state was rendered for routeNeeds only, so the line never printed.
+# routeAlso without routeNeeds needs cc_sibling_state as much (L-333).
 RA="$MIR/plugins/debugging"; mkdir -p "$WORK/ra-tmp"
 jq '(if type == "array" then .[0] else . end) + {routeAlso: "overseer", routeAlsoText: "ROUTE-ALSO LINE"}' "$RA/.chassis.json" > "$WORK/ra.json" && cp "$WORK/ra.json" "$RA/.chassis.json"
 bash "$MIR/scripts/generate.sh" --write >/dev/null 2>&1

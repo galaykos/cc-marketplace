@@ -2,9 +2,9 @@
 
 All notable changes to the task-runner plugin.
 
-## 0.69.4 — 2026-12-10
+## 0.69.5 — 2026-12-10
 
-- **Amending a spec during a run no longer draws the scope warning.** `.cc-artifacts/taskmaster/specs/*.md` is the run's own bookkeeping, as its index is: `task-execution` sends the main session there when a card shows the spec wrong. The harness held that such an edit warns; that case is flipped. Standing: gate — `scope-hook.test.sh`.
+- **Amending a spec during a run no longer draws the scope warning.** `.cc-artifacts/taskmaster/specs/*.md`, and `taskmaster-docs/specs/*.md` before it, is the run's own bookkeeping, as its index is: `task-execution` sends the main session there when a card shows the spec wrong. The harness held that such an edit warns; that case is flipped. Standing: gate — `scope-hook.test.sh`.
 - **`task-execution` says a mis-specified task may be fixed during the run**, where it called every definition immutable, and `runners.md` says `cargo test`'s and `--runner`'s empty signal needs no red summary beside it. Standing: recorded.
 
 ## 0.69.3 — 2026-12-10

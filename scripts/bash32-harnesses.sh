@@ -287,6 +287,8 @@ rc=2" "$got"
   printf '9 plugins/p/scripts/__tests__/b.test.sh\n' > "$t/w" && sed "s|^SKIPS=''|SKIPS='plugins/p/scripts/__tests__/a.test.sh a reason'|" "$self" > "$t/skipping.sh" || exit 2
   got=$(cd "$t/repo" && for v in 0 1; do "$BASH" "$t/skipping.sh" --weights "$t/w" --shard $v/2; printf '| '; done 2>&1 | tr '\n' ' ')
   check "args: --weights lists by that file's seconds, every harness in one shard, a skipped one too" 'plugins/p/scripts/__tests__/b.test.sh | plugins/p/scripts/__tests__/a.test.sh | ' "$got"
+  (cd "$t/repo" && "$BASH" "$self" --weights "$t/nope" --shard 0/2) > /dev/null 2>&1; rc=$?
+  check 'args: --weights with a file that is not there exits 2, so no job runs unbalanced in silence' 2 "$rc"
   out=$(cd "$t/repo" && "$BASH" "$self" --list "$t/h/none1.test.sh" 2>&1); rc=$?
   got=$rc; case "$out" in (*"outside this repo"*) ;; (*) got="$rc, no outside line" ;; esac
   check 'args: a harness outside the repo exits 2' 2 "$got"
@@ -303,14 +305,14 @@ rc=2" "$got"
 }
 
 case $0 in (/*) self=$0 ;; (*) self=$PWD/$0 ;; esac
-shard=0 count=1 list='' only=()
+shard=0 count=1 list='' named='' only=()
 while [ $# -gt 0 ]; do
   case $1 in
     (--in-container) shift; in_container "$@"; exit ;;
     (--self-test) cd "$(git rev-parse --show-toplevel)" || exit 2; self_test; exit ;;
     (--list) list=1 ;;
     # plugin-tests' list (bash 5): what the bash 3.2 image cannot run is still that job's, so no skip leaves CI.
-    (--weights) shift; WEIGHTS=${1:-} SKIPS='' list=1 ;;
+    (--weights) shift; WEIGHTS=${1:-} SKIPS='' list=1 named=1 ;;
     (--shard) shift; v=${1:-}; shard=${v%/*} count=${v#*/} ;;
     (-* | '') echo "usage: bash32-harnesses.sh [--shard I/N] [--list] [--weights FILE] [harness...] | --self-test" >&2; exit 2 ;;
     (*) only+=("$1") ;;
@@ -331,6 +333,7 @@ if [ "${#only[@]}" -gt 0 ]; then
   done
 fi
 cd "$top" || exit 2
+[ -z "$named" ] || [ -r "$WEIGHTS" ] || { echo "bash32-harnesses: no weights file $WEIGHTS" >&2; exit 2; }
 if [ "${#only[@]}" -eq 0 ]; then
   while IFS= read -r t; do [ -n "$t" ] && all+=("$t"); done < <(every_harness)
 fi

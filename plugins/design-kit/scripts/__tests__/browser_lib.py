@@ -276,12 +276,14 @@ def browser(seconds=120):
             chrome = _Driver(exe, time.monotonic() + seconds)
             chrome.call("Browser.setDownloadBehavior", {"behavior": "deny", "eventsEnabled": True})
             break
-        except (OSError, EOFError, RuntimeError, TimeoutError) as exc:
+        except BaseException as exc:
             if chrome:
                 chrome.close()
+            if not isinstance(exc, (OSError, EOFError, RuntimeError)):  # Ctrl-C among them; a TimeoutError is an OSError
+                raise
             if not again:
                 _no_browser("the browser did not start: %s" % exc)
-            print("NOTE: the browser did not start: %s; launching it a second time" % exc, flush=True)
+            print("NOTE: the browser did not start: %s; launching it a second time" % exc, file=sys.stderr, flush=True)  # a harness may compare its own stdout
     try:
         yield Browser(chrome)
     finally:

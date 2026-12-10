@@ -140,7 +140,7 @@ file without an `allow` array (`{"allow":["path","dir/"],"task":"<id>"}`) leaves
 unenforced and says so on stderr; writes outside the project root are not checked, and nor
 are the run's own bookkeeping files: the directory holding the registered run's index (cards,
 `PLAN.md`, lint records) and plugin state under `.cc-artifacts/<dir>/` or `.claude/<dir>/`, taskmaster's
-ledgers included. The rest of `.cc-artifacts/taskmaster/` (specs, plans, other task dirs), `.claude/settings*.json` and
+ledgers and specs (`specs/*.md`) included. The rest of `.cc-artifacts/taskmaster/` (plans, other task dirs), `.claude/settings*.json` and
 `.claude/` `skills/`, `agents/`, `commands/`, `hooks/`, `rules/`, `output-styles/` and
 `worktrees/` are still checked. Most
 turns have no registered run, and there it exits at once — so

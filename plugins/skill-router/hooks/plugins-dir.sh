@@ -37,12 +37,17 @@ pr_load_enabled() {
   PR_ENABLED=""; PR_DISABLED=""
   command -v jq >/dev/null 2>&1 || return 0
 
-  local f all cfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}" proj="${CLAUDE_PROJECT_DIR:-.}/.claude"
+  local f all top main cfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}" proj="${CLAUDE_PROJECT_DIR:-.}"
+  cfg="${cfg%/}"
   # The settings govern only a PLUGINS_DIR under <config>: a scratch, vendored or second-marketplace tree keeps every plugin.
   case "${PLUGINS_DIR:-}/" in "$cfg"/*) ;; *) return 0 ;; esac
 
+  # The host reads settings.local.json at the git toplevel and in a worktree's main checkout too (CLI 2.1.341).
+  top=$(git -C "$proj" rev-parse --show-toplevel 2>/dev/null) || top=$proj
+  main=$(CDPATH= cd -- "$proj" 2>/dev/null && f=$(git rev-parse --git-common-dir 2>/dev/null) && CDPATH= cd -- "$f/.." 2>/dev/null && pwd -P) || main=$top
+
   all=$(
-    { printf '%s\n' "$cfg/settings.json" "$proj/settings.json" "$proj/settings.local.json"; pr_managed_settings; } |
+    { printf '%s\n' "$cfg/settings.json" "$proj/.claude/settings.json" "$main/.claude/settings.local.json" "$top/.claude/settings.local.json" "$proj/.claude/settings.local.json"; pr_managed_settings; } |
       while IFS= read -r f; do
         [ -f "$f" ] && jq -c '.enabledPlugins? | objects' "$f" 2>/dev/null
       done |

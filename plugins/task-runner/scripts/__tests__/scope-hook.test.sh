@@ -508,8 +508,9 @@ touch -t "$REG" "$B/.cc-artifacts/task-runner/active-run.json"
 for p in "$BI/00-INDEX.md" "$BI/PLAN.md" "$BI/.lint-records/03-add-endpoint.md.log" .cc-artifacts/code-review/rv/03.patch \
          .cc-artifacts/overseer/findings.md .cc-artifacts/taskmaster/ledger-t.md .cc-artifacts/taskmaster/goal-ledger-t.md \
          .cc-artifacts/taskmaster/specs/x.md; do silent_edit "$p"; done # a spec is amended mid-run (L388-F1)
+silent_edit taskmaster-docs/specs/x.md
 for p in app/Http/Controllers/X.php .cc-artifacts/taskmaster/tasks/other/00-INDEX.md .cc-artifacts/taskmaster/PLAN.md \
-         .cc-artifacts/taskmaster/specs/x.php specs/x.md docs/specs/x.md; do warns_edit "$p"; done
+         taskmaster-docs/PLAN.md .cc-artifacts/taskmaster/specs/x.php specs/x.md docs/specs/x.md; do warns_edit "$p"; done
 ctx=$(runb "$B" "git diff > .cc-artifacts/code-review/rv/03.patch")
 check "artifacts: Bash redirect to .cc-artifacts/code-review/rv/ -> silent (ctx=<$ctx>)" "$([ -z "$ctx" ] && echo 1)"
 
