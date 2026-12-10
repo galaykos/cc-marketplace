@@ -390,6 +390,14 @@ a synthetic 2,786-file repo (the work repo above was not cloned again):
   through route.sh: 15 s → 115 ms (route.test.sh case 25 bounds it at 3 s).
 ```
 
+### busybox find (2026-12-10)
+
+Backlog row L345-1. busybox's `find -newer` compares whole seconds, so a file an interpreter wrote in the second the marker was dated in read as not newer. Where `find --help` names BusyBox, find lists the files and bash's `-nt`, which reads the sub-second part from bash 5, orders them, before the cap as find's own test is. Everywhere else the single `find -newer` stands: the bash loop it once replaced cost 325 ms a hook on 30,000 untracked files. The form scope.sh uses on one file (`-nt`, else `find -L … -newer`) is a process per file here. Left: busybox under bash 3 or 4, where nothing on the machine reads the part that differs.
+
+Cost: `find --help`, one process, and only after the interpreter match and the marker test. route.sh in a 2,000-file repository, 40 runs, twice, median before → after: no match 14.1 → 14.6 and 13.9 → 14.2 ms, match 22.0 → 22.2 and 21.7 → 21.9 ms.
+
+Standing: gate — `route.test.sh` case 25b, through the busybox on PATH where there is one and a stand-in for it where there is none; under bash 3.2 its busybox arms skip themselves.
+
 ### What it does not catch, stated
 
 ```text

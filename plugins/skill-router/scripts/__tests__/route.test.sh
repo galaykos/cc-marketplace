@@ -608,6 +608,46 @@ else
   echo "SKIP 25: python3 not available"
 fi
 
+# 25b. busybox find's -newer reads whole seconds: a write in the marker's own second is read (bash 5's -nt orders them), one before the
+#      marker in that second is not. Through the busybox on PATH, and through a find that claims to be one and has no -newer answer.
+pin_ns() { # <ns> <file>... — status 1 without python3 or on a filesystem that keeps less
+  python3 -c 'import os, sys
+n = int(sys.argv[1])
+for f in sys.argv[2:]:
+    os.utime(f, ns=(n, n))
+    if os.stat(f).st_mtime_ns != n: sys.exit(1)' "$@" 2>/dev/null
+}
+fxrun() { # dir kind ns-of-the-file → the hook's answer to an interpreter run, the marker pinned at .5 s
+  pin_ns "$3" "$1/app/Models/Second.php" && pin_ns $((NS + 500000000)) "$1/.cc-artifacts/skill-router/bash-effects.mark" || { echo unpinned; return; }
+  bashx "$1" "python3 -c 'print(1)'" "$(fresh)" sess PostToolUse PATH="$WS/find-$2:$PATH"
+}
+NS=$(( ($(date +%s) - 60) * 1000000000 ))
+mkdir -p "$WS/find-busybox" "$WS/find-shim" "$WS/find-host"
+printf '#!/bin/sh\nexec busybox find "$@"\n' > "$WS/find-busybox/find"
+printf '#!/bin/sh\ncase "$*" in --help) echo "BusyBox v1.37.0"; exit 0 ;; *-newer*) exit 0 ;; esac\nexec %s "$@"\n' "$(command -v find)" > "$WS/find-shim/find"
+chmod +x "$WS/find-busybox/find" "$WS/find-shim/find"
+for kind in busybox shim host; do
+  case "$kind" in
+    busybox) busybox find "$WS" -maxdepth 0 >/dev/null 2>&1 || { echo "SKIP 25b busybox: no busybox find"; continue; } ;;
+  esac
+  [ "$kind" = host ] || bash -c '[ "${BASH_VERSINFO[0]}" -ge 5 ]' || { echo "SKIP 25b $kind: bash before 5 reads -nt to the second too"; continue; }
+  K="$WS/fxs-$kind"; mkrepo "$K"; bashx "$K" ls "$(fresh)" sess PostToolUse >/dev/null; printf '<?php\n' > "$K/app/Models/Second.php"
+  pin_ns $((NS - 1000000000)) "$K/composer.json"
+  out=$(fxrun "$K" "$kind" $((NS + 900000000)))
+  [ "$out" != unpinned ] || { echo "SKIP 25b $kind: no python3, or whole-second mtimes"; continue; }
+  has_skill "$out" laravel-best-practices && ok || bad "effects, $kind find: a write after the marker in its second was not read; got: ${out:0:200}"
+  out=$(fxrun "$K" "$kind" $((NS + 100000000)))
+  [ -z "$out" ] && ok || bad "effects, $kind find: a write before the marker in its second was read; got: ${out:0:200}"
+done
+# The cap counts what is newer, not what git lists, under the busybox arm too.
+if bash -c '[ "${BASH_VERSINFO[0]}" -ge 5 ]'; then
+  eval "$(sed -n '/^cc_bash_write_effects() {/,/^}/p' "$HOOK")"
+  K="$WS/fxcap"; mkrepo "$K"; for i in 1 2 3 4; do : > "$K/app/old$i.php"; : > "$K/app/new$i.php"; done; printf 's' | cksum | cut -d' ' -f1 > "$K/mark"
+  touch -t 203001010000 "$K"/app/new?.php; touch -t 200001010000 "$K"/app/old?.php
+  out=$(PATH="$WS/find-shim:$PATH" cc_bash_write_effects "$K" "$K/mark" 'python3 x' 3 s | sed "s|^$K/||" | tr '\n' ' ')
+  [ "$out" = "app/new1.php app/new2.php app/new3.php " ] && ok || bad "effects, busybox arm: want the first three newer files; got: $out"
+fi
+
 # 26. command rows with no file to route (2026-10-15): a dependency update rewrites only the lockfile, and a ReUI or Metronic copy
 #     lands owned code that never imports @reui/. Neighbours stay silent: install, a script named update, a plain copy, a quoted mention.
 P="$WS/p"; mkui "$P" '{"dependencies":{"react":"19.0.0"}}'
