@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # plugin_updates.py — `update`: run `claude plugin update` for each install behind its marketplace clone, one at a time, in the current folder and at user scope (`--all`: every folder; `--prune`: uninstall the ones whose marketplace removed the plugin); `hook`: at session start, start that run detached when due, report the last one.
-# Misses: other project folders unless --all or --project names them, a remote-source plugin whose version lives only in its own plugin.json, releases the clones have not fetched when the refresh is skipped, and updates of linked git worktree installs (skipped; `--prune` does uninstall there). A `@builtin` install is skipped, never updated or pruned.
+# Misses: other project folders unless --all or --project names them, a remote-source plugin whose version lives only in its own plugin.json, releases the clones have not fetched when the refresh is skipped, and updates of linked git worktree installs (skipped; `--prune` does uninstall there). An id ending `@builtin` is skipped as a CLI built-in, never updated or pruned, so a marketplace named builtin, were the CLI to accept one, would be too.
 # Why, limits, history: rationale/derivations/plugin-plugin-updater.md § plugins/plugin-updater/scripts/plugin_updates.py
 import argparse
 import json
@@ -284,8 +284,8 @@ def in_worktree_of(inst, folders):
 
 
 def is_builtin(inst):
-    """The CLI lists its own plugins as <name>@builtin; the CLI refuses a marketplace named builtin, so the suffix is theirs alone."""
-    return inst.get("id", "").rpartition("@")[2] == "builtin"
+    """The CLI lists its own plugins as <name>@builtin, and refuses to add a marketplace named builtin."""
+    return inst.get("id", "").endswith("@builtin")
 
 
 def why_not_updatable(inst):
@@ -438,7 +438,8 @@ def prunable(inst, a, cat):
     return a.prune and classify(inst, cat)[1] == REMOVED
 
 
-def wanted(inst, a, cat):
+def covered_by(inst, a, cat):
+    """True when --scope and the folders the run covers include inst."""
     if a.scope and inst.get("scope") not in a.scope:
         return False
     if a.project:
@@ -447,7 +448,12 @@ def wanted(inst, a, cat):
     else:
         matched = a.all or in_folder(inst, a.folder)
     # /plugin's marketplace update counts a worktree's installs as the main checkout's, so a removed plugin there fails it.
-    if not matched and not (prunable(inst, a, cat) and in_worktree_of(inst, a.project or {a.folder})):
+    return matched or (prunable(inst, a, cat) and in_worktree_of(inst, a.project or {a.folder}))
+
+
+def wanted(inst, a, cat):
+    # A user-scope built-in is only ever skipped, so --scope and --project do not hide it from the summary.
+    if not (is_builtin(inst) and inst.get("scope") == "user") and not covered_by(inst, a, cat):
         return False
     if a.plugin:
         pid = inst.get("id", "")
@@ -637,7 +643,7 @@ def plan_and_run(a):
     uninstall = f"{len(removals)} to uninstall, " if a.prune else ""
     print(f"Installs: {len(installs)} matched; {len(current)} current, {len(jobs)} to update or check, {uninstall}{len(skipped)} skipped.")
     if a.dry_run:
-        return dry_run_report(jobs, removals, skipped)
+        return dry_run_report(jobs, removals, skipped, len(current))
 
     results = {"updated": [], "current": [], "failed": [], "needs_you": [], "removed": []}
     steps = [(inst, state, why) for inst, state, why in jobs] + [(inst, "remove", REMOVED) for inst in removals]
@@ -668,13 +674,15 @@ def plan_and_run(a):
     return rc, counts
 
 
-def dry_run_report(jobs, removals, skipped):
+def dry_run_report(jobs, removals, skipped, current):
     print("\nDry run: nothing was updated.")
     if jobs:
         print(f"\nWould run `claude plugin update` for {len(jobs)} install(s):")
         for inst, state, why in jobs:
             tag = "outdated " if state == "outdated" else "check    "
             print(f"  {tag} {inst['id']}  {where(inst)}  {why}")
+    elif skipped and not removals:
+        print(f"\nNothing to update: {current} current, {len(skipped)} skipped.")
     elif not removals:
         print("\nEvery matched install is current.")
     if removals:
@@ -693,7 +701,7 @@ def print_skipped(skipped):
         return
     by_folder = {}
     other = []
-    builtin = sorted({inst["id"] for inst, why in skipped if why == BUILTIN})
+    builtin = [inst["id"] for inst, why in skipped if why == BUILTIN]
     for inst, why in skipped:
         if why == BUILTIN:
             continue
@@ -706,7 +714,7 @@ def print_skipped(skipped):
         names = ": " + ", ".join(sorted(ids)) if len(ids) <= 4 else ""
         print(f"  {folder}  {why} ({len(ids)} install(s){names})")
     if builtin:
-        print(f"  {BUILTIN} ({len(builtin)} plugin(s): {', '.join(builtin)})")
+        print(f"  {BUILTIN} ({len(builtin)} install(s): {', '.join(sorted(set(builtin)))})")
     for inst, why in other:
         print(f"  {inst['id']}  {where(inst)}  {why}")
 

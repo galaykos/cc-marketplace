@@ -2,6 +2,16 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.4.3 — 2026-12-10
+
+- **A dry run no longer says "Every matched install is current." when it skipped some.** It now prints
+  "Nothing to update: 1 current, 5 skipped." Standing: gate (`scripts/__tests__/update-all.test.sh`).
+- **`--project` and `--scope` no longer hide the CLI's built-ins.** They count and show under Skipped there too; no
+  other user-scope install is touched. The built-ins row now counts installs ("5 install(s)", was "5 plugin(s)"), so it
+  agrees with the Skipped total. An id that is just `builtin`, with no `@`, is no longer taken for one. Standing:
+  gate (the same harness).
+- The skill reports built-ins as a count: they have no folder to list.
+
 ## 0.4.2 — 2026-12-06
 
 - **The CLI's own plugins are skipped, so a run no longer ends "failed 7".** `claude plugin list --json` shows them as

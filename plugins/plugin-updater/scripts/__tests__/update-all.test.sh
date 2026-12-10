@@ -272,23 +272,65 @@ eq  "built-ins only: exit 0" 0 "$rc"
 eq  "built-ins only: no update call" 0 "$(updates)"
 has "built-ins only: failed 0" "failed           0" "$out"
 has "built-ins only: all five skipped" "skipped          5" "$out"
-has "built-ins only: one grouped row, own reason, names listed" "built into the CLI: no marketplace to update from, nothing to uninstall (5 plugin(s): cc-plugin-agents-md@builtin, cc-plugin-easel@builtin, cc-plugin-privacy@builtin, cc-plugin-telemetry@builtin, cc-plugin-verbs@builtin)" "$out"
+has "built-ins only: one grouped row, own reason, names listed" "built into the CLI: no marketplace to update from, nothing to uninstall (5 install(s): cc-plugin-agents-md@builtin, cc-plugin-easel@builtin, cc-plugin-privacy@builtin, cc-plugin-telemetry@builtin, cc-plugin-verbs@builtin)" "$out"
 eq  "built-ins only: the reason prints once" 1 "$(grep -c 'built into the CLI' <<<"$out")"
-lacks "built-ins only: never reads as a missing clone" "no local clone" "$out"
 LIST="$T/list-builtin.json" run --all --prune --no-refresh
 eq  "built-ins under --prune --all: exit 0" 0 "$rc"
 lacks "built-ins under --prune --all: no uninstall or update call" $'\tplugin u' "$log"
 has "built-ins under --prune --all: failed 0" "failed           0" "$out"
 LIST="$T/list-builtin.json" run --dry-run --prune --no-refresh
-eq  "built-ins dry run: exit 0" 0 "$rc"
+has "built-ins dry run: all five counted as skipped, none to update or uninstall" "Installs: 5 matched; 0 current, 0 to update or check, 0 to uninstall, 5 skipped." "$out"
+lacks "built-ins dry run: never reads as a missing clone" "no local clone" "$out"
 lacks "built-ins dry run: nothing would run" "Would run" "$out"
-has "built-ins dry run: listed as skipped" "(5 plugin(s): cc-plugin-agents-md@builtin" "$out"
+has "built-ins dry run: listed as skipped" "(5 install(s): cc-plugin-agents-md@builtin" "$out"
 LIST="$T/list-builtin.json" run --plugin cc-plugin-verbs --no-refresh
 eq  "built-in named by --plugin: still no call" 0 "$(updates)"
 python3 -I -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); json.dump(b+a[:1], open(sys.argv[3], "w"))' "$T/list.json" "$T/list-builtin.json" "$T/list-mixed.json"
 LIST="$T/list-mixed.json" run --no-refresh
 eq  "built-ins beside a real install: only the real one updates" "$H"$'\tplugin update alpha@mk --scope user --json' "$(grep $'\tplugin update ' <<<"$log")"
 eq  "built-ins beside a real install: exit 0" 0 "$rc"
+printf '[{"id":"cc-plugin-easel@builtin","version":"unknown","scope":"user"},{"id":"cc-plugin-easel@builtin","version":"unknown","scope":"user"}]\n' > "$T/list-twice.json"
+LIST="$T/list-twice.json" run --dry-run --no-refresh
+has "built-in listed twice: the Skipped header counts two" "Skipped (2):" "$out"
+has "built-in listed twice: its row counts two as well" "(2 install(s): cc-plugin-easel@builtin)" "$out"
+printf '[{"id":"builtin","version":"1.0.0","scope":"user"}]\n' > "$T/list-bare.json"
+LIST="$T/list-bare.json" run --dry-run --no-refresh
+has "an id of just builtin, no @, is not a built-in" "check     builtin  ~ (user)" "$out"
+
+# --project and --scope keep user scope out, but not the built-ins, so every summary counts them as skipped.
+python3 -I -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); json.dump(a+b, open(sys.argv[3], "w"))' "$T/list.json" "$T/list-builtin.json" "$T/list-both.json"
+LIST="$T/list-both.json" run --project "$T/proj2" --no-refresh
+has "built-ins under --project: counted as skipped" "skipped          5" "$out"
+has "built-ins under --project: the row is listed" "(5 install(s): cc-plugin-agents-md@builtin" "$out"
+eq  "built-ins under --project: the user scope still gets no call" "" "$(grep -- '--scope user' <<<"$log")"
+eq  "built-ins under --project: only that folder's two updates" 2 "$(updates)"
+for s in project local; do
+  LIST="$T/list-both.json" CWD="$T/proj2" run --scope "$s" --no-refresh
+  has "built-ins under --scope $s: counted as skipped" "skipped          5" "$out"
+  eq  "built-ins under --scope $s: the user scope still gets no call" "" "$(grep -- '--scope user' <<<"$log")"
+done
+LIST="$T/list-both.json" run --dry-run --project "$T/proj2" --scope project --no-refresh
+has "dry run with skips: the line counts them" "Nothing to update: 1 current, 5 skipped." "$out"
+lacks "dry run with skips: never says every install is current" "Every matched install is current." "$out"
+LIST="$T/list-both.json" run --dry-run --project "$T/proj2" --plugin both --no-refresh
+has "dry run without skips: every install is current" "Every matched install is current." "$out"
+lacks "--plugin: a built-in it does not name is not listed" "built into the CLI" "$out"
+
+# Every install skipped, one per reason.
+cat > "$T/list-skips.json" <<EOF
+[{"id":"alpha@mk","version":"1.0.0","scope":"local","projectPath":"$T/gone"},
+ {"id":"alpha@mk","version":"1.0.0","scope":"local","projectPath":"$T/wt"},
+ {"id":"alpha@mk","version":"1.0.0","scope":"managed"},
+ {"id":"cc-plugin-verbs@builtin","version":"unknown","scope":"user"}]
+EOF
+LIST="$T/list-skips.json" run --dry-run --all --no-refresh
+has "all skipped, dry run: the line counts them" "Nothing to update: 0 current, 4 skipped." "$out"
+lacks "all skipped, dry run: never says every install is current" "Every matched install is current." "$out"
+LIST="$T/list-skips.json" run --all --no-refresh
+eq  "all skipped: exit 0" 0 "$rc"
+eq  "all skipped: no update call" 0 "$(updates)"
+has "all skipped: the summary counts them" "skipped          4" "$out"
+eq  "all skipped: state completed, nothing failed" "completed=True failed=0 orphaned=1 worktree=1" "$(state completed failed orphaned worktree)"
 
 rm -rf "$D"
 hook() { : > "$T/log"; out=$(printf '{"source":"startup","cwd":"%s"}' "${CWD:-$T/proj1}" | "${clean_env[@]}" "$@" bash "$HOOK"); rc=$?; log=$(cat "$T/log"); }
