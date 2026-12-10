@@ -375,7 +375,7 @@ One headless Chromium-family browser, found as `scripts/find-browser.sh` finds i
 
 Browsers outside Chromium. A child frame Chrome keeps in its parent's process: `frame()` finds only one with a process of its own. DevTools' mouse tells a page nothing of the pointer over its frame. A listener on the guarded port that comes and goes between two polls, and any at all while one already listened at entry. Until 2026-11-30 the guard read the port only before and after the block (review finding H10): in a scratch run that bound a free port for 0.6 s inside the block and closed it again, that version printed no FAIL and the polling one printed one.
 
-### Waits that end by an event (2026-12-10, taskmaster 0.68.12)
+### Waits that end by an event (2026-12-10, taskmaster 0.68.13)
 
 `WAIT_S` (`BROWSER_TEST_WAIT_S`, 30 s) is the one time budget: a wait returns at once when what it waits for comes, so a pass costs nothing more. `within=` is for a wait whose time is the claim; the numbers the calls carried, 2 to 20 s, meant only "long enough" and are gone. A wait that runs out says what it waited for, the document's address and readyState, and its last console errors. `Frame.reached` gives a spot only once the element under the mouse is the one asked for and it has not moved since: a hover heard anywhere in the frame, as before, said nothing of where the element had gone.
 
@@ -484,7 +484,7 @@ It keeps its own DevTools driver (its `Browser` class) rather than `browser_lib.
 
 The shipped shell live inside the viewer's sandboxed frame, with real clicks and keys and each pick and note sent from the viewer's bar; the header lists the cases. On the run of 2026-11-29 made for this entry (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/shell-controls.test.sh`, headless Chrome 158): `shell-controls tests: 158 passed, 0 failed`, exit 0.
 
-### The lost pick, and a look lost to a reload (2026-12-10, taskmaster 0.68.12)
+### The lost pick, and a look lost to a reload (2026-12-10, taskmaster 0.68.13)
 
 - **The lost pick.** CI 12-10: "the viewer's bar shows no Send pick button; its line reads ''". `settle()` waited for the feedback controls and the check badge, not for the version picker, which made the header 40 px taller after `click()` had measured. On one CPU beside four busy loops, recorded_look, kinds_a_page_lacks_or_hides and refused_name 12 times each: 5 of 36 runs red, the same message among them; with the fix, 0 of 8 runs of 20 each. `click()` now also measures again after the mouse arrived and goes on only when nothing moved ("a control that moves under the mouse" fails with that reverted).
 - **A look lost to a reload.** Found by the same load: "look survives reload" read the scheme and direction as never chosen. The frame client hands a store over up to 125 ms after the write (frame.js's Misses), and the case reloaded at once. `mirrored()` waits until the viewer holds the look.
@@ -503,7 +503,7 @@ From the two review rounds of the whole change; the finding ids are the ones the
 
 Mutants, relayed from batch F5a's scratch logs of 2026-11-30 (not kept in the repository) and not re-run for this entry: 14 copies, each with one F5a fix reverted, turned the run red with 1 to 4 FAIL lines, all at that fix's cases: D2 `version_in_flight`; H9 `focus_kept`; N1 three ways, `stale_res`, then `reload_asks` with `parked_next`, then `send_after_leaving` with `drop_left`; N3 two ways and N7 `note_spaces`; N4 `paced_ready`; N5 `pick_bar`; N6 on the bar's close `pick_bar` with `discard_replace`, on the offer `navigation`; N9 `offer_steady`; frame.js mirroring every 100 ms `flush_pace` ("every 110 ms"). The F2a and F2b commits (`a6172c6a`, `9b028c26`) say each of their cases failed with its fix reverted; those logs were not kept. On the run of 2026-11-30 made for this entry, at commit `44e98df0` (`PREVIEW_REQUIRE_BROWSER=1 bash plugins/taskmaster/scripts/__tests__/viewer.test.sh`, headless Chrome 158): 130 `ok:` lines, no `FAIL` line, `PASS viewer.test.sh`, exit 0, in 109.8 s.
 
-### kept_look on a loaded machine (2026-12-10, taskmaster 0.68.12)
+### kept_look on a loaded machine (2026-12-10, taskmaster 0.68.13)
 
 CI 12-09 02:56 and 05:40: "still false after 5 s: … vdPalette === 'Berry'". The press had been aimed before the page's last controls came (§ shell.html, "body data-vd-answered"). Measured on one CPU beside three busy loops: 1 miss in 240 visits, with the frame's own record of the click (`SUMMARY` at the spot Berry had left by 38 px), and 1 of 8 whole runs red, in `keys_after_send`. After: 0 in 640 visits and 0 of 8 runs. `late_controls` holds the viewer's read of /_versions.json and moves the header under the mouse, so both parts fail every time with their fix reverted.
 
@@ -1449,7 +1449,7 @@ The write loop and the absolute-TMPDIR environment are now the shared block's `w
 
 preview-check.sh's three stand-in cases and the shared block's parity check moved from preview.test.sh into preview-check.test.sh, before its browser half so they run with no Chrome (the coordinator's Q1: README and visual-decisions' SKILL.md name preview-check.test.sh as this script's gate). `scripts/validate.sh` now fails when the shared block drifts (`pc_browser_copies`, § in rationale/derivations/scripts-lib.md).
 
-### A killed browser's temp files (2026-12-10, taskmaster 0.68.12)
+### A killed browser's temp files (2026-12-10, taskmaster 0.68.13)
 
 - **Seen.** CI 12-09 (#360, job 148024092232): "killed: its singleton folder: … left behind: .com.google.Chrome.7jbMOb", then "temp profiles removed". The singleton folder had gone; a temp file stayed.
 - **What it is.** Chrome makes some twenty temp files and folders in its TMPDIR in its first three seconds (`.com.google.Chrome.XXXXXX`, `scoped_dirXXXXXX`, `com.google.Chrome.scoped_dir.XXXXXX`; watched at 1 ms on Chrome 158) and removes each itself. Killed meanwhile, it leaves those it held. So this was a leak in the script, into the user's temp folder, not only a red case.
@@ -2694,7 +2694,7 @@ page to its top. Confirmed by a second reader from the code; no phone was used a
   sticky header; `matches`, the module-level value the look-change announcement compares against, which a
   later `showPick()` call outside the observer would move (left as it is, recorded).
 
-### body data-vd-answered (2026-12-10, taskmaster 0.68.12)
+### body data-vd-answered (2026-12-10, taskmaster 0.68.13)
 
 - **What.** A live page asks three things as it loads, `/_versions.json`, `/_feedback` and `/_checks`, and each answer can show header controls. Their row wraps, so the header grew 114 to 160 to 200 px on look-5.html at 1280 and everything under it moved, up to 86 px, about 100 ms after the load; on a slow machine much later. Nothing on the page said when that was over.
 - **Cost.** A press aimed between the last two answers landed on something else: the Notes summary where the Berry option had been, or the frames' gap where Pick had been. That was CI's `kept_look` (12-09) and "the viewer's bar shows no Send pick button" (12-10).

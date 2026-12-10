@@ -13,7 +13,7 @@ RECEIPT_LOCK_TRIES=150 # 0.1 s apart: past the stale age, so a lock a killed run
 RECEIPT_WRITE_TRIES=5
 
 print_usage() {
-  printf '%s\n' "usage: $PROG run --name <name> [--timeout <seconds>] -- <command...>" \
+  printf '%s\n' "usage: $PROG run --name <name> [--timeout <seconds>] [--replaces-failed <why>] -- <command...>" \
     "       $PROG check --name <name> [--cmd <expected command>]" \
     "run exits with the command's status (3 usage, 5 not a git work tree); check exits 0 fresh, 1 stale."
 }
@@ -41,11 +41,12 @@ case "$MODE" in
 esac
 bad() { [ "$MODE" = check ] && stale "usage error: $1"; usage "$1"; }
 
-NAME=""; TIMEOUT=""; WANT=""; HAS_WANT=0
+NAME=""; TIMEOUT=""; WHY=""; WANT=""; HAS_WANT=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --name) [ $# -ge 2 ] || bad "--name needs an argument"; NAME=$2; shift 2 ;;
     --timeout) [ "$MODE" = run ] || bad "--timeout belongs to run"; [ $# -ge 2 ] || bad "--timeout needs an argument"; TIMEOUT=$2; shift 2 ;;
+    --replaces-failed) [ "$MODE" = run ] || bad "--replaces-failed belongs to run"; [ $# -ge 2 ] && [ -n "$2" ] || bad "--replaces-failed needs its reason"; WHY=$2; shift 2 ;;
     --cmd) [ "$MODE" = check ] || bad "--cmd belongs to check"; [ $# -ge 2 ] || bad "--cmd needs an argument"; WANT=$2; HAS_WANT=1; shift 2 ;;
     --) shift; break ;;
     *) bad "unknown argument: $1" ;;
@@ -152,7 +153,8 @@ if [ "$MODE" = check ]; then
   [ "$(tail -n 1 "$ROOT/$log")" = "exit 0" ] || stale "the $NAME log does not end with exit 0 ($log)"
   now=$(tree_digest) || stale "the working tree could not be read"
   [ "$(field .tree)" = "$now" ] || stale "files changed since $NAME ran at ${HEAD:0:7}"
-  printf 'fresh: %s passed at %s (%s)\n' "$NAME" "${HEAD:0:7}" "$cmd"
+  gone=$(field '.checks[$n].replaced | select(type == "object") | "; it replaced the failed run of \(.cmd) (exit \(.exit)): \(.why)" | gsub("[[:cntrl:]]"; " ")')
+  printf 'fresh: %s passed at %s (%s)%s\n' "$NAME" "${HEAD:0:7}" "$cmd" "$gone"
   exit 0
 fi
 
@@ -237,9 +239,19 @@ lock_take || printf '%s: %s is held past %ss; writing the receipt unlocked\n' "$
 # Read under the lock: another run may have rewritten the receipt while this one ran.
 SAME=$(jq -r --arg h "$HEAD" --arg t "$TREE" 'type == "object" and .version == 1 and .head == $h and .tree == $t and (.checks | type) == "object"' \
   "$RECEIPT" 2>/dev/null) || SAME=false
+# A passing run of another command replaces a failed one only when --replaces-failed says why; the entry then keeps both, and
+# a later run of the same check at this commit and tree keeps saying so.
+REPL=null
 if [ "$SAME" = true ]; then
-  FAILED=$(jq -r --arg n "$NAME" --arg c "$CMD" '.checks[$n] | select(type == "object" and .exit != 0 and .cmd != $c) | .cmd | tostring' "$RECEIPT" 2>/dev/null)
-  [ -z "$FAILED" ] || skip "the receipt keeps the failed run of a different command at this commit ($FAILED); run that command again to replace it"
+  FAILED=$(jq -c --arg n "$NAME" --arg c "$CMD" '.checks[$n] | select(type == "object" and .exit != 0 and .cmd != $c) | {cmd: (.cmd | tostring), exit: .exit}' "$RECEIPT" 2>/dev/null)
+  if [ -n "$FAILED" ]; then
+    keeps="the receipt keeps the failed run of a different command at this commit ($(printf '%s' "$FAILED" | jq -r .cmd))"
+    [ -n "$WHY" ] || skip "$keeps; run that command again to replace it, or, when it was not this check, add --replaces-failed \"<why>\""
+    [ "$RC" = 0 ] || skip "$keeps; --replaces-failed takes a passing run"
+    REPL=$(printf '%s' "$FAILED" | jq -c --arg w "$WHY" '. + {why: $w}') || skip "cannot build the receipt entry"
+  else
+    REPL=$(jq -c --arg n "$NAME" '.checks[$n].replaced? // null' "$RECEIPT" 2>/dev/null) || REPL=null
+  fi
 fi
 {
   printf '$ %s\n' "$CMD"
@@ -252,8 +264,8 @@ fi
   printf 'exit %s\n' "$RC"
 } > "$ROOT/$LOG_REL" 2>/dev/null || skip "cannot write $LOG_REL"
 
-ENTRY=$(jq -n --arg cmd "$CMD" --argjson exit "$RC" --arg log "$LOG_REL" --arg at "$AT" \
-  '{cmd: $cmd, exit: $exit, log: $log, at: $at}') || skip "cannot build the receipt entry"
+ENTRY=$(jq -n --arg cmd "$CMD" --argjson exit "$RC" --arg log "$LOG_REL" --arg at "$AT" --argjson r "$REPL" \
+  '{cmd: $cmd, exit: $exit, log: $log, at: $at} + (if $r == null then {} else {replaced: $r} end)') || skip "cannot build the receipt entry"
 if [ "$SAME" = true ]; then
   jq --arg n "$NAME" --argjson e "$ENTRY" '.checks[$n] = $e' "$RECEIPT" > "$RECEIPT.tmp.$$"
 else

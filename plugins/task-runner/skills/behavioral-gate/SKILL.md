@@ -111,7 +111,7 @@ instead, against the HEAD the gate ran on:
 1. `"${CLAUDE_PLUGIN_ROOT}/scripts/reduction-record.sh" --kind coverage --id bg-$(git rev-parse HEAD | cut -c1-12) --reason "<which files, why no runner>"`
    — inside a registered run, a PreToolUse hook (`rv-consent.sh`) notes the record to the user
    and to you as it is written; it neither asks nor blocks.
-2. Write the gate pass to `gate-pass.json` as for a green gate.
+2. Close the run with `scripts/close-run.sh` (`run.md` step 4), as for a green gate.
 3. Name `bg-<HEAD12>` and its reason in the closing report.
 
 candor's completion gate accepts `no-behavioral-coverage` only with that record for that
@@ -137,8 +137,8 @@ surfaced for the operator.
 
 ## Enforcement — the Stop hook, and the honest residual
 
-The completion protocol runs this gate and, on a pass, records it to
-`.cc-artifacts/task-runner/gate-pass.json` (`{"head":"<HEAD sha>"}`). Candor's **Stop
+The completion protocol runs this gate, and `scripts/close-run.sh` writes the pass to
+`.cc-artifacts/task-runner/gate-pass.json` once the verdict for HEAD allows it. Candor's **Stop
 hook** (clause 4 of candor's `hooks/gate.sh`, so the gate has teeth only with candor
 installed) reads that record: for a run that registered itself
 (`.cc-artifacts/task-runner/active-run.json`, written at run start per `run.md` step 1), it

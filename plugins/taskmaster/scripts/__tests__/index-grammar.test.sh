@@ -94,6 +94,7 @@ case "$out" in *'index: marker-place: line 18 "Goal: true'*'index: marker-place:
   *) bad "lint: markers below the card table (rc=$rc out=$out)" ;; esac
 csw=$(sed -n 's/^STATUSES="\(.*\)"$/\1/p' "$CS"); lw=$(sed -n 's/^STATUSES="\(.*\)"$/\1/p' "$LINT")
 [ -n "$csw" ] && is "lint: its status words are card-status.sh's" "$lw" "$csw" || bad "lint: no STATUSES line in card-status.sh"
+is "candor: its status words are card-status.sh's" "$(sed -n 's/^IDX_STATUSES="\(.*\)"$/\1/p' "$GATE")" "$csw"
 tow=$(sed -n 's/^- `Status: \([a-z]*\).*/\1/p' "$TR/skills/track-orchestration/SKILL.md" | tr '\n' ' '); mw=$(sed -n 's/^MSTATES="\(.*\)"$/\1/p' "$LINT")
 [ -n "$tow" ] && is "lint: its track states are track-orchestration's Status: lines" "$mw " "$tow" || bad "lint: no Status: bullets in track-orchestration SKILL.md"
 
@@ -143,11 +144,12 @@ sc=$(jq -cn --arg c "$R" --arg f "$R/other.js" '{hook_event_name:"PostToolUse",s
 is "scope: with card 100 done the run is finished, the skipped card 03 closed" "$sc" ""
 
 # --- candor clause 4 and overseer dispatch check read the same markers ------------------------------------------------------
-printf '{"head":"%s","cards_total":4,"cards_done":2,"cards_parked":1,"cards_skipped":1}' "$HEAD" > "$R/.cc-artifacts/task-runner/gate-pass.json"
+printf '{"closed_by":"close-run.sh","head":"%s","cards_total":4,"cards_done":2,"cards_parked":1,"cards_skipped":1}' "$HEAD" > "$R/.cc-artifacts/task-runner/gate-pass.json"
 printf '{}' > "$R/.cc-artifacts/task-runner/rv/range-$H12.json"
 printf '{"head":"%s","verdict":"covered"}' "$HEAD" > "$R/.cc-artifacts/task-runner/bg/bg-$HEAD.json"
 TP="$T/t.jsonl"; { jq -cn '{type:"user",message:{content:"run the cards"}}'; jq -cn '{type:"assistant",message:{content:[{type:"text",text:"All cards done."}]}}'; } > "$TP"
-candor_out() { # [transcript] -> candor's whole output for a Stop
+candor_out() { # [transcript] -> candor's whole output for a Stop, card 100 closed first (the pass holds 2 done of 4, as the index then does)
+  sed 's/| 100 | Hundredth | 02 | backend | B | pending |/| 100 | Hundredth | 02 | backend | B | done |/' "$I" > "$T/closed.md" && cat "$T/closed.md" > "$I"
   jq -cn --arg c "$R" --arg t "${1:-$TP}" '{hook_event_name:"Stop",session_id:"q",transcript_path:$t,cwd:$c,stop_hook_active:false}' | bash "$GATE" 2>&1
   rm -rf "$R/.cc-artifacts/candor"
 }
@@ -206,14 +208,19 @@ fixture > "$I"
 case "$(candor_out)" in *'Name each skipped card'*'how: 03 '*) ok "candor: the skipped card 03 is owed in the closing report" ;; *) bad "candor: the skipped card 03 is owed in the report" ;; esac
 TP2="$T/t2.jsonl"; { jq -cn '{type:"user",message:{content:"run the cards"}}'; jq -cn '{type:"assistant",message:{content:[{type:"text",text:"Done. Skipped: card 03, the third thing (the user dropped it)."}]}}'; } > "$TP2"
 case "$(candor_out "$TP2")" in *'Name each skipped card'*) bad "candor: a report naming card 03 still owes it" ;; *) ok "candor: a report naming the skipped card 03 owes nothing for it" ;; esac
-printf '{"head":"%s","cards_total":4,"cards_done":1,"cards_parked":1}' "$HEAD" > "$R/.cc-artifacts/task-runner/gate-pass.json"
+printf '{"closed_by":"close-run.sh","head":"%s","cards_total":4,"cards_done":1,"cards_parked":1}' "$HEAD" > "$R/.cc-artifacts/task-runner/gate-pass.json"
 case "$(candor_out "$TP2")" in *'done=1 parked=1 skipped=0 total=4'*) ok "candor: counts that leave the skipped card out do not add up" ;; *) bad "candor: counts without cards_skipped" ;; esac
-printf '{"head":"%s","cards_total":4,"cards_done":2,"cards_parked":1,"cards_skipped":1}' "$HEAD" > "$R/.cc-artifacts/task-runner/gate-pass.json"
+printf '{"closed_by":"close-run.sh","head":"%s","cards_total":4,"cards_done":2,"cards_parked":1,"cards_skipped":1}' "$HEAD" > "$R/.cc-artifacts/task-runner/gate-pass.json"
 case "$(candor_out "$TP2")" in *'add up'*) bad "candor: cards_skipped does not close the count" ;; *) ok "candor: cards_skipped counts the skipped card closed" ;; esac
+# skipped-later is no status word (card-status.sh's word(): the word, whole, then nothing, a space, ( or :): candor counts no skipped card.
+fixture | sed 's/| 03 | Third | 1 | backend | B | skipped |/| 03 | Third | 1 | backend | B | skipped-later |/' > "$I"
+o=$(candor_out "$TP")
+case "$o" in *'the index has 0 skipped of 4 cards'*) ok "candor: skipped-later is no skipped card, as card-status.sh reads it" ;;
+  *) bad "candor: skipped-later read as skipped (got: $o)" ;; esac
 
 # --- one vocabulary and one card table: what the lint FAILs, the readers miss or misread -----------------------------------------
 # A word outside card-status.sh's STATUSES: the lint FAILs it, and coverage-close and park-check name it and count it not done.
-for w in merged complete completed '✅'; do
+for w in merged complete completed '✅' skipped-later; do
   for le in lf crlf; do
     if [ "$le" = lf ]; then exact; else crlf; fi | sed "s/| done (abc1234) — landed |/| $w |/" > "$I"
     l=$(bash "$LINT" --index "$I" 2>&1); lr=$?; c=$(bash "$COV" --index "$I" 2>&1); cr=$?; p=$(bash "$PARK" --index "$I" 2>&1); pr=$?

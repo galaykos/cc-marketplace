@@ -28,10 +28,12 @@ if [ -f "$TOP/templates/blocks/phase-writer.md" ] && [ -f "$TOP/scripts/lib/plug
 else
   echo "SKIP: not in the marketplace repo — the copy and drift-gate cases"
 fi
-# commands/run.md is what the model reads at the run's close: the sentinel is cleared through this script, never deleted by hand.
-c=$(grep -c 'scripts/phase.sh" clear --session "${CLAUDE_SESSION_ID}"' "$PLUGIN/commands/run.md")
+# The close clears the sentinel through this script, never by hand: run.md calls scripts/close-run.sh with the session (0.68.13),
+#   and close-run.sh calls phase.sh clear (close-run.test.sh proves the file goes).
+c=$(grep -c 'scripts/close-run.sh" --session "${CLAUDE_SESSION_ID}"' "$PLUGIN/commands/run.md")
+s=$(grep -c '"$here/phase.sh" clear --session' "$PLUGIN/scripts/close-run.sh")
 h=$(tr '\n' ' ' < "$PLUGIN/commands/run.md" | grep -oE '(rm|delete|remove)[^|]{0,80}cc-phase/|\{ *"phase" *:' | wc -l | tr -d ' ')
-check "commands/run.md clears this session's sentinel through scripts/phase.sh, never by hand" "1 0" "$c $h"
+check "the close clears this session's sentinel through scripts/phase.sh (run.md calls close-run.sh), never by hand" "1 1 0" "$c $s $h"
 
 command -v jq >/dev/null 2>&1 || { echo "SKIP: jq not available — the resolver cases"; echo "---- phase.sh: $pass passed, $fail failed ----"; [ "$fail" -eq 0 ]; exit; }
 command -v git >/dev/null 2>&1 || { echo "SKIP: git not available — the resolver cases"; echo "---- phase.sh: $pass passed, $fail failed ----"; [ "$fail" -eq 0 ]; exit; }

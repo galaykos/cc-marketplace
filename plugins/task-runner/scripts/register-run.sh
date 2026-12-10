@@ -105,7 +105,8 @@ if [ "$resumed" = 0 ]; then
   [ -z "$IDX_REL" ] || idx_json=$(printf ',"index_path":"%s"' "$(esc "$IDX_REL")")
   [ -z "$OWNER" ] || own_json=$(printf ',"session_id":"%s"' "$OWNER")
   mk_tmp || die "cannot write $SENT"
-  printf '{"slug":"%s","base":"%s","branch":"%s","start_sha":"%s"%s%s}\n' \
+  # closer: this task-runner ships close-run.sh, so candor's clause 4 asks for its gate pass on this run.
+  printf '{"slug":"%s","base":"%s","branch":"%s","start_sha":"%s","closer":"close-run.sh"%s%s}\n' \
     "$(esc "$SLUG")" "$BASE" "$(esc "$BRANCH")" "$HEAD" "$idx_json" "$own_json" > "$tmp" && mv -f "$tmp" "$SENT" \
     || die "cannot write $SENT"
   tmp=""

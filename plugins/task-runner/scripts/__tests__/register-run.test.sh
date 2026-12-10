@@ -53,6 +53,7 @@ got=$(jq -c '[.slug,.base,.branch,.start_sha,.index_path]' "$SENT" 2>/dev/null)
 want=$(jq -cn --arg b "$BASE" --arg h "$HEAD" '["2026-01-01-demo",$b,"feature",$h,".cc-artifacts/taskmaster/tasks/2026-01-01-demo/00-INDEX.md"]')
 [ "$got" = "$want" ] && ok "active-run.json carries slug, merge-base, branch, start_sha and a root-relative index_path" \
   || bad "active-run.json fields" "got=$got want=$want"
+[ "$(jq -r .closer "$SENT" 2>/dev/null)" = close-run.sh ] && ok "active-run.json says close-run.sh closes the run" || bad "active-run.json closer" "$(cat "$SENT")"
 [ ! -e "$TR/gate-pass.json" ] && [ ! -e "$TR/bg/bg-$HEAD.json" ] && [ ! -e "$TR/closed-run.json" ] \
   && ok "stale gate-pass, bg-<HEAD> and closed-run records are deleted" || bad "stale records deleted" "$(ls -R "$TR")"
 [ ! -e "$TR/rv/return-01@code-review.code-reviewer.md" ] && [ ! -e "$TR/rt/return-lens-logic@general-purpose.md" ] \
