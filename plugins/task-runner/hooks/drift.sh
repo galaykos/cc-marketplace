@@ -8,13 +8,25 @@
 # Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/state-root.md
 # cc_state_root <cwd> prints the root that holds hook state: the git toplevel above <cwd>, else
 # CLAUDE_PROJECT_DIR when <cwd> is under it, else <cwd>. A <cwd> that no longer exists: no output, status 1.
-# --show-cdup, not --show-toplevel: git resolves a symlinked /tmp there, breaking the caller's path-prefix compares.
+# --show-cdup, not --show-toplevel: git resolves a symlinked /tmp there, breaking the caller's path-prefix compares. A <cwd> that is a link into
+# a work tree: the parent of <cwd> that is git's toplevel, as <cwd> spells it, else (a link from outside it) its real path.
 cc_state_root() {
   [ -n "$1" ] && [ -d "$1" ] || return 1
-  local up pd="${CLAUDE_PROJECT_DIR:-}"; pd="${pd%/}"
+  local up top d pd="${CLAUDE_PROJECT_DIR:-}"; pd="${pd%/}"
   if up=$(git -C "$1" rev-parse --show-cdup 2>/dev/null); then
     [ -n "$up" ] || { printf '%s\n' "$1"; return 0; }
-    (CDPATH= cd -- "$1/$up" 2>/dev/null && pwd) && return 0
+    if top=$(CDPATH= cd -- "$1/$up" 2>/dev/null && pwd); then
+      # The shell's .. leaves a link by the link's own path, git's by the directory it names.
+      if ! [ "$top" -ef "$1/$up" ]; then
+        d="$1"
+        while [[ "$d" == ?*/* ]]; do
+          d="${d%/*}"
+          [ "$d" -ef "$1/$up" ] && { printf '%s\n' "$d"; return 0; }
+        done
+        top=$(CDPATH= cd -P -- "$1/$up" 2>/dev/null && pwd -P) || top="$1"
+      fi
+      printf '%s\n' "$top"; return 0
+    fi
   fi
   if [ -n "$pd" ] && [ -d "$pd" ]; then
     case "$1/" in "$pd"/*) printf '%s\n' "$pd"; return 0 ;; esac
@@ -26,6 +38,7 @@ cc_state_root() {
 # Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/option-resolver.md
 # cc_option <ENV_NAME> <default> [<level-file>] prints, status 0, the first non-empty of: variable ENV_NAME,
 # <level-file>'s first word, option CLAUDE_PLUGIN_OPTION_<ENV_NAME> (true/false as on/off), <default>.
+# With <default> on (an on/off switch) false, 0, no or off in any case, spaces around it dropped, prints off; any other <default> (a level, a number) changes nothing.
 # The host exports only SAVED options, so <default> must equal the manifest's default.
 # Misses: a malformed name, which yields <default>; a variable passed instead of a literal name; a value outside the vocabulary.
 cc_option() {
@@ -40,6 +53,10 @@ cc_option() {
     case "$v" in true) v=on ;; false) v=off ;; esac
   fi
   [ -n "$v" ] || v="${2:-}"
+  if [ "${2:-}" = on ]; then
+    opt="${v#"${v%%[![:space:]]*}"}"; opt="${opt%"${opt##*[![:space:]]}"}"
+    case "$opt" in [Ff][Aa][Ll][Ss][Ee] | 0 | [Nn][Oo] | [Oo][Ff][Ff]) v=off ;; esac
+  fi
   printf '%s\n' "$v"
   return 0
 }

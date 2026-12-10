@@ -8,6 +8,7 @@ MARKER_TTL_MIN=1440
 # Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/option-resolver.md
 # cc_option <ENV_NAME> <default> [<level-file>] prints, status 0, the first non-empty of: variable ENV_NAME,
 # <level-file>'s first word, option CLAUDE_PLUGIN_OPTION_<ENV_NAME> (true/false as on/off), <default>.
+# With <default> on (an on/off switch) false, 0, no or off in any case, spaces around it dropped, prints off; any other <default> (a level, a number) changes nothing.
 # The host exports only SAVED options, so <default> must equal the manifest's default.
 # Misses: a malformed name, which yields <default>; a variable passed instead of a literal name; a value outside the vocabulary.
 cc_option() {
@@ -22,6 +23,10 @@ cc_option() {
     case "$v" in true) v=on ;; false) v=off ;; esac
   fi
   [ -n "$v" ] || v="${2:-}"
+  if [ "${2:-}" = on ]; then
+    opt="${v#"${v%%[![:space:]]*}"}"; opt="${opt%"${opt##*[![:space:]]}"}"
+    case "$opt" in [Ff][Aa][Ll][Ss][Ee] | 0 | [Nn][Oo] | [Oo][Ff][Ff]) v=off ;; esac
+  fi
   printf '%s\n' "$v"
   return 0
 }

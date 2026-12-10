@@ -232,6 +232,11 @@ card "$D" 01 '' '<change>x</change>' 'npm test' '02'
 card "$D" 02 '' '<change>x</change>' 'npm test' 'none'
 awk '{ print } /^<must>/ { print "~~~"; print "<depends-on>01</depends-on>"; print "~~~" }' "$D/02-card.md" > "$D/x" && mv "$D/x" "$D/02-card.md"
 expect "a <depends-on> inside a ~~~ fence is not the card's" "$D" 0 ""
+D="$T/mixed-fence"
+card "$D" 01 '' '<change>x</change>' 'npm test' '02'
+card "$D" 02 '' '<change>x</change>' 'npm test' '01'
+awk '{ print } /^<must>/ { print "\140\140\140"; print "~~~"; print "\140\140\140" }' "$D/02-card.md" > "$D/x" && mv "$D/x" "$D/02-card.md"
+expect "a ~~~ line inside a backtick fence does not hide the card's own <depends-on> (cycle found)" "$D" 2 depends-cycle
 D="$T/selfclose-dep"
 card "$D" 01 '' '<change>x</change>' 'npm test' '02'
 card "$D" 02 '' '<change>x</change>' 'npm test' '01'

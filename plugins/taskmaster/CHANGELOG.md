@@ -2,6 +2,12 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.23 — 2026-12-10
+
+- **`false`, `0` and `no` in the environment switch it off too.** `CC_BOOST`, `CC_CARDLINT`, `CC_PREVIEW_GUARD`, `CC_REMIND`, `CC_TASKMASTER_LINT` and `TASKMASTER_BOOST` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. `CC_CLARIFY_GATE` is read as before. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.
+- **A session in a symlinked directory keeps its state inside the repository.** With the working directory a link into a package (`repo/link` → `repo/packages/app`), the root was taken one or more directories above the repository, and state was read and written there. It is now the repository's own root. Outside a link nothing changes, a symlinked `/tmp` (macOS) included. A link from outside the repository takes the repository's real path, so a hook that judges only files inside the root says nothing of one named through that link. Standing: gate — `route.test.sh` in skill-router.
+- **A card's `<depends-on>` is no longer lost to mixed code fences.** A `~~~` line inside a backtick fence, or a backtick line inside a `~~~` one, counted as the fence's end, so an example inside was read as the card's dependency and the card's own was not. A fence now ends only at its own mark, at least as long as the one that opened it. Standing: gate — `card-set-lint.test.sh`.
+
 ## 0.68.22 — 2026-12-10
 
 - **A frozen spec a run finds wrong has an amend path.** `task-runner` fixed the card and left the spec and the coverage table saying the old thing. The new `grill/references/amendments.md` is one line per amendment: the spec is corrected in place, gets `- YYYY-MM-DD: <what>; why: <why>; cards: 03, 05` under `## Amendments`, is linted again, the cards it reaches are brought into line (a `done` one by a new card), and only its own `## Coverage` row is checked again. A criterion is never renumbered; a dropped one keeps its id (`C5. dropped 2026-12-10: …`). It asks nothing unless a criterion goes, all or part of it, or a user decision is contradicted; hands-off, that card parks `needs-user`. task-runner 0.69.2 is what reaches for it. Standing: recorded.

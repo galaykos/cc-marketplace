@@ -49,6 +49,22 @@ verdict "option true/false normalised to on/off" $?
 expect on - - "bad-name" on && expect on - - "" on && expect on - - "9LIVES" on
 verdict "malformed name yields the default silently" $?
 
+# An on/off switch (default on): the words a person writes for off, in any case and with spaces around them.
+for w in false FALSE False 0 no NO No off OFF Off 'off ' ' false' $'false\r' $'\toff'; do
+  expect off "$w" - "$SW" on && expect off "$w" true "$SW" on; st=$?
+  verdict "switch off: $(printf '%q' "$w") in the variable, the option on or unset" "$st"
+done
+expect off - 0 "$SW" on && expect off "" no "$SW" on
+verdict "switch off: 0 and no as the option" $?
+expect on on false "$SW" on && expect warn warn - "$SW" on && expect true true - "$SW" on && expect 1 1 - "$SW" on && expect none none - "$SW" on \
+  && expect "off course" "off course" - "$SW" on && expect 00 00 - "$SW" on && expect "  " "  " - "$SW" on
+verdict "switch: any other value is printed as written" $?
+# A level, a number or a file behind the variable (any other default): the value arrives as written.
+for d in off notify block deny 20 quiet; do
+  expect false false - "$SW" "$d" && expect 0 0 - "$SW" "$d" && expect no no - "$SW" "$d" && expect "off " "off " - "$SW" "$d" && expect lite lite false "$SW" "$d" && expect off - false "$SW" "$d"
+  verdict "default $d: false, 0, no and a level are not touched" $?
+done
+
 LVL="$T/terse-mode"; printf 'full extra\n' > "$LVL"
 NOFILE="$T/no-such-level-file"
 expect lite lite ultra CC_TERSE off "$LVL"

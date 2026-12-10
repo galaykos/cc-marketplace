@@ -112,6 +112,36 @@ has_skill "$out" sql-best-practices && ok || bad "subdir edit: sql-best-practice
 jq -e '(.fired | index("laravel-best-practices")) and (.fired | index("sql-best-practices"))' "$(statef "$C" "$TC")" >/dev/null 2>&1 \
   && ok || bad "subdir: one context from two directories did not land in ONE root state file"
 
+# 4a. cwd is a symlink into a package of the repository (templates/blocks/state-root.md): state at the repo root, spelled as the cwd
+#     spells it, never above it; a link from outside the repo or into another one reads that repo's real root; a deleted cwd, none.
+eval "$(sed -n '/^cc_state_root() {/,/^}/p' "$HOOK")"
+rootis() { # name cwd want
+  local got; got=$(cc_state_root "$2"); [ "$got" = "$3" ] && ok || bad "state root: $1: want $3, got ${got:-<empty>}"
+}
+mkdir -p "$WS/real/sl/packages/a/b" "$WS/real/other/lib/x" "$WS/out" && mkrepo "$WS/real/sl" && git -C "$WS/real/other" init -q
+P="$(cd -P "$WS/real" && pwd -P)"
+ln -s packages/a/b "$WS/real/sl/link"; mkdir -p "$WS/real/sl/packages/c"; ln -s ../../app/Http/Controllers "$WS/real/sl/packages/c/deep"
+ln -s "$WS/real/sl/packages/a" "$WS/out/into"; ln -s ../other/lib/x "$WS/real/sl/away"; ln -s "$WS/real" "$WS/tmpish"; ln -s "$P/sl" "$WS/out/whole"
+rootis "a plain subdirectory" "$WS/real/sl/packages/a" "$WS/real/sl"
+rootis "the toplevel itself" "$WS/real/sl" "$WS/real/sl"
+rootis "a link into a package" "$WS/real/sl/link" "$WS/real/sl"
+rootis "a directory below a link into a package" "$WS/out/into/b" "$P/sl"
+rootis "a link to a directory as deep as itself" "$WS/real/sl/packages/c/deep" "$WS/real/sl"
+rootis "a link from outside the repo into a package: its real root" "$WS/out/into" "$P/sl"
+rootis "a link to the toplevel: as the cwd spells it" "$WS/out/whole" "$WS/out/whole"
+rootis "a link into another repository: that one's real root" "$WS/real/sl/away" "$P/other"
+rootis "a symlinked parent (macOS /tmp): the cwd's spelling" "$WS/tmpish/sl/packages/a/b" "$WS/tmpish/sl"
+rootis "a link into a package below a symlinked parent: the cwd's spelling" "$WS/tmpish/sl/link" "$WS/tmpish/sl"
+CLAUDE_PROJECT_DIR="$WS/real" rootis "a link into a package, CLAUDE_PROJECT_DIR above the repo" "$WS/real/sl/link" "$WS/real/sl"
+out=$(cc_state_root "$WS/real/sl/gone"); rc=$?
+[ -z "$out" ] && [ "$rc" = 1 ] && ok || bad "state root: a deleted cwd must print nothing with status 1; got rc=$rc ${out:-<empty>}"
+TL="$WS/t-sl.jsonl"; : > "$WS/real/sl/app/Models/Order.php"
+out=$(edit "$WS/real/sl/link" "$WS/real/sl/app/Models/Order.php" "$TL")
+has_skill "$out" laravel-best-practices && [ -f "$(statef "$WS/real/sl" "$TL")" ] && ok || bad "symlinked cwd: the edit did not route, or no state file at the repo root; got: ${out:0:200}"
+out=$(edit "$WS/out/into" "$P/sl/app/Models/Order.php" "$WS/t-out.jsonl")
+has_skill "$out" laravel-best-practices && ok || bad "symlinked cwd from outside the repo: an edit by the file's real path did not route; got: ${out:0:200}"
+[ ! -e "$WS/.cc-artifacts" ] && [ ! -e "$WS/real/.cc-artifacts" ] && ok || bad "symlinked cwd: state written above the repository"
+
 # 4b. the three-hook contract survives the drift: route-prompt, from yet another directory,
 #     prints no digest; summary.sh finds and removes what route.sh wrote from app/Enums and
 #     files the ledger under the ROOT's slug.
@@ -578,6 +608,51 @@ if command -v python3 >/dev/null 2>&1; then
   [ "$took" -le 3 ] && ok || bad "effects: a 1 MB separator-free token took $took s (quadratic regex)"
 else
   echo "SKIP 25: python3 not available"
+fi
+
+# 25b. busybox find's -newer reads whole seconds: a write in the marker's own second is read (bash 5's -nt orders them), one before the
+#      marker in that second is not. Through the busybox on PATH, and through a find that claims to be one and has no -newer answer.
+pin_ns() { # <ns> <file>... — status 1 without python3 or on a filesystem that keeps less
+  python3 -c 'import os, sys
+n = int(sys.argv[1])
+for f in sys.argv[2:]:
+    os.utime(f, ns=(n, n))
+    if os.stat(f).st_mtime_ns != n: sys.exit(1)' "$@" 2>/dev/null
+}
+fxrun() { # dir kind ns-of-the-file → the hook's answer to an interpreter run, the marker pinned at .5 s
+  pin_ns "$3" "$1/app/Models/Second.php" && pin_ns $((NS + 500000000)) "$1/.cc-artifacts/skill-router/bash-effects.mark" || { echo unpinned; return; }
+  bashx "$1" "python3 -c 'print(1)'" "$(fresh)" sess PostToolUse PATH="$WS/find-$2:$PATH"
+}
+NS=$(( ($(date +%s) - 60) * 1000000000 ))
+mkdir -p "$WS/find-busybox" "$WS/find-shim" "$WS/find-host"
+printf '#!/bin/sh\nexec busybox find "$@"\n' > "$WS/find-busybox/find"
+printf '#!/bin/sh\n[ -z "${FIND_LOG:-}" ] || echo "$*" >> "$FIND_LOG"\ncase "$*" in --help) echo "BusyBox v1.37.0"; exit 0 ;; *-newer*) exit 0 ;; esac\nexec %s "$@"\n' "$(command -v find)" > "$WS/find-shim/find"
+chmod +x "$WS/find-busybox/find" "$WS/find-shim/find"
+for kind in busybox shim host; do
+  case "$kind" in
+    busybox) busybox find "$WS" -maxdepth 0 >/dev/null 2>&1 || { echo "SKIP 25b busybox: no busybox find"; continue; } ;;
+  esac
+  [ "$kind" = host ] || bash -c '[ "${BASH_VERSINFO[0]}" -ge 5 ]' || { echo "SKIP 25b $kind: bash before 5 reads -nt to the second too"; continue; }
+  K="$WS/fxs-$kind"; mkrepo "$K"; bashx "$K" ls "$(fresh)" sess PostToolUse >/dev/null; printf '<?php\n' > "$K/app/Models/Second.php"
+  pin_ns $((NS - 1000000000)) "$K/composer.json"
+  out=$(fxrun "$K" "$kind" $((NS + 900000000)))
+  [ "$out" != unpinned ] || { echo "SKIP 25b $kind: no python3, or whole-second mtimes"; continue; }
+  has_skill "$out" laravel-best-practices && ok || bad "effects, $kind find: a write after the marker in its second was not read; got: ${out:0:200}"
+  out=$(fxrun "$K" "$kind" $((NS + 100000000)))
+  [ -z "$out" ] && ok || bad "effects, $kind find: a write before the marker in its second was read; got: ${out:0:200}"
+done
+# A command that names no interpreter asks find nothing; one that does, asks which find it is.
+K="$WS/fxs-none"; mkrepo "$K"; bashx "$K" ls "$(fresh)" sess PostToolUse >/dev/null
+bashx "$K" 'ls -la && git status' "$(fresh)" sess PostToolUse PATH="$WS/find-shim:$PATH" FIND_LOG="$WS/find-none.log" >/dev/null
+bashx "$K" "python3 -c 'print(1)'" "$(fresh)" sess PostToolUse PATH="$WS/find-shim:$PATH" FIND_LOG="$WS/find-match.log" >/dev/null
+[ ! -s "$WS/find-none.log" ] && grep -qx -- --help "$WS/find-match.log" && ok || bad "effects: find must run on an interpreter's command alone; on ls: $(cat "$WS/find-none.log" 2>/dev/null)"
+# The cap counts what is newer, not what git lists (the old files come first), under the busybox arm too.
+if bash -c '[ "${BASH_VERSINFO[0]}" -ge 5 ]'; then
+  eval "$(sed -n '/^cc_bash_write_effects() {/,/^}/p' "$HOOK")"
+  K="$WS/fxcap"; mkrepo "$K"; for i in 1 2 3 4; do : > "$K/app/a-old$i.php"; : > "$K/app/new$i.php"; done; printf 's' | cksum | cut -d' ' -f1 > "$K/mark"
+  touch -t 203001010000 "$K"/app/new?.php; touch -t 200001010000 "$K"/app/a-old?.php
+  out=$(PATH="$WS/find-shim:$PATH" cc_bash_write_effects "$K" "$K/mark" 'python3 x' 3 s | sed "s|^$K/||" | tr '\n' ' ')
+  [ "$out" = "app/new1.php app/new2.php app/new3.php " ] && ok || bad "effects, busybox arm: want the first three newer files; got: $out"
 fi
 
 # 26. command rows with no file to route (2026-10-15): a dependency update rewrites only the lockfile, and a ReUI or Metronic copy
