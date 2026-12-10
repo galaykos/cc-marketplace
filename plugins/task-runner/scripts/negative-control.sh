@@ -106,7 +106,7 @@ if [ "$HAVE_SKIP" = 1 ]; then
   skip_json=$(jq -cn --arg card "$CARD" --arg reason "$SKIP_REASON" '{card:$card,skipped:true,reason:$reason}' 2>/dev/null) ||
     skip_json=$(printf '{"card":"%s","skipped":true,"reason":"%s"}' "$CARD" "$(esc "$SKIP_REASON")")
   record_write skip "$skip_json"
-  log "NEGATIVE CONTROL SKIPPED for card $CARD; name nc-$CARD and why under Skipped: in the completion report"
+  log "NEGATIVE CONTROL SKIPPED for card $CARD; name nc-$CARD and why in the completion report"
   echo "skip-recorded"
   exit 0
 fi

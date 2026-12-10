@@ -1571,6 +1571,8 @@ Backlog row L359-Q2 (PR #359's report, Q2), the coordinator's picks. Standing: `
 
 ## plugins/task-runner/scripts/check-receipt.sh
 
+**2026-12-10, 0.68.18 (backlog L364-F4).** `run` said its result would not be recorded only once the command had ended, so a mistyped first command cost a second suite run before anyone knew. The same test now runs before too, unlocked: another run ending meanwhile can change the answer, and the message after the run stays the true one.
+
 ### Header
 
 ```text
@@ -1642,8 +1644,8 @@ anything else is a usage error.
 A different command never replaces a failed run at one commit and tree, so `false` then `true` stays red. Once close-run.sh
 read the receipt, that made one mistyped first command final for the commit. The flag takes the reason, works only for a
 passing run, and keeps `replaced: {cmd, exit, why}` in the entry, carried into later runs of the same check there, so `check`
-and the closing report say what was replaced. git-workflow's receipt-fresh.sh reads the receipt on its own and does not print
-it. Nothing checks the reason.
+and the closing report say what was replaced. git-workflow's receipt-fresh.sh reads the receipt on its own and has
+printed the same words since 0.17.9. Nothing checks the reason.
 
 ## plugins/task-runner/scripts/close-run.sh
 
@@ -2076,6 +2078,17 @@ Written 2026-12-08 when the script shipped (backlog P03, WP7), not moved from co
 - **Callers.** `scripts/register-run.sh` (the `build` write) and `commands/run.md` (the clear at the run's close, which deleted the file by hand before).
 - **Proof.** `scripts/__tests__/phase.test.sh`: the resolver's cases (scopes, two marketplaces, version names, stale installPaths, the CLI and the file, `CLAUDE_CONFIG_DIR`, not installed, `set -euo pipefail`), the copies' equality, the drift gate, and the run.md clear.
 
+## plugins/task-runner/scripts/run-state.sh
+
+Written 2026-12-10 when the script shipped (task-runner 0.68.18, backlog P07, rows WP12 and F50), not moved from code. Standing: `gate` for what it prints (`run-state.test.sh`), `recorded` for a caller this repository does not ship.
+
+- **Why.** Eight places outside task-runner read its private state (`.cc-artifacts/plugin-review-2026-12-06/task-runner.md` § 7.2). Two read only `scope.json`, so a run whose cards were delegated, which writes `scope-<id>.json`, reported no lock after a compaction. None could tell a live run from an abandoned, foreign or finished one.
+- **`live` is `cc_run_live`, never a second definition.** The block says only yes or no. Past a no, the same function is asked again with tests lifted by its own arguments (no session, `/dev/null` for card-status.sh) and, for the branch, a `git` function in a subshell that names none. The word is the first test to fail in the block's order: idle, other-session, other-branch, closed-cards.
+- **`status` alone.** WP12 also proposed `owed`. candor's clause 4 must work with no task-runner installed, so its own reading stays, and an `owed` beside it would be a second copy of those rules (the user's narrowing, 2026-12-10).
+- **`scope=` lines for a live run only:** scope.sh stands down on any other, so no lock is in force.
+- **A malformed active-run.json reads live,** because scope.sh, whose answer this is, takes it so.
+- **What it misses:** `closed-run.json` (a closed run's start_sha; drift-review then falls back to the merge-base), a run registered without a session id.
+
 ## plugins/task-runner/scripts/register-run.sh
 
 ### Header
@@ -2201,6 +2214,33 @@ active-run.json gains `"closer":"close-run.sh"`: this task-runner ships the scri
 `closed_by` on this run. candor and task-runner update apart, and a run without the mark (an older task-runner, or one
 registered before the upgrade; a resume adds nothing) is held to candor 0.18.3's rules. candor's and the smoke's 0.18.3
 harnesses, whose run files carry no mark, pass unchanged against 0.18.4's hook.
+
+### The no-gate line (0.68.17, 2026-12-10)
+
+Backlog P22 / WP14: task-runner's description says a run is held at Stop by candor "when candor is installed", but nothing told
+the user of a project without it. The coordinator's pick: one stderr line, no exit code changed, and silence when it cannot be
+told, since a wrong "no gate" is worse than none; a folder outside git still stops with exit 5, its message naming the fix.
+
+- **Why the CLI first.** Measured on CLI 2.1.341 with a scratch `CLAUDE_CONFIG_DIR`: `claude plugin list --json`'s `enabled` is the
+  effective value for the directory it runs in, local over project over user. `settings.json` counts only where the session
+  started: run in a subdirectory, the toplevel's is ignored and the subdirectory's own read. `settings.local.json` counts there, at
+  the toplevel and, in a linked worktree, in the main checkout. The settings fallback reads the same files. A plugin enabled in settings and not installed is not in its list; the settings files alone cannot say that. A whole registration with the call took 0.7 s.
+- **What counts as "not enabled".** The list also holds other projects' installs, `enabled:false` unless this directory enables
+  that id, so a disabled candor row with a `projectPath` proves nothing alone. The rule is a disabled candor row without one, or
+  no enabled candor in a source that names task-runner itself as on. A source that does not show this task-runner as on does not
+  describe how this session loaded its plugins (`--plugin-dir`), so it stays silent.
+- **Where the session started.** The host does not export it to Bash (no `CLAUDE_PROJECT_DIR` there), and the review of PR #377 found
+  the first cut reading the git toplevel alone: a session started in `repo/app`, candor enabled only there, was told "not enabled"
+  while candor held its run. Now the shell's directory must agree before the line prints, and a disabled candor install recorded
+  above or below the toplevel (Claude's own `.claude/worktrees/` apart) is silence. The cost is a missing line in those layouts.
+- **The `/config` option is read for the enabled candor id only**, since the host saves options per plugin id; an option left under
+  `candor@inline` by a `--plugin-dir` test read as this session's in the first cut.
+- **candor beside this plugin** in a source checkout counts as enabled, as cc_phase_writer takes a taskmaster there.
+- **No timeout tool and no perl: no CLI call.** cc_phase_writer calls the CLI bare there; this line is not worth a hang.
+- **On a resume** only when the recorded owner changes: that session has not seen the line. An owner's own resume is silent.
+- **Residual.** The header's Misses. `TASK_RUNNER_STOP_GATE=off` typed before the command alone reads as the session's. With a hung
+  CLI a registration can wait 30 s: 10 for the phase writer, 10 here, 10 more when the shell is not at the toplevel. The line goes to
+  stderr; no command tells the model to repeat it to the user.
 
 ## plugins/task-runner/scripts/negative-control.sh
 

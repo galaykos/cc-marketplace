@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.13.5; earlier versions have no entries rather than invented ones.
 
+## 0.17.9 — 2026-12-10
+
+- **`receipt-fresh.sh` says when the pass replaced a failed run.** A suite recorded with task-runner's `check-receipt.sh run --replaces-failed` read as a plain `fresh:` here; the line now ends with the words `check-receipt.sh check` prints, `; it replaced the failed run of <command> (exit <n>): <why>`. The verdict and exit code do not change. Standing: gate — one `receipt-fresh.test.sh` case, red on 0.17.8.
+
 ## 0.17.8 — 2026-12-09
 
 - **`review-exchange` adds four triage rules.** Rejecting more than half of one review's findings means rereading each rejection from the reviewer's side before sending it. A finding that comes back after a fix means the fix missed the cause: reproduce the evidence first and never send the same fix twice. A finding with no severity counts as blocking. A fix whose finding was never reproduced failing and then passing is reported as "fixed, not re-checked". Why: DeadInternetStudios/100x-engineer-skill's judge triage (`skills/100x-judge`, `lib/review.mjs`, `lib/why-not.mjs`) holds the same four, and none was written here. Standing: agent-graded.

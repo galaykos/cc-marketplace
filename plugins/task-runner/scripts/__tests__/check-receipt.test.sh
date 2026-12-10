@@ -71,6 +71,14 @@ seeded; in_r run --name suite -- false >/dev/null 2>&1; out=$(in_r run --name su
 [ "$r" = 0 ] && case "$out" in *"keeps the failed run of a different command"*"(false)"*) true ;; *) false ;; esac \
   && ok "a different command cannot replace a failed one at the same commit and tree, and run says so" || bad "masking message" "rc=$r out=<$out>"
 is_stale "$R" "so false then true still reads stale" "suite failed"
+NOTE="its result will not be recorded"
+out=$(in_r run --name suite -- sh -c 'echo RAN >&2' 2>&1 >/dev/null); r=$?
+out2=$(in_r run --name suite -- echo RAN 2>&1); first=$(printf '%s\n' "$out2" | head -n 1)
+[ "$r" = 0 ] && case "$first" in *"$NOTE: the receipt keeps the failed run of a different command at this commit (false)"*"--replaces-failed"*) true ;; *) false ;; esac \
+  && printf '%s\n' "$out2" | grep -qx RAN && ok "run says before the command starts that its result will not be recorded, and still runs it" || bad "the note before the run" "rc=$r out=<$out2>"
+out2=$(in_r run --name suite -- echo RAN 2>/dev/null); [ "$out2" = RAN ] && ok "and says it on stderr" || bad "the note's stream" "<$out2>"
+out2=$(in_r run --name suite --replaces-failed "the wrong command" -- false x 2>&1; in_r run --name lint -- true 2>&1; in_r run --name suite -- false 2>&1)
+case "$out2" in *"$NOTE"*) bad "a run that can be recorded says it will not be" "<$out2>" ;; *) ok "twin: the same command again, another check and --replaces-failed draw no such note" ;; esac
 out=$(in_r run --name suite --replaces-failed "the wrong command" -- false x 2>&1); r=$?
 [ "$r" = 1 ] && case "$out" in *"takes a passing run"*) true ;; *) false ;; esac && ok "--replaces-failed with a failing run replaces nothing and says so" || bad "--replaces-failed, failing" "rc=$r out=<$out>"
 is_stale "$R" "and the first failure stands" "suite failed"

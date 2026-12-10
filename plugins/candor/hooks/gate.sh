@@ -1149,8 +1149,9 @@ clause_misquote
 clause_unevidenced_reversal() {
   [ -z "$verdict" ] && [ -n "$last_msg" ] && [ -n "$have_tail" ] && [ "$evt" != "SubagentStop" ] && [ "$skip" != "reversal" ] || return 0
   # Tool results arrive as type "user" with no text block, so selecting text excludes them.
-  last_user=$(tj -rs '
-    [ .[] | select(.type=="user")
+  # The IDE's context opens the prompt and names a path, which read as the user's evidence: ide_skip drops it.
+  last_user=$(tj -rs "$TEXT_DEFS"'
+    [ .[] | select(type == "object") | ide_skip | select(.type=="user")
           | (if (.message.content | type) == "string" then .message.content
              else ((.message.content // []) | map(select(.type=="text") | .text) | join("\n")) end)
           | select(length > 0) ] | last // empty' 2>/dev/null)

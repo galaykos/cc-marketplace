@@ -43,6 +43,7 @@ SET="$REPO/.cc-artifacts/taskmaster/tasks/2026-08-31-demo"
 RUN="$REPO/.cc-artifacts/task-runner/active-run.json"
 mkdir -p "$SET" "$REPO/.cc-artifacts/task-runner" "$REPO/src"
 git -C "$REPO" init -q   # a real project root, so case 11's subdirectory cwd resolves to it
+git -C "$REPO" symbolic-ref HEAD refs/heads/master   # the branch the run below names, whatever init.defaultBranch says
 printf '# Index\n\n| Card | Status |\n' > "$SET/00-INDEX.md"
 cat > "$SET/01-alpha.md" <<'EOF'
 # 01 — alpha
@@ -284,5 +285,14 @@ printf '\nThen _1-a.md_.\n' >> "$NEAR/00-INDEX.md"; printf '<card id="05">\n</ca
 out=$(fire "$FX/t/near2.jsonl" "$REPO")
 if printf '%s' "$out" | grep -qF '3 of 3 card(s)'; then pass "twin: a file named in _italics_ and a card file with no dash (05.md) are counted"
 else bad "a file named in italics, a card file with no dash (got: ${out:-<silent>})"; fi
+
+# --- 17. A run task-runner's run-state.sh calls another session's is not this edit's: silent; this session's still warns, and
+# with the plugin alone (no task-runner, so no answer) both do. task-runner's run-state.test.sh holds the other states.
+jq -nc --arg i "$NEAR/00-INDEX.md" '{slug:"near",index_path:$i,session_id:"sess-other"}' > "$RUN"
+if [ -z "$(fire "$FX/t/other1.jsonl" "$REPO")" ]; then pass "another session's run: silent"; else bad "another session's run drew a warning"; fi
+if [ -n "$(fire "$FX/t/other2.jsonl" "$REPO" sess-other)" ]; then pass "twin: the session that registered it is warned"; else bad "the run's own session was not warned"; fi
+mkdir -p "$FX/alone/taskmaster" "$FX/nohome"; cp -R "$TM/hooks" "$TM/scripts" "$FX/alone/taskmaster/"
+out=$(H="$FX/alone/taskmaster/hooks/card-lint-observe.sh"; export HOME="$FX/nohome"; unset CLAUDE_CONFIG_DIR; fire "$FX/t/other3.jsonl" "$REPO")
+if [ -n "$out" ]; then pass "with no task-runner installed, any registered run is read, as before"; else bad "with no task-runner installed, silent"; fi
 
 exit "$rc"

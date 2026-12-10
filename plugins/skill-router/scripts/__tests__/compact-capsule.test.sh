@@ -136,5 +136,26 @@ printf '{"phase":"review","owner":"x:y","session_id":"S1"}' > "$CWD/.cc-artifact
 check "legacy: new phase wins"      compact S1 "has:arc phase \`review\`"
 check "legacy: new ledgers win"     compact S1 "absent:ledger-old.md"
 
+# 9. a delegated run's workers write scope-<id>.json and no scope.json: each is a lock, with task-runner beside the plugin (its
+#    run-state.sh answers) and with the plugin alone (the files are read). task-runner's run-state.test.sh holds the other states.
+reset; rm -rf "$CWD/.claude"
+mkdir -p "$CWD/.cc-artifacts/task-runner" "$WS/alone/skill-router" "$WS/nohome"; cp -R "$ROOT/plugins/skill-router/hooks" "$WS/alone/skill-router/"
+printf '{"slug":"orders","branch":"feat/orders"}' > "$CWD/.cc-artifacts/task-runner/active-run.json"
+for s in 01 02; do printf '{"allow":["src/"]}' > "$CWD/.cc-artifacts/task-runner/scope-$s.json"; done
+check "delegated: each scope-<id>.json is a lock" compact S1 "has:scope lock active — .cc-artifacts/task-runner/scope-01.json, .cc-artifacts/task-runner/scope-02.json (edits"
+SRC_HOOK="$HOOK"; HOOK="$WS/alone/skill-router/hooks/compact-capsule.sh"
+export HOME="$WS/nohome"; unset CLAUDE_CONFIG_DIR
+check "delegated, no task-runner: each scope-<id>.json is a lock" compact S1 "has:scope lock active — .cc-artifacts/task-runner/scope-01.json, .cc-artifacts/task-runner/scope-02.json (edits"
+check "delegated, no task-runner: the run is named" compact S1 "has:registered task-runner run \`orders\` on branch feat/orders — "
+HOOK="$SRC_HOOK"
+jq -c '.session_id="S9"' "$CWD/.cc-artifacts/task-runner/active-run.json" > "$WS/j" && cat "$WS/j" > "$CWD/.cc-artifacts/task-runner/active-run.json"
+check "another session's run is named as one"  compact S1 "has:on branch feat/orders, registered by another session — "
+check "and its scope files are no lock here"   compact S1 "absent:scope lock active"
+# The mode compact.ts calls: task-runner's lines with one beside the plugin, status 1 and nothing with none.
+out=$(bash "$HOOK" --run-state "$CWD" "$CWD" S9 2>&1); rc=$?
+[ "$rc" = 0 ] && grep -qx 'run=live' <<<"$out" && pass=$((pass+1)) || { echo "FAIL --run-state: rc=$rc out=$out"; fail=$((fail+1)); }
+out=$(bash "$WS/alone/skill-router/hooks/compact-capsule.sh" --run-state "$CWD" "$CWD" S9 2>&1); rc=$?
+[ "$rc" = 1 ] && [ -z "$out" ] && pass=$((pass+1)) || { echo "FAIL --run-state, no task-runner: rc=$rc out=$out"; fail=$((fail+1)); }
+
 echo "compact-capsule: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

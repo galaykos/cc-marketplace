@@ -187,6 +187,15 @@ check "stated basis (re-read) passes"                 "" "$T" 0 "__NONE__"
 T="$WS/r7.jsonl"; { asst "It is disabled."; user "Are you sure?"; asst "I still think it is disabled; the flag defaults to false."; } > "$T"
 check "holding the position passes"                   "" "$T" 0 "__NONE__"
 
+# Pushback typed in an IDE: its context opens the prompt, and the path in it is not the user's evidence.
+ide() { jq -cn --arg s "$1" '{type:"user",message:{content:[{type:"text",text:"<ide_opened_file>The user opened the file /srv/app/src/queue.php in the IDE.</ide_opened_file>"},{type:"text",text:$s}]}}'; }
+T="$WS/r7a.jsonl"; { asst "The retry is disabled."; ide "Are you sure?"; asst "You're absolutely right, my mistake — it is enabled."; } > "$T"
+check "pushback behind IDE context blocks"            "" "$T" 2 "$REV_SUB"
+T="$WS/r7b.jsonl"; { asst "The retry is disabled."; jq -cn '{type:"user",message:{content:"<ide_selection>The user selected src/queue.php lines 1-3.</ide_selection>\nAre you sure?"}}'; asst "You're right, my mistake."; } > "$T"
+check "and in a prompt stored as one string"          "" "$T" 2 "$REV_SUB"
+T="$WS/r7c.jsonl"; { asst "The retry is disabled."; ide "Are you sure? It is set in config/queue.php"; asst "You're right, my mistake."; } > "$T"
+check "twin: pushback behind IDE context that carries its own path passes" "" "$T" 0 "__NONE__"
+
 T="$WS/r8.jsonl"; { user "add a test"; asst "You're right that a test helps — added."; } > "$T"
 check "retraction language without pushback passes"   "" "$T" 0 "__NONE__"
 
