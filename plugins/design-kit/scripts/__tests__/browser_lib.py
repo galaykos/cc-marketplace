@@ -26,6 +26,7 @@ TRY = "const t = (f) => { try { f(); return 'ok'; } catch (e) { return e instanc
 WRITES = "localStorage.clear(); new Promise((done) => { let n = 0; const from = performance.now(), tick = () => { localStorage.took = performance.now() - from; localStorage.setItem('count', String(++n)); if (n < 120) setTimeout(tick, 8); else { %s; done(1); } }; tick(); })"
 SERVE = "import importlib.util, sys; s = importlib.util.spec_from_file_location('dkserve', sys.argv[1]); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); exec(sys.argv[2]); sys.exit(m.main(sys.argv[3:]))"
 bad = []
+WAIT_S = float(os.environ.get("BROWSER_TEST_WAIT_S") or 30)  # the most a wait for what must come lasts: one whose event comes returns at once
 CENTRE = "(() => { const e = document.querySelector(%s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.left, r.top]; })()"
 
 
@@ -64,7 +65,7 @@ class Server:
         with open(log, "ab") as err:
             self.proc = subprocess.Popen([sys.executable, "-c", SERVE, os.path.join(SCRIPTS, "serve.py"), first, "--docroot", root or self.root, "--port", str(self.port), *more],
                                          stdout=subprocess.DEVNULL, stderr=err, env=dict(env, DESIGN_KIT_IDLE_MINUTES="0", XDG_CACHE_HOME=cache))
-        for _ in range(100):
+        for _ in range(int(WAIT_S * 20)):
             if self.proc.poll() is not None:
                 break
             try:
@@ -87,13 +88,14 @@ class _Driver(check.Chrome):
 
     def __init__(self, exe, deadline):
         self.children, self.downloads = {}, []
-        super().__init__(exe, deadline)
+        super().__init__(exe, deadline, call_s=WAIT_S)
 
     def keep(self, e):
         name, p = e["method"], e.get("params") or {}
         of = self.children.setdefault(e.get("sessionId"), [])
         if name == "Target.attachedToTarget" and p["targetInfo"]["type"] == "iframe":
             of.append(p["sessionId"])
+            self.send("Runtime.enable", None, p["sessionId"])  # its console, for Document.state()
         elif name == "Target.detachedFromTarget" and p["sessionId"] in of:
             of.remove(p["sessionId"])
         elif name == "Browser.downloadWillBegin":
@@ -108,12 +110,26 @@ class Document:
     def __init__(self, chrome, sid):
         self.chrome, self.sid = chrome, sid
 
-    def evaluate(self, expression, seconds=5):
+    def evaluate(self, expression, seconds=WAIT_S):
         """The value of expression (a promise is awaited); RuntimeError with the page's own words when it throws."""
         r = self.chrome.call("Runtime.evaluate", {"expression": expression, "awaitPromise": True, "returnByValue": True}, self.sid, seconds)
         if r.get("exceptionDetails"):
             raise RuntimeError((r["exceptionDetails"].get("exception") or {}).get("description") or r["exceptionDetails"].get("text", "exception"))
         return r.get("result", {}).get("value")
+
+    def state(self):
+        """Where the document stands, for a wait that ran out: its address, its readyState and its last console errors."""
+        try:
+            at = "%s %s" % tuple(self.evaluate("[location.href, document.readyState]", 2))
+        except Exception as exc:
+            at = repr(exc)
+        said = []
+        for e in self.chrome.events:
+            p = e.get("params") or {}
+            if e.get("sessionId") == self.sid and e["method"] in ("Runtime.exceptionThrown", "Runtime.consoleAPICalled", "Log.entryAdded"):
+                thrown = p.get("exceptionDetails") or {}
+                said.append(str((thrown.get("exception") or {}).get("description") or thrown.get("text") or (p.get("entry") or {}).get("text") or " ".join(str(a.get("value") or a.get("description")) for a in p.get("args", [])))[:200])
+        return "%s; console errors: %s" % (at, said[-5:] or "none")
 
     def wait(self, expression, seconds=5):
         """expression's value once it is truthy, else its last value when the seconds run out."""
@@ -145,13 +161,27 @@ class Frame(Document):
         x, y = super().at(selector)
         return left + x, top + y
 
+    def reached(self, selector):
+        """at(selector), once a hover there is heard by what selector matches and it has not moved since: for a moment after the frame painted, Chrome can still send the tab's mouse to the viewer."""
+        self.evaluate("window.dkOver = null; addEventListener('mousemove', (e) => { window.dkOver = e.target; }, true); 1")
+        until, nudge = time.monotonic() + WAIT_S, 0
+        while True:
+            xy, nudge = self.at(selector), 1 - nudge
+            self.evaluate("window.dkOver = null; 1")
+            self.tab.hover(xy[0] + nudge, xy[1])  # a pixel aside every other time: a mouse that has not moved may go unheard
+            self.evaluate("new Promise((r) => setTimeout(r, 20))")
+            if self.evaluate("!!window.dkOver && !!window.dkOver.closest(%s)" % check.json.dumps(selector)) and self.at(selector) == xy:
+                return xy
+            if time.monotonic() >= until:
+                raise TimeoutError("the mouse never came to rest on %s in %s s; over %s, at %s" % (selector, WAIT_S, self.evaluate("window.dkOver && window.dkOver.outerHTML.slice(0, 120)"), self.state()))
+
 
 class Tab(Document):
     """A tab: its own document, its frames, and the user's mouse and keys."""
 
-    def frame(self, seconds=10):
-        """The newest child frame, once its document is painted; TimeoutError when none came."""
-        until = time.monotonic() + seconds
+    def frame(self):
+        """The newest child frame, once its document is painted; TimeoutError when none came in WAIT_S."""
+        until = time.monotonic() + WAIT_S
         while time.monotonic() < until:
             self.evaluate("new Promise((r) => setTimeout(r, 30))")  # lets attach and detach events in
             for sid in self.chrome.children.get(self.sid, [])[-1:]:
@@ -162,7 +192,7 @@ class Tab(Document):
                         return frame
                 except RuntimeError:  # replaced meanwhile
                     pass
-        raise TimeoutError("no child frame with a process of its own")
+        raise TimeoutError("no child frame with a process of its own, complete, in %s s; at %s" % (WAIT_S, self.state()))
 
     def hover(self, x, y):
         """Move the mouse to (x, y)."""
@@ -198,9 +228,10 @@ class Browser:
         self.chrome.call("Browser.setWindowBounds", {"windowId": window, "bounds": {"width": w, "height": h + 200}})  # an older Chrome drops a frame's mouse events outside the real window
         self.chrome.call("Target.setAutoAttach", {"autoAttach": True, "waitForDebuggerOnStart": False, "flatten": True}, sid)
         self.chrome.call("Page.navigate", {"url": url}, sid)
-        if not self.chrome.wait_for(sid, "Page.loadEventFired", 10):
-            raise TimeoutError("%s did not finish loading" % url)
-        return Tab(self.chrome, sid)
+        tab = Tab(self.chrome, sid)
+        if not self.chrome.wait_for(sid, "Page.loadEventFired", WAIT_S):
+            raise TimeoutError("%s did not finish loading in %s s; at %s" % (url, WAIT_S, tab.state()))
+        return tab
 
 
 def tabs(b):
@@ -224,7 +255,7 @@ def visit(b, url, w=1280, h=800, source="", beside=False):
     b.chrome.call("Emulation.setUserAgentOverride", {"userAgent": UA}, tab.sid)
     b.chrome.call("Page.addScriptToEvaluateOnNewDocument", {"source": source}, tab.sid)
     b.chrome.call("Page.navigate", {"url": url}, tab.sid)
-    tab.wait("location.href !== 'about:blank' && document.readyState === 'complete'", 10)
+    tab.wait("location.href !== 'about:blank' && document.readyState === 'complete'", WAIT_S)
     return tab
 
 

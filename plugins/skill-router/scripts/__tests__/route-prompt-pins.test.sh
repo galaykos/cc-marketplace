@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# route-prompt-pins.test.sh — pins both sides of the catalog-marker sweep age in hooks/route-prompt.sh.
+# route-prompt-pins.test.sh — pins both sides of the catalog-marker sweep age in hooks/route-prompt.sh, and which hook and trigger prompts it takes for Claude Code work (silent) or ordinary work (speaks).
+# Misses what the model does with the line it prints.
 set -u
 unset CLAUDE_PROJECT_DIR CLAUDE_PLUGIN_DATA CC_REMIND CC_ROUTE CLAUDE_PLUGIN_OPTION_CC_REMIND CLAUDE_PLUGIN_OPTION_CC_ROUTE
 SR="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -31,6 +32,55 @@ out=$(jq -cn --arg c "$WS/cwd" --arg tp "$WS/transcript.jsonl" \
 verdict "a catalog marker 1439.5 minutes old survives the first work-shaped prompt's sweep" $?
 [ ! -e "$T/cc-route-catalog-1440m30s" ]
 verdict "a catalog marker 1440.5 minutes old is swept by the first work-shaped prompt" $?
+
+# Each prompt gets its own TMPDIR and session, so the once-per-session marker never decides a case.
+n=0
+ask() { # prompt: sets out to the hook's stdout
+  n=$((n+1)); mkdir -p "$WS/ask-$n"
+  out=$(jq -cn --arg p "$1" --arg s "ask-$n" --arg tp "$WS/ask-$n/transcript.jsonl" --arg c "$WS/cwd" \
+      '{hook_event_name:"UserPromptSubmit",prompt:$p,session_id:$s,transcript_path:$tp,cwd:$c}' \
+    | TMPDIR="$WS/ask-$n" CLAUDE_PLUGIN_ROOT="$SR" bash "$HOOK" 2>/dev/null)
+}
+speaks() { ask "$2"; [ -n "$out" ]; verdict "speaks: $1" $?; }
+silent() { ask "$2"; [ -z "$out" ]; verdict "silent: $1" $?; }
+
+speaks "a React hook"                 'fix the React hook that refetches twice'
+speaks "a React Hook, capitalised"    'Fix the React Hook'
+speaks "the useAuth hook"             'fix the useAuth hook'
+speaks "a useRouter hook"             'fix the useRouter hook'
+speaks "a backticked hook name"       'fix the `useAuth` hook'
+speaks "a DB trigger"                 'write a DB trigger that audits salary changes'
+speaks "a GitHub Actions trigger"     'fix the GitHub Actions trigger'
+speaks "a webhook"                    'fix the webhook handler'
+speaks "a webhook beside a Claude Code word" 'fix the webhook handler on the marketplace page'
+speaks "an event name inside a name"  'fix the useSessionStart hook'
+speaks "a plain hook"                 'fix the hook'
+speaks "a pre-hook"                   'fix the pre-hook script'
+speaks "a Vite plugin"                'write a Vite plugin that inlines svg'
+speaks "an event word inside a name"  'fix the useSession hook so sessionEnd clears the cache'
+speaks "Claude Code words only in a fence" "$(printf 'fix the useAuth hook\n```\nclaude code plugin.json hooks.json\n```')"
+silent "the plugin hook"              'fix the plugin hook'
+silent "the Plugin Hook, capitalised" 'Fix the Plugin Hook'
+silent "a Stop hook"                  'write a Stop hook'
+silent "a Stop-hook, hyphenated"      'fix the Stop-hook script'
+silent "a PreToolUse hook"            'fix the PreToolUse hook'
+silent "a SubagentStop hook"          'fix the SubagentStop hook'
+silent "a hook on a backticked event"  'fix the hook on `UserPromptSubmit`'
+silent "a hook in hooks.json"         'fix the hook entry in hooks.json'
+silent "a hook in a backticked hooks.json" 'fix the hook in `hooks.json` so it stops firing'
+silent "a Claude Code trigger"        'fix the trigger in my Claude Code setup'
+silent "a lower-case stop hook"       'fix the stop hook'
+silent "a backticked Stop hook"       'write a `Stop` hook'
+silent "a backticked plugin hook"     'fix the `plugin` hook'
+silent "a backticked skill-router hook" 'fix the `skill-router` hook'
+silent "hooks.json after long backtick spans" "fix the hook in \`$(printf 'a/%.0s' $(seq 1 220))\` and hooks.json"
+for w in 'in claude code' 'in claude-code' 'for a claude plugin' 'or claude hook' 'or reminder hook' 'or plugin hook' 'in the marketplace' 'in skill-router' \
+         'in .claude-plugin' 'in plugin.json' 'under /plugin' 'in hooks.json' 'in .claude/settings.json' 'in .claude/hooks/guard.sh' \
+         PreToolUse PostToolUse PostToolUseFailure SessionStart SessionEnd SubagentStart SubagentStop PreCompact PermissionRequest; do
+  silent "a hook, $w" "fix the hook $w"
+done
+silent "the router hook"              'fix the router hook'
+silent "the skill catalog"            'fix the skill catalog'
 
 printf '\nroute-prompt-pins: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

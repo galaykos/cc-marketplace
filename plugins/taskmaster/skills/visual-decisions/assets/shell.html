@@ -1747,6 +1747,10 @@ body.vd-fb-picking .vd-content, body.vd-fb-picking .vd-content * { cursor: cross
 
 <script>
 (() => {
+  // body data-vd-answered: which of the page's three asks (versions, feedback, checks) are settled, answered or not; each can bring header controls that move what is below.
+  const settledAsks = new Set();
+  window.vdAnswered = name => { document.body.dataset.vdAnswered = [...settledAsks.add(name)].join(' '); };
+
   const frames = Array.from(document.querySelectorAll('.vd-frame'));
 
   // A frame's letter is its position, first A, whatever its id; a seventh has none. The feedback script reads data-vd-letter.
@@ -1955,7 +1959,8 @@ body.vd-fb-picking .vd-content, body.vd-fb-picking .vd-content * { cursor: cross
         restoreBtn.disabled = !select.value;
         wrap.hidden = false;
       })
-      .catch(() => { /* no ledger lane: the picker never appears */ });
+      .catch(() => { /* no ledger lane: the picker never appears */ })
+      .finally(() => window.vdAnswered('versions'));
 
     select.addEventListener('change', () => {
       restoreBtn.disabled = !select.value;
@@ -2712,7 +2717,8 @@ body.vd-fb-picking .vd-content, body.vd-fb-picking .vd-content * { cursor: cross
 
   load()
     .then(rows => { enable(); render(rows); })
-    .catch(() => { /* no feedback lane (a lower rung or file://): no controls */ });
+    .catch(() => { /* no feedback lane (a lower rung or file://): no controls */ })
+    .finally(() => window.vdAnswered('feedback'));
 })();
 </script>
 
@@ -2730,7 +2736,8 @@ body.vd-fb-picking .vd-content, body.vd-fb-picking .vd-content * { cursor: cross
         badge.textContent = d.checked ? 'checked: ' + d.findings + (d.findings === 1 ? ' finding' : ' findings') : 'not checked';
         badge.hidden = false;
       })
-      .catch(() => { badge.hidden = true; });
+      .catch(() => { badge.hidden = true; })
+      .finally(() => window.vdAnswered('checks'));
   }
   show();
   window.addEventListener('vd-checked', show);

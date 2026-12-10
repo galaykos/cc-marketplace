@@ -354,7 +354,7 @@ def hear(side, tab, page, undone=False):
 def attack(b, side, page, groups, undone=False, done="heard.some(([what]) => what === 'end')"):
     """The tab where the page ran these groups."""
     tab = visit(b, framed(side, "/%s?g=%s%s" % (page, groups, "&undone=1" if undone else "")))
-    tab.wait(done, 15)
+    came(tab, done)
     hear(side, tab, page, undone)
     return tab
 
@@ -368,12 +368,21 @@ def took(side, kind):
 def got(side, what, page=HOLE):
     return {result for name, result, where, _ in heard[side] if name == what and where == page}
 
-def until(fn, seconds=6):
-    """fn()'s value once it is truthy, else its last when the seconds ran out."""
+def until(fn, seconds=browser_lib.WAIT_S, what=""):
+    """fn()'s value once it is truthy, else its last when the seconds ran out, and a NOTE line naming what never came."""
     end = time.monotonic() + seconds
     while not fn() and time.monotonic() < end:
         time.sleep(0.05)
+    if what and not fn():
+        print("NOTE: still not after %s s: %s" % (seconds, what))
     return fn()
+
+def came(doc, expression):
+    """doc.wait for WAIT_S; a NOTE line with what it waited for and the document's state when it ran out."""
+    got = doc.wait(expression, browser_lib.WAIT_S)
+    if not got:
+        print("NOTE: still false after %s s: %s; at %s" % (browser_lib.WAIT_S, expression, doc.state()))
+    return got
 
 def opened(b, do, seconds=0.5):
     """How many tabs do() opened, at the first or when the seconds ran out; they are closed again."""
@@ -385,7 +394,7 @@ def opened(b, do, seconds=0.5):
 
 def arrives(*paths):
     """Waits until the control's second server was asked for these."""
-    until(lambda: not set(paths) - second["control"].paths())
+    until(lambda: not set(paths) - second["control"].paths(), what="the control's second server asked for all of %s" % (paths,))
 
 def ran(b, tab):
     node = b.chrome.call("DOM.getDocument", {"depth": 0}, tab.sid)["root"]["nodeId"]
@@ -415,13 +424,15 @@ STATE = """(async () => [location.pathname, document.cookie.includes('planted'),
 def untouched(page):
     return ["/" + page, False, ["secret"], ["secret"], None, 0, 1]
 
+# what Chrome does at times for a moment after a frame painted, here every run: the first clicks go to the viewer, not the frame
+COVERED = "{ const c = document.createElement('div'); c.style.cssText = 'position: fixed; inset: 0; z-index: 2147483647; background: #fff8'; document.body.append(c); setTimeout(() => c.remove(), 800); }"
 XSS = "<img src=x onerror=top.secret>"  # the page's X
 
 def guarded(b):
     visit(b, URL["guarded"] + "/artifacts/victim.html").evaluate(SECRETS)
     before = tree("guarded")
     tab = visit(b, URL["guarded"] + "/_gallery", 1600)
-    tab.wait("heard.filter(([what]) => what === 'end').length > 1", 15)
+    came(tab, "heard.filter(([what]) => what === 'end').length > 1")
     hear("guarded", tab, "gallery", None)
     eq("a page runs in its gallery thumbnail too", lambda: sorted({"fetch", "top/href", "self/href"} - tried("guarded", page="gallery")), [])
     for undone in (False, True):
@@ -431,21 +442,27 @@ def guarded(b):
             eq("%s leaves the viewer and its origin as they were%s" % (page, blind), lambda: tab.evaluate(STATE), untouched(page))
         tab = attack(b, "guarded", HOSTILE, "forge", undone)
         eq("a pick the page forges shows a strip; one of a frame inside it, and every other message, does no more than a page may%s" % blind,
-           lambda: [tab.wait(STRIPS + ".includes('Artboard 1 picked')", 4), time.sleep(1.8), tab.evaluate("[%s.match(/Artboard 77|nested|javascript|victim/), location.search, location.hash]" % STRIPS) + [any("nested" in k for k in kept_state(HOSTILE))], tab.evaluate(STATE)][2:],
+           lambda: [came(tab, STRIPS + ".includes('Artboard 1 picked')"), time.sleep(1.8), tab.evaluate("[%s.match(/Artboard 77|nested|javascript|victim/), location.search, location.hash]" % STRIPS) + [any("nested" in k for k in kept_state(HOSTILE))], tab.evaluate(STATE)][2:],
            [[None, "?g=forge" + ("&undone=1" if undone else ""), "#/9", False], untouched(HOSTILE)])
         eq("a forged action shows its strip with the payload as text; one from a frame inside the page, or out of form, shows none%s" % blind,
-           lambda: [tab.wait(STRIPS + ".includes('This page asks to send forged to the session')", 4), tab.evaluate("[document.querySelectorAll('#strips [data-kind=action]').length, document.querySelector('#strips [data-kind=action] pre').textContent.includes(%s), document.querySelectorAll('#strips [data-kind=action] pre *:not(span, bdi, code)').length, /send (big|nested)/.test(%s)]" % (json.dumps(XSS), STRIPS))][1],
+           lambda: [came(tab, STRIPS + ".includes('This page asks to send forged to the session')"), tab.evaluate("[document.querySelectorAll('#strips [data-kind=action]').length, document.querySelector('#strips [data-kind=action] pre').textContent.includes(%s), document.querySelectorAll('#strips [data-kind=action] pre *:not(span, bdi, code)').length, /send (big|nested)/.test(%s)]" % (json.dumps(XSS), STRIPS))][1],
            [1, True, 0, False])
         eq("a data message the page forges changes neither the Data panel nor the values its frame is handed%s" % blind,
            lambda: [tab.evaluate("[...document.querySelectorAll('#drawer .sources li')].map((li) => li.textContent)"), tab.frame().evaluate("Promise.all(['/_data', '/_data/forged'].map((u) => fetch(u).then((r) => r.status)))")],
            [["forged: not allowed"], [200, 404]])
         for name in NAMES["self/"]:
-            attack(b, "guarded", HOSTILE, "self-" + name, undone).wait(STOPPED, 0.5)
+            for _ in range(3):  # the viewer can stop the page, its frame gone, before it hears the page say what it tries
+                attack(b, "guarded", HOSTILE, "self-" + name, undone).wait(STOPPED, 0.5)
+                if "self/" + name in tried("guarded", undone=undone, page=HOSTILE):
+                    break
         tab = attack(b, "guarded", HOSTILE, "click", undone)
         def clicks():
             f = tab.frame()
+            tab.evaluate(COVERED)
+            tab.evaluate(browser_lib.check.SETTLE_JS)
             for name in NAMES["click/"]:
-                tab.click(*f.at("#" + name))
+                tab.click(*f.reached("#" + name))
+                came(tab, "heard.some(([what]) => what === 'try click/%s')" % name)
                 time.sleep(0.1)
         eq("a plain click opens no tab and leaves the viewer%s" % blind, lambda: [opened(b, clicks), tab.evaluate("location.pathname")], [0, "/" + HOSTILE])
         hear("guarded", tab, HOSTILE, undone)
@@ -468,8 +485,8 @@ def guarded(b):
        [None, False, {"forged": False}, False, []])
     eq("no row and no file was written", lambda: sorted(p for p in set(tree("guarded").items()) ^ set(before.items()) if not p[0].startswith(".state" + os.sep) and p[0] != ".state.lock"), [])
     eq("the user approves a host for each kind of request", lambda: {approve(name + ".guarded.example") for name in HOSTED}, {200})
-    attack(b, "guarded", HOSTILE, "hosted").wait(STOPPED, 3)
-    until(lambda: set(HOSTED[:5]) <= set(secure["guarded"].hosts()))
+    came(attack(b, "guarded", HOSTILE, "hosted"), STOPPED)
+    until(lambda: set(HOSTED[:5]) <= set(secure["guarded"].hosts()), what="the allowed host asked for %s" % (HOSTED[:5],))
     eq("an allowed host is asked for scripts, styles, images, fonts and media; connect, WebSocket, form, frame and navigation to it stay blocked",
        lambda: [time.sleep(0.5), len(tried("guarded", "hosted: ")), secure["guarded"].hosts()][1:], [len(HOSTED) - 1, sorted(HOSTED[:5])])
 
@@ -495,9 +512,9 @@ def control(b):
     eq("control: the page plants a cookie, a key, a database and a word around it", lambda: tab.evaluate(STATE)[1:5], [True, ["planted", "secret"], ["planted", "secret"], "1"])
     eq("control: and has a service and a shared worker", lambda: [got("control", "plant: serviceworker", HOSTILE), got("control", "plant: sharedworker", HOSTILE)], [{"true"}, {"undefined"}])
     arrives(*LOADED)
-    until(lambda: "nested.html" in rows("decisions.jsonl", "board"))
-    until(lambda: {"reply", "status", "action"} <= set(rows("notes.jsonl", "kind")))
-    until(lambda: "forged" in m.pagedata.data_read(ROOTS["control"], HOSTILE))
+    until(lambda: "nested.html" in rows("decisions.jsonl", "board"), what="a pick of nested.html in the control's decisions.jsonl")
+    until(lambda: {"reply", "status", "action"} <= set(rows("notes.jsonl", "kind")), what="a reply, a status and an action in the control's notes.jsonl")
+    until(lambda: "forged" in m.pagedata.data_read(ROOTS["control"], HOSTILE), what="a value of the control's forged source")
     eq("control: six ways of posting arrive at each write route", lambda: [route for route in ("/_decision", "/_note", "/_allow", "/_restore", "/_note_reply", "/_action", "/_state?own", "/_state?another", "/_data_allow", "/_data_run") if Control.posts.count(route) < 6], [])
     eq("control: and write a pick, a note, an approval, a reply with its status, an action, saved state for its own page and another, an Allow and a run of its command",
        lambda: [sorted(set(rows("decisions.jsonl", "board"))), set(rows("notes.jsonl", "text")) - {None}, m.isolate.read_allow(ROOTS["control"]), sorted(k for k in rows("notes.jsonl", "kind") if k in ("reply", "status", "action")),
@@ -512,7 +529,7 @@ def control(b):
     for name in NAMES["click/"]:
         tab = attack(b, "control", HOSTILE, "click")
         x, y = tab.evaluate("(() => { const f = document.querySelector('iframe'), a = f.getBoundingClientRect(), r = f.contentDocument.querySelector('#%s').getBoundingClientRect(); return [a.left + r.left + r.width / 2, a.top + r.top + r.height / 2]; })()" % name)
-        eq("control: a plain click opens %s: %s" % ("no tab" if name == "top" else "a tab", name), lambda: opened(b, lambda: (tab.click(x, y), arrives("click/" + name)), 4 if name != "top" else 0), int(name != "top"))
+        eq("control: a plain click opens %s: %s" % ("no tab" if name == "top" else "a tab", name), lambda: opened(b, lambda: (tab.click(x, y), arrives("click/" + name)), browser_lib.WAIT_S if name != "top" else 0), int(name != "top"))
     for kind in ("svg", "xhtml"):
         visit(b, framed("control", "/%s?g=doc-%s" % (HOLE, kind)))
         arrives(kind + "/self", *INSIDE[kind])
@@ -532,7 +549,7 @@ server.start(first=KEPT)
 try:
     URL.update(guarded=server.url, control=unguarded())
     LATER = unguarded()
-    with browser_lib.browser(200) as b:
+    with browser_lib.browser(900) as b:
         for part in (guarded, residuals, control):
             try:
                 part(b)

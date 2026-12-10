@@ -27,6 +27,7 @@ KEYS = {"Tab": 9, "Enter": 13, "Escape": 27, " ": 32, "ArrowLeft": 37, "ArrowUp"
 SETTLE = """(async () => { if (document.fonts) await document.fonts.ready;
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return true; })()"""
 CENTRE = "(() => { const e = document.querySelector(%s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()"
+WAIT_S = float(os.environ.get("BROWSER_TEST_WAIT_S") or 30)  # the most any wait lasts: one whose event comes returns at once
 TRY = "const t = (f) => { try { f(); return 'ok'; } catch (e) { return e instanceof DOMException ? e.name : String(e); } };"
 bad = []
 
@@ -106,13 +107,13 @@ class Server:
         self.url = "http://127.0.0.1:%d" % self.port
 
     def start(self, *args, env=None):
-        """Until it listens, for at most 10 s; stderr goes to serve-<port>.log in the temp folder."""
+        """Until it listens, for at most WAIT_S; stderr goes to serve-<port>.log in the temp folder."""
         environ = dict(os.environ, PREVIEW_PORT=str(self.port), PREVIEW_IDLE_MINUTES="0")
         environ.update(env or {})
         with open(os.path.join(tempfile.gettempdir(), "serve-%d.log" % self.port), "ab") as log:
             self.proc = subprocess.Popen([sys.executable, self.serve, "--docroot", self.root, "--port", str(self.port), *args],
                                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=log, env=environ)
-        until = time.monotonic() + 10
+        until = time.monotonic() + WAIT_S
         while time.monotonic() < until and self.proc.poll() is None:
             if listening(self.port):
                 return self
@@ -137,7 +138,7 @@ class Chrome:
 
     def __init__(self, exe, deadline):
         self.deadline = deadline  # absolute: no read waits past it
-        self.children, self.stand_ins, self.fulfilled = {}, {}, {}
+        self.children, self.stand_ins, self.fulfilled, self.said = {}, {}, {}, {}
         self.buf, self.seq = b"", 0
         self.profile = tempfile.mkdtemp(prefix="tm-viewer-")
         sandbox = ["--no-sandbox"] if os.geteuid() == 0 or os.environ.get("PREVIEW_BROWSER_NO_SANDBOX") == "1" else []
@@ -187,7 +188,7 @@ class Chrome:
             data = data[os.write(self.to_w, data):]
         return self.seq
 
-    def call(self, method, params=None, session=None, seconds=10):
+    def call(self, method, params=None, session=None, seconds=WAIT_S):
         """The result of one command; RuntimeError on an error answer. Every event read meanwhile goes to keep()."""
         want = self.send(method, params, session)
         until = time.monotonic() + seconds
@@ -204,6 +205,11 @@ class Chrome:
         name, p, sid = e["method"], e.get("params") or {}, e.get("sessionId")
         if name == "Target.attachedToTarget" and p["targetInfo"]["type"] == "iframe":
             self.children.setdefault(sid, []).append(p["sessionId"])
+            self.send("Runtime.enable", None, p["sessionId"])  # its console, for said
+        elif name == "Runtime.exceptionThrown" or name == "Runtime.consoleAPICalled" and p.get("type") in ("error", "assert"):
+            details = p.get("exceptionDetails") or {}
+            words = [(details.get("exception") or {}).get("description") or details.get("text")] if details else [a.get("value") or a.get("description") for a in p.get("args", [])]
+            self.said[sid] = (self.said.get(sid, []) + [" ".join(str(w) for w in words)[:200]])[-5:]
         elif name == "Target.detachedFromTarget" and p.get("sessionId") in self.children.get(sid, []):
             self.children[sid].remove(p["sessionId"])
         elif name == "Page.javascriptDialogOpening":
@@ -246,7 +252,7 @@ class Document:
     def __init__(self, chrome, sid):
         self.chrome, self.sid = chrome, sid
 
-    def evaluate(self, expression, seconds=5):
+    def evaluate(self, expression, seconds=WAIT_S):
         """The value of expression (a promise is awaited); RuntimeError with the page's own words when it throws."""
         r = self.chrome.call("Runtime.evaluate", {"expression": expression, "awaitPromise": True, "returnByValue": True}, self.sid, seconds)
         if r.get("exceptionDetails"):
@@ -254,18 +260,26 @@ class Document:
             raise RuntimeError((details.get("exception") or {}).get("description") or details.get("text", "exception"))
         return r.get("result", {}).get("value")
 
-    def wait(self, expression, seconds=5):
-        """expression's first truthy value, polled every 30 ms; TimeoutError when it is still false after seconds."""
-        until = time.monotonic() + seconds
+    def state(self):
+        """Where the document stands, for a wait that ran out: its address, its readyState and its last console errors."""
+        try:
+            at = "%s %s" % tuple(self.evaluate("[location.href, document.readyState]", 2))
+        except Exception as exc:
+            at = repr(exc)
+        return "%s; console errors: %s" % (at, self.chrome.said.get(self.sid) or "none")
+
+    def wait(self, expression, within=WAIT_S):
+        """expression's first truthy value, polled every 30 ms; TimeoutError, with what it waited for and the document's state, when it is still false after within seconds: name one only where the time is the claim."""
+        until, threw = min(time.monotonic() + within, self.chrome.deadline), ""
         while True:
             try:
-                got = self.evaluate(expression)
-            except RuntimeError:  # the document is being replaced
-                got = None
+                got = self.evaluate(expression, max(until - time.monotonic(), 0.1))
+            except (RuntimeError, TimeoutError) as exc:  # the document is being replaced, or its page does not answer
+                got, threw = None, "; it last threw %s" % exc
             if got:
                 return got
             if time.monotonic() >= until:
-                raise TimeoutError("still false after %s s: %s" % (seconds, expression))
+                raise TimeoutError("still false after %s s: %s; at %s%s" % (within, expression, self.state(), threw))
             time.sleep(0.03)
 
     def at(self, selector):
@@ -289,6 +303,20 @@ class Frame(Document):
         x, y = super().at(selector)
         return left + x, top + y
 
+    def reached(self, selector):
+        """at(selector), once a hover there is heard by what selector matches and it has not moved since: for a moment after the frame painted, Chrome can still send the tab's mouse to the viewer, and a control that arrives late moves the rest."""
+        self.evaluate("window.tmOver = null; addEventListener('mousemove', (e) => { window.tmOver = e.target; }, true); 1")
+        until, nudge = time.monotonic() + WAIT_S, 0
+        while True:
+            xy, nudge = self.at(selector), 1 - nudge
+            self.evaluate("window.tmOver = null; 1")
+            self.tab.hover(xy[0] + nudge, xy[1])  # a pixel aside every other time: a mouse that has not moved may go unheard
+            self.evaluate("new Promise((r) => setTimeout(r, 20))")
+            if self.evaluate("!!window.tmOver && !!window.tmOver.closest(%s)" % json.dumps(selector)) and self.at(selector) == xy:
+                return xy
+            if time.monotonic() >= until:
+                raise TimeoutError("the mouse never came to rest on %s in %s s; over %s, at %s" % (selector, WAIT_S, self.evaluate("window.tmOver && window.tmOver.outerHTML.slice(0, 120)"), self.state()))
+
 
 class Tab(Document):
     """A tab: its own document, its frames, and the user's mouse and keys."""
@@ -300,9 +328,9 @@ class Tab(Document):
         """The requests fulfill() answered, as DevTools gives them: url, method, headers, postData."""
         return self.chrome.fulfilled.setdefault(self.sid, [])
 
-    def frame(self, seconds=10):
-        """The newest child frame, once its document is complete and painted; TimeoutError when none came."""
-        until = time.monotonic() + seconds
+    def frame(self):
+        """The newest child frame, once its document is complete and painted; TimeoutError when none came in WAIT_S."""
+        until = time.monotonic() + WAIT_S
         while time.monotonic() < until:
             self.evaluate("new Promise((r) => setTimeout(r, 30))")  # lets attach and detach events in
             for sid in self.chrome.children.get(self.sid, [])[-1:]:
@@ -313,7 +341,7 @@ class Tab(Document):
                         return frame
                 except RuntimeError:  # replaced meanwhile
                     pass
-        raise TimeoutError("no child frame with a process of its own")
+        raise TimeoutError("no child frame with a process of its own, complete, in %s s; at %s" % (WAIT_S, self.state()))
 
     def hover(self, x, y):
         self.chrome.call("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": x, "y": y}, self.sid)
@@ -378,7 +406,7 @@ def visit(b, url, w=1280, h=800, source=""):
         b.chrome.call("Page.addScriptToEvaluateOnNewDocument", {"source": source}, tab.sid)
     b.chrome.call("Page.bringToFront", None, tab.sid)
     b.chrome.call("Page.navigate", {"url": url}, tab.sid)
-    tab.wait("location.href !== 'about:blank' && document.readyState === 'complete'", 10)
+    tab.wait("location.href !== 'about:blank' && document.readyState === 'complete'")
     return tab
 
 
@@ -402,7 +430,7 @@ def browser(seconds=120):
         _no_browser("the browser did not start: %s" % exc)
     try:
         try:
-            chrome.call("Browser.setDownloadBehavior", {"behavior": "deny"}, seconds=30)
+            chrome.call("Browser.setDownloadBehavior", {"behavior": "deny"}, seconds=max(30, WAIT_S))
         except (OSError, EOFError, RuntimeError, TimeoutError) as exc:
             _no_browser("the browser did not start: %s" % exc)
         yield Browser(chrome)
