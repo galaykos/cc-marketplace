@@ -94,7 +94,7 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    ends the turn ("starting card 01 now") binds nothing — the run reads live, is dead,
    and the user waits on a turn that already ended. Register the run first, in the
    same step: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/register-run.sh" --index <00-INDEX.md> --session "${CLAUDE_SESSION_ID}"`
-   (an inline list: `--slug <name>`). It writes `.cc-artifacts/task-runner/active-run.json`
+   (an inline list: `--slug <name>`); pass what it says on stderr on to the user. It writes `.cc-artifacts/task-runner/active-run.json`
    (`slug`, `base`, `branch`, `start_sha`, `index_path`, `session_id`), which arms candor's Stop-hook
    completion clause on this branch only, for this session only; deletes the `gate-pass.json` and
    `bg/bg-<HEAD>.json` an earlier run left, which that clause would trust for HEAD;

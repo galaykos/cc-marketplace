@@ -160,7 +160,7 @@ tier-3 rows are picked without opening the door, and it takes bulk picks like
 There are no suites to offer: the four were retired 2026-09-26, and no plugin may declare
 `dependencies` (an update that adds one leaves it uninstalled and the plugin fails to
 load). A pair that must travel together — `craft-layer` with `ui-ux` and `ui-libraries`,
-`ui-ux` with `ui-libraries` — is a **companion line** under the report
+`ui-ux` and `ui-libraries` with each other, `task-runner` with `candor` — is a **companion line** under the report
 (`references/signals.md` Companions), never an extra option: the companion is already a
 numbered row, so the user picks it by number like any other. `--yes` never installs a
 companion that is not itself in tier 1 or 2; it prints the line instead. A mass install of

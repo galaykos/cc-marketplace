@@ -2,6 +2,12 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.69.2 — 2026-12-10
+
+- **A mis-specified card whose spec was wrong too gets the spec amended**, before the card runs again: `task-execution` § Hard cards sends the run to taskmaster's amendments page (a dated line in the spec, its lint, the cards and coverage row it reaches). Taking a criterion away or going against a user decision is asked before the card changes, or hands-off parks it `needs-user` as it is. With no spec, or no taskmaster, the card's fix is all, as before. Standing: recorded.
+- **`run-state.sh status --closed`** prints a closed run's `slug`, `branch` and `start_sha` under `run=closed` when no run is registered. It is asked for, not the default: skill-router's compaction notice takes any word but `none` for an open run, and an installed copy of it cannot be changed from here. Without the flag a closed run still reads `run=none`. Standing: gate — `run-state.test.sh`, with the hooks that read it.
+- `/task-runner:run` step 1 passes what `register-run.sh` says on stderr on to the user.
+
 ## 0.69.1 — 2026-12-10
 
 - **behavioral-gate: an all-red mocha or cargo run reads `failing-suite`.** `0 passing` over `2 failing`, or `0 passed; 2 failed`, read `empty-suite`, under a `--runner` or `--runner-for` whose empty regex matches those words too. Exit 2 as before, with the right verdict and log line. A run with no tests still reads `empty-suite`. Gate: `behavioral-gate.test.sh` ZR.

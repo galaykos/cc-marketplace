@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.13.5; earlier versions have no entries rather than invented ones.
 
+## 0.17.10 — 2026-12-10
+
+- `/git-workflow:finish` carries `receipt-fresh.sh`'s `; it replaced the failed run of …` words into the report's `Reused:` line. Standing: recorded.
+
 ## 0.17.9 — 2026-12-10
 
 - **`receipt-fresh.sh` says when the pass replaced a failed run.** A suite recorded with task-runner's `check-receipt.sh run --replaces-failed` read as a plain `fresh:` here; the line now ends with the words `check-receipt.sh check` prints, `; it replaced the failed run of <command> (exit <n>): <why>`. The verdict and exit code do not change. Standing: gate — one `receipt-fresh.test.sh` case, red on 0.17.8.

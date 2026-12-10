@@ -2,6 +2,13 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.22 — 2026-12-10
+
+- **A frozen spec a run finds wrong has an amend path.** `task-runner` fixed the card and left the spec and the coverage table saying the old thing. The new `grill/references/amendments.md` is one line per amendment: the spec is corrected in place, gets `- YYYY-MM-DD: <what>; why: <why>; cards: 03, 05` under `## Amendments`, is linted again, the cards it reaches are brought into line (a `done` one by a new card), and only its own `## Coverage` row is checked again. A criterion is never renumbered; a dropped one keeps its id (`C5. dropped 2026-12-10: …`). It asks nothing unless a criterion goes, all or part of it, or a user decision is contradicted; hands-off, that card parks `needs-user`. task-runner 0.69.2 is what reaches for it. Standing: recorded.
+- **`spec-ledger-lint.sh` reads `## Amendments`**: a line in another form is a NOTE (`amendment-form`), never a FAIL, so every spec that passed still passes. Standing: `spec-ledger-lint.test.sh`, five cases red on 0.68.19.
+- `task-cards` no longer promises a full-suite verify per milestone to a `Verify: range` run, task-runner's default, where the suite runs once at the run's close.
+- `coverage-check` points at task-cards' rule on proving a limit by lowering it: an eval run had it write a test seeding 50,000 rows.
+
 ## 0.68.21 — 2026-12-10
 
 - **Number keys and Alt+Shift+P keep working on a mockup page when Chrome takes the keyboard focus from it more than once.** Under load Chrome can hand the focus to the window around the page. The viewer gave it back the first time; a second time, or after you had clicked in the page, it did not, and the keys did nothing until the next click. A press on the bar's text still keeps the focus there, so you can select and copy it. Gate: `viewer.test.sh`.

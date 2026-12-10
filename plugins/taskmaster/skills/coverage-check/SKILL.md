@@ -32,6 +32,8 @@ staged decision with no conforming card is a GAP; a card that alters a named
 surface against the contract is drift. Keep it distinct from the criteria check —
 a decision is not a success criterion.
 
+**A spec amended mid-run** gets only its amended rows checked again: follow `../grill/references/amendments.md`.
+
 ## The two directions, and drift
 
 Walk the correspondence both ways — one direction misses half the failures:
@@ -92,7 +94,7 @@ Do not proceed to the handoff while any finding is unresolved. Present the
 matrix with its `Recommended:` line, each pick one of these options:
 
 - **PLACEMENT** → no question: move it into that card's `<criterion>`, extend its
-  `<verify>` to detect it, list each edit in one line, and continue. It becomes a GAP to
+  `<verify>` to detect it (a limit: lowered in the test, task-cards § Acceptance criteria rules), list each edit in one line, and continue. It becomes a GAP to
   ask about only when no command the card can run would detect it.
 - **GAP** → *Add a card* (hand the authoring to the task-cards skill — never
   write the card here) / *Fold into an existing card* (name it) / *Reclassify the

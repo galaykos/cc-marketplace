@@ -232,6 +232,11 @@ clone's package.json is the newer by a fraction of a second and the helper would
 read from git's order, not run on macOS). bash 5 already reads nanoseconds and can do that: 2 of 40 clones on Linux tmpfs,
 whose mtimes are coarser, since before this note.
 
+### bun.lockb named as bun.lock
+
+2026-12-10 (backlog L385-F1). Either bun lock was recorded as `bun.lock`; `package.json -nt <a file that is not there>`
+is true, so a project on the binary lock always read stale. With both, `bun.lock` is named alone, the one bun reads.
+
 ## plugins/stack-scan/scripts/sync-plan.sh
 
 ### Header

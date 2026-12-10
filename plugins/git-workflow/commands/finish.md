@@ -35,8 +35,8 @@ the failures reported; no destination options for broken work. First run
 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/receipt-fresh.sh" --name suite --root "<the branch's worktree>" --cmd "<the full suite command you would run>"`.
 Reuse only when it prints `fresh: …`, exits 0, and its `<head7>` equals
 `git rev-parse --short=7 <branch>`: the suite already passed there on this exact tree, so
-do not run it again, put `Reused: suite passed at <head7> (<cmd>)` in the report, and use
-the receipt log that line names (`.cc-artifacts/task-runner/receipts/suite-<HEAD12>.txt` in that
+do not run it again, put `Reused: suite passed at <head7> (<cmd>)` in the report, followed by that line's
+`; it replaced the failed run of …` words when it has them, and use the receipt log that line names (`.cc-artifacts/task-runner/receipts/suite-<HEAD12>.txt` in that
 worktree, or `.claude/task-runner/…` from a task-runner before 2026-11-14) as the suite output tail. Anything else (`stale: …`, another exit, another
 head) runs the suite.
 

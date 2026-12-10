@@ -169,6 +169,11 @@ A forecast ("too large", "infeasible") parks nothing. Preamble clause 10 binds y
   re-dispatched once with "attempt the first step"; a second is the second strike.
 - A **split**: check the children's files are disjoint, append each as the next-numbered card and, where the
   index has milestones, to the parent's milestone `Cards:` line, mark the parent `parked (split: <numbers>)`, re-run it against its unchanged verify once they close. A third level of splits parks `needs-user`.
+- **The spec was wrong too** (a mis-specified card of a set that has one): taking a criterion away, all or part of it,
+  or going against a user decision is theirs: ask before touching the card, or hands-off park it `needs-user` as it is.
+  Else fix the card and, before it runs, load `taskmaster:coverage-check` and follow the amendments page it names: a
+  dated line in the spec, its lint, the cards and coverage row it reaches (keep the edits if scope.sh warns). No spec,
+  or no such page: the card's fix is all. Standing: recorded.
 - At close, `scripts/park-check.sh --index <index>` lists parks with no reason (gate where run; a reason's truth is
   recorded); each gets its first attempt.
 

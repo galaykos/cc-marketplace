@@ -144,8 +144,9 @@ milestones — each one independently shippable and verifiable:
 
 - A milestone ends at a state worth having even if work stops there: "landing
   page live without signup", "export works for admins only".
-- The index gains a milestone grouping; each milestone closes with its own
-  full-suite verify, not just per-card checks — milestone boundaries are where
+- The index gains a milestone grouping; on a serial run each milestone closes with
+  its own review, and on a per-card one a full-suite verify (`Verify: range`, task-runner's
+  default, runs the suite once, at the run's close) — milestone boundaries are where
   integration bugs surface.
 - Order milestones by risk and value, not by architectural layer: "walking
   skeleton first" beats "all migrations, then all endpoints, then all UI".
