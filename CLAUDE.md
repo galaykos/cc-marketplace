@@ -62,7 +62,7 @@ build even though no eval runs there. Three rules:
   `ls -d plugins/resilience/evals/*/ | wc -l`).
 - **Three runs cannot separate a regression from a flake.** State the run count and the vote spread
   with any delta, or do not state the delta.
-- **Score without cost is half a result.** Report agent cost per arm (`costUsd − judgeCostUsd`,
+- **Score without cost is half a result.** Report agent cost per arm (`costUsd - judgeCostUsd`,
   subagents included) beside any pass count. A plugin that costs more at an equal score is a finding.
 
 So a grader passing proves nothing about the skill unless a control arm shows the base model failing

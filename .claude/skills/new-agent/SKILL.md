@@ -1,6 +1,6 @@
 ---
 name: new-agent
-description: Scaffold a subagent .md — name/description/tools/model/effort frontmatter, role-procedure-checklist body.
+description: Scaffold a subagent .md — name/description/tools/model/effort frontmatter, role-goal-checklist body.
 argument-hint: [agent-name] [purpose]
 disable-model-invocation: true
 ---

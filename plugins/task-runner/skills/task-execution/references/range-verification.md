@@ -1,7 +1,8 @@
 # Range verification — `Verify: range` in the index
 
 Read this when `00-INDEX.md` carries a `Verify: range` line above its card table (taskmaster's
-`task-cards/references/index-grammar.md`). An overseer milestone brief carries the line and
+`task-cards/references/index-grammar.md`), or when the run has no index and was started without
+`--per-card` or `--crew`. An overseer milestone brief carries the line and
 taskmaster's task-cards copies it into the index; `/task-runner:run` writes it itself before the
 first card of every serial run (not `--tracks`) started without `--per-card` or `--crew`, at any size and without asking
 (`commands/run.md` step 1).
