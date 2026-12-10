@@ -4,6 +4,10 @@ All notable changes to the stack-scan plugin. Earlier releases (0.1.0–0.6.3) w
 recorded; plugin-scout, which was merged into this plugin, kept its own changelog (up to
 0.15.10) — it is in git history under its old directory, last present at commit `db97e51`.
 
+## 0.21.4 — 2026-12-10
+
+- **The scout suggests `candor` beside `task-runner`.** A Companions row in `references/signals.md`: candor's Stop gate is the only check on a task-runner run's close. The row cites its evidence (the `enabledPlugins` key, or the row or pick that named task-runner). Standing: recorded; `pc_scout_names` gates the plugin name only.
+
 ## 0.21.3 — 2026-12-03
 
 - **`tests/pins.test.ts` type-checks on CLI 2.1.335 as well as the pinned 2.1.300.** The engine parameter is typed as `Engine` rather than derived from `test`, whose second argument 2.1.335 widens to `TestBody | TestOptions`. No module change. Standing: gate — `official-validate.sh` failed this plugin on 2.1.335 before the change and passes on both builds after it.
