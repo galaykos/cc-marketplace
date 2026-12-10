@@ -56,8 +56,9 @@ Scaffold a new hook from $ARGUMENTS. Steps:
    # TODO: what it catches and what it misses, in at most three lines.
    {
      input=$(cat)   # hook payload arrives as JSON on stdin
-     # TODO: hook logic. Print nothing unless the trigger matches; a PreToolUse
-     # block is a deliberate exit 2 here, every error path still exits 0.
+     # TODO: hook logic. Print nothing unless the trigger matches. To block a
+     # PreToolUse call, print a deny decision as JSON on stdout
+     # (hookSpecificOutput: permissionDecision "deny", permissionDecisionReason).
    } 2>/dev/null
    exit 0
    EOF
