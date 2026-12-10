@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # bash32-harnesses.sh — runs every plugins/*/scripts/__tests__/*.test.sh under bash 3.2 (macOS /bin/bash) in a container built from scripts/bash32-harnesses.Dockerfile and fails on a red one; its summary names each harness that ran no case. --shard I/N runs the Ith of N shares balanced by scripts/bash32-harnesses.weights, harness paths given run only those, --list prints the set and runs nothing.
-# Misses: macOS's own userland (BSD tools, APFS); hook cases that live only in scripts/smoke/; the cases a harness skips itself (no browser, Playwright, pytest, ffmpeg or docker), listed when a line starts SKIP or says NOT exercised or '... skipped', not failed; a harness green only after another ran in the same container; a case that needs the internet, which the container does not reach. Exit 2 when it cannot run: no docker, an image not built in 3 tries, a stale skip-list entry, a run reporting a harness count other than the one sent.
+# Misses: macOS's own userland (BSD tools, APFS); hook cases that live only in scripts/smoke/; the cases a harness skips itself (no browser, Playwright, pytest, ffmpeg or docker), listed when a line starts SKIP or says NOT exercised or '... skipped', not failed; a harness green only after another ran in the same container; a case that needs the internet, which the container does not reach. Exit 2 when it cannot run: no docker, an image not built in 3 tries, a stale skip-list entry, an offline container that does not start, a run reporting a harness count other than the one sent.
 # Why, limits, history: rationale/derivations/scripts.md § scripts/bash32-harnesses.sh
 
 set -uo pipefail
 DOCKERFILE=scripts/bash32-harnesses.Dockerfile
 PER_HARNESS=600 # seconds; the slowest took 154 s in CI on 2026-12-09
 KILL_AFTER=10   # seconds between a harness's TERM at that limit and its KILL
-PIDS=512        # the container's process limit; a full run held 89 at once at most on 2026-12-10
+PIDS=512        # the container's limit on tasks (processes and threads); a full run held 89 at once at most on 2026-12-10
 WEIGHTS=scripts/bash32-harnesses.weights # seconds per harness, for the shards
 
 # Whole harnesses not run, one "<path> <reason>" per line, each for a reason that is not a bash difference; a harness red under bash 3.2 is a fault to fix, never an entry.
@@ -25,7 +25,7 @@ ran_no_case() {
 }
 
 # run_list <harness>...: runs each with bash, at most PER_HARNESS s, prints its output as it comes and then a summary; exit 1 when one is red.
-# Each harness writes a file of its own, which tail follows: what a process it left behind writes later reaches no other harness's output, and cannot hold the run open as it would a pipe. tail ends when the marker sleep does.
+# One file per harness, followed by tail until the marker sleep ends: a process a harness left behind would hold a pipe open.
 run_list() {
   local t s rc n=0 nred=0 nnone=0 red='' none='' d out skips mark tp
   d=$(mktemp -d) && skips=$(mktemp "$d/XXXXXX") || exit 2
@@ -74,8 +74,7 @@ in_container() {
   { git init -q && git add -A && git commit -qm snapshot; } > /dev/null || { echo "bash32-harnesses: the tree did not commit in the image"; exit 2; }
   run_list "$@"
   how=$?
-  # The container's cgroup counts processes; on a host where it is not readable this says nothing.
-  [ ! -r /sys/fs/cgroup/pids.peak ] || echo "bash32-harnesses: most processes at once: $(cat /sys/fs/cgroup/pids.peak) of $(cat /sys/fs/cgroup/pids.max); refused at the limit: $(sed -n 's/^max //p' /sys/fs/cgroup/pids.events)"
+  [ ! -r /sys/fs/cgroup/pids.peak ] || echo "bash32-harnesses: most tasks at once: $(cat /sys/fs/cgroup/pids.peak) of $(cat /sys/fs/cgroup/pids.max); refused at the limit: $(sed -n 's/^max //p' /sys/fs/cgroup/pids.events)"
   return "$how"
 }
 
@@ -94,10 +93,10 @@ try3() {
   done
 }
 
-# every_harness: the whole set, in an order no locale changes.
+# every_harness: the whole set.
 every_harness() {
   local t
-  for t in plugins/*/scripts/__tests__/*.test.sh; do [ -f "$t" ] && printf '%s\n' "$t"; done | LC_ALL=C sort
+  for t in plugins/*/scripts/__tests__/*.test.sh; do [ -f "$t" ] && printf '%s\n' "$t"; done
 }
 
 # skip_list <skips>: the skip list's one reader: "<path from the top level><tab><reason>" per entry, given relative or absolute; exit 2 on an entry with no reason or naming no harness.
@@ -142,7 +141,7 @@ image() {
 # Plain progress: quiet mode (-q) leaves a failed RUN step's log out, so apk's reason would never reach the job log.
 # --load: a buildx builder of the docker-container kind leaves the image in its own cache without it.
 build() { docker build --progress=plain --load -t "$tag" - < "$DOCKERFILE"; }
-# offline: sets ns to a container with no network but an address and a default route on its own lo; the harness container joins it. The LAN cases (design-kit check, preview, serve; taskmaster preview, serve) find an address there, nothing inside reaches out, and NET_ADMIN stays in this one. The hosts entry and the 1 s limit: musl waits 5 s for a name server that never answers, longer than serve.py's callers wait for it.
+# offline: sets ns to a container with no network but an address and a default route on its own lo; the harness container joins it, for the LAN cases (design-kit check, preview, serve; taskmaster preview, serve).
 offline() {
   ns=$(docker run -d --rm --pull=never --network none --hostname bash32 --add-host bash32:10.32.0.2 --dns 127.0.0.1 --dns-option timeout:1 --dns-option attempts:1 --cap-drop=ALL --cap-add=NET_ADMIN -u 0 "$tag" sleep 3600 < /dev/null) \
     && docker exec "$ns" sh -c 'ip addr add 10.32.0.2/32 dev lo && ip route add default dev lo src 10.32.0.2' < /dev/null \
@@ -178,8 +177,9 @@ self_test() {
   out=$(run_list "$t/h/oom.test.sh" 2>&1); rc=$?
   got=$rc; case "$out" in (*"ended after"*) got="$rc, an ended-after line" ;; (*"oom.test.sh: exit 137, killed before its 600 s"*) ;; (*) got="$rc, no killed-before line" ;; esac
   check 'run: a harness killed before its limit is not said to have passed it' 1 "$got"
-  # late.test.sh leaves a process that writes to its output while next.test.sh runs.
-  fixture_harness "$t/h/late.test.sh" 'echo "PASS a"; (sleep 1; echo "SKIP: a late line") &' && fixture_harness "$t/h/next.test.sh" 'echo "PASS b"; sleep 2' || exit 2
+  # late.test.sh leaves a process that writes to its output once next.test.sh runs, which waits for that and fails if it never comes.
+  fixture_harness "$t/h/late.test.sh" 'echo "PASS a"; (until [ -e ../next ]; do sleep 0.1; done; echo "SKIP: a late line"; : > ../late) &' \
+    && fixture_harness "$t/h/next.test.sh" 'echo "PASS b"; : > ../next; i=0; until [ -e ../late ]; do [ $i -lt 100 ] || exit 1; sleep 0.1; i=$((i + 1)); done' || exit 2
   out=$(cd "$t/h" && run_list late.test.sh next.test.sh 2>&1); rc=$?
   got=$rc; case "$out" in (*"a late line"*) got="$rc, the late line in the output" ;; esac
   check 'run: what a harness left running writes later reaches no other harness' 0 "$got"
@@ -191,6 +191,9 @@ self_test() {
   fixture_harness "$t/h/two.test.sh" 'echo out; echo err >&2' || exit 2
   got=$(run_list "$t/h/two.test.sh" "$t/h/green.test.sh" 2>&1 | sed -n '/^== /,/^-- /p' | grep -v '^[=-][=-] ' | tr '\n' '|')
   check "run: each harness's output is printed whole, once, in order" 'out|err|ok|SKIP: no browser here|' "$got"
+  mkdir "$t/slow" && printf '#!/bin/sh\nsleep 1\nexec "%s" "$@"\n' "$(command -v tail)" > "$t/slow/tail" && chmod +x "$t/slow/tail" || exit 2
+  got=$(PATH="$t/slow:$PATH"; run_list "$t/h/two.test.sh" 2>&1 | sed -n '/^== /,/^-- /p' | sed 's/^== .*/==/; s/^-- .*/--/' | tr '\n' '|')
+  check "run: a harness's output comes whole before its exit line, however far tail is behind" '==|out|err|--|' "$got"
   fixture_harness "$t/h/none1.test.sh" 'echo "SKIP: no browser here"' && fixture_harness "$t/h/none2.test.sh" 'echo "SKIP: x"; echo "PASS a.test.sh (no browser: nothing ran)"' \
     && fixture_harness "$t/h/none3.test.sh" 'echo "SKIP: x"; echo "0 passed, 0 failed"' && fixture_harness "$t/h/some.test.sh" 'echo "SKIP: x"; echo "3 passed, 0 failed"' \
     && fixture_harness "$t/h/wide.test.sh" 'echo "PASS a"; echo "x: the SHOOT path was NOT exercised"; echo "test_x ... skipped %no ffmpeg%" | tr % "\047"' || exit 2
@@ -258,14 +261,14 @@ rc=2" "$got"
   case $got in (*--cap-add*) out="--cap-add in: $got" ;; esac
   case $out in (*' missing from: '* | --cap-add*) got=$out ;; (*) got=locked ;; esac
   check 'host: the harness container has no capability, a process limit, and the offline container for its network' locked "$got"
-  got="$(grep '^docker run -d ' "$t/dcalls" | grep -c -e ' --network none ') offline, $(grep -c '^docker kill ns1$' "$t/dcalls") ended"
-  check 'host: the offline container has no network and is ended with the run' '1 offline, 1 ended' "$got"
+  got="$(grep '^docker run -d ' "$t/dcalls" | grep -c -e ' --network none ') offline, $(grep '^docker run -d ' "$t/dcalls" | grep -c -e ' --cap-add=NET_ADMIN ') NET_ADMIN, $(grep -c '^docker exec ns1 .*ip addr add .*ip route add default ' "$t/dcalls") address, $(grep -c '^docker run --rm .*--name cc-bash32-ns1 ' "$t/dcalls") named, $(grep -c '^docker kill ns1 cc-bash32-ns1$' "$t/dcalls") ended"
+  check 'host: the offline container has no network, gets an address, and both containers are ended with the run' '1 offline, 1 NET_ADMIN, 1 address, 1 named, 1 ended' "$got"
   check "host: the tree is packed without macOS's ._ files" COPYFILE_DISABLE=1 "$(cat "$t/tarenv")"
   out=$(NSRC=1 host 'x' 0); rc=$?
   got=$rc; case "$out" in (*"the offline network did not start"*) ;; (*) got="$rc, no offline line" ;; esac
   check 'host: an offline container that does not start exits 2' 2 "$got"
   : > "$t/dcalls"; out=$(EXRC=1 host 'x' 0); rc=$?
-  got="$rc, $(grep -c '^docker kill ns1$' "$t/dcalls") ended, $(grep -c '^docker run --rm ' "$t/dcalls") run"
+  got="$rc, $(grep -c '^docker kill ns1 ' "$t/dcalls") ended, $(grep -c '^docker run --rm ' "$t/dcalls") run"
   check 'host: an offline container whose address is refused exits 2 and is ended, with nothing run' '2, 1 ended, 0 run' "$got"
   out=$(host 'bash32-harnesses: bash 3.2.57(1)-release ran 2 harnesses, 1 red, 0 ran no case' 1); rc=$?
   check 'host: a run with a red harness exits 1' 1 "$rc"
@@ -284,7 +287,7 @@ rc=2" "$got"
   out=$(cd "$t/repo" && "$BASH" "$self" --list "$t/h/none1.test.sh" 2>&1); rc=$?
   got=$rc; case "$out" in (*"outside this repo"*) ;; (*) got="$rc, no outside line" ;; esac
   check 'args: a harness outside the repo exits 2' 2 "$got"
-  if locale -a 2> /dev/null | grep -qix 'en_US[.]utf-\{0,1\}8'; then
+  if grep -qix 'en_US[.]utf-\{0,1\}8' <<< "$(locale -a 2> /dev/null)"; then
     : > "$t/repo/plugins/p/scripts/__tests__/B.test.sh" && : > "$t/repo/plugins/p/scripts/__tests__/a-b.test.sh" && : > "$t/repo/plugins/p/scripts/__tests__/ab.test.sh" || exit 2
     got=$(cd "$t/repo" && LC_ALL=en_US.UTF-8 "$BASH" "$self" --list --shard 0/2)
     check 'pick: a shard holds the same harnesses in the C and the en_US.UTF-8 locale' "$(cd "$t/repo" && LC_ALL=C "$BASH" "$self" --list --shard 0/2)" "$got"
@@ -340,11 +343,12 @@ fi
 image
 ns=''
 log=$(mktemp) || exit 2
-trap 'rm -f "$log"; [ -z "$ns" ] || docker kill "$ns" > /dev/null 2>&1' EXIT
+# Both are killed: an interrupted run would leave its harness container running to the end of the set.
+trap 'rm -f "$log"; [ -z "$ns" ] || docker kill "$ns" "cc-bash32-${ns:0:12}" > /dev/null 2>&1' EXIT
 offline
 # COPYFILE_DISABLE: without it macOS's tar packs a ._ file beside each file with extended attributes, and a ._*.sh reaches the harnesses as a script.
 tree | COPYFILE_DISABLE=1 tar --null -T - -cf - \
-  | docker run --rm -i --init --pull=never --network "container:$ns" --cap-drop=ALL --pids-limit "$PIDS" "$tag" \
+  | docker run --rm -i --init --name "cc-bash32-${ns:0:12}" --pull=never --network "container:$ns" --cap-drop=ALL --pids-limit "$PIDS" "$tag" \
     bash -c 'mkdir w && cd w && tar xf - && exec bash scripts/bash32-harnesses.sh --in-container "$@"' sh "${run[@]}" 2>&1 \
   | tee "$log"
 rc=${PIPESTATUS[2]}
