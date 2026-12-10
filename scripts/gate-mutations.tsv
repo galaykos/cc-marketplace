@@ -11,3 +11,4 @@ command-guard-force-push-asks	plugins/command-guard/hooks/destructive-guard.sh	d
 secret-scanning-aws-akia	plugins/secret-scanning/hooks/patterns.tsv	(A3T[A-Z0-9]|AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}	(A3T[A-Z0-9]|ASIA|ABIA|ACCA)[0-9A-Z]{16}	bash plugins/secret-scanning/scripts/__tests__/scan-hook.test.sh
 ask-ledger-third-block	plugins/ask-ledger/hooks/gate.sh	if [ "$n" -ge 2 ]; then	if [ "$n" -ge 3 ]; then	bash plugins/ask-ledger/scripts/__tests__/gate-hook.test.sh
 hook-footprint-stray-write	plugins/skill-router/hooks/route.sh	  [ -n "$cwd" ] && [ -d "$cwd" ] || exit 0	  [ -n "$cwd" ] && [ -d "$cwd" ] || exit 0; : > "$cwd/STRAY-WRITE"	bash scripts/smoke/plugin-data-state-tests.sh
+agent-trigger-any-description	scripts/lib/plugin-checks.sh	grep -q '^description:.*\(Delegate when\|PROACTIVELY\|Spawned by\)' <<<"$fm"	grep -q '^description:.*' <<<"$fm"	bash scripts/smoke/validate-fixtures/gate-fixtures-check.sh

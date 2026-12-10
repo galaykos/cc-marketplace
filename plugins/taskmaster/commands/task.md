@@ -52,13 +52,14 @@ runs through execution to a green suite; branch-finish/merge/PR stay manual.
 
    Then, if the stack-scan plugin is installed (the installed-versions skill or
    /stack-scan:report is available), run its inventory and hand the
-   required-vs-installed table to context-scout as hard constraints. If it is not
-   installed, skip that — context-scout falls back to reading manifests itself.
-2. Invoke the grill skill from this plugin. Dispatch the context-scout agent on the
-   task description, with the brain map's absolute path and any `brain map is behind HEAD`
-   line per grill's Step 0, and fold its report into the ambiguity ledger BEFORE asking the
+   required-vs-installed table to step 2 (to context-scout, when it is dispatched) as hard
+   constraints. If it is not installed, skip that — step 2 reads the manifests itself.
+2. Invoke the grill skill from this plugin. Learn what the repo answers first (grill's Step 0:
+   read it yourself, or dispatch the context-scout agent on the task description when it is
+   large or unfamiliar, with the brain map's absolute path and any `brain map is behind HEAD`
+   line), and fold those facts into the ambiguity ledger BEFORE asking the
    user anything. Then, after that fold and before the question rounds, derive the
-   upgraded task statement from the raw prompt plus the scout report per grill's
+   upgraded task statement from the raw prompt plus those facts per grill's
    prompt-upgrade reference.
 3. Run batched question rounds per the grill skill until every ledger row is CLEAR
    or explicitly accepted as ASSUMED. For whole-experience tasks, slice first per

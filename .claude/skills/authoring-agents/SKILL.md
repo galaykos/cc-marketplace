@@ -1,6 +1,6 @@
 ---
 name: authoring-agents
-description: Use when writing or editing a subagent .md — frontmatter (name, description, tools, model, effort), PROACTIVELY phrasing, tool scoping, worker vs reviewer.
+description: Use when writing or editing a subagent .md — frontmatter (name, description, tools, model, effort), the dispatch trigger (Delegate when, PROACTIVELY), tool scoping, worker vs reviewer.
 ---
 
 ## Anatomy
@@ -14,7 +14,7 @@ agent's entire system prompt:
 
     ---
     name: <agent-name>
-    description: Use PROACTIVELY when <situation> — <what it returns>.
+    description: Delegate when <situation> — <what it returns>.
     tools: Read, Grep, Glob
     model: inherit
     effort: xhigh
@@ -100,11 +100,20 @@ escalates it at dispatch — neither is a registry candidate.
 The main thread decides whether to delegate from the description alone; the
 body is never consulted at dispatch time.
 
-- Use "Use PROACTIVELY when/for/after …" phrasing to mark agents the main
-  thread should reach for without being asked.
+- Say when delegation is worthwhile: "Delegate when <situation> — <what it
+  returns>." The situation is one where a second context pays: many reads
+  whose content the caller does not need, a blind second reader, work that
+  runs beside the caller's. Work the main thread finishes in a handful of
+  tool calls is not one.
+- "Use PROACTIVELY when/for/after …" is the older form, still on most agents
+  here. Reword an agent when you touch it, not in a sweep. `pc_frontmatter`
+  (**gate**) accepts either, or `Spawned by` for an agent only another
+  artifact dispatches. The word did not cause dispatch where it was measured;
+  whether the new form dispatches more is unmeasured:
+  `rationale/derivations/scripts-lib.md` § pc_frontmatter: agent dispatch trigger.
 - Describe the situations that warrant dispatch — file types, events, task
-  shapes — not the agent's virtues. "Expert in X" matches nothing; "Use
-  PROACTIVELY after structural changes or new modules" matches a moment in
+  shapes — not the agent's virtues. "Expert in X" matches nothing; "Delegate
+  when a structural change spans several modules" matches a moment in
   the workflow.
 - Say what comes back — findings list, diff, file:line table — so the
   caller knows what to do with the result.

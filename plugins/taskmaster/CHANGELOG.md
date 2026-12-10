@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.25 — 2026-12-10
+
+- **The grill reads the repo itself; the context-scout is dispatched only for a large or unfamiliar codebase.** Step 0 used to dispatch the scout before every first question. Measured on one task, 10 runs per arm on Opus 5.5: both ways passed 10 of 10 with the same grounded defaults, and no cost difference was shown (scout cheaper in 4 of 10 pairs, p = 0.75; medians $3.23 with the forced scout, $2.76 without). `/taskmaster:task`, `/taskmaster:brainstorm`, the prompt-upgrade reference and the scout's own description say the same. A boosted run still dispatches its recon lenses. Not measured: `/taskmaster:brainstorm`, a UI task (where the main thread now notes the visual surface and theme tokens itself), and a large repository.
+
 ## 0.68.23 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_BOOST`, `CC_CARDLINT`, `CC_PREVIEW_GUARD`, `CC_REMIND`, `CC_TASKMASTER_LINT` and `TASKMASTER_BOOST` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. `CC_CLARIFY_GATE` is read as before. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.

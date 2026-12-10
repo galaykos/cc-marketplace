@@ -3070,3 +3070,12 @@ What waits belongs to a document, not to a load (H2, then N1). The first fix dro
 - **Seen.** 1 red in 40 runs of the `keys` sequence, 4 at a time beside 6 busy loops on 6 CPUs; the focus and blur log of that run shows the real hand-back, the repair, then the test's own with `BODY` active. Two hand-backs in a row are red every time.
 - **Fix.** The window's `blur` notes that the focus went to the frame (`inPage`); a hand-back with `<body>` active then returns it too. A `pointerdown` in the viewer clears the note, so a press on the bar's text keeps the focus and its text can be copied. `build()` clears it: focusing the new frame before its document is there left Chrome with no frame focused (28ad25b8's fault), 5 of one copy's first 6 loaded runs. After: 150 of 150, under 5 copies and 7 busy loops.
 - **Not chosen.** `frame.blur(); frame.focus()` in place of `contentWindow.focus()`: it keeps the iframe the active element and passed 125 loaded runs, but misses the clicked page.
+
+## plugins/taskmaster/skills/grill/SKILL.md
+
+### Step 0: the scout became conditional (2026-12-10, taskmaster 0.68.25)
+
+- **What.** Step 0 dispatched `context-scout` before every first question. It now reads the repo in the main thread and dispatches the scout only when that would take more than a handful of reads.
+- **Why.** The "unhobbling agent harnesses" post reports a forced fact-finding specialist costing more where the lead repeated the lookups anyway. U1 case b tested it here (2026-12-10, Opus 5.5, one task, 10 runs per arm, no Bash): scout forced against the wording shipped here. Both arms passed 10 of 10, `grounded-defaults` included. The manipulation held: scout dispatched in 10 of 10 forced runs and 0 of 10 others. Cost not shown: forced arm cheaper in 4 of 10 pairs, p = 0.75, medians $3.232 against $2.757.
+- **Limits.** One task in one small repository; the control passed at the ceiling, so the case can show a regression and never a gain. Runs were bimodal in both arms (4 of 20 stopped after round 1 to ask in plain text). Not measured: `/taskmaster:brainstorm`, a UI task, a large repository, and the sentence telling the main thread to note the visual surface and theme tokens, which was added after the run. The judgment "more than a handful of reads" is agent-graded.
+- **Not chosen.** Removing the agent: boosted runs dispatch it per recon lens (`skills/ultra/references/dispatch-tiers.md`), and mid-round lookups brief it in the background.

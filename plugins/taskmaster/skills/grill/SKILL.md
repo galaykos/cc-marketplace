@@ -18,17 +18,20 @@ Scale to blast radius: a one-file bugfix earns zero to two questions; a feature 
 crosses module boundaries earns full rounds. Every question must be able to change
 what gets built — if any answer leads to the same code, delete the question.
 
-## Step 0 — scout before asking
+## Step 0 — read the repo before asking
 
-Dispatch `context-scout` with the raw task description before asking the user anything. Fold its
-report into the ledger, then derive an upgraded task statement from the raw prompt plus that report
-per `references/prompt-upgrade.md` — sharpen the objective, name implied constraints, never
+Before asking the user anything, find what the repo already answers. Read those files yourself;
+dispatch `context-scout` with the raw task description only when that would take more than a
+handful of reads (a large or unfamiliar codebase). Reading it yourself, also note what later steps
+take from the scout's report: the visual surface and, on a UI task, the theme tokens. Fold the
+facts, yours or its report, into the ledger, then derive an upgraded task statement from the raw
+prompt plus those facts per `references/prompt-upgrade.md` — sharpen the objective, name implied constraints, never
 reinterpret scope. Boosted runs bind this step differently: `../ultra/references/dispatch-tiers.md`.
 Every scout dispatch also carries the brain map's absolute path when one exists
 (`.cc-artifacts/brain/INDEX.md`, older projects `brain/INDEX.md`) and any
 `brain map is behind HEAD` line this session showed: a subagent never sees SessionStart output.
 
-- "Already answered by code" entries become CLEAR rows with evidence. Never ask the
+- "Already answered by code" facts become CLEAR rows with evidence. Never ask the
   user something the codebase answers (a prompt the code contradicts excepted, below)
   — it burns trust and attention.
 - "Only the user can answer" entries seed the first question round.

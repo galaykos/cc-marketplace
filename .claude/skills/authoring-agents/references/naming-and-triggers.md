@@ -34,12 +34,12 @@ Exceptions that keep their established names (do not rename): `code-reviewer`,
 
 ## Proactive-trigger arbitration
 
-`description: Use PROACTIVELY …` means the main thread may dispatch the agent
+`description: Delegate when …` (or the older `Use PROACTIVELY …`) means the main thread may dispatch the agent
 without being asked. That is a loaded gun when N agents all say "after editing
 code": one `.tsx` save nominally wakes ui-ux-reviewer, a11y-engineer, the frontend reviewer,
 code-reviewer. The fix is at authoring time, in the description:
 
-- **Name one surface.** A PROACTIVELY trigger must state the specific surface —
+- **Name one surface.** The trigger must state the specific surface —
   a file kind, a pipeline phase, an artifact — not "after any change". "after
   editing a migration or schema", not "after writing code".
 - **One surface, one owner.** Two agents that would fire on the same surface must
@@ -52,4 +52,4 @@ code-reviewer. The fix is at authoring time, in the description:
   several agents racing on one file.
 
 An agent whose trigger cannot name its surface in one clause is not ready to be
-PROACTIVE — ship it as an on-demand `/command` instead.
+dispatched unasked — ship it as an on-demand `/command` instead.

@@ -3,7 +3,7 @@
 # kind: command|hook|agent|skill · phase: understand|shape|decide|plan|build|verify|review|ship|any
 # yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
 # Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
-taskmaster:context-scout	agent	understand	pre-question-codebase-scan	a taskmaster interrogation starts and no grounding scan has run for it	-
+taskmaster:context-scout	agent	understand	pre-question-codebase-scan	a taskmaster interrogation starts in a large or unfamiliar codebase and no grounding scan has run for it	-
 taskmaster:spec-adversary	agent	decide	spec-hole-adversary	a frozen taskmaster spec exists and has not been red-teamed	-
 taskmaster:task-cards	skill	plan	spec-to-task-cards	a frozen taskmaster spec exists and no card index has been written for it: single-prompt, one-sitting cards in a dependency-aware index with parallel groups	code-architecture:plan-before-code
 # generated:start — rows rendered by scripts/generate.sh from .chassis.json `lane` keys; edit the manifest, not these rows

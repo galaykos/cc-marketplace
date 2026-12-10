@@ -36,7 +36,8 @@ Without arguments it asks for a description first. The pipeline then:
 
 1. Runs the stack-scan inventory first when that plugin is installed, so
    constraints come from lockfiles instead of guesses
-2. Dispatches the context-scout agent to scan the codebase before asking you anything
+2. Reads the codebase before asking you anything, dispatching the context-scout agent when
+   it is large or unfamiliar
 3. Asks batched clarifying questions until every item in the ambiguity ledger is
    resolved. Round 1 always asks the detail level (Guided: the worker picks the
    implementation; Exact: cards prescribe the edits) and lists the known bugs of what
