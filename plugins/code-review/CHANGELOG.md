@@ -11,6 +11,10 @@ file is what makes an upgrade readable. Newest first.
 - **`/code-review:review`'s rv/ sweep runs from the repository root.** The line read `.cc-artifacts/code-review/rv` relative to the shell's directory, so from a subdirectory it missed the root's patches. It now runs in `$(git rev-parse --show-toplevel)`; outside a git work tree it fails with git's error and removes nothing.
 - Standing: gate. `detect-analyzers.test.sh` 136 → 214 checks, 34 of them red against 0.39.1; `rv-sweep.test.sh` 14 → 17, the subdirectory and outside-a-work-tree cases red against 0.39.1.
 
+## 0.39.2 — 2026-12-09
+
+- **The structural row quotes code-architecture's trigger whole.** The "module" narrowing moved into code-architecture 0.21.7's `lane.tsv` trigger, which `review.md` quotes, so the line the dispatch reads and the line its owner declares are one text, held equal by `scripts/__tests__/review-trigger-parity.test.sh`. The narrowing itself is unchanged: a new file inside an existing directory, or a test file, does not dispatch the structural pass by itself. Standing: gate for the parity; agent-graded for the dispatch.
+
 ## 0.39.1 — 2026-12-09
 
 - **deptrac before 0.19 gets an invocation it can run.** `detect-analyzers.sh` passed `--config-file` to every deptrac, an option 0.18 and earlier do not have. It now reads deptrac's version from `composer.lock`, else `vendor/composer/installed.json` (`qossmic/deptrac-shim`, `qossmic/deptrac`, `deptrac/deptrac`, `sensiolabs-de/*`): before 0.19 the config goes as an argument (`analyse depfile.yaml`), 0.19 and later get `--config-file`. With neither entry a `depfile.*` config, the pre-0.19 default name, gets the argument form; `deps.md` says to rerun with `--config-file` when a newer deptrac rejects it.

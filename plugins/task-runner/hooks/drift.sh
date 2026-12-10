@@ -1,5 +1,6 @@
 #!/bin/bash
-# PostToolUse on Edit/Write/MultiEdit with no registered run: asks once per request when 12+ files (p90 of measured edit-turns) were edited since the last typed message and at least half go unnamed in it; new-directory files and breadth words ("rename", "everywhere") exempt.
+# PostToolUse on Edit/Write/MultiEdit outside a live run (templates/blocks/run-live.md: under 24 h idle, this session's or none, this branch, a card open): asks once per request when 12+ files (p90 of measured edit-turns) were edited since the last human prompt and at least half go unnamed in it; new-directory files and breadth words ("rename", "everywhere") exempt.
+# The prompt is candor gate.sh's `human` after leading IDE-context text is dropped, or a slash command with arguments; read back at most 8 MiB, past which it says once it could not find it and then reads only what is written after.
 # Misses: depth inside a named file, a fan-out's total, a request built over several messages, wide phrasings off the word list; advisory. CC_REMIND=off or CC_DRIFT=off, else /config cc_remind / cc_drift; fails open.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/hooks/drift.sh
 
@@ -57,6 +58,43 @@ tr_state_dir() {
   printf '%s\n' "$new"
 }
 
+# Shared block templates/blocks/run-live.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/run-live.md
+# cc_run_live <tr_dir> <root> <session_id> <card-status.sh>: status 0 when <tr_dir>/active-run.json is a live run: it, its index or a
+# scope file there modified within cc_run_ttl_min, naming <session_id> or no session (or no <session_id> given), registered on the branch
+# <root> has checked out (or HEAD detached), and its index unreadable or holding a card whose status word is not in --closed.
+# cc_run_scopes <tr_dir>: each scope.json or scope-*.json there not older than active-run.json, one per line.
+# Misses: a run idle past the TTL (no write to any of those); a scope path holding a newline.
+cc_run_ttl_min=1440
+cc_run_live() {
+  local run="$1/active-run.json" idx owner rb here closed open
+  [ -r "$run" ] || return 1
+  idx=$(jq -r '.index_path? // empty' "$run" 2>/dev/null)
+  case "$idx" in '') ;; /*) ;; *) idx="$2/$idx" ;; esac
+  [ -n "$idx" ] && [ -r "$idx" ] || idx=""
+  # -L: card-status.sh writes a symlinked index at its target, so the link's own mtime never moves.
+  [ -n "$(find -L "$run" ${idx:+"$idx"} "$1"/scope.json "$1"/scope-*.json -prune -mmin -"$cc_run_ttl_min" 2>/dev/null)" ] || return 1
+  owner=$(jq -r '.session_id? // empty' "$run" 2>/dev/null)
+  [ -z "$owner" ] || [ -z "$3" ] || [ "$owner" = "$3" ] || return 1
+  rb=$(jq -r '.branch? // empty' "$run" 2>/dev/null)
+  here=$(git -C "$2" symbolic-ref -q HEAD 2>/dev/null) && here=${here#refs/heads/} || here=""
+  [ -z "$rb" ] || [ -z "$here" ] || [ "$rb" = "$here" ] || return 1
+  [ -n "$idx" ] || return 0
+  closed=$(bash "$4" --closed 2>/dev/null) || closed=""
+  open=$(bash "$4" --index "$idx" --list --words 2>/dev/null |
+    awk -F'\t' -v C=" $closed " '{ t++; if (!index(C, " " $2 " ")) o++ } END { if (t > 0) print o + 0 }')
+  [ "$open" != 0 ]
+}
+cc_run_scopes() {
+  local run="$1/active-run.json" s
+  for s in "$1"/scope.json "$1"/scope-*.json; do
+    [ -r "$s" ] || continue
+    # bash before 5 reads -nt to the whole second; find -newer decides when neither direction holds.
+    if [ "$run" -nt "$s" ] || { ! [ "$s" -nt "$run" ] && [ -n "$(find -L "$run" -prune -newer "$s" 2>/dev/null)" ]; }; then continue; fi
+    printf '%s\n' "$s"
+  done
+}
+
 {
   [ "$(cc_option CC_REMIND on)" = "off" ] && exit 0
   [ "$(cc_option CC_DRIFT on)" = "off" ] && exit 0
@@ -76,8 +114,10 @@ tr_state_dir() {
   tr_dir=$(tr_state_dir "$root")
   if [ -d "$tr_dir" ] && [ ! -e "$tr_dir/.gitignore" ]; then printf '*\n' > "$tr_dir/.gitignore" 2>/dev/null; fi
 
-  # A registered run, not a scope file, hands the turn to scope.sh: a leftover scope.json would mute both hooks.
-  [ -r "$tr_dir/active-run.json" ] && exit 0
+  # A live run owns the turn, scope file or not: an inline run writes none, and its request ("/task-runner:run …") names no file,
+  # so every edit would read as unnamed. A leftover scope.json with no live run mutes neither hook.
+  sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
+  cc_run_live "$tr_dir" "$root" "$sid" "$(dirname "$0")/../scripts/card-status.sh" && exit 0
 
   tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
   [ -n "$tp" ] && [ -r "$tp" ] || exit 0            # no transcript → nothing to compare against
@@ -85,27 +125,91 @@ tr_state_dir() {
   # The threshold is the p90 of 169 measured edit-turns; re-derive it from your own transcripts before changing it.
   DRIFT_FLOOR=12          # p90 of 169 measured edit-turns; see the header
   UNNAMED_RATIO=2         # at least half the files unnamed in the ask (1/N where N=2)
+  TAIL_MAX_BYTES=8388608  # 8 MiB: how far back the request is looked for; past it, drift says so rather than guess
+  TAIL_FIRST_BYTES=262144 # the first read; each miss reads four times as much, up to TAIL_MAX_BYTES
 
-  # Transcript lines are JSON objects, not JSON-encoded strings: `fromjson` would discard every one and silence the hook.
-  tail_json=$(tail -n 900 "$tp" 2>/dev/null)
-  [ -n "$tail_json" ] || exit 0
+  # The request is the last human prompt, as candor gate.sh's CLOSING_JQ `human` defines it (atext, utext, lead and human are
+  # its text; drift.test.sh holds them equal): a Stop hook's feedback, a compact summary, a bare slash command's wrapper or a
+  # notification is no request. Leading IDE-context text (<ide_opened_file>…) is dropped first, and a slash command carrying
+  # <command-args> is a request (`typed`). Lines are read raw and parsed one by one (`fromjson?`), so a line cut by the byte
+  # window or still being written is skipped. Prints "A <ask as JSON>", then "F <path>" per file edited since and "C <path>"
+  # per file created since; with no request, "N", then "F <path>" per file edited.
+  TURN_JQ='
+    def atext: [(.message.content // [])[]? | select(type == "object" and .type == "text") | .text] | join("\n");
+    def utext: if (.message.content | type) == "string" then .message.content else atext end;
+    def lead: utext | ltrimstr(" ") | ltrimstr("\n");
+    def human: .type == "user" and (.isMeta != true) and (.isCompactSummary | not)
+      and ([(.message.content // [])[]? | select(type == "object" and .type == "tool_result")] | length) == 0
+      and (lead | (startswith("<") or startswith("[SYSTEM NOTIFICATION") or startswith("Stop hook feedback:")
+                   or startswith("Caveat:") or startswith("Another Claude session sent")) | not);
+    def ide_skip: if .type == "user" and (.message.content | if type == "string" then contains("<ide_")
+        elif type == "array" then any(.[]; type == "object" and .type == "text" and (.text | type == "string" and contains("<ide_")))
+        else false end) then .message.content |= (
+        def strip: sub("^\\s*(<ide_[a-z_]+>[\\s\\S]*?</ide_[a-z_]+>\\s*)+"; "");
+        if type == "string" then (strip as $s | if $s == "" then . else $s end)
+        elif type == "array" then ([ .[] | if type == "object" and .type == "text" then .text |= strip else . end
+            | select((type == "object" and .type == "text" and .text == "") | not) ] as $s | if ($s | length) == 0 then . else $s end)
+        else . end) else . end;
+    def typed: .type == "user" and (.isMeta != true) and (.message.content | type == "string" and contains("<command-name>"))
+      and ((([.message.content | capture("<command-args>(?<a>[\\s\\S]*?)</command-args>") | .a] | first) // "") | test("\\S"));
+    def edited: [.[] | .message.content // [] | if type == "array" then .[] else empty end
+      | select(type == "object" and .type == "tool_use")
+      | select(.name == "Edit" or .name == "Write" or .name == "MultiEdit")
+      | .input.file_path // empty | strings] | unique;
+    [inputs | fromjson? | select(type == "object") | ide_skip] as $e
+    | ([range(0; $e | length) | select($e[.] | human or typed)] | last) as $h
+    | if $h == null then "N", ($e | edited | .[] | "F " + .)
+      else "A " + ($e[$h] | utext | tojson),
+        ($e[$h + 1:] | edited | .[] | "F " + .),
+        ($e[$h + 1:][] | .toolUseResult | select(type == "object" and .type == "create") | .filePath // empty | strings | "C " + .)
+      end'
+  size=$(wc -c < "$tp" 2>/dev/null | tr -d ' ')
+  case "$size" in '' | *[!0-9]*) exit 0 ;; esac
+  # Past the bound with no request found, the marker keeps "<size> <said>", then each file edited, one per line: nothing before <size>
+  # is a request, so later calls read only what was written since; a line still being written at <size> is dropped, not read.
+  far="$tr_dir/drift-far-$(printf '%s' "$tp" | cksum 2>/dev/null | cut -d' ' -f1)"
+  was="" seen="" said=0
+  [ -f "$far" ] && { read -r was said; seen=$(cat); } < "$far" 2>/dev/null
+  case "$was$said" in '' | *[!0-9]*) was="" seen="" said=0 ;; esac
+  if [ -n "$was" ] && [ "$was" -le "$size" ] && [ $((size - was)) -le "$TAIL_MAX_BYTES" ]; then
+    cut=$(tail -c +"$was" "$tp" 2>/dev/null | head -c 1)
+    since=$(tail -c +$((was + 1)) "$tp" 2>/dev/null | if [ -n "$cut" ]; then tail -n +2; else cat; fi | jq -nrR "$TURN_JQ" 2>/dev/null) || exit 0
+    whole=0
+  else
+    [ -z "$was" ] || { rm -f "$far" 2>/dev/null; was="" seen="" said=0; }
+    n=$TAIL_FIRST_BYTES
+    while :; do
+      [ "$n" -lt "$TAIL_MAX_BYTES" ] || n=$TAIL_MAX_BYTES
+      if [ "$size" -le "$n" ]; then
+        since=$(jq -nrR "$TURN_JQ" < "$tp" 2>/dev/null) || exit 0; whole=1
+      else
+        # The first line of a byte window is cut mid-line: dropped, so the window starts at a line of its own.
+        since=$(tail -c "$n" "$tp" 2>/dev/null | tail -n +2 | jq -nrR "$TURN_JQ" 2>/dev/null) || exit 0; whole=0
+      fi
+      case "$since" in A\ *) break ;; esac
+      [ "$whole" = 0 ] && [ "$n" -lt "$TAIL_MAX_BYTES" ] || break
+      n=$((n * 4))
+    done
+  fi
+  case "$since" in
+    A\ *) [ ! -e "$far" ] || rm -f "$far" 2>/dev/null ;;
+    N*)
+      # No request in the whole transcript: nothing to compare against. One past the bound: say so, once per such stretch.
+      [ "$whole" = 0 ] || exit 0
+      seen=$( { printf '%s\n' "$seen"; printf '%s\n' "$since" | sed -n 's/^F //p'; } | grep . | sort -u)
+      count=$(printf '%s' "$seen" | grep -c . 2>/dev/null)
+      mkdir -p "$tr_dir" 2>/dev/null && [ -w "$tr_dir" ] || exit 0
+      [ -e "$tr_dir/.gitignore" ] || printf '*\n' > "$tr_dir/.gitignore" 2>/dev/null
+      if [ "$said" = 1 ] || [ "${count:-0}" -lt "$DRIFT_FLOOR" ]; then printf '%s %s\n%s\n' "$size" "$said" "$seen" > "$far" 2>/dev/null; exit 0; fi
+      printf '%s 1\n%s\n' "$size" "$seen" > "$far" 2>/dev/null || exit 0
+      jq -cn --arg ctx "$(printf 'task-runner: %s files were edited in the last 8 MiB of this transcript, and the request they answer lies further back, so drift cannot check them against it and does not guess from an older line. Whether each was asked for is yours to say. (Advisory; CC_DRIFT=off silences it.)' "$count")" \
+        '{hookSpecificOutput:{hookEventName:"PostToolUse",additionalContext:$ctx}}'
+      exit 0 ;;
+    *) exit 0 ;;
+  esac
 
-  ask=$(printf '%s\n' "$tail_json" | jq -rs '
-      (map(select(.type=="user" and (.message.content|type=="string"))) | last | .message.content) // ""
-    ' 2>/dev/null)
+  ask=$(printf '%s\n' "$since" | sed -n '1s/^A //p' | jq -r '. // ""' 2>/dev/null)
   [ -n "$ask" ] || exit 0
-
-  # One slurp emits both lists: "F <path>" for each file edited since the request, "C <path>" for each it created.
-  since=$(printf '%s\n' "$tail_json" | jq -rs '
-      (map(.type=="user" and (.message.content|type=="string")) | rindex(true)) as $i
-      | (if $i == null then [] else .[$i+1:] end)
-      | (map(.message.content // [] | if type=="array" then .[] else empty end
-            | select(.type=="tool_use")
-            | select(.name=="Edit" or .name=="Write" or .name=="MultiEdit")
-            | .input.file_path // empty)
-         | unique | .[] | "F " + .),
-        (map(.toolUseResult | select(type=="object" and .type=="create") | .filePath // empty) | .[] | "C " + .)
-    ' 2>/dev/null)
   files=$(printf '%s\n' "$since" | sed -n 's/^F //p')
   count=$(printf '%s\n' "$files" | grep -c . 2>/dev/null)
   [ "${count:-0}" -ge "$DRIFT_FLOOR" ] || exit 0
