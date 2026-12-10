@@ -218,7 +218,7 @@ FILES
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_shared_blocks
 pc_shared_blocks() {
   local root="${1:-plugins}" bdir="${2:-templates/blocks}" bad=0 f blk content fn name pair
-  for pair in state-root:cc_state_root bash-write-targets:cc_bash_write_targets bash-write-chunks:cc_bash_write_chunks option-resolver:cc_option plugin-state:cc_plugin_state heredoc-bodies:cc_strip_heredoc_bodies 'bash-write-effects:cc_bash_(effects_mark|write_effects)' 'prompt-shape:cc_prompt_[a-z_]+' 'write-scope:cc_scope_[a-z]+' quote-match:cc_quote_match process-cost:cc_process_cost phase-file:cc_phase_file phase-guard:cc_phase_guard 'phase-writer:cc_phase_(writer|newest|run)' 'run-live:cc_run_(live|scopes)' 'card-file:cc_card_(file|depends)' milestone-heading:cc_milestone_awk; do
+  for pair in state-root:cc_state_root bash-write-targets:cc_bash_write_targets bash-write-chunks:cc_bash_write_chunks option-resolver:cc_option plugin-state:cc_plugin_state heredoc-bodies:cc_strip_heredoc_bodies 'bash-write-effects:cc_bash_(effects_mark|write_effects)' 'prompt-shape:cc_prompt_[a-z_]+' 'write-scope:cc_scope_[a-z]+' quote-match:cc_quote_match process-cost:cc_process_cost phase-file:cc_phase_file phase-guard:cc_phase_guard 'phase-writer:cc_phase_(writer|newest|run)' 'run-live:cc_run_(live|scopes)' 'run-state:cc_run_(state|get)' 'card-file:cc_card_(file|depends)' milestone-heading:cc_milestone_awk; do
     name=${pair%%:*}; fn=${pair#*:}
     [ -r "$bdir/$name.md" ] || continue
     blk=$(cat "$bdir/$name.md")

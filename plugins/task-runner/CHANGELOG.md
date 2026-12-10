@@ -2,6 +2,12 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.68.16 — 2026-12-10
+
+- **`scripts/run-state.sh status` says what state the registered run is in.** It prints one `key=value` line each for `run` (`live`, `idle`, `other-session`, `other-branch`, `closed-cards`, or `none`), slug, branch, owner, start_sha and index, plus one `scope=` per scope file in force. `live` is the test the scope lock uses. skill-router, brain, taskmaster and code-review call it from their hooks when task-runner is installed, instead of reading its files their own way; code-architecture's drift-review asks the model to. `status` only: what a run still owes is candor's clause 4, which reads the files itself, because candor must work with no task-runner installed. Standing: gate — `run-state.test.sh` gives one fixture to the script, to scope.sh and to each of those hooks; which copy the model runs is recorded.
+- **`check-receipt.sh run` warns before a run whose result will not be recorded.** When the receipt holds a failed run of a different command at this commit and tree, it says so on stderr before the command starts, not only after; the run still happens. Standing: gate — `check-receipt.test.sh`.
+- **Three lines say what the code does.** `review-skip.sh`'s usage said the hook asks the user about a skip (it notes it), `negative-control.sh` named a `Skipped:` label the docs dropped, and the plugin description said every review routes to task-executor (it is the shared worker when no domain worker is named).
+
 ## 0.68.15 — 2026-12-10
 
 - **`plan-overlap.sh` counts only cards.** A numbered notes file (`03-notes.md`) or a `00-OVERVIEW.md` was read as a card: it joined a level and drew `no-files`. A file is a card now by taskmaster's test: it holds a `<card>` or `**Verify:**` line, or the index names it by file name, row number or a `Cards:` line. A file that is none of these is left out without a word; a notes file that shares a card's number still counts.

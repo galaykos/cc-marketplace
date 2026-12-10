@@ -25,11 +25,13 @@ type Live = {
   mtimes?: Record<string, number>
   ledgers?: string[]
   oldLedgers?: string[]
+  runDir?: string[]
+  runState?: { exitCode?: number; stdout: string }
   failVersion?: boolean
 }
 
 function seat(on: On, live: Live = {}) {
-  const world = { told: [] as (string | undefined)[] }
+  const world = { told: [] as (string | undefined)[], asked: [] as string[][] }
   const files = live.files ?? {}
 
   mock.env(on, live.env ?? {})
@@ -37,11 +39,22 @@ function seat(on: On, live: Live = {}) {
   on('session.version', () => (live.failVersion ? { deny: 'no version' } : { value: { version: live.version ?? '2.1.294' } }))
   on('session.cwd', () => ({ value: ROOT }))
   on('session.id', () => ({ value: 's1' }))
-  on('process.run', ($, e) =>
-    e.argv.join(' ') === 'git rev-parse --show-cdup'
-      ? { value: { exitCode: 0, stdout: '\n', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
-      : { deny: `unexpected command: ${e.argv.join(' ')}` },
-  )
+  on('process.run', ($, e) => {
+    const state = live.runState
+    const ran = { exitCode: 0, stdout: '\n', stderr: '', isStdoutTruncated: false, isStderrTruncated: false }
+
+    if (e.argv.join(' ') === 'git rev-parse --show-cdup') {
+      return { value: ran }
+    }
+
+    if (state !== undefined && e.argv[2] === '--run-state') {
+      world.asked.push([...e.argv])
+
+      return { value: { ...ran, ...state } }
+    }
+
+    return { deny: `unexpected command: ${e.argv.join(' ')}` }
+  })
   on('fs.read', ($, e) => {
     const text = files[e.path]
 
@@ -56,7 +69,7 @@ function seat(on: On, live: Live = {}) {
       : { value: { kind: 'file' as const, size: text.length, mtimeMs: live.mtimes?.[e.path] ?? NOW, isLink: false } }
   })
   on('fs.list', ($, e) => {
-    const names = { [`${ROOT}/.cc-artifacts/taskmaster`]: live.ledgers, [`${ROOT}/.claude/taskmaster`]: live.oldLedgers }[e.path]
+    const names = { [`${ROOT}/.cc-artifacts/task-runner`]: live.runDir, [`${ROOT}/.cc-artifacts/taskmaster`]: live.ledgers, [`${ROOT}/.claude/taskmaster`]: live.oldLedgers }[e.path]
 
     return names === undefined
       ? { deny: `ENOENT: ${e.path}` }
@@ -91,6 +104,62 @@ describe('compaction steering', () => {
     expect(told).toContain(
       'State found: arc phase build owned by task-runner, declared by this session (.cc-artifacts/cc-phase/); task-runner run mods-round-3 on branch feat/mods-round-3, cards at .cc-artifacts/taskmaster/tasks/mods-round-3/00-INDEX.md (.cc-artifacts/task-runner/active-run.json); scope lock active (.cc-artifacts/task-runner/scope.json); open taskmaster ledger(s): ledger-mods.md (.cc-artifacts/taskmaster/).',
     )
+  })
+
+  test('reads a delegated card’s scope-<id>.json as a scope lock', async ($, on) => {
+    const world = seat(on, { files: PIPELINE, runDir: ['active-run.json', 'scope-01.json', 'scope-02.json', 'scope.txt'] })
+
+    await compacted($)
+
+    expect(world.told[0]).toContain('scope lock active (.cc-artifacts/task-runner/scope-01.json, .cc-artifacts/task-runner/scope-02.json).')
+  })
+
+  test('takes the run and its locks from task-runner’s run-state.sh when it answers', async ($, on) => {
+    const scopes = ['01', '02', '03', '04', '05'].map(id => `scope=${ROOT}/.cc-artifacts/task-runner/scope-${id}.json\n`).join('')
+    const world = seat(on, { files: PIPELINE, runDir: ['scope.json'], runState: { stdout: `run=live\nslug=told\nbranch=b=1\nowner=s1\nstart_sha=abc\nindex=x/00-INDEX.md\n${scopes}` } })
+
+    await compacted($)
+
+    const dir = '.cc-artifacts/task-runner'
+
+    expect(world.told[0]).toContain(
+      `task-runner run told on branch b1, cards at x/00-INDEX.md (${dir}/active-run.json); scope lock active (${dir}/scope-01.json, ${dir}/scope-02.json, ${dir}/scope-03.json, ${dir}/scope-04.json, +1 more).`,
+    )
+    expect(world.asked.map(argv => [argv[0], argv[1]?.endsWith('/hooks/compact-capsule.sh'), ...argv.slice(2)])).toEqual([['bash', true, '--run-state', ROOT, ROOT, 's1']])
+  })
+
+  test('says why a run is not live, and names no lock for it', async ($, on) => {
+    const world = seat(on, { files: PIPELINE, runDir: ['scope-01.json'], runState: { stdout: 'run=other-session\nslug=told\nbranch=b\nindex=\n' } })
+
+    await compacted($)
+
+    expect(world.told[0]).toContain('task-runner run told on branch b, registered by another session (.cc-artifacts/task-runner/active-run.json).')
+    expect(world.told[0]).not.toContain('scope lock active')
+  })
+
+  test('leaves a session task-runner says has no run untouched (no output)', async ($, on) => {
+    const world = seat(on, { files: { [`${ROOT}/.cc-artifacts/task-runner/scope.json`]: '{}' }, runState: { stdout: '' } })
+
+    await compacted($, { instructions: 'keep the API names' })
+
+    expect(world.told).toEqual(['keep the API names'])
+  })
+
+  test('leaves a session task-runner says has no run untouched (run=none)', async ($, on) => {
+    const world = seat(on, { files: { [`${ROOT}/.cc-artifacts/task-runner/scope.json`]: '{}' }, runState: { stdout: 'run=none\n' } })
+
+    await compacted($, { instructions: 'keep the API names' })
+
+    expect(world.told).toEqual(['keep the API names'])
+  })
+
+  test('reads the files itself when run-state.sh fails', async ($, on) => {
+    const world = seat(on, { files: PIPELINE, runDir: ['scope-01.json'], runState: { exitCode: 1, stdout: 'run=none\n' } })
+
+    await compacted($)
+
+    expect(world.told[0]).toContain('task-runner run mods-round-3 on branch feat/mods-round-3')
+    expect(world.told[0]).toContain('scope lock active (.cc-artifacts/task-runner/scope-01.json)')
   })
 
   test('names the card in progress, its criteria and the done list for the summarizer to keep', async ($, on) => {

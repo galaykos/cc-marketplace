@@ -520,6 +520,8 @@ cd_effect_added <root> <file> prints what a run added to <file>, nothing past 1 
 
 ## plugins/code-review/hooks/review-debt.sh
 
+**2026-12-10, 0.39.4 (backlog WP12).** "A crashed run's stale one too" was this hook's own named miss. Only `idle` and `other-branch` stop silencing: another session's live run commits to the same HEAD, and a run whose cards are all closed still owes its own close review, so both stay silent. A malformed or unowned run reads live and stays silent too.
+
 ### Header, THE RULE
 
 Moved when the reminder stopped saying "Per-card reviews do not cover cross-card changes." (code-review 0.34.1): the clause spoke of task-runner cards to users who never ran task-runner.

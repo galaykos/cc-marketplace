@@ -210,6 +210,16 @@ commit "next to a stale old run" old/i.ts old/j.ts old/k.ts old/l.ts old/m.ts ol
 fires "once .cc-artifacts/task-runner/ exists, a stale .claude/ run file no longer silences" "$(prompt)" "NewTenant.php"
 skill code-review:review
 rm -rf "$R/.claude/task-runner" "$R/.cc-artifacts/task-runner"
+# A run for another branch does not cover this one's files, once task-runner's run-state.sh says so (it sits beside the plugin here);
+# with the plugin alone the file's existence silences, as before. task-runner's run-state.test.sh holds the other states.
+elsewhere() { mkdir -p "$R/.cc-artifacts/task-runner" && printf '{"branch":"elsewhere"}\n' > "$R/.cc-artifacts/task-runner/active-run.json"; }
+mkdir -p "$FX/alone/code-review" && cp -R plugins/code-review/hooks "$FX/alone/code-review/"
+commit "beside another branch's run" oth/a.ts oth/b.ts oth/c.ts oth/d.ts oth/e.ts oth/f.ts oth/g.ts app/Http/Middleware/Elsewhere.php; elsewhere
+fires "another branch's run does not silence" "$(prompt)" "Elsewhere.php"
+commit "beside it again" oth/h.ts oth/i.ts oth/j.ts oth/k.ts oth/l.ts oth/m.ts oth/n.ts app/Http/Middleware/Elsewhere2.php
+SRC_H="$H"; H="$FX/alone/code-review/hooks/review-debt.sh"
+silent "twin: with no task-runner installed it does, as before" "$(prompt)"
+H="$SRC_H"; rm -rf "$R/.cc-artifacts/task-runner"; skill code-review:review
 
 # ---- off switches ---------------------------------------------------------------------
 commit "impersonation" app/Http/Middleware/Impersonate.php
