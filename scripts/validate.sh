@@ -96,11 +96,13 @@ fm_linter() {
 }
 
 # Every skills/<name>/SKILL.md, in plugins and in .claude/skills (the tracked project skills): terminated frontmatter, name + description, a body within budget.
+n_skill=0
 for d in plugins/*/skills/*/ .claude/skills/*/; do
   [ -d "$d" ] || continue
   # A symlinked project skill is someone else's file mounted here; only skills whose bytes live here are gated.
   [ -L "${d%/}" ] && continue
   f="${d}SKILL.md"
+  [ -f "$f" ] && n_skill=$((n_skill + 1))
   fm_structural "$f" || continue
   if bud=$(pc_skill_budget "$f"); then :; else
     # "budget <path> <kind> <n> [:line]" -> one sentence naming the measure that
@@ -116,8 +118,10 @@ for d in plugins/*/skills/*/ .claude/skills/*/; do
 done
 
 # Commands need frontmatter with description:; agents additionally need name:
+n_cmd_agent=0
 for f in plugins/*/commands/*.md plugins/*/agents/*.md; do
   [ -f "$f" ] || continue
+  n_cmd_agent=$((n_cmd_agent + 1))
   fm_structural "$f"
 done
 
@@ -135,7 +139,9 @@ for f in plugins/*/.claude-plugin/plugin.json; do
 done
 
 # Jargon and removed-artifact guards (HARD) over every functional .md, plugin-root doc and project skill; patterns, rescues and escapes live in pc_jargon and pc_removed_refs.
+n_content=0
 while IFS= read -r mdf; do
+  [ -f "$mdf" ] && n_content=$((n_content + 1))
   # The jargon exemption is taskmaster's and task-runner's alone; every other check here walks them too.
   case "$mdf" in
     plugins/taskmaster/*|plugins/task-runner/*) ;;
@@ -191,7 +197,9 @@ while IFS= read -r m; do err "$m"; done < <(pc_browser_copies plugins)
 
 # Plugins ship only functional .md: root README/CHANGELOG/ROADMAP, SKILL.md and references/, commands/, agents/, evals/ (read by `claude plugin eval`).
 allow_md='^(README|CHANGELOG|ROADMAP)\.md$|^skills/[^/]+/SKILL\.md$|^skills/[^/]+/references/.+\.md$|^commands/[^/]+\.md$|^agents/[^/]+\.md$|^evals/.+\.md$'
+n_md=0
 while IFS= read -r mdf; do
+  n_md=$((n_md + 1))
   pc_doc_location "$mdf" "$allow_md" >/dev/null \
     || err "$mdf: non-functional doc inside a plugin — specs/design/task history belong in .cc-artifacts/taskmaster/, not plugins/"
 done < <(find plugins -name '*.md')
@@ -733,6 +741,24 @@ for pj in plugins/*/.claude-plugin/plugin.json; do
   pjhit=$(pc_handoff_refs "$pj") \
     || err "$pj: description names an unresolved handoff [$(printf '%s' "$pjhit" | awk '{print $3}' | sort -u | tr '\n' ' ')] — a deference claim a user reads before installing must point at something that exists"
 done
+
+# Scan floors (HARD): each content loop above read at least what git tracks in its scope, and never nothing (pc_scan_floor's header).
+floor_hint="a content loop in scripts/validate.sh read fewer files than git tracks in its scope, so its checks went partly blind — a glob, find predicate or cd changed; fix the loop, or its pathspec here if the scope moved on purpose"
+sf=$(pc_scan_floor skill-frontmatter "$n_skill" ':(glob)plugins/*/skills/*/SKILL.md' ':(glob).claude/skills/*/SKILL.md') || lane_err "$sf" "$floor_hint"
+sf=$(pc_scan_floor command-agent-frontmatter "$n_cmd_agent" ':(glob)plugins/*/commands/*.md' ':(glob)plugins/*/agents/*.md') || lane_err "$sf" "$floor_hint"
+sf=$(pc_scan_floor jargon-removed-handoff "$n_content" \
+  ':(glob)plugins/*/skills/*/SKILL.md' ':(glob)plugins/*/skills/*/references/**/*.md' ':(glob)plugins/*/commands/*.md' \
+  ':(glob)plugins/*/agents/*.md' ':(glob).claude/skills/*/SKILL.md' ':(glob).claude/skills/*/references/**/*.md' \
+  ':(glob)plugins/*/README.md' ':(glob)plugins/*/CHANGELOG.md' ':(glob)plugins/*/ROADMAP.md') || lane_err "$sf" "$floor_hint"
+sf=$(pc_scan_floor doc-location "$n_md" ':(glob)plugins/**/*.md') || lane_err "$sf" "$floor_hint"
+
+# Hidden characters (HARD) in any file a plugin ships or a project skill holds; secret-scanning's unicode-scan.sh warns at write time in a session, this fails the PR (pc_hidden_chars' header).
+hc_out=$(pc_hidden_chars plugins .claude/skills); hc_rc=$?
+case "$hc_rc" in
+  0) ;;
+  2) warn "hidden-character scan not run: $hc_out" ;;
+  *) lane_err "$hc_out" "an invisible character can carry text a reviewer never sees — delete it, or write it as an escape (a backslash-u sequence, an HTML entity) where the character itself is the subject" ;;
+esac
 
 # ---- Role-floor registry gate ------------------------------------------------
 # role-floors.md agrees with agent frontmatter and every pinned agent is classified; FAIL strings frozen by role-floors-check.sh; a heredoc keeps fail=1.

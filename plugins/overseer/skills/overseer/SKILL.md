@@ -55,7 +55,8 @@ produce materially different products. Who the users are and the must-have scope
 qualify; a colour, a layout, a validation rule never do — decide and record those. A
 technology choice with a dominant option in the project is not a question. Under `--hands-off` or headless: derive the answer and record it
 with `program.sh decision add --assumed --text <taken> --alternative <not taken>
---rationale …`, one row per question you would have asked — `accept` refuses a hands-off
+--rationale … --evidence measured|inferred|guess` (unset, the row says `guess`: name what
+you measured or read when there is something), one row per question you would have asked — `accept` refuses a hands-off
 program with no ASSUMED row (**gate**). `--hands-off` needs a true `--reason`: a user at
 the keyboard is not hands-off, however keen you are to proceed — ask the batch.
 
