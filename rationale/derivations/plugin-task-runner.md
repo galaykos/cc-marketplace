@@ -2620,6 +2620,25 @@ threshold of 8 cards is a choice, not a measurement. Side effect, not designed: 
 range run loses that prompt. The procedure page is overseer's `references/range-verify.md`; a plain run without
 overseer installed has the one paragraph in `task-execution/SKILL.md` and the lines in `run.md`.
 
+### 2026-12-10 — range by default, at every size (0.69.0)
+
+The 8-card question is gone. Every run writes `Verify: range` before its first card unless it was
+started with `--per-card` (new) or `--crew`, whose crew pass is per card. Source: lesson 4 of the
+"Unhobbling agent harnesses" review (claude.dev, 2026-12-08, read through a digest), which moves
+review from every step to one final completion check; the post's toy benchmark put a reviewer on
+every tool call at +89% cost with no accuracy gain. The user picked the flag over keeping a
+question at every size (2026-12-10), which reverses the 2026-11-11 "ask at run start" choice above,
+and kept the milestone reviews in a range run: a milestone is sold as shippable alone and later
+milestones build on it, and nothing measured them. The U1 eval of 2026-12-10 did not measure
+per-card against range review; the default rests on the 19-card transcript above and the post, not
+on a measured defect yield. What range gives up is unchanged: a defect is found at the close, after
+later cards built on it. The 2026-11-11 side effect is moot: `hooks/rv-consent.sh` notes and never
+asks since 0.64.0. A flag on an index that already carries the line is a usage error rather than a
+silent removal, because that line came from an overseer brief or a spec, whose caller chose it.
+A `--tracks` run is left as it was: `track-orchestration` dispatches no teeth-lens round at close,
+which candor's clause 4 owes a range run that changed code (`hooks/gate.sh`, the `range_mode`
+teeth check), so the line there would send every such close back for a lens its route never runs.
+
 ### 2026-12-08 — the close clears through the writer
 
 The run's close deleted `.cc-artifacts/cc-phase/${CLAUDE_SESSION_ID}.json` and its `.claude/cc-phase/` twin by hand. It now runs `scripts/phase.sh clear`, so `phase-sentinel.sh` is the only thing that writes or removes the file (backlog P03, WP7). Pinned by `scripts/__tests__/phase.test.sh`, "commands/run.md clears this session's sentinel through scripts/phase.sh, never by hand" (red on the 0.68.6 text).

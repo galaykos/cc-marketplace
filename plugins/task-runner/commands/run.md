@@ -1,6 +1,6 @@
 ---
 description: Execute a task list with scope lock, bounded verify-fix loops, and a full-suite completion gate
-argument-hint: [tasks-dir-index-or-list] [--tracks[=N]] [--crew] [--sweep]
+argument-hint: [tasks-dir-index-or-list] [--tracks[=N]] [--crew] [--per-card] [--sweep]
 ---
 <!-- host-ok --> Shares its name with the host's /run, which launches and drives the project's app; this executes a task list.
 
@@ -56,7 +56,8 @@ check), then an unconditional card-verify re-run and a fresh bounded fix loop. C
 `--crew`; `--tracks[=N] --crew`; `--tracks=1 --crew` — crew applies only to serial cards /
 non-eligible milestones, **never** inside a track leaf or any delegated parallel-group leaf.
 `--crew` is the **sole** trigger: no hook, no `Ultra: true` marker, and no
-`ultra-task`/`ultra-assess` run engages crew; without `--crew` no crew step runs.
+`ultra-task`/`ultra-assess` run engages crew; without `--crew` no crew step runs. A crew run
+is a per-card run: `--crew` writes no `Verify: range` line (step 1).
 
 **Auto-pick (no dispatch flag)** — when `$ARGUMENTS` includes no dispatch flag (`--tracks`
 absent), consult `parallel-planning`'s `Dispatch:` recommendation
@@ -107,23 +108,27 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    ignored by the clause. It also seeds `.cc-artifacts/task-runner/env-notes.md` once, with "never
    read `.env`"; the preamble has every worker read it, so write an environment fact there
    (a host binary's path, a container shim, a capped test command), never into each dispatch.
-   **Review mode — ask once on a run of 8 or more cards whose index header has no exact `Verify: range` line.**
-   Before the first card, `AskUserQuestion`: "Range review (Recommended)" — no per-card reviewer
-   and no per-card negative control; the close runs one whole-range review, one red-team round
-   with the test-teeth lens and the suite once — or "Per-card review" — every card gets its
-   reviewer pass and negative control, as on a plain run. Under a `Goal:` marker take range
-   without asking. On range, write the exact line `Verify: range` near the top of the index,
-   unprefixed, above the card table, and say so beside the run plan; the task-execution skill's
+   **Review mode — range by default, at every size, with no question.** Before the first card of a
+   serial run started without `--per-card` or `--crew`, write the exact line `Verify: range` near the top
+   of the index, unprefixed, above the card table, and say so beside the run plan: no per-card
+   reviewer and no per-card negative control; the close runs one whole-range review, one red-team
+   round with the test-teeth lens and the suite once. The task-execution skill's
    `references/range-verification.md` is then the procedure (worker verify through
-   `check-receipt.sh run --name card-<id> --`, your re-verify its `check`, close as it lists). Fewer than 8 cards, or the exact
-   `Verify: range` line already above the card table: no question. Any other `Verify:` line meaning range (another
-   case, indented, bulleted, below the table) is not read, since candor's clause 4 reads only the exact line above the
-   table: rewrite it into that form, or ask, before the first card. Why 8 is a choice and what a range run gives up:
-   `rationale/derivations/plugin-task-runner.md` § `plugins/task-runner/commands/run.md`.
-   Standing: agent-graded for the question; the marker's effect is a gate with candor installed.
+   `check-receipt.sh run --name card-<id> --`, your re-verify its `check`, close as it lists).
+   `--per-card` (a bare boolean; `--per-card=<value>` is a usage error) or `--crew`: write no line,
+   and every card gets its reviewer pass and negative control. Either flag on an index whose exact
+   line is already above the card table (an overseer brief or the spec put it there) is a usage
+   error, so do not run: the user removes the line or drops the flag. A resumed run whose cards
+   have started keeps the mode it began with. A `--tracks` run, explicit or auto-picked, is
+   unchanged: `track-orchestration` writes no line. Any other `Verify:` line meaning range (another
+   case, indented, bulleted, below the table) is not read, since candor's clause 4 reads only the
+   exact line above the table: rewrite it into that form before the first card. Why range is the
+   default and what a range run gives up: `rationale/derivations/plugin-task-runner.md` §
+   `plugins/task-runner/commands/run.md`. Standing: agent-graded for writing the line; the
+   marker's effect is a gate with candor installed.
 2. Execute per the task-execution skill: one task in progress, scope locked, the
-   exact verify command per task, at most three fix cycles before parking; after
-   each task's verify passes, run the reviewer pass per the skill (conditional
+   exact verify command per task, at most three fix cycles before parking; on a per-card
+   run, after each task's verify passes, run the reviewer pass per the skill (conditional
    on the review plugins installed), plus the full crew pass when `--crew` is set.
    After each worker returns, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/worker-check.sh" --since <sha before the card>`.
    Exit 1 names a stray commit on another branch (stop and show the user; never reset it

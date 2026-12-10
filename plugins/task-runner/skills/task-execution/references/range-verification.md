@@ -2,8 +2,8 @@
 
 Read this when `00-INDEX.md` carries a `Verify: range` line above its card table (taskmaster's
 `task-cards/references/index-grammar.md`). An overseer milestone brief carries the line and
-taskmaster's task-cards copies it into the index; `/task-runner:run` writes it itself on a run
-of 8 or more cards, when the user picks range review or, under `Goal:`, without asking
+taskmaster's task-cards copies it into the index; `/task-runner:run` writes it itself before the
+first card of every serial run (not `--tracks`) started without `--per-card` or `--crew`, at any size and without asking
 (`commands/run.md` step 1).
 An index without the line is a per-card run. This page is the procedure; overseer's
 `range-verify.md` points here. Scripts named here are this plugin's (`<task-runner root>/scripts/`).

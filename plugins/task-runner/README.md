@@ -19,7 +19,7 @@ on it. Without candor installed, nothing blocks.
 
 | Command | What it does |
 |---------|--------------|
-| `/task-runner:run [tasks-dir-index-or-list] [--tracks[=N]] [--crew] [--sweep]` | Execute a task list — a taskmaster `00-INDEX.md`, a plan's task sequence, or an inline list |
+| `/task-runner:run [tasks-dir-index-or-list] [--tracks[=N]] [--crew] [--per-card] [--sweep]` | Execute a task list — a taskmaster `00-INDEX.md`, a plan's task sequence, or an inline list |
 | `/task-runner:plan [task-or-list]` | The computed subagents-vs-inline verdict: dependency levels, agent count, speedup estimate |
 
 ## Boundary with Claude Code's built-in `/run` and `/batch`
@@ -229,22 +229,26 @@ project's config ignores it. A local database, caches and a Docker daemon are st
 
 ## Review per card, or once for the run
 
-On a run of 8 or more cards, `/task-runner:run` asks once before the first card:
+Since 0.69.0 every serial run (not `--tracks`) is a range run unless you opt out, at any size
+and with no question:
 
-- **Range review**: no per-card reviewer and no per-card negative control. The close runs
-  one whole-range review, one red-team round with the test-teeth lens, and the suite once.
-- **Per-card review**: every card gets its reviewer pass and negative control.
+- **Range review** (default): no per-card reviewer and no per-card negative control. The
+  close runs one whole-range review, one red-team round with the test-teeth lens, and the
+  suite once. An index with milestones still gets one review per milestone.
+- **Per-card review** (`/task-runner:run --per-card`, or `--crew`): every card gets its
+  reviewer pass and negative control.
 
-A `Goal:` run takes range without asking; a smaller run stays per-card with no question.
-The choice is written as a `Verify: range` line in the index, the same marker overseer has
-written since 0.8.0.
+The mode is written as a `Verify: range` line in the index, the same marker overseer has
+written since 0.8.0. A flag on an index that already carries the line is a usage error.
 
-Why it is offered: on one 19-card run, 19 of the first 28 agents were reviewers or fixers
-of review findings. What range gives up: a bug is found at the close, across every card,
-not while the card that caused it is still open. A reviewer skip or a declared reduction is
-recorded with a note to you, never a question, on any run (since 0.64.0; range and overseer runs first). Standing: **agent-graded**
-for the question; the marker's effect on what the completion gate owes is a **gate** with
-candor installed. No range run started this way has been measured yet.
+Why range is the default: on one 19-card run, 19 of the first 28 agents were reviewers or
+fixers of review findings, and moving review to one final check is what the "Unhobbling
+agent harnesses" post (claude.dev, 2026-12-08) recommends. What range gives up: a bug is found at the close, across
+every card, not while the card that caused it is still open. A reviewer skip or a declared
+reduction is recorded with a note to you, never a question, on any run (since 0.64.0).
+Standing: **agent-graded** for writing the line; the marker's effect on what the completion
+gate owes is a **gate** with candor installed. No range run's defect yield has been measured
+against a per-card run.
 
 ## What the run itself cost
 
