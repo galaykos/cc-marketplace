@@ -480,7 +480,8 @@ while True:
         time.sleep(3600)
 PY
 chmod +x "$T/tm-stand-in"
-[ "${#T}" -le 25 ] || export STAND_IN_TEMP=0  # macOS's temp dir is so deep that the browser keeps the TMPDIR given, and a killed one's temp files stay there
+# macOS's temp dir is so deep that the browser keeps the TMPDIR given, and a killed one's temp files stay there
+[ "${#T}" -le 25 ] || { export STAND_IN_TEMP=0; echo "SKIP: $T is too deep for a browser's TMPDIR in its profile: a killed browser's temp files are not checked"; }
 PD="$T/pc"; mkdir -p "$PD" "$T/pctmp"; printf '<!doctype html><p>PAGE-OK</p>\n' > "$PD/current.html"
 bash "$P" --docroot "$PD" --port "$(free_port)" >/dev/null 2>&1
 standins() { pgrep -f -- "$T/tm-stand-in" || true; }

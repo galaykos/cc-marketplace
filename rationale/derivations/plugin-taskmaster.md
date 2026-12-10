@@ -377,7 +377,7 @@ Browsers outside Chromium. A child frame Chrome keeps in its parent's process: `
 
 ### Waits that end by an event (2026-12-10, taskmaster 0.68.12)
 
-`WAIT_S` (`BROWSER_TEST_WAIT_S`, 30 s) is the one time budget: a wait returns at once when what it waits for comes, so a pass costs nothing more. `within=` is for a wait whose time is the claim. A wait that runs out says what it waited for, the document's address and readyState, and its last console errors. `Frame.reached` gives a spot only once the element under the mouse is the one asked for and it has not moved since: a hover heard anywhere in the frame, as before, said nothing of where the element had gone.
+`WAIT_S` (`BROWSER_TEST_WAIT_S`, 30 s) is the one time budget: a wait returns at once when what it waits for comes, so a pass costs nothing more. `within=` is for a wait whose time is the claim; the numbers the calls carried, 2 to 20 s, meant only "long enough" and are gone. A wait that runs out says what it waited for, the document's address and readyState, and its last console errors. `Frame.reached` gives a spot only once the element under the mouse is the one asked for and it has not moved since: a hover heard anywhere in the frame, as before, said nothing of where the element had gone.
 
 ## plugins/taskmaster/scripts/__tests__/isolate.test.sh
 

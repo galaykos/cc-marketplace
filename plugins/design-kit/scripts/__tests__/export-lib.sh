@@ -25,7 +25,8 @@ EOF
 # read on 1.5 s later), deaf-at:<method> (stop reading once a command naming it begins); STAND_IN_CLOSE: answer (default), never, quit (exit unanswered),
 # slow (2 s, then "closed" in the log, then exit).
 devtools_stand_in() {
-  [ "${#tmp}" -le 25 ] || export STAND_IN_TEMP=0  # macOS's temp dir is so deep that the browser keeps the TMPDIR given, and a killed one's temp files stay there
+  # macOS's temp dir is so deep that the browser keeps the TMPDIR given, and a killed one's temp files stay there
+  [ "${#tmp}" -le 25 ] || { export STAND_IN_TEMP=0; echo "SKIP: $tmp is too deep for a browser's TMPDIR in its profile: a killed browser's temp files are not checked"; }
   cat > "$1" <<'PY'
 #!/usr/bin/env python3
 import json, os, sys, time

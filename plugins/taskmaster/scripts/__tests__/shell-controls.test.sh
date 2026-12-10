@@ -404,8 +404,11 @@ def state():
 def wait(condition, ms=0, to=None):
     """True once the JavaScript condition holds in the page; False, and a NOTE line with the page's state, when it still does not after WAIT_S, or ms where that is longer."""
     ms = max(ms, WAIT_S * 1000)
-    if evaluate(POLL % (condition, ms), to or cdp.page, timeout=ms / 1000 + 15):
-        return True
+    try:
+        if evaluate(POLL % (condition, ms), to or cdp.page, timeout=ms / 1000 + 15):
+            return True
+    except TimeoutError:  # a page that does not answer: said below
+        pass
     print("NOTE: still false after %d s: %s; %s" % (ms / 1000, condition, state()), flush=True)
     return False
 
@@ -439,7 +442,7 @@ def frame_after(mark, until):
                     return sid
             except (RuntimeError, TimeoutError):  # replaced meanwhile
                 pass
-    raise RuntimeError("no frame of the viewer's came up")
+    raise RuntimeError("no frame of the viewer's came up; %s" % state())
 
 
 # The page's three asks are settled: each can bring header controls that move what is below.
@@ -449,8 +452,11 @@ ANSWERED = "['versions', 'feedback', 'checks'].every(n => (document.body.dataset
 def settle(mark=0, framed=False, static=False, top=True):
     """Wait for the tab's next load (with top) and, framed, for the frame the viewer attached since mark, which js() then reads and which must have the focus; on a live page, for its Pick and Note buttons and its check badge."""
     until = time.monotonic() + WAIT_S
-    while top and not cdp.loaded:
-        cdp.recv(until)
+    try:
+        while top and not cdp.loaded:
+            cdp.recv(until)
+    except TimeoutError:
+        raise RuntimeError("no load event in %d s; %s" % (WAIT_S, state()))
     cdp.call("Page.bringToFront")
     cdp.framed, cdp.page, cdp.offset = framed, cdp.session, (0, 0)
     if framed:

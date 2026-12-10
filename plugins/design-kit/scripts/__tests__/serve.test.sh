@@ -320,25 +320,30 @@ heard(more=TWO_POLLS)
 eq("a page rewritten every 100 ms is told a reload within %.1f s of its first change, while the writes go on (it spoke after %s s)" % (m.BURST_MAX_S + 0.5, spoke and round(spoke, 2)),
    spoke is not None and spoke <= m.BURST_MAX_S + 0.5, True)
 # a look that takes longer than QUIET_S, on a slow machine, sees nothing of what changed behind it: it is no quiet, so the burst goes on
-slow, looks, now_of = [], [], m.gallery_now
+# (QUIET_S 2 s for it, so a machine that stalls between two looks does not end the burst by itself)
+slow, looks, over, kept_m = [], [], [], (m.gallery_now, m.QUIET_S, m.BURST_MAX_S)
 def slow_look(_):
-    """The gallery as it is told: look 1 the start, 2 a page saved, 3 the same 0.6 s later, 4 on the strip moved too."""
+    """The gallery as it is told: look 1 the start, 2 a page saved, 3 the same but longer than QUIET_S, 4 on the strip moved too; once over, the stream's end."""
+    if over: raise ConnectionResetError
     looks.append(1)
-    if len(looks) == 3: time.sleep(2 * m.QUIET_S)
+    if len(looks) == 3: time.sleep(m.QUIET_S + 0.5)
     return {"p.html": ("P", min(len(looks), 2), 0)}, "strip" if len(looks) > 3 else ""
 class Slow(m.Handler): pass
 Slow.root, Slow.state = root, {"version": 0, "last": time.monotonic(), "streams": 0}
-m.gallery_now = slow_look
+m.gallery_now, m.QUIET_S, m.BURST_MAX_S = slow_look, 2.0, 60.0
 try:
     server = m.ThreadingHTTPServer(("127.0.0.1", 0), Slow); threading.Thread(target=server.serve_forever, daemon=True).start()
     con = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=WAIT_S); con.request("GET", "/_events")
     r, until = con.getresponse(), time.monotonic() + WAIT_S
     while b"flow" not in b"".join(slow) and time.monotonic() < until:
         slow.append(r.read1(65536))
+    over.append(1)
+    r.close()
+    while Slow.state["streams"] and time.monotonic() < until + WAIT_S: time.sleep(0.05)  # gone before what it reads is the module's own again
 finally:
-    m.gallery_now = now_of
+    m.gallery_now, m.QUIET_S, m.BURST_MAX_S = kept_m
 con.close(); server.shutdown(); server.server_close()
-eq("a look slower than the quiet time does not end a burst: its card and flow lines still come together", [got for got in slow if b"data: " in got], [b"data: card p.html\n\ndata: flow\n\n"])
+eq("a look slower than the quiet time does not end a burst: its card and flow lines still come together", [[line for line in got.decode().split("\n") if line.startswith("data: ")] for got in slow if b"data: " in got], [["data: card p.html", "data: flow"]])
 class Racing(m.Handler):
     def _page_file(self, page):
         found = super()._page_file(page)

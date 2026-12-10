@@ -991,7 +991,7 @@ The review showed `POST /_check` let any same-origin script plant findings and a
 - **Seen.** CI 12-09 04:58, bash 3.2 shard: the card line and the flow line of one save came as two bursts ("got … ['card artifacts/a.html'], ['flow']"). Not reproduced: 480 rounds of that case on one CPU beside six busy loops, twelve at once, and 6 whole runs, 0 red.
 - **What was wrong.** A stream read the files, then the clock, and called the burst over once that clock was `QUIET_S` past the last change. What changed while it read, or before it got the CPU back, was not in that read, yet the time counted as quiet. The clock is now read before the look for "how long quiet", and after it for "when last changed". A case with a look 0.6 s long is red with the order reverted.
 - **In the harness.** The other two ways the case could split are closed: its two files are moved into place by two renames, made again when the machine stalled for `POLL_S` or more between them, and a burst is now what one read of the stream brought, not what came within 0.1 s of its first line.
-- **Residual.** serve.test.sh's "five writes 50 ms apart are one reload" still needs a machine that does not stall 300 ms between two of them.
+- **Residual.** Two gallery tabs share one walk (`gallery_now`): a tab that looks within 0.1 s of the other's slow walk gets what that walk read, older than its own clock, and may still tell one save as two bursts (one more event, nothing lost). serve.test.sh's "five writes 50 ms apart are one reload" still needs a machine that does not stall 300 ms between two of them.
 
 ## plugins/design-kit/scripts/pagedata.py
 

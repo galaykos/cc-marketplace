@@ -95,6 +95,7 @@ class _Driver(check.Chrome):
         of = self.children.setdefault(e.get("sessionId"), [])
         if name == "Target.attachedToTarget" and p["targetInfo"]["type"] == "iframe":
             of.append(p["sessionId"])
+            self.send("Runtime.enable", None, p["sessionId"])  # its console, for Document.state()
         elif name == "Target.detachedFromTarget" and p["sessionId"] in of:
             of.remove(p["sessionId"])
         elif name == "Browser.downloadWillBegin":

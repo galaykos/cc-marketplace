@@ -6,7 +6,7 @@ Consumer-facing changes only. Newest first.
 
 - **No Chrome temp files are left behind when design-kit has to kill a browser.** `dk check`, `dk notes --shot`, the exports, the diagram render and the signed-in shoot give the browser its own profile as temp folder, which goes when the run ends; a Chrome killed while it starts used to leave files in yours. Where that path is too long for Chrome's socket (over 58 bytes, macOS's temp folder among them) it is as before. Standing: gate — `check.test.sh` cases, red on 0.24.7.
 - **One save is told as one burst on a slow machine.** A live stream that took long to read the files counted that time as quiet and could tell a save's second half separately. Standing: gate — a `serve.test.sh` case, red on 0.24.7.
-- **Harness only.** `attack.test.sh` clicks once the mouse is heard over the button, `serve.test.sh` reads a burst as what one read of the stream brought, and the waits share one budget, `BROWSER_TEST_WAIT_S` (30 s); one that runs out says where the page stood.
+- **Harness only.** `attack.test.sh` clicks once the mouse is heard over the button, `serve.test.sh` reads a burst as what one read of the stream brought, and `attack.test.sh`'s waits for what must come last at most `BROWSER_TEST_WAIT_S` (30 s) and say what never came.
 
 ## 0.24.7 — 2026-12-09
 

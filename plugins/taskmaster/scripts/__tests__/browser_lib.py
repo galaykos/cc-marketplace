@@ -268,19 +268,18 @@ class Document:
             at = repr(exc)
         return "%s; console errors: %s" % (at, self.chrome.said.get(self.sid) or "none")
 
-    def wait(self, expression, seconds=0, within=None):
-        """expression's first truthy value, polled every 30 ms; TimeoutError, with what it waited for and the document's state, when it is still false after WAIT_S, or seconds where that is longer; within, where the time is the claim, is exact."""
-        seconds = max(seconds, WAIT_S) if within is None else within
-        until, threw = time.monotonic() + seconds, ""
+    def wait(self, expression, within=WAIT_S):
+        """expression's first truthy value, polled every 30 ms; TimeoutError, with what it waited for and the document's state, when it is still false after within seconds: name one only where the time is the claim."""
+        until, threw = min(time.monotonic() + within, self.chrome.deadline), ""
         while True:
             try:
-                got = self.evaluate(expression)
-            except RuntimeError as exc:  # the document is being replaced
+                got = self.evaluate(expression, max(until - time.monotonic(), 0.1))
+            except (RuntimeError, TimeoutError) as exc:  # the document is being replaced, or its page does not answer
                 got, threw = None, "; it last threw %s" % exc
             if got:
                 return got
             if time.monotonic() >= until:
-                raise TimeoutError("still false after %s s: %s; at %s%s" % (seconds, expression, self.state(), threw))
+                raise TimeoutError("still false after %s s: %s; at %s%s" % (within, expression, self.state(), threw))
             time.sleep(0.03)
 
     def at(self, selector):

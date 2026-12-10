@@ -171,10 +171,10 @@ def viewer(b, rest=""):
     return tab, framed(tab)
 
 
-def settled(doc, count, least, seconds=5):
-    """count's value once it is at least least and has held for 300 ms; its value then, or after seconds when it never got there."""
+def settled(doc, count, least):
+    """count's value once it is at least least and has held for 300 ms; its value then, or after WAIT_S when it never got there."""
     try:
-        doc.wait("%s >= %d" % (count, least), seconds)
+        doc.wait("%s >= %d" % (count, least))
     except TimeoutError:
         return doc.evaluate(count)
     while True:
@@ -229,7 +229,7 @@ def press(tab, selector, how="click"):
 def early(tab, selector, how="click"):
     """A press while the 600 ms run: the wait fails when the trigger did not move the clock."""
     tab.evaluate(browser_lib.SETTLE)  # as in press()
-    tab.wait(WINDOW_OPEN, 2)
+    tab.wait(WINDOW_OPEN)
     hit(tab, selector, how)
 
 
@@ -499,7 +499,7 @@ def paced_ready(b):
     time.sleep(1.1)  # the pace window
     f.evaluate("for (let i = 0; i < 50; i++) fetch('/_checks?n=q' + i); location.assign('/other.html'); 1")
     eq("50 reads then a navigation in the same second: the page the frame went to is still offered (review fix N4)",
-       lambda: (tab.wait("(%s) && document.getElementById('tm-bar-text').textContent" % NEW, 10), tab.evaluate(BAR))[1],
+       lambda: (tab.wait("(%s) && document.getElementById('tm-bar-text').textContent" % NEW), tab.evaluate(BAR))[1],
        [False, "This page asked to open other.html", ["Open", "Dismiss"]])
 
 
@@ -507,7 +507,7 @@ def flush_pace(b):
     tab, f = viewer(b)
     tab.evaluate("window.stored = []; addEventListener('message', (e) => { if (e.data && e.data.t === 'store' && e.data.area === 'local') stored.push(e.timeStamp); }); 1")
     f.evaluate("window.writing = setInterval(() => localStorage.setItem('w', String(performance.now())), 5); 1")
-    tab.wait("stored.length >= 15", 5)
+    tab.wait("stored.length >= 15")
     f.evaluate("clearInterval(writing); 1")
     eq("under a write every 5 ms the frame client mirrors one store an area at most every 125 ms, so an unload's flush fits in the viewer's 20 a second (review fix: flush headroom)",
        lambda: tab.evaluate("(() => { const ms = (stored[stored.length - 1] - stored[0]) / (stored.length - 1); return ms >= 120 || 'every ' + Math.round(ms) + ' ms'; })()"), True)
@@ -548,14 +548,14 @@ def bounce(b):
         with open(os.path.join(ROOT, ".preview.key"), encoding="utf-8") as handle:
             key = handle.read().strip()
         tab = visit(b, "http://%s:%d/plain.html?key=%s" % (LAN, lan.port, key))
-        tab.wait("!!document.getElementById('tm-frame')", 10)
+        tab.wait("!!document.getElementById('tm-frame')")
         with build_opener(ProxyHandler({})).open("http://127.0.0.1:%d/_page?page=plain.html" % lan.port, timeout=5) as answer:
             src = json.loads(answer.read().decode("utf-8"))["src"]
         tab.evaluate("window.left = true; 1")
         b.chrome.call("Page.navigate", {"url": "http://%s:%d%s" % (LAN, lan.port, src)}, tab.sid)
         # the bounce comes from an opaque origin, so the SameSite=Strict key cookie stays behind and the LAN-key gate answers 403 (an accepted risk)
         eq("a framed page opened as its own window over plain HTTP goes to its page URL (spec 5; criterion 4)",
-           lambda: (tab.wait("!window.left && location.pathname === '/plain.html' && document.readyState === 'complete'", 10),
+           lambda: (tab.wait("!window.left && location.pathname === '/plain.html' && document.readyState === 'complete'"),
                     tab.evaluate("[location.pathname, (document.body ? document.body.innerText : '').includes('LAN key required')]"))[1],
            ["/plain.html", True])
     finally:
@@ -587,7 +587,7 @@ def checked_badge(b):
     os.makedirs(os.path.join(ROOT, ".checks", "viewer-test"), exist_ok=True)
     with open(os.path.join(ROOT, ".checks", "viewer-test", "run.json"), "w", encoding="utf-8") as handle:
         json.dump({"page": "layout-3.html"}, handle)
-    eq("a checked event for the viewer's page reaches the shell's badge (spec 8, 17; criterion 17)", lambda: f.wait("badge >= 1", 5), True)
+    eq("a checked event for the viewer's page reaches the shell's badge (spec 8, 17; criterion 17)", lambda: f.wait("badge >= 1"), True)
 
 
 # the viewer's read of /_versions.json waits for letGo()
@@ -620,16 +620,16 @@ def kept_look(b):
     eq("a shell page keeps its look across a pass written over it, in the same tab (spec 7, 17; criterion 7)",
        lambda: (tab.wait(NEW), tab.frame().evaluate("[document.documentElement.dataset.vdPalette, document.body.dataset.vdPass]"))[1], ["Berry", "2"])
     server.stop()
-    eq("a stopped server is said at the window's top (spec 17; criterion 17)", lambda: tab.wait(TOP, 5), STOPPED)
+    eq("a stopped server is said at the window's top (spec 17; criterion 17)", lambda: tab.wait(TOP), STOPPED)
     eq("and in the status region (review fix H9)", lambda: tab.evaluate(STATUS), STOPPED)
     tab.evaluate(MARK)
     server.start()
     eq("the page comes back with its look once the server does, in the same tab (spec 7, 17; criterion 7)",
-       lambda: (tab.wait("document.getElementById('tm-top').hidden && (%s)" % NEW, 10), tab.frame().evaluate("document.documentElement.dataset.vdPalette"))[1], "Berry")
+       lambda: (tab.wait("document.getElementById('tm-top').hidden && (%s)" % NEW), tab.frame().evaluate("document.documentElement.dataset.vdPalette"))[1], "Berry")
     tab.evaluate(MARK)
     bump("kept.html")
     eq("the viewer opens its stream again after a restart (spec 17; R4)",
-       lambda: [tab.wait(NEW, 5), tab.evaluate("heard.filter((h) => h[0] === 'made').length")], [True, 2])
+       lambda: [tab.wait(NEW), tab.evaluate("heard.filter((h) => h[0] === 'made').length")], [True, 2])
 
 
 def no_live(b):
@@ -650,7 +650,7 @@ def no_live(b):
         tab = visit(b, server.url + "/plain.html", source=HEARD)
         # the 3 s pass a 1 s retry, and no press follows them
         eq("a stream refused before it ever opened shows the live-reload line once and is never retried (spec 17; R4)",
-           lambda: [tab.wait(TOP, 5), (time.sleep(3), tab.evaluate("heard.filter((h) => h[0] === 'made').length"))[1]], [NO_LIVE, 1])
+           lambda: [tab.wait(TOP), (time.sleep(3), tab.evaluate("heard.filter((h) => h[0] === 'made').length"))[1]], [NO_LIVE, 1])
     finally:
         for stream in held:
             stream.close()
@@ -672,20 +672,20 @@ def navigation(b):
     tab.click(*reached(tab, f, "h1"))  # the user's activation, which a click in the frame gives the viewer: probed 2026-11-29
     f.evaluate("(() => { const s = document.getElementById('vd-ver-select'); s.value = 'layout-2.html'; s.dispatchEvent(new Event('change')); return 1; })()")
     eq("the version picker inside the frame lands the viewer on the chosen pass (spec 5, 6, 17; criterion 5)",
-       lambda: [tab.wait("location.pathname === '/layout-2.html' && !!document.getElementById('tm-frame')", 10), tab.frame().evaluate("location.pathname.endsWith('/layout-2.html')")],
+       lambda: [tab.wait("location.pathname === '/layout-2.html' && !!document.getElementById('tm-frame')"), tab.frame().evaluate("location.pathname.endsWith('/layout-2.html')")],
        [True, True])
 
     tab = asked_away(b)
     eq("a page-initiated navigation without the user's activation keeps the viewer on its page, frames it anew and offers Open (spec 17; criterion 17)",
-       lambda: (tab.wait("(%s) && document.getElementById('tm-bar-text').textContent" % NEW, 10),
+       lambda: (tab.wait("(%s) && document.getElementById('tm-bar-text').textContent" % NEW),
                 [tab.evaluate("location.pathname"), tab.evaluate(BAR), tab.frame().evaluate("location.pathname.endsWith('/plain.html')")])[1],
        ["/plain.html", [False, "This page asked to open other.html", ["Open", "Dismiss"]], True])
     eq("and the status region says the offer (review fix N6)", lambda: tab.evaluate(STATUS), "This page asked to open other.html")
     press(tab, "#tm-bar-acts button:first-child")
-    eq("Open goes to the page the frame asked for (spec 17)", lambda: tab.wait("location.pathname === '/other.html'", 10), True)
+    eq("Open goes to the page the frame asked for (spec 17)", lambda: tab.wait("location.pathname === '/other.html'"), True)
 
     tab = asked_away(b)
-    tab.wait("(%s) && document.getElementById('tm-bar-text').textContent" % NEW, 10)
+    tab.wait("(%s) && document.getElementById('tm-bar-text').textContent" % NEW)
     press(tab, "#tm-bar-acts button:last-child")
     eq("Dismiss closes the offer (spec 17)", lambda: tab.wait("document.getElementById('tm-bar').hidden"), True)
 
@@ -693,17 +693,17 @@ def navigation(b):
     f = tab.frame()
     tab.evaluate(MARK)
     f.evaluate("parent.postMessage({ tm: 1, t: 'ready', page: '/other.html', doc: %s }, '*'); 1" % json.dumps(OTHER_DOC))
-    tab.wait("(%s) && document.getElementById('tm-bar-text').textContent" % NEW, 10)
+    tab.wait("(%s) && document.getElementById('tm-bar-text').textContent" % NEW)
     tab.frame()
     eq("Open stays at this address for a page name that starts with a slash, never another site (spec 17)",
        lambda: (press(tab, "#tm-bar-acts button:first-child"),
-                tab.wait("location.host === %s && location.pathname === '/other.html'" % json.dumps("127.0.0.1:%d" % server.port), 10))[1], True)
+                tab.wait("location.host === %s && location.pathname === '/other.html'" % json.dumps("127.0.0.1:%d" % server.port)))[1], True)
 
 
 def panes(b):
     tab = visit(b, server.url + "/plain.html")
     tab.frame().evaluate("location.href = 'https://example.com/'; 1")
-    eq("a frame that tries to open another site is replaced by the stopped pane (spec 17; criterion 17)", lambda: tab.wait(PANE, 5),
+    eq("a frame that tries to open another site is replaced by the stopped pane (spec 17; criterion 17)", lambda: tab.wait(PANE),
        [OFFSITE, ["Reload page"], "/gallery/", False])
     eq("the pane's Reload page has the focus and its sentence alone is the alert (review fix H9, M7)",
        lambda: tab.evaluate("[document.activeElement.textContent, [...document.querySelectorAll('[role=alert]')].map((e) => e.textContent)]"), ["Reload page", [OFFSITE]])
@@ -714,7 +714,7 @@ def panes(b):
     other = Server(ROOT2, port=server.port)
     try:
         other.start()
-        eq("a viewer whose port another project's server took shows the project pane (spec 17; criterion 34)", lambda: tab.wait(PANE, 10),
+        eq("a viewer whose port another project's server took shows the project pane (spec 17; criterion 34)", lambda: tab.wait(PANE),
            [ELSEWHERE, ["Reload page"], None, False])
     finally:
         other.stop()
@@ -726,7 +726,7 @@ def bfcache(b):
     tab.frame()
     tab.evaluate(MARK)
     tab.evaluate("dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); 1")
-    eq("a pageshow from the back-forward cache rebuilds the frame on the viewer's page (spec 17; R18)", lambda: tab.wait(NEW, 5), True)
+    eq("a pageshow from the back-forward cache rebuilds the frame on the viewer's page (spec 17; R18)", lambda: tab.wait(NEW), True)
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -752,7 +752,7 @@ def workers(b):
         old.start()
         tab = visit(b, old.url + "/plain.html")
         eq("the viewer unregisters a service worker left at its address (spec 17, 22; criterion 17)",
-           lambda: tab.wait("navigator.serviceWorker.getRegistrations().then((all) => all.length === 0)", 5), True)
+           lambda: tab.wait("navigator.serviceWorker.getRegistrations().then((all) => all.length === 0)"), True)
     finally:
         old.stop()
 
@@ -974,7 +974,7 @@ def focus_owner(b):
     finally:
         os.close(fd)
     eq("a pick that waited behind a keyboard Send takes the bar with the focus on Discard, never on its own Send pick (review fix F7-1)",
-       lambda: [f.evaluate("rb")[0], tab.wait("document.getElementById('tm-bar-text').textContent === 'Pick C'", 12), tab.evaluate("document.activeElement.textContent"), [r["variant"] for r in rows()]],
+       lambda: [f.evaluate("rb")[0], tab.wait("document.getElementById('tm-bar-text').textContent === 'Pick C'"), tab.evaluate("document.activeElement.textContent"), [r["variant"] for r in rows()]],
        [200, True, "Discard", ["B"]])
 
 
@@ -1144,7 +1144,7 @@ def lan_bar(b):
         with open(os.path.join(ROOT, ".preview.key"), encoding="utf-8") as handle:
             key = handle.read().strip()
         tab = visit(b, "http://%s:%d/writes.html?key=%s" % (LAN, lan.port, key))
-        tab.wait("!!document.getElementById('tm-frame')", 10)
+        tab.wait("!!document.getElementById('tm-frame')")
         f = tab.frame()
         asks(f, "/_feedback", pick("A"))
         eq("a LAN viewer draws no bar and answers a held write with the loopback sentence (spec 14; criterion 14)",
@@ -1194,20 +1194,20 @@ def consent_triggers(b):
 
 def consent_open(b):
     tab = asked_away(b)
-    tab.wait("document.getElementById('tm-bar-text').textContent", 10)
+    tab.wait("document.getElementById('tm-bar-text').textContent")
     early(tab, "#tm-bar-acts button:first-child")
     eq("Open does nothing in its first 600 ms (spec 12, 17)",
-       lambda: [(time.sleep(0.3), tab.evaluate("location.pathname"))[1], (press(tab, "#tm-bar-acts button:first-child"), tab.wait("location.pathname === '/other.html'", 10))[1]],
+       lambda: [(time.sleep(0.3), tab.evaluate("location.pathname"))[1], (press(tab, "#tm-bar-acts button:first-child"), tab.wait("location.pathname === '/other.html'"))[1]],
        ["/plain.html", True])
 
 
 def offer_steady(b):
     tab = asked_away(b)
-    tab.wait("(%s) && document.getElementById('tm-bar-text').textContent" % NEW, 10)
+    tab.wait("(%s) && document.getElementById('tm-bar-text').textContent" % NEW)
     tab.frame().evaluate("setInterval(() => parent.postMessage({ tm: 1, t: 'store', area: 'local', items: [['big', 'x'.repeat(300 * 1024)]] }, '*'), 50); 1")
     tab.wait("document.getElementById('tm-live').textContent === %s" % json.dumps(FULL))
     eq("storage-full lines every 50 ms leave the offer's Open alone, so it acts after its 600 ms (review fix N9)",
-       lambda: (press(tab, "#tm-bar-acts button:first-child"), tab.wait("location.pathname === '/other.html'", 10))[1], True)
+       lambda: (press(tab, "#tm-bar-acts button:first-child"), tab.wait("location.pathname === '/other.html'"))[1], True)
 
 
 def full_status(b):
@@ -1338,9 +1338,9 @@ def pong_once(b):
 
 def loaded_from(tab, n):
     """What the viewer heard from its frame since order[n], once a load came and, within 1 s more, a pong after it."""
-    tab.wait("order.slice(%d).includes('load')" % n, 10)
+    tab.wait("order.slice(%d).includes('load')" % n)
     try:
-        tab.wait("order.slice(%d).lastIndexOf('pong') > order.slice(%d).lastIndexOf('load')" % (n, n), 1)
+        tab.wait("order.slice(%d).lastIndexOf('pong') > order.slice(%d).lastIndexOf('load')" % (n, n), within=1)
     except TimeoutError:  # no ping went out: the case's own check says what that cost
         pass
     return tab.evaluate("order.slice(%d)" % n)
@@ -1385,7 +1385,7 @@ def parked_next(b):
     finally:
         os.close(fd)  # the server's waiting post now writes its row
     eq("a pick a self-reloading page asks for before its load, while the old document's is on its way, takes the bar once that one is answered (review fix N1)",
-       lambda: [heard[:3], tab.wait("document.getElementById('tm-bar-text').textContent === 'Pick C'", 12), [r["variant"] for r in rows("again.html")]],
+       lambda: [heard[:3], tab.wait("document.getElementById('tm-bar-text').textContent === 'Pick C'"), [r["variant"] for r in rows("again.html")]],
        [["ready", "req", "load"], True, ["B"]])
     send(tab)
     eq("and Send stores it (review fix N1)", lambda: [tab.frame().evaluate("r")[0], [r["variant"] for r in rows("again.html")]], [200, ["B", "C"]])
@@ -1421,7 +1421,7 @@ def drop_project(b):
     try:
         other.start()
         eq("another project's server on the port drops the held write, and no row reaches either docroot (spec 17, 29; criterion 34, R12)",
-           lambda: [tab.wait(LIVE, 10), tab.wait(PANE, 10)[0], rows(), os.path.exists(os.path.join(ROOT2, ".feedback.jsonl"))],
+           lambda: [tab.wait(LIVE), tab.wait(PANE)[0], rows(), os.path.exists(os.path.join(ROOT2, ".feedback.jsonl"))],
            ["The page changed, so the waiting pick was not sent", ELSEWHERE, [], False])
     finally:
         other.stop()
@@ -1440,7 +1440,7 @@ def newer_version(b):
     try:
         newer.start()
         eq("a held pick, then a server of a higher version on the port: the viewer reloads the tab and no row is stored (spec 17; criterion 17, I2)",
-           lambda: [tab.wait("!window.before && performance.getEntriesByType('navigation')[0].type === 'reload' && !!document.getElementById('tm-frame')", 15), rows()], [True, []])
+           lambda: [tab.wait("!window.before && performance.getEntriesByType('navigation')[0].type === 'reload' && !!document.getElementById('tm-frame')"), rows()], [True, []])
     finally:
         newer.stop()
         server.start()
@@ -1483,19 +1483,19 @@ def version_in_flight(b):
     try:
         send(tab)
         tab.wait(OFF)
-        until = time.monotonic() + 5
+        until = time.monotonic() + browser_lib.WAIT_S
         while not kept and time.monotonic() < until:
             tab.evaluate("new Promise((r) => setTimeout(r, 30)).then(() => 1)")
         tab.evaluate("window.before = true; 1")
         server.stop()
         stopped = True
-        tab.wait(TOP, 5)
+        tab.wait(TOP)
         newer.start()
-        tab.wait("document.getElementById('tm-top').hidden", 10)  # back() has heard the higher version: what waits is dropped, the post on its way kept
+        tab.wait("document.getElementById('tm-top').hidden")  # back() has heard the higher version: what waits is dropped, the post on its way kept
         posted = len(kept)
         let_go(tab, kept)
         eq("a pick on its way when a server of a higher version answers is stored once, and the tab reloads after its answer (spec 17; review fix H7, D2)",
-           lambda: [posted, tab.wait("!window.before && performance.getEntriesByType('navigation')[0].type === 'reload' && !!document.getElementById('tm-frame')", 15),
+           lambda: [posted, tab.wait("!window.before && performance.getEntriesByType('navigation')[0].type === 'reload' && !!document.getElementById('tm-frame')"),
                     [r["variant"] for r in rows()]], [1, True, ["A"]])
     finally:
         if "keep" in tab.chrome.__dict__:
@@ -1529,7 +1529,7 @@ def in_flight(b, then):
 def drop_in_flight(b):
     tab = in_flight(b, lambda g: None)
     eq("a held pick already on its way when its frame goes finishes, and its bar closes on the answer (spec 17; I2)",
-       lambda: [tab.wait(GONE, 12), [r["variant"] for r in rows()]], [True, ["B"]])
+       lambda: [tab.wait(GONE), [r["variant"] for r in rows()]], [True, ["B"]])
     eq("and the status region says Sent (review fix F6-5)", lambda: tab.evaluate(STATUS), "Sent")
 
     def two(g):
@@ -1539,7 +1539,7 @@ def drop_in_flight(b):
         g.wait("rc.then((x) => x[0] === 409)")  # C's 409: D came while B was on its way
     tab = in_flight(b, two)
     eq("a pick the new document asks for while the old one's is on its way takes the bar once that one is answered (spec 17; I2)",
-       lambda: [tab.wait("document.getElementById('tm-bar-text').textContent === 'Pick D'", 12), [r["variant"] for r in rows()]], [True, ["B"]])
+       lambda: [tab.wait("document.getElementById('tm-bar-text').textContent === 'Pick D'"), [r["variant"] for r in rows()]], [True, ["B"]])
 
 
 def keys_after_send(b):

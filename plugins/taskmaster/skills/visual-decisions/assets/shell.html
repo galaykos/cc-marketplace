@@ -1747,6 +1747,10 @@ body.vd-fb-picking .vd-content, body.vd-fb-picking .vd-content * { cursor: cross
 
 <script>
 (() => {
+  // body data-vd-answered: which of the page's three asks (versions, feedback, checks) are settled, answered or not; each can bring header controls that move what is below.
+  const settledAsks = new Set();
+  window.vdAnswered = name => { document.body.dataset.vdAnswered = [...settledAsks.add(name)].join(' '); };
+
   const frames = Array.from(document.querySelectorAll('.vd-frame'));
 
   // A frame's letter is its position, first A, whatever its id; a seventh has none. The feedback script reads data-vd-letter.
@@ -1927,9 +1931,6 @@ body.vd-fb-picking .vd-content, body.vd-fb-picking .vd-content * { cursor: cross
   // Picking a past pass NAVIGATES (read-only); Restore is the one write, and
   // it copies server-side, so the reload arrives down the normal SSE lane.
   // ?static=1 (shot, preview-check.sh) leaves it hidden: it names the file, so two passes would never screenshot alike.
-  // body data-vd-answered: which of the page's three asks (versions, feedback, checks) are settled, answered or not; each can bring header controls that move what is below.
-  const settledAsks = new Set();
-  window.vdAnswered = name => { document.body.dataset.vdAnswered = [...settledAsks.add(name)].join(' '); };
   (function () {
     if (new URLSearchParams(location.search).get('static') === '1') return;
     const framed = !!(window.__tmFrame && window.__tmFrame.framed);

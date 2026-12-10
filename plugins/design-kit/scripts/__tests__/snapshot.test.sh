@@ -317,6 +317,14 @@ PY
   rc_of env STAND_IN_TABS=0 STAND_IN_CLOSE=quit TMPDIR=reltmp DESIGN_KIT_BROWSER="$tmp/stuck-browser" bash -c "cd '$proj' && bash '$snap' snapshot --routes / --base-url http://127.0.0.1:$sport --storage-state '$tmp/kill-state.json' --out '$tmp/relshot'"
   left="$(ls -A "$proj/reltmp")"; rm -rf "$proj/reltmp"
   [ "$rc" = 2 ] && [ -z "$left" ] || fail "a relative TMPDIR: want exit 2 and nothing left in it, got $rc, [$left]: $out"
+  # a TMPDIR so deep that a socket in the profile would pass the 104 bytes macOS gives one: the browser gets that TMPDIR, absolute, and its singleton folder goes by the link
+  deep="deep-$(printf '%060d' 0)"
+  for at in "$deep" "$proj/$deep"; do
+    mkdir -p "$proj/$deep"; : > "$tmp/stuck.log"
+    rc_of env STAND_IN_TABS=0 STAND_IN_CLOSE=quit STAND_IN_TEMP=0 TMPDIR="$at" DESIGN_KIT_BROWSER="$tmp/stuck-browser" bash -c "cd '$proj' && bash '$snap' snapshot --routes / --base-url http://127.0.0.1:$sport --storage-state '$tmp/kill-state.json' --out '$tmp/deepshot'"
+    left="$(ls -A "$proj/$deep")"; rm -rf "$proj/$deep"
+    [ "$rc" = 2 ] && [ -z "$left" ] || fail "a deep TMPDIR ($at): want exit 2 and nothing left in it, got $rc, [$left]: $out"
+  done
   # a Ctrl-C (SIGINT to the shoot's process group) while a route loads: the shoot closes the browser, then ends killed by SIGINT, and so does snapshot.sh,
   # so a loop around it stops; the browser, in a session of its own, quits at Browser.close
   : > "$tmp/stuck.log"
