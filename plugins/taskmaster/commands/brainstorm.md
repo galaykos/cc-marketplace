@@ -61,7 +61,8 @@ you hold it.
 Same doctrine as grill's Step 0: learn what the repo answers BEFORE asking anything. Read it
 yourself, or dispatch context-scout when it is large or unfamiliar, with the brain map's
 absolute path and any `brain map is behind HEAD` line; reuse the stack-scan inventory when
-installed. An idea conversation that
+installed. Reading it yourself, gather what Step 0 lists: reuse candidates, the visual surface
+and, when there is one, the theme tokens. An idea conversation that
 ignores the existing codebase produces designs the codebase rejects on contact.
 Existing patterns, existing modules that half-do the idea, hard version
 constraints — all of it bounds the option space before the first question. Under
@@ -107,9 +108,9 @@ asking next — a batch built before the answer is a batch half-wasted. Rules:
 
 ## The staging area
 
-Options with a surface get STAGED, not described. Keyed on context-scout's
-Visual surface: `None` → skip; unknown (no scout) → a skippable offer; otherwise
-staging is mandatory, floor included.
+Options with a surface get STAGED, not described. Keyed on the visual surface found
+before the questions (yours, or section 6 of the scout's report): `None` → skip; not
+determined → a skippable offer; otherwise staging is mandatory, floor included.
 
 ONE fidelity consent per session, and in a brainstorm-led run brainstorm is the
 step that asks it — once, on the first staged decision, via AskUserQuestion. The

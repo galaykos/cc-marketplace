@@ -4,7 +4,7 @@ Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions 
 
 ## 0.68.25 — 2026-12-10
 
-- **The grill reads the repo itself; the context-scout is dispatched only for a large or unfamiliar codebase.** Step 0 used to dispatch the scout before every first question. Measured on one task, 10 runs per arm on Opus 5.5: both ways passed 10 of 10 with the same grounded defaults, and no cost difference was shown (scout cheaper in 4 of 10 pairs, p = 0.75; medians $3.23 with the forced scout, $2.76 without). `/taskmaster:task`, `/taskmaster:brainstorm`, the prompt-upgrade reference and the scout's own description say the same. A boosted run still dispatches its recon lenses. Not measured: `/taskmaster:brainstorm`, a UI task (where the main thread now notes the visual surface and theme tokens itself), and a large repository.
+- **The grill reads the repo itself; the context-scout is dispatched only for a large or unfamiliar codebase.** Step 0 used to dispatch the scout before every first question. Measured on one task, 10 runs per arm on Opus 5.5: both ways passed 10 of 10 with the same grounded defaults, and no cost difference was shown (scout cheaper in 4 of 10 pairs, p = 0.75; medians $3.23 with the forced scout, $2.76 without). `/taskmaster:task`, `/taskmaster:brainstorm`, the prompt-upgrade reference and the scout's own description say the same. A boosted run still dispatches its recon lenses. Not measured: `/taskmaster:brainstorm`, a large repository, and the sentence added after the run that has the main thread gather what later steps took from the scout's report (reuse candidates, the visual surface, theme tokens), which `/taskmaster:brainstorm`'s staging now keys on too.
 
 ## 0.68.23 — 2026-12-10
 

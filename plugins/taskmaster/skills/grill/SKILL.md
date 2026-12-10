@@ -22,8 +22,11 @@ what gets built — if any answer leads to the same code, delete the question.
 
 Before asking the user anything, find what the repo already answers. Read those files yourself;
 dispatch `context-scout` with the raw task description only when that would take more than a
-handful of reads (a large or unfamiliar codebase). Reading it yourself, also note what later steps
-take from the scout's report: the visual surface and, on a UI task, the theme tokens. Fold the
+handful of reads (a large or unfamiliar codebase). Reading it yourself, gather what later steps
+take from the scout's report, in its shapes (`../../agents/context-scout.md`, sections 6 and 7):
+reuse candidates (grep the task's nouns and verbs; one `path:line symbol` line each), the visual
+surface (`None` for a backend-only task) and, when it is not `None`, the theme-tokens table. Where
+a later step names the scout's report or one of its sections, it means these facts. Fold the
 facts, yours or its report, into the ledger, then derive an upgraded task statement from the raw
 prompt plus those facts per `references/prompt-upgrade.md` — sharpen the objective, name implied constraints, never
 reinterpret scope. Boosted runs bind this step differently: `../ultra/references/dispatch-tiers.md`.
