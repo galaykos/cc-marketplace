@@ -30,7 +30,8 @@
 #                                            # files present, each newer than the last gated worker dispatch and recorded at the branch's current tip
 #                                            # (a branch that does not resolve here is a WARN) · hands-off has an ASSUMED row
 #   program.sh decision add --text "<what>" --rationale "<why>" [--options "<a | b>"]
-#   program.sh decision add --assumed --text "<what>" --alternative "<other reading>" --rationale "<why>"
+#   program.sh decision add --assumed --text "<what>" --alternative "<other reading>" --rationale "<why>" [--evidence measured|inferred|guess]
+#                                            # an ASSUMED row's rationale opens with its evidence tier; unset, it is "guess"
 #   program.sh dispatch check <prompt-file> [--kind worker|reader|reviewer|followup|brief] [--milestone <id>] [--over-cap "<why>"]
 #                                            # exit 0 records the file (checksum, kind, time) in its dispatch/.gated — accept counts only those
 #                                            # --milestone (or a file under milestones/<id>/dispatch/): WARN for each of the kind's skill groups no
@@ -609,16 +610,22 @@ case "$cmd" in
   decision)
     need_state
     [ "${1:-}" = "add" ] || usage; shift
-    text=""; why=""; opts="-"; assumed=false; alt=""
+    text=""; why=""; opts="-"; assumed=false; alt=""; tier=""
     while [ $# -gt 0 ]; do case "$1" in
       --text) text=$(arg "$1" "${2:-}") || exit 3; shift 2;; --rationale) why=$(arg "$1" "${2:-}") || exit 3; shift 2;;
       --options) opts=$(arg "$1" "${2:-}") || exit 3; shift 2;; --alternative) alt=$(arg "$1" "${2:-}") || exit 3; shift 2;;
-      --assumed) assumed=true; shift;; *) usage;; esac; done
+      --assumed) assumed=true; shift;; --evidence) tier=$(arg "$1" "${2:-}") || exit 3; shift 2;; *) usage;; esac; done
     [ -n "$text" ] && [ -n "$why" ] || usage
     if [ "$assumed" = true ]; then
       [ -n "$alt" ] || { echo "program.sh: --assumed needs --alternative (the reading you did NOT take)" >&2; exit 2; }
       text="ASSUMED: $text"; opts="not taken: $alt"
+      tier=${tier:-guess}
     fi
+    case "$tier" in
+      ''|measured|inferred|guess) ;;
+      *) echo "program.sh: --evidence takes measured, inferred or guess" >&2; exit 2 ;;
+    esac
+    [ -z "$tier" ] || why="$tier: $why"
     printf '| %s | %s | %s | %s |\n' "$(now)" "$text" "$opts" "$why" >> "$dir/decisions.md"
     echo "decision recorded";;
 

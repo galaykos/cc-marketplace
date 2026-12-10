@@ -498,6 +498,35 @@ re-declaring LSP/MCP plugins here (§2 — the scout's `official-complements.md`
 (§4); converting skills to agents (a checklist read by a subagent is the same
 checklist — the missing shape is agent-type *hooks*, wave C4).
 
+### Amendment — 2026-12-09: a decision rule before saying a plugin helps
+
+The 2026-09-15 amendment says three runs cannot separate a regression from a flake; it does
+not say how many can. DeadInternetStudios/100x-engineer-skill fixes its rule before a run
+starts (its `evals/PROTOCOL.md`, `lib/eval/tally.mjs`, `lib/eval/stats.mjs`), and four parts
+of it carry over to `claude plugin eval --ablation with-without`:
+
+- **Count decisive pairs, not pass rates.** Pair the two arms run by run on the same case.
+  A pair is decisive when one arm passes and the other fails; ties and runs that failed to
+  start stay in the count. Say a plugin **helps** only with at least 6 decisive pairs and an
+  exact two-sided sign test under 0.05: with w wins out of n decisive pairs,
+  p = 2 · Σ_{k ≥ max(w, n−w)} C(n, k) / 2ⁿ, capped at 1. Anything else is reported as
+  **not shown**, with n and the split. 6 of 6 decisive pairs is the smallest n that clears
+  it (p = 0.031); 5 of 5 does not (p = 0.0625).
+- **A pairwise judge sees each pair twice, positions swapped.** A pick that follows the
+  position and not the output is a tie. Before trusting it, run a planted control (an
+  output beside a degraded copy of itself, which the intact one must win) and an identical
+  control (one output twice, where any winner fails the judge).
+- **Blind the judge by scan, and say it is only a scan.** Any word the skill makes its
+  output show (a mode name, a label it prints) unblinds a pairwise judge. Their own run
+  first read 12–2, p = 0.013, "ahead"; after pages naming the arm were found it was
+  re-scored to 7–2, p = 0.18, "not shown", and filed as exploratory.
+- **Fix the protocol before the first arm.** Record the hash of every `case.yaml` and grader
+  in the run note; an edit after that goes under a dated amendment and makes the run
+  exploratory, not confirmatory.
+
+Standing: **recorded**. No script computes the sign test or checks a run note, and no
+eval runs in CI.
+
 ---
 
 ## 9. Honest limitation

@@ -6,6 +6,10 @@ Started at 0.8.0, the release that added this plugin's first hook. Earlier
 versions have no entries rather than invented ones — a backfilled history in the
 file whose job is history is worse than an honest starting point.
 
+## 0.19.2 — 2026-12-09
+
+- **testing-best-practices names the three ways a planted bug walks past a guard test.** Assert how the code refuses (the error, the status or the unchanged state), not only that it did not succeed; assert every field a step changes; feed the guard zero, a negative, a fraction and one past each side of the limit. Why: an outside test of DeadInternetStudios/100x-engineer-skill's property checks planted 92 single-edit defects and 7 survived, 4 because a silent no-op counted as a refusal, 2 because the exposing value was never tried and 1 because no check named a field the step changed (its `docs/verification.md`). Standing: agent-graded; `mutation-lens.sh` survivors point at the same gaps where it runs.
+
 ## 0.19.1 — 2026-12-09
 
 - **A `--skip "…"` flag in a test file is no longer read as a skip.** `protect-tests.sh` denied a line such as `run_case --skip "visual-only card"` in a `.test.sh` harness, taking the flag for bats' or minitest's bare `skip "…"`, so harnesses carried a `# reason:` tail on each such line. A bare `skip` right after a `-` (`--skip "x"`, go test's `-skip "TestX"`) is now a flag, in an Edit, a Write and a Bash heredoc or echo; so is `--pending "x"` in a Ruby file, which the RSpec `pending "…"` rule read the same way. A bats `skip "…"`, RSpec's `pending "…"`, `@pytest.mark.skip`, `it.skip(`/`test.skip(` and Pest's `->skip()` still deny, also on a line holding such a flag. Standing: gate — `protect-tests.test.sh`, 12 new cases, 5 of which fail on 0.19.0; 101 pass.
