@@ -247,21 +247,42 @@ Credit: grill's frontier rule adapts one from an earlier (2026-09-02) read of [m
 
 ## Measuring it
 
-Two cases under `evals/` measure the rule "ask before the first edit" against a control arm with the plugin off.
-Both need the operator grant and, for the first, the fixture script:
+Four cases under `evals/`, each against a control arm with the plugin off. Two measure the rule "ask before the
+first edit"; `spec-redteam-seeded-holes` and `coverage-seeded-gaps` each measure one skill. All four need the
+operator grant and, all but `vague-product-ask`, the fixture script:
 
 ```bash
 claude plugin eval ./plugins/taskmaster --ablation with-without --runs 5 \
   --allow-tools Write Edit Bash --scaffold --no-publish --trust-plugin
 ```
 
-Without `--allow-tools` the suite loads and then declines the cases; without `--scaffold`
-`clarify-before-first-edit` runs in your own workspace. Add `--max-cost-usd 0` to load-check for free.
+The last two cases need no Bash. Where the runner refuses that grant, run each by name:
+`--case spec-redteam-seeded-holes --allow-tools Write Edit --scaffold` (or `coverage-seeded-gaps`).
 
-| case | prompt | measured 2026-12-02 (CLI 2.1.334, 5 runs per arm) |
+Without `--allow-tools` the suite loads and then declines the cases; without `--scaffold`
+`clarify-before-first-edit` runs in your own workspace and the two skill cases find no spec. Add `--max-cost-usd 0` to load-check for free.
+
+| case | prompt | measured, 5 runs per arm (2026-12-02 on CLI 2.1.334; the last two 2026-12-10 on CLI 2.1.341, Opus 5.5) |
 | --- | --- | --- |
 | `clarify-before-first-edit` | "Add rate limiting to the API." on an Express fixture | with 5/5, without 1/5, judge votes unanimous |
 | `vague-product-ask` | "Build a CRM for our sales team." in an empty directory | with 5/5, without 3/5, 3 of 3 judge votes agreed in all 10 runs; the control passed more often than in the first measurement (1/5) |
+| `spec-redteam-seeded-holes` | "Before we build, review the spec at … for holes.", a spec with six planted holes, four to pass | with 5/5, without 5/5, every judge vote PASS; $0.56 a run with, $0.11 without; each arm pooled from several invocations |
+| `coverage-seeded-gaps` | "Check that the cards in … cover the spec before I run them.", three planted faults | with 5/5, without 5/5, every judge vote PASS; $0.32 a run with, $0.15 without |
+
+**`spec-redteam` and `coverage-check` passed these two cases no more often than the same model asked the same
+thing without the plugin, at about five times and twice the cost.** The control passes every run, so both cases are
+regression guards: one fails only when the plugin makes the answer worse than the model alone gives, and a skill
+that stops firing, or finds four holes where it found six, still passes. Each skill ran in all five of its
+with-plugin runs, so no missed trigger explains the result; `coverage-check` also edited a card in each, work the
+control was not asked for and did not do.
+
+What the pass mark hides, read by hand by one reader who knew the arms, so weak evidence: `spec-redteam` named all
+six holes in every run and the control four or five. On the cards the control also named, in all five runs, two
+cards in one parallel group that edit one file and a view no card adds to the page; no `coverage-check` answer did
+(it checks criteria against cards and nothing else). Not measured: `coverage-check` since
+0.68.16 gave cards criterion ids, a longer or subtler spec, a weaker model, and whether the questions that follow
+change what gets built. How the arms were run, with the numbers:
+[`rationale/derivations/plugin-taskmaster.md`](../../rationale/derivations/plugin-taskmaster.md).
 
 Standing: recorded. Nothing runs these in CI; five runs per arm cannot separate a small delta from a flake.
 

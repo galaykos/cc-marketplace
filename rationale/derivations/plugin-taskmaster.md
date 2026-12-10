@@ -4,7 +4,7 @@ The text below was moved verbatim on 2026-10-28 from the files named in the `##`
 
 ## plugins/taskmaster/README.md
 
-Moved verbatim from the README on 2026-12-10 (taskmaster 0.68.20, backlog P23, the 12-06 review's C2): an installer read 245 lines
+Moved verbatim from the README on 2026-12-10 (taskmaster 0.68.21, backlog P23, the 12-06 review's C2): an installer read 245 lines
 of mockup, preview-server, feedback and render-check internals to reach what they see and can set, which the README now says in
 about 25. Stale in it: "that setting has not been exercised on a CI runner yet" (H09). CI's `plugin-tests` jobs have run the browser
 harnesses since, their faults there included: #360 and #373 fixed flakes that first showed on a runner.
@@ -422,7 +422,7 @@ first write instead of the main session's.
 CC_CLARIFY_GATE / CC_REMIND unset: the /config options cc_clarify_gate / cc_remind decide.
 ```
 
-Corrected on 2026-12-10 (0.68.20, H04): "hook input cannot distinguish main-session from subagent edits" is wrong. A subagent's payload carries `agent_id` (rationale/candor-subagent-context-probe-2026-10-01.md), and card-lint-observe reads it; this hook does not, which is what its header now says. The hook itself is unchanged.
+Corrected on 2026-12-10 (0.68.21, H04): "hook input cannot distinguish main-session from subagent edits" is wrong. A subagent's payload carries `agent_id` (rationale/candor-subagent-context-probe-2026-10-01.md), and card-lint-observe reads it; this hook does not, which is what its header now says. The hook itself is unchanged.
 
 ## plugins/taskmaster/hooks/lint-on-write.sh
 
@@ -588,6 +588,47 @@ before the sentinel is cleared, so guarding it would deny the build. visual-deci
 Residuals: Bash and NotebookEdit writes (no Bash-write block is sourced; adding one is the next step if leaks
 show up there); a path whose prefix differs from the logical git root (a symlinked checkout) passes; the model
 can run `phase-sentinel.sh clear` itself, which the command forbids in prose only.
+
+## plugins/taskmaster/evals: spec-redteam-seeded-holes and coverage-seeded-gaps
+
+Shipped in taskmaster 0.68.20. Written and measured 2026-12-10 (backlog P27: WP17, PAY1, PAY2), plugin 0.68.15 (before
+0.68.16 changed coverage-check to read criterion ids), CLI 2.1.341, model claude-opus-5-5, judge the
+runner's default, three votes per llm grader. Spend $5.77 of a $6 cap. Cost per arm is `costUsd − judgeCostUsd`,
+the subagent included, as a mean over the arm's five runs.
+
+| case | arm | passed | judge votes | cost a run | seconds a run |
+| --- | --- | --- | --- | --- | --- |
+| spec-redteam-seeded-holes | with | 5/5 | PPP on both graders, every run | $0.558 | 195 |
+| spec-redteam-seeded-holes | without | 5/5 | PPP on both graders, every run | $0.107 | 37 |
+| coverage-seeded-gaps | with | 5/5 | PPP, every run | $0.320 | 58 |
+| coverage-seeded-gaps | without | 5/5 | PPP, every run | $0.148 | 32 |
+
+**How the spec-redteam arms were pooled.** The cap did not hold one 5-by-5 invocation after the dry run, so each
+arm is five runs of the same case files from four invocations: with = the dry run, 3 and 1; without = 3, 1 and one
+run of the case copied into a directory with no plugin ("none resolved — cases run against baseline Claude Code").
+coverage-seeded-gaps is one invocation, 5 by 5. No case file changed between the dry run and the last run.
+
+**What ran.** Every with-arm run called the skill without being told to (the prompt names none): spec-redteam then
+`spec-adversary` at opus; coverage-check then one Explore subagent. So no arm measured a missed trigger. No run
+edited the spec.
+
+**What the graders do not see.** By hand, one reader, not blind. On the spec, the with arm named all six holes in 5
+of 5 runs; the control named 5, 5, 4, 5 and 5: the empty list in none, the double submit in all but one. The
+threshold of four hides that; raising it to six after seeing this would be tuning the case until it shows a delta.
+On the cards it runs the other way: all five control answers also said that cards 03 and 04 edit one controller in
+one parallel group and that no card puts card 02's partial on the Orders page, and four that no card creates the
+`orders.export` permission. No with-arm answer said any of the three; coverage-check reads criteria against cards
+only. The last two are real gaps the fixture has by accident.
+
+**The shipped graders differ from the measured ones in three wordings**, from the review after the runs, with no
+second paid run: the time-zone hole lost "or at which instant"; a fault reported as already fixed counts; calling a
+covered criterion partial does not fail. The last two only loosen. For the first, all ten answers name a time zone.
+`spec-left-alone` judges a trace whose middle the runner cuts out (19 to 32 messages in each with-arm run), so its
+votes are weak; a search of the ten whole traces found no Write or Edit call.
+
+**Seen in the transcripts.** In all five with-arm runs of coverage-seeded-gaps the PLACEMENT edit wrote a test that
+seeds 50,000 orders into card 01, against task-cards' "Prove a limit by lowering it in the test": coverage-check
+makes that edit itself and does not carry the rule.
 
 ## taskmaster 0.65.0: the preview isolation
 
@@ -772,7 +813,7 @@ Mutants, relayed from batch F5a's scratch logs of 2026-11-30 (not kept in the re
 
 CI 12-09 02:56 and 05:40: "still false after 5 s: … vdPalette === 'Berry'". The press had been aimed before the page's last controls came (§ shell.html, "body data-vd-answered"). Measured on one CPU beside three busy loops: 1 miss in 240 visits, with the frame's own record of the click (`SUMMARY` at the spot Berry had left by 38 px), and 1 of 8 whole runs red, in `keys_after_send`. After: 0 in 640 visits and 0 of 8 runs. `late_controls` holds the viewer's read of /_versions.json and moves the header under the mouse, so both parts fail every time with their fix reverted.
 
-### keys, after the focus is taken twice (2026-12-10, taskmaster 0.68.20)
+### keys, after the focus is taken twice (2026-12-10, taskmaster 0.68.21)
 
 L373-Q1: "after the viewer's window takes the focus back" timed out on `document.hasFocus()` in 1 of 20 loaded runs. The test was right: § viewer.js, "The focus taken back twice". "twice" and "from a page that was clicked" fail every time on 0.68.14's viewer.js; `bar_focus`'s press on the bar's text fails with the `pointerdown` listener removed. No case forces the `inPage = false` in `build()`: without it only loaded runs went red, at the existing "after a pass written over the page".
 
@@ -3021,7 +3062,7 @@ Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: �
 
 What waits belongs to a document, not to a load (H2, then N1). The first fix dropped a held request at every load of the frame after its first, which also dropped the one a page asks for as it reloads itself, before its load event. Now each load sends a `ping`, the document names itself by its `doc` in its `pong` or `ready`, none within 500 ms is a document without the frame client, and only another document's request is dropped, the bar's buttons off until the document is known (`drop_left`, `send_after_leaving`, `reload_asks`, `parked_next`). A newer server reloads the tab even while a request waits, which is dropped; a post on its way finishes first (H7, D2; `newer_version`, `version_in_flight`). The bar shows a note whole to the 2,000 code points serve.py keeps, where it showed 500 (H4), escapes `preview-feedback.sh`'s whole set (H5) and every space but U+0020, with the count under it and the box in the Tab order while it overflows (N3, N7). One status region, in the page from load, says each line and Sent or Discarded (H9, N6, D1). A request refused for its shape or pace is answered 400 or 429 (M2), `ready` keeps its own 50 a second (N4), a repeated live line holds no press off (N9), and `timeLimit()` stands in for `AbortSignal.timeout` (H6). The cases' runs and mutants: § plugins/taskmaster/scripts/__tests__/viewer.test.sh, Review fixes.
 
-### The focus taken back twice (2026-12-10, taskmaster 0.68.20)
+### The focus taken back twice (2026-12-10, taskmaster 0.68.21)
 
 - **What.** Chrome under load hands the keyboard focus back to the viewer's window just after the frame took it (0.65.0's fix, commit 1d523094). The fix acted only while the iframe was the viewer's active element, and gave the focus back with `contentWindow.focus()`, which clears the viewer's focused element. A second hand-back therefore found `<body>` active and was left alone: the page had no keys until a click. A click in the page after a press on the bar has the same effect: the viewer then has no focused element of its own, and `document.activeElement` reads the iframe only while the frame holds the focus.
 - **Seen.** 1 red in 40 runs of the `keys` sequence, 4 at a time beside 6 busy loops on 6 CPUs; the focus and blur log of that run shows the real hand-back, the repair, then the test's own with `BODY` active. Two hand-backs in a row are red every time.
