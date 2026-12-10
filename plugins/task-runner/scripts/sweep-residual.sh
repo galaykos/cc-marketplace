@@ -56,7 +56,7 @@ done
 
 [ -n "$mode" ] || usage "one of --freeze / --measure / --allow is required"
 [ -n "$id" ] || usage "--id is required"
-# The id names the state file, sweep-<id>.json: a / or other path character would write outside the state dir.
+# The id names the state file, sweep-<id>.json: a / would name a directory that does not exist, and fail late.
 case "$id" in *[!A-Za-z0-9._-]*) usage "--id takes letters, digits, '.', '_' and '-' only: $id" ;; esac
 command -v jq >/dev/null 2>&1 || halt "jq required"
 [ -d "$dir" ] || halt "no such directory: $dir"

@@ -564,13 +564,20 @@ printf '| # | Title | Status |\n|---|---|---|\n| 1 | a | done |\n| 02 | b | done
 run_case "a card whose cell opens doneish keeps the check on" "$(nstdin "$N/other.js")" 0 envelope "other.js"
 
 # templates/blocks/run-live.md (0.68.12): a run idle over 24 h (neither active-run.json nor its index written), or another
-#   session's, is no run here; the index moving keeps it live, and the run's own session or none still checks.
+#   session's, is no run here; the index or a scope file written since keeps it live, and the run's own session or none still checks.
 DAYS2=$(date -d '2 days ago' +%Y%m%d%H%M 2>/dev/null || date -v-48H +%Y%m%d%H%M)
 printf '| # | Title | Status |\n|---|---|---|\n| 01 | a | done |\n| 02 | b | pending |\n' > "$N/cards/00-INDEX.md"
-touch -t "$DAYS2" "$NA" "$N/cards/00-INDEX.md"; touch "$N"/.cc-artifacts/task-runner/scope-*.json
-run_case "a run whose registration and index are both two days old is silent" "$(nstdin "$N/other.js")" 0 silent
+idle() { touch -t "$DAYS2" "$NA" "$N/cards/00-INDEX.md" "$N"/.cc-artifacts/task-runner/scope-*.json; }
+idle
+run_case "a run whose registration, index and scope files are all two days old is silent" "$(nstdin "$N/other.js")" 0 silent
 touch "$N/cards/00-INDEX.md"
 run_case "the same run once its index moves checks again" "$(nstdin "$N/other.js")" 0 envelope "other.js"
+idle; touch "$N/.cc-artifacts/task-runner/scope-02.json"
+run_case "the same run once a card arms its scope file checks again" "$(nstdin "$N/other.js")" 0 envelope "other.js"
+# card-status.sh writes a symlinked index at its target, so the link's own date says nothing.
+idle; mv "$N/cards/00-INDEX.md" "$N/real-INDEX.md"; ln -s ../real-INDEX.md "$N/cards/00-INDEX.md"; touch -h -t "$DAYS2" "$N/cards/00-INDEX.md" 2>/dev/null; touch "$N/real-INDEX.md"
+run_case "a symlinked index counts by its target's date" "$(nstdin "$N/other.js")" 0 envelope "other.js"
+rm -f "$N/cards/00-INDEX.md"; mv "$N/real-INDEX.md" "$N/cards/00-INDEX.md"; touch "$N"/.cc-artifacts/task-runner/scope-*.json
 register feature
 sstdin() { jq -cn --arg cwd "$N" --arg f "$1" --arg s "$2" '{cwd:$cwd, session_id:$s, tool_name:"Edit", tool_input:{file_path:$f}}'; }
 printf '{"slug":"n","branch":"feature","index_path":"cards/00-INDEX.md","session_id":"S-owner"}' > "$NA"; touch -t "$REG" "$NA"

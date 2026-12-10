@@ -205,11 +205,11 @@ newer() { [ "$1" -nt "$2" ] || { ! [ "$2" -nt "$1" ] && [ -n "$(find -L "$1" -pr
 
 # Shared block templates/blocks/run-live.md — edit there, re-paste byte-for-byte.
 # Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/run-live.md
-# cc_run_live <tr_dir> <root> <session_id> <card-status.sh>: status 0 when <tr_dir>/active-run.json is a run scope.sh checks: it or
-# its index modified within cc_run_ttl_min, naming <session_id> or no session (or no <session_id> given), registered on the branch
+# cc_run_live <tr_dir> <root> <session_id> <card-status.sh>: status 0 when <tr_dir>/active-run.json is a live run: it, its index or a
+# scope file there modified within cc_run_ttl_min, naming <session_id> or no session (or no <session_id> given), registered on the branch
 # <root> has checked out (or HEAD detached), and its index unreadable or holding a card whose status word is not in --closed.
 # cc_run_scopes <tr_dir>: each scope.json or scope-*.json there not older than active-run.json, one per line.
-# Misses: a run idle past the TTL (no write to active-run.json or its index); a scope path holding a newline.
+# Misses: a run idle past the TTL (no write to any of those); a scope path holding a newline.
 cc_run_ttl_min=1440
 cc_run_live() {
   local run="$1/active-run.json" idx owner rb here closed open
@@ -217,7 +217,8 @@ cc_run_live() {
   idx=$(jq -r '.index_path? // empty' "$run" 2>/dev/null)
   case "$idx" in '') ;; /*) ;; *) idx="$2/$idx" ;; esac
   [ -n "$idx" ] && [ -r "$idx" ] || idx=""
-  [ -n "$(find "$run" ${idx:+"$idx"} -prune -mmin -"$cc_run_ttl_min" 2>/dev/null)" ] || return 1
+  # -L: card-status.sh writes a symlinked index at its target, so the link's own mtime never moves.
+  [ -n "$(find -L "$run" ${idx:+"$idx"} "$1"/scope.json "$1"/scope-*.json -prune -mmin -"$cc_run_ttl_min" 2>/dev/null)" ] || return 1
   owner=$(jq -r '.session_id? // empty' "$run" 2>/dev/null)
   [ -z "$owner" ] || [ -z "$3" ] || [ "$owner" = "$3" ] || return 1
   rb=$(jq -r '.branch? // empty' "$run" 2>/dev/null)

@@ -216,8 +216,9 @@ case "$a" in *"20 files were edited in the last 8 MiB"*"does not guess"*) pass "
   *) fail "past 8 MiB: says it could not find the request" "got: ${a:-<silent>} ($(wc -c < "$tp") bytes)" ;; esac
 [ -z "$b" ] && pass "past 8 MiB: said once, not on every edit" || fail "past 8 MiB: said once, not on every edit" "$b"
 far=$(find "$c/.cc-artifacts/task-runner" -name 'drift-far-*' 2>/dev/null | head -n 1)
-[ "$(cat "$far" 2>/dev/null)" = "$(wc -c < "$tp" | tr -d ' ') 20 1" ] && pass "past 8 MiB: the marker keeps the size searched, the files seen and that it spoke" \
-  || fail "past 8 MiB: the marker keeps the size searched" "$(cat "$far" 2>&1)"
+[ "$(sed -n 1p "$far" 2>/dev/null)" = "$(wc -c < "$tp" | tr -d ' ') 1" ] && [ "$(sed -n '2,$p' "$far" 2>/dev/null | grep -c '^/p/mod')" = 20 ] \
+  && pass "past 8 MiB: the marker keeps the size searched, that it spoke and the files seen" \
+  || fail "past 8 MiB: the marker keeps the size searched, that it spoke and the files seen" "$(cat "$far" 2>&1)"
 # Later calls read only what was written after that size. A prompt planted 1 MiB before it, same byte count, is never read
 # again: rescanning the 8 MiB would find it and count the 20 edits after it.
 L=$(( $(wc -l < "$tp") - 20 - 9500 ))
@@ -238,6 +239,14 @@ next_n; tp="$TMP/t$_n.jsonl"
 printf '{"type":"user","message":{"role":"user","content":"fix the login page title"}}\n' > "$tp"; filler "$tp" 75000
 c="$TMP/cwd-far-quiet"; mkdir -p "$c"
 [ -z "$(fire "$tp" "$c")" ] && pass "past 8 MiB with no edits in the window: silent" || fail "past 8 MiB with no edits in the window: silent" "spoke"
+# Distinct files, not edits: the marker's count across calls is of paths, so one file edited on every call stays one file.
+far_edit() { printf '{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","name":"Edit","input":{"file_path":"%s"}}]}}\n' "$1" >> "$tp"; fire "$tp" "$c"; }
+out=""; for i in $(seq 1 14); do out="$out$(far_edit /p/same.ts)"; done
+[ -z "$out" ] && pass "past 8 MiB: one file edited on 14 calls is one file: silent" || fail "past 8 MiB: one file edited on 14 calls is one file" "$out"
+out=""; for i in $(seq 1 10); do out="$out$(far_edit "/p/other$i.ts")"; done
+[ -z "$out" ] && pass "past 8 MiB: eleven distinct files over many calls: silent" || fail "past 8 MiB: eleven distinct files over many calls: silent" "$out"
+out="$(far_edit /p/other11.ts)"
+case "$out" in *"12 files were edited"*) pass "past 8 MiB: the twelfth distinct file speaks" ;; *) fail "past 8 MiB: the twelfth distinct file speaks" "got: ${out:-<silent>}" ;; esac
 
 # ---- 12. A RUN MUTES ONLY WHILE LIVE: 24 h, this session or none, where scope.sh checks (0.68.12)
 stamp_old() { touch -t "$(date -d '25 hours ago' +%Y%m%d%H%M 2>/dev/null || date -v-25H +%Y%m%d%H%M)" "$1"; }
@@ -272,21 +281,22 @@ printf '| # | Title | Status |\n|---|---|---|\n| 01 | a | done |\n| 02 | b | ski
 rm -rf "$B/.cc-artifacts/task-runner"/drift-*
 out="$(fire "$(mk 'fix the login page title' 20)" "$B")"
 [ -n "$out" ] && pass "a run whose cards are all closed mutes nothing (scope.sh is silent there)" || fail "a run whose cards are all closed mutes nothing" "stayed silent"
-# scope.sh reads only scope files not older than active-run.json: with none, it checks nothing, so drift speaks.
+# A live run mutes it with no scope file too: an inline run writes none, and "/task-runner:run" names no file, so every edit of
+# the run would read as unnamed.
 c=$(newdir); mkdir -p "$c/.cc-artifacts/task-runner"; echo '{"slug":"t"}' > "$c/.cc-artifacts/task-runner/active-run.json"
 out="$(fire "$(mk 'fix the login page title' 20)" "$c")"
-[ -n "$out" ] && pass "a live run with no scope file mutes nothing" || fail "a live run with no scope file mutes nothing" "stayed silent"
+[ -z "$out" ] && pass "a live run with no scope file (an inline run) mutes it" || fail "a live run with no scope file (an inline run) mutes it" "$out"
 echo '{"allow":["src/"],"task":"01"}' > "$c/.cc-artifacts/task-runner/scope.json"; touch -t 202501010000 "$c/.cc-artifacts/task-runner/scope.json"
 rm -f "$c/.cc-artifacts/task-runner"/drift-*
 out="$(fire "$(mk 'fix the login page title' 20)" "$c")"
-[ -n "$out" ] && pass "a scope file older than active-run.json mutes nothing" || fail "a scope file older than active-run.json mutes nothing" "stayed silent"
+[ -z "$out" ] && pass "a live run whose only scope file is a leftover mutes it" || fail "a live run whose only scope file is a leftover mutes it" "$out"
 # The run's index is its heartbeat too: a registration two days old whose index moved an hour ago is live.
 stamp() { date -d "$1 ago" +%Y%m%d%H%M 2>/dev/null || date -v-"$2" +%Y%m%d%H%M; }
 c=$(newdir); mkdir -p "$c/.cc-artifacts/task-runner" "$c/cards"
 printf '| # | Title | Status |\n|---|---|---|\n| 01 | a | pending |\n' > "$c/cards/00-INDEX.md"
 echo '{"slug":"t","index_path":"cards/00-INDEX.md"}' > "$c/.cc-artifacts/task-runner/active-run.json"
 echo '{"allow":["src/"],"task":"01"}' > "$c/.cc-artifacts/task-runner/scope.json"
-touch -t "$(stamp '2 days' 48H)" "$c/.cc-artifacts/task-runner/active-run.json"; touch -t "$(stamp '1 hour' 1H)" "$c/cards/00-INDEX.md"
+touch -t "$(stamp '2 days' 48H)" "$c/.cc-artifacts/task-runner/active-run.json" "$c/.cc-artifacts/task-runner/scope.json"; touch -t "$(stamp '1 hour' 1H)" "$c/cards/00-INDEX.md"
 out="$(fire "$(mk 'fix the login page title' 20)" "$c")"
 [ -z "$out" ] && pass "a run registered two days ago whose index moved an hour ago mutes it" || fail "a run whose index moved an hour ago mutes it" "$out"
 touch -t "$(stamp '2 days' 48H)" "$c/cards/00-INDEX.md"

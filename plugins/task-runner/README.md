@@ -148,9 +148,9 @@ the request, half of them never named in it. Files created under a directory the
 created are not counted: they are the new feature. The request is the last human prompt as
 candor's Stop gate reads it (IDE context before it dropped; a slash command with arguments
 counts), read back at most 8 MiB: past that it says once that it could not find it. A
-registered run mutes it only where `scope.sh` checks the turn (`templates/blocks/run-live.md`:
-active-run.json or its index written in the last 24 h, this session's run or no owner, this
-branch or a detached HEAD, a card open, a scope file not older than the run).
+registered run mutes it only while live (`templates/blocks/run-live.md`: active-run.json, its
+index or a scope file written in the last 24 h, this session's run or no owner, this branch or
+a detached HEAD, a card open), whether or not the run wrote a scope file.
 
 Advisory, and it counts **breadth only**: an unasked refactor inside a file you did
 name is invisible to it. `CC_DRIFT=off` silences it.

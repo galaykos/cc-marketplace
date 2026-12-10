@@ -105,7 +105,6 @@ done
 
 # The id lands in a file name (sweep-<id>.json), so it takes the id characters only; --glob was parsed and never read, and is gone.
 expect "an id with a slash is a usage error"  3 --freeze --id ../x --dir "$FX" --pattern 'axios'
-[ ! -e "$FX/.cc-artifacts/x.json" ] && [ ! -e "$FX/x.json" ] && echo "PASS: and nothing is written outside the state dir" || { echo "FAIL: an id with a slash wrote outside the state dir"; rc=1; }
 expect "--glob is no option"                  3 --freeze --id m10 --dir "$FX" --pattern 'axios' --glob ts
 
 [ "$rc" -eq 0 ] && echo "All sweep-residual fixtures passed."

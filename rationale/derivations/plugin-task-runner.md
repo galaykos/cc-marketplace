@@ -247,8 +247,9 @@ question in the PR's report.
 
 Round 2 on #362 (the coordinator's review and picks):
 - **One run-live test** (Q3, item 4): drift's copy of scope.sh's stand-downs became `templates/blocks/run-live.md`, pasted
-  here and in scope.sh (pc_shared_blocks). Drift mutes when `cc_run_live` holds and `cc_run_scopes` names a scope file:
-  scope.sh reads only scope files not older than active-run.json, so with none it checks nothing, and drift now speaks there.
+  here and in scope.sh (pc_shared_blocks). Drift mutes when `cc_run_live` holds. Round 2 first also required a scope file, since
+  scope.sh checks nothing without one; the coordinator's re-check (2026-12-10) found that only delegated cards write one, so every
+  inline run would have drawn the nudge on its twelfth file (its request, `/task-runner:run …`, names none), which 0.68.11 never did.
 - **The TTL counts from activity** (Q1): live while active-run.json or its index was written within 24 h. register-run.sh keeps
   active-run.json's mtime at registration (gate records count from it), and card-status.sh rewrites the index at every card
   move, so a run resumed the next day that moves a card is live again.
@@ -261,12 +262,13 @@ Round 2 on #362 (the coordinator's review and picks):
 - **Parity by name** (item 7): drift.test.sh compares atext, utext, lead and human with candor's, each def cut at its first
   `;` outside brackets and strings, and ide_skip once candor has one (a SKIP line until then).
 - **Past the bound, read only what is new** (item 5): every call after "could not find the request" paid the 8 MiB read again
-  (435 ms). The marker now keeps `<size> <files edited> <said>`; later calls read only bytes written after `<size>` (a line
-  still being written there is dropped, not read), add their edits, and speak once when the total reaches 12. A case plants a
+  (435 ms). The marker now keeps `<size> <said>` and the files edited, one per line; later calls read only bytes written after `<size>`
+  (a line still being written there is dropped, not read), add their files, and speak once when twelve distinct ones are seen. Round 2
+  first kept a count and added each call's own, so one file edited on twelve calls read as twelve files (found 2026-12-10). A case plants a
   prompt 1 MiB before the marker's size, same byte count: rescanning would find it; reading only the new bytes does not.
 - **Harness**: `mk` ran in a `$(…)` subshell, so its counter never moved in the caller and every case wrote t1.jsonl in one
   cwd; case 5 ("silent while a run is registered") passed on case 1's one-question marker, not on the run. The counter now lives
-  in a file, each case takes its own directory, and the run fixtures carry the scope file the block now requires.
+  in a file, and each case takes its own directory.
 
 ## plugins/task-runner/hooks/rv-consent.sh
 
@@ -796,9 +798,10 @@ on 0.68.11.
 
 The coordinator's Q3: scope.sh's stand-downs (no active-run.json, another branch, every card closed) and its scope-file
 filter (none older than the run), with drift.sh's copy of them, became one block, `templates/blocks/run-live.md`, and scope.sh gained the two tests only drift
-had: the run is live while active-run.json or its index was written within 24 h, and it names this payload's session or none.
+had: the run is live while active-run.json, its index or a scope file was written within 24 h, and it names this payload's session or none.
 An abandoned run, or another session's, no longer has scope.sh warning beside drift. Behaviour change: a run idle a day
-(nothing written to active-run.json or its index) is silent here until a card moves. The closed words come from
+(nothing written to any of the three) is silent here until a card moves or arms its scope file. The index is read with `find -L`:
+card-status.sh writes a symlinked one at its target, so the link's own date never moved and a live run went quiet after a day. The closed words come from
 `card-status.sh --closed`. Harness: the fixtures back-dated active-run.json to 2026-01-01 so scope files would be newer, which
 the TTL reads as a dead run; they now use two hours and one hour back. New cases: a run two days idle is silent and checks once
 its index moves; another session's run is silent; its own session and a payload with none still check; pc_shared_blocks names a

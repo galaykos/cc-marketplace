@@ -1204,12 +1204,13 @@ Two task-runner hooks decide whether a registered run owns the turn: `scope.sh` 
 `drift.sh`, the ad-hoc nudge, stays silent wherever scope.sh speaks. Each had its own test. scope.sh stood down on another
 branch, on a run whose cards were all closed, and when no scope file was newer than the run; drift muted on any
 active-run.json, later on one under 24 h old naming this session. So both were silent on a run on another branch, and both
-spoke on an abandoned one. One block, pasted into both hooks, makes drift mute exactly where scope.sh checks.
+spoke on an abandoned one. One block, pasted into both hooks, makes both read "a live run" alike; scope.sh then also needs a
+scope file, and drift does not (an inline run writes none, and its request names no file).
 
 ### Contract
 
-- `cc_run_live <tr_dir> <root> <session_id> <card-status.sh>`: status 0 when `<tr_dir>/active-run.json` is readable; it, or
-  the index its `index_path` names (relative to `<root>`), was modified within `cc_run_ttl_min` (1440); its `session_id` is
+- `cc_run_live <tr_dir> <root> <session_id> <card-status.sh>`: status 0 when `<tr_dir>/active-run.json` is readable; it, the
+  index its `index_path` names (relative to `<root>`, a symlink followed) or a scope file was modified within `cc_run_ttl_min` (1440); its `session_id` is
   absent, or equals `<session_id>`, or `<session_id>` is empty; its `branch` is absent, or HEAD is detached (a track leaf), or
   it equals the branch `<root>` has checked out; and the index is unreadable or holds a card whose status word
   (`card-status.sh --list --words`) is not one of `card-status.sh --closed`. Else 1.
@@ -1219,8 +1220,8 @@ spoke on an abandoned one. One block, pasted into both hooks, makes drift mute e
 
 ### What it does not catch
 
-A run idle past the TTL (nothing written to active-run.json or its index for a day, one long card) is dead to both hooks until a
-card moves. A card-status.sh that fails reads every card open, so the run stays live. A scope path holding a newline.
+A run idle past the TTL (nothing written to active-run.json, its index or a scope file for a day, one long card) is dead to both
+hooks until a card moves or arms its scope file. A card-status.sh that fails reads every card open, so the run stays live. A scope path holding a newline.
 
 ## templates/reminder-hook.sh.tmpl
 
