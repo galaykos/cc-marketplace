@@ -305,3 +305,94 @@ From the independent review of #340 (lows 10-17) and the delegate's own lows.
   aMustNotUseB and left archunit_store byte-identical; the same task without the
   prefix passed and rewrote the store. Not gated: the harness checks the printed text.
 ```
+
+### CI credit from run: values and uses: actions (2026-12-09, code-review 0.39.3)
+
+```text
+Why: backlog L356-Q3 (#356 REPORT Q3). After 0.39.1 only the dependency checkers and
+ArchUnit read run: values; the other 17 tools still grepped the raw workflow text, so
+phpstan.neon in a paths: filter, a step name:, a cache key:, setup-php's tools:, an echo
+or composer require phpstan/phpstan earned "ci <wf> phpstan direct". 71 of the 126 new
+harness checks fail against 0.39.1.
+
+Decisions:
+- One reader for every tool: dep_cmds became cmd_words, which prints each command's
+  command word and the word after it (astro check, biome ci). The direct, via-script and
+  ArchUnit readings share ci_commands; no tool kept the raw reading for credit. It did lose
+  real runs (make phpstan, docker run, a matrix value, a retry action's command:), so the
+  old grep's reach came back as the weaker `mentioned` record (next item).
+- Wrappers added, each a run #356's dep_cmds would have lost (checked by piping the
+  commands through 0.39.1's dep_cmds: it printed "", cross-env, pnpm, node, timeout,
+  typescript, composer, xdebug.mode=off, xargs, workspace, if and cli): composer's @php,
+  composer exec, cross-env, node <path>/bin/<tool>[.js], timeout <duration>, xargs and its
+  value flags, npx -p <pkg>, php -d/-c/-z, npm/pnpm/yarn/bun flags before the subcommand
+  (--filter, -F, -C, --dir, --prefix, --cwd, --workspace, npm -w), yarn workspace <name>,
+  shell keywords if then else elif do while until !. command -v/-V is a lookup, not a
+  wrapper. @lhci/cli and @axe-core/cli are mapped to their binaries.
+- A second read of the draft (2026-12-10) found runs it lost and false credits it kept, 15
+  cases red against the draft. Lost: a quoted assignment before the tool
+  (NODE_OPTIONS="--a --b" tsc: the dropped quotes left --a as the command word), a quoted
+  $( … ), php8.3, bare bun, npm exec -w <name>, xvfb-run, corepack, docker exec and docker
+  compose exec|run. Kept: grep -E 'phpstan|psalm' (a quoted | split), --tools=phpstan,psalm
+  and {src,eslint} (a comma inside one word split). mask_quotes blanks separators in a
+  run: value's quoted strings, not in script bodies, where JSON quotes wrap the whole
+  command; a string after -c keeps its separators, so bash -c "cd x && phpstan" still counts.
+- The PR's review (2026-12-10, two dispatched reviewers) found more lost runs, each with a
+  case: a ${{ }} or ${ } expression split into words; a quoted assignment used as a flag's
+  value deleted whole, so the flag ate the next word; text after a $( ) read as that
+  command's arguments; composer's "@script" references, none
+  followed, since script_refs' second grep found stdin already read by the first; a compose service named for its tool;
+  yarn workspace <name> run; npx -w; a quoted flow-mapping run:. Two wrong records: a script
+  name inside an echo, and via-action hiding a via-script that fails the build (the order is
+  now direct, via-script, via-action). The reviewdog defaults were read from each action.yml.
+- `mentioned` (round 2, 2026-12-10, the coordinator's review: the strict reading must not turn
+  a run 0.39.2 credited into a silent "CI never runs it"). A configured tool with no
+  crediting record in any workflow is searched for, with the old grep's word pattern, in
+  each workflow's text less comments, name: values and paths:/paths-ignore: lists, plus the
+  scripts that text reaches; a make/just/task/turbo/nx line matches inside a longer target
+  too. name: values stay when the file reads matrix.name, which may run one. It is noisy on
+  purpose (an install, an echo, setup-php's tools:): it means "open the workflow", and the
+  skill never grades on it. 45 shapes were run through both scripts; every one 0.39.1
+  credited now reads a credit or mentioned, except a comment, a name:, a paths: filter and
+  a tool the project does not configure. Three #356 cases on dependency checkers now forbid
+  a crediting record rather than any record.
+- Two losses that review found: the single grep in script_refs matched "@composer before
+  composer <script>, and an empty run: before a key: line was read as defaults: run: even
+  when it was a job named run. Cut too: a trailing # comment; the JSON-key strip on shell text.
+- uses: credit is a closed map (action_tool), labelled via-action, not direct: the
+  action's inputs decide enforcement. Each entry read 2026-12-09 through gh api
+  (repo exists, not archived, action.yml or README runs the tool): php-actions/phpstan
+  (command defaults to analyse), oskarstark/phpstan-ga (docker image, README uses
+  docker://oskarstark/phpstan-ga), psalm/psalm-github-actions (README uses
+  docker://ghcr.io/psalm/psalm-github-actions[:tag]), php-actions/phpcs,
+  aglipanci/laravel-pint-action (fixes unless testMode: true), EPMatt/reviewdog-action-tsc,
+  reviewdog/action-eslint and reviewdog/action-stylelint (fail_level defaults to none),
+  mongolyy/reviewdog-action-biome, oxc-project/oxlint-action (changed files on a PR unless
+  all-files), sibiraj-s/action-eslint (changed files unless all-files),
+  treosh/lighthouse-ci-action. Not mapped: php-actions/psalm, reviewdog/action-phpstan,
+  rectorphp/rector-github-action, biomejs/biome-action, reviewdog/action-oxlint and
+  actionsx/prettier do not exist (404); biomejs/setup-biome only installs;
+  wearerequired/lint-action and super-linter pick tools from inputs; creyD/prettier_action
+  formats with --write by default. A setup-only action earns nothing by itself.
+- biome counts only as check, ci or lint: biome format runs no lint rule.
+- pa11y matches pa11y and pa11y-ci: the old pattern refused the hyphen, so the detector's
+  own printed invocation, npx pa11y-ci, never earned a record. The ci record for
+  Lighthouse CI says lighthouse-ci, the analyzer record's name (was lhci).
+- A matrix value behind run: ${{ matrix.cmd }} is not read (the brief's pick): a
+  matrix holds commands and non-commands alike, and run: ${{ … }} names neither.
+- ruff and mypy are not in the map: the detector reports neither tool.
+
+Not credited (mentioned when the tool is named): docker run of an analyzer image, concurrently,
+npm-run-all, a variable holding the wrapper, make, a local composite action, a
+retry action's command: input, a heredoc's lines (read as commands), a separator inside a
+script body's own escaped quotes (read as one), a wrapper flag's quoted value holding
+spaces (xvfb-run -s "-screen 0"), a uses: line inside a run: | block (read as a step), a
+biome or npm flag before the subcommand other than those listed, sudo or env flags with
+values other than -u, -g, -C, --unset, --chdir, and a workflow that never triggers
+(workflow_dispatch only) still reads as a run.
+
+/code-review:review's rv/ sweep (same release): the line ran in the shell's directory,
+so from a subdirectory it missed the root's rv/; it now runs in a subshell at
+git rev-parse --show-toplevel, as #363 does for code-architecture's drift-review
+patch line; outside a work tree it fails with git's error and removes nothing.
+```
