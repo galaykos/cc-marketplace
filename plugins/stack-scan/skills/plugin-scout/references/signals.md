@@ -75,6 +75,7 @@ the report (after the install summary for a pick), with this run's scope:
 | `craft-layer` | `ui-ux` | craft-layer themes and builds through `/ui-ux:theme` and `/ui-ux:build` |
 | `craft-layer` | `ui-libraries` | the component-library layer those builds reach |
 | `ui-libraries` | `ui-ux` | the foundations, and the agents that load its skills |
+| `task-runner` | `candor` | candor's Stop gate (clause 4) is the only check that a run closed through its gates; without it a run can end on a claim, and task-runner's `register-run.sh` says so when the run starts |
 
 - **Printed, never run** — the companion is already a numbered report row, pickable like
   any other; the line only makes the pairing impossible to miss. `--yes` still never
@@ -82,8 +83,12 @@ the report (after the install summary for a pick), with this run's scope:
 - **`--full` rarely needs it**: `ui-ux` and `ui-libraries` are any-stack there
   (`references/stack-relevance.md`), so they install whenever `craft-layer` does. Print
   the line only for a companion whose install failed.
+- **The `task-runner` row cites its evidence like any other**: the `task-runner@…` key that is
+  `true` in `enabledPlugins` (name the settings file, local over project over user), or the row
+  or pick of this run that put it in the first column. `candor` disabled for the project (its
+  key `false`) counts as not installed, and its line says `claude plugin enable` instead.
 - Optional partners (`design-kit`, `skill-router` beside `craft-layer`) get no line —
-  the plugin works without them.
+  the plugin works without them. `candor` gets one: task-runner runs without it, unchecked.
 
 ## The uncovered-stack rows are the point
 

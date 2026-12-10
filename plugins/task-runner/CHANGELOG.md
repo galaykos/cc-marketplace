@@ -2,6 +2,11 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.68.15 — 2026-12-10
+
+- **A run that nothing will check says so when it registers.** Only candor's Stop gate (clause 4) holds a run to its close, and a project without candor was never told. `register-run.sh` now prints one stderr line when candor is not enabled for the project, with the install command, and when candor is enabled but `TASK_RUNNER_STOP_GATE=off`, `CC_CANDOR_GATE=off` or the saved `/config` option switches its run check off, naming the switch. It prints on a fresh registration and on a resume another session takes over, and changes no exit code. Enablement is read from `claude plugin list --json` under a 10 s timeout, else from the settings files (local over project over user, `CLAUDE_CONFIG_DIR` honoured). When it cannot be told (no jq, a settings file that does not parse, a source that names neither candor nor this task-runner) it prints nothing. Standing: gate — `register-run.test.sh` § 8, whose cases that expect a line are red without the call.
+- **Outside git, the refusal names the fix.** `register-run.sh` still exits 5 there; its message now says to run `git init` and make a first commit. A bare repository, a `.git` directory or dubious ownership keeps the old message. Standing: gate — `register-run.test.sh` § 4.
+
 ## 0.68.14 — 2026-12-10
 
 - **The docs say what the code does.** Documentation and one lane row; no script or hook changed.

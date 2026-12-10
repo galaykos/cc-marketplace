@@ -122,6 +122,8 @@ expect "empty log path" 1 '^stale: the suite log is not the one task-runner writ
 
 receipt; edit '.checks.suite.cmd = "make\ntest"'
 expect "a command holding a newline prints on one line" 0 "^fresh: suite passed at ${h:0:7} \(make test\), log " --name suite
+receipt; edit '.checks.suite.replaced = {cmd: "make\ntset", exit: 2, why: "a typo"}'
+expect "a run recorded with --replaces-failed says so, as check-receipt.sh check does" 0 "^fresh: suite passed at ${h:0:7} \(make test\), log [^ ]*\.txt; it replaced the failed run of make tset \(exit 2\): a typo$" --name suite
 receipt; edit 'del(.checks.suite.cmd)'
 expect "check with no command" 1 'records no command$' --name suite
 receipt; edit '.checks.suite.exit = "0"'

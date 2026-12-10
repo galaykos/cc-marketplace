@@ -2179,6 +2179,26 @@ active-run.json gains `"closer":"close-run.sh"`: this task-runner ships the scri
 registered before the upgrade; a resume adds nothing) is held to candor 0.18.3's rules. candor's and the smoke's 0.18.3
 harnesses, whose run files carry no mark, pass unchanged against 0.18.4's hook.
 
+### The no-gate line (0.68.15, 2026-12-10)
+
+Backlog P22 / WP14: task-runner's description says a run is held at Stop by candor "when candor is installed", but nothing told
+the user of a project without it. The coordinator's pick: one stderr line, no exit code changed, and silence when it cannot be
+told, since a wrong "no gate" is worse than none; a folder outside git still stops with exit 5, its message naming the fix.
+
+- **Why the CLI first.** Measured on CLI 2.1.341 with a scratch `CLAUDE_CONFIG_DIR`: `claude plugin list --json`'s `enabled` is the
+  effective value for the directory it runs in, with project over user and local over both, also from a subdirectory, and in a
+  linked git worktree it honours the main checkout's untracked `settings.local.json`, which the settings fallback therefore reads
+  too. A plugin enabled in settings and not installed is not in its list; the settings files alone cannot say that. A whole registration with the call took 0.7 s.
+- **What counts as "not enabled".** The list also holds other projects' installs, `enabled:false` unless this directory enables
+  that id, so a disabled candor row with a `projectPath` proves nothing alone. The rule is a disabled candor row without one, or
+  no enabled candor in a source that names task-runner itself as on. A source that does not show this task-runner as on does not
+  describe how this session loaded its plugins (`--plugin-dir`, another launch directory), so it stays silent.
+- **candor beside this plugin** in a source checkout counts as enabled, as cc_phase_writer takes a taskmaster there.
+- **No timeout tool and no perl: no CLI call.** cc_phase_writer calls the CLI bare there; this line is not worth a hang.
+- **On a resume** only when another session takes the run over: that session has not seen the line. An owner's own resume is silent.
+- **Residual.** The header's Misses. `TASK_RUNNER_STOP_GATE=off` typed before the command alone reads as the session's. With a hung
+  CLI a registration can wait 20 s, 10 for the phase writer and 10 for this.
+
 ## plugins/task-runner/scripts/negative-control.sh
 
 ### Header
