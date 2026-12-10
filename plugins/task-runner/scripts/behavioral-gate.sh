@@ -25,7 +25,7 @@ tr_state_dir() {
   printf '%s\n' "$new"
 }
 
-# bg_record: what this script concluded for HEAD, which candor's Stop gate checks the model-written gate-pass.json against; armed by the bg dir existing, written on every exit path, never fatal.
+# bg_record: what this script concluded for HEAD, which candor's Stop gate checks gate-pass.json against; armed by the bg dir existing, written on every exit path, never fatal.
 bg_record() { # bg_record <verdict-label> [runners]
   # --record-dir names the live repo's bg dir; the default is the git toplevel, never $(pwd) (a disposable checkout, a subdirectory).
   bg_dir="${BG_RECORD_DIR:-${live_top:-$(pwd)}/.cc-artifacts/task-runner/bg}"

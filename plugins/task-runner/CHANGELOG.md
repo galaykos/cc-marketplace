@@ -2,10 +2,15 @@
 
 All notable changes to the task-runner plugin.
 
-## 0.68.15 — 2026-12-10
+## 0.68.16 — 2026-12-10
 
 - **behavioral-gate: a wrapper that exits 0 over a red run reads `failing-suite`.** `jest || true`, a make target that ignores go test's error, `rspec | tail -1` or `mvn -Dmaven.test.failure.ignore` read `covered`: only pytest's and PHPUnit's red was read past an exit 0. A package.json script, a `--runner` and a `--runner-for` now read failing-suite when a line is a runner's own red summary: jest, vitest, mocha, `node --test`, TAP, bun, Playwright, go, gotestsum, Pest, PHPUnit, cargo, nextest, rspec, minitest, Surefire, JUnit 4, Gradle, pytest, unittest. The whole line must be the runner's, so a test named `test_fail_handling`, `0 failures`, `Failures: 0` or a test that prints "1 failed" does not flip a green run. A runner the gate starts itself keeps its exit status (pytest and PHPUnit still read red from the output too). The header's Misses names what still reads covered, and the green runs that read red (a wrapper that reruns a red suite to green is one). Standing: gate — `behavioral-gate.test.sh` WR, 62 of its 92 cases red on 0.68.13.
 - **A pytest run that echoes a pytester session stays green.** Under `-s` or `-rP`, the red session a pytester test runs on purpose read `failing-suite` (since 0.68.11). A session whose rootdir sits under pytest's own temp dir is left out of the reading, when the outer run's own total follows it. Standing: gate — the same block.
+
+## 0.68.15 — 2026-12-10
+
+- **`plan-overlap.sh` counts only cards.** A numbered notes file (`03-notes.md`) or a `00-OVERVIEW.md` was read as a card: it joined a level and drew `no-files`. A file is a card now by taskmaster's test: it holds a `<card>` or `**Verify:**` line, or the index names it by file name, row number or a `Cards:` line. A file that is none of these is left out without a word; a notes file that shares a card's number still counts.
+- **Shared readers.** The card test, the `<depends-on>` reader and the milestone-heading parser (here and in `park-check.sh`) are shared blocks, byte-checked against taskmaster's copies. No other verdict changed.
 
 ## 0.68.14 — 2026-12-10
 

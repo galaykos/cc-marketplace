@@ -81,7 +81,7 @@ run's live tree.
    was named and quotes the line naming fail, error or a threshold, else the last line (0.68.11;
    standing: gate, `behavioral-gate.test.sh`
    no-failing-test-named cases). So is a red run behind a wrapper (a package.json script, `--runner`,
-   `--runner-for`) that exits 0, when the output holds the runner's own red summary (0.68.15; standing: gate, its WR cases).
+   `--runner-for`) that exits 0, when the output holds the runner's own red summary (0.68.16; standing: gate, its WR cases).
 3. **Zero-check.** A run that needs coverage but ships no runnable own-test exits 2
    `no-behavioral-coverage`, with or without `--entrypoint`: a `--help` smoke proves the binary starts, not that
    the change works, so it adds to a suite and never stands in for one. An opaque-only diff (a `.sh`, or a type no

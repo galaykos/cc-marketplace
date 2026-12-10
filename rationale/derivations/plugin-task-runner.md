@@ -1554,7 +1554,7 @@ The 12-08 backlog's P09 rows: L349-6, L349-7d, L-336c, L-336e, R329-L2, L-339 an
 - **printf|grep at the PHP and custom checks (L-336e).** Not reproduced. 0.68.4 moved all 25 sites to `text_grep`; `grep -n '| grep'` on 0.68.8's script finds only `verdict_js`'s count reads, where every reader reads to the end, and the seven find probes above. The race cases "PHPUnit FAILURES! first, its Tests: line last" and "--runner, its empty signal first" pass on 0.68.8 and here.
 - **Docs (L-339 and the #336 lows).** The header's Misses named only PHPUnit's `FAILURES!` (the code reads `ERRORS!` too) and listed an enforced behaviour, "an `--entrypoint` smoke never stands in for a suite", which now sits on line 2; "skips a two-word kind" now says the red count is lost and the run reads covered unless an F letter or a FAILED/ERROR line names the failure; "leaves its word-boundary checks untested" is gone: sib "an identifier glued to a count before its time" and "a time glued to a word after it" pin both checks (a mutant dropping either turns its case red; the trailing check had no case before).
 
-### 2026-12-10 — a wrapper exiting 0 over a red run (0.68.15)
+### 2026-12-10 — a wrapper exiting 0 over a red run (0.68.16)
 
 Backlog row L359-Q2 (PR #359's report, Q2), the coordinator's picks. Standing: `gate` for the behaviour, `behavioral-gate.test.sh` WR.
 
@@ -1566,7 +1566,7 @@ Backlog row L359-Q2 (PR #359's report, Q2), the coordinator's picks. Standing: `
 - **A direct runner.** The brief: its exit status stays authoritative. So Surefire's testFailureIgnore in a pom, or Gradle's ignoreFailures, read covered when the gate runs mvn or gradle itself. The built-in pytest and PHPUnit runs keep the red they already read from the output at exit 0 (0.66.0, 0.68.11).
 - **Read red, though green.** A wrapper that reruns a red suite until it passes prints the red total first, and `jest a; jest b` prints the same shape with a real red, so both read `failing-suite`; Gradle's test-retry plugin prints `N tests completed, M failed` over a run it passes. The red line there is the runner's own summary of a run that was red; PR #379's review read the brief's "keep it covered" the other way, and the report puts it to the user.
 - **Proof.** Each pattern, context rule and prefix taken out or widened in a copy of the script (85 mutants) turns at least one WR case red. Green under bash 5 and 3.2, and under mawk, busybox awk, gawk and BWK awk. The WR helpers read the run's output by redirection: a first cut piped it in, and the pipe's subshell lost seven cases from the tally.
-- **The review round (PR #379).** Two reviewers, one of them running real jest, vitest, Playwright, bun, node and cargo: 1 critical, 12 highs, and mediums and lows, fixed in one round where they were in the boundary; each case under "Forms the first cut missed" that names a finding was red on the first cut. vitest's unhandled `Errors` count, Playwright's errors outside a test, cargo's abort, bun's `--bail`, jest's `N of M total` and Maven's tag under a docker compose prefix read covered before it. vitest prints `Errors` under dangerouslyIgnoreUnhandledErrors too (not run), which the header's Misses names.
+- **The review round (PR #379).** Two reviewers, one of them running real jest, vitest, Playwright, bun, node and cargo: 1 critical, 10 highs, and mediums and lows, fixed in one round where they were in the boundary; each case under "Forms the first cut missed" that names a finding was red on the first cut. vitest's unhandled `Errors` count, Playwright's errors outside a test, cargo's abort, bun's `--bail`, jest's `N of M total` and Maven's tag under a docker compose prefix read covered before it. vitest prints `Errors` under dangerouslyIgnoreUnhandledErrors too (not run), which the header's Misses names.
 - **Not changed.** An all-red mocha or cargo run (`0 passing`, `0 passed`) reads `empty-suite`, not `failing-suite`, whatever the exit status: the parsers test for zero first. Exit 2 either way.
 
 ## plugins/task-runner/scripts/check-receipt.sh
@@ -1872,6 +1872,10 @@ come from `card-status.sh --reasons` too, where park-check had its own copy of R
 `unclassified:`); a card-status.sh printing none exits 3. Case: a copy whose REASONS is `evidence` alone reads a `guard`
 park as unclassified, red before.
 
+### 2026-12-10 — the shared milestone heading (0.68.15, backlog P04c, L357-F2)
+
+The heading test and id are `milestone_id()` from `templates/blocks/milestone-heading.md`, the third copy #357 left. No verdict changed; two cases pin what was untested (a lowercase heading with no title is a milestone, `### Milestone` with no id is none).
+
 ## plugins/task-runner/scripts/card-status.sh
 
 Added 2026-11-16 (task-runner 0.59.0), replacing the `card_status` tool that `hooks/status.ts` registered from 0.53.0.
@@ -2004,6 +2008,10 @@ planning. The card is joined with `tr '\n' ' '` before the grep, as `card-set-li
 ### 2026-12-08 — which `<depends-on>`, a CRLF index, Latin-1 (0.68.7)
 
 The 12-08 backlog's L-336b and L341r2-9, with taskmaster 0.68.7's card-set-lint. The joined file's `grep -o` read every `<depends-on>` element, so a prose example, a `<must-not>` child or a second element added a dependency and could make a cycle (exit 3). The planner now reads the first element that opens a line outside `<must-not>` and a code fence, the same awk card-set-lint.sh carries. `--index` drops a trailing CR from each line: a `Files:` path already lost it to the trailing-whitespace sed (the row's "paths ending in CR" did not reproduce), but a milestone heading with no title kept it in its id ("milestone A\r: …"). `LC_ALL=C`: in a UTF-8 locale GNU grep dropped a `<file>` match holding a Latin-1 byte, so two cards writing one path read as `no-files`. Seven cases red on 0.68.6 (prose, `<must-not>`, a `~~~` fence, a second element, the CRLF id twice, Latin-1); a self-closing `<must-not/>` before the card's own element is read through (the first draft of this change hid it: PR #354's review, high CONFIRMED). Mutants for the CR strip and the locale each turned one red. Residual (header): a `<depends-on>` example that opens a line before the card's own outside `<must-not>` and a fence; a numbered notes file is still read as a card (card-set-lint no longer does).
+
+### 2026-12-10 — which file is a card, shared readers (0.68.15, backlog P04c; L354-Q7, L354-Q4, L357-F2)
+
+Any `[0-9]*.md` but `00-INDEX.md` was a card, so `03-notes.md` drew `no-files` and joined a level, and a `00-OVERVIEW.md` quoting `<card id="00">` became card 00. It asks `cc_card_file` now, as taskmaster's lints do, with `--index`'s file as the index when given. A file holding no `<card>` or `**Verify:**` line that no index names is dropped without a word (Misses); `--group` naming one still exits 3. The `Cards:` arm of the test came from this harness: a legacy asset card known only by its milestone's `Cards: 07` made that milestone serial, and dropping it would have called the milestone eligible for a worker with no MCP tools. `first_depends` and the heading case pattern are the blocks' `cc_card_depends` and `milestone_id()`, behaviour unchanged.
 
 ## plugins/task-runner/scripts/reduction-record.sh
 

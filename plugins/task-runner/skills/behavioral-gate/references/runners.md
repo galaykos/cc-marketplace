@@ -8,7 +8,7 @@ with a non-zero exit is `failing-suite` (exit 2), so each "covered" below needs 
 stats line (`1 failed, 2 passed in 0.12s`) and PHPUnit's `FAILURES!`/`ERRORS!` read red even under a wrapper that
 exits 0; a `3 subtests passed` item and `in 0.12 seconds` end a stats line too. Under a wrapper exiting 0, quieter reds read red as well (0.68.11):
 an `F` or `E` letter in `pytest -qq`'s progress line, a `FAILED <path>.py::<test>` or `ERROR <path>.py::<test>` line, unittest's `FAILED (failures=1)`;
-a log line opening `ERROR` with no `.py::` test after it is prose. **Every other runner too (0.68.15):** a wrapper
+a log line opening `ERROR` with no `.py::` test after it is prose. **Every other runner too (0.68.16):** a wrapper
 (a package.json script, `--runner`, `--runner-for`) that exits 0 over a runner's own red summary is `failing-suite`: jest's
 `Tests:`/`Test Suites:` total, vitest's and its `Errors`, mocha's `N failing` under `N passing`, `node --test`'s `fail N`/`cancelled N`, a TAP
 `not ok` in output with a plan, bun's `N fail` or `Bailed out`, Playwright's `N failed` and the tests under it or its errors outside a test, go's `FAIL <pkg> <time>` or a last line `FAIL`,

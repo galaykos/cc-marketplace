@@ -262,6 +262,24 @@ case "$(printf 'Caf\351\n' | LC_ALL=C.UTF-8 grep -v NOMATCH 2>/dev/null)" in
      else bad "a Latin-1 <invariant> line in a UTF-8 locale (rc=$rc err=$err)"; fi ;;
 esac
 
+# An indented <card> line makes a card, as every other tag may be indented: read as notes, the card that depends on it draws depends-missing.
+D="$T/indent-card"
+card "$D" 01 '' '<change>x</change>' 'npm test' '02'
+printf '# 02 — title\n\n  <card id="02">\n  <goal>g</goal>\n  <depends-on>none</depends-on>\n  </card>\n' > "$D/02-card.md"
+expect "an indented <card> line makes a card" "$D" 0 ""
+# A pytest node id is read by its file part, as card-paths-lint reads it.
+D="$T/pytest-id"
+card "$D" 01 '<file path="tests/test_new.py" mode="create"/>' '<change>x</change>' 'npm test' 'none'
+card "$D" 02 '' '<change>x</change>' 'pytest tests/test_new.py::test_y -q' 'none'
+expect "a verify on a pytest node id in a sibling-created file without the dependency fails" "$D" 2 create-unordered
+card "$D" 02 '' '<change>x</change>' 'pytest tests/test_new.py::test_y -q' '01'
+expect "twin: the same verify with the dependency passes" "$D" 0 ""
+printf '# 02 — legacy\n\n  **Verify:** `pytest tests/test_new.py`\n' > "$D/02-card.md"
+expect "a legacy **Verify:** line, indented, is read for its paths too" "$D" 2 create-unordered
+mkdir -p "$T/alone"; cp "$L" "$T/alone/"
+err=$(bash "$T/alone/card-set-lint.sh" --dir "$T/clean" 2>&1 >/dev/null); rc=$?
+case "$rc|$err" in "4|card-set-lint: card-read.sh is missing"*) ok "card-read.sh missing: exit 4, named, never clean" ;; *) bad "card-read.sh missing (rc=$rc err=$err)" ;; esac
+
 D="$T/empty"; mkdir -p "$D"
 expect "a dir with no cards is a usage error" "$D" 3 ""
 expect "no --dir is a usage error" "$T/nope" 3 ""

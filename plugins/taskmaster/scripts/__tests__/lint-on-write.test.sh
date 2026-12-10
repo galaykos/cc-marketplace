@@ -168,7 +168,7 @@ card "$C/08-warn.md" "$GOAL" "$VERIFY" '<file path="app/Http/Refund.php" mode="c
 fixture "WARN-only card" skills-stamp 0 --card "$C/08-warn.md" \
   && silent "a card whose lints only WARN is silent" Write "$C/08-warn.md"
 
-# A numbered file is a card only by card-lint-observe's test: a <card> or **Verify:** line, or named by its set's index.
+# A numbered file is a card only by the test in scripts/card-read.sh: a <card> or **Verify:** line, or named by its set's index.
 printf '# Probe results\n\n| probe | result |\n|---|---|\n| ping | ok |\n' > "$C/13-probe-results.md"
 fixture "notes file, if routed" card-shape 2 --card "$C/13-probe-results.md" \
   && silent "a numbered notes file (no <card>, no Verify, no index) is not a card" Write "$C/13-probe-results.md"
@@ -209,6 +209,16 @@ fixture "7-c.md named in italics" card-shape 2 --card "$NM/7-c.md" \
 printf '| 125 | a far card | pending |\n' >> "$NM/00-INDEX.md"; printf '# 1.5\n\nnotes only\n' > "$NM/1.5-notes.md"
 fixture "1.5-notes.md, if routed" card-shape 2 --card "$NM/1.5-notes.md" \
   && silent "a number with a dot opens no index row (1.5 is not 125)" Write "$NM/1.5-notes.md"
+# An indented <card> line makes a card; so does a number on a milestone's Cards: line, whole (10 is not 110).
+printf '# 9\n\n  <card id="09">\n  <goal>g</goal>\n  </card>\n' > "$NM/9-indented.md"
+fixture "indented <card> file" card-shape 2 --card "$NM/9-indented.md" \
+  && blocks "an indented <card> line makes a numbered file a card" "$hand_out" -- Write "$NM/9-indented.md"
+printf '\n### Milestone A — first\nCards: 08, 110\n' >> "$NM/00-INDEX.md"
+printf '# 8\n\nnotes only\n' > "$NM/8-ms.md"; printf '# 10\n\nnotes only\n' > "$NM/10-ms.md"
+fixture "file on a Cards: line" card-shape 2 --card "$NM/8-ms.md" \
+  && blocks "a file whose number is on a Cards: line is a card" "$hand_out" -- Write "$NM/8-ms.md"
+fixture "file not on the Cards: line, if routed" card-shape 2 --card "$NM/10-ms.md" \
+  && silent "a number inside a longer one on a Cards: line (10 in 110) is not a card" Write "$NM/10-ms.md"
 
 # Index: tasks/<set>/00-INDEX.md -> card-set
 Y="$TM/tasks/cyc"

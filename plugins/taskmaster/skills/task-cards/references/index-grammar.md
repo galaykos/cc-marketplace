@@ -18,8 +18,10 @@ written another way is not read at all, and nothing says so at run time.
 - Its header row names a `Card` column (or `#`) and a `Status` column. Case, spaces,
   backticks and `*` around a header are ignored. The other columns (title, depends-on,
   agent, parallel group) are for people; no script reads their text.
-- No cell of the card table or of `## Coverage` holds a `|`, escaped `\|` included: every
-  reader splits a row at each `|`, so a `\|` in a title moves the `Status` column one cell right.
+- No cell of the card table or of `## Coverage` holds a `|`, in backticks or escaped `\|` included: every
+  reader splits a row at each `|`, so a `|` in a title moves the `Status` column one cell right. The lint
+  FAILs a `\|` (`pipe-escape`) and a row with more cells than its header (`cell-count`); a bare `|` in a
+  row that also lacks a cell passes, its count being even.
 - One row per card, each line opening with `|`. The table ends at the first line that does
   not. A card id is digits only, of any width: `1`, `01` and `100` are cards, and `01`
   is card `1`. Ids are unique.
@@ -67,7 +69,9 @@ note every reader ignores. An `Ultra:` line beside
 
 - Heading `### Milestone <id> — <title>` (any level from `##`), `<id>` one token. This id
   names a slice of the card set. The overseer milestone the whole set serves is the
-  `Milestone:` marker, a different thing.
+  `Milestone:` marker, a different thing. Every reader takes any `##` heading holding
+  `milestone ` (or `Milestone `) as a milestone, so `## Plan by milestone (overview)` is one, and the
+  lint FAILs it (`milestone-heading`).
 - Under the heading, each from its first character: `Files: <path>, <dir>/` (the
   normalized set, `milestone-file-sets.md`) and `Cards: <id>, <id>`. Both are required:
   without `Files:` `--tracks` runs the milestone serially, and without `Cards:`

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# card-set-lint.sh — author-time lint across ONE card set: a <depends-on> naming no card or itself, a dependency cycle, an <interface consumer="Y"> whose card Y is missing or does not depend (directly or through others) on the producer, a card that edits or verifies a path a sibling creates without depending on that sibling, and an <invariant> whose id the spec's `## Shared state & invariants` lacks or whose text differs from that row's Invariant cell (spec path from --spec or 00-INDEX.md; WARN for a spec invariant no card cites). Exit 2 with one `card-set: <reason>: <detail>` line per finding on stderr, 0 clean, 3 usage.
+# card-set-lint.sh — author-time lint across ONE card set: a <depends-on> naming no card or itself, a dependency cycle, an <interface consumer="Y"> whose card Y is missing or does not depend (directly or through others) on the producer, a card that edits or verifies a path a sibling creates without depending on that sibling, and an <invariant> whose id the spec's `## Shared state & invariants` lacks or whose text differs from that row's Invariant cell (spec path from --spec or 00-INDEX.md; WARN for a spec invariant no card cites). Exit 2 with one `card-set: <reason>: <detail>` line per finding on stderr, 0 clean, 3 usage, 4 card-read.sh is missing (no verdict).
 # Misses: a card that touches shared state but cites no <invariant>; a dependency the cards never declare (an import named only in prose), an interface written as prose outside <interface>, a path built from a variable or glob, ordering the index table overrides by hand, a create-order gap on a path already on disk (its creator ran), a <depends-on> example that opens a line before the card's own outside <must-not> and a code fence; no lint record is written, so card-lint-observe cannot see that it ran.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/card-set-lint.sh
 set -uo pipefail
@@ -26,26 +26,8 @@ root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || root=$PWD
 on_disk() { [ -e "$root/$1" ]; }
 norm() { local n; n=$(printf '%s' "$1" | sed 's/^0*//'); printf '%s' "${n:-0}"; }
 
-# first_depends <card>: the first <depends-on> element that opens a line outside a <must-not> block (a self-closing <must-not/> opens none) and a ``` or ~~~ fence; it may span lines. The same awk is in task-runner's plan-overlap.sh (standing: recorded, nothing compares the copies).
-first_depends() {
-  awk '{ sub(/\r$/, "") }
-    /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
-    fence { next }
-    !on && !mn && (/^[[:space:]]*<must-not>/ || /^[[:space:]]*<must-not[[:space:]]/ || /^[[:space:]]*<must-not$/) { if (!index($0, "</must-not>") && $0 !~ /^[[:space:]]*<must-not[^>]*\/>/) mn = 1; next }
-    mn { if (index($0, "</must-not>")) mn = 0; next }
-    !on && (/^[[:space:]]*<depends-on>/ || /^[[:space:]]*<depends-on[[:space:]][^>]*>/) { on = 1; sub(/^[[:space:]]*<depends-on[^>]*>/, "") }
-    on { buf = buf " " $0; if (index(buf, "</depends-on>")) { sub(/<\/depends-on>.*/, "", buf); print buf; exit } }' "$1"
-}
-# is_card <file> <base>: lint-on-write.sh's card test (a <card> or **Verify:** line, or named by 00-INDEX.md); a notes file beside the cards is none.
-is_card() {
-  local nn esc
-  grep -Eq '^<card( |>)|\*\*Verify:\*\*' "$1" && return 0
-  [ -f "$dir/00-INDEX.md" ] || return 1
-  esc=$(printf '%s' "$2" | sed 's/[][\.*^$+?(){}|]/\\&/g')
-  grep -Eq -- "(^|[^A-Za-z0-9.-])$esc([^A-Za-z0-9-]|$)" "$dir/00-INDEX.md" && return 0
-  nn=${2%%-*}; case "$nn" in '' | *[!0-9]*) return 1 ;; esac
-  grep -Eq "^[[:space:]]*\|[[:space:]]*0*$((10#$nn))[[:space:]]*\|" "$dir/00-INDEX.md"
-}
+# Which file is a card, its <depends-on> and its verify paths: one reading, shared with the hooks and card-paths-lint.sh.
+. "$(dirname "$0")/card-read.sh" 2>/dev/null || { printf '%s: card-read.sh is missing beside this script; no verdict on the cards\n' "$PROG" >&2; exit 4; }
 
 facts=""
 add() { facts="${facts}$1"$'\n'; }
@@ -53,15 +35,13 @@ n=0
 for f in "$dir"/[0-9]*.md; do
   [ -f "$f" ] || continue
   base=$(basename "$f")
-  # A 00- file (the index, an overview) is never a card.
-  case "$base" in 00-*) continue ;; esac
-  is_card "$f" "$base" || continue
+  cc_card_file "$f" || continue
   id=$(grep -m1 -oE '<card id="[^"]+"' "$f" | sed -E 's/<card id="([^"]+)"/\1/')
   [ -n "$id" ] || id=$(printf '%s' "$base" | grep -oE '^[0-9]+')
   [ -n "$id" ] || continue
   id=$(norm "$id"); n=$((n + 1))
   add "card	$id	$base"
-  deps=$(first_depends "$f")
+  deps=$(cc_card_depends "$f")
   set -f
   for d in $(printf '%s' "$deps" | tr ',;' '  '); do
     case "$d" in none | None | NONE | - | —) continue ;; esac
@@ -86,15 +66,9 @@ for f in "$dir"/[0-9]*.md; do
     itx=$(printf '%s' "$l" | sed -nE 's#^[[:space:]]*<invariant id="[^"]+">(.*)</invariant>.*#\1#p')
     [ -n "$iid" ] && add "inv	$id	$iid	$itx"
   done < <(grep -E '^[[:space:]]*<invariant id=' "$f")
-  vline=$(grep -m1 -oE '<verify>.*</verify>' "$f" | sed -e 's/<verify>//' -e 's#</verify>##')
-  if [ -n "$vline" ]; then
-    while IFS= read -r p; do
-      p=${p#./}
-      [ -n "$p" ] && ! on_disk "$p" && add "use	$id	$p"
-    done < <(printf '%s\n' "$vline" | tr -d '`"'"'" | tr ' =' '\n\n' \
-             | grep -E '^[A-Za-z0-9_.@-][A-Za-z0-9_./@-]*/[A-Za-z0-9_.@-]+\.[A-Za-z0-9]{1,6}$' \
-             | grep -vE '^(https?|file):|^\.\./|^/|[*?]' | sort -u)
-  fi
+  while IFS= read -r p; do
+    [ -n "$p" ] && ! on_disk "$p" && add "use	$id	$p"
+  done < <(card_verify_paths "$f")
 done
 [ "$n" -gt 0 ] || { printf '%s: no cards (NN-*.md) in %s\n' "$PROG" "$dir" >&2; exit 3; }
 
