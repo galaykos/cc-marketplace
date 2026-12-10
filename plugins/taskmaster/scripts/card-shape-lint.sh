@@ -42,8 +42,8 @@ export LC_ALL=C
 
 _cardlint_target=""
 . "$(dirname "$0")/card-lint-record.sh" 2>/dev/null || true
-# card_criterion_refs, for criterion-ref alone: without the file that one check is skipped.
-. "$(dirname "$0")/card-read.sh" 2>/dev/null || true
+# card_criterion_refs, for criterion-ref alone: without the file that one check is skipped. Tested first: under set -e bash 3.2 exits on sourcing a missing file, || true or not.
+[ ! -f "$(dirname "$0")/card-read.sh" ] || . "$(dirname "$0")/card-read.sh"
 record_run() {
   [ -n "$_cardlint_target" ] || return 0
   command -v cardlint_write >/dev/null 2>&1 || return 0
