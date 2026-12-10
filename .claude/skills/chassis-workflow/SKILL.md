@@ -17,16 +17,9 @@ the plugin's `.chassis.json`, then regenerate.
   `boost-hook` (stamps the `hooks/<name>.sh` named in `file` — the ultra-*
   injectors; `regex2`/`message2` add an elif branch). Plus `optout`, which
   renders nothing and declares a chassis-shaped file intentionally
-  hand-written. A fifth kind, `stack-review` (with
-  `templates/review-command.md.tmpl` and the build-time worker routing), was
-  **retired 2026-09-22** — panel finding 64: one rendered file behind a
-  template, four partials and nine justifications. `commands/review.md` is
-  still a chassis-shaped NAME, so the files that kept it are `optout` entries
-  now; `generate.sh` dies on `"chassis":"stack-review"`. `suite-uninstall` (with
-  `templates/suite-uninstall.md.tmpl`) was **retired 2026-09-26** with the four
-  suites it rendered for — no plugin may declare `dependencies`
-  (`pc_plugin_dependencies`), so no bundle is left to uninstall; `generate.sh` dies on
-  that kind too.
+  hand-written. `generate.sh` dies on the kinds `stack-review` and
+  `suite-uninstall`. `commands/review.md` is a chassis-shaped NAME, so a
+  plugin that ships one declares it an `optout` entry.
 - Every artifact-rendering object also carries **`lane`** —
   `{"owns", "trigger", "yieldsTo"[, "phase"]}` — and generate.sh renders the
   plugin's lane.tsv row for that artifact into a `# generated:start` …

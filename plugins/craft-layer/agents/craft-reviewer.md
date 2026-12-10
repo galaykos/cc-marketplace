@@ -167,7 +167,10 @@ without exception:
 - [ ] Ingested copy was REPRODUCED, not rewritten — claims/prices/names verbatim, legal
       blocks in full and not behind an interaction, gaps shipped as visible `{{lorem}}`
       rather than as written sentences, every fetch date inside the declared staleness
-      window, and no authored marketing prose under `source: none-located`
+      window, and no authored marketing prose under `source: none-located`. Prose under
+      `invented-by-request` is the user's order, not a finding; three things under it are: no `Ordered:` quote; a
+      metric or capability claim with no marker (offer numerals need none); a quote,
+      endorsement or figure credited to a real person or company
       (no `craft/content-source.md` → gate `not checked`, never inferred from how the page
       reads).
 - [ ] Every URL and repo path in the contract's verbatim `Raw brief:` has a Sources row with

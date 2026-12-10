@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # behavioral-gate.sh — completion gate: maps touched files to test runners, runs the artifact's own tests under a cap with per-runner empty-detection, FAILs a red suite (failing-suite) and a needs-coverage run with no runnable own-test, smokes --entrypoint (never in place of a suite) and --differential flags. Exit 0 covered or no-executable-surface, 2 fail, 3 usage (an empty-output regex grep -E cannot read, or one matching an empty line and ordinary text, included) or refusal to run.
-# Misses: a red suite whose runner exits 0 reads covered unless the output names a failure (pytest's stats line, Results block, an F or E progress letter, a FAILED or ERROR test line, unittest's FAILED (…); PHPUnit's FAILURES!/ERRORS!); an opaque file (a .sh) beside a resolved runner is never run itself; --isolate tests HEAD (not uncommitted edits) and links vendor/ and node_modules/ from the live tree, so a suite writing there and Composer-autoloaded app classes are live; a --runner empty-output regex that never matches an empty run reads it green, and a broad one that misses an empty line (.) reads every run empty-suite; green Gradle prints no count; pytest's stats reader loses a red part on a voided line, and a red count before a two-word kind, which reads covered unless an F letter or a FAILED/ERROR line names it; a non-zero exit after every test passed (a coverage threshold, a chained linter) reads failing-suite, logged as naming no failing test.
+# Misses: a wrapper (a package.json script, --runner, --runner-for) exiting 0 over a red run reads covered when no line is a runner's own red summary (wrapped_red's list): jest's FAIL <file> line or a bare "1 failed", a shell harness's count, a line prefix other than docker compose's, a [tag], a:b: or pnpm's, parallel jobs' lines mixed inside a form of two lines (mocha, rspec, bun, Playwright), a red pytest -q run before a green pytest -q -s; a runner the gate starts itself that exits 0 over one (Surefire's testFailureIgnore, Gradle's ignoreFailures) reads covered, pytest and PHPUnit excepted; a green run reads failing-suite when a test prints such a whole line, a wrapper (or Gradle's test-retry) reruns a red run to green, vitest is told to ignore unhandled errors, or pytest echoes a pytester session run under another --basetemp or (py runner only) with -q; an opaque file (a .sh) beside a resolved runner is never run itself; --isolate tests HEAD (not uncommitted edits) and links vendor/ and node_modules/ from the live tree, so a suite writing there and Composer-autoloaded app classes are live; a --runner empty-output regex that never matches an empty run reads it green, and a broad one that misses an empty line (.) reads every run empty-suite; green Gradle prints no count; pytest's stats reader loses a red part on a voided line, and a red count before a two-word kind, which reads covered unless an F letter or a FAILED/ERROR line names it; a non-zero exit after every test passed (a coverage threshold, a chained linter) reads failing-suite, logged as naming no failing test.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/behavioral-gate.sh
 
 set -euo pipefail
@@ -25,7 +25,7 @@ tr_state_dir() {
   printf '%s\n' "$new"
 }
 
-# bg_record: what this script concluded for HEAD, which candor's Stop gate checks the model-written gate-pass.json against; armed by the bg dir existing, written on every exit path, never fatal.
+# bg_record: what this script concluded for HEAD, which candor's Stop gate checks gate-pass.json against; armed by the bg dir existing, written on every exit path, never fatal.
 bg_record() { # bg_record <verdict-label> [runners]
   # --record-dir names the live repo's bg dir; the default is the git toplevel, never $(pwd) (a disposable checkout, a subdirectory).
   bg_dir="${BG_RECORD_DIR:-${live_top:-$(pwd)}/.cc-artifacts/task-runner/bg}"
@@ -332,7 +332,7 @@ pkg_test_script() {
 }
 
 # One temp dir under the EXIT trap; the $(verdict_*) subshells inherit WORKTMP but not the trap.
-CAP=""; RUN_RC=0; RAW_CAP=""; TOTAL_CUT=""
+CAP=""; RUN_RC=0; RAW_CAP=""; TOTAL_CUT=""; WRAPPED="" # WRAPPED: set where the gate runs a command the project or the caller wrote
 WORKTMP=$(mktemp -d) || { log "cannot create temp workspace (mktemp -d failed)"; exit 3; }
 trap 'rm -rf "$WORKTMP"; pid_cleanup; iso_cleanup' EXIT INT TERM
 run_capture() {
@@ -350,12 +350,21 @@ run_capture() {
   set -e
   # ANSI codes off: Pest, jest and vitest colour a file too, splitting `Tests` from its count. Probes compare raw output.
   if [ -n "${RAW_CAP:-}" ]; then CAP=$(cat "$WORKTMP/cap")
-  else CAP=$(sed $'s/\033\\[[0-9;?]*[A-Za-z]//g' "$WORKTMP/cap"); fi
+  else
+    CAP=$(sed $'s/\033\\[[0-9;?]*[A-Za-z]//g' "$WORKTMP/cap")
+    case "$CAP" in *'test session starts'*/pytest-of-*) CAP=$(printf '%s\n' "$CAP" | own_sessions) ;; esac
+  fi
 }
 
-# A suite that ran tests and exited non-zero is red whatever its count shows, so never `covered` (TR-Q3, 2026-12-06).
+# A suite that ran tests and exited non-zero is red whatever its count shows, so never `covered` (TR-Q3, 2026-12-06). So is one whose wrapper exits 0 over the runner's red summary; the exit 0 of a runner the gate started itself stands, but for the red pytest's and PHPUnit's parsers read.
 covered_or_red() { # covered_or_red <runner label> <kind for red_named>: reads RUN_RC from the run_capture before it
-  if [ "$RUN_RC" = 0 ]; then printf 'covered\n'; return; fi
+  local hit
+  if [ "$RUN_RC" = 0 ]; then
+    if [ -n "$WRAPPED" ] && hit=$(wrapped_red); then
+      log "$1: suite RED — the wrapper exited 0 over a red run; it says: $(printf '%s\n' "$hit" | cut -c1-200)"; printf 'failing-suite\n'; return
+    fi
+    printf 'covered\n'; return
+  fi
   if red_named "$2"; then log "$1: suite RED (exit $RUN_RC) — tests ran and at least one failed"
   else log "$1: suite RED (exit $RUN_RC) — the runner exited $RUN_RC with no failing test named; it says: $(cause_line)"; fi
   printf 'failing-suite\n'
@@ -383,6 +392,100 @@ cause_line() {
          gsub(/(^|[^0-9])0 [a-z]*(fail|error)[a-z]*/, " ", t); gsub(/(fail|error)[a-z]*: *0([^0-9]|$)/, " ", t)
          if (t ~ /fail|error|threshold/) f = $0 }
     END { x = (f != "") ? f : l; if (x == "") print "(none)"; else print substr(x, 1, 200) }'
+}
+
+# wrapped_red: prints the first line of CAP that is a runner's own red summary, 1 with none. Any runner's, whatever the language: a wrapper runs more than one. A verdict rests on it, so each form is the whole line that runner prints, never red_named's looser words, which a test's name or its own output can hold.
+wrapped_red() {
+  local hit
+  hit=$(printf '%s\n' "$CAP" 2>/dev/null | PY_RED_RE="$PY_RED_RE" awk '
+    function red() { if (hit == "") hit = line }
+    { sub(/[ \t\r]+$/, ""); line = $0
+      # the prefix a wrapper puts on each line: docker compose, a task runner (web:test: ) or pnpm -r, then a bracketed tag (Maven, concurrently)
+      if (!sub(/^[^ \t|]+ +\| /, "") && !sub(/^[^ \t]*[:\/][^ \t]*: /, "")) sub(/^[^ \t]*\/[^ \t:]* [^ \t]+: /, "")
+      sub(/^\[[^]]+\] /, "")
+      if ($0 != "") last = $0 }
+    # jest: its Tests or Test Suites total
+    /^(Tests|Test Suites): +([0-9]+ [a-z]+, )*[1-9][0-9]* failed, ([0-9]+ [a-z]+, )*([0-9]+ of )?[0-9]+ total$/ { red() }
+    # vitest: the same, indented, and its count of errors outside a test
+    /^ +(Test Files|Tests)  +[1-9][0-9]* failed( \| [0-9]+ [a-z ]+)* \([0-9]+\)$/ || /^ +Errors  +[1-9][0-9]* errors?$/ { red() }
+    # mocha, Cypress: N failing right under N passing or N pending
+    /^ +[1-9][0-9]* failing$/ && mocha { red() }
+    { mocha = ($0 ~ /^ +[0-9]+ passing( \([^)]*\))?$/ || (mocha && $0 ~ /^ +[0-9]+ pending$/)) }
+    # node --test, tape: the fail (or timed-out) total
+    /^(ℹ|#) (fail|cancelled) +[1-9][0-9]*$/ || /^[ \t]*<!-- (fail|cancelled) [1-9][0-9]* -->$/ { red() }
+    # TAP: a top-level not ok that is no todo or skip, in output with a plan
+    /^(TAP version |1\.\.[0-9])/ { plan = 1 }
+    /^not ok( |$)/ && tolower($0) !~ /# *(todo|skip)/ { if (tap == "") tap = line }
+    # bun: the fail total above Ran N tests across, or its --bail line
+    /^ [0-9]+ fail$/ { bun = ($1 > 0) ? line : "" }
+    /^Ran [0-9]+ tests? across / { if (bun != "" && hit == "") hit = bun; bun = "" }
+    /^Bailed out after [0-9]+ failures?$/ { red() }
+    # Playwright: N failed, then the failed tests by name; or errors outside a test
+    (pw && /^    / && index($0, "›")) || /^  [1-9][0-9]* errors? (was|were) not a part of any test/ { red() }
+    { pw = ($0 ~ /^  [1-9][0-9]* failed$/) }
+    # go: the package line; a --- FAIL: with no === RUN, which -v prints and a test can print under; a last line FAIL
+    /^FAIL[ \t]+[^ \t]+[ \t]+([0-9.]+s|\(cached\)|\[[a-z ]+\])$/ { if (go == "") go = line }
+    /^--- FAIL: [^ ]+ \([0-9.]+s\)$/ { if (gofail == "") gofail = line }
+    /^=== RUN / { gorun = 1 }
+    /^=== FAIL: .* \(re-run [0-9]+\)/ { n = $0; sub(/.*\(re-run /, "", n); rerun[n + 0] = line }
+    # gotestsum: its DONE line, held while a rerun may follow; after one, only the failures of the last run count
+    /^DONE [0-9]+ tests?[ ,]/ {
+      if (held != "" && hit == "") hit = held
+      held = (/[ ,][1-9][0-9]* (failures?|errors?)( |$)/) ? line : "" }
+    /^DONE [0-9]+ runs, / { if (($2 - 1) in rerun) red(); held = go = gofail = ""; for (k in rerun) delete rerun[k] }
+    # Pest: its Tests total; Pest 1 prints it without assertions, over its Time line
+    /^ *Tests: +([0-9]+ [a-z]+, )*[1-9][0-9]* failed(, [0-9]+ [a-z]+)* \([0-9]+ assertions?\)$/ { red() }
+    pest != "" && /^  Time: / { if (hit == "") hit = pest }
+    { pest = ($0 ~ /^  Tests: +[1-9][0-9]* failed(, [0-9]+ [a-z]+)*$/) ? line : "" }
+    # PHPUnit
+    /^(FAILURES!|ERRORS!)$/ || /^Tests: [0-9]+, Assertions: [0-9]+,.* (Errors|Failures): [1-9][0-9]*[,.]/ { red() }
+    # cargo test (a binary that aborts prints only the error line); nextest, which can print that total for the first try of a retried test
+    /^test result: FAILED\. [0-9]+ passed; [0-9]+ failed; [0-9]+ ignored;/ { if (cargo == "") cargo = line }
+    /^error: ((doc)?test failed, to rerun pass |[0-9]+ targets? failed:)/ { red() }
+    /^ *Summary \[/ { nextest = 1 }
+    /^ *(Summary \[[^]]*\] +)?[0-9]+(\/[0-9]+)? tests? run: [0-9]+ passed( \([^)]*\))?,( [0-9]+ [a-z ]+,)* [1-9][0-9]* (failed|timed out)/ { red() }
+    # rspec: the line under Finished in; alone (| tail -1) when the output has no Finished in
+    /^[0-9]+ examples?, [0-9]+ failures?(, [0-9]+ pending)?(, [0-9]+ errors? occurred outside of examples)?$/ && /[ ,][1-9][0-9]* (failures?|errors?)/ {
+      if (fin) red(); else if (rspec == "") rspec = line }
+    { fin = ($0 ~ /^Finished in [0-9].* \(files took /); if (fin) timed = 1 }
+    # minitest, test-unit
+    /^[0-9]+ (runs|tests), [0-9]+ assertions, ([1-9][0-9]* failures, [0-9]+ errors|0 failures, [1-9][0-9]* errors)/ { red() }
+    # Surefire total, JUnit 4 textui (a class line ends in its time and may be a flaky first try); Gradle
+    /^Tests run: [0-9]+, +Failures: [0-9]+(, Errors: [0-9]+)?(, Skipped: [0-9]+)?(, Flakes: [0-9]+)?$/ && /(Failures|Errors): [1-9]/ { red() }
+    /^[0-9]+ tests? completed, [1-9][0-9]* failed(, [0-9]+ skipped)?$/ { red() }
+    # pytest: its framed total
+    /^=+ ([0-9]+ (subtests )?[a-z]+, )*[1-9][0-9]* (subtests )?(failed|errors?)(, [0-9]+ (subtests )?[a-z]+)* in [0-9]+(\.[0-9]+)?(s| seconds)( \([0-9:]+\))? =+$/ { red() }
+    # pytest -q: the bare total; a green one after it with no progress line between is a run echoing a pytester session
+    /\[ *[0-9]+%\]$/ { progress = 1 }
+    $0 ~ ENVIRON["PY_RED_RE"] { if (py == "") py = line }
+    /^([0-9]+ (subtests )?[a-z]+, )*[1-9][0-9]* (subtests )?(failed|errors?)(, [0-9]+ (subtests )?[a-z]+)* in [0-9]+(\.[0-9]+)?(s| seconds)( \([0-9:]+\))?$/ { if (py == "") py = line; ended = 1; progress = 0 }
+    ended && /^[0-9]+ passed(, [0-9]+ (subtests )?[a-z]+)* in [0-9]/ && !/ (failed|errors?)[ ,]/ { if (progress && hit == "") hit = py; py = ""; ended = 0 }
+    END {
+      if (hit == "" && plan) hit = tap
+      if (hit == "") hit = held
+      if (hit == "") hit = go
+      if (hit == "" && !gorun) hit = gofail
+      if (hit == "" && last == "FAIL") hit = last
+      if (hit == "" && !nextest) hit = cargo
+      if (hit == "" && !timed) hit = rspec
+      if (hit == "") hit = py
+      if (hit != "") print hit
+    }')
+  [ -n "$hit" ] || return 1
+  printf '%s\n' "$hit"
+}
+# own_sessions: CAP on stdin without the sessions pytest's pytester runs inside a test, which -s and -rP echo: header to closing total, their rootdir under pytest's own temp dir. Dropped only when the outer session's own total follows: an inner session killed before its closing total would take the outer's for it.
+own_sessions() {
+  awk '
+    function add(x) { buf[++n] = $0; inner[n] = x }
+    function flush(drop,  i) { for (i = 1; i <= n; i++) if (!drop || !inner[i]) print buf[i]; n = mode = 0 }
+    /=+ test session starts =+[ \t\r]*$/ { mode = 1; add(1); next }
+    mode == 1 && /(^|[|:] |\] )rootdir: / { if ($0 ~ /\/pytest-of-[^\/]+\/pytest-[0-9]+\//) mode = 2; else flush(0) }
+    mode == 2 && /(^|[|:] |\] )=+ .* in [0-9]+(\.[0-9]+)?(s| seconds).* =+[ \t\r]*$/ { add(1); mode = 3; next }
+    mode == 3 && /(^|[|:] |\] )(=+ )?[0-9]+ [a-z]+.* in [0-9]+(\.[0-9]+)?(s| seconds)( \([0-9:]+\))?( =+)?[ \t\r]*$/ { flush(1) }
+    mode { add(mode < 3); next }
+    { print }
+    END { flush(0) }'
 }
 
 verdict_py() {
@@ -494,6 +597,7 @@ verdict_pkg() {
       log "VERDICT: unverifiable-suite"
       printf 'unverifiable-suite\n'; return ;;
   esac
+  WRAPPED=1
   log "package.json test script: [$script] — running via 'sh -c' (timeout ${TIMEOUT_SECS}s)"
   run_capture sh -c "$script"
   log "package.json test: exit=$RUN_RC"
@@ -671,6 +775,7 @@ parse_java() {
 # The caller owns the empty signal: a regex that never matches reads an empty suite green. The gate still fails a command that never started or hung.
 verdict_custom() { # verdict_custom <spec> [<lang>]
   local spec="$1" cmd="${1%%::*}" empty="${1#*::}"
+  WRAPPED=1
   log "custom runner: running 'sh -c \"$cmd\"' (timeout ${TIMEOUT_SECS}s)"
   run_capture sh -c "$cmd"
   log "custom runner: exit=$RUN_RC"

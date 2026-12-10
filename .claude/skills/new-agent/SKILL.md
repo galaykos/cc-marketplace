@@ -34,10 +34,8 @@ Scaffold a new subagent from $ARGUMENTS. Steps:
    ---
    You are a <role in one sentence — what you are, what you are not>.
 
-   Procedure:
-   1. TODO: first concrete step.
-   2. TODO: next step — numbered, imperative, no branching prose.
-   3. TODO: final step producing the output.
+   Goal: TODO: the outcome this agent delivers and the constraints it works
+   under. Number steps only where their order matters.
 
    Checklist before finishing:
    - [ ] TODO: verifiable condition the work must satisfy.

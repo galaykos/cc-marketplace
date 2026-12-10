@@ -527,6 +527,33 @@ of it carry over to `claude plugin eval --ablation with-without`:
 Standing: **recorded**. No script computes the sign test or checks a run note, and no
 eval runs in CI.
 
+### Amendment — 2026-12-10: score without cost is half a result
+
+The 2026-12-09 rule reads pass/fail only. "Unhobbling agent harnesses" (claude.dev blog,
+2026-12-08, read here through a digest) reports scaffolding that cost 11–89% more at an
+unchanged score, on a toy benchmark its author calls illustrative. Our U1 run
+(2026-12-10, Opus 5.5, 10 runs per arm, four cases, $59.75) measured the same gap here. The
+run data stayed in the gitignored `.cc-artifacts/`, so the numbers that matter are copied below.
+
+- **Report cost beside score, both arms.** Agent cost per run is `costUsd − judgeCostUsd` from
+  the runner's `--json` output. It includes subagent spend: in one U1 run, the main transcript
+  plus three subagent transcripts summed exactly to the run's output and cache-read tokens.
+  Pair run i with run i, run the same sign test on which arm is cheaper, and report the median
+  per arm. A plugin that costs more at an equal score is a finding, not a tie. U1's
+  comment-dense case (code-review on vs off) passed 10/10 in both arms. The plugin arm cost
+  more in all 10 pairs (p = 0.002, median +4.4%).
+- **Grade the manipulation.** When an arm is defined by a behaviour (dispatch the scout, use
+  the agent), a grader must confirm the behaviour happened. U1's agent arm had
+  `testing:test-engineer` installed and dispatched it 0 of 10 times. Without that grader, the
+  case would have read as "the agent neither helps nor hurts". With it, the case reads as
+  "never reached for on this task".
+- **Fit the grader to the runner.** A headless run has no question tool, so a skill that asks
+  the user instead records assumed defaults; grade what it assumed, not what it asked. A
+  `focus: trace` judge sees the trace with its middle elided, so it can judge only the opening
+  and the final message.
+
+Standing: **recorded**, like the rule it amends.
+
 ---
 
 ## 9. Honest limitation

@@ -109,7 +109,7 @@ event — decide it, and say so.
 Their scripts share a discipline worth copying — fail open, filter
 hard, print at most one short line:
 
-    #!/usr/bin/env bash
+    #!/bin/bash
     # Fail open: never block the prompt.
     {
       input=$(cat)
