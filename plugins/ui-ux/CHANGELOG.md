@@ -4,6 +4,11 @@ Consumer-facing changes only. Newest first. Started at 0.18.0, the release that
 added this plugin's first PostToolUse hook; earlier versions have no entries
 rather than invented ones.
 
+## 0.35.5 — 2026-12-10
+
+- **`false`, `0` and `no` in the environment switch it off too.** `CC_DESIGN_CONTRACT`, `CC_PALETTE`, `CC_PREVIEW_GUARD` and `CC_REMIND` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. `CC_UI_CHECK` already took them. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.
+- **A session in a symlinked directory keeps its state inside the repository.** With the working directory a link into a package (`repo/link` → `repo/packages/app`), the root was taken one or more directories above the repository, and state was read and written there. It is now the repository's own root. Outside a link nothing changes, a symlinked `/tmp` (macOS) included. Standing: gate — `route.test.sh` in skill-router.
+
 ## 0.35.4 — 2026-12-10
 
 - **`/ui-ux:audit` does not offer a fix round the user ruled out.** Its closing question recommended applying the fixes even when the request said report only. It now reports without asking in that case and in a headless run. It asks nothing when another command runs the audit, which takes the findings back or, having already decided to fix, gets the fixes, and nothing when you already asked for the fixes. An interactive audit still offers the fix. Standing: recorded.

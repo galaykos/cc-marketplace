@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.24.9 — 2026-12-10
+
+- **`false`, `0` and `no` in the environment switch it off too.** `CC_DESIGN_KIT_AUTO_BUNDLE`, `CC_DESIGN_KIT_PICK` and `CC_REMIND` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.
+- **A session in a symlinked directory keeps its state inside the repository.** With the working directory a link into a package (`repo/link` → `repo/packages/app`), the root was taken one or more directories above the repository, and state was read and written there. It is now the repository's own root. Outside a link nothing changes, a symlinked `/tmp` (macOS) included. Standing: gate — `route.test.sh` in skill-router.
+
 ## 0.24.8 — 2026-12-10
 
 - **No Chrome temp files are left behind when design-kit has to kill a browser.** `dk check`, `dk notes --shot`, the exports, the diagram render and the signed-in shoot give the browser its own profile as temp folder, which goes when the run ends; a Chrome killed while it starts used to leave files in yours. Where that path is too long for Chrome's socket (over 58 bytes, macOS's temp folder among them) it is as before. Standing: gate — `check.test.sh` cases, red on 0.24.7.

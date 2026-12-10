@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first. Started at 0.13.5; earlier versions have no entries rather than invented ones.
 
+## 0.17.10 — 2026-12-10
+
+- **`false`, `0` and `no` in the environment switch it off too.** `CC_MERGE_CHECKS` was read for `off` alone, so `=false` left the hook on without a word, though the same value in /config turned it off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.
+- **A session in a symlinked directory keeps its state inside the repository.** With the working directory a link into a package (`repo/link` → `repo/packages/app`), the root was taken one or more directories above the repository, and state was read and written there. It is now the repository's own root. Outside a link nothing changes, a symlinked `/tmp` (macOS) included. Standing: gate — `route.test.sh` in skill-router.
+
 ## 0.17.9 — 2026-12-10
 
 - **`receipt-fresh.sh` says when the pass replaced a failed run.** A suite recorded with task-runner's `check-receipt.sh run --replaces-failed` read as a plain `fresh:` here; the line now ends with the words `check-receipt.sh check` prints, `; it replaced the failed run of <command> (exit <n>): <why>`. The verdict and exit code do not change. Standing: gate — one `receipt-fresh.test.sh` case, red on 0.17.8.

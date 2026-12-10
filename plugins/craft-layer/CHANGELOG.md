@@ -7,6 +7,10 @@ build that previously passed. Earlier versions have no entries rather than
 invented ones — a backfilled history in the file whose job is history is worse
 than an honest starting point.
 
+## 0.62.4 — 2026-12-10
+
+- **`false`, `0` and `no` in the environment switch it off too.** `CC_BOOST` and `CRAFT_BOOST` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.
+
 ## 0.62.3 — 2026-12-10
 
 - **Copy the user orders invented has its own content-source value.** `source: invented-by-request`, with an `Ordered:` line quoting the user, lets prose ship for a demo or a fictional company without the reviewer's "wrote what it had not located" finding. `none-located` still means looked for and not found. Standing: agent-graded.

@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.12.2; earlier versions have no entries rather than invented ones.
 
+## 0.14.3 — 2026-12-10
+
+- **`false`, `0` and `no` in the environment switch it off too.** `CC_SKILL_LOG` was read for `off` alone, so `=false` left the hook on without a word, though the same value in /config turned it off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.
+
 ## 0.14.2 — 2026-11-23
 
 - **A transcript a miner could not read is not marked mined.** Harvest warns before the fan-out that miners read `~/.claude/projects/`, outside the project, and suggests `/add-dir`; a miner reports a denied read as `denied: <error>`, and that transcript stays unmarked. Before, a denial looked like an empty transcript and was never offered again. Checked live 2026-11-23 (CLI 2.1.330, default mode): a subagent Read outside the project was denied, and the same Read succeeded with the directory added by `--add-dir`; `/add-dir` itself was not driven. Standing: recorded.

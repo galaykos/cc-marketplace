@@ -2,6 +2,12 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.20 — 2026-12-10
+
+- **`false`, `0` and `no` in the environment switch it off too.** `CC_BOOST`, `CC_CARDLINT`, `CC_PREVIEW_GUARD`, `CC_REMIND`, `CC_TASKMASTER_LINT` and `TASKMASTER_BOOST` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. `CC_CLARIFY_GATE` is read as before. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.
+- **A session in a symlinked directory keeps its state inside the repository.** With the working directory a link into a package (`repo/link` → `repo/packages/app`), the root was taken one or more directories above the repository, and state was read and written there. It is now the repository's own root. Outside a link nothing changes, a symlinked `/tmp` (macOS) included. Standing: gate — `route.test.sh` in skill-router.
+- **A card's `<depends-on>` is no longer lost to mixed code fences.** A `~~~` line inside a backtick fence, or a backtick line inside a `~~~` one, counted as the fence's end, so an example inside was read as the card's dependency and the card's own was not. A fence now ends only at its own mark, at least as long as the one that opened it. Standing: gate — `card-set-lint.test.sh`.
+
 ## 0.68.19 — 2026-12-10
 
 - task-cards' `index-grammar.md` and `index-markers.md`, and the ultra skill: `/task-runner:run` (0.69.0) writes `Verify: range` on every serial run (not `--tracks`) started without `--per-card` or `--crew`, not only on a run of 8 or more cards or under `Goal:`. `index-grammar.test.sh` now pins that default in `run.md` instead of the removed question. No behaviour change.
