@@ -63,7 +63,7 @@ Scaffold a new skill from $ARGUMENTS. Steps:
    f=<path>/SKILL.md
    head -1 "$f" | grep -q '^---$' && echo frontmatter-opener-ok
    awk '/^---$/{c++; next} c==1' "$f" | grep -Eq '^(name|description):' && echo frontmatter-keys-ok
-   awk '/^---$/{c++; next} c>=2' "$f" | wc -l   # marketplace ceiling: 200, no floor
+   awk '/^---$/{c++; next} c>=2' "$f" | wc -c   # marketplace ceiling: 16,000 bytes, no floor
    ```
 6. Offer the next step as a selectable choice (AskUserQuestion): "Load the
    authoring-skills skill and flesh out the TODOs now (Recommended)" /
