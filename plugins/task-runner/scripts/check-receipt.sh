@@ -193,7 +193,6 @@ lock_drop() {
 CMD=$(words "$@")
 TREE=""
 [ -z "$HEAD" ] || TREE=$(tree_digest) || TREE=""
-# true when the receipt is for this commit and tree.
 same_tree() {
   jq -r --arg h "$HEAD" --arg t "$TREE" 'type == "object" and .version == 1 and .head == $h and .tree == $t and (.checks | type) == "object"' \
     "$RECEIPT" 2>/dev/null || echo false

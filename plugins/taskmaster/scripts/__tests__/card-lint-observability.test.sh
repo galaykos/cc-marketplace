@@ -43,6 +43,7 @@ SET="$REPO/.cc-artifacts/taskmaster/tasks/2026-08-31-demo"
 RUN="$REPO/.cc-artifacts/task-runner/active-run.json"
 mkdir -p "$SET" "$REPO/.cc-artifacts/task-runner" "$REPO/src"
 git -C "$REPO" init -q   # a real project root, so case 11's subdirectory cwd resolves to it
+git -C "$REPO" symbolic-ref HEAD refs/heads/master   # the branch the run below names, whatever init.defaultBranch says
 printf '# Index\n\n| Card | Status |\n' > "$SET/00-INDEX.md"
 cat > "$SET/01-alpha.md" <<'EOF'
 # 01 — alpha

@@ -55,7 +55,7 @@ anything already committed mid-session escapes the review entirely.
   `review-exchange` skill before a review request; a run by hand after `/task-runner:run` can
   pass its `<start_sha>..HEAD`); else, when a registered task-runner run names the current
   branch, its `start_sha`: the `branch=` and `start_sha=` lines of
-  `bash <installPath>/scripts/run-state.sh status`, `<installPath>` from task-runner's row for
+  `bash "<installPath>/scripts/run-state.sh" status`, `<installPath>` from task-runner's row for
   this project in `claude plugin list --json`, or, with no such row or no such script there, the
   same two fields of `.cc-artifacts/task-runner/active-run.json` (older projects:
   `.claude/task-runner/`) — on a stacked branch the merge-base would charge the parent branch's

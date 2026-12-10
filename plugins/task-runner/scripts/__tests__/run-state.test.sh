@@ -33,6 +33,7 @@ fx() {
   case "$1" in
     other-session) reg master S9; scope scope-01.json ;;
     other-branch) reg elsewhere S1; scope scope-01.json ;;
+    abandoned) reg elsewhere S9 ;;
     closed-cards) index done 'parked (split: 03)' skipped ;;
     idle) old "$IDX" "$TR"/*.json ;;
     none) rm -f "$TR/active-run.json" ;;
@@ -143,6 +144,8 @@ EOF
   BY=alone; fx "$w"; check "card-lint-observe without task-runner, $w: warns, as before" 1 "$(lint)"
   check "review-debt without task-runner, $w: silent, as before" 0 "$(debt "$w")"
 done
+
+BY=source; w=abandoned; check "review-debt: another session's run for another branch does not silence" 1 "$(debt abandoned)"
 
 # --- which run-state.sh an installed plugin finds: the capsule, copied alone, under a registry naming stub copies
 CACHE="$HOME/.claude/plugins/cache/mk/task-runner"; REGF="$HOME/.claude/plugins/installed_plugins.json"; mkdir -p "${REGF%/*}"

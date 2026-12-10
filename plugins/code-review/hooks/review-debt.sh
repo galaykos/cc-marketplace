@@ -296,11 +296,11 @@ cc_run_get() { sed -n "s/^$1=//p"; }
   fi
   # task-runner kept run state in .claude/task-runner/ before 2026-11-14: it counts until .cc-artifacts/task-runner/, its one-time copy, exists.
   trd="$root/.cc-artifacts/task-runner"; [ -d "$trd" ] || trd="$root/.claude/task-runner"
-  # A run task-runner calls idle or another branch's does not cover these files; any other answer, or none, is a run that does.
+  # A run task-runner calls idle or another branch's does not cover these files; any other answer, or none, is a run that does. Asked
+  # with no session: whose run it is changes nothing here, and `other-session` would hide that it is another branch's too.
   if [ -e "$trd/active-run.json" ]; then
     run=""
-    sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
-    st=$(cc_run_state "$(dirname "$0")/.." "$root" "$cwd" "$sid") && run=$(printf '%s\n' "$st" | cc_run_get run)
+    st=$(cc_run_state "$(dirname "$0")/.." "$root" "$cwd" "") && run=$(printf '%s\n' "$st" | cc_run_get run)
     case "$run" in idle | other-branch) ;; *) record "$head"; exit 0 ;; esac
   fi
 

@@ -4,7 +4,7 @@ All notable changes to the `candor` plugin.
 
 ## 0.18.6 — 2026-12-10
 
-- **Pushback typed in an IDE is judged.** Clause 2 (a reversal after bare pushback) takes a path in the user's message as evidence, and an IDE opens each prompt with the open file's path, so it never ran there. The context (`<ide_opened_file>`, `<ide_selection>`) is now dropped before the test, as clause 4 already did. Standing: gate — 3 `gate.test.sh` cases.
+- **Pushback typed in an IDE is judged.** Clause 2 (a reversal after bare pushback) takes a path in the user's message as evidence, and an IDE opens each prompt with the open file's path, so it never ran there. The context (`<ide_opened_file>`, and `<ide_selection>` with the lines highlighted) is now dropped before the test, as clause 4 already did. Standing: gate — 3 `gate.test.sh` cases.
 
 ## 0.18.5 — 2026-12-10
 

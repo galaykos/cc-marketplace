@@ -4,7 +4,7 @@ Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions 
 
 ## 0.68.15 — 2026-12-10
 
-- **The unlinted-card warning speaks only during a live run.** `hooks/card-lint-observe.sh` asks task-runner's `run-state.sh`, when installed, and stays silent on a run another session or another branch registered, one idle over 24 h, and one whose cards are all closed: that edit is not the run's. Without task-runner, with one before 0.68.16, or when the script fails, any registered run is read, as before. Standing: gate — `card-lint-observability.test.sh` cases.
+- **The unlinted-card warning speaks only during a live run.** `hooks/card-lint-observe.sh` asks task-runner's `run-state.sh`, when installed, and stays silent on a run another session or another branch registered, one idle over 24 h, and one whose cards are all closed: that edit is not the run's. Without task-runner, with one before 0.68.16, or when the script fails, any registered run is read, as before. Standing: gate — `card-lint-observability.test.sh` (another session's run) and task-runner's `run-state.test.sh` (each state).
 
 ## 0.68.14 — 2026-12-10
 

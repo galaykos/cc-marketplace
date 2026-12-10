@@ -128,12 +128,39 @@ describe('compaction steering', () => {
     expect(world.asked.map(argv => [argv[0], argv[1]?.endsWith('/hooks/compact-capsule.sh'), ...argv.slice(2)])).toEqual([['bash', true, '--run-state', ROOT, ROOT, 's1']])
   })
 
-  test('says why a run is not live, and names no lock for it', async ($, on) => {
+  test('says a run is not live (idle), and names no lock for it', async ($, on) => {
+    const world = seat(on, { files: PIPELINE, runDir: ['scope-01.json'], runState: { stdout: 'run=idle\nslug=told\nbranch=b\nindex=\n' } })
+
+    await compacted($)
+
+    expect(world.told[0]).toContain('task-runner run told on branch b, idle over 24 h (.cc-artifacts/task-runner/active-run.json).')
+    expect(world.told[0]).not.toContain('scope lock active')
+  })
+
+  test('says a run is not live (other-session), and names no lock for it', async ($, on) => {
     const world = seat(on, { files: PIPELINE, runDir: ['scope-01.json'], runState: { stdout: 'run=other-session\nslug=told\nbranch=b\nindex=\n' } })
 
     await compacted($)
 
     expect(world.told[0]).toContain('task-runner run told on branch b, registered by another session (.cc-artifacts/task-runner/active-run.json).')
+    expect(world.told[0]).not.toContain('scope lock active')
+  })
+
+  test('says a run is not live (other-branch), and names no lock for it', async ($, on) => {
+    const world = seat(on, { files: PIPELINE, runDir: ['scope-01.json'], runState: { stdout: 'run=other-branch\nslug=told\nbranch=b\nindex=\n' } })
+
+    await compacted($)
+
+    expect(world.told[0]).toContain('task-runner run told on branch b, not the branch checked out (.cc-artifacts/task-runner/active-run.json).')
+    expect(world.told[0]).not.toContain('scope lock active')
+  })
+
+  test('says a run is not live (closed-cards), and names no lock for it', async ($, on) => {
+    const world = seat(on, { files: PIPELINE, runDir: ['scope-01.json'], runState: { stdout: 'run=closed-cards\nslug=told\nbranch=b\nindex=\n' } })
+
+    await compacted($)
+
+    expect(world.told[0]).toContain('task-runner run told on branch b, every card closed (.cc-artifacts/task-runner/active-run.json).')
     expect(world.told[0]).not.toContain('scope lock active')
   })
 
