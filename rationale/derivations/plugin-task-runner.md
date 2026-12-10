@@ -1554,7 +1554,24 @@ The 12-08 backlog's P09 rows: L349-6, L349-7d, L-336c, L-336e, R329-L2, L-339 an
 - **printf|grep at the PHP and custom checks (L-336e).** Not reproduced. 0.68.4 moved all 25 sites to `text_grep`; `grep -n '| grep'` on 0.68.8's script finds only `verdict_js`'s count reads, where every reader reads to the end, and the seven find probes above. The race cases "PHPUnit FAILURES! first, its Tests: line last" and "--runner, its empty signal first" pass on 0.68.8 and here.
 - **Docs (L-339 and the #336 lows).** The header's Misses named only PHPUnit's `FAILURES!` (the code reads `ERRORS!` too) and listed an enforced behaviour, "an `--entrypoint` smoke never stands in for a suite", which now sits on line 2; "skips a two-word kind" now says the red count is lost and the run reads covered unless an F letter or a FAILED/ERROR line names the failure; "leaves its word-boundary checks untested" is gone: sib "an identifier glued to a count before its time" and "a time glued to a word after it" pin both checks (a mutant dropping either turns its case red; the trailing check had no case before).
 
+### 2026-12-10 — a wrapper exiting 0 over a red run (0.68.16)
+
+Backlog row L359-Q2 (PR #359's report, Q2), the coordinator's picks. Standing: `gate` for the behaviour, `behavioral-gate.test.sh` WR.
+
+- **What was wrong.** `covered_or_red` trusted exit 0. pytest's and PHPUnit's reds were read from the output; a wrapper exiting 0 over any other runner's red run (`jest || true`, `-go test` in a Makefile, `rspec | tail -1`, `mvn -Dmaven.test.failure.ignore`) read `covered`. With the WR block and 0.68.13's script, 62 of its 92 cases are red.
+- **Why not `red_named`.** The brief asked for it to be applied to the verdict. Its patterns are loose because they chose a log line: run on the green captures below, they match a jest describe named "FAIL path", a test named "3 failed logins lock the account", a console.log of "Tests: 1 failed", go's `--- FAIL:` printed by a test under -v, and a Rust panic message "2 failed". `wrapped_red` matches whole lines instead, and one list serves every language, since a wrapper (`make test`) runs more than one runner. `red_named` still chooses the log line of a non-zero exit.
+- **Captures.** 2026-12-10, in containers since removed: jest, vitest 5.1.2, mocha, node 24 (`node --test`, its tap reporter), bun 1.4.5, Playwright (no browser needed for a test with no page), go (plain, -v, a timeout, a compiled binary), gotestsum (plain and --rerun-fails), cargo 1.99, nextest, rspec, minitest, test-unit, PHPUnit 13.5, Pest, Maven 3 with Surefire 3.5.2 (failure.ignore, rerunFailingTestsCount), pytest 9.2 with pytester. Each runner has a red and, where a test's name or output could mislead, a green case. By hand, and marked "fixture" in the harness: Gradle, Pest 1, JUnit 4 textui, bats, the line prefixes, CRLF, an rspec error outside an example, a minitest error alone, nextest's flaky line.
+- **Context, where one line is not enough.** mocha's `  1 failing` is also how it prints a suite of that name, so it counts under `N passing` or `N pending`; bun's ` 1 fail` only as the last before `Ran N tests across`; Playwright's `  1 failed` only over a test's `›` line; a TAP `not ok` only with a plan, and never a todo or skip (`node --test` exits 0 over a failing todo); rspec's total only under its `Finished in`, unless the output holds none (`| tail -1`); go's `--- FAIL:` only with no `=== RUN`, since -v shows what a green test prints, and a bare `FAIL` only as the last line. gotestsum --rerun-fails exits 0 after a green rerun yet says `DONE 2 runs, 3 tests, 1 failure` and leaves the first run's `FAIL` lines, so there only a `(re-run N)` failure of the last run counts; a `DONE N tests` line is held until the next line of its kind says whether a rerun followed. A Surefire class line (it ends in its time) may be the first try of a flaky test: only the total counts.
+- **pytester.** pytest -s and -rP echo the sessions a pytester test runs, red ones included, and the first header shares a line with the outer's `test_a.py `. Counting nested headers fails under -q, where the outer prints none; pytest's own temp dir in the session's rootdir (`/pytest-of-<user>/pytest-<N>/`) tells the two apart in all four captures (-s, -q -s, -rP, -vs). `own_sessions` drops those sessions from what every check reads, the built-in pytest run's too, and only once the outer run's own total follows: the first cut let an inner session killed before its closing total take the outer's, and a red run then read covered (the review's critical; it was failing-suite on 0.68.13). An inner run with -q prints no header: its bare red total, then a green one with no `[100%]` between, reads covered under a plain `--runner`, as on 0.68.13, and stays red under `--runner-for py`, as on 0.68.13.
+- **A direct runner.** The brief: its exit status stays authoritative. So Surefire's testFailureIgnore in a pom, or Gradle's ignoreFailures, read covered when the gate runs mvn or gradle itself. The built-in pytest and PHPUnit runs keep the red they already read from the output at exit 0 (0.66.0, 0.68.11).
+- **Read red, though green.** A wrapper that reruns a red suite until it passes prints the red total first, and `jest a; jest b` prints the same shape with a real red, so both read `failing-suite`; Gradle's test-retry plugin prints `N tests completed, M failed` over a run it passes. The red line there is the runner's own summary of a run that was red; PR #379's review read the brief's "keep it covered" the other way, and the report puts it to the user.
+- **Proof.** Each pattern, context rule and prefix taken out or widened in a copy of the script (85 mutants) turns at least one WR case red. Green under bash 5 and 3.2, and under mawk, busybox awk, gawk and BWK awk. The WR helpers read the run's output by redirection: a first cut piped it in, and the pipe's subshell lost seven cases from the tally.
+- **The review round (PR #379).** Two reviewers, one of them running real jest, vitest, Playwright, bun, node and cargo: 1 critical, 10 highs, and mediums and lows, fixed in one round where they were in the boundary; each case under "Forms the first cut missed" that names a finding was red on the first cut. vitest's unhandled `Errors` count, Playwright's errors outside a test, cargo's abort, bun's `--bail`, jest's `N of M total` and Maven's tag under a docker compose prefix read covered before it. vitest prints `Errors` under dangerouslyIgnoreUnhandledErrors too (not run), which the header's Misses names.
+- **Not changed.** An all-red mocha or cargo run (`0 passing`, `0 passed`) reads `empty-suite`, not `failing-suite`, whatever the exit status: the parsers test for zero first. Exit 2 either way.
+
 ## plugins/task-runner/scripts/check-receipt.sh
+
+**2026-12-10, 0.68.18 (backlog L364-F4).** `run` said its result would not be recorded only once the command had ended, so a mistyped first command cost a second suite run before anyone knew. The same test now runs before too, unlocked: another run ending meanwhile can change the answer, and the message after the run stays the true one.
 
 ### Header
 
@@ -1627,8 +1644,8 @@ anything else is a usage error.
 A different command never replaces a failed run at one commit and tree, so `false` then `true` stays red. Once close-run.sh
 read the receipt, that made one mistyped first command final for the commit. The flag takes the reason, works only for a
 passing run, and keeps `replaced: {cmd, exit, why}` in the entry, carried into later runs of the same check there, so `check`
-and the closing report say what was replaced. git-workflow's receipt-fresh.sh reads the receipt on its own and does not print
-it. Nothing checks the reason.
+and the closing report say what was replaced. git-workflow's receipt-fresh.sh reads the receipt on its own and has
+printed the same words since 0.17.9. Nothing checks the reason.
 
 ## plugins/task-runner/scripts/close-run.sh
 
@@ -2061,6 +2078,17 @@ Written 2026-12-08 when the script shipped (backlog P03, WP7), not moved from co
 - **Callers.** `scripts/register-run.sh` (the `build` write) and `commands/run.md` (the clear at the run's close, which deleted the file by hand before).
 - **Proof.** `scripts/__tests__/phase.test.sh`: the resolver's cases (scopes, two marketplaces, version names, stale installPaths, the CLI and the file, `CLAUDE_CONFIG_DIR`, not installed, `set -euo pipefail`), the copies' equality, the drift gate, and the run.md clear.
 
+## plugins/task-runner/scripts/run-state.sh
+
+Written 2026-12-10 when the script shipped (task-runner 0.68.18, backlog P07, rows WP12 and F50), not moved from code. Standing: `gate` for what it prints (`run-state.test.sh`), `recorded` for a caller this repository does not ship.
+
+- **Why.** Eight places outside task-runner read its private state (`.cc-artifacts/plugin-review-2026-12-06/task-runner.md` § 7.2). Two read only `scope.json`, so a run whose cards were delegated, which writes `scope-<id>.json`, reported no lock after a compaction. None could tell a live run from an abandoned, foreign or finished one.
+- **`live` is `cc_run_live`, never a second definition.** The block says only yes or no. Past a no, the same function is asked again with tests lifted by its own arguments (no session, `/dev/null` for card-status.sh) and, for the branch, a `git` function in a subshell that names none. The word is the first test to fail in the block's order: idle, other-session, other-branch, closed-cards.
+- **`status` alone.** WP12 also proposed `owed`. candor's clause 4 must work with no task-runner installed, so its own reading stays, and an `owed` beside it would be a second copy of those rules (the user's narrowing, 2026-12-10).
+- **`scope=` lines for a live run only:** scope.sh stands down on any other, so no lock is in force.
+- **A malformed active-run.json reads live,** because scope.sh, whose answer this is, takes it so.
+- **What it misses:** `closed-run.json` (a closed run's start_sha; drift-review then falls back to the merge-base), a run registered without a session id.
+
 ## plugins/task-runner/scripts/register-run.sh
 
 ### Header
@@ -2186,6 +2214,33 @@ active-run.json gains `"closer":"close-run.sh"`: this task-runner ships the scri
 `closed_by` on this run. candor and task-runner update apart, and a run without the mark (an older task-runner, or one
 registered before the upgrade; a resume adds nothing) is held to candor 0.18.3's rules. candor's and the smoke's 0.18.3
 harnesses, whose run files carry no mark, pass unchanged against 0.18.4's hook.
+
+### The no-gate line (0.68.17, 2026-12-10)
+
+Backlog P22 / WP14: task-runner's description says a run is held at Stop by candor "when candor is installed", but nothing told
+the user of a project without it. The coordinator's pick: one stderr line, no exit code changed, and silence when it cannot be
+told, since a wrong "no gate" is worse than none; a folder outside git still stops with exit 5, its message naming the fix.
+
+- **Why the CLI first.** Measured on CLI 2.1.341 with a scratch `CLAUDE_CONFIG_DIR`: `claude plugin list --json`'s `enabled` is the
+  effective value for the directory it runs in, local over project over user. `settings.json` counts only where the session
+  started: run in a subdirectory, the toplevel's is ignored and the subdirectory's own read. `settings.local.json` counts there, at
+  the toplevel and, in a linked worktree, in the main checkout. The settings fallback reads the same files. A plugin enabled in settings and not installed is not in its list; the settings files alone cannot say that. A whole registration with the call took 0.7 s.
+- **What counts as "not enabled".** The list also holds other projects' installs, `enabled:false` unless this directory enables
+  that id, so a disabled candor row with a `projectPath` proves nothing alone. The rule is a disabled candor row without one, or
+  no enabled candor in a source that names task-runner itself as on. A source that does not show this task-runner as on does not
+  describe how this session loaded its plugins (`--plugin-dir`), so it stays silent.
+- **Where the session started.** The host does not export it to Bash (no `CLAUDE_PROJECT_DIR` there), and the review of PR #377 found
+  the first cut reading the git toplevel alone: a session started in `repo/app`, candor enabled only there, was told "not enabled"
+  while candor held its run. Now the shell's directory must agree before the line prints, and a disabled candor install recorded
+  above or below the toplevel (Claude's own `.claude/worktrees/` apart) is silence. The cost is a missing line in those layouts.
+- **The `/config` option is read for the enabled candor id only**, since the host saves options per plugin id; an option left under
+  `candor@inline` by a `--plugin-dir` test read as this session's in the first cut.
+- **candor beside this plugin** in a source checkout counts as enabled, as cc_phase_writer takes a taskmaster there.
+- **No timeout tool and no perl: no CLI call.** cc_phase_writer calls the CLI bare there; this line is not worth a hang.
+- **On a resume** only when the recorded owner changes: that session has not seen the line. An owner's own resume is silent.
+- **Residual.** The header's Misses. `TASK_RUNNER_STOP_GATE=off` typed before the command alone reads as the session's. With a hung
+  CLI a registration can wait 30 s: 10 for the phase writer, 10 here, 10 more when the shell is not at the toplevel. The line goes to
+  stderr; no command tells the model to repeat it to the user.
 
 ## plugins/task-runner/scripts/negative-control.sh
 

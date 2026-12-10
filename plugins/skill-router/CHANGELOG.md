@@ -2,6 +2,15 @@
 
 All notable changes to the skill-router plugin.
 
+## 0.35.4 — 2026-12-10
+
+- **After a compaction, a delegated run's scope locks are named.** Workers write `scope-<id>.json`, one per card; `compact-capsule.sh` and the compaction steer looked for `scope.json` alone and reported no lock. Both now name up to four lock files and count the rest. Standing: gate — `compact-capsule.test.sh` and `compact.test.ts` cases.
+- **With task-runner installed, its `run-state.sh` answers.** A run that is idle over 24 h, another session's, another branch's or has every card closed is still named, with which it is, and draws no lock line: task-runner enforces none then. A scope file with no registered run draws none either. Without task-runner, with one before 0.68.18, or when the script fails, both read the files as before. Standing: gate — the same files and task-runner's `run-state.test.sh`.
+
+## 0.35.3 — 2026-12-10
+
+- **Animation written without a library routes `ui-ux:motion-best-practices`.** The motion row knew package names and `keyframes`, so a landing page whose CSS held `transition:` and whose script called `el.animate([…])` drew nothing. A new row reads a timed CSS `transition` or `animation`, `.animate()`, view transitions (Astro's and Svelte's forms too), scroll timelines and Tailwind's `transition-opacity`, `transition-transform`, `transition-[…]`, `duration-[…]` and `animate-[…]`. A colour change, `transition: none`, `transition-colors duration-200` and a chart's own animation option stay silent. It ranks with the import rows, so on one edit it can defer a file-shape skill to the next. It reads the whole file, so a colour edit in a stylesheet that also animates still draws it, once per context. Standing: gate (`route.test.sh` case 28).
+
 ## 0.35.2 — 2026-12-10
 
 - **A React hook or a DB trigger is work, so the tool-fit check speaks.** `route-prompt.sh` took any "fix … hook" or "write … trigger" for work on this machinery and stayed silent, webhooks and `useAuth` included. It now follows the reminder hooks' rule: the noun must start a word, and a plugin, hook, reminder or trigger counts only beside a Claude Code word in the prompt's opening (`hooks.json`, `plugin.json`, `.claude/hooks`, marketplace, "Claude Code", "plugin hook", "stop hook", skill-router, or an event name such as PreToolUse). "Fix the plugin hook" and "write a Stop hook" stay silent. Router, route and catalog still count on their own. Standing: gate — 55 `route-prompt-pins.test.sh` cases; the 15 that must speak fail on 0.35.1. Residuals: "audit the billing plugin", with no such word, now draws the check; "fix the Vite plugin hook" and "fix the API route" still do not.

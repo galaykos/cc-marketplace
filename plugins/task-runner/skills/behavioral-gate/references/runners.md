@@ -8,7 +8,14 @@ with a non-zero exit is `failing-suite` (exit 2), so each "covered" below needs 
 stats line (`1 failed, 2 passed in 0.12s`) and PHPUnit's `FAILURES!`/`ERRORS!` read red even under a wrapper that
 exits 0; a `3 subtests passed` item and `in 0.12 seconds` end a stats line too. Under a wrapper exiting 0, quieter reds read red as well (0.68.11):
 an `F` or `E` letter in `pytest -qq`'s progress line, a `FAILED <path>.py::<test>` or `ERROR <path>.py::<test>` line, unittest's `FAILED (failures=1)`;
-a log line opening `ERROR` with no `.py::` test after it is prose. A non-zero exit
+a log line opening `ERROR` with no `.py::` test after it is prose. **Every other runner too (0.68.16):** a wrapper
+(a package.json script, `--runner`, `--runner-for`) that exits 0 over a runner's own red summary is `failing-suite`: jest's
+`Tests:`/`Test Suites:` total, vitest's and its `Errors`, mocha's `N failing` under `N passing`, `node --test`'s `fail N`/`cancelled N`, a TAP
+`not ok` in output with a plan, bun's `N fail` or `Bailed out`, Playwright's `N failed` and the tests under it or its errors outside a test, go's `FAIL <pkg> <time>` or a last line `FAIL`,
+gotestsum's `DONE`, Pest's `Tests:`, PHPUnit's, `test result: FAILED.` or cargo's `error: test failed`, nextest's `Summary`, rspec's and minitest's totals,
+Surefire's and Gradle's, pytest's and unittest's. The whole line counts, after a docker compose, `[tag]`, `a:b:` or `pnpm -r` prefix; a test's
+name or a "1 failed" it prints does not. The exit 0 of a runner the gate starts itself stands, pytest and PHPUnit excepted. A pytest session echoed
+from a pytester test (`-s`, `-rP`) is left out. Misses: the script's header. Standing: gate, `behavioral-gate.test.sh` WR. A non-zero exit
 after every test passed (a coverage threshold, a linter chained after the suite) is `failing-suite` too, logged as naming no failing
 test, with the last line naming fail, error or a threshold, else the last line (0.68.11). A linter's "Found 3 errors" printed before a green stats line is not a count, nor is prose with no stats line under a wrapper (0.67.1).
 Only the matched part of a line counts, so "1 failed attempt" before a stats-shaped tail is prose; pytest-sugar's and

@@ -15,7 +15,8 @@ Scaffold a new hook from $ARGUMENTS. Steps:
    injecting context on every prompt). Confirm a hook is really wanted.
 2. Ask 2–3 scoping questions before generating:
    - Which event? One of: UserPromptSubmit, SessionStart, PreToolUse,
-     PostToolUse, Stop.
+     PostToolUse, Stop, SubagentStart, SubagentStop, SessionEnd (authoring-hooks,
+     "Choosing the event", says which fits).
    - For PreToolUse/PostToolUse: which tool matcher (e.g. `Bash`,
      `Write|Edit`, or empty for all tools)?
    - Target location. In a plugin/marketplace repo (repo root contains
@@ -36,7 +37,8 @@ Scaffold a new hook from $ARGUMENTS. Steps:
            "hooks": [
              {
                "type": "command",
-               "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/<name>.sh\""
+               "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/<name>.sh\"",
+               "timeout": 10
              }
            ]
          }
@@ -50,10 +52,15 @@ Scaffold a new hook from $ARGUMENTS. Steps:
 
    ```bash
    cat > <hooks-dir>/<name>.sh <<'EOF'
-   #!/usr/bin/env bash
-   set -euo pipefail
-   input=$(cat)   # hook payload arrives as JSON on stdin
-   # TODO: hook logic. Exit 0 to allow; exit 2 to block (PreToolUse).
+   #!/bin/bash
+   # TODO: what it catches and what it misses, in at most three lines.
+   {
+     input=$(cat)   # hook payload arrives as JSON on stdin
+     # TODO: hook logic. Print nothing unless the trigger matches. To block a
+     # PreToolUse call, print a deny decision as JSON on stdout
+     # (hookSpecificOutput: permissionDecision "deny", permissionDecisionReason).
+   } 2>/dev/null
+   exit 0
    EOF
    chmod +x <hooks-dir>/<name>.sh
    ```

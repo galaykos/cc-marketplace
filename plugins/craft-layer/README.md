@@ -93,7 +93,8 @@ it orchestrates existing surfaces:
    copy, bare empty states, invisible focus), the newer-skill gates; delegating full a11y +
    performance). It measures asset and chunk
    sizes itself before dispatching, and any gate it cannot measure is reported
-   `not measured` rather than guessed — then offers to route the findings to a worker.
+   `not measured` rather than guessed — then routes the findings to a worker: without asking on a
+   craft run, as an offer standalone, not at all when you ruled fixes out.
    **The run is not complete until this step ran**, and its report leads with the coverage
    it achieved: `Gates: <n> checked · <n> not checked · <n> not measured`, then
    `Triggers fired:` and `Visual:` lines. A green project suite is not this step — it proves the code is correct and proves nothing

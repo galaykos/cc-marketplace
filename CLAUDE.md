@@ -54,7 +54,7 @@ itself: `recorded`.** Few plugins ship an eval; count them, do not quote a count
 `ls -d plugins/*/evals 2>/dev/null | wc -l`. The runner's `--ablation with-without` flag supplies
 the control arm (its default when a plugin resolves); no shipped `case.yaml` does. Nothing runs
 evals in CI. A `case.yaml` schema check is a CI step, so a suite that loads zero cases fails the
-build even though no eval runs there. Two rules:
+build even though no eval runs there. Three rules:
 
 - **A case whose control arm passes cannot measure the skill.** It is a regression guard. It catches
   the plugin breaking something and can never show it helping, because there is no headroom above
@@ -62,10 +62,12 @@ build even though no eval runs there. Two rules:
   `ls -d plugins/resilience/evals/*/ | wc -l`).
 - **Three runs cannot separate a regression from a flake.** State the run count and the vote spread
   with any delta, or do not state the delta.
+- **Score without cost is half a result.** Report agent cost per arm (`costUsd − judgeCostUsd`,
+  subagents included) beside any pass count. A plugin that costs more at an equal score is a finding.
 
 So a grader passing proves nothing about the skill unless a control arm shows the base model failing
-the same prompt. For measured runs, read the amendment in `rationale/marketplace-endgame-review-2026-09-14.md`
-§8 wave D, not the table above it. The story is in `rationale/claude-md-incident-log.md`.
+the same prompt. For measured runs, read the 2026-12-09 and 2026-12-10 amendments in
+`rationale/marketplace-endgame-review-2026-09-14.md` §8 wave D, not the table above them. The story is in `rationale/claude-md-incident-log.md`.
 
 ## The four laws (convention)
 

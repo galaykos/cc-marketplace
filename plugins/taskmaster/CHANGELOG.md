@@ -2,9 +2,13 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
-## 0.68.15 — 2026-12-10
+## 0.68.16 — 2026-12-10
 
 - **`serve.test.sh` no longer fails about one run in 280.** Its another-project case sent the project id in upper case, and an id made only of digits has none, so the server rightly took the post. A letter now replaces the first digit in that case. Standing: gate — the harness, red on 0.68.11 with a temp path whose id is all digits.
+
+## 0.68.15 — 2026-12-10
+
+- **The unlinted-card warning speaks only during a live run.** `hooks/card-lint-observe.sh` asks task-runner's `run-state.sh`, when installed, and stays silent on a run another session or another branch registered, one idle over 24 h, and one whose cards are all closed: that edit is not the run's. Without task-runner, with one before 0.68.18, or when the script fails, any registered run is read, as before. Standing: gate — `card-lint-observability.test.sh` (another session's run) and task-runner's `run-state.test.sh` (each state).
 
 ## 0.68.14 — 2026-12-10
 

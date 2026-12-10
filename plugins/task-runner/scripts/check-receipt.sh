@@ -193,6 +193,21 @@ lock_drop() {
 CMD=$(words "$@")
 TREE=""
 [ -z "$HEAD" ] || TREE=$(tree_digest) || TREE=""
+same_tree() {
+  jq -r --arg h "$HEAD" --arg t "$TREE" 'type == "object" and .version == 1 and .head == $h and .tree == $t and (.checks | type) == "object"' \
+    "$RECEIPT" 2>/dev/null || echo false
+}
+# The failed run of another command the receipt holds under this name, as {cmd, exit}; else nothing.
+failed_other() {
+  jq -c --arg n "$NAME" --arg c "$CMD" '.checks[$n] | select(type == "object" and .exit != 0 and .cmd != $c) | {cmd: (.cmd | tostring), exit: .exit}' "$RECEIPT" 2>/dev/null
+}
+kept() { printf 'the receipt keeps the failed run of a different command at this commit (%s)' "$(printf '%s' "$1" | jq -r .cmd)"; }
+HOW_TO_REPLACE='run that command again to replace it, or, when it was not this check, add --replaces-failed "<why>"'
+# Said before the run too: the command may be a long suite, and its result will go nowhere.
+if [ -z "$WHY" ] && [ -n "$HEAD" ] && [ -n "$TREE" ] && command -v jq >/dev/null 2>&1 && [ "$(same_tree)" = true ]; then
+  FAILED=$(failed_other)
+  [ -z "$FAILED" ] || printf "%s: running %s, but its result will not be recorded: %s; %s\n" "$PROG" "$NAME" "$(kept "$FAILED")" "$HOW_TO_REPLACE" >&2
+fi
 # The output tail is kept from a temp file. With none the command still runs, but the tree digest needed one in the same TMPDIR,
 # so no receipt is written (said below); a tee that fails leaves the run recorded without its tail.
 OUT=$(mktemp "${TMPDIR:-/tmp}/check-receipt.XXXXXX" 2>/dev/null) || OUT=""
@@ -237,16 +252,15 @@ while :; do
 tries=$((tries + 1))
 lock_take || printf '%s: %s is held past %ss; writing the receipt unlocked\n' "$PROG" "${lock_file#"$ROOT"/}" "$((RECEIPT_LOCK_TRIES / 10))" >&2
 # Read under the lock: another run may have rewritten the receipt while this one ran.
-SAME=$(jq -r --arg h "$HEAD" --arg t "$TREE" 'type == "object" and .version == 1 and .head == $h and .tree == $t and (.checks | type) == "object"' \
-  "$RECEIPT" 2>/dev/null) || SAME=false
+SAME=$(same_tree)
 # A passing run of another command replaces a failed one only when --replaces-failed says why; the entry then keeps both, and
 # a later run of the same check at this commit and tree keeps saying so.
 REPL=null
 if [ "$SAME" = true ]; then
-  FAILED=$(jq -c --arg n "$NAME" --arg c "$CMD" '.checks[$n] | select(type == "object" and .exit != 0 and .cmd != $c) | {cmd: (.cmd | tostring), exit: .exit}' "$RECEIPT" 2>/dev/null)
+  FAILED=$(failed_other)
   if [ -n "$FAILED" ]; then
-    keeps="the receipt keeps the failed run of a different command at this commit ($(printf '%s' "$FAILED" | jq -r .cmd))"
-    [ -n "$WHY" ] || skip "$keeps; run that command again to replace it, or, when it was not this check, add --replaces-failed \"<why>\""
+    keeps=$(kept "$FAILED")
+    [ -n "$WHY" ] || skip "$keeps; $HOW_TO_REPLACE"
     [ "$RC" = 0 ] || skip "$keeps; --replaces-failed takes a passing run"
     REPL=$(printf '%s' "$FAILED" | jq -c --arg w "$WHY" '. + {why: $w}') || skip "cannot build the receipt entry"
   else

@@ -634,7 +634,8 @@ stayed green, and a sibling session's reviewers caught bugs those tests had pass
   untracked and uncommitted files included: a reviewed file stays out of the count until its
   content changes, and committing that same work, a branch switch, a pull or a merge does not
   bring it back. It stays silent during a task-runner run, which has its own reviewers, and
-  the run's changes are not counted afterwards.
+  the run's changes are not counted afterwards; a run task-runner calls idle over 24 h, or
+  another branch's, does not silence it.
 - **At a ship prompt.** Since 0.33.0, a prompt whose first 400 characters (outside code
   fences) say commit, push, merge, PR or pull request is checked at once, without waiting
   for a commit, and untracked files count too. The line opens "Before this ships" and names

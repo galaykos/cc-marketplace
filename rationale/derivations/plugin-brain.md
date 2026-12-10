@@ -4,6 +4,8 @@ The text below was moved verbatim on 2026-10-28 from the file named in the `##` 
 
 ## plugins/brain/hooks/inject.sh
 
+**2026-12-10, 0.5.3 (backlog F50, WP12).** A live run's locks are what task-runner's `run-state.sh` names. Any other answer (none, idle, another session's) falls to the files, where any scope file counts: the offer is the safe side, an order to refresh is not.
+
 ### Header
 
 ```text
