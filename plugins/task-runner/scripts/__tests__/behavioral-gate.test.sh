@@ -792,7 +792,7 @@ wr() { # wr <want rc> <lang, or - for a plain --runner> <desc> <label>...: the r
 wred() { wr 2 "$1" "$2 -> failing-suite(2)" 'VERDICT: failing-suite' "wrapper exited 0 over a red run; it says: $3"; } # wred <lang> <desc> <the line quoted>
 wgreen() { wr 0 "$1" "$2 -> covered(0)" 'VERDICT: covered'; } # wgreen <lang> <desc>
 
-wred js 'jest, a failed test' 'Tests:       1 failed, 1 passed, 2 total' <<'OUT'
+wred js 'jest, a failed test, its suite total green (fixture)' 'Tests:       1 failed, 1 passed, 2 total' <<'OUT'
 FAIL ./red.test.js
   ✓ adds (1 ms)
   ✕ handles 2 failed logins (2 ms)
@@ -949,7 +949,7 @@ wred php Pest '  Tests:    2 failed, 1 passed (2 assertions)' <<'OUT'
   Tests:    2 failed, 1 passed (2 assertions)
   Duration: 0.04s
 OUT
-wred php 'Pest 1 (fixture)' '  Time:   0.05s' <<'OUT'
+wred php 'Pest 1 (fixture)' '  Tests:  1 failed, 2 passed' <<'OUT'
   Tests:  1 failed, 2 passed
   Time:   0.05s
 OUT
@@ -1163,6 +1163,104 @@ wred - 'two pytest runs, the first one red' '=* 1 failed, 1 error in 0.01s' <<< 
 mkdir -p "$WS/pytest-s"; printf '#!/bin/sh\ncat ./wr.out\n' > "$WS/pytest-s/pytest"; chmod +x "$WS/pytest-s/pytest"
 PS="$WS/pytest-s-repo"; mkdir -p "$PS"; : > "$PS/impl.py"; : > "$PS/test_impl.py"; printf '%s\n' "$inner" . '2 passed in 0.25s' > "$PS/wr.out"
 PATH="$WS/pytest-s:$PATH" case_run "pytest built-in, -s in addopts over a pytester test -> covered(0)" "$PS" 0 --label 'VERDICT: covered' -- --changed impl.py
+
+# Forms the first cut missed (PR #379's review).
+wred js 'jest, a suite that fails to load beside a skipped one' 'Test Suites: 1 failed, 1 skipped, 1 passed, 2 of 3 total' <<'OUT'
+Test Suites: 1 failed, 1 skipped, 1 passed, 2 of 3 total
+Tests:       1 skipped, 1 passed, 2 total
+OUT
+wred js 'jest behind a pnpm -r prefix, a colon in the script name (fixture)' 'packages/web test:unit: Tests:       1 failed' <<'OUT'
+packages/web test:unit: Tests:       1 failed, 2 passed, 3 total
+OUT
+wred js 'vitest, an unhandled error' '     Errors  1 error' <<'OUT'
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+     Errors  1 error
+OUT
+wred js 'node --test --test-reporter=junit' '.<!-- fail 1 -->' <<'OUT'
+	<!-- tests 2 -->
+	<!-- pass 1 -->
+	<!-- fail 1 -->
+OUT
+wred js 'bun --bail' 'Bailed out after 1 failure' <<'OUT'
+(fail) b [0.07ms]
+Ran 2 tests across 2 files. [2.00ms]
+Bailed out after 1 failure
+OUT
+wred js 'Playwright, an error outside a test' '  1 error was not a part of any test' <<'OUT'
+  2 passed (312ms)
+  1 error was not a part of any test, see above for details
+OUT
+wred go 'go test through | tail -1' 'FAIL$' <<< FAIL
+wred go 'gotestsum per module: red with no rerun, then rerun to green (fixture)' 'DONE 30 tests, 20 failures in 0.1s' <<'OUT'
+DONE 30 tests, 20 failures in 0.1s
+DONE 2 tests, 1 failure in 0.002s
+=== FAIL: . TestAdd (0.00s)
+DONE 2 runs, 3 tests, 1 failure in 0.051s
+OUT
+wred rs 'cargo test, a test binary that aborts' 'error: test failed, to rerun pass' <<'OUT'
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+error: test failed, to rerun pass '--test it'
+OUT
+wred rs 'cargo test --no-fail-fast, a test binary that aborts' 'error: 1 target failed:' <<'OUT'
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+error: 1 target failed:
+    '--test it'
+OUT
+wred rs 'nextest, a test past its timeout (fixture)' '     Summary .   0.003s. 2 tests run: 1 passed, 1 timed out' <<'OUT'
+     Summary [   0.003s] 2 tests run: 1 passed, 1 timed out, 0 skipped
+OUT
+wred java 'Surefire, an error and no failure, behind docker compose (fixture)' 'app-1  | .ERROR. Tests run: 2, Failures: 0, Errors: 1' <<'OUT'
+app-1  | [ERROR] Tests run: 2, Failures: 0, Errors: 1, Skipped: 0
+OUT
+wred - 'unittest behind docker compose (fixture)' 'web-1  | FAILED (failures=1)' <<'OUT'
+web-1  | Ran 2 tests in 0.000s
+web-1  | FAILED (failures=1)
+OUT
+wgreen js 'mocha, a suite named for a red total (fixture)' <<'OUT'
+  Tests: 1 failed
+    ✔ adds
+
+  1 passing (3ms)
+OUT
+wgreen js 'TAP, a skipped not ok (fixture)' <<'OUT'
+not ok 2 - needs a network # SKIP offline
+1..2
+# tests 2
+OUT
+wgreen go 'gotestsum per module, both rerun to green (fixture)' <<'OUT'
+DONE 2 tests, 1 failure in 0.002s
+=== FAIL: . TestAdd (re-run 1) (0.00s)
+DONE 3 runs, 4 tests, 2 failures in 0.051s
+DONE 2 tests, 1 failure in 0.002s
+=== FAIL: . TestSub (0.00s)
+DONE 2 runs, 3 tests, 1 failure in 0.051s
+OUT
+wgreen rs 'an older nextest, a retried test whose first try failed (fixture)' <<'OUT'
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+     Summary [   0.003s] 2 tests run: 2 passed (1 flaky), 1 skipped
+OUT
+wred - 'pytest -q, a red run then a green one (fixture)' 'F  *.100%.' <<'OUT'
+F                                                                        [100%]
+1 failed in 0.01s
+.                                                                        [100%]
+1 passed in 0.25s
+OUT
+wgreen - 'pytest -q -s over a pytester test run with -q (fixture)' <<'OUT'
+F                                                                        [100%]
+FAILED test_x.py::test_in - assert 0
+1 failed in 0.01s
+.
+1 passed in 0.25s
+OUT
+wgreen - 'pytest -s over a pytester test, behind docker compose (fixture)' <<< "$(pytest_s '============================== 2 passed in 0.24s ===============================' | sed 's/^/app-1  | /')"
+# A pytester session killed before its closing total must not take the outer session's for it (fixtures).
+dead="$(printf '%s\n' "$inner" | head -n 3)"
+inner="$dead" pytest_s 'FAILED test_a.py::test_b - assert 0' > "$RF/dead.out"
+wr 2 py 'a red pytest run whose pytester session was killed, then a green run -> failing-suite(2)' 'VERDICT: failing-suite' <<< "$(cat "$RF/dead.out"; printf '%s\n' '=== 1 failed, 1 passed in 0.24s ===' '=== test session starts ===' 'rootdir: /w' 'test_c.py .' '=== 1 passed in 0.10s ===')"
+wgreen py 'a green pytest run whose pytester session was killed' <<< "$(inner="$dead" pytest_s '=== 1 passed in 0.24s ===')"
+wgreen py 'a green pytest run in a repository under a pytest temp dir' <<< "$(printf '%s\n' '=== test session starts ===' 'rootdir: /tmp/pytest-of-me/pytest-3/repo0' 'test_c.py .' '=== 1 passed in 0.10s ===')"
+rm -f "$RF/dead.out"
 
 # A package.json script is a wrapper too; a runner the gate starts itself is not, so its exit 0 stands.
 NW="$WS/npm-wrap"; mkdir -p "$NW"; printf 'module.exports = 1;\n' > "$NW/impl.js"
