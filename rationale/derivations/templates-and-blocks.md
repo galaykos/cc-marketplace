@@ -77,6 +77,14 @@ CLAUDE_PROJECT_DIR when cwd sits under it; else cwd. A cwd that no longer exists
 nothing and status 1 — the caller exits rather than resurrect a deleted project.
 ```
 
+### A cwd that is a link into a work tree (2026-12-10)
+
+Backlog row L378-Q3. `--show-cdup` counts the `..` from the directory a link names, and the shell's `cd` applied them to the link's own path: for `repo/link -> packages/a/b`, `../../../` from `repo/link` is two directories above the repository, and state was written there. The shell's answer stands while it is the directory git means (`-ef`, a builtin: the common path costs no process more). When it is not, the parents of the cwd are tried, so a link inside the work tree keeps the caller's spelling under a symlinked /tmp, and `pwd -P` is left for a link from outside the work tree, whose own path holds no parent that is the root. A caller that compares path prefixes there compares real paths with the link's: such a file reads as outside the root. A link to the toplevel itself is still printed as the cwd spells it, as `--show-cdup` is empty there.
+
+Not the same code: `rootOf` in `templates/mods/cc-kit.ts` joins the same `--show-cdup` onto the mod's cwd as text.
+
+Standing: gate — `route.test.sh` case 4a.
+
 ## templates/blocks/plugin-state.md
 
 ### Banner and canonical copy

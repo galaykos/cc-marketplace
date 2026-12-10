@@ -112,6 +112,34 @@ has_skill "$out" sql-best-practices && ok || bad "subdir edit: sql-best-practice
 jq -e '(.fired | index("laravel-best-practices")) and (.fired | index("sql-best-practices"))' "$(statef "$C" "$TC")" >/dev/null 2>&1 \
   && ok || bad "subdir: one context from two directories did not land in ONE root state file"
 
+# 4a. cwd is a symlink into a package of the repository (templates/blocks/state-root.md): state at the repo root, spelled as the cwd
+#     spells it, never above it; a link from outside the repo or into another one reads that repo's real root; a deleted cwd, none.
+eval "$(sed -n '/^cc_state_root() {/,/^}/p' "$HOOK")"
+rootis() { # name cwd want
+  local got; got=$(cc_state_root "$2"); [ "$got" = "$3" ] && ok || bad "state root: $1: want $3, got ${got:-<empty>}"
+}
+mkdir -p "$WS/real/sl/packages/a/b" "$WS/real/other/lib/x" "$WS/out" && mkrepo "$WS/real/sl" && git -C "$WS/real/other" init -q
+P="$(cd -P "$WS/real" && pwd -P)"
+ln -s packages/a/b "$WS/real/sl/link"; mkdir -p "$WS/real/sl/packages/c"; ln -s ../../app/Http/Controllers "$WS/real/sl/packages/c/deep"
+ln -s "$WS/real/sl/packages/a" "$WS/out/into"; ln -s ../other/lib/x "$WS/real/sl/away"; ln -s "$WS/real" "$WS/tmpish"; ln -s "$P/sl" "$WS/out/whole"
+rootis "a plain subdirectory" "$WS/real/sl/packages/a" "$WS/real/sl"
+rootis "the toplevel itself" "$WS/real/sl" "$WS/real/sl"
+rootis "a link into a package" "$WS/real/sl/link" "$WS/real/sl"
+rootis "a directory below a link into a package" "$WS/out/into/b" "$P/sl"
+rootis "a link to a directory as deep as itself" "$WS/real/sl/packages/c/deep" "$WS/real/sl"
+rootis "a link from outside the repo into a package: its real root" "$WS/out/into" "$P/sl"
+rootis "a link to the toplevel: as the cwd spells it" "$WS/out/whole" "$WS/out/whole"
+rootis "a link into another repository: that one's real root" "$WS/real/sl/away" "$P/other"
+rootis "a symlinked parent (macOS /tmp): the cwd's spelling" "$WS/tmpish/sl/packages/a/b" "$WS/tmpish/sl"
+rootis "a link into a package below a symlinked parent: the cwd's spelling" "$WS/tmpish/sl/link" "$WS/tmpish/sl"
+CLAUDE_PROJECT_DIR="$WS/real/sl" rootis "a link into a package, CLAUDE_PROJECT_DIR set" "$WS/real/sl/link" "$WS/real/sl"
+out=$(cc_state_root "$WS/real/sl/gone"); rc=$?
+[ -z "$out" ] && [ "$rc" = 1 ] && ok || bad "state root: a deleted cwd must print nothing with status 1; got rc=$rc ${out:-<empty>}"
+TL="$WS/t-sl.jsonl"; : > "$WS/real/sl/app/Models/Order.php"
+out=$(edit "$WS/real/sl/link" "$WS/real/sl/app/Models/Order.php" "$TL")
+has_skill "$out" laravel-best-practices && [ -f "$(statef "$WS/real/sl" "$TL")" ] && ok || bad "symlinked cwd: the edit did not route, or no state file at the repo root; got: ${out:0:200}"
+[ ! -e "$WS/.cc-artifacts" ] && [ ! -e "$WS/real/.cc-artifacts" ] && ok || bad "symlinked cwd: state written above the repository"
+
 # 4b. the three-hook contract survives the drift: route-prompt, from yet another directory,
 #     prints no digest; summary.sh finds and removes what route.sh wrote from app/Enums and
 #     files the ledger under the ROOT's slug.
