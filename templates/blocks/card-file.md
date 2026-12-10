@@ -4,7 +4,7 @@
 # opening <card> or a **Verify:** label, or the index (default: the 00-INDEX.md beside it) names the whole file name, or opens a table row with its number or holds it on a Cards: line (01 is 1).
 # cc_card_depends <file> prints the text of the card's own <depends-on>: the first element that opens a line outside a <must-not> block (a
 # self-closing <must-not/> opens none) and a ``` or ~~~ fence; it may span lines. A card with none: no output.
-# Misses: a notes file the index names or that quotes a card; a <depends-on> example that opens a line before the card's own elsewhere; a fence holding a line of the other fence mark.
+# Misses: a notes file the index names, that shares a card's number or that quotes a card; a <depends-on> example that opens a line before the card's own elsewhere; a fence holding a line of the other fence mark.
 cc_card_file() {
   local base="${1##*/}" idx="${2:-}" n esc
   case "$base" in 00-*) return 1 ;; [0-9]*.md) ;; *) return 1 ;; esac
@@ -16,7 +16,7 @@ cc_card_file() {
   # A whole name only: 1-a.md is not named by 11-a.md; _03-c.md_ in italics is named.
   esc=$(printf '%s' "$base" | LC_ALL=C sed 's/[][\.*^$+?(){}|]/\\&/g')
   LC_ALL=C grep -Eq -- "(^|[^A-Za-z0-9.-])$esc([^A-Za-z0-9-]|$)" "$idx" 2>/dev/null && return 0
-  n="${base%%-*}"
+  n="${base%.md}"; n="${n%%-*}"
   case "$n" in *[!0-9]*) return 1 ;; esac
   LC_ALL=C grep -Eq "^[[:space:]]*\|[[:space:]]*0*$((10#$n))[[:space:]]*\||^Cards:(.*[^0-9])?0*$((10#$n))([^0-9]|$)" "$idx" 2>/dev/null
 }

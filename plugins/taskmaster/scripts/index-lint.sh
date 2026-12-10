@@ -42,7 +42,7 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" "$(cc_mi
   function fail(s) { hit[++nh] = "index: " s }
   # The cells of a row, the blank after its closing | not counted. Split here, not read from NF, which mawk 1.3.4 gave stale.
   function cells(s,   c, n) { n = split(s, c, "|"); return n - 1 - (c[n] ~ /^[ \t]*$/ ? 1 : 0) }
-  function split_msg() { return "every reader splits a row at every |, in backticks too, so the cells after it shift; write the cell without |" }
+  function split_msg() { return "every reader splits a row at every |, in backticks too; write no | inside a cell, and nothing after the closing | of the row" }
   function listed(l) { gsub(/ /, ", ", l); return l }
   # The word a cell opens with when it is one of vocab (space-separated), else "": a word is followed by nothing, a space, ( or :.
   function word(s, vocab,   lo, fw, nx) {

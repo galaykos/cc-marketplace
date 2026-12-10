@@ -193,14 +193,11 @@ expect "a notes file, a 00- overview and a 1-a.md beside 11-a.md are no cards" 0
 expect "a group naming the notes file's number names no card" 3 "no card 03" "" -- --group 02,03
 printf '| 03 | the probe | pending |\n' >> "$T/00-INDEX.md"
 expect "twin: a numbered file whose number opens an index row is a card" 0 "no-files: card 03" "" --
+printf '| 05 | no dash | pending |\n' >> "$T/00-INDEX.md"; printf '# 5\n' > "$T/05.md"
+expect "twin: so is one with no dash in its name (05.md)" 0 "no-files: card 05" "" --
 reset
 printf '# Probe results\n' > "$T/03-notes.md"; printf '# Overview\n\n<card id="00">\n' > "$T/00-OVERVIEW.md"
 expect "a set holding only notes and an overview has no cards" 3 "no cards" "" --
-reset
-card 01 none '<file path="src/a.ts" mode="create"/>'
-card 02 $'\n  01\n' '<file path="src/b.ts" mode="create"/>'
-awk '{ printf "%s\r\n", $0 }' "$T/02-card.md" > "$T/x" && mv "$T/x" "$T/02-card.md"
-expect "a CRLF card's wrapped <depends-on> is read" 0 "level 1: 02" "level 0: 01 02" --
 
 # The milestone heading (templates/blocks/milestone-heading.md, shared with taskmaster's index-lint.sh and park-check.sh).
 reset

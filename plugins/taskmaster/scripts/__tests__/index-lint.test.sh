@@ -117,6 +117,7 @@ flags "a bare | in a card's title, in backticks, makes a cell too many" cell-cou
 flags_crlf "a bare | in a card's title, in backticks, makes a cell too many" cell-count 'card 03 (line 18) has 7 cells where the header (line 14) has 6' 's/| 03 | Three |/| 03 | Three `a | b` |/'
 flags "a bare | in a Coverage row makes a cell too many" cell-count 'has 3 cells where the ## Coverage header has 2' 's/| 1. A refund never goes negative |/| 1. `a | b` holds |/'
 flags "a bare | before the Card column is named as a cell too many, not as a bad card id" cell-count 'line 18 "| a | b | 03 | x |' 's/^| Card | Title |/| Title | Card |/; s/^| 1 | One |/| One | 1 |/; s/^| 02 | Two |/| Two | 02 |/; s/^| 03 | Three | 1 |/| a | b | 03 | x |/; s/^| 100 | Hundred |/| Hundred | 100 |/; s/^Cards: 03, 100/Cards: 100/'
+flags "text after a row's closing | is a cell too many, and the line says so" cell-count 'nothing after the closing | of the row' 's/Blocked — by 02 |$/Blocked — by 02 | <!-- late -->/'
 silent "a card row with no closing | holds no cell too many" 's/Blocked — by 02 |$/Blocked — by 02/'
 silent "a header with no closing | counts its cells alike" 's/| Parallel group | Status |$/| Parallel group | Status/'
 silent "a row with blanks after its closing | holds no cell too many" 's/Blocked — by 02 |$/Blocked — by 02 |  /'

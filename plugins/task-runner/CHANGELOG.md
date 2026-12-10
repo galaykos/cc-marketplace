@@ -4,7 +4,7 @@ All notable changes to the task-runner plugin.
 
 ## 0.68.15 — 2026-12-10
 
-- **`plan-overlap.sh` counts only cards.** A numbered notes file (`03-notes.md`) or a `00-OVERVIEW.md` was read as a card: it joined a level and drew `no-files`. A file is a card now by taskmaster's test: it holds a `<card>` or `**Verify:**` line, or the index names it by file name, row number or a `Cards:` line. A file that is none of these is left out without a word.
+- **`plan-overlap.sh` counts only cards.** A numbered notes file (`03-notes.md`) or a `00-OVERVIEW.md` was read as a card: it joined a level and drew `no-files`. A file is a card now by taskmaster's test: it holds a `<card>` or `**Verify:**` line, or the index names it by file name, row number or a `Cards:` line. A file that is none of these is left out without a word; a notes file that shares a card's number still counts.
 - **Shared readers.** The card test, the `<depends-on>` reader and the milestone-heading parser (here and in `park-check.sh`) are shared blocks, byte-checked against taskmaster's copies. No other verdict changed.
 
 ## 0.68.14 — 2026-12-10
