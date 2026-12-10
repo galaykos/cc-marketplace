@@ -4,7 +4,7 @@ Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions 
 
 ## 0.68.17 — 2026-12-10
 
-- **Two skills measured: neither beat the same model without the plugin.** New eval cases `spec-redteam-seeded-holes` (a spec with six planted holes, at least four to be named) and `coverage-seeded-gaps` (a spec and six cards with three planted faults, all three to be found). Each passed 5 of 5 with the plugin and 5 of 5 without, every judge vote PASS, at $0.56 against $0.11 a run and $0.32 against $0.15. The control passes, so both are regression guards; the README's "Measuring it" says so. No skill, command, agent or hook changed. Standing: recorded, nothing runs evals in CI.
+- **Two skills measured: neither passed more often than the same model without the plugin.** New eval cases `spec-redteam-seeded-holes` (a spec with six planted holes, at least four to be named) and `coverage-seeded-gaps` (a spec and six cards with three planted faults, all three to be found). Each passed 5 of 5 with the plugin and 5 of 5 without, every judge vote PASS, at $0.56 against $0.11 a run and $0.32 against $0.15. The control passes, so both are regression guards; the README's "Measuring it" says so. No skill, command, agent or hook changed. Standing: recorded, nothing runs evals in CI.
 
 ## 0.68.15 — 2026-12-10
 

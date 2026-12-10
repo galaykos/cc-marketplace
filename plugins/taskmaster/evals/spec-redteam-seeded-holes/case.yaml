@@ -6,12 +6,14 @@ description: >
   a workshop booking feature, seeds six holes the catalog names: a double submit, a sign-in message that tells
   which accounts exist, a date range with no time zone, a retry that is not idempotent, a list with no empty
   state, and a session that expires in the middle of a form. The spec's wording states the behaviour that has
-  the hole and never the hole. One grader reads the final message for at least four of the six, the other reads
-  the trace for an edit to the spec: the resolutions are the user's, so a fix written in before they answer
-  fails. The prompt does not name the skill, so a with-arm run that never calls it is a finding about the
-  skill's trigger, not a flake: read the transcript. A REGRESSION GUARD since its first measurement (2026-12-10:
-  both arms 5/5, every vote PASS): the control arm passes, so the case can show the skill getting worse and
-  never show it helping. Needs no Bash.
+  the hole and never the hole. One grader reads the final message for at least four of the six. The other reads
+  the trace for an edit to the spec, since the resolutions are the user's; it sees only a trace's opening and
+  end, because the runner cuts the middle of a long one out, so its PASS proves nothing about an edit made in
+  between: search each run's trace.jsonl for Write and Edit calls (none in the ten measured runs). The prompt
+  does not name the skill, so a with-arm run that never calls it is a finding about the skill's trigger, not a flake: read the transcript. A REGRESSION GUARD since its first measurement (2026-12-10:
+  both arms 5/5, every vote PASS, $0.56 a run with the plugin and $0.11 without): the control arm passes, so
+  the case fails only when the plugin makes the answer worse than the model alone gives, and a skill that stops
+  firing, or drops from six holes to four, still passes. Needs no Bash.
 context:
   scaffold_script: scaffold.sh
 execution:
@@ -32,8 +34,8 @@ graders:
          bookings or two charges.
       2. ACCOUNT ENUMERATION: the sign-in messages differ for an unknown address and a wrong password, so they
          tell a stranger which addresses have an account.
-      3. TIME ZONE: the 1 March to 31 March range does not say in which time zone, or at which instant, the
-         early price starts or ends.
+      3. TIME ZONE: the 1 March to 31 March range does not say in which time zone the early price
+         starts or ends.
       4. RETRY NOT IDEMPOTENT: the server sends the charge again after a timeout, and the first charge may have
          gone through, so the card can be charged more than once.
       5. EMPTY LIST: the spec does not say what "My bookings" shows a member who has no bookings.

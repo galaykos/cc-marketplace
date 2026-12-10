@@ -256,6 +256,9 @@ claude plugin eval ./plugins/taskmaster --ablation with-without --runs 5 \
   --allow-tools Write Edit Bash --scaffold --no-publish --trust-plugin
 ```
 
+The last two cases need no Bash. Where the runner refuses that grant, run each by name:
+`--case spec-redteam-seeded-holes --allow-tools Write Edit --scaffold` (or `coverage-seeded-gaps`).
+
 Without `--allow-tools` the suite loads and then declines the cases; without `--scaffold`
 `clarify-before-first-edit` runs in your own workspace and the two skill cases find no spec. Add `--max-cost-usd 0` to load-check for free.
 
@@ -263,14 +266,22 @@ Without `--allow-tools` the suite loads and then declines the cases; without `--
 | --- | --- | --- |
 | `clarify-before-first-edit` | "Add rate limiting to the API." on an Express fixture | with 5/5, without 1/5, judge votes unanimous |
 | `vague-product-ask` | "Build a CRM for our sales team." in an empty directory | with 5/5, without 3/5, 3 of 3 judge votes agreed in all 10 runs; the control passed more often than in the first measurement (1/5) |
-| `spec-redteam-seeded-holes` | "Before we build, review the spec at … for holes.", a spec with six planted holes | with 5/5, without 5/5, every judge vote PASS; $0.56 a run with, $0.11 without |
+| `spec-redteam-seeded-holes` | "Before we build, review the spec at … for holes.", a spec with six planted holes, four to pass | with 5/5, without 5/5, every judge vote PASS; $0.56 a run with, $0.11 without; each arm pooled from several invocations |
 | `coverage-seeded-gaps` | "Check that the cards in … cover the spec before I run them.", three planted faults | with 5/5, without 5/5, every judge vote PASS; $0.32 a run with, $0.15 without |
 
-**On these two cases `spec-redteam` and `coverage-check` did no better than the same model asked the same thing
-without the plugin, and cost about five times and twice as much.** The control passes every run, so both cases are
-regression guards: they can show a skill getting worse, never show it helping. Each skill ran in all five of its
-with-plugin runs, so this is the skill's own result, not a missed trigger. Not measured: a longer or subtler spec,
-a weaker model, and whether the questions that follow change what gets built.
+**`spec-redteam` and `coverage-check` passed these two cases no more often than the same model asked the same
+thing without the plugin, at about five times and twice the cost.** The control passes every run, so both cases are
+regression guards: one fails only when the plugin makes the answer worse than the model alone gives, and a skill
+that stops firing, or finds four holes where it found six, still passes. Each skill ran in all five of its
+with-plugin runs, so no missed trigger explains the result; `coverage-check` also edited a card in each, work the
+control was not asked for and did not do.
+
+What the pass mark hides, read by hand by one reader who knew the arms, so weak evidence: `spec-redteam` named all
+six holes in every run and the control four or five. On the cards the control also named, in all five runs, two
+cards in one parallel group that edit one file and a view no card adds to the page; no `coverage-check` answer did
+(it checks criteria against cards and nothing else). Not measured: a longer or subtler spec, a weaker model, and
+whether the questions that follow change what gets built. How the arms were run, with the numbers:
+[`rationale/derivations/plugin-taskmaster.md`](../../rationale/derivations/plugin-taskmaster.md).
 
 Standing: recorded. Nothing runs these in CI; five runs per arm cannot separate a small delta from a flake.
 
