@@ -349,6 +349,22 @@ obs "$(printf '%s' "$FX_DONE" | jq -c --arg b "$big" '.tool_input.prompt="RV-CAR
 sz=$(wc -c < "$RVD/return-25@general-purpose.md" 2>/dev/null | tr -d ' ')
 [ "$(head -1 "$RVD/return-25@general-purpose.md" | wc -c | tr -d ' ')" = 65537 ] && grep -q 'first 65536 of 70000 bytes' "$RVD/return-25@general-purpose.md" \
   && ok "a return over 64 KiB is cut at 65536 bytes and says so" || bad "a return over 64 KiB is cut at 65536 bytes and says so" "size=$sz"
+# the cap falls inside a 2-, 3- or 4-byte character, or right after one (R332-res): the file ends on a whole character and the marker names the bytes kept
+x64=$(head -c 65536 /dev/zero | tr '\0' 'x'); y5=$(head -c 5000 /dev/zero | tr '\0' 'y')
+cut_case() { # cut_case <x bytes> <character> <its bytes> <bytes kept>
+  local x k=''
+  x=$(printf '%s' "$x64" | head -c "$1"); [ "$4" = "$1" ] || k="$2"
+  obs "$(printf '%s' "$FX_DONE" | jq -c --arg b "$x$2$y5" '.tool_input.prompt="RV-CARD: 26" | .tool_response.content[0].text=$b')"
+  printf '%s%s\n[cut by rv-observe: first %s of %s bytes]\n' "$x" "$k" "$4" "$(($1 + $3 + 5000))" > "$WS/cut.want"
+  if cmp -s "$WS/cut.want" "$RVD/return-26@general-purpose.md"; then ok "a return is cut on a character: $2 at byte $1 keeps $4 bytes"
+  else bad "a return is cut on a character: $2 at byte $1 keeps $4 bytes" "$(tail -c 60 "$RVD/return-26@general-purpose.md" | od -An -c | head -2)"; fi
+}
+cut_case 65535 é 2 65535
+cut_case 65535 € 3 65535
+cut_case 65534 € 3 65534
+cut_case 65533 € 3 65536
+cut_case 65533 😀 4 65533
+cut_case 65532 😀 4 65536
 # a call that is not completed (status filter), a path-bearing reviewer type, and a textless re-review that removes the earlier round's file
 obs "$(printf '%s' "$FX_DONE" | jq -c '.tool_input.prompt="RV-CARD: 28" | .tool_response.status="async_launched"')"
 [ -f "$RVD/rv-seen-28.json" ] && [ ! -e "$RVD/return-28@general-purpose.md" ] \

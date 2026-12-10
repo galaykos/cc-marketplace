@@ -8,6 +8,10 @@ whose job is history would be worse than the gap. Adding this file opts the plug
 `scripts/check-version-bumps.sh`'s changelog gate permanently — every bump from here on
 must carry an entry.
 
+## 0.9.4 — 2026-12-10
+
+- **`/resilience:review` offers no fixes to a user who ruled them out.** A request, or a brief it points to, that says report only now ends at the report with no question. The review asks nothing either when another command called it or the fixes were already asked for, which it then dispatches. A headless run still reports only, unless the request asked for the fixes, which it now dispatches. When the scope is handed to `/code-review:review`, the ruling goes with it. Standing: recorded; `command-rules.test.sh` pins the text.
+
 ## 0.9.3 — 2026-11-23
 
 - **observability-engineer and performance-engineer reach the rubric skills without a dispatcher.** When no dispatch injects a skill's Read path, the worker now Reads this plugin's skills at `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and another plugin's from its `installPath` in `claude plugin list --json`, falling back to the plugin cache. Only skills matching the detected stack are read, and one it cannot find or is denied is named in its return as not applied. Before, a direct dispatch with no skill-router evidence ran without its rubric and said nothing. A literal `CLAUDE_PLUGIN_ROOT` inside a skill it Reads is read as that skill's plugin root, so scripts a skill names resolve. Standing: recorded; `pc_agent_skill_reach` checks the body names each skill, not that the agent reads it.
