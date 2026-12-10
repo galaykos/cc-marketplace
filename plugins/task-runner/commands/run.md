@@ -68,7 +68,7 @@ absent), consult `parallel-planning`'s `Dispatch:` recommendation
   confirmation. A **BATCH** level
   dispatches each same-worker disjoint S-batch as one agent per
   `skills/task-execution/references/routing.md` § Batch dispatch — one commit per card,
-  and per-card verify + negative-control + scope check + reviewer pass on return.
+  and per-card verify + scope check on return; on a per-card run, negative-control + reviewer pass too.
   Before any `DELEGATE` group or `BATCH` goes out, run
   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/plan-overlap.sh" --dir <cards dir> --group <card,card,...>`;
   exit 1 names the pair that cannot run at once, and those cards run one after the other.
@@ -115,11 +115,16 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    round with the test-teeth lens and the suite once. The task-execution skill's
    `references/range-verification.md` is then the procedure (worker verify through
    `check-receipt.sh run --name card-<id> --`, your re-verify its `check`, close as it lists).
+   A run with no index (an inline list, a plan's sequence) has nowhere to carry the line: it is a
+   range run all the same and follows that page. `close-run.sh` writes no card counts without an
+   index, so candor's clause 4 checks neither the per-card records nor the teeth lens there; of
+   the three it still holds the whole-range review.
    `--per-card` (a bare boolean; `--per-card=<value>` is a usage error) or `--crew`: write no line,
    and every card gets its reviewer pass and negative control. Either flag on an index whose exact
-   line is already above the card table (an overseer brief or the spec put it there) is a usage
-   error, so do not run: the user removes the line or drops the flag. A resumed run whose cards
-   have started keeps the mode it began with. A `--tracks` run, explicit or auto-picked, is
+   line is already above the card table (an overseer brief, the spec or an earlier start of this
+   run put it there) is a usage error, so do not run: the user drops the flag or, when no card has
+   started, removes the line. A resumed run whose cards have started keeps the mode it began with
+   and cannot switch. A `--tracks` run, explicit or auto-picked, is
    unchanged: `track-orchestration` writes no line. Any other `Verify:` line meaning range (another
    case, indented, bulleted, below the table) is not read, since candor's clause 4 reads only the
    exact line above the table: rewrite it into that form before the first card. Why range is the
