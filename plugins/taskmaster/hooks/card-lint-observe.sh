@@ -1,6 +1,6 @@
 #!/bin/bash
 # card-lint-observe.sh — PostToolUse, main thread only: once per transcript and card set, warns (never blocks) when a card of the registered taskmaster-index run (.cc-artifacts/task-runner/active-run.json at the project root, else the older .claude/task-runner/ one) has no card-shape, verify-teeth, skills-stamp or card-paths lint record. Off: CC_CARDLINT=off or CC_REMIND=off (unset: /config options cc_cardlint / cc_remind). Fails open.
-# Misses: a set run without /task-runner:run, a recorded `block` verdict, hand-written records, spec-ledger records (written, not graded), cards past 60; in a fanned-out run the first main-thread write may follow the first card.
+# Misses: a set run without /task-runner:run, a recorded `block` verdict, hand-written records, spec-ledger records (written, not graded), cards past 60, a run task-runner's run-state.sh does not call live (with task-runner installed); in a fanned-out run the first main-thread write may follow the first card.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/hooks/card-lint-observe.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -43,6 +43,54 @@ cc_option() {
   return 0
 }
 
+# Shared block templates/blocks/run-state.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/run-state.md
+# cc_run_state <plugin_root> <root> <cwd> <session_id> prints what task-runner's `scripts/run-state.sh status` says of the run at <root>
+# (nothing when none was ever registered), status 0. Status 1, no output: no task-runner here that ships it, or it failed; the caller
+# then reads the files itself. The copy run: the source-checkout sibling <plugin_root>/../task-runner, else a row for this project in
+# installed_plugins.json (local, then project, then user scope; the higher version) whose plugin no enabledPlugins setting turns off.
+# cc_run_get <key>: filter over that output; prints the value of each <key>= line. Needs jq; writes nothing.
+# Misses: an install recorded under another path of this project, a managed-settings switch. Never runs the claude CLI, which
+# templates/blocks/phase-writer.md asks first: it takes 0.8 s, and these callers are hooks.
+cc_run_state() {
+  local f=scripts/run-state.sh cfg="${CLAUDE_CONFIG_DIR:-${HOME:-}/.claude}" pd="${CLAUDE_PROJECT_DIR:-}" at="" here="" main="" d p out sets=()
+  pd="${pd%/}"
+  if [ -f "$1/../task-runner/$f" ]; then
+    at="$1/../task-runner/$f"
+  else
+    command -v jq >/dev/null 2>&1 && [ -r "$cfg/plugins/installed_plugins.json" ] || return 1
+    for d in "$2" "$3" "$pd"; do
+      [ -n "$d" ] && p=$(CDPATH= cd -- "$d" 2>/dev/null && pwd -P) && here="$here$d
+$p
+"
+    done
+    # A worktree shares the main checkout's tracked .claude/settings.json (project scope), not its settings.local.json (local).
+    main=$(CDPATH= cd -- "$2" 2>/dev/null && d=$(git rev-parse --git-common-dir 2>/dev/null) && cd -- "$d/.." 2>/dev/null && pwd && pwd -P) || main=""
+    d="${pd:-$2}"
+    for p in "$d/.claude/settings.local.json" "$d/.claude/settings.json" "$cfg/settings.json"; do [ -r "$p" ] && sets+=("$p"); done
+    while IFS= read -r p; do
+      [ -n "$p" ] && [ -f "$p/$f" ] && { at="$p/$f"; break; }
+    done <<CC_RUN_STATE_ROWS
+$(jq -rs --arg here "$here" --arg main "$main" '
+  def lines: split("\n") | map(select(. != ""));
+  [.[1:][] | .enabledPlugins? | select(type == "object")] as $sets
+  | [ .[0].plugins | to_entries[] | select(.key | startswith("task-runner@")) | .key as $k
+      | select(([$sets[][$k] | select(type == "boolean")] | first) != false)
+      | .value | (if type == "array" then .[] else . end) | select(type == "object" and (.installPath | type) == "string")
+      | (.projectPath // "") as $pp | (.scope // "user") as $s
+      | (if $s == "user" then 2
+         elif $s == "local" and any($here | lines[]; . == $pp) then 0
+         elif $s == "project" and any(($here + $main) | lines[]; . == $pp) then 1
+         else empty end) as $rank
+      | {p: .installPath, k: [$rank, (.installPath | split("/") | last | split(".") | map(-(tonumber? // 0)))]} ]
+  | sort_by(.k)[].p' "$cfg/plugins/installed_plugins.json" ${sets[@]+"${sets[@]}"} 2>/dev/null)
+CC_RUN_STATE_ROWS
+  fi
+  [ -n "$at" ] && out=$(bash "$at" status --cwd "$2" --session "$4" 2>/dev/null) || return 1
+  [ -z "$out" ] || printf '%s\n' "$out"
+}
+cc_run_get() { sed -n "s/^$1=//p"; }
+
 {
   case "$(cc_option CC_CARDLINT on)" in off) exit 0 ;; esac
   case "$(cc_option CC_REMIND on)" in off) exit 0 ;; esac
@@ -61,7 +109,14 @@ cc_option() {
   # since task-runner copies the old dir in and leaves it, and a run closed after that copy must stay closed.
   [ -d "$root/.cc-artifacts/task-runner" ] || sentinel="$root/.claude/task-runner/active-run.json"
   [ -r "$sentinel" ] || exit 0
-  index=$(jq -r '.index_path // empty' "$sentinel" 2>/dev/null) || exit 0
+  # A run task-runner calls anything but live (another session's, another branch's, idle over 24 h, every card closed) is not this edit's.
+  sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
+  if st=$(cc_run_state "$(dirname "$0")/.." "$root" "$cwd" "$sid"); then
+    [ "$(printf '%s\n' "$st" | cc_run_get run)" = live ] || exit 0
+    index=$(printf '%s\n' "$st" | cc_run_get index)
+  else
+    index=$(jq -r '.index_path // empty' "$sentinel" 2>/dev/null) || exit 0
+  fi
   [ -n "$index" ] || exit 0                      # a non-index run has no card set
   case "$index" in /*) ;; *) index="$root/$index" ;; esac
   [ -r "$index" ] || exit 0

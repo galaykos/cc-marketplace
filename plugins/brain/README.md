@@ -68,8 +68,8 @@ drift stays an explicit offer (a big reindex spends real tokens — your call). 
 hook itself never writes anything; the model performs the refresh visibly.
 
 Two cases demote the self-heal back to the offer. While a task-runner run is open
-(`.cc-artifacts/task-runner/scope.json` exists, or `.claude/task-runner/scope.json` from a
-task-runner before 2026-11-14) that run's scope-lock hook would flag a map write as
+(a `scope.json` or `scope-<id>.json` in `.cc-artifacts/task-runner/`, or in `.claude/task-runner/`
+from a task-runner before 2026-11-14) that run's scope-lock hook would flag a map write as
 out-of-scope, so the two hooks must not issue opposite instructions on one edit. And when the `built:` hash is no longer reachable in the
 repo — rebased, squashed, a shallow clone, a hand-edited stamp — the drift cannot be
 counted, so the hint names no number rather than claiming `0 files changed`.

@@ -4,6 +4,8 @@ The text below was moved verbatim on 2026-10-28 from the files named in the `##`
 
 ## plugins/taskmaster/hooks/card-lint-observe.sh
 
+**2026-12-10, 0.68.15 (backlog WP12).** The registration test stays first, one stat, so a session with no run pays nothing; task-runner's `run-state.sh` (17-35 ms) is asked only past it, and only a live run is read on.
+
 ### Header
 
 ```text
@@ -588,7 +590,7 @@ and IS hashed; see the header.)
 
 Added 2026-12-10 (taskmaster 0.68.14, backlog P04c, L354-Q1 pick (b): one sourced card test). lint-on-write.sh, card-set-lint.sh and card-lint-observe.sh each carried the test of which numbered file is a card; two matched the index's file names whole and one as a substring. The file is sourced rather than pasted because all its readers ship in taskmaster; its first half is the block `templates/blocks/card-file.md`, so the copy in task-runner's plan-overlap.sh cannot drift from it (`pc_shared_blocks`). `card_verify_paths` sits outside the block: only taskmaster's two lints read verify paths. Neither the execute bit nor a usage line: it is never run.
 
-2026-12-10 (taskmaster 0.68.15, backlog P20, WP10): `card_criterion_refs`, outside the block for the same reason as `card_verify_paths`. It reads `<proof>` only, and only an element that opens its line or follows another: a card about these lints quotes `<criterion ref="C9"/>` in its `<change>` or a criterion's text, and a plain grep would have cited C9 for it. coverage-close.sh holds the same function; a byte test in `index-grammar.test.sh` compares the two, since the block would have put a new file under `templates/` for two readers.
+2026-12-10 (taskmaster 0.68.16, backlog P20, WP10): `card_criterion_refs`, outside the block for the same reason as `card_verify_paths`. It reads `<proof>` only, and only an element that opens its line or follows another: a card about these lints quotes `<criterion ref="C9"/>` in its `<change>` or a criterion's text, and a plain grep would have cited C9 for it. coverage-close.sh holds the same function; a byte test in `index-grammar.test.sh` compares the two, since the block would have put a new file under `templates/` for two readers.
 
 ## plugins/taskmaster/scripts/card-set-lint.sh
 
@@ -616,9 +618,9 @@ three sets pass. Interface ordering is still checked for those, because an inter
 
 - 2026-12-10 (taskmaster 0.68.14, backlog P04c; L354-Q1, L354-Q4, R330-res). `is_card` and `first_depends` are gone: `cc_card_file` and `cc_card_depends` come from `scripts/card-read.sh`, the sourced copy of `templates/blocks/card-file.md`, byte-locked against plan-overlap.sh's. An indented `<card>` makes a card (read as notes before, so its dependents drew `depends-missing`). The verify-path copy here dropped a pytest node id (`tests/x.py::test_y`), so a verify on a sibling-created test file drew no `create-unordered`; the shared extractor reads it, and a legacy `**Verify:**` line as well, which this lint never read. Exit 4 when `card-read.sh` is missing.
 
-- 2026-12-10 (taskmaster 0.68.15, backlog P20, WP10: criterion ids). Coverage was matched by meaning alone, so "which criterion has no card" needed an agent. A spec may number its criteria and a card cite them; the lint checks the ids exist. Only an unknown id FAILs: it is the one finding that is wrong whatever the author meant (a criterion renumbered or removed after the cards). `criterion-gap` is a WARN because an accepted gap is legitimate and recorded in `## Coverage`; the mixed set a NOTE, since a set converts card by card. The whole block runs only when some card cites an id, so the 11 card sets in the repository on 2026-12-10, none of which does, draw the same bytes and exit as on 0.68.14. A spec with no ids makes every cite unknown: a cite of nothing is a mistake, not a legacy form. Residual: a `C3` given to another sentence passes.
+- 2026-12-10 (taskmaster 0.68.16, backlog P20, WP10: criterion ids). Coverage was matched by meaning alone, so "which criterion has no card" needed an agent. A spec may number its criteria and a card cite them; the lint checks the ids exist. Only an unknown id FAILs: it is the one finding that is wrong whatever the author meant (a criterion renumbered or removed after the cards). `criterion-gap` is a WARN because an accepted gap is legitimate and recorded in `## Coverage`; the mixed set a NOTE, since a set converts card by card. The whole block runs only when some card cites an id, so the 11 card sets in the repository on 2026-12-10, none of which does, draw the same bytes and exit as on 0.68.14. A spec with no ids makes every cite unknown: a cite of nothing is a mistake, not a legacy form. Residual: a `C3` given to another sentence passes.
 
-- Review round (PR #384, one round; taskmaster 0.68.15). The first draft toggled one fence flag on either mark, as the block's `cc_card_depends` does, so a `~~~` line inside a backtick fence (a Python traceback's underline) hid the spec's whole section and every cite read as unknown: exit 2 on a correct set. The spec read and `card_criterion_refs` remember the opening mark, take a fence only at up to three blanks and, for backticks, with no other backtick on the line. The section ends at a heading of its own level: under `### Success criteria` the next `###` section's `C1.` lines were read as criteria. `cc_card_depends` keeps its toggle (another plugin's copy of the block; reported).
+- Review round (PR #384, one round; taskmaster 0.68.16). The first draft toggled one fence flag on either mark, as the block's `cc_card_depends` does, so a `~~~` line inside a backtick fence (a Python traceback's underline) hid the spec's whole section and every cite read as unknown: exit 2 on a correct set. The spec read and `card_criterion_refs` remember the opening mark, take a fence only at up to three blanks and, for backticks, with no other backtick on the line. The section ends at a heading of its own level: under `### Success criteria` the next `###` section's `C1.` lines were read as criteria. `cc_card_depends` keeps its toggle (another plugin's copy of the block; reported).
 
 ## plugins/taskmaster/scripts/index-lint.sh
 
@@ -738,7 +740,7 @@ The count splits the row itself. The first cut read `NF` in a function, then as 
 
 The milestone heading is `milestone_id()`, from `templates/blocks/milestone-heading.md`, shared with plan-overlap.sh and park-check.sh; no verdict changed.
 
-### 2026-12-10 — the ## Pipeline section (0.68.15, backlog P20, WP18)
+### 2026-12-10 — the ## Pipeline section (0.68.16, backlog P20, WP18)
 
 One line per phase in the index, so a phase that was skipped is visible without the transcript (review 2026-12-06, TM I4). NOTE only: the section is a record, no reader depends on it, and a FAIL would stop a run for a log line. The NOTEs leave awk on stdout behind the FAILs and are split off with sed, not printed to `/dev/stderr` in awk: an awk without its own `/dev/stderr` opens the path, which fails on a socket, and the crash would read as exit 4. `lint-on-write.sh` drops NOTE lines, so on write nothing shows them (the grammar's table says so). The phase list is closed at the five the pipeline always has an answer for; a line for another phase is named rather than taken, so the form stays one a script could read. A card table inside the section still FAILs as `card-table-twice`.
 
@@ -825,9 +827,9 @@ milestone's diff touches UI (task-runner references/ui-walk.md).
 
 - 2026-12-08 (taskmaster 0.68.7). `LC_ALL=C`: in a UTF-8 locale GNU grep dropped a tag line holding a Latin-1 byte, so its `<interface>`, `<reuse>`, `<invariant>`, `<skill>`, `<walk>` or `<agent>` check was skipped and the card passed (case red on 0.68.6). The header now names walk-surface's known false FAIL, a route serving a listed media file (Next.js `/icon.png`, `/opengraph-image.png`), which only this section said (H01).
 
-- 2026-12-10 (taskmaster 0.68.15, backlog P20: WP10, L378-Q1). `no-criterion` matched the literal `<criterion>`, so `<criterion ref="C3">text</criterion>` would have read as none; it now takes attributes, and a self-closing cite does not count, since a worker with no spec open cannot check it. `criterion-ref` reads only a `<criterion>` that opens its line. An indented `<card>` drew `no-shape` while card-read.sh counted it a card; it is now linted as one. Beside a `**Verify:**` label it keeps its old reading, the legacy NOTE, so no card that passed can start to fail.
+- 2026-12-10 (taskmaster 0.68.16, backlog P20: WP10, L378-Q1). `no-criterion` matched the literal `<criterion>`, so `<criterion ref="C3">text</criterion>` would have read as none; it now takes attributes, and a self-closing cite does not count, since a worker with no spec open cannot check it. `criterion-ref` reads only a `<criterion>` that opens its line. An indented `<card>` drew `no-shape` while card-read.sh counted it a card; it is now linted as one. Beside a `**Verify:**` label it keeps its old reading, the legacy NOTE, so no card that passed can start to fail.
 
-- Review round (PR #384; taskmaster 0.68.15). Two old verdicts had changed: the column-0 test took a tab after `<card`, and `criterion-ref` read a quoted `<criterion ref=…>` on the second line of a criterion's text or in a fence. The first test is the old one again; the second reads the ids through `card_criterion_refs`, sourced for that check alone. `<criterion ref="C3"></criterion>` counts as a bare cite.
+- Review round (PR #384; taskmaster 0.68.16). Two old verdicts had changed: the column-0 test took a tab after `<card`, and `criterion-ref` read a quoted `<criterion ref=…>` on the second line of a criterion's text or in a fence. The first test is the old one again; the second reads the ids through `card_criterion_refs`, sourced for that check alone. `<criterion ref="C3"></criterion>` counts as a bare cite.
 
 ## plugins/taskmaster/scripts/goal-ledger-check.sh
 

@@ -150,7 +150,7 @@ oneline=$(printf '%s\n' "$good" | awk '/^<proof>$/ { print "<proof><criterion>to
 run_case "N12: a one-line <proof> with a <criterion> is not no-criterion" 0 "" "$oneline"
 run_case "N12 twin: a one-line <proof> without a <criterion> still is" 2 "no-criterion" "$(printf '%s\n' "$oneline" | sed 's|<criterion>[^<]*</criterion>||')"
 
-# --- criterion ids (0.68.15): <criterion ref="C3"/> cites, a criterion with text is still owed ---
+# --- criterion ids (0.68.16): <criterion ref="C3"/> cites, a criterion with text is still owed ---
 crit() { printf '%s\n' "$good" | W="$1" awk '{ print } /^<proof>/ { print ENVIRON["W"] }'; }
 run_case "a card citing two criteria passes" 0 "" "$(crit '<criterion ref="C1"/>
 <criterion ref="C12"/>')"

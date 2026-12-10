@@ -10,7 +10,7 @@
 # TWO KINDS, DELIBERATELY NAMED DIFFERENTLY:
 #   --reason  a DISCRETIONARY skip — a judgment call made mid-run (context pressure,
 #             time, "it looked trivial"). Writes rv-skip-<card>.json. The PreToolUse
-#             consent hook asks the user before this record exists, and the completion
+#             consent hook notes it to the user, never asks, and the completion
 #             gate refuses a clean stop whose final report does not disclose it.
 #   --exempt  a DESIGN carve-out — a parallel-group/track leaf gets no reviewer pass by
 #             the routing rules, and a reviewer plugin that is not installed cannot run.

@@ -930,6 +930,8 @@ Qualified names: a bare `Skill("testing-best-practices")` loaded a project's own
 
 ## plugins/skill-router/hooks/compact-capsule.sh
 
+**2026-12-10, 0.35.4 (backlog F50, WP12).** The run and its locks come from task-runner's `run-state.sh` (`templates/blocks/run-state.md`), else from the files. A run that is not live is named with what it is rather than left out: a resumed session can hold a new id, and the notice is advisory. `--run-state` prints the script's lines for `hooks/compact.ts`, so the resolver is written once.
+
 Editor's note (2026-11-21, 0.34.1): the run line said "the completion gate still requires a recorded behavioral-gate pass". task-runner registers no Stop hook; the only enforcer is candor's `hooks/gate.sh` clause 4, which `TASK_RUNNER_STOP_GATE=off` turns off. The line now names candor's Stop hook and says it applies only when candor is installed, as task-runner's own `task-execution` skill words it. It is printed unconditionally rather than gated on `pr_plugin_installed candor`, because the requirement is still task-runner's rule (`commands/run.md` step 4) without candor.
 
 ### Header: shebang and what it re-states

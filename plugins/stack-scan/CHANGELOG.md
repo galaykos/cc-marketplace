@@ -4,6 +4,10 @@ All notable changes to the stack-scan plugin. Earlier releases (0.1.0–0.6.3) w
 recorded; plugin-scout, which was merged into this plugin, kept its own changelog (up to
 0.15.10) — it is in git history under its old directory, last present at commit `db97e51`.
 
+## 0.21.5 — 2026-12-10
+
+- **plugin-scout's catalog carries task-runner's corrected description.** task-executor is the shared worker when no domain worker is named, not where every review routes. No other row changed.
+
 ## 0.21.4 — 2026-12-10
 
 - **The scout suggests `candor` beside `task-runner`.** A Companions row in `references/signals.md`: candor's Stop gate is the only check on a task-runner run's close. The row cites its evidence (the `enabledPlugins` key, or the row or pick that named task-runner). Standing: recorded; `pc_scout_names` gates the plugin name only.

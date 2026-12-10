@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.4.6; earlier versions have no entries rather than invented ones.
 
+## 0.5.3 — 2026-12-10
+
+- **A delegated task-runner run counts as a run.** The SessionStart hook offers the map refresh, rather than ordering it, while a run's scope lock would flag the write. It looked for `scope.json` alone, and a delegated run's workers write `scope-<id>.json`. With task-runner installed its `run-state.sh` names a live run's locks, so a leftover file from an earlier registration no longer counts; without it, or for a run that is not live, any scope file on disk does. Standing: gate — `inject-hook.test.sh` (`scope-<id>.json`) and task-runner's `run-state.test.sh` (the leftover file, each state).
+
 ## 0.5.2 — 2026-11-23
 
 - **The indexer writes the map at the repo root from any subdirectory.** It resolves the root once and runs every command as `git -C <root>` with absolute paths. Before, a session started in a subdirectory built a map where the SessionStart hook never reads. Standing: recorded.
