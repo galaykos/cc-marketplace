@@ -20,6 +20,12 @@ take several cards to satisfy, one card may serve several criteria. Match by
 meaning, never by string equality: a criterion is covered when at least one
 card's acceptance criteria would, if met, make that criterion true.
 
+One half is mechanical when the spec numbers its criteria (`C1.`) and cards cite them
+(`<criterion ref="C1"/>`): `card-set-lint.sh` FAILs a cited id the spec does not number and WARNs
+on a numbered criterion no card cites (`criterion-gap`). Meaning stays yours: a cite is the
+author's claim, so a cited criterion can be a GAP and an uncited one covered. The cite you overrule
+comes off the card (a card edit, no question): `coverage-close.sh` would count it as delivering.
+
 A second correspondence, when the spec has a `## Visual contract` section: each
 binding visual/creative entry against the card(s) that build that surface. A
 staged decision with no conforming card is a GAP; a card that alters a named
@@ -51,16 +57,18 @@ exceptions:
 
 | Success criterion            | Covered by | Status  |
 | ---------------------------- | ---------- | ------- |
-| 1. Editing .sql nudges once  | 03, 06     | covered |
-| 2. Absent plugin → no nudge  | 03         | covered |
-| 3. Session index primes …    | —          | GAP     |
+| C1. Editing .sql nudges once | 03, 06     | covered |
+| C2. Absent plugin → no nudge | 03         | covered |
+| C3. Session index primes …   | —          | GAP     |
 
 Orphans / drift: 07 (adds a metrics endpoint — no criterion or decision).
 Accepted gaps: none.
-Recommended: 3 → Add a card (none touches the index) · 07 → Drop the card (nothing asks for it).
+Recommended: C3 → Add a card (none touches the index) · 07 → Drop the card (nothing asks for it).
 ```
 
-No HTML, no separate file — the index is the single run view.
+No HTML, no separate file — the index is the single run view. A row opens with the spec's id for
+its criterion, when it has one: task-runner's `coverage-close.sh` then also counts the cards that
+cite it. The section goes above `## Pipeline` when the index has one.
 
 ## Build the matrix — dispatch
 

@@ -1788,6 +1788,12 @@ the exit-3 message for a card-status.sh with no vocabulary changed, from `no STA
 --statuses printed no status words`. Residual, named in the header (round 2 on #362): the script still finds the card table
 itself to skip its rows (its own trim and header test), a second copy of card-status.sh's locator.
 
+### 2026-12-10 — join by criterion id (0.68.19, backlog P20, WP10)
+
+A row that opens with `C<n>` takes the cards that cite it as well as those in its `Covered by` cell. The union, not the ids alone: a set half converted, or a table coverage-check corrected by hand, would otherwise lose a card today's reading counts, and the close would go green over it. A citing card with no card row is left out: a dropped card's file must not make the close report a criterion undelivered. The function that reads the cites is a copy of taskmaster's card-read.sh (a plugin cannot source another's file); `index-grammar.test.sh` compares the two.
+
+Review round (PR #384): a row opening with two ids or a range written with blanks (`C1 and C2.`, `C1 – C3`) joined as its first id and dropped the rest; it now joins as none, as `C1-C3` did. A cite coverage-check overrules comes off the card (its SKILL.md), since the union would count it as delivering.
+
 ## plugins/task-runner/scripts/dispatch-lint.sh
 
 ### Header
@@ -2595,7 +2601,7 @@ in a 40-line file stays silent, a docblock per function trips it. Not caught: a 
 database (d89db2df) leaves no diff, so no script here sees it; track-orchestration's `<run-branch>-track-*`
 branches are exempt from the stray check.
 
-- 2026-12-10 (task-runner 0.68.19, backlog P15; L348-5). The test for an untracked file was `[ file -nt sentinel ]`, which bash before 5 reads to the whole second: a file a worker wrote in the registration's second was left out of the comment count. It is now "skip the file only when the sentinel is newer", by `scope.sh`'s `newer`, so a tie counts as the worker's: a finding is shown to the runner, who can look, while a miss is silent. Ties left: a filesystem with whole-second times, and bash before 5 with busybox's find, where a user's own file saved in the registration's second also counts. The stray-commit test compares whole seconds too (git keeps no finer commit time) and a tie there still reads as before the run: a commit made just before registering, which is how a run starts, would be reported otherwise.
+- 2026-12-10 (task-runner 0.68.20, backlog P15; L348-5). The test for an untracked file was `[ file -nt sentinel ]`, which bash before 5 reads to the whole second: a file a worker wrote in the registration's second was left out of the comment count. It is now "skip the file only when the sentinel is newer", by `scope.sh`'s `newer`, so a tie counts as the worker's: a finding is shown to the runner, who can look, while a miss is silent. Ties left: a filesystem with whole-second times, and bash before 5 with busybox's find, where a user's own file saved in the registration's second also counts. The stray-commit test compares whole seconds too (git keeps no finer commit time) and a tie there still reads as before the run: a commit made just before registering, which is how a run starts, would be reported otherwise.
 
 ## plugins/task-runner/commands/run.md
 

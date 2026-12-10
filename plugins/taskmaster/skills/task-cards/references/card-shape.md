@@ -21,7 +21,8 @@ its index is checked against the set only when the index is next written; with n
 |---|---|
 | `<goal>`, `<facts>`, `<must>`, `<proof>`, `<depends-on>`, `<agent>` present | **gate** — `card-shape-lint.sh` `missing-section` |
 | exactly one `<verify>`, on one line | **gate** — `verify-count` / `verify-multiline` |
-| `<proof>` has at least one `<criterion>` | **gate** — `no-criterion` |
+| `<proof>` has at least one `<criterion>` with text | **gate** — `no-criterion` |
+| a `<criterion>`'s `ref` is one spec criterion id, `ref="C<n>"` | **gate** — `criterion-ref` |
 | each `<facts>` `<file>` has `mode`; `mode="edit"` has `line` | **gate** — `file-mode` / `file-line` |
 | each `<must-not>` element has a non-empty `reason` | **gate** — `must-not-reason` |
 | every `<interface>` has `consumer` | **gate** — `interface-consumer` |
@@ -31,6 +32,9 @@ its index is checked against the set only when the index is next written; with n
 | a `<reuse>` path exists (or a sibling card creates it) / its `symbol` appears in that file | **gate** / **WARN** — `card-paths-lint.sh` `reuse-missing` / `reuse-symbol` |
 | an `<invariant>` id exists in the spec's `## Shared state & invariants` and its text equals that row's Invariant cell | **gate** — `card-set-lint.sh` `invariant-unknown` / `invariant-drift` (spec path read from `00-INDEX.md`; no spec found → NOTE, unchecked) |
 | a spec invariant no card cites | **WARN** — `card-set-lint.sh` `invariant-orphan` |
+| an id a card cites, `<criterion ref="C3"/>` or `<criterion ref="C3">text</criterion>` in `<proof>`, is one the spec's `## Success criteria` numbers (`C3. …`) | **gate** — `card-set-lint.sh` `criterion-unknown` (spec found as for an invariant; no spec found → NOTE, unchecked; a set whose cards cite none is not checked) |
+| a numbered spec criterion no card cites / an id numbered twice / cards that cite none while others do | **WARN** / **WARN** / **NOTE** — `card-set-lint.sh` `criterion-gap` / `criterion-dup` / `criterion-uncited` |
+| the card proves the criterion it cites | **agent-graded** — coverage-check; a wrong but existing id passes every lint |
 | a card that touches shared state carries its `<invariant>`; the `<reuse>` is the right code to extend | **agent-graded** — spec-redteam and the reviewer; no lint knows what a diff will touch |
 | every `<skill>` has `name` | **gate** — `skill-name` |
 | `<agent>` value is in the closed vocabulary | **gate** — `agent-vocabulary`, list read from `agent-tags.md` at run time |
