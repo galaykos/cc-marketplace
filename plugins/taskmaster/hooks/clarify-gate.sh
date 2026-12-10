@@ -1,6 +1,6 @@
 #!/bin/bash
 # clarify-gate.sh — opt-in PreToolUse on Edit|Write|MultiEdit, off unless CC_CLARIFY_GATE=block (unset: /config option cc_clarify_gate): denies, once per session, the first code write after remind.sh saw a work-shaped prompt, buying one clarify-or-state-assumptions turn. CC_REMIND=off also silences it. Fails open.
-# Misses: whether a question round happened (the deny is the mechanism, not a check); a subagent's edit looks like the main session's, so the one deny can land on a worker. Standing: gate when enabled, unenforceable by default.
+# Misses: whether a question round happened (the deny is the mechanism, not a check); whose edit it is: it does not read the payload's agent_id, so the one deny can land on a worker's write. Standing: gate when enabled, unenforceable by default.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/hooks/clarify-gate.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.

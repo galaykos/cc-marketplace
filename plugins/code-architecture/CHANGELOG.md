@@ -6,6 +6,15 @@ All notable changes to the code-architecture plugin.
 
 - **A session in a symlinked directory keeps its state inside the repository.** With the working directory a link into a package (`repo/link` → `repo/packages/app`), the root was taken one or more directories above the repository, and state was read and written there. It is now the repository's own root. Outside a link nothing changes, a symlinked `/tmp` (macOS) included. A link from outside the repository takes the repository's real path, so a hook that judges only files inside the root says nothing of one named through that link. Standing: gate — `route.test.sh` in skill-router.
 
+## 0.21.10 — 2026-12-10
+
+- **drift-review also takes `start_sha` from a task-runner run that has just closed** on the branch checked out, through `run-state.sh status --closed` (task-runner 0.69.2; with an older one it reads `active-run.json`, then `closed-run.json`), until candor retires that file at the end of the closing turn, and only while the default branch has not been merged in since. After a close it fell back to the merge-base, which on a stacked branch charges the parent's commits to this work. Standing: recorded.
+- The README no longer says `solid-control`'s delta is unmeasured: 5/5 and 4/5 with the plugin, 0/5 and 0/5 without (#331, #334).
+
+## 0.21.9 — 2026-12-10
+
+- **`plan-before-code`'s worked-example reference no longer repeats the skill.** The request, file map, interfaces and decisions were in both; the reference keeps the task sequence and the closing narrative, and points to the skill for the rest.
+
 ## 0.21.8 — 2026-12-10
 
 - **drift-review takes `start_sha` from task-runner's `run-state.sh status`.** It read `active-run.json` itself, which stays the fallback with no task-runner or one before 0.68.18. Standing: recorded — a model runs the line.

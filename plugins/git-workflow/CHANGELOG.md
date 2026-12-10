@@ -2,10 +2,14 @@
 
 Consumer-facing changes only. Newest first. Started at 0.13.5; earlier versions have no entries rather than invented ones.
 
-## 0.17.10 — 2026-12-10
+## 0.17.11 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_MERGE_CHECKS` was read for `off` alone, so `=false` left the hook on without a word, though the same value in /config turned it off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.
 - **A session in a symlinked directory keeps its state inside the repository.** With the working directory a link into a package (`repo/link` → `repo/packages/app`), the root was taken one or more directories above the repository, and state was read and written there. It is now the repository's own root. Outside a link nothing changes, a symlinked `/tmp` (macOS) included. A link from outside the repository takes the repository's real path, so a hook that judges only files inside the root says nothing of one named through that link. Standing: gate — `route.test.sh` in skill-router.
+
+## 0.17.10 — 2026-12-10
+
+- `/git-workflow:finish` carries `receipt-fresh.sh`'s `; it replaced the failed run of …` words into the report's `Reused:` line. Standing: recorded.
 
 ## 0.17.9 — 2026-12-10
 

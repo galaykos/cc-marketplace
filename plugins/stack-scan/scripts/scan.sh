@@ -33,7 +33,7 @@ if [[ -f package.json ]] && j; then
   [[ -f package-lock.json ]] && locks+=("package-lock.json")
   [[ -f yarn.lock ]] && locks+=("yarn.lock")
   [[ -f pnpm-lock.yaml ]] && locks+=("pnpm-lock.yaml")
-  [[ -f bun.lock || -f bun.lockb ]] && locks+=("bun.lock")
+  if [[ -f bun.lock ]]; then locks+=("bun.lock"); elif [[ -f bun.lockb ]]; then locks+=("bun.lockb"); fi
   case ${#locks[@]} in
     0) flags+=("package.json with NO lockfile — installs are nondeterministic") ;;
     1) row "js lockfile" "—" "${locks[0]}" "filesystem" ;;

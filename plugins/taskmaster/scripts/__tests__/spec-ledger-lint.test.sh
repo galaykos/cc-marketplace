@@ -431,6 +431,66 @@ if [ "$(printf 'д\n' | LC_ALL=C.UTF-8 awk '/[[:alnum:]]/ { print "y" }' 2>/dev/
   else printf 'FAIL: a Cyrillic Source cell (rc=%s want=0; out=<%s>)\n' "$rc" "$out"; fail=$((fail + 1)); fi
 else printf 'SKIP: Cyrillic Source cell: this awk does not class UTF-8 letters as [[:alnum:]]\n'; fi
 
+# 14) ## Amendments (grill references/amendments.md): each line's form is a NOTE, never a FAIL, and only when the section is there
+plain=$(cat "$tmp/dguided.md")
+quiet_case() { # <desc> <file>: exit 0 and not one line printed
+  set +e; out=$("$lint" --spec "$2" 2>&1); rc=$?; set -e
+  if [ "$rc" = 0 ] && [ -z "$out" ]; then printf 'PASS: %s\n' "$1"; pass=$((pass + 1))
+  else printf 'FAIL: %s (rc=%s out=<%s>)\n' "$1" "$rc" "$out"; fail=$((fail + 1)); fi
+}
+two='- 2026-12-10: C3 returns 422, not 400; why: the form library sends 422; cards: 03, 05
+- 2026-12-10: C5 dropped; why: the user dropped CSV export; cards: none'
+mk am-ok.md "$plain
+## Amendments
+
+$two"
+quiet_case "two amendments on one day, in form, print nothing" "$tmp/am-ok.md"
+{ cat "$tmp/am-ok.md"; printf '\n## Notes\nfree prose here\n'; } > "$tmp/am-next.md"
+quiet_case "a section after ## Amendments is not read as amendments" "$tmp/am-next.md"
+awk '{ printf "%s\r\n", $0 }' "$tmp/am-ok.md" > "$tmp/am-crlf.md"
+run_case "amendments with CRLF endings pass" 0 "" --spec "$tmp/am-crlf.md"
+grep -q amendment-form < <("$lint" --spec "$tmp/am-crlf.md" 2>&1 || true) && { echo "FAIL: CRLF amendments draw a NOTE"; fail=$((fail + 1)); } || { echo "PASS: CRLF amendments draw no NOTE"; pass=$((pass + 1)); }
+mk am-bullet.md "$plain
+## Amendments to the contract
+free prose here"
+quiet_case "a heading that only starts with Amendments is not the section" "$tmp/am-bullet.md"
+for bad in '- C3 returns 422; why: x; cards: 03' '- 2026-12-10: C3 returns 422; cards: 03' '- 2026-12-10: C3 returns 422; why: x' '- 2026-12-10: C3 returns 422; why: x; cards: three' 'C3 was wrong.'; do
+  mk am-bad.md "$plain
+## Amendments
+$bad"
+  run_case "a line in another form is a NOTE, exit 0 [$bad]" 0 "^spec-ledger: NOTE amendment-form: .*: $bad\$" --spec "$tmp/am-bad.md"
+done
+mk am-mixed.md "$plain
+## Amendments
+$two
+- we changed C7"
+n=$("$lint" --spec "$tmp/am-mixed.md" 2>&1 | grep -c 'NOTE amendment-form' || true)
+if [ "$n" = 1 ]; then echo "PASS: one bad line beside two good ones: one NOTE"; pass=$((pass + 1)); else echo "FAIL: one bad line beside two good ones: $n NOTEs, want 1"; fail=$((fail + 1)); fi
+{ cat "$tmp/unknown.md"; printf '## Amendments\n\n%s\n' "$two"; } > "$tmp/am-unknown.md"
+run_case "an amended spec is still held to its ledger" 2 "open-unknown" --spec "$tmp/am-unknown.md"
+
+# 15) An amended spec on write (hooks/lint-on-write.sh): a good one and one with a malformed line (a NOTE) draw no feedback; an UNKNOWN row still blocks
+unset CLAUDE_PROJECT_DIR CLAUDE_PLUGIN_ROOT CC_TASKMASTER_LINT CLAUDE_PLUGIN_OPTION_CC_TASKMASTER_LINT
+if command -v jq >/dev/null 2>&1; then
+  proj="$tmp/proj"; sd="$proj/.cc-artifacts/taskmaster/specs"; mkdir -p "$sd"
+  on_write() { jq -nc --arg p "$sd/2026-12-10-x.md" --arg c "$proj" '{hook_event_name:"PostToolUse",tool_name:"Edit",session_id:"S1",cwd:$c,tool_input:{file_path:$p}}' | bash "$here/../../hooks/lint-on-write.sh" 2>/dev/null; }
+  for c in am-ok:silent am-mixed:silent am-unknown:blocks; do
+    cp "$tmp/${c%:*}.md" "$sd/2026-12-10-x.md"
+    got=silent; case "$(on_write)" in *'"decision":"block"'*) got=blocks ;; esac
+    if [ "$got" = "${c#*:}" ]; then printf 'PASS: on write, %s: %s\n' "${c%:*}" "$got"; pass=$((pass + 1)); else printf 'FAIL: on write, %s: %s\n' "${c%:*}" "$got"; fail=$((fail + 1)); fi
+  done
+else printf 'SKIP: on write: jq is required\n'; fi
+
+# 16) A dropped criterion as references/amendments.md has it written: the id kept, so a done card citing it draws no card-set FAIL; twin: the id taken out
+cards="$tmp/cards"; mkdir -p "$cards"
+printf '# 01 — a\n\n<card id="01">\n<proof>\n<criterion ref="C1">a</criterion>\n<criterion ref="C2"/>\n</proof>\n</card>\n' > "$cards/01-a.md"
+for c in 'C2. dropped 2026-12-10: the old text:0' 'the old text, dropped:2'; do
+  printf '# Spec\n## Success criteria\n\n- C1. one\n- %s\n\n## Amendments\n\n- 2026-12-10: C2 dropped; why: y; cards: 01\n' "${c%:*}" > "$tmp/dropped.md"
+  set +e; out=$(bash "$here/../card-set-lint.sh" --dir "$cards" --spec "$tmp/dropped.md" 2>&1); rc=$?; set -e
+  if [ "$rc" = "${c##*:}" ]; then printf 'PASS: card-set-lint on a spec holding [%s]: exit %s\n' "${c%:*}" "$rc"; pass=$((pass + 1))
+  else printf 'FAIL: card-set-lint on a spec holding [%s] (rc=%s want=%s; out=<%s>)\n' "${c%:*}" "$rc" "${c##*:}" "$out"; fail=$((fail + 1)); fi
+done
+
 # 11) usage errors
 run_case "missing --spec is usage error" 3 "usage error" --line "x"
 run_case "nonexistent file is usage error" 3 "not found" --spec "$tmp/nope.md"

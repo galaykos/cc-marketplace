@@ -170,7 +170,13 @@ after the pass — fan-in merge, refute pass, `Checked:`, verdict, apply offer �
 this command's, and **this command emits `ReportFindings` once**; the built-in's
 own emission, if any, is consumed as input, never forwarded. When the skill is
 absent (older host, disabled, a headless run without it), run items 1–5 inline
-exactly as written. Output contract unchanged either way; the `Checked:` line's
+exactly as written. **The generic pass runs once.** The Skill call can return before the
+built-in's findings do (the host may run it in the background): do this command's own
+part meanwhile (items 1, 4a and 5, the fan-in), then wait for them. A built-in that fails,
+is stopped or returns nothing, or a run that would end before it returns (headless),
+counts as the skill absent. If its findings arrive once items 2–4 have started anyway,
+whichever set of findings is complete first is the generic pass: drop the other set, run
+neither again, and name the one used on `Checked:`. Output contract unchanged either way; the `Checked:` line's
 first token names which branch ran. Standing: recorded — no script reads it.
 
 1. Read every changed hunk plus enough surrounding code to judge behavior —
@@ -318,7 +324,9 @@ run, a dispatched reviewer other than a refuter returned nothing, or the quote c
 not run (its last run exited other than 0 or 1, or there was no shell). `incomplete` may
 carry the findings so far but never sits beside merge-ready.
 
-After the verdict, if findings exist, offer the next step as a selectable choice
+After the verdict, if findings exist, offer the next step, unless the user ruled fixes out
+(report only, change nothing: their request, a brief it points to, or the review that handed
+its scope here). Then the report is the end, with no question. The offer is a selectable choice
 (AskUserQuestion): "Fix all findings" / "Apply critical+high only" / "Report only". On an
 apply pick, dispatch the finding list down the static chain
 `task-runner:task-executor if installed → inline` — never leave the user to retype

@@ -46,7 +46,7 @@ An unknown name aborts with one line printing that list. `--concern all` loads e
 
    **Hand up when the scope is not this plugin's alone.** If the resolved scope contains
    files outside this plugin's surface and `/code-review:review` is installed, hand the
-   WHOLE scope to it and stop. An explicit `--concern` skips this hand-up: the user picked
+   WHOLE scope to it, with anything the user said about fixes, and stop. An explicit `--concern` skips this hand-up: the user picked
    the rubric, and the fan-in takes no such flag. It is the fan-in for overlapping review surfaces and loads
    every matching stack skill — including the rubrics here the diff selects — in one pass; running the
    per-concern passes beside it produces the duplicate findings the fan-in exists to
@@ -92,15 +92,24 @@ An unknown name aborts with one line printing that list. `--concern all` loads e
    with no citation keeps it, as `PLAUSIBLE`. Same-model second thoughts with no outside
    signal flip true findings too (Huang et al., ICLR 2024).
 
-7. When findings exist, offer the next step as a selectable choice (AskUserQuestion):
-   Apply all / Apply critical+high only / Report only — with `performance-tuning` loaded,
-   the middle option is "Measure first, then decide". On an apply pick, dispatch the finding
-   list down the static chain, grouped by rubric: observability findings →
-   `resilience:observability-engineer`, performance findings →
-   `resilience:performance-engineer`, everything else → `task-runner:task-executor` if
-   installed → inline. Never leave the user to retype findings as instructions. In a
-   headless or non-interactive run, report only and print the apply command instead of
-   dispatching.
+7. **When findings exist, decide whether to fix.** Take the first line that fits:
+   - **Fixes are ruled out**: the request, or a brief the user pointed you to, says report
+     only, change nothing or no fixes. Stop at the report and ask nothing. The user's latest
+     word counts.
+   - **Another command called this review**, as `/craft-layer:audit` does: hand it the
+     findings and ask nothing, since the caller makes the one offer.
+   - **Fixes were already asked for**: dispatch them as below, with no question.
+   - **Headless or non-interactive**: report only and print the apply command instead of
+     dispatching.
+   - **Anything else**: offer the choice (AskUserQuestion): Apply all / Apply critical+high
+     only / Report only — with `performance-tuning` loaded, the middle option is "Measure
+     first, then decide".
+
+   Standing: recorded. To fix, dispatch the finding list down the static chain, grouped by
+   rubric: observability findings → `resilience:observability-engineer`, performance
+   findings → `resilience:performance-engineer`, everything else →
+   `task-runner:task-executor` if installed → inline. Never leave the user to retype
+   findings as instructions.
 
 You may close by recommending an ultra-assess re-run (task-runner's, only when that
 plugin is installed) when the change was large or high-risk — recommend it only,

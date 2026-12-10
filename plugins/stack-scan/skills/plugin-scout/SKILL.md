@@ -126,7 +126,7 @@ sample, layout, and why that table is the wrong rendering: `references/picker.md
   appears exactly once — no leaf omitted, no group truncated with "and N more". Recount
   from `references/catalog.md`, never from a number written here.
 - Under the inventory, print the **companion** install line for every recommended, picked or
-  installed `ui-ux` / `craft-layer` whose partner is missing (`references/signals.md` Companions),
+  installed `ui-ux`, `craft-layer`, `ui-libraries` or `task-runner` whose partner is missing (`references/signals.md` Companions),
   then the `Beyond this marketplace` block, official rows with `✓` where already installed.
 - Zero stack signals → note "no stack signals found"; tiers 2 and 3 still print in full,
   and the relevance pass matters most there. A fired `references/signals.md` `—` row leads.

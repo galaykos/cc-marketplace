@@ -9,6 +9,17 @@ All notable changes to the task-runner plugin.
 - **A card's `<depends-on>` is no longer lost to mixed code fences.** A `~~~` line inside a backtick fence, or a backtick line inside a `~~~` one, counted as the fence's end, so an example inside was read as the card's dependency and the card's own was not. A fence now ends only at its own mark, at least as long as the one that opened it. Standing: gate — `plan-overlap.test.sh`.
 - **Under busybox (Alpine), a file an interpreter wrote within a second of the previous tool call is seen.** busybox's `find -newer` compares whole seconds and missed it; bash's own file comparison is used there. bash older than 5 on busybox still misses it. Standing: gate — `route.test.sh` in skill-router.
 
+## 0.69.2 — 2026-12-10
+
+- **A mis-specified card whose spec was wrong too gets the spec amended**, before the card runs again: `task-execution` § Hard cards sends the run to taskmaster's amendments page (a dated line in the spec, its lint, the cards and coverage row it reaches). Taking a criterion away or going against a user decision is asked before the card changes, or hands-off parks it `needs-user` as it is. With no spec, or no taskmaster, the card's fix is all, as before. Standing: recorded.
+- **`run-state.sh status --closed`** prints a closed run's `slug`, `branch` and `start_sha` under `run=closed` when no run is registered. It is asked for, not the default: skill-router's compaction notice takes any word but `none` for an open run, and an installed copy of it cannot be changed from here. Without the flag a closed run still reads `run=none`. Standing: gate — `run-state.test.sh`, with the hooks that read it.
+- `/task-runner:run` step 1 passes what `register-run.sh` says on stderr on to the user.
+
+## 0.69.1 — 2026-12-10
+
+- **behavioral-gate: an all-red mocha or cargo run reads `failing-suite`.** `0 passing` over `2 failing`, or `0 passed; 2 failed`, read `empty-suite`, under a `--runner` or `--runner-for` whose empty regex matches those words too. Exit 2 as before, with the right verdict and log line. A run with no tests still reads `empty-suite`. Gate: `behavioral-gate.test.sh` ZR.
+- **A saved reviewer return over 64 KiB ends on a whole character.** The cut could split a multi-byte UTF-8 character and leave its first bytes in `return-<id>@<type>.md`. The file's last line names the bytes kept. Gate: `rv-hooks.test.sh`.
+
 ## 0.69.0 — 2026-12-10
 
 - **Range review is the default at every size, with no question.** `/task-runner:run` writes `Verify: range` above the card table before the first card of every run, so no card gets a per-card reviewer pass or negative control; the close runs one whole-range review, one red-team round with the teeth lens and the suite once. Until now it asked once, and only on a run of 8 or more cards; a smaller run stayed per-card. Opt out with the new bare flag `--per-card`, or with `--crew`, whose crew pass is per card; either flag on an index already carrying the line is a usage error. A resumed run keeps the mode it began with, and a `--tracks` run is unchanged (`track-orchestration` writes no line). Milestone reviews still run in a range run, one per milestone. Why: moving review to one final check is the "Unhobbling agent harnesses" post's (claude.dev, 2026-12-08) lesson, and the user picked the flag over keeping the question. No range run's defect yield has been measured against a per-card run. Standing: agent-graded for writing the line; what the marker makes the close owe is a gate with candor installed.

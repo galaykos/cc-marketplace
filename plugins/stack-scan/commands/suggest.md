@@ -56,7 +56,7 @@ Steps:
    `claude-plugins-official` rows whose signal fired or that are `core`, each
    with its overlap sentence and its install command printed, never run.
    Before that block, print the companion install line for every recommended,
-   picked or installed `ui-ux` / `craft-layer` whose partner is not installed
+   picked or installed `ui-ux`, `craft-layer`, `ui-libraries` or `task-runner` whose partner is not installed
    (`references/signals.md` Companions) — printed, never run.
    Under `--full` this step prints only the header line and any fired `—`
    routing line — the plan in step 4 replaces the inventory.
