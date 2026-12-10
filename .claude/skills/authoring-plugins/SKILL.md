@@ -65,8 +65,7 @@ atomic step.
 
 ## Companions and install paths (the rider validation cannot catch)
 
-There are no bundles: the all-in one went 2026-08-31, the four themed suites
-2026-09-26. Users install through `all-plugins` (every plugin, at the time they run
+There are no bundles. Users install through `all-plugins` (every plugin, at the time they run
 it) or `/stack-scan:suggest` (a picked set from repo evidence). So a new plugin is
 not done when its files pass validation:
 
@@ -109,9 +108,9 @@ the Admission law — `authoring-skills`, "The four laws".
 - Bump the plugin's version on every content change — skills, agents,
   commands, hooks, README included. An unchanged version number on
   changed content makes installs undiagnosable.
-- Write one CHANGELOG entry per marketplace release, listing every
-  plugin touched in that release. The changelog is per-release, not
-  per-plugin.
+- A plugin that ships a `CHANGELOG.md` gets an entry for every new version
+  (`scripts/check-version-bumps.sh`, gate); one without it draws a WARN.
+  The root `CHANGELOG.md` records marketplace releases.
 - Keep one README table row per plugin in the marketplace root README,
   so the catalog reads at a glance without opening directories.
 - Keep plugin.json description and marketplace description telling the

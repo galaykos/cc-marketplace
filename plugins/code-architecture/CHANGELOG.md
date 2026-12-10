@@ -4,7 +4,7 @@ All notable changes to the code-architecture plugin.
 
 ## 0.21.8 — 2026-12-10
 
-- **drift-review takes `start_sha` from task-runner's `run-state.sh status`.** It read `active-run.json` itself, which stays the fallback with no task-runner or one before 0.68.17. Standing: recorded — a model runs the line.
+- **drift-review takes `start_sha` from task-runner's `run-state.sh status`.** It read `active-run.json` itself, which stays the fallback with no task-runner or one before 0.68.18. Standing: recorded — a model runs the line.
 - **The README no longer says task-runner applies work-verification.** It does not load the skill; it runs its own verify commands.
 
 ## 0.21.7 — 2026-12-09

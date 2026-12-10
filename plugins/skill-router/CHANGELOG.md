@@ -5,7 +5,7 @@ All notable changes to the skill-router plugin.
 ## 0.35.4 — 2026-12-10
 
 - **After a compaction, a delegated run's scope locks are named.** Workers write `scope-<id>.json`, one per card; `compact-capsule.sh` and the compaction steer looked for `scope.json` alone and reported no lock. Both now name up to four lock files and count the rest. Standing: gate — `compact-capsule.test.sh` and `compact.test.ts` cases.
-- **With task-runner installed, its `run-state.sh` answers.** A run that is idle over 24 h, another session's, another branch's or has every card closed is still named, with which it is, and draws no lock line: task-runner enforces none then. A scope file with no registered run draws none either. Without task-runner, with one before 0.68.17, or when the script fails, both read the files as before. Standing: gate — the same files and task-runner's `run-state.test.sh`.
+- **With task-runner installed, its `run-state.sh` answers.** A run that is idle over 24 h, another session's, another branch's or has every card closed is still named, with which it is, and draws no lock line: task-runner enforces none then. A scope file with no registered run draws none either. Without task-runner, with one before 0.68.18, or when the script fails, both read the files as before. Standing: gate — the same files and task-runner's `run-state.test.sh`.
 
 ## 0.35.3 — 2026-12-10
 
