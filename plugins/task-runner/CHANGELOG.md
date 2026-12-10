@@ -2,6 +2,10 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.68.17 — 2026-12-10
+
+- **`coverage-close.sh` joins by criterion id.** When a `## Coverage` row opens with an id (`C3. The export works`), the cards beside the index whose `<proof>` cites it (taskmaster's `<criterion ref="C3"/>`) count as its covering cards too, with those its `Covered by` cell names. So a card that cites the criterion and is not done makes it `partial:` though the table left that card out, and a done one delivers a criterion the table left uncovered. A row with no id, or a set whose cards cite none, reads as before.
+
 ## 0.68.16 — 2026-12-10
 
 - **behavioral-gate: a wrapper that exits 0 over a red run reads `failing-suite`.** `jest || true`, a make target that ignores go test's error, `rspec | tail -1` or `mvn -Dmaven.test.failure.ignore` read `covered`: only pytest's and PHPUnit's red was read past an exit 0. A package.json script, a `--runner` and a `--runner-for` now read failing-suite when a line is a runner's own red summary: jest, vitest, mocha, `node --test`, TAP, bun, Playwright, go, gotestsum, Pest, PHPUnit, cargo, nextest, rspec, minitest, Surefire, JUnit 4, Gradle, pytest, unittest. The whole line must be the runner's, so a test named `test_fail_handling`, `0 failures`, `Failures: 0` or a test that prints "1 failed" does not flip a green run. A runner the gate starts itself keeps its exit status (pytest and PHPUnit still read red from the output too). The header's Misses names what still reads covered, and the green runs that read red (a wrapper that reruns a red suite to green is one). Standing: gate — `behavioral-gate.test.sh` WR, 62 of its 92 cases red on 0.68.13.

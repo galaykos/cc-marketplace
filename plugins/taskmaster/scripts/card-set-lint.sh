@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# card-set-lint.sh — author-time lint across ONE card set: a <depends-on> naming no card or itself, a dependency cycle, an <interface consumer="Y"> whose card Y is missing or does not depend (directly or through others) on the producer, a card that edits or verifies a path a sibling creates without depending on that sibling, and an <invariant> whose id the spec's `## Shared state & invariants` lacks or whose text differs from that row's Invariant cell (spec path from --spec or 00-INDEX.md; WARN for a spec invariant no card cites). Exit 2 with one `card-set: <reason>: <detail>` line per finding on stderr, 0 clean, 3 usage, 4 card-read.sh is missing (no verdict).
-# Misses: a card that touches shared state but cites no <invariant>; a dependency the cards never declare (an import named only in prose), an interface written as prose outside <interface>, a path built from a variable or glob, ordering the index table overrides by hand, a create-order gap on a path already on disk (its creator ran), a <depends-on> example that opens a line before the card's own outside <must-not> and a code fence; no lint record is written, so card-lint-observe cannot see that it ran.
+# card-set-lint.sh — author-time lint across ONE card set: a <depends-on> naming no card or itself, a dependency cycle, an <interface consumer="Y"> whose card Y is missing or does not depend (directly or through others) on the producer, a card that edits or verifies a path a sibling creates without depending on that sibling, and an <invariant> whose id the spec's `## Shared state & invariants` lacks or whose text differs from that row's Invariant cell (spec path from --spec or 00-INDEX.md; WARN for a spec invariant no card cites), and a <criterion ref="C3"> whose id the spec's `## Success criteria` does not number (WARN for a numbered criterion no card cites or one numbered twice, NOTE for the cards that cite none; nothing at all when no card cites one). Exit 2 with one `card-set: <reason>: <detail>` line per finding on stderr, 0 clean, 3 usage, 4 card-read.sh is missing (no verdict).
+# Misses: a <criterion ref> that names the wrong criterion, so a C3 reused for another sentence (coverage-check judges meaning); a card that touches shared state but cites no <invariant>; a dependency the cards never declare (an import named only in prose), an interface written as prose outside <interface>, a path built from a variable or glob, ordering the index table overrides by hand, a create-order gap on a path already on disk (its creator ran), a <depends-on> example that opens a line before the card's own outside <must-not> and a code fence; no lint record is written, so card-lint-observe cannot see that it ran.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/card-set-lint.sh
 set -uo pipefail
 # Bytes, not characters: in a UTF-8 locale GNU grep drops a line holding a Latin-1 byte as binary, so an <invariant> or <verify> on it would go unread.
@@ -66,6 +66,9 @@ for f in "$dir"/[0-9]*.md; do
     itx=$(printf '%s' "$l" | sed -nE 's#^[[:space:]]*<invariant id="[^"]+">(.*)</invariant>.*#\1#p')
     [ -n "$iid" ] && add "inv	$id	$iid	$itx"
   done < <(grep -E '^[[:space:]]*<invariant id=' "$f")
+  while IFS= read -r p; do
+    [ -n "$p" ] && add "ref	$id	$p"
+  done < <(card_criterion_refs "$f")
   while IFS= read -r p; do
     [ -n "$p" ] && ! on_disk "$p" && add "use	$id	$p"
   done < <(card_verify_paths "$f")
@@ -152,6 +155,45 @@ if [ -n "$spec" ] && [ -f "$spec" ]; then
 elif [ -n "$invs" ]; then
   printf '%s: NOTE cards cite <invariant> but no spec was found (--spec, or a specs/*.md path in 00-INDEX.md) — invariants unchecked\n' "$PROG" >&2
 fi
+
+# Criterion ids: each card's <criterion ref="C3"> against the numbered lines (C3. …) of the spec's ## Success criteria. A set that cites none draws nothing.
+case "
+$facts" in *"
+ref	"*)
+  nums="nospec"
+  if [ -n "$spec" ] && [ -f "$spec" ]; then
+    nums=$(awk '
+      { sub(/\r$/, "") }
+      /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
+      fence { next }
+      tolower($0) ~ /^##+[[:space:]]+success criteria/ { grab = 1; next }
+      /^##?[[:space:]]/ { grab = 0 }
+      !grab { next }
+      { s = $0; sub(/^[[:space:]]*(\||#+|[-*+]|[0-9]+[.)])?[[:space:]]*(\[[ xX]\][[:space:]]*)?[*_`]*/, "", s)
+        if (!match(s, /^C[0-9]+/)) next
+        id = substr(s, 1, RLENGTH); s = substr(s, RLENGTH + 1); sub(/^[*_`]+/, "", s)
+        if (s == "" || s ~ /^[.):|[:space:]]/) printf "num\t%s\n", id }' "$spec")
+  fi
+  more=$(printf '%s\n%s\n' "$nums" "$facts" | awk -F'\t' '
+    function cid(x) { if (x !~ /^C[0-9]+$/) return x; x = substr(x, 2); sub(/^0+/, "", x); return "C" (x == "" ? "0" : x) }
+    $1 == "nospec" { nospec = 1; next }
+    $1 == "num"  { k = cid($2); if (k in want) { if (!(k in dup)) printf "card-set: WARN criterion-dup: the spec numbers two success criteria %s, so a card citing it names either\n", $2; dup[k] = 1; next }
+      want[k] = 1; order[++ns] = k; next }
+    $1 == "card" { if (!($2 in known)) { known[$2] = 1; cards[++nc] = $2 }; next }
+    $1 == "ref"  { k = cid($3); cites[$2] = 1; cited[k] = 1
+      if (nospec || (k in want) || ($2, k) in said) next
+      said[$2, k] = 1
+      printf "card-set: criterion-unknown: card %s cites %s, which the spec'"'"'s ## Success criteria does not number (C1., C2. …); cite the criterion the card proves, or number it in the spec\n", $2, $3 }
+    END {
+      if (nospec) print "card-set: NOTE cards cite <criterion ref> but no spec was found (--spec, or a specs/*.md path in 00-INDEX.md), so no id was checked"
+      for (i = 1; i <= ns; i++) if (!(order[i] in cited)) printf "card-set: WARN criterion-gap: spec criterion %s is cited by no card\n", order[i]
+      for (i = 1; i <= nc; i++) if (!(cards[i] in cites)) none = none (none == "" ? "" : ", ") cards[i]
+      if (none != "") printf "card-set: NOTE criterion-uncited: no success criterion is cited by card %s, while other cards cite theirs\n", none
+    }')
+  hits=$(printf '%s\n%s\n' "$hits" "$(printf '%s\n' "$more" | grep -vE '^card-set: (WARN|NOTE) ' || true)" | sed '/^$/d')
+  soft=$(printf '%s\n' "$more" | grep -E '^card-set: (WARN|NOTE) ' || true)
+  [ -n "$soft" ] && printf '%s\n' "$soft" >&2 ;;
+esac
 
 if [ -n "$hits" ]; then
   printf '%s\n' "$hits" >&2

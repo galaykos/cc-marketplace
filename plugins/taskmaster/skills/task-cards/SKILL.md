@@ -47,6 +47,7 @@ decided about each sentence, attributes carry the evidence. Standing of every ru
 
 <proof>
 <criterion>observable behaviour, binary checkable</criterion>
+<criterion ref="C3"/>
 <verify>npm test -- invoice → all pass, including new test <name></verify>
 </proof>
 
@@ -111,6 +112,8 @@ at both levels, and each known-bug criterion lands on the card building that kin
 
 - Criteria describe observable behavior, never the change itself. "Deleting a
   project soft-deletes its tasks" — not "code for soft-delete is added".
+- Cite each spec criterion the card proves, one `<criterion ref="C3"/>` per id, when the spec numbers them
+  (`C1.`). A cite stands beside the card's own criteria, never for them: a worker has no spec open.
 - Each criterion is binary: passes or fails, no "works well".
 - Prove a limit by lowering it in the test (configure or inject a cap of 3, write 4), never by exceeding a production-sized constant: seeding 100,001 rows to prove a 100,000-row cap ran a workstation out of memory twice.
 - `<verify>` is ONE line, an exact command with **teeth**: a named assertion that fails if the
@@ -193,6 +196,8 @@ Once `00-INDEX.md` is written, before the task-runner handoff, in order:
    Plus `spec-ledger-lint.sh --spec <spec>` once — an unconverged spec (open UNKNOWN, missing/empty ledger) never becomes cards; route holes back to grill.
 3. **Boosted run only: card-verify**, the builder check — `../ultra/references/dispatch-tiers.md` § Card-verify.
 4. **Suggest a project skill.** The project or user has a `project-skill-suggester` skill (no plugin ships one) → it scans the card set (three+ cards on the same uncaptured repo knowledge → offer a skill); absent → skip silently.
+5. **Log the pipeline.** End the index with `## Pipeline`: one line per phase, run or skipped
+   (`references/index-grammar.md` § Pipeline). Recorded: the lint NOTEs its form, nothing else reads it.
 
 ## Anti-patterns
 

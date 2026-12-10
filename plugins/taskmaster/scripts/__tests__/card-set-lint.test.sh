@@ -280,6 +280,71 @@ mkdir -p "$T/alone"; cp "$L" "$T/alone/"
 err=$(bash "$T/alone/card-set-lint.sh" --dir "$T/clean" 2>&1 >/dev/null); rc=$?
 case "$rc|$err" in "4|card-set-lint: card-read.sh is missing"*) ok "card-read.sh missing: exit 4, named, never clean" ;; *) bad "card-read.sh missing (rc=$rc err=$err)" ;; esac
 
+# --- criterion ids: <criterion ref="C3"> against the spec's numbered ## Success criteria ---
+cite() { # <card file> <ids…>: the card cites each id in its <proof>
+  local f=$1; shift
+  IDS="$*" awk '{ print } /^<proof>$/ { n = split(ENVIRON["IDS"], a, " "); for (i = 1; i <= n; i++) printf "<criterion ref=\"%s\"/>\n", a[i] }' "$f" > "$f.x" && mv "$f.x" "$f"
+}
+crit_set() { # <dir> <spec criteria line…>: cards 01 and 02, and a spec holding those lines
+  local d=$1; shift
+  card "$d/cards" 01 '' '<change>x</change>' 'npm test' 'none'; card "$d/cards" 02 '' '<change>x</change>' 'npm test' '01'
+  mkdir -p "$d/specs"; git -C "$d" init -q
+  { printf '# Spec\n\n## Decisions\n\nC9. A numbered line of another section.\n\n## Success criteria\n\n'; printf '%s\n' "$@"; printf '\n## Non-goals\n\nC8. Not one.\n'; } > "$d/specs/s.md"
+  printf '# index\nSpec: specs/s.md\n' > "$d/cards/00-INDEX.md"
+}
+said() { # <name> <dir> <rc> <stderr, whole>
+  err=$(bash "$L" --dir "$2" 2>&1 >/dev/null); rc=$?
+  if [ "$rc|$err" = "$3|$4" ]; then ok "$1"; else bad "$1 (rc=$rc err=$err)"; fi
+}
+unknown() { printf 'card-set: criterion-unknown: card %s cites %s, which the spec'"'"'s ## Success criteria does not number (C1., C2. …); cite the criterion the card proves, or number it in the spec' "$1" "$2"; }
+D="$T/crit-legacy"; crit_set "$D" 'C1. The export works.' 'C2. The import works.'
+said "a set whose cards cite no id draws nothing, though the spec numbers its criteria" "$D/cards" 0 ""
+D="$T/crit-legacy-spec"; crit_set "$D" '1. The export works.' '- The import works.'
+said "twin: nor does a set of before the ids" "$D/cards" 0 ""
+cite "$D/cards/01-card.md" C1
+expect "a ref against a spec that numbers no criterion is criterion-unknown" "$D/cards" 2 criterion-unknown
+D="$T/crit-ok"; crit_set "$D" 'C1. The export works.' 'C2. The import works.'
+cite "$D/cards/01-card.md" C1 C2; cite "$D/cards/02-card.md" C1
+said "a card citing two criteria, and a criterion two cards cite, are silent" "$D/cards" 0 ""
+sed -i.bak '/^C2\. /d' "$D/specs/s.md"
+said "a criterion removed after the cards were written: its ref is criterion-unknown" "$D/cards" 2 "$(unknown 1 C2)"
+D="$T/crit-renum"; crit_set "$D" 'C1. The export works.' 'C2. The import works.'
+cite "$D/cards/01-card.md" C1; cite "$D/cards/02-card.md" C2
+sed -i.bak 's/^C2\. /C3. /' "$D/specs/s.md"
+said "a criterion renumbered after the cards were written: the old id is unknown, the new one a gap" "$D/cards" 2 "card-set: WARN criterion-gap: spec criterion C3 is cited by no card
+$(unknown 2 C2)"
+D="$T/crit-section"; crit_set "$D" 'C1. The export works.'
+cite "$D/cards/01-card.md" C1 C8; cite "$D/cards/02-card.md" C9 C9
+said "a C<n> line of another section is no criterion, and a ref repeated in a card draws one line" "$D/cards" 2 "$(unknown 1 C8)
+$(unknown 2 C9)"
+D="$T/crit-mixed"; crit_set "$D" 'C1. The export works.'
+card "$D/cards" 03 '' '<change>x</change>' 'npm test' '02'; cite "$D/cards/01-card.md" C1
+said "some cards cite and others do not: a NOTE naming the others, exit 0" "$D/cards" 0 "card-set: NOTE criterion-uncited: no success criterion is cited by card 2, 3, while other cards cite theirs"
+D="$T/crit-gap"; crit_set "$D" 'C1. The export works.' 'C2. The import works.'
+cite "$D/cards/01-card.md" C1; cite "$D/cards/02-card.md" C1
+said "a numbered criterion no card cites WARNs, exit 0" "$D/cards" 0 "card-set: WARN criterion-gap: spec criterion C2 is cited by no card"
+D="$T/crit-dup"; crit_set "$D" 'C1. The export works.' 'C1. The import works.'
+cite "$D/cards/01-card.md" C1; cite "$D/cards/02-card.md" C1
+said "an id the spec numbers twice WARNs, exit 0" "$D/cards" 0 "card-set: WARN criterion-dup: the spec numbers two success criteria C1, so a card citing it names either"
+D="$T/crit-nospec"; crit_set "$D" 'C1. The export works.'; cite "$D/cards/01-card.md" C1; cite "$D/cards/02-card.md" C7; printf '# index\n' > "$D/cards/00-INDEX.md"
+said "cited ids with no spec to be found NOTE and pass" "$D/cards" 0 "card-set: NOTE cards cite <criterion ref> but no spec was found (--spec, or a specs/*.md path in 00-INDEX.md), so no id was checked"
+D="$T/crit-forms"; crit_set "$D" 'C1. a' '- C2: b' '**C3.** c' '- [ ] **C4** d' '5. C5) e' '' '| C6 | f |' '### C7 — g' 'C08. h' 'C10-ish prose' 'C11th' '```' 'C12. in a fence' '```'
+cite "$D/cards/01-card.md" C1 C2 C3 C4 C5 C6 C7; cite "$D/cards/02-card.md" C8
+said "the ways a spec numbers a line: plain, bulleted, bold, a checkbox, numbered, a table row, a heading, C08 as C8" "$D/cards" 0 ""
+cite "$D/cards/02-card.md" C10 C11 C12
+said "twin: C10-ish, C11th and a fenced C12. number nothing" "$D/cards" 2 "$(unknown 2 C10)
+$(unknown 2 C11)
+$(unknown 2 C12)"
+D="$T/crit-text"; crit_set "$D" 'C1. The export works.' 'C2. The import works.'
+awk '/^<proof>$/ { print; print "  <criterion ref=\"C1\">the export"; print "  works</criterion>"; print "<criterion>the lint FAILs <criterion ref=\"C7\"/> in prose</criterion>"; print "<criterion>and over lines:"; print "<criterion ref=\"C3\"/> is quoted too</criterion>"; print "```"; print "<criterion ref=\"C6\"/>"; print "```"; next } /^<must>$/ { print; print "<change>write <criterion ref=\"C5\"/></change>"; print "<criterion ref=\"C4\"/>"; next } { print }' "$D/cards/01-card.md" > "$D/x" && mv "$D/x" "$D/cards/01-card.md"
+awk '/^<proof>$/ { printf "<proof><criterion ref=\"C2\"/><criterion>c</criterion>"; next } { print }' "$D/cards/02-card.md" > "$D/x" && mv "$D/x" "$D/cards/02-card.md"
+said "a ref with text, indented and over two lines, and one on the <proof> line count; one quoted, fenced or outside <proof> does not" "$D/cards" 0 ""
+D="$T/crit-crlf"; crit_set "$D" 'C1. The export works.' 'C2. The import works.'
+cite "$D/cards/01-card.md" C1; cite "$D/cards/02-card.md" C7
+for f in "$D"/cards/0[12]*.md "$D/specs/s.md"; do awk '{ printf "%s\r\n", $0 }' "$f" > "$f.x" && mv "$f.x" "$f"; done
+said "CRLF cards and spec: the ids read the same" "$D/cards" 2 "card-set: WARN criterion-gap: spec criterion C2 is cited by no card
+$(unknown 2 C7)"
+
 D="$T/empty"; mkdir -p "$D"
 expect "a dir with no cards is a usage error" "$D" 3 ""
 expect "no --dir is a usage error" "$T/nope" 3 ""

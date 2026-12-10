@@ -150,6 +150,26 @@ oneline=$(printf '%s\n' "$good" | awk '/^<proof>$/ { print "<proof><criterion>to
 run_case "N12: a one-line <proof> with a <criterion> is not no-criterion" 0 "" "$oneline"
 run_case "N12 twin: a one-line <proof> without a <criterion> still is" 2 "no-criterion" "$(printf '%s\n' "$oneline" | sed 's|<criterion>[^<]*</criterion>||')"
 
+# --- criterion ids (0.68.15): <criterion ref="C3"/> cites, a criterion with text is still owed ---
+crit() { printf '%s\n' "$good" | W="$1" awk '{ print } /^<proof>/ { print ENVIRON["W"] }'; }
+run_case "a card citing two criteria passes" 0 "" "$(crit '<criterion ref="C1"/>
+<criterion ref="C12"/>')"
+run_case "a criterion with its ref and its text is the one the <proof> needs" 0 "" "$(printf '%s\n' "$good" | sed -e '/^<criterion>a \.005/d' -e 's|^<criterion>|<criterion ref="C1">|')"
+run_case "a <proof> holding only a cite is no-criterion" 2 "no-criterion: <proof> carries no <criterion> with text" "$(printf '%s\n' "$good" | sed -e '/^<criterion>a \.005/d' -e 's|^<criterion>.*|<criterion ref="C1"/>|')"
+run_case "a ref naming two ids" 2 "criterion-ref" "$(crit '<criterion ref="C1, C2"/>')"
+run_case "a ref that is no C<n>" 2 "criterion-ref" "$(crit '  <criterion ref="3"/>')"
+run_case "a ref in single quotes" 2 "criterion-ref" "$(crit "<criterion ref='C3'/>")"
+run_case "twin: a bad ref quoted in a criterion's text is no cite" 0 "" "$(crit '<criterion>the lint FAILs <criterion ref="x"/></criterion>')"
+
+# --- an indented <card> (L378-Q1), as card-read.sh reads one ---
+run_case "an indented <card>, with its children, passes" 0 "" "$(printf '%s\n' "$good" | sed 's/^</  </')"
+run_case "twin: an indented <card> is checked, not waved through" 2 "missing-section: <goal>" "$(printf '%s\n' "$good" | sed 's/^</  </' | grep -v '<goal>')"
+run_case "twin: an indented <card> quoted in a legacy card leaves it legacy" 0 "NOTE legacy" '# 03 — old shape
+
+    <card id="03">
+
+**Verify:** `pytest -k rounds asserts 10.01`'
+
 # --- pipefail race (taskmaster 0.68.4): `block proof | grep -q '<criterion>'` stopped reading at its match, the block's sed died of
 #     SIGPIPE, and pipefail read 141 as "no criterion", so a clean card was blocked at random. Each writer here has 280 KiB after the match,
 #     past twice any pipe buffer (64 KiB on Linux and macOS): a reader that stops early leaves its writer mid-write, so it fails every run. ---

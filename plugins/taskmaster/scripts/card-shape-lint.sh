@@ -10,7 +10,8 @@
 #   verify-count         : not exactly one <verify> element
 #   verify-multiline     : <verify> opens and closes on different lines (the teeth lint
 #                          and the runner read it as ONE line — a wrapped one is unread)
-#   no-criterion         : <proof> carries no <criterion>
+#   no-criterion         : <proof> carries no <criterion> with text (a <criterion ref="C3"/> alone cites, it does not say what passes)
+#   criterion-ref        : a <criterion> whose ref= is not one spec criterion id, ref="C<n>"
 #   file-mode            : a <file> in <facts> without mode="edit" or mode="create"
 #   file-line            : a <file mode="edit"> without line="<n>"
 #   must-not-reason      : an element inside <must-not> without a non-empty reason="…"
@@ -65,15 +66,18 @@ _cardlint_target="$card"
 findings=0
 finding() { findings=$((findings + 1)); printf '%s: %s\n' "$PROG" "$1" >&2; }
 
-if ! grep -Eq '^<card( |>)' "$card"; then
+# An indented <card> is a card too, as card-read.sh reads it; beside a **Verify:** label it stays the legacy card it always was.
+if ! grep -Eq '^<card([[:space:]]|>)' "$card"; then
   if grep -Eq '\*\*Verify:\*\*' "$card"; then
     printf '%s: NOTE legacy bold-label card (no <card> wrapper) — accepted; task-cards emits the role-tagged shape since taskmaster 0.45.0\n' "$PROG" >&2
     record_run pass
     exit 0
   fi
-  finding "no-shape: neither a <card> wrapper nor a legacy **Verify:** line"
-  record_run block
-  exit 2
+  if ! grep -Eq '^[[:space:]]+<card([[:space:]]|>)' "$card"; then
+    finding "no-shape: neither a <card> wrapper nor a legacy **Verify:** line"
+    record_run block
+    exit 2
+  fi
 fi
 
 # block <name> : the lines between <name> and </name>, exclusive of both tags.
@@ -102,7 +106,15 @@ fi
 
 if grep -Eq '^[[:space:]]*<proof( |>)' "$card"; then
   proof=$(block proof) || proof=""
-  case "$proof" in *'<criterion>'*) ;; *) finding "no-criterion: <proof> carries no <criterion>" ;; esac
+  # A self-closing <criterion ref="C3"/> cites a spec criterion and says nothing a worker can check, so it does not count here.
+  grep -Eq '<criterion([[:space:]][^>]*[^/>])?>' < <(printf '%s\n' "$proof") || finding "no-criterion: <proof> carries no <criterion> with text"
+  while IFS= read -r l; do
+    case "$l" in "<criterion "*) ;; *) continue ;; esac
+    tag="${l%%>*}>"
+    case "$tag" in *[[:space:]]ref=*) ;; *) continue ;; esac
+    grep -Eq '[[:space:]]ref="C[0-9]+"' < <(printf '%s\n' "$tag") \
+      || finding "criterion-ref: ref= names one criterion of the spec's ## Success criteria, ref=\"C<n>\"; a card that proves two cites each in its own <criterion> — $l"
+  done < <(printf '%s\n' "$proof")
 fi
 
 while IFS= read -r l; do

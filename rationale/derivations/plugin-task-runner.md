@@ -1786,6 +1786,10 @@ the exit-3 message for a card-status.sh with no vocabulary changed, from `no STA
 --statuses printed no status words`. Residual, named in the header (round 2 on #362): the script still finds the card table
 itself to skip its rows (its own trim and header test), a second copy of card-status.sh's locator.
 
+### 2026-12-10 — join by criterion id (0.68.17, backlog P20, WP10)
+
+A row that opens with `C<n>` takes the cards that cite it as well as those in its `Covered by` cell. The union, not the ids alone: a set half converted, or a table coverage-check corrected by hand, would otherwise lose a card today's reading counts, and the close would go green over it. A citing card with no card row is left out: a dropped card's file must not hold a run open. The function that reads the cites is a copy of taskmaster's card-read.sh (a plugin cannot source another's file); `index-grammar.test.sh` compares the two.
+
 ## plugins/task-runner/scripts/dispatch-lint.sh
 
 ### Header
