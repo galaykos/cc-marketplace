@@ -15,7 +15,9 @@
 #
 #   kinds: redteam    the N=3 refuter panel ran degraded (inline single-agent fallback)
 #          dispatch   a planned fan-out narrowed, or a tracks run downgraded to serial
-#          suite      the full-suite pass was narrowed to a subset
+#          suite      the full-suite pass was narrowed to a subset. --id suite-<first 12 chars of HEAD>
+#                     is also close-run.sh's one exit from a suite that cannot pass here: none in
+#                     the project, red before the run, or one that rewrites files git sees.
 #          coverage   a coverage or verification step was not run in full. Also the one
 #                     recorded exit from behavioral-gate's no-behavioral-coverage when a
 #                     changed language has NO test runner in the project (React files, no

@@ -94,11 +94,20 @@ check "registered + no gate-pass (warn) -> print-only exit 0" "TASK_RUNNER_STOP_
 check "registered + no gate-pass (block) -> exit 2" "TASK_RUNNER_STOP_GATE=block" "$J" 2 "no recorded pass of behavioral-gate.sh"
 
 # 4) registered + gate-pass matching HEAD -> allow, silent (even under block)
-printf '{"head":"%s"}' "$HEAD" > "$GP"
+printf '{"closed_by":"close-run.sh","head":"%s"}' "$HEAD" > "$GP"
 check "gate-pass matches HEAD (block) -> allow, silent" "TASK_RUNNER_STOP_GATE=block" "$J" 0 __NONE__
 
+# 4b) a gate pass at HEAD that task-runner's close-run.sh did not write (no closed_by): BLOCK naming the script on a run
+#     register-run.sh marked (closer), allow on one an older task-runner registered
+printf '{"head":"%s"}' "$HEAD" > "$GP"
+check "gate-pass at HEAD with no closed_by, run not marked -> allow, silent" "TASK_RUNNER_STOP_GATE=block" "$J" 0 __NONE__
+cp -p "$SENT" "$WS/sent.keep"; jq -c '.closer = "close-run.sh"' "$WS/sent.keep" > "$SENT"; touch -r "$WS/sent.keep" "$SENT"
+check "gate-pass at HEAD with no closed_by (block) -> exit 2 naming close-run.sh" "TASK_RUNNER_STOP_GATE=block" "$J" 2 "close-run.sh did not write it"
+check "gate-pass at HEAD with no closed_by (warn) -> print-only exit 0" "TASK_RUNNER_STOP_GATE=warn" "$J" 0 "close-run.sh did not write it"
+cp -p "$WS/sent.keep" "$SENT"
+
 # 5) registered + STALE gate-pass (wrong head), block -> BLOCK
-printf '{"head":"deadbeefdeadbeef"}' > "$GP"
+printf '{"closed_by":"close-run.sh","head":"deadbeefdeadbeef"}' > "$GP"
 check "stale gate-pass head (block) -> exit 2" "TASK_RUNNER_STOP_GATE=block" "$J" 2 "no recorded pass of behavioral-gate.sh"
 
 # 6) stop_hook_active NO LONGER short-circuits this gate.
@@ -131,11 +140,11 @@ check "malformed active-run.json -> fail-open exit 0" "TASK_RUNNER_STOP_GATE=blo
 printf '{"slug":"demo-run","base":"HEAD"}' > "$SENT"    # restore valid sentinel (case 7 left it malformed)
 
 # 8) complete counts (done+parked == total) -> allow, silent (even under block)
-printf '{"head":"%s","cards_total":3,"cards_done":2,"cards_parked":1}' "$HEAD" > "$GP"
+printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":2,"cards_parked":1}' "$HEAD" > "$GP"
 check "complete card counts (block) -> allow, silent" "TASK_RUNNER_STOP_GATE=block" "$J" 0 __NONE__
 
 # 9) incomplete counts (done+parked < total), default -> BLOCK exit 2; warn downgrades
-printf '{"head":"%s","cards_total":13,"cards_done":10,"cards_parked":0}' "$HEAD" > "$GP"
+printf '{"closed_by":"close-run.sh","head":"%s","cards_total":13,"cards_done":10,"cards_parked":0}' "$HEAD" > "$GP"
 check "incomplete card counts (default) -> exit 2" "" "$J" 2 "incomplete"
 check "incomplete card counts (warn) -> print-only exit 0" "TASK_RUNNER_STOP_GATE=warn" "$J" 0 "incomplete"
 
@@ -143,31 +152,31 @@ check "incomplete card counts (warn) -> print-only exit 0" "TASK_RUNNER_STOP_GAT
 check "incomplete card counts (block) -> exit 2" "TASK_RUNNER_STOP_GATE=block" "$J" 2 "incomplete"
 
 # 11) card-count fields absent (legacy gate-pass) -> allow, silent (backward compatible)
-printf '{"head":"%s"}' "$HEAD" > "$GP"
+printf '{"closed_by":"close-run.sh","head":"%s"}' "$HEAD" > "$GP"
 check "card-count fields absent (block) -> legacy allow, silent" "TASK_RUNNER_STOP_GATE=block" "$J" 0 __NONE__
 
 # 12) non-numeric count (a quoted "13") -> MALFORMED, never a silent disarm
-printf '{"head":"%s","cards_total":"13","cards_done":10,"cards_parked":0}' "$HEAD" > "$GP"
+printf '{"closed_by":"close-run.sh","head":"%s","cards_total":"13","cards_done":10,"cards_parked":0}' "$HEAD" > "$GP"
 check "string card count (default) -> malformed exit 2" "" "$J" 2 "malformed"
 check "string card count (warn) -> malformed print-only exit 0" "TASK_RUNNER_STOP_GATE=warn" "$J" 0 "malformed"
 
 # 13) partially present fields (one count missing) -> MALFORMED, blocks under block mode
-printf '{"head":"%s","cards_total":13,"cards_done":10}' "$HEAD" > "$GP"
+printf '{"closed_by":"close-run.sh","head":"%s","cards_total":13,"cards_done":10}' "$HEAD" > "$GP"
 check "missing one count field (block) -> malformed exit 2" "TASK_RUNNER_STOP_GATE=block" "$J" 2 "malformed"
 
 # 14) inconsistent bookkeeping (done+parked > total) -> MALFORMED
-printf '{"head":"%s","cards_total":3,"cards_done":3,"cards_parked":1}' "$HEAD" > "$GP"
+printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":3,"cards_parked":1}' "$HEAD" > "$GP"
 check "done+parked > total (default) -> malformed exit 2" "" "$J" 2 "malformed"
 check "done+parked > total (warn) -> malformed print-only exit 0" "TASK_RUNNER_STOP_GATE=warn" "$J" 0 "malformed"
 
 # 15) zero-card index (total=0, nothing done) -> complete, allow silent
-printf '{"head":"%s","cards_total":0,"cards_done":0,"cards_parked":0}' "$HEAD" > "$GP"
+printf '{"closed_by":"close-run.sh","head":"%s","cards_total":0,"cards_done":0,"cards_parked":0}' "$HEAD" > "$GP"
 check "cards_total=0 (block) -> complete allow, silent" "TASK_RUNNER_STOP_GATE=block" "$J" 0 __NONE__
 
 # 16) run REGISTERED as an index run (sentinel carries index_path) but gate-pass has no
 #     counts -> malformed warn, never a silent legacy allow
 printf '{"slug":"demo-run","base":"HEAD","index_path":".cc-artifacts/taskmaster/tasks/x/00-INDEX.md"}' > "$SENT"
-printf '{"head":"%s"}' "$HEAD" > "$GP"
+printf '{"closed_by":"close-run.sh","head":"%s"}' "$HEAD" > "$GP"
 check "index-registered run, counts absent (default) -> exit 2" "" "$J" 2 "malformed"
 check "index-registered run, counts absent (warn) -> print-only exit 0" "TASK_RUNNER_STOP_GATE=warn" "$J" 0 "malformed"
 
@@ -225,7 +234,7 @@ check "block still fires after a warn-mode stop" "" "$J" 2 "no recorded pass of 
 NC="$ROOT/plugins/task-runner/scripts/negative-control.sh"
 NCDIR="$REPO/.cc-artifacts/task-runner/nc"
 printf '{"slug":"t","branch":"%s","index_path":"x/00-INDEX.md"}' "$(git -C "$REPO" rev-parse --abbrev-ref HEAD)" > "$SENT"
-printf '{"head":"%s","cards_total":3,"cards_done":3,"cards_parked":0}' "$HEAD" > "$GP"
+printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":3,"cards_parked":0}' "$HEAD" > "$GP"
 
 # no nc/ dir at all -> legacy allow (run did not opt into the convention)
 rm -rf "$NCDIR"
@@ -291,7 +300,7 @@ RVDIR="$REPO/.cc-artifacts/task-runner/rv"
 OBS="$ROOT/plugins/task-runner/hooks/rv-observe.sh"
 RS="$ROOT/plugins/task-runner/scripts/review-skip.sh"
 rm -rf "$NCDIR" "$NCRED"                          # isolate: this section tests rv/ only
-printf '{"head":"%s","cards_total":3,"cards_done":3,"cards_parked":0}' "$HEAD" > "$GP"
+printf '{"closed_by":"close-run.sh","head":"%s","cards_total":3,"cards_done":3,"cards_parked":0}' "$HEAD" > "$GP"
 
 rm -rf "$RVDIR"
 check "no rv dir at all -> legacy allow" "" "$J" 0 __NONE__
@@ -375,7 +384,7 @@ RS2="$ROOT/plugins/task-runner/scripts/reduction-record.sh"
 BGDIR="$REPO/.cc-artifacts/task-runner/bg"; RTDIR="$REPO/.cc-artifacts/task-runner/rt"
 REDDIR="$REPO/.cc-artifacts/task-runner/reductions"
 rm -rf "$RVDIR" "$REDDIR"; mkdir -p "$BGDIR"
-printf '{"head":"%s","cards_total":1,"cards_done":1,"cards_parked":0}' "$HEAD" > "$GP"
+printf '{"closed_by":"close-run.sh","head":"%s","cards_total":1,"cards_done":1,"cards_parked":0}' "$HEAD" > "$GP"
 
 check "bg dir armed, no verdict record for HEAD -> block" "" "$J" 2 "left no verdict record"
 printf '{"head":"%s","verdict":"empty-suite"}' "$HEAD" > "$BGDIR/bg-$HEAD.json"
@@ -446,7 +455,7 @@ echo a > "$K/a.txt"; git -C "$K" add -A; git -C "$K" commit -qm start; KSTART="$
 echo b >> "$K/a.txt"; git -C "$K" commit -qam card; KHEAD="$(git -C "$K" rev-parse HEAD)"
 KTR="$K/.cc-artifacts/task-runner"; mkdir -p "$KTR/nc" "$KTR/rv" "$KTR/bg"
 printf '{"slug":"k-run","start_sha":"%s"}' "$KSTART" > "$KTR/active-run.json"; touch -t 200001010000 "$KTR/active-run.json"
-printf '{"head":"%s","cards_total":2,"cards_done":2,"cards_parked":0}' "$KHEAD" > "$KTR/gate-pass.json"
+printf '{"closed_by":"close-run.sh","head":"%s","cards_total":2,"cards_done":2,"cards_parked":0}' "$KHEAD" > "$KTR/gate-pass.json"
 KJ='{"cwd":"'"$K"'","stop_hook_active":false}'
 check_keep "k=4 missing kinds -> one block with the count in its lead line" "" "$KJ" 2 \
   "Not finished: 4 things must be done before the task-runner run k-run can close:"
@@ -476,6 +485,35 @@ printf '{"head":"%s","verdict":"covered"}' "$KHEAD" > "$KTR/bg/bg-$KHEAD.json"
 check_keep "all 4 supplied after the one block -> the next stop passes, silent" "" "$KJ" 0 __NONE__
 [ -z "$out" ] && { echo "PASS: a stop that owes nothing prints nothing on stdout"; pass=$((pass+1)); } \
   || { echo "FAIL: a stop that owes nothing printed <$out>"; fail=$((fail+1)); }
+
+# ---- the close, end to end: task-runner's close-run.sh writes the pass, candor reads what it wrote ----------
+# A Verify: range index registered by register-run.sh: card 01 parked, so criterion 1 is missing:, and card 03 skipped. The
+#   range review is recorded by rv-observe, the suite by check-receipt.sh, the verdict as behavioral-gate.sh writes it.
+TRS="$ROOT/plugins/task-runner/scripts"; E="$WS/e2e"; mkdir -p "$E/x"
+git -C "$E" init -q; git -C "$E" config user.email t@t.t; git -C "$E" config user.name t
+echo a > "$E/a.txt"; git -C "$E" add -A; git -C "$E" commit -qm start; EH="$(git -C "$E" rev-parse HEAD)"
+printf '# Cards\nVerify: range\n\n| Card | Status |\n|---|---|\n| 01 | parked (evidence: 3 cycles) |\n| 02 | done |\n| 03 | skipped — the user dropped it |\n\n## Coverage\n\n| Success criterion | Covered by |\n|---|---|\n| 1. The export works | 01 |\n| 2. The import works | 02 |\n' > "$E/x/00-INDEX.md"
+(cd "$E" && bash "$TRS/register-run.sh" --index x/00-INDEX.md >/dev/null 2>&1); touch -t 200001010000 "$E/.cc-artifacts/task-runner/active-run.json"
+printf '{"cwd":"%s","tool_name":"Skill","tool_input":{"skill":"code-review:review","args":"RV-RANGE: %s"}}' "$E" "$(printf '%s' "$EH" | cut -c1-12)" | bash "$OBS" >/dev/null 2>&1
+(cd "$E" && bash "$TRS/check-receipt.sh" run --name suite -- true >/dev/null 2>&1)
+printf '{"head":"%s","verdict":"covered"}' "$EH" > "$E/.cc-artifacts/task-runner/bg/bg-$EH.json"
+cr_out=$(cd "$E" && bash "$TRS/close-run.sh" 2>&1); cr_rc=$?
+if [ "$cr_rc" = 0 ] && [ -f "$E/.cc-artifacts/task-runner/closed-run.json" ] \
+   && [ "$(jq -c '[.closed_by, .cards_done, .cards_parked, .cards_skipped, .not_delivered]' "$E/.cc-artifacts/task-runner/gate-pass.json")" = '["close-run.sh",1,1,1,["1. The export works"]]' ]; then
+  echo "PASS: close-run.sh closes the run with the index's counts and the missing criterion"; pass=$((pass+1))
+else
+  echo "FAIL: close-run.sh (rc=$cr_rc out=<$cr_out>)"; fail=$((fail+1))
+fi
+EJ() { jq -cn --arg cwd "$E" --arg tp "$1" '{cwd:$cwd,stop_hook_active:false,transcript_path:$tp}'; }
+ER="$WS/e2e-report.jsonl"; jq -cn --arg t "$(printf 'Run closed.\n\n%s' "$cr_out")" '{type:"assistant",message:{content:[{type:"text",text:$t}]}}' > "$ER"
+check "close-run.sh's lines copied into the report -> allow, and the closed run retired" "" "$(EJ "$ER")" 0 __NONE__
+[ ! -e "$E/.cc-artifacts/task-runner/closed-run.json" ] && { echo "PASS: candor retired closed-run.json"; pass=$((pass+1)); } || { echo "FAIL: closed-run.json kept"; fail=$((fail+1)); }
+(cd "$E" && mv .cc-artifacts/task-runner/gate-pass.json gp.keep && bash "$TRS/register-run.sh" --index x/00-INDEX.md >/dev/null 2>&1)
+touch -t 200001010000 "$E/.cc-artifacts/task-runner/active-run.json"; printf '{}' > "$E/.cc-artifacts/task-runner/rv/range-$(printf '%s' "$EH" | cut -c1-12).json"
+(cd "$E" && bash "$TRS/check-receipt.sh" run --name suite -- true >/dev/null 2>&1); printf '{"head":"%s","verdict":"covered"}' "$EH" > "$E/.cc-artifacts/task-runner/bg/bg-$EH.json"
+(cd "$E" && bash "$TRS/close-run.sh" >/dev/null 2>&1)
+EH2="$WS/e2e-hidden.jsonl"; jq -cn '{type:"assistant",message:{content:[{type:"text",text:"Run closed. Skipped: 03 — the user dropped it."}]}}' > "$EH2"
+check "a report that leaves out close-run.sh's Not delivered: line -> block naming the criterion" "" "$(EJ "$EH2")" 2 "1. The export works"
 
 printf -- '---- %s passed, %s failed ----\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

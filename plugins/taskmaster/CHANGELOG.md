@@ -2,9 +2,13 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
-## 0.68.12 — 2026-12-10
+## 0.68.13 — 2026-12-10
 
 - **`serve.test.sh` no longer fails about one run in 280.** Its another-project case sent the project id in upper case, and an id made only of digits has none, so the server rightly took the post. A letter now replaces the first digit in that case. Standing: gate — the harness, red on 0.68.11 with a temp path whose id is all digits.
+
+## 0.68.12 — 2026-12-10
+
+- **Harness only.** `scripts/__tests__/index-grammar.test.sh` feeds a `skipped-later` cell to the lint, coverage-close and park-check (each names it, no status word) and to candor's clause 4 (no skipped card), and checks candor's copied status words against card-status.sh's. Its typed gate passes carry task-runner 0.68.13's `closed_by`, and candor's read closes card 100 first, since candor 0.18.4 holds `cards_done` to the index. No shipped file changed; the version moves because the bump gate counts a harness as functional.
 
 ## 0.68.11 — 2026-12-09
 
