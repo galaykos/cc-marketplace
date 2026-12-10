@@ -2178,3 +2178,123 @@ pc_undefined_terms() {
   printf '%s\n' "$out"
   return 1
 }
+
+# pc_scan_floor <label> <visited> <pathspec>... — a caller's loop that visited no file, or fewer than git tracks (and the disk holds) under its pathspecs: prints "scan-floor <label> visited <n> of <m> tracked", returns 1.
+# Misses a loop that visits every file and checks nothing in it, scope its pathspecs never name, and partial loss outside a git work tree, where only the zero floor holds.
+# Why, limits, history: rationale/derivations/scripts-lib.md § pc_scan_floor
+pc_scan_floor() {
+  local label="$1" visited="$2" tracked=0 f
+  shift 2
+  case "$visited" in ''|*[!0-9]*)
+    printf 'scan-floor %s visited %s (not a count)\n' "$label" "${visited:-<empty>}"
+    return 1 ;;
+  esac
+  if [ $# -gt 0 ] && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    while IFS= read -r -d '' f; do
+      [ -e "$f" ] && tracked=$((tracked + 1))
+    done < <(git ls-files -z -- "$@" 2>/dev/null)
+  fi
+  [ "$visited" -gt 0 ] && [ "$visited" -ge "$tracked" ] && return 0
+  printf 'scan-floor %s visited %s of %s tracked\n' "$label" "$visited" "$tracked"
+  return 1
+}
+
+# pc_hidden_chars <root>... — a zero-width, bidi, soft-hyphen, word-joiner, mid-file BOM or Unicode tag character in a UTF-8 file under the roots prints "hidden-char <path>:<line>:<col> U+XXXX"; reading no file prints "hidden-char-scan-empty <roots>". Returns 1 on either, 2 with no python3.
+# Misses homoglyphs, characters written as \u escapes, files not UTF-8, symlinked files, .git and node_modules, and a ZWJ or ZWNJ between two visible non-ASCII characters (emoji, Arabic, Indic), exempt on purpose; a flag emoji's tag characters do fail.
+# Why, limits, history: rationale/derivations/scripts-lib.md § pc_hidden_chars
+pc_hidden_chars() {
+  [ $# -gt 0 ] || set -- plugins
+  command -v python3 >/dev/null 2>&1 || { printf 'hidden-char-scan-unavailable (no python3)\n'; return 2; }
+  find "$@" \( -name .git -o -name node_modules \) -prune -o -type f -print0 2>/dev/null | python3 -I -c '
+import re, sys
+FIND = re.compile("[\u200b-\u200d\u2060\ufeff\u00ad\u202a-\u202e\u2066-\u2069\U000e0000-\U000e007f]")
+JOIN = "\u200c\u200d"
+read = bad = 0
+for raw in sys.stdin.buffer.read().split(b"\0"):
+    if not raw:
+        continue
+    try:
+        with open(raw, "rb") as fh:
+            text = fh.read().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        continue
+    read += 1
+    for m in FIND.finditer(text):
+        i = m.start()
+        ch = text[i]
+        if ch == "\ufeff" and i == 0:
+            continue
+        if (ch in JOIN and 0 < i < len(text) - 1 and ord(text[i - 1]) > 127 and ord(text[i + 1]) > 127
+                and not FIND.match(text, i - 1) and not FIND.match(text, i + 1)):
+            continue
+        line = text.count("\n", 0, i) + 1
+        col = i - text.rfind("\n", 0, i)
+        print("hidden-char %s:%d:%d U+%04X" % (raw.decode("utf-8", "replace"), line, col, ord(ch)))
+        bad = 1
+if read == 0:
+    print("hidden-char-scan-empty " + sys.argv[1])
+    bad = 1
+sys.exit(bad)
+' "$*"
+}
+
+# pc_prose_fidelity <old_md> <new_md> — net loss between two versions of one prose file: fewer negations in total, a condition word (unless, only if, otherwise, …) dropped, binding modals traded for permissive ones, or a code span, number or link gone; prints one "fidelity-<kind> <items>" line per kind, returns 1 if any, 2 if a file is unreadable or python3 is missing.
+# Misses fenced code blocks, a negation moved to another word ("not X" to "never X" keeps the total), a rule cut whole with no such word in it, a bare 1, list numbers, a fact moved to another sentence, and whether the loss was the point of the edit.
+# Why, limits, history: rationale/derivations/scripts-lib.md § pc_prose_fidelity
+pc_prose_fidelity() {
+  command -v python3 >/dev/null 2>&1 || return 2
+  [ -r "$1" ] && [ -r "$2" ] || return 2
+  python3 -I -c '
+import re, sys
+from collections import Counter
+Q = chr(39)
+def load(path):
+    with open(path, "rb") as fh:
+        t = fh.read().decode("utf-8", "replace")
+    t = t.replace(chr(0x2019), Q).replace(chr(0x2018), Q)
+    t = re.sub(r"(?ms)^[ \t]*(`{3,}|~{3,}).*?^[ \t]*\1[^\n]*$", " ", t)
+    spans = Counter(re.findall(r"`[^`\n]+`", t))
+    t = re.sub(r"`[^`\n]+`", " ", t)
+    links = Counter(re.findall(r"\]\(([^)\s]+)", t))
+    t = re.sub(r"\]\([^)]*\)", "] ", t)
+    links.update(re.findall(r"https?://[^\s)>\]]*[^\s)>\].,;:!?]", t))
+    t = re.sub(r"https?://[^\s)>\]]+", " ", t)
+    t = re.sub(r"(?m)^[ \t]*\d+[.)][ \t]", " ", t)
+    nums = Counter(n for n in re.findall(r"(?<![\w.-])\d+(?:[.,]\d+)*%?", t) if n != "1")
+    low = t.lower().replace("n" + Q + "t", " not")
+    def count(pattern):
+        return Counter(m.group(0) for m in re.finditer(pattern, low))
+    return {
+        "neg": count(r"\b(?:not|never|no|cannot|without|nothing|none|nor|neither|unable)\b"),
+        "cond": count(r"\b(?:unless|only\s+if|only\s+when|as\s+long\s+as|so\s+long\s+as|provided\s+that|otherwise|except\s+(?:when|if))\b"),
+        "bind": count(r"\b(?:must|shall|required|needs?\s+to|ha(?:ve|s)\s+to)\b"),
+        "perm": count(r"\b(?:may|might|can|could|optional|optionally)\b"),
+        "span": spans, "num": nums, "link": links,
+    }
+def norm(c):
+    return Counter({re.sub(r"\s+", " ", k): v for k, v in c.items()})
+def show(c, sign):
+    items = ["%s %s%d" % (k, sign, v) for k, v in sorted(c.items())]
+    return ", ".join(items[:6]) + (", and %d more" % (len(items) - 6) if len(items) > 6 else "")
+try:
+    old, new = load(sys.argv[1]), load(sys.argv[2])
+except OSError:
+    sys.exit(2)
+out = []
+on, nn = norm(old["neg"]), norm(new["neg"])
+if sum(nn.values()) < sum(on.values()):
+    out.append("fidelity-negation-dropped " + show(on - nn, "-"))
+lost = norm(old["cond"]) - norm(new["cond"])
+if lost:
+    out.append("fidelity-condition-dropped " + show(lost, "-"))
+bl, pg = norm(old["bind"]) - norm(new["bind"]), norm(new["perm"]) - norm(old["perm"])
+if bl and pg:
+    out.append("fidelity-modal-weakened " + show(bl, "-") + "; " + show(pg, "+"))
+for key, kind in (("span", "code-span-missing"), ("num", "number-missing"), ("link", "link-missing")):
+    lost = old[key] - new[key]
+    if lost:
+        out.append("fidelity-%s %s" % (kind, show(lost, "-")))
+print("\n".join(out)) if out else None
+sys.exit(1 if out else 0)
+' "$1" "$2"
+}
