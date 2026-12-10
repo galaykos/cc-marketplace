@@ -2,10 +2,14 @@
 
 All notable changes to the task-runner plugin.
 
-## 0.68.20 — 2026-12-10
+## 0.68.21 — 2026-12-10
 
 - **behavioral-gate: an all-red mocha or cargo run reads `failing-suite`.** `0 passing` over `2 failing`, or `0 passed; 2 failed`, read `empty-suite`, under a `--runner` or `--runner-for` whose empty regex matches those words too. Exit 2 as before, with the right verdict and log line. A run with no tests still reads `empty-suite`. Gate: `behavioral-gate.test.sh` ZR.
 - **A saved reviewer return over 64 KiB ends on a whole character.** The cut could split a multi-byte UTF-8 character and leave its first bytes in `return-<id>@<type>.md`. The file's last line names the bytes kept. Gate: `rv-hooks.test.sh`.
+
+## 0.68.20 — 2026-12-10
+
+- **`worker-check.sh` counts a worker's new file written in the second the run registered.** bash before 5 (macOS `/bin/bash`) reads `-nt` to the whole second, so such a file's comments were left out of the comment-heavy count. The order inside the second now decides, read as `scope.sh` reads it, and a file of the registration's own time counts as the worker's. Standing: gate — `worker-check.test.sh`, red on 0.68.19 under bash 3.2 (the same-time case under bash 5 too).
 
 ## 0.68.19 — 2026-12-10
 

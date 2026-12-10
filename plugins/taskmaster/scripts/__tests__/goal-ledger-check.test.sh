@@ -93,6 +93,29 @@ mkdir -p .cc-artifacts/taskmaster; printf -- '- decision: x\n' >> .cc-artifacts/
 run_case "R6: an entry appended at the cwd-relative path counts" 0 "" --slug mono
 touch -t 201901010000 .cc-artifacts/taskmaster/goal-ledger-mono.md
 run_case "R6 twin: a cwd-relative ledger older than the project-root one is stale" 2 "no-entries" --slug mono
+# The same inside one second, which bash 3.2 reads -nt to: the order within it decides, and a tie is stale. Times pinned with python3.
+# pin_ns <ns> <file>...: atime and mtime to <ns> since the epoch; status 1 without python3 or on a filesystem that keeps less.
+pin_ns() { command -v python3 >/dev/null 2>&1 && python3 -c 'import os, sys
+n = int(sys.argv[1])
+for f in sys.argv[2:]:
+    os.utime(f, ns=(n, n))
+    if os.stat(f).st_mtime_ns != n: sys.exit(1)' "$@" 2>/dev/null; }
+sec_of() { python3 -c 'import os, sys; print(os.stat(sys.argv[1]).st_mtime_ns // 10**9)' "$1" 2>/dev/null; } # <file>: its mtime's whole second
+NSEC=1000000000
+hl=.cc-artifacts/taskmaster/goal-ledger-mono.md; rl="$proj/.cc-artifacts/taskmaster/goal-ledger-mono.md"
+if SEC=$(sec_of "$rl") && pin_ns $((SEC * NSEC + 100000000)) "$rl" && pin_ns $((SEC * NSEC + 900000000)) "$hl"; then
+  run_case "same second: a cwd-relative entry written after --init counts" 0 "" --slug mono
+  pin_ns $((SEC * NSEC + 900000000)) "$rl"; pin_ns $((SEC * NSEC + 100000000)) "$hl"
+  run_case "same second: a cwd-relative ledger older than --init is stale" 2 "no-entries" --slug mono
+  # A link made later is dated by the file it names.
+  mv "$hl" "$tmp/real-ledger.md"; ln -s "$tmp/real-ledger.md" "$hl"
+  run_case "same second: a link made after --init to a ledger older than it is stale" 2 "no-entries" --slug mono
+  rm "$hl"; mv "$tmp/real-ledger.md" "$hl"
+else
+  printf 'SKIP: same-second ledger cases: no python3, or whole-second mtimes\n'
+fi
+touch -r "$rl" "$hl"
+run_case "a cwd-relative ledger of the project-root one's own time is stale" 2 "no-entries" --slug mono
 rm -r "$proj/packages/app/.cc-artifacts"
 run_case "R6 twin: header-only project-root ledger, nothing at the cwd path -> no-entries" 2 "no-entries" --slug mono
 cd "$here"

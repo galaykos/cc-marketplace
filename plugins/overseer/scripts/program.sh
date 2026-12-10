@@ -109,6 +109,9 @@ now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 in_list() { local x="$1"; shift; for w in "$@"; do [ "$w" = "$x" ] && return 0; done; return 1; }
 # index_header <00-INDEX.md>: the lines above the index's first table, the only lines taskmaster's index grammar lets hold a marker.
 index_header() { awk '/^\|/ { exit } { print }' "$1" 2>/dev/null; }
+# newer <a> <b>: a is newer than b. bash before 5 reads -nt to the whole second, so find -L -newer (-L follows a link as -nt does)
+# decides only when neither -nt direction holds. GNU and current BSD find keep the nanoseconds; -nt stays for a find that does not (busybox).
+newer() { [ "$1" -nt "$2" ] || { ! [ "$2" -nt "$1" ] && [ -n "$(find -L "$1" -prune -newer "$2" 2>/dev/null)" ]; }; }
 arg() { [ -n "${2:-}" ] || { echo "program.sh: $1 needs a value" >&2; exit 3; }; printf '%s' "$2"; }
 # noclobber creates the lock with O_EXCL inside the shell; not mkdir(1) (uutils' exits 0 when it loses the race) nor flock (macOS lacks it).
 lock() {
@@ -839,7 +842,7 @@ case "$cmd" in
           mid=$(index_header "$i" | sed -nE 's/^Milestone: ([A-Za-z0-9][A-Za-z0-9._-]*)[[:space:]]*$/\1/p' | head -n 1)
           if [ -n "$mid" ]; then [ "$mid" = "$ms" ] || continue
           else printf '%s\n' "$i" | grep -qE "$idre" || head -5 "$i" | grep -qE "$idre" || continue; fi
-          if [ -z "$idx" ] || [ "$i" -nt "$idx" ]; then idx="$i"; fi
+          if [ -z "$idx" ] || newer "$i" "$idx"; then idx="$i"; fi
         done < <(find "$root/.cc-artifacts/taskmaster/tasks" "$root/taskmaster-docs/tasks" -name 00-INDEX.md 2>/dev/null)
         [ "$msize" = S ] || [ -n "$idx" ] || warn="$warn
   size $msize: $ms is briefed to taskmaster (/taskmaster:task <brief>), and no card index under .cc-artifacts/taskmaster/tasks/ registered after $ms names it — a direct worker here needs a decisions.md row saying why the pipeline was skipped"

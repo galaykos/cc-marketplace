@@ -599,7 +599,7 @@ another host version's shape are unprobed. The file proves what the host sent, n
 
 L-336d. The id classes take `.`, so a prompt ending "RV-CARD: 05." recorded `rv-seen-05..json`, `rv-agent-05.@<type>.json` and `return-05.@<type>.md`. The gate counts distinct ids, so the count still held, but the UI-review check globs `rv-agent-05@*`, so card 05's ui-ux-reviewer record never matched. "RT-LENS: logic." gave `rt-lens-logic..json`. `ids` and `first` now drop trailing dots; an inner dot (`1.4`) stays, and an id made only of dots is empty, so nothing is recorded for it.
 
-### The cut ends on a character (0.68.20, 2026-12-10)
+### The cut ends on a character (0.68.21, 2026-12-10)
 
 R332-res. `head -c 65536` could split a UTF-8 character and leave its first bytes at the end of the saved text. A byte of 10xxxxxx only continues a character, so while the first dropped byte is one the cut steps back, at most 4 bytes. `od` reads the byte: bash 3.2's own byte handling differs by locale. The harness cuts inside and right after characters of 2, 3 and 4 bytes and compares the whole file.
 
@@ -1573,7 +1573,7 @@ Backlog row L359-Q2 (PR #359's report, Q2), the coordinator's picks. Standing: `
 - **The review round (PR #379).** Two reviewers, one of them running real jest, vitest, Playwright, bun, node and cargo: 1 critical, 10 highs, and mediums and lows, fixed in one round where they were in the boundary; each case under "Forms the first cut missed" that names a finding was red on the first cut. vitest's unhandled `Errors` count, Playwright's errors outside a test, cargo's abort, bun's `--bail`, jest's `N of M total` and Maven's tag under a docker compose prefix read covered before it. vitest prints `Errors` under dangerouslyIgnoreUnhandledErrors too (not run), which the header's Misses names.
 - **Not changed.** An all-red mocha or cargo run (`0 passing`, `0 passed`) reads `empty-suite`, not `failing-suite`, whatever the exit status: the parsers test for zero first. Exit 2 either way.
 
-### 2026-12-10 — an all-red run is not an empty one (0.68.20)
+### 2026-12-10 — an all-red run is not an empty one (0.68.21)
 
 L379-F1: what "Not changed" in the entry above named. `parse_js` and `parse_rs` test for a zero count once no positive one shows, so mocha's `0 passing` and cargo's `0 passed` read `empty-suite` with every test red; `verdict_custom` did when the caller's regex is those words. `all_red` asks `wrapped_red` first, whose forms are whole lines, and takes only mocha's, cargo's and nextest's. Narrow on purpose: a jest file that would not load (`Test Suites: 1 failed`, `Tests: 0 total`) ran no test and stays `empty-suite`. Output captured from mocha 12.0.3 and cargo 1.100.1. Harness ZR: 14 cases, 9 red on 0.68.17's script; the other 5 hold the empty runs. The nextest case is written by hand.
 
@@ -2608,6 +2608,8 @@ called by the runner after each worker. Thresholds (20 lines and 30%) are a choi
 in a 40-line file stays silent, a docblock per function trips it. Not caught: a migration run against the dev
 database (d89db2df) leaves no diff, so no script here sees it; track-orchestration's `<run-branch>-track-*`
 branches are exempt from the stray check.
+
+- 2026-12-10 (task-runner 0.68.20, backlog P15; L348-5). The test for an untracked file was `[ file -nt sentinel ]`, which bash before 5 reads to the whole second: a file a worker wrote in the registration's second was left out of the comment count. It is now "skip the file only when the sentinel is newer", by `scope.sh`'s `newer`, so a tie counts as the worker's: a finding is shown to the runner, who can look, while a miss is silent. Ties left: a filesystem with whole-second times, and bash before 5 with busybox's find, where a user's own file saved in the registration's second also counts. The stray-commit test compares whole seconds too (git keeps no finer commit time) and a tie there still reads as before the run: a commit made just before registering, which is how a run starts, would be reported otherwise.
 
 ## plugins/task-runner/commands/run.md
 
