@@ -7,7 +7,10 @@ Named by filename and standing, per `CLAUDE.md`'s has-teeth convention:
 count it carries. Beyond the four scripts: each harness under `scripts/smoke/` is its own named CI
 step. The plugin harnesses (author-time lints) run in one shared CI step globbing
 `plugins/*/scripts/__tests__/*.test.sh`, so ANY plugin shipping a harness is enforced the moment it
-lands. `scripts/eval-cases.sh` (`CLAUDE.md` § Evals) and `scripts/mod-tests.sh` are steps of
+lands. The job `plugin-tests-bash32` runs the same harnesses again under bash 3.2, macOS's `/bin/bash`, in
+a container (`scripts/bash32-harnesses.sh`, after its own self-test; run one by path to reproduce a
+red), and the step "bash 3.2 parse check" (`scripts/bash32-check.sh`) parses every tracked `.sh`
+there. `scripts/eval-cases.sh` (`CLAUDE.md` § Evals) and `scripts/mod-tests.sh` are steps of
 their own, and so is `scripts/gate-mutations.sh`, in a job of its own: each named defect in
 `scripts/gate-mutations.tsv` must turn its harness red, after the runner's own self-test. The host's own validator, `claude plugin validate --strict` over
 every plugin and the marketplace manifest, runs through `scripts/official-validate.sh` with its
