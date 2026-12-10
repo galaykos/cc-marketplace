@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# card-paths-lint.sh — author-time FILESYSTEM lint for one task card: an unreplaced template token (__B__, {{x}}), a mode="edit" <file> or a <reuse> path that does not exist, a <verify> path that neither exists nor is created by this card or a sibling card. Exit 2 with one `card-paths: <reason>: <detail>` line per hit; 0 clean; 3 usage. WARN (exit unchanged): a <reuse> symbol not found in its file.
+# card-paths-lint.sh — author-time FILESYSTEM lint for one task card: an unreplaced template token (__B__, {{x}}), a mode="edit" <file> or a <reuse> path that does not exist, a <verify> path that neither exists nor is created by this card or a sibling card. Exit 2 with one `card-paths: <reason>: <detail>` line per hit; 0 clean; 3 usage; 4 card-read.sh is missing (no verdict). WARN (exit unchanged): a <reuse> symbol not found in its file.
 # Misses: a <reuse> symbol that is present but is the wrong code, a file the change needs but the card never lists, a stale card number in prose, a path built from a variable or a glob in <verify>, a sibling that creates the file only after this card runs (order is the index's job).
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/card-paths-lint.sh
 set -uo pipefail
@@ -25,6 +25,7 @@ if [ -z "$root" ]; then
 fi
 [ -d "$root" ] || usage
 
+. "$(dirname "$0")/card-read.sh" 2>/dev/null || { printf '%s: card-read.sh is missing beside this script; no verdict on the card\n' "$PROG" >&2; exit 4; }
 # Run record (card-lint-record.sh), written on both outcomes: the lint ran and what it said, never that the card is good.
 . "$(dirname "$0")/card-lint-record.sh" 2>/dev/null || true
 record() { command -v cardlint_write >/dev/null 2>&1 && cardlint_write card-paths "$card" "$1"; return 0; }
@@ -60,21 +61,13 @@ while IFS= read -r l; do
   f="$root/$p"; [ -f "$f" ] || f="$p"
   bare=${sym##*::}; bare=${bare##*->}; bare=${bare##*.}
   [ -n "$sym" ] && [ -f "$f" ] && ! grep -qF -- "$bare" "$f" && warns="${warns}card-paths: WARN reuse-symbol: ${sym} not found in ${p}"$'\n'
-done < <(grep -E '^<reuse([ />]|$)' "$card")
+done < <(grep -E '^[[:space:]]*<reuse([ />]|$)' "$card")
 
 # 3. A path the verify command runs: it must exist now or be created by this card or a sibling.
-vline=$(grep -m1 -oE '<verify>.*</verify>' "$card" | sed -e 's/<verify>//' -e 's#</verify>##')
-[ -n "$vline" ] || vline=$(grep -m1 -E '^\*\*Verify:\*\*' "$card" | sed -E 's/^\*\*Verify:\*\*[[:space:]]*//')
-if [ -n "$vline" ]; then
-  while IFS= read -r p; do
-    p=${p#./}
-    [ -n "$p" ] || continue
-    exists "$p" || is_created "$p" || hit verify-target-missing "$p"
-  # A pytest node id (tests/test_a.py::test_x) is checked on its file part.
-  done < <(printf '%s\n' "$vline" | tr -d '`"'"'" | tr ' =' '\n\n' | sed 's/::.*$//' \
-           | grep -E '^[A-Za-z0-9_.@-][A-Za-z0-9_./@-]*/[A-Za-z0-9_.@-]+\.[A-Za-z0-9]{1,6}$' \
-           | grep -vE '^(https?|file):|^\.\./|^/|[*?]' | sort -u)
-fi
+while IFS= read -r p; do
+  [ -n "$p" ] || continue
+  exists "$p" || is_created "$p" || hit verify-target-missing "$p"
+done < <(card_verify_paths "$card")
 
 [ -n "$warns" ] && printf '%s' "$warns" >&2
 if [ -n "$hits" ]; then
