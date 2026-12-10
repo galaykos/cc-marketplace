@@ -24,12 +24,12 @@ case "$statuses" in '' | *[!a-z_\ ]*) usage "card-status.sh --statuses printed n
 [ -z "$rows" ] || printf '%s\n' "$rows" | awk -F'\t' 'NF < 3 { exit 1 }' || usage "card-status.sh --list --words printed a row with no status-word column"
 
 # card_criterion_refs <card>: one line per id the card's <proof> cites with <criterion ref="C3"/> or <criterion ref="C3">text</criterion>, read only where an element
-# opens its line or follows another, so a ref quoted in a criterion's text or in a fence is none. The same text is in
+# opens its line or follows another, so a ref quoted in a fence or in a criterion's text is none (a text that quotes </criterion> too ends there). The same text is in
 # taskmaster's scripts/card-read.sh, checked by its index-grammar.test.sh.
 card_criterion_refs() {
   LC_ALL=C awk '{ sub(/\r$/, "") }
-    /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
-    fence { next }
+    /^ ? ? ?(```+[^`]*|~~~.*)$/ { m = $0; sub(/^ */, "", m); m = substr(m, 1, 3); if (fence == "") fence = m; else if (m == fence) fence = ""; next }
+    fence != "" { next }
     !on && /^[[:space:]]*<proof([[:space:]>]|$)/ { on = 1; sub(/^[[:space:]]*<proof[^>]*>/, "") }
     !on { next }
     { line = $0; sub(/^[[:space:]]+/, "", line)
@@ -41,6 +41,7 @@ card_criterion_refs() {
           i = index(line, ">"); if (line !~ /^<criterion[[:space:]>\/]/ || !i) break
           tag = substr(line, 1, i); line = substr(line, i + 1)
           if (match(tag, /[[:space:]]ref="[^"]*"/)) print substr(tag, RSTART + 6, RLENGTH - 7)
+          else if (match(tag, /[[:space:]]ref=[^[:space:]>]+/)) print substr(tag, RSTART + 5, RLENGTH - 5)
           crit = (tag !~ /\/>$/)
         }
         sub(/^[[:space:]]+/, "", line)
@@ -70,6 +71,7 @@ REFS="$refs" ROWS="$rows" LRC="$lrc" STATUSES="$statuses" LC_ALL=C awk -F'|' '
   function row_id(s,   d) {
     if (!match(s, /^C[0-9]+/)) return ""
     d = substr(s, 1, RLENGTH); s = substr(s, RLENGTH + 1); sub(/^[*_`]+/, "", s)
+    if (s ~ /^[[:space:]]*(and|or|to|&|\/|-|–|—|\.\.+)[[:space:]]*[*_`]*C[0-9]/) return ""
     return (s == "" || s ~ /^[.):[:space:]]/) ? cid(d) : ""
   }
   function show(s) { return length(s) > 70 ? substr(s, 1, 67) "..." : s }

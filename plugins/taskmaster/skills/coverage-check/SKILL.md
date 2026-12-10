@@ -23,7 +23,8 @@ card's acceptance criteria would, if met, make that criterion true.
 One half is mechanical when the spec numbers its criteria (`C1.`) and cards cite them
 (`<criterion ref="C1"/>`): `card-set-lint.sh` FAILs a cited id the spec does not number and WARNs
 on a numbered criterion no card cites (`criterion-gap`). Meaning stays yours: a cite is the
-author's claim, so a cited criterion can be a GAP and an uncited one covered.
+author's claim, so a cited criterion can be a GAP and an uncited one covered. The cite you overrule
+comes off the card (a card edit, no question): `coverage-close.sh` would count it as delivering.
 
 A second correspondence, when the spec has a `## Visual contract` section: each
 binding visual/creative entry against the card(s) that build that surface. A

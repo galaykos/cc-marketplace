@@ -1788,7 +1788,9 @@ itself to skip its rows (its own trim and header test), a second copy of card-st
 
 ### 2026-12-10 — join by criterion id (0.68.17, backlog P20, WP10)
 
-A row that opens with `C<n>` takes the cards that cite it as well as those in its `Covered by` cell. The union, not the ids alone: a set half converted, or a table coverage-check corrected by hand, would otherwise lose a card today's reading counts, and the close would go green over it. A citing card with no card row is left out: a dropped card's file must not hold a run open. The function that reads the cites is a copy of taskmaster's card-read.sh (a plugin cannot source another's file); `index-grammar.test.sh` compares the two.
+A row that opens with `C<n>` takes the cards that cite it as well as those in its `Covered by` cell. The union, not the ids alone: a set half converted, or a table coverage-check corrected by hand, would otherwise lose a card today's reading counts, and the close would go green over it. A citing card with no card row is left out: a dropped card's file must not make the close report a criterion undelivered. The function that reads the cites is a copy of taskmaster's card-read.sh (a plugin cannot source another's file); `index-grammar.test.sh` compares the two.
+
+Review round (PR #384): a row opening with two ids or a range written with blanks (`C1 and C2.`, `C1 – C3`) joined as its first id and dropped the rest; it now joins as none, as `C1-C3` did. A cite coverage-check overrules comes off the card (its SKILL.md), since the union would count it as delivering.
 
 ## plugins/task-runner/scripts/dispatch-lint.sh
 

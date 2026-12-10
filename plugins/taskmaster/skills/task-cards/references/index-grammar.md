@@ -109,6 +109,7 @@ shows. One line per phase, in this order, `ran` or `skipped`, then what came of 
 - lints: ran — 4 cards, 0 FAIL
 ```
 
+A phase an earlier session may have run and this one did not see is `skipped — not in this session`.
 A later coverage-check or lint run edits its own line. An index without the section is as good.
 
 ## What checks it

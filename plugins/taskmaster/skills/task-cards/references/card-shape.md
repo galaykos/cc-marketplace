@@ -32,7 +32,7 @@ its index is checked against the set only when the index is next written; with n
 | a `<reuse>` path exists (or a sibling card creates it) / its `symbol` appears in that file | **gate** / **WARN** — `card-paths-lint.sh` `reuse-missing` / `reuse-symbol` |
 | an `<invariant>` id exists in the spec's `## Shared state & invariants` and its text equals that row's Invariant cell | **gate** — `card-set-lint.sh` `invariant-unknown` / `invariant-drift` (spec path read from `00-INDEX.md`; no spec found → NOTE, unchecked) |
 | a spec invariant no card cites | **WARN** — `card-set-lint.sh` `invariant-orphan` |
-| an id a card cites, `<criterion ref="C3"/>` or `<criterion ref="C3">text</criterion>` in `<proof>`, is one the spec's `## Success criteria` numbers (`C3. …`) | **gate** — `card-set-lint.sh` `criterion-unknown` (a set whose cards cite none is not checked) |
+| an id a card cites, `<criterion ref="C3"/>` or `<criterion ref="C3">text</criterion>` in `<proof>`, is one the spec's `## Success criteria` numbers (`C3. …`) | **gate** — `card-set-lint.sh` `criterion-unknown` (spec found as for an invariant; no spec found → NOTE, unchecked; a set whose cards cite none is not checked) |
 | a numbered spec criterion no card cites / an id numbered twice / cards that cite none while others do | **WARN** / **WARN** / **NOTE** — `card-set-lint.sh` `criterion-gap` / `criterion-dup` / `criterion-uncited` |
 | the card proves the criterion it cites | **agent-graded** — coverage-check; a wrong but existing id passes every lint |
 | a card that touches shared state carries its `<invariant>`; the `<reuse>` is the right code to extend | **agent-graded** — spec-redteam and the reviewer; no lint knows what a diff will touch |

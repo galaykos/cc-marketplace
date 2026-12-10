@@ -618,6 +618,8 @@ three sets pass. Interface ordering is still checked for those, because an inter
 
 - 2026-12-10 (taskmaster 0.68.15, backlog P20, WP10: criterion ids). Coverage was matched by meaning alone, so "which criterion has no card" needed an agent. A spec may number its criteria and a card cite them; the lint checks the ids exist. Only an unknown id FAILs: it is the one finding that is wrong whatever the author meant (a criterion renumbered or removed after the cards). `criterion-gap` is a WARN because an accepted gap is legitimate and recorded in `## Coverage`; the mixed set a NOTE, since a set converts card by card. The whole block runs only when some card cites an id, so the 11 card sets in the repository on 2026-12-10, none of which does, draw the same bytes and exit as on 0.68.14. A spec with no ids makes every cite unknown: a cite of nothing is a mistake, not a legacy form. Residual: a `C3` given to another sentence passes.
 
+- Review round (PR #384, one round; taskmaster 0.68.15). The first draft toggled one fence flag on either mark, as the block's `cc_card_depends` does, so a `~~~` line inside a backtick fence (a Python traceback's underline) hid the spec's whole section and every cite read as unknown: exit 2 on a correct set. The spec read and `card_criterion_refs` remember the opening mark, take a fence only at up to three blanks and, for backticks, with no other backtick on the line. The section ends at a heading of its own level: under `### Success criteria` the next `###` section's `C1.` lines were read as criteria. `cc_card_depends` keeps its toggle (another plugin's copy of the block; reported).
+
 ## plugins/taskmaster/scripts/index-lint.sh
 
 Added 2026-12-07 (taskmaster 0.68.0), work package WP8 of the gitignored 12-06 plugin review (`.cc-artifacts/plugin-review-2026-12-06/SYNTHESIS.md`, items TM I3 and M-b, M3, M5, M7, M9 and TR §7.1 rows 15–19). Four plugins read a
@@ -824,6 +826,8 @@ milestone's diff touches UI (task-runner references/ui-walk.md).
 - 2026-12-08 (taskmaster 0.68.7). `LC_ALL=C`: in a UTF-8 locale GNU grep dropped a tag line holding a Latin-1 byte, so its `<interface>`, `<reuse>`, `<invariant>`, `<skill>`, `<walk>` or `<agent>` check was skipped and the card passed (case red on 0.68.6). The header now names walk-surface's known false FAIL, a route serving a listed media file (Next.js `/icon.png`, `/opengraph-image.png`), which only this section said (H01).
 
 - 2026-12-10 (taskmaster 0.68.15, backlog P20: WP10, L378-Q1). `no-criterion` matched the literal `<criterion>`, so `<criterion ref="C3">text</criterion>` would have read as none; it now takes attributes, and a self-closing cite does not count, since a worker with no spec open cannot check it. `criterion-ref` reads only a `<criterion>` that opens its line. An indented `<card>` drew `no-shape` while card-read.sh counted it a card; it is now linted as one. Beside a `**Verify:**` label it keeps its old reading, the legacy NOTE, so no card that passed can start to fail.
+
+- Review round (PR #384; taskmaster 0.68.15). Two old verdicts had changed: the column-0 test took a tab after `<card`, and `criterion-ref` read a quoted `<criterion ref=…>` on the second line of a criterion's text or in a fence. The first test is the old one again; the second reads the ids through `card_criterion_refs`, sourced for that check alone. `<criterion ref="C3"></criterion>` counts as a bare cite.
 
 ## plugins/taskmaster/scripts/goal-ledger-check.sh
 

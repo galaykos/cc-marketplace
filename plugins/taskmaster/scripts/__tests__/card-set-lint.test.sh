@@ -339,6 +339,25 @@ D="$T/crit-text"; crit_set "$D" 'C1. The export works.' 'C2. The import works.'
 awk '/^<proof>$/ { print; print "  <criterion ref=\"C1\">the export"; print "  works</criterion>"; print "<criterion>the lint FAILs <criterion ref=\"C7\"/> in prose</criterion>"; print "<criterion>and over lines:"; print "<criterion ref=\"C3\"/> is quoted too</criterion>"; print "```"; print "<criterion ref=\"C6\"/>"; print "```"; next } /^<must>$/ { print; print "<change>write <criterion ref=\"C5\"/></change>"; print "<criterion ref=\"C4\"/>"; next } { print }' "$D/cards/01-card.md" > "$D/x" && mv "$D/x" "$D/cards/01-card.md"
 awk '/^<proof>$/ { printf "<proof><criterion ref=\"C2\"/><criterion>c</criterion>"; next } { print }' "$D/cards/02-card.md" > "$D/x" && mv "$D/x" "$D/cards/02-card.md"
 said "a ref with text, indented and over two lines, and one on the <proof> line count; one quoted, fenced or outside <proof> does not" "$D/cards" 0 ""
+D="$T/crit-fence"; crit_set "$D" 'C1. The export works.' 'C2. The import works.'
+cite "$D/cards/01-card.md" C1; cite "$D/cards/02-card.md" C2
+tb=$(printf '```\n    raise X\n    ~~~~~~^^^\n~~~\n```\n```x``` inline opens nothing\n')
+{ printf '%s\n\n' "$tb"; cat "$D/specs/s.md"; } > "$D/x" && mv "$D/x" "$D/specs/s.md"
+TB="$tb" awk '/^<must>$/ { print "<current>"; print ENVIRON["TB"]; print "</current>" } { print }' "$D/cards/01-card.md" > "$D/x" && mv "$D/x" "$D/cards/01-card.md"
+said "a ~~~ line inside a backtick fence closes nothing, in the spec or a card" "$D/cards" 0 ""
+D="$T/crit-level"; crit_set "$D" 'C1. The export works.'
+cite "$D/cards/01-card.md" C1; cite "$D/cards/02-card.md" C2
+sed -i.bak -e 's/^## Success criteria/### Success criteria/' -e 's/^## Non-goals/### Constraints\
+\
+C1. Not one.\
+C2. Nor this.\
+\
+## Non-goals/' "$D/specs/s.md"
+said "a ### Success criteria section ends at the next ### heading" "$D/cards" 2 "$(unknown 2 C2)"
+D="$T/crit-latin1"; crit_set "$D" 'C1. The export works.'; cite "$D/cards/02-card.md" C1
+L1="$(printf '<criterion ref="C7">caf\351</criterion>')" awk '{ print } /^<proof>$/ { print ENVIRON["L1"] }' "$D/cards/01-card.md" > "$D/x" && mv "$D/x" "$D/cards/01-card.md"
+err=$(LC_ALL=C.UTF-8 bash "$L" --dir "$D/cards" 2>&1 >/dev/null); rc=$?
+if [ "$rc|$err" = "2|$(unknown 1 C7)" ]; then ok "a Latin-1 byte on a cite's line: the id is read in a UTF-8 locale"; else bad "a Latin-1 cite (rc=$rc err=$err)"; fi
 D="$T/crit-crlf"; crit_set "$D" 'C1. The export works.' 'C2. The import works.'
 cite "$D/cards/01-card.md" C1; cite "$D/cards/02-card.md" C7
 for f in "$D"/cards/0[12]*.md "$D/specs/s.md"; do awk '{ printf "%s\r\n", $0 }' "$f" > "$f.x" && mv "$f.x" "$f"; done

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # card-set-lint.sh — author-time lint across ONE card set: a <depends-on> naming no card or itself, a dependency cycle, an <interface consumer="Y"> whose card Y is missing or does not depend (directly or through others) on the producer, a card that edits or verifies a path a sibling creates without depending on that sibling, and an <invariant> whose id the spec's `## Shared state & invariants` lacks or whose text differs from that row's Invariant cell (spec path from --spec or 00-INDEX.md; WARN for a spec invariant no card cites), and a <criterion ref="C3"> whose id the spec's `## Success criteria` does not number (WARN for a numbered criterion no card cites or one numbered twice, NOTE for the cards that cite none; nothing at all when no card cites one). Exit 2 with one `card-set: <reason>: <detail>` line per finding on stderr, 0 clean, 3 usage, 4 card-read.sh is missing (no verdict).
-# Misses: a <criterion ref> that names the wrong criterion, so a C3 reused for another sentence (coverage-check judges meaning); a card that touches shared state but cites no <invariant>; a dependency the cards never declare (an import named only in prose), an interface written as prose outside <interface>, a path built from a variable or glob, ordering the index table overrides by hand, a create-order gap on a path already on disk (its creator ran), a <depends-on> example that opens a line before the card's own outside <must-not> and a code fence; no lint record is written, so card-lint-observe cannot see that it ran.
+# Misses: a <criterion ref> that names the wrong criterion, so a C3 reused for another sentence (coverage-check judges meaning), a spec criterion left with no id beside numbered ones; a card that touches shared state but cites no <invariant>; a dependency the cards never declare (an import named only in prose), an interface written as prose outside <interface>, a path built from a variable or glob, ordering the index table overrides by hand, a create-order gap on a path already on disk (its creator ran), a <depends-on> example that opens a line before the card's own outside <must-not> and a code fence; no lint record is written, so card-lint-observe cannot see that it ran.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/card-set-lint.sh
 set -uo pipefail
 # Bytes, not characters: in a UTF-8 locale GNU grep drops a line holding a Latin-1 byte as binary, so an <invariant> or <verify> on it would go unread.
@@ -164,10 +164,10 @@ ref	"*)
   if [ -n "$spec" ] && [ -f "$spec" ]; then
     nums=$(awk '
       { sub(/\r$/, "") }
-      /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
-      fence { next }
-      tolower($0) ~ /^##+[[:space:]]+success criteria/ { grab = 1; next }
-      /^##?[[:space:]]/ { grab = 0 }
+      /^ ? ? ?(```+[^`]*|~~~.*)$/ { m = $0; sub(/^ */, "", m); m = substr(m, 1, 3); if (fence == "") fence = m; else if (m == fence) fence = ""; next }
+      fence != "" { next }
+      # The section ends at the next heading of its own level or above.
+      match($0, /^#+[[:space:]]/) { lv = RLENGTH - 1; if (lv > 1 && tolower($0) ~ /^#+[[:space:]]+success criteria/) { grab = lv; next } if (lv <= grab) grab = 0 }
       !grab { next }
       { s = $0; sub(/^[[:space:]]*(\||#+|[-*+]|[0-9]+[.)])?[[:space:]]*(\[[ xX]\][[:space:]]*)?[*_`]*/, "", s)
         if (!match(s, /^C[0-9]+/)) next

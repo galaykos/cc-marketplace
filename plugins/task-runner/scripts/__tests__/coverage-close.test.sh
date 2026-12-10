@@ -79,9 +79,9 @@ closes() { # <name> <rc> <stdout, whole>
 index 'done' 'done' 'parked' | ids > "$S/00-INDEX.md"
 cards 'C1' 'C2' 'C2'; closes "ids naming the cards the table names: the same lines as before" 1 "partial: C2. The thing is wired and tested — 1 of 2 covering cards done (03 parked)
 uncovered: C3. A note nobody built"
-cards 'C1' 'C2' 'C1 C2'; closes "two cards cite C1 and the table names one: the parked one makes it partial; a card citing two criteria counts for both" 1 "partial: C1. The thing exists — 1 of 2 covering cards done (3 parked)
+cards 'C1' 'C2' 'C1 C3'; closes "two cards cite C1 and the table names one: the parked one makes it partial; a card citing two criteria counts for both" 1 "partial: C1. The thing exists — 1 of 2 covering cards done (3 parked)
 partial: C2. The thing is wired and tested — 1 of 2 covering cards done (03 parked)
-uncovered: C3. A note nobody built"
+missing: C3. A note nobody built — no covering card is done (3 parked)"
 cards 'C1 C3' 'C2' 'C2'; closes "a criterion the table leaves uncovered and a done card cites is delivered" 1 "partial: C2. The thing is wired and tested — 1 of 2 covering cards done (03 parked)"
 cards 'C1' 'C2' 'C2 C03'; closes "C03 is C3: only a parked card cites it, so it is missing" 1 "partial: C2. The thing is wired and tested — 1 of 2 covering cards done (03 parked)
 missing: C3. A note nobody built — no covering card is done (3 parked)"
@@ -99,6 +99,15 @@ index 'done' 'done' 'parked' | sed -e 's/^| 1\. /| **C1**: /' -e 's/^| 2\. /| C1
 closes "a bold id joins; a row opening with a range or two ids is read by its Covered by cell alone" 1 "partial: C1**: The thing exists — 1 of 2 covering cards done (3 parked)
 partial: C1-C2 The thing is wired and tested — 1 of 2 covering cards done (03 parked)
 uncovered: C1, C3: A note nobody built"
+for two in 'C3 and C4.' 'C3 – C4' 'C3 & **C4**' 'C3 / C4' 'C3..C4'; do
+  index 'done' 'done' 'done' | TWO="$two" awk '/^\| 3\. / { print "| " ENVIRON["TWO"] " A note | — | GAP |"; next } { print }' > "$S/00-INDEX.md"; cards 'C3' 'C2' 'C2'
+  out=$(bash "$C" --index "$S/00-INDEX.md" 2>&1)
+  case "$out" in "uncovered: C3"*) ok "a row opening \"$two\" holds two ids, so a card citing the first covers nothing" ;; *) bad "a row opening \"$two\" (out=$out)" ;; esac
+done
+index 'parked' 'done' 'done' | ids > "$S/00-INDEX.md"; cards '' 'C2' 'C2'
+printf '# 01\n\n<card id="01">\n<current>\n```\n    ~~~~~^^^\n```\n</current>\n<proof>\n<criterion ref="C2">caf\351</criterion>\n</proof>\n</card>\n' > "$S/01-x.md"
+out=$(LC_ALL=C.UTF-8 bash "$C" --index "$S/00-INDEX.md" 2>&1)
+case "$out" in *'partial: C2. The thing is wired and tested — 2 of 3 covering cards done (1 parked)'*) ok "a ~~~ line inside a backtick fence, and a Latin-1 byte on the cite's line, hide no cite" ;; *) bad "a ~~~ line or a Latin-1 byte (out=$out)" ;; esac
 index 'done' 'done' 'done' | ids > "$S/00-INDEX.md"; cards 'C1' 'C2' 'C2'
 printf '# 09 — dropped\n\n<card id="09">\n<proof>\n<criterion ref="C1"/>\n</proof>\n</card>\n' > "$S/09-dropped.md"; printf '# notes\n\n<card id="01">\n<proof>\n<criterion ref="C3"/>\n</proof>\n' > "$S/00-notes.md"
 closes "a card file with no card row, and a 00- file, cite for no one" 0 "uncovered: C3. A note nobody built"

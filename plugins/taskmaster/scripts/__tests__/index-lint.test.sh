@@ -266,12 +266,15 @@ case "$rc|$out" in '0|index: NOTE pipeline-line: line 40 "- red-team: skipped" i
 { clean; pipeline; printf '\n| a | b |\n|---|---|\n| x | y |\n'; } > "$I"; noted "a table in the section is named once" 'pipeline-line: line 44: the ## Pipeline section holds a table; write one "- <phase>: …" line per phase'
 { clean; pipeline; printf '\n## Notes\n\nprose\n'; } > "$I"; noted "a section after it is named, and its prose is no log line" 'pipeline-place: the ## Pipeline section (line 36) is not the last one; move it to the end of the file'
 { clean; pipeline; pipeline; } | awk '/^## Pipeline/ { n++ } n < 2 || /^## / || !/^-/' > "$I"; noted "a second heading is named" 'pipeline-place: line 44 is a second ## Pipeline heading (line 36); keep one section'
-{ clean | sed -n '1,3p'; pipeline; echo; clean | sed 1,3d; } > "$I"; noted "a ## Pipeline heading above the card table is no first-table FAIL, only out of place" 'pipeline-place: the ## Pipeline section (line 5) is not the last one; move it to the end of the file'
+{ clean | sed -n '1,3p'; pipeline; echo; clean | sed 1,3d; } > "$I"; noted "a ## Pipeline section above the card table is out of place" 'pipeline-place: the ## Pipeline section (line 5) is not the last one; move it to the end of the file'
 { echo '# Cards'; pipeline; echo; clean | sed -n '/^| Card/,/^| 100/p'; } > "$I"; lint
 case "$rc|$out" in '0|'*'index: NOTE pipeline-place: the ## Pipeline section (line 3) is not the last one;'*) ok "above the card table with no heading after it, it is still out of place" ;; *) bad "above the card table with no heading after it (rc=$rc out=$out)" ;; esac
 { clean; printf '\n## Pipeline\n\n| Card | Status |\n|---|---|\n| 1 | pending |\n'; } > "$I"; lint
 case "$rc|$out" in '2|'*'index: card-table-twice: '*) ok "twin: a card table inside the section still FAILs as one" ;; *) bad "twin: a card table inside ## Pipeline (rc=$rc out=$out)" ;; esac
 { clean; printf '\n```\n## Pipeline\n- nonsense\n```\n'; } > "$I"; noted "a fenced ## Pipeline example is no section" ""
+{ clean | sed 's/Blocked — by 02/todo/'; pipeline | sed '/^- lints:/d'; printf -- '- caf\351\n'; } > "$I"
+out=$(LC_ALL=C.UTF-8 bash "$L" --index "$I" 2>&1); rc=$?; out=$(printf '%s' "$out" | LC_ALL=C tr '\351' 'e')
+case "$rc|$out" in '2|'*'index: NOTE pipeline-line: line 42 "- cafe" '*'index: NOTE pipeline-missing: '*'index: status: '*) ok "a Latin-1 byte in a ## Pipeline line hides no NOTE and no FAIL in a UTF-8 locale" ;; *) bad "a Latin-1 ## Pipeline line (rc=$rc out=$out)" ;; esac
 { clean | sed 's/Blocked — by 02/todo/'; pipeline | sed '/^- lints:/d'; } > "$I"; lint
 [ "$rc" = 2 ] && [ "$(printf '%s\n' "$out" | grep -c '^index: status: ')|$(printf '%s\n' "$out" | grep -c '^index: NOTE pipeline-missing: ')" = "1|1" ] && ok "a NOTE beside a FAIL: both print, the FAIL decides the exit" || bad "a NOTE beside a FAIL (rc=$rc out=$out)"
 

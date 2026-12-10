@@ -47,11 +47,11 @@ card_verify_paths() {
 }
 
 # card_criterion_refs <card>: one line per id the card's <proof> cites with <criterion ref="C3"/> or <criterion ref="C3">text</criterion>, read only where an element
-# opens its line or follows another, so a ref quoted in a criterion's text or in a fence is none. task-runner's coverage-close.sh holds a copy, checked by index-grammar.test.sh.
+# opens its line or follows another, so a ref quoted in a fence or in a criterion's text is none (a text that quotes </criterion> too ends there). task-runner's coverage-close.sh holds a copy, checked by index-grammar.test.sh.
 card_criterion_refs() {
   LC_ALL=C awk '{ sub(/\r$/, "") }
-    /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
-    fence { next }
+    /^ ? ? ?(```+[^`]*|~~~.*)$/ { m = $0; sub(/^ */, "", m); m = substr(m, 1, 3); if (fence == "") fence = m; else if (m == fence) fence = ""; next }
+    fence != "" { next }
     !on && /^[[:space:]]*<proof([[:space:]>]|$)/ { on = 1; sub(/^[[:space:]]*<proof[^>]*>/, "") }
     !on { next }
     { line = $0; sub(/^[[:space:]]+/, "", line)
@@ -63,6 +63,7 @@ card_criterion_refs() {
           i = index(line, ">"); if (line !~ /^<criterion[[:space:]>\/]/ || !i) break
           tag = substr(line, 1, i); line = substr(line, i + 1)
           if (match(tag, /[[:space:]]ref="[^"]*"/)) print substr(tag, RSTART + 6, RLENGTH - 7)
+          else if (match(tag, /[[:space:]]ref=[^[:space:]>]+/)) print substr(tag, RSTART + 5, RLENGTH - 5)
           crit = (tag !~ /\/>$/)
         }
         sub(/^[[:space:]]+/, "", line)
