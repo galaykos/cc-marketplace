@@ -599,6 +599,10 @@ another host version's shape are unprobed. The file proves what the host sent, n
 
 L-336d. The id classes take `.`, so a prompt ending "RV-CARD: 05." recorded `rv-seen-05..json`, `rv-agent-05.@<type>.json` and `return-05.@<type>.md`. The gate counts distinct ids, so the count still held, but the UI-review check globs `rv-agent-05@*`, so card 05's ui-ux-reviewer record never matched. "RT-LENS: logic." gave `rt-lens-logic..json`. `ids` and `first` now drop trailing dots; an inner dot (`1.4`) stays, and an id made only of dots is empty, so nothing is recorded for it.
 
+### The cut ends on a character (0.68.18, 2026-12-10)
+
+R332-res. `head -c 65536` could split a UTF-8 character and leave its first bytes at the end of the saved text. A byte of 10xxxxxx only continues a character, so while the first dropped byte is one the cut steps back, at most 4 bytes. `od` reads the byte: bash 3.2's own byte handling differs by locale. The harness cuts inside and right after characters of 2, 3 and 4 bytes and compares the whole file.
+
 ## plugins/task-runner/hooks/scope.sh
 
 ### Header
@@ -1568,6 +1572,10 @@ Backlog row L359-Q2 (PR #359's report, Q2), the coordinator's picks. Standing: `
 - **Proof.** Each pattern, context rule and prefix taken out or widened in a copy of the script (85 mutants) turns at least one WR case red. Green under bash 5 and 3.2, and under mawk, busybox awk, gawk and BWK awk. The WR helpers read the run's output by redirection: a first cut piped it in, and the pipe's subshell lost seven cases from the tally.
 - **The review round (PR #379).** Two reviewers, one of them running real jest, vitest, Playwright, bun, node and cargo: 1 critical, 10 highs, and mediums and lows, fixed in one round where they were in the boundary; each case under "Forms the first cut missed" that names a finding was red on the first cut. vitest's unhandled `Errors` count, Playwright's errors outside a test, cargo's abort, bun's `--bail`, jest's `N of M total` and Maven's tag under a docker compose prefix read covered before it. vitest prints `Errors` under dangerouslyIgnoreUnhandledErrors too (not run), which the header's Misses names.
 - **Not changed.** An all-red mocha or cargo run (`0 passing`, `0 passed`) reads `empty-suite`, not `failing-suite`, whatever the exit status: the parsers test for zero first. Exit 2 either way.
+
+### 2026-12-10 — an all-red run is not an empty one (0.68.18)
+
+L379-F1, the row "Not changed" above left. `parse_js` and `parse_rs` test for a zero count once no positive one shows, so mocha's `0 passing` and cargo's `0 passed` read `empty-suite` with every test red; `verdict_custom` did when the caller's regex is those words. `all_red` asks `wrapped_red` first, whose forms are whole lines, and takes only mocha's and cargo's. Narrow on purpose: a jest file that would not load (`Test Suites: 1 failed`, `Tests: 0 total`) ran no test and stays `empty-suite`. Output captured from mocha 12.0.3 and cargo 1.100.1. Harness ZR: 13 cases, 8 red on 0.68.17's script; the other 5 hold the empty runs.
 
 ## plugins/task-runner/scripts/check-receipt.sh
 

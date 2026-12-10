@@ -34,3 +34,7 @@ Review fix, 2026-11-08: seven cases for branches no case reached. Exit 4 twice, 
 previous commit, in a repository of its own so the main fixture's counts do not move. Mutations, one per case group, each
 drew a FAIL: `d <= WINDOW` as `<`, `FOLLOWUP_DAYS=15`, the `revert:` pattern removed, the awk check removed (exit 3, not
 4), the nothing-touched line unreachable.
+
+## plugins/resilience/scripts/__tests__/command-rules.test.sh
+
+Written 2026-12-10 (0.9.4, L380-F1). The command offered fixes to a user who had ruled them out. It now settles that first, by a first-match list after `/ui-ux:audit` step 8 (#380). Fixes the user asked for come before the headless row, as there, so a headless request to fix is not refused. A text pin, on ui-ux's command-rules.test.sh; two of its four cases fail on 0.9.3.

@@ -420,6 +420,8 @@ first write instead of the main session's.
 CC_CLARIFY_GATE / CC_REMIND unset: the /config options cc_clarify_gate / cc_remind decide.
 ```
 
+Corrected on 2026-12-10 (0.68.15, H04): "hook input cannot distinguish main-session from subagent edits" is wrong. A subagent's payload carries `agent_id` (rationale/candor-subagent-context-probe-2026-10-01.md), and card-lint-observe reads it; this hook does not, which is what its header now says. The hook itself is unchanged.
+
 ## plugins/taskmaster/hooks/lint-on-write.sh
 
 Added 2026-12-07 (taskmaster 0.67.0), work package WP9 of the gitignored 12-06 plugin review
@@ -767,6 +769,10 @@ Mutants, relayed from batch F5a's scratch logs of 2026-11-30 (not kept in the re
 ### kept_look on a loaded machine (2026-12-10, taskmaster 0.68.13)
 
 CI 12-09 02:56 and 05:40: "still false after 5 s: … vdPalette === 'Berry'". The press had been aimed before the page's last controls came (§ shell.html, "body data-vd-answered"). Measured on one CPU beside three busy loops: 1 miss in 240 visits, with the frame's own record of the click (`SUMMARY` at the spot Berry had left by 38 px), and 1 of 8 whole runs red, in `keys_after_send`. After: 0 in 640 visits and 0 of 8 runs. `late_controls` holds the viewer's read of /_versions.json and moves the header under the mouse, so both parts fail every time with their fix reverted.
+
+### keys, after the focus is taken twice (2026-12-10, taskmaster 0.68.15)
+
+L373-Q1: "after the viewer's window takes the focus back" timed out on `document.hasFocus()` in 1 of 20 loaded runs. The test was right: § viewer.js, "The focus taken back twice". "twice" and "from a page that was clicked" fail every time on 0.68.14's viewer.js; `bar_focus`'s press on the bar's text fails with the `pointerdown` listener removed. No case forces the `inPage = false` in `build()`: without it only loaded runs went red, at the existing "after a pass written over the page".
 
 ## plugins/taskmaster/scripts/card-lint-record.sh
 
@@ -2996,3 +3002,10 @@ Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: �
 ### Review fixes (2026-11-30, taskmaster 0.65.0)
 
 What waits belongs to a document, not to a load (H2, then N1). The first fix dropped a held request at every load of the frame after its first, which also dropped the one a page asks for as it reloads itself, before its load event. Now each load sends a `ping`, the document names itself by its `doc` in its `pong` or `ready`, none within 500 ms is a document without the frame client, and only another document's request is dropped, the bar's buttons off until the document is known (`drop_left`, `send_after_leaving`, `reload_asks`, `parked_next`). A newer server reloads the tab even while a request waits, which is dropped; a post on its way finishes first (H7, D2; `newer_version`, `version_in_flight`). The bar shows a note whole to the 2,000 code points serve.py keeps, where it showed 500 (H4), escapes `preview-feedback.sh`'s whole set (H5) and every space but U+0020, with the count under it and the box in the Tab order while it overflows (N3, N7). One status region, in the page from load, says each line and Sent or Discarded (H9, N6, D1). A request refused for its shape or pace is answered 400 or 429 (M2), `ready` keeps its own 50 a second (N4), a repeated live line holds no press off (N9), and `timeLimit()` stands in for `AbortSignal.timeout` (H6). The cases' runs and mutants: § plugins/taskmaster/scripts/__tests__/viewer.test.sh, Review fixes.
+
+### The focus taken back twice (2026-12-10, taskmaster 0.68.15)
+
+- **What.** Chrome under load hands the keyboard focus back to the viewer's window just after the frame took it (0.65.0's fix, commit 1d523094). The fix acted only while the iframe was the viewer's active element, and gave the focus back with `contentWindow.focus()`, which clears the viewer's focused element. A second hand-back therefore found `<body>` active and was left alone: the page had no keys until a click. A click in the page has the same effect, since it focuses the frame's document and no element of the viewer.
+- **Seen.** 1 red in 40 runs of the `keys` sequence, 4 at a time beside 6 busy loops on 6 CPUs; the focus and blur log of that run shows the real hand-back, the repair, then the test's own with `BODY` active. Two hand-backs in a row are red every time.
+- **Fix.** The window's `blur` notes that the focus went to the frame (`inPage`); a hand-back with `<body>` active then returns it too. A `pointerdown` in the viewer clears the note, so a press on the bar's text keeps the focus and its text can be copied. `build()` clears it: focusing the new frame before its document is there left Chrome with no frame focused (28ad25b8's fault), 5 of one copy's first 6 loaded runs. After: 150 of 150, under 5 copies and 7 busy loops.
+- **Not chosen.** `frame.blur(); frame.focus()` in place of `contentWindow.focus()`: it keeps the iframe the active element and passed 125 loaded runs, but misses the clicked page.
