@@ -986,6 +986,13 @@ The review showed `POST /_check` let any same-origin script plant findings and a
 
 - **`BURST_MAX_S` = 2 s.** A stream told a burst only once nothing had changed for `QUIET_S` (0.3 s), so a file rewritten every 100 ms (a watcher, a generator writing in place) starved its page's stream and the gallery's for as long as the writes went on. A burst is now told `BURST_MAX_S` after its first change too, the next change opening a new one. Two seconds keeps a save made in several quick steps one event and bounds how long a page waits to be told; `serve.test.sh` rewrites a page every 100 ms and wants a reload within 2.5 s while the writes go on, which the stream without the cap never sent in 6 s.
 
+### A slow look is not quiet (2026-12-10, 0.24.8)
+
+- **Seen.** CI 12-09 04:58, bash 3.2 shard: the card line and the flow line of one save came as two bursts ("got … ['card artifacts/a.html'], ['flow']"). Not reproduced: 480 rounds of that case on one CPU beside six busy loops, twelve at once, and 6 whole runs, 0 red.
+- **What was wrong.** A stream read the files, then the clock, and called the burst over once that clock was `QUIET_S` past the last change. What changed while it read, or before it got the CPU back, was not in that read, yet the time counted as quiet. The clock is now read before the look for "how long quiet", and after it for "when last changed". A case with a look 0.6 s long is red with the order reverted.
+- **In the harness.** The other two ways the case could split are closed: its two files are moved into place by two renames, made again when the machine stalled for `POLL_S` or more between them, and a burst is now what one read of the stream brought, not what came within 0.1 s of its first line.
+- **Residual.** serve.test.sh's "five writes 50 ms apart are one reload" still needs a machine that does not stall 300 ms between two of them.
+
 ## plugins/design-kit/scripts/pagedata.py
 
 ### 0.23.0, 2026-12-01 — why it exists, and how it runs a command
@@ -1093,6 +1100,10 @@ Moved verbatim, with only each comment's `# ` leader removed.
 ```text
 Attacks the sandbox in headless Chrome: hostile pages, SVG and XHTML on a served temp docroot, as loaded and with frame.js undone, try every way out (a second local server keeps what arrives), into the control origin and the viewer, forging every bridge message, an action drawn as text and sent by no one among them, to the six write routes (`/_note_reply` and `/_action` among them), to other pages and past an approved host; a page on another local origin tries the docroot's files. On a control server with no policy and no sandbox the same vectors must get through, or the run fails; the saved-state and live-data routes too: a page's posts to /_state (its own page and another), /_data_allow and /_data_run by every way, and its reads of GET /_data, each refused in the viewer while the control writes the state, allows and runs the page's declared command, and reads another page's data.
 ```
+
+### The first plain click, lost (2026-12-10, 0.24.8)
+
+CI 12-09 05:22: "every vector was tried: got ["click/open"]", the first of five clicks. For a moment after a frame painted, Chrome can send the tab's mouse to the viewer instead (seen before by taskmaster's harnesses); the clicks here waited for nothing. Not reproduced: 0 in 1,360 rounds of those clicks on loaded CPUs. Each click now waits until the mouse is heard over its button and until the page reported the try. A cover over the whole viewer for 0.8 s makes that moment happen every run: without the wait all five vectors are missing. A lost click also made "a plain click opens no tab" pass on nothing.
 
 ## plugins/design-kit/scripts/isolate.py
 
@@ -1527,6 +1538,10 @@ Time: the five default renders of the clean page took 0.9 s in check.test.sh her
 - **start().** The browser was launched inside `Chrome.__init__`, so a first signal between its return and the caller's `try` (render-check.py's `main()` built it before its `try`; diagram-render.py's `render()` inside it, but after the assignment's bytecodes) raised with no `close()` to come: the profile stayed and the browser ran until its pipe closed. `Chrome(…, start=False)` builds the driver only; `start()`, called first inside the `try` whose `finally` closes it, launches the browser with the signals held, as before. `close()` copes with a driver never started. The default `start=True` keeps note-shot.py, page-export.py and the harnesses' browser_lib.py as they were: they are outside this PR's files, so their gap is named in the CHANGELOG's "Not covered". Case: check.test.sh "a signal as the browser's launch returns" patches `start` (or `__init__` on a driver without `start`) to send TERM as it returns and runs `main()`: red on round 1's render-check.py (`eof 1, [dk-check-7mg8xrpw]`), green now.
 - **The deadline of the call or wait under way.** Round 1 had `read()` record its deadline for a bare `send()`, and nothing cleared it, so a `send()` made after a call whose deadline had passed raised `Stalled` at once (review medium). `call()` and `wait_for()` now set `until` for as long as they run and put back what was there; outside them a bare `send()` takes `call_s` from now within the run's, and page-export.py's `ExportChrome.read`, which sends inside a call, still keeps to that call's deadline. Case: a call answered, a second that times out at 0.3 s against a stand-in that reads again 1.5 s later, then a 300 KB `send()`: it gets through; red with the old rule (`stalled: the browser took 5158 of a command's 300070 bytes in time`).
 - **The once-only handler is recorded, not gated.** Round 1's CHANGELOG called "a second signal is ignored" a gate; no case goes red with `_STOPPING` alone reverted. A new case sends INT and TERM together as the browser starts: both wait in `start()`'s held block and are handled before its cleanup begins, so it passed with the rule reverted too (2026-12-09). The rule's own window, a second signal between the first one's raise and a close's held block, is a few bytecodes no case can time. The CHANGELOG now says so.
+
+### A killed browser's temp files (2026-12-10, 0.24.8)
+
+`browser_env()` takes the profile now and gives the browser that folder as its TMPDIR, so the temp files a killed Chrome leaves go with it; rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/preview-check.sh, "A killed browser's temp files", has the cause, the path limit and the residual. The three copies stay byte-identical. The stand-in of export-lib.sh leaves such a file, which turns check.test.sh's "a second signal during close()" and those after it red with the fix reverted; "a deep TMPDIR" holds the long path.
 
 ## plugins/design-kit/scripts/__tests__/check.test.sh
 

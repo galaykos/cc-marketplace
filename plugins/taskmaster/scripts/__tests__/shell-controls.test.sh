@@ -229,7 +229,7 @@ port="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));prin
 export PREVIEW_PORT="$port"
 python3 "$SERVE" --docroot "$T/docroot" --port "$port" >"$T/serve.log" 2>&1 &
 srv=$!
-for _ in $(seq 1 50); do
+for _ in $(seq 1 300); do
   grep -q '^Serving ' "$T/serve.log" 2>/dev/null && break
   kill -0 "$srv" 2>/dev/null || break
   sleep 0.1
@@ -245,6 +245,7 @@ from urllib.request import ProxyHandler, Request, build_opener
 base, browser, sandbox, docroot = sys.argv[1:5]
 opener = build_opener(ProxyHandler({}))
 passed = failed = 0
+WAIT_S = float(os.environ.get("BROWSER_TEST_WAIT_S") or 30)  # the most any wait lasts: one whose event comes returns at once
 
 
 def case(name, ok, detail=""):
@@ -278,7 +279,7 @@ class Browser:
         os.close(b)
         self.buf, self.next_id, self.loaded, self.session, self.target = b"", 0, False, None, None
         self.page, self.framed, self.attached, self.gone, self.streamed, self.offset = None, False, [], set(), 0, (0, 0)
-        self.held = {}
+        self.held, self.said = {}, []
 
     def tab(self):
         """A fresh tab, the last one closed: a page left in the back/forward cache keeps its /events stream open, and past six of those nothing loads."""
@@ -287,6 +288,8 @@ class Browser:
         self.target = self.call("Target.createTarget", {"url": "about:blank"}, tab=False)["targetId"]
         self.session = self.call("Target.attachToTarget", {"targetId": self.target, "flatten": True}, tab=False)["sessionId"]
         self.call("Page.enable")
+        self.call("Runtime.enable")
+        self.said = []
         self.call("Target.setAutoAttach", {"autoAttach": True, "waitForDebuggerOnStart": False, "flatten": True})
         window = self.call("Browser.getWindowForTarget", {"targetId": self.target}, tab=False)["windowId"]
         # The real window outsizes every emulated one: an older Chrome drops a frame's mouse events outside it (design-kit's browser_lib.py).
@@ -321,6 +324,11 @@ class Browser:
             self.attached.append(params["sessionId"])
         elif method == "Target.detachedFromTarget":
             self.gone.add(params["sessionId"])
+        elif method == "Runtime.exceptionThrown":
+            details = params["exceptionDetails"]
+            self.said = (self.said + [((details.get("exception") or {}).get("description") or details.get("text", ""))[:200]])[-5:]
+        elif method == "Runtime.consoleAPICalled" and params.get("type") in ("error", "assert"):
+            self.said = (self.said + [" ".join(str(a.get("value") or a.get("description")) for a in params.get("args", []))[:200]])[-5:]
         elif method == "Fetch.requestPaused":
             self.held.setdefault(of, []).append(params["requestId"])
         elif (method == "Network.responseReceived" and of == self.session and params["response"]["url"].endswith("/events")
@@ -328,7 +336,7 @@ class Browser:
             self.streamed += 1
         return msg
 
-    def call(self, method, params=None, timeout=15, tab=True, to=None):
+    def call(self, method, params=None, timeout=WAIT_S, tab=True, to=None):
         self.next_id += 1
         msg = {"id": self.next_id, "method": method, "params": params or {}}
         if to:
@@ -360,7 +368,7 @@ class Browser:
         shutil.rmtree(self.profile, ignore_errors=True)
 
 
-def evaluate(expression, to, timeout=15):
+def evaluate(expression, to, timeout=WAIT_S + 15):
     """The value of a JavaScript expression in one session's document; a promise is awaited."""
     res = cdp.call("Runtime.evaluate", {"expression": expression, "awaitPromise": True, "returnByValue": True}, timeout=timeout, to=to)
     if res.get("exceptionDetails"):
@@ -382,14 +390,29 @@ POLL = ("new Promise(done => { const t0 = Date.now(); (function poll() { if (%s)
         " else setTimeout(poll, 20); })(); })")
 
 
-def wait(condition, ms=5000):
-    """True once the JavaScript condition holds in the page, False when it still does not after ms."""
-    return js(POLL % (condition, ms))
+def state():
+    """Where the page and its viewer stand, for a wait that ran out: each one's address and readyState, and the tab's last console errors."""
+    got = []
+    for to in (cdp.page, cdp.session):
+        try:
+            got.append("%s %s" % tuple(evaluate("[location.href, document.readyState]", to, timeout=2)))
+        except Exception as exc:
+            got.append(repr(exc))
+    return "the page at %s, its tab at %s; console errors: %s" % (got[0], got[1], cdp.said or "none")
 
 
-def viewer_wait(condition, ms=5000):
+def wait(condition, ms=0, to=None):
+    """True once the JavaScript condition holds in the page; False, and a NOTE line with the page's state, when it still does not after WAIT_S, or ms where that is longer."""
+    ms = max(ms, WAIT_S * 1000)
+    if evaluate(POLL % (condition, ms), to or cdp.page, timeout=ms / 1000 + 15):
+        return True
+    print("NOTE: still false after %d s: %s; %s" % (ms / 1000, condition, state()), flush=True)
+    return False
+
+
+def viewer_wait(condition, ms=0):
     """wait() in the tab's own document."""
-    return viewer(POLL % (condition, ms))
+    return wait(condition, ms, cdp.session)
 
 
 def media(kind):
@@ -419,9 +442,13 @@ def frame_after(mark, until):
     raise RuntimeError("no frame of the viewer's came up")
 
 
+# The page's three asks are settled: each can bring header controls that move what is below.
+ANSWERED = "['versions', 'feedback', 'checks'].every(n => (document.body.dataset.vdAnswered || '').split(' ').includes(n))"
+
+
 def settle(mark=0, framed=False, static=False, top=True):
     """Wait for the tab's next load (with top) and, framed, for the frame the viewer attached since mark, which js() then reads and which must have the focus; on a live page, for its Pick and Note buttons and its check badge."""
-    until = time.monotonic() + 15
+    until = time.monotonic() + WAIT_S
     while top and not cdp.loaded:
         cdp.recv(until)
     cdp.call("Page.bringToFront")
@@ -429,11 +456,12 @@ def settle(mark=0, framed=False, static=False, top=True):
     if framed:
         cdp.page = frame_after(mark, until)
         cdp.call("Page.enable", to=cdp.page)
+        cdp.call("Runtime.enable", to=cdp.page)
         cdp.offset = tuple(viewer("(r => [r.left, r.top])(document.getElementById('tm-frame').getBoundingClientRect())"))
         if not viewer_wait("document.activeElement === document.getElementById('tm-frame')"):
             raise RuntimeError("the viewer never gave its frame the focus")
-    if not static and not wait("!document.getElementById('vd-fb').hidden && !document.getElementById('vd-check-badge').hidden"):
-        raise RuntimeError("%s: the feedback controls or the check badge never appeared" % js("location.pathname"))
+    if not static and not wait("!document.getElementById('vd-fb').hidden && !document.getElementById('vd-check-badge').hidden && " + ANSWERED):
+        raise RuntimeError("%s: the feedback controls or the check badge never appeared, or one of the page's asks never settled" % js("location.pathname"))
 
 
 def open_page(name, width, static=False, fresh=True, stream=False, height=800, at=None):
@@ -464,7 +492,7 @@ def reload():
 
 def next_pass(name):
     """Write a page's -next.html over it, as a pass is written over the one before, and wait for the new frame the viewer builds on its stream's change event. The page has to be open with stream=True: a frame's fetch of itself is refused by its policy, so a page with no stream would never reload."""
-    until = time.monotonic() + 5
+    until = time.monotonic() + WAIT_S
     try:
         while not cdp.streamed:
             cdp.recv(until)
@@ -492,30 +520,34 @@ def reach(x, y):
     if not cdp.framed:
         return
     js(HEARD)
-    until = time.monotonic() + 2
+    until = time.monotonic() + WAIT_S
     while True:
         cdp.call("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": x + cdp.offset[0], "y": y + cdp.offset[1]})
         if js("window.vdHeard"):
             return
         if time.monotonic() >= until:
-            raise RuntimeError("the page never heard the mouse at (%d, %d)" % (x, y))
+            raise RuntimeError("the page never heard the mouse at (%d, %d); %s" % (x, y, state()))
         time.sleep(0.02)
 
 
 def click(selector):
     """A real mouse click on the centre of the first element matching the selector; it must be the topmost element there."""
-    # The sticky header reacts to the scroll a frame or more later, so a covered target is re-measured for up to 1 s before failing.
-    deadline = time.time() + 1.0
+    spot = ("(() => { const el = document.querySelector(%s); if (!el) return null; el.scrollIntoView({ block: 'center', inline: 'center' });"
+            " const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);"
+            " return { x, y, hit: !!hit && el.contains(hit) }; })()" % json.dumps(selector))
+    # The sticky header reacts to the scroll a frame or more later, so a target that is covered, or not where it was before the mouse came to it, is measured again.
+    until = time.monotonic() + WAIT_S
     while True:
-        at = js("(() => { const el = document.querySelector(%s); if (!el) return null; el.scrollIntoView({ block: 'center', inline: 'center' });"
-                " const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);"
-                " return { x, y, hit: !!hit && el.contains(hit) }; })()" % json.dumps(selector))
-        if not at or at["hit"] or time.time() >= deadline:
-            break
+        at = js(spot)
+        if not at:
+            raise RuntimeError("cannot click %s: no such element; %s" % (selector, state()))
+        if at["hit"]:
+            reach(at["x"], at["y"])
+            if js(spot) == at:
+                break
+        if time.monotonic() >= until:
+            raise RuntimeError("cannot click %s: %s; %s" % (selector, "it keeps moving" if at["hit"] else "something covers it", state()))
         time.sleep(0.05)
-    if not at or not at["hit"]:
-        raise RuntimeError("cannot click %s: %s" % (selector, "something covers it" if at else "no such element"))
-    reach(at["x"], at["y"])
     for kind in ("mousePressed", "mouseReleased"):
         cdp.call("Input.dispatchMouseEvent", {"type": kind, "x": at["x"] + cdp.offset[0], "y": at["y"] + cdp.offset[1], "button": "left", "clickCount": 1})
 
@@ -837,6 +869,13 @@ def choose_all():
         switch(kind, name)
     click("#vd-scheme-toggle")
     click("#vd-dir-toggle")
+    mirrored("Berry", "Sharp", "Serif", "dark", "rtl")
+
+
+def mirrored(*names):
+    """Once the viewer holds a look with these names: the frame client hands it over up to 125 ms after the click, and a reload or a pass before that loses it (frame.js's header)."""
+    if cdp.framed and not viewer_wait("Object.keys(sessionStorage).some(k => k.startsWith('tm-sess:') && %s.every(n => sessionStorage.getItem(k).includes(JSON.stringify(n))))" % json.dumps(names)):
+        raise RuntimeError("the viewer never stored a look of %s; it holds %s" % (", ".join(names), viewer("JSON.stringify(sessionStorage)")))
 
 
 def palette_restyles():
@@ -854,6 +893,14 @@ def palette_restyles():
     dark = js(LOOK_PROBE)
     case("a palette's dark set paints the frames under the dark scheme", colours(dark) == [BERRY_DARK] * 5 and dark["shell"][0] == "rgb(27, 27, 31)",
          "per frame %s (want %s); the header's paper is %s (want the shell's dark neutral)" % (colours(dark), BERRY_DARK, dark["shell"][0]))
+
+
+def moves_under_the_mouse():
+    open_page(LOOK, 1280)
+    js("void addEventListener('mousemove', () => { document.getElementById('vd-header').style.paddingTop = '90px'; }, { once: true, capture: true })")
+    switch("palette", "Berry")
+    got = js(ACTIVE)[0][0]
+    case("a press lands on a control that moved as the mouse came to it", got == "Berry", "html says %s" % got)
 
 
 def style_and_type():
@@ -922,7 +969,7 @@ def no_reload():
     for kind, name in (("palette", "Berry"), ("style", "Sharp"), ("type", "Serif")):
         switch(kind, name)
     # A reload asked for by a click replaces the document a few milliseconds later, so the mark is read after that window.
-    gone = wait("window.vdStayed !== true", 300)
+    gone = js(POLL % ("window.vdStayed !== true", 300))
     now = js("[location.href, history.length]")
     look = js(LOOK_PROBE)["look"]
     case("option change does not reload", look == ["Berry", "Sharp", "Serif"] and not gone and not cdp.loaded and now == was,
@@ -986,6 +1033,7 @@ def stored_option_gone():
     open_page("fewer.html", 1280, stream=True)
     for kind, name in (("palette", "Moss"), ("style", "Sharp"), ("type", "Serif")):
         switch(kind, name)
+    mirrored("Moss", "Sharp", "Serif")
     next_pass("fewer.html")
     got = [listed()[0], js(ACTIVE)]
     case("missing stored option falls back to first", got == [["palette", ["Neutral", "Berry"]], showing("Neutral", "Sharp", "Serif")],
@@ -1211,7 +1259,7 @@ def sent(label):
         return
     button = "Array.from(document.querySelectorAll('#tm-bar button')).find(b => b.textContent === %s)" % json.dumps(label)
     if not viewer_wait("!" + BAR + ".hidden && !!" + button):
-        raise RuntimeError("the viewer's bar shows no %s button; its line reads %r" % (label, viewer("document.getElementById('tm-bar-text').textContent")))
+        raise RuntimeError("the viewer's bar shows no %s button; its line reads %r; %s" % (label, viewer("document.getElementById('tm-bar-text').textContent"), state()))
     viewer("void " + button + ".focus()")
     # A consent time the focus restarted is in the attribute by then.
     viewer(TWO_FRAMES)
@@ -2040,7 +2088,7 @@ MARKUP = '<img src="x" onerror="window.vdRan = 1"><b>bold</b>'
 LONG = "The disk that holds the feedback file is full. " * 7
 
 
-def posted(stub, n, seconds=3):
+def posted(stub, n, seconds=WAIT_S):
     """True once the stub has answered n posts in all."""
     until = time.monotonic() + seconds
     while stub.posts < n and time.monotonic() < until:
@@ -2247,6 +2295,7 @@ try:
     group("a key past the last frame", key_past_the_last)
     group("Flip mode", flip_mode)
     group("palette restyles every frame and not the header", palette_restyles)
+    group("a control that moves under the mouse", moves_under_the_mouse)
     group("style and type restyle frames only", style_and_type)
     group("switchers are labelled groups in order", labelled_in_order)
     group("switcher operated by keyboard keeps focus", by_keyboard)

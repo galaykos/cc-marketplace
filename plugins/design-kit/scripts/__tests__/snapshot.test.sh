@@ -277,7 +277,7 @@ assert a == 1440 and m == 390, (a, m)
 PY
   echo "snapshot.test.sh: shot 4 real PNGs through $(bash "$here/board-export.sh" --which)"
 
-  # A browser that does not close in time is killed: the folder of its singleton socket, which it keeps in TMPDIR outside its profile, goes too.
+  # A browser that does not close in time is killed: what it keeps in its TMPDIR, the folder of its singleton socket and a temp file, goes with its profile.
   # The stand-in is export-lib.sh's devtools_stand_in: here it answers no tab (STAND_IN_TABS=0, the shoot fails at once) and never Browser.close
   # (a stopped Chrome would hold the run 30 s more, each call's limit). A stand-in the shoot killed never writes "eof" to STAND_IN_LOG.
   devtools_stand_in "$tmp/stuck-browser"; mkdir -p "$tmp/snaptmp"; printf '%s' "$state_ok" > "$tmp/kill-state.json"

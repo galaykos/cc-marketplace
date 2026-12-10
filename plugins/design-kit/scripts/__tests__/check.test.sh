@@ -202,6 +202,15 @@ set +e; ( cd "$tmp" && TMPDIR=reltmp STAND_IN_LOG="$tmp/si.log" STAND_IN_READ=on
 left="$(ls -A "$tmp/reltmp")"; standin_clear
 [ "$rc" = 4 ] && [ -z "$left" ] || fail "a relative TMPDIR: want exit 4 and nothing left in it, got $rc, [$left]: $(head -5 "$tmp/si.err")"
 echo "ok: a relative TMPDIR leaves no singleton folder"
+# a TMPDIR so deep that a socket in the profile would pass the 104 bytes macOS gives one: the browser gets that TMPDIR, absolute, and its singleton folder goes by the link
+deep="deep-$(printf '%060d' 0)"; mkdir -p "$tmp/$deep"
+for at in "$deep" "$tmp/$deep"; do
+  : > "$tmp/si.log"
+  set +e; ( cd "$tmp" && TMPDIR="$at" STAND_IN_TEMP=0 STAND_IN_LOG="$tmp/si.log" STAND_IN_READ=one DESIGN_KIT_BROWSER="$tmp/stand-in" python3 "$here/render-check.py" --docroot "$DK" fx/clean.html --widths 390 >/dev/null 2>"$tmp/si.err" ); rc=$?; set -e
+  left="$(ls -A "$tmp/$deep")"; standin_clear
+  [ "$rc" = 4 ] && [ -z "$left" ] || fail "a deep TMPDIR ($at): want exit 4 and nothing left in it, got $rc, [$left]: $(head -5 "$tmp/si.err")"
+done
+echo "ok: a TMPDIR too deep for a socket in the profile leaves no singleton folder"
 
 # a browser that stops reading: a command larger than the pipe holds ends at its call's deadline, not never; and a send outside any call,
 # after one whose deadline has passed, waits call_s for a browser that reads again 1.5 s later rather than give up at once
@@ -744,7 +753,7 @@ s="$(date +%s)"; expect hang 1 "E1.no-report 390"
 case "$(notes "$last" "not checked")" in *"768 px|skipped: at 390 px the page did not finish loading"*) ;; *) fail "the widths after a hung one should be skipped, saying why: $last" ;; esac
 [ $(( $(date +%s) - s )) -le 20 ] || fail "a hung page took $(( $(date +%s) - s )) s; the other widths should not each wait it out"
 
-# a browser that does not close in time is killed by group, and the folder of its singleton socket, which it keeps in TMPDIR outside its profile, goes too.
+# a browser that does not close in time is killed by group, and what it keeps in its TMPDIR, the folder of its singleton socket and its temp files, goes with its profile.
 # The wrapper adds --enable-logging=stderr: the page's console line in the profile's browser-stderr says the job's tab is open, so the kill path holds its Target.closeTarget (5 s); a cold browser may take START_S (30 s) to get there.
 real="$(bash "$here/board-export.sh" --which)"
 printf '#!/bin/sh\nexec "%s" --enable-logging=stderr "$@"\n' "$real" > "$tmp/logging-browser"; chmod +x "$tmp/logging-browser"

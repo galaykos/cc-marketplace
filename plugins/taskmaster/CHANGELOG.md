@@ -2,6 +2,12 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.12 — 2026-12-10
+
+- **`preview-check.sh` leaves no Chrome temp files behind when it has to kill the browser.** Chrome makes a score of temp files in your temp folder in its first seconds and removes them itself; killed meanwhile, it left those it held. The browser's temp folder is now its own profile, which goes when the run ends. Where that path is too long for Chrome's socket (over 58 bytes, macOS's temp folder among them) it is as before. Standing: gate — `preview-check.test.sh` cases, red on 0.68.11.
+- **A mockup page says when its header is complete.** Each of its three asks (versions, feedback, checks) adds its name to `body`'s `data-vd-answered` once settled; until the third, controls still to come can move what is below. Standing: gate — a `viewer.test.sh` case.
+- **Harness only.** The browser cases that failed at random in CI pressed where a control had been before the page's last controls came: `viewer.test.sh` and `shell-controls.test.sh` now wait for `data-vd-answered` and measure again once the mouse has arrived. Every wait shares one budget, `BROWSER_TEST_WAIT_S` (30 s), and one that runs out says where the page stood. `shell-controls.test.sh` waits for a look to be stored before it reloads.
+
 ## 0.68.11 — 2026-12-09
 
 - Harness only: `index-grammar.test.sh` checks that `index-lint.sh` and task-runner's `card-status.sh` agree on a status word glued to more text (`doneish`, `done-later`, `parked-later`): the lint FAILs each, `card-status.sh --list --words` reads no word, and coverage-close and park-check name it. Nothing tested the character after a word before. `index-lint.sh` is unchanged.

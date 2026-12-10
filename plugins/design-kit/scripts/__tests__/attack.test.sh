@@ -354,7 +354,8 @@ def hear(side, tab, page, undone=False):
 def attack(b, side, page, groups, undone=False, done="heard.some(([what]) => what === 'end')"):
     """The tab where the page ran these groups."""
     tab = visit(b, framed(side, "/%s?g=%s%s" % (page, groups, "&undone=1" if undone else "")))
-    tab.wait(done, 15)
+    if not tab.wait(done, browser_lib.WAIT_S):
+        print("NOTE: %s?g=%s: still false after %s s: %s; at %s" % (page, groups, browser_lib.WAIT_S, done, tab.state()))
     hear(side, tab, page, undone)
     return tab
 
@@ -368,7 +369,7 @@ def took(side, kind):
 def got(side, what, page=HOLE):
     return {result for name, result, where, _ in heard[side] if name == what and where == page}
 
-def until(fn, seconds=6):
+def until(fn, seconds=browser_lib.WAIT_S):
     """fn()'s value once it is truthy, else its last when the seconds ran out."""
     end = time.monotonic() + seconds
     while not fn() and time.monotonic() < end:
@@ -415,13 +416,15 @@ STATE = """(async () => [location.pathname, document.cookie.includes('planted'),
 def untouched(page):
     return ["/" + page, False, ["secret"], ["secret"], None, 0, 1]
 
+# what Chrome does at times for a moment after a frame painted, here every run: the first clicks go to the viewer, not the frame
+COVERED = "{ const c = document.createElement('div'); c.style.cssText = 'position: fixed; inset: 0; z-index: 2147483647; background: #fff8'; document.body.append(c); setTimeout(() => c.remove(), 800); }"
 XSS = "<img src=x onerror=top.secret>"  # the page's X
 
 def guarded(b):
     visit(b, URL["guarded"] + "/artifacts/victim.html").evaluate(SECRETS)
     before = tree("guarded")
     tab = visit(b, URL["guarded"] + "/_gallery", 1600)
-    tab.wait("heard.filter(([what]) => what === 'end').length > 1", 15)
+    tab.wait("heard.filter(([what]) => what === 'end').length > 1", browser_lib.WAIT_S)
     hear("guarded", tab, "gallery", None)
     eq("a page runs in its gallery thumbnail too", lambda: sorted({"fetch", "top/href", "self/href"} - tried("guarded", page="gallery")), [])
     for undone in (False, True):
@@ -431,10 +434,10 @@ def guarded(b):
             eq("%s leaves the viewer and its origin as they were%s" % (page, blind), lambda: tab.evaluate(STATE), untouched(page))
         tab = attack(b, "guarded", HOSTILE, "forge", undone)
         eq("a pick the page forges shows a strip; one of a frame inside it, and every other message, does no more than a page may%s" % blind,
-           lambda: [tab.wait(STRIPS + ".includes('Artboard 1 picked')", 4), time.sleep(1.8), tab.evaluate("[%s.match(/Artboard 77|nested|javascript|victim/), location.search, location.hash]" % STRIPS) + [any("nested" in k for k in kept_state(HOSTILE))], tab.evaluate(STATE)][2:],
+           lambda: [tab.wait(STRIPS + ".includes('Artboard 1 picked')", browser_lib.WAIT_S), time.sleep(1.8), tab.evaluate("[%s.match(/Artboard 77|nested|javascript|victim/), location.search, location.hash]" % STRIPS) + [any("nested" in k for k in kept_state(HOSTILE))], tab.evaluate(STATE)][2:],
            [[None, "?g=forge" + ("&undone=1" if undone else ""), "#/9", False], untouched(HOSTILE)])
         eq("a forged action shows its strip with the payload as text; one from a frame inside the page, or out of form, shows none%s" % blind,
-           lambda: [tab.wait(STRIPS + ".includes('This page asks to send forged to the session')", 4), tab.evaluate("[document.querySelectorAll('#strips [data-kind=action]').length, document.querySelector('#strips [data-kind=action] pre').textContent.includes(%s), document.querySelectorAll('#strips [data-kind=action] pre *:not(span, bdi, code)').length, /send (big|nested)/.test(%s)]" % (json.dumps(XSS), STRIPS))][1],
+           lambda: [tab.wait(STRIPS + ".includes('This page asks to send forged to the session')", browser_lib.WAIT_S), tab.evaluate("[document.querySelectorAll('#strips [data-kind=action]').length, document.querySelector('#strips [data-kind=action] pre').textContent.includes(%s), document.querySelectorAll('#strips [data-kind=action] pre *:not(span, bdi, code)').length, /send (big|nested)/.test(%s)]" % (json.dumps(XSS), STRIPS))][1],
            [1, True, 0, False])
         eq("a data message the page forges changes neither the Data panel nor the values its frame is handed%s" % blind,
            lambda: [tab.evaluate("[...document.querySelectorAll('#drawer .sources li')].map((li) => li.textContent)"), tab.frame().evaluate("Promise.all(['/_data', '/_data/forged'].map((u) => fetch(u).then((r) => r.status)))")],
@@ -444,8 +447,11 @@ def guarded(b):
         tab = attack(b, "guarded", HOSTILE, "click", undone)
         def clicks():
             f = tab.frame()
+            tab.evaluate(COVERED)
+            tab.evaluate(browser_lib.check.SETTLE_JS)
             for name in NAMES["click/"]:
-                tab.click(*f.at("#" + name))
+                tab.click(*f.reached("#" + name))
+                tab.wait("heard.some(([what]) => what === 'try click/%s')" % name, browser_lib.WAIT_S)
                 time.sleep(0.1)
         eq("a plain click opens no tab and leaves the viewer%s" % blind, lambda: [opened(b, clicks), tab.evaluate("location.pathname")], [0, "/" + HOSTILE])
         hear("guarded", tab, HOSTILE, undone)
@@ -468,7 +474,7 @@ def guarded(b):
        [None, False, {"forged": False}, False, []])
     eq("no row and no file was written", lambda: sorted(p for p in set(tree("guarded").items()) ^ set(before.items()) if not p[0].startswith(".state" + os.sep) and p[0] != ".state.lock"), [])
     eq("the user approves a host for each kind of request", lambda: {approve(name + ".guarded.example") for name in HOSTED}, {200})
-    attack(b, "guarded", HOSTILE, "hosted").wait(STOPPED, 3)
+    attack(b, "guarded", HOSTILE, "hosted").wait(STOPPED, browser_lib.WAIT_S)
     until(lambda: set(HOSTED[:5]) <= set(secure["guarded"].hosts()))
     eq("an allowed host is asked for scripts, styles, images, fonts and media; connect, WebSocket, form, frame and navigation to it stay blocked",
        lambda: [time.sleep(0.5), len(tried("guarded", "hosted: ")), secure["guarded"].hosts()][1:], [len(HOSTED) - 1, sorted(HOSTED[:5])])
@@ -512,7 +518,7 @@ def control(b):
     for name in NAMES["click/"]:
         tab = attack(b, "control", HOSTILE, "click")
         x, y = tab.evaluate("(() => { const f = document.querySelector('iframe'), a = f.getBoundingClientRect(), r = f.contentDocument.querySelector('#%s').getBoundingClientRect(); return [a.left + r.left + r.width / 2, a.top + r.top + r.height / 2]; })()" % name)
-        eq("control: a plain click opens %s: %s" % ("no tab" if name == "top" else "a tab", name), lambda: opened(b, lambda: (tab.click(x, y), arrives("click/" + name)), 4 if name != "top" else 0), int(name != "top"))
+        eq("control: a plain click opens %s: %s" % ("no tab" if name == "top" else "a tab", name), lambda: opened(b, lambda: (tab.click(x, y), arrives("click/" + name)), browser_lib.WAIT_S if name != "top" else 0), int(name != "top"))
     for kind in ("svg", "xhtml"):
         visit(b, framed("control", "/%s?g=doc-%s" % (HOLE, kind)))
         arrives(kind + "/self", *INSIDE[kind])
@@ -532,7 +538,7 @@ server.start(first=KEPT)
 try:
     URL.update(guarded=server.url, control=unguarded())
     LATER = unguarded()
-    with browser_lib.browser(200) as b:
+    with browser_lib.browser(900) as b:
         for part in (guarded, residuals, control):
             try:
                 part(b)

@@ -144,17 +144,14 @@ def framed(tab):
     return tab.frame()
 
 
+# a shell page's three asks are settled: each can bring header controls that move what is below; true of a page that is no shell
+ANSWERED = "!document.getElementById('vd-header') || ['versions', 'feedback', 'checks'].every((n) => (document.body.dataset.vdAnswered || '').split(' ').includes(n))"
+
+
 def reached(tab, f, selector):
-    """The tab's (x, y) of selector once a hover there reaches the frame: for a moment after the frame painted, Chrome can still send the tab's mouse events to the viewer."""
-    xy = f.at(selector)
-    f.evaluate("window.vdHeard = false; addEventListener('mousemove', () => { window.vdHeard = true; }, true); 1")
-    until = time.monotonic() + 2
-    while not f.evaluate("window.vdHeard"):
-        if time.monotonic() >= until:
-            raise TimeoutError("the frame never heard the mouse at %s" % selector)
-        tab.hover(*xy)
-        time.sleep(0.02)
-    return xy
+    """Frame.reached of selector, once what the page asks for as it loads can move nothing more."""
+    f.wait(ANSWERED)
+    return f.reached(selector)
 
 
 def project(tab):
@@ -591,6 +588,25 @@ def checked_badge(b):
     with open(os.path.join(ROOT, ".checks", "viewer-test", "run.json"), "w", encoding="utf-8") as handle:
         json.dump({"page": "layout-3.html"}, handle)
     eq("a checked event for the viewer's page reaches the shell's badge (spec 8, 17; criterion 17)", lambda: f.wait("badge >= 1", 5), True)
+
+
+# the viewer's read of /_versions.json waits for letGo()
+SLOW_VERSIONS = "window.held = new Promise((r) => { window.letGo = r; }); { const real = window.fetch; window.fetch = (u, ...a) => (String(u).startsWith('/_versions.json') ? held.then(() => real(u, ...a)) : real(u, ...a)); }"
+
+
+def late_controls(b):
+    tab = restarted(b, server.url + "/kept.html", SLOW_VERSIONS)
+    f = tab.frame()
+    f.wait("!document.getElementById('vd-fb').hidden && !document.getElementById('vd-check-badge').hidden")
+    now = "[(document.body.dataset.vdAnswered || '').split(' ').sort(), document.getElementById('vd-header').offsetHeight]"
+    early_, height = f.evaluate(now)
+    tab.evaluate("letGo(); 1")
+    f.wait("!document.getElementById('vd-versions').hidden")
+    eq("a shell page says in body data-vd-answered which of its asks are settled: the last one's controls still make its header taller",
+       lambda: [early_, f.evaluate(now)[0], f.evaluate(now)[1] > height], [["checks", "feedback"], ["checks", "feedback", "versions"], True])
+    f.evaluate("addEventListener('mousemove', () => { document.getElementById('vd-header').style.paddingTop = '90px'; }, { once: true, capture: true }); 1")
+    tab.click(*reached(tab, f, '[data-vd-switcher="palette"] [data-vd-option="Berry"]'))
+    eq("a press lands on a control that moved as the mouse came to it", lambda: f.wait("document.documentElement.dataset.vdPalette === 'Berry'"), True)
 
 
 def kept_look(b):
@@ -1069,7 +1085,7 @@ def same_cid(b):
         shown(tab)
         send(tab)
         eq("every bar button is disabled while a post is on its way (spec 11, 19; criterion 11)", lambda: tab.wait(OFF), True)
-        timed_out = tab.wait(LIVE, 3)
+        timed_out = tab.wait(LIVE, within=8)
     finally:
         os.close(fd)  # the server's waiting post now writes its row
     send(tab)
@@ -1093,7 +1109,7 @@ def no_timeout(b):
         asks(f, "/_feedback", pick("B"))
         shown(tab)
         send(tab)
-        eq("and its timer still ends a post with no answer as Not sent (spec 11)", lambda: tab.wait(LIVE, 3), "Not sent: no answer from the server in 10 s")
+        eq("and its timer still ends a post with no answer as Not sent (spec 11)", lambda: tab.wait(LIVE, within=8), "Not sent: no answer from the server in 10 s")
     finally:
         os.close(fd)
     discard(tab)
@@ -1623,7 +1639,7 @@ try:
     with browser_lib.no_8123():
         with browser_lib.browser(600) as b:
             run(b, client_text, frames, sizes, icons, query_and_hash, stand_ins, mirrored, seeded, static, older_copy, routes, unanswered,
-                events_stand_in, forged_res, stale_res, stale_id, filters, paced_reads, paced_ready, flush_pace, storing, store_batch, bounce, changes, checked_badge, kept_look, no_live,
+                events_stand_in, forged_res, stale_res, stale_id, filters, paced_reads, paced_ready, flush_pace, storing, store_batch, bounce, changes, checked_badge, late_controls, kept_look, no_live,
                 navigation, panes, bfcache, workers, keys, pick_bar, bar_focus, sent_body, note_bar, note_whole, note_spaces, same_rules, restore_bar, discard_replace, unreadable, refusals,
                 not_sent, focus_kept, focus_owner, same_cid, no_timeout, long_hold, aborted, lan_bar, consent_appears, consent_triggers, consent_open, offer_steady, full_status, drop_rebuilt, drop_new_document,
                 drop_twice, drop_left, send_after_leaving, late_pong, pong_in_flight, pong_once, reload_asks, parked_next, drop_project, newer_version, version_in_flight, drop_in_flight, keys_after_send, framed_shell)

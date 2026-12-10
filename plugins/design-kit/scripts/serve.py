@@ -1481,10 +1481,10 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             latest, moved, began, pinged = seen, None, None, -PING_S
             while True:
-                now, at = look(), time.monotonic()
+                at, now = time.monotonic(), look()  # at: when this look began, so a slow look, blind to what changed behind it, never counts as quiet
                 if now != latest:
-                    latest, moved = now, at  # the burst goes on
-                    began = at if began is None else began
+                    latest, moved = now, time.monotonic()  # the burst goes on
+                    began = moved if began is None else began
                 if moved is not None and (at - moved >= QUIET_S or at - began >= BURST_MAX_S):
                     said, seen, moved, began = (told(seen, latest) if latest != seen else []), latest, None, None
                     if said:

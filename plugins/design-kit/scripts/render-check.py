@@ -135,10 +135,12 @@ def write_by(fd, data, deadline):
             raise Stalled("the browser took %d of a command's %d bytes in time" % (len(data) - len(view), len(data)), len(data) - len(view))
 
 
-def browser_env():
-    """This environment with TMPDIR made absolute: Chrome links its profile's SingletonSocket into TMPDIR as given, and leftover() follows an absolute link only."""
-    env = dict(os.environ)
-    if env.get("TMPDIR") and not os.path.isabs(env["TMPDIR"]):
+def browser_env(profile):
+    """This environment with TMPDIR the browser's own profile, so the temp files a killed Chrome leaves go with it. Where its singleton socket's path there would be too long for a socket (104 bytes on macOS), TMPDIR as given but absolute, and such a Chrome's temp files stay: leftover() removes the singleton folder alone, and follows an absolute link only."""
+    env, own = dict(os.environ), os.path.abspath(profile)
+    if len(os.fsencode(own)) <= 58:  # /org.chromium.Chromium.XXXXXX/SingletonSocket and its NUL take 46 more
+        env["TMPDIR"] = own
+    elif env.get("TMPDIR"):
         env["TMPDIR"] = os.path.abspath(env["TMPDIR"])
     return env
 
@@ -270,7 +272,7 @@ class Chrome:
                 self.proc = subprocess.Popen(
                     [self.exe, "--headless=new", "--disable-gpu", *sandbox, "--hide-scrollbars", "--no-first-run", "--no-default-browser-check",
                      "--remote-debugging-pipe", "--user-data-dir=" + self.profile, *NO_NETWORK, "about:blank"],
-                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=err, env=browser_env(),
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=err, env=browser_env(self.profile),
                     preexec_fn=wire, close_fds=False, start_new_session=True)
                 os.close(cmd_r)
                 os.close(out_w)

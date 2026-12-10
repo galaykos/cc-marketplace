@@ -18,12 +18,14 @@ EOF
 }
 
 # devtools_stand_in <path>: a browser that speaks the DevTools pipe and needs no Chrome. It lays out Chrome's singleton folder in its TMPDIR as given (relative
-# stays relative, as Chrome's does; it runs on when its profile is already gone, as a browser its driver lost would) and appends each command's method, then
+# stays relative, as Chrome's does; it runs on when its profile is already gone, as a browser its driver lost would) and a dot temp file beside it, as a Chrome
+# killed while it starts leaves one (STAND_IN_TEMP=0: none), and appends each command's method, then
 # "eof" on its pipe's end before it exits, to STAND_IN_LOG: a stand-in its driver killed never writes "eof". STAND_IN_TABS=0 answers no tab ids;
 # STAND_IN_LOAD=1 sends the load event after Page.navigate; STAND_IN_READ: one (answer one command, exit), deaf (answer one, stop reading), slow (answer one,
 # read on 1.5 s later), deaf-at:<method> (stop reading once a command naming it begins); STAND_IN_CLOSE: answer (default), never, quit (exit unanswered),
 # slow (2 s, then "closed" in the log, then exit).
 devtools_stand_in() {
+  [ "${#tmp}" -le 25 ] || export STAND_IN_TEMP=0  # macOS's temp dir is so deep that the browser keeps the TMPDIR given, and a killed one's temp files stay there
   cat > "$1" <<'PY'
 #!/usr/bin/env python3
 import json, os, sys, time
@@ -32,6 +34,8 @@ profile = next(a.split("=", 1)[1] for a in sys.argv if a.startswith("--user-data
 held = os.path.join(os.environ.get("TMPDIR") or "/tmp", "com.google.Chrome.standin%d" % os.getpid())
 os.makedirs(held)
 open(os.path.join(held, "SingletonSocket"), "w").close()
+if os.environ.get("STAND_IN_TEMP") != "0":
+    open(os.path.join(os.path.dirname(held), ".com.google.Chrome.standin%d" % os.getpid()), "w").close()
 os.symlink("4242", os.path.join(held, "SingletonCookie"))
 try:
     os.symlink(os.path.join(held, "SingletonSocket"), os.path.join(profile, "SingletonSocket"))
