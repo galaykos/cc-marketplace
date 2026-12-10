@@ -2,6 +2,10 @@
 
 All notable changes to the `candor` plugin.
 
+## 0.18.5 — 2026-12-10
+
+- **A prompt that also edits a React hook can switch the terse level.** `mode.sh` took any "fix … hook" or "write … plugin" for a prompt about this machinery and ignored a switch asked for with it ("turn on terse mode, then fix the React hook"). The switch now counts when a clause of its own asks for it and the prompt's opening holds no Claude Code word (`hooks.json`, `plugin.json`, `.claude/hooks`, marketplace, "Claude Code", "plugin hook", "stop hook", candor, or an event name such as PreToolUse). The noun must also start a word, so a webhook or a subcommand no longer counts. "Fix the hook that turns terse mode on" still switches nothing, and a skill or command edit still blocks any switch. Standing: gate — 67 `mode-hook.test.sh` cases, 19 of them failing on 0.18.4. Residual: a clause ends at punctuation only, so "fix the React hook and turn on terse mode" still switches nothing.
+
 ## 0.18.4 — 2026-12-10
 
 - **Clause 4 sends back a gate pass task-runner's `close-run.sh` did not write.** A `gate-pass.json` at HEAD with no `"closed_by":"close-run.sh"` owes "a gate pass from close-run.sh": nothing checked the suite receipt, park-check or coverage-close for it. The field is no secret: a pass typed with it passes (task-runner 0.68.13's rv-consent.sh notes the write). It holds only a run task-runner's `register-run.sh` marked `"closer":"close-run.sh"` (0.68.13): a run of an older task-runner, or one registered before the upgrade, closes by 0.18.3's rules, with its typed pass, its done and parked counts as typed, and an id named in any of the last 200 lines of assistant text. Standing: gate — `gate.test.sh` and the repo's `scripts/smoke/completion-gate-hook-tests.sh`, a case on each side. Harness fixtures that typed a pass now carry the field; their assertions are unchanged.

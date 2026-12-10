@@ -131,7 +131,7 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    for). Standing: gate where run; nothing forces the call.
 3. Update status in the index only, through
    `bash "${CLAUDE_PLUGIN_ROOT}/scripts/card-status.sh" --index <00-INDEX.md> --card NN --to <status> [--reason R --detail "…" --children "NN NN"]`
-   (exit 1 refuses a park with no reason or detail, an unknown card, a split parent reopened early;
+   (exit 1 refuses a park with no reason or detail, a skip with no detail, an unknown card, a split parent reopened early;
    never hand-edit past a refusal); collect scope-lock follow-ups as a backlog
    list, never as in-run detours. No status HTML — the index and the
    conversation are the run's views (per the task-execution skill).
@@ -148,11 +148,13 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    through the bounded fix loop and re-run their verify commands. A commit after the review moves
    HEAD, so mark a pass over `<reviewed head>..HEAD`, the fix commits only, with the new HEAD; it
    checks the fixes, it does not hunt again. **A new critical/high in that mark stops the loop:**
-   list the open findings with the pass that introduced each and ask the user (hands-off: record
-   them under `Skipped:` and close the run as halted). Fixes that keep re-breaking mean the
-   diagnosis is wrong, not the fix. Standing: agent-graded, because no script reads finding severity across passes. A skip needs the user's
-   approval and `scripts/review-skip.sh --card range-<HEAD12> --reason "<why>"` (no
-   code-review installed: `--exempt no-reviewer-installed`), and appears under `Skipped:`.
+   list the open findings with the pass that introduced each and ask the user (hands-off: name
+   each in the report on its own `Open finding:` line and close the run as halted). Fixes that keep re-breaking mean the
+   diagnosis is wrong, not the fix. Standing: agent-graded, because no script reads finding severity across passes. A skip is
+   recorded, noted to the user and never asked, with
+   `scripts/review-skip.sh --card range-<HEAD12> --reason "<why>"`, and the report names it on its
+   own line, `Skipped: range-<HEAD12> — <why>` (no code-review installed:
+   `--exempt no-reviewer-installed`, which owes no line).
    Then run BOTH completion gates, never one alone:
    - the full project check suite (catches lint/type/build regressions), run after the run's
      last commit through

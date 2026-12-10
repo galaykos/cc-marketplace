@@ -2,6 +2,12 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.13 — 2026-12-10
+
+- **`preview-check.sh` leaves no Chrome temp files behind when it has to kill the browser.** Chrome makes a score of temp files in your temp folder in its first seconds and removes them itself; killed meanwhile, it left those it held. The browser's temp folder is now its own profile, which goes when the run ends. Where that path is too long for Chrome's socket (over 58 bytes, macOS's temp folder among them) it is as before. Standing: gate — `preview-check.test.sh` cases, red on 0.68.11.
+- **A mockup page says when its header is complete.** Each of its three asks (versions, feedback, checks) adds its name to `body`'s `data-vd-answered` once settled; until the third, controls still to come can move what is below. Standing: gate — a `viewer.test.sh` case.
+- **Harness only.** The browser cases that failed at random in CI pressed where a control had been before the page's last controls came: `viewer.test.sh` and `shell-controls.test.sh` now wait for `data-vd-answered` and measure again once the mouse has arrived. A wait in the browser lasts at most `BROWSER_TEST_WAIT_S` (30 s), except where its time is the claim, and one that runs out says where the page stood. `shell-controls.test.sh` waits for a look to be stored before it reloads.
+
 ## 0.68.12 — 2026-12-10
 
 - **Harness only.** `scripts/__tests__/index-grammar.test.sh` feeds a `skipped-later` cell to the lint, coverage-close and park-check (each names it, no status word) and to candor's clause 4 (no skipped card), and checks candor's copied status words against card-status.sh's. Its typed gate passes carry task-runner 0.68.13's `closed_by`, and candor's read closes card 100 first, since candor 0.18.4 holds `cards_done` to the index. No shipped file changed; the version moves because the bump gate counts a harness as functional.

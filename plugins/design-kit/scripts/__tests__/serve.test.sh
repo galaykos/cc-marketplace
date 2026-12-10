@@ -166,7 +166,8 @@ import http.client, importlib.util, json, os, sys, threading, time
 from urllib.parse import quote, unquote
 here, root, port = sys.argv[1], sys.argv[2], int(sys.argv[3])
 spec = importlib.util.spec_from_file_location("dkserve", here + "/serve.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
-said, failed = {}, []
+said, bursts, failed = {}, {}, []  # bursts: said, a list for each burst
+WAIT_S = float(os.environ.get("BROWSER_TEST_WAIT_S") or 30)  # the most a wait for what must come lasts
 def eq(claim, got, want):
     if got != want:
         failed.append(claim)
@@ -185,22 +186,34 @@ def answer(query=""):
     return con.getresponse()
 def listen(page=None, then=None):
     r, said[page] = answer("" if page is None else "?page=" + quote(page, safe="")), []
+    bursts[page] = []
     eq("%s has a stream" % page, (r.status, r.headers["Content-Type"]), (200, "text/event-stream"))
     def read():
-        for line in r:
-            if line.startswith(b"data: "):
-                said[page].append(line[6:].decode().strip())
+        rest = b""
+        for got in iter(lambda: r.read1(65536), b""):  # what the server wrote at once, a burst's lines, comes in one read
+            *lines, rest = (rest + got).split(b"\n")
+            burst = [line[6:].decode().strip() for line in lines if line.startswith(b"data: ")]
+            if burst:
+                said[page] += burst
+                bursts[page].append(burst)
                 if then: then()
     threading.Thread(target=read, daemon=True).start()
 def heard(*first, more=0.0):
     """What each stream that said anything said, more seconds after each of first did."""
-    until = time.monotonic() + 6
+    until = time.monotonic() + WAIT_S
     while time.monotonic() < until and not all(said[p] for p in first): time.sleep(0.05)
     time.sleep(more)
     got = {p: said[p][:] for p in said if said[p]}
-    for p in said: del said[p][:]
+    for p in said: del said[p][:], bursts[p][:]
     return got
 TWO_POLLS = 1.6
+def at_once(*files):
+    """Saves these (name, body) as near one another as two renames go; the seconds that took."""
+    for i, (name, body) in enumerate(files):
+        with open(os.path.join(root, ".put%d" % i), "w") as fh: fh.write(body)
+    began = time.monotonic()
+    for i, (name, _) in enumerate(files): os.replace(os.path.join(root, ".put%d" % i), os.path.join(root, name))
+    return time.monotonic() - began
 
 for name in ("decks/b.html", "motion/x/index.html", "motion/x/other.html", "motion/x/style.css", "motion/x/sub/n.js", "motion/y/index.html", "decks/ino.html", "decks/size.html", "decks/time.html"):
     put(name, "<html><body>saved</body></html>")
@@ -249,8 +262,16 @@ step = lambda ws: put("workshop.json", json.dumps(ws))
 step({"system": {"stamp": "aaaaaaaaaaaa"}}); told = [heard(None, more=TWO_POLLS).get(None)]
 step({"system": {"stamp": "bbbbbbbbbbbb"}}); told.append(heard(None, more=TWO_POLLS).get(None))
 step({"system": {"stamp": "bbbbbbbbbbbb"}, "brief": "b"}); told.append(heard(more=TWO_POLLS).get(None))
-put("artifacts/a.html", "<title>A</title><p>with a step</p>"); step({"system": {"stamp": "bbbbbbbbbbbb"}, "deck": {"file": "decks/a.html"}})
-told += [heard(None, more=0.1).get(None), heard(more=TWO_POLLS).get(None)]
+for n in range(5):  # changes under QUIET_S apart are one burst: a machine that stalled between these two proves nothing, so they are made again
+    took = at_once(("artifacts/a.html", "<title>A</title><p>with a step %d</p>" % n), ("workshop.json", json.dumps({"system": {"stamp": "bbbbbbbbbbbb"}, "deck": {"file": "decks/a.html"}})))
+    until = time.monotonic() + WAIT_S
+    while time.monotonic() < until and not said[None]: time.sleep(0.05)
+    time.sleep(TWO_POLLS)
+    spoke = bursts[None][:]
+    heard()
+    if took < m.POLL_S: break
+    step({"system": {"stamp": "bbbbbbbbbbbb"}, "brief": "b"}); heard(None, more=TWO_POLLS)
+told += [spoke[0] if spoke else None, spoke[1:] or None]
 claim = "a workshop step the strip shows is told as one flow line, not a reload"
 eq(claim, told, [["flow"], ["flow"], None, ["card artifacts/a.html", "flow"], None])
 if claim not in failed: print("ok: " + claim, flush=True)
@@ -298,6 +319,31 @@ writing.set(); writer.join()
 heard(more=TWO_POLLS)
 eq("a page rewritten every 100 ms is told a reload within %.1f s of its first change, while the writes go on (it spoke after %s s)" % (m.BURST_MAX_S + 0.5, spoke and round(spoke, 2)),
    spoke is not None and spoke <= m.BURST_MAX_S + 0.5, True)
+# a look that takes longer than QUIET_S, on a slow machine, sees nothing of what changed behind it: it is no quiet, so the burst goes on
+# (QUIET_S 2 s for it, so a machine that stalls between two looks does not end the burst by itself)
+slow, looks, over, kept_m = [], [], [], (m.gallery_now, m.QUIET_S, m.BURST_MAX_S)
+def slow_look(_):
+    """The gallery as it is told: look 1 the start, 2 a page saved, 3 the same but longer than QUIET_S, 4 on the strip moved too; once over, the stream's end."""
+    if over: raise ConnectionResetError
+    looks.append(1)
+    if len(looks) == 3: time.sleep(m.QUIET_S + 0.5)
+    return {"p.html": ("P", min(len(looks), 2), 0)}, "strip" if len(looks) > 3 else ""
+class Slow(m.Handler): pass
+Slow.root, Slow.state = root, {"version": 0, "last": time.monotonic(), "streams": 0}
+m.gallery_now, m.QUIET_S, m.BURST_MAX_S = slow_look, 2.0, 60.0
+try:
+    server = m.ThreadingHTTPServer(("127.0.0.1", 0), Slow); threading.Thread(target=server.serve_forever, daemon=True).start()
+    con = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=WAIT_S); con.request("GET", "/_events")
+    r, until = con.getresponse(), time.monotonic() + WAIT_S
+    while b"flow" not in b"".join(slow) and time.monotonic() < until:
+        slow.append(r.read1(65536))
+    over.append(1)
+    r.close()
+    while Slow.state["streams"] and time.monotonic() < until + WAIT_S: time.sleep(0.05)  # gone before what it reads is the module's own again
+finally:
+    m.gallery_now, m.QUIET_S, m.BURST_MAX_S = kept_m
+con.close(); server.shutdown(); server.server_close()
+eq("a look slower than the quiet time does not end a burst: its card and flow lines still come together", [[line for line in got.decode().split("\n") if line.startswith("data: ")] for got in slow if b"data: " in got], [["data: card p.html", "data: flow"]])
 class Racing(m.Handler):
     def _page_file(self, page):
         found = super()._page_file(page)

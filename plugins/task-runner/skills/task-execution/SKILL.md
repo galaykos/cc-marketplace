@@ -68,8 +68,8 @@ After the task's verify command passes — before its status flips — run a con
 Each fires only if its plugin is installed; a missing reviewer is not a failure, but it is
 never silent — record it with `scripts/review-skip.sh --card <id> --exempt
 no-reviewer-installed`. A reviewer pass dropped for any other reason is a DISCRETIONARY skip:
-it needs the user's approval first, then `--reason "<why>"`, and it must appear under
-`Skipped:` in the completion report. The completion gate (candor's clause 4 — with candor
+record it with `--reason "<why>"` (noted to the user, never asked) and name it in the completion
+report on its own line, `Skipped: review of <id> — <why>`. The completion gate (candor's clause 4 — with candor
 installed; without it this paragraph is prose) counts reviewer records against done cards and
 refuses a clean stop when they are short or when a recorded skip went undisclosed.
 **Concurrent by default:** the resolved read-only reviewers dispatch as ONE concurrent batch over the card's diff file; a `Bash`-holding reviewer (security-engineer)
@@ -165,8 +165,8 @@ A forecast ("too large", "infeasible") parks nothing. Preamble clause 10 binds y
 - A parked status opens with its reason: `evidence` (a real attempt's failing output), `misspec`, `needs-user`, `split`
   or `guard` (a refused call, no fix named), as `parked (evidence: 3 cycles, <line>)`. A return parked on a forecast is
   re-dispatched once with "attempt the first step"; a second is the second strike.
-- A **split**: check the children's files are disjoint, append each as the next-numbered card, mark the parent
-  `parked (split: <numbers>)`, re-run it against its unchanged verify once they close. A third level of splits parks `needs-user`.
+- A **split**: check the children's files are disjoint, append each as the next-numbered card and, where the
+  index has milestones, to the parent's milestone `Cards:` line, mark the parent `parked (split: <numbers>)`, re-run it against its unchanged verify once they close. A third level of splits parks `needs-user`.
 - At close, `scripts/park-check.sh --index <index>` lists parks with no reason (gate where run; a reason's truth is
   recorded); each gets its first attempt.
 
@@ -182,7 +182,8 @@ An index with milestones runs milestone by milestone in index order (a parallel 
 two), and the project's full check suite runs when a milestone's last card lands, before the next
 starts: a milestone is sold as shippable alone, and per-card checks miss what cards break in each
 other. Red → the bounded loop on the card that broke it, or halt. Green → one milestone review (`references/reviewer-routing.md` § Milestone review). Side-by-side milestones are
-`--tracks`. Standing: recorded — `plan-overlap.sh --dir` levels the whole set, blind to milestones.
+`--tracks`. Under `Verify: range` the milestone
+review follows the last card and the suite runs at the run's close only (`references/range-verification.md`). Standing: recorded — `plan-overlap.sh --dir` levels the whole set, blind to milestones.
 
 ## Completion protocol
 

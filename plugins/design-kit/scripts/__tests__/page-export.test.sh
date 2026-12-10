@@ -154,14 +154,14 @@ ok "a 404 document exports nothing"
 cat > twice <<'EOF'
 #!/bin/bash
 IFS= read -r -d '' line <&3 || exit 0
-"$(dirname "$0")/own-port" "$TMPDIR" > "$TWICE_LOG"
+"$(dirname "$0")/own-port" "$TWICE_TMP" > "$TWICE_LOG"
 kill -TERM "$PPID" && echo term >> "$TWICE_LOG"
 IFS= read -r -d '' line <&3 || exit 0
 kill -TERM "$PPID" && echo term >> "$TWICE_LOG"
 sleep 1
 EOF
 chmod +x twice
-run env -u DESIGN_KIT_PORT TWICE_LOG="$tmp/twice.log" TMPDIR="$tt" python3 -I "$here/page-export.py" --browser "$tmp/twice" --kind pdf --out w.pdf d.html
+run env -u DESIGN_KIT_PORT TWICE_LOG="$tmp/twice.log" TWICE_TMP="$tt" TMPDIR="$tt" python3 -I "$here/page-export.py" --browser "$tmp/twice" --kind pdf --out w.pdf d.html
 [ "$rc" = 4 ] && [ "$(grep -cx term "$tmp/twice.log")" = 2 ] && [ ! -e w.pdf ] && no_part && left \
   || fail "a second SIGTERM while the browser closes: rc=$rc $(said) $(cat "$tmp/twice.log" 2>/dev/null) $(ls -A "$tt")"
 ok "a second SIGTERM while the browser closes leaves no folder, profile, server or file"

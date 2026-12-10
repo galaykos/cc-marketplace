@@ -120,10 +120,21 @@ cc_prompt_question() {
   # A paste is reference, its verbs not the ask; with nothing typed beside it, the paste is the ask, read whole.
   scrub=$(printf '%s' "$prompt" | cc_prompt_unpaste)
   case "$scrub" in *[![:space:]]*) ;; *) scrub=$prompt ;; esac
-  scrub=$(printf '%s' "$scrub" | awk '/^```/{f=!f; next} !f' | sed 's/`[^`]*`//g')
+  scrub=$(printf '%s' "$scrub" | awk '/^```/{f=!f; next} !f')
+  ctx=$(printf '%s' "$scrub" | tr -d '`' | tr '\n' ' ' | cut -c1-400)
+  scrub=$(printf '%s' "$scrub" | sed 's/`[^`]*`//g')
   head=$(printf '%s' "$scrub" | tr '\n' ' ' | cut -c1-400)
   printf '%s' "$head" | grep -qiE 'hook (success|feedback|output)|task-notification|SYSTEM NOTIFICATION|UserPromptSubmit' && exit 0
-  printf '%s' "$head" | grep -qiE '(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)[a-z -]{0,40}(plugin|hook|reminder|router|route|trigger|catalog)' && exit 0
+  # Without a Claude Code word a React hook, a Vite plugin or a DB trigger is work; ctx keeps what backticks quote, so a quoted hooks.json counts.
+  about_machinery() {
+    local hit
+    hit=$(printf '%s' "$head" | grep -oiE '(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?(plugin|hook|reminder|router|route|trigger|catalog)') || return 1
+    printf '%s\n' "$hit" | grep -qiE '[ -](router|route|catalog)' && return 0
+    ctx="$head $ctx"
+    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude[ -]code|claude[ -]plugins?|(claude|reminder|plugin|stop)[ -]hooks?|marketplace|skill-router)([^a-z]|$)|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|hooks\.json|\.claude/(settings|hooks)' && return 0
+    printf '%s' "$ctx" | grep -qE '(^|[^A-Za-z])(UserPromptSubmit|PreToolUse|PostToolUse(Failure)?|SessionStart|SessionEnd|SubagentStart|SubagentStop|PreCompact|PermissionRequest)([^A-Za-z]|$)'
+  }
+  about_machinery && exit 0
   printf '%s' "$head" | grep -qF '[skill-router]' && exit 0
 
   # A question or a hands-off ask is not a work request; one asking for strong-tier work outside the hands-off clause, or a request form (`can you…?`), is.
