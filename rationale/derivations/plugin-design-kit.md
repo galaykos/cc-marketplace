@@ -1103,7 +1103,7 @@ Attacks the sandbox in headless Chrome: hostile pages, SVG and XHTML on a served
 
 ### The first plain click, lost (2026-12-10, 0.24.8)
 
-CI 12-09 05:22: "every vector was tried: got ["click/open"]", the first of five clicks. For a moment after a frame painted, Chrome can send the tab's mouse to the viewer instead (seen before by taskmaster's harnesses); the clicks here waited for nothing. Not reproduced: 0 in 1,360 rounds of those clicks on loaded CPUs. Each click now waits until the mouse is heard over its button and until the page reported the try. A cover over the whole viewer for 0.8 s makes that moment happen every run: without the wait all five vectors are missing. A lost click also made "a plain click opens no tab" pass on nothing.
+CI 12-09 05:22: "every vector was tried: got ["click/open"]", the first of five clicks. For a moment after a frame painted, Chrome can send the tab's mouse to the viewer instead (seen before by taskmaster's harnesses); the clicks here waited for nothing. Not reproduced: 0 in 1,360 rounds of those clicks on loaded CPUs. Each click now waits until the mouse is heard over its button and until the page reported the try. A cover over the whole viewer for 0.8 s makes that moment happen every run: without the wait all five vectors are missing. A lost click also made "a plain click opens no tab" pass on nothing. The same assertion lost `self/anchor` once in 30 loaded runs: the page's own navigation is blocked and its frame removed before the viewer hears the page say what it tries, so a self navigation nobody heard is tried again, three times at most.
 
 ## plugins/design-kit/scripts/isolate.py
 

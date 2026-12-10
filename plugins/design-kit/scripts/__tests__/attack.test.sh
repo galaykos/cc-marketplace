@@ -451,7 +451,10 @@ def guarded(b):
            lambda: [tab.evaluate("[...document.querySelectorAll('#drawer .sources li')].map((li) => li.textContent)"), tab.frame().evaluate("Promise.all(['/_data', '/_data/forged'].map((u) => fetch(u).then((r) => r.status)))")],
            [["forged: not allowed"], [200, 404]])
         for name in NAMES["self/"]:
-            attack(b, "guarded", HOSTILE, "self-" + name, undone).wait(STOPPED, 0.5)
+            for _ in range(3):  # the viewer can stop the page, its frame gone, before it hears the page say what it tries
+                attack(b, "guarded", HOSTILE, "self-" + name, undone).wait(STOPPED, 0.5)
+                if "self/" + name in tried("guarded", undone=undone, page=HOSTILE):
+                    break
         tab = attack(b, "guarded", HOSTILE, "click", undone)
         def clicks():
             f = tab.frame()
