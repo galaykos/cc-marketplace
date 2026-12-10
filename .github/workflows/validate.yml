@@ -229,8 +229,8 @@ jobs:
           done
 
   # The same harnesses again under bash 3.2, macOS's /bin/bash, in a container built from scripts/bash32-harnesses.Dockerfile:
-  # bash32-check.sh proves each .sh parses there, this proves each harness passes there. Shards by file index; the matrix
-  # alone sets their count. Derivation: rationale/derivations/scripts.md § scripts/bash32-harnesses.sh.
+  # bash32-check.sh proves each .sh parses there, this proves each harness passes there. Shards by measured seconds
+  # (scripts/bash32-harnesses.weights); the matrix alone sets their count. Derivation: rationale/derivations/scripts.md § scripts/bash32-harnesses.sh.
   plugin-tests-bash32:
     runs-on: ubuntu-latest
     timeout-minutes: 40
