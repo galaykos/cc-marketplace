@@ -113,6 +113,14 @@ flags_crlf "merged is a track state, not a card status" status '"merged"' 's/Blo
 flags "a \\| in a card row moves its Status column" pipe-escape 'card 03 (line 18)' 's/| 03 | Three |/| 03 | Three a\\|b |/'
 flags_crlf "a \\| in a card row moves its Status column" pipe-escape 'card 03 (line 18)' 's/| 03 | Three |/| 03 | Three a\\|b |/'
 flags "a \\| in a Coverage row moves its Covered by column" pipe-escape 'line 34' 's/| 1. A refund never goes negative |/| 1. A refund a\\|b |/'
+flags "a bare | in a card's title, in backticks, makes a cell too many" cell-count 'card 03 (line 18) has 7 cells where the header (line 14) has 6' 's/| 03 | Three |/| 03 | Three `a | b` |/'
+flags_crlf "a bare | in a card's title, in backticks, makes a cell too many" cell-count 'card 03 (line 18) has 7 cells where the header (line 14) has 6' 's/| 03 | Three |/| 03 | Three `a | b` |/'
+flags "a bare | in a Coverage row makes a cell too many" cell-count 'has 3 cells where the ## Coverage header has 2' 's/| 1. A refund never goes negative |/| 1. `a | b` holds |/'
+flags "a bare | before the Card column is named as a cell too many, not as a bad card id" cell-count 'line 18 "| a | b | 03 | x |' 's/^| Card | Title |/| Title | Card |/; s/^| 1 | One |/| One | 1 |/; s/^| 02 | Two |/| Two | 02 |/; s/^| 03 | Three | 1 |/| a | b | 03 | x |/; s/^| 100 | Hundred |/| Hundred | 100 |/; s/^Cards: 03, 100/Cards: 100/'
+flags "text after a row's closing | is a cell too many, and the line says so" cell-count 'nothing after the closing | of the row' 's/Blocked — by 02 |$/Blocked — by 02 | <!-- late -->/'
+silent "a card row with no closing | holds no cell too many" 's/Blocked — by 02 |$/Blocked — by 02/'
+silent "a header with no closing | counts its cells alike" 's/| Parallel group | Status |$/| Parallel group | Status/'
+silent "a row with blanks after its closing | holds no cell too many" 's/Blocked — by 02 |$/Blocked — by 02 |  /'
 flags "a headerless pipe table after the card table: its card row is named" stray-row 'line 21 "| 7 | Seven' '/^| 100 |/a\
 \
 | 7 | Seven | none | backend | B | pending |'
@@ -220,6 +228,11 @@ flags "two milestones with one id" milestone-dup 'milestone A (line 25) repeats 
 flags "a heading naming a milestone mid-sentence" milestone-heading 'Plan by milestone (overview)' '/^### Milestone A/i\
 ## Plan by milestone (overview)\
 '
+flags "### Milestone with no id is no milestone heading" milestone-none '"Files: src/e.ts" is under no milestone heading' '/^## Coverage/i\
+### Milestone\
+Files: src/e.ts\
+'
+silent "## milestone C, lowercase and with no title, is a milestone heading" 's/^### Milestone B — second half/## milestone B/'
 flags "Files: under a heading that is no milestone heading is named" milestone-none '"Files: src/e.ts" is under no milestone heading' '/^## Coverage/i\
 ## Milestone: C\
 Files: src/e.ts\

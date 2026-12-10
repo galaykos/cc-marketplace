@@ -6,6 +6,11 @@ All notable changes to the task-runner plugin.
 
 - **Range review is the default at every size, with no question.** `/task-runner:run` writes `Verify: range` above the card table before the first card of every run, so no card gets a per-card reviewer pass or negative control; the close runs one whole-range review, one red-team round with the teeth lens and the suite once. Until now it asked once, and only on a run of 8 or more cards; a smaller run stayed per-card. Opt out with the new bare flag `--per-card`, or with `--crew`, whose crew pass is per card; either flag on an index already carrying the line is a usage error. A resumed run keeps the mode it began with, and a `--tracks` run is unchanged (`track-orchestration` writes no line). Milestone reviews still run in a range run, one per milestone. Why: moving review to one final check is the "Unhobbling agent harnesses" post's (claude.dev, 2026-12-08) lesson, and the user picked the flag over keeping the question. No range run's defect yield has been measured against a per-card run. Standing: agent-graded for writing the line; what the marker makes the close owe is a gate with candor installed.
 
+## 0.68.15 — 2026-12-10
+
+- **`plan-overlap.sh` counts only cards.** A numbered notes file (`03-notes.md`) or a `00-OVERVIEW.md` was read as a card: it joined a level and drew `no-files`. A file is a card now by taskmaster's test: it holds a `<card>` or `**Verify:**` line, or the index names it by file name, row number or a `Cards:` line. A file that is none of these is left out without a word; a notes file that shares a card's number still counts.
+- **Shared readers.** The card test, the `<depends-on>` reader and the milestone-heading parser (here and in `park-check.sh`) are shared blocks, byte-checked against taskmaster's copies. No other verdict changed.
+
 ## 0.68.14 — 2026-12-10
 
 - **The docs say what the code does.** Documentation and one lane row; no script or hook changed.

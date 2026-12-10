@@ -62,8 +62,7 @@ expect "a group naming a missing card is a usage error" 3 "no card 09" "" -- --g
 expect "a one-card group is a usage error" 3 "at least two" "" -- --group 01
 expect "a non-numeric group is a usage error" 3 "card numbers" "" -- --group 01,x
 
-# A <depends-on> list wrapped over lines read as none (2026-12-06; taskmaster's card-set-lint accepts the form since 0.66.1),
-# so a consumer was planned beside its producer.
+# A <depends-on> list may wrap over lines, a form taskmaster's card-set-lint accepts; read as none, it would plan a consumer beside its producer.
 reset
 card 01 none '<file path="src/a.ts" mode="create"/>'
 card 02 $'\n  01\n' '<file path="src/b.ts" mode="create"/>'
@@ -182,6 +181,32 @@ reset
 card 01 none '<file path="src/a.ts" mode="create"/>'
 printf '<card id="02">\n<must-not/>\n<depends-on>01</depends-on>\n<facts>\n<file path="src/b.ts" mode="create"/>\n</facts>\n</card>\n' > "$T/02-card.md"
 expect "a self-closing <must-not/> before <depends-on> hides nothing" 1 "dependent: card 02 depends on card 01" "" -- --group 01,02
+
+# Which file is a card (templates/blocks/card-file.md, as taskmaster's card-set-lint reads it): a numbered notes file, a 00- overview holding a
+# <card> line and a 1-a.md beside an index naming 11-a.md are none; a notes file the index names is one.
+reset
+card 02 none '<file path="src/a.ts" mode="create"/>'
+card 04 02 '<file path="src/b.ts" mode="create"/>'
+printf '# Probe results\n\nnotes\n' > "$T/03-notes.md"; printf '# Overview\n\n<card id="00">\n' > "$T/00-OVERVIEW.md"; printf '# 1\n\nnotes\n' > "$T/1-a.md"
+printf '# Index\n\nCard 11 is 11-a.md.\n\n| # | Card | Status |\n|---|---|---|\n| 02 | two | pending |\n| 04 | four | pending |\n' > "$T/00-INDEX.md"
+expect "a notes file, a 00- overview and a 1-a.md beside 11-a.md are no cards" 0 "^level 0: 02$" "no-files" --
+expect "a group naming the notes file's number names no card" 3 "no card 03" "" -- --group 02,03
+printf '| 03 | the probe | pending |\n' >> "$T/00-INDEX.md"
+expect "twin: a numbered file whose number opens an index row is a card" 0 "no-files: card 03" "" --
+printf '| 05 | no dash | pending |\n' >> "$T/00-INDEX.md"; printf '# 5\n' > "$T/05.md"
+expect "twin: so is one with no dash in its name (05.md)" 0 "no-files: card 05" "" --
+reset
+printf '# Probe results\n' > "$T/03-notes.md"; printf '# Overview\n\n<card id="00">\n' > "$T/00-OVERVIEW.md"
+expect "a set holding only notes and an overview has no cards" 3 "no cards" "" --
+
+# The milestone heading (templates/blocks/milestone-heading.md, shared with taskmaster's index-lint.sh and park-check.sh).
+reset
+card 01 none '<file path="src/a/x.ts" mode="create"/>'
+printf '## Milestone 2 — second\nFiles: src/a/\nCards: 01\n\n## milestone 3\nFiles: src/b/\n\n### Milestone\nFiles: src/a/\n\n## Milestones\nFiles: src/a/\n\n## Plan by milestone (overview)\nFiles: src/c/\n' > "$T/00-INDEX.md"
+ix "## Milestone 2 — title reads as milestone 2" 0 "^milestone 2: eligible" ""
+ix "## milestone 3, lowercase and with no title, reads as milestone 3" 0 "^milestone 3: eligible" ""
+ix "### Milestone with no id and ## Milestones are none, so their Files: lines overlap nothing" 0 "" "^milestone ##* Milestone"
+ix "a heading that merely holds milestone and a space is one, by its whole line" 0 "^milestone ## Plan by milestone (overview): eligible" ""
 
 # A CRLF index: a milestone id read from a heading with no title would end in CR ("milestone A\r: …"); a Files: path loses its CR either way.
 reset

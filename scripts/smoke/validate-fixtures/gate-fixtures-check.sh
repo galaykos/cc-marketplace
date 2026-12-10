@@ -370,6 +370,29 @@ case "$out" in
   *scope-good.sh*) fail "shared-blocks: a verbatim write-scope copy stays clean" "flagged: $out" ;;
   *) pass "shared-blocks: a verbatim write-scope copy stays clean" ;;
 esac
+# card-file.md and milestone-heading.md, in their own run: an edited copy of each, and one of card-file's two functions pasted alone.
+cp templates/blocks/card-file.md templates/blocks/milestone-heading.md "$B/"
+{ echo '#!/bin/bash'; cat "$B/card-file.md" "$B/milestone-heading.md"; echo 'exit 0'; } > "$T/blk/hooks/cards-good.sh"
+{ echo '#!/bin/bash'; sed 's/fence = !fence/fence = 1/' "$B/card-file.md"; echo 'exit 0'; } > "$T/blk/hooks/cards-edited.sh"
+{ echo '#!/bin/bash'; awk '/^cc_card_depends\(\) \{/,/^}/' "$B/card-file.md"; echo 'exit 0'; } > "$T/blk/hooks/cards-one.sh"
+{ echo '#!/bin/bash'; sed 's/\[Mm\]ilestone \//[Mm]ilestone\//' "$B/milestone-heading.md"; echo 'exit 0'; } > "$T/blk/hooks/milestone-edited.sh"
+out=$(pc_shared_blocks "$T" "$B") || true
+case "$out" in
+  *"blk/hooks/cards-edited.sh card-file.md"*) pass "shared-blocks: an edited card-file copy is named" ;;
+  *) fail "shared-blocks: an edited card-file copy is named" "got: ${out:-<empty>}" ;;
+esac
+case "$out" in
+  *"blk/hooks/cards-one.sh card-file.md"*) pass "shared-blocks: a script pasting cc_card_depends alone is held to the whole block" ;;
+  *) fail "shared-blocks: a script pasting cc_card_depends alone is held to the whole block" "got: ${out:-<empty>}" ;;
+esac
+case "$out" in
+  *"blk/hooks/milestone-edited.sh milestone-heading.md"*) pass "shared-blocks: an edited milestone-heading copy is named" ;;
+  *) fail "shared-blocks: an edited milestone-heading copy is named" "got: ${out:-<empty>}" ;;
+esac
+case "$out" in
+  *cards-good.sh*) fail "shared-blocks: verbatim card-file and milestone-heading copies stay clean" "flagged: $out" ;;
+  *) pass "shared-blocks: verbatim card-file and milestone-heading copies stay clean" ;;
+esac
 
 # ---- pc_offswitch_named --------------------------------------------------------
 mkhook badsw quiet-deny.sh <<'SH'

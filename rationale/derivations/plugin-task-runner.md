@@ -1857,6 +1857,10 @@ come from `card-status.sh --reasons` too, where park-check had its own copy of R
 `unclassified:`); a card-status.sh printing none exits 3. Case: a copy whose REASONS is `evidence` alone reads a `guard`
 park as unclassified, red before.
 
+### 2026-12-10 — the shared milestone heading (0.68.15, backlog P04c, L357-F2)
+
+The heading test and id are `milestone_id()` from `templates/blocks/milestone-heading.md`, the third copy #357 left. No verdict changed; two cases pin what was untested (a lowercase heading with no title is a milestone, `### Milestone` with no id is none).
+
 ## plugins/task-runner/scripts/card-status.sh
 
 Added 2026-11-16 (task-runner 0.59.0), replacing the `card_status` tool that `hooks/status.ts` registered from 0.53.0.
@@ -1989,6 +1993,10 @@ planning. The card is joined with `tr '\n' ' '` before the grep, as `card-set-li
 ### 2026-12-08 — which `<depends-on>`, a CRLF index, Latin-1 (0.68.7)
 
 The 12-08 backlog's L-336b and L341r2-9, with taskmaster 0.68.7's card-set-lint. The joined file's `grep -o` read every `<depends-on>` element, so a prose example, a `<must-not>` child or a second element added a dependency and could make a cycle (exit 3). The planner now reads the first element that opens a line outside `<must-not>` and a code fence, the same awk card-set-lint.sh carries. `--index` drops a trailing CR from each line: a `Files:` path already lost it to the trailing-whitespace sed (the row's "paths ending in CR" did not reproduce), but a milestone heading with no title kept it in its id ("milestone A\r: …"). `LC_ALL=C`: in a UTF-8 locale GNU grep dropped a `<file>` match holding a Latin-1 byte, so two cards writing one path read as `no-files`. Seven cases red on 0.68.6 (prose, `<must-not>`, a `~~~` fence, a second element, the CRLF id twice, Latin-1); a self-closing `<must-not/>` before the card's own element is read through (the first draft of this change hid it: PR #354's review, high CONFIRMED). Mutants for the CR strip and the locale each turned one red. Residual (header): a `<depends-on>` example that opens a line before the card's own outside `<must-not>` and a fence; a numbered notes file is still read as a card (card-set-lint no longer does).
+
+### 2026-12-10 — which file is a card, shared readers (0.68.15, backlog P04c; L354-Q7, L354-Q4, L357-F2)
+
+Any `[0-9]*.md` but `00-INDEX.md` was a card, so `03-notes.md` drew `no-files` and joined a level, and a `00-OVERVIEW.md` quoting `<card id="00">` became card 00. It asks `cc_card_file` now, as taskmaster's lints do, with `--index`'s file as the index when given. A file holding no `<card>` or `**Verify:**` line that no index names is dropped without a word (Misses); `--group` naming one still exits 3. The `Cards:` arm of the test came from this harness: a legacy asset card known only by its milestone's `Cards: 07` made that milestone serial, and dropping it would have called the milestone eligible for a worker with no MCP tools. `first_depends` and the heading case pattern are the blocks' `cc_card_depends` and `milestone_id()`, behaviour unchanged.
 
 ## plugins/task-runner/scripts/reduction-record.sh
 

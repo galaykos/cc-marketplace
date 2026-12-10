@@ -6,6 +6,13 @@ Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions 
 
 - task-cards' `index-grammar.md` and `index-markers.md`, and the ultra skill: `/task-runner:run` (0.69.0) writes `Verify: range` on every serial run (not `--tracks`) started without `--per-card` or `--crew`, not only on a run of 8 or more cards or under `Goal:`. `index-grammar.test.sh` now pins that default in `run.md` instead of the removed question. No behaviour change.
 
+## 0.68.14 — 2026-12-10
+
+- **A bare `|` inside a cell of `00-INDEX.md` FAILs.** Every reader splits a row at each `|`, backticks or not, so a `|` in a card title moved the Status column and one in a Coverage criterion moved `Covered by`, unnamed. `scripts/index-lint.sh` FAILs a card or Coverage row with more cells than its header (`cell-count`); `index-grammar.md` says so. A row that also lacks a cell comes out even and passes.
+- **One test of which file is a card.** `scripts/card-read.sh`, new, is sourced by `card-set-lint.sh`, `hooks/lint-on-write.sh` and `hooks/card-lint-observe.sh`: the observe hook matched a file name inside a longer one, so `1-a.md` beside an index naming `11-a.md` drew the unlinted-card warning. New in all three: an indented `<card>` line, or the number on a milestone's `Cards:` line, makes a card. `card-set-lint.sh` and `card-paths-lint.sh` exit 4, no verdict, without that file.
+- **The card lints read indented tags and pytest ids.** `card-paths-lint.sh` checks an indented `<reuse>` or `**Verify:**` line; `card-set-lint.sh` reads a verify on `tests/x.py::test_y`, and a legacy `**Verify:**` line, when it checks create order.
+- **`goal-ledger-check.sh --init` prints this project's ledger under a `CDPATH`.** At the project root it printed the path of any `CDPATH` directory holding a `.cc-artifacts/taskmaster` of its own. The root is the shared `cc_state_root` block; `--help` prints the header alone.
+
 ## 0.68.13 — 2026-12-10
 
 - **`preview-check.sh` leaves no Chrome temp files behind when it has to kill the browser.** Chrome makes a score of temp files in your temp folder in its first seconds and removes them itself; killed meanwhile, it left those it held. The browser's temp folder is now its own profile, which goes when the run ends. Where that path is too long for Chrome's socket (over 58 bytes, macOS's temp folder among them) it is as before. Standing: gate — `preview-check.test.sh` cases, red on 0.68.11.
