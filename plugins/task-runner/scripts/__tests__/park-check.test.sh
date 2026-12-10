@@ -108,6 +108,14 @@ expect "with a milestone missing its Cards: line, no orphan is named (index-lint
 
 printf '# Index\n\n| Card | Status |\n|---|---|\n\nNo rows.\n' > "$T/00-INDEX.md"
 expect "an empty card table exits 3, named as such" 3 "the card table has no numbered card rows"
+# The park reasons are card-status.sh's (--reasons): a copy that knows only evidence reads a guard park as unclassified.
+mkdir -p "$T/fewer"; cp "$C" "$T/fewer/"; sed 's/^REASONS=.*/REASONS="evidence"/' "$here/../card-status.sh" > "$T/fewer/card-status.sh"
+index 'parked (guard: scope.sh refused src/x.ts)' 'parked (evidence: x)' 'done' > "$T/00-INDEX.md"
+out=$(bash "$T/fewer/park-check.sh" --index "$T/00-INDEX.md" 2>&1); rc=$?
+case "$rc|$out" in "1|unclassified: card 01"*) ok "the park reasons are card-status.sh's --reasons" ;; *) bad "reasons from card-status.sh (rc=$rc out=$out)" ;; esac
+printf '#!/usr/bin/env bash\ncase "$1" in --statuses) echo "pending done parked" ;; --reasons) echo "" ;; *) printf "01\\tdone\\tdone\\n" ;; esac\n' > "$T/fewer/card-status.sh"
+out=$(bash "$T/fewer/park-check.sh" --index "$T/00-INDEX.md" 2>&1); rc=$?
+case "$rc|$out" in "3|park-check: card-status.sh --reasons printed no park reasons"*) ok "no park reasons from card-status.sh: exit 3, named" ;; *) bad "no reasons (rc=$rc out=$out)" ;; esac
 mkdir -p "$T/alone"; cp "$C" "$T/alone/"; index 'done' 'done' 'done' > "$T/00-INDEX.md"
 out=$(bash "$T/alone/park-check.sh" --index "$T/00-INDEX.md" 2>&1); rc=$?
 case "$rc|$out" in "3|park-check: card-status.sh --list failed (exit 127)"*) ok "card-status.sh missing: exit 3, named, never no card table" ;; *) bad "card-status.sh missing (rc=$rc out=$out)" ;; esac

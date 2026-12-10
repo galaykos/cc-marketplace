@@ -2,9 +2,13 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.12 — 2026-12-10
+
+- **`serve.test.sh` no longer fails about one run in 280.** Its another-project case sent the project id in upper case, and an id made only of digits has none, so the server rightly took the post. A letter now replaces the first digit in that case. Standing: gate — the harness, red on 0.68.11 with a temp path whose id is all digits.
+
 ## 0.68.11 — 2026-12-09
 
-- **`serve.test.sh` no longer fails about one run in 280.** Its another-project case sent the project id in upper case, and an id made only of digits has none, so the server rightly took the post. A letter now replaces the first digit in that case. Standing: gate — the harness, red on 0.68.10 with a temp path whose id is all digits.
+- Harness only: `index-grammar.test.sh` checks that `index-lint.sh` and task-runner's `card-status.sh` agree on a status word glued to more text (`doneish`, `done-later`, `parked-later`): the lint FAILs each, `card-status.sh --list --words` reads no word, and coverage-close and park-check name it. Nothing tested the character after a word before. `index-lint.sh` is unchanged.
 
 ## 0.68.10 — 2026-12-09
 

@@ -1191,6 +1191,38 @@ Four places found taskmaster's `phase-sentinel.sh` from another plugin, each its
 
 `plugins/task-runner/scripts/__tests__/phase.test.sh`, every path with a space in it. 2026-12-08: 30 cases at the first cut, nine mutations of the block each turning at least one red: full-path sorting (2 cases), no not-installed stop (3), no stale skip (7), the rank order reversed (4), no CLI (2), `enabled` ignored (1), no own-marketplace step (2), no physical-path match (1), `CLAUDE_CONFIG_DIR` ignored (1). The review round added four, each red on the first cut: a git worktree of the project, an install only for another project, `--cwd=<dir>`, and `cc_phase_run` under `set -u` with no arguments. 2026-12-09, round 2: the fallback (not installed, a writer that writes nothing, a refused phase, no session, clear), local first, a subdirectory install, a worktree's local install not matched, a version-1 registry, a hanging CLI (a stub `exec sleep 60`, ended in 10 s), no jq, and a real reader (taskmaster's `remind.sh` speaks without a sentinel and stands down on the fallback's); each red with its fix reverted (`.scratch/REPORT.md`, Round 2).
 
+## templates/blocks/run-live.md
+
+Written 2026-12-09 when the block shipped (task-runner 0.68.12, PR #362 round 2, backlog P01; the coordinator's Q3), not moved
+from code. Standing: `recorded`; the byte-for-byte copies are a **gate** (`pc_shared_blocks`, pair `run-live:cc_run_(live|scopes)`),
+the behaviour a **gate** through task-runner's `drift.test.sh` and `scope-hook.test.sh` (CI runs every plugin harness, under
+bash 5 and bash 3.2).
+
+### Why it exists
+
+Two task-runner hooks decide whether a registered run owns the turn: `scope.sh` warns on edits outside the run's scope, and
+`drift.sh`, the ad-hoc nudge, stays silent wherever scope.sh speaks. Each had its own test. scope.sh stood down on another
+branch, on a run whose cards were all closed, and when no scope file was newer than the run; drift muted on any
+active-run.json, later on one under 24 h old naming this session. So both were silent on a run on another branch, and both
+spoke on an abandoned one. One block, pasted into both hooks, makes both read "a live run" alike; scope.sh then also needs a
+scope file, and drift does not (an inline run writes none, and its request names no file).
+
+### Contract
+
+- `cc_run_live <tr_dir> <root> <session_id> <card-status.sh>`: status 0 when `<tr_dir>/active-run.json` is readable; it, the
+  index its `index_path` names (relative to `<root>`, a symlink followed) or a scope file was modified within `cc_run_ttl_min` (1440); its `session_id` is
+  absent, or equals `<session_id>`, or `<session_id>` is empty; its `branch` is absent, or HEAD is detached (a track leaf), or
+  it equals the branch `<root>` has checked out; and the index is unreadable or holds a card whose status word
+  (`card-status.sh --list --words`) is not one of `card-status.sh --closed`. Else 1.
+- `cc_run_scopes <tr_dir>`: each readable `scope.json` / `scope-*.json` there not older than active-run.json, one per line;
+  "older" is `-nt`, and `find -newer` when bash's whole-second `-nt` cannot order the two.
+- Needs jq, git and find; the caller passes card-status.sh's path (both hooks: `$(dirname "$0")/../scripts/card-status.sh`).
+
+### What it does not catch
+
+A run idle past the TTL (nothing written to active-run.json, its index or a scope file for a day, one long card) is dead to both
+hooks until a card moves or arms its scope file. A card-status.sh that fails reads every card open, so the run stays live. A scope path holding a newline.
+
 ## templates/reminder-hook.sh.tmpl
 
 ### Off switch

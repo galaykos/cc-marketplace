@@ -223,6 +223,17 @@ for w in merged complete completed '✅'; do
     case "$p" in *"status: card 1: \"$w\" does not open"*) ok "status word $w ($le): the lint FAILs it, coverage-close and park-check name it, not done" ;; *) bad "park-check: $w ($le) (got: $p)" ;; esac
   done
 done
+# The character after a status word: index-lint.sh's word() and card-status.sh's (the one classifier every task-runner reader
+#   calls, --list --words) take a word only when nothing, a space, ( or : follows it, so a word glued to more text is none.
+for w in doneish done-later parked-later; do
+  exact | sed "s/| done (abc1234) — landed |/| $w |/" > "$I"
+  l=$(bash "$LINT" --index "$I" 2>&1); lr=$?; cw=$(bash "$CS" --index "$I" --list --words | grep '^1	')
+  c=$(bash "$COV" --index "$I" 2>&1); p=$(bash "$PARK" --index "$I" 2>&1)
+  case "$lr|$l" in "2|index: status: card 1 (line 15): \"$w\" does not open"*) ;; *) bad "lint: $w (rc=$lr got: $l)"; continue ;; esac
+  [ "$cw" = "$(printf '1\t-\t%s' "$w")" ] || { bad "card-status --list --words: $w (got: $cw)"; continue; }
+  case "$c$p" in *"status: card 1: \"$w\" does not open"*"status: card 1: \"$w\" does not open"*) ok "status word $w: the lint FAILs it, card-status reads no word, coverage-close and park-check name it" ;;
+    *) bad "readers: $w (coverage-close: $c | park-check: $p)" ;; esac
+done
 # A milestone's Status: line holds the --tracks orchestrator's state; no reader of the card table sees it.
 exact > "$SET/plain.md"; exact | sed '/^Cards: 1, 02/a\
 Status: merged (abc1234)' > "$I"

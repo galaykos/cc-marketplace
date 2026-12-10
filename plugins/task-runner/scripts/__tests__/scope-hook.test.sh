@@ -28,7 +28,10 @@ SCOPE="$CWD/.cc-artifacts/task-runner/scope.json"
 # A REGISTERED run (0.41.0): scope files are read only while active-run.json exists, and
 # only when not older than it. Back-dated so every scope file written below is newer.
 ACTIVE="$CWD/.cc-artifacts/task-runner/active-run.json"
-printf '{"slug":"t"}' > "$ACTIVE"; touch -t 202601010000 "$ACTIVE"
+# REG is two hours back, REG1 one: older than every scope file written below, and inside templates/blocks/run-live.md's 24 h.
+REG=$(date -d '2 hours ago' +%Y%m%d%H%M 2>/dev/null || date -v-2H +%Y%m%d%H%M)
+REG1=$(date -d '1 hour ago' +%Y%m%d%H%M 2>/dev/null || date -v-1H +%Y%m%d%H%M)
+printf '{"slug":"t"}' > "$ACTIVE"; touch -t "$REG" "$ACTIVE"
 
 stdin_for() { # <file_path> -> canned PostToolUse stdin
   jq -cn --arg cwd "$CWD" --arg f "$1" \
@@ -259,7 +262,7 @@ if SEC=$(sec_of "$ACTIVE") && pin_ns $((SEC * NSEC + 900000000)) "$ACTIVE" && pi
   pin_ns $((SEC * NSEC)) "$ACTIVE"
 else
   printf 'SKIP 15b: no python3, or a filesystem that keeps whole-second mtimes\n'
-  touch -t 202601010000 "$ACTIVE"
+  touch -t "$REG" "$ACTIVE"
 fi
 rm -f "$OLD"
 
@@ -310,7 +313,7 @@ rm -f "$CWD/.cc-artifacts/task-runner/gate-pass.json"
 #     marker. All red against 0.46.3 except the silent ones, which pin what must not change.
 mkrun() { # <dir> -> a git repo with a registered run allowing src/allowed.js and lib/
   mkdir -p "$1/.cc-artifacts/task-runner" "$1/src" "$1/lib" "$1/other"; git init -q "$1"
-  printf '{"slug":"t"}' > "$1/.cc-artifacts/task-runner/active-run.json"; touch -t 202601010000 "$1/.cc-artifacts/task-runner/active-run.json"
+  printf '{"slug":"t"}' > "$1/.cc-artifacts/task-runner/active-run.json"; touch -t "$REG" "$1/.cc-artifacts/task-runner/active-run.json"
   printf '{"allow":["src/allowed.js","lib/"],"task":"card 07"}' > "$1/.cc-artifacts/task-runner/scope.json"
 }
 runb() { (cd "$1" && bash -c "$2") >/dev/null 2>&1; ctx_of "$(stdin_bash "$2" "$1")"; } # <repo> <command>: run it, then the hook
@@ -454,7 +457,7 @@ fi
 B="$WS/fx-bookkeeping"; mkrun "$B"; BI="taskmaster-docs/tasks/t"
 mkdir -p "$B/$BI/.lint-records" "$B/.claude/code-review/rv" "$B/.claude/overseer/dispatch" "$B/app"
 printf '{"slug":"t","index_path":"%s/00-INDEX.md"}' "$BI" > "$B/.cc-artifacts/task-runner/active-run.json"
-touch -t 202601010000 "$B/.cc-artifacts/task-runner/active-run.json"
+touch -t "$REG" "$B/.cc-artifacts/task-runner/active-run.json"
 silent_edit() { local c; c=$(edit_ctx "$B" "$B/$1"); check "bookkeeping: Edit $1 -> silent (ctx=<$c>)" "$([ -z "$c" ] && echo 1)"; }
 warns_edit() { local c; c=$(edit_ctx "$B" "$B/$1"); check "bookkeeping: Edit $1 -> still warns (ctx=<$c>)" \
   "$(case "$c" in (*"$1 was edited but is NOT among the files card 07 declared"*) echo 1 ;; esac)"; }
@@ -476,15 +479,15 @@ ctx=$(runb "$B" "echo x > app/Y.php")
 check "bookkeeping: Bash redirect to an app file -> still warns (ctx=<$ctx>)" \
   "$(case "$ctx" in (*"app/Y.php was edited"*) echo 1 ;; esac)"
 printf '{"slug":"t","index_path":"%s/%s/00-INDEX.md"}' "$B" "$BI" > "$B/.cc-artifacts/task-runner/active-run.json"
-touch -t 202601010000 "$B/.cc-artifacts/task-runner/active-run.json"
+touch -t "$REG" "$B/.cc-artifacts/task-runner/active-run.json"
 silent_edit "$BI/PLAN.md"
 warns_edit app/Http/Controllers/X.php
 printf '{"slug":"t","index_path":"00-INDEX.md"}' > "$B/.cc-artifacts/task-runner/active-run.json"
-touch -t 202601010000 "$B/.cc-artifacts/task-runner/active-run.json"
+touch -t "$REG" "$B/.cc-artifacts/task-runner/active-run.json"
 warns_edit app/Http/Controllers/X.php
 warns_edit "$BI/PLAN.md"
 printf '{"slug":"t"}' > "$B/.cc-artifacts/task-runner/active-run.json"
-touch -t 202601010000 "$B/.cc-artifacts/task-runner/active-run.json"
+touch -t "$REG" "$B/.cc-artifacts/task-runner/active-run.json"
 warns_edit "$BI/00-INDEX.md"
 silent_edit .claude/overseer/findings.md
 
@@ -493,7 +496,7 @@ silent_edit .claude/overseer/findings.md
 B="$WS/fx-artifacts"; mkrun "$B"; BI=".cc-artifacts/taskmaster/tasks/t"
 mkdir -p "$B/$BI/.lint-records" "$B/.cc-artifacts/code-review/rv" "$B/app"
 printf '{"slug":"t","index_path":"%s/00-INDEX.md"}' "$BI" > "$B/.cc-artifacts/task-runner/active-run.json"
-touch -t 202601010000 "$B/.cc-artifacts/task-runner/active-run.json"
+touch -t "$REG" "$B/.cc-artifacts/task-runner/active-run.json"
 for p in "$BI/00-INDEX.md" "$BI/PLAN.md" "$BI/.lint-records/03-add-endpoint.md.log" .cc-artifacts/code-review/rv/03.patch \
          .cc-artifacts/overseer/findings.md .cc-artifacts/taskmaster/ledger-t.md .cc-artifacts/taskmaster/goal-ledger-t.md; do silent_edit "$p"; done
 for p in app/Http/Controllers/X.php .cc-artifacts/taskmaster/tasks/other/00-INDEX.md .cc-artifacts/taskmaster/PLAN.md \
@@ -504,9 +507,9 @@ check "artifacts: Bash redirect to .cc-artifacts/code-review/rv/ -> silent (ctx=
 # 21) A run registered before 2026-11-14 lives in .claude/task-runner/: the hook copies it to .cc-artifacts/task-runner/
 #     once (mtimes kept, iso/ left out), reads the copy, and leaves the old dir as it was.
 L="$WS/fx-legacy"; mkdir -p "$L/.claude/task-runner/iso/bg.1/tree" "$L/src" "$L/other"; git init -q "$L"
-printf '{"slug":"t"}' > "$L/.claude/task-runner/active-run.json"; touch -t 202601010000 "$L/.claude/task-runner/active-run.json"
+printf '{"slug":"t"}' > "$L/.claude/task-runner/active-run.json"; touch -t "$REG" "$L/.claude/task-runner/active-run.json"
 printf '{"allow":["src/allowed.js"],"task":"card 07"}' > "$L/.claude/task-runner/scope.json"
-find "$L/.claude" -type d -exec touch -t 202601010000 {} +; touch -t 202601010100 "$L/.claude/task-runner/scope.json" "$WS/ref-legacy"
+find "$L/.claude" -type d -exec touch -t "$REG" {} +; touch -t "$REG1" "$L/.claude/task-runner/scope.json" "$WS/ref-legacy"
 before=$(cd "$L/.claude" && find . | sort)
 ctx=$(edit_ctx "$L" "$L/other/file.js")
 check "legacy run: an Edit outside the old dir's scope still warns (ctx=<$ctx>)" \
@@ -528,7 +531,7 @@ N="$WS/noise"; mkdir -p "$N/.cc-artifacts/task-runner" "$N/cards"
 git init -q -b feature "$N" 2>/dev/null; git -C "$N" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
 NA="$N/.cc-artifacts/task-runner/active-run.json"
 nstdin() { jq -cn --arg cwd "$N" --arg f "$1" '{cwd:$cwd, tool_name:"Edit", tool_input:{file_path:$f}}'; }
-register() { printf '{"slug":"n","branch":"%s","index_path":"cards/00-INDEX.md"}' "$1" > "$NA"; touch -t 202601010000 "$NA"; }
+register() { printf '{"slug":"n","branch":"%s","index_path":"cards/00-INDEX.md"}' "$1" > "$NA"; touch -t "$REG" "$NA"; }
 register feature
 printf '| # | Title | Status |\n|---|---|---|\n| 01 | a | done |\n| 02 | b | pending |\n' > "$N/cards/00-INDEX.md"
 printf '{"allow":["src/a.js"],"task":"01"}' > "$N/.cc-artifacts/task-runner/scope-01.json"
@@ -556,6 +559,46 @@ run_case "card 100 open keeps the check on" "$(nstdin "$N/other.js")" 0 envelope
 # A skipped card is closed (0.68.0, the user's pick): a run whose cards are done, parked or skipped is finished.
 printf '| # | Title | Status |\n|---|---|---|\n| 1 | a | done |\n| 02 | b | skipped (dropped) |\n| 100 | c | parked (evidence: x) |\n' > "$N/cards/00-INDEX.md"
 run_case "a run whose open cards were all skipped is silent" "$(nstdin "$N/other.js")" 0 silent
+# card-status.sh's classifier (0.68.12): doneish is no status word, so its card is open and the check stays on.
+printf '| # | Title | Status |\n|---|---|---|\n| 1 | a | done |\n| 02 | b | doneish |\n' > "$N/cards/00-INDEX.md"
+run_case "a card whose cell opens doneish keeps the check on" "$(nstdin "$N/other.js")" 0 envelope "other.js"
+
+# templates/blocks/run-live.md (0.68.12): a run idle over 24 h (neither active-run.json nor its index written), or another
+#   session's, is no run here; the index or a scope file written since keeps it live, and the run's own session or none still checks.
+DAYS2=$(date -d '2 days ago' +%Y%m%d%H%M 2>/dev/null || date -v-48H +%Y%m%d%H%M)
+printf '| # | Title | Status |\n|---|---|---|\n| 01 | a | done |\n| 02 | b | pending |\n' > "$N/cards/00-INDEX.md"
+idle() { touch -t "$DAYS2" "$NA" "$N/cards/00-INDEX.md" "$N"/.cc-artifacts/task-runner/scope-*.json; }
+idle
+run_case "a run whose registration, index and scope files are all two days old is silent" "$(nstdin "$N/other.js")" 0 silent
+touch "$N/cards/00-INDEX.md"
+run_case "the same run once its index moves checks again" "$(nstdin "$N/other.js")" 0 envelope "other.js"
+idle; touch "$N/.cc-artifacts/task-runner/scope-02.json"
+run_case "the same run once a card arms its scope file checks again" "$(nstdin "$N/other.js")" 0 envelope "other.js"
+# card-status.sh writes a symlinked index at its target, so the link's own date says nothing.
+idle; mv "$N/cards/00-INDEX.md" "$N/real-INDEX.md"; ln -s ../real-INDEX.md "$N/cards/00-INDEX.md"; touch -h -t "$DAYS2" "$N/cards/00-INDEX.md" 2>/dev/null; touch "$N/real-INDEX.md"
+run_case "a symlinked index counts by its target's date" "$(nstdin "$N/other.js")" 0 envelope "other.js"
+rm -f "$N/cards/00-INDEX.md"; mv "$N/real-INDEX.md" "$N/cards/00-INDEX.md"; touch "$N"/.cc-artifacts/task-runner/scope-*.json
+register feature
+sstdin() { jq -cn --arg cwd "$N" --arg f "$1" --arg s "$2" '{cwd:$cwd, session_id:$s, tool_name:"Edit", tool_input:{file_path:$f}}'; }
+printf '{"slug":"n","branch":"feature","index_path":"cards/00-INDEX.md","session_id":"S-owner"}' > "$NA"; touch -t "$REG" "$NA"
+run_case "another session's run is silent" "$(sstdin "$N/other.js" S-other)" 0 silent
+run_case "the run's own session still checks" "$(sstdin "$N/other.js" S-owner)" 0 envelope "other.js"
+run_case "a payload with no session still checks" "$(nstdin "$N/other.js")" 0 envelope "other.js"
+
+# The block is pasted into scope.sh and drift.sh byte for byte; pc_shared_blocks names a drifted copy.
+PC="$(cd "$(dirname "$0")/../../../.." 2>/dev/null && pwd)/scripts/lib/plugin-checks.sh"
+if [ -f "$PC" ] && [ -f "$(dirname "$PC")/../../templates/blocks/run-live.md" ]; then
+  PB="$WS/pcb/plugins"; mkdir -p "$PB/x/hooks"
+  sed 's/cc_run_ttl_min=1440/cc_run_ttl_min=60/' "$HOOK" > "$PB/x/hooks/scope.sh"
+  out=$( (. "$PC"; pc_shared_blocks "$PB" "$(dirname "$PC")/../../templates/blocks") 2>&1 ); rc=$?
+  case "$rc|$out" in "1|shared-block-drift $PB/x/hooks/scope.sh run-live.md"*) printf 'PASS: pc_shared_blocks names a scope.sh whose run-live copy drifted\n'; pass=$((pass+1)) ;;
+    *) printf 'FAIL: pc_shared_blocks on a drifted run-live copy (rc=%s out=%s)\n' "$rc" "$out"; fail=$((fail+1)) ;; esac
+  cp "$HOOK" "$PB/x/hooks/scope.sh"
+  out=$( (. "$PC"; pc_shared_blocks "$PB" "$(dirname "$PC")/../../templates/blocks") 2>&1 ); rc=$?
+  [ "$rc" = 0 ] && { printf 'PASS: pc_shared_blocks passes the shipped scope.sh\n'; pass=$((pass+1)); } || { printf 'FAIL: pc_shared_blocks on the shipped scope.sh (rc=%s out=%s)\n' "$rc" "$out"; fail=$((fail+1)); }
+else
+  printf 'SKIP: no scripts/lib/plugin-checks.sh beside this plugin, so the block parity is not checked here\n'
+fi
 
 printf -- '---- %s passed, %s failed ----\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
