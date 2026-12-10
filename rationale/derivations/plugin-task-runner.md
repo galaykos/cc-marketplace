@@ -2629,7 +2629,7 @@ threshold of 8 cards is a choice, not a measurement. Side effect, not designed: 
 range run loses that prompt. The procedure page is overseer's `references/range-verify.md`; a plain run without
 overseer installed has the one paragraph in `task-execution/SKILL.md` and the lines in `run.md`.
 
-### 2026-12-10 — a `--tracks` run on an index that already carries `Verify: range` (0.69.5)
+### 2026-12-10 — a `--tracks` run on an index that already carries `Verify: range` (0.69.6)
 
 Overseer puts a literal `Verify: range` line in every milestone brief, and a brief may add `Tracks: true`, which makes
 taskmaster's handoff run `/task-runner:run --tracks` on that index. candor's clause 4 read the run as a range run and
@@ -2660,7 +2660,7 @@ silent removal, because that line came from an overseer brief or a spec, whose c
 A `--tracks` run is left as it was: `track-orchestration` dispatched no teeth-lens round at close,
 which candor's clause 4 owes a range run that changed code (`hooks/gate.sh`, the `range_mode`
 teeth check), so the line there would have sent every such close back for a lens its route never
-ran. An index that already carried the line was sent back that way; 0.69.5 closed that (below).
+ran. An index that already carried the line was sent back that way; 0.69.6 closed that (below).
 
 ### 2026-12-08 — the close clears through the writer
 
