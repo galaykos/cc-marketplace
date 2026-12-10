@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.24.10 — 2026-12-10
+
+- **A browser harness launches Chrome a second time when the first launch does not start**, and prints a `NOTE` when it did. Only the launch: no test and no assertion is tried again. `attack.test.sh` went red once on a CI runner with "the browser did not start: no answer from the browser in time". Standing: gate — `frame.test.sh`.
+
 ## 0.24.9 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_DESIGN_KIT_AUTO_BUNDLE`, `CC_DESIGN_KIT_PICK` and `CC_REMIND` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.

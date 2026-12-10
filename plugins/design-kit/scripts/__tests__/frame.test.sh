@@ -13,9 +13,28 @@ for exe in /nonexistent "$tmp/dies"; do
     want=SKIP; [ "$need" = 0 ] || want=FAIL
     rc=0; out="$(DESIGN_KIT_BROWSER="$exe" DESIGN_KIT_REQUIRE_BROWSER="$need" python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import browser_lib
 with browser_lib.browser(): print("started")' "$here/__tests__" 2>&1)" || rc=$?
-    case "$rc:$out" in "4:$want: "*) ;; *) echo "FAIL: a browser that cannot start ($exe, DESIGN_KIT_REQUIRE_BROWSER=$need): want exit 4 and $want, got exit $rc: $out"; exit 1 ;; esac
+    # Only a browser there to launch is launched twice: one NOTE, then the verdict.
+    case "$exe" in */dies) first="NOTE: the browser did not start: the browser exited; launching it a second time
+" ;; *) first="" ;; esac
+    case "$rc:$out" in "4:$first$want: "*) ;; *) echo "FAIL: a browser that cannot start ($exe, DESIGN_KIT_REQUIRE_BROWSER=$need): want exit 4 and $want, got exit $rc: $out"; exit 1 ;; esac
   done
 done
+
+# A browser whose first launch dies: the second one serves the harness, once, and a failure of the harness's own is never tried again.
+real="$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import browser_lib; print(browser_lib.check.find_browser()[0] or "")' "$here/__tests__" 2>/dev/null)" || real=""
+if [ -n "$real" ]; then
+  printf '#!/bin/sh\necho x >> "%s/launches"\n[ -e "%s/up" ] || { : > "%s/up"; exit 1; }\nexec "%s" "$@"\n' "$tmp" "$tmp" "$tmp" "$real" > "$tmp/late"; chmod +x "$tmp/late"
+  late() { # python body -> rc, out, and the launches so far in n
+    rc=0; out="$(DESIGN_KIT_BROWSER="$tmp/late" DESIGN_KIT_REQUIRE_BROWSER=1 python3 -c "import sys; sys.path.insert(0, sys.argv[1]); import browser_lib
+with browser_lib.browser(): $1" "$here/__tests__" 2>&1)" || rc=$?
+    n="$(grep -c . "$tmp/launches")"
+  }
+  late 'print("started")'
+  case "$rc:$n:$out" in "0:2:NOTE: the browser did not start:"*"launching it a second time
+started") ;; *) echo "FAIL: a browser whose first launch dies: want exit 0, one NOTE, 2 launches and the harness run once, got exit $rc, $n launches: $out"; exit 1 ;; esac
+  late 'raise TimeoutError("the harness itself")'
+  case "$rc:$n:$out" in *NOTE*) echo "FAIL: a failure inside the harness was taken for the launch: $out"; exit 1 ;; "1:3:"*"the harness itself"*) ;; *) echo "FAIL: a failure inside the harness: want exit 1 and no new launch, got exit $rc, $n launches: $out"; exit 1 ;; esac
+fi
 
 rc=0
 python3 - "$here" <<'PY' || rc=$?
