@@ -106,7 +106,7 @@ install line for the missing half:
 |---|---|---|
 | `craft-layer` | `ui-ux` and `ui-libraries` | it themes and builds through ui-ux, and reaches component libraries through ui-libraries |
 | `ui-ux` | `ui-libraries` | ui-ux's component-library skills (MUI, PrimeReact, Astryx, ReUI, Aceternity, `component-libraries`) moved there on 2026-09-26 |
-| `task-runner` | `candor` | candor's Stop gate is what holds a run to its recorded close; without it nothing does, and the run says so when it starts |
+| `task-runner` | `candor` | candor's Stop gate is what holds a run to its recorded close; without it nothing does, and `register-run.sh` says so on stderr when it can tell |
 
 ```bash
 /plugin install ui-ux@cc-plugins-marketplace

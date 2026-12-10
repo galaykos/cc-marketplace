@@ -258,11 +258,15 @@ KILLMV="$WS/killmv"; mkdir -p "$KILLMV"; printf '#!/bin/sh\nkill -TERM "$PPID"\n
 
 # 8) the no-gate line (0.68.15): a run nothing will hold at its close says so in one stderr line, and says nothing when that cannot
 # be told. The installed copy of § 3f runs here: beside a source checkout's candor the script reads candor as enabled.
+if [ -e /etc/claude-code/managed-settings.json ] || [ -e "/Library/Application Support/ClaudeCode/managed-settings.json" ]; then
+  echo "SKIP: this machine has managed settings, which the script reads last; the no-gate cases are NOT exercised"
+else
 NG="$WS/ng"; NGC="$NG/cfg"; mkdir -p "$NGC" "$REPO/.claude" "$NG/bin"
 PS="$REPO/.claude/settings.json"; PL="$REPO/.claude/settings.local.json"; US="$NGC/settings.json"
 ep() { printf '{"enabledPlugins":{"task-runner@m":true%s}}' "$1"; }   # ep <more keys> - settings that name this task-runner as on
 # ng [VAR=value...] - registers anew with the installed copy, no CLI unless NGP says otherwise; NL is the no-gate line(s), NR the exit.
-ng() { (cd "$REPO" && env CLAUDE_CONFIG_DIR="$NGC" PATH="$NGP" "$@" bash "$INST/register-run.sh" --index "$IDX" $NGA >"$NG/out" 2>"$NG/err"); NR=$?; NL=$(grep 'nothing checks' "$NG/err"); }
+ng() { ngin . "$@"; }
+ngin() { local in="$1"; shift; (cd "$REPO/$in" && CLAUDE_CONFIG_DIR="$NGC" PATH="$NGP" env "$@" bash "$INST/register-run.sh" --index "$IDX" $NGA >"$NG/out" 2>"$NG/err"); NR=$?; NL=$(grep 'nothing checks' "$NG/err"); }
 said() { [ "$NR" = 0 ] && [ "$(grep -c . <<<"$NL")" = 1 ] && grep -q -- "$2" <<<"$NL" && ok "$1" || bad "$1" "rc=$NR err=<$(cat "$NG/err")>"; }
 silent() { [ "$NR" = 0 ] && [ -z "$NL" ] && ok "$1" || bad "$1" "rc=$NR err=<$(cat "$NG/err")>"; }
 clean() { rm -f "$US" "$PS" "$PL"; }
@@ -276,7 +280,13 @@ clean; ep ',"candor@m":true' > "$US"; ep ',"candor@m":false' > "$PS"; ng; said "
 clean; ep ',"candor@m":false' > "$US"; ep ',"candor@m":false' > "$PS"; ep ',"candor@m":true' > "$PL"; ng; silent "candor off for user and project, on in settings.local.json: local wins, no line"
 clean; ep ',"candor@m":false' > "$US"; ep ',"candor@m":true' > "$PS"; ng; silent "candor off for the user, on for the project: no line"
 clean; ep '' > "$US"; mkdir -p "$HOME/.claude"; ep ',"candor@m":true' > "$HOME/.claude/settings.json"; ng
-said "CLAUDE_CONFIG_DIR's settings are read, not HOME's" "$NOT"; rm -f "$HOME/.claude/settings.json"
+said "CLAUDE_CONFIG_DIR's settings are read, not HOME's" "$NOT"
+clean; ep ',"candor@m":false' > "$HOME/.claude/settings.json"; ng -u CLAUDE_CONFIG_DIR; said "with no CLAUDE_CONFIG_DIR, HOME's .claude/settings.json is read" "$NOT"; rm -f "$HOME/.claude/settings.json"
+clean; printf '{"enabledPlugins":{"candor@m":false}}' > "$US"; ng; said "settings that name candor as off and not task-runner: not enabled" "$NOT"
+# the session may have started in a subdirectory: the host then reads that directory's settings.json, not the top's
+clean; ep '' > "$US"; mkdir -p "$REPO/app/.claude"; ep ',"candor@m":true' > "$REPO/app/.claude/settings.local.json"; ngin app; silent "run from a subdirectory whose own settings enable candor: no line"
+rm -rf "$REPO/app/.claude"; ngin app; said "run from a subdirectory, candor enabled nowhere: not enabled" "$NOT"
+clean; ep ',"candor@m":true' > "$US"; ep ',"candor@m":false' > "$PS"; ngin app; silent "run from a subdirectory, off only in the top's settings.json, which a session started there does not read: no line"
 clean; ep '' > "$US"; ep ',"candor@m":true' > "$PL"; git -C "$REPO" worktree add -q --detach "$NG/wt"
 (cd "$NG/wt" && CLAUDE_CONFIG_DIR="$NGC" PATH="$NOCLI" bash "$INST/register-run.sh" >/dev/null 2>"$NG/err"); NR=$?; NL=$(grep 'nothing checks' "$NG/err")
 silent "a git worktree: the main checkout's settings.local.json enables candor there too"; git -C "$REPO" worktree remove --force "$NG/wt"
@@ -290,6 +300,10 @@ ng TASK_RUNNER_STOP_GATE=warn CC_CANDOR_GATE=warn; silent "a switch at warn stil
 printf '{"enabledPlugins":{"candor@m":true},"pluginConfigs":{"candor@m":{"options":{"task_runner_stop_gate":"off"}}}}' > "$US"
 ng; said "the saved /config option off: the line names the option" 'switched off by its /config option task_runner_stop_gate = off'
 ng TASK_RUNNER_STOP_GATE=block; silent "the variable beats the saved option: no line"
+printf '{"enabledPlugins":{"candor@m":true},"pluginConfigs":{"candor@m":{"options":{"cc_candor_gate":"off"}}}}' > "$US"
+ng; said "the whole gate's saved option off: the line names it" 'switched off by its /config option cc_candor_gate = off'
+printf '{"enabledPlugins":{"candor@m":true},"pluginConfigs":{"candor@inline":{"options":{"task_runner_stop_gate":"off"}}}}' > "$US"; ng; silent "an option saved for another candor id than the enabled one: no line"
+clean; ep ',"candor@m":true' > "$US"; printf '{"pluginConfigs":{"candor@m":{"options":{"task_runner_stop_gate":"off"}}}}' > "$PS"; ng; silent "an option in the project's settings, which the host does not read: no line"
 clean; ep '' > "$US"; ng TASK_RUNNER_STOP_GATE=off; said "candor not enabled with a switch off: the line says not enabled" "$NOT"
 
 # cannot be told: silence
@@ -299,7 +313,7 @@ clean; ep '' > "$US"; printf '{"enabledPlugins":' > "$PL"; ng; silent "a setting
 # without <cmd> <PATH> - that PATH with <cmd> left out, as NOCLI above leaves claude out.
 without() { printf '%s' "$2" | tr ':' '\n' | { n=0; while IFS= read -r d || [ -n "$d" ]; do
   if [ -x "$d/$1" ]; then n=$((n + 1)); s="$NG/no-$1$n"; mkdir -p "$s"
-    for e in "$d"/*; do [ "${e##*/}" = "$1" ] || ln -s "$e" "$s/" 2>/dev/null; done; printf '%s:' "$s"
+    ln -s "$d"/* "$s/" 2>/dev/null; rm -f "${s:?}/$1"; printf '%s:' "$s"
   else printf '%s:' "$d"; fi; done; } | sed 's/:$//'; }
 clean; ep '' > "$US"; NGP=$(without jq "$NOCLI"); ng; silent "no jq: registers, no line"
 
@@ -308,7 +322,13 @@ cli() { printf '#!/bin/sh\ntouch "%s"\n%s\n' "$NG/called" "$1" > "$NG/bin/claude
 rows() { cli "[ \"\$*\" = 'plugin list --json' ] && echo '$1'"; }
 NGP="$NG/bin:$NOCLI"
 clean; ep ',"candor@m":true' > "$US"; rows '[{"id":"task-runner@m","enabled":true}]'; ng; said "the CLI lists no candor: not enabled, whatever the settings say" "$NOT"
-rows '[{"id":"task-runner@m","enabled":true},{"id":"candor@m","enabled":false}]'; ng; said "the CLI lists candor as off: not enabled" "$NOT"
+clean; rows '[{"id":"candor@m","enabled":false}]'; ng; said "the CLI lists the user's candor as off: not enabled" "$NOT"
+tr_on='{"id":"task-runner@m","enabled":true}'
+rows '['"$tr_on"',{"id":"candor@m","enabled":false,"scope":"local","projectPath":"/elsewhere"}]'; ng; said "candor off here, installed for another project: not enabled" "$NOT"
+rows '['"$tr_on"',{"id":"candor@m","enabled":false,"scope":"local","projectPath":"'"$(cd "$REPO" && pwd -P)"'"}]'; ng; said "candor installed for this project and off: not enabled" "$NOT"
+for p in "$(cd "$REPO" && pwd -P)/app" "$(cd "$WS" && pwd -P)"; do
+  rows '['"$tr_on"',{"id":"candor@m","enabled":false,"scope":"local","projectPath":"'"$p"'"}]'; ng; silent "candor installed in ${p##*/}, a directory above or below this one the session may have started in: no line"
+done
 clean; ep ',"candor@m":false' > "$US"; rows '[{"id":"candor@m","enabled":false,"scope":"local"},{"id":"candor@m","enabled":true}]'; ng; silent "the CLI lists an enabled candor: no line"
 clean; rows '[{"id":"candor@m","enabled":false,"scope":"local","projectPath":"/elsewhere"},{"id":"task-runner@m","enabled":false,"scope":"local","projectPath":"/elsewhere"}]'; ng; silent "the CLI lists candor and task-runner off, for another project only, and no settings: no line"
 rows '[{"id":"x@m","enabled":true}]'; clean; ng; silent "a CLI list naming neither, and no settings: no line"
@@ -323,15 +343,23 @@ if [ -n "$REALT" ]; then
 else echo "SKIP: no timeout here, the hung-CLI case is NOT exercised"; fi
 rows '[{"id":"candor@m","enabled":true}]'; NGP="$NG/bin:$(without perl "$(without gtimeout "$(without timeout "$NOCLI")")")"; rm -f "$NG/called"; ng
 [ ! -e "$NG/called" ] && said "no timeout tool and no perl: the CLI is never called, the settings files decide" "$NOT" || bad "the CLI without a timeout" "it ran: $NL"
+if command -v perl >/dev/null 2>&1; then
+  NGP="$NG/bin:$(without gtimeout "$(without timeout "$NOCLI")")"; clean; ep '' > "$US"; rm -f "$NG/called"; ng
+  [ -e "$NG/called" ] && silent "no timeout tool but perl: the CLI runs under perl's alarm, and its enabled candor means no line" || bad "the perl arm" "the CLI did not run"
+else echo "SKIP: no perl here, the perl arm is NOT exercised"; fi
 NGP=$NOCLI
 
 # once per registration
 clean; ep '' > "$US"; NGA=--fresh; ng CLAUDE_CODE_SESSION_ID=ng-A; NGA=""; ng CLAUDE_CODE_SESSION_ID=ng-A; silent "the owner's own resume does not say it again"
 ng CLAUDE_CODE_SESSION_ID=ng-B; said "a resume that takes the run over says it to the new session" "$NOT"
+NGA=""; ng; said "a resume with no session id, which drops the other session's ownership, says it" "$NOT"
 NGA=--fresh; clean
 if [ -f "$PLUGIN/../candor/hooks/gate.sh" ]; then
   ep '' > "$US"; (cd "$REPO" && CLAUDE_CONFIG_DIR="$NGC" PATH="$NOCLI" bash "$RR" --index "$IDX" --fresh >/dev/null 2>"$NG/err"); NR=$?; NL=$(grep 'nothing checks' "$NG/err")
-  silent "a source checkout with candor beside it (--plugin-dir): no line"; clean
+  silent "a source checkout with candor beside it (--plugin-dir): no line"
+  (cd "$REPO" && CLAUDE_CONFIG_DIR="$NGC" PATH="$NOCLI" TASK_RUNNER_STOP_GATE=off bash "$RR" --index "$IDX" --fresh >/dev/null 2>"$NG/err"); NR=$?; NL=$(grep 'nothing checks' "$NG/err")
+  said "a source checkout with candor beside it, TASK_RUNNER_STOP_GATE=off: the switch is named" 'switched off by TASK_RUNNER_STOP_GATE=off'; clean
+fi
 fi
 
 # 4) refusals
@@ -342,7 +370,12 @@ mkdir -p "$WS/plain"; (cd "$WS/plain" && bash "$RR" >/dev/null 2>"$WS/err"); r=$
 grep -q 'not inside a git work tree; run .git init. here and make a first commit' "$WS/err" && ok "outside a git work tree: the message names the fix" || bad "outside git names the fix" "err=<$(cat "$WS/err")>"
 git init -q "$WS/plain"; (cd "$WS/plain" && bash "$RR" >/dev/null 2>"$WS/err"); r=$?
 [ "$r" = 5 ] && [ "$(cat "$WS/err")" = "register-run: no commit at HEAD" ] && ok "a repository with no commit exits 5 and says so" || bad "no commit" "rc=$r err=<$(cat "$WS/err")>"
-(cd "$WS/plain/.git" && bash "$RR" >/dev/null 2>"$WS/err"); r=$?
-[ "$r" = 5 ] && ! grep -q 'git init' "$WS/err" && ok "inside a .git directory exits 5 without advising git init" || bad "inside .git" "rc=$r err=<$(cat "$WS/err")>"
+git init -q --bare "$WS/bare"; mkdir -p "$WS/broken"; echo "gitdir: $WS/gone" > "$WS/broken/.git"
+for d in plain/.git bare broken; do
+  (cd "$WS/$d" && bash "$RR" >/dev/null 2>"$WS/err"); r=$?
+  [ "$r" = 5 ] && [ "$(cat "$WS/err")" = "register-run: not inside a git work tree" ] && ok "$d (a git directory, a bare repository, a broken worktree link) exits 5 without advising git init" || bad "$d: no git init advice" "rc=$r err=<$(cat "$WS/err")>"
+done
+(cd "$REPO" && GIT_TEST_ASSUME_DIFFERENT_OWNER=1 bash "$RR" >/dev/null 2>"$WS/err"); r=$?
+[ "$r" = 5 ] && [ "$(cat "$WS/err")" = "register-run: not inside a git work tree" ] && ok "dubious ownership exits 5 without advising git init" || bad "dubious ownership" "rc=$r err=<$(cat "$WS/err")>"
 
 exit $rc

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# register-run.sh — the one writer of .cc-artifacts/task-runner/active-run.json: resumes a same branch+slug+index run (its mtime is where gate records count from, kept even when a resume from another session moves session_id, the owner candor's Stop gate holds; --fresh, or no --index, registers anew); else deletes stale gate records and saved reviewer returns, arms rv/ rt/ bg/ nc/ reductions/, writes slug, base, branch, start_sha, session_id. Sets this session's phase build through phase.sh: taskmaster's writer, else its fallback (none without --session); seeds env-notes.md. A fresh registration, or a resume another session takes over, says on stderr when candor's Stop gate (clause 4) will not check this run's close, and nothing when that cannot be told.
-# Misses: whether the model runs the line it reads (agent-graded); a sentinel written by hand, which carries no start_sha and so does not arm the range-review check; an owner when CLAUDE_CODE_SESSION_ID is unset (every session is then held); a phase writer that may not be the copy Claude Code loaded (phase.sh's Misses); for the no-gate line: a candor or a settings file the session alone was started with (--plugin-dir, --settings), a switch set for this command alone, disableAllHooks, managed settings other than managed-settings.json when the CLI does not answer, and then an enabled candor that is not installed.
+# register-run.sh — the one writer of .cc-artifacts/task-runner/active-run.json: resumes a same branch+slug+index run (its mtime is where gate records count from, kept even when a resume from another session moves session_id, the owner candor's Stop gate holds; --fresh, or no --index, registers anew); else deletes stale gate records and saved reviewer returns, arms rv/ rt/ bg/ nc/ reductions/, writes slug, base, branch, start_sha, session_id. Sets this session's phase build through phase.sh: taskmaster's writer, else its fallback (none without --session); seeds env-notes.md. A fresh registration, or a resume that changes its owner, says on stderr when candor's Stop gate (clause 4) will not check this run's close, and nothing when that cannot be told.
+# Misses: whether the model runs the line it reads (agent-graded); a sentinel written by hand, which carries no start_sha and so does not arm the range-review check; an owner when CLAUDE_CODE_SESSION_ID is unset (every session is then held); a phase writer that may not be the copy Claude Code loaded (phase.sh's Misses); for the no-gate line: a session started in a subdirectory the shell has left, a CLI that outlives its 10 s through a child (perl's alarm ends the CLI alone), a candor or a settings file the session alone was started with (--plugin-dir, --settings), a switch set for this command alone, disableAllHooks, managed settings other than managed-settings.json when the CLI does not answer, and then an enabled candor that is not installed.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/register-run.sh (marketplace repository)
 
 # Usage:
@@ -40,8 +40,8 @@ while [ $# -gt 0 ]; do
 done
 
 TOP=$(git rev-parse --show-toplevel 2>/dev/null) || case "$(LC_ALL=C git rev-parse --show-toplevel 2>&1)" in
-  # Only git's own "not a git repository": `git init` does not fix dubious ownership or a bare repository.
-  *"not a git repository"*) die "not inside a git work tree; run \`git init\` here and make a first commit, then register again" ;;
+  # Not git's other refusals (a broken worktree link, dubious ownership, a bare repository), which `git init` does not fix.
+  *"not a git repository (or any"*) die "not inside a git work tree; run \`git init\` here and make a first commit, then register again" ;;
   *) die "not inside a git work tree" ;;
 esac
 ROOT=$(cd "$TOP" && pwd -P)
@@ -78,7 +78,7 @@ trap '[ -z "$tmp" ] || rm -f "$tmp"' EXIT
 trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
 mk_tmp() { tmp=$(mktemp "$TR/.active-run.XXXXXX") && chmod "$(printf '%o' $(( 0666 & ~0$(umask) )))" "$tmp"; }
 
-resumed=0; reclaimed=0
+resumed=0; reclaimed=0; moved=0
 if [ "$FRESH" = 0 ] && [ -n "$IDX_REL" ] && [ -r "$SENT" ] && command -v jq >/dev/null 2>&1; then
   if [ "$(jq -r '[.branch // "", .slug // "", .index_path // ""] | join("\t")' "$SENT" 2>/dev/null)" \
        = "$(printf '%s\t%s\t%s' "$BRANCH" "$SLUG" "$IDX_REL")" ]; then
@@ -89,7 +89,7 @@ if [ "$FRESH" = 0 ] && [ -n "$IDX_REL" ] && [ -r "$SENT" ] && command -v jq >/de
       jq -c --arg o "$OWNER" 'if $o == "" then del(.session_id) else .session_id = $o end' "$SENT" > "$tmp" 2>/dev/null \
         && touch -c -r "$SENT" "$tmp" && mv -f "$tmp" "$SENT" || die "cannot write $SENT"
       tmp=""
-      [ -z "$OWNER" ] || reclaimed=1
+      moved=1; [ -z "$OWNER" ] || reclaimed=1
     fi
   fi
 fi
@@ -118,55 +118,68 @@ fi
 
 here=$(cd "$(dirname "$0")" && pwd)
 
-# no_gate_line: one stderr line when nothing will check this run's close: candor not enabled here, or its run clause switched off.
-# Enablement is candor beside this plugin in a source checkout, else `claude plugin list --json`, else the settings files, local over
-# project over user. "Not enabled" needs a source that names candor as off or names this task-runner as on; anything else is silence.
+# no_gate_state <dir> prints "on <ids>" when candor is enabled for a session started in <dir>, "off" when it is not, else nothing (or
+# "unsure"): from the CLI, else the settings files. "off" needs a source naming candor as off or this task-runner as on.
+no_gate_state() {
+  local d="$1" top main f rows="" on="" prog cap files
+  cap=(); files=()
+  top=$(git -C "$d" rev-parse --show-toplevel 2>/dev/null) || top=$d
+  main=$(cd "$d" 2>/dev/null && f=$(git rev-parse --git-common-dir 2>/dev/null) && cd "$f/.." 2>/dev/null && pwd -P) || main=$top
+  # A disabled row with a projectPath may be another project's, so it proves nothing; one above or below <dir> may be where this session started.
+  prog='[.[] | select(type == "object") | {i: ((.id // "") | tostring), e: (.enabled != false), p: ((.projectPath // "") | tostring)}
+      | . + {n: (.i | split("@")[0])}] as $r
+    | [$r[] | select(.n == "candor" and .e) | .i] as $on
+    | if ($on | length) > 0 then "on " + ($on | unique | join(" "))
+      elif any($r[] | select(.n == "candor" and .p != "" and .p != $m) | .p;
+        (startswith($d + "/") and (startswith($d + "/.claude/worktrees/") | not)) or (. as $p | $d | startswith($p + "/"))) then "unsure"
+      elif any($r[]; (.n == "candor" and .p == "") or (.n == "task-runner" and .e)) then "off" else empty end'
+  if command -v timeout >/dev/null 2>&1; then cap=(timeout 10)
+  elif command -v gtimeout >/dev/null 2>&1; then cap=(gtimeout 10)
+  elif command -v perl >/dev/null 2>&1; then cap=(perl -e 'alarm shift; exec @ARGV' 10); fi
+  if [ ${#cap[@]} -gt 0 ] && command -v claude >/dev/null 2>&1; then
+    rows=$(cd "$d" && exec "${cap[@]}" claude plugin list --json </dev/null 2>/dev/null) || rows=""
+    on=$(printf '%s\n' "$rows" | jq -r --arg d "$d" --arg m "$main" "if type == \"array\" then . else empty end | $prog" 2>/dev/null) || on=""
+  fi
+  if [ -z "$on" ]; then
+    # The host reads settings.json where the session started, settings.local.json there, at the git toplevel and in a worktree's main checkout (CLI 2.1.341).
+    for f in "$cfg/settings.json" "$d/.claude/settings.json" "$main/.claude/settings.local.json" "$top/.claude/settings.local.json" \
+      "$d/.claude/settings.local.json" "$managed_mac" "$managed"; do
+      [ ! -f "$f" ] || files+=("$f")
+    done
+    [ ${#files[@]} -gt 0 ] || return 0
+    rows=$(jq -c -s 'map(.enabledPlugins // {}) | add | to_entries | map({id: .key, enabled: .value})' "${files[@]}" 2>/dev/null) || rows=""
+    on=$(printf '%s\n' "$rows" | jq -r --arg d "$d" --arg m "$main" "$prog" 2>/dev/null) || on=""
+  fi
+  printf '%s\n' "$on"
+}
+# no_gate_line: the one stderr line when candor is not enabled here, or its run clause is switched off; silence when that cannot be told.
 no_gate_line() {
   command -v jq >/dev/null 2>&1 || return 0
-  local cfg="${CLAUDE_CONFIG_DIR:-${HOME:-}/.claude}" pd="${CLAUDE_PROJECT_DIR:-}" main f rows="" on="" k v how off="" prog
-  local cap files mfiles
-  cap=(); files=(); mfiles=()
+  local cfg="${CLAUDE_CONFIG_DIR:-${HOME:-}/.claude}" managed=/etc/claude-code/managed-settings.json pd="${CLAUDE_PROJECT_DIR:-}" cwd on k key v how off="" files
+  local managed_mac="/Library/Application Support/ClaudeCode/managed-settings.json"
+  files=()
   [ -n "$pd" ] && [ -d "$pd" ] || pd=$ROOT
-  # In a git worktree the host also reads the main checkout's untracked settings.local.json (measured on CLI 2.1.341).
-  main=$(cd "$pd" 2>/dev/null && f=$(git rev-parse --git-common-dir 2>/dev/null) && cd "$f/.." 2>/dev/null && pwd) || main=$pd
-  for f in "$cfg/settings.json" "$pd/.claude/settings.json" "$main/.claude/settings.local.json" "$pd/.claude/settings.local.json" \
-    "/Library/Application Support/ClaudeCode/managed-settings.json" /etc/claude-code/managed-settings.json; do
-    [ -f "$f" ] || continue
-    files+=("$f")
-    case "$f" in "$cfg/settings.json" | */managed-settings.json) mfiles+=("$f") ;; esac
-  done
-  # Rows {id, enabled[, projectPath]} in: "on" when candor is, "off" when it is not, nothing when the rows cannot say. The CLI lists
-  # every project's installs, so a disabled row with a projectPath may be another project's and says nothing alone.
-  prog='[.[] | select(type == "object") | {n: ((.id // "") | tostring | split("@")[0]), e: (.enabled != false), p: ((.projectPath // "") != "")}] as $r
-    | if any($r[]; .n == "candor" and .e) then "on"
-      elif any($r[]; (.n == "candor" and (.p | not)) or (.n == "task-runner" and .e)) then "off" else empty end'
+  pd=$(cd "$pd" && pwd -P) && cwd=$(pwd -P) || return 0
   if [ -f "$here/../../candor/hooks/gate.sh" ]; then
-    on=on
+    on="on candor@inline"
   else
-    if command -v timeout >/dev/null 2>&1; then cap=(timeout 10)
-    elif command -v gtimeout >/dev/null 2>&1; then cap=(gtimeout 10)
-    elif command -v perl >/dev/null 2>&1; then cap=(perl -e 'alarm shift; exec @ARGV' 10); fi
-    if [ ${#cap[@]} -gt 0 ] && command -v claude >/dev/null 2>&1; then
-      rows=$(cd "$pd" && exec "${cap[@]}" claude plugin list --json </dev/null 2>/dev/null) || rows=""
-      on=$(printf '%s\n' "$rows" | jq -r "if type == \"array\" then . else empty end | $prog" 2>/dev/null) || on=""
-    fi
-    if [ -z "$on" ] && [ ${#files[@]} -gt 0 ]; then
-      rows=$(jq -c -s 'map(.enabledPlugins // {}) | add | to_entries | map({id: .key, enabled: .value})' "${files[@]}" 2>/dev/null) || rows=""
-      on=$(printf '%s\n' "$rows" | jq -r "$prog" 2>/dev/null) || on=""
-    fi
+    on=$(no_gate_state "$pd")
+    # The session may have started in the shell's directory instead: not enabled is said only when both say so.
+    if [ "$on" = off ] && [ "$cwd" != "$pd" ]; then on=$(no_gate_state "$cwd"); fi
   fi
   case "$on" in
     off)
       printf '%s: candor is not enabled here, so nothing checks this run'"'"'s close; install it with `claude plugin install candor@cc-plugins-marketplace --scope local`, or enable it where it is installed (`claude plugin enable`)\n' "$PROG" >&2 ;;
-    on)
-      # The variable wins over the saved /config option, as in candor's own cc_option.
+    "on "*)
+      for k in "$cfg/settings.json" "$managed_mac" "$managed"; do [ ! -f "$k" ] || files+=("$k"); done
+      # The variable wins over the saved /config option, as in candor's own cc_option; an option is saved per plugin id.
       for k in CC_CANDOR_GATE TASK_RUNNER_STOP_GATE; do
         v=${!k:-}; how="$k=off"
-        if [ -z "$v" ] && [ ${#mfiles[@]} -gt 0 ]; then
-          how="its /config option $(printf '%s' "$k" | tr 'A-Z' 'a-z') = off"
-          v=$(jq -r -s --arg k "$(printf '%s' "$k" | tr 'A-Z' 'a-z')" '[.[] | .pluginConfigs? | objects | to_entries[]
-            | select(.key | startswith("candor@")) | .value.options[$k]? | select(. != null) | if . == false then "off" else tostring end]
-            | last // empty' "${mfiles[@]}" 2>/dev/null) || v=""
+        if [ -z "$v" ] && [ ${#files[@]} -gt 0 ]; then
+          key=$(printf '%s' "$k" | tr 'A-Z' 'a-z'); how="its /config option $key = off"
+          v=$(jq -r -s --arg k "$key" --arg ids "${on#on }" '. as $f | [$ids | split(" ")[] | . as $i
+            | [$f[] | (try .pluginConfigs[$i].options[$k] catch null) | select(. != null) | tostring] | last // "block"]
+            | if all(.[]; . == "off" or . == "false") then "off" else empty end' "${files[@]}" 2>/dev/null) || v=""
         fi
         [ "$v" != off ] || off="$off${off:+ and }$how"
       done
@@ -190,4 +203,4 @@ if [ "$resumed" = 1 ]; then
 else
   printf 'registered %s on %s start_sha=%s\n' "$SLUG" "${BRANCH:-an unknown branch}" "${HEAD:0:12}"
 fi
-[ "$resumed$reclaimed" = 10 ] || no_gate_line || :
+[ "$resumed$moved" = 10 ] || no_gate_line || :
