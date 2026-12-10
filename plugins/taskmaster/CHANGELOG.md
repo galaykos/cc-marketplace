@@ -2,9 +2,13 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.18 — 2026-12-10
+
+- **`goal-ledger-check.sh` reads a cwd-relative entry appended in the second `--init` ran.** Under bash before 5 (macOS `/bin/bash`), whose `-nt` reads whole seconds, such a ledger read as a stale one and the check halted the run with `no-entries`. The order inside the second now decides. Two ledgers of one time still count as stale, so nothing unaudited passes. Standing: gate — `goal-ledger-check.test.sh`, red on 0.68.17 under bash 3.2.
+
 ## 0.68.17 — 2026-12-10
 
-- **`goal-ledger-check.sh` reads a cwd-relative entry appended in the second `--init` ran.** Under bash before 5 (macOS `/bin/bash`), whose `-nt` reads whole seconds, such a ledger read as a stale one and the check halted the run with `no-entries`. The order inside the second now decides. Two ledgers of one time still count as stale, so nothing unaudited passes. Standing: gate — `goal-ledger-check.test.sh`, red on 0.68.16 under bash 3.2.
+- **`serve.test.sh` no longer fails about one run in 280.** Its another-project case sent the project id in upper case, and an id made only of digits has none, so the server rightly took the post. A letter now replaces the first digit in that case. Standing: gate — the harness, red on 0.68.11 with a temp path whose id is all digits.
 
 ## 0.68.16 — 2026-12-10
 
