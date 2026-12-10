@@ -144,11 +144,13 @@ none of them gated) and no `--scaffold`. Both commands get the no-plugin control
 default (`--ablation with-without`). `--max-cost-usd 0` load-checks the suite for free,
 which is what `scripts/eval-cases.sh` does in CI; nothing runs a model there.
 
-**The delta is unmeasured.** The expectation is that the control arm produces a
-SUPERSET of the treatment's findings — that is the shape `rationale/stack-skill-baselines.md`
-measured for eight stack skills in 2026-07. If both arms pass, the skill restates the
-model and the shape is settled for all ten. State the run count and the vote spread
-with any delta or do not state the delta.
+**Measured twice, on 2026-12-06** (CLI 2.1.337, five runs per arm each time, PRs #331 and #334).
+With the plugin 5/5 and 4/5 runs passed, without it 0/5 and 0/5; both arms together cost $1.42
+and $1.35. The control arm finds the real violation every time and fails by building the
+`TaxPolicy` abstraction the case wants declined. The one with-arm miss is a 0-of-3 judge vote
+on `PaymentGateway`, and four other with-arm votes, over both runs, split. The graders changed between the two
+runs and once since, and no run has scored today's text. It shows nothing about the other nine
+skills. State the run count and the vote spread with any later delta or do not state the delta.
 
 ## Example
 

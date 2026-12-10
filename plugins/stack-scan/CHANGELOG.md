@@ -4,6 +4,11 @@ All notable changes to the stack-scan plugin. Earlier releases (0.1.0–0.6.3) w
 recorded; plugin-scout, which was merged into this plugin, kept its own changelog (up to
 0.15.10) — it is in git history under its old directory, last present at commit `db97e51`.
 
+## 0.21.6 — 2026-12-10
+
+- **`scan.sh` names `bun.lockb` when that is the lock there is.** It named `bun.lock`, a file that was not there, so such a project was always flagged stale. Standing: gate — `scan.test.sh`, red on 0.21.5.
+- plugin-scout, `/stack-scan:suggest` and the picker reference name every plugin of the Companions table (`ui-libraries` and `task-runner` were left out), and `scan.test.sh` holds the three to the table.
+
 ## 0.21.5 — 2026-12-10
 
 - **plugin-scout's catalog carries task-runner's corrected description.** task-executor is the shared worker when no domain worker is named, not where every review routes. No other row changed.

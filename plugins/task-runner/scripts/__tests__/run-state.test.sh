@@ -37,6 +37,7 @@ fx() {
     closed-cards) index done 'parked (split: 03)' skipped ;;
     idle) old "$IDX" "$TR"/*.json ;;
     none) rm -f "$TR/active-run.json" ;;
+    closed) mv "$TR/active-run.json" "$TR/closed-run.json" ;;
   esac
 }
 STATES="live idle other-session other-branch closed-cards none"
@@ -57,6 +58,24 @@ fx idle; check "a run that is not live prints no scope line" 0 "$(status | grep 
 fx none; check "no active-run.json: run=none alone" "run=none" "$(status)"
 fx live; scope scope.json scope-02.json; old "$TR/scope-01.json"
 check "scope.json and scope-<id>.json count; one older than active-run.json does not" "scope=$TR/scope.json scope=$TR/scope-02.json" "$(status | grep '^scope=' | tr '\n' ' ' | sed 's/ $//')"
+
+# --- closed-run.json: read with --closed and no active run only, so a caller that does not ask reads the run=none it read before
+fx closed; check "a closed run, not asked for: run=none alone, as with no run file" "run=none" "$(status)"
+check "--closed: its lines under run=closed, no scope line" "run=closed
+slug=demo
+branch=master
+owner=S1
+start_sha=$SHA
+index=.cc-artifacts/taskmaster/tasks/demo/00-INDEX.md" "$(status --closed)"
+fx closed; jq -c '.branch = "elsewhere"' "$TR/closed-run.json" > "$WS/j" && cat "$WS/j" > "$TR/closed-run.json"
+check "--closed: another branch's closed run names that branch, for the caller to compare" "run=closed branch=elsewhere" "$(status --closed | grep -E '^(run|branch)=' | tr '\n' ' ' | sed 's/ $//')"
+for s in live idle other-session other-branch closed-cards; do fx "$s"; printf '{"slug":"old","branch":"old","start_sha":"old"}' > "$TR/closed-run.json"
+  check "--closed beside a registered run ($s): that run is told, not the closed one" "$(status)" "$(status --closed)"; done
+fx none; check "--closed with neither file: run=none alone" "run=none" "$(status --closed)"
+rm -rf "$R/.cc-artifacts"; check "--closed with no task-runner directory: no output" "" "$(status --closed)"
+fx closed; mkdir -p "$R/.claude"; mv "$TR" "$R/.claude/task-runner"; check "--closed reads .claude/task-runner/ too" closed "$(word --closed)"
+fx closed; printf '{oops' > "$TR/closed-run.json"; err=$( (cd "$R" && bash "$RS" status --closed) 2>&1 >/dev/null)
+check "a malformed closed-run.json: empty values, nothing on stderr" "|run=closed slug= branch= owner= start_sha= index=" "$err|$(status --closed | tr '\n' ' ' | sed 's/ $//')"
 
 # --- session, branch, TTL, index
 fx other-session; check "without --session no run is another's" live "$( (cd "$R" && bash "$RS" status) | sed -n 's/^run=//p')"
@@ -144,6 +163,16 @@ EOF
   BY=alone; fx "$w"; check "card-lint-observe without task-runner, $w: warns, as before" 1 "$(lint)"
   check "review-debt without task-runner, $w: silent, as before" 0 "$(debt "$w")"
 done
+
+# A closed run is no run to every reader: each says of it what it says with no run file at all.
+for BY in source alone; do
+  w=none; fx none; n="$(capsule)"; m="$(brain)"; fx none; l="$(lint)"; d="$(debt none)"
+  w=closed; fx closed; check "compact-capsule reads a closed run as none ($BY)" "$n" "$(capsule)"
+  check "brain reads a closed run as none ($BY)" "$m" "$(brain)"
+  fx closed; check "card-lint-observe reads a closed run as none ($BY)" "$l" "$(lint)"
+  check "review-debt reads a closed run as none ($BY)" "$d" "$(debt closed)"
+done
+fx closed; check "compact-capsule --run-state, what compact.ts reads: run=none" "run=none" "$(bash "$PLUGINS/skill-router/hooks/compact-capsule.sh" --run-state "$R" "$R" S1)"
 
 BY=source; w=abandoned; check "review-debt: another session's run for another branch does not silence" 1 "$(debt abandoned)"
 

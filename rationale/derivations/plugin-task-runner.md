@@ -2093,7 +2093,8 @@ Written 2026-12-10 when the script shipped (task-runner 0.68.18, backlog P07, ro
 - **`status` alone.** WP12 also proposed `owed`. candor's clause 4 must work with no task-runner installed, so its own reading stays, and an `owed` beside it would be a second copy of those rules (the user's narrowing, 2026-12-10).
 - **`scope=` lines for a live run only:** scope.sh stands down on any other, so no lock is in force.
 - **A malformed active-run.json reads live,** because scope.sh, whose answer this is, takes it so.
-- **What it misses:** `closed-run.json` (a closed run's start_sha; drift-review then falls back to the merge-base), a run registered without a session id.
+- **What it misses:** a run registered without a session id.
+- **`--closed` is opt-in (0.69.2, backlog L383-Q2).** `/git-workflow:finish` runs drift-review after the close, when only `closed-run.json` holds the start_sha. Printing `run=closed` unasked would have been simpler, but skill-router's `compact-capsule.sh` and `compact.ts` take any word but `none` for an open run (measured: with the flag on by default, the capsule case of `run-state.test.sh` goes red), and a copy already installed beside a newer task-runner cannot be corrected by a release of this one. A registered run always wins over the closed file. The branch is printed, not compared: drift-review already compares it.
 
 ## plugins/task-runner/scripts/register-run.sh
 

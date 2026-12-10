@@ -16,6 +16,7 @@
 #                   `None: <reason>` line nor a table whose rows carry a unique I<n> id,
 #                   six cells and a non-empty Writer(s) and Invariant (grill references/contracts.md).
 #   (WARN, exit 0) no-invariants: no `## Shared state & invariants` section at all.
+#   (NOTE, exit 0) amendment-form: a line under `## Amendments` that is not one dated amendment (grill references/amendments.md).
 #   (WARN, exit 0) no-detail: no `Detail:` line; task-cards then cuts exact cards, today's default.
 #
 # CLI:
@@ -172,6 +173,14 @@ if grep -qEi '^##+[[:space:]]+Shared state' "$spec"; then
 else
   printf 'spec-ledger: WARN no-invariants: no ## Shared state & invariants section — a multi-card spec writes one, or `None: <why>` (grill references/contracts.md)\n' >&2
 fi
+
+# Amendments (grill references/amendments.md): one line each. NOTE only, so a spec amended in another form still passes.
+LC_ALL=C awk '
+  { sub(/\r$/, ""); sub(/[[:space:]]+$/, "") }
+  /^##?[[:space:]]/ { grab = (tolower($0) ~ /^##[[:space:]]+amendments$/); next }
+  !grab || $0 == "" { next }
+  !/^[-*] [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]: [^ ].*; why: [^ ].*; cards: (none|[0-9]+(, *[0-9]+)*)[.]?$/ {
+    printf "spec-ledger: NOTE amendment-form: an ## Amendments line is not \"- YYYY-MM-DD: <what changed>; why: <why>; cards: <numbers or none>\": %s\n", $0 }' "$spec" >&2 || true
 
 record_run pass
 exit 0

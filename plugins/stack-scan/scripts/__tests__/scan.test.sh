@@ -105,5 +105,27 @@ OUT=$(bash "$SCAN" "$T/e")
 expect "engine not-covered" "project.godot present — ecosystem not covered"
 refute "engine: no none line" "none detected by the mechanical pass"
 
+# Fixture 5: bun's lock is named as the file that exists; naming bun.lock where only bun.lockb is made every such repo read stale.
+mkdir -p "$T/f"; printf '{ "dependencies": {} }\n' > "$T/f/package.json"; touch -t 202601010000 "$T/f/package.json"; touch "$T/f/bun.lockb"
+OUT=$(bash "$SCAN" "$T/f")
+expect "bun.lockb alone: named" "| js lockfile | — | bun.lockb |"
+refute "bun.lockb alone, newer than package.json: not stale" "may be stale"
+touch -t 202601010000 "$T/f/bun.lockb"; touch "$T/f/package.json"; OUT=$(bash "$SCAN" "$T/f")
+expect "bun.lockb alone, older than package.json: stale" "package.json is newer than bun.lockb"
+touch "$T/f/bun.lock"; touch -t 202601010000 "$T/f/package.json"; OUT=$(bash "$SCAN" "$T/f")
+expect "both bun locks: bun.lock, the one bun reads" "| js lockfile | — | bun.lock |"
+refute "both bun locks: one resolver, no multiple flag" "MULTIPLE js lockfiles"
+
+# Fixture 6: the plugin-scout texts that tell when to print a companion line name every first-column plugin of signals.md's Companions table.
+P="${SCAN%/scripts/scan.sh}"; S="$P/skills/plugin-scout"
+firsts=$(awk '/^## Companions/ { on = 1; next } /^## / { on = 0 } on && /^\| `/ { split($0, c, "`"); print c[2] }' "$S/references/signals.md" | sort -u)
+if [[ $(grep -c . <<<"$firsts") -ge 4 ]]; then pass=$((pass+1)); else echo "FAIL companions: read [$firsts] from signals.md, want 4 or more"; fail=$((fail+1)); fi
+for f in "$S/SKILL.md:installed" "$P/commands/suggest.md:picked or installed" "$S/references/picker.md:A pair that must travel together"; do
+  text=$(tr '\n' ' ' < "${f%%:*}" | tr -s ' ' | grep -oE "${f#*:}[^()]*(whose partner|companion line)")
+  for p in $firsts; do
+    if grep -qF "\`$p\`" <<<"$text"; then pass=$((pass+1)); else echo "FAIL companions: ${f%%:*} does not name $p"; fail=$((fail+1)); fi
+  done
+done
+
 echo "stack-scan tests: $pass passed, $fail failed"
 exit $((fail > 0))

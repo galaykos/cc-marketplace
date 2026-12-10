@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# run-state.sh status [--cwd <dir>] [--session <id>] — prints, writing nothing, the run registered at <dir>'s project root, one key=value line each: run (live, idle, other-session, other-branch, closed-cards, or none: no active-run.json), slug, branch, owner, start_sha, index (as registered, relative to the root or absolute), and for a live run one scope= per scope file in force. live is cc_run_live; any other word is the first of its tests to fail, in that order. Prints nothing when the project has no task-runner directory. Exit 0, 1 <dir> cannot be read or jq is missing, 2 usage.
-# Misses: a closed run (closed-run.json is not read); a run's owner when --session is not given; a malformed active-run.json, which reads as scope.sh takes it, live with empty values; a state directory no run made (a suite receipt's), which reads none.
+# run-state.sh status [--cwd <dir>] [--session <id>] [--closed] — prints, writing nothing, the run registered at <dir>'s project root, one key=value line each: run (live, idle, other-session, other-branch, closed-cards, or none: no active-run.json), slug, branch, owner, start_sha, index (as registered, relative to the root or absolute), and for a live run one scope= per scope file in force. live is cc_run_live; any other word is the first of its tests to fail, in that order. With --closed, where there is no active-run.json, the same lines of closed-run.json under run=closed; without it that run reads none. Prints nothing when the project has no task-runner directory. Exit 0, 1 <dir> cannot be read or jq is missing, 2 usage.
+# Misses: a closed run candor's Stop gate has already retired, or a later registration deleted; a run's owner when --session is not given; a malformed active-run.json, which reads as scope.sh takes it, live with empty values; a state directory no run made (a suite receipt's), which reads none.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/run-state.sh
 set -uo pipefail
 
 PROG=run-state
-usage() { printf '%s: %s\nusage: %s.sh status [--cwd <dir>] [--session <id>]\n' "$PROG" "$1" "$PROG" >&2; exit 2; }
+usage() { printf '%s: %s\nusage: %s.sh status [--cwd <dir>] [--session <id>] [--closed]\n' "$PROG" "$1" "$PROG" >&2; exit 2; }
 die() { printf '%s: %s\n' "$PROG" "$1" >&2; exit 1; }
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -65,11 +65,12 @@ cc_run_scopes() {
 
 [ "${1:-}" = status ] || usage "the first argument must be status"
 shift
-cwd=$PWD sid=""
+cwd=$PWD sid="" closed=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --cwd) [ $# -ge 2 ] || usage "--cwd needs a directory"; cwd=$2; shift 2 ;;
     --session) [ $# -ge 2 ] || usage "--session needs an id"; sid=$2; shift 2 ;;
+    --closed) closed=1; shift ;;
     *) usage "unknown argument: $1" ;;
   esac
 done
@@ -82,7 +83,12 @@ tr_dir="$root/.cc-artifacts/task-runner"
 [ -d "$tr_dir" ] || tr_dir="$root/.claude/task-runner"
 [ -d "$tr_dir" ] || exit 0
 run="$tr_dir/active-run.json"
-[ -r "$run" ] || { echo run=none; exit 0; }
+now=""
+if [ ! -r "$run" ]; then
+  # Opt-in: the hooks that call this, installed copies included, take any word but none for an open run.
+  [ "$closed" = 1 ] && [ -r "$tr_dir/closed-run.json" ] || { echo run=none; exit 0; }
+  run="$tr_dir/closed-run.json" now=closed
+fi
 
 cards="$(dirname "$0")/card-status.sh"
 # cc_run_live answers yes or no. Past a no, each probe lifts the tests not yet named: no session, a git that names no branch,
@@ -94,7 +100,7 @@ state() {
   cc_run_live "$tr_dir" "$root" "" /dev/null || { echo other-branch; return; }
   echo closed-cards
 }
-now=$(state)
+[ -n "$now" ] || now=$(state)
 printf 'run=%s\n' "$now"
 jq -rs 'def s: (. // "") | tostring | gsub("[[:cntrl:]]"; " ");
   .[0] | if type == "object" then . else {} end
