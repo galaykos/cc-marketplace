@@ -116,8 +116,9 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    `references/range-verification.md` is then the procedure (worker verify through
    `check-receipt.sh run --name card-<id> --`, your re-verify its `check`, close as it lists).
    A run with no index (an inline list, a plan's sequence) has nowhere to carry the line: it is a
-   range run all the same and follows that page, but candor reads the mode from an index only, so
-   there neither the per-card records nor the teeth lens is gated.
+   range run all the same and follows that page. `close-run.sh` writes no card counts without an
+   index, so candor's clause 4 checks neither the per-card records nor the teeth lens there; of
+   the three it still holds the whole-range review.
    `--per-card` (a bare boolean; `--per-card=<value>` is a usage error) or `--crew`: write no line,
    and every card gets its reviewer pass and negative control. Either flag on an index whose exact
    line is already above the card table (an overseer brief, the spec or an earlier start of this

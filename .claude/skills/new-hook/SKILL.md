@@ -18,8 +18,9 @@ Scaffold a new hook from $ARGUMENTS. Steps:
      PostToolUse, Stop, SubagentStart, SubagentStop, SessionEnd (authoring-hooks,
      "Choosing the event", says which fits).
    - For an event that takes a matcher, which one? PreToolUse/PostToolUse match a
-     tool name (e.g. `Bash`, `Write|Edit`, or empty for all tools); SessionStart,
-     SessionEnd and SubagentStop match the values authoring-hooks lists.
+     tool name (e.g. `Bash`, `Write|Edit`, or empty for all tools); SessionStart
+     and SessionEnd match the values authoring-hooks lists; SubagentStart and
+     SubagentStop match the agent type.
    - Target location. In a plugin/marketplace repo (repo root contains
      `.claude-plugin/`): `plugins/<plugin>/hooks/hooks.json` plus
      `plugins/<plugin>/hooks/<name>.sh`, referenced via

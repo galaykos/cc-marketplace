@@ -542,8 +542,10 @@ run data stayed in the gitignored `.cc-artifacts/`, so the numbers that matter a
   Pair run i with run i, run the same sign test on which arm is cheaper, and report the median
   per arm. A plugin that costs more at an equal score is a finding, not a tie. U1's
   comment-dense case (code-review on vs off) passed 10/10 in both arms. The plugin arm cost
-  more in all 10 pairs (p = 0.002, median +4.4%). The other three cases showed no cost
-  difference: the arm under test was cheaper in 3, 4 and 4 of 10 pairs (p = 0.34, 0.75, 0.75).
+  more in all 10 pairs (p = 0.002, median +4.4%). The other three cases did not show a cost
+  difference (sign test, not shown): the arm under test was cheaper in 3, 4 and 4 of 10 pairs
+  (p = 0.34, 0.75, 0.75), at medians of $0.138 against $0.133, $3.23 against $2.76 and $0.160
+  against $0.156.
 - **Grade the manipulation.** When an arm is defined by a behaviour (dispatch the scout, use
   the agent), a grader must confirm the behaviour happened. U1's agent arm had
   `testing:test-engineer` installed and dispatched it 0 of 10 times. Without that grader, the

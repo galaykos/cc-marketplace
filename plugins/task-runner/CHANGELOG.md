@@ -5,8 +5,8 @@ All notable changes to the task-runner plugin.
 ## 0.69.4 — 2026-12-10
 
 - **The range default is said the same way everywhere.** Docs only; no script or hook changed.
-  - A delegated or batched card on a range run owes no negative control and no reviewer pass on return: `commands/run.md` (BATCH), task-execution § Delegating parallel groups, `routing.md` step 6 and § Batch dispatch, and parallel-planning said both were owed on every run.
-  - A run with no index (an inline list) is a range run too. Nothing carries the marker there, so candor gates neither the per-card records nor the teeth lens (`commands/run.md` step 1, README).
+  - A delegated or batched card on a range run owes no negative control and no reviewer pass on return: `commands/run.md` (BATCH), task-execution § Delegating parallel groups, `routing.md` step 6 and § Batch dispatch, and parallel-planning said one or both were owed on every run.
+  - A run with no index (an inline list) is a range run too. `close-run.sh` writes no card counts without an index, so candor checks neither the per-card records nor the teeth lens there and still holds the whole-range review (`commands/run.md` step 1, README, `range-verification.md`).
   - `--per-card` or `--crew` on a run whose cards have started cannot switch its mode; the usage error names the run as a writer of the line, beside an overseer brief and the spec.
   - task-execution step 1 points at `commands/run.md` step 1 and no longer restates it: its copy left out the resume rule and read a `--tracks` run that falls back to serial differently.
   - README: the opening walkthrough says the per-task reviewer pass is a per-card run's.

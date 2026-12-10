@@ -242,8 +242,9 @@ and with no question:
 
 The mode is written as a `Verify: range` line in the index, the same marker overseer has
 written since 0.8.0. A flag on an index that already carries the line is a usage error.
-A run with no index (an inline list) is a range run too, but nothing carries the marker, so
-candor gates neither the per-card records nor the teeth lens there.
+A run with no index (an inline list) is a range run too. `close-run.sh` writes no card counts
+without an index, so candor checks neither the per-card records nor the teeth lens there; the
+whole-range review is still owed.
 
 Why range is the default: on one 19-card run, 19 of the first 28 agents were reviewers or
 fixers of review findings, and moving review to one final check is what the "Unhobbling
