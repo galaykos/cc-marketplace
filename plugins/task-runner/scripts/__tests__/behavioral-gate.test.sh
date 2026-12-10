@@ -777,6 +777,406 @@ sib java src/Calc.java Surefire '[INFO] Tests run: 5, Failures: 0, Errors: 0, Sk
 case_run "--runner-for go, a '--- :go:' banner over a docker error -> unverifiable-suite(2)" "$RF" 2 --label 'unverifiable-suite' -- \
   --changed src/calc.go --runner-for go 'echo "--- :go: unit tests"; echo "Error response from daemon: container app is not running"; exit 1::no test files'
 
+# ---- WR. a wrapper exiting 0 over a red run (P09b, 2026-12-10). Every runner but pytest and PHPUnit read covered there. Output
+# captured on 2026-12-10 from the real runner (jest, vitest 5, mocha, node 24, bun 1.4, Playwright, go, gotestsum, cargo, nextest,
+# rspec, minitest, PHPUnit 13, Pest, Surefire 3.5, pytest 9.2), cut to the lines that matter; one marked "fixture" is written by hand.
+printf '#!/bin/sh\n(cat ./wr.out; exit 1) || true\n' > "$RF/wr.sh"; chmod +x "$RF/wr.sh"
+wr() { # wr <want rc> <lang, or - for a plain --runner> <desc> <label>...: the run's output on stdin, redirected, never piped (a pipe's subshell loses the tally)
+  local rc="$1" lang="$2" desc="$3" l; local -a ls run; shift 3; ls=()
+  for l in "$@"; do ls+=(--label "$l"); done
+  cat > "$RF/wr.out"
+  if [ "$lang" = - ]; then run=(--changed calc.ex --runner './wr.sh::NEVER-PRINTED')
+  else run=(--changed "src/calc.$lang" --runner-for "$lang" './wr.sh::NEVER-PRINTED'); fi
+  case_run "wrapper exit 0, $desc" "$RF" "$rc" "${ls[@]}" -- "${run[@]}"
+}
+wred() { wr 2 "$1" "$2 -> failing-suite(2)" 'VERDICT: failing-suite' "wrapper exited 0 over a red run; it says: $3"; } # wred <lang> <desc> <the line quoted>
+wgreen() { wr 0 "$1" "$2 -> covered(0)" 'VERDICT: covered'; } # wgreen <lang> <desc>
+
+wred js 'jest, a failed test' 'Tests:       1 failed, 1 passed, 2 total' <<'OUT'
+FAIL ./red.test.js
+  ✓ adds (1 ms)
+  ✕ handles 2 failed logins (2 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       1 failed, 1 passed, 2 total
+Snapshots:   0 total
+Ran all test suites.
+OUT
+wred js 'jest, a test file that fails to load' 'Test Suites: 1 failed, 1 passed, 2 total' <<'OUT'
+PASS ./ok.test.js
+FAIL ./red.test.js
+  ● Test suite failed to run
+
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       1 passed, 1 total
+OUT
+wred js 'jest behind a task runner prefix (fixture)' 'web:test: Tests:       1 failed, 2 passed, 3 total' <<'OUT'
+web:test: Tests:       1 failed, 2 passed, 3 total
+OUT
+wred js 'jest behind a docker compose prefix (fixture)' 'app-1  | Tests:       1 failed, 2 passed, 3 total' <<'OUT'
+app-1  | Tests:       1 failed, 2 passed, 3 total
+OUT
+wred js 'jest behind a pnpm -r prefix (fixture)' 'packages/web test: Tests:       1 failed, 2 passed, 3 total' <<'OUT'
+packages/web test: Tests:       1 failed, 2 passed, 3 total
+OUT
+wred js 'jest behind a concurrently tag (fixture)' '.0. Tests:       1 failed, 2 passed, 3 total' <<'OUT'
+[0] Tests:       1 failed, 2 passed, 3 total
+OUT
+wred js 'jest with CRLF line ends (fixture)' 'Tests:       1 failed, 2 passed, 3 total' <<< "$(printf 'Tests:       1 failed, 2 passed, 3 total\r')"
+wred js 'vitest, a failed test' '      Tests  1 failed | 1 passed (2)' <<'OUT'
+ FAIL  a.test.js > handles 2 failed logins
+AssertionError: expected 1 to be 2 // Object.is equality
+
+      Tests  1 failed | 1 passed (2)
+   Start at  07:57:59
+OUT
+wred js 'vitest, a test file that fails to load' ' Test Files  1 failed | 1 passed (2)' <<'OUT'
+ FAIL  b.test.js [ b.test.js ]
+Error: boom
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  2 passed | 1 expected fail | 1 skipped (4)
+OUT
+wred js mocha '  1 failing' <<'OUT'
+  ✔ adds
+  1) handles 2 failed logins
+
+  1 passing (3ms)
+  1 failing
+
+  1) handles 2 failed logins:
+     Error: x
+OUT
+wred js 'mocha, a pending test (fixture)' '  2 failing' <<'OUT'
+  1 passing (3ms)
+  1 pending
+  2 failing
+OUT
+wred js 'node --test' 'ℹ fail 1' <<'OUT'
+✔ adds (0.500315ms)
+✖ handles 2 failed logins (0.133249ms)
+ℹ tests 3
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+OUT
+wred js 'node --test, a test past its timeout' 'ℹ cancelled 1' <<'OUT'
+✖ slow (20.904993ms)
+ℹ tests 2
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 1
+OUT
+wred js 'mocha -R tap' '# fail 1' <<'OUT'
+ok 1 adds
+not ok 2 handles 2 failed logins
+# tests 2
+# pass 1
+# fail 1
+OUT
+wred - 'TAP (vitest)' 'not ok 1 - a.test.js' <<'OUT'
+TAP version 13
+1..1
+not ok 1 - a.test.js # time=6.37ms {
+    not ok 2 - handles 2 failed logins # time=4.22ms
+}
+OUT
+wred - 'TAP, the plan last (bats, fixture)' 'not ok 2 rejects a bad flag' <<'OUT'
+ok 1 adds
+not ok 2 rejects a bad flag
+1..2
+OUT
+wred js bun ' 1 fail' <<'OUT'
+(fail) handles 2 failed logins [0.15ms]
+
+ 1 pass
+ 1 fail
+ 1 expect() calls
+Ran 2 tests across 1 file. [3.00ms]
+OUT
+wred js Playwright '    a.spec.js:1:71 › handles 2 failed logins' <<'OUT'
+  ✘  2 a.spec.js:1:71 › handles 2 failed logins (7ms)
+
+  1 failed
+    a.spec.js:1:71 › handles 2 failed logins ─────
+  1 passed (584ms)
+OUT
+wred go 'a make target swallowing go test' 'FAIL.example/calc.0.001s' <<'OUT'
+=== RUN   TestAdd
+--- FAIL: TestAdd (0.00s)
+FAIL
+FAIL	example/calc	0.001s
+FAIL
+make: [Makefile:2: test] Error 1 (ignored)
+OUT
+wred go 'go test, a timeout panic' 'FAIL.example/calc.1.005s' <<'OUT'
+panic: test timed out after 1s
+	running tests:
+		TestSlow (1s)
+FAIL	example/calc	1.005s
+FAIL
+OUT
+wred go 'a compiled go test binary, no package line' '--- FAIL: TestAdd (0.00s)' <<'OUT'
+--- FAIL: TestAdd (0.00s)
+    --- FAIL: TestAdd/sub_case (0.00s)
+        a_test.go:3: 1 != 2
+FAIL
+OUT
+wred - 'go test, a package that does not build' 'FAIL.example/calc .build failed.' <<'OUT'
+# example/calc
+./a_test.go:2:9: syntax error: unexpected {
+FAIL	example/calc [build failed]
+FAIL
+OUT
+wred go gotestsum 'DONE 3 tests, 2 failures in 0.002s' <<'OUT'
+=== Failed
+=== FAIL: . TestAdd (0.00s)
+
+DONE 3 tests, 2 failures in 0.002s
+OUT
+wred go 'gotestsum --rerun-fails, red to the last run' 'DONE 2 runs, 5 tests, 4 failures' <<'OUT'
+DONE 3 tests, 2 failures in 0.002s
+
+=== FAIL: . TestAdd (0.00s)
+=== FAIL: . TestAdd (re-run 1) (0.00s)
+
+DONE 2 runs, 5 tests, 4 failures in 0.127s
+OUT
+wred php Pest '  Tests:    2 failed, 1 passed (2 assertions)' <<'OUT'
+   FAILED  Tests\ATest > it locks after 3 failed logins
+  Failed asserting that 1 is identical to 2.
+
+  Tests:    2 failed, 1 passed (2 assertions)
+  Duration: 0.04s
+OUT
+wred php 'Pest 1 (fixture)' '  Time:   0.05s' <<'OUT'
+  Tests:  1 failed, 2 passed
+  Time:   0.05s
+OUT
+wred - PHPUnit 'ERRORS!' <<'OUT'
+ERRORS!
+Tests: 3, Assertions: 2, Errors: 1, Failures: 1.
+OUT
+wred php 'PHPUnit through | tail -1' 'Tests: 3, Assertions: 2, Errors: 1, Failures: 1.' <<'OUT'
+Tests: 3, Assertions: 2, Errors: 1, Failures: 1.
+OUT
+cargo_red='test result: FAILED. 1 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s'
+wred rs 'cargo test' 'test result: FAILED' <<< "$cargo_red"
+wred - 'cargo test behind a plain --runner' 'test result: FAILED' <<< "$cargo_red"
+wred rs nextest '     Summary .   0.003s. 2 tests run: 1 passed, 1 failed, 1 skipped' <<'OUT'
+     Summary [   0.003s] 2 tests run: 1 passed, 1 failed, 1 skipped
+        FAIL [   0.003s] (2/2) calc t::bad
+error: test run failed
+OUT
+wred rb rspec '3 examples, 1 failure, 1 pending' <<'OUT'
+Finished in 0.00588 seconds (files took 0.04586 seconds to load)
+3 examples, 1 failure, 1 pending
+OUT
+wred rb 'rspec through | tail -1' '3 examples, 1 failure' <<'OUT'
+3 examples, 1 failure
+OUT
+wred rb 'rspec, an error outside an example (fixture)' '3 examples, 0 failures, 1 error occurred' <<'OUT'
+Finished in 0.00588 seconds (files took 0.04586 seconds to load)
+3 examples, 0 failures, 1 error occurred outside of examples
+OUT
+wred rb minitest '3 runs, 2 assertions, 1 failures, 1 errors' <<'OUT'
+3 runs, 2 assertions, 1 failures, 1 errors, 0 skips
+OUT
+wred rb 'minitest, an error and no failure (fixture)' '3 runs, 2 assertions, 0 failures, 1 errors' <<'OUT'
+3 runs, 2 assertions, 0 failures, 1 errors, 0 skips
+OUT
+wred java 'Surefire under maven.test.failure.ignore' '.ERROR. Tests run: 2, Failures: 1, Errors: 0, Skipped: 0' <<'OUT'
+[ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0
+[INFO]
+[ERROR] There are test failures.
+[INFO] BUILD SUCCESS
+OUT
+wred java 'JUnit 4 textui (fixture)' 'Tests run: 2,  Failures: 1' <<'OUT'
+Tests run: 2,  Failures: 1
+OUT
+wred java 'Gradle with ignoreFailures (fixture)' '3 tests completed, 1 failed' <<'OUT'
+CalcTest > adds() FAILED
+3 tests completed, 1 failed
+There were failing tests. See the report at: file:///app/build/reports/tests/test/index.html
+BUILD SUCCESSFUL in 2s
+OUT
+wred - 'pytest behind a plain --runner' '=* 1 failed, 1 passed in 0.02s' <<'OUT'
+========================= 1 failed, 1 passed in 0.02s ==========================
+OUT
+wred - 'pytest -qq behind a plain --runner' '.F ' <<'OUT'
+.F                                                                       [100%]
+OUT
+wred - 'unittest behind a plain --runner' 'FAILED (failures=1)' <<'OUT'
+Ran 2 tests in 0.000s
+
+FAILED (failures=1)
+OUT
+
+# Green runs whose test names, or whose tests' own output, talk about failures.
+wgreen js 'jest, tests named for failures that print a red summary' <<'OUT'
+  console.log
+    Tests: 1 failed, 2 passed, 3 total
+
+  console.error
+    FAIL src/x.test.js
+
+PASS ./red.test.js
+  FAIL path
+    ✓ test_fail_handling (1 ms)
+    ✓ 3 failed logins lock the account (10 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       1 skipped, 4 passed, 5 total
+OUT
+wgreen js 'vitest, an expected fail and a test printing a red total' <<'OUT'
+stdout | a.test.js > FAIL path > 3 failed logins
+Tests  1 failed | 2 passed (3)
+
+ ✓ a.test.js > FAIL path > test_fail_handling 1ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed | 1 expected fail | 1 skipped (4)
+OUT
+wgreen js 'mocha, a suite named "1 failing"' <<'OUT'
+  1 failing
+    ✔ test_fail_handling
+  1 failing
+    ✔ 3 failed logins
+
+  3 passing (3ms)
+  1 pending
+OUT
+wgreen js 'node --test, a test printing not ok' <<'OUT'
+not ok 1 - x
+✔ test_fail_handling (0.564916ms)
+✔ retry: fail 3 (0.056416ms)
+ℹ tests 4
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+OUT
+wgreen js 'TAP, a failing todo' <<'OUT'
+TAP version 13
+ok 1 - test_fail_handling
+not ok 3 - todo one # TODO
+1..4
+# tests 4
+# pass 3
+# fail 0
+OUT
+wgreen js 'bun, a test printing a fail total' <<'OUT'
+ 1 fail
+(pass) test_fail_handling [0.04ms]
+
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [2.00ms]
+OUT
+wgreen js 'Playwright, a flaky test and one printing "1 failed"' <<'OUT'
+  1 failed
+  ✓  1 a.spec.js:1:50 › test_fail_handling (3ms)
+
+  1 flaky
+    a.spec.js:1:135 › fl ─────
+  2 passed (660ms)
+OUT
+wgreen go 'go test -v, a test printing --- FAIL' <<'OUT'
+=== RUN   Test_fail_handling
+--- FAIL: TestFake (0.00s)
+FAIL
+--- PASS: Test_fail_handling (0.00s)
+PASS
+ok  	example/calc	0.001s
+OUT
+wgreen go 'gotestsum --rerun-fails, green on the second run' <<'OUT'
+--- FAIL: TestAdd (0.00s)
+FAIL	example/calc	0.001s
+
+DONE 2 tests, 1 failure in 0.002s
+
+ok  	example/calc	(cached)
+
+=== FAIL: . TestAdd (0.00s)
+
+DONE 2 runs, 3 tests, 1 failure in 0.051s
+OUT
+wgreen php 'Pest, a test printing a red total' <<'OUT'
+Tests:    1 failed, 2 passed
+
+  ✓ it Tests: 3 failed logins
+
+  Tests:    1 todo, 1 skipped, 1 passed (1 assertions)
+  Duration: 0.04s
+OUT
+wgreen php 'PHPUnit --testdox, a test printing Failures: 1' <<'OUT'
+Failures: 1
+ ✔ Fail handling
+ ✔ 3 failed logins
+OK, but there were issues!
+Tests: 4, Assertions: 2, Skipped: 1, Risky: 1.
+OUT
+wgreen rs 'cargo test --nocapture, a test printing a red result' <<'OUT'
+2 failed
+test result: FAILED. 1 passed; 1 failed
+test t::test_fail_handling ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+OUT
+wgreen rs 'nextest, a retried test whose first try failed (fixture)' <<'OUT'
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+     Summary [   0.003s] 2 tests run: 2 passed (1 flaky), 1 skipped
+OUT
+wgreen rb 'rspec -fd, a test printing a red total' <<'OUT'
+2 errors
+3 examples, 1 failure
+  test_fail_handling
+
+Finished in 0.00081 seconds (files took 0.04356 seconds to load)
+3 examples, 0 failures, 1 pending
+OUT
+wgreen rb 'minitest, a test printing a count' <<'OUT'
+T#test_fail_handling = 3 runs, 1 failures
+1 runs, 1 assertions, 0 failures, 0 errors, 0 skips
+OUT
+wgreen java 'Surefire, a flaky test rerun to green' <<'OUT'
+[ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.028 s <<< FAILURE! -- in CalcTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in CalcTest
+[WARNING] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Flakes: 1
+OUT
+
+# pytest -s or -rP echoes the sessions a pytester test runs, red ones included; their rootdir sits under pytest's own temp dir.
+inner='============================= test session starts ==============================
+rootdir: /tmp/pytest-of-root/pytest-0/test_fail_handling0
+collected 2 items
+
+test_fail_handling.py FE                                                 [100%]
+
+FAILED test_fail_handling.py::test_in - assert 0
+ERROR test_fail_handling.py::test_er
+========================== 1 failed, 1 error in 0.01s =========================='
+pytest_s() { printf '%s\n' '============================= test session starts ==============================' 'rootdir: /w' 'collected 1 item' '' "test_a.py $inner" . '' "$1"; } # pytest_s <closing line>
+for lang in py -; do
+  wgreen "$lang" "pytest -s over a pytester test ($lang)" <<< "$(pytest_s '============================== 2 passed in 0.24s ===============================')"
+  wgreen "$lang" "pytest -q -s over a pytester test ($lang)" <<< "$inner"$'\n.\n2 passed in 0.25s'
+done
+wred - 'pytest -s over a pytester test, its own red' '=* 1 failed, 1 passed in 0.24s' <<< "$(pytest_s '========================= 1 failed, 1 passed in 0.24s ==========================')"
+wred - 'two pytest runs, the first one red' '=* 1 failed, 1 error in 0.01s' <<< "$(printf '%s\n' "$inner" | sed 's,/tmp/pytest-of-root.*,/w,')"$'\n'"$inner"$'\n.\n2 passed in 0.25s'
+mkdir -p "$WS/pytest-s"; printf '#!/bin/sh\ncat ./wr.out\n' > "$WS/pytest-s/pytest"; chmod +x "$WS/pytest-s/pytest"
+PS="$WS/pytest-s-repo"; mkdir -p "$PS"; : > "$PS/impl.py"; : > "$PS/test_impl.py"; printf '%s\n' "$inner" . '2 passed in 0.25s' > "$PS/wr.out"
+PATH="$WS/pytest-s:$PATH" case_run "pytest built-in, -s in addopts over a pytester test -> covered(0)" "$PS" 0 --label 'VERDICT: covered' -- --changed impl.py
+
+# A package.json script is a wrapper too; a runner the gate starts itself is not, so its exit 0 stands.
+NW="$WS/npm-wrap"; mkdir -p "$NW"; printf 'module.exports = 1;\n' > "$NW/impl.js"
+printf '{ "name": "fx", "version": "1.0.0", "scripts": { "test": "(cat ./out.txt; exit 1) || true" } }\n' > "$NW/package.json"
+printf 'Test Suites: 1 failed, 1 total\nTests:       1 failed, 2 passed, 3 total\n' > "$NW/out.txt"
+case_run "npm test wrapping a red jest, exit 0 -> failing-suite(2)" "$NW" 2 --label 'VERDICT: failing-suite' --label 'over a red run; it says: Test Suites: 1 failed' -- --changed impl.js
+printf 'Test Suites: 1 passed, 1 total\nTests:       3 passed, 3 total\n' > "$NW/out.txt"
+case_run "npm test wrapping a green jest, exit 0 -> covered(0)" "$NW" 0 --label 'VERDICT: covered' -- --changed impl.js
+GD="$WS/go-direct"; mkdir -p "$GD"; printf 'package p\n' > "$GD/impl.go"; printf 'package p\n' > "$GD/impl_test.go"
+printf -- '--- FAIL: TestAdd (0.00s)\nFAIL\nFAIL\texample/calc\t0.004s\n' > "$GD/.gostub.out"
+case_run "go built-in, exit 0 over a FAIL line -> covered(0), the runner's own exit status stands" "$GD" 0 --label 'VERDICT: covered' -- --changed impl.go
+WRAPPED=1 case_run "WRAPPED inherited from the environment changes nothing -> covered(0)" "$GD" 0 --label 'VERDICT: covered' -- --changed impl.go
+rm -f "$RF/wr.out" "$RF/wr.sh"
+
 # ---- JC. jest's summary coloured or prefixed (2026-10-15). Colour codes were stripped for php
 # only, the 'Tests:' count had to start the line, and "Snapshots:   0 total", printed on every jest
 # run, matched the empty check: each of these green suites read empty-suite or unverifiable.
