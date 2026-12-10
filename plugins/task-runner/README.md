@@ -85,7 +85,9 @@ your session. The registry above says which agents floor and which do not.
 ```
 
 Each task runs its EXACT verify command; three failed fix cycles park the task
-with evidence instead of drifting. After a task's verify passes, a conditional
+with evidence instead of drifting. On a per-card run (`--per-card` or `--crew`; the default
+reviews the range once at the close, see "Review per card, or once for the run"), after a
+task's verify passes, a conditional
 reviewer pass runs when the review plugins are installed — code-reviewer on
 every task; ui-ux, architecture, and security reviewers only when the task's
 content warrants them (security as a review-only `security-engineer`, which can run probes a
@@ -240,6 +242,9 @@ and with no question:
 
 The mode is written as a `Verify: range` line in the index, the same marker overseer has
 written since 0.8.0. A flag on an index that already carries the line is a usage error.
+A run with no index (an inline list) is a range run too. `close-run.sh` writes no card counts
+without an index, so candor checks neither the per-card records nor the teeth lens there; the
+whole-range review is still owed.
 
 Why range is the default: on one 19-card run, 19 of the first 28 agents were reviewers or
 fixers of review findings, and moving review to one final check is what the "Unhobbling

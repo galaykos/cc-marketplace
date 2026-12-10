@@ -7,6 +7,15 @@ All notable changes to the task-runner plugin.
 - **Amending a spec during a run no longer draws the scope warning.** `.cc-artifacts/taskmaster/specs/*.md`, and `taskmaster-docs/specs/*.md` before it, is the run's own bookkeeping, as its index is: `task-execution` sends the main session there when a card shows the spec wrong. The harness held that such an edit warns; that case is flipped. Standing: gate — `scope-hook.test.sh`.
 - **`task-execution` says a mis-specified task may be fixed during the run**, where it called every definition immutable, and `runners.md` says `cargo test`'s and `--runner`'s empty signal needs no red summary beside it. Standing: recorded.
 
+## 0.69.4 — 2026-12-10
+
+- **The range default is said the same way everywhere.** Docs only; no script or hook changed.
+  - A delegated or batched card on a range run owes no negative control and no reviewer pass on return: `commands/run.md` (BATCH), task-execution § Delegating parallel groups, `routing.md` step 6 and § Batch dispatch, and parallel-planning said one or both were owed on every run.
+  - A run with no index (an inline list) is a range run too. `close-run.sh` writes no card counts without an index, so candor checks neither the per-card records nor the teeth lens there and still holds the whole-range review (`commands/run.md` step 1, README, `range-verification.md`).
+  - `--per-card` or `--crew` on a run whose cards have started cannot switch its mode; the usage error names the run as a writer of the line, beside an overseer brief and the spec.
+  - task-execution step 1 points at `commands/run.md` step 1 and no longer restates it: its copy left out the resume rule and read a `--tracks` run that falls back to serial differently.
+  - README: the opening walkthrough says the per-task reviewer pass is a per-card run's.
+
 ## 0.69.3 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_BOOST`, `CC_DRIFT`, `CC_REMIND` and `ORCHESTRATION_BOOST` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. `CC_SPAWN_CAP` is read as before. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.

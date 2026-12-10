@@ -17,8 +17,10 @@ Scaffold a new hook from $ARGUMENTS. Steps:
    - Which event? One of: UserPromptSubmit, SessionStart, PreToolUse,
      PostToolUse, Stop, SubagentStart, SubagentStop, SessionEnd (authoring-hooks,
      "Choosing the event", says which fits).
-   - For PreToolUse/PostToolUse: which tool matcher (e.g. `Bash`,
-     `Write|Edit`, or empty for all tools)?
+   - For an event that takes a matcher, which one? PreToolUse/PostToolUse match a
+     tool name (e.g. `Bash`, `Write|Edit`, or empty for all tools); SessionStart
+     and SessionEnd match the values authoring-hooks lists; SubagentStart and
+     SubagentStop match the agent type.
    - Target location. In a plugin/marketplace repo (repo root contains
      `.claude-plugin/`): `plugins/<plugin>/hooks/hooks.json` plus
      `plugins/<plugin>/hooks/<name>.sh`, referenced via
@@ -58,7 +60,8 @@ Scaffold a new hook from $ARGUMENTS. Steps:
      input=$(cat)   # hook payload arrives as JSON on stdin
      # TODO: hook logic. Print nothing unless the trigger matches. To block a
      # PreToolUse call, print a deny decision as JSON on stdout
-     # (hookSpecificOutput: permissionDecision "deny", permissionDecisionReason).
+     # (hookSpecificOutput: hookEventName "PreToolUse", permissionDecision "deny",
+     # permissionDecisionReason).
    } 2>/dev/null
    exit 0
    EOF
