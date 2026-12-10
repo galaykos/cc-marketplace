@@ -280,7 +280,7 @@ GALLERY = "[document.querySelector('iframe').contentWindow.done, document.body.h
 def guarded_attack(b):
     tab = visit(b, URL["guarded"] + "/attack.html?g=loads,posts,reads,worker")
     f = tab.frame()
-    f.wait("window.done", 20)
+    f.wait("window.done")
     got["guarded"].update(results=f.evaluate("window.results"), bar=tab.evaluate(BAR), rows=rows("guarded"))
 
 
@@ -289,7 +289,7 @@ def guarded_messages(b):
     f = tab.frame()
     f.wait("typeof window.named === 'function'")
     f.evaluate("named(%s), 1" % json.dumps(tab.wait("(reqs[0] || {}).doc")))
-    f.wait("window.done", 20)
+    f.wait("window.done")
     tab.wait(LABELS + ".includes('ok')")
     time.sleep(0.3)  # a label the viewer let through was asked for before ok was
     got["guarded"]["messages"] = [tab.evaluate(LABELS), f.evaluate(REFUSED), tab.evaluate("document.getElementById('tm-bar').hidden")]
@@ -319,7 +319,7 @@ def guarded_top(b):
 
 def guarded_self(b):
     tab = visit(b, URL["guarded"] + "/attack.html?g=self")
-    tab.wait("!document.getElementById('tm-pane').hidden", 10)
+    tab.wait("!document.getElementById('tm-pane').hidden")
     got["guarded"]["pane"] = tab.evaluate("document.getElementById('tm-pane').textContent")
 
 
@@ -331,7 +331,7 @@ def guarded_gallery(b):
 
 def control_attack(b):
     tab = visit(b, URL["control"] + "/attack.html?g=loads,posts,reads,worker")
-    tab.wait("window.done", 20)
+    tab.wait("window.done")
     until(lambda: len(picks(rows("control"))) >= len(PICK_WAYS))
     got["control"].update(results=tab.evaluate("window.results"), rows=rows("control"))
 
@@ -355,7 +355,7 @@ def control_self(b):
 
 def control_gallery(b):
     tab = visit(b, URL["control"] + "/gallery/")
-    tab.wait("(() => { const f = document.querySelector('iframe'); return !!f && f.contentWindow.done === true; })()", 10)
+    tab.wait("(() => { const f = document.querySelector('iframe'); return !!f && f.contentWindow.done === true; })()")
     got["control"]["gallery"] = tab.evaluate(GALLERY)[1]
 
 

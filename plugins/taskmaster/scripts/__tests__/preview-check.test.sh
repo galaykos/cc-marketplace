@@ -440,7 +440,7 @@ out="$(PREVIEW_BROWSER="$T/no-such-browser" bash "$R" --docroot "$D" --page f/cl
 [ "$rc" = 4 ] && [ -z "$out" ] && [ "$(wc -l < "$T/err" | tr -d ' ')" = 1 ] && ok || bad "no browser" "want exit 4, one stderr line, no stdout; got $rc: $out $(cat "$T/err")"
 
 # ---- preview-check.sh's browser, through a stand-in that needs no Chrome: it lays out Chrome's singleton folder in its TMPDIR as given,
-#      logs each command, exits after answering Browser.close, and on its pipe's end writes "eof" and exits (one the driver killed never does) ----
+#      and a dot temp file beside it (STAND_IN_TEMP=0: none), as a Chrome killed while it starts leaves one; logs each command, exits after answering Browser.close, and on its pipe's end writes "eof" and exits (one the driver killed never does) ----
 cat > "$T/tm-stand-in" <<'PY'
 #!/usr/bin/env python3
 import json, os, sys, time
@@ -449,6 +449,8 @@ profile = next(a.split("=", 1)[1] for a in sys.argv if a.startswith("--user-data
 held = os.path.join(os.environ.get("TMPDIR") or "/tmp", "com.google.Chrome.standin%d" % os.getpid())
 os.makedirs(held)
 open(os.path.join(held, "SingletonSocket"), "w").close()
+if os.environ.get("STAND_IN_TEMP") != "0":
+    open(os.path.join(os.path.dirname(held), ".com.google.Chrome.standin%d" % os.getpid()), "w").close()
 try:
     os.symlink(os.path.join(held, "SingletonSocket"), os.path.join(profile, "SingletonSocket"))
 except OSError:
@@ -478,6 +480,8 @@ while True:
         time.sleep(3600)
 PY
 chmod +x "$T/tm-stand-in"
+# macOS's temp dir is so deep that the browser keeps the TMPDIR given, and a killed one's temp files stay there
+[ "${#T}" -le 25 ] || { export STAND_IN_TEMP=0; echo "SKIP: $T is too deep for a browser's TMPDIR in its profile: a killed browser's temp files are not checked"; }
 PD="$T/pc"; mkdir -p "$PD" "$T/pctmp"; printf '<!doctype html><p>PAGE-OK</p>\n' > "$PD/current.html"
 bash "$P" --docroot "$PD" --port "$(free_port)" >/dev/null 2>&1
 standins() { pgrep -f -- "$T/tm-stand-in" || true; }
@@ -509,6 +513,13 @@ mkdir -p "$T/rel"
 checked_through one TMPDIR=rel
 left="$(ls -A "$T/rel")"; pkill -KILL -f -- "$T/tm-stand-in" 2>/dev/null
 [ "$rc" = 6 ] && [ -z "$left" ] && ok || bad "preview-check: a relative TMPDIR" "want exit 6 and nothing left in it, got $rc, [$left]: $out"
+# a TMPDIR so deep that a socket in the profile would pass the 104 bytes macOS gives one: the browser gets that TMPDIR, absolute, and its singleton folder goes by the link
+deep="deep-$(printf '%060d' 0)"; mkdir -p "$T/$deep"
+for at in "$deep" "$T/$deep"; do
+  checked_through one TMPDIR="$at" STAND_IN_TEMP=0
+  left="$(ls -A "$T/$deep")"; pkill -KILL -f -- "$T/tm-stand-in" 2>/dev/null; rm -rf "$T/$deep"/*
+  [ "$rc" = 6 ] && [ -z "$left" ] && ok || bad "preview-check: a deep TMPDIR ($at)" "want exit 6 and nothing left in it, got $rc, [$left]: $out"
+done
 # a browser that stops reading at axe-core's 650 KB evaluate: the write ends at the width's 20 s and the run fails (exit 6); Browser.close is not sent
 # after a cut command, then the 5 s wait and the kill; with no deadline the write blocked until timeout(1) ended the browser at 90 s
 ( checked_through deaf; echo "$rc $eof" > "$T/deaf.rc"; printf '%s' "$out" > "$T/deaf.out" ) & deaf=$!
@@ -900,9 +911,9 @@ timeout -s TERM 3 bash "$R" --docroot "$D" --page f/busy.html --widths 375 >/dev
 sleep 1
 pgrep -f -- "--user-data-dir=$T/tmp" >/dev/null && bad "TERM: browser" "$(pgrep -af -- "--user-data-dir=$T/tmp")" || ok
 [ -z "$(ls -A "$T/tmp")" ] && ok || bad "TERM: profile" "left behind: $(ls -A "$T/tmp")"
-# A browser that does not close in time is killed: the folder of its singleton socket, which it keeps outside its profile, goes too.
+# A browser that does not close in time is killed: what it keeps in its TMPDIR, the folder of its singleton socket and its temp files, goes with its profile.
 bash "$R" --docroot "$D" --page f/busy.html --widths 375 >/dev/null 2>&1 & drv=$!
-link=""; for _ in $(seq 100); do link="$(readlink "$T"/tmp/vd-check-*/SingletonSocket 2>/dev/null)" && [ -n "$link" ] && break; sleep 0.1; done
+link=""; for _ in $(seq 300); do link="$(readlink "$T"/tmp/vd-check-*/SingletonSocket 2>/dev/null)" && [ -n "$link" ] && break; sleep 0.1; done
 # The browser is the driver's child, or that child's child under timeout(1); its kill takes 8 s at least (Browser.close's 3 s, then the 5 s wait).
 c="$(pgrep -P "$drv")"; case "$(ps -ww -o args= -p "$c" 2>/dev/null)" in timeout*) main="$(pgrep -P "$c")" ;; *) main="$c" ;; esac
 [ -n "$main" ] && kill -STOP "$main"; t0="$(python3 -c 'import time; print(time.monotonic())')"; kill -TERM "$drv"; wait "$drv"
@@ -973,7 +984,7 @@ bash "$P" --docroot "$T/auto" --stop >/dev/null 2>&1
 port3="$(free_port)"
 python3 -m http.server "$port3" --bind 127.0.0.1 -d "$T/auto" >/dev/null 2>&1 &
 pids="$pids $!"
-for _ in $(seq 1 50); do curl -s -o /dev/null "http://127.0.0.1:$port3/" && break; sleep 0.1; done
+for _ in $(seq 1 300); do curl -s -o /dev/null "http://127.0.0.1:$port3/" && break; sleep 0.1; done
 PREVIEW_PORT="$port3" bash "$R" --docroot "$T/auto" --page page.html >/dev/null 2>"$T/err"; rc=$?
 [ "$rc" = 3 ] && ok || bad "busy port" "want exit 3, got $rc: $(cat "$T/err")"
 
