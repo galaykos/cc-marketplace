@@ -224,7 +224,7 @@ here is invisible, not misreported, and the honest fix is to add the name.
 
 ### package.json newer than its lock
 
-2026-12-10 (stack-scan 0.21.4, backlog P15; L348-5). The flag used `-nt`, which bash before 5 reads to the whole second, so a
+2026-12-10 (stack-scan 0.21.5, backlog P15; L348-5). The flag used `-nt`, which bash before 5 reads to the whole second, so a
 package.json edited in the second its lock was written drew no flag. It uses the `newer` helper of task-runner's
 `scope.sh`. A tie stays silent here, unlike the sites where a tie is reported: in 40 local clones (tmpfs, git, four lock
 names) the two files shared the second every time, so on whole-second mtimes a tie would flag every fresh clone. The
