@@ -248,6 +248,15 @@ is "lint: a milestone's Status: merged line is clean" "$(bash "$LINT" --index "$
 is "readers: a milestone's Status: line changes no card, coverage, park or plan reading" \
   "$(bash "$CS" --index "$I" --list; bash "$COV" --index "$I" 2>&1; bash "$PARK" --index "$I" 2>&1; bash "$OVL" --index "$I" 2>&1)" \
   "$(bash "$CS" --index "$SET/plain.md" --list; bash "$COV" --index "$SET/plain.md" 2>&1; bash "$PARK" --index "$SET/plain.md" 2>&1; bash "$OVL" --index "$SET/plain.md" 2>&1)"
+# A ## Pipeline section: the lint takes it, and no reader sees it.
+{ exact; printf '\n## Pipeline\n\n- scout: ran — 9 CLEAR rows\n- questions: ran — 2 rounds, 7 questions\n- red-team: skipped — one-file change\n- coverage: ran — 1 GAP fixed\n- lints: ran — 4 cards, 0 FAIL\n'; } > "$I"
+is "lint: a ## Pipeline section is clean" "$(bash "$LINT" --index "$I" 2>&1; echo "rc=$?")" "rc=0"
+is "readers: a ## Pipeline section changes no card, coverage, park or plan reading" \
+  "$(bash "$CS" --index "$I" --list; bash "$COV" --index "$I" 2>&1; bash "$PARK" --index "$I" 2>&1; bash "$OVL" --index "$I" 2>&1)" \
+  "$(bash "$CS" --index "$SET/plain.md" --list; bash "$COV" --index "$SET/plain.md" 2>&1; bash "$PARK" --index "$SET/plain.md" 2>&1; bash "$OVL" --index "$SET/plain.md" 2>&1)"
+# The reader of a card's <criterion ref>: card-read.sh's (card-set-lint) and coverage-close.sh's are one text.
+fn() { sed -n '/^card_criterion_refs() {$/,/^}$/p' "$1"; }
+[ -n "$(fn "$COV")" ] && is "card_criterion_refs: card-read.sh's and coverage-close.sh's are the same" "$(fn "$TM/scripts/card-read.sh")" "$(fn "$COV")" || bad "card_criterion_refs: none in coverage-close.sh"
 rm -f "$SET/plain.md"
 # One card table: the lint FAILs a second, and the readers read the first only.
 exact | sed -e '/^## Coverage/i\
