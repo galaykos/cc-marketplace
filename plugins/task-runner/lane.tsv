@@ -3,7 +3,7 @@
 # kind: command|hook|agent|skill · phase: understand|shape|decide|plan|build|verify|review|ship|any
 # yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
 # Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
-task-runner:task-executor	agent	build	decided-fix-list-application	a fix list or card list exists whose changes are already decided, plus a scope lock	-
+task-runner:task-executor	agent	build	decided-fix-list-application	a fix list or card list exists whose changes are already decided, plus a scope lock	database:database-engineer,devops:devops-engineer,laravel:backend-engineer,resilience:observability-engineer,resilience:performance-engineer,security:security-engineer,testing:test-engineer,ui-ux:a11y-engineer,ui-ux:ui-ux-engineer,web-dev:web-developer
 task-runner:delegation-contracts	skill	any	subagent-dispatch-contract	spawning a subagent, writing an agent prompt, planning a fan-out, or reading a subagent report back	-
 task-runner:verification-panels	skill	verify	agent-output-trust-decision	deciding whether agent findings can be trusted, judging competing solutions, or discovery may have stopped too early	-
 task-runner:drift	hook	any	ad-hoc-breadth-question	PostToolUse with no live run (active-run.json, its index or a scope file written in the last 24 h, this session's or none, this branch, a card open), >=12 distinct files edited since the last human prompt (not counting files created under a directory it created), no breadth marker in it, and half of them unnamed	-
