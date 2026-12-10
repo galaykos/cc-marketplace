@@ -2,6 +2,10 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.69.0 — 2026-12-10
+
+- **Range review is the default at every size, with no question.** `/task-runner:run` writes `Verify: range` above the card table before the first card of every run, so no card gets a per-card reviewer pass or negative control; the close runs one whole-range review, one red-team round with the teeth lens and the suite once. Until now it asked once, and only on a run of 8 or more cards; a smaller run stayed per-card. Opt out with the new bare flag `--per-card`, or with `--crew`, whose crew pass is per card; either flag on an index already carrying the line is a usage error. A resumed run keeps the mode it began with, and a `--tracks` run is unchanged (`track-orchestration` writes no line). Milestone reviews still run in a range run, one per milestone. Why: moving review to one final check is the "Unhobbling agent harnesses" post's (claude.dev, 2026-12-08) lesson, and the user picked the flag over keeping the question. No range run's defect yield has been measured against a per-card run. Standing: agent-graded for writing the line; what the marker makes the close owe is a gate with candor installed.
+
 ## 0.68.14 — 2026-12-10
 
 - **The docs say what the code does.** Documentation and one lane row; no script or hook changed.

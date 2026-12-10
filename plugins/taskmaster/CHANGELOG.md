@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.15 — 2026-12-10
+
+- task-cards' `index-grammar.md` and `index-markers.md`, and the ultra skill: `/task-runner:run` (0.69.0) writes `Verify: range` on every serial run (not `--tracks`) started without `--per-card` or `--crew`, not only on a run of 8 or more cards or under `Goal:`. `index-grammar.test.sh` now pins that default in `run.md` instead of the removed question. No behaviour change.
+
 ## 0.68.13 — 2026-12-10
 
 - **`preview-check.sh` leaves no Chrome temp files behind when it has to kill the browser.** Chrome makes a score of temp files in your temp folder in its first seconds and removes them itself; killed meanwhile, it left those it held. The browser's temp folder is now its own profile, which goes when the run ends. Where that path is too long for Chrome's socket (over 58 bytes, macOS's temp folder among them) it is as before. Standing: gate — `preview-check.test.sh` cases, red on 0.68.11.

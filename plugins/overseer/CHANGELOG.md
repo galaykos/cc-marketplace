@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.5 — 2026-12-10
+
+- `range-verify.md`: `/task-runner:run` (0.69.0) writes `Verify: range` on every serial run (not `--tracks`) started without `--per-card` or `--crew`, not only on a run of 8 or more cards. Docs only.
+
 ## 0.15.4 — 2026-12-10
 
 - `range-verify.md` says when `/task-runner:run` writes `Verify: range` itself: on a run of 8 or more cards, when the user picks range review or, under `Goal:`, without asking. It read as if any `Goal:` run got the line. Docs only.

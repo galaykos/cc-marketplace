@@ -52,7 +52,7 @@ or `verify range` alone, that is not the exact form; prose starting that way is 
 |---|---|---|---|
 | boost | `Ultra: true (model=auto, effort=xhigh)` | task-cards under `ULTRA-TASK` or `ULTRA-GOAL` | candor clause 4, overseer `program.sh`, task-runner (prose) |
 | hands-off | `Goal: true (model=auto, effort=xhigh) — …` or `Goal: true (boost=off) — …` | task-cards in Goal mode | candor, overseer, task-runner (prose) |
-| range | `Verify: range` | task-cards, copied from a brief or the spec header; `/task-runner:run` on a run of 8 or more cards, when the user picks range review or, under `Goal:`, without asking | candor clause 4, task-runner (prose) |
+| range | `Verify: range` | task-cards, copied from a brief or the spec header; `/task-runner:run` before the first card of any serial run (not `--tracks`) started without `--per-card` or `--crew`, without asking | candor clause 4, task-runner (prose) |
 | overseer milestone | `Milestone: <id>`, one token | task-cards, copied from an overseer brief or the spec header | overseer `program.sh` dispatch check, overseer resume |
 | tracks | `Tracks: true` | task-cards, copied from an overseer brief or the spec header | taskmaster's handoff (`commands/task.md` step 9) |
 

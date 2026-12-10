@@ -662,7 +662,7 @@ run_clause() {
     if [ "$scripted" = 1 ] && [ "$(jq -r 'if type == "object" then .closed_by // "" else "" end' "$gatepass" 2>/dev/null)" != close-run.sh ]; then
       run_item "a gate pass from close-run.sh" "$(printf 'Close the run with task-runner'"'"'s scripts/close-run.sh from the repo root (run.md step 4): '"$trel"'/gate-pass.json names HEAD %s, but close-run.sh did not write it (no "closed_by":"close-run.sh"), so nothing checked the suite receipt, park-check or coverage-close for it. The script checks them, reads the card counts from the index, writes the pass and closes the run.' "${head:0:12}")"
     fi
-    # `Verify: range` in the index header (from an overseer brief, or task-runner's own range question) verifies once per run: no per-card control or review is owed; the range review and a teeth lens below are.
+    # `Verify: range` in the index header (from an overseer brief, or task-runner's default on a serial run without --per-card or --crew) verifies once per run: no per-card control or review is owed; the range review and a teeth lens below are.
     local range_mode=0
     [ -n "$vidx" ] && idx_header "$vidx" | grep -qE '^Verify: range[[:space:]]*$' && range_mode=1
     # Only records newer than this registration count: card ids repeat across runs, and these dirs are never cleared.
