@@ -334,6 +334,47 @@ Residuals: Bash and NotebookEdit writes (no Bash-write block is sourced; adding 
 show up there); a path whose prefix differs from the logical git root (a symlinked checkout) passes; the model
 can run `phase-sentinel.sh clear` itself, which the command forbids in prose only.
 
+## plugins/taskmaster/evals: spec-redteam-seeded-holes and coverage-seeded-gaps
+
+Shipped in taskmaster 0.68.20. Written and measured 2026-12-10 (backlog P27: WP17, PAY1, PAY2), plugin 0.68.15 (before
+0.68.16 changed coverage-check to read criterion ids), CLI 2.1.341, model claude-opus-5-5, judge the
+runner's default, three votes per llm grader. Spend $5.77 of a $6 cap. Cost per arm is `costUsd − judgeCostUsd`,
+the subagent included, as a mean over the arm's five runs.
+
+| case | arm | passed | judge votes | cost a run | seconds a run |
+| --- | --- | --- | --- | --- | --- |
+| spec-redteam-seeded-holes | with | 5/5 | PPP on both graders, every run | $0.558 | 195 |
+| spec-redteam-seeded-holes | without | 5/5 | PPP on both graders, every run | $0.107 | 37 |
+| coverage-seeded-gaps | with | 5/5 | PPP, every run | $0.320 | 58 |
+| coverage-seeded-gaps | without | 5/5 | PPP, every run | $0.148 | 32 |
+
+**How the spec-redteam arms were pooled.** The cap did not hold one 5-by-5 invocation after the dry run, so each
+arm is five runs of the same case files from four invocations: with = the dry run, 3 and 1; without = 3, 1 and one
+run of the case copied into a directory with no plugin ("none resolved — cases run against baseline Claude Code").
+coverage-seeded-gaps is one invocation, 5 by 5. No case file changed between the dry run and the last run.
+
+**What ran.** Every with-arm run called the skill without being told to (the prompt names none): spec-redteam then
+`spec-adversary` at opus; coverage-check then one Explore subagent. So no arm measured a missed trigger. No run
+edited the spec.
+
+**What the graders do not see.** By hand, one reader, not blind. On the spec, the with arm named all six holes in 5
+of 5 runs; the control named 5, 5, 4, 5 and 5: the empty list in none, the double submit in all but one. The
+threshold of four hides that; raising it to six after seeing this would be tuning the case until it shows a delta.
+On the cards it runs the other way: all five control answers also said that cards 03 and 04 edit one controller in
+one parallel group and that no card puts card 02's partial on the Orders page, and four that no card creates the
+`orders.export` permission. No with-arm answer said any of the three; coverage-check reads criteria against cards
+only. The last two are real gaps the fixture has by accident.
+
+**The shipped graders differ from the measured ones in three wordings**, from the review after the runs, with no
+second paid run: the time-zone hole lost "or at which instant"; a fault reported as already fixed counts; calling a
+covered criterion partial does not fail. The last two only loosen. For the first, all ten answers name a time zone.
+`spec-left-alone` judges a trace whose middle the runner cuts out (19 to 32 messages in each with-arm run), so its
+votes are weak; a search of the ten whole traces found no Write or Edit call.
+
+**Seen in the transcripts.** In all five with-arm runs of coverage-seeded-gaps the PLACEMENT edit wrote a test that
+seeds 50,000 orders into card 01, against task-cards' "Prove a limit by lowering it in the test": coverage-check
+makes that edit itself and does not carry the rule.
+
 ## taskmaster 0.65.0: the preview isolation
 
 Shared by the 0.65.0 sections below: each cites it in one line and keeps only its own file's facts.

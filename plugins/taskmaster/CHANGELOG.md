@@ -9,6 +9,10 @@ Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions 
 - `task-cards` no longer promises a full-suite verify per milestone to a `Verify: range` run, task-runner's default, where the suite runs once at the run's close.
 - `coverage-check` points at task-cards' rule on proving a limit by lowering it: an eval run had it write a test seeding 50,000 rows.
 
+## 0.68.20 — 2026-12-10
+
+- **Two skills measured: neither passed more often than the same model without the plugin.** New eval cases `spec-redteam-seeded-holes` (a spec with six planted holes, at least four to be named) and `coverage-seeded-gaps` (a spec and six cards with three planted faults, all three to be found). Each passed 5 of 5 with the plugin and 5 of 5 without, every judge vote PASS, at $0.56 against $0.11 a run and $0.32 against $0.15. The control passes, so both are regression guards; the README's "Measuring it" says so. No skill, command, agent or hook changed. Standing: recorded, nothing runs evals in CI.
+
 ## 0.68.19 — 2026-12-10
 
 - task-cards' `index-grammar.md` and `index-markers.md`, and the ultra skill: `/task-runner:run` (0.69.0) writes `Verify: range` on every serial run (not `--tracks`) started without `--per-card` or `--crew`, not only on a run of 8 or more cards or under `Goal:`. `index-grammar.test.sh` now pins that default in `run.md` instead of the removed question. No behaviour change.
