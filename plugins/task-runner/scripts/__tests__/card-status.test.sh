@@ -103,5 +103,62 @@ printf '| Card | Title | Status |\n|---|---|---|\n' >"$I"
 out=$(bash "$C" --index "$I" --list 2>&1); rc=$?
 [ "$rc" = 0 ] && [ -z "$out" ] && ok "--list on a card table with no rows prints nothing, exit 0" || bad "--list on an empty table (rc=$rc out=$out)"
 
+# One status-word classifier (0.68.12): --list --words adds <word, else -> between the id and the cell, whole words only, so
+#   done-later, doneish and parked-later carry no word; the default --list output is unchanged; --statuses prints the vocabulary.
+printf '| Card | Status |\n|---|---|\n| 1 | Done (abc) |\n| 2 | done-later |\n| 3 | doneish |\n| 4 | parked-later |\n| 5 | in_progress: x\ty |\n| 6 | |\n| 7 | ✅ |\n' >"$I"; cp "$I" "$T/before"
+out=$(bash "$C" --index "$I" --list --words 2>&1); rc=$?
+want=$(printf '1\tdone\tDone (abc)\n2\t-\tdone-later\n3\t-\tdoneish\n4\t-\tparked-later\n5\tin_progress\tin_progress: x\ty\n6\t-\t\n7\t-\t✅')
+[ "$rc" = 0 ] && [ "$out" = "$want" ] && unchanged && ok "--list --words: a whole word only, any letter case, - for none, the cell kept whole" || bad "--list --words (rc=$rc out=$out)"
+out=$(bash "$C" --index "$I" --list 2>&1)
+[ "$out" = "$(printf '1\tDone (abc)\n2\tdone-later\n3\tdoneish\n4\tparked-later\n5\tin_progress: x\ty\n6\t\n7\t✅')" ] && ok "--list without --words prints <id> TAB <cell> as before" || bad "--list default (out=$out)"
+out=$(bash "$C" --statuses 2>&1); rc=$?
+[ "$rc" = 0 ] && [ "$out" = "pending in_progress done parked blocked skipped" ] && ok "--statuses prints the vocabulary" || bad "--statuses (rc=$rc out=$out)"
+out=$(bash "$C" --closed 2>&1); rc=$?
+[ "$rc" = 0 ] && [ "$out" = "done parked skipped" ] && ok "--closed prints the words that close a card" || bad "--closed (rc=$rc out=$out)"
+out=$(bash "$C" --reasons 2>&1); rc=$?
+[ "$rc" = 0 ] && [ "$out" = "evidence misspec needs-user split guard" ] && ok "--reasons prints the park reasons" || bad "--reasons (rc=$rc out=$out)"
+out=$(bash "$C" --closed --reasons 2>&1); rc=$?
+[ "$rc" = 2 ] && ok "two vocabulary flags at once are a usage error" || bad "--closed --reasons (rc=$rc out=$out)"
+out=$(bash "$C" --index "$I" --card 1 --to done --words 2>&1); rc=$?
+[ "$rc" = 2 ] && ok "--words without --list is a usage error" || bad "--words alone (rc=$rc out=$out)"
+out=$(bash "$C" --index "$I" --card 1 --to done --statuses 2>&1); rc=$?
+[ "$rc" = 2 ] && unchanged && ok "--statuses beside a write is a usage error, nothing written" || bad "--statuses with a write (rc=$rc out=$out)"
+
+# The split parent reads its children through the classifier: done-later opens with no status word, so it is not done.
+seed done 'parked (split: 03 04)' done 'done-later'
+refused "a child whose cell opens done-later is not done, so the parent stays parked" 'its child 04 is not done' -- --card 02 --to pending
+seed 'in_progress-ish' done pending pending
+run --card 03 --to in_progress
+[ "$rc" = 0 ] && ! printf '%s' "$out" | grep -q 'also in_progress' && ok "in_progress-ish on another card is no second in_progress" || bad "in_progress-ish (out=$out)"
+
+# The write is atomic (0.68.12): a temp file beside the real file, renamed over it, so a reader never sees half an index.
+seed pending pending pending pending
+ino() { ls -i "$1" | awk '{ print $1 }'; }
+chmod 640 "$I"; before_ino=$(ino "$I")
+run --card 01 --to done
+board done pending pending pending >"$T/want"
+[ "$rc" = 0 ] && cmp -s "$I" "$T/want" && [ "$(ino "$I")" != "$before_ino" ] && ok "the index is renamed into place (a new inode), not rewritten where it stands" || bad "atomic rename (rc=$rc out=$out)"
+[ "$(ls -l "$I" | cut -c1-10)" = "-rw-r-----" ] && ok "the index keeps its mode (640)" || bad "mode not kept: $(ls -l "$I")"
+[ -z "$(find "$T" -maxdepth 1 -name '00-INDEX.md.*' 2>/dev/null)" ] && ok "no temp file is left beside it" || bad "a temp file was left: $(ls "$T")"
+cp "$I" "$T/before"
+# A write that fails after its temp file exists (the rename refused) leaves the index as it was and no temp file beside it.
+MVF="$T/mv-fails"; mkdir -p "$MVF"; printf '#!/bin/sh\nexit 1\n' > "$MVF/mv"; chmod +x "$MVF/mv"
+out=$(PATH="$MVF:$PATH" bash "$C" --index "$I" --card 02 --to done 2>&1); rc=$?
+[ "$rc" = 2 ] && unchanged && [ -z "$(find "$T" -maxdepth 1 -name '00-INDEX.md.*' 2>/dev/null)" ] \
+  && ok "a rename that fails leaves the index as it was and no temp file" || bad "failed rename (rc=$rc out=$out left=$(ls "$T"))"
+
+# A symlinked index (a run's link into a taskmaster dir): written through to its target, the link kept; the temp file goes
+#   beside the target, so a link in a directory this run cannot write still updates.
+mkdir -p "$T/real" "$T/links"
+board pending pending pending pending >"$T/real/00-INDEX.md"
+ln -s ../real/00-INDEX.md "$T/links/00-INDEX.md"; chmod 555 "$T/links"
+out=$(bash "$C" --index "$T/links/00-INDEX.md" --card 02 --to done 2>&1); rc=$?
+chmod 755 "$T/links"
+board pending done pending pending >"$T/want"
+if [ "$rc" = 0 ] && [ -L "$T/links/00-INDEX.md" ] && [ "$(readlink "$T/links/00-INDEX.md")" = ../real/00-INDEX.md ] && cmp -s "$T/real/00-INDEX.md" "$T/want"; then
+  ok "a symlinked index in a read-only directory is written through to its target, the link kept"
+else bad "symlink (rc=$rc out=$out link=$(readlink "$T/links/00-INDEX.md" 2>&1))"; fi
+[ -z "$(find "$T/real" "$T/links" -name '00-INDEX.md.*' 2>/dev/null)" ] && ok "no temp file beside the link or the target" || bad "temp file left: $(ls "$T/real" "$T/links")"
+
 printf '%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

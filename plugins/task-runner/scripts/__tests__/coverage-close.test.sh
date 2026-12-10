@@ -74,14 +74,17 @@ index 'done' 'done' 'done' | sed '/^| 0[123] |/d' > "$T/00-INDEX.md"
 expect "an empty card table: usage(3), named as such, and no criterion line" 3 "the card table has no numbered card rows"
 case "$out" in *missing:*) bad "an empty card table prints no missing: line (out=$out)" ;; *) ok "an empty card table prints no missing: line" ;; esac
 
-# card-status.sh failing, or holding no STATUSES line, is no verdict: exit 3 naming it, never "no card table".
+# card-status.sh failing, printing no vocabulary or no status-word column, is no verdict: exit 3 naming it, never "no card table".
 mkdir -p "$T/alone" "$T/fake"; cp "$C" "$T/alone/"; cp "$C" "$T/fake/"
 printf '#!/usr/bin/env bash\nprintf "01\\tdone\\n"\n' > "$T/fake/card-status.sh"
 index 'done' 'done' 'done' > "$T/00-INDEX.md"
 out=$(bash "$T/alone/coverage-close.sh" --index "$T/00-INDEX.md" 2>&1); rc=$?
 case "$rc|$out" in "3|coverage-close: card-status.sh --list failed (exit 127)"*) ok "card-status.sh missing: exit 3, named" ;; *) bad "card-status.sh missing (rc=$rc out=$out)" ;; esac
 out=$(bash "$T/fake/coverage-close.sh" --index "$T/00-INDEX.md" 2>&1); rc=$?
-case "$rc|$out" in "3|coverage-close: no STATUSES line in"*) ok "no STATUSES line: exit 3, named" ;; *) bad "no STATUSES line (rc=$rc out=$out)" ;; esac
+case "$rc|$out" in "3|coverage-close: card-status.sh --statuses printed no status words"*) ok "a card-status.sh printing no vocabulary: exit 3, named" ;; *) bad "no vocabulary (rc=$rc out=$out)" ;; esac
+printf '#!/usr/bin/env bash\ncase "$1" in --statuses) echo "pending done" ;; *) printf "01\\tdone\\n" ;; esac\n' > "$T/fake/card-status.sh"
+out=$(bash "$T/fake/coverage-close.sh" --index "$T/00-INDEX.md" 2>&1); rc=$?
+case "$rc|$out" in "3|coverage-close: card-status.sh --list --words printed a row with no status-word column"*) ok "a card-status.sh with no word column: exit 3, named" ;; *) bad "no word column (rc=$rc out=$out)" ;; esac
 
 out=$(bash "$C" --index "$T/nope.md" 2>&1); rc=$?
 [ "$rc" = 3 ] && ok "missing index file: usage(3)" || bad "missing index (rc=$rc)"

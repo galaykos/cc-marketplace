@@ -145,7 +145,12 @@ turns have no registered run, and there it exits at once — so
 `drift.sh` asks one question, once per request, when a narrow ask has produced a wide
 change: **12+** files edited (p90 of 169 measured local edit-turns), no breadth word in
 the request, half of them never named in it. Files created under a directory the request
-created are not counted: they are the new feature.
+created are not counted: they are the new feature. The request is the last human prompt as
+candor's Stop gate reads it (IDE context before it dropped; a slash command with arguments
+counts), read back at most 8 MiB: past that it says once that it could not find it. A
+registered run mutes it only while live (`templates/blocks/run-live.md`: active-run.json, its
+index or a scope file written in the last 24 h, this session's run or no owner, this branch or
+a detached HEAD, a card open), whether or not the run wrote a scope file.
 
 Advisory, and it counts **breadth only**: an unasked refactor inside a file you did
 name is invisible to it. `CC_DRIFT=off` silences it.
@@ -410,7 +415,12 @@ within budget and the team then finished most of them.
   several. Exit 2 is a usage or I/O error. It replaced the `card_status` mod tool in 0.59.0, so
   it no longer refuses a subagent caller. **Gate where run** —
   `scripts/__tests__/card-status.test.sh`; nothing forces the call, so a hand edit still passes.
-  `--index <00-INDEX.md> --list` prints `<id>` TAB `<status cell>` per card row and writes nothing.
+  `--index <00-INDEX.md> --list` prints `<id>` TAB `<status cell>` per card row and writes nothing;
+  `--list --words` puts the status word between them (`-` when the cell opens with none: a word of
+  the vocabulary, whole, then nothing, a space, `(` or `:`), the one classifier the hooks,
+  coverage-close and park-check read. `--statuses`, `--closed` and `--reasons` print the
+  vocabulary, the words that close a card and the park reasons. A write goes through a temp file
+  beside the index (through a symlink to its target), renamed over it with its mode kept.
   `announce.sh`, `scope.sh`, `spawn-cap.sh`, `coverage-close.sh` and `park-check.sh` read the
   index through it (0.68.0), so a card `100` or a `| 1 |` row counts for each of them; the
   index's form is taskmaster's `task-cards/references/index-grammar.md`. **Gate**:
@@ -443,7 +453,11 @@ changed since: no tracked file edited or staged, no untracked file added or chan
 `.claude/` (whose `skills/`, `agents/`, `commands/`, `hooks/` and `settings.json` do count),
 `.cc-artifacts/` and `taskmaster-docs/`, no root `.env*` file changed, no executable bit flipped, no submodule file
 edited. Anything else, an unreadable receipt included, prints `stale: <why>` and exits 1. It
-never writes the git index.
+never writes the git index. Runs at once share receipt.json under a noclobber lock holding each
+run's token (a stale one, 10 s old, is broken by a rename), so none drops another's entry. A
+`tee` that fails records the run with `(output not kept: …)` in place of its log's tail;
+`CHECK_RECEIPT_TAIL_LINES` changes the 60-line tail. With no temp file in `TMPDIR` the command
+still runs, and no receipt is written.
 
 Who reads it: `/git-workflow:finish` skips a fresh suite, and overseer's acceptance may cite its
 log. Not seen: other gitignored files
