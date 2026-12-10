@@ -74,5 +74,5 @@ and show which and the steps ahead before anything runs.
    - **program:** print step 1 for the user to type and stop; `/overseer:start` runs only
      when typed. Without overseer, act as spec.
 
-Standing: agent-graded — no script checks the lane picked or that the risk clause was
+Standing: recorded — no script or agent checks the lane picked or that the risk clause was
 honoured; the printed block makes both visible and arguable in the transcript.

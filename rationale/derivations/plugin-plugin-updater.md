@@ -76,9 +76,16 @@ to null), 2 skipped (a folder that no longer exists).
   clone, `classify` read them as unresolved, each became a job, and `claude plugin update` answered `not_found`: the
   `--prune` run of 2026-12-06 exited 1 with "failed 7", as a background run of 2026-12-02 had. The key is the `@builtin`
   suffix alone: `claude plugin marketplace add` of a local marketplace named `builtin` is refused ("reserved for built-in
-  plugins", CLI 2.1.337, isolated config directory), so no marketplace install can carry it. `version == "unknown"` is not
+  plugins", CLI 2.1.337, isolated config directory), so no marketplace added on that CLI can carry it. `version == "unknown"` is not
   added: a built-in could one day report a real version. Residual: the reservation was measured on one CLI version, and a
   built-in listed under another suffix would again fail `not_found`.
+- **Built-ins in filtered runs (0.4.3, 2026-12-10).** `--project` and `--scope project|local` dropped the built-ins, since
+  they are user scope with no folder, so the same machine reported seven skipped in one run and none in the next.
+  `wanted` now lets a user-scope built-in past both filters (it can only end up skipped) and leaves `--plugin` alone. A
+  dry run with nothing to do prints "Every matched install is current." only when nothing was skipped. Recorded residual: a
+  marketplace literally named `builtin`, added before the CLI reserved the name or by a CLI that does not, would have
+  every install of it skipped as a built-in and never updated or pruned. Telling the two apart would need the known-marketplaces
+  file, for a name CLI 2.1.337 refuses.
 
 ## plugins/plugin-updater/scripts/update-all.sh
 

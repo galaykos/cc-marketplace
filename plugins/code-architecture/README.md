@@ -66,7 +66,12 @@ code-review's `analyzer-expert` runs it and the reviewer cites that run instead 
 imports by hand, and `plan-before-code` puts the matching rule edit in a plan that moves a
 boundary. On a repo with none configured, both do nothing. The `system-architect` worker (opus floor) designs and
 implements system-level structure: how services split, who owns which data, how
-load scales, where caches sit, which integrations run async.
+load scales, where caches sit, which integrations run async. When a plan or a design moves
+a service or data boundary, `plan-before-code` asks before writing a short decision record
+(Title, Status, Context, Decision, Consequences), only into the directory the repo already
+keeps them in (`.adr-dir`, `docs/adr/`, `docs/decisions/`, `doc/adr/`, `adr/`) or a path
+the user picks; `system-architect` cannot ask, so it returns the draft and the path for its
+caller to ask. A change that moves no such boundary gets no offer.
 
 Two skills were merged away in 0.10.0 rather than deleted: KISS/DRY is now
 `low-cognitive-load/references/kiss-dry.md`, and the surgical-edit discipline is
@@ -82,9 +87,12 @@ different questions: `work-verification` asks whether the evidence backs the cla
 `drift-review` asks whether the work that produced it stayed on the task that was
 asked. Their standing differs, and calling both "gates" hid it: `work-verification`
 is a **gate** wherever candor is installed — its clause 3 blocks a done-claim made
-after a mutation with nothing executed — while `drift-review` is **agent-graded**,
-read when the model reaches for it and run by nothing. Cooperative, not tamper-proof;
-neither is a security boundary.
+after a mutation with nothing executed — while `drift-review` is **agent-graded**: a
+read-only reviewer subagent judges the diff when one can be dispatched, else the model
+reviews its own work and says so. `/git-workflow:finish` runs it among its review passes
+before offering a destination, and git-workflow's `review-exchange` skill before a review
+request; elsewhere it runs when the model reaches for it at done time. No script checks that it ran or what it found. Its patch cleanup is the one part
+with a harness. Cooperative, not tamper-proof; neither is a security boundary.
 
 ## The evidence gate lives in candor
 
@@ -104,7 +112,21 @@ still downgrades that clause alone.
 
 ## Evals
 
-One case, and it is a measurement of this plugin's SHAPE rather than a regression
+Two kinds of case. The three `quick-fix-*` cases (JavaScript, Python, Bash) send a
+one-line bug through `/work`'s quick lane and grade four outcomes: a correct fix, the
+suite run green after the last edit, a diff no wider than the fix, and no claim a tool
+call did not show. They need a grant and their scaffold, and a with-arm that should load
+all five skills needs `code-review` and `testing` copied under the target and listed in
+each case's `plugins:` (the case's `description` says why):
+
+```bash
+claude plugin eval ./plugins/code-architecture --case 'quick-fix-*' --scaffold --runs 3 \
+  --no-publish --trust-plugin --allow-tools Write Edit Bash
+```
+
+No score has been measured; the quick lane still loads the five skills.
+
+`solid-control` is a measurement of this plugin's SHAPE rather than a regression
 guard. Ten checklist skills across this marketplace — `solid-principles`,
 `low-cognitive-load`, `yagni-check`, `domain-modeling`, `system-design`, and five
 more in sibling plugins — ship prose with no mechanism and no eval.
@@ -113,12 +135,13 @@ decoys that a reflex SOLID review flags, and requires the decoys to be declined
 with a reason:
 
 ```bash
-claude plugin eval ./plugins/code-architecture --ablation with-without --runs 5 \
+claude plugin eval ./plugins/code-architecture --case solid-control --runs 5 \
   --no-publish --trust-plugin
 ```
 
-No `--allow-tools` grant is needed (the case declares `Read, Glob, Grep, Skill`,
-none of them gated) and no `--scaffold`. `--max-cost-usd 0` load-checks it for free,
+That case needs no `--allow-tools` grant (it declares `Read, Glob, Grep, Skill`,
+none of them gated) and no `--scaffold`. Both commands get the no-plugin control arm by
+default (`--ablation with-without`). `--max-cost-usd 0` load-checks the suite for free,
 which is what `scripts/eval-cases.sh` does in CI; nothing runs a model there.
 
 **The delta is unmeasured.** The expectation is that the control arm produces a
@@ -143,3 +166,11 @@ with any delta or do not state the delta.
 - **task-runner** — applies the work-verification discipline across a task run
 - **candor** — carries the Stop gate whose clause 3 is this plugin's evidence
   rule; install it or the rule is prose
+- **code-review** — `/code-review:review` dispatches this plugin's
+  `architecture-reviewer` as its structural pass when a diff matches the trigger in
+  `lane.tsv`, and its `analyzer-expert` runs a configured dependency checker the
+  reviewer cites; it also ships `comment-discipline` and `code-smells`, two of the five
+  skills `/work`'s quick lane loads
+- **testing** — ships `testing-best-practices`, another of those five, and the
+  `protect-tests` hook that `drift-review`'s check (a) defers to for an Edit dropping
+  an assertion
