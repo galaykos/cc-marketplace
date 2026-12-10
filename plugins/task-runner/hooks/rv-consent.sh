@@ -1,6 +1,6 @@
 #!/bin/bash
 # PreToolUse on Write/Edit/MultiEdit/Bash in a registered (or just-closed) run: notes to the user and the model (never a decision) when a discretionary reduction is recorded (an rv-skip-*.json, nc-skip-*.json or reductions/*.json write, a redirect into rv-skip-/nc-skip-*.json, review-skip.sh or reduction-record.sh with --reason, negative-control.sh with --skip), or when a record a script or hook writes is written by hand (a Write, Edit or redirect, `>|` too, of rv-seen-, rv-agent-, rv-exempt- or range- into rv/, rt-lens- or rt-critic- into rt/, bg- into bg/, nc-pass- into nc/), and gate-pass.json or closed-run.json written into the run dir by a Write, Edit, redirect, tee, cp or mv, which close-run.sh writes. review-skip.sh --exempt is silent. An ask until 0.64.0.
-# Misses: a record name held in a variable or a nested $(…), or its dir held in a variable set before the command, quoted alone ('rv'/) or entered by pushd; a redirect into reductions/; a write by tee, cp, mv or an interpreter (gate-pass.json and closed-run.json aside); either of those two in a dir held in a variable, or by an interpreter; a marker line edited after registration. Fails open (allow, no note).
+# Misses: a record name held in a variable or a nested $(…), or its dir held in a variable set before the command, quoted alone ('rv'/) or entered by pushd; a redirect into reductions/; a write by tee, cp, mv or an interpreter (gate-pass.json and closed-run.json aside); either of those two in a dir held in a variable, by an interpreter or edited in place (sed -i); a marker line edited after registration. Fails open (allow, no note).
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/hooks/rv-consent.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -90,12 +90,13 @@ tr_state_dir() {
       done
       forged=$(printf '%s' "$cmdline" | grep -oE ">[|]?[[:space:]]*[\"']?(${alt})-${tspan}\\.json" | head -1 |
         grep -oE "${made}-[^/]*\\.json" | tail -1)
-      # close-run.sh's two files: a redirect into one, or one as the last operand of tee, cp or mv, in a path through task-runner/
-      #   (or bare, from that dir), the way run.md step 4 had the model write the pass and rename the run file before 0.68.13.
+      # close-run.sh's two files: a redirect into one, or one as the last operand of tee, cp or mv (or copied or moved by that
+      #   name into the dir), in a path through task-runner/ (or bare, from that dir), the way run.md step 4 had the model write the pass and rename the run file before 0.68.13.
       if [ -z "$forged" ]; then
-        trp="[\"']?([^|;&[:space:]\"']*task-runner/+(\\./)*)"
-        [ "${here##*/}" != task-runner ] || trp="[\"']?(([^|;&[:space:]\"']*task-runner/+)?(\\./)*)"
-        forged=$(printf '%s' "$cmdline" | grep -oE ">[|]?[[:space:]]*${trp}(gate-pass|closed-run)\\.json|(^|[;&|({[:space:]])(tee|cp|mv)[[:space:]]([^;&|]*[[:space:]])?${trp}(gate-pass|closed-run)\\.json[\"']?([[:space:]]*($|[;&|)])|[[:space:]]+[0-9]*>)" |
+        tdir="([^|;&[:space:]\"']*/)?task-runner"; end="[\"']?([[:space:];&|)]|\$)"
+        trp="[\"']?(${tdir}/+(\\./)*)"
+        [ "${here##*/}" != task-runner ] || trp="[\"']?((${tdir}/+)?(\\./)*)"
+        forged=$(printf '%s' "$cmdline" | grep -oE ">[|]?[[:space:]]*${trp}(gate-pass|closed-run)\\.json${end}|(^|[;&|({[:space:]])(tee|cp|mv)[[:space:]]([^;&|]*[[:space:]])?${trp}(gate-pass|closed-run)\\.json[\"']?([[:space:]]*($|[;&|)])|[[:space:]]+[0-9]*>)|(^|[;&|({[:space:]])(cp|mv)[[:space:]]([^;&|]*[/[:space:]])?(gate-pass|closed-run)\\.json[\"']?[[:space:]]+[\"']?${tdir}/?[\"']?[[:space:]]*($|[;&|)])" |
           head -1 | grep -oE '(gate-pass|closed-run)\.json' | tail -1)
       fi
       ;;

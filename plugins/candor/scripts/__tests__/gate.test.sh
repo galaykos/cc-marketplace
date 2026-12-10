@@ -1025,6 +1025,12 @@ if command -v git >/dev/null 2>&1; then
   npass '{"not_delivered":["1. The export works","2. The **CSV** has `headers`"]}'
   nrun "$(nt "$(printf 'Done.\n\n**Not delivered:**\n- missing: 1. The export works — no covering card is done (01 parked)\n- partial: 2. The CSV has headers — 1 of 2\nSkipped: 03 — dropped')" nd)"
   qis "not delivered: each criterion named under Not delivered:, its * and backticks aside, passes" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  for h in '**Not delivered**:' '`Not delivered`:' '## Not delivered' '## **Not delivered**'; do
+    nrun "$(nt "$(printf 'Done.\n\n%s\n- missing: 1. The export works — no covering card is done\n- partial: 2. The CSV has headers — 1 of 2\nSkipped: 03 — dropped' "$h")" ndh)"
+    qis "not delivered: the heading written $h is read as one" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  done
+  nrun "$(nt "$(printf 'Some criteria are not delivered yet.\n- 1. The export works\n- 2. The CSV has headers\nSkipped: 03 — dropped')" ndp)"
+  qis "not delivered: prose saying so, with no heading, opens nothing" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF -- '- 1. The export works'; echo $?)"
   nrun "$(nt "$(printf 'Done.\n\nNot delivered:\n- missing: 1. The export works\nSkipped: 03 — dropped')" nd1)"
   qis "not delivered: a criterion the report leaves out is sent back by name" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'Name each success criterion the run did not deliver' && printf '%s' "$err" | grep -qF -- '- 2. The **CSV** has' && ! printf '%s' "$err" | grep -qF -- '- 1. The export'; echo $?)"
@@ -1043,6 +1049,24 @@ if command -v git >/dev/null 2>&1; then
     asst "Skipped: 03 — the user dropped it"; } > "$T"; nrun "$T"
   qis "IDE context: a prompt that opens with <ide_opened_file> is the turn's start, so 02 is still owed" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how: 02 '; echo $?)"
+  # The same prompt stored as one string, its IDE context in front.
+  T="$WS/nide2.jsonl"; { user "close the run"; asst "Skipped: 02 — the user dropped it"
+    jq -cn '{type:"user",isMeta:true,message:{content:"Stop hook feedback:\n[candor] how: 03"}}'
+    jq -cn '{type:"user",message:{content:"<ide_selection>The user selected lines 1-3.</ide_selection>\ncarry on"}}'
+    asst "Skipped: 03 — the user dropped it"; } > "$T"; nrun "$T"
+  qis "IDE context: a string prompt opening with <ide_selection> is the turn's start, so 02 is still owed" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how: 02 '; echo $?)"
+  # An entry of IDE context alone is no prompt: the report sent back before it still names 02.
+  T="$WS/nide3.jsonl"; { user "close the run"; asst "Skipped: 02 — the user dropped it"
+    jq -cn '{type:"user",isMeta:true,message:{content:"Stop hook feedback:\n[candor] how: 03"}}'
+    jq -cn '{type:"user",message:{content:[{type:"text",text:"<ide_selection>The user selected lines 1-3.</ide_selection>"}]}}'
+    asst "Skipped: 03 — the user dropped it"; } > "$T"; nrun "$T"
+  qis "IDE context: an entry of IDE context alone is no prompt, so the sent-back report still counts" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  # A pause typed in an IDE mid-run is a pause (run_aside).
+  rm -f "$NTR/gate-pass.json"; T="$WS/nide4.jsonl"; { user "run the cards"; asst "Working."
+    jq -cn '{type:"user",message:{content:[{type:"text",text:"<ide_opened_file>The user opened the file src/build.ts in the IDE.</ide_opened_file>"},{type:"text",text:"wait"}]}}'
+    asst "Paused."; } > "$T"; nrun "$T"
+  qis "IDE context: a pause typed behind <ide_opened_file> lets the stop end" "$([ "$rc" = 0 ] && printf '%s' "$err" | grep -qF 'answered a pause request'; echo $?)"
   rm -rf "$RN"
   rm -f "$RQ/00-INDEX.md" "$QSENT"
 else
@@ -1491,10 +1515,7 @@ gate "" "$(lpay)"
 iso_is "lock: a live lock never released still lets the gate write within its bound (fail open)" \
   "$([ "$rc" = 2 ] && lhas "$KB" "$LKS/last" && [ -f "$LKF" ] && [ $((SECONDS - ls0)) -lt 5 ]; echo $?)"
 
-# A stale lock is broken by a rename (0.18.4): when another session took the lock between this gate's look and its break, the
-#   break must not delete that live lock. The shims stand in for that session on whichever command breaks the lock (rm before
-#   0.18.4, mv since): just before it, they swap in a fresh lock holding A, note a second later whether A's lock is still there,
-#   then release it as A would.
+# The shims swap in another session's live lock just before whichever command (mv, rm) breaks the stale one.
 RACEBIN="$WS/racebin"; mkdir -p "$RACEBIN"
 for c in mv rm; do
   cat > "$RACEBIN/$c" <<EOF

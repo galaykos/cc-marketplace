@@ -370,7 +370,8 @@ both now, so a Write or Edit of either under `task-runner/`, a redirect into one
 `mv` (the old `mv active-run.json closed-run.json`, bare after a `cd` into the run dir too) draws the note naming the script.
 `tee`, `cp` and `mv` are read for these two only, because the rename was the documented habit. Silent: a read, a copy out, the
 script itself, a reopen by hand (`mv closed-run.json active-run.json`), `rm`, and a `gate-pass.json` outside `task-runner/`
-(build output). Missed: a dir held in a variable, an interpreter's write. rv-hooks.test.sh 2j, red on 0.68.11.
+(build output), a backup of one (`gate-pass.json.bak`) and a directory whose name only ends in task-runner. Missed: a dir held
+in a variable, an interpreter's write, an in-place edit (`sed -i`). rv-hooks.test.sh 2j, red on 0.68.11.
 
 ## plugins/task-runner/hooks/rv-observe.sh
 
@@ -1484,10 +1485,10 @@ coverage-close's `status:` lines into Not delivered instead of routing them to c
 line after the report so candor sent the report back once (L352-Q4), and renamed active-run.json and cleared the phase by hand.
 The script does each in a fixed order and refuses to write anything until every check holds.
 
-Order and exits. coverage-close.sh, then park-check.sh, then the counts (card-status.sh `--list --words`; a card-status.sh
-without `--words`, task-runner 0.68.11 and before, is read with the same word rule), then the suite receipt
+Order and exits. The counts (card-status.sh `--list --words`; a card-status.sh
+without `--words`, task-runner 0.68.11 and before, is read with the same word rule), then coverage-close.sh and park-check.sh, then the suite receipt
 (`check-receipt.sh check --name suite`) and `bg/bg-<HEAD>.json` (no bg/ dir: said, not checked, since such a run's gate writes
-no record). Exit 1 prints one line per blocker and writes nothing; a gate-pass.json naming HEAD is removed then, since it
+no record). Exit 1 prints one line per blocker and writes no pass; a gate-pass.json naming HEAD is removed then, since it
 no longer holds (an earlier close at this commit, or one typed by hand). Exit 2 is a run that is not this session's to close:
 none registered, another session's (register-run.sh from this session takes it over and keeps its records), another branch's,
 or only a closed-run.json left by another HEAD or session (a crashed run), which is named and left alone: register-run.sh
@@ -1499,14 +1500,24 @@ Picks made here (the coordinator's 12-08 blanket, "do your pick until we 100% do
   same way: both are criteria the run did not deliver, and run.md already asked for all three.
 - **Coverage not checked.** coverage-close's exit 3 (no `## Coverage`, no card table, card-status.sh failing) and a run with no
   index close with `Coverage: not checked — <reason>` and `"coverage":"not-checked"`, never called a gate.
-- **A second close.** At the same HEAD, from this session, with the pass this script wrote, it closes again (the pass is
-  refreshed). One that finds a blocker reopens the run, closed-run.json back to active-run.json with its time kept, so the
+- **A second close.** At the same HEAD, from this session, it closes again (the pass is refreshed). So does a run file renamed
+  by hand, before 0.68.13 the documented close: a typed pass at HEAD, or none, and this session's id or none. candor's clause 4
+  holds exactly that state, so refusing it (the PR's first commit did, saying "delete it") left no way to close. One that finds a blocker reopens the run, closed-run.json back to active-run.json with its time kept, so the
   records still count and the hooks see a live run, rather than leaving a closed run whose index says otherwise.
 - **The suite receipt is required.** The TR review's K8 put the receipt read "inside WP11's script" rather than in candor;
   run.md has run the suite through check-receipt.sh since its receipts shipped.
 
+- **--check.** Until 0.68.13 step 4 ran coverage-close and park-check before the gates; inside the close alone they ran after
+  them, so an `unclassified:` park found there cost a commit and a second two-hour behavioral gate. Step 4 now opens with
+  `close-run.sh --check`, the index's part of the close, which changes nothing.
+- **A gate still running.** With no green verdict at HEAD and bg/running.pid naming a live behavioral-gate.sh on HEAD (candor's
+  bg_running rule: the deadline, then /proc or kill -0), the line says to wait. behavioral-gate.sh takes no lock, so "run it"
+  started a second one beside the first. A suite still running leaves no such record and is still asked for.
+- **No numbered card row.** card-status.sh lists only rows whose id is digits, so a table of A1, A2 read as 0 of 0 cards and
+  park-check's exit 3 blocked every close with no fix named. The line now says to number the Card column.
+
 Counts that disagree with the index (L341r2-8): the script's read wins and the line names both ("gate-pass.json said done=3
-parked=0 …; the index has done=2 parked=1 …"). candor 0.18.4 compares the same four counts with its own read of the table.
+parked=0 …; the index has done=2 parked=1 …"), for a pass at HEAD only. candor 0.18.4 compares the same four counts with its own read of the table.
 
 Not done: the out-of-scope list at close (TR C6, `git diff --name-only start_sha..HEAD` against the scope union) waits on
 TR-Q2/Q4, two real runs that count what scope.sh's per-call warning catches, so it stays out.
@@ -2282,7 +2293,8 @@ into `scripts/close-run.sh` (its own heading above: why, the order, the picks). 
 completion gates and then makes one call; it routes the script's exit-1 lines (a `status:` cell to card-status.sh, never into
 Not delivered, L357-Q4a) and says which of its exit-0 lines the report copies. The coverage standing it printed, "gate where
 run", described nothing the run enforced (H18): the run closed on exit 1. It now says what holds: the script for what it
-computes, candor for naming each undelivered criterion, nothing for whether a criterion is delivered.
+computes, candor for naming each undelivered criterion, nothing for whether a criterion is delivered. behavioral-gate's SKILL.md
+named the old hand-written pass in two places, which candor 0.18.4 sends back; both name the script now.
 
 ## plugins/task-runner/hooks/floors.ts (removed in 0.60.0)
 

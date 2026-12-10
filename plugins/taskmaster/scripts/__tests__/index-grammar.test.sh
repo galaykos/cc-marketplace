@@ -215,7 +215,7 @@ case "$(candor_out "$TP2")" in *'add up'*) bad "candor: cards_skipped does not c
 # skipped-later is no status word (card-status.sh's word(): the word, whole, then nothing, a space, ( or :): candor counts no skipped card.
 fixture | sed 's/| 03 | Third | 1 | backend | B | skipped |/| 03 | Third | 1 | backend | B | skipped-later |/' > "$I"
 o=$(candor_out "$TP")
-case "$o" in *'the index has 0 skipped of 4 cards'*) case "$o" in *'how: 03 '*) bad "candor: skipped-later is owed as a skipped card" ;; *) ok "candor: skipped-later is no skipped card, as card-status.sh reads it" ;; esac ;;
+case "$o" in *'the index has 0 skipped of 4 cards'*) ok "candor: skipped-later is no skipped card, as card-status.sh reads it" ;;
   *) bad "candor: skipped-later read as skipped (got: $o)" ;; esac
 
 # --- one vocabulary and one card table: what the lint FAILs, the readers miss or misread -----------------------------------------

@@ -1255,14 +1255,14 @@ counts, `coverage` and the `not_delivered` criteria. Until then the model typed 
   done and parked were not, so `done=3 parked=0` over an index with one parked card passed and set how many controls and
   reviews were owed. Both are compared now, under the same digit-id guard, and the note names the table's counts
   ("the index has 1 skipped of 3 cards (1 done, 1 parked)"), keeping 0.18.3's wording as its prefix.
-- **idx_cards reads the word as card-status.sh does (L362-Q5).** It matched `^skipped([^a-z_]|$)`, so `skipped-later` was a
+- **idx_cards reads the word whole, as #362's card-status.sh does (L362-Q5).** It matched `^skipped([^a-z_]|$)`, so `skipped-later` was a
   skipped card here and no status word to task-runner (#362's classifier: the word whole, then nothing, a space, `(` or `:`).
   candor cannot call task-runner's script, so `word()` and `IDX_STATUSES` are copied; taskmaster's `index-grammar.test.sh`
   compares IDX_STATUSES with card-status.sh's STATUSES and feeds both readers a `skipped-later` cell.
 - **Not delivered (Q19, the coordinator's pick under the user's 12-08 "do your pick until we 100% done").** A `missing:` line
   (and `partial:`, `uncovered:`) does not stop the close; the closing report must name each criterion at or after a line
-  holding `Not delivered:`. Compared lowercased with `*` and backticks dropped and blanks squeezed, so bold or code
-  formatting does not unname it. partial: and uncovered: are held too: they are criteria the run did not deliver, run.md
+  holding `Not delivered:`, or a line of those two words alone (a `##` heading). Compared lowercased with `*` and backticks
+  dropped before the heading is looked for (`**Not delivered**:` opened no window until then) and blanks squeezed. partial: and uncovered: are held too: they are criteria the run did not deliver, run.md
   already asked for all three, and an honest report names them anyway, so holding them can only send back a report that
   hides one. A report the hook cannot read is said on stderr, not passed in silence.
 - **The closing report only (L352-Q3).** Recorded ids (rv-skip, reductions, nc-) were read from the last 200 lines of every
@@ -1274,9 +1274,12 @@ counts, `coverage` and the `not_delivered` criteria. Until then the model typed 
   the last human prompt.
 - **IDE context (#362's review).** A prompt typed in an IDE reaches the transcript as text blocks, the first
   `<ide_opened_file>…` or `<ide_selection>…`. CLOSING_JQ's `human` read the joined text, which opens with `<`, so the
-  prompt was no human turn, the turn reached back to an earlier prompt and an earlier turn's send-back counted. `utext`
-  drops the leading blocks that open with `<ide_` (no regex: a jq without Oniguruma still reads it). task-runner's drift.sh
-  keeps the same defs; the two are compared by name there.
+  prompt was no human turn, the turn reached back to an earlier prompt and an earlier turn's send-back counted. `ide_skip`
+  strips the leading `<ide_…>…</ide_…>` text, in a block of its own or in front of the prompt, and leaves an entry of nothing
+  else as it was, so it is still no prompt. `atext`, `utext`, `lead`, `human` and `ide_skip` are task-runner drift.sh's
+  (#362) word for word; its drift.test.sh compares them by name. `ide_skip`'s regex runs only on an entry holding `<ide_`, so a
+  jq without Oniguruma loses only those. `run_aside` uses it too: a bare `wait` typed in an IDE missed its anchored pattern and
+  the pause was sent back. Clause 2's last_user still reads the IDE text.
 
 ### Marker lock: broken by a rename (0.18.4, L362-F2)
 
@@ -1287,7 +1290,10 @@ renamed aside (one waiter wins a rename), a lock found fresh after the rename wa
 and lock_drop removes only a lock holding its own token. Harness: a shim on `mv` and `rm` swaps in another session's fresh
 lock just before whichever command breaks the stale one, and checks a second later that it is still there: "lost" on 0.18.3,
 "kept" on 0.18.4. Residual: a holder stalled past the stale age loses its lock, as before; it then cannot remove the
-taker's.
+taker's. And with three gates: A renames a lock B took since A's look, C takes the free name before A links B's back, the link
+fails and B and C both hold one; or B drops its lock while it is set aside and the link restores an orphan, so each gate
+writes unlocked after ~0.4 s until it is stale. Neither is closed (a second O_EXCL file around the break would need a stale rule
+of its own); the cost is a lost marker line, one extra block or note.
 
 ## plugins/candor/hooks/mode.sh
 

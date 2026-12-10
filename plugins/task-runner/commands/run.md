@@ -135,7 +135,10 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    never hand-edit past a refusal); collect scope-lock follow-ups as a backlog
    list, never as in-run detours. No status HTML — the index and the
    conversation are the run's views (per the task-execution skill).
-4. First the **whole-range review**: invoke `/code-review:review <start_sha>..HEAD` (Skill
+4. First `bash "${CLAUDE_PLUGIN_ROOT}/scripts/close-run.sh" --check --session "${CLAUDE_SESSION_ID}"`, which reads the index
+   alone and changes nothing. Exit 1 names what the close below would refuse; fixing it can take a commit, which would make the
+   review and both gates stale, so fix it now. It also lists the criteria `Not delivered so far:`.
+   Then the **whole-range review**: invoke `/code-review:review <start_sha>..HEAD` (Skill
    tool; `start_sha` is in `active-run.json`) with `RV-RANGE: <first 12 of HEAD>` in its
    arguments and a lens for knowledge duplicated across cards. The review observer records
    that marker, and candor's clause 4 requires the record at the closing HEAD. Required:
@@ -192,20 +195,22 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
      candor's Stop gate accepts that verdict only with that record for that HEAD. Code
      whose runner exists but has no tests is not this case: write the tests.
    Then close the run with ONE call, from the repo root, after both gates:
-   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/close-run.sh" --session "${CLAUDE_SESSION_ID}"`. It runs, in this order,
-   `coverage-close.sh` and `park-check.sh` on the registered index, counts the cards through `card-status.sh`, checks the
+   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/close-run.sh" --session "${CLAUDE_SESSION_ID}"`. It counts
+   the cards through `card-status.sh`, runs `coverage-close.sh` and `park-check.sh` on the registered index, checks the
    suite receipt (`check-receipt.sh check --name suite`) and the behavioral-gate record for HEAD (or the no-runner reduction),
    and only then writes `.cc-artifacts/task-runner/gate-pass.json` itself (the counts it read from the index, never yours),
    renames `active-run.json` to `closed-run.json`, clears this session's phase sentinel and runs `run-cost.sh`. Never
    write either file or rename the run file yourself: a hand-written one draws a note, and candor sends back a pass
    close-run.sh did not write. Its exit:
-   - **1, not closable yet**, nothing written: fix each line it prints, then run it again (it re-runs coverage-close and
-     park-check). `status:` — a cell with no status word (`complete`, `merged`, `✅` in a run started before 0.68.10):
+   - **1, not closable yet**: no pass is written, one naming HEAD is removed, and a `closed-run.json` is active again. Fix each
+     line it prints, then run it again (it re-runs coverage-close and park-check). `index:` — the index is gone, or its card
+     table has no numbered row. `status:` — a cell with no status word (`complete`, `merged`, `✅` in a run started before 0.68.10):
      write the card's true status with the `card-status.sh` call the line names; never copy it into `Not delivered:`.
      `open:` — finish, park or (the user dropped it) skip the card. `unclassified:` — a card parked on no stated reason: make
      its smallest step and run its verify now, then park it with what that showed, or close it. `split-orphan:` — an index
-     error to fix. `suite:` or `behavioral gate:` — that gate is not green for HEAD: run it, or fix what it reports.
-   - **2**: no registered run, a `closed-run.json` left by another run or session, or the run is another session's or branch's;
+     error to fix. `suite:` or `behavioral gate:` — that gate is not green for HEAD: run it, or fix what it
+     reports; a gate `still running` is waited for, never started again.
+   - **2**: no registered run, a `closed-run.json` left by another HEAD or session, or the run is another session's or branch's;
      the line says what to do.
    - **0, closed**: copy the lines it prints into the closing report as printed. `Cards:` the counts. `Coverage:` checked, or
      not checked and why (no `## Coverage` table, coverage-close's exit 3, or no taskmaster index): then say so, and do not

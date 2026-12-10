@@ -240,7 +240,9 @@ for c in "printf '{\"head\":\"x\"}' > .cc-artifacts/task-runner/gate-pass.json" 
          "mv .cc-artifacts/task-runner/active-run.json .cc-artifacts/task-runner/closed-run.json" \
          "mv .cc-artifacts/task-runner/active-run.json .cc-artifacts/task-runner/closed-run.json 2>/dev/null && echo closed" \
          "cd .cc-artifacts/task-runner && mv active-run.json closed-run.json" \
-         "cp /tmp/gp.json .cc-artifacts/task-runner/gate-pass.json"; do
+         "cp /tmp/gp.json .cc-artifacts/task-runner/gate-pass.json" \
+         "jq -n '{}' > /tmp/gate-pass.json && mv /tmp/gate-pass.json .cc-artifacts/task-runner/" \
+         "cp /tmp/closed-run.json .cc-artifacts/task-runner"; do
   case "$(consent_msg "$c")" in *'hand-written gate-pass.json'*'close-run.sh writes it'*|*'hand-written closed-run.json'*'close-run.sh renames'*) ok "rv-consent notes: $c" ;;
     *) bad "rv-consent notes: $c" "msg=<$(consent_msg "$c")>" ;; esac
 done
@@ -250,6 +252,10 @@ for c in 'cat .cc-artifacts/task-runner/gate-pass.json' \
          'bash "$CLAUDE_PLUGIN_ROOT/scripts/close-run.sh" --session s1' \
          'mv .cc-artifacts/task-runner/closed-run.json .cc-artifacts/task-runner/active-run.json' \
          'rm -f .cc-artifacts/task-runner/gate-pass.json' \
+         'jq . .cc-artifacts/task-runner/gate-pass.json > .cc-artifacts/task-runner/gate-pass.json.bak' \
+         'echo hi > .cc-artifacts/task-runner/closed-run.json.log' \
+         'echo x > build/not-task-runner/closed-run.json' \
+         'cp .cc-artifacts/task-runner/gate-pass.json /tmp/' \
          'node build.js > dist/gate-pass.json'; do
   [ -z "$(consent_msg "$c")" ] && ok "rv-consent stays silent on: $c" || bad "rv-consent stays silent on: $c" "noted"
 done

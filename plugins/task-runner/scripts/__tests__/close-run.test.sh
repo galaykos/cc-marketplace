@@ -170,5 +170,90 @@ is "run-cost.sh failing: still closes" "$rc" 0; has "run-cost.sh failing: says s
 fresh 'done' 'done' 'done'; mv "$I" "$T/gone.md"; run; mv "$T/gone.md" "$I"
 is "index gone: exit 1" "$rc" 1; has "index gone: named" "index: $REL/00-INDEX.md, the run's index, is gone"
 
+# 14) a run closed by hand (gate-pass.json typed or never written, the run file renamed): this session's, or no session's, closes
+#     through the script; another HEAD's or session's stays exit 2
+hand() { fresh 'done' "${1:-done}" 'done'; printf '{"head":"%s","cards_total":3,"cards_done":3,"cards_parked":0}' "$HEAD" > "$TRD/gate-pass.json"; mv "$TRD/active-run.json" "$TRD/closed-run.json"; }
+owned() { jq -c '.session_id = "sA"' "$TRD/closed-run.json" > "$T/s" && cat "$T/s" > "$TRD/closed-run.json"; }
+hand; run
+is "hand-closed run, no session id: exit 0" "$rc" 0; is "hand-closed run: the pass is close-run.sh's" "$(gp '[.closed_by, .cards_done]')" '["close-run.sh",3]'
+[ -f "$TRD/closed-run.json" ] && [ ! -e "$TRD/active-run.json" ] && ok "hand-closed run: the run file stays closed-run.json" || bad "hand-closed run: the run file ($(ls "$TRD"))"
+has "hand-closed run: says it was renamed without the script" "had been renamed without close-run.sh"
+hand; owned; CENV="CLAUDE_CODE_SESSION_ID=sA"; run; CENV=""
+is "hand-closed run of this session: exit 0" "$rc" 0
+hand; rm -f "$TRD/gate-pass.json"; run
+is "hand-closed run with no gate pass: exit 0" "$rc" 0
+hand; owned; CENV="CLAUDE_CODE_SESSION_ID=sB"; run; CENV=""
+is "hand-closed run of another session: exit 2" "$rc" 2; [ -f "$TRD/closed-run.json" ] && ok "hand-closed run of another session: left alone" || bad "hand-closed run of another session: moved"
+hand; printf '{"head":"0123456789abcdef0123456789abcdef01234567"}' > "$TRD/gate-pass.json"; run
+is "hand-closed run at another HEAD: exit 2" "$rc" 2
+hand pending; run
+is "hand-closed run with an open card: exit 1" "$rc" 1
+[ -f "$TRD/active-run.json" ] && [ ! -e "$TRD/gate-pass.json" ] && ok "hand-closed run with an open card: active again, the typed pass removed" || bad "hand-closed run with an open card ($(ls "$TRD"))"
+
+# 15) a card table with no numbered row (ids A1, B2): blocked with the fix named, not with park-check's exit
+fresh 'done' 'done' 'done'; sed 's/^| 01 /| A1 /; s/^| 02 /| A2 /; s/^| 03 /| A3 /' "$I" > "$T/ids" && cat "$T/ids" > "$I"; run
+is "no numbered card row: exit 1" "$rc" 1; has "no numbered card row: names the fix" "no numbered card row: number its Card column with digits (01, 02)"
+case "$out" in *'park-check.sh exited'*) bad "no numbered card row: park-check's exit is not the line" ;; *) ok "no numbered card row: park-check's exit is not the line" ;; esac
+
+# 16) a behavioral gate still running on HEAD is waited for, never started again; one gone, past its deadline or on another HEAD is not
+printf 'sleep 60\n:\n' > "$T/behavioral-gate.sh"; bash "$T/behavioral-gate.sh" > /dev/null 2>&1 & GPID=$!
+pidf() { printf '%s\n%s\n%s\n' "$1" "$2" "$3" > "$TRD/bg/running.pid"; }
+soon=$(( $(date +%s) + 600 ))
+fresh 'done' 'done' 'done'; rm -f "$TRD/bg/bg-$HEAD.json"; pidf "$GPID" "$HEAD" "$soon"; run
+is "gate running on HEAD: exit 1" "$rc" 1; has "gate running on HEAD: wait for it" "behavioral gate: still running on HEAD $H12 (PID $GPID): wait for it to end"
+case "$out" in *'run behavioral-gate.sh'*) bad "gate running on HEAD: no second run is asked for" ;; *) ok "gate running on HEAD: no second run is asked for" ;; esac
+pidf "$GPID" "$HEAD" 1000; run; has "gate past its deadline: run it" "no verdict record for HEAD $H12"
+pidf "$GPID" 0123456789abcdef0123456789abcdef01234567 "$soon"; run; has "gate running on another HEAD: run it" "no verdict record for HEAD $H12"
+kill "$GPID" 2>/dev/null; pkill -P "$GPID" 2>/dev/null; wait "$GPID" 2>/dev/null
+pidf "$GPID" "$HEAD" "$soon"; run; has "gate gone, its running.pid left: run it" "no verdict record for HEAD $H12"
+
+# 17) --check, before the review and the gates: the index's blockers and undelivered criteria, nothing written, removed or renamed
+fresh 'done' 'pending' 'parked'; printf '{"head":"%s"}' "$HEAD" > "$TRD/gate-pass.json"; run --check
+is "--check, an open card: exit 1" "$rc" 1; has "--check: names the open card" "open: card 02 is pending"; has "--check: names the unclassified park" "unclassified: card 03"
+[ -f "$TRD/gate-pass.json" ] && [ -f "$TRD/active-run.json" ] && ok "--check: nothing removed or renamed" || bad "--check: changed the run dir ($(ls "$TRD"))"
+fresh 'parked (evidence: x)' 'done' 'done'; rm -f "$TRD/receipt.json" "$TRD/bg/bg-$HEAD.json"; run --check
+is "--check, no gate run yet: exit 0" "$rc" 0; has "--check: names an undelivered criterion" "missing: 1. The thing exists"
+[ ! -e "$TRD/gate-pass.json" ] && [ -f "$TRD/active-run.json" ] && ok "--check, ready: no pass written" || bad "--check, ready: wrote ($(ls "$TRD"))"
+
+# 18) a skipped card's reason keeps its own parentheses; skipped (reason) loses its pair
+fresh 'skipped — moot (see 04)' 'skipped (dropped by the user)' 'skipped: no longer wanted'; run
+has "skipped reason ending in a parenthesis is kept whole" "Skipped: 01 — moot (see 04)
+"; has "skipped (reason) prints the reason alone" "Skipped: 02 — dropped by the user
+"; has "skipped: reason prints the reason alone" "Skipped: 03 — no longer wanted
+"
+
+# 19) a coverage-close.sh that exits with a status it does not document keeps the run open
+mkdir -p "$T/nocov"; cp "$S"/*.sh "$T/nocov/"; printf '#!/usr/bin/env bash\necho boom >&2\nexit 7\n' > "$T/nocov/coverage-close.sh"
+fresh 'done' 'done' 'done'; CRX="$T/nocov/close-run.sh"; run; CRX=""
+is "coverage-close.sh failing: exit 1" "$rc" 1; has "coverage-close.sh failing: named" "coverage-close: coverage-close.sh exited 7 (boom)"
+
+# 20) a rename that fails leaves no pass at HEAD beside a run still active
+mkdir -p "$T/mvbin"; printf '#!/bin/sh\nfor a in "$@"; do case "$a" in */closed-run.json) exit 1 ;; esac; done\nexec %s "$@"\n' "$(command -v mv)" > "$T/mvbin/mv"; chmod +x "$T/mvbin/mv"
+fresh 'done' 'done' 'done'; CENV="PATH=$T/mvbin:$PATH"; run; CENV=""
+is "rename fails: exit 2" "$rc" 2; [ ! -e "$TRD/gate-pass.json" ] && [ -f "$TRD/active-run.json" ] && ok "rename fails: the pass is removed" || bad "rename fails: ($(ls "$TRD"))"
+
+# 21) another HEAD's pass is not compared with this run's counts; --session names the owner where the host sets no session id
+fresh 'done' 'done' 'done'; printf '{"head":"0123456789abcdef0123456789abcdef01234567","cards_total":9,"cards_done":9,"cards_parked":0}' > "$TRD/gate-pass.json"; run
+is "another HEAD's pass: exit 0" "$rc" 0; case "$out" in *'Counts:'*) bad "another HEAD's pass: its counts are not compared" ;; *) ok "another HEAD's pass: its counts are not compared" ;; esac
+fresh 'done' 'done' 'done'; jq -c '.session_id = "sA"' "$TRD/active-run.json" > "$T/s" && cat "$T/s" > "$TRD/active-run.json"; run --session sB
+is "another session's run, by --session: exit 2" "$rc" 2; run --session sA; is "this session's run, by --session: exit 0" "$rc" 0
+
+# 22) the line telling the model to copy opens no Not delivered: window in candor's read of the report
+case "$(printf '%s\n' "$out" | grep -i 'copy the lines')" in *'ot delivered:'*) bad "the copy line holds no Not delivered: heading" ;; '') bad "the copy line is gone" ;; *) ok "the copy line holds no Not delivered: heading" ;; esac
+
+# 23) a card-status.sh with --list --words is read by its word column (here it calls 02 pending over a cell that says done)
+mkdir -p "$T/words"; cp "$S"/*.sh "$T/words/"; cp "$S/card-status.sh" "$T/words/cs-real.sh"
+cat > "$T/words/card-status.sh" <<'EOF'
+#!/usr/bin/env bash
+d=$(dirname "$0")
+case " $* " in
+  *" --words "*) bash "$d/cs-real.sh" --index "$2" --list | awk -F'\t' '{ print $1 "\t" ($1 == "02" ? "pending" : "done") "\t" $2 }' ;;
+  *" --statuses "*) echo "pending in_progress done parked blocked skipped" ;;
+  *) exec bash "$d/cs-real.sh" "$@" ;;
+esac
+EOF
+fresh 'done' 'done' 'done'; CRX="$T/words/close-run.sh"; run; CRX=""
+is "--list --words: exit 1 on its word column" "$rc" 1; has "--list --words: names the card" "open: card 02 is pending"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]
