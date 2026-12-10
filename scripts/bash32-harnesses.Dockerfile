@@ -11,5 +11,7 @@ RUN apk add --no-cache coreutils findutils grep sed gawk diffutils tar procps ut
  && git config --system user.name harness \
  && git config --system user.email harness@example.invalid \
  && git config --system init.defaultBranch master
+# What musl already picks with no LANG set, named for a tool that reads LANG itself.
+ENV LANG=C.UTF-8
 USER u
 WORKDIR /home/u
