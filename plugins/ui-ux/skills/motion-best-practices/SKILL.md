@@ -152,6 +152,9 @@ branching to `utils.set(target, finalState)` when it matches.
   anime.js v4 with v3's `anime({ targets })` style or `easing:` param.
 - Treating View Transitions as required — no feature detection, broken without
   `startViewTransition`.
+- Reading a CSS time token in JS as milliseconds: production minifiers rewrite `600ms` to `.6s`, so
+  `parseFloat(getPropertyValue("--d"))` runs a 0.6 ms animation in the build and 600 ms in dev. Check
+  the unit: `v.endsWith("ms") ? n : n * 1000`.
 - Assuming GSAP plugins still need a Club licence — they have been free since 3.13.
 
 ## Verify Against Current Docs

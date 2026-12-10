@@ -256,7 +256,7 @@ KILLMV="$WS/killmv"; mkdir -p "$KILLMV"; printf '#!/bin/sh\nkill -TERM "$PPID"\n
   && ok "a registration ended by TERM before its rename exits 143, leaves no temp file, and the last active-run.json stands" \
   || bad "TERM before the rename" "rc=$r left:<$(ls -A "$TR" | grep '^\.active-run\.' | tr '\n' ' ')>"
 
-# 8) the no-gate line (0.68.16): a run nothing will hold at its close says so in one stderr line, and says nothing when that cannot
+# 8) the no-gate line (0.68.17): a run nothing will hold at its close says so in one stderr line, and says nothing when that cannot
 # be told. The installed copy of § 3f runs here: beside a source checkout's candor the script reads candor as enabled.
 if [ -e /etc/claude-code/managed-settings.json ] || [ -e "/Library/Application Support/ClaudeCode/managed-settings.json" ]; then
   echo "SKIP: this machine has managed settings, which the script reads last; the no-gate cases are NOT exercised"

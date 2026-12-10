@@ -377,7 +377,8 @@ range review covered the range its marker names, that a hand-written `nc-skip-*`
 when candor is older than 0.18.3 (it counts as a control and files no reduction; the note still shows it and points at
 the script), that a UI card
 with no diff file got its ui-ux-reviewer, that a suite is green when its runner exits 0 over a failing test (the
-verdict reads the exit code; only pytest's and PHPUnit's red summaries are read as well), that a record in `rv/`,
+verdict reads the exit code; pytest's and PHPUnit's red summaries are read as well, and behind a wrapper the summaries
+`references/runners.md` lists), that a record in `rv/`,
 `rt/`, `nc/` or `bg/` came from its script or hook (a hand-written one is noted, never blocked), or anything at all in a run that never registered or was registered by hand
 (no `start_sha`, so no range review is owed). The card counts in `gate-pass.json` are the index's, read by
 `close-run.sh` since 0.68.13, no longer typed by the model, but a status word is still the model's call through
