@@ -103,7 +103,7 @@ is a dispatch-time override. Tokens take no suffix — a bare token, one fixed t
 - NEVER suppress: halt-with-evidence, the full-suite completion gate, the behavioral-gate
   (produced code is run, not just linted) + negative-control, mis-specified-task halts,
   security-hole flagging. These SURFACE, not consent prompts. One substitution, the runner's:
-  on 8 or more cards under a `Goal:` marker task-runner takes range review unasked, and its
+  task-runner runs range review by default (any serial run without `--per-card` or `--crew`), and its
   close's teeth-lens red-team round stands in for per-card negative control.
   A paid external call's cost confirmation (Meshy, Higgsfield credits) is ASKED, never auto-taken.
   Confirmed code-redteam findings feed the bounded auto-retry like reviewer findings; on exhaustion, park.

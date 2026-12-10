@@ -2,6 +2,8 @@
 
 Which reviewer(s) a card gets after its verify passes: a tag-routed reviewer ADDED to the
 baseline pass, never removing one. Tags as in `references/routing.md`; serial only (§ Tracks).
+A `Verify: range` run, the default, gets no per-card pass; its milestone reviews (§ Milestone
+review) still run.
 
 ## The baseline reviewer pass
 
