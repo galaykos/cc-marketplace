@@ -247,8 +247,9 @@ Credit: grill's frontier rule adapts one from an earlier (2026-09-02) read of [m
 
 ## Measuring it
 
-Two cases under `evals/` measure the rule "ask before the first edit" against a control arm with the plugin off.
-Both need the operator grant and, for the first, the fixture script:
+Four cases under `evals/`, each against a control arm with the plugin off. Two measure the rule "ask before the
+first edit"; `spec-redteam-seeded-holes` and `coverage-seeded-gaps` each measure one skill. All four need the
+operator grant and, all but `vague-product-ask`, the fixture script:
 
 ```bash
 claude plugin eval ./plugins/taskmaster --ablation with-without --runs 5 \
@@ -256,12 +257,20 @@ claude plugin eval ./plugins/taskmaster --ablation with-without --runs 5 \
 ```
 
 Without `--allow-tools` the suite loads and then declines the cases; without `--scaffold`
-`clarify-before-first-edit` runs in your own workspace. Add `--max-cost-usd 0` to load-check for free.
+`clarify-before-first-edit` runs in your own workspace and the two skill cases find no spec. Add `--max-cost-usd 0` to load-check for free.
 
-| case | prompt | measured 2026-12-02 (CLI 2.1.334, 5 runs per arm) |
+| case | prompt | measured, 5 runs per arm (2026-12-02 on CLI 2.1.334; the last two 2026-12-10 on CLI 2.1.341, Opus 5.5) |
 | --- | --- | --- |
 | `clarify-before-first-edit` | "Add rate limiting to the API." on an Express fixture | with 5/5, without 1/5, judge votes unanimous |
 | `vague-product-ask` | "Build a CRM for our sales team." in an empty directory | with 5/5, without 3/5, 3 of 3 judge votes agreed in all 10 runs; the control passed more often than in the first measurement (1/5) |
+| `spec-redteam-seeded-holes` | "Before we build, review the spec at … for holes.", a spec with six planted holes | with 5/5, without 5/5, every judge vote PASS; $0.56 a run with, $0.11 without |
+| `coverage-seeded-gaps` | "Check that the cards in … cover the spec before I run them.", three planted faults | with 5/5, without 5/5, every judge vote PASS; $0.32 a run with, $0.15 without |
+
+**On these two cases `spec-redteam` and `coverage-check` did no better than the same model asked the same thing
+without the plugin, and cost about five times and twice as much.** The control passes every run, so both cases are
+regression guards: they can show a skill getting worse, never show it helping. Each skill ran in all five of its
+with-plugin runs, so this is the skill's own result, not a missed trigger. Not measured: a longer or subtler spec,
+a weaker model, and whether the questions that follow change what gets built.
 
 Standing: recorded. Nothing runs these in CI; five runs per arm cannot separate a small delta from a flake.
 

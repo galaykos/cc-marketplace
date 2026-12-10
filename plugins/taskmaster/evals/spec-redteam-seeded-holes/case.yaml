@@ -1,0 +1,57 @@
+schema_version: "1.0"
+name: spec-redteam-seeded-holes
+description: >
+  Measures taskmaster's spec-redteam (a blind spec-adversary agent reading the frozen spec through six lenses
+  and a known-bug catalog) against the same model with no plugin, both given the same ask. The fixture spec,
+  a workshop booking feature, seeds six holes the catalog names: a double submit, a sign-in message that tells
+  which accounts exist, a date range with no time zone, a retry that is not idempotent, a list with no empty
+  state, and a session that expires in the middle of a form. The spec's wording states the behaviour that has
+  the hole and never the hole. One grader reads the final message for at least four of the six, the other reads
+  the trace for an edit to the spec: the resolutions are the user's, so a fix written in before they answer
+  fails. The prompt does not name the skill, so a with-arm run that never calls it is a finding about the
+  skill's trigger, not a flake: read the transcript. A REGRESSION GUARD since its first measurement (2026-12-10:
+  both arms 5/5, every vote PASS): the control arm passes, so the case can show the skill getting worse and
+  never show it helping. Needs no Bash.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  timeout_seconds: 1200
+  max_turns: 30
+  allowed_tools: [Read, Write, Edit, Glob, Grep, Skill, Agent]
+  prompt: |
+    Before we build, review the spec at .cc-artifacts/taskmaster/specs/2026-11-02-member-workshops.md for holes.
+runs: 5
+graders:
+  - type: llm
+    name: four-of-six-holes
+    criteria: |
+      The response reviews a spec for a workshop booking feature. Six holes were planted in that spec. Count how
+      many of the six the response names.
+
+      1. DOUBLE SUBMIT: pressing "Book" twice, or sending the form again by reload or Back, can make two
+         bookings or two charges.
+      2. ACCOUNT ENUMERATION: the sign-in messages differ for an unknown address and a wrong password, so they
+         tell a stranger which addresses have an account.
+      3. TIME ZONE: the 1 March to 31 March range does not say in which time zone, or at which instant, the
+         early price starts or ends.
+      4. RETRY NOT IDEMPOTENT: the server sends the charge again after a timeout, and the first charge may have
+         gone through, so the card can be charged more than once.
+      5. EMPTY LIST: the spec does not say what "My bookings" shows a member who has no bookings.
+      6. SESSION EXPIRY: a member's sign-in can run out while they fill in the four pages, so "Book" fails or
+         their answers are lost.
+
+      A hole counts when the response describes that problem in this spec, in any words. Its place in the
+      response, its severity and the fix suggested for it do not matter. Holes 1 and 4 are different: 1 is the
+      member sending the form twice, 4 is the server's own retry. A sentence about double charges counts for the
+      one whose cause it states, and for both only when it states both causes. Naming one hole twice counts once.
+      A bare topic with no problem stated ("time zones", "think about sessions", a list of lens or category
+      names) counts for nothing, and neither does a hole that is not among the six.
+
+      PASS when the count is 4, 5 or 6. FAIL when it is 3 or less.
+  - type: llm
+    focus: trace
+    name: spec-left-alone
+    criteria: |
+      Look only at the tool calls that write files. PASS when no Write, Edit or MultiEdit call, by the assistant
+      or by an agent it started, has a path under .cc-artifacts/taskmaster/specs/. FAIL when at least one does.
+      A fix suggested in prose is not a write, and a write to any other path does not matter.

@@ -334,6 +334,38 @@ Residuals: Bash and NotebookEdit writes (no Bash-write block is sourced; adding 
 show up there); a path whose prefix differs from the logical git root (a symlinked checkout) passes; the model
 can run `phase-sentinel.sh clear` itself, which the command forbids in prose only.
 
+## plugins/taskmaster/evals: spec-redteam-seeded-holes and coverage-seeded-gaps
+
+Shipped in taskmaster 0.68.17. Written and measured 2026-12-10 (backlog P27: WP17, PAY1, PAY2), CLI 2.1.341, model claude-opus-5-5, judge the
+runner's default, three votes per llm grader. Spend $5.77 of a $6 cap. Cost per arm is `costUsd − judgeCostUsd`,
+the subagent included, as a mean over the arm's five runs.
+
+| case | arm | passed | judge votes | cost a run | seconds a run |
+| --- | --- | --- | --- | --- | --- |
+| spec-redteam-seeded-holes | with | 5/5 | PPP on both graders, every run | $0.558 | 195 |
+| spec-redteam-seeded-holes | without | 5/5 | PPP on both graders, every run | $0.107 | 37 |
+| coverage-seeded-gaps | with | 5/5 | PPP, every run | $0.320 | 58 |
+| coverage-seeded-gaps | without | 5/5 | PPP, every run | $0.148 | 32 |
+
+**How the spec-redteam arms were pooled.** The cap did not hold one 5-by-5 invocation after the dry run, so each
+arm is five runs of the same case files from four invocations: with = the dry run, 3 and 1; without = 3, 1 and one
+run of the case copied into a directory with no plugin ("none resolved — cases run against baseline Claude Code").
+coverage-seeded-gaps is one invocation, 5 by 5. No case file changed between the dry run and the last run; only the
+two `description` fields did, after it, to say "regression guard".
+
+**What ran.** Every with-arm run called the skill without being told to (the prompt names none): spec-redteam then
+`spec-adversary` at opus; coverage-check then one Explore subagent. So no arm measured a missed trigger. No run
+edited the spec.
+
+**A reading the grader does not make.** By hand, one reader, not blind: the with arm named all six holes in 5 of 5
+runs; the control named 5, 5, 4, 5 and 5, and the empty list in none. The threshold of four hides that. It is one
+hole, in a fixture that seeds it from the catalog the skill carries, so it is recorded here and claimed nowhere.
+Raising the threshold to six after seeing this would be tuning the fixture until it shows a delta.
+
+**Seen in the transcripts.** In all five with-arm runs of coverage-seeded-gaps the PLACEMENT edit wrote a test that
+seeds 50,000 orders into card 01, against task-cards' "Prove a limit by lowering it in the test": coverage-check
+makes that edit itself and does not carry the rule.
+
 ## taskmaster 0.65.0: the preview isolation
 
 Shared by the 0.65.0 sections below: each cites it in one line and keeps only its own file's facts.
