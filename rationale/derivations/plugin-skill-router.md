@@ -683,6 +683,14 @@ so cc_prompt_scheduled looks in the transcript for the call that scheduled it, o
 A host /loop tick is a frame, above.
 ```
 
+### The machinery refusal needs a Claude Code word (0.35.2, 2026-12-10)
+
+- PR #333 gave the reminder template this rule (`templates-and-blocks.md`, "2026-12-06 review, WP5"; its word-start group is older, from 2026-09-15). This hook kept the old pattern, so "fix the React hook", "fix the useAuth hook", "fix the webhook handler" and "write a DB trigger" drew no check.
+- Words added to #333's list, because "fix the plugin hook" and "write a Stop hook" hold none of its words: `plugin hook` and `stop hook` (adjacent: a bare Stop is English). Review added `claude hook`, `claude plugin`, `.claude/hooks`, skill-router and the remaining event names. Notification is left out: a React `Notification hook` is ordinary.
+- `ctx` is the head plus the same opening with only the backtick characters removed. Reading the second alone lost a `hooks.json` that long backtick spans pushed past 400 characters, and keeping the characters split "a `Stop` hook".
+- router, route and catalog are this hook's own nouns and need no such word: "fix the router hook" holds none. So "fix the API route" stays silent, as before.
+- `pc_route_prompt_greps` allows four greps over the head. The refusal is still one; its follow-ups read that grep's match and `ctx`, and pick no tool.
+
 ## plugins/skill-router/hooks/summary.sh
 
 Editor's note (2026-11-21, 0.34.1): the SessionEnd print of unflushed `pending_low` entries ("Low-confidence signals seen this session — consider: …") is removed, with its header clause. route.sh has written no `pending_low` since 0.34.0 (`route.test.sh` case 18 asserts it), so the block could not fire; `route.test.sh` case 18b asserts the hook prints nothing. The three `pending_low*` ledger fields stay, empty, because `scripts/turn-cost.sh --skills` still reads them from older rows. The header text below describes the hook before that change.

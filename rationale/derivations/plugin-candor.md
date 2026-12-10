@@ -1481,6 +1481,12 @@ glossary: the plugin does not ship that README, and the one marketplace clone ch
 about 250 bytes to every prompt. `context-budget.sh`'s fixtures never set a reader name, so the
 per-prompt cost (bytes, before → after: 655 → 882, 654 → 763, 654 → 845) was measured by hand.
 
+### The machinery guard yields to a clause that only asks for the switch (0.18.5, 2026-12-10)
+
+- The Claude Code words and `ctx` are skill-router 0.35.2's (`plugin-skill-router.md`, "The machinery refusal needs a Claude Code word"), with candor for skill-router. The guard's nouns here include skill and command, which that rule does not cover; they still block alone.
+- A wrong switch writes a level that outlasts the session, while a missed one costs a `/candor:level`. So a missing Claude Code word is not enough here: "fix the hook that turns terse mode on" and "test the hook with terse mode on" hold none and match the on trigger. The first cut listed wordings to refuse (terse beside the noun, or after a connective), and review found six it missed. The rule is now the reverse: beside a plugin, hook or reminder edit, only a clause that is nothing but the request counts.
+- Clauses end at punctuation, not at "and" or "then": "fix the hook to read the level and turn on terse mode" may describe the hook.
+
 ## plugins/candor/hooks/preamble.sh
 
 ### Header: the shebang

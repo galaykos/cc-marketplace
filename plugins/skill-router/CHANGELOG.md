@@ -2,6 +2,10 @@
 
 All notable changes to the skill-router plugin.
 
+## 0.35.2 — 2026-12-10
+
+- **A React hook or a DB trigger is work, so the tool-fit check speaks.** `route-prompt.sh` took any "fix … hook" or "write … trigger" for work on this machinery and stayed silent, webhooks and `useAuth` included. It now follows the reminder hooks' rule: the noun must start a word, and a plugin, hook, reminder or trigger counts only beside a Claude Code word in the prompt's opening (`hooks.json`, `plugin.json`, `.claude/hooks`, marketplace, "Claude Code", "plugin hook", "stop hook", skill-router, or an event name such as PreToolUse). "Fix the plugin hook" and "write a Stop hook" stay silent. Router, route and catalog still count on their own. Standing: gate — 55 `route-prompt-pins.test.sh` cases; the 15 that must speak fail on 0.35.1. Residuals: "audit the billing plugin", with no such word, now draws the check; "fix the Vite plugin hook" and "fix the API route" still do not.
+
 ## 0.35.1 — 2026-12-03
 
 - **`tests/compact.test.ts` type-checks on CLI 2.1.335 as well as the pinned 2.1.300.** Its file stubs read the fixture value once before narrowing, and the engine parameter is typed as `Engine` rather than derived from `test`, whose second argument 2.1.335 widens to `TestBody | TestOptions`. No module change. Standing: gate — `official-validate.sh` failed this plugin on 2.1.335 before the change and passes on both builds after it.
