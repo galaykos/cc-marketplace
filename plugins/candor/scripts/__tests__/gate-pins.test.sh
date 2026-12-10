@@ -94,7 +94,9 @@ printf '%s\n%s\n%s\n' "$LIVE" "$(git -C "$RP" rev-parse HEAD)" $(($(date +%s) - 
 expect "bg PID deadline: a fresh running.pid whose deadline passed a minute ago is ignored, the stop blocks" "$RP" "$CLEAN" 2 "$RUN_SUB"
 kill "$LIVE" 2>/dev/null; wait "$LIVE" 2>/dev/null
 
-RB="$WS/disclosure"; repo "$RB"
+RB="$WS/disclosure"; repo "$RB"; RBS="$RB/.cc-artifacts/task-runner/active-run.json"
+rbsent() { printf '%s' "$1" > "$RBS"; touch -t 200001010000 "$RBS"; }
+rbsent '{"slug":"t","closer":"close-run.sh"}'
 printf '{"closed_by":"close-run.sh","head":"%s","cards_total":1,"cards_done":1,"cards_parked":0}' "$(git -C "$RB" rev-parse HEAD)" > "$RB/.cc-artifacts/task-runner/gate-pass.json"
 mkdir -p "$RB/.cc-artifacts/task-runner/reductions"
 printf '{"kind":"dispatch","id":"zq7k","reason":"x"}' > "$RB/.cc-artifacts/task-runner/reductions/dispatch-zq7k.json"
@@ -105,6 +107,12 @@ T="$WS/said-earlier.jsonl"; { user "close the run"; asst "Reduced: zq7k, one dis
 expect "closing report: an id in an earlier message of the same turn is unread, the stop blocks" "$RB" "$T" 2 "never names"
 T="$WS/said-before.jsonl"; { asst "Reduced: zq7k, one dispatch."; user "close the run"; asst "All cards done."; } > "$T"
 expect "closing report: an id before the last human prompt is unread, the stop blocks" "$RB" "$T" 2 "never names"
+# A run register-run.sh did not mark as close-run.sh's: the last 200 lines of assistant text count, as before 0.18.4.
+rbsent '{"slug":"t"}'
+T="$WS/said200.jsonl"; { asst "Reduced: zq7k, one dispatch."; zebra 199; } > "$T"
+expect "disclosure tail, unmarked run: an id on the 200th-last line of assistant text counts as named" "$RB" "$T" 0 "__NONE__"
+T="$WS/said201.jsonl"; { asst "Reduced: zq7k, one dispatch."; zebra 200; } > "$T"
+expect "disclosure tail, unmarked run: an id on the 201st-last line is unread, the stop blocks" "$RB" "$T" 2 "never names"
 
 P="$WS/proj"; mkdir -p "$P/src"
 T="$WS/tail4000.jsonl"; { edit; lines '{"type":"progress"}' 3998; asst "Done."; } > "$T"

@@ -131,13 +131,16 @@ The prompt to each track-worker contains, in order:
 
 1. After the wave loop, run every remaining **serial** milestone inline in the main tree,
    in dependency order (normal per-card execution, the per-card dispatch/routing procedure is available here).
-2. Run **one** full project check suite on the merged run branch, AND the behavioral-gate
+2. Run **one** full project check suite on the merged run branch, through
+   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-receipt.sh" run --name suite -- bash -c '<whole suite>'` (the close reads its receipt), AND the behavioral-gate
    (`"${CLAUDE_PLUGIN_ROOT}/scripts/behavioral-gate.sh" --isolate --changed <all merged tracks' files>`
    in background Bash with `timeout: 7200000`, see the behavioral-gate skill) — the merged code is exercised here, not just re-linted.
    Under an `Ultra:`/`Goal:` marker (not `boost=off`) the code-redteam pass also runs here at the resolved `model`
    and `effort`, passed in as `agent()` parameters (per its skill) — it never reads the index
    itself, so an unpassed tier means it silently runs native.
-3. **Green** → delete merged track branches, `git worktree remove` their (clean)
+3. **Green** → close the run first, every worktree still there, with
+   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/close-run.sh" --session "${CLAUDE_SESSION_ID}"` from the repo root (`commands/run.md` step 4
+   says what each exit means and which lines the report copies). Exit 0 → delete merged track branches, `git worktree remove` their (clean)
    worktrees, `track-ports.sh release --id <slug>` each, drop the lock, hand off to `git-workflow:finish` on the run branch.
 4. **Red** → do NOT rollback. Preserve the run branch, all track branches, and their
    worktrees; report the failure and point the user at the retained branches for bisection.

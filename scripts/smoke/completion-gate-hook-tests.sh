@@ -97,10 +97,14 @@ check "registered + no gate-pass (block) -> exit 2" "TASK_RUNNER_STOP_GATE=block
 printf '{"closed_by":"close-run.sh","head":"%s"}' "$HEAD" > "$GP"
 check "gate-pass matches HEAD (block) -> allow, silent" "TASK_RUNNER_STOP_GATE=block" "$J" 0 __NONE__
 
-# 4b) a gate pass at HEAD that task-runner's close-run.sh did not write (no closed_by) -> BLOCK naming the script
+# 4b) a gate pass at HEAD that task-runner's close-run.sh did not write (no closed_by): BLOCK naming the script on a run
+#     register-run.sh marked (closer), allow on one an older task-runner registered
 printf '{"head":"%s"}' "$HEAD" > "$GP"
+check "gate-pass at HEAD with no closed_by, run not marked -> allow, silent" "TASK_RUNNER_STOP_GATE=block" "$J" 0 __NONE__
+cp -p "$SENT" "$WS/sent.keep"; jq -c '.closer = "close-run.sh"' "$WS/sent.keep" > "$SENT"; touch -r "$WS/sent.keep" "$SENT"
 check "gate-pass at HEAD with no closed_by (block) -> exit 2 naming close-run.sh" "TASK_RUNNER_STOP_GATE=block" "$J" 2 "close-run.sh did not write it"
 check "gate-pass at HEAD with no closed_by (warn) -> print-only exit 0" "TASK_RUNNER_STOP_GATE=warn" "$J" 0 "close-run.sh did not write it"
+cp -p "$WS/sent.keep" "$SENT"
 
 # 5) registered + STALE gate-pass (wrong head), block -> BLOCK
 printf '{"closed_by":"close-run.sh","head":"deadbeefdeadbeef"}' > "$GP"

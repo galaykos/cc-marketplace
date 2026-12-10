@@ -402,7 +402,8 @@ The script does it in a fixed order:
 
 1. the card counts through `card-status.sh`, then `coverage-close.sh` and `park-check.sh` on the registered index;
 2. the suite receipt for HEAD (`check-receipt.sh check --name suite`) and `bg/bg-<HEAD>.json`'s verdict, or the
-   `coverage-bg-<HEAD12>` reduction beside `no-behavioral-coverage`;
+   `coverage-bg-<HEAD12>` reduction beside `no-behavioral-coverage`; a suite that cannot pass here (none, red before the run,
+   rewriting files git sees) closes on `reduction-record.sh --kind suite --id suite-<HEAD12>`, named in the report;
 3. then `gate-pass.json` (`closed_by`, the counts, `coverage` and its `not_delivered` criteria), the rename of
    `active-run.json` to `closed-run.json`, the phase sentinel cleared, and `run-cost.sh`'s line printed last.
 
@@ -410,14 +411,14 @@ The script does it in a fixed order:
 |---|---|
 | 0 | closed: the lines the closing report copies (`Cards:`, `Coverage:`, `Not delivered:`, `Skipped:`, `Parked:`, `Reduced:`, the cost) |
 | 1 | not closable yet: no pass written (one naming HEAD is removed, a `closed-run.json` is active again): an index that is gone or has no numbered card row, a `status:` cell (a word outside card-status.sh's list, as a run started before 0.68.10 may hold) with the `card-status.sh` call that fixes it, an open card, park-check's `unclassified:` or `split-orphan:`, a stale suite receipt, a missing or red verdict, or a behavioral gate still running on HEAD, which is waited for |
-| 2 | usage, no registered run, a `closed-run.json` left by another HEAD or session, or the run is another session's or branch's |
+| 2 | usage, no registered run, a `closed-run.json` left by another session or an unrelated commit, or the run is another session's or branch's |
 
 A criterion with no done card (`missing:`), some (`partial:`) or none covering it (`uncovered:`) does not stop the
 close: the report names each under a `Not delivered:` line, and candor's clause 4 sends back a report that does not (the
 user's pick, 2026-12-09: never silent, never a stall for an honest report). An index with no `## Coverage` table
 (coverage-close's exit 3) or a run with no taskmaster index closes with `Coverage: not checked` and the reason. A second
-call at the same HEAD refreshes the pass; one that finds a card open again reopens the run. A run file this session
-renamed by hand at this HEAD is closed here too. `--check` reads the index alone and changes nothing: step 4 calls it first,
+call, at the same HEAD or after a later commit (a fix after a send-back, a retried card), closes the same run again, its
+start and its records kept; one that finds a card open again reopens it. A run file renamed by hand is closed here too. `--check` reads the index alone and changes nothing: step 4 calls it first,
 so a card that still needs a commit is found before the review and the gates read HEAD. **Standing: gate** for what the
 script computes and refuses (`scripts/__tests__/close-run.test.sh`, and the repo's
 `scripts/smoke/completion-gate-hook-tests.sh` end to end with candor); with candor installed, a stop whose gate pass the
@@ -469,7 +470,7 @@ within budget and the team then finished most of them.
   findings, 3 no card table.
 
 Standing: the status shape is a **gate where run** (`scripts/__tests__/park-check.test.sh`, 15
-cases; `/task-runner:run` step 4 calls it and nothing forces the call). Whether a written
+cases; `scripts/close-run.sh` runs it at every close, and `/task-runner:run` step 4's call of that script is agent-graded). Whether a written
 reason is true is **recorded**: a worker can write `evidence` over a forecast. The source run
 proved theorems with a machine checker; no code run has measured these rules, and there is
 no eval for them. Text: task-execution § Hard cards, and clause 10 of the discipline preamble
@@ -485,7 +486,8 @@ repo root and records it in `.cc-artifacts/task-runner/receipt.json`: the commit
 working tree, and the check's command (each argument quoted as given), exit status, time and a
 log of its last 60 output lines (`.cc-artifacts/task-runner/receipts/suite-<commit>.txt`). A run at
 another commit or on another tree replaces the receipt; at the same ones, a failed check is
-replaced only by the same command run again. `check --name suite [--cmd '<command>']` prints
+replaced only by the same command run again, or by another that passes with `--replaces-failed "<why>"`: the entry
+then keeps the failed command and the reason, and `check`'s line says both. `check --name suite [--cmd '<command>']` prints
 `fresh: suite passed at <commit> (<command>)` and exits 0 only when the receipt names HEAD, the
 suite exited 0, its own log ends `exit 0`, the command is the one `--cmd` names, and nothing
 changed since: no tracked file edited or staged, no untracked file added or changed outside

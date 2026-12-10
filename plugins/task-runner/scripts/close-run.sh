@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# close-run.sh [--session <id>] [--check] — closes the registered run at run.md step 4: counts the cards through card-status.sh, runs coverage-close.sh and park-check.sh, checks the suite receipt (check-receipt.sh check --name suite) and bg/bg-<HEAD>.json, then writes gate-pass.json (closed_by close-run.sh, the counts, coverage and its not_delivered criteria), renames active-run.json to closed-run.json, clears the session's phase and prints run-cost.sh's line with the lines the closing report copies. --check, before the review and the gates, checks the index alone and changes nothing. Exit 0 closed (again: refreshed), 1 not closable yet (each line printed, a pass at HEAD removed, a closed-run.json active again), 2 usage, no run, another HEAD's, branch's or session's.
-# Misses: a card marked done whose work is not done, a suite command that is not the whole suite, a suite still running (a behavioral gate still running is seen), a gate-pass.json written by hand with closed_by (rv-consent.sh notes the write), the range review and the per-card records (candor's clause 4 reads them), C6's out-of-scope list.
+# close-run.sh [--session <id>] [--check] — closes the registered run at run.md step 4: counts the cards through card-status.sh, runs coverage-close.sh and park-check.sh, checks the suite receipt (check-receipt.sh check --name suite) and bg/bg-<HEAD>.json, or the reduction recorded for either, then writes gate-pass.json (closed_by close-run.sh, the counts, coverage and its not_delivered criteria), renames active-run.json to closed-run.json, clears the session's phase and prints run-cost.sh's line with the lines the closing report copies. --check, before the review and the gates, checks the index alone and changes nothing. Exit 0 closed (again: refreshed), 1 not closable yet (each line printed, a pass at HEAD removed, a closed-run.json active again), 2 usage, no run, or another branch's or session's.
+# Misses: a card marked done whose work is not done, a suite command that is not the whole suite, a suite still running, a behavioral gate running in a sandbox's own PID namespace, a gate-pass.json written by hand with closed_by (rv-consent.sh notes the write), the range review and the per-card records (candor's clause 4 reads them), C6's out-of-scope list.
 # Why, limits, history: rationale/derivations/plugin-task-runner.md § plugins/task-runner/scripts/close-run.sh
 set -uo pipefail
 
@@ -21,22 +21,31 @@ tr_state_dir() {
   fi
   printf '%s\n' "$new"
 }
-# gate_running: the PID of a behavioral-gate.sh still running on HEAD, from bg/running.pid (PID, HEAD, deadline), as candor's bg_running judges it.
+# gate_running: the PID of a behavioral-gate.sh still running on HEAD, from bg/running.pid (PID, HEAD, deadline): that PID's own command line, and no caller of this script.
 gate_running() {
-  local f="$TR/bg/running.pid" pid="" sha="" dl="" p
+  local f="$TR/bg/running.pid" pid="" sha="" dl="" p=$$
   [ -r "$f" ] || return 1
   { read -r pid || :; read -r sha || :; read -r dl || :; } < "$f"
   [ "$sha" = "$HEAD" ] || return 1
   case "$pid" in '' | *[!0-9]*) return 1 ;; esac
   case "$dl" in '' | *[!0-9]*) ;; *) [ "$(date +%s)" -lt "$dl" ] || return 1 ;; esac
-  if [ ! -d /proc/self ]; then kill -0 "$pid" 2>/dev/null && printf '%s' "$pid"; return; fi
-  grep -qsE 'behavioral-gat[e]\.sh' "/proc/$pid/cmdline" && { printf '%s' "$pid"; return 0; }
-  # A sandbox records its own namespace's PID: any behavioral-gate.sh working under this repo counts.
-  for p in $(grep -lsE 'behavioral-gat[e]\.sh' /proc/[0-9]*/cmdline 2>/dev/null); do
-    case "$(readlink "${p%/cmdline}/cwd" 2>/dev/null)/" in "$ROOT"/*) printf '%s' "$pid"; return 0 ;; esac
+  while [ "${p:-1}" -gt 1 ] 2>/dev/null; do
+    [ "$p" != "$pid" ] || return 1
+    if [ -d /proc/self ]; then p=$(sed -n 's/^PPid:[[:space:]]*//p' "/proc/$p/status" 2>/dev/null)
+    else p=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' '); fi
   done
-  return 1
+  if [ -d /proc/self ]; then tr '\0' ' ' < "/proc/$pid/cmdline"; else ps -o args= -p "$pid"; fi 2>/dev/null |
+    grep -qE 'behavioral-gat[e]\.sh' && printf '%s' "$pid"
 }
+# reduced <record> <id> <what>: notes reductions/<record>.json for the report when this run recorded it.
+reduced() {
+  local f="$TR/reductions/$1.json" r
+  [ -f "$f" ] && newer "$f" "$SRC" || return 1
+  r=$(jq -r '.reason // "" | strings' "$f" 2>/dev/null | tr '\n' ' ')
+  note "Reduced: $2 — ${r:-no reason recorded} ($3)"
+}
+# holds <sha>: HEAD's history holds that commit.
+holds() { case "$1" in '' | *[!0-9a-f]*) return 1 ;; esac; git -C "$ROOT" merge-base --is-ancestor "$1" "$HEAD" 2>/dev/null; }
 # newer <a> <b>: a is newer than b; -nt reads whole seconds under bash 3.2, so find decides a tie, as candor's gate.sh does.
 newer() { [ "$1" -nt "$2" ] || { ! [ "$2" -nt "$1" ] && [ -n "$(find -L "$1" -prune -newer "$2" 2>/dev/null)" ]; }; }
 
@@ -61,15 +70,23 @@ OWNER=${CLAUDE_CODE_SESSION_ID:-$SESSION}
 case "$OWNER" in *[!A-Za-z0-9._-]*) OWNER="" ;; esac
 [ -n "$SESSION" ] || SESSION=$OWNER
 
-# The run to close: active-run.json, else a closed-run.json candor's clause 4 still holds (no other session's, the gate pass at
-#   HEAD or absent): one this script closed is closed again, one renamed by hand is closed here.
+# The run to close: active-run.json, else this session's closed-run.json: its gate pass at HEAD or absent (candor's clause 4 still
+#   holds that run), or at a commit HEAD has moved on from (a fix after a send-back, a retried card, an amended commit). Closed
+#   by this script it is closed again; renamed by hand, it is closed here. The file's time and start_sha stay.
 SRC=$SENT; again=0; hand=0
 if [ ! -f "$SENT" ]; then
   [ -f "$CLOSED" ] || die "no registered run: $TREL/active-run.json does not exist; register-run.sh registers one"
   was=$(jq -r 'if type == "object" then .head // "" else "" end' "$GP" 2>/dev/null) || was=""
   by=$(jq -r 'if type == "object" then .closed_by // "" else "" end' "$GP" 2>/dev/null) || by=""
   cown=$(jq -r 'if type == "object" then .session_id // "" else "" end' "$CLOSED" 2>/dev/null) || cown=""
-  if { [ -z "$was" ] || [ "$was" = "$HEAD" ]; } && { [ -z "$cown" ] || [ -z "$OWNER" ] || [ "$cown" = "$OWNER" ]; }; then
+  mine=0
+  if [ -z "$cown" ] || [ "$cown" = "$OWNER" ]; then
+    mine=1
+    [ -z "$was" ] || holds "$was" || { [ -n "$cown" ] && holds "$(jq -r '.start_sha // "" | strings' "$CLOSED" 2>/dev/null)"; } || mine=0
+  elif [ -z "$OWNER" ]; then
+    case "$was" in '' | "$HEAD") mine=1 ;; esac
+  fi
+  if [ "$mine" = 1 ]; then
     SRC=$CLOSED; again=1
     [ "$by" = close-run.sh ] || hand=1
   else
@@ -183,8 +200,15 @@ if [ "$CHECK" = 1 ]; then
 fi
 
 sout=$(cd "$ROOT" && bash "$here/check-receipt.sh" check --name suite 2>&1); src=$?
+swhy=$(printf '%s' "$sout" | sed -n '$s/^stale: //p')
 if [ "$src" = 0 ]; then note "Suite: $(printf '%s' "$sout" | sed -n '1s/^fresh: //p')"
-else block "suite: $(printf '%s' "$sout" | sed -n '$s/^stale: //p'): run the whole suite at this commit through check-receipt.sh run --name suite -- bash -c '<the whole suite>' (run.md step 4), then close-run.sh again"
+elif ! reduced "suite-suite-$H12" "suite-$H12" "suite: $swhy"; then
+  failed=$(jq -r --arg h "$HEAD" 'select(.head == $h) | .checks.suite | select(type == "object" and .exit != 0) | .cmd | strings' "$TR/receipt.json" 2>/dev/null | tr -d '\000-\037')
+  if [ -n "$failed" ]; then
+    swhy="$swhy, the command it recorded being: $failed"
+    fix="fix what that reports and run it again or, when it was not the suite (a typo), run the suite through check-receipt.sh run --name suite --replaces-failed \"<why>\" -- bash -c '<the whole suite>', which records both"
+  else fix="run the whole suite at this commit through check-receipt.sh run --name suite -- bash -c '<the whole suite>' (run.md step 4)"; fi
+  block "suite: $swhy: $fix, then close-run.sh again. No suite here, one red before this run, or one that rewrites files git tracks or sees: record that with reduction-record.sh --kind suite --id suite-$H12 --reason \"<why>\""
 fi
 if [ -d "$TR/bg" ]; then
   rec="$TR/bg/bg-$HEAD.json"; v=""
@@ -195,13 +219,10 @@ if [ -d "$TR/bg" ]; then
   elif [ ! -f "$rec" ]; then
     block "behavioral gate: no verdict record for HEAD $H12 ($TREL/bg/bg-<head>.json): run behavioral-gate.sh --isolate on the run's changed files after the last commit (run.md step 4), then close-run.sh again"
   else
-    red="$TR/reductions/coverage-bg-$H12.json"
     case "$v" in
       covered | no-executable-surface) note "Behavioral gate: $v at $H12." ;;
       no-behavioral-coverage)
-        if [ -f "$red" ] && newer "$red" "$SRC"; then
-          r=$(jq -r '.reason // "" | strings' "$red" 2>/dev/null | tr '\n' ' ')
-          note "Reduced: bg-$H12 — ${r:-no reason recorded} (behavioral gate: no-behavioral-coverage, no runner here)"
+        if reduced "coverage-bg-$H12" "bg-$H12" "behavioral gate: no-behavioral-coverage, no runner here"; then :
         else
           block "behavioral gate: no-behavioral-coverage at $H12: add tests a runner here runs, or, when a changed language has no runner in the project, record it with reduction-record.sh --kind coverage --id bg-$H12 --reason \"<which files, why no runner>\""
         fi ;;

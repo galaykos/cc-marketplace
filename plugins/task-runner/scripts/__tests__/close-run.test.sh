@@ -241,5 +241,51 @@ is "another session's run, by --session: exit 2" "$rc" 2; run --session sA; is "
 # 22) the line telling the model to copy opens no Not delivered: window in candor's read of the report
 case "$(printf '%s\n' "$out" | grep -i 'copy the lines')" in *'ot delivered:'*) bad "the copy line holds no Not delivered: heading" ;; '') bad "the copy line is gone" ;; *) ok "the copy line holds no Not delivered: heading" ;; esac
 
+# 23) a receipt holding another command's failed run: its command and the recorded way out are printed, and that way out closes
+fresh 'done' 'done' 'done'; (cd "$R" && bash "$CKR" run --name suite -- bash -c 'npm_tset' >/dev/null 2>&1); run
+is "failed receipt: exit 1" "$rc" 1; has "failed receipt: names the recorded command" "bash -c npm_tset"; has "failed receipt: names the way out" "--replaces-failed"
+(cd "$R" && bash "$CKR" run --name suite -- true >/dev/null 2>&1); run
+is "failed receipt: another command alone replaces nothing: exit 1" "$rc" 1
+(cd "$R" && bash "$CKR" run --name suite --replaces-failed "a typo, not the suite" -- true >/dev/null 2>&1); run
+is "failed receipt replaced, its reason recorded: exit 0" "$rc" 0
+has "failed receipt replaced: the report line says so" "it replaced the failed run of bash -c npm_tset (exit 127): a typo, not the suite"
+
+# 24) a suite that cannot pass here, recorded as a reduction for this HEAD, closes and is a report line
+nosuite() { (cd "$R" && bash "$S/reduction-record.sh" --kind suite --id "$1" --reason "no suite in this project" >/dev/null 2>&1); }
+fresh 'done' 'done' 'done'; rm -f "$TRD/receipt.json"; run; has "no suite: the line names the reduction" "reduction-record.sh --kind suite --id suite-$H12"
+nosuite suite-0123456789ab; run; is "a suite reduction for another commit: exit 1" "$rc" 1
+nosuite "suite-$H12"; run
+is "a suite reduction for this HEAD: exit 0" "$rc" 0; has "a suite reduction is a report line" "Reduced: suite-$H12 — no suite in this project"
+fresh 'done' 'done' 'done'; rm -f "$TRD/receipt.json"; nosuite "suite-$H12"; touch -t 199901010000 "$TRD/reductions/suite-suite-$H12.json"; run
+is "a suite reduction older than the run: exit 1" "$rc" 1
+
+# 25) bg/running.pid counts only while its own PID is a behavioral-gate.sh that is not this close's own caller
+fresh 'done' 'done' 'done'; rm -f "$TRD/bg/bg-$HEAD.json"
+(cd "$R" && exec bash "$T/behavioral-gate.sh" >/dev/null 2>&1) & OPID=$!; sleep 0.3; pidf "$GPID" "$HEAD" "$soon"; run
+has "gate gone, another process under the repo naming the script: run it" "no verdict record for HEAD $H12"
+kill "$OPID" 2>/dev/null; pkill -P "$OPID" 2>/dev/null; wait "$OPID" 2>/dev/null
+out=$(cd "$R" && bash -c 'printf "%s\n%s\n%s\n" "$$" "$1" "$2" > "$3"; bash "$4"; : behavioral-gate.sh' x "$HEAD" "$soon" "$TRD/bg/running.pid" "$CR" 2>&1); rc=$?
+has "running.pid naming this close's own caller: run it" "no verdict record for HEAD $H12"
+
+# 26) HEAD moved after the close (a fix after a send-back, a retried card): still this session's run, start_sha and time kept
+gates() { (cd "$R" && bash "$CKR" run --name suite -- true >/dev/null 2>&1); printf '{"head":"%s","verdict":"covered"}' "$HEAD" > "$TRD/bg/bg-$HEAD.json"; }
+commit() { printf 'fix\n' >> "$R/src/a.sh"; g commit -qa "$@"; HEAD=$(g rev-parse HEAD); H12=${HEAD:0:12}; }
+moved() { fresh 'done' 'done' 'done'; sha=$(jq -r .start_sha "$TRD/active-run.json"); run; [ "$rc" = 0 ] || bad "fixture: the first close (rc=$rc out=$out)"; commit -m fix; }
+moved; gates; run
+is "closed, then a commit: exit 0" "$rc" 0
+is "closed, then a commit: the pass names the new HEAD, the run keeps its start_sha" "$(jq -r .head "$TRD/gate-pass.json") $(jq -r .start_sha "$TRD/closed-run.json")" "$HEAD $sha"
+[ -z "$(find "$TRD/closed-run.json" -newer "$I")" ] && ok "closed, then a commit: the run's time is kept, so its records still count" || bad "closed, then a commit: the run's time moved"
+moved; run
+is "closed, then a commit, no gate run yet: exit 1" "$rc" 1
+[ -f "$TRD/active-run.json" ] && [ -z "$(find "$TRD/active-run.json" -newer "$I")" ] && ok "closed, then a commit, no gate run yet: active again, its time kept" || bad "closed, then a commit: reopen ($(ls "$TRD"))"
+moved; gates; owned; CENV="CLAUDE_CODE_SESSION_ID=sB"; run; CENV=""
+is "another session's closed run, then a commit: exit 2" "$rc" 2
+CENV="CLAUDE_CODE_SESSION_ID=sA"; run; CENV=""; is "this session's closed run, then a commit: exit 0" "$rc" 0
+moved; g checkout -q -b elsewhere; run
+is "closed, then a commit on another branch: exit 2" "$rc" 2; has "closed, then a commit on another branch: named" "registered on branch run and HEAD is on elsewhere"
+g checkout -q run
+fresh 'done' 'done' 'done'; commit -m work; gates; run; owned; commit --amend -m work2; gates; CENV="CLAUDE_CODE_SESSION_ID=sA"; run; CENV=""
+is "closed, then the closed commit amended, this session's: exit 0" "$rc" 0
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

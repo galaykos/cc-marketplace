@@ -1617,6 +1617,14 @@ to run (exit 5): the command runs, and since the tree digest needs a temp index 
 why. TAIL_LINES stays 60, nothing in the code argues for another; CHECK_RECEIPT_TAIL_LINES sets another whole number, and
 anything else is a usage error.
 
+### --replaces-failed (0.68.13)
+
+A different command never replaces a failed run at one commit and tree, so `false` then `true` stays red. Once close-run.sh
+read the receipt, that made one mistyped first command final for the commit. The flag takes the reason, works only for a
+passing run, and keeps `replaced: {cmd, exit, why}` in the entry, carried into later runs of the same check there, so `check`
+and the closing report say what was replaced. git-workflow's receipt-fresh.sh reads the receipt on its own and does not print
+it. Nothing checks the reason.
+
 ## plugins/task-runner/scripts/close-run.sh
 
 New in 0.68.13: ledger row WP11 (plugin review 2026-12-06: SYNTHESIS §3 WP11, TR review I2), carrying F22, H18, H29's second
@@ -1634,8 +1642,8 @@ Order and exits. The counts (card-status.sh `--list --words`), then coverage-clo
 no record). Exit 1 prints one line per blocker and writes no pass; a gate-pass.json naming HEAD is removed then, since it
 no longer holds (an earlier close at this commit, or one typed by hand). Exit 2 is a run that is not this session's to close:
 none registered, another session's (register-run.sh from this session takes it over and keeps its records), another branch's,
-or only a closed-run.json left by another HEAD or session (a crashed run), which is named and left alone: register-run.sh
-deletes it at the next registration, and candor's clause 4 retires it once HEAD moves past its pass.
+or only a closed-run.json left by another session or an unrelated commit (a crashed run), which is named and left alone:
+register-run.sh deletes it at the next registration.
 
 Picks made here (the coordinator's 12-08 blanket, "do your pick until we 100% done, take edge cases into account").
 - **Q19, a `missing:` line.** It does not stop the close: the criterion goes into `not_delivered` and the printed
@@ -1645,7 +1653,10 @@ Picks made here (the coordinator's 12-08 blanket, "do your pick until we 100% do
   index close with `Coverage: not checked — <reason>` and `"coverage":"not-checked"`, never called a gate.
 - **A second close.** At the same HEAD, from this session, it closes again (the pass is refreshed). So does a run file renamed
   by hand, before 0.68.13 the documented close: a typed pass at HEAD, or none, and this session's id or none. candor's clause 4
-  holds exactly that state, so refusing it (the PR's first commit did, saying "delete it") left no way to close. One that finds a blocker reopens the
+  holds exactly that state, so refusing it (the PR's first commit did, saying "delete it") left no way to close. HEAD may have moved since: a fix
+  after a send-back, or step 5's "Retry parked tasks now". The run is still this one when its pass's commit is in HEAD's
+  history and the file names this session or none, or, amended away, when it names this session and start_sha is. Refused at
+  first, which left only register-run.sh, whose new start_sha and time made every review and control record stale. One that finds a blocker reopens the
   run, closed-run.json back to active-run.json with its time kept, so the records still count and the hooks see a live run, rather than leaving a closed run whose index says otherwise.
 - **The suite receipt is required.** The TR review's K8 put the receipt read "inside WP11's script" rather than in candor;
   run.md has run the suite through check-receipt.sh since its receipts shipped.
@@ -1655,7 +1666,15 @@ Picks made here (the coordinator's 12-08 blanket, "do your pick until we 100% do
   `close-run.sh --check`, the index's part of the close, which changes nothing.
 - **A gate still running.** With no green verdict at HEAD and bg/running.pid naming a live behavioral-gate.sh on HEAD (candor's
   bg_running rule: the deadline, then /proc or kill -0), the line says to wait. behavioral-gate.sh takes no lock, so "run it"
-  started a second one beside the first. A suite still running leaves no such record and is still asked for.
+  started a second one beside the first. A suite still running leaves no such record and is still asked for. Only the recorded
+  PID's own command line counts, and never a caller of the script: candor's wider scan, any process under the repo naming
+  behavioral-gate.sh, found the Bash call running the close itself after a SIGKILL left running.pid. The scan is for a
+  sandbox's own PID namespace, which a Bash call cannot see out of, so it is left to candor's hook.
+- **A suite that cannot show green.** The receipt is the one record the close requires that master's candor never read, so
+  what a receipt cannot say became a dead end. A failed run of another command stays until that command passes: the line
+  prints it and check-receipt.sh's `--replaces-failed`. No suite, one red before the run, or one that rewrites files git
+  sees: `reduction-record.sh --kind suite --id suite-<HEAD12>`, newer than the run file, as the no-runner exit works; candor
+  already holds the report to naming each reduction.
 - **No numbered card row.** card-status.sh lists only rows whose id is digits, so a table of A1, A2 read as 0 of 0 cards and
   park-check's exit 3 blocked every close with no fix named. The line now says to number the Card column.
 
@@ -2147,6 +2166,13 @@ Round 2 (2026-12-09) corrects the H07 bullet below: with no taskmaster, or a wri
 
 - **H07.** The build sentinel was written by hand when the resolved writer left no per-session file (a taskmaster before 0.56.0) or when none was found, and the file and its `.claude/cc-phase/` twin were deleted first to tell the two apart, while `phase-sentinel.sh` said it was the one writer. Now register-run calls `scripts/phase.sh write build` and nothing else touches the sentinel: no taskmaster for the project means no sentinel and nothing on stderr, an older writer means whatever that writer does, and a legacy twin stays until the writer's clear removes it (the writer never touches the legacy path on a write, by design). The resolution chain moved into `templates/blocks/phase-writer.md` with the old order kept, the registry file read added when there is no CLI, and "not installed" made silent. Harness: "a writer that exits 0 without the per-session file: register-run writes none itself, silently" and "taskmaster not installed", both red on the 0.68.6 script.
 - **F20.** A fresh registration wrote `$SENT.tmp`, one name for every caller: two registrations at once truncated each other's temp file, and the second `mv` found nothing and exited 5 ("cannot write"); a file or link already at that name was written through. Both writes, the fresh one and a resume's re-claim (which used `$SENT.tmp.$$`), now take `mktemp "$TR/.active-run.XXXXXX"`, beside the target so the rename stays atomic. The code review the same day: the temp file takes the mode a redirect gives (0666 less the umask), not mktemp's 0600, and an EXIT trap (HUP, INT and TERM turned into exits) removes it when a registration ends between the temp file and the rename. Harness: "active-run.json is written with the umask's mode" and "a registration ended by TERM before its rename" (an `mv` shim sends the script TERM), both red on the first cut. Harness: "a file already at active-run.json.tmp is neither written through nor renamed into place" (red on 0.68.6: the link's target got the JSON) and "twelve registrations at once" (red on 0.68.6 in the run that checked it, one exit 5; a race, so not red every run).
+
+### closer (0.68.13)
+
+active-run.json gains `"closer":"close-run.sh"`: this task-runner ships the script, so candor 0.18.4 asks for the script's
+`closed_by` on this run. candor and task-runner update apart, and a run without the mark (an older task-runner, or one
+registered before the upgrade; a resume adds nothing) is held to candor 0.18.3's rules. candor's and the smoke's 0.18.3
+harnesses, whose run files carry no mark, pass unchanged against 0.18.4's hook.
 
 ## plugins/task-runner/scripts/negative-control.sh
 

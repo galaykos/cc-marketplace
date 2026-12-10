@@ -1247,10 +1247,18 @@ the behavioral-gate record for HEAD, runs coverage-close and park-check, and wri
 counts, `coverage` and the `not_delivered` criteria. Until then the model typed the pass, so its counts were its word
 (a run wrote `cards_done:8` while skipping reviews) and nothing read coverage-close's output back.
 
-- **closed_by.** A pass at HEAD without it draws one item, "a gate pass from close-run.sh". The field is no secret: a pass
+- **closed_by.** On a run register-run.sh marked `"closer":"close-run.sh"`, a pass at HEAD without it draws one item, "a gate pass
+  from close-run.sh". The field is no secret: a pass
   typed with it passes, and task-runner's rv-consent.sh notes the write. What it closes is the common path, a model following
-  old prose or improvising, which never writes the field. A task-runner older than CLOSE_RUN_SINCE has no close-run.sh; the
-  item says so, and the one-block-per-HEAD bound keeps it from stalling such a run.
+  old prose or improvising, which never writes the field. A run without the mark (an
+  older task-runner, or one registered before the upgrade) keeps every 0.18.3 rule: no closed_by, done and parked as typed,
+  ids read from the last 200 lines, the old wording. Asked of every run at first, it sent each close of an older task-runner
+  back once per commit, naming a script that task-runner does not have.
+- **closed-run.json after HEAD moved.** Removed at the first stop past its pass until now. task-runner's run.md step 5 offers
+  "Retry parked tasks now" in the closing turn, and the retry's behavioral gate runs in the background, so the turn ends while
+  it runs: the file went, and close-run.sh could only say "no registered run", whose advice (register-run.sh) starts a new
+  start_sha that makes every record stale. A marked run keeps it on its own branch; nothing is sent back, since a commit
+  after a close is also what /git-workflow:finish makes. Residual, as before: a run never closed again ends unchecked there.
 - **done and parked held to the index.** Since 0.18.3 `cards_total` and `cards_skipped` were compared with the card table;
   done and parked were not, so `done=3 parked=0` over an index with one parked card passed and set how many controls and
   reviews were owed. Both are compared now, under the same digit-id guard, and the note names the table's counts
@@ -1269,7 +1277,10 @@ counts, `coverage` and the `not_delivered` criteria. Until then the model typed 
   assistant message (DISCLOSURE_TAIL_LINES), so an id said mid-run counted at the close. They are read from CLOSING_JQ's
   report now, as skipped cards have been since 0.18.3. That waited on L352-Q4: run.md printed run-cost.sh's line after the
   report, so the report was not the final message and the stop was sent back once; close-run.sh now runs run-cost.sh and
-  prints its line last, before the report is written. gate-pins.test.sh's 200/201-line pin became three closing-report pins:
+  prints its line last, before the report is written. The final message is still not always the report: run.md step 5 asks an
+  AskUserQuestion after it, in the same turn, so the message before each AskUserQuestion since the last human prompt counts
+  too, as a sent-back stop's does (the last assistant text at or before the call, since the host may write text and call as
+  two entries). gate-pins.test.sh's 200/201-line pin became three closing-report pins:
   the final message counts however long the text before it, an earlier message of the same turn does not, nor one before
   the last human prompt.
 - **IDE context (#362's review).** A prompt typed in an IDE reaches the transcript as text blocks, the first

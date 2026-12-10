@@ -1007,8 +1007,8 @@ if command -v git >/dev/null 2>&1; then
   git -C "$RN" init -q && git -C "$RN" config user.email t@t.t && git -C "$RN" config user.name t
   git -C "$RN" add -A >/dev/null 2>&1 && git -C "$RN" commit -qm start
   NH=$(git -C "$RN" rev-parse HEAD); NTR="$RN/.cc-artifacts/task-runner"
-  printf '{"slug":"n","branch":"%s","index_path":"00-INDEX.md"}' "$(git -C "$RN" rev-parse --abbrev-ref HEAD)" > "$NTR/active-run.json"
-  touch -t 200001010000 "$NTR/active-run.json"
+  nsent() { printf '{"slug":"n","branch":"%s","index_path":"00-INDEX.md"%s}' "$(git -C "$RN" rev-parse --abbrev-ref HEAD)" "$1" > "$NTR/active-run.json"; touch -t 200001010000 "$NTR/active-run.json"; }
+  nsent ',"closer":"close-run.sh"'
   printf '# Cards\n\n| Card | Status |\n|---|---|\n| 01 | parked (evidence: x) |\n| 02 | done |\n| 03 | skipped (dropped) |\n' > "$RN/00-INDEX.md"
   npass() { jq -cn --arg h "$NH" --argjson x "$1" '{closed_by:"close-run.sh", head:$h, index_path:"00-INDEX.md", cards_total:3, cards_done:1, cards_parked:1, cards_skipped:1, coverage:"checked", not_delivered:[]} + $x' > "$NTR/gate-pass.json"; }
   nrun() { rm -rf "$RN/.cc-artifacts/candor"; gate "" "$(jq -cn --arg cwd "$RN" --arg tp "$1" \
@@ -1067,6 +1067,43 @@ if command -v git >/dev/null 2>&1; then
     jq -cn '{type:"user",message:{content:[{type:"text",text:"<ide_opened_file>The user opened the file src/build.ts in the IDE.</ide_opened_file>"},{type:"text",text:"wait"}]}}'
     asst "Paused."; } > "$T"; nrun "$T"
   qis "IDE context: a pause typed behind <ide_opened_file> lets the stop end" "$([ "$rc" = 0 ] && printf '%s' "$err" | grep -qF 'answered a pause request'; echo $?)"
+  # task-runner's run.md step 5 asks an AskUserQuestion after the report, in the same turn: the text before that call is the report too.
+  mkdir -p "$NTR/reductions"; printf '{"kind":"dispatch","id":"zq7k","reason":"x"}' > "$NTR/reductions/dispatch-zq7k.json"
+  npass '{"cards_done":1,"cards_parked":0,"cards_skipped":2,"not_delivered":["1. The export works"]}'
+  NREP=$(printf 'Run closed.\n\nNot delivered:\n- missing: 1. The export works\nSkipped: 02 — dropped\nSkipped: 03 — dropped\nReduced: zq7k — one dispatch')
+  nask() { jq -cn --arg t "$1" '{type:"assistant",message:{content:([if $t == "" then empty else {type:"text",text:$t} end] + [{type:"tool_use",id:"q1",name:"AskUserQuestion",input:{questions:[]}}])}}'; }
+  nans() { jq -cn '{type:"user",message:{content:[{type:"tool_result",tool_use_id:"q1",content:"Stop here"}]}}'; }
+  T="$WS/nask1.jsonl"; { user "run the cards"; nask "$NREP"; nans; asst "Left the branch as it is."; } > "$T"; nrun "$T"
+  qis "question: the report in the entry that asks is read, ids and criteria" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  T="$WS/nask2.jsonl"; { user "run the cards"; asst "$NREP"; nask ""; nans; asst "Left the branch as it is."; } > "$T"; nrun "$T"
+  qis "question: the report in the entry before the one that asks is read" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  T="$WS/nask3.jsonl"; { user "run the cards"; asst "$NREP"; asst "Working on it."; nask "Run closed."; nans; asst "Left the branch as it is."; } > "$T"; nrun "$T"
+  qis "question: text before it that names nothing is sent back, whatever came earlier" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qE 'how: 02 03 zq7k|how: zq7k 02 03' && printf '%s' "$err" | grep -qF -- '- 1. The export works'; echo $?)"
+  T="$WS/nask4.jsonl"; { user "run the cards"; nask "$NREP"; nans; asst "Left it."; user "now close it"; asst "Closed."; } > "$T"; nrun "$T"
+  qis "question: one before the last human prompt is another turn's" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF zq7k; echo $?)"
+  # A closed run whose HEAD moved on (a fix, a retried card) keeps its file on the run's branch, so close-run.sh can close it again
+  #   after a stop that only waits; left for another branch, or unmarked, it is removed, as before 0.18.4.
+  moved() { rm -f "$NTR"/*-run.json; nsent "$1"; mv "$NTR/active-run.json" "$NTR/closed-run.json"; printf '{"closed_by":"close-run.sh","head":"%s"}' "$NH" > "$NTR/gate-pass.json"; nrun "$T"; }
+  NB=$(git -C "$RN" rev-parse --abbrev-ref HEAD); echo c >> "$RN/a.txt"; git -C "$RN" commit -qam fix; T="$WS/nok.jsonl"
+  moved ',"closer":"close-run.sh"'
+  qis "closed run, then a commit: the stop passes and the run file stays" "$([ "$rc" = 0 ] && [ -z "$err" ] && [ -f "$NTR/closed-run.json" ]; echo $?)"
+  moved ''
+  qis "closed run, then a commit, unmarked: the run file is removed" "$([ "$rc" = 0 ] && [ -z "$err" ] && [ ! -e "$NTR/closed-run.json" ]; echo $?)"
+  moved ',"closer":"close-run.sh"'; git -C "$RN" checkout -q -b elsewhere; nrun "$T"
+  qis "closed run, then a commit on another branch: the run file is removed" "$([ "$rc" = 0 ] && [ -z "$err" ] && [ ! -e "$NTR/closed-run.json" ]; echo $?)"
+  git -C "$RN" checkout -q "$NB"; git -C "$RN" reset -q --hard "$NH"; rm -f "$NTR"/*-run.json
+  # A run register-run.sh did not mark (a task-runner before close-run.sh, or a run registered before the upgrade) closes by 0.18.3's
+  #   rules: a typed pass, done and parked not held to the index, an id named in any of the last 200 lines of assistant text.
+  nsent ''; npass '{"cards_done":0,"cards_parked":1,"cards_skipped":2}'; jq -c 'del(.closed_by, .not_delivered)' "$NTR/gate-pass.json" > "$WS/np" && cat "$WS/np" > "$NTR/gate-pass.json"
+  T="$WS/nold.jsonl"; { user "run the cards"; asst "Reduced: zq7k — one dispatch."; asst "$(printf 'Skipped: 02 — dropped\nSkipped: 03 — dropped')"; } > "$T"; nrun "$T"
+  qis "unmarked run: a typed pass, counts that add up and an id named earlier close it" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"
+  T="$WS/nold2.jsonl"; { user "run the cards"; asst "$(printf 'Skipped: 02 — dropped\nSkipped: 03 — dropped')"; } > "$T"; nrun "$T"
+  qis "unmarked run: an id named nowhere is still sent back" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'how: zq7k' && ! printf '%s' "$err" | grep -qF close-run.sh; echo $?)"
+  rm -f "$NTR/gate-pass.json"; nrun "$T"
+  qis "unmarked run: one not finished is told how its own task-runner closes it" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'plus the card counts, and rename' && ! printf '%s' "$err" | grep -qF close-run.sh; echo $?)"
+  nsent ',"closer":"close-run.sh"'; nrun "$T"
+  qis "marked run: one not finished is told to run close-run.sh" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "scripts/close-run.sh from the repo root"; echo $?)"
   rm -rf "$RN"
   rm -f "$RQ/00-INDEX.md" "$QSENT"
 else

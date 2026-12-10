@@ -159,7 +159,8 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
      `bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-receipt.sh" run --name suite -- bash -c '<whole suite>'`.
      The whole suite goes in as ONE argument: unquoted, the shell splits `a && b` and only `a`
      is recorded. It records the pass at this commit so `/git-workflow:finish` can reuse it; a
-     commit after it makes the receipt stale. AND
+     commit after it makes the receipt stale. A failed run stays recorded when another command passes: after a mistyped
+     first command, run the real suite with `--replaces-failed "<why>"`, which records both. AND
    - the **behavioral-gate** on the run's changed files —
      `"${CLAUDE_PLUGIN_ROOT}/scripts/behavioral-gate.sh" --isolate --changed "<the run's
      touched files>" [--entrypoint <bin>] [--differential 'flag::with::without']
@@ -194,10 +195,13 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
      for the HEAD the gate ran on, then close the run below as for a green gate.
      candor's Stop gate accepts that verdict only with that record for that HEAD. Code
      whose runner exists but has no tests is not this case: write the tests.
+   - **No suite that can pass** — the project has none, it was red before this run, or it rewrites files git sees: record
+     that for this HEAD the same way, `--kind suite --id suite-<first 12 chars of HEAD> --reason "<which, and why>"`.
+     A suite this run broke is not this case: fix it.
    Then close the run with ONE call, from the repo root, after both gates:
    `bash "${CLAUDE_PLUGIN_ROOT}/scripts/close-run.sh" --session "${CLAUDE_SESSION_ID}"`. It counts
    the cards through `card-status.sh`, runs `coverage-close.sh` and `park-check.sh` on the registered index, checks the
-   suite receipt (`check-receipt.sh check --name suite`) and the behavioral-gate record for HEAD (or the no-runner reduction),
+   suite receipt (`check-receipt.sh check --name suite`) and the behavioral-gate record for HEAD (or the reduction recorded for either),
    and only then writes `.cc-artifacts/task-runner/gate-pass.json` itself (the counts it read from the index, never yours),
    renames `active-run.json` to `closed-run.json`, clears this session's phase sentinel and runs `run-cost.sh`. Never
    write either file or rename the run file yourself: a hand-written one draws a note, and candor sends back a pass
@@ -209,15 +213,16 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
      `open:` — finish, park or (the user dropped it) skip the card. `unclassified:` — a card parked on no stated reason: make
      its smallest step and run its verify now, then park it with what that showed, or close it. `split-orphan:` — an index
      error to fix. `suite:` or `behavioral gate:` — that gate is not green for HEAD: run it, or fix what it
-     reports; a gate `still running` is waited for, never started again.
-   - **2**: no registered run, a `closed-run.json` left by another HEAD or session, or the run is another session's or branch's;
+     reports; a gate `still running` is waited for, never started again. A `suite:` line naming a command that was not the
+     suite is replaced with `--replaces-failed`, as above.
+   - **2**: no registered run, a `closed-run.json` left by another session or an unrelated commit, or the run is another session's or branch's;
      the line says what to do.
    - **0, closed**: copy the lines it prints into the closing report as printed. `Cards:` the counts. `Coverage:` checked, or
      not checked and why (no `## Coverage` table, coverage-close's exit 3, or no taskmaster index): then say so, and do not
      call coverage a gate for this run. `Not delivered:` each success criterion with no done card (`missing:`), only some
      (`partial:`) or none at all (`uncovered:`); the run still closes. Then each skipped card on its own line, `Skipped: <id> — <why>`,
      closed but not delivered. Each parked card with its reason (group them by reason, task-execution § Hard cards). A
-     `Reduced: bg-<HEAD12>` line when the no-runner exit was taken. Last, the `Process cost` line, what the run itself cost.
+     `Reduced: bg-<HEAD12>` or `Reduced: suite-<HEAD12>` line when that exit was taken. Last, the `Process cost` line, what the run itself cost.
    Standing: **gate** (`scripts/__tests__/close-run.test.sh`) for what close-run.sh computes and refuses; with candor installed,
    clause 4 sends back a stop whose gate pass close-run.sh did not write, whose counts differ from the index, or whose
    closing report leaves out a `Not delivered:` criterion or a skipped card (**gate**; a line naming them for another reason
@@ -230,9 +235,10 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    when they hold. The review observer and the skip-consent note still treat it as the run,
    so a review that block asks for is recorded; every other hook reads only
    `active-run.json`, so the run reads as ended at once. Without candor nothing retires
-   the closed file, and the next registration deletes it. close-run.sh run again at the same HEAD refreshes the pass, and
-   reopens the run (`closed-run.json` back to `active-run.json`) when a card is open again.
-   If either gate is RED, other than that recorded exit, the run is not complete: close-run.sh refuses it, and no done
+   the closed file, and the next registration deletes it. close-run.sh run again, at the same HEAD or after a later
+   commit (a fix after a send-back, a retried card), closes the same run again, its records still counting, and
+   reopens it (`closed-run.json` back to `active-run.json`) when a card is open again.
+   If either gate is RED, other than a recorded exit, the run is not complete: close-run.sh refuses it, and no done
    report is printed. A run may not report complete while any card is neither done, parked nor skipped.
 
 5. Handoff — on a green completion report, if the git-workflow plugin is
@@ -252,7 +258,7 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    `.claude-plugin/plugin.json`); with an older one, invoke `/git-workflow:finish`
    without it. Discard is never offered here; it stays behind `/git-workflow:finish`
    without `--to`. Standing: agent-graded. If tasks were parked, offer instead:
-   "Retry parked tasks now" / "Stop here" — one offer, not both. Headless: print the
+   "Retry parked tasks now" (then step 4 again, its close-run.sh call included) / "Stop here" — one offer, not both. Headless: print the
    exact next command.
 
 **Goal marker** (`Goal: true` in `00-INDEX.md`) — hands-off
