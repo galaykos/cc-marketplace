@@ -3,7 +3,7 @@
 # kind: command|hook|agent|skill · phase: understand|shape|decide|plan|build|verify|review|ship|any
 # yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
 # Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
-code-architecture:architecture-reviewer	agent	review	code-structure-review	diff adds or moves a module, an interface, or a public unit boundary, or a design doc / service topology was drafted or changed	-
+code-architecture:architecture-reviewer	agent	review	code-structure-review	diff adds or moves a module (a package, namespace, layer or directory of its own; a new file inside an existing one, such as src/utils/slugify.ts, or a test file is not one by itself — otherwise every file a feature adds in ES or Python would match), an interface (or a protocol or abstract type), or a public unit boundary (a new export from a package's public entry such as index.ts or __init__.py, or a changed public boundary), or a design doc / service topology was drafted or changed	-
 code-architecture:system-architect	agent	shape	system-topology-design	work spans more than one service, store, or async boundary	code-architecture:plan
 code-architecture:plan	command	plan	file-level-implementation-plan	invoked as /code-architecture:plan with a task or spec	code-architecture:plan-before-code
 code-architecture:plan-before-code	skill	plan	file-level-implementation-plan	non-trivial code is about to be written and the change shape is already settled: which files change, what each new unit owns, the interfaces, where code lives	approaches:approach-deliberation
