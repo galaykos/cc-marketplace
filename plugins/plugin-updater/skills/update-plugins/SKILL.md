@@ -31,8 +31,9 @@ Then:
    the flags (the `accept-guard` hook denies a Bash `claude plugin update|install` carrying `-y`,
    `--yes` or `--accept-command`); **recorded** for a flagless call of your own.
 2. **Relay, do not re-derive.** Give the `Folder:` line and the `Summary` counts, then every `Uninstalled`,
-   `Failed` and `Need you` line with its reason and the command the script printed for it. Group `Skipped` by reason
-   (orphaned entry, linked git worktree, CLI built-in) with the folders, not the plugin lists.
+   `Failed` and `Need you` line with its reason and the command the script printed for it. Group `Skipped` by reason:
+   orphaned entries and linked git worktrees with the folders, not the plugin lists; CLI built-ins, which have
+   no folder, as a count.
 3. **Exit code.** 0: done. 1: at least one failure or changed command needs the user; list them
    and stop. 2: a precondition is missing or a background run holds the lock; show the stderr
    line, which names it and the log to read.

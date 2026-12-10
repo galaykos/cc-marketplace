@@ -99,7 +99,7 @@ side. Tiebreak on blast radius, not on unease. **Reversible means the effect is
 reversible, not that the commit is** — `git revert` restores code, never a sent email, a
 deleted object, or a charged card; those are the risk clause, whatever the diff size.
 
-**Standing: agent-graded.** No script checks that "trivial" was judged honestly, that the
+**Standing: recorded.** No script or agent checks that "trivial" was judged honestly, that the
 size call was, or that the budget line below was met. The lines are mandatory so the
 judgments are at least visible and arguable in the transcript; that is the whole of their
 enforcement, and pretending otherwise would be the over-claim this marketplace's has-teeth
@@ -139,7 +139,7 @@ nothing is loaded or primed — the receiving command sets its own:
 Triage comes before loading, too: load and prime only on `trivial`. On `needs a spec` or
 `already spec'd` the block is `stack:`, `triage:` and `budget: 0 files, handed off` — the
 pipeline that takes the work loads its own skills, and five bodies loaded ahead of a
-handoff were read for nothing in a real session. Standing: agent-graded.
+handoff were read for nothing in a real session. Standing: recorded.
 
 ## Boundaries
 

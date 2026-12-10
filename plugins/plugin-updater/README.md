@@ -68,8 +68,8 @@ bash ~/.claude/plugins/marketplaces/cc-plugins-marketplace/plugins/plugin-update
 | `--dry-run` | List the installs that would be updated, checked or (with `--prune`) uninstalled, and why. Changes no install. |
 | `--last` | Print the last background run's log. |
 | `--no-refresh` | Skip `claude plugin marketplace update`; compare against the clones as they are. Without it, a dry run also refreshes them. |
-| `--scope user\|project\|local` | Only that scope. Repeatable. |
-| `--project PATH` | Only installs whose project folder is `PATH`, in place of the current folder; no user scope. Repeatable. |
+| `--scope user\|project\|local` | Only that scope, and the CLI's built-ins as skipped. Repeatable. |
+| `--project PATH` | Only installs whose project folder is `PATH`, in place of the current folder; no user scope but the CLI's built-ins, as skipped. Repeatable. |
 | `--plugin NAME` | Only that plugin, as `name` or `name@marketplace`. Repeatable. |
 
 Exit codes: **0** done, **1** at least one install failed or needs you, **2** a precondition is
@@ -120,7 +120,9 @@ the lock.
   than the one an install records, the run counts it as a failure, not "already current".
 - **It never updates a `managed` install**; policy sets those.
 - **It never updates or uninstalls a CLI built-in.** The CLI lists its own plugins as `<name>@builtin`, with no marketplace to
-  update from; `claude plugin update` answers `not_found`. They show once under "Skipped", also with `--prune`, and do not count as failed.
+  update from; `claude plugin update` answers `not_found`. Each run lists them in one
+  row under "Skipped", with `--prune`, `--project` and any `--scope` too, and they do not count as failed. Only `--plugin` leaves out
+  the ones it does not name.
 
 `--prune` cannot remove an orphaned entry: its folder is gone, so there is nowhere to run the
 uninstall from.
@@ -134,7 +136,7 @@ A plugin the marketplace has removed fails with `not_found`; its line carries th
 | --- | --- |
 | Updates run one at a time, never with `-y` or `--accept-command`, never with a terminal on stdin | **gate**: `scripts/__tests__/update-all.test.sh` |
 | A default run and the background run call `claude plugin update` only for the current folder and user scope | **gate**: the same harness |
-| Updates skip orphaned, worktree, `managed` and `@builtin` installs, and `--prune` never uninstalls a built-in; filters, exit codes and the lock hold | **gate**: the same harness |
+| Updates skip orphaned, worktree, `managed` and `@builtin` installs, `--prune` never uninstalls a built-in, and `--project` or `--scope` still counts the built-ins as skipped; filters, exit codes and the lock hold | **gate**: the same harness |
 | `--prune` uninstalls only installs whose plugin its marketplace removed, from their folder (a worktree of it included, another repository's never), keeping the data while another install remains, and reports one the CLI still lists as failed; without `--prune`, and in the background run, nothing is uninstalled | **gate**: the same harness |
 | The session-start hook returns before the background run ends, starts no run while one holds the lock or before the folder's interval, and reports a run once | **gate**: the same harness |
 | A model's Bash `claude plugin update`/`install` with `-y`, `--yes` or `--accept-command` is denied | **gate**: `scripts/__tests__/accept-guard.test.sh` |
