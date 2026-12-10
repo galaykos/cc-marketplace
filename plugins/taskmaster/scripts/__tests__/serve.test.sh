@@ -543,7 +543,9 @@ post("/_feedback", note("no cid"))
 stored.append(rows()[-1].get("cid", "no cid key"))
 eq("a cid that is not 16 lowercase hex digits, or none, is stored as null", stored, [None] * 8)
 n = len(rows())
-others = [post("/_feedback", note("other", project=p)) for p in ("000000000000", None, PROJECT.upper(), "")]
+# An all-digit id has no upper case (about 1 run in 280), so a letter replaces its first digit.
+cased = PROJECT.upper() if PROJECT.upper() != PROJECT else "A" + PROJECT[1:]
+others = [post("/_feedback", note("other", project=p)) for p in ("000000000000", None, cased, "")]
 eq("a post naming another project answers 409 and writes nothing", (others, len(rows()) == n), ([OTHER] * 4, True))
 s, d = post("/_feedback", note("mine", project=PROJECT))
 eq("a post naming this project, or none, is taken", (s, d.get("recorded"), post("/_feedback", note("no project"))[0]), (200, True, 200))
