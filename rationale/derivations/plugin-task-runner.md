@@ -345,6 +345,11 @@ A `$(…)` or backtick span may hold one (`$(git rev-parse HEAD | cut -c1-12)`):
 as the redirect's end. Residual: a name held in a variable (`> "$f"`) and a nested `$(…)`.
 ```
 
+### A skipped negative control (0.65.0)
+
+`negative-control.sh --skip`, a hand-written `nc-skip-*.json` and a redirect into one are noted like a reviewer skip; why,
+and the reduction the script files: `scripts/negative-control.sh` § --skip files a reduction, below.
+
 ### --exempt never prompts
 
 ```text
@@ -1530,7 +1535,7 @@ Not done: lerd's vite worker provisioning the gate's throwaway worktree (`public
 **2026-12-08, the pipefail race (task-runner 0.68.4).** Standing: `gate` for the 25 reads below, `recorded` for the rule.
 
 - **What shipped.** Under `set -euo pipefail`, 25 reads tested captured runner output as `printf '%s\n' "$CAP" | grep -q…`: the node `--test` fallback (2), `parse_js` (2), `parse_go` (3), `parse_php` (3), `parse_rs` (3), `parse_rb` (2), `parse_java` (4), `verdict_custom`'s empty regex, the `--help` probe's usage test, and the four `--differential` reads of `$out_with` and `$out_without`. The comment above `py_stats` already forbade the form; `py_stats`, `py_red_stats` and `py_ran` read here-strings.
-- **What it did.** `grep -q` stops at its first match. Once more than a pipe buffer follows the match, `printf` dies of SIGPIPE and pipefail makes 141 the test's status, read as no match. A PHPUnit `FAILURES!` followed by a long failure listing read `covered` when a wrapper exited 0 and the `Tests:` line came last; usage text followed by a long `--help` printout and a non-zero exit read as a crash (`entrypoint-error`); an early empty or covered signal fell to `unverifiable-suite`; a differential marker early in long output read as missing (a wired flag drew `dead-affordance`) or a marker that must be absent read as absent (an unwired flag passed).
+- **What it did.** `grep -q` stops at its first match. Once more than a pipe buffer follows the match, `printf` dies of SIGPIPE and pipefail makes 141 the test's status, read as no match. A PHPUnit `FAILURES!` followed by more than that (a wrapper's next suite; its own failure listing prints before it) read `covered` when a wrapper exited 0 and the `Tests:` line came last; usage text followed by a long `--help` printout and a non-zero exit read as a crash (`entrypoint-error`); an early empty or covered signal fell to `unverifiable-suite`; a differential marker early in long output read as missing (a wired flag drew `dead-affordance`) or a marker that must be absent read as absent (an unwired flag passed).
 - **Found.** PR #347's cross-plugin scan (its report, 2026-12-08, "Findings").
 - **The fix.** `text_grep <text> <grep args…>` runs grep on a process substitution of the text: no pipe status is read and no temp file is made, and `printf`'s stderr goes to /dev/null, so a parent that ignores SIGPIPE leaves no "write error" line in the gate's log. The pytest readers' four here-strings read through it too, so the file follows one rule, stated in one comment under `set`. No case tells those four apart: the gate's own capture (`$WORKTMP/cap`) needs a writable temp dir, so where a here-string cannot write a file, `run_capture` cannot either.
 - **Left alone.** The seven `find … -print -quit | grep -q .` tests (`*_has_tests`): find writes one line at most, so grep has read it whole before it can stop. (Right about SIGPIPE; the pipeline's status was still find's, non-zero past an unreadable directory: § 2026-12-09.) The three `grep -oE … | grep -oE … | tail -1` count reads in `verdict_js`: every reader there reads to the end.
@@ -1803,7 +1808,7 @@ What was not taken, and why. "A refused call is never routed around" (a classifi
 person's review; a block on a helper removed that helper, a block on the lead ended the run): drafted as preamble
 clause 11, then cut. task-runner's skill text sat 15 bytes under `pc_plugin_corpus`'s 160,000-byte cap, and
 `hooks/scope.sh` already refuses the out-of-scope write itself, so this was the rule with the least to add; `guard`
-stays as a park reason. The other two rules were paid for by folding `delegation-contracts` § Anti-patterns and
+stays as a park reason. (Wrong about scope.sh, corrected 2026-12-10: it warns and refuses nothing, so no hook stands in for the cut rule.) The other two rules were paid for by folding `delegation-contracts` § Anti-patterns and
 `parallel-planning` § Failure modes into one paragraph each. A shared claim table that any worker writes: the report's own limit was about 100
 agents on one machine, this plugin caps a level at 6 and keeps one index writer, so a second writer buys a race
 and no throughput. Per-agent VMs, the network cut and the offline monitor: a harness's job, not a plugin's.
@@ -2260,6 +2265,19 @@ the model. --skip records a documented non-run (manual/visual card) as
 nc-skip-<card>.json; the reason is model-authored, but at least it is an
 auditable artifact the completion gate can count. Card ids are path-safe only.
 ```
+
+### --skip files a reduction (0.65.0)
+
+2026-12-02, review finding task-runner-1 (833ca551). `--skip "<reason>"` wrote `nc-skip-<card>`, which candor's gate
+counts as a control, with no note and no line owed in the report: a run could drop the control on every card and say
+nothing, while the README said the control could not be skipped that way. The skip now files the reduction
+`coverage-nc-<card>` first, through `reduction-record.sh`, in the `reductions/` beside the record dir; candor already made
+the closing report name each reduction, so no gate change was needed. The order is the point: if the reduction cannot be
+written the script halts (exit 5) and writes no `nc-skip`, since a skip that counts and is not disclosed is the defect. An
+empty reason is a usage error (exit 3). `hooks/rv-consent.sh` notes the skip as it notes a reviewer skip. Not covered: an
+`nc-skip` written by hand still counts and files no reduction; the note points it at the script (candor 0.18.3 makes the
+report name it). Harness: `negative-control.test.sh` (4 cases), `rv-hooks.test.sh` 2e (7),
+`completion-gate-hook-tests.sh` (3); the 7 plugin cases that assert the new behaviour failed on 0.64.0.
 
 ### SRC
 
