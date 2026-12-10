@@ -4,10 +4,6 @@ All notable changes to the stack-scan plugin. Earlier releases (0.1.0–0.6.3) w
 recorded; plugin-scout, which was merged into this plugin, kept its own changelog (up to
 0.15.10) — it is in git history under its old directory, last present at commit `db97e51`.
 
-## 0.21.5 — 2026-12-10
-
-- **`scan.sh` flags a `package.json` edited in the second its lock was written.** bash before 5 (macOS `/bin/bash`) reads `-nt` to the whole second, so the "lock may be stale" flag was missing there. The order inside the second now decides, as it did under bash 5; two files of one time stay unflagged. Standing: gate — `scan.test.sh`, red on 0.21.4 under bash 3.2.
-
 ## 0.21.4 — 2026-12-10
 
 - **The scout suggests `candor` beside `task-runner`.** A Companions row in `references/signals.md`: candor's Stop gate is the only check on a task-runner run's close. The row cites its evidence (the `enabledPlugins` key, or the row or pick that named task-runner). Standing: recorded; `pc_scout_names` gates the plugin name only.

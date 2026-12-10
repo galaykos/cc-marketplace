@@ -9,9 +9,6 @@ cd "$root" 2>/dev/null || { echo "stack-scan: bad root '$root'"; exit 0; }
 j() { command -v jq >/dev/null 2>&1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 row() { printf '| %s | %s | %s | %s |\n' "$1" "$2" "$3" "$4"; }
-# newer <a> <b>: a is newer than b. bash before 5 reads -nt to the whole second, so find -L -newer (-L follows a link as -nt does)
-# decides only when neither -nt direction holds. GNU and current BSD find keep the nanoseconds; -nt stays for a find that does not (busybox).
-newer() { [ "$1" -nt "$2" ] || { ! [ "$2" -nt "$1" ] && [ -n "$(find -L "$1" -prune -newer "$2" 2>/dev/null)" ]; }; }
 
 echo "# Stack scan — $(basename "$(pwd)")"
 echo
@@ -42,7 +39,7 @@ if [[ -f package.json ]] && j; then
     1) row "js lockfile" "—" "${locks[0]}" "filesystem" ;;
     *) flags+=("MULTIPLE js lockfiles (${locks[*]}) — resolver choice is nondeterministic") ;;
   esac
-  [[ -f package.json && -n "${locks[0]:-}" ]] && newer package.json "${locks[0]}" \
+  [[ -f package.json && -n "${locks[0]:-}" && package.json -nt "${locks[0]}" ]] \
     && flags+=("package.json is newer than ${locks[0]} — lock may be stale")
   # The frameworks the report NAMES: one missing here is invisible, not misreported — add the name.
   for dep in react vue nuxt next vite express fastify "@nestjs/core" livewire \

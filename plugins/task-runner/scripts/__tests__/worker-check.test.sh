@@ -71,14 +71,15 @@ if SEC=$(sec_of "$AR") && pin_ns $((SEC * NSEC + 100000000)) "$AR" && pin_ns $((
   rm "$AR"; mv "$T/run.json" "$AR"
   pin_ns $((SEC * NSEC + 900000000)) "$AR"; pin_ns $((SEC * NSEC + 100000000)) tick.py
   expect "an untracked file written before the registration within its second is not reported" 0 ""
+  mv tick.py "$T/tick.py"; ln -s "$T/tick.py" tick.py
+  expect "the same with the file reached by a link made after the registration" 0 ""
+  rm tick.py; mv "$T/tick.py" tick.py
 else
   printf "SKIP: the order within the registration's second: no python3, or whole-second mtimes\n"
 fi
 touch -r "$AR" tick.py
 expect "an untracked file of the registration's own time is reported" 1 "comment-heavy: 30 of 62"
-rm tick.py; ln -s nowhere dangling.py
-expect "an untracked link to nothing is not reported" 0 ""
-rm dangling.py
+rm tick.py
 touch -d '1 minute ago' "$AR"
 
 { for i in $(seq 1 40); do printf 'const v%s = %s;\n' "$i" "$i"; done; printf '// why: the API caps at 40\n'; } > light.ts

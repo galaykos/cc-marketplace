@@ -222,14 +222,15 @@ does NOT decide what is installed and it never will be complete: a framework mis
 here is invisible, not misreported, and the honest fix is to add the name.
 ```
 
-### package.json newer than its lock
+### package.json newer than its lock: whole seconds kept
 
-2026-12-10 (stack-scan 0.21.5, backlog P15; L348-5). The flag used `-nt`, which bash before 5 reads to the whole second, so a
-package.json edited in the second its lock was written drew no flag. It uses the `newer` helper of task-runner's
-`scope.sh`. A tie stays silent here, unlike the sites where a tie is reported: in 40 local clones (tmpfs, git, four lock
-names) the two files shared the second every time, so on whole-second mtimes a tie would flag every fresh clone. The
-order inside that second was package.json last in 2 of the 40: a fresh clone can draw the flag without an edit, under
-bash 5 before this change and under bash 3.2 since.
+2026-12-10 (backlog P15; L348-5). The "lock may be stale" flag uses `-nt`, which bash before 5 (macOS `/bin/bash`) reads
+to the whole second, so there a package.json edited in the second its lock was written draws no flag. Left so on purpose:
+do not move it to the `newer` helper of task-runner's `scope.sh`. git checks files out in index order, where
+`package-lock.json` and `bun.lock` sort before `package.json`, so on a filesystem that keeps nanoseconds (APFS) a fresh
+clone's package.json is the newer by a fraction of a second and the helper would flag every such clone (PR #385's review,
+read from git's order, not run on macOS). bash 5 already reads nanoseconds and can do that: 2 of 40 clones on Linux tmpfs,
+whose mtimes are coarser, since before this note.
 
 ## plugins/stack-scan/scripts/sync-plan.sh
 
