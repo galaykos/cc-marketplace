@@ -1009,9 +1009,52 @@ wcase w-phpd 'php -d xdebug.mode=off vendor/bin/psalm'
 wcase w-xargs 'git diff --name-only | xargs -n 50 vendor/bin/phpcs'
 wcase w-yarnws 'yarn workspace web stylelint "**/*.css"'
 wcase w-if 'if [ -f phpstan.neon ]; then vendor/bin/phpstan analyse; fi'
-for c in w-filter:eslint w-node:tsc w-timeout:pint w-npxp:tsc w-cexec:phpstan w-phpd:psalm w-xargs:phpcs w-yarnws:stylelint w-if:phpstan; do
+wcase w-nodeopts '|
+          NODE_OPTIONS="--max-old-space-size=8192 --trace-warnings" npx tsc --noEmit'
+wcase w-subst '|
+          out="$(vendor/bin/phpstan analyse | tail -n 1)"'
+wcase w-php83 'php8.3 vendor/bin/pint --test'
+wcase w-bun 'bun eslint .'
+wcase w-npmw 'npm exec -w web eslint .'
+wcase w-xvfb 'xvfb-run -a -n 99 npx pa11y-ci'
+wcase w-corepack 'corepack pnpm stylelint "**/*.css"'
+wcase w-dcexec 'docker compose exec -T app vendor/bin/phpstan analyse'
+wcase w-dcrun 'docker-compose run --rm -e CI=1 app php vendor/bin/psalm'
+wcase w-dexec 'docker exec -t app vendor/bin/phpcs'
+wcase w-shc 'bash -c "cd api && vendor/bin/phpstan analyse"'
+for c in w-nodeopts:tsc w-subst:phpstan w-php83:pint w-bun:eslint w-npmw:eslint w-xvfb:pa11y w-corepack:stylelint w-dcexec:phpstan w-dcrun:psalm w-dexec:phpcs w-shc:phpstan \
+         w-filter:eslint w-node:tsc w-timeout:pint w-npxp:tsc w-cexec:phpstan w-phpd:psalm w-xargs:phpcs w-yarnws:stylelint w-if:phpstan; do
   check "a tool behind a wrapper still counts (${c%%:*}.yml)" "$cic" 0 "ci .github/workflows/${c%%:*}.yml ${c#*:} direct"
 done
+
+# A name that only follows a separator inside a quoted string, or a comma inside one word, is an argument.
+wcase q-grep "grep -qE 'phpstan|psalm' composer.json"
+wcase q-echo '|
+          echo "skipping phpstan; psalm runs nightly"'
+wcase q-tools 'composer bin install --tools=phpstan,psalm'
+wcase q-glob 'npx prettier --check "{src,eslint}/**"'
+wcase q-bunadd 'bun add -d eslint'
+wcase q-dcup 'docker compose up -d phpstan'
+wcase q-test '[ -x vendor/bin/phpstan ] || composer install'
+for c in q-grep:psalm q-echo:psalm q-tools:psalm q-glob:eslint q-bunadd:eslint q-dcup:phpstan q-test:phpstan; do
+  refute "an argument that looks like a command never credits its tool (${c%%:*}.yml)" "$cic" "${c%%:*}.yml ${c#*:}"
+done
+# A script body's own quotes: an escaped NODE_OPTIONS value before the tool, two commands in one array.
+cat > "$cic/package.json" <<'JSON'
+{"scripts": {
+  "types": "NODE_OPTIONS=\"--max-old-space-size=4096\" tsc --noEmit",
+  "lint": "eslint ."
+}}
+JSON
+wcase s-nodeopts 'npm run types'
+check "an escaped quoted assignment in an npm script still reaches its tool" "$cic" 0 "ci .github/workflows/s-nodeopts.yml tsc via-script"
+cat > "$cic/composer.json" <<'JSON'
+{"scripts": {
+    "ci": ["@php vendor/bin/pint --test","vendor/bin/psalm"]
+}}
+JSON
+wcase s-array 'composer ci'
+check "a compact composer script array credits every command in it" "$cic" 0 "ci .github/workflows/s-array.yml pint via-script" "ci .github/workflows/s-array.yml psalm via-script"
 
 # --- usage ------------------------------------------------------------------
 out=$(bash "$DET" "$tmp/does-not-exist" 2>&1); rc=$?

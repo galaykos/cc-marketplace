@@ -1331,8 +1331,8 @@ not descended (find's default `-P` on its start path).
 
 Run from a subdirectory (code-review 0.39.3, 2026-12-09): the line read `.cc-artifacts/code-review/rv` relative to the
 shell's directory, so a review whose shell had moved swept nothing at the root, where the patches are written (routed from
-#363's report). The line now runs in a subshell at `git rev-parse --show-toplevel`, the current directory outside git, and
-the harness runs it from `src/deep` of a scratch repository. The control case builds its `-delete` variant by substitution,
+#363's report). The line now runs in a subshell at `git rev-parse --show-toplevel`; outside a work tree it fails with
+git's error and removes nothing, as #363's drift-review line does. The harness's scratch dirs are repositories for that reason, and it runs it from `src/deep` of a scratch repository. The control case builds its `-delete` variant by substitution,
 since the line no longer ends in the `-exec` clause.
 
 ## plugins/code-review/scripts/debt-scan.sh

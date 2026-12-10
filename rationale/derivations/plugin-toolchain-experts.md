@@ -312,7 +312,7 @@ From the independent review of #340 (lows 10-17) and the delegate's own lows.
 Why: backlog L356-Q3 (#356 REPORT Q3). After 0.39.1 only the dependency checkers and
 ArchUnit read run: values; the other 17 tools still grepped the raw workflow text, so
 phpstan.neon in a paths: filter, a step name:, a cache key:, setup-php's tools:, an echo
-or composer require phpstan/phpstan earned "ci <wf> phpstan direct". 22 of the 41 new
+or composer require phpstan/phpstan earned "ci <wf> phpstan direct". 30 of the 61 new
 harness checks fail against 0.39.1.
 
 Decisions:
@@ -328,6 +328,14 @@ Decisions:
   (--filter, -F, -C, --dir, --prefix, --cwd, --workspace, npm -w), yarn workspace <name>,
   shell keywords if then else elif do while until !. command -v/-V is a lookup, not a
   wrapper. @lhci/cli and @axe-core/cli are mapped to their binaries.
+- A second read of the draft (2026-12-10) found runs it lost and false credits it kept, 15
+  cases red against the draft. Lost: a quoted assignment before the tool
+  (NODE_OPTIONS="--a --b" tsc: the dropped quotes left --a as the command word), a quoted
+  $( … ), php8.3, bare bun, npm exec -w <name>, xvfb-run, corepack, docker exec and docker
+  compose exec|run. Kept: grep -E 'phpstan|psalm' (a quoted | split), --tools=phpstan,psalm
+  and {src,eslint} (a comma inside one word split). mask_quotes blanks separators in a
+  run: value's quoted strings, not in script bodies, where JSON quotes wrap the whole
+  command; a string after -c keeps its separators, so bash -c "cd x && phpstan" still counts.
 - uses: credit is a closed map (action_tool), labelled via-action, not direct: the
   action's inputs decide enforcement. Each entry read 2026-12-09 through gh api
   (repo exists, not archived, action.yml or README runs the tool): php-actions/phpstan
@@ -353,7 +361,9 @@ Decisions:
 
 Not caught: docker run of an analyzer image (the old grep credited it), concurrently,
 npm-run-all, a shell -c string, make, a reusable workflow, a local composite action, a
-retry action's command: input, a uses: line inside a run: | block (read as a step), a
+retry action's command: input, a heredoc's lines (read as commands), a separator inside a
+script body's own escaped quotes (read as one), a wrapper flag's quoted value holding
+spaces (xvfb-run -s "-screen 0"), a uses: line inside a run: | block (read as a step), a
 biome or npm flag before the subcommand other than those listed, sudo or env flags with
 values other than -u, -g, -C, --unset, --chdir, and a workflow that never triggers
 (workflow_dispatch only) still reads as a run.
@@ -361,5 +371,5 @@ values other than -u, -g, -C, --unset, --chdir, and a workflow that never trigge
 /code-review:review's rv/ sweep (same release): the line ran in the shell's directory,
 so from a subdirectory it missed the root's rv/; it now runs in a subshell at
 git rev-parse --show-toplevel, as code-architecture's drift-review patch line does
-(#363), falling back to the current directory outside git.
+(#363); outside a work tree it fails with git's error and removes nothing.
 ```
