@@ -2,9 +2,13 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
-## 0.68.18 — 2026-12-10
+## 0.68.19 — 2026-12-10
 
 - **Two skills measured: neither passed more often than the same model without the plugin.** New eval cases `spec-redteam-seeded-holes` (a spec with six planted holes, at least four to be named) and `coverage-seeded-gaps` (a spec and six cards with three planted faults, all three to be found). Each passed 5 of 5 with the plugin and 5 of 5 without, every judge vote PASS, at $0.56 against $0.11 a run and $0.32 against $0.15. The control passes, so both are regression guards; the README's "Measuring it" says so. No skill, command, agent or hook changed. Standing: recorded, nothing runs evals in CI.
+
+## 0.68.18 — 2026-12-10
+
+- **`goal-ledger-check.sh` reads a cwd-relative entry appended in the second `--init` ran.** Under bash before 5 (macOS `/bin/bash`), whose `-nt` reads whole seconds, such a ledger read as a stale one and the check halted the run with `no-entries`. The order inside the second now decides. Two ledgers of one time still count as stale, so nothing unaudited passes. Standing: gate — `goal-ledger-check.test.sh`, red on 0.68.17 under bash 3.2.
 
 ## 0.68.17 — 2026-12-10
 
