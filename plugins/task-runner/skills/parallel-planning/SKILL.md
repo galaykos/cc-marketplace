@@ -73,7 +73,7 @@ Two extra outputs, both detailed in `references/dispatch-selection.md`:
   into one shared agent — but ONLY when the batch runs concurrently with a
   sibling dispatch; a *lone* batch is slower than inline (sequential-in-a-subagent
   adds a spawn over sequential-in-main-thread). One commit per card; per-card
-  verify + negative-control + scope check on return; mid-batch park-one-continue.
+  verify + scope check on return, negative-control too on a per-card run; mid-batch park-one-continue.
 - **`Dispatch:`** ∈ {`default`, `workflow-tracks`}: `workflow-tracks` when ≥2
   dependency-independent, file-disjoint, track-eligible milestones exist, else
   `default` (whose per-level verdicts decide subagent use within it). The default

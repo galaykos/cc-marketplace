@@ -2660,7 +2660,9 @@ silent removal, because that line came from an overseer brief or a spec, whose c
 A `--tracks` run is left as it was: `track-orchestration` dispatched no teeth-lens round at close,
 which candor's clause 4 owes a range run that changed code (`hooks/gate.sh`, the `range_mode`
 teeth check), so the line there would have sent every such close back for a lens its route never
-ran. An index that already carried the line was sent back that way; 0.69.6 closed that (below).
+ran. An overseer brief with `Tracks: true` had that problem already, since its index carries the line
+(read from `track-orchestration` and `gate.sh`, not seen in a run): its close was sent back once for
+the lens. 0.69.6 closed that (above).
 
 ### 2026-12-08 — the close clears through the writer
 
