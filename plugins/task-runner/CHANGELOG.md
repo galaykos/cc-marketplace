@@ -2,6 +2,10 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.69.5 — 2026-12-10
+
+- **A `--tracks` run on an index that already carries `Verify: range` closes with the teeth lens.** An overseer brief with `Tracks: true` puts the line there, and candor's clause 4 then owes one `RT-LENS: teeth-<HEAD12>` round over the range; `track-orchestration` dispatched it only under a boost, so such a close was sent back once. Under the line the close now follows `range-verification.md` § At close, and track workers run no per-card negative control and the orchestrator writes no leaf exemptions, as the clause reads neither. `--tracks` still writes no line of its own. Standing: gate with candor installed — `scripts/smoke/completion-gate-hook-tests.sh`, the tracks + `Verify: range` cases; following the section is agent-graded.
+
 ## 0.69.3 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_BOOST`, `CC_DRIFT`, `CC_REMIND` and `ORCHESTRATION_BOOST` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. `CC_SPAWN_CAP` is read as before. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.

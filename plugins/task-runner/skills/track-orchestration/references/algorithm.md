@@ -113,6 +113,10 @@ The prompt to each track-worker contains, in order:
    worktree's**: that dir is gitignored, so a worktree-local record merges nowhere and the
    gate refuses the stop (SKILL.md § Coverage records on this path).
 
+   Under the index's exact `Verify: range` line, item 6 carries no control: the worker verifies
+   each card, commits and returns the same report without control results (SKILL.md § An index
+   that already carries `Verify: range`).
+
 ## Merge (per track, on the orchestrator)
 
 1. `git -C <wt> diff --name-only <run-branch>...` → the track's **actually-touched** set.
@@ -138,6 +142,8 @@ The prompt to each track-worker contains, in order:
    Under an `Ultra:`/`Goal:` marker (not `boost=off`) the code-redteam pass also runs here at the resolved `model`
    and `effort`, passed in as `agent()` parameters (per its skill) — it never reads the index
    itself, so an unpassed tier means it silently runs native.
+   Under the index's exact `Verify: range` line the close is range-verification's § At close
+   instead, its `RT-LENS: teeth-<HEAD12>` round included whether or not the index is boosted.
 3. **Green** → close the run first, every worktree still there, with
    `bash "${CLAUDE_PLUGIN_ROOT}/scripts/close-run.sh" --session "${CLAUDE_SESSION_ID}"` from the repo root (`commands/run.md` step 4
    says what each exit means and which lines the report copies). Exit 0 → delete merged track branches, `git worktree remove` their (clean)
