@@ -1,6 +1,6 @@
 #!/bin/bash
 # generated from templates/reminder-hook.sh.tmpl by scripts/generate.sh — edit the template or .chassis.json, not this file
-# Fail open: one reminder line when the prompt's first 400 characters ask for the work it nudges about. Misses an ask past them or phrased as a question.
+# Fail open: one reminder when the prompt's first 400 characters ask for the work it nudges about: one line, plus at most one per route or exception the manifest adds (routeAlso, armsClarifyGate). Misses an ask past them or phrased as a question.
 # Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/reminder-hook.sh.tmpl
 command -v jq >/dev/null 2>&1 || exit 0
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -206,12 +206,13 @@ cc_prompt_question() {
     printf '%s' "$head" | grep -qiE 'hook (success|feedback|output)|task-notification|SYSTEM NOTIFICATION|UserPromptSubmit'
   }
   # The noun must start a word or directly follow the verb, else `fix the webhook handler` counts as a hook change.
-  # A plugin, reminder, hook or trigger edit is about Claude Code only with a Claude Code word in `ctx`, the same unpasted, unfenced prompt as `head`
-  # (backtick spans kept, so a backticked hooks.json counts). A Vite plugin, a React hook and a DB trigger are work, and the reminder speaks.
+  # A React hook, a Vite plugin or a DB trigger is work: only a Claude Code word in `head` or `ctx` (which keeps what backticks quote) makes an edit of one about Claude Code.
+  # Stop and Notification are plain words too: they count as the host spells them, inside a sentence, before hook.
   is_about_hooks() {
     printf '%s' "$head" | grep -qiE '(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?(plugin|hook|reminder|trigger)' || return 1
-    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude code|reminder hooks?)([^a-z]|$)|\.claude-plugin|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|(^|[^a-z])marketplace([^a-z]|$)|hooks\.json|\.claude/settings' && return 0
-    printf '%s' "$ctx" | grep -qE '(^|[^A-Za-z])(UserPromptSubmit|PreToolUse|PostToolUse|SessionStart|SessionEnd)([^A-Za-z]|$)'
+    ctx=$(printf '%s\n%s' "$head" "$ctx")
+    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude[ -]code|claude[ -]plugins?|(claude|reminder|plugin)[ -]hooks?|marketplace|skill-router)([^a-z]|$)|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|hooks\.json|\.claude/(settings|hooks)' && return 0
+    printf '%s' "$ctx" | grep -qE '(^|[^A-Za-z])(UserPromptSubmit|PreToolUse|PostToolUse(Failure)?|SessionStart|SessionEnd|SubagentStart|SubagentStop|PreCompact|PermissionRequest)([^A-Za-z]|$)|[A-Za-z] (Stop|Notification)[ -]hook([^A-Za-z]|$)'
   }
   is_own_echo() {
     printf '%s' "$head" | grep -qF '/taskmaster:task'
@@ -226,7 +227,18 @@ cc_prompt_question() {
     fi
     return 1
   }
-  # yes | no | unknown for a plugin beside this one on disk (versioned: a version without .orphaned_at), not its enablement; an unrecognised layout is unknown, so the text stays as shipped.
+  # cc_plugin_off <plugin> <this plugin> <marketplace>: status 0 when the settings turn <plugin> off, or list this one as on and <plugin> not at all. Managed beats local beats
+  # project beats user, a file that does not parse counts for nothing, and the host reads settings.local.json at the git toplevel and in a worktree's main checkout too.
+  cc_plugin_off() {
+    local cfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}" proj="${CLAUDE_PROJECT_DIR:-.}" top main f
+    top=$(git -C "$proj" rev-parse --show-toplevel) || top=$proj
+    main=$(CDPATH= cd -- "$proj" && f=$(git rev-parse --git-common-dir) && CDPATH= cd -- "$f/.." && pwd -P) || main=$top
+    for f in "$cfg/settings.json" "$proj/.claude/settings.json" "$main/.claude/settings.local.json" "$top/.claude/settings.local.json" "$proj/.claude/settings.local.json" \
+             '/Library/Application Support/ClaudeCode/managed-settings.json' /etc/claude-code/managed-settings.json; do
+      [ -r "$f" ] && jq -c '.enabledPlugins? | objects' "$f"
+    done | jq -es --arg k "$1@$3" --arg own "$2@$3" 'add // {} | if has($k) then .[$k] == false else (.[$own] // false) != false end' >/dev/null
+  }
+  # yes | no | unknown for a plugin beside this one on disk (versioned: a version without .orphaned_at, and not turned off); an unrecognised layout is unknown, so the text stays as shipped.
   cc_sibling_state() {
     root="${CLAUDE_PLUGIN_ROOT:-}"
     own=$(jq -r '.name // empty' "$root/.claude-plugin/plugin.json" 2>/dev/null)
@@ -236,6 +248,7 @@ cc_prompt_question() {
     else echo unknown; return 0; fi
     [ -d "$base/$1" ] || { echo no; return 0; }
     [ "$layout" = versioned ] || { echo yes; return 0; }
+    cc_plugin_off "$1" "$own" "${base##*/}" && { echo no; return 0; }
     for v in "$base/$1"/*/; do [ -d "$v" ] && [ ! -e "$v.orphaned_at" ] && { echo yes; return 0; }; done
     echo no
   }
@@ -260,7 +273,7 @@ cc_prompt_question() {
   cc_prompt_frame "$prompt" && exit 0
   # Only the head outside fences and backtick spans counts: a pasted log or quote buries its keywords.
   scrub=$(printf '%s' "$prompt" | cc_prompt_unpaste | awk '/^```/{f=!f; next} !f')
-  ctx=$(printf '%s' "$scrub" | tr '\n' ' ' | cut -c1-400)
+  ctx=$(printf '%s' "$scrub" | tr -d '`' | tr '\n' ' ' | cut -c1-400)
   head=$(printf '%s' "$scrub" | sed 's/`[^`]*`//g' | tr '\n' ' ' | cut -c1-400)
   is_machinery_prompt && exit 0
   is_about_hooks && exit 0

@@ -127,6 +127,25 @@ if [ -f "$TMR" ]; then
     "$(jq -nc --arg p "$(printf '<pasted_content id="p3">%s</pasted_content id="p3"> fix the hook entry in hooks.json' "$(printf 'x%.0s' $(seq 1 500))")" '{prompt:$p}')"
   assert_speaks "taskmaster [event word inside a name]"  "$TMR" '{"prompt":"update the useSession hook so sessionEnd clears the cache"}'
   assert_silent "taskmaster [event name as written]"     "$TMR" '{"prompt":"fix the hook that listens for SessionEnd"}'
+  # L-333, L374-F1 (2026-12-10): the rest of the hook events and claude-code count; a plain stop or notification does not.
+  for w in 'in claude-code' 'for PreCompact' 'for PermissionRequest' 'for SubagentStart' 'for SubagentStop' 'for PostToolUseFailure' 'under .claude/hooks' 'or the plugin hook' 'in skill-router'; do
+    assert_silent "taskmaster [a hook, $w]" "$TMR" "$(jq -nc --arg p "fix the hook $w" '{prompt:$p}')"
+  done
+  assert_silent "taskmaster [a Stop hook]"               "$TMR" '{"prompt":"write a Stop hook"}'
+  assert_silent "taskmaster [a backticked Stop hook]"    "$TMR" '{"prompt":"write a `Stop` hook"}'
+  assert_silent "taskmaster [a Notification hook]"       "$TMR" '{"prompt":"fix the Notification hook"}'
+  assert_silent "taskmaster [hooks.json after long backticked text]" "$TMR" \
+    "$(jq -nc --arg p "fix the hook in \`$(printf 'a/%.0s' $(seq 1 220))\` and hooks.json" '{prompt:$p}')"
+  assert_silent "taskmaster [please stop the server]"    "$TMR" '{"prompt":"please stop the server"}'
+  assert_silent "taskmaster [send a notification]"       "$TMR" '{"prompt":"send a notification"}'
+  assert_speaks "taskmaster [a plain stop beside a hook]" "$TMR" '{"prompt":"please stop the server, then fix the useAuth hook"}'
+  assert_speaks "taskmaster [Stop opening a sentence]"   "$TMR" '{"prompt":"Stop the server. Then fix the useAuth hook."}'
+  assert_speaks "taskmaster [Stop hooks, a plain verb]"  "$TMR" '{"prompt":"Stop hooks from firing twice: fix the useAuth hook"}'
+  assert_speaks "taskmaster [Stop hook, a plain verb]"   "$TMR" '{"prompt":"Stop hook calls firing twice: fix the useAuth hook"}'
+  assert_speaks "taskmaster [a hook in the first word, a plugin in the last]" "$TMR" '{"prompt":"Hook up the login form and fix the Vite plugin"}'
+  assert_speaks "taskmaster [a plain notification beside a hook]" "$TMR" '{"prompt":"update the useAuth hook to send a notification"}'
+  assert_speaks "taskmaster [a Notification component]"  "$TMR" '{"prompt":"fix the hook in the Notification component"}'
+  assert_speaks "taskmaster [useNotification hook]"      "$TMR" '{"prompt":"fix the useNotification hook"}'
   assert_speaks "taskmaster [a Vite plugin is work]"     "$TMR" '{"prompt":"write a Vite plugin that inlines svg"}'
   assert_speaks "taskmaster [a reminder email job is work]" "$TMR" '{"prompt":"update the reminder email job"}'
   # V-20 (2026-10-13 retro), taskmaster's promptShape flag: a making verb that only governs a ship noun, a verb supplied by
@@ -271,7 +290,8 @@ do
   pin_case "plugins/$pl/hooks/$f [remind-off]" silent off "$pl" "$f" "$p"
 done
 
-if pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [names both routes]"; then
+if [ ! -d "$ROOT/plugins/code-architecture" ]; then printf 'SKIP  %s\n' "plugins/taskmaster/hooks/remind.sh [names both routes] (no code-architecture here)"
+elif pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [names both routes]"; then
   pin_run on taskmaster remind.sh "refactor the service"
   case "$pin_out" in
     *'do a small change inline with /code-architecture:work, a larger one in the full pipeline (/taskmaster:task).'*)
@@ -287,11 +307,13 @@ if pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [routes fol
     local base="$1" place="$2"; shift 2
     local t="$WORK/route.$RANDOM" s; mkdir -p "$t" "$base/$place"
     cp -R "$ROOT/plugins/taskmaster/hooks" "$ROOT/plugins/taskmaster/.claude-plugin" "$base/$place/"
+    # The copy reads its managed settings from the fixture, never this machine's.
+    sed "s|/etc/claude-code/|$base.managed/|; s|'/Library/Application Support/ClaudeCode/|'$base.managed/mac-|" "$ROOT/plugins/taskmaster/hooks/remind.sh" > "$base/$place/hooks/remind.sh"
     for s in "$@"; do # a trailing ! marks the directory orphaned, as an uninstall leaves it
       case "$s" in *'!') mkdir -p "$base/${s%!}"; : > "$base/${s%!}/.orphaned_at" ;; *) mkdir -p "$base/$s" ;; esac
     done
     jq -nc --arg p "refactor the service" --arg s "route-$RANDOM" --arg c "$PIN_CWD" '{prompt:$p,session_id:$s,cwd:$c}' \
-      | CC_REMIND=on CLAUDE_PLUGIN_ROOT="$base/$place" TMPDIR="$t" "$BASH_BIN" "$base/$place/hooks/remind.sh" 2>/dev/null
+      | CC_REMIND=on CLAUDE_CONFIG_DIR="$base.user" CLAUDE_PROJECT_DIR="${R_PROJ:-$base.project}" CLAUDE_PLUGIN_ROOT="$base/$place" TMPDIR="$t" "$BASH_BIN" "$base/$place/hooks/remind.sh" 2>/dev/null
   }
   route_case() { # desc  want-code-architecture(yes|no)  want-overseer(yes|no)  output
     local desc="plugins/taskmaster/hooks/remind.sh [$1]" ca=no ov=no
@@ -309,6 +331,44 @@ if pin_hook taskmaster remind.sh "plugins/taskmaster/hooks/remind.sh [routes fol
   route_case "versioned cache, both orphaned" no  no  "$(route_out "$WORK/cache3" taskmaster/0.66.1 'code-architecture/1.0.0!' 'overseer/1.0.0!')"
   route_case "versioned cache, one live version" no yes "$(route_out "$WORK/cache4" taskmaster/0.66.1 'code-architecture/1.0.0!' overseer/1.0.0 'overseer/0.9.0!')"
   route_case "unrecognised layout, as shipped" yes no "$(route_out "$WORK/odd" some/where)"
+  # R333-res (2026-12-10): beside it but turned off in the settings is not there. Managed beats local beats project beats user.
+  switch_case() { # name  want-code-architecture  want-overseer  [user|project|local|managed|mac=settings json, OFF and ON naming overseer, OFFC code-architecture]...
+    local n="$1" ca="$2" ov="$3" b l f; shift 3
+    b="$WORK/switch.$RANDOM$RANDOM"; mkdir -p "$b.user" "$b.project/.claude" "$b.managed"
+    for l in "$@"; do
+      case "${l%%=*}" in user) f="$b.user/settings.json" ;; project) f="$b.project/.claude/settings.json" ;; local) f="$b.project/.claude/settings.local.json" ;;
+        managed) f="$b.managed/managed-settings.json" ;; mac) f="$b.managed/mac-managed-settings.json" ;; esac
+      case "${l#*=}" in OFF) printf '{"enabledPlugins":{"overseer@%s":false}}' "${b##*/}" ;; ON) printf '{"enabledPlugins":{"overseer@%s":true}}' "${b##*/}" ;;
+        OFFC) printf '{"enabledPlugins":{"code-architecture@%s":false}}' "${b##*/}" ;; OWN) printf '{"enabledPlugins":{"taskmaster@%s":true}}' "${b##*/}" ;;
+        OFFOWN) printf '{"enabledPlugins":{"taskmaster@%s":false}}' "${b##*/}" ;; BOTH) printf '{"enabledPlugins":{"taskmaster@%s":true,"overseer@%s":true}}' "${b##*/}" "${b##*/}" ;; *) printf '%s' "${l#*=}" ;; esac > "$f"
+    done
+    route_case "$n" "$ca" "$ov" "$(route_out "$b" taskmaster/0.66.1 code-architecture/1.0.0 overseer/1.0.0)"
+  }
+  switch_case "no settings file"                       yes yes
+  switch_case "user on, project off"                   yes no  user=ON project=OFF
+  switch_case "user off, project on"                   yes yes user=OFF project=ON
+  switch_case "project off, local on"                  yes yes project=OFF local=ON
+  switch_case "project on, local off"                  yes no  project=ON local=OFF
+  switch_case "user off, silent elsewhere"             yes no  user=OFF
+  switch_case "code-architecture off in the project"   no  yes project=OFFC
+  switch_case "a project file that does not parse"     yes yes 'project={"enabledPlugins":'
+  switch_case "user off, a project file that does not parse" yes no user=OFF 'project={"enabledPlugins":'
+  switch_case "enabledPlugins is not an object"        yes yes 'project={"enabledPlugins":["overseer"]}'
+  switch_case "off in another marketplace"             yes yes 'user={"enabledPlugins":{"overseer@elsewhere":false}}'
+  switch_case "managed on, local off"                  yes yes local=OFF managed=ON
+  switch_case "managed off, local on"                  yes no  local=ON managed=OFF
+  switch_case "managed off at the macOS path"          yes no  user=ON mac=OFF
+  switch_case "taskmaster listed, its siblings not"    no  no  user=OWN
+  switch_case "taskmaster and overseer listed"         no  yes user=BOTH
+  switch_case "taskmaster itself listed as off"        yes yes user=OFFOWN
+  G="$WORK/routegit"; mkdir -p "$G/main/.claude" "$G/main/sub"; git init -q "$G/main"
+  git -C "$G/main" -c user.name=t -c user.email=t@t commit -q --allow-empty -m a && git -C "$G/main" worktree add -q "$G/wt" 2>/dev/null
+  printf '{"enabledPlugins":{"overseer@gitcache":false}}' > "$G/main/.claude/settings.local.json"
+  for R_PROJ in "$G/wt" "$G/main/sub" "$G/main"; do
+    b="$G/r$RANDOM/gitcache"; mkdir -p "$b"
+    route_case "off in settings.local.json, seen from ${R_PROJ##*/}" yes no "$(route_out "$b" taskmaster/0.66.1 code-architecture/1.0.0 overseer/1.0.0)"
+  done
+  R_PROJ=""
 fi
 
 for spec in "taskmaster|remind.sh|refactor the service" "approaches|consult-remind.sh|rm -rf node_modules"; do

@@ -428,6 +428,14 @@ describe('prompt box', () => {
     expect([world.asked, world.sent.map(e => e.text)]).toEqual([[], [`token ${GH}`]])
   })
 
+  test('CC_SECRET_PROMPT=no, an off word to scan.sh too, leaves the prompt alone', async ($, on) => {
+    const world = seatPrompt(on, 'Cancel', { env: { CC_SECRET_PROMPT: 'no' } })
+
+    await $.prompt.submit(typed(`token ${GH}`))
+
+    expect([world.asked, world.sent.map(e => e.text)]).toEqual([[], [`token ${GH}`]])
+  })
+
   test('cc_secret_prompt off in /config leaves the draft and the prompt alone', { options: { cc_secret_prompt: false } }, async ($, on) => {
     const world = seatPrompt(on, 'Cancel')
 

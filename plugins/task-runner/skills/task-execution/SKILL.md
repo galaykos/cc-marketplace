@@ -124,7 +124,7 @@ When every task is done, parked or skipped, the run ENDS with a report, no self-
 
 - Execute in index order, respecting `<depends-on>`; parallel groups (and disjoint
   same-worker S-card batches) may be delegated ONLY if file sets are disjoint — else serial.
-- Status lives in one place (the index `00-INDEX.md`; set it with `scripts/card-status.sh`, run command step 3): pending → in_progress (exactly one) → done | parked (reason: detail) | skipped. Task definitions stay immutable during the run.
+- Status lives in one place (the index `00-INDEX.md`; set it with `scripts/card-status.sh`, run command step 3): pending → in_progress (exactly one) → done | parked (reason: detail) | skipped. Task definitions stay immutable during the run, bar a mis-specified one being fixed.
   `skipped` is a card deliberately not built (the user dropped it, or a decision made it moot), never a hard card (that parks on
   evidence): closed, so progress and the close count it finished, but not delivered, so its criteria stay in `Not delivered:`.
   Write it with `--to skipped --detail "<why it was dropped>"`; card-status.sh refuses a skip with no detail.
@@ -172,7 +172,7 @@ A forecast ("too large", "infeasible") parks nothing. Preamble clause 10 binds y
 - **The spec was wrong too** (a mis-specified card of a set that has one): taking a criterion away, all or part of it,
   or going against a user decision is theirs: ask before touching the card, or hands-off park it `needs-user` as it is.
   Else fix the card and, before it runs, load `taskmaster:coverage-check` and follow the amendments page it names: a
-  dated line in the spec, its lint, the cards and coverage row it reaches (keep the edits if scope.sh warns). No spec,
+  dated line in the spec, its lint, the cards and coverage row it reaches. No spec,
   or no such page: the card's fix is all. Standing: recorded.
 - At close, `scripts/park-check.sh --index <index>` lists parks with no reason (gate where run; a reason's truth is
   recorded); each gets its first attempt.

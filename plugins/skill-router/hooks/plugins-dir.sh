@@ -1,5 +1,5 @@
 # plugins-dir.sh — sourced, never run, by route.sh, prime.sh and subagent-skills.sh: resolves the installed-plugins root from CLAUDE_PLUGIN_ROOT under a flat (<plugins>/<plugin>) or versioned (<marketplace>/<plugin>/<version>) layout, and which plugins there are installed and enabled.
-# Misses managed-policy settings (a plugin enabled only there is filtered out once another layer enables any plugin); pr_plugin_root's version is the highest it can order, not necessarily the one Claude Code loaded.
+# Misses server-managed settings and managed-settings.d (a plugin enabled only there is filtered out once another layer enables any plugin); pr_plugin_root's version is the highest it can order, not necessarily the one Claude Code loaded.
 # Why, limits, history: rationale/derivations/plugin-skill-router.md § plugins/skill-router/hooks/plugins-dir.sh
 
 # Sets PLUGINS_DIR (empty when undeterminable) and PLUGIN_LAYOUT (flat|versioned).
@@ -32,31 +32,43 @@ pr_resolve_plugins_dir() {
   return 0
 }
 
-# Sets PR_ENABLED: enabledPlugins unioned across user and project settings, by bare name; empty (filters nothing) when unreadable.
+# Sets PR_ENABLED and PR_DISABLED, bare names, from the enabledPlugins of every settings file: managed beats local beats project beats user, per name@marketplace; a name is on when any of its marketplaces is. Both empty (filters nothing) when unreadable.
 pr_load_enabled() {
-  PR_ENABLED=""
+  PR_ENABLED=""; PR_DISABLED=""
   command -v jq >/dev/null 2>&1 || return 0
 
-  local f acc="" cfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
-  for f in "$cfg/settings.json" \
-           "${CLAUDE_PROJECT_DIR:-.}/.claude/settings.json" \
-           "${CLAUDE_PROJECT_DIR:-.}/.claude/settings.local.json"; do
-    [ -f "$f" ] || continue
-    acc="$acc$(jq -r '(.enabledPlugins // {}) | to_entries[] | select(.value != false) | .key | split("@")[0]' "$f" 2>/dev/null)
-"
-  done
-  PR_ENABLED=$(printf '%s' "$acc" | grep -v '^[[:space:]]*$' | sort -u)
-
+  local f all top main cfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}" proj="${CLAUDE_PROJECT_DIR:-.}"
+  cfg="${cfg%/}"
   # The settings govern only a PLUGINS_DIR under <config>: a scratch, vendored or second-marketplace tree keeps every plugin.
-  case "${PLUGINS_DIR:-}/" in
-    "$cfg"/*) ;;
-    *) PR_ENABLED="" ;;
-  esac
+  case "${PLUGINS_DIR:-}/" in "$cfg"/*) ;; *) return 0 ;; esac
+
+  # The host reads settings.local.json at the git toplevel and in a worktree's main checkout too (CLI 2.1.341).
+  top=$(git -C "$proj" rev-parse --show-toplevel 2>/dev/null) || top=$proj
+  main=$(CDPATH= cd -- "$proj" 2>/dev/null && f=$(git rev-parse --git-common-dir 2>/dev/null) && CDPATH= cd -- "$f/.." 2>/dev/null && pwd -P) || main=$top
+
+  all=$(
+    { printf '%s\n' "$cfg/settings.json" "$proj/.claude/settings.json" "$main/.claude/settings.local.json" "$top/.claude/settings.local.json" "$proj/.claude/settings.local.json"; pr_managed_settings; } |
+      while IFS= read -r f; do
+        [ -f "$f" ] && jq -c '.enabledPlugins? | objects' "$f" 2>/dev/null
+      done |
+      jq -rs 'add // {} | to_entries | map({n: (.key | split("@")[0] // ""), on: (.value != false)} | select(.n != ""))
+        | group_by(.n)[] | (if any(.[]; .on) then "+" else "-" end) + .[0].n' 2>/dev/null
+  )
+  PR_ENABLED=$(printf '%s\n' "$all" | sed -n 's/^+//p')
+  PR_DISABLED=$(printf '%s\n' "$all" | sed -n 's/^-//p')
   return 0
 }
 
-# $1 plugin name → 0 when the plugin is enabled OR enablement is undeterminable.
+# Where the host reads managed settings: the Linux path, then the macOS one.
+pr_managed_settings() {
+  printf '%s\n' /etc/claude-code/managed-settings.json '/Library/Application Support/ClaudeCode/managed-settings.json'
+}
+
+# $1 plugin name → 0 when the plugin is enabled OR enablement is undeterminable; one turned off is never undeterminable.
 pr_is_enabled() {
+  if [ -n "${PR_DISABLED:-}" ]; then
+    printf '%s\n' "$PR_DISABLED" | grep -qxF -- "$1" && return 1
+  fi
   [ -n "${PR_ENABLED:-}" ] || return 0
   printf '%s\n' "$PR_ENABLED" | grep -qxF -- "$1"
 }

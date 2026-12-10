@@ -49,6 +49,8 @@ eq "cut to the row width" "$(input 20 "$FULL" | rows | jq -r .content)" 'Explore
 eq "malformed task skipped, good one kept" "$(input 120 "{\"bad\":1},$NAMED" | rows | jq -r .id)" 't2'
 eq "unreadable input prints nothing" "$(printf 'not json' | rows)" ''
 eq "CC_HUD_SUBAGENTS=off prints nothing" "$(input 120 "$FULL" | rows CC_HUD_SUBAGENTS=off)" ''
+for w in OFF False 0 no No ' no '; do eq "CC_HUD_SUBAGENTS='$w' prints nothing" "$(input 120 "$FULL" | rows "CC_HUD_SUBAGENTS=$w")" ''; done
+eq "CC_HUD_SUBAGENTS=nope, no off word, prints the row" "$(input 120 "$FULL" | rows CC_HUD_SUBAGENTS=nope | jq -r .id)" 't1'
 eq "plugin option off prints nothing" "$(input 120 "$FULL" | rows CLAUDE_PLUGIN_OPTION_CC_HUD_SUBAGENTS=false)" ''
 
 printf '{"pluginConfigs":{"other@x":{"options":{"cc_hud_subagents":false}},"session-hud@cc-plugins-marketplace":{"options":{"cc_hud_subagents":false}}}}' \

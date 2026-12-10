@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.6 — 2026-12-10
+
+- **`settings-lint.sh` lists `CC_SECRET_PROMPT=no`**, which now turns secret-scanning's prompt check off. The harness held that it is silent; that case is flipped. Standing: gate — `settings-lint.test.sh`.
+
 ## 0.11.5 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_CONFIG_GUARD` was read for `off` alone, so `=false` left the hook on without a word, though the same value in /config turned it off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. `CLAUDE_DESTRUCTIVE_GUARD` is read as before: there only `off` is off, and `false` leaves the guard on. `settings-lint.sh` (`/command-guard:check --settings`) lists a guard switched off by any of these words, so `"CC_SECRET_SCAN": "false"` in a settings file is named. Standing: gate — `scripts/smoke/option-resolver-tests.sh`, `settings-lint.test.sh`.

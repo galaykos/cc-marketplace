@@ -187,8 +187,8 @@ jobs:
         run: bash scripts/smoke/gate-mutations-tests.sh && bash scripts/gate-mutations.sh
 
   # The plugin harnesses were one serial step: 593 s of a 944 s run (run 43253645877). Four shards by
-  # file index, each a fresh runner. Does NOT catch a harness that only passes after another one ran
-  # in the same checkout; none is known to. A new shard count must change the matrix AND the modulus.
+  # measured seconds (scripts/plugin-tests.weights), each a fresh runner; the matrix alone sets their count.
+  # Does NOT catch a harness that only passes after another one ran in the same checkout; none is known to.
   plugin-tests:
     runs-on: ubuntu-latest
     strategy:
@@ -208,8 +208,7 @@ jobs:
       # this step the moment it lands; before this glob widened, a third
       # plugin's fixtures would have sat unrun in CI with nothing saying so —
       # the recorded-masquerading-as-gate failure CLAUDE.md's has-teeth
-      # convention forbids. The -f guard keeps an unmatched glob (no plugin
-      # ships tests) from expanding literally and failing the step.
+      # convention forbids.
       - name: Plugin author-time lint + harness tests (all plugins)
         run: |
           # The render-check harnesses start Chrome with its sandbox on; the runner's AppArmor default denies the
@@ -220,11 +219,10 @@ jobs:
           # (its snapshot too, for a browser it found that does not start).
           export PREVIEW_REQUIRE_BROWSER=1
           export DESIGN_KIT_REQUIRE_BROWSER=1
-          i=0
-          for t in plugins/*/scripts/__tests__/*.test.sh; do
-            [ -f "$t" ] || continue
-            i=$((i + 1))
-            [ $(( (i - 1) % 4 )) -eq ${{ matrix.shard }} ] || continue
+          # Shards by measured seconds (scripts/plugin-tests.weights); an empty or failed list fails the step.
+          picked=$(bash scripts/bash32-harnesses.sh --list --weights scripts/plugin-tests.weights --shard ${{ strategy.job-index }}/${{ strategy.job-total }})
+          [ -n "$picked" ]
+          for t in $picked; do
             echo "== $t"; bash "$t"
           done
 

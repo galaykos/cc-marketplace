@@ -506,9 +506,11 @@ mkdir -p "$B/$BI/.lint-records" "$B/.cc-artifacts/code-review/rv" "$B/app"
 printf '{"slug":"t","index_path":"%s/00-INDEX.md"}' "$BI" > "$B/.cc-artifacts/task-runner/active-run.json"
 touch -t "$REG" "$B/.cc-artifacts/task-runner/active-run.json"
 for p in "$BI/00-INDEX.md" "$BI/PLAN.md" "$BI/.lint-records/03-add-endpoint.md.log" .cc-artifacts/code-review/rv/03.patch \
-         .cc-artifacts/overseer/findings.md .cc-artifacts/taskmaster/ledger-t.md .cc-artifacts/taskmaster/goal-ledger-t.md; do silent_edit "$p"; done
+         .cc-artifacts/overseer/findings.md .cc-artifacts/taskmaster/ledger-t.md .cc-artifacts/taskmaster/goal-ledger-t.md \
+         .cc-artifacts/taskmaster/specs/x.md; do silent_edit "$p"; done # a spec is amended mid-run (L388-F1)
+silent_edit taskmaster-docs/specs/x.md
 for p in app/Http/Controllers/X.php .cc-artifacts/taskmaster/tasks/other/00-INDEX.md .cc-artifacts/taskmaster/PLAN.md \
-         .cc-artifacts/taskmaster/specs/x.md; do warns_edit "$p"; done
+         taskmaster-docs/PLAN.md .cc-artifacts/taskmaster/specs/x.php specs/x.md docs/specs/x.md; do warns_edit "$p"; done
 ctx=$(runb "$B" "git diff > .cc-artifacts/code-review/rv/03.patch")
 check "artifacts: Bash redirect to .cc-artifacts/code-review/rv/ -> silent (ctx=<$ctx>)" "$([ -z "$ctx" ] && echo 1)"
 
@@ -550,7 +552,8 @@ for i in 03 04 05; do printf '{"allow":["src/%s.js"],"task":"%s"}' "$i" "$i" > "
 run_case "five or more ids collapse to a count" "$(nstdin "$N/other.js")" 0 envelope "5 cards (01 … 05)"
 run_case "the preview server's mockup scratch is exempt" \
   "$(nstdin "$N/.cc-artifacts/taskmaster/mockups/.checks/current.html-1/1280.json")" 0 silent
-run_case "a taskmaster spec is still checked" "$(nstdin "$N/.cc-artifacts/taskmaster/specs/x.md")" 0 envelope "specs/x.md"
+run_case "a taskmaster plan outside the index's directory is still checked" "$(nstdin "$N/.cc-artifacts/taskmaster/PLAN.md")" 0 envelope "taskmaster/PLAN.md"
+run_case "a taskmaster spec, amended mid-run, is silent" "$(nstdin "$N/.cc-artifacts/taskmaster/specs/x.md")" 0 silent
 register other-branch
 run_case "a run registered on another branch is silent here" "$(nstdin "$N/other.js")" 0 silent
 git -C "$N" checkout -q --detach

@@ -20,6 +20,7 @@ P="$T/proj"; H="$T/home"; mkdir -p "$P/.claude" "$H/.claude"
 lint() { HOME="$H" "$BASH_BIN" "$LINT" --project "$P" "$@" 2>/dev/null; }
 has()  { case "$out" in *"$1"*) ok "$2" ;; *) bad "$2" "no line containing: $1" ;; esac; }
 lacks() { case "$out" in *"$1"*) bad "$2" "unexpected line containing: $1" ;; *) ok "$2" ;; esac; }
+has_at() { printf '%s\n' "$out" | awk -v s="$1" 'index($0, s) == 1 { f = 1 } END { exit !f }' && ok "$2" || bad "$2" "no line starting: $1"; }
 lacks_at() { printf '%s\n' "$out" | awk -v s="$1" 'index($0, s) == 1 { f = 1 } END { exit !f }' && bad "$2" "unexpected line starting: $1" || ok "$2"; }
 
 cat > "$P/.claude/settings.json" <<'EOF'
@@ -84,7 +85,7 @@ has '~/.claude/settings.json: pluginConfigs["command-guard@m"].options.claude_de
 lacks 'pluginConfigs["y@m"]' "a /config claude_destructive_guard of deny is silent"
 lacks_at '.claude/settings.json: env.CLAUDE_DESTRUCTIVE_GUARD' "the denyonly alias in project settings is silent, as deny-only is"
 
-# An on/off switch is off at false, 0 or no too (templates/blocks/option-resolver.md); the two that are read otherwise are named for what they read.
+# An on/off switch is off at false, 0 or no too (templates/blocks/option-resolver.md); CLAUDE_DESTRUCTIVE_GUARD is read otherwise.
 printf '{"env":{"CC_SECRET_SCAN":"false","CC_DB_GUARD":" NO ","CC_UNICODE_SCAN":"0","CC_PROBE_GUARD":"nope","CC_SECRET_PROMPT":"no","CLAUDE_DESTRUCTIVE_GUARD":"false"}}\n' > "$P/.claude/settings.json"
 printf '{"env":{"CC_SECRET_PROMPT":"0"},"pluginConfigs":{"z@m":{"options":{"cc_security_scan":"no"}}}}\n' > "$H/.claude/settings.json"
 out=$(lint)
@@ -92,7 +93,7 @@ has '.claude/settings.json: env.CC_SECRET_SCAN: turns off' "a guard switch set t
 has '.claude/settings.json: env.CC_DB_GUARD: turns off' "a guard switch set to no, capitals and spaces included, is flagged"
 has '.claude/settings.json: env.CC_UNICODE_SCAN: turns off' "a guard switch set to 0 is flagged"
 lacks 'env.CC_PROBE_GUARD' "a word no hook reads as off is silent"
-lacks_at '.claude/settings.json: env.CC_SECRET_PROMPT' "CC_SECRET_PROMPT=no is silent: that hook stays on"
+has_at '.claude/settings.json: env.CC_SECRET_PROMPT: turns off' "CC_SECRET_PROMPT=no is flagged, as every guard switch is"
 lacks 'env.CLAUDE_DESTRUCTIVE_GUARD' "CLAUDE_DESTRUCTIVE_GUARD=false is silent: only off turns it off"
 has '~/.claude/settings.json: env.CC_SECRET_PROMPT: turns off' "CC_SECRET_PROMPT=0 is flagged"
 has 'pluginConfigs["z@m"].options.cc_security_scan: turns off' "a /config option set to no is flagged"
