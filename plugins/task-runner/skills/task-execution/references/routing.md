@@ -69,7 +69,8 @@ generic       → [task-runner:task-executor]
    the paths the worker touched vs the declared allowed-files); reclaim/reject a card
    that touched out-of-set files. Then re-run the card's exact verify command yourself
    (§ Delegating parallel groups) — this holds whether or not a PostToolUse hook fired
-   inside the subagent. On a green re-verify, run the **negative-control** before the
+   inside the subagent. On a green re-verify, on a per-card run (under `Verify: range` the
+   card closes here, `references/range-verification.md`), run the **negative-control** before the
    card closes — the same gate the inline inner loop runs (`references/negative-control.md`,
    `task-execution/SKILL.md` inner-loop step 3): `negative-control.sh --verify "<the card's
    exact verify>" --target <impl-file> --auto --record-dir .cc-artifacts/task-runner/nc --card <cardId>`,
@@ -118,10 +119,10 @@ applied per member. Differences:
 5. **Per-card teeth on return** (step 6, run per member against that member's commit — never
    the union): the diff-vs-declared check (that card's commit vs that card's declared
    files, so a member writing into a sibling's file IS caught), the exact verify command,
-   and the negative-control with `--target` = that card's declared impl file. A member
+   and, on a per-card run, the negative-control with `--target` = that card's declared impl file. A member
    failing re-verification twice is reclaimed for **inline** execution (the two-strike rule
    applies per member, not to the whole batch).
-6. **Reviewer pass is kept.** A returned batch is NOT a live parallel-group/track leaf (see
+6. **Reviewer pass is kept on a per-card run.** A returned batch is NOT a live parallel-group/track leaf (see
    `references/reviewer-routing.md` carve-out): the main runner runs the per-card reviewer
    pass on each member's diff, exactly as an inline S-card would have received it.
 

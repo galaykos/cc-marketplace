@@ -15,8 +15,7 @@ However this skill was reached, the orchestrator (never a delegated worker) runs
 first task, `bash "${CLAUDE_PLUGIN_ROOT}/scripts/register-run.sh" --index <00-INDEX.md> --session "${CLAUDE_SESSION_ID}"`
 (an inline list: `--slug <name>`). Unregistered, the review observer and candor's completion
 clause are silently off. A repeat call for one index resumes it. Then, before the first card,
-write the exact `Verify: range` line above the card table unless the run was started with
-`--per-card`, `--crew` or `--tracks` (range is the default at every size: `commands/run.md` step 1).
+apply the review-mode rule of `commands/run.md` step 1: range is the default.
 
 ## Scope lock
 
@@ -156,9 +155,9 @@ Stop and re-read the current task the moment any of these appears:
 Only the main `/task-runner:run` orchestrator routes and delegates; a delegated worker
 is a leaf that executes and never re-routes. Per card the runner follows
 `references/routing.md` steps 1-6: resolve the tag's worker, arm its scope file, paste the
-discipline preamble, dispatch, then on return the scope check, its own re-verify and the
-negative-control. A subagent's "done, tests pass" is a claim; the runner's own verify plus that teeth check
-is the evidence. One failed re-verification sends the task back; a second reclaims it inline.
+discipline preamble, dispatch, then on return the scope check, its own re-verify and, on a per-card
+run, the negative-control. A subagent's "done, tests pass" is a claim; the runner's own verify, plus that
+teeth check per card, is the evidence. One failed re-verification sends the task back; a second reclaims it inline.
 
 ## Hard cards: park on evidence
 

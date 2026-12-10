@@ -2,6 +2,15 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.69.3 — 2026-12-10
+
+- **The range default is said the same way everywhere.** Docs only; no script or hook changed.
+  - A delegated or batched card on a range run owes no negative control and no reviewer pass on return: `commands/run.md` (BATCH), task-execution § Delegating parallel groups, `routing.md` step 6 and § Batch dispatch, and parallel-planning said both were owed on every run.
+  - A run with no index (an inline list) is a range run too. Nothing carries the marker there, so candor gates neither the per-card records nor the teeth lens (`commands/run.md` step 1, README).
+  - `--per-card` or `--crew` on a run whose cards have started cannot switch its mode; the usage error names the run as a writer of the line, beside an overseer brief and the spec.
+  - task-execution step 1 points at `commands/run.md` step 1 and no longer restates it: its copy left out the resume rule and read a `--tracks` run that falls back to serial differently.
+  - README: the opening walkthrough says the per-task reviewer pass is a per-card run's.
+
 ## 0.69.2 — 2026-12-10
 
 - **A mis-specified card whose spec was wrong too gets the spec amended**, before the card runs again: `task-execution` § Hard cards sends the run to taskmaster's amendments page (a dated line in the spec, its lint, the cards and coverage row it reaches). Taking a criterion away or going against a user decision is asked before the card changes, or hands-off parks it `needs-user` as it is. With no spec, or no taskmaster, the card's fix is all, as before. Standing: recorded.
