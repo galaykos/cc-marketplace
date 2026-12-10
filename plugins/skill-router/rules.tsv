@@ -271,6 +271,15 @@ content	['"](recharts|echarts|echarts-for-react|chart\.js|react-chartjs-2|@tremo
 # maps, node graphs, editors and virtualised lists live in `Pages/Deals/Board.tsx` as
 # often as under `dashboard/`, and the path rows miss them.
 content	['"](@(dnd-kit|fullcalendar|schedule-x|xyflow|tiptap|lexical)/|(react-big-calendar|maplibre-gl|leaflet|mapbox-gl|lexical|@tanstack/react-virtual)['"/])	information-design	craft-layer	high
+# Motion with no library (2026-12-10): the package row above knows imports and `keyframes`, so a landing page whose
+# CSS held `transition:` and whose .ts called `el.animate([` drew nothing. A declaration counts with a time, a var()
+# or a preprocessor variable, so `transition: none` and Chart.js's `animation: { duration: 300 }` stay silent. Last of
+# the content rows, so an import's nudge goes first. LIMITATION: it ranks with the imports, so on a file that also
+# matches one it can push a file-shape row (`globals.css`) past the two-nudge cap to the next edit; it reads the whole
+# file, so a colour edit in a stylesheet that also animates draws it once per context; it skips the everyday utilities
+# (`transition`, `transition-all`, `transition-colors`, `duration-200`, `animate-spin`) and `.animate(frames, …)` with
+# a variable, and reads a multi-line `Plotly.animate(` call as motion.
+content	((^|[^[:alnum:]_$-])(-webkit-)?(transition|animation)(-[a-z-]+|[DTPN][A-Za-z]+)?[[:space:]]*:[^;{},]*([0-9]m?s\b|var\(--|\$|@[a-z])|^[[:space:]]*(-webkit-)?(transition|animation)(-[a-z-]+)?:[[:space:]]*$|\.style\.(transition|animation)[[:space:]]*=[^;]*[0-9]m?s\b|transitions\.create\(|\.animate\([[:space:]]*([[{]|$)|(@|::)view-transition|view-transition-name|viewTransitionName|<(ViewTransitions?|ClientRouter)\b|scroll-timeline|view-timeline|[[:space:]]transition:(name|animate|persist|fade|fly|slide|scale|blur|draw)\b|[[:space:]](in|out):(fade|fly|slide|scale|blur|draw)\b|(^|[^[:alnum:]_-])(transition-(opacity|transform|\[)|duration-\[|animate-\[))	motion-best-practices	ui-ux	high	@base~\.(css|s[ac]ss|less|pcss|vue|svelte|astro|html|blade\.php|[cm]?[jt]sx?)$
 # design-kit rows (2026-09-22). Every one is a `**/dir/**` form — the only path-aware
 # glob route.sh implements — keyed on the directories design-kit itself creates, so a
 # row fires only where the plugin has already been used. The point is not the nudge:

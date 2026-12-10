@@ -1225,7 +1225,7 @@ hooks until a card moves or arms its scope file. A card-status.sh that fails rea
 
 ## templates/blocks/run-state.md
 
-Written 2026-12-10 when the block shipped (skill-router 0.35.3, brain 0.5.3, taskmaster 0.68.15, code-review 0.39.4; backlog P07, rows WP12, F50), not moved from code. Standing: `recorded`; the byte-for-byte copies are a **gate** (`pc_shared_blocks`, pair `run-state:cc_run_(state|get)`), the behaviour a **gate** through task-runner's `run-state.test.sh`.
+Written 2026-12-10 when the block shipped (skill-router 0.35.4, brain 0.5.3, taskmaster 0.68.15, code-review 0.39.4; backlog P07, rows WP12, F50), not moved from code. Standing: `recorded`; the byte-for-byte copies are a **gate** (`pc_shared_blocks`, pair `run-state:cc_run_(state|get)`), the behaviour a **gate** through task-runner's `run-state.test.sh`.
 
 Four hooks in four plugins read task-runner's `active-run.json` and scope files with code of their own, and none read `scope-<id>.json` (F50) or could tell a live run from an abandoned one. Plugins install alone, so task-runner's `scripts/run-state.sh` cannot be sourced: the block finds it and runs it, and each caller keeps its own read for status 1.
 

@@ -261,7 +261,7 @@ which one the build runs on with a single `AskUserQuestion`.
 
 **That one call carries a second question**, never a second call, so it adds no exchange to
 a `one-shot` run: does copy for this page already EXIST (the live site, a doc, a deck), or
-does the build ship visible `{{lorem}}` slots? A URL or path the brief ALREADY named is a
+does the build ship visible `{{lorem}}` slots, or copy the user orders invented? A URL or path the brief ALREADY named is a
 supplied input, not a question — read it without asking. The rules binding ingested copy
 are in `content-source.md`. On a redesign the same call also carries the mode question
 (`redesign-preservation.md`), whose options carry the never-change approvals — four questions
@@ -287,7 +287,8 @@ Three degenerate cases, each with a defined answer:
 - **Headless, unattended, or unanswered** — auto-pick the top-scored candidate and record
   `source: auto` on the chosen row, the same lane a `guided` ledger already uses, so an
   unattended choice stays reviewable instead of invisible. Copy defaults to
-  `source: none-located` and visible `{{lorem}}` slots — never invented copy.
+  `source: none-located` and visible `{{lorem}}` slots — never invented copy, unless the brief
+  itself orders it (`invented-by-request`).
 - **Fewer than 2 candidates clear the usability floor** — there is nothing to fork BETWEEN,
   so do NOT ask. Inherit the weak-round path: regenerate once, then return the winner
   flagged `low-confidence` for human review.

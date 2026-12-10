@@ -5,7 +5,7 @@ file is what makes an upgrade readable. Newest first.
 
 ## 0.39.4 — 2026-12-10
 
-- **An abandoned task-runner run no longer silences the review reminder.** `hooks/review-debt.sh` went silent while `active-run.json` existed, so a crashed run muted it for good. When task-runner is installed, its `run-state.sh` decides: a run idle over 24 h or registered for another branch, by any session, does not silence it; any other run does. Without task-runner, with one before 0.68.16, or when the script fails, the file's existence silences it, as before. Standing: gate — `review-debt.test.sh` (another branch's run) and task-runner's `run-state.test.sh` (each state).
+- **An abandoned task-runner run no longer silences the review reminder.** `hooks/review-debt.sh` went silent while `active-run.json` existed, so a crashed run muted it for good. When task-runner is installed, its `run-state.sh` decides: a run idle over 24 h or registered for another branch, by any session, does not silence it; any other run does. Without task-runner, with one before 0.68.17, or when the script fails, the file's existence silences it, as before. Standing: gate — `review-debt.test.sh` (another branch's run) and task-runner's `run-state.test.sh` (each state).
 
 ## 0.39.3 — 2026-12-09
 

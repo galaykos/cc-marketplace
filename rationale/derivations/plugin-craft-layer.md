@@ -1492,3 +1492,9 @@ The file's long inline comments are not moved here yet; this section holds dated
 ### 0.60.1, 2026-11-11
 
 The browser lookup probed bundled Chromium only and SKIPped every case on a machine with system Chrome 157; it now uses `frame-time.test.sh`'s `how_launches` and passes `CRAFT_BROWSER_CHANNEL`. All six cases then ran and passed against the unchanged floors code.
+
+## plugins/craft-layer/scripts/__tests__/command-rules.test.sh
+
+Added 2026-12-10, from the same 2026-12-02 run as ui-ux's harness of this name: `craft-reviewer` filed a medium against copy the brief itself ordered invented, and Tailwind v4 shipped two utilities it had read in plan files. Three of the cases hold on 0.62.2 too (`none-located` keeps its meaning twice over, and no offer is marked Recommended); the rest fail there.
+
+The Tailwind rule was measured, not remembered: on 4.3.5 a plan file under `.cc-artifacts/` ships its utilities with and without a git repository, a folder holding a `*` .gitignore or named in the root one does not, and `@source not` or `source("../src")` stops it. On 4.0.17 the line fails the build with "`@source` paths must be quoted".

@@ -930,7 +930,7 @@ Qualified names: a bare `Skill("testing-best-practices")` loaded a project's own
 
 ## plugins/skill-router/hooks/compact-capsule.sh
 
-**2026-12-10, 0.35.3 (backlog F50, WP12).** The run and its locks come from task-runner's `run-state.sh` (`templates/blocks/run-state.md`), else from the files. A run that is not live is named with what it is rather than left out: a resumed session can hold a new id, and the notice is advisory. `--run-state` prints the script's lines for `hooks/compact.ts`, so the resolver is written once.
+**2026-12-10, 0.35.4 (backlog F50, WP12).** The run and its locks come from task-runner's `run-state.sh` (`templates/blocks/run-state.md`), else from the files. A run that is not live is named with what it is rather than left out: a resumed session can hold a new id, and the notice is advisory. `--run-state` prints the script's lines for `hooks/compact.ts`, so the resolver is written once.
 
 Editor's note (2026-11-21, 0.34.1): the run line said "the completion gate still requires a recorded behavioral-gate pass". task-runner registers no Stop hook; the only enforcer is candor's `hooks/gate.sh` clause 4, which `TASK_RUNNER_STOP_GATE=off` turns off. The line now names candor's Stop hook and says it applies only when candor is installed, as task-runner's own `task-execution` skill words it. It is printed unconditionally rather than gated on `pr_plugin_installed candor`, because the requirement is still task-runner's rule (`commands/run.md` step 4) without candor.
 
@@ -1359,6 +1359,10 @@ outside git, so a stray value would make a fixture look like part of this repo.
      Bash `command` signal. Every case uses its own transcript unless it tests the
      one-shot, so a skill fired by an earlier case cannot mask a later one.
 ```
+
+### Case 28, 2026-12-10
+
+The 2026-12-02 landing-page run never loaded `ui-ux:motion-best-practices`: its CSS held only `transition:` declarations (one broken after the colon) and its script `sg.animate(` with the array on the next line. Both shapes are cases. Against the 0.35.2 rules every positive case but `@keyframes` fails; that one already routed and is kept as a guard. A prompt saying "animate" about a chart has no case: `route-prompt.sh` reads no rules, so one could not fail. The review of PR #380 dropped `duration-N` (a `transition-colors duration-200` hover drew the skill) and tightened the declaration branch against four shapes that declare no CSS, cases d1 to d4.
 
 ## plugins/skill-router/scripts/__tests__/compact-capsule.test.sh
 

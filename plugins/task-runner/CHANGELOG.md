@@ -2,11 +2,16 @@
 
 All notable changes to the task-runner plugin.
 
-## 0.68.16 — 2026-12-10
+## 0.68.17 — 2026-12-10
 
 - **`scripts/run-state.sh status` says what state the registered run is in.** It prints one `key=value` line each for `run` (`live`, `idle`, `other-session`, `other-branch`, `closed-cards`, or `none`), slug, branch, owner, start_sha and index, plus one `scope=` per scope file in force. `live` is the test the scope lock uses. skill-router, brain, taskmaster and code-review call it from their hooks when task-runner is installed, instead of reading its files their own way; code-architecture's drift-review asks the model to. `status` only: what a run still owes is candor's clause 4, which reads the files itself, because candor must work with no task-runner installed. Standing: gate — `run-state.test.sh` gives one fixture to the script, to scope.sh and to each of those hooks; which copy the model runs is recorded.
 - **`check-receipt.sh run` warns before a run whose result will not be recorded.** When the receipt holds a failed run of a different command at this commit and tree, it says so on stderr before the command starts, not only after; the run still happens. Standing: gate — `check-receipt.test.sh`.
 - **Three lines say what the code does.** `review-skip.sh`'s usage said the hook asks the user about a skip (it notes it), `negative-control.sh` asked for an entry under a `Skipped:` heading no doc describes, and the plugin description said every review routes to task-executor (it is the shared worker when no domain worker is named).
+
+## 0.68.16 — 2026-12-10
+
+- **behavioral-gate: a wrapper that exits 0 over a red run reads `failing-suite`.** `jest || true`, a make target that ignores go test's error, `rspec | tail -1` or `mvn -Dmaven.test.failure.ignore` read `covered`: only pytest's and PHPUnit's red was read past an exit 0. A package.json script, a `--runner` and a `--runner-for` now read failing-suite when a line is a runner's own red summary: jest, vitest, mocha, `node --test`, TAP, bun, Playwright, go, gotestsum, Pest, PHPUnit, cargo, nextest, rspec, minitest, Surefire, JUnit 4, Gradle, pytest, unittest. The whole line must be the runner's, so a test named `test_fail_handling`, `0 failures`, `Failures: 0` or a test that prints "1 failed" does not flip a green run. A runner the gate starts itself keeps its exit status (pytest and PHPUnit still read red from the output too). The header's Misses names what still reads covered, and the green runs that read red (a wrapper that reruns a red suite to green is one). Standing: gate — `behavioral-gate.test.sh` WR, 62 of its 92 cases red on 0.68.13.
+- **A pytest run that echoes a pytester session stays green.** Under `-s` or `-rP`, the red session a pytester test runs on purpose read `failing-suite` (since 0.68.11). A session whose rootdir sits under pytest's own temp dir is left out of the reading, when the outer run's own total follows it. Standing: gate — the same block.
 
 ## 0.68.15 — 2026-12-10
 
