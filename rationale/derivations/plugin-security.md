@@ -254,3 +254,7 @@ dir exists AND the absolute path's own segments do not — because the old shape
 ---- Bash writes: PostToolUse fires AFTER the command, so each case plants the file the
 command would have written and the hook reads it back from disk. ---------------------
 ```
+
+## plugins/security/scripts/__tests__/command-rules.test.sh
+
+Written 2026-12-10 (0.13.4, L380-F1). The command offered fixes to a user who had ruled them out. It now settles that first, by a first-match list after `/ui-ux:audit` step 8 (#380). Fixes the user asked for come before the headless row, as there, so a headless request to fix is not refused. A text pin, on ui-ux's command-rules.test.sh; two of its three cases fail on 0.13.3.

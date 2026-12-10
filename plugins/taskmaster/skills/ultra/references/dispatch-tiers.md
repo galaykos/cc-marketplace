@@ -151,7 +151,7 @@ re-running a card's `<verify>` command.
 
 ## Per-stage bindings — grill
 
-Under a boost (`ULTRA-TASK ACTIVE` or `ULTRA-GOAL ACTIVE`, never `ULTRA-GOAL ACTIVE (boost=off)`; see the `ultra` skill), dispatch context-scout NATIVE — a mechanical role, so no model override — with recon lenses sized to blast radius per that skill's `references/dispatch-tiers.md`, run extra question rounds, and make spec-redteam + coverage-check mandatory; opinion-lens stays native.
+Under a boost (`ULTRA-TASK ACTIVE` or `ULTRA-GOAL ACTIVE`, never `ULTRA-GOAL ACTIVE (boost=off)`; see the `ultra` skill), dispatch context-scout NATIVE — a mechanical role, so no model override — with recon lenses sized to blast radius per that skill's `references/dispatch-tiers.md`, and make spec-redteam + coverage-check mandatory; opinion-lens stays native.
 
 `opinion-lens stays native` is the load-bearing half: the personas are a blind
 panel, and giving them a stronger model than the run's own would make the panel's

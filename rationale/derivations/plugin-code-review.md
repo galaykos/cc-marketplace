@@ -1281,6 +1281,10 @@ cannot grow without bound. Nothing reads this automatically; it is a dataset for
 a future evaluation, and saying that is the honest scope.
 ```
 
+## plugins/code-review/scripts/__tests__/command-rules.test.sh
+
+Written 2026-12-10 (0.39.5, L380-F1). In #380's session the host's built-in `code-review` ran in the background and the generic pass ran twice, the command having no rule for a late return. The coordinator's pick: use the first, never run the pass twice. "First" is read as the findings complete first. A text pin, on ui-ux's command-rules.test.sh; all but the interactive offer fail on 0.39.3's review.md. The review of the pull request found that a ruled-out fix round was lost when `/resilience:review` handed its scope up, so the offer here honours it too.
+
 ## plugins/code-review/scripts/__tests__/review-debt.test.sh
 
 Moved verbatim on 2026-11-08, when the harness header was cut to three lines and the pointer.

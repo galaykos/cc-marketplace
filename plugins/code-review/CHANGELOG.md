@@ -3,6 +3,11 @@
 Consumer-facing changes only. A version bump with nothing here is a number; this
 file is what makes an upgrade readable. Newest first.
 
+## 0.39.5 — 2026-12-10
+
+- **`/code-review:review` runs its generic pass once.** The host's built-in `code-review` can run in the background, and its findings could arrive after the command had begun the same pass itself. It now waits for them; if both have started, the set of findings complete first is used and neither runs again. Where the built-in fails, or a headless run would end before it returns, the command does the pass itself. Standing: recorded; `command-rules.test.sh` pins the text.
+- **It offers no fixes to a user who ruled them out**, in the request, in a brief it points to, or in a review that handed its scope here. Standing: recorded; the same pins.
+
 ## 0.39.4 — 2026-12-10
 
 - **An abandoned task-runner run no longer silences the review reminder.** `hooks/review-debt.sh` went silent while `active-run.json` existed, so a crashed run muted it for good. When task-runner is installed, its `run-state.sh` decides: a run idle over 24 h or registered for another branch, by any session, does not silence it; any other run does. Without task-runner, with one before 0.68.18, or when the script fails, the file's existence silences it, as before. Standing: gate — `review-debt.test.sh` (another branch's run) and task-runner's `run-state.test.sh` (each state).
