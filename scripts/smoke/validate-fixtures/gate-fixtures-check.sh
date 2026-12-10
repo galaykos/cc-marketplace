@@ -1056,11 +1056,14 @@ printf 'At the end run\n`rm -rf .cc-artifacts/cc-phase/` to tidy up.\n' > "$HW/b
 printf 'Then `rm -f "$ROOT/.cc-artifacts/cc-phase/${CLAUDE_SESSION_ID}.json"`.\n' > "$HW/c/agents/quoted.md"
 printf 'Remove the file `.claude/cc-phase/<session>.json` when done.\n' > "$HW/d/skills/s/references/remove.md"
 printf 'Write { "phase" : "ship" } yourself.\n' > "$HW/e/commands/spaced.md"
+printf 'rm .cc-artifacts/cc-phase/x.json first, or DELETE\n.cc-artifacts/cc-phase/ whole.\n' > "$HW/e/commands/word.md"
+printf 'Confirm the state, perform the check, and read the format in .cc-artifacts/cc-phase/ before each step.\n' > "$HW/ok/commands/inner.md"
+printf 'An alarm, an undeleted or unremovable file: see .cc-artifacts/cc-phase/.\n' > "$HW/ok/commands/inner2.md"
 printf 'Clear it with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase.sh" clear --session "${CLAUDE_SESSION_ID}"`; never touch the file. Readers look in .cc-artifacts/cc-phase/.\n' > "$HW/ok/commands/ok.md"
 out=$(pc_phase_handwrite "$HW") && r=0 || r=$?
 got=$(printf '%s\n' "$out" | sed "s|$HW/||" | cut -d' ' -f2 | tr '\n' ' ')
-[ "$r" -eq 1 ] && [ "$got" = "a/commands/json.md b/commands/rmrf.md c/agents/quoted.md d/skills/s/references/remove.md e/commands/spaced.md " ] \
-  && pass "phase-handwrite: the JSON, rm -rf, a quoted \$ROOT path, remove, and a spaced JSON key are named; the clean twin is not" \
+[ "$r" -eq 1 ] && [ "$got" = "a/commands/json.md b/commands/rmrf.md c/agents/quoted.md d/skills/s/references/remove.md e/commands/spaced.md e/commands/word.md " ] \
+  && pass "phase-handwrite: the JSON, rm -rf, a quoted \$ROOT path, remove, a spaced JSON key, and rm or DELETE as a word at the start of a file or the end of a line are named; the clean twin, and confirm, perform, format, alarm and undeleted near cc-phase/, are not" \
   || fail "phase-handwrite: each by-hand body named, the clean twin not" "rc=$r got: $got"
 rm -rf "$HW/a" "$HW/b" "$HW/c" "$HW/d" "$HW/e"
 out=$(pc_phase_handwrite "$HW") && r=0 || r=$?

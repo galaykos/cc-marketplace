@@ -11,5 +11,7 @@ RUN apk add --no-cache coreutils findutils grep sed gawk diffutils tar procps ut
  && git config --system user.name harness \
  && git config --system user.email harness@example.invalid \
  && git config --system init.defaultBranch master
+# Without it musl's C locale is bytewise; CI's runner and a Mac are UTF-8.
+ENV LANG=C.UTF-8
 USER u
 WORKDIR /home/u

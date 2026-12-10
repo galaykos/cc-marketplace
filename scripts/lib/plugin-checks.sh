@@ -254,13 +254,13 @@ VERSIONS
 }
 
 # pc_phase_handwrite <plugins_root> — a command, agent or skill .md telling the model to write the phase sentinel's JSON, or to rm,
-# delete or remove a file within 80 characters before `cc-phase/`: prints "phase-handwrite <path> <match>". Misses a script or hook doing it.
+# delete or remove (whole words: "confirm" and "format" are not rm) a file within 80 characters before `cc-phase/`: prints "phase-handwrite <path> <match>". Misses a script or hook doing it, and "removes", "deleting" and the like.
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_phase_handwrite
 pc_phase_handwrite() {
   local root="${1:-plugins}" bad=0 f m
   while IFS= read -r f; do
     [ -f "$f" ] || continue
-    m=$(tr '\n' ' ' < "$f" | LC_ALL=C grep -oiE '(rm|delete|remove).{0,80}cc-phase/|\{ *\\?"phase\\?" *:' | head -n 1)
+    m=$(tr '\n' ' ' < "$f" | LC_ALL=C grep -oiE '(^|[^a-z])(rm|delete|remove)([^a-z]|$).{0,80}cc-phase/|\{ *\\?"phase\\?" *:' | head -n 1)
     [ -n "$m" ] || continue
     printf 'phase-handwrite %s %s\n' "$f" "$m"
     bad=1

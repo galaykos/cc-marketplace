@@ -349,6 +349,8 @@ flags) within 80 characters before "cc-phase/" prints "phase-handwrite <path> <m
 returns 1.
 ```
 
+Whole words since 2026-12-10 (L355-R3, the coordinator's check of #355): the first pattern had no word boundary, so "confirm", "perform" or "format" within 80 characters before `cc-phase/` failed the build. The bound has a price: "removes", "deleted" and "removing", which the first pattern caught by their stem, now pass.
+
 Added 2026-12-09 (PR #355, round 2; the coordinator's pick (c) for where the check lives).
 taskmaster's `phase-sentinel.sh` is the one writer where taskmaster is installed, and the
 phase-writer block's fallback writes the same file without it; three command bodies had told
