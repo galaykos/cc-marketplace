@@ -235,7 +235,7 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
    `/ui-ux:audit $ARGUMENTS` (the accent-vs-surface contrast pre-check stays a craft gate; a11y owns the
    comprehensive pass); performance / Core Web Vitals → `/resilience:review --concern performance $ARGUMENTS`, skipped when
    the `resilience` plugin is absent. Same scope, collect both verdicts. Neither delegate asks its own
-   fix question: step 10 makes the one offer.
+   fix question, `/resilience:review`'s closing offer included: step 10 makes the one offer.
 
 8. **Report — lead with COVERAGE, of gates AND of triggers.**
 
@@ -296,6 +296,7 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
       change nothing or no fix round. Report only, ask nothing. Their latest word counts.
     - **The command running this audit already decided to fix** (`/craft-layer:craft` step 7 does): no
       question, dispatch the fixes below.
+    - **The user already asked for the fixes**: no question, dispatch below.
     - **Headless**: report only, and print the exact `/ui-ux:audit` and
       `/resilience:review --concern performance` commands to rerun.
     - **Otherwise** an AskUserQuestion choice: "Fix the craft findings now" / "Report only".

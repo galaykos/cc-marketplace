@@ -20,7 +20,7 @@ scratch) — never in the shipped tree. The audit globs for it by that exact nam
 - **The question rides the fork.** The content-source question is an ADDITIONAL question
   inside the fork's existing single `AskUserQuestion` call, never a call of its own:
   *"is there copy for this page already?"* — the live site named in the brief, a doc or
-  deck the user can paste, or none. One exchange, two questions — three on a redesign, whose
+  deck the user can paste, copy they want invented, or none. One exchange, two questions — three on a redesign, whose
   mode rides the same call (`redesign-preservation.md`).
 - **A brief-named URL or path is not a question at all.** It is a SUPPLIED INPUT: read it,
   do not ask permission to. The ask exists for the case where the brief names no source.
@@ -35,13 +35,17 @@ the one exception, next.
 
 A demo, a fictional company, a concept page: nothing exists to look for, so `none-located`
 would be false. Record `source: invented-by-request` with an `Ordered:` line quoting the
-user's words, from the brief or the fork's answer. **No quote, no value**: a brief that only
-names a product nobody can find is `none-located`. Prose slots then ship written copy in
-place of `{{lorem}}`. What does not change:
+user's words, from the brief or the fork's answer. Calling the company, product or page
+fictional, made up or a demo is that order. **No quote, no value**: a brief that only
+names a product nobody can find is `none-located`. The prose slots the quote covers then ship
+written copy in place of `{{lorem}}`. An order for PART of the page ("make up the testimonials")
+keeps `partial` or `none-located` on the `source:` line, marks only those rows of the gaps
+table `invented-by-request`, and every other slot ships as before. What does not change:
 
-- a source the brief names still owes its row and is reproduced verbatim. That page is
-  `partial`, its invented slots marked `invented-by-request` in the gaps table, `Ordered:` kept;
-- figures and capability claims keep `content-depth.md`'s markers;
+- a source the user owns or named as theirs still owes its row and is reproduced verbatim; a
+  style reference ("like that site") owes a row and is never copied;
+- figures, capability claims, and customer names and logos keep `content-depth.md`'s rules,
+  unless the order names them;
 - no quote, endorsement or figure is put in the mouth of a real person or company.
 
 ## Locating the copy
@@ -176,11 +180,12 @@ agrees with its siblings; every claim-to-block trace below is a reviewing agent'
 one exists, verifies:
 
 - every claim, price, tier name and product name on the page traces to a captured block —
-  a rewritten claim is one finding naming the block it came from;
+  a rewritten claim is one finding naming the block it came from (copy under
+  `invented-by-request` has no block and owes none);
 - every legal block in the artifact appears in the shipped tree IN FULL and is not behind
   an interaction (a disclaimer inside an accordion is a finding);
-- every gaps-table row shipped as a visible `{{lorem}}` rather than as invented copy, and
-  no gaps row quietly acquired a sentence the run wrote;
+- every gaps-table row not marked `invented-by-request` shipped as a visible `{{lorem}}` rather
+  than as invented copy, and no such row quietly acquired a sentence the run wrote;
 - every source row's `Last verified:` date is inside the declared staleness window;
 - every URL, repo path and attachment named in the contract's `Raw brief:` (and its
   `Upgraded brief:`) has a row here carrying a `Method` — fetched or failed. A named source

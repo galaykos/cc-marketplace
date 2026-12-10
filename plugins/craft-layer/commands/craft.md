@@ -222,13 +222,14 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
 
    **Tailwind v4.1+: the run's own notes stay out of the CSS.** v4 scans every file git does not ignore,
    so a plan file under `.cc-artifacts/` ships the utilities its prose names (`fixed`, `static`). When
-   the entry CSS holds `@import "tailwindcss"` and `git check-ignore -q .cc-artifacts/x` fails, the
+   the entry CSS imports `tailwindcss` in either quote style, or will once this build writes it, and `git check-ignore -q .cc-artifacts/x` fails, the
    dispatch asks for `@source not "<path from that CSS file to .cc-artifacts>";` under the import. Add
-   nothing on v3 (`@tailwind` directives or a `content` list; it has no `@source`), on an import that
-   carries `source(…)`, or on v4.0, where the line fails the build. Standing: recorded.
+   nothing on v3 (`@tailwind` directives or a `content` list; it has no `@source`), on an import whose
+   `source(…)` leaves that folder out, or on v4.0, where the line fails the build. Standing: recorded.
 
 7. **Audit — the run is NOT complete until this has run.** Run `/craft-layer:audit` on the result and
-   resolve every failed gate before declaring the surface done. That command OWNS the audit — the gate
+   resolve every failed gate before declaring the surface done; when the user ruled a fix round out, list
+   the failed gates as open instead. That command OWNS the audit — the gate
    suite and its inputs, opening the captured shots, the three consequences, the three-line coverage
    report (`Gates:` / `Triggers fired:` / `Visual:`), and appending the run log. Do not restate its rules here or run its gates from this step.
 

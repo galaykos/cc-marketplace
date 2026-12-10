@@ -1360,7 +1360,7 @@ outside git, so a stray value would make a fixture look like part of this repo.
 
 ### Case 28, 2026-12-10
 
-The 2026-12-02 landing-page run never loaded `ui-ux:motion-best-practices`: its CSS held only `transition:` declarations (one broken after the colon) and its script `sg.animate(` with the array on the next line. Both shapes are cases. Against the 0.35.2 rules eleven of the twelve positive cases fail; `@keyframes` already routed and is kept as a guard.
+The 2026-12-02 landing-page run never loaded `ui-ux:motion-best-practices`: its CSS held only `transition:` declarations (one broken after the colon) and its script `sg.animate(` with the array on the next line. Both shapes are cases. Against the 0.35.2 rules every positive case but `@keyframes` fails; that one already routed and is kept as a guard. A prompt saying "animate" about a chart has no case: `route-prompt.sh` reads no rules, so one could not fail. The review of PR #380 dropped `duration-N` (a `transition-colors duration-200` hover drew the skill) and tightened the declaration branch against four shapes that declare no CSS, cases d1 to d4.
 
 ## plugins/skill-router/scripts/__tests__/compact-capsule.test.sh
 

@@ -83,9 +83,10 @@ argument-hint: [files-or-diff]
 8. **When violations exist, settle whether a fix round is open.** First match wins:
    - **The user ruled it out**: their request, or a brief it told you to follow, says report
      only, change nothing or no fix round. Report only, ask nothing. Their latest word counts.
-   - **Another command runs this audit.** `/craft-layer:audit` takes the violations back, its
-     own last step makes the one offer. A command that already decided to fix gets the dispatch
-     below. Either way, ask nothing.
+   - **Another command runs this audit** (read the one that called it directly).
+     `/craft-layer:audit` takes the violations back, its own last step makes the one offer. A
+     command that already decided to fix gets the dispatch below. Either way, ask nothing.
+   - **The user already asked for the fixes**: no question, dispatch below.
    - **Headless**: report only.
    - **Otherwise offer it** as a selectable choice (AskUserQuestion): "Apply the fixes now
      (Recommended)" / "Blockers only" / "Stop here".

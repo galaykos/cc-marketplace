@@ -4,7 +4,7 @@ All notable changes to the skill-router plugin.
 
 ## 0.35.3 — 2026-12-10
 
-- **Animation written without a library routes `ui-ux:motion-best-practices`.** The motion row knew package names and `keyframes`, so a landing page whose CSS held `transition:` and whose script called `el.animate([…])` drew nothing. A new row reads a timed CSS `transition` or `animation`, `.animate()`, view transitions, scroll timelines and Tailwind's `duration-N`, `transition-opacity`, `transition-transform`, `transition-[…]` and `animate-[…]`. A colour change, `transition: none`, `transition-colors` and a chart's own animation option stay silent. It reads the whole file, so a colour edit in a stylesheet that also animates still draws it, once per context. Standing: gate (`route.test.sh` case 28).
+- **Animation written without a library routes `ui-ux:motion-best-practices`.** The motion row knew package names and `keyframes`, so a landing page whose CSS held `transition:` and whose script called `el.animate([…])` drew nothing. A new row reads a timed CSS `transition` or `animation`, `.animate()`, view transitions (Astro's and Svelte's forms too), scroll timelines and Tailwind's `transition-opacity`, `transition-transform`, `transition-[…]`, `duration-[…]` and `animate-[…]`. A colour change, `transition: none`, `transition-colors duration-200` and a chart's own animation option stay silent. It ranks with the import rows, so on one edit it can defer a file-shape skill to the next. It reads the whole file, so a colour edit in a stylesheet that also animates still draws it, once per context. Standing: gate (`route.test.sh` case 28).
 
 ## 0.35.2 — 2026-12-10
 

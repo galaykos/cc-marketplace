@@ -25,6 +25,8 @@ has    "audit: a command that already decided to fix is not asked" "$A" "**The c
 has    "audit: the delegates leave the one offer to step 10" "$A" "Neither delegate asks its own fix question"
 before "audit: the ruled-out case is read before the deciding command" "$A" "**The user ruled fixes out**" "**The command running this audit already decided"
 before "audit: the headless case is read before the offer" "$A" "**Headless**: report only" "**Otherwise** an AskUserQuestion choice"
+before "audit: fixes the user asked for are not refused as headless" "$A" "**The user already asked for the fixes**: no question, dispatch below." "**Headless**: report only"
+has    "craft: a ruled-out fix round leaves the failed gates open" "$C" "when the user ruled a fix round out, list the failed gates as open instead"
 lacks  "audit: the offer marks no fix round Recommended" "$A" "(Recommended)"
 has    "audit: the suite's packages are named as its own" "$A" "a later review reads them as dead dependencies"
 
@@ -32,11 +34,13 @@ has "content source: the template lists the value" "$REF/content-source.md" "sou
 has "content source: the value needs the user's words" "$REF/content-source.md" "**No quote, no value**"
 has "content source: none-located still means looked for and not found" "$REF/content-source.md" "\`source: none-located\` with page copy that reads as authored marketing prose is a finding"
 for f in agents/craft-reviewer.md "$REF/concept-deck.md" "$C"; do has "content source: $f accepts the value" "$f" invented-by-request; done
+has "content source: an order for one section does not cover the page" "$REF/content-source.md" "marks only those rows of the gaps table \`invented-by-request\`"
+has "content source: the reviewer flags words put in a real person's mouth" agents/craft-reviewer.md "endorsement or figure credited to a real person or company"
 has "content source: the reviewer still fails prose under none-located" agents/craft-reviewer.md "no authored marketing prose under \`source: none-located\`"
 
 has "tailwind: v4.1+ keeps .cc-artifacts out of the scan" "$C" '@source not "<path from that CSS file to .cc-artifacts>";'
 has "tailwind: an ignored folder needs no line" "$C" 'git check-ignore -q .cc-artifacts/x'
-has "tailwind: v3 and v4.0 get no line" "$C" "nothing on v3 (\`@tailwind\` directives or a \`content\` list; it has no \`@source\`), on an import that carries \`source(…)\`, or on v4.0, where the line fails the build"
+has "tailwind: v3 and v4.0 get no line" "$C" "nothing on v3 (\`@tailwind\` directives or a \`content\` list; it has no \`@source\`), on an import whose \`source(…)\` leaves that folder out, or on v4.0, where the line fails the build"
 
 echo "command-rules: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

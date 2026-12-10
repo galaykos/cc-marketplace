@@ -6,7 +6,7 @@ rather than invented ones.
 
 ## 0.35.4 — 2026-12-10
 
-- **`/ui-ux:audit` does not offer a fix round the user ruled out.** Its closing question recommended applying the fixes even when the request said report only. It now reports without asking in that case, in a headless run, and when another command runs the audit. An interactive audit still offers the fix. Standing: recorded.
+- **`/ui-ux:audit` does not offer a fix round the user ruled out.** Its closing question recommended applying the fixes even when the request said report only. It now reports without asking in that case and in a headless run. It asks nothing when another command runs the audit, which takes the findings back or, having already decided to fix, gets the fixes, and nothing when you already asked for the fixes. An interactive audit still offers the fix. Standing: recorded.
 - **A new page's decided `Motion:` line gives the build worker the motion skill.** `/ui-ux:build` looked for animation in the target files, and a page not yet written has none. A CSS `transition:` or `animation:` declaration and `el.animate()` count too. Standing: recorded.
 - **motion-best-practices names the CSS time-token trap.** Minifiers rewrite `600ms` to `.6s`, so a token read in JS with `parseFloat` runs a thousand times too short in production only. Standing: recorded.
 
