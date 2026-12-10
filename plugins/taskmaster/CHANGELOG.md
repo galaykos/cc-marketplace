@@ -2,11 +2,17 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
-## 0.68.16 — 2026-12-10
+## 0.68.17 — 2026-12-10
 
 - **Number keys and Alt+Shift+P keep working on a mockup page when Chrome takes the keyboard focus from it more than once.** Under load Chrome can hand the focus to the window around the page. The viewer gave it back the first time; a second time, or after you had clicked in the page, it did not, and the keys did nothing until the next click. A press on the bar's text still keeps the focus there, so you can select and copy it. Gate: `viewer.test.sh`.
 - **The README's mockup section says what you see and what you can set, in about 25 lines.** The other 220, how the preview server, the feedback file and the render checks work inside, moved as they were to the marketplace repository's `rationale/derivations/plugin-taskmaster.md`. No option, command or environment variable left the README.
 - **Four sentences say what the code does.** `contracts.md`: `card-set-lint.sh` fails a drifted invariant only once it finds the spec, and prints a NOTE otherwise. `real-components.md`: the preview cleanup is a gate when it runs, and no hook runs it. `dispatch-tiers.md` no longer asks a boosted grill for extra question rounds, which 0.56.1 removed. `clarify-gate.sh`'s header: the hook does not read which agent made an edit, though the payload says.
+
+## 0.68.16 — 2026-12-10
+
+- **A card can cite the spec criteria it proves.** grill numbers the spec's `## Success criteria` (`C1. …`), a card cites them with `<criterion ref="C3"/>`, and `card-set-lint.sh` FAILs an id the spec does not number (`criterion-unknown`: it was renumbered or removed). It WARNs on a numbered criterion no card cites (`criterion-gap`) or one numbered twice (`criterion-dup`), and NOTEs the cards that cite none while others do (`criterion-uncited`). A set whose cards cite none, every older one included, reads as before. `card-shape-lint.sh` FAILs a `ref` that is not one `C<n>` (`criterion-ref`), and a cite alone is no criterion: the `<proof>` still needs one with text. Whether a card proves what it cites stays coverage-check's to judge.
+- **The index can log its pipeline.** task-cards ends `00-INDEX.md` with a `## Pipeline` section, one line per phase (`scout`, `questions`, `red-team`, `coverage`, `lints`), so a skipped one shows: `- questions: ran — 2 rounds, 7 questions, 1 ASSUMED` or `- red-team: skipped — one-file change`. `index-lint.sh` NOTEs a line in another form, a phase with no line or a section that is not last; the log itself never FAILs (a table in it is still held to the table rules), and an index without the section draws nothing. Standing: recorded; nothing else reads it.
+- **`card-shape-lint.sh` reads an indented `<card>`**, as the other lints do; it drew `no-shape`. A file that also holds a `**Verify:**` label stays the legacy card it was. The README's script list names `card-read.sh`.
 
 ## 0.68.15 — 2026-12-10
 

@@ -46,7 +46,7 @@ decided about each sentence, attributes carry the evidence. Standing of every ru
 </must-not>
 
 <proof>
-<criterion>observable behaviour, binary checkable</criterion>
+<criterion ref="C3">observable behaviour, binary checkable</criterion>
 <verify>npm test -- invoice → all pass, including new test <name></verify>
 </proof>
 
@@ -111,6 +111,9 @@ at both levels, and each known-bug criterion lands on the card building that kin
 
 - Criteria describe observable behavior, never the change itself. "Deleting a
   project soft-deletes its tasks" — not "code for soft-delete is added".
+- When the spec numbers its criteria (`C1.`), cite each one the card proves: `ref` on the criterion that
+  proves it, or a bare `<criterion ref="C4"/>` for a second id the same text proves. No id in the spec →
+  no `ref`. A bare cite never stands alone: the worker and the reviewer have no spec open.
 - Each criterion is binary: passes or fails, no "works well".
 - Prove a limit by lowering it in the test (configure or inject a cap of 3, write 4), never by exceeding a production-sized constant: seeding 100,001 rows to prove a 100,000-row cap ran a workstation out of memory twice.
 - `<verify>` is ONE line, an exact command with **teeth**: a named assertion that fails if the
@@ -193,6 +196,9 @@ Once `00-INDEX.md` is written, before the task-runner handoff, in order:
    Plus `spec-ledger-lint.sh --spec <spec>` once — an unconverged spec (open UNKNOWN, missing/empty ledger) never becomes cards; route holes back to grill.
 3. **Boosted run only: card-verify**, the builder check — `../ultra/references/dispatch-tiers.md` § Card-verify.
 4. **Suggest a project skill.** The project or user has a `project-skill-suggester` skill (no plugin ships one) → it scans the card set (three+ cards on the same uncaptured repo knowledge → offer a skill); absent → skip silently.
+5. **Log the pipeline.** End the index with `## Pipeline`: one line per phase, run or skipped
+   (`references/index-grammar.md` § Pipeline), then run `index-lint.sh` once more: it NOTEs a line in
+   another form, and on write nothing shows a NOTE. Recorded: nothing else reads the section.
 
 ## Anti-patterns
 

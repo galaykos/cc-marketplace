@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# card-read.sh — how taskmaster's scripts read a card, sourced by card-set-lint.sh, card-paths-lint.sh, hooks/lint-on-write.sh and hooks/card-lint-observe.sh: the card-file block (which file is a card, what it depends on) and card_verify_paths (the paths its verify command names).
-# Misses: whether the card is good (the lints' job); a verify path built from a variable or a glob, one with no directory or no extension, a <verify> element split over lines, a bulleted legacy **Verify:** line.
+# card-read.sh — how taskmaster's scripts read a card, sourced by card-set-lint.sh, card-paths-lint.sh, hooks/lint-on-write.sh and hooks/card-lint-observe.sh: the card-file block (which file is a card, what it depends on) card_verify_paths (the paths its verify command names) and card_criterion_refs (the spec criteria it cites).
+# Misses: whether the card is good (the lints' job); a verify path built from a variable or a glob, one with no directory or no extension, a <verify> element split over lines, a bulleted legacy **Verify:** line; a criterion cited after an unclosed <criterion> in the same <proof>.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/card-read.sh
 
 # Shared block templates/blocks/card-file.md — edit there, re-paste byte-for-byte.
@@ -44,4 +44,29 @@ card_verify_paths() {
   printf '%s\n' "$v" | tr -d '`"'"'" | tr ' =' '\n\n' | sed 's/::.*$//' \
     | grep -E '^[A-Za-z0-9_.@-][A-Za-z0-9_./@-]*/[A-Za-z0-9_.@-]+\.[A-Za-z0-9]{1,6}$' \
     | grep -vE '^(https?|file):|^\.\./|^/|[*?]' | sed 's#^\./##' | sort -u
+}
+
+# card_criterion_refs <card>: one line per id the card's <proof> cites with <criterion ref="C3"/> or <criterion ref="C3">text</criterion>, read only where an element
+# opens its line or follows another, so a ref quoted in a fence or in a criterion's text is none (a text that quotes </criterion> too ends there). task-runner's coverage-close.sh holds a copy, checked by index-grammar.test.sh.
+card_criterion_refs() {
+  LC_ALL=C awk '{ sub(/\r$/, "") }
+    /^ ? ? ?(```+[^`]*|~~~.*)$/ { m = $0; sub(/^ */, "", m); m = substr(m, 1, 3); if (fence == "") fence = m; else if (m == fence) fence = ""; next }
+    fence != "" { next }
+    !on && /^[[:space:]]*<proof([[:space:]>]|$)/ { on = 1; sub(/^[[:space:]]*<proof[^>]*>/, "") }
+    !on { next }
+    { line = $0; sub(/^[[:space:]]+/, "", line)
+      while (line != "") {
+        if (crit) {
+          i = index(line, "</criterion>"); if (!i) break
+          line = substr(line, i + 12); crit = 0
+        } else {
+          i = index(line, ">"); if (line !~ /^<criterion[[:space:]>\/]/ || !i) break
+          tag = substr(line, 1, i); line = substr(line, i + 1)
+          if (match(tag, /[[:space:]]ref="[^"]*"/)) print substr(tag, RSTART + 6, RLENGTH - 7)
+          else if (match(tag, /[[:space:]]ref=[^[:space:]>]+/)) print substr(tag, RSTART + 5, RLENGTH - 5)
+          crit = (tag !~ /\/>$/)
+        }
+        sub(/^[[:space:]]+/, "", line)
+      }
+      if (/^[[:space:]]*<\/proof>/ || (!crit && index($0, "</proof>"))) exit }' "$1"
 }

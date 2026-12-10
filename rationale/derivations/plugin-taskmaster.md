@@ -4,7 +4,7 @@ The text below was moved verbatim on 2026-10-28 from the files named in the `##`
 
 ## plugins/taskmaster/README.md
 
-Moved verbatim from the README on 2026-12-10 (taskmaster 0.68.16, backlog P23, the 12-06 review's C2): an installer read 245 lines
+Moved verbatim from the README on 2026-12-10 (taskmaster 0.68.17, backlog P23, the 12-06 review's C2): an installer read 245 lines
 of mockup, preview-server, feedback and render-check internals to reach what they see and can set, which the README now says in
 about 25. Stale in it: "that setting has not been exercised on a CI runner yet" (H09). CI's `plugin-tests` jobs have run the browser
 harnesses since, their faults there included: #360 and #373 fixed flakes that first showed on a runner.
@@ -422,7 +422,7 @@ first write instead of the main session's.
 CC_CLARIFY_GATE / CC_REMIND unset: the /config options cc_clarify_gate / cc_remind decide.
 ```
 
-Corrected on 2026-12-10 (0.68.16, H04): "hook input cannot distinguish main-session from subagent edits" is wrong. A subagent's payload carries `agent_id` (rationale/candor-subagent-context-probe-2026-10-01.md), and card-lint-observe reads it; this hook does not, which is what its header now says. The hook itself is unchanged.
+Corrected on 2026-12-10 (0.68.17, H04): "hook input cannot distinguish main-session from subagent edits" is wrong. A subagent's payload carries `agent_id` (rationale/candor-subagent-context-probe-2026-10-01.md), and card-lint-observe reads it; this hook does not, which is what its header now says. The hook itself is unchanged.
 
 ## plugins/taskmaster/hooks/lint-on-write.sh
 
@@ -772,7 +772,7 @@ Mutants, relayed from batch F5a's scratch logs of 2026-11-30 (not kept in the re
 
 CI 12-09 02:56 and 05:40: "still false after 5 s: … vdPalette === 'Berry'". The press had been aimed before the page's last controls came (§ shell.html, "body data-vd-answered"). Measured on one CPU beside three busy loops: 1 miss in 240 visits, with the frame's own record of the click (`SUMMARY` at the spot Berry had left by 38 px), and 1 of 8 whole runs red, in `keys_after_send`. After: 0 in 640 visits and 0 of 8 runs. `late_controls` holds the viewer's read of /_versions.json and moves the header under the mouse, so both parts fail every time with their fix reverted.
 
-### keys, after the focus is taken twice (2026-12-10, taskmaster 0.68.16)
+### keys, after the focus is taken twice (2026-12-10, taskmaster 0.68.17)
 
 L373-Q1: "after the viewer's window takes the focus back" timed out on `document.hasFocus()` in 1 of 20 loaded runs. The test was right: § viewer.js, "The focus taken back twice". "twice" and "from a page that was clicked" fail every time on 0.68.14's viewer.js; `bar_focus`'s press on the bar's text fails with the `pointerdown` listener removed. No case forces the `inPage = false` in `build()`: without it only loaded runs went red, at the existing "after a pass written over the page".
 
@@ -849,6 +849,8 @@ and IS hashed; see the header.)
 
 Added 2026-12-10 (taskmaster 0.68.14, backlog P04c, L354-Q1 pick (b): one sourced card test). lint-on-write.sh, card-set-lint.sh and card-lint-observe.sh each carried the test of which numbered file is a card; two matched the index's file names whole and one as a substring. The file is sourced rather than pasted because all its readers ship in taskmaster; its first half is the block `templates/blocks/card-file.md`, so the copy in task-runner's plan-overlap.sh cannot drift from it (`pc_shared_blocks`). `card_verify_paths` sits outside the block: only taskmaster's two lints read verify paths. Neither the execute bit nor a usage line: it is never run.
 
+2026-12-10 (taskmaster 0.68.16, backlog P20, WP10): `card_criterion_refs`, outside the block for the same reason as `card_verify_paths`. It reads `<proof>` only, and only an element that opens its line or follows another: a card about these lints quotes `<criterion ref="C9"/>` in its `<change>` or a criterion's text, and a plain grep would have cited C9 for it. coverage-close.sh holds the same function; a byte test in `index-grammar.test.sh` compares the two, since the block would have put a new file under `templates/` for two readers.
+
 ## plugins/taskmaster/scripts/card-set-lint.sh
 
 Added 2026-11-07 (Track 1 item PL7 of the gitignored `taskmaster-docs/integration-roadmap-2026-11-07.md`,
@@ -874,6 +876,10 @@ three sets pass. Interface ordering is still checked for those, because an inter
 - Round 2 (PR #354's review, high CONFIRMED by a refuter). The first draft opened its `<must-not>` zone on any line starting `<must-not`, and only `</must-not>` closed it, so a self-closing `<must-not/>` before `<depends-on>` hid the dependency and could hide a cycle. A zone opens only on `<must-not>`, `<must-not …>` or a bare `<must-not` line that neither closes on that line nor ends `/>`. `~~~` fences count as fences; an open tag with no `>` on its line no longer starts the element. The name test lets `_` stand beside the name, as lint-on-write does. Cases: a self-closing `<must-not/>` (cycle found), a `~~~` fence (red on 0.68.6), an `_italics_` name (a card). The CRLF fixture is made with awk, since BSD sed writes `\r` as `r`. The awk is copied into plan-overlap.sh; nothing compares the copies (recorded); a shared block under `templates/blocks/` with a `pc_shared_blocks` check is the question in this PR's report.
 
 - 2026-12-10 (taskmaster 0.68.14, backlog P04c; L354-Q1, L354-Q4, R330-res). `is_card` and `first_depends` are gone: `cc_card_file` and `cc_card_depends` come from `scripts/card-read.sh`, the sourced copy of `templates/blocks/card-file.md`, byte-locked against plan-overlap.sh's. An indented `<card>` makes a card (read as notes before, so its dependents drew `depends-missing`). The verify-path copy here dropped a pytest node id (`tests/x.py::test_y`), so a verify on a sibling-created test file drew no `create-unordered`; the shared extractor reads it, and a legacy `**Verify:**` line as well, which this lint never read. Exit 4 when `card-read.sh` is missing.
+
+- 2026-12-10 (taskmaster 0.68.16, backlog P20, WP10: criterion ids). Coverage was matched by meaning alone, so "which criterion has no card" needed an agent. A spec may number its criteria and a card cite them; the lint checks the ids exist. Only an unknown id FAILs: it is the one finding that is wrong whatever the author meant (a criterion renumbered or removed after the cards). `criterion-gap` is a WARN because an accepted gap is legitimate and recorded in `## Coverage`; the mixed set a NOTE, since a set converts card by card. The whole block runs only when some card cites an id, so the 11 card sets in the repository on 2026-12-10, none of which does, draw the same bytes and exit as on 0.68.14. A spec with no ids makes every cite unknown: a cite of nothing is a mistake, not a legacy form. Residual: a `C3` given to another sentence passes.
+
+- Review round (PR #384, one round; taskmaster 0.68.16). The first draft toggled one fence flag on either mark, as the block's `cc_card_depends` does, so a `~~~` line inside a backtick fence (a Python traceback's underline) hid the spec's whole section and every cite read as unknown: exit 2 on a correct set. The spec read and `card_criterion_refs` remember the opening mark, take a fence only at up to three blanks and, for backticks, with no other backtick on the line. The section ends at a heading of its own level: under `### Success criteria` the next `###` section's `C1.` lines were read as criteria. `cc_card_depends` keeps its toggle (another plugin's copy of the block; reported).
 
 ## plugins/taskmaster/scripts/index-lint.sh
 
@@ -993,6 +999,10 @@ The count splits the row itself. The first cut read `NF` in a function, then as 
 
 The milestone heading is `milestone_id()`, from `templates/blocks/milestone-heading.md`, shared with plan-overlap.sh and park-check.sh; no verdict changed.
 
+### 2026-12-10 — the ## Pipeline section (0.68.16, backlog P20, WP18)
+
+One line per phase in the index, so a phase that was skipped is visible without the transcript (review 2026-12-06, TM I4). NOTE only: the section is a record, no reader depends on it, and a FAIL would stop a run for a log line. The NOTEs leave awk on stdout behind the FAILs and are split off with sed, not printed to `/dev/stderr` in awk: an awk without its own `/dev/stderr` opens the path, which fails on a socket, and the crash would read as exit 4. `lint-on-write.sh` drops NOTE lines, so on write nothing shows them (the grammar's table says so). The phase list is closed at the five the pipeline always has an answer for; a line for another phase is named rather than taken, so the form stays one a script could read. A card table inside the section still FAILs as `card-table-twice`.
+
 ## plugins/taskmaster/scripts/__tests__/index-grammar.test.sh
 
 Added 2026-12-07 (taskmaster 0.68.0), the "checked on both sides" half of TM I3. One fixture index — card `100`, a
@@ -1075,6 +1085,10 @@ milestone's diff touches UI (task-runner references/ui-walk.md).
 - 2026-12-08 (taskmaster 0.68.5; review A2 on PR #347): the vocabulary test was `grep -qx`, a regex, so `<agent>b.ck.nd</agent>` matched `backend` and `<agent>.*</agent>` matched every entry; both passed. It is `grep -qxF`. Two `card-shape-lint.test.sh` cases, red on 0.68.4's lint.
 
 - 2026-12-08 (taskmaster 0.68.7). `LC_ALL=C`: in a UTF-8 locale GNU grep dropped a tag line holding a Latin-1 byte, so its `<interface>`, `<reuse>`, `<invariant>`, `<skill>`, `<walk>` or `<agent>` check was skipped and the card passed (case red on 0.68.6). The header now names walk-surface's known false FAIL, a route serving a listed media file (Next.js `/icon.png`, `/opengraph-image.png`), which only this section said (H01).
+
+- 2026-12-10 (taskmaster 0.68.16, backlog P20: WP10, L378-Q1). `no-criterion` matched the literal `<criterion>`, so `<criterion ref="C3">text</criterion>` would have read as none; it now takes attributes, and a self-closing cite does not count, since a worker with no spec open cannot check it. `criterion-ref` reads only a `<criterion>` that opens its line. An indented `<card>` drew `no-shape` while card-read.sh counted it a card; it is now linted as one. Beside a `**Verify:**` label it keeps its old reading, the legacy NOTE, so no card that passed can start to fail.
+
+- Review round (PR #384; taskmaster 0.68.16). Two old verdicts had changed: the column-0 test took a tab after `<card`, and `criterion-ref` read a quoted `<criterion ref=…>` on the second line of a criterion's text or in a fence. The first test is the old one again; the second reads the ids through `card_criterion_refs`, sourced for that check alone. `<criterion ref="C3"></criterion>` counts as a bare cite.
 
 ## plugins/taskmaster/scripts/goal-ledger-check.sh
 
@@ -3005,7 +3019,7 @@ Why the 0.65.0 isolation exists, the approach taken and the probe it rests on: �
 
 What waits belongs to a document, not to a load (H2, then N1). The first fix dropped a held request at every load of the frame after its first, which also dropped the one a page asks for as it reloads itself, before its load event. Now each load sends a `ping`, the document names itself by its `doc` in its `pong` or `ready`, none within 500 ms is a document without the frame client, and only another document's request is dropped, the bar's buttons off until the document is known (`drop_left`, `send_after_leaving`, `reload_asks`, `parked_next`). A newer server reloads the tab even while a request waits, which is dropped; a post on its way finishes first (H7, D2; `newer_version`, `version_in_flight`). The bar shows a note whole to the 2,000 code points serve.py keeps, where it showed 500 (H4), escapes `preview-feedback.sh`'s whole set (H5) and every space but U+0020, with the count under it and the box in the Tab order while it overflows (N3, N7). One status region, in the page from load, says each line and Sent or Discarded (H9, N6, D1). A request refused for its shape or pace is answered 400 or 429 (M2), `ready` keeps its own 50 a second (N4), a repeated live line holds no press off (N9), and `timeLimit()` stands in for `AbortSignal.timeout` (H6). The cases' runs and mutants: § plugins/taskmaster/scripts/__tests__/viewer.test.sh, Review fixes.
 
-### The focus taken back twice (2026-12-10, taskmaster 0.68.16)
+### The focus taken back twice (2026-12-10, taskmaster 0.68.17)
 
 - **What.** Chrome under load hands the keyboard focus back to the viewer's window just after the frame took it (0.65.0's fix, commit 1d523094). The fix acted only while the iframe was the viewer's active element, and gave the focus back with `contentWindow.focus()`, which clears the viewer's focused element. A second hand-back therefore found `<body>` active and was left alone: the page had no keys until a click. A click in the page after a press on the bar has the same effect: the viewer then has no focused element of its own, and `document.activeElement` reads the iframe only while the frame holds the focus.
 - **Seen.** 1 red in 40 runs of the `keys` sequence, 4 at a time beside 6 busy loops on 6 CPUs; the focus and blur log of that run shows the real hand-back, the repair, then the test's own with `BODY` active. Two hand-backs in a row are red every time.

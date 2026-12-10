@@ -2,10 +2,14 @@
 
 All notable changes to the task-runner plugin.
 
-## 0.68.19 — 2026-12-10
+## 0.68.20 — 2026-12-10
 
 - **behavioral-gate: an all-red mocha or cargo run reads `failing-suite`.** `0 passing` over `2 failing`, or `0 passed; 2 failed`, read `empty-suite`, under a `--runner` or `--runner-for` whose empty regex matches those words too. Exit 2 as before, with the right verdict and log line. A run with no tests still reads `empty-suite`. Gate: `behavioral-gate.test.sh` ZR.
 - **A saved reviewer return over 64 KiB ends on a whole character.** The cut could split a multi-byte UTF-8 character and leave its first bytes in `return-<id>@<type>.md`. The file's last line names the bytes kept. Gate: `rv-hooks.test.sh`.
+
+## 0.68.19 — 2026-12-10
+
+- **`coverage-close.sh` joins by criterion id.** When a `## Coverage` row opens with an id (`C3. The export works`), the cards beside the index whose `<proof>` cites it (taskmaster's `<criterion ref="C3"/>`) count as its covering cards too, with those its `Covered by` cell names. So a card that cites the criterion and is not done makes it `partial:` though the table left that card out, and a done one delivers a criterion the table left uncovered. A row with no id, or a set whose cards cite none, reads as before.
 
 ## 0.68.18 — 2026-12-10
 
