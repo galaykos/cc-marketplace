@@ -51,10 +51,12 @@ Measured on a real Laravel project — grepping the workflow alone reported zero
 four enforced tools.
 
 A `via-action` step's `with:` inputs decide what it enforces: the reviewdog actions (eslint,
-stylelint, tsc, biome) default to `fail_level: none` and never fail the step,
+stylelint, tsc, biome) default to `fail_level: none`, so they never fail the step, and to
+`filter_mode: added`, so with a `fail_level` set they still pass a finding on an unchanged line;
 `laravel-pint-action` checks only with `testMode: true`, and `oxlint-action` and
 `sibiraj-s/action-eslint` lint only a pull request's changed files unless `all-files: true`.
-The map is `action_tool` in `scripts/detect-analyzers.sh`; an action outside it earns nothing.
+An input that names a level or a config (`php-actions/phpstan`'s `level:` and `configuration:`)
+overrides the root config file: grade against the input. The map is `action_tool` in `scripts/detect-analyzers.sh`; an action outside it earns nothing.
 
 When no `ci` record names any detected tool, the analyzer is advisory in this repo.
 Say that in the report — it changes what a finding obliges the reader to do. Check for
@@ -182,7 +184,8 @@ not.
 runs on every PR through the repo-wide plugin-harness glob, and asserts that an
 analyzer-free project exits 1 rather than returning a checklist, that a dependency
 checker is reported with its baseline only when its rules file exists, and that a `ci` record
-comes only from a `run:` command word, a script it reaches or a mapped `uses:` action.
+comes only from a `run:` command word, a script it reaches, a mapped `uses:` action or, for
+ArchUnit, a test goal.
 
 **Agent-graded** for everything else on this page. No script can prove an agent read
 the baseline before running the tool, or that it labelled an unenforced config's

@@ -823,9 +823,6 @@ printf 'class PlainTest {}\n' > "$aun/src/test/java/PlainTest.java"
 check "ArchUnit on the classpath with no rule class is not a checker" "$aun" 1 "none"
 
 # --- CI credit for every analyzer: run: values, the scripts they reach and mapped uses: actions --------
-# Backlog L356-Q3 (#356 REPORT Q3): every analyzer but the dependency checkers read the raw workflow text, so phpstan.neon in a
-# paths: filter, a step name or a cache key credited the tool. Each record now needs a run: command word, a script it reaches,
-# or a uses: action in action_tool's map.
 cic="$tmp/ci-credit"; mkdir -p "$cic/.github/workflows"
 cat > "$cic/composer.json" <<'JSON'
 {
@@ -950,8 +947,8 @@ check "a docker:// image, a flow mapping, a mixed-case name and a pinned action 
   "ci .github/workflows/actions.yml tsc via-action" "ci .github/workflows/actions.yml eslint via-action" \
   "ci .github/workflows/actions.yml biome via-action" "ci .github/workflows/actions.yml stylelint via-action" \
   "ci .github/workflows/actions.yml lighthouse-ci via-action"
-printf 'jobs:\r\n  a:\r\n    steps:\r\n      - uses: php-actions/phpcs@v3\r\n' > "$cic/.github/workflows/crlf.yml"
-check "a CRLF workflow's uses: still credits its tool" "$cic" 0 "ci .github/workflows/crlf.yml phpcs via-action"
+printf 'jobs:\r\n  a:\r\n    steps:\r\n      - uses: docker://oskarstark/phpstan-ga\r\n' > "$cic/.github/workflows/crlf.yml"
+check "a CRLF workflow's uses: still credits its tool" "$cic" 0 "ci .github/workflows/crlf.yml phpstan via-action"
 cat > "$cic/.github/workflows/unmapped.yml" <<'YML'
 jobs:
   a:
@@ -1022,12 +1019,24 @@ wcase w-dcexec 'docker compose exec -T app vendor/bin/phpstan analyse'
 wcase w-dcrun 'docker-compose run --rm -e CI=1 app php vendor/bin/psalm'
 wcase w-dexec 'docker exec -t app vendor/bin/phpcs'
 wcase w-shc 'bash -c "cd api && vendor/bin/phpstan analyse"'
-for c in w-nodeopts:tsc w-subst:phpstan w-php83:pint w-bun:eslint w-npmw:eslint w-xvfb:pa11y w-corepack:stylelint w-dcexec:phpstan w-dcrun:psalm w-dexec:phpcs w-shc:phpstan \
+wcase w-ghexpr '${{ github.workspace }}/vendor/bin/phpstan analyse'
+wcase w-ghenv 'GITHUB_TOKEN=${{ secrets.T }} npx eslint .'
+wcase w-ghflag 'pnpm --filter ${{ matrix.package }} exec tsc'
+wcase w-phpq 'php -d memory_limit="1G" vendor/bin/phpstan analyse'
+wcase w-dcenv 'docker compose exec -e XDEBUG_MODE="off" app vendor/bin/psalm'
+wcase w-dsub 'docker exec $(docker compose ps -q app) vendor/bin/phpcs'
+wcase w-npmbin '$(npm bin)/eslint .'
+wcase w-which '$(which php) vendor/bin/phpstan analyse'
+wcase w-service 'docker compose run --rm phpstan analyse'
+wcase w-yarnrun 'yarn workspace web run tsc --noEmit'
+wcase w-npxw 'npx -w web eslint .'
+printf 'jobs:\n  a:\n    steps:\n      - { name: x, run: "composer install && vendor/bin/psalm" }\n' > "$cic/.github/workflows/w-flow.yml"
+for c in w-ghexpr:phpstan w-ghenv:eslint w-ghflag:tsc w-phpq:phpstan w-dcenv:psalm w-dsub:phpcs w-npmbin:eslint w-which:phpstan w-service:phpstan w-yarnrun:tsc \
+         w-npxw:eslint w-flow:psalm w-nodeopts:tsc w-subst:phpstan w-php83:pint w-bun:eslint w-npmw:eslint w-xvfb:pa11y w-corepack:stylelint w-dcexec:phpstan w-dcrun:psalm w-dexec:phpcs w-shc:phpstan \
          w-filter:eslint w-node:tsc w-timeout:pint w-npxp:tsc w-cexec:phpstan w-phpd:psalm w-xargs:phpcs w-yarnws:stylelint w-if:phpstan; do
   check "a tool behind a wrapper still counts (${c%%:*}.yml)" "$cic" 0 "ci .github/workflows/${c%%:*}.yml ${c#*:} direct"
 done
 
-# A name that only follows a separator inside a quoted string, or a comma inside one word, is an argument.
 wcase q-grep "grep -qE 'phpstan|psalm' composer.json"
 wcase q-echo '|
           echo "skipping phpstan; psalm runs nightly"'
@@ -1035,8 +1044,11 @@ wcase q-tools 'composer bin install --tools=phpstan,psalm'
 wcase q-glob 'npx prettier --check "{src,eslint}/**"'
 wcase q-bunadd 'bun add -d eslint'
 wcase q-dcup 'docker compose up -d phpstan'
+wcase q-dcexec 'docker compose exec phpstan sh'
+wcase q-script '|
+          echo "Run npm run lint before tagging"'
 wcase q-test '[ -x vendor/bin/phpstan ] || composer install'
-for c in q-grep:psalm q-echo:psalm q-tools:psalm q-glob:eslint q-bunadd:eslint q-dcup:phpstan q-test:phpstan; do
+for c in q-grep:psalm q-echo:psalm q-tools:psalm q-glob:eslint q-bunadd:eslint q-dcup:phpstan q-dcexec:phpstan q-script:eslint q-test:phpstan; do
   refute "an argument that looks like a command never credits its tool (${c%%:*}.yml)" "$cic" "${c%%:*}.yml ${c#*:}"
 done
 # A script body's own quotes: an escaped NODE_OPTIONS value before the tool, two commands in one array.
@@ -1050,11 +1062,28 @@ wcase s-nodeopts 'npm run types'
 check "an escaped quoted assignment in an npm script still reaches its tool" "$cic" 0 "ci .github/workflows/s-nodeopts.yml tsc via-script"
 cat > "$cic/composer.json" <<'JSON'
 {"scripts": {
-    "ci": ["@php vendor/bin/pint --test","vendor/bin/psalm"]
+    "ci": ["@php vendor/bin/pint --test","vendor/bin/psalm"],
+    "all": ["@cs"],
+    "style": ["@cs --report=full", "@stan --no-progress"],
+    "cs": "phpcs",
+    "stan": "phpstan analyse"
 }}
 JSON
 wcase s-array 'composer ci'
 check "a compact composer script array credits every command in it" "$cic" 0 "ci .github/workflows/s-array.yml pint via-script" "ci .github/workflows/s-array.yml psalm via-script"
+
+wcase s-ref 'composer all'
+check "a composer @script reference is followed" "$cic" 0 "ci .github/workflows/s-ref.yml phpcs via-script"
+wcase s-args 'composer style'
+check "a composer @script reference with arguments is followed" "$cic" 0 "ci .github/workflows/s-args.yml phpcs via-script" "ci .github/workflows/s-args.yml phpstan via-script"
+cat > "$cic/.github/workflows/s-both.yml" <<'YML'
+jobs:
+  a:
+    steps:
+      - uses: reviewdog/action-eslint@v1
+      - run: npm run lint
+YML
+check "a script run beside an action that may not fail the step reads via-script" "$cic" 0 "ci .github/workflows/s-both.yml eslint via-script"
 
 # --- usage ------------------------------------------------------------------
 out=$(bash "$DET" "$tmp/does-not-exist" 2>&1); rc=$?

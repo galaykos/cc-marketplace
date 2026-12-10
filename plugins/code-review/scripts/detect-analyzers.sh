@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # detect-analyzers.sh [project-root] — the project's OWN static-analysis setup, dependency checkers (deptrac, dependency-cruiser, import-linter, ArchUnit) included, one greppable record per line: `analyzer <lang> <tool> <config|-> <baseline|-> <invocation>`, `formatter <lang> <tool> <config>` (never graded), `strictness <tool> <key> <value>` (the config-gap evidence), `ci <workflow> <tool> direct|via-action|via-script|via-tests`, `none <reason>`. Exit 0 an analyzer found, 1 none (say so and stop — no remembered checklist), 2 bad usage.
-# Misses: monorepo workspaces, per-package configs below the root (ArchUnit tests excepted), an eslint `--suppressions-location` other than the root, a dependency checker with no rules file (never reported), a Gradle project whose path is not its directory, a test task outside its step's `run:` value (gradle-build-action `arguments:`), a deptrac version in neither composer.lock nor vendor/composer/installed.json (a `depfile.*` config then gets the pre-0.19 argument form), surefire includes from a parent pom (any `<include>` in the pom silences the outside-includes line), a tool run from a key other than `run:` (setup-php `tools:`, another action's inputs such as a retry action's `command:`, a matrix value behind `run: ${{ matrix.cmd }}`), through a `uses:` action outside action_tool's map (a setup-only, multi-linter or local action, a reusable workflow) or inside a shell `-c` string, a heredoc (its lines read as commands), `docker run`, `make`, `concurrently`, `npm-run-all`, tox, nox, a bare `pre-commit run` or a script file (only a command word after the wrappers cmd_words names counts), biome run as anything but `check`, `ci` or `lint`, a Gradle test task's own `systemProperty` or `jvmArgs` overriding the JAVA_TOOL_OPTIONS ones; a reported tool may still fail to run; no `ci` line means "no run: value, script it reaches or mapped action in .github/workflows runs it", never "not enforced".
+# Misses: monorepo workspaces, per-package configs below the root (ArchUnit tests excepted), an eslint `--suppressions-location` other than the root, a dependency checker with no rules file (never reported), a Gradle project whose path is not its directory, a test task outside its step's `run:` value (gradle-build-action `arguments:`), a deptrac version in neither composer.lock nor vendor/composer/installed.json (a `depfile.*` config then gets the pre-0.19 argument form), surefire includes from a parent pom (any `<include>` in the pom silences the outside-includes line), a tool run from a key other than `run:` (setup-php `tools:`, another action's inputs such as a retry action's `command:`, a matrix value behind `run: ${{ matrix.cmd }}`), through a `uses:` action outside action_tool's map (a setup-only, multi-linter or local action, a reusable workflow), as the first command of a shell `-c` string, behind a variable holding the wrapper (`$PHP vendor/bin/phpstan`), or inside a heredoc (its lines read as commands), `docker run`, `make`, `concurrently`, `npm-run-all`, tox, nox, a bare `pre-commit run` or a script file (only a command word after the wrappers cmd_words names counts), biome run as anything but `check`, `ci` or `lint`, a Gradle test task's own `systemProperty` or `jvmArgs` overriding the JAVA_TOOL_OPTIONS ones; a reported tool may still fail to run; no `ci` line means "no run: value, script it reaches or mapped action in .github/workflows runs it", never "not enforced".
 # Why, limits, history: rationale/derivations/plugin-toolchain-experts.md § plugins/toolchain-experts/scripts/detect-analyzers.sh
 set -u
 
@@ -369,21 +369,26 @@ ci_commands() {
       }
       # A flow mapping, { run: cmd }, ends its value at the next , or }.
       s = body
-      while (match(s, /[{,][ \t]*run:[ \t]*/)) { s = substr(s, RSTART + RLENGTH); v = s; sub(/[,}].*$/, "", v); sub(/[ \t]+$/, "", v); if (v != "") print v }
+      while (match(s, /[{,][ \t]*run:[ \t]*/)) { s = substr(s, RSTART + RLENGTH); v = s; sub(/[,}].*$/, "", v); sub(/[ \t]+$/, "", v); if (v ~ /^["\047]/) { v = substr(v, 2); sub(/["\047]$/, "", v) }; if (v != "") print v }
     }
     END { flush() }' "$1"
 }
 
-# cmd_words — commands on stdin (run: values, script bodies): per command, its command word and the word after it. Assignments, shell
-# keywords and wrappers are skipped with the flags each takes: sudo, env, cross-env, time, timeout, exec, nohup, xargs, xvfb-run, corepack, npx, bunx,
-# pnpx, php and composer's @php, node, npm/pnpm/yarn/bun exec|dlx|x|run, bare pnpm, yarn or bun, yarn workspace, composer exec, docker exec and docker compose
-# exec|run, uv/poetry/pipx/pdm/hatch run, python -m, pre-commit run (its hook id), tox -e (its env name). A shell -c string, docker run, make, concurrently and a script file are not looked into.
+# cmd_words — commands on stdin (run: values, script bodies): per command, its command word and the word after it, assignments, shell
+# keywords and the wrappers matched below skipped with their flags. It looks into no docker run, make, concurrently or script file, nor at the first command of a shell -c string.
 cmd_words() {
   awk '
     function flags(vre) { while (i <= m && w[i] ~ /^-/) { if (vre != "" && w[i] ~ vre) i++; i++ } }
     {
-      # A quoted assignment value goes whole, a $( opens a command, and a comma splits only in a script array, where the dropped quotes leave a space before it.
-      s = $0; gsub(/[A-Za-z_][A-Za-z0-9_]*=("[^"(`]*"|\047[^\047(`]*\047|\\"[^"(`]*\\")/, " ", s); gsub(/\$\(/, " ; ", s)
+      # An expansion is one word, $ for it; a $( ) runs as a command of its own, lifted to the end of the line.
+      s = $0; gsub(/[$][{][^}]*[}]+/, "$", s)
+      while (match(s, /[$][(][^()]*[)]/)) {
+        c = substr(s, RSTART + 2, RLENGTH - 3); word = "$"
+        if (c ~ /^(which|command -v) [A-Za-z0-9._-]+$/) { word = c; sub(/.* /, "", word); c = "" }
+        s = substr(s, 1, RSTART - 1) word substr(s, RSTART + RLENGTH) (c == "" ? "" : " ; " c)
+      }
+      # A quoted assignment shrinks to one word, and a comma splits only in a script array, where the dropped quotes leave a space before it.
+      gsub(/[A-Za-z_][A-Za-z0-9_]*=("[^"(`]*"|\047[^\047(`]*\047|\\"[^"(`]*\\")/, "_=", s); gsub(/\$\(/, " ; ", s)
       gsub(/"[^"]*"[ \t]*:/, " ", s); gsub(/[{}()"\047]/, " ", s); gsub(/\[/, " ", s); gsub(/\]/, " ", s)
       n = split(s, seg, /&&|\|\||[;|&]|[ \t],/)
       for (k = 1; k <= n; k++) {
@@ -402,18 +407,22 @@ cmd_words() {
           # command -v and -V only look a name up.
           if (b ~ /^(sudo|env|cross-env|time|exec|nohup|command|corepack)$/ && !(b == "command" && nx ~ /^-[vV]$/)) { i++; flags("^(-u|-g|-C|--unset|--chdir)$"); continue }
           if (b == "xvfb-run") { i++; flags("^(-e|-f|-n|-p|-s|-w)$"); continue }
-          if (b ~ /^(npx|bunx|pnpx)$/) { i++; flags("^(-p|--package)$"); continue }
-          if (b ~ /^php[0-9.]*$/) { i++; flags("^-[dcz]$"); continue }
+          if (b ~ /^(npx|bunx|pnpx)$/) { i++; flags("^(-p|--package|-w|--workspace|--prefix)$"); continue }
+          if (b ~ /^php[0-9.]*[$]?$/) { i++; flags("^-[dcz]$"); continue }
           if (b == "node") { i++; flags("^(-r|--require|--import|--loader|--experimental-loader|-C|--conditions)$"); continue }
           if (b == "timeout") { i++; flags("^(-s|--signal|-k|--kill-after)$"); i++; continue }
           # xargs: a count or size flag takes a value; -I, -d and -E take one only when it is a short placeholder, since {} is already gone.
           if (b == "xargs") { i++; while (i <= m && w[i] ~ /^-/) { if (w[i] ~ /^-[nLPsa]$/ || (w[i] ~ /^-[IdE]$/ && length(w[i + 1]) <= 2)) i++; i++ }; continue }
           if (b ~ /^(npm|pnpm|yarn|bun)$/ && nx ~ /^(exec|dlx|x|run)$/) { i = j + 1; flags(b == "npm" ? "^(-w|--workspace|--prefix|-p|--package)$" : ""); continue }
-          if (b == "yarn" && nx == "workspace") { i = j + 2; continue }
+          if (b == "yarn" && nx == "workspace") { i = j + 2; if (w[i] ~ /^(run|exec)$/) i++; continue }
           if (b ~ /^(pnpm|yarn|bun)$/ && nx != "" && nx !~ /^-/) { i = j; continue }
           if (b == "docker-compose" || (b == "docker" && nx ~ /^(compose|exec)$/)) {
             for (q = i + 1; q <= m && w[q] !~ /^(exec|run)$/; q++) if (w[q] ~ /^(up|down|build|pull|push|create|start|stop|restart|logs|ps|config|rm|kill|cp)$/) q = m
-            if (q < m) { i = q + 1; flags("^(-e|--env|--env-file|-u|--user|-w|--workdir|-v|--volume|-p|--publish|--entrypoint|--name|-l|--label|--index)$"); i++; continue }
+            if (q < m) {
+              i = q + 1; flags("^(-e|--env|--env-file|-u|--user|-w|--workdir|-v|--volume|-p|--publish|--entrypoint|--name|-l|--label|--index)$")
+              # compose run <service> runs the image of that service, so a service named for a tool is its run.
+              if (w[q] == "run") print w[i] " " w[i + 1]
+              i++; continue }
           }
           if (b == "composer" && nx == "exec") { i = j + 1; flags(""); continue }
           if (b ~ /^(uv|poetry|pipx|pdm|hatch)$/ && nx == "run") { i = j + 1; flags(""); continue }
@@ -496,10 +505,8 @@ script_bodies() {
 # script_refs — read text on stdin, print every script name it invokes; a word after bare composer, pnpm or yarn that is the tool's own
 # command (composer require, pnpm add) is no script, while a name after run (npm run validate, composer run-script audit) always is one.
 script_refs() {
-  {
-    grep -oE '(composer run-script|composer run|composer|npm run|pnpm run|yarn run|pnpm|yarn) [a-z@][a-zA-Z0-9:_.-]*' || true
-    grep -oE '"@[a-z][a-zA-Z0-9:_.-]*"' || true
-  } | awk '{ n = $NF; gsub(/"/, "", n); sub(/^@/, "", n) }
+  # One grep: a second would find stdin already read.
+  { grep -oE '(composer run-script|composer run|composer|npm run|pnpm run|yarn run|pnpm|yarn) [a-z@][a-zA-Z0-9:_.-]*|"@[a-z][a-zA-Z0-9:_.-]*["[:space:]]' || true; } | awk '{ n = $NF; gsub(/"/, "", n); sub(/^@/, "", n) }
     NF == 2 && $1 ~ /^(composer|pnpm|yarn)$/ && n ~ /^(require|install|update|upgrade|remove|add|i|exec|dlx|global|config|validate|show|outdated|audit|dump-autoload|dumpautoload|create-project|init|why|why-not|depends|reinstall|bump|self-update|selfupdate|diagnose|clear-cache|licenses|search|status|suggests|fund|archive|browse|home|bin|check-platform-reqs)$/ { next }
     { print n }' | sort -u
 }
@@ -513,7 +520,9 @@ if [ -d "$root/.github/workflows" ]; then
     # A tool counts only as the command word of a run: value or of a script it reaches, or as a mapped uses: action: never an argument or another key.
     cmds=$(ci_commands "$wf")
     cdirect=$(printf '%s\n' "$cmds" | mask_quotes | cmd_words)
-    cblob=$(script_bodies "$cmds" | cmd_words)
+    # Text an echo, a printf or a git command carries names no script.
+    refs=$(printf '%s\n' "$cmds" | mask_quotes | tr ';&|' '\n\n\n' | grep -vE '^[[:space:]]*(echo|printf|git)[[:space:]]')
+    cblob=$(script_bodies "$refs" | cmd_words)
     acts=$(ci_actions "$wf" | while IFS= read -r a; do action_tool "$a"; done)
     for tool in phpstan psalm phpcs rector pint tsc vue-tsc svelte-check astro-check eslint biome oxlint stylelint pa11y lighthouse-ci axe prettier \
                 deptrac dependency-cruiser import-linter; do
@@ -529,10 +538,10 @@ if [ -d "$root/.github/workflows" ]; then
       esac
       if printf '%s\n' "$cdirect" | grep -qE "$pat"; then
         printf 'ci %s %s direct\n' "${wf#"$root/"}" "$tool"
-      elif printf '%s\n' "$acts" | grep -qx "$tool"; then
-        printf 'ci %s %s via-action\n' "${wf#"$root/"}" "$tool"
       elif printf '%s\n' "$cblob" | grep -qE "$pat"; then
         printf 'ci %s %s via-script\n' "${wf#"$root/"}" "$tool"
+      elif printf '%s\n' "$acts" | grep -qx "$tool"; then
+        printf 'ci %s %s via-action\n' "${wf#"$root/"}" "$tool"
       fi
     done
     # No workflow names ArchUnit: a Maven phase or Gradle task that runs the tests runs its rules, unless the line skips them.

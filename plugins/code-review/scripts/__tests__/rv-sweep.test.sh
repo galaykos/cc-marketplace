@@ -56,7 +56,6 @@ ln -s "$T/elsewhere" "$lnk/.cc-artifacts/code-review/rv"
 sweep_in "$lnk" >/dev/null
 [ -f "$T/elsewhere/arch-6666666.md" ] && ok "an rv/ that is a symlink is not followed" || bad "an rv/ that is a symlink is not followed" "the file it points into was removed"
 
-# Run from a subdirectory, the sweep still clears the repository root's rv/, where the review writes its patch.
 sd="$T/subdir"; mkdir -p "$sd/.cc-artifacts/code-review/rv" "$sd/src/deep"; (cd "$sd" && git init -q)
 printf 'x\n' > "$sd/.cc-artifacts/code-review/rv/arch-9999999.md"; printf 'x\n' > "$sd/.cc-artifacts/code-review/rv/diff-9999999.patch"
 aged 720 "$sd/.cc-artifacts/code-review/rv/arch-9999999.md"
@@ -65,7 +64,6 @@ out=$(sweep_in "$sd/src/deep"); rc=$?
   && ok "run from a subdirectory, the sweep clears the repository root's rv/" || bad "run from a subdirectory, the sweep clears the repository root's rv/" "rc=$rc out=$out"
 [ ! -e "$sd/src/deep/.cc-artifacts" ] && ok "and makes nothing in the subdirectory" || bad "and makes nothing in the subdirectory" "created"
 
-# Outside a work tree there is no root to resolve: nothing is removed, and git's error is the output.
 og="$T/nogit"; mkdir -p "$og/.cc-artifacts/code-review/rv"
 printf 'x\n' > "$og/.cc-artifacts/code-review/rv/arch-1212121.md"; aged 720 "$og/.cc-artifacts/code-review/rv/arch-1212121.md"
 out=$(sweep_in "$og"); rc=$?

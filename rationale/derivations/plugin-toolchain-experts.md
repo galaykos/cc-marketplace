@@ -312,7 +312,7 @@ From the independent review of #340 (lows 10-17) and the delegate's own lows.
 Why: backlog L356-Q3 (#356 REPORT Q3). After 0.39.1 only the dependency checkers and
 ArchUnit read run: values; the other 17 tools still grepped the raw workflow text, so
 phpstan.neon in a paths: filter, a step name:, a cache key:, setup-php's tools:, an echo
-or composer require phpstan/phpstan earned "ci <wf> phpstan direct". 30 of the 61 new
+or composer require phpstan/phpstan earned "ci <wf> phpstan direct". 34 of the 78 new
 harness checks fail against 0.39.1.
 
 Decisions:
@@ -336,6 +336,14 @@ Decisions:
   and {src,eslint} (a comma inside one word split). mask_quotes blanks separators in a
   run: value's quoted strings, not in script bodies, where JSON quotes wrap the whole
   command; a string after -c keeps its separators, so bash -c "cd x && phpstan" still counts.
+- The PR's review (2026-12-10, two dispatched reviewers) found more lost runs, each with a
+  case: a ${{ }} or ${ } expression split into words; a quoted assignment used as a flag's
+  value deleted whole, so the flag ate the next word; text after a $( ) read as that
+  command's arguments; composer's "@script" references, none
+  followed, since script_refs' second grep found stdin already read by the first; a compose service named for its tool;
+  yarn workspace <name> run; npx -w; a quoted flow-mapping run:. Two wrong records: a script
+  name inside an echo, and via-action hiding a via-script that fails the build (the order is
+  now direct, via-script, via-action). The reviewdog defaults were read from each action.yml.
 - uses: credit is a closed map (action_tool), labelled via-action, not direct: the
   action's inputs decide enforcement. Each entry read 2026-12-09 through gh api
   (repo exists, not archived, action.yml or README runs the tool): php-actions/phpstan
@@ -360,7 +368,7 @@ Decisions:
 - ruff and mypy are not in the map: the detector reports neither tool.
 
 Not caught: docker run of an analyzer image (the old grep credited it), concurrently,
-npm-run-all, a shell -c string, make, a reusable workflow, a local composite action, a
+npm-run-all, the first command of a shell -c string, a variable holding the wrapper, make, a reusable workflow, a local composite action, a
 retry action's command: input, a heredoc's lines (read as commands), a separator inside a
 script body's own escaped quotes (read as one), a wrapper flag's quoted value holding
 spaces (xvfb-run -s "-screen 0"), a uses: line inside a run: | block (read as a step), a
@@ -370,6 +378,6 @@ values other than -u, -g, -C, --unset, --chdir, and a workflow that never trigge
 
 /code-review:review's rv/ sweep (same release): the line ran in the shell's directory,
 so from a subdirectory it missed the root's rv/; it now runs in a subshell at
-git rev-parse --show-toplevel, as code-architecture's drift-review patch line does
-(#363); outside a work tree it fails with git's error and removes nothing.
+git rev-parse --show-toplevel, as #363 does for code-architecture's drift-review
+patch line; outside a work tree it fails with git's error and removes nothing.
 ```
