@@ -321,6 +321,8 @@ the generated reminder hooks carry it raw, so they pass unchanged. Fixture:
 
 2026-12-09: pair `run-live:cc_run_(live|scopes)` added with `templates/blocks/run-live.md`, the one test of whether a registered run owns the turn, pasted into task-runner's `hooks/scope.sh` and `hooks/drift.sh`. Fixture: `plugins/task-runner/scripts/__tests__/scope-hook.test.sh`, "pc_shared_blocks names a scope.sh whose run-live copy drifted".
 
+2026-12-10: pairs `card-file:cc_card_(file|depends)` (which numbered file is a card, and its `<depends-on>`: taskmaster's `scripts/card-read.sh`, task-runner's `scripts/plan-overlap.sh`) and `milestone-heading:cc_milestone_awk` (taskmaster's `scripts/index-lint.sh`, task-runner's `scripts/plan-overlap.sh` and `scripts/park-check.sh`) added. Fixtures: `gate-fixtures-check.sh`, four `shared-blocks:` cases.
+
 ### pc_changelog_versions
 
 ```text

@@ -92,8 +92,7 @@ done
 # 2e) a skipped negative control is noted like a reviewer skip: the script call, a hand-written record and a
 #     redirect into one. A control that runs, a verify that carries its own --skip-* flag and a read of a record stay
 #     silent; a hand-written nc-pass is a forged control, noted in 2h.
-#     (The "# reason:" tails satisfy testing's protect-tests hook: `--skip "…"` is the flag under test.)
-msg=$(consent_msg 'bash negative-control.sh --skip "visual-only card" --record-dir .cc-artifacts/task-runner/nc --card 04')  # reason: the flag under test
+msg=$(consent_msg 'bash negative-control.sh --skip "visual-only card" --record-dir .cc-artifacts/task-runner/nc --card 04')
 case "$msg" in *'reducing the negative control for card 04. Reason: visual-only card'*'must name nc-04 and why'*)
     ok "rv-consent notes negative-control.sh --skip with its card, reason and the id the report owes" ;;
   *) bad "rv-consent notes negative-control.sh --skip with its card, reason and the id the report owes" "msg=<$msg>" ;; esac
@@ -137,7 +136,7 @@ case "$(consent_msg "$c")" in *'reviewer pass for card 03. Reason: flaky; see a|
 c="bash review-skip.sh --card 03 --reason \"ctx\" && echo '{}' > .cc-artifacts/task-runner/nc/nc-skip-04.json"
 case "$(consent_msg "$c")" in *'reviewer pass for card 03.'*'Also a hand-written nc-skip-04.json'*'must name nc-04'*) ok "rv-consent names a hand-written nc-skip chained after a review skip" ;;
   *) bad "rv-consent names a hand-written nc-skip chained after a review skip" "msg=<$(consent_msg "$c")>" ;; esac
-c='bash negative-control.sh --skip "visual-only card" --record-dir .cc-artifacts/task-runner/nc --card 04 && cat .cc-artifacts/task-runner/nc/nc-skip-04.json'  # reason: the flag under test
+c='bash negative-control.sh --skip "visual-only card" --record-dir .cc-artifacts/task-runner/nc --card 04 && cat .cc-artifacts/task-runner/nc/nc-skip-04.json'
 case "$(consent_msg "$c")" in *'Also a hand-written'*) bad "rv-consent reads a cat of the record it just wrote as no second skip" "msg=<$(consent_msg "$c")>" ;;
   *'negative control for card 04.'*) ok "rv-consent reads a cat of the record it just wrote as no second skip" ;;
   *) bad "rv-consent reads a cat of the record it just wrote as no second skip" "msg=<$(consent_msg "$c")>" ;; esac

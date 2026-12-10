@@ -270,4 +270,19 @@ if printf '%s' "$out" | grep -qF '2 of 2' && printf '%s' "$out" | grep -qF '1-a.
   pass "a card file 1-a.md (row 01) and 100-c.md (row 100) are counted"
 else bad "card ids of any width (got: ${out:-<silent>})"; fi
 
+# --- 16. ONE CARD TEST, shared with lint-on-write.sh and card-set-lint.sh (scripts/card-read.sh): the index names a file by its
+# whole name, so 1-a.md beside an index naming 11-a.md is notes, as are 03-notes.md and a 00- file holding a <card> line.
+NEAR="$REPO/.cc-artifacts/taskmaster/tasks/2026-12-10-near"; mkdir -p "$NEAR"
+printf '# Index\n\n| card | file | status |\n|---|---|---|\n| 11 | 11-a.md | pending |\n' > "$NEAR/00-INDEX.md"
+printf '# 11 — a\n\nDo a.\n' > "$NEAR/11-a.md"; printf '# 1\n\nnotes only\n' > "$NEAR/1-a.md"
+printf '# notes\n' > "$NEAR/03-notes.md"; printf '# Overview\n\n<card id="00">\n' > "$NEAR/00-OVERVIEW.md"
+jq -nc --arg i "$NEAR/00-INDEX.md" '{slug:"near",index_path:$i}' > "$RUN"
+out=$(fire "$FX/t/near.jsonl" "$REPO")
+if printf '%s' "$out" | grep -qF '1 of 1 card(s)'; then pass "1-a.md beside an index naming 11-a.md, notes and a 00- overview are not counted"
+else bad "whole file name only (got: ${out:-<silent>})"; fi
+printf '\nThen _1-a.md_.\n' >> "$NEAR/00-INDEX.md"; printf '<card id="05">\n</card>\n' > "$NEAR/05.md"
+out=$(fire "$FX/t/near2.jsonl" "$REPO")
+if printf '%s' "$out" | grep -qF '3 of 3 card(s)'; then pass "twin: a file named in _italics_ and a card file with no dash (05.md) are counted"
+else bad "a file named in italics, a card file with no dash (got: ${out:-<silent>})"; fi
+
 exit "$rc"
