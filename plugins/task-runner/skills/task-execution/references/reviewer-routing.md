@@ -162,7 +162,8 @@ are complementary.
 
 ## Milestone review: one cross-card pass
 
-When a milestone's full suite is green (task-execution § Milestone close), the orchestrator runs
+When a milestone's full suite is green (task-execution § Milestone close; under `Verify: range`,
+which runs no suite there, when its last card lands), the orchestrator runs
 ONE `/code-review:review <milestone base>..HEAD` (Skill tool) before the next milestone starts,
 with the spec's `## Shared state & invariants` table pasted and this lens: each invariant held
 across every card that touches it, a state with no exit, a second writer, a helper duplicated
@@ -170,7 +171,8 @@ between cards, an `<interface>` its consumer reads differently. Per-card passes 
 these. Its critical/high findings, and its `[duplication]`/`[convention]` mediums, go through
 the bounded fix loop on the card that owns the code; the fixes' verify commands re-run, and
 there is no second hunting pass. Other mediums go to the backlog. A skip is recorded,
-noted to the user and never asked, with `scripts/review-skip.sh --card milestone-<n> --reason "<why>"`. An index without
+noted to the user and never asked, with `scripts/review-skip.sh --card milestone-<n> --reason "<why>"`,
+and named in the report, `Skipped: review of milestone-<n> — <why>`. An index without
 milestones gets none: the run-close range review (`commands/run.md` step 4) is its one
 cross-card pass. Standing: agent-graded; no record counts milestone reviews.
 

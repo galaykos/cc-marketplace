@@ -124,7 +124,7 @@ interactive walkthroughs, demos.
 ## Staying near the ask when there is no card
 
 `scope.sh` warns on every call that writes a file outside the set, one line per file, while a
-registered run's cards have declared their file lists; a second write to the same file warns
+live run's cards (live as `drift.sh` reads it, below) have declared their file lists; a second write to the same file warns
 again, and it never blocks. It sees Edit/Write and the files a Bash
 command writes by redirect, heredoc, `tee` or `sed -i` (at most 8 per call), and, after an
 interpreter, `cp`, `mv`, `install` or `patch` run, each file git reports changed since its
@@ -334,7 +334,7 @@ open there: until 0.65.0, `negative-control.sh --skip "<any reason>"` wrote a re
 gate counted as a control, with no note and no line owed in the report.
 
 So the mandated passes now leave a record a script or hook writes, not the model's word (one
-written by hand is noted, never blocked):
+written by hand is never blocked; a Write, Edit or redirect of one is noted):
 
 | Mandated step | Evidence | Gate |
 |---|---|---|
@@ -470,7 +470,7 @@ within budget and the team then finished most of them.
   index's form is taskmaster's `task-cards/references/index-grammar.md`. **Gate**:
   taskmaster's `index-grammar.test.sh` feeds one index to all of them in CI.
 - **`scripts/park-check.sh --index <00-INDEX.md>`** runs at close and prints `unclassified:` for a
-  parked card with no reason; `split-orphan:` for a split naming no child, itself, a card with no
+  parked card that opens with none of the five reasons; `split-orphan:` for a split naming no child, itself, a card with no
   row or, when every milestone has a `Cards:` line, a child on none of them; `status:` for a cell
   that opens with no status word; and `skipped:` for a skipped card, which the closing report names.
   Exit 1 on any of the first three, 0 otherwise, 3 when the index has no card table, the table has

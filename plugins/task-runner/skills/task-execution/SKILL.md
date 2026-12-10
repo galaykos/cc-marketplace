@@ -182,7 +182,8 @@ An index with milestones runs milestone by milestone in index order (a parallel 
 two), and the project's full check suite runs when a milestone's last card lands, before the next
 starts: a milestone is sold as shippable alone, and per-card checks miss what cards break in each
 other. Red → the bounded loop on the card that broke it, or halt. Green → one milestone review (`references/reviewer-routing.md` § Milestone review). Side-by-side milestones are
-`--tracks`. Under `Verify: range` the suite runs at the run's close only (`references/range-verification.md`). Standing: recorded — `plan-overlap.sh --dir` levels the whole set, blind to milestones.
+`--tracks`. Under `Verify: range` the milestone
+review follows the last card and the suite runs at the run's close only (`references/range-verification.md`). Standing: recorded — `plan-overlap.sh --dir` levels the whole set, blind to milestones.
 
 ## Completion protocol
 

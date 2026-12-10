@@ -37,7 +37,9 @@ range review then found critical (`rationale/session-retro-2026-11-05.md`, § 1)
    per-card negative controls. Add the correctness and security lenses when the index is
    boosted (`Ultra:`/`Goal:` without `boost=off`); then the full panel rules apply.
 3. The full suite ONCE at HEAD through the recorder: `check-receipt.sh run --name suite -- <suite>`.
-   Once over the range, so an index with milestones runs no suite at a milestone's close.
+   Once over the range, so an index with milestones runs no suite at a milestone's close; its
+   milestone review (`reviewer-routing.md` § Milestone review) still runs, when the milestone's
+   last card lands, because the close review looks only for what spans them.
    Overseer's accept and `git-workflow:finish` reuse that receipt while it is fresh.
 4. `behavioral-gate.sh` as candor's clause 4 asks.
 
