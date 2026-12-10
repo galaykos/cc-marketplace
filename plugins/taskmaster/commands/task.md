@@ -66,8 +66,8 @@ runs through execution to a green suite; branch-finish/merge/PR stay manual.
    the grill skill's big-task rule. Switch to the visual-decisions skill when a
    choice is between options that look or flow differently (layout, flow,
    architecture shape, data shape) — the skill asks fidelity consent (full mockups
-   / ASCII only / none) on first use per session, with context-scout's Visual
-   surface section as the prior. Colour on the user's own content is explored on
+   / ASCII only / none) on first use per session, with Step 0's visual
+   surface as the prior. Colour on the user's own content is explored on
    the Palette switcher of a layout or creative pass; the picked palette seeds
    `/ui-ux:theme`, which still decides and writes the theme and stays the command
    for a colour decision with no mockup. Every visual option renders on the local
@@ -98,7 +98,7 @@ runs through execution to a green suite; branch-finish/merge/PR stay manual.
 6. Plan check, then red-team. Every spec that will become two or more cards gets a
    plan check before splitting: file-level change plan, unit ownership, interfaces,
    written into the spec as `## Shared state & invariants` and `## Module map` per
-   grill's `references/contracts.md`, built from the scout's Reuse candidates and the
+   grill's `references/contracts.md`, built from Step 0's reuse candidates and the
    decisions, never asked of the user. Use the plan-before-code skill when the
    code-architecture plugin is installed; do it inline otherwise. Then red-team the
    spec when its blast radius warrants: run the `spec-redteam` skill to attack the

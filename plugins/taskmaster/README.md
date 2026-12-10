@@ -46,11 +46,11 @@ Without arguments it asks for a description first. The pipeline then:
    shell-based mockups on a live preview URL — built from a shipped template with
    a sticky decision header, side-by-side/stacked/flip compare modes, and numbered
    callouts pairing tradeoff bullets to mockup regions, rendered in the project's
-   own theme tokens when context-scout detects them (the first option, `Project`,
+   own theme tokens when the first read of the codebase finds them (the first option, `Project`,
    of the page's Palette switcher, beside `Neutral`). A layout choice shows 3
    directions by default, all restyled at once by the page's palette, style and
-   type switchers (see The mockup page below). Context-scout's visual-surface
-   report decides what counts as visual,
+   type switchers (see The mockup page below). The visual surface found in
+   that first read decides what counts as visual,
    and a one-time fidelity question (full mockups / ASCII only / none) runs before
    any mockup is built; whole-experience tasks get sliced into screens/flows first
    and grilled slice by slice
@@ -196,7 +196,7 @@ You:     /taskmaster Add CSV export to the orders page. Users should be able
          to export the current filtered view with a date range. Needs to handle
          large order sets. Follow existing export patterns if any exist.
 
-Claude:  Scanned the codebase first (context-scout): orders page at
+Claude:  Read the codebase first: orders page at
          resources/js/Pages/Orders/Index.vue, an existing queued + chunked XLSX
          export in app/Exports/InvoiceExport.php, Laravel 13.20 and
          maatwebsite/excel 3.1 installed (composer.lock).

@@ -20,7 +20,7 @@ what gets built — if any answer leads to the same code, delete the question.
 
 ## Step 0 — read the repo before asking
 
-Before asking the user anything, find what the repo already answers. Read those files yourself;
+Before asking the user anything, find what the repo already answers. Read the files that answer it yourself;
 dispatch `context-scout` with the raw task description only when that would take more than a
 handful of reads (a large or unfamiliar codebase). Reading it yourself, gather what later steps
 take from the scout's report, in its shapes (`../../agents/context-scout.md`, sections 6 and 7):
@@ -48,8 +48,8 @@ Every scout dispatch also carries the brain map's absolute path when one exists
   line) relays the user's own statements: each acceptance line becomes a CLEAR row, Source
   `brief`; ask only about what the brief leaves open. Its `Verify: range`, `Milestone:` and
   `Tracks:` lines are copied, never asked (`../task-cards/references/index-markers.md`). Agent-graded.
-- Task tool unavailable (subagent, non-interactive)? Run the scan inline yourself, then
-  derive the statement from it — never from the raw words alone. Only fresh eyes are lost.
+- Task tool unavailable (subagent, non-interactive)? Read it yourself even when the repo is
+  large, then derive the statement from that — never from the raw words alone. Only fresh eyes are lost.
 
 ## The ambiguity ledger
 
@@ -130,8 +130,8 @@ Two more, every run, settled in round 1 (agent-graded; no lint sees the walk):
 - Visual decisions — switch to the `visual-decisions` skill from this plugin when
   the user must pick between options that look or flow differently (layout variants,
   component placement, user flows, architecture topology, data shapes); not for
-  text-native tradeoffs, even on UI tasks. Use context-scout's Visual surface
-  section as the prior. The skill asks its own fidelity consent on first use —
+  text-native tradeoffs, even on UI tasks. Use Step 0's visual surface
+  as the prior. The skill asks its own fidelity consent on first use —
   never build a mockup before that gate; on a "no mockups" answer, present the
   choice as plain multiple-choice instead. Colour on the user's own content is explored on a layout or creative pass's Palette switcher; the picked palette seeds
   `/ui-ux:theme`, which still decides and writes the theme and stays the command for a colour decision with no mockup. Either way the options render on the local preview server —
