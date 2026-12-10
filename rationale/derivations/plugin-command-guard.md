@@ -1414,6 +1414,11 @@ Review fix, 2026-11-12: the guard normalises `denyonly` and `deny_only` to `deny
 `/config` option `claude_destructive_guard` under `pluginConfigs`, which the host exports as the same
 setting.
 
+2026-12-10 (PR #389, its review's one open high): `cc_option`'s on/off switches began to read `false`, `0` and `no`
+as off, so the linter lists a guard set to one of those. Two switches are read otherwise and kept apart:
+`CC_SECRET_PROMPT` (secret-scanning's scan.sh reads it raw, because `redact.ts` does not take `no`) and
+`CLAUDE_DESTRUCTIVE_GUARD` (a tier, where only `off` is off).
+
 ## plugins/command-guard/scripts/__tests__/settings-lint.test.sh
 
 Written 2026-11-10 (0.10.0). Fixtures live under `mktemp -d`, outside any repository. Each finding kind is
