@@ -1575,7 +1575,7 @@ Backlog row L359-Q2 (PR #359's report, Q2), the coordinator's picks. Standing: `
 
 ### 2026-12-10 — an all-red run is not an empty one (0.68.18)
 
-L379-F1, the row "Not changed" above left. `parse_js` and `parse_rs` test for a zero count once no positive one shows, so mocha's `0 passing` and cargo's `0 passed` read `empty-suite` with every test red; `verdict_custom` did when the caller's regex is those words. `all_red` asks `wrapped_red` first, whose forms are whole lines, and takes only mocha's and cargo's. Narrow on purpose: a jest file that would not load (`Test Suites: 1 failed`, `Tests: 0 total`) ran no test and stays `empty-suite`. Output captured from mocha 12.0.3 and cargo 1.100.1. Harness ZR: 13 cases, 8 red on 0.68.17's script; the other 5 hold the empty runs.
+L379-F1: what "Not changed" in the entry above named. `parse_js` and `parse_rs` test for a zero count once no positive one shows, so mocha's `0 passing` and cargo's `0 passed` read `empty-suite` with every test red; `verdict_custom` did when the caller's regex is those words. `all_red` asks `wrapped_red` first, whose forms are whole lines, and takes only mocha's, cargo's and nextest's. Narrow on purpose: a jest file that would not load (`Test Suites: 1 failed`, `Tests: 0 total`) ran no test and stays `empty-suite`. Output captured from mocha 12.0.3 and cargo 1.100.1. Harness ZR: 14 cases, 9 red on 0.68.17's script; the other 5 hold the empty runs. The nextest case is written by hand.
 
 ## plugins/task-runner/scripts/check-receipt.sh
 

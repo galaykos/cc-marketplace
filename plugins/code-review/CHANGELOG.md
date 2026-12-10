@@ -5,7 +5,8 @@ file is what makes an upgrade readable. Newest first.
 
 ## 0.39.4 — 2026-12-10
 
-- **`/code-review:review` runs its generic pass once.** The host's built-in `code-review` can run in the background, and its findings could arrive after the command had begun the same pass itself. It now waits for them; if both have started, the findings complete first are used and neither runs again. A headless run that would end before they arrive does the pass itself. Standing: recorded; `command-rules.test.sh` pins the text.
+- **`/code-review:review` runs its generic pass once.** The host's built-in `code-review` can run in the background, and its findings could arrive after the command had begun the same pass itself. It now waits for them; if both have started, the set of findings complete first is used and neither runs again. Where the built-in fails, or a headless run would end before it returns, the command does the pass itself. Standing: recorded; `command-rules.test.sh` pins the text.
+- **It offers no fixes to a user who ruled them out**, in the request, in a brief it points to, or in a review that handed its scope here. Standing: recorded; the same pins.
 
 ## 0.39.3 — 2026-12-09
 

@@ -4,7 +4,7 @@ Consumer-facing changes only. Newest first. Started at 0.12.6; earlier versions 
 
 ## 0.13.4 — 2026-12-10
 
-- **`/security:review` offers no remediation to a user who ruled it out.** A request, or a brief it points to, that says report only now ends at the report with no question. The review asks nothing either when another command ran it or the fixes were already asked for, which it then dispatches. Headless runs still print bare instructions. Standing: recorded; `command-rules.test.sh` pins the text.
+- **`/security:review` offers no remediation to a user who ruled it out.** A request, or a brief it points to, that says report only now ends at the report with no question. The review asks nothing either when another command ran it or the fixes were already asked for, which it then dispatches. A headless run still prints bare instructions, unless the request asked for the fixes, which it now dispatches. Standing: recorded; `command-rules.test.sh` pins the text.
 
 ## 0.13.3 — 2026-11-23
 

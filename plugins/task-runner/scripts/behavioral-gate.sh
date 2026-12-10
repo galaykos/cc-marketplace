@@ -474,10 +474,10 @@ wrapped_red() {
   [ -n "$hit" ] || return 1
   printf '%s\n' "$hit"
 }
-# all_red <label>: 0 when wrapped_red finds mocha's or cargo's own red summary in CAP: a `0 passing` or `0 passed` beside it is an all-red run, not an empty one.
+# all_red <label>: 0 when wrapped_red finds mocha's, cargo's or nextest's own red summary in CAP: a `0 passing` or `0 passed` beside it is an all-red run, not an empty one.
 all_red() {
   local hit; hit=$(wrapped_red) || return 1
-  case "$hit" in *[0-9]' failing' | *'test result: FAILED.'* | *'test failed, to rerun pass '* | *' target failed:' | *' targets failed:') ;; *) return 1 ;; esac
+  case "$hit" in *[0-9]' failing' | *'test result: FAILED.'* | *'test failed, to rerun pass '* | *' target failed:' | *' targets failed:' | *' run: 0 passed, '*) ;; *) return 1 ;; esac
   log "$1: suite RED (exit $RUN_RC) — a red run, not an empty one; it says: $(printf '%s\n' "$hit" | cut -c1-200)"
 }
 # own_sessions: CAP on stdin without the sessions pytest's pytester runs inside a test, which -s and -rP echo: header to closing total, their rootdir under pytest's own temp dir. Dropped only when the outer session's own total follows: an inner session killed before its closing total would take the outer's for it.

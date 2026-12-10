@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# command-rules.test.sh — pins that /code-review:review runs its generic pass once when the host built-in answers late.
+# command-rules.test.sh — pins that /code-review:review runs its generic pass once when the host built-in answers late, and when it may offer fixes.
 #   A text pin: it fails when a rule leaves the file or moves, and cannot tell whether a model follows it.
 # Why, limits, history: rationale/derivations/plugin-code-review.md § plugins/code-review/scripts/__tests__/command-rules.test.sh
 set -u
@@ -18,9 +18,11 @@ order() { # <name> <text>...: each first occurs after the one before it
 }
 
 has   "a built-in that answers later is waited for" "The Skill call can return before the built-in's findings do (the host may run it in the background)"
-has   "a headless run that would end first runs items 1-5 itself" "A run that would end before they arrive (headless) treats the skill as absent."
-has   "findings that come after the generic pass started: the first complete set, never a second pass" "the findings complete first are the pass: drop the other's, start neither again"
+has   "a built-in that fails, or a headless run that would end first, is the skill absent" "A built-in that fails, is stopped or returns nothing, or a run that would end before it returns (headless), counts as the skill absent."
+has   "findings that come after the generic pass started: the first complete set, never a second pass" "whichever set of findings is complete first is the generic pass: drop the other set, run neither again"
 order "the once rule stands with the built-in's, ahead of the pass's items" "**Generic pass — the host's, not a second one.**" "**The generic pass runs once.**" "1. Read every changed hunk"
+has   "a user who ruled fixes out is asked nothing" "unless the user ruled fixes out (report only, change nothing: their request, a brief it points to, or the review that handed its scope here). Then the report is the end, with no question."
+has   "an interactive review still offers the fixes" '"Fix all findings" / "Apply critical+high only" / "Report only"'
 
 echo "command-rules: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

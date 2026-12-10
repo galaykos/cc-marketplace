@@ -784,8 +784,9 @@ def keys(b):
     tab.evaluate("new Promise((r) => { window.focus(); setTimeout(() => setTimeout(r)); }).then(() => { window.focus(); return 1; })")  # the second time comes once the viewer gave the focus back, which leaves its body, not the frame, as the active element
     eq("and after it takes the focus back twice (L373-Q1)", lambda: typed(f), True)
     tab.key("Escape")
-    tab.evaluate("document.getElementById('tm-frame').blur(); 1")
-    tab.click(*reached(tab, f, "h1"))  # a click in the page makes no element of the viewer active either
+    tab.evaluate("dispatchEvent(new Event('pointerdown')); document.getElementById('tm-frame').blur(); 1")  # a press in the viewer, so that only the click below can tell it the focus went to the page
+    tab.wait("document.activeElement === document.body")
+    tab.click(*reached(tab, f, "h1"))
     f.wait("document.hasFocus()")
     tab.evaluate("window.focus(); 1")
     eq("and after it takes the focus back from a page that was clicked (L373-Q1)", lambda: typed(f), True)
@@ -869,6 +870,7 @@ def bar_focus(b):
     tab.wait("document.getElementById('tm-bar-mark').textContent")
     eq("the bar never takes the focus by itself: the frame keeps it as the bar shows and as it changes (spec 11; criterion 11)",
        lambda: [first, tab.evaluate(framed_focus)], [True, True])
+    tab.evaluate(browser_lib.SETTLE)  # as in press()
     tab.click(*tab.at("#tm-bar-text"))
     eq("a press on the bar's text keeps the focus in the viewer, so its text can be selected and copied (L373-Q1)",
        lambda: tab.evaluate("new Promise((r) => setTimeout(r, 300)).then(() => [document.hasFocus(), document.activeElement === document.body])"), [True, True])

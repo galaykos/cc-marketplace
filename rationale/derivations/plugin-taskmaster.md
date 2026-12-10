@@ -6,7 +6,7 @@ The text below was moved verbatim on 2026-10-28 from the files named in the `##`
 
 Moved verbatim from the README on 2026-12-10 (taskmaster 0.68.15, backlog P23, the 12-06 review's C2): an installer read 245 lines
 of mockup, preview-server, feedback and render-check internals to reach what they see and can set, which the README now says in
-about 20. Stale in it: "that setting has not been exercised on a CI runner yet" (H09). CI's `plugin-tests` jobs have run the browser
+about 25. Stale in it: "that setting has not been exercised on a CI runner yet" (H09). CI's `plugin-tests` jobs have run the browser
 harnesses since, their faults there included: #360 and #373 fixed flakes that first showed on a runner.
 
 ### The mockup page
@@ -3005,7 +3005,7 @@ What waits belongs to a document, not to a load (H2, then N1). The first fix dro
 
 ### The focus taken back twice (2026-12-10, taskmaster 0.68.15)
 
-- **What.** Chrome under load hands the keyboard focus back to the viewer's window just after the frame took it (0.65.0's fix, commit 1d523094). The fix acted only while the iframe was the viewer's active element, and gave the focus back with `contentWindow.focus()`, which clears the viewer's focused element. A second hand-back therefore found `<body>` active and was left alone: the page had no keys until a click. A click in the page has the same effect, since it focuses the frame's document and no element of the viewer.
+- **What.** Chrome under load hands the keyboard focus back to the viewer's window just after the frame took it (0.65.0's fix, commit 1d523094). The fix acted only while the iframe was the viewer's active element, and gave the focus back with `contentWindow.focus()`, which clears the viewer's focused element. A second hand-back therefore found `<body>` active and was left alone: the page had no keys until a click. A click in the page after a press on the bar has the same effect: the viewer then has no focused element of its own, and `document.activeElement` reads the iframe only while the frame holds the focus.
 - **Seen.** 1 red in 40 runs of the `keys` sequence, 4 at a time beside 6 busy loops on 6 CPUs; the focus and blur log of that run shows the real hand-back, the repair, then the test's own with `BODY` active. Two hand-backs in a row are red every time.
 - **Fix.** The window's `blur` notes that the focus went to the frame (`inPage`); a hand-back with `<body>` active then returns it too. A `pointerdown` in the viewer clears the note, so a press on the bar's text keeps the focus and its text can be copied. `build()` clears it: focusing the new frame before its document is there left Chrome with no frame focused (28ad25b8's fault), 5 of one copy's first 6 loaded runs. After: 150 of 150, under 5 copies and 7 busy loops.
 - **Not chosen.** `frame.blur(); frame.focus()` in place of `contentWindow.focus()`: it keeps the iframe the active element and passed 125 loaded runs, but misses the clicked page.

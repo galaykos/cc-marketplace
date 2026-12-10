@@ -1273,8 +1273,7 @@ GD="$WS/go-direct"; mkdir -p "$GD"; printf 'package p\n' > "$GD/impl.go"; printf
 printf -- '--- FAIL: TestAdd (0.00s)\nFAIL\nFAIL\texample/calc\t0.004s\n' > "$GD/.gostub.out"
 case_run "go built-in, exit 0 over a FAIL line -> covered(0), the runner's own exit status stands" "$GD" 0 --label 'VERDICT: covered' -- --changed impl.go
 WRAPPED=1 case_run "WRAPPED inherited from the environment changes nothing -> covered(0)" "$GD" 0 --label 'VERDICT: covered' -- --changed impl.go
-# ---- ZR. an all-red run (L379-F1, 2026-12-10): mocha's `0 passing` over `N failing`, or cargo's `0 passed; N failed`, read empty-suite. Output captured
-# that day from mocha 12.0.3 and cargo 1.100.1, cut to the lines that matter. A run with no test at all stays empty-suite, whatever it printed.
+# ---- ZR. an all-red mocha or cargo run is failing-suite; a run with no test at all stays empty-suite.
 allred="$(printf '  0 passing (11ms)\n  1 pending\n  2 failing\n')"
 cargo_allred="$(printf 'test tests::adds ... FAILED\n\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n')"
 cargo_abort="$(printf 'running 1 test\nerror: test failed, to rerun pass `--lib`\n   Doc-tests calc\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `--lib`\n')"
@@ -1293,6 +1292,7 @@ zr() { printf '%s\n' "$4" > "$RF/zr.out"; case_run "$1" "$RF" 2 --label "VERDICT
 zr "--runner whose empty regex is '0 passing', an all-red mocha run -> failing-suite(2)" '0 passing' failing-suite "$allred"
 zr "--runner whose empty regex is '0 passing', no test and a linter red -> empty-suite(2)" '0 passing' empty-suite "$(printf '  0 passing (1ms)\n\n✖ 1 problem (1 error, 0 warnings)\n')"
 zr "--runner whose empty regex is '0 passed', an all-red cargo run -> failing-suite(2)" '0 passed' failing-suite "$cargo_allred"
+zr "--runner whose empty regex is '0 passed', an all-red nextest run (fixture) -> failing-suite(2)" '0 passed' failing-suite "$(printf '     Summary [   0.005s] 2 tests run: 0 passed, 2 failed, 0 skipped\n        FAIL [   0.004s] calc tests::adds\nerror: test run failed\n')"
 RS4="$WS/rs-allred"; mkdir -p "$RS4/src"
 printf '#[cfg(test)]\nmod tests { #[test] fn adds() { panic!("x") } }\n' > "$RS4/src/lib.rs"
 printf '%s\n' "$cargo_allred" > "$RS4/.cargostub.out"; printf '101\n' > "$RS4/.cargostub.rc"

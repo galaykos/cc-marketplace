@@ -141,7 +141,7 @@ the command for a colour decision with no mockup.
   new ports, at most two passes. Re-check the port before the second; a server this flow
   started that is gone is started again the same way.
 
-## Cleanup — guaranteed, verified
+## Cleanup — yours to run, then verified
 
 **Standing: `gate` when it runs, `recorded` that it runs** — `scripts/preview-cleanup.sh` exits
 non-zero while any scratch artifact survives (`scripts/__tests__/preview-cleanup.test.sh`

@@ -60,7 +60,7 @@ Every multi-card spec. One row per unit the spec creates or extends.
 |---|---|
 | Rows carry `I<n>` ids and six cells; `None:` carries a reason | **gate**: `spec-ledger-lint.sh` `invariants-shape` |
 | A spec with no `## Shared state & invariants` section | **WARN**: `spec-ledger-lint.sh` `no-invariants` |
-| A card's `<invariant>` text equals the spec row; the id exists | **gate**: `card-set-lint.sh` `invariant-drift` / `invariant-unknown` |
+| A card's `<invariant>` text equals the spec row; the id exists | **gate** once the lint finds the spec, else unchecked: `card-set-lint.sh` `invariant-drift` / `invariant-unknown` |
 | A spec invariant no card cites | **WARN**: `card-set-lint.sh` `invariant-orphan` |
 | A `<reuse>` path exists; its symbol is in the file | **gate** / **WARN**: `card-paths-lint.sh` `reuse-missing` / `reuse-symbol` |
 | The section is needed, complete and true; the module map's extension points are real | **agent-graded**: spec-redteam lens 2 and 4; no script can tell a missing row |

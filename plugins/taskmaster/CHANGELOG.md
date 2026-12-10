@@ -5,7 +5,7 @@ Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions 
 ## 0.68.15 — 2026-12-10
 
 - **Number keys and Alt+Shift+P keep working on a mockup page when Chrome takes the keyboard focus from it more than once.** Under load Chrome can hand the focus to the window around the page. The viewer gave it back the first time; a second time, or after you had clicked in the page, it did not, and the keys did nothing until the next click. A press on the bar's text still keeps the focus there, so you can select and copy it. Gate: `viewer.test.sh`.
-- **The README's mockup section says what you see and what you can set, in about 20 lines.** The other 220, how the preview server, the feedback file and the render checks work inside, moved as they were to the marketplace repository's `rationale/derivations/plugin-taskmaster.md`. No option, command or environment variable left the README.
+- **The README's mockup section says what you see and what you can set, in about 25 lines.** The other 220, how the preview server, the feedback file and the render checks work inside, moved as they were to the marketplace repository's `rationale/derivations/plugin-taskmaster.md`. No option, command or environment variable left the README.
 - **Four sentences say what the code does.** `contracts.md`: `card-set-lint.sh` fails a drifted invariant only once it finds the spec, and prints a NOTE otherwise. `real-components.md`: the preview cleanup is a gate when it runs, and no hook runs it. `dispatch-tiers.md` no longer asks a boosted grill for extra question rounds, which 0.56.1 removed. `clarify-gate.sh`'s header: the hook does not read which agent made an edit, though the payload says.
 
 ## 0.68.14 — 2026-12-10

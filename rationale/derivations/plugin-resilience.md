@@ -37,4 +37,4 @@ drew a FAIL: `d <= WINDOW` as `<`, `FOLLOWUP_DAYS=15`, the `revert:` pattern rem
 
 ## plugins/resilience/scripts/__tests__/command-rules.test.sh
 
-Written 2026-12-10 (0.9.4, L380-F1). The command offered fixes to a user who had ruled them out. It now settles that first, by a first-match list after `/ui-ux:audit` step 8 (#380). Fixes the user asked for come before the headless row, as there, so a headless request to fix is not refused. A text pin, on ui-ux's command-rules.test.sh; two of its four cases fail on 0.9.3.
+Written 2026-12-10 (0.9.4, L380-F1). The command offered fixes to a user who had ruled them out. It now settles that first, by a first-match list after `/ui-ux:audit` step 8 (#380). Fixes the user asked for come before the headless row, as there, so a headless request to fix is not refused. A text pin, on ui-ux's command-rules.test.sh; three of its five cases fail on 0.9.3.

@@ -345,14 +345,18 @@ stored until you press Send in the bar at the bottom. Ask for another pass in ch
   Palette, Style and Type, that restyle every frame; your project's theme is the first palette, `Project`. Other passes show at
   most 3 frames. The picked palette seeds `/ui-ux:theme` when ui-ux is installed.
 - **The preview server.** `scripts/preview.sh [--docroot DIR] [--port N] [--lan]` starts or reuses it and prints the URL; `--stop`
-  ends it. Pages run sandboxed with no network, so a page's images and fonts must be inlined. `--lan` lets your network view it,
-  over plain HTTP with a key in the URL (delete `.preview.key` to change it). It exits after `PREVIEW_IDLE_MINUTES` (240) unused
-  and, with `--lan`, after `PREVIEW_LAN_MINUTES` (60); 0 means never. `?static=1` shows a page alone.
-- **Picks and notes** land in the docroot's `.feedback.jsonl` (at 2 MiB, move it aside). `scripts/preview-feedback.sh` reads them:
-  `list [--all]`, `wait [--timeout S]`, `reply --id ID --status addressed|dismissed [--text LINE]`, `shot --id ID` (a PNG).
+  ends it. Pages run sandboxed with no network, so a page's images and fonts must be inlined; the fallback where it cannot run
+  (no python3, a `file://` page) isolates nothing. `--lan` lets your network view it, over plain HTTP with a key in the URL (delete
+  `.preview.key` to change it); picks, notes and Restore work on this computer only, from the URL printed as `On this machine:`.
+  It exits after `PREVIEW_IDLE_MINUTES` (240) unused and, with `--lan`, after `PREVIEW_LAN_MINUTES` (60); 0 means never.
+  `?static=1` shows a page alone.
+- **Picks and notes** land in `.feedback.jsonl` in the docroot, `.cc-artifacts/taskmaster/mockups/` (at 2 MiB, move it aside).
+  `scripts/preview-feedback.sh` reads them: `list [--all]`, `wait [--timeout S]`, `reply --id ID --status addressed|dismissed [--text LINE]`,
+  `shot --id ID` (a PNG).
 - **Render checks.** `scripts/preview-check.sh [--docroot DIR] [--page PATH] [--widths 375,768,1280]` reports load, layout,
-  accessibility, stand-in content, frame-limit and palette-contrast faults (E1 to E8; E5 and E6 only advise). It and `shot` run
-  your Chromium (`PREVIEW_BROWSER` names one, `PREVIEW_BROWSER_NO_SANDBOX=1` drops its sandbox). Clean is not proof it looks right.
+  accessibility (axe-core, MPL 2.0), stand-in content, frame-limit and palette-contrast faults (E1 to E8; E5 and E6 only
+  advise). It and `shot` run your Chromium (`PREVIEW_BROWSER` names one, `PREVIEW_BROWSER_NO_SANDBOX=1` or root drops its
+  sandbox). Clean is not proof it looks right.
 - **Standing.** Gate: harnesses in CI, with a real browser; without one they print SKIP and pass unless `PREVIEW_REQUIRE_BROWSER=1`.
   Agent-graded: the model runs the checks and acts on your picks. Recorded: nothing holds the implementation to a picked look.
   Every rule and what it misses: `rationale/derivations/plugin-taskmaster.md` § plugins/taskmaster/README.md; what a hostile page

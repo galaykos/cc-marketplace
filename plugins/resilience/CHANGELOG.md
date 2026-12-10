@@ -10,7 +10,7 @@ must carry an entry.
 
 ## 0.9.4 — 2026-12-10
 
-- **`/resilience:review` offers no fixes to a user who ruled them out.** A request, or a brief it points to, that says report only now ends at the report with no question. The review asks nothing either when another command called it or the fixes were already asked for, which it then dispatches. Headless runs still report only. Standing: recorded; `command-rules.test.sh` pins the text.
+- **`/resilience:review` offers no fixes to a user who ruled them out.** A request, or a brief it points to, that says report only now ends at the report with no question. The review asks nothing either when another command called it or the fixes were already asked for, which it then dispatches. A headless run still reports only, unless the request asked for the fixes, which it now dispatches. When the scope is handed to `/code-review:review`, the ruling goes with it. Standing: recorded; `command-rules.test.sh` pins the text.
 
 ## 0.9.3 — 2026-11-23
 

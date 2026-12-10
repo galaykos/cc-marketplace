@@ -262,10 +262,10 @@
   function enter() {
     if (frame && document.hasFocus() && (document.activeElement === document.body || document.activeElement === frame)) frame.focus();
   }
-  // Chrome under load can give the focus back to the viewer's window just after the frame took it, the frame still its active element; inside that focus event no frame can take it
-  let inPage = false; // the focus last went from this window to the frame's document, with no press in the window since
+  let inPage = false; // the focus last went from this window to the page, with no press here nor new frame since
   addEventListener('blur', () => { inPage = !!frame && document.activeElement === frame; });
   addEventListener('pointerdown', () => { inPage = false; }, true);
+  // Chrome under load can give the focus back to the viewer's window just after the frame took it, the frame or the body its active element; inside that focus event no frame can take it
   addEventListener('focus', () => setTimeout(() => { if (frame && (document.activeElement === frame || inPage && document.activeElement === document.body)) frame.contentWindow.focus(); }));
   /** Shows the bar while it holds a line or a button; the status region is cleared as it closes. */
   function fit() {
