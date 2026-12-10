@@ -2,6 +2,10 @@
 
 All notable changes to the `candor` plugin.
 
+## 0.18.6 — 2026-12-10
+
+- **Pushback typed in an IDE is judged.** Clause 2 (a reversal after bare pushback) takes a path in the user's message as evidence, and an IDE opens each prompt with the open file's path, so it never ran there. The context (`<ide_opened_file>`, and `<ide_selection>` with the lines highlighted) is now dropped before the test, as clause 4 already did. Standing: gate — 3 `gate.test.sh` cases.
+
 ## 0.18.5 — 2026-12-10
 
 - **A prompt that also edits a React hook can switch the terse level.** `mode.sh` took any "fix … hook" or "write … plugin" for a prompt about this machinery and ignored a switch asked for with it ("turn on terse mode, then fix the React hook"). The switch now counts when a clause of its own asks for it and the prompt's opening holds no Claude Code word (`hooks.json`, `plugin.json`, `.claude/hooks`, marketplace, "Claude Code", "plugin hook", "stop hook", candor, or an event name such as PreToolUse). The noun must also start a word, so a webhook or a subcommand no longer counts. "Fix the hook that turns terse mode on" still switches nothing, and a skill or command edit still blocks any switch. Standing: gate — 67 `mode-hook.test.sh` cases, 19 of them failing on 0.18.4. Residual: a clause ends at punctuation only, so "fix the React hook and turn on terse mode" still switches nothing.

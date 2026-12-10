@@ -1223,6 +1223,17 @@ scope file, and drift does not (an inline run writes none, and its request names
 A run idle past the TTL (nothing written to active-run.json, its index or a scope file for a day, one long card) is dead to both
 hooks until a card moves or arms its scope file. A card-status.sh that fails reads every card open, so the run stays live. A scope path holding a newline.
 
+## templates/blocks/run-state.md
+
+Written 2026-12-10 when the block shipped (skill-router 0.35.4, brain 0.5.3, taskmaster 0.68.15, code-review 0.39.4; backlog P07, rows WP12, F50), not moved from code. Standing: `recorded`; the byte-for-byte copies are a **gate** (`pc_shared_blocks`, pair `run-state:cc_run_(state|get)`), the behaviour a **gate** through task-runner's `run-state.test.sh`.
+
+Four hooks in four plugins read task-runner's `active-run.json` and scope files with code of their own, and none read `scope-<id>.json` (F50) or could tell a live run from an abandoned one. Plugins install alone, so task-runner's `scripts/run-state.sh` cannot be sourced: the block finds it and runs it, and each caller keeps its own read for status 1.
+
+- **Not `phase-writer.md`'s chain.** That block asks `claude plugin list --json` first. Measured 2026-12-10: 0.81-0.85 s a call, and one caller runs on every Edit. So the registry file is read (19 ms with a 60-row registry), and `enabledPlugins` in the project's and the user's settings stands in for the CLI's `enabled`: the first of settings.local.json, settings.json, the user's settings.json that names the plugin decides. Its marketplace and cache steps are left out too: a copy the registry does not name for this project is not one to run from a hook, and the caller has its own read.
+- **Nothing is said.** A missing, older or failing script is status 1 with no output; the callers are hooks whose stderr a user sees.
+- **`run-state.sh` itself:** 17 ms on a live run, 35 ms at worst (every probe), bash 5, 2026-12-10.
+- **What it misses:** an install recorded under a path that is none of the root, the payload cwd, `CLAUDE_PROJECT_DIR` or (project scope) the main checkout; a plugin turned off by managed settings. Both end in the caller's own read or in a read of the same files by another version.
+
 ## templates/blocks/card-file.md
 
 Written 2026-12-10 when the block shipped (taskmaster 0.68.14, task-runner 0.68.15; backlog P04c, rows L354-Q1, L354-Q4, L354-Q7). Standing: `recorded`; the copies are a **gate** (`pc_shared_blocks`, pair `card-file:cc_card_(file|depends)`), the behaviour a **gate** through `card-set-lint.test.sh`, `lint-on-write.test.sh`, `card-lint-observability.test.sh` and `plan-overlap.test.sh`.

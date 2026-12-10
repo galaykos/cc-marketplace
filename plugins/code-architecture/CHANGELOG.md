@@ -2,6 +2,11 @@
 
 All notable changes to the code-architecture plugin.
 
+## 0.21.8 — 2026-12-10
+
+- **drift-review takes `start_sha` from task-runner's `run-state.sh status`.** It read `active-run.json` itself, which stays the fallback with no task-runner or one before 0.68.18. Standing: recorded — a model runs the line.
+- **The README no longer says task-runner applies work-verification.** It does not load the skill; it runs its own verify commands.
+
 ## 0.21.7 — 2026-12-09
 
 - **`drift-review` deletes the patch it writes, and each run gets its own.** Step 0 said "Nothing is persisted" while every independent review left `.cc-artifacts/code-architecture/rv/diff-<short HEAD>.patch` behind. A reservation line now works at the repo root from any subdirectory, writes the `.gitignore` when it is missing, sweeps this skill's patches a day old or older (a run interrupted before its cleanup; a younger one may be another session's live review, so it stays), and prints the absolute path of a `mktemp` file of this run's own, renamed to end `.patch` (the reviewer agents read a `diff-*.patch` first), so two reviews at one HEAD never share one; outside a git work tree it fails and makes nothing. The run deletes that file when its reviewer returns. The skill names what can stay: the `.gitignore`, an empty `rv/`, and an interrupted run's file until a later reservation finds it a day old. The sweep is `find … -mmin +1440 -exec rm -f`, which command-guard does not ask about. Standing: gate for what the two lines make and remove (`scripts/__tests__/drift-review-cleanup.test.sh`, 25 checks, red against 0.21.6; its non-git case runs under zsh too, where `cd ""` stays put); recorded for running the lines and naming the path in the prompt.

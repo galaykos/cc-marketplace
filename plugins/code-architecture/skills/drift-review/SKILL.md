@@ -53,10 +53,13 @@ anything already committed mid-session escapes the review entirely.
   applies: a range the caller passes (neither caller in this marketplace passes one:
   `/git-workflow:finish` runs this skill among its review passes, and git-workflow's
   `review-exchange` skill before a review request; a run by hand after `/task-runner:run` can
-  pass its `<start_sha>..HEAD`); else, when
-  `.cc-artifacts/task-runner/active-run.json` (older projects: `.claude/task-runner/`) names the current branch, its `start_sha` — on a
-  stacked branch the merge-base would charge the parent branch's commits to this work;
-  else `git merge-base HEAD <default-branch>`. `git diff <base>` gives the
+  pass its `<start_sha>..HEAD`); else, when a registered task-runner run names the current
+  branch, its `start_sha`: the `branch=` and `start_sha=` lines of
+  `bash "<installPath>/scripts/run-state.sh" status`, `<installPath>` from task-runner's row for
+  this project in `claude plugin list --json`, or, with no such row or no such script there, the
+  same two fields of `.cc-artifacts/task-runner/active-run.json` (older projects:
+  `.claude/task-runner/`) — on a stacked branch the merge-base would charge the parent branch's
+  commits to this work; else `git merge-base HEAD <default-branch>`. `git diff <base>` gives the
   change, including commits made along the way. When the work sits on the default branch
   itself, or the merge-base resolves to HEAD, fall back to `git diff HEAD` plus
   `git diff --cached` for the working state.

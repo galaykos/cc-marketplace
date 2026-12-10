@@ -1571,6 +1571,8 @@ Backlog row L359-Q2 (PR #359's report, Q2), the coordinator's picks. Standing: `
 
 ## plugins/task-runner/scripts/check-receipt.sh
 
+**2026-12-10, 0.68.18 (backlog L364-F4).** `run` said its result would not be recorded only once the command had ended, so a mistyped first command cost a second suite run before anyone knew. The same test now runs before too, unlocked: another run ending meanwhile can change the answer, and the message after the run stays the true one.
+
 ### Header
 
 ```text
@@ -2075,6 +2077,17 @@ Written 2026-12-08 when the script shipped (backlog P03, WP7), not moved from co
 - **Why a script per plugin.** Plugins install alone and cannot source each other, and a command body cannot carry a function a gate reads, so each plugin that writes a sentinel through taskmaster ships this copy.
 - **Callers.** `scripts/register-run.sh` (the `build` write) and `commands/run.md` (the clear at the run's close, which deleted the file by hand before).
 - **Proof.** `scripts/__tests__/phase.test.sh`: the resolver's cases (scopes, two marketplaces, version names, stale installPaths, the CLI and the file, `CLAUDE_CONFIG_DIR`, not installed, `set -euo pipefail`), the copies' equality, the drift gate, and the run.md clear.
+
+## plugins/task-runner/scripts/run-state.sh
+
+Written 2026-12-10 when the script shipped (task-runner 0.68.18, backlog P07, rows WP12 and F50), not moved from code. Standing: `gate` for what it prints (`run-state.test.sh`), `recorded` for a caller this repository does not ship.
+
+- **Why.** Eight places outside task-runner read its private state (`.cc-artifacts/plugin-review-2026-12-06/task-runner.md` § 7.2). Two read only `scope.json`, so a run whose cards were delegated, which writes `scope-<id>.json`, reported no lock after a compaction. None could tell a live run from an abandoned, foreign or finished one.
+- **`live` is `cc_run_live`, never a second definition.** The block says only yes or no. Past a no, the same function is asked again with tests lifted by its own arguments (no session, `/dev/null` for card-status.sh) and, for the branch, a `git` function in a subshell that names none. The word is the first test to fail in the block's order: idle, other-session, other-branch, closed-cards.
+- **`status` alone.** WP12 also proposed `owed`. candor's clause 4 must work with no task-runner installed, so its own reading stays, and an `owed` beside it would be a second copy of those rules (the user's narrowing, 2026-12-10).
+- **`scope=` lines for a live run only:** scope.sh stands down on any other, so no lock is in force.
+- **A malformed active-run.json reads live,** because scope.sh, whose answer this is, takes it so.
+- **What it misses:** `closed-run.json` (a closed run's start_sha; drift-review then falls back to the merge-base), a run registered without a session id.
 
 ## plugins/task-runner/scripts/register-run.sh
 
@@ -2582,7 +2595,7 @@ in a 40-line file stays silent, a docblock per function trips it. Not caught: a 
 database (d89db2df) leaves no diff, so no script here sees it; track-orchestration's `<run-branch>-track-*`
 branches are exempt from the stray check.
 
-- 2026-12-10 (task-runner 0.68.18, backlog P15; L348-5). The test for an untracked file was `[ file -nt sentinel ]`, which bash before 5 reads to the whole second: a file a worker wrote in the registration's second was left out of the comment count. It is now "skip the file only when the sentinel is newer", by `scope.sh`'s `newer`, so a tie counts as the worker's: a finding is shown to the runner, who can look, while a miss is silent. Ties left: a filesystem with whole-second times, and bash before 5 with busybox's find, where a user's own file saved in the registration's second also counts. The stray-commit test compares whole seconds too (git keeps no finer commit time) and a tie there still reads as before the run: a commit made just before registering, which is how a run starts, would be reported otherwise.
+- 2026-12-10 (task-runner 0.68.19, backlog P15; L348-5). The test for an untracked file was `[ file -nt sentinel ]`, which bash before 5 reads to the whole second: a file a worker wrote in the registration's second was left out of the comment count. It is now "skip the file only when the sentinel is newer", by `scope.sh`'s `newer`, so a tie counts as the worker's: a finding is shown to the runner, who can look, while a miss is silent. Ties left: a filesystem with whole-second times, and bash before 5 with busybox's find, where a user's own file saved in the registration's second also counts. The stray-commit test compares whole seconds too (git keeps no finer commit time) and a tie there still reads as before the run: a commit made just before registering, which is how a run starts, would be reported otherwise.
 
 ## plugins/task-runner/commands/run.md
 

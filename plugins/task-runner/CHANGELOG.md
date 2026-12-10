@@ -2,9 +2,15 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.68.19 — 2026-12-10
+
+- **`worker-check.sh` counts a worker's new file written in the second the run registered.** bash before 5 (macOS `/bin/bash`) reads `-nt` to the whole second, so such a file's comments were left out of the comment-heavy count. The order inside the second now decides, read as `scope.sh` reads it, and a file of the registration's own time counts as the worker's. Standing: gate — `worker-check.test.sh`, red on 0.68.18 under bash 3.2 (the same-time case under bash 5 too).
+
 ## 0.68.18 — 2026-12-10
 
-- **`worker-check.sh` counts a worker's new file written in the second the run registered.** bash before 5 (macOS `/bin/bash`) reads `-nt` to the whole second, so such a file's comments were left out of the comment-heavy count. The order inside the second now decides, read as `scope.sh` reads it, and a file of the registration's own time counts as the worker's. Standing: gate — `worker-check.test.sh`, red on 0.68.17 under bash 3.2 (the same-time case under bash 5 too).
+- **`scripts/run-state.sh status` says what state the registered run is in.** It prints one `key=value` line each for `run` (`live`, `idle`, `other-session`, `other-branch`, `closed-cards`, or `none`), slug, branch, owner, start_sha and index, plus one `scope=` per scope file in force. `live` is the test the scope lock uses. skill-router, brain, taskmaster and code-review call it from their hooks when task-runner is installed, instead of reading its files their own way; code-architecture's drift-review asks the model to. `status` only: what a run still owes is candor's clause 4, which reads the files itself, because candor must work with no task-runner installed. Standing: gate — `run-state.test.sh` gives one fixture to the script, to scope.sh and to each of those hooks; which copy the model runs is recorded.
+- **`check-receipt.sh run` warns before a run whose result will not be recorded.** When the receipt holds a failed run of a different command at this commit and tree, it says so on stderr before the command starts, not only after; the run still happens. Standing: gate — `check-receipt.test.sh`.
+- **Three lines say what the code does.** `review-skip.sh`'s usage said the hook asks the user about a skip (it notes it), `negative-control.sh` asked for an entry under a `Skipped:` heading no doc describes, and the plugin description said every review routes to task-executor (it is the shared worker when no domain worker is named).
 
 ## 0.68.17 — 2026-12-10
 

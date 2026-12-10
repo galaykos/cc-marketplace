@@ -46,6 +46,16 @@ mkdir -p "$REPO/.claude/task-runner"; echo '{}' > "$REPO/.claude/task-runner/sco
 check "5b a run whose scope.json is still under .claude/ demotes it too" "$(hint | sed 's/.*— //')" "offer"
 mkdir -p "$REPO/.cc-artifacts/task-runner"
 check "5c once .cc-artifacts/task-runner/ exists, a stale .claude/ scope.json no longer demotes" "$(hint | sed 's/.*— //')" "Claude"
+# A delegated run's workers write scope-<id>.json and no scope.json: with task-runner beside the plugin (its run-state.sh answers)
+# and with the plugin alone (the files are read). task-runner's run-state.test.sh holds the other states.
+printf '{"slug":"x"}' > "$REPO/.cc-artifacts/task-runner/active-run.json"; echo '{}' > "$REPO/.cc-artifacts/task-runner/scope-01.json"
+mkdir -p "$TMP/alone/brain" "$TMP/nohome"; cp -R "$ROOT/plugins/brain/hooks" "$TMP/alone/brain/"; SRC_HOOK="$HOOK"
+check "5d a run whose only lock is a worker's scope-<id>.json demotes it" "$(hint | sed 's/.*— //')" "offer"
+HOOK="$TMP/alone/brain/hooks/inject.sh"
+check "5e and so does one with no task-runner installed" "$(HOME="$TMP/nohome" hint | sed 's/.*— //')" "offer"
+rm -f "$REPO/.cc-artifacts/task-runner/scope-01.json"
+check "5f twin: with no scope file it keeps the imperative" "$(HOME="$TMP/nohome" hint | sed 's/.*— //')" "Claude"
+HOOK="$SRC_HOOK"
 rm -rf "$REPO/.claude" "$REPO/.cc-artifacts/task-runner"
 
 printf 'built: deadbeef · 1 areas · 1 files\n# Index\n' > "$MAP/INDEX.md"
