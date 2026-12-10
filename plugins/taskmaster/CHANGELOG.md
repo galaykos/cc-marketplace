@@ -2,6 +2,12 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.24 — 2026-12-10
+
+- **The reminder stays quiet on more edits of Claude Code's own hooks.** A prompt to change a `Stop`, `SubagentStop`, `SubagentStart`, `PreCompact`, `Notification` or `PermissionRequest` hook, a plugin hook, or a hook under `claude-code` or `.claude/hooks` drew it, and so did one naming `hooks.json` past 400 characters of backticked text. A plain "stop" or "notification" beside a React hook is still work, and it speaks. Standing: gate — `scripts/smoke/hook-guard-tests.sh`.
+- **The reminder no longer names a plugin your settings turn off.** `/code-architecture:work` and `/overseer:start` were offered whenever the plugin was on disk; with it disabled, managed settings first, then local, project and user, the command cannot run. Standing: gate — `hook-guard-tests.sh`, the switch cases.
+- **`task-cards` says a mis-specified card, or its spec, may be fixed during the run.** It called the index the only file that changes. Standing: recorded.
+
 ## 0.68.23 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_BOOST`, `CC_CARDLINT`, `CC_PREVIEW_GUARD`, `CC_REMIND`, `CC_TASKMASTER_LINT` and `TASKMASTER_BOOST` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. `CC_CLARIFY_GATE` is read as before. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.

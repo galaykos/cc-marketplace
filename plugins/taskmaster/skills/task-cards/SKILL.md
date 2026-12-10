@@ -166,7 +166,7 @@ parallel group / status, every status `pending`), and the run note — each card
 by pasting it into a fresh session or `claude "$(cat 01-*.md)"`. Its exact form — card ids, the one card table,
 marker lines above it, milestone lines, `## Coverage` — is `references/index-grammar.md`: three
 plugins parse it, and a line written another way is silently not read. task-runner sets the
-status column as cards land; the index is the only file that mutates during execution.
+status column as cards land; the index is the only file that mutates during execution, bar a mis-specified card or its spec being fixed.
 
 **Upgraded statement — every run, boosted or not.** When the spec header carries the
 labeled `**Upgraded statement:**` pair, copy it VERBATIM into a `## Upgraded statement`

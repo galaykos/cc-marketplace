@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# bash32-harnesses.sh — runs every plugins/*/scripts/__tests__/*.test.sh under bash 3.2 (macOS /bin/bash) in a container built from scripts/bash32-harnesses.Dockerfile and fails on a red one; its summary names each harness that ran no case. --shard I/N runs the Ith of N shares balanced by scripts/bash32-harnesses.weights, harness paths given run only those, --list prints the set and runs nothing.
+# bash32-harnesses.sh — runs every plugins/*/scripts/__tests__/*.test.sh under bash 3.2 (macOS /bin/bash) in a container built from scripts/bash32-harnesses.Dockerfile and fails on a red one; its summary names each harness that ran no case. --shard I/N runs the Ith of N shares balanced by scripts/bash32-harnesses.weights, harness paths given run only those, --list prints the set and runs nothing; with --weights FILE it is another job's list: balanced by FILE, the skip list not applied.
 # Misses: macOS's own userland (BSD tools, APFS); hook cases that live only in scripts/smoke/; the cases a harness skips itself (no browser, Playwright, pytest, ffmpeg or docker), listed when a line starts SKIP or says NOT exercised or '... skipped', not failed; a harness green only after another ran in the same container; a case that needs the internet, which the container does not reach. Exit 2 when it cannot run: no docker, an image not built in 3 tries, a stale skip-list entry, an offline container that does not start, a run reporting a harness count other than the one sent.
 # Why, limits, history: rationale/derivations/scripts.md § scripts/bash32-harnesses.sh
 
@@ -284,6 +284,9 @@ rc=2" "$got"
   check 'in-container: a directory already in a git repo is refused, nothing committed' 2 "$got"
   got=$(cd "$t/repo/plugins" && "$BASH" "$self" --list p/scripts/__tests__/a.test.sh "$t/repo/plugins/p/scripts/__tests__/b.test.sh" 2>&1 | tr '\n' ' ')
   check 'args: a harness given from a subdirectory or as an absolute path is sent as its path from the top level' 'plugins/p/scripts/__tests__/a.test.sh plugins/p/scripts/__tests__/b.test.sh ' "$got"
+  printf '9 plugins/p/scripts/__tests__/b.test.sh\n' > "$t/w" && sed "s|^SKIPS=''|SKIPS='plugins/p/scripts/__tests__/a.test.sh a reason'|" "$self" > "$t/skipping.sh" || exit 2
+  got=$(cd "$t/repo" && for v in 0 1; do "$BASH" "$t/skipping.sh" --weights "$t/w" --shard $v/2; printf '| '; done 2>&1 | tr '\n' ' ')
+  check "args: --weights lists by that file's seconds, every harness in one shard, a skipped one too" 'plugins/p/scripts/__tests__/b.test.sh | plugins/p/scripts/__tests__/a.test.sh | ' "$got"
   out=$(cd "$t/repo" && "$BASH" "$self" --list "$t/h/none1.test.sh" 2>&1); rc=$?
   got=$rc; case "$out" in (*"outside this repo"*) ;; (*) got="$rc, no outside line" ;; esac
   check 'args: a harness outside the repo exits 2' 2 "$got"
@@ -306,8 +309,10 @@ while [ $# -gt 0 ]; do
     (--in-container) shift; in_container "$@"; exit ;;
     (--self-test) cd "$(git rev-parse --show-toplevel)" || exit 2; self_test; exit ;;
     (--list) list=1 ;;
+    # plugin-tests' list (bash 5): what the bash 3.2 image cannot run is still that job's, so no skip leaves CI.
+    (--weights) shift; WEIGHTS=${1:-} SKIPS='' list=1 ;;
     (--shard) shift; v=${1:-}; shard=${v%/*} count=${v#*/} ;;
-    (-* | '') echo "usage: bash32-harnesses.sh [--shard I/N] [--list] [harness...] | --self-test" >&2; exit 2 ;;
+    (-* | '') echo "usage: bash32-harnesses.sh [--shard I/N] [--list] [--weights FILE] [harness...] | --self-test" >&2; exit 2 ;;
     (*) only+=("$1") ;;
   esac
   shift

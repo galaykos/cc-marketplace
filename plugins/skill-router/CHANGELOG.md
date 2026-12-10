@@ -2,6 +2,11 @@
 
 All notable changes to the skill-router plugin.
 
+## 0.35.6 — 2026-12-10
+
+- **A plugin the project turns off is no longer named.** The settings files were added together, so a plugin on in the user's settings and off in the project's still counted as present. Managed settings now beat local, local beats project, and project beats user; an off with nothing on anywhere counts too. Standing: gate — `scripts/smoke/enablement-filter-tests.sh`.
+- **`CC_COMPACT_STEER=no` in the environment switches it off too**, in any case and with spaces around it, as `off`, `0` and `false` already did. Standing: gate — the shared kit's `cc-kit.test.ts`.
+
 ## 0.35.5 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_REMIND`, `CC_ROUTE`, `CC_SUBAGENT_SKILLS` and `CC_SURFACED_LOG` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.

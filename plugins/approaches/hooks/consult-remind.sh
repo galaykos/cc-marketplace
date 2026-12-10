@@ -1,6 +1,6 @@
 #!/bin/bash
 # generated from templates/reminder-hook.sh.tmpl by scripts/generate.sh — edit the template or .chassis.json, not this file
-# Fail open: one reminder line when the prompt's first 400 characters ask for the work it nudges about. Misses an ask past them or phrased as a question.
+# Fail open: one reminder when the prompt's first 400 characters ask for the work it nudges about: one line, plus at most one per route or exception the manifest adds (routeAlso, armsClarifyGate). Misses an ask past them or phrased as a question.
 # Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/reminder-hook.sh.tmpl
 command -v jq >/dev/null 2>&1 || exit 0
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -130,12 +130,14 @@ cc_option() {
     printf '%s' "$head" | grep -qiE 'hook (success|feedback|output)|task-notification|SYSTEM NOTIFICATION|UserPromptSubmit'
   }
   # The noun must start a word or directly follow the verb, else `fix the webhook handler` counts as a hook change.
-  # A plugin, reminder, hook or trigger edit is about Claude Code only with a Claude Code word in `ctx`, the same unpasted, unfenced prompt as `head`
-  # (backtick spans kept, so a backticked hooks.json counts). A Vite plugin, a React hook and a DB trigger are work, and the reminder speaks.
+  # A plugin, reminder, hook or trigger edit is about Claude Code only with a Claude Code word in `head` or `ctx`, the same unpasted, unfenced prompt with
+  # what backticks quote kept, so a backticked hooks.json counts. A Vite plugin, a React hook and a DB trigger are work, and the reminder speaks; so are
+  # a plain stop and notification: those two count only as the host spells the event, beside hook.
   is_about_hooks() {
     printf '%s' "$head" | grep -qiE '(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?(plugin|hook|reminder|trigger)' || return 1
-    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude code|reminder hooks?)([^a-z]|$)|\.claude-plugin|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|(^|[^a-z])marketplace([^a-z]|$)|hooks\.json|\.claude/settings' && return 0
-    printf '%s' "$ctx" | grep -qE '(^|[^A-Za-z])(UserPromptSubmit|PreToolUse|PostToolUse|SessionStart|SessionEnd)([^A-Za-z]|$)'
+    ctx="$head $ctx"
+    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude[ -]code|claude[ -]plugins?|(claude|reminder|plugin)[ -]hooks?|marketplace)([^a-z]|$)|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|hooks\.json|\.claude/(settings|hooks)' && return 0
+    printf '%s' "$ctx" | grep -qE '(^|[^A-Za-z])(UserPromptSubmit|PreToolUse|PostToolUse(Failure)?|SessionStart|SessionEnd|SubagentStart|SubagentStop|PreCompact|PermissionRequest|(Stop|Notification)[ -]hook)([^A-Za-z]|$)'
   }
   is_own_echo() {
     printf '%s' "$head" | grep -qF '/approaches:consult'
@@ -169,7 +171,7 @@ cc_option() {
   case "$(cc_option CC_REMIND on)" in off) exit 0 ;; esac
   # Only the head outside fences and backtick spans counts: a pasted log or quote buries its keywords.
   scrub=$(printf '%s' "$prompt" | awk '/^```/{f=!f; next} !f')
-  ctx=$(printf '%s' "$scrub" | tr '\n' ' ' | cut -c1-400)
+  ctx=$(printf '%s' "$scrub" | tr -d '`' | tr '\n' ' ' | cut -c1-400)
   head=$(printf '%s' "$scrub" | sed 's/`[^`]*`//g' | tr '\n' ' ' | cut -c1-400)
   is_machinery_prompt && exit 0
   is_about_hooks && exit 0

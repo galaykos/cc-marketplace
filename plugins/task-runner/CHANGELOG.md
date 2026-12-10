@@ -2,6 +2,11 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.69.4 — 2026-12-10
+
+- **Amending a spec during a run no longer draws the scope warning.** `.cc-artifacts/taskmaster/specs/*.md` is the run's own bookkeeping, as its index is: `task-execution` sends the main session there when a card shows the spec wrong. The harness held that such an edit warns; that case is flipped. Standing: gate — `scope-hook.test.sh`.
+- **`task-execution` says a mis-specified task may be fixed during the run**, where it called every definition immutable, and `runners.md` says `cargo test`'s and `--runner`'s empty signal needs no red summary beside it. Standing: recorded.
+
 ## 0.69.3 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_BOOST`, `CC_DRIFT`, `CC_REMIND` and `ORCHESTRATION_BOOST` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. `CC_SPAWN_CAP` is read as before. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.

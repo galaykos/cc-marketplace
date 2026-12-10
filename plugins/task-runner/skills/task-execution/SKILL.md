@@ -124,7 +124,7 @@ When every task is done, parked or skipped, the run ENDS with a report, no self-
 
 - Execute in index order, respecting `<depends-on>`; parallel groups (and disjoint
   same-worker S-card batches) may be delegated ONLY if file sets are disjoint — else serial.
-- Status lives in one place (the index `00-INDEX.md`; set it with `scripts/card-status.sh`, run command step 3): pending → in_progress (exactly one) → done | parked (reason: detail) | skipped. Task definitions stay immutable during the run.
+- Status lives in one place (the index `00-INDEX.md`; set it with `scripts/card-status.sh`, run command step 3): pending → in_progress (exactly one) → done | parked (reason: detail) | skipped. Task definitions stay immutable during the run, bar a mis-specified one being fixed.
   `skipped` is a card deliberately not built (the user dropped it, or a decision made it moot), never a hard card (that parks on
   evidence): closed, so progress and the close count it finished, but not delivered, so its criteria stay in `Not delivered:`.
   Write it with `--to skipped --detail "<why it was dropped>"`; card-status.sh refuses a skip with no detail.

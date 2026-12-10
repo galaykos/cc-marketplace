@@ -42,9 +42,11 @@ expect() { # $1 label, $2 actual, $3 expected
 # $1 config dir, $2 project dir, $3 plugin root -> space-separated plugin names
 roots_for() {
   (
-    PLUGINS_DIR=""; PLUGIN_LAYOUT="flat"; PR_ENABLED=""
+    PLUGINS_DIR=""; PLUGIN_LAYOUT="flat"; PR_ENABLED=""; PR_DISABLED=""
     export CLAUDE_CONFIG_DIR="$1" CLAUDE_PROJECT_DIR="$2" CLAUDE_PLUGIN_ROOT="$3"
     . "$LIB"
+    # Never this machine's managed settings.
+    MANAGED="$2/managed-settings.json"; pr_managed_settings() { printf '%s\n' "$MANAGED"; }
     pr_resolve_plugins_dir
     pr_plugin_roots | cut -f1 | sort | tr '\n' ' ' | sed 's/ $//'
   )
@@ -52,9 +54,11 @@ roots_for() {
 
 installed_for() { # $1 cfg, $2 proj, $3 plugin root, $4 name -> yes|no
   (
-    PLUGINS_DIR=""; PLUGIN_LAYOUT="flat"; PR_ENABLED=""
+    PLUGINS_DIR=""; PLUGIN_LAYOUT="flat"; PR_ENABLED=""; PR_DISABLED=""
     export CLAUDE_CONFIG_DIR="$1" CLAUDE_PROJECT_DIR="$2" CLAUDE_PLUGIN_ROOT="$3"
     . "$LIB"
+    # Never this machine's managed settings.
+    MANAGED="$2/managed-settings.json"; pr_managed_settings() { printf '%s\n' "$MANAGED"; }
     pr_resolve_plugins_dir
     if pr_plugin_installed "$4"; then echo yes; else echo no; fi
   )
@@ -93,6 +97,37 @@ PROJ3="$TMP/proj3"; mkdir -p "$PROJ3/.claude"
 printf '{"enabledPlugins":{"beta@mkt":true}}\n' > "$PROJ3/.claude/settings.local.json"
 expect "settings.local.json counts, and re-enables a user-scope false" \
   "$(roots_for "$CFG" "$PROJ3" "$CFG/plugins/mkt/alpha")" "alpha beta"
+
+# ---- a project turns a plugin off (R333-res) ----------------------------------
+# The layers used to be unioned, so a user-scope true outlived the project's false.
+layer() { # $1 name, then user|project|local|managed=<json>...; prints "<config dir> <project dir>"
+  local n="$1" c p l f; shift
+  c=$(mkcfg "${n}_cfg" ''); p="$TMP/${n}_proj"; mkdir -p "$p/.claude"
+  for l in "$@"; do
+    case "${l%%=*}" in user) f="$c/settings.json" ;; project) f="$p/.claude/settings.json" ;; local) f="$p/.claude/settings.local.json" ;; managed) f="$p/managed-settings.json" ;; esac
+    printf '%s\n' "${l#*=}" > "$f"
+  done
+  printf '%s %s' "$c" "$p"
+}
+layered() { # $1 label, $2 expected, $3... layer args
+  local label="$1" want="$2" d; shift 2
+  d=$(layer "$@")
+  expect "$label" "$(roots_for "${d% *}" "${d#* }" "${d% *}/plugins/mkt/alpha")" "$want"
+}
+ON_AB='{"enabledPlugins":{"alpha@mkt":true,"beta@mkt":true}}'
+echo "precedence — managed beats local beats project beats user"
+layered "user on, project off -> dropped" "alpha" l1 "user=$ON_AB" 'project={"enabledPlugins":{"beta@mkt":false}}'
+layered "user off, project on -> kept" "alpha beta" l2 'user={"enabledPlugins":{"alpha@mkt":true,"beta@mkt":false}}' 'project={"enabledPlugins":{"beta@mkt":true}}'
+layered "project off, local on -> kept" "alpha beta" l3 "user=$ON_AB" 'project={"enabledPlugins":{"beta@mkt":false}}' 'local={"enabledPlugins":{"beta@mkt":true}}'
+layered "project on, local off -> dropped" "alpha" l4 "user=$ON_AB" 'local={"enabledPlugins":{"beta@mkt":false}}'
+layered "only an off, nothing on anywhere -> the rest kept" "alpha gamma" l5 'project={"enabledPlugins":{"beta@mkt":false}}'
+layered "off in one marketplace, on in another -> kept" "alpha beta" l6 "user=$ON_AB" 'project={"enabledPlugins":{"beta@other":false}}'
+layered "a project file that does not parse -> the user's word stands" "alpha" l7 'user={"enabledPlugins":{"alpha@mkt":true,"beta@mkt":false}}' 'project={"enabledPlugins":'
+layered "enabledPlugins not an object -> that file counts for nothing" "alpha beta" l8 "user=$ON_AB" 'project={"enabledPlugins":["beta"]}'
+layered "managed on beats local off" "alpha beta" l9 "user=$ON_AB" 'local={"enabledPlugins":{"beta@mkt":false}}' 'managed={"enabledPlugins":{"beta@mkt":true}}'
+layered "managed off beats local on" "alpha" l10 "user=$ON_AB" 'local={"enabledPlugins":{"beta@mkt":true}}' 'managed={"enabledPlugins":{"beta@mkt":false}}'
+d=$(layer l11 "user=$ON_AB" 'project={"enabledPlugins":{"beta@mkt":false}}')
+expect "pr_plugin_installed: a project's off -> no" "$(installed_for "${d% *}" "${d#* }" "${d% *}/plugins/mkt/alpha" beta)" "no"
 
 # ---- fail open --------------------------------------------------------------
 echo "fail open — the filter must be a no-op when enablement is unreadable"

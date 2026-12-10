@@ -378,10 +378,8 @@ Move each value to an environment variable or secret store before it is committe
 
   file=""
   # redact.ts masks a prompt or an attached file as [REDACTED:<label>]; written back, the mask replaces the real value on disk.
-  # Off, 0 and false in any case, as redact.ts's switchOn reads the same variable. Until 0.19.0 the mod refused the file tools itself.
-  # The variable is read raw: cc_option reads "no" and "off " as off, redact.ts does not and goes on masking.
-  masking=$(printf '%s' "${CC_SECRET_PROMPT:-$(cc_option CC_SECRET_PROMPT on)}" | tr '[:upper:]' '[:lower:]')
-  case "$masking" in off | 0 | false) masking=0 ;; *) masking=1 ;; esac
+  # cc_option reads the off words redact.ts's switchOn does. Until 0.19.0 the mod refused the file tools itself.
+  case "$(cc_option CC_SECRET_PROMPT on)" in off) masking=0 ;; *) masking=1 ;; esac
   MARKER_OFF="CC_SECRET_PROMPT=off, set by the user, allows it and also turns prompt masking off."
   if [ "$tool" = Bash ]; then
     cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null) || exit 0

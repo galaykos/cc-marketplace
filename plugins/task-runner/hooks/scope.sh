@@ -309,6 +309,8 @@ EOF
       .cc-artifacts/taskmaster/ledger-* | .cc-artifacts/taskmaster/goal-ledger-*) return 0 ;;
       # The preview server's pages, logs and check records: scratch, never a card's deliverable.
       .cc-artifacts/taskmaster/mockups/*) return 0 ;;
+      # A spec is amended during the run when a card showed it wrong (task-execution § Hard cards).
+      .cc-artifacts/taskmaster/specs/*.md) return 0 ;;
       .cc-artifacts/taskmaster/*) ;;
       .claude/*/* | .cc-artifacts/*/*) return 0 ;;
     esac

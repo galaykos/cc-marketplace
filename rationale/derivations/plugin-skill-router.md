@@ -1326,6 +1326,10 @@ Misses: managed-policy settings (a plugin enabled only there is filtered out onc
   version is the highest it can order, not necessarily the one Claude Code loaded.
 ```
 
+### Precedence, not a union (2026-12-10, R333-res)
+
+`enabledPlugins` was unioned over the layers, so a user-scope `true` outlived a project's `false`. The files are now merged per `name@marketplace`, later wins: user, project, local, managed. A bare name is on when any of its marketplaces is. An off with nothing on anywhere used to leave the list empty, which filters nothing: `PR_DISABLED` holds those names. `pr_managed_settings` is a function so the harness can replace it.
+
 ## plugins/skill-router/scripts/__tests__/route.test.sh
 
 ### Header
