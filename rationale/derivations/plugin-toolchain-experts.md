@@ -312,14 +312,15 @@ From the independent review of #340 (lows 10-17) and the delegate's own lows.
 Why: backlog L356-Q3 (#356 REPORT Q3). After 0.39.1 only the dependency checkers and
 ArchUnit read run: values; the other 17 tools still grepped the raw workflow text, so
 phpstan.neon in a paths: filter, a step name:, a cache key:, setup-php's tools:, an echo
-or composer require phpstan/phpstan earned "ci <wf> phpstan direct". 34 of the 78 new
+or composer require phpstan/phpstan earned "ci <wf> phpstan direct". 71 of the 126 new
 harness checks fail against 0.39.1.
 
 Decisions:
 - One reader for every tool: dep_cmds became cmd_words, which prints each command's
   command word and the word after it (astro check, biome ci). The direct, via-script and
-  ArchUnit readings share ci_commands; no tool kept the raw reading, since each real run
-  the old grep caught is a run: command word, a script it reaches, or a mapped action.
+  ArchUnit readings share ci_commands; no tool kept the raw reading for credit. It did lose
+  real runs (make phpstan, docker run, a matrix value, a retry action's command:), so the
+  old grep's reach came back as the weaker `mentioned` record (next item).
 - Wrappers added, each a run #356's dep_cmds would have lost (checked by piping the
   commands through 0.39.1's dep_cmds: it printed "", cross-env, pnpm, node, timeout,
   typescript, composer, xdebug.mode=off, xargs, workspace, if and cli): composer's @php,
@@ -344,6 +345,20 @@ Decisions:
   yarn workspace <name> run; npx -w; a quoted flow-mapping run:. Two wrong records: a script
   name inside an echo, and via-action hiding a via-script that fails the build (the order is
   now direct, via-script, via-action). The reviewdog defaults were read from each action.yml.
+- `mentioned` (round 2, 2026-12-10, the coordinator's review: the strict reading must not turn
+  a run 0.39.2 credited into a silent "CI never runs it"). A configured tool with no
+  crediting record in any workflow is searched for, with the old grep's word pattern, in
+  each workflow's text less comments, name: values and paths:/paths-ignore: lists, plus the
+  scripts that text reaches; a make/just/task/turbo/nx line matches inside a longer target
+  too. name: values stay when the file reads matrix.name, which may run one. It is noisy on
+  purpose (an install, an echo, setup-php's tools:): it means "open the workflow", and the
+  skill never grades on it. 45 shapes were run through both scripts; every one 0.39.1
+  credited now reads a credit or mentioned, except a comment, a name:, a paths: filter and
+  a tool the project does not configure. Three #356 cases on dependency checkers now forbid
+  a crediting record rather than any record.
+- Two losses that review found: the single grep in script_refs matched "@composer before
+  composer <script>, and an empty run: before a key: line was read as defaults: run: even
+  when it was a job named run. Cut too: a trailing # comment; the JSON-key strip on shell text.
 - uses: credit is a closed map (action_tool), labelled via-action, not direct: the
   action's inputs decide enforcement. Each entry read 2026-12-09 through gh api
   (repo exists, not archived, action.yml or README runs the tool): php-actions/phpstan
@@ -367,8 +382,8 @@ Decisions:
   matrix holds commands and non-commands alike, and run: ${{ … }} names neither.
 - ruff and mypy are not in the map: the detector reports neither tool.
 
-Not caught: docker run of an analyzer image (the old grep credited it), concurrently,
-npm-run-all, the first command of a shell -c string, a variable holding the wrapper, make, a reusable workflow, a local composite action, a
+Not credited (mentioned when the tool is named): docker run of an analyzer image, concurrently,
+npm-run-all, a variable holding the wrapper, make, a local composite action, a
 retry action's command: input, a heredoc's lines (read as commands), a separator inside a
 script body's own escaped quotes (read as one), a wrapper flag's quoted value holding
 spaces (xvfb-run -s "-screen 0"), a uses: line inside a run: | block (read as a step), a

@@ -26,6 +26,14 @@ check() { # check <name> <root> <expected-exit> [grep…]
   pass=$((pass+1))
 }
 
+uncredited() { # uncredited <name> <root> <workflow> <tool> — a mentioned record may name the tool, one that says CI runs it may not
+  local out; out=$(run "$2")
+  if grep -qE -- "/$3 $4 (direct|via-)" <<<"$out"; then
+    echo "FAIL $1: $3 credits $4"; echo "$out" | sed 's/^/    /'; fail=$((fail+1)); return
+  fi
+  pass=$((pass+1))
+}
+
 refute() { # refute <name> <root> <string-that-must-not-appear>
   local name="$1" root="$2" g="$3" out
   out=$(run "$root")
@@ -497,7 +505,7 @@ jobs:
         run: echo later
 YML
 for t in deptrac dependency-cruiser import-linter; do
-  refute "installing $t, naming its config or a step after it is not a run" "$dci" "install.yml $t"
+  uncredited "installing $t, naming its config or a step after it is not a run" "$dci" install.yml "$t"
 done
 cat > "$dci/.github/workflows/checks.yml" <<'YML'
 jobs:
@@ -873,7 +881,7 @@ jobs:
       - run: npm i -D eslint stylelint typescript pa11y-ci @lhci/cli
 YML
 for t in phpstan psalm phpcs pint tsc eslint biome stylelint pa11y lighthouse-ci; do
-  refute "a paths filter, a step name, an echo, an install, a cache key, a setup action or a comment never credits $t" "$cic" "noise.yml $t"
+  uncredited "a paths filter, a step name, an echo, an install, a cache key, a setup action or a comment never credits $t" "$cic" noise.yml "$t"
 done
 cat > "$cic/.github/workflows/lookup.yml" <<'YML'
 jobs:
@@ -884,7 +892,7 @@ jobs:
       - run: which psalm
 YML
 for t in phpstan psalm; do
-  refute "looking $t up, downloading it or making it executable is not its run" "$cic" "lookup.yml $t"
+  uncredited "looking $t up, downloading it or making it executable is not its run" "$cic" lookup.yml "$t"
 done
 cat > "$cic/.github/workflows/matrix.yml" <<'YML'
 jobs:
@@ -896,7 +904,7 @@ jobs:
       - run: ${{ matrix.cmd }}
 YML
 for t in phpstan psalm eslint; do
-  refute "a matrix value behind run: \${{ matrix.cmd }} is not read, so it never credits $t" "$cic" "matrix.yml $t"
+  uncredited "a matrix value behind run: \${{ matrix.cmd }} is not read, so it never credits $t" "$cic" matrix.yml "$t"
 done
 cat > "$cic/.github/workflows/block.yml" <<'YML'
 jobs:
@@ -1084,6 +1092,143 @@ jobs:
       - run: npm run lint
 YML
 check "a script run beside an action that may not fail the step reads via-script" "$cic" 0 "ci .github/workflows/s-both.yml eslint via-script"
+
+# --- the mentioned record: a run the script cannot read is named, never dropped ---
+net="$tmp/net"; mkdir -p "$net/.github/workflows" "$net/api"
+printf 'parameters:\n    level: 8\n' > "$net/phpstan.neon"; echo '<psalm errorLevel="3"/>' > "$net/psalm.xml"
+echo '{"compilerOptions":{"strict":true}}' > "$net/tsconfig.json"; echo 'export default [];' > "$net/eslint.config.js"; echo '{}' > "$net/biome.json"
+cat > "$net/composer.json" <<'JSON'
+{"scripts": {
+    "ci": ["@composer phpstan"],
+    "phpstan": "vendor/bin/phpstan analyse"
+}}
+JSON
+cat > "$net/api/composer.json" <<'JSON'
+{"scripts": {
+    "static": ["@stan"],
+    "stan": "vendor/bin/phpstan analyse"
+}}
+JSON
+cat > "$net/package.json" <<'JSON'
+{"devDependencies": {"typescript": "^5", "@axe-core/cli": "^4"},
+ "scripts": {
+  "eslint": "eslint .",
+  "lint": "dotenv -e .env -- eslint .",
+  "both": "concurrently \"eslint .\" \"tsc --noEmit\"",
+  "e2e": "start-server-and-test start 3000 \"axe http://localhost:3000\""
+}}
+JSON
+# shape <what> <tool> <record|nothing> <workflow> — the workflow alone in the project yields that record for the tool.
+shape() {
+  printf '%s\n' "$4" > "$net/.github/workflows/w.yml"
+  if [ "$3" = nothing ]; then refute "$1 earns $2 nothing" "$net" "w.yml $2"
+  else check "$1 reads $2 $3" "$net" 0 "ci .github/workflows/w.yml $2 $3"; fi
+}
+step() { shape "$1" "$2" "$3" "$(printf 'jobs:\n  a:\n    steps:\n      - %s' "$4")"; }
+step "a composer script's @composer reference" phpstan via-script 'run: composer ci'
+shape "a job whose id is run" phpstan direct 'jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - run: vendor/bin/phpstan analyse'
+step "a lone command in a sh -c string" phpstan direct 'run: docker compose exec -T app sh -c "vendor/bin/phpstan analyse"'
+step "a bash -c string behind flags" psalm direct "run: bash -e -o pipefail -c 'vendor/bin/psalm'"
+step "composer run with a flag" phpstan via-script 'run: composer run --timeout=0 phpstan'
+step "composer run-script with a flag" phpstan via-script 'run: composer run-script --no-interaction phpstan'
+step "composer -d, read from that directory's manifest" phpstan via-script 'run: composer -d api static'
+step "composer -d naming a script its manifest lacks" phpstan mentioned 'run: composer -d app phpstan'
+step "npm run-script" eslint direct 'run: npm run-script eslint'
+step "an unknown wrapper's -- in a script" eslint via-script 'run: npm run lint'
+step "lerna exec --" eslint direct 'run: lerna exec -- eslint .'
+step "mise exec -- npx" eslint direct 'run: mise exec -- npx eslint .'
+step "a docker:// image named for the tool" phpstan via-action 'uses: docker://phpstan/phpstan:latest'
+shape "another repository's reusable workflow named for the tool" phpstan via-action 'jobs:
+  a:
+    uses: doctrine/.github/.github/workflows/phpstan.yml@12'
+step "a quoted string before a colon pair in shell text" phpstan direct '{ run: x }
+      - run: |
+          cd "$DIR" && vendor/bin/phpstan || { echo "::error::failed"; }'
+step "make phpstan" phpstan mentioned 'run: make phpstan'
+step "make run-phpstan" phpstan mentioned 'run: make run-phpstan'
+step "just phpstan" phpstan mentioned 'run: just phpstan'
+step "turbo run" tsc mentioned 'run: npx turbo run eslint tsc'
+step "nx run-many" eslint mentioned 'run: npx nx run-many -t eslint'
+step "yarn workspaces foreach" tsc mentioned 'run: yarn workspaces foreach -A run tsc'
+step "ddev exec" phpstan mentioned 'run: ddev exec vendor/bin/phpstan'
+step "symfony php" phpstan mentioned 'run: symfony php vendor/bin/phpstan'
+step "start-server-and-test in a script" axe mentioned 'run: npm run e2e'
+step "concurrently in a script" tsc mentioned 'run: npm run both'
+step "a local action" phpstan mentioned 'uses: ./.github/actions/phpstan'
+shape "a matrix tool" psalm mentioned 'jobs:
+  a:
+    strategy:
+      matrix:
+        tool: [phpstan, psalm]
+    steps:
+      - run: vendor/bin/${{ matrix.tool }}'
+shape "a matrix entry's name: run as the tool" phpstan mentioned 'jobs:
+  a:
+    strategy:
+      matrix:
+        include:
+          - name: phpstan
+    steps:
+      - run: vendor/bin/${{ matrix.name }}'
+step "docker run of an image" phpstan mentioned 'run: docker run --rm -v "$PWD:/app" ghcr.io/phpstan/phpstan analyse'
+step "a retry action running a script" eslint mentioned 'uses: nick-fields/retry@v3
+        with:
+          command: npm run lint'
+step "a variable holding the wrapper" phpstan mentioned 'run: ${{ env.PHP }} vendor/bin/phpstan analyse'
+step "a flag before the subcommand" biome mentioned 'run: npx @biomejs/biome --error-on-warnings ci'
+step "yarn dlx -p" tsc mentioned 'run: yarn dlx -p typescript tsc'
+step "bun run --filter" tsc mentioned 'run: bun run --filter web tsc'
+step "a Windows path" phpstan mentioned 'run: vendor\bin\phpstan'
+step "a backtick substitution" phpstan mentioned 'run: out=`vendor/bin/phpstan analyse`'
+step "a YAML anchor on the block" phpstan direct 'run: &stan |
+          vendor/bin/phpstan analyse'
+step "a case arm" phpstan mentioned 'run: |
+          case "$T" in
+            stan) vendor/bin/phpstan ;;
+          esac'
+step "an argument of a script, after --" tsc mentioned 'run: npm run eslint -- tsc'
+step "a pathspec after git --" phpstan mentioned 'run: git checkout main -- phpstan'
+step "setup-php's tools:" phpstan mentioned 'uses: shivammathur/setup-php@v2
+        with:
+          tools: phpstan'
+step "a command in a trailing comment" eslint nothing 'run: npm test # && npx eslint .'
+shape "paths: and paths-ignore: alone" phpstan nothing "on:
+  push:
+    paths: ['phpstan.neon', 'src/**']
+  pull_request:
+    paths-ignore:
+    - phpstan.neon
+  merge_group: { paths: ['phpstan.neon'] }
+  workflow_call:
+    paths: [
+      'phpstan.neon'
+    ]
+jobs:
+  a:
+    steps:
+      - run: true"
+shape "name: values alone" phpstan nothing 'name: phpstan
+run-name: phpstan
+jobs:
+  a:
+    name: "phpstan"
+    steps:
+      - name: Run phpstan
+        run: true
+      - name: >-
+          Run phpstan
+        run: true
+      - { name: phpstan, run: true }'
+step "a comment alone" phpstan nothing 'run: true # phpstan
+      # vendor/bin/phpstan'
+step "a tool the project does not configure" rector nothing 'run: make rector'
+step "make beside a run elsewhere" phpstan mentioned 'run: make phpstan'
+printf 'jobs:\n  a:\n    steps:\n      - run: vendor/bin/phpstan\n' > "$net/.github/workflows/z.yml"
+refute "a tool another workflow runs is not mentioned as well" "$net" "phpstan mentioned"
 
 # --- usage ------------------------------------------------------------------
 out=$(bash "$DET" "$tmp/does-not-exist" 2>&1); rc=$?

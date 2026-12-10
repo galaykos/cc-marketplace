@@ -44,7 +44,7 @@ detector's closed map runs it), `via-script` or, for ArchUnit, `via-tests` (a Ma
 step whose goal runs the tests, which run its rules). Nothing else counts: a config name in a
 `paths:` filter, a step `name:`, an install, an `echo`, a matrix value behind
 `run: ${{ matrix.cmd }}` and a setup-only action (`biomejs/setup-biome`, setup-php's `tools:`)
-earn no record. Workflows usually do not name the
+earn no credit. Workflows usually do not name the
 tool: `run: composer ci:check` can hide four analyzers two script levels down, so the
 detector resolves composer and npm script chains to depth 4 and labels the reading.
 Measured on a real Laravel project — grepping the workflow alone reported zero of its
@@ -58,11 +58,16 @@ stylelint, tsc, biome) default to `fail_level: none`, so they never fail the ste
 An input that names a level or a config (`php-actions/phpstan`'s `level:` and `configuration:`)
 overrides the root config file: grade against the input. The map is `action_tool` in `scripts/detect-analyzers.sh`; an action outside it earns nothing.
 
-When no `ci` record names any detected tool, the analyzer is advisory in this repo.
-Say that in the report — it changes what a finding obliges the reader to do. Check for
-a wrapper the detector could not read (a shell script, a Makefile, a reusable workflow, a
-matrix command, an action outside its map)
-before asserting it: the honest line is "no workflow I could read runs it".
+A record ending in `mentioned` credits nothing: no record says CI runs that tool, but a workflow
+names it by a route the detector cannot read (`make phpstan`, `docker run`, a matrix value, a
+local action), or only installs or echoes it. Open the workflow before you grade. A `mentioned`
+record never lowers a finding to a suggestion and never proves that CI runs the tool.
+
+Judge each detected tool by itself: one with no crediting `ci` record is advisory in this repo,
+whatever records the others have. Say that in the report — it changes what a finding obliges the
+reader to do. Check for a wrapper the detector could not read (a shell script, a Makefile or other
+task runner, `docker run`, a reusable workflow, a matrix command, an action outside its map)
+before asserting it, tool by tool: the honest line is "no workflow I could read runs it".
 
 ### 3. Read the baseline — BEFORE running the tool
 
@@ -83,8 +88,8 @@ breaks the build for everyone whose baseline still lists it.
 ### 4. Run it, and report the real exit code
 
 **Skip the run when CI already passed it on this HEAD** — re-running a green analyzer on
-the same code found nothing twice in real sessions. A `ci` record means only that a workflow
-step runs the tool, so skip only when all hold: the step that runs it (and, for `via-script`, the
+the same code found nothing twice in real sessions. A `ci` record other
+than `mentioned` means only that a workflow step runs the tool, so skip only when all hold: the step that runs it (and, for `via-script`, the
 scripts in its chain) is not advisory — no `continue-on-error: true` on the step or its job, no
 `|| true`, and for `via-action` inputs that fail it on a finding in every file; the working tree is clean (`git status --porcelain` prints nothing — an uncommitted
 config or whole-program input counts); and `gh run list --commit "$(git rev-parse HEAD)" --json
@@ -184,8 +189,8 @@ not.
 runs on every PR through the repo-wide plugin-harness glob, and asserts that an
 analyzer-free project exits 1 rather than returning a checklist, that a dependency
 checker is reported with its baseline only when its rules file exists, and that a `ci` record
-comes only from a `run:` command word, a script it reaches, a mapped `uses:` action or, for
-ArchUnit, a test goal.
+that credits a tool comes only from a `run:` command word, a script it reaches, a mapped `uses:`
+action or, for ArchUnit, a test goal, while a run it cannot read is `mentioned`.
 
 **Agent-graded** for everything else on this page. No script can prove an agent read
 the baseline before running the tool, or that it labelled an unenforced config's
