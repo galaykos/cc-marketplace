@@ -70,19 +70,15 @@ cc_option() {
   tmroot="${CLAUDE_PLUGIN_ROOT:-$(dirname "$0")/..}"
   . "$tmroot/scripts/card-lint-record.sh" 2>/dev/null || exit 0
   command -v cardlint_has >/dev/null 2>&1 || exit 0
+  . "$tmroot/scripts/card-read.sh" 2>/dev/null || exit 0
+  command -v cc_card_file >/dev/null 2>&1 || exit 0
 
   set_dir=$(dirname "$index")
   total=0; miss_n=0; named=""
-  for card in "$set_dir"/[0-9]*-*.md; do
+  for card in "$set_dir"/[0-9]*.md; do
     [ -f "$card" ] || continue
+    cc_card_file "$card" "$index" || continue
     base=$(basename "$card")
-    case "$base" in 00-*) continue ;; esac      # the index is not a card
-    # A card file opens with its id, digits of any width (task-cards references/index-grammar.md): 1-, 01- and 100- all count.
-    n=${base%%-*}; case "$n" in *[!0-9]*) continue ;; esac; n=$((10#$n))
-    # A card: named by the index (basename, or its number opening a table row, 01 and 1 alike) or in a shape card-shape-lint accepts.
-    grep -qF -- "$base" "$index" 2>/dev/null \
-      || grep -Eq "^[[:space:]]*\|[[:space:]]*0*$n[[:space:]]*\|" "$index" 2>/dev/null \
-      || grep -Eq '^<card( |>)|\*\*Verify:\*\*' "$card" 2>/dev/null || continue
     total=$((total + 1))
     [ "$total" -gt 60 ] && break                # bounded: this runs inside the turn
     gaps=""

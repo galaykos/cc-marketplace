@@ -6,7 +6,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 check="$here/../goal-ledger-check.sh"
 [ -x "$check" ] || { printf 'FAIL: check not executable at %s\n' "$check"; exit 1; }
 
-tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+tmp=$(cd "$(mktemp -d)" && pwd -P); trap 'rm -rf "$tmp"' EXIT
 export GOAL_LEDGER_DIR="$tmp/ledgers"
 
 pass=0; fail=0
@@ -101,6 +101,31 @@ mkdir -p "$proj/packages/solo/.cc-artifacts/taskmaster"; cd "$proj/packages/solo
 printf -- '- decision: x\n' > .cc-artifacts/taskmaster/goal-ledger-solo.md
 run_case "R6 twin: no project-root ledger, a cwd-relative one with an entry -> no-ledger" 2 "no-ledger" --slug solo
 cd "$here"
+
+# 8d) the root is cc_state_root's (templates/blocks/state-root.md), an absolute path: a CDPATH holding a .cc-artifacts/taskmaster of its
+#     own does not move the printed path.
+mkdir -p "$tmp/cdp/.cc-artifacts/taskmaster"; cd "$proj"
+set +e; out=$(CDPATH="$tmp/cdp" "$check" --init --slug cdp 2>&1); rc=$?; set -e
+cd "$here"
+if [ "$rc" = 0 ] && [ "$out" = "ledger: $proj/.cc-artifacts/taskmaster/goal-ledger-cdp.md" ]; then printf 'PASS: a CDPATH does not move the printed ledger path\n'; pass=$((pass+1))
+else printf 'FAIL: a CDPATH does not move the printed ledger path (rc=%s out=<%s>)\n' "$rc" "$out"; fail=$((fail+1)); fi
+# 8e) a cwd that is a symlink into a package of the repo: the ledger is the repo's, not one above it; outside any repo, a symlinked CLAUDE_PROJECT_DIR holds it
+mkdir -p "$tmp/outer/repo/packages/app"; git -C "$tmp/outer/repo" init -q; ln -s packages/app "$tmp/outer/repo/current"; cd "$tmp/outer/repo/current"
+run_case "--init from a symlinked package succeeds" 0 "ledger: $tmp/outer/repo/.cc-artifacts/taskmaster/goal-ledger-link.md" --init --slug link
+cd "$here"
+[ -f "$tmp/outer/repo/.cc-artifacts/taskmaster/goal-ledger-link.md" ] && [ ! -e "$tmp/outer/.cc-artifacts" ] \
+  && { printf 'PASS: from a symlinked package the ledger sits in the repo\n'; pass=$((pass+1)); } \
+  || { printf 'FAIL: from a symlinked package the ledger sits in the repo\n'; fail=$((fail+1)); }
+ln -s nogit "$tmp/nogit-link"; cd "$tmp/nogit-link/sub"
+CLAUDE_PROJECT_DIR="$tmp/nogit-link" run_case "no repo, under a symlinked CLAUDE_PROJECT_DIR: --init ok" 0 "" --init --slug cpd
+cd "$here"
+[ -f "$tmp/nogit/.cc-artifacts/taskmaster/goal-ledger-cpd.md" ] && [ ! -e "$tmp/nogit/sub/.cc-artifacts" ] \
+  && { printf 'PASS: no repo, a symlinked CLAUDE_PROJECT_DIR holds the ledger\n'; pass=$((pass+1)); } \
+  || { printf 'FAIL: no repo, a symlinked CLAUDE_PROJECT_DIR holds the ledger\n'; fail=$((fail+1)); }
+out=$("$check" --help)
+case "$out" in *"Shared block"*) printf 'FAIL: --help prints the shared block header\n'; fail=$((fail+1)) ;;
+  *"--slug <slug>"*"Exit codes:"*) printf 'PASS: --help prints the header alone\n'; pass=$((pass+1)) ;;
+  *) printf 'FAIL: --help (out=<%s>)\n' "$out"; fail=$((fail+1)) ;; esac
 
 # 9) N18: the precondition's purpose — a ledger that cannot be created or written must stop the run (exit 2), not pass
 if [ "$(id -u)" = 0 ]; then printf 'SKIP: N18 permission cases (root ignores modes)\n'

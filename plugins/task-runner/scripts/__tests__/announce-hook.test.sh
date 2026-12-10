@@ -115,8 +115,8 @@ has "22 this session's phase under .claude/cc-phase/ is still named" "$line" 'ph
 check "23 the run file is copied to .cc-artifacts/task-runner/" "$(jq -r .slug "$OLD/.cc-artifacts/task-runner/active-run.json" 2>/dev/null)" "2026-11-01-old"
 check "24 the old files are left as they were" "$(cd "$OLD/.claude" && find . -type f -exec cksum {} + | sort)" "$before"
 
-# 25) the count comes from card-status.sh --list (0.68.0): card 100 and a `| 1 |` row are cards, a `| 07 |` line outside the
-#     card table is not. The two-digit row pattern before it read "1 of 2 cards still open" here.
+# 25) the count comes from card-status.sh --list: card 100 and a `| 1 |` row are cards, a `| 07 |` line outside the card
+#     table is not. A pattern of two-digit rows reads "1 of 2 cards still open" here.
 WIDE="$WS/wide"; mkdir -p "$WIDE/.cc-artifacts/task-runner" "$WIDE/tasks/wide"
 printf '{"slug":"wide","index_path":"tasks/wide/00-INDEX.md"}\n' > "$WIDE/.cc-artifacts/task-runner/active-run.json"
 printf '%s\n' '# Index' '| 07 | a note before the table |' '' '| card | title | status |' '|---|---|---|' '| 1 | a | done |' '| 02 | b | done |' '| 100 | c | pending |' > "$WIDE/tasks/wide/00-INDEX.md"

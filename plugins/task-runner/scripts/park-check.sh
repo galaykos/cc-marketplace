@@ -25,8 +25,22 @@ case "$statuses" in '' | *[!a-z_\ ]*) usage "card-status.sh --statuses printed n
 reasons=$(bash "$cs" --reasons 2>/dev/null) || reasons=""
 case "$reasons" in '' | *[!a-z_\ -]*) usage "card-status.sh --reasons printed no park reasons, so no park can be checked" ;; esac
 
-# The index itself is read only for its milestones' Cards: lines, with plan-overlap.sh's heading test (its case pattern ##*[Mm]ilestone\ *).
-ROWS="$rows" LRC="$lrc" STATUSES="$statuses" REASONS="$reasons" LC_ALL=C awk '
+# Shared block templates/blocks/milestone-heading.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/milestone-heading.md
+# cc_milestone_awk prints the awk function milestone_id(line), for the head of an awk program: "" when <line> is no milestone heading of a
+# 00-INDEX.md; its id, the one token after "Milestone ", on a "## Milestone <id>" heading of any level from ##; the whole line on another ##
+# heading that holds "milestone " (## Plan by milestone (overview)), which every reader takes as a milestone and index-lint.sh FAILs.
+# Misses: a heading inside a code fence (read as one); "MILESTONE", "Milestones" and a heading ending in "Milestone" are none. Strip a CR first.
+cc_milestone_awk() {
+  printf '%s\n' 'function milestone_id(s) {
+    if (s !~ /^##.*[Mm]ilestone /) return ""
+    if (s ~ /^#+ +[Mm]ilestone +[^ ]/) { sub(/^#+ +[Mm]ilestone +/, "", s); sub(/ .*/, "", s) }
+    return s
+  }'
+}
+
+# The index itself is read only for its milestones' Cards: lines.
+ROWS="$rows" LRC="$lrc" STATUSES="$statuses" REASONS="$reasons" LC_ALL=C awk "$(cc_milestone_awk)"'
   function norm(n) { sub(/^0+/, "", n); return n == "" ? "0" : n }
   function show(s) { return length(s) > 70 ? substr(s, 1, 67) "..." : s }
   BEGIN {
@@ -40,11 +54,8 @@ ROWS="$rows" LRC="$lrc" STATUSES="$statuses" REASONS="$reasons" LC_ALL=C awk '
   }
   { sub(/\r$/, "") }
   /^#/ {
-    ms = ""
-    if ($0 ~ /^##.*[Mm]ilestone /) {
-      ms = $0; if (ms ~ /^#+ +[Mm]ilestone +[^ ]/) { sub(/^#+ +[Mm]ilestone +/, "", ms); sub(/ .*/, "", ms) }
-      if (!(ms in msseen)) { msseen[ms] = 1; nms++ }
-    }
+    ms = milestone_id($0)
+    if (ms != "" && !(ms in msseen)) { msseen[ms] = 1; nms++ }
     next
   }
   ms != "" && /^Cards:/ {
