@@ -22,7 +22,8 @@ inherited cwd.
 
 0. **Announce the tier** (the index is readable from here; §0 runs before it is opened, so
    the banner cannot live there). Read BOTH markers — `Ultra:` when present, ELSE `Goal:`
-   (a `Goal:` with `boost=off` is a standard run: no tier, no red-team, autonomy only) —
+   (a `Goal:` with `boost=off` is a standard run: no tier, no red-team bar the range teeth lens
+   (SKILL.md § An index that already carries `Verify: range`), autonomy only) —
    resolve per task-execution's `references/boost-execution.md`, then print once:
    `⚡ Ultra run — workers model=<marker-model>→<resolved>, effort=<effort>` or
    `▷ Standard run — workers inherit the session model (<model>) · effort: <effort>`.
@@ -143,7 +144,7 @@ The prompt to each track-worker contains, in order:
    and `effort`, passed in as `agent()` parameters (per its skill) — it never reads the index
    itself, so an unpassed tier means it silently runs native.
    Under the index's exact `Verify: range` line the close is range-verification's § At close
-   instead, its `RT-LENS: teeth-<HEAD12>` round included whether or not the index is boosted.
+   instead, its `RT-LENS: teeth-<HEAD12>` round included on a boosted, unboosted or `boost=off` index.
 3. **Green** → close the run first, every worktree still there, with
    `bash "${CLAUDE_PLUGIN_ROOT}/scripts/close-run.sh" --session "${CLAUDE_SESSION_ID}"` from the repo root (`commands/run.md` step 4
    says what each exit means and which lines the report copies). Exit 0 → delete merged track branches, `git worktree remove` their (clean)

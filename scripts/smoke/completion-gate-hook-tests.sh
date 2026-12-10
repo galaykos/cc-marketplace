@@ -516,8 +516,8 @@ EH2="$WS/e2e-hidden.jsonl"; jq -cn '{type:"assistant",message:{content:[{type:"t
 check "a report that leaves out close-run.sh's Not delivered: line -> block naming the criterion" "" "$(EJ "$EH2")" 2 "1. The export works"
 
 # ---- a --tracks close on an index that already carries Verify: range (an overseer brief with Tracks: true) ----------
-# Two tracks in real worktrees, each leaf's negative control written to the main repo's nc/, a leaf exemption per card, merged
-#   --no-ff: the per-card records a tracks run writes do not stand in for the teeth lens; the RT-LENS dispatch does.
+# Two tracks in real worktrees, merged --no-ff, as track-orchestration runs them under the line: no leaf control, no leaf
+#   exemption, nothing per card in nc/ or rv/. The close is sent back for the teeth lens alone; the RT-LENS dispatch clears it.
 TK="$WS/tracks"; TKR="$TK/.cc-artifacts/task-runner"; mkdir -p "$TK/x" "$TK/src"
 git -C "$TK" init -q; git -C "$TK" config user.email t@t.t; git -C "$TK" config user.name t
 echo one > "$TK/src/a.ts"; echo one > "$TK/src/b.ts"; git -C "$TK" add -A; git -C "$TK" commit -qm start; git -C "$TK" checkout -qb run
@@ -527,12 +527,9 @@ tk_index "" ""
 for t in a:01 b:02; do
   f=${t%%:*}; c=${t#*:}; wt="$WS/tracks-$f"
   git -C "$TK" worktree add -q -b "run-track-$f" "$wt" run
-  echo two > "$wt/src/$f.ts"
-  bash "$TRS/negative-control.sh" --verify "grep -qx two src/$f.ts || { echo AssertionError: src/$f.ts; exit 1; }" \
-    --target "src/$f.ts" --root "$wt" --mutate 's/two/one/' --record-dir "$TKR/nc" --card "$c" >/dev/null 2>&1
+  echo two > "$wt/src/$f.ts"; grep -qx two "$wt/src/$f.ts"
   git -C "$wt" commit -qam "milestone $f (track)"
   git -C "$TK" merge -q --no-ff -m "merge track $f" "run-track-$f"
-  (cd "$TK" && bash "$TRS/review-skip.sh" --card "$c" --exempt leaf >/dev/null 2>&1)
 done
 TKH="$(git -C "$TK" rev-parse HEAD)"; TKH12="$(printf '%s' "$TKH" | cut -c1-12)"
 tk_index "Status: merged ($TKH12)" "Status: merged ($TKH12)"
@@ -540,9 +537,10 @@ for c in 01 02; do bash "$TRS/card-status.sh" --index "$TK/x/00-INDEX.md" --card
 printf '{"cwd":"%s","tool_name":"Skill","tool_input":{"skill":"code-review:review","args":"RV-RANGE: %s"}}' "$TK" "$TKH12" | bash "$OBS" >/dev/null 2>&1
 (cd "$TK" && bash "$TRS/check-receipt.sh" run --name suite -- true >/dev/null 2>&1)
 printf '{"head":"%s","verdict":"covered"}' "$TKH" > "$TKR/bg/bg-$TKH.json"
-tkcr_out=$(cd "$TK" && bash "$TRS/close-run.sh" 2>&1); tkcr_rc=$?
-if [ "$tkcr_rc" = 0 ] && [ "$(ls "$TKR"/nc/nc-pass-*.json "$TKR"/rv/rv-exempt-*.json 2>/dev/null | wc -l | tr -d ' ')" = 4 ]; then
-  echo "PASS: tracks + Verify: range: close-run.sh closes with each leaf's control and exemption recorded"; pass=$((pass+1))
+# run_gate leaves set -e on, so a failing close is caught here rather than ending the script unreported.
+tkcr_rc=0; tkcr_out=$(cd "$TK" && bash "$TRS/close-run.sh" 2>&1) || tkcr_rc=$?
+if [ "$tkcr_rc" = 0 ] && [ -z "$(ls "$TKR"/nc/nc-*.json "$TKR"/rv/rv-seen-*.json "$TKR"/rv/rv-skip-*.json "$TKR"/rv/rv-exempt-*.json 2>/dev/null)" ]; then
+  echo "PASS: tracks + Verify: range: close-run.sh closes with no per-card record in nc/ or rv/"; pass=$((pass+1))
 else
   echo "FAIL: tracks + Verify: range close (rc=$tkcr_rc out=<$tkcr_out>)"; fail=$((fail+1))
 fi

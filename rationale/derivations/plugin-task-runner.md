@@ -2638,7 +2638,7 @@ named no marker for its teeth refuter even then. Shown, not reasoned: `scripts/s
 real track worktrees, each leaf's negative control and leaf exemption recorded, merges them, closes with
 `close-run.sh`, and the gate blocks owing that lens alone; the dispatch passes it. The fix is in the documents: under
 the line the close follows `range-verification.md` § At close. The leaves' per-card control is dropped rather than
-kept, because the clause reads no `nc/` or `rv/` record under the line and `range-verification.md` § Per card writes
+kept, because the clause counts no per-card `nc/` or `rv/` record under the line and `range-verification.md` § Per card writes
 none; keeping it would cost a control per card that nothing reads, beside the lens that replaces it. `--tracks` still
 writes no line of its own: whether a tracks run should be a range run by default is a separate choice, not made here.
 
