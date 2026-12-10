@@ -2,8 +2,9 @@
 
 Read this when `00-INDEX.md` carries a `Verify: range` line above its card table (taskmaster's
 `task-cards/references/index-grammar.md`). An overseer milestone brief carries the line and
-taskmaster's task-cards copies it into the index; `/task-runner:run` writes it itself when the user
-picks range review on a run of 8 or more cards, or on a `Goal:` run (`commands/run.md` step 1).
+taskmaster's task-cards copies it into the index; `/task-runner:run` writes it itself on a run
+of 8 or more cards, when the user picks range review or, under `Goal:`, without asking
+(`commands/run.md` step 1).
 An index without the line is a per-card run. This page is the procedure; overseer's
 `range-verify.md` points here. Scripts named here are this plugin's (`<task-runner root>/scripts/`).
 
@@ -36,6 +37,7 @@ range review then found critical (`rationale/session-retro-2026-11-05.md`, § 1)
    per-card negative controls. Add the correctness and security lenses when the index is
    boosted (`Ultra:`/`Goal:` without `boost=off`); then the full panel rules apply.
 3. The full suite ONCE at HEAD through the recorder: `check-receipt.sh run --name suite -- <suite>`.
+   Once over the range, so an index with milestones runs no suite at a milestone's close.
    Overseer's accept and `git-workflow:finish` reuse that receipt while it is fresh.
 4. `behavioral-gate.sh` as candor's clause 4 asks.
 

@@ -41,7 +41,8 @@ in `references/role-floors.md`, the tree-wide gate an orchestrator runs after
 fan-in in `references/tree-wide-gates.md`), and **verification-panels** when
 deciding whether an agent's findings can be trusted or judging competing attempts
 (refuter voting, judge panels, loop-until-dry, completeness critic). The
-`ultra-assess` boost hook is armed by writing "ultra-assess" in a prompt: it
+`ultra-assess` boost hook is armed by writing "ultra-assess" in the first 200 characters of a
+prompt (not a slash command, not in backticks or a code fence, not negated): it
 injects the Extreme Boost directive for assessment-shaped runs (inventory, audit,
 gap-analysis) and points at `verification-panels/references/ultra-assess.md`.
 
@@ -122,15 +123,16 @@ interactive walkthroughs, demos.
 
 ## Staying near the ask when there is no card
 
-`scope.sh` warns, once per written file outside the set, while a registered run's cards
-have declared their file lists — it never blocks. It sees Edit/Write and the files a Bash
+`scope.sh` warns on every call that writes a file outside the set, one line per file, while a
+registered run's cards have declared their file lists; a second write to the same file warns
+again, and it never blocks. It sees Edit/Write and the files a Bash
 command writes by redirect, heredoc, `tee` or `sed -i` (at most 8 per call), and, after an
 interpreter, `cp`, `mv`, `install` or `patch` run, each file git reports changed since its
 previous call in the run (at most 8), a failed command's too. A `python3 - <<'EOF'` write
 outside the set warns, worded apart from an Edit's: the file changed since the previous call
 and may not be the command's, so check `git diff` and never revert what you did not write.
 That read misses writers it does not name (`make`, `git apply`), gitignored outputs,
-`mv`/`cp -p` destinations, anything under `.claude/`, and the first Bash call of a run or of
+`mv`/`cp -p` destinations, and the first Bash call of a run or of
 a session, and takes any other change in that window (an IDE save, a parallel worker, an
 unignored cache) for the command's write. It reads the scope files at the project root in
 whatever directory the shell sits, and ignores any left over from an earlier run. A scope
@@ -157,8 +159,8 @@ name is invisible to it. `CC_DRIFT=off` silences it.
 
 ## Counting the subagents a fan-out actually spawned
 
-`spawn-cap.sh` counts subagent dispatches per session and **notifies** — a note to you and
-to the model, never a prompt or a refusal — once the count crosses 20, then at every doubling
+`spawn-cap.sh` counts subagent dispatch attempts per session (it runs before the call, so one
+that is then denied counts too) and **notifies** — a note to you and to the model, never a prompt or a refusal — once the count crosses 20, then at every doubling
 (40, 80, …). Subagent turns do not appear in the transcript and they are billed, so a fan-out
 planned as three agents and grown to thirty is invisible until the invoice; this is the only
 place it gets counted. A large fan-out is sometimes right, and a dispatch spends money without
@@ -207,7 +209,7 @@ a root `README.md`/`CHANGELOG.md`/`ROADMAP.md`, `package.json`, a lock file, `.g
 `scripts/`), overlaps another milestone, or holds a card tagged `asset` or naming an MCP tool
 (`mcp__…`; track workers hold no MCP tools).
 
-Standing: **gate where run** (`scripts/__tests__/plan-overlap.test.sh`, 40 cases); nothing
+Standing: **gate where run** (`scripts/__tests__/plan-overlap.test.sh`); nothing
 forces the call. It reads what the cards and the index list, so a file a card writes without
 listing it, a glob, a lock file a build rewrites and a legacy bold-label card's `Files` text
 are not seen.
@@ -222,8 +224,7 @@ the block when the track's worktree is removed. `list` prints the claims; `--cou
 `--base` size and place the block. Claims live in the main repository's
 `.cc-artifacts/task-runner/ports/`, so every worktree sees them.
 
-Standing: **gate where run** for the allocation (`scripts/__tests__/track-ports.test.sh`, 23
-cases); that a worker's server uses the block is **recorded**. A port hardcoded in the
+Standing: **gate where run** for the allocation (`scripts/__tests__/track-ports.test.sh`); that a worker's server uses the block is **recorded**. A port hardcoded in the
 project's config ignores it. A local database, caches and a Docker daemon are still shared.
 
 ## Review per card, or once for the run
@@ -304,8 +305,10 @@ cheapest-looking escape was deleting the sentinel of a live one. `hooks/announce
 (SessionStart, `startup|resume|clear`) says one line when the project has a registered
 run: slug, branch, how many index cards are still open, and the declared arc phase.
 **Standing: advisory** — SessionStart context informs a turn and cannot block one; the
-teeth are still the Stop gate. It reads three files and writes nothing, is silent when
-no run is registered, and leaves compaction to skill-router's capsule. It cannot tell a
+teeth are still the Stop gate. It reads the run file, the run's index (through
+`scripts/card-status.sh`) and this session's phase sentinel, and writes nothing but the one-time
+copy of a run state dir from before 2026-11-14. It is silent when no run is registered, and leaves
+compaction to skill-router's capsule. It cannot tell a
 live run from an abandoned one, and the card count is the index's bookkeeping rather
 than the work.
 
@@ -330,7 +333,8 @@ the per-card negative control, had a script writing its record, and the same doo
 open there: until 0.65.0, `negative-control.sh --skip "<any reason>"` wrote a record the
 gate counted as a control, with no note and no line owed in the report.
 
-So the mandated passes now leave evidence a run cannot author for itself:
+So the mandated passes now leave a record a script or hook writes, not the model's word (one
+written by hand is noted, never blocked):
 
 | Mandated step | Evidence | Gate |
 |---|---|---|
@@ -338,7 +342,7 @@ So the mandated passes now leave evidence a run cannot author for itself:
 | behavioral gate | `bg-<head>.json` written by `behavioral-gate.sh` itself | must exist for the reported HEAD, and its verdict must be a passing one: `covered` (every suite it ran exited 0; a red one is `failing-suite` since 0.66.0) or `no-executable-surface` |
 | red-team panel (boosted runs that shipped code) | `rt-lens-*` / `rt-critic-*` from the same observer, the first `RT-LENS` of each dispatch, else its first `RT-CRITIC` (0.67.2), so three lenses and the critic take four dispatches | 3 lenses + 1 critic, or a recorded degradation |
 | whole-range review at run close (runs registered by `register-run.sh`) | `range-<sha>` from the same observer, on `RV-RANGE: <HEAD12>` in the `/code-review:review` call | a record for the closing HEAD, or a recorded skip |
-| ui-ux-reviewer on a UI card | `rv-agent-<card>@<reviewer>` from the same observer, for each card whose `rv/diff-<card>.patch` names a `.tsx`, `.jsx`, `.vue`, `.svelte`, stylesheet or `.blade.php` file | a ui-ux-reviewer record, or a recorded skip or exemption |
+| ui-ux-reviewer on a UI card | `rv-agent-<card>@<reviewer>` from the same observer, for each card whose `rv/diff-<card>.patch` names a `.tsx`, `.jsx`, `.vue`, `.svelte`, `.css`, `.scss`, `.sass`, `.less` or `.blade.php` file that is not a test or a story (under `__tests__/` or `tests/`, or named `*.test.*`, `*.spec.*` or `*.stories.*`) | a ui-ux-reviewer record, or a recorded skip or exemption |
 | teeth lens (runs whose index carries `Verify: range`, which owe no per-card reviewer, negative control or UI review) | `rt-lens-teeth-*` from the same observer, on `RT-LENS: teeth-<HEAD12>` | one record when the range shipped code, or a recorded red-team reduction |
 
 Skips stay possible and stop being silent. `scripts/review-skip.sh` (per card),
@@ -465,18 +469,22 @@ within budget and the team then finished most of them.
   index through it (0.68.0), so a card `100` or a `| 1 |` row counts for each of them; the
   index's form is taskmaster's `task-cards/references/index-grammar.md`. **Gate**:
   taskmaster's `index-grammar.test.sh` feeds one index to all of them in CI.
-- **`scripts/park-check.sh --index <00-INDEX.md>`** runs at close and prints every parked card
-  with no reason, and every split naming a child card that does not exist. Exit 0 clean, 1
-  findings, 3 no card table.
+- **`scripts/park-check.sh --index <00-INDEX.md>`** runs at close and prints `unclassified:` for a
+  parked card with no reason; `split-orphan:` for a split naming no child, itself, a card with no
+  row or, when every milestone has a `Cards:` line, a child on none of them; `status:` for a cell
+  that opens with no status word; and `skipped:` for a skipped card, which the closing report names.
+  Exit 1 on any of the first three, 0 otherwise, 3 when the index has no card table, the table has
+  no numbered row, or `card-status.sh` fails.
 
-Standing: the status shape is a **gate where run** (`scripts/__tests__/park-check.test.sh`, 15
-cases; `scripts/close-run.sh` runs it at every close, and `/task-runner:run` step 4's call of that script is agent-graded). Whether a written
+Standing: the status shape is a **gate where run** (`scripts/__tests__/park-check.test.sh`;
+`scripts/close-run.sh` runs it at every close, and `/task-runner:run` step 4's call of that script is agent-graded). Whether a written
 reason is true is **recorded**: a worker can write `evidence` over a forecast. The source run
 proved theorems with a machine checker; no code run has measured these rules, and there is
 no eval for them. Text: task-execution § Hard cards, and clause 10 of the discipline preamble
 pasted into every dispatch. `guard` is the reason for a call a hook or permission refused
-with no fix named; the report's rule that a refusal is never routed around was left out,
-because `hooks/scope.sh` already refuses the out-of-scope write itself.
+with no fix named; the report's rule that a refusal is never routed around was left out
+to save skill text, and no hook stands in for it: `hooks/scope.sh` only warns about an
+out-of-scope write.
 
 ## Receipts
 
@@ -524,7 +532,9 @@ session's model, and nothing raises it to its floor. Standing: **recorded**.
 ## Pairs well with
 
 - **taskmaster** — produces the task cards this plugin executes
-- **code-architecture** — its work-verification discipline applies to the whole run
+- **code-architecture** — its drift-review runs at `/git-workflow:finish`. A run does not load its
+  work-verification skill: the exact verify command, the negative control, the suite receipt and
+  the behavioral gate do that job here
 - **code-review / ui-ux / security** — power the per-task reviewer pass when installed; ui-ux's
   a11y-engineer fixes the accessibility items reviewers defer, inside the run
 - **design-kit / overseer** — design-kit pairs the UI walk's shots into a before/after page;

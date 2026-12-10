@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.4 — 2026-12-10
+
+- `range-verify.md` says when `/task-runner:run` writes `Verify: range` itself: on a run of 8 or more cards, when the user picks range review or, under `Goal:`, without asking. It read as if any `Goal:` run got the line. Docs only.
+
 ## 0.15.3 — 2026-12-09
 
 - **An assumed decision says what it rests on.** `program.sh decision add --assumed` takes `--evidence measured|inferred|guess` and writes the tier at the head of the rationale; left unset it writes `guess`, so a reading nobody checked says so in `decisions.md`. Rows without `--assumed` are unchanged unless `--evidence` is given, and any other tier exits 2. Why: DeadInternetStudios/100x-engineer-skill's decision log stores an empty evidence column as "guess, no evidence yet" and states measured things as facts only. Standing: gate for the format (`program.test.sh`, 4 new checks, 460 pass); whether the tier is true is the model's word.
