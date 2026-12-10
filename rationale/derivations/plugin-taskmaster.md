@@ -4,6 +4,8 @@ The text below was moved verbatim on 2026-10-28 from the files named in the `##`
 
 ## plugins/taskmaster/hooks/card-lint-observe.sh
 
+**2026-12-10, 0.68.15 (backlog WP12).** The registration test stays first, one stat, so a session with no run pays nothing; task-runner's `run-state.sh` (17-35 ms) is asked only past it, and only a live run is read on.
+
 ### Header
 
 ```text

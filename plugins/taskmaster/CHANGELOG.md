@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.15 — 2026-12-10
+
+- **The unlinted-card warning speaks only during a live run.** `hooks/card-lint-observe.sh` asks task-runner's `run-state.sh`, when installed, and stays silent on a run another session or another branch registered, one idle over 24 h, and one whose cards are all closed: that edit is not the run's. Without task-runner, with one before 0.68.18, or when the script fails, any registered run is read, as before. Standing: gate — `card-lint-observability.test.sh` (another session's run) and task-runner's `run-state.test.sh` (each state).
+
 ## 0.68.14 — 2026-12-10
 
 - **A bare `|` inside a cell of `00-INDEX.md` FAILs.** Every reader splits a row at each `|`, backticks or not, so a `|` in a card title moved the Status column and one in a Coverage criterion moved `Covered by`, unnamed. `scripts/index-lint.sh` FAILs a card or Coverage row with more cells than its header (`cell-count`); `index-grammar.md` says so. A row that also lacks a cell comes out even and passes.

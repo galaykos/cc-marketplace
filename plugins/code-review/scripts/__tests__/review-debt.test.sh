@@ -13,7 +13,7 @@ command -v git >/dev/null 2>&1 || { echo "SKIP: git not found"; exit 0; }
 
 # This session exports CLAUDE_PROJECT_DIR (the marketplace repo); a user's own git config
 # may sign commits or install hooks. Neither belongs in a fixture.
-unset CLAUDE_PROJECT_DIR CC_REMIND CC_REVIEW_NUDGE
+unset CLAUDE_PROJECT_DIR CLAUDE_CONFIG_DIR CC_REMIND CC_REVIEW_NUDGE
 export HOME="$FX/home" GIT_CONFIG_NOSYSTEM=1
 mkdir -p "$HOME"
 g() { git -C "$R" -c user.name=t -c user.email=t@t -c commit.gpgsign=false "$@"; }
@@ -210,6 +210,18 @@ commit "next to a stale old run" old/i.ts old/j.ts old/k.ts old/l.ts old/m.ts ol
 fires "once .cc-artifacts/task-runner/ exists, a stale .claude/ run file no longer silences" "$(prompt)" "NewTenant.php"
 skill code-review:review
 rm -rf "$R/.claude/task-runner" "$R/.cc-artifacts/task-runner"
+# A run for another branch does not cover this one's files, once task-runner's run-state.sh says so (it sits beside the plugin here);
+# with the plugin alone the file's existence silences, as before. task-runner's run-state.test.sh holds the other states.
+elsewhere() { mkdir -p "$R/.cc-artifacts/task-runner" && printf '{"branch":"elsewhere","session_id":"%s"}\n' "${1:-sid-1}" > "$R/.cc-artifacts/task-runner/active-run.json"; }
+mkdir -p "$FX/alone/code-review" && cp -R plugins/code-review/hooks "$FX/alone/code-review/"
+commit "beside another branch's run" oth/a.ts oth/b.ts oth/c.ts oth/d.ts oth/e.ts oth/f.ts oth/g.ts app/Http/Middleware/Elsewhere.php; elsewhere
+fires "another branch's run does not silence" "$(prompt)" "Elsewhere.php"
+commit "beside another session's run for another branch" oth/o.ts oth/p.ts oth/q.ts oth/r.ts oth/s.ts oth/t.ts oth/u.ts oth/v.ts oth/w.ts app/Http/Middleware/Elsewhere3.php; elsewhere sid-9
+fires "nor does one another session registered for another branch" "$(prompt)" "Elsewhere3.php"
+elsewhere; commit "beside it again" oth/h.ts oth/i.ts oth/j.ts oth/k.ts oth/l.ts oth/m.ts oth/n.ts app/Http/Middleware/Elsewhere2.php
+SRC_H="$H"; H="$FX/alone/code-review/hooks/review-debt.sh"
+silent "twin: with no task-runner installed it does, as before" "$(prompt)"
+H="$SRC_H"; rm -rf "$R/.cc-artifacts/task-runner"; skill code-review:review
 
 # ---- off switches ---------------------------------------------------------------------
 commit "impersonation" app/Http/Middleware/Impersonate.php

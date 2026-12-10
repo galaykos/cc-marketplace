@@ -6,6 +6,8 @@ A second move, on 2026-10-28, cut each script under `scripts/` to a header of at
 
 ## plugins/candor/hooks/gate.sh
 
+**2026-12-10, clause 2 and IDE context (0.18.6, backlog L364-F1).** `last_user` read `<ide_opened_file>…/path…</ide_opened_file>` as the user's own text, and a path there is evidence, so the clause was off for every prompt typed in an IDE. It now goes through `ide_skip`, written for clause 4. An entry holding IDE context alone is still taken as the last prompt, as `ide_skip` leaves it whole.
+
 **2026-11-07, latency (Process track PR2; `rationale/session-retro-2026-11-05.md` issue 15: mean 0.5–3.1 s, up to 490
 runs in a session).** A traced run on this session's 9.7 MB transcript (`bash -x` with `$EPOCHREALTIME` in PS4) put
 the cost in moving the tail: `tail` into a shell variable, then `printf '%s' "$tail_jsonl" | jq` once per clause,
