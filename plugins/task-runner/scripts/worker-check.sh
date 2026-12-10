@@ -46,6 +46,9 @@ reg=$(stat -c %Y "$sent" 2>/dev/null || stat -f %m "$sent" 2>/dev/null) || usage
 
 found=0
 say() { printf 'worker-check: %s\n' "$1"; found=1; }
+# newer <a> <b>: a is newer than b. bash before 5 reads -nt to the whole second, so find -L -newer (-L follows a link as -nt does)
+# decides only when neither -nt direction holds. GNU and current BSD find keep the nanoseconds; -nt stays for a find that does not (busybox).
+newer() { [ "$1" -nt "$2" ] || { ! [ "$2" -nt "$1" ] && [ -n "$(find -L "$1" -prune -newer "$2" 2>/dev/null)" ]; }; }
 
 while IFS=$'\t' read -r ref ts sha subj; do
   [ -n "$ref" ] || continue
@@ -59,7 +62,7 @@ counts=$(
   {
     git -C "$root" diff --unified=0 --no-color "$since" -- . 2>/dev/null
     git -C "$root" ls-files --others --exclude-standard -z 2>/dev/null | while IFS= read -r -d '' f; do
-      [ "$root/$f" -nt "$sent" ] || continue
+      newer "$sent" "$root/$f" && continue   # only a file older than the registration predates the run: a tie counts as the worker's
       printf '+++ b/%s\n' "$f"; sed 's/^/+/' "$root/$f" 2>/dev/null
     done
   } | awk '

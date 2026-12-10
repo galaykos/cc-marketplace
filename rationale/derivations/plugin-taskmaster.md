@@ -880,6 +880,8 @@ exact failure mode the precondition exists to catch.
 
 - 2026-12-10 (taskmaster 0.68.14, backlog P04c; R330-res, L354-Q6). The root is `cc_state_root` (`templates/blocks/state-root.md`), where the script had its own `git rev-parse --show-cdup` walk, so the ledger path is absolute. That fixes one wrong answer: at the project root the path was the relative `.cc-artifacts/taskmaster`, and `cd` searches `CDPATH` for a relative path, so with a `CDPATH` holding such a directory `--init` printed another project's ledger (case red on 0.68.13). The block gets the physical cwd inside a repository: its `cd "$1/../.."` folds `..` through a symlinked package and left the repo, so the first cut wrote the ledger above it (PR #378's review, both reviewers; the old relative path was resolved by the kernel). Outside a repository it gets `$PWD`, since its CLAUDE_PROJECT_DIR test compares path text. `--help` prints the header alone, since the pasted block brings comment lines of its own. The second `[ -f "$ledger" ]` in the cwd-relative test was always true where it stood and is gone.
 
+- 2026-12-10 (taskmaster 0.68.18, backlog P15; L348-5). "Newer than the project-root ledger" was `-nt`, which bash before 5 reads to the whole second: an entry appended at the cwd-relative path in the second `--init` wrote the root ledger read as stale, and the check exited 2, `no-entries`. It now uses the `newer` helper of task-runner's `scope.sh`. A tie (whole-second times, or bash before 5 with busybox's find) stays stale: a halt the user sees, never an unaudited auto-take.
+
 ## plugins/taskmaster/scripts/phase-sentinel.sh
 
 ### Header

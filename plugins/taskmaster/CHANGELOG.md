@@ -2,9 +2,13 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
-## 0.68.18 — 2026-12-10
+## 0.68.19 — 2026-12-10
 
 - task-cards' `index-grammar.md` and `index-markers.md`, and the ultra skill: `/task-runner:run` (0.69.0) writes `Verify: range` on every serial run (not `--tracks`) started without `--per-card` or `--crew`, not only on a run of 8 or more cards or under `Goal:`. `index-grammar.test.sh` now pins that default in `run.md` instead of the removed question. No behaviour change.
+
+## 0.68.18 — 2026-12-10
+
+- **`goal-ledger-check.sh` reads a cwd-relative entry appended in the second `--init` ran.** Under bash before 5 (macOS `/bin/bash`), whose `-nt` reads whole seconds, such a ledger read as a stale one and the check halted the run with `no-entries`. The order inside the second now decides. Two ledgers of one time still count as stale, so nothing unaudited passes. Standing: gate — `goal-ledger-check.test.sh`, red on 0.68.17 under bash 3.2.
 
 ## 0.68.17 — 2026-12-10
 

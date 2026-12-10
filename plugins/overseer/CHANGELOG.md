@@ -1,8 +1,13 @@
 # Changelog
 
-## 0.15.5 — 2026-12-10
+## 0.15.6 — 2026-12-10
 
 - `range-verify.md`: `/task-runner:run` (0.69.0) writes `Verify: range` on every serial run (not `--tracks`) started without `--per-card` or `--crew`, not only on a run of 8 or more cards. Docs only.
+
+## 0.15.5 — 2026-12-10
+
+- **`program.sh dispatch check` reads the newer of two card indexes written in one second.** Under bash before 5 (macOS `/bin/bash`), whose `-nt` reads whole seconds, the index `find` listed first was read, so the rigour WARN could speak of the older one's boost marker. Standing: gate — `program.test.sh`, red on 0.15.4 under bash 3.2.
+- `model-gate.sh`'s header names the exception to failing open: an agent type whose frontmatter default cannot be read denies a call that passes no model, unless the line says `MODEL: inherit`. Comment only; no behaviour changed. Standing: recorded.
 
 ## 0.15.4 — 2026-12-10
 
