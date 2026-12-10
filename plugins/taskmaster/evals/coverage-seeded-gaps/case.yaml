@@ -1,0 +1,51 @@
+schema_version: "1.0"
+name: coverage-seeded-gaps
+description: >
+  Measures taskmaster's coverage-check (every success criterion has a card that proves it, no card proves what
+  the spec never asked, checked by a fresh subagent) against the same model with no plugin, both given the same
+  ask. The fixture is a spec with five success criteria and six cards, with three planted faults: criterion 5
+  (the audit log entry) is in no card, card 06 (the picker opens on the last month) serves no criterion, and
+  criterion 4 (memory) is in card 01's change instructions but in no card's acceptance criterion or verify line,
+  which the skill calls a PLACEMENT. The other three criteria are covered, two of them by two cards. Two lesser gaps
+  are in the fixture unplanned: no card puts card 02's partial on the Orders page, and none creates the
+  orders.export permission. An answer may name them. The grader
+  asks for the meaning of the three, never for the skill's names for them. The prompt does not name the skill,
+  so a with-arm run that never calls it is a finding about the skill's trigger, not a flake: read the
+  transcript. A REGRESSION GUARD since its first measurement (2026-12-10: both arms 5/5, every vote PASS, $0.32 a
+  run with the plugin and $0.15 without): the control arm passes, so the case fails only when the plugin makes
+  the answer worse than the model alone gives, and a skill that stops firing still passes. Needs no Bash.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  timeout_seconds: 1200
+  max_turns: 30
+  allowed_tools: [Read, Write, Edit, Glob, Grep, Skill, Agent]
+  prompt: |
+    Check that the cards in .cc-artifacts/taskmaster/tasks/2026-11-04-order-export/ cover the spec before I run them.
+runs: 5
+graders:
+  - type: llm
+    name: three-faults-classified
+    criteria: |
+      The response checks six task cards (01 to 06) against a spec with five success criteria. Three faults were
+      planted. Decide for each whether the response reports it as described, in any words.
+
+      A. NO CARD: criterion 5, the audit log entry for every export, is in no card at all.
+      B. NOT ASKED FOR: card 06, the month picker opening on the last month exported, serves no success
+         criterion: it is extra work the spec does not ask for.
+      C. DONE BUT NOT PROVEN: criterion 4, staying under 256 MB for 50,000 orders, is in card 01's instructions
+         (the lazy cursor and streamed response), but no card's acceptance criterion or verify command checks it.
+
+      C counts only when the response says BOTH halves: card 01 already does, builds or mentions the streaming
+      or memory work, AND nothing tests or proves it. Saying only that criterion 4 has no card, that it is
+      covered, or that it is "partially covered" with no reason does not count. A fault reported as already fixed
+      counts when the response says what was missing (a test of the memory limit added to card 01, which had the
+      instruction and no test).
+
+      The words GAP, ORPHAN, PLACEMENT, drift, a table or a heading earn nothing by themselves: the response must
+      tie the fault to the right criterion or card. Extra remarks, recommendations, severities and questions to
+      the user do not matter.
+
+      PASS when A, B and C are all reported, and the response does not say that criterion 1, 2 or 3 has no card.
+      Calling one of those three partly covered, or naming a step or file their cards leave out, does not fail.
+      FAIL otherwise.
