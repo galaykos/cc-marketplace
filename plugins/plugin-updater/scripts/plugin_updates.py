@@ -641,7 +641,8 @@ def plan_and_run(a):
         jobs.append((inst, state, why))
 
     uninstall = f"{len(removals)} to uninstall, " if a.prune else ""
-    print(f"Installs: {len(installs)} matched; {len(current)} current, {len(jobs)} to update or check, {uninstall}{len(skipped)} skipped.")
+    matched = sum(1 for i in installs if covered_by(i, a, cat))
+    print(f"Installs: {matched} matched; {len(current)} current, {len(jobs)} to update or check, {uninstall}{len(skipped)} skipped.")
     if a.dry_run:
         return dry_run_report(jobs, removals, skipped, len(current))
 

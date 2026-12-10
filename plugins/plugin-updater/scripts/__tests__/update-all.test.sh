@@ -114,6 +114,7 @@ eq  "dry-run: exit 0" 0 "$rc"
 eq  "dry-run: no plugin update call" 0 "$(updates)"
 has "dry-run: refreshes the marketplaces" $'\tplugin marketplace update' "$log"
 has "dry-run: says it changed nothing" "Dry run: nothing was updated." "$out"
+lacks "dry-run: no nothing-to-update line beside installs to update" "Nothing to update" "$out"
 has "dry-run: six installs need a call" 'Would run `claude plugin update` for 6 install(s)' "$out"
 has "pluginRoot bare source resolves (beta 1.0.0 -> 1.5.0)" "beta@mk  $T/proj1 (local)  1.0.0 → 1.5.0" "$out"
 lacks "plugin.json wins over the entry's version (both is current)" "both@mk" "$out"
@@ -293,11 +294,12 @@ printf '[{"id":"cc-plugin-easel@builtin","version":"unknown","scope":"user"},{"i
 LIST="$T/list-twice.json" run --dry-run --no-refresh
 has "built-in listed twice: the Skipped header counts two" "Skipped (2):" "$out"
 has "built-in listed twice: its row counts two as well" "(2 install(s): cc-plugin-easel@builtin)" "$out"
-printf '[{"id":"builtin","version":"1.0.0","scope":"user"}]\n' > "$T/list-bare.json"
+printf '[{"id":"builtin","version":"1.0.0","scope":"user"},{"id":"alpha@builtin-tools","version":"1.0.0","scope":"user"}]\n' > "$T/list-bare.json"
 LIST="$T/list-bare.json" run --dry-run --no-refresh
 has "an id of just builtin, no @, is not a built-in" "check     builtin  ~ (user)" "$out"
+has "a marketplace whose name starts with builtin is not a built-in" "check     alpha@builtin-tools  ~ (user)" "$out"
 
-# --project and --scope keep user scope out, but not the built-ins, so every summary counts them as skipped.
+# --project and --scope project|local: built-ins still count as skipped, no other user-scope install is reached.
 python3 -I -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); json.dump(a+b, open(sys.argv[3], "w"))' "$T/list.json" "$T/list-builtin.json" "$T/list-both.json"
 LIST="$T/list-both.json" run --project "$T/proj2" --no-refresh
 has "built-ins under --project: counted as skipped" "skipped          5" "$out"
@@ -312,6 +314,8 @@ done
 LIST="$T/list-both.json" run --dry-run --project "$T/proj2" --scope project --no-refresh
 has "dry run with skips: the line counts them" "Nothing to update: 1 current, 5 skipped." "$out"
 lacks "dry run with skips: never says every install is current" "Every matched install is current." "$out"
+LIST="$T/list-both.json" run --dry-run --project "$T/none" --no-refresh
+has "built-ins under --project PATH with no installs: still 0 matched" "Installs: 0 matched; 0 current, 0 to update or check, 5 skipped." "$out"
 LIST="$T/list-both.json" run --dry-run --project "$T/proj2" --plugin both --no-refresh
 has "dry run without skips: every install is current" "Every matched install is current." "$out"
 lacks "--plugin: a built-in it does not name is not listed" "built into the CLI" "$out"
