@@ -599,7 +599,7 @@ another host version's shape are unprobed. The file proves what the host sent, n
 
 L-336d. The id classes take `.`, so a prompt ending "RV-CARD: 05." recorded `rv-seen-05..json`, `rv-agent-05.@<type>.json` and `return-05.@<type>.md`. The gate counts distinct ids, so the count still held, but the UI-review check globs `rv-agent-05@*`, so card 05's ui-ux-reviewer record never matched. "RT-LENS: logic." gave `rt-lens-logic..json`. `ids` and `first` now drop trailing dots; an inner dot (`1.4`) stays, and an id made only of dots is empty, so nothing is recorded for it.
 
-### The cut ends on a character (0.68.21, 2026-12-10)
+### The cut ends on a character (0.69.1, 2026-12-10)
 
 R332-res. `head -c 65536` could split a UTF-8 character and leave its first bytes at the end of the saved text. A byte of 10xxxxxx only continues a character, so while the first dropped byte is one the cut steps back, at most 4 bytes. `od` reads the byte: bash 3.2's own byte handling differs by locale. The harness cuts inside and right after characters of 2, 3 and 4 bytes and compares the whole file.
 
@@ -1573,7 +1573,7 @@ Backlog row L359-Q2 (PR #359's report, Q2), the coordinator's picks. Standing: `
 - **The review round (PR #379).** Two reviewers, one of them running real jest, vitest, Playwright, bun, node and cargo: 1 critical, 10 highs, and mediums and lows, fixed in one round where they were in the boundary; each case under "Forms the first cut missed" that names a finding was red on the first cut. vitest's unhandled `Errors` count, Playwright's errors outside a test, cargo's abort, bun's `--bail`, jest's `N of M total` and Maven's tag under a docker compose prefix read covered before it. vitest prints `Errors` under dangerouslyIgnoreUnhandledErrors too (not run), which the header's Misses names.
 - **Not changed.** An all-red mocha or cargo run (`0 passing`, `0 passed`) reads `empty-suite`, not `failing-suite`, whatever the exit status: the parsers test for zero first. Exit 2 either way.
 
-### 2026-12-10 — an all-red run is not an empty one (0.68.21)
+### 2026-12-10 — an all-red run is not an empty one (0.69.1)
 
 L379-F1: what "Not changed" in the entry above named. `parse_js` and `parse_rs` test for a zero count once no positive one shows, so mocha's `0 passing` and cargo's `0 passed` read `empty-suite` with every test red; `verdict_custom` did when the caller's regex is those words. `all_red` asks `wrapped_red` first, whose forms are whole lines, and takes only mocha's, cargo's and nextest's. Narrow on purpose: a jest file that would not load (`Test Suites: 1 failed`, `Tests: 0 total`) ran no test and stays `empty-suite`. Output captured from mocha 12.0.3 and cargo 1.100.1. Harness ZR: 14 cases, 9 red on 0.68.17's script; the other 5 hold the empty runs. The nextest case is written by hand.
 
@@ -2627,6 +2627,25 @@ threshold of 8 cards is a choice, not a measurement. Side effect, not designed: 
 `Verify: range` index as a run with nobody to answer and records a reduction without asking, so an interactive
 range run loses that prompt. The procedure page is overseer's `references/range-verify.md`; a plain run without
 overseer installed has the one paragraph in `task-execution/SKILL.md` and the lines in `run.md`.
+
+### 2026-12-10 — range by default, at every size (0.69.0)
+
+The 8-card question is gone. Every run writes `Verify: range` before its first card unless it was
+started with `--per-card` (new) or `--crew`, whose crew pass is per card. Source: lesson 4 of the
+"Unhobbling agent harnesses" review (claude.dev, 2026-12-08, read through a digest), which moves
+review from every step to one final completion check; the post's toy benchmark put a reviewer on
+every tool call at +89% cost with no accuracy gain. The user picked the flag over keeping a
+question at every size (2026-12-10), which reverses the 2026-11-11 "ask at run start" choice above,
+and kept the milestone reviews in a range run: a milestone is sold as shippable alone and later
+milestones build on it, and nothing measured them. The U1 eval of 2026-12-10 did not measure
+per-card against range review; the default rests on the 19-card transcript above and the post, not
+on a measured defect yield. What range gives up is unchanged: a defect is found at the close, after
+later cards built on it. The 2026-11-11 side effect is moot: `hooks/rv-consent.sh` notes and never
+asks since 0.64.0. A flag on an index that already carries the line is a usage error rather than a
+silent removal, because that line came from an overseer brief or a spec, whose caller chose it.
+A `--tracks` run is left as it was: `track-orchestration` dispatches no teeth-lens round at close,
+which candor's clause 4 owes a range run that changed code (`hooks/gate.sh`, the `range_mode`
+teeth check), so the line there would send every such close back for a lens its route never runs.
 
 ### 2026-12-08 — the close clears through the writer
 

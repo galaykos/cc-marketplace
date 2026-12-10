@@ -339,7 +339,8 @@ doc "grill says how an overseer brief's acceptance lines enter the ledger" "$TM/
 doc "the overseer brief carries Milestone: <id>" "$PL/overseer/skills/overseer/references/dispatch-prompts.md" 'Milestone: <id>'
 doc "index-markers names task-runner's run as a writer of Verify: range" "$TM/skills/task-cards/references/index-markers.md" 'also writes it'
 doc "run.md: any Verify: line no longer skips the review-mode question" "$TR/commands/run.md" 'whose index has no `Verify:` line' absent
-doc "run.md: only the exact Verify: range line skips the question" "$TR/commands/run.md" 'whose index header has no exact `Verify: range` line'
+doc "run.md: range is the default, with no review-mode question" "$TR/commands/run.md" 'range by default, at every size, with no question'
+doc "run.md: only the exact Verify: range line is read as range mode" "$TR/commands/run.md" 'is not read, since candor'"'"'s clause 4 reads only the'
 doc "task-execution: a run ends when every task is done, parked or skipped" "$TR/skills/task-execution/SKILL.md" 'When every task is done, parked or skipped'
 doc "task-runner README: a run completes when every task is done, parked or skipped" "$TR/README.md" 'every task is done, parked or skipped'
 
