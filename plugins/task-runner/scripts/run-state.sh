@@ -85,7 +85,7 @@ tr_dir="$root/.cc-artifacts/task-runner"
 run="$tr_dir/active-run.json"
 now=""
 if [ ! -r "$run" ]; then
-  # Opt-in: the hooks that call this, installed copies included, take any word but none for an open run.
+  # Opt-in: skill-router's hooks, installed copies included, take any word but none for an open run.
   [ "$closed" = 1 ] && [ -r "$tr_dir/closed-run.json" ] || { echo run=none; exit 0; }
   run="$tr_dir/closed-run.json" now=closed
 fi

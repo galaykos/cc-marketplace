@@ -464,12 +464,13 @@ mk am-mixed.md "$plain
 ## Amendments
 $two
 - we changed C7"
-n=$("$lint" --spec "$tmp/am-mixed.md" 2>&1 | grep -c 'NOTE amendment-form')
+n=$("$lint" --spec "$tmp/am-mixed.md" 2>&1 | grep -c 'NOTE amendment-form' || true)
 if [ "$n" = 1 ]; then echo "PASS: one bad line beside two good ones: one NOTE"; pass=$((pass + 1)); else echo "FAIL: one bad line beside two good ones: $n NOTEs, want 1"; fail=$((fail + 1)); fi
 { cat "$tmp/unknown.md"; printf '## Amendments\n\n%s\n' "$two"; } > "$tmp/am-unknown.md"
 run_case "an amended spec is still held to its ledger" 2 "open-unknown" --spec "$tmp/am-unknown.md"
 
 # 15) An amended spec on write (hooks/lint-on-write.sh): a good one and one with a malformed line (a NOTE) draw no feedback; an UNKNOWN row still blocks
+unset CLAUDE_PROJECT_DIR CLAUDE_PLUGIN_ROOT CC_TASKMASTER_LINT CLAUDE_PLUGIN_OPTION_CC_TASKMASTER_LINT
 if command -v jq >/dev/null 2>&1; then
   proj="$tmp/proj"; sd="$proj/.cc-artifacts/taskmaster/specs"; mkdir -p "$sd"
   on_write() { jq -nc --arg p "$sd/2026-12-10-x.md" --arg c "$proj" '{hook_event_name:"PostToolUse",tool_name:"Edit",session_id:"S1",cwd:$c,tool_input:{file_path:$p}}' | bash "$here/../../hooks/lint-on-write.sh" 2>/dev/null; }

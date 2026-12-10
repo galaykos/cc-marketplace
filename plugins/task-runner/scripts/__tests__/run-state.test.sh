@@ -166,10 +166,12 @@ done
 
 # A closed run is no run to every reader: each says of it what it says with no run file at all.
 for BY in source alone; do
-  w=none; fx none; n="$(capsule)"; m="$(brain)"; fx none; l="$(lint)"; d="$(debt none)"
+  # One commit, so brain's map is one file behind: it orders the refresh unless a run holds it back.
+  printf 'x\n' > "$R/$BY-one.txt"; g add -A; g commit -qm one >/dev/null
+  for s in none closed; do fx "$s"; rm "$TR/scope-01.json"; check "brain, $s, no scope file: it orders the refresh ($BY)" Claude "$(brain)"; done
+  w=none; fx none; n="$(capsule)"; l="$(lint)"; d="$(debt none)"
   w=closed; fx closed; check "compact-capsule reads a closed run as none ($BY)" "$n" "$(capsule)"
-  check "brain reads a closed run as none ($BY)" "$m" "$(brain)"
-  fx closed; check "card-lint-observe reads a closed run as none ($BY)" "$l" "$(lint)"
+  check "card-lint-observe reads a closed run as none ($BY)" "$l" "$(lint)"
   check "review-debt reads a closed run as none ($BY)" "$d" "$(debt closed)"
 done
 fx closed; check "compact-capsule --run-state, what compact.ts reads: run=none" "run=none" "$(bash "$PLUGINS/skill-router/hooks/compact-capsule.sh" --run-state "$R" "$R" S1)"

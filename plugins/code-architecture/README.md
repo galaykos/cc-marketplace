@@ -145,12 +145,13 @@ default (`--ablation with-without`). `--max-cost-usd 0` load-checks the suite fo
 which is what `scripts/eval-cases.sh` does in CI; nothing runs a model there.
 
 **Measured twice, on 2026-12-06** (CLI 2.1.337, five runs per arm each time, PRs #331 and #334).
-With the plugin 5/5 and 4/5 runs passed, without it 0/5 and 0/5; both arms together cost $1.42
-and $1.35. The control arm finds the real violation every time and fails by building the
+With the plugin 5/5 and 4/5 runs passed, without it 0/5 and 0/5. Both arms together cost $1.42
+and $1.35, the split per arm not recorded. A first run on 12-02, under older graders, read 3/5
+against 0/5. The control arm finds the real violation every time and fails by building the
 `TaxPolicy` abstraction the case wants declined. The one with-arm miss is a 0-of-3 judge vote
-on `PaymentGateway`, and four other with-arm votes, over both runs, split. The graders changed between the two
-runs and once since, and no run has scored today's text. It shows nothing about the other nine
-skills. State the run count and the vote spread with any later delta or do not state the delta.
+on `PaymentGateway`, and four other with-arm votes, over both runs, split. The graders changed
+between the two runs and again since, and no run has scored today's text. It shows nothing about
+the other nine skills. State the run count and the vote spread with any later delta or do not state the delta.
 
 ## Example
 

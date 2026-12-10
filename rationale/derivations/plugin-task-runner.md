@@ -2094,7 +2094,7 @@ Written 2026-12-10 when the script shipped (task-runner 0.68.18, backlog P07, ro
 - **`scope=` lines for a live run only:** scope.sh stands down on any other, so no lock is in force.
 - **A malformed active-run.json reads live,** because scope.sh, whose answer this is, takes it so.
 - **What it misses:** a run registered without a session id.
-- **`--closed` is opt-in (0.69.2, backlog L383-Q2).** `/git-workflow:finish` runs drift-review after the close, when only `closed-run.json` holds the start_sha. Printing `run=closed` unasked would have been simpler, but skill-router's `compact-capsule.sh` and `compact.ts` take any word but `none` for an open run (measured: with the flag on by default, the capsule case of `run-state.test.sh` goes red), and a copy already installed beside a newer task-runner cannot be corrected by a release of this one. A registered run always wins over the closed file. The branch is printed, not compared: drift-review already compares it.
+- **`--closed` is opt-in (0.69.2, backlog L383-Q2).** `/git-workflow:finish` runs drift-review after the close, when only `closed-run.json` holds the start_sha (until candor's Stop gate retires it at the closing turn's end, or a later registration deletes it). Printing `run=closed` unasked would have been simpler, but skill-router's `compact-capsule.sh` and `compact.ts` take any word but `none` for an open run (measured: with the flag on by default, the capsule case of `run-state.test.sh` goes red), and a copy already installed beside a newer task-runner cannot be corrected by a release of this one. A registered run always wins over the closed file. The branch is printed, not compared: drift-review already compares it.
 
 ## plugins/task-runner/scripts/register-run.sh
 

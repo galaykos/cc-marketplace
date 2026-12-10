@@ -60,8 +60,10 @@ anything already committed mid-session escapes the review entirely.
   refuses `--closed` (task-runner before 0.69.2), the same two fields of
   `.cc-artifacts/task-runner/active-run.json`, else of `closed-run.json` beside it (older projects:
   `.claude/task-runner/`) — on a stacked branch the merge-base would charge the parent branch's
-  commits to this work; else `git merge-base HEAD <default-branch>`. `git diff <base>` gives the
-  change, including commits made along the way. When the work sits on the default branch
+  commits to this work; else `git merge-base HEAD <default-branch>`. A closed run's `start_sha` counts
+  only while that merge-base is an ancestor of it (`git merge-base --is-ancestor <merge-base> <start_sha>`):
+  with the default branch merged in since, it would charge that branch's commits here. `git diff <base>`
+  gives the change, including commits made along the way. When the work sits on the default branch
   itself, or the merge-base resolves to HEAD, fall back to `git diff HEAD` plus
   `git diff --cached` for the working state.
 - **Non-git target:** reconstruct from the files this unit of work touched — the card's
