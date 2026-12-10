@@ -83,6 +83,29 @@ for dep in astro svelte "@sveltejs/kit" "@angular/core" "@remix-run/react" react
   expect "framework row $dep" "| $dep | \^"
 done
 
+# Fixture 1d: package.json and its lock in one second, which bash 3.2 reads -nt to: the order within it decides. Times pinned
+# with python3. A tie stays silent: a clone writes both in one second, so on whole-second mtimes every clone would be flagged.
+# pin_ns <ns> <file>...: atime and mtime to <ns> since the epoch; status 1 without python3 or on a filesystem that keeps less.
+pin_ns() { command -v python3 >/dev/null 2>&1 && python3 -c 'import os, sys
+n = int(sys.argv[1])
+for f in sys.argv[2:]:
+    os.utime(f, ns=(n, n))
+    if os.stat(f).st_mtime_ns != n: sys.exit(1)' "$@" 2>/dev/null; }
+sec_of() { python3 -c 'import os, sys; print(os.stat(sys.argv[1]).st_mtime_ns // 10**9)' "$1" 2>/dev/null; } # <file>: its mtime's whole second
+NSEC=1000000000
+mkdir -p "$T/f"; printf '{}\n' > "$T/f/package.json"; printf '{}\n' > "$T/f/package-lock.json"
+if SEC=$(sec_of "$T/f/package.json") && pin_ns $((SEC * NSEC + 100000000)) "$T/f/package-lock.json" && pin_ns $((SEC * NSEC + 900000000)) "$T/f/package.json"; then
+  OUT=$(bash "$SCAN" "$T/f"); expect "same second: package.json edited after the lock" "package.json is newer than package-lock.json"
+  pin_ns $((SEC * NSEC + 900000000)) "$T/f/package-lock.json"; pin_ns $((SEC * NSEC + 100000000)) "$T/f/package.json"
+  OUT=$(bash "$SCAN" "$T/f"); refute "same second: the lock written after package.json" "lock may be stale"
+else
+  echo "SKIP: same-second lock cases: no python3, or whole-second mtimes"
+fi
+touch -r "$T/f/package.json" "$T/f/package-lock.json"
+OUT=$(bash "$SCAN" "$T/f"); refute "package.json and the lock of one time" "lock may be stale"
+touch -t 202001010000 "$T/f/package-lock.json"
+OUT=$(bash "$SCAN" "$T/f"); expect "control: an old lock" "package.json is newer than package-lock.json"
+
 # Fixture 2: php project, no lock.
 mkdir -p "$T/b"
 cat > "$T/b/composer.json" <<'EOF'

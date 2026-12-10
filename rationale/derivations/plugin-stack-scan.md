@@ -222,6 +222,15 @@ does NOT decide what is installed and it never will be complete: a framework mis
 here is invisible, not misreported, and the honest fix is to add the name.
 ```
 
+### package.json newer than its lock
+
+2026-12-10 (stack-scan 0.21.4, backlog P15; L348-5). The flag used `-nt`, which bash before 5 reads to the whole second, so a
+package.json edited in the second its lock was written drew no flag. It uses the `newer` helper of task-runner's
+`scope.sh`. A tie stays silent here, unlike the sites where a tie is reported: in 40 local clones (tmpfs, git, four lock
+names) the two files shared the second every time, so on whole-second mtimes a tie would flag every fresh clone. The
+order inside that second was package.json last in 2 of the 40: a fresh clone can draw the flag without an edit, under
+bash 5 before this change and under bash 3.2 since.
+
 ## plugins/stack-scan/scripts/sync-plan.sh
 
 ### Header

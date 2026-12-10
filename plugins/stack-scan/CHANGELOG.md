@@ -4,6 +4,10 @@ All notable changes to the stack-scan plugin. Earlier releases (0.1.0–0.6.3) w
 recorded; plugin-scout, which was merged into this plugin, kept its own changelog (up to
 0.15.10) — it is in git history under its old directory, last present at commit `db97e51`.
 
+## 0.21.4 — 2026-12-10
+
+- **`scan.sh` flags a `package.json` edited in the second its lock was written.** bash before 5 (macOS `/bin/bash`) reads `-nt` to the whole second, so the "lock may be stale" flag was missing there. The order inside the second now decides, as it did under bash 5; two files of one time stay unflagged. Standing: gate — `scan.test.sh`, red on 0.21.3 under bash 3.2.
+
 ## 0.21.3 — 2026-12-03
 
 - **`tests/pins.test.ts` type-checks on CLI 2.1.335 as well as the pinned 2.1.300.** The engine parameter is typed as `Engine` rather than derived from `test`, whose second argument 2.1.335 widens to `TestBody | TestOptions`. No module change. Standing: gate — `official-validate.sh` failed this plugin on 2.1.335 before the change and passes on both builds after it.

@@ -355,6 +355,14 @@ The user's D3 pick (a), same day: the range-verification procedure is task-runne
 part (every brief carries the line; the brief gate; the receipt reuse) and points at task-runner's
 `task-execution/references/range-verification.md` for the per-card and close steps instead of restating them.
 
+### 2026-12-10 — two card indexes in one second (0.15.5)
+
+Backlog P15, L348-5. "The newest wins" compared indexes with `-nt`, which bash before 5 reads to the whole second, so of
+two indexes of one milestone written in one second `find`'s first was read and the rigour WARN could name the wrong
+boost. It uses the `newer` helper of task-runner's `scope.sh`. On a tie (whole-second times, or bash before 5 with
+busybox's find) the first listed still wins: neither marker is the safe one to assume, and only a WARN reads it. The
+registration test above it compares whole-second stamps and takes a tie as new, so it needed nothing.
+
 ## plugins/overseer/hooks/model-gate.sh
 
 **2026-11-21 (0.14.0).** The skill said "the Agent call passes the same `model:`" and labelled it a gate, but
@@ -369,6 +377,10 @@ dispatches stay silent. Run against this machine's cache the same day, `task-run
 `web-dev:web-developer` resolve to `inherit` (deny without `model:`) and `code-review:code-reviewer` passes. Not built:
 the reviewer's optional second check, that the prompt's checksum is a `.gated` row. Not verified: whether the host
 fires PreToolUse for an Agent call made inside a Code Mode REPL.
+
+**2026-12-10 (0.15.5).** The header said it fails open on a run-time error, with no exception (#344's review, Q-J). Run with an
+agent file of mode 000 and with none: `MODEL: opus` and no `model` passed denies both, "could not be read";
+`MODEL: inherit` lets both through. The deny is the intended side (the fix is one argument); only the header changed.
 
 ## plugins/overseer/scripts/capability-scan.sh
 

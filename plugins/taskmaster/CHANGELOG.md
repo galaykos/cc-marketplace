@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.15 — 2026-12-10
+
+- **`goal-ledger-check.sh` reads a cwd-relative entry appended in the second `--init` ran.** Under bash before 5 (macOS `/bin/bash`), whose `-nt` reads whole seconds, such a ledger read as a stale one and the check halted the run with `no-entries`. The order inside the second now decides. Two ledgers of one time still count as stale, so nothing unaudited passes. Standing: gate — `goal-ledger-check.test.sh`, red on 0.68.14 under bash 3.2.
+
 ## 0.68.14 — 2026-12-10
 
 - **A bare `|` inside a cell of `00-INDEX.md` FAILs.** Every reader splits a row at each `|`, backticks or not, so a `|` in a card title moved the Status column and one in a Coverage criterion moved `Covered by`, unnamed. `scripts/index-lint.sh` FAILs a card or Coverage row with more cells than its header (`cell-count`); `index-grammar.md` says so. A row that also lacks a cell comes out even and passes.

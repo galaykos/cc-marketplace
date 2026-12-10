@@ -2,6 +2,10 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.68.17 — 2026-12-10
+
+- **`worker-check.sh` counts a worker's new file written in the second the run registered.** bash before 5 (macOS `/bin/bash`) reads `-nt` to the whole second, so such a file's comments were left out of the comment-heavy count. The order inside the second now decides, read as `scope.sh` reads it, and a file of the registration's own time counts as the worker's. Standing: gate — `worker-check.test.sh`, red on 0.68.16 under bash 3.2 (the same-time case under bash 5 too).
+
 ## 0.68.16 — 2026-12-10
 
 - **behavioral-gate: a wrapper that exits 0 over a red run reads `failing-suite`.** `jest || true`, a make target that ignores go test's error, `rspec | tail -1` or `mvn -Dmaven.test.failure.ignore` read `covered`: only pytest's and PHPUnit's red was read past an exit 0. A package.json script, a `--runner` and a `--runner-for` now read failing-suite when a line is a runner's own red summary: jest, vitest, mocha, `node --test`, TAP, bun, Playwright, go, gotestsum, Pest, PHPUnit, cargo, nextest, rspec, minitest, Surefire, JUnit 4, Gradle, pytest, unittest. The whole line must be the runner's, so a test named `test_fail_handling`, `0 failures`, `Failures: 0` or a test that prints "1 failed" does not flip a green run. A runner the gate starts itself keeps its exit status (pytest and PHPUnit still read red from the output too). The header's Misses names what still reads covered, and the green runs that read red (a wrapper that reruns a red suite to green is one). Standing: gate — `behavioral-gate.test.sh` WR, 62 of its 92 cases red on 0.68.13.
