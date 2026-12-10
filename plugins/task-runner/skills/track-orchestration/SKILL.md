@@ -123,7 +123,7 @@ written before the run registered are ignored.
 ## Final gate and the red-gate protocol
 
 After all tracks merged and serial milestones ran, run one full project check suite on
-the merged run branch. Disjoint files do **not** prevent semantic breakage, and each
+the merged run branch, through `scripts/check-receipt.sh run --name suite` (the close reads its receipt). Disjoint files do **not** prevent semantic breakage, and each
 track's in-worktree green was verified against a base that lacked the other tracks — so
 per-track green is stale after merge. Therefore:
 
@@ -132,7 +132,8 @@ per-track green is stale after merge. Therefore:
 - On a **red** final gate over cleanly merged tracks, do **not** auto-rollback: report
   the failure and **preserve** the run branch + all track branches + worktrees so the
   user can bisect which track's change broke integration.
-- Only after a **green** final gate: delete merged track branches, remove their
+- Only after a **green** final gate, close the run with `scripts/close-run.sh` (`commands/run.md`
+  step 4; `references/algorithm.md` § 3). On its exit 0: delete merged track branches, remove their
   worktrees, then hand off to `git-workflow:finish` on the single run branch.
 
 ## Preconditions, cleanup, and degradation

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Stop and SubagentStop: refuses a turn end (Stop: JSON block; SubagentStop: exit 2) for one clause per stop, tried 4, 1, 6, 2, 3, 8, 5: an incomplete task-runner run this session registered (or one naming no session), a file:line resolving to nothing, a file:line's quote: `…` in neither that file, its HEAD copy nor the transcript tail's tool output or user turns, a reversal after bare pushback, a naked completion claim (after an Edit or a Bash write to a non-prose file), a claim to have read or reviewed every file of a named set when no tool input of the turn names a member or its directory, lockfile drift.
-# Misses a wrong API, flag or directory, a Bash write cc_bash_write_targets cannot see (interpreter, cp/mv, a path in a variable), a closing report's skip line holding a skipped card's number for another reason, a report printed before a later tool call (unless a send-back came between), a short recorded id the last 200 lines of assistant text hold for another reason, pushback outside its list, entries before the transcript tail, unmatched dependency lines, a UI card with no review diff, quotes past MAX_QUOTES_CHECKED or QUOTE_DEADLINE_SECONDS or beside an ambiguous path; blocks on a citation into a file the turn shortened, renamed or deleted. Fail-open. Off: CC_CANDOR_GATE=off|warn (all), CC_EVIDENCE_GATE=off|warn (3), TASK_RUNNER_STOP_GATE=off|warn (4), CC_LOCKFILE_GATE=off (5), CC_COVERAGE_GATE=off|warn (8); unset, /config.; clause 4 does not send back a turn whose last human prompt was a pause or a question with no work verb (it names the owed run).
+# Misses a wrong API, flag or directory, a Bash write cc_bash_write_targets cannot see (interpreter, cp/mv, a path in a variable), a closing report's skip line holding a skipped card's number for another reason, a report printed before a later tool call (unless a send-back or a question came between), a recorded id or a not-delivered criterion the closing report holds for another reason, a gate-pass.json written by hand with close-run.sh's closed_by, pushback outside its list, entries before the transcript tail, unmatched dependency lines, a UI card with no review diff, quotes past MAX_QUOTES_CHECKED or QUOTE_DEADLINE_SECONDS or beside an ambiguous path; blocks on a citation into a file the turn shortened, renamed or deleted. Fail-open. Off: CC_CANDOR_GATE=off|warn (all), CC_EVIDENCE_GATE=off|warn (3), TASK_RUNNER_STOP_GATE=off|warn (4), CC_LOCKFILE_GATE=off (5), CC_COVERAGE_GATE=off|warn (8); unset, /config.; clause 4 does not send back a turn whose last human prompt was a pause or a question with no work verb (it names the owed run).
 # Why, limits, history: rationale/derivations/plugin-candor.md § plugins/candor/hooks/gate.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -327,22 +327,33 @@ MAX_QUOTES_CHECKED=20
 QUOTE_DEADLINE_SECONDS=6
 QUOTE_EXCERPT_BYTES=262144
 # An entry's text blocks, joined: the final message for clause 4's closing report and for the other clauses' last_msg.
-TEXT_DEFS='def atext: [(.message.content // [])[]? | select(type == "object" and .type == "text") | .text] | join("\n");'
+# ide_skip drops a prompt's leading IDE context (<ide_opened_file>, <ide_selection>), which is no text of it.
+TEXT_DEFS='def atext: [(.message.content // [])[]? | select(type == "object" and .type == "text") | .text] | join("\n");
+  def ide_skip: if .type == "user" and (.message.content | if type == "string" then contains("<ide_")
+      elif type == "array" then any(.[]; type == "object" and .type == "text" and (.text | type == "string" and contains("<ide_")))
+      else false end) then .message.content |= (
+      def strip: sub("^\\s*(<ide_[a-z_]+>[\\s\\S]*?</ide_[a-z_]+>\\s*)+"; "");
+      if type == "string" then (strip as $s | if $s == "" then . else $s end)
+      elif type == "array" then ([ .[] | if type == "object" and .type == "text" then .text |= strip else . end
+          | select((type == "object" and .type == "text" and .text == "") | not) ] as $s | if ($s | length) == 0 then . else $s end)
+      else . end) else . end;'
 LAST_TEXT_JQ="$TEXT_DEFS"' [ .[] | select(type == "object" and .type == "assistant") | atext | select(length > 0) ] | last // empty'
-# The closing report: the final message ($m when the payload carries it), and each earlier stop this turn that a Stop hook sent
-#   back, so a reply naming only what the send-back asked for does not unname the rest. The turn starts at the last human prompt.
+# The closing report: the final message ($m when the payload carries it), and, since the last human prompt, the message before each
+#   stop a Stop hook sent back (a reply naming only what it asked for does not unname the rest) and before each AskUserQuestion
+#   (task-runner's run.md step 5 asks one after the report, in the same turn).
 CLOSING_JQ="$TEXT_DEFS"'
   def utext: if (.message.content | type) == "string" then .message.content else atext end;
   def lead: utext | ltrimstr(" ") | ltrimstr("\n");
+  def asks: .type == "assistant" and any(.message.content[]?; type == "object" and .type == "tool_use" and .name == "AskUserQuestion");
   def sentback: .type == "user" and (lead | startswith("Stop hook feedback:"));
   def human: .type == "user" and (.isMeta != true) and (.isCompactSummary | not)
     and ([(.message.content // [])[]? | select(type == "object" and .type == "tool_result")] | length) == 0
     and (lead | (startswith("<") or startswith("[SYSTEM NOTIFICATION") or startswith("Stop hook feedback:")
                  or startswith("Caveat:") or startswith("Another Claude session sent")) | not);
-  [ .[] | select(type == "object") ] as $e
+  [ .[] | select(type == "object") | ide_skip ] as $e
   | ([ range(0; $e | length) | select($e[.] | human) ] | last // -1) as $h
-  | [ range($h + 1; $e | length) | select($e[.] | sentback) ] as $fb
-  | [ $fb[] as $i | [ range($h + 1; $i) | $e[.] | select(.type == "assistant") | atext | select(length > 0) ] | last // empty ]
+  | [ range($h + 1; $e | length) | select($e[.] | sentback or asks) ] as $fb
+  | [ $fb[] as $i | [ range($h + 1; $i + 1) | $e[.] | select(.type == "assistant") | atext | select(length > 0) ] | last // empty ]
   + [ if $m != "" then $m else ([ $e[] | select(.type == "assistant") | atext | select(length > 0) ] | last // "") end ]
   | join("\n")'
 # Real 10-17 MB transcript tails extract in 0.1-0.15 s; a 22 MB synthetic one took 7.9 s.
@@ -395,24 +406,36 @@ ctxk=$(printf '%s' "$ctx" | cksum | cut -d' ' -f1)
 state_dir=$(cc_plugin_state "$root" candor)
 claimed="$state_dir/blocked$agent_sfx"
 
-# Sessions stopping at once share last/blocked: a noclobber (O_EXCL) file serializes them, not flock (macOS) or mkdir (uutils let two win); `true`, as `:` exits POSIX mode; untaken in ~0.4 s, write unlocked.
-lock_file="$state_dir/.lock$agent_sfx"; lock_held=""
+# Sessions stopping at once share last/blocked: a noclobber (O_EXCL) file serializes them, not flock (macOS) or mkdir (uutils let two win); untaken in ~0.4 s, write unlocked.
+# The lock holds this gate's token. A stale one is broken by a rename, which one waiter wins; a lock another gate took since the
+#   look is linked back, and a gate drops only a lock holding its own token. Misses: a third gate taking the lock before the link-back.
+lock_file="$state_dir/.lock$agent_sfx"; lock_held=""; lock_token="$$.$RANDOM.$RANDOM"
+lock_mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null; }
 lock_take() {
   local n=0 m rc
   while [ "$n" -lt 20 ]; do
-    set -C; { true > "$lock_file"; } 2>/dev/null; rc=$?; set +C
+    set -C; { printf '%s\n' "$lock_token" > "$lock_file"; } 2>/dev/null; rc=$?; set +C
     [ "$rc" = 0 ] && { lock_held=1; return 0; }
-    m=$(stat -c %Y "$lock_file" 2>/dev/null || stat -f %m "$lock_file" 2>/dev/null)
+    m=$(lock_mtime "$lock_file")
     case "$m" in
       '') ;;
       *[!0-9]*) sleep 0.02 ;;
-      *) if [ $(( $(date +%s) - m )) -gt "$MARKER_LOCK_STALE_SECONDS" ]; then rm -f "$lock_file" 2>/dev/null; else sleep 0.02; fi ;;
+      *)
+        if [ $(( $(date +%s) - m )) -le "$MARKER_LOCK_STALE_SECONDS" ]; then sleep 0.02
+        elif mv "$lock_file" "$lock_file.stale.$$" 2>/dev/null; then
+          m=$(lock_mtime "$lock_file.stale.$$")
+          case "$m" in '' | *[!0-9]*) ;; *) [ $(( $(date +%s) - m )) -gt "$MARKER_LOCK_STALE_SECONDS" ] || ln "$lock_file.stale.$$" "$lock_file" 2>/dev/null ;; esac
+          rm -f "$lock_file.stale.$$" 2>/dev/null
+        fi ;;
     esac
     n=$((n + 1))
   done
   return 1
 }
-lock_drop() { [ -z "$lock_held" ] || rm -f "$lock_file" 2>/dev/null; lock_held=""; }
+lock_drop() {
+  [ -z "$lock_held" ] || [ "$(cat "$lock_file" 2>/dev/null)" != "$lock_token" ] || rm -f "$lock_file" 2>/dev/null
+  lock_held=""
+}
 trap 'lock_drop' EXIT
 
 skip=""
@@ -515,18 +538,26 @@ since() { local ref=$1 f; shift; for f in "$@"; do [ -e "$f" ] && newer "$f" "$r
 # idx_header <index>: the lines above the index's first table, the only lines taskmaster's index grammar
 #   (task-cards references/index-grammar.md) lets hold a marker; each marker is exact from its first character.
 idx_header() { awk '/^\|/ { exit } { print }' "$1" 2>/dev/null; }
-# idx_cards <index>: one line per card row, its id, a tab and `skipped` when its status opens with that word (closed but not delivered,
-#   so the closing report must name it), else `-`; the card table is read as task-runner's card-status.sh reads it (the first
-#   table with a Card or # column and a Status column); exit 1 when it has no card table.
-idx_cards() { awk -F'|' '
+# idx_cards <index>: one line per card row, its id, a tab and the status word its cell opens with (one of IDX_STATUSES, whole, then
+#   nothing, a space, ( or :, so skipped-later is none), else `-`; the card table is read
+#   as card-status.sh reads it (the first table with a Card or # column and a Status column); exit 1 when it has no card table.
+# card-status.sh's STATUSES, copied: candor reads the index without task-runner installed.
+IDX_STATUSES="pending in_progress done parked blocked skipped"
+idx_cards() { LC_ALL=C awk -F'|' -v W="$IDX_STATUSES" '
   function trim(s) { gsub(/^[ \t`*]+|[ \t`*]+$/, "", s); return s }
+  function word(s,   lo, fw, nx) {
+    lo = tolower(s); if (!match(lo, /^[a-z_]+/)) return ""
+    fw = substr(lo, 1, RLENGTH); nx = substr(lo, RLENGTH + 1, 1)
+    if (nx != "" && nx !~ /[ \t(:]/) return ""
+    return index(" " W " ", " " fw " ") ? fw : ""
+  }
   { sub(/\r$/, "") }
   stop { next }
   !/^\|/ { if (sc) stop = 1; next }
   !sc { c = s = 0; for (i = 2; i <= NF; i++) { h = tolower(trim($i)); if (!c && (h == "card" || h == "#")) c = i; if (!s && h == "status") s = i }
         if (c && s) { cc = c; sc = s }; next }
   $0 ~ /^\|[ \t:|-]+\|[ \t]*$/ { next }
-  { id = trim($cc); st = tolower(trim($sc)); if (id != "") print id "\t" (st ~ /^skipped([^a-z_]|$)/ ? "skipped" : "-") }
+  { id = trim($cc); w = word(trim($sc)); if (id != "") print id "\t" (w == "" ? "-" : w) }
   END { exit sc ? 0 : 1 }' "$1" 2>/dev/null; }
 
 run_clause() {
@@ -546,11 +577,21 @@ run_clause() {
   command -v git >/dev/null 2>&1 || { say "[candor] git not found, so the task-runner run is not checked."; return 0; }
   local head run_branch cur_branch slug
   head=$(git -C "$root" rev-parse HEAD 2>/dev/null) || { say "[candor] Not a git repository, so the task-runner run is not checked."; return 0; }
-  # A closed run whose gate pass names an earlier HEAD closed there, and its closing stop never reached this clause.
+  # A closed run whose gate pass names another commit closed there, and its closing stop never reached this clause or sent it back.
   local closed_at
   case "$sentinel" in */closed-run.json)
     closed_at=$(jq -r '.head // empty' "$trd/gate-pass.json" 2>/dev/null)
-    if [ -n "$closed_at" ] && [ "$closed_at" != "$head" ]; then rm -f "$sentinel" 2>/dev/null; return 0; fi ;;
+    if [ -n "$closed_at" ] && [ "$closed_at" != "$head" ]; then
+      # task-runner's close-run.sh closes it again once HEAD moved on (a fix, a retried card): on its own branch, its history in
+      #   HEAD's, the file stays for that; a stop that only waits for the new commit's gate must not end the run unchecked.
+      if [ "$(jq -r '.closer // empty' "$sentinel" 2>/dev/null)" != close-run.sh ] ||
+         [ "refs/heads/$(jq -r '.branch // empty' "$sentinel" 2>/dev/null)" != "$(git -C "$root" symbolic-ref -q HEAD 2>/dev/null)" ] ||
+         ! { git -C "$root" merge-base --is-ancestor "$closed_at" "$head" 2>/dev/null ||
+             git -C "$root" merge-base --is-ancestor "$(jq -r '.start_sha // "-"' "$sentinel" 2>/dev/null)" "$head" 2>/dev/null; }; then
+        rm -f "$sentinel" 2>/dev/null
+      fi
+      return 0
+    fi ;;
   esac
 
   # An abandoned run leaves its sentinel behind: a run that names its branch is enforced only on that branch.
@@ -564,9 +605,13 @@ run_clause() {
   fi
   RUN_HEAD="$head"; RUN_SENTINEL="$sentinel"
   slug=$(jq -r '.slug // "the active run"' "$sentinel" 2>/dev/null)
+  # register-run.sh marks a run its task-runner closes with close-run.sh. One without the mark (an older task-runner, or a run
+  #   registered before the upgrade) is held to candor 0.18.3's rules: no closed_by, done and parked as typed, ids in any text.
+  local scripted=0 how said
+  [ "$(jq -r '.closer // empty' "$sentinel" 2>/dev/null)" != close-run.sh ] || scripted=1
 
-  local gatepass="$trd/gate-pass.json" v ct cdone cpark vidx rows iskip="" nskip=null nrows=null idxnote=""
-  # The index's card table records the cards and which were skipped, so cards_total and cards_skipped must equal its rows when it has one.
+  local gatepass="$trd/gate-pass.json" v ct cdone cpark vidx rows iskip="" nskip=null nrows=null ndone=null npark=null idxnote=""
+  # The index's card table records the cards and their status words, so each count must equal its rows when it has one: the index wins.
   vidx=$(jq -r '.index_path // empty' "$sentinel" 2>/dev/null)
   case "$vidx" in '' | /*) ;; *) vidx="$root/$vidx" ;; esac
   if [ -n "$vidx" ] && rows=$(idx_cards "$vidx"); then
@@ -575,20 +620,27 @@ run_clause() {
     # cards_total is held to the table only when every row has a card id of digits (taskmaster's grammar); another id is not counted.
     if ! printf '%s\n' "$rows" | awk -F'\t' 'NF && $1 !~ /^[0-9]+$/ { bad = 1 } END { exit !bad }'; then
       nrows=$(printf '%s' "$rows" | grep -c .); idxnote="$idxnote of $nrows cards"
+      if [ "$scripted" = 1 ]; then
+        ndone=$(printf '%s\n' "$rows" | awk -F'\t' '$2 == "done" { n++ } END { print n + 0 }')
+        npark=$(printf '%s\n' "$rows" | awk -F'\t' '$2 == "parked" { n++ } END { print n + 0 }')
+        idxnote="$idxnote ($ndone done, $npark parked)"
+      fi
     fi
   fi
   if [ -r "$gatepass" ] && [ "$(jq -r '.head // empty' "$gatepass" 2>/dev/null)" = "$head" ]; then
     # Each count is a whole number, never negative: cards_done feeds the integer tests below.
-    v=$(jq -r --arg ns "$nskip" --arg nt "$nrows" '
+    v=$(jq -r --arg ns "$nskip" --arg nt "$nrows" --arg nd "$ndone" --arg np "$npark" '
       def count: type == "number" and . >= 0 and . == floor;
       def num: if . == "null" then null else tonumber end;
-      ($ns | num) as $ns | ($nt | num) as $nt
+      ($ns | num) as $ns | ($nt | num) as $nt | ($nd | num) as $nd | ($np | num) as $np
       | if ((.cards_total|count) and (.cards_done|count) and (.cards_parked|count)
             and ((has("cards_skipped") | not) or (.cards_skipped|count)))
         then ((.cards_done + .cards_parked + (.cards_skipped // 0)) as $closed
               | if $closed < .cards_total then "incomplete" elif $closed > .cards_total then "malformed"
                 elif $ns != null and (.cards_skipped // 0) != $ns then "malformed"
-                elif $nt != null and .cards_total != $nt then "malformed" else "complete" end)
+                elif $nt != null and .cards_total != $nt then "malformed"
+                elif $nd != null and .cards_done != $nd then "malformed"
+                elif $np != null and .cards_parked != $np then "malformed" else "complete" end)
         elif ((has("cards_total") or has("cards_done") or has("cards_parked") or has("cards_skipped")) | not) then "absent"
         else "malformed" end' "$gatepass" 2>/dev/null)
     [ -n "$v" ] || v="malformed"
@@ -601,7 +653,14 @@ run_clause() {
       cdone=$(jq -r '.cards_done | tojson' "$gatepass" 2>/dev/null)
       cpark=$(jq -r '.cards_parked | tojson' "$gatepass" 2>/dev/null)
       cskip=$(jq -r 'if has("cards_skipped") then .cards_skipped else 0 end | tojson' "$gatepass" 2>/dev/null)
-      run_item "card counts that add up" "$(printf 'Finish or park every card (a card the user dropped is skipped), then record the counts in '"$trel"'/gate-pass.json as whole numbers, none negative, that add up, with cards_skipped beside the other three equal to the skipped rows of the index'"'"'s card table and cards_total equal to its card rows (now %s: done=%s parked=%s skipped=%s total=%s%s).' "$v" "$cdone" "$cpark" "$cskip" "$ct" "$idxnote")"
+      how="record the counts in $trel/gate-pass.json as whole numbers, none negative, that add up, with cards_skipped beside the other three equal to the skipped rows of the index's card table and cards_total equal to its card rows"
+      [ "$scripted" = 0 ] || how="run task-runner's scripts/close-run.sh, which reads the counts from the index's card table and writes them to $trel/gate-pass.json: the counts there must be whole numbers, none negative, that add up and equal the table's done, parked, skipped and card rows"
+      run_item "card counts that add up" "$(printf 'Finish or park every card (a card the user dropped is skipped), then %s (now %s: done=%s parked=%s skipped=%s total=%s%s).' "$how" "$v" "$cdone" "$cpark" "$cskip" "$ct" "$idxnote")"
+    fi
+    # close-run.sh writes closed_by after checking the suite receipt, the behavioral-gate record, park-check and coverage-close: a
+    #   pass without it was typed, and its counts and not_delivered criteria are the typist's.
+    if [ "$scripted" = 1 ] && [ "$(jq -r 'if type == "object" then .closed_by // "" else "" end' "$gatepass" 2>/dev/null)" != close-run.sh ]; then
+      run_item "a gate pass from close-run.sh" "$(printf 'Close the run with task-runner'"'"'s scripts/close-run.sh from the repo root (run.md step 4): '"$trel"'/gate-pass.json names HEAD %s, but close-run.sh did not write it (no "closed_by":"close-run.sh"), so nothing checked the suite receipt, park-check or coverage-close for it. The script checks them, reads the card counts from the index, writes the pass and closes the run.' "${head:0:12}")"
     fi
     # `Verify: range` in the index header (from an overseer brief, or task-runner's own range question) verifies once per run: no per-card control or review is owed; the range review and a teeth lens below are.
     local range_mode=0
@@ -722,7 +781,7 @@ run_clause() {
           run_item "a test-teeth lens over the range" "$(printf 'Dispatch one red-team refuter with the does-the-test-have-teeth lens over the run'"'"'s range (task-runner'"'"'s code-redteam skill), its prompt opening with "RT-LENS: teeth-%s": this run verifies the whole range once instead of per card (Verify: range in its index), so that lens replaces the per-card negative controls. Or record why not with scripts/reduction-record.sh --kind redteam --id <ref> --reason "<why>".' "${head:0:12}")"
       fi
     fi
-    local ids skipids tp said pm report idl id n re hx missing tab
+    local ids skipids ndl tp pm report idl id n re hx missing tab after crit nmiss
     if [ "$v" = "complete" ]; then
       tab=$(printf '\t')
       # Each id the closing report owes, then the record names that name it too: a review skip, a reduction, a hand-written
@@ -740,19 +799,20 @@ run_clause() {
         END { for (i = 1; i <= k; i++) print o[i] a[o[i]] }' | sort)
       # A skipped card is closed but not delivered: the closing report names it (its index row is the record).
       skipids=$(printf '%s\n' "$iskip" | sed '/^$/d' | sort -u)
-      if [ -n "$ids" ] || [ -n "$skipids" ]; then
-        tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null); said=""
-        [ -z "$tp" ] || [ ! -r "$tp" ] || said=$(jq -nRr 'inputs | fromjson? | select(type == "object" and .type == "assistant") | .message.content[]? | select(type == "object" and .type == "text") | .text' "$tp" 2>/dev/null | tail -"$DISCLOSURE_TAIL_LINES")
-        # A skipped card is named in the closing report (CLOSING_JQ): a mid-run "skipping 03 for now" names nothing.
+      # Each success criterion close-run.sh found undelivered (coverage-close's missing:, partial: and uncovered: lines).
+      ndl=$(jq -r 'if type == "object" and (.not_delivered | type) == "array" then .not_delivered[] | strings | select(length > 0) else empty end' "$gatepass" 2>/dev/null)
+      if [ -n "$ids" ] || [ -n "$skipids" ] || [ -n "$ndl" ]; then
+        tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
+        # Every id, skipped card and criterion is named in the closing report (CLOSING_JQ), the payload's final message when it
+        #   carries one (it may not have reached the transcript file yet): a mid-run "skipping 03 for now" names nothing.
         pm=$(printf '%s' "$input" | jq -r '.last_assistant_message // empty' 2>/dev/null); report=$pm
         [ -z "$tp" ] || [ ! -r "$tp" ] || report=$(tail -n "$TRANSCRIPT_TAIL_LINES" "$tp" 2>/dev/null |
           jq -nRr --arg m "$pm" "[inputs | fromjson?] | $CLOSING_JQ" 2>/dev/null) || report=$pm
-        # The payload's report may not have reached the transcript file yet.
-        said="$said${report:+
+        said=$report
+        [ "$scripted" = 1 ] || [ -z "$tp" ] || [ ! -r "$tp" ] || said="$(jq -nRr 'inputs | fromjson? | select(type == "object" and .type == "assistant") | .message.content[]? | select(type == "object" and .type == "text") | .text' "$tp" 2>/dev/null | tail -n "$DISCLOSURE_TAIL_LINES")${report:+
 $report}"
         missing=""
-        # Each id in the assistant text's last DISCLOSURE_TAIL_LINES lines, or a record name naming it, as a whole token: nc-070
-        #   is not nc-07, and range-1203ab holds no card 03.
+        # Each id in the closing report (an unmarked run: or the last DISCLOSURE_TAIL_LINES lines of assistant text), or a record name naming it, as a whole token: nc-070 is not nc-07, and range-1203ab holds no card 03.
         [ -n "$said" ] || ids=""
         while IFS= read -r idl; do
           [ -n "$idl" ] || continue
@@ -774,6 +834,24 @@ EOF
         done
         if [ -n "$missing" ]; then
           run_item "naming skipped steps in the report" "$(printf 'Name each skipped card (closed, not delivered) on its own line, Skipped: <id> — <why>, and each skipped or reduced step the closing report never names, and why it was cut, and each nc-<card> whose control went red with no runner signature or whose record is unreadable, and how:%s (details in the index'"'"'s card table, '"$trel"'/rv/, nc/ and reductions/).' "$missing")"
+        fi
+        # A criterion no done card delivers closes the run only when the report names it at or after a Not delivered: line, or a
+        #   line holding that heading alone (the user's pick, 2026-12-09), lowercased, * and backticks dropped, blank runs as one space.
+        if [ -n "$ndl" ] && [ -z "$report" ]; then
+          say "[candor] The closing report could not be read, so its Not delivered: lines were not checked against $trel/gate-pass.json."
+        elif [ -n "$ndl" ]; then
+          after=$(printf '%s\n' "$report" | tr -d '*`' | tr '[:upper:]' '[:lower:]' |
+            awk '/not delivered:/ || /^[ \t#>-]*not delivered[ \t]*$/ { on = 1 } on' | tr -s ' \t\n' '   ')
+          nmiss=""
+          while IFS= read -r crit; do
+            [ -n "$crit" ] || continue
+            case " $after " in *" $(printf '%s' "$crit" | tr '[:upper:]' '[:lower:]' | tr -d '*`' | tr -s ' \t\n' '   ' | sed 's/^ //; s/ $//')"*) ;;
+              *) nmiss="$nmiss
+    - $crit" ;; esac
+          done <<EOF
+$ndl
+EOF
+          [ -z "$nmiss" ] || run_item "naming what was not delivered" "$(printf 'Name each success criterion the run did not deliver in the closing report, under a Not delivered: line, as close-run.sh printed it (its missing:, partial: and uncovered: lines; '"$trel"'/gate-pass.json not_delivered). The report never names:%s' "$nmiss")"
         fi
       fi
     fi
@@ -797,6 +875,11 @@ EOF
     say "$(printf '[candor] The task-runner run %s is not finished, but %s background worker(s) are still running, so this stop is allowed.\n  The check runs again when the last worker reports back.' "$slug" "$waiting")"
     return 0
   fi
+  how="write $trel/gate-pass.json as {\"head\":\"$head\"} plus the card counts, and rename
+    active-run.json to closed-run.json (run.md step 4)."
+  [ "$scripted" = 0 ] || how="run task-runner's scripts/close-run.sh from the repo root (run.md step 4): it checks the suite receipt and the
+    verdict for HEAD ${head:0:12}, reads the card counts from the index, writes $trel/gate-pass.json and renames active-run.json
+    to closed-run.json."
   run_msg=$(printf '[candor] The task-runner run %s is not finished: HEAD %s has no recorded pass of behavioral-gate.sh, so do not end the turn here.
   Cards left: start the next card with a tool call now; naming it in prose and stopping leaves the user waiting.
   Need a decision: ask it with AskUserQuestion. Blocked: park the card with a reason.
@@ -804,10 +887,9 @@ EOF
     repo root, in the background, run task-runner'"'"'s scripts/behavioral-gate.sh --isolate --changed "<the run'"'"'s touched
     files>" with a Bash timeout of 7200000 (the default can stop it at 30 minutes). --isolate makes and removes its
     own worktree: do not build a checkout or write any .env for it.
-    Then write '"$trel"'/gate-pass.json as {"head":"%s"} plus the card counts, and rename
-    active-run.json to closed-run.json (run.md step 4). The repo'"'"'s own test suite passing does not replace this.
+    Then %s The repo'"'"'s own test suite passing does not replace this.
   No rush: run one shell step per call and read its result; a denied or failed call ran nothing.
-  Not running this task list? The run file is left over: delete '"$trel"'/%s.' "$slug" "${head:0:12}" "$head" "${sentinel##*/}")
+  Not running this task list? The run file is left over: delete '"$trel"'/%s.' "$slug" "${head:0:12}" "$how" "${sentinel##*/}")
   run_note="candor sent the turn back: the task-runner run $slug is not finished."
   run_owed="candor let the turn end, but the task-runner run $slug still owes a recorded behavioral-gate pass for this commit."
   verdict="run"
@@ -821,8 +903,8 @@ run_aside() {
   local tp hp
   tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
   [ -n "$tp" ] && [ -r "$tp" ] || return 1
-  hp=$(tail -n "$TRANSCRIPT_TAIL_LINES" "$tp" 2>/dev/null | jq -rs '
-    [ .[] | select(.type=="user" and (.isMeta != true) and (.isCompactSummary|not))
+  hp=$(tail -n "$TRANSCRIPT_TAIL_LINES" "$tp" 2>/dev/null | jq -rs "$TEXT_DEFS"'
+    [ .[] | select(type == "object") | ide_skip | select(.type=="user" and (.isMeta != true) and (.isCompactSummary|not))
           | (if (.message.content | type) == "string" then .message.content
              else ((.message.content // []) | map(select(.type=="text") | .text) | join("\n")) end)
           | select(length > 0)

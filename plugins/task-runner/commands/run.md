@@ -135,7 +135,10 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    never hand-edit past a refusal); collect scope-lock follow-ups as a backlog
    list, never as in-run detours. No status HTML — the index and the
    conversation are the run's views (per the task-execution skill).
-4. First the **whole-range review**: invoke `/code-review:review <start_sha>..HEAD` (Skill
+4. First `bash "${CLAUDE_PLUGIN_ROOT}/scripts/close-run.sh" --check --session "${CLAUDE_SESSION_ID}"`, which reads the index
+   alone and changes nothing. Exit 1 names what the close below would refuse; fixing it can take a commit, which would make the
+   review and both gates stale, so fix it now. It also lists the criteria `Not delivered so far:`.
+   Then the **whole-range review**: invoke `/code-review:review <start_sha>..HEAD` (Skill
    tool; `start_sha` is in `active-run.json`) with `RV-RANGE: <first 12 of HEAD>` in its
    arguments and a lens for knowledge duplicated across cards. The review observer records
    that marker, and candor's clause 4 requires the record at the closing HEAD. Required:
@@ -150,26 +153,14 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    diagnosis is wrong, not the fix. Standing: agent-graded, because no script reads finding severity across passes. A skip needs the user's
    approval and `scripts/review-skip.sh --card range-<HEAD12> --reason "<why>"` (no
    code-review installed: `--exempt no-reviewer-installed`), and appears under `Skipped:`.
-   Then, for a taskmaster index, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/coverage-close.sh" --index <index>`
-   and copy its `missing:`/`partial:`/`uncovered:` lines into the final report under
-   `Not delivered:` (exit 1 means a spec criterion has no done card; the run may still close).
-   Standing: gate where run.
-   Then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/park-check.sh" --index <index>`. Each
-   `unclassified:` card was parked on no stated reason: make its smallest step and run its
-   verify now, then park it with what that showed, or close it. Each `split-orphan:` is an
-   index error to fix. Re-run until it exits 0; the report groups parked cards by reason
-   (task-execution § Hard cards). Each `skipped:` card is closed but not delivered (exit
-   unaffected): the report names it on its own line, `Skipped: <id> — <why>`, and its criteria
-   stay in `Not delivered:`. Standing: gate where run; candor's clause 4 holds the report to
-   naming each skipped card, its number on a line that says skipped (**gate** with candor installed; such a
-   line naming the number for another reason also passes).
-   Then finish with BOTH completion gates, never one alone:
+   Then run BOTH completion gates, never one alone:
    - the full project check suite (catches lint/type/build regressions), run after the run's
      last commit through
      `bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-receipt.sh" run --name suite -- bash -c '<whole suite>'`.
      The whole suite goes in as ONE argument: unquoted, the shell splits `a && b` and only `a`
      is recorded. It records the pass at this commit so `/git-workflow:finish` can reuse it; a
-     commit after it makes the receipt stale. AND
+     commit after it makes the receipt stale. A failed run stays recorded when another command passes: after a mistyped
+     first command, run the real suite with `--replaces-failed "<why>"`, which records both. AND
    - the **behavioral-gate** on the run's changed files —
      `"${CLAUDE_PLUGIN_ROOT}/scripts/behavioral-gate.sh" --isolate --changed "<the run's
      touched files>" [--entrypoint <bin>] [--differential 'flag::with::without']
@@ -201,34 +192,54 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
      has no test runner here at all (React files in a repo with no JS runner) is the one
      red verdict with a recorded exit: run
      `bash "${CLAUDE_PLUGIN_ROOT}/scripts/reduction-record.sh" --kind coverage --id bg-<first 12 chars of HEAD> --reason "<which files, why no runner>"`
-     for the HEAD the gate ran on, then record the gate pass below as for a green gate.
+     for the HEAD the gate ran on, then close the run below as for a green gate.
      candor's Stop gate accepts that verdict only with that record for that HEAD. Code
      whose runner exists but has no tests is not this case: write the tests.
-   On BOTH green (or the recorded no-runner exit), record the pass to `.cc-artifacts/task-runner/gate-pass.json` as ONE JSON
-   object — `{"head":"<git rev-parse HEAD>"}` for a plain run; for a taskmaster-index
-   run the SAME single object also carries
-   `"index_path":"<00-INDEX.md>","cards_total":N,"cards_done":N,"cards_parked":N` from
-   the index bookkeeping, plus `"cards_skipped":N` when a card was skipped (JSON integers,
-   the counts together — never a second write that would clobber `head`) — and only THEN,
-   with every card done, parked or skipped and the counts recorded, rename `active-run.json` to `closed-run.json` (`mv`, which
-   keeps its time) **and clear this session's phase sentinel** with taskmaster's writer,
-   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase.sh" clear --session "${CLAUDE_SESSION_ID}"` (this session's file and its
-   legacy twin, with or without taskmaster; never touch the file yourself), then print the
-   completion report table (task / status / verify command / evidence), parked tasks
-   with reasons, each skipped card on its own line, `Skipped: <id> — <why>`, the follow-up backlog, and every recorded reduction by id and reason —
-   `bg-<HEAD12>` when the no-runner exit was taken — and, beside the result, the one line
-   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/run-cost.sh"` prints: what the run itself cost. When cards touched UI, the report also carries one Screens table (screen · width · before · after · not observed) per `skills/task-execution/references/ui-walk.md`, whose walk is also the `--evidence` for that no-runner record.
+   - **No suite that can pass** — the project has none, it was red before this run, or it rewrites files git sees: record
+     that for this HEAD the same way, `--kind suite --id suite-<first 12 chars of HEAD> --reason "<which, and why>"`.
+     A suite this run broke is not this case: fix it.
+   Then close the run with ONE call, from the repo root, after both gates:
+   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/close-run.sh" --session "${CLAUDE_SESSION_ID}"`. It counts
+   the cards through `card-status.sh`, runs `coverage-close.sh` and `park-check.sh` on the registered index, checks the
+   suite receipt (`check-receipt.sh check --name suite`) and the behavioral-gate record for HEAD (or the reduction recorded for either),
+   and only then writes `.cc-artifacts/task-runner/gate-pass.json` itself (the counts it read from the index, never yours),
+   renames `active-run.json` to `closed-run.json`, clears this session's phase sentinel and runs `run-cost.sh`. Never
+   write either file or rename the run file yourself: a hand-written one draws a note, and candor sends back a pass
+   close-run.sh did not write. Its exit:
+   - **1, not closable yet**: no pass is written, one naming HEAD is removed, and a `closed-run.json` is active again. Fix each
+     line it prints, then run it again (it re-runs coverage-close and park-check). `index:` — the index is gone, or its card
+     table has no numbered row. `status:` — a cell with no status word (`complete`, `merged`, `✅` in a run started before 0.68.10):
+     write the card's true status with the `card-status.sh` call the line names; never copy it into `Not delivered:`.
+     `open:` — finish, park or (the user dropped it) skip the card. `unclassified:` — a card parked on no stated reason: make
+     its smallest step and run its verify now, then park it with what that showed, or close it. `split-orphan:` — an index
+     error to fix. `suite:` or `behavioral gate:` — that gate is not green for HEAD: run it, or fix what it
+     reports; a gate `still running` is waited for, never started again. A `suite:` line naming a command that was not the
+     suite is replaced with `--replaces-failed`, as above.
+   - **2**: no registered run, a `closed-run.json` left by another session or an unrelated commit, or the run is another session's or branch's;
+     the line says what to do.
+   - **0, closed**: copy the lines it prints into the closing report as printed. `Cards:` the counts. `Coverage:` checked, or
+     not checked and why (no `## Coverage` table, coverage-close's exit 3, or no taskmaster index): then say so, and do not
+     call coverage a gate for this run. `Not delivered:` each success criterion with no done card (`missing:`), only some
+     (`partial:`) or none at all (`uncovered:`); the run still closes. Then each skipped card on its own line, `Skipped: <id> — <why>`,
+     closed but not delivered. Each parked card with its reason (group them by reason, task-execution § Hard cards). A
+     `Reduced: bg-<HEAD12>` or `Reduced: suite-<HEAD12>` line when that exit was taken. Last, the `Process cost` line, what the run itself cost.
+   Standing: **gate** (`scripts/__tests__/close-run.test.sh`) for what close-run.sh computes and refuses; with candor installed,
+   clause 4 sends back a stop whose gate pass close-run.sh did not write, whose counts differ from the index, or whose
+   closing report leaves out a `Not delivered:` criterion or a skipped card (**gate**; a line naming them for another reason
+   also passes). Whether criteria are delivered is not gated: a `missing:` line only has to be named. That this step calls
+   the script is agent-graded; candor's check for its `closed_by` closes that gap.
+   Then print the completion report: the table (task / status / verify command / evidence), close-run.sh's lines, the
+   follow-up backlog, and every recorded reduction by id and reason. When cards touched UI, the report also carries one Screens table (screen · width · before · after · not observed) per `skills/task-execution/references/ui-walk.md`, whose walk is also the `--evidence` for that no-runner record.
    The rename, not a delete: the stop after the report is where candor's clause 4 reads
    the records (reviewer, control, range, disclosure), and it retires `closed-run.json`
    when they hold. The review observer and the skip-consent note still treat it as the run,
    so a review that block asks for is recorded; every other hook reads only
    `active-run.json`, so the run reads as ended at once. Without candor nothing retires
-   the closed file, and the next registration deletes it.
-   If either gate is RED, other than
-   that recorded exit, the run is not
-   complete — do not print a done report. A run may not report complete while any card
-   is neither done, parked nor skipped; the completion gate checks the recorded card counts for
-   index runs.
+   the closed file, and the next registration deletes it. close-run.sh run again, at the same HEAD or after a later
+   commit (a fix after a send-back, a retried card), closes the same run again, its records still counting, and
+   reopens it (`closed-run.json` back to `active-run.json`) when a card is open again.
+   If either gate is RED, other than a recorded exit, the run is not complete: close-run.sh refuses it, and no done
+   report is printed. A run may not report complete while any card is neither done, parked nor skipped.
 
 5. Handoff — on a green completion report, if the git-workflow plugin is
    installed, ask ONE AskUserQuestion, "The run passed. What should happen to the
@@ -247,7 +258,7 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    `.claude-plugin/plugin.json`); with an older one, invoke `/git-workflow:finish`
    without it. Discard is never offered here; it stays behind `/git-workflow:finish`
    without `--to`. Standing: agent-graded. If tasks were parked, offer instead:
-   "Retry parked tasks now" / "Stop here" — one offer, not both. Headless: print the
+   "Retry parked tasks now" (then step 4 again, its close-run.sh call included) / "Stop here" — one offer, not both. Headless: print the
    exact next command.
 
 **Goal marker** (`Goal: true` in `00-INDEX.md`) — hands-off

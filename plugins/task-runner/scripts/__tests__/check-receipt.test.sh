@@ -71,6 +71,21 @@ seeded; in_r run --name suite -- false >/dev/null 2>&1; out=$(in_r run --name su
 [ "$r" = 0 ] && case "$out" in *"keeps the failed run of a different command"*"(false)"*) true ;; *) false ;; esac \
   && ok "a different command cannot replace a failed one at the same commit and tree, and run says so" || bad "masking message" "rc=$r out=<$out>"
 is_stale "$R" "so false then true still reads stale" "suite failed"
+out=$(in_r run --name suite --replaces-failed "the wrong command" -- false x 2>&1); r=$?
+[ "$r" = 1 ] && case "$out" in *"takes a passing run"*) true ;; *) false ;; esac && ok "--replaces-failed with a failing run replaces nothing and says so" || bad "--replaces-failed, failing" "rc=$r out=<$out>"
+is_stale "$R" "and the first failure stands" "suite failed"
+out=$(in_r run --name suite --replaces-failed "the wrong command" -- true 2>&1); r=$?
+[ "$r" = 0 ] && ok "--replaces-failed lets a passing run of another command replace the failure" || bad "--replaces-failed" "rc=$r out=<$out>"
+out=$(check "$R"); r=$?
+[ "$r" = 0 ] && case "$out" in "fresh: suite passed at "*"(true); it replaced the failed run of false (exit 1): the wrong command") true ;; *) false ;; esac \
+  && ok "check says what the passing run replaced, and why" || bad "replaced line" "rc=$r out=<$out>"
+in_r run --name suite -- true >/dev/null 2>&1; out=$(check "$R")
+case "$out" in *"it replaced the failed run of false"*) ok "the same command run again keeps saying so" ;; *) bad "replaced line kept" "out=<$out>" ;; esac
+in_r run --name suite --replaces-failed "" -- true >/dev/null 2>&1; r=$?
+[ "$r" = 3 ] && ok "--replaces-failed with no reason is a usage error" || bad "--replaces-failed, empty" "rc=$r"
+seeded; in_r run --name suite --replaces-failed "nothing to replace" -- true >/dev/null 2>&1
+is_fresh "$R" "--replaces-failed with nothing to replace records a plain run"
+case "$(check "$R")" in *replaced*) bad "a plain run says it replaced one" "$(check "$R")" ;; *) ok "and says it replaced nothing" ;; esac
 seeded; in_r run --name suite -- sh -c "test -e '$WS/flag'" >/dev/null 2>&1; touch "$WS/flag"
 in_r run --name suite -- sh -c "test -e '$WS/flag'" >/dev/null 2>&1; rm -f "$WS/flag"
 is_fresh "$R" "the same command run again replaces its own failure"
