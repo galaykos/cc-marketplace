@@ -15,6 +15,75 @@ or Claude) fixes it in-session instead of at CI. Shares check logic with
 validate.sh via scripts/lib/plugin-checks.sh — no drift.
 ```
 
+### Prose fidelity (2026-12-09)
+
+A third warning, from the review of DeadInternetStudios/100x-engineer-skill (lesson 1).
+An Edit or MultiEdit pair on a skill, a reference, a command or an agent under plugins/
+whose replacement is non-empty and shorter than the text it replaced is compared with
+`pc_prose_fidelity`; a Write is compared with HEAD's copy when the file got shorter. HEAD,
+not the text just before the Write: an uncommitted Edit earlier in the session counts as
+that Write's change, and a Write shorter than the text before it but not than HEAD is
+never read (the payload's pre-write field was not verified, so it is not used). The
+warning names what was lost (a negation, a condition word, a binding modal traded for a
+permissive one, a code span, a number, a link) and asks for each to be put back unless
+losing it was the point. Why at the edit and not in validate.sh, with the measurements:
+rationale/derivations/scripts-lib.md § pc_prose_fidelity. The message goes through
+`printf %b`, so backslashes in a code span are doubled first: an unescaped `\c` there
+would end the message mid-word. guard-tests.sh: seven Edit cases (two naming four kinds
+between them, a backslash span, a longer rewrite, a lossless shorter one, a pure deletion,
+a README) plus a MultiEdit case and a Write case run from a mirror repo with one committed
+skill, since the old text of a Write is HEAD's copy.
+
+## scripts/smoke/plugin-data-state-tests.sh
+
+The header as it stood until 2026-12-09, moved here verbatim when the file was next touched:
+
+```text
+Drives a prompt, an edit and a stop through every registered hook in two identical scratch
+repos — CLAUDE_PLUGIN_DATA unset (control) and set per plugin (treatment) — and checks that
+moved hook state (the plugin-data rows of git-workflow's marketplace-scratch.tsv) leaves the
+repo only when the variable is set. The control arm must create .cc-artifacts/code-review/, or the
+treatment's absence check would pass on a run where no hook wrote anything. The test edit adds a
+comment line because density.sh judges, and so writes state for, only an edit that adds prose.
+Every hook runs under env -i with HOME, CLAUDE_CONFIG_DIR and TMPDIR inside the temp dir.
+WHAT IT DOES NOT CATCH: only UserPromptSubmit, Pre/PostToolUse on Edit and Stop are fired, so a
+writer on another event — compact-capsule.sh (SessionStart compact), SubagentStop, PostToolUse on
+Agent|Task|Skill or Bash — could still write into the repo unnoticed. The host itself was measured
+exporting CLAUDE_PLUGIN_DATA only to SessionStart; this harness sets it for every event.
+```
+
+**Footprint check (2026-12-09, lesson 16 of the DeadInternetStudios/100x-engineer-skill review).**
+That repository runs every short sequence of its installer's real steps and checks lifecycle
+properties, two of which fit hooks: keeps-owners-files and writes-only-its-roots. This harness
+already fires every registered hook in two scratch repos, so it gained one assertion per arm
+instead of a new harness. After the hooks ran, `git status --porcelain --untracked-files=all`
+in each repo may list only the two files the harness itself edited (`src/app.test.js`,
+`styles.css`) and paths under `.cc-artifacts/` or `.claude/`, and both edited files must still
+hold exactly what the harness wrote. Measured 2026-12-09: both arms pass with every hook of the
+tree, in under 3 s for the whole harness. The mutant `hook-footprint-stray-write` in
+`scripts/gate-mutations.tsv` makes skill-router's `route.sh` write `STRAY-WRITE` into the
+project and must turn this harness red. Not caught: a hook writing to a path inside
+`.cc-artifacts/` or `.claude/` that belongs to another plugin; a write on an event this harness
+never fires; a file changed and restored before the hooks return.
+
+## scripts/gate-mutations.sh
+
+Added 2026-12-09, lesson 3 of the DeadInternetStudios/100x-engineer-skill review. That repository keeps about 150 hand-named defects in `scripts/eval-mutations.mjs`, each `[name, file, exact text, replacement, test files]`: it copies the repo, refuses to start unless the tests are green, and reports `CANNOT PLANT` when the text is not found exactly once, so a refactor that moves the code cannot silently disarm a row. This repository already proves its checks with mutants, but by hand and once: candor's derivation records "a mutant it kills" for each clause, task-runner's "Mutation check: removing …", wave 1 and 2 of this review did the same for `pc_scan_floor`, `pc_hidden_chars` and `pc_prose_fidelity`. None of those is re-run, so a later edit that weakens a harness keeps every check green while the defect it once caught would now pass.
+
+**What it does.** `scripts/gate-mutations.tsv` holds one row per named defect: name, file, the exact text to find, its replacement, and the harness command that must turn red. The runner copies the working tree once (tracked and untracked-not-ignored files, committed into a fresh git repo so harnesses that read git still work), runs every distinct harness on the unmutated copy (`BASELINE RED`, exit 2, when one is already red), each in its own copy so residue never reaches the base; then for each row copies the base, plants the defect (`CANNOT PLANT` unless the find text occurs exactly once, read and written with line ends kept) and runs the harness under `timeout` when the host has it. A harness still green is `SURVIVED`; one still running at `--max-seconds` is `TIMEOUT`, a failure, because a hang is not a catch. Exit 0 only when every row is `KILLED`. Rows travel inside the script on a 0x1f separator: tab is whitespace to `read`, so an empty replacement (a row that deletes text) once collapsed and shifted the harness into the replace field. In find and replace, `\t`, `\n` and `\\` are a tab, a newline and a backslash; every other backslash is literal, so a row can name `\u2060` as text.
+
+**The first ten rows, measured 2026-12-09.** The validate.sh checks from waves 1 and 2 (scan floor, hidden characters, prose fidelity), the skill byte ceiling, authoring-guard's Write branch, candor's naked-claim verdict, command-guard's force-push deny, secret-scanning's AWS access-key prefix, ask-ledger's two-block cap, and a stray write from skill-router's `route.sh` that `plugin-data-state-tests.sh`'s footprint check must catch. All ten KILLED; nine took 3 min 45 s with another suite running on the same machine, and the footprint row alone took 6 s. Each row was chosen because a DENY-capable or blocking path depends on that one line and an existing harness claims to cover it.
+
+**Self-test.** `scripts/smoke/gate-mutations-tests.sh` drives the runner with throwaway registries: KILLED exits 0, an empty replacement included; SURVIVED, TIMEOUT, a find text absent or doubled and a missing file exit 1; a red baseline and a malformed row exit 2; a `\t` in find matches a tab; `--list` reads the live registry. Eleven cases, under 6 s.
+
+**CI.** Its own job, `gate-mutations`, one named step that runs the self-test and then the registry, with `timeout-minutes: 20`: the rows run serially and would lengthen the validate job by minutes. It added one named, fail-capable step; CLAUDE.md carries the count.
+
+**Rule for the registry.** A row that prints `CANNOT PLANT` is re-aimed at the line's new form, never deleted to turn the run green; a `SURVIVED` row means the harness lost a case, and the fix is the case. Growth is by hand: add a row when a check gains a path worth keeping.
+
+**Review fixes, 2026-12-09.** The wave 4 review found the empty-replacement misparse (reproduced: a delete-a-line row ran an empty harness and printed SURVIVED), baselines run in the shared base, a hang counted as KILLED, an INT/TERM trap that removed the scratch dir and kept looping, CRLF files rewritten with LF, and an extract-then-move that a top-level `base` entry would break. All six are fixed and the self-test holds the first and third.
+
+**What it does not catch.** Defects nobody named; a harness that turns red for an unrelated reason after the plant (it reads as KILLED); a row whose replacement is equivalent to the original (it would read SURVIVED and need re-aiming); a hang on a host with no `timeout` command, which runs until the CI job's limit.
+
 ## scripts/bash32-check.sh
 
 Added 2026-12-07 (branch `fix/bash32-portability`). macOS ships GNU bash 3.2.57 as `/bin/bash`, and a hook whose shebang is `#!/bin/bash` runs under it there even when a newer bash is first on `PATH`.

@@ -1,15 +1,7 @@
 #!/usr/bin/env bash
-# Drives a prompt, an edit and a stop through every registered hook in two identical scratch
-# repos — CLAUDE_PLUGIN_DATA unset (control) and set per plugin (treatment) — and checks that
-# moved hook state (the plugin-data rows of git-workflow's marketplace-scratch.tsv) leaves the
-# repo only when the variable is set. The control arm must create .cc-artifacts/code-review/, or the
-# treatment's absence check would pass on a run where no hook wrote anything. The test edit adds a
-# comment line because density.sh judges, and so writes state for, only an edit that adds prose.
-# Every hook runs under env -i with HOME, CLAUDE_CONFIG_DIR and TMPDIR inside the temp dir.
-# WHAT IT DOES NOT CATCH: only UserPromptSubmit, Pre/PostToolUse on Edit and Stop are fired, so a
-# writer on another event — compact-capsule.sh (SessionStart compact), SubagentStop, PostToolUse on
-# Agent|Task|Skill or Bash — could still write into the repo unnoticed. The host itself was measured
-# exporting CLAUDE_PLUGIN_DATA only to SessionStart; this harness sets it for every event.
+# plugin-data-state-tests.sh — fires a prompt, two edits and a stop through every registered hook in a control and a CLAUDE_PLUGIN_DATA scratch repo: moved state must leave the repo only with the variable set, and no hook may change an owner file or write outside .cc-artifacts/ and .claude/.
+# Misses: events it never fires (SessionStart, SubagentStop, PostToolUse on Agent|Task|Skill or Bash), so a writer there goes unseen; payload shapes beyond these few; the host exports CLAUDE_PLUGIN_DATA only to SessionStart, this sets it for every event.
+# Why, limits, history: rationale/derivations/scripts.md § scripts/smoke/plugin-data-state-tests.sh
 set -u
 cd "$(dirname "$0")/../.." || exit 2   # repo root
 command -v jq  >/dev/null 2>&1 || { echo "SKIP: jq not available"; exit 0; }
@@ -174,6 +166,21 @@ if [ -z "$miss" ]; then
 else
   fail "moved state landed under CLAUDE_PLUGIN_DATA" "missing:$miss"
 fi
+
+# Footprint: every hook together changed no file of the owner's but the two this harness edited, left those as written, and
+# created nothing outside .cc-artifacts/ and .claude/ (the lifecycle properties keeps-owners-files and writes-only-its-roots).
+for a in ctl trt; do
+  repo="$T/$a/proj.app"
+  stray=$(iso git -C "$repo" status --porcelain --untracked-files=all 2>/dev/null | cut -c4- \
+    | grep -vxE 'src/app\.test\.js|styles\.css' | grep -vE '^"?\.(cc-artifacts|claude)/' | tr '\n' ' ')
+  [ "$(cat "$repo/src/app.test.js")" = "$(printf '%s' "$TEST_AFTER")" ] || stray="$stray src/app.test.js(rewritten after the edit)"
+  [ "$(cat "$repo/styles.css")" = "$(printf '%s' "$CSS_AFTER")" ] || stray="$stray styles.css(rewritten after the edit)"
+  if [ -z "${stray// /}" ]; then
+    pass "footprint ($a) — hooks touched no owner file and wrote only under .cc-artifacts/ and .claude/"
+  else
+    fail "footprint ($a) — hooks touched no owner file and wrote only under .cc-artifacts/ and .claude/" "changed or created: $stray"
+  fi
+done
 
 # The key carries the repo's basename on purpose; a leak is its parent/basename fragment.
 frag=$(printf '%s' "trt/proj.app" | LC_ALL=C tr -c 'A-Za-z0-9_-' '-')

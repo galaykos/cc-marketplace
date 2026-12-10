@@ -103,13 +103,20 @@ the three call sites in src/billing/ that rely on the null return" is
 pushback; "I think it's fine as is" is a shrug. And if later evidence proves
 the pushback wrong, state the correction plainly and implement — no essay.
 
+Rejecting more than half of one review's findings is itself a signal: reread
+each rejection from the reviewer's side before sending it, because the usual
+error is defending your own work. A finding that comes back after you fixed it
+means the fix missed the cause: reproduce the reviewer's evidence first, and
+never send the same fix twice. Standing: **agent-graded**.
+
 ## Blocking defects vs preferences
 
 Correctness, security, data loss, broken contracts: blocking — fix before
 merge, no negotiation. Naming taste, structural style, "I would have used a
 map here": preferences — worth considering, fine to decline with a reason.
 Label which is which in both directions; treating preferences as blockers
-stalls work, and treating defects as preferences ships them.
+stalls work, and treating defects as preferences ships them. A finding that
+carries no severity counts as blocking until its author says otherwise (**agent-graded**).
 
 ## After applying
 
@@ -117,7 +124,9 @@ Re-run the FULL suite, not just the tests near the touched lines. Review fixes
 are edits made under social pressure with attention on the reviewer, not the
 system — exactly the conditions that produce regressions two modules away.
 The change that goes back for re-review is the verified one, and the reply
-says what changed and how it was re-verified, not just "done".
+says what changed and how it was re-verified, not just "done". A fix whose
+finding you never reproduced failing and then passing is reported as "fixed,
+not re-checked", never as verified. Standing: **agent-graded**.
 
 ## Inline review threads on a PR
 

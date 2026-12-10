@@ -1,0 +1,13 @@
+# Named defects for scripts/gate-mutations.sh: each must turn its harness red. TAB-separated:
+# name<TAB>file<TAB>find<TAB>replace<TAB>harness. In find and replace, \t is a tab, \n a newline, \\ a backslash; any other backslash is literal.
+# The find text must occur exactly once in its file. A row whose code moved prints CANNOT PLANT: re-aim it, never delete it to go green.
+scan-floor-zero-only	scripts/lib/plugin-checks.sh	[ "$visited" -gt 0 ] && [ "$visited" -ge "$tracked" ] && return 0	[ "$visited" -gt 0 ] && return 0	bash scripts/smoke/validate-fixtures/gate-fixtures-check.sh
+hidden-chars-no-bom	scripts/lib/plugin-checks.sh	\u2060\ufeff\u00ad	\u2060\u00ad	bash scripts/smoke/validate-fixtures/gate-fixtures-check.sh
+prose-fidelity-negation-per-word	scripts/lib/plugin-checks.sh	if sum(nn.values()) < sum(on.values()):	if on - nn:	bash scripts/smoke/validate-fixtures/gate-fixtures-check.sh
+skill-budget-byte-ceiling	scripts/lib/plugin-checks.sh	if [ "$bytes" -gt 16000 ]; then	if [ "$bytes" -gt 160000 ]; then	bash scripts/smoke/guard-tests.sh
+authoring-guard-write-unread	scripts/authoring-guard.sh	[ "$(wc -c < "$fn")" -lt "$(wc -c < "$fo")" ]	[ "$(wc -c < "$fn")" -gt "$(wc -c < "$fo")" ]	bash scripts/smoke/guard-tests.sh
+candor-naked-claim-passes	plugins/candor/hooks/gate.sh	else                          print "naked-claim" }')	else                          print "evidence" }')	bash plugins/candor/scripts/__tests__/gate.test.sh
+command-guard-force-push-asks	plugins/command-guard/hooks/destructive-guard.sh	deny\t git push( [^ ]+)* (--force	ask\t git push( [^ ]+)* (--force	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
+secret-scanning-aws-akia	plugins/secret-scanning/hooks/patterns.tsv	(A3T[A-Z0-9]|AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}	(A3T[A-Z0-9]|ASIA|ABIA|ACCA)[0-9A-Z]{16}	bash plugins/secret-scanning/scripts/__tests__/scan-hook.test.sh
+ask-ledger-third-block	plugins/ask-ledger/hooks/gate.sh	if [ "$n" -ge 2 ]; then	if [ "$n" -ge 3 ]; then	bash plugins/ask-ledger/scripts/__tests__/gate-hook.test.sh
+hook-footprint-stray-write	plugins/skill-router/hooks/route.sh	  [ -n "$cwd" ] && [ -d "$cwd" ] || exit 0	  [ -n "$cwd" ] && [ -d "$cwd" ] || exit 0; : > "$cwd/STRAY-WRITE"	bash scripts/smoke/plugin-data-state-tests.sh

@@ -173,6 +173,19 @@ jobs:
       # to echo its proof token, and exits 1 with no args. It stays a local
       # authoring harness, run by hand.
 
+  # Every row of scripts/gate-mutations.tsv plants one named defect in a scratch copy and must turn its harness red.
+  # Its own job: about 4 minutes of harness runs that would otherwise lengthen the validate job.
+  gate-mutations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Gate mutation registry (runner self-test, then each named defect must turn its harness red)
+        run: bash scripts/smoke/gate-mutations-tests.sh && bash scripts/gate-mutations.sh
+
   # The plugin harnesses were one serial step: 593 s of a 944 s run (run 43253645877). Four shards by
   # file index, each a fresh runner. Does NOT catch a harness that only passes after another one ran
   # in the same checkout; none is known to. A new shard count must change the matrix AND the modulus.
