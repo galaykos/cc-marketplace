@@ -112,8 +112,10 @@ convention.
    - **Motion.** When the request or target files carry animation signals — the same list
      the review fan-in detects (`framer-motion`/`motion`/`gsap`/`animejs` imports,
      `@keyframes`, `transition-*`/`animate-*` utilities, `animation-timeline`,
-     `@starting-style`, `document.startViewTransition`) — inject the Read path to
-     `${CLAUDE_PLUGIN_ROOT}/skills/motion-best-practices/SKILL.md` plus the matching library
+     `@starting-style`, `document.startViewTransition`), a `transition:` or `animation:`
+     declaration, an `el.animate()` call, or a decided `Motion:` line that names any movement
+     (a new page has no file to read a signal from) — inject the Read path to
+     `${CLAUDE_PLUGIN_ROOT}/skills/motion-best-practices/SKILL.md` plus, when a library is in use, its
      digest beside it (`references/motion.md` | `gsap.md` | `animejs.md`), as an absolute path.
    - **Data-dense surfaces.** When the target is a dashboard, data table, admin/CRM
      screen, or settings surface and the craft-layer plugin is installed, inject the

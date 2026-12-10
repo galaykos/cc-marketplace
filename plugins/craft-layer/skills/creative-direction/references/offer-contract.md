@@ -436,7 +436,7 @@ slot coverage. `/craft-layer:audit` reads THIS file (injected as a Read path) an
 - when a `craft/content-source.md` exists, the INGESTED COPY was reproduced rather than
   rewritten — claims, prices, tier and product names verbatim, legal blocks in full and not
   behind an interaction, every gaps-table row shipped as a visible `{{lorem}}` rather than as
-  invented copy, and every source row's fetch date inside the declared staleness window
+  invented copy (unless marked `invented-by-request`), and every source row's fetch date inside the declared staleness window
   (`content-source.md` owns the rules). No artifact → `not checked`;
 - the declared LENGTH matches what shipped, and on `long-scroll`: every spine slot answered
   first within roughly the opening third, the primary CTA recurring through the scroll on one

@@ -20,7 +20,7 @@ scratch) — never in the shipped tree. The audit globs for it by that exact nam
 - **The question rides the fork.** The content-source question is an ADDITIONAL question
   inside the fork's existing single `AskUserQuestion` call, never a call of its own:
   *"is there copy for this page already?"* — the live site named in the brief, a doc or
-  deck the user can paste, or none. One exchange, two questions — three on a redesign, whose
+  deck the user can paste, copy they want invented, or none. One exchange, two questions — three on a redesign, whose
   mode rides the same call (`redesign-preservation.md`).
 - **A brief-named URL or path is not a question at all.** It is a SUPPLIED INPUT: read it,
   do not ask permission to. The ask exists for the case where the brief names no source.
@@ -28,7 +28,25 @@ scratch) — never in the shipped tree. The audit globs for it by that exact nam
 **Headless, unattended, or unanswered → `source: none-located`**, and the build proceeds
 with visible `{{lorem}}` slots for every prose slot nobody supplied. That is the stated
 default, not a degraded path: an unattended run must never invent the client's claims
-because nobody was there to hand it theirs.
+because nobody was there to hand it theirs. A brief that itself orders the copy invented is
+the one exception, next.
+
+## `invented-by-request` — the user ordered the copy made up
+
+A demo, a fictional company, a concept page: nothing exists to look for, so `none-located`
+would be false. Record `source: invented-by-request` with an `Ordered:` line quoting the
+user's words, from the brief or the fork's answer. Calling the company, product or page
+fictional, made up or a demo is that order. **No quote, no value**: a brief that only
+names a product nobody can find is `none-located`. The prose slots the quote covers then ship
+written copy in place of `{{lorem}}`. An order for PART of the page ("make up the testimonials")
+keeps `partial` or `none-located` on the `source:` line, marks only those rows of the gaps
+table `invented-by-request`, and every other slot ships as before. What does not change:
+
+- a source the user owns or named as theirs still owes its row and is reproduced verbatim; a
+  style reference ("like that site") owes a row and is never copied;
+- figures, capability claims, and customer names and logos keep `content-depth.md`'s rules,
+  unless the order names them;
+- no quote, endorsement or figure is put in the mouth of a real person or company.
 
 ## Locating the copy
 
@@ -71,7 +89,8 @@ second version of it. Recording an obstacle is not the same as clearing one.
   or a "read more". They are also usually the best answer the page will ever get for the
   offer spine's **objection** slot ("what is the catch?"): they state the limits in the
   client's own approved words, which is exactly what the build must not write for itself.
-- **No copy for a slot → a visible `{{lorem}}`, never an invented substitute.** A plausible
+- **No copy for a slot → a visible `{{lorem}}`, never an invented substitute**, unless the user
+  ordered one (`invented-by-request`). A plausible
   marketing sentence the run wrote is indistinguishable, to every later reader, from a
   sentence the client approved — so it ships as their claim. A placeholder is visible,
   cheap to fill, and honest. Record every one of them in the artifact's gaps table.
@@ -118,7 +137,8 @@ reference, never paste it into the page.
 ```markdown
 # Content source — <product>
 Run: 2026-07-26T14:32Z · clickinator · /Users/dev/src/clickinator-craft-test
-source: located | partial | none-located
+source: located | partial | none-located | invented-by-request
+Ordered: "<the user's words>"   ← only where copy was ordered invented
 Staleness window: 30 days
 
 ## Sources
@@ -160,18 +180,21 @@ agrees with its siblings; every claim-to-block trace below is a reviewing agent'
 one exists, verifies:
 
 - every claim, price, tier name and product name on the page traces to a captured block —
-  a rewritten claim is one finding naming the block it came from;
+  a rewritten claim is one finding naming the block it came from (copy under
+  `invented-by-request` has no block and owes none);
 - every legal block in the artifact appears in the shipped tree IN FULL and is not behind
   an interaction (a disclaimer inside an accordion is a finding);
-- every gaps-table row shipped as a visible `{{lorem}}` rather than as invented copy, and
-  no gaps row quietly acquired a sentence the run wrote;
+- every gaps-table row not marked `invented-by-request` shipped as a visible `{{lorem}}` rather
+  than as invented copy, and no such row quietly acquired a sentence the run wrote;
 - every source row's `Last verified:` date is inside the declared staleness window;
 - every URL, repo path and attachment named in the contract's `Raw brief:` (and its
   `Upgraded brief:`) has a row here carrying a `Method` — fetched or failed. A named source
   with no row is one finding naming the source, at every tier: it is the shape a run leaves
   behind when it read the brief's URL, met a refusal, and built around it;
 - `source: none-located` with page copy that reads as authored marketing prose is a
-  finding — the run wrote what it said it had not located.
+  finding — the run wrote what it said it had not located;
+- `invented-by-request` on the `source:` line or a gaps row makes the written prose the
+  user's order, not a finding. No `Ordered:` quote beside it is one finding.
 
 No artifact persisted → `not checked (no content source persisted)`, never a pass and
 never a fail. A build that never ran the ingestion step is not a build that failed it.
@@ -186,7 +209,7 @@ never a fail. A build that never ran the ingestion step is not a build that fail
 - **Improved claim** — a verbatim line "tightened" into something the client never said.
 - **Trimmed disclaimer** — a risk warning shortened, softened, or folded behind a toggle
   because it was long.
-- **Invented filler** — a plausible sentence written into an unsupplied slot instead of a
+- **Invented filler** — a plausible sentence nobody ordered, written into an unsupplied slot instead of a
   visible `{{lorem}}`, indistinguishable ever after from approved copy.
 - **Never asked** — the cheapest question in the flow ("what content do you have?") skipped
   for a whole run, and raised by the user at the end.
