@@ -109,10 +109,20 @@ cc_option() {
     /*) slash=1 ;; # another command's arguments describe a task: they never switch the level, but the budget line still prints
   esac
 
-  scrub=$(printf '%s' "$prompt" | awk '/^```/{f=!f; next} !f' | sed 's/`[^`]*`//g')
-  head=$(printf '%s' "$scrub" | tr '\n' ' ' | cut -c1-400 | tr 'A-Z' 'a-z')
+  scrub=$(printf '%s' "$prompt" | awk '/^```/{f=!f; next} !f')
+  ctx=$(printf '%s' "$scrub" | tr '\n' ' ' | cut -c1-400)
+  head=$(printf '%s' "$scrub" | sed 's/`[^`]*`//g' | tr '\n' ' ' | cut -c1-400 | tr 'A-Z' 'a-z')
   about=$slash
-  printf '%s' "$head" | grep -qE '(delete|remove|uninstall|disable|install|list|which|audit|fix|write|edit|test)[a-z -]{0,40}(plugin|hook|reminder|skill|command)' && about=1
+  # A plugin, hook or reminder edit is about Claude Code only beside a Claude Code word in ctx (the head with its backtick spans), or when it names this plugin or the mode itself: a React hook is work.
+  about_machinery() {
+    local verb='(delete|remove|uninstall|disable|install|list|which|audit|fix|write|edit|test)([a-z -]{0,39}[ -])?'
+    printf '%s' "$head" | grep -qE "$verb(skill|command)" && return 0
+    printf '%s' "$head" | grep -qE "$verb(plugin|hook|reminder)" || return 1
+    printf '%s' "$head" | grep -qE '(^|[^a-z])candor([^a-z]|$)|terse([- ](mode|level|output))?([- ](on|off|lite|full|ultra))?[- ](plugin|hook|reminder)|(plugin|hook|reminder)s? (that|which|for|of|to|so|when|where|if|behind)[a-z -]{0,40}(terse|verbose|normal (length|verbosity|replies))' && return 0
+    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude[ -]code|(reminder|plugin) hooks?)([^a-z]|$)|\.claude-plugin|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|(^|[^a-z])marketplace([^a-z]|$)|hooks\.json|\.claude/settings' && return 0
+    printf '%s' "$ctx" | grep -qE '(^|[^A-Za-z])(UserPromptSubmit|PreToolUse|PostToolUse|SessionStart|SessionEnd|SubagentStart|SubagentStop|PreCompact|PermissionRequest|Stop[ -]hooks?)([^A-Za-z]|$)'
+  }
+  about_machinery && about=1
   # This hook's own lines, echoed back in a pasted transcript, are not a request.
   printf '%s' "$head" | grep -qE 'terse mode (active|—)|terse mode off\. normal|terse (lite|full|ultra|wenyan-[a-z]+) —' && about=1
 

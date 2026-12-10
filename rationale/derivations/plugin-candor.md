@@ -1481,6 +1481,11 @@ glossary: the plugin does not ship that README, and the one marketplace clone ch
 about 250 bytes to every prompt. `context-budget.sh`'s fixtures never set a reader name, so the
 per-prompt cost (bytes, before → after: 655 → 882, 654 → 763, 654 → 845) was measured by hand.
 
+### The machinery guard needs a Claude Code word (0.18.5, 2026-12-10)
+
+- The rule is PR #333's, with the words skill-router 0.35.2 added (`plugin-skill-router.md`, "The machinery refusal needs a Claude Code word"). The guard's nouns here include skill and command, which #333 does not cover; they still count alone.
+- A wrong switch writes a level that outlasts the session, while a missed one costs a `/candor:level`. So a prompt about this mode's own hook must stay inert without a Claude Code word: "fix the hook that turns terse mode on" matches the on trigger. Hence the third test: candor by name, terse beside the noun, or the noun, a connective (that, which, for, so…) and the mode's words with no punctuation between. A comma or "and" ends that reach, so "fix the React hook, then turn on terse mode" switches.
+
 ## plugins/candor/hooks/preamble.sh
 
 ### Header: the shebang

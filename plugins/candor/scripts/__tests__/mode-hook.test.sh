@@ -134,6 +134,42 @@ check "/candor:level off clears a reader name"           "$(run '/candor:level o
 eq    "  …and removes the level file"                    "$(lvlfile)" "<absent>"
 check "  …and the next prompt is silent"                 "$(run 'add an endpoint' "$R")" ""
 
+# A hook or plugin edit is about Claude Code only beside a Claude Code word, or when the hook named is this one's; else a switch asked for with it counts.
+H=$(box)
+asked() { rm -f "$CLAUDE_CONFIG_DIR/terse-mode"; run "$1" "$H" >/dev/null; lvlfile; }
+while IFS='|' read -r label p; do
+  eq "switches: $label" "$(asked "$p")" full
+done <<'EOF'
+a React hook|turn on terse mode, then fix the React hook
+a React Hook, capitalised|Turn on terse mode, then Fix the React Hook
+the useAuth hook|turn on terse mode, then edit the useAuth hook
+a backticked hook name|turn on terse mode, then fix the `useAuth` hook
+a webhook|turn on terse mode, then fix the webhook handler
+a pre-hook|turn on terse mode, then fix the pre-hook script
+a Vite plugin|turn on terse mode, then write a Vite plugin
+a DB trigger|turn on terse mode, then write a DB trigger
+the hook first|fix the React hook, then turn on terse mode
+EOF
+while IFS='|' read -r label p; do
+  eq "does not switch: $label" "$(asked "$p")" '<absent>'
+done <<'EOF'
+the plugin hook|turn on terse mode, then fix the plugin hook
+a Stop hook|turn on terse mode, then write a Stop hook
+a PreToolUse hook|turn on terse mode, then fix the PreToolUse hook
+a hook in hooks.json|turn on terse mode, then fix the hook entry in hooks.json
+a hook in a backticked hooks.json|turn on terse mode, then fix the hook in `hooks.json`
+the Claude Code plugin|turn on terse mode, then install the plugin in claude code
+the hook that turns terse mode on|fix the hook that turns terse mode on
+the terse mode on hook|fix the terse mode on hook
+the candor hook|fix the candor hook: turn on terse mode
+a skill|turn on terse mode, then write a skill
+a slash command|turn on terse mode, then test the command
+EOF
+kept() { printf 'full\n' > "$CLAUDE_CONFIG_DIR/terse-mode"; run "$1" "$H" >/dev/null; lvlfile; }
+eq "switches off: a React hook" "$(kept 'go back to normal length, then fix the React hook')" '<absent>'
+eq "does not switch off: the hook that goes back to normal length" "$(kept 'fix the hook that makes replies go back to normal length')" full
+rm -f "$CLAUDE_CONFIG_DIR/terse-mode"
+
 out=$(printf '' | env -u CC_TERSE CLAUDE_PLUGIN_ROOT="$ROOT/plugins/candor" bash "$HOOK" 2>/dev/null); e=$?
 [ "$e" -eq 0 ] && echo "PASS: empty stdin exits 0" || { echo "FAIL: empty stdin exit $e"; rc=1; }
 out=$(printf '{}' | env -u CC_TERSE CLAUDE_PLUGIN_ROOT="$ROOT/plugins/candor" bash "$HOOK" 2>/dev/null); e=$?
