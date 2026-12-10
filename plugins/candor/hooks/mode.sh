@@ -1,6 +1,6 @@
 #!/bin/bash
 # UserPromptSubmit: switches the terse level (CC_TERSE, then the level file, then /config cc_terse) on `/candor:level <level>` or a narrow natural-language request, writing the level file; while a level is active, adds one budget line to each other prompt, plus a reader name's (newcomer, expert, on-call) row of the skill's reader table. Advisory; fails open; exits 0.
-# Misses a switch phrased outside its few patterns (the slash command is the reliable path), and the budget line after a prompt its negation or question guard stops.
+# Misses a switch phrased outside its few patterns (the slash command is the reliable path), a switch asked for beside a plugin, hook or reminder edit but not in a clause of its own, and the budget line after a prompt its negation or question guard stops.
 # Why, limits, history: rationale/derivations/plugin-candor.md § plugins/candor/hooks/mode.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -110,17 +110,19 @@ cc_option() {
   esac
 
   scrub=$(printf '%s' "$prompt" | awk '/^```/{f=!f; next} !f')
-  ctx=$(printf '%s' "$scrub" | tr '\n' ' ' | cut -c1-400)
+  ctx=$(printf '%s' "$scrub" | tr -d '`' | tr '\n' ' ' | cut -c1-400)
   head=$(printf '%s' "$scrub" | sed 's/`[^`]*`//g' | tr '\n' ' ' | cut -c1-400 | tr 'A-Z' 'a-z')
   about=$slash
-  # A plugin, hook or reminder edit is about Claude Code only beside a Claude Code word in ctx (the head with its backtick spans), or when it names this plugin or the mode itself: a React hook is work.
+  # A wrong switch outlasts the session, so beside any plugin, hook or reminder edit only a clause that asks for nothing but the switch counts, and none does when a Claude Code word says whose hook it is.
   about_machinery() {
-    local verb='(delete|remove|uninstall|disable|install|list|which|audit|fix|write|edit|test)([a-z -]{0,39}[ -])?'
+    local verb='(delete|remove|uninstall|disable|install|list|which|audit|fix|write|edit|test)([a-z -]{0,39}[ -])?' lvl='(lite|full|ultra|wenyan(-(lite|full|ultra))?)'
     printf '%s' "$head" | grep -qE "$verb(skill|command)" && return 0
     printf '%s' "$head" | grep -qE "$verb(plugin|hook|reminder)" || return 1
-    printf '%s' "$head" | grep -qE '(^|[^a-z])candor([^a-z]|$)|terse([- ](mode|level|output))?([- ](on|off|lite|full|ultra))?[- ](plugin|hook|reminder)|(plugin|hook|reminder)s? (that|which|for|of|to|so|when|where|if|behind)[a-z -]{0,40}(terse|verbose|normal (length|verbosity|replies))' && return 0
-    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude[ -]code|(reminder|plugin) hooks?)([^a-z]|$)|\.claude-plugin|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|(^|[^a-z])marketplace([^a-z]|$)|hooks\.json|\.claude/settings' && return 0
-    printf '%s' "$ctx" | grep -qE '(^|[^A-Za-z])(UserPromptSubmit|PreToolUse|PostToolUse|SessionStart|SessionEnd|SubagentStart|SubagentStop|PreCompact|PermissionRequest|Stop[ -]hooks?)([^A-Za-z]|$)'
+    ctx="$head $ctx"
+    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude[ -]code|claude[ -]plugins?|(claude|reminder|plugin|stop)[ -]hooks?|marketplace|candor)([^a-z]|$)|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|hooks\.json|\.claude/(settings|hooks)' && return 0
+    printf '%s' "$ctx" | grep -qE '(^|[^A-Za-z])(UserPromptSubmit|PreToolUse|PostToolUse(Failure)?|SessionStart|SessionEnd|SubagentStart|SubagentStop|PreCompact|PermissionRequest)([^A-Za-z]|$)' && return 0
+    ! printf '%s' "$head" | sed -E 's/[.,;!?]+( |$)/;/g' | tr ';' '\n' \
+      | grep -qE "^ *((please|then|and|also|but|first|now|next|finally) )*((turn on|turn off|enable|activate|stop|disable|exit|end|use|switch to) (the )?terse( mode| level)?( (to )?$lvl)?|(make it )?terse( mode| level)?( to)? (on|off|$lvl)|(go )?back to normal (length|verbosity|replies)|(resume|return to) normal (length|verbosity|replies)|be more verbose|stop being terse)( (please|now|again|first|too|instead|for now))* *$"
   }
   about_machinery && about=1
   # This hook's own lines, echoed back in a pasted transcript, are not a request.

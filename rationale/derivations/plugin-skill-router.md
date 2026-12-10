@@ -685,9 +685,10 @@ A host /loop tick is a frame, above.
 
 ### The machinery refusal needs a Claude Code word (0.35.2, 2026-12-10)
 
-- PR #333 gave the reminder template this rule (`templates-and-blocks.md`, "2026-12-06 review, WP5"); this hook kept the old pattern, so "fix the React hook", "fix the useAuth hook", "fix the webhook handler" and "write a DB trigger" drew no check. Verbs, the word-start group and the first word list are #333's.
-- Added to #333's words, because the brief's two must-stay-silent prompts hold none of them: `plugin hook`, and `Stop hook` (adjacent: a bare Stop is English). SubagentStart, SubagentStop, PreCompact, PermissionRequest and `claude-code` ride along; Notification does not (a React `Notification hook` is ordinary).
-- router, route and catalog are this hook's own nouns and need no such word: "disable the router hook that injects the catalog" (`prompt-route-tests.sh`) holds none. So "fix the API route" stays silent, as before.
+- PR #333 gave the reminder template this rule (`templates-and-blocks.md`, "2026-12-06 review, WP5"; its word-start group is older, from 2026-09-15). This hook kept the old pattern, so "fix the React hook", "fix the useAuth hook", "fix the webhook handler" and "write a DB trigger" drew no check.
+- Words added to #333's list, because "fix the plugin hook" and "write a Stop hook" hold none of its words: `plugin hook` and `stop hook` (adjacent: a bare Stop is English). Review added `claude hook`, `claude plugin`, `.claude/hooks`, skill-router and the remaining event names. Notification is left out: a React `Notification hook` is ordinary.
+- `ctx` is the head plus the same opening with only the backtick characters removed. Reading the second alone lost a `hooks.json` that long backtick spans pushed past 400 characters, and keeping the characters split "a `Stop` hook".
+- router, route and catalog are this hook's own nouns and need no such word: "fix the router hook" holds none. So "fix the API route" stays silent, as before.
 - `pc_route_prompt_greps` allows four greps over the head. The refusal is still one; its follow-ups read that grep's match and `ctx`, and pick no tool.
 
 ## plugins/skill-router/hooks/summary.sh

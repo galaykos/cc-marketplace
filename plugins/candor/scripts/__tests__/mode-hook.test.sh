@@ -134,7 +134,6 @@ check "/candor:level off clears a reader name"           "$(run '/candor:level o
 eq    "  …and removes the level file"                    "$(lvlfile)" "<absent>"
 check "  …and the next prompt is silent"                 "$(run 'add an endpoint' "$R")" ""
 
-# A hook or plugin edit is about Claude Code only beside a Claude Code word, or when the hook named is this one's; else a switch asked for with it counts.
 H=$(box)
 asked() { rm -f "$CLAUDE_CONFIG_DIR/terse-mode"; run "$1" "$H" >/dev/null; lvlfile; }
 while IFS='|' read -r label p; do
@@ -145,29 +144,52 @@ a React Hook, capitalised|Turn on terse mode, then Fix the React Hook
 the useAuth hook|turn on terse mode, then edit the useAuth hook
 a backticked hook name|turn on terse mode, then fix the `useAuth` hook
 a webhook|turn on terse mode, then fix the webhook handler
+a webhook beside a Claude Code word|turn on terse mode, then fix the webhook handler in claude code
+a subcommand|turn on terse mode, then fix the subcommand parser
+an event name inside a name|turn on terse mode, then fix the useSessionStart hook
 a pre-hook|turn on terse mode, then fix the pre-hook script
 a Vite plugin|turn on terse mode, then write a Vite plugin
-a DB trigger|turn on terse mode, then write a DB trigger
 the hook first|fix the React hook, then turn on terse mode
+a sentence of its own|fix the React hook. Terse mode on please.
+a level|terse mode full, then fix the React hook
 EOF
 while IFS='|' read -r label p; do
   eq "does not switch: $label" "$(asked "$p")" '<absent>'
 done <<'EOF'
 the plugin hook|turn on terse mode, then fix the plugin hook
 a Stop hook|turn on terse mode, then write a Stop hook
+a backticked Stop hook|turn on terse mode, then write a `Stop` hook
 a PreToolUse hook|turn on terse mode, then fix the PreToolUse hook
 a hook in hooks.json|turn on terse mode, then fix the hook entry in hooks.json
 a hook in a backticked hooks.json|turn on terse mode, then fix the hook in `hooks.json`
 the Claude Code plugin|turn on terse mode, then install the plugin in claude code
 the hook that turns terse mode on|fix the hook that turns terse mode on
+the hook, which turns terse mode on|fix the hook, which turns terse mode on
+the user's terse mode|fix the hook that turns the user's terse mode on
+a hook tested with terse mode on|test the hook with terse mode on
+a reminder's wording|fix the reminder wording for terse full
+a plugin README|edit the plugin README: terse mode on writes the file
+terse mode in the hook's test|fix the hook, turn on terse mode in its test
+a backticked candor path|fix the hook in `plugins/candor/hooks/mode.sh`, turn on terse mode
 the terse mode on hook|fix the terse mode on hook
 the candor hook|fix the candor hook: turn on terse mode
 a skill|turn on terse mode, then write a skill
 a slash command|turn on terse mode, then test the command
 EOF
+for w in 'in candor' 'in claude code' 'in claude-code' 'for a claude plugin' 'or claude hook' 'or reminder hook' 'or plugin hook' 'or stop hook' 'in the marketplace' \
+         'in .claude-plugin' 'in plugin.json' 'under /plugin' 'in hooks.json' 'in .claude/settings.json' 'in .claude/hooks/guard.sh' \
+         UserPromptSubmit PreToolUse PostToolUse PostToolUseFailure SessionStart SessionEnd SubagentStart SubagentStop PreCompact PermissionRequest; do
+  eq "does not switch: a hook, $w" "$(asked "turn on terse mode, then fix the hook $w")" '<absent>'
+done
+eq "does not switch: hooks.json after long backtick spans" "$(asked "turn on terse mode, then fix the hook in \`$(printf 'a/%.0s' $(seq 1 220))\` and hooks.json")" '<absent>'
 kept() { printf 'full\n' > "$CLAUDE_CONFIG_DIR/terse-mode"; run "$1" "$H" >/dev/null; lvlfile; }
 eq "switches off: a React hook" "$(kept 'go back to normal length, then fix the React hook')" '<absent>'
 eq "does not switch off: the hook that goes back to normal length" "$(kept 'fix the hook that makes replies go back to normal length')" full
+eq "does not switch off: a hook test for terse mode off" "$(kept 'fix the hook test for terse mode off')" full
+eq "does not switch off: which hook handles terse mode off" "$(kept 'which hook handles terse mode off?')" full
+for p in 'stop being terse' 'be more verbose' 'return to normal replies' 'turn off terse mode' 'terse mode off'; do
+  eq "switches off beside a React hook: $p" "$(kept "$p, then fix the React hook")" '<absent>'
+done
 rm -f "$CLAUDE_CONFIG_DIR/terse-mode"
 
 out=$(printf '' | env -u CC_TERSE CLAUDE_PLUGIN_ROOT="$ROOT/plugins/candor" bash "$HOOK" 2>/dev/null); e=$?

@@ -121,17 +121,18 @@ cc_prompt_question() {
   scrub=$(printf '%s' "$prompt" | cc_prompt_unpaste)
   case "$scrub" in *[![:space:]]*) ;; *) scrub=$prompt ;; esac
   scrub=$(printf '%s' "$scrub" | awk '/^```/{f=!f; next} !f')
-  ctx=$(printf '%s' "$scrub" | tr '\n' ' ' | cut -c1-400)
+  ctx=$(printf '%s' "$scrub" | tr -d '`' | tr '\n' ' ' | cut -c1-400)
   scrub=$(printf '%s' "$scrub" | sed 's/`[^`]*`//g')
   head=$(printf '%s' "$scrub" | tr '\n' ' ' | cut -c1-400)
   printf '%s' "$head" | grep -qiE 'hook (success|feedback|output)|task-notification|SYSTEM NOTIFICATION|UserPromptSubmit' && exit 0
-  # An edit to this router or catalog counts by its noun; a plugin, hook, reminder or trigger only beside a Claude Code word in ctx (the head with its backtick spans): a React hook, a Vite plugin and a DB trigger are work.
+  # Without a Claude Code word a React hook, a Vite plugin or a DB trigger is work; ctx keeps what backticks quote, so a quoted hooks.json counts.
   about_machinery() {
     local hit
     hit=$(printf '%s' "$head" | grep -oiE '(delete|remove|uninstall|disable|install|list|which|audit|fix|update|change|write|rewrite|edit)([a-z -]{0,39}[ -])?(plugin|hook|reminder|router|route|trigger|catalog)') || return 1
     printf '%s\n' "$hit" | grep -qiE '[ -](router|route|catalog)' && return 0
-    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude[ -]code|(reminder|plugin) hooks?)([^a-z]|$)|\.claude-plugin|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|(^|[^a-z])marketplace([^a-z]|$)|hooks\.json|\.claude/settings' && return 0
-    printf '%s' "$ctx" | grep -qE '(^|[^A-Za-z])(UserPromptSubmit|PreToolUse|PostToolUse|SessionStart|SessionEnd|SubagentStart|SubagentStop|PreCompact|PermissionRequest|Stop[ -]hooks?)([^A-Za-z]|$)'
+    ctx="$head $ctx"
+    printf '%s' "$ctx" | grep -qiE '(^|[^a-z])(claude[ -]code|claude[ -]plugins?|(claude|reminder|plugin|stop)[ -]hooks?|marketplace|skill-router)([^a-z]|$)|plugin\.json|(^|[^a-z])/plugin([^a-z]|$)|hooks\.json|\.claude/(settings|hooks)' && return 0
+    printf '%s' "$ctx" | grep -qE '(^|[^A-Za-z])(UserPromptSubmit|PreToolUse|PostToolUse(Failure)?|SessionStart|SessionEnd|SubagentStart|SubagentStop|PreCompact|PermissionRequest)([^A-Za-z]|$)'
   }
   about_machinery && exit 0
   printf '%s' "$head" | grep -qF '[skill-router]' && exit 0
