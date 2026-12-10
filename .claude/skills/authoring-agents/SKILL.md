@@ -168,8 +168,9 @@ The agent wakes with zero conversation context; the body must stand alone.
 Structure it as:
 
 1. Role line: "You are a <role> for <domain>." One sentence.
-2. Numbered operating procedure — the steps in order, so the agent does not
-   improvise a workflow.
+2. The outcome, the constraints and how the agent checks its result. Number
+   steps only where order matters (a destructive or fragile sequence); a
+   judgment task gets the goal, not a script.
 3. Domain checklist — the specific things to look for or produce.
 4. Defer rules to sibling plugins: if another plugin owns a rule set, name
    it and defer instead of copying the rules — duplicated rules drift.
