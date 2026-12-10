@@ -430,6 +430,24 @@ grep -q "carries no Ultra: marker" "$WS/err" && ok || bad "an Ultra: line below 
 idx7 'Milestone: m1'; sleep 1; mkdir -p "$T7/2026-12-07-m1-retry"
 printf '# m1 retry\nUltra: true (model=auto, effort=xhigh)\nMilestone: m2\n\n| Card | Status |\n|---|---|\n| 1 | pending |\n' > "$T7/2026-12-07-m1-retry/00-INDEX.md"; d7
 grep -q "carries no Ultra: marker" "$WS/err" && ok || bad "a newer index whose path names m1 but whose Milestone: marker names m2 does not stand for m1: $(grep -i marker "$WS/err")"
+# Two indexes of m1 in one second, which bash 3.2 reads -nt to: the newer within it wins, whichever find lists first. Times pinned with python3.
+# pin_ns <ns> <file>...: atime and mtime to <ns> since the epoch; status 1 without python3 or on a filesystem that keeps less.
+pin_ns() { command -v python3 >/dev/null 2>&1 && python3 -c 'import os, sys
+n = int(sys.argv[1])
+for f in sys.argv[2:]:
+    os.utime(f, ns=(n, n))
+    if os.stat(f).st_mtime_ns != n: sys.exit(1)' "$@" 2>/dev/null; }
+sec_of() { python3 -c 'import os, sys; print(os.stat(sys.argv[1]).st_mtime_ns // 10**9)' "$1" 2>/dev/null; } # <file>: its mtime's whole second
+NSEC=1000000000
+I7="$T7/2026-12-07-refunds/00-INDEX.md"; J7="$T7/2026-12-07-refunds-again/00-INDEX.md"; mkdir -p "${J7%/*}"
+idx7 'Milestone: m1'; printf '# again\n\nUltra: true (model=auto, effort=xhigh)\nMilestone: m1\n\n| Card | Status |\n|---|---|\n| 1 | pending |\n' > "$J7"
+if SEC=$(sec_of "$J7") && pin_ns $((SEC * NSEC + 100000000)) "$J7" && pin_ns $((SEC * NSEC + 900000000)) "$I7"; then
+  d7; grep -q "the card index $I7 carries no Ultra: marker" "$WS/err" && ok || bad "same second: the newer index, with no marker, is read: $(cat "$WS/err")"
+  pin_ns $((SEC * NSEC + 900000000)) "$J7"; pin_ns $((SEC * NSEC + 100000000)) "$I7"
+  d7; grep -q "marker" "$WS/err" && bad "same second: the newer index, with the marker, is read: $(cat "$WS/err")" || ok
+else
+  echo "SKIP: same-second card indexes: no python3, or whole-second mtimes"
+fi
 rm -rf "$W7"
 rm -rf "$WS/.cc-artifacts/taskmaster"
 "$PS" milestone add --id m5 --title Small --branch ov/m5 --size S >/dev/null 2>&1

@@ -2,6 +2,10 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.68.20 — 2026-12-10
+
+- **`worker-check.sh` counts a worker's new file written in the second the run registered.** bash before 5 (macOS `/bin/bash`) reads `-nt` to the whole second, so such a file's comments were left out of the comment-heavy count. The order inside the second now decides, read as `scope.sh` reads it, and a file of the registration's own time counts as the worker's. Standing: gate — `worker-check.test.sh`, red on 0.68.19 under bash 3.2 (the same-time case under bash 5 too).
+
 ## 0.68.19 — 2026-12-10
 
 - **`coverage-close.sh` joins by criterion id.** When a `## Coverage` row opens with an id (`C3. The export works`), the cards beside the index whose `<proof>` cites it (taskmaster's `<criterion ref="C3"/>`) count as its covering cards too, with those its `Covered by` cell names. So a card that cites the criterion and is not done makes it `partial:` though the table left that card out, and a done one delivers a criterion the table left uncovered. A row with no id, or a set whose cards cite none, reads as before.

@@ -39,6 +39,10 @@ cc_state_root() {
   printf '%s\n' "$1"
 }
 
+# newer <a> <b>: a is newer than b. bash before 5 reads -nt to the whole second, so find -L -newer (-L follows a link as -nt does)
+# decides only when neither -nt direction holds. GNU and current BSD find keep the nanoseconds; -nt stays for a find that does not (busybox).
+newer() { [ "$1" -nt "$2" ] || { ! [ "$2" -nt "$1" ] && [ -n "$(find -L "$1" -prune -newer "$2" 2>/dev/null)" ]; }; }
+
 slug=""; init=0
 # The default ledger dir hangs off the project root, so a session started in a subdirectory does not nest a second ledger under it.
 if [ -n "${GOAL_LEDGER_DIR:-}" ]; then base=$GOAL_LEDGER_DIR; else
@@ -82,9 +86,9 @@ if [ "$init" = 1 ]; then
   exit 0
 fi
 
-# A ledger appended at the cwd-relative path (a project below the repo root) counts when the project-root one exists, holds no entry and is older: a stale one from an earlier run must not pass a fresh --init, nor stand in for an --init that never ran.
+# A ledger appended at the cwd-relative path (a project below the repo root) counts when the project-root one exists, holds no entry and is older: a stale one from an earlier run must not pass a fresh --init, nor stand in for an --init that never ran. A tie counts as stale: no auto-take goes unaudited.
 here_ledger=".cc-artifacts/taskmaster/goal-ledger-$slug.md"
-if [ -z "${GOAL_LEDGER_DIR:-}" ] && [ -f "$here_ledger" ] && grep -Eq '^(## |- )' "$here_ledger" && [ -f "$ledger" ] && [ "$here_ledger" -nt "$ledger" ] \
+if [ -z "${GOAL_LEDGER_DIR:-}" ] && [ -f "$here_ledger" ] && grep -Eq '^(## |- )' "$here_ledger" && [ -f "$ledger" ] && newer "$here_ledger" "$ledger" \
      && ! grep -Eq '^(## |- )' "$ledger"; then
   printf '%s: note: no entry in %s, reading %s\n' "$PROG" "$ledger" "$here_ledger" >&2
   ledger="$here_ledger"
