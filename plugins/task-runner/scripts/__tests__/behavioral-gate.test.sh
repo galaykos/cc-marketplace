@@ -1273,6 +1273,30 @@ GD="$WS/go-direct"; mkdir -p "$GD"; printf 'package p\n' > "$GD/impl.go"; printf
 printf -- '--- FAIL: TestAdd (0.00s)\nFAIL\nFAIL\texample/calc\t0.004s\n' > "$GD/.gostub.out"
 case_run "go built-in, exit 0 over a FAIL line -> covered(0), the runner's own exit status stands" "$GD" 0 --label 'VERDICT: covered' -- --changed impl.go
 WRAPPED=1 case_run "WRAPPED inherited from the environment changes nothing -> covered(0)" "$GD" 0 --label 'VERDICT: covered' -- --changed impl.go
+# ---- ZR. an all-red run (L379-F1, 2026-12-10): mocha's `0 passing` over `N failing`, or cargo's `0 passed; N failed`, read empty-suite. Output captured
+# that day from mocha 12.0.3 and cargo 1.100.1, cut to the lines that matter. A run with no test at all stays empty-suite, whatever it printed.
+allred="$(printf '  0 passing (11ms)\n  1 pending\n  2 failing\n')"
+cargo_allred="$(printf 'test tests::adds ... FAILED\n\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--lib`\n')"
+cargo_abort="$(printf 'running 1 test\nerror: test failed, to rerun pass `--lib`\n   Doc-tests calc\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `--lib`\n')"
+cargo_none="$(printf 'running 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n')"
+redsib js src/calc.js 'all-red mocha' "$allred" 2 'it says:   2 failing'
+redsib rs src/calc.rs 'all-red cargo' "$cargo_allred" 101 'it says: error: test failed, to rerun pass'
+redsib rs src/calc.rs 'cargo --no-fail-fast, its one test binary aborted' "$cargo_abort" 101 'it says: error: test failed, to rerun pass'
+wr 2 js 'mocha, every test red -> failing-suite(2)' 'VERDICT: failing-suite' <<< "$allred"
+wr 2 rs 'cargo, every test red -> failing-suite(2)' 'VERDICT: failing-suite' <<< "$cargo_allred"
+wr 2 js 'mocha, no test -> empty-suite(2)' 'VERDICT: empty-suite' <<< '  0 passing (1ms)'
+wr 2 rs 'cargo, no test -> empty-suite(2)' 'VERDICT: empty-suite' <<< "$cargo_none"
+wr 2 js 'mocha, no test, under a line a script printed that reads as its red count (fixture) -> empty-suite(2)' 'VERDICT: empty-suite' <<< "$(printf '  2 failing\n\n  0 passing (1ms)\n')"
+wr 2 js 'jest, a suite that would not load and no test (fixture) -> empty-suite(2)' 'VERDICT: empty-suite' <<< "$(printf 'Test Suites: 1 failed, 1 total\nTests:       0 total\n')"
+printf '#!/bin/sh\ncat ./zr.out\nexit 1\n' > "$RF/zr.sh"; chmod +x "$RF/zr.sh"
+zr() { printf '%s\n' "$4" > "$RF/zr.out"; case_run "$1" "$RF" 2 --label "VERDICT: $3" -- --changed calc.ex --runner "./zr.sh::$2"; } # zr <desc> <empty regex> <verdict> <output>
+zr "--runner whose empty regex is '0 passing', an all-red mocha run -> failing-suite(2)" '0 passing' failing-suite "$allred"
+zr "--runner whose empty regex is '0 passing', no test and a linter red -> empty-suite(2)" '0 passing' empty-suite "$(printf '  0 passing (1ms)\n\n✖ 1 problem (1 error, 0 warnings)\n')"
+zr "--runner whose empty regex is '0 passed', an all-red cargo run -> failing-suite(2)" '0 passed' failing-suite "$cargo_allred"
+RS4="$WS/rs-allred"; mkdir -p "$RS4/src"
+printf '#[cfg(test)]\nmod tests { #[test] fn adds() { panic!("x") } }\n' > "$RS4/src/lib.rs"
+printf '%s\n' "$cargo_allred" > "$RS4/.cargostub.out"; printf '101\n' > "$RS4/.cargostub.rc"
+case_run "cargo test the gate runs itself, every test red -> failing-suite(2)" "$RS4" 2 --label 'VERDICT: failing-suite' -- --changed src/lib.rs
 rm -f "$RF/wr.out" "$RF/wr.sh"
 
 # ---- JC. jest's summary coloured or prefixed (2026-10-15). Colour codes were stripped for php

@@ -474,6 +474,12 @@ wrapped_red() {
   [ -n "$hit" ] || return 1
   printf '%s\n' "$hit"
 }
+# all_red <label>: 0 when wrapped_red finds mocha's or cargo's own red summary in CAP: a `0 passing` or `0 passed` beside it is an all-red run, not an empty one.
+all_red() {
+  local hit; hit=$(wrapped_red) || return 1
+  case "$hit" in *[0-9]' failing' | *'test result: FAILED.'* | *'test failed, to rerun pass '* | *' target failed:' | *' targets failed:') ;; *) return 1 ;; esac
+  log "$1: suite RED (exit $RUN_RC) — a red run, not an empty one; it says: $(printf '%s\n' "$hit" | cut -c1-200)"
+}
 # own_sessions: CAP on stdin without the sessions pytest's pytester runs inside a test, which -s and -rP echo: header to closing total, their rootdir under pytest's own temp dir. Dropped only when the outer session's own total follows: an inner session killed before its closing total would take the outer's for it.
 own_sessions() {
   awk '
@@ -613,7 +619,7 @@ parse_js() { # the package.json script's parse; a --runner-for js command is a s
   fi
   # Anchored to jest's own 'Tests:' label: jest prints "Snapshots:   0 total" on every run.
   if text_grep "$CAP" -Eiq 'No tests found|tests[[:space:]]+0([^0-9]|$)|Tests:[[:space:]]+0[[:space:]]+total|0[[:space:]]+passing'; then
-    printf 'empty-suite\n'; return
+    if all_red js; then printf 'failing-suite\n'; else printf 'empty-suite\n'; fi; return
   fi
   log "js: no parseable test count in output — refusing to assume coverage (fail-closed)"
   printf 'unverifiable-suite\n'
@@ -702,7 +708,9 @@ parse_rs() {
   fi
   # Covered before empty: one 'test result:' line per target, so a 0-passed line sits beside a real one.
   if text_grep "$CAP" -Eq 'test result:.*[1-9][0-9]* passed|[1-9][0-9]* tests? run:'; then covered_or_red "cargo test" rs; return; fi
-  if text_grep "$CAP" -Eq 'test result:.*\b0 passed'; then printf 'empty-suite\n'; return; fi
+  if text_grep "$CAP" -Eq 'test result:.*\b0 passed'; then
+    if all_red "cargo test"; then printf 'failing-suite\n'; else printf 'empty-suite\n'; fi; return
+  fi
   log "cargo test: no parseable 'test result:' line — fail-closed"; printf 'unverifiable-suite\n'
 }
 
@@ -785,6 +793,7 @@ verdict_custom() { # verdict_custom <spec> [<lang>]
     printf 'unverifiable-suite\n'; return
   fi
   if text_grep "$CAP" -Eq -- "$empty"; then
+    if all_red "custom runner"; then printf 'failing-suite\n'; return; fi # `0 passing` as the regex matches an all-red run too
     log "custom runner: output matched the declared empty signal /$empty/"
     printf 'empty-suite\n'; return
   fi

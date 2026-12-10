@@ -143,11 +143,11 @@ the command for a colour decision with no mockup.
 
 ## Cleanup — guaranteed, verified
 
-**Standing: `gate`** — `scripts/preview-cleanup.sh` exits non-zero while any scratch
-artifact survives, driven by `scripts/__tests__/preview-cleanup.test.sh` over a
-fixture of every artifact shape. Residual: a scratch file renamed away from
-`__design-preview__` is invisible to it, so never rename one. A preview that leaves
-files behind is a failed run, whatever was picked.
+**Standing: `gate` when it runs, `recorded` that it runs** — `scripts/preview-cleanup.sh` exits
+non-zero while any scratch artifact survives (`scripts/__tests__/preview-cleanup.test.sh`
+over a fixture of every artifact shape), but no hook starts it: step 1 is yours.
+Residual: a scratch file renamed away from `__design-preview__` is invisible to it, so
+never rename one. A preview that leaves files behind is a failed run, whatever was picked.
 
 1. Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/preview-cleanup.sh" <project-root>` at the
    pick, on abort, and on fallback alike — it removes every `__design-preview__`

@@ -80,8 +80,18 @@ contradicts it (the guard, binding or middleware that blocks the path, or a semg
 result), named in the note; a doubt with no citation keeps it at its severity, marked `PLAUSIBLE`. Same-model
 second thoughts with no outside signal flip true findings too (Huang et al., ICLR 2024).
 
-When findings exist, offer remediation as a selectable choice (AskUserQuestion):
-"Apply now, critical first" / "Report only". On an apply pick, dispatch the finding
-list down the static chain `security:security-engineer → task-runner:task-executor if
-installed → inline` — never leave the user to retype findings. Bare instructions only
-when headless.
+When findings exist, decide whether remediation is on the table. The first rule that applies
+settles it:
+
+- **The user said no fixes**: their request, or a brief it sent you to, asks for a report
+  only or for nothing to change. Report and ask nothing; what they said last counts.
+- **Another command ran this review**: give it the findings and ask nothing; any offer is
+  that command's.
+- **The user already asked for fixes**: dispatch as below, no question.
+- **Headless**: bare instructions only.
+- **Otherwise** offer remediation as a selectable choice (AskUserQuestion): "Apply now,
+  critical first" / "Report only".
+
+Standing: recorded. To remediate, dispatch the finding list down the static chain
+`security:security-engineer → task-runner:task-executor if installed → inline` — never
+leave the user to retype findings.

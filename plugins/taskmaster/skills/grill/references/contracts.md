@@ -31,7 +31,9 @@ Rules for a row:
   settle now, not a row.
 - `Invariant` is one sentence a reviewer can check against a diff: lock order, idempotency key,
   money conservation, "never side-effecting", every state has an exit. A card copies this cell
-  **verbatim** into `<invariant id="…">`; `card-set-lint.sh` blocks a card whose text differs.
+  **verbatim** into `<invariant id="…">`; `card-set-lint.sh` fails a card whose text differs, once
+  it finds the spec (`--spec`, or a `specs/*.md` path in `00-INDEX.md`). With none it prints a NOTE
+  and checks no invariant.
 - `Error meaning` says what each failure means to the caller, so producer and consumer agree.
 
 ## `## Module map`

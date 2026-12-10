@@ -2,6 +2,259 @@
 
 The text below was moved verbatim on 2026-10-28 from the files named in the `##` headings, with only each comment's `# ` leader (and the indentation before it) removed; the lines each file kept are not repeated here. A pointer by name was left in each file, `# Why, limits, history: rationale/derivations/plugin-taskmaster.md § <heading>`. `plugins/taskmaster/hooks/preview-guard.sh` is the twin of ui-ux's copy and points at `rationale/derivations/plugin-ui-ux.md § plugins/ui-ux/hooks/preview-guard.sh`. Standing: `recorded` — no gate reads this file, and its dates, measurements and citations are as they stood on the day it moved.
 
+## plugins/taskmaster/README.md
+
+Moved verbatim from the README on 2026-12-10 (taskmaster 0.68.15, backlog P23, the 12-06 review's C2): an installer read 245 lines
+of mockup, preview-server, feedback and render-check internals to reach what they see and can set, which the README now says in
+about 20. Stale in it: "that setting has not been exercised on a CI runner yet" (H09). CI's `plugin-tests` jobs have run the browser
+harnesses since, their faults there included: #360 and #373 fixed flakes that first showed on a runner.
+
+### The mockup page
+
+One page per decision, copied from `skills/visual-decisions/assets/shell.html` and filled in. A frame is one
+lettered option on it; a pass is one round of frames. The rules live in the `visual-decisions` skill; this is
+what they produce.
+
+- **Frames.** A layout pass (the frames are layout directions) or a creative pass (concept, copy, tone) shows
+  3 directions by default, up to 5, never fewer than 2 and never more than 6; a sixth frame appears only as
+  one frame kept from the pass before plus five new ones. Frames are lettered A to F by their position on the
+  page. Every other pass kind (data shape, theme axis, motion) keeps at most 3 frames and has no switchers.
+  Gate where the render check runs: a seventh frame (check E7, below). Agent-graded: the default of 3, the
+  floor, the condition on a sixth frame, the other kinds' limit of 3, and that layout frames differ on layout
+  only.
+- **Switchers.** On those two pass kinds the header carries up to three switchers, in the order Palette
+  (colours), Style (corner radius, spacing, shadow) and Type (a system font stack), with at most 4 named
+  options each. Choosing an option restyles the content of every frame at once and nothing else on the page;
+  the active option of each switcher is the look. A switcher with fewer than two options is not shown, and in
+  a window 600 px wide or narrower the row folds behind a `Look` button, under which a switcher's options
+  wrap onto further lines. Once the header is taller than 55% of the window it stops sticking and scrolls away
+  with the page, and it sticks again once it is 45% of the window or less (two thresholds, so a phone's URL bar
+  sliding in and out does not flip it); opening `Look` on a six-frame page in a window 375 px wide and 800 px
+  tall measured 49 to 53% of the window's height, which stays stuck. A browser tab keeps its look across reloads. Gate:
+  `scripts/__tests__/shell-controls.test.sh`, which drives the page in a headless browser (without one it
+  prints SKIP and passes, unless `PREVIEW_REQUIRE_BROWSER=1`: see Standing under Render checks); the limits
+  are check E7.
+- **The project's theme.** A project with a theme of its own gets it as the first Palette option, `Project`,
+  with `Neutral` second; no separate theme toggle exists. A palette with no dark colours holds the page light
+  and disables the Scheme toggle while it is active. Each palette's text contrast is read in light and, where
+  it has dark colours, in dark (check E8, below). Gate: the same harness for `Project` and the Scheme toggle.
+  Agent-graded: filling `Project` from the project's own values, and saying in the header note when palettes
+  are proposals.
+- **Colour.** Colour on your own content is explored here, on the Palette switcher of a layout or creative
+  pass. The picked palette seeds `/ui-ux:theme` when ui-ux is installed; that command still decides and
+  writes the theme, and stays the command for a colour decision with no mockup. Standing: recorded.
+- **A pick.** Pick on a frame records the frame's letter, the pass number and the look (the row is under The
+  preview server, below). The agent writes the letter and the look to the ledger and quotes both in the spec,
+  and the gallery copy of the winning frame opens in the picked look. Gate for the stored row: `serve.test.sh`
+  and `shell-controls.test.sh`. What the agent does with it is agent-graded.
+- **Not built yet.** Buttons on the page that ask for another pass (you ask in chat, for up to 3 passes on
+  one decision), and binding the picked look: today it is recorded and quoted in the spec, and nothing holds
+  the implementation to it or writes it into a theme.
+
+### The preview server
+
+`skills/visual-decisions/assets/serve.py`, started through `scripts/preview.sh`. Each rule below
+names its standing; "gate" means a harness under `scripts/__tests__/` that CI runs.
+
+- **Isolation.** A page, any `.html` or `.htm` in the folder with `gallery/` and a user's `index.html`
+  included, opens in a viewer serve.py builds: the page runs in a sandboxed frame with an origin of its own,
+  under a policy the server sends with it, and the frame fills the window, so it looks as before. Its address
+  is `/_c/<token>.<page in base64url>[.s]/<page>` (`.s` for the page alone, under `?static=1`), its token
+  signed with a secret made at each start and held in memory only; a wrong or old token is 404. A page reaches no other host and no other page (no fetch, image, script, style, font, form,
+  WebSocket, beacon, frame or worker outside `data:` and `blob:`, no top navigation, no popup), cannot rewrite
+  the gallery, whose thumbnails are sandboxed too, and keeps its storage in a stand-in the viewer files under
+  the page and the project. It reads its own page's notes, checks and the version list through the viewer, and
+  it can only ask for a pick, a note or a restore: the viewer shows what was asked in a bar at the window's
+  bottom, and only your press on Send, 600 ms or more after the bar appeared or changed, sends it. Every
+  answer carries `nosniff`, `no-referrer` and no DNS prefetch; the server answers 403 to a `Host` that is not
+  `localhost` or an IP address (a rebound DNS name), to a cross-site read of its routes and to an `Origin`
+  that is not its own, and 404 to a service worker's script. `?static=1` from this machine, what
+  `preview-check.sh` and `shot` load, answers the page alone, still sandboxed, with no viewer and no bar.
+  Gate: `serve.test.sh` (routes, headers, tokens, `Host`, containment), `viewer.test.sh` (the frame, the bar,
+  its timing), `attack.test.sh` (each vector fails here and gets through a server with no isolation). Misses:
+  a host name the page chose still leaks through preconnect or DNS-prefetch hints, WebRTC or DNS; whoever
+  holds a content URL reads that one page without the LAN key, and whoever holds the key every page, over
+  plain HTTP; the landing and the gallery still list a page whose name holds a control character, and its
+  link answers 404; a page can draw a fake bar inside its own area, which can only ask; a page's alert loop can keep the bar out of reach; the browser's Print prints
+  the viewer; a page's images and fonts are refused, the folder's own included; a page from a shell before
+  0.65.0 says `Not recorded: no answer from the server in 10 s` after 10 s while its request still waits in
+  the bar; a page that posts with `XMLHttpRequest` or `sendBeacon` gets a network error; a tab reload drops a
+  waiting request; a tab opened before the update stays unisolated until it reloads, and a service worker an
+  older page left can answer before the viewer removes it, so clear the preview address's site data once after
+  the update; the look a tab kept starts empty once after it; the lower rungs isolate nothing. Who may attack
+  and what is left: `rationale/taskmaster-preview-threat-model.md`.
+- **Private paths.** A dot-prefixed file or folder, the server's own `.preview.*` state files and
+  directory listings answer 404; dot files never appear on the session map, in the version list or in
+  a reload event. A path whose real path leaves the docroot, a symlink out included, answers 404 as a page, a
+  file, a gallery entry and a restore source. Gate: `serve.test.sh`. Misses: a hard link to a file outside it
+  is served (a real path cannot tell it).
+- **Launcher.** `bash "${CLAUDE_PLUGIN_ROOT}/scripts/preview.sh" [--docroot DIR] [--port N] [--lan]`
+  prints the server's URL whatever it finds. With no server running for this docroot it starts one. A running
+  one that reports this plugin's `serve.py` version is reused. An older one, or one that gives no answer in
+  2 s, is stopped and started again from this `serve.py` on the same port with the same `--lan` setting, which
+  closes open event streams. A newer one is left running, with a line saying its controls may be refused.
+  `--stop` ends it after checking the recorded pid really is serve.py on that docroot (by `ps`, else
+  `/proc`; a live pid neither can name is exit 6 and left alone). Two starts at once take turns on
+  `.preview.lock`, so they leave one server and print one URL. Exit codes are in its header. Gate:
+  `preview.test.sh`. That the skills call it instead of starting serve.py by
+  hand is recorded only.
+- **LAN key.** With `--lan`, a device on the network needs the key carried in the printed URL (then a
+  cookie); without it, 403. Restore works from this machine only, and only from a page opened on the
+  loopback URL the launcher prints as `On this machine:`; at your desk, open that one, not the network URL. A
+  tab on the network URL is isolated like any other but draws no bar: a pick, note or restore its page asks
+  for is answered
+  `Picks, notes and restores are taken only on the computer running the preview: open <local> there`,
+  `<local>` being this machine's loopback address of that page, and over plain HTTP a page that opens another
+  page by itself shows a browser error in its frame. A link inside a page to another page answers 403 in its
+  frame there, since the sandboxed frame never sends the key cookie: open other pages from the landing or the
+  gallery. Gate: `viewer.test.sh` (this machine's own network address stands in for a device; skipped without
+  one), `serve.test.sh` for the 403 (another page's path under a content URL needs the key); no harness follows
+  such a link on the LAN (recorded). The key lives in `.preview.key` and survives restarts;
+  delete it to rotate. A symlink or a file that is not a key there is replaced, never followed. Gate:
+  `serve.test.sh`, where the remote peer is the machine's own network address (skipped on a machine with none)
+  plus a unit test of the peer rule. Misses: plain HTTP, so the key is readable on the network; the cookie is
+  per host, not per port.
+- **Time limits.** A LAN server exits after `PREVIEW_LAN_MINUTES` (default 60), and every server
+  after `PREVIEW_IDLE_MINUTES` (default 240) with no request and no open event stream; a request
+  refused for want of the key does not count; 0 turns either off. An open tab holds a stream, so it keeps the server up. Gate: `serve.test.sh`, with limits of
+  seconds.
+- **Reconnect.** The viewer opens serve.py's event stream: a change to its page's file puts a new frame in
+  place with no history entry, and drops a waiting request with a line saying so. When the stream drops it
+  shows `Preview server stopped. This page reloads when it is back.` over the top of the page, asks again
+  after 1, 2, 4 … up to 30 s, and reloads the page once the server answers, or the whole tab when the server's
+  version changed, dropping what waits in the bar unsent (a send already on its way finishes first); a stream
+  refused before it opened says
+  `Live reload is off in this tab; reload the tab to try again.` Gate: `viewer.test.sh`. On the lower rungs a
+  page built from the shell polls as before, and other pages carry no reload client.
+- **Feedback: picks and notes from the page.** `POST /_feedback` appends one row to the docroot's
+  `.feedback.jsonl` (a dot file, so never served): a pick of a frame, A to F, or a note with its text, the
+  frame, the element it points at (CSS selector, tag, text, bounding box), the viewport, theme, scheme
+  (`context.scheme`: `light` or `dark`, anything else stored as null), width and
+  state toggles in effect and the last five console errors. Either row also holds `pass`, the page's pass
+  number (1 to 9, anything else stored as null), and `switchers`, the look: the palette, style and type option
+  active at that moment (a name that is not 1 to 24 ASCII letters, digits, spaces, hyphens or underscores is
+  stored as null). A pick equal in letter, pass and look to its page's newest pick, while that one is unread,
+  stores nothing and still answers 200. Every field is clamped (numbers to ±10,000,000)
+  and unknown keys are dropped; a pick keeps no text and no element; a lone surrogate is stored as `?`. The
+  route takes the same guards as Restore: a loopback peer (a LAN key does not help), a local Host and Origin,
+  the `X-Preview-Feedback` header, 1 to 8192 bytes of a JSON object; else 403, 413 or 400. A post may carry
+  `cid`, 16 lowercase hex digits (anything else is stored as null): one whose cid one of the last 50 rows
+  holds stores nothing and answers that row's id. A post naming another `project` than this server's answers
+  409 and writes nothing; one with none, as `preview-feedback.sh` and older pages send, is taken as before.
+  Once `.feedback.jsonl` would pass 2 MiB a post gets 507 until the file is moved aside.
+  `GET /_feedback?page=<page>` returns that page's rows and the server's version number, loopback only; a
+  name that is not a page, by the rule `/_page` follows, answers 404 and still carries the version number,
+  which is what the launcher reads when it asks with no page. Gate: `serve.test.sh`.
+- **Feedback: the page's controls.** When that GET answers with JSON, a page built from the shell shows
+  Pick and Note on each frame, a "Point & note" toggle (Alt+Shift+P) that outlines the element under the
+  pointer or the arrow keys, and a Notes list with each note's status and reply. A picked frame's button reads
+  `Picked with <palette>, <style>, <type>` (plain `Picked` on a page with no look), and `Pick with current
+  look` once the active look differs from the recorded one; pressing that stores a new pick. A frame reads
+  as picked only while the newest pick carries the page's own pass number. A post the server refuses shows
+  `Not recorded:` and the reason by its control: the server's own sentence and the status in parentheses
+  where it sends one (a full feedback file, 507, is one), else `the server answered <status>`. Inside the
+  viewer a press only asks: its control reads `Waiting: press Send pick in the bar below` or
+  `Waiting: press Send note in the bar below` (Restore: `Waiting: press Restore in the bar below`) until you
+  press Send pick, Send note, Restore or Discard in the bar, with no time limit; after Discard a pick or note reads
+  `Not recorded: Discarded in the preview bar; nothing was sent (409)` and Restore reads `Restore` again. The
+  bar's own post has a 10 s limit and shows `Not sent: <reason>` with Send again. Outside the viewer, as from
+  a stand-in server, a post with no answer in 10 s reads `no answer from the server in 10 s`. On a lower rung,
+  over `file://` and with `?static=1` none of it appears, and `?static=1` also turns the reload client off.
+  Gate: `shell-controls.test.sh`, driven inside the viewer's frame with each pick and note sent from its bar,
+  in a headless Chromium (without one it prints SKIP and passes, unless `PREVIEW_REQUIRE_BROWSER=1`), for Pick
+  and Note on pages of one to six frames, the row a pick stores, the button's three texts and the refusal
+  messages (the server's sentences come from a stand-in server that copies them); `viewer.test.sh` for the
+  waiting lines and the bar. Recorded: Point & note's outline, shortcut and arrow keys, and the Notes list,
+  driven in Playwright Chromium on 2026-11-13, and again after the review fixes (a data attribute holding a
+  newline, a console object with no `toString`, cuts by code point); no harness drives those.
+- **Feedback: the reader.** `bash "${CLAUDE_PLUGIN_ROOT}/scripts/preview-feedback.sh"` with `list [--all]`
+  (unread open rows), `wait [--timeout S]` (blocks until one exists, prints it, then marks it handed out
+  with the time; exit 3 after 600 s), `reply --id ID --status addressed|dismissed [--text LINE]`, and
+  `shot --id ID` (a PNG of the noted element outlined, from a local Chromium-family browser; exit 4 without
+  one). A note handed out more than 15 minutes ago and still open is unread again, so a waiter that died or
+  was never read loses no note; a pick's hand-out is final, and a lost one is asked again. `shot` loads the page from `http://127.0.0.1:<port>/` when `preview.sh`'s
+  server answers, else from disk; it runs Chrome with its sandbox on (off only as root or with
+  `PREVIEW_BROWSER_NO_SANDBOX=1`) in a throwaway profile for at most 30 s, and reports a browser that fails
+  (exit 1). Rows print as JSON lines with control, invisible and blank-rendering characters escaped.
+  Rewrites go through a temp file and a rename under the server's lock, so a note posted meanwhile is kept. Gate: `preview-feedback.test.sh`; that the model
+  starts `wait` and acts on what it reads is agent-graded.
+  Misses: page script can only ask for a pick or a note, which reaches the file when you press Send in the
+  viewer's bar, where you confirm a pick's letter, pass and look and a note's whole text (up to the 2,000
+  characters stored, with its character count under it; runs of spaces are kept, and tabs, line breaks, other
+  space characters and hidden characters are drawn as `\u{XXXX}`); its element, context
+  and console lines are page data the bar does not show; note text is whatever was typed and nothing verifies it;
+  the screenshot is drawn in the row's palette, style, type and scheme (its `context.scheme`, or the last word
+  of its theme in a row with none) only where the row holds the name and the page still has that option, else
+  in the page's own, and always with the default states, direction and width preset, never the row's; a page
+  copied from an older shell may not show the noted element; console errors thrown before the shell's own
+  script runs are not captured; a lower rung serves `.feedback.jsonl` (`python3 -m http.server` serves dot
+  files).
+
+### Render checks
+
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/preview-check.sh" [--docroot DIR] [--page PATH] [--widths 375,768,1280]`
+loads one page (default `current.html`) from this docroot's serve.py, starting it through `preview.sh` when
+none answers, in a headless Chromium-family browser at each width. It loads the page with `?static=1`, which
+serve.py answers with the page alone under its sandbox policy, so the page's images and fonts are refused
+there and an image reads as a failed load (E1). Every line it prints is one escaped JSON object: a finding, an
+E6 advisory, a `{"not_reported": width, "reason": ...}` for a width that was not reported, the same line with
+a `"state"` (its check and its option) for a state that did not run, then the summary. A state is one more
+look a check runs under: a palette in a scheme for E8, a style or type option at 375 px for E2. A run visits
+at most 16 states, in 16 s together; the summary counts those that ran as `"states"` and the rest as
+`"states_not_run"`. A state not run is named in the output and the exit code only: the width's record does not
+carry it. Exit 0 means no findings, 1 findings, 3 to 6 not checked, not at every width or, for exit 5, not
+under every state (the header lists them). Each width's record and a full-page PNG land in the docroot's
+`.checks/<page>-<hash>/` (a dot folder, never served), and the folders of pages deleted since go. Three widths
+took under a second on a two-variant page here. Findings carry page text, so they print with control and
+invisible characters escaped. visual-decisions runs it on each pass before asking for the pick, fixes what it
+shows, re-runs once and names what is left.
+
+| Check | Reports | Misses |
+| --- | --- | --- |
+| E1 load | a body with no text or media; console errors, uncaught errors and rejections, read from the browser from the first script on (ten, the rest counted as dropped); a resource that failed (an error event, or a 4xx/5xx in the resource timing; not the browser's own `/favicon.ico` probe) | a failed cross-origin CSS background or font; a page that renders the wrong thing |
+| E2 layout | the page, or a shell variant box, scrolling sideways, naming the outermost element past the edge or the one whose unbroken text runs past it; a box wider than the viewport that is cut off; text cut by `overflow: hidden` or `clip` (an ellipsis whose full text is in a `title` or `aria-label` passes); text of in-flow block siblings whose lines' 0.8 em glyph bands overlap by 4 px each way and 35% of the smaller band (design-kit's rule, so the shell's `.vd-display` above `.vd-t1` passes); a focusable target under 24 by 24 px with another target within 12 px of its centre (the WCAG 2.5.8 spacing, inline and native-control exceptions); at 375 px all of it again under each style option and each type option the page did not load with, one option at a time, a finding naming its option (`type "Mono": …`) | overlap caused by absolute or fixed positioning, floats or inline runs; another scroll box that scrolls sideways by accident; clipping within 2 px; the off-screen slides of a carousel read as clipped; under options: a style together with a type, an option at any width but 375, an element only an option shows |
+| E3 accessibility | axe-core's WCAG 2.0 to 2.2 A and AA rules at impact serious or critical: rule id, first element, help text, element count (`target-size` is off, E2 measures it) | moderate and minor impacts; best-practice rules; what axe marks incomplete; data-state blocks the page does not show by default |
+| E4 stand-in content | lorem ipsum, "placeholder", TODO, TBD or FIXME, "your text here" and the like, a whole text that is a generic word plus a number ("Item 3", "Row N"); three or more sibling rows or cards (`tr`, `li`, `article`, or blocks of two or more elements) with the same text outside a `data-state="loading"` block; a table with no filled cell or a list with no filled item outside a `data-state="empty"` block | realistic-looking wrong data; stand-ins in attributes such as `alt`; such a word used on purpose |
+| E5 variants, advisory | two variants with the same text, markup (tags, classes, attributes), colours and fonts; two variants sharing less than half of their words, of their parent-child tag pairs and of their colour and font values | two axes changed while a third stays close; the axis the header names; anything outside `.vd-frame > .vd-content` |
+| E6 change, advisory | for `current.html` or a ledger pass: the share of pixels that differ from the newest older ledger pass whose bytes differ, at the widest width, and the box around them; printed with `"advisory": true`, not counted as a finding | whether the change was the one asked for; a page that grew or shrank shifts everything below it, so the box covers it all; that pass can belong to another decision |
+| E7 limits | on a layout or creative pass only: more than 6 frames; and, read from anywhere in the page's header, more than 3 switchers; more than 4 options in one switcher; an option name used twice in its switcher; an option name the server refuses (not 1 to 24 ASCII letters, digits, spaces, hyphens or underscores). Findings, not advisory | a page of any other pass kind, which is held to no limit; a switcher written by hand outside the header's look row; the default of 3 frames, the floor of 2 and the condition on a sixth; whether the frames differ on layout only |
+| E8 palette contrast | on any page with a palette, for each palette in light and, unless it has no dark set, in dark: body, soft, button, chip, alert or nav text, or the primary colour used as text, under 4.5:1 against the colour behind it, naming the palette and the scheme; read once, in the first width's load | text over a background image or dimmed by opacity; text that is no shell primitive; a pair on any background but those the page draws it on; a page with no palette |
+
+Thresholds and the reasons for them: `rationale/derivations/plugin-taskmaster.md`, section
+`plugins/taskmaster/scripts/preview-check.sh`.
+
+- **Standing.** Gate for each check against its own fixture page, and for a clean shell page reporting
+  nothing, in `scripts/__tests__/preview-check.test.sh` with a real browser. On a machine without one it
+  prints SKIP and passes by default. With `PREVIEW_REQUIRE_BROWSER=1` a missing browser fails it, as it fails
+  `shell-controls.test.sh` and `preview-feedback.test.sh`. The marketplace repository's CI now exports that
+  variable for its harness step; that setting has not been exercised on a CI runner yet. Agent-graded: that
+  the model runs the script and acts on what it prints; no eval measures it.
+- **How the page runs it.** The script registers `check.js` in an isolated world of every page it loads
+  (DevTools `Page.addScriptToEvaluateOnNewDocument` with a world name), evaluates the vendored axe-core there
+  after `load`, calls the check and reads its findings back over DevTools, then writes each width's record
+  itself. No route serves the check or takes findings (`/_check.js`, `/_axe.js` and `POST /_check` are gone)
+  and the shell carries no loader, so any page in the docroot can be checked. Gate: `preview-check.test.sh`.
+- **Exact widths.** Chrome's headless mode will not make a window narrower than 500 px, so the script
+  drives the browser over its DevTools pipe and emulates each width; stdlib Python, no Node, no Playwright.
+- **No network.** During a check every host but 127.0.0.1 fails to resolve, a dead proxy at 127.0.0.1:9
+  overrides any proxy in the environment, WebRTC sends no UDP past it and downloads are refused, so a page
+  that needs a CDN or a hosted font is reported as a failed load. A web font the page starts late holds the
+  check 3 s at most; a page with more than 4000 elements is measured on its first 4000 (`capped` in the
+  summary). Gate: `preview-check.test.sh`, with a proxy in the environment, a download and a STUN address.
+- **What a hostile page can still do.** Its script runs while it is measured: it can change the DOM it is
+  measured on (hide a defect, show a headless browser something else), keep the browser busy so a width reads
+  not reported, log errors, open dialogs (accepted) and reach any service on 127.0.0.1, this server's
+  `POST /_feedback` included. It cannot read, replace or answer for the check, nor write a record. A clean
+  check is not proof the page is fine.
+- **Badge.** A page built from the shell shows "checked: N findings" or "not checked" in its header, from
+  `GET /_checks?page=`. A result counts only while the page's bytes are the ones checked, and a check run
+  updates an open tab without a reload (serve.py streams `checked` when the run's `run.json` appears).
+  Absent on the lower rungs and with `?static=1`. Gate for the route and the event; the badge itself was
+  driven once in Chrome on 2026-11-13 (recorded).
+- **Vendored library.** `vendor/axe-core/` holds axe-core 4.14.0, `axe.min.js` unmodified (652 KB), under
+  the Mozilla Public License 2.0 (`LICENSE`), with its third-party notices (`LICENSE-3RD-PARTY.txt`) and a
+  `VERSION` line. The harness fails if the file's SHA-256 changes.
+
 ## plugins/taskmaster/hooks/card-lint-observe.sh
 
 ### Header

@@ -170,7 +170,12 @@ after the pass — fan-in merge, refute pass, `Checked:`, verdict, apply offer �
 this command's, and **this command emits `ReportFindings` once**; the built-in's
 own emission, if any, is consumed as input, never forwarded. When the skill is
 absent (older host, disabled, a headless run without it), run items 1–5 inline
-exactly as written. Output contract unchanged either way; the `Checked:` line's
+exactly as written. **The generic pass runs once.** The Skill call can return before the
+built-in's findings do (the host may run it in the background): do this command's own
+part meanwhile (items 1, 4a and 5, the fan-in), then wait for them. A run that would end
+before they arrive (headless) treats the skill as absent. If they arrive once items 2–4
+have started anyway, the findings complete first are the pass: drop the other's, start
+neither again, and name the one used on `Checked:`. Output contract unchanged either way; the `Checked:` line's
 first token names which branch ran. Standing: recorded — no script reads it.
 
 1. Read every changed hunk plus enough surrounding code to judge behavior —
