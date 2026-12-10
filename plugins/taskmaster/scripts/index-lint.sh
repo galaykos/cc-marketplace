@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# index-lint.sh --index <00-INDEX.md> — author-time lint of one card set's index against task-cards references/index-grammar.md, one `index: <reason>: <detail>` line per finding on stderr, exit 2: the first table is the one card table, with rows (first-table, card-table-twice, no-card-table, card-rows); card ids are unique numbers (card-id, card-dup); a status cell opens with a word of task-runner's card-status.sh (status); no card or Coverage cell holds `\|` (pipe-escape), and no such row has more cells than its header, which a bare | in a cell makes (cell-count); no row outside the card and Coverage tables, an indented one included, opens with a card number (stray-row); the Ultra:/Goal:/Verify:/Milestone:/Tracks: markers sit above that table in the grammar's exact form, once each, a bold or colon-less one named too, and a boost marker's tier well formed (marker, marker-form, marker-dup, marker-conflict, marker-place); each milestone heading has a Files: and a Cards: line naming card rows, every card on one, and at most one Status: line holding a track state (milestone-heading, milestone-dup, milestone-files, milestone-cards, milestone-orphan, milestone-none, milestone-line, milestone-status); ## Coverage has its two columns (coverage-heading, coverage-columns). Exit 0 clean, 3 usage, 4 the awk failed (a crash, named on stderr, no verdict).
-# Misses: whether a marker belongs (a Verify: range copied from a brief, a boost the user asked for), the cards themselves (card-set-lint.sh), a Files: line that omits a card's file, a status that is untrue, a Coverage row naming a card with no row (coverage-close.sh names it at close), a table inside a code fence (only stray-row skips fenced lines), a marker-like line below the table with another value (`Ultra: false`, `- goal: true north`), a | or `\|` in another table's cell, a bare | in a row that lacks a cell elsewhere (the count comes out even).
+# index-lint.sh --index <00-INDEX.md> — author-time lint of one card set's index against task-cards references/index-grammar.md, one `index: <reason>: <detail>` line per finding on stderr, exit 2: the first table is the one card table, with rows (first-table, card-table-twice, no-card-table, card-rows); card ids are unique numbers (card-id, card-dup); a status cell opens with a word of task-runner's card-status.sh (status); no card or Coverage cell holds `\|` (pipe-escape), and no such row has more cells than its header, which a bare | in a cell makes (cell-count); no row outside the card and Coverage tables, an indented one included, opens with a card number (stray-row); the Ultra:/Goal:/Verify:/Milestone:/Tracks: markers sit above that table in the grammar's exact form, once each, a bold or colon-less one named too, and a boost marker's tier well formed (marker, marker-form, marker-dup, marker-conflict, marker-place); each milestone heading has a Files: and a Cards: line naming card rows, every card on one, and at most one Status: line holding a track state (milestone-heading, milestone-dup, milestone-files, milestone-cards, milestone-orphan, milestone-none, milestone-line, milestone-status); ## Coverage has its two columns (coverage-heading, coverage-columns). An optional ## Pipeline section draws `index: NOTE pipeline-…` lines only, which change no exit (a table in it is still held to the table rules above): it is there once and last, and its lines are one `- <phase>: ran — <what>` or `- <phase>: skipped — <why>` per phase. Exit 0 clean, 3 usage, 4 the awk failed (a crash, named on stderr, no verdict).
+# Misses: whether a ## Pipeline line is true, an index with no such section (no NOTE), whether a marker belongs (a Verify: range copied from a brief, a boost the user asked for), the cards themselves (card-set-lint.sh), a Files: line that omits a card's file, a status that is untrue, a Coverage row naming a card with no row (coverage-close.sh names it at close), a table inside a code fence (only stray-row skips fenced lines), a marker-like line below the table with another value (`Ultra: false`, `- goal: true north`), a | or `\|` in another table's cell, a bare | in a row that lacks a cell elsewhere (the count comes out even).
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/index-lint.sh
 set -uo pipefail
 
@@ -10,6 +10,8 @@ PROG=index-lint
 STATUSES="pending in_progress done parked blocked skipped"
 # task-runner's track-orchestration SKILL.md track states (§ Status the orchestrator writes), copied: scripts/__tests__/index-grammar.test.sh fails when they differ.
 MSTATES="queued running merged parked"
+# The phases a ## Pipeline section logs, in order.
+PHASES="scout questions red-team coverage lints"
 usage() { printf '%s: usage: %s --index <00-INDEX.md>\n' "$PROG" "$PROG" >&2; exit 3; }
 
 # Shared block templates/blocks/milestone-heading.md — edit there, re-paste byte-for-byte.
@@ -35,11 +37,12 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$idx" ] && [ -f "$idx" ] || usage
 
-hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" "$(cc_milestone_awk)"'
+hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" -v PHASES="$PHASES" "$(cc_milestone_awk)"'
   function trim(s) { gsub(/^[ \t`*]+|[ \t`*]+$/, "", s); return s }
   function norm(n) { sub(/^0+/, "", n); return n == "" ? "0" : n }
   function show(s) { return length(s) > 70 ? substr(s, 1, 67) "..." : s }
   function fail(s) { hit[++nh] = "index: " s }
+  function note(s) { notes[++nn] = "index: NOTE " s }
   # The cells of a row, the blank after its closing | not counted. Split here, not read from NF, which mawk 1.3.4 gave stale.
   function cells(s,   c, n) { n = split(s, c, "|"); return n - 1 - (c[n] ~ /^[ \t]*$/ ? 1 : 0) }
   function split_msg() { return "every reader splits a row at every |, in backticks too; write no | inside a cell, and nothing after the closing | of the row" }
@@ -100,6 +103,14 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" "$(cc_mi
     if (!mscards[ms]) fail(sprintf("milestone-cards: milestone %s (line %d) has no Cards: line, so plan-overlap.sh cannot order it against the other milestones", ms, msline[ms]))
     ms = ""
   }
+  # One line of the ## Pipeline section.
+  function pipeline_line(s,   p) {
+    if (s !~ /^- [a-z-]+: (ran|skipped) — [^ \t]/) { note(sprintf("pipeline-line: line %d \"%s\" is not in the log form; write \"- <phase>: ran — <what>\" or \"- <phase>: skipped — <why>\"", NR, show(s))); return }
+    p = substr(s, 3); sub(/:.*/, "", p)
+    if (!index(" " PHASES " ", " " p " ")) note(sprintf("pipeline-line: line %d names \"%s\", which is no phase (%s)", NR, p, listed(PHASES)))
+    else if (p in phase) note(sprintf("pipeline-line: line %d repeats the %s line of line %d", NR, p, phase[p]))
+    else phase[p] = NR
+  }
   function endtable() { intable = 0; curcard = 0; curcov = 0; curother = 0 }
   # A row no reader reads as a card: in a table that is neither the card nor the Coverage table, or indented (it ends the table).
   function stray(how) {
@@ -108,6 +119,7 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" "$(cc_mi
   # A CRLF index reads as LF, as in card-status.sh, coverage-close.sh and the idx_cards of candor gate.sh (each strips the CR first) and the marker reads ([[:space:]]* takes it); assigning $0 re-splits the fields.
   { sub(/\r$/, "") }
 
+  inpipe && !infence && /^\|/ && !pipetab { pipetab = 1; note(sprintf("pipeline-line: line %d: the ## Pipeline section holds a table; write one \"- <phase>: …\" line per phase", NR)) }
   /^\|/ {
     if (!intable) { intable = 1; ntab++; tabline[ntab] = NR; head = 1 } else head = 0
     if (head) {
@@ -182,6 +194,12 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" "$(cc_mi
     t = tolower($0)
     if (t ~ /^##+[ \t]*coverage/ && $0 !~ /^## Coverage[ \t]*$/)
       fail(sprintf("coverage-heading: line %d \"%s\": coverage-close.sh reads only a \"## Coverage\" heading", NR, show($0)))
+    if (!infence) {
+      inpipe = ($0 ~ /^## Pipeline[ \t]*$/)
+      if (!inpipe) { if (pipeline && !pipeafter) pipeafter = NR }
+      else if (!pipeline) pipeline = NR
+      else note(sprintf("pipeline-place: line %d is a second ## Pipeline heading (line %d); keep one section", NR, pipeline))
+    }
     ms = milestone_id($0)
     if (ms == $0) {
       # A heading every reader takes as a milestone, in another form than the grammar: the lines under it are read there.
@@ -193,6 +211,7 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" "$(cc_mi
     }
     next
   }
+  inpipe && !infence && /[^ \t]/ && !/^[ \t]*(```|~~~)/ { pipeline_line($0) }
   ms != "" && /^Files:/ {
     rest = substr($0, 7); m = split(rest, p, ",")
     for (i = 1; i <= m; i++) { q = p[i]; gsub(/^[ \t]+|[ \t]+$/, "", q); if (q != "") msfiles[ms]++ }
@@ -232,13 +251,24 @@ hits=$(LC_ALL=C awk -F'|' -v STATUSES="$STATUSES" -v MSTATES="$MSTATES" "$(cc_mi
     for (i = 1; i <= nms; i++) if (!mscards[msorder[i]]) allnamed = 0
     if (allnamed) for (i = 1; i <= nrow; i++) if (!(order[i] in cardms))
       fail(sprintf("milestone-orphan: card %s (line %d) is on no milestone'"'"'s Cards: line", rowid[order[i]], rowline[order[i]]))
+    if (pipeline) {
+      if (pipeafter || pipeline < cardline) note(sprintf("pipeline-place: the ## Pipeline section (line %d) is not the last one; move it to the end of the file", pipeline))
+      np = split(PHASES, ph, " "); gone = ""
+      for (i = 1; i <= np; i++) if (!(ph[i] in phase)) gone = gone (gone == "" ? "" : ", ") ph[i]
+      if (gone != "") note(sprintf("pipeline-missing: the ## Pipeline section (line %d) has no line for %s; log a phase that did not run as \"- <phase>: skipped — <why>\"", pipeline, gone))
+    }
     for (i = 1; i <= nh; i++) print hit[i]
+    for (i = 1; i <= nn; i++) print notes[i]
   }' "$idx"); arc=$?
 if [ "$arc" -ne 0 ]; then
   printf '%s: awk failed (exit %s) reading %s; no verdict on the index\n' "$PROG" "$arc" "$idx" >&2
   exit 4
 fi
 
+# NOTE lines never decide the exit. sed in LC_ALL=C: a quoted line may hold a Latin-1 byte, which grep would call binary.
+notes=$(printf '%s\n' "$hits" | LC_ALL=C sed -n '/^index: NOTE /p')
+hits=$(printf '%s\n' "$hits" | LC_ALL=C sed '/^index: NOTE /d')
+[ -z "$notes" ] || printf '%s\n' "$notes" >&2
 if [ -n "$hits" ]; then
   printf '%s\n' "$hits" >&2
   exit 2
