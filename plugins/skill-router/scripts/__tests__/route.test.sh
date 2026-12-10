@@ -132,12 +132,14 @@ rootis "a link to the toplevel: as the cwd spells it" "$WS/out/whole" "$WS/out/w
 rootis "a link into another repository: that one's real root" "$WS/real/sl/away" "$P/other"
 rootis "a symlinked parent (macOS /tmp): the cwd's spelling" "$WS/tmpish/sl/packages/a/b" "$WS/tmpish/sl"
 rootis "a link into a package below a symlinked parent: the cwd's spelling" "$WS/tmpish/sl/link" "$WS/tmpish/sl"
-CLAUDE_PROJECT_DIR="$WS/real/sl" rootis "a link into a package, CLAUDE_PROJECT_DIR set" "$WS/real/sl/link" "$WS/real/sl"
+CLAUDE_PROJECT_DIR="$WS/real" rootis "a link into a package, CLAUDE_PROJECT_DIR above the repo" "$WS/real/sl/link" "$WS/real/sl"
 out=$(cc_state_root "$WS/real/sl/gone"); rc=$?
 [ -z "$out" ] && [ "$rc" = 1 ] && ok || bad "state root: a deleted cwd must print nothing with status 1; got rc=$rc ${out:-<empty>}"
 TL="$WS/t-sl.jsonl"; : > "$WS/real/sl/app/Models/Order.php"
 out=$(edit "$WS/real/sl/link" "$WS/real/sl/app/Models/Order.php" "$TL")
 has_skill "$out" laravel-best-practices && [ -f "$(statef "$WS/real/sl" "$TL")" ] && ok || bad "symlinked cwd: the edit did not route, or no state file at the repo root; got: ${out:0:200}"
+out=$(edit "$WS/out/into" "$P/sl/app/Models/Order.php" "$WS/t-out.jsonl")
+has_skill "$out" laravel-best-practices && ok || bad "symlinked cwd from outside the repo: an edit by the file's real path did not route; got: ${out:0:200}"
 [ ! -e "$WS/.cc-artifacts" ] && [ ! -e "$WS/real/.cc-artifacts" ] && ok || bad "symlinked cwd: state written above the repository"
 
 # 4b. the three-hook contract survives the drift: route-prompt, from yet another directory,
@@ -624,7 +626,7 @@ fxrun() { # dir kind ns-of-the-file → the hook's answer to an interpreter run,
 NS=$(( ($(date +%s) - 60) * 1000000000 ))
 mkdir -p "$WS/find-busybox" "$WS/find-shim" "$WS/find-host"
 printf '#!/bin/sh\nexec busybox find "$@"\n' > "$WS/find-busybox/find"
-printf '#!/bin/sh\ncase "$*" in --help) echo "BusyBox v1.37.0"; exit 0 ;; *-newer*) exit 0 ;; esac\nexec %s "$@"\n' "$(command -v find)" > "$WS/find-shim/find"
+printf '#!/bin/sh\n[ -z "${FIND_LOG:-}" ] || echo "$*" >> "$FIND_LOG"\ncase "$*" in --help) echo "BusyBox v1.37.0"; exit 0 ;; *-newer*) exit 0 ;; esac\nexec %s "$@"\n' "$(command -v find)" > "$WS/find-shim/find"
 chmod +x "$WS/find-busybox/find" "$WS/find-shim/find"
 for kind in busybox shim host; do
   case "$kind" in
@@ -639,11 +641,16 @@ for kind in busybox shim host; do
   out=$(fxrun "$K" "$kind" $((NS + 100000000)))
   [ -z "$out" ] && ok || bad "effects, $kind find: a write before the marker in its second was read; got: ${out:0:200}"
 done
-# The cap counts what is newer, not what git lists, under the busybox arm too.
+# A command that names no interpreter asks find nothing; one that does, asks which find it is.
+K="$WS/fxs-none"; mkrepo "$K"; bashx "$K" ls "$(fresh)" sess PostToolUse >/dev/null
+bashx "$K" 'ls -la && git status' "$(fresh)" sess PostToolUse PATH="$WS/find-shim:$PATH" FIND_LOG="$WS/find-none.log" >/dev/null
+bashx "$K" "python3 -c 'print(1)'" "$(fresh)" sess PostToolUse PATH="$WS/find-shim:$PATH" FIND_LOG="$WS/find-match.log" >/dev/null
+[ ! -s "$WS/find-none.log" ] && grep -qx -- --help "$WS/find-match.log" && ok || bad "effects: find must run on an interpreter's command alone; on ls: $(cat "$WS/find-none.log" 2>/dev/null)"
+# The cap counts what is newer, not what git lists (the old files come first), under the busybox arm too.
 if bash -c '[ "${BASH_VERSINFO[0]}" -ge 5 ]'; then
   eval "$(sed -n '/^cc_bash_write_effects() {/,/^}/p' "$HOOK")"
-  K="$WS/fxcap"; mkrepo "$K"; for i in 1 2 3 4; do : > "$K/app/old$i.php"; : > "$K/app/new$i.php"; done; printf 's' | cksum | cut -d' ' -f1 > "$K/mark"
-  touch -t 203001010000 "$K"/app/new?.php; touch -t 200001010000 "$K"/app/old?.php
+  K="$WS/fxcap"; mkrepo "$K"; for i in 1 2 3 4; do : > "$K/app/a-old$i.php"; : > "$K/app/new$i.php"; done; printf 's' | cksum | cut -d' ' -f1 > "$K/mark"
+  touch -t 203001010000 "$K"/app/new?.php; touch -t 200001010000 "$K"/app/a-old?.php
   out=$(PATH="$WS/find-shim:$PATH" cc_bash_write_effects "$K" "$K/mark" 'python3 x' 3 s | sed "s|^$K/||" | tr '\n' ' ')
   [ "$out" = "app/new1.php app/new2.php app/new3.php " ] && ok || bad "effects, busybox arm: want the first three newer files; got: $out"
 fi

@@ -451,6 +451,14 @@ else
   echo "SKIP 18: python3 not available"
 fi
 
+# 18b) A cwd that is a link into a package: the run is found (cc_state_root), and a file named through the link is judged as the file it names.
+L="$WS/fx-link"; mkrun "$L"; mkdir -p "$L/lib/pkg" "$L/other/pkg" "$L/.claude/code-review"; ln -s lib/pkg "$L/in"; ln -s other/pkg "$L/off"; ln -s .claude/code-review "$L/notes"
+ctx=$(edit_ctx "$L/in" "$L/in/x.js"); check "link: an Edit through a link into an allowed directory is silent (ctx=<$ctx>)" "$([ -z "$ctx" ] && echo 1)"
+ctx=$(runb "$L/in" 'echo hi > y.js'); check "link: so is a Bash write there (ctx=<$ctx>)" "$([ -z "$ctx" ] && echo 1)"
+ctx=$(edit_ctx "$L" "$L/notes/ledger.md"); check "link: so is a bookkeeping file behind one (ctx=<$ctx>)" "$([ -z "$ctx" ] && echo 1)"
+ctx=$(edit_ctx "$L/off" "$L/off/x.js"); check "link: an Edit through a link into another directory still warns (ctx=<$ctx>)" "$(case "$ctx" in (*"off/x.js was edited but is NOT among"*) echo 1 ;; esac)"
+ctx=$(runb "$L/off" 'echo hi > y.js'); check "link: so does a Bash write there (ctx=<$ctx>)" "$(case "$ctx" in (*"off/y.js was edited but is NOT among"*) echo 1 ;; esac)"
+
 # 19) BOOKKEEPING (0.50.1, retro 2026-11-05 issue 11): 16-45 warnings per run on the orchestrator's own files,
 #     0 reverts in 118. The registered run's index dir and .claude/<dir>/ plugin scratch stay silent; project
 #     config under .claude/, another task's index dir and app files still warn. The silent ones are red on 0.50.0.

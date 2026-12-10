@@ -58,7 +58,7 @@ newer() { [ "$1" -nt "$2" ] || { ! [ "$2" -nt "$1" ] && [ -n "$(find -L "$1" -pr
 slug=""; init=0
 # The default ledger dir hangs off the project root, so a session started in a subdirectory does not nest a second ledger under it.
 if [ -n "${GOAL_LEDGER_DIR:-}" ]; then base=$GOAL_LEDGER_DIR; else
-  # In a repository the physical path: the block climbs by .., which a symlinked cwd would take out of the project.
+  # In a repository the physical path, so the printed ledger path does not depend on a link the shell came through.
   cwd=$PWD; ! git rev-parse --git-dir >/dev/null 2>&1 || cwd=$(pwd -P)
   root=$(cc_state_root "$cwd") || root=$cwd
   base="$root/.cc-artifacts/taskmaster"

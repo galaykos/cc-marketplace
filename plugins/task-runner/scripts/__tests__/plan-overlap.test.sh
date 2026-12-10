@@ -177,7 +177,7 @@ expect "a <depends-on> inside a ~~~ fence is not the card's (no cycle)" 0 "level
 sed '/^~~~$/,/^~~~$/d' "$T/02-card.md" > "$T/x" && mv "$T/x" "$T/02-card.md"
 printf '<depends-on>01</depends-on>\n' >> "$T/02-card.md"
 expect "only the first element is read" 0 "level 1: 01" "cycle" --
-# A fence closes on its own mark (cc_card_depends). fence <name> <1 reads the card's own, 0 also takes the example> <printf text between <card> and <depends-on>>.
+# A fence closes on its own mark (cc_card_depends). fence <name> <printf text between <card> and the card's own <depends-on>>: card 02 depends on 01, not on the example's 03.
 fence() {
   reset; card 01 none '<file path="src/a.ts" mode="create"/>'; card 03 none '<file path="src/c.ts" mode="create"/>'
   { printf '<card id="02">\n'; printf "$2"; printf '<depends-on>01</depends-on>\n<facts>\n<file path="src/b.ts" mode="create"/>\n</facts>\n</card>\n'; } > "$T/02-card.md"

@@ -371,13 +371,27 @@ EOF
   [ -n "$task" ] || task="the current task"
 
   # Allowed when equal to an allow entry or under it as a directory: a raw startswith lets src/util.ts admit src/util.tsx. -s makes it the union: the payload carries a path, not a card id, so a per-card check would charge the wrong card.
+  in_scope() {
+    local allowed
+    allowed=$(jq -rs --arg f "$1" \
+      'if ((map(.allow // []) | add // []) | any(. as $a | $a == $f or ($f | startswith(if ($a | endswith("/")) then $a else $a + "/" end)))) then "y" else "n" end' \
+      "${scopes[@]}" 2>/dev/null)
+    [ "$allowed" != "n" ]
+  }
+  # real_rel <rel>: the path under the root of the file <rel> names through a linked directory; status 1 when <rel> holds no link or leaves the root.
+  real_rel() {
+    local d r
+    case "$1" in */*) d="${1%/*}" ;; *) return 1 ;; esac
+    r=$(CDPATH= cd -P -- "$root" 2>/dev/null && pwd -P) && d=$(CDPATH= cd -P -- "$root/$d" 2>/dev/null && pwd -P) || return 1
+    case "$d/" in "$r"/*) ;; *) return 1 ;; esac
+    d="${d#"$r"}"; d="${d#/}"; d="${d:+$d/}${1##*/}"
+    [ "$d" != "$1" ] && printf '%s\n' "$d"
+  }
   warn=""; named=${named:-${#rels[@]}}; i=0
   for rel in "${rels[@]}"; do
     i=$((i + 1))
-    allowed=$(jq -rs --arg f "$rel" \
-      'if ((map(.allow // []) | add // []) | any(. as $a | $a == $f or ($f | startswith(if ($a | endswith("/")) then $a else $a + "/" end)))) then "y" else "n" end' \
-      "${scopes[@]}" 2>/dev/null)
-    [ "$allowed" = "n" ] || continue
+    in_scope "$rel" && continue
+    real=$(real_rel "$rel") && { exempt "$real" || in_scope "$real"; } && continue
     # Past the command's named targets, a path is only what changed since the previous call: who wrote it is unknown.
     if [ "$i" -gt "$named" ]; then
       line=$(printf '[task-runner] scope-lock: %s changed since the previous tool call and is NOT among the files %s declared. This command may not have written it — a parallel agent, an IDE or a job may have. Check `git diff -- %s`: if your command changed it, add it to the task definition or record it as a follow-up and undo your change; never revert a change you did not make.' "$rel" "$task" "$rel")

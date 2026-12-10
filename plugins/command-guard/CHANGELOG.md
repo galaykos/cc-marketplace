@@ -2,7 +2,7 @@
 
 ## 0.11.5 — 2026-12-10
 
-- **`false`, `0` and `no` in the environment switch it off too.** `CC_CONFIG_GUARD` was read for `off` alone, so `=false` left the hook on without a word, though the same value in /config turned it off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. `CLAUDE_DESTRUCTIVE_GUARD` is read as before: there only `off` is off, and `false` leaves the guard on. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.
+- **`false`, `0` and `no` in the environment switch it off too.** `CC_CONFIG_GUARD` was read for `off` alone, so `=false` left the hook on without a word, though the same value in /config turned it off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. `CLAUDE_DESTRUCTIVE_GUARD` is read as before: there only `off` is off, and `false` leaves the guard on. `settings-lint.sh` still names only a switch set to `off` (or a JSON `false`): a settings file holding `"CC_SECRET_SCAN": "false"` now turns that guard off and is not listed. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.
 
 ## 0.11.4 — 2026-12-09
 

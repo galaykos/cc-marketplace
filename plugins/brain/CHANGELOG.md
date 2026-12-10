@@ -4,7 +4,7 @@ Consumer-facing changes only. Newest first. Started at 0.4.6; earlier versions h
 
 ## 0.5.4 — 2026-12-10
 
-- **A session in a symlinked directory keeps its state inside the repository.** With the working directory a link into a package (`repo/link` → `repo/packages/app`), the root was taken one or more directories above the repository, and state was read and written there. It is now the repository's own root. Outside a link nothing changes, a symlinked `/tmp` (macOS) included. Standing: gate — `route.test.sh` in skill-router.
+- **A session in a symlinked directory finds the project's map.** With the working directory a link into a package (`repo/link` → `repo/packages/app`), the map was looked for one or more directories above the repository. It is now looked for at the repository's own root. Outside a link nothing changes, a symlinked `/tmp` (macOS) included. Standing: gate — `route.test.sh` in skill-router.
 
 ## 0.5.3 — 2026-12-10
 
