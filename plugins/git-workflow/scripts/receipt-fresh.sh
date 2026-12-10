@@ -96,4 +96,6 @@ log=$recorded
 [ "$(tail -n 1 "$ROOT/$log")" = "exit 0" ] || stale "the $name log does not end with exit 0 ($log)"
 now=$(tree_digest) || stale "could not read the working tree"
 [ "$(field .tree)" = "$now" ] || stale "files changed since the check ran"
-printf 'fresh: %s passed at %s (%s), log %s\n' "$name" "${head:0:7}" "$cmd" "$log"
+# The words of check-receipt.sh check: a pass recorded with --replaces-failed says which failed run it replaced.
+gone=$(field '.checks[$n].replaced | select(type == "object") | "; it replaced the failed run of \(.cmd) (exit \(.exit)): \(.why)" | gsub("[[:cntrl:]]"; " ")')
+printf 'fresh: %s passed at %s (%s), log %s%s\n' "$name" "${head:0:7}" "$cmd" "$log" "$gone"
