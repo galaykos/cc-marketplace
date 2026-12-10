@@ -248,6 +248,36 @@ flags "a lowercase coverage heading" coverage-heading '"## coverage"' 's/^## Cov
 flags "a coverage heading with more words" coverage-heading '"## Coverage check"' 's/^## Coverage/## Coverage check/'
 flags "a Coverage table with no Covered by column" coverage-columns 'Covered by' 's/| Success criterion | Covered by |/| Success criterion | Cards |/'
 
+# --- ## Pipeline: its form draws NOTE lines, exit 0 ---
+pipeline() { printf '\n## Pipeline\n\n- scout: ran — 9 CLEAR rows\n- questions: ran — 2 rounds, 7 questions, 1 ASSUMED\n- red-team: skipped — one-file change\n- coverage: ran — 1 GAP fixed\n- lints: ran — 4 cards, 0 FAIL\n'; }
+noted() { # <name> <NOTE, after "index: NOTE "; "" for no output> — the index is in $I already
+  lint; if [ "$rc|$out" = "0|${2:+index: NOTE $2}" ]; then ok "$1"; else bad "$1 (rc=$rc out=$out)"; fi
+}
+{ clean; pipeline; } > "$I"; noted "a well-formed ## Pipeline section at the end is silent" ""
+{ clean; pipeline; } | awk '{ printf "%s\r\n", $0 }' > "$I"; noted "a CRLF ## Pipeline section is silent" ""
+{ clean; pipeline; } | sed '/^- red-team:/d; /^- lints:/d' > "$I"
+noted "a phase with no line is named" 'pipeline-missing: the ## Pipeline section (line 36) has no line for red-team, lints; log a phase that did not run as "- <phase>: skipped — <why>"'
+{ clean; pipeline; } | sed 's/^- lints:.*/Linted all four./' > "$I"; lint
+case "$rc|$out" in '0|index: NOTE pipeline-line: line 42 "Linted all four." is not in the log form'*'index: NOTE pipeline-missing: '*' has no line for lints;'*) ok "a line in another form is named, and its phase counts as unlogged" ;; *) bad "a line in another form (rc=$rc out=$out)" ;; esac
+{ clean; pipeline; } | sed 's/^- red-team: skipped — one-file change/- red-team: skipped/' > "$I"; lint
+case "$rc|$out" in '0|index: NOTE pipeline-line: line 40 "- red-team: skipped" is not in'*) ok "a skipped phase with no reason is named" ;; *) bad "a skipped phase with no reason (rc=$rc out=$out)" ;; esac
+{ clean; pipeline; echo '- deploy: ran — x'; } > "$I"; noted "a phase outside the list is named" 'pipeline-line: line 43 names "deploy", which is no phase (scout, questions, red-team, coverage, lints)'
+{ clean; pipeline; echo '- scout: ran — again'; } > "$I"; noted "a phase logged twice is named" 'pipeline-line: line 43 repeats the scout line of line 38'
+{ clean; pipeline; printf '\n| a | b |\n|---|---|\n| x | y |\n'; } > "$I"; noted "a table in the section is named once" 'pipeline-line: line 44: the ## Pipeline section holds a table; write one "- <phase>: …" line per phase'
+{ clean; pipeline; printf '\n## Notes\n\nprose\n'; } > "$I"; noted "a section after it is named, and its prose is no log line" 'pipeline-place: the ## Pipeline section (line 36) is not the last one; move it to the end of the file'
+{ clean; pipeline; pipeline; } | awk '/^## Pipeline/ { n++ } n < 2 || /^## / || !/^-/' > "$I"; noted "a second heading is named" 'pipeline-place: line 44 is a second ## Pipeline heading (line 36); keep one section'
+{ clean | sed -n '1,3p'; pipeline; echo; clean | sed 1,3d; } > "$I"; noted "a ## Pipeline section above the card table is out of place" 'pipeline-place: the ## Pipeline section (line 5) is not the last one; move it to the end of the file'
+{ echo '# Cards'; pipeline; echo; clean | sed -n '/^| Card/,/^| 100/p'; } > "$I"; lint
+case "$rc|$out" in '0|'*'index: NOTE pipeline-place: the ## Pipeline section (line 3) is not the last one;'*) ok "above the card table with no heading after it, it is still out of place" ;; *) bad "above the card table with no heading after it (rc=$rc out=$out)" ;; esac
+{ clean; printf '\n## Pipeline\n\n| Card | Status |\n|---|---|\n| 1 | pending |\n'; } > "$I"; lint
+case "$rc|$out" in '2|'*'index: card-table-twice: '*) ok "twin: a card table inside the section still FAILs as one" ;; *) bad "twin: a card table inside ## Pipeline (rc=$rc out=$out)" ;; esac
+{ clean; printf '\n```\n## Pipeline\n- nonsense\n```\n'; } > "$I"; noted "a fenced ## Pipeline example is no section" ""
+{ clean | sed 's/Blocked — by 02/todo/'; pipeline | sed '/^- lints:/d'; printf -- '- caf\351\n'; } > "$I"
+out=$(LC_ALL=C.UTF-8 bash "$L" --index "$I" 2>&1); rc=$?; out=$(printf '%s' "$out" | LC_ALL=C tr '\351' 'e')
+case "$rc|$out" in '2|'*'index: NOTE pipeline-line: line 42 "- cafe" '*'index: NOTE pipeline-missing: '*'index: status: '*) ok "a Latin-1 byte in a ## Pipeline line hides no NOTE and no FAIL in a UTF-8 locale" ;; *) bad "a Latin-1 ## Pipeline line (rc=$rc out=$out)" ;; esac
+{ clean | sed 's/Blocked — by 02/todo/'; pipeline | sed '/^- lints:/d'; } > "$I"; lint
+[ "$rc" = 2 ] && [ "$(printf '%s\n' "$out" | grep -c '^index: status: ')|$(printf '%s\n' "$out" | grep -c '^index: NOTE pipeline-missing: ')" = "1|1" ] && ok "a NOTE beside a FAIL: both print, the FAIL decides the exit" || bad "a NOTE beside a FAIL (rc=$rc out=$out)"
+
 silent "a separator row with no closing pipe is a separator, not a card row" 's/^|---|---|---|---|---|---|$/|---|---|---|---|---|---/'
 clean | awk '{ printf "%s\r\n", $0 }' > "$I"; lint
 if [ "$rc" = 0 ] && [ -z "$out" ]; then ok "a CRLF index is clean, as its readers read it"; else bad "a CRLF index (rc=$rc out=$out)"; fi

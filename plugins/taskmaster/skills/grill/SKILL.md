@@ -179,7 +179,8 @@ assumption list, or the user says "enough". Then:
    or when an upstream brainstorm design already recorded the approach.
 2. Write the spec to `.cc-artifacts/taskmaster/specs/YYYY-MM-DD-<slug>.md`: raw + upgraded statement pair,
    goal, decisions (CLEAR rows with sources), accepted assumptions, approach with rejected
-   alternatives and kill-trigger, non-goals, success criteria, `## Shared state & invariants` and `## Module map`
+   alternatives and kill-trigger, non-goals, success criteria numbered `C1.`, `C2.` … (the ids cards cite; never
+   renumber one once cards exist), `## Shared state & invariants` and `## Module map`
    (`references/contracts.md`), and the converged ledger as `## Ambiguity ledger (final)`; run `"${CLAUDE_PLUGIN_ROOT}/scripts/spec-ledger-lint.sh" --spec <file>` (blocks
    UNKNOWN/missing/empty ledger, a sourceless CLEAR row, a spec with no success criteria)
    until exit 0. Every behavior-bearing CLEAR row must ALSO
