@@ -375,7 +375,8 @@ for d in plain/.git bare broken; do
   (cd "$WS/$d" && bash "$RR" >/dev/null 2>"$WS/err"); r=$?
   [ "$r" = 5 ] && [ "$(cat "$WS/err")" = "register-run: not inside a git work tree" ] && ok "$d (a git directory, a bare repository, a broken worktree link) exits 5 without advising git init" || bad "$d: no git init advice" "rc=$r err=<$(cat "$WS/err")>"
 done
-(cd "$REPO" && GIT_TEST_ASSUME_DIFFERENT_OWNER=1 bash "$RR" >/dev/null 2>"$WS/err"); r=$?
+# CI's runner trusts every directory in /etc/gitconfig, so git reads no system or user file here.
+(cd "$REPO" && GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TEST_ASSUME_DIFFERENT_OWNER=1 bash "$RR" >/dev/null 2>"$WS/err"); r=$?
 [ "$r" = 5 ] && [ "$(cat "$WS/err")" = "register-run: not inside a git work tree" ] && ok "dubious ownership exits 5 without advising git init" || bad "dubious ownership" "rc=$r err=<$(cat "$WS/err")>"
 
 exit $rc
