@@ -1,0 +1,31 @@
+# Shared block templates/blocks/card-file.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/card-file.md
+# cc_card_file <file> [<index>]: status 0 when <file> is a card of its set. Its name opens with a digit and is no 00- file, and it holds a line
+# opening <card> or a **Verify:** label, or the index (default: the 00-INDEX.md beside it) names the whole file name, or opens a table row with its number or holds it on a Cards: line (01 is 1).
+# cc_card_depends <file> prints the text of the card's own <depends-on>: the first element that opens a line outside a <must-not> block (a
+# self-closing <must-not/> opens none) and a ``` or ~~~ fence; it may span lines. A card with none: no output.
+# Misses: a notes file the index names, that shares a card's number or that quotes a card; a <depends-on> example that opens a line before the card's own elsewhere; a fence holding a line of the other fence mark.
+cc_card_file() {
+  local base="${1##*/}" idx="${2:-}" n esc
+  case "$base" in 00-*) return 1 ;; [0-9]*.md) ;; *) return 1 ;; esac
+  LC_ALL=C grep -Eq '^[[:space:]]*<card([[:space:]]|>)|\*\*Verify:\*\*' "$1" 2>/dev/null && return 0
+  if [ -z "$idx" ]; then
+    case "$1" in */*) idx="${1%/*}/00-INDEX.md" ;; *) idx=00-INDEX.md ;; esac
+  fi
+  [ -f "$idx" ] || return 1
+  # A whole name only: 1-a.md is not named by 11-a.md; _03-c.md_ in italics is named.
+  esc=$(printf '%s' "$base" | LC_ALL=C sed 's/[][\.*^$+?(){}|]/\\&/g')
+  LC_ALL=C grep -Eq -- "(^|[^A-Za-z0-9.-])$esc([^A-Za-z0-9-]|$)" "$idx" 2>/dev/null && return 0
+  n="${base%.md}"; n="${n%%-*}"
+  case "$n" in *[!0-9]*) return 1 ;; esac
+  LC_ALL=C grep -Eq "^[[:space:]]*\|[[:space:]]*0*$((10#$n))[[:space:]]*\||^Cards:(.*[^0-9])?0*$((10#$n))([^0-9]|$)" "$idx" 2>/dev/null
+}
+cc_card_depends() {
+  LC_ALL=C awk '{ sub(/\r$/, "") }
+    /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
+    fence { next }
+    !on && !mn && (/^[[:space:]]*<must-not>/ || /^[[:space:]]*<must-not[[:space:]]/ || /^[[:space:]]*<must-not$/) { if (!index($0, "</must-not>") && $0 !~ /^[[:space:]]*<must-not[^>]*\/>/) mn = 1; next }
+    mn { if (index($0, "</must-not>")) mn = 0; next }
+    !on && (/^[[:space:]]*<depends-on>/ || /^[[:space:]]*<depends-on[[:space:]][^>]*>/) { on = 1; sub(/^[[:space:]]*<depends-on[^>]*>/, "") }
+    on { buf = buf " " $0; if (index(buf, "</depends-on>")) { sub(/<\/depends-on>.*/, "", buf); print buf; exit } }' "$1"
+}

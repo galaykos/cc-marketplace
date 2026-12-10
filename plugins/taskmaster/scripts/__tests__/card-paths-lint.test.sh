@@ -64,6 +64,15 @@ case_ "N15 twin: a pytest node id naming a file that exists passes" 0 "" \
   "$(card 33 'pytest tests/test_real.py::test_x -q' '<file path="app/Models/Report.php" line="3" mode="edit">x</file>')"
 printf '# Card 15\n\n**Verify:** `vendor/bin/pest tests/Feature/Ghost.php`\n' > "$R/cards/15.md"
 case_ "legacy bold Verify line is read too" 2 "verify-target-missing: tests/Feature/Ghost.php" "$R/cards/15.md"
+printf '# Card 35\n\n  **Verify:** `vendor/bin/pest tests/Feature/Ghost.php`\n' > "$R/cards/35.md"
+case_ "an indented legacy Verify line is read too" 2 "verify-target-missing: tests/Feature/Ghost.php" "$R/cards/35.md"
+case_ "an indented <reuse> path that does not exist blocks" 2 "reuse-missing: app/Support/Gone.php" \
+  "$(card 36 'vendor/bin/pest tests/Feature/ReportTest.php' '  <reuse path="app/Support/Gone.php" symbol="Gone::X">x</reuse>')"
+case_ "twin: an indented <reuse> path that exists passes" 0 "" \
+  "$(card 37 'vendor/bin/pest tests/Feature/ReportTest.php' '  <reuse path="app/Models/Money.php" symbol="Money::sum">x</reuse>')"
+mkdir -p "$WS/alone"; cp "$lint" "$WS/alone/"
+out=$(bash "$WS/alone/card-paths-lint.sh" --card "$R/cards/01.md" --root "$R" 2>&1); rc=$?
+case "$rc|$out" in "4|card-paths-lint: card-read.sh is missing"*) pass=$((pass+1)); echo "PASS: card-read.sh missing: exit 4, named, never clean" ;; *) fail=$((fail+1)); echo "FAIL: card-read.sh missing (rc=$rc out=$out)" ;; esac
 out=$("$lint" --card "$R/cards/nope.md" 2>&1); rc=$?
 [ "$rc" = 3 ] && { pass=$((pass+1)); echo "PASS: a missing card is a usage error"; } || { fail=$((fail+1)); echo "FAIL: missing card rc=$rc"; }
 . "$here/../card-lint-record.sh"

@@ -553,10 +553,10 @@ printf '| # | Title | Status |\n|---|---|---|\n| 01 | a | done |\n| 02 | b | par
 run_case "a run whose cards are all closed is silent" "$(nstdin "$N/other.js")" 0 silent
 printf '| # | Title | Status |\n|---|---|---|\n| 01 | a | done |\n| 02 | b | in_progress |\n' > "$N/cards/00-INDEX.md"
 run_case "one open card keeps the check on" "$(nstdin "$N/other.js")" 0 envelope "other.js"
-# card-status.sh --list reads the rows (0.68.0): with card 100 the only open card, the two-digit row pattern read the run as finished.
+# card-status.sh --list reads the rows: card 100 is the only open card here, and a pattern of two-digit rows reads the run as finished.
 printf '| # | Title | Status |\n|---|---|---|\n| 1 | a | done |\n| 02 | b | done |\n| 100 | c | pending |\n' > "$N/cards/00-INDEX.md"
 run_case "card 100 open keeps the check on" "$(nstdin "$N/other.js")" 0 envelope "other.js"
-# A skipped card is closed (0.68.0, the user's pick): a run whose cards are done, parked or skipped is finished.
+# A skipped card is closed: a run whose cards are done, parked or skipped is finished.
 printf '| # | Title | Status |\n|---|---|---|\n| 1 | a | done |\n| 02 | b | skipped (dropped) |\n| 100 | c | parked (evidence: x) |\n' > "$N/cards/00-INDEX.md"
 run_case "a run whose open cards were all skipped is silent" "$(nstdin "$N/other.js")" 0 silent
 # card-status.sh's classifier (0.68.12): doneish is no status word, so its card is open and the check stays on.
