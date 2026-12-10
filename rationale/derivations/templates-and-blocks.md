@@ -46,6 +46,14 @@ A non-empty variable beats the option: the environment is shared, so one export 
 switches every plugin that reads it.
 ```
 
+### false, 0 and no (2026-12-10)
+
+Backlog row LINT-1. The /config option was read as on/off for its `true`/`false`; the variable was not, so `CC_SECRET_SCAN=false` left the plugin on and said nothing. A caller with the default `on` is an on/off switch (every boolean option in a manifest a hook reads defaults to true), so there the word is read as `off`, the one value callers compare against. Every other default belongs to a variable whose plugin reads a level, a number or a file (`CC_TERSE`, `CC_AVERT`, `CC_CANDOR_GATE`, `CC_EVIDENCE_GATE`, `CC_COVERAGE_GATE`, `TASK_RUNNER_STOP_GATE`, `CC_CLARIFY_GATE`, `CLAUDE_DESTRUCTIVE_GUARD`, `CC_SPAWN_CAP`): there the value arrives as written, `CC_CANDOR_GATE=false` included, which is still not `off`. `CC_UI_CHECK` defaults to `on` and also takes `warn`, which passes through. A value of spaces alone stays as written.
+
+`CC_SECRET_PROMPT` is read twice, by secret-scanning's `scan.sh` and by its mod's `switchOn`, which knows off, 0 and false and not `no`. `scan.sh` reads that variable raw, so the write check and the masking cannot part: with the mod masking and the check off, a mask would be written over the real value.
+
+Standing: gate — `scripts/smoke/option-resolver-tests.sh`, and through a hook `probe-guard.test.sh` and `scan-hook.test.sh`.
+
 ## templates/blocks/state-root.md
 
 ### Banner and canonical copy

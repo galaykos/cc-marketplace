@@ -77,6 +77,8 @@ r=$(reason "$(hook 'git commit -m wip')")
 case "$r" in *"adds 7 line(s)"*"(+2 more)"*) ok "seven probes: the count, five names, +2 more" ;; *) bad "cap (got: $r)" ;; esac
 silent "CC_PROBE_GUARD=off silences it" "$(CC_PROBE_GUARD=off hook 'git commit -m wip')"
 silent "the /config option off silences it" "$(CLAUDE_PLUGIN_OPTION_CC_PROBE_GUARD=false hook 'git commit -m wip')"
+for v in false FALSE False 0 no 'off '; do silent "CC_PROBE_GUARD='$v' silences it, the /config option on or not" "$(CC_PROBE_GUARD="$v" CLAUDE_PLUGIN_OPTION_CC_PROBE_GUARD=true hook 'git commit -m wip')"; done
+notes "twin: CC_PROBE_GUARD=on beats the /config option off" "$(CC_PROBE_GUARD=on CLAUDE_PLUGIN_OPTION_CC_PROBE_GUARD=false hook 'git commit -m wip')"
 mkdir -p "$T/plain"
 silent "outside a repository it is silent" "$(hook 'git commit -m wip' "$T/plain")"
 out=$(printf 'not json' | bash "$H"); rc=$?

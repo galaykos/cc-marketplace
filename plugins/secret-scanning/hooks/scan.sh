@@ -7,6 +7,7 @@
 # Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/option-resolver.md
 # cc_option <ENV_NAME> <default> [<level-file>] prints, status 0, the first non-empty of: variable ENV_NAME,
 # <level-file>'s first word, option CLAUDE_PLUGIN_OPTION_<ENV_NAME> (true/false as on/off), <default>.
+# With <default> on (an on/off switch) false, 0, no or off in any case, spaces around it dropped, prints off; any other <default> (a level, a number) changes nothing.
 # The host exports only SAVED options, so <default> must equal the manifest's default.
 # Misses: a malformed name, which yields <default>; a variable passed instead of a literal name; a value outside the vocabulary.
 cc_option() {
@@ -21,6 +22,10 @@ cc_option() {
     case "$v" in true) v=on ;; false) v=off ;; esac
   fi
   [ -n "$v" ] || v="${2:-}"
+  if [ "${2:-}" = on ]; then
+    opt="${v#"${v%%[![:space:]]*}"}"; opt="${opt%"${opt##*[![:space:]]}"}"
+    case "$opt" in [Ff][Aa][Ll][Ss][Ee] | 0 | [Nn][Oo] | [Oo][Ff][Ff]) v=off ;; esac
+  fi
   printf '%s\n' "$v"
   return 0
 }
@@ -357,7 +362,8 @@ Move each value to an environment variable or secret store before it is committe
   file=""
   # redact.ts masks a prompt or an attached file as [REDACTED:<label>]; written back, the mask replaces the real value on disk.
   # Off, 0 and false in any case, as redact.ts's switchOn reads the same variable. Until 0.19.0 the mod refused the file tools itself.
-  masking=$(cc_option CC_SECRET_PROMPT on | tr '[:upper:]' '[:lower:]')
+  # The variable is read raw: cc_option reads "no" and "off " as off, redact.ts does not and goes on masking.
+  masking=$(printf '%s' "${CC_SECRET_PROMPT:-$(cc_option CC_SECRET_PROMPT on)}" | tr '[:upper:]' '[:lower:]')
   case "$masking" in off | 0 | false) masking=0 ;; *) masking=1 ;; esac
   MARKER_OFF="CC_SECRET_PROMPT=off, set by the user, allows it and also turns prompt masking off."
   if [ "$tool" = Bash ]; then
