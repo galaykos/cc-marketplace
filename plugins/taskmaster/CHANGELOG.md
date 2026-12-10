@@ -6,6 +6,10 @@ Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions 
 
 - **Harness only.** `scripts/__tests__/index-grammar.test.sh` feeds a `skipped-later` cell to the lint, coverage-close and park-check (each names it, no status word) and to candor's clause 4 (no skipped card), and checks candor's copied status words against card-status.sh's. Its typed gate passes carry task-runner 0.68.13's `closed_by`, and candor's read closes card 100 first, since candor 0.18.4 holds `cards_done` to the index. No shipped file changed; the version moves because the bump gate counts a harness as functional.
 
+## 0.68.11 — 2026-12-09
+
+- Harness only: `index-grammar.test.sh` checks that `index-lint.sh` and task-runner's `card-status.sh` agree on a status word glued to more text (`doneish`, `done-later`, `parked-later`): the lint FAILs each, `card-status.sh --list --words` reads no word, and coverage-close and park-check name it. Nothing tested the character after a word before. `index-lint.sh` is unchanged.
+
 ## 0.68.10 — 2026-12-09
 
 - **`preview-check.sh` closes its browser after a signal that arrives as it starts.** A TERM between the browser's start and the moment the driver held it skipped the close: the browser kept running and its profile was removed under it. The signal now waits until the driver holds the browser. Standing: gate — a `preview-check.test.sh` case sends the signal at that moment, red on 0.68.7.

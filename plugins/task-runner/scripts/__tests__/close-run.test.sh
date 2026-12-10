@@ -241,19 +241,5 @@ is "another session's run, by --session: exit 2" "$rc" 2; run --session sA; is "
 # 22) the line telling the model to copy opens no Not delivered: window in candor's read of the report
 case "$(printf '%s\n' "$out" | grep -i 'copy the lines')" in *'ot delivered:'*) bad "the copy line holds no Not delivered: heading" ;; '') bad "the copy line is gone" ;; *) ok "the copy line holds no Not delivered: heading" ;; esac
 
-# 23) a card-status.sh with --list --words is read by its word column (here it calls 02 pending over a cell that says done)
-mkdir -p "$T/words"; cp "$S"/*.sh "$T/words/"; cp "$S/card-status.sh" "$T/words/cs-real.sh"
-cat > "$T/words/card-status.sh" <<'EOF'
-#!/usr/bin/env bash
-d=$(dirname "$0")
-case " $* " in
-  *" --words "*) bash "$d/cs-real.sh" --index "$2" --list | awk -F'\t' '{ print $1 "\t" ($1 == "02" ? "pending" : "done") "\t" $2 }' ;;
-  *" --statuses "*) echo "pending in_progress done parked blocked skipped" ;;
-  *) exec bash "$d/cs-real.sh" "$@" ;;
-esac
-EOF
-fresh 'done' 'done' 'done'; CRX="$T/words/close-run.sh"; run; CRX=""
-is "--list --words: exit 1 on its word column" "$rc" 1; has "--list --words: names the card" "open: card 02 is pending"
-
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

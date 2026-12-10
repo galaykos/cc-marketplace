@@ -103,30 +103,16 @@ if [ -n "$IDX_REL" ]; then
   else
     # One row per card: <id> TAB <status word, else -> TAB <cell>, from card-status.sh's classifier.
     rows=$(bash "$CS" --index "$IDX" --list --words 2>/dev/null); lrc=$?
-    statuses=$(bash "$CS" --statuses 2>/dev/null) || statuses=""
-    if [ "$lrc" = 2 ]; then
-      # A card-status.sh with no --words: its --list, read with the same word rule.
-      [ -n "$statuses" ] || statuses=$(sed -n 's/^STATUSES="\(.*\)"$/\1/p' "$CS" 2>/dev/null)
-      rows=$(bash "$CS" --index "$IDX" --list 2>/dev/null); lrc=$?
-      [ "$lrc" != 0 ] || rows=$(printf '%s\n' "$rows" | STATUSES="$statuses" LC_ALL=C awk '
-        function word(s,   lo, fw, nx) {
-          lo = tolower(s); if (!match(lo, /^[a-z_]+/)) return ""
-          fw = substr(lo, 1, RLENGTH); nx = substr(lo, RLENGTH + 1, 1)
-          if (nx != "" && nx !~ /[ \t(:]/) return ""
-          return index(" " ENVIRON["STATUSES"] " ", " " fw " ") ? fw : ""
-        }
-        { t = index($0, "\t"); if (!t) next; c = substr($0, t + 1); w = word(c); print substr($0, 1, t - 1) "\t" (w == "" ? "-" : w) "\t" c }')
-    fi
     case "$lrc" in
       0) ;;
       1) block "index: $IDX_REL has no card table (a Card or # column and a Status column), so its cards cannot be counted: fix the table, then run close-run.sh again" ;;
-      *) block "index: card-status.sh --list failed (exit $lrc) on $IDX_REL, so no card was counted" ;;
+      *) block "index: card-status.sh --list --words failed (exit $lrc) on $IDX_REL, so no card was counted" ;;
     esac
     if [ "$lrc" = 0 ] && [ -z "$rows" ]; then
       block "index: $IDX_REL's card table has no numbered card row: number its Card column with digits (01, 02), or add the cards, then run close-run.sh again"
       lrc=1
     fi
-    words=$(printf '%s' "$statuses" | sed 's/ /, /g')
+    words=$(bash "$CS" --statuses 2>/dev/null | sed 's/ /, /g')
     if [ "$lrc" = 0 ]; then
       counts=$(printf '%s\n' "$rows" | awk -F'\t' 'NF >= 3 { t++; if ($2 == "done") d++; else if ($2 == "parked") p++; else if ($2 == "skipped") s++ }
         END { printf "%d %d %d %d", t, d, p, s }')
