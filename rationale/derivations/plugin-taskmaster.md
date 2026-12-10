@@ -336,7 +336,7 @@ can run `phase-sentinel.sh clear` itself, which the command forbids in prose onl
 
 ## plugins/taskmaster/evals: spec-redteam-seeded-holes and coverage-seeded-gaps
 
-Shipped in taskmaster 0.68.19. Written and measured 2026-12-10 (backlog P27: WP17, PAY1, PAY2), plugin 0.68.15 (before
+Shipped in taskmaster 0.68.20. Written and measured 2026-12-10 (backlog P27: WP17, PAY1, PAY2), plugin 0.68.15 (before
 0.68.16 changed coverage-check to read criterion ids), CLI 2.1.341, model claude-opus-5-5, judge the
 runner's default, three votes per llm grader. Spend $5.77 of a $6 cap. Cost per arm is `costUsd − judgeCostUsd`,
 the subagent included, as a mean over the arm's five runs.
