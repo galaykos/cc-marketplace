@@ -46,6 +46,14 @@ A non-empty variable beats the option: the environment is shared, so one export 
 switches every plugin that reads it.
 ```
 
+### false, 0 and no (2026-12-10)
+
+Backlog row LINT-1. The /config option was read as on/off for its `true`/`false`; the variable was not, so `CC_SECRET_SCAN=false` left the plugin on and said nothing. A caller with the default `on` is an on/off switch (every boolean option read through `cc_option` defaults to true), so there the word is read as `off`, the one value callers compare against. Every other default belongs to a variable whose plugin reads a level, a number or a file (`CC_TERSE`, `CC_AVERT`, `CC_CANDOR_GATE`, `CC_EVIDENCE_GATE`, `CC_COVERAGE_GATE`, `TASK_RUNNER_STOP_GATE`, `CC_CLARIFY_GATE`, `CLAUDE_DESTRUCTIVE_GUARD`, `CC_SPAWN_CAP`): there the value arrives as written, `CC_CANDOR_GATE=false` included, which is still not `off`. `CC_UI_CHECK` defaults to `on` and also takes `warn`, which passes through. A value of spaces alone stays as written.
+
+`CC_SECRET_PROMPT` is read twice, by secret-scanning's `scan.sh` and by its mod's `switchOn`, which knows off, 0 and false and not `no`. `scan.sh` reads that variable raw, so the write check and the masking cannot part: with the mod masking and the check off, a mask would be written over the real value.
+
+Standing: gate — `scripts/smoke/option-resolver-tests.sh`, and through a hook `probe-guard.test.sh` and `scan-hook.test.sh`.
+
 ## templates/blocks/state-root.md
 
 ### Banner and canonical copy
@@ -68,6 +76,14 @@ the caller's spelling and path-prefix comparisons still hold); outside git,
 CLAUDE_PROJECT_DIR when cwd sits under it; else cwd. A cwd that no longer exists yields
 nothing and status 1 — the caller exits rather than resurrect a deleted project.
 ```
+
+### A cwd that is a link into a work tree (2026-12-10)
+
+Backlog row L378-Q3. `--show-cdup` counts the `..` from the directory a link names, and the shell's `cd` applied them to the link's own path: for `repo/link -> packages/a/b`, `../../../` from `repo/link` is two directories above the repository, and state was written there. The shell's answer stands while it is the directory git means (`-ef`, a builtin: the common path costs no process more). When it is not, the parents of the cwd are tried, so a link inside the work tree keeps the caller's spelling under a symlinked /tmp, and `pwd -P` is left for a link from outside the work tree, whose own path holds no parent that is the root. A caller that compares path prefixes there compares real paths with the link's: such a file reads as outside the root, and a hook that looks only inside it says nothing of that file (the wrong root, a parent of the link, happened to hold it). task-runner's `scope.sh` resolves a path its allow list does not name before it warns, as a card declares `packages/app/x` where the edit names `link/x`. A link to the toplevel itself is still printed as the cwd spells it, as `--show-cdup` is empty there.
+
+Not the same code: `rootOf` in `templates/mods/cc-kit.ts` joins the same `--show-cdup` onto the mod's cwd as text.
+
+Standing: gate — `route.test.sh` case 4a.
 
 ## templates/blocks/plugin-state.md
 
@@ -373,6 +389,14 @@ a synthetic 2,786-file repo (the work repo above was not cloned again):
   mask), write-scan.sh 432.7 → 210.6, unicode-scan.sh 416.9 → 207.9. A 1 MB token
   through route.sh: 15 s → 115 ms (route.test.sh case 25 bounds it at 3 s).
 ```
+
+### busybox find (2026-12-10)
+
+Backlog row L345-1. busybox's `find -newer` compares whole seconds, so a file an interpreter wrote in the second the marker was dated in read as not newer. Where `find --help` names BusyBox, find lists the files and bash's `-nt`, which reads the sub-second part from bash 5, orders them, before the cap as find's own test is. Everywhere else the single `find -newer` stands: the bash loop it once replaced cost 325 ms a hook on 30,000 untracked files. The form scope.sh uses on one file (`-nt`, else `find -L … -newer`) is a process per file here. Left: busybox under bash 3 or 4, where nothing on the machine reads the part that differs.
+
+Cost: `find --help`, one process, and only after the interpreter match and the marker test. route.sh in a 2,000-file repository, 40 runs, twice, median before → after: no match 14.1 → 14.6 and 13.9 → 14.2 ms, match 22.0 → 22.2 and 21.7 → 21.9 ms.
+
+Standing: gate — `route.test.sh` case 25b, through a stand-in for busybox and, where one is on PATH, busybox itself; under bash older than 5 both skip themselves.
 
 ### What it does not catch, stated
 
@@ -1240,7 +1264,9 @@ Written 2026-12-10 when the block shipped (taskmaster 0.68.14, task-runner 0.68.
 
 Four scripts in two plugins decided which numbered file is a card, with three different tests, and two carried one awk for `<depends-on>` under a comment saying nothing compared the copies. Plugins install alone, so task-runner cannot source taskmaster's file: it is a block, pasted into taskmaster's `scripts/card-read.sh` (which its lints and hooks source) and task-runner's `scripts/plan-overlap.sh`. Both functions sit in one block because plan-overlap needs both and a script pasting one alone is held to the whole.
 
-What counts as a card, and why each arm: a `<card>` line (indented or not, as every other card tag may be) or a `**Verify:**` label (the legacy shape card-shape-lint accepts); else the index naming it, by whole file name (`1-a.md` is not named by `11-a.md`; `_03-c.md_` in italics is), by a row opening with its number, or by its number on a milestone's `Cards:` line. A `00-` file never is. Residual: a notes file the index mentions by name is a card; so is one that shares a card's number (`03-notes.md` beside `03-foo.md` and a `| 03 |` row) or quotes a card or a `**Verify:**` label; the fence test flips on either mark, so a ``` fence holding a `~~~` line reads as closed there.
+What counts as a card, and why each arm: a `<card>` line (indented or not, as every other card tag may be) or a `**Verify:**` label (the legacy shape card-shape-lint accepts); else the index naming it, by whole file name (`1-a.md` is not named by `11-a.md`; `_03-c.md_` in italics is), by a row opening with its number, or by its number on a milestone's `Cards:` line. A `00-` file never is. Residual: a notes file the index mentions by name is a card; so is one that shares a card's number (`03-notes.md` beside `03-foo.md` and a `| 03 |` row) or quotes a card or a `**Verify:**` label.
+
+Until 2026-12-10 (backlog row L384-F1) the fence test flipped on either mark, so a `~~~` line inside a ``` fence closed it there: an example `<depends-on>` after it was read as the card's, and the closing mark then hid the card's own. A fence now closes on the mark that opened it, in a run at least as long, as `card_criterion_refs` in `card-read.sh` does for the mark alone. Three backticks with inline code on their line open none. Any indentation still counts, as a card's elements may be indented. Residual: a fence nested in one of the same mark and length (an outer ``` holding a ```xml) reads as closed at the inner mark, info string or not, as before; CommonMark would keep it open and the card's `<depends-on>` after an unbalanced pair would be hidden, the worse miss.
 
 ## templates/blocks/milestone-heading.md
 

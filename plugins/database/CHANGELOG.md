@@ -3,6 +3,11 @@
 All notable changes to the `database` plugin. Entries start at 0.8.3; earlier
 releases were not recorded here and are not reconstructed.
 
+## 0.13.1 — 2026-12-10
+
+- **`false`, `0` and `no` in the environment switch it off too.** `CC_DB_GUARD` was read for `off` alone, so `=false` left the hook on without a word, though the same value in /config turned it off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.
+- **A session in a symlinked directory judges the right project.** With the working directory a link into a package (`repo/link` → `repo/packages/app`), the project root was taken one or more directories above the repository, so files beside the repository counted as the project's and an engine named there was read. It is now the repository's own root. Outside a link nothing changes, a symlinked `/tmp` (macOS) included. A link from outside the repository takes the repository's real path, so a hook that judges only files inside the root says nothing of one named through that link. Standing: gate — `route.test.sh` in skill-router.
+
 ## 0.13.0 — 2026-12-02
 
 - **The destructive-SQL guard notes instead of asking.** `hooks/guard.sh` now shows the user a `systemMessage` and gives the model the same text as `additionalContext`; the write goes ahead. Writing a migration or a `.sql` file runs no SQL, and command-guard still judges the statement when a client runs it. The ask stalled unattended runs and was auto-denied under `-p`. What is noted, and what stays silent, is unchanged. Standing: gate — `guard.test.sh` now asserts a note and no permission decision on all 181 cases.

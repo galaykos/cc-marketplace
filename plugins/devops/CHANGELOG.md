@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.9.14 — 2026-12-10
+
+- **`false`, `0` and `no` in the environment switch it off too.** `CC_WORKFLOW_GUARD` was read for `off` alone, so `=false` left the hook on without a word, though the same value in /config turned it off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.
+
 ## 0.9.13 — 2026-12-02
 
 - **`workflow-audit.sh` reads every YAML spelling of a trigger, as the guard does since 0.9.12.** Its CRITICAL (exit 2) for a PR-head checkout, and its self-hosted-runner and secrets warnings, matched only the mapping key `pull_request_target:`, so `on: pull_request_target`, `on: [push, pull_request_target]`, `on: {pull_request_target: {}}` and a `- pull_request_target` item (and the `workflow_run` and `pull_request` equivalents) reported clean. Standing: gate (`workflow-audit.test.sh`, 13 new cases fail without the change).

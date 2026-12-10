@@ -61,7 +61,11 @@ def rule_re: (if endswith(":*") then .[:-2] + " *" else . end) as $s
   | if ($s | endswith(" *")) and ([$s | scan("\\*")] | length) == 1
     then "^" + ($s[:-2] | esc) + "( .*)?$"
     else "^" + ($s | split("*") | map(esc) | join(".*")) + "$" end;
-def off: (type == "boolean" and . == false) or (type == "string" and ascii_downcase == "off");
+# The words each hook reads as off: an on/off switch takes off, false, 0 and no (cc_option); CC_SECRET_PROMPT all but no; CLAUDE_DESTRUCTIVE_GUARD off or a saved false.
+def off($k): (tostring | ascii_downcase | gsub("^\\s+|\\s+$"; "")) as $w
+  | if $k == "CLAUDE_DESTRUCTIVE_GUARD" then . == false or (type == "string" and ascii_downcase == "off")
+    elif $k == "CC_SECRET_PROMPT" then any("off", "false", "0"; . == $w)
+    else any("off", "false", "0", "no"; . == $w) end;
 def denyonly: type == "string" and (ascii_downcase | . == "deny-only" or . == "denyonly" or . == "deny_only");
 def line($k; $m): "\($k)\t\($m)";
 def denyonly_msg: "deny-only drops command-guard'"'"'s ask tier in every project, not only in automated runs";
@@ -90,7 +94,7 @@ def denyonly_msg: "deny-only drops command-guard'"'"'s ask tier in every project
         line("env.CLAUDE_AI_TRAILER"; "lets an AI attribution trailer through git-workflow on every command, not the one command the switch is for")
       elif $e.key == "CLAUDE_DESTRUCTIVE_GUARD" and ($e.value | tostring | denyonly) and $scope == "user" then
         line("env.CLAUDE_DESTRUCTIVE_GUARD"; denyonly_msg)
-      elif ($switches[$e.key] != null) and ($e.value | off) then
+      elif ($switches[$e.key] != null) and ($e.value | off($e.key)) then
         line("env.\($e.key)"; "turns off \($switches[$e.key])")
       else empty end),
   (select($scope == "user") | ($root.pluginConfigs // {}) | if type == "object" then . else {} end | to_entries[] | .key as $pl
@@ -98,7 +102,7 @@ def denyonly_msg: "deny-only drops command-guard'"'"'s ask tier in every project
     | ($switches | to_entries[] | select(.key | ascii_downcase == $o.key)) as $sw
     | if $o.key == "claude_destructive_guard" and ($o.value | denyonly) then
         line("pluginConfigs[\($pl | @json)].options.\($o.key)"; denyonly_msg)
-      elif ($o.value | off) then
+      elif ($o.value | off($sw.key)) then
         line("pluginConfigs[\($pl | @json)].options.\($o.key)"; "turns off \($sw.value)")
       else empty end)
 '

@@ -373,7 +373,7 @@ esac
 # card-file.md and milestone-heading.md, in their own run: an edited copy of each, and one of card-file's two functions pasted alone.
 cp templates/blocks/card-file.md templates/blocks/milestone-heading.md "$B/"
 { echo '#!/bin/bash'; cat "$B/card-file.md" "$B/milestone-heading.md"; echo 'exit 0'; } > "$T/blk/hooks/cards-good.sh"
-{ echo '#!/bin/bash'; sed 's/fence = !fence/fence = 1/' "$B/card-file.md"; echo 'exit 0'; } > "$T/blk/hooks/cards-edited.sh"
+{ echo '#!/bin/bash'; sed 's/fence = c; len = n/fence = c; len = 0/' "$B/card-file.md"; echo 'exit 0'; } > "$T/blk/hooks/cards-edited.sh"
 { echo '#!/bin/bash'; awk '/^cc_card_depends\(\) \{/,/^}/' "$B/card-file.md"; echo 'exit 0'; } > "$T/blk/hooks/cards-one.sh"
 { echo '#!/bin/bash'; sed 's/\[Mm\]ilestone \//[Mm]ilestone\//' "$B/milestone-heading.md"; echo 'exit 0'; } > "$T/blk/hooks/milestone-edited.sh"
 out=$(pc_shared_blocks "$T" "$B") || true

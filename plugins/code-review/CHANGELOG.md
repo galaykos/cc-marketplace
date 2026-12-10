@@ -3,6 +3,12 @@
 Consumer-facing changes only. A version bump with nothing here is a number; this
 file is what makes an upgrade readable. Newest first.
 
+## 0.39.6 — 2026-12-10
+
+- **`false`, `0` and `no` in the environment switch it off too.** `CC_COMMENT_GUARD`, `CC_CONVENTIONS`, `CC_ELISION_GUARD`, `CC_REMIND` and `CC_REVIEW_NUDGE` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.
+- **A session in a symlinked directory keeps its state inside the repository.** With the working directory a link into a package (`repo/link` → `repo/packages/app`), the root was taken one or more directories above the repository, and state was read and written there. It is now the repository's own root. Outside a link nothing changes, a symlinked `/tmp` (macOS) included. A link from outside the repository takes the repository's real path, so a hook that judges only files inside the root says nothing of one named through that link. Standing: gate — `route.test.sh` in skill-router.
+- **Under busybox (Alpine), a file an interpreter wrote within a second of the previous tool call is seen.** busybox's `find -newer` compares whole seconds and missed it; bash's own file comparison is used there. bash older than 5 on busybox still misses it. Standing: gate — `route.test.sh` in skill-router.
+
 ## 0.39.5 — 2026-12-10
 
 - **`/code-review:review` runs its generic pass once.** The host's built-in `code-review` can run in the background, and its findings could arrive after the command had begun the same pass itself. It now waits for them; if both have started, the set of findings complete first is used and neither runs again. Where the built-in fails, or a headless run would end before it returns, the command does the pass itself. Standing: recorded; `command-rules.test.sh` pins the text.

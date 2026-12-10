@@ -2,6 +2,12 @@
 
 Consumer-facing changes only. Newest first. Started at 0.12.6; earlier versions have no entries rather than invented ones.
 
+## 0.13.5 — 2026-12-10
+
+- **`false`, `0` and `no` in the environment switch it off too.** `CC_REMIND` and `CC_SECURITY_SCAN` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.
+- **A session in a symlinked directory keeps its state inside the repository.** With the working directory a link into a package (`repo/link` → `repo/packages/app`), the root was taken one or more directories above the repository, and state was read and written there. It is now the repository's own root. Outside a link nothing changes, a symlinked `/tmp` (macOS) included. A link from outside the repository takes the repository's real path, so a hook that judges only files inside the root says nothing of one named through that link. Standing: gate — `route.test.sh` in skill-router.
+- **Under busybox (Alpine), a file an interpreter wrote within a second of the previous tool call is seen.** busybox's `find -newer` compares whole seconds and missed it; bash's own file comparison is used there. bash older than 5 on busybox still misses it. Standing: gate — `route.test.sh` in skill-router.
+
 ## 0.13.4 — 2026-12-10
 
 - **`/security:review` offers no remediation to a user who ruled it out.** A request, or a brief it points to, that says report only now ends at the report with no question. The review asks nothing either when another command ran it or the fixes were already asked for, which it then dispatches. A headless run still prints bare instructions, unless the request asked for the fixes, which it now dispatches. Standing: recorded; `command-rules.test.sh` pins the text.

@@ -8,8 +8,8 @@
 # cc_card_file <file> [<index>]: status 0 when <file> is a card of its set. Its name opens with a digit and is no 00- file, and it holds a line
 # opening <card> or a **Verify:** label, or the index (default: the 00-INDEX.md beside it) names the whole file name, or opens a table row with its number or holds it on a Cards: line (01 is 1).
 # cc_card_depends <file> prints the text of the card's own <depends-on>: the first element that opens a line outside a <must-not> block (a
-# self-closing <must-not/> opens none) and a ``` or ~~~ fence; it may span lines. A card with none: no output.
-# Misses: a notes file the index names, that shares a card's number or that quotes a card; a <depends-on> example that opens a line before the card's own elsewhere; a fence holding a line of the other fence mark.
+# self-closing <must-not/> opens none) and a ``` or ~~~ fence, which only a line of its own mark, at least as long, closes; it may span lines. A card with none: no output.
+# Misses: a notes file the index names, that shares a card's number or that quotes a card; a <depends-on> example that opens a line before the card's own elsewhere, or in a fence nested in one as long.
 cc_card_file() {
   local base="${1##*/}" idx="${2:-}" n esc
   case "$base" in 00-*) return 1 ;; [0-9]*.md) ;; *) return 1 ;; esac
@@ -27,8 +27,11 @@ cc_card_file() {
 }
 cc_card_depends() {
   LC_ALL=C awk '{ sub(/\r$/, "") }
-    /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
-    fence { next }
+    /^[[:space:]]*(```+[^`]*|~~~.*)$/ {
+      m = $0; sub(/^[[:space:]]+/, "", m); c = substr(m, 1, 1); n = 0; while (substr(m, n + 1, 1) == c) n++
+      if (fence == "") { fence = c; len = n } else if (c == fence && n >= len) fence = ""
+      next }
+    fence != "" { next }
     !on && !mn && (/^[[:space:]]*<must-not>/ || /^[[:space:]]*<must-not[[:space:]]/ || /^[[:space:]]*<must-not$/) { if (!index($0, "</must-not>") && $0 !~ /^[[:space:]]*<must-not[^>]*\/>/) mn = 1; next }
     mn { if (index($0, "</must-not>")) mn = 0; next }
     !on && (/^[[:space:]]*<depends-on>/ || /^[[:space:]]*<depends-on[[:space:]][^>]*>/) { on = 1; sub(/^[[:space:]]*<depends-on[^>]*>/, "") }

@@ -299,6 +299,7 @@ file_marker "Edit of the marker"      Edit  "$(jq -cn --arg c "$MASKED" '{file_p
 file_marker "MultiEdit of the marker" MultiEdit "$(jq -cn --arg c "$MASKED" '{file_path:"/tmp/.env", edits:[{old_string:"x", new_string:"y"}, {old_string:"z", new_string:$c}]}')" deny
 file_marker "NotebookEdit of the marker" NotebookEdit "$(jq -cn --arg c "$MASKED" '{notebook_path:"/tmp/n.ipynb", new_source:$c}')" deny
 file_marker "Write of the marker under CC_SECRET_PROMPT=off" Write "$(jq -cn --arg c "$MASKED" '{file_path:"/tmp/.env", content:$c}')" allow CC_SECRET_PROMPT=off
+file_marker "Write of the marker under CC_SECRET_PROMPT=no, which redact.ts reads as on, still denies" Write "$(jq -cn --arg c "$MASKED" '{file_path:"/tmp/.env", content:$c}')" deny CC_SECRET_PROMPT=no
 file_marker "Write of the marker under the retired CC_SECRET_REDACT=off still denies" Write "$(jq -cn --arg c "$MASKED" '{file_path:"/tmp/.env", content:$c}')" deny CC_SECRET_REDACT=off
 file_marker "Write of a REDACTED word without the bracket" Write '{"file_path":"/tmp/a.md","content":"The log line reads REDACTED here."}' allow
 if [ -z "$(find "$REPO" \( -name .claude -o -name .cc-artifacts \) 2>/dev/null)" ]; then pass=$((pass+1));

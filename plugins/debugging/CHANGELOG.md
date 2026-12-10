@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first. Started at 0.9.2; earlier versions have no entries rather than invented ones.
 
+## 0.14.4 — 2026-12-10
+
+- **`false`, `0` and `no` in the environment switch it off too.** `CC_PROBE_GUARD` and `CC_REMIND` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh` and `probe-guard.test.sh`.
+- **A session in a symlinked directory keeps its state inside the repository.** With the working directory a link into a package (`repo/link` → `repo/packages/app`), the root was taken one or more directories above the repository, and state was read and written there. It is now the repository's own root. Outside a link nothing changes, a symlinked `/tmp` (macOS) included. A link from outside the repository takes the repository's real path, so a hook that judges only files inside the root says nothing of one named through that link. Standing: gate — `route.test.sh` in skill-router.
+
 ## 0.14.3 — 2026-12-09
 
 - **The probe guard no longer notes docs that only name the marker.** A commit adding a line holding `[DEBUG-` to a `*.md` or `*.txt` file, a `CHANGELOG`, a `.claude-plugin/plugin.json`, or a `.sh` file's leading run of `#` and blank lines (a hook's header) drew a probe note. Those lines are now skipped, for a name with spaces or non-ASCII letters too. The header is read from the copy the commit takes (the index, or the working tree with `-a`), with the repository's `core.fsmonitor` command switched off as for the diff, for the first 100 `.sh` files in the commit. Still noted: a marker in code, `CMakeLists.txt`, a script named `CHANGELOG-…`, a `.sh` comment below the first code line, a `.sh` file past the first 100, an extensionless shell script, any other `.json` or `plugin.json`, other doc formats (`.rst`, `.tsv`). A note's file names now show non-ASCII letters as they are. A commit adding 200,000 marker lines takes about 0.4 s under bash 3.2. Standing: gate — `probe-guard.test.sh`, 28 new cases, 17 of which fail on 0.14.2; 57 pass.

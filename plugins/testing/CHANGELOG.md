@@ -6,6 +6,10 @@ Started at 0.8.0, the release that added this plugin's first hook. Earlier
 versions have no entries rather than invented ones — a backfilled history in the
 file whose job is history is worse than an honest starting point.
 
+## 0.19.3 — 2026-12-10
+
+- **`false`, `0` and `no` in the environment switch it off too.** `CC_PROTECT_TESTS`, `CC_REMIND` and `CC_TEST_SHAPE` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.
+
 ## 0.19.2 — 2026-12-09
 
 - **testing-best-practices names the three ways a planted bug walks past a guard test.** Assert how the code refuses (the error, the status or the unchanged state), not only that it did not succeed; assert every field a step changes; feed the guard zero, a negative, a fraction and one past each side of the limit. Why: an outside test of DeadInternetStudios/100x-engineer-skill's property checks planted 92 single-edit defects and 7 survived, 4 because a silent no-op counted as a refusal, 2 because the exposing value was never tried and 1 because no check named a field the step changed (its `docs/verification.md`). Standing: agent-graded; `mutation-lens.sh` survivors point at the same gaps where it runs.

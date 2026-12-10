@@ -177,6 +177,22 @@ expect "a <depends-on> inside a ~~~ fence is not the card's (no cycle)" 0 "level
 sed '/^~~~$/,/^~~~$/d' "$T/02-card.md" > "$T/x" && mv "$T/x" "$T/02-card.md"
 printf '<depends-on>01</depends-on>\n' >> "$T/02-card.md"
 expect "only the first element is read" 0 "level 1: 01" "cycle" --
+# A fence closes on its own mark (cc_card_depends). fence <name> <printf text between <card> and the card's own <depends-on>>: card 02 depends on 01, not on the example's 03.
+fence() {
+  reset; card 01 none '<file path="src/a.ts" mode="create"/>'; card 03 none '<file path="src/c.ts" mode="create"/>'
+  { printf '<card id="02">\n'; printf "$2"; printf '<depends-on>01</depends-on>\n<facts>\n<file path="src/b.ts" mode="create"/>\n</facts>\n</card>\n'; } > "$T/02-card.md"
+  expect "$1" 1 "dependent: card 02 depends on card 01" "" -- --group 01,02
+  expect "$1: not the example's" 0 "" "." -- --group 02,03
+}
+EX='<depends-on>03</depends-on>\n'
+fence "a ~~~ line inside a backtick fence does not close it" "\140\140\140\n~~~\n$EX\140\140\140\n"
+fence "a backtick line inside a ~~~ fence does not close it" "~~~\n\140\140\140\n$EX~~~\n"
+fence "a backtick fence inside a ~~~ fence" "~~~md\n\140\140\140xml\n$EX\140\140\140\n~~~\n"
+fence "a three-backtick fence inside a four-backtick one" "\140\140\140\140md\n\140\140\140xml\n$EX\140\140\140\n\140\140\140\140\n"
+fence "a fence closed by a longer one" "\140\140\140\n$EX\140\140\140\140\n"
+fence "a line of inline code in three backticks opens no fence" "\140\140\140x\140\140\140 is inline\n"
+fence "an indented fence" "    \140\140\140\n    ~~~\n$EX    \140\140\140\n"
+fence "a ~~~ line inside a backtick fence, CRLF" "\140\140\140\r\n~~~\r\n$EX\140\140\140\r\n"
 reset
 card 01 none '<file path="src/a.ts" mode="create"/>'
 printf '<card id="02">\n<must-not/>\n<depends-on>01</depends-on>\n<facts>\n<file path="src/b.ts" mode="create"/>\n</facts>\n</card>\n' > "$T/02-card.md"

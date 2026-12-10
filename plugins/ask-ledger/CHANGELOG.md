@@ -2,6 +2,10 @@
 
 All notable changes to the `ask-ledger` plugin.
 
+## 0.4.11 — 2026-12-10
+
+- **`false`, `0` and `no` in the environment switch it off too.** `CC_ASK_LEDGER` was read for `off` alone, so `=false` left the hook on without a word, though the same value in /config turned it off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.
+
 ## 0.4.10 — 2026-11-21
 
 - **The Stop gate's two-block limit is per ask, not per session.** The block count was never reset, so after two blocks anywhere in a session every later ask that left a name unaccounted drew only the give-up warning: the gate stopped gating in exactly the long sessions where names pile up. The count now resets when a final message accounts for every owed name, and when the gate gives up. Residual: a turn interrupted between blocks carries its count into the next ask.

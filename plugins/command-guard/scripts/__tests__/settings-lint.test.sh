@@ -84,6 +84,19 @@ has '~/.claude/settings.json: pluginConfigs["command-guard@m"].options.claude_de
 lacks 'pluginConfigs["y@m"]' "a /config claude_destructive_guard of deny is silent"
 lacks_at '.claude/settings.json: env.CLAUDE_DESTRUCTIVE_GUARD' "the denyonly alias in project settings is silent, as deny-only is"
 
+# An on/off switch is off at false, 0 or no too (templates/blocks/option-resolver.md); the two that are read otherwise are named for what they read.
+printf '{"env":{"CC_SECRET_SCAN":"false","CC_DB_GUARD":" NO ","CC_UNICODE_SCAN":"0","CC_PROBE_GUARD":"nope","CC_SECRET_PROMPT":"no","CLAUDE_DESTRUCTIVE_GUARD":"false"}}\n' > "$P/.claude/settings.json"
+printf '{"env":{"CC_SECRET_PROMPT":"0"},"pluginConfigs":{"z@m":{"options":{"cc_security_scan":"no"}}}}\n' > "$H/.claude/settings.json"
+out=$(lint)
+has '.claude/settings.json: env.CC_SECRET_SCAN: turns off' "a guard switch set to the string false is flagged"
+has '.claude/settings.json: env.CC_DB_GUARD: turns off' "a guard switch set to no, capitals and spaces included, is flagged"
+has '.claude/settings.json: env.CC_UNICODE_SCAN: turns off' "a guard switch set to 0 is flagged"
+lacks 'env.CC_PROBE_GUARD' "a word no hook reads as off is silent"
+lacks_at '.claude/settings.json: env.CC_SECRET_PROMPT' "CC_SECRET_PROMPT=no is silent: that hook stays on"
+lacks 'env.CLAUDE_DESTRUCTIVE_GUARD' "CLAUDE_DESTRUCTIVE_GUARD=false is silent: only off turns it off"
+has '~/.claude/settings.json: env.CC_SECRET_PROMPT: turns off' "CC_SECRET_PROMPT=0 is flagged"
+has 'pluginConfigs["z@m"].options.cc_security_scan: turns off' "a /config option set to no is flagged"
+
 printf '{"permissions":{"allow":["Bash(git status)"]}}\n' > "$P/.claude/settings.json"; printf '{}\n' > "$H/.claude/settings.json"
 out=$(lint); rc=$?
 { [ "$rc" = 0 ] && [ -z "$out" ]; } && ok "clean settings exit 0 and print nothing" || bad "clean settings exit 0 and print nothing" "rc=$rc out=$out"

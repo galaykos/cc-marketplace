@@ -11,13 +11,25 @@ exec 3>&2
 # Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/state-root.md
 # cc_state_root <cwd> prints the root that holds hook state: the git toplevel above <cwd>, else
 # CLAUDE_PROJECT_DIR when <cwd> is under it, else <cwd>. A <cwd> that no longer exists: no output, status 1.
-# --show-cdup, not --show-toplevel: git resolves a symlinked /tmp there, breaking the caller's path-prefix compares.
+# --show-cdup, not --show-toplevel: git resolves a symlinked /tmp there, breaking the caller's path-prefix compares. A <cwd> that is a link into
+# a work tree: the parent of <cwd> that is git's toplevel, as <cwd> spells it, else (a link from outside it) its real path.
 cc_state_root() {
   [ -n "$1" ] && [ -d "$1" ] || return 1
-  local up pd="${CLAUDE_PROJECT_DIR:-}"; pd="${pd%/}"
+  local up top d pd="${CLAUDE_PROJECT_DIR:-}"; pd="${pd%/}"
   if up=$(git -C "$1" rev-parse --show-cdup 2>/dev/null); then
     [ -n "$up" ] || { printf '%s\n' "$1"; return 0; }
-    (CDPATH= cd -- "$1/$up" 2>/dev/null && pwd) && return 0
+    if top=$(CDPATH= cd -- "$1/$up" 2>/dev/null && pwd); then
+      # The shell's .. leaves a link by the link's own path, git's by the directory it names.
+      if ! [ "$top" -ef "$1/$up" ]; then
+        d="$1"
+        while [[ "$d" == ?*/* ]]; do
+          d="${d%/*}"
+          [ "$d" -ef "$1/$up" ] && { printf '%s\n' "$d"; return 0; }
+        done
+        top=$(CDPATH= cd -P -- "$1/$up" 2>/dev/null && pwd -P) || top="$1"
+      fi
+      printf '%s\n' "$top"; return 0
+    fi
   fi
   if [ -n "$pd" ] && [ -d "$pd" ]; then
     case "$1/" in "$pd"/*) printf '%s\n' "$pd"; return 0 ;; esac
@@ -165,7 +177,8 @@ cc_plugin_state() {
 # by its `*` .gitignore). It runs git only when <command> holds python, node, php, ruby, perl (any version suffix or directory), nodejs,
 # deno, bun, cp, mv, install or patch as a word, <marker> holds <session>'s cksum (another session's marker reads as none), <root> is not
 # $HOME and status.showUntrackedFiles is not no. Misses: writers it does not name, gitignored files, submodules, no git, each session's
-# first call, a file written then reverted, a mv or cp -p destination (it keeps the source's mtime), files past <max>. Reads too much:
+# first call, a file written then reverted, a mv or cp -p destination (it keeps the source's mtime), files past <max>, a file written in
+# <marker>'s own second where find is busybox's and bash is older than 5 (both read whole seconds). Reads too much:
 # any change since <marker> — an IDE, a parallel agent, a job, a state file another tool keeps in a .claude/ dir git does not ignore.
 cc_bash_effects_mark() {
   [ -e "$1/.git" ] || return 0
@@ -179,9 +192,13 @@ cc_bash_write_effects() {
   [ -f "$2" ] && [ "$1" != "${HOME%/}" ] && [[ $3 =~ $re ]] && IFS= read -r m < "$2" && k=$(printf '%s' "$5" | cksum) && [ "$m" = "${k%% *}" ] || return 0
   case "$(git -C "$1" config status.showUntrackedFiles 2>/dev/null)" in no|false|off|0) return 0 ;; esac
   # One find over the whole list, each path led by ./ so a name like -delete stays a path; the cap counts only what find kept.
+  # busybox find's -newer reads whole seconds, so there bash's -nt orders the files; every other find is a single process.
   while IFS= read -r f; do printf '%s\n' "$1/${f#./}"; done < <(exec 2>/dev/null; cd -- "$1" && GIT_OPTIONAL_LOCKS=0 git status --porcelain -z \
     --untracked-files=all --no-renames --ignore-submodules=all | tr '\0' '\n' | sed -e 's|^...|./|' \
-    | tr '\n' '\0' | xargs -0 sh -c 'exec find "$@" -prune -newer "$0" -type f -print' "$2" | head -n "$4")
+    | tr '\n' '\0' | case "$(find --help 2>&1)" in
+      (BusyBox*) xargs -0 sh -c 'exec find "$@" -prune -type f -print' sh | while IFS= read -r f; do [ "$f" -nt "$2" ] && printf '%s\n' "$f"; done ;;
+      (*) xargs -0 sh -c 'exec find "$@" -prune -newer "$0" -type f -print' "$2" ;;
+    esac | head -n "$4")
   return 0
 }
 
@@ -354,13 +371,27 @@ EOF
   [ -n "$task" ] || task="the current task"
 
   # Allowed when equal to an allow entry or under it as a directory: a raw startswith lets src/util.ts admit src/util.tsx. -s makes it the union: the payload carries a path, not a card id, so a per-card check would charge the wrong card.
+  in_scope() {
+    local allowed
+    allowed=$(jq -rs --arg f "$1" \
+      'if ((map(.allow // []) | add // []) | any(. as $a | $a == $f or ($f | startswith(if ($a | endswith("/")) then $a else $a + "/" end)))) then "y" else "n" end' \
+      "${scopes[@]}" 2>/dev/null)
+    [ "$allowed" != "n" ]
+  }
+  # real_rel <rel>: the path under the root of the file <rel> names through a linked directory; status 1 when <rel> holds no link or leaves the root.
+  real_rel() {
+    local d r
+    case "$1" in */*) d="${1%/*}" ;; *) return 1 ;; esac
+    r=$(CDPATH= cd -P -- "$root" 2>/dev/null && pwd -P) && d=$(CDPATH= cd -P -- "$root/$d" 2>/dev/null && pwd -P) || return 1
+    case "$d/" in "$r"/*) ;; *) return 1 ;; esac
+    d="${d#"$r"}"; d="${d#/}"; d="${d:+$d/}${1##*/}"
+    [ "$d" != "$1" ] && printf '%s\n' "$d"
+  }
   warn=""; named=${named:-${#rels[@]}}; i=0
   for rel in "${rels[@]}"; do
     i=$((i + 1))
-    allowed=$(jq -rs --arg f "$rel" \
-      'if ((map(.allow // []) | add // []) | any(. as $a | $a == $f or ($f | startswith(if ($a | endswith("/")) then $a else $a + "/" end)))) then "y" else "n" end' \
-      "${scopes[@]}" 2>/dev/null)
-    [ "$allowed" = "n" ] || continue
+    in_scope "$rel" && continue
+    real=$(real_rel "$rel") && { exempt "$real" || in_scope "$real"; } && continue
     # Past the command's named targets, a path is only what changed since the previous call: who wrote it is unknown.
     if [ "$i" -gt "$named" ]; then
       line=$(printf '[task-runner] scope-lock: %s changed since the previous tool call and is NOT among the files %s declared. This command may not have written it — a parallel agent, an IDE or a job may have. Check `git diff -- %s`: if your command changed it, add it to the task definition or record it as a follow-up and undo your change; never revert a change you did not make.' "$rel" "$task" "$rel")
