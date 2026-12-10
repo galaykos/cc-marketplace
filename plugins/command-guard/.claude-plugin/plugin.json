@@ -1,6 +1,6 @@
 {
   "name": "command-guard",
-  "version": "0.11.5",
+  "version": "0.11.6",
   "description": "Destructive-command prevention: a PreToolUse hook that classifies every Bash (and MCP shell/SQL) command before it runs — denying irreversible data loss (migrate:fresh, DROP DATABASE, rm -rf /, docker compose down -v, terraform destroy, cloud deletes, overwriting a live .env, a cd into a missing dir) and asking only for production-facing commands or a local loss git cannot restore (git reset --hard over uncommitted work, rm -rf of untracked files, kubectl delete pod). A second hook, config-guard, asks before the agent edits its own settings, hooks or strictness file. Ships /command-guard:check and a user-owned allow-file guarded from agent writes.",
   "author": {
     "name": "Ivan-WG",

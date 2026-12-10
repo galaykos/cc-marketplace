@@ -266,19 +266,25 @@ def _no_browser(why):
 
 @contextlib.contextmanager
 def browser(seconds=120):
-    """A Browser for at most that long; where none starts, prints FAIL under DESIGN_KIT_REQUIRE_BROWSER=1, else SKIP, and exits 4."""
+    """A Browser for at most that long; one that does not start is launched a second time, after a NOTE, and nothing else is tried twice. Where neither starts, prints FAIL under DESIGN_KIT_REQUIRE_BROWSER=1, else SKIP, and exits 4."""
     exe = check.find_browser()[0]
     if not exe:
         _no_browser(check.NO_BROWSER)
-    try:
-        chrome = _Driver(exe, time.monotonic() + seconds)
-    except OSError as exc:
-        _no_browser("the browser did not start: %s" % exc)
-    try:
+    for again in (True, False):
+        chrome = None
         try:
+            chrome = _Driver(exe, time.monotonic() + seconds)
             chrome.call("Browser.setDownloadBehavior", {"behavior": "deny", "eventsEnabled": True})
-        except (OSError, EOFError, RuntimeError, TimeoutError) as exc:
-            _no_browser("the browser did not start: %s" % exc)
+            break
+        except BaseException as exc:
+            if chrome:
+                chrome.close()
+            if not isinstance(exc, (OSError, EOFError, RuntimeError)):  # Ctrl-C among them; a TimeoutError is an OSError
+                raise
+            if not again:
+                _no_browser("the browser did not start: %s" % exc)
+            print("NOTE: the browser did not start: %s; launching it a second time" % exc, file=sys.stderr, flush=True)  # a harness may compare its own stdout
+    try:
         yield Browser(chrome)
     finally:
         chrome.close()

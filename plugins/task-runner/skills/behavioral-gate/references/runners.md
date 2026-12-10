@@ -30,10 +30,10 @@ pytest-pretty's `Results (0.01s):` block, one indented `4 passed` per kind, stan
 | `go test ./...` | `no test files`, exits 0 | covered first: a real result line beats a no-test package |
 | `package.json` script (opaque) | no parseable count | fail closed — never a silent pass |
 | `vendor/bin/pest`, else `phpunit` | `No tests executed` / `No tests found` | covered needs `OK (N tests`, a non-zero `Tests:`, or `FAILURES!` |
-| `cargo test` | `0 passed` on **every** target | covered first (one line per target); `error[E…]` ⇒ `unverifiable-suite` |
+| `cargo test` | `0 passed` on **every** target and no red summary | covered first (one line per target); `error[E…]` ⇒ `unverifiable-suite` |
 | `bundle exec rspec`, else `rspec` | `0 examples` | empty first — one summary line per run |
 | `./gradlew test --rerun-tasks`, else `./mvnw test`, else system `gradle`/`mvn` (wrappers first) | `Tests run: 0`, `:test NO-SOURCE`, `did not discover any tests` | covered needs `Tests run: N≥1` or `N tests completed`, else the weak row below; `:test UP-TO-DATE` ⇒ `unverifiable-suite` |
-| `--runner '<cmd>::<empty-regex>'` | the caller's regex | escape for a language with no row; the gate still owns not-started (126/127/signal) and timeout (124); a regex `grep -E` cannot read, or one matching an empty line and ordinary text (`.*`), is a usage error (exit 3, 0.68.11); a broad one that misses an empty line (`.`) is accepted and reads every run with output empty |
+| `--runner '<cmd>::<empty-regex>'` | the caller's regex and no red summary | escape for a language with no row; the gate still owns not-started (126/127/signal) and timeout (124); a regex `grep -E` cannot read, or one matching an empty line and ordinary text (`.*`), is a usage error (exit 3, 0.68.11); a broad one that misses an empty line (`.`) is accepted and reads every run with output empty |
 | `--runner-for <lang> '<cmd>::<empty-regex>'` | the caller's regex, then the row's | the same regex refusals as `--runner` (exit 3). REPLACES the row's runner, e.g. a suite only a container runs; `--runner` only adds one. Needs the row's count or a sibling's: `Ran N tests` (unittest, bun), minitest `N runs,`, nextest `N tests run:`, gotestsum `DONE N tests`, a line opening `N passed` (Playwright), pytest `-qq`'s progress line (an `F` or `E` there reads red); never the weak row |
 
 **The one weak row.** A green `gradle test` prints no counts, only `BUILD SUCCESSFUL`

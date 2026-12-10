@@ -2,6 +2,10 @@
 
 All notable changes to the session-hud plugin.
 
+## 0.3.3 — 2026-12-10
+
+- **`no` switches a segment or the subagent rows off too**, in any case and with spaces around it, as `off`, `0` and `false` already did (`CC_HUD_HINT`, `CC_HUD_STATUS`, `CC_HUD_TURN`, `CC_HUD_PIN`, `CC_HUD_SUBAGENTS`). Standing: gate — `subagent-statusline.test.sh` and the shared kit's `cc-kit.test.ts`.
+
 ## 0.3.2 — 2026-11-21
 
 - **A code comment in `hooks/hud.tsx` no longer says a throw in a `tool.call` hook fails the call closed.** The host skips a failed hook and each of this module's hooks has a `.catch` that replays its `next`, so a throw only leaves the figures stale. No behaviour change. Standing: recorded.

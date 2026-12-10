@@ -827,6 +827,10 @@ the TTL reads as a dead run; they now use two hours and one hour back. New cases
 its index moves; another session's run is silent; its own session and a payload with none still check; pc_shared_blocks names a
 scope.sh whose block copy drifted (red before: no pair).
 
+### A spec is exempt (2026-12-10, L388-F1)
+
+Run: an Edit of `.cc-artifacts/taskmaster/specs/x.md` during a live run drew the warning, while `task-execution` § Hard cards tells the main session to amend that file. Exempt like the index's own directory; `PLAN.md` and another run's index there are still checked. A worker's edit of a spec is exempt too: the payload is not read for who wrote.
+
 ## plugins/task-runner/hooks/spawn-cap.sh
 
 ### Header

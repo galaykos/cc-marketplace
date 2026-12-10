@@ -4,6 +4,10 @@ All notable changes to the stack-scan plugin. Earlier releases (0.1.0–0.6.3) w
 recorded; plugin-scout, which was merged into this plugin, kept its own changelog (up to
 0.15.10) — it is in git history under its old directory, last present at commit `db97e51`.
 
+## 0.21.7 — 2026-12-10
+
+- **`CC_VERSION_PINS=no` in the environment switches it off too**, in any case and with spaces around it, as `off`, `0` and `false` already did. Standing: gate — the shared kit's `cc-kit.test.ts`.
+
 ## 0.21.6 — 2026-12-10
 
 - **`scan.sh` names `bun.lockb` when that is the lock there is.** It named `bun.lock`, a file that was not there, so such a project was always flagged stale. Standing: gate — `scan.test.sh`, red on 0.21.5.
