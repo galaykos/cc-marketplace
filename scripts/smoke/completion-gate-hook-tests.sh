@@ -515,5 +515,47 @@ touch -t 200001010000 "$E/.cc-artifacts/task-runner/active-run.json"; printf '{}
 EH2="$WS/e2e-hidden.jsonl"; jq -cn '{type:"assistant",message:{content:[{type:"text",text:"Run closed. Skipped: 03 — the user dropped it."}]}}' > "$EH2"
 check "a report that leaves out close-run.sh's Not delivered: line -> block naming the criterion" "" "$(EJ "$EH2")" 2 "1. The export works"
 
+# ---- a --tracks close on an index that already carries Verify: range (an overseer brief with Tracks: true) ----------
+# Two tracks in real worktrees, merged --no-ff, as track-orchestration runs them under the line: no leaf control, no leaf
+#   exemption, nothing per card in nc/ or rv/. The close is sent back for the teeth lens alone; the RT-LENS dispatch clears it.
+TK="$WS/tracks"; TKR="$TK/.cc-artifacts/task-runner"; mkdir -p "$TK/x" "$TK/src"
+git -C "$TK" init -q; git -C "$TK" config user.email t@t.t; git -C "$TK" config user.name t
+echo one > "$TK/src/a.ts"; echo one > "$TK/src/b.ts"; git -C "$TK" add -A; git -C "$TK" commit -qm start; git -C "$TK" checkout -qb run
+tk_index() { printf '# Cards\nVerify: range\nTracks: true\n\n| Card | Status |\n|---|---|\n| 01 | pending |\n| 02 | pending |\n\n### Milestone A — export\nFiles: src/a.ts\nCards: 01\n%s\n### Milestone B — import\nFiles: src/b.ts\nCards: 02\n%s\n## Coverage\n\n| Success criterion | Covered by |\n|---|---|\n| 1. The export works | 01 |\n| 2. The import works | 02 |\n' "$1" "$2" > "$TK/x/00-INDEX.md"; }
+tk_index "" ""
+(cd "$TK" && bash "$TRS/register-run.sh" --index x/00-INDEX.md >/dev/null 2>&1); touch -t 200001010000 "$TKR/active-run.json"
+for t in a:01 b:02; do
+  f=${t%%:*}; c=${t#*:}; wt="$WS/tracks-$f"
+  git -C "$TK" worktree add -q -b "run-track-$f" "$wt" run
+  echo two > "$wt/src/$f.ts"; grep -qx two "$wt/src/$f.ts"
+  git -C "$wt" commit -qam "milestone $f (track)"
+  git -C "$TK" merge -q --no-ff -m "merge track $f" "run-track-$f"
+done
+TKH="$(git -C "$TK" rev-parse HEAD)"; TKH12="$(printf '%s' "$TKH" | cut -c1-12)"
+tk_index "Status: merged ($TKH12)" "Status: merged ($TKH12)"
+for c in 01 02; do bash "$TRS/card-status.sh" --index "$TK/x/00-INDEX.md" --card "$c" --to done >/dev/null 2>&1; done
+printf '{"cwd":"%s","tool_name":"Skill","tool_input":{"skill":"code-review:review","args":"RV-RANGE: %s"}}' "$TK" "$TKH12" | bash "$OBS" >/dev/null 2>&1
+(cd "$TK" && bash "$TRS/check-receipt.sh" run --name suite -- true >/dev/null 2>&1)
+printf '{"head":"%s","verdict":"covered"}' "$TKH" > "$TKR/bg/bg-$TKH.json"
+# run_gate leaves set -e on, so a failing close is caught here rather than ending the script unreported.
+tkcr_rc=0; tkcr_out=$(cd "$TK" && bash "$TRS/close-run.sh" 2>&1) || tkcr_rc=$?
+if [ "$tkcr_rc" = 0 ] && [ -z "$(ls "$TKR"/nc/nc-*.json "$TKR"/rv/rv-seen-*.json "$TKR"/rv/rv-skip-*.json "$TKR"/rv/rv-exempt-*.json 2>/dev/null)" ]; then
+  echo "PASS: tracks + Verify: range: close-run.sh closes with no per-card record in nc/ or rv/"; pass=$((pass+1))
+else
+  echo "FAIL: tracks + Verify: range close (rc=$tkcr_rc out=<$tkcr_out>)"; fail=$((fail+1))
+fi
+TKJ() { jq -cn --arg cwd "$TK" --arg tp "$1" '{cwd:$cwd,stop_hook_active:false,transcript_path:$tp}'; }
+TKRP="$WS/tracks-report.jsonl"; jq -cn --arg t "$(printf 'Run closed.\n\n%s' "$tkcr_out")" '{type:"assistant",message:{content:[{type:"text",text:$t}]}}' > "$TKRP"
+rm -rf "$TK/.cc-artifacts/candor"; run_gate "" "$(TKJ "$TKRP")"
+if [ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "RT-LENS: teeth-$TKH12" \
+   && ! printf '%s' "$err" | grep -qE 'have a review recorded|have one in|whole-diff review'; then
+  echo "PASS: tracks + Verify: range, code changed, no teeth lens -> block owing RT-LENS: teeth-<HEAD12> alone"; pass=$((pass+1))
+else
+  echo "FAIL: tracks + Verify: range without a teeth lens (rc=$rc err=<$err>)"; fail=$((fail+1))
+fi
+printf '{"cwd":"%s","tool_name":"Agent","tool_input":{"subagent_type":"general-purpose","prompt":"RT-LENS: teeth-%s\\nDoes each test have teeth?"}}' "$TK" "$TKH12" | bash "$OBS" >/dev/null 2>&1
+rm -rf "$TK/.cc-artifacts/candor"
+check_keep "tracks + Verify: range with the teeth-lens dispatch recorded -> allow" "" "$(TKJ "$TKRP")" 0 __NONE__
+
 printf -- '---- %s passed, %s failed ----\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

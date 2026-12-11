@@ -52,11 +52,12 @@ Each track-worker is a leaf subagent. Its dispatch prompt carries:
   reported done — `task-execution`'s inner-loop step 3 gate (`task-execution/references/
   negative-control.md`, same script and standard exemptions). The merged-branch final gate
   (below) is a run-level backstop, not a per-card teeth check, so the control must run
-  inside each track,
+  inside each track (not under `Verify: range`: § An index that already carries it),
 - under ultra, the `model` and `effort` (Agent tool: only when it lists `effort`, CLI 2.1.292+) from the index
   marker — read BOTH, tier from `Ultra:` when present ELSE from `Goal:` (a lone `Goal:`
   still escalates; an index from taskmaster before 0.61.0 may carry `Goal:` alone; `Goal: true (boost=off)` sets
-  no tier and fires no red-team — autonomy only), resolved per
+  no tier and fires no red-team, bar the range teeth lens (§ An index that already carries
+  `Verify: range`) — autonomy only), resolved per
   task-execution/SKILL.md's rule and passed as `agent()` parameters, never as prompt prose.
   The same resolved tier is passed into the **code-redteam** pass this path fires at the
   merge gate — that skill never reads the index, so an unpassed tier runs it native.
@@ -118,7 +119,30 @@ them — the worker cannot:
   worktree-local record merges nowhere (`references/algorithm.md` § Dispatch item 6)
 
 Without these records a tracks run blocks at completion having done nothing wrong. Records
-written before the run registered are ignored.
+written before the run registered are ignored. Under `Verify: range` the leaf exemptions, RV-CARD
+reviews and negative-control records are not owed (below); a reduction is still recorded.
+
+## An index that already carries `Verify: range`
+
+`--tracks` writes no `Verify: range` line (`commands/run.md` step 1), but an overseer brief or
+the spec can put the exact line above the card table. candor's clause 4 then reads the run as
+a range run: no per-card control or review is owed, and, when the range changed code, a teeth
+lens over the range is. So:
+
+- **No per-card records.** Leave the control out of each track-worker's prompt
+  (`references/algorithm.md` § Dispatch item 6); the worker still runs each card's verify,
+  commits and reports. Run serial milestones per the task-execution skill's
+  `references/range-verification.md` § Per card. Write nothing to `nc/` or `rv/` for any
+  card, leaf exemptions included: the clause counts no per-card `nc/` or `rv/` record under the line.
+- **The close follows range-verification § At close**, in its order, before `close-run.sh`: the
+  whole-range review; ONE code-redteam round over the range whose teeth refuter's prompt
+  opens `RT-LENS: teeth-<HEAD12>`, boosted, unboosted or `boost=off` (a boost adds its
+  correctness and security lenses and the completeness critic: the full panel); the suite once
+  by receipt; the behavioral gate.
+
+Standing: the teeth-lens record is a **gate** with candor installed (clause 4 blocks the close
+of a range that changed code without it, or a recorded red-team reduction); the rest of this
+section is **agent-graded**.
 
 ## Final gate and the red-gate protocol
 

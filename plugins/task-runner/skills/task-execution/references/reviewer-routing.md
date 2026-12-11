@@ -205,7 +205,8 @@ milestones** of a `--tracks` run. A card executed **inside a parallel-group/trac
 reviewer pass** (routed or baseline) — a track-worker is a leaf and cannot dispatch
 reviewers.
 
-**Record every such card**: `scripts/review-skip.sh --card <id> --exempt leaf`. The
+**Record every such card** (not under `Verify: range`: track-orchestration § An index that
+already carries `Verify: range`): `scripts/review-skip.sh --card <id> --exempt leaf`. The
 completion gate counts reviewer records against done cards, so a leaf card with neither a
 dispatch nor an exemption blocks the stop.
 

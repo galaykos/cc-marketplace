@@ -22,7 +22,8 @@ inherited cwd.
 
 0. **Announce the tier** (the index is readable from here; §0 runs before it is opened, so
    the banner cannot live there). Read BOTH markers — `Ultra:` when present, ELSE `Goal:`
-   (a `Goal:` with `boost=off` is a standard run: no tier, no red-team, autonomy only) —
+   (a `Goal:` with `boost=off` is a standard run: no tier, no red-team bar the range teeth lens
+   (SKILL.md § An index that already carries `Verify: range`), autonomy only) —
    resolve per task-execution's `references/boost-execution.md`, then print once:
    `⚡ Ultra run — workers model=<marker-model>→<resolved>, effort=<effort>` or
    `▷ Standard run — workers inherit the session model (<model>) · effort: <effort>`.
@@ -113,6 +114,10 @@ The prompt to each track-worker contains, in order:
    worktree's**: that dir is gitignored, so a worktree-local record merges nowhere and the
    gate refuses the stop (SKILL.md § Coverage records on this path).
 
+   Under the index's exact `Verify: range` line, item 6 carries no control: the worker verifies
+   each card, commits and returns the same report without control results (SKILL.md § An index
+   that already carries `Verify: range`).
+
 ## Merge (per track, on the orchestrator)
 
 1. `git -C <wt> diff --name-only <run-branch>...` → the track's **actually-touched** set.
@@ -138,6 +143,8 @@ The prompt to each track-worker contains, in order:
    Under an `Ultra:`/`Goal:` marker (not `boost=off`) the code-redteam pass also runs here at the resolved `model`
    and `effort`, passed in as `agent()` parameters (per its skill) — it never reads the index
    itself, so an unpassed tier means it silently runs native.
+   Under the index's exact `Verify: range` line the close is range-verification's § At close
+   instead, its `RT-LENS: teeth-<HEAD12>` round included on a boosted, unboosted or `boost=off` index.
 3. **Green** → close the run first, every worktree still there, with
    `bash "${CLAUDE_PLUGIN_ROOT}/scripts/close-run.sh" --session "${CLAUDE_SESSION_ID}"` from the repo root (`commands/run.md` step 4
    says what each exit means and which lines the report copies). Exit 0 → delete merged track branches, `git worktree remove` their (clean)

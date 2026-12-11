@@ -125,7 +125,8 @@ quality flag, not a dispatch flag — and never affects the `Dispatch:` decision
    run put it there) is a usage error, so do not run: the user drops the flag or, when no card has
    started, removes the line. A resumed run whose cards have started keeps the mode it began with
    and cannot switch. A `--tracks` run, explicit or auto-picked, is
-   unchanged: `track-orchestration` writes no line. Any other `Verify:` line meaning range (another
+   unchanged: `track-orchestration` writes no line; on an index that already carries it, that
+   skill's § An index that already carries `Verify: range` applies. Any other `Verify:` line meaning range (another
    case, indented, bulleted, below the table) is not read, since candor's clause 4 reads only the
    exact line above the table: rewrite it into that form before the first card. Why range is the
    default and what a range run gives up: `rationale/derivations/plugin-task-runner.md` §
