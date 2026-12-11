@@ -657,6 +657,24 @@ case "$r:$out:$r2:$out2" in
   "0::1:"*"$F/$tail: frontmatter missing model:"*) pass "frontmatter: a plugin-shaped tail is skipped relative, linted absolute" ;;
   *) fail "frontmatter: a plugin-shaped tail is skipped relative, linted absolute" "rc=$r got: ${out:-<empty>} / rc=$r2 got: ${out2:-<empty>}" ;;
 esac
+# The agent's dispatch trigger: each of the three forms passes, a description with none fails.
+fm_agent() { # <description>
+  printf -- '---\nname: n\ndescription: %s\nmodel: inherit\neffort: high\n---\n\nBody.\n' "$1" > "$F/$real"
+  (cd "$F" && pc_frontmatter "$real")
+}
+for d in 'Delegate when a scan would take many reads; returns facts.' \
+         'Use PROACTIVELY after a schema change; returns findings.' \
+         'Spawned by the panel; returns one take.'; do
+  out=$(fm_agent "$d") && r=0 || r=$?
+  [ "$r" -eq 0 ] && [ -z "$out" ] && pass "frontmatter: an agent trigger passes (${d%%;*})" \
+    || fail "frontmatter: an agent trigger passes (${d%%;*})" "rc=$r got: $out"
+done
+out=$(fm_agent 'Expert in testing; returns tests.') && r=0 || r=$?
+case "$r:$out" in
+  1:"$real: agent description needs a dispatch trigger: Delegate when, PROACTIVELY, or a sub-dispatch marker (Spawned by)")
+    pass "frontmatter: an agent description with no trigger fails" ;;
+  *) fail "frontmatter: an agent description with no trigger fails" "rc=$r got: ${out:-<empty>}" ;;
+esac
 
 # ---- pc_agent_tool_fit: an instruction the agent's tools cannot carry out ----------
 # The true positives are V-44's two shapes (a reference the body names, telling a

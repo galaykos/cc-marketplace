@@ -3007,3 +3007,10 @@ EOF and takes the file's tail with it into the preserved body — malformed inpu
 round-trips as itself rather than being rejected. Nothing validates that a preserved
 body is still meaningful against a changed template.
 ```
+
+## pc_frontmatter: agent dispatch trigger
+
+- **What it checks.** An agent's `description:` holds one of `Delegate when`, `PROACTIVELY`, or `Spawned by` (an agent only another artifact dispatches). Before 2026-12-10 it accepted the last two.
+- **Why the third form.** The "unhobbling agent harnesses" post advises saying when delegation is worthwhile over telling the model to delegate. U1 case c (2026-12-10, Opus 5.5, 10 runs per arm) installed `testing:test-engineer`, whose description opens `Use PROACTIVELY to author tests`, and gave a test-authoring task: the agent was dispatched in 0 of 10 runs. So the word did not cause dispatch on that task shape.
+- **Limits.** The check reads for a phrase. A trigger that is vague, false or shared with another agent passes; `references/naming-and-triggers.md` in `authoring-agents` covers that by review. Whether `Delegate when` is dispatched more often than `PROACTIVELY` is not measured: no run has compared the two wordings. Agents keep the older form until they are touched; recount with `grep -l '^description:.*PROACTIVELY' plugins/*/agents/*.md | wc -l`.
+- **Harness.** `scripts/smoke/validate-fixtures/gate-fixtures-check.sh` (three accepted forms, one description with none), and the `agent-trigger-any-description` row of `scripts/gate-mutations.tsv`.

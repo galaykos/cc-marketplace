@@ -1,6 +1,9 @@
 # Prompt-upgrade — sharpen the raw prompt once the scout lands
 
-At grill activation, after the context-scout report is folded into the ledger and
+Where this page says "the scout report", read Step 0's repo facts: your own reads, or the
+context-scout report when one was dispatched.
+
+At grill activation, after those facts are folded into the ledger and
 before the interrogation rounds begin, derive an **improved task statement** from
 the raw prompt plus that report. A raw ask is almost always underspecified;
 upgrading it up front gives every downstream phase (grill rounds, the spec, the
@@ -13,7 +16,7 @@ owned by the `ultra` skill's Goal mode, not here.
 
 ## Procedure
 
-1. **Investigate first.** The derivation waits for the context-scout report —
+1. **Investigate first.** The derivation waits for Step 0's facts —
    never author the statement from the raw words alone. The report, not memory,
    is where "what currently exists" comes from.
 2. **Derive.** Read the raw prompt and the scout report, and write a tighter

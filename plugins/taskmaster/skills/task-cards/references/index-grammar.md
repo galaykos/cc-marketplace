@@ -97,7 +97,8 @@ The heading is exactly `## Coverage`. Its table has a `Success criterion` column
 ## `## Pipeline`
 
 What each phase before execution did, written last by task-cards, so a phase that did not run
-shows. One line per phase, in this order, `ran` or `skipped`, then what came of it or why not:
+shows. One line per phase, in this order, `ran` or `skipped`, then what came of it or why not.
+`scout` is grill's Step 0 whoever read the repo: the main thread's read logs `ran` too.
 
 ```markdown
 ## Pipeline

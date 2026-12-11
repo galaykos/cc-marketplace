@@ -1675,8 +1675,10 @@ pc_frontmatter() {
           grep -q '^name:' <<<"$fm" || { printf '%s\n' "$f: frontmatter missing name:"; bad=1; }
           grep -q '^model:' <<<"$fm" || { printf '%s\n' "$f: frontmatter missing model: (pin a tier or use 'inherit')"; bad=1; }
           grep -q '^effort:' <<<"$fm" || { printf '%s\n' "$f: frontmatter missing effort: (agents default to xhigh)"; bad=1; }
-          grep -q '^description:.*\(PROACTIVELY\|Spawned by\)' <<<"$fm" \
-            || { printf '%s\n' "$f: agent description needs PROACTIVELY or a sub-dispatch marker (Spawned by)"; bad=1; }
+          # Catches an agent description with none of the three trigger forms; a vague or false trigger passes.
+          # Why, limits, history: rationale/derivations/scripts-lib.md § pc_frontmatter: agent dispatch trigger
+          grep -q '^description:.*\(Delegate when\|PROACTIVELY\|Spawned by\)' <<<"$fm" \
+            || { printf '%s\n' "$f: agent description needs a dispatch trigger: Delegate when, PROACTIVELY, or a sub-dispatch marker (Spawned by)"; bad=1; }
           ;;
       esac
     fi

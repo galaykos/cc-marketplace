@@ -27,7 +27,7 @@ Scaffold a new subagent from $ARGUMENTS. Steps:
    ```markdown
    ---
    name: <name>
-   description: Use PROACTIVELY when <dispatch situation> — <what it returns>.
+   description: Delegate when <dispatch situation> — <what it returns>.
    tools: <list chosen in step 2>
    model: inherit
    effort: xhigh
@@ -58,4 +58,4 @@ Scaffold a new subagent from $ARGUMENTS. Steps:
    authoring-agents skill and flesh out the TODOs now (Recommended)" /
    "Skip — I'll fill the scaffold in myself". On yes, load the skill and
    continue; plain text only when headless. Deeper rules live there —
-   PROACTIVELY phrasing, tool scoping, worker vs reviewer.
+   trigger phrasing, tool scoping, worker vs reviewer.

@@ -7,8 +7,8 @@ writers of one snapshot, a poll that enqueued a job on every tick), and a siblin
 held the helper a card rewrote. Cards copy their rows from these sections; they do not invent them.
 
 Written by the plan check in `commands/task.md` step 6 (code-architecture `plan-before-code`
-when installed, inline otherwise). The planner derives them from the scout report and the
-decisions. They are not new questions for the user.
+when installed, inline otherwise). The planner derives them from grill Step 0's facts (the main thread's, or the scout report)
+and the decisions. They are not new questions for the user.
 
 ## `## Shared state & invariants`
 
@@ -51,8 +51,8 @@ Every multi-card spec. One row per unit the spec creates or extends.
 - `Extension point` is where the next variant plugs in without editing the others. A spec that
   detects one framework by a hard-coded check has no extension point, and the second framework
   becomes a rework card.
-- `Reuse` lists existing code the cards must extend instead of rewriting, taken from the scout's
-  **Reuse candidates**. A card working in that module carries it as `<reuse path= symbol=>`.
+- `Reuse` lists existing code the cards must extend instead of rewriting, taken from Step 0's
+  **reuse candidates** (section 7 of the scout's report when it was dispatched). A card working in that module carries it as `<reuse path= symbol=>`.
 
 ## Standing
 

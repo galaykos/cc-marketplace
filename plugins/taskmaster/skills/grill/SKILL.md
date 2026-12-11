@@ -18,17 +18,23 @@ Scale to blast radius: a one-file bugfix earns zero to two questions; a feature 
 crosses module boundaries earns full rounds. Every question must be able to change
 what gets built — if any answer leads to the same code, delete the question.
 
-## Step 0 — scout before asking
+## Step 0 — read the repo before asking
 
-Dispatch `context-scout` with the raw task description before asking the user anything. Fold its
-report into the ledger, then derive an upgraded task statement from the raw prompt plus that report
-per `references/prompt-upgrade.md` — sharpen the objective, name implied constraints, never
+Before asking the user anything, find what the repo already answers. Read the files that answer it yourself;
+dispatch `context-scout` with the raw task description only when that would take more than a
+handful of reads (a large or unfamiliar codebase). Reading it yourself, gather what later steps
+take from the scout's report, in its shapes (`../../agents/context-scout.md`, sections 6 and 7):
+reuse candidates (grep the task's nouns and verbs; one `path:line symbol` line each), the visual
+surface (`None` for a backend-only task) and, when it is not `None`, the theme-tokens table. Where
+a later step names the scout's report or one of its sections, it means these facts. Fold the
+facts, yours or its report, into the ledger, then derive an upgraded task statement from the raw
+prompt plus those facts per `references/prompt-upgrade.md` — sharpen the objective, name implied constraints, never
 reinterpret scope. Boosted runs bind this step differently: `../ultra/references/dispatch-tiers.md`.
 Every scout dispatch also carries the brain map's absolute path when one exists
 (`.cc-artifacts/brain/INDEX.md`, older projects `brain/INDEX.md`) and any
 `brain map is behind HEAD` line this session showed: a subagent never sees SessionStart output.
 
-- "Already answered by code" entries become CLEAR rows with evidence. Never ask the
+- "Already answered by code" facts become CLEAR rows with evidence. Never ask the
   user something the codebase answers (a prompt the code contradicts excepted, below)
   — it burns trust and attention.
 - "Only the user can answer" entries seed the first question round.
@@ -42,8 +48,8 @@ Every scout dispatch also carries the brain map's absolute path when one exists
   line) relays the user's own statements: each acceptance line becomes a CLEAR row, Source
   `brief`; ask only about what the brief leaves open. Its `Verify: range`, `Milestone:` and
   `Tracks:` lines are copied, never asked (`../task-cards/references/index-markers.md`). Agent-graded.
-- Task tool unavailable (subagent, non-interactive)? Run the scan inline yourself, then
-  derive the statement from it — never from the raw words alone. Only fresh eyes are lost.
+- Task tool unavailable (subagent, non-interactive)? Read it yourself even when the repo is
+  large, then derive the statement from that — never from the raw words alone. Only fresh eyes are lost.
 
 ## The ambiguity ledger
 
@@ -124,8 +130,8 @@ Two more, every run, settled in round 1 (agent-graded; no lint sees the walk):
 - Visual decisions — switch to the `visual-decisions` skill from this plugin when
   the user must pick between options that look or flow differently (layout variants,
   component placement, user flows, architecture topology, data shapes); not for
-  text-native tradeoffs, even on UI tasks. Use context-scout's Visual surface
-  section as the prior. The skill asks its own fidelity consent on first use —
+  text-native tradeoffs, even on UI tasks. Use Step 0's visual surface
+  as the prior. The skill asks its own fidelity consent on first use —
   never build a mockup before that gate; on a "no mockups" answer, present the
   choice as plain multiple-choice instead. Colour on the user's own content is explored on a layout or creative pass's Palette switcher; the picked palette seeds
   `/ui-ux:theme`, which still decides and writes the theme and stays the command for a colour decision with no mockup. Either way the options render on the local preview server —
