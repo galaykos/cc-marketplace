@@ -118,8 +118,11 @@ category, each proposal a separate option and every question carrying a
 three by distinct-session count; the rest are listed in the report as candidates. On approval only:
 
 - A replacement (Synthesize, supersede check) edits the line where it stands — in
-  CLAUDE.md, the memory file, the brain note — and its option label starts `replaces:`;
-  a removal deletes the memory file and its `MEMORY.md` pointer together. An entry
+  CLAUDE.md, the memory file, the brain note — and its option label starts `replaces:`.
+  In a memory file it rewrites the frontmatter `description` and the `MEMORY.md` pointer
+  line with the entry: the index is what every session loads, and a pointer still stating
+  the old rule is the second entry that disagrees. A removal deletes the memory file and
+  its `MEMORY.md` pointer together. An entry
   holds what cannot be looked up again: when the fact already lives in a tracked file,
   an issue or a PR, write the pointer (path, id, URL) and why it matters, never a copy
   that goes stale beside its source.
