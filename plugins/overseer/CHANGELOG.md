@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.7 — 2026-12-14
+
+- **A resumed session reads `charter.md` and `decisions.md` before its first brief.** `program.sh resume` prints only the last decision, so a promise amended in an earlier session, or an instruction the user gave mid-program, could miss the next brief. A standing instruction from the user is now a `decision add` row, and the brief template carries an "Amended since the charter" line. Standing: recorded — nothing checks the read or the row.
+
 ## 0.15.6 — 2026-12-10
 
 - `range-verify.md`: `/task-runner:run` (0.69.0) writes `Verify: range` on every serial run (not `--tracks`) started without `--per-card` or `--crew`, not only on a run of 8 or more cards. Docs only.

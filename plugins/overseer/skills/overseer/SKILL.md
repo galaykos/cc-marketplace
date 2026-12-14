@@ -151,7 +151,8 @@ that the user merges later (**gate**). Close archives under `.cc-artifacts/overs
 anywhere else is hidden. Record with `program.sh decision add` before acting, whenever you:
 answer a Clarify question yourself; change a file outside the milestone's scope; skip
 taskmaster, or an installed command, for a milestone; edit application code in the main
-thread; amend a charter promise; or edit this plugin's own references mid-run.
+thread; amend a charter promise; take a standing instruction from the user mid-program
+(only the row reaches the next session); or edit this plugin's own references mid-run.
 `findings.md` may point at the row, never replace it.
 
 ## Prompts are the product

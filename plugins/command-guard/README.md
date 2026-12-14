@@ -300,6 +300,16 @@ Put that in the `settings.json` the automated run loads (project `.claude/settin
 or your CI image's user settings) — not in your interactive one, where the ask tier is
 doing its job.
 
+**`defer` is not the pause either, and this guard never returns it.** A `PreToolUse` hook
+may answer `defer`: a `claude -p` turn then ends with `stop_reason: "tool_deferred"`, and
+the calling process collects an answer and resumes the session. Claude Code honours it only
+under `-p` and only when the turn holds a single tool call. In an interactive session it
+is ignored, and beside a second call "the tool proceeds through the normal permission flow"
+(code.claude.com/docs/en/hooks, "Defer a tool call for later", read 2026-12-14). Where
+`Bash` is allowed, we read that as the command running; not tested. A harness that wants
+pause-and-resume returns `defer` from its own hook: precedence is `deny` > `defer` >
+`ask` > `allow`, so it outranks this guard's `ask` and never its `deny`.
+
 **Standing: `recorded`.** Nothing here is enforced or even detected. The hook payload's
 `permission_mode` field does name `dontAsk` (code.claude.com/docs/en/hooks, common input
 fields), but this guard does not read it, and no field says whether a `claude -p` run or a

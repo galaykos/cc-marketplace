@@ -141,6 +141,12 @@ program until `decisions.md` carries at least one ASSUMED row (**gate**).
    is discarded by `program.sh evidence clear --id <id>` first: a screenshot of yesterday's
    build proves nothing about today's HEAD.
 
+Before the first brief or dispatch a resumed session writes, read `charter.md` and
+`decisions.md` whole. `program.sh resume` prints only the last decision, and what an
+earlier session changed after the charter — a promise amended, a standing instruction the
+user gave mid-program — is written nowhere else: a brief drawn from `charter.md` alone ships
+the promise as first written. Standing: **recorded** — nothing checks the read happened.
+
 The SessionStart hook (`hooks/announce.sh`) prints one line when any milestone is neither
 `done` nor `parked`; it resolves the project from the git toplevel of the session cwd (a
 subdirectory still announces), reads the same file and writes nothing.
