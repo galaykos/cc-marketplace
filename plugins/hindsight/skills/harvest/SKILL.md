@@ -69,6 +69,14 @@ record the failure and continue.
   and no evidence it already exists, which is how duplicates accumulate.
   A gap seen in two or more sessions whose signal is mechanical also goes to the check
   destination under Apply gate: prose that already failed twice is the case for a check.
+- Supersede check, the same grep by TOPIC, not only by wording: when the cluster
+  contradicts a line already written — a CLAUDE.md rule, a memory entry, a brain note,
+  an `anti-patterns.md` warning the user has since reversed or the code has outgrown —
+  the proposal is a **replacement** of that line, old and new both quoted, or its
+  removal when nothing takes its place. Never append the opposite beside it: two
+  entries that disagree leave the next session to pick one. The recurrence gate
+  applies; one reversal is a candidate. Standing: agent-graded — no script compares a
+  proposal with what is already written.
 
 ## Report
 
@@ -109,6 +117,12 @@ category, each proposal a separate option and every question carrying a
 "Skip this category" option. A question holds four options, so a category offers its top
 three by distinct-session count; the rest are listed in the report as candidates. On approval only:
 
+- A replacement (Synthesize, supersede check) edits the line where it stands — in
+  CLAUDE.md, the memory file, the brain note — and its option label starts `replaces:`;
+  a removal deletes the memory file and its `MEMORY.md` pointer together. An entry
+  holds what cannot be looked up again: when the fact already lives in a tracked file,
+  an issue or a PR, write the pointer (path, id, URL) and why it matters, never a copy
+  that goes stale beside its source.
 - Rules → **four destinations, and the pick names which.** A rule that binds the
   REPO — a convention, a command to run, a constraint any contributor inherits —
   is appended to the project's CLAUDE.md, where it is committed and reviewed in a
@@ -171,7 +185,8 @@ stays unmarked: a denied read mined nothing.
 
 ## Boundaries
 
-Never edits application code: outputs are CLAUDE.md lines, `feedback` memory
+Never edits application code: outputs are CLAUDE.md lines (added, replaced or removed
+on a pick), `feedback` memory
 files under `~/.claude/projects/<slug>/memory/`, brain notes under `.cc-artifacts/brain/`
 (only when the brain plugin's map exists), files under
 `$HOME/.claude/hindsight/<slug>/`, the project's `.cc-artifacts/hindsight/anti-patterns.md`

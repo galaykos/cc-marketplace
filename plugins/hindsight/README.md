@@ -53,7 +53,8 @@ read what is still on disk.
    a finding about the codebase becomes a note in `.cc-artifacts/brain/<area>.md` when the
    brain plugin's map exists; a mechanical correction becomes a proposed check in the linter,
    pre-commit hooks or CI the repo already runs, printed for you to apply and never
-   written. Ideas hand off to a `/new-skill` or `/new-plugin` project skill when the
+   written. A finding that contradicts a line already written is proposed as a replacement
+   of that line, never appended beside it (agent-graded). Ideas hand off to a `/new-skill` or `/new-plugin` project skill when the
    project has one. Warnings land in `.cc-artifacts/hindsight/anti-patterns.md`.
 5. **Mark (script)** — `select.sh --mark` flags every mined transcript in the ledger, so
    the next harvest does not offer it again.

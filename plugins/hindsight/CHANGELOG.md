@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.12.2; earlier versions have no entries rather than invented ones.
 
+## 0.14.4 — 2026-12-14
+
+- **A correction that reverses an existing rule replaces it.** Harvest only ever appended: a preference the user had since reversed got a second entry beside the first, in CLAUDE.md or in memory, and the next session read both. It now proposes the replacement (old and new quoted) or the removal, and a memory entry whose fact already lives in a tracked file, an issue or a PR is written as a pointer. Standing: agent-graded — no script compares a proposal with what is already written.
+
 ## 0.14.3 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_SKILL_LOG` was read for `off` alone, so `=false` left the hook on without a word, though the same value in /config turned it off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.

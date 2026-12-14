@@ -78,6 +78,7 @@ One paragraph: what a user can do when this is done, and why it is next.
 - [ ] Console clean; suite green (`<verify command>`)
 ## Binding decisions (from charter.md)
 Library: … · Motion: … · States: … · Dependencies: none without a decisions.md entry
+Amended since the charter: <decisions.md rows that change a promise or carry a user instruction, or none>
 Primitives to ADD to the owned library first: <list or none> — decided here, never by a worker
 ## Scope
 Touch: <dirs/files>. Do not touch: <dirs/files>.
