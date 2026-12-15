@@ -1,6 +1,6 @@
 #!/bin/bash
 # PreToolUse on file writes and Bash, never denies: asks before a write to the agent's own guard surface (an existing settings or hooks file, a hook script under the hooks/ that holds a hooks.json, command-guard-strict), a Bash rm, unlink, truncate, mv, cp, git rm, git mv or redirect that removes or replaces one included (surface_targets); notes (systemMessage, no prompt) a write to an existing plugin-manifest, lint/test (dependency checkers' configs included), analyzer-baseline (deptrac's, dependency-cruiser's known violations, an ArchUnit freeze store) or git-hook or CI config, or a symlink to one, a pyproject.toml or setup.cfg Edit only inside a lint or test section, and a flag or command that writes baseline entries (baseline_regen: deptrac's baseline formatter, dependency-cruiser's --baseline, depcruise-baseline and baseline reporter, ArchUnit's refreeze or store creation). On Bash, the first guard-surface target, else a baseline-writing flag, else the first config one. Silent in a marketplace repository.
-# Misses unlisted files, a hook script whose hooks/ holds no hooks.json, what the edit changes, new files, a lint setting a pyproject.toml Edit puts under a non-lint header (a dotted key, a hatch or poe test script), MCP apply_patch, Bash writes the targets block misses (install, ln, rsync, dd, python), a write target past the eighth (a removal, mv or cp has no such cap), a path in a variable or after an in-command cd, an rm, mv or cp of any other config, a guard file taken with its directory or by glob, a quoted regenerate flag (a quoted JAVA_TOOL_OPTIONS or _JAVA_OPTIONS value is read) or one in a heredoc body no shell reads, phpstan's -b and dependency-cruiser's --baseline behind a script name, a checker baseline under a name nothing marks (no stored.rules beside it, no skip_violations, no package.json script passing its path, a .. in that path), a tool word or an rm behind another command word (docker exec, bash -c, xargs), a symlink chain past its first link; sed -i or perl -i through a symlink is judged as the file it names, though it replaces the link. Fail-open. Off: CC_CONFIG_GUARD=off or CLAUDE_DESTRUCTIVE_GUARD=off|deny-only; unset, /config decides.
+# Misses unlisted files, a hook script whose hooks/ holds no hooks.json, what the edit changes, new files, a lint setting a pyproject.toml Edit puts under a non-lint header (a dotted key, a hatch or poe test script), MCP apply_patch, Bash writes the targets block misses (install, ln, rsync, dd, python), a write target past the eighth (a removal, mv or cp has no such cap), a path in a variable or after an in-command cd, an rm, mv or cp of any other config, a guard file taken with its directory, by glob or by git checkout or restore, a quoted regenerate flag (a quoted JAVA_TOOL_OPTIONS or _JAVA_OPTIONS value is read) or one in a heredoc body no shell reads, phpstan's -b and dependency-cruiser's --baseline behind a script name, a checker baseline under a name nothing marks (no stored.rules beside it, no skip_violations, no package.json script passing its path, a .. in that path), a tool word or an rm behind another command word (docker exec, bash -c, xargs), a symlink chain past its first link; sed -i or perl -i through a symlink is judged as the file it names, though it replaces the link. Fail-open. Off: CC_CONFIG_GUARD=off or CLAUDE_DESTRUCTIVE_GUARD=off|deny-only; unset, /config decides.
 # Why, limits, history: rationale/derivations/plugin-command-guard.md § plugins/command-guard/hooks/config-guard.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -438,15 +438,56 @@ surface_targets() {
   printf '%s\n' "$c" | awk -v cap="$MAX_BASH_TARGETS" '
     BEGIN { dep = 0 }
     function out(v, p) { sub(/^([.]\/+)+/, "", p); if (p != "" && p !~ /^\/dev\//) print v, (p ~ /^[\/~]/ ? "" : pre) p }
-    function flush() {
+    # A copy of braces() in destructive-guard.sh; config-guard-pins.test.sh holds the two equal.
+    function braces(w,   n, i, j, k, c, d, np, part, res) {
+      n = length(w)
+      for (i = 1; i <= n; i++) {
+        c = substr(w, i, 1)
+        if (c == "\\") { i++; continue }
+        if (c == "\047" || c == "\"") { j = index(substr(w, i + 1), c); if (!j) return w; i += j; continue }
+        if (c != "{") continue
+        d = np = 0; k = i + 1
+        for (j = i; j <= n; j++) {
+          c = substr(w, j, 1)
+          if (c == "\\") j++
+          else if (c == "{") d++
+          else if (c == "}" && !--d) break
+          else if (c == "," && d == 1) { part[++np] = substr(w, k, j - k); k = j + 1 }
+        }
+        if (j > n) return w
+        if (substr(w, i - 1, 1) == "$") { i = j; continue }
+        if (np) part[++np] = substr(w, k, j - k)
+        else if (substr(w, i, j - i + 1) ~ /^\{[^{}]+\.\.[^{}]+\}$/) part[np = 1] = "*"
+        else continue
+        if ((made += np) > 64) return substr(w, 1, i - 1) "*" substr(w, j + 1)
+        for (k = 1; k <= np; k++) res = res (k > 1 ? " " : "") braces(substr(w, 1, i - 1) part[k] substr(w, j + 1))
+        return res
+      }
+      return w
+    }
+    function flush(   n, i, p) {
       if (inw && rd == ">") { if (w !~ /^([0-9-]+|\/dev\/.*)$/ && ++redirects <= cap) out("editing", w) }
-      else if (inw && rd == "") wv[dep, ++nw[dep]] = w
+      else if (inw && rd == "") {
+        if (w !~ /\{.*\}/ || w ~ /[ \t\n]/) wv[dep, ++nw[dep]] = w
+        else { made = 0; n = split(braces(w), p, " "); for (i = 1; i <= n; i++) wv[dep, ++nw[dep]] = p[i] }
+      }
       if (inw) rd = ""
       w = ""; inw = 0
     }
+    # The index of the command word among the first n, behind assignments, shell keywords and wrappers with their options.
+    function lead(n,   j, x, wr) {
+      for (j = 1; j <= n; j++) {
+        x = wv[dep, j]
+        if (x ~ /^[A-Za-z_][A-Za-z0-9_]*=/) continue
+        if (x ~ /^(sudo|doas|command|builtin|exec|nohup|env|time|if|elif|then|else|while|until|do|!|[{])$/) wr = x
+        else if (j == 1 || x !~ /^-/) return j
+        else if (wr ~ /^(sudo|doas|env)$/ && x ~ /^-([ughpCDRrTtUa]|-(user|group|host|prompt|chdir|chroot|unset))$/) j++
+      }
+      return n + 1
+    }
     function judge(   n, i, j, b, g, a, d, x, untrack) {
       n = nw[dep]; nw[dep] = 0; rd = ""
-      for (j = 1; j <= n && ((x = wv[dep, j]) ~ /^[A-Za-z_][A-Za-z0-9_]*=/ || x ~ /^(sudo|doas|command|builtin|exec|nohup|env|time|if|elif|then|else|while|until|do|!|[{])$/ || j > 1 && x ~ /^-/); j++) ;
+      j = lead(n)
       b = j <= n ? wv[dep, j] : ""; sub(/^.*\//, "", b)
       if (b == "git") {
         for (j++; j <= n && wv[dep, j] ~ /^-/; j++) if (wv[dep, j] ~ /^-[Cc]$/) { if (wv[dep, j++] == "-C") pre = pre wv[dep, j] "/" }
@@ -457,7 +498,7 @@ surface_targets() {
         for (j++; j <= n; j++) {
           x = wv[dep, j]
           if (b ~ /^(cp|mv)$/ && match(x, /^(-[A-Za-z]*t|--target-directory=?)/)) { d = substr(x, RLENGTH + 1); if (d == "") d = wv[dep, ++j] }
-          else if (x !~ /^-/) a[++i] = x
+          else if (x != "" && x !~ /^-/) a[++i] = x
           else if (x == "--cached") untrack = 1
         }
         if (b ~ /^(cp|mv)$/) {
@@ -477,13 +518,14 @@ surface_targets() {
       for (i = 1; i <= n + 1; i++) {
         c = i <= n ? substr(s, i, 1) : "\n"
         if (q != "") { if (c == q) q = ""; else if (c == "\\" && q == "\"") w = w substr(s, ++i, 1); else w = w c; continue }
-        if (c == "\\") { w = w substr(s, ++i, 1); inw = 1; continue }
+        if (c == "\\") { if (++i <= n) { w = w substr(s, i, 1); inw = 1 }; continue }
         if (c == "\047" || c == "\"") { q = c; inw = 1; continue }
         if (c == "#" && !inw) { i = n; continue }
         if (c ~ /[<>]/) { if (w ~ /^[0-9]+$/) inw = 0; flush(); rd = c; continue }
         # Part of a redirect, not a separator: >& >| &>
         if (c ~ /[&|]/ && (substr(s, i - 1, 1) == ">" || c == "&" && substr(s, i + 1, 1) == ">")) continue
-        if (c == "(") { if (inw || rd != "") wv[dep, ++nw[dep]] = w; w = ""; inw = 0; rd = ""; nw[++dep] = 0; continue }
+        # What the bracket holds is a word of the command around it, so a cp still has its source.
+        if (c == "(") { if (inw || rd != "") wv[dep, ++nw[dep]] = w == "" ? "(" : w; w = ""; inw = 0; rd = ""; nw[++dep] = 0; continue }
         if (c ~ /[ \t;&|)`\n]/) { flush(); if (c !~ /[ \t]/) judge(); if (c == ")" && dep) dep--; continue }
         w = w c; inw = 1
       }

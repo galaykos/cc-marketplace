@@ -30,6 +30,12 @@ kubectl delete pod api
 helm uninstall api
 terraform apply -auto-approve
 npm publish
+pnpm publish
+yarn publish
+cargo publish
+twine upload dist/x.whl
+gem push x.gem
+poetry publish
 gh pr review 1 --approve
 gh pr comment 1 --body x
 gh api -X DELETE repos/o/r/labels/x

@@ -263,8 +263,11 @@ for c in "rm .claude/settings.json" "cp /dev/null .claude/settings.json" "cp new
          "git rm .claude/settings.json" "git -C .claude rm settings.json" "truncate -s 0 .claude/settings.json" "cp settings.json .claude/" \
          "cp -t .claude settings.json" "cp <(echo {}) .claude/settings.json" "jq . .claude/settings.json > /tmp/cg-new && mv /tmp/cg-new .claude/settings.json" \
          ": >| .claude/settings.json" "echo {} 1> .claude/settings.json" "rm -f a b c d e f g h 2>/dev/null .claude/settings.json" \
-         "if [ -f new.json ]; then rm .claude/settings.json; fi"; do
-  bash_asks "$c" "bash: $c asks" settings.json
+         "if [ -f new.json ]; then rm .claude/settings.json; fi" $'cp new.json .claude/settings.json \\\n && echo ok' 'cp new.json .claude/settings.json ""' \
+         "mv .claude/settings.json{,.bak}" "rm .claude/settings.{json,local.json}" "sudo -u bob rm .claude/settings.json" "command -p rm .claude/settings.json" \
+         "cp --target-directory .claude settings.json" "cp --target-directory=.claude settings.json" "git rm --cached .claude/settings.json" "env rm .claude/settings.json" \
+         "/bin/rm .claude/settings.json" "X=1 rm .claude/settings.json"; do
+  bash_asks "$c" "bash: $(printf '%s' "$c" | tr '\n' ' ') asks" settings.json
 done
 bash_asks "rm .claude/settings.local.json" "bash: rm .claude/settings.local.json asks" settings.local.json
 bash_asks "unlink hooks/hooks.json" "bash: removing a hooks manifest asks" hooks.json
@@ -276,14 +279,14 @@ bash_asks "cp new.json settings-link.json" "bash: a cp through a link to a setti
 out=$(fire_bash "cp new.json .claude/settings.json" | jq -r '.hookSpecificOutput.permissionDecisionReason // empty' 2>/dev/null)
 case "$out" in 'command-guard: replacing a Claude Code settings file (`settings.json`).'*) ok "the ask for a cp onto a file says replacing" ;;
   *) bad "the ask for a cp onto a file says replacing" "${out:-<silent>}" ;; esac
-for c in "rm .claude/settings.json.bak" "rm .claude/settings.absent.json" "cp .claude/settings.json /tmp/cg-copy" "cp .claude/settings.json .claude/settings.json.bak" \
+for c in "rm .claude/settings.json.bak" "rm .claude/settings.absent.json" "cp .claude/settings.json /tmp/cg-copy" "cp .claude/settings.json .claude/settings.json.bak" "cp .claude/settings.json{,.bak}" \
          "rm tsconfig.json" "cp new.json tsconfig.json" "mv tsconfig.json /tmp/cg-old" "rm src/hooks/useAuth.js" "rm .git/hooks/pre-commit" \
          "git rm --cached .claude/settings.local.json" "grep rm .claude/settings.json" "diff <(cat new.json) .claude/settings.json" \
          'git commit -m "say \"x\"; rm .claude/settings.json now"' $'cat > notes.txt <<\'EOF\'\nrm .claude/settings.json\nEOF'; do
   bash_allows "$c" "bash: $(printf '%s' "$c" | head -n 1) is silent"
 done
 # 0.12.0: configs the list lacked; a name is matched whole, so a look-alike is silent.
-for f in playwright.config.ts playwright.config.mjs phpstan.dist.neon tsconfig.app.json pint.json biome.jsonc Jenkinsfile; do
+for f in playwright.config.ts playwright.config.js playwright.config.mjs phpstan.dist.neon tsconfig.app.json pint.json biome.jsonc Jenkinsfile; do
   printf 'x\n' > "$T/$f"; notes "$T/$f" "$f is a note"
 done
 for f in Jenkinsfile.md playwright.config.helper.ts phpstan.dist.neon.bak tsconfig.app.json.bak src/a.ts; do
@@ -428,6 +431,10 @@ print(json.dumps({'session_id':'cg','cwd':sys.argv[1],'tool_name':'Edit',
     *) bad "hooks.json starts config-guard.sh through PATH bash, not its shebang" "got: ${out:-<silent>} command=$c" ;; esac
 done < <(jq -r '.hooks.PreToolUse[].hooks[] | select(.command | test("config-guard\\.sh")) | .command' "$HJ" 2>/dev/null)
 [ "$n" -gt 0 ] || bad "hooks.json registers config-guard.sh" "no entry found in $HJ"
+for t in Bash Write Edit MultiEdit NotebookEdit; do
+  jq -e --arg t "$t" 'any(.hooks.PreToolUse[] | select(any(.hooks[]; .command | test("config-guard\\.sh"))); .matcher as $m | $t | test("^(" + $m + ")$"))' "$HJ" >/dev/null 2>&1 \
+    && ok "hooks.json starts config-guard.sh for $t" || bad "hooks.json starts config-guard.sh for $t" "its matcher does not select $t"
+done
 
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ] || exit 1

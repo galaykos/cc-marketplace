@@ -26,5 +26,15 @@ verdict "target cap: the 8th file one Bash call writes is asked about" $?
 out=$(bashfire "$(writes 9)")
 [ -z "$out" ]; verdict "target cap: the 9th file one Bash call writes is not read" $?
 
+# BWK awk, which macOS ships, refuses a regular expression with an empty alternative, and then the whole program prints nothing.
+empty_alternative() { grep -v '^[[:space:]]*#' "$1" | sed -E 's/\\./X/g; s/\[\^?\]?[^]]*\]/X/g' | grep -nE '[(][|]|[^|][|][)]' | head -n 3; }
+DG="$(dirname "$HOOK")/destructive-guard.sh"
+for f in "$HOOK" "$DG"; do
+  found=$(empty_alternative "$f"); [ -z "$found" ]; verdict "no empty alternative in a regular expression of ${f##*/}${found:+: $found}" $?
+done
+printf 'x ~ /^([ab]|)$/\n' > "$T/empty.awk"; [ -n "$(empty_alternative "$T/empty.awk")" ]; verdict "the empty-alternative check sees one" $?
+braces() { sed -n '/^    function braces(w,/,/^    }$/p' "$1"; }
+[ -n "$(braces "$HOOK")" ] && [ "$(braces "$HOOK")" = "$(braces "$DG")" ]; verdict "both hooks expand a brace list by the same code" $?
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
