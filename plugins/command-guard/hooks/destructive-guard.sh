@@ -1842,14 +1842,14 @@ runs_download() { # raw command (heredoc bodies stripped), 1 when a shell reads 
       }
       for (k = 1; k <= nw; k++) t = t " " wv[k]
       up = up t; updoc = updoc doc; text = text t; textdoc = textdoc doc
-      # What reaches a filter by stdin is data. A file this command wrote may be run by the rest of it, and one in a cron directory by cron.
+      # What reaches a filter by stdin is data. A file this command wrote may be run by the rest of it, and cron, a new shell or git runs some by itself.
       if (nw && !prose(c, t)) {
         if (pipes_to_shell(t here) || wrote == 2 || c !~ /^(sed|awk|cut|tr)$/ && pipes_to_shell(up)) hit = 1
         if (wrote || c !~ /^(sed|awk|cut|tr)$/ && updoc != "") later = 1
       }
       if (dest != "") {
         k = pipes_to_shell(up here) ? 2 : updoc != "" ? 1 : 0
-        if (dest ~ /cron/) { if (k == 2) hit = 1; else if (k) later = 1 }
+        if (dest ~ /cron|(^|\/)(\.(bashrc|bash_profile|profile|zshrc|zprofile|zshenv)$|\.git\/hooks\/|\.husky\/)/) { if (k == 2) hit = 1; else if (k) later = 1 }
         if (k > wrote) wrote = k
       }
       down = fed || c ~ /^(curl|wget)$/ || c ~ /^(fi|done|esac)$/ && out

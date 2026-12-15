@@ -136,11 +136,11 @@ variable, an argument (`bash -c "echo $(curl …)"`) or a filter (`jq`, `python3
 `python3 parse.py`, `bash parse.sh`), and a mention in quotes, a comment or a document. Text that
 holds `curl … | sh` asks too when it goes to a program that may run it: an argument (`python3 -c
 "os.system('…')"`, `watch '…'`), stdin or a here-document (`crontab -`, `at`, `docker build -`),
-or a file that the rest of the command may run or cron will. It stays silent where the program only
+or a file that the rest of the command may run, or that cron, a new shell (`.bashrc`, `.profile`,
+`.zshrc` and their kin) or git (`.git/hooks/`, `.husky/`) runs later. It stays silent where the program only
 prints, searches, records or sends it: the reader list, `git commit`, `gh`, `curl -d`. Missed: a
 file downloaded and run in one command (`curl -o i.sh … && sh i.sh`: the advice is to read it
-between the two), a variable run later, another downloader or interpreter, and text written to a
-file that something else runs later (`~/.bashrc`, a Dockerfile, a git hook).
+between the two), a variable run later, and another downloader or interpreter.
 
 **Judged by state** (0.11.0): silent when git holds a copy of everything the command would lose; each
 asks without looking after a `cd`, a `git -C`/`--git-dir`/`--work-tree` or a `$` in its target.
@@ -251,7 +251,8 @@ shapes. It cannot see:
   `npm run db:reset` are opaque; the destructive command inside them never
   reaches the guard;
 - a command **assembled across calls** (`C=migrate:fresh` in one, `php artisan
-  $C` in the next) — each call is judged alone;
+  $C` in the next) — each call is judged alone, so a Dockerfile or an `install.sh` written with
+  `curl … | sh` in it passes, and so does the `docker build` or `bash install.sh` of a later call;
 - **application code** that deletes: an ORM `delete_all`, a seeder that
   truncates, a queued job;
 - work on a **remote host** through an interactive SSH session, or anything run
