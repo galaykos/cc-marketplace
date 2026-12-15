@@ -25,8 +25,7 @@ that classifies the command string itself.
 can resolve from its own environment. The system clears that directory on boot,
 so a scratch dir under it is regenerable in the same sense `node_modules` is.
 The roots themselves stay on the deny tier: `rm -rf /tmp` empties every other
-process's scratch state, not just this session's. A `..` in the path, or the
-braced `${TMPDIR}` spelling, falls back to `ask`.
+process's scratch state, not just this session's. A `..` in the path falls back to `ask`.
 
 A variable the same command set from `mktemp` is silent too: `tmp=$(mktemp -d); …;
 rm -rf "$tmp"`, where the assignment is a top-level command of its own (not in a
@@ -74,14 +73,14 @@ A **live `.env`** is judged by state too. `cp .env.example .env` in a clone with
 that git has no clean copy of is denied, as are `mv`/`install`/`ln`/`rsync`/`tee`
 onto it, a truncating `>` onto `.env.*`, and `artisan key:generate` when the file
 already holds an `APP_KEY` (`--show` passes — it writes nothing). Since 0.12.0 `rm` of one is
-denied at any path (`rm apps/api/.env`), unless git holds a clean copy or it is not there; a bare
-`rm .env` is denied whatever the state, and `rm .env.example` passes. After a `cd` the guard
+denied at any path (`rm apps/api/.env`, `rm ${APP}/.env`), unless git holds a clean copy or it is not
+there; a bare `rm .env` is denied whatever the state, and `rm .env.example` passes. After a `cd` the guard
 cannot tell which `.env` a relative path lands on, so it denies.
 
 Since 0.12.0 a plain `rm` of a **file nobody can rebuild** asks when git cannot give it back:
 `*.sqlite`, `*.sqlite3`, `*.db`, `*.tfstate`, `*.tfstate.backup`, `*.key`, `*.pem`, `*.p12`,
 `*.pfx`, `id_rsa`, `id_ed25519` or `id_ecdsa`. Any other name passes, as do the temp directory,
-`.terraform/` and a database with `test` or `testing` as a whole word of its path.
+a build directory (`dist/.env`, as `rm -rf dist` does), a symlink, `.terraform/` and a database with `test` or `testing` as a whole word of its path.
 
 A **`cd` that must fail** is denied too: an absolute target that does not exist,
 not created earlier in the command, whose chain ends in `;` — the Bash tool keeps
@@ -100,6 +99,11 @@ when) or it holds a `curl … | sh` that something may run: judging every body l
 21 KB command past the hook's 15 s timeout. A judgment still running after 12 s now asks instead, on
 every CLI version; from Claude Code 2.1.295 a guard that cannot start, or one the host times out,
 blocks the call (see [Failure mode](#failure-mode)).
+
+Since 0.12.0 a command is read whole: over a continued line (`git push origin main \` and `--force`
+on the next), with a `${X}`, a `$(…)` or a brace list in a word, and a SQL statement over several
+lines to its `;`. A line break inside quotes starts no command, so a commit message may name `rm -rf`
+on any of its lines.
 
 It also covers MCP tools that shell out or run
 SQL, which are the same hole under a different tool name: those named `…execute_terminal_command`,
@@ -120,7 +124,8 @@ git-option limits are listed in rules.md.
 
 A **preview** by the CLI's own flag passes, on the deny tier too: `npm publish --dry-run`,
 `kubectl delete … --dry-run=client`, `helm uninstall … --dry-run`, `aws s3 rm … --dryrun`,
-`git push --force --dry-run`. `--dry-run=false` and a real command chained behind the preview do not.
+`git push --force --dry-run`. `--dry-run=false`, a real command chained behind the preview and one that is
+handed its output (`kubectl delete ns x --dry-run=client -o name | xargs kubectl delete`) do not.
 
 Full rule list, the reading algorithm, and the guard's stated limits:
 [`skills/destructive-commands/references/rules.md`](skills/destructive-commands/references/rules.md).
@@ -228,8 +233,8 @@ What it does not do, stated because an ask or a note reads stronger than it is: 
 adding a rule and deleting one look identical to it and the prompt says so. A file that does not exist yet is allowed through — creating a config
 is not relaxing one. An MCP `apply_patch` names no single path and passes silently.
 A Bash write onto one of these files (a redirect, `tee`, `sed -i`)
-is read too, not a python or php write, an `install`, `ln`, `rsync` or `dd`, or a path held in a
-variable. A removal, a move or a copy is read for the guard surface only: `rm tsconfig.json` draws
+is read too, not a python or php write, an `install`, `ln`, `rsync` or `dd`, a `git checkout` or
+`git restore`, or a path held in a variable. A removal, a move or a copy is read for the guard surface only: `rm tsconfig.json` draws
 nothing. Missed: one that names the whole directory (`rm -r .claude`) or a glob, a relative path
 after a `cd` in the same command, and an `rm` behind `bash -c` or `xargs`. And it self-exempts
 inside a marketplace repository — one with `.claude-plugin/marketplace.json` at the git
@@ -445,9 +450,10 @@ or directly, which is also how the test harness drives it:
 bash hooks/destructive-guard.sh --check 'git reset --hard'   # exit 1 = ask (a dirty tree), 0 = allow (a clean one)
 ```
 
-**That direct form does not work from inside an agent session for a deny-tier
-target.** The invocation carries the target as an argument and arrives through
-the Bash tool, so the guard reads it and denies it — there is no self-exemption,
+**That direct form does not work from inside an agent session for most deny-tier
+targets.** The invocation carries the target as an argument and arrives through
+the Bash tool, so the guard reads it and denies it where an older row names it (the rows of 0.12.0
+read no quoted mention) — there is no self-exemption,
 because both attempts at one were bypassable (see `commands/check.md` for the
 tier-by-tier table and the reasoning). From your own terminal it works for every
 tier; the harness drives it as a plain script, which is why the tests are
