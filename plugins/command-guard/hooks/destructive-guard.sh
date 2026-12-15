@@ -561,13 +561,6 @@ is_temp_path() { # lowercased token -> 0 scratch, 1 not
   fi
   case "$p" in *'$'*) return 1 ;; esac   # any other variable: expansion unknown
   rest=$(temp_remainder "$p")
-  # TMPDIR spelled out is a temp root wherever it points, unless HOME or the command's own directory lies in it.
-  if [ -z "$rest" ] && [ -n "${TMPDIR%/}" ]; then
-    root=$(printf '%s' "${TMPDIR%/}" | tr '[:upper:]' '[:lower:]')
-    case "$p" in "$root"/?*)
-      case "$(printf '%s/ %s/' "$HOME" "$(command_cwd_abs)" | tr '[:upper:]' '[:lower:]')" in "$root"/*|*" $root"/*) ;; *) rest=${p#"$root"/} ;; esac ;;
-    esac
-  fi
   [ -n "$rest" ] || return 1
   # A glob as the first component is the root emptied under another spelling (/tmp/*).
   first="${rest%%/*}"

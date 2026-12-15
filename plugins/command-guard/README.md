@@ -21,8 +21,8 @@ that classifies the command string itself.
 | `allow` | everything else, including `rm -rf node_modules`, `rm -rf .playwright-mcp` (the Playwright MCP's scratch dir, unless it is a symlink or the command `cd`s first, in a subshell or through `env -C` too), `rm -rf /tmp/scratch-dir`, `git rm -r --cached`, `git reset --hard` on a clean tree, `git branch -D` of a merged or pushed branch, `docker rm -f web`, `history -c`, a `DELETE … WHERE`, `git commit -m "drop the table step"`, `grep -r migrate:fresh .`; a hook or signing bypass (`git commit --no-verify`) runs with a note | silent, or a `systemMessage` note the user sees; normal permissions apply |
 
 `rm -rf` **inside the OS temp directory** is silent — under `/tmp`,
-`/private/tmp`, `/var/tmp`, macOS's `/var/folders/…/T/`, or the hook's own
-`$TMPDIR`, by name or spelled out (unless your home or the command's directory lies in it). The system clears that directory on boot,
+`/private/tmp`, `/var/tmp`, macOS's `/var/folders/…/T/`, or a `$TMPDIR` the hook
+can resolve from its own environment. The system clears that directory on boot,
 so a scratch dir under it is regenerable in the same sense `node_modules` is.
 The roots themselves stay on the deny tier: `rm -rf /tmp` empties every other
 process's scratch state, not just this session's. A `..` in the path, or the

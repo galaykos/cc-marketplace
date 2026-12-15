@@ -184,8 +184,7 @@ or when it is a symlink as typed, since `rm -rf link/` empties the link's target
 
 Also `rm -rf` on a path **inside** the OS temp directory — under `/tmp`,
 `/private/tmp`, `/var/tmp`, macOS's `/var/folders/<ab>/<hash>/T/`, or a resolved
-`$TMPDIR`/`$TMP`. Since 0.12.0 also under the hook's `TMPDIR` wherever it points, by name or
-spelled out, unless your home or the command's own directory lies in it. The system clears that directory on boot and every `mktemp -d`
+`$TMPDIR`/`$TMP`. The system clears that directory on boot and every `mktemp -d`
 on the machine lands there, so a scratch dir under it is regenerable by the same
 argument `node_modules` is. **Inside** is the whole rule: the roots themselves
 stay on the deny tier above, a `..` anywhere in the path drops it back to `ask`
