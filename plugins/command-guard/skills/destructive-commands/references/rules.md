@@ -45,8 +45,8 @@ importantly, what is not.
    so `git -C /x push --force` is judged as `git push --force`; inside another
    command's text only `-C`, `-c`, `--git-dir`, `--work-tree`, `--namespace`,
    `--no-pager`, `--no-optional-locks`, `--literal-pathspecs` and `--bare` are.
-   `kubectl`, `helm`, `aws`, `terraform`, `tofu`, `docker`, `pulumi`, `npm` and `artisan` are read
-   with an option before the verb too (0.12.0): such a command is judged a second time without
+   `kubectl`, `helm`, `aws`, `terraform`, `tofu`, `docker`, `podman`, `sail`, `pulumi`, `cdk`,
+   `dotnet ef`, `npm` and `artisan` are read with an option before the verb too (0.12.0): such a command is judged a second time without
    it, so `kubectl -n prod delete pvc x`, `aws s3 --profile prod rm … --recursive` and `terraform
    -chdir=infra destroy` get the verdict of their option-last forms. That holds behind any
    wrapper (`timeout 60 kubectl …`, `docker compose exec app php artisan …`) and in a string a
@@ -71,7 +71,8 @@ Nothing in the command line distinguishes a scratch database from production,
 so the guard does not try; the user runs it or it does not run.
 
 Families: framework schema resets (Laravel, Rails, Django, Prisma, Sequelize,
-TypeORM, Knex, Alembic, Doctrine, Flyway, Liquibase, Supabase, WP-CLI) ·
+TypeORM, Knex, Alembic, Doctrine, Flyway, Liquibase, Supabase, WP-CLI, and since 0.12.0 EF Core's
+`dotnet ef database drop` and Ecto's `mix ecto.drop|reset`, in a `mix do` too) ·
 executed `DROP TABLE/DATABASE/SCHEMA`, `ALTER TABLE … DROP COLUMN`, `TRUNCATE`, `dropdb`,
 `FLUSHALL`, `dropDatabase()`, a collection's `.drop()`, `deleteMany({})` · `rm -rf` on
 `/`, `~`, `$HOME`, `.`, `.git` (history, stashes and reflog nothing restores), a
@@ -91,8 +92,9 @@ or a truncating `>` onto an existing `.env`/`.env.*` git has no clean copy of
 does not exist, not created earlier in the command, whose chain ends in `;` · `git clean -fdx`, `push --force`,
 `push --mirror`, `filter-branch`, `reflog expire`, `gc --prune=now`,
 `update-ref -d` · `docker compose down -v`, `docker volume rm/prune`,
-`system prune -a|--volumes` · `kubectl delete namespace|pvc|statefulset` ·
-`terraform destroy`, `pulumi destroy` · `aws s3 rb|rm --recursive|sync --delete`,
+`system prune -a|--volumes`, and since 0.12.0 `sail down -v`, `podman compose down -v`,
+`podman volume rm|remove|prune` · `kubectl delete namespace|pvc|statefulset` ·
+`terraform destroy`, `pulumi destroy`, and since 0.12.0 `tofu destroy`, `cdk destroy` · `aws s3 rb|rm --recursive|sync --delete`,
 `gsutil rm -r`, `gcloud storage rm -r`, any `aws … delete-*|terminate-*`,
 `gcloud|az|doctl|pscale|wrangler|flyctl|heroku … delete|destroy`, `heroku pg:reset`,
 `gh repo|release|secret delete` and `gh api -X|--method DELETE repos/<o>/<r>` (the whole repository),
@@ -154,7 +156,10 @@ compose file brings it back), a `DELETE … WHERE`, and `chmod -R 777` inside th
 Also a **preview**, on the deny tier too (0.12.0): a command carrying its own CLI's exact flag
 skips that CLI's rows. `npm publish`/`unpublish` with `--dry-run` (or `true` as its value),
 `kubectl delete` with `--dry-run=client` or `=server`, `helm uninstall` with `--dry-run`, `aws s3`
-with `--dryrun`, `aws ec2` with `--dry-run`, `git push` with `--dry-run` or `-n`. The last value
+with `--dryrun`, `aws ec2` with `--dry-run`, `git push` with `--dry-run` or `-n`, `dotnet ef
+database drop` with `--dry-run`. A help call passes the same way for `tofu destroy`, `cdk destroy`,
+`podman volume rm|prune` and `dotnet ef database drop`. `cdk destroy` has no dry run and ignores
+the option, so it is denied with one. The last value
 wins (`--dry-run=false`, `--dry-run false`, `=none`, `--no-dry-run` are real), each command of
 a chain is judged alone, inside a `bash -c "…"` too, and another CLI's flag, a flag behind `--`
 or one that is an option's value (`--tag dry-run`) is no preview. Any other spelling asks or
@@ -260,6 +265,7 @@ shapes. It cannot see:
   -url=… clean` pass. **Standing: gate** — `destructive-guard.test.sh` fails when this list and
   the guard disagree. For the CLIs it does read, a miss: an unlisted option with a spaced value
   (`npm --cidr x publish`; its value is read as the verb, the lists are in `TAKES_AWK`), an
+  ruled tool under another name (`npx aws-cdk destroy`, `npm run cdk -- destroy`, `dotnet-ef`), an
   option of the verb's own between `kubectl delete` and the resource (`kubectl delete --force
   pvc x` asks, not denies), a command in a here-string (`bash <<< "…"`) or a quoted argument of
   another runner (`watch '…'`, `flock -c '…'`);

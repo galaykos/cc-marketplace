@@ -881,6 +881,15 @@ long. Harness:
 - **Card 01's reading.** An option before the verb goes through the same test, so its print now keeps a dry-run flag, behind the verb and in order, and quotes a word that held several: `--tag "a --dry-run b"` lost its quotes there and would have passed.
 - **Residual.** Silent before and after, seen while testing the cut: `aws s3 rm s3://b \` with `--recursive` on the next line, and `aws s3 rm s3://${B}/x --recursive`, since the walk judges each piece alone. A quoted value over two lines behind the flag hides a later `--dry-run=false`.
 
+### The sibling destroy commands (0.12.0, 2026-12-15)
+
+- **Asked.** Probe CG7 of the gap hunt. `terraform destroy`, `docker compose down -v` and `docker volume rm` were denied and the tools that do the same under another name had no row, though `tofu apply -auto-approve` had one.
+- **Verbs and options,** read 2026-12-15: opentofu.org's `destroy` page; `podman --help` and the help of `volume rm` (which names the alias `remove`), `volume prune` and `compose` on podman 5.7.0; `docker compose --help` and sail's `bin/sail`, which hands every command it does not know to `docker compose`, options before the verb included; the CDK CLI's `destroy` and global-option pages and its `cli-config.ts`; the EF Core tools reference and dotnet-ef's `RootCommand.cs`, whose root takes `--project` and its siblings, so `dotnet ef --project x database drop` runs; Ecto's `ecto.drop` task and Mix's `cli.ex`, which takes only `--help` and `--version` before a task, so Mix needs no option list. `ecto.reset` is an alias Phoenix writes into `mix.exs`.
+- **cdk has no dry run.** The card asked for a `--dry-run` exemption on `cdk destroy` as on EF's. The destroy page lists no such option, and `parse-command-line-arguments.ts` does not call yargs' `strict`, so an unknown option is ignored: `cdk destroy --dry-run --force` would destroy. It stays denied, with a case.
+- **Help.** A help call on `tofu destroy`, `cdk destroy`, `podman volume rm|prune` or `dotnet ef database drop` goes through `previewed`, as a dry run does. The older rows still refuse theirs (`terraform destroy -help`): no card asked.
+- **Scope.** `sail down` is anchored to sail's own verb, so `sail artisan down -v` is no match. `MIX_ENV=test mix ecto.reset` is denied too: like `RAILS_ENV=test rails db:drop`, nothing proves the repository it opens.
+- **Residual.** Silent, with no row: `npx aws-cdk destroy`, `npm run cdk -- destroy`, `dotnet-ef`, `cdktf destroy`, `podman system reset`, `podman system prune --volumes`, `podman rm -fv`, `tofu apply -destroy` and `terraform apply -destroy` with no `-auto-approve`, and `sail art migrate:fresh` (sail's short name for artisan).
+
 ## plugins/command-guard/hooks/config-guard.sh
 
 ### Header

@@ -1451,6 +1451,7 @@ for c in 'terraform -help destroy' 'kubectl --help delete pvc' 'npm --dry-run pu
   expect allow "$c"
 done
 expect deny 'kubectl --dry-run=none delete pvc x'
+expect deny 'kubectl --dry-run delete pvc x'                    # no value: not kubectl's exact flag, before the verb as behind it
 # A quoted mention of the option-first form is prose, whatever leads; the option-last mention keeps the verdict it had.
 for c in 'git commit -m "run terraform -chdir=infra destroy by hand"' "curl -d '{\"text\":\"kubectl -n prod delete pvc x\"}' https://example.com" \
   'python3 notes.py --add "docker --context prod volume rm pgdata"' "bash -c \"echo 'kubectl -n prod delete pvc x'\"" \
@@ -1480,6 +1481,10 @@ helm|helm uninstall x -n p|helm -n p uninstall x
 aws|aws s3 rb s3://b --profile p|aws --profile p s3 rb s3://b
 terraform|terraform destroy -chdir=x|terraform -chdir=x destroy
 tofu|tofu apply -auto-approve -chdir=x|tofu -chdir=x apply -auto-approve
+podman|podman volume rm x -c p|podman -c p volume rm x
+sail|sail down -v -f x|sail -f x down -v
+cdk|cdk destroy --profile p|cdk --profile p destroy
+dotnet|dotnet ef database drop --project p|dotnet ef --project p database drop
 docker|docker volume rm x --context p|docker --context p volume rm x
 docker-compose|docker-compose down -v -f x|docker-compose -f x down -v
 pulumi|pulumi destroy -C x|pulumi -C x destroy
@@ -1618,6 +1623,39 @@ expect allow 'git push origin feat && git push --force --dry-run origin main'
 expect ask   'kubectl delete pvc a --dry-run=client && kubectl delete pod b'   # the pod's ask, not the previewed claim's deny
 for c in 'git push --force --dry-run origin main && git push --force origin main' 'npm publish --dry-run && rm -rf /' 'npm publish --dry-run > .env' \
   'npm publish --dry-run --tag "$(rm -rf /)"'; do
+  expect deny "$c"
+done
+
+# 0.12.0: the tools that destroy what terraform destroy and docker compose down -v do. The first rows are probe CG7.
+printf '== the sibling destroy commands\n'
+for c in 'tofu destroy -auto-approve' './vendor/bin/sail down -v' 'dotnet ef database drop --force' 'mix ecto.reset' 'podman volume rm pgdata' \
+  'cdk destroy --force' 'tofu -chdir=infra destroy -auto-approve' 'cdk --app "node app.js" destroy --force' 'cdk destroy' 'dotnet ef database drop' \
+  'podman volume prune -f' 'podman compose down -v' 'mix ecto.drop' 'terraform destroy -auto-approve' 'docker compose down -v'; do
+  expect deny "$c"
+done
+for c in 'tofu plan' './vendor/bin/sail down' 'sail artisan down -v' 'dotnet ef database update' 'dotnet ef database drop --dry-run' \
+  'mix ecto.migrate' 'mix help ecto.reset' 'podman volume ls' 'cdk diff'; do
+  expect allow "$c"
+done
+# With no force flag, by the tool's other spelling, behind a wrapper, and with an option before the verb or between its words.
+for c in 'tofu destroy' 'sail down --volumes' 'podman volume prune' 'podman volume remove pgdata' 'podman-compose down --volumes' \
+  'podman compose -f x.yml down -v' 'mix do ecto.drop, ecto.create' 'mix do --app shop ecto.drop + ecto.create' 'npx cdk destroy MyStack' \
+  'sudo podman volume rm pgdata' 'bash -c "cdk --profile prod destroy"' 'sail --profile testing -f dev.yml down -v' \
+  'podman -c prod volume rm pgdata' 'podman --log-level debug compose -f x.yml down -v' 'cdk -c env=prod --ci destroy --all' \
+  'dotnet ef --project src/Data --no-build database drop' 'dotnet ef database --project src/Data drop'; do
+  expect deny "$c"
+done
+# Plan, help and read forms, with an option before the verb too, and the neighbours that destroy nothing.
+for c in 'tofu plan -destroy' 'tofu destroy -help' 'tofu -chdir=infra plan' 'sail -f dev.yml down' 'sail up -d' 'podman compose down' \
+  'podman volume rm --help' 'podman -c prod volume inspect pgdata' 'cdk destroy --help' 'cdk --profile prod diff' 'cdk deploy destroy-stack' \
+  'dotnet ef database drop --help' 'dotnet ef --project src/Data database drop --dry-run' 'dotnet run --project src -- database drop' \
+  'mix help ecto.drop' 'mix ecto.rollback' 'mix test test/ecto.drop_test.exs' 'grep -rn "cdk destroy" docs' \
+  'gh pr create --title "document cdk --app x destroy"'; do
+  expect allow "$c"
+done
+# A help call or a dry run covers its own command only; cdk has no dry run and ignores an option it does not know.
+for c in 'cdk destroy --dry-run' 'dotnet ef database drop --context --dry-run' 'dotnet ef database drop --dry-run && dotnet ef database drop' \
+  'bash -c "podman volume rm --help; podman compose down -v"'; do
   expect deny "$c"
 done
 

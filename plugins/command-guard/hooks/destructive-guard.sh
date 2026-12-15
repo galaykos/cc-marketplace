@@ -39,9 +39,9 @@ norm_cmd() {
     | sed -e "s/[\"'\\\\]//g" -e 's/>/ > /g' -e 's/  */ /g' -e 's/^ //' -e 's/ $//'
 }
 
-# The CLIs whose rows name a verb right after them, read with an option between too. kubectl and aws rows name two words, and an option can stand between those.
-OPTION_CLIS='kubectl|helm|aws|terraform|tofu|docker|pulumi|npm|artisan'
-OPTION_FIRST_RE="[^a-z0-9_.-](($OPTION_CLIS) -|(kubectl|aws) [^ -][^ ]* -)"
+# The CLIs whose rows name a verb right after them, read with an option between too. kubectl and aws rows name two words, the dotnet row three, and an option can stand between those.
+OPTION_CLIS='kubectl|helm|aws|terraform|tofu|docker|podman|sail|pulumi|cdk|dotnet|npm|artisan'
+OPTION_FIRST_RE="[^a-z0-9_.-](($OPTION_CLIS) -|(kubectl|aws) [^ -][^ ]* -|dotnet ef( database)? -)"
 
 # takes(wr, w): 1 when w is an option of that wrapper, CLI or CLI verb whose value is the next word; env -S is absent: it splits its string into the utility and its arguments.
 TAKES_AWK='
@@ -57,6 +57,10 @@ TAKES_AWK='
       else if (wr == "helm") { l = "burst-limit|colou?r|content-cache|kube-apiserver|kube-as-group|kube-as-user|kube-ca-file|kube-context|kube-tls-server-name|kube-token|kubeconfig|namespace|qps|registry-config|repository-cache|repository-config"; s = "n"; x = s }
       else if (wr == "aws") { l = "ca-bundle|cli-binary-format|cli-connect-timeout|cli-error-format|cli-read-timeout|color|endpoint-url|output|profile|query|region"; s = "" }
       else if (wr == "docker") { l = "config|context|host|log-level|tlscacert|tlscert|tlskey"; s = "cHl"; x = s }
+      else if (wr == "podman") { l = "cdi-spec-dir|cgroup-manager|config|conmon|connection|events-backend|hooks-dir|identity|imagestore|log-level|module|network-cmd-path|network-config-dir|out|root|runroot|runtime|runtime-flag|ssh|storage-driver|storage-opt|tls-ca|tls-cert|tls-key|tmpdir|url|volumepath"; s = "c"; x = s }
+      else if (wr == "sail") { l = "ansi|env-file|file|parallel|profile|progress|project-directory|project-name"; s = "fp"; x = s }
+      else if (wr == "cdk") { l = "app|build|ca-bundle-path|context|output|plugin|profile|proxy|region|role-arn|telemetry-file|unstable"; s = "acopr"; x = s }
+      else if (wr == "dotnet") { l = "configuration|context|file|framework|msbuildprojectextensionspath|project|runtime|startup-file|startup-project"; s = "cps"; x = s }
       else if (wr == "pulumi") { l = "color|cwd|memprofilerate|otel-traces|profiling|stack|tracing|verbose"; s = "Csv"; x = s }
       else if (wr == "npm") { l = "access|auth-type|before|ca|cache|cafile|cert|fetch-retries|fetch-timeout|globalconfig|https-proxy|include|key|location|loglevel|logs-dir|node-options|noproxy|omit|otp|prefix|preid|provenance-file|proxy|reg|registry|scope|script-shell|tag|umask|user-agent|userconfig|workspace"; s = "CLw"; x = s }
       else if (wr == "artisan") { l = "env"; s = "" }
@@ -83,7 +87,7 @@ strip_global_options() { # normalised segment, lead word | raw command (heredoc 
         for (j = 1; j <= nw; j++) {
           t = t " " quoted(wv[j]); c = tolower(base(wv[j]))
           if (c !~ clis) continue
-          o = ""; p = ""; v = ""; n = c ~ /^(kubectl|aws)$/ ? 2 : 1
+          o = ""; p = ""; v = ""; n = c == "dotnet" ? 3 : c ~ /^(kubectl|aws)$/ ? 2 : 1
           for (k = j + 1; k <= nw && n; k++) {
             w = wv[k]
             if (w !~ /^-./) { v = v " " quoted(w); n--; continue }
@@ -389,6 +393,13 @@ deny	 docker volume (rm|prune)	deletes container volumes and everything stored i
 deny	 docker system prune .*(-a|--all|--volumes)	removes volumes and all unused images across the machine	prune images only, or scope to one project
 deny	 kubectl delete (ns|namespace|pvc|persistentvolumeclaim|statefulset|sts)( |$)	deletes persistent storage or the whole namespace	scale to zero, or delete a single pod
 deny	 terraform destroy	tears down every managed resource, including databases	`terraform plan -destroy` and read it
+deny	 tofu destroy	tears down every managed resource, including databases	`tofu plan -destroy` and read it
+deny	 cdk destroy( |$)	deletes the stacks and every resource in them without a retain policy	`cdk list` and `cdk diff` show what is deployed; delete a stack in the console
+deny	[ /]sail down .*(-v( |$)|--volumes)	removes named volumes, which is where the database lives	`sail down` keeps volumes
+deny	 podman(-| )compose .*down .*(-v( |$)|--volumes)	removes named volumes, which is where the database lives	`podman compose down` keeps volumes
+deny	 podman volume (rm|remove|prune)	deletes container volumes and everything stored in them	`podman volume export` first; remove one volume by name after it
+deny	 dotnet ef database drop( |$)	drops the database the DbContext points at	`dotnet ef database drop --dry-run` names it; `dotnet ef database update` applies pending migrations
+deny	 mix (do .*)?ecto\.(drop|reset)( |,|$)	drops the repository's database; ecto.reset then creates an empty one	`mix ecto.migrate` applies pending migrations; `mix ecto.rollback` undoes one
 deny	 pulumi destroy	tears down every resource in the stack	`pulumi preview --diff`
 deny	 aws s3 (rb |rm .*--recursive|sync .*--delete)	deletes bucket contents; versioning may not be on	list the keys first, delete a prefix explicitly
 deny	 (gsutil|gcloud storage)( [^ ]+)* rm( [^ ]+)* (-[a-z]*r[a-z]*|--recursive)( |$)	deletes every object under the prefix; versioning may not be on	list the objects first, delete a prefix explicitly
@@ -417,29 +428,31 @@ ask	 crontab -r( |$)	removes every cron job for the user with no confirmation an
 RULES
 }
 
-# Prints -, then |CLI for each CLI whose every ruled command here is a preview by that CLI's own flag. The last such flag wins; a spelling other than the exact one (--dry-run=none, --no-dry) turns it off.
+# Prints -, then |CLI for each CLI whose every ruled command here is a preview by that CLI's own flag (for tofu, podman, cdk and dotnet a help call too). The last such flag wins; a spelling other than the exact one (--dry-run=none, --no-dry) turns it off.
 previewed() { # raw segment or command
   printf '%s' "$1" | LC_ALL=C awk -v lone_brace=1 -v bare_subst=1 "$SHELL_WORDS_AWK$TAKES_AWK"'
     BEGIN {
       flag["npm"] = flag["helm"] = "^--dry-run(=true)?$"; flag["kubectl"] = "^--dry-run=(client|server)$"
       flag["aws s3"] = "^--dryrun$"; flag["aws ec2"] = "^--dry-run$"; flag["git push"] = "^(--dry-run|-n)$"
+      # cdk destroy has no dry run and ignores an option it does not know, so --dry-run there destroys.
+      flag["tofu"] = "^-(-?help|h)$"; flag["podman"] = "^--help$"; flag["cdk"] = "^(--help|-h)$"; flag["dotnet"] = "^(--dry-run|--help|-h)$"
     }
-    function judge(   j, k, c, w, a, b, f, on) {
+    function judge(   j, k, c, w, a, v, f, on) {
       word()
       for (j = 1; j <= nw; j++) {
         c = tolower(base(wv[j]))
-        if (c !~ /^(npm|kubectl|helm|aws|git)$/) continue
-        a = ""; b = ""; on = 0
+        if (c !~ /^(npm|kubectl|helm|aws|git|tofu|podman|cdk|dotnet)$/) continue
+        a = ""; v = ""; on = 0
         # A second command of find -exec starts behind an escaped ; or at the CLI name.
         for (k = j + 1; k <= nw && wv[k] !~ /^(--|;)$/ && tolower(base(wv[k])) != c; k++) {
           w = wv[k]
-          if (w !~ /^-./) { if (a == "") a = tolower(w); else if (b == "") b = tolower(w); continue }
+          if (w !~ /^-./) { if (a == "") a = tolower(w); v = v " " tolower(w); continue }
           f = c ~ /^(aws|git)$/ ? c " " a : c
           if (f in flag && w ~ flag[f]) on = !(c == "npm" && w !~ /=/ && wv[k + 1] ~ /^false$|[$`]/ && k < nw)
           else if (w ~ /^--?(no-)*dr/) on = 0
           if (c == "npm" ? wv[k + 1] ~ /^(true|false)$/ || takes(c, w) && wv[k + 1] !~ /^-/ : takes(c, w) || takes(c " " a, w)) k++
         }
-        if ((c " " a " " b) ~ /^(npm (un)?publish |kubectl delete |helm (uninstall|delete) |git push |aws [^ ]* (rb|rm|sync|delete|terminate|purge))/) {
+        if ((c v " ") ~ /^(npm (un)?publish |kubectl delete |helm (uninstall|delete) |git push |aws [^ ]* (rb|rm|sync|delete|terminate|purge)|(tofu|cdk) destroy |podman (compose|volume (rm|remove|prune)) |dotnet ef database drop )/) {
           if (c == "git") c = "git push"
           if (on) dry[c] = 1; else wet[c] = 1
         }
@@ -461,7 +474,7 @@ match_rule_table() { # padded segment, the same lowercased, sql_ctx 0|1, the raw
       *sql) [ "$sql_ctx" -eq 1 ] || continue
             tier="${tier%sql}" ;;
     esac
-    case "$5" in *dry*|*git*' -n'*)
+    case "$5" in *dry*|*help*|*' -h'*|*git*' -n'*)
       # The walk cuts a command at a continued line and at ${ or $(, so there the whole one is read.
       [ -n "$skip" ] || case "$4" in *\\|*'$') skip=$(previewed "$5") ;; *) skip=$(previewed "$4") ;; esac
       [[ $re =~ ^\ ($skip)[\ \(] ]] && continue ;;
