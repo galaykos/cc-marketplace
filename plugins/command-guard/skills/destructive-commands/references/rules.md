@@ -86,7 +86,8 @@ measured here — and the host's own dangerous-`rm` check flags it from CLI 2.1.
 file called `\`, so the deny costs nothing there), a
 top-level system directory, or a temp ROOT (`/tmp`, `/private/tmp`, `/var/tmp`,
 and their `/*` spellings — those hold every other process's scratch state, not
-just this session's) · `rm` of `.env`; `cp`/`mv`/`install`/`ln`/`rsync`/`tee`
+just this session's) · `rm` of a secrets env file (`.env`, `.env.*`): named without a directory in
+every state, and since 0.12.0 at any path when it exists and git has no clean copy; `cp`/`mv`/`install`/`ln`/`rsync`/`tee`
 or a truncating `>` onto an existing `.env`/`.env.*` git has no clean copy of
 (`.env.example` and its kin excluded), or onto a relative one after a `cd`;
 `artisan key:generate` over a set `APP_KEY` · `cd` into an absolute path that
@@ -117,7 +118,12 @@ mutation, `-R`/`--repo` skipped (`gh pr merge` is git-workflow's merge-checks as
 Local loss with no copy: `git stash clear/drop` (no reflog) · `crontab -r` · a `Write` that replaces
 an existing `.env` git has no copy of (an `Edit` stays silent) · a recursive `rm` fed by `xargs` or a
 `{}` placeholder · `docker rm -f` with `-v`/`--volumes` or a target a substitution or variable
-supplies · `chmod -R 777|666` on a path outside the task's folder.
+supplies · `chmod -R 777|666` on a path outside the task's folder · since 0.12.0 a plain `rm` of
+`*.sqlite`, `*.sqlite3`, `*.db`, `*.tfstate`, `*.tfstate.backup`, `*.key`, `*.pem`, `*.p12`, `*.pfx`,
+`id_rsa`, `id_ed25519` or `id_ecdsa` that is untracked, ignored or modified. Silent: one git can
+restore or that is not there, `.terraform/`, and a database with `test` or `testing` as a whole word
+of its path (`my-test.db`, `storage/testing/app.db`, not `latest.sqlite` or `tests/app.db`). A
+glob, a `$` or a relative path after a `cd` asks, and for an env file denies.
 
 **Judged by state** (0.11.0): silent when git holds a copy of everything the command would lose; each
 asks without looking after a `cd`, a `git -C`/`--git-dir`/`--work-tree` or a `$` in its target.
@@ -178,7 +184,8 @@ or when it is a symlink as typed, since `rm -rf link/` empties the link's target
 
 Also `rm -rf` on a path **inside** the OS temp directory — under `/tmp`,
 `/private/tmp`, `/var/tmp`, macOS's `/var/folders/<ab>/<hash>/T/`, or a resolved
-`$TMPDIR`/`$TMP`. The system clears that directory on boot and every `mktemp -d`
+`$TMPDIR`/`$TMP`. Since 0.12.0 also under the hook's `TMPDIR` wherever it points, by name or
+spelled out, unless your home or the command's own directory lies in it. The system clears that directory on boot and every `mktemp -d`
 on the machine lands there, so a scratch dir under it is regenerable by the same
 argument `node_modules` is. **Inside** is the whole rule: the roots themselves
 stay on the deny tier above, a `..` anywhere in the path drops it back to `ask`
@@ -305,7 +312,9 @@ is in, and a false deny there would cost a turn on every legitimate `cd sub; mak
 And "created earlier in the command" is read loosely: any earlier segment that
 names the path counts, so `echo /tmp/x; cd /tmp/x; …` passes. `||` after the
 chain counts as handling the failure. `cp -t DIR` and a `key:generate --env=X`
-whose `.env.X` lives elsewhere are not resolved.
+whose `.env.X` lives elsewhere are not resolved. The `rm` of a file git cannot give back misses
+a glob that only covers the name (`rm config/*`, `rm .env*`), `find … -exec rm`, names `xargs`
+hands over, `unlink`, and `/bin/rm`.
 
 A silent pass therefore means "no known destructive shape matched", never "this
 command is safe". The guard raises the cost of an accident; it does not make

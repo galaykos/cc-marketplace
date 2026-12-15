@@ -16,13 +16,13 @@ that classifies the command string itself.
 
 | Verdict | When | Effect |
 |---|---|---|
-| `deny` | irreversible loss whose blast radius is not visible in the command — `migrate:fresh`, `db:wipe`, `DROP DATABASE`, `rm -rf /`, `rm .env` or a `cp`/`mv`/`tee` over a live one, `artisan key:generate` over a set `APP_KEY`, `cd /missing/dir; …` (the rest would run in the live tree), `git clean -fdx`, `git push --force`, `git push --mirror`, `gh repo delete` and its API spelling `gh api -X DELETE repos/<o>/<r>`, `rm -rf .git`, `ALTER TABLE … DROP COLUMN`, `db.coll.drop()`, `docker compose down -v` (`sail` and `podman` too), `kubectl delete pvc`, `terraform destroy`, `tofu destroy`, `cdk destroy`, `dotnet ef database drop`, `mix ecto.reset`, `aws s3 rb`, `gsutil rm -r`, `gcloud … delete`, `firestore:delete --all-collections` | the call is blocked; the model is told not to rephrase it, and to hand the command to the user |
-| `ask` | production-facing, or a loss git cannot undo — `gh pr review --approve` / `gh pr comment` and the API posts of review text (see [below](#hook-bypass-a-note-and-published-review-text-an-ask)), `git push --force-with-lease`, `git push --delete` / `git push origin :branch`, `git stash drop`/`clear`, `php artisan migrate --force`, `kubectl delete pod`, `helm uninstall`, `terraform apply -auto-approve`, `docker system prune`, `npm publish` (`pnpm`, `yarn`, `cargo`, `gem` and `poetry` too, and `twine upload`, but not to Test PyPI), `gh api -X DELETE` on a sub-resource, `crontab -r`, `curl … \| sh`, a `DELETE` or `UPDATE` with no `WHERE`, `xargs rm -rf`, `docker rm -f` with `-v` or a substituted list, `chmod -R 777` outside the project, a `Write` that replaces an existing `.env`; and *only when git has no copy of what would go* (see below): `git reset --hard`/`--merge`, `git checkout -f`, `git checkout .`, `git switch -f`, `git restore <path>`, `git rm -f <path>`, `git clean -fd`, `git branch -D`, `git worktree remove --force`, `rm -rf <path>`, `find … -delete`, `find … -exec rm -rf`, `shred`, `truncate -s 0` | the user gets a permission prompt naming what is lost — with no interactive prompt (`claude -p`, a headless agent, `dontAsk`) the request is **auto-denied**, see [Running headless / in CI](#running-headless--in-ci) |
+| `deny` | irreversible loss whose blast radius is not visible in the command — `migrate:fresh`, `db:wipe`, `DROP DATABASE`, `rm -rf /`, `rm` of a live `.env` at any path or a `cp`/`mv`/`tee` over one, `artisan key:generate` over a set `APP_KEY`, `cd /missing/dir; …` (the rest would run in the live tree), `git clean -fdx`, `git push --force`, `git push --mirror`, `gh repo delete` and its API spelling `gh api -X DELETE repos/<o>/<r>`, `rm -rf .git`, `ALTER TABLE … DROP COLUMN`, `db.coll.drop()`, `docker compose down -v` (`sail` and `podman` too), `kubectl delete pvc`, `terraform destroy`, `tofu destroy`, `cdk destroy`, `dotnet ef database drop`, `mix ecto.reset`, `aws s3 rb`, `gsutil rm -r`, `gcloud … delete`, `firestore:delete --all-collections` | the call is blocked; the model is told not to rephrase it, and to hand the command to the user |
+| `ask` | production-facing, or a loss git cannot undo — `gh pr review --approve` / `gh pr comment` and the API posts of review text (see [below](#hook-bypass-a-note-and-published-review-text-an-ask)), `git push --force-with-lease`, `git push --delete` / `git push origin :branch`, `git stash drop`/`clear`, `php artisan migrate --force`, `kubectl delete pod`, `helm uninstall`, `terraform apply -auto-approve`, `docker system prune`, `npm publish` (`pnpm`, `yarn`, `cargo`, `gem` and `poetry` too, and `twine upload`, but not to Test PyPI), `gh api -X DELETE` on a sub-resource, `crontab -r`, `curl … \| sh`, a `DELETE` or `UPDATE` with no `WHERE`, `xargs rm -rf`, `docker rm -f` with `-v` or a substituted list, `chmod -R 777` outside the project, a `Write` that replaces an existing `.env`; and *only when git has no copy of what would go* (see below): `git reset --hard`/`--merge`, `git checkout -f`, `git checkout .`, `git switch -f`, `git restore <path>`, `git rm -f <path>`, `git clean -fd`, `git branch -D`, `git worktree remove --force`, `rm -rf <path>`, `rm` of a database file, Terraform state or private key, `find … -delete`, `find … -exec rm -rf`, `shred`, `truncate -s 0` | the user gets a permission prompt naming what is lost — with no interactive prompt (`claude -p`, a headless agent, `dontAsk`) the request is **auto-denied**, see [Running headless / in CI](#running-headless--in-ci) |
 | `allow` | everything else, including `rm -rf node_modules`, `rm -rf .playwright-mcp` (the Playwright MCP's scratch dir, unless it is a symlink or the command `cd`s first, in a subshell or through `env -C` too), `rm -rf /tmp/scratch-dir`, `git rm -r --cached`, `git reset --hard` on a clean tree, `git branch -D` of a merged or pushed branch, `docker rm -f web`, `history -c`, a `DELETE … WHERE`, `git commit -m "drop the table step"`, `grep -r migrate:fresh .`; a hook or signing bypass (`git commit --no-verify`) runs with a note | silent, or a `systemMessage` note the user sees; normal permissions apply |
 
 `rm -rf` **inside the OS temp directory** is silent — under `/tmp`,
-`/private/tmp`, `/var/tmp`, macOS's `/var/folders/…/T/`, or a `$TMPDIR` the hook
-can resolve from its own environment. The system clears that directory on boot,
+`/private/tmp`, `/var/tmp`, macOS's `/var/folders/…/T/`, or the hook's own
+`$TMPDIR`, by name or spelled out (unless your home or the command's directory lies in it). The system clears that directory on boot,
 so a scratch dir under it is regenerable in the same sense `node_modules` is.
 The roots themselves stay on the deny tier: `rm -rf /tmp` empties every other
 process's scratch state, not just this session's. A `..` in the path, or the
@@ -74,7 +74,13 @@ A **live `.env`** is judged by state too. `cp .env.example .env` in a clone with
 that git has no clean copy of is denied, as are `mv`/`install`/`ln`/`rsync`/`tee`
 onto it, a truncating `>` onto `.env.*`, and `artisan key:generate` when the file
 already holds an `APP_KEY` (`--show` passes — it writes nothing). After a `cd` the
-guard cannot tell which `.env` a relative path lands on, so it denies. A
+guard cannot tell which `.env` a relative path lands on, so it denies. Since 0.12.0 so is
+`rm` of one at any path (`rm apps/api/.env`), unless git holds a clean copy or it is not there;
+a bare `rm .env` is denied whatever the state, and `rm .env.example` passes. A plain `rm` of
+`*.sqlite`, `*.sqlite3`, `*.db`, `*.tfstate`, `*.tfstate.backup`, `*.key`, `*.pem`, `*.p12`,
+`*.pfx`, `id_rsa`, `id_ed25519` or `id_ecdsa` asks when git cannot give it back. Any other file
+passes, as do the temp directory, `.terraform/` and a database with `test` or `testing` as a whole
+word of its path. A
 **`cd` that must fail** is denied too: an absolute target that does not exist,
 not created earlier in the command, whose chain ends in `;` — the Bash tool keeps
 its working directory, so every step after the `;` would run in the live tree.
@@ -211,7 +217,7 @@ is not relaxing one. An MCP `apply_patch` names no single path and passes silent
 A Bash write onto one of these files (a redirect, `tee`, `sed -i`)
 is read too — not a python or php write, a `cp`/`mv` destination or a path held
 in a variable — and a plain `rm` of a config other than the strictness file passes both
-hooks: the command guard judges only `rm -r` and `.env`. And it self-exempts
+hooks: the command guard judges only `rm -r`, a secrets `.env`, and a database, Terraform state or key file. And it self-exempts
 inside a marketplace repository — one with `.claude-plugin/marketplace.json` at the git
 root — which edits these files as its product.
 

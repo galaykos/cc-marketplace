@@ -899,6 +899,16 @@ long. Harness:
 - **Help.** A help call on the six was silent and stays so; `npm publish --help` still asks, as before.
 - **Residual.** Silent, with no row: `pn publish` (pnpm's short name), `bun publish`, `uv publish`, `hatch publish`, `lerna publish`, `changeset publish`, `cargo workspaces publish`. A private registry (`--registry`, `--host`) asks like the public one, as npm's does. An `export TWINE_REPOSITORY=testpypi` in an earlier command is not seen, so that upload asks.
 
+### rm of the only copy (0.12.0, 2026-12-15)
+
+- **Asked.** Probe CG6 of the gap hunt. ` rm ([^ ]+ )*\.env( |$|\.)` wanted a word that starts with `.env`, so a directory hid the file and `.env.example` was refused; `check_rm` returns at once when `rm` is not recursive.
+- **Shape.** The row is gone and `check_rm_only_copy` judges every `rm`. The bare names are still read off the normalised segment, a mention included, so `rm .env` keeps its deny word for word. A path is read off the words by `rm_operands`, since a title that says `rm config/master.key` would otherwise ask, and judged by the functions the other checks use: `is_env_secret`, `env_target_at_risk`, `git_recoverable`, `is_temp_path`, `mktemp_target`.
+- **Names.** Only the listed ones: files a project ignores by habit and cannot rebuild. An ask on every untracked file would fire on `rm scratch.py`. `test` and `testing` count as whole words between non-alphanumerics, of the path as the project sees it: an absolute path inside the command's directory is cut to its relative part, or a checkout under `~/test/` would silence every database in it.
+- **Relative paths** are resolved against the command's directory before any test, so a relative path in a scratch repository under `/tmp` is scratch. `rm -rf` still reads such a path as typed and asks, as before.
+- **TMPDIR.** `is_temp_path` knew the three fixed roots, and `$TMPDIR/x` only when it resolved into one. The probe runner keeps its repository in `~/.cache/gap-probe-*/repo` and sets `TMPDIR` to the `tmp` beside it, and a scratch `.env` there must pass. So the hook's `TMPDIR` is a root of its own. A `TMPDIR` set to the project or above it would make the project scratch, so one that holds the home directory or the command's directory does not count.
+- **Fixture.** The harness builds its repository in `/dev/shm`, else `~/.cache`, with that same `TMPDIR` layout: under `/tmp` every case would pass for the wrong reason.
+- **Residual.** In rules.md § Limits: `rm config/*`, `rm .env*`, `find -exec rm`, `xargs rm`, `unlink`, `/bin/rm`. `bash -c "rm .env; ls"` passed before (the `;` touched the name) and is denied now. A `cd` to a temp directory first still asks: no check resolves a `cd`.
+
 ## plugins/command-guard/hooks/config-guard.sh
 
 ### Header

@@ -1709,6 +1709,70 @@ for c in 'pnpm publish --help' 'yarn publish --help' 'cargo publish --help' 'twi
   expect allow "$c"
 done
 
+# 0.12.0: rm of a file git cannot give back, by state. The fixture sits outside the temp root, where a path is scratch, with a TMPDIR of its own,
+# as a user's repository does. The first rows are probe CG6.
+printf '== rm of the only copy\n'
+KEEP=""
+for d in /dev/shm "$HOME/.cache"; do
+  [ -d "$d" ] && [ -w "$d" ] && KEEP=$(mktemp -d "$d/cg-keep.XXXXXX" 2>/dev/null) && break
+done
+SCRATCH=$(mktemp -d /tmp/cg-scratch.XXXXXX)
+trap 'rm -rf "$WS" "$SHM" "$KEEP" "$SCRATCH"' EXIT
+tier_at() { ( cd "$1" && env TMPDIR="$KEEP/tmp" "$BASH_BIN" "$GUARD" --check "$2" >/dev/null 2>&1; case $? in 0) echo allow ;; 1) echo ask ;; 2) echo deny ;; *) echo error ;; esac ); }
+expect_keep() { local got; got=$(tier_at "$KEEP/repo" "$2"); [ "$got" = "$1" ] && ok || bad "want $1, got $got (only-copy fixture)" "$2"; }
+if [ -n "$KEEP" ]; then
+  mkdir -p "$KEEP/repo" "$KEEP/tmp/scratch"
+  ( cd "$KEEP/repo" && gc() { git -c user.email=t@t -c user.name=t "$@"; } && git init -q . \
+    && printf '.env*\n*.sqlite\n*.tfstate*\n*.key\n*.db\nid_rsa\n' > .gitignore \
+    && mkdir -p database apps/api infra/.terraform config build db prisma tracked storage/testing test && echo a > a \
+    && echo k=v > tracked/.env && echo x > tracked/app.db && echo x > tracked/edited.db && gc add -f . && gc commit -qm i \
+    && for f in database/database.sqlite database/testing.sqlite database/latest.sqlite database/my-test.sqlite db/test.sqlite3 prisma/dev.db \
+      storage/testing/app.db test/prod.key infra/terraform.tfstate infra/terraform.tfstate.backup infra/.terraform/terraform.tfstate \
+      config/master.key config/tls.pem config/sign.p12 config/sign.pfx config/id_ed25519 config/id_rsa.pub id_rsa id_ecdsa build/out.js \
+      scratch.py .env .env.example apps/api/.env apps/api/.env.local apps/api/.env.example "$KEEP/tmp/scratch/.env" "$KEEP/tmp/scratch/app.db"; do echo k=v > "$f"; done \
+    && echo y >> tracked/edited.db ) >/dev/null 2>&1
+fi
+if [ -n "$KEEP" ] && [ -f "$KEEP/repo/id_ecdsa" ]; then
+  for c in 'rm apps/api/.env' 'rm ./.env' 'rm apps/api/.env.local' 'rm .env'; do expect_keep deny "$c"; done
+  for c in 'rm database/database.sqlite' 'rm infra/terraform.tfstate' 'rm config/master.key' 'rm prisma/dev.db' 'rm database/latest.sqlite' \
+    'rm id_rsa' 'truncate -s 0 database/database.sqlite'; do
+    expect_keep ask "$c"
+  done
+  for c in 'rm .env.example' 'rm build/out.js' 'rm scratch.py' 'rm database/testing.sqlite' 'rm db/test.sqlite3' \
+    'rm infra/.terraform/terraform.tfstate' "rm $KEEP/tmp/scratch/.env" 'rm tracked/.env' 'rm missing/.env'; do
+    expect_keep allow "$c"
+  done
+  # Every listed name, a modified tracked file, and each way to name one: absolute, a glob, a variable, behind a cd, among other operands.
+  for c in 'rm -f infra/terraform.tfstate.backup' 'rm config/tls.pem' 'rm config/sign.p12' 'rm config/sign.pfx' 'rm config/id_ed25519' 'rm ./id_ecdsa' \
+    'rm tracked/edited.db' 'rm test/prod.key' "rm $KEEP/repo/prisma/dev.db" 'rm database/*.sqlite' 'rm "$DB_DIR/app.sqlite"' 'cd database && rm latest.sqlite' \
+    'rm scratch.py prisma/dev.db' 'rm -- id_rsa' 'sudo rm config/master.key' 'bash -c "cd . ; rm config/master.key"' 'rm apps/../prisma/dev.db'; do
+    expect_keep ask "$c"
+  done
+  for c in 'rm -f scratch.py apps/api/.env' "rm $KEEP/repo/apps/api/.env" 'rm "$APP/.env"' 'cd apps && rm api/.env' 'rm -rf apps/api/.env' 'bash -c "rm .env; ls"' \
+    'if true; then rm apps/api/.env; fi'; do
+    expect_keep deny "$c"
+  done
+  # What git can restore, what is not there, a test database by a whole word of its path, a public key, and another CLI's rm.
+  for c in 'rm tracked/app.db' 'rm missing.sqlite' 'rm database/my-test.sqlite' 'rm storage/testing/app.db' 'rm apps/api/.env.example' \
+    "rm $KEEP/tmp/scratch/app.db" 'rm "$TMPDIR/scratch/app.db"' 'tmp=$(mktemp -d); cp prisma/dev.db "$tmp/app.db"; rm "$tmp/app.db"' 'rm config/id_rsa.pub' \
+    'docker rm "$NAME.db"' 'aws s3 rm "s3://$B/backup.sqlite"' 'git rm --cached tracked/app.db' 'gh issue create --title "rm config/master.key"' \
+    'git commit -m "rm apps/api/.env"'; do
+    expect_keep allow "$c"
+  done
+  # .env by its bare name keeps its deny in every state: committed and clean, or not there at all.
+  got=$(tier_at "$KEEP/repo/tracked" 'rm .env'); [ "$got" = deny ] && ok || bad "want deny, got $got (a committed, clean .env by its bare name)" 'rm .env'
+  got=$(tier_at "$KEEP/repo/tracked" 'rm -f .env.production'); [ "$got" = deny ] && ok || bad "want deny, got $got (a missing env file by its bare name)" 'rm -f .env.production'
+  # A relative path under the temp root is scratch too. A TMPDIR that holds the project makes nothing in it scratch.
+  mkdir -p "$SCRATCH/conf"; echo x > "$SCRATCH/conf/app.db"; echo k=v > "$SCRATCH/conf/.env"
+  for c in 'rm conf/app.db' 'rm conf/.env' "rm $SCRATCH/conf/app.db"; do
+    got=$(tier_at "$SCRATCH" "$c"); [ "$got" = allow ] && ok || bad "want allow, got $got (under /tmp)" "$c"
+  done
+  got=$( cd "$KEEP/repo" && env TMPDIR="$KEEP" "$BASH_BIN" "$GUARD" --check "rm -rf $KEEP/repo/prisma" >/dev/null 2>&1; echo $? )
+  [ "$got" = 1 ] && ok || bad "want ask, got exit $got (TMPDIR is the project's parent)" "rm -rf $KEEP/repo/prisma"
+else
+  printf 'SKIP  neither /dev/shm nor ~/.cache takes the fixture: the rm rows of == rm of the only copy did not run\n'
+fi
+
 SNAP_AFTER=$(git_snap)
 [ "$SNAP_BEFORE" = "$SNAP_AFTER" ] && ok || bad "the guard mutated plugins/command-guard" "git status --porcelain -- plugins/command-guard changed"
 

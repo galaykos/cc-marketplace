@@ -392,7 +392,6 @@ ask	 git push .*--delete	deletes a branch on the shared remote; its commits surv
 ask	 git push( [^ ]+)* :[^ :]+( |$)	an empty source before the colon deletes the branch on the shared remote, as --delete does	confirm it is merged, or delete it in the host UI where it is reviewable
 deny	 git update-ref -d	deletes a ref directly, bypassing the reflog protections	`git branch -d`
 deny	 git clean ((([^ -][^ ]*|-|-[^ -][^ ]*|--[^ ]+) )*(--force|--interactive|--[^ =]+=[^ ]*|[^ -][^ ]*|-([^ e-]|[^ -][^ ]*[^ e-])|--([^ e-]|[^ e-][^ ]*[^ e-])) )?-[a-df-z]*x[a-z]*( |$)	-x also removes IGNORED files: .env, local configs, credentials	`git clean -fd` (leaves ignored files), or `git stash -u`
-deny	 rm ([^ ]+ )*\.env( |$|\.)	.env holds the only copy of local credentials; it is not in git	copy it aside first
 deny	 > \.env( |$)	truncates .env to empty; the credentials are gone	write to a temp file and move it into place
 deny	docker(-| )compose .*down .*(-v( |$)|--volumes)	removes named volumes, which is where the database lives	`docker compose down` keeps volumes
 deny	 docker volume (rm|prune)	deletes container volumes and everything stored in them	inspect first; remove one volume by name after a dump
@@ -562,6 +561,13 @@ is_temp_path() { # lowercased token -> 0 scratch, 1 not
   fi
   case "$p" in *'$'*) return 1 ;; esac   # any other variable: expansion unknown
   rest=$(temp_remainder "$p")
+  # TMPDIR spelled out is a temp root wherever it points, unless HOME or the command's own directory lies in it.
+  if [ -z "$rest" ] && [ -n "${TMPDIR%/}" ]; then
+    root=$(printf '%s' "${TMPDIR%/}" | tr '[:upper:]' '[:lower:]')
+    case "$p" in "$root"/?*)
+      case "$(printf '%s/ %s/' "$HOME" "$(command_cwd_abs)" | tr '[:upper:]' '[:lower:]')" in "$root"/*|*" $root"/*) ;; *) rest=${p#"$root"/} ;; esac ;;
+    esac
+  fi
   [ -n "$rest" ] || return 1
   # A glob as the first component is the root emptied under another spelling (/tmp/*).
   first="${rest%%/*}"
@@ -1319,6 +1325,62 @@ check_sql_unscoped() { # padded lowercased segment, the whole body normalised, l
   done < <(printf '%s\n' "$1" | tr ';' '\n')
 }
 
+# "<lowercased>\t<as typed>" per operand of each rm in the words, a string another shell runs included; another CLI's own rm (docker, git, aws s3) names no file.
+rm_operands() { # raw segment
+  printf '%s' "$1" | LC_ALL=C awk -v lone_brace=1 -v bare_subst=1 "$SHELL_WORDS_AWK"'
+    function judge(   j, k, opts, w) {
+      word()
+      for (j = 1; j <= nw && (wv[j] != "rm" || wv[j - 1] ~ /^(git|docker|podman|compose|container|volume|image|s3|gsutil|storage|npm|pnpm|yarn)$/); j++) ;
+      opts = 1
+      for (k = j + 1; k <= nw; k++) {
+        w = wv[k]; gsub(/[\t\n]/, " ", w)
+        if (opts && w == "--") opts = 0
+        else if (!opts || w !~ /^-/) print tolower(w) "\t" w
+      }
+      queue(); queue_strings("")
+      nw = 0; redir = 0
+    }
+    END { nq = 1; q[1] = buf; for (qi = 1; qi <= nq; qi++) scan(q[qi], 0) }'
+}
+
+# A database, terraform state or private key: ignored by habit, so a plain rm of it is often the loss of the only copy.
+ONLY_COPY_RE='(\.(sqlite3?|db|tfstate|tfstate\.backup|key|pem|p12|pfx)|(^|/)id_(rsa|ed25519|ecdsa))$'
+
+# Any rm, recursive or not, of a file git cannot give back: a secrets env file is denied, ONLY_COPY_RE's names ask; every other name is check_rm's, which passes a plain rm.
+check_rm_only_copy() { # raw segment, the same normalised, lowercased and padded
+  local w words lc p full rel env
+  case "$2" in *' rm '*) ;; *) return 0 ;; esac
+  # An env file named without a directory is denied in every state, and in a mention: the spelling is the rule.
+  read -ra words <<< "${2#* rm }"
+  for w in "${words[@]}"; do
+    case "$w" in */*) continue ;; esac
+    is_env_secret "$w" && { deny_env_rm "$w" "$2"; return 0; }
+  done
+  while IFS=$'\t' read -r lc p; do
+    if is_env_secret "$lc"; then env=1; elif [[ $lc =~ $ONLY_COPY_RE ]]; then env=0; else continue; fi
+    case "$lc" in */*) ;; *) [ "$env" -eq 1 ] && { deny_env_rm "$p" "$2"; return 0; } ;; esac
+    # A file under this command's own mktemp directory is scratch, whatever a failed mktemp would leave in the variable.
+    [[ $p =~ ^(\$\{?[A-Za-z_][A-Za-z0-9_]*\}?)/ ]] && mktemp_target "${BASH_REMATCH[1]}" "$1" && continue
+    full=$p
+    case "$p" in
+      '~/'*) full=$HOME/${p#\~/} ;;
+      /*|*'$'*|*'`'*) ;;
+      *) [ "$CWD_MOVED" -eq 1 ] || full=$(command_cwd_abs)/$p ;;
+    esac
+    is_temp_path "$(printf '%s' "$full" | tr '[:upper:]' '[:lower:]')" && continue
+    if [ "$env" -eq 1 ]; then
+      env_target_at_risk "$full" && { deny_env_rm "$p" "$2"; return 0; }
+      continue
+    fi
+    # Terraform rebuilds .terraform/ on init. A test database is told by a whole word of its path as the project sees it: latest.sqlite is none.
+    rel=$lc; case "$p" in /*) w=$(under_cwd "$p") && rel=$(printf '%s' "$w" | tr '[:upper:]' '[:lower:]') ;; esac
+    case "/$rel" in */.terraform/*) continue ;; esac
+    [[ $rel =~ \.(sqlite3?|db)$ && $rel =~ (^|[^a-z0-9])test(ing)?[^a-z0-9] ]] && continue
+    case "$full" in *'$'*|*'`'*) ;; *) git_recoverable "$full" && continue ;; esac
+    set_verdict ask "deletes ${p}, which git has no copy of" "copy it aside first, or confirm nothing needs it" "$2"
+  done < <(rm_operands "$1")
+}
+
 # A start path or file operand loses nothing when it is build output, under the OS temp dir, or a path git can restore (relative, or
 # absolute inside the task's folder); a .., a $, a glob or anything else may.
 path_loses_nothing() { # case-preserved path
@@ -1774,6 +1836,10 @@ env_target_at_risk() { # case-preserved path token -> 0 at risk, 1 safe
   [ -n "$st" ]
 }
 
+deny_env_rm() { # target seg
+  set_verdict deny "deletes ${1}, which holds the only copy of local credentials; it is not in git" "copy it aside first" "$2"
+}
+
 deny_env_overwrite() { # target seg
   local t="$1"
   case "$t" in
@@ -1962,6 +2028,7 @@ judge_segment() { # raw segment, the command it came from
   fi
 
   check_rm "$segn_lc" "$segn" "$seg" "$2"
+  check_rm_only_copy "$seg" "$segn_lc"
   match_rule_table "$segn" "$segn_lc" "$sql_ctx" "$seg" "$2"
   check_file_wipe "$segn_lc" "$segn"
   [ "$VERDICT" = allow ] || return 0
