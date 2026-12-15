@@ -264,6 +264,13 @@ shapes. It cannot see:
 - a **hook bypass or a publish set up elsewhere** — `export HUSKY=0` in an earlier call, a git
   alias, `GIT_CONFIG_*` variables, `flock -c '…'`, a GraphQL query read from a file (`-F query=@q.graphql`) or an
   `--input` body, and a script or `curl` posting to the API are not read;
+- an **MCP tool whose name is not listed** — `hooks.json` and the script name the ones judged:
+  `…execute_terminal_command`, `…run_command`, `…shell_command`, `…run_in_terminal`,
+  `…execute_sql_query`, `…execute_sql`, `…run_sql` and `mcp__lerd__exec`, the last only for
+  `action: artisan`, judged as `php artisan <args>`. A wildcard would start this hook, whose failure
+  blocks the call, on tools that run nothing. So `run_sql_transaction`, `database_query` and lerd's
+  `console` and `composer` actions pass, and `apply_migration` passes on purpose: dropping an old
+  table is its job;
 - **which database a connection points at** — `DROP TABLE` through an MCP SQL
   tool is gated the same whether the session is on localhost or production;
 - a git subcommand behind a **`-C`/`-c` value holding a space** — once the quotes

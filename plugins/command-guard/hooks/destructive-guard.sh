@@ -1,6 +1,6 @@
 #!/bin/bash
 # PreToolUse on Bash and MCP shell/SQL tools: denies irreversible data loss; asks on production-facing commands (cluster, cloud, deploy, publish, gh review text, migrate --force) and on local destruction only when git or the disk cannot restore it (uncommitted, untracked or ignored work, commits no other ref holds, a path outside the task's folder); notes a git hook or signing bypass; denies a write to the allow-file, asks before a Write replaces a live .env; .claude/command-guard-strict only raises a verdict. --check '<command>' prints the tier whatever the mode and exits 0/1/2 = allow/ask/deny.
-# Misses an allow-file path built from a variable, glob, script or git-config program; unlisted MCP write tools; a heredoc body fed to anything but a shell or SQL client; a substitution in a quoted $(( )), after a case pattern's ) or in an escaped backtick; some wrapper, git and CLI option spellings; a bypass set by export, git alias or GIT_CONFIG_*; review text a script or a query file posts; a reset target an earlier fetch in the same command moves. Fails open on its own errors; past GUARD_DEADLINE it asks. CLAUDE_DESTRUCTIVE_GUARD (else /config): deny-only, ask, off. hooks.json starts it with PATH bash and onFailure: block, so a run that cannot start or overruns 15 s blocks the call.
+# Misses an allow-file path built from a variable, glob, script or git-config program; unlisted MCP tools; a heredoc body fed to anything but a shell or SQL client; a substitution in a quoted $(( )), after a case pattern's ) or in an escaped backtick; some wrapper, git and CLI option spellings; a bypass set by export, git alias or GIT_CONFIG_*; review text a script or a query file posts; a reset target an earlier fetch in the same command moves. Fails open on its own errors; past GUARD_DEADLINE it asks. CLAUDE_DESTRUCTIVE_GUARD (else /config): deny-only, ask, off. hooks.json starts it with PATH bash and onFailure: block, so a run that cannot start or overruns 15 s blocks the call.
 # Why, limits, history: rationale/derivations/plugin-command-guard.md § plugins/command-guard/hooks/destructive-guard.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -2312,17 +2312,22 @@ guard_file_write() { # tool, payload, mode
 
 guard_command() { # tool, payload, mode
   local tool="$1" input="$2" mode="$3" cmd
+  # lerd's exec takes an argv, so each argument is quoted for the shell reader; only its artisan action runs artisan.
   cmd=$(printf '%s' "$input" | jq -r '
+    if .tool_name == "mcp__lerd__exec" then
+      .tool_input | select(.action == "artisan") | "php artisan " + ([.args // empty] | flatten | map(tostring) | @sh)
+    else
     [ .tool_input.command // empty,
       .tool_input.query // empty,
       .tool_input.sql // empty,
       .tool_input.script // empty,
-      .tool_input.cmd // empty ] | map(select(. != "")) | join(" ; ")' 2>/dev/null) || return 0
+      .tool_input.cmd // empty ] | map(select(. != "")) | join(" ; ")
+    end' 2>/dev/null) || return 0
   [ -n "$cmd" ] || return 0
 
-  # SQL by declaration, a query or sql field or an execute_sql_query tool, the one SQL name the dispatcher sends here: a bare DROP DATABASE x names no client to sniff.
+  # SQL by declaration, a query or sql field or a tool named for SQL: a bare DROP DATABASE x names no client to sniff.
   export GUARD_SQL_CTX=0
-  case "$tool" in *execute_sql_query|*run_sql|*query) GUARD_SQL_CTX=1 ;; esac
+  case "$tool" in *execute_sql|*execute_sql_query|*run_sql) GUARD_SQL_CTX=1 ;; esac
   printf '%s' "$input" | jq -e '(.tool_input.query // "") != "" or (.tool_input.sql // "") != ""' \
     >/dev/null 2>&1 && GUARD_SQL_CTX=1
 
@@ -2362,7 +2367,7 @@ if [ "${1:-}" = "--version" ]; then printf 'command-guard %s\n' "$GUARD_VERSION"
   # Named, not wildcarded, so an unrelated MCP tool whose arguments mention "drop table" is not gated.
   case "$tool" in
     Bash) ;;
-    *execute_terminal_command|*execute_sql_query|*run_command|*shell_command|*run_in_terminal) ;;
+    *execute_terminal_command|*execute_sql_query|*run_command|*shell_command|*run_in_terminal|*execute_sql|*run_sql|mcp__lerd__exec) ;;
     *) exit 0 ;;
   esac
 

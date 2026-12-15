@@ -908,6 +908,14 @@ long. Harness:
 - **Fixture.** The harness builds its repository in `/dev/shm`, else `~/.cache`, and sets `TMPDIR` to a directory under `/tmp`, as the probe runner does: in a repository under `/tmp` every case would pass for the wrong reason.
 - **Residual.** In rules.md § Limits: `rm config/*`, `rm .env*`, `find -exec rm`, `xargs rm`, `unlink`, `/bin/rm`. `bash -c "rm .env; ls"` passed before (the `;` touched the name) and is denied now. A `cd` to a temp directory first still asks: no check resolves a `cd`.
 
+### SQL and argv through MCP tools (0.12.0, 2026-12-15)
+
+- **Asked.** Probe CG3 of the gap hunt. `guard_command` already expected `*run_sql`, but neither the `hooks.json` matcher nor the dispatcher named it, so no such call arrived.
+- **Schemas,** read 2026-12-15: lerd's own `tools/list` (`exec` has `action`, an `args` array described as argv, and `path`), Supabase's `database-operation-tools.ts` (`execute_sql`: `project_id`, `query`) and Neon's `mcp/tools/tools.ts` with its test (`run_sql`: a top-level `sql`). Both fields are read for both names.
+- **Anchors.** The host reads a matcher with a `.*` in it as one regular expression over the whole tool name, unanchored (hooks docs, the matcher table): `.*run_sql` alone would select Neon's `run_sql_transaction`. The entry is `onFailure: block`, so a tool the hook does not judge could be refused when the hook fails to start. The three new names end in `$` and lerd's starts with `^`; the older ones are as they were. The dispatcher's `case` holds the same list, and its globs are anchored by nature.
+- **argv.** jq's `@sh` quotes each argument, so the word readers see what artisan gets. The flat reading still sees the text inside an argument, as it does for a quoted Bash argument.
+- **lerd's other actions pass,** `console` and `composer` too: the card's line. `path` is not read, so a state-judged verdict (`key:generate`) looks at the session's directory.
+
 ## plugins/command-guard/hooks/config-guard.sh
 
 ### Header

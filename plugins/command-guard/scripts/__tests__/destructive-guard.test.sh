@@ -1775,6 +1775,56 @@ else
   printf 'SKIP  neither /dev/shm nor ~/.cache takes the fixture: the rm rows of == rm of the only copy did not run\n'
 fi
 
+# 0.12.0: the SQL tools other servers ship, and lerd's argv. The first rows are probe CG3. A tool is judged only when hooks.json's matcher
+# selects it, read as the host reads it: one unanchored regular expression.
+printf '== MCP SQL tools and lerd exec\n'
+MATCHER=$(jq -r '.hooks.PreToolUse[0].matcher' "$HJ")
+matched() { jq -en --arg t "$1" --arg m "$MATCHER" '$t | test($m)' >/dev/null; }
+mcp_tier() { # tool tool_input-json
+  matched "$1" || { echo silent; return; }
+  local d; d=$(hook "$(jq -cn --arg t "$1" --argjson i "$2" '{hook_event_name:"PreToolUse",tool_name:$t,tool_input:$i}')" | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null)
+  echo "${d:-silent}"
+}
+expect_mcp() { local got; got=$(mcp_tier "$2" "$3"); [ "$got" = "$1" ] && ok || bad "want $1, got $got" "$2 $3"; }
+expect_mcp deny   mcp__supabase__execute_sql '{"query":"DROP TABLE users"}'
+expect_mcp deny   mcp__neon__run_sql '{"sql":"DROP TABLE users"}'
+expect_mcp deny   mcp__lerd__exec '{"action":"artisan","args":["migrate:fresh"]}'
+expect_mcp deny   mcp__phpstorm__execute_sql_query '{"sql":"DROP TABLE users","query":"DROP TABLE users"}'
+expect_mcp silent mcp__lerd__exec '{"action":"artisan","args":["migrate:status"]}'
+expect_mcp silent mcp__supabase__execute_sql "{\"query\":\"SELECT 'drop the old table' AS note\"}"
+expect_mcp silent mcp__claude_ai_Claude_Docs__query '{"query":"how do we drop table users safely"}'
+expect_mcp silent mcp__supabase__apply_migration '{"name":"x","query":"DROP TABLE old_users"}'
+# Both names get every SQL verdict execute_sql_query gets, from either field.
+for t in mcp__phpstorm__execute_sql_query mcp__supabase__execute_sql mcp__neon__run_sql; do
+  for k in query sql; do
+    expect_mcp deny   "$t" "{\"$k\":\"TRUNCATE TABLE users\"}"
+    expect_mcp deny   "$t" "{\"$k\":\"BEGIN;DROP TABLE users;COMMIT\"}"
+    expect_mcp ask    "$t" "{\"$k\":\"DELETE FROM users\"}"
+    expect_mcp silent "$t" "{\"$k\":\"DELETE FROM users WHERE id = 1\"}"
+  done
+done
+# lerd: an option before the verb, options behind it, and quotes inside an argument.
+expect_mcp deny   mcp__lerd__exec '{"action":"artisan","args":["--env=production","migrate:fresh"],"path":"/srv/app"}'
+expect_mcp deny   mcp__lerd__exec '{"action":"artisan","args":["db:wipe","--force"]}'
+expect_mcp ask    mcp__lerd__exec '{"action":"artisan","args":["migrate","--force"]}'
+expect_mcp deny   mcp__lerd__exec "{\"action\":\"artisan\",\"args\":[\"tinker\",\"--execute=DB::statement('DROP TABLE users')\"]}"
+expect_mcp silent mcp__lerd__exec "{\"action\":\"artisan\",\"args\":[\"tinker\",\"--execute=User::where('name', 'x')->count()\"]}"
+expect_mcp silent mcp__lerd__exec '{"action":"artisan"}'
+# Every other action passes. A tool that only resembles a named one does not even start the hook, whose failure would block its call.
+for i in '{"action":"composer","args":["run","migrate:fresh"]}' '{"action":"console","args":["doctrine:schema:drop","--force"]}' \
+  '{"action":"command_add","name":"reset","command":"php artisan migrate:fresh"}'; do
+  expect_mcp silent mcp__lerd__exec "$i"
+done
+for t in mcp__claude_ai_Claude_Docs__query mcp__supabase__apply_migration mcp__neon__run_sql_transaction mcp__x__execute_sql_batch \
+  mcp__lerd__exec_remote mcp__other__exec mcp__x__database_query; do
+  if matched "$t"; then bad "hooks.json's matcher selects a tool it does not name" "$t"; else ok; fi
+done
+# The script holds the same list, for a host whose matcher lets more through.
+for t in mcp__claude_ai_Claude_Docs__query mcp__supabase__apply_migration mcp__neon__run_sql_transaction mcp__other__exec; do
+  out=$(hook "$(jq -cn --arg t "$t" '{hook_event_name:"PreToolUse",tool_name:$t,tool_input:{query:"DROP TABLE users",action:"artisan",args:["migrate:fresh"]}}')")
+  [ -z "$out" ] && ok || bad "an unnamed tool must stay silent in the script too" "$t $out"
+done
+
 SNAP_AFTER=$(git_snap)
 [ "$SNAP_BEFORE" = "$SNAP_AFTER" ] && ok || bad "the guard mutated plugins/command-guard" "git status --porcelain -- plugins/command-guard changed"
 

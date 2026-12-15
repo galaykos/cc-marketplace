@@ -98,7 +98,10 @@ when): judging every body line by line pushed a 21 KB command past the hook's 15
 timeout. A judgment still running after 12 s now asks instead, on every CLI version; from
 Claude Code 2.1.295 a guard that cannot start, or one the host times out, blocks the call (see
 [Failure mode](#failure-mode)). It also covers MCP tools that shell out or run
-SQL, which are the same hole under a different tool name. It reads through `env` and
+SQL, which are the same hole under a different tool name: those named `…execute_terminal_command`,
+`…run_command`, `…shell_command` or `…run_in_terminal`, `…execute_sql_query`, `…execute_sql` or
+`…run_sql`, and lerd's `exec` when it runs artisan. The list is by name, so a documentation search
+called `query` or a migration tool is never judged. It reads through `env` and
 every documented git global option before the subcommand, and does not take
 `git clean … -e -n` for a dry run (`-n` is the exclude pattern there). Since 0.12.0 it reads
 through an option before the verb of `kubectl`, `helm`, `aws`, `terraform`, `tofu`, `docker`,
