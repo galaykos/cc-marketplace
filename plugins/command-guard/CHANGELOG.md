@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0 — 2026-12-15
+
+- **A CLI verb is judged whatever global option stands before it.** `kubectl -n prod delete pvc x`, `aws --profile prod s3 rm … --recursive`, `terraform -chdir=infra destroy`, `php artisan --env=production migrate:fresh`, `docker --context prod volume rm x` and `pulumi -C infra destroy` passed in silence, since each row wants the verb right after the CLI's name. They are now denied, and `helm -n prod uninstall`, `npm --prefix pkg publish` and `terraform -chdir=infra apply -auto-approve` ask, as their option-last forms are. So does an option between the two words a row names (`aws s3 --profile prod rm …`; `kubectl delete -n prod pvc x` asked before and is denied). It holds behind any wrapper, in a string that a shell's `-c`, `eval`, `ssh`, `su -c` or `trap` runs, and with a `${NS}` or `$(…)` for a value. A read behind the same option, a quoted mention (a PR title, a commit message) and a `--help`, `--version` or `--dry-run` before the verb stay silent; a preview flag after the verb does not release the command, as on the option-last form. Still missed, and listed in rules.md: a leading option of `rails`, `alembic`, `flyway`, `wp`, `gh` and the other ruled CLIs. Standing: gate — `destructive-guard.test.sh` § a global option before the verb, which also fails when rules.md's list and the guard disagree; 65 of its cases fail on 0.11.6.
+- **The rule table tests a row with a bash regex before it starts a `grep`.** The command above is judged twice, which added 46 ms to every `kubectl -n prod get pods`. With the test first, that call takes 38 ms (62 on 0.11.6) and `make build` 28 ms (62); `ls -la` is unchanged at 25 ms and 55 forks. Medians of 20 runs. No verdict changes.
+
 ## 0.11.6 — 2026-12-10
 
 - **`settings-lint.sh` lists `CC_SECRET_PROMPT=no`**, which now turns secret-scanning's prompt check off. The harness held that it is silent; that case is flipped. Standing: gate — `settings-lint.test.sh`.

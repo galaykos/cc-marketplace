@@ -94,9 +94,13 @@ Claude Code 2.1.295 a guard that cannot start, or one the host times out, blocks
 [Failure mode](#failure-mode)). It also covers MCP tools that shell out or run
 SQL, which are the same hole under a different tool name. It reads through `env` and
 every documented git global option before the subcommand, and does not take
-`git clean … -e -n` for a dry run (`-n` is the exclude pattern there). It misses a git
-subcommand behind a `-C`/`-c` value holding a space; the wrapper and git-option limits
-are listed in rules.md.
+`git clean … -e -n` for a dry run (`-n` is the exclude pattern there). Since 0.12.0 it reads
+through an option before the verb of `kubectl`, `helm`, `aws`, `terraform`, `tofu`, `docker`,
+`pulumi`, `npm` and `artisan` too: `kubectl -n prod delete pvc x` is denied as `kubectl delete
+pvc x -n prod` is, behind a wrapper or inside `bash -c "…"` as well, while a quoted mention of
+it (a PR title, a commit message) stays silent. It misses a git subcommand behind a `-C`/`-c`
+value holding a space, and the verb of another ruled CLI behind a leading option (`alembic -c
+x.ini downgrade base`); those CLIs and the wrapper and git-option limits are listed in rules.md.
 
 Full rule list, the reading algorithm, and the guard's stated limits:
 [`skills/destructive-commands/references/rules.md`](skills/destructive-commands/references/rules.md).

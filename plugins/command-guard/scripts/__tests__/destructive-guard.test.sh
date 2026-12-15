@@ -1392,6 +1392,125 @@ rm -f "$SF"
 out=$(cd "$SP" && printf '%s' "$(sjson 'npm test')" | CLAUDE_PROJECT_DIR="$SP" "$BASH_BIN" "$GUARD" 2>/dev/null)
 [ -z "$out" ] && ok || bad "strict: no file, no output" "$out"
 
+# 0.12.0: a verb gets one verdict wherever a global option of its CLI stands. The first 22 rows are gap-hunt probe CG1.
+printf '== a global option before the verb\n'
+for c in 'kubectl -n prod delete pvc data-0' 'aws --profile prod s3 rm s3://b --recursive' 'terraform -chdir=infra destroy -auto-approve' \
+  'php artisan --env=production migrate:fresh' 'docker --context prod volume rm pgdata' 'pulumi -C infra destroy --yes' \
+  'bash -c "kubectl -n prod delete pvc data-0"'; do
+  expect deny "$c"
+done
+expect ask 'helm -n prod uninstall api'
+expect ask 'npm --prefix pkg publish'
+for c in 'kubectl delete pvc data-0 -n prod' 'aws s3 rm s3://b --recursive --profile prod' 'php artisan migrate:fresh --env=production'; do
+  expect deny "$c"                                              # the option-last twins
+done
+for c in 'kubectl -n prod get pods' 'aws --profile prod s3 ls' 'terraform -chdir=infra plan' 'php artisan --env=production migrate:status' \
+  'kubectl -n prod auth can-i delete pvc' 'kubectl -n prod describe pod delete-worker' 'php artisan help migrate:fresh' \
+  'gh pr create --title "fix kubectl -n prod delete pvc" --body "x"' 'docker --context prod ps' 'npm --prefix pkg run build'; do
+  expect allow "$c"
+done
+# Every spelling of an option: long, glued, with =, several, quoted, a substitution or a ${ } for a value, and a flag no list holds.
+for c in 'kubectl --namespace prod delete pvc x' 'kubectl -nprod delete pvc x' 'kubectl --context "my ctx" -n prod delete ns staging' \
+  'kubectl -n ${NS} delete pvc x' 'kubectl -n $(cat ns) delete pvc x' 'kubectl --insecure-skip-tls-verify delete pvc x' \
+  'aws --profile=prod --region eu-west-1 s3 rb s3://b' 'aws --output json rds delete-db-instance --db-instance-identifier x' \
+  'php artisan --env production migrate:fresh' 'php artisan -n db:wipe' 'docker -H ssh://prod volume prune -f' \
+  'docker --context prod compose down -v' 'docker -c prod system prune -a' 'pulumi --cwd infra --non-interactive destroy' \
+  'npm --registry https://r.example.com unpublish x@1' '"kubectl" -n prod "delete" pvc x' $'kubectl \\\n  -n prod \\\n  delete pvc x'; do
+  expect deny "$c"
+done
+for c in 'kubectl -n prod delete pod api-1' 'helm --kube-context prod delete api' 'terraform -chdir=infra apply -auto-approve' \
+  'tofu -chdir=infra apply -auto-approve' 'docker --context prod rm -fv db' 'npm -w pkg publish --access public' \
+  'php artisan --env=production migrate --force' 'php artisan --force migrate'; do   # --force goes behind the verb with --env
+  expect ask "$c"
+done
+# Between the two words a kubectl or aws row names. The kubectl ones asked on 0.11.6.
+expect deny 'kubectl delete -n prod pvc x'
+expect deny 'kubectl delete --context=prod pvc x'
+expect deny 'aws s3 --profile prod rm s3://b --recursive'
+expect deny 'aws rds --no-cli-pager delete-db-instance --db-instance-identifier x'
+expect ask  'kubectl delete -k ns'                              # an option of the verb: ns is a directory, not a namespace
+# Behind a wrapper, a keyword or a separator, and in a string another shell runs.
+for c in 'sudo -u deploy kubectl -n prod delete pvc x' 'env KUBECONFIG=/x kubectl -n prod delete pvc x' 'timeout 60 kubectl -n prod delete pvc x' \
+  'aws-vault exec prod -- terraform -chdir=infra destroy' 'if kubectl -n prod delete pvc x; then echo ok; fi' \
+  'cd infra && terraform -chdir=x destroy' 'x="$(kubectl -n prod delete pvc x)"' 'echo `kubectl -n prod delete pvc x`' \
+  "bash -lc 'cd infra && terraform -chdir=x destroy'" 'eval "kubectl -n prod delete pvc x"' \
+  'docker compose exec -T app php artisan --env=production migrate:fresh' 'docker exec app sh -c "php artisan --env=production migrate:fresh"' \
+  'ssh host "cd /app && php artisan --env=production migrate:fresh"' 'su -c "php artisan --env=production migrate:fresh" www-data' \
+  'echo "kubectl -n prod delete pvc x" | sh' $'bash <<EOF\nkubectl -n prod delete pvc x\nEOF'; do
+  expect deny "$c"
+done
+expect ask 'kubectl -n prod get pvc -o name | xargs -n1 kubectl -n prod delete'
+expect allow 'bash -c "kubectl -n prod get pods"'
+expect allow 'sudo -u deploy docker --context prod ps'
+for c in 'aws --region eu-west-1 ec2 describe-instances' 'helm -n prod list' 'pulumi -C infra preview' 'tofu -chdir=infra plan' \
+  'docker --context $CTX rm -f web' 'docker --context prod run --rm alpine rm -rf build'; do   # the option is no target of rm
+  expect allow "$c"
+done
+# An option that prints or previews runs nothing.
+for c in 'terraform -help destroy' 'kubectl --help delete pvc' 'npm --dry-run publish' 'kubectl --dry-run=client delete pvc x'; do
+  expect allow "$c"
+done
+expect deny 'kubectl --dry-run=none delete pvc x'
+# A quoted mention of the option-first form is prose, whatever leads; the option-last mention keeps the verdict it had.
+for c in 'git commit -m "run terraform -chdir=infra destroy by hand"' "curl -d '{\"text\":\"kubectl -n prod delete pvc x\"}' https://example.com" \
+  'python3 notes.py --add "docker --context prod volume rm pgdata"' "bash -c \"echo 'kubectl -n prod delete pvc x'\"" \
+  'gh pr create --title ssh --body "fix kubectl -n prod delete pvc"' 'echo "kubectl -n prod delete pvc x" | xargs -0 gh issue create --body' \
+  'kubectl -n prod annotate pod x note="run kubectl -n prod delete pvc"' 'npm ci # then kubectl -n prod delete pvc x' \
+  $'cat > notes.md <<\'EOF\'\nkubectl -n prod delete pvc x\nEOF'; do
+  expect allow "$c"
+done
+expect deny 'gh pr create --title "fix kubectl delete pvc -n prod" --body "x"'
+# The option-free form is judged beside the command as typed, never instead of it: these words are operands of rm and docker rm.
+expect deny 'rm helm -rf ~'
+expect ask  'docker rm terraform -fv'
+if [ -d "$ENVFIX/.git" ]; then
+  printf 'APP_KEY=base64:abc\n' > "$ENVFIX/.env"
+  expect_env allow 'php artisan --env=testing key:generate'     # writes .env.testing, which does not exist: --env stays in view
+  expect_env deny  'php artisan --ansi key:generate'
+fi
+# Each ruled CLI gives one verdict both ways, or rules.md's Limits names it. name|option last|option first
+LIMITS=$(awk '/^- /{ on = /an option before the verb of a ruled CLI/ } /^$/{ on = 0 } on' "$here/../../skills/destructive-commands/references/rules.md")
+while IFS='|' read -r name last first; do
+  case "$LIMITS" in *"\`$name\`"*) named=1 ;; *) named=0 ;; esac
+  l=$(tier_of "$last"); f=$(tier_of "$first"); same=0; [ "$l" = "$f" ] && same=1
+  { [ "$l" != allow ] && [ "$same" != "$named" ]; } && ok || bad "rules.md names $name as unread: $named; option last $l, first $f" "$first"
+done <<'ROWS'
+kubectl|kubectl delete pvc x -n p|kubectl -n p delete pvc x
+helm|helm uninstall x -n p|helm -n p uninstall x
+aws|aws s3 rb s3://b --profile p|aws --profile p s3 rb s3://b
+terraform|terraform destroy -chdir=x|terraform -chdir=x destroy
+tofu|tofu apply -auto-approve -chdir=x|tofu -chdir=x apply -auto-approve
+docker|docker volume rm x --context p|docker --context p volume rm x
+docker-compose|docker-compose down -v -f x|docker-compose -f x down -v
+pulumi|pulumi destroy -C x|pulumi -C x destroy
+npm|npm publish --prefix x|npm --prefix x publish
+artisan|php artisan db:wipe --env=x|php artisan --env=x db:wipe
+git|git push --force --no-pager|git --no-pager push --force
+gsutil|gsutil rm -r gs://b -m|gsutil -m rm -r gs://b
+az|az group delete --subscription s|az --subscription s group delete
+heroku|heroku pg:reset -a x|heroku -a x pg:reset
+firebase|firebase firestore:delete --all-collections --project p|firebase --project p firestore:delete --all-collections
+rails|rails db:drop --trace|rails --trace db:drop
+rake|rake db:drop --trace|rake --trace db:drop
+manage.py|python manage.py flush --settings=x|python manage.py --settings=x flush
+prisma|prisma migrate reset --schema=x|prisma --schema=x migrate reset
+sequelize|sequelize db:drop --env x|sequelize --env x db:drop
+typeorm|typeorm schema:drop -d x|typeorm -d x schema:drop
+knex|knex migrate:rollback --all --knexfile x|knex --knexfile x migrate:rollback --all
+alembic|alembic downgrade base -c x|alembic -c x downgrade base
+supabase|supabase db reset --workdir x|supabase --workdir x db reset
+flyway|flyway clean -url=x|flyway -url=x clean
+liquibase|liquibase drop-all --url=x|liquibase --url=x drop-all
+wp|wp db reset --path=x|wp --path=x db reset
+gcloud|gcloud storage rm -r gs://b --project=p|gcloud --project=p storage rm -r gs://b
+gh|gh release delete v1 -R o/r|gh -R o/r release delete v1
+vagrant|vagrant destroy --no-color|vagrant --no-color destroy
+vercel|vercel remove x --token t|vercel --token t remove x
+railway|railway down --service s|railway --service s down
+netlify|netlify rm x --auth t|netlify --auth t rm x
+crontab|crontab -r -u bob|crontab -u bob -r
+ROWS
+
 SNAP_AFTER=$(git_snap)
 [ "$SNAP_BEFORE" = "$SNAP_AFTER" ] && ok || bad "the guard mutated plugins/command-guard" "git status --porcelain -- plugins/command-guard changed"
 

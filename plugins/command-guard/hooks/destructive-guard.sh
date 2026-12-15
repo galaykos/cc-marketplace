@@ -1,6 +1,6 @@
 #!/bin/bash
 # PreToolUse on Bash and MCP shell/SQL tools: denies irreversible data loss; asks on production-facing commands (cluster, cloud, deploy, publish, gh review text, migrate --force) and on local destruction only when git or the disk cannot restore it (uncommitted, untracked or ignored work, commits no other ref holds, a path outside the task's folder); notes a git hook or signing bypass; denies a write to the allow-file, asks before a Write replaces a live .env; .claude/command-guard-strict only raises a verdict. --check '<command>' prints the tier whatever the mode and exits 0/1/2 = allow/ask/deny.
-# Misses an allow-file path built from a variable, glob, script or git-config program; unlisted MCP write tools; a heredoc body fed to anything but a shell or SQL client; a substitution in a quoted $(( )), after a case pattern's ) or in an escaped backtick; some wrapper and git option spellings; a bypass set by export, git alias or GIT_CONFIG_*; review text a script or a query file posts; a reset target an earlier fetch in the same command moves. Fails open on its own errors; past GUARD_DEADLINE it asks. CLAUDE_DESTRUCTIVE_GUARD (else /config): deny-only, ask, off. hooks.json starts it with PATH bash and onFailure: block, so a run that cannot start or overruns 15 s blocks the call.
+# Misses an allow-file path built from a variable, glob, script or git-config program; unlisted MCP write tools; a heredoc body fed to anything but a shell or SQL client; a substitution in a quoted $(( )), after a case pattern's ) or in an escaped backtick; some wrapper, git and CLI option spellings; a bypass set by export, git alias or GIT_CONFIG_*; review text a script or a query file posts; a reset target an earlier fetch in the same command moves. Fails open on its own errors; past GUARD_DEADLINE it asks. CLAUDE_DESTRUCTIVE_GUARD (else /config): deny-only, ask, off. hooks.json starts it with PATH bash and onFailure: block, so a run that cannot start or overruns 15 s blocks the call.
 # Why, limits, history: rationale/derivations/plugin-command-guard.md § plugins/command-guard/hooks/destructive-guard.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -30,7 +30,7 @@ cc_option() {
   return 0
 }
 
-GUARD_VERSION=0.11.6
+GUARD_VERSION=0.12.0
 
 # Quotes and backslashes go so a quoted evasion (artisan "migrate:fresh") meets the rule the plain form does.
 norm_cmd() {
@@ -39,8 +39,69 @@ norm_cmd() {
     | sed -e "s/[\"'\\\\]//g" -e 's/>/ > /g' -e 's/  */ /g' -e 's/^ //' -e 's/ $//'
 }
 
+# The CLIs whose rows name a verb right after them, read with an option between too. kubectl and aws rows name two words, and an option can stand between those.
+OPTION_CLIS='kubectl|helm|aws|terraform|tofu|docker|pulumi|npm|artisan'
+OPTION_FIRST_RE="[^a-z0-9_.-](($OPTION_CLIS) -|(kubectl|aws) [^ -][^ ]* -)"
+
+# takes(wr, w): 1 when w is an option of that wrapper or CLI whose value is the next word; env -S is absent: it splits its string into the utility and its arguments.
+TAKES_AWK='
+    function takes(wr, w,   l, s, x) {
+      if (wr == "env") { l = "unset|chdir|argv0"; s = "uCPa"; x = "uCPSa" }
+      else if (wr == "sudo") { l = "user|group|host|prompt|chdir"; s = "ughpCDrtUT"; x = s }
+      else if (wr == "doas") { l = ""; s = "aCu"; x = s }
+      else if (wr == "nice") { l = "adjustment"; s = "n"; x = s }
+      else if (wr == "ionice") { l = ""; s = "cnp"; x = s }
+      else if (wr == "time") { l = ""; s = "fo"; x = s }
+      else if (wr == "exec") { l = ""; s = "a"; x = s }
+      else if (wr == "kubectl") { l = "as|as-group|as-uid|as-user-extra|cache-dir|certificate-authority|client-certificate|client-key|cluster|context|kubeconfig|kuberc|log-flush-frequency|namespace|password|profile|profile-output|request-timeout|server|tls-server-name|token|user|username|v|vmodule"; s = "nsv"; x = s }
+      else if (wr == "helm") { l = "burst-limit|colou?r|content-cache|kube-apiserver|kube-as-group|kube-as-user|kube-ca-file|kube-context|kube-tls-server-name|kube-token|kubeconfig|namespace|qps|registry-config|repository-cache|repository-config"; s = "n"; x = s }
+      else if (wr == "aws") { l = "ca-bundle|cli-binary-format|cli-connect-timeout|cli-error-format|cli-read-timeout|color|endpoint-url|output|profile|query|region"; s = "" }
+      else if (wr == "docker") { l = "config|context|host|log-level|tlscacert|tlscert|tlskey"; s = "cHl"; x = s }
+      else if (wr == "pulumi") { l = "color|cwd|memprofilerate|otel-traces|profiling|stack|tracing|verbose"; s = "Csv"; x = s }
+      else if (wr == "npm") { l = "access|auth-type|before|ca|cache|cafile|cert|fetch-retries|fetch-timeout|globalconfig|https-proxy|include|key|location|loglevel|logs-dir|node-options|noproxy|omit|otp|prefix|preid|provenance-file|proxy|reg|registry|scope|script-shell|tag|umask|user-agent|userconfig|workspace"; s = "CLw"; x = s }
+      else if (wr == "artisan") { l = "env"; s = "" }
+      else return 0
+      if (l != "" && w ~ ("^--(" l ")$")) return 1
+      return s != "" && w ~ ("^-[^-" x "]*[" s "]$")
+    }
+'
+
 # Git rules are written ` git <subcommand>`, so the global options before it are dropped; where git does not lead only the short list goes, so quoted prose is not read as git.
-strip_git_global_options() { # normalised segment, lead word
+# cli prints each command of a raw command line that has an option before the words a row names, without it (artisan's goes behind the verb: --env and --force decide a verdict).
+# It reads words, so a quoted mention is one word; only a string a shell's -c, eval, ssh, su or trap runs is read as a command.
+strip_global_options() { # normalised segment, lead word | raw command (heredoc bodies stripped), cli, 1 when a shell reads the output
+  if [ "$2" = cli ]; then
+    printf '%s' "$1" | LC_ALL=C awk -v lone_brace=1 -v bare_subst=1 -v clis="^($OPTION_CLIS)$" -v piped="$3" "$SHELL_WORDS_AWK$TAKES_AWK"'
+      BEGIN { runs = "^(ssh|su|runuser|trap" (piped ? "|echo|printf" : "") ")$" }
+      function judge(   j, k, n, c, w, o, v, t, moved) {
+        word()
+        for (j = 1; j <= nw; j++) {
+          t = t " " wv[j]; c = tolower(base(wv[j]))
+          if (c !~ clis) continue
+          o = ""; v = ""; n = c ~ /^(kubectl|aws)$/ ? 2 : 1
+          for (k = j + 1; k <= nw && n; k++) {
+            w = wv[k]
+            if (w !~ /^-./) { v = v " " w; n--; continue }
+            if (w == "--") break
+            # These print or preview and lose nothing: the command stays as typed.
+            if (w ~ /^(-h|--?help|--?version|--dry-?run(=(client|server|true))?)$/) { o = ""; break }
+            # Behind the kubectl verb an unlisted option may hold a value: in delete -k ns, ns is a directory and no namespace.
+            if (v != "" && c == "kubectl" && !takes(c, w ~ /^--/ ? substr(w, 1, index(w "=", "=") - 1) : substr(w, 1, 2))) break
+            o = o " " w
+            if (takes(c, w) && k < nw) o = o " " wv[++k]
+          }
+          if (o != "") { t = t v (c == "artisan" ? o : ""); j = k - 1; moved = 1 }
+        }
+        gsub(/\n/, " ", t)
+        if (moved && !(t in seen)) { seen[t] = 1; print t }
+        queue()
+        for (j = 1; j <= nw; j++)
+          if (base(wv[j]) ~ runs && wv[j - 1] !~ /^-/) while (++j <= nw) if (wv[j] ~ /[ \t\n]/) q[++nq] = wv[j]
+        nw = 0; redir = 0
+      }
+      END { nq = 1; q[1] = buf; for (qi = 1; qi <= nq; qi++) scan(q[qi], 0) }'
+    return
+  fi
   local o='-C[[:space:]]+[^[:space:]]+|-c[[:space:]]+[^[:space:]]+|--(git-dir|work-tree|namespace)(=[^[:space:]]+|[[:space:]]+[^[:space:]]+)|--no-pager|--no-optional-locks|--literal-pathspecs|--bare' n=6
   [ "$2" = git ] && { o='-C[[:space:]]+[^[:space:]]+|-c[[:space:]]+[^[:space:]]+|--(git-dir|work-tree|namespace|config-env|attr-source|super-prefix|shallow-file)(=[^[:space:]]+|[[:space:]]+[^[:space:]]+)|--exec-path=[^[:space:]]+|-p|-P|--paginate|--no-pager|--no-optional-locks|--no-replace-objects|--no-lazy-fetch|--no-advice|--(literal|glob|noglob|icase)-pathspecs|--bare'; n=7; }
   printf '%s' "$1" | sed -E "s/(^|[[:space:]])git([[:space:]]+($o))+([[:space:]])/\\1git\\$n/g"
@@ -212,20 +273,7 @@ cc_strip_heredoc_bodies() {
 }
 
 lead_word() {
-  printf '%s' "$1" | awk '
-    # 1 when w is a wrapper option whose value is the next word; env -S is absent: it splits its string into the utility and its arguments.
-    function takes(wr, w,   l, s, x) {
-      if (wr == "env") { l = "unset|chdir|argv0"; s = "uCPa"; x = "uCPSa" }
-      else if (wr == "sudo") { l = "user|group|host|prompt|chdir"; s = "ughpCDrtUT"; x = s }
-      else if (wr == "doas") { l = ""; s = "aCu"; x = s }
-      else if (wr == "nice") { l = "adjustment"; s = "n"; x = s }
-      else if (wr == "ionice") { l = ""; s = "cnp"; x = s }
-      else if (wr == "time") { l = ""; s = "fo"; x = s }
-      else if (wr == "exec") { l = ""; s = "a"; x = s }
-      else return 0
-      if (l != "" && w ~ ("^--(" l ")$")) return 1
-      return w ~ ("^-[^-" x "]*[" s "]$")
-    }
+  printf '%s' "$1" | awk "$TAKES_AWK"'
     function lead(vals,   i, w, wr) {
       wr = ""
       for (i = 1; i <= NF; i++) {
@@ -346,6 +394,8 @@ match_rule_table() { # padded segment, the same lowercased, sql_ctx 0|1
   local segn="$1" segn_lc="$2" sql_ctx="$3" tier re what alt
   while IFS=$'\t' read -r tier re what alt; do
     [ -n "$tier" ] || continue
+    # A builtin test first: a command with an option before its verb walks the table twice, at a grep per row.
+    [[ $segn =~ $re || $segn_lc =~ $re ]] || continue
     case "$tier" in
       *sql) [ "$sql_ctx" -eq 1 ] || continue
             tier="${tier%sql}" ;;
@@ -699,7 +749,7 @@ under_cwd() { # absolute path with no ..
 
 # The word reader rm_backslash_target, git_gh_bypass and nested_commands prepend; each defines judge(). Quote removal as bash does it ($'…'
 # decodes \\ and \' only, any other escape reads as $), a redirection target is no word, and a $( ) or backtick substitution, an eval's words
-# and a shell's -c script are queued for a scan of their own. -v lone_brace=1 splits on a brace only standing alone, as bash does; 0 on every brace.
+# and a shell's -c script are queued for a scan of their own. -v lone_brace=1 splits on a brace only standing alone, as bash does; 0 on every brace. -v bare_subst=1 keeps an unquoted $( ) inside its word; else it splits there.
 SHELL_WORDS_AWK='
     { buf = (NR == 1 ? $0 : buf "\n" $0) }
     function word() { if (inw) { if (redir) redir = 0; else wv[++nw] = w }; w = ""; inw = 0 }
@@ -764,7 +814,7 @@ SHELL_WORDS_AWK='
           }
           inw = 1; continue
         }
-        if (c == "`") { i = cmdsub(s, i); continue }
+        if (c == "`" || bare_subst && c == "$" && nx == "(") { i = cmdsub(s, i); continue }
         if (c == "$" && nx == "\047") {
           for (i += 2; i <= n && (c = substr(s, i, 1)) != "\047"; i++) {
             if (c == "\\") { c = substr(s, ++i, 1); if (c != "\\" && c != "\047") c = "$" }
@@ -1764,9 +1814,9 @@ judge_segment() { # raw segment, the command it came from
   segn=$(norm_cmd "$seg")
   [ -n "$segn" ] || return 0
   segn_pre=$segn
-  segn=$(strip_git_global_options "$segn" "")
+  segn=$(strip_global_options "$segn" "")
   lead=$(lead_word "$segn")
-  [ "$lead" = git ] && segn=$(strip_git_global_options "$segn" git)
+  [ "$lead" = git ] && segn=$(strip_global_options "$segn" git)
   segn_lc=" $(printf '%s' "$segn" | tr '[:upper:]' '[:lower:]') "
   segn=" $segn "
 
@@ -1838,7 +1888,7 @@ judge_nested() { # raw command, heredoc bodies stripped
 
 # classify: raw command string -> VERDICT / V_WHAT / V_ALT / V_MATCH
 classify() {
-  local raw="$1" body body_lc="" full full_lc seg pipe_to_shell=0 sql_ctx=0
+  local raw="$1" body body_lc="" full full_lc seg pipe_to_shell=0 sql_ctx=0 piped=0 piped_re=' \| *(sudo )?[a-z]*sh( |$)'
 
   full=$(norm_cmd "$raw")
   full_lc=$(printf '%s' "$full" | tr '[:upper:]' '[:lower:]')
@@ -1870,6 +1920,15 @@ classify() {
     judge_segment "$seg" "$body"
     [ "$VERDICT" = "deny" ] && break
   done < <(split_segments "$body")
+
+  # Judged beside the walk, not instead of it: `rm helm -rf ~` names no helm command, and its -rf must stay.
+  if [ "$VERDICT" != "deny" ] && [[ " $full_lc" =~ $OPTION_FIRST_RE ]]; then
+    [[ " $full_lc " =~ $piped_re ]] && piped=1
+    while IFS= read -r seg; do
+      judge_segment "$seg" "$seg"
+      [ "$VERDICT" = "deny" ] && break
+    done < <(strip_global_options "$body" cli "$piped")
+  fi
 
   # The walk keeps a double-quoted span or a backtick in its segment, where a reader lead (echo "$(rm -rf /)") would skip what the shell runs.
   case "$body" in *'$('*|*'`'*) [ "$VERDICT" = "deny" ] || judge_nested "$body" ;; esac

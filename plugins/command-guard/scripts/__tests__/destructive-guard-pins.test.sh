@@ -54,7 +54,7 @@ decision_is() { # label want payload [env...]
 
 ALLOW_FILE=/p/.claude/destructive-guard-allow
 
-printf '== strip_git_global_options\n'
+printf '== strip_global_options\n'
 check_is 'git --no-pager and a spaced --work-tree are stripped before the table' 1 \
   'ASK    git reset --hard ' '' 'git --no-pager --work-tree /x reset --hard'
 check_is 'an unknown git global option stays, so the table never sees the subcommand' 0 \
@@ -73,6 +73,9 @@ check_is 'git led by sudo is still git: sudo git -P push --force denies' 2 'DENY
 check_is 'git led by env is still git: env git -P push --force denies' 2 'DENY   env git push --force ' '' 'env git -P push --force'
 check_is 'the 5c8ea5b1 options are stripped inside another command too: bash -c "git -C /x push --force" denies' 2 \
   'DENY   bash -c git push --force ' '' 'bash -c "git -C /x push --force"'
+check_is 'the verdict names the command without the option that stood before its verb' 2 'DENY   kubectl delete pvc x ' '' 'kubectl -n prod delete pvc x'
+check_is 'an artisan option goes behind the verb, so a rule that reads one still sees it' 1 \
+  'ASK    php artisan migrate --env=production --force ' '' 'php artisan --env=production --force migrate'
 
 printf '== lead_word: env\n'
 check_is 'env is a wrapper: env rm -rf / denies as rm -rf / does' 2 'DENY   env rm -rf / ' '' 'env rm -rf /'

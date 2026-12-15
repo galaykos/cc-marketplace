@@ -45,6 +45,14 @@ importantly, what is not.
    so `git -C /x push --force` is judged as `git push --force`; inside another
    command's text only `-C`, `-c`, `--git-dir`, `--work-tree`, `--namespace`,
    `--no-pager`, `--no-optional-locks`, `--literal-pathspecs` and `--bare` are.
+   `kubectl`, `helm`, `aws`, `terraform`, `tofu`, `docker`, `pulumi`, `npm` and `artisan` are read
+   with an option before the verb too (0.12.0): such a command is judged a second time without
+   it, so `kubectl -n prod delete pvc x`, `aws s3 --profile prod rm … --recursive` and `terraform
+   -chdir=infra destroy` get the verdict of their option-last forms. That holds behind any
+   wrapper (`timeout 60 kubectl …`, `docker compose exec app php artisan …`) and in a string a
+   shell's `-c`, `eval`, `ssh`, `su -c` or `trap` runs, or an `echo` pipes into a shell. A quoted
+   mention (`gh pr create --title "fix kubectl -n prod delete pvc"`) is one word and stays
+   silent, and so does a `--help`, `--version` or `--dry-run` before the verb.
    `git clean` with `-n`/`--dry-run` is a reader and skipped, unless that `-n` is
    the pattern `-e`/`--exclude` (or any abbreviation, `--e` too) takes, a path after
    `--`, or cancelled by a later `--no-dry-run`. The `-x` deny reads only a
@@ -227,6 +235,16 @@ shapes. It cannot see:
   are stripped the value's end cannot be told from the subcommand — or behind
   `-P`, `--exec-path=…` or any other option outside the short list when git does
   not lead the segment (`bash -c "git -P push --force"` passes): a miss;
+- **an option before the verb of a ruled CLI step 3 does not name** — `rails`, `rake`,
+  `manage.py`, `prisma`, `sequelize`, `typeorm`, `knex`, `alembic`, `supabase`, `flyway`,
+  `liquibase`, `wp`, `gcloud` before `storage … rm`, `heroku` before `pg:reset`, `gh`, `vagrant`,
+  `vercel`, `railway`, `netlify` and `crontab`: `alembic -c x.ini downgrade base` and `flyway
+  -url=… clean` pass. **Standing: gate** — `destructive-guard.test.sh` fails when this list and
+  the guard disagree. For the CLIs it does read, a miss: an unlisted option with a spaced value
+  (`npm --cidr x publish`; its value is read as the verb, the lists are in `TAKES_AWK`), an
+  option of the verb's own between `kubectl delete` and the resource (`kubectl delete --force
+  pvc x` asks, not denies), a command in a here-string (`bash <<< "…"`) or a quoted argument of
+  another runner (`watch '…'`, `flock -c '…'`);
 - **wrapper options outside the list**. An unlisted value-taking option (sudo
   `-R`/`-c`/`-a`, `--chroot`, `--login-class`; ionice `-P`/`-u`; FreeBSD env
   `-L`) or a spaced long form not listed (`ionice --class 3`) has its value read
