@@ -73,20 +73,22 @@ A **live `.env`** is judged by state too. `cp .env.example .env` in a clone with
 `.env` is the setup step and passes; the same command over an existing `.env`
 that git has no clean copy of is denied, as are `mv`/`install`/`ln`/`rsync`/`tee`
 onto it, a truncating `>` onto `.env.*`, and `artisan key:generate` when the file
-already holds an `APP_KEY` (`--show` passes — it writes nothing). After a `cd` the
-guard cannot tell which `.env` a relative path lands on, so it denies. Since 0.12.0 so is
-`rm` of one at any path (`rm apps/api/.env`), unless git holds a clean copy or it is not there;
-a bare `rm .env` is denied whatever the state, and `rm .env.example` passes. A plain `rm` of
+already holds an `APP_KEY` (`--show` passes — it writes nothing). Since 0.12.0 `rm` of one is
+denied at any path (`rm apps/api/.env`), unless git holds a clean copy or it is not there; a bare
+`rm .env` is denied whatever the state, and `rm .env.example` passes. After a `cd` the guard
+cannot tell which `.env` a relative path lands on, so it denies.
+
+Since 0.12.0 a plain `rm` of a **file nobody can rebuild** asks when git cannot give it back:
 `*.sqlite`, `*.sqlite3`, `*.db`, `*.tfstate`, `*.tfstate.backup`, `*.key`, `*.pem`, `*.p12`,
-`*.pfx`, `id_rsa`, `id_ed25519` or `id_ecdsa` asks when git cannot give it back. Any other file
-passes, as do the temp directory, `.terraform/` and a database with `test` or `testing` as a whole
-word of its path. A
-**`cd` that must fail** is denied too: an absolute target that does not exist,
+`*.pfx`, `id_rsa`, `id_ed25519` or `id_ecdsa`. Any other name passes, as do the temp directory,
+`.terraform/` and a database with `test` or `testing` as a whole word of its path.
+
+A **`cd` that must fail** is denied too: an absolute target that does not exist,
 not created earlier in the command, whose chain ends in `;` — the Bash tool keeps
 its working directory, so every step after the `;` would run in the live tree.
-That deny invites the corrected retry (`test -d` first, then `&&`). Both exist
-because of one 2026-09-24 incident: a hand-built worktree was never created,
-`cd /tmp/… && …; cp .env.example .env && php artisan key:generate` ran in the
+That deny invites the corrected retry (`test -d` first, then `&&`). This check and the
+`.env` overwrite one exist because of one 2026-09-24 incident: a hand-built worktree was never
+created, `cd /tmp/… && …; cp .env.example .env && php artisan key:generate` ran in the
 real repo, and the credentials and the key were gone.
 
 It reads through the usual disguises — quotes (`artisan "migrate:fresh"`),
@@ -94,25 +96,31 @@ wrappers (`bash -c`, `eval`, `docker compose exec`), extra whitespace, `&&`
 chains, heredocs fed to a shell or SQL client — and skips read-only commands, so searching for a string is
 never confused with running it. Any other heredoc body (`cat > f <<EOF`, `python3 - <<EOF`)
 is data and is not read, unless the guard cannot rule out a shell reading it (rules.md lists
-when): judging every body line by line pushed a 21 KB command past the hook's 15 s
-timeout. A judgment still running after 12 s now asks instead, on every CLI version; from
-Claude Code 2.1.295 a guard that cannot start, or one the host times out, blocks the call (see
-[Failure mode](#failure-mode)). It also covers MCP tools that shell out or run
+when) or it holds a `curl … | sh` that something may run: judging every body line by line pushed a
+21 KB command past the hook's 15 s timeout. A judgment still running after 12 s now asks instead, on
+every CLI version; from Claude Code 2.1.295 a guard that cannot start, or one the host times out,
+blocks the call (see [Failure mode](#failure-mode)).
+
+It also covers MCP tools that shell out or run
 SQL, which are the same hole under a different tool name: those named `…execute_terminal_command`,
 `…run_command`, `…shell_command` or `…run_in_terminal`, `…execute_sql_query`, `…execute_sql` or
 `…run_sql`, and lerd's `exec` when it runs artisan. The list is by name, so a documentation search
-called `query` or a migration tool is never judged. It reads through `env` and
+called `query` or a migration tool is never judged.
+
+It reads through `env` and
 every documented git global option before the subcommand, and does not take
 `git clean … -e -n` for a dry run (`-n` is the exclude pattern there). Since 0.12.0 it reads
 through an option before the verb of `kubectl`, `helm`, `aws`, `terraform`, `tofu`, `docker`,
 `podman`, `sail`, `pulumi`, `cdk`, `dotnet ef`, `npm` and the publishers beside it, and `artisan`
-too: `kubectl -n prod delete pvc x` is denied as `kubectl delete pvc x -n prod` is, behind a wrapper or inside `bash -c "…"` as well, while a quoted mention of
-it (a PR title, a commit message) stays silent. A preview by the CLI's own flag passes, on the
-deny tier too: `npm publish --dry-run`, `kubectl delete … --dry-run=client`, `helm uninstall …
---dry-run`, `aws s3 rm … --dryrun`, `git push --force --dry-run`; `--dry-run=false` and a real
-command chained behind the preview do not. It misses a git subcommand behind a `-C`/`-c`
-value holding a space, and the verb of another ruled CLI behind a leading option (`alembic -c
-x.ini downgrade base`); those CLIs and the wrapper and git-option limits are listed in rules.md.
+too: `kubectl -n prod delete pvc x` is denied as `kubectl delete pvc x -n prod` is, behind a wrapper
+or inside `bash -c "…"` as well, while a quoted mention of it (a PR title, a commit message) stays
+silent. It misses a git subcommand behind a `-C`/`-c` value holding a space, and the verb of another
+ruled CLI behind a leading option (`alembic -c x.ini downgrade base`); those CLIs and the wrapper and
+git-option limits are listed in rules.md.
+
+A **preview** by the CLI's own flag passes, on the deny tier too: `npm publish --dry-run`,
+`kubectl delete … --dry-run=client`, `helm uninstall … --dry-run`, `aws s3 rm … --dryrun`,
+`git push --force --dry-run`. `--dry-run=false` and a real command chained behind the preview do not.
 
 Full rule list, the reading algorithm, and the guard's stated limits:
 [`skills/destructive-commands/references/rules.md`](skills/destructive-commands/references/rules.md).
@@ -161,20 +169,22 @@ spelling above to a note or an ask, the silent neighbours to no note, and the pa
 ## The second hook: an ask before the agent edits its own guardrails, a note on the rest
 
 `hooks/config-guard.sh` is a separate `PreToolUse` hook on file writes; on a Bash
-command it reads only the files the command writes. It never denies. When a
+command it reads only the files the command writes, moves or removes. It never denies. When a
 `Write`/`Edit` (or an MCP `create_new_file`) targets an **existing** file, it returns
 **`ask`** only for the agent's own permission and guard surface: `.claude/settings.json` and
-its variants, any `hooks.json`, a hook script under the `hooks/` dir that holds a `hooks.json`
-(a React app's `src/hooks/` is ordinary source), and this plugin's
-[strictness file](#making-one-project-stricter). For the rest of the list it adds a
+its variants, any `hooks.json`, whatever `.claude/hooks/` holds, a hook script under the `hooks/`
+dir that holds a `hooks.json` (a React app's `src/hooks/` is ordinary source), and this plugin's
+[strictness file](#making-one-project-stricter). A Bash command that takes one of those away
+(`rm`, `unlink`, `mv`, `git rm`, `git mv`), empties it (`truncate`, a redirect) or puts another
+file over it (`cp`, `mv`) asks as well. For the rest of the list it adds a
 **note** the user sees (a `systemMessage`) and lets the write run: `plugin.json` /
 `marketplace.json`, the lint, type-check and test configs a build fails on (`.eslintrc*`, `eslint.config.*`,
-`biome.json`, `.rubocop.yml`, `ruff.toml`, `.flake8`, `setup.cfg`, `pytest.ini`,
-`pyproject.toml`, `phpstan.neon[.dist]`, `psalm.xml[.dist]`, `.php-cs-fixer*.php`,
-`.golangci.y[a]ml`, `clippy.toml`, `tsconfig.json`, `mypy.ini`, `.stylelintrc*`,
-`phpunit.xml[.dist]`, `jest.config.*`, `vitest.config.*`, `.mocharc*`, `karma.conf.*`,
+`biome.json[c]`, `pint.json`, `.rubocop.yml`, `ruff.toml`, `.flake8`, `setup.cfg`, `pytest.ini`,
+`pyproject.toml`, `phpstan.neon[.dist]`, `phpstan.dist.neon`, `psalm.xml[.dist]`, `.php-cs-fixer*.php`,
+`.golangci.y[a]ml`, `clippy.toml`, `tsconfig.json`, `tsconfig.*.json`, `mypy.ini`, `.stylelintrc*`,
+`phpunit.xml[.dist]`, `jest.config.*`, `vitest.config.*`, `playwright.config.*`, `.mocharc*`, `karma.conf.*`,
 `.coveragerc`, `.nycrc*`, `codecov.yml`), CI config (`.github/workflows/*.y[a]ml`,
-`.gitlab-ci.yml`), git hooks (`.git/hooks/*`, `.husky/*`, `.pre-commit-config.yaml`,
+`.gitlab-ci.yml`, `Jenkinsfile`), git hooks (`.git/hooks/*`, `.husky/*`, `.pre-commit-config.yaml`,
 `lefthook.yml`), the dependency checkers' configs (`deptrac.yaml`, `deptrac.php`, `depfile.yaml`,
 `.dependency-cruiser.*`, `.importlinter`, `archunit.properties`), analyzer baselines
 (`phpstan-baseline.neon[.dist]`, `phpstan-baseline.php`, `psalm-baseline.xml`,
@@ -218,9 +228,10 @@ What it does not do, stated because an ask or a note reads stronger than it is: 
 adding a rule and deleting one look identical to it and the prompt says so. A file that does not exist yet is allowed through — creating a config
 is not relaxing one. An MCP `apply_patch` names no single path and passes silently.
 A Bash write onto one of these files (a redirect, `tee`, `sed -i`)
-is read too — not a python or php write, a `cp`/`mv` destination or a path held
-in a variable — and a plain `rm` of a config other than the strictness file passes both
-hooks: the command guard judges only `rm -r`, a secrets `.env`, and a database, Terraform state or key file. And it self-exempts
+is read too, not a python or php write, an `install`, `ln`, `rsync` or `dd`, or a path held in a
+variable. A removal, a move or a copy is read for the guard surface only: `rm tsconfig.json` draws
+nothing. Missed: one that names the whole directory (`rm -r .claude`) or a glob, a relative path
+after a `cd` in the same command, and an `rm` behind `bash -c` or `xargs`. And it self-exempts
 inside a marketplace repository — one with `.claude-plugin/marketplace.json` at the git
 root — which edits these files as its product.
 
@@ -414,7 +425,7 @@ deny git push( |$)
   ignored, the built-in verdicts stand, and each command carries one note saying why. The note
   is a `systemMessage` for you, not text for the model; `--check` prints it as a `NOTE` line.
 - config-guard asks before a `Write`, `Edit` or Bash redirect, `tee` or `sed -i` changes an
-  existing one, and before `rm`, `unlink`, `mv`, `git rm` or `git mv` removes it: removal only
+  existing one, and before a Bash command removes or replaces it: removal only
   loosens, and a strict deny's reason names the file. Creating one is silent, since a new file can
   only add strictness. Removing its whole `.claude` directory, or by glob, is not read here.
 
@@ -489,10 +500,10 @@ Standing markers per the marketplace convention (see
 | `.claude/command-guard-strict` | **gate** | raises a listed command to ask or deny; a loosening line is skipped with a note; tested |
 | `/command-guard:check --settings` | **gate** for its rules, **recorded** for its use | prints one line per risky setting when you run it; nothing runs it for you |
 | agent writes to the allow-file | **gate** | denied on `Write`/`Edit`; a Bash command naming it passes only when every segment is a pure read (`cat`, `grep`, `git log`, …) |
-| agent writes to a settings or hooks file, a plugin hook script or the strictness file | **gate**, with a human in it — `config-guard.sh` | a permission prompt on an existing file; it reads the path, so whether the change *weakens* anything is **agent-graded** |
+| agent writes to, removes or replaces a settings or hooks file, a plugin hook script or the strictness file | **gate**, with a human in it — `config-guard.sh` | a permission prompt on an existing file; it reads the path, so whether the change *weakens* anything is **agent-graded** |
 | agent writes to a lint, test or CI config, git hook, manifest or analyzer baseline, or runs a baseline regenerate | **gate** for the note — `config-guard.sh` | a `systemMessage` the user sees; the write runs; whether it weakens a check is the user's read |
 | the classification rules themselves | **gate**, tested | the assertions in `scripts/__tests__/destructive-guard.test.sh`, run in CI for every plugin harness — recount: `bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh \| tail -1` |
-| recoverability of `rm -rf`, the git discards, `find -delete`, `shred` | **gate**, tested | asserted against throwaway git repo fixtures (clean, dirty, untracked, ignored), not a mock; fails closed to `ask` on any git error |
+| recoverability of `rm -rf`, a plain `rm` of a database, state or key file, the git discards, `find -delete`, `shred` | **gate**, tested | asserted against throwaway git repo fixtures (clean, dirty, untracked, ignored), not a mock; fails closed to `ask` on any git error |
 | "do not rephrase a denied command" | **recorded** | it is instruction text in the deny reason and in the skill; nothing detects a rephrase attempt |
 | coverage of destructive shapes | **unenforceable** | the rule table matches known shapes; a command inside a script, a Makefile target, an npm script, or application code is invisible to it |
 

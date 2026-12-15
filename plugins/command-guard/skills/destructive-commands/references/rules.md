@@ -187,8 +187,8 @@ database drop`, `pnpm publish`, `cargo publish`, `poetry publish` and `yarn npm 
 `--repository testpypi`, and for twine a `--repository-url` on `test.pypi.org` or the same in
 `TWINE_REPOSITORY` or `TWINE_REPOSITORY_URL` before the command. A help call passes the same way
 for `tofu destroy`, `cdk destroy`, `podman volume rm|prune`, `dotnet ef database drop` and the
-publishers beside npm. Yarn 1's `yarn publish` has no dry run and ignores the option, so it asks. `cdk destroy` has no dry run and ignores
-the option, so it is denied with one. The last value
+publishers beside npm. Yarn 1's `yarn publish` and `cdk destroy` have no dry run and ignore the
+option, so with one the first still asks and the second is still denied. The last value
 wins (`--dry-run=false`, `--dry-run false`, `=none`, `--no-dry-run` are real), each command of
 a chain is judged alone, inside a `bash -c "…"` too, and another CLI's flag, a flag behind `--`
 or one that is an option's value (`--tag dry-run`) is no preview. Any other spelling asks or
@@ -260,7 +260,7 @@ shapes. It cannot see:
 - a **heredoc body fed to anything but a shell or SQL client** — `python3 - <<EOF`,
   `node -`, `at`, a shell function or alias — written to a script a later line runs
   (`cat > x.sh <<EOF … EOF; bash x.sh`), or read into a variable by `read`: not
-  read. Reading every body line by line took 22.6 s on a 21 KB command, past the
+  read, but for the `curl … | sh` text above. Reading every body line by line took 22.6 s on a 21 KB command, past the
   hook's 15 s timeout. A huge body fed to a shell, `ssh` or a SQL client, or kept
   because its `<<` could not be placed or a later line may run it, is still read:
   past 12 s the guard stops and asks, on every CLI version. A run the host times out
@@ -301,7 +301,7 @@ shapes. It cannot see:
   `vercel`, `railway`, `netlify` and `crontab`: `alembic -c x.ini downgrade base` and `flyway
   -url=… clean` pass. **Standing: gate** — `destructive-guard.test.sh` fails when this list and
   the guard disagree. For the CLIs it does read, a miss: an unlisted option with a spaced value
-  (`npm --cidr x publish`; its value is read as the verb, the lists are in `TAKES_AWK`), an
+  (`npm --cidr x publish`; its value is read as the verb, the lists are in `TAKES_AWK`), a
   ruled tool under another name (`npx aws-cdk destroy`, `npm run cdk -- destroy`, `dotnet-ef`, `pn publish`), an
   option of the verb's own between `kubectl delete` and the resource (`kubectl delete --force
   pvc x` asks, not denies), a command in a here-string (`bash <<< "…"`) or a quoted argument of
@@ -410,8 +410,7 @@ literal `d` and `\s` works only with glibc. A line that would lower a verdict (`
 on a denied command) is skipped with a note. A malformed line, a regex that does not compile or a
 file over 16,384 bytes makes the guard ignore the whole file, with a note; the built-in verdicts
 stand. The allow-file is read after it, so an allow-file line still releases a command this file
-raised. config-guard asks before an existing one is changed or removed (`rm`, `unlink`, `mv`,
-`git rm`, `git mv`). **Standing: gate** — `destructive-guard.test.sh`, `== project strictness
+raised. config-guard asks before an existing one is changed, replaced or removed. **Standing: gate** — `destructive-guard.test.sh`, `== project strictness
 file`; `config-guard.test.sh`.
 
 `/command-guard:check --settings` runs `scripts/settings-lint.sh`, which reads the project and
@@ -424,7 +423,7 @@ Environment (set in the user's shell, before starting the session — a command
 string cannot reach it): `CLAUDE_DESTRUCTIVE_GUARD=ask` turns every deny into a
 prompt, `=deny-only` keeps every hard stop and drops the ask tier, `=off` disables
 the guard entirely. The plugin's other hook — `config-guard.sh`, an `ask` on a write
-to an existing settings / `hooks.json` / plugin hook-script / strictness file, and a note (no
+to an existing settings / `hooks.json` / plugin hook-script / strictness file or its removal from Bash, and a note (no
 prompt) on one to a plugin-manifest / lint, test, CI or git-hook config file or an analyzer
 baseline (`phpstan-baseline.neon`, `psalm-baseline.xml`, `eslint-suppressions.json`), and on a
 command that regenerates one — is silenced by `CC_CONFIG_GUARD=off` and by either of the two values above

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # config-guard.test.sh — asserts hooks/config-guard.sh asks on Edit and Bash writes to the agent's existing settings, hooks and strict file
-#   and on a Bash removal of command-guard-strict, notes (no prompt) the other listed configs, stays silent on the rest, and checks its
+#   and on a Bash removal or replacement of one, notes (no prompt) the other listed configs, stays silent on the rest, and checks its
 #   marketplace self-exemption, both off-switches and fail-open.
 # Why, limits, history: rationale/derivations/plugin-command-guard.md § plugins/command-guard/scripts/__tests__/config-guard.test.sh
 set -u
@@ -257,6 +257,39 @@ for c in "rm .claude/command-guard-strict.bak" "cp .claude/command-guard-strict 
          "ls # rm .claude/command-guard-strict"; do
   bash_allows "$c" "bash: $c is silent"
 done
+# 0.12.0: the other files whose Edit asks are held the same way, and so is what a cp, mv, truncate or redirect puts over one.
+printf 'x\n' > "$T/new.json"; printf 'x\n' > "$T/settings.json"; printf 'x\n' > "$T/.claude/settings.json.bak"
+for c in "rm .claude/settings.json" "cp /dev/null .claude/settings.json" "cp new.json .claude/settings.json" "mv .claude/settings.json /tmp/cg-old" \
+         "git rm .claude/settings.json" "git -C .claude rm settings.json" "truncate -s 0 .claude/settings.json" "cp settings.json .claude/" \
+         "cp -t .claude settings.json" "cp <(echo {}) .claude/settings.json" "jq . .claude/settings.json > /tmp/cg-new && mv /tmp/cg-new .claude/settings.json" \
+         ": >| .claude/settings.json" "echo {} 1> .claude/settings.json" "rm -f a b c d e f g h 2>/dev/null .claude/settings.json" \
+         "if [ -f new.json ]; then rm .claude/settings.json; fi"; do
+  bash_asks "$c" "bash: $c asks" settings.json
+done
+bash_asks "rm .claude/settings.local.json" "bash: rm .claude/settings.local.json asks" settings.local.json
+bash_asks "unlink hooks/hooks.json" "bash: removing a hooks manifest asks" hooks.json
+bash_asks "cp new.json hooks/hooks.json" "bash: a cp onto a hooks manifest asks" hooks.json
+bash_asks "mv hooks/guard.sh /tmp/cg-old" "bash: moving a hook script away asks" guard.sh
+bash_asks "rm plugins/x/hooks/lib/util.sh" "bash: removing a script nested under a plugin's hooks/ asks" util.sh
+bash_asks "cp new.json .claude/command-guard-strict" "bash: a cp onto command-guard-strict asks" command-guard-strict
+bash_asks "cp new.json settings-link.json" "bash: a cp through a link to a settings file asks" settings-link.json
+out=$(fire_bash "cp new.json .claude/settings.json" | jq -r '.hookSpecificOutput.permissionDecisionReason // empty' 2>/dev/null)
+case "$out" in 'command-guard: replacing a Claude Code settings file (`settings.json`).'*) ok "the ask for a cp onto a file says replacing" ;;
+  *) bad "the ask for a cp onto a file says replacing" "${out:-<silent>}" ;; esac
+for c in "rm .claude/settings.json.bak" "rm .claude/settings.absent.json" "cp .claude/settings.json /tmp/cg-copy" "cp .claude/settings.json .claude/settings.json.bak" \
+         "rm tsconfig.json" "cp new.json tsconfig.json" "mv tsconfig.json /tmp/cg-old" "rm src/hooks/useAuth.js" "rm .git/hooks/pre-commit" \
+         "git rm --cached .claude/settings.local.json" "grep rm .claude/settings.json" "diff <(cat new.json) .claude/settings.json" \
+         'git commit -m "say \"x\"; rm .claude/settings.json now"' $'cat > notes.txt <<\'EOF\'\nrm .claude/settings.json\nEOF'; do
+  bash_allows "$c" "bash: $(printf '%s' "$c" | head -n 1) is silent"
+done
+# 0.12.0: configs the list lacked; a name is matched whole, so a look-alike is silent.
+for f in playwright.config.ts playwright.config.mjs phpstan.dist.neon tsconfig.app.json pint.json biome.jsonc Jenkinsfile; do
+  printf 'x\n' > "$T/$f"; notes "$T/$f" "$f is a note"
+done
+for f in Jenkinsfile.md playwright.config.helper.ts phpstan.dist.neon.bak tsconfig.app.json.bak src/a.ts; do
+  printf 'x\n' > "$T/$f"; allows "$T/$f" "$f is silent"
+done
+
 mv "$T/.claude/command-guard-strict" "$T/strict.keep"
 bash_allows "rm .claude/command-guard-strict" "bash: removing an absent command-guard-strict is silent"
 bash_allows "printf 'ask ^npm publish\\n' > .claude/command-guard-strict" "bash: creating command-guard-strict is silent"
