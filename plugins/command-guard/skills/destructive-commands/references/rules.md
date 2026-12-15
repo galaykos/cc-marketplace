@@ -108,7 +108,8 @@ Shared or production state: `push --force-with-lease` · `push --delete` and its
 (`push origin :branch`; 0.11.0, a deny before) · `artisan migrate --force` ·
 `kubectl delete <pod>`, `helm uninstall`, `terraform apply -auto-approve`, `docker system prune` ·
 `npm publish`, and since 0.12.0 `pnpm publish`, `yarn publish` (`yarn workspace <name> publish` too),
-`cargo publish`, `twine upload`, `gem push` and `poetry publish` · `gh api -X|--method DELETE` on a sub-resource · `curl … | sh` · a `DELETE FROM` or an `UPDATE … SET`
+`cargo publish`, `twine upload`, `gem push` and `poetry publish` · `gh api -X|--method DELETE` on a sub-resource ·
+a script run as it comes off the network, `curl … | sh` and its other spellings (below) · a `DELETE FROM` or an `UPDATE … SET`
 with no `WHERE` in the same statement (a `WHERE` on a later heredoc line counts), in a SQL client ·
 review or comment text published under the user's name: `gh pr review` with a verdict or body,
 `gh pr comment`, `gh issue comment`, a `gh api` POST/PATCH/PUT to a pull request's `reviews` or
@@ -124,6 +125,18 @@ supplies · `chmod -R 777|666` on a path outside the task's folder · since 0.12
 restore or that is not there, `.terraform/`, and a database with `test` or `testing` as a whole word
 of its path (`my-test.db`, `storage/testing/app.db`, not `latest.sqlite` or `tests/app.db`). A
 glob, a `$` or a relative path after a `cd` asks, and for an env file denies.
+
+**A downloaded script** (since 0.12.0 read off the words the shell runs, not by a regex over the text)
+asks when `curl` or `wget` feeds a shell that reads stdin (`| sh`, `| sudo -E bash -`, `| /bin/bash`,
+`| bash -s -- args`, behind `tee` or `sed`, a group, `docker exec`, `ssh`) or a bare `python3`,
+`perl`, `ruby`, `node` or PHP, with or without `-`; when a shell, `source` or an interpreter is
+given it as `<(curl …)` or a here-string; and when `$(curl …)` is itself the code: `bash -c
+"$(curl …)"`, `eval "$(curl …)"`, `python3 -c "$(curl …)"`. Silent: a download into a file, a
+variable, an argument (`bash -c "echo $(curl …)"`) or a filter (`jq`, `python3 -m json.tool`,
+`python3 parse.py`, `bash parse.sh`), and a mention in quotes, a comment or a document. Missed: a
+file downloaded and run in one command (`curl -o i.sh … && sh i.sh`: the advice is to read it
+between the two), a variable run later, another downloader or interpreter, and a string another
+runner reads (`watch '…'`, `python3 -c "os.system('…')"`).
 
 **Judged by state** (0.11.0): silent when git holds a copy of everything the command would lose; each
 asks without looking after a `cd`, a `git -C`/`--git-dir`/`--work-tree` or a `$` in its target.

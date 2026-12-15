@@ -916,6 +916,16 @@ long. Harness:
 - **argv.** jq's `@sh` quotes each argument, so the word readers see what artisan gets. The flat reading still sees the text inside an argument, as it does for a quoted Bash argument.
 - **lerd's other actions pass,** `console` and `composer` too: the card's line. `path` is not read, so a state-judged verdict (`key:generate`) looks at the session's directory.
 
+### A downloaded script in any spelling (0.12.0, 2026-12-15)
+
+- **Asked.** Probe CG5 of the gap hunt. `check_whole` held one regex, `(curl|wget) .*\| *(sudo )?[a-z]*sh( |$)`, over the flat text: it missed every spelling but the pipe, and asked on a `grep` for the pattern. A wider regex was ruled out by the card for that second reason.
+- **Shape.** `runs_download` walks the commands with `SHELL_WORDS_AWK`, which gained three facts a `judge()` may read: `sep`, `rdir` and `here`. It follows one bit, whether stdin comes off the network, along a pipeline, into groups, loops and a nested shell's text. A `$( )` that stands where code is expected is only noted, since the reader scans its text later; at the end the note is settled against the texts whose output was a download.
+- **Command words.** `lead_at` is `lead_word`'s loop, moved to `TAKES_AWK` and reading an array, so both share the wrapper rules; this reader passes `timeout`, `stdbuf`, `setsid` and the shell's keywords as further words to pass over. `lead_word` does not, which would widen the reader exemption. The move lost its fallback on the first try (`sudo -u rm -rf /` came back as a read), and the pins harness caught it.
+- **Interpreters.** `python3` counts bare or with `-`, plain flags allowed, as the card says; `perl`, `ruby`, `node` and `php` the same, and `php --`, how Composer's installer is documented. A shell counts unless it has a script operand or `-c`; a `-c` text inherits the stdin bit, so `curl … | bash -c 'bash -s'` asks. Any name that ends in `sh` still counts as a shell, as in the regex.
+- **Looser than before, on purpose.** `curl … | bash parse.sh`, `| bash -c 'cat > f'`, `| ssh host cat` and `curl … || bash start.sh` asked and run nothing that was downloaded; a quoted mention, a comment and a document asked too. A script named in a string no shell of this command runs passes now: `python3 -c "os.system('curl x | sh')"`, `echo '… curl x | sh' | crontab -`.
+- **Cost.** One awk for a command that names `curl` or `wget` beside a pipe, a bracket, a backtick or `<<<`; the old regex cost every command a `printf | grep`, which is gone.
+- **Residual.** rules.md lists the misses. `eval "$(command -v curl …)"` asks: `command` is read as a wrapper whatever its flag.
+
 ## plugins/command-guard/hooks/config-guard.sh
 
 ### Header

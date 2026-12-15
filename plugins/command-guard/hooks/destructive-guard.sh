@@ -52,6 +52,8 @@ TAKES_AWK='
       else if (wr == "nice") { l = "adjustment"; s = "n"; x = s }
       else if (wr == "ionice") { l = ""; s = "cnp"; x = s }
       else if (wr == "time") { l = ""; s = "fo"; x = s }
+      else if (wr == "timeout") { l = "kill-after|signal"; s = "ks"; x = s }
+      else if (wr == "stdbuf") { l = "error|input|output"; s = "eio"; x = s }
       else if (wr == "exec") { l = ""; s = "a"; x = s }
       else if (wr == "kubectl") { l = "as|as-group|as-uid|as-user-extra|cache-dir|certificate-authority|client-certificate|client-key|cluster|context|kubeconfig|kuberc|log-flush-frequency|namespace|password|profile|profile-output|request-timeout|server|tls-server-name|token|user|username|v|vmodule"; s = "nsv"; x = s }
       else if (wr == "helm") { l = "burst-limit|colou?r|content-cache|kube-apiserver|kube-as-group|kube-as-user|kube-ca-file|kube-context|kube-tls-server-name|kube-token|kubeconfig|namespace|qps|registry-config|repository-cache|repository-config"; s = "n"; x = s }
@@ -77,6 +79,20 @@ TAKES_AWK='
       else return 0
       if (l != "" && w ~ ("^--(" l ")$")) return 1
       return s != "" && w ~ ("^-[^-" x "]*[" s "]$")
+    }
+    # The index in a[1..n] of the word that is run, behind wrappers, their options and VAR= words, or 0; more: further words to pass over, as |timeout.
+    function lead_at(a, n, vals, more,   i, w, wr) {
+      wr = ""
+      for (i = 1; i <= n; i++) {
+        w = a[i]
+        if (w ~ ("^(sudo|doas|nohup|time|command|builtin|exec|nice|ionice" more ")$")) { wr = w; continue }
+        if (w ~ /^(.*\/)?env$/) { wr = "env"; continue }
+        if (w ~ /^[A-Za-z_][A-Za-z0-9_]*=/) continue
+        if (w ~ /^-/) { if ((vals || wr == "env") && takes(wr, w)) i++; continue }
+        if (wr == "timeout" && w ~ /^[0-9]/) continue
+        return i
+      }
+      return 0
     }
 '
 
@@ -288,22 +304,11 @@ cc_strip_heredoc_bodies() {
 
 lead_word() {
   printf '%s' "$1" | awk "$TAKES_AWK"'
-    function lead(vals,   i, w, wr) {
-      wr = ""
-      for (i = 1; i <= NF; i++) {
-        w = $i
-        if (w ~ /^(sudo|doas|nohup|time|command|builtin|exec|nice|ionice)$/) { wr = w; continue }
-        if (w ~ /^(.*\/)?env$/) { wr = "env"; continue }
-        if (w ~ /^[A-Za-z_][A-Za-z0-9_]*=/) continue
-        if (w ~ /^-/) { if ((vals || wr == "env") && takes(wr, w)) i++; continue }
-        sub(/^.*\//, "", w)
-        return w
-      }
-      return ""
-    }
     # A value skip that leaves no command word (sudo -u rm -rf /) falls back to the unskipped reading, so a misread value keeps the old verdict.
-    { l = lead(1); if (l == "") l = lead(0); print l }'
+    function lead(vals,   i, w) { i = lead_at(a, n, vals, ""); w = i ? a[i] : ""; sub(/^.*\//, "", w); return w }
+    { n = split($0, a, " "); l = lead(1); if (l == "") l = lead(0); print l }'
 }
+
 
 READERS=' echo printf cat grep egrep fgrep rg ag ack less more head tail wc sort uniq jq yq column ls tree stat file diff comm man which type printenv true false date basename dirname pwd '
 
@@ -852,10 +857,10 @@ under_cwd() { # absolute path with no ..
 
 # The word reader rm_backslash_target, git_gh_bypass and nested_commands prepend; each defines judge(). Quote removal as bash does it ($'…'
 # decodes \\ and \' only, any other escape reads as $), a redirection target is no word, and a $( ) or backtick substitution, an eval's words
-# and a shell's -c script are queued for a scan of their own. -v lone_brace=1 splits on a brace only standing alone, as bash does; 0 on every brace. -v bare_subst=1 keeps an unquoted $( ) inside its word; else it splits there.
+# and a shell's -c script are queued for a scan of their own. judge() may read sep, the separator that ended the command, rdir, the last redirection operator, and here, a here-string's text. -v lone_brace=1 splits on a brace only standing alone, as bash does; 0 on every brace. -v bare_subst=1 keeps an unquoted $( ) inside its word; else it splits there.
 SHELL_WORDS_AWK='
     { buf = (NR == 1 ? $0 : buf "\n" $0) }
-    function word() { if (inw) { if (redir) redir = 0; else wv[++nw] = w }; w = ""; inw = 0 }
+    function word() { if (inw) { if (redir) { redir = 0; if (rdir == "<<<") here = w } else wv[++nw] = w }; w = ""; inw = 0 }
     function base(x) { sub(/^.*\//, "", x); return x }
     function queue(   j, k, x, c) {
       for (j = 1; j <= nw; j++) {
@@ -864,8 +869,8 @@ SHELL_WORDS_AWK='
         if (x !~ /^((ba|z|da|k|c|tc|a|rba|mk|ok|ya)?sh|fish)$/) continue
         c = 0
         for (k = j + 1; k <= nw && wv[k] ~ /^[-+]./ && wv[k] != "--"; k++) {
-          if (wv[k] ~ /^[-+][oO]$|^--(rcfile|init-file)$/) k++
-          else if (wv[k] ~ /^-[A-Za-z]*c/) c = 1
+          if (wv[k] ~ /^-[A-Za-z]*c/) c = 1
+          if (wv[k] ~ /^[-+][A-Za-z]*[oO]$|^--(rcfile|init-file)$/) k++
         }
         if (c && wv[k] == "--") k++
         if (c && k <= nw) { q[++nq] = wv[k]; return }
@@ -934,12 +939,12 @@ SHELL_WORDS_AWK='
         if (c == "#" && !inw) { while (i < n && substr(s, i + 1, 1) != "\n") i++; continue }
         if (c == "<" || c == ">") {
           if (w ~ /^[0-9]+$/) inw = 0
-          word(); while (substr(s, i + 1, 1) ~ /[<>&|]/) i++; redir = 1; continue
+          word(); rdir = c; while (substr(s, i + 1, 1) ~ /[<>&|]/) rdir = rdir substr(s, ++i, 1); redir = 1; continue
         }
-        if (c ~ /[;&|()\n]/ || c ~ /[{}]/ && (!lone_brace || !inw && nx ~ /^([ \t\n;&|]|)$/)) { at = i; judge(); continue }
+        if (c ~ /[;&|()\n]/ || c ~ /[{}]/ && (!lone_brace || !inw && nx ~ /^([ \t\n;&|]|)$/)) { at = i; sep = c; judge(); continue }
         w = w c; inw = 1
       }
-      at = n + 1; judge()
+      at = n + 1; sep = ""; judge()
     }
 '
 
@@ -1791,6 +1796,62 @@ check_self_protection() { # normalised command (lowercased, padded), raw command
     "ask the user to add the exemption themselves; the file is theirs by design" "$1"
 }
 
+# 0 when the command runs a script as it comes off the network: curl or wget into a shell or interpreter that reads stdin, through a pipe, a <( ) or a
+# here-string, or as the text eval, a shell's -c or the command word itself runs. A file, a variable, an argument or a filter is none of these.
+runs_download() { # raw command (heredoc bodies stripped), 1 when a shell reads the output
+  printf '%s' "$1" | LC_ALL=C awk -v lone_brace=1 -v bare_subst=1 -v piped="$2" "$SHELL_WORDS_AWK$TAKES_AWK"'
+    # A word that starts with $( ) or a backtick is run, or read as code: wanted is its text, settled once every text is scanned.
+    function wants(t,   e) { if (t ~ /^(\$\(|`)/) { e = cs_end(t, 1); wanted[t ~ /^`/ ? substr(t, 2, e - 2) : substr(t, 3, e - 3)] = 1 } }
+    # 1 when the interpreter at i takes its script from stdin, or has no script operand yet.
+    function from_stdin(i,   k, x, b) {
+      b = base(wv[i])
+      if (b ~ /^(python[0-9.]*|perl|ruby|node|nodejs|php)$/) {
+        for (k = i + 1; k <= nw; k++) {
+          x = wv[k]; if (x ~ /^-([cer]|-eval)$/) wants(wv[k + 1])
+          if (x == "-" || x == "--" && b == "php") return 1
+          if (b !~ /^python/ || x !~ /^-[BEIOSbdiqsuvx]+$/) return 0
+        }
+        return 1
+      }
+      if (b !~ /^(source|\.|[a-z]*sh)$/ || b == "ssh") return 0
+      for (k = i + 1; k <= nw; k++) {
+        x = wv[k]
+        if (x ~ /^-[A-Za-z]*c/) return 0
+        if (x ~ /^-[A-Za-z]*s/) return 1
+        if (x ~ /^[-+][A-Za-z]*[oO]$|^--(rcfile|init-file)$/) { k++; continue }
+        if (x !~ /^([-+]|$)/) return x ~ /^\/(dev\/(stdin|fd\/0)|proc\/self\/fd\/0)$/
+      }
+      return 1
+    }
+    function judge(   i, k, c, down, run, kind) {
+      kind = redir && sep == "(" ? rdir : ""; word()
+      i = lead_at(wv, nw, 1, "|timeout|stdbuf|setsid|if|then|elif|else|do|while|until|!"); c = i ? base(wv[i]) : ""; run = 0
+      if (i) {
+        wants(wv[i])
+        # A remote or container shell: the word behind ssh, or behind exec or run.
+        if (c ~ /^(ssh|docker|podman|kubectl)$/)
+          for (k = i + 1; k <= nw; k++) { if (c == "ssh" || wv[k] ~ /^(exec|run)$/) c = "ssh"; if (c == "ssh" && (run = from_stdin(k))) break }
+        else run = from_stdin(i)
+        if (run) { if (fed) hit = 1; wants(here) }
+        grp = 0
+      }
+      down = fed || c ~ /^(curl|wget)$/ || c ~ /^(fi|done|esac)$/ && out
+      if (nw) out = out || down
+      k = nq; queue(); queue_strings(piped ? "|echo|printf" : ""); while (++k <= nq) qfed[k] = fed
+      if (sep ~ /^[({]$/) { sp++; ofed[sp] = fed0; oout[sp] = out; orun[sp] = run && kind == "<"; fed0 = fed = kind == ">" ? down : kind == "<" ? 0 : fed; out = 0 }
+      else if (sep ~ /^[)}]$/) { if (sp) { if (orun[sp] && out) hit = 1; grp = out; out = out || oout[sp]; fed0 = fed = ofed[sp--] } }
+      else if (sep == "|") fed = nw ? down : last == "|" ? fed0 : grp
+      else if (nw || last != "|") fed = fed0
+      last = sep; here = ""; nw = 0; redir = 0
+    }
+    END {
+      nq = 1; q[1] = buf
+      for (qi = 1; qi <= nq; qi++) { sp = out = grp = 0; last = here = ""; fed0 = fed = qfed[qi] + 0; scan(q[qi], 0); if (out) net[q[qi]] = 1 }
+      for (k in wanted) if (k in net) hit = 1
+      exit !hit
+    }'
+}
+
 # Shapes the segment splitter would cut in half, because the separator is the hazard.
 check_whole() { # normalised full command (lowercased, padded)
   case "$1" in
@@ -1798,10 +1859,6 @@ check_whole() { # normalised full command (lowercased, padded)
       set_verdict deny "is a fork bomb" "nothing about this belongs in an agent session" "$1"
       return 0 ;;
   esac
-  printf '%s' "$1" | grep -qE '(curl|wget) .*\| *(sudo )?[a-z]*sh( |$)' \
-    && set_verdict ask "pipes a downloaded script straight into a shell, so nobody reads what runs" \
-      "download it to a file, read it, then run it" "$1"
-  return 0
 }
 
 is_env_secret() { # path token -> 0 when its basename is a local secrets file
@@ -2082,6 +2139,14 @@ classify() {
   [ "$sql_ctx" -eq 1 ] && [[ " $full_lc" =~ $SQL_OPENER$SQL_VERB ]] && body=$(space_sql "$body")
   [ "$sql_ctx" -eq 1 ] && body_lc=" $(norm_cmd "$body" | tr '[:upper:]' '[:lower:]') "
 
+  [[ " $full_lc " =~ $piped_re ]] && piped=1
+  case "$full_lc" in *curl*|*wget*)
+    case "$body" in *'|'*|*'('*|*'`'*|*'<<<'*)
+      runs_download "$body" "$piped" && set_verdict ask "runs a downloaded script straight from the network, so nobody reads what runs" \
+        "download it to a file, read it, then run it" " $full_lc " ;;
+    esac ;;
+  esac
+
   MKTEMP_VARS=""; SEG_I=0
   case "$body" in *mktemp*) MKTEMP_VARS=$(mktemp_ordinals "$body" "$(mktemp_vars "$body" "$raw")") ;; esac
 
@@ -2093,7 +2158,6 @@ classify() {
 
   # Judged beside the walk, not instead of it: `rm helm -rf ~` names no helm command, and its -rf must stay.
   if [ "$VERDICT" != "deny" ] && [[ " $full_lc" =~ $OPTION_FIRST_RE ]]; then
-    [[ " $full_lc " =~ $piped_re ]] && piped=1
     while IFS= read -r seg; do
       judge_segment "$seg" "$seg"
       [ "$VERDICT" = "deny" ] && break
