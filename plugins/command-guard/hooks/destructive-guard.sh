@@ -857,10 +857,10 @@ under_cwd() { # absolute path with no ..
 
 # The word reader rm_backslash_target, git_gh_bypass and nested_commands prepend; each defines judge(). Quote removal as bash does it ($'…'
 # decodes \\ and \' only, any other escape reads as $), a redirection target is no word, and a $( ) or backtick substitution, an eval's words
-# and a shell's -c script are queued for a scan of their own. judge() may read sep, the separator that ended the command, rdir, the last redirection operator, and here, a here-string's text. -v lone_brace=1 splits on a brace only standing alone, as bash does; 0 on every brace. -v bare_subst=1 keeps an unquoted $( ) inside its word; else it splits there.
+# and a shell's -c script are queued for a scan of their own. judge() may read sep, the separator that ended the command, rdir, the last redirection operator, here, a here-string's text, doc, a here-document's delimiter, and dest, the file it writes. -v lone_brace=1 splits on a brace only standing alone, as bash does; 0 on every brace. -v bare_subst=1 keeps an unquoted $( ) inside its word; else it splits there.
 SHELL_WORDS_AWK='
     { buf = (NR == 1 ? $0 : buf "\n" $0) }
-    function word() { if (inw) { if (redir) { redir = 0; if (rdir == "<<<") here = w } else wv[++nw] = w }; w = ""; inw = 0 }
+    function word() { if (inw) { if (redir) { redir = 0; if (rdir == "<<<") here = w; else if (rdir == "<<") doc = w; else if (rdir ~ /^>/ && w !~ /^(\/dev\/|[0-9-]+$)/) dest = w } else wv[++nw] = w }; w = ""; inw = 0 }
     function base(x) { sub(/^.*\//, "", x); return x }
     function queue(   j, k, x, c) {
       for (j = 1; j <= nw; j++) {
@@ -1798,8 +1798,13 @@ check_self_protection() { # normalised command (lowercased, padded), raw command
 
 # 0 when the command runs a script as it comes off the network: curl or wget into a shell or interpreter that reads stdin, through a pipe, a <( ) or a
 # here-string, or as the text eval, a shell's -c or the command word itself runs. A file, a variable, an argument or a filter is none of these.
+# 0 too when text in an argument or piped in holds such a pipe and goes to a program that may run it: python3 -c, crontab, watch. 2 when a
+# here-document goes to one, for the caller to search the command as typed.
 runs_download() { # raw command (heredoc bodies stripped), 1 when a shell reads the output
-  printf '%s' "$1" | LC_ALL=C awk -v lone_brace=1 -v bare_subst=1 -v piped="$2" "$SHELL_WORDS_AWK$TAKES_AWK"'
+  printf '%s' "$1" | LC_ALL=C awk -v lone_brace=1 -v bare_subst=1 -v piped="$2" -v readers="$READERS" "$SHELL_WORDS_AWK$TAKES_AWK"'
+    # A program that only prints, searches, records or sends the text it is given.
+    function prose(c, t) { return index(readers, " " c " ") || c ~ /^(curl|wget)$/ || c ~ /^(git|gh)$/ && t !~ / (alias|bisect|config|difftool|foreach|rebase) / }
+    function pipes_to_shell(t) { return tolower(t) ~ /(curl|wget) .*[|] *(sudo )?[a-z]*sh([ \t\n)"\047;&<>`\\]|$)/ }
     # A word that starts with $( ) or a backtick is run, or read as code: wanted is its text, settled once every text is scanned.
     function wants(t,   e) { if (t ~ /^(\$\(|`)/) { e = cs_end(t, 1); wanted[t ~ /^`/ ? substr(t, 2, e - 2) : substr(t, 3, e - 3)] = 1 } }
     # 1 when the interpreter at i takes its script from stdin, or has no script operand yet.
@@ -1823,7 +1828,7 @@ runs_download() { # raw command (heredoc bodies stripped), 1 when a shell reads 
       }
       return 1
     }
-    function judge(   i, k, c, down, run, kind) {
+    function judge(   i, k, c, t, down, run, kind) {
       kind = redir && sep == "(" ? rdir : ""; word()
       i = lead_at(wv, nw, 1, "|timeout|stdbuf|setsid|if|then|elif|else|do|while|until|!"); c = i ? base(wv[i]) : ""; run = 0
       if (i) {
@@ -1835,6 +1840,18 @@ runs_download() { # raw command (heredoc bodies stripped), 1 when a shell reads 
         if (run) { if (fed) hit = 1; wants(here) }
         grp = 0
       }
+      for (k = 1; k <= nw; k++) t = t " " wv[k]
+      up = up t; updoc = updoc doc; text = text t; textdoc = textdoc doc
+      # What reaches a filter by stdin is data. A file this command wrote may be run by the rest of it, and one in a cron directory by cron.
+      if (nw && !prose(c, t)) {
+        if (pipes_to_shell(t here) || wrote == 2 || c !~ /^(sed|awk|cut|tr)$/ && pipes_to_shell(up)) hit = 1
+        if (wrote || c !~ /^(sed|awk|cut|tr)$/ && updoc != "") later = 1
+      }
+      if (dest != "") {
+        k = pipes_to_shell(up here) ? 2 : updoc != "" ? 1 : 0
+        if (dest ~ /cron/) { if (k == 2) hit = 1; else if (k) later = 1 }
+        if (k > wrote) wrote = k
+      }
       down = fed || c ~ /^(curl|wget)$/ || c ~ /^(fi|done|esac)$/ && out
       if (nw) out = out || down
       k = nq; queue(); queue_strings(piped ? "|echo|printf" : ""); while (++k <= nq) qfed[k] = fed
@@ -1842,13 +1859,16 @@ runs_download() { # raw command (heredoc bodies stripped), 1 when a shell reads 
       else if (sep ~ /^[)}]$/) { if (sp) { if (orun[sp] && out) hit = 1; grp = out; out = out || oout[sp]; fed0 = fed = ofed[sp--] } }
       else if (sep == "|") fed = nw ? down : last == "|" ? fed0 : grp
       else if (nw || last != "|") fed = fed0
-      last = sep; here = ""; nw = 0; redir = 0
+      # What a group or a loop printed is text for the pipe behind it; a plain end of a command ends its pipeline.
+      if (sep == "|" && (nw ? c ~ /^(fi|done|esac)$/ : last ~ /^[)}]$/)) { up = text; updoc = textdoc }
+      else if (sep ~ /^[;&\n]?$/ && (nw || last != "|")) up = updoc = ""
+      last = sep; here = doc = dest = ""; nw = 0; redir = 0
     }
     END {
       nq = 1; q[1] = buf
-      for (qi = 1; qi <= nq; qi++) { sp = out = grp = 0; last = here = ""; fed0 = fed = qfed[qi] + 0; scan(q[qi], 0); if (out) net[q[qi]] = 1 }
+      for (qi = 1; qi <= nq; qi++) { sp = out = grp = 0; last = here = doc = dest = up = updoc = text = textdoc = ""; fed0 = fed = qfed[qi] + 0; scan(q[qi], 0); if (out) net[q[qi]] = 1 }
       for (k in wanted) if (k in net) hit = 1
-      exit !hit
+      exit hit ? 0 : later ? 2 : 1
     }'
 }
 
@@ -2114,7 +2134,7 @@ judge_nested() { # raw command, heredoc bodies stripped
 
 # classify: raw command string -> VERDICT / V_WHAT / V_ALT / V_MATCH
 classify() {
-  local raw="$1" body body_lc="" full full_lc seg pipe_to_shell=0 sql_ctx=0 piped=0 piped_re=' \| *(sudo )?[a-z]*sh( |$)'
+  local raw="$1" body body_lc="" full full_lc seg pipe_to_shell=0 sql_ctx=0 piped=0 piped_re=' \| *(sudo )?[a-z]*sh( |$)' rc download_re='(curl|wget) .*\| *(sudo )?[a-z]*sh( |$)'
 
   full=$(norm_cmd "$raw")
   full_lc=$(printf '%s' "$full" | tr '[:upper:]' '[:lower:]')
@@ -2141,8 +2161,10 @@ classify() {
 
   [[ " $full_lc " =~ $piped_re ]] && piped=1
   case "$full_lc" in *curl*|*wget*)
-    case "$body" in *'|'*|*'('*|*'`'*|*'<<<'*)
-      runs_download "$body" "$piped" && set_verdict ask "runs a downloaded script straight from the network, so nobody reads what runs" \
+    case "$raw" in *'|'*|*'('*|*'`'*|*'<<<'*)
+      runs_download "$body" "$piped"; rc=$?
+      [ "$rc" -ne 2 ] || { [[ $full_lc =~ $download_re ]] && rc=0; }
+      [ "$rc" -eq 0 ] && set_verdict ask "runs a downloaded script straight from the network, so nobody reads what runs" \
         "download it to a file, read it, then run it" " $full_lc " ;;
     esac ;;
   esac

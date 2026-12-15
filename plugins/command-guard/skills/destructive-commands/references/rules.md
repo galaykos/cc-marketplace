@@ -133,10 +133,14 @@ asks when `curl` or `wget` feeds a shell that reads stdin (`| sh`, `| sudo -E ba
 given it as `<(curl …)` or a here-string; and when `$(curl …)` is itself the code: `bash -c
 "$(curl …)"`, `eval "$(curl …)"`, `python3 -c "$(curl …)"`. Silent: a download into a file, a
 variable, an argument (`bash -c "echo $(curl …)"`) or a filter (`jq`, `python3 -m json.tool`,
-`python3 parse.py`, `bash parse.sh`), and a mention in quotes, a comment or a document. Missed: a
+`python3 parse.py`, `bash parse.sh`), and a mention in quotes, a comment or a document. Text that
+holds `curl … | sh` asks too when it goes to a program that may run it: an argument (`python3 -c
+"os.system('…')"`, `watch '…'`), stdin or a here-document (`crontab -`, `at`, `docker build -`),
+or a file that the rest of the command may run or cron will. It stays silent where the program only
+prints, searches, records or sends it: the reader list, `git commit`, `gh`, `curl -d`. Missed: a
 file downloaded and run in one command (`curl -o i.sh … && sh i.sh`: the advice is to read it
-between the two), a variable run later, another downloader or interpreter, and a string another
-runner reads (`watch '…'`, `python3 -c "os.system('…')"`).
+between the two), a variable run later, another downloader or interpreter, and text written to a
+file that something else runs later (`~/.bashrc`, a Dockerfile, a git hook).
 
 **Judged by state** (0.11.0): silent when git holds a copy of everything the command would lose; each
 asks without looking after a `cd`, a `git -C`/`--git-dir`/`--work-tree` or a `$` in its target.
