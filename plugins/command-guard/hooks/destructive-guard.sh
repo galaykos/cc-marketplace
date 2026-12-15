@@ -43,7 +43,7 @@ norm_cmd() {
 OPTION_CLIS='kubectl|helm|aws|terraform|tofu|docker|pulumi|npm|artisan'
 OPTION_FIRST_RE="[^a-z0-9_.-](($OPTION_CLIS) -|(kubectl|aws) [^ -][^ ]* -)"
 
-# takes(wr, w): 1 when w is an option of that wrapper or CLI whose value is the next word; env -S is absent: it splits its string into the utility and its arguments.
+# takes(wr, w): 1 when w is an option of that wrapper, CLI or CLI verb whose value is the next word; env -S is absent: it splits its string into the utility and its arguments.
 TAKES_AWK='
     function takes(wr, w,   l, s, x) {
       if (wr == "env") { l = "unset|chdir|argv0"; s = "uCPa"; x = "uCPSa" }
@@ -60,6 +60,10 @@ TAKES_AWK='
       else if (wr == "pulumi") { l = "color|cwd|memprofilerate|otel-traces|profiling|stack|tracing|verbose"; s = "Csv"; x = s }
       else if (wr == "npm") { l = "access|auth-type|before|ca|cache|cafile|cert|fetch-retries|fetch-timeout|globalconfig|https-proxy|include|key|location|loglevel|logs-dir|node-options|noproxy|omit|otp|prefix|preid|provenance-file|proxy|reg|registry|scope|script-shell|tag|umask|user-agent|userconfig|workspace"; s = "CLw"; x = s }
       else if (wr == "artisan") { l = "env"; s = "" }
+      else if (wr == "git") { l = "git-dir|work-tree|namespace|config-env|attr-source|super-prefix|shallow-file"; s = "Cc"; x = s }
+      else if (wr == "kubectl delete") { l = "field-selector|filename|grace-period|kustomize|output|raw|selector|timeout"; s = "fklo"; x = s }
+      else if (wr ~ /^helm (uninstall|delete)$/) { l = "cascade|description|timeout"; s = "" }
+      else if (wr == "git push") { l = "exec|push-option|receive-pack|recurse-submodules|repo"; s = "o"; x = s }
       else return 0
       if (l != "" && w ~ ("^--(" l ")$")) return 1
       return s != "" && w ~ ("^-[^-" x "]*[" s "]$")
@@ -67,36 +71,36 @@ TAKES_AWK='
 '
 
 # Git rules are written ` git <subcommand>`, so the global options before it are dropped; where git does not lead only the short list goes, so quoted prose is not read as git.
-# cli prints each command of a raw command line that has an option before the words a row names, without it (artisan's goes behind the verb: --env and --force decide a verdict).
+# cli prints each command of a raw command line that has an option before the words a row names, without it (artisan's goes behind the verb: --env and --force decide a verdict; so does a dry-run flag).
 # It reads words, so a quoted mention is one word; only a string a shell's -c, eval, ssh, su or trap runs is read as a command.
 strip_global_options() { # normalised segment, lead word | raw command (heredoc bodies stripped), cli, 1 when a shell reads the output
   if [ "$2" = cli ]; then
     printf '%s' "$1" | LC_ALL=C awk -v lone_brace=1 -v bare_subst=1 -v clis="^($OPTION_CLIS)$" -v piped="$3" "$SHELL_WORDS_AWK$TAKES_AWK"'
-      BEGIN { runs = "^(ssh|su|runuser|trap" (piped ? "|echo|printf" : "") ")$" }
-      function judge(   j, k, n, c, w, o, v, t, moved) {
+      # A word that held more than one stays one, so a later reading takes no flag out of a quoted string.
+      function quoted(w) { if (w !~ /[ \t\n;|&()<>#\047]/) return w; gsub(/["\\]/, "", w); return "\"" w "\"" }
+      function judge(   j, k, n, c, w, o, p, v, t, moved) {
         word()
         for (j = 1; j <= nw; j++) {
-          t = t " " wv[j]; c = tolower(base(wv[j]))
+          t = t " " quoted(wv[j]); c = tolower(base(wv[j]))
           if (c !~ clis) continue
-          o = ""; v = ""; n = c ~ /^(kubectl|aws)$/ ? 2 : 1
+          o = ""; p = ""; v = ""; n = c ~ /^(kubectl|aws)$/ ? 2 : 1
           for (k = j + 1; k <= nw && n; k++) {
             w = wv[k]
-            if (w !~ /^-./) { v = v " " w; n--; continue }
+            if (w !~ /^-./) { v = v " " quoted(w); n--; continue }
             if (w == "--") break
-            # These print or preview and lose nothing: the command stays as typed.
-            if (w ~ /^(-h|--?help|--?version|--dry-?run(=(client|server|true))?)$/) { o = ""; break }
+            # These print and lose nothing: the command stays as typed.
+            if (w ~ /^(-h|--?help|--?version)$/) { o = ""; break }
             # Behind the kubectl verb an unlisted option may hold a value: in delete -k ns, ns is a directory and no namespace.
             if (v != "" && c == "kubectl" && !takes(c, w ~ /^--/ ? substr(w, 1, index(w "=", "=") - 1) : substr(w, 1, 2))) break
-            o = o " " w
-            if (takes(c, w) && k < nw) o = o " " wv[++k]
+            # npm reads a true or false behind any flag as its value.
+            if (k < nw && (takes(c, w) || c == "npm" && wv[k + 1] ~ /^(true|false)$/)) w = w " " quoted(wv[++k])
+            o = o " " w; if (w ~ /^--?(no-)*dr/) p = p " " w
           }
-          if (o != "") { t = t v (c == "artisan" ? o : ""); j = k - 1; moved = 1 }
+          if (o != "") { t = t v (c == "artisan" ? o : p); j = k - 1; moved = 1 }
         }
         gsub(/\n/, " ", t)
         if (moved && !(t in seen)) { seen[t] = 1; print t }
-        queue()
-        for (j = 1; j <= nw; j++)
-          if (base(wv[j]) ~ runs && wv[j - 1] !~ /^-/) while (++j <= nw) if (wv[j] ~ /[ \t\n]/) q[++nq] = wv[j]
+        queue(); queue_strings(piped ? "|echo|printf" : "")
         nw = 0; redir = 0
       }
       END { nq = 1; q[1] = buf; for (qi = 1; qi <= nq; qi++) scan(q[qi], 0) }'
@@ -413,9 +417,42 @@ ask	 crontab -r( |$)	removes every cron job for the user with no confirmation an
 RULES
 }
 
+# Prints -, then |CLI for each CLI whose every ruled command here is a preview by that CLI's own flag. The last such flag wins; a spelling other than the exact one (--dry-run=none, --no-dry) turns it off.
+previewed() { # raw segment or command
+  printf '%s' "$1" | LC_ALL=C awk -v lone_brace=1 -v bare_subst=1 "$SHELL_WORDS_AWK$TAKES_AWK"'
+    BEGIN {
+      flag["npm"] = flag["helm"] = "^--dry-run(=true)?$"; flag["kubectl"] = "^--dry-run=(client|server)$"
+      flag["aws s3"] = "^--dryrun$"; flag["aws ec2"] = "^--dry-run$"; flag["git push"] = "^(--dry-run|-n)$"
+    }
+    function judge(   j, k, c, w, a, b, f, on) {
+      word()
+      for (j = 1; j <= nw; j++) {
+        c = tolower(base(wv[j]))
+        if (c !~ /^(npm|kubectl|helm|aws|git)$/) continue
+        a = ""; b = ""; on = 0
+        # A second command of find -exec starts behind an escaped ; or at the CLI name.
+        for (k = j + 1; k <= nw && wv[k] !~ /^(--|;)$/ && tolower(base(wv[k])) != c; k++) {
+          w = wv[k]
+          if (w !~ /^-./) { if (a == "") a = tolower(w); else if (b == "") b = tolower(w); continue }
+          f = c ~ /^(aws|git)$/ ? c " " a : c
+          if (f in flag && w ~ flag[f]) on = !(c == "npm" && w !~ /=/ && wv[k + 1] ~ /^false$|[$`]/ && k < nw)
+          else if (w ~ /^--?(no-)*dr/) on = 0
+          if (c == "npm" ? wv[k + 1] ~ /^(true|false)$/ || takes(c, w) && wv[k + 1] !~ /^-/ : takes(c, w) || takes(c " " a, w)) k++
+        }
+        if ((c " " a " " b) ~ /^(npm (un)?publish |kubectl delete |helm (uninstall|delete) |git push |aws [^ ]* (rb|rm|sync|delete|terminate|purge))/) {
+          if (c == "git") c = "git push"
+          if (on) dry[c] = 1; else wet[c] = 1
+        }
+      }
+      queue(); queue_strings("")
+      nw = 0; redir = 0
+    }
+    END { nq = 1; q[1] = buf; for (qi = 1; qi <= nq; qi++) scan(q[qi], 0); printf "-"; for (c in dry) if (!(c in wet)) printf "|%s", c }'
+}
+
 # An uppercase letter makes a rule case-sensitive, matched on the case-preserved form: git branch -D is not -d.
-match_rule_table() { # padded segment, the same lowercased, sql_ctx 0|1
-  local segn="$1" segn_lc="$2" sql_ctx="$3" tier re what alt
+match_rule_table() { # padded segment, the same lowercased, sql_ctx 0|1, the raw segment, the command it came from
+  local segn="$1" segn_lc="$2" sql_ctx="$3" tier re what alt skip=""
   while IFS=$'\t' read -r tier re what alt; do
     [ -n "$tier" ] || continue
     # A builtin test first: a command with an option before its verb walks the table twice, at a grep per row.
@@ -423,6 +460,11 @@ match_rule_table() { # padded segment, the same lowercased, sql_ctx 0|1
     case "$tier" in
       *sql) [ "$sql_ctx" -eq 1 ] || continue
             tier="${tier%sql}" ;;
+    esac
+    case "$5" in *dry*|*git*' -n'*)
+      # The walk cuts a command at a continued line and at ${ or $(, so there the whole one is read.
+      [ -n "$skip" ] || case "$4" in *\\|*'$') skip=$(previewed "$5") ;; *) skip=$(previewed "$4") ;; esac
+      [[ $re =~ ^\ ($skip)[\ \(] ]] && continue ;;
     esac
     if printf '%s' "$re" | grep -q '[A-Z]'; then
       [[ $segn =~ $re ]] && set_verdict "$tier" "$what" "$alt" "$segn"
@@ -791,6 +833,11 @@ SHELL_WORDS_AWK='
         if (c && wv[k] == "--") k++
         if (c && k <= nw) { q[++nq] = wv[k]; return }
       }
+    }
+    # ssh, su -c and trap hand a quoted string to a shell; more adds words that do, as |echo.
+    function queue_strings(more,   j) {
+      for (j = 1; j <= nw; j++)
+        if (base(wv[j]) ~ ("^(ssh|su|runuser|trap" more ")$") && wv[j - 1] !~ /^-/) while (++j <= nw) if (wv[j] ~ /[ \t\n]/) q[++nq] = wv[j]
     }
     # Where the $( or backtick substitution opening at i ends; n + 1 when it never closes.
     function cs_end(s, i,   n, k, c, d, j) {
@@ -1877,7 +1924,7 @@ judge_segment() { # raw segment, the command it came from
   fi
 
   check_rm "$segn_lc" "$segn" "$seg" "$2"
-  match_rule_table "$segn" "$segn_lc" "$sql_ctx"
+  match_rule_table "$segn" "$segn_lc" "$sql_ctx" "$seg" "$2"
   check_file_wipe "$segn_lc" "$segn"
   [ "$VERDICT" = allow ] || return 0
   if [ "$lead" = git ]; then

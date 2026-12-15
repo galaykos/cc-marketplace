@@ -98,7 +98,10 @@ every documented git global option before the subcommand, and does not take
 through an option before the verb of `kubectl`, `helm`, `aws`, `terraform`, `tofu`, `docker`,
 `pulumi`, `npm` and `artisan` too: `kubectl -n prod delete pvc x` is denied as `kubectl delete
 pvc x -n prod` is, behind a wrapper or inside `bash -c "…"` as well, while a quoted mention of
-it (a PR title, a commit message) stays silent. It misses a git subcommand behind a `-C`/`-c`
+it (a PR title, a commit message) stays silent. A preview by the CLI's own flag passes, on the
+deny tier too: `npm publish --dry-run`, `kubectl delete … --dry-run=client`, `helm uninstall …
+--dry-run`, `aws s3 rm … --dryrun`, `git push --force --dry-run`; `--dry-run=false` and a real
+command chained behind the preview do not. It misses a git subcommand behind a `-C`/`-c`
 value holding a space, and the verb of another ruled CLI behind a leading option (`alembic -c
 x.ini downgrade base`); those CLIs and the wrapper and git-option limits are listed in rules.md.
 

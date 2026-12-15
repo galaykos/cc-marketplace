@@ -52,7 +52,7 @@ importantly, what is not.
    wrapper (`timeout 60 kubectl …`, `docker compose exec app php artisan …`) and in a string a
    shell's `-c`, `eval`, `ssh`, `su -c` or `trap` runs, or an `echo` pipes into a shell. A quoted
    mention (`gh pr create --title "fix kubectl -n prod delete pvc"`) is one word and stays
-   silent, and so does a `--help`, `--version` or `--dry-run` before the verb.
+   silent, and so does a `--help` or `--version` before the verb.
    `git clean` with `-n`/`--dry-run` is a reader and skipped, unless that `-n` is
    the pattern `-e`/`--exclude` (or any abbreviation, `--e` too) takes, a path after
    `--`, or cancelled by a later `--no-dry-run`. The `-x` deny reads only a
@@ -151,6 +151,15 @@ touches an untracked file and refuses an uncommitted one; `--cached` only untrac
 `history -c` (the shell's own history), `gh cache delete` (an Actions cache the next run rebuilds;
 a deny before), `docker rm -f` of a named container (its image or
 compose file brings it back), a `DELETE … WHERE`, and `chmod -R 777` inside the task's folder.
+Also a **preview**, on the deny tier too (0.12.0): a command carrying its own CLI's exact flag
+skips that CLI's rows. `npm publish`/`unpublish` with `--dry-run` (or `true` as its value),
+`kubectl delete` with `--dry-run=client` or `=server`, `helm uninstall` with `--dry-run`, `aws s3`
+with `--dryrun`, `aws ec2` with `--dry-run`, `git push` with `--dry-run` or `-n`. The last value
+wins (`--dry-run=false`, `--dry-run false`, `=none`, `--no-dry-run` are real), each command of
+a chain is judged alone, inside a `bash -c "…"` too, and another CLI's flag, a flag behind `--`
+or one that is an option's value (`--tag dry-run`) is no preview. Any other spelling asks or
+denies as before: `git push -fn`, `kubectl … --dry-run` alone, a tool not named here
+(`docker compose --dry-run`, `pulumi destroy --preview-only`).
 Also `.playwright-mcp`, the Playwright MCP's scratch
 dir, spelled `.playwright-mcp` or `./.playwright-mcp` with or without a trailing `/`:
 it asks again when the command `cd`s first (in a subshell too, or through `env -C`),

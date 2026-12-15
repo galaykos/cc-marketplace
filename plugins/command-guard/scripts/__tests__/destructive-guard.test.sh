@@ -1561,6 +1561,66 @@ for c in 'wrangler --env e2e kv key delete --binding X k' 'wrangler d1 delete ex
   expect deny "$c"
 done
 
+# 0.12.0: a command carrying its own CLI's exact preview flag changes nothing, on the deny tier too. The first rows are probe CG4.
+printf '== a real preview passes\n'
+for c in 'npm publish --dry-run' 'kubectl delete pod x --dry-run=client' 'helm uninstall api --dry-run' \
+  'aws s3 rm s3://b/x --recursive --dryrun' 'git push --force --dry-run origin main' 'git clean -n'; do
+  expect allow "$c"
+done
+for c in 'npm publish' 'npm publish --tag dry-run' 'npm publish --dry-run=false' 'npm publish --dry-run false' \
+  'kubectl delete pod x --dry-run=none' 'npm publish --dry-run && npm publish'; do
+  expect ask "$c"
+done
+expect deny 'aws s3 rm s3://b/x --recursive'
+expect deny 'git push --force origin main'
+# The other spellings and rows, with an option before the verb, behind a wrapper, and in a string another shell runs.
+for c in 'npm unpublish x@1 --dry-run' 'npm publish --dry-run true' 'kubectl delete ns staging --dry-run=server' 'helm delete api --dry-run' \
+  'aws s3 sync . s3://b --delete --dryrun' 'aws ec2 terminate-instances --instance-ids i-1 --dry-run' 'git push -n --force origin main' \
+  'git push --mirror --dry-run origin' 'git push origin --delete x --dry-run' 'git -C /x push --force --dry-run' \
+  'npm --prefix pkg publish --dry-run' 'kubectl -n prod delete pvc x --dry-run=client' 'aws --profile p s3 rm s3://b --recursive --dryrun' \
+  'helm -n prod uninstall api --dry-run' 'sudo -u ci npm publish --dry-run' 'kubectl get pods -o name | xargs kubectl delete --dry-run=client' \
+  'bash -c "npm ci && npm publish --dry-run"' 'ssh host "cd pkg && npm publish --dry-run"' 'npm publish --dry-run 2>&1 | tee log'; do
+  expect allow "$c"
+done
+# The last value wins, before the verb as behind it, and any other spelling of the flag counts as off.
+expect allow 'npm publish --dry-run=false --dry-run'
+for c in 'npm publish --dry-run --dry-run=false' 'npm publish --dry-run --no-dry' 'npm publish --dry-run $DRY' 'npm --dry-run publish --dry-run=false' \
+  'npm --dry-run false publish' 'npm --prefix pkg publish --dry-run=false' 'kubectl delete pod x --dry-run=client --dry-run=none' \
+  'kubectl delete pod x --dry-run' 'helm uninstall api --dry-run=false'; do
+  expect ask "$c"
+done
+for c in 'git push --force --dry-run --no-dry origin main' 'kubectl --dry-run=client delete pvc x --dry-run=none' \
+  'aws ec2 terminate-instances --instance-ids i-1 --dry-run --no-dry-run'; do
+  expect deny "$c"
+done
+# A command the walk cuts, at a continued line or a ${ }, is read whole for the flag and for what turns it off.
+for c in $'npm publish \\\n  --dry-run' 'kubectl delete pod ${POD} --dry-run=client' 'kubectl delete pod $(cat p) --dry-run=client'; do
+  expect allow "$c"
+done
+expect ask  $'npm publish --dry-run \\\n  --dry-run=false'
+expect deny $'git push --force --dry-run \\\n  --no-dry-run origin main'
+expect ask  'kubectl delete pod ${POD} && kubectl delete pod x --dry-run=client'
+# Another CLI's flag, one that is an option's value or a word of it, and one behind -- turn nothing into a preview.
+for c in 'npm publish --dryrun' 'npm publish --dry-run=client' 'npm publish -- --dry-run' 'npm --prefix pkg publish --tag "a --dry-run b"' \
+  'helm uninstall api --description --dry-run' 'kubectl delete pod x -l --dry-run=client'; do
+  expect ask "$c"
+done
+for c in 'aws s3 rm s3://b/x --recursive --dry-run' 'aws ec2 terminate-instances --instance-ids i-1 --dryrun' \
+  'git push --force -o --dry-run origin main' 'git push --force -- --dry-run' 'terraform destroy --dry-run'; do
+  expect deny "$c"
+done
+# Each command of a chain is judged alone, in a quoted string too, and the rest of the line keeps its own rules.
+for c in 'npm publish && npm publish --dry-run' 'bash -c "npm publish --dry-run && npm publish"' 'bash -c "npm publish" --dry-run' \
+  'find . -exec npm publish \; -exec npm publish --dry-run \;' 'gh pr create --title "kubectl delete pod x --dry-run=client"'; do
+  expect ask "$c"
+done
+expect allow 'git push origin feat && git push --force --dry-run origin main'
+expect ask   'kubectl delete pvc a --dry-run=client && kubectl delete pod b'   # the pod's ask, not the previewed claim's deny
+for c in 'git push --force --dry-run origin main && git push --force origin main' 'npm publish --dry-run && rm -rf /' 'npm publish --dry-run > .env' \
+  'npm publish --dry-run --tag "$(rm -rf /)"'; do
+  expect deny "$c"
+done
+
 SNAP_AFTER=$(git_snap)
 [ "$SNAP_BEFORE" = "$SNAP_AFTER" ] && ok || bad "the guard mutated plugins/command-guard" "git status --porcelain -- plugins/command-guard changed"
 
