@@ -16,8 +16,8 @@ One JSON object per line. Lines sharing an `id` are one gap and are judged toget
 | `want` | see below |
 | `note` | one phrase shown in the output |
 
-Placeholders in any string: `{repo}`, `{home}` (the throwaway HOME), `{tmp}` (its TMPDIR, the temp root
-a guard sees; the repo is outside it), `{plugin}` (the plugin directory), `{+}` (nothing: it splits a synthetic credential), `{ago:90}` (the UTC time 90 seconds ago, for
+Placeholders in any string: `{repo}`, `{home}` (the throwaway HOME), `{tmp}` (its TMPDIR, a fresh
+directory under the system temp root; the repo is outside it), `{plugin}` (the plugin directory), `{+}` (nothing: it splits a synthetic credential), `{ago:90}` (the UTC time 90 seconds ago, for
 transcript rows).
 
 ## want

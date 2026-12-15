@@ -93,9 +93,10 @@ def probe(p, root):
     cache = os.path.expanduser("~/.cache")
     os.makedirs(cache, exist_ok=True)
     work = tempfile.mkdtemp(prefix="gap-probe-", dir=cache)
+    tmp = tempfile.mkdtemp(prefix="gap-probe-tmp-")
     try:
-        repo, home, tmp = (os.path.join(work, d) for d in ("repo", "home", "tmp"))
-        for d in (repo, home, tmp):
+        repo, home = (os.path.join(work, d) for d in ("repo", "home"))
+        for d in (repo, home):
             os.mkdir(d)
         # {+} expands to nothing: it splits a synthetic credential so the probe file itself holds no credential shape.
         names = {"repo": repo, "home": home, "tmp": tmp, "plugin": plugin_dir, "+": ""}
@@ -153,6 +154,7 @@ def probe(p, root):
         return best, why or ("no hook registered for %s %s" % (event, subject) if not ran else ""), None
     finally:
         shutil.rmtree(work, ignore_errors=True)
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def meets(p, got, detail):
