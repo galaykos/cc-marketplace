@@ -188,7 +188,16 @@ Residual: a path through a symlink the command itself planted inside the directo
 
 SQL text rules only fire when something in the command speaks SQL (a client
 binary, an ORM CLI, `tinker`). Otherwise `git commit -m "remove the drop table
-step"` reads as executed SQL.
+step"` reads as executed SQL. There a statement is read with no space before it too
+(0.12.0): after a `;` (`BEGIN;DROP …`), glued to a flag that carries SQL (`-c"…"`, `-e"…"`,
+`-Q"…"`, `--command=`, `--execute=`, `--eval=`, `--query=`, `--sql=`), or after the bracket of
+a call that runs it (`statement(`, `unprepared(`, `execute(`, `query(`, `raw(` and the like). A
+`--message="drop table x"` or `--name="…"` stays silent, and so does a `;drop table x` inside a
+quoted message, name, title, body or description; with a space before it (`--message "drop
+table x"`) it denies, as it always did. Another flag or call that carries SQL is a miss.
+A `delete` behind `wrangler d1 execute` is its statement and not wrangler's verb, so a `DELETE …
+WHERE` there passes and one with no `WHERE` asks; `wrangler delete` and `wrangler d1 delete`
+are still denied.
 
 ## Limits — read these as the guard's own statement of what it is not
 

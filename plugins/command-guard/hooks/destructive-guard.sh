@@ -315,7 +315,31 @@ git_safe_subcmd() {
 # Matched against the whole command: a heredoc body (mysql <<SQL, DROP TABLE x;) splits into segments that no longer name the client.
 SQL_CLIENT_RE=' (mysql|mysqldump|mariadb|psql|pgcli|sqlite3|sqlcmd|mongosh|mongo|redis-cli|clickhouse-client|cockroach|snowsql|usql|sqlplus|dbmate|tinker|artisan|rails|sequelize|knex|prisma|wrangler|supabase|pscale|planetscale|bq|duckdb|influx|cqlsh|turso|libsql|flyway|liquibase|doctrine|alembic|typeorm) '
 
+# What can open a statement with no space before its first word: a ;, a flag that carries SQL, the bracket of a call that runs it. Not every = or bracket: --message= and Log::info( hold prose.
+SQL_OPENER='(;|--?[a-z-]*(command|execute|eval|query|sql)=| -[a-z0-9]*[ceq]|(statement|unprepared|exec[a-z_]*|query[a-z_]*|raw|select|insert|update|delete)[(])'
+SQL_VERB='(drop|truncate|alter|delete|update) '
+
+# Puts a space before each statement such an opener is glued to, where the SQL rows read one; a quoted message, name, title, body or description stays as typed.
+space_sql() { # raw command
+  printf '%s' "$1" | LC_ALL=C awk -v opener="$SQL_OPENER" -v verb="$SQL_VERB" '
+    { buf = (NR == 1 ? $0 : buf "\n" $0) }
+    END {
+      prose = " (--?(message|name|title|body|description)|-m)[= ]?[\\\\]?(\"[^\"]*\"|\047[^\047]*\047)"
+      glued = opener "([\\\\]*[\"\047])*" verb
+      low = tolower(buf); gsub(/[\t\n]/, " ", low)
+      while (match(low, glued)) {
+        at = RSTART; len = RLENGTH
+        if (match(low, prose) && RSTART < at) cut = RSTART + RLENGTH - 1
+        else { match(substr(low, at, len), verb "$"); cut = at + RSTART - 2; sp = " " }
+        out = out substr(buf, 1, cut) sp; sp = ""
+        buf = substr(buf, cut + 1); low = substr(low, cut + 1)
+      }
+      printf "%s", out buf
+    }'
+}
+
 # TAB-separated: tier (deny or ask; +sql fires only in SQL context), ERE over the space-padded segment, what it does, the alternative.
+# The cloud row reads wrangler's words up to execute: a delete behind `d1 execute` is its statement, which the SQL rows judge.
 rules() {
   cat <<'RULES'
 deny	[ /]artisan (migrate:(fresh|reset|refresh)|db:wipe)	drops every table in the configured database and re-runs migrations	`php artisan migrate` applies pending migrations without touching existing rows
@@ -365,7 +389,7 @@ deny	 pulumi destroy	tears down every resource in the stack	`pulumi preview --di
 deny	 aws s3 (rb |rm .*--recursive|sync .*--delete)	deletes bucket contents; versioning may not be on	list the keys first, delete a prefix explicitly
 deny	 (gsutil|gcloud storage)( [^ ]+)* rm( [^ ]+)* (-[a-z]*r[a-z]*|--recursive)( |$)	deletes every object under the prefix; versioning may not be on	list the objects first, delete a prefix explicitly
 deny	 aws [a-z0-9-]+ (delete|terminate|purge)[a-z-]*	an AWS delete/terminate call is not undoable from the CLI	do it in the console where the confirmation names the resource
-deny	 (gcloud|az|doctl|pscale|wrangler|flyctl|fly|heroku) .*(delete|destroy)( |$)	a cloud delete removes a live resource for everyone	do it in the provider console
+deny	 (gcloud|az|doctl|pscale|flyctl|fly|heroku) .*(delete|destroy)( |$)| wrangler (([^e ]|e[^x ]|ex[^e ]|exe[^c ]|exec[^u ]|execu[^t ]|execut[^e ]|execute[^ ])[^ ]* |(e|ex|exe|exec|execu|execut) )*(delete|destroy)( |$)	a cloud delete removes a live resource for everyone	do it in the provider console
 deny	 heroku pg:reset	drops every table in the Heroku Postgres database	`heroku pg:backups:capture` first
 deny	 gh (repo|release|secret) delete	deletes a GitHub resource for the whole repository	delete it in the web UI
 deny	 gh api( [^ ]+)* (-x ?|--method[ =]?)delete( [^ ]+)* (https?://[^ /]+)?/?repos/[^/ ]+/[^/ ]+/?( |$)| gh api( [^ ]+)* (https?://[^ /]+)?/?repos/[^/ ]+/[^/ ]+/?( [^ ]+)* (-x ?|--method[ =]?)delete( |$)	deletes the whole repository through the API, as gh repo delete does	delete it in the web UI
@@ -1910,6 +1934,7 @@ classify() {
   # The whole-command reads above see heredoc bodies; the segment walk and cd chain below see them stripped (inert, SQL clients as readers): judged line by line, a large body overruns the hook timeout.
   body=$raw
   case "$raw" in *'<<'*) body=$(cc_strip_heredoc_bodies inert "$raw" "$SQL_CLIENT_RE"); [ -n "$body" ] || body=$raw ;; esac
+  [ "$sql_ctx" -eq 1 ] && [[ " $full_lc" =~ $SQL_OPENER$SQL_VERB ]] && body=$(space_sql "$body")
   [ "$sql_ctx" -eq 1 ] && body_lc=" $(norm_cmd "$body" | tr '[:upper:]' '[:lower:]') "
 
   MKTEMP_VARS=""; SEG_I=0

@@ -863,6 +863,14 @@ long. Harness:
 - **Seen.** Both harnesses green under bash 5.3 with mawk and bash 3.2.57 with gawk (1070 and 159 checks); the differential command lists behind them gave the same verdicts under busybox awk. On 0.11.6's script 65 of the new main-harness cases and both new pins fail, and no older case does.
 - **Residual.** A preview flag after the verb (`npm --prefix pkg publish --dry-run`) passed in silence on 0.11.6 and now gets the option-last form's ask. Not run: BWK awk or macOS's userland. The misses are in rules.md § Limits.
 
+### A statement glued to what opens it, and wrangler's statement (0.12.0, 2026-12-15)
+
+- **Asked.** Probes CG2 and CG9 of the gap hunt. `norm_cmd` drops quotes, so `--command="DROP TABLE users"` reads `--command=drop table users` and ` drop (table|…)` finds no space. The cloud row had the opposite fault: `wrangler .*delete` took the `DELETE` of a `d1 execute --command` for wrangler's verb.
+- **Shape.** `space_sql` puts one space before the statement in the raw command, ahead of the split, when the command is in SQL context and a bash regex finds a glued one. The rows, `check_sql_unscoped`, the nested commands and card 01's second reading then see the spaced form, unchanged. A first cut spaced each normalised segment instead and was dropped: the segment loop reads line by line, so a `WHERE` on the next line of `--command="DELETE …"` was lost, and a message over two lines had no `--message` in sight.
+- **Openers.** The flags and calls are a list, since `--message=`, `--name=` and `Log::info(` open prose. Inside a quoted message, name, title, body or description nothing is spaced, so a `;drop table x` there stays silent as before; `--message "drop table x"` had its space and keeps its deny. title, body and description are on that list because a `gh pr create` sharing a line with `npx prisma` or `php artisan` is in SQL context too, which is read off the whole command.
+- **wrangler.** Its arm of the cloud row reads words up to the word `execute`, spelled out letter by letter as ERE has no "not this word" (the `git clean` row does the same). Skipping the row for any `d1 execute` was rejected: `bash -c "wrangler d1 execute …; wrangler delete w"` is one segment.
+- **Residual.** `heroku pg:psql -c "DELETE … WHERE"` and `gcloud spanner databases execute-sql --sql="DELETE … WHERE"` are still denied by the same row. Silent spaced or glued, so untouched: `psql -c $'DROP …'`, `$(psql -c "DROP …")` and `/usr/bin/psql` (the client's name wants a space on both sides), and `echo "DROP …" | psql` (a reader's lead).
+
 ## plugins/command-guard/hooks/config-guard.sh
 
 ### Header

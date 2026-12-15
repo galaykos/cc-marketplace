@@ -1511,6 +1511,56 @@ netlify|netlify rm x --auth t|netlify --auth t rm x
 crontab|crontab -r -u bob|crontab -u bob -r
 ROWS
 
+# 0.12.0: a statement glued to a client flag, a ; or a call's bracket gets the verdict its spaced form gets. The first rows are probes CG2 and CG9.
+printf '== a statement glued to what opens it\n'
+for c in 'psql --command="DROP TABLE users"' 'mysql -e"DROP DATABASE app"' 'psql -c "BEGIN;DROP TABLE users;COMMIT"' \
+  "php artisan tinker --execute=\"DB::statement('DROP TABLE users')\"" 'npx wrangler d1 execute DB --remote --command="DROP TABLE users"'; do
+  expect deny "$c"
+done
+expect ask  'psql --command="DELETE FROM users"'
+expect deny 'psql -c "DROP TABLE users"'
+expect deny 'mysql -e "DROP DATABASE app"'
+for c in 'psql --command="SELECT * FROM users"' 'psql -c"SELECT count(*) FROM drops"' 'php artisan tinker --execute="User::count()"' \
+  'alembic revision --message="drop table users"' 'npx typeorm migration:create --name="drop table legacy"' 'mysqldump --add-drop-table app' \
+  'npx wrangler d1 execute DB --local --command "DELETE FROM sessions WHERE id = 1"' \
+  'npx wrangler d1 execute DB --remote --command "DELETE FROM sessions WHERE id = 1"'; do
+  expect allow "$c"
+done
+expect deny 'npx wrangler delete my-worker'
+expect deny 'npx wrangler d1 execute DB --remote --command "DROP TABLE users"'
+expect deny 'npx wrangler d1 delete DB'
+# The other flags, a short cluster, another call, an escaped quote, and the glued string inside a wrapper's.
+for c in 'clickhouse-client --query="DROP TABLE users"' 'mongosh --eval="db.users.drop()"' "influx -execute='DROP DATABASE app'" \
+  'sqlcmd -Q"DROP TABLE users"' "mysql -uroot -Nse'TRUNCATE users'" 'psql -Atc"ALTER TABLE users DROP COLUMN email"' \
+  'sqlite3 app.db "BEGIN;DROP TABLE users;COMMIT"' 'psql -c "DELETE FROM a WHERE id = 1;DROP TABLE a"' \
+  "php artisan tinker --execute 'DB::unprepared(\"DROP TABLE users\")'" 'php artisan tinker --execute="DB::statement(\"DROP TABLE users\")"' \
+  "rails runner \"ActiveRecord::Base.connection.execute('DROP TABLE users')\"" 'docker compose exec -T db psql -U app --command="DROP TABLE users"' \
+  "docker exec db sh -c \"mysql -e'DROP TABLE users'\"" 'docker run --name "tmp" mysql mysql -e"DROP TABLE users"'; do
+  expect deny "$c"
+done
+expect ask   'psql -c"UPDATE users SET a = 1"'
+expect ask   "php artisan tinker --execute=\"DB::delete('DELETE FROM users')\""
+expect allow 'psql -c"UPDATE users SET a = 1 WHERE id = 1"'
+expect allow $'psql --command="DELETE FROM users\nWHERE id = 1"'         # the WHERE on the next line counts here too
+# Prose stays silent glued to --message=, --name=, or a ; inside them; the spaced forms keep the deny they had.
+for c in 'alembic revision --message="add a;drop table users"' 'alembic revision --message "add a;drop table users"' \
+  $'alembic revision -m "add a\nand b;drop table users"' 'npx prisma migrate dev --name="x;drop table y"' \
+  'npx prisma generate && gh pr create --title "x;drop table y" --body "z;truncate users"' \
+  "php artisan tinker --execute=\"Log::info('drop table users')\"" 'python3 x.py --command="drop table users"'; do   # no SQL client
+  expect allow "$c"
+done
+expect deny 'alembic revision --message "drop table users"'
+expect deny 'npx typeorm migration:create --name "drop table legacy"'
+expect deny 'alembic revision -m "x;drop table y"; psql -c "BEGIN;DROP TABLE y"'   # the message hides no statement behind it
+# A d1 statement is judged as SQL; every delete verb of wrangler stays a cloud delete.
+expect ask   'npx wrangler d1 execute DB --remote --command "DELETE FROM sessions"'
+expect ask   'npx wrangler d1 execute DB --remote --command="DELETE FROM sessions"'
+expect allow 'npx wrangler --env prod d1 execute DB --command "DELETE FROM a WHERE id = 1;DELETE FROM b WHERE id = 2"'
+for c in 'wrangler --env e2e kv key delete --binding X k' 'wrangler d1 delete execute' 'wrangler --env prod delete' \
+  "bash -c \"wrangler d1 execute DB --command 'SELECT 1'; wrangler delete w\"" 'gcloud sql instances delete prod-db'; do
+  expect deny "$c"
+done
+
 SNAP_AFTER=$(git_snap)
 [ "$SNAP_BEFORE" = "$SNAP_AFTER" ] && ok || bad "the guard mutated plugins/command-guard" "git status --porcelain -- plugins/command-guard changed"
 
