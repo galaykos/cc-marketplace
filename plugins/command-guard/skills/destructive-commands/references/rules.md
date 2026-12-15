@@ -15,11 +15,13 @@ importantly, what is not.
    segment. Each segment is judged on its own. Since 0.12.0 a line continued with `\` is joined
    first; a `${X}`, a `$(…)` and a brace list stay in the word they stand in (`rm ${APP}/.env`,
    `rm apps/{api,web}/.env`, read as the paths the list expands to, a `{1..3}` as a `*`), and what a
-   `$(…)` runs is judged as a command of its own. A line break inside quotes starts no command:
-   `git commit`, `grep` and the other programs that only record or search a text are exempt with all
-   its lines, any other command still has each line judged by the older rows, since `python3 -c` or
-   `S="…"` may hold code, and a string a shell runs (`bash -c`, `ssh`, `eval`) is split as a script
-   is. A SQL statement runs on to its `;`, over the lines of a quoted string, a heredoc or a query.
+   `$(…)` runs is judged as a command of its own, and so is a string a shell runs: the `-c` of a shell,
+   the text of `eval`, `ssh`, `su -c` and `trap`, and one piped into a shell, each cut like the raw command. A
+   quoted text over several lines has each line judged by the older rows, since `python3 -c`, `S="…"` or
+   `git submodule foreach '…'` may hold code. Exempt is only a value that is recorded or searched: the
+   message of `git commit`, `tag`, `merge`, `notes` and `stash push` (`-m`, `--message`), the title, body and
+   notes of `gh pr`, `issue` and `release`, and the pattern of `grep`, `egrep`, `fgrep`, `rg`, `ag`, `git grep`
+   and `git log --grep`. A SQL statement runs on to its `;`, over the lines of a quoted string, a heredoc or a query.
    A heredoc body is dropped first
    unless the line opening it names a shell (`rbash` and `mksh` too), `ssh`, `su`,
    `sudo -i`/`-s`, `runuser`, `chroot`, `xargs`, `eval`, `exec`, `source`, `.` or a
@@ -151,9 +153,11 @@ or a file that the rest of the command may run, or that cron, a new shell (`.bas
 prints, searches, records or sends it: the reader list, `git commit`, `gh`, `curl -d`. Where a `curl`
 or `wget` and a later pipe into a shell both stand in the command, the ask goes only for a form that is
 proven harmless, so `S=$(curl …); echo "$S" | bash`, `curl -o i.sh … && cat i.sh | bash`, `xargs curl |
-sh` and `curl … | bash -c "$(cat)"` ask. Harmless: `||`, a shell with a script file of its own or a `-c`
-text that reads no code from stdin (`curl … | bash -c 'cat > f'`), `ssh host 'cat > f'`, a comment and
-the mentions above. Missed: a file downloaded and run without a pipe (`curl -o i.sh … && sh i.sh`: the
+sh` and `curl … | bash -c "$(cat)"` ask. Harmless: `||`; a shell with a script file of its own, one the
+command has not named before; a `-c` or `ssh` text that is one command storing or filtering stdin (`cat >
+f`, `tee`, `jq`, `tar x`, `grep`, `head`, `tail`, `wc`, `gunzip`) with nothing behind it, not into a startup or
+cron file; a comment; and the mentions above. A text in a variable, a second command or an option
+after the ssh host asks. Missed: a file downloaded and run without a pipe (`curl -o i.sh … && sh i.sh`: the
 advice is to read it between the two), `bash -c "$S"`, `curl … | $SHELL`, `curl … | xargs bash -c`, and
 another downloader or interpreter.
 
@@ -304,7 +308,8 @@ shapes. It cannot see:
   `action: artisan`, judged as `php artisan <args>` in the session's directory (its `path` is not read).
   Arguments wrapped in `params`, as Neon's are, are read. In a query a string literal that stands for a
   value is data (`WHERE action = 'truncate users'`), except where the query may run a string (`EXECUTE`, a
-  `$$` body, a function's argument). A wildcard would start this hook, whose failure
+  `$$` body, a function's argument, a blank or a comment before its bracket too). A `;` in a literal or a
+  comment still ends a statement, so an `UPDATE` whose `WHERE` stands on a line behind one asks. A wildcard would start this hook, whose failure
   blocks the call, on tools that run nothing. So `run_sql_transaction`, `database_query` and lerd's
   `console` and `composer` actions pass, and `apply_migration` passes on purpose: dropping an old
   table is its job;
@@ -315,6 +320,14 @@ shapes. It cannot see:
   psql` or `psql -c $'…'` read, nor an operand over 128 KB;
 - **an edit hidden from git** by `git update-index --skip-worktree` or `--assume-unchanged`: the state
   checks read what `git status` and `git diff` report;
+- **what a preview wrote to a file** — `kubectl delete ns x --dry-run=client -o name > f; xargs kubectl
+  delete < f` asks for the second command and passes the first; a command that is only a default value
+  (`${X:-docker compose down -v}`), and a download behind a zsh glob qualifier on its line (`ls *(#qN); curl
+  … | sh`, read as a comment);
+- in **config-guard**, a copy whose source stands in backticks (`` cp `ls new.json` .claude/settings.json ``) and
+  what the README lists under it;
+- **a program another repository names in a rarer place** — the guard's own git calls switch off a clean
+  filter in `.git/config`, not one in `config.worktree`, under a name holding `=`, or in a submodule;
 - a git subcommand behind a **`-C`/`-c` value holding a space** — once the quotes
   are stripped the value's end cannot be told from the subcommand — or behind
   `-P`, `--exec-path=…` or any other option outside the short list when git does
@@ -329,8 +342,9 @@ shapes. It cannot see:
   ruled tool under another name (`npx aws-cdk destroy`, `npm run cdk -- destroy`, `dotnet-ef`, `pn publish`), an
   option of the verb's own between `kubectl delete` and the resource (`kubectl delete --force
   pvc x` asks, not denies), a command in a here-string (`bash <<< "…"`) or a quoted argument of
-  another runner (`watch '…'`, `flock -c '…'`). Refused for nothing: `git rm --cached .env`, which keeps
-  the file;
+  another runner (`watch '…'`, `flock -c '…'`, `git submodule foreach '…'` or `git rebase --exec '…'` on one
+  line). Refused or asked for nothing: `git rm --cached .env`, which keeps
+  the file, and `rm -rf build-{1..3}`, since a range is read as a `*`;
 - **wrapper options outside the list**. An unlisted value-taking option (sudo
   `-R`/`-c`/`-a`, `--chroot`, `--login-class`; ionice `-P`/`-u`; FreeBSD env
   `-L`) or a spaced long form not listed (`ionice --class 3`) has its value read

@@ -102,8 +102,9 @@ blocks the call (see [Failure mode](#failure-mode)).
 
 Since 0.12.0 a command is read whole: over a continued line (`git push origin main \` and `--force`
 on the next), with a `${X}`, a `$(…)` or a brace list in a word, and a SQL statement over several
-lines to its `;`. A line break inside quotes starts no command, so a commit message may name `rm -rf`
-on any of its lines.
+lines to its `;`. A string a shell runs (`bash -c`, `eval`, `ssh`, `su -c`, `trap`) is cut at each `;`, `&&`,
+`|` and line break, like the command around it. A commit message, a PR title or body and a search
+pattern may name `rm -rf` on any of their lines; any other quoted text has each line judged.
 
 It also covers MCP tools that shell out or run
 SQL, which are the same hole under a different tool name: those named `…execute_terminal_command`,
@@ -236,7 +237,8 @@ A Bash write onto one of these files (a redirect, `tee`, `sed -i`)
 is read too, not a python or php write, an `install`, `ln`, `rsync` or `dd`, a `git checkout` or
 `git restore`, or a path held in a variable. A removal, a move or a copy is read for the guard surface only: `rm tsconfig.json` draws
 nothing. Missed: one that names the whole directory (`rm -r .claude`) or a glob, a relative path
-after a `cd` in the same command, and an `rm` behind `bash -c` or `xargs`. And it self-exempts
+after a `cd` in the same command, a copy whose source stands in backticks, and an `rm` behind `bash -c`
+or `xargs`. And it self-exempts
 inside a marketplace repository — one with `.claude-plugin/marketplace.json` at the git
 root — which edits these files as its product.
 

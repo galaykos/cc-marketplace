@@ -170,7 +170,7 @@ BRACES_AWK='
     }
 '
 
-# One segment per line, read quote-aware off the RAW string: dequoting first would turn `grep -E "a|rm -rf /"` into a fake rm segment. A line break in quotes is \037, a real one where a shell runs the string; a $( ) keeps its place in the word, masked, and its text follows as segments of its own; after $$' bash and zsh disagree, so `raw` splits on every separator.
+# One segment per line, read quote-aware off the RAW string: dequoting first would turn `grep -E "a|rm -rf /"` into a fake rm segment. A line break in quotes is \037, and a text over several lines that is only recorded or searched is _; a $( ) keeps its place in the word, masked, and its text follows as segments of its own; after $$' bash and zsh disagree, so `raw` splits on every separator.
 split_segments() { # raw command; reads classify's pipe_to_shell
   printf '%s' "$1" | LC_ALL=C awk -v piped="${pipe_to_shell:-0}" "$SHELL_WORDS_AWK$BRACES_AWK"'
     function judge() { }
@@ -189,33 +189,41 @@ split_segments() { # raw command; reads classify's pipe_to_shell
       }
       return 0
     }
-    # 1 when a shell runs the string that opens behind t.
-    function runs(t) {
-      if (piped) return 1
-      gsub(/\\./, "", t); gsub(/\047[^\047]*\047|"[^"]*"/, "_", t)
-      return t ~ /(^|[ \t\/])((ba|z|da|k|c|tc|a|rba|mk|ok|ya)?sh|fish)[ \t](.*[ \t])?-[A-Za-z]*c[ \t]*[$]?$|(^|[ \t\/])(eval|ssh|su|runuser|trap)[ \t]|<<<[ \t]*[$]?$/
+    # 1 when the string that opens behind t is only recorded or searched: the message of a git commit, tag, merge, note or stash, the title, body or notes of a gh pr, issue or release, a search pattern. Git hands other texts to a shell (foreach, --exec, an alias).
+    function recorded(t) {
+      if (piped) return 0
+      gsub(/\\./, "x", t); gsub(/\047[^\047]*\047|"[^"]*"/, "_", t); sub(/[$]$/, "", t); gsub(/[ \t]+/, " ", t)
+      while (sub(/^ ?(then|do|else|!|time|command|nohup|sudo|env|[A-Za-z_][A-Za-z0-9_]*=[^ ]*) /, "", t)) ;
+      sub(/^ /, "", t)
+      if (t ~ /^gh ((-R|--repo)[ =][^ ]+ )?(pr|issue|release) [a-z-]+ (.* )?(-[tbn] ?|--(title|body|notes)[= ])$/) return 1
+      if (t ~ /^([ef]?grep|rg|ag) ((-[A-Za-z0-9]+|--|[0-9]+) )*(--regexp[= ])?$/) return 1
+      if (!sub(/^git ((-[Cc] [^ ]+|-[pP]|--no-pager|--git-dir[= ][^ ]+|--work-tree[= ][^ ]+) )*/, "", t)) return 0
+      return t ~ /^(commit|tag|merge|notes|stash push) (.* )?(-[A-Za-z]*m ?|--message[= ])$/ || t ~ /^log (.* )?--grep[= ]$/ || t ~ /^grep ((-[A-Za-z0-9]+|--|[0-9]+) )*$/
     }
-    function walk(s,   n, i, c, nx, d, e, x, sq, dq, ans, raw, dl, cm, seg, ws, br, keep, np, pw, qs, code) {
+    function walk(s,   n, i, c, nx, d, e, x, sq, dq, ans, raw, dl, cm, seg, ws, br, keep, np, pw, qs, lines) {
       n = length(s); ws = 1
       for (i = 1; i <= n + 1; i++) {
         c = i > n ? "" : substr(s, i, 1); nx = substr(s, i + 1, 1)
         d = dl; dl = (c == "$" && !sq && !dq ? d + 1 : 0)
         if (cm && c == "\n") cm = sq = dq = 0
-        if (c == "\n" && (sq || dq)) {
-          if (code == "") code = runs(qs)
-          seg = seg (code ? "\n" : "\037"); continue
-        }
+        if (c == "\n" && (sq || dq)) { seg = seg "\037"; lines = 1; continue }
         if (c == "\\" && nx == "\n" && !raw) {
-          if (cm || ans && sq) { seg = seg c; continue }
-          if (sq && code == "") code = runs(qs)
-          if (!sq || code) { i++; continue }
+          if (cm || sq) { seg = seg c; continue }
+          if (dq) { seg = seg "\037"; lines = 1 }
+          i++; continue
         }
         if (c == "\\" && !raw && (!sq || ans)) { seg = seg c nx; i += (nx != ""); continue }
         if (c == "\047" && !dq && !raw) {
-          if (!sq && d > 1) raw = 1; else { if (!sq) { ans = (d == 1); qs = seg; code = "" }; sq = !sq }
+          if (!sq && d > 1) { raw = 1; seg = seg c; continue }
+          sq = !sq; if (sq) { ans = (d == 1); qs = seg; lines = 0 }
+          else if (lines && !cm && recorded(qs)) seg = qs c "_"
           seg = seg c; continue
         }
-        if (c == "\"" && !sq && !raw) { dq = !dq; if (dq) { qs = seg; code = "" }; seg = seg c; continue }
+        if (c == "\"" && !sq && !raw) {
+          dq = !dq; if (dq) { qs = seg; lines = 0 }
+          else if (lines && !cm && recorded(qs)) seg = qs c "_"
+          seg = seg c; continue
+        }
         if (!sq && !dq && c != "") {
           if (c == "#" && !raw && (seg == "" || substr(s, i - 1, 1) ~ /[ \t]/)) cm = 1
           if (!cm && !raw && c == "$" && nx == "(" && substr(s, i + 2, 1) != "(" && (e = cs_end(s, i)) <= n) {
@@ -412,6 +420,9 @@ git_safe_subcmd() {
 
 # Matched against the whole command: a heredoc body (mysql <<SQL, DROP TABLE x;) splits into segments that no longer name the client.
 SQL_CLIENT_RE=' (mysql|mysqldump|mariadb|psql|pgcli|sqlite3|sqlcmd|mongosh|mongo|redis-cli|clickhouse-client|cockroach|snowsql|usql|sqlplus|dbmate|tinker|artisan|rails|sequelize|knex|prisma|wrangler|supabase|pscale|planetscale|bq|duckdb|influx|cqlsh|turso|libsql|flyway|liquibase|doctrine|alembic|typeorm) '
+
+# The same in the whole normalised command, where a bracket or a separator may stand before the client.
+SQL_NAMED_RE="[ (\`;&|]${SQL_CLIENT_RE# }"
 
 # A pipe into a name that ends in sh, as curl … | sh is written.
 PIPE_SHELL_RE='[|] *(sudo )?[a-z]*sh'
@@ -1111,11 +1122,13 @@ rm_backslash_target() { # raw segment, 1 when it ends the command
     END { nq = 1; q[1] = buf; for (qi = 1; qi <= nq && qi <= 16 && !found; qi++) scan(q[qi], qi > 1 || tail); exit !found }'
 }
 
-# "<offset>\t<text>" per queued "$( )" or backtick substitution at any depth and eval or -c text holding one; offset: where its top-level segment ends; newline: \037.
-nested_commands() { # raw command, heredoc bodies stripped
-  printf '%s' "$1" | LC_ALL=C awk -v lone_brace=0 "$SHELL_WORDS_AWK"'
+# "<offset>\t<text>" per "$( )" or backtick substitution and string a shell runs (-c, eval, ssh, su, trap, one piped into it) at any depth; offset: where its top-level segment ends; newline: \037.
+nested_commands() { # raw command, heredoc bodies stripped; reads classify's piped
+  printf '%s' "$1" | LC_ALL=C awk -v lone_brace=0 -v piped="${piped:-0}" -v readers="$READERS" "$SHELL_WORDS_AWK"'
     function judge(   k) {
-      word(); k = nq; queue(); if (nq > k) qe[nq] = 1
+      word()
+      # What a printer or a search is given names no shell, unless a shell reads it.
+      if (piped || !index(readers, " " base(wv[1]) " ")) { queue(); queue_strings(piped ? "|echo|printf" : "") }
       for (k = ql + 1; k <= nq; k++) qat[k] = qi == 1 ? at : qat[qi]
       ql = nq; nw = 0; redir = 0
     }
@@ -1123,7 +1136,7 @@ nested_commands() { # raw command, heredoc bodies stripped
       nq = 1; q[1] = buf
       for (qi = 1; qi <= nq; qi++) {
         ql = nq; scan(q[qi], 0)
-        if (qi > 1 && (!qe[qi] || q[qi] ~ /\$\(|`/)) { s = q[qi]; gsub(/\n/, "\037", s); print qat[qi] "\t" s }
+        if (qi > 1) { s = q[qi]; gsub(/\n/, "\037", s); print qat[qi] "\t" s }
       }
     }'
 }
@@ -1954,21 +1967,25 @@ check_self_protection() { # normalised command (lowercased, padded), raw command
 runs_download() { # raw command (heredoc bodies stripped), 1 when a shell reads the output
   printf '%s' "$1" | LC_ALL=C awk -v lone_brace=1 -v bare_subst=1 -v piped="$2" -v readers="$READERS" -v into_shell="$PIPE_SHELL_RE" "$SHELL_WORDS_AWK$TAKES_AWK"'
     # A program that only prints, searches, records or sends the text it is given.
-    function prose(c, t) { return index(readers, " " c " ") || c ~ /^(curl|wget)$/ || c ~ /^(git|gh)$/ && t !~ / (alias|bisect|config|difftool|foreach|rebase) / }
+    function prose(c, t) { return index(readers, " " c " ") && t !~ / --(pre|pager|hostname-bin)[ =]/ || c ~ /^(curl|wget)$/ || c == "git" && t ~ / git ((-C [^ ]+|-P|--no-pager) )*(commit|tag|merge|notes|stash|log|show|grep) / && t !~ / (-[A-Za-z]*O|--open-files-in-pager)/ || c == "gh" && t ~ / gh (pr|issue|release|search) / }
     function pipes_to_shell(t) { return tolower(t) ~ ("(curl|wget) .*" into_shell "([ \t\n)\"\047;&<>`\\\\]|$)") }
-    # 0 when the shell at i, or the command ssh runs, takes its stdin as data: it has a script file, or its text holds no word that reads code.
+    # A file that cron, a new shell or git runs later.
+    function runs_later(p) { return p ~ /cron|(^|[\/ "\047])\.(bashrc|bash_profile|profile|zshrc|zprofile|zshenv)([ "\047]|$)|\.git\/hooks\/|\.husky\// }
+    # 1 when the text is one command that stores or filters its stdin, with nothing behind it and no option that runs a program.
+    function stores(t) { return t ~ /^ *(sudo )?(cat|tee|jq|grep|head|tail|wc|gunzip|tar -?[a-zA-Z]*x[a-zA-Z]*)( |$)/ && t !~ /[;&|`\n()<]|(^| )(tar )?(-?[A-Za-z]*[IF]|--(to-|check|use-|rsh|info|new-)[^ ]*)( |$)/ && !runs_later(t) }
+    # 0 when the shell at i, or the one ssh starts, runs a script file of its own, which nothing earlier in the command names, or a text that only stores its stdin.
     function reads_code(i,   k, t) {
       if (base(wv[i]) == "ssh") {
         for (k = i + 1; k <= nw && wv[k] ~ /^-/; k++) if (wv[k] ~ /^-[^-]*[BbcDEeFIiJLlmOopQRSWw]$/) k++
-        if (k >= nw) return 1
+        if (k >= nw || wv[k + 1] ~ /^-/) return 1
         while (++k <= nw) t = t " " wv[k]
       } else {
         for (k = i + 1; k <= nw && wv[k] ~ /^[-+]/ && wv[k] !~ /^-[A-Za-z]*c/; k++) if (wv[k] ~ /^[-+][A-Za-z]*[oO]$|^--(rcfile|init-file)$/) k++
         # A script file that is only a variable or a substitution may be no word at all.
-        if (wv[k] !~ /^-/) return wv[k] ~ /^([$][A-Za-z0-9_@*]+|[$]\{[^}]*\}|[$]\(.*\)|`.*`)$/
-        t = wv[k + 1]
+        if (wv[k] !~ /^-/) return (base(wv[k]) in seen) || wv[k] ~ /^([$][A-Za-z0-9_@*]+|[$]\{[^}]*\}|[$]\(.*\)|`.*`)$/
+        t = wv[k + 1 + (wv[k + 1] == "--")]
       }
-      return t ~ /\$\(|`|(^|[^A-Za-z0-9_.-])(eval|source|xargs|read|mapfile|[a-z]*sh|python[0-9.]*|perl|ruby|node|php)([^A-Za-z0-9_.-]|$)|(^|[ ;&|(])\.[ \t]/
+      return !stores(t)
     }
     # The command as the old flat reading saw it, less what is proven harmless: text a printer quotes, a || and a shell that takes no code from its stdin.
     function flatten(i, c, t, run,   k, x) {
@@ -2018,6 +2035,8 @@ runs_download() { # raw command (heredoc bodies stripped), 1 when a shell reads 
       }
       for (k = 1; k <= nw; k++) t = t " " wv[k]
       flatten(i, c, t, run)
+      for (k = 1; k <= nw; k++) seen[base(wv[k])] = 1
+      if (dest != "") seen[base(dest)] = 1
       up = up t; updoc = updoc doc; text = text t; textdoc = textdoc doc
       # What reaches a filter by stdin is data. A file this command wrote may be run by the rest of it, and cron, a new shell or git runs some by itself.
       if (nw && !prose(c, t)) {
@@ -2026,7 +2045,7 @@ runs_download() { # raw command (heredoc bodies stripped), 1 when a shell reads 
       }
       if (dest != "") {
         k = pipes_to_shell(up here) ? 2 : updoc != "" ? 1 : 0
-        if (dest ~ /cron|(^|\/)(\.(bashrc|bash_profile|profile|zshrc|zprofile|zshenv)$|\.git\/hooks\/|\.husky\/)/) { if (k == 2) hit = 1; else if (k) later = 1 }
+        if (runs_later(dest)) { if (k == 2) hit = 1; else if (k) later = 1 }
         if (k > wrote) wrote = k
       }
       down = fed || c ~ /^(curl|wget)$/ || c ~ /^(fi|done|esac)$/ && out
@@ -2233,33 +2252,17 @@ EOF
   return 0
 }
 
-# The word behind git in a padded segment.
-git_subcommand() { printf '%s' "$1" | awk '{ for (i = 1; i <= NF; i++) if ($i == "git") { print $(i + 1); exit } }'; }
-
-# 0 when the program only records or searches its text (git commit, grep; not echo, whose text may be run later) and nothing is left unsure: no > outside quotes, no open quote, no here-document for a SQL client, whose apostrophes pair up.
-only_records() { # raw segment, its lead word, the normalised segment
-  [ "$pipe_to_shell" -eq 0 ] || return 1
-  [[ $1 =~ ^[[:space:]]*[A-Za-z_/.] ]] || return 1
-  case "$2" in ''|echo|printf) return 1 ;; git) git_safe_subcmd "$(git_subcommand "$3")" || return 1 ;; *) is_reader "$2" || return 1 ;; esac
-  [ "$sql_ctx" -eq 1 ] && case "$body" in *'<<'*) return 1 ;; esac
-  ! printf '%s' "$1" | sed -E "s/\\\\.//g; s/'[^']*'|\"[^\"]*\"//g" | grep -q "[>'\"]"
-}
-
-# A quoted string over several lines may be code or prose: the text rules judge each line alone, the checks that read words and the SQL rows the whole; one a program only records is skipped.
+# A quoted string over several lines that may be code: the text rules judge each line alone, the checks that read words and the SQL rows the whole.
 judge_lines() { # raw segment, its line breaks as \037, the command it came from
-  local whole=${1//$'\037'/ } line lead segn segn_lc sql=0
-  segn=$(strip_global_options "$(norm_cmd "$whole")" "")
-  lead=$(lead_word "$segn")
-  [ "$lead" = git ] && segn=$(strip_global_options "$segn" git)
-  only_records "$whole" "$lead" "$segn" && return 0
+  local whole=${1//$'\037'/$'\n'} line segn_lc sql=0
   while IFS= read -r line; do
     judge_segment "$line" "$2" line
     [ "$VERDICT" = "deny" ] && return 0
-  done < <(printf '%s\n' "$1" | tr '\037' '\n')
-  segn_lc=" $(printf '%s' "$segn" | tr '[:upper:]' '[:lower:]') "
-  [ "$sql_ctx" -eq 1 ] && [[ $segn_lc =~ $SQL_CLIENT_RE ]] && sql=1
+  done <<< "$whole"
+  segn_lc=" $(strip_global_options "$(norm_cmd "$whole")" "" | tr '[:upper:]' '[:lower:]') "
+  [ "$sql_ctx" -eq 1 ] && [[ $segn_lc =~ $SQL_NAMED_RE ]] && sql=1
   check_rm_only_copy "$whole" "$segn_lc" whole
-  match_rule_table " $segn " "$segn_lc" "$sql" "$whole" whole
+  match_rule_table "$segn_lc" "$segn_lc" "$sql" "$whole" whole
   [ "$VERDICT" = allow ] && [ "$sql" -eq 1 ] && check_sql_unscoped "$segn_lc" "$body_lc"
   return 0
 }
@@ -2288,7 +2291,7 @@ judge_segment() { # raw segment, the command it came from, line when judge_lines
     # No self-exemption for this guard's own --check: the shell runs a segment's $( ), backticks and redirects whatever argv says.
     if is_reader "$lead"; then return 0; fi
     if [ "$lead" = "git" ]; then
-      sub=$(git_subcommand "$segn_lc")
+      sub=$(printf '%s' "$segn_lc" | awk '{ for (i=1;i<=NF;i++) if ($i=="git") { print $(i+1); exit } }')
       git_safe_subcmd "$sub" && return 0
       # An n flag (-n, -fn) or --dry-run, abbreviations too, is a dry run; -e/--exclude takes the rest of its cluster or the next word, words after -- are paths, and the last of --dry-run/--no-dry-run wins.
       if [ "$sub" = "clean" ]; then
@@ -2332,6 +2335,9 @@ judge_segment() { # raw segment, the command it came from, line when judge_lines
   return 0
 }
 
+# A name that runs a string: a shell (its -c), eval, ssh, su, trap.
+SHELL_STRING_RE='[ /(;&|]((ba|z|da|k|c|tc|a|rba|mk|ok|ya)?sh|fish|eval|ssh|su|runuser|trap) '
+
 # Each nested command walked as a command of its own, with the ordinal of the segment holding it, as a mktemp credit is read.
 judge_nested() { # raw command, heredoc bodies stripped
   local at sub seg
@@ -2361,7 +2367,7 @@ classify() {
   [[ " $full_lc " =~ $CD_RE ]] && CWD_MOVED=1
 
   # SQL rules need a SQL client in the command, or git commit -m "remove the drop table step" reads as executed SQL.
-  printf '%s' " $full_lc " | grep -qE "$SQL_CLIENT_RE" && sql_ctx=1
+  printf '%s' " $full_lc " | grep -qE "$SQL_NAMED_RE" && sql_ctx=1
   # The hook sets this for an MCP SQL tool, whose payload names no client; it can only turn SQL rules on.
   [ "${GUARD_SQL_CTX:-0}" = "1" ] && sql_ctx=1
 
@@ -2416,7 +2422,7 @@ classify() {
   fi
 
   # The walk keeps a double-quoted span or a backtick in its segment, where a reader lead (echo "$(rm -rf /)") would skip what the shell runs.
-  case "$body" in *'$('*|*'`'*) [ "$VERDICT" = "deny" ] || judge_nested "$body" ;; esac
+  if [ "$VERDICT" != "deny" ] && { [ "$piped" -eq 1 ] || [[ $body == *'$('* || $body == *'`'* || " $full_lc" =~ $SHELL_STRING_RE ]]; }; then judge_nested "$body"; fi
 
   [ "$VERDICT" = allow ] && check_git_gh "$body" " $full_lc "
   [ "$VERDICT" = "deny" ] || check_cd_chain "$body"
@@ -2628,6 +2634,11 @@ guard_file_write() { # tool, payload, mode
 # A query on one line, less the string literals that stand for a value; all of them stay where the query may run a string (EXECUTE, a $$ body, an unknown function), and from a backslash or an open quote on.
 sql_text() { # SQL
   printf '%s' "$1" | LC_ALL=C awk '
+    # code: the query so far without its comments, its end alone; value() is 1 where a string that follows it stands for a value.
+    function value() { return code ~ /([=<>~(,|]|(^|[^A-Za-z0-9_])([A-Za-z]?[Ll][Ii][Kk][Ee]|[Ii][Nn]|[Tt][Hh][Ee][Nn]|[Ee][Ll][Ss][Ee]|[Ww][Hh][Ee][Nn]|[Ss][Ee][Ll][Ee][Cc][Tt]|[Aa][Nn][Dd])) ?[nNeE]?$/ }
+    # 1 when the bracket that follows code opens a list or a group and no call: behind an operator, another bracket or a keyword.
+    function group() { return code ~ /^ ?$|[=<>~(,|;*+-] ?$|(^|[^A-Za-z0-9_."`\]])([Ii][Nn]|[Vv][Aa][Ll][Uu][Ee][Ss]|[Aa][Nn][Dd]|[Oo][Rr]|[Nn][Oo][Tt]|[Ww][Hh][Ee][Rr][Ee]|[Oo][Nn]) ?$/ }
+    function add(x) { out = out x; gsub(/[ \t\r\n]+/, " ", x); if (code ~ / $/) sub(/^ /, "", x); code = code x; if (length(code) > 200) code = substr(code, length(code) - 60) }
     { buf = (NR == 1 ? $0 : buf "\n" $0) }
     END {
       n = length(buf)
@@ -2635,17 +2646,21 @@ sql_text() { # SQL
       for (i = 1; i <= n; i++) {
         c = substr(buf, i, 1); two = substr(buf, i, 2); e = i
         if (!keep && (two == "--" || c == "#" || two == "/*" || c == "\"" || c == "`")) {
-          e = index(substr(buf, i + 1), two == "/*" ? "*/" : two == "--" || c == "#" ? "\n" : c)
-          e = e ? i + e : n
-        } else if (!keep && c == "(") open[++d] = substr(out, length(out) > 40 ? length(out) - 40 : 1) ~ /(^|[^A-Za-z0-9_"`])[ \n]*$|(^|[^A-Za-z0-9_])([Ii][Nn]|[Vv][Aa][Ll][Uu][Ee][Ss])[ \n]*$/
+          e = index(substr(buf, i + 1 + (two == "/*")), two == "/*" ? "*/" : two == "--" || c == "#" ? "\n" : c)
+          e = e ? i + e + 2 * (two == "/*") : n
+          if (c == "\"" || c == "`") add(substr(buf, i, e - i + 1)); else out = out substr(buf, i, e - i + 1)
+          i = e; continue
+        }
+        if (!keep && c == "(") { d++; open[d] = (d == 1 || open[d - 1]) && group() }
         else if (!keep && c == ")") { if (d) d-- }
         else if (!keep && c == "\047") {
           for (e = i + 1; e <= n && (substr(buf, e, 1) != "\047" || substr(buf, e + 1, 1) == "\047" && ++e); e++) ;
           x = substr(buf, i, e - i + 1)
           if (e > n || x ~ /\\/) keep = 1
-          else if (x !~ /[\n;]/ && (!d || open[d]) && substr(out, length(out) > 40 ? length(out) - 40 : 1) ~ /([=<>~(,|]|(^|[^A-Za-z0-9_])([A-Za-z]?[Ll][Ii][Kk][Ee]|[Ii][Nn]|[Tt][Hh][Ee][Nn]|[Ee][Ll][Ss][Ee]|[Ww][Hh][Ee][Nn]|[Ss][Ee][Ll][Ee][Cc][Tt]|[Aa][Nn][Dd]))[ \n]*[nNeE]?$/) { out = out "\047\047"; i = e; continue }
+          else if (x !~ /[\n;]/ && (!d || open[d]) && value()) x = "\047\047"
+          add(x); i = e; continue
         }
-        out = out substr(buf, i, e - i + 1); i = e
+        add(c)
       }
       gsub(/[\r\n\t]/, " ", out); printf "%s", out
     }'
