@@ -46,7 +46,8 @@ importantly, what is not.
    command's text only `-C`, `-c`, `--git-dir`, `--work-tree`, `--namespace`,
    `--no-pager`, `--no-optional-locks`, `--literal-pathspecs` and `--bare` are.
    `kubectl`, `helm`, `aws`, `terraform`, `tofu`, `docker`, `podman`, `sail`, `pulumi`, `cdk`,
-   `dotnet ef`, `npm` and `artisan` are read with an option before the verb too (0.12.0): such a command is judged a second time without
+   `dotnet ef`, `npm`, `pnpm`, `yarn`, `cargo` (`+nightly` too), `twine`, `gem`, `poetry` and
+   `artisan` are read with an option before the verb too (0.12.0): such a command is judged a second time without
    it, so `kubectl -n prod delete pvc x`, `aws s3 --profile prod rm … --recursive` and `terraform
    -chdir=infra destroy` get the verdict of their option-last forms. That holds behind any
    wrapper (`timeout 60 kubectl …`, `docker compose exec app php artisan …`) and in a string a
@@ -105,7 +106,8 @@ does not exist, not created earlier in the command, whose chain ends in `;` · `
 Shared or production state: `push --force-with-lease` · `push --delete` and its empty-source refspec
 (`push origin :branch`; 0.11.0, a deny before) · `artisan migrate --force` ·
 `kubectl delete <pod>`, `helm uninstall`, `terraform apply -auto-approve`, `docker system prune` ·
-`npm publish` · `gh api -X|--method DELETE` on a sub-resource · `curl … | sh` · a `DELETE FROM` or an `UPDATE … SET`
+`npm publish`, and since 0.12.0 `pnpm publish`, `yarn publish` (`yarn workspace <name> publish` too),
+`cargo publish`, `twine upload`, `gem push` and `poetry publish` · `gh api -X|--method DELETE` on a sub-resource · `curl … | sh` · a `DELETE FROM` or an `UPDATE … SET`
 with no `WHERE` in the same statement (a `WHERE` on a later heredoc line counts), in a SQL client ·
 review or comment text published under the user's name: `gh pr review` with a verdict or body,
 `gh pr comment`, `gh issue comment`, a `gh api` POST/PATCH/PUT to a pull request's `reviews` or
@@ -157,8 +159,12 @@ Also a **preview**, on the deny tier too (0.12.0): a command carrying its own CL
 skips that CLI's rows. `npm publish`/`unpublish` with `--dry-run` (or `true` as its value),
 `kubectl delete` with `--dry-run=client` or `=server`, `helm uninstall` with `--dry-run`, `aws s3`
 with `--dryrun`, `aws ec2` with `--dry-run`, `git push` with `--dry-run` or `-n`, `dotnet ef
-database drop` with `--dry-run`. A help call passes the same way for `tofu destroy`, `cdk destroy`,
-`podman volume rm|prune` and `dotnet ef database drop`. `cdk destroy` has no dry run and ignores
+database drop`, `pnpm publish`, `cargo publish`, `poetry publish` and `yarn npm publish` with
+`--dry-run`. An upload to Test PyPI passes too: `twine upload` or `poetry publish` with `-r` or
+`--repository testpypi`, and for twine a `--repository-url` on `test.pypi.org` or the same in
+`TWINE_REPOSITORY` or `TWINE_REPOSITORY_URL` before the command. A help call passes the same way
+for `tofu destroy`, `cdk destroy`, `podman volume rm|prune`, `dotnet ef database drop` and the
+publishers beside npm. Yarn 1's `yarn publish` has no dry run and ignores the option, so it asks. `cdk destroy` has no dry run and ignores
 the option, so it is denied with one. The last value
 wins (`--dry-run=false`, `--dry-run false`, `=none`, `--no-dry-run` are real), each command of
 a chain is judged alone, inside a `bash -c "…"` too, and another CLI's flag, a flag behind `--`
@@ -265,7 +271,7 @@ shapes. It cannot see:
   -url=… clean` pass. **Standing: gate** — `destructive-guard.test.sh` fails when this list and
   the guard disagree. For the CLIs it does read, a miss: an unlisted option with a spaced value
   (`npm --cidr x publish`; its value is read as the verb, the lists are in `TAKES_AWK`), an
-  ruled tool under another name (`npx aws-cdk destroy`, `npm run cdk -- destroy`, `dotnet-ef`), an
+  ruled tool under another name (`npx aws-cdk destroy`, `npm run cdk -- destroy`, `dotnet-ef`, `pn publish`), an
   option of the verb's own between `kubectl delete` and the resource (`kubectl delete --force
   pvc x` asks, not denies), a command in a here-string (`bash <<< "…"`) or a quoted argument of
   another runner (`watch '…'`, `flock -c '…'`);

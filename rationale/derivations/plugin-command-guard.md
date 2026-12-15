@@ -890,6 +890,15 @@ long. Harness:
 - **Scope.** `sail down` is anchored to sail's own verb, so `sail artisan down -v` is no match. `MIX_ENV=test mix ecto.reset` is denied too: like `RAILS_ENV=test rails db:drop`, nothing proves the repository it opens.
 - **Residual.** Silent, with no row: `npx aws-cdk destroy`, `npm run cdk -- destroy`, `dotnet-ef`, `cdktf destroy`, `podman system reset`, `podman system prune --volumes`, `podman rm -fv`, `tofu apply -destroy` and `terraform apply -destroy` with no `-auto-approve`, and `sail art migrate:fresh` (sail's short name for artisan).
 
+### Package publishes (0.12.0, 2026-12-15)
+
+- **Asked.** Probe CG8 of the gap hunt: `npm publish` asked because a version can never be reused, and six publishers as final had no row. Ask and not deny, as npm's: a release is often the task.
+- **Verbs, options and previews,** read 2026-12-15: pnpm.io's `publish`, CLI and filtering pages; Yarn 1's `cli/index.js` and `publish.js` and Yarn's `npm publish` command source; `cargo help` and `cargo help publish` on the host; twine's `cli.py` and `settings.py`; RubyGems' `push_command.rb` and `command_manager.rb` (only `-C` may stand before a gem command); Poetry's `publish.py` and `application.py`.
+- **Yarn.** `yarn publish` is Yarn 1's; its options are `--access`, `--tag` and the version flags, and `setFlags` names no dry run, so a `--dry-run` there is taken as none and asks. Yarn 2 and later publish with `yarn npm publish`, which the npm row already matched; its `-n, --dry-run` is read when yarn leads, since npm's own `-n` means `--no-yes`.
+- **Test PyPI.** Not a preview but harmless, so it goes the same way through `previewed`: the repository's name or URL, from the option or from a `TWINE_` variable on the same command. A URL outranks a name, as `--repository-url`'s own help says; any other value asks. `poetry publish -r testpypi` is trusted by its name, which the user's Poetry configuration defines, as a `.pypirc` can redefine twine's.
+- **Help.** A help call on the six was silent and stays so; `npm publish --help` still asks, as before.
+- **Residual.** Silent, with no row: `pn publish` (pnpm's short name), `bun publish`, `uv publish`, `hatch publish`, `lerna publish`, `changeset publish`, `cargo workspaces publish`. A private registry (`--registry`, `--host`) asks like the public one, as npm's does. An `export TWINE_REPOSITORY=testpypi` in an earlier command is not seen, so that upload asks.
+
 ## plugins/command-guard/hooks/config-guard.sh
 
 ### Header

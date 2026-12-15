@@ -40,8 +40,8 @@ norm_cmd() {
 }
 
 # The CLIs whose rows name a verb right after them, read with an option between too. kubectl and aws rows name two words, the dotnet row three, and an option can stand between those.
-OPTION_CLIS='kubectl|helm|aws|terraform|tofu|docker|podman|sail|pulumi|cdk|dotnet|npm|artisan'
-OPTION_FIRST_RE="[^a-z0-9_.-](($OPTION_CLIS) -|(kubectl|aws) [^ -][^ ]* -|dotnet ef( database)? -)"
+OPTION_CLIS='kubectl|helm|aws|terraform|tofu|docker|podman|sail|pulumi|cdk|dotnet|npm|pnpm|yarn|cargo|twine|gem|poetry|artisan'
+OPTION_FIRST_RE="[^a-z0-9_.-](($OPTION_CLIS) -|cargo [+]|(kubectl|aws) [^ -][^ ]* -|dotnet ef( database)? -)"
 
 # takes(wr, w): 1 when w is an option of that wrapper, CLI or CLI verb whose value is the next word; env -S is absent: it splits its string into the utility and its arguments.
 TAKES_AWK='
@@ -63,6 +63,12 @@ TAKES_AWK='
       else if (wr == "dotnet") { l = "configuration|context|file|framework|msbuildprojectextensionspath|project|runtime|startup-file|startup-project"; s = "cps"; x = s }
       else if (wr == "pulumi") { l = "color|cwd|memprofilerate|otel-traces|profiling|stack|tracing|verbose"; s = "Csv"; x = s }
       else if (wr == "npm") { l = "access|auth-type|before|ca|cache|cafile|cert|fetch-retries|fetch-timeout|globalconfig|https-proxy|include|key|location|loglevel|logs-dir|node-options|noproxy|omit|otp|prefix|preid|provenance-file|proxy|reg|registry|scope|script-shell|tag|umask|user-agent|userconfig|workspace"; s = "CLw"; x = s }
+      else if (wr == "pnpm") { l = "access|dir|env-file|filter|filter-prod|new-version|otp|publication-name|publish-branch|publish-wait-timeout|registry|release-notes|reporter|resume-from|tag|workspace-concurrency|workspace-packages"; s = "CF"; x = s }
+      else if (wr == "yarn") { l = "cache-folder|cwd|global-folder|https-proxy|link-folder|modules-folder|mutex|network-concurrency|network-timeout|otp|preferred-cache-folder|proxy|registry|use-yarnrc"; s = "" }
+      else if (wr == "cargo") { l = "color|config"; s = "CZ"; x = s }
+      else if (wr == "gem") { l = ""; s = "C"; x = s }
+      else if (wr == "poetry") { l = "directory|project"; s = "CP"; x = s }
+      else if (wr ~ /^(twine upload|poetry publish)$/) { l = "repository|repository-url"; s = "r"; x = s }
       else if (wr == "artisan") { l = "env"; s = "" }
       else if (wr == "git") { l = "git-dir|work-tree|namespace|config-env|attr-source|super-prefix|shallow-file"; s = "Cc"; x = s }
       else if (wr == "kubectl delete") { l = "field-selector|filename|grace-period|kustomize|output|raw|selector|timeout"; s = "fklo"; x = s }
@@ -90,14 +96,14 @@ strip_global_options() { # normalised segment, lead word | raw command (heredoc 
           o = ""; p = ""; v = ""; n = c == "dotnet" ? 3 : c ~ /^(kubectl|aws)$/ ? 2 : 1
           for (k = j + 1; k <= nw && n; k++) {
             w = wv[k]
-            if (w !~ /^-./) { v = v " " quoted(w); n--; continue }
+            if (w !~ /^-./ && (c != "cargo" || w !~ /^[+]/)) { v = v " " quoted(w); n--; continue }
             if (w == "--") break
             # These print and lose nothing: the command stays as typed.
             if (w ~ /^(-h|--?help|--?version)$/) { o = ""; break }
             # Behind the kubectl verb an unlisted option may hold a value: in delete -k ns, ns is a directory and no namespace.
             if (v != "" && c == "kubectl" && !takes(c, w ~ /^--/ ? substr(w, 1, index(w "=", "=") - 1) : substr(w, 1, 2))) break
-            # npm reads a true or false behind any flag as its value.
-            if (k < nw && (takes(c, w) || c == "npm" && wv[k + 1] ~ /^(true|false)$/)) w = w " " quoted(wv[++k])
+            # npm and pnpm read a true or false behind any flag as its value.
+            if (k < nw && (takes(c, w) || c ~ /npm$/ && wv[k + 1] ~ /^(true|false)$/)) w = w " " quoted(wv[++k])
             o = o " " w; if (w ~ /^--?(no-)*dr/) p = p " " w
           }
           if (o != "") { t = t v (c == "artisan" ? o : p); j = k - 1; moved = 1 }
@@ -424,35 +430,54 @@ ask	 vagrant destroy	deletes the VM and its disk	`vagrant halt`
 ask	 (vercel|railway|netlify) (remove|rm|down)( |$)	removes a deployment or project	do it in the dashboard
 ask	 gh api( [^ ]+)* (-x|--method)( |=)?delete( |$)	sends a DELETE to the GitHub API, removing whatever the endpoint names	read the endpoint first; a repo, release or secret is better deleted in the web UI
 ask	 npm publish	publishes to a public registry; the version can never be reused	`npm publish --dry-run`
+ask	 pnpm publish( |$)	publishes to a public registry; the version can never be reused	`pnpm publish --dry-run`
+ask	 yarn (workspace [^ ]+ )?publish( |$)	publishes to a public registry; the version can never be reused	`yarn pack` builds the tarball without publishing it
+ask	 cargo publish( |$)	publishes to a public registry; a version can be yanked, never deleted or reused	`cargo publish --dry-run`
+ask	 twine upload( |$)	uploads to PyPI, where a file name can never be reused	`twine check dist/*`, then `twine upload --repository testpypi dist/*`
+ask	 gem push( |$)	publishes to a public gem server; a yanked version can never be reused	`gem build` it and `gem install --local` the file first
+ask	 poetry publish( |$)	uploads to PyPI, where a file name can never be reused	`poetry publish --dry-run`
 ask	 crontab -r( |$)	removes every cron job for the user with no confirmation and no backup	`crontab -l > crontab.bak` first, or `crontab -e` to remove one line
 RULES
 }
 
-# Prints -, then |CLI for each CLI whose every ruled command here is a preview by that CLI's own flag (for tofu, podman, cdk and dotnet a help call too). The last such flag wins; a spelling other than the exact one (--dry-run=none, --no-dry) turns it off.
+# Prints -, then |CLI for each CLI whose every ruled command here is a preview by that CLI's own flag (for tofu, podman, cdk, dotnet and the publishers behind npm a help call too, for twine and poetry an upload to Test PyPI). The last such flag wins; a spelling other than the exact one (--dry-run=none, --no-dry) turns it off.
 previewed() { # raw segment or command
   printf '%s' "$1" | LC_ALL=C awk -v lone_brace=1 -v bare_subst=1 "$SHELL_WORDS_AWK$TAKES_AWK"'
     BEGIN {
       flag["npm"] = flag["helm"] = "^--dry-run(=true)?$"; flag["kubectl"] = "^--dry-run=(client|server)$"
       flag["aws s3"] = "^--dryrun$"; flag["aws ec2"] = "^--dry-run$"; flag["git push"] = "^(--dry-run|-n)$"
       # cdk destroy has no dry run and ignores an option it does not know, so --dry-run there destroys.
-      flag["tofu"] = "^-(-?help|h)$"; flag["podman"] = "^--help$"; flag["cdk"] = "^(--help|-h)$"; flag["dotnet"] = "^(--dry-run|--help|-h)$"
+      flag["tofu"] = "^-(-?help|h)$"; flag["podman"] = "^--help$"; flag["cdk"] = "^(--help|-h)$"; flag["dotnet"] = flag["cargo"] = flag["poetry"] = "^(--dry-run|--help|-h)$"
+      flag["pnpm"] = "^(--dry-run(=true)?|--help)$"; flag["yarn npm"] = "^(--dry-run|-n)$"
+      # Yarn 1 has no dry run either: yarn publish --dry-run publishes.
+      flag["yarn"] = flag["twine"] = flag["gem"] = "^(--help|-h)$"
     }
-    function judge(   j, k, c, w, a, v, f, on) {
+    # twine and poetry: test and url are 1 for Test PyPI, -1 for another; a URL outranks a name, in twine as here.
+    function repository(w) {
+      sub(/^TWINE_REPOSITORY_URL=/, "--repository-url=", w); sub(/^(TWINE_REPOSITORY=|-r=?)/, "--repository=", w)
+      if (w ~ /^--repository=/) test = w ~ /=testpypi$/ ? 1 : -1
+      else if (w ~ /^--repository-/) url = w ~ /^--repository-url=https:\/\/test\.pypi\.org(\/|$)/ ? 1 : -1
+    }
+    function judge(   j, k, c, w, a, v, f, on, yarn) {
       word()
       for (j = 1; j <= nw; j++) {
         c = tolower(base(wv[j]))
-        if (c !~ /^(npm|kubectl|helm|aws|git|tofu|podman|cdk|dotnet)$/) continue
-        a = ""; v = ""; on = 0
+        if (c !~ /^(npm|kubectl|helm|aws|git|tofu|podman|cdk|dotnet|pnpm|yarn|cargo|twine|gem|poetry)$/) continue
+        a = ""; v = ""; on = 0; test = 0; url = 0; if (c == "yarn") yarn = 1
+        for (k = 1; k < j; k++) repository(wv[k])
         # A second command of find -exec starts behind an escaped ; or at the CLI name.
         for (k = j + 1; k <= nw && wv[k] !~ /^(--|;)$/ && tolower(base(wv[k])) != c; k++) {
           w = wv[k]
           if (w !~ /^-./) { if (a == "") a = tolower(w); v = v " " tolower(w); continue }
-          f = c ~ /^(aws|git)$/ ? c " " a : c
-          if (f in flag && w ~ flag[f]) on = !(c == "npm" && w !~ /=/ && wv[k + 1] ~ /^false$|[$`]/ && k < nw)
+          if (k < nw && c ~ /^(twine|poetry)$/ && takes(c " " a, w)) w = w "=" wv[++k]
+          if (c ~ /^(twine|poetry)$/) repository(w)
+          f = c ~ /^(aws|git)$/ ? c " " a : c == "npm" && yarn ? "yarn npm" : c
+          if (f in flag && w ~ flag[f]) on = !(c ~ /npm$/ && w !~ /=/ && wv[k + 1] ~ /^false$|[$`]/ && k < nw)
           else if (w ~ /^--?(no-)*dr/) on = 0
-          if (c == "npm" ? wv[k + 1] ~ /^(true|false)$/ || takes(c, w) && wv[k + 1] !~ /^-/ : takes(c, w) || takes(c " " a, w)) k++
+          if (c ~ /npm$/ && wv[k + 1] ~ /^(true|false)$/ || takes(c, w) && (c != "npm" || wv[k + 1] !~ /^-/) || takes(c " " a, w)) k++
         }
-        if ((c v " ") ~ /^(npm (un)?publish |kubectl delete |helm (uninstall|delete) |git push |aws [^ ]* (rb|rm|sync|delete|terminate|purge)|(tofu|cdk) destroy |podman (compose|volume (rm|remove|prune)) |dotnet ef database drop )/) {
+        if (url ? url > 0 : test > 0) on = 1
+        if ((c v " ") ~ /^(npm (un)?publish |(pnpm|cargo|poetry) publish |yarn (workspace [^ ]* )?publish |twine upload |gem push |kubectl delete |helm (uninstall|delete) |git push |aws [^ ]* (rb|rm|sync|delete|terminate|purge)|(tofu|cdk) destroy |podman (compose|volume (rm|remove|prune)) |dotnet ef database drop )/) {
           if (c == "git") c = "git push"
           if (on) dry[c] = 1; else wet[c] = 1
         }
@@ -474,7 +499,7 @@ match_rule_table() { # padded segment, the same lowercased, sql_ctx 0|1, the raw
       *sql) [ "$sql_ctx" -eq 1 ] || continue
             tier="${tier%sql}" ;;
     esac
-    case "$5" in *dry*|*help*|*' -h'*|*git*' -n'*)
+    case "$5" in *dry*|*help*|*' -h'*|*test*pypi*|*git*' -n'*|*yarn*' -n'*)
       # The walk cuts a command at a continued line and at ${ or $(, so there the whole one is read.
       [ -n "$skip" ] || case "$4" in *\\|*'$') skip=$(previewed "$5") ;; *) skip=$(previewed "$4") ;; esac
       [[ $re =~ ^\ ($skip)[\ \(] ]] && continue ;;

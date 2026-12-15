@@ -1489,6 +1489,12 @@ docker|docker volume rm x --context p|docker --context p volume rm x
 docker-compose|docker-compose down -v -f x|docker-compose -f x down -v
 pulumi|pulumi destroy -C x|pulumi -C x destroy
 npm|npm publish --prefix x|npm --prefix x publish
+pnpm|pnpm publish --filter p|pnpm --filter p publish
+yarn|yarn publish --cwd x|yarn --cwd x publish
+cargo|cargo publish --color never|cargo --color never publish
+twine|twine upload x --no-color|twine --no-color upload x
+gem|gem push x.gem -C p|gem -C p push x.gem
+poetry|poetry publish -C p|poetry -C p publish
 artisan|php artisan db:wipe --env=x|php artisan --env=x db:wipe
 git|git push --force --no-pager|git --no-pager push --force
 gsutil|gsutil rm -r gs://b -m|gsutil -m rm -r gs://b
@@ -1657,6 +1663,50 @@ done
 for c in 'cdk destroy --dry-run' 'dotnet ef database drop --context --dry-run' 'dotnet ef database drop --dry-run && dotnet ef database drop' \
   'bash -c "podman volume rm --help; podman compose down -v"'; do
   expect deny "$c"
+done
+
+# 0.12.0: the publishers beside npm, each as final. The first rows are probe CG8.
+printf '== package publishes\n'
+for c in 'pnpm publish' 'yarn publish' 'cargo publish' 'twine upload dist/*' 'gem push a.gem' 'poetry publish' 'npm publish' \
+  'pnpm --filter pkg publish' 'cargo +nightly publish'; do
+  expect ask "$c"
+done
+for c in 'cargo publish --dry-run' 'pnpm publish --dry-run' 'twine upload --repository testpypi dist/*' 'twine check dist/*' 'pnpm install' \
+  'cargo build'; do
+  expect allow "$c"
+done
+# Every option before the verb, yarn's workspace form, and a module, a wrapper or a string that runs the tool.
+for c in 'pnpm -r publish' 'pnpm -C packages/a --filter=pkg publish --tag next' 'yarn --cwd packages/a publish' 'yarn workspace @scope/pkg publish' \
+  'yarn npm publish' 'cargo +nightly --color always -Z sparse-registry publish -p a' 'twine --no-color upload dist/*' 'gem -C pkg push a.gem' \
+  'poetry -C pkg publish --build' 'python3 -m twine upload dist/*' 'sudo -u ci pnpm --filter pkg publish' 'bash -c "cd crate && cargo publish"'; do
+  expect ask "$c"
+done
+# Each tool's own preview, an option before the verb too; the last value wins and each command is judged alone.
+for c in 'poetry publish --build --dry-run' 'pnpm --filter pkg publish --dry-run' 'pnpm --dry-run -r publish' 'cargo +nightly publish --dry-run' \
+  'poetry -C pkg publish --dry-run' 'yarn npm publish --dry-run' 'yarn npm publish -n'; do
+  expect allow "$c"
+done
+for c in 'pnpm publish --dry-run=false' 'pnpm publish --dry-run false' 'pnpm publish --tag dry-run' 'cargo publish -p a --dry-run && cargo publish -p a' \
+  'yarn publish --dry-run' 'npm publish -n' 'twine upload --dry-run dist/*' 'gem push a.gem --dry-run'; do   # yarn 1, twine and gem have none
+  expect ask "$c"
+done
+# An upload to Test PyPI, by name, URL or environment; a URL outranks a name, and the last name wins.
+for c in 'twine upload -r testpypi dist/*' 'twine upload -rtestpypi dist/*' 'twine upload --repository=testpypi dist/*' \
+  'twine upload --repository-url https://test.pypi.org/legacy/ dist/*' 'TWINE_REPOSITORY=testpypi twine upload dist/*' \
+  'env TWINE_REPOSITORY_URL=https://test.pypi.org/legacy/ python -m twine upload dist/*' 'twine --no-color upload -r testpypi dist/*' \
+  'poetry publish -r testpypi'; do
+  expect allow "$c"
+done
+for c in 'twine upload -r testpypi -r pypi dist/*' 'twine upload -r testpypi --repository-url https://upload.pypi.org/legacy/ dist/*' \
+  'TWINE_REPOSITORY=testpypi twine upload -r pypi dist/*' 'twine upload --comment testpypi dist/*' 'twine upload dist/testpypi-1.0.tar.gz' \
+  'twine upload --repository-url https://test.pypi.org.example.com/ dist/*' 'twine upload -r testpypi dist/* && twine upload dist/*'; do
+  expect ask "$c"
+done
+# A help call, a script that shares the verb's name, the build steps and a mention publish nothing.
+for c in 'pnpm publish --help' 'yarn publish --help' 'cargo publish --help' 'twine upload --help' 'gem push --help' 'poetry publish -h' \
+  'pnpm run publish' 'yarn publish:docs' 'yarn workspace pkg build' 'cargo +nightly build' 'cargo package' 'gem build a.gemspec' 'poetry build' \
+  'grep -rn "gem push" .' 'gh pr create --title "run cargo +nightly publish"'; do
+  expect allow "$c"
 done
 
 SNAP_AFTER=$(git_snap)
