@@ -31,3 +31,7 @@ plugins/*/.claude-plugin/types/
 plugins/*/tsconfig.json
 templates/mods/kit-harness/.claude-plugin/types/
 templates/mods/kit-harness/tsconfig.json
+
+# Generated Codex marketplace and ChatGPT packages
+/dist/openai/
+/dist/cc-openai/

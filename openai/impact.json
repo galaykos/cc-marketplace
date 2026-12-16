@@ -1,0 +1,167 @@
+{
+  "@shared": {
+    "decision": "claude-only",
+    "digest": "c0991791e419be2384b5d279a54b394d57d376bdb682df82f48ed69590c632ff",
+    "reason": "The gap-hunt project skill probes the Claude plugins' hooks while developing this repository. No build input reads it."
+  },
+  "all-plugins": {
+    "decision": "adapted",
+    "digest": "6d47d5e5c244a22d7575a102fd5b248d76787aa1ce28fbf8d03120caac8140ed",
+    "reason": "Personal launcher for Git-backed local installation, preview, refresh and removal."
+  },
+  "api-design": {
+    "decision": "adapted",
+    "digest": "70d65677f9b4ff38dede6c962d8bbd885d1ce946d0bd9862ede20a6161c7bae8",
+    "reason": "Native check-contract workflow. Reuse selected references per catalog.py."
+  },
+  "approaches": {
+    "decision": "adapted",
+    "digest": "cd9e0854f26a9927e1fbc7e06849d37cd98e6fed24156a41fbbb184fcb73b9a9",
+    "reason": "Native compare-options workflow. Reuse selected references, resources, scripts per catalog.py."
+  },
+  "ask-ledger": {
+    "decision": "adapted",
+    "digest": "0acaa33b419530a0cf0804854c3cd32aa6f4e9af7361370f80814f80e5e922ba",
+    "reason": "Native audit-scope workflow. Review behavior manually because no plugin files are copied."
+  },
+  "brain": {
+    "decision": "adapted",
+    "digest": "c038b9af96a92b47a7696d2ba6a9668089438566b3c623bc7583cffd8dc9c88c",
+    "reason": "Native map-project workflow. Review behavior manually because no plugin files are copied."
+  },
+  "candor": {
+    "decision": "adapted",
+    "digest": "6e2c52de3ac0fdc82c72576ef89852d7cbd56f2d512553db679f7573db8d41da",
+    "reason": "Native check-claims workflow. Review behavior manually because no plugin files are copied."
+  },
+  "code-architecture": {
+    "decision": "adapted",
+    "digest": "16f86a398be942bb5bf6ef2dbc92a67399b2a1c9877eebe7484ade8361cc1ad5",
+    "reason": "Native plan-change workflow. Reuse selected references per catalog.py."
+  },
+  "code-review": {
+    "decision": "adapted",
+    "digest": "08a9390ef5a9f332521df67450fb2c6ba1232bd56d6e14c52ca68c0f2640b404",
+    "reason": "Native review-diff workflow. Reuse selected references, scripts per catalog.py."
+  },
+  "command-guard": {
+    "decision": "adapted",
+    "digest": "92435ace22c0b3473f052493d542938a0b7c881bc294f3d3180b2f4e1f3f663b",
+    "reason": "Native check-command workflow. Reuse selected checks per catalog.py."
+  },
+  "craft-layer": {
+    "decision": "adapted",
+    "digest": "36bd07711105f72cd07764540bc0fd0604f55bfe8df5fa45290344566fde9b6e",
+    "reason": "Native direct-interface workflow. Reuse selected references, resources, scripts per catalog.py."
+  },
+  "database": {
+    "decision": "adapted",
+    "digest": "f33be943b3f7bf3285382bb5f4091756783dde2798f27cee2d23f161ae00b90d",
+    "reason": "Native review-sql workflow. Reuse selected references, resources, checks per catalog.py."
+  },
+  "debugging": {
+    "decision": "adapted",
+    "digest": "72f53d699cb5839d54e57cfc342b2b3bd661d88fc513b8529f0184f69b4716df",
+    "reason": "Native isolate-failure workflow. Reuse selected scripts per catalog.py."
+  },
+  "design-kit": {
+    "decision": "adapted",
+    "digest": "086dfdf0ea0309315104ff70c7b0552a95787424ee30d72ce8040d4392938230",
+    "reason": "Native build-preview workflow. Reuse selected resources per catalog.py."
+  },
+  "devops": {
+    "decision": "adapted",
+    "digest": "1bebddb17afa3a14188f869cbc5dc2b5d92c1038a818489c6b337d2a17a29c18",
+    "reason": "Native audit-deployment workflow. Reuse selected references, scripts, checks per catalog.py."
+  },
+  "git-workflow": {
+    "decision": "adapted",
+    "digest": "defd115a9241e7b827b949f565e49fe2966e9febb6b34ec4055726f768134478",
+    "reason": "Native finish-branch workflow. Reuse selected scripts, checks per catalog.py."
+  },
+  "hindsight": {
+    "decision": "adapted",
+    "digest": "4ff044ff78d410788d1d979847f6ce7e445bde6fd2e0b6210d70a77a326cf6c8",
+    "reason": "Native review-sessions workflow. Review behavior manually because no plugin files are copied."
+  },
+  "laravel": {
+    "decision": "adapted",
+    "digest": "c007befdff60911b0d52dd3914f4dd0e9c77b899973d59063efe04620a5183a1",
+    "reason": "Native develop-laravel workflow. Reuse selected references, resources, scripts per catalog.py."
+  },
+  "overseer": {
+    "decision": "adapted",
+    "digest": "999ac678871ea1e2ac6129c2fc4abfa9c97be2f18264d059dd8bcaf61bcf2158",
+    "reason": "Native track-milestones workflow. Review behavior manually because no plugin files are copied."
+  },
+  "plugin-updater": {
+    "decision": "adapted",
+    "digest": "9f05e7d8c5132648c3e48310ffbbbc9e95298e1305db453ee8a98af2ac5d5836",
+    "reason": "Explicit updates through the launcher, without background installation."
+  },
+  "resilience": {
+    "decision": "adapted",
+    "digest": "f77fc10f9c478f44f078c794ed609b697df1ffbd426148b4fb8caaee6365a873",
+    "reason": "Native review-failure-modes workflow. Reuse selected references, scripts per catalog.py."
+  },
+  "secret-scanning": {
+    "decision": "adapted",
+    "digest": "2f72997126494d3d77fc297cbb73e21b2d6d2b40d3060ea7d6bb508aad1cad7a",
+    "reason": "Native scan-changes workflow. Reuse selected scripts, checks per catalog.py."
+  },
+  "security": {
+    "decision": "adapted",
+    "digest": "8cd634dc2a19b179968d30bd67c8923873b84f289c2556b937b7af7b7f40ed6e",
+    "reason": "Native review-boundaries workflow. Reuse selected references, checks per catalog.py."
+  },
+  "session-hud": {
+    "decision": "claude-only",
+    "digest": "d7cf70d22e0055ee8090e7ce07dc14576685ee5162d2cf955c311abf8186123a",
+    "reason": "A Claude status line has no corresponding portable plugin surface."
+  },
+  "skill-router": {
+    "decision": "claude-only",
+    "digest": "600c9bce06acbe25ea2b1907ea0621678edbc66f045bed58f7a5ad5ead915950",
+    "reason": "Codex selects skills using the native descriptions."
+  },
+  "stack-scan": {
+    "decision": "adapted",
+    "digest": "760fa51b74e71d072e4e103524389cb8969757f4aa7f3eab4bed012b59697e6f",
+    "reason": "Native inspect-stack workflow. Reuse selected references, resources, scripts, checks per catalog.py."
+  },
+  "task-runner": {
+    "decision": "adapted",
+    "digest": "2ebac50167ed71d9562a18ff466591c7b8556fa29f379e1a38783f255b5627f7",
+    "reason": "Native run-cards workflow. Reuse selected scripts per catalog.py."
+  },
+  "taskmaster": {
+    "decision": "adapted",
+    "digest": "6a0c0471caa180995c4dea0318bdd321321561968369f363d5491779d31d8aa6",
+    "reason": "Native plan-cards workflow. Reuse selected resources, scripts per catalog.py."
+  },
+  "testing": {
+    "decision": "adapted",
+    "digest": "36319c31e814dab8b45e92ee2aa71d4117565954bb7b4ede0be876695de89c74",
+    "reason": "Native verify-behavior workflow. Reuse selected references, scripts, checks per catalog.py."
+  },
+  "ui-libraries": {
+    "decision": "adapted",
+    "digest": "b5fc293a0382d2929291b71f71f509d3e57330c263063624d1d72c9203506400",
+    "reason": "Native integrate-components workflow. Reuse selected references, resources, checks per catalog.py."
+  },
+  "ui-ux": {
+    "decision": "adapted",
+    "digest": "22469f6785a847e4653729af1f85cba05d16f85ee0d1937a680398fe32d69856",
+    "reason": "Native audit-interface workflow. Reuse selected references, resources, scripts per catalog.py."
+  },
+  "ultra-deep-research": {
+    "decision": "adapted",
+    "digest": "089eb7c8495200d63934c2b11c3cffbc8240a1a1da8b48befdc253b14397c2b1",
+    "reason": "Native verify-claims workflow. Reuse selected scripts per catalog.py."
+  },
+  "web-dev": {
+    "decision": "adapted",
+    "digest": "483f68bc477dd7935515e260b916e4db0e97e240af0866024134f628659db4ae",
+    "reason": "Native check-framework workflow. Reuse selected references, scripts, checks per catalog.py."
+  }
+}
