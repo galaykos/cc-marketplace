@@ -8,6 +8,9 @@ to the actual observation and its scope. For “all tests passed”, inspect the
 skips, exit status and whether relevant edits happened afterward. For performance, compare
 equivalent inputs, warmup and environment. For estimates, name the assumption that drives the range.
 
+A dry run demonstrates only the preview. A partial log cannot establish that no other action
+happened. Qualify negative claims by what was observed and name missing coverage.
+
 Check whether a user correction added evidence or changed a preference. Re-evaluate the disputed
 detail. If the conclusion changes, identify the original mistake and what changes for the user.
 Preserve well-supported disagreement.

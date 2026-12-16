@@ -12,6 +12,8 @@ python3 -I "<skill-dir>/scripts/install.py" --github --all --scope local
 ```
 
 - For `--update`, replace `--all` with `--update` to refresh only enabled entries.
+- If enabled IDs disappear, report the unresolved entries and stop. Do not assume a rename or remove them automatically. For an explicit `--remove-retired` request, replace `--all` with `--remove-retired`. This checks GitHub and removes only enabled local entries missing from that catalog. Include `--dry-run` for a preview.
+- Local scope controls enablement. Updating shared cached packages can also affect other projects that already enabled them.
 - For `--uninstall`, replace `--all` with `--uninstall`. Remove only local enablements from `cc-openai`. This action is offline. Leave user installations, disabled settings, other marketplaces and shared files intact.
 - For `--dry-run`, append `--dry-run` and leave the checkout unchanged.
 - If the user asks a question, answer it without installing. If the target is ambiguous or there is no Git checkout, ask which local project to use. This skill only supports local scope.

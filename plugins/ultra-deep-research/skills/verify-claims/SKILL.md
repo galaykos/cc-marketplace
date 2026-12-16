@@ -12,7 +12,8 @@ corpus and use authorized search when needed. Open original sources and record p
 effective and retrieval dates separately. Trace repeated claims back to their common origin. Seek
 the best evidence against each consequential conclusion.
 
-For an auditable record, store one block per claim in working notes. With local tools run
+Keep read-only reviews in the response. When a written record is requested, use one
+block per claim in working notes. With local tools run
 `bash "$S/scripts/verdict-lint.sh" notes.txt`. Example structure:
 
     CLAIM: <one falsifiable statement>
@@ -21,8 +22,8 @@ For an auditable record, store one block per claim in working notes. With local 
     CORROBORATION: <independent URL> <what it establishes>
 
 Use confirmed only with direct support and independent corroboration. Otherwise use contested,
-refuted or unverifiable-this-session, recording the failure in FETCH. The lint checks the format.
-Verify entailment and independence yourself. If web access is absent, disclose the corpus boundary.
+refuted or unverifiable-this-session, recording the failure in FETCH. The lint checks structure and rejects a repeated source URL as sole corroboration.
+Different URLs may still repeat the same underlying source. Check entailment and independence yourself. If web access is absent, disclose the corpus boundary.
 
 Lead with the decision-relevant answer. Cite each material claim at its point of use. Explain
 contradictions and separate inference from observation. Do not present a second reading of the same

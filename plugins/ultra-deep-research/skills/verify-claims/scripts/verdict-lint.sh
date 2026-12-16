@@ -58,4 +58,5 @@ done < <(printf '%s\n' "$input" | grep -n '^CLAIM:' | cut -d: -f1)
 if [[ $blocks -eq 0 ]]; then
   echo "verdict-lint: no CLAIM block found in input" ; exit 2
 fi
-exit $fail
+[ "$fail" -eq 0 ] || exit "$fail"
+python3 "$(dirname "$0")/distinct_sources.py" <<< "$input"

@@ -19,7 +19,20 @@ Open a new chat for a trusted Git checkout, select `$all-plugins` and specify an
 | `$all-plugins --scope local --dry-run` | Preview the current GitHub catalog using a temporary cache. |
 | `$all-plugins --scope local` | Fetch the catalog and enable all plugins, including new ones. |
 | `$all-plugins --update --scope local` | Refresh enabled plugins from this branch. |
+| `$all-plugins --remove-retired --scope local --dry-run` | Preview enabled local IDs missing from this release. |
+| `$all-plugins --remove-retired --scope local` | Remove only those missing IDs after checking GitHub. |
 | `$all-plugins --uninstall --scope local` | Remove only enabled `@cc-openai` project entries. Works offline. |
+
+Local scope controls which plugins the checkout enables. Projects using the same
+Codex profile share cached versions. An update can also change what another
+project loads if it already enabled the same plugin.
+
+If an enabled ID disappears, install-all and update report it and stop before
+rewriting project settings. The cached plugin may still be active. Check for a
+rename or a missing release first. Preview removal, then use the separate removal
+action only if the listed entries should go. Both operations check the current
+catalog. Disabled entries and other marketplaces stay intact. Rerun update after
+cleanup. The personal launcher needs the 0.1.3 or newer installer for these checks.
 
 The launcher uses Codex's [Git marketplace support](https://developers.openai.com/plugins/build/plugins#add-a-marketplace-from-the-cli).
 Codex maintains its own cache. No source checkout or manual ZIP download is required.
