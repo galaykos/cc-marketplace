@@ -1,8 +1,8 @@
 {
   "@shared": {
-    "decision": "adapted",
-    "digest": "549d1118a22ab03a2f5fc1055d3fc367d442ca389751754bbe7e9db207b3e3c9",
-    "reason": "Keep the Claude inventory and license, document the review required for plugin changes and maintain separate host workflows."
+    "decision": "claude-only",
+    "digest": "c0991791e419be2384b5d279a54b394d57d376bdb682df82f48ed69590c632ff",
+    "reason": "The gap-hunt project skill probes the Claude plugins' hooks while developing this repository. No build input reads it."
   },
   "all-plugins": {
     "decision": "adapted",
