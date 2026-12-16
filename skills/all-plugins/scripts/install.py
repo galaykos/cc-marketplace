@@ -33,9 +33,13 @@ def user_install(args, names):
         if args.update:
             result = subprocess.check_output(
                 ["codex", "plugin", "list", "--marketplace", MARKETPLACE, "--json"], cwd=cwd)
-            names = [row["name"] for row in json.loads(result)["installed"]
-                     if row["enabled"] and row["installed"] and row["name"] in names
-                     and row["marketplaceName"] == MARKETPLACE]
+            enabled = [row["name"] for row in json.loads(result)["installed"]
+                       if row["enabled"] and row["installed"] and row["marketplaceName"] == MARKETPLACE]
+            retired = sorted(set(enabled) - set(names))
+            if retired:
+                raise SystemExit("Enabled user plugins absent from the catalog. Review manually: "
+                                 + ", ".join(map(plugin_id, retired)))
+            names = enabled
         print("User selection:", ", ".join(names) or "none", flush=True)
         if args.dry_run or not names:
             return
@@ -108,14 +112,17 @@ def refresh_local(root, names, directory):
             server.terminate()
 
 
-def uninstall_local(config, original, settings, dry_run):
+def enabled_local(plugins):
+    return {key for key, value in plugins.items()
+            if key.endswith("@" + MARKETPLACE) and key.count("@") == 1
+            and isinstance(value, dict) and value.get("enabled") is True}
+
+
+def uninstall_local(config, original, settings, dry_run, selected):
     """Remove project enablements, never the shared Codex cache or user profile."""
     import tomllib
 
     plugins = settings.get("plugins", {})
-    selected = {key for key, value in plugins.items()
-                if key.endswith("@" + MARKETPLACE) and key.count("@") == 1
-                and isinstance(value, dict) and value.get("enabled") is True}
     print(f"Local removal for {config.parent.parent}:", ", ".join(sorted(selected)) or "none")
     if not selected:
         return
@@ -211,16 +218,17 @@ def local_install(args, parser):
         raise SystemExit(f"{config} is tracked. Local scope requires an untracked project config.")
     original = config.read_bytes().decode("utf-8") if config.exists() else ""
     settings = tomllib.loads(original)
-    if args.uninstall:
-        return uninstall_local(config, original, settings, args.dry_run)
     plugins = settings.get("plugins", {})
+    enabled = enabled_local(plugins)
+    if args.uninstall:
+        return uninstall_local(config, original, settings, args.dry_run, enabled)
     market = settings.get("marketplaces", {}).get(MARKETPLACE)
     source = GITHUB if args.github else {"source_type": "local", "source": str(DEFAULT)}
     legacy = {"source_type": "local", "source": str(Path.home() / ".local/share" / MARKETPLACE)}
     migrate = args.github and market == legacy
     if market is not None and market != source and not migrate:
         raise SystemExit(f"Another {MARKETPLACE} source is configured in {config}. Check its path first.")
-    if args.update and not any(k.endswith("@" + MARKETPLACE) and v.get("enabled") for k, v in plugins.items()):
+    if (args.update or args.remove_retired) and not enabled:
         print(f"No enabled {MARKETPLACE} plugins in {root}.")
         return
 
@@ -229,8 +237,18 @@ def local_install(args, parser):
     with tempfile.TemporaryDirectory() as work:
         directory = fetch_github(work, args.dry_run) if args.github else DEFAULT
         names = select_plugins(args, parser, directory)
+    # These actions select the whole validated catalog. A named install is a subset.
+    if args.update or args.all or args.remove_retired:
+        retired = enabled - {plugin_id(name) for name in names}
+        if args.remove_retired:
+            return uninstall_local(config, original, settings, args.dry_run, retired)
+        if retired:
+            raise SystemExit("Enabled entries missing from this catalog may still run: "
+                             + ", ".join(sorted(retired))
+                             + ". Project settings unchanged. Check the source and possible renames. "
+                             "Preview targeted removal with --remove-retired --scope local --dry-run.")
     if args.update:
-        names = [n for n in names if plugins.get(plugin_id(n), {}).get("enabled")]
+        names = [n for n in names if plugin_id(n) in enabled]
     disabled = [n for n in names if not plugins.get(plugin_id(n), {}).get("enabled", True)]
     names = [n for n in names if n not in disabled]
     print(f"Local selection for {root}:", ", ".join(names) or "none", flush=True)
@@ -297,17 +315,19 @@ def main():
     parser.add_argument("--all", action="store_true", help="install the full catalog, including new plugins")
     parser.add_argument("--update", action="store_true", help="refresh the enabled selection in this scope")
     parser.add_argument("--uninstall", action="store_true", help="remove only enabled @cc-openai entries in local scope")
+    parser.add_argument("--remove-retired", action="store_true",
+                        help="remove only enabled local entries absent from the current cc-openai catalog")
     parser.add_argument("--scope", choices=("local", "user"), help="default user, or local with --project")
     parser.add_argument("--github", action="store_true", help="refresh from the cc-openai GitHub branch in local scope")
     parser.add_argument("--project", type=Path, help="target Git checkout for local scope (default current directory)")
     parser.add_argument("--dry-run", action="store_true", help="preview the selection without changing plugins")
     args = parser.parse_args()
-    if sum((args.all, args.update, args.uninstall, bool(args.plugins))) != 1:
-        parser.error("supply plugin names, --all, --update or --uninstall")
+    if sum((args.all, args.update, args.uninstall, args.remove_retired, bool(args.plugins))) != 1:
+        parser.error("supply plugin names, --all, --update, --remove-retired or --uninstall")
     if args.scope == "user" and args.project:
         parser.error("--project is only valid with local scope")
-    if (args.github or args.uninstall) and args.scope != "local" and not args.project:
-        parser.error("--github and --uninstall require --scope local or --project PATH")
+    if (args.github or args.uninstall or args.remove_retired) and args.scope != "local" and not args.project:
+        parser.error("--github, --uninstall and --remove-retired require --scope local or --project PATH")
     try:
         if args.scope == "local" or args.project:
             local_install(args, parser)

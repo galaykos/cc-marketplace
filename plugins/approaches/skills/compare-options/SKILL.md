@@ -20,8 +20,9 @@ For a second opinion, remove the favored answer from the brief. When local tools
 `bash "$S/scripts/brief-lint.sh" brief.md` to catch leading phrases. A clean brief can still omit
 material facts. If independent review is unavailable, label your own counterargument as such.
 
-Recommend one path and give its strongest objection. Where a cheap probe can settle the choice, run
-it. Name the measurable condition for switching. For a rollout specify cohort, comparison window,
+Recommend a path when the evidence supports it and give its strongest objection. Otherwise
+name the deciding unknown. Run a cheap probe only within scope. Keep recommendations read-only.
+Name the measurable condition for switching. For a rollout specify cohort, comparison window,
 stop threshold, owner and a reversal that works with both data formats.
 
 ## Optional references

@@ -5,7 +5,8 @@ description: "Evaluate system boundaries, simplify a design or plan a change acr
 
 Trace a real input through validation, state changes, failure handling and consumers. Mark which
 component owns each invariant and which changes must commit together. Compare the proposed seam to
-two nearby examples. Fix convention drift where it changes behavior or future maintenance.
+nearby examples when available. For a review or plan, propose fixes without changing files.
+Only fix related convention drift during an authorized implementation.
 
 Prefer the smallest unit that can enforce the invariant. Separate policy from I/O when tests or a
 second integration need it. A second service needs a reason to own data or scale independently, plus

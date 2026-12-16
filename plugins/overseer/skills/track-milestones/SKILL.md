@@ -12,11 +12,18 @@ requested outcome, baseline revision, exclusions, consequential assumptions and 
 A milestone should end in a usable slice. Give each slice an owner, dependencies, branch or
 checkout, observable acceptance conditions and rollback plan.
 
+For an assessment, inspect and report only. Do not create or repair files, change status,
+start work or switch branches. Recommend the next step if appropriate.
+
 For durable tracking use `.cc-artifacts/overseer/roadmap.json`. Follow `references/roadmap.md` and
-run `python3 "$S/scripts/roadmap.py" .cc-artifacts/overseer/roadmap.json` from the project root. Use
-the first ready milestone unless the user reprioritized. A failed proof puts its milestone under
-review and holds its dependents. Report the actual failure and any independent ready work.
-If the graph itself is invalid, repair it before inferring readiness. Check whether the branch
+run `python3 "$S/scripts/roadmap.py" .cc-artifacts/overseer/roadmap.json` from the project root.
+Read each result and compare the observed behavior with the acceptance condition.
+A valid receipt alone cannot establish that the test was relevant.
+
+For authorized execution use the first ready milestone unless the user reprioritized.
+A failed proof puts its milestone under review and holds its dependents. Report the actual failure and any independent ready work.
+If the graph is invalid, report the conflict and withhold readiness. Repair it only when
+authorized and when the intended dependency is clear. Check whether the branch
 exists and whether changes are pending before describing a ready milestone as started.
 
 On resumption, compare each active branch and its local changes to the recorded snapshot. Protect
