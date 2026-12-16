@@ -147,6 +147,17 @@ allow "DSN with an empty password" Write 'DATABASE_URL=postgres://admin:@db/app'
 allow "port then a mail query"     Write 'see https://host.example.com:8080/mail?to=a@b.com'
 allow "changeme DSN"               Write 'DATABASE_URL=postgres://user:changeme@localhost/db'
 allow "webhook of x-runs"          Write "$(printf 'https://hooks.slack.com/services/T00000000/B00000000/%s' 'xxxxxxxxxxxxxxxxxxxxxxxx')"
+# The webhook row ends at the token, so no text after it on the line can release a live one (0.20.0, gap probe SS3).
+SVC="https://hooks.slack"".com/services"; LIVE_HOOK="$SVC/T0AB12CD3/B0EF45GH6/aZ9kQ2mN7pR4tV1wX8yB3cD5"; DOC_HOOK="$SVC/T00000000/B00000000/$(run_of 24 X)"
+deny_as "live webhook, then a TODO comment"           "a Slack webhook URL" "url: $LIVE_HOOK # TODO rotate"
+deny_as "live webhook, then a channel named #samples" "a Slack webhook URL" "{\"url\":\"$LIVE_HOOK\",\"channel\":\"#samples\"}"
+deny_as "live webhook, then the documented placeholder" "a Slack webhook URL" "url: $LIVE_HOOK # was $DOC_HOOK"
+deny_as "documented placeholder, then a live webhook" "a Slack webhook URL" "url: $DOC_HOOK # now $LIVE_HOOK"
+deny_as "live webhook alone"                          "a Slack webhook URL" "url: $LIVE_HOOK"
+allow "documented webhook placeholder"     Write "url: $DOC_HOOK"
+allow "worded webhook placeholder"         Write "url: $SVC/T000/B000/your-webhook-token-here"
+allow "webhook token ending EXAMPLE"       Write "url: ${LIVE_HOOK}EXAMPLE"
+deny_as "live webhook, then -EXAMPLE after the token" "a Slack webhook URL" "url: $LIVE_HOOK-EXAMPLE"
 # Well-known local-only defaults are neither production nor a leak: a default password at a loopback host passes.
 # Either half changing (the host, the password) denies again.
 allow "postgres default at localhost (.env.example)" Write "$(printf 'DATABASE_URL=postgres://postgres:%s@localhost:5432/app' 'postgres')"

@@ -510,6 +510,21 @@ The grep/JavaScript folding difference carries over safely: under a UTF-8 locale
 
 Settled without a user decision, as the safer option: `localhost.localdomain` stays out of the loopback list and still denies with a default password. Every surface reads this row, so `output-scan.sh`, `scan-range.sh`, `commit-scan.sh` and the mod changed with it. Harness: 13 cases fail with the 0.19.4 row and pass now (`scan-hook.test.sh` 5, `scan-range.test.sh` 2, `commit-scan.test.sh` 2, `output-scan.test.sh` 1, `pattern-parity.test.sh` 3).
 
+### The Slack webhook row ends at the token (0.20.0, 2026-12-16)
+
+Found by the 2026-12-15 gap hunt (probe SS3). The row ended in `.{16,}`, so its match ran to the end of the line, and the placeholder rows judge the whole match: `TODO` in a trailing comment, or `sample` in a `#samples` channel later in the same JSON line, released a live webhook. So did the documented placeholder URL before or after a live one on the same line, because the two were one match. The sweep, the commit scan, the output flag and the mod read the same row.
+
+Fix: the tail is `[A-Za-z0-9]{16,}`, and the placeholder rows are untouched. The run stays open-ended, so a fixture token that ends in `EXAMPLE` is still inside the match and still passes.
+
+Verdicts that moved besides the gap, measured on 2026-12-16 against `scan.sh` with the old and the new row:
+
+- `<token>-EXAMPLE` passed and now denies: the `-` ends the match, as it does on the other letters-and-digits rows (`ghp_`, `npm_`).
+- A tail whose first 16 characters hold anything but letters and digits (`REPLACE_WITH_REAL_TOKEN`, `${VAR}`) denied and now passes, because it is not a token.
+
+`pattern-parity.test.sh`: two fixtures were changed to the new behaviour. A CR inside the tail now passes on both sides (its first run is 8 characters). Eight astral characters now pass on both sides; that was a declared divergence, because `.{16,}` counted 8 code points in grep and 16 UTF-16 units in JavaScript. No row uses an unescaped `.` any more, so no fixture exercises the `s` flag in `redact-core.ts`, which makes JavaScript's `.` match a CR as grep's does. A new row with a `.` needs a CR fixture again.
+
+Residual: a live token that holds a placeholder word (`todo`, `fake`) is released, as on every row.
+
 ## plugins/secret-scanning/hooks/redact.ts
 
 ### The Higgsfield signed upload URL (0.16.0, 2026-11-09)

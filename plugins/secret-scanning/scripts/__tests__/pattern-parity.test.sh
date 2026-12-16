@@ -117,7 +117,7 @@ fx deny    "one-line JSON private_key with no END: the closing quote ends the bl
 fx deny    "one-line JSON private_key with escaped newlines" \
            "{\"private_key\": \"$PKEY8\\n$KEY_BODY\\n-----END PRIVATE KEY-----\\n\", \"client_email\": \"svc@x.iam\"}" \
            "{\"private_key\": \"[REDACTED:a private key block]\\n\", \"client_email\": \"svc@x.iam\"}"
-fx deny    "CR inside a Slack webhook tail"       "${WEBHOOK}abcdefgh${CR}ijklmnopqrstuvwx"
+fx allow   "CR inside a Slack webhook tail (the token ends at it, 8 characters in)" "${WEBHOOK}abcdefgh${CR}ijklmnopqrstuvwx"
 fx deny    "U+017F in an assigned name (grep -i folds it into s)" "${LONG_S}ecret=$LONGVAL" "${LONG_S}ecret=$ASSIGNED"
 fx deny    "U+0131 in an assigned name (grep -i folds it into i)" "ap${DOTLESS_I}_key=$LONGVAL"
 fx deny    "placeholder word spelled with U+017F (the placeholder grep runs under LC_ALL=C)" \
@@ -181,8 +181,9 @@ fx allow   "sk-proj- without the OpenAI marker"   "sk-proj""-$(run_of 156 "$RUN_
 fx allow   "hf_ inside an identifier"             'use_hf_hub_download(repo_id="org/model")'
 fx allow   "SG. in prose"                         'Ask SG. Lee or the SG.Ops team about SG.v2 before Friday.'
 fx allow   "short glpat- fragment"                "glpat""-$(run_of 19 "$RUN_W")"
-fx diverge "astral characters in a Slack webhook tail (UTF-8 grep counts code points, JavaScript UTF-16 units)" \
-           "${WEBHOOK}$EMOJI$EMOJI$EMOJI$EMOJI$EMOJI$EMOJI$EMOJI$EMOJI" "core:a Slack webhook URL"
+fx allow   "astral characters in a Slack webhook tail (no token character)" "${WEBHOOK}$EMOJI$EMOJI$EMOJI$EMOJI$EMOJI$EMOJI$EMOJI$EMOJI"
+fx deny    "Slack webhook, then a TODO comment: masked to the token, the comment kept" "url: ${WEBHOOK}abcdefghijklmnopqrstuvwx # TODO rotate" \
+           "url: https://$(masked 'a Slack webhook URL') # TODO rotate"
 fx diverge "NUL inside an AWS key (bash drops NUL before grep reads the text)" "k = AKIA<NUL>ABCDEFGHIJKLMNOP" \
            "scan:an AWS access key ID"
 

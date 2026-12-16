@@ -3,6 +3,10 @@
 All notable changes to the `secret-scanning` plugin. Entries start at 0.5.0; earlier
 releases were not recorded here and are not reconstructed.
 
+## 0.20.0 — 2026-12-16
+
+- **A live Slack webhook denies whatever follows it on its line.** The webhook row in `hooks/patterns.tsv` ran to the end of the line, so a placeholder word further on (a `# TODO rotate` comment, a `#samples` channel) released the webhook in every reader of the file. The match now ends where the token does, at the first character that is not a letter or digit, and the documented and worded placeholders still pass. With it: the prompt mask keeps the text after a webhook; a fixture's `EXAMPLE` has to end the token itself (`…EXAMPLE`, not `…-EXAMPLE`); a tail with another character in its first 16 (`REPLACE_WITH_REAL_TOKEN`, `${VAR}`) no longer denies; and the write guard and the mod no longer disagree on astral characters there. Standing: gate (`scan-hook.test.sh`, 5 cases fail with the old row; `pattern-parity.test.sh`, 3 fixtures).
+
 ## 0.19.7 — 2026-12-10
 
 - **`CC_SECRET_PROMPT=no` switches off the prompt masking and the check on writing a mask back, together.** Both read `off`, `0` and `false` alone; they now read every off word the other switches do, spaces and any case included. The harness held that `no` still refuses the write; that case is flipped. Standing: gate — `scan-hook.test.sh` and `tests/redact.test.ts`.
