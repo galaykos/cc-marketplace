@@ -114,6 +114,17 @@ reset
 denies "an untracked file under 1 MiB is still read" "$(hook 'git add big.txt && git commit -m x')"
 reset
 
+jwts() { # jwts <files> <bytes each>: jwt0.txt and on, each line a random token of that shape
+  awk -v files="$1" -v size="$2" '
+    function r(n,  s) { s = ""; while (length(s) < n) { x = x * 16807 % 2147483647; s = s substr("ABCDEFHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", int(x / 65536) % 63 + 1, 1) } return s }
+    BEGIN { x = 7; for (f = 0; f < files; f++) for (n = 0; n < size; n += length(l) + 1) { l = "eyJ" r(33) ".eyJ" r(50 + int(x / 65536) % 146) "." r(43); print l > ("jwt" f ".txt") } }'
+}
+(cd "$R" && jwts 10 980000); printf 'k=%s\n' "$TOK" >> "$R/jwt9.txt"; g add -A; began=$SECONDS
+out=$(hook 'git commit -m tokens'); took=$((SECONDS - began))
+denies "ten staged files of JWTs, 10 MB, and one key in the last deny" "$out"
+[ "$took" -lt 5 ] && ok "and well inside the hook's 10 s" || bad "and well inside the hook's 10 s (took $took s)"
+reset
+
 printf '== push\n'
 printf 'k=%s\n' "$TOK" > "$R/s.txt"; g add s.txt; g commit -qm secret
 printf 'clean\n' > "$R/s.txt"; g commit -qam scrub

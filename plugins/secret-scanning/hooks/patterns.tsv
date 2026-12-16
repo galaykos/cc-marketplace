@@ -40,11 +40,11 @@ secret	a DigitalOcean token	-	do[opr]_v1_[a-f0-9]{64}
 secret	an age secret key	-	AGE-SECRET-KEY-(PQ-)?1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{58}
 # gitleaks has no rule for the five rows below. The last two look for a word inside base64, one fragment per byte offset it can sit at:
 #   `"service_role"` in a JWT payload (an anon key has the same shape) and `PRIVATE KEY` in an encoded PEM block (a certificate's starts the same).
-#   Bounds stay at or under 255, the most BSD grep takes, and keep JavaScript linear on a line of eyJ repeated.
+#   Bounds stay at or under 255, the most BSD grep takes, and keep JavaScript linear on a line of eyJ repeated. The payload before the role has none: grep in the C locale slows down on one there.
 secret	a Groq API key	-	gsk_[A-Za-z0-9]{52}
 secret	an OpenRouter API key	-	sk-or-v1-[0-9a-f]{64}
 secret	an Azure account key	i	(account|storage|access)[_-]?key["' ]*[:=]["' ]*[A-Za-z0-9+/]{86}==
-secret	a Supabase service_role key	-	eyJ[A-Za-z0-9_-]{10,100}\.ey[A-Za-z0-9_-]{0,200}(InNlcnZpY2Vfcm9sZS|JzZXJ2aWNlX3JvbGUi|ic2VydmljZV9yb2xlI)[A-Za-z0-9_-]{0,200}\.[A-Za-z0-9_-]{43,}
+secret	a Supabase service_role key	-	eyJ[A-Za-z0-9_-]{10,100}\.ey[A-Za-z0-9_-]*(InNlcnZpY2Vfcm9sZS|JzZXJ2aWNlX3JvbGUi|ic2VydmljZV9yb2xlI)[A-Za-z0-9_-]{0,200}\.[A-Za-z0-9_-]{43,}
 secret	a base64-encoded private key	-	LS0tLS1CRUdJTi[A-Za-z0-9+/]{0,120}(UFJJVkFURSBLRV|BSSVZBVEUgS0VZ|QUklWQVRFIEtFW)[A-Za-z0-9+/]{20,}={0,2}
 secret	a credential embedded in a URL	i	(postgres|postgresql|mysql|mongodb(\+srv)?|redis|rediss|amqp|amqps|https?)://[^:/@ ]+:[^@ /?#${][^@ /?#]{5,}@((localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|host\.docker\.internal)([:/?#]|$))?
 secret	a Slack webhook URL	-	hooks\.slack\.com/services/T[^/]+/B[^/]+/[A-Za-z0-9]{16,}

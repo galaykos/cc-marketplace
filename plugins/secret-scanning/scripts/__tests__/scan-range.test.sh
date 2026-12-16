@@ -158,5 +158,25 @@ out=$(cd "$O" && bash "$SCRIPT" --outgoing 2>/dev/null); rc=$?
 out=$(cd "$O" && bash "$SCRIPT" --outgoing --output=x 2>&1); rc=$?
 [ "$rc" -eq 2 ] && [ ! -e "$O/x" ] && ok "--outgoing refuses a -led revision, exit 2" || bad "--outgoing refuses a -led revision, exit 2" "rc=$rc out=$out"
 
+# Under this script's LC_ALL=C the service_role row took 4 s on 5 MB of JWTs whose payloads differ in length, other rows 0.1 s; a commit of more ran past the hook's timeout.
+jwts() { # jwts <files> <bytes each>: jwt0.txt and on, each line a random token of that shape
+  awk -v files="$1" -v size="$2" '
+    function r(n,  s) { s = ""; while (length(s) < n) { x = x * 16807 % 2147483647; s = s substr("ABCDEFHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", int(x / 65536) % 63 + 1, 1) } return s }
+    BEGIN { x = 7; for (f = 0; f < files; f++) for (n = 0; n < size; n += length(l) + 1) { l = "eyJ" r(33) ".eyJ" r(50 + int(x / 65536) % 146) "." r(43); print l > ("jwt" f ".txt") } }'
+}
+J="$T/jwts"; mkdir -p "$J"; (cd "$J" && jwts 1 3000000)
+row_ms() { # row_ms <label>: the milliseconds a scan of that file takes with only this row in patterns.tsv
+  local t TIMEFORMAT=%R
+  grep "^secret$(printf '\t')$1$(printf '\t')" "$PAT" > "$C/hooks/patterns.tsv"
+  t=$( { time (cd "$J" && bash "$C/scripts/scan-range.sh" jwt0.txt >/dev/null 2>&1); } 2>&1 ); printf '%s' "$((10#${t/[.,]/}))"
+}
+role=$(row_ms "a Supabase service_role key"); other=$(row_ms "a GitHub token")
+[ "$role" -lt $((4 * other + 300)) ] && ok "the service_role row costs no more than another on 3 MB of JWTs" \
+  || bad "the service_role row costs no more than another on 3 MB of JWTs" "$role ms against $other ms"
+printf 'caf\351 \377\376\nk=%s\n' "$TOK" > "$J/latin1.txt"
+out=$(cd "$J" && bash "$SCRIPT" latin1.txt 2>/dev/null); rc=$?
+[ "$rc" -eq 1 ] && [ "$out" = "latin1.txt:2 an AWS access key ID (AKIA****, 20 chars)" ] \
+  && ok "still: bytes that are no UTF-8 hide no key on another line" || bad "still: bytes that are no UTF-8 hide no key on another line" "rc=$rc out=${out:-<none>}"
+
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ] || exit 1
