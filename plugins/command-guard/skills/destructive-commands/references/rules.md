@@ -165,9 +165,10 @@ another downloader or interpreter.
 
 **Judged by state** (0.11.0): silent when git holds a copy of everything the command would lose; each
 asks without looking after a `cd`, a `git -C`/`--git-dir`/`--work-tree` or a `$` in its target.
-The git commands here and a write over `.env` are not judged in a one-line string another machine runs (`ssh host '…'`,
-`docker exec app sh -c '…'`, `podman` and `kubectl` too), since this machine's state says nothing there; over
-several lines they ask, as they did before 0.12.0.
+The git commands here, and `mv`, `cp`, `install`, `ln`, `rsync` or `tee` onto `.env`, are not judged in a one-line string another
+machine runs (`ssh host '…'`, `docker exec app sh -c '…'`, `podman` and `kubectl` too), since this machine's state says
+nothing there. An `rm`, a `truncate` and a `> .env` that ends the string still are, and over several lines each line
+is read as in any quoted text.
 `reset --hard`/`--merge`, `checkout -f` and `switch -f`/`--discard-changes` ask when `git diff HEAD`
 or `git diff --cached` shows changes, or the target adds a path an untracked or ignored file holds ·
 `git clean -fd` when `ls-files --others --exclude-standard` lists a file · `branch -D` when no other
@@ -327,6 +328,17 @@ shapes. It cannot see:
   psql` or `psql -c $'…'` read, nor an operand over 128 KB;
 - **an edit hidden from git** by `git update-index --skip-worktree` or `--assume-unchanged`: the state
   checks read what `git status` and `git diff` report;
+- **which machine runs a string**, where the spelling hides it. Judged by this folder though it runs elsewhere, so it asks or
+  denies for nothing: a container named by an unquoted `$(…)`, `${X}` or `{}` (`docker exec $(docker ps -q) sh -c 'git
+  reset --hard'`; `"$(docker ps -q)"` and `$C` pass) and a text piped into `ssh`. Taken for another machine's though it runs here, so a
+  `git reset --hard` in it passes: a string behind a word that ends in `/ssh` (`SSH_AUTH_SOCK=/run/ssh bash -c '…'`, `find
+  /etc/ssh -exec sh -c '…'`), behind a package or directory called `docker` and an `exec` or `run` (`pnpm --filter docker exec bash -c
+  '…'`), and in `ssh -o ProxyCommand='…'`;
+- **SQL in a string the guard does not see run**, when the client stands right behind a bracket or a `;`: `bash <<< '(psql -c "DROP
+  TABLE users")'`, `S='cd x;psql …'; bash -c "$S"`, `python3 -c "os.system('(psql …)')"`. With a blank before `psql` it is denied;
+- **a trap whose string starts a shell by a variable** — `trap "\$SHELL -c 'rm -rf \$T/*'" EXIT` after `T=$(mktemp -d) || exit 1`
+  passes, though that shell never sees `$T`;
+- **`gh pr --repo o/r create`**, the option between noun and verb: a body over several lines is judged line by line;
 - **a container that mounts this folder** — `docker compose exec app sh -c 'git reset --hard'` or `… 'mv .env.new
   .env'` changes the files here when the service mounts them, and passes as any other machine's does;
 - **a message behind an escaped apostrophe** — `git commit -m 'a⏎it'\''s⏎rm -rf ~'` is denied for nothing: only the text
