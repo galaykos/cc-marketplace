@@ -41,8 +41,9 @@ off-switch documented only in a changelog is not reachable by the person it exis
 - **PreToolUse hook** (`hooks/scan.sh`) — denies any `Write`/`Edit`/`MultiEdit`/`NotebookEdit`,
   an MCP `apply_patch`/`create_new_file`, or (since 0.9.0) a `Bash`
   command whose heredoc body or `echo`/`printf` arguments land in a file, whose incoming
-  text carries a high-confidence secret (cloud keys, private-key blocks, provider tokens,
-  assigned secret literals, a credential embedded in a `postgres(ql)://`/`mysql://`/
+  text carries a high-confidence secret (cloud keys, private-key blocks, PGP's and a
+  base64-encoded one such as a kubeconfig's client key included, provider tokens, a Supabase
+  `service_role` key, an Azure account key, assigned secret literals, a credential embedded in a `postgres(ql)://`/`mysql://`/
   `mongodb(+srv)://`/`redis(s)://`/`amqp(s)://`/`http(s)://` URL, a Slack incoming-webhook URL). A well-known local-dev default passes: the password
   `password`, `postgres`, `secret`, `docker`, `laravel` or `mariadb` at `localhost`, `127.0.0.1`, `0.0.0.0`, `[::1]` or
   `host.docker.internal`; a non-local host or any other password still denies.
@@ -99,7 +100,9 @@ full scanner (gitleaks, trufflehog) in CI. A matched value that announces itself
 placeholder passes — it ends in `EXAMPLE` (AWS's own documentation convention,
 `AKIAIOSFODNN7EXAMPLE`), is one character repeated, or carries a
 placeholder word (`example`, `placeholder`, `changeme`, `your-`, `dummy`, `redacted`,
-`sample`, `fake`, `todo`, `xxxx`). The repeated-character form is narrower than it
+`sample`, `fake`, `todo`, `xxxx`). Since 0.20.0 so do keys their vendors publish: the Azurite
+and Cosmos DB emulators' account key, and any Supabase key whose issuer is `supabase-demo`
+(the CLI's and the self-hosting example's). The repeated-character form is narrower than it
 reads and this line used to claim otherwise: it tests the WHOLE matched value, so
 `SECRET=` plus a run of zeros passes while `AKIA` plus sixteen zeros denies — the
 provider prefix is part of the match and breaks the repetition. Measured 2026-09-15;
@@ -254,8 +257,9 @@ Residuals, stated:
   prompt, `@` mention and attachment then passes unscanned (the write guard denies
   instead).
 - **Private keys.** A key body arriving without its `BEGIN` line in the same text is never
-  matched. A `BEGIN` literal masks everything up to the next `END` literal in that text. A
-  mask can name several labels joined by `, ` and can cover a large region.
+  matched. A `BEGIN` literal, PGP's included (since 0.20.0), masks everything up to the next
+  `END` literal in that text. A base64-encoded key wrapped over several lines is masked on its
+  first line only. A mask can name several labels joined by `, ` and can cover a large region.
 - **Not scanned through `@`.** A mentioned PDF or image, which the engine sends as a
   document or image with no text to scan (the mention check's raw read of a compressed PDF
   matches nothing); an MCP resource mention; and text-bearing attachment kinds outside

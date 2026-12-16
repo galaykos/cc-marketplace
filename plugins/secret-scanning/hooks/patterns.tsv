@@ -18,12 +18,12 @@
 #   Not checked: a backslash inside brackets, a collating element later in a bracket ([a[.x.]]), a
 #   placeholder word a real secret can contain.
 secret	an AWS access key ID	-	(A3T[A-Z0-9]|AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}
-secret	a private key block	-	-----BEGIN ([A-Z]+ )?PRIVATE KEY-----
+secret	a private key block	-	-----BEGIN ([A-Z]+ )?PRIVATE KEY( BLOCK)?-----
 secret	a GitHub token	-	gh[pousr]_[A-Za-z0-9]{36,}
 secret	a Slack token	-	xox[baprs]-[A-Za-z0-9-]{10,}
 secret	a Google API key	-	AIza[0-9A-Za-z_-]{35}
 secret	a Stripe live secret key	-	sk_live_[0-9a-zA-Z]{24,}
-# The ten rows below and the AWS row's A3T/ASIA/ABIA/ACCA prefixes follow gitleaks' default config (MIT), boundary groups dropped.
+# The thirteen rows below and the AWS row's A3T/ASIA/ABIA/ACCA prefixes follow gitleaks' default config (MIT), boundary groups dropped; PQ- in the age row is age's own.
 # Why, limits, history: rationale/derivations/plugin-secret-scanning.md § plugins/secret-scanning/hooks/patterns.tsv
 secret	a Stripe restricted key	-	rk_live_[0-9a-zA-Z]{10,}
 secret	an Anthropic API key	-	sk-ant-api03-[A-Za-z0-9_-]{93}AA
@@ -35,9 +35,20 @@ secret	a Hugging Face access token	-	hf_[A-Za-z]{34}
 secret	a SendGrid API key	-	SG\.[A-Za-z0-9=_.-]{66}
 secret	an npm access token	-	npm_[A-Za-z0-9]{36}
 secret	a PyPI upload token	-	pypi-AgEIcHlwaS5vcmc[A-Za-z0-9_-]{50,}
+secret	a Shopify token	-	shp(at|ca|pa|ss)_[a-fA-F0-9]{32}
+secret	a DigitalOcean token	-	do[opr]_v1_[a-f0-9]{64}
+secret	an age secret key	-	AGE-SECRET-KEY-(PQ-)?1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{58}
+# gitleaks has no rule for the five rows below. The last two look for a word inside base64, one fragment per byte offset it can sit at:
+#   `"service_role"` in a JWT payload (an anon key has the same shape) and `PRIVATE KEY` in an encoded PEM block (a certificate's starts the same).
+#   Bounds stay at or under 255, the most BSD grep takes, and keep JavaScript linear on a line of eyJ repeated.
+secret	a Groq API key	-	gsk_[A-Za-z0-9]{52}
+secret	an OpenRouter API key	-	sk-or-v1-[0-9a-f]{64}
+secret	an Azure account key	i	(account|storage|access)[_-]?key["' ]*[:=]["' ]*[A-Za-z0-9+/]{86}==
+secret	a Supabase service_role key	-	eyJ[A-Za-z0-9_-]{10,100}\.ey[A-Za-z0-9_-]{0,200}(InNlcnZpY2Vfcm9sZS|JzZXJ2aWNlX3JvbGUi|ic2VydmljZV9yb2xlI)[A-Za-z0-9_-]{0,200}\.[A-Za-z0-9_-]{43,}
+secret	a base64-encoded private key	-	LS0tLS1CRUdJTi[A-Za-z0-9+/]{0,120}(UFJJVkFURSBLRV|BSSVZBVEUgS0VZ|QUklWQVRFIEtFW)[A-Za-z0-9+/]{20,}={0,2}
 secret	a credential embedded in a URL	i	(postgres|postgresql|mysql|mongodb(\+srv)?|redis|rediss|amqp|amqps|https?)://[^:/@ ]+:[^@ /?#${][^@ /?#]{5,}@((localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|host\.docker\.internal)([:/?#]|$))?
 secret	a Slack webhook URL	-	hooks\.slack\.com/services/T[^/]+/B[^/]+/[A-Za-z0-9]{16,}
-# i on the URL and assigned rows only: on a provider prefix it would loosen the shape toward noise. A URL's scheme and host
+# i on the Azure, URL and assigned rows only: on a provider prefix it would loosen the shape toward noise. A URL's scheme and host
 #   are case-insensitive (RFC 3986 3.1, 3.2.2), so LOCALHOST is the loopback host below and POSTGRES:// still names the scheme.
 # {1,64} and {0,12} bound the name's segments: unbounded, JavaScript backtracks quadratically on token- repeated
 #   (scripts/__tests__/pattern-parity.test.sh times it). Missed: a thirteenth segment after the keyword, or one over 64 characters.
@@ -49,3 +60,7 @@ placeholder	a placeholder word	i	example|placeholder|changeme|change-me|your[_-]
 #   letter case of the scheme, the host and the password is not.
 placeholder	a default local-dev password at a loopback host	i	://[^:/@ ]+:(password|postgres|secret|docker|laravel|mariadb)@(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|host\.docker\.internal)([:/?#]|$)
 placeholder	an EXAMPLE suffix	i	example$
+# Published keys, released by a fragment each: the start of the Azurite and the Cosmos DB emulator's account key, and the issuer
+#   `"supabase-demo"` at the byte offset the Supabase CLI's and the self-hosting .env.example's demo keys carry it.
+placeholder	a published Azure emulator key	-	Eby8vdM02xNOcqFl|C2y6yDjf5/R\+ob0N
+placeholder	the Supabase demo issuer	-	JzdXBhYmFzZS1kZW1vI

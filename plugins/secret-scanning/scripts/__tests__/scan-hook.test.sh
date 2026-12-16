@@ -115,6 +115,66 @@ allow "Stripe restricted test key"            Write "rk_test""_$(run_of 24)"
 allow "short pypi- fragment"                  Write 'token = "pypi-AgEI..."'
 allow "ASIA in a region name"                 Write 'REGION = "ASIA_PACIFIC_SOUTHEAST_2"'
 
+# The shapes of gap probe SS2 (0.20.0): each probe input, then each clause and regex branch the probe does not reach.
+MIX='a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8s9T0'; HEX='3f9a1c7e5b2d8046'; BECH='QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L'
+while IFS='|' read -r n label tok; do
+  deny_as "$n in a constructor" "$label" "const c = new Client(\"$tok\")"
+  allow "$n one character short" Write "const c = new Client(\"${tok%?}\")"
+done <<EOF_TOK
+Groq key|a Groq API key|gsk_$(run_of 52 "$MIX")
+OpenRouter key|an OpenRouter API key|sk-or-v1-$(run_of 64 "$HEX")
+Shopify access token|a Shopify token|shpat_$(run_of 32 "$HEX")
+Shopify custom app token|a Shopify token|shpca_$(run_of 32 "$HEX")
+Shopify private app token|a Shopify token|shppa_$(run_of 32 "$HEX")
+Shopify shared secret|a Shopify token|shpss_$(run_of 32 "$HEX")
+DigitalOcean personal token|a DigitalOcean token|dop_v1_$(run_of 64 "$HEX")
+DigitalOcean OAuth token|a DigitalOcean token|doo_v1_$(run_of 64 "$HEX")
+DigitalOcean refresh token|a DigitalOcean token|dor_v1_$(run_of 64 "$HEX")
+age key|an age secret key|AGE-SECRET-KEY-1$(run_of 58 "$BECH")
+age post-quantum key|an age secret key|AGE-SECRET-KEY-PQ-1$(run_of 58 "$BECH")
+EOF_TOK
+deny_as "Stripe live key in a constructor" "a Stripe live secret key" "const c = new Client(\"sk_live""_$(run_of 24 "$MIX")\")"
+b64url() { base64 | tr -d '\n=' | tr '+/' '-_'; }
+jwt() { # jwt <payload> [signature] -> an HS256 token of that payload
+  printf '%s.%s.%s' "$(printf '{"alg":"HS256","typ":"JWT"}' | b64url)" "$(printf '%s' "$1" | b64url)" "${2:-$(run_of 43 "$MIX")}"
+}
+SB='"iss":"supabase","ref":"qjzkwvxyabcdmnoprstu"'; SB_TIMES='"iat":1700000000,"exp":2000000000'
+SB_SVC=$(jwt "{$SB,\"role\":\"service_role\",$SB_TIMES}")
+deny_as "Supabase service_role key, named"      "a Supabase service_role key" "SUPABASE_SERVICE_ROLE_KEY=$SB_SVC"
+deny_as "Supabase service_role key, bare"       "a Supabase service_role key" "createClient(url, \"$SB_SVC\")"
+deny_as "service_role key, the role claim first" "a Supabase service_role key" "k: $(jwt "{\"role\":\"service_role\",\"iss\":\"supabase\",$SB_TIMES}")"
+deny_as "service_role key, an indented payload" "a Supabase service_role key" "k: $(jwt "$(printf '{  \n    "role": "service_role",\n    "iss": "supabase"\n}')")"
+allow "Supabase anon key"                       Write "createClient(url, \"$(jwt "{$SB,\"role\":\"anon\",$SB_TIMES}")\")"
+allow "Supabase CLI's local demo service_role key" Write \
+  "SUPABASE_SERVICE_ROLE_KEY=$(jwt '{"iss":"supabase-demo","role":"service_role","exp":1983812996}' "EGIM96RAZx35lJzdJsyH""-qQwv8Hdp7fsn3W0YpN81IU")"
+allow "Supabase self-hosting .env.example demo service_role key" Write \
+  "SERVICE_ROLE_KEY=$(jwt "$(printf '{  \n    "role": "service_role",\n    "iss": "supabase-demo",\n    "iat": 1641769200,\n    "exp": 1799535600\n}')")"
+pem64() { printf -- '-----BEGIN %s-----\n%s' "$1" "$2" | base64 | tr -d '\n'; } # pem64 <type> <body>
+deny_as "kubeconfig client key"                 "a base64-encoded private key" \
+  "    client-key-data: LS0tLS1CRUdJTiBS""U0EgUFJJVkFURSBLRVktLS0tLQpNSUlF$(run_of 60 "$MIX")"
+deny_as "kubeconfig client key, PKCS#8 in JSON" "a base64-encoded private key" "\"client-key-data\": \"$(pem64 'PRIVATE KEY' "$(run_of 64)")\""
+deny_as "kubeconfig client key behind its P-384 EC PARAMETERS block" "a base64-encoded private key" \
+  "client-key-data: $(pem64 'EC PARAMETERS' "$(printf 'BgUrgQQAIg==\n-----END EC PARAMETERS-----\n-----BEGIN EC PRIVATE %s-----\n%s' KEY "$(run_of 64)")")"
+deny_as "base64-encoded OpenSSH key"            "a base64-encoded private key" "key: $(pem64 'OPENSSH PRIVATE KEY' "$(run_of 64)")"
+allow "kubeconfig client certificate"           Write "    client-certificate-data: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUM$(run_of 60 "$MIX")"
+allow "encoded private key header, no body"     Write "if strings.HasPrefix(v, \"$(pem64 'PRIVATE KEY' '')\") {"
+PGP_BODY="$(run_of 64 "$MIX")"
+deny_as "PGP private key block"                 "a private key block" "-----BEGIN PGP PRIVATE ""KEY BLOCK-----
+
+$PGP_BODY"
+allow "PGP public key block"                    Write "-----BEGIN PGP PUBLIC KEY BLOCK-----
+
+$PGP_BODY"
+AZ="$(run_of 86 "$MIX")=="
+deny_as "Azure storage key in a connection string" "an Azure account key" "var c = \"DefaultEndpointsProtocol=https;AccountName=prod;AccountKey=$AZ;\";"
+deny_as "Azure storage key under the az CLI's variable" "an Azure account key" "AZURE_STORAGE_KEY=$AZ"
+deny_as "Azure storage key in a Terraform state" "an Azure account key" "\"primary_access_key\": \"$AZ\""
+allow "Azurite's published key"                 Write \
+  "AZURE: \"AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1""OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;\""
+allow "the Cosmos DB emulator's published key"  Write \
+  "AccountEndpoint=https://localhost:8081/;AccountKey=C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5""DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw==;"
+allow "a lockfile's sha512 integrity"           Write "\"integrity\": \"sha512-$AZ\""
+
 AWS_DOC="AKIA""IOSFODNN7EXAMPLE"                       # AWS's own documented example key
 AWS_DOC2="AKIA""I44QH8DHBEXAMPLE"
 allow "AWS doc key (EXAMPLE suffix)"     Write "aws_ref = \"$AWS_DOC\""

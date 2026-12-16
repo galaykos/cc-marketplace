@@ -525,6 +525,35 @@ Verdicts that moved besides the gap, measured on 2026-12-16 against `scan.sh` wi
 
 Residual: a live token that holds a placeholder word (`todo`, `fake`) is released, as on every row.
 
+### The shapes of gap probe SS2 (0.20.0, 2026-12-16)
+
+Found by the 2026-12-15 gap hunt: twelve writes, each holding a key no row matched, passed `scan.sh`.
+
+Where each shape comes from:
+
+- Shopify, DigitalOcean, age: gitleaks' `shopify-*`, `digitalocean-*` and `age-secret-key` rules at the commit named above, translated the same way (boundary groups, entropy and the `(?i)` on `dor_v1_` dropped). The four Shopify and three DigitalOcean rules differ in one or two letters, so each family is one row. The age row adds `PQ-`, which gitleaks lacks: `age-keygen` writes a post-quantum key by default, and its body is also 58 characters (age's `pq.go` and `cmd/age-keygen/keygen.go`, read 2026-12-16).
+- Groq, OpenRouter: gitleaks has no rule. Prefix and length as trufflehog's detectors state them, 52 letters or digits and 64 hex characters.
+- Azure: an account key is 64 bytes, so 86 base64 characters and `==`. A sha512 digest has the same shape (a lockfile's `integrity`), so the row needs a name ending in `account`, `storage` or `access` and `key`: the connection string, the az CLI's `AZURE_STORAGE_KEY`, `primary_access_key` in a Terraform state. The label says account key because a Cosmos DB connection string uses the same name and length.
+- Supabase: an anon key and a `service_role` key differ only in the payload, so the row looks for `"service_role"`, quotes included, inside the base64. Base64 spells a word three ways, by its byte offset modulo 3: one fragment each, cut to the characters that do not depend on the neighbours. The name is not needed, so the assigned row is unchanged. `eyJ` starts the header; the payload starts `ey` only, because an indented one begins `eyAg`.
+- Encoded PEM: three fragments of `PRIVATE KEY`, the same way, after the encoded `-----BEGIN `. It matches the value, not the name `client-key-data`, so a TLS secret's `tls.key` denies too. At least 20 characters must follow, so code that compares against the encoded header alone passes. The gap of 120 lets an `EC PARAMETERS` block stand before the key.
+- PGP: the private key row takes an optional ` BLOCK`. `redact-core.ts` takes it in its BEGIN and END forms, and reads `Version:` and `Comment:` as header lines, or a block pasted without its END would be masked on its BEGIN line only.
+
+Released by a fragment, as placeholder rows: Azurite's key and the Cosmos DB emulator's key by their first 16 characters, and the issuer `"supabase-demo"` at the offset where the Supabase CLI's demo key and the self-hosting `.env.example`'s both carry it. The Cosmos DB key was not in the probe: the Azure row would have started to deny it. These are the first placeholder rows without flag `i`.
+
+Bounds: BSD grep takes no repeat above 255. `{10,100}` on the JWT header keeps JavaScript linear; without it a 60 kB line of `eyJ` took 1,070 ms, with it 5 ms (`pattern-parity.test.sh` times it).
+
+Measured 2026-12-16, median, old rows against new: a one-line Write 51 and 72 ms, 1 MB of base64 282 and 369 ms, 1 MB of anon keys 286 and 389 ms; `output-scan.sh` on one line 15 and 18 ms. Every tracked text file of this repository, 300,029 lines, gave no new match.
+
+Residual:
+
+- The encoded-key row reads the whole body, so the mask can cover it, and a placeholder word can occur there by chance: 0.19% of random RSA-2048 bodies and 0.33% of RSA-4096 ones, 20,000 each. Such a key passes.
+- An encoded key wrapped over several lines denies on its first line, and the mod masks that line only.
+- A `service_role` key with more than 200 payload characters on one side of the role, or a header over 103, is missed. A live key signed with the issuer `supabase-demo` is released.
+- An Azure key with no such name beside it (an argument, `AZURE_KEY=`) is missed.
+- A 1 MB line built of JWT-shaped text with the encoded role repeated ten times in each payload took `scan.sh` 7 s of its 10 s timeout. 1 MB of 4,500 real-shaped `service_role` keys took 2.5 s.
+
+Harness: 44 new cases in `scan-hook.test.sh`, 23 of which fail on the old rows; 8 new fixtures in `pattern-parity.test.sh`, 5 of which fail on the old rows and core. Removing any one alternative, fragment, exemption or `BLOCK` turns a case red.
+
 ## plugins/secret-scanning/hooks/redact.ts
 
 ### The Higgsfield signed upload URL (0.16.0, 2026-11-09)
