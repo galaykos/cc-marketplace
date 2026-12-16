@@ -140,11 +140,12 @@ jwt() { # jwt <payload> [signature] -> an HS256 token of that payload
 }
 SB='"iss":"supabase","ref":"qjzkwvxyabcdmnoprstu"'; SB_TIMES='"iat":1700000000,"exp":2000000000'
 SB_SVC=$(jwt "{$SB,\"role\":\"service_role\",$SB_TIMES}")
+SB_FIRST=$(jwt "{\"role\":\"service_role\",\"iss\":\"supabase\",$SB_TIMES}"); SB_ANON=$(jwt "{$SB,\"role\":\"anon\",$SB_TIMES}")
 deny_as "Supabase service_role key, named"      "a Supabase service_role key" "SUPABASE_SERVICE_ROLE_KEY=$SB_SVC"
 deny_as "Supabase service_role key, bare"       "a Supabase service_role key" "createClient(url, \"$SB_SVC\")"
-deny_as "service_role key, the role claim first" "a Supabase service_role key" "k: $(jwt "{\"role\":\"service_role\",\"iss\":\"supabase\",$SB_TIMES}")"
+deny_as "service_role key, the role claim first" "a Supabase service_role key" "k: $SB_FIRST"
 deny_as "service_role key, an indented payload" "a Supabase service_role key" "k: $(jwt "$(printf '{  \n    "role": "service_role",\n    "iss": "supabase"\n}')")"
-allow "Supabase anon key"                       Write "createClient(url, \"$(jwt "{$SB,\"role\":\"anon\",$SB_TIMES}")\")"
+allow "Supabase anon key"                       Write "createClient(url, \"$SB_ANON\")"
 allow "Supabase CLI's local demo service_role key" Write \
   "SUPABASE_SERVICE_ROLE_KEY=$(jwt '{"iss":"supabase-demo","role":"service_role","exp":1983812996}' "EGIM96RAZx35lJzdJsyH""-qQwv8Hdp7fsn3W0YpN81IU")"
 allow "Supabase self-hosting .env.example demo service_role key" Write \
