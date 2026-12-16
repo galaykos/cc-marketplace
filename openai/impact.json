@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "c0991791e419be2384b5d279a54b394d57d376bdb682df82f48ed69590c632ff",
-    "reason": "The gap-hunt project skill probes the Claude plugins' hooks while developing this repository. No build input reads it."
+    "digest": "923379df769dfbb2636f3136df041e307e914995a726395122695b260a9df73c",
+    "reason": "Derivation notes for command-guard and the gap-hunt project skill, which probes the Claude plugins while developing this repository. No build input reads either."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -45,9 +45,9 @@
     "reason": "Native review-diff workflow. Reuse selected references, scripts per catalog.py."
   },
   "command-guard": {
-    "decision": "adapted",
-    "digest": "92435ace22c0b3473f052493d542938a0b7c881bc294f3d3180b2f4e1f3f663b",
-    "reason": "Native check-command workflow. Reuse selected checks per catalog.py."
+    "decision": "shared",
+    "digest": "c1e95f75c198d7659d523e1d83d5f5868becc374d9d90bc6b27537a5b303bfe5",
+    "reason": "check-command copies destructive-guard.sh, so the rules of 0.12.0 reach the Codex classifier and hook through the existing mapping; the Codex hook turns each new ask (package publishes, rm of a database or key, more download spellings) into a denial. config-guard, settings-lint and the MCP tool names stay Claude-only."
   },
   "craft-layer": {
     "decision": "adapted",
