@@ -1,0 +1,27 @@
+---
+name: plan-cards
+description: "Clarify a product idea, compare visual flows or turn requirements into a validated specification and executable task cards."
+---
+
+Resolve facts from the repo first. Ask together about consequential unresolved decisions.
+Distinguish decisions the user made from reversible assumptions. For visual choices show materially
+different approaches with the same content and compare a complete path including an error or empty
+state. Use a local preview only when supported.
+
+For a durable plan, use the project's requested location or `.cc-artifacts/taskmaster/`. Read
+`references/cards.md` for the specification, index and card formats. Challenge the design with one
+realistic counterexample, then map each numbered success criterion to behavior a fresh session could
+verify. Order producers before consumers and specify the data contract at each boundary.
+
+From the project root run the bundled lints with `bash "$S/scripts/<name>.sh"` and the indicated
+arguments. They check structure, references, paths and obvious weak checks. Reconcile omissions
+manually.
+
+- `spec-ledger-lint --spec "$spec"`
+- For each task, `card-shape-lint --card "$card"`, `card-paths-lint --card "$card"` and
+  `verify-teeth-lint --card "$card"`.
+- `card-set-lint --dir "$cards" --spec "$spec"` and `index-lint --index "$cards/00-INDEX.md"`.
+
+Run `python3 "$S/scripts/coverage_ids.py" "$spec" "$cards/00-INDEX.md"` to catch missing, duplicate
+or unknown criterion IDs and mismatches between coverage rows and proof references. Report unresolved assumptions and the sequence ready for execution. Keep a
+planning-only request at the plan stage.
