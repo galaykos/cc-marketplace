@@ -33,7 +33,9 @@ jobs:
         with:
           node-version: '24'
       - name: Validate marketplace structure
-        run: bash scripts/validate.sh
+        run: |
+          bash scripts/validate.sh
+          python3 openai/test_port.py -v
       - name: Context-budget gate
         run: bash scripts/context-budget.sh
       - name: Check plugin version bumps

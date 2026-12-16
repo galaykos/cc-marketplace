@@ -1,5 +1,14 @@
 # cc-plugins-marketplace
 
+**Codex and ChatGPT** · [Install and update the 28 OpenAI plugins](openai/README.md#build-and-use)
+· [Compare all 32 original plugins](openai/README.md#review-of-all-32-plugins)
+
+For a local Codex chat in ChatGPT Desktop, use [the all-plugins skill](openai/README.md#codex-in-chatgpt-desktop)
+and send `$all-plugins --scope local` in the target project after one-time setup.
+The launcher checks the [GitHub marketplace](https://github.com/galaykos/cc-marketplace/tree/codex/cc-openai) for installs and updates.
+Use `$all-plugins --uninstall --scope local` for removal. [ChatGPT web](openai/README.md#chatgpt)
+uses its own plugin directory. The rest of this page covers Claude Code.
+
 A Claude Code plugin marketplace: **32 leaf plugins** covering stacks, review,
 architecture, design, and the whole idea-to-shipped workflow. Every one installs on its
 own — there are no bundles (the four suites were retired 2026-09-26; see
@@ -16,6 +25,35 @@ with an exit code, a gate that blocks a turn.
 ---
 
 ## Install
+
+### Install and update everything locally in Claude Code
+
+From the target project, register the marketplace once and install the two helpers.
+Skip the first command if the marketplace is already registered.
+
+```sh
+claude plugin marketplace add galaykos/cc-marketplace --scope local
+claude plugin install all-plugins@cc-plugins-marketplace --scope local
+claude plugin install plugin-updater@cc-plugins-marketplace --scope local
+```
+
+Start Claude Code in the same folder or run `/reload-plugins` in an open session.
+Preview the selection, then install it.
+
+```text
+/all-plugins:install --scope local --dry-run
+/all-plugins:install --scope local
+/reload-plugins
+```
+
+For later updates, run `/plugin-updater:update-plugins --scope local` and restart
+Claude Code after it finishes. This checks local installs from **every marketplace**
+in this project. Run `/all-plugins:install --scope local` again to add newly
+published plugins from this marketplace. The Claude updater skips installs recorded
+for linked Git worktrees. See [all-plugins](plugins/all-plugins/README.md)
+and [plugin-updater](plugins/plugin-updater/README.md) for filters and removal.
+
+### Choose individual Claude plugins
 
 ```bash
 /plugin marketplace add galaykos/cc-marketplace

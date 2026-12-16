@@ -1,0 +1,21 @@
+---
+name: direct-interface
+description: "Design and audit distinctive product interfaces, art direction, motion, typography, assets, WebGL and scroll behavior."
+---
+
+Start with the user's task, the information they must compare and the dominant action. Decide what
+needs to be visible in the first viewport. Pick a composition, type hierarchy and material or
+imagery treatment grounded in the product. Use actual content and the project's primitives.
+
+For a reference, describe the visual mechanism that creates the effect. An authorized saved page can
+be inspected with `python3 "$S/scripts/technique-fingerprint.py" --file page.html`. Treat signatures
+as clues. Record source, license and permitted use for assets.
+
+Give each motion a job. Reserve expensive 3D or scroll scenes for a moment where they explain
+something. Define the static first frame, cancellation and focus behavior, reduced-motion path and a
+low-power fallback. Dispose GPU resources and stop work offscreen.
+
+For implementation, adapt only relevant checks from `template/craft-gates/` to the project's own
+browser tests. Inspect their dependencies and configuration before use. Review real captures at
+narrow and wide widths, slow loading and reduced motion. Audit hierarchy, layout shifts, legibility,
+keyboard use and cost alongside visual distinctiveness.
