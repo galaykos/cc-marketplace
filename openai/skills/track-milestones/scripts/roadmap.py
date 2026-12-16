@@ -1,11 +1,34 @@
 #!/usr/bin/env python3
-# Checks dependency readiness, local branch tips and proof file hashes. Cannot judge test relevance.
+# Check branch tips, proof hashes and reported outcomes. Relevance still needs review.
 from graphlib import TopologicalSorter
 import hashlib
 import json
 from pathlib import Path
 import subprocess
 import sys
+
+
+def verify_result(raw, item):
+    try:
+        result = json.loads(raw)
+    except (ValueError, UnicodeError):
+        raise ValueError("expected a JSON result, review legacy evidence") from None
+    if not isinstance(result, dict) or result.get("revision") != item["revision"]:
+        raise ValueError("proof must identify the tested revision")
+    if result.get("milestone") != item["id"] or result.get("outcome") != "pass":
+        raise ValueError("missing passing result for this milestone")
+    if result.get("kind") == "manual":
+        if not isinstance(result.get("observed"), str) or not result["observed"].strip():
+            raise ValueError("missing manual observation")
+        return
+    if (result.get("kind") != "tests" or not isinstance(result.get("command"), str)
+            or not result["command"].strip()):
+        raise ValueError("expected a test command or a manual observation")
+    for key in ("exit_code", "passed", "failed", "skipped"):
+        if type(result.get(key)) is not int or result[key] < 0:
+            raise ValueError(f"missing or invalid {key}")
+    if result["exit_code"] or not result["passed"] or result["failed"] or result["skipped"]:
+        raise ValueError("failed, empty or skipped tests need review")
 
 
 def verify(item, root):
@@ -23,12 +46,13 @@ def verify(item, root):
         path = Path(name).resolve()
         if Path(name).is_absolute() or not path.is_relative_to(root) or not path.is_file():
             raise ValueError(f"invalid evidence path: {name}")
-        h = hashlib.sha256()
         with path.open("rb") as proof:
-            for block in iter(lambda: proof.read(65536), b""):
-                h.update(block)
-        if h.hexdigest() != digest:
+            raw = proof.read(65537)
+        if len(raw) > 65536:
+            raise ValueError(f"expected a result summary up to 64 KiB: {name}")
+        if hashlib.sha256(raw).hexdigest() != digest:
             raise ValueError(f"evidence changed: {name}")
+        verify_result(raw, item)
 
 
 def check(plan):
@@ -61,13 +85,17 @@ def check(plan):
         if item["status"] != "done":
             continue
         try:
-            verify(item, root)
-            for name in item["evidence"]:
+            # Reserve shared proof paths even if one claimant has a mismatched result.
+            evidence = item.get("evidence")
+            if not isinstance(evidence, dict):
+                raise ValueError("missing proof")
+            for name in evidence:
                 owner = owners.setdefault(Path(name).resolve(), key)
                 if owner != key:
                     errors[key] = errors[owner] = f"shared evidence: {name}"
+            verify(item, root)
         except (ValueError, OSError, RuntimeError) as error:
-            errors[key] = str(error)
+            errors.setdefault(key, str(error))
 
     states = {}
     for key in order:

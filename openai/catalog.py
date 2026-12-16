@@ -33,6 +33,7 @@ LISTINGS = {
 }
 
 NATIVE_FILES = {
+    "ultra-deep-research": ["scripts/distinct_sources.py"],
     "overseer": ["scripts/roadmap.py", "references/roadmap.md"],
     "taskmaster": ["references/cards.md"],
 }

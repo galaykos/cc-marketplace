@@ -18,7 +18,7 @@ ROOT = HERE.parent
 DEFAULT = ROOT / "dist/openai"
 MARKETPLACE = "cc-openai"
 SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
-VERSION = "0.1.2"
+VERSION = "0.1.3"
 
 
 def put(path, data):
@@ -93,6 +93,11 @@ def copy_resources(name, src, skill, tracked):
         text = replace_required(path.read_text(), "| Installed |", "| Resolution or runtime |")
         text = replace_required(text, 'inst=$(have ', 'inst="not probed"\n  [[ ${CC_SCAN_RUNTIMES:-0} == 1 ]] && inst=$(have ')
         put(path, replace_required(text, 'echo "not installed"', 'echo "unavailable"'))
+    if name == "ultra-deep-research":
+        path = skill / "scripts/verdict-lint.sh"
+        check_sources = ('[ "$fail" -eq 0 ] || exit "$fail"\n'
+                         'python3 "$(dirname "$0")/distinct_sources.py" <<< "$input"')
+        put(path, replace_required(path.read_text(), "exit $fail", check_sources))
     if name in ("taskmaster", "task-runner"):
         shutil.copyfile(HERE / "runtime/coverage_ids.py", skill / "scripts/coverage_ids.py")
     if name == "taskmaster":
@@ -276,7 +281,11 @@ def build(out, *, archives=True):
 
 
 def build_skill(target):
-    shutil.copytree(HERE / "skills/all-plugins", target)
+    source = HERE / "skills/all-plugins"
+    for relative in ("SKILL.md", "agents/openai.yaml"):
+        path = target / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / relative, path)
     (target / "scripts").mkdir()
     shutil.copyfile(HERE / "install.py", target / "scripts/install.py")
 

@@ -12,6 +12,9 @@ Use **met** for demonstrated compliance, **unmet** for a known failure or contra
 **unverified** when the evidence is silent. Use **blocked** only for an identified obstacle and
 name it. Reserve **partial** for demonstrated progress and **superseded** for replaced scope.
 For example, a delivery on the wrong branch is unmet. An unmentioned deliverable is unverified.
+For negative requirements, silence or a dry run in a partial log leaves compliance unverified.
+State what the record actually shows. Mark an absence met only with evidence covering the full
+relevant interval and all applicable actions. An observed violation is unmet.
 Check the artifact from the recipient's perspective. A build cannot establish a visible control.
 
 Compare the inventory to what will actually be delivered. Finish missing authorized work if this is

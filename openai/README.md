@@ -25,8 +25,21 @@ belong to this skill.
 | `$all-plugins --scope local` | Enable the current `cc-openai` catalog, including new entries. |
 | `$all-plugins --scope local --dry-run` | Preview the selection without writing settings. |
 | `$all-plugins --update --scope local` | Check GitHub for updates to enabled plugins only. |
+| `$all-plugins --remove-retired --scope local --dry-run` | Preview enabled local IDs missing from this release. |
+| `$all-plugins --remove-retired --scope local` | Remove only those missing IDs after checking GitHub. |
 | `$all-plugins --uninstall --scope local --dry-run` | Preview local removals. |
 | `$all-plugins --uninstall --scope local` | Remove enabled `@cc-openai` entries from this checkout. |
+
+Local scope controls which plugins the checkout enables. Projects using the same
+Codex profile share cached versions. An update can also change what another
+project loads if it already enabled the same plugin.
+
+If an enabled ID disappears, install-all and update report it and stop before
+rewriting project settings. The cached plugin may still be active. Check for a
+rename or a missing release first. Preview removal, then use the separate removal
+action only if the listed entries should go. Both operations check the current
+catalog. Disabled entries and other marketplaces stay intact. Rerun update after
+cleanup. The personal launcher needs the 0.1.3 or newer installer for these checks.
 
 The app can request permission to write project settings. After a change, start
 a fresh chat in the project. Use `/hooks` to review optional checks separately.
@@ -52,7 +65,10 @@ Each install or update checks **only** the `codex/cc-openai` release branch on G
 before changing [project settings](https://developers.openai.com/plugins/build/plugins#enable-or-disable-a-plugin-for-a-repo).
 A failed fetch stops the operation. Preview fetches into a temporary directory.
 Uninstall works offline. The launcher follows future catalog releases, including
-changes to plugin code. Updating plugins leaves the launcher itself unchanged.
+changes to plugin code. Updating plugins leaves the launcher itself unchanged. If you installed the launcher
+with Skill Installer, use your client's skill management to remove only that old
+launcher before installing the new copy. Keep project plugin settings intact.
+For a managed source installation use the registration command below.
 
 If you used the earlier personal setup, install or update migrates the generated
 `~/.local/share/cc-openai` source in the current checkout to GitHub. It leaves
@@ -237,7 +253,7 @@ A portable workflow can still lose an automatic trigger.
 | [ask-ledger](../plugins/ask-ledger/README.md) | [`audit-scope`](skills/audit-scope/SKILL.md) | Audit visible instructions against evidence. Runs when selected. No persistent prompt ledger or enforced end-of-turn block. |
 | [candor](../plugins/candor/README.md) | [`check-claims`](skills/check-claims/SKILL.md) | Review claims, evidence and uncertainty on demand. No always-on preamble, level controls, token compression or transcript gate. |
 | [hindsight](../plugins/hindsight/README.md) | [`review-sessions`](skills/review-sessions/SKILL.md) | Review selected exports or notes. No automatic collection of session history or private transcript mining. |
-| [overseer](../plugins/overseer/README.md) | [`track-milestones`](skills/track-milestones/SKILL.md) | A separate roadmap format checks dependencies, branch tips and proof hashes. No automatic branch dispatch, model-tier policing or compatibility with program.json. |
+| [overseer](../plugins/overseer/README.md) | [`track-milestones`](skills/track-milestones/SKILL.md) | A separate roadmap format checks dependencies, branch tips, proof hashes and reported outcomes. Older raw logs require review. No automatic branch dispatch, model-tier policing or compatibility with program.json. |
 | [taskmaster](../plugins/taskmaster/README.md) | [`plan-cards`](skills/plan-cards/SKILL.md) | Clarification, spec and card formats, proof-to-index matching and script lints. No write-time hook or persistent interactive decision server. |
 | [task-runner](../plugins/task-runner/README.md) | [`run-cards`](skills/run-cards/SKILL.md) | Dependency and overlap analysis, status updates and coverage checks. Explicit execution replaces autonomous worker scheduling, receipts and transcript-based gates. |
 
@@ -306,23 +322,71 @@ a Git marketplace update across two releases, local source migration, a failed
 refresh and offline uninstall. They cannot establish live enforcement, hosted import
 acceptance or full behavioral equivalence.
 
-### Prepare the GitHub marketplace
+### Review changes from Claude Code
 
-Build and test the distribution in the source checkout.
+The [review records](impact.json) cover each plugin directory, including prompts,
+hooks, helpers and tests. `@shared` covers the Claude catalog, project skills,
+shared scripts, templates, rationale, skills lockfile, CLAUDE.md and license.
+The [checker](sync.py) hashes staged Git paths, modes and object IDs. Even a change
+that produces identical Codex files needs a decision. CI uses the committed tree.
+
+1. Review the source diff and the corresponding [entry point](skills/) and
+   [selections](catalog.py). Shared helpers may need a rebuild. Claude-specific
+   hooks and prompts often need a native equivalent. Ask Ledger, Brain, Candor,
+   Hindsight and Overseer have no plugin-specific Claude files copied into the build.
+2. Stage the intended Claude changes. Run `python3 openai/sync.py check` to see
+   which groups need review. For each group record `shared` when the existing
+   mapping carries the change, `adapted` when the port needs separate work, or
+   `claude-only` when it has no Codex effect. Provide a concrete reason. For example,
 
 ```sh
-python3 openai/build.py --github-marketplace
-python3 openai/test_port.py -v
+python3 openai/sync.py record candor adapted "Require complete evidence for negative claims in check-claims."
+git add openai/impact.json
 ```
 
-The first command generates `dist/cc-openai/` without pushing. Its
-[release README](MARKETPLACE.md) explains installation. Publish only
-`.agents/`, `plugins/`, `skills/`, `LICENSE` and `README.md` from that directory
-at the root of `codex/cc-openai`. Leave out the local build marker.
-Use a fast-forward release commit on subsequent updates. The distribution branch
-has its own history. Changes to `master` reach users once the new catalog is
-published. Bump `VERSION` in [build.py](build.py) whenever plugin content changes
-so Codex replaces cached versions.
+3. Finish the port and bump the shared numeric `VERSION` in [build.py](build.py)
+   whenever package contents change. Run the commands below. Review the list of
+   changed files, especially new executables, hooks, removals and renames. The check
+   compares file contents and modes against `origin/codex/cc-openai` and rejects
+   changed packages without a higher version. The review record cannot prove a
+   behavioral match. Exercise changed skills in fresh threads with positive and
+   negative controls. Test hooks separately in a disposable checkout.
+
+```sh
+git fetch --no-tags origin codex/cc-openai:refs/remotes/origin/codex/cc-openai
+python3 -B openai/test_sync.py -v
+python3 -B openai/test_port.py -v
+python3 -B openai/sync.py check
+```
+
+### Prepare the GitHub marketplace
+
+After the source PR merges and all validation jobs pass on `master`, the
+[workflow](../.github/workflows/validate.yml) builds a clean distribution and
+prepares a commit on the independent release history. An unchanged distribution
+needs no release. The candidate commit records its source SHA and published base.
+The job advances only `codex/prepare-cc-openai-<base-prefix>` without force. Further
+source changes update the same branch until the distribution is published.
+
+Open the comparison link in the job summary and create a draft PR targeting
+`codex/cc-openai`, or review its existing PR. Opening drafts automatically is
+optional. It requires the repository to allow GitHub Actions to create PRs and
+the repository variable `CC_OPENAI_DRAFT_PRS` set to `true`. The workflow
+never merges a release. Review the latest candidate against its base and source
+commit. After merge, test an upgrade from the previous release and a clean install.
+For rollback, restore the last good content in source and use a new higher version.
+
+To inspect the files locally, run `python3 openai/build.py --github-marketplace`.
+It writes `dist/cc-openai/`. To prepare a candidate manually from a clean committed
+checkout with fresh remote refs, run `python3 -B openai/sync.py prepare`. It prints
+the candidate commit and branch without moving any refs. Push that exact commit to
+the printed review branch and open the same release PR. Never merge the source
+branch into the distribution branch.
+
+The [release README](MARKETPLACE.md) covers local installation. Users refresh
+enabled plugins with `$all-plugins --update --scope local`. Use
+`$all-plugins --scope local` to also opt into new plugins. The personal launcher
+and hosted ChatGPT packages are distributed separately.
 
 ### Check a local installation in live Codex
 

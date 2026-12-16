@@ -2,6 +2,7 @@
 
 **Codex and ChatGPT** · [Install and update the 28 OpenAI plugins](openai/README.md#build-and-use)
 · [Compare all 32 original plugins](openai/README.md#review-of-all-32-plugins)
+· [Maintain the Codex port](openai/README.md#review-changes-from-claude-code)
 
 For a local Codex chat in ChatGPT Desktop, use [the all-plugins skill](openai/README.md#codex-in-chatgpt-desktop)
 and send `$all-plugins --scope local` in the target project after one-time setup.

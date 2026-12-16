@@ -4,12 +4,9 @@ on:
   push:
     branches: [master]
   pull_request:
+    branches-ignore: [codex/cc-openai]
 
-# Least privilege at the top, widened per job only where a job needs more. Without
-# this the job inherits the repository default token scope, which on many repos is
-# still write-all — every step, including third-party actions, then runs with a
-# token that can push. Nothing here writes to the repo; it reads and asserts.
-# (Flagged by this marketplace's own plugins/devops/scripts/workflow-audit.sh.)
+# Validation stays read-only. Only the post-validation master job prepares a review branch.
 permissions:
   contents: read
 
@@ -35,7 +32,16 @@ jobs:
       - name: Validate marketplace structure
         run: |
           bash scripts/validate.sh
-          python3 openai/test_port.py -v
+      - name: Check Claude changes and compare the Codex distribution
+        run: |
+          python3 -B openai/test_sync.py -v
+          python3 -B openai/sync.py check
+      - name: Exercise local installation and updates in isolated profiles
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cli" --no-audit --no-fund --ignore-scripts --no-save @openai/codex@0.177.4
+          export PATH="$RUNNER_TEMP/cli/node_modules/.bin:$PATH"
+          codex --version
+          python3 -B openai/test_port.py -v
       - name: Context-budget gate
         run: bash scripts/context-budget.sh
       - name: Check plugin version bumps
@@ -242,3 +248,51 @@ jobs:
       - uses: actions/checkout@v4
       - name: Plugin harnesses under bash 3.2 (container; self-test first)
         run: bash scripts/bash32-harnesses.sh --self-test && bash scripts/bash32-harnesses.sh --shard ${{ strategy.job-index }}/${{ strategy.job-total }}
+
+  # Only reviewed master code can prepare a fast-forward branch. Publishing
+  # requires a separate release PR against the independent distribution history.
+  openai-candidate:
+    needs: [validate, gate-mutations, plugin-tests, plugin-tests-bash32]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: cc-openai-candidate
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Assemble the reviewed distribution
+        id: candidate
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 -B openai/sync.py prepare
+      - name: Update the review branch only
+        if: steps.candidate.outputs.commit != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.candidate.outputs.branch }}
+          COMMIT: ${{ steps.candidate.outputs.commit }}
+          BASE: ${{ steps.candidate.outputs.base }}
+          DRAFT_PRS: ${{ vars.CC_OPENAI_DRAFT_PRS }}
+        run: |
+          set -euo pipefail
+          [[ "$BRANCH" == "codex/prepare-cc-openai-${BASE:0:12}" ]]
+          gh auth setup-git
+          if [[ "$(git ls-remote origin refs/heads/master | cut -f1)" != "$GITHUB_SHA" ]]; then
+            echo "Superseded master revision, skipping."
+            exit 0
+          fi
+          [[ "$(git ls-remote origin refs/heads/codex/cc-openai | cut -f1)" == "$BASE" ]]
+          git push origin "$COMMIT:refs/heads/$BRANCH"
+          compare="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/codex/cc-openai...$BRANCH"
+          echo "[Review the candidate from $GITHUB_SHA]($compare)" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$DRAFT_PRS" == true ]] && [[ -z "$(gh pr list --base codex/cc-openai --head "$BRANCH" --json number --jq '.[].number')" ]]; then
+            gh pr create --draft --base codex/cc-openai --head "$BRANCH" \
+              --title "Review the cc-openai marketplace distribution" \
+              --body "Check the latest source commit, package versions, hook changes and upgrade tests before publishing."
+          fi

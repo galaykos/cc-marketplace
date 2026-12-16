@@ -12,6 +12,7 @@ incorrect value upstream. Change one variable at a time. For a flaky failure, re
 concurrency and fixture state across passing and failing runs. Bisect only where a reliable
 predicate exists and the working tree is isolated.
 
-Fix the cause at the owning boundary. Replay the original case plus a contrasting case and remove
-temporary instrumentation. If repeated attempts fail, challenge the assumed cause and report what
+For diagnosis only, report the cause, evidence and proposed correction without changing files.
+When a fix is requested, correct it at the owning boundary. Replay the original case plus a
+contrasting case and remove temporary instrumentation. If repeated attempts fail, challenge the assumed cause and report what
 evidence is missing before broadening the change.

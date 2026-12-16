@@ -392,6 +392,24 @@ class PortTest(unittest.TestCase):
         self.assertIn("# keep\n" + market_table(GITHUB), second)
         self.assertNotIn(str(legacy), second)
 
+        # A real Git update must flag stale entries, even with an existing cached copy.
+        index.write_text(json.dumps(dict(full, plugins=full["plugins"][1:])))
+        (upstream / "plugins" / name).rename(self.project / "retired")
+        publish_fixture()
+        before = config.read_bytes()
+        command("--update", cwd=app, expected=1)
+        self.assertIn(name + "@cc-openai", command("--remove-retired", "--dry-run", cwd=app))
+        self.assertEqual(config.read_bytes(), before)
+        command("--remove-retired", cwd=app)
+        self.assertNotIn(name + "@cc-openai", config.read_text())
+        self.assertEqual(config.read_text().count("@cc-openai"), len(LISTINGS) - 1)
+        command("--update", cwd=app)
+        self.assertEqual(config2.read_text(), second)
+
+        index.write_text(json.dumps(full))
+        (self.project / "retired").rename(upstream / "plugins" / name)
+        publish_fixture()
+        command("--update", cwd=other)
         upstream.rename(self.project / "offline")
         command("--update", cwd=other, expected=1)
         command("--uninstall", cwd=app)
@@ -400,6 +418,51 @@ class PortTest(unittest.TestCase):
         self.check_discovery(other, personal=True)
         self.assertEqual(config2.read_text(), second)
         self.assertEqual(profile.read_text(), trust)
+
+    @unittest.skipUnless(sys.version_info >= (3, 11), "local config requires tomllib")
+    def test_retired_local(self):
+        from unittest.mock import patch
+        run("git", "init", "-q", cwd=self.project, env=self.env)
+        config = self.project / ".codex/config.toml"
+        config.parent.mkdir()
+        keep = ('[plugins."candor@cc-openai"]\nenabled = true\n'
+                '[plugins."old@other"]\nenabled = true\n'
+                '[plugins."disabled@cc-openai"]\nenabled = false\n')
+        old = '[plugins."old@cc-openai"]\nenabled = true\n'
+        config.write_text(keep + old)
+        args = ("--project", self.project)
+        with patch("shutil.which", return_value="codex"), patch("install.refresh_local") as refresh:
+            for mode in ("--update", "--all"):
+                with self.assertRaisesRegex(SystemExit, "old@cc-openai"):
+                    self.installer(self.market, mode, *args)
+            self.installer(self.market, "--remove-retired", *args, "--dry-run")
+            self.assertEqual(config.read_text(), keep + old)
+            self.installer(self.market, "--remove-retired", *args)
+            self.assertEqual(config.read_text(), keep)
+            self.installer(self.market, "--remove-retired", *args)
+            self.assertEqual(config.read_text(), keep)
+            refresh.assert_not_called()
+            with self.assertRaises(SystemExit):
+                self.installer(self.market, "--remove-retired", "--scope", "user")
+            config.write_text(old)
+            with self.assertRaisesRegex(SystemExit, "old@cc-openai"):
+                self.installer(self.market, "--update", *args)
+            self.assertEqual(config.read_text(), old)
+
+    def test_source_independence(self):
+        primary = "https://example.invalid/report"
+        block = ("CLAIM: Great results\nVERDICT: confirmed\n"
+                 f'FETCH: {primary} retrieved 2026-12-16 "a quote"\n'
+                 "CORROBORATION: ")
+        notes = self.project / "notes.txt"
+        for source, expected in [(primary, 1), (primary + "/#title", 1), ("repeat", 1),
+                                 ("https://other.invalid/report", 0)]:
+            notes.write_text(block + source + "\n")
+            self.script("ultra-deep-research", "verdict-lint.sh", notes, expected=expected)
+        notes.write_text(block + "https://other.invalid/report\n" + block + primary + "\n")
+        self.script("ultra-deep-research", "verdict-lint.sh", notes, expected=1)
+        notes.write_text("CLAIM: uncertain\nVERDICT: contested\n")
+        self.script("ultra-deep-research", "verdict-lint.sh", notes)
 
     def test_shell_decisions(self):
         for name, command in [
@@ -570,9 +633,18 @@ class PortTest(unittest.TestCase):
             return run("git", *args, cwd=self.project, env=self.env).strip()
         git("init", "-q", "-b", "work")
         git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "--allow-empty", "-m", "base")
-        (self.project / "log").write_text("pass")
+        revision = git("rev-parse", "HEAD")
+        original = dict(kind="tests", milestone="m1", revision=revision, outcome="pass",
+                        command="run tests", exit_code=0, passed=1, failed=0, skipped=0)
         item = dict(id="m1", status="done", depends=[], branch="work", acceptance="works",
-                    evidence={"log": hashlib.sha256(b"pass").hexdigest()}, revision=git("rev-parse", "HEAD"))
+                    revision=revision)
+
+        def proof(data):
+            raw = json.dumps(data) if isinstance(data, dict) else data
+            (self.project / "log").write_text(raw)
+            item["evidence"] = {"log": hashlib.sha256(raw.encode()).hexdigest()}
+
+        proof(original)
         goal = dict(goal="ship", milestones=[item, dict(id="m2", status="queued", depends=["m1"],
                                                         branch="next", acceptance="integrates")])
         path = self.project / "roadmap.json"
@@ -585,7 +657,21 @@ class PortTest(unittest.TestCase):
         result = self.script("overseer", "roadmap.py", path, expected=1)
         for state in ("m1\treview", "m2\twaiting", "m3\tready"):
             self.assertIn(state, result)
-        (self.project / "log").write_text("pass")
+        for invalid in ("FAILED: 0 passed 1 failed", dict(original, exit_code=1), dict(original, passed=0),
+                        dict(original, failed=1), dict(original, skipped=1), dict(original, passed=True),
+                        dict(original, revision="wrong"), dict(original, outcome="fail"),
+                        dict(original, kind="manual", observed="")):
+            proof(invalid)
+            path.write_text(json.dumps(goal))
+            states = self.script("overseer", "roadmap.py", path, expected=1)
+            self.assertIn("m1\treview", states)
+            self.assertIn("m2\twaiting", states)
+            self.assertIn("m3\tready", states)
+        proof(dict(kind="manual", milestone="m1", revision=revision,
+                   outcome="pass", observed="Rows matched the fixture"))
+        path.write_text(json.dumps(goal))
+        self.assertIn("m2\tready", self.script("overseer", "roadmap.py", path))
+        proof(original)
         goal["milestones"].append(dict(item, id="m4"))
         path.write_text(json.dumps(goal))
         result = self.script("overseer", "roadmap.py", path, expected=1)

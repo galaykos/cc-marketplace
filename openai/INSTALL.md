@@ -43,6 +43,15 @@ disabled project entries. Restart your session and review changed hooks.
 If verification fails, check the marketplace path, project trust and CLI version.
 A cache mismatch requires a release with an updated plugin version.
 
+Local scope selects plugins per checkout. Projects using the same profile share
+cached package versions. When an enabled ID is missing, check for a rename or an
+incomplete distribution. Preview removal before applying it and rerun update.
+
+```sh
+python3 cc-openai/install.py --remove-retired --scope local --project "$APP" --dry-run
+python3 cc-openai/install.py --remove-retired --scope local --project "$APP"
+```
+
 ## Uninstall from one project
 
 ```sh
