@@ -104,6 +104,13 @@ grep -rl "Standing:" --include='*.md' plugins/ | cut -d/ -f2 | sort -u | wc -l
 
 **No script enforces the convention**, so it sits in its own `recorded` tier; saying so is the point.
 
+## Codex impact review
+
+When changing a plugin or shared Claude inputs, follow the [Codex review steps](openai/README.md#review-changes-from-claude-code).
+After staging the source changes, run `python3 openai/sync.py check`. Review each flagged group,
+record its impact and include `openai/impact.json` in the source PR. A changed rule can require
+a separate Codex edit even if the generated files are identical. Publication uses a separate release PR.
+
 ## Before the edit
 
 **Load the authoring skill before the edit.** Editing a hook → `authoring-hooks` (plus
