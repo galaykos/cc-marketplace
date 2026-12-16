@@ -20,7 +20,7 @@ importantly, what is not.
    quoted text over several lines has each line judged by the older rows, since `python3 -c`, `S="…"` or
    `git submodule foreach '…'` may hold code. Exempt is only a value that is recorded or searched: the
    message of `git commit`, `tag`, `merge`, `notes` and `stash push` (`-m`, `--message`), the title, body and
-   notes of `gh pr`, `issue` and `release`, and the pattern of `grep`, `egrep`, `fgrep`, `rg`, `ag`, `git grep`
+   notes `gh pr`, `issue` and `release` write (not `-t` of `view` and `list`, a template they print), and the pattern of `grep`, `egrep`, `fgrep`, `rg`, `ag`, `git grep`
    and `git log --grep`. A SQL statement runs on to its `;`, over the lines of a quoted string, a heredoc or a query.
    A heredoc body is dropped first
    unless the line opening it names a shell (`rbash` and `mksh` too), `ssh`, `su`,
@@ -155,14 +155,19 @@ or `wget` and a later pipe into a shell both stand in the command, the ask goes 
 proven harmless, so `S=$(curl …); echo "$S" | bash`, `curl -o i.sh … && cat i.sh | bash`, `xargs curl |
 sh` and `curl … | bash -c "$(cat)"` ask. Harmless: `||`; a shell with a script file of its own, one the
 command has not named before; a `-c` or `ssh` text that is one command storing or filtering stdin (`cat >
-f`, `tee`, `jq`, `tar x`, `grep`, `head`, `tail`, `wc`, `gunzip`) with nothing behind it, not into a startup or
-cron file; a comment; and the mentions above. A text in a variable, a second command or an option
+f`, `tee`, `jq`, `tar x`, `grep`, `head`, `tail`, `wc`, `gunzip`) with nothing behind it, not into a cron file or
+a startup file named above; a comment; and the mentions above. A text in a variable, a second command or an option
 after the ssh host asks. Missed: a file downloaded and run without a pipe (`curl -o i.sh … && sh i.sh`: the
-advice is to read it between the two), `bash -c "$S"`, `curl … | $SHELL`, `curl … | xargs bash -c`, and
+advice is to read it between the two), `bash -c "$S"`, `curl … | $SHELL`, `curl … | xargs bash -c`,
+a startup file not named above (`curl … | bash -c 'cat > ~/.bash_login'`, `/etc/profile.d/`, `config.fish`), an option by which a printer, a
+pager or git runs a program (`less '+!curl … | sh' f`, `man -P`, `sort --compress-program`, `git commit --trailer`), and
 another downloader or interpreter.
 
 **Judged by state** (0.11.0): silent when git holds a copy of everything the command would lose; each
 asks without looking after a `cd`, a `git -C`/`--git-dir`/`--work-tree` or a `$` in its target.
+The git commands here and a write over `.env` are not judged in a one-line string another machine runs (`ssh host '…'`,
+`docker exec app sh -c '…'`, `podman` and `kubectl` too), since this machine's state says nothing there; over
+several lines they ask, as they did before 0.12.0.
 `reset --hard`/`--merge`, `checkout -f` and `switch -f`/`--discard-changes` ask when `git diff HEAD`
 or `git diff --cached` shows changes, or the target adds a path an untracked or ignored file holds ·
 `git clean -fd` when `ls-files --others --exclude-standard` lists a file · `branch -D` when no other
@@ -246,7 +251,8 @@ count. Any other write to the variable in the command (`tmp=…`, `tmp[0]=…`, 
 `mapfile`, `unset`, `for`, `printf -v`/`-vtmp`, `${tmp:=…}`, quoted or glued names too), any
 `eval`, `source` or `.`, or a `HOME`/`TMPDIR` assignment asks. So does text another
 shell expands, which never sees this shell's variable: a single-quoted argument
-(`bash -c '…'`, `ssh host '…'`) or an escaped `\$tmp`, except in `trap`, and the body
+(`bash -c '…'`, `ssh host '…'`) or an escaped `\$tmp`, except in `trap`, whose string runs here
+(`trap "rm -rf '$tmp'" EXIT` passes), and the body
 of a quoted heredoc fed to a shell (`bash <<'EOF'`).
 Residual: a path through a symlink the command itself planted inside the directory.
 
@@ -308,7 +314,8 @@ shapes. It cannot see:
   `action: artisan`, judged as `php artisan <args>` in the session's directory (its `path` is not read).
   Arguments wrapped in `params`, as Neon's are, are read. In a query a string literal that stands for a
   value is data (`WHERE action = 'truncate users'`), except where the query may run a string (`EXECUTE`, a
-  `$$` body, a function's argument, a blank or a comment before its bracket too). A `;` in a literal or a
+  `$$` body, a function's argument, a blank or a comment before its bracket too) and inside a sub-query (`WITH … AS
+  (SELECT …)`, `EXISTS (…)`), where it is denied for nothing. A `;` in a literal or a
   comment still ends a statement, so an `UPDATE` whose `WHERE` stands on a line behind one asks. A wildcard would start this hook, whose failure
   blocks the call, on tools that run nothing. So `run_sql_transaction`, `database_query` and lerd's
   `console` and `composer` actions pass, and `apply_migration` passes on purpose: dropping an old
@@ -320,6 +327,10 @@ shapes. It cannot see:
   psql` or `psql -c $'…'` read, nor an operand over 128 KB;
 - **an edit hidden from git** by `git update-index --skip-worktree` or `--assume-unchanged`: the state
   checks read what `git status` and `git diff` report;
+- **a container that mounts this folder** — `docker compose exec app sh -c 'git reset --hard'` or `… 'mv .env.new
+  .env'` changes the files here when the service mounts them, and passes as any other machine's does;
+- **a message behind an escaped apostrophe** — `git commit -m 'a⏎it'\''s⏎rm -rf ~'` is denied for nothing: only the text
+  up to the `'\''` is known to be the message;
 - **what a preview wrote to a file** — `kubectl delete ns x --dry-run=client -o name > f; xargs kubectl
   delete < f` asks for the second command and passes the first; a command that is only a default value
   (`${X:-docker compose down -v}`), and a download behind a zsh glob qualifier on its line (`ls *(#qN); curl

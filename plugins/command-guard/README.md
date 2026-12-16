@@ -104,7 +104,10 @@ Since 0.12.0 a command is read whole: over a continued line (`git push origin ma
 on the next), with a `${X}`, a `$(…)` or a brace list in a word, and a SQL statement over several
 lines to its `;`. A string a shell runs (`bash -c`, `eval`, `ssh`, `su -c`, `trap`) is cut at each `;`, `&&`,
 `|` and line break, like the command around it. A commit message, a PR title or body and a search
-pattern may name `rm -rf` on any of their lines; any other quoted text has each line judged.
+pattern that run over several lines may name `rm -rf` on any of them; any other quoted text has each line
+judged. This folder's git state and `.env` say nothing about another machine, so in a one-line string that `ssh`,
+or an `exec` or `run` of `docker`, `podman` or `kubectl`, hands on, `git reset --hard` and `mv .env.new .env`
+pass; `rm -rf ~`, `git push --force` and the other rows that go by spelling hold there.
 
 It also covers MCP tools that shell out or run
 SQL, which are the same hole under a different tool name: those named `…execute_terminal_command`,

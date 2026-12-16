@@ -954,6 +954,15 @@ long. Harness:
 - **Compared** against 0.11.6's guard: 125 commands of the rule table inside 14 runners, first, in the middle and last, behind `;`, `&&`, a line break and a blank line, with and without a command behind the closing quote (15,000, none weaker); the same commands in 29 texts and groups; 797 downloads, each way to fetch a script against each shell behind it; 135 queries; 146 templates around the edges of the exemptions with 13 commands each; and the harnesses' 1,778. The weaker ones are the CHANGELOG's classes, sorted by a script that parses the quoting.
 - **Cost.** A `bash -c` string is judged twice, once as text and once as commands: `bash -c "cd x; make build; echo ok"` goes from 44 to 73 ms (78 on 0.11.6), a 60-line one from 0.6 to 1.6 s (2.1).
 
+### Four false stops and a template (0.12.0, 2026-12-16)
+
+- **Asked.** Five rows from the check of the round above: four commands that 0.11.6 passed and this release stopped, and one it stopped that passed. The owner chose a narrow fix of these rows over backing the splitter out.
+- **Who runs the string.** `judge_nested` walked every string alike, so `ssh host 'cd /srv/app && git reset --hard origin/main'` was judged by this folder's git state and `docker run … sh -c 'echo A=1 > .env; cat .env'` by its `.env`. `nested_commands` now says what runs each one, by the first word on the command that runs a string: `away` for `ssh` and for `exec` or `run` of a container CLI, `trap`, or `-`. Away, the git state checks, the `.env` overwrite check and the bare `> .env` row are skipped, and a string inside such a string stays away; a `$( )` belongs to the shell that expands it. The rows that go by spelling are not touched, and the walk over the raw command still judges a text over several lines, so those verdicts are 0.11.6's. A container that mounts this folder is the price, named in Limits.
+- **trap.** The same walk dropped the word `trap`, by which `mktemp_target` knew that the string runs in this shell, so `trap "rm -rf '$T'" EXIT` asked. It reads `RUN_BY` now, and refuses a string that starts a shell of its own.
+- **A client in quotes.** `SQL_NAMED_RE` lets a bracket or a backtick stand before the client, and a PR body that names `(psql -c)` became SQL. Such a name now counts only where `command_words` prints it as a word of a command; with a blank before it the old reading stands.
+- **gh's -t.** `recorded` took any verb. On `view` and `list` `-t` is a template gh prints, so `gh pr view 1 --json body -t '…' | /bin/sh` runs it. The verbs that write are now listed.
+- **Compared** against 0.11.6 and the commit before: 36 commands in 26 wrappings (936) and the 82 around the rows. None is weaker than 0.11.6, and every changed verdict is one of the rows. 23 mutants of the changed lines, each turning a harness case red.
+
 ## plugins/command-guard/hooks/config-guard.sh
 
 ### Header

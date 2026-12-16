@@ -189,13 +189,13 @@ split_segments() { # raw command; reads classify's pipe_to_shell
       }
       return 0
     }
-    # 1 when the string that opens behind t is only recorded or searched: the message of a git commit, tag, merge, note or stash, the title, body or notes of a gh pr, issue or release, a search pattern. Git hands other texts to a shell (foreach, --exec, an alias).
+    # 1 when the string that opens behind t is only recorded or searched: the message of a git commit, tag, merge, note or stash, the title, body or notes gh writes to a pr, issue or release (-t of view and list is a template it prints), a search pattern. Git hands other texts to a shell (foreach, --exec, an alias).
     function recorded(t) {
       if (piped) return 0
       gsub(/\\./, "x", t); gsub(/\047[^\047]*\047|"[^"]*"/, "_", t); sub(/[$]$/, "", t); gsub(/[ \t]+/, " ", t)
       while (sub(/^ ?(then|do|else|!|time|command|nohup|sudo|env|[A-Za-z_][A-Za-z0-9_]*=[^ ]*) /, "", t)) ;
       sub(/^ /, "", t)
-      if (t ~ /^gh ((-R|--repo)[ =][^ ]+ )?(pr|issue|release) [a-z-]+ (.* )?(-[tbn] ?|--(title|body|notes)[= ])$/) return 1
+      if (t ~ /^gh ((-R|--repo)[ =][^ ]+ )?(pr|issue|release) (create|new|edit|comment|review|merge|revert) (.* )?(-[tbn] ?|--(title|body|notes)[= ])$/) return 1
       if (t ~ /^([ef]?grep|rg|ag) ((-[A-Za-z0-9]+|--|[0-9]+) )*(--regexp[= ])?$/) return 1
       if (!sub(/^git ((-[Cc] [^ ]+|-[pP]|--no-pager|--git-dir[= ][^ ]+|--work-tree[= ][^ ]+) )*/, "", t)) return 0
       return t ~ /^(commit|tag|merge|notes|stash push) (.* )?(-[A-Za-z]*m ?|--message[= ])$/ || t ~ /^log (.* )?--grep[= ]$/ || t ~ /^grep ((-[A-Za-z0-9]+|--|[0-9]+) )*$/
@@ -630,6 +630,8 @@ match_rule_table() { # padded segment, the same lowercased, sql_ctx 0|1, the raw
     [ -n "$tier" ] || continue
     # A builtin test first: a command with an option before its verb walks the table twice, at a grep per row.
     [[ $segn =~ $re || $segn_lc =~ $re ]] || continue
+    # As in judge_segment: another machine's .env is not this one.
+    [ "$RUN_BY" = away ] && [[ $what == 'truncates .env '* ]] && continue
     case "$part:$tier" in line:*word|sql:*word|whole:deny|whole:ask|sql:deny|sql:ask) continue ;; esac
     case "$tier" in
       *sql) [ "$sql_ctx" -eq 1 ] || continue
@@ -659,6 +661,7 @@ match_rule_table() { # padded segment, the same lowercased, sql_ctx 0|1, the raw
 
 VERDICT=allow   # allow | ask | deny
 CWD_MOVED=0     # 1 when the command cds: its relative paths do not resolve against this process's cwd
+RUN_BY=-        # what runs the string judge_nested is in, as nested_commands names it
 CD_RE='[ ;&|(](cd|pushd)[ ;&|)]|[ ;&|(/]env( -[upa] [^ ]+| -[^ ]*| [a-z_][a-z0-9_]*=[^ ]*)* (-[a-z]*c|--chdir)[ =]'
 V_WHAT=""       # what the command does
 V_ALT=""        # the non-destructive alternative
@@ -927,8 +930,11 @@ mktemp_target() { # case-preserved rm target, raw segment
   local t="$1" v q rest n o g
   [ -n "$MKTEMP_VARS" ] || return 1
   case "$t" in *..*) return 1 ;; esac
-  # A single-quoted or escaped $ is expanded by whatever runs the text (bash -c, ssh, docker exec) in its own environment; trap runs it here.
-  case "${2:-}" in *"'"*|*'\$'*) [[ $2 =~ ^[[:space:]]*trap[[:space:]] ]] || return 1 ;; esac
+  # A single-quoted or escaped $ is expanded by whatever runs the text (bash -c, ssh, docker exec) in its own environment; trap runs it here, unless its string starts such a shell.
+  case "${2:-}" in *"'"*|*'\$'*)
+    if [ "$RUN_BY" = trap ]; then ! [[ " $2" =~ $SHELL_STRING_RE ]] || return 1
+    else [[ $2 =~ ^[[:space:]]*trap[[:space:]] ]] || return 1; fi ;;
+  esac
   if [[ $t =~ ^\$\{([A-Za-z_][A-Za-z0-9_]*)(:\?[^}]*)?\}(/.*)?$ ]]; then v=${BASH_REMATCH[1]}; q=${BASH_REMATCH[2]}; rest=${BASH_REMATCH[3]}
   elif [[ $t =~ ^\$([A-Za-z_][A-Za-z0-9_]*)(/.*)?$ ]]; then v=${BASH_REMATCH[1]}; q=""; rest=${BASH_REMATCH[2]}
   else return 1; fi
@@ -1122,21 +1128,33 @@ rm_backslash_target() { # raw segment, 1 when it ends the command
     END { nq = 1; q[1] = buf; for (qi = 1; qi <= nq && qi <= 16 && !found; qi++) scan(q[qi], qi > 1 || tail); exit !found }'
 }
 
-# "<offset>\t<text>" per "$( )" or backtick substitution and string a shell runs (-c, eval, ssh, su, trap, one piped into it) at any depth; offset: where its top-level segment ends; newline: \037.
+# "<offset>\t<run by>\t<text>" per "$( )" or backtick substitution and string a shell runs (-c, eval, ssh, su, trap, one piped into it) at any depth; offset: where its top-level segment ends; run by: trap, away for another machine or a container, else -; newline: \037.
 nested_commands() { # raw command, heredoc bodies stripped; reads classify's piped
   printf '%s' "$1" | LC_ALL=C awk -v lone_brace=0 -v piped="${piped:-0}" -v readers="$READERS" "$SHELL_WORDS_AWK"'
-    function judge(   k) {
-      word()
+    # What runs the strings of this command, by the first word that runs one.
+    function run_by(   j, x, box) {
+      for (j = 1; j <= nw; j++) {
+        x = base(wv[j])
+        if (x ~ /^(docker|docker-compose|podman|podman-compose|kubectl)$/) box = 1
+        else if (x == "ssh" || box && x ~ /^(exec|run)$/) return "away"
+        else if (x == "trap") return x
+        else if (x ~ /^(eval|su|runuser|fish|(ba|z|da|k|c|tc|a|rba|mk|ok|ya)?sh)$/) return "-"
+      }
+      return "-"
+    }
+    function judge(   k, own, seen) {
+      word(); seen = nq; own = by[qi] == "away" ? "away" : run_by()
       # What a printer or a search is given names no shell, unless a shell reads it.
       if (piped || !index(readers, " " base(wv[1]) " ")) { queue(); queue_strings(piped ? "|echo|printf" : "") }
-      for (k = ql + 1; k <= nq; k++) qat[k] = qi == 1 ? at : qat[qi]
+      # A substitution is expanded where the command itself runs.
+      for (k = ql + 1; k <= nq; k++) { qat[k] = qi == 1 ? at : qat[qi]; by[k] = k > seen ? own : by[qi] }
       ql = nq; nw = 0; redir = 0
     }
     END {
-      nq = 1; q[1] = buf
+      nq = 1; q[1] = buf; by[1] = "-"
       for (qi = 1; qi <= nq; qi++) {
         ql = nq; scan(q[qi], 0)
-        if (qi > 1) { s = q[qi]; gsub(/\n/, "\037", s); print qat[qi] "\t" s }
+        if (qi > 1) { s = q[qi]; gsub(/\n/, "\037", s); print qat[qi] "\t" by[qi] "\t" s }
       }
     }'
 }
@@ -2281,7 +2299,8 @@ judge_segment() { # raw segment, the command it came from, line when judge_lines
   segn_lc=" $(printf '%s' "$segn" | tr '[:upper:]' '[:lower:]') "
   segn=" $segn "
 
-  check_env_overwrite "$segn" "$lead"
+  # Neither this machine's .env nor its repository says what a command loses on another one.
+  [ "$RUN_BY" = away ] || check_env_overwrite "$segn" "$lead"
   [ "$VERDICT" = "deny" ] && return 0
 
   # A redirecting segment is a write whatever its lead word claims (echo x > .env), so it skips both exemptions; >> too.
@@ -2320,7 +2339,7 @@ judge_segment() { # raw segment, the command it came from, line when judge_lines
   match_rule_table "$segn" "$segn_lc" "$sql_ctx" "$seg" "$part"
   check_file_wipe "$segn_lc" "$segn"
   [ "$VERDICT" = allow ] || return 0
-  if [ "$lead" = git ]; then
+  if [ "$lead" = git ] && [ "$RUN_BY" != away ]; then
     check_git_discard "$segn" "$segn_pre"
     [ "$VERDICT" = allow ] && check_git_tree_discard "$segn" "$segn_pre"
     [ "$VERDICT" = allow ] && check_git_clean "$segn" "$segn_pre"
@@ -2340,8 +2359,8 @@ SHELL_STRING_RE='[ /(;&|]((ba|z|da|k|c|tc|a|rba|mk|ok|ya)?sh|fish|eval|ssh|su|ru
 
 # Each nested command walked as a command of its own, with the ordinal of the segment holding it, as a mktemp credit is read.
 judge_nested() { # raw command, heredoc bodies stripped
-  local at sub seg
-  while IFS=$'\t' read -r at sub; do
+  local at sub seg RUN_BY
+  while IFS=$'\t' read -r at RUN_BY sub; do
     sub=${sub//$'\037'/$'\n'}
     SEG_I=0
     [ -z "$MKTEMP_VARS" ] || SEG_I=$(LC_ALL=C; split_segments "${1:0:at-1}x" | wc -l | tr -d ' ')
@@ -2366,11 +2385,6 @@ classify() {
   CWD_MOVED=0
   [[ " $full_lc " =~ $CD_RE ]] && CWD_MOVED=1
 
-  # SQL rules need a SQL client in the command, or git commit -m "remove the drop table step" reads as executed SQL.
-  printf '%s' " $full_lc " | grep -qE "$SQL_NAMED_RE" && sql_ctx=1
-  # The hook sets this for an MCP SQL tool, whose payload names no client; it can only turn SQL rules on.
-  [ "${GUARD_SQL_CTX:-0}" = "1" ] && sql_ctx=1
-
   # Output piped into a shell turns the reader exemption off: echo "rm -rf /" | sh is not an echo.
   printf '%s' " $full_lc " | grep -qE " $PIPE_SHELL_RE( |\$)| [|] *xargs " && pipe_to_shell=1
   # A query has no printer that would only quote it.
@@ -2379,10 +2393,16 @@ classify() {
   # The whole-command reads above see heredoc bodies; the segment walk and cd chain below see them stripped (inert, SQL clients as readers): judged line by line, a large body overruns the hook timeout.
   body=$raw
   case "$raw" in *'<<'*) body=$(cc_strip_heredoc_bodies inert "$raw" "$SQL_CLIENT_RE"); [ -n "$body" ] || body=$raw ;; esac
+  [[ " $full_lc " =~ \ $PIPE_SHELL_RE(\ |$) ]] && piped=1
+  # SQL rules need a SQL client in the command, or git commit -m "remove the drop table step" reads as executed SQL. Behind a bracket, a backtick or a separator the name counts only where a command runs it: in quotes it is prose.
+  if printf '%s' " $full_lc " | grep -qE "$SQL_NAMED_RE"; then
+    { [[ " $full_lc " =~ $SQL_CLIENT_RE ]] || [[ $(command_words "$body" "$piped") =~ $SQL_CLIENT_RE ]]; } && sql_ctx=1
+  fi
+  # The hook sets this for an MCP SQL tool, whose payload names no client; it can only turn SQL rules on.
+  [ "${GUARD_SQL_CTX:-0}" = "1" ] && sql_ctx=1
   [ "$sql_ctx" -eq 1 ] && [[ " $full_lc" =~ $SQL_OPENER$SQL_VERB ]] && body=$(space_sql "$body")
   [ "$sql_ctx" -eq 1 ] && body_lc=" $(norm_cmd "$body" | tr '[:upper:]' '[:lower:]') "
 
-  [[ " $full_lc " =~ \ $PIPE_SHELL_RE(\ |$) ]] && piped=1
   case "$full_lc" in *curl*|*wget*)
     case "$raw" in *'|'*|*'('*|*'`'*|*'<<<'*)
       runs_download "$body" "$piped"; rc=$?

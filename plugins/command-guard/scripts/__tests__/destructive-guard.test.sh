@@ -1140,6 +1140,14 @@ expect_mk ask   'local tmp=$(mktemp -d); rm -rf "$tmp"'   # local outside a func
 expect_mk ask   'local HOME=$(mktemp -d); rm -rf "${HOME:?}"/*'
 expect_mk ask   'declare -n HOME=$(mktemp -d); rm -rf "${HOME}"'   # an invalid nameref assigns nothing; HOME is never credited
 expect_mk allow "tmp=\$(mktemp -d); trap 'rm -rf \"\$tmp\"' EXIT; echo hi"
+# In "…" the variable is expanded here, so quotes around it inside the trap's string change nothing; a shell the string starts expands an escaped one itself.
+expect_mk allow "tmp=\$(mktemp -d); trap \"rm -rf '\$tmp'\" EXIT; make"
+expect_mk allow $'tmp=$(mktemp -d)\ntrap "sudo rm -rf \'${tmp}\'" EXIT\nmake'
+expect_mk allow "tmp=\$(mktemp -d) || exit 1; trap \"rm -rf '\$tmp/x'\" EXIT"
+expect_mk ask   "tmp=\$(mktemp -d); trap \"rm -rf '\$tmp/x'\" EXIT"
+expect_mk ask   "tmp=\$(mktemp -d); trap \"rm -rf '\$tmp' '\$HOME/x'\" EXIT"
+expect_mk ask   "trap \"rm -rf '\$tmp'\" EXIT; tmp=\$(mktemp -d)"
+expect_mk ask   "tmp=\$(mktemp -d) || exit 1; trap \"bash -c 'rm -rf \\\$tmp/*'\" EXIT"
 expect_mk allow $'tmp=$(mktemp -d)\ncd "$tmp"\ngit init -q\ncd -\nrm -rf "$tmp"'
 expect_mk allow $'tmp=$(mktemp -d) # it\'s scratch\nrm -rf "$tmp"'
 # A failed mktemp leaves the variable empty: "$tmp" is then a no-op, "$tmp"/* is rm -rf /*. A path under it needs ${tmp:?},
@@ -1768,11 +1776,13 @@ done
 # Only the value that records or searches a text is exempt; every other quoted text over several lines is judged line by line, git's own runners first of all.
 for c in $'git submodule foreach \'\ngit reset --hard\ngit clean -fdx\n\'' $'git rebase --exec "npm ci\ngit push --force origin main" main' $'git config alias.x "!echo\nrm -rf ~"' \
   $'git bisect run sh -c "npm ci\ngit push --force origin main"' $'git -c core.sshCommand="x\nrm -rf ~" fetch' $'git commit --trailer "x\nrm -rf ~" -m y' $'rg --pre "x\nrm -rf /" foo' $'jq "x\nrm -rf /" f' \
+  $'gh pr view 1 --json body -t \'a\nrm -rf ~\' | /bin/sh' $'bash <(gh -R o/r issue list --json title -t "a\nrm -rf ~")' $'gh release view v1 --json body -t "a\nrm -rf ~" > x.sh; sh x.sh' \
   $'git config alias.y \'!f() {\ndocker compose down -v\n}; f\'' $'git commit -m "x\n$(git push --force)"' $'git commit -m "x\ny" && git push --force' $'git log --format="x\nrm -rf /"'; do
   expect deny "$c"
 done
 for c in $'git commit -am "x\ngit push --force"' $'git -C sub commit --message="x\nrm -rf /"' $'git merge --no-ff -m "x\nrm -rf /" b' $'git notes add -m "x\nrm -rf /"' $'git stash push -m "x\nrm -rf /"' \
   $'gh pr create --title "x\ny" --body "x\ngit push --force"' $'gh issue create -t x -b "x\nrm -rf /"' $'gh release create v1 --notes "x\nterraform destroy"' \
+  $'gh -R o/r pr edit 3 -b "x\nrm -rf /"' $'gh pr merge 3 --squash -t "x\nrm -rf /"' $'gh issue new -t x -b "x\nrm -rf /"' \
   $'grep -rn -e "x\nrm -rf /" src' $'rg "x\nrm -rf /"' $'ag \'x\nrm -rf /\'' $'git log --grep="x\nrm -rf /"' $'git grep -n "x\nrm -rf /"'; do
   expect allow "$c"
 done
@@ -1782,17 +1792,40 @@ for c in $'ssh host \'cd /srv/app\nsail down -v\' && echo ok' $'bash -c \'cd inf
   "find . -exec sh -c 'cdk destroy; true' \\;" "ls | xargs sh -c 'tofu destroy | tee log'" 'bash -c "ssh host '"'cdk destroy; true'"'"' 'echo "true; cdk destroy; true" | sh'; do
   expect deny "$c"
 done
-for c in $'bash -c "cd x\ncargo publish" && echo ok' "bash -c 'cargo publish; echo ok'" "bash -c 'true; git reset --hard; true'" "ssh host 'cd x && git checkout -f main'"; do expect ask "$c"; done
+for c in $'bash -c "cd x\ncargo publish" && echo ok' "bash -c 'cargo publish; echo ok'" "bash -c 'true; git reset --hard; true'"; do expect ask "$c"; done
 for c in "bash -c 'echo \"cdk destroy; x\"'" "echo bash -c 'cdk destroy; x'" 'grep -rn ssh "docs; cdk destroy"' "bash -c 'npm test -- -t \"cdk destroy\"; echo ok'"; do expect allow "$c"; done
 # A client is named behind a bracket too.
-for c in 'X=$(psql -c "DROP TABLE users")' '(psql -c "DROP TABLE users")' '(cd x; mysql -e "DROP DATABASE app")' 'echo "$(psql -c "DROP TABLE users")"' $'(psql <<SQL\nDROP TABLE users;\nSQL\n)' 'true;psql -c "DROP TABLE users"'; do
+for c in 'X=$(psql -c "DROP TABLE users")' '(psql -c "DROP TABLE users")' '(cd x; mysql -e "DROP DATABASE app")' 'echo "$(psql -c "DROP TABLE users")"' $'(psql <<SQL\nDROP TABLE users;\nSQL\n)' 'true;psql -c "DROP TABLE users"' \
+  'x=`psql -c "DROP TABLE users"`' 'true&&psql -c "DROP TABLE users"' "ssh host '(psql -c \"DROP TABLE users\")'" "echo '(psql -c \"DROP TABLE users\")' | sh"; do
   expect deny "$c"
+done
+# In quotes the same spelling is prose.
+for c in "gh pr create --title t --body 'Use \`psql -c\` to check; never DROP TABLE users'" 'gh pr create --title t --body "Use \`psql -c\` to check; never DROP TABLE users"' \
+  "npx jest -t '(mysql 8) truncate table'" 'gh issue create -t "drop table users (psql -c)" -b x'; do
+  expect allow "$c"
 done
 # What the fixture repo holds under ~ is a loss; what is not there is none.
 mkdir -p "$WS/home/docs"
 for c in 'ask rm -rf ~/{docs,gone}' 'ask rm -rf ~/docs' 'allow rm -rf ~/{gone,lost}'; do
   HOME="$WS/home" "$BASH_BIN" "$GUARD" --check "${c#* }" > /dev/null 2>&1; got=$?
   case "${c%% *}$got" in ask1|allow0) ok ;; *) bad "want ${c%% *}, got exit $got" "${c#* }" ;; esac
+done
+
+# Another machine's or a container's .env and repository are not this one's: what the guard reads here is no answer there. The rows that go by spelling alone still hold.
+printf '== a string another machine runs\n'
+for c in "ssh host 'cd x && git checkout -f main'" "ssh host 'cd /srv/app && git fetch && git reset --hard origin/main && composer install'" "sudo ssh -p 22 u@h 'cd x; git clean -fd; git checkout -- a'" \
+  "docker exec app sh -c 'cd x; git reset --hard'" "docker-compose exec -T app bash -lc 'cd x; git branch -D feature/old'" "kubectl exec pod -- sh -c 'cd x; git checkout .'" \
+  "docker run --rm alpine sh -c 'echo A=1 > .env; cat .env'" "podman run --rm alpine sh -c 'cd x; cp a .env'" "ssh h 'cd x && mv .env.new .env'" "ssh h 'cd x; echo A=1 | tee .env'" \
+  "ssh host \"bash -c 'cd x; git reset --hard'\"" "trap \"ssh h 'cd x; git reset --hard'\" EXIT"; do
+  expect allow "$c"
+done
+for c in "ssh host \"echo \$(cd x; git reset --hard)\"" "ssh host 'uptime; ls'; bash -c 'cd x; git reset --hard'" "find docker -exec bash -c 'cd x; git reset --hard' \\;" "docker build . && bash -c 'cd x; git reset --hard'" \
+  "bash -c 'cd x; git reset --hard' ssh" "su -c 'cd x; git reset --hard' ssh" "trap 'cd x; git reset --hard' EXIT" $'ssh host \'cd x\ngit reset --hard\n\'' "ssh host 'cd x; git stash clear'"; do
+  expect ask "$c"
+done
+for c in "bash -c 'cd x; mv .env.new .env'" "trap 'cd x; mv .env.new .env' EXIT" "eval 'cd x; cp a .env'" "bash -c 'echo A=1 > .env; cat .env'" "ssh h 'uptime; ls' && bash -c 'cd x; mv .env.new .env'" \
+  "ssh h 'cd x; rm -rf ~'" "ssh h 'cd x; git push --force'" "docker exec app sh -c 'cd x; git clean -fdx; ls'" "ssh h 'cd x; echo A=1 > .env'"; do
+  expect deny "$c"
 done
 
 printf '== rm of the only copy\n'
