@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "overseer",
+  "version": "0.1.2",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Start, resume or assess a multi-milestone project with dependency ordering, explicit decisions and verifiable handoffs across sessions.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Overseer",
+        "shortDescription": "Resume a milestone roadmap",
+        "longDescription": "Start, resume or assess a multi-milestone project with dependency ordering, explicit decisions and verifiable handoffs across sessions.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      }
+    }
+  }
+}

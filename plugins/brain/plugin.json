@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "brain",
+  "version": "0.1.2",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Build, refresh or query a compact codebase map with entry points, owners, dependencies and change-aware area notes.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Project Brain",
+        "shortDescription": "Map a codebase by area",
+        "longDescription": "Build, refresh or query a compact codebase map with entry points, owners, dependencies and change-aware area notes.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      },
+      "hooks": "./hooks/hooks.json"
+    }
+  }
+}

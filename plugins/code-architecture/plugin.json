@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "code-architecture",
+  "version": "0.1.2",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Evaluate system boundaries, simplify a design or plan a change across modules, services or data owners.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Code Architecture",
+        "shortDescription": "Plan changes across boundaries",
+        "longDescription": "Evaluate system boundaries, simplify a design or plan a change across modules, services or data owners.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      }
+    }
+  }
+}

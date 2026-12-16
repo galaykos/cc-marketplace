@@ -1,0 +1,64 @@
+## Detection discipline
+
+- Judge changed code against its own neighborhood, not against an ideal
+  codebase. A 40-line function in a file of 40-line functions is convention,
+  not a finding.
+- One smell, one line: `path:line — minor — <smell>: <evidence> — <fix>`.
+  Smells are minor severity unless they hide a correctness risk.
+- Count before flagging: "long" means measured (lines, parameters, branches),
+  never vibes. State the number in the evidence.
+- Smells outside the diff under review get one summary sentence at most.
+
+## Bloaters — things that grew past comprehension
+
+- Long function. Cue: does not fit on one screen, or needs section comments
+  to navigate. Risk: untestable paths, hidden state. Fix: extract the
+  commented sections into named functions; the comments become the names.
+- Large class / god object. Cue: unrelated field clusters, methods that use
+  disjoint halves of the state. Risk: every change touches it. Fix: split
+  along the field clusters — each cluster is a class trying to get out.
+- Long parameter list. Cue: four-plus parameters, callers passing them in
+  fixed bundles. Risk: argument-order bugs. Fix: introduce a parameter
+  object for the bundle that travels together.
+- Primitive obsession. Cue: the same string/int pair validated in many
+  places (money, ranges, ids). Risk: one missed validation. Fix: a small
+  value type that validates once at construction.
+
+## Couplers — things that know too much about each other
+
+- Feature envy. Cue: a method reads three-plus fields of another object and
+  none of its own. Risk: logic drifts away from the data it governs. Fix:
+  move the method to the object it envies.
+- Inappropriate intimacy. Cue: reaching into another module's internals,
+  bypassing its public surface. Risk: refactors break strangers. Fix: widen
+  the public API deliberately or move the code inside.
+- Message chain. Cue: `a.b().c().d()` spanning three-plus objects. Risk:
+  every link is a coupling to reshape later. Fix: have the first object
+  answer the question itself (tell, don't ask).
+- Middle man. Cue: a class whose methods only forward to one delegate.
+  Risk: indirection tax with no abstraction gain. Fix: call the delegate
+  directly and delete the shell.
+
+## Change-preventers — things that make edits expensive
+
+- Shotgun surgery. Cue: one logical change requires edits in many files
+  (trace a recent change to count). Risk: a missed site ships a half-change.
+  Fix: gather the scattered knowledge behind one function or module.
+- Divergent change. Cue: one file edited for many unrelated reasons (its
+  git log alternates topics). Risk: merge conflicts, fear of touching it.
+  Fix: split by reason-to-change.
+- Parallel inheritance / parallel structures. Cue: adding X here always
+  forces adding X-prime elsewhere. Risk: the pair drifts. Fix: collapse the
+  pairing into one structure or generate one side from the other.
+
+## Review protocol
+
+1. Scope to the change: catalog passes over changed hunks only.
+2. Measure the cue (lines, fields, links, sites) and quote the number.
+3. Name the fix concretely — which extraction, which move, which deletion.
+4. Severity honesty: a smell is minor unless it conceals a correctness
+   risk; never inflate to force attention.
+5. Defer the neighbor's specialty: structure and YAGNI depth to
+   code-architecture skills; security-relevant smells (secrets in code,
+   homemade crypto) to the security plugin; framework idioms to the
+   per-stack review command when installed.

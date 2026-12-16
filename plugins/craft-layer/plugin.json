@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "craft-layer",
+  "version": "0.1.2",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Design and audit distinctive product interfaces, art direction, motion, typography, assets, WebGL and scroll behavior.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Craft Layer",
+        "shortDescription": "Direct layout and motion",
+        "longDescription": "Design and audit distinctive product interfaces, art direction, motion, typography, assets, WebGL and scroll behavior.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      }
+    }
+  }
+}

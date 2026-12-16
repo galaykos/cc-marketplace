@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "candor",
+  "version": "0.1.2",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Check a draft completion report, estimate or technical recommendation for unsupported certainty, missing evidence and overclaiming.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Candor",
+        "shortDescription": "Audit claims against evidence",
+        "longDescription": "Check a draft completion report, estimate or technical recommendation for unsupported certainty, missing evidence and overclaiming.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      }
+    }
+  }
+}

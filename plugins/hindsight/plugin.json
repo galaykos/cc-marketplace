@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "hindsight",
+  "version": "0.1.2",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Run a retrospective over selected conversation exports, incident notes or build logs to find repeated failure patterns.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Hindsight",
+        "shortDescription": "Review recurring failures",
+        "longDescription": "Run a retrospective over selected conversation exports, incident notes or build logs to find repeated failure patterns.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      }
+    }
+  }
+}

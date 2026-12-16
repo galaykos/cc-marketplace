@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "api-design",
+  "version": "0.1.2",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Design, scaffold or review a REST, GraphQL or gRPC contract, reconcile OpenAPI drift, or integrate a versioned vendor API.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "API Design",
+        "shortDescription": "Design and compare contracts",
+        "longDescription": "Design, scaffold or review a REST, GraphQL or gRPC contract, reconcile OpenAPI drift, or integrate a versioned vendor API.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ui-libraries",
+  "version": "0.1.2",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Choose, integrate or migrate UI components from MUI, PrimeReact, Astryx, ReUI, Aceternity or another React or Vue library.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "UI Libraries",
+        "shortDescription": "Choose and migrate components",
+        "longDescription": "Choose, integrate or migrate UI components from MUI, PrimeReact, Astryx, ReUI, Aceternity or another React or Vue library.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      },
+      "hooks": "./hooks/hooks.json"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "testing",
+  "version": "0.1.2",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Design regression tests, check test quality, diagnose flakes or assess surviving mutations with the project’s test runner.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Testing",
+        "shortDescription": "Test fixes and diagnose flakes",
+        "longDescription": "Design regression tests, check test quality, diagnose flakes or assess surviving mutations with the project’s test runner.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      },
+      "hooks": "./hooks/hooks.json"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "task-runner",
+  "version": "0.1.2",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Plan, execute or resume a task card set with dependency checks, bounded retries, evidence and explicit blocked states.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Task Runner",
+        "shortDescription": "Execute verified task cards",
+        "longDescription": "Plan, execute or resume a task card set with dependency checks, bounded retries, evidence and explicit blocked states.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+interface:
+  display_name: "all-plugins"
+  short_description: "Enable CC Marketplace plugins for this Git project"
+  default_prompt: "$all-plugins --scope local"
+
+policy:
+  allow_implicit_invocation: false

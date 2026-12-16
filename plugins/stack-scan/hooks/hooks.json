@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${PLUGIN_ROOT}/hooks/bridge.py\" skills/inspect-stack/scripts/install-guard.sh",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

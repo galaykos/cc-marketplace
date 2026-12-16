@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "design-kit",
+  "version": "0.1.2",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Build local HTML slide decks, artboards, codebase previews, design systems, standalone artifacts, motion studies or beat-synced films.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Design Kit",
+        "shortDescription": "Build local visual artifacts",
+        "longDescription": "Build local HTML slide decks, artboards, codebase previews, design systems, standalone artifacts, motion studies or beat-synced films.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      }
+    }
+  }
+}

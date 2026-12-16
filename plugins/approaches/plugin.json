@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "approaches",
+  "version": "0.1.2",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Compare implementation approaches, build versus buy, design patterns or rollout strategies where switching cost or uncertainty matters.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Approaches",
+        "shortDescription": "Weigh engineering trade-offs",
+        "longDescription": "Compare implementation approaches, build versus buy, design patterns or rollout strategies where switching cost or uncertainty matters.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      }
+    }
+  }
+}

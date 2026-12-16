@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ui-ux",
+  "version": "0.1.2",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Build or audit a responsive interface, accessible interaction, design token system, shadcn theme or Tailwind migration.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "UI and UX",
+        "shortDescription": "Build and audit interfaces",
+        "longDescription": "Build or audit a responsive interface, accessible interaction, design token system, shadcn theme or Tailwind migration.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      }
+    }
+  }
+}

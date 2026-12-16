@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "devops",
+  "version": "0.1.2",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Audit CI workflows or deployment plans, scaffold Compose services and review container builds, Kubernetes readiness and rollback.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "DevOps",
+        "shortDescription": "Check workflows and rollouts",
+        "longDescription": "Audit CI workflows or deployment plans, scaffold Compose services and review container builds, Kubernetes readiness and rollback.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      },
+      "hooks": "./hooks/hooks.json"
+    }
+  }
+}

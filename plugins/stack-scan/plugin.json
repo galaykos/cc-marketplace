@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "stack-scan",
+  "version": "0.1.2",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Inventory project runtimes, packages, lockfile drift and dependency license signals, or recommend plugins based on concrete stack evidence.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Stack Scan",
+        "shortDescription": "Inventory dependencies",
+        "longDescription": "Inventory project runtimes, packages, lockfile drift and dependency license signals, or recommend plugins based on concrete stack evidence.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      },
+      "hooks": "./hooks/hooks.json"
+    }
+  }
+}

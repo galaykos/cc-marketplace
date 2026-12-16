@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ultra-deep-research",
+  "version": "0.1.2",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Research a contested question with dated primary sources, counterevidence and a verifiable claim-by-claim record.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Ultra Deep Research",
+        "shortDescription": "Corroborate disputed claims",
+        "longDescription": "Research a contested question with dated primary sources, counterevidence and a verifiable claim-by-claim record.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      }
+    }
+  }
+}

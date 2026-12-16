@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "code-review",
+  "version": "0.1.2",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Review a diff, branch or pull request for actionable regressions, verify quoted evidence and triage static analyzer findings.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Code Review",
+        "shortDescription": "Trace regressions in a diff",
+        "longDescription": "Review a diff, branch or pull request for actionable regressions, verify quoted evidence and triage static analyzer findings.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      }
+    }
+  }
+}

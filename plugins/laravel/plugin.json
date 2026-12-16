@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "laravel",
+  "version": "0.1.2",
+  "author": {
+    "name": "Ivan-WG",
+    "email": "public@galayko.com"
+  },
+  "description": "Implement or review Laravel and Inertia applications, especially query counts, authorization, migrations, queues and locale consistency.",
+  "license": "MIT",
+  "repository": "https://github.com/galaykos/cc-marketplace",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Laravel",
+        "shortDescription": "Review Laravel and Inertia",
+        "longDescription": "Implement or review Laravel and Inertia applications, especially query counts, authorization, migrations, queues and locale consistency.",
+        "developerName": "Ivan-WG",
+        "category": "Productivity"
+      }
+    }
+  }
+}
