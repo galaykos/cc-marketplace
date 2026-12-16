@@ -12,7 +12,17 @@ importantly, what is not.
    obvious evasions do not work.
 2. **Split.** The raw command is cut on `;`, `&&`, `||`, `|`, newlines and
    brackets — quote-aware, so `grep -E "a|rm -rf /"` does not become a fake `rm`
-   segment. Each segment is judged on its own. A heredoc body is dropped first
+   segment. Each segment is judged on its own. Since 0.12.0 a line continued with `\` is joined
+   first; a `${X}`, a `$(…)` and a brace list stay in the word they stand in (`rm ${APP}/.env`,
+   `rm apps/{api,web}/.env`, read as the paths the list expands to, a `{1..3}` as a `*`), and what a
+   `$(…)` runs is judged as a command of its own, and so is a string a shell runs: the `-c` of a shell,
+   the text of `eval`, `ssh`, `su -c` and `trap`, and one piped into a shell, each cut like the raw command. A
+   quoted text over several lines has each line judged by the older rows, since `python3 -c`, `S="…"` or
+   `git submodule foreach '…'` may hold code. Exempt is only a value that is recorded or searched: the
+   message of `git commit`, `tag`, `merge`, `notes` and `stash push` (`-m`, `--message`), the title, body and
+   notes `gh pr`, `issue` and `release` write (not `-t` of `view` and `list`, a template they print), and the pattern of `grep`, `egrep`, `fgrep`, `rg`, `ag`, `git grep`
+   and `git log --grep`. A SQL statement runs on to its `;`, over the lines of a quoted string, a heredoc or a query.
+   A heredoc body is dropped first
    unless the line opening it names a shell (`rbash` and `mksh` too), `ssh`, `su`,
    `sudo -i`/`-s`, `runuser`, `chroot`, `xargs`, `eval`, `exec`, `source`, `.` or a
    SQL client (`bash <<EOF`, `cat <<EOF | sh`, `psql <<SQL`): there the body runs,
@@ -45,13 +55,23 @@ importantly, what is not.
    so `git -C /x push --force` is judged as `git push --force`; inside another
    command's text only `-C`, `-c`, `--git-dir`, `--work-tree`, `--namespace`,
    `--no-pager`, `--no-optional-locks`, `--literal-pathspecs` and `--bare` are.
+   `kubectl`, `helm`, `aws`, `terraform`, `tofu`, `docker`, `podman`, `sail`, `pulumi`, `cdk`,
+   `dotnet ef`, `npm`, `pnpm`, `yarn`, `cargo` (`+nightly` too), `twine`, `gem`, `poetry` and
+   `artisan` are read with an option before the verb too (0.12.0): such a command is judged a second time without
+   it, so `kubectl -n prod delete pvc x`, `aws s3 --profile prod rm … --recursive` and `terraform
+   -chdir=infra destroy` get the verdict of their option-last forms. That holds behind any
+   wrapper (`timeout 60 kubectl …`, `docker compose exec app php artisan …`) and in a string a
+   shell's `-c`, `eval`, `ssh`, `su -c` or `trap` runs, or an `echo` pipes into a shell. A quoted
+   mention (`gh pr create --title "fix kubectl -n prod delete pvc"`) is one word and stays
+   silent, and so does a `--help` or `--version` before the verb.
    `git clean` with `-n`/`--dry-run` is a reader and skipped, unless that `-n` is
    the pattern `-e`/`--exclude` (or any abbreviation, `--e` too) takes, a path after
    `--`, or cancelled by a later `--no-dry-run`. The `-x` deny reads only a
    short-flag cluster holding `x` or `X` as a flag, so `--exclude=foo` and an `-e`
    pattern are not `-x`.
 4. **Match.** First hit wins, `deny` before `ask`. A rule containing an uppercase
-   letter matches case-sensitively. Then the `check_*` functions judge what a regex
+   letter matches case-sensitively. The rows added in 0.12.0 read the command's own words, so a quoted
+   mention of one (`npm test -- -t "denies cdk destroy"`) passes; the older rows read the text. Then the `check_*` functions judge what a regex
    cannot: git's state for the paths and refs a command would lose, a missing `WHERE`,
    the start paths of a `find`.
 5. **Release.** A regex in the allow-file downgrades any verdict to allow.
@@ -63,7 +83,8 @@ Nothing in the command line distinguishes a scratch database from production,
 so the guard does not try; the user runs it or it does not run.
 
 Families: framework schema resets (Laravel, Rails, Django, Prisma, Sequelize,
-TypeORM, Knex, Alembic, Doctrine, Flyway, Liquibase, Supabase, WP-CLI) ·
+TypeORM, Knex, Alembic, Doctrine, Flyway, Liquibase, Supabase, WP-CLI, and since 0.12.0 EF Core's
+`dotnet ef database drop` and Ecto's `mix ecto.drop|reset`, in a `mix do` too) ·
 executed `DROP TABLE/DATABASE/SCHEMA`, `ALTER TABLE … DROP COLUMN`, `TRUNCATE`, `dropdb`,
 `FLUSHALL`, `dropDatabase()`, a collection's `.drop()`, `deleteMany({})` · `rm -rf` on
 `/`, `~`, `$HOME`, `.`, `.git` (history, stashes and reflog nothing restores), a
@@ -76,15 +97,17 @@ measured here — and the host's own dangerous-`rm` check flags it from CLI 2.1.
 file called `\`, so the deny costs nothing there), a
 top-level system directory, or a temp ROOT (`/tmp`, `/private/tmp`, `/var/tmp`,
 and their `/*` spellings — those hold every other process's scratch state, not
-just this session's) · `rm` of `.env`; `cp`/`mv`/`install`/`ln`/`rsync`/`tee`
+just this session's) · `rm` of a secrets env file (`.env`, `.env.*`): named without a directory in
+every state, and since 0.12.0 at any path when it exists, is no symlink, lies in no build directory and git has no clean copy; `cp`/`mv`/`install`/`ln`/`rsync`/`tee`
 or a truncating `>` onto an existing `.env`/`.env.*` git has no clean copy of
 (`.env.example` and its kin excluded), or onto a relative one after a `cd`;
 `artisan key:generate` over a set `APP_KEY` · `cd` into an absolute path that
 does not exist, not created earlier in the command, whose chain ends in `;` · `git clean -fdx`, `push --force`,
 `push --mirror`, `filter-branch`, `reflog expire`, `gc --prune=now`,
 `update-ref -d` · `docker compose down -v`, `docker volume rm/prune`,
-`system prune -a|--volumes` · `kubectl delete namespace|pvc|statefulset` ·
-`terraform destroy`, `pulumi destroy` · `aws s3 rb|rm --recursive|sync --delete`,
+`system prune -a|--volumes`, and since 0.12.0 `sail down -v`, `podman compose down -v`,
+`podman volume rm|remove|prune` · `kubectl delete namespace|pvc|statefulset` ·
+`terraform destroy`, `pulumi destroy`, and since 0.12.0 `tofu destroy`, `cdk destroy` · `aws s3 rb|rm --recursive|sync --delete`,
 `gsutil rm -r`, `gcloud storage rm -r`, any `aws … delete-*|terminate-*`,
 `gcloud|az|doctl|pscale|wrangler|flyctl|heroku … delete|destroy`, `heroku pg:reset`,
 `gh repo|release|secret delete` and `gh api -X|--method DELETE repos/<o>/<r>` (the whole repository),
@@ -95,7 +118,9 @@ does not exist, not created earlier in the command, whose chain ends in `;` · `
 Shared or production state: `push --force-with-lease` · `push --delete` and its empty-source refspec
 (`push origin :branch`; 0.11.0, a deny before) · `artisan migrate --force` ·
 `kubectl delete <pod>`, `helm uninstall`, `terraform apply -auto-approve`, `docker system prune` ·
-`npm publish` · `gh api -X|--method DELETE` on a sub-resource · `curl … | sh` · a `DELETE FROM` or an `UPDATE … SET`
+`npm publish`, and since 0.12.0 `pnpm publish`, `yarn publish` (`yarn workspace <name> publish` too),
+`cargo publish`, `twine upload`, `gem push` and `poetry publish` · `gh api -X|--method DELETE` on a sub-resource ·
+a script run as it comes off the network, `curl … | sh` and its other spellings (below) · a `DELETE FROM` or an `UPDATE … SET`
 with no `WHERE` in the same statement (a `WHERE` on a later heredoc line counts), in a SQL client ·
 review or comment text published under the user's name: `gh pr review` with a verdict or body,
 `gh pr comment`, `gh issue comment`, a `gh api` POST/PATCH/PUT to a pull request's `reviews` or
@@ -105,10 +130,45 @@ mutation, `-R`/`--repo` skipped (`gh pr merge` is git-workflow's merge-checks as
 Local loss with no copy: `git stash clear/drop` (no reflog) · `crontab -r` · a `Write` that replaces
 an existing `.env` git has no copy of (an `Edit` stays silent) · a recursive `rm` fed by `xargs` or a
 `{}` placeholder · `docker rm -f` with `-v`/`--volumes` or a target a substitution or variable
-supplies · `chmod -R 777|666` on a path outside the task's folder.
+supplies · `chmod -R 777|666` on a path outside the task's folder · since 0.12.0 a plain `rm` of
+`*.sqlite`, `*.sqlite3`, `*.db`, `*.tfstate`, `*.tfstate.backup`, `*.key`, `*.pem`, `*.p12`, `*.pfx`,
+`id_rsa`, `id_ed25519` or `id_ecdsa` that is untracked, ignored or modified. Silent: one git can
+restore or that is not there, a symlink (only the link goes), one in a build directory `rm -rf` passes
+on (`dist/`, `node_modules/`, `vendor/`), `.terraform/`, and a database with `test` or `testing` as a whole word
+of its path (`my-test.db`, `storage/testing/app.db`, not `latest.sqlite` or `tests/app.db`). A
+glob, a `$` or a relative path after a `cd` asks, and for an env file denies.
+
+**A downloaded script** (since 0.12.0 read off the words the shell runs, not by a regex over the text)
+asks when `curl` or `wget` feeds a shell that reads stdin (`| sh`, `| sudo -E bash -`, `| /bin/bash`,
+`| bash -s -- args`, behind `tee` or `sed`, a group, `docker exec`, `ssh`) or a bare `python3`,
+`perl`, `ruby`, `node` or PHP, with or without `-`; when a shell, `source` or an interpreter is
+given it as `<(curl …)` or a here-string; and when `$(curl …)` is itself the code: `bash -c
+"$(curl …)"`, `eval "$(curl …)"`, `python3 -c "$(curl …)"`. Silent: a download into a file, a
+variable, an argument (`bash -c "echo $(curl …)"`) or a filter (`jq`, `python3 -m json.tool`,
+`python3 parse.py`, `bash parse.sh`), and a mention in quotes, a comment or a document. Text that
+holds `curl … | sh` asks too when it goes to a program that may run it: an argument (`python3 -c
+"os.system('…')"`, `watch '…'`), stdin or a here-document (`crontab -`, `at`, `docker build -`),
+or a file that the rest of the command may run, or that cron, a new shell (`.bashrc`, `.profile`,
+`.zshrc` and their kin) or git (`.git/hooks/`, `.husky/`) runs later. It stays silent where the program only
+prints, searches, records or sends it: the reader list, `git commit`, `gh`, `curl -d`. Where a `curl`
+or `wget` and a later pipe into a shell both stand in the command, the ask goes only for a form that is
+proven harmless, so `S=$(curl …); echo "$S" | bash`, `curl -o i.sh … && cat i.sh | bash`, `xargs curl |
+sh` and `curl … | bash -c "$(cat)"` ask. Harmless: `||`; a shell with a script file of its own, one the
+command has not named before; a `-c` or `ssh` text that is one command storing or filtering stdin (`cat >
+f`, `tee`, `jq`, `tar x`, `grep`, `head`, `tail`, `wc`, `gunzip`) with nothing behind it, not into a cron file or
+a startup file named above; a comment; and the mentions above. A text in a variable, a second command or an option
+after the ssh host asks. Missed: a file downloaded and run without a pipe (`curl -o i.sh … && sh i.sh`: the
+advice is to read it between the two), `bash -c "$S"`, `curl … | $SHELL`, `curl … | xargs bash -c`,
+a startup file not named above (`curl … | bash -c 'cat > ~/.bash_login'`, `/etc/profile.d/`, `config.fish`), an option by which a printer, a
+pager or git runs a program (`less '+!curl … | sh' f`, `man -P`, `sort --compress-program`, `git commit --trailer`), and
+another downloader or interpreter.
 
 **Judged by state** (0.11.0): silent when git holds a copy of everything the command would lose; each
 asks without looking after a `cd`, a `git -C`/`--git-dir`/`--work-tree` or a `$` in its target.
+The git commands here, and `mv`, `cp`, `install`, `ln`, `rsync` or `tee` onto `.env`, are not judged in a one-line string another
+machine runs (`ssh host '…'`, `docker exec app sh -c '…'`, `podman` and `kubectl` too), since this machine's state says
+nothing there. An `rm`, a `truncate` and a `> .env` that ends the string still are, and over several lines each line
+is read as in any quoted text.
 `reset --hard`/`--merge`, `checkout -f` and `switch -f`/`--discard-changes` ask when `git diff HEAD`
 or `git diff --cached` shows changes, or the target adds a path an untracked or ignored file holds ·
 `git clean -fd` when `ls-files --others --exclude-standard` lists a file · `branch -D` when no other
@@ -118,7 +178,7 @@ uncommitted or untracked files, or on a second `--force` (it overrides a lock) �
 alone) or `rm -f <path>` when `git diff` shows uncommitted changes there, or the tree (`restore
 --source` too) adds a path an untracked file holds · `rm -rf` on a relative path or an absolute one
 inside the task's folder (the git work tree of the command's directory) when git cannot restore it,
-and on any other absolute path or one built from a variable · `find … -delete` and `find
+and on any other absolute path, a `~/` path that exists or one built from a variable · `find … -delete` and `find
 -exec`/`-execdir`/`-ok` with a recursive `rm` or a `git rm -f`, per start path as `rm -rf` is ·
 `shred`/`srm` and `truncate -s 0` per file, a `.log` or temp file passing (a live `.env` and a raw
 disk are denied).
@@ -143,6 +203,24 @@ touches an untracked file and refuses an uncommitted one; `--cached` only untrac
 `history -c` (the shell's own history), `gh cache delete` (an Actions cache the next run rebuilds;
 a deny before), `docker rm -f` of a named container (its image or
 compose file brings it back), a `DELETE … WHERE`, and `chmod -R 777` inside the task's folder.
+Also a **preview**, on the deny tier too (0.12.0): a command carrying its own CLI's exact flag
+skips that CLI's rows. `npm publish`/`unpublish` with `--dry-run` (or `true` as its value),
+`kubectl delete` with `--dry-run=client` or `=server`, `helm uninstall` with `--dry-run`, `aws s3`
+with `--dryrun`, `aws ec2` with `--dry-run`, `git push` with `--dry-run` or `-n`, `dotnet ef
+database drop`, `pnpm publish`, `cargo publish`, `poetry publish` and `yarn npm publish` with
+`--dry-run`. An upload to Test PyPI passes too: `twine upload` or `poetry publish` with `-r` or
+`--repository testpypi`, and for twine a `--repository-url` on `test.pypi.org` or the same in
+`TWINE_REPOSITORY` or `TWINE_REPOSITORY_URL` before `twine`. A help call passes the same way
+for `tofu destroy`, `cdk destroy`, `podman volume rm|prune`, `dotnet ef database drop` and the
+publishers beside npm. Yarn 1's `yarn publish` and `cdk destroy` have no dry run and ignore the
+option, so with one the first still asks and the second is still denied. The last value
+wins (`--dry-run=false`, `--dry-run false`, `=none`, `--no-dry-run` are real), each command of
+a chain is judged alone, inside a `bash -c "…"` too, unless the same CLI then runs for real on what a
+pipe, a `$(…)` or a variable hands it (`kubectl delete ns x --dry-run=client -o name | xargs kubectl
+delete` is denied), and another CLI's flag, a flag behind `--`
+or one that is an option's value (`--tag dry-run`) is no preview. Any other spelling asks or
+denies as before: `git push -fn`, `kubectl … --dry-run` alone, a tool not named here
+(`docker compose --dry-run`, `pulumi destroy --preview-only`).
 Also `.playwright-mcp`, the Playwright MCP's scratch
 dir, spelled `.playwright-mcp` or `./.playwright-mcp` with or without a trailing `/`:
 it asks again when the command `cd`s first (in a subshell too, or through `env -C`),
@@ -174,13 +252,23 @@ count. Any other write to the variable in the command (`tmp=…`, `tmp[0]=…`, 
 `mapfile`, `unset`, `for`, `printf -v`/`-vtmp`, `${tmp:=…}`, quoted or glued names too), any
 `eval`, `source` or `.`, or a `HOME`/`TMPDIR` assignment asks. So does text another
 shell expands, which never sees this shell's variable: a single-quoted argument
-(`bash -c '…'`, `ssh host '…'`) or an escaped `\$tmp`, except in `trap`, and the body
+(`bash -c '…'`, `ssh host '…'`) or an escaped `\$tmp`, except in `trap`, whose string runs here
+(`trap "rm -rf '$tmp'" EXIT` passes), and the body
 of a quoted heredoc fed to a shell (`bash <<'EOF'`).
 Residual: a path through a symlink the command itself planted inside the directory.
 
 SQL text rules only fire when something in the command speaks SQL (a client
 binary, an ORM CLI, `tinker`). Otherwise `git commit -m "remove the drop table
-step"` reads as executed SQL.
+step"` reads as executed SQL. There a statement is read with no space before it too
+(0.12.0): after a `;` (`BEGIN;DROP …`), glued to a flag that carries SQL (`-c"…"`, `-e"…"`,
+`-Q"…"`, `--command=`, `--execute=`, `--eval=`, `--query=`, `--sql=`), or after the bracket of
+a call that runs it (`statement(`, `unprepared(`, `execute(`, `query(`, `raw(` and the like). A
+`--message="drop table x"` or `--name="…"` stays silent, and so does a `;drop table x` inside a
+quoted message, name, title, body or description; with a space before it (`--message "drop
+table x"`) it denies, as it always did. Another flag or call that carries SQL is a miss.
+A `delete` behind `wrangler d1 execute` is its statement and not wrangler's verb, so a `DELETE …
+WHERE` there passes and one with no `WHERE` asks; `wrangler delete` and `wrangler d1 delete`
+are still denied.
 
 ## Limits — read these as the guard's own statement of what it is not
 
@@ -191,7 +279,8 @@ shapes. It cannot see:
   `npm run db:reset` are opaque; the destructive command inside them never
   reaches the guard;
 - a command **assembled across calls** (`C=migrate:fresh` in one, `php artisan
-  $C` in the next) — each call is judged alone;
+  $C` in the next) — each call is judged alone, so a Dockerfile or an `install.sh` written with
+  `curl … | sh` in it passes, and so does the `docker build` or `bash install.sh` of a later call;
 - **application code** that deletes: an ORM `delete_all`, a seeder that
   truncates, a queued job;
 - work on a **remote host** through an interactive SSH session, or anything run
@@ -199,7 +288,7 @@ shapes. It cannot see:
 - a **heredoc body fed to anything but a shell or SQL client** — `python3 - <<EOF`,
   `node -`, `at`, a shell function or alias — written to a script a later line runs
   (`cat > x.sh <<EOF … EOF; bash x.sh`), or read into a variable by `read`: not
-  read. Reading every body line by line took 22.6 s on a 21 KB command, past the
+  read, but for the `curl … | sh` text above. Reading every body line by line took 22.6 s on a 21 KB command, past the
   hook's 15 s timeout. A huge body fed to a shell, `ssh` or a SQL client, or kept
   because its `<<` could not be placed or a later line may run it, is still read:
   past 12 s the guard stops and asks, on every CLI version. A run the host times out
@@ -211,8 +300,7 @@ shapes. It cannot see:
   `git checkout <path>` with no `--` (read as a branch switch), `git branch --delete --force`
   (only `-D` is read), `rm -rf sub/.git`
   (only a `.git` in the command's own directory denies; a nested one gets the ordinary
-  recursive-delete judgement), `ALTER TABLE t DROP c` without `COLUMN`, an `UPDATE`
-  whose `SET` sits on a later heredoc line than `UPDATE`, and `.drop()` or
+  recursive-delete judgement), `ALTER TABLE t DROP c` without `COLUMN`, and `.drop()` or
   `dropDatabase()` inside a `mongosh <<EOF` body (the splitter cuts the line at the `(`);
 - a **substitution the scan cannot place** — inside a double-quoted `$(( ))`, after a
   `case` pattern's `)` inside `$( )` (it closes the substitution early), in an escaped
@@ -221,12 +309,65 @@ shapes. It cannot see:
 - a **hook bypass or a publish set up elsewhere** — `export HUSKY=0` in an earlier call, a git
   alias, `GIT_CONFIG_*` variables, `flock -c '…'`, a GraphQL query read from a file (`-F query=@q.graphql`) or an
   `--input` body, and a script or `curl` posting to the API are not read;
+- an **MCP tool whose name is not listed** — `hooks.json` and the script name the ones judged:
+  `…execute_terminal_command`, `…run_command`, `…shell_command`, `…run_in_terminal`,
+  `…execute_sql_query`, `…execute_sql`, `…run_sql` and `mcp__lerd__exec`, the last only for
+  `action: artisan`, judged as `php artisan <args>` in the session's directory (its `path` is not read).
+  Arguments wrapped in `params`, as Neon's are, are read. In a query a string literal that stands for a
+  value is data (`WHERE action = 'truncate users'`), except where the query may run a string (`EXECUTE`, a
+  `$$` body, a function's argument, a blank or a comment before its bracket too) and inside a sub-query (`WITH … AS
+  (SELECT …)`, `EXISTS (…)`), where it is denied for nothing. A `;` in a literal or a
+  comment still ends a statement, so an `UPDATE` whose `WHERE` stands on a line behind one asks. A wildcard would start this hook, whose failure
+  blocks the call, on tools that run nothing. So `run_sql_transaction`, `database_query` and lerd's
+  `console` and `composer` actions pass, and `apply_migration` passes on purpose: dropping an old
+  table is its job;
 - **which database a connection points at** — `DROP TABLE` through an MCP SQL
   tool is gated the same whether the session is on localhost or production;
+- **a CLI named by its path** — `/usr/bin/git push --force`, `./node_modules/.bin/cdk destroy`: most rows
+  want a blank before the name. Nor is SQL that reaches a client through `echo "DROP TABLE users" |
+  psql` or `psql -c $'…'` read, nor an operand over 128 KB;
+- **an edit hidden from git** by `git update-index --skip-worktree` or `--assume-unchanged`: the state
+  checks read what `git status` and `git diff` report;
+- **which machine runs a string**, where the spelling hides it. Judged by this folder though it runs elsewhere, so it asks or
+  denies for nothing: a container named by an unquoted `$(…)`, `${X}` or `{}` (`docker exec $(docker ps -q) sh -c 'git
+  reset --hard'`; `"$(docker ps -q)"` and `$C` pass) and a text piped into `ssh`. Taken for another machine's though it runs here, so a
+  `git reset --hard` in it passes: a string behind a word that ends in `/ssh` (`SSH_AUTH_SOCK=/run/ssh bash -c '…'`, `find
+  /etc/ssh -exec sh -c '…'`), behind a package or directory called `docker` and an `exec` or `run` (`pnpm --filter docker exec bash -c
+  '…'`), and in `ssh -o ProxyCommand='…'`;
+- **SQL in a string the guard does not see run**, when the client stands right behind a bracket or a `;`: `bash <<< '(psql -c "DROP
+  TABLE users")'`, `S='cd x;psql …'; bash -c "$S"`, `python3 -c "os.system('(psql …)')"`. With a blank before `psql` it is denied;
+- **a trap whose string starts a shell by a variable** — `trap "\$SHELL -c 'rm -rf \$T/*'" EXIT` after `T=$(mktemp -d) || exit 1`
+  passes, though that shell never sees `$T`;
+- **`gh pr --repo o/r create`**, the option between noun and verb: a body over several lines is judged line by line;
+- **a container that mounts this folder** — `docker compose exec app sh -c 'git reset --hard'` or `… 'mv .env.new
+  .env'` changes the files here when the service mounts them, and passes as any other machine's does;
+- **a message behind an escaped apostrophe** — `git commit -m 'a⏎it'\''s⏎rm -rf ~'` is denied for nothing: only the text
+  up to the `'\''` is known to be the message;
+- **what a preview wrote to a file** — `kubectl delete ns x --dry-run=client -o name > f; xargs kubectl
+  delete < f` asks for the second command and passes the first; a command that is only a default value
+  (`${X:-docker compose down -v}`), and a download behind a zsh glob qualifier on its line (`ls *(#qN); curl
+  … | sh`, read as a comment);
+- in **config-guard**, a copy whose source stands in backticks (`` cp `ls new.json` .claude/settings.json ``) and
+  what the README lists under it;
+- **a program another repository names in a rarer place** — the guard's own git calls switch off a clean
+  filter in `.git/config`, not one in `config.worktree`, under a name holding `=`, or in a submodule;
 - a git subcommand behind a **`-C`/`-c` value holding a space** — once the quotes
   are stripped the value's end cannot be told from the subcommand — or behind
   `-P`, `--exec-path=…` or any other option outside the short list when git does
   not lead the segment (`bash -c "git -P push --force"` passes): a miss;
+- **an option before the verb of a ruled CLI step 3 does not name** — `rails`, `rake`,
+  `manage.py`, `prisma`, `sequelize`, `typeorm`, `knex`, `alembic`, `supabase`, `flyway`,
+  `liquibase`, `wp`, `gcloud` before `storage … rm`, `heroku` before `pg:reset`, `gh`, `vagrant`,
+  `vercel`, `railway`, `netlify` and `crontab`: `alembic -c x.ini downgrade base` and `flyway
+  -url=… clean` pass. **Standing: gate** — `destructive-guard.test.sh` fails when this list and
+  the guard disagree. For the CLIs it does read, a miss: an unlisted option with a spaced value
+  (`npm --cidr x publish`; its value is read as the verb, the lists are in `TAKES_AWK`), a
+  ruled tool under another name (`npx aws-cdk destroy`, `npm run cdk -- destroy`, `dotnet-ef`, `pn publish`), an
+  option of the verb's own between `kubectl delete` and the resource (`kubectl delete --force
+  pvc x` asks, not denies), a command in a here-string (`bash <<< "…"`) or a quoted argument of
+  another runner (`watch '…'`, `flock -c '…'`, `git submodule foreach '…'` or `git rebase --exec '…'` on one
+  line). Refused or asked for nothing: `git rm --cached .env`, which keeps
+  the file, and `rm -rf build-{1..3}`, since a range is read as a `*`;
 - **wrapper options outside the list**. An unlisted value-taking option (sudo
   `-R`/`-c`/`-a`, `--chroot`, `--login-class`; ionice `-P`/`-u`; FreeBSD env
   `-L`) or a spaced long form not listed (`ionice --class 3`) has its value read
@@ -239,11 +380,8 @@ shapes. It cannot see:
 Three limits are deliberate rather than accidental. `$TMPDIR` is read from the
 **hook's own environment**, so `rm -rf $TMPDIR/build` is silent when that
 variable is set there and asks when it is not — unset, that command is
-`rm -rf /build`, which is no temp path at all. The braced spelling
-`${TMPDIR}/build` always asks: the segment splitter cuts on `{` and `}` before
-the token is ever assembled, and loosening it to read braces would weaken a
-splitter whose job is `{ cmd; }` groups and the fork bomb. Asking is the
-fail-closed side of that trade. The state-judged asks above read git, so their
+`rm -rf /build`, which is no temp path at all. `${TMPDIR}/build` is read the same way since 0.12.0;
+the splitter cut it at the brace before, and still cuts at `{ cmd; }`, `${ cmd; }` and `{}`. The state-judged asks above read git, so their
 verdict depends on **working-tree state, not just the string** — the same command is
 silent in a clean repo and asks in a dirty one, and it always asks when the command
 moves directory. The state is read before the command runs: a `git fetch` or `commit`
@@ -257,7 +395,9 @@ is in, and a false deny there would cost a turn on every legitimate `cd sub; mak
 And "created earlier in the command" is read loosely: any earlier segment that
 names the path counts, so `echo /tmp/x; cd /tmp/x; …` passes. `||` after the
 chain counts as handling the failure. `cp -t DIR` and a `key:generate --env=X`
-whose `.env.X` lives elsewhere are not resolved.
+whose `.env.X` lives elsewhere are not resolved. The `rm` of a file git cannot give back misses
+a glob that only covers the name (`rm config/*`, `rm .env*`), `find … -exec rm`, names `xargs`
+hands over, `unlink`, and `/bin/rm`.
 
 A silent pass therefore means "no known destructive shape matched", never "this
 command is safe". The guard raises the cost of an accident; it does not make
@@ -329,8 +469,8 @@ literal `d` and `\s` works only with glibc. A line that would lower a verdict (`
 on a denied command) is skipped with a note. A malformed line, a regex that does not compile or a
 file over 16,384 bytes makes the guard ignore the whole file, with a note; the built-in verdicts
 stand. The allow-file is read after it, so an allow-file line still releases a command this file
-raised. config-guard asks before an existing one is changed or removed (`rm`, `unlink`, `mv`,
-`git rm`, `git mv`). **Standing: gate** — `destructive-guard.test.sh`, `== project strictness
+raised. A line matches the command as typed, so `deny kubectl delete` does not read past an option
+(`kubectl -n prod delete`). config-guard asks before an existing one is changed, replaced or removed. **Standing: gate** — `destructive-guard.test.sh`, `== project strictness
 file`; `config-guard.test.sh`.
 
 `/command-guard:check --settings` runs `scripts/settings-lint.sh`, which reads the project and
@@ -343,7 +483,7 @@ Environment (set in the user's shell, before starting the session — a command
 string cannot reach it): `CLAUDE_DESTRUCTIVE_GUARD=ask` turns every deny into a
 prompt, `=deny-only` keeps every hard stop and drops the ask tier, `=off` disables
 the guard entirely. The plugin's other hook — `config-guard.sh`, an `ask` on a write
-to an existing settings / `hooks.json` / plugin hook-script / strictness file, and a note (no
+to an existing settings / `hooks.json` / plugin hook-script / strictness file or its removal from Bash, and a note (no
 prompt) on one to a plugin-manifest / lint, test, CI or git-hook config file or an analyzer
 baseline (`phpstan-baseline.neon`, `psalm-baseline.xml`, `eslint-suppressions.json`), and on a
 command that regenerates one — is silenced by `CC_CONFIG_GUARD=off` and by either of the two values above

@@ -18,7 +18,7 @@ ROOT = HERE.parent
 DEFAULT = ROOT / "dist/openai"
 MARKETPLACE = "cc-openai"
 SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
-VERSION = "0.1.3"
+VERSION = "0.1.4"
 
 
 def put(path, data):

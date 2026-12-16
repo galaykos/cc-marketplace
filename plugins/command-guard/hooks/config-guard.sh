@@ -1,6 +1,6 @@
 #!/bin/bash
-# PreToolUse on file writes and Bash, never denies: asks before a write to the agent's own guard surface (an existing settings or hooks file, a hook script under the hooks/ that holds a hooks.json, command-guard-strict) and before an rm/unlink/mv/git rm/git mv of an existing command-guard-strict (strict_removal); notes (systemMessage, no prompt) a write to an existing plugin-manifest, lint/test (dependency checkers' configs included), analyzer-baseline (deptrac's, dependency-cruiser's known violations, an ArchUnit freeze store) or git-hook or CI config, or a symlink to one, a pyproject.toml or setup.cfg Edit only inside a lint or test section, and a flag or command that writes baseline entries (baseline_regen: deptrac's baseline formatter, dependency-cruiser's --baseline, depcruise-baseline and baseline reporter, ArchUnit's refreeze or store creation). On Bash, the first guard-surface target of the first eight, else a baseline-writing flag, else the first config one. Silent in a marketplace repository.
-# Misses unlisted files, a hook script whose hooks/ holds no hooks.json, what the edit changes, new files, a lint setting a pyproject.toml Edit puts under a non-lint header (a dotted key, a hatch or poe test script), MCP apply_patch, Bash writes the targets block misses or past the eighth, a target after an in-command cd, a plain rm of any other config, the strict file removed with its directory or by glob, a quoted regenerate flag (a quoted JAVA_TOOL_OPTIONS or _JAVA_OPTIONS value is read) or one in a heredoc body no shell reads, phpstan's -b and dependency-cruiser's --baseline behind a script name, a checker baseline under a name nothing marks (no stored.rules beside it, no skip_violations, no package.json script passing its path, a .. in that path), a tool word behind another command word (docker exec, bash), a symlink chain past its first link; sed -i or perl -i through a symlink is judged as the file it names, though it replaces the link. Fail-open. Off: CC_CONFIG_GUARD=off or CLAUDE_DESTRUCTIVE_GUARD=off|deny-only; unset, /config decides.
+# PreToolUse on file writes and Bash, never denies: asks before a write to the agent's own guard surface (an existing settings or hooks file, a hook script under the hooks/ that holds a hooks.json, command-guard-strict), a Bash rm, unlink, truncate, mv, cp, git rm, git mv or redirect that removes or replaces one included (surface_targets); notes (systemMessage, no prompt) a write to an existing plugin-manifest, lint/test (dependency checkers' configs included), analyzer-baseline (deptrac's, dependency-cruiser's known violations, an ArchUnit freeze store) or git-hook or CI config, or a symlink to one, a pyproject.toml or setup.cfg Edit only inside a lint or test section, and a flag or command that writes baseline entries (baseline_regen: deptrac's baseline formatter, dependency-cruiser's --baseline, depcruise-baseline and baseline reporter, ArchUnit's refreeze or store creation). On Bash, the first guard-surface target, else a baseline-writing flag, else the first config one. Silent in a marketplace repository.
+# Misses unlisted files, a hook script whose hooks/ holds no hooks.json, what the edit changes, new files, a lint setting a pyproject.toml Edit puts under a non-lint header (a dotted key, a hatch or poe test script), MCP apply_patch, Bash writes the targets block misses (install, ln, rsync, dd, python), a write target past the eighth (a removal, mv or cp has no such cap), a path in a variable or after an in-command cd, an rm, mv or cp of any other config, a guard file taken with its directory, by glob or by git checkout or restore, a quoted regenerate flag (a quoted JAVA_TOOL_OPTIONS or _JAVA_OPTIONS value is read) or one in a heredoc body no shell reads, phpstan's -b and dependency-cruiser's --baseline behind a script name, a checker baseline under a name nothing marks (no stored.rules beside it, no skip_violations, no package.json script passing its path, a .. in that path), a tool word or an rm behind another command word (docker exec, bash -c, xargs), a symlink chain past its first link; sed -i or perl -i through a symlink is judged as the file it names, though it replaces the link. Fail-open. Off: CC_CONFIG_GUARD=off or CLAUDE_DESTRUCTIVE_GUARD=off|deny-only; unset, /config decides.
 # Why, limits, history: rationale/derivations/plugin-command-guard.md § plugins/command-guard/hooks/config-guard.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -299,13 +299,14 @@ config_kind() {
                            echo "an analyzer baseline"; return ;;
     plugin.json|marketplace.json)
                            echo "a plugin manifest"; return ;;
-    .eslintrc|.eslintrc.*|eslint.config.*|biome.json|.rubocop.yml|ruff.toml|.flake8|setup.cfg|pytest.ini|pyproject.toml|phpstan.neon|phpstan.neon.dist|psalm.xml|psalm.xml.dist|.php-cs-fixer.php|.php-cs-fixer.dist.php|.golangci.yml|.golangci.yaml|clippy.toml|tsconfig.json|mypy.ini|.stylelintrc|.stylelintrc.*)
+    .eslintrc|.eslintrc.*|eslint.config.*|biome.json|biome.jsonc|pint.json|.rubocop.yml|ruff.toml|.flake8|setup.cfg|pytest.ini|pyproject.toml|phpstan.neon|phpstan.neon.dist|phpstan.dist.neon|psalm.xml|psalm.xml.dist|.php-cs-fixer.php|.php-cs-fixer.dist.php|.golangci.yml|.golangci.yaml|clippy.toml|tsconfig.json|tsconfig.*.json|mypy.ini|.stylelintrc|.stylelintrc.*)
                            echo "a lint, type-check or test config"; return ;;
-    phpunit.xml|phpunit.xml.dist|jest.config.*|vitest.config.*|.mocharc|.mocharc.*|karma.conf.*|.coveragerc|.nycrc|.nycrc.*|codecov.yml)
+    phpunit.xml|phpunit.xml.dist|jest.config.*|vitest.config.*|playwright.config.[jt]s|playwright.config.[cm][jt]s|.mocharc|.mocharc.*|karma.conf.*|.coveragerc|.nycrc|.nycrc.*|codecov.yml)
                            echo "a lint, type-check or test config"; return ;;
     deptrac.yaml|deptrac.yml|deptrac.php|depfile.yaml|depfile.yml|.dependency-cruiser.*|.importlinter|archunit.properties)
                            echo "a lint, type-check or test config"; return ;;
-    .gitlab-ci.yml)        echo "a CI configuration"; return ;;
+    .gitlab-ci.yml|Jenkinsfile)
+                           echo "a CI configuration"; return ;;
     .pre-commit-config.yaml|lefthook.yml)
                            echo "a git-hook configuration"; return ;;
   esac
@@ -429,28 +430,103 @@ baseline_regen() {
     }' 2>/dev/null
 }
 
-# Each operand naming .claude/command-guard-strict that rm, unlink, mv, git rm or git mv takes: removing the file only loosens.
-strict_removal() {
+# Each path the command may take away or write over, one per line behind a verb: an operand of rm, unlink, truncate, mv, git rm or git mv,
+# where cp, mv or git mv puts a file, and a redirect target. The caller keeps the guard surface; a Write of it asks, so these do.
+surface_targets() {
   local c=$1
   case "$c" in *'<<'*) c=$(cc_strip_heredoc_bodies inert "$c") ;; esac
-  printf '%s\n' "$c" | awk '
-    function judge(   j, b, g) {
-      for (j = 1; j <= nw && (wv[j] ~ /^[A-Za-z_][A-Za-z0-9_]*=/ || wv[j] ~ /^(sudo|doas|command|builtin|exec|nohup|env)$/ || j > 1 && wv[j] ~ /^-/); j++) ;
-      b = wv[j]; sub(/^.*\//, "", b)
-      if (b == "git") { for (j++; j <= nw && wv[j] ~ /^-/; j++) if (wv[j] ~ /^-[Cc]$/) j++; g = 1; b = wv[j] }
-      if (g ? b ~ /^(rm|mv)$/ : b ~ /^(rm|unlink|mv)$/)
-        for (j++; j <= nw; j++) if (wv[j] ~ /(^|\/)\.claude\/command-guard-strict\/?$/) print wv[j]
-      nw = 0
+  printf '%s\n' "$c" | awk -v cap="$MAX_BASH_TARGETS" '
+    BEGIN { dep = 0 }
+    function out(v, p) { sub(/^([.]\/+)+/, "", p); if (p != "" && p !~ /^\/dev\//) print v, (p ~ /^[\/~]/ ? "" : pre) p }
+    # A copy of braces() in destructive-guard.sh; config-guard-pins.test.sh holds the two equal.
+    function braces(w,   n, i, j, k, c, d, np, part, res) {
+      n = length(w)
+      for (i = 1; i <= n; i++) {
+        c = substr(w, i, 1)
+        if (c == "\\") { i++; continue }
+        if (c == "\047" || c == "\"") { j = index(substr(w, i + 1), c); if (!j) return w; i += j; continue }
+        if (c != "{") continue
+        d = np = 0; k = i + 1
+        for (j = i; j <= n; j++) {
+          c = substr(w, j, 1)
+          if (c == "\\") j++
+          else if (c == "{") d++
+          else if (c == "}" && !--d) break
+          else if (c == "," && d == 1) { part[++np] = substr(w, k, j - k); k = j + 1 }
+        }
+        if (j > n) return w
+        if (substr(w, i - 1, 1) == "$") { i = j; continue }
+        if (np) part[++np] = substr(w, k, j - k)
+        else if (substr(w, i, j - i + 1) ~ /^\{[^{}]+\.\.[^{}]+\}$/) part[np = 1] = "*"
+        else continue
+        if ((made += np) > 64) return substr(w, 1, i - 1) "*" substr(w, j + 1)
+        for (k = 1; k <= np; k++) res = res (k > 1 ? " " : "") braces(substr(w, 1, i - 1) part[k] substr(w, j + 1))
+        return res
+      }
+      return w
+    }
+    function flush(   n, i, p) {
+      if (inw && rd == ">") { if (w !~ /^([0-9-]+|\/dev\/.*)$/ && ++redirects <= cap) out("editing", w) }
+      else if (inw && rd == "") {
+        if (w !~ /\{.*\}/ || w ~ /[ \t\n]/) wv[dep, ++nw[dep]] = w
+        else { made = 0; n = split(braces(w), p, " "); for (i = 1; i <= n; i++) wv[dep, ++nw[dep]] = p[i] }
+      }
+      if (inw) rd = ""
+      w = ""; inw = 0
+    }
+    # The index of the command word among the first n, behind assignments, shell keywords and wrappers with their options.
+    function lead(n,   j, x, wr) {
+      for (j = 1; j <= n; j++) {
+        x = wv[dep, j]
+        if (x ~ /^[A-Za-z_][A-Za-z0-9_]*=/) continue
+        if (x ~ /^(sudo|doas|command|builtin|exec|nohup|env|time|if|elif|then|else|while|until|do|!|[{])$/) wr = x
+        else if (j == 1 || x !~ /^-/) return j
+        else if (wr ~ /^(sudo|doas|env)$/ && x ~ /^-([ughpCDRrTtUa]|-(user|group|host|prompt|chdir|chroot|unset))$/) j++
+      }
+      return n + 1
+    }
+    function judge(   n, i, j, b, g, a, d, x, untrack) {
+      n = nw[dep]; nw[dep] = 0; rd = ""
+      j = lead(n)
+      b = j <= n ? wv[dep, j] : ""; sub(/^.*\//, "", b)
+      if (b == "git") {
+        for (j++; j <= n && wv[dep, j] ~ /^-/; j++) if (wv[dep, j] ~ /^-[Cc]$/) { if (wv[dep, j++] == "-C") pre = pre wv[dep, j] "/" }
+        g = 1; b = j <= n ? wv[dep, j] : ""
+      }
+      if (b ~ /^(rm|mv)$/ || !g && b ~ /^(unlink|truncate|cp)$/) {
+        i = 0
+        for (j++; j <= n; j++) {
+          x = wv[dep, j]
+          if (b ~ /^(cp|mv)$/ && match(x, /^(-[A-Za-z]*t|--target-directory=?)/)) { d = substr(x, RLENGTH + 1); if (d == "") d = wv[dep, ++j] }
+          else if (x != "" && x !~ /^-/) a[++i] = x
+          else if (x == "--cached") untrack = 1
+        }
+        if (b ~ /^(cp|mv)$/) {
+          if (d == "" && i > 1) d = a[i--]
+          if (d != "") { sub(/\/+$/, "", d); out("replacing", d) }
+        }
+        for (j = 1; j <= i; j++) {
+          # --cached keeps the file on disk, and settings.local.json is the one of these not meant to be tracked.
+          if (b != "cp" && !(untrack && a[j] ~ /settings[.]local[.]json$/)) out(b == "truncate" ? "emptying" : "removing", a[j])
+          if (b ~ /^(cp|mv)$/ && d != "") { x = a[j]; sub(/\/+$/, "", x); sub(/^.*\//, "", x); out("replacing", d "/" x) }
+        }
+      }
+      pre = ""
     }
     {
       s = $0; n = length(s)
       for (i = 1; i <= n + 1; i++) {
         c = i <= n ? substr(s, i, 1) : "\n"
-        if (q != "") { if (c == q) q = ""; else w = w c; continue }
-        if (c == "\\") { w = w substr(s, ++i, 1); inw = 1; continue }
+        if (q != "") { if (c == q) q = ""; else if (c == "\\" && q == "\"") w = w substr(s, ++i, 1); else w = w c; continue }
+        if (c == "\\") { if (++i <= n) { w = w substr(s, i, 1); inw = 1 }; continue }
         if (c == "\047" || c == "\"") { q = c; inw = 1; continue }
         if (c == "#" && !inw) { i = n; continue }
-        if (c ~ /[ \t;&|()<>`\n]/) { if (inw) wv[++nw] = w; w = ""; inw = 0; if (c !~ /[ \t]/) judge(); continue }
+        if (c ~ /[<>]/) { if (w ~ /^[0-9]+$/) inw = 0; flush(); rd = c; continue }
+        # Part of a redirect, not a separator: >& >| &>
+        if (c ~ /[&|]/ && (substr(s, i - 1, 1) == ">" || c == "&" && substr(s, i + 1, 1) == ">")) continue
+        # What the bracket holds is a word of the command around it, so a cp still has its source.
+        if (c == "(") { if (inw || rd != "") wv[dep, ++nw[dep]] = w == "" ? "(" : w; w = ""; inw = 0; rd = ""; nw[++dep] = 0; continue }
+        if (c ~ /[ \t;&|)`\n]/) { flush(); if (c !~ /[ \t]/) judge(); if (c == ")" && dep) dep--; continue }
         w = w c; inw = 1
       }
     }' 2>/dev/null
@@ -503,34 +579,37 @@ MAX_BASH_TARGETS=8
   if [ "$tool" = Bash ]; then
     cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)
     regen=$(baseline_regen "$cmd")
-    removed=$(strict_removal "$cmd")
+    surface=$(surface_targets "$cmd")
     targets=$(cc_bash_write_targets "$cmd" | head -n "$MAX_BASH_TARGETS")
-    [ -n "$regen$removed$targets" ] || exit 0
+    [ -n "$regen$surface$targets" ] || exit 0
     cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
     # The first guard-surface target wins; failing one, a baseline regenerate; failing that, the first other config target. Only the first asks.
-    file=""; kind=""; hit=""
+    file=""; kind=""
     while IFS= read -r p; do
       [ -n "$p" ] || continue
-      raw=$p
+      v=""
+      case "$p" in "removing "*|"replacing "*|"emptying "*|"editing "*) v=${p%% *}; p=${p#* } ;; esac
       # Without a cwd a relative target would resolve against `/`.
       case "$p" in
         /*) ;;
         "~/"*) [ -n "${HOME:-}" ] || continue; p="$HOME/${p#??}" ;;
         *) [ -n "$cwd" ] || continue; p="$cwd/$p" ;;
       esac
+      [ -f "$p" ] || continue
+      # Only a guard-surface path or a link to one is worth a fork here: a command may name a thousand operands.
+      [ -z "$v" ] || case "$p" in */.claude/*|*/hooks.json|*/hooks/*) ;; *) [ -L "$p" ] || continue ;; esac
       k=$(kind_of "$p")
-      [ -n "$k" ] && [ -f "$p" ] || continue
-      if guard_surface "$k"; then file=$p; kind=$k; hit=$raw; break; fi
-      [ -n "$file" ] || { file=$p; kind=$k; hit=$raw; }
+      [ -n "$k" ] || continue
+      if guard_surface "$k"; then file=$p; kind=$k; verb=${v:-$verb}; break; fi
+      [ -n "$file$v" ] || { file=$p; kind=$k; }
     done <<EOF_T
-$removed
+$surface
 $targets
 EOF_T
     if [ -n "$regen" ] && { [ -z "$file" ] || ! guard_surface "$kind"; }; then
       verb=regenerating; kind="an analyzer baseline"; base=$regen
     else
       [ -n "$file" ] || exit 0
-      case $'\n'"$removed"$'\n' in *$'\n'"$hit"$'\n'*) verb=removing ;; esac
       base=$(basename "$file")
     fi
   else

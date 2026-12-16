@@ -39,7 +39,7 @@ Classify `$ARGUMENTS` without executing anything.
    **Known limitation, and it bites exactly where you most want this command.**
    The invocation above goes through the Bash tool, so the plugin's own
    `PreToolUse` hook reads it and sees the deny-tier target quoted inside — and
-   denies it. For a deny-tier target this step therefore fails, which is the case
+   denies it. For most deny-tier targets this step therefore fails, which is the case
    where "a command was blocked and the reason needs unpacking" applies. Standing:
    **unenforceable** as a fix: any self-exemption skips classifying a segment the shell
    still evaluates (substitution, backticks, redirection, `bash -c`), and a
@@ -59,11 +59,11 @@ Classify `$ARGUMENTS` without executing anything.
    | target tier | what happens to the check invocation | what to do |
    | --- | --- | --- |
    | `allow` | silent — the hook returns no decision | run step 2 normally |
-   | `ask` | **the invocation itself draws a confirmation prompt**, worded as though something will be destroyed | either approve it (nothing is destroyed — `--check` only classifies) or skip step 2 and report `ask` from `rules.md` |
-   | `deny` | the invocation is blocked | skip step 2, report from `rules.md` |
+   | `ask` | **the invocation itself draws a confirmation prompt** where a row reads the text (`kubectl delete pod x`, `curl … \| sh`), worded as though something will be destroyed; silent where the guard reads words or git's state (`cargo publish`, `git reset --hard`) | either approve it (nothing is destroyed — `--check` only classifies) or skip step 2 and report `ask` from `rules.md` |
+   | `deny` | the invocation is blocked where a row reads the text (`terraform destroy`); silent where the guard reads words: the rows of 0.12.0 (`cdk destroy`), `rm apps/api/.env`, an option before the verb | blocked: skip step 2, report from `rules.md`; silent: step 2 prints the verdict |
 
-   The `ask` row is the awkward one: the user sees a prompt about discarding
-   uncommitted changes for a command that discards nothing. Say so when it
+   The `ask` row is the awkward one: the user sees a prompt about deleting a
+   cluster object for a command that deletes nothing. Say so when it
    happens rather than letting the prompt speak for itself.
 
 3. Report, in this shape:
