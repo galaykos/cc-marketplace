@@ -31,7 +31,9 @@ const OPERATOR = /^[^:=]*[:=]["' ]*/
 
 const VALUE_STOPS = { '"': /"/g, "'": /'/g, ' ': /["'`\s]/g }
 
-const KEY_END = /-----END ([A-Z]+ )?PRIVATE KEY-----/g
+const KEY_BEGIN = /^-----BEGIN .*PRIVATE KEY( BLOCK)?-----$/
+const KEY_END = /-----END ([A-Z]+ )?PRIVATE KEY( BLOCK)?-----/g
+const KEY_HEADERS = ['Proc-Type:', 'DEK-Info:', 'Version:', 'Comment:', 'Hash:', 'Charset:', 'MessageID:']
 
 const LINE_BREAK = /\n|\\n/g
 const BASE64_CHAR = /[A-Za-z0-9+\/=]/
@@ -167,9 +169,7 @@ function spansOf(text: string, pats: Pattern[]): Span[] {
         }
 
         if (pattern.kind === 'secret') {
-          const opensKey = match.startsWith('-----BEGIN ') && match.endsWith('PRIVATE KEY-----')
-
-          spans.push({ start: offset + found.index, end: offset + end, ranks: [rank], opensKey })
+          spans.push({ start: offset + found.index, end: offset + end, ranks: [rank], opensKey: KEY_BEGIN.test(match) })
           continue
         }
 
@@ -191,7 +191,7 @@ function spansOf(text: string, pats: Pattern[]): Span[] {
   return spans
 }
 
-// Read from `at`, a line is PEM-shaped when, trimmed, it is base64 only, a Proc-Type: or DEK-Info: header, or blank.
+// Read from `at`, a line is PEM-shaped when, trimmed, it is base64 only, starts with a KEY_HEADERS name, or is blank.
 function shapeOf(text: string, lines: Lines, k: number, at: number): Shape {
   const contentEnd = lines.contentEnd[k] ?? at
   let content = at
@@ -204,7 +204,7 @@ function shapeOf(text: string, lines: Lines, k: number, at: number): Shape {
     return 'blank'
   }
 
-  const header = text.startsWith('Proc-Type:', content) || text.startsWith('DEK-Info:', content)
+  const header = KEY_HEADERS.some(name => text.startsWith(name, content))
   const last = (header ? lines.lastTerminator[k] : lines.lastNonBase64[k]) ?? content
 
   return last < content ? 'filled' : 'closed'
@@ -382,8 +382,8 @@ function labelsOf(ranks: Iterable<number>, pats: Pattern[]): string[] {
  * Masks each non-placeholder match in `text` with `[REDACTED:<labels>]`; overlapping matches merge into one mask
  * naming every label. An assigned row keeps its name and operator and masks a quoted value up to its closing quote, an
  * unquoted one up to the next quote or whitespace, either at most to the line end.
- * A private key masks from BEGIN through the next END line. With no END, it masks on only over the lines after BEGIN
- * that look like a PEM body (base64, Proc-Type: and DEK-Info: headers, blank lines; a `\n` escape breaks a line),
+ * A private key, PGP's too, masks from BEGIN through the next END line. With no END, it masks on only over the lines
+ * after BEGIN that look like a PEM body (base64, KEY_HEADERS lines, blank lines; a `\n` escape breaks a line),
  * closing at the first line that does not, though a base64 run that a quote ends on that line is still masked.
  * Labels come back in pattern-file order, so the first is the one scan.sh's deny would name.
  */

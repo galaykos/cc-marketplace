@@ -510,6 +510,54 @@ The grep/JavaScript folding difference carries over safely: under a UTF-8 locale
 
 Settled without a user decision, as the safer option: `localhost.localdomain` stays out of the loopback list and still denies with a default password. Every surface reads this row, so `output-scan.sh`, `scan-range.sh`, `commit-scan.sh` and the mod changed with it. Harness: 13 cases fail with the 0.19.4 row and pass now (`scan-hook.test.sh` 5, `scan-range.test.sh` 2, `commit-scan.test.sh` 2, `output-scan.test.sh` 1, `pattern-parity.test.sh` 3).
 
+### The Slack webhook row ends at the token (0.20.0, 2026-12-16)
+
+Found by the 2026-12-15 gap hunt (probe SS3). The row ended in `.{16,}`, so its match ran to the end of the line, and the placeholder rows judge the whole match: `TODO` in a trailing comment, or `sample` in a `#samples` channel later in the same JSON line, released a live webhook. So did the documented placeholder URL before or after a live one on the same line, because the two were one match. The sweep, the commit scan, the output flag and the mod read the same row.
+
+Fix: the tail is `[A-Za-z0-9]{16,}`, and the placeholder rows are untouched. The run stays open-ended, so a fixture token that ends in `EXAMPLE` is still inside the match and still passes.
+
+Verdicts that moved besides the gap, measured on 2026-12-16 against `scan.sh` with the old and the new row:
+
+- `<token>-EXAMPLE` passed and now denies: the `-` ends the match, as it does on the other letters-and-digits rows (`ghp_`, `npm_`).
+- A tail whose first 16 characters hold anything but letters and digits (`REPLACE_WITH_REAL_TOKEN`, `${VAR}`) denied and now passes, because it is not a token.
+
+`pattern-parity.test.sh`: two fixtures were changed to the new behaviour. A CR inside the tail now passes on both sides (its first run is 8 characters). Eight astral characters now pass on both sides; that was a declared divergence, because `.{16,}` counted 8 code points in grep and 16 UTF-16 units in JavaScript. No row uses an unescaped `.` any more, so no fixture exercises the `s` flag in `redact-core.ts`, which makes JavaScript's `.` match a CR as grep's does. A new row with a `.` needs a CR fixture again.
+
+Residual: a live token that holds a placeholder word (`todo`, `fake`) is released, as on every row.
+
+### The shapes of gap probe SS2 (0.20.0, 2026-12-16)
+
+Found by the 2026-12-15 gap hunt: twelve writes, each holding a key no row matched, passed `scan.sh`.
+
+Where each shape comes from:
+
+- Shopify, DigitalOcean, age: gitleaks' `shopify-*`, `digitalocean-*` and `age-secret-key` rules at the commit named above, translated the same way (boundary groups, entropy and the `(?i)` on `dor_v1_` dropped). The four Shopify and three DigitalOcean rules differ in one or two letters, so each family is one row. The age row adds `PQ-`, which gitleaks lacks: `age-keygen` writes a post-quantum key by default, and its body is also 58 characters (age's `pq.go` and `cmd/age-keygen/keygen.go`, read 2026-12-16).
+- Groq, OpenRouter: gitleaks has no rule. Prefix and length as trufflehog's detectors state them, 52 letters or digits and 64 hex characters.
+- Azure: an account key is 64 bytes, so 86 base64 characters and `==`. A sha512 digest has the same shape (a lockfile's `integrity`), so the row needs a name ending in `account`, `storage` or `access` and `key`: the connection string, the az CLI's `AZURE_STORAGE_KEY`, `primary_access_key` in a Terraform state. The label says account key because a Cosmos DB connection string uses the same name and length.
+- Supabase: an anon key and a `service_role` key differ only in the payload, so the row looks for `"service_role"`, quotes included, inside the base64. Base64 spells a word three ways, by its byte offset modulo 3: one fragment each, cut to the characters that do not depend on the neighbours. The name is not needed, so the assigned row is unchanged. `eyJ` starts the header; the payload starts `ey` only, because an indented one begins `eyAg`.
+- Encoded PEM: three fragments of `PRIVATE KEY`, the same way, after the encoded `-----BEGIN `. It matches the value, not the name `client-key-data`, so a TLS secret's `tls.key` denies too. At least 20 characters must follow, so code that compares against the encoded header alone passes. The gap of 120 lets an `EC PARAMETERS` block stand before the key.
+- PGP: the private key row takes an optional ` BLOCK`. `redact-core.ts` takes it in its BEGIN and END forms, and reads PGP's armour headers (`Version`, `Comment`, `Hash`, `Charset`, `MessageID`) as header lines, or a block pasted without its END would be masked on its BEGIN line only.
+
+Released by a fragment, as placeholder rows: Azurite's key and the Cosmos DB emulator's key by their first 16 characters, and the issuer `"supabase-demo"` at the offset where the Supabase CLI's demo key and the self-hosting `.env.example`'s both carry it. The Cosmos DB key was not in the probe: the Azure row would have started to deny it. These are the first placeholder rows without flag `i`.
+
+Bounds: BSD grep takes no repeat above 255. `{10,100}` on the JWT header keeps JavaScript linear; without it a 60 kB line of `eyJ` took 1,070 ms, with it 5 ms (`pattern-parity.test.sh` times it).
+
+The payload before the role has no bound. With `{0,200}` there, GNU grep under the C locale, which `scan-range.sh` runs in, slowed down on payloads of varied length: 5.3 MB of JWTs with payloads of 50 to 195 characters took the row 4.0 s, and 0.1 s under C.UTF-8. A commit of ten such files, 9.4 MB, then cost `commit-scan.sh` 7.2 s of its 10. Without the bound it costs 0.5 s, and the row finds a role past 200 characters too. A `.ey` must come first, so JavaScript stays linear. Giving `scan-range.sh` a UTF-8 locale was the other way out, and was not taken: in a file that is not UTF-8, a row with a negated class would stop at the first stray byte.
+
+Measured 2026-12-16, median of 9, old rows against new: a one-line Write 52 and 75 ms, 1 MB of base64 310 and 409 ms, 1 MB of anon keys 299 and 388 ms; `output-scan.sh` on one line 15 and 18 ms. Every tracked text file of this repository, 300,840 lines, gave no new match.
+
+Residual:
+
+- The encoded-key row reads the whole body, so the mask can cover it, and a placeholder word can occur there by chance: 0.19% of random RSA-2048 bodies and 0.33% of RSA-4096 ones, 20,000 each. Such a key passes.
+- An encoded key wrapped over several lines denies on its first line, and the mod masks that line only, though its question speaks of the value. Masking on as after a PEM `BEGIN` with no `END` was tried on 2026-12-17 and taken back: after a one-line key with no padding it removed `DEBUG=true` and `PORT=8080`, whose characters are all base64. One with an `EC PARAMETERS` block first is missed when wrapped, since no single line holds both marks.
+- The encoded-key row knows `-----BEGIN ` at byte offset 0 only, so a key behind a certificate, or behind one blank line, is missed in two of three positions.
+- An Azure key is missed after `=>` or `:=`, as `<add key="StorageAccountKey" value="…"/>`, in JSON held in a string, and under a numbered name. A webhook with `\/` for `/` is missed, and so is Supabase's newer `sb_secret_` key where no secret-like name stands before it. Run on 2026-12-17.
+- A `service_role` key with more than 200 payload characters after the role, or a header over 103, is missed. A live key whose payload carries the issuer `supabase-demo` at the demo keys' offset is released; at the two other offsets it denies.
+- An Azure key with no such name beside it (an argument, `AZURE_KEY=`) is missed.
+- The slowest 1 MB found for `scan.sh`: JWTs that repeat the encoded role ten times in each payload, 1.6 s, and 4,765 real-shaped `service_role` keys, 1.4 s. An earlier run recorded 7 s on a text it did not keep; ten shapes of it tried on 2026-12-16 took at most 2.6 s with the bounded row.
+
+Harness: 46 new cases in `scan-hook.test.sh`, 24 of which fail on the old rows; 12 new fixtures in `pattern-parity.test.sh`, 9 of which fail on the old rows and core. Removing any one alternative, fragment, exemption or `BLOCK` turns a case red.
+
 ## plugins/secret-scanning/hooks/redact.ts
 
 ### The Higgsfield signed upload URL (0.16.0, 2026-11-09)

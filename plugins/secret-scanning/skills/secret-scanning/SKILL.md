@@ -16,7 +16,8 @@ plugin's `hooks/patterns.tsv`; the list below restates its rows by hand (nothing
 agree, so the file wins), and when that file is missing or malformed the guard denies every write it would scan, naming the file:
 
 - **AWS access key ID** — `AKIA`/`ASIA`/`ABIA`/`ACCA` (or `A3T` + one) + 16 uppercase letters or digits.
-- **Private key block** — `-----BEGIN … PRIVATE KEY-----`.
+- **Private key block** — `-----BEGIN … PRIVATE KEY-----`, PGP's `… PRIVATE KEY BLOCK-----` included.
+- **Base64-encoded private key** — either block encoded, as a kubeconfig's `client-key-data` holds it. A certificate passes.
 - **GitHub token** — `ghp_`/`gho_`/`ghu_`/`ghs_`/`ghr_` + 36+ chars.
 - **Slack token** — `xoxb-`/`xoxp-`/`xoxa-`/`xoxr-`/`xoxs-` + body.
 - **Google API key** — `AIza` + 35 chars.
@@ -24,14 +25,19 @@ agree, so the file wins), and when that file is missing or malformed the guard d
 - **Other provider tokens**, at the lengths gitleaks' default rules give — Anthropic `sk-ant-api03-`/
   `sk-ant-admin01-`, OpenAI `sk-proj-`/`sk-svcacct-`/`sk-admin-` holding `T3BlbkFJ`,
   GitHub fine-grained `github_pat_`, GitLab `glpat-`, Hugging Face `hf_`, SendGrid `SG.`,
-  npm `npm_`, PyPI `pypi-AgEI…`. Test-mode Stripe keys and anything shorter pass.
+  npm `npm_`, PyPI `pypi-AgEI…`, Shopify `shpat_`/`shpca_`/`shppa_`/`shpss_`, DigitalOcean `dop_v1_`/`doo_v1_`/`dor_v1_`,
+  age `AGE-SECRET-KEY-1` (and `…-PQ-1`). Not in gitleaks: Groq `gsk_`, OpenRouter `sk-or-v1-`.
+  Test-mode Stripe keys and anything shorter pass.
+- **Supabase `service_role` key** — a JWT whose payload holds the value `service_role`, under any name or none. The anon key passes.
+- **Azure account key** — 86 base64 characters and `==` after a name ending in `account`, `storage` or `access` + `key`
+  (`AccountKey=`, `AZURE_STORAGE_KEY=`).
 - **Credential in a URL** — a `postgres://`/`postgresql://`, `mysql://`, `mongodb://` (plus
   `+srv`), `redis://`/`rediss://`, `amqp://`/`amqps://` or `http://`/`https://` scheme whose authority carries inline userinfo with a
   password of 6+ characters. A `${VAR}` or `{{ … }}` password is the correct shape and
   passes, as does a scheme outside that list. So does a well-known local-dev default: the password `password`,
   `postgres`, `secret`, `docker`, `laravel` or `mariadb` at `localhost`, `127.0.0.1`, `0.0.0.0`, `[::1]` or `host.docker.internal`
   (any other host or password denies; `patterns.tsv` holds the list).
-- **Slack webhook URL** — `hooks.slack.com/services/T…/B…/` + 16+ chars.
+- **Slack webhook URL** — a token of 16 or more letters or digits after `hooks.slack.com/services/T…/B…/`.
 - **Assigned secret literal** — `api_key`/`secret`/`token`/`passwd`/`password` set
   to a 24+ char base64-ish value. Matched **case-insensitively**, and the key name
   may carry up to twelve `_`- or `-`-separated suffixes of 1-64 characters after the
@@ -49,7 +55,8 @@ Two things that sentence does not cover, both verified by running the hook:
   `xxxx`. A whole value of one repeated character also passes, but only where the match
   carries no literal prefix: measured, `SECRET=` plus 26 zeros passes, while `AKIA` plus
   sixteen zeros **denies** — the prefix breaks the repetition. For a provider shape use
-  a word, not a run of zeros. Every match in a write is tested, so a placeholder beside
+  a word, not a run of zeros. Published keys pass too: the Azurite and Cosmos DB emulators' account key,
+  and the demo keys of Supabase's CLI and self-hosting example. Every match in a write is tested, so a placeholder beside
   a real key still denies, and `EXAMPLE_TOKEN=<real value>` still denies. Residual: a
   real secret containing one of those words passes.
 - **"Already in the file" holds for `Edit`/`MultiEdit` only.** Those pass just

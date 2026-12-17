@@ -117,7 +117,7 @@ fx deny    "one-line JSON private_key with no END: the closing quote ends the bl
 fx deny    "one-line JSON private_key with escaped newlines" \
            "{\"private_key\": \"$PKEY8\\n$KEY_BODY\\n-----END PRIVATE KEY-----\\n\", \"client_email\": \"svc@x.iam\"}" \
            "{\"private_key\": \"[REDACTED:a private key block]\\n\", \"client_email\": \"svc@x.iam\"}"
-fx deny    "CR inside a Slack webhook tail"       "${WEBHOOK}abcdefgh${CR}ijklmnopqrstuvwx"
+fx allow   "CR inside a Slack webhook tail (the token ends at it, 8 characters in)" "${WEBHOOK}abcdefgh${CR}ijklmnopqrstuvwx"
 fx deny    "U+017F in an assigned name (grep -i folds it into s)" "${LONG_S}ecret=$LONGVAL" "${LONG_S}ecret=$ASSIGNED"
 fx deny    "U+0131 in an assigned name (grep -i folds it into i)" "ap${DOTLESS_I}_key=$LONGVAL"
 fx deny    "placeholder word spelled with U+017F (the placeholder grep runs under LC_ALL=C)" \
@@ -181,8 +181,51 @@ fx allow   "sk-proj- without the OpenAI marker"   "sk-proj""-$(run_of 156 "$RUN_
 fx allow   "hf_ inside an identifier"             'use_hf_hub_download(repo_id="org/model")'
 fx allow   "SG. in prose"                         'Ask SG. Lee or the SG.Ops team about SG.v2 before Friday.'
 fx allow   "short glpat- fragment"                "glpat""-$(run_of 19 "$RUN_W")"
-fx diverge "astral characters in a Slack webhook tail (UTF-8 grep counts code points, JavaScript UTF-16 units)" \
-           "${WEBHOOK}$EMOJI$EMOJI$EMOJI$EMOJI$EMOJI$EMOJI$EMOJI$EMOJI" "core:a Slack webhook URL"
+fx allow   "astral characters in a Slack webhook tail (no token character)" "${WEBHOOK}$EMOJI$EMOJI$EMOJI$EMOJI$EMOJI$EMOJI$EMOJI$EMOJI"
+fx deny    "Slack webhook, then a TODO comment: masked to the token, the comment kept" "url: ${WEBHOOK}abcdefghijklmnopqrstuvwx # TODO rotate" \
+           "url: https://$(masked 'a Slack webhook URL') # TODO rotate"
+PGP="-----BEGIN PGP PRIVATE ""KEY BLOCK-----"
+fx deny    "PGP private key block, masked through its END line" "$PGP
+
+$KEY_BODY
+=aB3d
+-----END PGP PRIVATE KEY BLOCK-----
+after" "$(masked 'a private key block')
+after"
+fx deny    "PGP private key block with its headers and no END, then prose" "$PGP
+Version: GnuPG v2
+Comment: work key
+
+$KEY_BODY
+rotate it tomorrow" "$(masked 'a private key block')
+rotate it tomorrow"
+for header in "Hash: SHA256" "Charset: utf-8" "MessageID: 1a2b"; do
+  fx deny  "PGP private key block with no END, its header ${header%%:*}" "$PGP
+$header
+
+$KEY_BODY
+rotate it tomorrow" "$(masked 'a private key block')
+rotate it tomorrow"
+done
+jwt() { # jwt <payload> -> an HS256 token of that payload
+  printf '%s.%s.%s' "$(printf '{"alg":"HS256","typ":"JWT"}' | base64 | tr -d '\n=')" "$(printf '%s' "$1" | base64 | tr -d '\n=' | tr '+/' '-_')" "$(run_of 43 "$RUN_W")"
+}
+fx deny    "Supabase service_role key, masked whole" "createClient(url, \"$(jwt '{"iss":"supabase","role":"service_role"}')\")" \
+           "createClient(url, \"$(masked 'a Supabase service_role key')\")"
+fx allow   "Supabase anon key"                    "createClient(url, \"$(jwt '{"iss":"supabase","role":"anon"}')\")"
+fx allow   "Supabase demo service_role key"       "createClient(url, \"$(jwt '{"iss":"supabase-demo","role":"service_role"}')\")"
+fx deny    "base64-encoded private key, masked to the end of its run" \
+           "client-key-data: $(printf -- '-----BEGIN PRIVATE %s-----\n%s\n' KEY "$KEY_BODY" | base64 | tr -d '\n')
+    token: x" "client-key-data: $(masked 'a base64-encoded private key')
+    token: x"
+fx deny    "a one-line base64-encoded private key keeps the settings below it" "TLS_KEY=$(printf -- '-----BEGIN PRIVATE %s-----\n%sABC\n' KEY "$KEY_BODY" | base64 | tr -d '\n')
+DEBUG=true
+PORT=8080" "TLS_KEY=$(masked 'a base64-encoded private key')
+DEBUG=true
+PORT=8080"
+fx deny    "Azure account key in a connection string, masked to its padding" "AccountName=prod;AccountKey=$(run_of 86)==;EndpointSuffix=x" \
+           "AccountName=prod;$(masked 'an Azure account key');EndpointSuffix=x"
+fx allow   "the Cosmos DB emulator's published key (an escaped + in a placeholder row)" "AccountKey=C2y6yDjf5/R+ob0N$(run_of 70)=="
 fx diverge "NUL inside an AWS key (bash drops NUL before grep reads the text)" "k = AKIA<NUL>ABCDEFGHIJKLMNOP" \
            "scan:an AWS access key ID"
 
@@ -267,13 +310,14 @@ const lines = [
   marker.repeat(10000),
   marker.repeat(Math.ceil(1e6 / marker.length)),
   `${marker}Proc-Type: x`.repeat(5000) + "\nAAAA".repeat(20000),
+  "eyJ".repeat(20000),
 ]
 console.log(lines.map(line => Math.round(best(line))).join(" "))'
 timed=$(node --input-type=module -e "$CORE_TIME" "$CORE" "$PAT" 2>&1)
-read -r token_ms marker_ms mega_ms header_ms <<<"$timed"
-if [[ "$token_ms $marker_ms $mega_ms $header_ms" =~ ^[0-9]+\ [0-9]+\ [0-9]+\ [0-9]+$ ]]; then
+read -r token_ms marker_ms mega_ms header_ms jwt_ms <<<"$timed"
+if [[ "$token_ms $marker_ms $mega_ms $header_ms $jwt_ms" =~ ^[0-9]+\ [0-9]+\ [0-9]+\ [0-9]+\ [0-9]+$ ]]; then
   for timing in "a 300 kB token- line|$token_ms" "a 310 kB line of repeated private-key BEGIN markers|$marker_ms" \
-                "5000 header-led BEGIN markers on one line, then 20000 body lines|$header_ms"; do
+                "5000 header-led BEGIN markers on one line, then 20000 body lines|$header_ms" "a 60 kB line of eyJ, a JWT's first characters|$jwt_ms"; do
     if [ "${timing#*|}" -lt "$BOUND_MS" ]; then
       echo "timing: redact on ${timing%|*} took ${timing#*|} ms (bound $BOUND_MS ms)"
     else
