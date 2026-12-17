@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "923379df769dfbb2636f3136df041e307e914995a726395122695b260a9df73c",
-    "reason": "Derivation notes for command-guard and the gap-hunt project skill, which probes the Claude plugins while developing this repository. No build input reads either."
+    "digest": "9be6d4e4c31139c040868e355fdbee574c417d7e505607cffee1ad263b8d71d1",
+    "reason": "Derivation notes of secret-scanning. No build input reads them."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -106,8 +106,8 @@
   },
   "secret-scanning": {
     "decision": "adapted",
-    "digest": "2f72997126494d3d77fc297cbb73e21b2d6d2b40d3060ea7d6bb508aad1cad7a",
-    "reason": "Native scan-changes workflow. Reuse selected scripts, checks per catalog.py."
+    "digest": "42d452cabf449c1bb377b0159a49d1f222ac2bc727fd5b9d23583ef9af753c69",
+    "reason": "scan-changes copies scan-range.sh, patterns.tsv and patterns.sh, and the Codex hooks copy scan.sh and commit-scan.sh, so the new key rows and the webhook fix reach both through the existing mapping. redact-core.ts, the prompt mask, stays Claude-only."
   },
   "security": {
     "decision": "adapted",
