@@ -158,7 +158,7 @@ out=$(cd "$O" && bash "$SCRIPT" --outgoing 2>/dev/null); rc=$?
 out=$(cd "$O" && bash "$SCRIPT" --outgoing --output=x 2>&1); rc=$?
 [ "$rc" -eq 2 ] && [ ! -e "$O/x" ] && ok "--outgoing refuses a -led revision, exit 2" || bad "--outgoing refuses a -led revision, exit 2" "rc=$rc out=$out"
 
-# Under this script's LC_ALL=C the service_role row took 4 s on 5 MB of JWTs whose payloads differ in length, other rows 0.1 s; a commit of more ran past the hook's timeout.
+# Under this script's LC_ALL=C the service_role row took 4 s on 5 MB of JWTs whose payloads differ in length, other rows 0.1 s; a 9.4 MB commit took 7.2 s of the hook's 10.
 jwts() { # jwts <files> <bytes each>: jwt0.txt and on, each line a random token of that shape
   awk -v files="$1" -v size="$2" '
     function r(n,  s) { s = ""; while (length(s) < n) { x = x * 16807 % 2147483647; s = s substr("ABCDEFHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", int(x / 65536) % 63 + 1, 1) } return s }

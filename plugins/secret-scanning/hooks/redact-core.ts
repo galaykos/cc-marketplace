@@ -33,7 +33,7 @@ const VALUE_STOPS = { '"': /"/g, "'": /'/g, ' ': /["'`\s]/g }
 
 const KEY_BEGIN = /^-----BEGIN .*PRIVATE KEY( BLOCK)?-----$/
 const KEY_END = /-----END ([A-Z]+ )?PRIVATE KEY( BLOCK)?-----/g
-const KEY_HEADERS = ['Proc-Type:', 'DEK-Info:', 'Version:', 'Comment:']
+const KEY_HEADERS = ['Proc-Type:', 'DEK-Info:', 'Version:', 'Comment:', 'Hash:', 'Charset:', 'MessageID:']
 
 const LINE_BREAK = /\n|\\n/g
 const BASE64_CHAR = /[A-Za-z0-9+\/=]/

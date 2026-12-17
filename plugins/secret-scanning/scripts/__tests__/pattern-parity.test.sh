@@ -199,6 +199,14 @@ Comment: work key
 $KEY_BODY
 rotate it tomorrow" "$(masked 'a private key block')
 rotate it tomorrow"
+for header in "Hash: SHA256" "Charset: utf-8" "MessageID: 1a2b"; do
+  fx deny  "PGP private key block with no END, its header ${header%%:*}" "$PGP
+$header
+
+$KEY_BODY
+rotate it tomorrow" "$(masked 'a private key block')
+rotate it tomorrow"
+done
 jwt() { # jwt <payload> -> an HS256 token of that payload
   printf '%s.%s.%s' "$(printf '{"alg":"HS256","typ":"JWT"}' | base64 | tr -d '\n=')" "$(printf '%s' "$1" | base64 | tr -d '\n=' | tr '+/' '-_')" "$(run_of 43 "$RUN_W")"
 }
@@ -210,6 +218,11 @@ fx deny    "base64-encoded private key, masked to the end of its run" \
            "client-key-data: $(printf -- '-----BEGIN PRIVATE %s-----\n%s\n' KEY "$KEY_BODY" | base64 | tr -d '\n')
     token: x" "client-key-data: $(masked 'a base64-encoded private key')
     token: x"
+fx deny    "a one-line base64-encoded private key keeps the settings below it" "TLS_KEY=$(printf -- '-----BEGIN PRIVATE %s-----\n%sABC\n' KEY "$KEY_BODY" | base64 | tr -d '\n')
+DEBUG=true
+PORT=8080" "TLS_KEY=$(masked 'a base64-encoded private key')
+DEBUG=true
+PORT=8080"
 fx deny    "Azure account key in a connection string, masked to its padding" "AccountName=prod;AccountKey=$(run_of 86)==;EndpointSuffix=x" \
            "AccountName=prod;$(masked 'an Azure account key');EndpointSuffix=x"
 fx allow   "the Cosmos DB emulator's published key (an escaped + in a placeholder row)" "AccountKey=C2y6yDjf5/R+ob0N$(run_of 70)=="

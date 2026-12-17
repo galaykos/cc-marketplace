@@ -101,8 +101,8 @@ placeholder passes — it ends in `EXAMPLE` (AWS's own documentation convention,
 `AKIAIOSFODNN7EXAMPLE`), is one character repeated, or carries a
 placeholder word (`example`, `placeholder`, `changeme`, `your-`, `dummy`, `redacted`,
 `sample`, `fake`, `todo`, `xxxx`). Since 0.20.0 so do keys their vendors publish: the Azurite
-and Cosmos DB emulators' account key, and any Supabase key whose issuer is `supabase-demo`
-(the CLI's and the self-hosting example's). The repeated-character form is narrower than it
+and Cosmos DB emulators' account key, and Supabase's demo keys (the CLI's and the self-hosting
+example's, known by the issuer `supabase-demo` at the place where those two carry it). The repeated-character form is narrower than it
 reads and this line used to claim otherwise: it tests the WHOLE matched value, so
 `SECRET=` plus a run of zeros passes while `AKIA` plus sixteen zeros denies — the
 provider prefix is part of the match and breaks the repetition. Measured 2026-09-15;
@@ -113,6 +113,14 @@ heredoc around the guard.
 The test reads the VALUE only — `EXAMPLE_TOKEN=<real value>` still denies — and every
 match in a write is checked, so a placeholder beside a real key still denies. Residual,
 stated: a real secret that happens to contain one of those words passes.
+
+Shapes the key rows still miss, each run through `scan.sh` on 2026-12-17: a base64-encoded
+key that does not open the encoded text, such as a bundle with its certificate first (two
+start positions in three), or that has an `EC PARAMETERS` block first and is wrapped; an Azure
+account key after `=>` or `:=`, as `<add key="StorageAccountKey" value="…"/>`, in
+JSON held in a string, or under a numbered name (`AZURE_STORAGE_KEY1`); a Slack webhook whose
+slashes are escaped (`https:\/\/`, as PHP's `json_encode` writes them); and Supabase's newer
+`sb_secret_` key where no secret-like name stands before it.
 
 Since 0.3.0 the deny path has its own fixture harness (`scripts/__tests__/`,
 CI-globbed) — every pattern proven to deny, fail-open proven to stay open. Writing it
@@ -259,7 +267,8 @@ Residuals, stated:
 - **Private keys.** A key body arriving without its `BEGIN` line in the same text is never
   matched. A `BEGIN` literal, PGP's included (since 0.20.0), masks everything up to the next
   `END` literal in that text. A base64-encoded key wrapped over several lines is masked on its
-  first line only. A mask can name several labels joined by `, ` and can cover a large region.
+  first line only, though the question at submit speaks of the whole value: pick Cancel for such
+  a key. A mask can name several labels joined by `, ` and can cover a large region.
 - **Not scanned through `@`.** A mentioned PDF or image, which the engine sends as a
   document or image with no text to scan (the mention check's raw read of a compressed PDF
   matches nothing); an MCP resource mention; and text-bearing attachment kinds outside

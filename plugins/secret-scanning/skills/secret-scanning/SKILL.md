@@ -56,7 +56,7 @@ Two things that sentence does not cover, both verified by running the hook:
   carries no literal prefix: measured, `SECRET=` plus 26 zeros passes, while `AKIA` plus
   sixteen zeros **denies** — the prefix breaks the repetition. For a provider shape use
   a word, not a run of zeros. Published keys pass too: the Azurite and Cosmos DB emulators' account key,
-  and a Supabase key issued by `supabase-demo`. Every match in a write is tested, so a placeholder beside
+  and the demo keys of Supabase's CLI and self-hosting example. Every match in a write is tested, so a placeholder beside
   a real key still denies, and `EXAMPLE_TOKEN=<real value>` still denies. Residual: a
   real secret containing one of those words passes.
 - **"Already in the file" holds for `Edit`/`MultiEdit` only.** Those pass just

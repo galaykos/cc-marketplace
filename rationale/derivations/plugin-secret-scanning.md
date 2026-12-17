@@ -536,7 +536,7 @@ Where each shape comes from:
 - Azure: an account key is 64 bytes, so 86 base64 characters and `==`. A sha512 digest has the same shape (a lockfile's `integrity`), so the row needs a name ending in `account`, `storage` or `access` and `key`: the connection string, the az CLI's `AZURE_STORAGE_KEY`, `primary_access_key` in a Terraform state. The label says account key because a Cosmos DB connection string uses the same name and length.
 - Supabase: an anon key and a `service_role` key differ only in the payload, so the row looks for `"service_role"`, quotes included, inside the base64. Base64 spells a word three ways, by its byte offset modulo 3: one fragment each, cut to the characters that do not depend on the neighbours. The name is not needed, so the assigned row is unchanged. `eyJ` starts the header; the payload starts `ey` only, because an indented one begins `eyAg`.
 - Encoded PEM: three fragments of `PRIVATE KEY`, the same way, after the encoded `-----BEGIN `. It matches the value, not the name `client-key-data`, so a TLS secret's `tls.key` denies too. At least 20 characters must follow, so code that compares against the encoded header alone passes. The gap of 120 lets an `EC PARAMETERS` block stand before the key.
-- PGP: the private key row takes an optional ` BLOCK`. `redact-core.ts` takes it in its BEGIN and END forms, and reads `Version:` and `Comment:` as header lines, or a block pasted without its END would be masked on its BEGIN line only.
+- PGP: the private key row takes an optional ` BLOCK`. `redact-core.ts` takes it in its BEGIN and END forms, and reads PGP's armour headers (`Version`, `Comment`, `Hash`, `Charset`, `MessageID`) as header lines, or a block pasted without its END would be masked on its BEGIN line only.
 
 Released by a fragment, as placeholder rows: Azurite's key and the Cosmos DB emulator's key by their first 16 characters, and the issuer `"supabase-demo"` at the offset where the Supabase CLI's demo key and the self-hosting `.env.example`'s both carry it. The Cosmos DB key was not in the probe: the Azure row would have started to deny it. These are the first placeholder rows without flag `i`.
 
@@ -549,12 +549,14 @@ Measured 2026-12-16, median of 9, old rows against new: a one-line Write 52 and 
 Residual:
 
 - The encoded-key row reads the whole body, so the mask can cover it, and a placeholder word can occur there by chance: 0.19% of random RSA-2048 bodies and 0.33% of RSA-4096 ones, 20,000 each. Such a key passes.
-- An encoded key wrapped over several lines denies on its first line, and the mod masks that line only.
-- A `service_role` key with more than 200 payload characters after the role, or a header over 103, is missed. A live key signed with the issuer `supabase-demo` is released.
+- An encoded key wrapped over several lines denies on its first line, and the mod masks that line only, though its question speaks of the value. Masking on as after a PEM `BEGIN` with no `END` was tried on 2026-12-17 and taken back: after a one-line key with no padding it removed `DEBUG=true` and `PORT=8080`, whose characters are all base64. One with an `EC PARAMETERS` block first is missed when wrapped, since no single line holds both marks.
+- The encoded-key row knows `-----BEGIN ` at byte offset 0 only, so a key behind a certificate, or behind one blank line, is missed in two of three positions.
+- An Azure key is missed after `=>` or `:=`, as `<add key="StorageAccountKey" value="…"/>`, in JSON held in a string, and under a numbered name. A webhook with `\/` for `/` is missed, and so is Supabase's newer `sb_secret_` key where no secret-like name stands before it. Run on 2026-12-17.
+- A `service_role` key with more than 200 payload characters after the role, or a header over 103, is missed. A live key whose payload carries the issuer `supabase-demo` at the demo keys' offset is released; at the two other offsets it denies.
 - An Azure key with no such name beside it (an argument, `AZURE_KEY=`) is missed.
 - The slowest 1 MB found for `scan.sh`: JWTs that repeat the encoded role ten times in each payload, 1.6 s, and 4,765 real-shaped `service_role` keys, 1.4 s. An earlier run recorded 7 s on a text it did not keep; ten shapes of it tried on 2026-12-16 took at most 2.6 s with the bounded row.
 
-Harness: 45 new cases in `scan-hook.test.sh`, 24 of which fail on the old rows; 8 new fixtures in `pattern-parity.test.sh`, 5 of which fail on the old rows and core. Removing any one alternative, fragment, exemption or `BLOCK` turns a case red.
+Harness: 46 new cases in `scan-hook.test.sh`, 24 of which fail on the old rows; 12 new fixtures in `pattern-parity.test.sh`, 9 of which fail on the old rows and core. Removing any one alternative, fragment, exemption or `BLOCK` turns a case red.
 
 ## plugins/secret-scanning/hooks/redact.ts
 

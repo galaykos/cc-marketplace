@@ -160,6 +160,7 @@ deny_as "kubeconfig client key behind its P-384 EC PARAMETERS block" "a base64-e
   "client-key-data: $(pem64 'EC PARAMETERS' "$(printf 'BgUrgQQAIg==\n-----END EC PARAMETERS-----\n-----BEGIN EC PRIVATE %s-----\n%s' KEY "$(run_of 64)")")"
 deny_as "base64-encoded OpenSSH key"            "a base64-encoded private key" "key: $(pem64 'OPENSSH PRIVATE KEY' "$(run_of 64)")"
 allow "kubeconfig client certificate"           Write "    client-certificate-data: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUM$(run_of 60 "$MIX")"
+allow "PEM certificate"                         Write "$(printf -- '-----BEGIN CERTIFICATE-----\n%s\n-----END CERTIFICATE-----' "$(run_of 64)")"
 allow "encoded private key header, no body"     Write "if strings.HasPrefix(v, \"$(pem64 'PRIVATE KEY' '')\") {"
 PGP_BODY="$(run_of 64 "$MIX")"
 deny_as "PGP private key block"                 "a private key block" "-----BEGIN PGP PRIVATE ""KEY BLOCK-----
