@@ -144,6 +144,8 @@ SB_FIRST=$(jwt "{\"role\":\"service_role\",\"iss\":\"supabase\",$SB_TIMES}"); SB
 deny_as "Supabase service_role key, named"      "a Supabase service_role key" "SUPABASE_SERVICE_ROLE_KEY=$SB_SVC"
 deny_as "Supabase service_role key, bare"       "a Supabase service_role key" "createClient(url, \"$SB_SVC\")"
 deny_as "service_role key, the role claim first" "a Supabase service_role key" "k: $SB_FIRST"
+LONG_AUD=$(printf 'Ab3%.0s' {1..70}); SB_LATE=$(jwt "{$SB,\"aud\":\"$LONG_AUD\",\"role\":\"service_role\",$SB_TIMES}")
+deny_as "service_role key, the role claim past 200 characters of payload" "a Supabase service_role key" "k: $SB_LATE"
 deny_as "service_role key, an indented payload" "a Supabase service_role key" "k: $(jwt "$(printf '{  \n    "role": "service_role",\n    "iss": "supabase"\n}')")"
 allow "Supabase anon key"                       Write "createClient(url, \"$SB_ANON\")"
 allow "Supabase CLI's local demo service_role key" Write \

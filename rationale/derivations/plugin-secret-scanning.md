@@ -542,17 +542,19 @@ Released by a fragment, as placeholder rows: Azurite's key and the Cosmos DB emu
 
 Bounds: BSD grep takes no repeat above 255. `{10,100}` on the JWT header keeps JavaScript linear; without it a 60 kB line of `eyJ` took 1,070 ms, with it 5 ms (`pattern-parity.test.sh` times it).
 
-Measured 2026-12-16, median, old rows against new: a one-line Write 51 and 72 ms, 1 MB of base64 282 and 369 ms, 1 MB of anon keys 286 and 389 ms; `output-scan.sh` on one line 15 and 18 ms. Every tracked text file of this repository, 300,029 lines, gave no new match.
+The payload before the role has no bound. With `{0,200}` there, GNU grep under the C locale, which `scan-range.sh` runs in, slowed down on payloads of varied length: 5.3 MB of JWTs with payloads of 50 to 195 characters took the row 4.0 s, and 0.1 s under C.UTF-8. A commit of ten such files, 9.4 MB, then cost `commit-scan.sh` 7.2 s of its 10. Without the bound it costs 0.5 s, and the row finds a role past 200 characters too. A `.ey` must come first, so JavaScript stays linear. Giving `scan-range.sh` a UTF-8 locale was the other way out, and was not taken: in a file that is not UTF-8, a row with a negated class would stop at the first stray byte.
+
+Measured 2026-12-16, median of 9, old rows against new: a one-line Write 52 and 75 ms, 1 MB of base64 310 and 409 ms, 1 MB of anon keys 299 and 388 ms; `output-scan.sh` on one line 15 and 18 ms. Every tracked text file of this repository, 300,840 lines, gave no new match.
 
 Residual:
 
 - The encoded-key row reads the whole body, so the mask can cover it, and a placeholder word can occur there by chance: 0.19% of random RSA-2048 bodies and 0.33% of RSA-4096 ones, 20,000 each. Such a key passes.
 - An encoded key wrapped over several lines denies on its first line, and the mod masks that line only.
-- A `service_role` key with more than 200 payload characters on one side of the role, or a header over 103, is missed. A live key signed with the issuer `supabase-demo` is released.
+- A `service_role` key with more than 200 payload characters after the role, or a header over 103, is missed. A live key signed with the issuer `supabase-demo` is released.
 - An Azure key with no such name beside it (an argument, `AZURE_KEY=`) is missed.
-- A 1 MB line built of JWT-shaped text with the encoded role repeated ten times in each payload took `scan.sh` 7 s of its 10 s timeout. 1 MB of 4,500 real-shaped `service_role` keys took 2.5 s.
+- The slowest 1 MB found for `scan.sh`: JWTs that repeat the encoded role ten times in each payload, 1.6 s, and 4,765 real-shaped `service_role` keys, 1.4 s. An earlier run recorded 7 s on a text it did not keep; ten shapes of it tried on 2026-12-16 took at most 2.6 s with the bounded row.
 
-Harness: 44 new cases in `scan-hook.test.sh`, 23 of which fail on the old rows; 8 new fixtures in `pattern-parity.test.sh`, 5 of which fail on the old rows and core. Removing any one alternative, fragment, exemption or `BLOCK` turns a case red.
+Harness: 45 new cases in `scan-hook.test.sh`, 24 of which fail on the old rows; 8 new fixtures in `pattern-parity.test.sh`, 5 of which fail on the old rows and core. Removing any one alternative, fragment, exemption or `BLOCK` turns a case red.
 
 ## plugins/secret-scanning/hooks/redact.ts
 
