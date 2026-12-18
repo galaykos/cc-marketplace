@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "b6e6b3fddb899ce378dbaaa87f5f05758e21252443db1783cf9f83b767512f6f",
-    "reason": "templates/reminder-hook.sh.tmpl (renders only Claude Code hooks), the smoke harness and a derivation note."
+    "digest": "4dd7f1e0fcbb6c9499cb23d5a37322f2cde77c555ebff11cb5bacf78262320c7",
+    "reason": "Gate data (trigger corpus, mutation registry, removed-plugin reasons, context-budget baselines), smoke harnesses, derivation notes and the prompt-shape block of Claude hooks; no build input reads them."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -10,19 +10,19 @@
     "reason": "Personal launcher for Git-backed local installation, preview, refresh and removal."
   },
   "api-design": {
-    "decision": "adapted",
-    "digest": "70d65677f9b4ff38dede6c962d8bbd885d1ce946d0bd9862ede20a6161c7bae8",
-    "reason": "Native check-contract workflow. Reuse selected references per catalog.py."
+    "decision": "shared",
+    "digest": "2b5746f0eb0017f2aa5196999f948bbe846828afb2bb802b7d7dfdc710174ac0",
+    "reason": "graphql-grpc and docs-upkeep moved to api-design/references with their text intact; catalog.py GUIDES now selects the reference paths. The reminder hook change is Claude-only."
   },
   "approaches": {
-    "decision": "adapted",
-    "digest": "cd9e0854f26a9927e1fbc7e06849d37cd98e6fed24156a41fbbb184fcb73b9a9",
-    "reason": "Native compare-options workflow. Reuse selected references, resources, scripts per catalog.py."
+    "decision": "claude-only",
+    "digest": "395137f2633f3e40a60cf054e6edd4ad4b0da3a46dc8116e340222f79128620b",
+    "reason": "Regenerated remind.sh (UserPromptSubmit reminder); the Codex build copies no approaches hook."
   },
   "ask-ledger": {
     "decision": "claude-only",
-    "digest": "5d5f614c00fda0557368586539212154aba8bbb366c51c1aeb35c1451314341f",
-    "reason": "ledger.sh name extraction; no ask-ledger file is copied into the Codex build."
+    "digest": "dcd3ee4b390610af6426888ce81f3469a159bfde0e7266e9ed35f91b621a7cd6",
+    "reason": "Stop gate and prompt ledger hooks; no ask-ledger file is copied into the Codex build."
   },
   "brain": {
     "decision": "adapted",
@@ -31,8 +31,8 @@
   },
   "candor": {
     "decision": "claude-only",
-    "digest": "56cee1d64d5291c4ed7112f743ba48293b1a53c4905db44a8611fab4d04e5c1e",
-    "reason": "avert.sh is a Claude Code PreToolUse hook; catalog.py ports no candor hook to Codex."
+    "digest": "8582ee863c7e84103c99d62167a355084004d48178b9b1bc66df696aba38958e",
+    "reason": "Stop gate run clause and terse mode hook; the Codex build copies no candor hook."
   },
   "code-architecture": {
     "decision": "adapted",
@@ -41,18 +41,18 @@
   },
   "code-review": {
     "decision": "claude-only",
-    "digest": "430e80e1f79be19f20c45384f111fbd8e6987a58570ae3c67df0a666a68d7223",
-    "reason": "commands/review.md and the code-reviewer agent are not part of the Codex port."
+    "digest": "9fa4e0659d2b83db46a9be1ae2f8034f2a703ef44e0af69ea4ae50cb724cb5f2",
+    "reason": "Comment guard, density and review-debt hooks, the comment-discipline skill and a new eval case; none is in catalog.py SCRIPTS or GUIDES."
   },
   "command-guard": {
     "decision": "shared",
-    "digest": "2b175fa57aaac01b64ad4a66a4445580a4b629ed66c005c79df422b4484d67de",
-    "reason": "destructive-guard.sh is copied as is (check-command); the mkfs and mktemp rules reach Codex through that copy."
+    "digest": "1276b9da43f1c89664839476a1dd66ad2c465426391da75d242b7b1421dc7fe8",
+    "reason": "destructive-guard.sh is the Codex check-command hook; the tmpfs container and same-command volume allowances carry over. The session-born env file allowance reads transcript_path; unverified under Codex, where without it the file keeps asking."
   },
   "craft-layer": {
     "decision": "shared",
-    "digest": "271a88128fd24680367b851b6ea8844a6ba1a8e77937bd1d629a4a75536cc39f",
-    "reason": "GUIDES copies these sections into Codex references; repository paths become file-relative paths or skill names, and component blocks route to ui-libraries skills. Neither path form resolves in the Codex flat references/ layout, no worse than before."
+    "digest": "f3419bf16c815bda83c841661c8418d13ca060add4c8048ac7d87acc51ab96c3",
+    "reason": "Five motion skills moved to motion-tiers/references with their text intact; catalog.py GUIDES now selects the new reference paths."
   },
   "database": {
     "decision": "shared",
@@ -60,9 +60,9 @@
     "reason": "guard.sh is copied into the Codex package (catalog.py PreToolUse guard.sh); Codex gets the rewrite dedupe and a state dir under .cc-artifacts/database."
   },
   "debugging": {
-    "decision": "adapted",
-    "digest": "72f53d699cb5839d54e57cfc342b2b3bd661d88fc513b8529f0184f69b4716df",
-    "reason": "Native isolate-failure workflow. Reuse selected scripts per catalog.py."
+    "decision": "claude-only",
+    "digest": "543cf895c78b493d52a1adde2f7b5fa88042c22be40355053654d76feb4bebad",
+    "reason": "Regenerated remind.sh (UserPromptSubmit reminder); the Codex build copies no debugging hook."
   },
   "design-kit": {
     "decision": "shared",
@@ -75,9 +75,9 @@
     "reason": "Native audit-deployment workflow. Reuse selected references, scripts, checks per catalog.py."
   },
   "git-workflow": {
-    "decision": "claude-only",
-    "digest": "75cd2015b08befea86fa44db1be1dc598331b935dfe0824c679a42579fb0a58f",
-    "reason": "where-we-stand.sh, its skill and the branch-completion step are not ported: the Codex finish-branch package copies gone-branches.sh and review-threads.sh only (a release PR can add the script)."
+    "decision": "adapted",
+    "digest": "641a01d7170550fff814c194f36ac9f8af6f38892752b11737c819c5fae90beb",
+    "reason": "New scripts/combine-branches.sh and stacking guidance in branch-completion; Codex finish-branch copies neither, so porting them is separate work for the release PR."
   },
   "hindsight": {
     "decision": "claude-only",
@@ -90,9 +90,9 @@
     "reason": "Native develop-laravel workflow. Reuse selected references, resources, scripts per catalog.py."
   },
   "overseer": {
-    "decision": "adapted",
-    "digest": "999ac678871ea1e2ac6129c2fc4abfa9c97be2f18264d059dd8bcaf61bcf2158",
-    "reason": "Native track-milestones workflow. Review behavior manually because no plugin files are copied."
+    "decision": "claude-only",
+    "digest": "7c30cc3dbc2d8681b762ca04fa44d57396a7c385741861532b531e41dac0d13e",
+    "reason": "kinds.tsv and capability-map skill names; the Codex build copies only roadmap.py and roadmap.md."
   },
   "plugin-updater": {
     "decision": "claude-only",
@@ -106,8 +106,8 @@
   },
   "secret-scanning": {
     "decision": "shared",
-    "digest": "ede7c59dd397b7a47b313ad329678ab4272fa8a8c21d54753c036aed87396f06",
-    "reason": "commit-scan.sh is copied as is; only its deny text changed, and its settings and /config wording reads as advice in Codex."
+    "digest": "135647820e2d192061c4adb1bd6c94dcfa5fba220035cc2e9b4508377603a4f5",
+    "reason": "patterns.tsv placeholder rows (fixture, 0123456789, <password> URL template) reach the copied scan.sh check unchanged."
   },
   "security": {
     "decision": "adapted",
@@ -121,28 +121,28 @@
   },
   "skill-router": {
     "decision": "claude-only",
-    "digest": "600c9bce06acbe25ea2b1907ea0621678edbc66f045bed58f7a5ad5ead915950",
-    "reason": "Codex selects skills using the native descriptions."
+    "digest": "328a4e75ccc30d9b47ab8bac796d8494bd609cb16abe0104ac5a1c79582bef6b",
+    "reason": "Host-only plugin (route.sh nudges, rules.tsv); not built for Codex."
   },
   "stack-scan": {
     "decision": "claude-only",
-    "digest": "c151f87028392b435327fccbe0adeacc8b61298551363e37ca15b0dc5d902d30",
-    "reason": "Only plugin-scout's catalog.md changed; the Codex port does not take the catalog."
+    "digest": "51af5b5490d70b0ded265987d955d771a0dbea05832e6b4a530097173c5a097c",
+    "reason": "plugin-scout catalog and official-complements reference; Codex copies only installed-versions and package-hygiene."
   },
   "task-runner": {
-    "decision": "adapted",
-    "digest": "2ebac50167ed71d9562a18ff466591c7b8556fa29f379e1a38783f255b5627f7",
-    "reason": "Native run-cards workflow. Reuse selected scripts per catalog.py."
+    "decision": "claude-only",
+    "digest": "8d642cdaabad69dcbc1f0c2cf58ac75ecadf03fd9cfac73019e05619b7590491",
+    "reason": "Four eval cases and a README section; no build input reads evals."
   },
   "taskmaster": {
     "decision": "claude-only",
-    "digest": "bc1de7a03fc98968861dfddca430db1e49eac8e6b1d3811eb555f0f38bf4b06b",
-    "reason": "Only the UserPromptSubmit reminder hook changed; Codex ports no taskmaster prompt hook."
+    "digest": "13a71d5caffe839482600bfa10ca591546538aab49316bd37a2551a3b889432e",
+    "reason": "coverage-check builds its matrix inline and the reminder skips the Create PR prompt; Codex plan-cards already checks coverage with coverage_ids.py and copies no taskmaster hook."
   },
   "testing": {
     "decision": "shared",
-    "digest": "524674c932c5c9a2586e38d3500e56672952cf970bf73ff0fc8c53cec7929853",
-    "reason": "flake-hunt.sh is copied into the Codex verify-behavior package; Codex gets the per-axis verdicts and the narrower duration strip."
+    "digest": "c888cde5bb6a9176782a6eb5cd297910fdf0bdd20d54beab34307727d4efbc84",
+    "reason": "protect-tests.sh is a copied Codex check; method calls named pending and the once-per-file note carry over (note key: transcript_path, else session_id)."
   },
   "ui-libraries": {
     "decision": "adapted",
@@ -151,8 +151,8 @@
   },
   "ui-ux": {
     "decision": "claude-only",
-    "digest": "33d0938c60a3a719953f8dba93dbbedc7fcbb9bbbcfc38ffff1a4c332139d1a1",
-    "reason": "ui-check.sh Stop hook only; catalog.py copies no ui-ux hook."
+    "digest": "65f9f58a949c4dd65912cfb7cd929864159b5a82824093c6faf4f164fbb1085b",
+    "reason": "ui-check Stop hook and a theming-system path; neither is in catalog.py CHECKS or GUIDES."
   },
   "ultra-deep-research": {
     "decision": "adapted",

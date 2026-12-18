@@ -582,6 +582,10 @@ cc_prompt_unpaste — stdin filter: each <pasted_content …>…</pasted_content
   goes, text on the tag's own line stays, a line left blank by a cut is dropped. An
   opening tag with no closing tag anywhere after it is cut alone (to its `>`), and the
   text after it stays; without a `>` the line stays as it was.
+cc_prompt_unrelay — stdin filter: while the text opens with <hc from=, drops one
+  coordinator relay through its matching </hc> (each nested <hc from= one level deeper)
+  and the blank space after it; a relay with no closing tag leaves nothing. Text opening
+  with anything else passes through whole. One awk pass, linear in the prompt.
 cc_prompt_ship_only <text> <verb-ERE> — status 0 when the text has at least one
   <verb-ERE> match and every match is create, add, open or make governing a ship noun:
   the verb, any of a fixed list of determiners and modifiers (a, the, new, draft,
@@ -593,6 +597,7 @@ cc_prompt_ship_only <text> <verb-ERE> — status 0 when the text has at least on
   release only when the text also names a PR, pull request, commit or `git`, a joined
   name sits beside the noun, or feature/hotfix/release precedes it.
   A hyphen-, slash-, dot- or underscore-joined token is one word with no verb in it.
+  Status 0 too when the text opens <create-pr-command>, the desktop app's Create PR button.
 cc_prompt_question <text> <verb-ERE> — status 1 when the ERE is empty. Status 0 when
   the text ends in `?` and holds no <verb-ERE> match and no request form (can/could/
   would/will you|u|we|someone|anyone, please, why, any idea|ideas); or holds "don't
@@ -685,6 +690,16 @@ The cc_prompt_frame contract; kept as one line without its last clause:
 cc_prompt_frame <prompt>: status 0 when <prompt> opens as a harness frame or a host /loop tick, or a line opens with the hand-back
   marker — not a human turn.
 ```
+
+### 2026-12-18: relays, frames and the Create PR button
+
+Measured over the 436 main-session transcripts written 2026-12-01 to 12-18, counting UserPromptSubmit attachments per prompt (older plugin versions included): typed prompts drew 1.15 on average (2,337 prompts, max 6); coordinator relays opening `<hc from=` 2.67 to 3.76 (78, max 6); the desktop app's `<create-pr-command>` 5.14 (7, max 6); task notifications 0.43 to 1.01 (5,970), almost all of it candor's budget line. The first typed prompt after a compaction drew 1.24 (87): the one-shot markers outlive a compaction, so it is no worse than any typed prompt.
+
+- No opener joined `cc_prompt_frame`. `<hc from=` and `<relay from="coordinator"` are coordinator relays, kept out of the shared list by the relayQuiet review (§ templates/reminder-hook.sh.tmpl). `<wake reason="mention">` carries a person's message (`from="human"`); `<create-pr-command>`, `<artifact-view-context>` and `<bash-input>` are a person's own action.
+- `<create-pr-command>` stays a typed prompt, and `cc_prompt_ship_only` reads it as a ship ask: its body is the host's steps ("stage and commit them", "Write a title"), and taskmaster's reminder spoke on 7 of 7 presses. review-debt reads its own ship words, so the review line before a PR stays.
+- `cc_prompt_unrelay` is the relayQuiet strip moved into the block; candor's `mode.sh` reads it to drop the budget line on a bare relay (plugin-candor.md § mode.sh).
+- Hooks that do not call `cc_prompt_frame`, by decision: candor's `mode.sh` (a frame's reply reaches a person), review-debt's count line (a frame is often the coordinator's merge turn), `fix-chain.sh`, `unread-pick.sh` and `restore-notice.sh` (they read state, not the prompt), the boost hooks (none fired on a frame) and approaches' `consult-remind.sh` (5 relays, no frame).
+- A `<system-reminder>` the desktop app writes before a typed prompt (worktree or fork notice) is in the transcript, but on the one prompt that can show it the payload lacked it: four frame-honouring hooks spoke there. Inferred, not probed.
 
 ## templates/blocks/heredoc-bodies.md
 
@@ -1443,7 +1458,7 @@ The trivial skip let an auth change through: withheld on the block's prompt-side
 - `cc_plugin_off`: an installed sibling the settings turn off counts as absent. Versioned layout only: there the marketplace is the directory above the plugin, so the key is exact; a source checkout is not governed by enabledPlugins. Residual: server-managed settings, `managed-settings.d`. A sibling no file lists counts as absent once this plugin is listed as on: installed at local scope in another project, its directory is in the shared cache all the same.
 - `routes` is a key `generate.sh` derives (`routeNeeds` or `routeAlso`): the sibling test used to render for `routeNeeds` alone, so a manifest with only `routeAlso` called a function that was not there.
 
-`relayQuiet` (2026-12-18, taskmaster only). A coordinator relay, a prompt opening `<hc from="…">`, is already-clarified work, so the clarify reminder is noise there. A first version put `<hc from=` in the shared prompt-shape frame list (PR #408); Claude Code's review showed it silenced seven more hooks a relayed worker benefits from (candor's preamble, skill-router's routing, ask-ledger, code-review's ship nudge on a relayed "merge, then push") and ignored the user's own text after `</hc>`. The flag is the narrow form: only the hook whose misfire was measured takes it, and the text after a closed relay is judged alone. A second review of the flag found the first strip, `${prompt#*</hc>}`, quadratic (1.8 s on a 120 KB relay), blind to a second relay or a quoted `</hc>`, deaf to a frame after the relay, and overwriting `$prompt` that the rank key and `cc_prompt_scheduled` read; the strip is now one awk pass counting nesting, the remainder goes through `cc_prompt_frame`, and `$prompt` is restored before the key.
+`relayQuiet` (2026-12-18, taskmaster only). A coordinator relay, a prompt opening `<hc from="…">`, is already-clarified work, so the clarify reminder is noise there. A first version put `<hc from=` in the shared prompt-shape frame list (PR #408); Claude Code's review showed it silenced seven more hooks a relayed worker benefits from (candor's preamble, skill-router's routing, ask-ledger, code-review's ship nudge on a relayed "merge, then push") and ignored the user's own text after `</hc>`. The flag is the narrow form: only the hook whose misfire was measured takes it, and the text after a closed relay is judged alone. A second review of the flag found the first strip, `${prompt#*</hc>}`, quadratic (1.8 s on a 120 KB relay), blind to a second relay or a quoted `</hc>`, deaf to a frame after the relay, and overwriting `$prompt` that the rank key and `cc_prompt_scheduled` read; the strip is now one awk pass counting nesting, the remainder goes through `cc_prompt_frame`, and `$prompt` is restored before the key. Later the same day the strip moved into the prompt-shape block as `cc_prompt_unrelay`, so candor's `mode.sh` reads a relay with the same grammar.
 
 
 ## templates/boost-hook.sh.tmpl

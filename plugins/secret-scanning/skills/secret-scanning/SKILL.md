@@ -34,7 +34,7 @@ agree, so the file wins), and when that file is missing or malformed the guard d
 - **Credential in a URL** — a `postgres://`/`postgresql://`, `mysql://`, `mongodb://` (plus
   `+srv`), `redis://`/`rediss://`, `amqp://`/`amqps://` or `http://`/`https://` scheme whose authority carries inline userinfo with a
   password of 6+ characters. A `${VAR}` or `{{ … }}` password is the correct shape and
-  passes, as does a scheme outside that list. So does a well-known local-dev default: the password `password`,
+  passes, as do a `<password>` template (`<` is not legal there unencoded) and a scheme outside that list. So does a well-known local-dev default: the password `password`,
   `postgres`, `secret`, `docker`, `laravel` or `mariadb` at `localhost`, `127.0.0.1`, `0.0.0.0`, `[::1]` or `host.docker.internal`
   (any other host or password denies; `patterns.tsv` holds the list).
 - **Slack webhook URL** — a token of 16 or more letters or digits after `hooks.slack.com/services/T…/B…/`.
@@ -52,7 +52,7 @@ Two things that sentence does not cover, both verified by running the hook:
   VALUE, never the variable name: it ends in `EXAMPLE` (so AWS's own documentation key
   `AKIAIOSFODNN7EXAMPLE` passes — it is *not* denied), or it carries `example`,
   `placeholder`, `changeme`, `your-`, `dummy`, `redacted`, `sample`, `fake`, `todo`,
-  `xxxx`. A whole value of one repeated character also passes, but only where the match
+  `xxxx`, `fixture` or the run `0123456789`. A whole value of one repeated character also passes, but only where the match
   carries no literal prefix: measured, `SECRET=` plus 26 zeros passes, while `AKIA` plus
   sixteen zeros **denies** — the prefix breaks the repetition. For a provider shape use
   a word, not a run of zeros. Published keys pass too: the Azurite and Cosmos DB emulators' account key,

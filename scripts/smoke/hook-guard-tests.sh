@@ -422,6 +422,11 @@ pin_case "plugins/approaches/hooks/remind.sh [ship-only prompt]" silent on appro
 # api-design's regex holds nouns, so ship_only reads its shipVerbs key; it spoke here while regex was passed.
 pin_case "plugins/api-design/hooks/remind.sh [ship-only prompt]" silent on api-design remind.sh 'create a PR for the webhook changes'
 pin_case "plugins/api-design/hooks/remind.sh [work beside a ship step]" speaks on api-design remind.sh 'add the webhook handler and create a PR'
+# The desktop app's Create PR button (harvest 2026-12-18) is a person's ship ask; its body is the host's steps (stage and commit, push,
+# write a title), and taskmaster's reminder spoke on all seven measured presses. The tag quoted mid-prompt is the user's own text.
+CPR=$(printf '<create-pr-command>\n## Overview\n\nCreate a pull request for the changes in this session, ready for review (not a draft).\n\n## Steps\n\n1. Check for uncommitted changes. If any exist, stage and commit them with a message that describes what changed and why.\n2. Push the branch to the remote.\n3. Open the PR with `gh pr create`. Write a title that summarizes the change and a body that covers what changed and why.\n4. Report the PR URL when done.\n\n## Target\n\nRepository: owner/repo\nBranch: feature/export\n</create-pr-command>')
+pin_case "plugins/taskmaster/hooks/remind.sh [Create PR button]" silent on taskmaster remind.sh "$CPR"
+pin_case "plugins/taskmaster/hooks/remind.sh [a create-pr-command tag mid-prompt]" speaks on taskmaster remind.sh 'fix the parser that drops <create-pr-command> tags'
 
 for spec in \
   "debugging|remind.sh|/debugging:debug|the login test is failing again, I tried three things and nothing works" \

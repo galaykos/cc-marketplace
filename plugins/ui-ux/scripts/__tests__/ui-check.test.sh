@@ -180,6 +180,52 @@ bashc "npm run dev"; edit "$P/src/C.tsx"
 fire
 expect "a dev-server start after a declined block ends the decline: block" is_block '.reason | contains("src/C.tsx")'
 
+# Harvest 2026-12-18: a coordinator was sent back after each subagent's UI edit; an unchecked change set blocks once per turn chain.
+new_case; listed; in_sub c1 true; edit "$P/src/Hero.tsx"; in_main
+fire
+in_sub c2 true; browse; in_main; in_sub c3 true; edit "$P/src/Footer.tsx"; in_main
+fire
+expect "a subagent's browser call does not end the parent's decline: the next subagent's edit only prints" is_notice \
+  '.systemMessage | contains("Footer.tsx") and contains("not taken up")'
+in_sub c4 true; bashc "sed -n 1,80p vite.config.ts"; bashc "npm run dev"; edit "$P/src/Nav.tsx"; in_main
+fire
+expect "a subagent's dev-server start does not end it either" is_notice '.systemMessage | contains("Nav.tsx") and contains("not taken up")'
+browse; in_sub c5 true; edit "$P/src/Nav.tsx"; in_main
+fire
+expect "after the parent's own browser call, a file only printed during the decline counts as named: only prints" is_notice \
+  '.systemMessage | contains("Nav.tsx") and contains("already named")'
+
+new_case; listed; in_sub s1 true; edit "$P/src/Hero.tsx"; in_main
+fire
+browse; in_sub s2 true; edit "$P/src/Hero.tsx"; in_main
+fire
+expect "after the parent's own browser call, a file already named since the person last spoke only prints" is_notice \
+  '.systemMessage | contains("Hero.tsx") and contains("already named")'
+in_sub s3 true; edit "$P/src/Pricing.tsx"; in_main
+fire
+expect "beside it, a file not yet named in this turn chain blocks once" is_block '.reason | contains("src/Pricing.tsx")'
+browse; said "Now the footer, please."; in_sub s4 true; edit "$P/src/Hero.tsx"; in_main
+fire
+expect "the person's next prompt starts a new turn chain: the same file blocks again" is_block '.reason | contains("src/Hero.tsx")'
+
+new_case; listed; LONG="src/components/marketing/sections/testimonials/TestimonialCarousel.vue"
+bashc "$(printf "cat > %s <<'EOF'\n<template/>\nEOF" "$LONG")"
+fire
+browse; in_sub t1 true; edit "$P/$LONG"; in_main
+fire
+expect "a Bash-written file named in a block (a path past 57 bytes) counts as named when a subagent edits it later" is_notice \
+  '.systemMessage | contains("TestimonialCarousel.vue") and contains("already named")'
+
+new_case; listed; in_sub v1 true; edit "$P/src/Card.tsx"; browse; edit "$P/src/Card.tsx"; in_main
+fire
+expect "a file a subagent already checked in a browser, then touched again: only prints" is_notice '.systemMessage | contains("Card.tsx")'
+in_sub v2 true; edit "$P/src/Other.tsx"; in_main
+fire
+expect "beside it, a file no browser call has seen still blocks" is_block '.reason | contains("src/Other.tsx")'
+new_case; listed; edit "$P/src/Card.tsx"; browse; edit "$P/src/Card.tsx"
+fire
+expect "the session's own browser call marks nothing checked: its own re-edit blocks" is_block '.reason | contains("src/Card.tsx")'
+
 new_case; listed; edit "$P/src/App.tsx"; browse
 fire
 expect "a browser call after the UI edit: silent" is_silent

@@ -86,7 +86,8 @@ Families: framework schema resets (Laravel, Rails, Django, Prisma, Sequelize,
 TypeORM, Knex, Alembic, Doctrine, Flyway, Liquibase, Supabase, WP-CLI, and since 0.12.0 EF Core's
 `dotnet ef database drop` and Ecto's `mix ecto.drop|reset`, in a `mix do` too) ·
 executed `DROP TABLE/DATABASE/SCHEMA`, `ALTER TABLE … DROP COLUMN`, `TRUNCATE`, `dropdb`,
-`FLUSHALL`, `dropDatabase()`, a collection's `.drop()`, `deleteMany({})` · `rm -rf` on
+`FLUSHALL`, `dropDatabase()`, a collection's `.drop()`, `deleteMany({})` (a SQL one passes in a container whose data
+directory is tmpfs, below) · `rm -rf` on
 `/`, `~`, `$HOME`, `.`, `.git` (history, stashes and reflog nothing restores), a
 target whose shell value is only backslashes (`\` ending the command, `'\'`, `\\`,
 `"\\"`, read off `rm`'s own words and off a shell's `-c` script or `eval`'s arguments, so a
@@ -98,13 +99,13 @@ file called `\`, so the deny costs nothing there), a
 top-level system directory, or a temp ROOT (`/tmp`, `/private/tmp`, `/var/tmp`,
 and their `/*` spellings — those hold every other process's scratch state, not
 just this session's) · `rm` of a secrets env file (`.env`, `.env.*`): named without a directory in
-every state, and since 0.12.0 at any path when it exists, is no symlink, lies in no build directory and git has no clean copy; `cp`/`mv`/`install`/`ln`/`rsync`/`tee`
+every state but one this session made (below), and since 0.12.0 at any path when it exists, is no symlink, lies in no build directory and git has no clean copy; `cp`/`mv`/`install`/`ln`/`rsync`/`tee`
 or a truncating `>` onto an existing `.env`/`.env.*` git has no clean copy of
 (`.env.example` and its kin excluded), or onto a relative one after a `cd`;
 `artisan key:generate` over a set `APP_KEY` · `cd` into an absolute path that
 does not exist, not created earlier in the command, whose chain ends in `;` · `git clean -fdx`, `push --force`,
 `push --mirror`, `filter-branch`, `reflog expire`, `gc --prune=now`,
-`update-ref -d` · `docker compose down -v`, `docker volume rm/prune`,
+`update-ref -d` · `docker compose down -v`, `docker volume rm/prune` (an `rm` of volumes not there yet passes, below),
 `system prune -a|--volumes`, and since 0.12.0 `sail down -v`, `podman compose down -v`,
 `podman volume rm|remove|prune` · `kubectl delete namespace|pvc|statefulset` ·
 `terraform destroy`, `pulumi destroy`, and since 0.12.0 `tofu destroy`, `cdk destroy` · `aws s3 rb|rm --recursive|sync --delete`,
@@ -257,6 +258,26 @@ shell expands, which never sees this shell's variable: a single-quoted argument
 of a quoted heredoc fed to a shell (`bash <<'EOF'`).
 Residual: a path through a symlink the command itself planted inside the directory.
 
+Also what this machine's docker shows loses nothing, read from the daemon only after a deny row or the
+unscoped-SQL ask matched (two docker calls, about 25 ms): an executed `DROP`, `TRUNCATE` or unscoped
+`DELETE`/`UPDATE` run as `docker exec [options] <container> mysql|mariadb|psql …`, the client naming no other
+server (no `-h`/`--host`, URI, `host=` or `service=` conninfo, option file, or `PGHOST`/`MYSQL_HOST` in the
+exec's or the container's env), when that container keeps
+the client's data directory (`/var/lib/mysql`; `PGDATA`, else `/var/lib/postgresql/data`) on tmpfs
+(`docker run --tmpfs /var/lib/mysql`) with no volume or bind mount over or inside it; and `docker volume rm
+[-f]` of literal names none of which exists as the command is judged, since whatever it removes the same
+command made. Neither holds when the command may reach another daemon or runs elsewhere: a `-H`, `-c`,
+`--host`, `--context` or `--config` before a docker verb, `DOCKER_HOST`, `DOCKER_CONTEXT` or `DOCKER_CONFIG`
+in the command, a hook-env `DOCKER_HOST` or current context that is not a unix socket, anything but
+variable assignments before `docker` (`sudo`), or a string `ssh` or a container runs. `docker compose
+down -v` is not looked up: a compose file under `/tmp` can carry a live project's `name:`, and `-p` is
+often a variable, so its volumes stay denied.
+
+Also a secrets env file this session made: born after the payload's `transcript_path` (a subagent's
+transcript counts from its session's). Its `rm`, a bare name too, an overwrite and a `Write` over it
+pass. Birth time is the proof, so a symlink, a hard link to an older file, a path after a `cd` or with a
+`$`, `--check` (no payload) and a filesystem with no birth time never count.
+
 SQL text rules only fire when something in the command speaks SQL (a client
 binary, an ORM CLI, `tinker`). Otherwise `git commit -m "remove the drop table
 step"` reads as executed SQL. There a statement is read with no space before it too
@@ -398,6 +419,13 @@ chain counts as handling the failure. `cp -t DIR` and a `key:generate --env=X`
 whose `.env.X` lives elsewhere are not resolved. The `rm` of a file git cannot give back misses
 a glob that only covers the name (`rm config/*`, `rm .env*`), `find … -exec rm`, names `xargs`
 hands over, `unlink`, and `/bin/rm`.
+
+The docker reads trust the daemon this hook reaches: a `DOCKER_HOST` only the Bash tool's shell profile
+exports is not seen, nor a volume another process creates between the judgment and the `rm`, nor a host
+set in the container's client option file (`my.cnf`, `pg_service.conf`); SQL over several lines in
+quotes, in a heredoc, behind `sh -c` in the container or through a published port still denies. The session-made
+reading cannot tell who made the file: one the user, or a second session, made after this session began
+reads as this session's, and so does one the user filled in by hand since.
 
 A silent pass therefore means "no known destructive shape matched", never "this
 command is safe". The guard raises the cost of an accident; it does not make

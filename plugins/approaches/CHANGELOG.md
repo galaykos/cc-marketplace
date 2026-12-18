@@ -3,6 +3,10 @@
 All notable changes to the approaches plugin. Started at 0.7.0; earlier versions
 have no entries rather than invented ones.
 
+## 0.14.8 — 2026-12-18
+
+- The Create PR button's prompt counts as a ship request in the reminder's ship test. Standing: gate — `scripts/smoke/hook-guard-tests.sh`.
+
 ## 0.14.7 — 2026-12-10
 
 - **The reminder stays quiet on more edits of Claude Code's own hooks.** A prompt to change a `Stop`, `SubagentStop`, `SubagentStart`, `PreCompact`, `Notification` or `PermissionRequest` hook, a plugin hook, or a hook under `claude-code` or `.claude/hooks` drew it, and so did one naming `hooks.json` past 400 characters of backticked text. A plain "stop" or "notification" beside a React hook is still work, and it speaks. Standing: gate — `scripts/smoke/hook-guard-tests.sh`. `/approaches:consult`'s reminder reads the same words.

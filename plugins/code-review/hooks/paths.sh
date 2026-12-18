@@ -1,4 +1,4 @@
-# Sourced, never run (no shebang): path scoping on the worktree-stripped logical path, the governed-file list and the comment classifier that scan.sh and density.sh share.
+# Sourced, never run (no shebang): path scoping on the worktree-stripped logical path, the governed-file list, the comment classifier and the known-line lookup that scan.sh and density.sh share.
 # Misses: a worktree outside .claude/worktrees/<name>/ keeps its full path, so one at .claude/wt/<name> is still exempt; probing every edit for a .git file costs too much.
 # Why, limits, history: rationale/derivations/plugin-code-review.md § plugins/code-review/hooks/paths.sh
 
@@ -334,9 +334,12 @@ cd_lang() {
 }
 
 # A miss is acceptable and a false deny is not: a line that is not certainly a comment is code, and so is a block still open at end of file.
+# -k <file>: a line that file holds (cd_known_lines output) is never prose.
 cd_classify() {
+  local known=""
+  [ "${1:-}" = -k ] && { known=$2; shift 2; }
   local lang="$1"; shift
-  LC_ALL=C awk -v lang="$lang" '
+  LC_ALL=C awk -v lang="$lang" -v known="$known" '
     function has(list,   keys, n, i) {
       n = split(list, keys, " ")
       for (i = 1; i <= n; i++) if (keys[i] == lang) return 1
@@ -385,11 +388,11 @@ cd_classify() {
       if (lower ~ /^(vim?:(.*[ \t:]set?[ \t].*|.*:)|\$id(\$|:[^$]*\$)|@\(#\)[^ \t].*|:(stopdoc|startdoc|nodoc):( all)?|[{]@inheritdoc[}]|clang-format (off|on))$/) return 0
       if (in_star_block && substr(body, 1, 1) == "|") return 0
       if (body ~ /^:type[ \t]/ || body ~ /^:rtype:/ || body == "Args:" || body == "Returns:" || body ~ /^<\/?[A-Za-z][^<>]*>$/) return 0
-      if (body !~ /^@[A-Za-z]/) return 1
+      if (body !~ /^@[A-Za-z]/) return !(rtrim(text) in KNOWN)
       if (split(body, word, " ") < 3 || word[1] ~ /^@(template|extends|method|property)$/) return 0
       next_word = substr(word[3], 1, 1)
       if (next_word == "$" || next_word == "[" || word[2] ~ /^[{A-Z\\]/ || word[2] ~ /[|<>?{(]/ || index(word[2], "[") || index(word[2], "]")) return 0
-      return word[2] !~ /^(int|integer|string|bool|boolean|float|double|array|object|mixed|void|null|self|static|callable|iterable|never|true|false|number|any|unknown)$/
+      return !(rtrim(text) in KNOWN) && word[2] !~ /^(int|integer|string|bool|boolean|float|double|array|object|mixed|void|null|self|static|callable|iterable|never|true|false|number|any|unknown)$/
     }
     function comment_line(body, in_star_block) { comment_lines++; prose_lines += hold(is_prose(body, in_star_block)) }
     function py_scan(t, open_quote,   i, n, c, inner) {
@@ -478,6 +481,7 @@ cd_classify() {
       else if (php && (index($0, "<?") || index($0, "?>"))) rest_is_code = 1
     }
     BEGIN {
+      if (known != "") { while ((getline kl < known) > 0) KNOWN[substr(kl, 3)] = 1; close(known) }
       BLANK = "^[ \t]*$"
       DIRECTIVE = "eslint-|tslint|jshint|ts-expect-error|ts-ignore|@ts-|type: *ignore|noqa|phpcs:|phpstan-|psalm-|prettier-ignore|biome-ignore|stylelint-|pylint:|rubocop:|nolint|golangci|istanbul ignore|c8 ignore|codecoverageignore|shellcheck|coverage:"
       slash_lang = has("js jsx ts tsx mjs cjs vue svelte php go rs java kt kts swift scala dart c h cpp hpp cc cs m mm groovy scss less tf")
@@ -545,6 +549,23 @@ cd_classify() {
     }
     END { if (seen_file) emit(); else if (ARGC < 2) print "0 0 0" }
   ' "$@" 2>/dev/null
+}
+
+# cd_known_lines <file> <root> reads lines on stdin and prints each, trimmed, as `f <line>` when <file> holds it and `r <line>` when a
+# file in <root>'s git work tree does (untracked too, not ignored), whole lines with a letter; the repository for the first 400 only, never $HOME.
+cd_known_lines() {
+  local all pats
+  all=$(LC_ALL=C awk '{ sub(/^[ \t]+/, ""); sub(/[ \t\r]+$/, "") } /[A-Za-z]/ && !s[$0]++')
+  [ -n "$all" ] || return 0
+  if [ -f "$1" ] && [ -r "$1" ] && [ "$(wc -c < "$1")" -le 1048576 ]; then
+    LC_ALL=C awk 'NR == FNR { P[$0]; next } { sub(/^[ \t]+/, ""); sub(/[ \t\r]+$/, "") } ($0 in P) && !s[$0]++ { print "f " $0 }' <(printf '%s\n' "$all") "$1"
+  fi
+  pats=$(printf '%s\n' "$all" | head -n 400)
+  case "${2%/}" in ''|"${HOME%/}") return 0 ;; esac
+  git -C "$2" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
+  GIT_OPTIONAL_LOCKS=0 git -C "$2" grep -h -I -F --untracked --no-color -f <(printf '%s\n' "$pats") -- . 2>/dev/null | head -n 100000 \
+    | LC_ALL=C awk 'NR == FNR { P[$0]; next } { sub(/^[ \t]+/, ""); sub(/[ \t\r]+$/, "") } ($0 in P) && !s[$0]++ { print "r " $0 }' <(printf '%s\n' "$pats") -
+  return 0
 }
 
 cd_governed_extension() {

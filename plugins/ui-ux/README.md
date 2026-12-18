@@ -102,12 +102,14 @@ that looks great as a swatch can fail hard as a button.
     script, Lighthouse, pa11y, axe and kin. A finished subagent's edits count too, named
     as a subagent's, including in an isolated worktree. It only prints, never blocks,
     when it is unsure a browser tool is set up, or when a request earlier in the session
-    was not taken up (until your second prompt after it or a dev-server start); while a
-    background subagent is still doing UI work it says nothing. It never blocks the same
-    edits twice, nor the stop right after its own block. Tests, mocks, stories, scratch
-    and build output (`.claude/`, `dist/`, `node_modules/`, `.next/` and kin, at any
-    depth) and failed edits never count. `CC_UI_CHECK=off` turns it off, `=warn` prints
-    without sending the turn back. It does not check a subagent's own turn end
+    was not taken up (until your second prompt after it, or a browser call or dev-server
+    start by the session itself; a subagent's do not count); while a background subagent
+    is still doing UI work it says nothing. It never blocks the same edits twice, nor the
+    stop right after its own block, nor files it already named since you last spoke
+    (blocked or printed) or that a subagent checked in a browser before they were touched
+    again. Tests, mocks, stories, scratch and build output (`.claude/`, `dist/`,
+    `node_modules/`, `.next/` and kin, at any depth) and failed edits never count.
+    `CC_UI_CHECK=off` turns it off, `=warn` prints without sending the turn back. It does not check a subagent's own turn end
     (SubagentStop) or see interpreter and `cp`/`mv` writes. Whether the model really
     looked is agent-graded; the hook only decides when to ask.
   - `palette-default` (PostToolUse on a written UI file) — **advisory.** It names the

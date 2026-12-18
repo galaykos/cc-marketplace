@@ -9,6 +9,6 @@ authoring-guard-write-unread	scripts/authoring-guard.sh	[ "$(wc -c < "$fn")" -lt
 candor-naked-claim-passes	plugins/candor/hooks/gate.sh	else                          print "naked-claim" }')	else                          print "evidence" }')	bash plugins/candor/scripts/__tests__/gate.test.sh
 command-guard-force-push-asks	plugins/command-guard/hooks/destructive-guard.sh	deny\t git push( [^ ]+)* (--force	ask\t git push( [^ ]+)* (--force	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
 secret-scanning-aws-akia	plugins/secret-scanning/hooks/patterns.tsv	(A3T[A-Z0-9]|AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}	(A3T[A-Z0-9]|ASIA|ABIA|ACCA)[0-9A-Z]{16}	bash plugins/secret-scanning/scripts/__tests__/scan-hook.test.sh
-ask-ledger-third-block	plugins/ask-ledger/hooks/gate.sh	if [ "$n" -ge 2 ]; then	if [ "$n" -ge 3 ]; then	bash plugins/ask-ledger/scripts/__tests__/gate-hook.test.sh
+ask-ledger-second-block	plugins/ask-ledger/hooks/gate.sh	if grep -qixF -- "$name" "$dir/asked" 2>/dev/null; then	if false; then	bash plugins/ask-ledger/scripts/__tests__/gate-hook.test.sh
 hook-footprint-stray-write	plugins/skill-router/hooks/route.sh	  [ -n "$cwd" ] && [ -d "$cwd" ] || exit 0	  [ -n "$cwd" ] && [ -d "$cwd" ] || exit 0; : > "$cwd/STRAY-WRITE"	bash scripts/smoke/plugin-data-state-tests.sh
 agent-trigger-any-description	scripts/lib/plugin-checks.sh	grep -q '^description:.*\(Delegate when\|PROACTIVELY\|Spawned by\)' <<<"$fm"	grep -q '^description:.*' <<<"$fm"	bash scripts/smoke/validate-fixtures/gate-fixtures-check.sh

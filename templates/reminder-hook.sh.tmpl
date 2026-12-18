@@ -82,12 +82,7 @@ command -v jq >/dev/null 2>&1 || exit 0
   # what follows the last is judged alone, frames included, and $prompt is restored for the rank key and the scheduled check.
   full=$prompt
   case "$prompt" in '<hc from='*)
-    prompt=$(printf '%s' "$prompt" | LC_ALL=C awk 'BEGIN { RS = "\001" } { s = $0
-      while (substr(s, 1, 9) == "<hc from=") { d = 0
-        while (1) { a = index(s, "<hc from="); b = index(s, "</hc>"); if (!b) { s = ""; break }
-          if (a && a < b) { d++; s = substr(s, a + 9) } else { d--; s = substr(s, b + 5); if (d <= 0) break } }
-        sub(/^[ \t\r\n]+/, "", s) }
-      printf "%s", s }')
+    prompt=$(printf '%s' "$prompt" | cc_prompt_unrelay)
     [ -n "$prompt" ] || exit 0
     cc_prompt_frame "$prompt" && exit 0 ;;
   esac

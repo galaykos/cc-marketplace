@@ -1,5 +1,5 @@
 #!/bin/bash
-# Comment-volume guard: PreToolUse denies a Write or truncating cat/tee heredoc over the prose:code ceiling (twice per file per session); PostToolUse warns (3 per session) past min(2x sibling median, ceiling).
+# Comment-volume guard: PreToolUse denies a Write or truncating cat/tee heredoc over the prose:code ceiling, prose the file or repo holds not counted (twice per file per session); PostToolUse warns (3 per session) past min(2x sibling median, ceiling).
 # Misses: interface and all-abstract files, sed -i/perl -i/printf text, Bash targets past 3, the fan-out aggregate; a ratio is not a judgment. Fails open. Off: CC_COMMENT_GUARD (deny), CC_REMIND (warn).
 # Why, limits, history: rationale/derivations/plugin-code-review.md § plugins/code-review/hooks/density.sh
 
@@ -494,6 +494,17 @@ EOF
     limit=$CEIL; [ "$d_regime" = short ] && limit=$SHORT_LIMIT
     density_over "$pprose" "$pcode" "$limit" || return 1
     printf '%s\n' "$content" | density_contract && return 1
+    # A restore or a port: prose the file or the repository already holds is not counted (Python: every line, for its docstrings).
+    if command -v cd_known_lines >/dev/null 2>&1 && known=$(printf '%s\n' "$content" | LC_ALL=C awk -v py="$([ "$lang" = py ] && echo 1)" \
+         '{ t = $0; sub(/^[ \t]+/, "", t) } py || t ~ /^(\/\/|\/\*|\*|#|--|<!--|[{][{]--)/' | cd_known_lines "$fp" "$root") && [ -n "$known" ]; then
+      read -r pprose pc pcode <<EOF
+$(printf '%s\n' "$content" | cd_classify -k <(printf '%s\n' "$known") "$lang")
+EOF
+      case "${pprose:-x} ${pc:-x} ${pcode:-x}" in *[!0-9\ ]*) return 1 ;; esac
+      density_regime "$pprose" "$pc" "$pcode" || return 1
+      limit=$CEIL; [ "$d_regime" = short ] && limit=$SHORT_LIMIT
+      density_over "$pprose" "$pcode" "$limit" || return 1
+    fi
     key=$(printf '%s' "$fp" | (command -v shasum >/dev/null 2>&1 && shasum || cksum) 2>/dev/null | cut -d' ' -f1)
     [ -n "$key" ] || return 1
     marker="$dir/density-blocked-$ctx-$key"
@@ -507,7 +518,7 @@ EOF
     [ "$tries" -ge "$DENY_CAP" ] && return 1
     # The name goes through the environment: macOS awk refuses a -v value holding a newline.
     msg=$(file_name="${fp##*/}" LC_ALL=C awk -v c="$pprose" -v cd="$pcode" -v r="$d_ratio" -v l="$limit" \
-      'BEGIN { f = ENVIRON["file_name"]; printf "comment-discipline: %s would be %.1f:1 comment-to-code (%d comment lines, %d code); the ceiling is %.1f:1. Write it again with the code carrying the meaning: keep only a why-this-not-the-obvious, an external constraint with a link, a deliberate no-op, or a contract fact the signature cannot state (units, ownership, what throws, required call order) — and move the rest to a name, a type, or a test. A project that states a heavier house style sets COMMENT_DISCIPLINE_CEILING_TENTHS in its settings env (5 for 0.5:1). Blocked at most twice per file; after that a write goes through with a warning instead. CC_COMMENT_GUARD=off disables this block for the session (CC_REMIND=off silences the warning it falls back to).", f, r/10, c, cd, l/10 }')
+      'BEGIN { f = ENVIRON["file_name"]; printf "comment-discipline: %s would be %.1f:1 comment-to-code (%d comment lines, %d code); the ceiling is %.1f:1. If the prose is meant to stay, tell the user so and name the switch: CC_COMMENT_GUARD=off in the settings env, or the comment guard option in /config, turns this block off; a CC_COMMENT_GUARD=off prefix on a command does not reach this hook. Otherwise write it again with the code carrying the meaning: keep only a why-this-not-the-obvious, an external constraint with a link, a deliberate no-op, or a contract fact the signature cannot state (units, ownership, what throws, required call order) — and move the rest to a name, a type, or a test. A project that states a heavier house style sets COMMENT_DISCIPLINE_CEILING_TENTHS in its settings env (5 for 0.5:1). Blocked at most twice per file; after that a write goes through with a warning instead (CC_REMIND=off silences that warning).", f, r/10, c, cd, l/10 }')
     [ -n "$msg" ] || return 1
     ( set -C; : > "$marker.d$((tries + 1))" ) 2>/dev/null || return 1
     return 0

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # destructive-guard-pins.test.sh — pins the paths of hooks/destructive-guard.sh's family helpers that destructive-guard.test.sh does not reach.
+# harness-payload-ok: session_made is the hook's only transcript_path reader, and destructive-guard.test.sh sends that path in its session cases.
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)

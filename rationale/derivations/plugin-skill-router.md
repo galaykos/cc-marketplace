@@ -456,6 +456,10 @@ Doc and style files queue nothing: `token` in a spec or a CSS file queued securi
 the cost is a doc that really is about the concern (a security runbook) drawing no signal.
 ```
 
+### 2026-12-18: a subagent's own loads, and nudges already in the transcript
+
+The 12-18 harvest reported 16 repeat nudges for one file; a sweep of 256 transcripts found no skill nudged more than twice in one transcript (the 16 was likely every `skill-router` line, other hooks included). Three real gaps were fixed: a skill a subagent had already Read was nudged anyway, because inside a subagent the payload's `transcript_path` names the main session's file (read from the hooks docs and this repo's probes, not captured live; it contradicts this file's CONTEXT KEY note and authoring-hooks' one-shot rule 1, both left for a checked correction), so the hook now also reads `<main transcript dir>/<session>/subagents/agent-<agent_id>.jsonl`; moving into another git repo restarted the per-repo list; an unwritable state folder re-nudged on every write. A nudge already in the transcript now counts as fired and is recorded under `seen`. Residuals: parallel tool calls can both nudge; transcript lag means the check helps only later calls.
+
 ## plugins/skill-router/hooks/route-prompt.sh
 
 Editor's note (2026-10-04, card 03): citations below that have moved since they were written — route.sh's "CONTEXT KEY block" is now a one-line "Context key" comment in its main block (its text: § plugins/skill-router/hooks/route.sh, ### CONTEXT KEY); route.sh's "deliver block" is now the function `deliver_nudges`; `testing/hooks/test-shape.sh:90` is now near its line 157; "the block above the heredoc" is ### The protocol, not a catalog, below.

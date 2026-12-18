@@ -63,6 +63,31 @@ check "18c a name alone in parentheses still is one" "$(run 'build the site (Lar
 check "18e names listed in parentheses stay names" "$(run 'add the importer (Laravel, Vue) and update the guide' s18e)" "Laravel,Vue"
 check "18f a comparison in prose is not a tag" "$(run 'fix the check so count<limit and limit>0 holds for Stripe' s18f)" "Stripe"
 check "18d plural acronyms are not names (harvest: PRs)" "$(run 'update the PRs and fix the APIs, then add Sentry' s18d)" "Sentry"
+check "18g a Markdown heading is a section title, not a name (harvest: Overview, from the app's Create PR prompt)" "$(run '<create-pr-command>
+## Overview
+
+Create a pull request for the changes in this session, ready for review (not a draft).
+
+## Steps
+
+1. Check for uncommitted changes. If any exist, stage and commit them with a message that describes what changed and why.
+2. Push the branch to the remote.
+
+## Target
+
+Base branch: main
+</create-pr-command>' s18g)" ""
+check "18h the first word of a quoted line opens its clause (harvest: Every, Moving, Owner)" "$(run 'fix these review findings:
+> Every missing record shows a blank page.
+> Moving the retry below the lock resets the counter.
+> Owner column wraps at 768 px, and add a Stripe export' s18h)" "Stripe"
+check "18k a name opening a bullet is still a name" "$(run 'build these:
+- Stripe checkout
+- Paddle refunds' s18k)" "Stripe,Paddle"
+check "18i a name in the body under a heading still ledgers" "$(run '## Payments
+
+add a Stripe checkout' s18i)" "Stripe"
+check "18j a dash mid-clause is not a list marker" "$(run 'fix the export - Stripe broke it' s18j)" "Stripe"
 check "17a a desktop-app CI event writes no ledger (shared prompt-shape list)" \
   "$(run '<ci-monitor-event>"Auto-fix pull requests" is watching owner/repo PR #105 and detected the following. Fix and push.
 Failing checks: ci (php 8.4), ultra</ci-monitor-event>' s17a)" ""

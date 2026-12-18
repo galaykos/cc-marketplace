@@ -537,6 +537,12 @@ if command -v git >/dev/null 2>&1; then
     clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T")"
     verdict_is "aside neighbour: [$p] still blocks" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "$RUN_SUB"; echo $?)"
   done
+  # A question turn is about something else: another clause's block must not carry clause 4's order to resume the run.
+  T="$WS/raside2.jsonl"; { user "run the cards"; asst "card 03 done"; user "question, in the client app, what do I put in env?"
+    asst "Set API_URL; it is read at src/ghost.ts:12."; } > "$T"
+  clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T")"
+  verdict_is "aside: a question turn another clause sends back still names what the run owes, but is not told to resume it" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "$CITE_SUB" && printf '%s' "$err" | grep -qF "$RUN_SUB" && ! printf '%s' "$err" | grep -qF 'start the next card' && ! nudged; echo $?)"
 
   rm -rf "$IDIR"
   run_hook "$PREAMBLE" "$(start_json agentA)"
@@ -588,6 +594,39 @@ if command -v git >/dev/null 2>&1; then
   verdict_is "in flight: a background dev server is not a check" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "$RUN_SUB"; echo $?)"
 
+  # 2026-12-18 harvest, CLI 2.1.335-2.1.348: a worker ends its turn while a background job of its own runs. Its notification says
+  #   completed, "is waiting on its own background work"; the host drops it from background_tasks and lists only its job, a shell no
+  #   check pattern names. Its report comes later as an agent-message hand-back. Seven blocks in four sessions came from this.
+  wnote() { jq -cn --arg id "$1" --arg s "$2" '{type:"user",message:{content:("<task-notification>\n<task-id>\($id)</task-id>\n<tool-use-id>toolu_01</tool-use-id>\n<output-file>/tmp/tasks/\($id).output</output-file>\n<status>completed</status>\n<summary>Agent \"Card 05: prove it on the sandbox\" \($s)</summary>\n" + (if $s == "finished" then "" else "<note>This agent stopped with background work of its own still running. It may resume on its own when that work completes or reports, and the same task-id notifies again if it does; the result below may be interim.</note>\n<result>This agent has not reported yet: it is waiting on its own background work and will deliver its report through SubagentHandback when that finishes.\n</result>\n" end) + "</task-notification>")}}'; }
+  whandback() { jq -cn --arg id "$1" '{type:"user",isMeta:true,message:{content:("Another Claude session sent a message:\n<agent-message from=\"\($id)\">\n[Subagent hand-back] The report follows:\n  Card 05 is done.\n</agent-message>")}}'; }
+  WAITS='is waiting on its own background work'
+  BT_JOB='[{"id":"b9","type":"shell","status":"running","description":"Wait for the smoke run to exit (60 s polls)","command":"while [ ! -s /tmp/c05/run.exit ]; do sleep 60; done; cat /tmp/c05/run.exit"}]'
+  T="$WS/rwait1.jsonl"; { user "run the cards"; asst "Card 05 runs in the background."; wnote a05 "$WAITS"; asst "The card 05 worker waits on its own run; it reports when that ends."; } > "$T"
+  clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T" "$BT_JOB")"
+  verdict_is "in flight: a worker whose last notification says it waits on its own background work holds the block, writes no nudge" \
+    "$([ "$rc" = 0 ] && printf '%s' "$err" | grep -qF "$WAIT_SUB" && ! printf '%s' "$err" | grep -qF "$RUN_SUB" && ! nudged; echo $?)"
+  clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T")"
+  verdict_is "in flight: the same waiting worker holds the block when the payload carries no background_tasks" \
+    "$([ "$rc" = 0 ] && printf '%s' "$err" | grep -qF "$WAIT_SUB"; echo $?)"
+  T="$WS/rwait2.jsonl"; { user "run the cards"; wnote a05 "$WAITS"; asst "Waiting on card 05."; whandback a05; asst "Card 05 is back."; } > "$T"
+  clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T" "$BT_JOB")"
+  verdict_is "in flight neighbour: the worker's later hand-back ends the hold, the block is back" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "$RUN_SUB"; echo $?)"
+  T="$WS/rwait2q.jsonl"; { user "run the cards"; wnote a05 "$WAITS"; asst "Waiting on card 05."
+    whandback a05 | jq -c '{type:"attachment",attachment:{type:"queued_command",prompt:(.message.content | sub("^Another Claude session sent a message:\n"; ""))}}'
+    asst "Card 05 is back."; } > "$T"
+  clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T" "$BT_JOB")"
+  verdict_is "in flight neighbour: a hand-back delivered as a queued_command attachment ends the hold too" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "$RUN_SUB"; echo $?)"
+  T="$WS/rwait3.jsonl"; { user "run the cards"; wnote a05 "$WAITS"; asst "Waiting on card 05."; wnote a05 finished; asst "Card 05 is back."; } > "$T"
+  clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T")"
+  verdict_is "in flight neighbour: a later notification for the same task-id that does not wait ends the hold" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "$RUN_SUB"; echo $?)"
+  T="$WS/rwait4.jsonl"; { user "run the cards"; asst "Card 05's worker $WAITS, I think."; } > "$T"
+  clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T")"
+  verdict_is "in flight neighbour: the phrase in the model's own text, with no notification, holds nothing" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "$RUN_SUB"; echo $?)"
+
   # task-runner's behavioral gate in background Bash records its PID, then the HEAD it tests, in bg/running.pid.
   # Named like the gate: with /proc the hook checks the recorded PID's command line, not only that it is live.
   #   Its child sleep dies with it, and no fixture holds the harness's stdout open.
@@ -613,6 +652,8 @@ if command -v git >/dev/null 2>&1; then
     "$(printf '%s' "$err" | grep -qF 'with a Bash timeout of 7200000'; echo $?)"
   verdict_is "no gate pass: the block sets the pace — one shell step per call, a denied or failed call ran nothing" \
     "$(printf '%s' "$err" | grep -qxF '  No rush: run one shell step per call and read its result; a denied or failed call ran nothing.'; echo $?)"
+  verdict_is "no gate pass: the block names no file to delete by hand; task-runner's register-run.sh replaces the run file" \
+    "$(printf '%s' "$err" | grep -qF 'register-run.sh replaces .cc-artifacts/task-runner/active-run.json' && ! printf '%s' "$err" | grep -qiF 'delete'; echo $?)"
   # Sandboxed Bash (bwrap --unshare-pid) records the sandbox's own PID: dead here, or another process. With /proc the gate is
   #   found by its command line and a cwd under the root.
   if [ -d /proc/self ]; then
@@ -1495,8 +1536,8 @@ if command -v git >/dev/null 2>&1; then
   iso_is "owner neighbour: a payload with no session_id cannot be told apart, so it is held" "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "$OWN_SUB"; echo $?)"
   rm -f "$ISD"/gate-nudge*; osent '' active-run.json
   gate "" "$(ipay "$TB" sB)"
-  iso_is "owner neighbour: a run naming no session (before 0.56.0) holds any session, delete line included" \
-    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'left over: delete .cc-artifacts/task-runner/active-run.json'; echo $?)"
+  iso_is "owner neighbour: a run naming no session (before 0.56.0) holds any session, run-file line included" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'register-run.sh replaces .cc-artifacts/task-runner/active-run.json'; echo $?)"
   rm -f "$ISD"/gate-nudge* "$ITR/active-run.json"; osent ',"session_id":"sA"' closed-run.json; opass "$IHEAD"
   gate "" "$(ipay "$TB" sB)"
   iso_is "owner: another session's clean stop does not retire the owner's closed-run.json" \
@@ -1513,6 +1554,12 @@ if command -v git >/dev/null 2>&1; then
     "$([ "$rc" = 0 ] && ! printf '%s' "$err" | grep -qF 'delete .cc-artifacts/task-runner'; echo $?)"
   gate "" "$(ipay "$TA" sA)"
   iso_is "owner: the owner on another branch still reads the not-checked-here line" "$([ "$rc" = 0 ] && printf '%s' "$err" | grep -qF 'so it is not checked here'; echo $?)"
+  iso_is "owner: the not-checked-here line names register-run.sh, never a file to delete" \
+    "$([ "$rc" = 0 ] && printf '%s' "$err" | grep -qF 'register-run.sh replaces it' && ! printf '%s' "$err" | grep -qiF 'delete'; echo $?)"
+  { user "where is the bug"; asst "The bug is at src/ghost.ts:12."; } > "$WS/isoC.jsonl"; rm -rf "$ISD"
+  gate "" "$(ipay "$WS/isoC.jsonl" sA)"
+  iso_is "owner: on another branch, a citation block's reason does not carry the run's branch note" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "$CITE_SUB" && ! printf '%s' "$out" | jq -r .reason | grep -qF 'registered on branch'; echo $?)"
   rm -f "$ITR/active-run.json"
 else
   printf 'SKIP  session-isolation nudge cases (git not available)\n'
@@ -1531,13 +1578,13 @@ if command -v git >/dev/null 2>&1; then
   before=$(lold)
   gate "" "$(jq -cn --arg tp "$TL" --arg cwd "$LG" '{hook_event_name:"Stop",session_id:"sL",transcript_path:$tp,cwd:$cwd,stop_hook_active:false}')"
   iso_is "legacy run: a run only under .claude/task-runner/ is read and named there" \
-    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'has no recorded pass of behavioral-gate.sh' && printf '%s' "$err" | grep -qF 'delete .claude/task-runner/active-run.json'; echo $?)"
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'has no recorded pass of behavioral-gate.sh' && printf '%s' "$err" | grep -qF 'register-run.sh replaces .claude/task-runner/active-run.json'; echo $?)"
   iso_is "legacy run: the nudge lands in .cc-artifacts/candor/, the old dir is untouched and no new run dir is made" \
     "$([ -f "$LG/.cc-artifacts/candor/gate-nudge-$KL" ] && [ "$(lold)" = "$before" ] && [ ! -e "$LG/.cc-artifacts/task-runner" ]; echo $?)"
   mkdir -p "$LG/.cc-artifacts/task-runner"; cp -p "$LG/.claude/task-runner/active-run.json" "$LG/.cc-artifacts/task-runner/"; rm -rf "$LG/.cc-artifacts/candor"
   gate "" "$(jq -cn --arg tp "$TL" --arg cwd "$LG" '{hook_event_name:"Stop",session_id:"sL",transcript_path:$tp,cwd:$cwd,stop_hook_active:false}')"
   iso_is "legacy run: once copied, the run is read and named under .cc-artifacts/task-runner/" \
-    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'delete .cc-artifacts/task-runner/active-run.json'; echo $?)"
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF 'register-run.sh replaces .cc-artifacts/task-runner/active-run.json'; echo $?)"
   rm -f "$LG/.cc-artifacts/task-runner/active-run.json"; rm -rf "$LG/.cc-artifacts/candor"
   gate "" "$(jq -cn --arg tp "$TL" --arg cwd "$LG" '{hook_event_name:"Stop",session_id:"sL",transcript_path:$tp,cwd:$cwd,stop_hook_active:false}')"
   iso_is "legacy run: with .cc-artifacts/task-runner/ present, a stale old sentinel is not a live run" "$([ "$rc" = 0 ] && [ -z "$err" ]; echo $?)"

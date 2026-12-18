@@ -3,6 +3,15 @@
 Consumer-facing changes only. A version bump with nothing here is a number; this
 file is what makes an upgrade readable. Newest first.
 
+## 0.39.9 — 2026-12-18
+
+- **A restore or a port is not new comment noise.** A comment line the target file already holds, or one the repository holds above the same code line, no longer counts for the comment deny, and `density.sh` leaves such prose out of the ratio. Standing: gate — `comment-discipline-hook-tests.sh`.
+- **Code examples in comments are not commented-out code:** `<pre>`, `<code>` and `{@code` blocks, four-space-indented code in a doc block, a fence in any comment, and a backticked span inside `/** */`. A `/** */` line of five or more plain words ending on a word and `;` is prose. One usage line in a doc block passes; two do not.
+- **The comment denies name the switch first:** `CC_COMMENT_GUARD=off` in the settings env, or the comment guard option in /config; an inline prefix on a Bash command does not reach the hook.
+- **A fixture is never "touches auth".** Paths under `fixtures/`, `__fixtures__/`, `testdata/`, `test-data/` or `src/test/resources/` still count toward the eight files. Standing: gate — `review-debt.test.sh`.
+- **Eval case `planted-bugs-staged-diff`:** a staged change with three planted bugs and two correct decoys, graded per bug plus a false-positive grader, with and without the plugin. Not measured yet: Bash inside `claude plugin eval` needs a host where its sandbox starts.
+- Shared prompt-shape block re-pasted (`cc_prompt_unrelay` relay parser; the desktop app's Create PR button prompt reads as a ship request); no behaviour change in this plugin.
+
 ## 0.39.8 — 2026-12-18
 
 - **`/code-review:review` follows the project's REVIEW.md.** The host's Code Review reads `REVIEW.md` as merged; this command's own passes (the stack fan-in, the comment, history and structural passes, the refute checklist) did not. It now reads `git show <base>:REVIEW.md` once, from before the change (the `<sha>` of a range scope, else the merge base with `origin/HEAD`; never the copy on the branch under review), and the file binds the merged findings of every pass: a check it asks for is run, a finding kind it rules out dropped, a cap on nits kept. Its text goes into the patch file under `# REVIEW.md (base)`, so the code-reviewer agent and every refuter, which cannot run git, judge by the same copy. From the claude.dev post of 2026-12-16. Standing: agent-graded; the text is pinned by `scripts/__tests__/command-rules.test.sh`.

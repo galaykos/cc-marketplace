@@ -2,7 +2,7 @@
 # Smoke tests for ask-ledger/hooks/gate.sh — the Stop gate that refuses a final message
 # without an accounting line per ledgered name. Branches: no ledger → silent; every name
 # accounted → silent; one missing → a JSON block naming it; the four statuses all count; a
-# case-insensitive match; the two-block ceiling, per ask; the off switch; fail-open; an accounted
+# case-insensitive match; one block per name per ask; the off switch; fail-open; an accounted
 # name is not owed by later turns unless a later prompt names it again.
 set -u
 ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
@@ -60,9 +60,12 @@ is "5p pending accounts for an unfinished name" "$(run s5p 'Cards 05-08 are queu
 is "5q a pending name is not owed on the next stop" "$(run s5p 'Card 05 committed.')" "rc=0"
 ledger s5r "provider login"
 check "5r 'in progress' is still not a status" "$(run s5r 'provider login: still in progress')" "what happened to provider login"
+# 6 one block per name per ask (harvest 2026-12-18): a word no reply can account for drew a second block in a row.
 ledger s2 Stripe
-run s2 'no accounting' >/dev/null; run s2 'still none' >/dev/null
-check "6 third stop after two blocks ends the turn with a warning" "$(run s2 'still none')" "rc=0"
+run s2 'no accounting' >/dev/null
+r=$(run s2 'still none')
+check "6 the stop after a block passes" "$r" "rc=0"
+check "6a it leaves a one-line note naming what it drops" "$r" "ask-ledger: after one block the reply still does not say what happened to Stripe;"
 is "6b the names a give-up warned about are not warned about again next turn" "$(run s2 'a later turn')" "rc=0"
 # 6c-6e the two-block limit is per ask: the count never reset, so after two blocks anywhere in a session
 #    every later ask only drew the give-up warning (review 2026-11-21).
@@ -72,8 +75,13 @@ ledger s6d Stripe
 run s6d 'no accounting' >/dev/null
 is "6d a retry that accounts for every name passes" "$(run s6d 'Stripe: as named')" "rc=0"
 ledger s6d Digimon
-run s6d 'no accounting' >/dev/null
-check "6e a later ask gets its own two blocks after an accounted one" "$(run s6d 'still none')" "what happened to Digimon, which"
+check "6e a later ask gets its own block after an accounted one" "$(run s6d 'no accounting')" "what happened to Digimon, which"
+prompt s6f 'build a Stripe checkout'
+run s6f 'no accounting' >/dev/null
+prompt s6f 'also add Paddle refunds'
+r=$(run s6f 'none')
+check "6f a turn cut off after its block: the next ask blocks on its own names only" "$r" "what happened to Paddle, which"
+check "6g and notes the name already asked about" "$r" "ask-ledger: after one block the reply still does not say what happened to Stripe;"
 out=$(jq -n '{hook_event_name:"Stop",session_id:"s3",transcript_path:"/nowhere/s3.jsonl",last_assistant_message:"x"}' | hook CC_ASK_LEDGER=off)
 check "7 CC_ASK_LEDGER=off is silent" "$out" "rc=0"
 out=$(printf 'not json' | hook)

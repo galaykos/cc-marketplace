@@ -75,7 +75,20 @@ onto it, a truncating `>` onto `.env.*`, and `artisan key:generate` when the fil
 already holds an `APP_KEY` (`--show` passes — it writes nothing). Since 0.12.0 `rm` of one is
 denied at any path (`rm apps/api/.env`, `rm ${APP}/.env`), unless git holds a clean copy or it is not
 there; a bare `rm .env` is denied whatever the state, and `rm .env.example` passes. After a `cd` the guard
-cannot tell which `.env` a relative path lands on, so it denies.
+cannot tell which `.env` a relative path lands on, so it denies. One exception: a secrets file born after
+the session's transcript (a subagent's session counts) is the session's own, so its `rm`, an overwrite and a
+`Write` over it pass. Birth time is the proof: a symlink, a hard link to an older file, a path after a `cd`
+and a filesystem with no birth time never count. A file the user made, or filled in by hand, after the
+session began passes too.
+
+Two docker cases lose nothing, read from this machine's daemon only after a deny row matched (about
+25 ms): SQL through `docker exec <container> mysql|mariadb|psql` when that container keeps its data
+directory on tmpfs (`docker run --tmpfs /var/lib/mysql`) with no volume over it and the client names no
+other server (`-h`, a URI, `PGHOST`), and `docker volume rm` of names none of which exists yet
+(`docker volume create x && … docker volume rm x`). Both deny again when
+the command may reach another daemon (`-H`, `--context`, `DOCKER_HOST`, a non-unix current context) or
+runs elsewhere (`ssh`, `sudo`, a shell inside the container). `docker compose down -v` stays denied: a
+compose file under `/tmp` can carry a live project's `name:`, and `-p` is often a variable.
 
 Since 0.12.0 a plain `rm` of a **file nobody can rebuild** asks when git cannot give it back:
 `*.sqlite`, `*.sqlite3`, `*.db`, `*.tfstate`, `*.tfstate.backup`, `*.key`, `*.pem`, `*.p12`,

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.2 — 2026-12-18
+
+- **SQL run through `docker exec <container> mysql|mariadb|psql` passes when this machine's docker shows the container's data directory on tmpfs**, with no volume over it and no other server named; a remote daemon, `ssh`, `sudo` or `-h` still blocks.
+- **`docker volume rm` of names that did not exist before the same command created them passes.**
+- **A secrets env file born after the session's transcript is the session's own:** its `rm`, an overwrite and a `Write` over it pass. Standing: gate — `scripts/__tests__/destructive-guard.test.sh` (11 new allow cases beside the still-denied ones).
+
 ## 0.12.1 — 2026-12-18
 
 - **Two false blocks from real sessions are gone.** A `for` or `select` header's word list is values, not commands, so a tool-availability loop naming `mkfs.vfat` is no longer "formats a filesystem"; every way of running mkfs still is (in a loop body, behind `sudo -u`, `nice`, `timeout`, `ssh` or `docker exec`), and a full path (`/sbin/mkfs.ext4`) is now caught too. A `.env` file written into a directory the same command made with `mktemp` (`d=$(mktemp -d) … > $d/.env.extra`) is scratch, not "local credentials git has no copy of": were `mktemp` to fail, the path names a file at `/`, never the project's. A `.env` write through any other variable still blocks, and so does one in a string another shell runs (single-quoted or escaped `$`, `ssh`, a container), where the variable has that shell's value. Found by replaying the blocked commands of 12 product sessions mined on 2026-12-18 against this version. Standing: gate — `scripts/__tests__/destructive-guard.test.sh`, nineteen cases.

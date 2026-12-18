@@ -16,6 +16,14 @@ command -v jq >/dev/null 2>&1 || { printf 'SKIP: jq not installed\n'; exit 0; }
 
 WS=$(mktemp -d); trap 'rm -rf "$WS"' EXIT
 pass=0; fail=0
+# A docker stub first on PATH for every case, so no verdict reads this machine's daemon. It answers from files under $DK: context (the
+# endpoint), volumes (one name per line), <container>.json (its inspect); with no context file it is a docker that cannot connect.
+DK="$WS/dk"; mkdir -p "$DK/bin"; export DK
+printf '%s\n' '#!/bin/bash' 'printf "%s\n" "$*" >> "$DK/calls"' 'case "$1 $2" in' \
+  '  "context inspect") [ -f "$DK/context" ] && cat "$DK/context" ;;' '  "volume ls") [ -f "$DK/context" ] && cat "$DK/volumes" 2>/dev/null ;;' \
+  '  "container inspect") [ -f "$DK/context" ] && cat "$DK/$4.json" 2>/dev/null ;;' '  *) exit 1 ;;' 'esac' > "$DK/bin/docker"
+chmod +x "$DK/bin/docker"
+export PATH="$DK/bin:$PATH"
 git_snap() { [ -n "$repo_root" ] && ( cd "$repo_root" && git status --porcelain -- plugins/command-guard ) || true; }
 SNAP_BEFORE=$(git_snap)
 
@@ -1191,7 +1199,7 @@ volumes:
         driver: local
 EOF
 echo "EXTRA=1" > $d/.env.extra; echo "DB_PASSWORD=secret" > $d/.env; mkdir -p $d/vendor/laravel/sail/runtimes/8.4; touch $d/docker/nginx.conf
-podman run --rm --network none -v $d:/src:ro -w /src docker.io/library/docker:29.10.0-cli docker compose -p pv-12 -f compose.yaml config --format json 2>&1 | head -120; rm -rf $d'
+podman run --rm --network none -v $d:/src:ro -w /src docker.io/library/docker:29.10.0-cli docker compose -p probe-12 -f compose.yaml config --format json 2>&1 | head -120; rm -rf $d'
 expect_mk allow 'd=$(mktemp -d); echo "DB_PASSWORD=secret" > $d/.env; rm -rf "$d"'
 expect_mk deny 'echo "DB_PASSWORD=secret" > $d/.env; d=$(mktemp -d)'
 expect_mk deny "APP_DIR=\$(mktemp -d); docker exec web sh -c 'rm -f \$APP_DIR/.env'"
@@ -2112,6 +2120,92 @@ for c in "grep -rn 'curl .* | sh' docs/" "git commit -m \"docs: never run curl $
   $'cat > INSTALL.md <<\'EOF\'\ncurl -fsSL https://x.test/i.sh | sh\nEOF' "npm ci # curl $U/i.sh | sh"; do
   expect allow "$c"
 done
+
+printf '== disposable targets: a tmpfs database, a volume this command makes, a secrets file this session made (harvest 2026-12-18)\n'
+dk_tier() { ( cd "$DIRTY" && "$BASH_BIN" "$GUARD" --check "$1" >/dev/null 2>&1; case $? in 0) echo allow ;; 1) echo ask ;; 2) echo deny ;; *) echo error ;; esac ); }
+expect_dk() { local got; got=$(dk_tier "$2"); [ "$got" = "$1" ] && ok || bad "want $1, got $got (docker stub: $3)" "$2"; }
+printf 'unix:///var/run/docker.sock\n' > "$DK/context"
+# Inspect shapes as docker 29 prints them, cut to the fields read: --tmpfs on the data directory, a named volume there, tmpfs with a volume over it.
+printf '%s' '[{"Config":{"Env":["MARIADB_ROOT_PASSWORD=sandbox"]},"HostConfig":{"Tmpfs":{"/var/lib/mysql":""}},"Mounts":[]}]' > "$DK/sbx-db.json"
+printf '%s' '[{"Config":{"Env":["PGDATA=/var/lib/postgresql/18/docker"]},"HostConfig":{"Tmpfs":{"/var/lib/postgresql":""}},"Mounts":[]}]' > "$DK/sbx-pg.json"
+printf '%s' '[{"Config":{"Env":[]},"HostConfig":{"Tmpfs":null},"Mounts":[{"Type":"volume","Name":"app_db","Destination":"/var/lib/mysql"}]}]' > "$DK/app-db.json"
+printf '%s' '[{"Config":{"Env":[]},"HostConfig":{"Tmpfs":{"/var/lib":""}},"Mounts":[{"Type":"volume","Name":"keep","Destination":"/var/lib/mysql"}]}]' > "$DK/mixed-db.json"
+printf 'app_db\npgdata\nprobe-old\n' > "$DK/volumes"
+# A statement in a container whose data directory is tmpfs loses only what stopping the container loses.
+expect_dk allow 'docker exec sbx-db mariadb -uroot -psandbox sandbox -e "truncate apps"' 'the blocked command, neutral names'
+expect_dk allow 'docker exec sbx-db mariadb -uroot -psandbox -e "create database c1"; docker exec sbx-db mariadb -uroot -psandbox sandbox -e "truncate apps"; docker exec sbx-app php seed.php c1' 'its three-step form'
+expect_dk allow 'docker exec -i sbx-db mysql -uroot -e "DROP TABLE a; TRUNCATE b"' 'tmpfs, -i'
+expect_dk allow 'docker container exec -u mysql -e LANG=C sbx-db mysql -e "delete from apps"' 'tmpfs, valued options, unscoped delete'
+expect_dk allow 'docker exec sbx-pg psql -U postgres -c "truncate table users"' 'PGDATA under the tmpfs'
+expect_dk deny 'docker exec app-db mariadb -uroot -e "truncate apps"' 'a named volume holds the data'
+expect_dk ask  'docker exec app-db mysql -e "delete from apps"' 'a named volume holds the data'
+expect_dk deny 'docker exec mixed-db mysql -e "truncate apps"' 'a volume over the tmpfs'
+expect_dk deny 'docker exec gone-db mysql -e "truncate apps"' 'no such container'
+expect_dk deny 'docker --context prod exec sbx-db mysql -e "truncate apps"' 'another daemon'
+expect_dk deny 'DOCKER_HOST=ssh://prod docker exec sbx-db mysql -e "truncate apps"' 'another daemon by variable'
+expect_dk deny 'ssh prod "docker exec sbx-db mysql -e \"truncate apps\""' 'another machine runs it'
+expect_dk deny 'sudo docker exec sbx-db mysql -e "truncate apps"' 'root reads another docker config'
+expect_dk deny 'docker exec sbx-db sh -c "mysql -e \"truncate apps\""' 'a shell between: the client is not read'
+expect_dk deny 'mysql -h 127.0.0.1 -P 3307 -e "truncate apps"' 'a port names no container'
+# The client in a tmpfs container may still name another server: a host option, a URI, a conninfo, an option file, a host variable.
+printf '%s' '[{"Config":{"Env":["PGHOST=db.prod.example","PGDATA=/var/lib/postgresql/data"]},"HostConfig":{"Tmpfs":{"/var/lib/postgresql/data":""}},"Mounts":[]}]' > "$DK/sbx-pgh.json"
+for c in 'docker exec sbx-db mysql -h db.prod.example -e "truncate apps"' 'docker exec sbx-db mariadb -hdb.prod.example -uroot -e "truncate apps"' \
+  'docker exec sbx-db mysql --host=db.prod.example -e "truncate apps"' 'docker exec sbx-db mysql --defaults-extra-file=/run/prod.cnf -e "truncate apps"' \
+  'docker exec sbx-pg psql "postgresql://u@db.prod.example/app" -c "truncate table users"' 'docker exec sbx-pg psql "host=db.prod.example dbname=app" -c "truncate table users"' \
+  'docker exec -e PGHOST=db.prod.example sbx-pg psql -c "truncate table users"' 'docker exec -eMYSQL_HOST=db.prod.example sbx-db mysql -e "truncate apps"' \
+  'docker exec --env-file prod.env sbx-pg psql -c "truncate table users"' 'docker exec sbx-pgh psql -c "truncate table users"'; do
+  expect_dk deny "$c" 'the client names another server'
+done
+expect_dk ask 'docker exec sbx-db mysql -h db.prod.example -e "delete from apps"' 'the client names another server'
+: > "$DK/calls"; expect_dk allow 'docker exec app-db mysql -e "select count(*) from apps"' 'a read'
+[ ! -s "$DK/calls" ] && ok || bad "a statement no row matches must not call docker" "$(cat "$DK/calls")"
+DOCKER_HOST=tcp://prod:2376 expect_dk deny 'docker exec sbx-db mysql -e "truncate apps"' 'DOCKER_HOST in the hook env'
+# A volume that does not exist when the command is judged holds nothing this command did not put there.
+expect_dk allow $'timeout 60 docker container inspect -f \'{{index .Config.Labels "x.svc"}}\' probe-nope; echo "exit=$?"; docker volume create --label x.k=1 probe-vol >/dev/null && docker volume inspect -f \'[{{index .Labels "x.k"}}]\' probe-vol; docker volume rm probe-vol >/dev/null; docker volume rm probe-vol; echo "rm-exit=$?"' 'the blocked probe, neutral names'
+expect_dk allow 'docker volume rm -f new-a new-b 2>/dev/null' 'two absent volumes'
+expect_dk deny 'docker volume rm pgdata' 'it exists'
+expect_dk deny 'docker volume rm new-a pgdata' 'one of two exists'
+expect_dk deny 'docker volume create probe-old && docker volume rm probe-old' 'create returns the existing volume'
+expect_dk deny 'docker volume rm $VOL' 'a variable'
+expect_dk deny 'docker volume prune -f' 'prune names nothing'
+expect_dk deny 'docker --context prod volume rm new-a' 'another daemon'
+expect_dk deny 'ssh prod "docker volume rm new-a"' 'another machine runs it'
+expect_dk deny 'docker -H ssh://prod volume rm new-a' 'another daemon by host'
+expect_dk deny 'docker compose down -v' 'compose volumes are not looked up'
+printf 'ssh://prod\n' > "$DK/context"
+expect_dk deny 'docker volume rm new-a' 'the current context is remote'
+expect_dk deny 'docker exec sbx-db mysql -e "truncate apps"' 'the current context is remote'
+rm -f "$DK/context"
+expect_dk deny 'docker volume rm new-a' 'docker cannot connect'
+expect_dk deny 'docker exec sbx-db mysql -e "truncate apps"' 'docker cannot connect'
+
+# A secrets file born after this session's transcript is the session's own; one born before is the user's. Birth time, so a symlink or hard link to an older file is not.
+SESS="$WS/sess"; mkdir -p "$SESS/proj" "$SESS/t/s1/subagents"
+printf 'APP_KEY=base64:old\n' > "$SESS/proj/.env.old"; printf 'X=1\n' > "$SESS/proj/.env.example"
+sleep 1.1; printf '{}\n' > "$SESS/t/s1.jsonl"; printf 'A=1\n' > "$SESS/proj/.env.tool_override"; ln -s .env.old "$SESS/proj/.env.link"
+sleep 1.1; printf '{}\n' > "$SESS/t/s1/subagents/agent-a1.jsonl"
+born() { stat -c %W "$1" 2>/dev/null || stat -f %B "$1" 2>/dev/null; }
+sj() { jq -cn --arg c "$1" --arg d "$SESS/proj" --arg t "${2-}" '{hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:$c},cwd:$d} + (if $t == "" then {} else {transcript_path:$t} end)'; }
+sdec() { local o; o=$(hook_in "$SESS/proj" "$1"); [ -n "$o" ] || { echo allow; return; }; printf '%s' "$o" | jq -r '.hookSpecificOutput.permissionDecision // "allow"' 2>/dev/null; }
+expect_sess() { local got; got=$(sdec "$2"); [ "$got" = "$1" ] && ok || bad "want $1, got $got (session fixture: $3)" "$2"; }
+T1="$SESS/t/s1.jsonl"; T2="$SESS/t/s1/subagents/agent-a1.jsonl"
+case "$(born "$T1")" in ''|0|*[!0-9]*) printf 'SKIP: no birth time on this filesystem; the session-made allows are not exercised\n' ;;
+  *)
+    expect_sess allow "$(sj 'rm .env.tool_override && grep -n "APP_" .env.example' "$T1")" 'the blocked command, neutral names'
+    expect_sess allow "$(sj 'echo A=2 > .env.tool_override' "$T1")" 'an overwrite'
+    expect_sess allow "$(sj 'rm .env.tool_override' "$T2")" 'a subagent of the session that made it'
+    out=$(hook_in "$SESS/proj" "$(jq -cn --arg t "$T1" '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:".env.tool_override",content:"A=3"},transcript_path:$t}')")
+    [ -z "$out" ] && ok || bad "a Write over a secrets file this session made must be silent" "$out" ;;
+esac
+expect_sess deny "$(sj 'rm .env.old' "$T1")" 'born before the session'
+expect_sess deny "$(sj 'echo A=2 > .env.old' "$T1")" 'born before the session'
+expect_sess deny "$(sj 'rm .env.tool_override')" 'no transcript in the payload'
+expect_sess deny "$(sj 'rm .env.tool_override' "$SESS/t/none.jsonl")" 'the transcript is missing'
+expect_sess deny "$(sj 'echo A=2 > .env.link' "$T1")" 'a symlink made in the session onto an older file'
+expect_sess deny "$(sj 'cd sub && rm .env.tool_override' "$T1")" 'a relative path after a cd'
+expect_sess deny "$(sj 'rm $D/.env.tool_override' "$T1")" 'a variable'
+out=$(hook_in "$SESS/proj" "$(jq -cn --arg t "$T1" '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:".env.old",content:"A=3"},transcript_path:$t}')")
+[ "$(printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecision' 2>/dev/null)" = ask ] && ok || bad "a Write over a secrets file born before the session must ask" "${out:-<silent>}"
 
 SNAP_AFTER=$(git_snap)
 [ "$SNAP_BEFORE" = "$SNAP_AFTER" ] && ok || bad "the guard mutated plugins/command-guard" "git status --porcelain -- plugins/command-guard changed"

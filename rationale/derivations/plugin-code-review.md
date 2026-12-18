@@ -464,6 +464,10 @@ The text each chunk wrote, keyed by its target as spelled: a heredoc body as wri
 with its redirects, flags and outer quotes dropped. The first 40 chunks, the deny lane's cap.
 ```
 
+### 2026-12-18: restored prose leaves the ratio
+
+The deny now leaves out prose lines the file or the repository already holds before it compares against the ceiling; the ceiling is unchanged. Kept as boundary denies: commented-out code, a placeholder replacing code, a comment restating the next line. This answers part of the unhobbling review's row 1 (the density deny overrides the host's measured choice) without a measurement; the ratio itself was not put on trial.
+
 ## plugins/code-review/hooks/paths.sh
 
 ### Header
@@ -1152,6 +1156,10 @@ jq builds the envelope so the message stays valid JSON whatever the comment text
 contains. jq presence is guaranteed by the guard at the top of the block.
 A deny also removes the elision-warn- markers this call wrote: no PostToolUse follows a refused call.
 ```
+
+### 2026-12-18: ports, restores, doc examples and the off switch first
+
+From the 2026-12-18 harvest of 12 product sessions (hindsight report, gitignored): the comment deny blocked verbatim ports (6 denials on one file), a KDoc block with a code example and a commented usage line, and named the off switch only after retries. A comment line the target file already holds, or that the repository holds above the same code line, is no longer new; `<pre>`, `<code>`, `{@code`, four-space-indented doc code, fences in any comment and a backticked span inside `/** */` are examples, not commented-out code; a `/** */` line of five or more plain words ending on a word and `;` is prose; one usage line in a doc block passes, two do not; the first deny names `CC_COMMENT_GUARD=off` in settings env or the /config option and says an inline prefix does not reach the hook. Replay of 60 real denials through the classifier alone: 54 flagged before, 41 after (most of the rest are one-line restating summaries, outside this change). Residual false negative: any comment-plus-code pair anywhere in the repository excuses a new copy of it.
 
 ## plugins/code-review/hooks/verbosity.sh
 

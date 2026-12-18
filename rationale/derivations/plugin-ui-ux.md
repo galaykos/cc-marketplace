@@ -385,6 +385,10 @@ After a block with no browser call since, the session declined: print, until a b
   block, or a dev-server start.
 ```
 
+### 2026-12-18: once per unchecked file set in a turn chain
+
+A coordinator was sent back after each subagent's UI edit (about 12 times in one run; 39 of 74 hook blocks across 12 sessions in the 12-18 re-measure). Three causes, found by replaying two harvested coordinator transcripts: a subagent's browser call or dev-server start ended the parent's "declined" state (`sed -n 1,80p vite.config.ts` and `lerd vite:start` counted as starts); the same files blocked again whenever that state ended; a file a subagent had checked in a browser and touched again blocked the parent. Now only the session's own browser call or dev-server start, or the person's second prompt, ends "declined". The state file's first line carries the chain key (the time of the person's last prompt) and its second the base64 paths named, by a block or a print, since then. Replays: 6 → 2 and 11 → 7 blocks, none added. Residuals: heredoc text naming a browser or "vite" still re-arms; a subagent's `node walk.mjs` browser walk is unseen; Bash-written files are never marked as checked.
+
 ## plugins/ui-ux/scripts/contrast.mjs
 
 The twin of `plugins/craft-layer/template/craft-gates/contrast.mjs`, identical save its TWIN line (`pc_twin_files`). Its header points at that file's heading, `rationale/derivations/plugin-craft-layer.md` § `plugins/craft-layer/template/craft-gates/contrast.mjs`, where the comment text both copies carried until 2026-10-28 was moved verbatim. Standing: `recorded`.

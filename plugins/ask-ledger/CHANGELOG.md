@@ -2,6 +2,12 @@
 
 All notable changes to the `ask-ledger` plugin.
 
+## 0.4.13 — 2026-12-18
+
+- **The Stop gate asks about each name once per request.** A second Stop whose reply still does not account for a name passes, drops the name and leaves a one-line warning, so a word no reply can account for no longer holds the turn twice in a row. A name a later prompt adds gets its own block. Standing: gate — `gate-hook.test.sh` 6–6g; mutation row `ask-ledger-second-block`.
+- **Markdown headings and quoted lines are not names.** `## Overview` (the app's Create PR prompt) and the first word of a `> …` quoted line no longer ledger. A name opening a bullet still does. Standing: gate — `ledger-hook.test.sh` 18g–18k.
+- Shared prompt-shape block re-pasted (`cc_prompt_unrelay` relay parser; the desktop app's Create PR button prompt reads as a ship request); no behaviour change in this plugin.
+
 ## 0.4.12 — 2026-12-18
 
 - **Fewer things the request never named.** A tag's attribute values (`<hc from="t2p">`) are markup, not names, while prose between angle brackets (`count<limit and limit>0`) is left alone; a capital opening a parenthetical phrase followed by a lowercase word (`(Standing yes: …)`) starts a clause, while names in parentheses (`(Laravel)`, `(Stripe, PayPal)`) still count; plural acronyms (`PRs`, `APIs`, `UIs`, `MCPs`) join the stop list beside their singulars. Each was a final reply sent back to account for a word nobody asked for, in 4 of 12 product sessions mined on 2026-12-18. Standing: gate — `scripts/__tests__/ledger-hook.test.sh`, cases 18a–18f.

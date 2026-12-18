@@ -2,6 +2,12 @@
 
 All notable changes to the skill-router plugin.
 
+## 0.35.7 — 2026-12-18
+
+- **route.sh: a subagent is no longer told to load a skill it already Read** (its own transcript is now checked; inside a subagent the host sends the main one), and a nudge the transcript already holds is not repeated after the working directory moves into another git repo or when the state folder cannot be written. Standing: gate — `scripts/__tests__/route.test.sh` case 29.
+- `*.graphql` and `*.proto` route to `api-design:api-design`, where the `graphql-grpc` rules now live.
+- Shared prompt-shape block re-pasted (`cc_prompt_unrelay` relay parser; the desktop app's Create PR button prompt reads as a ship request); no behaviour change in this plugin.
+
 ## 0.35.6 — 2026-12-10
 
 - **A plugin the project turns off is no longer named.** The settings files were added together, so a plugin on in the user's settings and off in the project's still counted as present. Managed settings now beat local, local beats project, and project beats user; an off with nothing on anywhere counts too, and so does the `settings.local.json` of the git toplevel and of a worktree's main checkout. Standing: gate — `scripts/smoke/enablement-filter-tests.sh`.
