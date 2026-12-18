@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "4dd7f1e0fcbb6c9499cb23d5a37322f2cde77c555ebff11cb5bacf78262320c7",
-    "reason": "Gate data (trigger corpus, mutation registry, removed-plugin reasons, context-budget baselines), smoke harnesses, derivation notes and the prompt-shape block of Claude hooks; no build input reads them."
+    "digest": "08cdfab5d3a390878e5e2b952751d4b5b038607c73daf300472be82f8d287033",
+    "reason": "Gate data, smoke harnesses, derivation notes and the prompt-shape block of Claude hooks; no build input reads them."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -41,13 +41,13 @@
   },
   "code-review": {
     "decision": "claude-only",
-    "digest": "9fa4e0659d2b83db46a9be1ae2f8034f2a703ef44e0af69ea4ae50cb724cb5f2",
+    "digest": "18f9fbcbb85c8aa68f008ca2bd4e321fe900ca5f3ca748dea62799ce72c2a3bb",
     "reason": "Comment guard, density and review-debt hooks, the comment-discipline skill and a new eval case; none is in catalog.py SCRIPTS or GUIDES."
   },
   "command-guard": {
     "decision": "shared",
-    "digest": "1276b9da43f1c89664839476a1dd66ad2c465426391da75d242b7b1421dc7fe8",
-    "reason": "destructive-guard.sh is the Codex check-command hook; the tmpfs container and same-command volume allowances carry over. The session-born env file allowance reads transcript_path; unverified under Codex, where without it the file keeps asking."
+    "digest": "c82bd049d5bec090dbd88ac94fb28b34cb558a9bb6c5708d4dc39c9a6dfc1d70",
+    "reason": "destructive-guard.sh is the Codex check-command hook. The tmpfs container and same-command volume allowances carry over; both refuse when the command switches docker context, sources or exports, or runs another docker run/rm/compose step. Env-file checks are unchanged from 0.12.1."
   },
   "craft-layer": {
     "decision": "shared",
@@ -106,8 +106,8 @@
   },
   "secret-scanning": {
     "decision": "shared",
-    "digest": "135647820e2d192061c4adb1bd6c94dcfa5fba220035cc2e9b4508377603a4f5",
-    "reason": "patterns.tsv placeholder rows (fixture, 0123456789, <password> URL template) reach the copied scan.sh check unchanged."
+    "digest": "a9449b2dc47e0224bfd80c4cecd74b089099b33fad2ee0732eace81845d8f2f5",
+    "reason": "patterns.tsv, patterns.sh and the copied scan.sh check: a placeholder word releases a URL credential only from the password part, and 0123456789 releases only a provider token."
   },
   "security": {
     "decision": "adapted",

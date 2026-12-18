@@ -375,9 +375,10 @@ fenced with three backticks or `~~~` in any comment, and one usage line in a doc
 (`PHASES=A,B node walk.mjs`, `$ npm run build`; two such lines are still code) are judged neither
 as commented-out code nor as a restatement. Inside `/** */` a `` `backticked` `` span is not a code
 token, and a line of five plain words or more ending on a word, its closing brackets and a `;` is
-prose. A comment line the file already holds, or one the repository holds above the same code
-line (a restore, a port), counts for neither deny; `density.sh` drops such prose from the
-ratio before it refuses, and the warning after the write still names it. A Dockerfile's parser
+prose. A comment line the file already holds (a restore), or one a file in the repository holds
+directly above the same next non-blank line as in the write (a port), counts for neither deny;
+`density.sh` drops such prose from the ratio before it refuses, and the warning after the write
+still names it. The same comment above other code is judged as new. A Dockerfile's parser
 directives (`# syntax=`, `# escape=`, `# check=`) are exempt. A comment
 is still compared with the line 0.28.0 compared it with: the first later non-blank line its
 language-blind leaders would not read as a comment. A docblock tag whose type the signature

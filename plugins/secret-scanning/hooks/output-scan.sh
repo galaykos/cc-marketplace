@@ -67,7 +67,7 @@ MAX_OUTPUT_BYTES=1048576
     while IFS= read -r m; do
       [ -n "$m" ] || continue
       pat_value "${pat_kind[$k]}" "$m"
-      placeholder "$pat_v" && continue
+      placeholder "$pat_v" "${pat_kind[$k]}" && continue
       [ "${pat_kind[$k]}" = assigned ] && is_path "$pat_v" && continue
       labels="$labels${labels:+, }${pat_label[$k]}"
       break

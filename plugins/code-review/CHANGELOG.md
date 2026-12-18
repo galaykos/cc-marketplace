@@ -5,7 +5,7 @@ file is what makes an upgrade readable. Newest first.
 
 ## 0.39.9 — 2026-12-18
 
-- **A restore or a port is not new comment noise.** A comment line the target file already holds, or one the repository holds above the same code line, no longer counts for the comment deny, and `density.sh` leaves such prose out of the ratio. Standing: gate — `comment-discipline-hook-tests.sh`.
+- **A restore or a port is not new comment noise.** A comment line the target file already holds, or one a file in the repository holds directly above the same next non-blank line as in the write, no longer counts for the comment deny, and `density.sh` leaves such prose out of the ratio. The same comment above other code still counts. Standing: gate — `comment-discipline-hook-tests.sh`.
 - **Code examples in comments are not commented-out code:** `<pre>`, `<code>` and `{@code` blocks, four-space-indented code in a doc block, a fence in any comment, and a backticked span inside `/** */`. A `/** */` line of five or more plain words ending on a word and `;` is prose. One usage line in a doc block passes; two do not.
 - **The comment denies name the switch first:** `CC_COMMENT_GUARD=off` in the settings env, or the comment guard option in /config; an inline prefix on a Bash command does not reach the hook.
 - **A fixture is never "touches auth".** Paths under `fixtures/`, `__fixtures__/`, `testdata/`, `test-data/` or `src/test/resources/` still count toward the eight files. Standing: gate — `review-debt.test.sh`.

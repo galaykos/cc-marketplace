@@ -5,7 +5,7 @@ releases were not recorded here and are not reconstructed.
 
 ## 0.20.2 — 2026-12-18
 
-- **A value that says it is a fixture passes.** The placeholder words gain `fixture` and the run `0123456789`, and a URL password written as a `<password>` template passes, as `${VAR}` already did. Real keys still deny. Standing: gate — `scan-hook.test.sh` (4 cases fail on the old rows), `pattern-parity.test.sh` (3).
+- **A value that says it is a fixture passes.** The placeholder words gain `fixture`; a provider token such as `ghs_…` holding the run `0123456789` passes, while a URL password or an assigned value holding it still denies; and a URL password that starts with `<`, such as a `<password>` template, passes, as `${VAR}` already did. A URL credential is now judged from its password on, so a placeholder word in its user name (`fixtures`, `example_svc`) no longer releases a real password, in every reader of `patterns.tsv`, the prompt mask included. Standing: gate — `scan-hook.test.sh`, `pattern-parity.test.sh`.
 
 ## 0.20.1 — 2026-12-18
 

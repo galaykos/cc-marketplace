@@ -2121,7 +2121,7 @@ for c in "grep -rn 'curl .* | sh' docs/" "git commit -m \"docs: never run curl $
   expect allow "$c"
 done
 
-printf '== disposable targets: a tmpfs database, a volume this command makes, a secrets file this session made (harvest 2026-12-18)\n'
+printf '== disposable targets: a tmpfs database and a volume this command makes pass; a secrets file the session made does not (harvest 2026-12-18)\n'
 dk_tier() { ( cd "$DIRTY" && "$BASH_BIN" "$GUARD" --check "$1" >/dev/null 2>&1; case $? in 0) echo allow ;; 1) echo ask ;; 2) echo deny ;; *) echo error ;; esac ); }
 expect_dk() { local got; got=$(dk_tier "$2"); [ "$got" = "$1" ] && ok || bad "want $1, got $got (docker stub: $3)" "$2"; }
 printf 'unix:///var/run/docker.sock\n' > "$DK/context"
@@ -2172,6 +2172,18 @@ expect_dk deny 'docker --context prod volume rm new-a' 'another daemon'
 expect_dk deny 'ssh prod "docker volume rm new-a"' 'another machine runs it'
 expect_dk deny 'docker -H ssh://prod volume rm new-a' 'another daemon by host'
 expect_dk deny 'docker compose down -v' 'compose volumes are not looked up'
+# An earlier step of the same command can point docker elsewhere or replace the container: the reads above see the daemon as it is before the command runs.
+for c in 'docker context use prod && docker volume rm app_pgdata' 'docker context create prod --docker host=ssh://prod; docker volume rm app_pgdata' \
+  'source prod-docker.env; docker volume rm app_pgdata' '. ./prod-docker.env && docker volume rm app_pgdata' $'set -a\n. prod.env\nset +a\ndocker volume rm app_pgdata' \
+  'export $(cat prod-docker.env | xargs) && docker volume rm app_pgdata' 'eval "$(cat prod-docker.env)"; docker volume rm app_pgdata' \
+  'docker volume rm app_pgdata && docker --context prod ps' 'docker volume rm app_pgdata; DOCKER_HOST=ssh://prod docker ps' 'docker volume rm app_pgdata; docker ps -H ssh://prod' \
+  'docker rm -f sbx-db && docker run -d --name sbx-db -v app_data:/var/lib/mysql mariadb:11 && docker exec sbx-db mysql -e "drop database app"' \
+  'docker container rm -f sbx-db; docker container create --name sbx-db -v app_data:/var/lib/mysql mariadb:11; docker start sbx-db; docker exec sbx-db mysql -e "truncate apps"' \
+  'docker compose up -d && docker exec sbx-db mysql -e "truncate apps"' 'docker rename app-db sbx-db && docker exec sbx-db mysql -e "truncate apps"' \
+  'docker restart sbx-db && docker exec sbx-db mysql -e "truncate apps"' 'docker context use prod && docker exec sbx-db mysql -e "truncate apps"' \
+  'source prod-docker.env && docker exec sbx-db mysql -e "truncate apps"' 'docker compose --env-file prod.env ps; docker exec sbx-db mysql -e "truncate apps"'; do
+  expect_dk deny "$c" 'an earlier step moves docker or the container'
+done
 printf 'ssh://prod\n' > "$DK/context"
 expect_dk deny 'docker volume rm new-a' 'the current context is remote'
 expect_dk deny 'docker exec sbx-db mysql -e "truncate apps"' 'the current context is remote'
@@ -2179,34 +2191,21 @@ rm -f "$DK/context"
 expect_dk deny 'docker volume rm new-a' 'docker cannot connect'
 expect_dk deny 'docker exec sbx-db mysql -e "truncate apps"' 'docker cannot connect'
 
-# A secrets file born after this session's transcript is the session's own; one born before is the user's. Birth time, so a symlink or hard link to an older file is not.
-SESS="$WS/sess"; mkdir -p "$SESS/proj" "$SESS/t/s1/subagents"
-printf 'APP_KEY=base64:old\n' > "$SESS/proj/.env.old"; printf 'X=1\n' > "$SESS/proj/.env.example"
-sleep 1.1; printf '{}\n' > "$SESS/t/s1.jsonl"; printf 'A=1\n' > "$SESS/proj/.env.tool_override"; ln -s .env.old "$SESS/proj/.env.link"
-sleep 1.1; printf '{}\n' > "$SESS/t/s1/subagents/agent-a1.jsonl"
-born() { stat -c %W "$1" 2>/dev/null || stat -f %B "$1" 2>/dev/null; }
-sj() { jq -cn --arg c "$1" --arg d "$SESS/proj" --arg t "${2-}" '{hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:$c},cwd:$d} + (if $t == "" then {} else {transcript_path:$t} end)'; }
+# A secrets file the session made is judged like any other: the birth-time pass of 0.12.2's first cut came out in review, since an
+# in-place rewrite of a live .env (sed -i, an editor's safe-write) gives it a new birth time. ssh runs its string on another machine.
+SESS="$WS/sess"; mkdir -p "$SESS/proj" "$SESS/t"
+printf 'APP_KEY=base64:old\nSECRET=k1\n' > "$SESS/proj/.env"; printf 'APP_KEY=\n' > "$SESS/proj/.env.example"
+sleep 1.1; printf '{}\n' > "$SESS/t/s1.jsonl"; printf 'A=1\n' > "$SESS/proj/.env.tool_override"
+sed -i.bak 's/SECRET=k1/SECRET=k2/' "$SESS/proj/.env"
+sj() { jq -cn --arg c "$1" --arg d "$SESS/proj" --arg t "$SESS/t/s1.jsonl" '{hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:$c},cwd:$d,transcript_path:$t}'; }
 sdec() { local o; o=$(hook_in "$SESS/proj" "$1"); [ -n "$o" ] || { echo allow; return; }; printf '%s' "$o" | jq -r '.hookSpecificOutput.permissionDecision // "allow"' 2>/dev/null; }
 expect_sess() { local got; got=$(sdec "$2"); [ "$got" = "$1" ] && ok || bad "want $1, got $got (session fixture: $3)" "$2"; }
-T1="$SESS/t/s1.jsonl"; T2="$SESS/t/s1/subagents/agent-a1.jsonl"
-case "$(born "$T1")" in ''|0|*[!0-9]*) printf 'SKIP: no birth time on this filesystem; the session-made allows are not exercised\n' ;;
-  *)
-    expect_sess allow "$(sj 'rm .env.tool_override && grep -n "APP_" .env.example' "$T1")" 'the blocked command, neutral names'
-    expect_sess allow "$(sj 'echo A=2 > .env.tool_override' "$T1")" 'an overwrite'
-    expect_sess allow "$(sj 'rm .env.tool_override' "$T2")" 'a subagent of the session that made it'
-    out=$(hook_in "$SESS/proj" "$(jq -cn --arg t "$T1" '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:".env.tool_override",content:"A=3"},transcript_path:$t}')")
-    [ -z "$out" ] && ok || bad "a Write over a secrets file this session made must be silent" "$out" ;;
-esac
-expect_sess deny "$(sj 'rm .env.old' "$T1")" 'born before the session'
-expect_sess deny "$(sj 'echo A=2 > .env.old' "$T1")" 'born before the session'
-expect_sess deny "$(sj 'rm .env.tool_override')" 'no transcript in the payload'
-expect_sess deny "$(sj 'rm .env.tool_override' "$SESS/t/none.jsonl")" 'the transcript is missing'
-expect_sess deny "$(sj 'echo A=2 > .env.link' "$T1")" 'a symlink made in the session onto an older file'
-expect_sess deny "$(sj 'cd sub && rm .env.tool_override' "$T1")" 'a relative path after a cd'
-expect_sess deny "$(sj 'rm $D/.env.tool_override' "$T1")" 'a variable'
-out=$(hook_in "$SESS/proj" "$(jq -cn --arg t "$T1" '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:".env.old",content:"A=3"},transcript_path:$t}')")
-[ "$(printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecision' 2>/dev/null)" = ask ] && ok || bad "a Write over a secrets file born before the session must ask" "${out:-<silent>}"
-
+expect_sess deny "$(sj 'cp .env.example .env')" 'a live .env sed -i rewrote after the session began'
+expect_sess deny "$(sj 'rm .env')" 'a live .env sed -i rewrote after the session began'
+expect_sess deny "$(sj 'rm .env.tool_override && grep -n "APP_" .env.example')" 'the harvest case: a file the session made, denied as in 0.12.1'
+expect_sess deny "$(sj "ssh prod 'rm .env.tool_override'")" 'a string another machine runs'
+out=$(hook_in "$SESS/proj" "$(jq -cn --arg t "$SESS/t/s1.jsonl" '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:".env",content:"A=3"},transcript_path:$t}')")
+[ "$(printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecision' 2>/dev/null)" = ask ] && ok || bad "a Write over a live .env sed -i rewrote must ask" "${out:-<silent>}"
 SNAP_AFTER=$(git_snap)
 [ "$SNAP_BEFORE" = "$SNAP_AFTER" ] && ok || bad "the guard mutated plugins/command-guard" "git status --porcelain -- plugins/command-guard changed"
 

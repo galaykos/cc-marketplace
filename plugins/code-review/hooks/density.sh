@@ -1,5 +1,5 @@
 #!/bin/bash
-# Comment-volume guard: PreToolUse denies a Write or truncating cat/tee heredoc over the prose:code ceiling, prose the file or repo holds not counted (twice per file per session); PostToolUse warns (3 per session) past min(2x sibling median, ceiling).
+# Comment-volume guard: PreToolUse denies a Write or truncating cat/tee heredoc over the prose:code ceiling, prose the file holds or a repo file holds above the same next line not counted (twice per file per session); PostToolUse warns (3 per session) past min(2x sibling median, ceiling).
 # Misses: interface and all-abstract files, sed -i/perl -i/printf text, Bash targets past 3, the fan-out aggregate; a ratio is not a judgment. Fails open. Off: CC_COMMENT_GUARD (deny), CC_REMIND (warn).
 # Why, limits, history: rationale/derivations/plugin-code-review.md § plugins/code-review/hooks/density.sh
 
@@ -494,9 +494,9 @@ EOF
     limit=$CEIL; [ "$d_regime" = short ] && limit=$SHORT_LIMIT
     density_over "$pprose" "$pcode" "$limit" || return 1
     printf '%s\n' "$content" | density_contract && return 1
-    # A restore or a port: prose the file or the repository already holds is not counted (Python: every line, for its docstrings).
-    if command -v cd_known_lines >/dev/null 2>&1 && known=$(printf '%s\n' "$content" | LC_ALL=C awk -v py="$([ "$lang" = py ] && echo 1)" \
-         '{ t = $0; sub(/^[ \t]+/, "", t) } py || t ~ /^(\/\/|\/\*|\*|#|--|<!--|[{][{]--)/' | cd_known_lines "$fp" "$root") && [ -n "$known" ]; then
+    # A restore or a port: prose the file holds, or a repository file holds directly above the same next line, is not counted (Python: every line, for its docstrings).
+    if command -v cd_known_lines >/dev/null 2>&1 && known=$(printf '%s\n' "$content" | cd_known_lines "$fp" "$root" <(printf '%s\n' "$content" \
+         | LC_ALL=C awk -v py="$([ "$lang" = py ] && echo 1)" '{ t = $0; sub(/^[ \t]+/, "", t) } py || t ~ /^(\/\/|\/\*|\*|#|--|<!--|[{][{]--)/ { print NR }')) && [ -n "$known" ]; then
       read -r pprose pc pcode <<EOF
 $(printf '%s\n' "$content" | cd_classify -k <(printf '%s\n' "$known") "$lang")
 EOF

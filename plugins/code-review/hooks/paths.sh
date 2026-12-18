@@ -334,7 +334,7 @@ cd_lang() {
 }
 
 # A miss is acceptable and a false deny is not: a line that is not certainly a comment is code, and so is a block still open at end of file.
-# -k <file>: a line that file holds (cd_known_lines output) is never prose.
+# -k <file>: a line whose number that file lists (cd_known_lines output) is never prose.
 cd_classify() {
   local known=""
   [ "${1:-}" = -k ] && { known=$2; shift 2; }
@@ -388,11 +388,11 @@ cd_classify() {
       if (lower ~ /^(vim?:(.*[ \t:]set?[ \t].*|.*:)|\$id(\$|:[^$]*\$)|@\(#\)[^ \t].*|:(stopdoc|startdoc|nodoc):( all)?|[{]@inheritdoc[}]|clang-format (off|on))$/) return 0
       if (in_star_block && substr(body, 1, 1) == "|") return 0
       if (body ~ /^:type[ \t]/ || body ~ /^:rtype:/ || body == "Args:" || body == "Returns:" || body ~ /^<\/?[A-Za-z][^<>]*>$/) return 0
-      if (body !~ /^@[A-Za-z]/) return !(rtrim(text) in KNOWN)
+      if (body !~ /^@[A-Za-z]/) return !(FNR in KNOWN)
       if (split(body, word, " ") < 3 || word[1] ~ /^@(template|extends|method|property)$/) return 0
       next_word = substr(word[3], 1, 1)
       if (next_word == "$" || next_word == "[" || word[2] ~ /^[{A-Z\\]/ || word[2] ~ /[|<>?{(]/ || index(word[2], "[") || index(word[2], "]")) return 0
-      return !(rtrim(text) in KNOWN) && word[2] !~ /^(int|integer|string|bool|boolean|float|double|array|object|mixed|void|null|self|static|callable|iterable|never|true|false|number|any|unknown)$/
+      return !(FNR in KNOWN) && word[2] !~ /^(int|integer|string|bool|boolean|float|double|array|object|mixed|void|null|self|static|callable|iterable|never|true|false|number|any|unknown)$/
     }
     function comment_line(body, in_star_block) { comment_lines++; prose_lines += hold(is_prose(body, in_star_block)) }
     function py_scan(t, open_quote,   i, n, c, inner) {
@@ -481,7 +481,7 @@ cd_classify() {
       else if (php && (index($0, "<?") || index($0, "?>"))) rest_is_code = 1
     }
     BEGIN {
-      if (known != "") { while ((getline kl < known) > 0) KNOWN[substr(kl, 3)] = 1; close(known) }
+      if (known != "") { while ((getline kl < known) > 0) KNOWN[kl + 0] = 1; close(known) }
       BLANK = "^[ \t]*$"
       DIRECTIVE = "eslint-|tslint|jshint|ts-expect-error|ts-ignore|@ts-|type: *ignore|noqa|phpcs:|phpstan-|psalm-|prettier-ignore|biome-ignore|stylelint-|pylint:|rubocop:|nolint|golangci|istanbul ignore|c8 ignore|codecoverageignore|shellcheck|coverage:"
       slash_lang = has("js jsx ts tsx mjs cjs vue svelte php go rs java kt kts swift scala dart c h cpp hpp cc cs m mm groovy scss less tf")
@@ -551,22 +551,38 @@ cd_classify() {
   ' "$@" 2>/dev/null
 }
 
-# cd_known_lines <file> <root> reads lines on stdin and prints each, trimmed, as `f <line>` when <file> holds it and `r <line>` when a
-# file in <root>'s git work tree does (untracked too, not ignored), whole lines with a letter; the repository for the first 400 only, never $HOME.
+# cd_known_lines <file> <root> <numbers> reads text on stdin and prints the number of each line <numbers> lists (a \037 line is not counted)
+# whose trimmed text <file> holds, or a file in <root>'s git work tree holds directly above the line that follows it in the text, both trimmed and
+# non-blank. Untracked files count; ignored files and $HOME do not; the repository is searched for 400 lines and read in 200 files at most.
 cd_known_lines() {
-  local all pats
-  all=$(LC_ALL=C awk '{ sub(/^[ \t]+/, ""); sub(/[ \t\r]+$/, "") } /[A-Za-z]/ && !s[$0]++')
-  [ -n "$all" ] || return 0
+  local recs fk="" rest
+  recs=$(LC_ALL=C awk -v nums="$3" 'BEGIN { sg = -1; while ((getline n < nums) > 0) C[n + 0] } $0 == "\037" { seg++; next }
+      { k++; t = $0; sub(/^[ \t]+/, "", t); sub(/[ \t\r]+$/, "", t); L[k] = t; G[k] = seg }
+      END { for (i = k; i >= 1; i--) { S[i] = (G[i] == sg) ? s : ""; if (L[i] != "") { s = L[i]; sg = G[i] } }
+            for (i = 1; i <= k; i++) if ((i in C) && L[i] ~ /[A-Za-z]/) print i "\036" L[i] "\036" S[i] }')
+  [ -n "$recs" ] || return 0
   if [ -f "$1" ] && [ -r "$1" ] && [ "$(wc -c < "$1")" -le 1048576 ]; then
-    LC_ALL=C awk 'NR == FNR { P[$0]; next } { sub(/^[ \t]+/, ""); sub(/[ \t\r]+$/, "") } ($0 in P) && !s[$0]++ { print "f " $0 }' <(printf '%s\n' "$all") "$1"
+    fk=$(LC_ALL=C awk 'BEGIN { FS = "\036" } NR == FNR { R[$2] = R[$2] " " $1; next }
+        { sub(/^[ \t]+/, ""); sub(/[ \t\r]+$/, "") } ($0 in R) { print substr(R[$0], 2); delete R[$0] }' <(printf '%s\n' "$recs") "$1" | tr ' ' '\n')
+    [ -n "$fk" ] && printf '%s\n' "$fk"
   fi
-  pats=$(printf '%s\n' "$all" | head -n 400)
   case "${2%/}" in ''|"${HOME%/}") return 0 ;; esac
   git -C "$2" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
-  GIT_OPTIONAL_LOCKS=0 git -C "$2" grep -h -I -F --untracked --no-color -f <(printf '%s\n' "$pats") -- . 2>/dev/null | head -n 100000 \
-    | LC_ALL=C awk 'NR == FNR { P[$0]; next } { sub(/^[ \t]+/, ""); sub(/[ \t\r]+$/, "") } ($0 in P) && !s[$0]++ { print "r " $0 }' <(printf '%s\n' "$pats") -
+  rest=$(printf '%s\n' "$recs" | LC_ALL=C awk 'BEGIN { FS = "\036" } NR == FNR { F[$1]; next } !($1 in F) && $3 != ""' <(printf '%s\n' "$fk") - | head -n 400)
+  [ -n "$rest" ] || return 0
+  GIT_OPTIONAL_LOCKS=0 git -C "$2" -c core.quotepath=off grep -l -I -F --untracked -f <(printf '%s\n' "$rest" | cut -d "$(printf '\036')" -f 2) -- . 2>/dev/null \
+    | head -n 200 | LC_ALL=C awk -v root="$2" 'BEGIN { FS = "\036" } NR == FNR { P[$2 FS $3] = P[$2 FS $3] " " $1; next }
+        { f = root "/" $0; a = ""
+          while ((getline l < f) > 0) {
+            sub(/^[ \t]+/, "", l); sub(/[ \t\r]+$/, "", l)
+            if (l == "") continue
+            if ((a FS l) in P) { print substr(P[a FS l], 2); delete P[a FS l] }
+            a = l
+          }
+          close(f) }' <(printf '%s\n' "$rest") - | tr ' ' '\n'
   return 0
 }
+
 
 cd_governed_extension() {
   case "$1" in

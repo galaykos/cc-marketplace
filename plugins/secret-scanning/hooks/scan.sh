@@ -320,7 +320,7 @@ MAX_EFFECT_BYTES=1048576
     while IFS= read -r m; do
       [ -n "$m" ] || continue
       pat_value "$1" "$m"
-      placeholder "$pat_v" || { hit="$2"; return 0; }
+      placeholder "$pat_v" "$1" || { hit="$2"; return 0; }
     done <<EOF_M
 $(printf '%s' "$text" | pat_grep "$opts" -- "$4" 2>/dev/null)
 EOF_M

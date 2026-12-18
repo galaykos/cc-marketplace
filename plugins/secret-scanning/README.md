@@ -46,7 +46,8 @@ off-switch documented only in a changelog is not reachable by the person it exis
   `service_role` key, an Azure account key, assigned secret literals, a credential embedded in a `postgres(ql)://`/`mysql://`/
   `mongodb(+srv)://`/`redis(s)://`/`amqp(s)://`/`http(s)://` URL, a Slack incoming-webhook URL). A well-known local-dev default passes: the password
   `password`, `postgres`, `secret`, `docker`, `laravel` or `mariadb` at `localhost`, `127.0.0.1`, `0.0.0.0`, `[::1]` or
-  `host.docker.internal`; a non-local host or any other password still denies. A `<password>` template passes.
+  `host.docker.internal`. At any other host, or with any other password, it denies unless the password carries a placeholder word;
+  a word in the user name releases nothing. A password that starts with `<`, such as a `<password>` template, passes.
   The Bash path exists because the host steers file writes through heredocs: in one
   measured session 233 of the main thread's 238 file writes went through Bash, and this
   guard saw none of them. Fail-open on every error but one: an unusable
@@ -100,7 +101,7 @@ full scanner (gitleaks, trufflehog) in CI. A matched value that announces itself
 placeholder passes — it ends in `EXAMPLE` (AWS's own documentation convention,
 `AKIAIOSFODNN7EXAMPLE`), is one character repeated, or carries a
 placeholder word (`example`, `placeholder`, `changeme`, `your-`, `dummy`, `redacted`,
-`sample`, `fake`, `todo`, `xxxx`, `fixture`) or the run `0123456789`. Since 0.20.0 so do keys their vendors publish: the Azurite
+`sample`, `fake`, `todo`, `xxxx`, `fixture`), or is a provider token such as `ghs_…` holding the run `0123456789`. Since 0.20.0 so do keys their vendors publish: the Azurite
 and Cosmos DB emulators' account key, and Supabase's demo keys (the CLI's and the self-hosting
 example's, known by the issuer `supabase-demo` at the place where those two carry it). The repeated-character form is narrower than it
 reads and this line used to claim otherwise: it tests the WHOLE matched value, so

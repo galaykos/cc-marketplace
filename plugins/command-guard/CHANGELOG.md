@@ -2,9 +2,9 @@
 
 ## 0.12.2 — 2026-12-18
 
-- **SQL run through `docker exec <container> mysql|mariadb|psql` passes when this machine's docker shows the container's data directory on tmpfs**, with no volume over it and no other server named; a remote daemon, `ssh`, `sudo` or `-h` still blocks.
-- **`docker volume rm` of names that did not exist before the same command created them passes.**
-- **A secrets env file born after the session's transcript is the session's own:** its `rm`, an overwrite and a `Write` over it pass. Standing: gate — `scripts/__tests__/destructive-guard.test.sh` (11 new allow cases beside the still-denied ones).
+- **SQL run through `docker exec <container> mysql|mariadb|psql` passes when this machine's docker shows the container's data directory on tmpfs** with no volume over it, and the client names no other server in a spelling the guard reads: a word starting `-h` or `--host`, a `://` URI, a `host=` or `service=` conninfo, an option file, or `PGHOST`/`MYSQL_HOST` in the exec's or the container's env. A grouped `-wh`, `hostaddr=` and an abbreviated `--ho=` are not read, and the pass holds when the statement's output is piped into another client.
+- **`docker volume rm` of names that do not exist when the command is judged passes:** whatever it removes, the same command made.
+- Both read the daemon as it stands before the command runs, so both deny again behind `ssh`, `sudo` or a remote daemon (`-H`, `--host`, `--context`, `DOCKER_HOST` anywhere in the command, a non-unix current context), and when any step of the command can move docker or replace the container: `docker context use|create`, `source` or `.`, `eval`, `export`, `--env-file`, `docker run|create|rm|rename|start|restart|compose`. A secrets file a tool made earlier in the session is still denied by name, as in 0.12.1. Standing: gate — `scripts/__tests__/destructive-guard.test.sh`.
 
 ## 0.12.1 — 2026-12-18
 

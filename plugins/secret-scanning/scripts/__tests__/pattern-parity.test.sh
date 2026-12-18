@@ -154,6 +154,9 @@ fx allow   "URL with a space in the password"     "$(printf 'postgres://admin:%s
 fx allow   "URL with a \${VAR} password"          'DATABASE_URL=postgres://admin:${DB_PASS}@db/app'
 fx allow   "URL with a <password> template"      "$(printf 'DATABASE_URL=postgresql://app:%s@<host>:5432/app' '<password>')"
 fx deny    "a < inside a real URL password"      "$(printf 'postgres://admin:%s@db.internal:5432/app' 'Sup3r<S3cretVal')"
+fx deny    "0123456789 as a URL password"        "$(printf 'DATABASE_URL=postgres://app:%s@db.prod.internal/app' '0123456789')"
+fx deny    "fixture word in the URL user name"   "$(printf 'postgres://%s:%s@db.prod.internal/app' 'fixtures' 'Xk29dLq0mZpQ')"
+fx deny    "0123456789 in an assigned value"     "$(printf 'PASS%s=Company0123456789ProdKeyX' 'WORD')"
 fx allow   "fixture word in an assigned value"   "$(printf "SECRET_%s = '%s'" 'KEY' 'unit-fixture-signing-value-abc')"
 fx allow   "0123456789 run in a provider token"  "$(printf 'stub.answer("gh%s_installationTokenForLeakTest0123456789")' 's')"
 fx allow   "URL credential split across lines"    "$(printf 'https://svc\nfoo:%s@api.example.com' 'Gk39dkLwq2x')"

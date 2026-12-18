@@ -1,5 +1,5 @@
 #!/bin/bash
-# Comment-noise guard on added text: PreToolUse denies a restating comment, commented-out code, a signature-echo doc tag and code replaced by a placeholder, not a line the file holds or the repo holds above the same code; PostToolUse warns on the rest.
+# Comment-noise guard on added text: PreToolUse denies a restating comment, commented-out code, a signature-echo doc tag and code replaced by a placeholder, not a line the file holds or a repo file holds directly above the same next line; PostToolUse warns on the rest.
 # Misses: echo/printf and sed -i text, a heredoc not fed to cat/tee, interpreter writes before they land; each deny stops at two per file per session. Off: CC_COMMENT_GUARD, CC_ELISION_GUARD, CC_REMIND (warn).
 # Why, limits, history: rationale/derivations/plugin-code-review.md § plugins/code-review/hooks/scan.sh
 
@@ -347,7 +347,7 @@ cc_bash_write_effects() {
   }
 
   # scan_awk [elision|elision-lines|flagged] [known]: `elision` prints elision_n's count, EO and EL; `elision-lines` each line elision_n would name, at most 64;
-  # `flagged` each line a deny would name and the code line below it. known: cd_known_lines output, whose lines are not judged.
+  # `flagged` the number of each line a deny would name. known: cd_known_lines output, line numbers that are not judged.
   scan_awk() { awk -v lang="${cd_lang_key:-}" -v only="${1:-}" -v known="${2:-}" '
   function add_tok(set, w,   x) {
     if (w == "") return
@@ -482,14 +482,6 @@ cc_bash_write_effects() {
   function is_usage(b) {
     if (b ~ /[;{][ \t\r]*$/) return 0
     return b ~ /^([A-Z][A-Z0-9_]*=[^ \t]*[ \t]+)+[a-z.\/~][^ \t]*([ \t]|$)/ || b ~ /^[$][ \t]+[a-z.\/~]/
-  }
-  function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
-  # Known: the file holds the line, or the repository holds it and the code line below it too.
-  function known_line(i,   t) {
-    t = trim(L[i])
-    if (t in KF) return 1
-    if (!(t in KR)) return 0
-    return N[i] > T || (trim(L[N[i]]) in KR) || (trim(L[N[i]]) in KF)
   }
   # Narration describes the edit, not the code; phrase cues, so warn-only. A ticket, issue or URL rescues the comment.
   function is_narration(b,   x) {
@@ -856,7 +848,7 @@ cc_bash_write_effects() {
     if (pyd <= 0) { pyh = 0; pya = colon; if (colon) DEFS[++nd] = hdr }
   }
   BEGIN {
-    if (known != "") { while ((getline kl < known) > 0) { if (substr(kl, 1, 2) == "f ") KF[substr(kl, 3)] = 1; else KR[substr(kl, 3)] = 1; KO = 1 } close(known) }
+    if (known != "") { while ((getline kl < known) > 0) { KN[kl + 0] = 1; KO = 1 } close(known) }
     split("the a an to to of for and or is are was were be being been this that these those it its we you i they he she then now here there in on on at by with from as into each all any some if so do does did not no our your their and but when while where which who what how new old up down out off over under again very can will would should could may might must has have had", swl, " ")
     for (i in swl) SW[swl[i]] = 1
     split("restating the next line|section banner|commented-out code|bare TODO|docblock tag repeating the signature|change-narration (describes the edit, not the code)|docblock tag padding (restates its name or type)|docstring restating the signature|commented-out markup|comment paragraph (one line is the budget)|section marker|authorship stamp (git blame holds this)", CATS, "|")
@@ -925,7 +917,7 @@ cc_bash_write_effects() {
       if (B[i] == "" && !INB[i]) nc = i
     }
     for (i = 1; i <= T; i++) {
-      if (KO && known_line(i)) continue
+      if (KO && (i in KN)) continue
       if (i in DS) {
         if (DS[i] == "s") { if (sig_echo(i)) { H[8]++; total++ } }
         else if (pads(DB[i], i, DS[i])) { H[7]++; total++ }
@@ -948,7 +940,7 @@ cc_bash_write_effects() {
       if (is_stamp(b))        { H[12]++; total++; continue }
       if (DOC[i] && pads(b, i, "")) { H[7]++; total++ }
     }
-    if (only == "flagged") { for (i = 1; i <= T; i++) if (i in BL) { print trim(L[i]); if (N[i] <= T) print trim(L[N[i]]) }; exit }
+    if (only == "flagged") { for (i = 1; i <= T; i++) if (i in BL) print i; exit }
     # A licence, a Go doc comment and RDoc above a Ruby definition are documentation, not a paragraph.
     for (i = 1; i <= T + 1; i++) {
       if (i <= T && PK[i]) {
@@ -1010,9 +1002,9 @@ cc_bash_write_effects() {
   i=1
   while [ "$i" -le "$DENY_CAP" ]; do [ -e "$marker.d$i" ] && tries=$i; i=$((i + 1)); done
   [ "$tries" -ge "$DENY_CAP" ] && return 1
-  # A restore or a port: a flagged line the file holds, or the repository holds above the same code, is judged as not added.
+  # A restore or a port: a flagged line the file holds, or a repository file holds directly above the same next line, is judged as not added.
   if command -v cd_known_lines >/dev/null 2>&1 \
-     && known=$(printf '%s\n' "$added" | scan_awk flagged | cd_known_lines "$fp" "$root") && [ -n "$known" ]; then
+     && known=$(printf '%s\n' "$added" | cd_known_lines "$fp" "$root" <(printf '%s\n' "$added" | scan_awk flagged)) && [ -n "$known" ]; then
     raw=$(printf '%s\n' "$added" | scan_awk "" <(printf '%s\n' "$known"))
     blockable=$(printf '%s\n' "$raw" | head -1); warn=$(printf '%s\n' "$raw" | tail -n +2)
     case "$blockable" in ''|*[!0-9]*) blockable=0 ;; esac

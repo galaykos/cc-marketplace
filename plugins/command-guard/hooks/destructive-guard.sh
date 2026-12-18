@@ -1,6 +1,6 @@
 #!/bin/bash
-# PreToolUse on Bash and MCP shell/SQL tools: denies irreversible data loss; asks on production-facing commands (cluster, cloud, deploy, publish, gh review text, migrate --force) and on local destruction only when git or the disk cannot restore it (uncommitted, untracked or ignored work, commits no other ref holds, a path outside the task's folder); passes SQL in a docker container whose data directory is tmpfs, a docker volume rm of volumes not there yet and a secrets file born after the session's transcript; notes a git hook or signing bypass; denies a write to the allow-file, asks before a Write replaces a live .env; .claude/command-guard-strict only raises a verdict. --check '<command>' prints the tier whatever the mode and exits 0/1/2 = allow/ask/deny.
-# Misses an allow-file path built from a variable, glob, script or git-config program; unlisted MCP tools; a heredoc body fed to anything but a shell or SQL client; a substitution in a quoted $(( )), after a case pattern's ) or in an escaped backtick; some wrapper, git and CLI option spellings; a bypass set by export, git alias or GIT_CONFIG_*; review text a script or a query file posts; a reset target an earlier fetch in the same command moves; a DOCKER_HOST only the Bash shell's profile exports, unseen by the tmpfs and volume reads; a secrets file someone else made, or filled in by hand, after the session began, read as the session's. Fails open on its own errors; past GUARD_DEADLINE it asks. CLAUDE_DESTRUCTIVE_GUARD (else /config): deny-only, ask, off. hooks.json starts it with PATH bash and onFailure: block, so a run that cannot start or overruns 15 s blocks the call.
+# PreToolUse on Bash and MCP shell/SQL tools: denies irreversible data loss; asks on production-facing commands (cluster, cloud, deploy, publish, gh review text, migrate --force) and on local destruction only when git or the disk cannot restore it (uncommitted, untracked or ignored work, commits no other ref holds, a path outside the task's folder); passes SQL in a docker container whose data directory is tmpfs and a docker volume rm of volumes not there yet; notes a git hook or signing bypass; denies a write to the allow-file, asks before a Write replaces a live .env; .claude/command-guard-strict only raises a verdict. --check '<command>' prints the tier whatever the mode and exits 0/1/2 = allow/ask/deny.
+# Misses an allow-file path built from a variable, glob, script or git-config program; unlisted MCP tools; a heredoc body fed to anything but a shell or SQL client; a substitution in a quoted $(( )), after a case pattern's ) or in an escaped backtick; some wrapper, git and CLI option spellings; a bypass set by export, git alias or GIT_CONFIG_*; review text a script or a query file posts; a reset target an earlier fetch in the same command moves; a DOCKER_HOST only the Bash shell's profile exports, unseen by the tmpfs and volume reads. Fails open on its own errors; past GUARD_DEADLINE it asks. CLAUDE_DESTRUCTIVE_GUARD (else /config): deny-only, ask, off. hooks.json starts it with PATH bash and onFailure: block, so a run that cannot start or overruns 15 s blocks the call.
 # Why, limits, history: rationale/derivations/plugin-command-guard.md § plugins/command-guard/hooks/destructive-guard.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -1538,18 +1538,18 @@ ONLY_COPY_RE='(\.(sqlite3?|db|tfstate|tfstate\.backup|key|pem|p12|pfx)|(^|/)id_(
 check_rm_only_copy() { # raw segment, the same normalised, lowercased and padded, line|whole for judge_lines
   local w words lc p full rel env
   case "$2" in *' rm '*) ;; *) return 0 ;; esac
-  # An env file named without a directory is denied in every state but one this session made, and in a mention: the spelling is the rule.
+  # An env file named without a directory is denied in every state, and in a mention: the spelling is the rule.
   if [ "${3:-}" != whole ]; then
     read -ra words <<< "${2#* rm }"
     for w in "${words[@]}"; do
       case "$w" in */*) continue ;; esac
-      is_env_secret "$w" && ! session_made "$w" && { deny_env_rm "$w" "$2"; return 0; }
+      is_env_secret "$w" && { deny_env_rm "$w" "$2"; return 0; }
     done
     [ "${3:-}" != line ] || return 0
   fi
   while IFS=$'\t' read -r lc p; do
     if is_env_secret "$lc"; then env=1; elif [[ $lc =~ $ONLY_COPY_RE ]]; then env=0; else continue; fi
-    case "$lc" in */*) ;; *) [ "$env" -eq 1 ] && ! session_made "$p" && { deny_env_rm "$p" "$2"; return 0; } ;; esac
+    case "$lc" in */*) ;; *) [ "$env" -eq 1 ] && { deny_env_rm "$p" "$2"; return 0; } ;; esac
     # A file under this command's own mktemp directory is scratch, whatever a failed mktemp would leave in the variable.
     [[ $p =~ ^(\$\{?[A-Za-z_][A-Za-z0-9_]*\}?)/ ]] && mktemp_target "${BASH_REMATCH[1]}" "$1" && continue
     full=$p
@@ -1736,13 +1736,18 @@ check_docker_rm() { # lowercased padded segment
   return 0
 }
 
-# A docker CLI that runs this command here: no string another machine or container runs, no -H, -c, --host, --context or --config before
-# a docker verb and no DOCKER_HOST, DOCKER_CONTEXT or DOCKER_CONFIG in the command, and both this hook's DOCKER_HOST and the current
-# context a unix socket. A DOCKER_HOST only the Bash tool's shell profile exports is not seen.
-DOCKER_AWAY_RE='[ /;&|(]docker( +-[^ ]+( +[^- ][^ ]*)?)* +(-[a-z]*[hc][^ ]*|--host|--context|--config)([ =]|$)|(docker_host|docker_context|docker_config)='
+# A docker CLI that runs this command here, as the daemon stands before the command runs: no string another machine or container runs; no
+# -c or --config before a docker verb, no -H, --host, --context or DOCKER_HOST/CONTEXT/CONFIG anywhere; no step that can move docker or
+# replace a container (docker context use|create, source or ., eval, export, --env-file, docker run|create|rm|rename|start|restart|compose);
+# this hook's DOCKER_HOST and the current context a unix socket. A DOCKER_HOST only the Bash tool's shell profile exports is not seen.
+DOCKER_AWAY_RE='[ /;&|(]docker( +-[^ ]+( +[^- ][^ ]*)?)* +(-[a-z]*[hc][^ ]*|--host|--context|--config)([ =]|$)|docker_host|docker_context|docker_config|--host([ =]|$)|--context([ =]|$)'
+DOCKER_HFLAG_RE='[ ;&|(]-H'
+DOCKER_MOVED_RE='[ /;&|(]docker( +-[^ ]+( +[^- ][^ ]*)?)* +((container +)?(run|create|rm|rename|start|restart)|compose|context +(use|create))( |$)|[ /;&|(]docker-compose( |$)|[ ;&|(](eval|source|export)( |$)|[ ;&|(][.] +[^ &;|>-]|--env-file'
 docker_is_local() {
   [ "${RUN_BY:--}" = away ] && return 1
   [[ " ${full_lc:-} " =~ $DOCKER_AWAY_RE ]] && return 1
+  [[ " ${full_lc:-} " =~ $DOCKER_MOVED_RE ]] && return 1
+  [[ " ${full:-} " =~ $DOCKER_HFLAG_RE ]] && return 1
   case "${DOCKER_HOST:-unix://}" in unix://*) ;; *) return 1 ;; esac
   case "$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null)" in unix://*) return 0 ;; esac
   return 1
@@ -2203,28 +2208,6 @@ check_whole() { # normalised full command (lowercased, padded)
   esac
 }
 
-# 0 when a file was born after this session's transcript (a subagent's counts from its session's), so this session, or something running
-# beside it, made it. Birth time in seconds: a symlink, a hard link to an older file, a path after a cd and a filesystem with none never count.
-session_made() { # path as typed
-  local p="$1" t fb tb
-  t=$(printf '%s' "${input:-}" | jq -r '.transcript_path // empty' 2>/dev/null)
-  case "$t" in */subagents/agent-*.jsonl) [ -f "${t%/subagents/*}.jsonl" ] && t=${t%/subagents/*}.jsonl ;; esac
-  [ -n "$t" ] && [ -f "$t" ] || return 1
-  case "$p" in
-    *'$'*|*'`'*|*'*'*|*'?'*|*..*) return 1 ;;
-    '~/'*) p=$HOME/${p#\~/} ;;
-    /*) ;;
-    *) [ "$CWD_MOVED" -eq 0 ] || return 1; p=$(command_cwd_abs)/$p ;;
-  esac
-  [ -f "$p" ] && [ ! -L "$p" ] || return 1
-  fb=$(born_at "$p"); tb=$(born_at "$t")
-  case "$fb" in ''|0|*[!0-9]*) return 1 ;; esac
-  case "$tb" in ''|0|*[!0-9]*) return 1 ;; esac
-  [ "$fb" -ge "$tb" ]
-}
-
-born_at() { stat -c %W "$1" 2>/dev/null || stat -f %B "$1" 2>/dev/null; }
-
 is_env_secret() { # path token -> 0 when its basename is a local secrets file
   local b="${1##*/}"
   case "$b" in
@@ -2249,7 +2232,6 @@ env_target_at_risk() { # case-preserved path token -> 0 at risk, 1 safe
   case "$t" in *'$'*|*'*'*|*'?'*|*'`'*) return 0 ;; esac   # expansion unknown
   case "$t" in /*) ;; *) [ "$CWD_MOVED" -eq 1 ] && return 0 ;; esac
   [ -e "$t" ] || return 1
-  session_made "$t" && return 1
   command -v git >/dev/null 2>&1 || return 0
   dir=$(dirname "$t"); base=$(basename "$t")
   repo_git "$dir" ls-files --error-unmatch -- "$base" >/dev/null 2>&1 || return 0

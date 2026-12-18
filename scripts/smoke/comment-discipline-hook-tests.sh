@@ -1829,6 +1829,33 @@ hv_mix 31 100 '' > "$HVP/src/Kept.js"
 hv_allows "harvest: density: restoring a file whose prose it already holds is not denied" "$HV_DENSITY" "$HVP" "$HVP/src/Kept.js" "$(hv_mix 31 100 ' + 0')"
 hv_denies "harvest: density: the same prose in a new file is still denied" "$HV_DENSITY" "$HVP" "$HVP/src/Fresh.js" "$(hv_mix 31 100 '')"
 
+# Review round 1: a repository file counts only with the comment directly above the same next line.
+hv_edit() { # hook  cwd  file_path  old  new -> raw stdout of a PreToolUse Edit in a fresh context
+  hvn=$((hvn + 1))
+  jq -cn --arg c "$2" --arg s "hv$hvn" --arg f "$3" --arg o "$4" --arg n "$5" \
+    '{hook_event_name: "PreToolUse", cwd: $c, session_id: $s, transcript_path: "/t/\($s).jsonl",
+      tool_name: "Edit", tool_input: {file_path: $f, old_string: $o, new_string: $n}}' | "$BASH_BIN" "$1" 2>/dev/null
+}
+hv_note() { # 31 prose lines, then 100 code lines; with "apart", a code line after each prose line instead
+  local n=0 mode="${1:-}"
+  while [ "$n" -lt 31 ]; do n=$((n + 1)); echo "// note $n: the queue drops a retry past the cap"; [ "$mode" = apart ] && echo "const pad$n = $n;"; done
+  [ "$mode" = apart ] && return 0
+  n=0
+  while [ "$n" -lt 100 ]; do n=$((n + 1)); echo "function g$n() { return $n; }"; done
+}
+mkdir -p "$HV/src"
+printf '%s\n' 'export function load(url) {' '  // console.log(response);' '  const response = fetch(url);' '  return response;' '}' > "$HV/src/old.js"
+printf '%s\n' 'export function send(response) {' '  return response;' '}' > "$HV/src/api.js"
+hv_mix 31 100 '' > "$HV/legacy/Notes.js"
+hv_note apart > "$HV/legacy/Scatter.js"
+git -C "$HV" add -A && git -C "$HV" -c user.email=t@t -c user.name=t commit -qm more
+o=$(hv_edit "$HOOK" "$HV" "$HV/src/api.js" '  return response;' '  // console.log(response);
+  return response;')
+if is_deny "$o"; then pass "harvest: an Edit adding a commented line the repository holds above other code is still denied"
+else fail "harvest: an Edit adding a commented line the repository holds above other code is still denied" "wanted a deny, got: $o"; fi
+hv_allows "harvest: density: a port of a committed prose block, each line above the same next line, is not denied" "$HV_DENSITY" "$HV" "$HV/app/Notes.js" "$(hv_mix 31 100 '')"
+hv_denies "harvest: density: prose the repository holds only apart, above other lines, is still counted" "$HV_DENSITY" "$HV" "$HV/app/Notes2.js" "$(hv_note)"
+
 # (4) The first deny names the off switch, in a form that reaches the hook, before it asks for a rewrite.
 hv_first() { # desc  out  rewrite-sentence-start
   local r; r=$(reason_of "$2")

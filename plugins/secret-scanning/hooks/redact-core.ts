@@ -29,6 +29,9 @@ const PROBE = 'Kq7Zt9_Wm2-Rp4/Lx8+Vn3=Bc6'
 
 const OPERATOR = /^[^:=]*[:=]["' ]*/
 
+// patterns.sh's pat_userinfo: a URL credential is judged from its password on.
+const USERINFO = /^[A-Za-z][A-Za-z0-9+]*:\/\/[^:/@ ]+:/
+
 const VALUE_STOPS = { '"': /"/g, "'": /'/g, ' ': /["'`\s]/g }
 
 const KEY_BEGIN = /^-----BEGIN .*PRIVATE KEY( BLOCK)?-----$/
@@ -132,12 +135,19 @@ export function parsePatterns(tsv: string): Pattern[] {
 }
 
 /** Reads `s` as one line: patterns.sh's placeholder() only ever receives one grep -o match. */
-export function isPlaceholder(s: string, pats: Pattern[]): boolean {
-  if (pats.some(pattern => pattern.kind === 'placeholder' && s.search(pattern.re) !== -1)) {
+export function isPlaceholder(s: string, pats: Pattern[], kind?: Pattern['kind']): boolean {
+  const userinfo = kind === 'secret' ? USERINFO.exec(s) : null
+  const judged = userinfo ? s.slice(userinfo[0].length) : s
+
+  if (pats.some(pattern => pattern.kind === 'placeholder' && judged.search(pattern.re) !== -1)) {
     return true
   }
 
-  return new Set(s).size <= 1
+  if (kind === 'secret' && !userinfo && judged.includes('0123456789')) {
+    return true
+  }
+
+  return new Set(judged).size <= 1
 }
 
 // grep matches line by line, so no match spans a newline; the masked span of a private key block can.
@@ -164,7 +174,7 @@ function spansOf(text: string, pats: Pattern[]): Span[] {
         // A placeholder word in the variable name must not release a real value.
         const value = pattern.kind === 'assigned' ? match.replace(OPERATOR, '') : match
 
-        if (isPlaceholder(value || match, pats)) {
+        if (isPlaceholder(value || match, pats, pattern.kind)) {
           continue
         }
 

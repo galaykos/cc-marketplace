@@ -49,10 +49,10 @@ carries most placeholders (`sk_live_xxx`, `your-token-here` — too short to mat
 Two things that sentence does not cover, both verified by running the hook:
 
 - **A matched value that announces itself as fake is RELEASED.** The test reads the
-  VALUE, never the variable name: it ends in `EXAMPLE` (so AWS's own documentation key
+  VALUE, never the variable name or a URL's user name: it ends in `EXAMPLE` (so AWS's own documentation key
   `AKIAIOSFODNN7EXAMPLE` passes — it is *not* denied), or it carries `example`,
   `placeholder`, `changeme`, `your-`, `dummy`, `redacted`, `sample`, `fake`, `todo`,
-  `xxxx`, `fixture` or the run `0123456789`. A whole value of one repeated character also passes, but only where the match
+  `xxxx` or `fixture`; a provider token (never a URL password or an assigned value) also passes with the run `0123456789`. A whole value of one repeated character also passes, but only where the match
   carries no literal prefix: measured, `SECRET=` plus 26 zeros passes, while `AKIA` plus
   sixteen zeros **denies** — the prefix breaks the repetition. For a provider shape use
   a word, not a run of zeros. Published keys pass too: the Azurite and Cosmos DB emulators' account key,
