@@ -57,7 +57,9 @@ read what is still on disk.
    of that line, never appended beside it (agent-graded). Ideas hand off to a `/new-skill` or `/new-plugin` project skill when the
    project has one. Warnings land in `.cc-artifacts/hindsight/anti-patterns.md`.
 5. **Mark (script)** — `select.sh --mark` flags every mined transcript in the ledger, so
-   the next harvest does not offer it again.
+   the next harvest does not offer it again. With `CLAUDE_CONFIG_DIR` set, the selector reads
+   and marks that profile's transcripts; the ledger stays in `~/.claude/hindsight/`, and a
+   row whose transcript belongs to another profile is kept but not offered.
 
 Credit: the proposed-check destination in `harvest` adapts a rule from
 mattpocock/skills v1.2.3 (MIT, © 2026 Matt Pocock), rewritten here rather than copied.

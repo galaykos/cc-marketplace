@@ -145,5 +145,62 @@ ec "--seed without --shuffle is a usage error" 3 bash "$S" --cmd "true" --seed 5
 ec "a non-integer --seed is a usage error" 3 bash "$S" --cmd "true" --shuffle "--randomize" --seed abc
 ec "--seed with an unknown shuffle flag is a usage error" 3 bash "$S" --cmd "true" --shuffle "--mystery" --seed 5
 
+# --- a red run that names no test (gap-hunt probe TE1): judged by exit codes, per axis ----
+# kind <n> <red-when> <output> <exit>: run n's red-when test against the counter decides; output is printf-ready.
+mk() { cat > "$FX/$1.sh" <<EOF
+n=\$(cat "$FX/$1.c" 2>/dev/null || echo 0); echo \$((n+1)) > "$FX/$1.c"
+if $2; then printf '$3'; exit $4; else echo "all green"; exit 0; fi
+EOF
+: > "$FX/$1.c"; }
+probe() { # name want-exit match absent args...
+  local name="$1" want="$2" match="$3" absent="$4"; shift 4
+  local out got; out=$(bash "$S" "$@" 2>&1); got=$?
+  if [ "$got" = "$want" ] && { [ -z "$match" ] || printf '%s' "$out" | grep -qiE -- "$match"; } && { [ -z "$absent" ] || ! printf '%s' "$out" | grep -qiE -- "$absent"; }; then
+    echo "PASS: $name (rc=$got)"
+  else echo "FAIL: $name (rc=$got, want $want)"; rc=1; fi
+}
+mk rspec '[ $((n % 3)) = 1 ]' '  1) User is valid\n\nrspec ./spec/user_spec.rb:5 # User is valid\n4 examples, 1 failure\n' 1
+probe "RSpec output, red 1 run in 3: flaky" 2 "NON-DETERMINISTIC" "no flakes detected" --cmd "bash $FX/rspec.sh" --runs 3
+mk cargo '[ $((n % 3)) = 1 ]' 'test tests::adds ... FAILED\ntest result: FAILED. 3 passed; 1 failed\n' 101
+probe "cargo test output, red 1 run in 3: flaky" 2 "" "no flakes detected" --cmd "bash $FX/cargo.sh" --runs 3
+mk node '[ $((n % 3)) = 1 ]' 'not ok 1 - adds\n# fail 1\n' 1
+probe "node:test output, red 1 run in 3: flaky" 2 "" "no flakes detected" --cmd "bash $FX/node.sh" --runs 3
+mk red 'true' 'something broke\n' 1
+probe "red in every run, no test named: BROKEN, exit 3" 3 "BROKEN" "no flakes detected" --cmd "bash $FX/red.sh" --runs 3
+cat > "$FX/dur.sh" <<EOF
+n=\$(cat "$FX/dur.c" 2>/dev/null || echo 0); echo \$((n+1)) > "$FX/dur.c"
+printf '  FAIL  adds (%sms)\\n' "\$((n * 7 + 3))"; exit 1
+EOF
+: > "$FX/dur.c"
+probe "always red, the duration in the line changes: one BROKEN test, not flaky" 0 "BROKEN" "NON-DETERMINISTIC|no flakes detected" --cmd "bash $FX/dur.sh" --runs 3
+mk py '[ $((n % 3)) = 1 ]' 'FAILED tests/test_x.py::test_adds - assert 1 == 2\n' 1
+probe "pytest output, red 1 run in 3: flaky (control)" 2 "test_adds" "" --cmd "bash $FX/py.sh" --runs 3
+probe "a green suite: no flakes (benign)" 0 "no flakes detected" "" --cmd "true" --runs 3
+cat > "$FX/shufrej.sh" <<'EOF'
+case "$*" in *--random*) echo "unknown option --random"; exit 2 ;; esac; echo "all green"
+EOF
+probe "the runner rejects the shuffle flag: the shuffled axis did not run" 3 "shuffled.*did not run" "no flakes detected" --cmd "bash $FX/shufrej.sh" --runs 3 --shuffle "--random"
+cat > "$FX/ord.sh" <<EOF
+n=\$(cat "$FX/ord.c" 2>/dev/null || echo 0); echo \$((n+1)) > "$FX/ord.c"
+case "\$*" in *--random*) [ \$((n % 2)) = 0 ] && { echo "1 failure"; exit 1; } ;; esac; echo "all green"
+EOF
+: > "$FX/ord.c"
+probe "green in fixed order, red in some shuffled runs, no test named: order-dependent" 2 "order-dependent" "no flakes detected" --cmd "bash $FX/ord.sh" --runs 4 --shuffle "--random"
+cat > "$FX/both.sh" <<EOF
+n=\$(cat "$FX/both.c" 2>/dev/null || echo 0); echo \$((n+1)) > "$FX/both.c"
+case "\$*" in *--random*) echo "unknown option"; exit 2 ;; esac; [ \$((n % 2)) = 1 ] && { echo "1 failure"; exit 1; }; echo "all green"
+EOF
+: > "$FX/both.c"
+probe "the axes disagree: exit 2 wins over 3, and both verdicts print" 2 "NON-DETERMINISTIC.*" "" --cmd "bash $FX/both.sh" --runs 4 --shuffle "--random"
+: > "$FX/both.c"; out=$(bash "$S" --cmd "bash $FX/both.sh" --runs 4 --shuffle "--random" 2>&1)
+if printf '%s' "$out" | grep -q 'NON-DETERMINISTIC' && printf '%s' "$out" | grep -q 'did not run'; then echo "PASS: both verdicts print"; else echo "FAIL: both verdicts print"; rc=1; fi
+out=$(run 1 "" --runs 3 2>&1)
+if printf '%s' "$out" | grep -q 'no flakes detected'; then echo "FAIL: a named red test printed no flakes detected"; rc=1; else echo "PASS: a named always-red test never reads as no flakes detected"; fi
+mk unb '[ $((n % 3)) = 1 ]' '1 failure\n' 1
+probe "an unnamed failure is never written to a baseline, and the run still exits 2" 2 "" "" --cmd "bash $FX/unb.sh" --runs 3 --baseline "$FX/base.txt" --update-baseline
+if [ ! -s "$FX/base.txt" ]; then echo "PASS: the baseline holds no unnamed failure"; else echo "FAIL: the baseline holds: $(cat "$FX/base.txt")"; rc=1; fi
+printf 'some_known_flake\n' > "$FX/base.txt"; : > "$FX/unb.c"
+probe "a baseline never excuses an unnamed failure" 2 "" "no NEW flakes" --cmd "bash $FX/unb.sh" --runs 3 --baseline "$FX/base.txt"
+
 [ "$rc" -eq 0 ] && echo "All flake-hunt fixtures passed."
 exit "$rc"

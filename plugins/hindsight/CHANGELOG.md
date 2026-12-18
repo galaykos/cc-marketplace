@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.12.2; earlier versions have no entries rather than invented ones.
 
+## 0.14.5 — 2026-12-18
+
+- **A second profile's sessions are harvested.** With `CLAUDE_CONFIG_DIR` pointing at another profile, `select.sh` looked only under `~/.claude/projects`: it found none of the active profile's transcripts, refused to mark them, and still offered the default profile's. It now reads and marks `${CLAUDE_CONFIG_DIR:-~/.claude}/projects`; the ledger stays in `~/.claude/hindsight/`, and a row whose transcript belongs to another profile is kept but not offered. The harvest skill names that folder for the read and the `/add-dir` hint. Not changed: the memory folder the skill writes, as no host doc was checked for whether it follows the profile. Gap-hunt probe HS1 is closed. Standing: gate — `scripts/__tests__/select.test.sh` (the probe's five inputs and each clause; the script as it stood fails four).
+
 ## 0.14.4 — 2026-12-14
 
 - **A correction that reverses an existing rule replaces it.** Harvest only ever appended: a preference the user had since reversed got a second entry beside the first, in CLAUDE.md or in memory, and the next session read both. It now proposes the replacement (old and new quoted) or the removal, and a memory entry whose fact already lives in a tracked file, an issue or a PR is written as a pointer. Standing: agent-graded — no script compares a proposal with what is already written.

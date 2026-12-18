@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fixture tests for select.sh — ranking, one candidate per transcript, mined and
 # missing transcripts dropped, the no-row fallback, --top, --since, --all-projects,
-# and --mark on a ledgered and an unledgered transcript. Synthetic HOME throughout.
+# --mark on a ledgered and an unledgered transcript, and a second profile (CLAUDE_CONFIG_DIR). Synthetic HOME throughout.
 set -u
 SCRIPT="$(cd "$(dirname "$0")/.." && pwd)/select.sh"
 export HOME="$(mktemp -d)"; trap 'rm -rf "$HOME"' EXIT
@@ -91,6 +91,25 @@ check "mark leaves the unrelated"   '! grep -q "solo.jsonl" "$fled"'
 # Bad flags and an empty machine exit 0 with nothing ranked.
 check "bad --top exits 0"           'bash "$SCRIPT" --top lots "$proj" >/dev/null 2>&1'
 check "no data exits 0"             'HOME="$HOME/empty" bash "$SCRIPT" /nowhere >/dev/null 2>&1'
+
+# A second profile (CLAUDE_CONFIG_DIR): its transcripts are offered and marked, the default's are not; the ledger stays in $HOME/.claude (gap-hunt probe HS1)
+wproj="/tmp/proj-profile"; wslug=$(printf '%s' "$wproj" | tr -c '[:alnum:]' '-')
+wdir="$HOME/.claude-work/projects/$wslug"; ddir="$HOME/.claude/projects/$wslug"; mkdir -p "$wdir" "$ddir"
+echo '{"type":"user","uuid":"u1"}' > "$wdir/11111111-1111-1111-1111-111111111111.jsonl"
+echo '{"type":"user","uuid":"u2"}' > "$ddir/22222222-2222-2222-2222-222222222222.jsonl"
+out=$(CLAUDE_CONFIG_DIR="$HOME/.claude-work" bash "$SCRIPT" --top 5 "$wproj" 2>/dev/null)
+check "profile: its transcript is offered"            'printf "%s" "$out" | grep -q 11111111-1111'
+check "profile: the default profile's is not"         '! printf "%s" "$out" | grep -q 22222222-2222'
+out=$(CLAUDE_CONFIG_DIR="$HOME/.claude" bash "$SCRIPT" --top 5 "$wproj" 2>/dev/null)
+check "profile: the default directory named outright" 'printf "%s" "$out" | grep -q 22222222-2222'
+out=$(bash "$SCRIPT" --top 5 "$wproj" 2>/dev/null)
+check "profile unset: the default profile is active"  'printf "%s" "$out" | grep -q 22222222-2222 && ! printf "%s" "$out" | grep -q 11111111-1111'
+err=$(CLAUDE_CONFIG_DIR="$HOME/.claude-work" bash "$SCRIPT" --mark "$wdir/11111111-1111-1111-1111-111111111111.jsonl" 2>&1 >/dev/null)
+check "profile: --mark takes its transcript"           '[ -z "$err" ] && grep -q 11111111-1111 "$HOME/.claude/hindsight/$wslug/ledger.jsonl"'
+printf '{"v":1,"session_id":"2222","ts_end":"%s","turns":9,"transcript_path":"%s","mined":false}\n' "$now" "$ddir/22222222-2222-2222-2222-222222222222.jsonl" >> "$HOME/.claude/hindsight/$wslug/ledger.jsonl"
+out=$(CLAUDE_CONFIG_DIR="$HOME/.claude-work" bash "$SCRIPT" --top 5 "$wproj" 2>/dev/null)
+check "profile: another profile's row is kept, not offered" '! printf "%s" "$out" | grep -q 22222222-2222 && grep -q 22222222-2222 "$HOME/.claude/hindsight/$wslug/ledger.jsonl"'
+check "profile: an existing mark still counts"        '! printf "%s" "$out" | grep -q 11111111-1111'
 
 echo "select tests: $pass passed, $fail failed"
 [ "$fail" = 0 ]

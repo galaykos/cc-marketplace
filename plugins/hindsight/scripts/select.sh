@@ -6,7 +6,7 @@ set -u
 command -v jq >/dev/null 2>&1 || { echo "select: jq required" >&2; exit 0; }
 [ -n "${HOME:-}" ] || { echo "select: no HOME" >&2; exit 0; }
 H="$HOME/.claude/hindsight"
-P="$HOME/.claude/projects"
+P="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects"  # the active profile's transcripts; the ledger stays in $HOME/.claude whichever profile wrote it
 
 top=5; since=""; all=0; cwd=""; mark=0
 while [ $# -gt 0 ]; do
@@ -104,6 +104,7 @@ while IFS= read -r slug; do
            (.kind // "session"), (.agent_type // "-"), (.ts_end // "-"), .transcript_path]
         | @tsv' <"$ledger" 2>/dev/null \
       | while IFS=$'\t' read -r score kind atype ts path; do
+          case "$path" in "$P"/*) ;; *) continue ;; esac  # another profile's row: kept, not offered
           [ -f "$path" ] || { echo gone >>"$work/gone"; continue; }
           printf '%s\t%s\t%s\t%s\t%s\n' "$score" "$kind" "$atype" "$ts" "$path"
         done >>"$work/ranked"

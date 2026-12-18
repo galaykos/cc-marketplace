@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # flake-hunt.sh — runs a test suite N times in fixed and (with --shuffle) randomized order and set-diffs the per-run failures to CLASSIFY each flake, not merely detect it.
-# Misses: the cause (it observes, never diagnoses); a rare flake (N=5 finds 1-in-3 reliably, 1-in-50 almost never); test names outside the vitest/jest, pytest, go test and phpunit/pest shapes (whole-run pass/fail only).
+# Misses: the cause (it observes, never diagnoses); a rare flake (N=5 finds 1-in-3 reliably, 1-in-50 almost never); test names outside the vitest/jest, pytest, go test and phpunit/pest shapes (such a red run is judged by exit code per axis).
 # Why, limits, history: rationale/derivations/plugin-testing.md § plugins/testing/scripts/flake-hunt.sh (marketplace repository)
 
 # Three shapes, each implying a different fix:
@@ -19,7 +19,8 @@
 #   RSpec), each shuffled run gets its own seed through the runner's seed flag, a failing
 #   run prints that seed, and --seed N replays exactly that order in every shuffled run.
 #
-# Exit: 0 no flakes (or none new vs baseline) · 2 flake detected · 3 cannot run
+# Exit: 0 no flakes (or none new vs baseline; a named test red in every run is BROKEN and still 0) · 2 flake detected
+#       · 3 cannot run, or red with no test named in every fixed run (BROKEN) or every shuffled run · 2 wins over 3
 set -u
 PROG=${0##*/}
 
@@ -69,7 +70,7 @@ extract_failures() { # file -> names, one per line
     grep -oE '^FAILED [^ ]+' "$1" 2>/dev/null | sed 's/^FAILED //'          # pytest
     grep -oE '^--- FAIL: [^ ]+' "$1" 2>/dev/null | sed 's/^--- FAIL: //'    # go test
     grep -oE '^[0-9]+\) [^ ].*' "$1" 2>/dev/null | sed -E 's/^[0-9]+\) //'  # phpunit
-  } | sed 's/[[:space:]]*$//' | sort -u
+  } | sed -E 's/[[:space:]]*$//; s/[[:space:]]*[([]?[0-9]+([.][0-9]+)?[[:space:]]*(ms|s|sec|seconds)[])]?$//' | sort -u # a duration that changes between runs is not a new test
 }
 
 run_once() { # label extra-args outfile [note] -> writes rc to <outfile>.rc
@@ -148,6 +149,47 @@ if [ -n "$shuffle" ]; then
   [ -n "$replay" ] && printf '\nreplay a failing shuffled order (same seed, same order):\n%s' "$replay"
 fi
 
+# A red run that names no test (RSpec, cargo, node --test print shapes extract_failures does not read): judged by exit codes, per axis.
+red_unnamed() { # prefix -> how many of that axis's runs ended non-zero with no test named
+  local n=0 i; for i in $(seq 1 "$runs"); do
+    [ "$(cat "$WORK/$1.$i.rc")" != 0 ] && [ -z "$(extract_failures "$WORK/$1.$i")" ] && n=$((n + 1)); done; echo "$n"
+}
+red_any() { # prefix -> how many of that axis's runs ended non-zero or named a failing test
+  local n=0 i; for i in $(seq 1 "$runs"); do
+    { [ "$(cat "$WORK/$1.$i.rc")" != 0 ] || [ -n "$(extract_failures "$WORK/$1.$i")" ]; } && n=$((n + 1)); done; echo "$n"
+}
+uf=$(red_unnamed fixed); rf=$(red_any fixed); us=0; [ -n "$shuffle" ] && us=$(red_unnamed shuf)
+verdict2=0; verdict3=0
+if [ "$uf" -eq "$runs" ]; then
+  printf '
+BROKEN (every fixed run red, no test named)
+  fix lane: read the output; the suite is red, not intermittent
+'; verdict3=1
+elif [ "$uf" -gt 0 ]; then
+  printf '
+NON-DETERMINISTIC (%s of %s fixed runs red, no test named)
+  fix lane: clock, network or concurrency; rerun one red run alone to name the test
+' "$uf" "$runs"; verdict2=1
+fi
+if [ -n "$shuffle" ] && [ "$us" -gt 0 ]; then
+  if [ "$us" -eq "$runs" ]; then
+    printf '
+SHUFFLED AXIS: every shuffled run red, no test named: the shuffled axis did not run, or fails in every order
+  fix lane: check the runner takes "%s"; then read one shuffled run'"'"'s output
+' "$shuffle"; verdict3=1
+  elif [ "$rf" -eq 0 ]; then
+    printf '
+ORDER-DEPENDENT (%s of %s shuffled runs red, every fixed run green, no test named)
+  fix lane: shared state between tests; replay a red seed below to name the test
+' "$us" "$runs"; verdict2=1
+  else
+    printf '
+shuffled: %s of %s runs red with no test named, beside red fixed runs
+' "$us" "$runs"
+  fi
+fi
+unnamed_exit() { [ "$verdict2" = 1 ] && exit 2; [ "$verdict3" = 1 ] && exit 3; }
+
 flaky=$(printf '%s\n%s\n' "$nondet" "$order_dep" | sed '/^$/d' | sort -u)
 count=$(printf '%s\n' "$flaky" | sed '/^$/d' | wc -l | tr -d ' ')
 
@@ -163,8 +205,8 @@ printf '      1-in-50 flake almost never does. No finding is not a stable suite.
 if [ -n "$baseline" ]; then
   if [ "$update" -eq 1 ]; then
     printf '%s\n' "$flaky" | sed '/^$/d' | sort -u > "$baseline"
-    printf '\nbaseline written: %s (%s known flake(s))\n' "$baseline" "$count"
-    exit 0
+    printf '\nbaseline written: %s (%s known flake(s); a run that names no test is never written)\n' "$baseline" "$count"
+    unnamed_exit; exit 0
   fi
   if [ -f "$baseline" ]; then
     newly=$(comm -13 <(sort -u "$baseline") <(printf '%s\n' "$flaky" | sed '/^$/d' | sort -u))
@@ -172,11 +214,18 @@ if [ -n "$baseline" ]; then
       printf '\nNEW flake(s) not in the baseline:\n'; printf '%s\n' "$newly" | sed 's/^/    /'
       exit 2
     fi
+    unnamed_exit
     printf '\nno NEW flakes vs %s\n' "$baseline"
     exit 0
   fi
 fi
 
 [ "$count" -gt 0 ] && exit 2
-printf '\nno flakes detected.\n'
+unnamed_exit
+rs=0; [ -n "$shuffle" ] && rs=$(red_any shuf)
+if [ "$rf" -gt 0 ] || [ "$rs" -gt 0 ]; then
+  printf '\nno flaky test detected; the suite is red (see BROKEN above).\n'
+else
+  printf '\nno flakes detected.\n'
+fi
 exit 0

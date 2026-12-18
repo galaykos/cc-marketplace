@@ -3,6 +3,7 @@
 # Misses: other project folders unless --all or --project names them, a remote-source plugin whose version lives only in its own plugin.json, releases the clones have not fetched when the refresh is skipped, and updates of linked git worktree installs (skipped; `--prune` does uninstall there). An id ending `@builtin` is skipped as a CLI built-in, never updated or pruned, so a marketplace named builtin, were the CLI to accept one, would be too.
 # Why, limits, history: rationale/derivations/plugin-plugin-updater.md § plugins/plugin-updater/scripts/plugin_updates.py
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -71,6 +72,18 @@ def read_state(data):
         return st if isinstance(st, dict) else {}
     except (OSError, ValueError):
         return {}
+
+
+def keep_reported(data):
+    """Copy the log of the run a startup line just reported to reported-run.log, its time kept: the next run truncates last-run.log."""
+    log, kept = os.path.join(data, "last-run.log"), os.path.join(data, "reported-run.log")
+    tmp = f"{kept}.{os.getpid()}.tmp"
+    try:
+        shutil.copy2(log, tmp)
+        os.replace(tmp, kept)
+    except OSError:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
 
 
 def write_state(data, st):
@@ -370,6 +383,7 @@ def hook():
         if st.get("reported") is False:
             st["reported"] = True
             write_state(data, st)
+            keep_reported(data)
             line = report_line(st)
             if line:
                 msgs.append(line)
@@ -533,14 +547,20 @@ def check_removed(results):
 
 
 def show_last(data):
-    log = os.path.join(data, "last-run.log")
-    if not os.path.isfile(log):
+    """The log of the run the last startup line reported, and one line naming a newer run; before any report, the newest log."""
+    log, kept = os.path.join(data, "last-run.log"), os.path.join(data, "reported-run.log")
+    shown = kept if os.path.isfile(kept) else log
+    if not os.path.isfile(shown):
         print(f"No background run recorded in {data}.")
         return 0
-    when = time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(log)))
-    print(f"Last background run, log {log} (last written {when}):\n")
-    with open(log, encoding="utf-8", errors="replace") as f:
+    def when(path):
+        return time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(path)))
+    head = "Last reported background run" if shown == kept else "Last background run"
+    print(f"{head}, log {shown} (last written {when(shown)}):\n")
+    with open(shown, encoding="utf-8", errors="replace") as f:
         sys.stdout.write(f.read())
+    if shown == kept and os.path.isfile(log) and os.path.getmtime(log) > os.path.getmtime(kept):
+        print(f"\nA newer run, not reported yet, last wrote {log} at {when(log)}.")
     return 0
 
 

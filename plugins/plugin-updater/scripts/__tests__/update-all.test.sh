@@ -397,5 +397,24 @@ hook FAKE_LIST="$T/list.json"
 eq  "auto: broken state file exits 0" 0 "$rc"
 settle
 
+# The run a startup line reported keeps its log for --last, though the next run starts in the same hook call (gap-hunt probe PU1)
+rm -rf "$D"; mkdir -p "$D"
+echo 'FAILED laravel: needs a login' > "$D/last-run.log"
+run --last
+has "--last before any report prints the newest log" "FAILED laravel" "$out"
+has "--last before any report heads it with its time" "Last background run, log $D/last-run.log (last written" "$out"
+printf '{"completed":true,"failed":1,"reported":false,"background":true,"done":{"*":1}}' > "$D/last-run.json"
+touch -d "1 minute ago" "$D/last-run.log" 2>/dev/null || touch -t "$(date -v-1M +%Y%m%d%H%M 2>/dev/null)" "$D/last-run.log" 2>/dev/null
+hook FAKE_LIST="$T/list.json"
+has "the startup line points to --last" "--last shows the log" "$out"
+settle; sleep 0.2
+run --last
+has "--last still holds the reported run after the next one ran" "FAILED laravel" "$out"
+has "--last heads the reported run with its time" "Last reported background run, log $D/reported-run.log (last written" "$out"
+has "--last names the newer run in one line" "A newer run, not reported yet, last wrote $D/last-run.log" "$out"
+hook FAKE_LIST="$T/list.json" CC_PLUGIN_UPDATER_INTERVAL=0; settle; sleep 0.2
+run --last
+lacks "a later report replaces the kept log" "FAILED laravel" "$out"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

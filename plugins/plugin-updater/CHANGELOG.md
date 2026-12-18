@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.4.4 — 2026-12-18
+
+- **`--last` shows the run the startup line told you about.** The session-start line says "--last shows the log", and in the same hook call the next background run started and truncated that log, so its failed and needs-you lines were gone before anyone could read them. The reported run's log is now kept as `reported-run.log` until another run is reported, however many runs come between; `--last` prints it headed with its time and names a newer run in one line. Before any run was reported, `--last` prints the newest log as before. Gap-hunt probe PU1 is closed. Standing: gate — `scripts/__tests__/update-all.test.sh` (the probe's two inputs and each clause; the script as it stood fails three).
+
 ## 0.4.3 — 2026-12-10
 
 - **A dry run no longer says "Every matched install is current." when it skipped some.** It now prints
