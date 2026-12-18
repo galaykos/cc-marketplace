@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "700b80ec1fc7496d6d9df85364004a5bab76836f1b828592b9fc0b4294fa4570",
-    "reason": "rationale/derivations note for the new script; no build input reads it."
+    "digest": "6e083ebf6cf0a28eb052642ff3c656d4e991cd5e4143d3a69cba66a136636685",
+    "reason": "marketplace.json git-workflow description and the context-budget baseline; build.py reads only plugin names and owner from marketplace.json."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -125,9 +125,9 @@
     "reason": "Codex selects skills using the native descriptions."
   },
   "stack-scan": {
-    "decision": "adapted",
-    "digest": "760fa51b74e71d072e4e103524389cb8969757f4aa7f3eab4bed012b59697e6f",
-    "reason": "Native inspect-stack workflow. Reuse selected references, resources, scripts, checks per catalog.py."
+    "decision": "claude-only",
+    "digest": "c151f87028392b435327fccbe0adeacc8b61298551363e37ca15b0dc5d902d30",
+    "reason": "Only plugin-scout's catalog.md changed; the Codex port takes installed-versions, package-hygiene, scan.sh, licence-scan.sh and ecosystems.md, not the catalog."
   },
   "task-runner": {
     "decision": "adapted",
