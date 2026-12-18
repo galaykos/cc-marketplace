@@ -30,7 +30,7 @@ cc_option() {
   return 0
 }
 
-GUARD_VERSION=0.12.0
+GUARD_VERSION=0.12.1
 
 # Quotes and backslashes go so a quoted evasion (artisan "migrate:fresh") meets the rule the plain form does.
 norm_cmd() {
@@ -529,7 +529,7 @@ deny	 gh (repo|release|secret) delete	deletes a GitHub resource for the whole re
 deny	 gh api( [^ ]+)* (-x ?|--method[ =]?)delete( [^ ]+)* (https?://[^ /]+)?/?repos/[^/ ]+/[^/ ]+/?( |$)| gh api( [^ ]+)* (https?://[^ /]+)?/?repos/[^/ ]+/[^/ ]+/?( [^ ]+)* (-x ?|--method[ =]?)delete( |$)	deletes the whole repository through the API, as gh repo delete does	delete it in the web UI
 deny	 firebase( [^ ]+)* firestore:delete( [^ ]+)* --all-collections	deletes every document in every Firestore collection	export first (`gcloud firestore export`), then delete one collection path
 deny	 npm unpublish	removes a published package version other projects may depend on	deprecate it instead
-deny	 mkfs(\.[a-z0-9]+)?( |$)	formats a filesystem	nothing about this belongs in an agent session
+deny	[ /]mkfs(\.[a-z0-9]+)?( |$)	formats a filesystem	nothing about this belongs in an agent session
 deny	 dd .*of= */dev/	writes directly over a block device	nothing about this belongs in an agent session
 deny	 > /dev/(sd|nvme|disk|hd)	writes over a raw disk	nothing about this belongs in an agent session
 ask	 git stash (clear|drop)	discards stashed work with no reflog to recover it	`git stash list` and drop one entry by index
@@ -944,6 +944,18 @@ mktemp_target() { # case-preserved rm target, raw segment
     [ "$SEG_I" -gt "$o" ] || return 1
     [ -z "$rest" ] || [ -n "$q" ] || [ "$g" = 1 ]
     return
+  done <<EOF
+$MKTEMP_VARS
+EOF
+  return 1
+}
+
+# 0 when <var> is one of this command's mktemp variables, assigned in a segment before the one being judged.
+mktemp_set_before() { # var
+  local n o g
+  [ -n "$MKTEMP_VARS" ] || return 1
+  while IFS=$'\t' read -r n o g; do
+    [ "$n" = "$1" ] && [ "$SEG_I" -gt "$o" ] && return 0
   done <<EOF
 $MKTEMP_VARS
 EOF
@@ -2111,9 +2123,15 @@ is_env_secret() { # path token -> 0 when its basename is a local secrets file
 
 # By state, not spelling: cp .env.example .env in a clone with no .env is the setup step, not a loss.
 env_target_at_risk() { # case-preserved path token -> 0 at risk, 1 safe
-  local t="$1" lc dir base st
+  local t="$1" lc dir base st mre
   lc=$(printf '%s' "$t" | tr '[:upper:]' '[:lower:]')
   case "$t" in /*) is_temp_path "$lc" && return 1 ;; esac
+  # Under this command's own mktemp directory it is scratch; were mktemp to fail, the path names a file at /, never the project's. Not in
+  # a string another shell runs (single-quoted or escaped $, ssh, a container): that shell expands the variable to its own value.
+  mre='^\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?/[^/$*?`]+$'
+  if [ "${RUN_BY:--}" != away ] && [[ $t =~ $mre ]]; then
+    case "${CUR_RAW_SEG:-}" in *"'"*|*'\$'*) ;; *) mktemp_set_before "${BASH_REMATCH[1]}" && return 1 ;; esac
+  fi
   case "$t" in *'$'*|*'*'*|*'?'*|*'`'*) return 0 ;; esac   # expansion unknown
   case "$t" in /*) ;; *) [ "$CWD_MOVED" -eq 1 ] && return 0 ;; esac
   [ -e "$t" ] || return 1
@@ -2289,6 +2307,7 @@ judge_lines() { # raw segment, its line breaks as \037, the command it came from
 judge_segment() { # raw segment, the command it came from, line when judge_lines passes one line of a quoted string
   local seg="$1" part="${3:-}" segn segn_pre segn_lc lead sub redirects
   [ -n "$seg" ] || return 0
+  CUR_RAW_SEG=$seg
   case "$seg" in *$'\037'*) judge_lines "$seg" "$2"; return 0 ;; esac
   segn=$(norm_cmd "$seg")
   [ -n "$segn" ] || return 0
@@ -2298,6 +2317,8 @@ judge_segment() { # raw segment, the command it came from, line when judge_lines
   [ "$lead" = git ] && segn=$(strip_global_options "$segn" git)
   segn_lc=" $(printf '%s' "$segn" | tr '[:upper:]' '[:lower:]') "
   segn=" $segn "
+  # A for or select header's words are values, not commands (for t in mkfs.vfat mcopy); a $( ) among them is walked on its own.
+  case "$lead" in for|select) return 0 ;; esac
 
   # Neither this machine's .env nor its repository says what a command loses on another one.
   [ "$RUN_BY" = away ] || check_env_overwrite "$segn" "$lead"
