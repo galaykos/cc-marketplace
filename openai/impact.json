@@ -1,7 +1,7 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "7a9b529f8f03440418eafe1116e2b7093d24d1339501884d563b08682ef79a87",
+    "digest": "53b6d45d797fc572a03bf0f40c9b3ea4a116c5ba58e39ca942c567f835d5f763",
     "reason": "templates/reminder-hook.sh.tmpl (renders only Claude Code hooks), the smoke harness and a derivation note."
   },
   "all-plugins": {
@@ -20,9 +20,9 @@
     "reason": "Native compare-options workflow. Reuse selected references, resources, scripts per catalog.py."
   },
   "ask-ledger": {
-    "decision": "adapted",
-    "digest": "0acaa33b419530a0cf0804854c3cd32aa6f4e9af7361370f80814f80e5e922ba",
-    "reason": "Native audit-scope workflow. Review behavior manually because no plugin files are copied."
+    "decision": "claude-only",
+    "digest": "5d5f614c00fda0557368586539212154aba8bbb366c51c1aeb35c1451314341f",
+    "reason": "ledger.sh name extraction; no ask-ledger file is copied into the Codex build."
   },
   "brain": {
     "decision": "adapted",
@@ -30,9 +30,9 @@
     "reason": "Native map-project workflow. Review behavior manually because no plugin files are copied."
   },
   "candor": {
-    "decision": "adapted",
-    "digest": "6e2c52de3ac0fdc82c72576ef89852d7cbd56f2d512553db679f7573db8d41da",
-    "reason": "Native check-claims workflow. Review behavior manually because no plugin files are copied."
+    "decision": "claude-only",
+    "digest": "56cee1d64d5291c4ed7112f743ba48293b1a53c4905db44a8611fab4d04e5c1e",
+    "reason": "avert.sh is a Claude Code PreToolUse hook; catalog.py ports no candor hook to Codex."
   },
   "code-architecture": {
     "decision": "adapted",
@@ -40,14 +40,14 @@
     "reason": "Native plan-change workflow. Reuse selected references per catalog.py."
   },
   "code-review": {
-    "decision": "adapted",
-    "digest": "08a9390ef5a9f332521df67450fb2c6ba1232bd56d6e14c52ca68c0f2640b404",
-    "reason": "Native review-diff workflow. Reuse selected references, scripts per catalog.py."
+    "decision": "claude-only",
+    "digest": "430e80e1f79be19f20c45384f111fbd8e6987a58570ae3c67df0a666a68d7223",
+    "reason": "commands/review.md and the code-reviewer agent are not part of the Codex port."
   },
   "command-guard": {
     "decision": "shared",
-    "digest": "c1e95f75c198d7659d523e1d83d5f5868becc374d9d90bc6b27537a5b303bfe5",
-    "reason": "check-command copies destructive-guard.sh, so the rules of 0.12.0 reach the Codex classifier and hook through the existing mapping; the Codex hook turns each new ask (package publishes, rm of a database or key, more download spellings) into a denial. config-guard, settings-lint and the MCP tool names stay Claude-only."
+    "digest": "2b175fa57aaac01b64ad4a66a4445580a4b629ed66c005c79df422b4484d67de",
+    "reason": "destructive-guard.sh is copied as is (check-command); the mkfs and mktemp rules reach Codex through that copy."
   },
   "craft-layer": {
     "decision": "adapted",
@@ -75,14 +75,14 @@
     "reason": "Native audit-deployment workflow. Reuse selected references, scripts, checks per catalog.py."
   },
   "git-workflow": {
-    "decision": "adapted",
-    "digest": "defd115a9241e7b827b949f565e49fe2966e9febb6b34ec4055726f768134478",
-    "reason": "Native finish-branch workflow. Reuse selected scripts, checks per catalog.py."
+    "decision": "claude-only",
+    "digest": "75cd2015b08befea86fa44db1be1dc598331b935dfe0824c679a42579fb0a58f",
+    "reason": "where-we-stand.sh, its skill and the branch-completion step are not ported: the Codex finish-branch package copies gone-branches.sh and review-threads.sh only (a release PR can add the script)."
   },
   "hindsight": {
-    "decision": "adapted",
-    "digest": "4ff044ff78d410788d1d979847f6ce7e445bde6fd2e0b6210d70a77a326cf6c8",
-    "reason": "Native review-sessions workflow. Review behavior manually because no plugin files are copied."
+    "decision": "claude-only",
+    "digest": "a1baf310bf2a02d13ffa0c9ecf6cbf2ef7c605e4334ad5b58386e69304d24dac",
+    "reason": "transcript-miner and select.sh are not copied to Codex; the Codex review-sessions skill reads its own host's sessions."
   },
   "laravel": {
     "decision": "adapted",
@@ -95,19 +95,19 @@
     "reason": "Native track-milestones workflow. Review behavior manually because no plugin files are copied."
   },
   "plugin-updater": {
-    "decision": "adapted",
-    "digest": "9f05e7d8c5132648c3e48310ffbbbc9e95298e1305db453ee8a98af2ac5d5836",
-    "reason": "Explicit updates through the launcher, without background installation."
+    "decision": "claude-only",
+    "digest": "a6eb6f5c89f1f82690d68bf711d0a4682e57c8eba8e5ecea81b7f8ec4311baaf",
+    "reason": "plugin-updater is HOST_ONLY in catalog.py: Claude Code's plugin CLI, no Codex port."
   },
   "resilience": {
-    "decision": "adapted",
-    "digest": "f77fc10f9c478f44f078c794ed609b697df1ffbd426148b4fb8caaee6365a873",
-    "reason": "Native review-failure-modes workflow. Reuse selected references, scripts per catalog.py."
+    "decision": "shared",
+    "digest": "61a37a5dc8ab0ed6b9600f4b494821948e244b4808556d3e2dfa861cc56974a4",
+    "reason": "GUIDES copies resilience-design into Codex references; the corrected 408/429 rule reaches Codex as written."
   },
   "secret-scanning": {
     "decision": "shared",
-    "digest": "4d91a1b18a717255d8bd9f952e4d75f8a3cca4939ffa8eb80fc9a7dc65804b22",
-    "reason": "scan-changes copies scan-range.sh, patterns.tsv and patterns.sh, and the Codex hooks copy scan.sh and commit-scan.sh, so the new key rows and the webhook fix reach both through the existing mapping. redact-core.ts, the prompt mask, stays Claude-only."
+    "digest": "ede7c59dd397b7a47b313ad329678ab4272fa8a8c21d54753c036aed87396f06",
+    "reason": "commit-scan.sh is copied as is; only its deny text changed, and its settings and /config wording reads as advice in Codex."
   },
   "security": {
     "decision": "adapted",
@@ -125,9 +125,9 @@
     "reason": "Codex selects skills using the native descriptions."
   },
   "stack-scan": {
-    "decision": "adapted",
-    "digest": "760fa51b74e71d072e4e103524389cb8969757f4aa7f3eab4bed012b59697e6f",
-    "reason": "Native inspect-stack workflow. Reuse selected references, resources, scripts, checks per catalog.py."
+    "decision": "claude-only",
+    "digest": "c151f87028392b435327fccbe0adeacc8b61298551363e37ca15b0dc5d902d30",
+    "reason": "Only plugin-scout's catalog.md changed; the Codex port does not take the catalog."
   },
   "task-runner": {
     "decision": "adapted",
@@ -140,9 +140,9 @@
     "reason": "Only the UserPromptSubmit reminder hook changed; Codex ports no taskmaster prompt hook."
   },
   "testing": {
-    "decision": "adapted",
-    "digest": "36319c31e814dab8b45e92ee2aa71d4117565954bb7b4ede0be876695de89c74",
-    "reason": "Native verify-behavior workflow. Reuse selected references, scripts, checks per catalog.py."
+    "decision": "shared",
+    "digest": "524674c932c5c9a2586e38d3500e56672952cf970bf73ff0fc8c53cec7929853",
+    "reason": "flake-hunt.sh is copied into the Codex verify-behavior package; Codex gets the per-axis verdicts and the narrower duration strip."
   },
   "ui-libraries": {
     "decision": "adapted",
@@ -150,9 +150,9 @@
     "reason": "Native integrate-components workflow. Reuse selected references, resources, checks per catalog.py."
   },
   "ui-ux": {
-    "decision": "adapted",
-    "digest": "22469f6785a847e4653729af1f85cba05d16f85ee0d1937a680398fe32d69856",
-    "reason": "Native audit-interface workflow. Reuse selected references, resources, scripts per catalog.py."
+    "decision": "claude-only",
+    "digest": "33d0938c60a3a719953f8dba93dbbedc7fcbb9bbbcfc38ffff1a4c332139d1a1",
+    "reason": "ui-check.sh Stop hook only; catalog.py copies no ui-ux hook."
   },
   "ultra-deep-research": {
     "decision": "adapted",

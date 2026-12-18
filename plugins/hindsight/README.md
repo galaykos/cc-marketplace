@@ -49,7 +49,7 @@ read what is still on disk.
    from at least two sessions; a single-session pattern is listed as a candidate.
 4. **Apply (on approval)** — approved rules go to one of four homes: a repo-binding rule
    appends to CLAUDE.md; a rule about how *you* want to be worked with becomes a
-   `feedback` entry in Claude Code's own memory at `~/.claude/projects/<slug>/memory/`;
+   `feedback` entry in Claude Code's own memory at `${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<slug>/memory/`;
    a finding about the codebase becomes a note in `.cc-artifacts/brain/<area>.md` when the
    brain plugin's map exists; a mechanical correction becomes a proposed check in the linter,
    pre-commit hooks or CI the repo already runs, printed for you to apply and never
@@ -57,7 +57,9 @@ read what is still on disk.
    of that line, never appended beside it (agent-graded). Ideas hand off to a `/new-skill` or `/new-plugin` project skill when the
    project has one. Warnings land in `.cc-artifacts/hindsight/anti-patterns.md`.
 5. **Mark (script)** — `select.sh --mark` flags every mined transcript in the ledger, so
-   the next harvest does not offer it again.
+   the next harvest does not offer it again. With `CLAUDE_CONFIG_DIR` set, the selector reads
+   and marks that profile's transcripts; the ledger stays in `~/.claude/hindsight/`, and a
+   row whose transcript belongs to another profile is kept but not offered.
 
 Credit: the proposed-check destination in `harvest` adapts a rule from
 mattpocock/skills v1.2.3 (MIT, © 2026 Matt Pocock), rewritten here rather than copied.

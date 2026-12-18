@@ -3,6 +3,10 @@
 All notable changes to the `secret-scanning` plugin. Entries start at 0.5.0; earlier
 releases were not recorded here and are not reconstructed.
 
+## 0.20.1 — 2026-12-18
+
+- **The commit block says where its off switch works.** A model that was told `CC_SECRET_COMMIT_SCAN=off turns this check off` typed it in front of `git commit`, where it never reaches the hook, and the user had to commit by hand. The deny now says to ask the user to commit by hand, or to set the switch in settings (`env`) or `/config`. Standing: gate — `scripts/__tests__/commit-scan.test.sh`.
+
 ## 0.20.0 — 2026-12-16
 
 - **A live Slack webhook denies whatever follows it on its line.** The webhook row in `hooks/patterns.tsv` ran to the end of the line, so a placeholder word further on (a `# TODO rotate` comment, a `#samples` channel) released the webhook in every reader of the file. The match now ends where the token does, at the first character that is not a letter or digit, and the documented and worded placeholders still pass. With it: the prompt mask keeps the text after a webhook; a fixture's `EXAMPLE` has to end the token itself (`…EXAMPLE`, not `…-EXAMPLE`); a tail with another character in its first 16 (`REPLACE_WITH_REAL_TOKEN`, `${VAR}`) no longer denies; and the write guard and the mod no longer disagree on astral characters there. Standing: gate (`scan-hook.test.sh`, 5 cases fail with the old row; `pattern-parity.test.sh`, 3 fixtures).

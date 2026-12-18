@@ -83,6 +83,23 @@ assert_silent() { # desc  json
   pass "$desc"
 }
 
+# Harvest 2026-12-18: a wrapped line of a KDoc sentence holding KEY=value was denied as commented-out code.
+assert_silent "silent: a wrapped prose line in a doc block that holds KEY=value" \
+  "$(envelope Write /tmp/proj/TestFailures.kt '/**
+ * KEY=value as an env file or a shell prints it, a quoted or bracketed KEY as print_r, var_export and JSON do, and an
+ * empty value is kept.
+ */
+private val ENV_LINE = Regex("x")')"
+assert_fires "fires: code wrapped in a doc block is still commented-out code" \
+  "$(envelope Write /tmp/proj/totals.ts '/**
+ * const total = items.reduce((sum, item) => sum + item.price, 0);
+ */
+export function total(items: Item[]): number { return 0; }')" "commented-out code"
+assert_fires "fires: a semicolon-free control line in a doc block is still code" \
+  "$(envelope Write /tmp/proj/Names.kt '/**
+ * if (user != null) return user.name else return default
+ */
+fun name(user: User?): String = ""')" "commented-out code"
 # ---- 1. fires on the six patterns, across all three tool shapes ---------------------
 assert_fires "fires: comment restating the next line (Write/content)" \
   "$(envelope Write /tmp/proj/a.js '// increment the counter

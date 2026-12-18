@@ -20,6 +20,10 @@ tag a redirect there as `correction` only when a human is quoted, else `friction
    and never fail the whole run on one bad line. For large files, do not read
    every line — sample the head and tail, then Grep for markers (error text,
    rejection phrases, repeated commands) and read only around the hits.
+   Count a hook's firings by its records, never by its text: each firing is one
+   `attachment` record (a hook-context type naming the hook's event), and later
+   records that replay the context to the API repeat the same text, so a grep of
+   the message counts one firing two or three times.
 2. **Extract four finding types**, each with a verbatim evidence quote from the
    transcript:
    - **Corrections** — places the user corrected, redirected, or overrode the
