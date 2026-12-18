@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "1227107067f9dc0b66059542747b0496f5cab5723ca3104d4242544efa030654",
-    "reason": "Smoke harness cases for the comment-discipline hook; no build input reads them."
+    "digest": "a77ba6218ad077b8064601dfcb298dd42fca473da7ccdd6c19ae96d09f771387",
+    "reason": "rationale/derivations note for avert.sh; no build input reads it."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -31,8 +31,8 @@
   },
   "candor": {
     "decision": "claude-only",
-    "digest": "b3efa0700b0716d50b01a425fb29d8c40bf17b87f0e18c14d9ffdc149a9c6e1f",
-    "reason": "Stop-hook citation clause reads the transcript tail; the Codex build copies no candor hook."
+    "digest": "9316c8ec6da072b0d063b7b93769a27d0ee00015335d3b8b373cbfcdc23a6685",
+    "reason": "avert.sh is a Claude Code PreToolUse hook; catalog.py ports no candor hook to Codex."
   },
   "code-architecture": {
     "decision": "adapted",
@@ -41,8 +41,8 @@
   },
   "code-review": {
     "decision": "claude-only",
-    "digest": "81e1425b3ec79b50a828704350c6ab15831d58310cc3ece35c12de7c9dd48cd5",
-    "reason": "hooks/scan.sh comment rule; catalog.py copies only detect-analyzers, quote-check and debt-scan."
+    "digest": "08a3485400545af1d020c97b233cdb259322a6928706e6bca4f7bff8ef5f93eb",
+    "reason": "commands/review.md is not part of the Codex port."
   },
   "command-guard": {
     "decision": "shared",

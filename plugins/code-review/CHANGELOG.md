@@ -3,6 +3,10 @@
 Consumer-facing changes only. A version bump with nothing here is a number; this
 file is what makes an upgrade readable. Newest first.
 
+## 0.39.8 — 2026-12-18
+
+- **`/code-review:review` follows the project's REVIEW.md.** The host's Code Review reads a `REVIEW.md` from the default branch; this command's own passes (the stack fan-in, the comment pass, the refute checklist) did not. Its convention pass now reads `git show <default>:REVIEW.md` (never the copy on the branch under review, which the change could rewrite): it runs a check the file asks for, drops a finding kind it rules out, and keeps the report within a cap it sets on nits, and the refute checklist counts it as a stated convention. From the claude.dev post of 2026-12-16. Standing: agent-graded; the text is pinned by `scripts/__tests__/command-rules.test.sh`.
+
 ## 0.39.7 — 2026-12-18
 
 - **A wrapped line of a doc comment is prose.** Inside `/** */`, a line holding a code token such as `KEY=value` was read as commented-out code whenever it did not end with a period, so the second line of a wrapped sentence was denied (a KDoc line ending "…JSON do, and an"). A line ending on a word with five plain lowercase words before it is now prose, unless a keyword opens it (`if`, `for`, `return`, `val`, `fun` and the like); `for (const row of rows) {`, a commented `const total = …;` and `if (user != null) return user.name else return default` are still code. Found by replaying the real write from a 2026-12-08 session, which the current hook still denied. Standing: gate — `scripts/smoke/comment-discipline-hook-tests.sh`, three cases.

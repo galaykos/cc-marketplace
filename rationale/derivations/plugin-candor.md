@@ -1864,6 +1864,9 @@ any heredoc body opened in that span; bodies opened elsewhere are kept, in order
 or a multi-line quoted message with no heredoc, leaves the rest scanned (it asks); a message file written first is a Write.
 ```
 
+2026-12-18, a Write over an existing file is judged by the lines it adds (`grep -vxF -f <the file>`). The harvest that day found the note firing on CHANGELOGs rewritten whole, and it fired once more on the commit that fixed it. Exact-line subtraction keeps the cost one grep; a line re-worded, moved within a paragraph wrap, or joined with another is new and judged, which errs toward noting. Files of 2 MB or more are judged whole, as the subtraction's pattern list would be that size.
+
+
 ## plugins/candor/hooks/cite.sh
 
 ```text

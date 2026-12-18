@@ -1,6 +1,6 @@
 #!/bin/bash
 # PreToolUse on Agent, Task, Write, Edit, MultiEdit, Bash: notes to the user and the model (a systemMessage; CC_AVERT=on asks instead), once per term per session, a call whose text declares a substitute or precaution, or names a legal, generic, look-alike or inspired-by term beside a cut cue (skip, avoid, drop, instead, omit…) in one clause, and no human turn contains it.
-# Skips a topic term with no cut cue in its clause or in a write to an auto-memory note (.claude/projects/*/memory/), a Bash git commit message or gh pr create|edit body. Misses a hedge outside its vocabulary or with its cue in another clause, an avert that never names its reason, a hedge a subagent's dispatch already wrote; notes when the transcript is missing; under CC_AVERT=on an ask is a deny in -p. No jq or a bad payload: silent. CC_AVERT=on asks, =off disables; unset, /config cc_avert (default notify).
+# Skips a line a whole-file Write re-sends from the file as it stands, a topic term with no cut cue in its clause or in a write to an auto-memory note (.claude/projects/*/memory/), a Bash git commit message or gh pr create|edit body. Misses a hedge outside its vocabulary or with its cue in another clause, an avert that never names its reason, a hedge a subagent's dispatch already wrote; notes when the transcript is missing; under CC_AVERT=on an ask is a deny in -p. No jq or a bad payload: silent. CC_AVERT=on asks, =off disables; unset, /config cc_avert (default notify).
 # Why, limits, history: rationale/derivations/plugin-candor.md § plugins/candor/hooks/avert.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -89,6 +89,14 @@ unbody() {
     *) exit 0 ;;
   esac
   [ -n "$text" ] || exit 0
+  # A whole-file Write re-sends what the file already held (a CHANGELOG, a rule table): judge only the lines it did not.
+  if [ "$tool" = Write ]; then
+    fp=$(printf '%s' "$input" | jq -r '.tool_input.file_path // empty' 2>/dev/null)
+    case "$fp" in /*) ;; ?*) fp="$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)/$fp" ;; esac
+    if [ -n "$fp" ] && [ -f "$fp" ] && [ -r "$fp" ] && [ "$(wc -c < "$fp")" -lt 2000000 ]; then
+      text=$(printf '%s\n' "$text" | grep -vxF -f "$fp" 2>/dev/null) || exit 0
+    fi
+  fi
 
   # "instead of X use Y" and "avoid N+1" stay silent: "instead of" needs the real or official thing, "to avoid" a legal or rights object.
   swap='(original|invented|made-up|fictional|placeholder|stand-in|look-?alike) (mascot|character|creature|design|version|substitute|logo|brand|name|asset|art)s?|not (a )?cop(y|ies) of|(instead of|rather than|in place of) (the |any )?(real|actual|official|licensed|branded|named) |to (be|stay|play it) safe|as a precaution|to (avoid|sidestep|steer clear of) (any |the )?(legal|licen|copyright|trademark|ip |brand|rights|infring)'
