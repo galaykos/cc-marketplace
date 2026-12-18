@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "6e083ebf6cf0a28eb052642ff3c656d4e991cd5e4143d3a69cba66a136636685",
-    "reason": "marketplace.json git-workflow description and the context-budget baseline; build.py reads only plugin names and owner from marketplace.json."
+    "digest": "d045342308f1405be8dadbf77df63534297304bcff5684220b9e95dc666b79de",
+    "reason": "rationale/derivations note for the review round; no build input reads it."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -76,8 +76,8 @@
   },
   "git-workflow": {
     "decision": "claude-only",
-    "digest": "b60d3b5f9f0c3dc83bc5caeaa0a63a3dae457f05c4e233de4519c456dc169c5d",
-    "reason": "The Codex port copies gone-branches.sh and review-threads.sh into finish-branch and no git-workflow skill; where-we-stand.sh and its skill are not ported yet (a release PR can add the script to catalog.py SCRIPTS)."
+    "digest": "75cd2015b08befea86fa44db1be1dc598331b935dfe0824c679a42579fb0a58f",
+    "reason": "Review fixes to where-we-stand.sh and its docs; the Codex port copies gone-branches.sh and review-threads.sh only, so nothing reaches Codex."
   },
   "hindsight": {
     "decision": "adapted",

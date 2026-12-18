@@ -457,7 +457,24 @@ at ten so a cycle of bases cannot recurse forever; a failed listing says "not ch
 never "none"; worktrees under `.claude/worktrees/` or `.codex/worktrees/` are marked as a
 tool's, matching branch-completion's rule never to remove a worktree the harness created.
 
+Review on 2026-12-18 (Claude Code's built-in review, 18 findings, all fixed in one round):
+a marker at column 1 was never matched (the boundary class had no character left); a
+signed-out `gh` still let the Left verdict say "nothing" and exit 0; from a linked worktree
+the main checkout counted as a leftover; "never pushed" covered a push without `-u` and an
+upstream deleted after merge; merged meant the local default branch, so a stale one turned
+merged work into leftovers; `diff.noprefix`, `diff.mnemonicPrefix`, colour and external
+diff config broke the diff parse; a PR whose base had already merged read as unstacked;
+`git status` took index locks in other sessions' worktrees (now `GIT_OPTIONAL_LOCKS=0`);
+`$def` in jq is a keyword binding older jq may reject (renamed); a blank added line shifted
+every later line number; squash- and rebase-merged branches read as unmerged (now the same
+patch and squash test as `gone-branches.sh`); the untracked scan had no bound (now 300 files,
+the rest counted); a merge in progress read as staged work; a bare entry counted as a
+worktree; untracked names went into a sed script unescaped; the harness did not unset
+`GIT_DIR` and friends; macOS resolves `/var` to `/private/var`, so the harness resolves its
+temporary directory; before the first commit staged files were not scanned. The fixed script
+was re-run on the fixture three times with the skill: 8 of 8 each, $0.15–0.16.
+
 Limits: no fetch, so ahead and behind are as of the last one; ignored files (`.env`, build
-output) are not shown; markers outside the list; other repositories; PRs off GitHub. The
-harness's negative control is the first draft of the script, which fails four of its cases
-(a tool's worktree, a failed listing, two unstacked PRs read as ordered).
+output) are not shown; markers outside the list; other repositories; PRs off GitHub; file
+names git quotes; the harness runs on Linux in CI, and jq older than 1.8 was not run. The
+negative control is the script as first committed, which fails 25 of the 44 cases.
