@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# command-rules.test.sh — pins when /resilience:review may offer a fix round.
+# command-rules.test.sh — pins when /resilience:review may offer a fix round, and which status codes resilience-design retries.
 #   A text pin: it fails when a rule leaves the file or moves, and cannot tell whether a model follows it.
 # Why, limits, history: rationale/derivations/plugin-resilience.md § plugins/resilience/scripts/__tests__/command-rules.test.sh
 set -u
@@ -22,6 +22,18 @@ order "the first line that fits: ruled out, another command, asked for, headless
 has   "a headless run prints the apply command and dispatches nothing" "report only and print the apply command instead of dispatching."
 has   "a scope handed up takes the user's word on fixes with it" "hand the WHOLE scope to it, with anything the user said about fixes, and stop."
 has   "an interactive review still offers the fix" "Apply all / Apply critical+high only / Report only"
+
+# The retry rule in resilience-design (gap-hunt probe RS1): 408 and 429 are retried, 429 after Retry-After, no other 4xx
+skill=$(tr -s '[:space:]' ' ' < "$(dirname "$F")/../skills/resilience-design/SKILL.md")
+rule() { # <name> <0 present | 1 absent> <ERE>
+  if printf '%s' "$skill" | grep -qE -- "$3"; then got=0; else got=1; fi
+  if [ "$got" = "$2" ]; then pass=$((pass+1)); echo "PASS  $1"; else fail=$((fail+1)); echo "FAIL  $1"; fi
+}
+rule "retry: the skill file is read" 0 "Retry transport errors|5xx"
+rule "retry: 429 is retried, after Retry-After" 0 "429 \(rate limited\), after the .?Retry-After.? delay"
+rule "retry: 408 is retried" 0 "408 \(the server gave up waiting"
+rule "retry: no blanket never-4xx rule" 1 "never 4xx"
+rule "retry: every other 4xx stays out" 0 "Never another 4xx"
 
 echo "command-rules: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

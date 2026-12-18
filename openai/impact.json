@@ -80,9 +80,9 @@
     "reason": "where-we-stand.sh, its skill and the branch-completion step are not ported: the Codex finish-branch package copies gone-branches.sh and review-threads.sh only (a release PR can add the script)."
   },
   "hindsight": {
-    "decision": "adapted",
-    "digest": "4ff044ff78d410788d1d979847f6ce7e445bde6fd2e0b6210d70a77a326cf6c8",
-    "reason": "Native review-sessions workflow. Review behavior manually because no plugin files are copied."
+    "decision": "claude-only",
+    "digest": "a1baf310bf2a02d13ffa0c9ecf6cbf2ef7c605e4334ad5b58386e69304d24dac",
+    "reason": "transcript-miner and select.sh are not copied to Codex; the Codex review-sessions skill reads its own host's sessions."
   },
   "laravel": {
     "decision": "adapted",
@@ -95,14 +95,14 @@
     "reason": "Native track-milestones workflow. Review behavior manually because no plugin files are copied."
   },
   "plugin-updater": {
-    "decision": "adapted",
-    "digest": "9f05e7d8c5132648c3e48310ffbbbc9e95298e1305db453ee8a98af2ac5d5836",
-    "reason": "Explicit updates through the launcher, without background installation."
+    "decision": "claude-only",
+    "digest": "a6eb6f5c89f1f82690d68bf711d0a4682e57c8eba8e5ecea81b7f8ec4311baaf",
+    "reason": "plugin-updater is HOST_ONLY in catalog.py: Claude Code's plugin CLI, no Codex port."
   },
   "resilience": {
-    "decision": "adapted",
-    "digest": "f77fc10f9c478f44f078c794ed609b697df1ffbd426148b4fb8caaee6365a873",
-    "reason": "Native review-failure-modes workflow. Reuse selected references, scripts per catalog.py."
+    "decision": "shared",
+    "digest": "61a37a5dc8ab0ed6b9600f4b494821948e244b4808556d3e2dfa861cc56974a4",
+    "reason": "GUIDES copies resilience-design into Codex references; the corrected 408/429 rule reaches Codex as written."
   },
   "secret-scanning": {
     "decision": "shared",
@@ -140,9 +140,9 @@
     "reason": "Native plan-cards workflow. Reuse selected resources, scripts per catalog.py."
   },
   "testing": {
-    "decision": "adapted",
-    "digest": "36319c31e814dab8b45e92ee2aa71d4117565954bb7b4ede0be876695de89c74",
-    "reason": "Native verify-behavior workflow. Reuse selected references, scripts, checks per catalog.py."
+    "decision": "shared",
+    "digest": "524674c932c5c9a2586e38d3500e56672952cf970bf73ff0fc8c53cec7929853",
+    "reason": "flake-hunt.sh is copied into the Codex verify-behavior package; Codex gets the per-axis verdicts and the narrower duration strip."
   },
   "ui-libraries": {
     "decision": "adapted",
