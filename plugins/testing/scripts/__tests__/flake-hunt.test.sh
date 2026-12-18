@@ -202,5 +202,23 @@ if [ ! -s "$FX/base.txt" ]; then echo "PASS: the baseline holds no unnamed failu
 printf 'some_known_flake\n' > "$FX/base.txt"; : > "$FX/unb.c"
 probe "a baseline never excuses an unnamed failure" 2 "" "no NEW flakes" --cmd "bash $FX/unb.sh" --runs 3 --baseline "$FX/base.txt"
 
+cat > "$FX/gonames.sh" <<EOF
+n=\$(cat "$FX/gonames.c" 2>/dev/null || echo 0); echo \$((n+1)) > "$FX/gonames.c"
+echo "--- FAIL: TestTimeout/1s (0.00s)"; [ \$((n % 3)) = 1 ] && echo "--- FAIL: TestTimeout/5s (0.00s)"; exit 1
+EOF
+: > "$FX/gonames.c"
+probe "a name ending in a time (TestTimeout/1s, /5s) is not a duration: the flaky one stays flaky" 2 "TestTimeout/5s" "" --cmd "bash $FX/gonames.sh" --runs 3
+cat > "$FX/crash.sh" <<EOF
+n=\$(cat "$FX/crash.c" 2>/dev/null || echo 0); echo \$((n+1)) > "$FX/crash.c"
+case "\$*" in *--random*) [ \$((n % 2)) = 1 ] && { echo "Segmentation fault"; exit 139; } ;; esac
+echo "FAIL  always_broken"; exit 1
+EOF
+: > "$FX/crash.c"
+probe "an unnamed shuffled crash beside a named red test is order-dependent" 2 "ORDER-DEPENDENT" "no flaky test detected" --cmd "bash $FX/crash.sh" --runs 4 --shuffle "--random"
+cat > "$FX/replay.sh" <<'EOF'
+case "$*" in *"rand:777"*) echo "1 example, 1 failure"; exit 1 ;; esac; echo "all green"
+EOF
+probe "replaying a failing seed that is red every time is order-dependent, not a rejected flag" 2 "ORDER-DEPENDENT.*seed 777|seed 777.*ORDER" "did not run" --cmd "bash $FX/replay.sh" --runs 3 --shuffle "--order random" --seed 777
+
 [ "$rc" -eq 0 ] && echo "All flake-hunt fixtures passed."
 exit "$rc"

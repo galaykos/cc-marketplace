@@ -81,8 +81,8 @@
   },
   "hindsight": {
     "decision": "claude-only",
-    "digest": "8e69a22112d1df5cd192b885054c8675fac674681714a7f51b728826f2bccf02",
-    "reason": "select.sh is not copied to Codex (no SCRIPTS entry); the Codex review-sessions skill reads its own host's sessions."
+    "digest": "e2cfaa532d7e141634c64224ec7e97bcc9467806087edd9d510b6f4573860019",
+    "reason": "select.sh and the harvest skill are not copied to Codex; the Codex review-sessions skill reads its own host's sessions."
   },
   "laravel": {
     "decision": "adapted",
@@ -96,7 +96,7 @@
   },
   "plugin-updater": {
     "decision": "claude-only",
-    "digest": "01519c2be52455cad53d811e5d7deb7eefc88715833e2480f702d27dc3cf7192",
+    "digest": "a6eb6f5c89f1f82690d68bf711d0a4682e57c8eba8e5ecea81b7f8ec4311baaf",
     "reason": "plugin-updater is HOST_ONLY in catalog.py: Claude Code's plugin CLI, no Codex port."
   },
   "resilience": {
@@ -141,8 +141,8 @@
   },
   "testing": {
     "decision": "shared",
-    "digest": "62a5cefe7e5be8389cc6bd7c653969d1653995c7d0b2768dfb4f68153df61ecb",
-    "reason": "flake-hunt.sh is copied into the Codex verify-behavior package; Codex gets the per-axis verdicts for runs that name no test."
+    "digest": "524674c932c5c9a2586e38d3500e56672952cf970bf73ff0fc8c53cec7929853",
+    "reason": "flake-hunt.sh is copied into the Codex verify-behavior package; Codex gets the per-axis verdicts and the narrower duration strip."
   },
   "ui-libraries": {
     "decision": "adapted",

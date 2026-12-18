@@ -132,7 +132,7 @@ three by distinct-session count; the rest are listed in the report as candidates
   is appended to the project's CLAUDE.md, where it is committed and reviewed in a
   PR. A rule that binds how THIS USER wants to be worked with — a correction they
   gave, an approach they confirmed — belongs in Claude Code's own memory instead:
-  one file under `~/.claude/projects/<slug>/memory/` with `metadata.type:
+  one file under `${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<slug>/memory/` with `metadata.type:
   feedback`, the fact followed by its **Why:** and **How to apply:** lines, plus a
   one-line pointer appended to that directory's `MEMORY.md` index. It is
   machine-local and personal, so committing it to a shared CLAUDE.md would impose
@@ -191,7 +191,7 @@ stays unmarked: a denied read mined nothing.
 
 Never edits application code: outputs are CLAUDE.md lines (added, replaced or removed
 on a pick), `feedback` memory
-files under `~/.claude/projects/<slug>/memory/`, brain notes under `.cc-artifacts/brain/`
+files under `${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<slug>/memory/`, brain notes under `.cc-artifacts/brain/`
 (only when the brain plugin's map exists), files under
 `$HOME/.claude/hindsight/<slug>/`, the project's `.cc-artifacts/hindsight/anti-patterns.md`
 (and the one-time copies above), and the scaffold handoffs above. Never writes a lint config, pre-commit hook or CI

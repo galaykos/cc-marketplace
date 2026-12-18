@@ -70,7 +70,7 @@ extract_failures() { # file -> names, one per line
     grep -oE '^FAILED [^ ]+' "$1" 2>/dev/null | sed 's/^FAILED //'          # pytest
     grep -oE '^--- FAIL: [^ ]+' "$1" 2>/dev/null | sed 's/^--- FAIL: //'    # go test
     grep -oE '^[0-9]+\) [^ ].*' "$1" 2>/dev/null | sed -E 's/^[0-9]+\) //'  # phpunit
-  } | sed -E 's/[[:space:]]*$//; s/[[:space:]]*[([]?[0-9]+([.][0-9]+)?[[:space:]]*(ms|s|sec|seconds)[])]?$//' | sort -u # a duration that changes between runs is not a new test
+  } | sed -E 's/[[:space:]]*$//; s/[[:space:]]+[([][0-9]+([.][0-9]+)?[[:space:]]*(ms|s)[])]$//' | sort -u # a bracketed duration after a space changes between runs; TestTimeout/1s keeps its name
 }
 
 run_once() { # label extra-args outfile [note] -> writes rc to <outfile>.rc
@@ -161,31 +161,19 @@ red_any() { # prefix -> how many of that axis's runs ended non-zero or named a f
 uf=$(red_unnamed fixed); rf=$(red_any fixed); us=0; [ -n "$shuffle" ] && us=$(red_unnamed shuf)
 verdict2=0; verdict3=0
 if [ "$uf" -eq "$runs" ]; then
-  printf '
-BROKEN (every fixed run red, no test named)
-  fix lane: read the output; the suite is red, not intermittent
-'; verdict3=1
+  printf '\nBROKEN (every fixed run red, no test named)\n  fix lane: read the output; the suite is red, not intermittent\n'; verdict3=1
 elif [ "$uf" -gt 0 ]; then
-  printf '
-NON-DETERMINISTIC (%s of %s fixed runs red, no test named)
-  fix lane: clock, network or concurrency; rerun one red run alone to name the test
-' "$uf" "$runs"; verdict2=1
+  printf '\nNON-DETERMINISTIC (%s of %s fixed runs red, no test named)\n  fix lane: clock, network or concurrency; rerun one red run alone to name the test\n' "$uf" "$runs"; verdict2=1
 fi
 if [ -n "$shuffle" ] && [ "$us" -gt 0 ]; then
-  if [ "$us" -eq "$runs" ]; then
-    printf '
-SHUFFLED AXIS: every shuffled run red, no test named: the shuffled axis did not run, or fails in every order
-  fix lane: check the runner takes "%s"; then read one shuffled run'"'"'s output
-' "$shuffle"; verdict3=1
-  elif [ "$rf" -eq 0 ]; then
-    printf '
-ORDER-DEPENDENT (%s of %s shuffled runs red, every fixed run green, no test named)
-  fix lane: shared state between tests; replay a red seed below to name the test
-' "$us" "$runs"; verdict2=1
+  if [ "$us" -eq "$runs" ] && [ -n "$seed" ] && [ "$uf" -eq 0 ]; then
+    printf '\nORDER-DEPENDENT (seed %s red in every shuffled run, no test named)\n  fix lane: this replay is the repro to fix against\n' "$seed"; verdict2=1
+  elif [ "$us" -eq "$runs" ]; then
+    printf '\nSHUFFLED AXIS: every shuffled run red, no test named: the shuffled axis did not run, or fails in every order\n  fix lane: check the runner takes "%s"; then read one shuffled run'"'"'s output\n' "$shuffle"; verdict3=1
+  elif [ "$uf" -eq 0 ]; then
+    printf '\nORDER-DEPENDENT (%s of %s shuffled runs red with no test named, no fixed run so)\n  fix lane: shared state between tests; replay a red seed below to name the test\n' "$us" "$runs"; verdict2=1
   else
-    printf '
-shuffled: %s of %s runs red with no test named, beside red fixed runs
-' "$us" "$runs"
+    printf '\nshuffled: %s of %s runs red with no test named, beside fixed runs red with no test named\n' "$us" "$runs"
   fi
 fi
 unnamed_exit() { [ "$verdict2" = 1 ] && exit 2; [ "$verdict3" = 1 ] && exit 3; }

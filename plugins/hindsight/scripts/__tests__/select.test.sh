@@ -110,6 +110,13 @@ printf '{"v":1,"session_id":"2222","ts_end":"%s","turns":9,"transcript_path":"%s
 out=$(CLAUDE_CONFIG_DIR="$HOME/.claude-work" bash "$SCRIPT" --top 5 "$wproj" 2>/dev/null)
 check "profile: another profile's row is kept, not offered" '! printf "%s" "$out" | grep -q 22222222-2222 && grep -q 22222222-2222 "$HOME/.claude/hindsight/$wslug/ledger.jsonl"'
 check "profile: an existing mark still counts"        '! printf "%s" "$out" | grep -q 11111111-1111'
+CLAUDE_CONFIG_DIR="$HOME/.claude-work" bash "$SCRIPT" --top 5 "$wproj" >/dev/null 2>"$HOME/err"
+check "profile: rows of another profile are counted"   'grep -q "1 row(s) of another profile not offered" "$HOME/err"'
+out=$(CLAUDE_CONFIG_DIR="$HOME/.claude-work/" bash "$SCRIPT" --top 5 "$wproj" 2>/dev/null)
+check "profile: a trailing slash names the same profile" '! printf "%s" "$out" | grep -q "//" && ! printf "%s" "$out" | grep -q 11111111-1111'
+ln -s "$HOME/.claude-work" "$HOME/.claude-link"
+out=$(CLAUDE_CONFIG_DIR="$HOME/.claude-link" bash "$SCRIPT" --top 5 "$wproj" 2>/dev/null)
+check "profile: a symlinked spelling keeps the marks"  '! printf "%s" "$out" | grep -q 11111111-1111'
 
 echo "select tests: $pass passed, $fail failed"
 [ "$fail" = 0 ]

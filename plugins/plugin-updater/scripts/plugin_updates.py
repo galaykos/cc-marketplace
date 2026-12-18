@@ -378,24 +378,32 @@ def hook():
             entries = None
         folder = session_folder(base, [e.get("projectPath") for _, e in entries or []])
         data = default_data_dir()
-        msgs = []
+        msgs, lock = [], None
         st = read_state(data)
         if st.get("reported") is False:
-            st["reported"] = True
-            write_state(data, st)
-            keep_reported(data)
-            line = report_line(st)
-            if line:
-                msgs.append(line)
+            # Under the run lock, read again: another session's hook may have reported it, or a run may hold the log.
+            lock, _ = acquire_lock(data)
+            if lock:
+                st = read_state(data)
+                if st.get("reported") is False:
+                    st["reported"] = True
+                    write_state(data, st)
+                    keep_reported(data)
+                    line = report_line(st)
+                    if line:
+                        msgs.append(line)
         if option("CC_PLUGIN_UPDATER_AUTO", "on") != "off":
             if due(st, folder):
-                lock, _ = acquire_lock(data)
+                lock = lock or acquire_lock(data)[0]
                 if lock:
                     spawn(data, lock, folder)
+                    lock = None
         elif entries and option("CC_PLUGIN_UPDATER_HINT", "on") != "off":
             line = outdated_line(entries, folder)
             if line:
                 msgs.append(line)
+        if lock:
+            shutil.rmtree(lock, ignore_errors=True)
         if msgs:
             print(json.dumps({"systemMessage": " ".join(msgs)}))
     except Exception:
@@ -593,6 +601,10 @@ def update(argv):
             done.update(dict.fromkeys(covered, time.time()))
         st = dict(counts, rc=rc, completed=completed, background=a.background, reported=not a.background,
                   finished_at=time.strftime("%Y-%m-%d %H:%M:%S %Z"), done=done)
+        # The log is this process's stdout: flushed before the state says the run is there to report.
+        with contextlib.suppress(OSError, ValueError):
+            sys.stdout.flush()
+            sys.stderr.flush()
         try:
             write_state(data, st)
         except OSError:

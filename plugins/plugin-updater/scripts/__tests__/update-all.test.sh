@@ -383,6 +383,8 @@ hook FAKE_LIST="$T/list.json" CC_PLUGIN_UPDATER_INTERVAL=0
 sleep 0.3
 eq  "auto: a held lock starts no second run" "" "$(cat "$T/log")"
 rm -rf "$D/run.lock"
+hook FAKE_LIST="$T/list.json" CC_PLUGIN_UPDATER_AUTO=off
+has "a report a held lock deferred arrives at the next session" "background run" "$out"
 
 cp "$P/installed_plugins.json" "$T/keep.json"; printf '{broken' > "$P/installed_plugins.json"
 hook CC_PLUGIN_UPDATER_AUTO=off
@@ -415,6 +417,16 @@ has "--last names the newer run in one line" "A newer run, not reported yet, las
 hook FAKE_LIST="$T/list.json" CC_PLUGIN_UPDATER_INTERVAL=0; settle; sleep 0.2
 run --last
 lacks "a later report replaces the kept log" "FAILED laravel" "$out"
+# A report waits for the run lock: a run or another session's hook holding it means report next time, the state untouched
+printf '{"completed":true,"failed":1,"reported":false,"background":true,"done":{"*":9999999999}}' > "$D/last-run.json"
+mkdir -p "$D/run.lock"; echo $$ > "$D/run.lock/pid"
+hook FAKE_LIST="$T/list.json"
+eq  "a held run lock defers the report" "" "$out"
+eq  "and leaves the run unreported" "reported=False" "$(state reported)"
+rm -rf "$D/run.lock"
+hook FAKE_LIST="$T/list.json"
+has "once the lock is free the run is reported" "failed 1" "$out"
+[ -d "$D/run.lock" ] && bad "the reporting hook released the run lock" || ok "the reporting hook released the run lock"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

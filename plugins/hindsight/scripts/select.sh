@@ -6,7 +6,8 @@ set -u
 command -v jq >/dev/null 2>&1 || { echo "select: jq required" >&2; exit 0; }
 [ -n "${HOME:-}" ] || { echo "select: no HOME" >&2; exit 0; }
 H="$HOME/.claude/hindsight"
-P="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects"  # the active profile's transcripts; the ledger stays in $HOME/.claude whichever profile wrote it
+P="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"; P="${P%/}/projects"  # the active profile's transcripts; the ledger stays in $HOME/.claude whichever profile wrote it
+PR=$(cd -P "$P" 2>/dev/null && pwd) || PR="$P"  # the same folder by its real path: a row may hold either spelling
 
 top=5; since=""; all=0; cwd=""; mark=0
 while [ $# -gt 0 ]; do
@@ -38,7 +39,7 @@ if [ "$mark" = 1 ]; then
     done
   done | sort -u >"$list"
   while IFS= read -r path; do
-    rel="${path#"$P"/}"
+    rel="${path#"$P"/}"; [ "$rel" != "$path" ] || rel="${path#"$PR"/}"
     [ "$rel" != "$path" ] || { echo "select: not under $P, not marked: $path" >&2; continue; }
     slug="${rel%%/*}"
     dir="$H/$slug"; ledger="$dir/ledger.jsonl"
@@ -104,7 +105,7 @@ while IFS= read -r slug; do
            (.kind // "session"), (.agent_type // "-"), (.ts_end // "-"), .transcript_path]
         | @tsv' <"$ledger" 2>/dev/null \
       | while IFS=$'\t' read -r score kind atype ts path; do
-          case "$path" in "$P"/*) ;; *) continue ;; esac  # another profile's row: kept, not offered
+          case "$path" in "$P"/*|"$PR"/*) ;; *) echo other >>"$work/other"; continue ;; esac  # another profile's row: kept, not offered
           [ -f "$path" ] || { echo gone >>"$work/gone"; continue; }
           printf '%s\t%s\t%s\t%s\t%s\n' "$score" "$kind" "$atype" "$ts" "$path"
         done >>"$work/ranked"
@@ -136,6 +137,7 @@ EOF
   sort -t "$(printf '\t')" -k1,1nr "$work/fallback" \
     | while IFS=$'\t' read -r _ kind atype path; do
         grep -qxF "$path" "$work/known" 2>/dev/null && continue
+        grep -qxF "$PR${path#"$P"}" "$work/known" 2>/dev/null && continue
         printf -- '-\t%s\t%s\t-\t%s\n' "$kind" "$atype" "$path"
       done
 } >"$work/out"
@@ -156,5 +158,6 @@ forks=0; [ -f "$work/forks" ] && forks=$(wc -l <"$work/forks" | tr -d ' ')
 total=$(wc -l <"$work/out" | tr -d ' ')
 printf 'score\tkind\tagent_type\tts_end\ttranscript\n'
 if [ "$top" = all ]; then cat "$work/out"; else head -n "$top" "$work/out"; fi
-echo "select: $total unmined candidate(s), top $top shown, $gone dropped (transcript gone), $forks fork(s) folded into their conversation" >&2
+other=0; [ -f "$work/other" ] && other=$(wc -l <"$work/other" | tr -d ' ')
+echo "select: $total unmined candidate(s), top $top shown, $gone dropped (transcript gone), $forks fork(s) folded into their conversation, $other row(s) of another profile not offered" >&2
 exit 0

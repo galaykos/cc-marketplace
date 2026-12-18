@@ -49,7 +49,7 @@ read what is still on disk.
    from at least two sessions; a single-session pattern is listed as a candidate.
 4. **Apply (on approval)** — approved rules go to one of four homes: a repo-binding rule
    appends to CLAUDE.md; a rule about how *you* want to be worked with becomes a
-   `feedback` entry in Claude Code's own memory at `~/.claude/projects/<slug>/memory/`;
+   `feedback` entry in Claude Code's own memory at `${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<slug>/memory/`;
    a finding about the codebase becomes a note in `.cc-artifacts/brain/<area>.md` when the
    brain plugin's map exists; a mechanical correction becomes a proposed check in the linter,
    pre-commit hooks or CI the repo already runs, printed for you to apply and never
