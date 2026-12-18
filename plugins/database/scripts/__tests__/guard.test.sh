@@ -415,16 +415,22 @@ fi
 
 # Harvest 2026-12-18: four notes in one session for rewrites of one file whose rule table already held DROP TABLE.
 WD=$(mktemp -d); git init -q "$WD"; mkdir -p "$WD/database/migrations"; F="$WD/database/migrations/2026_cleanup.sql"
-opay() { jq -nc --arg f "$1" --arg c "$2" --arg w "$WD" --arg t "$3" '{tool_name:"Write",cwd:$w,transcript_path:$t,tool_input:{file_path:$f,content:$c}}'; }
-ocheck() { local out got; out=$(opay "$2" "$3" "$4" | bash "$HOOK" 2>/dev/null); if printf '%s' "$out" | grep -q '"systemMessage"'; then got=note; else got=allow; fi
-  if [ "$got" = "$1" ]; then echo "PASS: $5 ($got)"; else echo "FAIL: $5 — want $1, got $got"; rc=1; fi; }
-ocheck note "$F" $'DROP TABLE legacy_users;\n' "$WD/s1.jsonl" "the first write of a drop in a file is noted"
-ocheck allow "$F" $'-- reviewed\nDROP TABLE legacy_users;\n' "$WD/s1.jsonl" "a rewrite of that file with the same drop is not noted again"
-ocheck note "$F" $'TRUNCATE legacy_users;\n' "$WD/s1.jsonl" "a rewrite whose finding changes kind is noted"
-ocheck note "$F" $'-- reviewed\nDROP TABLE legacy_users;\n' "$WD/s2.jsonl" "another session is noted again"
-ocheck note "$WD/database/migrations/2026_other.sql" $'DROP TABLE legacy_users;\n' "$WD/s1.jsonl" "the same finding in another file is noted"
+opay() { jq -nc --arg tool "$1" --arg f "$2" --arg c "$3" --arg w "$WD" --arg t "$4" '{tool_name:$tool,cwd:$w,transcript_path:$t,tool_input:(if $tool == "Write" then {file_path:$f,content:$c} else {file_path:$f,old_string:"x",new_string:$c} end)}'; }
+ocheck() { local out got; out=$(opay "$2" "$3" "$4" "$5" | bash "$HOOK" 2>/dev/null); if printf '%s' "$out" | grep -q '"systemMessage"'; then got=note; else got=allow; fi
+  if [ "$got" = "$1" ]; then echo "PASS: $6 ($got)"; else echo "FAIL: $6 — want $1, got $got"; rc=1; fi; }
+ocheck note Write "$F" $'DROP TABLE legacy_users;\n' "$WD/s1.jsonl" "the first write of a drop in a file is noted"
+ocheck allow Write "$F" $'-- reviewed\nDROP TABLE legacy_users;\n' "$WD/s1.jsonl" "a rewrite with the same destructive lines is not noted again"
+ocheck note Write "$F" $'DROP TABLE legacy_users;\nTRUNCATE invoices;\n' "$WD/s1.jsonl" "a rewrite that adds a TRUNCATE beside the noted drop is noted"
+ocheck note Write "$F" $'DROP TABLE legacy_users;\nDROP TABLE payments;\n' "$WD/s1.jsonl" "a rewrite that adds a second drop is noted"
+ocheck note Write "$F" $'-- reviewed\nDROP TABLE legacy_users;\n' "$WD/s2.jsonl" "another session is noted again"
+ocheck note Write "$WD/database/migrations/2026_other.sql" $'DROP TABLE legacy_users;\n' "$WD/s1.jsonl" "the same drop in another file is noted"
+ocheck note Edit "$F" $'DROP TABLE users;' "$WD/s1.jsonl" "an Edit adding a drop is noted"
+ocheck note Edit "$F" $'DROP TABLE users;' "$WD/s1.jsonl" "an Edit is noted every time"
 [ -z "$(git -C "$WD" status --porcelain)" ] && echo "PASS: the marker dir ignores itself" || { echo "FAIL: the marker dir shows in git status"; rc=1; }
-rm -rf "$WD"
+L=$(mktemp -d); git init -q "$L"; mkdir -p "$L/elsewhere" "$L/database/migrations"; ln -s "$L/elsewhere" "$L/.cc-artifacts"
+out=$(jq -nc --arg f "$L/database/migrations/a.sql" --arg w "$L" '{tool_name:"Write",cwd:$w,transcript_path:"/x/s3.jsonl",tool_input:{file_path:$f,content:"DROP TABLE a;\n"}}' | bash "$HOOK" 2>/dev/null)
+if printf '%s' "$out" | grep -q '"systemMessage"' && [ -z "$(ls -A "$L/elsewhere")" ]; then echo "PASS: a symlinked state dir is not written through, and the note still shows"; else echo "FAIL: symlinked state dir"; rc=1; fi
+rm -rf "$WD" "$L"
 
 [ "$rc" -eq 0 ] && echo "All database guard fixtures passed."
 exit "$rc"

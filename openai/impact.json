@@ -55,9 +55,9 @@
     "reason": "Native direct-interface workflow. Reuse selected references, resources, scripts per catalog.py."
   },
   "database": {
-    "decision": "claude-only",
-    "digest": "860c384cc24b7c266a10c2b0c86023475f2fb15ff87d89f1d6eb202c250441c2",
-    "reason": "guard.sh is a Claude hook; the Codex review-sql workflow copies only the SQL skills."
+    "decision": "shared",
+    "digest": "2dec981b750e90803575870ebb1a26212225c13ce7f264e0a92385cc4061adf3",
+    "reason": "guard.sh is copied into the Codex package (catalog.py PreToolUse guard.sh); Codex gets the rewrite dedupe and a state dir under .cc-artifacts/database."
   },
   "debugging": {
     "decision": "adapted",
