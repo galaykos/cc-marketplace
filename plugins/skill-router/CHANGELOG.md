@@ -2,6 +2,10 @@
 
 All notable changes to the skill-router plugin.
 
+## 0.35.7 — 2026-12-18
+
+- **A prompt a coordinator relays (`<hc from="…">`) is a frame, not your ask.** The shared prompt-shape list already kept this plugin's prompt hook quiet on another session's `<agent-message>` and `<cross-session-message>`; a prompt opening with the `<hc from="…">` relay tag, as a coordinator session's instructions arrive in some harnesses, now joins them. Seen in the 2026-12-18 harvest: a relayed "From coordinator: …" drew taskmaster's clarify reminder and the ledger's names. A user's own text holding the tag mid-prompt still counts. Standing: gate — `scripts/smoke/hook-guard-tests.sh`, ask-ledger's `ledger-hook.test.sh` and code-review's `review-debt.test.sh` each carry the case; byte parity of the block is `validate.sh`'s.
+
 ## 0.35.6 — 2026-12-10
 
 - **A plugin the project turns off is no longer named.** The settings files were added together, so a plugin on in the user's settings and off in the project's still counted as present. Managed settings now beat local, local beats project, and project beats user; an off with nothing on anywhere counts too, and so does the `settings.local.json` of the git toplevel and of a worktree's main checkout. Standing: gate — `scripts/smoke/enablement-filter-tests.sh`.

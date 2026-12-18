@@ -2,6 +2,10 @@
 
 All notable changes to the `candor` plugin.
 
+## 0.18.10 — 2026-12-18
+
+- **A prompt a coordinator relays (`<hc from="…">`) is a frame, not your ask.** The shared prompt-shape list already kept this plugin's prompt hook quiet on another session's `<agent-message>` and `<cross-session-message>`; a prompt opening with the `<hc from="…">` relay tag, as a coordinator session's instructions arrive in some harnesses, now joins them. Seen in the 2026-12-18 harvest: a relayed "From coordinator: …" drew taskmaster's clarify reminder and the ledger's names. A user's own text holding the tag mid-prompt still counts. Standing: gate — `scripts/smoke/hook-guard-tests.sh`, ask-ledger's `ledger-hook.test.sh` and code-review's `review-debt.test.sh` each carry the case; byte parity of the block is `validate.sh`'s.
+
 ## 0.18.9 — 2026-12-18
 
 - **A location the transcript showed is not called invented.** The citation check (clause 1) sent a turn back when it cited a host and port the user had typed (`demo.makeme.click:8080`), a path a tool printed or a background agent's report named (a harvest quoting another repository), or a file a tool opened outside the search (a vendor file seven levels deep). A citation the search does not find is now looked up in the files the transcript tail's tools opened, where its line count is still checked, and then, matched as a whole word, in what the tail showed: tool results and user turns, never the assistant's own text or the echo an Edit or Write result prints of it, so repeating an invented path still blocks. Missed: a citation the assistant wrote to a file and then printed back with a read. The text extraction is the one the quote check (clause 6) already used, run once per stop under the same 2-second budget. Found in 5 of 12 product sessions mined on 2026-12-18. Standing: gate — `scripts/__tests__/gate.test.sh`, nine cases, and `gate-pins.test.sh` for the budget.

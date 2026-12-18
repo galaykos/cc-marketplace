@@ -2,6 +2,10 @@
 
 All notable changes to the `ask-ledger` plugin.
 
+## 0.4.13 — 2026-12-18
+
+- **A prompt a coordinator relays (`<hc from="…">`) is a frame, not your ask.** The shared prompt-shape list already kept this plugin's prompt hook quiet on another session's `<agent-message>` and `<cross-session-message>`; a prompt opening with the `<hc from="…">` relay tag, as a coordinator session's instructions arrive in some harnesses, now joins them. Seen in the 2026-12-18 harvest: a relayed "From coordinator: …" drew taskmaster's clarify reminder and the ledger's names. A user's own text holding the tag mid-prompt still counts. Standing: gate — `scripts/smoke/hook-guard-tests.sh`, ask-ledger's `ledger-hook.test.sh` and code-review's `review-debt.test.sh` each carry the case; byte parity of the block is `validate.sh`'s.
+
 ## 0.4.12 — 2026-12-18
 
 - **Fewer things the request never named.** A tag's attribute values (`<hc from="t2p">`) are markup, not names, while prose between angle brackets (`count<limit and limit>0`) is left alone; a capital opening a parenthetical phrase followed by a lowercase word (`(Standing yes: …)`) starts a clause, while names in parentheses (`(Laravel)`, `(Stripe, PayPal)`) still count; plural acronyms (`PRs`, `APIs`, `UIs`, `MCPs`) join the stop list beside their singulars. Each was a final reply sent back to account for a word nobody asked for, in 4 of 12 product sessions mined on 2026-12-18. Standing: gate — `scripts/__tests__/ledger-hook.test.sh`, cases 18a–18f.

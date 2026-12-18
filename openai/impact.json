@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "1227107067f9dc0b66059542747b0496f5cab5723ca3104d4242544efa030654",
-    "reason": "Smoke harness cases for the comment-discipline hook; no build input reads them."
+    "digest": "3ab324d7e8fe7fef899460571c5e983274e273322fdf2740a9488818a5342c17",
+    "reason": "templates/blocks/prompt-shape.md, the hook-guard smoke harness and a derivation note; Codex ports no prompt hook."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -10,19 +10,19 @@
     "reason": "Personal launcher for Git-backed local installation, preview, refresh and removal."
   },
   "api-design": {
-    "decision": "adapted",
-    "digest": "70d65677f9b4ff38dede6c962d8bbd885d1ce946d0bd9862ede20a6161c7bae8",
-    "reason": "Native check-contract workflow. Reuse selected references per catalog.py."
+    "decision": "claude-only",
+    "digest": "d724c494b42589556c2c52ae6f58e339ed56c3482411e0ed04a7be83935c9209",
+    "reason": "Only the UserPromptSubmit/SubagentStart prompt-shape copy changed; catalog.py CHECKS ports no prompt hook of this plugin to Codex."
   },
   "approaches": {
-    "decision": "adapted",
-    "digest": "cd9e0854f26a9927e1fbc7e06849d37cd98e6fed24156a41fbbb184fcb73b9a9",
-    "reason": "Native compare-options workflow. Reuse selected references, resources, scripts per catalog.py."
+    "decision": "claude-only",
+    "digest": "00d1c7680a00505a7fd5ac49c9d34896131f6a2afc5b3da8458e7260c0d3a47b",
+    "reason": "Only the UserPromptSubmit/SubagentStart prompt-shape copy changed; catalog.py CHECKS ports no prompt hook of this plugin to Codex."
   },
   "ask-ledger": {
     "decision": "claude-only",
-    "digest": "5d5f614c00fda0557368586539212154aba8bbb366c51c1aeb35c1451314341f",
-    "reason": "ledger.sh name extraction; no ask-ledger file is copied into the Codex build."
+    "digest": "25f0ec6020415bac11bce105e5e429c950fe369e3501c4f03bd01cd383808caf",
+    "reason": "Only the UserPromptSubmit/SubagentStart prompt-shape copy changed; catalog.py CHECKS ports no prompt hook of this plugin to Codex."
   },
   "brain": {
     "decision": "adapted",
@@ -31,8 +31,8 @@
   },
   "candor": {
     "decision": "claude-only",
-    "digest": "b3efa0700b0716d50b01a425fb29d8c40bf17b87f0e18c14d9ffdc149a9c6e1f",
-    "reason": "Stop-hook citation clause reads the transcript tail; the Codex build copies no candor hook."
+    "digest": "4bfe60a68258c4218dbf138221c99cff86766b7692814e637a963b5c3aae71ae",
+    "reason": "Only the UserPromptSubmit/SubagentStart prompt-shape copy changed; catalog.py CHECKS ports no prompt hook of this plugin to Codex."
   },
   "code-architecture": {
     "decision": "adapted",
@@ -41,8 +41,8 @@
   },
   "code-review": {
     "decision": "claude-only",
-    "digest": "81e1425b3ec79b50a828704350c6ab15831d58310cc3ece35c12de7c9dd48cd5",
-    "reason": "hooks/scan.sh comment rule; catalog.py copies only detect-analyzers, quote-check and debt-scan."
+    "digest": "455607b6ebb7ac08c900470cbda9cc36251b746149b4187c588f01bf649b425e",
+    "reason": "Only the UserPromptSubmit/SubagentStart prompt-shape copy changed; catalog.py CHECKS ports no prompt hook of this plugin to Codex."
   },
   "command-guard": {
     "decision": "shared",
@@ -60,9 +60,9 @@
     "reason": "Native review-sql workflow. Reuse selected references, resources, checks per catalog.py."
   },
   "debugging": {
-    "decision": "adapted",
-    "digest": "72f53d699cb5839d54e57cfc342b2b3bd661d88fc513b8529f0184f69b4716df",
-    "reason": "Native isolate-failure workflow. Reuse selected scripts per catalog.py."
+    "decision": "claude-only",
+    "digest": "815cb5051fb05dfb1e3c195008ed1101786f506323c6f3c2488fff794e5eb576",
+    "reason": "Only the UserPromptSubmit/SubagentStart prompt-shape copy changed; catalog.py CHECKS ports no prompt hook of this plugin to Codex."
   },
   "design-kit": {
     "decision": "adapted",
@@ -121,8 +121,8 @@
   },
   "skill-router": {
     "decision": "claude-only",
-    "digest": "600c9bce06acbe25ea2b1907ea0621678edbc66f045bed58f7a5ad5ead915950",
-    "reason": "Codex selects skills using the native descriptions."
+    "digest": "03cb3287a723d916e222ea0ce8846edc71e84f8e9623e48dde2b034e6525d949",
+    "reason": "Only the UserPromptSubmit/SubagentStart prompt-shape copy changed; catalog.py CHECKS ports no prompt hook of this plugin to Codex."
   },
   "stack-scan": {
     "decision": "adapted",
@@ -135,9 +135,9 @@
     "reason": "Native run-cards workflow. Reuse selected scripts per catalog.py."
   },
   "taskmaster": {
-    "decision": "adapted",
-    "digest": "6a0c0471caa180995c4dea0318bdd321321561968369f363d5491779d31d8aa6",
-    "reason": "Native plan-cards workflow. Reuse selected resources, scripts per catalog.py."
+    "decision": "claude-only",
+    "digest": "f6e7dc941b2941d8048dee2dcda0bc5765eb66226a6d54853c35648bc29e24f2",
+    "reason": "Only the UserPromptSubmit/SubagentStart prompt-shape copy changed; catalog.py CHECKS ports no prompt hook of this plugin to Codex."
   },
   "testing": {
     "decision": "adapted",

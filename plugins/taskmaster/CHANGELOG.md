@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.26 — 2026-12-18
+
+- **A prompt a coordinator relays (`<hc from="…">`) is a frame, not your ask.** The shared prompt-shape list already kept this plugin's prompt hook quiet on another session's `<agent-message>` and `<cross-session-message>`; a prompt opening with the `<hc from="…">` relay tag, as a coordinator session's instructions arrive in some harnesses, now joins them. Seen in the 2026-12-18 harvest: a relayed "From coordinator: …" drew taskmaster's clarify reminder and the ledger's names. A user's own text holding the tag mid-prompt still counts. Standing: gate — `scripts/smoke/hook-guard-tests.sh`, ask-ledger's `ledger-hook.test.sh` and code-review's `review-debt.test.sh` each carry the case; byte parity of the block is `validate.sh`'s.
+
 ## 0.68.25 — 2026-12-10
 
 - **The grill reads the repo itself; the context-scout is dispatched only for a large or unfamiliar codebase.** Step 0 used to dispatch the scout before every first question. Measured on one task, 10 runs per arm on Opus 5.5: both ways passed 10 of 10 with the same grounded defaults, and no cost difference was shown (scout cheaper in 4 of 10 pairs, p = 0.75; medians $3.23 with the forced scout, $2.76 without). `/taskmaster:task`, `/taskmaster:brainstorm`, the prompt-upgrade reference and the scout's own description say the same. A boosted run still dispatches its recon lenses. Not measured: `/taskmaster:brainstorm`, a large repository, and the sentence added after the run that has the main thread gather what later steps took from the scout's report (reuse candidates, the visual surface, theme tokens), which `/taskmaster:brainstorm`'s staging now keys on too.

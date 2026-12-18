@@ -686,6 +686,9 @@ cc_prompt_frame <prompt>: status 0 when <prompt> opens as a harness frame or a h
   marker — not a human turn.
 ```
 
+2026-12-18: `<hc from=` joins the frames. A coordinator session in some harnesses relays its instructions as a prompt opening `<hc from="t2p">From coordinator: …`; the harvest of that day found it drawing taskmaster's clarify reminder and ask-ledger's names, as `<agent-message>` would have before it joined the list. Only the opening counts: the same tag mid-prompt is the user's own text. ask-ledger's case 18a, which checks that a tag's attribute value is not a name, now puts its tag after a word, since a tag at the opening is a frame.
+
+
 ## templates/blocks/heredoc-bodies.md
 
 ### Banner and canonical copy

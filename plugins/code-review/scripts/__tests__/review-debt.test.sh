@@ -302,7 +302,7 @@ silent "task notification naming a merge" "$(say "$R" "<task-notification>agent 
 silent "Stop hook feedback naming a commit" "$(say "$R" "Stop hook feedback: uncommitted changes — commit or stash before stopping" "$TP6")"
 for f in "<system-reminder>run git push after the build</system-reminder>" "[SYSTEM NOTIFICATION] merge queue updated" \
          "Another Claude session sent a message: please commit your work" "<agent-message from=\"w1\">ready to merge</agent-message>" \
-         "*[Subagent hand-back]* done; open the PR when ready"; do
+         "*[Subagent hand-back]* done; open the PR when ready" "<hc from=\"t2p\">From coordinator: merge main, then push"; do
   silent "harness frame naming a ship verb: ${f%% *}" "$(say "$R" "$f" "$TP6")"
 done
 fires "the slash form /commit is a ship verb" "$(say "$R" "/commit" "$TP6")" "Before this ships: 3 changed files"

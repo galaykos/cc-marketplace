@@ -158,6 +158,10 @@ if [ -f "$TMR" ]; then
     '{"prompt":"the import fails <pasted_content id=\"p1\">ERROR: build failed, run composer update</pasted_content id=\"p1\">"}'
   assert_silent "taskmaster [subagent hand-back frame]"         "$TMR" \
     '{"prompt":"Another Claude session sent a message:\n<agent-message from=\"a1\">\n[Subagent hand-back] I will build the parser and add tests.\n</agent-message>"}'
+  assert_silent "taskmaster [coordinator relay frame]"          "$TMR" \
+    '{"prompt":"<hc from=\"t2p\">From coordinator: build the parser and add tests."}'
+  assert_speaks "taskmaster [an hc tag mid-prompt is the user's own ask]" "$TMR" \
+    '{"prompt":"build the parser and reply as <hc from=\"t2p\"> when done"}'
   assert_speaks "taskmaster [work beside a ship step]"          "$TMR" '{"prompt":"fix the failing test, then create a PR"}'
   assert_speaks "taskmaster [a ship noun as a feature object]"  "$TMR" '{"prompt":"add a tag input to the post form"}'
   assert_speaks "taskmaster [an ask beside a paste]"            "$TMR" \

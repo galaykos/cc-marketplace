@@ -56,7 +56,7 @@ check "13c a bare agent-message tag writes no ledger" "$(run '<agent-message fro
 check "13d a hand-back frame under a harness note writes no ledger" "$(run 'Note: relayed.
 [Subagent hand-back] Create PopoverContent for Card 03.' s13d)" ""
 check "18a a relay tag's attribute value is not a name (harvest 2026-12-18: t2p)" \
-  "$(run '<hc from="t2p">Build the Stripe export next.</hc>' s18a)" "Stripe"
+  "$(run 'Relayed: <hc from="t2p">Build the Stripe export next.</hc>' s18a)" "Stripe"
 check "18b a capital opening a parenthetical clause is not a name (harvest: Standing)" \
   "$(run 'fix the theme flash (Standing yes: keep it as the original) and add Lottie animations' s18b)" "Lottie"
 check "18c a name alone in parentheses still is one" "$(run 'build the site (Laravel) with Tailwind' s18c)" "Laravel,Tailwind"
@@ -69,6 +69,8 @@ Failing checks: ci (php 8.4), ultra</ci-monitor-event>' s17a)" ""
 check "17b a cross-session message without the relay line writes no ledger" \
   "$(run '<cross-session-message from="local_1" from-name="Domains area">Build the Navigation levels change.</cross-session-message>' s17b)" ""
 check "17c a capitalised hyphen compound is a name, not the verb fix" "$(run 'Turn on Auto-fix' s17c)" ""
+check "17e a coordinator relay (<hc from=...>) writes no ledger (shared prompt-shape list)" \
+  "$(run '<hc from="t2p">From coordinator: Build the Navigation levels change on main.</hc>' s17e)" ""
 check "17d a lowercase fix beside it is still an ask" "$(run 'fix the Stripe webhook and turn on Auto-fix' s17d)" "Stripe,Auto-fix"
 check "13n a task notification carrying attributes writes no ledger (shared prompt-shape list)" \
   "$(run '<task-notification id="t42"><result>Add the Pagination fix. FAIL 0.</result></task-notification>' s13n)" ""

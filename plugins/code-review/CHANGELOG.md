@@ -3,6 +3,10 @@
 Consumer-facing changes only. A version bump with nothing here is a number; this
 file is what makes an upgrade readable. Newest first.
 
+## 0.39.8 — 2026-12-18
+
+- **A prompt a coordinator relays (`<hc from="…">`) is a frame, not your ask.** The shared prompt-shape list already kept this plugin's prompt hook quiet on another session's `<agent-message>` and `<cross-session-message>`; a prompt opening with the `<hc from="…">` relay tag, as a coordinator session's instructions arrive in some harnesses, now joins them. Seen in the 2026-12-18 harvest: a relayed "From coordinator: …" drew taskmaster's clarify reminder and the ledger's names. A user's own text holding the tag mid-prompt still counts. Standing: gate — `scripts/smoke/hook-guard-tests.sh`, ask-ledger's `ledger-hook.test.sh` and code-review's `review-debt.test.sh` each carry the case; byte parity of the block is `validate.sh`'s.
+
 ## 0.39.7 — 2026-12-18
 
 - **A wrapped line of a doc comment is prose.** Inside `/** */`, a line holding a code token such as `KEY=value` was read as commented-out code whenever it did not end with a period, so the second line of a wrapped sentence was denied (a KDoc line ending "…JSON do, and an"). A line ending on a word with five plain lowercase words before it is now prose, unless a keyword opens it (`if`, `for`, `return`, `val`, `fun` and the like); `for (const row of rows) {`, a commented `const total = …;` and `if (user != null) return user.name else return default` are still code. Found by replaying the real write from a 2026-12-08 session, which the current hook still denied. Standing: gate — `scripts/smoke/comment-discipline-hook-tests.sh`, three cases.
