@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "a77ba6218ad077b8064601dfcb298dd42fca473da7ccdd6c19ae96d09f771387",
-    "reason": "rationale/derivations note for avert.sh; no build input reads it."
+    "digest": "61abe2f72c1518310093f5ccea10e496982546453930dfda155ea8fabf964b4d",
+    "reason": "marketplace.json description, context-budget baseline and derivation notes; build.py reads only plugin names and owner from marketplace.json."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -76,8 +76,8 @@
   },
   "git-workflow": {
     "decision": "claude-only",
-    "digest": "26e61ee42b2a40dd51973f649e9aa94073596bf7214b7d026cd0fc2a5b2ca0cb",
-    "reason": "branch-completion names Claude Code's /steward and /ship; Codex's native finish-branch copies only scripts."
+    "digest": "75cd2015b08befea86fa44db1be1dc598331b935dfe0824c679a42579fb0a58f",
+    "reason": "where-we-stand.sh, its skill and the branch-completion step are not ported: the Codex finish-branch package copies gone-branches.sh and review-threads.sh only (a release PR can add the script)."
   },
   "hindsight": {
     "decision": "adapted",
@@ -125,9 +125,9 @@
     "reason": "Codex selects skills using the native descriptions."
   },
   "stack-scan": {
-    "decision": "adapted",
-    "digest": "760fa51b74e71d072e4e103524389cb8969757f4aa7f3eab4bed012b59697e6f",
-    "reason": "Native inspect-stack workflow. Reuse selected references, resources, scripts, checks per catalog.py."
+    "decision": "claude-only",
+    "digest": "c151f87028392b435327fccbe0adeacc8b61298551363e37ca15b0dc5d902d30",
+    "reason": "Only plugin-scout's catalog.md changed; the Codex port does not take the catalog."
   },
   "task-runner": {
     "decision": "adapted",
