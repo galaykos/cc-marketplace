@@ -1405,9 +1405,10 @@ pc_harness_payload() {
       if [ -n "$plug" ] && [ -f "$root/plugins/$plug/$b" ]; then out="$out
 $root/plugins/$plug/$b"
       else
-        # A bare hooks/x.sh resolves across plugins only when one plugin owns that name (remind.sh is in five).
+        # A bare hooks/x.sh resolves across plugins only when one plugin owns that name (remind.sh is in five) and the harness names
+        # that plugin: hooks/guard.sh alone is test data (a project's own hook path), not database's guard.sh.
         _cand=$(ls "$root"/plugins/*/"$b" 2>/dev/null)
-        [ "$(printf '%s\n' "$_cand" | grep -c .)" -eq 1 ] && out="$out
+        [ "$(printf '%s\n' "$_cand" | grep -c .)" -eq 1 ] && grep -qw -- "$(printf '%s' "${_cand#$root/plugins/}" | cut -d/ -f1)" "$f" 2>/dev/null && out="$out
 $_cand"
       fi
     done

@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "969a0ef70eaca3b2ba4b689a42b704f7c99d11390b7d7105a61936b6ad2b388a",
-    "reason": "Derivation notes of secret-scanning. No build input reads them."
+    "digest": "5ab36e1bcc181e116ec5aee468451a0259160af5a4b872b3c1095b6ee139745a",
+    "reason": "Repository gate pc_harness_payload and its smoke cases; no build input reads them."
   },
   "all-plugins": {
     "decision": "adapted",
