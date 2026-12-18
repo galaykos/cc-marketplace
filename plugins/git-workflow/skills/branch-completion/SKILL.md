@@ -31,6 +31,11 @@ git rev-list --left-right --count "$BASE...HEAD"        # behind / ahead
 git log --oneline "$BASE..HEAD"                         # the commits
 ```
 
+Then run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/where-we-stand.sh"` for what the diff cannot show:
+unpushed commits, stashes, other worktrees, the unmerged branch this one builds on, your open
+PRs and their merge order (the `where-we-stand` skill says how to report it). Its Left list
+joins the evidence; a TEMP or debug line in uncommitted work is asked about before any push.
+
 Present that evidence plus the suite result, then the destination options — the
 set depends on the base (see "The default branch is PR-only" below). For a large
 or many-session branch, offer one optional artifact before the destination ask:

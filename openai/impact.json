@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "969a0ef70eaca3b2ba4b689a42b704f7c99d11390b7d7105a61936b6ad2b388a",
-    "reason": "Derivation notes of secret-scanning. No build input reads them."
+    "digest": "700b80ec1fc7496d6d9df85364004a5bab76836f1b828592b9fc0b4294fa4570",
+    "reason": "rationale/derivations note for the new script; no build input reads it."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -76,8 +76,8 @@
   },
   "git-workflow": {
     "decision": "claude-only",
-    "digest": "26e61ee42b2a40dd51973f649e9aa94073596bf7214b7d026cd0fc2a5b2ca0cb",
-    "reason": "branch-completion names Claude Code's /steward and /ship; Codex's native finish-branch copies only scripts."
+    "digest": "b60d3b5f9f0c3dc83bc5caeaa0a63a3dae457f05c4e233de4519c456dc169c5d",
+    "reason": "The Codex port copies gone-branches.sh and review-threads.sh into finish-branch and no git-workflow skill; where-we-stand.sh and its skill are not ported yet (a release PR can add the script to catalog.py SCRIPTS)."
   },
   "hindsight": {
     "decision": "adapted",

@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.13.5; earlier versions have no entries rather than invented ones.
 
+## 0.18.0 — 2026-12-18
+
+- **"Are we done?" reads the repository, not the session.** A new skill, `where-we-stand`, runs `scripts/where-we-stand.sh` when you ask "are we done", "what's left" or "which PRs do I merge", and branch-completion's evidence step runs it too. One read-only pass prints this branch against its upstream and the default branch, the unmerged branch it builds on, uncommitted and untracked files with their TEMP, debug and fake lines, stashes, other worktrees, other unmerged local branches, and your open pull requests with their checks and, when stacked, their merge order; then a Left list. It never cleans anything up. From a harvest of 12 product sessions where "done" was answered from the diff and the leftovers surfaced later. Measured on a repository holding eight leftovers, Opus 5.5, five runs per arm: without the plugin 3 to 5 found, never the stash, the other worktree or the PR stacked underneath; with it 8 of 8 in all ten runs, at $0.12–0.16 a run against $0.12–0.14. Standing: gate for the script's output (`scripts/__tests__/where-we-stand.test.sh`, 23 cases); running it and reporting all of it is agent-graded.
+
 ## 0.17.12 — 2026-12-18
 
 - **The finish report points at the host's PR watcher.** After a PR opens, the branch-completion skill names Claude Code's own `/steward`, which follows CI failures, conflicts and review comments for up to 7 days, and says how `/ship` differs (commit to PR plus that watch, without the suite and review gates `/git-workflow:finish` runs). Both start only when the user types them, so the skill names them and never runs them. From the claude.dev post of 2026-12-16 on long-running sessions. Standing: recorded.
