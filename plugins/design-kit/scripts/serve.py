@@ -87,8 +87,14 @@ FILTER_JS = (
     '["keyup","mouseup","select","focus","blur"].forEach(function(k){f.addEventListener(k,keep)});'
     'new MutationObserver(apply).observe(document.body,{childList:true,subtree:true})})();'
 )
-GALLERY_SNIPPET = '<script data-design-kit-reload>' + RELOAD_JS + FOCUS_JS + FILTER_JS + '</script>'
-GALLERY_SHA = base64.b64encode(hashlib.sha256((RELOAD_JS + FOCUS_JS + FILTER_JS).encode()).digest()).decode()
+# A thumbnail's frame says when it has a size, and the server holds the page's own part until then
+SIZED_JS = (
+    '(function(){addEventListener("message",function(e){var m=e.data;if(!m||m.dk!==1||m.t!=="sized")return;'
+    'document.querySelectorAll("iframe").forEach(function(f){if(f.contentWindow===e.source)'
+    'fetch("/_sized?p="+encodeURIComponent(new URL(f.src,location.href).pathname),{cache:"no-store"}).catch(function(){})})})})();'
+)
+GALLERY_SNIPPET = '<script data-design-kit-reload>' + RELOAD_JS + FOCUS_JS + FILTER_JS + SIZED_JS + '</script>'
+GALLERY_SHA = base64.b64encode(hashlib.sha256((RELOAD_JS + FOCUS_JS + FILTER_JS + SIZED_JS).encode()).digest()).decode()
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -113,7 +119,8 @@ ARTIFACT_PAGE = re.compile(r"artifacts/([a-z0-9-]+)\.html")
 VERSION_N = re.compile(r"[1-9][0-9]{0,8}")
 FRAME_TAG = b"<script data-design-kit-frame>" + _read_beside("frame.js") + b"</script>"
 CONTENT, PAGE_EXT = isolate.CONTENT, isolate.PAGE_EXT  # render-check.py reads both from here
-FRAME_WAIT_S = 0.05
+FRAME_WAIT_S = 0.3  # the longest a framed page's own part waits for its frame's parent to say the frame has a size (/_sized)
+SIZING, SIZING_LOCK = {}, threading.Lock()  # a framed GET's path: the events of its requests still waiting
 POLL_S = 0.1  # how often a stream looks: changes under 0.2 s apart are one burst
 QUIET_S = 0.3  # a burst is told once nothing changed this long
 BURST_MAX_S = 2.0  # or once it has gone on this long since its first change, so writes under QUIET_S apart never starve a stream
@@ -1103,10 +1110,18 @@ class Handler(SimpleHTTPRequestHandler):
             body = isolate.inject(fh.read(), FRAME_TAG)
         self._head(len(body), "text/html; charset=utf-8")
         if mode == "f" and self.command == "GET":
-            # Chrome sizes a frame in a process of its own only after its document began: the page's own script waits for that size.
-            at = body.find(FRAME_TAG) + len(FRAME_TAG)
-            self.wfile.write(body[:at])
-            time.sleep(FRAME_WAIT_S)
+            # Chrome sizes a frame in a process of its own only after its document began: the page's own script waits until the frame's parent says it has a size.
+            at, key, sized = body.find(FRAME_TAG) + len(FRAME_TAG), split_target(self.path)[0], threading.Event()
+            with SIZING_LOCK:
+                SIZING.setdefault(key, set()).add(sized)
+            try:
+                self.wfile.write(body[:at])
+                sized.wait(FRAME_WAIT_S)
+            finally:
+                with SIZING_LOCK:
+                    SIZING.get(key, set()).discard(sized)
+                    if not SIZING.get(key):
+                        SIZING.pop(key, None)
             body = body[at:]
         return io.BytesIO(body)
 
@@ -1184,6 +1199,11 @@ class Handler(SimpleHTTPRequestHandler):
             return self._versions(query)
         if path == "/_index.json":
             return self._json(_walk_pages(self.root))
+        if path == "/_sized":
+            with SIZING_LOCK:
+                for sized in SIZING.get((parse_qs(query).get("p") or [""])[0], ()):
+                    sized.set()
+            return self._empty(HTTPStatus.NO_CONTENT)
         if path == "/_notes":
             why = self._not_local("notes", "read")
             if why:

@@ -15,6 +15,8 @@
   const on = (types, fn) => { for (const t of types.split(' ')) addEventListener(t, fn, true); };
   const url = (s) => { try { return new URL(s, document.baseURI); } catch { return {}; } };
   const send = (t, data) => framed && viewer.postMessage({ dk: 1, t, ...data }, home);
+  // serve.py holds the rest of a framed page until the parent passes this on, so the page's first script sees the frame's size
+  if (framed) { let tries = 0; const sized = () => (innerWidth ? send('sized') : ++tries < 100 && later(sized, 10)); sized(); }
 
   function storage(map, changed, budget) {
     const short = (k) => String(k).split(own).join('');

@@ -288,8 +288,9 @@ def throwaway(b):
     f.evaluate("location.reload(); 1")
     tab.wait("reports('ready').length > 1", 5)
     eq("a version frame's storage writes stay in the frame and are gone at its reload",
-       lambda: [inside, [t for t in tab.evaluate("got.map((m) => m.t)") if t not in ("ready", "pong")], tab.frame().evaluate("[localStorage.k, localStorage.n ?? null, sessionStorage.length]")],
+       lambda: [inside, [t for t in tab.evaluate("got.map((m) => m.t)") if t not in ("ready", "pong", "sized")], tab.frame().evaluate("[localStorage.k, localStorage.n ?? null, sessionStorage.length]")],
        [["x", "1", "1"], [], ["live", None, 0]])
+    eq("each load of a frame says once that it has a size, which serve.py waits for", lambda: tab.evaluate("got.filter((m) => m.t === 'sized').length"), 2)
 
 def sends(b):
     tab, f = framed(b, STATE)
@@ -394,7 +395,7 @@ def links(b):
     tab, f = framed(b, LINKS)
     before = tabs(b)
     f.evaluate("window.alive = 1")
-    tab.click(*f.at("#out"))
+    tab.click(*f.reached("#out"))  # reached: for a moment after the frame painted, Chrome can still send the tab's mouse to the viewer
     eq("an https link click reports it and stays", lambda: (tab.wait("reports('link').length"), reports(tab, "link", "href"), f.evaluate("window.alive"))[1:], (["https://out.example/p?q=1#h"], 1))
     tab.evaluate("got.length = 0")
     tab.click(*f.at("#js"))
@@ -423,7 +424,7 @@ def notes(b):
     tab.evaluate("win.postMessage({ t: 'notes', on: true }, '*')")
     f.evaluate("window.postMessage({ dk: 1, t: 'notes', on: true }, '*'); window.postMessage({ dk: 1, t: 'ping', n: 9 }, '*'); window.dispatchEvent(new MessageEvent('message', { source: parent, data: { dk: 1, t: 'notes', on: true } })); const n = document.createElement('iframe'); n.srcdoc = '<script>parent.postMessage({ dk: 1, t: \"notes\", on: true }, \"*\")<\\/script>'; document.body.append(n); new Promise((r) => { n.onload = () => setTimeout(r, 100, 1); })")
     tab.hover(*f.at("#words")); tab.click(*f.at("#go")); tab.key("Enter")
-    eq("note mode off: no outline, no anchor, and the page gets its clicks, whoever else says notes", lambda: (f.evaluate(outline), tab.evaluate("got.map((m) => m.t)"), f.evaluate("clicks.filter((c) => c === 'click go').length")), (None, ["ready"], 3))
+    eq("note mode off: no outline, no anchor, and the page gets its clicks, whoever else says notes", lambda: (f.evaluate(outline), tab.evaluate("got.map((m) => m.t).filter((t) => t !== 'sized')"), f.evaluate("clicks.filter((c) => c === 'click go').length")), (None, ["ready"], 3))
     f.evaluate("document.querySelector('iframe').remove(); document.activeElement.blur(); clicks.length = heard.length = 0")
     tab.evaluate("say({ t: 'notes', on: true }); say({ t: 'ping', n: 4 })")
     tab.wait("reports('pong').length")

@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "969a0ef70eaca3b2ba4b689a42b704f7c99d11390b7d7105a61936b6ad2b388a",
-    "reason": "Derivation notes of secret-scanning. No build input reads them."
+    "digest": "c78930c565eb668e1af4cf58598d57aeb89f2753e31244243734cf4266668717",
+    "reason": "rationale/derivations note for the frame size handshake; no build input reads it."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -65,9 +65,9 @@
     "reason": "Native isolate-failure workflow. Reuse selected scripts per catalog.py."
   },
   "design-kit": {
-    "decision": "adapted",
-    "digest": "086dfdf0ea0309315104ff70c7b0552a95787424ee30d72ce8040d4392938230",
-    "reason": "Native build-preview workflow. Reuse selected resources per catalog.py."
+    "decision": "shared",
+    "digest": "acb18046175ca98fe3a96c6867b5423311dcd40466f9fb9ccdb32948d606e1fe",
+    "reason": "serve.py, frame.js and viewer.js are copied into the Codex build-preview package unchanged; Codex previews get the size handshake and lose the fixed 50 ms wait."
   },
   "devops": {
     "decision": "adapted",
