@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "1d1bfcca9fcaac8a4c7799fefbb194f9462f092b7fb448c84e5ebfc31d1817da",
-    "reason": "Repository gate pc_harness_payload and its smoke cases; no build input reads them."
+    "digest": "a4a3624e2c795708bcf2d63a0c1b2e743746c62d295253620b080660ce5a0e4e",
+    "reason": "rationale/derivations note for the frame size handshake; no build input reads it."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -65,9 +65,9 @@
     "reason": "Native isolate-failure workflow. Reuse selected scripts per catalog.py."
   },
   "design-kit": {
-    "decision": "adapted",
-    "digest": "086dfdf0ea0309315104ff70c7b0552a95787424ee30d72ce8040d4392938230",
-    "reason": "Native build-preview workflow. Reuse selected resources per catalog.py."
+    "decision": "shared",
+    "digest": "85b3437e0d23bfe6a64f647500a4ffa94000f449297dbc4e354cbf22dfe51006",
+    "reason": "serve.py, frame.js and viewer.js are copied into the Codex build-preview package unchanged; Codex previews get the size handshake with the 50 ms floor."
   },
   "devops": {
     "decision": "adapted",

@@ -154,6 +154,26 @@ with open(os.path.join(root, "index.html"), "w") as fh: fh.write("<h1>mine</h1>"
 eq("with an index.html in the docroot / is that page", [viewed(p) for p in ("/", "/index.html")], ["index.html"] * 2)
 gallery("/_gallery")
 os.unlink(os.path.join(root, "index.html"))
+# a framed GET holds the page's own part until /_sized names its path (the frame's parent passes on that the frame has a size), FRAME_WAIT_S at most
+import threading, time
+def framed_in(ping):
+    src, done = json.loads(ask("/_page?page=" + page)[2])["src"], threading.Event()
+    def pinger():
+        while not done.wait(0.02):
+            ask("/_sized?p=" + quote(src, safe=""))
+    if ping: threading.Thread(target=pinger, daemon=True).start()
+    start = time.monotonic(); status, _, body = ask(src, Sec_Fetch_Dest="iframe"); took = time.monotonic() - start
+    done.set()
+    return status, body.endswith(b"</html>"), took
+def from_gallery():
+    src = json.loads(ask("/_page?page=" + page)[2])["src"]
+    start = time.monotonic(); status, _, _ = ask(src, Sec_Fetch_Dest="iframe", Referer="http://127.0.0.1:%d/_gallery" % port)
+    return status, time.monotonic() - start
+held, freed, thumb = framed_in(False), framed_in(True), from_gallery()
+said("a framed page's own part waits for its frame's size, and no longer than FRAME_WAIT_S", (held[:2], m.FRAME_WAIT_S * 0.9 <= held[2] < m.FRAME_WAIT_S + 1), ((200, True), True))
+said("/_sized naming the page's path sends the rest at once, after the floor", (freed[:2], m.FRAME_FLOOR_S * 0.9 <= freed[2] < m.FRAME_WAIT_S * 0.7), ((200, True), True))
+said("a gallery thumbnail is held the floor alone: held thumbnails would take the connections its /_sized needs", (thumb[0], thumb[1] < m.FRAME_WAIT_S * 0.7), (200, True))
+said("/_sized naming nothing that waits answers 204", ask("/_sized?p=/nothing")[0], 204)
 print("\n".join(failed), end="\n" if failed else "")
 sys.exit(1 if failed else 0)
 PY
