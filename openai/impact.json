@@ -81,8 +81,8 @@
   },
   "hindsight": {
     "decision": "claude-only",
-    "digest": "e2cfaa532d7e141634c64224ec7e97bcc9467806087edd9d510b6f4573860019",
-    "reason": "select.sh and the harvest skill are not copied to Codex; the Codex review-sessions skill reads its own host's sessions."
+    "digest": "a1baf310bf2a02d13ffa0c9ecf6cbf2ef7c605e4334ad5b58386e69304d24dac",
+    "reason": "transcript-miner and select.sh are not copied to Codex; the Codex review-sessions skill reads its own host's sessions."
   },
   "laravel": {
     "decision": "adapted",
