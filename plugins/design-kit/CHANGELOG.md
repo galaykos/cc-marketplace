@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.24.11 — 2026-12-18
+
+- **A page's first script sees its frame's real size on a slow machine too.** Chrome starts a framed page at 0×0 and sizes it a moment later; the preview server used to hold the page's own part for a fixed 50 ms, which a loaded machine outran (a deck measuring `innerWidth` in its first script laid out for 0×0, one load in 8 on a CI runner). Now the frame says when it has a size, the viewer passes that on once (`/_sized`), and the server sends the rest then: 50 ms at least, as before, and 300 ms at most. A gallery thumbnail keeps the old 50 ms, since held thumbnails would take the six connections its gallery needs to say so. A client that never says (a script, `curl`) waits the 300 ms. Standing: gate — `serve.test.sh` (held, released by `/_sized` after the floor, a thumbnail not held, the cap) and `viewer.test.sh` (8 loads, each sized).
+- **`frame.test.sh` clicks a framed link only once the frame hears the mouse.** Its first click could land on the viewer for a moment after the frame painted, and the test went red on CI with no link reported. Standing: gate.
+
 ## 0.24.10 — 2026-12-10
 
 - **A browser harness launches Chrome a second time when the first launch does not start**, and prints a `NOTE` when it did. Only the launch: no test and no assertion is tried again. `attack.test.sh` went red once on a CI runner with "the browser did not start: no answer from the browser in time". Standing: gate — `frame.test.sh`.

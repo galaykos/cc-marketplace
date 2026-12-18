@@ -1,6 +1,6 @@
 #!/bin/bash
 # PreToolUse on Write/Edit/MultiEdit and Bash heredoc/echo writes: notes to the user and the model (a systemMessage; never asks or denies) when a change adds DROP, TRUNCATE, a DELETE/UPDATE with no WHERE, a migration-DSL drop, an empty-filter deleteMany/remove or .drop(), or a lock hazard (CREATE INDEX without CONCURRENTLY, a rewriting ALTER, a DynamoDB Scan off a script path).
-# Misses: a rollback method (down/downgrade) dropping a table the migration creates (any other drop there asks), SQL keywords outside a .sql file, a migrations dir, a listed raw-query call or SQL-client line (a statement built in a variable, a call or client off the list such as jdbcTemplate.update( or mycli, a Ruby heredoc after execute(...)), a bare or empty-filter deleteMany in a test or seed file (`__tests__/`, `.test.`, `.spec.`, `seeds/`, `seeders/`, `seed` in the file name), renames, doc surfaces (.md .mdx .markdown .txt .rst, .cc-artifacts/taskmaster/ and the older taskmaster-docs/), a drop off its list (`drop_table 'users'`, a runtime-built name), lowercase `truncate x`, SQL run by a client with no file written (command-guard's), scratch targets, a CREATE INDEX where config names SQLite, MySQL or MariaDB (Galera's TOI stall too), a filter built across lines (a WHERE on the next line still asks). On Bash: interpreter writes (python open(), php file_put_contents), cp/mv/install, `sed -i`/`perl -i` text, `{ …; } > f` groups, a path in a variable, a relative target after an in-command `cd`, a doc surface listed first in a multi-target `tee`, a here-string, printf format substitution, a quoted string or `\` continuation spanning lines, a second heredoc on one line. CC_DB_GUARD=off, else /config cc_db_guard; fails open.
+# Misses: a Write re-sending destructive lines this context was told about in the last two hours (a write rejected after the note still spends it), a rollback method (down/downgrade) dropping a table the migration creates (any other drop there asks), SQL keywords outside a .sql file, a migrations dir, a listed raw-query call or SQL-client line (a statement built in a variable, a call or client off the list such as jdbcTemplate.update( or mycli, a Ruby heredoc after execute(...)), a bare or empty-filter deleteMany in a test or seed file (`__tests__/`, `.test.`, `.spec.`, `seeds/`, `seeders/`, `seed` in the file name), renames, doc surfaces (.md .mdx .markdown .txt .rst, .cc-artifacts/taskmaster/ and the older taskmaster-docs/), a drop off its list (`drop_table 'users'`, a runtime-built name), lowercase `truncate x`, SQL run by a client with no file written (command-guard's), scratch targets, a CREATE INDEX where config names SQLite, MySQL or MariaDB (Galera's TOI stall too), a filter built across lines (a WHERE on the next line still asks). On Bash: interpreter writes (python open(), php file_put_contents), cp/mv/install, `sed -i`/`perl -i` text, `{ …; } > f` groups, a path in a variable, a relative target after an in-command `cd`, a doc surface listed first in a multi-target `tee`, a here-string, printf format substitution, a quoted string or `\` continuation spanning lines, a second heredoc on one line. CC_DB_GUARD=off, else /config cc_db_guard; fails open.
 # Why, limits, history: rationale/derivations/plugin-database.md § plugins/database/hooks/guard.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -230,6 +230,24 @@ cc_state_root() {
     case "$1/" in "$pd"/*) printf '%s\n' "$pd"; return 0 ;; esac
   fi
   printf '%s\n' "$1"
+}
+
+# Shared block templates/blocks/plugin-state.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/plugin-state.md
+# cc_plugin_state <root> <name> prints the plugin's own state dir for <root>, a cc_state_root result:
+# CLAUDE_PLUGIN_DATA/<basename>-<cksum>/<name> if non-empty, else <root>/.cc-artifacts/<name>. Status 0; creates nothing.
+# The host keeps one data dir per plugin id, not per project (2.1.282); LC_ALL=C: a UTF-8 tr stops at an invalid byte.
+# Misses: state another plugin, a skill or the user reads must not use it; an event lacking the variable uses the repo.
+cc_plugin_state() {
+  local key sum
+  if [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
+    key=$(printf '%s' "$(basename -- "$1")" | LC_ALL=C tr -c 'A-Za-z0-9_-' '-')
+    sum=$(printf '%s' "$1" | cksum | cut -d' ' -f1)
+    printf '%s/%s-%s/%s\n' "${CLAUDE_PLUGIN_DATA%/}" "$key" "$sum" "$2"
+  else
+    printf '%s/.cc-artifacts/%s\n' "$1" "$2"
+  fi
+  return 0
 }
 
 # Shared block templates/blocks/write-scope.md — edit there, re-paste byte-for-byte.
@@ -561,6 +579,26 @@ EOF_C
   fi
   [ -n "$file" ] && reason="$reason (file: $file)"
   reason="$reason CC_DB_GUARD=off turns this note off."
+
+  # A Write re-sending a file whose destructive lines were already noted in this context, within two hours, is not noted again;
+  # every Edit is (its text is new). The key is the lines themselves, so one more drop is a new key.
+  if [ "$tool" = Write ] && [ -n "$file" ]; then
+    ctx=$(printf '%s' "$input" | jq -r '.transcript_path // .session_id // empty' 2>/dev/null)
+    [ -n "$cwd" ] || cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
+    case "$file" in /*) absf=$file ;; *) absf="${cwd:+$cwd/}$file" ;; esac
+    if [ -n "$ctx" ] && sroot=$(cc_state_root "${cwd:-$PWD}"); then
+      sdir=$(cc_plugin_state "$sroot" database)
+      hz=$(printf '%s\n' "$text" | grep -iE 'drop|truncate|delete|update|alter|create[[:space:]]+(unique[[:space:]]+)?index|remove[[:space:]]*\(|scan' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | sort -u)
+      key=$(printf '%s|%s|%s' "$ctx" "$absf" "$hz" | cksum | cut -d' ' -f1)
+      [ -n "$(find "$sdir/noted-$key" -mmin -120 2>/dev/null)" ] && exit 0
+      # A marker that cannot be written costs a repeated note, never a missed one; a symlinked state dir is not written through.
+      if ! [ -L "$sroot/.cc-artifacts" ] && ! [ -L "$sdir" ] && mkdir -p "$sdir" 2>/dev/null; then
+        [ -e "$sdir/.gitignore" ] || printf '*\n' > "$sdir/.gitignore" 2>/dev/null
+        find "$sdir" -maxdepth 1 -name 'noted-*' -mmin +120 -exec rm -f -- {} + 2>/dev/null
+        : > "$sdir/noted-$key" 2>/dev/null
+      fi
+    fi
+  fi
 
   # A note since 0.13.0: writing a file runs no SQL, and an ask stalled unattended runs; command-guard judges the run.
   jq -cn --arg r "$reason" \

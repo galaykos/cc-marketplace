@@ -1,7 +1,7 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "d07fea6e5a76dd9ed74d3bd72d81d4b2e8f376652b2c6d13e105457e7e4150dc",
+    "digest": "1ab5453278036620cf2e79b9807215811d17fe6609d13bcfcae5c36cb2b8dbc0",
     "reason": "rationale/derivations note for the path check; no build input reads it."
   },
   "all-plugins": {
@@ -55,9 +55,9 @@
     "reason": "GUIDES copies these sections into Codex references; repository paths become file-relative paths or skill names, and component blocks route to ui-libraries skills. Neither path form resolves in the Codex flat references/ layout, no worse than before."
   },
   "database": {
-    "decision": "adapted",
-    "digest": "f33be943b3f7bf3285382bb5f4091756783dde2798f27cee2d23f161ae00b90d",
-    "reason": "Native review-sql workflow. Reuse selected references, resources, checks per catalog.py."
+    "decision": "shared",
+    "digest": "2dec981b750e90803575870ebb1a26212225c13ce7f264e0a92385cc4061adf3",
+    "reason": "guard.sh is copied into the Codex package (catalog.py PreToolUse guard.sh); Codex gets the rewrite dedupe and a state dir under .cc-artifacts/database."
   },
   "debugging": {
     "decision": "adapted",
@@ -65,9 +65,9 @@
     "reason": "Native isolate-failure workflow. Reuse selected scripts per catalog.py."
   },
   "design-kit": {
-    "decision": "adapted",
-    "digest": "086dfdf0ea0309315104ff70c7b0552a95787424ee30d72ce8040d4392938230",
-    "reason": "Native build-preview workflow. Reuse selected resources per catalog.py."
+    "decision": "shared",
+    "digest": "85b3437e0d23bfe6a64f647500a4ffa94000f449297dbc4e354cbf22dfe51006",
+    "reason": "serve.py, frame.js and viewer.js are copied into the Codex build-preview package unchanged; Codex previews get the size handshake with the 50 ms floor."
   },
   "devops": {
     "decision": "adapted",
