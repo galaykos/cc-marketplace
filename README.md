@@ -157,6 +157,8 @@ install line for the missing half:
 
 ## After you install
 
+[practice.md](practice.md) shows what to type: example prompts, which plugin to reach for when, and the hooks you will notice with their off switches.
+
 ### Is any of this actually working?
 
 Every guard here fails open by design, so silence is the output of a clean install and
