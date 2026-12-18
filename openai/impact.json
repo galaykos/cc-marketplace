@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "1ab5453278036620cf2e79b9807215811d17fe6609d13bcfcae5c36cb2b8dbc0",
-    "reason": "rationale/derivations note for the path check; no build input reads it."
+    "digest": "b6e6b3fddb899ce378dbaaa87f5f05758e21252443db1783cf9f83b767512f6f",
+    "reason": "templates/reminder-hook.sh.tmpl (renders only Claude Code hooks), the smoke harness and a derivation note."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -135,9 +135,9 @@
     "reason": "Native run-cards workflow. Reuse selected scripts per catalog.py."
   },
   "taskmaster": {
-    "decision": "adapted",
-    "digest": "6a0c0471caa180995c4dea0318bdd321321561968369f363d5491779d31d8aa6",
-    "reason": "Native plan-cards workflow. Reuse selected resources, scripts per catalog.py."
+    "decision": "claude-only",
+    "digest": "bc1de7a03fc98968861dfddca430db1e49eac8e6b1d3811eb555f0f38bf4b06b",
+    "reason": "Only the UserPromptSubmit reminder hook changed; Codex ports no taskmaster prompt hook."
   },
   "testing": {
     "decision": "shared",

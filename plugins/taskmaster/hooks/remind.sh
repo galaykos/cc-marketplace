@@ -271,6 +271,19 @@ cc_prompt_question() {
   case "$(cc_option CC_REMIND on)" in off) exit 0 ;; esac
   # promptShape: a harness frame (hand-back, notification, /loop tick) is not the user's ask, and a <pasted_content> span is reference.
   cc_prompt_frame "$prompt" && exit 0
+  # relayQuiet (needs promptShape): coordinator relays (<hc from=…>…</hc>, one or more, nesting counted) arrive already clarified;
+  # what follows the last is judged alone, frames included, and $prompt is restored for the rank key and the scheduled check.
+  full=$prompt
+  case "$prompt" in '<hc from='*)
+    prompt=$(printf '%s' "$prompt" | LC_ALL=C awk 'BEGIN { RS = "\001" } { s = $0
+      while (substr(s, 1, 9) == "<hc from=") { d = 0
+        while (1) { a = index(s, "<hc from="); b = index(s, "</hc>"); if (!b) { s = ""; break }
+          if (a && a < b) { d++; s = substr(s, a + 9) } else { d--; s = substr(s, b + 5); if (d <= 0) break } }
+        sub(/^[ \t\r\n]+/, "", s) }
+      printf "%s", s }')
+    [ -n "$prompt" ] || exit 0
+    cc_prompt_frame "$prompt" && exit 0 ;;
+  esac
   # Only the head outside fences and backtick spans counts: a pasted log or quote buries its keywords.
   scrub=$(printf '%s' "$prompt" | cc_prompt_unpaste | awk '/^```/{f=!f; next} !f')
   ctx=$(printf '%s' "$scrub" | tr -d '`' | tr '\n' ' ' | cut -c1-400)
@@ -281,6 +294,7 @@ cc_prompt_question() {
   is_question_only && exit 0
   # shipVerbs, not regex: a regex of nouns (api-design's) never matches a verb. Needs promptShape.
   cc_prompt_ship_only "$head" '\b(build|create|add|implement|develop|rewrite|refactor|fix|update|change|write)\b' && exit 0
+  prompt=$full
   # sid before cc_phase_guard: its session check reads it.
   sid=$(printf '%s' "$input" | jq -r '.session_id // ""' 2>/dev/null)
   cc_phase_guard 'taskmaster:remind' || exit 0

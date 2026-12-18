@@ -12,6 +12,7 @@
     "routeAlso": "overseer",
     "routeAlsoText": "A whole product across sessions: /overseer:start.",
     "promptShape": true,
+    "relayQuiet": true,
     "shipVerbs": "\\b(build|create|add|implement|develop|rewrite|refactor|fix|update|change|write)\\b",
     "lane": {
       "owns": "requirements-clarification",

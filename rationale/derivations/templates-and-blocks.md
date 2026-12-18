@@ -1443,6 +1443,9 @@ The trivial skip let an auth change through: withheld on the block's prompt-side
 - `cc_plugin_off`: an installed sibling the settings turn off counts as absent. Versioned layout only: there the marketplace is the directory above the plugin, so the key is exact; a source checkout is not governed by enabledPlugins. Residual: server-managed settings, `managed-settings.d`. A sibling no file lists counts as absent once this plugin is listed as on: installed at local scope in another project, its directory is in the shared cache all the same.
 - `routes` is a key `generate.sh` derives (`routeNeeds` or `routeAlso`): the sibling test used to render for `routeNeeds` alone, so a manifest with only `routeAlso` called a function that was not there.
 
+`relayQuiet` (2026-12-18, taskmaster only). A coordinator relay, a prompt opening `<hc from="…">`, is already-clarified work, so the clarify reminder is noise there. A first version put `<hc from=` in the shared prompt-shape frame list (PR #408); Claude Code's review showed it silenced seven more hooks a relayed worker benefits from (candor's preamble, skill-router's routing, ask-ledger, code-review's ship nudge on a relayed "merge, then push") and ignored the user's own text after `</hc>`. The flag is the narrow form: only the hook whose misfire was measured takes it, and the text after a closed relay is judged alone. A second review of the flag found the first strip, `${prompt#*</hc>}`, quadratic (1.8 s on a 120 KB relay), blind to a second relay or a quoted `</hc>`, deaf to a frame after the relay, and overwriting `$prompt` that the rank key and `cc_prompt_scheduled` read; the strip is now one awk pass counting nesting, the remainder goes through `cc_prompt_frame`, and `$prompt` is restored before the key.
+
+
 ## templates/boost-hook.sh.tmpl
 
 ### Off switch
