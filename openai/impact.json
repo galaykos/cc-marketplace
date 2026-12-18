@@ -75,9 +75,9 @@
     "reason": "Native audit-deployment workflow. Reuse selected references, scripts, checks per catalog.py."
   },
   "git-workflow": {
-    "decision": "adapted",
-    "digest": "defd115a9241e7b827b949f565e49fe2966e9febb6b34ec4055726f768134478",
-    "reason": "Native finish-branch workflow. Reuse selected scripts, checks per catalog.py."
+    "decision": "claude-only",
+    "digest": "26e61ee42b2a40dd51973f649e9aa94073596bf7214b7d026cd0fc2a5b2ca0cb",
+    "reason": "branch-completion names Claude Code's /steward and /ship; Codex's native finish-branch copies only scripts."
   },
   "hindsight": {
     "decision": "adapted",

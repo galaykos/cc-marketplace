@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.13.5; earlier versions have no entries rather than invented ones.
 
+## 0.17.12 — 2026-12-18
+
+- **The finish report points at the host's PR watcher.** After a PR opens, the branch-completion skill names Claude Code's own `/steward`, which follows CI failures, conflicts and review comments for up to 7 days, and says how `/ship` differs (commit to PR plus that watch, without the suite and review gates `/git-workflow:finish` runs). Both start only when the user types them, so the skill names them and never runs them. From the claude.dev post of 2026-12-16 on long-running sessions. Standing: recorded.
+
 ## 0.17.11 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_MERGE_CHECKS` was read for `off` alone, so `=false` left the hook on without a word, though the same value in /config turned it off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.

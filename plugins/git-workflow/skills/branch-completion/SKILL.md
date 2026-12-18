@@ -128,7 +128,10 @@ for an AI trailer.
 
 Keep the branch and its worktree alive — review feedback
 lands here, and deleting the workspace under an open PR guarantees a rushed
-re-setup at the worst moment.
+re-setup at the worst moment. Watching the open PR is Claude Code's own `/steward` (CI
+failures, conflicts, review comments, up to 7 days); `/ship` is commit-to-PR plus that watch,
+without this skill's suite and review gates. Only the user can start either: name `/steward`
+in the finish report, never run it.
 
 ## Keep-open protocol
 
