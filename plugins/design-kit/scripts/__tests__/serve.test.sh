@@ -165,9 +165,14 @@ def framed_in(ping):
     start = time.monotonic(); status, _, body = ask(src, Sec_Fetch_Dest="iframe"); took = time.monotonic() - start
     done.set()
     return status, body.endswith(b"</html>"), took
-held, freed = framed_in(False), framed_in(True)
+def from_gallery():
+    src = json.loads(ask("/_page?page=" + page)[2])["src"]
+    start = time.monotonic(); status, _, _ = ask(src, Sec_Fetch_Dest="iframe", Referer="http://127.0.0.1:%d/_gallery" % port)
+    return status, time.monotonic() - start
+held, freed, thumb = framed_in(False), framed_in(True), from_gallery()
 said("a framed page's own part waits for its frame's size, and no longer than FRAME_WAIT_S", (held[:2], m.FRAME_WAIT_S * 0.9 <= held[2] < m.FRAME_WAIT_S + 1), ((200, True), True))
-said("/_sized naming the page's path sends the rest at once", (freed[:2], freed[2] < m.FRAME_WAIT_S * 0.7), ((200, True), True))
+said("/_sized naming the page's path sends the rest at once, after the floor", (freed[:2], m.FRAME_FLOOR_S * 0.9 <= freed[2] < m.FRAME_WAIT_S * 0.7), ((200, True), True))
+said("a gallery thumbnail is held the floor alone: held thumbnails would take the connections its /_sized needs", (thumb[0], thumb[1] < m.FRAME_WAIT_S * 0.7), (200, True))
 said("/_sized naming nothing that waits answers 204", ask("/_sized?p=/nothing")[0], 204)
 print("\n".join(failed), end="\n" if failed else "")
 sys.exit(1 if failed else 0)

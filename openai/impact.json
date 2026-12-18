@@ -1,7 +1,7 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "c78930c565eb668e1af4cf58598d57aeb89f2753e31244243734cf4266668717",
+    "digest": "bd37b6c5e277ad06b29491621fd5938744c611ace0f6fe628985671884edee82",
     "reason": "rationale/derivations note for the frame size handshake; no build input reads it."
   },
   "all-plugins": {
@@ -66,8 +66,8 @@
   },
   "design-kit": {
     "decision": "shared",
-    "digest": "acb18046175ca98fe3a96c6867b5423311dcd40466f9fb9ccdb32948d606e1fe",
-    "reason": "serve.py, frame.js and viewer.js are copied into the Codex build-preview package unchanged; Codex previews get the size handshake and lose the fixed 50 ms wait."
+    "digest": "85b3437e0d23bfe6a64f647500a4ffa94000f449297dbc4e354cbf22dfe51006",
+    "reason": "serve.py, frame.js and viewer.js are copied into the Codex build-preview package unchanged; Codex previews get the size handshake with the 50 ms floor."
   },
   "devops": {
     "decision": "adapted",

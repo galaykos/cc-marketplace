@@ -290,7 +290,7 @@ def throwaway(b):
     eq("a version frame's storage writes stay in the frame and are gone at its reload",
        lambda: [inside, [t for t in tab.evaluate("got.map((m) => m.t)") if t not in ("ready", "pong", "sized")], tab.frame().evaluate("[localStorage.k, localStorage.n ?? null, sessionStorage.length]")],
        [["x", "1", "1"], [], ["live", None, 0]])
-    eq("each load of a frame says once that it has a size, which serve.py waits for", lambda: tab.evaluate("got.filter((m) => m.t === 'sized').length"), 2)
+    eq("each load of a frame says once that it has a size, which serve.py waits for", lambda: (tab.wait("got.filter((m) => m.t === 'sized').length > 1", 2), tab.evaluate("new Promise((r) => setTimeout(r, 400, got.filter((m) => m.t === 'sized').length))"))[1], 2)
 
 def sends(b):
     tab, f = framed(b, STATE)
