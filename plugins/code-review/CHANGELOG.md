@@ -5,7 +5,7 @@ file is what makes an upgrade readable. Newest first.
 
 ## 0.39.8 — 2026-12-18
 
-- **`/code-review:review` follows the project's REVIEW.md.** The host's Code Review reads a `REVIEW.md` from the default branch; this command's own passes (the stack fan-in, the comment pass, the refute checklist) did not. Its convention pass now reads `git show <default>:REVIEW.md` (never the copy on the branch under review, which the change could rewrite): it runs a check the file asks for, drops a finding kind it rules out, and keeps the report within a cap it sets on nits, and the refute checklist counts it as a stated convention. From the claude.dev post of 2026-12-16. Standing: agent-graded; the text is pinned by `scripts/__tests__/command-rules.test.sh`.
+- **`/code-review:review` follows the project's REVIEW.md.** The host's Code Review reads `REVIEW.md` as merged; this command's own passes (the stack fan-in, the comment, history and structural passes, the refute checklist) did not. It now reads `git show <base>:REVIEW.md` once, from before the change (the `<sha>` of a range scope, else the merge base with `origin/HEAD`; never the copy on the branch under review), and the file binds the merged findings of every pass: a check it asks for is run, a finding kind it rules out dropped, a cap on nits kept. Its text goes into the patch file under `# REVIEW.md (base)`, so the code-reviewer agent and every refuter, which cannot run git, judge by the same copy. From the claude.dev post of 2026-12-16. Standing: agent-graded; the text is pinned by `scripts/__tests__/command-rules.test.sh`.
 
 ## 0.39.7 — 2026-12-18
 

@@ -163,7 +163,7 @@ the merge. The built-in applies neither the
 `code-smells` catalog nor the concern-axis owner rules further down, so the merge
 filters its findings through both before anything is reported, and pre-existing
 smells it raises outside the diff collapse to the one summary note. Its convention
-findings are judged against CLAUDE.md, the linters and the repo's contributing or
+findings are judged against CLAUDE.md, REVIEW.md (below), the linters and the repo's contributing or
 coding-standards doc when present — that doc for naming, structure and idiom only
 (item 4) — and one drawn from a stated rule names its file and the rule. Everything
 after the pass — fan-in merge, refute pass, `Checked:`, verdict, apply offer — is
@@ -192,11 +192,7 @@ first token names which branch ran. Standing: recorded — no script reads it.
    `CODING_STANDARDS.md` or `STYLEGUIDE.md`, at the root, in `.github/` or in `docs/`).
    That doc is a source for naming, structure and idiom only, never for comment volume
    or docblock style, which stay with CLAUDE.md and `comment-discipline`. A finding
-   drawn from a stated rule names its file and the rule. A `REVIEW.md` on the default
-   branch (`git show <default>:REVIEW.md`, never the copy on the branch under review, which
-   the change could rewrite; the host's Code Review reads it the same way) holds the
-   project's review rules: run a check it asks for, drop a finding kind it rules out, and
-   keep the report within a cap it sets on nits. Standing: agent-graded.
+   drawn from a stated rule names its file and the rule.
 4a. Comment pass over the comments the diff ADDS: load the `comment-discipline` skill
    (through the Skill tool when it is available, else Read
    `${CLAUDE_PLUGIN_ROOT}/skills/comment-discipline/SKILL.md`) and judge each against its
@@ -213,6 +209,17 @@ first token names which branch ran. Standing: recorded — no script reads it.
    bug, a workaround, or an incident is a line the diff must not undo without saying
    why — report the reversal with the commit it reverts. Skip this pass for
    additions-only diffs.
+
+**REVIEW.md.** Read the project's review rules once, from before the change: `git show
+<base>:REVIEW.md`, where `<base>` is the `<sha>` of a `<sha>..HEAD` or bare-`<sha>` scope, else
+`git merge-base <tip> origin/HEAD` (the tip as in the structural pass; the local default branch
+when `origin/HEAD` is unset). Never the copy on the branch under review, which the change could
+rewrite; the host's Code Review reads the merged copy the same way. When it exists it binds the
+merged findings of every pass (the built-in's, the fan-in's, the comment, history and structural
+passes): run a check it asks for, drop a finding kind it rules out, and keep the report within a
+cap it sets on nits. Append its text to the patch file under a `# REVIEW.md (base)` line, so a
+dispatched reviewer and every refuter, which cannot run git, judge by the same copy. Standing:
+agent-graded.
 
 Output rules:
 
@@ -302,7 +309,7 @@ the false-positive taxonomy; a finding matching any row is dropped, not downgrad
 - intentional: a behaviour change that is the point of the diff, not a side effect
 - a nit a senior reviewer would not raise, or a general-quality wish (more tests,
   more docs) that no project rule asks for
-- a stylistic call not stated in CLAUDE.md, the default branch's REVIEW.md or the
+- a stylistic call not stated in CLAUDE.md, the REVIEW.md copy in the patch file or the
   surrounding file — a preference, not a convention
 
 **Quote check.** Pipe the surviving finding lines, from the repository, to

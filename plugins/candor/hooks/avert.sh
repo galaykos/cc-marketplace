@@ -94,7 +94,8 @@ unbody() {
     fp=$(printf '%s' "$input" | jq -r '.tool_input.file_path // empty' 2>/dev/null)
     case "$fp" in /*) ;; ?*) fp="$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)/$fp" ;; esac
     if [ -n "$fp" ] && [ -f "$fp" ] && [ -r "$fp" ] && [ "$(wc -c < "$fp")" -lt 2000000 ]; then
-      text=$(printf '%s\n' "$text" | grep -vxF -f "$fp" 2>/dev/null) || exit 0
+      text=$(printf '%s\n' "$text" | LC_ALL=C awk 'NR == FNR { seen[$0]; next } !($0 in seen)' "$fp" - 2>/dev/null)
+      [ -n "$text" ] || exit 0
     fi
   fi
 

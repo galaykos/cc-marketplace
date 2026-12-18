@@ -31,7 +31,7 @@
   },
   "candor": {
     "decision": "claude-only",
-    "digest": "9316c8ec6da072b0d063b7b93769a27d0ee00015335d3b8b373cbfcdc23a6685",
+    "digest": "56cee1d64d5291c4ed7112f743ba48293b1a53c4905db44a8611fab4d04e5c1e",
     "reason": "avert.sh is a Claude Code PreToolUse hook; catalog.py ports no candor hook to Codex."
   },
   "code-architecture": {
@@ -41,8 +41,8 @@
   },
   "code-review": {
     "decision": "claude-only",
-    "digest": "08a3485400545af1d020c97b233cdb259322a6928706e6bca4f7bff8ef5f93eb",
-    "reason": "commands/review.md is not part of the Codex port."
+    "digest": "430e80e1f79be19f20c45384f111fbd8e6987a58570ae3c67df0a666a68d7223",
+    "reason": "commands/review.md and the code-reviewer agent are not part of the Codex port."
   },
   "command-guard": {
     "decision": "shared",
