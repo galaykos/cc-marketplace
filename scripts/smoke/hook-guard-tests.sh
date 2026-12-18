@@ -167,6 +167,16 @@ if [ -f "$TMR" ]; then
     '{"prompt":"<hc from=\"t2p\">From coordinator: status ok.</hc>\nNow build the Stripe export."}'
   assert_speaks "taskmaster [an hc tag mid-prompt is the user's own ask]" "$TMR" \
     '{"prompt":"build the parser and reply as <hc from=\"t2p\"> when done"}'
+  assert_silent "taskmaster [two relays back to back]"          "$TMR" \
+    '{"prompt":"<hc from=\"a\">From coordinator: status.</hc>\n<hc from=\"a\">From coordinator: build the parser and add tests.</hc>"}'
+  assert_silent "taskmaster [a relay quoting a closing tag]"    "$TMR" \
+    '{"prompt":"<hc from=\"a\">From coordinator: reply wrapped in <hc from=\"me\">done</hc> and then fix the parser.</hc>"}'
+  assert_silent "taskmaster [a frame after a relay]"            "$TMR" \
+    '{"prompt":"<hc from=\"t2p\">From coordinator: status.</hc>\nAnother Claude session sent a message:\n<agent-message from=\"a1\">\n[Subagent hand-back] I will build the parser.\n</agent-message>"}'
+  big=$(printf 'x%.0s' $(seq 1 3000) | sed 's/x/build the parser and add tests. /g' | cut -c1-300000)
+  t0=$(date +%s)
+  assert_silent "taskmaster [a 300 KB relay]"                   "$TMR" "{\"prompt\":\"<hc from=\\\"t2p\\\">From coordinator: $big</hc>\"}"
+  [ $(( $(date +%s) - t0 )) -le 3 ] && pass "taskmaster [a 300 KB relay is read in linear time]" || fail "taskmaster [a 300 KB relay is read in linear time]" "took $(( $(date +%s) - t0 )) s"
   assert_speaks "taskmaster [work beside a ship step]"          "$TMR" '{"prompt":"fix the failing test, then create a PR"}'
   assert_speaks "taskmaster [a ship noun as a feature object]"  "$TMR" '{"prompt":"add a tag input to the post form"}'
   assert_speaks "taskmaster [an ask beside a paste]"            "$TMR" \
@@ -543,6 +553,14 @@ if [ -f "$TM" ] && [ -f "$AP" ]; then
     || fail "precedence: best rank speaks, directive-first order" "taskmaster (rank 25) was silent"
   [ -z "$ob_ap" ] && pass "precedence: worse rank YIELDS when the better one claimed first" \
     || fail "precedence: worse rank yields" "approaches (rank 30) spoke over taskmaster (rank 25): $ob_ap"
+  # relayQuiet judges the text after a relay, but the rank key stays the whole prompt's, so taskmaster's claim still gags approaches.
+  RP='<hc from=\"t2p\">From coordinator: status.</hc> implement a rate limiter for our billing api'
+  rk_relay() { printf '{"prompt":"%s","session_id":"prec-2","cwd":"%s"}' "$RP" "$PJ" \
+      | CLAUDE_PLUGIN_ROOT="$1" TMPDIR="$2" "$BASH_BIN" "$1/hooks/remind.sh" 2>/dev/null; }
+  OC="$(mktemp -d "$WORK/oc.XXXXXX")"
+  oc_tm=$(rk_relay "$ROOT/plugins/taskmaster" "$OC"); oc_ap=$(rk_relay "$ROOT/plugins/approaches" "$OC")
+  [ -n "$oc_tm" ] && [ -z "$oc_ap" ] && pass "precedence: after a relay the rank key is still the whole prompt's" \
+    || fail "precedence: after a relay the rank key is still the whole prompt's" "taskmaster: ${oc_tm:-silent}; approaches: ${oc_ap:-silent}"
 
   # The cross-plugin clarify-gate signal must survive the budgetExempt retirement,
   # including on the turn where taskmaster yielded. It is the sole producer for

@@ -1,7 +1,7 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "097b22b18d07025fe4231c7eac59c6e848f125d97ad2aa632e43e204c9a067ec",
+    "digest": "7a9b529f8f03440418eafe1116e2b7093d24d1339501884d563b08682ef79a87",
     "reason": "templates/reminder-hook.sh.tmpl (renders only Claude Code hooks), the smoke harness and a derivation note."
   },
   "all-plugins": {
@@ -136,7 +136,7 @@
   },
   "taskmaster": {
     "decision": "claude-only",
-    "digest": "efa5efe840cdd2767659e7b8b1b058d39993ccfaadf9b8de4ce79e2f08af7098",
+    "digest": "bc1de7a03fc98968861dfddca430db1e49eac8e6b1d3811eb555f0f38bf4b06b",
     "reason": "Only the UserPromptSubmit reminder hook changed; Codex ports no taskmaster prompt hook."
   },
   "testing": {
