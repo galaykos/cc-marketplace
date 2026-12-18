@@ -130,6 +130,10 @@ expect deny 'gcloud sql instances delete prod-db'
 expect deny 'heroku pg:reset DATABASE_URL'
 expect deny 'gh repo delete acme/app'
 expect deny 'mkfs.ext4 /dev/sda1'
+# Harvest 2026-12-18: mkfs.vfat named in a tool-availability loop is not a format; mkfs counts where a command runs it.
+expect deny 'sudo mkfs -t ext4 /dev/sdb1'
+expect deny 'LC_ALL=C mkfs.vfat /dev/sdc1'
+expect allow 'for t in genisoimage mkfs.vfat mcopy; do printf "%s=%s " $t "$(command -v $t >/dev/null && echo y || echo n)"; done'
 # 0.9.4: each drew no decision before (rm -rf .git asked as an untracked path)
 expect ask  'git push origin :feature'                          # an empty source deletes the remote ref (0.11.0: deny -> ask)
 # 0.11.0: the API spelling of gh repo delete is denied as gh repo delete is; a sub-resource DELETE stays an ask, a cache delete passes
@@ -1130,6 +1134,53 @@ printf '== a mktemp variable set in the same command\n'
 expect_mk() { local got; got=$(env -u TMP -u TMPDIR "$BASH_BIN" "$GUARD" --check "$2" >/dev/null 2>&1; case $? in (0) echo allow ;; (1) echo ask ;; (2) echo deny ;; (*) echo error ;; esac); [ "$got" = "$1" ] && ok || bad "want $1, got $got (mktemp)" "$2"; }
 expect_mk allow 'o=$(mktemp -d); cd "$o" && git init -q; cd - >/dev/null; rm -rf "$o"'   # the retro's shape
 expect_mk allow 'tmp=$(mktemp -d) && rm -rf "$tmp"'
+# Harvest 2026-12-18: a .env file written into the command's own mktemp directory is scratch.
+expect_mk allow 'd=$(mktemp -d) && mkdir -p $d/docker && cat > $d/compose.yaml <<'"'"'EOF'"'"'
+services:
+    laravel.test:
+        build:
+            context: '"'"'./vendor/laravel/sail/runtimes/8.4'"'"'
+            dockerfile: Dockerfile
+            args:
+                WWWGROUP: '"'"'${WWWGROUP:-1000}'"'"'
+        image: '"'"'sail-8.4/app'"'"'
+        extra_hosts:
+            - '"'"'host.docker.internal:host-gateway'"'"'
+        ports:
+            - '"'"'${APP_PORT:-80}:80'"'"'
+            - '"'"'${VITE_PORT:-5173}:${VITE_PORT:-5173}'"'"'
+        environment:
+            WWWUSER: '"'"'${WWWUSER:-1000}'"'"'
+            LARAVEL_SAIL: 1
+        env_file: [.env.extra]
+        volumes:
+            - '"'"'.:/var/www/html'"'"'
+            - '"'"'./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro'"'"'
+        networks:
+            - sail
+        depends_on:
+            - mysql
+    mysql:
+        image: '"'"'mysql/mysql-server:8.0'"'"'
+        ports:
+            - '"'"'${FORWARD_DB_PORT:-3306}:3306'"'"'
+        environment:
+            MYSQL_ROOT_PASSWORD: '"'"'${DB_PASSWORD}'"'"'
+        volumes:
+            - '"'"'sail-mysql:/var/lib/mysql'"'"'
+        networks:
+            - sail
+networks:
+    sail:
+        driver: bridge
+volumes:
+    sail-mysql:
+        driver: local
+EOF
+echo "EXTRA=1" > $d/.env.extra; echo "DB_PASSWORD=secret" > $d/.env; mkdir -p $d/vendor/laravel/sail/runtimes/8.4; touch $d/docker/nginx.conf
+podman run --rm --network none -v $d:/src:ro -w /src docker.io/library/docker:29.10.0-cli docker compose -p pv-12 -f compose.yaml config --format json 2>&1 | head -120; rm -rf $d'
+expect_mk allow 'd=$(mktemp -d); echo "DB_PASSWORD=secret" > $d/.env; rm -rf "$d"'
+expect_mk deny 'echo "DB_PASSWORD=secret" > $d/.env; d=$(mktemp -d)'
 expect_mk allow 'tmp=$(mktemp -d); rm -rf "${tmp}"'
 expect_mk allow 'tmp="$(mktemp -d)"; rm -rf "$tmp"'
 expect_mk allow 'tmp=`mktemp -d`; rm -rf "$tmp"'

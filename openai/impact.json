@@ -46,8 +46,8 @@
   },
   "command-guard": {
     "decision": "shared",
-    "digest": "c1e95f75c198d7659d523e1d83d5f5868becc374d9d90bc6b27537a5b303bfe5",
-    "reason": "check-command copies destructive-guard.sh, so the rules of 0.12.0 reach the Codex classifier and hook through the existing mapping; the Codex hook turns each new ask (package publishes, rm of a database or key, more download spellings) into a denial. config-guard, settings-lint and the MCP tool names stay Claude-only."
+    "digest": "9651c2d4bef63232daaea988964640fc3623158059fbc82501fe6a5520ddf781",
+    "reason": "destructive-guard.sh is copied as is (check-command); the mkfs and mktemp rules reach Codex through that copy."
   },
   "craft-layer": {
     "decision": "adapted",
@@ -106,8 +106,8 @@
   },
   "secret-scanning": {
     "decision": "shared",
-    "digest": "4d91a1b18a717255d8bd9f952e4d75f8a3cca4939ffa8eb80fc9a7dc65804b22",
-    "reason": "scan-changes copies scan-range.sh, patterns.tsv and patterns.sh, and the Codex hooks copy scan.sh and commit-scan.sh, so the new key rows and the webhook fix reach both through the existing mapping. redact-core.ts, the prompt mask, stays Claude-only."
+    "digest": "ede7c59dd397b7a47b313ad329678ab4272fa8a8c21d54753c036aed87396f06",
+    "reason": "commit-scan.sh is copied as is; only its deny text changed, and its settings and /config wording reads as advice in Codex."
   },
   "security": {
     "decision": "adapted",

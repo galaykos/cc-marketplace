@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.1 — 2026-12-18
+
+- **Two false blocks from real sessions are gone.** `mkfs` counts only where a command runs it (at the start of a segment, behind `sudo`, `doas`, `exec`, `command`, `nohup`, `time` or an environment assignment), so a tool-availability loop naming `mkfs.vfat` is no longer "formats a filesystem"; `mkfs` reached through `xargs` or `find -exec` is now missed, and the header says so. A `.env` file written into a directory the same command made with `mktemp` (`d=$(mktemp -d) … > $d/.env.extra`) is scratch, not "local credentials git has no copy of": were `mktemp` to fail, the path names a file at `/`, never the project's. A `.env` write through any other variable still blocks. Found by replaying the blocked commands of 12 product sessions mined on 2026-12-18 against this version. Standing: gate — `scripts/__tests__/destructive-guard.test.sh`, seven cases.
+
 ## 0.12.0 — 2026-12-15
 
 Spellings of a known loss that passed in silence are now judged, and previews and mentions that lose nothing pass. What is still missed is listed in rules.md § Limits.

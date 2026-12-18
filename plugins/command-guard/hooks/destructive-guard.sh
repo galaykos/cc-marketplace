@@ -1,6 +1,6 @@
 #!/bin/bash
 # PreToolUse on Bash and MCP shell/SQL tools: denies irreversible data loss; asks on production-facing commands (cluster, cloud, deploy, publish, gh review text, migrate --force) and on local destruction only when git or the disk cannot restore it (uncommitted, untracked or ignored work, commits no other ref holds, a path outside the task's folder); notes a git hook or signing bypass; denies a write to the allow-file, asks before a Write replaces a live .env; .claude/command-guard-strict only raises a verdict. --check '<command>' prints the tier whatever the mode and exits 0/1/2 = allow/ask/deny.
-# Misses an allow-file path built from a variable, glob, script or git-config program; unlisted MCP tools; a heredoc body fed to anything but a shell or SQL client; a substitution in a quoted $(( )), after a case pattern's ) or in an escaped backtick; some wrapper, git and CLI option spellings; a bypass set by export, git alias or GIT_CONFIG_*; review text a script or a query file posts; a reset target an earlier fetch in the same command moves. Fails open on its own errors; past GUARD_DEADLINE it asks. CLAUDE_DESTRUCTIVE_GUARD (else /config): deny-only, ask, off. hooks.json starts it with PATH bash and onFailure: block, so a run that cannot start or overruns 15 s blocks the call.
+# Misses mkfs reached through xargs or find -exec; an allow-file path built from a variable, glob, script or git-config program; unlisted MCP tools; a heredoc body fed to anything but a shell or SQL client; a substitution in a quoted $(( )), after a case pattern's ) or in an escaped backtick; some wrapper, git and CLI option spellings; a bypass set by export, git alias or GIT_CONFIG_*; review text a script or a query file posts; a reset target an earlier fetch in the same command moves. Fails open on its own errors; past GUARD_DEADLINE it asks. CLAUDE_DESTRUCTIVE_GUARD (else /config): deny-only, ask, off. hooks.json starts it with PATH bash and onFailure: block, so a run that cannot start or overruns 15 s blocks the call.
 # Why, limits, history: rationale/derivations/plugin-command-guard.md § plugins/command-guard/hooks/destructive-guard.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -529,7 +529,7 @@ deny	 gh (repo|release|secret) delete	deletes a GitHub resource for the whole re
 deny	 gh api( [^ ]+)* (-x ?|--method[ =]?)delete( [^ ]+)* (https?://[^ /]+)?/?repos/[^/ ]+/[^/ ]+/?( |$)| gh api( [^ ]+)* (https?://[^ /]+)?/?repos/[^/ ]+/[^/ ]+/?( [^ ]+)* (-x ?|--method[ =]?)delete( |$)	deletes the whole repository through the API, as gh repo delete does	delete it in the web UI
 deny	 firebase( [^ ]+)* firestore:delete( [^ ]+)* --all-collections	deletes every document in every Firestore collection	export first (`gcloud firestore export`), then delete one collection path
 deny	 npm unpublish	removes a published package version other projects may depend on	deprecate it instead
-deny	 mkfs(\.[a-z0-9]+)?( |$)	formats a filesystem	nothing about this belongs in an agent session
+deny	^ (([a-z_][a-z0-9_]*=[^ ]*|sudo|doas|exec|command|nohup|time)( -[^ ]+)* )*mkfs(\.[a-z0-9]+)?( |$)	formats a filesystem	nothing about this belongs in an agent session
 deny	 dd .*of= */dev/	writes directly over a block device	nothing about this belongs in an agent session
 deny	 > /dev/(sd|nvme|disk|hd)	writes over a raw disk	nothing about this belongs in an agent session
 ask	 git stash (clear|drop)	discards stashed work with no reflog to recover it	`git stash list` and drop one entry by index
@@ -944,6 +944,18 @@ mktemp_target() { # case-preserved rm target, raw segment
     [ "$SEG_I" -gt "$o" ] || return 1
     [ -z "$rest" ] || [ -n "$q" ] || [ "$g" = 1 ]
     return
+  done <<EOF
+$MKTEMP_VARS
+EOF
+  return 1
+}
+
+# 0 when <var> is one of this command's mktemp variables, assigned in a segment before the one being judged.
+mktemp_set_before() { # var
+  local n o g
+  [ -n "$MKTEMP_VARS" ] || return 1
+  while IFS=$'\t' read -r n o g; do
+    [ "$n" = "$1" ] && [ "$SEG_I" -gt "$o" ] && return 0
   done <<EOF
 $MKTEMP_VARS
 EOF
@@ -2111,9 +2123,12 @@ is_env_secret() { # path token -> 0 when its basename is a local secrets file
 
 # By state, not spelling: cp .env.example .env in a clone with no .env is the setup step, not a loss.
 env_target_at_risk() { # case-preserved path token -> 0 at risk, 1 safe
-  local t="$1" lc dir base st
+  local t="$1" lc dir base st mre
   lc=$(printf '%s' "$t" | tr '[:upper:]' '[:lower:]')
   case "$t" in /*) is_temp_path "$lc" && return 1 ;; esac
+  # Under this command's own mktemp directory it is scratch; were mktemp to fail, the path names a file at /, never the project's.
+  mre='^\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?/[^/$*?`]+$'
+  [[ $t =~ $mre ]] && mktemp_set_before "${BASH_REMATCH[1]}" && return 1
   case "$t" in *'$'*|*'*'*|*'?'*|*'`'*) return 0 ;; esac   # expansion unknown
   case "$t" in /*) ;; *) [ "$CWD_MOVED" -eq 1 ] && return 0 ;; esac
   [ -e "$t" ] || return 1
