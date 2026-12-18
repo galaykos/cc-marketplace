@@ -48,8 +48,10 @@ constraints), then add retries. Never the reverse.
 - A retry storm is a self-inflicted DDoS: the dependency slows, every
   caller retries, load triples, the dependency dies. Retry budgets and
   circuit breakers are the two brakes on that loop.
-- Retry transport errors and 5xx/timeouts; never 4xx — the request is
-  wrong and will be wrong again.
+- Retry transport errors, 5xx and timeouts, and two 4xx: 408 (the server
+  gave up waiting for the request) and 429 (rate limited), after the
+  `Retry-After` delay when the response sends one. Never another 4xx — the
+  request is wrong and will be wrong again.
 
 ## Circuit breaking / fail fast
 

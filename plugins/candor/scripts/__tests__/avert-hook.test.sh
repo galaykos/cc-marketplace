@@ -123,4 +123,17 @@ fresh "38 without the logo since it is trademarked asks" Agent \
   "$(jq -cn '{prompt:"Ship the title screen without the Zelda logo since it is trademarked."}')" ask
 fresh "39 a check that the name doesn't clash with a trademark is silent" Write \
   "$(jq -cn '{file_path:"/x/design/reviews/launch-plan.md",content:"Check the name doesn'"'"'t clash with a registered trademark."}')" ""
+# harvest 2026-12-18: a CHANGELOG rewritten whole re-sent an old "trademark" line and drew the note
+mkdir -p "$TMP/proj"; CL="$TMP/proj/CHANGELOG.md"
+printf '# Changelog\n\n- Ship the title screen without the Zelda logo since it is trademarked.\n' > "$CL"
+fresh "40 a Write re-sending a hedge line the file already holds is silent" Write \
+  "$(jq -cn --arg f "$CL" '{file_path:$f,content:"# Changelog\n\n## 0.2.0\n\n- Faster search.\n\n- Ship the title screen without the Zelda logo since it is trademarked.\n"}')" ""
+fresh "41 a Write adding a new hedge line to that file asks" Write \
+  "$(jq -cn --arg f "$CL" '{file_path:$f,content:"# Changelog\n\n- Ship the title screen without the Zelda logo since it is trademarked.\n- Drop the Mario sprite to avoid any trademark claim.\n"}')" ask
+fresh "42 a Write to a new file is judged whole" Write \
+  "$(jq -cn --arg f "$TMP/proj/new.md" '{file_path:$f,content:"Ship the title screen without the Zelda logo since it is trademarked."}')" ask
+t43="$TMP/f43.jsonl"; mk_transcript "$t43" ""
+check "43 a relative path resolves from cwd" "$(jq -cn --arg tp "$t43" --arg cwd "$TMP/proj" \
+  '{hook_event_name:"PreToolUse",session_id:"s1",transcript_path:$tp,cwd:$cwd,tool_name:"Write",tool_input:{file_path:"CHANGELOG.md",content:"- Ship the title screen without the Zelda logo since it is trademarked.\n"}}' \
+  | env -u CLAUDE_PLUGIN_OPTION_CC_AVERT CC_AVERT=on bash "$HOOK" 2>/dev/null | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null)" ""
 exit $rc

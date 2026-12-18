@@ -1,7 +1,7 @@
 {
   "name": "git-workflow",
-  "version": "0.17.11",
-  "description": "Git workflow discipline: isolated worktrees for feature work, a structured finish protocol for development branches (verify, present options, merge/PR/park, clean up), and review-exchange rigor — what to include when requesting review, and technical verification before implementing received feedback. Ships a PreToolUse guard that refuses any commit, merge, tag or PR carrying a Co-Authored-By: Claude trailer or a Generated-with-Claude-Code line. Includes /git-workflow:finish.",
+  "version": "0.18.0",
+  "description": "Git workflow discipline: isolated worktrees for feature work, a structured finish protocol for development branches (verify, present options, merge/PR/park, clean up), and review-exchange rigor — what to include when requesting review, and technical verification before implementing received feedback. Ships a PreToolUse guard that refuses any commit, merge, tag or PR carrying a Co-Authored-By: Claude trailer or a Generated-with-Claude-Code line. Includes /git-workflow:finish, and a where-we-stand check that lists what is still open across the repository (unpushed commits, stashes, worktrees, stacked PRs) before work is called done.",
   "author": {
     "name": "Ivan-WG",
     "email": "public@galayko.com"

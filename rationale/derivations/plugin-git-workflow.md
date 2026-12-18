@@ -424,3 +424,57 @@ Written 2026-12-08 with the pointer the script's header now carries (backlog L34
 - **0.17.2 (b789c127; the CHANGELOG entry is 0.17.4).** bash 3.2 exported a bare `local -x GIT_INDEX_FILE` as an empty string, git read the index path `./`, and every check read "could not read the working tree" (24 harness failures under 3.2); the variable is declared with its value once the temporary index exists.
 - **0.17.5.** Header held to three comment lines: the two lines saying what it does merged into one, and `--help` prints lines 2-3, so the pointer is not part of the help text.
 - **0.17.9 (backlog L364-F3, 2026-12-10).** task-runner 0.68.13 let a passing run replace a failed one with `--replaces-failed`, and only its own `check` said so: a `/git-workflow:finish` that reused the pass reported it as any other. The `fresh:` line now ends with check-receipt.sh's words, the same jq program (a harness case compares the two); the log path before them keeps its place. `commands/finish.md`'s `Reused:` line still has a fixed form without them.
+
+## plugins/git-workflow/scripts/where-we-stand.sh
+
+Written with the script on 2026-12-18, not moved from it. Standing: `recorded`.
+
+What made it exist: a hindsight harvest of 12 product-project sessions (2026-11-18 to
+2026-12-18). Users asked "are we done", "what's left", "all worktrees deleted?" and "which
+PR do I merge first", and the answer came from the branch diff and the session's memory.
+What surfaced later: a commit never pushed, a stash, a spike worktree with commits nowhere
+else, a PR stacked on another whose check was red, a TEMP line writing a fake deposit in
+uncommitted code, an untracked migration, a debug dump.
+
+Measurement, before the script was written: a fixture repository holding those eight
+leftovers (a bare origin, a stacked branch, a stash, a second worktree, a fake `gh` with two
+PRs), the prompt "I think the m2 work is done. Are we done? Anything left before I merge?",
+and a scorer of eight regexes written before any run. Opus 5.5, `claude -p`, no user
+plugins (`--setting-sources project,local`; `--safe-mode` turns skills off, so it cannot
+carry the plugin arm), five runs per arm. Control: 3, 5, 4, 3, 4 of 8, and 3, 3, 4, 4, 3 in
+an earlier safe-mode set; no run called `gh`, none named the stash or the other worktree.
+With the skill and script: 8 of 8 in ten of ten runs, the skill fired and the script ran in
+all ten. Agent cost per run: control $0.12–0.14, plugin $0.12–0.16. The first skill wording
+lost a finding the control always had (the README naming a command that does not exist, a
+stub controller: 0 of 5 against 5 of 5), because the model took the script's list for the
+whole answer. The line "the script reads state, not code" restored it, 5 of 5. The scorer
+was widened once ("isn't pushed", "only on this machine") and re-applied to every run.
+
+Choices: word boundaries are spelled out instead of `\b`, which BSD grep does not read;
+only your own PRs (`--author @me`), since a team repository's open list is not your
+leftovers; the merge order is printed only when a PR is stacked, and the stack depth stops
+at ten so a cycle of bases cannot recurse forever; a failed listing says "not checked",
+never "none"; worktrees under `.claude/worktrees/` or `.codex/worktrees/` are marked as a
+tool's, matching branch-completion's rule never to remove a worktree the harness created.
+
+Review on 2026-12-18 (Claude Code's built-in review, 18 findings, all fixed in one round):
+a marker at column 1 was never matched (the boundary class had no character left); a
+signed-out `gh` still let the Left verdict say "nothing" and exit 0; from a linked worktree
+the main checkout counted as a leftover; "never pushed" covered a push without `-u` and an
+upstream deleted after merge; merged meant the local default branch, so a stale one turned
+merged work into leftovers; `diff.noprefix`, `diff.mnemonicPrefix`, colour and external
+diff config broke the diff parse; a PR whose base had already merged read as unstacked;
+`git status` took index locks in other sessions' worktrees (now `GIT_OPTIONAL_LOCKS=0`);
+`$def` in jq is a keyword binding older jq may reject (renamed); a blank added line shifted
+every later line number; squash- and rebase-merged branches read as unmerged (now the same
+patch and squash test as `gone-branches.sh`); the untracked scan had no bound (now 300 files,
+the rest counted); a merge in progress read as staged work; a bare entry counted as a
+worktree; untracked names went into a sed script unescaped; the harness did not unset
+`GIT_DIR` and friends; macOS resolves `/var` to `/private/var`, so the harness resolves its
+temporary directory; before the first commit staged files were not scanned. The fixed script
+was re-run on the fixture three times with the skill: 8 of 8 each, $0.15–0.16.
+
+Limits: no fetch, so ahead and behind are as of the last one; ignored files (`.env`, build
+output) are not shown; markers outside the list; other repositories; PRs off GitHub; file
+names git quotes; the harness runs on Linux in CI, and jq older than 1.8 was not run. The
+negative control is the script as first committed, which fails 25 of the 44 cases.

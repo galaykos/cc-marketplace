@@ -163,7 +163,7 @@ the merge. The built-in applies neither the
 `code-smells` catalog nor the concern-axis owner rules further down, so the merge
 filters its findings through both before anything is reported, and pre-existing
 smells it raises outside the diff collapse to the one summary note. Its convention
-findings are judged against CLAUDE.md, the linters and the repo's contributing or
+findings are judged against CLAUDE.md, REVIEW.md (below), the linters and the repo's contributing or
 coding-standards doc when present — that doc for naming, structure and idiom only
 (item 4) — and one drawn from a stated rule names its file and the rule. Everything
 after the pass — fan-in merge, refute pass, `Checked:`, verdict, apply offer — is
@@ -209,6 +209,17 @@ first token names which branch ran. Standing: recorded — no script reads it.
    bug, a workaround, or an incident is a line the diff must not undo without saying
    why — report the reversal with the commit it reverts. Skip this pass for
    additions-only diffs.
+
+**REVIEW.md.** Read the project's review rules once, from before the change: `git show
+<base>:REVIEW.md`, where `<base>` is the `<sha>` of a `<sha>..HEAD` or bare-`<sha>` scope, else
+`git merge-base <tip> origin/HEAD` (the tip as in the structural pass; the local default branch
+when `origin/HEAD` is unset). Never the copy on the branch under review, which the change could
+rewrite; the host's Code Review reads the merged copy the same way. When it exists it binds the
+merged findings of every pass (the built-in's, the fan-in's, the comment, history and structural
+passes): run a check it asks for, drop a finding kind it rules out, and keep the report within a
+cap it sets on nits. Append its text to the patch file under a `# REVIEW.md (base)` line, so a
+dispatched reviewer and every refuter, which cannot run git, judge by the same copy. Standing:
+agent-graded.
 
 Output rules:
 
@@ -298,8 +309,8 @@ the false-positive taxonomy; a finding matching any row is dropped, not downgrad
 - intentional: a behaviour change that is the point of the diff, not a side effect
 - a nit a senior reviewer would not raise, or a general-quality wish (more tests,
   more docs) that no project rule asks for
-- a stylistic call not stated in CLAUDE.md or the surrounding file — a preference,
-  not a convention
+- a stylistic call not stated in CLAUDE.md, the REVIEW.md copy in the patch file or the
+  surrounding file — a preference, not a convention
 
 **Quote check.** Pipe the surviving finding lines, from the repository, to
 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/quote-check.sh"`; when the PR or branch under review is

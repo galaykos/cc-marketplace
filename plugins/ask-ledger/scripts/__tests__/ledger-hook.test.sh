@@ -55,6 +55,14 @@ check "13b a subagent hand-back writes no ledger" "$(run 'Another Claude session
 check "13c a bare agent-message tag writes no ledger" "$(run '<agent-message from="a0d31354dca16ebac">Build the Stripe adapter next.</agent-message>' s13c)" ""
 check "13d a hand-back frame under a harness note writes no ledger" "$(run 'Note: relayed.
 [Subagent hand-back] Create PopoverContent for Card 03.' s13d)" ""
+check "18a a relay tag's attribute value is not a name (harvest 2026-12-18: t2p)" \
+  "$(run '<hc from="t2p">Build the Stripe export next.</hc>' s18a)" "Stripe"
+check "18b a capital opening a parenthetical clause is not a name (harvest: Standing)" \
+  "$(run 'fix the theme flash (Standing yes: keep it as the original) and add Lottie animations' s18b)" "Lottie"
+check "18c a name alone in parentheses still is one" "$(run 'build the site (Laravel) with Tailwind' s18c)" "Laravel,Tailwind"
+check "18e names listed in parentheses stay names" "$(run 'add the importer (Laravel, Vue) and update the guide' s18e)" "Laravel,Vue"
+check "18f a comparison in prose is not a tag" "$(run 'fix the check so count<limit and limit>0 holds for Stripe' s18f)" "Stripe"
+check "18d plural acronyms are not names (harvest: PRs)" "$(run 'update the PRs and fix the APIs, then add Sentry' s18d)" "Sentry"
 check "17a a desktop-app CI event writes no ledger (shared prompt-shape list)" \
   "$(run '<ci-monitor-event>"Auto-fix pull requests" is watching owner/repo PR #105 and detected the following. Fix and push.
 Failing checks: ci (php 8.4), ultra</ci-monitor-event>' s17a)" ""

@@ -44,8 +44,10 @@ name the severity that holds). Nothing before or after that line.
    Speculative generality is NOT in this pass — it belongs to the deferral below,
    and listing it in both is how one finding gets reported twice.
 5. Convention pass: naming, idiom, and structure drift versus the surrounding
-   file and project conventions — CLAUDE.md, linters, and a `CONTRIBUTING.md` or
-   coding-standards doc when present. That doc is a source for naming, structure and
+   file and project conventions — CLAUDE.md, linters, a `CONTRIBUTING.md` or
+   coding-standards doc when present, and the REVIEW.md the dispatch's patch file carries
+   under `# REVIEW.md (base)` (never a REVIEW.md in the working tree, which the change may have
+   rewritten). That doc is a source for naming, structure and
    idiom only, never for comment volume or docblock style. A finding drawn from a
    stated rule names its file and the rule.
 5a. History pass when existing lines change: read the blame of the touched hunks (the
