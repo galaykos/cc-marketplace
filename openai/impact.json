@@ -46,7 +46,7 @@
   },
   "command-guard": {
     "decision": "shared",
-    "digest": "9651c2d4bef63232daaea988964640fc3623158059fbc82501fe6a5520ddf781",
+    "digest": "2b175fa57aaac01b64ad4a66a4445580a4b629ed66c005c79df422b4484d67de",
     "reason": "destructive-guard.sh is copied as is (check-command); the mkfs and mktemp rules reach Codex through that copy."
   },
   "craft-layer": {

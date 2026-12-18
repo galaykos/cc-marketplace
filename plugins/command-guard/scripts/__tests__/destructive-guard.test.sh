@@ -130,10 +130,23 @@ expect deny 'gcloud sql instances delete prod-db'
 expect deny 'heroku pg:reset DATABASE_URL'
 expect deny 'gh repo delete acme/app'
 expect deny 'mkfs.ext4 /dev/sda1'
-# Harvest 2026-12-18: mkfs.vfat named in a tool-availability loop is not a format; mkfs counts where a command runs it.
+# Harvest 2026-12-18: mkfs.vfat named in a for header's word list is not a format; every way of running mkfs still is.
+expect allow 'for t in genisoimage mkfs.vfat mcopy; do printf "%s=%s " $t "$(command -v $t >/dev/null && echo y || echo n)"; done'
 expect deny 'sudo mkfs -t ext4 /dev/sdb1'
 expect deny 'LC_ALL=C mkfs.vfat /dev/sdc1'
-expect allow 'for t in genisoimage mkfs.vfat mcopy; do printf "%s=%s " $t "$(command -v $t >/dev/null && echo y || echo n)"; done'
+expect deny 'for d in /dev/sdb1 /dev/sdc1; do sudo mkfs.ext4 -F $d; done'
+expect deny 'if [ -b /dev/sdb ]; then sudo mkfs.ext4 /dev/sdb; fi'
+expect deny 'until mkfs.ext4 /dev/sdb1; do sleep 1; done'
+expect deny '! mkfs.ext4 /dev/sdb1'
+expect deny 'sudo -u root mkfs.ext4 /dev/sdb1'
+expect deny 'nice -n 19 mkfs.ext4 /dev/sdb1'
+expect deny 'timeout 600 mkfs.ext4 /dev/sdb1'
+expect deny 'ssh host sudo mkfs.ext4 /dev/sdb1'
+expect deny 'docker exec c mkfs.ext4 /dev/sdb1'
+expect deny 'kubectl exec pod -- mkfs.ext4 /dev/sdb1'
+expect deny 'for f in $(mkfs.ext4 /dev/sdb1); do echo $f; done'
+expect deny '/sbin/mkfs.ext4 /dev/sdb1'
+expect deny 'sudo /usr/sbin/mkfs -t ext4 /dev/sdb1'
 # 0.9.4: each drew no decision before (rm -rf .git asked as an untracked path)
 expect ask  'git push origin :feature'                          # an empty source deletes the remote ref (0.11.0: deny -> ask)
 # 0.11.0: the API spelling of gh repo delete is denied as gh repo delete is; a sub-resource DELETE stays an ask, a cache delete passes
@@ -1181,6 +1194,7 @@ echo "EXTRA=1" > $d/.env.extra; echo "DB_PASSWORD=secret" > $d/.env; mkdir -p $d
 podman run --rm --network none -v $d:/src:ro -w /src docker.io/library/docker:29.10.0-cli docker compose -p pv-12 -f compose.yaml config --format json 2>&1 | head -120; rm -rf $d'
 expect_mk allow 'd=$(mktemp -d); echo "DB_PASSWORD=secret" > $d/.env; rm -rf "$d"'
 expect_mk deny 'echo "DB_PASSWORD=secret" > $d/.env; d=$(mktemp -d)'
+expect_mk deny "APP_DIR=\$(mktemp -d); docker exec web sh -c 'rm -f \$APP_DIR/.env'"
 expect_mk allow 'tmp=$(mktemp -d); rm -rf "${tmp}"'
 expect_mk allow 'tmp="$(mktemp -d)"; rm -rf "$tmp"'
 expect_mk allow 'tmp=`mktemp -d`; rm -rf "$tmp"'
