@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "d045342308f1405be8dadbf77df63534297304bcff5684220b9e95dc666b79de",
-    "reason": "rationale/derivations note for the review round; no build input reads it."
+    "digest": "61abe2f72c1518310093f5ccea10e496982546453930dfda155ea8fabf964b4d",
+    "reason": "marketplace.json description, context-budget baseline and derivation notes; build.py reads only plugin names and owner from marketplace.json."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -20,9 +20,9 @@
     "reason": "Native compare-options workflow. Reuse selected references, resources, scripts per catalog.py."
   },
   "ask-ledger": {
-    "decision": "adapted",
-    "digest": "0acaa33b419530a0cf0804854c3cd32aa6f4e9af7361370f80814f80e5e922ba",
-    "reason": "Native audit-scope workflow. Review behavior manually because no plugin files are copied."
+    "decision": "claude-only",
+    "digest": "5d5f614c00fda0557368586539212154aba8bbb366c51c1aeb35c1451314341f",
+    "reason": "ledger.sh name extraction; no ask-ledger file is copied into the Codex build."
   },
   "brain": {
     "decision": "adapted",
@@ -30,9 +30,9 @@
     "reason": "Native map-project workflow. Review behavior manually because no plugin files are copied."
   },
   "candor": {
-    "decision": "adapted",
-    "digest": "6e2c52de3ac0fdc82c72576ef89852d7cbd56f2d512553db679f7573db8d41da",
-    "reason": "Native check-claims workflow. Review behavior manually because no plugin files are copied."
+    "decision": "claude-only",
+    "digest": "56cee1d64d5291c4ed7112f743ba48293b1a53c4905db44a8611fab4d04e5c1e",
+    "reason": "avert.sh is a Claude Code PreToolUse hook; catalog.py ports no candor hook to Codex."
   },
   "code-architecture": {
     "decision": "adapted",
@@ -40,9 +40,9 @@
     "reason": "Native plan-change workflow. Reuse selected references per catalog.py."
   },
   "code-review": {
-    "decision": "adapted",
-    "digest": "08a9390ef5a9f332521df67450fb2c6ba1232bd56d6e14c52ca68c0f2640b404",
-    "reason": "Native review-diff workflow. Reuse selected references, scripts per catalog.py."
+    "decision": "claude-only",
+    "digest": "430e80e1f79be19f20c45384f111fbd8e6987a58570ae3c67df0a666a68d7223",
+    "reason": "commands/review.md and the code-reviewer agent are not part of the Codex port."
   },
   "command-guard": {
     "decision": "shared",
@@ -77,7 +77,7 @@
   "git-workflow": {
     "decision": "claude-only",
     "digest": "75cd2015b08befea86fa44db1be1dc598331b935dfe0824c679a42579fb0a58f",
-    "reason": "Review fixes to where-we-stand.sh and its docs; the Codex port copies gone-branches.sh and review-threads.sh only, so nothing reaches Codex."
+    "reason": "where-we-stand.sh, its skill and the branch-completion step are not ported: the Codex finish-branch package copies gone-branches.sh and review-threads.sh only (a release PR can add the script)."
   },
   "hindsight": {
     "decision": "adapted",
@@ -127,7 +127,7 @@
   "stack-scan": {
     "decision": "claude-only",
     "digest": "c151f87028392b435327fccbe0adeacc8b61298551363e37ca15b0dc5d902d30",
-    "reason": "Only plugin-scout's catalog.md changed; the Codex port takes installed-versions, package-hygiene, scan.sh, licence-scan.sh and ecosystems.md, not the catalog."
+    "reason": "Only plugin-scout's catalog.md changed; the Codex port does not take the catalog."
   },
   "task-runner": {
     "decision": "adapted",
@@ -150,9 +150,9 @@
     "reason": "Native integrate-components workflow. Reuse selected references, resources, checks per catalog.py."
   },
   "ui-ux": {
-    "decision": "adapted",
-    "digest": "22469f6785a847e4653729af1f85cba05d16f85ee0d1937a680398fe32d69856",
-    "reason": "Native audit-interface workflow. Reuse selected references, resources, scripts per catalog.py."
+    "decision": "claude-only",
+    "digest": "33d0938c60a3a719953f8dba93dbbedc7fcbb9bbbcfc38ffff1a4c332139d1a1",
+    "reason": "ui-check.sh Stop hook only; catalog.py copies no ui-ux hook."
   },
   "ultra-deep-research": {
     "decision": "adapted",
