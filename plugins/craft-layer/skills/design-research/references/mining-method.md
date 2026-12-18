@@ -60,12 +60,12 @@ changes it is a row.
 
 **Every URL, repo path and attached file the brief NAMES gets a row in
 `craft/content-source.md`'s Sources table**
-(`craft-layer/skills/creative-direction/references/content-source.md`), carrying the origin,
+(`../../creative-direction/references/content-source.md`), carrying the origin,
 the date, and the `Method` that retrieved it — `fetch`, `browser (escalated ← <status>)`,
 `file`, `pasted`, or `fetch-failed` with its reason. That is the reference board's `Method`
 vocabulary, deliberately: one question, one column, no parallel machinery. A retrieval that
 returns 403, 5xx or an empty document ESCALATES before it is called unavailable — the ladder
-is `craft-layer/skills/ultra-craft/references/research-mandate.md` § "When a fetch fails",
+is `../../ultra-craft/references/research-mandate.md` § "When a fetch fails",
 which binds at every tier and is not restated here.
 
 A brief-named source with NO row is a finding at audit, and it bites at every tier: the
@@ -135,7 +135,7 @@ refused nothing; it has to run to be seen. Read-only, and these bounds are bindi
 submit a form, sign in, create an account, cross a paywall or login wall, or solve or bypass
 a bot challenge; decline a consent banner rather than accept it. A third-party REFUSAL
 (403, 5xx, a challenge page) is still the answer — the ownership bound on escalation in
-`craft-layer/skills/ultra-craft/references/research-mandate.md` is unchanged. Record the
+`../../ultra-craft/references/research-mandate.md` is unchanged. Record the
 method as `browser (observed, scrolled)`. Standing: `recorded` — no script sees what a
 browser session did.
 

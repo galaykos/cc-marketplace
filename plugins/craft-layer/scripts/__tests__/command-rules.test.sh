@@ -43,24 +43,27 @@ has "tailwind: an ignored folder needs no line" "$C" 'git check-ignore -q .cc-ar
 has "tailwind: v3 and v4.0 get no line" "$C" "nothing on v3 (\`@tailwind\` directives or a \`content\` list; it has no \`@source\`), on an import whose \`source(…)\` leaves that folder out, or on v4.0, where the line fails the build"
 
 # An install has no plugins/ folder: a path a skill, command or agent tells the reader to open is relative to the file holding it, or names the skill
-repo_paths() { grep -rhE '`plugins/(craft-layer|ui-ux|ui-libraries|design-kit)/[^`]*`' "$@" | grep -v "marketplace repository" | wc -l | tr -d ' '; }
+repo_paths() { grep -rhE '`(plugins/)?(craft-layer|ui-ux|ui-libraries|design-kit)/(skills|template|commands|agents|scripts|hooks)/[^`]*`' "$@" | grep -v "marketplace repository" | wc -l | tr -d ' '; }
 n=$(repo_paths "$ROOT/skills" "$ROOT/commands" "$ROOT/agents")
 [ "$n" = 0 ] && ok "paths: no skill, command or agent line sends the reader to plugins/..." || bad "paths: $n line(s) send the reader to plugins/..., which an install does not have"
 probe=$(mktemp -d)
-printf 'read `plugins/craft-layer/x.md`\n' > "$probe/a.md"
-printf 'from `plugins/craft-layer/x.md` (a marketplace repository citation)\n' > "$probe/b.md"
-[ "$(repo_paths "$probe")" = 1 ] && ok "paths: the check finds a planted path and passes a labelled citation" || bad "paths: the check missed a planted path, or counted a labelled citation"
+printf 'read `plugins/craft-layer/skills/x.md`\n' > "$probe/a.md"
+printf 'read `craft-layer/skills/x.md`\n' > "$probe/c.md"
+printf 'from `plugins/craft-layer/skills/x.md` (a marketplace repository citation)\n' > "$probe/b.md"
+[ "$(repo_paths "$probe")" = 2 ] && ok "paths: the check finds a planted path, with or without plugins/, and passes a labelled citation" || bad "paths: the check missed a planted path, or counted a labelled citation"
 rm -rf "$probe"
-broken=""
+broken=""; ROOTP=$(cd "$ROOT" && pwd -P)
 while IFS= read -r f; do
   sd=$(dirname "$f")
   for p in $(grep -oE '`\.\./[^` <>*]+`' "$f" | tr -d '`'); do
-    [ -e "$sd/$p" ] || broken="$broken ${f#"$ROOT"/}:$p"
+    # resolved, and inside this plugin: in an install the folder above it is a version, not the other plugins
+    abs=$(cd "$sd/$(dirname "$p")" 2>/dev/null && pwd -P)/$(basename "$p")
+    case "$abs" in "$ROOTP"/*) [ -e "$abs" ] ;; *) false ;; esac || broken="$broken ${f#"$ROOT"/}:$p"
   done
 done <<EOF
 $(find "$ROOT/skills" -name '*.md')
 EOF
-[ -z "$broken" ] && ok "paths: every ../ path resolves from the file that holds it" || bad "paths: these do not resolve from the file that holds them:$broken"
+[ -z "$broken" ] && ok "paths: every ../ path resolves from its file, inside this plugin" || bad "paths: these do not resolve from their file inside this plugin:$broken"
 
 echo "command-rules: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

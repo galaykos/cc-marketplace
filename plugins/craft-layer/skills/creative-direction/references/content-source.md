@@ -74,7 +74,7 @@ never the thing that carries this elsewhere.
 **When a retrieval fails, escalate before concluding the source is unavailable.** The
 ladder — `403 || 5xx || empty document` → a real browser when one is available → only then
 substitute or record the gap — is stated once, in
-`craft-layer/skills/ultra-craft/references/research-mandate.md` § "When a fetch fails",
+`../../ultra-craft/references/research-mandate.md` § "When a fetch fails",
 and binds at EVERY tier including this step. Do not restate it here and do not invent a
 second version of it. Recording an obstacle is not the same as clearing one.
 

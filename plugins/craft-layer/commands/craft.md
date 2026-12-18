@@ -138,7 +138,8 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    one-line `component-source:` marker keyed to the same manifest, because the licence gate cannot
    otherwise SEE a pasted component. Carry the outcome onto the build task's
    `Components / provenance:` line and route each adapted block through the matching best-practice
-   `ui-ux:<library>-best-practices` skill, so it is restyled to THIS build's tokens rather than shipped
+   best-practice skill (`ui-ux:shadcn-best-practices`, or `ui-libraries:<library>-best-practices`, else
+   `ui-libraries:component-libraries`), so it is restyled to THIS build's tokens rather than shipped
    in its registry's dialect.
 
 5. **Motion — decide it BEFORE the build.** This step DECIDES; step 6 implements. Motion decided after
