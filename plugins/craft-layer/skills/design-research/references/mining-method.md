@@ -3,8 +3,8 @@
 The full procedure the SKILL summarises. Work top to bottom: gather sources, extract
 both patterns and token direction from each, then fill the templates in
 `brief-templates.md`. This file re-teaches nothing about token scales or palette
-generation — those live in `plugins/ui-ux/skills/design-tokens/SKILL.md` and
-`plugins/ui-ux/skills/shadcn-theming/SKILL.md`.
+generation — those live in `ui-ux:design-tokens` and
+`ui-ux:shadcn-theming`.
 
 ## 1. Source checklist — where to look
 

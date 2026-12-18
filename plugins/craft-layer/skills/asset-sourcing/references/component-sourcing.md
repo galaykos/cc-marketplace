@@ -15,7 +15,7 @@ feeding a generator manufactures a new sameness. This file obeys that rule the s
 never is. Naming a registry as an EXAMPLE of a class is legal; naming one as THE answer
 is the catalog failure. So this file curates no ranked list — which registries exist is a
 property of the installed plugin set, discoverable at
-`plugins/ui-ux/skills/<registry>-best-practices/SKILL.md`, and each such skill owns its
+`ui-ux:<registry>-best-practices`, and each such skill owns its
 own conventions. **One place a registry MUST be named by name: the target project's own
 provenance manifest.** The anti-catalog rule binds what this plugin SHIPS, not what a
 build RECORDS about itself, and a provenance line reading "a registry" has recorded

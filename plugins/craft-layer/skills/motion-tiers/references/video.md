@@ -5,7 +5,7 @@
 The ONE owner of how a background or decorative `<video>` plays: a hero loop, a video
 tile, footage behind type. Neighbours keep their own halves and point here:
 `sprite.md` owns the sheet-vs-video crossover (when a clip stops being a sprite);
-`plugins/craft-layer/skills/asset-sourcing/SKILL.md` owns where the footage comes from
+`../../asset-sourcing/SKILL.md` owns where the footage comes from
 and its licence. A video that carries information (a demo, a talk) needs captions and
 real controls — that is `/ui-ux:audit`'s media contract, not this file.
 
@@ -62,7 +62,7 @@ real controls — that is `/ui-ux:audit`'s media contract, not this file.
 - Text over footage: check contrast against the brightest frame, or add a scrim.
 
 Standing: mostly recorded. One case is gated: the craft-gates reduced-motion pass
-(`plugins/craft-layer/template/craft-gates/gates.spec.ts`, run by `/craft-layer:audit`)
+(`../../../template/craft-gates/gates.spec.ts`, run by `/craft-layer:audit`)
 fails a video still playing a loop under reduced motion with no controls and no pause
 button nearby, and `divergence.mjs`'s `poster-first` fails a HERO `<video>` with no `poster`
 attribute. Preload, LCP and encode are read back by nothing.

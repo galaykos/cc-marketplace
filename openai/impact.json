@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "969a0ef70eaca3b2ba4b689a42b704f7c99d11390b7d7105a61936b6ad2b388a",
-    "reason": "Derivation notes of secret-scanning. No build input reads them."
+    "digest": "4710d6d51d9daefde1de104343f5e0925aacfd868505c19e023ade77d63c9208",
+    "reason": "rationale/derivations note for the path check; no build input reads it."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -50,9 +50,9 @@
     "reason": "check-command copies destructive-guard.sh, so the rules of 0.12.0 reach the Codex classifier and hook through the existing mapping; the Codex hook turns each new ask (package publishes, rm of a database or key, more download spellings) into a denial. config-guard, settings-lint and the MCP tool names stay Claude-only."
   },
   "craft-layer": {
-    "decision": "adapted",
-    "digest": "36bd07711105f72cd07764540bc0fd0604f55bfe8df5fa45290344566fde9b6e",
-    "reason": "Native direct-interface workflow. Reuse selected references, resources, scripts per catalog.py."
+    "decision": "shared",
+    "digest": "4f3d407829573c08c0c83743c8f5a5ad2c8821770cee7d4133effd3c0d696c1b",
+    "reason": "GUIDES copies these sections into Codex references; plugins/\u2026 paths become file-relative paths or skill names. Neither resolves in the Codex package's flat references/ layout, no worse than before; a release PR can map them."
   },
   "database": {
     "decision": "adapted",

@@ -8,7 +8,7 @@ system that has no scale, no fluid rule, and no loading strategy — an axis twe
 headline that reflows on every breakpoint and swaps in with a layout shift reads worse
 than static type would. This file owns the STATIC contract a kinetic surface assumes.
 It ships rules, never a font choice or a px value: the modular scale, line-heights, and
-measure belong to `plugins/ui-ux/skills/design-tokens/SKILL.md` — this adds only the
+measure belong to `ui-ux:design-tokens` — this adds only the
 decisions that file does not make.
 
 ## Fluid sizing — clamp with a floor, never raw viewport units

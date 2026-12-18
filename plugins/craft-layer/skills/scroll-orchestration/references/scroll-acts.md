@@ -41,13 +41,13 @@ with more frames — it counts toward `maximal`'s floor 1 (the tier-reach count)
 signature floor. It becomes signature-grade only when the visitor can scrub back and forth, hold a
 state, and compare states, which is the "interrogate, operate, compare, steer" of the
 three-part test. The test itself lives in
-`plugins/craft-layer/skills/creative-direction/references/moves-taxonomy.md` — apply it, do
+`../../creative-direction/references/moves-taxonomy.md` — apply it, do
 not restate it.
 
 ### Budget
 
 The six numbers are policy caps and this file does not carry them — read them from
-`plugins/craft-layer/skills/motion-tiers/references/tier-budgets.md`
+`../../motion-tiers/references/tier-budgets.md`
 § The frame-sequence budget (total transfer, frame count, format, longest edge, decode-ahead
 window, fetch start). That file says it "owns the numbers only"; a copy here would be the drift
 this split exists to prevent. They are SEPARATE from the cumulative motion-JS budget: a
@@ -100,7 +100,7 @@ triggers it.
 
 This rule is graded by `agents/craft-reviewer.md`'s scroll-act checklist item — read there, not
 merely asserted here. It is NOT enforced by
-`plugins/craft-layer/template/craft-gates/gates.spec.ts`, whose tab-stop assertion is scoped to
+`../../../template/craft-gates/gates.spec.ts`, whose tab-stop assertion is scoped to
 `table, [role="grid"], [role="listbox"]` and would not see a scroll-triggered trap. Do not
 treat a green gate run as evidence this rule held.
 

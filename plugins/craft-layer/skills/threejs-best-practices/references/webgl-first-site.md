@@ -3,12 +3,12 @@
 > Last verified: 2026-09-26 — https://r3f.docs.pmnd.rs/api/canvas — npm:@react-three/fiber@9
 
 Read on demand from the threejs-best-practices SKILL,
-`plugins/craft-layer/skills/motion-tiers/references/webgl-3d.md` and
-`plugins/craft-layer/skills/page-transitions/SKILL.md`. The default stays what webgl-3d.md
+`../../motion-tiers/references/webgl-3d.md` and
+`../../page-transitions/SKILL.md`. The default stays what webgl-3d.md
 says: a 3D island on a DOM page, poster first. This file is the other architecture — one
 canvas behind the whole site, DOM on top, the scene carrying on across routes. Take it
 only when the concept needs it, record why (the escalation mark in
-`plugins/craft-layer/skills/creative-direction/references/ambition-tiers.md`), and keep
+`../../creative-direction/references/ambition-tiers.md`), and keep
 every text, poster and reduced-motion rule.
 
 ## 1. One canvas that survives navigation
@@ -32,7 +32,7 @@ every text, poster and reduced-motion rule.
 - The DOM element stays in the document with its real `<img alt>` or text — the no-JS,
   crawler, screen-reader and poster path. The plane is the enhancement.
 - Scroll velocity reaches shaders as a uniform written from the ONE scroll loop, never a
-  second rAF (`plugins/craft-layer/skills/webgl-effects/references/effect-pipeline.md`).
+  second rAF (`../../webgl-effects/references/effect-pipeline.md`).
 - Labels anchored to scene points are projected DOM text: `data-3d.md` § Labels.
 
 ## 3. Scroll drives the camera, the page keeps its scroll
@@ -42,7 +42,7 @@ every text, poster and reduced-motion rule.
 - Do not give the canvas its own scroll container on a page whose content is DOM — drei's
   `ScrollControls` creates an HTML scroll container in front of the canvas — and never
   hide the page overflow and hijack the wheel. Both split the page into two scroll
-  positions (`plugins/craft-layer/skills/scroll-orchestration/SKILL.md` § Anti-patterns).
+  positions (`../../scroll-orchestration/SKILL.md` § Anti-patterns).
 - Reduced motion: no scrubbed camera — a fixed camera per section.
 
 ## 4. The loader
@@ -79,7 +79,7 @@ every text, poster and reduced-motion rule.
 
 The three chunk stays out of the entry bundle; the served HTML carries every word; a
 scene looping past five seconds gets a visible pause control
-(`plugins/craft-layer/skills/motion-tiers/SKILL.md`); the loop pauses off-screen and in a
+(`../../motion-tiers/SKILL.md`); the loop pauses off-screen and in a
 hidden tab.
 
 Standing: recorded — no gate reads this file. `/craft-layer:audit`'s served-HTML step

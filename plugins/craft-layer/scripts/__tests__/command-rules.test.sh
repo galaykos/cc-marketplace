@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# command-rules.test.sh — pins when /craft-layer:audit may offer a fix round, the content-source value for copy the user ordered invented, and the Tailwind v4 `@source not` rule.
+# command-rules.test.sh — pins when /craft-layer:audit may offer a fix round, the content-source value for copy the user ordered invented, the Tailwind v4 `@source not` rule, and that no path a skill names is one an install lacks.
 #   A text pin: it fails when a rule leaves the file, and cannot tell whether a model follows it.
 # Why, limits, history: rationale/derivations/plugin-craft-layer.md § plugins/craft-layer/scripts/__tests__/command-rules.test.sh
 set -u
@@ -41,6 +41,26 @@ has "content source: the reviewer still fails prose under none-located" agents/c
 has "tailwind: v4.1+ keeps .cc-artifacts out of the scan" "$C" '@source not "<path from that CSS file to .cc-artifacts>";'
 has "tailwind: an ignored folder needs no line" "$C" 'git check-ignore -q .cc-artifacts/x'
 has "tailwind: v3 and v4.0 get no line" "$C" "nothing on v3 (\`@tailwind\` directives or a \`content\` list; it has no \`@source\`), on an import whose \`source(…)\` leaves that folder out, or on v4.0, where the line fails the build"
+
+# An install has no plugins/ folder: a path a skill, command or agent tells the reader to open is relative to the file holding it, or names the skill
+repo_paths() { grep -rhE '`plugins/(craft-layer|ui-ux|ui-libraries|design-kit)/[^`]*`' "$@" | grep -v "marketplace repository" | wc -l | tr -d ' '; }
+n=$(repo_paths "$ROOT/skills" "$ROOT/commands" "$ROOT/agents")
+[ "$n" = 0 ] && ok "paths: no skill, command or agent line sends the reader to plugins/..." || bad "paths: $n line(s) send the reader to plugins/..., which an install does not have"
+probe=$(mktemp -d)
+printf 'read `plugins/craft-layer/x.md`\n' > "$probe/a.md"
+printf 'from `plugins/craft-layer/x.md` (a marketplace repository citation)\n' > "$probe/b.md"
+[ "$(repo_paths "$probe")" = 1 ] && ok "paths: the check finds a planted path and passes a labelled citation" || bad "paths: the check missed a planted path, or counted a labelled citation"
+rm -rf "$probe"
+broken=""
+while IFS= read -r f; do
+  sd=$(dirname "$f")
+  for p in $(grep -oE '`\.\./[^` <>*]+`' "$f" | tr -d '`'); do
+    [ -e "$sd/$p" ] || broken="$broken ${f#"$ROOT"/}:$p"
+  done
+done <<EOF
+$(find "$ROOT/skills" -name '*.md')
+EOF
+[ -z "$broken" ] && ok "paths: every ../ path resolves from the file that holds it" || bad "paths: these do not resolve from the file that holds them:$broken"
 
 echo "command-rules: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

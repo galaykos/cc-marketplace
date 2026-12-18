@@ -4,7 +4,7 @@ Tier 3 (Three.js / R3F) is budget-gated because it is the only tier whose bundle
 measured in hundreds, not tens. These rules govern WHEN it is allowed to load and WHAT
 renders in its place. They do NOT teach R3F — renderer choice, disposal, the render
 loop, and R3F correctness live in
-`plugins/craft-layer/skills/threejs-best-practices/SKILL.md`. Read it before writing any
+`../../threejs-best-practices/SKILL.md`. Read it before writing any
 scene; this file only sets the loading and fallback contract on top of it.
 
 ## The two-render contract
@@ -65,7 +65,7 @@ ready — is an exception, allowed only when every rule below holds:
 
 - **Recorded.** On a craft build it is written on the build task's `Motion:` line as
   `<surface>: tier 3 scene-first (escalated ← <reason>)`, the mark defined in
-  `plugins/craft-layer/skills/creative-direction/references/ambition-tiers.md`. Unrecorded
+  `../../creative-direction/references/ambition-tiers.md`. Unrecorded
   scene-first is a finding.
 - **Real progress.** The loader reads actual loading — `THREE.LoadingManager`'s
   `onProgress`, or drei's `useProgress` — never a timer counting to 100.
@@ -85,7 +85,7 @@ agent-run; a hero canvas or scene with no `<img>`/`<picture>`/poster in the same
 a placeholder still; a decorative overlay canvas in a hero with no still fails too, so waive that one
 by its `<file>:<line>` with the reason); the rest is recorded. A page whose canvas IS the page — persistent across
 routes, DOM synced to GL — follows
-`plugins/craft-layer/skills/threejs-best-practices/references/webgl-first-site.md`.
+`../../threejs-best-practices/references/webgl-first-site.md`.
 
 ## prefers-reduced-motion within the scene
 
