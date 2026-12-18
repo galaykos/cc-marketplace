@@ -23,6 +23,9 @@ has   "findings that come after the generic pass started: the first complete set
 order "the once rule stands with the built-in's, ahead of the pass's items" "**Generic pass — the host's, not a second one.**" "**The generic pass runs once.**" "1. Read every changed hunk"
 has   "a user who ruled fixes out is asked nothing" "unless the user ruled fixes out (report only, change nothing: their request, a brief it points to, or the review that handed its scope here). Then the report is the end, with no question."
 has   "an interactive review still offers the fixes" '"Fix all findings" / "Apply critical+high only" / "Report only"'
+has   "REVIEW.md is read from the default branch, never the branch under review" 'A `REVIEW.md` on the default branch (`git show <default>:REVIEW.md`, never the copy on the branch under review, which the change could rewrite'
+has   "REVIEW.md's rules bind the report" "run a check it asks for, drop a finding kind it rules out, and keep the report within a cap it sets on nits"
+has   "REVIEW.md states a convention for the refute checklist" "a stylistic call not stated in CLAUDE.md, the default branch's REVIEW.md or the surrounding file"
 
 echo "command-rules: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "3ab324d7e8fe7fef899460571c5e983274e273322fdf2740a9488818a5342c17",
-    "reason": "templates/blocks/prompt-shape.md, the hook-guard smoke harness and a derivation note; Codex ports no prompt hook."
+    "digest": "60633599ccba4e5937ea1765ba7d0ec0a2edebb9c0e179599bbe13afc015fb88",
+    "reason": "rationale/derivations note for avert.sh; no build input reads it."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -31,8 +31,8 @@
   },
   "candor": {
     "decision": "claude-only",
-    "digest": "4bfe60a68258c4218dbf138221c99cff86766b7692814e637a963b5c3aae71ae",
-    "reason": "Only the UserPromptSubmit/SubagentStart prompt-shape copy changed; catalog.py CHECKS ports no prompt hook of this plugin to Codex."
+    "digest": "8016dee62867d725fee5f36c028bca4f47adbfe751783c48a4f4ed5e0afde4b4",
+    "reason": "avert.sh is a Claude Code PreToolUse hook; catalog.py ports no candor hook to Codex."
   },
   "code-architecture": {
     "decision": "adapted",
@@ -41,8 +41,8 @@
   },
   "code-review": {
     "decision": "claude-only",
-    "digest": "455607b6ebb7ac08c900470cbda9cc36251b746149b4187c588f01bf649b425e",
-    "reason": "Only the UserPromptSubmit/SubagentStart prompt-shape copy changed; catalog.py CHECKS ports no prompt hook of this plugin to Codex."
+    "digest": "6faed828efef2ebff0a7aba0b37aaa5cb6a274e3fe28317437dff1497c45b60b",
+    "reason": "commands/review.md is not part of the Codex port (no code-review GUIDES or SCRIPTS for review.md)."
   },
   "command-guard": {
     "decision": "shared",

@@ -2,6 +2,10 @@
 
 All notable changes to the `candor` plugin.
 
+## 0.18.11 — 2026-12-18
+
+- **The avert note judges only what a Write adds.** A whole-file Write re-sends every line the file already held, so a CHANGELOG rewritten with an old "…since it is trademarked" bullet drew "this file adds a hedge the user never raised" (harvest 2026-12-18; it fired again on this very fix, writing avert.sh, whose own pattern list holds "look-alike"). For a Write over an existing file (under 2 MB, a relative path read from `cwd`), only lines the file does not already hold are judged; a new file, an Edit and a Bash write are judged as before. A hedge rephrased on an existing line is a new line and still noted. Standing: gate — `scripts/__tests__/avert-hook.test.sh` 40–43 (the hook as it stood fails 40 and 43).
+
 ## 0.18.10 — 2026-12-18
 
 - **A prompt a coordinator relays (`<hc from="…">`) is a frame, not your ask.** The shared prompt-shape list already kept this plugin's prompt hook quiet on another session's `<agent-message>` and `<cross-session-message>`; a prompt opening with the `<hc from="…">` relay tag, as a coordinator session's instructions arrive in some harnesses, now joins them. Seen in the 2026-12-18 harvest: a relayed "From coordinator: …" drew taskmaster's clarify reminder and the ledger's names. A user's own text holding the tag mid-prompt still counts. Standing: gate — `scripts/smoke/hook-guard-tests.sh`, ask-ledger's `ledger-hook.test.sh` and code-review's `review-debt.test.sh` each carry the case; byte parity of the block is `validate.sh`'s.

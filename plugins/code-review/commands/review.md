@@ -192,7 +192,11 @@ first token names which branch ran. Standing: recorded — no script reads it.
    `CODING_STANDARDS.md` or `STYLEGUIDE.md`, at the root, in `.github/` or in `docs/`).
    That doc is a source for naming, structure and idiom only, never for comment volume
    or docblock style, which stay with CLAUDE.md and `comment-discipline`. A finding
-   drawn from a stated rule names its file and the rule.
+   drawn from a stated rule names its file and the rule. A `REVIEW.md` on the default
+   branch (`git show <default>:REVIEW.md`, never the copy on the branch under review, which
+   the change could rewrite; the host's Code Review reads it the same way) holds the
+   project's review rules: run a check it asks for, drop a finding kind it rules out, and
+   keep the report within a cap it sets on nits. Standing: agent-graded.
 4a. Comment pass over the comments the diff ADDS: load the `comment-discipline` skill
    (through the Skill tool when it is available, else Read
    `${CLAUDE_PLUGIN_ROOT}/skills/comment-discipline/SKILL.md`) and judge each against its
@@ -298,8 +302,8 @@ the false-positive taxonomy; a finding matching any row is dropped, not downgrad
 - intentional: a behaviour change that is the point of the diff, not a side effect
 - a nit a senior reviewer would not raise, or a general-quality wish (more tests,
   more docs) that no project rule asks for
-- a stylistic call not stated in CLAUDE.md or the surrounding file — a preference,
-  not a convention
+- a stylistic call not stated in CLAUDE.md, the default branch's REVIEW.md or the
+  surrounding file — a preference, not a convention
 
 **Quote check.** Pipe the surviving finding lines, from the repository, to
 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/quote-check.sh"`; when the PR or branch under review is
