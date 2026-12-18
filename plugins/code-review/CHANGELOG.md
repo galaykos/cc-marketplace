@@ -3,6 +3,10 @@
 Consumer-facing changes only. A version bump with nothing here is a number; this
 file is what makes an upgrade readable. Newest first.
 
+## 0.39.7 — 2026-12-18
+
+- **A wrapped line of a doc comment is prose.** Inside `/** */`, a line holding a code token such as `KEY=value` was read as commented-out code whenever it did not end with a period, so the second line of a wrapped sentence was denied (a KDoc line ending "…JSON do, and an"). A line ending on a word with five plain lowercase words before it is now prose; `for (const row of rows) {` and a commented `const total = …;` are still code. Found by replaying the real write from a 2026-12-08 session, which the current hook still denied. Standing: gate — `scripts/smoke/comment-discipline-hook-tests.sh`, two cases.
+
 ## 0.39.6 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_COMMENT_GUARD`, `CC_CONVENTIONS`, `CC_ELISION_GUARD`, `CC_REMIND` and `CC_REVIEW_NUDGE` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.

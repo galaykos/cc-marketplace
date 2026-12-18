@@ -158,6 +158,26 @@ T="$WS/c22.jsonl"; { user "where"; asst "The rule is in code-reviewer.md:28."; }
 check "a basename only in the installed plugins is not invented, passes" "" "$T" 0 "__NONE__"
 T="$WS/c23.jsonl"; { user "where"; asst "The rule is in code-revieweer.md:28."; } > "$T"
 check "a basename in neither the project nor the plugins still blocks" "" "$T" 2 "no file named code-revieweer.md found under"
+
+# A location the transcript tail showed is copied, not invented (harvest 2026-12-18: a host:port the user typed, paths a tool printed or opened).
+tuse()  { jq -cn --arg n "$1" --arg p "$2" '{type:"assistant",message:{content:[{type:"tool_use",name:$n,input:{file_path:$p}}]}}'; }
+tres_t() { jq -cn --arg t "$1" '{type:"user",message:{content:[{type:"tool_result",content:$t}]}}'; }
+T="$WS/c40.jsonl"; { user "the demo runs at demo.makeme.click:8080, check it"; asst "Checked demo.makeme.click:8080: the login page loads."; } > "$T"
+check "a host:port the user typed is not a fabricated citation" "" "$T" 0 "__NONE__"
+T="$WS/c41.jsonl"; { user "check the demo"; asst "Checked demo.makeme.click:8080: the login page loads."; } > "$T"
+check "the same host:port nobody showed still blocks" "" "$T" 2 "no file named demo.makeme.click found under"
+T="$WS/c42.jsonl"; { user "mine it"; tools Grep; tres_t "transcript.jsonl:4601: the order names src/board.ts:99 and index.html:248"; asst "The fix round points at src/board.ts:99."; } > "$T"
+check "a path a tool printed is not a fabricated citation" "" "$T" 0 "__NONE__"
+T="$WS/c43.jsonl"; { user "mine it"; user "<task-notification><result>Bug at app/Wallet.php:12 per the run.</result></task-notification>"; asst "The agent found it at app/Wallet.php:12."; } > "$T"
+check "a path in a background agent's result is not a fabricated citation" "" "$T" 0 "__NONE__"
+mkdir -p "$WS/other/vendor/laravel/framework/src/Illuminate/Http/Middleware"
+OUTSIDE="$WS/other/vendor/laravel/framework/src/Illuminate/Http/Middleware/TrustProxiesX.php"; seq 1 10 > "$OUTSIDE"
+T="$WS/c44.jsonl"; { user "why"; tuse Read "$OUTSIDE"; tres; asst "The header list is built in TrustProxiesX.php:5."; } > "$T"
+check "a file a tool opened outside the search resolves" "" "$T" 0 "__NONE__"
+T="$WS/c45.jsonl"; { user "why"; tuse Read "$OUTSIDE"; tres; asst "The header list is built in TrustProxiesX.php:50."; } > "$T"
+check "a line past the end of a file a tool opened still blocks" "" "$T" 2 "has 10 lines"
+T="$WS/c46.jsonl"; { user "where"; asst "It lives in src/ghost2.ts:3."; user "and?"; asst "As said, src/ghost2.ts:3 holds it."; } > "$T"
+check "the assistant repeating its own invented path still blocks" "" "$T" 2 "no file named ghost2.ts found under"
 # The lookup is sourced from hooks/cite.sh: without it the citation clause stands down, the gate still exits 0.
 mkdir -p "$WS/lone"; cp "$HOOK" "$WS/lone/gate.sh"
 rm -f "$MARKER" "$CLAIMED"; gate "" "$(payload "$T")" "$WS/lone/gate.sh"

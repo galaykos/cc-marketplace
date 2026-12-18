@@ -86,6 +86,24 @@ browse; edit "$P/src/styles/app.css"
 fire
 expect "a browser call after a block, then a newer UI edit: block again" is_block '.reason | contains("src/styles/app.css")'
 
+# Harvest 2026-12-18: IDE plugin description HTML is no page; a task-runner run walks its screens at its close.
+new_case; listed; edit "$P/src/main/resources/intentionDescriptions/AddImport/description.html"
+fire
+expect "an IntelliJ intention description (HTML no browser shows) is not a UI edit" is_silent
+new_case; listed; edit "$P/src/main/resources/templates/index.html"
+fire
+expect "a server template under src/main/resources/templates still counts" is_block
+new_case; listed; mkdir -p "$P/.cc-artifacts/task-runner"
+printf '{"slug":"m3-github-apps","session_id":"11111111-2222-3333-4444-555555555555"}\n' > "$P/.cc-artifacts/task-runner/active-run.json"
+in_sub a1 true; edit "$P/src/App.tsx"; in_main
+fire
+expect "inside a task-runner run this session registered: one line, no block" is_notice '.systemMessage | contains("task-runner run m3-github-apps") and contains("only prints")'
+new_case; listed; mkdir -p "$P/.cc-artifacts/task-runner"
+printf '{"slug":"other","session_id":"99999999-0000-0000-0000-000000000000"}\n' > "$P/.cc-artifacts/task-runner/active-run.json"
+edit "$P/src/App.tsx"
+fire
+expect "another session's run does not quiet the check" is_block
+
 new_case; listed; edit "$P/src/Old.vue"; browse; write "$P/resources/views/home.blade.php"
 fire
 expect "a UI edit newer than the last browser call: block naming only the edits since" is_block \

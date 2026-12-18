@@ -2,6 +2,10 @@
 
 All notable changes to the `candor` plugin.
 
+## 0.18.9 — 2026-12-18
+
+- **A location the transcript showed is not called invented.** The citation check (clause 1) sent a turn back when it cited a host and port the user had typed (`demo.makeme.click:8080`), a path a tool printed or a background agent's report named (a harvest quoting another repository), or a file a tool opened outside the search (a vendor file seven levels deep). A citation the search does not find is now looked up in the files the transcript tail's tools opened, where its line count is still checked, and then in what the tail showed: tool results and user turns, never the assistant's own text, so repeating an invented path still blocks. The text extraction is the one the quote check (clause 6) already used, run once per stop under the same 2-second budget. Found in 5 of 12 product sessions mined on 2026-12-18. Standing: gate — `scripts/__tests__/gate.test.sh`, seven cases, and `gate-pins.test.sh` for the budget.
+
 ## 0.18.8 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_LOCKFILE_GATE` and `CC_PREAMBLE` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. `CC_AVERT` and the gate levels (`CC_CANDOR_GATE`, `CC_EVIDENCE_GATE`, `CC_COVERAGE_GATE`, `TASK_RUNNER_STOP_GATE`) are read as before: there only `off` is off. So is `CC_TERSE`, where any word that names no level already was. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.

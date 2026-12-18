@@ -969,7 +969,7 @@ if [ "$verdict" = "run" ]; then
 fi
 
 tailf=""
-trap '[ -n "$tailf" ] && rm -f "$tailf"; lock_drop' EXIT
+trap '[ -n "$tailf" ] && for f in "$tailf" "$tailf.shown" "$tailf.shown.raw" "$tailf.paths"; do [ -e "$f" ] && rm -f "$f"; done; lock_drop' EXIT
 tj() { jq "$@" "$tailf"; }
 read_transcript() {
   # A subagent's report lives in its own transcript; the parent's path is the fallback for a payload without one.
@@ -1001,6 +1001,74 @@ read_transcript() {
 }
 read_transcript
 
+# What the transcript tail showed the model, extracted once per stop into $shown_f: tool results and user turns (a pasted hunk, a dispatch
+#   prompt, a background agent's <result>). Never the assistant's own text, a tool-use error, hook feedback, a harness note, a skill or
+#   slash-command body, a compaction summary, or a user line holding a quote: mark. Status 1: no tail, or killed at QUOTE_EXTRACT_SECONDS.
+shown_f=""; shown_done=""
+shown_text() {
+  [ -z "$shown_done" ] || { [ -n "$shown_f" ]; return; }
+  shown_done=1
+  [ -n "$have_tail" ] || return 1
+  local jp kp out="$tailf.shown"
+  jq -nrR '
+      def plain: if type == "string" then . elif type == "array" then ([.[] | select(.type == "text") | .text] | join("\n")) else "" end;
+      def shown:
+        ([match("<result>([\\s\\S]*?)</result>"; "g") | .captures[0].string | select(. != null)] | .[]),
+        (gsub("<(system-reminder|task-notification)>[\\s\\S]*?</(system-reminder|task-notification)>"; "")
+         | select(test("^\\s*(Stop hook feedback:|SubagentStop hook feedback:|\\[SYSTEM NOTIFICATION)") | not)
+         | split("\n") | map(select(test("quote:[ \\t]*`") | not)) | join("\n"));
+      foreach (inputs | fromjson? | select(.type == "user" and (.isCompactSummary | not))) as $e ({cmd: false, e: null};
+          ($e.message.content | plain) as $t
+          | .e = (if $e.isMeta == true and (.cmd or ($t | startswith("Base directory for this skill:"))) then null else $e end)
+          | .cmd = ($t | test("<command-name>"));
+          .e // empty)
+      | .message.content as $c
+      | if ($c | type) == "string" then ($c | shown)
+        elif ($c | type) == "array" then ($c[]
+          | if .type == "text" then (.text | shown)
+            elif .type == "tool_result" then (.content | plain | select(startswith("<tool_use_error>") | not))
+            else empty end)
+        else empty end
+      | split("\n")[] | select(test("quotes text that is not in that file: `") | not) | sub("^ *[0-9]+(\t|→)"; "")' "$tailf" > "$out.raw" 2>/dev/null & jp=$!
+  ( sleep "$QUOTE_EXTRACT_SECONDS"; kill "$jp" 2>/dev/null ) </dev/null >/dev/null 2>&1 & kp=$!
+  # bash 3.2 prints "Terminated" on stderr for a killed job: the watchdog is disowned, and wait's 2>/dev/null drops the line for jq.
+  disown "$kp" 2>/dev/null
+  if wait "$jp" 2>/dev/null; then
+    kill "$kp" 2>/dev/null
+    LC_ALL=C tr -d '\000' < "$out.raw" > "$out" && shown_f=$out
+  else
+    kill "$kp" 2>/dev/null
+  fi
+  [ -n "$shown_f" ]
+}
+
+# The files the tail's tools opened by path (Read, Edit, Write, NotebookEdit), one per line, into $paths_f. Status 1: none or no tail.
+paths_f=""; paths_done=""
+tool_paths() {
+  [ -z "$paths_done" ] || { [ -n "$paths_f" ]; return; }
+  paths_done=1
+  [ -n "$have_tail" ] || return 1
+  jq -rR 'fromjson? | select(type == "object" and .type == "assistant") | (.message.content // [])[]?
+    | select(type == "object" and .type == "tool_use") | .input | objects | (.file_path // .notebook_path // empty) | strings' \
+    "$tailf" > "$tailf.paths" 2>/dev/null && [ -s "$tailf.paths" ] && paths_f="$tailf.paths"
+  [ -n "$paths_f" ]
+}
+
+# cite_seen <file:line>: a citation clause 1's search missed is not invented when the tail shows it: a file a tool opened by a path
+#   ending in it (a deep vendor file, another repository) is checked for the line instead; the citation's own text in what the tail
+#   showed (a host:port the user typed, a path a tool printed) is not judged. Prints a line-count miss; status 1 when not seen.
+cite_seen() {
+  local p="${1%:*}" l="${1##*:}" f n
+  f=$(LC_ALL=C awk -v p="$p" 'length($0) >= length(p) && ($0 == p || substr($0, length($0) - length(p)) == "/" p) { print; exit }' "$paths_f" 2>/dev/null)
+  if [ -n "$f" ] && [ -f "$f" ]; then
+    n=$(wc -l < "$f" 2>/dev/null | tr -d ' ')
+    case "$n" in '' | *[!0-9]*) return 0 ;; esac
+    [ "$l" -gt $((n + 1)) ] 2>/dev/null && printf '%s has %s lines\n' "$f" "$n"
+    return 0
+  fi
+  [ -n "$shown_f" ] && LC_ALL=C grep -aqF -- "$1" "$shown_f"
+}
+
 clause_fabricated_citation() {
   [ -z "$verdict" ] && [ -n "$last_msg" ] && [ "$skip" != "citation" ] || return 0
   command -v cite_miss >/dev/null 2>&1 || { say "[candor] hooks/cite.sh not loaded, so file:line citations are not checked."; return 0; }
@@ -1012,6 +1080,13 @@ clause_fabricated_citation() {
     [ "$checked" -ge "$MAX_CITATIONS_CHECKED" ] && break
     checked=$((checked + 1))
     r=$(cite_miss "$c" "$root" "$cwd")
+    case "$r" in
+      "no file named"*)
+        if [ "$SECONDS" -lt "$QUOTE_DEADLINE_SECONDS" ]; then
+          tool_paths; shown_text
+          seen_r=$(cite_seen "$c") && r=$seen_r
+        fi ;;
+    esac
     [ -n "$r" ] && misses="$misses
   - $c — $r"
   done
@@ -1097,63 +1172,29 @@ clause_misquote() {
   done <<EOF_QUOTES
 $recs
 EOF_QUOTES
-  # Would block: text the transcript tail already showed is not invented — a tool result (a diff, a PR not checked out, an older
-  # copy) or a user turn (a pasted hunk, a dispatch prompt, a background agent's <result>). Never the assistant's own text, a tool-use
-  # error, hook feedback, a harness note, a skill or slash-command body, a compaction summary, or a user line holding a quote: mark.
-  local jp kp w n found
-  if [ -n "$hits" ] && [ "$SECONDS" -lt "$QUOTE_DEADLINE_SECONDS" ]; then
-    cp "$tailf" "$qtmp.in"
-    jq -nrR '
-      def plain: if type == "string" then . elif type == "array" then ([.[] | select(.type == "text") | .text] | join("\n")) else "" end;
-      def shown:
-        ([match("<result>([\\s\\S]*?)</result>"; "g") | .captures[0].string | select(. != null)] | .[]),
-        (gsub("<(system-reminder|task-notification)>[\\s\\S]*?</(system-reminder|task-notification)>"; "")
-         | select(test("^\\s*(Stop hook feedback:|SubagentStop hook feedback:|\\[SYSTEM NOTIFICATION)") | not)
-         | split("\n") | map(select(test("quote:[ \\t]*`") | not)) | join("\n"));
-      foreach (inputs | fromjson? | select(.type == "user" and (.isCompactSummary | not))) as $e ({cmd: false, e: null};
-          ($e.message.content | plain) as $t
-          | .e = (if $e.isMeta == true and (.cmd or ($t | startswith("Base directory for this skill:"))) then null else $e end)
-          | .cmd = ($t | test("<command-name>"));
-          .e // empty)
-      | .message.content as $c
-      | if ($c | type) == "string" then ($c | shown)
-        elif ($c | type) == "array" then ($c[]
-          | if .type == "text" then (.text | shown)
-            elif .type == "tool_result" then (.content | plain | select(startswith("<tool_use_error>") | not))
-            else empty end)
-        else empty end
-      | split("\n")[] | select(test("quotes text that is not in that file: `") | not) | sub("^ *[0-9]+(\t|→)"; "")' "$qtmp.in" > "$qtmp.raw" 2>/dev/null & jp=$!
-    ( sleep "$QUOTE_EXTRACT_SECONDS"; kill "$jp" 2>/dev/null ) </dev/null >/dev/null 2>&1 & kp=$!
-    # bash 3.2 prints "Terminated" on stderr for a killed job: the watchdog is disowned, and wait's 2>/dev/null drops the line for jq.
-    disown "$kp" 2>/dev/null
-    # Killed at its budget, the extraction leaves every quote not judged.
-    if wait "$jp" 2>/dev/null; then
-      kill "$kp" 2>/dev/null
-      LC_ALL=C tr -d '\000' < "$qtmp.raw" > "$qtmp"
-      while IFS=$'\037' read -r label q; do
-        [ -n "$label" ] || continue
-        found=skip
-        for w in $(quote_words "$q"); do
-          # Past the deadline the rest are not judged.
-          [ "$SECONDS" -lt "$QUOTE_DEADLINE_SECONDS" ] || break 2
-          LC_ALL=C grep -a -F -C3 -- "$w" "$qtmp" 2>/dev/null | head -c $((QUOTE_EXCERPT_BYTES + 1)) > "$qtmp.part"
-          n=$(wc -c < "$qtmp.part")
-          # A word found nowhere cannot be in any copy of the quote; one so common its context passes the cap gives way to the next.
-          [ "$n" -gt 0 ] || { found=miss; break; }
-          [ "$n" -le "$QUOTE_EXCERPT_BYTES" ] || continue
-          cc_quote_match "$qtmp.part" 1 "$q" all
-          case $? in 1) found=miss ;; *) found=seen ;; esac
-          break
-        done
-        [ "$found" = miss ] || continue
-        misses="$misses
+  local w n found
+  if [ -n "$hits" ] && [ "$SECONDS" -lt "$QUOTE_DEADLINE_SECONDS" ] && shown_text; then
+    while IFS=$'\037' read -r label q; do
+      [ -n "$label" ] || continue
+      found=skip
+      for w in $(quote_words "$q"); do
+        # Past the deadline the rest are not judged.
+        [ "$SECONDS" -lt "$QUOTE_DEADLINE_SECONDS" ] || break 2
+        LC_ALL=C grep -a -F -C3 -- "$w" "$shown_f" 2>/dev/null | head -c $((QUOTE_EXCERPT_BYTES + 1)) > "$qtmp.part"
+        n=$(wc -c < "$qtmp.part")
+        # A word found nowhere cannot be in any copy of the quote; one so common its context passes the cap gives way to the next.
+        [ "$n" -gt 0 ] || { found=miss; break; }
+        [ "$n" -le "$QUOTE_EXCERPT_BYTES" ] || continue
+        cc_quote_match "$qtmp.part" 1 "$q" all
+        case $? in 1) found=miss ;; *) found=seen ;; esac
+        break
+      done
+      [ "$found" = miss ] || continue
+      misses="$misses
   - $label quotes text that is not in that file: \`${q:0:60}\`."
-      done <<EOF_HITS
+    done <<EOF_HITS
 $hits
 EOF_HITS
-    else
-      kill "$kp" 2>/dev/null
-    fi
   fi
   rm -f "$qtmp" "$qtmp".*
   if [ -n "$misses" ]; then

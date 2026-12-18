@@ -462,13 +462,14 @@ cc_bash_write_effects() {
     if (b ~ /^[$@]?[A-Za-z_][A-Za-z0-9_]*[ \t]*=[^=]/) return 1
     return 0
   }
-  # Inside /** */ a line is code only with a token prose does not use, and not as a period-ended sentence of 3+ lowercase words (missed).
+  # Inside /** */ a line is code only with a token prose does not use, and not as a period-ended sentence of 3+ lowercase words or a line of 5+ ending on a word (missed).
   function doc_code(b,   x, n, w, k, p) {
     if (b !~ /;|[$][A-Za-z_]|->|[A-Za-z_][A-Za-z0-9_]*[(]|(^|[^=!<>])=($|[^=>])|^(if|for|while|switch|foreach)[ \t]*[(]|^(import|export|return)[ \t].*[{]|[{[][ \t\r]*$/) return 0
     x = b; sub(/[ \t\r]+$/, "", x)
-    if (x !~ /([A-Za-z0-9)]|[]])[.]$/) return 1
     n = split(x, w, /[ \t]+/); p = 0
     for (k = 1; k <= n; k++) { gsub(/^([(]|[[])+|([]]|[),.;:])+$/, "", w[k]); if (w[k] ~ /^[a-z][a-z]+$/) p++ }
+    # A wrapped line of a doc sentence ends on a word, not a period: five plain words before it make it prose.
+    if (x !~ /([A-Za-z0-9)]|[]])[.]$/) return !(p >= 5 && x ~ /[a-z][a-z]+,?$/)
     return p < 3
   }
   # Narration describes the edit, not the code; phrase cues, so warn-only. A ticket, issue or URL rescues the comment.

@@ -116,8 +116,9 @@ cc_prompt_question() {
   # Anchored at the start: an ask that merely quotes a frame marker mid-sentence is still an ask.
   cc_prompt_frame "$prompt" && exit 0
 
+  # A tag's attributes (<hc from="t2p">) are markup, not the ask: their quoted values would ledger as names.
   scrub=$(printf '%s' "$prompt" | cc_prompt_unpaste \
-    | awk '/^```/{f=!f; next} !f' | sed 's/`[^`]*`//g')
+    | awk '/^```/{f=!f; next} !f' | sed 's/`[^`]*`//g' | sed -E 's/<(\/?[A-Za-z][A-Za-z0-9_-]*)[[:space:]][^<>]*>/<\1>/g')
   # A mid-clause capitalised compound is a name, not a verb: "Turn on Auto-fix" asks for no fix.
   head=$(printf '%s' "$scrub" | tr '\n' ' ' | cut -c1-600 | sed -E 's/([[:alnum:],;)] +)[A-Z][[:alnum:]]*(-[[:alnum:]]+)+/\1X/g' | tr 'A-Z' 'a-z')
   verbs='\b(build|create|add|implement|develop|rewrite|refactor|fix|update|change|write|make|ship|redo|replace|rename)\b'
@@ -157,12 +158,14 @@ cc_prompt_question() {
         for (i=1;i<=n;i++){ m=split(parts[i], w, /[[:space:]]+/); first=1
           for (j=1;j<=m;j++){ t=w[j]; if (t=="") continue
             if (first){ first=0; continue }
+            # A word opening a parenthetical phrase starts a clause: "(Standing yes: …)"; "(Laravel)" alone is still a name.
+            if (t ~ /^\([A-Z]/ && t !~ /\)[,]?$/) continue
             if (t ~ /^\(?[A-Z][A-Za-z0-9+#.-]{1,}[,)]?$/){ gsub(/[(),]/,"",t)
               if (t ~ /^[A-Z][0-9]+$/) continue
               if (t ~ /\+[A-Za-z]/){ k=split(t, pp, "+"); for (q=1;q<=k;q++) if (pp[q] ~ /^[A-Z][A-Za-z0-9#.-]+$/) print pp[q]; continue }
               print t } } } }'
   )
-  stop='^(I|Claude|OK|Also|Then|Now|Please|Note|The|A|An|And|But|Or|If|It|We|You|They|He|She|This|That|These|Those|My|Our|Your|Its|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December|PR|CI|README|TODO|MVP|API|UI|UX|MCP|Milestone)$'
+  stop='^(I|Claude|OK|Also|Then|Now|Please|Note|The|A|An|And|But|Or|If|It|We|You|They|He|She|This|That|These|Those|My|Our|Your|Its|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December|README|TODO|Milestone|(PR|CI|MVP|API|UI|UX|MCP)s?)$'
   # A capital I glued to a listed word is the pronoun missing a space; Inertia and an unlisted `Iforked` still ledger.
   glued='^I(i[a-z]+|m|d|ve|ll|am|was|have|had|did|got|saw|see|know|think|guess|mean|want|wanted|need|needed|tried|added|fixed|made|used|changed|updated|created|wrote|just|also|already|like|hope|can|will|would|could|should)$'
   printf '%s\n' "$found" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -vE '^$' | grep -vE "$stop" | grep -vE "$glued" \

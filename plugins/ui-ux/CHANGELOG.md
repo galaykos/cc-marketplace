@@ -4,6 +4,10 @@ Consumer-facing changes only. Newest first. Started at 0.18.0, the release that
 added this plugin's first PostToolUse hook; earlier versions have no entries
 rather than invented ones.
 
+## 0.35.6 — 2026-12-18
+
+- **The browser check stays out of IDE resources and task-runner runs.** HTML under `intentionDescriptions/`, `inspectionDescriptions/`, `postfixTemplates/` or `fileTemplates/` (an IntelliJ plugin's descriptions, shown inside the IDE) is no longer a UI edit; a server template under `src/main/resources/templates/` still is. While a task-runner run this session registered is active, the check prints one line instead of sending the turn back: the run's close walks the changed screens, and a block per subagent wave repeated that walk about 12 times in one run. Another session's run changes nothing. Found in 4 of 12 product sessions mined on 2026-12-18. Standing: gate — `scripts/__tests__/ui-check.test.sh`, four cases.
+
 ## 0.35.5 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_DESIGN_CONTRACT`, `CC_PALETTE`, `CC_PREVIEW_GUARD` and `CC_REMIND` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. `CC_UI_CHECK` already took them. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.

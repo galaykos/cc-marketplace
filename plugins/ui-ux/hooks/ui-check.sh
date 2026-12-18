@@ -1,5 +1,5 @@
 #!/bin/bash
-# ui-check.sh (Stop) — sends the turn back once when the session or a finished subagent edited a project UI file (Edit/Write/MultiEdit, Bash >/tee/sed -i) in this turn and after the last browser call; unsure of a browser, or asked once and declined: one line, no block. Off: CC_UI_CHECK=off|warn.
+# ui-check.sh (Stop) — sends the turn back once when the session or a finished subagent edited a project UI file (Edit/Write/MultiEdit, Bash >/tee/sed -i) in this turn and after the last browser call; unsure of a browser, asked once and declined, or inside a task-runner run this session registered (its close walks the screens): one line, no block. Off: CC_UI_CHECK=off|warn.
 # Misses: a subagent's own turn (SubagentStop is not hooked), a browser it does not recognise, interpreter, cp and mv writes, Bash writes past the newest MAX_BASH_CANDIDATES commands; a browser word read as a substring counts as a check.
 # Why, limits, history: rationale/derivations/plugin-ui-ux.md § plugins/ui-ux/hooks/ui-check.sh
 
@@ -338,7 +338,7 @@ DECLINE_PROMPTS=2
 UI_EXTS='tsx jsx vue blade.php svelte astro html erb twig css scss'
 WORKTREE_RE='^\.claude/worktrees/[^/]+/'
 SCRATCH_RE='^(\.[^/]+|taskmaster-docs)/|(^|/)(dist|build|out|coverage|storybook-static|node_modules|\.next|\.nuxt|\.svelte-kit)/'
-NOT_UI_RE='(^|/)(__tests__|__mocks__|tests?|e2e|cypress|spec|playwright)/|\.(test|spec|stories|story|cy)\.[^/]*$|(^|/)setupTests\.[^/]*$'
+NOT_UI_RE='(^|/)(__tests__|__mocks__|tests?|e2e|cypress|spec|playwright|intentionDescriptions|inspectionDescriptions|postfixTemplates|fileTemplates)/|\.(test|spec|stories|story|cy)\.[^/]*$|(^|/)setupTests\.[^/]*$'
 AVAIL_WORDS='playwright browser_ chrome puppeteer'
 TOOL_BROWSER_WORDS="$AVAIL_WORDS screenshot"
 BASH_BROWSER_WORDS='playwright puppeteer cypress dusk browser test-storybook wdio lighthouse lhci pa11y e2e chrom --screenshot --headless backstop axe'
@@ -633,7 +633,16 @@ EOF
     later "$last_b" "$m_anchor" || [ "${pcount:-0}" -ge "$DECLINE_PROMPTS" ] || [ "$devstart" = 1 ] || declined=1 ;;
   esac
   [ "$avail" = unknown ] && avail=$(browser_configured)
+  # A task-runner run this session registered walks the changed screens at its close: a per-stop block would repeat that walk for every wave.
+  run_slug=""
+  sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
+  for rf in "$root/.cc-artifacts/task-runner/active-run.json" "$root/.claude/task-runner/active-run.json"; do
+    [ -n "$sid" ] && [ -r "$rf" ] || continue
+    run_slug=$(jq -r --arg s "$sid" 'select(.session_id == $s) | .slug // "unnamed"' "$rf" 2>/dev/null)
+    break
+  done
   if [ "$mode" = "warn" ]; then state=noticed; anchor=-
+  elif [ -n "$run_slug" ]; then state=noticed; anchor=-
   elif [ "$declined" = 1 ]; then state=declined; anchor=$m_anchor
   elif [ "$avail" != yes ]; then state=noticed; anchor=-
   else state=blocked; anchor=$newest; fi
@@ -646,6 +655,8 @@ EOF
 
   if [ "$mode" = "warn" ]; then
     msg="ui-ux: $shown changed$by and no browser check was seen after it; CC_UI_CHECK=warn, so the turn was not sent back."
+  elif [ -n "$run_slug" ]; then
+    msg="ui-ux: $shown changed$by during task-runner run $run_slug, whose close walks the changed screens, so this only prints. CC_UI_CHECK=off hides this."
   elif [ "$declined" = 1 ]; then
     msg="ui-ux: $shown changed$by and no browser check was seen after it; an earlier request for one in this session was not taken up, so this only prints. CC_UI_CHECK=off hides this."
   elif [ "$avail" != yes ]; then
