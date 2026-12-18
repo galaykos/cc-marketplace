@@ -1504,9 +1504,11 @@
   const SNAPSHOT = 64 * 1024; // characters of JSON, as frame.js counts them
   const isSnapshot = (s) => { try { return typeof s === 'string' && s.length <= SNAPSHOT && (JSON.parse(s), true); } catch (e) { return false; } };
   // message type -> [whether its fields have their shape, what it does]
+  const sizedFrames = new WeakSet();
   const HANDLERS = new Map([
     ['ready', [(m) => isHash(m.hash), () => { rescroll(); if (values) tell('data', { data: values }); if (noting) tell('notes', { on: true }); if (document.activeElement === document.body) enter(); }]], // values a data message brought while the frame loaded
     ['hash', [(m) => isHash(m.hash), (m) => history.replaceState(null, '', m.hash)]],
+    ['sized', [() => !sizedFrames.has(frame), () => { sizedFrames.add(frame); fetch('/_sized?p=' + encodeURIComponent(new URL(frame.src).pathname), { cache: 'no-store' }).catch(() => {}); }]], // once a frame
     ['pong', [(m) => Number.isInteger(m.n) && m.n > 0 && m.n <= pings, (m) => { expect(); say({ hung: false }); locate(m); answered(m); }]],
     ['store', [(m) => !viewed && isStore(m), (m) => (outboxAt ? keepServed(m) : keep(m))]],
     ['pick', [(m) => !viewed && place && isPick(m), report]],
