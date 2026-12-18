@@ -158,6 +158,15 @@ if [ -f "$TMR" ]; then
     '{"prompt":"the import fails <pasted_content id=\"p1\">ERROR: build failed, run composer update</pasted_content id=\"p1\">"}'
   assert_silent "taskmaster [subagent hand-back frame]"         "$TMR" \
     '{"prompt":"Another Claude session sent a message:\n<agent-message from=\"a1\">\n[Subagent hand-back] I will build the parser and add tests.\n</agent-message>"}'
+  # relayQuiet (harvest 2026-12-18): a coordinator's relay arrives already clarified; the user's own text after </hc> still counts.
+  assert_silent "taskmaster [coordinator relay, closed]"        "$TMR" \
+    '{"prompt":"<hc from=\"t2p\">From coordinator: build the parser and add tests.</hc>"}'
+  assert_silent "taskmaster [coordinator relay, unclosed]"      "$TMR" \
+    '{"prompt":"<hc from=\"t2p\">From coordinator: build the parser and add tests."}'
+  assert_speaks "taskmaster [the user's ask after a relay]"     "$TMR" \
+    '{"prompt":"<hc from=\"t2p\">From coordinator: status ok.</hc>\nNow build the Stripe export."}'
+  assert_speaks "taskmaster [an hc tag mid-prompt is the user's own ask]" "$TMR" \
+    '{"prompt":"build the parser and reply as <hc from=\"t2p\"> when done"}'
   assert_speaks "taskmaster [work beside a ship step]"          "$TMR" '{"prompt":"fix the failing test, then create a PR"}'
   assert_speaks "taskmaster [a ship noun as a feature object]"  "$TMR" '{"prompt":"add a tag input to the post form"}'
   assert_speaks "taskmaster [an ask beside a paste]"            "$TMR" \
@@ -251,6 +260,7 @@ if [ -f "$DBR" ]; then
   dbg_case speaks "debugging [original phrase kept]"          "the same error comes back every time"
   dbg_case silent "debugging [question shape stays silent]"   "why does it keep failing?"
   dbg_case silent "debugging [no stuck signal]"               "add a retry to the fetch call"
+  dbg_case speaks "debugging [a relayed report still speaks: relayQuiet is taskmaster's alone]" "<hc from=\\\"t2p\\\">From coordinator: the login test is failing again and nothing works"
 fi
 
 # Template paths no case above reaches: the off switch, the scrub, own echo, consult's refusals, the hook's own sweep.
