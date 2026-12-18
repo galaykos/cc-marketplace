@@ -1,6 +1,6 @@
 # Pointer patterns — the effects on one shared loop
 
-Read on demand from the interaction-fx SKILL. The animation primitives (Framer/Motion
+Read on demand from `interaction-fx.md`. The animation primitives (Framer/Motion
 springs, `useSpring`, gestures, drag) are NOT re-taught here — they live in
 `ui-ux:motion-best-practices` + its `references/motion.md`. This file
 is the pointer-effect mechanics + the single loop.
@@ -69,7 +69,7 @@ is the pointer-effect mechanics + the single loop.
   the per-instance `mousemove` listener or the rAF it schedules per event — event-driven, so
   only the hovered card pays, but still a per-element loop beside the shared one; when many
   cards tilt, drive them from the shared loop instead of vanilla-tilt. Standing:
-  recorded — the craft reviewer grades the gates (interaction-fx § Accessibility), and
+  recorded — the craft reviewer grades the gates (`interaction-fx.md` § Accessibility), and
   nothing reads these option values.
 
 ## Drag affordance

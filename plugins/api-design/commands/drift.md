@@ -7,7 +7,7 @@ argument-hint: [path-range-or-repo]
 
 1. **Determine scope from $ARGUMENTS.** If arguments name files, directories, a commit range, or "repo", scan that. Otherwise default to the current change: uncommitted work (`git diff` + `git diff --staged` + untracked files), and if the working tree is clean, the branch diff against the default branch (`git diff <default-branch>...HEAD`).
 
-2. **Load the docs-upkeep skill from this plugin and apply its drift catalog and freshness signals** to the scoped change — the catalog (which documentation surfaces to check per touched behavior) and the freshness-signal list are stated once in that skill; apply them from there rather than from any summary here.
+2. **Read `${CLAUDE_PLUGIN_ROOT}/skills/api-design/references/docs-upkeep.md` and apply its drift catalog and freshness signals** to the scoped change — the catalog (which documentation surfaces to check per touched behavior) and the freshness-signal list are stated once in that file; apply them from there rather than from any summary here.
 
 3. **Output one line per drift found**, in the format:
 

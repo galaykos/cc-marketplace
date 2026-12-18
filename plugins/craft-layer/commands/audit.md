@@ -10,8 +10,8 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
 1. **Detect what shipped.** Grep the scope for each animation tier's imports and entry points (Framer
    Motion/`motion`, anime.js, Three.js/R3F/`<canvas>`, sprite sheets, the Vector tier —
    `lottie-web`/`@lottiefiles/*`/`@dotlottie/*`/`@rive-app/*`, `.lottie`/`.riv`), the sibling engines
-   (scroll-orchestration/Lenis, page-transitions/View Transitions, interaction-fx, physics-motion,
-   webgl-effects), every shipped visual/font ASSET — committed files and third-party
+   (scroll-orchestration/Lenis, and the surfaces motion-tiers routes: View Transitions, pointer
+   effects, 2D physics, postprocessing/shaders), every shipped visual/font ASSET — committed files and third-party
    refs from source (absolute-URL `@font-face`/`@import`/`<link>`/`url()`/`<use href>`, inline
    `data:`/oversized `<svg>`, URL-fetched `.lottie`/`.riv`/`.glb`/font) — every `component-source:`
    marker, and the provenance manifest.
@@ -22,7 +22,7 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
    fallback and reduced-motion still; springs and auto-animation (`@react-spring/*`/`react-spring`,
    `@formkit/auto-animate`) owe a reduced-motion path; carousels (`swiper`, `embla-carousel*`,
    `@splidejs/*`) owe a pause control and no auto-advance under reduce; route swappers (`@barba/core`,
-   `swup`/`@swup/*`) owe the page-transitions checks; AOS (`aos`, `data-aos`) owes content visible
+   `swup`/`@swup/*`) owe the `page-transitions.md` checks; AOS (`aos`, `data-aos`) owes content visible
    without JS — its stylesheet hides the fade, zoom and flip variants until its script runs — and a
    reduced-motion path, agent-graded by the reviewer; an autoplaying or looping `<video>` owes a pause
    control and a stop under reduce.
@@ -211,7 +211,8 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
    scripted-half rows report those verdicts), the step-5 shot
    paths, and absolute Read paths (a skill's under `${CLAUDE_PLUGIN_ROOT}/skills/`) to the references
    its checks cite: `motion-tiers/references/` `tier-budgets.md`,
-   `gotchas.md` ·
+   `gotchas.md`, `page-transitions.md`, `framework-seams.md`, `webgl-effects.md`, `interaction-fx.md`,
+   `physics-motion.md` ·
    `creative-direction/references/` `sameness-fingerprint.md`, `content-depth.md`, `offer-contract.md`,
    `ambition-tiers.md`, `content-source.md`, `concept-deck.md`, `moves-taxonomy.md`, `type-strategy.md`,
    `register-corpus.md`, `voice-contract.md`, `redesign-preservation.md` · `<project>/.cc-artifacts/craft-layer/preserve.json` (an older
@@ -219,9 +220,8 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
    and `<project>/.cc-artifacts/craft-layer/layout-floors.json` — each named absent when missing, and a floors file
    step 8's stamp rule rejects passed as `not measured`, never as a path · `scroll-orchestration/references/scroll-acts.md` ·
    `asset-sourcing/references/` `licence-discipline.md`, `component-sourcing.md` ·
-   `section-decisions/references/section-ledger.md` plus the ledger when one exists · the `SKILL.md` of
-   `page-transitions` (and its `references/framework-seams.md`), `webgl-effects`, `interaction-fx`,
-   `physics-motion` and `threejs-best-practices` · and, when the
+   `section-decisions/references/section-ledger.md` plus the ledger when one exists ·
+   `threejs-best-practices/SKILL.md` · and, when the
    contract's archetype is `app/CRM` or the target has a logged-in data-dense half,
    `information-design/references/app-craft-floors.md`.
 

@@ -77,9 +77,9 @@ it orchestrates existing surfaces:
 5. **motion routing** — DECIDE the motion, **before** the build, starting from the concept's
    ONE signature interaction: which section owns it, which skill implements it, what tier it
    costs. craft-layer writes no animation code itself — it resolves the build task's `Motion:`
-   and `Signature:` lines. Route each surface to its owning skill (`motion-tiers` for the
-   base tier; `scroll-orchestration`, `page-transitions`, `kinetic-typography`,
-   `interaction-fx`, `physics-motion`, `webgl-effects` as needed),
+   and `Signature:` lines. Route each surface to its owner (`motion-tiers` for the base
+   tier and, through its routing table, page transitions, kinetic type, pointer effects, 2D
+   physics and WebGL effects; `scroll-orchestration` for scroll-driven motion),
    then fold in the cross-cutting decisions: reduced-motion + reduced-bundle fallbacks, the
    **cumulative** motion budget, **RTL** effect-mirroring vs LTR-islands, and
    **accent-vs-surface contrast**.
@@ -217,7 +217,14 @@ source; when the rubric moves, fix and re-date it here first.
   (anime.js), **3D / WebGL** (Three.js/R3F), **Sprites**, and **Vector** (Lottie / Rive)
   — each with when-to-use, a perf budget, a `prefers-reduced-motion` fallback, a
   reduced-bundle fallback, and a per-framework tool binding. A superseded package is then
-  a fact to re-verify, not a taxonomy to rewrite.
+  a fact to re-verify, not a taxonomy to rewrite. Its routing table sends five surfaces to
+  references it carries: **page transitions** (View Transitions, shared elements across
+  React/Next/Nuxt/Astro, reduced-motion + unsupported-browser fallback), **kinetic
+  typography** (split-text reveals, variable-font axes, phrase cross-fades), **pointer
+  effects** (custom cursor, magnetic, tilt, drag: the a11y rules and one rAF pointer loop),
+  **2D physics** (matter.js: real-physics-vs-spring, a body cap, a keyboard route), and
+  **WebGL effects** (postprocessing + custom shaders on Tier 3: the GPU-cost decision, a pass
+  budget, a static fallback).
 - **information-design** — hierarchy, data density, tables/dashboards, and when to reach
   for data-viz — for the data-dense CRM/SaaS targets.
 - **scroll-orchestration** — the smooth-scroll substrate (Lenis) + scroll-driven
@@ -226,21 +233,6 @@ source; when the rubric moves, fix and re-date it here first.
   scene, a scrubbed frame sequence, a scroll-revealed panel — with the frame budget, the
   three states each act owes, and the rule that a sequence the visitor can only watch
   advance is an entrance reveal with more frames.
-- **kinetic-typography** — animated + variable-font type: split-text reveals,
-  variable-font axes on scroll/hover, phrase cross-fades (references the split-text and
-  gradient-clip/aria gotchas rather than re-teaching them).
-- **page-transitions** — route/page view-transitions: the decision, shared-element
-  choreography across React/Next/Nuxt/Astro, reduced-motion + unsupported-browser
-  fallback (references the View Transitions API rather than re-teaching it).
-- **webgl-effects** — postprocessing + custom shaders as an effect layer on Tier 3: the
-  GPU-cost decision, scroll/pointer shader uniforms, a pass budget, and a
-  static/reduced-motion fallback (references `threejs-best-practices` + `webgl-3d.md`).
-- **interaction-fx** — pointer micro-interactions (custom cursor, magnetic, tilt, drag):
-  the affordance-vs-decoration decision, the a11y rules, one rAF pointer loop, and
-  reduced-motion (references Framer + the one-writer gotcha).
-- **physics-motion** — real 2D physics (matter.js): the real-physics-vs-spring decision,
-  gravity/collision/drag-inertia, a one-world/rAF/body-cap budget, a keyboard route, and a
-  settled/static reduced-motion fallback (a motion source, not a tier).
 
 ## Commands
 
@@ -274,10 +266,10 @@ craft-layer **references, never re-teaches**, these existing skills:
 | Palette / theme value generation (craft-layer's own `ui-ux:theming-system` derives the token-system DIRECTION; these own the VALUES) | `plugins/ui-ux/skills/shadcn-theming` + `/ui-ux:theme` |
 | Motion library idioms (Framer, GSAP, anime.js) | `plugins/ui-ux/skills/motion-best-practices` (+ `references/animejs.md`) |
 | GSAP timelines | `plugins/ui-ux/skills/motion-best-practices/references/gsap.md` |
-| Spring/tween alternative (physics-motion references, to decide when NOT to use physics) | `plugins/ui-ux/skills/motion-best-practices` |
-| View Transitions API (page-transitions references it) | `plugins/ui-ux/skills/motion-best-practices` |
-| Three.js / R3F correctness (webgl-effects references it) | `skills/threejs-best-practices` in this plugin; `/code-review:review` loads it when the diff imports `three` |
-| One-writer-per-property (physics-motion references) | `plugins/craft-layer/skills/motion-tiers/references/gotchas.md` |
+| Spring/tween alternative (`motion-tiers/references/physics-motion.md` cites it, to decide when NOT to use physics) | `plugins/ui-ux/skills/motion-best-practices` |
+| View Transitions API (`motion-tiers/references/page-transitions.md` cites it) | `plugins/ui-ux/skills/motion-best-practices` |
+| Three.js / R3F correctness (`motion-tiers/references/webgl-effects.md` cites it) | `skills/threejs-best-practices` in this plugin; `/code-review:review` loads it when the diff imports `three` |
+| One-writer-per-property (the motion-tiers references cite it) | `plugins/craft-layer/skills/motion-tiers/references/gotchas.md` |
 | RTL / BiDi base rules (the four-rule floor plus the motion decisions + LTR-islands) | `plugins/craft-layer/skills/motion-tiers/references/rtl-bidi.md` |
 | Option staging for guided builds — consent gate, ASCII + shell HTML mockups (section-decisions decides WHAT to ask, never how to draw it) | `plugins/taskmaster/skills/visual-decisions` |
 | Real-component option previews on a live server | the real-component rung of `taskmaster:visual-decisions` |

@@ -3,7 +3,7 @@
 > Last verified: 2026-07-25 — https://web.dev/articles/baseline-in-action-fluid-type ·
 > https://developer.mozilla.org/en-US/docs/Web/CSS/text-wrap
 
-Read on demand from `kinetic-typography`. Animating a headline cannot rescue a type
+Read on demand from `kinetic-typography.md`. Animating a headline cannot rescue a type
 system that has no scale, no fluid rule, and no loading strategy — an axis tween on a
 headline that reflows on every breakpoint and swaps in with a layout shift reads worse
 than static type would. This file owns the STATIC contract a kinetic surface assumes.

@@ -190,11 +190,11 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    (the base per-surface choice) → `motion-tiers`: Framer Motion, anime.js, Three.js/R3F, sprites
    (tier 4), or the Vector tier (Lottie/Rive). **Scroll-driven** → `scroll-orchestration`; a
    scroll ACT's budget and three required states are in `references/scroll-acts.md`, and a
-   play-forward sequence is an entrance, not a signature. **Route / page transitions** →
-   `page-transitions` · **focal / variable-font type** → `kinetic-typography` · **pointer
-   micro-interactions** → `interaction-fx` · **real 2D physics** → `physics-motion` ·
-   **postprocessing / shaders** → `webgl-effects` ·
-   **data-dense surfaces** → `information-design`.
+   play-forward sequence is an entrance, not a signature. Five surfaces route to a file under
+   `skills/motion-tiers/references/`: **route / page transitions** → `page-transitions.md` ·
+   **focal / variable-font type** → `kinetic-typography.md` · **pointer micro-interactions** →
+   `interaction-fx.md` · **real 2D physics** → `physics-motion.md` · **postprocessing / shaders** →
+   `webgl-effects.md`. **Data-dense surfaces** → `information-design`.
 
    Then fold in the cross-cutting decisions: each tier's `prefers-reduced-motion` and reduced-bundle
    fallback; the **cumulative** motion-JS budget, one heavy engine eager and the rest lazy

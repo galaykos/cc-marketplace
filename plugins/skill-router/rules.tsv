@@ -79,8 +79,8 @@
 # threejs-best-practices (three / R3F / WebGPU imports), scroll-orchestration (Lenis,
 # ScrollTrigger) and motion-tiers (Rive, Lottie, Spline) — the last three by content row
 # near the end of this file. Until 2026-09-26 it was two, and R3F and Lenis routed to
-# motion-best-practices, which mentions neither. The other ten (creative-direction,
-# page-transitions, …) deliberately reach sessions via /craft-layer:craft and the
+# motion-best-practices, which mentions neither. The rest (creative-direction,
+# section-decisions, …) deliberately reach sessions via /craft-layer:craft and the
 # catalog channel, not per-file rules — their triggers are prompt-shaped, not
 # file-shaped. Re-measured 2026-09-15, no file in scripts/smoke/router-corpus matches
 # the motion row, so the threejs/motion blessing above is precautionary, not observed.
@@ -236,8 +236,8 @@ glob	*.tokens.json	design-tokens	ui-ux	high
 glob	tokens.json	design-tokens	ui-ux	high	@path~(^|/)design-system/
 glob	app.config.*	react-native-best-practices	web-dev	high	package.json~"expo"
 glob	eas.json	react-native-best-practices	web-dev	high	package.json~"expo"
-glob	*.graphql	graphql-grpc	api-design	high
-glob	*.proto	graphql-grpc	api-design	high
+glob	*.graphql	api-design	api-design	high
+glob	*.proto	api-design	api-design	high
 glob	**/workflows/**	devops-practices	devops	high
 # Span API calls, not the word: `\bspan\b` matched JSX `<span>`, so nearly every component
 # put observability-design in the digest (routing review 2026-09-26, fixture S2).

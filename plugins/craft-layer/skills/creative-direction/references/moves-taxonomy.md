@@ -42,18 +42,18 @@ move is available and when it fits; the concrete move is brief-derived.
   `../../scroll-orchestration/references/scroll-acts.md` for what an act costs and what it owes).
 - **Type treatment** — how type behaves (variable-axis / kinetic reveal / oversized
   editorial / rotating slot / annotation). When: type is a focal element and motion serves
-  reading (see `kinetic-typography`; one focal type animation per surface).
+  reading (see motion-tiers' `kinetic-typography.md`; one focal type animation per surface).
 - **Motion signature** — the ONE interaction that is the brand's fingerprint (pointer
   field / magnetic pull / physics accent / WebGL surface / sprite character). When: it
-  strengthens an affordance or the brand; one per build (see `interaction-fx`,
-  `webgl-effects`, `physics-motion`, `motion-tiers` tier 4).
+  strengthens an affordance or the brand; one per build (see motion-tiers' `interaction-fx.md`,
+  `webgl-effects.md`, `physics-motion.md`, and its tier 4).
 - **Layout system** — the spatial logic (asymmetric grid / bento / editorial columns /
   canvas/free / split). When: the structure itself signals the concept.
 - **Arrival choreography** — how the first screen assembles on load (staged reveal /
   masked build-in / counterweighted preloader / none-by-design). When: the brand's first
   impression is the load itself. Never at the cost of LCP or the first read, always
   honouring reduced-motion — and none-by-design is the legitimate default; execution
-  belongs to `motion-tiers` and `kinetic-typography`. A counterweighted preloader's loader
+  belongs to `motion-tiers` and its `kinetic-typography.md`. A counterweighted preloader's loader
   contract — progress from real loading, a hard cap, the words in the served HTML — is owned
   by `../../threejs-best-practices/references/webgl-first-site.md`.
 

@@ -5,7 +5,7 @@ argument-hint: [files-or-diff]
 
 Invoke the api-design skill from this plugin first, then decide the branch. When the
 surface is GraphQL or gRPC (schemas, resolvers, .graphql/.proto files), apply the
-graphql-grpc skill from this plugin as the review rubric instead of the REST rules.
+skill's `references/graphql-grpc.md` as the review rubric instead of the REST rules.
 
 Branch decision (do this first): when $ARGUMENTS describes endpoints that do not exist
 yet (a design task rather than a review), switch to the skill's contract-preview
@@ -68,6 +68,6 @@ inline` — api-design ships no worker agent of its own, so naming the chain is 
 only thing that keeps an approved contract from dying in chat. The agent sees only its
 prompt: give it the findings with absolute file paths (review branch) or the approved
 `api.html`'s absolute path (contract preview), and the line
-`Read ${CLAUDE_PLUGIN_ROOT}/skills/api-design/SKILL.md before writing` (`graphql-grpc`
-in place of `api-design` when that skill was the rubric).
+`Read ${CLAUDE_PLUGIN_ROOT}/skills/api-design/SKILL.md before writing`
+(`references/graphql-grpc.md` in place of `SKILL.md` when that reference was the rubric).
 Headless: findings or approved contract only.

@@ -29,7 +29,7 @@ this file, and the next three or fiber release can move any of them.
   before the backend is initialized`; `setAnimationLoop` awaits it, so render-on-demand breaks.
 - WebGPURenderer does not run `ShaderMaterial`, `RawShaderMaterial`, `onBeforeCompile`
   or `EffectComposer`, on either backend. Write shaders in **TSL** (`three/tsl`, compiles
-  to WGSL or GLSL) and post in the TSL pipeline (`webgl-effects`); port a raw GLSL
+  to WGSL or GLSL) and post in the TSL pipeline (`../motion-tiers/references/webgl-effects.md`); port a raw GLSL
   material to TSL rather than pinning the renderer to WebGL for one material.
 - Keep `WebGLRenderer` for legacy code pinned below the WebGPU line, and for the R3F
   stacks named in the next section.

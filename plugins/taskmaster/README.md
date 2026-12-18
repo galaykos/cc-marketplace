@@ -282,7 +282,7 @@ What the pass mark hides, read by hand by one reader who knew the arms, so weak 
 six holes in every run and the control four or five. On the cards the control also named, in all five runs, two
 cards in one parallel group that edit one file and a view no card adds to the page; no `coverage-check` answer did
 (it checks criteria against cards and nothing else). Not measured: `coverage-check` since
-0.68.16 gave cards criterion ids, a longer or subtler spec, a weaker model, and whether the questions that follow
+0.68.16 gave cards criterion ids or since it stopped dispatching a subagent, a longer or subtler spec, a weaker model, and whether the questions that follow
 change what gets built. How the arms were run, with the numbers:
 [`rationale/derivations/plugin-taskmaster.md`](../../rationale/derivations/plugin-taskmaster.md).
 

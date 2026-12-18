@@ -23,9 +23,9 @@ When a modal / overlay carries an animation, decide via `sourcing-decision.md`'s
 The modal's open/close + interaction craft is owned elsewhere; cite by path, never restate:
 
 - enter/exit choreography + reduced-motion → `../../motion-tiers/SKILL.md` /
-  `../../page-transitions/SKILL.md`;
+  `../../motion-tiers/references/page-transitions.md`;
 - focus-trap, dismiss affordances, restore-focus, `Esc`, backdrop click, `dialog` semantics →
-  `../../interaction-fx/SKILL.md` for pointer craft and **`/ui-ux:audit`** for
+  `../../motion-tiers/references/interaction-fx.md` for pointer craft and **`/ui-ux:audit`** for
   the dialog / focus a11y contract.
 
 ## Reduced-motion + fallback

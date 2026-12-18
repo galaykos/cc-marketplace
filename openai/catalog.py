@@ -42,13 +42,15 @@ HOST_ONLY = {"all-plugins", "plugin-updater", "session-hud", "skill-router"}
 
 # Selected domain material becomes optional reading, never a second set of entry points.
 GUIDES = {
-    "api-design": "api-design docs-upkeep graphql-grpc",
+    "api-design": "api-design api-design/references/docs-upkeep api-design/references/graphql-grpc",
     "approaches": "build-vs-buy pattern-selection rollout-planning",
     "code-architecture": "domain-modeling low-cognitive-load solid-principles system-design yagni-check",
     "code-review": "code-smells reuse-hygiene",
-    "craft-layer": ("interaction-fx kinetic-typography motion-tiers/references/tier-budgets page-transitions physics-motion "
+    "craft-layer": ("motion-tiers/references/interaction-fx motion-tiers/references/kinetic-typography "
+                    "motion-tiers/references/tier-budgets motion-tiers/references/page-transitions "
+                    "motion-tiers/references/physics-motion "
                     "scroll-orchestration/references/css-scroll-driven threejs-best-practices "
-                    "webgl-effects/references/effect-pipeline information-design/references/product-packages"),
+                    "motion-tiers/references/effect-pipeline information-design/references/product-packages"),
     "database": "mariadb-best-practices sql-best-practices",
     "devops": "compose-init devops-practices docker-best-practices",
     "laravel": "laravel-best-practices inertia-best-practices inertia-best-practices/references/realtime",

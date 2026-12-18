@@ -4,7 +4,7 @@
 
 Read on demand from the threejs-best-practices SKILL,
 `../../motion-tiers/references/webgl-3d.md` and
-`../../page-transitions/SKILL.md`. The default stays what webgl-3d.md
+`../../motion-tiers/references/page-transitions.md`. The default stays what webgl-3d.md
 says: a 3D island on a DOM page, poster first. This file is the other architecture — one
 canvas behind the whole site, DOM on top, the scene carrying on across routes. Take it
 only when the concept needs it, record why (the escalation mark in
@@ -19,7 +19,7 @@ every text, poster and reduced-motion rule.
   scene state; it never creates a renderer (browsers cap contexts, and re-init stalls).
 - A route change is a scene transition inside the GL world — tween the camera or
   uniforms — started from the same navigation event as the DOM transition
-  (`page-transitions`), so the two never race.
+  (`../../motion-tiers/references/page-transitions.md`), so the two never race.
 - Dispose each route's geometries and textures when it leaves; keep the renderer.
 
 ## 2. DOM↔GL rect sync
@@ -32,7 +32,7 @@ every text, poster and reduced-motion rule.
 - The DOM element stays in the document with its real `<img alt>` or text — the no-JS,
   crawler, screen-reader and poster path. The plane is the enhancement.
 - Scroll velocity reaches shaders as a uniform written from the ONE scroll loop, never a
-  second rAF (`../../webgl-effects/references/effect-pipeline.md`).
+  second rAF (`../../motion-tiers/references/effect-pipeline.md`).
 - Labels anchored to scene points are projected DOM text: `data-3d.md` § Labels.
 
 ## 3. Scroll drives the camera, the page keeps its scroll

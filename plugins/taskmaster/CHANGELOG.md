@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first. Started at 0.50.4; earlier versions have no entries rather than invented ones.
 
+## 0.68.27 — 2026-12-18
+
+- **`coverage-check` builds the coverage matrix in the main thread instead of sending it to a subagent.** The 2026-12-10 eval found the plugin no better than the model alone (both 5/5) at about twice the cost ($0.32 against $0.15 a run). The rule, the `## Coverage` output and the resolution step are unchanged; reading the spec and every card from disk, never a summary, stays a rule. Standing: recorded.
+- **Pressing the desktop app's Create PR button no longer draws the clarify reminder:** its prompt is the app's ship steps, not new work. Standing: gate — `scripts/smoke/hook-guard-tests.sh`.
+
 ## 0.68.26 — 2026-12-18
 
 - **A coordinator's relayed instruction no longer draws the clarify reminder.** In some harnesses a coordinator session hands a worker its task as a prompt opening `<hc from="…">` ("From coordinator: …"); the 2026-12-18 harvest found taskmaster asking that worker to batch its open questions, though the coordinator had already settled them. The reminder now stays quiet on a prompt that is only relays (one or more, closed or not, a quoted `</hc>` inside one counted as nesting); text of the user's own after the last is judged alone, a harness frame there included, and the tag mid-prompt is the user's text. The whole prompt still keys the rank arbitration with the other reminders and the scheduled re-fire check, and the strip is one linear awk pass (a 300 KB relay reads in well under a second). Only taskmaster's reminder takes this (`relayQuiet` in its `.chassis.json`): candor's preamble, skill-router's routing, ask-ledger and the other reminders still read relayed work. Standing: gate — `scripts/smoke/hook-guard-tests.sh` (closed, unclosed, back-to-back and nested relays and a frame after one silent; the user's text after one and a mid-prompt tag speaking; the rank key; a 300 KB relay; debugging still speaking on a relay).

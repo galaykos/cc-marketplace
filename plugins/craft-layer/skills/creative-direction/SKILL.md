@@ -93,7 +93,7 @@ anti-corpus disqualifies — which the theme brief carries and the audit reads b
 NEVER names a family: naming answers is a catalog, naming families to diverge from is the
 fingerprint's job. Eight filters, hardest-cutting first, in
 `references/type-strategy.md`. Scales stay `design-tokens`; the static contract
-(fluid sizing, `text-wrap`, loading, licence tiers) stays `kinetic-typography`.
+(fluid sizing, `text-wrap`, loading, licence tiers) stays `../motion-tiers/references/type-system.md`.
 
 ## Palette direction — mood + don't-repeat, not colour
 

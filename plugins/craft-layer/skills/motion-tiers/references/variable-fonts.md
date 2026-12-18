@@ -8,7 +8,7 @@
 > foundry's spec) before quoting a literal — `wght` range, whether `wdth` /
 > `opsz` / `slnt` exist, and any custom axes differ per family.
 
-Read on demand from the kinetic-typography SKILL. This is the how-to for
+Read on demand from `kinetic-typography.md`. This is the how-to for
 animating font axes; WHEN to animate type at all is the SKILL's decision.
 
 ## Ship one variable file

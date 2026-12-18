@@ -71,13 +71,13 @@ laravel/web-dev skill really is).
 | feature | a stack skill · testing | anything no row below fits (the default) |
 | marketing-page | craft-layer direction · a motion skill · a11y-audit · a styling skill | a page whose job is to sell |
 | crud | stack · testing · a11y-audit · a styling skill | list/create/edit/delete of one resource |
-| board | stack · testing · a11y-audit · information-design · a styling skill | drag, reorder, kanban, calendar — pointer AND keyboard paths; `interaction-fx` is cursor effects, not this |
+| board | stack · testing · a11y-audit · information-design · a styling skill | drag, reorder, kanban, calendar — pointer AND keyboard paths; craft-layer's cursor effects (`motion-tiers` references) are not this |
 | auth | stack · testing · security-review or api-auth | login, roles, permissions, tokens |
 | form | stack · testing · a11y-audit · security-review or api-auth | a form collecting user data — contact, application, sign-up; never `feature` |
 | api | stack · testing · api-design · api-auth or security-review | an HTTP or GraphQL surface |
 | data-model | stack · a database skill · testing | schema, migrations, indexes |
 | infra | a devops skill | CI, containers, deploy |
-| game | stack · testing · a11y-audit · motion or interaction-fx | a game or motion-heavy interactive screen |
+| game | stack · testing · a11y-audit · motion or motion-tiers | a game or motion-heavy interactive screen |
 | integration | testing | merge the done branches and walk the product across them; `close` needs one when done branches diverge |
 | audit | a stack skill | a read-only review, research or inventory pass — no testing group, nothing new is written; evidence profile `headless` |
 | library | stack · testing | a non-UI code change: script, CLI, package, build step; evidence profile `headless` |

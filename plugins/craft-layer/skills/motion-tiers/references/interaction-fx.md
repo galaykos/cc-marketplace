@@ -1,19 +1,21 @@
----
-name: interaction-fx
-description: Use when adding a pointer micro-interaction — a custom cursor, magnetic button, tilt, or drag — or when a review flags a pointer effect that hides the real cursor, ignores touch, or lacks a reduced-motion path.
----
+# Interaction FX — pointer micro-interactions
+
+Read on demand from `../SKILL.md` (§ Route the surface) when adding a pointer
+micro-interaction — a custom cursor, magnetic button, tilt, or drag — or when a review
+flags a pointer effect that hides the real cursor, ignores touch, or lacks a
+reduced-motion path.
 
 ## What this decides
 
-This skill decides WHETHER a pointer effect aids affordance or is decoration, and WHICH
+This reference decides WHETHER a pointer effect aids affordance or is decoration, and WHICH
 pattern to use — then pins the accessibility rules and the budget. It does not re-teach
 the animation primitives: Framer / Motion springs, gestures, and `useSpring` live in
 `ui-ux:motion-best-practices` (+ its `references/motion.md`) — and the
 one-writer-per-property trap lives in
-`../motion-tiers/references/gotchas.md`. Point to both; do not restate them.
+`gotchas.md`. Point to both; do not restate them.
 
 **Reconciliation with motion-tiers Tier 1:** Tier 1 (UI state / layout) owns *element* animation —
-enter/exit, layout, hover states on a component. This skill is the *pointer-driven
+enter/exit, layout, hover states on a component. This reference is the *pointer-driven
 interaction layer* on top: effects that read the cursor position across the page (custom
 cursor, magnetic pull, tilt-toward-pointer). Pick the tier for the element there; pick
 the interaction here.
@@ -35,7 +37,7 @@ Answer before adding anything; take the first that fits:
 Pointer FX earns its cost when it strengthens an affordance or a brand signature; a
 cursor trail that says nothing is decoration competing with the content. Magnetic
 buttons and tilt cards are on the sameness-fingerprint list
-(`../creative-direction/references/sameness-fingerprint.md`): the overused default
+(`../../creative-direction/references/sameness-fingerprint.md`): the overused default
 pointer signature. Pick them because the brief earned them, never as the default.
 Standing: agent-graded — the fingerprint list is what the craft reviewer grades against.
 
@@ -52,7 +54,7 @@ as a toy and fights the click target underneath.
   row), preloads on intent, and is off under `pointer: coarse`, where a tap opens the link.
 - **Scene steering** — the pointer (or visible controls) steers a parameter of a canvas
   scene: camera orbit, a field's direction, a shader's distortion. It writes a uniform
-  from the one pointer loop (`../webgl-effects/SKILL.md`); anything that changes meaning
+  from the one pointer loop (`webgl-effects.md`); anything that changes meaning
   also gets a keyboard or control route; pause it off-screen.
 - **Custom cursor** — an element that follows the pointer (lerped toward the target each
   frame, never snapped), with hover states for interactive targets driven by one
@@ -67,7 +69,7 @@ as a toy and fights the click target underneath.
   constraints, with a visible grab cursor, a keyboard/scroll equivalent, AND a
   single-pointer non-dragging path (tap targets, prev/next, a click-to-position control)
   — keyboard access does not satisfy this one (SC 2.5.7; `ui-ux:a11y-audit` owns it).
-  Mechanics + the shared pointer loop: `references/pointer-patterns.md`.
+  Mechanics + the shared pointer loop: `pointer-patterns.md`.
 
 ## Accessibility (non-negotiable)
 
@@ -86,7 +88,7 @@ as a toy and fights the click target underneath.
   static hover/focus state only. The pointer rAF loop is the classic miss; gate it
   before the first frame, not inside it.
 - Gate both layers and land on the static final state — mechanism and the three ways
-  it is missed: `../motion-tiers/references/reduced-motion.md`.
+  it is missed: `reduced-motion.md`.
 
 ## Perf budget
 
@@ -99,12 +101,12 @@ as a toy and fights the click target underneath.
 
 ## References
 
-- `references/pointer-patterns.md` — index preview, scene steering, custom cursor,
+- `pointer-patterns.md` — index preview, scene steering, custom cursor,
   magnetic, tilt, and drag mechanics; the single shared pointer loop; the
   `(hover: hover)` / `pointer: coarse` gate.
 - Framer/Motion springs, gestures, `useSpring`, drag:
   `ui-ux:motion-best-practices` + its `references/motion.md`.
-- One writer per property: `../motion-tiers/references/gotchas.md`.
+- One writer per property: `gotchas.md`.
 
 ## Anti-patterns
 

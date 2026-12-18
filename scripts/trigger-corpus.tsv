@@ -25,8 +25,8 @@ gate	ui-ux:a11y-audit	check this page for WCAG accessibility problems
 gate	craft-layer:creative-direction	build a CRM landing page that doesn't look generic
 gate	stack-scan:plugin-scout	which plugins should I install for this repo
 gate	stack-scan:installed-versions	what version of laravel is installed here
-gate	api-design:docs-upkeep	update the README after this change
 gate	code-architecture:plan-before-code	plan the files I need to change before coding
 gate	code-architecture:yagni-check	is this over-engineered
 gate	approaches:approach-deliberation	compare two approaches for the cache layer
-known-miss	ui-ux:motion-best-practices	add a hover transition and reduced-motion fallback to this button
+gate	ui-ux:motion-best-practices	add a hover transition and reduced-motion fallback to this button
+gate	git-workflow:branch-completion	combine these three PRs into one PR

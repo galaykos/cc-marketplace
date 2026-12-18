@@ -2,10 +2,10 @@
 
 > Last verified: 2026-10-26 — https://threejs.org/docs/pages/RenderPipeline.html — npm:three@0.186
 
-Read on demand from the webgl-effects SKILL. Renderer/scene/R3F setup is NOT re-taught
+Read on demand from `webgl-effects.md`. Renderer/scene/R3F setup is NOT re-taught
 here — it lives in `../../threejs-best-practices/SKILL.md`; lazy-load
 and static-fallback rules live in
-`../../motion-tiers/references/webgl-3d.md`. This file is only the
+`webgl-3d.md`. This file is only the
 effect-layer how-to.
 
 ## Postprocessing pipeline — one per renderer
@@ -85,7 +85,7 @@ alternative to three.js — a thin WebGL wrapper with no scene-graph overhead.
   **postprocessing pipeline** — OGL has NO built-in postprocessing/EffectComposer, so the
   moment you need passes (bloom, DOF, composed effects) it is three.js.
 - Either way the lazy-load + static-fallback + reduced-motion rules are unchanged
-  (`../../motion-tiers/references/webgl-3d.md`): OGL is a bundle
+  (`webgl-3d.md`): OGL is a bundle
   lever, not a lower bar for the fallback contract.
 
 ## Verify the effect
