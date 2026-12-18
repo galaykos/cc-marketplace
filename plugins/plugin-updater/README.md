@@ -52,7 +52,7 @@ only. It never refreshes a marketplace, so it knows only the releases the clones
 /plugin-updater:update-plugins             # update this folder's and your user-scope installs, now
 /plugin-updater:update-plugins --all       # every project folder on this machine
 /plugin-updater:update-plugins --all --prune   # also uninstall plugins their marketplace removed
-/plugin-updater:update-plugins --last      # the last background run's log
+/plugin-updater:update-plugins --last      # the log of the run the startup line reported
 ```
 
 Or from a shell, with the same flags:
@@ -66,7 +66,7 @@ bash ~/.claude/plugins/marketplaces/cc-plugins-marketplace/plugins/plugin-update
 | `--all` | Every project folder, not only the current one. Never used by the background run. |
 | `--prune` | Uninstall each matched install whose plugin its marketplace removed (`renames` maps it to `null`), instead of trying to update it. Also matches such installs recorded for a linked git worktree of the folder: `/plugin` appears to count those as the folder's own (inferred from the CLI 2.1.330 bundle), so that one of them makes its marketplace update say "1 plugin failed to update". Its data directory is kept while another install of the plugin remains. Never used by the background run. Not the CLI's own `claude plugin uninstall --prune`, which removes unused dependencies and is never passed. |
 | `--dry-run` | List the installs that would be updated, checked or (with `--prune`) uninstalled, and why. Changes no install. |
-| `--last` | Print the last background run's log. |
+| `--last` | Print the log of the background run the last startup line reported, headed with its time, and name a newer run in one line. Before any run was reported, the newest log. |
 | `--no-refresh` | Skip `claude plugin marketplace update`; compare against the clones as they are. Without it, a dry run also refreshes them. |
 | `--scope user\|project\|local` | Only that scope, and the CLI's built-ins as skipped. Repeatable. |
 | `--project PATH` | Only installs whose project folder is `PATH`, in place of the current folder; no user scope but the CLI's built-ins, as skipped. Repeatable. |

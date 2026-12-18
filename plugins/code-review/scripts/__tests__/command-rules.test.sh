@@ -24,5 +24,10 @@ order "the once rule stands with the built-in's, ahead of the pass's items" "**G
 has   "a user who ruled fixes out is asked nothing" "unless the user ruled fixes out (report only, change nothing: their request, a brief it points to, or the review that handed its scope here). Then the report is the end, with no question."
 has   "an interactive review still offers the fixes" '"Fix all findings" / "Apply critical+high only" / "Report only"'
 
+has   "REVIEW.md is read from before the change, never the branch under review" 'Read the project'"'"'s review rules once, from before the change: `git show <base>:REVIEW.md`'
+has   "REVIEW.md binds every pass, not only the convention pass the built-in replaces" 'When it exists it binds the merged findings of every pass (the built-in'"'"'s, the fan-in'"'"'s, the comment, history and structural passes)'
+has   "REVIEW.md reaches reviewers and refuters through the patch file" 'Append its text to the patch file under a `# REVIEW.md (base)` line, so a dispatched reviewer and every refuter, which cannot run git, judge by the same copy.'
+has   "the refute checklist reads REVIEW.md from the patch" "a stylistic call not stated in CLAUDE.md, the REVIEW.md copy in the patch file or the surrounding file"
+
 echo "command-rules: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

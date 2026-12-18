@@ -8,6 +8,10 @@ whose job is history would be worse than the gap. Adding this file opts the plug
 `scripts/check-version-bumps.sh`'s changelog gate permanently — every bump from here on
 must carry an entry.
 
+## 0.9.5 — 2026-12-18
+
+- **408 and 429 are retried; no other 4xx is.** resilience-design said "never 4xx", while its own eval grader counts 429 as retryable and a 429 carries `Retry-After`. The rule now names 408 (the server gave up waiting for the request) and 429 (rate limited, retried after the `Retry-After` delay when sent) and keeps every other 4xx out. Gap-hunt probe RS1 is closed. Standing: gate — `scripts/__tests__/command-rules.test.sh` pins both codes, the delay and the absence of a blanket rule.
+
 ## 0.9.4 — 2026-12-10
 
 - **`/resilience:review` offers no fixes to a user who ruled them out.** A request, or a brief it points to, that says report only now ends at the report with no question. The review asks nothing either when another command called it or the fixes were already asked for, which it then dispatches. A headless run still reports only, unless the request asked for the fixes, which it now dispatches. When the scope is handed to `/code-review:review`, the ruling goes with it. Standing: recorded; `command-rules.test.sh` pins the text.
