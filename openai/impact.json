@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "61abe2f72c1518310093f5ccea10e496982546453930dfda155ea8fabf964b4d",
-    "reason": "marketplace.json description, context-budget baseline and derivation notes; build.py reads only plugin names and owner from marketplace.json."
+    "digest": "1d1bfcca9fcaac8a4c7799fefbb194f9462f092b7fb448c84e5ebfc31d1817da",
+    "reason": "Repository gate pc_harness_payload and its smoke cases; no build input reads them."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -55,9 +55,9 @@
     "reason": "Native direct-interface workflow. Reuse selected references, resources, scripts per catalog.py."
   },
   "database": {
-    "decision": "adapted",
-    "digest": "f33be943b3f7bf3285382bb5f4091756783dde2798f27cee2d23f161ae00b90d",
-    "reason": "Native review-sql workflow. Reuse selected references, resources, checks per catalog.py."
+    "decision": "shared",
+    "digest": "2dec981b750e90803575870ebb1a26212225c13ce7f264e0a92385cc4061adf3",
+    "reason": "guard.sh is copied into the Codex package (catalog.py PreToolUse guard.sh); Codex gets the rewrite dedupe and a state dir under .cc-artifacts/database."
   },
   "debugging": {
     "decision": "adapted",

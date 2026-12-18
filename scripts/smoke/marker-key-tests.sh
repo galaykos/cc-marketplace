@@ -131,6 +131,13 @@ printf '#!/usr/bin/env bash\nHOOK=plugins/keyed/hooks/h.sh\njq -n %s{session_id:
 # Out of scope: the hook it exercises never reads the key, so the field would be ceremony.
 printf '#!/usr/bin/env bash\nHOOK=plugins/keyless/hooks/h.sh\njq -n %s{session_id:"s1"}%s | bash "$HOOK"\n' "'" "'" \
   > "$HP/scripts/smoke/keyless-tests.sh"
+# A bare hooks/<name>.sh owned by one other plugin: test data unless the harness names that plugin.
+printf 'sid=$(jq -r ".transcript_path // .session_id")\n' > "$HP/plugins/keyed/hooks/only.sh"
+mkdir -p "$HP/plugins/other/scripts/__tests__"
+printf '#!/usr/bin/env bash\nfor p in hooks/only.sh src/app.ts; do jq -n %s{session_id:"s1"}%s; done\n' "'" "'" \
+  > "$HP/plugins/other/scripts/__tests__/bare-data.test.sh"
+printf '#!/usr/bin/env bash\n# drives the keyed plugin\nH=hooks/only.sh; jq -n %s{session_id:"s1"}%s | bash "$H"\n' "'" "'" \
+  > "$HP/plugins/other/scripts/__tests__/bare-named.test.sh"
 # Blessed: deliberately pins the no-transcript_path fallback.
 printf '#!/usr/bin/env bash\n# harness-payload-ok: this file exists to pin the fallback branch\nHOOK=plugins/keyed/hooks/h.sh\njq -n %s{session_id:"s1"}%s | bash "$HOOK"\n' "'" "'" \
   > "$HP/scripts/smoke/blessed-tests.sh"
@@ -146,6 +153,10 @@ case "$hp_out" in *keyless-tests.sh*) fail "hook without a context key is out of
   *) pass "hook without a context key is out of scope" ;; esac
 case "$hp_out" in *blessed-tests.sh*) fail "# harness-payload-ok: exempts the harness" "flagged: $hp_out" ;;
   *) pass "# harness-payload-ok: exempts the harness" ;; esac
+case "$hp_out" in *bare-data.test.sh*) fail "a bare hook name another plugin owns is test data unless the harness names it" "flagged: $hp_out" ;;
+  *) pass "a bare hook name another plugin owns is test data unless the harness names it" ;; esac
+case "$hp_out" in *bare-named.test.sh*) pass "a bare hook name resolves to the plugin the harness names" ;;
+  *) fail "a bare hook name resolves to the plugin the harness names" "got: ${hp_out:-<none>}" ;; esac
 
 ship_hp="$(pc_harness_payload "$ROOT")"
 if [ -z "$ship_hp" ]; then pass "the shipped harnesses all exercise the real payload"
