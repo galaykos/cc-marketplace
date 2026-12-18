@@ -3,6 +3,10 @@
 All notable changes to the `database` plugin. Entries start at 0.8.3; earlier
 releases were not recorded here and are not reconstructed.
 
+## 0.13.2 — 2026-12-18
+
+- **One note per file and finding in a session.** The destructive-SQL note fired on every write of a file whose content held a `DROP TABLE` or a `Schema::drop` call, saying "this change adds" it each time (four times in one session on 2026-12-18, rewriting a guard's own rule table). Within one context (a session, or a subagent's own transcript) a write of the same file with the same finding is now noted once; a different finding in that file, the same finding in another file, and another session are noted as before. Like before, a write gets one finding: a lock hazard beside a drop is not named. A first approach that judged only the lines a Write changed was dropped in review: it missed lines added inside an existing SQL string, deletions that switch a drop on, moved lines, and very large files. Standing: gate — `scripts/__tests__/guard.test.sh`, six cases, the second of which master's hook fails.
+
 ## 0.13.1 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_DB_GUARD` was read for `off` alone, so `=false` left the hook on without a word, though the same value in /config turned it off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.

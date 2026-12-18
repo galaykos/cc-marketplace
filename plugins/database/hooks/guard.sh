@@ -232,6 +232,24 @@ cc_state_root() {
   printf '%s\n' "$1"
 }
 
+# Shared block templates/blocks/plugin-state.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/plugin-state.md
+# cc_plugin_state <root> <name> prints the plugin's own state dir for <root>, a cc_state_root result:
+# CLAUDE_PLUGIN_DATA/<basename>-<cksum>/<name> if non-empty, else <root>/.cc-artifacts/<name>. Status 0; creates nothing.
+# The host keeps one data dir per plugin id, not per project (2.1.282); LC_ALL=C: a UTF-8 tr stops at an invalid byte.
+# Misses: state another plugin, a skill or the user reads must not use it; an event lacking the variable uses the repo.
+cc_plugin_state() {
+  local key sum
+  if [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
+    key=$(printf '%s' "$(basename -- "$1")" | LC_ALL=C tr -c 'A-Za-z0-9_-' '-')
+    sum=$(printf '%s' "$1" | cksum | cut -d' ' -f1)
+    printf '%s/%s-%s/%s\n' "${CLAUDE_PLUGIN_DATA%/}" "$key" "$sum" "$2"
+  else
+    printf '%s/.cc-artifacts/%s\n' "$1" "$2"
+  fi
+  return 0
+}
+
 # Shared block templates/blocks/write-scope.md — edit there, re-paste byte-for-byte.
 # Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/write-scope.md
 # cc_scope_init <state root> sets the roots a written path is judged against, each symlink-resolved: CLAUDE_PROJECT_DIR, which the
@@ -561,6 +579,23 @@ EOF_C
   fi
   [ -n "$file" ] && reason="$reason (file: $file)"
   reason="$reason CC_DB_GUARD=off turns this note off."
+
+  # Once per file and finding in this context: rewriting a file that already holds a drop repeats a note the model already has.
+  ctx=$(printf '%s' "$input" | jq -r '.transcript_path // .session_id // empty' 2>/dev/null)
+  if [ -n "$ctx" ] && [ -n "$file" ]; then
+    [ -n "$cwd" ] || cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
+    if sroot=$(cc_state_root "${cwd:-$PWD}"); then
+      sdir=$(cc_plugin_state "$sroot" database)
+      key=$(printf '%s|%s|%s' "$ctx" "$file" "$hit$lockhit" | cksum | cut -d' ' -f1)
+      [ -e "$sdir/noted-$key" ] && exit 0
+      # A marker that cannot be written costs a repeated note, never a missed one.
+      if mkdir -p "$sdir" 2>/dev/null; then
+        [ -e "$sdir/.gitignore" ] || printf '*\n' > "$sdir/.gitignore" 2>/dev/null
+        find "$sdir" -maxdepth 1 -name 'noted-*' -mmin +1440 -exec rm -f -- {} + 2>/dev/null
+        : > "$sdir/noted-$key" 2>/dev/null
+      fi
+    fi
+  fi
 
   # A note since 0.13.0: writing a file runs no SQL, and an ask stalled unattended runs; command-guard judges the run.
   jq -cn --arg r "$reason" \
