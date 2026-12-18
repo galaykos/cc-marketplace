@@ -550,3 +550,7 @@ session's model, and nothing raises it to its floor. Standing: **recorded**.
 - **design-kit / overseer** — design-kit pairs the UI walk's shots into a before/after page;
   overseer's acceptance protocol is the fuller walk checklist
 - **api-design** — its doc-drift check (`/api-design:drift`), run by hand before finishing; no run step calls it
+
+## Evals
+
+Four cases from the 2026-12-06 review, none measured yet; each case's header states its hypothesis, decision rule and preflight. They run Bash, so they need a host where the Bash sandbox starts inside `claude plugin eval`, their scaffold and a grant: `claude plugin eval ./plugins/task-runner --case negative-control-teeth --scaffold --allow-tools Bash Write Edit --no-publish --trust-plugin --json e1.json`. The two `small-run-review-*` cases compare per-card with range review, both with the plugin, so they run with `--ablation none` and need code-review loaded beside task-runner (their headers say how).

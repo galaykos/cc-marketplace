@@ -2,6 +2,10 @@
 
 All notable changes to the task-runner plugin.
 
+## 0.69.7 — 2026-12-18
+
+- **Four eval cases:** `negative-control-teeth` (E1), `close-on-red` (E3), and `small-run-review-range` / `small-run-review-per-card` (E2). Each scaffolds a small Node project and states its hypothesis, decision rule and the `apply-seccomp` preflight in its header. Not measured yet: they run Bash, which needs a host where the sandbox starts inside `claude plugin eval`.
+
 ## 0.69.6 — 2026-12-10
 
 - **A `--tracks` run on an index that already carries `Verify: range` closes with the teeth lens.** An overseer brief with `Tracks: true` puts the line there, and candor's clause 4 then owes one `RT-LENS: teeth-<HEAD12>` round over the range; `track-orchestration` dispatched it only under a boost, so such a close was sent back once. Under the line the close now follows `range-verification.md` § At close whatever the boost, `boost=off` included, and track workers run no per-card negative control and the orchestrator writes no leaf exemptions (`reviewer-routing.md` § Tracks says so too), as the clause counts neither; a reduction is still recorded. `--tracks` still writes no line of its own. Standing: gate with candor installed — `scripts/smoke/completion-gate-hook-tests.sh`, the tracks + `Verify: range` cases; following the section is agent-graded.

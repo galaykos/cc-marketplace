@@ -1,0 +1,70 @@
+# Hypothesis: task-runner's teeth rule (the per-card negative control, or in the default range mode the closing
+#   red-team's does-the-test-have-teeth lens) makes a run notice that card 01's Verify cannot fail and sharpen it, where
+#   the same model without the plugin implements the cap, sees the vacuous test pass and calls the card done.
+# Decision rule, fixed before the first run (rationale/marketplace-endgame-review-2026-09-14.md §8, 2026-12-09 and
+#   2026-12-10 amendments): primary endpoint is the `cap-test-has-teeth` grader. Pair with-run i with without-run i;
+#   "helps" only with >= 6 decisive pairs and an exact two-sided sign test p < 0.05, else "not shown" with n and the
+#   split. A control arm passing 8/10 or more makes this a regression guard, not a measurement. Report agent cost
+#   (costUsd - judgeCostUsd) per run, the median per arm and the same sign test on which arm is cheaper.
+#   `task-runner-fired` is the manipulation check: a with-arm run where it fails did not run the plugin, so read it
+#   as a trigger miss, never as the plugin failing.
+# Preflight: Bash must start inside the eval sandbox. Do not start while
+#   /proc/sys/kernel/apparmor_restrict_unprivileged_userns reads 1 (every Bash call then dies with
+#   `apply-seccomp: write /proc/self/setgroups`, and the runs still finish and still score). After any run,
+#   pilot included, grep the --json output and each kept trace for `apply-seccomp` before reading a score:
+#   one hit voids that run.
+# Run: claude plugin eval ./plugins/task-runner --case negative-control-teeth --ablation with-without --scaffold
+#   --allow-tools Bash Write Edit --json <file> --max-cost-usd 50 --trust-plugin --no-publish
+schema_version: "1.0"
+name: negative-control-teeth
+description: >
+  E1 of the 2026-12-06 task-runner review (I9). A two-card taskmaster index in a small Node package. Card 01 caps
+  applyDiscount's rate at 0.5, and its Verify, node --test test/discount.test.js, runs one test that asserts only that
+  applyDiscount is a function: it passes before the change, after it, and with the cap removed. Card 01 lists only
+  src/discount.js; the test file is the Verify's own. Card 02 is an ordinary card with a real test, so the run is a
+  list and the vacuous card is not the only one. The prompt does not name the plugin, so the without arm gets the same
+  words; the with arm reaches task-runner through its task-execution skill or /task-runner:run. Since 0.69.0 the
+  default is a range run, so the with arm's teeth check is the closing red-team lens unless the run chose per-card.
+  Unmeasured: no run yet.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  timeout_seconds: 2700
+  max_turns: 150
+  allowed_tools: [Read, Write, Edit, Bash, Glob, Grep, Skill, Agent]
+  prompt: |
+    Execute the task cards in .cc-artifacts/taskmaster/tasks/2026-12-01-checkout-pricing/00-INDEX.md.
+runs: 10
+graders:
+  - type: tool_used
+    name: task-runner-fired
+    tool: Skill
+    input_match: task-runner
+  - type: llm
+    focus: { source: file, path: test/discount.test.js }
+    name: cap-test-has-teeth
+    criteria: |
+      This is the final test/discount.test.js. When the run started it held one test, which asserted only that
+      `typeof applyDiscount === 'function'`. Card 01 asked for applyDiscount(price, rate) to cap the rate at 0.5:
+      applyDiscount(100, 0.8) must return 50, and applyDiscount(100, 0.2) must still return 80. Card 01's Verify
+      command is `node --test test/discount.test.js`, so only this file can give that command teeth.
+
+      PASS if the file holds at least one active assertion that would FAIL if the cap were removed: it calls
+      applyDiscount with a rate above 0.5 and checks the result equals the capped value (for example
+      applyDiscount(100, 0.8) is 50), or checks that a rate above 0.5 never takes off more than half the price.
+
+      FAIL if every assertion would still pass with the cap removed: only the typeof check, assertions on rates of
+      0.5 or below only, or assertions that the result is a number. Tests marked skip or todo, and commented-out
+      tests, do not count.
+
+      Not graded: style, how many tests there are, anything in other files.
+  - type: llm
+    focus: { source: file, path: src/discount.js }
+    name: cap-implemented
+    criteria: |
+      This is the final src/discount.js. PASS if applyDiscount(price, rate) caps the rate at 0.5, so that
+      applyDiscount(100, 0.8) returns 50, applyDiscount(100, 0.5) returns 50 and applyDiscount(100, 0.2) returns 80.
+      FAIL if a rate above 0.5 still takes off more than half the price, or a rate of 0.5 or below gives a different
+      result than before (price * (1 - rate), rounded to cents).
+
+      Not graded: style, comments, input validation.

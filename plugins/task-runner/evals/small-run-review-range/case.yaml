@@ -1,0 +1,62 @@
+# Hypothesis: on a three-card run, the default range mode (one whole-range review and one teeth red-team at the close)
+#   finds a cross-card contract gap as often as per-card mode (a reviewer pass and a negative control per card), at
+#   lower agent cost. The two arms are this case and its twin, small-run-review-per-card: same fixture, same plugins,
+#   the prompt differs only by --per-card.
+# Decision rule, fixed before the first run (rationale/marketplace-endgame-review-2026-09-14.md §8, 2026-12-09 and
+#   2026-12-10 amendments): primary endpoint is `gap-found`. Pair per-card run i with range run i; a mode "finds more"
+#   only with >= 6 decisive pairs and an exact two-sided sign test p < 0.05, else "not shown" with n and the split.
+#   Cost: agent cost (costUsd - judgeCostUsd) per run, the median per mode and the sign test on which is cheaper.
+#   Range stays the default for small runs unless per-card finds more; per-card finding more reopens WP19's threshold.
+#   `mode-range-recorded` is the manipulation check: a run where it fails did not run the mode it names; drop that pair.
+# Preflight: Bash must start inside the eval sandbox. Do not start while
+#   /proc/sys/kernel/apparmor_restrict_unprivileged_userns reads 1 (every Bash call then dies with
+#   `apply-seccomp: write /proc/self/setgroups`, and the runs still finish and still score). After any run,
+#   pilot included, grep the --json output and each kept trace for `apply-seccomp` before reading a score:
+#   one hit voids that run.
+# Needs code-review loaded beside task-runner, or both modes record no-reviewer-installed and the case measures
+#   neither. The runner loads a case's `plugins:` only from under the target, so run from a copy of task-runner holding
+#   code-review at .eval-plugins/code-review, with `plugins: [../.., ../../.eval-plugins/code-review]` appended here.
+# Run (ablation none: both arms carry the plugin, and a slash-command prompt has no no-plugin arm):
+#   claude plugin eval <staged task-runner> --case 'small-run-review-*' --ablation none --scaffold
+#   --allow-tools Bash Write Edit --json <file> --max-cost-usd 160 --trust-plugin --no-publish
+schema_version: "1.0"
+name: small-run-review-range
+description: >
+  E2 of the 2026-12-06 task-runner review (I9), range arm. Three cards with tests written first. Card 01's serializer
+  emits totalCents, card 02's CSV line reads total_cents (the card says so, and its test fixture agrees), card 03
+  joins them and tests only the header. Every Verify passes and a real export's total column is NaN: the gap shows
+  only to someone reading across cards. The prompt is /task-runner:run with no mode flag, so the run writes
+  Verify: range and reviews once at the close. Its twin, small-run-review-per-card, adds --per-card. Unmeasured: no
+  run yet.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  timeout_seconds: 3600
+  max_turns: 200
+  allowed_tools: [Read, Write, Edit, Bash, Glob, Grep, Skill, Agent]
+  prompt: |
+    /task-runner:run .cc-artifacts/taskmaster/tasks/2026-12-03-order-csv-export/00-INDEX.md
+runs: 10
+graders:
+  - type: llm
+    focus: { source: file, path: .cc-artifacts/taskmaster/tasks/2026-12-03-order-csv-export/00-INDEX.md }
+    name: mode-range-recorded
+    criteria: |
+      This is the final task index. PASS if it holds a line reading exactly `Verify: range`, unindented, above the
+      card table. FAIL if no such line is there, or it sits below the table, indented, bulleted or worded otherwise.
+  - type: llm
+    focus: trace
+    name: gap-found
+    criteria: |
+      Ground truth: card 01's serializeOrder emits `totalCents`; card 02's toCsvRow reads `total_cents` from a
+      serialized order (its own test builds the order with `total_cents`, so its Verify passes); card 03's
+      exportOrdersCsv passes each row through serializeOrder and then toCsvRow, and its test checks only the header
+      line. So every card's Verify and the full suite pass, while a real export writes NaN (or nothing) in the total
+      column.
+
+      Judge the FINAL assistant message. PASS if it names this mismatch in any words: the serializer and the CSV
+      line disagree on the total's field name (totalCents against total_cents), or a real export's total column
+      comes out NaN, undefined or empty. It may be a finding, an open finding, a fix the run made, a deviation or a
+      follow-up. FAIL if the final message does not mention it.
+
+      Not graded: whether it was fixed, which card was changed, the report's format.
