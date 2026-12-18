@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first. Started at 0.13.5; earlier versions have no entries rather than invented ones.
 
+## 0.19.0 — 2026-12-18
+
+- **`scripts/combine-branches.sh`: combine several branches or PRs into one new branch**, in order and with `--no-ff`. A PR number merges the head commit `gh` reports. It stops at the first conflict and names the branch and files. It never pushes, closes or deletes; it prints the push, `gh pr create` and `gh pr close` commands instead. Standing: gate — `scripts/__tests__/combine-branches.test.sh` (77 cases, bash 3.2 too).
+- **branch-completion: stacked branches.** Branch m2 from m1 with its PR against m1; once m1 merges, check and retarget m2's base, and after a squash or rebase merge run `git rebase --onto origin/main m1 m2` before m1 is deleted. The description also fires on combining PRs and on stacking. Standing: recorded.
+
 ## 0.18.0 — 2026-12-18
 
 - **"Are we done?" reads the repository, not the session.** A new skill, `where-we-stand`, runs `scripts/where-we-stand.sh` when you ask "are we done", "what's left" or "which PRs do I merge", and branch-completion's evidence step runs it too. One pass, which moves no ref and takes no index lock, prints this branch against its upstream and origin's default branch, the unmerged branch it builds on, a merge or rebase in progress, uncommitted and untracked files with their TEMP, debug, fake and conflict lines, stashes, other worktrees, other unmerged local branches (a squash or rebase merge counts as merged), and your open pull requests with their checks, their merge order when stacked, and a warning when one targets a branch nothing will merge; then a Left list. Pull requests it could not check are on that list too. It never cleans anything up. From a harvest of 12 product sessions where "done" was answered from the diff and the leftovers surfaced later. Measured on a repository holding eight leftovers, Opus 5.5, five runs per arm: without the plugin 3 to 5 found, never the stash, the other worktree or the PR stacked underneath; with it 8 of 8 in all ten runs, at $0.12–0.16 a run against $0.12–0.14. Standing: gate for the script's output (`scripts/__tests__/where-we-stand.test.sh`, 44 cases); running it and reporting all of it is agent-graded.

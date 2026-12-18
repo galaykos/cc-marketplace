@@ -478,3 +478,7 @@ Limits: no fetch, so ahead and behind are as of the last one; ignored files (`.e
 output) are not shown; markers outside the list; other repositories; PRs off GitHub; file
 names git quotes; the harness runs on Linux in CI, and jq older than 1.8 was not run. The
 negative control is the script as first committed, which fails 25 of the 44 cases.
+
+## plugins/git-workflow/scripts/combine-branches.sh
+
+Added 2026-12-18. In 3 of the 12 product sessions harvested that day the person asked to combine open PRs into one, or to start the next milestone from the previous milestone's PR branch; nothing in the marketplace handled more than one branch. Several PRs that each edit one shared file (here `openai/impact.json`) conflict on every sequential merge; one combined branch and one CI round avoid that. What the model gets wrong without it: merging stale local copies instead of the head commit the PR has, pushing or closing the source PRs before the combined one merges, pressing on past a conflict, and writing an unquoted `#12` that the shell reads as a comment. Limits: a stale remote-tracking base, a stacked PR listed without its parent (its commits come in silently), an all-digit branch name read as a PR number; untracked files count as a dirty tree.

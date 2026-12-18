@@ -1,6 +1,6 @@
 ---
 name: branch-completion
-description: Use when implementation on a development branch is finished and the work needs a destination — full-suite verification gate, then merge / PR / keep / discard as explicit evidence-backed choices, executed end to end with no zombie branches.
+description: Use when implementation on a development branch is finished and the work needs a destination, when several branches or PRs should be combined into one PR, or when the next milestone is stacked on a branch not yet merged — full-suite verification gate, then merge / PR / keep / discard as explicit evidence-backed choices, executed end to end with no zombie branches.
 ---
 
 ## Done code is not a done branch
@@ -137,6 +137,50 @@ re-setup at the worst moment. Watching the open PR is Claude Code's own `/stewar
 failures, conflicts, review comments, up to 7 days); `/ship` is commit-to-PR plus that watch,
 without this skill's suite and review gates. Only the user can start either: name `/steward`
 in the finish report, never run it.
+
+## Stacked and combined branches
+
+**The next milestone before this one merges.** Cut it from the unmerged branch and point its PR
+at that branch, so the review shows only the new work:
+
+```bash
+git switch -c m2 m1          # origin/m1 after a fetch, when m1 is not local
+gh pr create --base m1 …
+```
+
+**m1 merges first.** Read where m2's PR points now, `gh pr view <m2> --json baseRefName`; never
+assume it followed. Then go by how m1 merged:
+
+- A merge commit: m1's commits sit on the default branch unchanged. `gh pr edit <m2> --base main`,
+  nothing to rebase.
+- A squash or rebase merge: the default branch holds copies, and m2 still carries m1's originals,
+  which reappear in m2's diff and conflict. Replay only m2's own commits, cutting at the m1 that m2
+  was made from, before `/git-workflow:clean-gone` deletes it:
+
+```bash
+git fetch origin
+git rebase --onto origin/main m1 m2
+git push --force-with-lease origin m2   # rewrites m2: the suite passes and the user says go first
+gh pr edit <m2> --base main
+```
+
+**Several PRs into one.** When the user wants one PR in place of several ("a mega PR"), or several
+branches edit one shared file so each merge conflicts the next, combine them once and run CI once:
+
+```bash
+git fetch origin
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/combine-branches.sh" --base origin/main --into combined/<name> 12 13 feature/x
+```
+
+It makes a new branch from the base and merges each source in the order given with `--no-ff`. A PR
+number merges the head commit `gh` names; quote `'#12'` or write `12`, since a bare `#` starts a
+shell comment. At the first conflict it stops, names the branch and files and leaves the merge in
+progress: resolve it from both sides' intent (Merge protocol, step 2), `git commit --no-edit`, then run
+the merges it printed for the rest. It pushes, opens, closes and deletes nothing. It prints the push,
+`gh pr create` and `gh pr close` commands: run the full suite on the combined branch, push and open
+the PR when the user says so, and close the source PRs only after the combined one merges. Exit
+codes: the script's header. Standing: **gate** for the script
+(`scripts/__tests__/combine-branches.test.sh`); **recorded** for running it and for that order.
 
 ## Keep-open protocol
 
