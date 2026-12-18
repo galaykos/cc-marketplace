@@ -184,7 +184,8 @@ expect "quote excerpt cap: a word past the cap gives way to the next, and one fo
 # The extraction budget: a jq that takes 1 s over the transcript finishes inside QUOTE_EXTRACT_SECONDS (2) and the made-up quote
 #   is judged; one that takes 3 s is killed, and nothing is judged.
 SLOWJQ="$WS/slowjq"; mkdir -p "$SLOWJQ"
-printf '#!/bin/sh\ncase "$*" in *cc-candor-quote*) sleep "${SLOWJQ_S:-0}" ;; esac\nexec %s "$@"\n' "$(command -v jq)" > "$SLOWJQ/jq"; chmod +x "$SLOWJQ/jq"
+# Keyed on the extraction's own program (def shown:), the one jq call the budget bounds; clause 1 runs the same extraction.
+printf '#!/bin/sh\ncase "$*" in *"def shown:"*) sleep "${SLOWJQ_S:-0}" ;; esac\nexec %s "$@"\n' "$(command -v jq)" > "$SLOWJQ/jq"; chmod +x "$SLOWJQ/jq"
 T="$WS/quote-extract.jsonl"; { user "review"; asst "$(quotes 0)"; } > "$T"
 HOOK_ENV="PATH=$SLOWJQ:$PATH SLOWJQ_S=1" expect "quote extraction budget: 1 s of extraction is inside it, the made-up quote blocks" "$P" "$T" 2 "$QUOTE_SUB"
 HOOK_ENV="PATH=$SLOWJQ:$PATH SLOWJQ_S=3" expect "quote extraction budget: 3 s is past it, nothing is judged, the quote passes" "$P" "$T" 0 "__NONE__"

@@ -2,6 +2,10 @@
 
 All notable changes to the `ask-ledger` plugin.
 
+## 0.4.12 — 2026-12-18
+
+- **Fewer things the request never named.** A tag's attribute values (`<hc from="t2p">`) are markup, not names, while prose between angle brackets (`count<limit and limit>0`) is left alone; a capital opening a parenthetical phrase followed by a lowercase word (`(Standing yes: …)`) starts a clause, while names in parentheses (`(Laravel)`, `(Stripe, PayPal)`) still count; plural acronyms (`PRs`, `APIs`, `UIs`, `MCPs`) join the stop list beside their singulars. Each was a final reply sent back to account for a word nobody asked for, in 4 of 12 product sessions mined on 2026-12-18. Standing: gate — `scripts/__tests__/ledger-hook.test.sh`, cases 18a–18f.
+
 ## 0.4.11 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_ASK_LEDGER` was read for `off` alone, so `=false` left the hook on without a word, though the same value in /config turned it off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.

@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "969a0ef70eaca3b2ba4b689a42b704f7c99d11390b7d7105a61936b6ad2b388a",
-    "reason": "Derivation notes of secret-scanning. No build input reads them."
+    "digest": "1227107067f9dc0b66059542747b0496f5cab5723ca3104d4242544efa030654",
+    "reason": "Smoke harness cases for the comment-discipline hook; no build input reads them."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -20,9 +20,9 @@
     "reason": "Native compare-options workflow. Reuse selected references, resources, scripts per catalog.py."
   },
   "ask-ledger": {
-    "decision": "adapted",
-    "digest": "0acaa33b419530a0cf0804854c3cd32aa6f4e9af7361370f80814f80e5e922ba",
-    "reason": "Native audit-scope workflow. Review behavior manually because no plugin files are copied."
+    "decision": "claude-only",
+    "digest": "5d5f614c00fda0557368586539212154aba8bbb366c51c1aeb35c1451314341f",
+    "reason": "ledger.sh name extraction; no ask-ledger file is copied into the Codex build."
   },
   "brain": {
     "decision": "adapted",
@@ -30,9 +30,9 @@
     "reason": "Native map-project workflow. Review behavior manually because no plugin files are copied."
   },
   "candor": {
-    "decision": "adapted",
-    "digest": "6e2c52de3ac0fdc82c72576ef89852d7cbd56f2d512553db679f7573db8d41da",
-    "reason": "Native check-claims workflow. Review behavior manually because no plugin files are copied."
+    "decision": "claude-only",
+    "digest": "b3efa0700b0716d50b01a425fb29d8c40bf17b87f0e18c14d9ffdc149a9c6e1f",
+    "reason": "Stop-hook citation clause reads the transcript tail; the Codex build copies no candor hook."
   },
   "code-architecture": {
     "decision": "adapted",
@@ -40,9 +40,9 @@
     "reason": "Native plan-change workflow. Reuse selected references per catalog.py."
   },
   "code-review": {
-    "decision": "adapted",
-    "digest": "08a9390ef5a9f332521df67450fb2c6ba1232bd56d6e14c52ca68c0f2640b404",
-    "reason": "Native review-diff workflow. Reuse selected references, scripts per catalog.py."
+    "decision": "claude-only",
+    "digest": "81e1425b3ec79b50a828704350c6ab15831d58310cc3ece35c12de7c9dd48cd5",
+    "reason": "hooks/scan.sh comment rule; catalog.py copies only detect-analyzers, quote-check and debt-scan."
   },
   "command-guard": {
     "decision": "shared",
@@ -150,9 +150,9 @@
     "reason": "Native integrate-components workflow. Reuse selected references, resources, checks per catalog.py."
   },
   "ui-ux": {
-    "decision": "adapted",
-    "digest": "22469f6785a847e4653729af1f85cba05d16f85ee0d1937a680398fe32d69856",
-    "reason": "Native audit-interface workflow. Reuse selected references, resources, scripts per catalog.py."
+    "decision": "claude-only",
+    "digest": "33d0938c60a3a719953f8dba93dbbedc7fcbb9bbbcfc38ffff1a4c332139d1a1",
+    "reason": "ui-check.sh Stop hook only; catalog.py copies no ui-ux hook."
   },
   "ultra-deep-research": {
     "decision": "adapted",
