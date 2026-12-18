@@ -5,7 +5,7 @@
 Read on demand from the page-transitions SKILL. The API itself (how
 `document.startViewTransition` works, `@view-transition`, feature-detection, the
 reduced-motion snippet) is NOT re-taught here — it lives in
-`plugins/ui-ux/skills/motion-best-practices/SKILL.md`. This file is only the
+`ui-ux:motion-best-practices`. This file is only the
 router-specific seam: how each framework commits the new DOM so the snapshot is honest.
 
 ## The shared rule
@@ -116,7 +116,7 @@ Read 2026-10-06 from npm and each package's bundle: `swup` 4.10.0, `@swup/a11y-p
   `swup.hooks.before('content:replace', …)`), then build the new page's once it lands (Barba
   `afterEnter`, Swup `page:view`) and call `ScrollTrigger.refresh()`. With Lenis, also reset
   scroll per the SPA-route-change gotcha in
-  `plugins/craft-layer/skills/motion-tiers/references/gotchas.md`.
+  `../../motion-tiers/references/gotchas.md`.
 - **Never hide the container in CSS.** `[data-barba="container"] { opacity: 0 }` or an
   unscoped `.transition-fade { opacity: 0 }` leaves the page blank without JS or when the
   swapper fails; set the hidden state from JS or under the class the swapper adds (Swup's

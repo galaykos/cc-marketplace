@@ -1,7 +1,7 @@
 # Dense-UI patterns — tables, dashboards, stat tiles
 
 Layout and density recipes for CRM/SaaS/admin surfaces. Numbers are starting
-points on a real design-token scale (see `plugins/ui-ux/skills/design-tokens`),
+points on a real design-token scale (see `ui-ux:design-tokens`),
 not fixed pixels. Chart form and color are **not** here — those follow the
 `dataviz` skill. This file owns layout, spacing, grouping, and states.
 

@@ -8,9 +8,9 @@ description: Use when picking HOW to animate a web-app surface — Framer Motion
 This skill picks the animation TIER for a surface and pins its budget; it does not
 re-teach any library's API. Idioms live elsewhere — reference them by path:
 
-- Motion / GSAP / anime.js idioms: `plugins/ui-ux/skills/motion-best-practices/SKILL.md`
-  (+ `plugins/ui-ux/skills/motion-best-practices/references/animejs.md`).
-- Three.js / R3F correctness: `plugins/craft-layer/skills/threejs-best-practices/SKILL.md`.
+- Motion / GSAP / anime.js idioms: `ui-ux:motion-best-practices`
+  (+ `ui-ux:motion-best-practices`'s `references/animejs.md`).
+- Three.js / R3F correctness: `../threejs-best-practices/SKILL.md`.
 - Sprite-sheet authoring detail: `references/sprite.md`.
 
 The net-new value here is the taxonomy, the per-tier budgets, the framework bindings,
@@ -145,7 +145,7 @@ picking a per-surface tier. Two sibling craft skills layer on top of a chosen ti
   named stack (React, Next, Vue, Nuxt, Laravel via Inertia or Livewire).
 - `references/webgl-3d.md` — the 3D lazy-load + static-fallback rules and the arrival
   contract (poster-first; scene-first only as a recorded exception); cites
-  `plugins/craft-layer/skills/threejs-best-practices/SKILL.md` for R3F correctness.
+  `../threejs-best-practices/SKILL.md` for R3F correctness.
 - `references/hosted-runtimes.md` — Spline, Unicorn Studio and Paper Shaders on tier 3: when
   they beat three.js, poster-first arrival, the reduced-motion stop no vendor documents, the
   WebGL context count, vendor hosting, plan terms, CSP, pinning, measured weight.
@@ -166,7 +166,7 @@ picking a per-surface tier. Two sibling craft skills layer on top of a chosen ti
   reverse. Both are mandatory on every surface.
 - **Two tiers on one element** — two engines writing `transform`; one writer per property.
 - **Re-teaching the library** — copying Motion / anime / R3F recipes here instead of
-  referencing `motion-best-practices` / `threejs-best-practices` by path.
+  pointing to `ui-ux:motion-best-practices` / `../threejs-best-practices/SKILL.md`.
 - **GSAP as a tier** — an alternative inside `motion-best-practices`, not one of these
   five tiers; its ScrollTrigger belongs to `scroll-orchestration`.
 - **Bare whileInView reveal** — `opacity:0` gated only on an observer; invisible with

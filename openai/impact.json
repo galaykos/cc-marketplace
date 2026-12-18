@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "a4a3624e2c795708bcf2d63a0c1b2e743746c62d295253620b080660ce5a0e4e",
-    "reason": "rationale/derivations note for the frame size handshake; no build input reads it."
+    "digest": "1ab5453278036620cf2e79b9807215811d17fe6609d13bcfcae5c36cb2b8dbc0",
+    "reason": "rationale/derivations note for the path check; no build input reads it."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -50,9 +50,9 @@
     "reason": "destructive-guard.sh is copied as is (check-command); the mkfs and mktemp rules reach Codex through that copy."
   },
   "craft-layer": {
-    "decision": "adapted",
-    "digest": "36bd07711105f72cd07764540bc0fd0604f55bfe8df5fa45290344566fde9b6e",
-    "reason": "Native direct-interface workflow. Reuse selected references, resources, scripts per catalog.py."
+    "decision": "shared",
+    "digest": "271a88128fd24680367b851b6ea8844a6ba1a8e77937bd1d629a4a75536cc39f",
+    "reason": "GUIDES copies these sections into Codex references; repository paths become file-relative paths or skill names, and component blocks route to ui-libraries skills. Neither path form resolves in the Codex flat references/ layout, no worse than before."
   },
   "database": {
     "decision": "shared",

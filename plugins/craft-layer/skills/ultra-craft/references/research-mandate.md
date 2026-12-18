@@ -65,7 +65,7 @@ Awwwards and dribbble are heavily client-rendered, and two different things come
 them. A `200` whose body is near-empty is a **JS-rendered page, not a refusal**: nothing was
 refused, the page has to run to be seen. Open it read-only in the browser the environment
 already has — that is observation, allowed on any public page whoever owns it, under the
-bounds in `craft-layer/skills/design-research/references/mining-method.md` §2a (no forms,
+bounds in `../../design-research/references/mining-method.md` §2a (no forms,
 sign-ins, paywalls or bot challenges) — and record the row as `browser (observed, …)`.
 
 A real refusal — `403`, a `5xx`, a challenge page, or a shell that still renders nothing in the
@@ -116,7 +116,7 @@ The order is the rule:
    **A near-empty `200` that renders fully in the browser was never a refusal** — it is a
    JS-rendered page. Record it as `browser (observed, …)`, not as an escalation; on a
    third-party origin that read-only view is observation and is allowed
-   (`craft-layer/skills/design-research/references/mining-method.md` §2a). Only a `403`, a
+   (`../../design-research/references/mining-method.md` §2a). Only a `403`, a
    `5xx`, a challenge page, or a shell that stays empty in the browser is a refusal.
 2. **Only then substitute.** If the escalation also fails, or no browser path exists,
    record the attempt AND the escalation outcome, then substitute another source in
@@ -159,7 +159,7 @@ Persist at `craft/reference-board.md`, beside the offer contract and the diverge
 record, in the run's working area (the taskmaster docs area when the project has
 one, otherwise session scratch — never the shipped tree), carrying the run's `Run:`
 stamp on its first line like every other artifact there
-(`craft-layer/skills/creative-direction/references/offer-contract.md` Part 8 —
+(`../../creative-direction/references/offer-contract.md` Part 8 —
 fixed names are findable and collidable in the same move). Echo it to the user
 BEFORE tokens are generated. This is the walkthrough: the user sees what the build
 is about to be, while changing it still costs nothing.

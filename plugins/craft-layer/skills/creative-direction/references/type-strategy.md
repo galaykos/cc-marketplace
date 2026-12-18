@@ -19,10 +19,10 @@ declares NO typeface at all is recorded `SKIP`, not `FAIL`. "A decision was made
 is therefore `agent-graded` — the audit reads for it, no script enforces it.
 
 **Ownership boundary (binding).** Type SCALES — sizes, line-heights, weights,
-measure — are `plugins/ui-ux/skills/design-tokens/SKILL.md`. The static type
+measure — are `ui-ux:design-tokens`. The static type
 CONTRACT — zoom-safe fluid sizing, `text-wrap`, optical sizing, font-loading and
 the licence-tier trap — is
-`plugins/craft-layer/skills/kinetic-typography/references/type-system.md`.
+`../../kinetic-typography/references/type-system.md`.
 Animated type is that skill's body. Generation and preview stay `/ui-ux:theme`.
 This layer decides only WHICH SHAPE OF FACE the brief needs, and hands it on.
 

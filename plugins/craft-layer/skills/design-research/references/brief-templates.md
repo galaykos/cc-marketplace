@@ -5,7 +5,7 @@ ONLY outputs of design-research — plain strings the existing commands already 
 Do not invent a token-intent file; nothing reads one.
 
 Values (hex, px, token names) are NOT set here — the theme brief carries adjectives and
-references, and `/ui-ux:theme` plus `plugins/ui-ux/skills/design-tokens/SKILL.md`
+references, and `/ui-ux:theme` plus `ui-ux:design-tokens`
 resolve them into a real palette and scale.
 
 ---
@@ -50,7 +50,7 @@ Rules:
 
 **Token-system direction (derived by `ui-ux:theming-system`).** Alongside the string above, the
 theme brief carries a compact token-system-direction block whose SHAPE is owned by
-`plugins/ui-ux/skills/theming-system/references/concept-to-tokens.md` —
+`ui-ux:theming-system`'s `references/concept-to-tokens.md` —
 `ui-ux:theming-system` derives it and `/ui-ux:theme` consumes it. Fill it as ROLES and direction
 only (never a value). Follow `concept-to-tokens.md` for the block's exact line format and its
 contents — that file is the single source of the payload's shape; do not restate or summarize
@@ -67,7 +67,7 @@ reaches the palette.
 
 **Consumed by:** `/ui-ux:build` — passed as its `[what-to-build]` argument. The
 ui-ux-engineer worker applies the stack best-practice skill,
-`plugins/ui-ux/skills/design-tokens/SKILL.md` (spacing/type/radius/elevation/motion from
+`ui-ux:design-tokens` (spacing/type/radius/elevation/motion from
 the scale), and `shadcn-theming` when colour is in play. Carry the PATTERNS here.
 
 ```
@@ -163,7 +163,7 @@ Rules:
 - The build task names which offer-spine slots its section carries (plain-language what,
   audience, problem, how-it-works, price, proof, objection, primary CTA), so the pinned
   contract reaches the build instead of stopping at the concept
-  (`plugins/craft-layer/skills/creative-direction/references/offer-contract.md`).
+  (`../../creative-direction/references/offer-contract.md`).
 - Every genuinely open choice was decided, not guessed — staged through whichever staging
   surface is installed, or degraded to a written choice per `section-decisions`. On a
   `one-shot` run the concept and archetype defaults decide, which counts as decided.

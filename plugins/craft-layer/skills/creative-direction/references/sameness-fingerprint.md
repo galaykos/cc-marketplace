@@ -158,7 +158,7 @@ on its weaker pages and absent from its strongest. Agent-graded, like the rows a
   data, lorem or "Project 1" rows, an upscaled raster screenshot. The argued execution is a
   crisp specimen built from the product's own components, fictional-but-specific data
   (`content-depth.md`'s mock carve-out), fixed polarity, cropped with intent — execution
-  rules in `plugins/craft-layer/skills/information-design/references/product-mock.md`
+  rules in `../../information-design/references/product-mock.md`
 - an announcement chip ("New", "Introducing X ›") or a rating/award badge row above the
   headline, carrying no real news
 - floating stat tiles with no referent — a figure with no source, period or subject

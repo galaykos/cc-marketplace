@@ -9,10 +9,10 @@ This skill decides WHETHER a surface needs orchestrated scroll motion and WHICH
 engine drives it — then pins the contract and the budget. It does not re-teach the
 ScrollTrigger API: scrub, pin, parallax, one-trigger-per-scene, `.refresh()`,
 cleanup, and `gsap.matchMedia()` already live in
-`plugins/ui-ux/skills/motion-best-practices/references/gsap.md` — reference it by path.
+`ui-ux:motion-best-practices`'s `references/gsap.md` — point to it; do not restate it.
 
 **GSAP reconciliation:** GSAP is NOT a motion tier. Element and UI animation is a
-tier choice in `plugins/craft-layer/skills/motion-tiers/SKILL.md`. GSAP — via
+tier choice in `../motion-tiers/SKILL.md`. GSAP — via
 ScrollTrigger — IS the scroll-orchestration engine. Different jobs: pick a tier for
 the element, pick a scroll engine for the page. Do not list GSAP as a fifth tier.
 
@@ -55,7 +55,7 @@ different scroll position drift and jitter. Choose ONE contract and never mix:
 
 Never run Lenis AND native-driven CSS scroll timelines on the same axis. The full
 failure mode (scroll-linked motion without a smooth-scroll contract) lives in
-`plugins/craft-layer/skills/motion-tiers/references/gotchas.md` — apply it, do not
+`../motion-tiers/references/gotchas.md` — apply it, do not
 re-bake it here.
 
 ## Lenis — the smooth-scroll substrate
@@ -78,7 +78,7 @@ breaking anchor links and keyboard scroll.
   scroll (a collapsing pin-spacer is the usual cause), so reset BOTH in a rAF and call
   `ScrollTrigger.refresh()`. This is the seam with `page-transitions`; the full rule is
   the SPA-route-change gotcha in
-  `plugins/craft-layer/skills/motion-tiers/references/gotchas.md` — apply it, do not
+  `../motion-tiers/references/gotchas.md` — apply it, do not
   re-bake it.
 
 ## Choose the engine
@@ -96,7 +96,7 @@ Any scroll reveal MUST stay readable with the animation stripped out — no-JS,
 prerender, print, a full-page screenshot, or an observer that never fires. The
 reveal-with-fallback pattern (start visible, hide only once JS is confirmed; pair a
 once-fired reveal with a safety timeout) lives in
-`plugins/craft-layer/skills/motion-tiers/references/gotchas.md` — apply it, do not
+`../motion-tiers/references/gotchas.md` — apply it, do not
 copy it here.
 
 ## RTL / BiDi
@@ -106,7 +106,7 @@ pinned horizontal-scroll direction, the scrub progress mapping, and the parallax
 side — drive them from the resolved `direction`, never a hard-coded pixel sign. A data
 chart pinned in a scrubbed scene stays an **LTR-island** (it reads left→right regardless).
 The full decision + reuse of the i18n base rules:
-`plugins/craft-layer/skills/motion-tiers/references/rtl-bidi.md`.
+`../motion-tiers/references/rtl-bidi.md`.
 
 ## prefers-reduced-motion (mandatory)
 
@@ -139,7 +139,7 @@ Every scroll surface answers this or it does not ship:
 
 - `references/scroll-acts.md` — the pinned act, the scrubbed frame sequence and the
   scroll-revealed panel: budgets, reduced-motion, no-JS and failure states, the no-dialog rule.
-- ScrollTrigger API: `plugins/ui-ux/skills/motion-best-practices/references/gsap.md`.
+- ScrollTrigger API: `ui-ux:motion-best-practices`'s `references/gsap.md`.
 
 ## Anti-patterns
 

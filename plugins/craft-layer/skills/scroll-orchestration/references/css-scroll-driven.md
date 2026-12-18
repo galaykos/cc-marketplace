@@ -45,7 +45,7 @@ as every example here does. Standing: recorded.
 
 - Author the base rule at the VISIBLE end state (`opacity: 1`); the `@supports`
   block layers motion on top. This is the reveal-with-fallback rule from
-  `plugins/craft-layer/skills/motion-tiers/references/gotchas.md` expressed in pure
+  `../../motion-tiers/references/gotchas.md` expressed in pure
   CSS — no observer, so no no-JS blank.
 - A named timeline (`scroll-timeline-name` / `timeline-scope`) links a timeline
   declared on one element to an animation on another when they are not

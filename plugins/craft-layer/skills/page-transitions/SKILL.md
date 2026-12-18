@@ -11,7 +11,7 @@ This skill decides WHETHER a route or page change earns a transition and HOW to
 choreograph it across the frameworks craft-layer targets. It does not re-teach the View
 Transitions API — `document.startViewTransition`, the `@view-transition { navigation }`
 at-rule, feature-detection, and Motion's `animateView` already live in
-`plugins/ui-ux/skills/motion-best-practices/SKILL.md` — reference them by path.
+`ui-ux:motion-best-practices` — point to that skill; do not restate it.
 
 **Reconciliation:** motion-best-practices owns the *API* (how to call the browser's
 view-transition primitives and the reduced-motion snippet). This skill owns the
@@ -70,12 +70,12 @@ not landed yet.
 When the app also runs a smooth-scroll substrate (Lenis) with pinned ScrollTriggers, a
 route change desyncs native scroll from the smooth-scroll position (the collapsing
 pin-spacer) — reset both in a rAF and refresh triggers per the SPA-route-change gotcha in
-`plugins/craft-layer/skills/motion-tiers/references/gotchas.md`. Reference it; do not
+`../motion-tiers/references/gotchas.md`. Reference it; do not
 re-bake it here.
 
 A WebGL canvas, audio or video that must SURVIVE the navigation is not a view transition
 but a persistent layer:
-`plugins/craft-layer/skills/threejs-best-practices/references/webgl-first-site.md`.
+`../threejs-best-practices/references/webgl-first-site.md`.
 
 ## In-page state transitions
 
@@ -129,7 +129,7 @@ No page transition ships without this:
   `view-transition-class`; the name lifecycle helper (assign-before / clear-after).
 - View Transitions API, `@view-transition`, feature-detection, the reduced-motion
   snippet, and Motion `animateView`:
-  `plugins/ui-ux/skills/motion-best-practices/SKILL.md`.
+  `ui-ux:motion-best-practices`.
 
 ## Anti-patterns
 
