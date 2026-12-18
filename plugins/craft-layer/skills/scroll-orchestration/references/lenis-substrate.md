@@ -81,7 +81,7 @@ Lenis owns scroll position; ScrollTrigger must read Lenis, not `window.scrollY`:
 This is the single-scroll-contract in `SKILL.md`. With it, scrub/pin/parallax stay
 locked to the smoothed position. Without it, ScrollTrigger reads native scroll and
 the two positions diverge — the drift/jitter gotcha in
-`plugins/craft-layer/skills/motion-tiers/references/gotchas.md`.
+`../../motion-tiers/references/gotchas.md`.
 
 ## Sticky-safe by design
 

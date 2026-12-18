@@ -13,19 +13,19 @@ When a modal / overlay carries an animation, decide via `sourcing-decision.md`'s
   usually cheaper and more themeable coded than sourced.
 - **Source / commission** — a rich celebratory illustration-animation is a Lottie (`.lottie`) or
   Rive (`.riv`) asset; pick playback via the Vector tier
-  (`plugins/craft-layer/skills/motion-tiers/references/vector.md`) and record its licence
+  (`../../motion-tiers/references/vector.md`) and record its licence
   (`licence-discipline.md`).
 - **Video** — a short overlay video defers sourcing / encoding to
-  `plugins/craft-layer/skills/motion-tiers/references/sprite.md` and is under the licence gate.
+  `../../motion-tiers/references/sprite.md` and is under the licence gate.
 
 ## Mechanics — cited, not taught
 
 The modal's open/close + interaction craft is owned elsewhere; cite by path, never restate:
 
-- enter/exit choreography + reduced-motion → `plugins/craft-layer/skills/motion-tiers/SKILL.md` /
-  `plugins/craft-layer/skills/page-transitions/SKILL.md`;
+- enter/exit choreography + reduced-motion → `../../motion-tiers/SKILL.md` /
+  `../../page-transitions/SKILL.md`;
 - focus-trap, dismiss affordances, restore-focus, `Esc`, backdrop click, `dialog` semantics →
-  `plugins/craft-layer/skills/interaction-fx/SKILL.md` for pointer craft and **`/ui-ux:audit`** for
+  `../../interaction-fx/SKILL.md` for pointer craft and **`/ui-ux:audit`** for
   the dialog / focus a11y contract.
 
 ## Reduced-motion + fallback

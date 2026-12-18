@@ -11,11 +11,11 @@ split text into lines/words/chars, and it does NOT re-bake the invisibility and
 screen-reader traps; both live elsewhere and are referenced by path:
 
 - Split-text mechanics (SplitText per-line/word/char, mask reveals, revert):
-  `plugins/ui-ux/skills/motion-best-practices/references/gsap.md`. Do not
+  `ui-ux:motion-best-practices`'s `references/gsap.md`. Do not
   re-implement. `split-type`, the old non-GSAP option, last published in 2023 —
   treat it as unmaintained.
 - Two traps, referenced not copied, in
-  `plugins/craft-layer/skills/motion-tiers/references/gotchas.md`: gotcha A
+  `../motion-tiers/references/gotchas.md`: gotcha A
   (gradient-clip on split letters → invisible) and gotcha C (`aria-label` only on
   a heading; on a `div`/`span`, a screen-reader-only copy plus `aria-hidden` pieces).
 
@@ -29,7 +29,7 @@ Kinetic type assumes a type system underneath it: fluid sizing that survives zoo
 optical sizing switched on, and fallback metrics matched so the face swaps in without
 shifting layout. An animated headline on top of a system missing those reads worse than
 static type would. Settle it before animating — `references/type-system.md`; the scale,
-line-heights, and measure stay `plugins/ui-ux/skills/design-tokens/SKILL.md`.
+line-heights, and measure stay `ui-ux:design-tokens`.
 
 ## The kinetic-type decision — does the motion earn its cost?
 
@@ -89,10 +89,10 @@ A fixed lead-in with one rotating slot ("We build ___" cycling real synonyms):
 Per-line / word / char reveals are a mechanics problem already solved:
 
 - Recipes: SplitText (`type`, `mask`, `autoSplit`, `revert`, `aria`) in
-  `plugins/ui-ux/skills/motion-best-practices/references/gsap.md`. Pick one owner
+  `ui-ux:motion-best-practices`'s `references/gsap.md`. Pick one owner
   per element; revert on resize / unmount.
 - Two traps you MUST honour, held in
-  `plugins/craft-layer/skills/motion-tiers/references/gotchas.md` — reference,
+  `../motion-tiers/references/gotchas.md` — reference,
   never re-bake: gotcha A — a `background-clip:text` gradient word split into
   transparent child spans paints nothing; keep the accent word ONE gradient
   unit. Gotcha C — split spans make screen readers spell the word out. SplitText's
@@ -106,7 +106,7 @@ Animated type follows reading direction: on a `dir="rtl"` target, split / word r
 stagger right-to-left (reading order) and any entrance x-offset mirrors. But a number,
 metric, currency, or latin token embedded in a kinetic phrase is an **LTR-island**
 (`dir="ltr"`) — never reverse it, or `+212%` becomes `%212+`. The full decision + reuse of
-the i18n base rules: `plugins/craft-layer/skills/motion-tiers/references/rtl-bidi.md`.
+the i18n base rules: `../motion-tiers/references/rtl-bidi.md`.
 
 ## prefers-reduced-motion — mandatory on every pattern
 

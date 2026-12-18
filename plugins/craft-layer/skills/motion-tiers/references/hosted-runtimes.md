@@ -30,7 +30,7 @@ the scene, the player, or both belong to a vendor.
 - **Loses:** 3D as data (a globe of thousands of points, a dependency graph, a 3D heatmap) — it
   needs instancing, picking and a table twin (`threejs-best-practices`); an interaction-heavy scene
   whose state lives in your app (configurator, drag-to-place); a canvas persisting across routes
-  (`plugins/craft-layer/skills/threejs-best-practices/references/webgl-first-site.md`); anything
+  (`../../threejs-best-practices/references/webgl-first-site.md`); anything
   that must own the renderer, disposal or the loop — the vendor owns those.
 - For decoration, try them in this order: a preset (no remote host), then a hosted scene, then hand-built three.js.
 - **Not Vanta.js.** `vanta` last published 0.5.24 on 2022-09-16. It takes three from `window.THREE`
@@ -98,7 +98,7 @@ Unicorn's agent reference uses reduced motion only to lower a glow variable — 
 stopping.
 
 Standing: gate when the craft-gates suite runs — "canvas: no <canvas> keeps animating" in
-`plugins/craft-layer/template/craft-gates/gates.spec.ts` samples up to four visible canvases
+`../../../template/craft-gates/gates.spec.ts` samples up to four visible canvases
 (open shadow roots included, so `<spline-viewer>` counts) 400ms apart under reduced motion. A
 fifth canvas, or motion under 0.1% of its pixels, passes unseen.
 
@@ -150,7 +150,7 @@ Standing: recorded.
   and "Personal and non-commercial use"; Legend: "Unlimited publishes without logo watermark",
   "Commercial license". A company site on Unicorn's free plan is outside its use terms, not merely
   branded. Record host, plan and watermark status on the provenance record
-  (`plugins/craft-layer/skills/asset-sourcing/references/licence-discipline.md`).
+  (`../../asset-sourcing/references/licence-discipline.md`).
 - **Licences.** The Unicorn SDK is proprietary: "Permission is granted to use this software only
   for integration with legitimate Unicorn Studio projects." The `@splinetool/*` packages publish
   no licence field on npm. Paper Shaders is Apache-2.0 and allows commercial use "without visible

@@ -12,8 +12,8 @@ framework-independent; the binding below picks the idiomatic package for that st
 you do not, e.g., hand-roll Framer Motion in Vue when `motion-v` exists.
 
 Library idioms stay in the owning skills — this is a routing table, not an API guide:
-`plugins/ui-ux/skills/motion-best-practices/SKILL.md` and
-`plugins/craft-layer/skills/threejs-best-practices/SKILL.md`.
+`ui-ux:motion-best-practices` and
+`../../threejs-best-practices/SKILL.md`.
 
 ## The matrix
 

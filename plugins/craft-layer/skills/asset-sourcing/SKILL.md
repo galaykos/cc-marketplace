@@ -11,19 +11,19 @@ of that choice. It does not author the asset, re-teach a runtime, or theme it. T
 jobs belong to neighbours:
 
 - Sprite-sheet / raster-frame authoring:
-  `plugins/craft-layer/skills/motion-tiers/references/sprite.md`; background video
-  playback: `plugins/craft-layer/skills/motion-tiers/references/video.md`.
+  `../motion-tiers/references/sprite.md`; background video
+  playback: `../motion-tiers/references/video.md`.
 - Lottie-vs-Rive vector-motion playback + budget:
-  `plugins/craft-layer/skills/motion-tiers/references/vector.md`.
+  `../motion-tiers/references/vector.md`.
 - Three.js / R3F 3D correctness and the Tier-3 poly/texture budget:
-  `plugins/craft-layer/skills/threejs-best-practices/SKILL.md`.
+  `../threejs-best-practices/SKILL.md`.
 - Token / `currentColor` theming of an asset:
-  `plugins/ui-ux/skills/design-tokens/SKILL.md`.
+  `ui-ux:design-tokens`.
 - Typeface-as-motion and variable-font selection:
-  `plugins/craft-layer/skills/kinetic-typography/SKILL.md`.
+  `../kinetic-typography/SKILL.md`.
 - Modal mechanics (focus-trap, enter/exit, reduced-motion): `motion-tiers`,
-  `plugins/craft-layer/skills/interaction-fx/SKILL.md`,
-  `plugins/craft-layer/skills/page-transitions/SKILL.md`.
+  `../interaction-fx/SKILL.md`,
+  `../page-transitions/SKILL.md`.
 - Dialog / focus-order a11y of an overlay: `/ui-ux:audit`.
 
 The net-new value here is the source decision, the categorical taxonomy, and the
@@ -142,7 +142,7 @@ and a run that never dispatches the audit ships it unchecked. Both apply on top 
   served from the authoring tool's origin — is a SOURCED asset even when the team built the
   scene, with plan and licence terms (watermark tier, commercial-use clause, who hosts the
   file); its record names host, plan and watermark. Name it here only by that category; the
-  named runtimes live in `plugins/craft-layer/skills/motion-tiers/references/hosted-runtimes.md`.
+  named runtimes live in `../motion-tiers/references/hosted-runtimes.md`.
 - **Shipping an asset** — this skill decides sourcing; it NEVER ships an actual icon
   set, model, or image. Ship an asset and it has become a catalog — stop and re-scope
   to categories + selection criteria.

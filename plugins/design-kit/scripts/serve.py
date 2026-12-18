@@ -113,7 +113,9 @@ ARTIFACT_PAGE = re.compile(r"artifacts/([a-z0-9-]+)\.html")
 VERSION_N = re.compile(r"[1-9][0-9]{0,8}")
 FRAME_TAG = b"<script data-design-kit-frame>" + _read_beside("frame.js") + b"</script>"
 CONTENT, PAGE_EXT = isolate.CONTENT, isolate.PAGE_EXT  # render-check.py reads both from here
-FRAME_WAIT_S = 0.05
+FRAME_WAIT_S = 0.3  # the longest a framed page's own part waits for its frame's parent to say the frame has a size (/_sized)
+FRAME_FLOOR_S = 0.05  # and the least: a /_sized from another load of the same path, or a gallery thumbnail, gets the old fixed wait
+SIZING, SIZING_LOCK = {}, threading.Lock()  # a framed GET's path: the events of its requests still waiting
 POLL_S = 0.1  # how often a stream looks: changes under 0.2 s apart are one burst
 QUIET_S = 0.3  # a burst is told once nothing changed this long
 BURST_MAX_S = 2.0  # or once it has gone on this long since its first change, so writes under QUIET_S apart never starve a stream
@@ -1103,12 +1105,29 @@ class Handler(SimpleHTTPRequestHandler):
             body = isolate.inject(fh.read(), FRAME_TAG)
         self._head(len(body), "text/html; charset=utf-8")
         if mode == "f" and self.command == "GET":
-            # Chrome sizes a frame in a process of its own only after its document began: the page's own script waits for that size.
-            at = body.find(FRAME_TAG) + len(FRAME_TAG)
-            self.wfile.write(body[:at])
-            time.sleep(FRAME_WAIT_S)
+            # Chrome sizes a frame in a process of its own only after its document began: the page's own script waits until the viewer says the frame has a size.
+            # A gallery thumbnail is not held past the floor: its held responses would take the connections its gallery's /_sized needs.
+            at, key, sized = body.find(FRAME_TAG) + len(FRAME_TAG), split_target(self.path)[0], threading.Event()
+            with SIZING_LOCK:
+                SIZING.setdefault(key, set()).add(sized)
+            try:
+                self.wfile.write(body[:at])
+                began = time.monotonic()
+                if not self._from_gallery():
+                    sized.wait(FRAME_WAIT_S)
+                time.sleep(max(0.0, FRAME_FLOOR_S - (time.monotonic() - began)))
+            finally:
+                with SIZING_LOCK:
+                    SIZING.get(key, set()).discard(sized)
+                    if not SIZING.get(key):
+                        SIZING.pop(key, None)
             body = body[at:]
         return io.BytesIO(body)
+
+    def _from_gallery(self):
+        """True when the Referer is the gallery: /_gallery, or / while the docroot has no index.html."""
+        ref = urlsplit(self.headers.get("Referer") or "").path
+        return ref == "/_gallery" or (ref == "/" and not os.path.isfile(os.path.join(self.root, "index.html")))
 
     def _page_file(self, page):
         """The file of the page with this docroot-relative name, or None when there is none."""
@@ -1184,6 +1203,11 @@ class Handler(SimpleHTTPRequestHandler):
             return self._versions(query)
         if path == "/_index.json":
             return self._json(_walk_pages(self.root))
+        if path == "/_sized":
+            with SIZING_LOCK:
+                for sized in SIZING.get((parse_qs(query).get("p") or [""])[0], ()):
+                    sized.set()
+            return self._empty(HTTPStatus.NO_CONTENT)
         if path == "/_notes":
             why = self._not_local("notes", "read")
             if why:

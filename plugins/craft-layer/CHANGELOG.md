@@ -7,6 +7,10 @@ build that previously passed. Earlier versions have no entries rather than
 invented ones — a backfilled history in the file whose job is history is worse
 than an honest starting point.
 
+## 0.62.5 — 2026-12-18
+
+- **Every path a skill tells you to open exists in an install.** 124 lines in craft-layer's skills, and two in its commands, sent the reader to `plugins/craft-layer/…`, `craft-layer/skills/…` or `plugins/ui-ux/…`, paths only this repository has: an installed plugin found nothing there. A path into this plugin is now relative to the file that holds it (`../motion-tiers/references/gotchas.md`), as the reference files already wrote them; another plugin's file is named by its skill (`ui-ux:motion-best-practices`, `ui-ux:theming-system`'s `references/accent-system.md`). A component block is routed to its library's skill under the right plugin (`ui-libraries:<library>-best-practices`, shadcn under `ui-ux`), not to a `ui-ux:` name that does not exist. Gap-hunt probe CL1 is closed. Standing: gate — `scripts/__tests__/command-rules.test.sh` fails on a repository path (`plugins/…` or a bare `craft-layer/skills/…`) in a skill, command or agent outside a line labelled as a marketplace repository citation, and on a `../` path that does not resolve from its file inside this plugin.
+
 ## 0.62.4 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_BOOST` and `CRAFT_BOOST` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.

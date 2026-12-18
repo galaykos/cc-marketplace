@@ -8,8 +8,8 @@ description: Use when a surface needs real 2D physics, objects that fall, collid
 This skill decides WHETHER a surface needs a real 2D physics simulation (versus a spring
 or tween) and HOW to run one within budget. It does not re-teach spring/tween motion —
 Framer/Motion springs and gesture drag live in
-`plugins/ui-ux/skills/motion-best-practices/SKILL.md` — and it honours the one-writer trap
-in `plugins/craft-layer/skills/motion-tiers/references/gotchas.md`. Reference both by path.
+`ui-ux:motion-best-practices` — and it honours the one-writer trap
+in `../motion-tiers/references/gotchas.md`. Point to both; do not restate them.
 
 **Reconciliation with motion-tiers:** physics-motion is a motion SOURCE / engine — like
 scroll-orchestration is a scroll engine — not a `motion-tiers` rendering tier. The
@@ -82,8 +82,8 @@ weight, collision, or inertia is the point.
 
 - `references/physics-patterns.md` — matter.js engine/world setup, the body↔DOM sync, the
   mouse/drag constraint, walls, sleeping, canvas rendering, and the rapier (wasm) alt.
-- Spring/tween alternative + gesture drag: `plugins/ui-ux/skills/motion-best-practices/SKILL.md`.
-- One writer per property: `plugins/craft-layer/skills/motion-tiers/references/gotchas.md`.
+- Spring/tween alternative + gesture drag: `ui-ux:motion-best-practices`.
+- One writer per property: `../motion-tiers/references/gotchas.md`.
 
 ## Anti-patterns
 

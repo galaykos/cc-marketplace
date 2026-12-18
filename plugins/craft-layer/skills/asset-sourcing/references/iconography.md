@@ -15,7 +15,7 @@ Judge and pick an icon system on:
 - **Fill vs stroke** — pick one as the default; a mixed set reads as borrowed.
 
 A single off-the-shelf set used untouched is a sameness-fingerprint default
-(`plugins/craft-layer/skills/creative-direction/references/sameness-fingerprint.md`) — customise
+(`../../creative-direction/references/sameness-fingerprint.md`) — customise
 weight/grid, or commission the brand-defining marks, so the iconography is a choice, not a default.
 
 ## Deliver: icon-font vs inline-SVG vs SVG-sprite

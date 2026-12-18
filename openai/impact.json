@@ -1,7 +1,7 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "53b6d45d797fc572a03bf0f40c9b3ea4a116c5ba58e39ca942c567f835d5f763",
+    "digest": "b6e6b3fddb899ce378dbaaa87f5f05758e21252443db1783cf9f83b767512f6f",
     "reason": "templates/reminder-hook.sh.tmpl (renders only Claude Code hooks), the smoke harness and a derivation note."
   },
   "all-plugins": {
@@ -50,14 +50,14 @@
     "reason": "destructive-guard.sh is copied as is (check-command); the mkfs and mktemp rules reach Codex through that copy."
   },
   "craft-layer": {
-    "decision": "adapted",
-    "digest": "36bd07711105f72cd07764540bc0fd0604f55bfe8df5fa45290344566fde9b6e",
-    "reason": "Native direct-interface workflow. Reuse selected references, resources, scripts per catalog.py."
+    "decision": "shared",
+    "digest": "271a88128fd24680367b851b6ea8844a6ba1a8e77937bd1d629a4a75536cc39f",
+    "reason": "GUIDES copies these sections into Codex references; repository paths become file-relative paths or skill names, and component blocks route to ui-libraries skills. Neither path form resolves in the Codex flat references/ layout, no worse than before."
   },
   "database": {
-    "decision": "adapted",
-    "digest": "f33be943b3f7bf3285382bb5f4091756783dde2798f27cee2d23f161ae00b90d",
-    "reason": "Native review-sql workflow. Reuse selected references, resources, checks per catalog.py."
+    "decision": "shared",
+    "digest": "2dec981b750e90803575870ebb1a26212225c13ce7f264e0a92385cc4061adf3",
+    "reason": "guard.sh is copied into the Codex package (catalog.py PreToolUse guard.sh); Codex gets the rewrite dedupe and a state dir under .cc-artifacts/database."
   },
   "debugging": {
     "decision": "adapted",
@@ -65,9 +65,9 @@
     "reason": "Native isolate-failure workflow. Reuse selected scripts per catalog.py."
   },
   "design-kit": {
-    "decision": "adapted",
-    "digest": "086dfdf0ea0309315104ff70c7b0552a95787424ee30d72ce8040d4392938230",
-    "reason": "Native build-preview workflow. Reuse selected resources per catalog.py."
+    "decision": "shared",
+    "digest": "85b3437e0d23bfe6a64f647500a4ffa94000f449297dbc4e354cbf22dfe51006",
+    "reason": "serve.py, frame.js and viewer.js are copied into the Codex build-preview package unchanged; Codex previews get the size handshake with the 50 ms floor."
   },
   "devops": {
     "decision": "adapted",

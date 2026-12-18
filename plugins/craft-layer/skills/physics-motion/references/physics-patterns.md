@@ -8,9 +8,9 @@
 > 2026-09-25 — active. The API notes below were not re-read in this pass.
 
 Read on demand from the physics-motion SKILL. The spring/tween alternative (when NOT to
-use physics) lives in `plugins/ui-ux/skills/motion-best-practices/SKILL.md`; the
+use physics) lives in `ui-ux:motion-best-practices`; the
 one-writer-per-property trap lives in
-`plugins/craft-layer/skills/motion-tiers/references/gotchas.md`. This file is the
+`../../motion-tiers/references/gotchas.md`. This file is the
 engine how-to.
 
 ## One world, one loop

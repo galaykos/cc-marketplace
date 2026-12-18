@@ -7,7 +7,7 @@ archetype→mood MAPPING and a don't-repeat-recent-hues NUDGE. It emits DIRECTIO
 **Ownership boundary (binding).** Colour and accent DIRECTION — the brand hue family,
 warmth, light/dark priority, surface chroma — live in `design-research` (its token-direction
 extraction; the briefer). The accent-contrast DERIVATION is owned by `ui-ux:theming-system`
-(`plugins/ui-ux/skills/theming-system/references/accent-system.md`), not design-research and not this
+(`ui-ux:theming-system`'s `references/accent-system.md`), not design-research and not this
 layer. This layer does NOT restate or duplicate any of them. Generation of actual palette
 values stays `/ui-ux:theme` / `shadcn-theming`.
 

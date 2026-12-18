@@ -39,7 +39,7 @@ move is available and when it fits; the concrete move is brief-derived.
 - **Scroll device** — how scroll drives meaning (pinned scrollytelling / horizontal act /
   scrub-reveal / parallax depth / section morph). When: the sequence itself is part of the
   argument; never for decoration (see `scroll-orchestration`, and
-  `plugins/craft-layer/skills/scroll-orchestration/references/scroll-acts.md` for what an act costs and what it owes).
+  `../../scroll-orchestration/references/scroll-acts.md` for what an act costs and what it owes).
 - **Type treatment** — how type behaves (variable-axis / kinetic reveal / oversized
   editorial / rotating slot / annotation). When: type is a focal element and motion serves
   reading (see `kinetic-typography`; one focal type animation per surface).
@@ -55,7 +55,7 @@ move is available and when it fits; the concrete move is brief-derived.
   honouring reduced-motion — and none-by-design is the legitimate default; execution
   belongs to `motion-tiers` and `kinetic-typography`. A counterweighted preloader's loader
   contract — progress from real loading, a hard cap, the words in the served HTML — is owned
-  by `plugins/craft-layer/skills/threejs-best-practices/references/webgl-first-site.md`.
+  by `../../threejs-best-practices/references/webgl-first-site.md`.
 
 Each category points at the craft skill that OWNS its execution — this taxonomy chooses
 the KIND of move; the tier/engine skills build it.

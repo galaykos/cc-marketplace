@@ -6,14 +6,14 @@ Read on demand from the threejs-best-practices SKILL when a scene SHOWS DATA ins
 app — a globe of regions, a 3D dependency graph, a bin heatmap, a model with issue
 markers — rather than decorating a marketing page. Renderer, loop and disposal rules stay
 in the SKILL; the lazy-load and poster contract stays in
-`plugins/craft-layer/skills/motion-tiers/references/webgl-3d.md`.
+`../../motion-tiers/references/webgl-3d.md`.
 
 ## First: does the data need a third dimension?
 
 Occlusion and perspective distort comparison; a 2D map, heatmap or table reads values
 more accurately. Use 3D when the third dimension IS the data (a physical layout, a
 building model, a network whose shape is the point). Otherwise the chart-vs-table call
-belongs to `plugins/craft-layer/skills/information-design/SKILL.md`.
+belongs to `../../information-design/SKILL.md`.
 
 ## One draw call per mark type
 

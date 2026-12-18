@@ -12,7 +12,7 @@ decoration; a dashboard where everything shouts says nothing.
 
 Scope: hierarchy, density, and the chart/table/stat-tile decision. Out of scope:
 chart form and colour (the `dataviz` skill owns those), design tokens
-(`plugins/ui-ux/skills/design-tokens`), and motion detail
+(`ui-ux:design-tokens`), and motion detail
 (`../motion-tiers/SKILL.md`). Full layout recipes live in
 `references/dense-ui-patterns.md`.
 

@@ -10,12 +10,12 @@ description: Use when adding a postprocessing pass or custom shader to a Three.j
 This skill decides WHETHER a postprocessing pass or custom shader earns the GPU cost and
 WHICH effect layer to add — then pins the pipeline and budget. It does not re-teach
 Three.js: the renderer choice, TSL shader authoring (`three/tsl`), disposal,
-and the render loop live in `plugins/craft-layer/skills/threejs-best-practices/SKILL.md`; the
+and the render loop live in `../threejs-best-practices/SKILL.md`; the
 lazy-load contract, the two-render static fallback, and capability gating live in
-`plugins/craft-layer/skills/motion-tiers/references/webgl-3d.md` — reference both by path.
+`../motion-tiers/references/webgl-3d.md` — reference both by path.
 
 **Reconciliation with motion-tiers Tier 3:** Tier 3
-(`plugins/craft-layer/skills/motion-tiers/SKILL.md`) decides whether to be 3D at all and
+(`../motion-tiers/SKILL.md`) decides whether to be 3D at all and
 owns lazy-load + static fallback + the KB budget. This skill is the EFFECT LAYER *once
 you are already in a 3D scene* — the shader/post pipeline on top. It is not a fifth tier
 and does not restate the lazy/fallback rules; it defers them to webgl-3d.md.
@@ -70,7 +70,7 @@ Standing: recorded — no gate reads which pipeline a scene uses.
 - ONE writer per uniform (see gotchas "one writer per property") and update on the render
   loop's cadence — do not write uniforms from a second rAF.
 - Feed scroll progress from the existing scroll contract
-  (`plugins/craft-layer/skills/scroll-orchestration/SKILL.md`); this skill consumes the
+  (`../scroll-orchestration/SKILL.md`); this skill consumes the
   progress, it does not own the scroll loop.
 
 ## WebGPU/TSL default, WebGL fallback
@@ -115,13 +115,13 @@ Standing: recorded — no gate reads which pipeline a scene uses.
 - `references/effect-pipeline.md` — the postprocessing pipeline wiring, driving uniforms
   from scroll/pointer, and the GLSL→TSL port checklist.
 - Renderer, TSL authoring, disposal, render loop, R3F:
-  `plugins/craft-layer/skills/threejs-best-practices/SKILL.md`.
+  `../threejs-best-practices/SKILL.md`.
 - Lazy-load contract, two-render static fallback, capability gating, KB budget:
-  `plugins/craft-layer/skills/motion-tiers/references/webgl-3d.md`.
-- Scroll progress source: `plugins/craft-layer/skills/scroll-orchestration/SKILL.md`.
+  `../motion-tiers/references/webgl-3d.md`.
+- Scroll progress source: `../scroll-orchestration/SKILL.md`.
 - One fixed canvas with planes tracking DOM rects, scroll velocity as a uniform:
-  `plugins/craft-layer/skills/threejs-best-practices/references/webgl-first-site.md`.
-  One-writer-per-property: `plugins/craft-layer/skills/motion-tiers/references/gotchas.md`.
+  `../threejs-best-practices/references/webgl-first-site.md`.
+  One-writer-per-property: `../motion-tiers/references/gotchas.md`.
 
 ## Anti-patterns
 

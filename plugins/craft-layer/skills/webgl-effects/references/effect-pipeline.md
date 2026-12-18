@@ -3,9 +3,9 @@
 > Last verified: 2026-10-26 — https://threejs.org/docs/pages/RenderPipeline.html — npm:three@0.186
 
 Read on demand from the webgl-effects SKILL. Renderer/scene/R3F setup is NOT re-taught
-here — it lives in `plugins/craft-layer/skills/threejs-best-practices/SKILL.md`; lazy-load
+here — it lives in `../../threejs-best-practices/SKILL.md`; lazy-load
 and static-fallback rules live in
-`plugins/craft-layer/skills/motion-tiers/references/webgl-3d.md`. This file is only the
+`../../motion-tiers/references/webgl-3d.md`. This file is only the
 effect-layer how-to.
 
 ## Postprocessing pipeline — one per renderer
@@ -44,7 +44,7 @@ effect-layer how-to.
   GLSL ES forbids initialisers on `uniform` declarations (GLSL ES 3.20 §4.3), so
   `uniform float uAmp = 0.05;` compiles on desktop GLSL and fails in WebGL.
 - Scroll progress comes from the existing scroll contract
-  (`plugins/craft-layer/skills/scroll-orchestration/SKILL.md`) — read the smoothed
+  (`../../scroll-orchestration/SKILL.md`) — read the smoothed
   progress it already produces; do not start a second scroll/rAF loop for the shader
   (one-writer-per-property, `motion-tiers/references/gotchas.md`).
 - Pointer: normalise to −1..1 in a single pointermove handler, lerp toward the target in
@@ -54,7 +54,7 @@ effect-layer how-to.
   `matchMedia('(prefers-reduced-motion: reduce)')`.
 - `uVelocity` (scroll speed for smear or distortion): read from the same scroll loop as
   `uProgress`. DOM-synced planes on one fixed canvas — measure, sync, scroll — are in
-  `plugins/craft-layer/skills/threejs-best-practices/references/webgl-first-site.md`.
+  `../../threejs-best-practices/references/webgl-first-site.md`.
 
 ## GLSL → TSL port checklist
 
@@ -85,7 +85,7 @@ alternative to three.js — a thin WebGL wrapper with no scene-graph overhead.
   **postprocessing pipeline** — OGL has NO built-in postprocessing/EffectComposer, so the
   moment you need passes (bloom, DOF, composed effects) it is three.js.
 - Either way the lazy-load + static-fallback + reduced-motion rules are unchanged
-  (`plugins/craft-layer/skills/motion-tiers/references/webgl-3d.md`): OGL is a bundle
+  (`../../motion-tiers/references/webgl-3d.md`): OGL is a bundle
   lever, not a lower bar for the fallback contract.
 
 ## Verify the effect

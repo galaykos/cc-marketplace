@@ -45,7 +45,7 @@ animating font axes; WHEN to animate type at all is the SKILL's decision.
 - Scroll-linked: `.kt { animation: thicken linear both; animation-timeline:
   scroll(); }` with `@keyframes thicken { to { --wght:800 } }`, or a GSAP
   ScrollTrigger `scrub` tween on `--wght` (ScrollTrigger detail lives in
-  `plugins/ui-ux/skills/motion-best-practices/references/gsap.md`).
+  `ui-ux:motion-best-practices`'s `references/gsap.md`).
 - Hover / focus: `.kt:hover, .kt:focus-visible { --wght:700; --wdth:90 }` with a
   `transition:--wght .25s, --wdth .25s`. Keep it short and to one or two axes.
 - Cost: an axis change reflows the glyph outline (layout + paint), unlike
