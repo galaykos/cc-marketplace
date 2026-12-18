@@ -95,6 +95,11 @@ assert_fires "fires: code wrapped in a doc block is still commented-out code" \
  * const total = items.reduce((sum, item) => sum + item.price, 0);
  */
 export function total(items: Item[]): number { return 0; }')" "commented-out code"
+assert_fires "fires: a semicolon-free control line in a doc block is still code" \
+  "$(envelope Write /tmp/proj/Names.kt '/**
+ * if (user != null) return user.name else return default
+ */
+fun name(user: User?): String = ""')" "commented-out code"
 # ---- 1. fires on the six patterns, across all three tool shapes ---------------------
 assert_fires "fires: comment restating the next line (Write/content)" \
   "$(envelope Write /tmp/proj/a.js '// increment the counter

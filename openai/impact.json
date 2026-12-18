@@ -1,7 +1,7 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "806709cc9edfd2749f58f7394cf8d9d28f7dbfc512f8ec634f25fa4c83c03ad2",
+    "digest": "1227107067f9dc0b66059542747b0496f5cab5723ca3104d4242544efa030654",
     "reason": "Smoke harness cases for the comment-discipline hook; no build input reads them."
   },
   "all-plugins": {
@@ -21,7 +21,7 @@
   },
   "ask-ledger": {
     "decision": "claude-only",
-    "digest": "d4601c0684a325d25d96edfc190e34eca3f7282869a3da041a133e1b9e743dd8",
+    "digest": "5d5f614c00fda0557368586539212154aba8bbb366c51c1aeb35c1451314341f",
     "reason": "ledger.sh name extraction; no ask-ledger file is copied into the Codex build."
   },
   "brain": {
@@ -31,7 +31,7 @@
   },
   "candor": {
     "decision": "claude-only",
-    "digest": "eb05521ae59267f560baba9a9259a2dd50f62e95b2d3d44dd733676146a95471",
+    "digest": "b3efa0700b0716d50b01a425fb29d8c40bf17b87f0e18c14d9ffdc149a9c6e1f",
     "reason": "Stop-hook citation clause reads the transcript tail; the Codex build copies no candor hook."
   },
   "code-architecture": {
@@ -41,7 +41,7 @@
   },
   "code-review": {
     "decision": "claude-only",
-    "digest": "7f11731c6ebb04a2bcef216dcd3c74bf6cdf7a478f37ee691036e58ba3412989",
+    "digest": "81e1425b3ec79b50a828704350c6ab15831d58310cc3ece35c12de7c9dd48cd5",
     "reason": "hooks/scan.sh comment rule; catalog.py copies only detect-analyzers, quote-check and debt-scan."
   },
   "command-guard": {
@@ -151,7 +151,7 @@
   },
   "ui-ux": {
     "decision": "claude-only",
-    "digest": "5c023a28ec1f3e72bc08a1affcfa543cc8244d17517284cb1becd3332d0b5459",
+    "digest": "33d0938c60a3a719953f8dba93dbbedc7fcbb9bbbcfc38ffff1a4c332139d1a1",
     "reason": "ui-check.sh Stop hook only; catalog.py copies no ui-ux hook."
   },
   "ultra-deep-research": {

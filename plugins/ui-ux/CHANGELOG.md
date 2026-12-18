@@ -6,7 +6,7 @@ rather than invented ones.
 
 ## 0.35.6 — 2026-12-18
 
-- **The browser check stays out of IDE resources and task-runner runs.** HTML under `intentionDescriptions/`, `inspectionDescriptions/`, `postfixTemplates/` or `fileTemplates/` (an IntelliJ plugin's descriptions, shown inside the IDE) is no longer a UI edit; a server template under `src/main/resources/templates/` still is. While a task-runner run this session registered is active, the check prints one line instead of sending the turn back: the run's close walks the changed screens, and a block per subagent wave repeated that walk about 12 times in one run. Another session's run changes nothing. Found in 4 of 12 product sessions mined on 2026-12-18. Standing: gate — `scripts/__tests__/ui-check.test.sh`, four cases.
+- **The browser check stays out of IDE resources and task-runner runs.** HTML under `intentionDescriptions/`, `inspectionDescriptions/`, `postfixTemplates/` or `fileTemplates/` (an IntelliJ plugin's descriptions, shown inside the IDE) is no longer a UI edit; a server template under `src/main/resources/templates/` still is. When every listed edit is a subagent's and this session's task-runner run is live (task-runner's own `run-state.sh status`, read through the shared run-state block), the check prints one line instead of sending the turn back: the run's close walks the changed screens, and a block per subagent wave repeated that walk about 12 times in one run. The session's own UI edits still block, and so does any edit once the run is closed, idle for a day, another session's or another branch's. Found in 4 of 12 product sessions mined on 2026-12-18. Standing: gate — `scripts/__tests__/ui-check.test.sh`, six cases.
 
 ## 0.35.5 — 2026-12-10
 

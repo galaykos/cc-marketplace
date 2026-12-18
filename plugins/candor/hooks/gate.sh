@@ -1009,8 +1009,12 @@ shown_text() {
   [ -z "$shown_done" ] || { [ -n "$shown_f" ]; return; }
   shown_done=1
   [ -n "$have_tail" ] || return 1
-  local jp kp out="$tailf.shown"
-  jq -nrR '
+  local jp kp skip out="$tailf.shown"
+  # An Edit or Write result echoes what the assistant just wrote: it shows nothing the assistant did not author.
+  skip=$(jq -ncR '[inputs | fromjson? | select(type == "object" and .type == "assistant") | (.message.content // [])[]?
+    | select(type == "object" and .type == "tool_use" and ((.name // "") | test("^(Write|Edit|MultiEdit|NotebookEdit)$"))) | .id // empty]' "$tailf" 2>/dev/null) || skip='[]'
+  [ -n "$skip" ] || skip='[]'
+  jq -nrR --argjson skip "$skip" '
       def plain: if type == "string" then . elif type == "array" then ([.[] | select(.type == "text") | .text] | join("\n")) else "" end;
       def shown:
         ([match("<result>([\\s\\S]*?)</result>"; "g") | .captures[0].string | select(. != null)] | .[]),
@@ -1026,7 +1030,7 @@ shown_text() {
       | if ($c | type) == "string" then ($c | shown)
         elif ($c | type) == "array" then ($c[]
           | if .type == "text" then (.text | shown)
-            elif .type == "tool_result" then (.content | plain | select(startswith("<tool_use_error>") | not))
+            elif .type == "tool_result" and ((.tool_use_id // "") as $u | any($skip[]; . == $u) | not) then (.content | plain | select(startswith("<tool_use_error>") | not))
             else empty end)
         else empty end
       | split("\n")[] | select(test("quotes text that is not in that file: `") | not) | sub("^ *[0-9]+(\t|→)"; "")' "$tailf" > "$out.raw" 2>/dev/null & jp=$!
@@ -1059,14 +1063,14 @@ tool_paths() {
 #   showed (a host:port the user typed, a path a tool printed) is not judged. Prints a line-count miss; status 1 when not seen.
 cite_seen() {
   local p="${1%:*}" l="${1##*:}" f n
-  f=$(LC_ALL=C awk -v p="$p" 'length($0) >= length(p) && ($0 == p || substr($0, length($0) - length(p)) == "/" p) { print; exit }' "$paths_f" 2>/dev/null)
+  [ -z "$paths_f" ] || f=$(LC_ALL=C awk -v p="$p" 'length($0) >= length(p) && ($0 == p || substr($0, length($0) - length(p)) == "/" p) { print; exit }' "$paths_f" 2>/dev/null)
   if [ -n "$f" ] && [ -f "$f" ]; then
     n=$(wc -l < "$f" 2>/dev/null | tr -d ' ')
     case "$n" in '' | *[!0-9]*) return 0 ;; esac
     [ "$l" -gt $((n + 1)) ] 2>/dev/null && printf '%s has %s lines\n' "$f" "$n"
     return 0
   fi
-  [ -n "$shown_f" ] && LC_ALL=C grep -aqF -- "$1" "$shown_f"
+  [ -n "$shown_f" ] && LC_ALL=C grep -aqwF -- "$1" "$shown_f"
 }
 
 clause_fabricated_citation() {

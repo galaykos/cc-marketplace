@@ -60,6 +60,8 @@ check "18a a relay tag's attribute value is not a name (harvest 2026-12-18: t2p)
 check "18b a capital opening a parenthetical clause is not a name (harvest: Standing)" \
   "$(run 'fix the theme flash (Standing yes: keep it as the original) and add Lottie animations' s18b)" "Lottie"
 check "18c a name alone in parentheses still is one" "$(run 'build the site (Laravel) with Tailwind' s18c)" "Laravel,Tailwind"
+check "18e names listed in parentheses stay names" "$(run 'add the importer (Laravel, Vue) and update the guide' s18e)" "Laravel,Vue"
+check "18f a comparison in prose is not a tag" "$(run 'fix the check so count<limit and limit>0 holds for Stripe' s18f)" "Stripe"
 check "18d plural acronyms are not names (harvest: PRs)" "$(run 'update the PRs and fix the APIs, then add Sentry' s18d)" "Sentry"
 check "17a a desktop-app CI event writes no ledger (shared prompt-shape list)" \
   "$(run '<ci-monitor-event>"Auto-fix pull requests" is watching owner/repo PR #105 and detected the following. Fix and push.

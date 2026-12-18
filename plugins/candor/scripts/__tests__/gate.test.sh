@@ -178,6 +178,13 @@ T="$WS/c45.jsonl"; { user "why"; tuse Read "$OUTSIDE"; tres; asst "The header li
 check "a line past the end of a file a tool opened still blocks" "" "$T" 2 "has 10 lines"
 T="$WS/c46.jsonl"; { user "where"; asst "It lives in src/ghost2.ts:3."; user "and?"; asst "As said, src/ghost2.ts:3 holds it."; } > "$T"
 check "the assistant repeating its own invented path still blocks" "" "$T" 2 "no file named ghost2.ts found under"
+T="$WS/c47.jsonl"; { user "mine it"; tools Grep; tres_t "the order names src/board.ts:991"; asst "The fix round points at src/board.ts:99."; } > "$T"
+check "a printed citation of another line does not cover this one" "" "$T" 2 "no file named board.ts found under"
+T="$WS/c48.jsonl"; { user "write it up"
+  jq -cn '{type:"assistant",message:{content:[{type:"tool_use",id:"toolu_e1",name:"Edit",input:{file_path:"/tmp/notes.md",old_string:"a",new_string:"see src/ghost3.ts:3"}}]}}'
+  jq -cn '{type:"user",message:{content:[{type:"tool_result",tool_use_id:"toolu_e1",content:"     1\tsee src/ghost3.ts:3"}]}}'
+  asst "As noted, src/ghost3.ts:3 holds it."; } > "$T"
+check "an Edit result echoing the assistant's own invented path still blocks" "" "$T" 2 "no file named ghost3.ts found under"
 # The lookup is sourced from hooks/cite.sh: without it the citation clause stands down, the gate still exits 0.
 mkdir -p "$WS/lone"; cp "$HOOK" "$WS/lone/gate.sh"
 rm -f "$MARKER" "$CLAIMED"; gate "" "$(payload "$T")" "$WS/lone/gate.sh"

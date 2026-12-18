@@ -118,7 +118,7 @@ cc_prompt_question() {
 
   # A tag's attributes (<hc from="t2p">) are markup, not the ask: their quoted values would ledger as names.
   scrub=$(printf '%s' "$prompt" | cc_prompt_unpaste \
-    | awk '/^```/{f=!f; next} !f' | sed 's/`[^`]*`//g' | sed -E 's/<(\/?[A-Za-z][A-Za-z0-9_-]*)[[:space:]][^<>]*>/<\1>/g')
+    | awk '/^```/{f=!f; next} !f' | sed 's/`[^`]*`//g' | sed -E "s/<([A-Za-z][A-Za-z0-9_-]*)([[:space:]]+[A-Za-z_:][-A-Za-z0-9_:.]*=(\"[^\"]*\"|'[^']*'|[^[:space:]>]*))+[[:space:]]*\/?>/<\1>/g")
   # A mid-clause capitalised compound is a name, not a verb: "Turn on Auto-fix" asks for no fix.
   head=$(printf '%s' "$scrub" | tr '\n' ' ' | cut -c1-600 | sed -E 's/([[:alnum:],;)] +)[A-Z][[:alnum:]]*(-[[:alnum:]]+)+/\1X/g' | tr 'A-Z' 'a-z')
   verbs='\b(build|create|add|implement|develop|rewrite|refactor|fix|update|change|write|make|ship|redo|replace|rename)\b'
@@ -159,7 +159,7 @@ cc_prompt_question() {
           for (j=1;j<=m;j++){ t=w[j]; if (t=="") continue
             if (first){ first=0; continue }
             # A word opening a parenthetical phrase starts a clause: "(Standing yes: …)"; "(Laravel)" alone is still a name.
-            if (t ~ /^\([A-Z]/ && t !~ /\)[,]?$/) continue
+            if (t ~ /^\([A-Z]/ && t !~ /\)[,]?$/ && w[j+1] ~ /^[a-z]/) continue
             if (t ~ /^\(?[A-Z][A-Za-z0-9+#.-]{1,}[,)]?$/){ gsub(/[(),]/,"",t)
               if (t ~ /^[A-Z][0-9]+$/) continue
               if (t ~ /\+[A-Za-z]/){ k=split(t, pp, "+"); for (q=1;q<=k;q++) if (pp[q] ~ /^[A-Z][A-Za-z0-9#.-]+$/) print pp[q]; continue }

@@ -1,5 +1,5 @@
 #!/bin/bash
-# ui-check.sh (Stop) — sends the turn back once when the session or a finished subagent edited a project UI file (Edit/Write/MultiEdit, Bash >/tee/sed -i) in this turn and after the last browser call; unsure of a browser, asked once and declined, or inside a task-runner run this session registered (its close walks the screens): one line, no block. Off: CC_UI_CHECK=off|warn.
+# ui-check.sh (Stop) — sends the turn back once when the session or a finished subagent edited a project UI file (Edit/Write/MultiEdit, Bash >/tee/sed -i) in this turn and after the last browser call; unsure of a browser, asked once and declined, or a subagent's edits inside this session's live task-runner run (its close walks the screens): one line, no block. Off: CC_UI_CHECK=off|warn.
 # Misses: a subagent's own turn (SubagentStop is not hooked), a browser it does not recognise, interpreter, cp and mv writes, Bash writes past the newest MAX_BASH_CANDIDATES commands; a browser word read as a substring counts as a check.
 # Why, limits, history: rationale/derivations/plugin-ui-ux.md § plugins/ui-ux/hooks/ui-check.sh
 
@@ -328,6 +328,54 @@ cc_strip_heredoc_bodies() {
     }'
 }
 
+# Shared block templates/blocks/run-state.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/run-state.md
+# cc_run_state <plugin_root> <root> <cwd> <session_id> prints what task-runner's `scripts/run-state.sh status` says of the run at <root>
+# (nothing when none was ever registered), status 0. Status 1, no output: no task-runner here that ships it, or it failed; the caller
+# then reads the files itself. The copy run: the source-checkout sibling <plugin_root>/../task-runner, else a row for this project in
+# installed_plugins.json (local, then project, then user scope; the higher version) whose plugin no enabledPlugins setting turns off.
+# cc_run_get <key>: filter over that output; prints the value of each <key>= line. Needs jq; writes nothing.
+# Misses: an install recorded under another path of this project, a managed-settings switch. Never runs the claude CLI, which
+# templates/blocks/phase-writer.md asks first: it takes 0.8 s, and these callers are hooks.
+cc_run_state() {
+  local f=scripts/run-state.sh cfg="${CLAUDE_CONFIG_DIR:-${HOME:-}/.claude}" pd="${CLAUDE_PROJECT_DIR:-}" at="" here="" main="" d p out sets=()
+  pd="${pd%/}"
+  if [ -f "$1/../task-runner/$f" ]; then
+    at="$1/../task-runner/$f"
+  else
+    command -v jq >/dev/null 2>&1 && [ -r "$cfg/plugins/installed_plugins.json" ] || return 1
+    for d in "$2" "$3" "$pd"; do
+      [ -n "$d" ] && p=$(CDPATH= cd -- "$d" 2>/dev/null && pwd -P) && here="$here$d
+$p
+"
+    done
+    # A worktree shares the main checkout's tracked .claude/settings.json (project scope), not its settings.local.json (local).
+    main=$(CDPATH= cd -- "$2" 2>/dev/null && d=$(git rev-parse --git-common-dir 2>/dev/null) && cd -- "$d/.." 2>/dev/null && pwd && pwd -P) || main=""
+    d="${pd:-$2}"
+    for p in "$d/.claude/settings.local.json" "$d/.claude/settings.json" "$cfg/settings.json"; do [ -r "$p" ] && sets+=("$p"); done
+    while IFS= read -r p; do
+      [ -n "$p" ] && [ -f "$p/$f" ] && { at="$p/$f"; break; }
+    done <<CC_RUN_STATE_ROWS
+$(jq -rs --arg here "$here" --arg main "$main" '
+  def lines: split("\n") | map(select(. != ""));
+  [.[1:][] | .enabledPlugins? | select(type == "object")] as $sets
+  | [ .[0].plugins | to_entries[] | select(.key | startswith("task-runner@")) | .key as $k
+      | select(([$sets[][$k] | select(type == "boolean")] | first) != false)
+      | .value | (if type == "array" then .[] else . end) | select(type == "object" and (.installPath | type) == "string")
+      | (.projectPath // "") as $pp | (.scope // "user") as $s
+      | (if $s == "user" then 2
+         elif $s == "local" and any($here | lines[]; . == $pp) then 0
+         elif $s == "project" and any(($here + $main) | lines[]; . == $pp) then 1
+         else empty end) as $rank
+      | {p: .installPath, k: [$rank, (.installPath | split("/") | last | split(".") | map(-(tonumber? // 0)))]} ]
+  | sort_by(.k)[].p' "$cfg/plugins/installed_plugins.json" ${sets[@]+"${sets[@]}"} 2>/dev/null)
+CC_RUN_STATE_ROWS
+  fi
+  [ -n "$at" ] && out=$(bash "$at" status --cwd "$2" --session "$4" 2>/dev/null) || return 1
+  [ -z "$out" ] || printf '%s\n' "$out"
+}
+cc_run_get() { sed -n "s/^$1=//p"; }
+
 LC_ALL=C; export LC_ALL
 MAX_BASH_CANDIDATES=8
 MAX_HEREDOC_CHECKS=8
@@ -633,14 +681,16 @@ EOF
     later "$last_b" "$m_anchor" || [ "${pcount:-0}" -ge "$DECLINE_PROMPTS" ] || [ "$devstart" = 1 ] || declined=1 ;;
   esac
   [ "$avail" = unknown ] && avail=$(browser_configured)
-  # A task-runner run this session registered walks the changed screens at its close: a per-stop block would repeat that walk for every wave.
+  # A live task-runner run of this session walks the changed screens at its close: its workers' edits only print, the session's own still block.
   run_slug=""
   sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
-  for rf in "$root/.cc-artifacts/task-runner/active-run.json" "$root/.claude/task-runner/active-run.json"; do
-    [ -n "$sid" ] && [ -r "$rf" ] || continue
-    run_slug=$(jq -r --arg s "$sid" 'select(.session_id == $s) | .slug // "unnamed"' "$rf" 2>/dev/null)
-    break
-  done
+  if [ -n "$sid" ] && [ "$subn" -gt 0 ] && [ "$subn" -eq "$listed_n" ]; then
+    trd="$root/.cc-artifacts/task-runner"; [ -d "$trd" ] || trd="$root/.claude/task-runner"
+    if [ -e "$trd/active-run.json" ] && st=$(cc_run_state "$(dirname "$0")/.." "$root" "$cwd" "$sid") \
+      && [ "$(printf '%s\n' "$st" | cc_run_get run)" = live ]; then
+      run_slug=$(printf '%s\n' "$st" | cc_run_get slug); run_slug=${run_slug:-unnamed}
+    fi
+  fi
   if [ "$mode" = "warn" ]; then state=noticed; anchor=-
   elif [ -n "$run_slug" ]; then state=noticed; anchor=-
   elif [ "$declined" = 1 ]; then state=declined; anchor=$m_anchor

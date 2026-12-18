@@ -103,6 +103,17 @@ printf '{"slug":"other","session_id":"99999999-0000-0000-0000-000000000000"}\n' 
 edit "$P/src/App.tsx"
 fire
 expect "another session's run does not quiet the check" is_block
+new_case; listed; mkdir -p "$P/.cc-artifacts/task-runner"
+printf '{"slug":"m3","session_id":"11111111-2222-3333-4444-555555555555"}\n' > "$P/.cc-artifacts/task-runner/active-run.json"
+edit "$P/src/App.tsx"
+fire
+expect "inside the session's live run, the session's own UI edit still blocks" is_block
+new_case; listed; mkdir -p "$P/.cc-artifacts/task-runner"
+printf '{"slug":"m3","session_id":"11111111-2222-3333-4444-555555555555"}\n' > "$P/.cc-artifacts/task-runner/active-run.json"
+age "$P/.cc-artifacts/task-runner/active-run.json" 2000
+in_sub a2 true; edit "$P/src/App.tsx"; in_main
+fire
+expect "a run left untouched for a day and more no longer quiets a subagent's edit" is_block
 
 new_case; listed; edit "$P/src/Old.vue"; browse; write "$P/resources/views/home.blade.php"
 fire

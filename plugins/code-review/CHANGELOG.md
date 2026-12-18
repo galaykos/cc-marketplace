@@ -5,7 +5,7 @@ file is what makes an upgrade readable. Newest first.
 
 ## 0.39.7 — 2026-12-18
 
-- **A wrapped line of a doc comment is prose.** Inside `/** */`, a line holding a code token such as `KEY=value` was read as commented-out code whenever it did not end with a period, so the second line of a wrapped sentence was denied (a KDoc line ending "…JSON do, and an"). A line ending on a word with five plain lowercase words before it is now prose; `for (const row of rows) {` and a commented `const total = …;` are still code. Found by replaying the real write from a 2026-12-08 session, which the current hook still denied. Standing: gate — `scripts/smoke/comment-discipline-hook-tests.sh`, two cases.
+- **A wrapped line of a doc comment is prose.** Inside `/** */`, a line holding a code token such as `KEY=value` was read as commented-out code whenever it did not end with a period, so the second line of a wrapped sentence was denied (a KDoc line ending "…JSON do, and an"). A line ending on a word with five plain lowercase words before it is now prose, unless a keyword opens it (`if`, `for`, `return`, `val`, `fun` and the like); `for (const row of rows) {`, a commented `const total = …;` and `if (user != null) return user.name else return default` are still code. Found by replaying the real write from a 2026-12-08 session, which the current hook still denied. Standing: gate — `scripts/smoke/comment-discipline-hook-tests.sh`, three cases.
 
 ## 0.39.6 — 2026-12-10
 

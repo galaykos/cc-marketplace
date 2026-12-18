@@ -4,7 +4,7 @@ All notable changes to the `ask-ledger` plugin.
 
 ## 0.4.12 — 2026-12-18
 
-- **Fewer things the request never named.** A tag's attribute values (`<hc from="t2p">`) are markup, not names; a capital opening a parenthetical phrase (`(Standing yes: …)`) starts a clause, while a name alone in parentheses (`(Laravel)`) still counts; plural acronyms (`PRs`, `APIs`, `UIs`, `MCPs`) join the stop list beside their singulars. Each was a final reply sent back to account for a word nobody asked for, in 4 of 12 product sessions mined on 2026-12-18. Standing: gate — `scripts/__tests__/ledger-hook.test.sh`, cases 18a–18d.
+- **Fewer things the request never named.** A tag's attribute values (`<hc from="t2p">`) are markup, not names, while prose between angle brackets (`count<limit and limit>0`) is left alone; a capital opening a parenthetical phrase followed by a lowercase word (`(Standing yes: …)`) starts a clause, while names in parentheses (`(Laravel)`, `(Stripe, PayPal)`) still count; plural acronyms (`PRs`, `APIs`, `UIs`, `MCPs`) join the stop list beside their singulars. Each was a final reply sent back to account for a word nobody asked for, in 4 of 12 product sessions mined on 2026-12-18. Standing: gate — `scripts/__tests__/ledger-hook.test.sh`, cases 18a–18f.
 
 ## 0.4.11 — 2026-12-10
 

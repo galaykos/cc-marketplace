@@ -468,8 +468,8 @@ cc_bash_write_effects() {
     x = b; sub(/[ \t\r]+$/, "", x)
     n = split(x, w, /[ \t]+/); p = 0
     for (k = 1; k <= n; k++) { gsub(/^([(]|[[])+|([]]|[),.;:])+$/, "", w[k]); if (w[k] ~ /^[a-z][a-z]+$/) p++ }
-    # A wrapped line of a doc sentence ends on a word, not a period: five plain words before it make it prose.
-    if (x !~ /([A-Za-z0-9)]|[]])[.]$/) return !(p >= 5 && x ~ /[a-z][a-z]+,?$/)
+    # A wrapped line of a doc sentence ends on a word, not a period: five plain words before it make it prose, unless a keyword opens it.
+    if (x !~ /([A-Za-z0-9)]|[]])[.]$/) return !(p >= 5 && x ~ /[a-z][a-z]+,?$/ && x !~ /^(if|else|for|foreach|while|switch|return|const|let|var|val|fun|def)([ \t(]|$)/)
     return p < 3
   }
   # Narration describes the edit, not the code; phrase cues, so warn-only. A ticket, issue or URL rescues the comment.
