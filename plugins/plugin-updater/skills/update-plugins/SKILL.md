@@ -40,6 +40,6 @@ Then:
 4. **Under `--dry-run`**, say nothing was updated and list the `Would run` lines grouped by plugin, the
    `claude plugin uninstall` ones under `--prune` too, and the script's `--prune uninstalls them` line if it printed one.
    The run still refreshes the marketplace clones unless `--no-refresh` was passed.
-5. **Under `--last`**, relay the last background run's log the same way as points 2 and 3.
+5. **Under `--last`**, relay the log of the run the startup line reported the same way as points 2 and 3, and its last line when it names a newer run.
 6. **If anything updated or was uninstalled**, end with the script's restart line: a running session keeps the old
    plugin until it restarts or runs `/reload-plugins`.

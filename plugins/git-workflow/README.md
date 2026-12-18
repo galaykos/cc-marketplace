@@ -5,7 +5,8 @@ proven to be git-ignored. Deps are installed and the baseline suite runs before 
 change. Development branches end with a structured finish: verify, present options,
 merge, PR or park, then clean up. Review-exchange rigor applies on both sides of a code
 review. A guard keeps AI attribution out of git history. A check asks before
-`gh pr merge` while the pull request's CI is not green.
+`gh pr merge` while the pull request's CI is not green. Before work is called done, one
+script reads what is still open across the repository, not just the branch.
 
 ## Install
 
@@ -124,6 +125,34 @@ a required status the rollup omits, or a check that starts after every listed on
   wrong one shows.
 - **Off switch.** `CC_MERGE_CHECKS=off`, or the `cc_merge_checks` option under `/config`.
 
+## Are we done?
+
+Ask "are we done?", "what's left?" or "which PRs do I merge?" and the `where-we-stand` skill
+runs `scripts/where-we-stand.sh` before answering; branch-completion's evidence step runs it
+too. The branch diff shows what changed. It cannot show a commit that never left this
+machine, a stash, a second worktree, the branch this one is stacked on, or a failing check
+on the pull request underneath. The script prints each of those, then a Left list, and exits
+0 when nothing is open, 1 when something is, 2 outside a repository.
+
+- **What it reads.** Local refs, without fetching, so ahead and behind are as of the last
+  fetch; merged means on origin's copy of the default branch, and a squash or rebase merge
+  counts. A merge, rebase or cherry-pick in progress. Uncommitted and untracked files (the
+  first 300 untracked ones scanned), with the lines that carry TEMP, TODO, FIXME, XXX, HACK,
+  `dd`, `dump`, `var_dump`, `print_r`, `console.log`, `debugger`, fake, debug or a
+  conflict marker. Stashes, other worktrees, other unmerged local branches. Your open pull
+  requests through `gh`, with their checks, the merge order when one is stacked on another,
+  and a warning when one targets a branch that is neither the default nor another open PR.
+- **Changes nothing you work on.** It moves no ref and takes no index lock, so a session
+  committing in another worktree is not blocked; the squash test writes one unreferenced
+  object, as `gone-branches.sh` does.
+- **Never cleans up.** Dropping a stash, removing a worktree or deleting a branch loses work,
+  so the skill lists what each would lose and you choose. A worktree under
+  `.claude/worktrees/` or `.codex/worktrees/` belongs to the tool that made it.
+- **Not caught.** Ignored files, other repositories, other people's pull requests, pull
+  requests off GitHub (with `gh` missing, signed out or unable to list, the section says
+  "not checked" and the Left list carries it), markers outside the list, and file names git
+  quotes (non-ASCII), whose changed lines are not scanned.
+
 ## What has teeth
 
 Standing markers per the marketplace convention (see
@@ -142,6 +171,7 @@ Standing markers per the marketplace convention (see
 | finish / clean-gone / worktree protocols | **recorded** | prose the model follows; nothing reads it back |
 | a suite pass reused by finish | **gate** for the freshness rule; **recorded** for the finish step that calls it | `scripts/__tests__/receipt-fresh.test.sh` drives the reader; a change the Misses line above names still reads fresh |
 | open inline review threads of a PR (`scripts/review-threads.sh`, cited by the review-exchange skill) | **gate** for the listing; **recorded** for re-verifying, replying and resolving only after the push and the user's go-ahead | `scripts/__tests__/review-threads.test.sh` drives it with a fake `gh` returning recorded GraphQL JSON: the unresolved filter, outdated threads, bot authors, an injected instruction printed as quoted data, the 100-thread note, every exit code; the script never replies or resolves |
+| what is still open across the repository (`scripts/where-we-stand.sh`, run by the where-we-stand skill and branch-completion's evidence step) | **gate** for the output; **agent-graded** for running it and reporting all of it | `scripts/__tests__/where-we-stand.test.sh` builds repositories with an upstream, a stacked branch, a stash, other worktrees (linked, a tool's, a bare layout), TEMP code at column 1 and after a blank line, an untracked migration, a squash merge, a conflicted merge, no first commit and 305 untracked files, with a fake `gh` for stacked, flat, lost-base, signed-out and failing listings, and asserts each line and every exit code |
 | which `[gone]` branches clean-gone offers to delete together | **gate** for the classification; **recorded** for the pick | `scripts/__tests__/gone-branches.test.sh` builds merged, squash-merged, rebase-merged, deleted-unmerged, committed-after-push and dirty-worktree branches and asserts each one's class |
 
 Fail-open, deliberately, both hooks: missing `jq`, unparseable input, any internal error —

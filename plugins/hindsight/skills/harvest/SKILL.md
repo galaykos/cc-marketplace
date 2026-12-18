@@ -28,7 +28,7 @@ Run the selector; do not rank or parse the ledger by hand:
   history. Standing: recorded — the flag is the only thing between the two.
 
 Data, for reference: the ledger is `$HOME/.claude/hindsight/<slug>/ledger.jsonl`,
-transcripts are `~/.claude/projects/<slug>/*.jsonl` and
+transcripts are `${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<slug>/*.jsonl` (the active profile's) and
 `<session_id>/subagents/agent-*.jsonl`; `<slug>` is the absolute cwd with every
 non-alphanumeric character replaced by `-`. The host deletes transcripts after
 `cleanupPeriodDays` (default 30), so a harvest older than that has nothing to read.
@@ -36,9 +36,10 @@ non-alphanumeric character replaced by `-`. The host deletes transcripts after
 ## Fan out
 
 Before dispatching, tell the user in one line that the miners read transcripts under
-`~/.claude/projects/`, outside this project, so a read may raise a permission prompt or
-be denied, and suggest `/add-dir ~/.claude/projects/<slug>` (`~/.claude/projects` with
-`--all-projects`) to make those files readable without one.
+the active profile's `projects/` folder (`~/.claude/projects/` unless `CLAUDE_CONFIG_DIR` names
+another), outside this project, so a read may raise a permission prompt or be denied, and
+suggest `/add-dir` on that folder's `<slug>` (the folder itself with `--all-projects`) to make
+those files readable without one.
 
 Dispatch one `transcript-miner` agent per selected row, in parallel, at most 20
 to a message (the host rejects launches past 20 running subagents). Each miner is read-only and returns compressed findings:
@@ -131,7 +132,7 @@ three by distinct-session count; the rest are listed in the report as candidates
   is appended to the project's CLAUDE.md, where it is committed and reviewed in a
   PR. A rule that binds how THIS USER wants to be worked with — a correction they
   gave, an approach they confirmed — belongs in Claude Code's own memory instead:
-  one file under `~/.claude/projects/<slug>/memory/` with `metadata.type:
+  one file under `${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<slug>/memory/` with `metadata.type:
   feedback`, the fact followed by its **Why:** and **How to apply:** lines, plus a
   one-line pointer appended to that directory's `MEMORY.md` index. It is
   machine-local and personal, so committing it to a shared CLAUDE.md would impose
@@ -190,7 +191,7 @@ stays unmarked: a denied read mined nothing.
 
 Never edits application code: outputs are CLAUDE.md lines (added, replaced or removed
 on a pick), `feedback` memory
-files under `~/.claude/projects/<slug>/memory/`, brain notes under `.cc-artifacts/brain/`
+files under `${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<slug>/memory/`, brain notes under `.cc-artifacts/brain/`
 (only when the brain plugin's map exists), files under
 `$HOME/.claude/hindsight/<slug>/`, the project's `.cc-artifacts/hindsight/anti-patterns.md`
 (and the one-time copies above), and the scaffold handoffs above. Never writes a lint config, pre-commit hook or CI

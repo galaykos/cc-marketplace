@@ -21,6 +21,13 @@ is not tested at all:
 | PHPUnit / Pest | `--order-by=random` | `--random-order-seed=N` |
 | RSpec | `--order random` | `--order rand:N` (replaces `random`) |
 
+Failing test names are read from vitest/jest, pytest, go test and PHPUnit/Pest output. A red run
+that names no test (RSpec, cargo, `node --test`, a crash) is judged by its exit code, per axis:
+NON-DETERMINISTIC (exit 2) when some fixed runs are red, BROKEN (exit 3) when every fixed run is,
+ORDER-DEPENDENT (exit 2) when only shuffled runs are red, and "the shuffled axis did not run, or
+fails in every order" (exit 3) when every shuffled run is. Exit 2 wins over 3; such a run is never
+written to a baseline or excused by one.
+
 For these values every shuffled run gets its own seed, printed on its line, and a
 failing shuffled run prints its replay command. `--seed N` (append it to the
 arguments) replays exactly that order in every shuffled run: when it fails every

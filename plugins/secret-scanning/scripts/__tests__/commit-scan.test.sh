@@ -41,6 +41,8 @@ r=$(reason "$out")
 case "$r" in *"s.txt:1 an AWS access key ID"*) ok "the deny names file:line and the pattern" ;; *) bad "file:line and pattern (got: $r)" ;; esac
 case "$r" in ''|*"$TOK"*|*AKIA*) bad "the deny never prints the value, masked or not (got: ${r:-<no reason>})" ;; *) ok "the deny never prints the value, masked or not" ;; esac
 case "$r" in *"CC_SECRET_COMMIT_SCAN=off"*) ok "the deny names the off switch" ;; *) bad "off switch (got: $r)" ;; esac
+# Harvest 2026-12-18: the model prefixed the commit with the switch, which never reaches the hook; the deny says where it works.
+case "$r" in *"settings (env) or /config"*"never reaches the hook"*) ok "the deny says where the off switch works" ;; *) bad "off switch place (got: $r)" ;; esac
 denies "git -C <dir> commit denies from another cwd" "$(hook "git -C $R commit -m x" "$T")"
 denies "cd <dir> && git commit denies from another cwd" "$(hook "cd $R && git commit -m x" "$T")"
 denies "an env prefix and a wrapper still match" "$(hook 'GIT_AUTHOR_NAME=x env FOO=1 git commit -qm wip')"
