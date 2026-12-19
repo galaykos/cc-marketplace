@@ -32,8 +32,8 @@ never triggers this gate — nobody ships your domain rules as a package.
      partial, the dependency is a swap risk, or its API leaks awkwardly.
    - Write: build it — only when the loop below says so.
 5. Significant verdict → state it inline with the candidate table as the
-   "options considered" record; persist only where the project already keeps
-   decision docs.
+   "options considered" record, with its revisit trigger (the fact that would
+   reopen it); persist only where the project already keeps decision docs.
 
 ## When WRITE legitimately wins
 
@@ -46,21 +46,6 @@ never triggers this gate — nobody ships your domain rules as a package.
   10% of it and fight the other 90%").
 
 Write the reason down; "we prefer our own code" is not on the list.
-
-## The never-hand-roll list
-
-Some wheels are booby-trapped. Reinventing these is a finding, not a choice:
-
-- Cryptography, password hashing, token generation and validation.
-- Authentication and session management (use the framework's).
-- Timezone and DST arithmetic; calendar math beyond day addition.
-- Parsers for standard formats: email addresses, URLs, CSV edge cases,
-  HTML/XML/JSON/YAML.
-- Money arithmetic in floats — use a money type or integer minor units.
-- Sanitization and escaping — the framework's encoder, always.
-
-For these, "buy" (stdlib/framework/vetted lib) is the only verdict; escalate
-findings on existing hand-rolled versions to the security plugin's review.
 
 ## Cost honesty
 
@@ -95,13 +80,3 @@ Capability: "export report data as CSV" in a Laravel app.
 Verdict: take league/csv — CSV escaping is on the never-hand-roll list
 (standard-format parsing/writing), and the stdlib route re-implements the
 15% where the bugs live. Table stands as the "options considered" record.
-
-## Anti-patterns
-
-- Resume-driven building: writing the fun version of a solved problem.
-- Brochure trust: crediting a candidate with features unverified against the
-  actual requirement — spike it (approaches plugin) when uncertain.
-- Dependency maximalism: the inverse failure — a package for is-odd. The
-  20-line-subset rule cuts both ways.
-- Silent hand-rolling: implementing a never-hand-roll item without flagging.
-- Re-litigating a standing take/wrap ADR without its revisit trigger firing.

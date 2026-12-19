@@ -35,7 +35,9 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-[ -d "$dir" ] || { [ "$quiet" -eq 1 ] || printf 'workflow-audit: no %s — nothing to audit\n' "$dir"; exit 3; }
+# Second root: a composite action runs with the calling workflow's token, so an injected `run:` expression there is the same critical shape.
+actdir="$(dirname "$dir")/actions"
+[ -d "$dir" ] || [ -d "$actdir" ] || { [ "$quiet" -eq 1 ] || printf 'workflow-audit: no %s or %s — nothing to audit\n' "$dir" "$actdir"; exit 3; }
 
 findings=0
 crit=0
@@ -48,8 +50,6 @@ finding() { # severity file line rule detail
 
 shopt -s nullglob 2>/dev/null || true
 files=$(find "$dir" -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) 2>/dev/null | sort)
-# Second root: a composite action runs with the calling workflow's token, so an injected `run:` expression there is the same critical shape.
-actdir="$(dirname "$dir")/actions"
 cfiles=$(find "$actdir" -maxdepth 2 -type f \( -name 'action.yml' -o -name 'action.yaml' \) 2>/dev/null | sort)
 [ -n "$files$cfiles" ] || { say "workflow-audit: no workflow files in $dir"; exit 3; }
 

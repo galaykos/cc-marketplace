@@ -14,7 +14,7 @@ map is the foundation for every right below; without it, "delete my data" is a g
 ## Data-subject rights — build the mechanisms
 
 The law grants individuals rights your system must be able to honor, usually within a
-deadline (GDPR: 30 days):
+deadline (GDPR: one month, extendable by two for complex requests; CCPA: 45 days):
 
 - **Access / portability** — export all of a person's data in a portable format. Needs
   the data map to be complete, including derived data and third-party copies.

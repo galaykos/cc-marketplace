@@ -20,21 +20,6 @@ or plain-CSS project as a shortcut — it drags the whole shadcn stack with it.
 - Pin the moment: note in the PR which component version/date was pulled —
   registries have no lockfile, the PR description is the only provenance.
 
-## Blocks are starting points, not pages
-
-ReUI ships composed blocks (dashboards, settings panels, forms). The free tier
-covers primitives and many examples; MOST larger blocks/templates are a paid
-tier — verify access before planning a feature around a specific block. Discipline:
-
-- A block is scaffolding: strip the parts the feature does not need at
-  install time; dead sections of a pasted block are the fastest-growing dead
-  code in a registry codebase.
-- Blocks arrive with demo data and demo state — replace both with the
-  project's real data layer before review; a block wired to its demo array is
-  not "done".
-- Keep the block's accessibility structure (headings order, landmarks, focus
-  handling) when carving it up — that structure is most of the block's value.
-
 ## Shared foundations must stay aligned
 
 ReUI components ride the same primitive layer (Base UI or Radix) and Tailwind

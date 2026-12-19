@@ -1,6 +1,6 @@
 #!/bin/bash
 # scan-range.sh <base>..<head> | --cached | --tracked | --outgoing[=<remote>] [<rev>…] | <path>… — applies scripts/patterns.tsv (scan.sh's matching, through scripts/patterns.sh) to the lines a range, the index, the tracked tree against HEAD (what `commit -a` records) or each commit a push sends ADDED, or to whole files (a directory: its git-tracked files); prints `<file>:<line> <label> (<first 4>****, <n> chars)` per match, never a value; --outgoing names `<commit>:<file>:<line>`. Exit 0 none, 1 a match, 2 nothing scanned.
-# --outgoing: non-merge commits reachable from each <rev> (none: HEAD, not from @{upstream}) and from no remote-tracking ref; =<remote>: from none of that remote's (a URL or path has none), no @{upstream} exclusion. Signatures are not verified; --tracked skips submodules. Misses: a secret split across lines, a shape patterns.tsv does not list, a real value holding a placeholder word, binary files, a line a range removed (still in history), history outside the range, untracked files under a directory in git, a merge commit's own changes.
+# --outgoing: non-merge commits reachable from each <rev> (none: HEAD, not from @{upstream}) and from no remote-tracking ref; =<remote>: from none of that remote's (a URL or path has none), no @{upstream} exclusion. Signatures are not verified; --tracked skips submodules. Misses: a secret split across lines, a shape patterns.tsv does not list, a private key in a test, fixture or .cc-artifacts/*.md file whose body is under 64 base64 characters or one character repeated, a real value holding a placeholder word, binary files, a line a range removed (still in history), history outside the range, untracked files under a directory in git, a merge commit's own changes.
 # Why, limits, history: rationale/derivations/plugin-secret-scanning.md § plugins/secret-scanning/scripts/scan-range.sh
 
 # Output: a name holding a tab, newline, `"` or `\` prints in git's escapes, unquoted, in every mode (path mode prints other control characters raw); the count goes to stderr. Exit 2: no argument, a missing path, a range, index, tree or log git cannot read, a `-`-led <rev>, an unusable patterns.tsv, no scripts/patterns.sh.
@@ -85,6 +85,16 @@ else
       { print >> text; print f "\t" FNR >> loc }' 2>/dev/null
 fi
 
+# key_fixture <row> <header ERE>: pat_fake_key on the header's file, with the rows after it from that file as its body.
+key_fixture() {
+  local f k
+  f=$(sed -n "$1p" "$W/loc"); f=${f%"$tab"*}
+  k=$(sed -n "$1,$(($1 + 39))p" "$W/loc" | kf=$f awk '{ sub(/\t[^\t]*$/, "") } $0 != ENVIRON["kf"] { exit } { n++ } END { print n + 0 }')
+  [ "$mode" = --outgoing ] && f=${f#*:}
+  [ -n "${top+x}" ] || top=$(git rev-parse --show-toplevel 2>/dev/null)
+  pat_fake_key "$f" "$top" "$2" "$(sed -n "$1,$(($1 + k - 1))p" "$W/text")"
+}
+
 scanned=$(wc -l < "$W/loc" | tr -d ' ')
 : > "$W/hits"
 for k in "${!pat_re[@]}"; do
@@ -94,6 +104,7 @@ for k in "${!pat_re[@]}"; do
   while IFS= read -r nm; do
     row=${nm%%:*}; pat_value "${pat_kind[$k]}" "${nm#*:}"; v=$pat_v
     placeholder "$v" "${pat_kind[$k]}" && continue
+    case "${nm#*:}" in -----BEGIN*) key_fixture "$row" "${pat_re[$k]}" && continue ;; esac
     printf '%s\t%s\t%s\t%s****, %s chars\n' "$row" "$k" "${pat_label[$k]}" "${v:0:4}" "${#v}" >> "$W/hits"
   done < "$W/m"
 done

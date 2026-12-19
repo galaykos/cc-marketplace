@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# dk.sh — the ONE entry point for every design-kit surface, so a user grants one
-# permission rule (`Bash(bash */design-kit/scripts/dk.sh*)`) instead of one per
-# script, and so the skills share one state file instead of re-typing the
-# brief, device, theme and pick.
+# dk.sh — the one entry point for the main path of artifact, design, slides, system and in-codebase, so
+# `Bash(bash */design-kit/*scripts/dk.sh*)` covers their ordinary use and the skills share one state file
+# for the brief, device, theme and pick. Called directly, each drawing its own prompt or rule: handoff-drift.py,
+# system-extract.py --dry-run, film.py (film) and node motion-check.mjs (motion).
 #
 #   dk serve [--lan] [--open] | --stop      start / expose / stop the preview server, print its URL; --open opens it (DESIGN_KIT_OPEN=1: at any start)
 #   dk system [target] [--out DIR]          extract → copy kit into previews → serve → URL

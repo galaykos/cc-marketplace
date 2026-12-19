@@ -66,7 +66,7 @@ v11 also has a component named `Sidebar`, but it is an app navigation shell. v10
 - **Paid PrimeUI Pro:** `Chart` (`@primeuipro/chart`), `Editor` (`@primeuipro/texteditor`) and the new
   Scheduler. On the free tier, a project that needs one of these needs another library or a Pro budget. Say
   which before writing code.
-- **Removed:** twelve components. The reference names what to compose in place of each.
+- **Removed:** twelve components. The reference names what to compose in place of each, or that nothing does.
 - **VirtualScroller is not implemented.** `virtualScrollerOptions` on DataTable, Listbox, Select and Tree has
   no equivalent until the `useVirtualizer` hook ships. For a large table, paginate (`paginator` + `rows`) or
   load server-side (`lazy` + `totalRecords` + `onPageChange`). If one view must scroll through thousands of

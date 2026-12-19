@@ -44,7 +44,7 @@ while IFS= read -r start; do
     [[ $(printf '%s' "$fetch" | grep -c '"') -ge 1 && "$fetch" == *'"'*'"'* ]] \
       || bad "confirmed without a verbatim quote in FETCH"
     if [[ -z "$corr_none" ]] || printf '%s' "$corr_none" | grep -qiE '^(none( found)?|n/a|-|—)[[:space:].]*$'; then
-      bad "confirmed with empty/none CORROBORATION — impossible combination; demote to contested"
+      bad "confirmed with empty/none CORROBORATION — impossible combination; with no independent source the verdict is unverifiable-this-session (no independent corroboration)"
     elif ! printf '%s' "$corr" | grep -qE 'https?://'; then
       warn "CORROBORATION names no URL ($(printf '%s' "$corr_head" | cut -c1-60)): unverifiable, since no check can show it was fetched this session; add the URL of the page you fetched"
     fi

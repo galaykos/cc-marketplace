@@ -87,7 +87,7 @@ expired or wrong-major key renders a watermark and a console warning in developm
 AND production.
 
 Standing of this section and the next: **recorded** — no script compares a lockfile
-with these rows; a reviewer applying this skill is the only reader (agent-graded).
+with these rows; applying them is **agent-graded**, by the reviewer that loads this skill.
 
 ## Joy UI
 
