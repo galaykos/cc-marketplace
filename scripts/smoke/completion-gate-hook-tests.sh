@@ -192,7 +192,10 @@ printf '{"slug":"demo-run","base":"HEAD","branch":"%s"}' "$(git -C "$REPO" rev-p
 check "sentinel branch == current branch -> enforced" "" "$J" 2 "no recorded pass of behavioral-gate.sh"
 
 printf '{"slug":"demo-run","base":"HEAD","branch":"a-dead-run-branch"}' > "$SENT"
-check "sentinel from another branch -> not enforced" "" "$J" 0 "not checked here"
+check "sentinel from another branch -> not enforced, nothing on stderr" "" "$J" 0 __NONE__
+printf '%s' "$out" | jq -r '.systemMessage // empty' | grep -q 'not checked here' \
+  && { echo "PASS: the other-branch note is the stop's systemMessage"; pass=$((pass+1)); } \
+  || { echo "FAIL: the other-branch note is the stop's systemMessage (out=<$out>)"; fail=$((fail+1)); }
 
 printf '{"slug":"demo-run","base":"HEAD"}' > "$SENT"   # pre-0.17 sentinel, no branch field
 check "sentinel without branch field -> enforced (back-compat)" "" "$J" 2 "no recorded pass of behavioral-gate.sh"

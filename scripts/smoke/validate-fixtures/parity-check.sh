@@ -257,6 +257,7 @@ rassert_hit   violation-install-target.md      # name@marketplace install pointe
 rassert_hit   violation-routing-arrow.md       # "→ name" fan-in routing row
 rassert_hit   violation-claude-api.md          # claude-api as if a marketplace skill
 rassert_hit   violation-stamp-line-plugin-ref.md # a real plugin ref on a stamp line is still caught
+rassert_hit   violation-folded-skill.md "skill folded into a reference" craft-layer:physics-motion
 
 # RESCUES — honest wording stays legal without a marker.
 rassert_clean rescued-claude-api-builtin.md    # "built-in" on the same line

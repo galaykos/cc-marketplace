@@ -36,7 +36,7 @@
 134 plugins/design-kit/scripts/__tests__/serve.test.sh
 68 plugins/design-kit/scripts/__tests__/snapshot.test.sh
 3 plugins/design-kit/scripts/__tests__/unread-pick.test.sh
-971 plugins/design-kit/scripts/__tests__/viewer.test.sh
+250 plugins/design-kit/scripts/__tests__/viewer.test.sh
 11 plugins/git-workflow/scripts/__tests__/merge-checks.test.sh
 3 plugins/git-workflow/scripts/__tests__/receipt-fresh.test.sh
 3 plugins/laravel/scripts/__tests__/i18n-parity.test.sh

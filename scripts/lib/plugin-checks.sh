@@ -218,7 +218,7 @@ FILES
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_shared_blocks
 pc_shared_blocks() {
   local root="${1:-plugins}" bdir="${2:-templates/blocks}" bad=0 f blk content fn name pair
-  for pair in state-root:cc_state_root bash-write-targets:cc_bash_write_targets bash-write-chunks:cc_bash_write_chunks option-resolver:cc_option plugin-state:cc_plugin_state heredoc-bodies:cc_strip_heredoc_bodies 'bash-write-effects:cc_bash_(effects_mark|write_effects)' 'prompt-shape:cc_prompt_[a-z_]+' 'write-scope:cc_scope_[a-z]+' quote-match:cc_quote_match process-cost:cc_process_cost phase-file:cc_phase_file phase-guard:cc_phase_guard 'phase-writer:cc_phase_(writer|newest|run)' 'run-live:cc_run_(live|scopes)' 'run-state:cc_run_(state|get)' 'card-file:cc_card_(file|depends)' milestone-heading:cc_milestone_awk; do
+  for pair in state-root:cc_state_root bash-write-targets:cc_bash_write_targets bash-write-chunks:cc_bash_write_chunks option-resolver:cc_option plugin-state:cc_plugin_state heredoc-bodies:cc_strip_heredoc_bodies 'bash-write-effects:cc_bash_(effects_mark|write_effects)' 'prompt-shape:cc_prompt_[a-z_]+' 'write-scope:cc_scope_[a-z]+' quote-match:cc_quote_match process-cost:cc_process_cost phase-file:cc_phase_file phase-guard:cc_phase_guard 'phase-writer:cc_phase_(writer|newest|run)' 'run-live:cc_run_(live|scopes)' 'run-state:cc_run_(state|get)' 'card-file:cc_card_(file|depends)' milestone-heading:cc_milestone_awk human-prompt:cc_human_jq; do
     name=${pair%%:*}; fn=${pair#*:}
     [ -r "$bdir/$name.md" ] || continue
     blk=$(cat "$bdir/$name.md")
@@ -465,8 +465,8 @@ pc_removed_refs() {
   bm='[^[:alnum:]/@.-]'   # moved-name boundary: `@inertiajs/vite plugin` is a package, not ours
   # Hyphenates and surveyed bare words only: a bare word must dangle wherever it appears, which is why i18n is absent.
   skills='react-best-practices|css3-best-practices|css-grid-best-practices|flexbox-best-practices|bootstrap-best-practices|simplicity-principles|surgical-coding|strategy-catalog|database-design|opinion-round|task-orchestration|php-best-practices|mysql-best-practices|postgresql-best-practices|vue3-best-practices|nuxt-best-practices|livewire-best-practices|node-backend-best-practices|react-server-state|react-data-grid|terse-crew|terse-commit|terse-compress|real-preview|design-session|estimation'
-  # Removed commands, fully qualified: the plugin half is live and the artifact half is ordinary English.
-  cmds='approaches:size'
+  # Removed commands and skills folded into references, fully qualified: the plugin half is live, the artifact half ordinary English or a live file name.
+  cmds='approaches:size|api-design:graphql-grpc|api-design:docs-upkeep|craft-layer:interaction-fx|craft-layer:kinetic-typography|craft-layer:page-transitions|craft-layer:physics-motion|craft-layer:webgl-effects'
   # Append a shape, never replace one: the ($skills) and ($cmds) clauses are the only guard on removed skill and command names.
   # Write a backtick as \` here, never \\\`: that hands grep \`, GNU grep's start-of-buffer anchor, so the shape fires on macOS and never on Linux CI.
   shapes="/($moved):|\`($moved):[a-z][a-z0-9-]*|(^|$b)plugins/($moved)($b|\$)|(^|$bm)($moved)@|\\*\\*($moved)\\*\\*|(^|$bm)($moved)\`? plugins?($b|\$)|\\*\\*($plug)\\*\\*|(^|$b)($plug)\`? (plugins?|bundles?)($b|\$)|(^|$b)plugins/($plug)($b|\$)|(^|$b)($plug)@|(→|->) ?\`?($plug)($b|\$)|/($plug):|(^|$b)\`($plug)\`($b|\$)|(^|$b)($skills)($b|\$)|(^|$b)($cmds)($b|\$)"
@@ -1233,11 +1233,11 @@ EOF
   return $bad
 }
 
-# pc_context_key <plugins_root> — a PostToolUse hook reading session_id and never transcript_path: prints "context-keyed-on-session <plugin>:<script>", returns 1.
-# String presence only (pc_marker_key checks the value is hashed). Escape: `# context-key-ok: <why>` for a hook recording session_id as data.
+# pc_context_key <plugins_root> — a hook on an event that fires inside subagents whose comments promise one state per context ("per context", "keyed on the context", "a subagent has its own") and that reads neither agent_id nor agent_transcript_path: prints "context-keyed-on-session <plugin>:<script>:<line>", returns 1.
+# Inside a subagent transcript_path and session_id are the main session's; only agent_id tells contexts apart. Reads comment wording: an unworded intent, or agent_id read for another use, passes. Escape: `# context-key-ok: <why>` when one per session is meant.
 # Why, limits, history: rationale/derivations/scripts-lib.md § pc_context_key
 pc_context_key() {
-  local root="${1:-plugins}" bad=0 hj d p sh rel
+  local root="${1:-plugins}" bad=0 hj d p sh line
   command -v jq >/dev/null 2>&1 || return 0
   while IFS= read -r hj; do
     [ -n "$hj" ] || continue
@@ -1246,14 +1246,13 @@ pc_context_key() {
       [ -n "$sh" ] || continue
       sh=$(_pc_hook_script "$sh" "$d")
       [ -f "$sh" ] || continue
-      rel=$(basename "$sh")
-      grep -q 'session_id' "$sh" 2>/dev/null || continue
-      grep -q 'transcript_path' "$sh" 2>/dev/null && continue
-      grep -q 'context-key-ok:' "$sh" 2>/dev/null && continue
-      printf 'context-keyed-on-session %s:%s\n' "$p" "$rel"
+      grep -qE 'agent_id|agent_transcript_path|context-key-ok:' "$sh" 2>/dev/null && continue
+      line=$(grep -niE '#.*(per[- ](context|subagent)|keyed on the context|subagent (has|gets) its own)' "$sh" 2>/dev/null | head -n 1 | cut -d: -f1)
+      [ -n "$line" ] || continue
+      printf 'context-keyed-on-session %s:%s:%s\n' "$p" "$(basename "$sh")" "$line"
       bad=1
     done <<EOF
-$(jq -r '(.hooks.PostToolUse // []) | .[]? | .hooks[]? | select(.type=="command") | .command | gsub("\""; "")' "$hj" 2>/dev/null | sort -u)
+$(jq -r '(.hooks // {}) | objects | to_entries[] | select(.key | test("^(PreToolUse|PostToolUse|PostToolUseFailure|PermissionRequest|SubagentStart|SubagentStop)$")) | .value[]? | .hooks[]? | select(.type=="command") | .command | gsub("\""; "")' "$hj" 2>/dev/null | sort -u)
 EOF
   done <<EOF
 $(find "$root" -mindepth 3 -maxdepth 3 -name hooks.json -print 2>/dev/null | sort)

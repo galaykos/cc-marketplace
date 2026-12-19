@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "85c328233050b089c78897b6c9fcabf7bf9ffa2931891ac63d4a91192e29d1df",
-    "reason": "Gate-mutation rows and the command-guard derivation note; repo gates and rationale, not shipped to Codex."
+    "digest": "0ba26b633e1e867e2c34da0d49f72dc5cac41af1bc8f853428d42693299ea4f8",
+    "reason": "Gate infra: gate-mutations --shard and CI matrix, new registry rows, lane rows, the human-prompt shared block, pc_context_key rewrite, CLAUDE.md CI count. Repo gates, not shipped to Codex."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -11,108 +11,108 @@
   },
   "api-design": {
     "decision": "shared",
-    "digest": "2b5746f0eb0017f2aa5196999f948bbe846828afb2bb802b7d7dfdc710174ac0",
-    "reason": "graphql-grpc and docs-upkeep moved to api-design/references with their text intact; catalog.py GUIDES now selects the reference paths. The reminder hook change is Claude-only."
+    "digest": "3e17e5cfacdc752082e12c77694cc1c5c61408eb8e3da0f9fcc27ec621d73628",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "approaches": {
     "decision": "claude-only",
-    "digest": "395137f2633f3e40a60cf054e6edd4ad4b0da3a46dc8116e340222f79128620b",
-    "reason": "Regenerated remind.sh (UserPromptSubmit reminder); the Codex build copies no approaches hook."
+    "digest": "97cb1aab78922b65f7d2355cd0850ae8e3256b1433f804c1294d51ce9f3721f0",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "ask-ledger": {
     "decision": "claude-only",
-    "digest": "dcd3ee4b390610af6426888ce81f3469a159bfde0e7266e9ed35f91b621a7cd6",
-    "reason": "Stop gate and prompt ledger hooks; no ask-ledger file is copied into the Codex build."
+    "digest": "c86b0446597f5440b127f6313f81e2991b367ba3ca41818291e42193f86bfaa7",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "brain": {
     "decision": "adapted",
-    "digest": "c038b9af96a92b47a7696d2ba6a9668089438566b3c623bc7583cffd8dc9c88c",
-    "reason": "Native map-project workflow. Review behavior manually because no plugin files are copied."
+    "digest": "255f200530de466c58e285ecd5ad56d12682082fb5d649f92a563d6d37e259dc",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "candor": {
     "decision": "claude-only",
-    "digest": "8582ee863c7e84103c99d62167a355084004d48178b9b1bc66df696aba38958e",
-    "reason": "Stop gate run clause and terse mode hook; the Codex build copies no candor hook."
+    "digest": "d82d9e9fbcd100d8d359be981300755cff94646ba4e7abf42ed12fd8c732be43",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "code-architecture": {
     "decision": "adapted",
-    "digest": "16f86a398be942bb5bf6ef2dbc92a67399b2a1c9877eebe7484ade8361cc1ad5",
-    "reason": "Native plan-change workflow. Reuse selected references per catalog.py."
+    "digest": "efd9261dfbbd4afa824e4e93ccb3e4e63502511e70c75b561a898d305c714f0a",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "code-review": {
     "decision": "claude-only",
-    "digest": "18f9fbcbb85c8aa68f008ca2bd4e321fe900ca5f3ca748dea62799ce72c2a3bb",
-    "reason": "Comment guard, density and review-debt hooks, the comment-discipline skill and a new eval case; none is in catalog.py SCRIPTS or GUIDES."
+    "digest": "a921c352c3d4e3689a96d8882777224769efdf4e528bebaa4ed03d153d695929",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "command-guard": {
     "decision": "shared",
-    "digest": "1cb29dbb7d8a61ac4726921b4a2560f9b8773d578760d141d848a28ea23829fc",
-    "reason": "Round 2: the tmpfs and absent-volume passes read allowlists (plain_steps, docker_steps_ok, exec_name, tmpfs_client) instead of bypass spellings, and compare exec targets by container id; same hook behaviour applies to the Codex port of the guard."
+    "digest": "aba287a6e8b3657acfab90b37bf14bc03f1ac5b5044b6358a8552f3c256b1a39",
+    "reason": "Allowlisted disposable passes, docker timeouts, SQL client by path, session-made env tracker with birth time, user-asked remote branch delete, -d/--del asks."
   },
   "craft-layer": {
     "decision": "shared",
-    "digest": "f3419bf16c815bda83c841661c8418d13ca060add4c8048ac7d87acc51ab96c3",
-    "reason": "Five motion skills moved to motion-tiers/references with their text intact; catalog.py GUIDES now selects the new reference paths."
+    "digest": "84aa0f583c7730de168dfa8b7dbf459736e0d0b12af46c23e4cfcaa8e189a279",
+    "reason": "Motion kit template (core + React/Vue adapters), /craft-layer:motion installer and motion-tokens audit, motion-tiers routing; prompt-fault fixes."
   },
   "database": {
     "decision": "shared",
-    "digest": "2dec981b750e90803575870ebb1a26212225c13ce7f264e0a92385cc4061adf3",
-    "reason": "guard.sh is copied into the Codex package (catalog.py PreToolUse guard.sh); Codex gets the rewrite dedupe and a state dir under .cc-artifacts/database."
+    "digest": "ce1450e5cc4a6939b5c3c731c52d30bee73da4ae143a2729351bb1ad2627355e",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "debugging": {
     "decision": "claude-only",
-    "digest": "543cf895c78b493d52a1adde2f7b5fa88042c22be40355053654d76feb4bebad",
-    "reason": "Regenerated remind.sh (UserPromptSubmit reminder); the Codex build copies no debugging hook."
+    "digest": "f9097680abbde57050186e45d7744220e79b282425aaca4807b9bc7857c1a001",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "design-kit": {
     "decision": "shared",
-    "digest": "85b3437e0d23bfe6a64f647500a4ffa94000f449297dbc4e354cbf22dfe51006",
-    "reason": "serve.py, frame.js and viewer.js are copied into the Codex build-preview package unchanged; Codex previews get the size handshake with the 50 ms floor."
+    "digest": "b2efa494b80f1ac95426f50ab670f10fa0b37d20f620ed103d3e60387db9dd8a",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "devops": {
     "decision": "adapted",
-    "digest": "1bebddb17afa3a14188f869cbc5dc2b5d92c1038a818489c6b337d2a17a29c18",
-    "reason": "Native audit-deployment workflow. Reuse selected references, scripts, checks per catalog.py."
+    "digest": "422f260f3609a1d356066679200ca48009ba97bb0a84c4448b0c4caf73838a01",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "git-workflow": {
     "decision": "adapted",
-    "digest": "641a01d7170550fff814c194f36ac9f8af6f38892752b11737c819c5fae90beb",
-    "reason": "New scripts/combine-branches.sh and stacking guidance in branch-completion; Codex finish-branch copies neither, so porting them is separate work for the release PR."
+    "digest": "004620633cf363fc3f6ffd88a4179543aaa06672216a14b2b22ffb1752c453d8",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "hindsight": {
     "decision": "claude-only",
-    "digest": "a1baf310bf2a02d13ffa0c9ecf6cbf2ef7c605e4334ad5b58386e69304d24dac",
-    "reason": "transcript-miner and select.sh are not copied to Codex; the Codex review-sessions skill reads its own host's sessions."
+    "digest": "8cc74d25a3adb16f305f51aaae61f4c2faf6ee8fae11eca571a5497b4bd4c4e5",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "laravel": {
     "decision": "adapted",
-    "digest": "c007befdff60911b0d52dd3914f4dd0e9c77b899973d59063efe04620a5183a1",
-    "reason": "Native develop-laravel workflow. Reuse selected references, resources, scripts per catalog.py."
+    "digest": "bb2aee2d359c2df4fed712c2c5d468abeb86137781fe21a282c4b0bcf7054bbb",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "overseer": {
     "decision": "claude-only",
-    "digest": "7c30cc3dbc2d8681b762ca04fa44d57396a7c385741861532b531e41dac0d13e",
-    "reason": "kinds.tsv and capability-map skill names; the Codex build copies only roadmap.py and roadmap.md."
+    "digest": "780733b1d3335c772683b6e60de01d187b9206a4be98d81e60a2450b764ec72c",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "plugin-updater": {
     "decision": "claude-only",
-    "digest": "a6eb6f5c89f1f82690d68bf711d0a4682e57c8eba8e5ecea81b7f8ec4311baaf",
-    "reason": "plugin-updater is HOST_ONLY in catalog.py: Claude Code's plugin CLI, no Codex port."
+    "digest": "1c66591f228454f84c86aafec90cfc937d1472a732b3481b7833048326686bcb",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "resilience": {
     "decision": "shared",
-    "digest": "61a37a5dc8ab0ed6b9600f4b494821948e244b4808556d3e2dfa861cc56974a4",
-    "reason": "GUIDES copies resilience-design into Codex references; the corrected 408/429 rule reaches Codex as written."
+    "digest": "6af6007f96a3ed177d21454439228c95113e2fe56b4c7e2cb5c586077f38e14c",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "secret-scanning": {
     "decision": "shared",
-    "digest": "a9449b2dc47e0224bfd80c4cecd74b089099b33fad2ee0732eace81845d8f2f5",
-    "reason": "patterns.tsv, patterns.sh and the copied scan.sh check: a placeholder word releases a URL credential only from the password part, and 0123456789 releases only a provider token."
+    "digest": "3a4a047c9c093c5a4b9ec9024b00dee5cc6c1623efb04a09fe6314086c50796f",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "security": {
     "decision": "adapted",
-    "digest": "8cd634dc2a19b179968d30bd67c8923873b84f289c2556b937b7af7b7f40ed6e",
-    "reason": "Native review-boundaries workflow. Reuse selected references, checks per catalog.py."
+    "digest": "def8b28810a234c654775454aabe280d659ec6ac301778113db38f0794989e67",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "session-hud": {
     "decision": "claude-only",
@@ -121,47 +121,47 @@
   },
   "skill-router": {
     "decision": "claude-only",
-    "digest": "328a4e75ccc30d9b47ab8bac796d8494bd609cb16abe0104ac5a1c79582bef6b",
-    "reason": "Host-only plugin (route.sh nudges, rules.tsv); not built for Codex."
+    "digest": "16c7110b57d182d432e61d9b413bf182ee259f15569121a4810e08c40377b541",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "stack-scan": {
     "decision": "claude-only",
-    "digest": "51af5b5490d70b0ded265987d955d771a0dbea05832e6b4a530097173c5a097c",
-    "reason": "plugin-scout catalog and official-complements reference; Codex copies only installed-versions and package-hygiene."
+    "digest": "01a7423c2837b9ef19f64fcb389aae729fdcbd0ebca779dbdf0c21385d6fe5f5",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "task-runner": {
     "decision": "claude-only",
-    "digest": "8d642cdaabad69dcbc1f0c2cf58ac75ecadf03fd9cfac73019e05619b7590491",
-    "reason": "Four eval cases and a README section; no build input reads evals."
+    "digest": "c66edb3823dc43b9f5dd1b8d2cdc41a613f458039b1776dd101e5a6784290c05",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "taskmaster": {
     "decision": "claude-only",
-    "digest": "13a71d5caffe839482600bfa10ca591546538aab49316bd37a2551a3b889432e",
-    "reason": "coverage-check builds its matrix inline and the reminder skips the Create PR prompt; Codex plan-cards already checks coverage with coverage_ids.py and copies no taskmaster hook."
+    "digest": "7f14af3b1baa34094afaf2c869433f276745da389f64478172cd8cef5930aab6",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "testing": {
     "decision": "shared",
-    "digest": "c888cde5bb6a9176782a6eb5cd297910fdf0bdd20d54beab34307727d4efbc84",
-    "reason": "protect-tests.sh is a copied Codex check; method calls named pending and the once-per-file note carry over (note key: transcript_path, else session_id)."
+    "digest": "b7867fa266931e2a2c4c238cc3cb39caec39607cdb0ba945597b0682632fcb9a",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "ui-libraries": {
     "decision": "adapted",
-    "digest": "b5fc293a0382d2929291b71f71f509d3e57330c263063624d1d72c9203506400",
-    "reason": "Native integrate-components workflow. Reuse selected references, resources, checks per catalog.py."
+    "digest": "0b678525113a6990faf8024393e393d5e0a9e9435e0e292b1116fb67a68e26f7",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "ui-ux": {
     "decision": "claude-only",
-    "digest": "65f9f58a949c4dd65912cfb7cd929864159b5a82824093c6faf4f164fbb1085b",
-    "reason": "ui-check Stop hook and a theming-system path; neither is in catalog.py CHECKS or GUIDES."
+    "digest": "9e2e7fb4fbca4d04c85d41364e5f5cbb5d5dd653af8c22e69eb66f783b6dc3e7",
+    "reason": "/ui-ux:reuse with component-reuse.mjs, component-api skill, /ui-ux:build reuses existing components; ui-check subagent-check fixes."
   },
   "ultra-deep-research": {
     "decision": "adapted",
-    "digest": "089eb7c8495200d63934c2b11c3cffbc8240a1a1da8b48befdc253b14397c2b1",
-    "reason": "Native verify-claims workflow. Reuse selected scripts per catalog.py."
+    "digest": "11a1adf71345db87a77d1c4a6ca834d34b3021b124da962f16f642d7bcc86a0e",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "web-dev": {
     "decision": "adapted",
-    "digest": "483f68bc477dd7935515e260b916e4db0e97e240af0866024134f628659db4ae",
-    "reason": "Native check-framework workflow. Reuse selected references, scripts, checks per catalog.py."
+    "digest": "4a4911052b9f401992d458f897a6f815e1083a230e0ed6a40d58992bfe279e5f",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   }
 }

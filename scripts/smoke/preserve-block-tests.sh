@@ -18,6 +18,7 @@
 #   3. --check is clean after that edit                    (not drift)
 #   4. an edit OUTSIDE a preserve block is reverted by --write and is drift
 #   5. a template change outside the block reaches a file whose block was edited
+#   6. a hand lane row sharing a generated artifact's name is refused only when its kind matches too
 set -u
 cd "$(dirname "$0")/../.." || exit 2
 rc=0
@@ -107,5 +108,13 @@ grep -q "shared line v2 — template improved" "$TARGET" \
 grep -q "LOCAL DIVERGENCE, hand-written" "$TARGET" \
   && ok "preserved body survived the template improvement" \
   || bad "preserved body lost on template change"
+
+LANE="$FX/root/plugins/fixture/lane.tsv"
+printf 'fixture:fixture\tskill\tbuild\tfixture-rubric\tread by the fixture agent\t-\n' >> "$LANE"
+gen --check >/dev/null 2>&1 && ok "a hand skill row named like a generated agent is kept" \
+  || bad "a hand skill row named like a generated agent was refused"
+printf 'fixture:fixture\tagent\tbuild\tfixture-work\tspawned by hand\t-\n' >> "$LANE"
+gen --check 2>&1 | grep -q 'hand-written row for fixture:fixture' && ok "a hand row of the generated kind is still refused" \
+  || bad "a hand agent row duplicating the generated one was not refused"
 
 exit $rc

@@ -127,10 +127,11 @@ write_lane_block() { # plugin-dir — called once per manifest after its objects
   # A hand row for an artifact the block owns is the split-property drift this block
   # exists to end — and pc_lanes_schema only sees it when `owns` matches verbatim.
   if [ -f "$lf" ]; then
-    for art in $(cut -f1 "$blk" | grep -v '^#'); do
-      dup="$(awk -v a="$art" -F'\t' '/^# generated:start/{g=1} /^# generated:end/{g=0} !g && !/^#/ && $1==a {print FNR}' "$lf")"
+    # Artifact AND kind: a skill may share its name with the generated hook that announces it (taskmaster:ultra).
+    while IFS="$(printf '\t')" read -r art kind; do
+      dup="$(awk -v a="$art" -v k="$kind" -F'\t' '/^# generated:start/{g=1} /^# generated:end/{g=0} !g && !/^#/ && $1==a && $2==k {print FNR}' "$lf")"
       [ -z "$dup" ] || die "${lf#$ROOT/}:$dup: hand-written row for $art, which is now generated from .chassis.json — delete the hand row"
-    done
+    done < <(cut -f1,2 "$blk" | grep -v '^#')
   fi
   if [ -f "$lf" ] && grep -q '^# generated:start' "$lf"; then
     s="$(grep -n '^# generated:start' "$lf" | head -1 | cut -d: -f1)"

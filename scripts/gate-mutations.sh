@@ -3,18 +3,19 @@
 # Misses defects nobody named in the registry and a harness that turns red for an unrelated reason (it reads as KILLED); a harness hung past --max-seconds is TIMEOUT, a failure, never a kill.
 # Why, limits, history: rationale/derivations/scripts.md § scripts/gate-mutations.sh
 #
-#   gate-mutations.sh [--only <name>] [--list] [--registry FILE] [--max-seconds N]
+#   gate-mutations.sh [--only <name>] [--shard I/N] [--list] [--registry FILE] [--max-seconds N]
 #
 # Exit: 0 every mutant killed · 1 a SURVIVED, TIMEOUT or CANNOT PLANT row · 2 usage, a malformed row, BASELINE RED or no git
 set -u
 PROG=${0##*/}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-REG="$ROOT/scripts/gate-mutations.tsv"; only=""; list=0; maxs=600
+REG="$ROOT/scripts/gate-mutations.tsv"; only=""; list=0; maxs=600; shard=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --only) [ $# -ge 2 ] || { echo "$PROG: --only needs a name" >&2; exit 2; }; only=$2; shift 2 ;;
     --registry) [ $# -ge 2 ] || { echo "$PROG: --registry needs a file" >&2; exit 2; }; REG=$2; shift 2 ;;
     --max-seconds) [ $# -ge 2 ] || { echo "$PROG: --max-seconds needs a number" >&2; exit 2; }; maxs=$2; shift 2 ;;
+    --shard) [ $# -ge 2 ] || { echo "$PROG: --shard needs I/N" >&2; exit 2; }; shard=$2; shift 2 ;;
     --list) list=1; shift ;;
     -h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "$PROG: unknown argument $1" >&2; exit 2 ;;
@@ -29,7 +30,15 @@ rows=$(awk -F'\t' '/^[ \t]*(#|$)/ { next } { sub(/\r$/, "") } NF != 5 || $1 !~ /
 # Rows travel with a 0x1f separator from here on: tab is whitespace to read, so an empty replace field would collapse and shift the harness into it.
 US=$'\037'
 [ -n "$only" ] && rows=$(printf '%s\n' "$rows" | awk -F"$US" -v n="$only" '$1 == n')
+# The registry groups rows by harness, so taking every Nth row spreads the slow harnesses across shards.
 [ -n "$rows" ] || { echo "$PROG: no mutant to run${only:+ named $only}" >&2; exit 2; }
+if [ -n "$shard" ]; then
+  case "$shard" in *[!0-9/]*|/*|*/|*/*/*|[!0-9]*) echo "$PROG: --shard takes I/N, as 0/6" >&2; exit 2 ;; esac
+  si=${shard%/*}; sn=${shard#*/}
+  [ "$sn" -gt 0 ] && [ "$si" -lt "$sn" ] || { echo "$PROG: --shard I/N needs 0 <= I < N" >&2; exit 2; }
+  rows=$(printf '%s\n' "$rows" | awk -v i="$si" -v n="$sn" '(NR - 1) % n == i')
+fi
+[ -n "$rows" ] || { [ -n "$shard" ] && { echo "gate-mutations: shard $shard holds no row"; exit 0; }; echo "$PROG: no mutant to run${only:+ named $only}" >&2; exit 2; }
 if [ "$list" = 1 ]; then printf '%s\n' "$rows" | awk -F"$US" '{ printf "%-40s %s  →  %s\n", $1, $2, $5 }'; exit 0; fi
 
 if command -v timeout >/dev/null 2>&1; then run_capped() { timeout --kill-after=10 "$maxs" "$@"; }

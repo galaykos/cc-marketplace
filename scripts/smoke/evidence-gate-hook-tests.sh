@@ -33,17 +33,19 @@ tool_entry() { # tool names as args
 
 payload() { jq -cn --arg tp "$1" --arg cwd "$CWD" '{transcript_path:$tp,cwd:$cwd,stop_hook_active:false}'; }
 
-# run_gate <env> <json> sets rc and err. A Stop block is exit 0 with {"decision":"block",reason,systemMessage} on stdout: rc=2,
-#   and err is stderr plus the reason. A bare exit 2 is the old channel (rc=exit2); any other stdout is rc=stdout.
+# run_gate <env> <json> sets rc, err and out (stdout). A Stop block is exit 0 with {"decision":"block",reason,systemMessage} on stdout:
+#   rc=2, and err is stderr plus the reason. A pass may carry {"systemMessage":…} alone (rc stays 0). A bare exit 2 is the old
+#   channel (rc=exit2); any other stdout is rc=stdout.
 run_gate() {
-  local out
   out=$(printf '%s' "$2" | env $1 bash "$HOOK" 2>"$WS/stderr"); rc=$?
   err=$(cat "$WS/stderr")
   if [ "$rc" = 0 ] && [ -n "$out" ]; then
     if printf '%s' "$out" | jq -e '.decision=="block" and (.reason|type=="string" and length>0) and (.systemMessage|type=="string" and length>0)' >/dev/null 2>&1; then
       rc=2; err="$err${err:+
 }$(printf '%s' "$out" | jq -r .reason)"
-    else rc=stdout; fi
+    elif ! printf '%s' "$out" | jq -e '(has("decision")|not) and (.systemMessage|type=="string" and length>0)' >/dev/null 2>&1; then
+      rc=stdout
+    fi
   elif [ "$rc" = 2 ]; then rc=exit2; fi
 }
 
@@ -98,8 +100,10 @@ T7="$WS/t7.jsonl"
 { tool_entry Edit; text_entry "I updated the config file and the router."; } > "$T7"
 check "claimless turn passes (silence residual)"    "" "$T7" 0 "__NONE__"
 
-# 8. warn mode: prints, never blocks.
-check "warn mode prints without blocking"           "CC_EVIDENCE_GATE=warn" "$T1" 0 "$BLOCK_SUB"
+# 8. warn mode: prints, never blocks; the person reads the report in the stop's systemMessage.
+check "warn mode passes with nothing on stderr"    "CC_EVIDENCE_GATE=warn" "$T1" 0 "__NONE__"
+if printf '%s' "$out" | jq -r '.systemMessage // empty' 2>/dev/null | grep -qF "$BLOCK_SUB"; then pass=$((pass+1)); printf 'PASS  warn mode shows the report as the systemMessage\n'
+else fail=$((fail+1)); printf 'FAIL  warn mode shows the report as the systemMessage (stdout=%s)\n' "$out"; fi
 
 # 9. off mode: silent allow.
 check "off mode is silent"                          "CC_EVIDENCE_GATE=off" "$T1" 0 "__NONE__"
