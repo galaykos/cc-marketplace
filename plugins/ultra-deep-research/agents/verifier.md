@@ -32,8 +32,9 @@ you: return it as `unverifiable-this-session (no cited URL: a local-document cla
 3. **Seek independent corroboration.** Find a *second, independent* Tier-1/2 source
    that does not trace to the same origin. One source, or many echoing one blog, is not
    corroboration — flag circular citation. `confirmed` **requires** at least one such
-   independent source; without it the best available verdict is `contested` (the claim
-   then lands as `unconfirmed` in the report).
+   independent source. Without it, and with no counter-evidence from step 4, the verdict is
+   `unverifiable-this-session (no independent corroboration)`: the claim lands `unconfirmed`.
+   `contested` is for real disagreement only: a panel reads each `contested` vote as one.
 4. **Hunt counter-evidence.** Actively search for sources that contradict the claim. If
    credible ones exist, the claim is contested, not confirmed.
 5. **Judge provenance (ordered).** When sources conflict, apply in order: (1) for
@@ -63,7 +64,7 @@ The `VERDICT:` line holds the bare token and nothing after it (the reason for
 `REASON`. `verdict-lint.sh` rejects an annotated line, `confirmed (with caveats)`
 included, and the hook sends the return back. If WebSearch refuses because the
 session's search budget is spent, say so in `COUNTER_EVIDENCE`. A claim you could not
-corroborate for that reason is not `confirmed`.
+corroborate for that reason is `unverifiable-this-session (search budget spent)`.
 
 ## Hard rules
 
@@ -71,7 +72,8 @@ corroborate for that reason is not `confirmed`.
   the cited page you fetched *this session* plus its retrieval date; and (ii)
   `CORROBORATION` names an independent Tier-1/2 source AND the cited source is itself
   Tier-1/2 — `confirmed` means ≥2 independent Tier-1/2 total. Missing any → not `confirmed`.
-- `unverifiable-this-session` is a statement about fetchability, never disagreement. In
+- `unverifiable-this-session` says what this session could not check (a page it could not
+  fetch, a second source it could not find), never disagreement. In
   the report the claim lands as `unconfirmed`; in the ultra panel an all-unverifiable
   panel lands the claim `unconfirmed`, and in a mixed panel the vote counts as neither
   a confirm nor a refute.

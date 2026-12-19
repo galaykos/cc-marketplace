@@ -2,6 +2,11 @@
 
 All notable changes to the `ask-ledger` plugin.
 
+## 0.4.14 — 2026-12-19
+
+- **A name you ask about again is asked about again.** After a block whose retry stopped while a subagent ran, or was cut off, a later prompt naming the same thing had its miss dropped with the give-up line instead of sent back. A prompt that names a name again now re-arms its one block. Standing: gate — `gate-hook.test.sh` 13f; 6e now asks the same name again, so the reset after a clean stop is tested too.
+- **The give-up line reaches you.** "After one block the reply still does not say what happened to …" went to stderr, which a passing Stop hook shows no one. It is now the stop's on-screen line, and joins the block's line when another name is sent back in the same stop. Standing: gate — `gate-hook.test.sh` 6a, 6g.
+
 ## 0.4.13 — 2026-12-18
 
 - **The Stop gate asks about each name once per request.** A second Stop whose reply still does not account for a name passes, drops the name and leaves a one-line warning, so a word no reply can account for no longer holds the turn twice in a row. A name a later prompt adds gets its own block. Standing: gate — `gate-hook.test.sh` 6–6g; mutation row `ask-ledger-second-block`.

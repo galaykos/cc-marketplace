@@ -1,6 +1,7 @@
 ---
 name: api-design
-description: Use when designing or reviewing your own REST APIs — resource naming, honest status codes, RFC 9457 problem+json, cursor vs page pagination, whitelisted filtering, versioning and breaking changes, Idempotency-Key, Laravel apiResource/FormRequest mapping. Consuming third-party API docs lives in the sibling `api-docs-first` skill.
+description: Use when designing or reviewing your own REST API — resource naming, status codes, RFC 9457 problem+json, pagination, filtering, versioning, breaking changes, Idempotency-Key, Laravel apiResource/FormRequest.
+when_to_use: Also a GraphQL or gRPC schema (.graphql, .proto), and docs a change left untrue: README, CHANGELOG, examples, links.
 ---
 
 - A GraphQL or gRPC surface (schema, resolver, `.graphql` or `.proto` file): read

@@ -31,6 +31,7 @@ bash "$M" check --task cache-rewrite --cwd "$R" >/dev/null 2>&1; [ $? = 1 ] && o
 bash "$M" write --task "Not A Slug" --cwd "$R" >/dev/null 2>&1; [ $? = 3 ] && ok "a non-slug task is a usage error" || bad "slug"
 bash "$M" write --task 'x"; rm -rf /' --cwd "$R" >/dev/null 2>&1; [ $? = 3 ] && ok "quotes in the task are refused" || bad "quote"
 bash "$M" erase --task x >/dev/null 2>&1; [ $? = 3 ] && ok "an unknown subcommand is a usage error" || bad "subcommand"
+PATH=/nonexistent "$BASH" "$M" check --task cache-rewrite --cwd "$R" >/dev/null 2>&1; [ $? = 4 ] && ok "no jq: exit 4, not the usage error a bad slug gets" || bad "no jq exit"
 
 # Plugins before 2026-11-14 wrote the marker under .claude/approaches/: copied over once, the old dir left as it was.
 O="$T/old"; mkdir -p "$O/.claude/approaches"; git -C "$O" init -q

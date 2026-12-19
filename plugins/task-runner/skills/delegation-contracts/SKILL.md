@@ -36,7 +36,10 @@ needs must travel inside the prompt itself:
 
 The test: paste the prompt into a fresh session with zero history. If
 it cannot be executed as-is, the contract is broken — fix the prompt,
-not the agent.
+not the agent. Then lint it: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dispatch-lint.sh" <file>`
+(stdin with no file) exits 1 naming each missing part it can see in the text — an absolute
+path, a scope lock, a return shape, the closing data instruction. Standing: gate where run;
+whether the scope is the right one, the constraints and the done-when stay judgment.
 
 ## Compressed returns
 

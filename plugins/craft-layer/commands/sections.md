@@ -16,7 +16,7 @@ exist, or to re-decide one section later.
 ## Steps
 
 1. **Load the contract and the concept.** Read the run's offer contract
-   (`skills/creative-direction/references/offer-contract.md` — product, audience,
+   (`${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/offer-contract.md` — product, audience,
    primary action, routes, length, mode) and the concept + divergence record. No
    contract yet: pin one first per that reference, or run `/craft-layer:craft`,
    which does it as step 0. Options that contradict the concept are not on the
@@ -34,7 +34,7 @@ exist, or to re-decide one section later.
    section, or an existing ledger for this run: fold those into the ledger as
    settled rows and ask only about what they left open.
 
-4. **Run the rounds** per `skills/section-decisions/references/decision-rounds.md`
+4. **Run the rounds** per `${CLAUDE_PLUGIN_ROOT}/skills/section-decisions/references/decision-rounds.md`
    — Shape (whole page, one exchange), Treatment (batched 3–4 sections per
    exchange, most consequential first), Signature (at most one) — under the exchange cap that
    reference sets; "decide the rest for me" offered at every one. Stage options
@@ -43,7 +43,7 @@ exist, or to re-decide one section later.
    to written multiple-choice when none is installed. Headless: auto-decide the
    whole agenda, mark every row `auto`, print the result.
 
-5. **Write the ledger** per `skills/section-decisions/references/section-ledger.md`
+5. **Write the ledger** per `${CLAUDE_PLUGIN_ROOT}/skills/section-decisions/references/section-ledger.md`
    — one row per agenda item (`slot`, `section`, `choice`, `locks`, `why`,
    `source`), in the run's working area, never in the shipped tree.
 

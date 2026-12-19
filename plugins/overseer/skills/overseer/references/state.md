@@ -5,7 +5,9 @@ Everything lives under `<project>/.cc-artifacts/overseer/`. The directory carrie
 files survive `git switch`) and never lands in a commit. A teammate who clones gets no
 program — that is the stated limitation; the charter and briefs are re-creatable, the
 evidence is machine-local by nature. Write every file here, never under `.claude/`: Claude
-Code refuses a Write there.
+Code protects that folder, so a Write there prompts in default and acceptEdits mode, goes to
+the classifier in auto mode and is denied under `dontAsk`, which stalls a hands-off program.
+Its exception the overseer uses is `.claude/worktrees/` (`worktree.md`).
 
 A program opened before 2026-11-14 lives in `.claude/overseer/`. Until the new directory
 exists the SessionStart hook reads it there; the first `program.sh` call
@@ -129,7 +131,8 @@ program until `decisions.md` carries at least one ASSUMED row (**gate**).
 1. `program.sh status` — the board. `0/0 done` and `next: none` means the roadmap step never
    ran: go back to `/overseer:start`, which re-inits a program with no milestones.
 2. For the target milestone, check `git branch --list <branch>`: missing and status past
-   `queued` → the branch was deleted; set `parked` with reason "branch missing" and ask.
+   `queued` → the branch was deleted; set `parked` with reason "branch missing" and ask
+   (hands-off or headless: leave it parked, say so, and take `program.sh next`).
 3. `git branch --merged <base>` containing the branch and status not `done` → the user
    merged by hand; run acceptance anyway (merged is not proven) — never skip to `done`.
 4. Status `building` and a `.cc-artifacts/taskmaster/tasks/*/00-INDEX.md` (older

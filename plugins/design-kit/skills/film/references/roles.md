@@ -1,8 +1,8 @@
 # Four roles — the main session builds, fresh subagents do the rest
 
 The builder never judges its own work. Dispatch each role with the Agent tool as a general-purpose
-subagent at the effort named; a subagent has no Skill tool, so paste the contract below into its
-prompt. Its isolation is instructed, not enforced — nothing stops a reviewer opening another
+subagent at the effort named; it does not load this skill, so paste the contract below into its
+prompt, with `<plugin>` replaced by this plugin's root (where SKILL.md's commands point). Its isolation is instructed, not enforced — nothing stops a reviewer opening another
 file — so the instruction is stated plainly and the return is checked for it. Standing:
 agent-graded.
 
@@ -42,8 +42,12 @@ and Read every sheet. Every on-screen line must come from facts.json. List probl
 The main session fixes the worst first; the next round goes to another new reviewer. Five rounds at
 most; still failing → stop and list what is left.
 
-## Muted test — before delivery
+## Muted test — before delivery, effort medium
 
-A new subagent gets ONLY `film.py sheet <mp4> --every 0.5 --out …` (2 fps) and retells the story.
+Prompt: "You watch one film with the sound off. Run
+`python3 "<plugin>/scripts/film.py" sheet <mp4> --out <ws>/.frames/muted --every 0.5` and Read
+every sheet; open no other file. Return one line per 2 s of what happens on screen, then the
+film's point in one sentence."
+
 Compare its retelling with the storyboard's "what the viewer should learn" column; a beat it
 missed is a picture problem, not a copy one.

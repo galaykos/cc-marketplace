@@ -43,7 +43,7 @@ without exception:
    without JS — its stylesheet sets `[data-aos^=fade]` and `[data-aos^=zoom]` to `opacity:0`
    and turns `[data-aos^=flip]` 100° onto its hidden back face, with no JS gate and no media
    query, so a script that never runs leaves them invisible
-   (`skills/motion-tiers/references/gotchas.md` § whileInView / scroll-reveal). The checklist
+   (`${CLAUDE_PLUGIN_ROOT}/skills/motion-tiers/references/gotchas.md` § whileInView / scroll-reveal). The checklist
    below is graded against that list.
 2. **Read the injected references before judging against them** — `motion-tiers` for budgets,
    and each reference the dispatch names for the gate that cites it. Do not restate their
@@ -62,7 +62,7 @@ without exception:
    `not checked` or `not measured`. Neither is a pass and neither is a fail; do not infer either
    from how the page reads or looks.
 6. **When the contract's archetype is `app/CRM`, or the target has a logged-in data-dense half,
-   ALSO run the app-craft floors** in `skills/information-design/references/app-craft-floors.md`.
+   ALSO run the app-craft floors** in `${CLAUDE_PLUGIN_ROOT}/skills/information-design/references/app-craft-floors.md`.
    The signature and content-depth floors are marketing-shaped and answer `not applicable`
    behind a login, which leaves an app judged only by ceilings — and a grey, sluggish, mouse-only
    panel passes every ceiling there is. Check what is statically checkable: a dense grid is ONE
@@ -116,7 +116,7 @@ without exception:
       its own; an absent one is `not checked`.
 - [ ] The shipped copy stays out of the MACHINE-COPY register catalogued in the sameness
       fingerprint's "Recurring copy register" section
-      (`skills/creative-direction/references/sameness-fingerprint.md`) — `divergence.mjs`'s
+      (`${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/sameness-fingerprint.md`) — `divergence.mjs`'s
       `copy-register` and `emoji-as-icon` verdicts reported as the scripted half (multi-word
       phrases, pictograph icons, and the four mechanical chrome rows: the ALL-CAPS eyebrow,
       the middle-dot meta string and the trailing arrow, and the worded scroll cue), plus this
@@ -129,7 +129,7 @@ without exception:
       `divergence.mjs`'s `voice-contract` and the `voice NEVER` rows of `copy-register` are the
       scripted half (the line exists, carries a NEVER, and no NEVER literal ships); THIS is the
       half no script can do — nothing counts a sentence
-      (`skills/creative-direction/references/voice-contract.md`). No line → that script FAILED,
+      (`${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/voice-contract.md`). No line → that script FAILED,
       so report its finding; do not re-grade the voice from how the page reads.
 - [ ] The BANNED VOCABULARY was greped ONCE over the whole tree, not per section and not
       per agent — terms read from `craft/build-task.md`'s `Banned vocabulary:` line (or the
@@ -151,7 +151,7 @@ without exception:
       `not checked (no build task)`).
 - [ ] Any SCROLL ACT that shipped owes its three states — a pinned scene, a scrubbed frame
       sequence or a scroll-revealed panel each need a reduced-motion state, a no-JS state and
-      a failure state, per `skills/scroll-orchestration/references/scroll-acts.md`. A
+      a failure state, per `${CLAUDE_PLUGIN_ROOT}/skills/scroll-orchestration/references/scroll-acts.md`. A
       scroll-revealed panel that carries `role="dialog"`, traps focus, or moves focus on a
       scroll threshold is a finding: the visitor never opened it. The tab-stop assertion in
       `template/craft-gates/gates.spec.ts` is scoped to grids and listboxes and does NOT see
@@ -214,7 +214,7 @@ without exception:
       marker — and each marker's declared CLASS matches what shipped: `registry-as-is` on a
       visible surface, or a `registry-adapted` block still wearing the registry's own tokens and
       layout, is a finding
-      (`skills/asset-sourcing/references/component-sourcing.md`). An UNMARKED pasted block is
+      (`${CLAUDE_PLUGIN_ROOT}/skills/asset-sourcing/references/component-sourcing.md`). An UNMARKED pasted block is
       invisible to this check by construction: report the gate with that limit stated. No markers
       at all → `not checked (no sourced components declared)`, never a pass.
 - [ ] Every asset uses the right format per kind + a reduced-bundle fallback + matches its

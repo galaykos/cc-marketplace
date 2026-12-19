@@ -150,3 +150,13 @@ two-session recurrence gate on a single session's evidence. The key is the first
 `uuid` in the file (the path when a transcript has none). `--mark` marks sibling files
 with the same key. Cost, accepted: what a fork said after its fork point is not mined when
 the longer copy outranks it.
+
+## plugins/hindsight/skills/harvest/SKILL.md
+
+2026-12-19 (0.14.6, prompt fault sweep). The apply gate asked through AskUserQuestion and named no path for a session that cannot ask. Two outcomes were open: apply the top proposals unasked (the skill forbids it) or apply none and mark the transcripts mined, which drops the proposals from every later harvest while they sit only in a report no step reads back. Headless now applies nothing and skips Mark mined, so the next interactive harvest re-mines the same transcripts; the cost is that second mining pass. The fan-out named the miner `transcript-miner`; the dispatch name is `hindsight:transcript-miner`. The miner's rule for a missing or unreadable transcript ("say so in one line") competed with "First line, always: coverage", and the digest reads coverage lines, so the line is now `coverage | none: <reason>`. Standing: recorded.
+
+2026-12-19, later the same day. The fan-out said "the host rejects launches past 20 running subagents". code.claude.com/docs/en/sub-agents § Concurrent subagent limit (read 2026-12-19): "By default, at least 20 subagents can run at once in a session"; at the limit an Agent spawn fails with `Concurrent subagent limit reached` and the error tells Claude not to retry; `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` (v2.1.217+) changes it; `/subtask` forks and resumed subagents take slots. The claim was right about the number and wrong about the shape: the limit counts everything running in the session, not one message, and is configurable. Waves of 20 less what is running stay under the documented floor whatever the setting, short of a user lowering it, where a refused launch now re-queues instead of counting as a failed miner (which left the transcript unmarked and unmined that run). Standing: recorded.
+
+## plugins/hindsight/lane.tsv
+
+Rows added 2026-12-19, when validate.sh warned that most commands and skills had no lane row; each new `owns` noun went into `scripts/lane-vocabulary.txt` under its phase. A command over one skill shares the skill's noun and yields to it, the convention `api-design:check` set.

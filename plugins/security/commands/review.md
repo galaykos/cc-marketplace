@@ -44,10 +44,12 @@ into the findings — unless a `/stack-scan:audit` report already exists in this
 cite its findings instead of re-running the same commands blind to it (stack-scan's
 package-hygiene owns dependency-audit DEPTH — outdated lanes, transitive chains; this review
 folds advisories into diff context). On a full audit, when the secret-scanning plugin
-is installed, also run `/secret-scanning:scan` over the scope and fold its hits in —
+is installed, also invoke `secret-scanning:scan` through the Skill tool over the scope and fold its hits in —
 its write-time hook cannot see secrets already committed, and this review's Secrets
-section is the one place that looks back. Report findings as `path:line — problem — fix`, ordered by severity
-(critical, high, medium, low), each with a one-line note on who can exploit it and how.
+section is the one place that looks back. Report findings one per line as
+`path:line — severity — problem; who can exploit it and how — fix`, ordered by severity
+(critical, high, medium, low); one the self-refute pass below keeps on doubt carries
+`PLAUSIBLE` after its severity.
 Skip theoretical issues with no reachable input path unless nothing else is found.
 
 **Semgrep, when the user already has it.** On a full audit, when `command -v semgrep`
@@ -88,7 +90,7 @@ settles it:
 - **Another command ran this review**: give it the findings and ask nothing; any offer is
   that command's.
 - **The user already asked for fixes**: dispatch as below, no question.
-- **Headless**: bare instructions only.
+- **Headless**: bare instructions only. Print each fix as an instruction a later run can apply, and dispatch nothing.
 - **Otherwise** offer remediation as a selectable choice (AskUserQuestion): "Apply now,
   critical first" / "Report only".
 

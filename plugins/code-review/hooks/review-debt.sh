@@ -1,6 +1,6 @@
 #!/bin/bash
 # UserPromptSubmit, advisory: one line when 8+ code/config files or an auth path changed since this context's last review (a ship prompt: at once, untracked included), once per base and set of files; a review Agent/Task/Skill call (PostToolUse) moves the base, clears what was named and credits each file's content as it was then.
-# Skips docs, lockfiles, art, media, fonts and binaries; `guard` is auth only as a word (Guard.php, JwtGuard; not GuardPost); a fixtures/, testdata/ or src/test/resources/ path never is. Misses: uncommitted work until a commit or ship verb; reviews by other names; what a review did not read; a rebase or branch switch resets the base; silent while .cc-artifacts/task-runner/active-run.json exists (.claude/task-runner/'s until that dir does), unless task-runner's run-state.sh calls the run idle over 24 h or another branch's; with no task-runner installed, a crashed run's stale one too. Off: CC_REMIND, CC_REVIEW_NUDGE.
+# Skips docs, lockfiles, art, media, fonts and binaries; `guard` is auth only as a word (Guard.php, JwtGuard; not GuardPost); a fixtures/ inside tests/, spec/, cypress/, e2e/ or playwright/, or a __fixtures__/, testdata/ or src/test/resources/ path, never is. Misses: uncommitted work until a commit or ship verb; reviews by other names; what a review did not read; a rebase or branch switch resets the base; silent while .cc-artifacts/task-runner/active-run.json exists (.claude/task-runner/'s until that dir does), unless task-runner's run-state.sh calls the run idle over 24 h or another branch's; with no task-runner installed, a crashed run's stale one too. Off: CC_REMIND, CC_REVIEW_NUDGE.
 # Why, limits, history: rationale/derivations/plugin-code-review.md § plugins/code-review/hooks/review-debt.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -93,6 +93,8 @@ cc_option() {
 #   an opening tag with no closing tag after it cuts only itself.
 # cc_prompt_unrelay: filter; prints what follows the leading <hc from=…>…</hc> coordinator relays (nesting counted, the blank space after
 #   each dropped); a relay with no closing tag leaves nothing, and text not opening with a relay passes through whole.
+# cc_prompt_unbutton: filter; text opening the desktop app's Create PR button (<create-pr-command>…</create-pr-command>) prints only what
+#   follows its closing tag, leading blank space dropped; the button with nothing typed after it, or with no closing tag, passes through whole.
 # cc_prompt_ship_only <text> <verb-ERE>: status 0 when every <verb-ERE> match is create, add, open or make governing a PR, pull request
 #   or commit, or a branch, push, merge, tag or release once a PR, commit, `git` or a name beside the noun marks the text as git work;
 #   a hyphen-, slash-, dot- or underscore-joined name (fix-login, feature/add-auth) is one word, holds no verb, may follow the noun.
@@ -140,6 +142,11 @@ cc_prompt_unrelay() {
       while (1) { a = index(s, "<hc from="); b = index(s, "</hc>"); if (!b) { s = ""; break }
         if (a && a < b) { d++; s = substr(s, a + 9) } else { d--; s = substr(s, b + 5); if (d <= 0) break } }
       sub(/^[ \t\r\n]+/, "", s) }
+    printf "%s", s }'
+}
+cc_prompt_unbutton() {
+  LC_ALL=C awk 'BEGIN { RS = "\001" } { s = $0; b = index(s, "</create-pr-command>")
+    if (substr(s, 1, 19) == "<create-pr-command>" && b) { t = substr(s, b + 20); sub(/^[ \t\r\n]+/, "", t); if (t != "") s = t }
     printf "%s", s }'
 }
 cc_prompt_ship_only() {
@@ -355,9 +362,9 @@ cc_run_get() { sed -n "s/^$1=//p"; }
     | awk 'NR == FNR { c[$0]; next } !($0 in c) { sub(/^[^ ]* /, ""); print }' "$credit_f" -)
   count=$(printf '%s\n' "$changed" | grep -c .)
   # cc_prompt_auth_surface matches `guard` inside GuardPost and Guardian; masking those first keeps Guard.php and JwtGuard, and the line number maps a hit back to its path.
-  # A fixture's name describes the data it holds (auth-status.json, a migrations/ tree), so a path under a fixtures or testdata directory is never auth.
+  # A test fixture's name describes the data it holds (auth-status.json, a migrations/ tree); an app's own fixtures/ can be loaded in production.
   hits=$(printf '%s\n' "$changed" | LC_ALL=C awk '{ s = $0; l = tolower(s); o = ""; p = 1
-      if (l ~ /(^|\/)(fixtures?|__fixtures__|testdata|test[-_]data)\// || l ~ /(^|\/)src\/test\/resources\//) { print NR; next }
+      if (l ~ /(^|\/)(__fixtures__|testdata|test[-_]data)\// || l ~ /(^|\/)(tests?|specs?|__tests__|cypress|e2e|playwright)\/(.*\/)?fixtures?\// || l ~ /(^|\/)src\/test\/resources\//) { print NR; next }
       while ((i = index(substr(l, p), "guard")) > 0) {
         i += p - 1; b = i > 1 ? substr(s, i - 1, 1) : ""; e = i + 5
         if (substr(l, e, 1) == "s") e++

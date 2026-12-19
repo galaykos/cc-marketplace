@@ -1,5 +1,5 @@
 #!/bin/bash
-# Comment-volume guard: PreToolUse denies a Write or truncating cat/tee heredoc over the prose:code ceiling, prose the file holds or a repo file holds above the same next line not counted (twice per file per session); PostToolUse warns (3 per session) past min(2x sibling median, ceiling).
+# Comment-volume guard: PreToolUse denies a Write or truncating cat/tee heredoc over the prose:code ceiling, prose the file holds or the last commit holds above the same next line naming something not counted (twice per file per context); PostToolUse warns (3 per context) past min(2x sibling median, ceiling).
 # Misses: interface and all-abstract files, sed -i/perl -i/printf text, Bash targets past 3, the fan-out aggregate; a ratio is not a judgment. Fails open. Off: CC_COMMENT_GUARD (deny), CC_REMIND (warn).
 # Why, limits, history: rationale/derivations/plugin-code-review.md § plugins/code-review/hooks/density.sh
 
@@ -356,8 +356,8 @@ EOF_C
   fi
 
   [ "$event" = "PostToolUse" ] || cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
-  # Keyed on the context (transcript_path first), not the session: a subagent shares its parent's session_id.
-  sid=$(printf '%s' "$input" | jq -r '.transcript_path // .session_id // empty' 2>/dev/null)
+  # One state per context: inside a subagent transcript_path and session_id are the main session's, so agent_id tells them apart.
+  sid=$(printf '%s' "$input" | jq -r '(.transcript_path // .session_id // empty) + (if (.agent_id // "") != "" then "|" + .agent_id else "" end)' 2>/dev/null)
   # -d too: a session outlives its directories. State sits at the state root, shared with verbosity.sh and scan.sh; re-rooting one alone splits a bound.
   [ -n "$cwd" ] && [ -d "$cwd" ] && [ -n "$sid" ] || exit 0
   [ -n "$root" ] || root=$(cc_state_root "$cwd") || exit 0
@@ -494,7 +494,7 @@ EOF
     limit=$CEIL; [ "$d_regime" = short ] && limit=$SHORT_LIMIT
     density_over "$pprose" "$pcode" "$limit" || return 1
     printf '%s\n' "$content" | density_contract && return 1
-    # A restore or a port: prose the file holds, or a repository file holds directly above the same next line, is not counted (Python: every line, for its docstrings).
+    # A restore or a port: prose the file holds, or the last commit holds above the same next line naming something, is not counted (Python: every line, for its docstrings).
     if command -v cd_known_lines >/dev/null 2>&1 && known=$(printf '%s\n' "$content" | cd_known_lines "$fp" "$root" <(printf '%s\n' "$content" \
          | LC_ALL=C awk -v py="$([ "$lang" = py ] && echo 1)" '{ t = $0; sub(/^[ \t]+/, "", t) } py || t ~ /^(\/\/|\/\*|\*|#|--|<!--|[{][{]--)/ { print NR }')) && [ -n "$known" ]; then
       read -r pprose pc pcode <<EOF

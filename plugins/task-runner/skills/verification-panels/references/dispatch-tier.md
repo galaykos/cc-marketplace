@@ -88,6 +88,6 @@ ACTIVE`, enumerated rather than `ultra-<anything> ACTIVE` (why: `rationale/2026-
 An unquoted, unnegated quotation in the opening 200 characters still fires, and an invocation
 past 200 characters no longer does. The off switch is the reliable control.
 
-Standing: **gated**, narrowly. `scripts/smoke/hook-guard-tests.sh` asserts the four
+Standing: **gate**, narrowly. `scripts/smoke/hook-guard-tests.sh` asserts the four
 boost tokens still fire and that a `ultracode active` / `ultrathink active` preamble no
 longer suppresses them. Nothing gates the other three narrowings.

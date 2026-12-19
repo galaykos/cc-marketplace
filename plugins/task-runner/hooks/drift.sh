@@ -112,6 +112,41 @@ cc_run_scopes() {
   done
 }
 
+# Shared block templates/blocks/human-prompt.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/human-prompt.md
+# cc_human_jq prints jq definitions over one transcript entry, for a filter to put first: atext (its text blocks, joined),
+#   utext (its text, a string or blocks), lead (utext less one leading space or newline), ide_skip (a user entry with its leading
+#   <ide_…>…</ide_…> context cut, kept whole when that is all it holds), human (a message the user typed: type user, not isMeta,
+#   no isCompactSummary or tool_result, and lead opening with no harness frame: a task notification, a slash or local command's tags,
+#   a system reminder, a relayed <hc from=…> or <relay from=…> prompt, IDE context alone, the Create PR button, a ! shell line or its
+#   output, another session's or a CI event, [SYSTEM NOTIFICATION, Stop hook feedback:, Caveat:), cmd_args (a slash command's
+#   <command-args> text) and typed (a slash command whose cmd_args hold more than blanks): `human or typed` is the person asking.
+#   ide_skip goes first.
+# Misses: a harness frame not in that list, read as typed; a subagent's prompt (isSidechain), which a caller that can see one rules out.
+cc_human_jq() {
+  printf '%s\n' '
+  def atext: [(.message.content // [])[]? | select(type == "object" and .type == "text") | .text] | join("\n");
+  def utext: if (.message.content | type) == "string" then .message.content else atext end;
+  def lead: utext | ltrimstr(" ") | ltrimstr("\n");
+  def human: .type == "user" and (.isMeta != true) and (.isCompactSummary | not)
+    and ([(.message.content // [])[]? | select(type == "object" and .type == "tool_result")] | length) == 0
+    and (lead as $l | any("<task-notification", "<command-name>", "<command-message>", "<command-args>", "<local-command-",
+      "<system-reminder>", "<hc from=", "<relay from=", "<ide_", "<create-pr-command>", "<bash-input>", "<bash-stdout>", "<bash-stderr>",
+      "<agent-message", "<cross-session-message", "<ci-monitor-event", "<side-sessions-event", "[SYSTEM NOTIFICATION",
+      "Stop hook feedback:", "Caveat:", "Another Claude session sent"; . as $p | $l | startswith($p)) | not);
+  def cmd_args: [utext | capture("<command-args>(?<a>[\\s\\S]*?)</command-args>") | .a] | first // "";
+  def typed: .type == "user" and (.isMeta != true) and (.message.content | type == "string" and contains("<command-name>"))
+    and (cmd_args | test("\\S"));
+  def ide_skip: if .type == "user" and (.message.content | if type == "string" then contains("<ide_")
+      elif type == "array" then any(.[]; type == "object" and .type == "text" and (.text | type == "string" and contains("<ide_")))
+      else false end) then .message.content |= (
+      def strip: sub("^\\s*(<ide_[a-z_]+>[\\s\\S]*?</ide_[a-z_]+>\\s*)+"; "");
+      if type == "string" then (strip as $s | if $s == "" then . else $s end)
+      elif type == "array" then ([ .[] | if type == "object" and .type == "text" then .text |= strip else . end
+          | select((type == "object" and .type == "text" and .text == "") | not) ] as $s | if ($s | length) == 0 then . else $s end)
+      else . end) else . end;'
+}
+
 {
   [ "$(cc_option CC_REMIND on)" = "off" ] && exit 0
   [ "$(cc_option CC_DRIFT on)" = "off" ] && exit 0
@@ -145,30 +180,11 @@ cc_run_scopes() {
   TAIL_MAX_BYTES=8388608  # 8 MiB: how far back the request is looked for; past it, drift says so rather than guess
   TAIL_FIRST_BYTES=262144 # the first read; each miss reads four times as much, up to TAIL_MAX_BYTES
 
-  # The request is the last human prompt, as candor gate.sh's CLOSING_JQ `human` defines it (atext, utext, lead and human are
-  # its text; drift.test.sh holds them equal): a Stop hook's feedback, a compact summary, a bare slash command's wrapper or a
-  # notification is no request. Leading IDE-context text (<ide_opened_file>…) is dropped first, and a slash command carrying
-  # <command-args> is a request (`typed`). Lines are read raw and parsed one by one (`fromjson?`), so a line cut by the byte
-  # window or still being written is skipped. Prints "A <ask as JSON>", then "F <path>" per file edited since and "C <path>"
-  # per file created since; with no request, "N", then "F <path>" per file edited.
-  TURN_JQ='
-    def atext: [(.message.content // [])[]? | select(type == "object" and .type == "text") | .text] | join("\n");
-    def utext: if (.message.content | type) == "string" then .message.content else atext end;
-    def lead: utext | ltrimstr(" ") | ltrimstr("\n");
-    def human: .type == "user" and (.isMeta != true) and (.isCompactSummary | not)
-      and ([(.message.content // [])[]? | select(type == "object" and .type == "tool_result")] | length) == 0
-      and (lead | (startswith("<") or startswith("[SYSTEM NOTIFICATION") or startswith("Stop hook feedback:")
-                   or startswith("Caveat:") or startswith("Another Claude session sent")) | not);
-    def ide_skip: if .type == "user" and (.message.content | if type == "string" then contains("<ide_")
-        elif type == "array" then any(.[]; type == "object" and .type == "text" and (.text | type == "string" and contains("<ide_")))
-        else false end) then .message.content |= (
-        def strip: sub("^\\s*(<ide_[a-z_]+>[\\s\\S]*?</ide_[a-z_]+>\\s*)+"; "");
-        if type == "string" then (strip as $s | if $s == "" then . else $s end)
-        elif type == "array" then ([ .[] | if type == "object" and .type == "text" then .text |= strip else . end
-            | select((type == "object" and .type == "text" and .text == "") | not) ] as $s | if ($s | length) == 0 then . else $s end)
-        else . end) else . end;
-    def typed: .type == "user" and (.isMeta != true) and (.message.content | type == "string" and contains("<command-name>"))
-      and ((([.message.content | capture("<command-args>(?<a>[\\s\\S]*?)</command-args>") | .a] | first) // "") | test("\\S"));
+  # The request is the last `human or typed` entry after ide_skip (the human-prompt block, its copies held equal by pc_shared_blocks).
+  # Lines are read raw and parsed one by one (`fromjson?`), so a line cut by the byte window or still being written is skipped.
+  # Prints "A <ask as JSON>", then "F <path>" per file edited since and "C <path>" per file created since; with no request, "N",
+  # then "F <path>" per file edited.
+  TURN_JQ="$(cc_human_jq)"'
     def edited: [.[] | .message.content // [] | if type == "array" then .[] else empty end
       | select(type == "object" and .type == "tool_use")
       | select(.name == "Edit" or .name == "Write" or .name == "MultiEdit")

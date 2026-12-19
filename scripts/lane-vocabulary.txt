@@ -19,6 +19,7 @@
 # Standing: gate — validate.sh fails on an `owns` value absent from this file.
 
 # --- understand ---
+deep-research-report
 design-system-extraction
 incident-diagnosis
 installed-stack-inventory
@@ -29,39 +30,58 @@ project-brain-index
 reproduce-and-bisect-investigation
 research-facet-sharding
 third-party-skill-suggestion
+work-route-triage
 
 # --- shape ---
 brainstorm-shape-write-guard
 creative-concept-divergence
+design-phase-threat-model
+domain-model-design
+end-to-end-experience-demo
+idea-to-design-doc
 pre-edit-clarification-gate
+reference-design-mining
 requirements-clarification
+schema-erd-approval
 system-topology-design
+task-to-spec-pipeline
+token-role-system
+visual-choice-mockups
 
 # --- decide ---
 build-vs-buy-advice
 change-shape-deliberation
+design-pattern-fit
 key-moment-second-opinion
 persona-opinion-shard
+section-by-section-decision
 spec-hole-adversary
 ui-direction-artboards
 unread-board-pick-notice
 unanchored-second-opinion
 
 # --- plan ---
+card-coverage-check
+card-verify-line-lint
 file-level-implementation-plan
 spec-to-task-cards
 task-list-parallelization-plan
 
 # --- build ---
 accessibility-remediation
+aceternity-idioms
+api-auth-design
 astryx-idioms
 cicd-and-deploy-idioms
 code-film-production
+colour-theme-values
 comment-placement-rule
 component-library-floor
 compose-generation-procedure
 concurrency-hazard-discipline
+crafted-app-orchestration
 cross-boundary-failure-design
+data-dense-surface-design
 decided-fix-list-application
 defensive-security-remediation
 dependency-management-discipline
@@ -74,36 +94,57 @@ laravel-idioms
 local-dev-environment-generation
 mariadb-idioms
 message-delivery-design
+motion-primitive-kit
+motion-tier-choice
 mui-idioms
 nextjs-idioms
+parallel-track-orchestration
 performance-optimization
+personal-data-handling
 php-laravel-backend-implementation
 pipeline-and-infra-implementation
 primereact-idioms
 react-native-idioms
+readability-discipline
 real-component-design-render
 relational-schema-and-query-implementation
+reui-idioms
+reusable-component-design
+reuse-and-orphan-check
 reviewer-verdict-consent
 run-board
 card-status-write
+scroll-linked-motion
 secret-handling-discipline
+shadcn-idioms
 slide-deck-authoring
+spec-first-api-scaffolding
 sql-idioms
 stack-neutral-web-implementation
+tailwind-idioms
+task-list-execution-loop
+test-first-loop
 third-party-api-doc-reminder
 third-party-api-doc-verification
 threejs-idioms
+token-scale-foundations
 ui-implementation
+ui-motion-idioms
+visual-asset-sourcing
 vite-idioms
 wcag-checklist
+worktree-isolation
 
 # --- verify ---
 agent-output-trust-decision
 candour-transcript-measurement
+flaky-test-classification
 load-bearing-claim-refutation
 cited-source-fetch-check
 own-docs-drift-scan
 produced-artifact-execution
+scope-drift-review
+shipped-code-redteam
 test-authoring
 work-verification-evidence
 
@@ -115,6 +156,7 @@ code-structure-review
 comment-placement-review
 committed-secret-sweep
 component-logic-review
+cross-session-friction-harvest
 cross-stack-review-fan-in
 dependency-audit
 infra-config-review
@@ -123,16 +165,22 @@ motion-and-asset-gate-audit
 owasp-diff-security-review
 pipeline-and-deploy-config-review
 project-analyzer-run
+review-feedback-application
 runtime-quality-review
 session-transcript-mining
+solid-principle-audit
+speculative-generality-audit
 stack-agnostic-diff-review
 wcag-audit
 
 # --- ship ---
 development-branch-completion
+gone-branch-cleanup
 marketplace-wide-install
 marketplace-wide-uninstall
+pre-merge-readiness-status
 self-contained-artifact-bundle
+staged-rollout-plan
 
 # --- any ---
 ad-hoc-breadth-question
@@ -191,5 +239,7 @@ tool-fit-catalog
 ui-edit-browser-check
 ultra-assess-boost-directive
 ultra-craft-boost-directive
+ultra-craft-boost-rules
 ultra-task-boost-directive
+ultra-task-boost-rules
 unreviewed-diff-nudge

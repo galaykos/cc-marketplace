@@ -45,7 +45,7 @@ nothing local replaces it (`context7`).
 | `code-simplifier` | `package.json` or `tsconfig.json` | An agent that rewrites the code touched this session for clarity with behaviour held fixed | none as an agent; `code-architecture:low-cognitive-load` is doctrine only. Its baked-in style rules are JS/TS-shaped, which is why the signal is a JS manifest |
 | `typescript-lsp` <!-- removed-ok --> | `tsconfig.json` or `package.json` dep `typescript` | Language-server code intelligence (definitions, references, diagnostics) via an `lspServers` entry; needs `npm i -g typescript-language-server typescript` | none |
 | `php-lsp` | `composer.json` | Same, via Intelephense; needs `npm i -g intelephense` | none |
-| `pyright-lsp`, `gopls-lsp`, `rust-analyzer-lsp`, `jdtls-lsp`, `kotlin-lsp`, `ruby-lsp`, `swift-lsp`, `clangd-lsp`, `csharp-lsp`, `lua-lsp` | `pyproject.toml` / `go.mod` / `Cargo.toml` / `build.gradle*` or `pom.xml` / `*.kt` / `Gemfile` / `Package.swift` / `CMakeLists.txt` / `*.csproj` / `*.lua` | The same mechanism for a stack this marketplace does not cover; print only the one the manifest earned | none — pairs with the `stack-scan` row in `signals.md` |
+| `pyright-lsp`, `gopls-lsp`, `rust-analyzer-lsp`, `jdtls-lsp`, `kotlin-lsp`, `ruby-lsp`, `swift-lsp`, `clangd-lsp`, `csharp-lsp`, `lua-lsp` | `pyproject.toml` / `go.mod` / `Cargo.toml` / `build.gradle*` or `pom.xml` / `*.kt` / `Gemfile` / `Package.swift` / `CMakeLists.txt` / `*.csproj` / `*.lua` | The same mechanism for a stack this marketplace does not cover; print only the one the manifest earned | none — pairs with the uncovered-stack row (`pyproject.toml`, `go.mod`, …) in `signals.md` |
 | `playwright` | dep `@playwright/test` or `playwright`, or `playwright.config.*` | Microsoft's open-source browser MCP: navigate, click, fill, screenshot, so e2e and visual checks run from the session | `testing` carries Playwright doctrine only; the real-component rung of `taskmaster:visual-decisions` stands variants up and defers screenshots to the host browser |
 | `serena` | more than ~500 source files, or an LSP row above fired | Open-source LSP-backed MCP for symbol-level navigation and refactoring; needs `uvx` | `brain` is a markdown map built by grep, complementary rather than duplicate |
 | `context7` (hosted, Upstash) | any `package.json` or `composer.json` | Version-pinned library docs over a remote MCP; the only row here that calls a third-party service, kept because nothing local supplies live docs | `api-design:api-docs-first` mandates verifying docs against the locked version but ships no source; this is the source it asks for |
@@ -112,9 +112,12 @@ as a suggestion, because installing both loads two doctrines for one job.
 - `plugin-dev` — seven authoring skills plus a validator agent. This marketplace
   keeps its authoring doctrine as project skills of its own repository, not as a
   plugin, so `plugin-dev` is the one to install for plugin authoring elsewhere.
-- `skill-creator` — Claude Code now ships this as a built-in skill; nothing to install.
+- `skill-creator` — a plugin in this directory, not a built-in skill (its skill lists as
+  `skill-creator:skill-creator`): drafts a skill, runs evals on it and tunes its description
+  for triggering. No plugin here ships skill authoring, so beside `plugin-dev` it is the one
+  to install for skill work: `claude plugin install skill-creator@claude-plugins-official`.
 - `playground` — single-file HTML control panels; the real-component rung of `taskmaster:visual-decisions` and
-  `taskmaster:visual-decisions` render against the project's own components.
+  `design-kit:in-codebase` render against the project's own components.
 - `explanatory-output-style`, `learning-output-style` — SessionStart persona
   injections; orthogonal to candor's terse reply mode, not a gap, and each costs tokens every turn.
 - `code-modernization` — a full legacy-migration pipeline; nothing here competes,
@@ -144,6 +147,8 @@ curl -s https://raw.githubusercontent.com/anthropics/claude-plugins-official/mai
 Mechanisms verified against that file on 2026-09-02. On 2026-10-31 it listed 315 names,
 every directory name this file cites among them. The host built-in `code-review` entry was
 verified against the Claude Code 2.1.259 skill listing on 2026-09-03, not the directory.
+On 2026-12-19 `skill-creator` was in the directory's `marketplace.json` and nowhere in the
+Claude Code 2.1.353 binary, so it is no built-in.
 The Framework-native rows were verified on 2026-09-26 against the vendors' own pages,
 which no script re-reads: laravel.com/docs/13.x/boost, filamentphp.com/docs/5.x/introduction/ai,
 nextjs.org/docs/app/guides/ai-agents, docs.astro.build/en/guides/build-with-ai,

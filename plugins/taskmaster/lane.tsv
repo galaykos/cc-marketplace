@@ -13,3 +13,18 @@ taskmaster:ultra	hook	any	ultra-task-boost-directive	prompt head matches ultra-?
 taskmaster:clarify-gate	hook	any	pre-edit-clarification-gate	off by default; when armed, the first Write/Edit/MultiEdit of a session after taskmaster:remind saw a work-shaped prompt, once per session (no ledger is read)	taskmaster:grill
 taskmaster:preview-guard	hook	any	mockup-preview-consent	an Artifact call publishes an .html file: every time for a preview basename or a path under .cc-artifacts/taskmaster/mockups (an older project's taskmaster-docs/mockups), once per session for any other .html (the path is read, never the content or the server)	taskmaster:visual-decisions
 taskmaster:shape-guard	hook	shape	brainstorm-shape-write-guard	a Write/Edit/MultiEdit targets a project file outside .cc-artifacts/, .claude/ and an older project's taskmaster-docs/ while a taskmaster:brainstorm shape sentinel is live for this session	-
+taskmaster:task	command	shape	task-to-spec-pipeline	invoked as /taskmaster:task [ultra|goal|goal-lean] [task]: grill, visual decisions, spec, red-team and cards, no implementation code	-
+taskmaster:taskmaster	command	shape	task-to-spec-pipeline	invoked as /taskmaster:taskmaster, the alias of /taskmaster:task	taskmaster:task
+taskmaster:brainstorm	command	shape	idea-to-design-doc	invoked as /taskmaster:brainstorm [idea], or reached from /taskmaster:task given an idea with no capability list: an approved design doc or a no-go record, nothing else written	-
+# remind names the grill at prompt time and the grill runs its rounds after; they speak in turn, never over one another.
+# lane-cofire-ok: taskmaster:remind taskmaster:grill
+taskmaster:grill	skill	shape	requirements-clarification	a task request is vague, large or open to several readings and no plan, spec or code exists yet: question rounds against an ambiguity ledger	-
+taskmaster:erd	skill	shape	schema-erd-approval	a grill or brainstorm round touches persistent data (two-plus entities, a relation change, a schema shape to settle) and no migration exists yet	-
+taskmaster:visual-decisions	skill	shape	visual-choice-mockups	a clarification choice is visual or structural (layout variants, user flows, topology, data shapes) and is put to the user as ASCII, an HTML mockup or a payload table	-
+taskmaster:experience-walkthrough	skill	shape	end-to-end-experience-demo	per-screen visual decisions are made and the task spans several screens, states or a cross-screen flow: one clickable demo on the preview URL before the spec freezes	-
+taskmaster:spec-redteam	skill	decide	spec-hole-adversary	a spec grill wrote is frozen and its blast radius warrants an attack before cards	taskmaster:spec-adversary
+taskmaster:redteam	command	decide	spec-hole-adversary	invoked as /taskmaster:redteam [spec or slug]	taskmaster:spec-redteam,taskmaster:spec-adversary
+taskmaster:coverage-check	skill	plan	card-coverage-check	task-cards has split a spec into cards and execution has not been handed off: every success criterion has a card, no card proves what the spec never asked	-
+taskmaster:coverage	command	plan	card-coverage-check	invoked as /taskmaster:coverage [tasks dir or slug]	taskmaster:coverage-check
+taskmaster:verify-teeth	skill	plan	card-verify-line-lint	coverage-check has passed in the task-cards tail and the cards' Verify lines have not been linted for an assertion that fails without the feature	-
+taskmaster:ultra	skill	any	ultra-task-boost-rules	a taskmaster run explicitly asks for Extreme Boost: ultra, goal or goal-lean as the first token of a taskmaster command's arguments, or an Ultra:/Goal: true index marker	-

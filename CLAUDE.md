@@ -195,8 +195,8 @@ re-run while the smoke suite ran concurrently; both mutate scratch state.
 
 ## CI step count
 
-`.github/workflows/validate.yml` has **54 named steps; 52 can fail the build**. On a push to
-`master` only **51** can fail: `check-version-bumps.sh` is gated
+`.github/workflows/validate.yml` has **58 named steps; 56 can fail the build**. On a push to
+`master` only **55** can fail: `check-version-bumps.sh` is gated
 `if: github.event_name == 'pull_request'`. This is the one count deliberately carried here and
 nowhere else (`scripts/done-gate.sh:3` says why). **Recount it, do not copy it:**
 

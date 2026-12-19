@@ -45,6 +45,9 @@ expect "a row without five fields exits 2" 2 "is not name<TAB>file<TAB>find<TAB>
 expect "a backslash-t in find matches a tab in the file" 0 "1 of 1 killed" \
   "$(row tab-escape scripts/gate-mutations.tsv 'scan-floor-zero-only\tscripts/lib' 'renamed\tscripts/lib' \
       "awk -F'\t' '\$1 == \"scan-floor-zero-only\"' scripts/gate-mutations.tsv | grep -q .")"
+EXTRA="--shard 1/2" expect "--shard 1/2 runs every second row from the second" 0 "1 of 1 killed" \
+  "$(row shard-a CLAUDE.md '# Repository conventions' '# Renamed' false)" "$(row shard-b CLAUDE.md '# Repository conventions' '# Renamed' "$KEEP")"
+EXTRA="--shard 2/2" expect "--shard I/N with I >= N exits 2" 2 "needs 0 <= I < N" "$(row any CLAUDE.md '# Repository conventions' '# Renamed' "$KEEP")"
 out=$(bash "$RUN" --list 2>&1) && printf '%s' "$out" | grep -q '^hook-footprint-stray-write ' \
   && echo "PASS: --list names the live registry's rows" || { echo "FAIL: --list names the live registry's rows — $out"; rc=1; }
 

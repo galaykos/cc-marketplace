@@ -2,6 +2,15 @@
 
 Consumer-facing changes only. Newest first. Started at 0.11.0; earlier versions have no entries rather than invented ones.
 
+## 0.13.1 — 2026-12-19
+
+- **React Native: the description names the Expo prebuild trap as it is from SDK 57.** It named `expo prebuild --clean`; a bare `expo prebuild` now cleans the native dirs, and `--clean` is a no-op.
+- **`client-widgets.md` says what its eval measured.** It said no eval checks it; `evals/tiptap-next-ssr` grades the Tiptap SSR rule and the editor-HTML XSS rule, and the control arm failed the second in 2 of 5 runs.
+- **frontend-reviewer names the worker it hands PHP code to**, laravel's `backend-engineer`, instead of "the backend engineer".
+
+Standing: agent-graded — prose a model applies; no harness reads it.
+- **web-developer yields to the specialists in its lane row**: laravel:backend-engineer, ui-ux:ui-ux-engineer and ui-ux:a11y-engineer, as its trigger already says (no per-framework plugin). The stack rubrics that can meet on one `.tsx` edit are declared as co-firing. Standing: gate (`pc_lanes_adjacency` WARN, `pc_lanes_territory`); nothing reads these rows at runtime.
+
 ## 0.13.0 — 2026-12-02
 
 - **The prebuild guard no longer asks over a clean, committed bare project.** `expo-prebuild-guard.sh` asked before `expo prebuild` whenever `ios/` or `android/` was committed and not gitignored, even with nothing uncommitted. `git checkout` restores that tree, so it is silent now. It still asks when those dirs hold uncommitted or untracked files, or sit outside git. Standing: gate — `expo-prebuild-guard.test.sh` pins the clean bare case silent and the dirty one asking; 20 pass.

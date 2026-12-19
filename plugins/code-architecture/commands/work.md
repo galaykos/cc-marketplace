@@ -28,7 +28,8 @@ and show which and the steps ahead before anything runs.
    | any other ownership row | handed to that command | 1. that command with the ask |
 
    Residual: `/taskmaster:brainstorm` hands off to `/taskmaster:task`, not to overseer. With
-   `--lane`, take that lane's steps (quick: the `trivial` row; spec: `needs a spec`). A
+   `--lane`, take that lane's steps (quick: the `trivial` row; spec: `needs a spec`; program: the
+   whole-product row). A
    step whose plugin is not installed is printed with `(not installed)`, never dropped.
 
 3. Print one block before anything runs. It replaces `coding-entry`'s `triage:` or

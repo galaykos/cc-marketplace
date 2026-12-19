@@ -1,5 +1,5 @@
 ---
-description: Audit composer/npm dependencies — vulnerabilities, outdated packages, and dependency licences against the project's distribution mode; severity-sorted with a fix lane per finding; report-only
+description: Audit composer/npm dependencies and container base images — vulnerabilities, outdated packages, licences by distribution mode; severity-sorted with a fix lane per finding; report-only
 ---
 
 Audit the project's dependencies for vulnerabilities and outdated packages against
@@ -16,15 +16,16 @@ Run read-only commands only — no fixes (`/security:review` runs the same audit
 commands when reviewing a diff; with both installed, this command is the depth
 pass and security's review should cite it rather than re-run):
 - composer present: `composer audit` and `composer outdated --direct`
-- JS present: `npm audit` / `yarn npm audit` / `pnpm audit` per detected PM, and
-  `npm outdated` or the PM's equivalent
+- JS present: `npm audit` / `yarn audit` (Yarn 1) or `yarn npm audit` (Yarn 2+, `yarn --version`
+  tells which) / `pnpm audit` per detected PM, and `npm outdated` or the PM's equivalent
 
 Report findings severity-sorted (critical → high → medium → low; advisory
 "moderate" maps to medium), one line per
 finding: `package — severity — direct|transitive — fix lane`, where fix lane is one
 of: patch bump / minor bump / major bump / no fix available. After findings, give an
 upgrade-lane summary: counts per lane, plus the outdated-but-not-vulnerable packages
-grouped patch/minor/major.
+grouped patch/minor/major. Then the licence lane and the image lane below, each under its
+own heading; an axis that could not run says why. The offer comes last.
 
 This command is report-only — apply nothing unasked. End by offering as a selectable
 choice (AskUserQuestion when available): "Apply the patch-lane fixes now
@@ -67,11 +68,15 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/licence-scan.sh" --dir . --distribution <mod
 ```
 
 `<mode>` is `saas`, `distributed-binary`, `internal`, `oss-permissive` or
-`oss-copyleft`. **Ask the user which one if it is not already in
-`.licence-policy.json`, and do not guess** — the mode IS the decision, and the
+`oss-copyleft`. **Ask the user which one if it is not already in `.licence-policy.json`, and do
+not guess.** AskUserQuestion takes four options: offer `saas`, `distributed-binary`, `internal`
+and "open source", and on "open source" ask once more, `oss-permissive` or `oss-copyleft`. The
+mode IS the decision, and the
 axes run opposite ways: MPL-2.0 and LGPL are routine in a SaaS backend and a
 hazard in a shipped binary; AGPL is the exact inverse, biting hardest on SaaS,
-where "we don't distribute, so copyleft doesn't apply" is precisely wrong.
+where "we don't distribute, so copyleft doesn't apply" is precisely wrong. Headless with no
+mode in the policy file: run nothing for this lane, report it as not run for want of a mode,
+and print the command above with `<mode>` left for the user to fill.
 
 Report the script's output, and say three things it makes visible that a
 `package.json` read cannot:

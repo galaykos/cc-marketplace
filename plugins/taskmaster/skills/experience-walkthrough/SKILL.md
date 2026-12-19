@@ -70,7 +70,7 @@ The demo is complete when it can answer "what happens next" from anywhere:
 5. Budget: two full passes. A third pass means an upstream decision is
    unsettled — go back to the grill rounds instead of iterating the demo.
 
-Under `ULTRA-GOAL ACTIVE` the walkthrough is self-driven: the model walks the task
+Under `ULTRA-GOAL ACTIVE`, or with no user to click (headless), the walkthrough is self-driven: the model walks the task
 script itself and folds every discovered gap into the ledger as an ASSUMED row.
 
 ## The narrow-viewport pass
@@ -117,6 +117,7 @@ audition them. One user, the requester: findings are requirements, not statistic
 - Happy-path-only demos — the failure exits are where flows actually break.
 - Pixel-polishing rounds while flow questions sit open in the ledger.
 - Keeping the demo alive after spec freeze as "reference implementation" —
-  it is a mockup wearing a flow; archive the file, kill the server.
+  it is a mockup wearing a flow; archive the file, and stop the server at pipeline end
+  (`preview.sh --stop`, visual-decisions § Preview).
 - A walkthrough for a one-screen task — threshold is three screens or a
   sequence requirement, not enthusiasm.

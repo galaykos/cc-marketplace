@@ -20,7 +20,8 @@ skill applies to them — placement, one hero effect per view, pausing off-scree
 reduced motion, SSR randomness, theming — and their docs pages stand in for
 ui.aceternity.com wherever this skill says to fetch one. One exception: an
 animated number (NumberTicker, CountUp) follows the counter rule in
-`ui-ux:motion-best-practices` instead of the first-frame static variant below —
+`ui-ux:motion-best-practices` (its `references/motion.md`, "Animated counters") instead of the
+first-frame static variant below —
 final value in the markup, no count under reduced motion. A `motion/react`
 import alone does not put a file in this class: Animate UI's app primitives and
 hand-written animation use the same package, stay with
@@ -30,9 +31,8 @@ the classes apart.
 
 ## Latest docs before any assertion
 
-Library shape — what Aceternity is, where it belongs, its registry specifics,
-dependency expectations, the component category inventory — is answered locally
-by `references/aceternity.md`; read that first, no network needed. Generic
+Registry specifics, dependency expectations and the component category inventory are
+answered locally by `references/aceternity.md`; read that first, no network needed. Generic
 shadcn registry mechanics live in `ui-ux:shadcn-best-practices`, its
 `references/registries.md`. Everything per-component stays live:
 
@@ -40,8 +40,8 @@ Copy-paste libraries have no package version to read — the component page IS
 the version. Before asserting a component's name, props, dependencies, or
 install command, fetch its page under https://ui.aceternity.com/components.
 Component code there changes in place; a snippet remembered from months ago
-diverges silently. If the page is unreachable, say so and ask — do not
-reconstruct the component from memory.
+diverges silently. If the page is unreachable, say so and ask for it (headless or
+in a subagent: report the claim as unverified) — do not reconstruct the component from memory.
 
 ## Install discipline
 

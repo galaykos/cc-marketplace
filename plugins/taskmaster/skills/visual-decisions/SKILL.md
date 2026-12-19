@@ -26,7 +26,8 @@ Before building the session's FIRST visual artifact, ask via `AskUserQuestion`:
 The answer holds all session — never re-ask, and record it as a grill ledger row
 (Source: "consent gate") so it rides the per-round persist and survives compaction or a
 subagent hop instead of living only in prose. The gate is lazy: fire only when a
-genuinely visual choice exists and a build is imminent, never at task intake.
+genuinely visual choice exists and a build is imminent, never at task intake. No user to ask
+(headless, Goal): take Full mockups as an ASSUMED row; § Asking for the pick covers the pick.
 
 ## The fidelity ladder — climb only as high as the decision requires
 

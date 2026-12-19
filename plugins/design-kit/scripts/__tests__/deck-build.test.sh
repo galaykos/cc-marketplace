@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Drives deck-build.py on a fixture outline: slide count, hash ids, notes in
 # data-notes and <aside>, the big figure, a nested list, a data-URI image,
-# self-containment (no external src/href), the 6-line gate (exit 2) and
+# self-containment (no external src/href; an http, https or // link, or an image inside text, exits 2), the 6-line gate (exit 2) and
 # --allow-long, the missing-title gate, and theme pickup from DESIGN-SYSTEM.md.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -66,6 +66,11 @@ grep -q "^WARN" err.txt || { echo "FAIL: --allow-long should warn"; exit 1; }
 printf '## No title slide\n- x\n' > notitle.md
 set +e; python3 "$here/deck-build.py" notitle.md --out nt.html 2>/dev/null; rc=$?; set -e
 [ "$rc" = 2 ] || { echo "FAIL: missing title should exit 2 (rc=$rc)"; exit 1; }
+
+printf '# Ext\n\n## One\n- see [a](https://x/a), [b](http://x/b), [c](//x/c) and ![d](https://x/d.png)\n' > ext.md
+set +e; err="$(python3 "$here/deck-build.py" ext.md --out ext.html 2>&1 >/dev/null)"; rc=$?; set -e
+[ "$rc" = 2 ] && [ ! -e ext.html ] && case "$err" in *"4 external src/href"*) true ;; *) false ;; esac \
+  || { echo "FAIL: an https, http or // link, and an image inside text, should each count and exit 2 with no deck (rc=$rc): $err"; exit 1; }
 
 ds=.cc-artifacts/design-kit/design-system; mkdir -p "$ds"
 cat > "$ds/DESIGN-SYSTEM.md" <<'EOF'

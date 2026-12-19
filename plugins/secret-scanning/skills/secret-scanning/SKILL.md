@@ -34,7 +34,7 @@ agree, so the file wins), and when that file is missing or malformed the guard d
 - **Credential in a URL** — a `postgres://`/`postgresql://`, `mysql://`, `mongodb://` (plus
   `+srv`), `redis://`/`rediss://`, `amqp://`/`amqps://` or `http://`/`https://` scheme whose authority carries inline userinfo with a
   password of 6+ characters. A `${VAR}` or `{{ … }}` password is the correct shape and
-  passes, as do a `<password>` template (`<` is not legal there unencoded) and a scheme outside that list. So does a well-known local-dev default: the password `password`,
+  passes, as do a whole `<…>` template such as `<password>` or ERB's `<%=ENV['PW']%>` (`<` is not legal there unencoded; a `<` that opens a longer password denies) and a scheme outside that list. So does a well-known local-dev default: the password `password`,
   `postgres`, `secret`, `docker`, `laravel` or `mariadb` at `localhost`, `127.0.0.1`, `0.0.0.0`, `[::1]` or `host.docker.internal`
   (any other host or password denies; `patterns.tsv` holds the list).
 - **Slack webhook URL** — a token of 16 or more letters or digits after `hooks.slack.com/services/T…/B…/`.
@@ -73,7 +73,9 @@ through":
 2. **If it is genuinely a fixture or example**, make the value announce itself and
    the guard releases it: end it in `EXAMPLE`, use a placeholder word (`example`,
    `placeholder`, `changeme`, `dummy`, `xxxx`), or use a value too short to match
-   (`sk_live_placeholder`). The deny message names this escape. **Do not split the
+   (`sk_live_placeholder`). The deny message names this escape. A private key header in a test or
+   fixture file, or a `.cc-artifacts/` Markdown doc, passes when no real body follows it: none, under
+   64 base64 characters, or one character repeated (`AAAA…`). **Do not split the
    literal** across concatenated strings so the written text never carries the full
    pattern — that smuggles a real value past the pattern instead of writing a fake
    one, and it is the move this guard exists to catch. `CC_SECRET_SCAN=off`

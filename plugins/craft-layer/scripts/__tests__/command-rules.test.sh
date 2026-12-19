@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# command-rules.test.sh — pins when /craft-layer:audit may offer a fix round, the content-source value for copy the user ordered invented, the Tailwind v4 `@source not` rule, and that no path a skill names is one an install lacks.
+# command-rules.test.sh — pins when /craft-layer:audit may offer a fix round, the content-source value for copy the user ordered invented, the Tailwind v4 `@source not` rule, and that no path a skill, command or agent names is one an install lacks.
 #   A text pin: it fails when a rule leaves the file, and cannot tell whether a model follows it.
 # Why, limits, history: rationale/derivations/plugin-craft-layer.md § plugins/craft-layer/scripts/__tests__/command-rules.test.sh
 set -u
@@ -64,6 +64,9 @@ done <<EOF
 $(find "$ROOT/skills" -name '*.md')
 EOF
 [ -z "$broken" ] && ok "paths: every ../ path resolves from its file, inside this plugin" || bad "paths: these do not resolve from their file inside this plugin:$broken"
+# A command or agent body is read from the user's project; the host expands the plugin root in it, so a plugin path carries that
+bare=$(cd "$ROOT" && grep -rnE '`skills/' commands agents | cut -d: -f1,2 | tr '\n' ' ')
+[ -z "$bare" ] && ok "paths: a command or agent names a plugin file by \${CLAUDE_PLUGIN_ROOT}, never a bare skills/ path" || bad "paths: these send the reader to skills/... in the user's project: $bare"
 
 echo "command-rules: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

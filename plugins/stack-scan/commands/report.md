@@ -14,7 +14,9 @@ repository root if no argument). Steps:
 1. Scan whatever scan.sh did not cover — remaining manifests, runtime pins, CI
    configs per the skill's source order; run version binaries (`php -v`,
    `node -v`, `bun -v`) only if available — never install anything.
-2. Output the required-vs-installed table with a source citation per cell.
+2. Output one required-vs-installed table in the skill's report shape (Layer |
+   Tool/Package | Required (source) | Installed (source)), scan.sh's rows folded in,
+   with a source citation per cell.
 3. List the red flags found (multiple lockfiles, missing locks, constraint/lock
    drift, runtime mismatches, EOL majors, docker/local divergence) — or state
    explicitly that none were found.

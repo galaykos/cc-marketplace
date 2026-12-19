@@ -30,6 +30,12 @@ cc_option() {
   return 0
 }
 
+# expandRoot: each ${CLAUDE_PLUGIN_ROOT} in the directive becomes this plugin's absolute root; a relative path resolves against the project.
+cc_boost_root() {
+  CC_ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)}" awk '{ t = "${CLAUDE_PLUGIN_ROOT}"; o = ""
+    while ((i = index($0, t)) > 0) { o = o substr($0, 1, i - 1) ENVIRON["CC_ROOT"]; $0 = substr($0, i + length(t)) }
+    print o $0 }'
+}
 # One token: ultra-assess (also ultraassess / ultra-assessment). Output is findings, never task cards.
 {
   input=$(cat)
@@ -45,11 +51,11 @@ cc_option() {
   printf '%s' "$head" | grep -qiE "(do not|don't|never|without|avoid|not) +[a-z ]{0,12}ultra" && exit 0
   # A pasted banner is a transcript; tokens are listed because ultra-?[a-z]+ matched ultrathink, so a new boost token joins this list.
   printf '%s' "$head" | grep -qiE "ultra-?(task|goal|assess(ment)?|craft) +active" && exit 0
-  # Quoted heredoc: no expansion, so the manifest text is the wire text.
+  # Quoted heredoc: the manifest text is literal; with expandRoot, cc_boost_root then writes the plugin root in.
   if printf '%s' "$head" | grep -qiE '\bultra-?assess(ment)?\b'; then
     cat <<'CC_BOOST_DIRECTIVE'
-ULTRA-ASSESS ACTIVE (model=auto, effort=xhigh) — Extreme Boost for this assessment run. Apply the task-runner ultra-assess contract (skills/verification-panels/references/ultra-assess.md): TIER subagents by role, not per-run: analytical/judgment lenses + the red-team + the completeness-critic get model:auto (model=auto resolves at dispatch to the session model or opus, whichever is higher on haiku<sonnet<opus<fable — escalate, never downgrade; also effort:xhigh, on the Agent tool only if it lists effort), while enumerate/locate readers and opinion-lens stay NATIVE (no override), run the fan-out → synthesize → red-team → completeness-critic recipe from the verification-panels + delegation-contracts skills with fan-out counts as CEILINGS sized to blast radius (2-voter panel small / N=3 default), print the ⚡ banner first. Output findings/backlog, NOT task cards, and write no execution marker. Fan out on EITHER dispatch path (Workflow agent() or the Agent tool); only with neither is the pass inline, labeled 'inline heuristic pass — single model, uncorroborated' (never reported as a panel).
+ULTRA-ASSESS ACTIVE (model=auto, effort=xhigh) — Extreme Boost for this assessment run. Apply the task-runner ultra-assess contract (${CLAUDE_PLUGIN_ROOT}/skills/verification-panels/references/ultra-assess.md): TIER subagents by role, not per-run: analytical/judgment lenses + the red-team + the completeness-critic get model:auto (model=auto resolves at dispatch to the session model or opus, whichever is higher on haiku<sonnet<opus<fable — escalate, never downgrade; also effort:xhigh, on the Agent tool only if it lists effort), while enumerate/locate readers and opinion-lens stay NATIVE (no override), run the fan-out → synthesize → red-team → completeness-critic recipe from the verification-panels + delegation-contracts skills with fan-out counts as CEILINGS sized to blast radius (2-voter panel small / N=3 default), print the ⚡ banner first. Output findings/backlog, NOT task cards, and write no execution marker. Fan out on EITHER dispatch path (Workflow agent() or the Agent tool); only with neither is the pass inline, labeled 'inline heuristic pass — single model, uncorroborated' (never reported as a panel).
 CC_BOOST_DIRECTIVE
   fi
-} 2>/dev/null
+} 2>/dev/null | cc_boost_root
 exit 0

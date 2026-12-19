@@ -111,7 +111,7 @@ and attacked before it is trusted. No fabricated URLs, dates, or figures — an 
 
 Since 0.5.0 the verdict FORMAT half has a lint: `scripts/verdict-lint.sh` rejects a
 `confirmed` verdict missing a verbatim quote, retrieval timestamp, or corroborating
-source (the skill demotes it to `contested`), with a fixture harness CI runs. Since 0.8.0 a SubagentStop hook runs it on every verifier return, and runs
+source (the skill demotes it to `unconfirmed`), with a fixture harness CI runs. Since 0.8.0 a SubagentStop hook runs it on every verifier return, and runs
 `scripts/sources-check.sh` on every researcher and verifier return: each URL on a `url:`,
 `FETCH:` or `CORROBORATION:` line must appear in that agent's own WebFetch calls or their results (a redirect
 target counts), or the agent is sent back to fetch it, drop the claim, or mark it

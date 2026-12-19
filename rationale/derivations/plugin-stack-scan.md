@@ -322,3 +322,23 @@ package-hygiene's "Never blanket `npm audit fix --force`". The signal is the com
 - **Lane.** `scripts/lane-vocabulary.txt` has no noun for an install-flag guard, and adding one is outside this plugin.
   The row borrows `third-party-skill-suggestion` at phase `any` and yields to vercel-skills-scout.
 - **Latency.** Measured 2026-11-21, 10 runs each: about 2 ms for a command the prefilter drops, 6 ms for one it parses.
+
+## plugins/stack-scan/skills/plugin-scout/references/sync.md
+
+2026-12-19 (0.21.10, prompt fault sweep). Step 3's `bash "${CLAUDE_PLUGIN_ROOT}/scripts/sync-plan.sh"` sits in a reference the model Reads; the host expands the variable in a SKILL.md or command body it loads, not in a file read later, and the session's Bash has it unset (`echo "[${CLAUDE_PLUGIN_ROOT:-}]"` printed `[]` on 2026-12-19), so the line as written runs `/scripts/sync-plan.sh`. It is the only reference in the plugin that names the variable, so the fix is one sentence beside it rather than a convention change. The same sweep (22 faults across the commands, the plugin-scout skill and four references) is listed in the 0.21.10 changelog entry; each was proved by a grep against the script, catalog or reference it contradicted, and the host claims (Yarn 1's `yarn audit`, `marketplace list --json`'s `installLocation`, the settings.local.json git exclude) were read from the live docs or CLI on 2026-12-19 by the sweep's worker, not re-read by its coordinator.
+
+## plugins/stack-scan/commands/audit.md
+
+2026-12-19 (0.21.10, review R7). The licence lane asked "with the five modes as options"; the Claude Code 2.1.353 binary's AskUserQuestion schema reads "Must have 2-4 options", and hindsight's harvest skill already caps a category at four. A fifth option would make the call invalid, and leaving `oss-copyleft` to the free-text Other row makes the user type the one mode whose wrong guess costs most. The two open-source modes share one option and a second question. Standing: recorded.
+
+The `--full` listing-cost paragraph in `references/flags.md` called `pc_listing_entry_cost` "the one implementation" of a formula that adds n−1 separators; the function sums entries only (its header: "no separators") and `context-budget.sh` adds them at both call sites (`listing_n - 1`, `union_n - 1`). The sentence now says which part each does.
+
+## plugins/stack-scan/commands/suggest.md
+
+2026-12-19 (0.21.10, prompt fault sweep). The command restated the `plugin-scout` and `vercel-skills-scout` procedures in 9,453 bytes, and the copy had drifted: its skills-mode steps went from preview straight to install, skipping the skill's SkillSpector scan, and its `Beyond this marketplace` line named only the vendor-agnostic official rows, not the framework-native and outside-tool rows the skill prints. Every rule in the old body was checked against the skill, `references/flags.md`, `picker.md`, `sync.md` and `vercel-skills-scout` before cutting; two had no copy there and moved: `--full`'s confirm naming the resolved scope (into `flags.md`), and headless skills mode printing both install commands (into `vercel-skills-scout`). The command keeps only the mode split, flag parsing and the aborts that must fire before Preflight. `scripts/__tests__/scan.test.sh` fixture 6 dropped its `suggest.md` row, since the companion sentence it read lives in `SKILL.md` and `picker.md`, both still checked.
+
+`disable-model-invocation: true`: the command runs `claude plugin install`, and the authoring-commands rule is that a side-effect command starts only when typed. Checked first that nothing tells the model to invoke it: every `/stack-scan:suggest` mention outside this plugin is a README, a changelog, `all-plugins`' description or overseer's install offer, which now says the user types it. Fixture 7 of `scan.test.sh` fails without the key (40 passed, 1 failed with it removed, and again with it moved below the frontmatter).
+
+## plugins/stack-scan/skills/plugin-scout/references/official-complements.md
+
+2026-12-19. The exclusions list called `skill-creator` a built-in skill with nothing to install. The live `anthropics/claude-plugins-official` `marketplace.json` lists `{"name":"skill-creator","source":"./plugins/skill-creator"}`; `strings` on the Claude Code 2.1.353 binary finds no `skill-creator`; a session's skill listing shows it only as the plugin form `skill-creator:skill-creator`.

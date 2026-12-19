@@ -173,10 +173,10 @@ if [[ $rc -eq 0 && -z "$out" ]]; then pass=$((pass+1));
 else echo "FAIL fail-open: rc=$rc out=$out"; fail=$((fail+1)); fi
 
 TP='/Users/x/.claude/projects/-Users-x-proj/abcdef01-2345-6789.jsonl'
-tprun() { # tprun <content>
-  jq -cn --arg c "$1" --arg t "$TP" \
+tprun() { # tprun <content> [agent_id]
+  jq -cn --arg c "$1" --arg t "$TP" --arg a "${2:-}" \
     '{tool_name:"Write", session_id:"11111111-2222-3333-4444-555555555555", transcript_path:$t,
-      tool_input:{file_path:"/tmp/tp.php", content:$c}}' | bash "$HOOK"
+      tool_input:{file_path:"/tmp/tp.php", content:$c}} + (if $a == "" then {} else {agent_id:$a} end)' | bash "$HOOK"
 }
 DIRTY='<?php class M extends Model { protected $guarded = []; }'
 out=$(tprun "$DIRTY")
@@ -186,6 +186,9 @@ else echo "FAIL transcript_path: went silent — the lock path swallowed the key
 out2=$(tprun "$DIRTY")
 if [ -z "$out2" ]; then pass=$((pass+1)); echo "PASS transcript_path: dedup still holds on the second write"
 else echo "FAIL transcript_path: warned twice, dedup dead: $out2"; fail=$((fail+1)); fi
+out3=$(tprun "$DIRTY" a1b2c3)
+if grep -q 'mass-assignment-open' <<<"$out3"; then pass=$((pass+1)); echo "PASS agent_id: a subagent, sent the main transcript_path, still gets its own warning"
+else echo "FAIL agent_id: the subagent was deduped against the main session's warning. got: ${out3:-<empty>}"; fail=$((fail+1)); fi
 
 TPKEY=$(printf '%s' "$TP" | cksum | cut -d' ' -f1)
 if [ -d "$TMPDIR/cc-security-scan/$TPKEY" ] && [ ! -d "$TMPDIR/cc-security-scan/Users" ]; then
@@ -279,7 +282,7 @@ export CLAUDE_PLUGIN_DATA="$TMPDIR/data"
 G=$(mktemp -d "$TMPDIR/g.XXXXXX"); git -C "$G" init -q 2>/dev/null; mkdir -p "$G/app"
 printf '%s\n' 'data = pickle.loads(old_blob)' 'x = 1' > "$G/app/old.py"
 git -C "$G" add app/old.py && git -C "$G" -c user.email=t@example.com -c user.name=t commit -qm init
-# Every call shares one session_id and keys its context on transcript_path, as a session's subagents do: a marker another
+# Every call shares one session_id and keys its context on transcript_path: a marker another
 # session dated reads nothing.
 runp() { # runp <context> <python source> [session] [event] — runs it in $G as the Bash tool would, then the hook
   local c="python3 - <<'PY'

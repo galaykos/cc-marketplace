@@ -6,5 +6,5 @@
 laravel:laravel-best-practices	skill	build	laravel-idioms	composer.json requires laravel/framework, or an edit under app/, database/, routes/	-
 laravel:inertia-best-practices	skill	build	inertia-idioms	composer.json requires inertiajs/inertia-laravel or package.json carries @inertiajs/*, or an edit under resources/js/Pages/	-
 # generated:start — rows rendered by scripts/generate.sh from .chassis.json `lane` keys; edit the manifest, not these rows
-laravel:backend-engineer	agent	build	php-laravel-backend-implementation	target files match *.php under app/, database/, routes/ or tests/	-
+laravel:backend-engineer	agent	build	php-laravel-backend-implementation	target files match *.php under app/, database/, routes/ or tests/	database:database-engineer,ui-ux:a11y-engineer
 # generated:end

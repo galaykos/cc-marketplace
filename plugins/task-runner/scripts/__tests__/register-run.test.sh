@@ -21,8 +21,11 @@ WS=$(mktemp -d); trap 'rm -rf "$WS"' EXIT
 export HOME="$WS/home"; mkdir -p "$HOME"   # the installed-copy fallback must not find the runner's own cache
 
 # The pin: each route a run can start from names the script. A route that registers in prose
-# instead is the gap V-19 measured.
-for f in commands/run.md commands/plan.md skills/task-execution/SKILL.md; do
+# instead is the gap V-19 measured. /task-runner:run registers on its start page, which run.md names.
+grep -q 'skills/task-execution/references/run-start\.md' "$PLUGIN/commands/run.md" \
+  && grep -q 'scripts/register-run\.sh' "$PLUGIN/skills/task-execution/references/run-start.md" \
+  && ok "run.md's start page, run-start.md, calls scripts/register-run.sh" || bad "run.md's start page calls scripts/register-run.sh" "run.md names no run-start.md, or it has no call"
+for f in commands/plan.md skills/task-execution/SKILL.md; do
   grep -q 'scripts/register-run\.sh' "$PLUGIN/$f" \
     && ok "$f calls scripts/register-run.sh" || bad "$f calls scripts/register-run.sh" "no call found"
 done
@@ -33,6 +36,9 @@ grep -qE '^## Step 1: register the run' "$PLUGIN/skills/task-execution/SKILL.md"
 awk '/^\*\*`--tracks/,/^$/' "$PLUGIN/commands/run.md" | tr '\n' ' ' | grep -qE 'establish the run branch first.*register-run\.sh' \
   && ok "run.md --tracks establishes the run branch before registering" \
   || bad "run.md --tracks establishes the run branch before registering" "the paragraph registers first, or names no run branch"
+# run.md says its pages are under the plugin root; a bare page name resolves nowhere there.
+miss=$(grep -oE '`[^` ]+\.md`' "$PLUGIN/commands/run.md" | tr -d '`' | grep -v '00-INDEX' | sort -u | while IFS= read -r p; do [ -f "$PLUGIN/$p" ] || printf '%s ' "$p"; done)
+[ -z "$miss" ] && ok "every page run.md cites resolves under the plugin root" || bad "every page run.md cites resolves under the plugin root" "missing: $miss"
 
 REPO="$WS/repo"; mkdir -p "$REPO/app/Models" "$REPO/.cc-artifacts/taskmaster/tasks/2026-01-01-demo"
 git -C "$REPO" init -q -b main && git -C "$REPO" config user.email t@t.t && git -C "$REPO" config user.name t

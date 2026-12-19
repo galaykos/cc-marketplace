@@ -48,8 +48,8 @@ A single formula cannot serve both classes: one formula turns an explicit low-ti
 `verification-panels/references/dispatch-tier.md` (session model or opus, whichever is
 higher), and only the resolution enters the max.
 
-**For a floored agent under a marker this equals `ultra/SKILL.md`'s
-`max(marker tier, frontmatter tier)`**; with no marker, the *session model* takes the
+**For a floored agent under a marker this equals taskmaster's `ultra/SKILL.md`
+`max(marker, frontmatter)`**; with no marker, the *session model* takes the
 marker's place.
 
 Worked cases:
@@ -77,7 +77,9 @@ plugin may not have installed. Probe in order:
 
 1. `${CLAUDE_PLUGIN_ROOT}/skills/delegation-contracts/references/role-floors.md` (task-runner itself)
 2. `${CLAUDE_PLUGIN_ROOT}/../task-runner/skills/delegation-contracts/references/role-floors.md`
-3. `find ~/.claude/plugins/cache -path '*/delegation-contracts/references/role-floors.md'`
+3. `find ~/.claude/plugins/cache -path '*/task-runner/*/skills/delegation-contracts/references/role-floors.md'`;
+   of several, the one whose version directory is highest, compared numerically (0.69.10 is
+   above 0.69.9), as delegation-contracts § Skill priming warns
 4. `plugins/task-runner/skills/delegation-contracts/references/role-floors.md`
 5. Miss → omit `model:` and log one line on the dispatch site's own output surface (a
    task-runner run report, else the run's status output):

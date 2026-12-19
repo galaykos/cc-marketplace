@@ -172,6 +172,20 @@ Added from the thinking-disciplines research run (ImpossibleBench arXiv 2510.202
 
 From the 2026-12-18 harvest of 12 product sessions (hindsight report, gitignored): a test file using a model factory's `->pending()` state was denied twice, once through a Bash heredoc and once through Write, because every `pending(` read as Jasmine's skip call. A `pending(` after `.`, `->`, `::` or `$` is now an ordinary method call; `()=>pending('not ready')` still denies. The "Is the test wrong, or the code?" note now fires at most once per file per context (key: hashed `transcript_path`, else `session_id`); old transcripts showed 27 repeats in 204 notes, up to 4 for one file. If the marker cannot be written, the note stays silent. Residuals: `function pending(` / `def pending(` still read as a skip; markers never expire; a skip call whose message is its reason (`->skip('placeholder')`, `markTestSkipped` under an `if`) still denies, by the earlier design, 5 real hits in that sample.
 
+### 2026-12-19: a skip's own message is its reason; a method defined as pending (0.20.0)
+
+**Reversal.** Since the Pest arms landed (0.13.2, 2026-10-14) the hook held that "Pest's own skip message does not count as the reason (a same-line comment does)", and every other reason-taking call (`markTestSkipped('…')`, `t.Skip("…")`, `@Disabled("…")`, a bats `skip "…"`) was read the same way. The line was drawn there because a message cannot be told from a test's name by a line regex in general (`it.skip('adds')` carries a string too), and a comment is one spelling for every framework. The 2026-12-18 harvest of 12 product sessions found 5 denies of skips whose message already said why (`->skip('placeholder until …')`, `$this->markTestSkipped('…')` under `if (! extension_loaded(…))`); each cost a retry that added a comment repeating the message. The owner decided on 2026-12-19 that a skip carrying a non-empty reason string is documented, not hidden. What still denies: a bare call, an empty or punctuation-only message, and one stand-in word.
+
+How it reads: `said_re` names only calls whose argument IS a reason in their framework (PHPUnit `markTestSkipped`/`markTestIncomplete`, Go `t.Skip`, JUnit `@Disabled`/`@Ignore`, pytest's positional `mark.skip`, Jasmine `pending`, Pest `->skip('…')` or `->skip(<condition>, '…')`, and a paren-less `skip`/`pending "…"` that opens no block). The string must hold two letters in a row. Before matching, `standins_blanked` empties a quoted string whose letters spell one stand-in word (todo, tbd, fixme, wip, xxx, skip, skipped, pending, placeholder, reason, later, temp, tmp). Each documented call is cut from its line, and the line is judged again: a test-name marker on the same line (`it.skip('x', () => pending('why'))`) still denies. The test-name markers (`it.skip`, `xit`, `describe.skip`, `.only`, `.todo`, `skipIf`, Pest's named helpers, whose argument is a version or platform) are never read for a message. RSpec's `pending "adds" do` / `skip "adds" do` define an example and keep denying.
+
+Residual, accepted with the reversal: any message of two letters that is no stand-in word passes, true or not (`->skip('flaky')` passes); the guard checks that a reason is written, as the comment rule always did (`// skip` alone passed). A Pest message after a condition whose parentheses nest twice, and a message built by concatenation or `sprintf`, still deny. Proof: `protect-tests.test.sh` 117 pass; 4 allow cases fail on 0.19.5 (Pest message, Pest condition and message, `markTestSkipped` under an `if`, a paren-less `skip "needs db"`). Five deny cases that carried a reason message were changed to keep their intent: RSpec's `pending` became `pending "adds" do`; Jasmine's `pending('not ready')` became `pending()`; the bats and flag cases now carry an empty, a `...` or a `"wip"` message; Pest `->skip(true, 'flaky')` became `'todo'`; pytest's `mark.skip('flaky')` became bare. Removing `standins_blanked` turns 2 cases red; requiring no letters in the message turns 5 red.
+
+**Definitions.** `defs_masked` rewrites `pending` to `defined_pending` in a definition before any marker is counted: after `function`, `def`, `fn`, `fun` or `func`, or when `pending(…)` is followed on its line by `{` with no `;`, `{`, `}` or parenthesis between (a class method, a typed return). PSR-12 PHP puts the brace on the next line, which only the keyword rule sees; a TypeScript class method has no keyword, which only the brace rule sees. One case each, and each rule's removal turns its case red. Residual: a call to a `pending` the file itself defines reads as Jasmine's global, since the two are spelled the same.
+
+### 2026-12-19: the note's key reads agent_id
+
+The 2026-12-18 note keyed "once per file per context" on the hashed `transcript_path`, on the belief that a subagent has its own. Inside a subagent the payload's `transcript_path` and `session_id` are the main session's; only `agent_id` names the subagent (the `authoring-hooks` project skill, One-shot state, rule 1). The harness case for it sent a subagent transcript path of its own, which the host never sends, so it passed against a key that could not tell the contexts apart. The key is now `(.transcript_path // .session_id) + "|" + .agent_id` when `agent_id` is set, then hashed; the case sends the main session's path plus `agent_id` and is red without the term. Flagged by `pc_context_key` on 2026-12-19. This hook runs on PreToolUse, where `agent_id` inside a subagent is documented, not probed: the hooks reference (code.claude.com/docs/en/hooks.md, fetched 2026-12-19, § Hook locations) says a subagent's tool events, `PreToolUse` included, carry the `agent_id` and `agent_type` common input fields.
+
 ## plugins/testing/hooks/test-shape.sh
 
 ### Header
@@ -286,6 +300,8 @@ filename: the key is normally an absolute path, and interpolating one raw names 
 nested file whose parents are never created, so every write fails and the bound
 silently stops existing. Gated by pc_context_key and pc_marker_key respectively.
 ```
+
+2026-12-19: the block above is wrong about the transcript: inside a subagent `transcript_path` is the main session's, so the key adds the payload's `agent_id` (protect-tests.sh § 2026-12-19: the note's key reads agent_id). `pc_context_key` flagged this file for promising a per-context bound without reading `agent_id`; `test-shape.test.sh` case 7 now holds a subagent to its own report, red without the term.
 
 ### Unwritable state means silence
 
@@ -586,3 +602,7 @@ A review of the first version found ways to lose the fix it exists to protect:
 
 The harness gained a case for each, plus SIGINT, SIGHUP, and a `--commit` that adds, deletes,
 renames and chmods with a binary. Against the first version, 16 of the new checks failed.
+
+## plugins/testing/lane.tsv
+
+Rows added 2026-12-19, when validate.sh warned that most commands and skills had no lane row; each new `owns` noun went into `scripts/lane-vocabulary.txt` under its phase. A command over one skill shares the skill's noun and yields to it, the convention `api-design:check` set. testing-best-practices shares `test-authoring` with test-engineer and yields to it, the rubric beside its hand.

@@ -129,6 +129,9 @@ expect "nine later Bash reads after a block do not block the same edits again (o
 new_case; listed; edit "$P/src/App.tsx"; said "Now update the README, please."
 fire
 expect "the person spoke after the edit: silent (only edits since they last spoke count)" is_silent
+new_case; listed; edit "$P/src/Hero.tsx"; said "<Hero> overlaps the nav, fix it"
+fire
+expect "a prompt the person types opening with markup (<Hero> overlaps the nav) is theirs: silent" is_silent
 NOTE="$(printf '<task-notification>\n<task-id>a1</task-id>\n<status>completed</status>\n</task-notification>')"
 new_case; listed; edit "$P/src/App.tsx"; said "$NOTE"
 fire
@@ -140,6 +143,9 @@ new_case; listed; edit "$P/src/App.tsx"
 stamp; jq -cn --arg ts "$TS" '{type:"user", timestamp:$ts, message:{role:"user", content:[{type:"image", source:{type:"base64", media_type:"image/png", data:"iVBO"}}]}}' >> "$T"
 fire
 expect "a prompt whose content starts with an image opens a turn: silent" is_silent
+new_case; listed; edit "$P/src/App.tsx"; said "$(printf '<command-name>/reload-plugins</command-name>\n<command-message>reload-plugins</command-message>\n<command-args></command-args>')"
+fire
+expect "a bare slash command (/reload-plugins) is not the person asking: the edit before it blocks" is_block '.reason | contains("src/App.tsx")'
 new_case; listed; edit "$P/src/App.tsx"
 stamp; jq -cn --arg ts "$TS" '{type:"user", isCompactSummary:true, timestamp:$ts, message:{role:"user", content:"This session is being continued from a previous conversation."}}' >> "$T"
 fire
@@ -179,14 +185,20 @@ fire
 bashc "npm run dev"; edit "$P/src/C.tsx"
 fire
 expect "a dev-server start after a declined block ends the decline: block" is_block '.reason | contains("src/C.tsx")'
+new_case; listed; edit "$P/src/A.tsx"
+fire
+bashc "$(printf "cat > notes.md <<'EOF'\nRun vite, then npm run dev.\nEOF")"
+for i in 1 2 3 4 5 6 7 8 9; do bashc "$(printf "cat > notes%s.md <<'EOF'\nnpx playwright test\nEOF" "$i")"; done
+edit "$P/src/B.tsx"
+fire
+expect "heredoc text naming vite, or a browser nine times over, does not end a decline: only prints" is_notice '.systemMessage | contains("not taken up")'
 
 # Harvest 2026-12-18: a coordinator was sent back after each subagent's UI edit; an unchecked change set blocks once per turn chain.
 new_case; listed; in_sub c1 true; edit "$P/src/Hero.tsx"; in_main
 fire
 in_sub c2 true; browse; in_main; in_sub c3 true; edit "$P/src/Footer.tsx"; in_main
 fire
-expect "a subagent's browser call does not end the parent's decline: the next subagent's edit only prints" is_notice \
-  '.systemMessage | contains("Footer.tsx") and contains("not taken up")'
+expect "a subagent's browser call after the block answers it: the next subagent's edit blocks" is_block '.reason | contains("src/Footer.tsx")'
 in_sub c4 true; bashc "sed -n 1,80p vite.config.ts"; bashc "npm run dev"; edit "$P/src/Nav.tsx"; in_main
 fire
 expect "a subagent's dev-server start does not end it either" is_notice '.systemMessage | contains("Nav.tsx") and contains("not taken up")'
@@ -442,6 +454,25 @@ expect "a subagent's browser call after its own UI edit: silent" is_silent
 new_case; listed; in_sub a1 true; browse; in_main; edit "$P/src/App.tsx"
 fire
 expect "a subagent's browser call, then a newer UI edit in the parent: block" is_block '.reason | contains("src/App.tsx")'
+
+new_case; listed; in_sub e1 true; edit "$P/src/Hero.tsx"; bashc "npm run test:e2e"; in_main
+fire
+expect "a subagent's e2e script run shows no page it opened: not its check, block" is_block '.reason | contains("src/Hero.tsx")'
+WALK="const { chromium } = require('playwright'); (async () => { const p = await (await chromium.launch()).newPage(); await p.goto('http://localhost:5173/'); })();"
+loud=""
+for w in "$(printf "node - <<'EOF'\n%s\nEOF" "$WALK")" "node walk.cjs" "npx playwright screenshot http://localhost:5173 /tmp/shot.png"; do
+  new_case; listed; printf '%s\n' "$WALK" > "$P/walk.cjs"; in_sub w1 true; edit "$P/src/Hero.tsx"; bashc "$w"; in_main; fire; is_silent || loud="$loud [$w]"
+done
+[ -z "$loud" ] && pass "a subagent's walk that opens the dev URL (node heredoc, a script file it runs, playwright screenshot) is its check: silent" \
+  || fail "a subagent's walk that opens the dev URL (node heredoc, a script file it runs, playwright screenshot) is its check: silent" "spoke after:$loud"
+new_case; listed; mkdir -p "$P/scripts"; printf 'console.log("built")\n' > "$P/scripts/build.mjs"
+in_sub b1 true; edit "$P/src/Hero.tsx"; bashc "node scripts/build.mjs"; in_main
+fire
+expect "a subagent's script run that opens no local URL is not its check: block" is_block '.reason | contains("src/Hero.tsx")'
+new_case; listed; printf '%s\n' "$WALK" > "$P/walk.cjs"; in_sub w1 true; edit "$P/src/Hero.tsx"; bashc "node walk.cjs"
+in_sub g1 true; for i in 1 2 3 4 5 6 7 8; do bashc "node scripts/gen$i.mjs"; done; in_main
+fire
+expect "a subagent's walk is still judged after eight script runs by a subagent that edited nothing: silent" is_silent
 
 new_case; listed; browse; in_sub a1 true; tool Read "{\"file_path\":\"$P/README.md\"}"; NOSTAMP=1; edit "$P/src/Late.tsx"; NOSTAMP=0; in_main
 fire

@@ -8,7 +8,11 @@ argument-hint: [feature-description]
    anything else.
 2. Apply the rollout-planning skill from this plugin: decide the flag strategy,
    the backward compatibility window, migration sequencing if data is involved,
-   exposure stages with gate metrics, and the rollback trigger and path.
-3. Output the plan as a table with one row per stage: stage / exposure / gate
-   metric / rollback trigger. Below the table, state the rollback path (flag off,
-   deploy revert, or data restore) and whether it has been exercised.
+   exposure stages with gate metrics, and the rollback trigger and path. A change in
+   the skill's skip bucket gets one line saying so, and nothing else.
+3. Output, in this order: `Flag:` its name and removal date, or why none;
+   `Compatibility window:` what must coexist and the release that drops the shims;
+   `Migration:` the expand → migrate → contract steps, one release each, or "no data
+   change"; then a table with one row per stage: stage / exposure / gate metric /
+   bake time / advanced by / rollback trigger. Below the table, state the rollback
+   path (flag off, deploy revert, or data restore) and whether it has been exercised.

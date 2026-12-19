@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# command-rules.test.sh — pins when /ui-ux:audit may offer a fix round, when /ui-ux:build hands its worker the motion skill, and the CSS time-token trap.
+# command-rules.test.sh — pins when /ui-ux:audit may offer a fix round, what /ui-ux:build hands its worker (the motion skill, the component inventory and its row cap), /ui-ux:reuse's headless report and --apply pick, and the CSS time-token trap.
 #   A text pin: it fails when a rule leaves the file, and cannot tell whether a model follows it.
 # Why, limits, history: rationale/derivations/plugin-ui-ux.md § plugins/ui-ux/scripts/__tests__/command-rules.test.sh
 set -u
@@ -25,6 +25,10 @@ before "audit: fixes the user asked for are not refused as headless" "$A" "**The
 before "audit: the headless case is read before the offer" "$A" "**Headless**: report only." "(Recommended)"
 has    "audit: an interactive audit still offers the fix" "$A" '"Apply the fixes now (Recommended)" / "Blockers only" / "Stop here"'
 has    "build: a decided Motion line injects the motion skill" commands/build.md 'or a decided `Motion:` line that names any movement'
+has    "build: the worker gets the component inventory and the reuse rule" commands/build.md 'reuse or extend an existing component before creating a new one; name any new component and why no existing one fit'
+has    "build: the dispatch carries the 40 most used components, not the whole inventory" commands/build.md 'component-reuse.mjs" <app root> --inventory --top 40`'
+has    "reuse: a headless run without --apply reports only" commands/reuse.md '**Headless without `--apply`: report only.**'
+has    "reuse: a headless --apply run extracts the top three by savings and says so" commands/reuse.md '**Headless with `--apply`: extract the three with the most lines saved, and say in the result that they were picked by savings without asking.**'
 has    "motion skill: a CSS time token read in JS" skills/motion-best-practices/SKILL.md 'production minifiers rewrite `600ms` to `.6s`'
 
 echo "command-rules: $pass passed, $fail failed"

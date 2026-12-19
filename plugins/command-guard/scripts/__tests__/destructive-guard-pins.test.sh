@@ -37,7 +37,7 @@ check_is() {
   else bad "$1" "rc=$rc out=$out"; fi
 }
 
-tool_json() { jq -cn --arg t "$1" --argjson i "$2" '{hook_event_name:"PreToolUse",tool_name:$t,tool_input:$i}'; }
+tool_json() { jq -cn --arg t "$1" --argjson i "$2" --arg p "$WS/transcript.jsonl" '{hook_event_name:"PreToolUse",tool_name:$t,tool_input:$i,transcript_path:$p}'; }
 
 decision() { # payload [env-assignments...] -> deny | ask | silent
   local json="$1" out; shift

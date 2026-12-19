@@ -71,12 +71,11 @@ rule and the typed-token rule; this section does not restate them.
 - What it includes, by name so no later reader has to infer it: every
   **any-stack** leaf whether or not its signal fired — the stack-bound leaves
   (`laravel`, `web-dev`, `craft-layer`) follow `references/stack-relevance.md` and are the only rows `--full`
-  skips for stack reasons; the three by-construction exclusions are below. Any-stack covers
+  skips for stack reasons; the other exclusions are below. Any-stack covers
   the whole of tier 2 (candor, hindsight and skill-router included, core since
   0.13.0) and, from tier 3, the process/pipeline group (taskmaster,
   task-runner, approaches) and the research/tooling group
-  (brain and ultra-deep-research
-  when their signal has not fired — they are tier 1 when it has).
+  (brain, ultra-deep-research — no signal row earns either).
 - What it excludes: stack-mismatched leaves (a class whose manifest evidence is
   absent and whose `--stack` token was not typed); `stack-scan` and `all-plugins`
   by construction (an installer of
@@ -106,8 +105,8 @@ rule and the typed-token rule; this section does not restate them.
     in the file (Stop, UserPromptSubmit, PreToolUse, PostToolUse, SessionStart,
     SessionEnd, …), never a fixed list — read from each plugin's
     `hooks/hooks.json` at run time (most leaves ship one; recount from the installed
-    set, never quote a number). `secret-scanning` and `command-guard` are
-    always named, as under `--yes`: the user did not see a picker for them.
+    set, never quote a number). `secret-scanning`, `command-guard` and `candor`'s Stop gate
+    are always named, as under `--yes`: the user did not see a picker for them.
   - `MCP servers added:` each server from a plugin's `.mcp.json`, marked local or
     remote with its URL. No plugin in this marketplace ships one today, so the line is
     usually absent — it stays because a remote server is a trust decision the plan must
@@ -119,13 +118,15 @@ rule and the typed-token rule; this section does not restate them.
     fraction 0.01) — **6,000 chars** on the default 200k window, **30,000** on the
     1M tier, on a current-tokenizer model (3 bytes/token). The unit is NOT the
     plugin description: the host charges one entry per skill and per command —
-    `name + 4 + min(len(description), 1536)` from each `skills/*/SKILL.md` and
-    `commands/*.md` frontmatter, plus one separator per entry beyond the first
-    (`pc_listing_entry_cost` in `scripts/lib/plugin-checks.sh` is the one
-    implementation; `bash scripts/context-budget.sh` is the entry point that
-    recomputes it).
+    `name + 4 + min(len(description + " - " + when_to_use), 1536)` (the ` - when_to_use` part
+    only when that key is set) from each `skills/*/SKILL.md` and `commands/*.md` frontmatter,
+    an entry with `disable-model-invocation: true` costing nothing, plus one separator per
+    entry beyond the first
+    (`pc_listing_entry_cost` in `scripts/lib/plugin-checks.sh` sums the entries, no
+    separators; `bash scripts/context-budget.sh` adds the n−1 separators and is the
+    entry point that recomputes the whole figure).
     Read those frontmatters from the registered marketplace clone
-    (`claude plugin marketplace list` prints its path) for every plugin in the set,
+    (`claude plugin marketplace list --json` prints it as `installLocation`) for every plugin in the set,
     sum, and print the figure against both caps. If the clone is unreadable, sum the
     catalog descriptions instead and SAY it is a proxy that undercounts the metered
     channel by roughly 40%. Over the cap the host reduces entries to
@@ -141,8 +142,8 @@ rule and the typed-token rule; this section does not restate them.
     install reachable, it can only say so before the install. The flagship
     Laravel + Inertia + React set costs roughly 35,000 chars — over at both tiers.
 - The ask: ONE AskUserQuestion for the plan — after Preflight's own marketplace-add
-  ask, if that fired — with exactly three options: "Install N plugins at scope S
-  (Recommended)" / "Print the commands instead" / "Stop". `--full --yes` skips the
+  ask, if that fired — with exactly three options: "Install N plugins at scope <local|project|user>
+  (Recommended)", naming the resolved scope / "Print the commands instead" / "Stop". `--full --yes` skips the
   plan ask; everything above still prints first.
 - Then Install per the SKILL — the same `claude plugin install <name>@cc-plugins-marketplace --scope <scope>`
   per leaf, the same exit-0 success rule, the same summary and `/reload-plugins`
@@ -285,9 +286,10 @@ step of its own — the CLI writes the user's own settings.
 Three modes, one flag surface — every install this run uses exactly one scope:
 
 - Default: `--scope local` — this project's `.claude/settings.local.json`,
-  personal. **Claude Code does not gitignore this file for you.** Run
-  `git check-ignore .claude/settings.local.json`; if it comes back unignored,
-  tell the user to add the rule, or the "personal" set is commit surface.
+  personal. Claude Code adds it to the global git excludes the first time it writes the
+  file, not when the file was created by hand (code.claude.com/docs/en/settings, read
+  2026-12-19). Run `git check-ignore .claude/settings.local.json`; if it comes back
+  unignored, tell the user to add the rule, or the "personal" set is commit surface.
 - With `--persist`: `--scope project` — this project's `.claude/settings.json`,
   team-shared, committed.
 - With `--global`: `--scope user` — the user's `~/.claude/settings.json`,

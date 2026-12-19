@@ -236,8 +236,8 @@ cc_bash_write_effects() {
   case "$tool" in Write|Edit|MultiEdit|Bash) ;; *) exit 0 ;; esac
   [ "$tool" = Bash ] && { cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null) || exit 0; }
 
-  # Once per context, keyed on transcript_path: a subagent shares its parent's session_id.
-  sid=$(printf '%s' "$input" | jq -r '.transcript_path // .session_id // "nosession"' 2>/dev/null)
+  # Once per context: inside a subagent transcript_path and session_id are the main session's, so agent_id tells them apart.
+  sid=$(printf '%s' "$input" | jq -r '(.transcript_path // .session_id // "nosession") + (if (.agent_id // "") != "" then "|" + .agent_id else "" end)' 2>/dev/null)
   seen="${TMPDIR:-/tmp}/cc-conventions-$(printf '%s' "$sid" | cksum | cut -d' ' -f1)"
 
   # Read effects with the old marker, then date it on every call, the one-shot spent too: the marker is per project.

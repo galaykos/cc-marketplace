@@ -193,8 +193,8 @@ audit_case "refs/pull only in a comment is warn, not critical" 0 "$PRT
 #     composite does not have, so a clean composite must stay clean.
 comp_case() { # label want_rc workflow_yaml action_yaml
   local label="$1" want="$2" got
-  rm -rf "$FX/gh"; mkdir -p "$FX/gh/workflows" "$FX/gh/actions/setup"
-  printf '%s\n' "$3" > "$FX/gh/workflows/w.yml"
+  rm -rf "$FX/gh"; mkdir -p "$FX/gh/actions/setup"
+  [ -z "$3" ] || { mkdir -p "$FX/gh/workflows"; printf '%s\n' "$3" > "$FX/gh/workflows/w.yml"; }
   printf '%s\n' "$4" > "$FX/gh/actions/setup/action.yml"
   bash "$AUDIT" --dir "$FX/gh/workflows" --quiet; got=$?
   if [ "$got" = "$want" ]; then echo "PASS[audit]: $label (rc=$got)"
@@ -211,6 +211,13 @@ jobs:
       - uses: ./.github/actions/setup'
 
 comp_case "PR title in a composite run: is critical" 2 "$CLEANWF" 'name: setup
+runs:
+  using: composite
+  steps:
+    - run: echo "${{ github.event.pull_request.title }}"
+      shell: bash'
+
+comp_case "a composite with no workflows folder beside it is still read" 2 "" 'name: setup
 runs:
   using: composite
   steps:
@@ -446,7 +453,7 @@ else
   echo "FAIL[hook]: deny reason does not resolve CLAUDE_PLUGIN_ROOT: $out"; rc=1
 fi
 r=$(printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecisionReason // empty')
-want='devops blocked this write: a run: step puts a ${{ github.event.* }} field a pull-request author controls (title, body, branch name, commit message) straight into the shell, where it runs as code. Pass it through env: and reference "$VAR" in the script. (file: .github/workflows/ci.yml) Full report: bash /opt/plugins/devops/scripts/workflow-audit.sh. CC_WORKFLOW_GUARD=off turns this check off.'
+want='devops blocked this write: a run: step puts a ${{ github.event.* }} field a pull-request author controls (title, body, branch name, commit message) straight into the shell, where it runs as code. Pass it through env: and reference "$VAR" in the script. (file: .github/workflows/ci.yml) Full report: bash "/opt/plugins/devops/scripts/workflow-audit.sh". CC_WORKFLOW_GUARD=off turns this check off.'
 if [ "$r" = "$want" ]; then echo "PASS[hook]: injection reason: what was blocked, the fix, the file, the report, one off switch"
 else echo "FAIL[hook]: injection reason text — got: $r"; rc=1; fi
 out=$(jq -nc --arg f ".github/workflows/ci.yml" --arg c 'on:

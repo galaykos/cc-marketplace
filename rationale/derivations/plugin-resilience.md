@@ -38,3 +38,11 @@ drew a FAIL: `d <= WINDOW` as `<`, `FOLLOWUP_DAYS=15`, the `revert:` pattern rem
 ## plugins/resilience/scripts/__tests__/command-rules.test.sh
 
 Written 2026-12-10 (0.9.4, L380-F1). The command offered fixes to a user who had ruled them out. It now settles that first, by a first-match list after `/ui-ux:audit` step 8 (#380). Fixes the user asked for come before the headless row, as there, so a headless request to fix is not refused. A text pin, on ui-ux's command-rules.test.sh; three of its five cases fail on 0.9.3.
+
+## plugins/resilience/commands/review.md: the headless line and Measure first
+
+Prompt sweep 2026-12-19 (0.9.6). "Print the apply command" named a command this plugin does not have; the phrase came with the shared review shape, and devops and code-review carry it too. It now says what the line is. "Measure first, then decide" was an option with no defined action. `command-rules.test.sh` pins both; two of its 12 cases fail on 0.9.5's review.md.
+
+Review R6 (2026-12-19): the hand-up named "the six surfaces step 3 lists", and step 3 lists five triggers beside the
+always-loaded resilience-design; the six are the `--concern` table's rows. A thirteenth pin holds the pointer and fails
+on the branch's earlier text.

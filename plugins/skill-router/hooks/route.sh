@@ -482,9 +482,12 @@ EOF_TARGETS
   scan_loaded() {
     local pats="" r s sk pl pr subj f tps=()
     [ -n "$cands" ] || return 0
-    [ -f "$session_id" ] && [ -r "$session_id" ] && tps+=("$session_id")
-    # A subagent's loads and nudges land in its own transcript, subagents/agent-<id>.jsonl beside the main one; SubagentStart's documented id already reads agent-<id>.
-    case "$aid" in ''|*[!A-Za-z0-9_-]*) ;; *)
+    # A subagent never saw the main context, so it reads only its own transcript, subagents/agent-<id>.jsonl beside the main one (SubagentStart's
+    # documented id already reads agent-<id>); in the main session's root the shared state file still dedupes it, in another worktree or repo nothing does.
+    case "$aid" in
+      '') [ -f "$session_id" ] && [ -r "$session_id" ] && tps+=("$session_id") ;;
+      *[!A-Za-z0-9_-]*) ;;
+      *)
       if [ "${session_id%.jsonl}" != "$session_id" ]; then
         for f in "${session_id%.jsonl}/subagents/agent-${aid#agent-}.jsonl" "${session_id%.jsonl}"/subagents/workflows/*/"agent-${aid#agent-}.jsonl"; do
           [ -f "$f" ] && [ -r "$f" ] && { tps+=("$f"); break; }

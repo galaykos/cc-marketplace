@@ -7,7 +7,7 @@ Two engines, same discipline. Pick by depth; both end in the same cited report.
 Runs anywhere, no opt-in. One round of shards, one refutation pass.
 
 1. **Decompose** the question into 4–8 facets. Write them down.
-2. **Fan out** — spawn one `researcher` per facet in a *single* message (parallel
+2. **Fan out** — spawn one `researcher` (`subagent_type: ultra-deep-research:researcher`) per facet in a *single* message (parallel
    tool calls) so they run concurrently. Each prompt is self-contained: the facet, the
    parent question for context, and any domain constraints (region, timeframe,
    language). The `researcher` agent file already carries the accuracy rules and the
@@ -16,7 +16,7 @@ Runs anywhere, no opt-in. One round of shards, one refutation pass.
    and which sources back each.
 4. **Corroborate** — mark every load-bearing claim `confirmed` only if ≥2 independent
    Tier-1/2 sources support it and they do not trace to one origin.
-5. **Refute** — spawn `verifier` agents (parallel) over the load-bearing claims. Drop
+5. **Refute** — spawn `verifier` agents (`subagent_type: ultra-deep-research:verifier`, parallel) over the load-bearing claims. Drop
    or downgrade whatever a refuter breaks.
 6. **Synthesize** the report and write the file.
 

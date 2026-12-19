@@ -81,9 +81,10 @@ that path, so it needs no confirmation of its own.
   silently spawned worktree fleet.
 - **Hands-off (`Goal:` marker):** auto-engage (goal already auto-takes the plan gate).
 - **Preconditions (both cases):** `workflow-tracks` engages only with a **non-base run
-  branch + clean tree + per-milestone `Files:` sets**. Unmet → **downgrade to `default`**
-  and write the downgrade reason **into the run report** (not merely printed), so a
-  hands-off downgrade stays auditable.
+  branch + clean tree + per-milestone `Files:` sets**. Unmet → **downgrade to `default`**,
+  record it with `scripts/reduction-record.sh --kind dispatch --id <milestone|run> --reason "<why>"` and
+  name it in the run report: the record makes that disclosure mandatory (the completion gate blocks
+  a report that omits it), so a hands-off downgrade stays auditable.
 
 Override + boundaries:
 

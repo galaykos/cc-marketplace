@@ -2,6 +2,11 @@
 
 All notable changes to the skill-router plugin.
 
+## 0.35.8 — 2026-12-19
+
+- **A subagent working in another worktree or repo is told about a skill the main session was already told about.** Inside a subagent the host sends the main session's transcript, and `route.sh` read it, so a nudge the main session got counted as already given to a worker that never saw it. A subagent now checks only its own transcript. One in the main session's repo still shares the session's state and is not told twice. Standing: gate — `scripts/__tests__/route.test.sh` case 29.
+- **What you type after the desktop app's Create PR button is what the command-listing check reads.** The button's own steps filled the 400 characters it reads, so text typed after them was never judged: asking there to change a Claude Code hook still drew the command-listing line. The button pressed alone is a ship request whose steps the app already wrote, so the check now stays silent for it; before, its "Create a pull request" step drew the line. Work you type after the button still draws it. Standing: gate — `scripts/__tests__/route-prompt-pins.test.sh`, 3 cases.
+
 ## 0.35.7 — 2026-12-18
 
 - **route.sh: a subagent is no longer told to load a skill it already Read** (its own transcript is now checked; inside a subagent the host sends the main one), and a nudge the transcript already holds is not repeated after the working directory moves into another git repo or when the state folder cannot be written. Standing: gate — `scripts/__tests__/route.test.sh` case 29.

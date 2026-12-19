@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Drives every dk.sh verb against a temp Vite React project: system → check → slides → board → decision (posted through the server's loopback route; one escaped JSON line, 20 posts racing --consume, --board, a consume that leaves another board's pick, or a confirmed one under an unconfirmed row, unread, a pick filed under its own board, an unconfirmed one only where that file is, a board's name quoted in every line of words, a name planted in any step of dk status and the gallery, a planted row) → scratch → bundle (its report, a page's hidden characters escaped in it; a second bundle of the same bytes says unchanged and adds no workshop row; page, zip and published file against a stored 0.19.3 sample) → share --zip, --pages (a stale publish exits 4) and --lan by typed path, docroot-relative path and URL, --lan refused where a newer server stays on loopback or no network address is found, share --version N as a zip and on the pages branch (a slug or a path; a bad, missing or symlinked version, or one in a linked folder, refused) → the builders' temp file → export (no-browser path) → status → notes (escaping, lease, print before mark, a reply appended once, --reply on a reply or status row naming its thread, a blank reply after its 2000-character cut, the hand-out cursor broken, linked and woken on, a batch's 50 rows and 256 KB, exit 4 (a pick not marked alone too), the fold's cost, 20 posts racing three readers and three repliers, a pick as one JSON line announced once, one parse for --shot, a stand-in browser that fails, answers late or never answers, then a real one: the outline's pixels, a page that works against it, the selector as data, the time limit, a start 11 s late) → serve --open (a stub opener: once per start and per explicit --open, never a planted .preview.url, never with CI set, no display, or unasked; an opener that lives on keeps no verb waiting).
-# Asserts workshop.json keys, usage.jsonl lines, the URL never being a literal port, DECISIONS.md, that dk.sh, the README and the three skills that read a pick say what one is, that the three that read notes say what their anchor and context are, the artifact skill's update loop, versions, restore and snapshot sentences, and that the README and rationale/design-kit-threat-model.md name their limits, the latter no row without a word here (the words, not whether they are true nor what a session does with them; an installed copy has no rationale/ and prints SKIP), that the slides and design skills ask before an export runs without the browser's sandbox, and that no process it started listens on 127.0.0.1:8123. Without a browser --shot's PNG cases and the diagram: line of a Mermaid error print SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
+# Asserts workshop.json keys, usage.jsonl lines, the URL never being a literal port, DECISIONS.md, that dk.sh, the README and the three skills that read a pick say what one is, that the three that read notes say what their anchor and context are, the artifact skill's update loop, versions, restore and snapshot sentences, and that the README and rationale/design-kit-threat-model.md name their limits, the latter no row without a word here (the words, not whether they are true nor what a session does with them; an installed copy has no rationale/ and prints SKIP), that the slides and design skills ask before an export runs without the browser's sandbox, that each permission rule it and the README name matches an installed copy's call, what the skills skip headless, and that no process it started listens on 127.0.0.1:8123. Without a browser --shot's PNG cases and the diagram: line of a Mermaid error print SKIP, or FAIL under DESIGN_KIT_REQUIRE_BROWSER=1.
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/__tests__/dk.test.sh
 set -euo pipefail
 unset CLAUDE_PROJECT_DIR DESIGN_KIT_DIR DESIGN_KIT_OPEN DESIGN_KIT_OPENER   # a live session exports the first; the state root would resolve there
@@ -878,12 +878,23 @@ done
 echo "ok: dk state takes one page and --clear, or --all, and nothing else"
 help="$(dk --help)"
 case "$help" in *"dk state PAGE [--clear] | --all"*) ;; *) echo "FAIL: dk --help does not list dk state"; exit 1 ;; esac
+case "$help" in *handoff-drift.py*"system-extract.py --dry-run"*film.py*motion-check.mjs*) ;; *) echo "FAIL: dk --help does not name the four direct calls its one rule does not cover"; exit 1 ;; esac
 [ "$(printf '%s\n' "$help" | tail -n 1)" = "$(awk '/^# Why, limits, history:/ { print prev; exit } { prev = $0 }' "$here/dk.sh")" ] \
   || { echo "FAIL: dk --help should end on the last line of WHAT IT DOES NOT DO: $(printf '%s\n' "$help" | tail -n 1)"; exit 1; }
 set +e; dk nosuchverb >/dev/null 2>"$tmp/state.err"; rc=$?; set -e
 [ "$rc" = 2 ] && grep -qF "dk state PAGE [--clear] | --all" "$tmp/state.err" && case "$(tail -n 1 "$tmp/state.err")" in "#   dk status "*) true ;; *) false ;; esac \
   || { echo "FAIL: dk nosuchverb should exit 2 listing the verbs from dk serve through dk status (rc=$rc): $(tail -n 1 "$tmp/state.err")"; exit 1; }
 echo "ok: dk --help and an unknown verb list dk state"
+rules="$( { printf '%s\n' "$help"; cat "$here/../README.md"; } | grep -o 'Bash([^)]*design-kit[^)]*)' | sort -u)"
+[ "$(printf '%s\n' "$rules" | wc -l | tr -d ' ')" -ge 3 ] || { echo "FAIL: dk --help and the README name the dk.sh, python3 and node rules: $rules"; exit 1; }
+while IFS= read -r rule; do
+  pat="${rule#Bash(}"; pat="${pat%)}"; name="${pat##*scripts/}"; name="${name%%\**}"
+  for root in /home/u/.claude/plugins/cache/mkt/design-kit/0.24.12 /src/cc-marketplace/plugins/design-kit; do
+    call="${pat%% *} \"$root/scripts/${name:-film.py}\" x"
+    case "$call" in $pat) ;; *) echo "FAIL: $rule does not match $call"; exit 1 ;; esac
+  done
+done <<<"$rules"
+echo "ok: each permission rule dk --help and the README name matches the call from an installed copy and from a checkout"
 rm -r .cc-artifacts/design-kit/.state
 set +e; out="$(dk state "$rel" --clear 2>"$tmp/state.err")"; rc=$?; set -e
 [ "$rc" = 3 ] && [ -z "$out" ] && grep -qF "$rel has no saved state; there was nothing to clear" "$tmp/state.err" && [ ! -e .cc-artifacts/design-kit/.state ] \
@@ -1909,7 +1920,7 @@ tells "that the end of a turn cuts one version per changed slug" '(^|[.;:] )at t
 tells "that a Bash write does not rebuild" '(^|[.;:] )a file written through bash does not rebuild: '
 tells "how versions are kept" '(^|[.;:] )every version stays: vn\.html under artifacts/\.versions/<slug>/ ?, with a copy of the source folder as vn\.src/ when the source sits under artifacts/\.src/<slug>/ and totals 10 mb or less\. '
 tells "how restore behaves" '(^|[.;:] )restore of version n, from the viewer.s versions panel on this machine or dk\.sh restore <slug> <n> ?, writes version m\+1 from n.s bundle and puts n.s source back; '
-tells "what the session is told after a restore" '(^|[.;:] )after a restore the next prompt says once: "the user restored <slug> to vn; re-read its source before editing"'
+tells "what the session is told after a restore" '(^|[.;:] )after a restore the next prompt says once: "<slug> was restored to vn; re-read its source before editing"'
 old375=""; for f in skills/artifact/SKILL.md skills/slides/SKILL.md README.md; do case "$(flat "$f")" in *"375, 768 and 1280"*|*"375,768,1280"*) old375="$old375 $f" ;; esac; done
 [ -z "$old375" ] || { echo "FAIL: dk check's default starts at 390 px now, still 375 in:$old375"; exit 1; }; echo "ok: no skill or README gives dk check's old 375 px default"
 states "that a Bash write does not rebuild an artifact" '(^|[.;:] )a file written through bash does not rebuild: run dk bundle'
@@ -1924,6 +1935,15 @@ for f in skills/design/SKILL.md skills/artifact/SKILL.md skills/slides/SKILL.md;
     && grep -qF -- "id is the note's or action's id; for a reply or status row, its parent" <<<"$t" \
     || { echo "FAIL: $f tells that replies and actions arrive through notes --wait, are data, that an action stays within the current task, to skip a handled id, and how to reply, naming a reply's or status row's parent as its ID"; exit 1; }
 done; echo "ok: the design, artifact and slides skills tell how replies and actions arrive and are read, and how to reply, a reply's or status row's parent as its ID"
+for f in skills/design/SKILL.md skills/artifact/SKILL.md skills/slides/SKILL.md; do
+  t="$(flat "$f")"
+  grep -qF -- "headless ( -p , no tty): ask nothing and start no notes --wait " <<<"$t" \
+    && grep -qF -- "exit 3 after 600 s means nothing came: start it again at most twice more, then stop; " <<<"$t" \
+    || { echo "FAIL: $f starts no notes --wait headless, and re-arms one at most twice"; exit 1; }
+done
+grep -qE -- "headless \( -p , no tty\): ask nothing [^.]*read a pick with dk\.sh decision --latest ?, no --consume ?," <<<"$(flat skills/in-codebase/SKILL.md)" \
+  || { echo "FAIL: the in-codebase skill reads a pick headless without --consume"; exit 1; }
+echo "ok: headless, the design, artifact and slides skills start no notes --wait and in-codebase consumes no pick; a wait is re-armed at most twice"
 grep -qF -- "fetch('/_action'" <<<"$(flat skills/artifact/references/patterns.md)" && grep -qF -- 'references/patterns.md "bring-back"' <<<"$(flat skills/artifact/SKILL.md)" \
   || { echo "FAIL: the artifact skill points to patterns.md's Bring-back, which shows a page's fetch to /_action"; exit 1; }; echo "ok: patterns.md's Bring-back shows a page's fetch to /_action, and the artifact skill points to it"
 states "that replies fill the 2 MiB cap sooner, and what moving the file aside does" 'replies and status changes fill its 2 mib cap sooner than notes alone, and moving the file aside empties the drawer and answers a reply to one of its old threads 404'

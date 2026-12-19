@@ -1,5 +1,5 @@
 #!/bin/bash
-# UserPromptSubmit: on the session's first work-shaped prompt (not a harness frame) that no ScheduleWakeup or CronCreate call scheduled, hands the model the rules for judging the host's command listing. It picks no command; fails open.
+# UserPromptSubmit: on the session's first work-shaped prompt (not a harness frame or the Create PR button pressed alone) that no ScheduleWakeup or CronCreate call scheduled, hands the model the rules for judging the host's command listing. It picks no command; fails open.
 # Misses a symptom without a state verb; fires on a chat sentence carrying one, or a ?-ended one naming a making verb; waits out a ?-ended symptom with no making verb or request form. Off: CC_REMIND=off or CC_ROUTE=off; unset, /config.
 # Why, limits, history: rationale/derivations/plugin-skill-router.md § plugins/skill-router/hooks/route-prompt.sh
 MARKER_TTL_MIN=1440
@@ -46,6 +46,8 @@ cc_option() {
 #   an opening tag with no closing tag after it cuts only itself.
 # cc_prompt_unrelay: filter; prints what follows the leading <hc from=…>…</hc> coordinator relays (nesting counted, the blank space after
 #   each dropped); a relay with no closing tag leaves nothing, and text not opening with a relay passes through whole.
+# cc_prompt_unbutton: filter; text opening the desktop app's Create PR button (<create-pr-command>…</create-pr-command>) prints only what
+#   follows its closing tag, leading blank space dropped; the button with nothing typed after it, or with no closing tag, passes through whole.
 # cc_prompt_ship_only <text> <verb-ERE>: status 0 when every <verb-ERE> match is create, add, open or make governing a PR, pull request
 #   or commit, or a branch, push, merge, tag or release once a PR, commit, `git` or a name beside the noun marks the text as git work;
 #   a hyphen-, slash-, dot- or underscore-joined name (fix-login, feature/add-auth) is one word, holds no verb, may follow the noun.
@@ -95,6 +97,11 @@ cc_prompt_unrelay() {
       sub(/^[ \t\r\n]+/, "", s) }
     printf "%s", s }'
 }
+cc_prompt_unbutton() {
+  LC_ALL=C awk 'BEGIN { RS = "\001" } { s = $0; b = index(s, "</create-pr-command>")
+    if (substr(s, 1, 19) == "<create-pr-command>" && b) { t = substr(s, b + 20); sub(/^[ \t\r\n]+/, "", t); if (t != "") s = t }
+    printf "%s", s }'
+}
 cc_prompt_ship_only() {
   local t v s n
   [ -n "${2:-}" ] || return 1
@@ -134,9 +141,10 @@ cc_prompt_question() {
   # Slash commands manage their own flow.
   case "$prompt" in "/"*) exit 0 ;; esac
 
-  # A paste is reference, its verbs not the ask; with nothing typed beside it, the paste is the ask, read whole.
-  scrub=$(printf '%s' "$prompt" | cc_prompt_unpaste)
+  # A paste is reference and the Create PR button's steps are the app's, their verbs not the ask; a paste alone is the ask, read whole, and the button alone a ship the app already scripted.
+  scrub=$(printf '%s' "$prompt" | cc_prompt_unbutton | cc_prompt_unpaste)
   case "$scrub" in *[![:space:]]*) ;; *) scrub=$prompt ;; esac
+  case "$scrub" in '<create-pr-command>'*) exit 0 ;; esac
   scrub=$(printf '%s' "$scrub" | awk '/^```/{f=!f; next} !f')
   ctx=$(printf '%s' "$scrub" | tr -d '`' | tr '\n' ' ' | cut -c1-400)
   scrub=$(printf '%s' "$scrub" | sed 's/`[^`]*`//g')

@@ -108,10 +108,10 @@ denies "RSpec paren-less xit" Edit \
   "{\"file_path\":\"$T/calc_spec.rb\",\"old_string\":\"it \\\"adds\\\" do\",\"new_string\":\"xit \\\"adds\\\" do\"}"
 denies "RSpec paren-less xdescribe" Edit \
   "{\"file_path\":\"$T/calc_spec.rb\",\"old_string\":\"zz\",\"new_string\":\"xdescribe \\\"Calc\\\" do\"}"
-denies "RSpec pending with a quoted reason" Edit \
-  "{\"file_path\":\"$T/calc_spec.rb\",\"old_string\":\"zz\",\"new_string\":\"    pending \\\"not implemented\\\"\"}"
-denies "bare skip with a quoted reason (RSpec/bats)" Edit \
-  "{\"file_path\":\"$T/calc_spec.rb\",\"old_string\":\"zz\",\"new_string\":\"    skip \\\"needs db\\\"\"}"
+denies "RSpec paren-less pending \"…\" do (an example's name, not a reason) denies" Edit \
+  "{\"file_path\":\"$T/calc_spec.rb\",\"old_string\":\"zz\",\"new_string\":\"    pending \\\"adds\\\" do\"}"  # skip: the fixture this case must deny
+allows "a paren-less skip whose message is its reason (minitest/bats) is documented" Edit \
+  "{\"file_path\":\"$T/calc_spec.rb\",\"old_string\":\"zz\",\"new_string\":\"    skip \\\"needs db\\\"\"}"  # skip: fixture the installed guard misreads
 # The quote is what separates a skip declaration from an ordinary method call, and the
 # same-line reason escape must still work on the paren-less form.
 allows "items.skip 2 is not a test skip" Edit \
@@ -124,7 +124,7 @@ allows "bash harness: a stub's quoted pending mode is not a skip" Edit \
 allows "bash harness: a line-leading pending call is not a skip" Edit \
   "{\"file_path\":\"$T/merge.test.sh\",\"old_string\":\"zz\",\"new_string\":\"  pending 'one check still running'\"}"  # skip: fixture the installed guard misreads
 denies "Jest's parenthesised pending still denies outside Ruby" Edit \
-  "{\"file_path\":\"$T/a.test.ts\",\"old_string\":\"zz\",\"new_string\":\"  pending('not ready');\"}"  # skip: the fixture this case must deny
+  "{\"file_path\":\"$T/a.test.ts\",\"old_string\":\"zz\",\"new_string\":\"  pending();\"}"  # skip: the fixture this case must deny
 # A factory state, query scope or member call named pending is a method, not Jasmine's global skip call (2026-12-18).
 allows "a PHP factory's pending state call in a Write is not a skip" Write \
   "{\"file_path\":\"$T/tests/Feature/WidgetTest.php\",\"content\":\"<?php\\ntest('lists a pending widget', function () {\\n    \$w = Widget::factory()->pending()->create();\\n    expect(\$w->status)->toBe('pending');\\n});\\n\"}"  # skip: fixture the installed guard misreads
@@ -133,7 +133,11 @@ allows "a static pending scope call is not a skip" Edit \
 allows "a JS member call named pending is not a skip" Edit \
   "{\"file_path\":\"$T/a.test.ts\",\"old_string\":\"zz\",\"new_string\":\"  const left = queue.pending();\"}"  # skip: fixture the installed guard misreads
 denies "Jasmine's global pending call as an arrow body still denies" Edit \
-  "{\"file_path\":\"$T/a.test.ts\",\"old_string\":\"zz\",\"new_string\":\"it('waits', ()=>pending('not ready'));\"}"  # skip: the fixture this case must deny
+  "{\"file_path\":\"$T/a.test.ts\",\"old_string\":\"zz\",\"new_string\":\"it('waits', ()=>pending());\"}"  # skip: the fixture this case must deny
+allows "a class method defined as pending is not a skip" Write \
+  "{\"file_path\":\"$T/tests/queue.test.ts\",\"content\":\"class FakeQueue {\\n  pending(): number { return 0; }\\n}\\n\"}"  # skip: fixture the installed guard misreads
+allows "a PHP method defined as pending, its brace on the next line, is not a skip" Write \
+  "{\"file_path\":\"$T/tests/Support/FakeQueue.php\",\"content\":\"<?php\\nclass FakeQueue\\n{\\n    public function pending(): int\\n    {\\n        return 0;\\n    }\\n}\\n\"}"  # skip: fixture the installed guard misreads
 # Pest chains the skip onto the test call; a Collection's ->skip(2) / ->only([...]) is not one.
 denies "Pest })->skip() denies" Edit \
   "{\"file_path\":\"$T/tests/Feature/CalcTest.php\",\"old_string\":\"zz\",\"new_string\":\"})->skip();\"}"  # skip: the fixture this case must deny
@@ -141,19 +145,23 @@ denies "Pest test('…')->only() denies" Edit \
   "{\"file_path\":\"$T/tests/Feature/CalcTest.php\",\"old_string\":\"zz\",\"new_string\":\"test('adds')->only();\"}"  # skip: the fixture this case must deny
 allows "a Collection ->skip(2) after a closure is not a Pest skip" Edit \
   "{\"file_path\":\"$T/tests/Feature/CalcTest.php\",\"old_string\":\"zz\",\"new_string\":\"\$rows = \$all->filter(function (\$r) { return \$r; })->skip(2);\"}"
-# Only Pest's signature denies (nothing, a quoted reason, a closure, a boolean), across chained calls.
+# Only Pest's own argument shapes are a skip (nothing, a message, a closure, a boolean), across chained calls.
 allows "a Collection ->skip(count(…)) after a closure is not a Pest skip" Edit \
   "{\"file_path\":\"$T/tests/Feature/CalcTest.php\",\"old_string\":\"zz\",\"new_string\":\"\$rows = collect(\$csv)->map(function (\$r) { return \$r; })->skip(count(\$header));\"}"  # skip: fixture the installed guard misreads
 allows "a query ->skip((\$page - 1) * 10) after a where closure is not a Pest skip" Edit \
   "{\"file_path\":\"$T/tests/Feature/CalcTest.php\",\"old_string\":\"zz\",\"new_string\":\"\$q->where(function (\$w) { \$w->active(); })->skip((\$page - 1) * 10);\"}"  # skip: fixture the installed guard misreads
 allows "a ->skip(self::OFFSET) after a closure is not a Pest skip" Edit \
   "{\"file_path\":\"$T/tests/Feature/CalcTest.php\",\"old_string\":\"zz\",\"new_string\":\"})->skip(self::OFFSET);\"}"  # skip: fixture the installed guard misreads
-denies "Pest })->skip('reason') denies" Edit \
-  "{\"file_path\":\"$T/tests/Feature/CalcTest.php\",\"old_string\":\"zz\",\"new_string\":\"})->skip('needs redis');\"}"  # skip: the fixture this case must deny
+allows "a Pest skip whose message is its reason is documented" Edit \
+  "{\"file_path\":\"$T/tests/Feature/CalcTest.php\",\"old_string\":\"zz\",\"new_string\":\"})->skip('needs redis');\"}"  # skip: fixture the installed guard misreads
+allows "a Pest skip with a condition, then its reason, is documented" Edit \
+  "{\"file_path\":\"$T/tests/Feature/CalcTest.php\",\"old_string\":\"zz\",\"new_string\":\"})->skip(fn () => ! extension_loaded('redis'), 'needs the redis extension');\"}"  # skip: fixture the installed guard misreads
+allows "a PHPUnit skip under an if, its message the reason, is documented" Edit \
+  "{\"file_path\":\"$T/tests/Unit/CacheTest.php\",\"old_string\":\"zz\",\"new_string\":\"        if (! extension_loaded('redis')) { \$this->markTestSkipped('Redis extension required'); }\"}"  # skip: fixture the installed guard misreads
 denies "Pest })->skip(fn () => …) denies" Edit \
   "{\"file_path\":\"$T/tests/Feature/CalcTest.php\",\"old_string\":\"zz\",\"new_string\":\"})->skip(fn () => getenv('CI'));\"}"  # skip: the fixture this case must deny
-denies "Pest })->skip(true, …) denies" Edit \
-  "{\"file_path\":\"$T/tests/Feature/CalcTest.php\",\"old_string\":\"zz\",\"new_string\":\"})->skip(true, 'flaky');\"}"  # skip: the fixture this case must deny
+denies "a Pest skip whose message is a stand-in word (todo) still denies" Edit \
+  "{\"file_path\":\"$T/tests/Feature/CalcTest.php\",\"old_string\":\"zz\",\"new_string\":\"})->skip(true, 'todo');\"}"  # skip: the fixture this case must deny
 denies "Pest })->with([…])->skip() chain denies" Edit \
   "{\"file_path\":\"$T/tests/Feature/CalcTest.php\",\"old_string\":\"zz\",\"new_string\":\"})->with([1, 2])->skip();\"}"  # skip: the fixture this case must deny
 denies "Pest })->group('slow')->only() chain denies" Edit \
@@ -179,18 +187,18 @@ allows "a --skip \"…\" flag in a .test.sh is not a test skip" Edit \
   "{\"file_path\":\"$T/run.test.sh\",\"old_string\":\"zz\",\"new_string\":\"run_case --skip \\\"visual-only card\\\" --card 04\"}"  # reason: the flag under test
 allows "go test's single-dash -skip flag in a .test.sh is not a test skip" Edit \
   "{\"file_path\":\"$T/run.test.sh\",\"old_string\":\"zz\",\"new_string\":\"go test -skip 'TestSlow' ./...\"}"  # reason: the flag under test
-denies "a bats skip \"…\" in a .test.sh still denies" Edit \
-  "{\"file_path\":\"$T/run.test.sh\",\"old_string\":\"zz\",\"new_string\":\"  skip \\\"needs docker\\\"\"}"  # skip: the fixture this case must deny
-denies "a bats skip with a single-quoted reason in a tests/*.bats file denies" Edit \
-  "{\"file_path\":\"$T/tests/hook.bats\",\"old_string\":\"zz\",\"new_string\":\"  skip 'no network'\"}"  # skip: the fixture this case must deny
+denies "a bats skip with an empty message in a .test.sh still denies" Edit \
+  "{\"file_path\":\"$T/run.test.sh\",\"old_string\":\"zz\",\"new_string\":\"  skip \\\"\\\"\"}"  # skip: the fixture this case must deny
+denies "a bats skip whose message is only dots in a tests/*.bats file denies" Edit \
+  "{\"file_path\":\"$T/tests/hook.bats\",\"old_string\":\"zz\",\"new_string\":\"  skip '...'\"}"  # skip: the fixture this case must deny
 allows "a --pending \"…\" flag in a Ruby file is not an RSpec pending" Edit \
   "{\"file_path\":\"$T/calc_spec.rb\",\"old_string\":\"zz\",\"new_string\":\"    out = run_cli('--pending \\\"slow\\\"')\"}"  # reason: the flag under test
-denies "a --skip flag and a bare skip \"…\" on one line still denies" Edit \
-  "{\"file_path\":\"$T/run.test.sh\",\"old_string\":\"zz\",\"new_string\":\"run --skip \\\"x\\\"; skip \\\"needs docker\\\"\"}"  # skip: the fixture this case must deny
+denies "a --skip flag and a bare skip \"wip\" on one line still denies" Edit \
+  "{\"file_path\":\"$T/run.test.sh\",\"old_string\":\"zz\",\"new_string\":\"run --skip \\\"x\\\"; skip \\\"wip\\\"\"}"  # skip: the fixture this case must deny
 denies "jest test.skip beside a --skip in its title still denies" Edit \
   "{\"file_path\":\"$T/a.test.ts\",\"old_string\":\"zz\",\"new_string\":\"test.skip('runs with --skip', () => {});\"}"  # skip: the fixture this case must deny
 denies "pytest's mark.skip decorator over a test passing --skip still denies" Write \
-  "{\"file_path\":\"$T/test_cli.py\",\"content\":\"@pytest.mark.skip('flaky')\\ndef test_cli(): run(['--skip', 'x'])\\n\"}"  # skip: the fixture this case must deny
+  "{\"file_path\":\"$T/test_cli.py\",\"content\":\"@pytest.mark.skip\\ndef test_cli(): run(['--skip', 'x'])\\n\"}"  # skip: the fixture this case must deny
 denies "Pest ->skip() on a test whose title names --skip \"…\" still denies" Edit \
   "{\"file_path\":\"$T/tests/Feature/CliTest.php\",\"old_string\":\"zz\",\"new_string\":\"test('cli --skip \\\"x\\\"')->skip();\"}"  # skip: the fixture this case must deny
 
@@ -275,7 +283,7 @@ bash_allows "bash: a heredoc writing a --skip \"…\" flag into a .test.sh is al
 bash_allows "bash: echo >> appending a --skip \"…\" flag line to a .test.sh is allowed" \
   "echo 'run_case --skip \"x\" --card 05' >> run.test.sh"  # reason: the flag under test
 bash_denies "bash: a heredoc writing a bats skip \"…\" into a .test.sh denies" \
-  $'cat > run.test.sh <<\'EOF\'\n  skip "needs docker"\nEOF'  # skip: the fixture this case must deny
+  $'cat > run.test.sh <<\'EOF\'\n  skip ""\nEOF'  # skip: the fixture this case must deny
 
 bash_allows "bash: a heredoc test file calling a factory's pending state is allowed" \
   $'cat > tests/Feature/WidgetTest.php <<\'EOF\'\n<?php\ntest(\'lists a pending widget\', function () {\n    $w = Widget::factory()->pending()->create();\n    expect($w->status)->toBe(\'pending\');\n});\nEOF'  # skip: fixture the installed guard misreads
@@ -320,18 +328,19 @@ out=$(CC_PROTECT_TESTS=off fire_pm default Edit "{\"file_path\":\"$T/w.test.ts\"
 [ -z "$out" ] && ok "weak: CC_PROTECT_TESTS=off stays silent" || bad "weak: off switch" "$out"
 
 # One note per file per context, keyed on the hashed transcript_path: a session re-editing one test file heard it up to four times (2026-12-18).
-fire_ctx() { # transcript_path tool json
-  python3 - "$1" "$2" "$3" <<'PY' | "${BASH:-bash}" "$HOOK" 2>/dev/null
+fire_ctx() { # transcript_path tool json [agent_id]
+  python3 - "$1" "$2" "$3" ${4:+"$4"} <<'PY' | "${BASH:-bash}" "$HOOK" 2>/dev/null
 import json,sys,os
-print(json.dumps({"session_id":"11111111-2222-3333-4444-555555555555","transcript_path":sys.argv[1],"cwd":os.environ.get("T",""),"permission_mode":"default","tool_name":sys.argv[2],"tool_input":json.loads(sys.argv[3])}))
+p={"session_id":"11111111-2222-3333-4444-555555555555","transcript_path":sys.argv[1],"cwd":os.environ.get("T",""),"permission_mode":"default","tool_name":sys.argv[2],"tool_input":json.loads(sys.argv[3])}
+if len(sys.argv)>4: p["agent_id"]=sys.argv[4]
+print(json.dumps(p))
 PY
 }
-noted() { # name transcript_path json
-  out=$(fire_ctx "$2" Edit "$3")
+noted() { # name transcript_path json [agent_id]
+  out=$(fire_ctx "$2" Edit "$3" ${4:+"$4"})
   case "$out" in *'"systemMessage"'*) ok "$1" ;; *) bad "$1" "expected a note, got: ${out:-<silent>}" ;; esac
 }
 TP1="/home/u/.claude/projects/-home-u-proj/0a1b2c3d-4e5f.jsonl"
-TP2="/home/u/.claude/projects/-home-u-proj/0a1b2c3d-4e5f/subagents/agent-a1b2c3.jsonl"
 O_DROP="{\"file_path\":\"$T/once.test.ts\",\"old_string\":\"$W_OLD\",\"new_string\":\"it('a',()=>{});\"}"
 O_LIT="{\"file_path\":\"$T/once.test.ts\",\"old_string\":\"  expect(sum(1,2)).toBe(3);\",\"new_string\":\"  expect(sum(1,2)).toBe(4);\"}"
 noted "once: the first weakening Edit to a file is noted" "$TP1" "$O_DROP"
@@ -343,7 +352,7 @@ out=$(fire_ctx "$TP1" Edit "$O_LIT")
   || bad "once: a second weakening Edit to the same file in the same context is silent" "$out"
 noted "once: another file in the same context is still noted" "$TP1" \
   "{\"file_path\":\"$T/twice.test.ts\",\"old_string\":\"  expect(sum(1,2)).toBe(3);\",\"new_string\":\"  expect(sum(1,2)).toBe(4);\"}"
-noted "once: the same file in a subagent's own context is still noted" "$TP2" "$O_LIT"
+noted "once: the same file in a subagent's own context is still noted" "$TP1" "$O_LIT" a1b2c3
 out=$(CLAUDE_PLUGIN_DATA="$T/pdata" fire_ctx "$TP1" Edit "$O_LIT")
 case "$out" in *'"systemMessage"'*) ok "once: a host data dir holds its own markers" ;; *) bad "once: a host data dir holds its own markers" "got: ${out:-<silent>}" ;; esac
 ls "$T"/pdata/*/testing/noted-"$k1" >/dev/null 2>&1 && ok "once: the marker lands under CLAUDE_PLUGIN_DATA" \

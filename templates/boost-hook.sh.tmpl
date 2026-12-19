@@ -4,7 +4,13 @@
 # Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/boost-hook.sh.tmpl
 
 {{> option-resolver}}
-{{#if intro}}# {{intro}}
+{{#if expandRoot}}# expandRoot: each ${CLAUDE_PLUGIN_ROOT} in the directive becomes this plugin's absolute root; a relative path resolves against the project.
+cc_boost_root() {
+  CC_ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)}" awk '{ t = "${CLAUDE_PLUGIN_ROOT}"; o = ""
+    while ((i = index($0, t)) > 0) { o = o substr($0, 1, i - 1) ENVIRON["CC_ROOT"]; $0 = substr($0, i + length(t)) }
+    print o $0 }'
+}
+{{/if}}{{#if intro}}# {{intro}}
 {{/if}}{
   input=$(cat)
   prompt=$(printf '%s' "$input" | jq -r '.prompt // empty' 2>/dev/null) || exit 0
@@ -19,7 +25,7 @@
   printf '%s' "$head" | grep -qiE "(do not|don't|never|without|avoid|not) +[a-z ]{0,12}ultra" && exit 0
   # A pasted banner is a transcript; tokens are listed because ultra-?[a-z]+ matched ultrathink, so a new boost token joins this list.
   printf '%s' "$head" | grep -qiE "ultra-?(task|goal|assess(ment)?|craft) +active" && exit 0
-  # Quoted heredoc: no expansion, so the manifest text is the wire text.
+  # Quoted heredoc: the manifest text is literal; with expandRoot, cc_boost_root then writes the plugin root in.
   if printf '%s' "$head" | grep -qiE '{{regex}}'; then
     cat <<'CC_BOOST_DIRECTIVE'
 {{message}}
@@ -29,5 +35,5 @@ CC_BOOST_DIRECTIVE
 {{message2}}
 CC_BOOST_DIRECTIVE
 {{/if}}  fi
-} 2>/dev/null
+} 2>/dev/null{{#if expandRoot}} | cc_boost_root{{/if}}
 exit 0

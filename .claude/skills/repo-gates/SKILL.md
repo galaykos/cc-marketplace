@@ -17,7 +17,7 @@ header says what a good one looks like:
 | `<!-- jargon-ok -->` | leaked taskmaster vocabulary (`card NN`, `Finding #N`, `the backlog`) |
 | `<!-- removed-ok -->` | a reference to a plugin/skill removed from this marketplace |
 | `<!-- host-ok -->` | a skill dir or command file whose name collides with one Claude Code ships |
-| `# context-key-ok:` | a PostToolUse one-shot deliberately keyed on `session_id` |
+| `# context-key-ok:` | a hook whose comments say per context, keyed one per session on purpose |
 | `# marker-key-ok:` | a context key deliberately used raw in a path |
 | `# harness-payload-ok:` | a harness deliberately sending no `transcript_path` |
 | `# lane-cofire-ok:` | two artifacts deliberately sharing one `owns` in one phase |

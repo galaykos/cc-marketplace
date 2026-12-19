@@ -1,6 +1,6 @@
 #!/bin/bash
-# UserPromptSubmit: switches the terse level (CC_TERSE, then the level file, then /config cc_terse) on `/candor:level <level>` or a narrow natural-language request, writing the level file; while a level is active, adds one budget line to each other prompt but a coordinator relay with nothing typed after it, plus a reader name's (newcomer, expert, on-call) row of the skill's reader table. Advisory; fails open; exits 0.
-# Misses a switch phrased outside its few patterns (the slash command is the reliable path), a switch asked for beside a plugin, hook or reminder edit but not in a clause of its own, and the budget line after a prompt its negation or question guard stops.
+# UserPromptSubmit: switches the terse level (CC_TERSE, then the level file, then /config cc_terse) on `/candor:level <level>` or a narrow natural-language request, writing the level file; while a level is active, adds one budget line to each other prompt but a coordinator relay or a harness event (task notification, hand-back) with nothing typed after it, plus a reader name's (newcomer, expert, on-call) row of the skill's reader table. Advisory; fails open; exits 0.
+# Misses a switch phrased outside its few patterns (the slash command is the reliable path), a switch asked for beside a plugin, hook or reminder edit but not in a clause of its own, the budget line after a prompt its negation or question guard stops, and text typed after a frame that is not a tag (Stop hook feedback, a cross-session message, a /loop tick).
 # Why, limits, history: rationale/derivations/plugin-candor.md § plugins/candor/hooks/mode.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -45,6 +45,8 @@ cc_option() {
 #   an opening tag with no closing tag after it cuts only itself.
 # cc_prompt_unrelay: filter; prints what follows the leading <hc from=…>…</hc> coordinator relays (nesting counted, the blank space after
 #   each dropped); a relay with no closing tag leaves nothing, and text not opening with a relay passes through whole.
+# cc_prompt_unbutton: filter; text opening the desktop app's Create PR button (<create-pr-command>…</create-pr-command>) prints only what
+#   follows its closing tag, leading blank space dropped; the button with nothing typed after it, or with no closing tag, passes through whole.
 # cc_prompt_ship_only <text> <verb-ERE>: status 0 when every <verb-ERE> match is create, add, open or make governing a PR, pull request
 #   or commit, or a branch, push, merge, tag or release once a PR, commit, `git` or a name beside the noun marks the text as git work;
 #   a hyphen-, slash-, dot- or underscore-joined name (fix-login, feature/add-auth) is one word, holds no verb, may follow the noun.
@@ -94,6 +96,11 @@ cc_prompt_unrelay() {
       sub(/^[ \t\r\n]+/, "", s) }
     printf "%s", s }'
 }
+cc_prompt_unbutton() {
+  LC_ALL=C awk 'BEGIN { RS = "\001" } { s = $0; b = index(s, "</create-pr-command>")
+    if (substr(s, 1, 19) == "<create-pr-command>" && b) { t = substr(s, b + 20); sub(/^[ \t\r\n]+/, "", t); if (t != "") s = t }
+    printf "%s", s }'
+}
 cc_prompt_ship_only() {
   local t v s n
   [ -n "${2:-}" ] || return 1
@@ -124,6 +131,18 @@ cc_prompt_question() {
   input=$(cat)
   prompt=$(printf '%s' "$input" | jq -r '.prompt // empty' 2>/dev/null) || exit 0
   [ -n "$prompt" ] || exit 0
+  # A harness event (a task notification, a hand-back) is no person asking: no switch, no line. Only text typed after its closed tags is read,
+  # and a hand-back quoted below the person's own first line leaves the prompt theirs.
+  first=${prompt%%$'\n'*}
+  if cc_prompt_frame "$first"; then
+    case "$prompt" in '<'*) ;; *) exit 0 ;; esac
+    rest=$(printf '%s' "$prompt" | LC_ALL=C awk 'BEGIN { RS = "\001" } { s = $0
+      while (match(s, /^[ \t\r\n]*<[a-z][a-z-]*/)) { t = substr(s, RSTART, RLENGTH); sub(/^[ \t\r\n]*</, "", t)
+        e = index(s, "</" t ">"); if (!e) { s = ""; break }; s = substr(s, e + length(t) + 3) }
+      sub(/^[ \t\r\n]+/, "", s); printf "%s", s }')
+    [ -n "$rest" ] || exit 0
+    prompt=$rest
+  fi
 
   cfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
   state="$cfg/terse-mode"

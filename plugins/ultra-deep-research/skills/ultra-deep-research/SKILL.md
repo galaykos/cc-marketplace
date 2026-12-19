@@ -35,7 +35,7 @@ and 7 are the same either way.
    orthogonal facets (sub-questions) that together cover it with no overlap. Mark
    each facet `time-sensitive` if its answer depends on recent events — those
    demand fresh sources and an explicit "as of <date>".
-2. **Fan out.** One `researcher` subagent per facet, in parallel (standard) or as a
+2. **Fan out.** One `ultra-deep-research:researcher` subagent per facet, in parallel (standard) or as a
    Workflow pipeline (ultra). Each shard runs several search angles, fetches the top
    3–5 sources, and returns **atomic claims** — one fact each, with a verbatim-grounded
    quote, the source URL, its publication date, and a source tier. No claim without a
@@ -43,7 +43,7 @@ and 7 are the same either way.
 3. **Tier & corroborate.** Weight every claim by source tier (see below). A
    load-bearing claim needs **≥2 independent Tier-1/2 sources** that do not trace to
    the same origin. One source, or many that circularly cite one blog, is `unconfirmed`.
-4. **Refute.** Route each load-bearing claim to the `verifier` subagent, which tries
+4. **Refute.** Route each load-bearing claim to the `ultra-deep-research:verifier` subagent, which tries
    to *break* it: does the cited page actually say this, is it current, is the
    citation circular, is there stronger counter-evidence? Standard = one refuter;
    ultra = a panel voting, majority-refute kills the claim. Survivors are `confirmed`;
@@ -55,7 +55,8 @@ and 7 are the same either way.
    `bash "${CLAUDE_PLUGIN_ROOT}/scripts/verdict-lint.sh"` (the SubagentStop hook already sent back
    one that failed, at most twice) — a `confirmed` that fails
    the lint (no verbatim quote, no retrieval timestamp, or empty corroboration) is
-   DEMOTED to `contested`, never patched up on the verifier's behalf. A `confirmed` whose
+   DEMOTED to `unconfirmed` (weak evidence is not disagreement), never patched up on the
+   verifier's behalf. A `confirmed` whose
    corroboration draws a `verdict-lint: warning:` line (a source named with no URL, so no
    check shows it was fetched) lands `unconfirmed`. The lint is a format gate only;
    whether the quote is real stays your judgment. Stated limitation:

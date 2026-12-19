@@ -177,9 +177,10 @@ else echo "FAIL: garbage input did not exit 0"; rc=1; fi
 # the property nothing here exercised. Three sibling hooks shipped broken behind a green
 # suite for want of these two cases. Gated by pc_harness_payload.
 TP='/Users/x/.claude/projects/-Users-x-proj/abcdef01-2345-6789.jsonl'
-tpfire() { # file cwd -> additionalContext
-  jq -nc --arg f "$1" --arg c "$2" --arg t "$TP" \
-    '{tool_name:"Edit",session_id:"11111111-2222-3333-4444-555555555555",transcript_path:$t,cwd:$c,tool_input:{file_path:$f}}' \
+tpfire() { # file cwd [agent_id] -> additionalContext
+  jq -nc --arg f "$1" --arg c "$2" --arg t "$TP" --arg a "${3:-}" \
+    '{tool_name:"Edit",session_id:"11111111-2222-3333-4444-555555555555",transcript_path:$t,cwd:$c,tool_input:{file_path:$f}}
+      + if $a == "" then {} else {agent_id:$a} end' \
     | bash "$H" 2>/dev/null | jq -r '.hookSpecificOutput.additionalContext // ""' 2>/dev/null
 }
 first=$(tpfire "$FX/repo/src/tp1.ts" "$FX/repo")
@@ -189,6 +190,10 @@ else echo "FAIL: transcript_path present — the hook went silent"; rc=1; fi
 second=$(tpfire "$FX/repo/src/tp2.ts" "$FX/repo")
 if [ -z "$second" ]; then echo "PASS: transcript_path present — the one-shot still bounds the context"
 else echo "FAIL: transcript_path present — fired twice in one context: $second"; rc=1; fi
+
+sub=$(tpfire "$FX/repo/src/tp3.ts" "$FX/repo" a1b2c3d4)
+if [ -n "$sub" ]; then echo "PASS: a subagent (same transcript_path, its own agent_id) gets its own one-shot"
+else echo "FAIL: a subagent (same transcript_path, its own agent_id) gets its own one-shot — silent"; rc=1; fi
 
 # ---- Bash writes, and configs read at the project root (0.23.0) ---------------------
 # The host steers writes through Bash — 233 of 238 main-thread writes in one measured

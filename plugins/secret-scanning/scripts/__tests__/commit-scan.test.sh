@@ -60,6 +60,12 @@ silent "the /config option cc_secret_commit_scan=false silences it" "$(hook 'git
 unset CLAUDE_PLUGIN_OPTION_CC_SECRET_COMMIT_SCAN
 reset
 
+printf -- '-----BEGIN RSA PRIVATE %s-----\n' KEY > "$R/k.txt"; g add k.txt
+case "$(reason "$(hook 'git commit -m key')")" in *EXAMPLE*) bad "a private key header's deny names the fixture path rule, not EXAMPLE (got EXAMPLE)" ;;
+  *"k.txt:1 a private key block"*"test or fixture path"*".cc-artifacts/"*) ok "a private key header's deny names the fixture path rule, not EXAMPLE" ;;
+  *) bad "a private key header's deny names the fixture path rule, not EXAMPLE" ;; esac
+reset
+
 printf 'clean\n' > "$R/c.txt"; g add c.txt
 silent "a clean staged change is silent" "$(hook 'git commit -m clean')"
 reset

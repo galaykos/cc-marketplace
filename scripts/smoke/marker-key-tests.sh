@@ -8,8 +8,8 @@
 # hooks had the defect while four local scripts and 18 harnesses were green, so "the
 # suite passes" was exactly the signal that failed.
 #
-# WHY THIS IS NOT pc_context_key's JOB: that check gates the READ (does the hook mention
-# transcript_path). It is a string-presence test, so a hook that hashes the value and one
+# WHY THIS IS NOT pc_context_key's JOB: that check gates the key's scope (does a hook promising
+# one state per context read agent_id). It is a string-presence test, so a hook that hashes the value and one
 # that pastes it into a filename pass it identically. The rule here — hash before it
 # becomes a path — is carried by nothing else.
 set -u

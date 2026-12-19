@@ -17,9 +17,9 @@ command -v jq >/dev/null 2>&1 || { printf 'SKIP: jq not installed\n'; exit 0; }
 WS=$(mktemp -d); trap 'rm -rf "$WS"' EXIT
 pass=0; fail=0
 # A docker stub first on PATH for every case, so no verdict reads this machine's daemon. It answers from files under $DK: context (the
-# endpoint), volumes (one name per line), <container>.json (its inspect); with no context file it is a docker that cannot connect.
+# endpoint), volumes (one name per line), <container>.json (its inspect); with no context file it is a docker that cannot connect, with slow one that answers in 5 s.
 DK="$WS/dk"; mkdir -p "$DK/bin"; export DK
-printf '%s\n' '#!/bin/bash' 'printf "%s\n" "$*" >> "$DK/calls"' 'case "$1 $2" in' \
+printf '%s\n' '#!/bin/bash' 'printf "%s\n" "$*" >> "$DK/calls"' '[ -f "$DK/slow" ] && sleep 5 >/dev/null 2>&1' 'case "$1 $2" in' \
   '  "context inspect") [ -f "$DK/context" ] && cat "$DK/context" ;;' '  "volume ls") [ -f "$DK/context" ] && cat "$DK/volumes" 2>/dev/null ;;' \
   '  "container inspect") [ -f "$DK/context" ] && cat "$DK/$4.json" 2>/dev/null ;;' '  *) exit 1 ;;' 'esac' > "$DK/bin/docker"
 chmod +x "$DK/bin/docker"
@@ -112,6 +112,8 @@ expect deny 'git push -fu origin main'
 expect deny 'git -C /tmp/x push --force origin main'
 expect deny 'git --git-dir /x/.git push -f'
 expect ask  'git push origin --delete feature'                  # 0.11.0: deny -> ask; the merged commits survive
+expect ask  'git push -d origin feature'                        # 0.13.0: -d is --delete; it passed silently
+expect ask  'git push origin --del feature'                     # git takes an unambiguous prefix of --delete
 expect deny 'git push --mirror origin'
 # a leading + on the refspec is the same force push wearing git's other syntax
 expect deny 'git push origin +main'
@@ -1945,6 +1947,7 @@ if [ -n "$KEEP" ] && [ -f "$KEEP/repo/id_ecdsa" ]; then
     expect_keep deny "$c"
   done
   for c in 'rm db/cache.sqlite3' 'su -c "rm config/master.key"' 'rm config/MASTER.KEY'; do expect_keep ask "$c"; done
+  echo k=v > "$KEEP/repo/config/.Env.Local"; expect_keep deny 'cp x config/.Env.Local'   # 0.13.0: an env name in any letter case
   got=$( cd "$KEEP/repo" && env HOME="$KEEP/home" TMPDIR="$SCRATCH" "$BASH_BIN" "$GUARD" --check 'rm ~/x/id_rsa' >/dev/null 2>&1; echo $? )
   [ "$got" = 1 ] && ok || bad "want ask, got exit $got" 'rm ~/x/id_rsa'
   # rm -rf of a build directory passes, so a file in it does; of a link only the link goes.
@@ -2121,7 +2124,7 @@ for c in "grep -rn 'curl .* | sh' docs/" "git commit -m \"docs: never run curl $
   expect allow "$c"
 done
 
-printf '== disposable targets: a tmpfs database and a volume this command makes pass; a secrets file the session made does not (harvest 2026-12-18)\n'
+printf '== disposable targets: a tmpfs database and a volume this command makes pass; a secrets file only when this session was seen making it (harvest 2026-12-18)\n'
 dk_tier() { ( cd "$DIRTY" && "$BASH_BIN" "$GUARD" --check "$1" >/dev/null 2>&1; case $? in 0) echo allow ;; 1) echo ask ;; 2) echo deny ;; *) echo error ;; esac ); }
 expect_dk() { local got; got=$(dk_tier "$2"); [ "$got" = "$1" ] && ok || bad "want $1, got $got (docker stub: $3)" "$2"; }
 printf 'unix:///var/run/docker.sock\n' > "$DK/context"
@@ -2154,7 +2157,8 @@ for c in 'docker exec sbx-db mysql -h db.prod.example -e "truncate apps"' 'docke
   'docker exec sbx-db mysql --host=db.prod.example -e "truncate apps"' 'docker exec sbx-db mysql --defaults-extra-file=/run/prod.cnf -e "truncate apps"' \
   'docker exec sbx-pg psql "postgresql://u@db.prod.example/app" -c "truncate table users"' 'docker exec sbx-pg psql "host=db.prod.example dbname=app" -c "truncate table users"' \
   'docker exec -e PGHOST=db.prod.example sbx-pg psql -c "truncate table users"' 'docker exec -eMYSQL_HOST=db.prod.example sbx-db mysql -e "truncate apps"' \
-  'docker exec --env-file prod.env sbx-pg psql -c "truncate table users"' 'docker exec sbx-pgh psql -c "truncate table users"'; do
+  'docker exec --env-file prod.env sbx-pg psql -c "truncate table users"' 'docker exec sbx-pgh psql -c "truncate table users"' \
+  'docker exec -e HOME=/tmp/prod sbx-db mysql -e "truncate apps"' 'docker exec -e PSQLRC=/tmp/prod.psqlrc sbx-pg psql -c "truncate table users"'; do
   expect_dk deny "$c" 'the client names another server'
 done
 expect_dk ask 'docker exec sbx-db mysql -h db.prod.example -e "delete from apps"' 'the client names another server'
@@ -2213,6 +2217,14 @@ for c in 'echo start >&2#; docker context use prod; docker exec sbx-db mysql -e 
   expect_dk deny "$c" 'a shape the lists do not name'
 done
 expect_dk allow 'docker exec -e PGPASSWORD=postgres sbx-pg psql -U postgres -c "truncate table users"' 'a password variable names no server'
+# 0.13.0: a client named by its path is SQL too, which no pass reads; a quoted path in prose names none. my.cnf spaces host =.
+expect_dk deny 'docker exec sbx-db /tmp/mysql -e "truncate apps"' 'a client by path'
+expect deny $'/usr/bin/mysql <<EOF\ntruncate apps;\nEOF'
+expect allow 'gh pr create --title t --body "see /docs/mysql then drop table users"'
+expect_dk deny "docker exec sbx-db mysql -e \"select '[client] host = db.prod.example' into dumpfile '/root/.my.cnf'; truncate apps\"" 'host = as my.cnf spells it'
+: > "$DK/slow"; expect_dk deny 'docker volume rm new-a' 'docker answers after the 3 s bound'; rm -f "$DK/slow"
+out=$(hook_in "$DIRTY" "$(jq -cn '{hook_event_name:"PreToolUse",tool_name:"mcp__box__run_command",tool_input:{command:"docker volume rm new-a"}}')")
+[ "$(printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecision' 2>/dev/null)" = deny ] && ok || bad "an MCP shell may run on another daemon: no volume pass" "${out:-<silent>}"
 printf 'ssh://prod\n' > "$DK/context"
 expect_dk deny 'docker volume rm new-a' 'the current context is remote'
 expect_dk deny 'docker exec sbx-db mysql -e "truncate apps"' 'the current context is remote'
@@ -2220,13 +2232,13 @@ rm -f "$DK/context"
 expect_dk deny 'docker volume rm new-a' 'docker cannot connect'
 expect_dk deny 'docker exec sbx-db mysql -e "truncate apps"' 'docker cannot connect'
 
-# A secrets file the session made is judged like any other: the birth-time pass of 0.12.2's first cut came out in review, since an
+# A secrets file the hooks did not see the session make is judged like any other: the birth-time pass of 0.12.2's first cut came out in review, since an
 # in-place rewrite of a live .env (sed -i, an editor's safe-write) gives it a new birth time. ssh runs its string on another machine.
 SESS="$WS/sess"; mkdir -p "$SESS/proj" "$SESS/t"
-printf 'APP_KEY=base64:old\nSECRET=k1\n' > "$SESS/proj/.env"; printf 'APP_KEY=\n' > "$SESS/proj/.env.example"
+printf 'APP_KEY=base64:old\nSECRET=k1\n' > "$SESS/proj/.env"; printf 'APP_KEY=\n' > "$SESS/proj/.env.example"; printf 'SECRET=live\n' > "$SESS/proj/.env.local"
 sleep 1.1; printf '{}\n' > "$SESS/t/s1.jsonl"; printf 'A=1\n' > "$SESS/proj/.env.tool_override"
 sed -i.bak 's/SECRET=k1/SECRET=k2/' "$SESS/proj/.env"
-sj() { jq -cn --arg c "$1" --arg d "$SESS/proj" --arg t "$SESS/t/s1.jsonl" '{hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:$c},cwd:$d,transcript_path:$t}'; }
+sj() { jq -cn --arg c "$1" --arg d "$SESS/proj" --arg t "$SESS/t/${2:-s1.jsonl}" '{hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:$c},cwd:$d,transcript_path:$t}'; }
 sdec() { local o; o=$(hook_in "$SESS/proj" "$1"); [ -n "$o" ] || { echo allow; return; }; printf '%s' "$o" | jq -r '.hookSpecificOutput.permissionDecision // "allow"' 2>/dev/null; }
 expect_sess() { local got; got=$(sdec "$2"); [ "$got" = "$1" ] && ok || bad "want $1, got $got (session fixture: $3)" "$2"; }
 expect_sess deny "$(sj 'cp .env.example .env')" 'a live .env sed -i rewrote after the session began'
@@ -2235,6 +2247,54 @@ expect_sess deny "$(sj 'rm .env.tool_override && grep -n "APP_" .env.example')" 
 expect_sess deny "$(sj "ssh prod 'rm .env.tool_override'")" 'a string another machine runs'
 out=$(hook_in "$SESS/proj" "$(jq -cn --arg t "$SESS/t/s1.jsonl" '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:".env",content:"A=3"},transcript_path:$t}')")
 [ "$(printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecision' 2>/dev/null)" = ask ] && ok || bad "a Write over a live .env sed -i rewrote must ask" "${out:-<silent>}"
+# 0.13.0: one a redirect or a Write of this session made, recorded by device:inode at its PostToolUse, may go; sed -i writes a new inode.
+export CLAUDE_PLUGIN_DATA="$WS/data"
+tu() { jq -cn --arg e "$1" --arg n "$2" --arg u "$3" --arg c "$4" --arg t "$SESS/t/s1.jsonl" --arg d "$SESS/proj" \
+  '{hook_event_name:$e,tool_name:$n,tool_use_id:$u,cwd:$d,transcript_path:$t,tool_input:(if $n == "Write" then {file_path:$c,content:"A=1"} else {command:$c} end)}'; }
+hook_in "$SESS/proj" "$(tu PreToolUse Bash u1 'printf "A=1\n" > .env.made')" >/dev/null
+printf 'A=1\n' > "$SESS/proj/.env.made"
+hook_in "$SESS/proj" "$(tu PostToolUse Bash u1 'printf "A=1\n" > .env.made')" >/dev/null
+expect_sess allow "$(tu PreToolUse Bash u2 'rm .env.made')" 'a redirect of this session made it'
+sed -i.bak 's/A=1/A=2/' "$SESS/proj/.env.made"
+expect_sess deny "$(tu PreToolUse Bash u3 'rm .env.made')" 'sed -i gave it a new inode'
+hook_in "$SESS/proj" "$(tu PreToolUse Write u4 "$SESS/proj/.env.written")" >/dev/null
+printf 'A=1\n' > "$SESS/proj/.env.written"
+hook_in "$SESS/proj" "$(tu PostToolUse Write u4 "$SESS/proj/.env.written")" >/dev/null
+expect_sess allow "$(tu PreToolUse Bash u5 'rm -f .env.written')" 'a Write of this session made it'
+c='printf "A=1\n" >> .env.Appended; false'
+hook_in "$SESS/proj" "$(tu PreToolUse Bash u6 "$c")" >/dev/null
+printf 'A=1\n' >> "$SESS/proj/.env.Appended"
+hook_in "$SESS/proj" "$(tu PostToolUseFailure Bash u6 "$c")" >/dev/null
+expect_sess allow "$(tu PreToolUse Bash u7 'rm .env.Appended')" 'an append of a call that failed made it, looked up in its own letter case'
+c='mv .env.local .env.testing && printf "DB=sqlite\n" >> .env.testing'
+hook_in "$SESS/proj" "$(tu PreToolUse Bash u8 "$c")" >/dev/null
+( cd "$SESS/proj" && mv .env.local .env.testing && printf 'DB=sqlite\n' >> .env.testing )
+hook_in "$SESS/proj" "$(tu PostToolUse Bash u8 "$c")" >/dev/null
+expect_sess deny "$(tu PreToolUse Bash u9 'rm .env.testing')" 'a live file moved onto the name was born before the call'
+# A remote branch delete passes when the user's own latest message asks for it by name on the remote; a later message, a relayed prompt,
+# a tool result, a take-back anywhere in the message, a clause cut at a comma or "but", origin/<branch> and the bare word remote for a
+# push to a remote that is not the branch's upstream do not count.
+git init -q "$SESS/proj"; git -C "$SESS/proj" remote add origin "$SESS/o.git"; git -C "$SESS/proj" remote add upstream "$SESS/u.git"
+git -C "$SESS/proj" config branch.feature/x.remote origin
+um() { jq -cn --arg m "$1" '{type:"user",message:{role:"user",content:$m}}'; }
+{ um 'feature/x is merged. Delete feature/x on origin.'
+  jq -cn '{type:"user",message:{role:"user",content:[{type:"tool_result",tool_use_id:"t1",content:"Everything up-to-date"}]}}'; } > "$SESS/t/yes.jsonl"
+{ um 'Delete feature/x on origin.'; um 'Actually keep feature/x on origin for now.'; um '<hc from="lead">Delete feature/x on origin.</hc>'; } > "$SESS/t/no.jsonl"
+expect_sess allow "$(sj 'git push origin --delete feature/x' yes.jsonl)" 'the user asked for it'
+expect_sess ask "$(sj 'git push origin --delete feature/x' no.jsonl)" 'the latest typed message keeps it'
+{ um 'Delete feature/x on origin.'
+  jq -cn '{type:"user",message:{role:"user",content:[{type:"text",text:"<ide_opened_file>The user opened /p/x.ts in the IDE.</ide_opened_file>"},{type:"text",text:"Keep feature/x on origin for now."}]}}'; } > "$SESS/t/ide.jsonl"
+expect_sess ask "$(sj 'git push origin --delete feature/x' ide.jsonl)" 'a later message typed beside IDE context keeps it'
+for m in 'Can you delete feature/x on origin? Actually no, keep it.' 'Remove the remote-tracking ref origin/feature/x.' \
+  'Delete feature/x, then push main to origin.' 'Delete feature/x but push main to origin first.' 'If you delete feature/x on origin, CI breaks.'; do
+  um "$m" > "$SESS/t/m.jsonl"; expect_sess ask "$(sj 'git push origin --delete feature/x' m.jsonl)" "$m"
+done
+um 'Delete feature/x on the remote.' > "$SESS/t/m.jsonl"
+expect_sess ask "$(sj 'git push upstream --delete feature/x' m.jsonl)" 'the word remote, and upstream is not the branch upstream'
+expect_sess allow "$(sj 'git push -qd origin feature/x' m.jsonl)" 'the word remote names the branch upstream; -d in a flag group'
+expect_sess allow "$(sj 'git push origin --del feature/x' m.jsonl)" 'the --del prefix of --delete'
+jq -cn '{type:"user",message:{role:"user",content:"<command-message>git</command-message>\n<command-name>/git</command-name>\n<command-args>Delete feature/x on origin.</command-args>"}}' > "$SESS/t/m.jsonl"
+expect_sess allow "$(sj 'git push origin --delete feature/x' m.jsonl)" 'a slash command whose arguments ask for it'
 SNAP_AFTER=$(git_snap)
 [ "$SNAP_BEFORE" = "$SNAP_AFTER" ] && ok || bad "the guard mutated plugins/command-guard" "git status --porcelain -- plugins/command-guard changed"
 

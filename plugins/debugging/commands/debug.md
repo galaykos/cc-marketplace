@@ -27,9 +27,13 @@ does not decide whether to ship it. It sees only its prompt: paste into it the
 symptom, the exact error text, the repro command and any ci-triage output, never
 "the failure above".
 
-Then route the proven fix down `task-runner:task-executor if installed → inline`,
-the same chain every review command in this marketplace uses — a diagnosis that
-ends in chat is a diagnosis the user has to re-type.
+The debugger applies and verifies the minimal fix itself: check its diff against its
+diagnosis and report it. A proven fix not yet applied (the triage settled in the main
+thread, or the debugger stopped at its defer rule and the user picked an option) goes down
+`task-runner:task-executor if installed → inline`, the same chain every review command in
+this marketplace uses — a diagnosis that ends in chat is a diagnosis the user has to
+re-type. A debugger that returns a consult brief: run `/approaches:consult` with it when
+approaches is installed, else show it in the report.
 
 Report: the root cause with its evidence chain, the fix and why it follows
 from the diagnosis, verification output (the original reproduction passing

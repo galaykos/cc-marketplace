@@ -52,6 +52,7 @@ case "\$*" in
 esac
 EOF
 chmod +x "$WS/bin/gh"
+printf '#!/bin/sh\n[ "$1" = -G ] && case "$2" in github-work) echo "hostname github.com" ;; *) echo "hostname $2" ;; esac\n' > "$WS/bin/ssh" && chmod +x "$WS/bin/ssh"
 ORIGIN_BEFORE=$(git ls-remote "$WS/origin.git")
 
 # Usage errors change nothing and exit 2.
@@ -73,9 +74,9 @@ git update-ref -d refs/remotes/origin/only-remote; BEFORE=$(state)
 echo dirty >> shared.txt
 run --base main --into combined/x feature/a; exits "a modified tracked file is refused" 3; has "says why" "uncommitted or untracked"; has "lists the file" "shared.txt"
 git checkout -q -- shared.txt
-echo scratch > scratch.txt
-run --base main --into combined/x feature/a; exits "an untracked file is refused" 3; has "lists the untracked file" "scratch.txt"
-mv scratch.txt "$WS/aside/"
+echo scratch > scratch.txt; git config status.showUntrackedFiles no
+run --base main --into combined/x feature/a; exits "an untracked file is refused, under status.showUntrackedFiles=no too" 3; has "lists the untracked file" "scratch.txt"
+git config --unset status.showUntrackedFiles; mv scratch.txt "$WS/aside/"
 unchanged "refusals change nothing"
 
 # A base or source that does not resolve exits 4 with nothing changed.
@@ -136,14 +137,27 @@ git rev-parse -q --verify MERGE_HEAD >/dev/null && ok "the merge is left in prog
 git merge-base --is-ancestor feature/a HEAD && bad "nothing after the conflict merged" "feature/a merged" || ok "nothing after the conflict merged"
 [ "$(git ls-remote "$WS/origin.git")" = "$ORIGIN_BEFORE" ] && ok "nothing was pushed at the conflict" || bad "pushed at conflict" "$(git ls-remote "$WS/origin.git")"
 BEFORE=$(state)
-run --base main --into combined/again feature/a; exits "a run in the middle of a merge is refused" 3
+run --base main --into combined/again feature/a; exits "a run in the middle of a conflicted merge is refused" 3
 unchanged "the refusal mid-merge changes nothing"
 git merge --abort; git switch -q main
+
+# An operation stopped on a clean tree: the dirty check sees nothing, only git's state files do.
+for op in merge rebase cherry-pick; do
+  case $op in
+    merge) git merge -q -s ours --no-commit --no-ff feature/a >/dev/null ;;
+    rebase) git switch -q feature/e && git rebase -q -x false HEAD~1 >/dev/null 2>&1 ;;
+    cherry-pick) git switch -q feature/a && git cherry-pick feature/a >/dev/null 2>&1 ;;
+  esac
+  BEFORE=$(state); run --base main --into combined/again feature/b
+  case "$rc $OUT" in "3 "*"a $op is in progress"*) unchanged "a $op stopped on a clean tree exits 3, named, nothing changed" ;; *) bad "a $op stopped on a clean tree exits 3, named" "exit $rc | $OUT" ;; esac
+  git "$op" --abort; git switch -q main
+done
 
 # A merge that fails without a conflict (a hook refusing) exits 5, git's words printed.
 printf '#!/bin/sh\necho "hook says no"\nexit 1\n' > .git/hooks/pre-merge-commit && chmod +x .git/hooks/pre-merge-commit
 run --base main --into combined/hooked feature/a
 exits "a merge refused by a hook exits 5" 5; has "prints git's message" "hook says no"; hasnt "is not called a conflict" "CONFLICT"
+has "prints the back-out, the merge abort first" "To back out (the user decides; it deletes only the branch this run made): git merge --abort && git switch main && git branch -D combined/hooked"
 mv .git/hooks/pre-merge-commit "$WS/aside/"
 git merge --abort 2>/dev/null; git switch -q main
 
@@ -151,6 +165,47 @@ git merge --abort 2>/dev/null; git switch -q main
 run --base main --into combined/behind feature/e
 exits "a branch behind its upstream merges" 0; has "says it is behind" "feature/e is 1 commit behind origin/feature/e"
 has "one source reads singular" "Combines 1 source onto main"
+
+# A local base with commits its remote lacks lists them; the push goes where remote.pushDefault points.
+git switch -q -c release main && git push -q -u origin release 2>/dev/null && c r.txt 1 "release: not pushed" && git switch -q main
+git remote add fork "$WS/fork.git"; git config remote.pushDefault fork
+run --base release --into combined/rel feature/a
+has "warns of base commits the remote lacks" "warning  release has 1 commit not on origin/release"
+has "lists them" "release: not pushed"
+has "pushes to remote.pushDefault" "git push -u fork combined/rel"
+has "a push remote that is a path has no owner to put in --head" "--head combined/rel "
+git switch -q main; git remote set-url fork git@github.com:alice/proj.git; git remote set-url origin https://ghe.acme.io/acme/proj.git
+run --base main --into combined/forked feature/a '#13'
+has "a push to another repository names its owner in --head" "--head alice:combined/forked"
+has "gh pr create names the base remote's repository, host included" "gh pr create --repo ghe.acme.io/acme/proj --base main"
+v13=$(grep '^pr view 13 ' "$WS/gh.log" | tail -n 1)
+case "$v13" in "pr view 13 --repo ghe.acme.io/acme/proj "*) has "gh pr view and the printed gh pr close name that repository too" "gh pr close 13 --repo ghe.acme.io/acme/proj --comment" ;; *) bad "gh pr view names that repository" "$v13" ;; esac
+git switch -q main; git remote set-url origin git@github-work:acme/proj.git
+run --base main --into combined/alias feature/a
+has "several remotes, no gh default: an ssh alias in --repo is the host ssh -G names, as gh resolves it" "gh pr create --repo github.com/acme/proj --base main"
+has "a --repo chosen for want of a gh default says so" "several remotes and no gh default repository"
+git switch -q main; git config --unset remote.pushDefault; git remote set-url origin git@github.com:alice/proj.git
+git remote add upstream https://github.com/acme/proj.git; git config remote.upstream.gh-resolved base
+run --base main --into combined/fork feature/a '#13'
+v13=$(grep '^pr view 13 ' "$WS/gh.log" | tail -n 1)
+case "$v13" in *--repo*) bad "a gh default repository: gh pr view gets no --repo" "$v13" ;; *) has "a gh default repository: gh resolves it, no --repo, the head names the fork's owner" "gh pr create --base main --head alice:combined/fork" ;; esac
+git switch -q main; run --base main --into combined/fork2 '#14'
+has "a PR head is fetched from the gh default repository's remote" "git fetch upstream pull/14/head"
+git remote remove upstream; git remote set-url origin "$WS/origin.git"; git switch -q main
+
+# A local base its remote lacks: gh pr create would fail on it, so its push comes first.
+git branch local-base main
+run --base local-base --into combined/lb feature/a
+has "a base missing on its remote prints its push before the PR" "gh pr create fails on a base the remote lacks; push it first:
+git push origin local-base"
+git switch -q main; git branch -q --track tmain origin/main
+run --base tmain --into combined/up feature/a
+has "a base tracking another name: the PR's base is its upstream's" "--base main --head combined/up"
+hasnt "a base tracking another name is not missing on its remote" "push it first"
+git switch -q main; git config branch.tmain.merge refs/heads/trunk
+run --base tmain --into combined/up2 feature/a
+has "an upstream branch missing on the remote is pushed under its own name" "git push origin tmain:trunk"
+git switch -q main
 
 mkdir "$WS/nongit" && cd "$WS/nongit" && run --base main --into x feature/a
 exits "outside a repository exits 3" 3

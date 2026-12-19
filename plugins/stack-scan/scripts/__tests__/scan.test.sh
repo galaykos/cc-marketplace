@@ -120,12 +120,15 @@ refute "both bun locks: one resolver, no multiple flag" "MULTIPLE js lockfiles"
 P="${SCAN%/scripts/scan.sh}"; S="$P/skills/plugin-scout"
 firsts=$(awk '/^## Companions/ { on = 1; next } /^## / { on = 0 } on && /^\| `/ { split($0, c, "`"); print c[2] }' "$S/references/signals.md" | sort -u)
 if [[ $(grep -c . <<<"$firsts") -ge 4 ]]; then pass=$((pass+1)); else echo "FAIL companions: read [$firsts] from signals.md, want 4 or more"; fail=$((fail+1)); fi
-for f in "$S/SKILL.md:installed" "$P/commands/suggest.md:picked or installed" "$S/references/picker.md:A pair that must travel together"; do
+for f in "$S/SKILL.md:installed" "$S/references/picker.md:A pair that must travel together"; do
   text=$(tr '\n' ' ' < "${f%%:*}" | tr -s ' ' | grep -oE "${f#*:}[^()]*(whose partner|companion line)")
   for p in $firsts; do
     if grep -qF "\`$p\`" <<<"$text"; then pass=$((pass+1)); else echo "FAIL companions: ${f%%:*} does not name $p"; fail=$((fail+1)); fi
   done
 done
+
+# Fixture 7: /stack-scan:suggest installs plugins, so only a typed command may start it.
+if awk 'NR > 1 && /^---$/ { exit } NR > 1' "$P/commands/suggest.md" | grep -qx 'disable-model-invocation: true'; then pass=$((pass+1)); else echo "FAIL suggest.md: frontmatter lacks disable-model-invocation: true"; fail=$((fail+1)); fi
 
 echo "stack-scan tests: $pass passed, $fail failed"
 exit $((fail > 0))

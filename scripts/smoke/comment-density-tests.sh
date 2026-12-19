@@ -950,12 +950,12 @@ expect "same file re-written in one session does not re-warn" \
 # file whose parents are never created, every state write failed, and MAX_WARN plus the
 # per-file dedup both disengaged: the hook warned on every edit forever. Both bounds
 # above stayed green throughout. Re-assert them with the real payload shape.
-fire_tp() { # $1 cwd, $2 file — session_id AND a path-shaped transcript_path
-  jq -n --arg fp "$2" --arg cwd "$1" \
+fire_tp() { # $1 cwd, $2 file, [$3 agent_id] — session_id AND a path-shaped transcript_path
+  jq -n --arg fp "$2" --arg cwd "$1" --arg a "${3:-}" \
     '{hook_event_name:"PostToolUse",tool_name:"Write",
       session_id:"11111111-2222-3333-4444-555555555555",
       transcript_path:"/Users/x/.claude/projects/-Users-x-proj/abcdef01-2345-6789.jsonl",
-      cwd:$cwd,tool_input:{file_path:$fp}}' \
+      cwd:$cwd,tool_input:{file_path:$fp}} + if $a == "" then {} else {agent_id:$a} end' \
     | bash "$HOOK" 2>/dev/null | jq -r '.hookSpecificOutput.additionalContext // ""' 2>/dev/null
 }
 R2B="$TMP/r2b"; mkdir -p "$R2B/app/Svc"
@@ -971,6 +971,9 @@ fire_tp "$R2B" "$R2B/app/Svc/New/G2.php" >/dev/null
 fire_tp "$R2B" "$R2B/app/Svc/New/G3.php" >/dev/null
 expect "transcript_path: 4th dense file is silent (MAX_WARN engages)" \
   "$(fire_tp "$R2B" "$R2B/app/Svc/New/G4.php")" ""
+# A subagent's payload carries the main session's transcript_path; its agent_id gives it its own bound.
+expect "transcript_path: a subagent (its own agent_id) keeps its own MAX_WARN: a 5th dense file still fires there" \
+  "$(fire_tp "$R2B" "$R2B/app/Svc/New/G5.php" a1b2c3d4)" "comment-to-code"
 if [ -n "$(find "$R2B/.cc-artifacts/comment-discipline" -name 'density-*' -type f 2>/dev/null)" ]
 then echo "PASS: transcript_path: the state file actually landed on disk"
 else echo "FAIL: transcript_path: the state file actually landed on disk — none under $R2B"; rc=1; fi

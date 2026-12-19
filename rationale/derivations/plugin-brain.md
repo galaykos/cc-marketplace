@@ -77,3 +77,12 @@ flag a brain/*.md write as out-of-scope and order it reverted. During a run,
 demote the "refresh now" imperative to the passive offer so the two hooks
 never issue opposite instructions on the same edit.
 ```
+
+## plugins/brain/agents/indexer.md
+
+2026-12-19 (0.6.0, prompt fault sweep). The Decisions step described the approaches marker as "exactly these fields" (task, by, at) and cited `approaches/hooks/compact-recovery.sh`'s header for the claim that it holds no shape, reason or kill-trigger. That header says what the compaction hook re-asserts, not what the marker holds, and `plugins/approaches/scripts/mark-deliberated.sh` has written optional `shape`, `why` and `kill_trigger` fields since approaches added its `--shape`, `--why` and `--kill-trigger` flags; the approach-deliberation skill passes all three. Every decisions entry therefore carried three placeholders where the marker held the values. The indexer now copies each present field and keeps the placeholder for an absent one (a marker from before the flags). The same sweep closed `index <area>` for a name the map does not list: the Modes list allowed reading it as "build a new area", which the Incremental step forbids outside `--full`. Standing: recorded; `inject-hook.test.sh` covers the hook only.
+That refusal first caught `decisions` too (review R7): `/brain index decisions` on a map whose `INDEX.md` has no decisions line yet was refused, though the Decisions step it names is the one that writes that line. `decisions` is exempt; every other unlisted name is still refused.
+
+## plugins/brain/lane.tsv
+
+Rows added 2026-12-19, when validate.sh warned that most commands and skills had no lane row; each new `owns` noun went into `scripts/lane-vocabulary.txt` under its phase. A command over one skill shares the skill's noun and yields to it, the convention `api-design:check` set. `/brain:brain` shares `project-brain-index` with the indexer it dispatches.

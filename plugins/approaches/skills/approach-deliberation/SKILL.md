@@ -41,10 +41,12 @@ produces confident nonsense.
 
 One deliberation per task; a second is re-litigation, and the manual commands do
 not bypass it. Check the MARKER, never memory — `.cc-artifacts/approaches/deliberated.json` at the repo root
-(`{"task": "<short slug>", "by": "approach-deliberation", "at": "<ISO-8601>"}`):
+(`{"task": "<kebab-case slug>", "by": "approach-deliberation", "at": "<ISO-8601>"}`):
 read it FIRST, skip if it names this task, write it on completion — through
 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/mark-deliberated.sh" check --task <slug>` (exit 0: already
-decided) and `… write --task <slug> --shape "<pick>" --why "<line>" --kill-trigger "<…>"`, never by
+decided; 1: not yet; 3: a bad argument, most often a slug that is not lowercase kebab-case, so
+fix it, never read 3 as "not yet"; 4: no marker can be kept here, no jq or no project root, so
+say the guard is off and deliberate) and `… write --task <slug> --shape "<pick>" --why "<line>" --kill-trigger "<…>"`, never by
 hand. The marker makes the exclusion checkable across subagents, compaction and resumed
 sessions, where memory is not. **Standing: agent-graded** — the script is the one writer and
 reader (harness-tested, including a round trip through `compact-recovery.sh`); no gate proves
@@ -95,12 +97,17 @@ Same protocol, same output, two ways of generating the candidates:
    (Recommended)" vs the strongest runner-up, one line of trade-off each. When the
    candidates differ in file-level SHAPE (different modules created, different
    migration topology), offer the competing plans as the options instead. Proceed
-   without asking only under CC_AUTOPROCEED=on or a hands-off goal run
-   (ultra-goal / `Goal:` marker), recording the pick and the options.
+   without asking only when `printenv CC_AUTOPROCEED` prints `on` or in a hands-off goal
+   run (ultra-goal / `Goal:` marker), recording the pick and the options. Headless with
+   neither (no AskUserQuestion): inside a taskmaster round (§ Defer rule), hand the pick
+   back as an ASSUMED row naming the runner-up and the kill-trigger, and that pipeline goes
+   on, since its headless fallback lists every ASSUMED row for a later veto; otherwise
+   print the pick, the runner-up and the kill-trigger, and stop before any plan or code.
 5. State the kill-trigger: the concrete mid-implementation discovery that would
    flip the choice ("if the API turns out not to support batch, switch to
    approach B"). A pick without a kill-trigger is a hope.
-6. Hand the winner to plan-before-code (code-architecture) for the file-level plan.
+6. Hand the winner to plan-before-code (code-architecture) for the file-level plan when
+   that plugin is installed; else outline the file-level plan inline.
 
 ## Candidate quality bar
 

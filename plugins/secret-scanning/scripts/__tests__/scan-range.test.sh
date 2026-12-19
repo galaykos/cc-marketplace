@@ -178,5 +178,15 @@ out=$(cd "$J" && bash "$SCRIPT" latin1.txt 2>/dev/null); rc=$?
 [ "$rc" -eq 1 ] && [ "$out" = "latin1.txt:2 an AWS access key ID (AKIA****, 20 chars)" ] \
   && ok "still: bytes that are no UTF-8 hide no key on another line" || bad "still: bytes that are no UTF-8 hide no key on another line" "rc=$rc out=${out:-<none>}"
 
+K="$T/keys"; mkdir -p "$K/tests"; git -C "$K" init -q
+PH="-----BEGIN RSA PRIVATE ""KEY-----"; PE='-----END RSA PRIVATE KEY-----'; R64='Kq7Zt9Wm2Rp4Lx8Vn3Bc6Yd5Hf1Jg0TsKq7Zt9Wm2Rp4Lx8Vn3Bc6Yd5Hf1Jg0Ts'
+printf 'const key = "%s\\n%s\\n%s";\n' "$PH" "$(printf 'A%.0s' {1..200})" "$PE" > "$K/tests/auth.test.ts"
+printf '%s\n%s\n%s\n%s\n' "$PH" "$R64" "$R64" "$PE" > "$K/tests/real.test.ts"
+git -C "$K" add -A
+out=$(cd "$K" && bash "$SCRIPT" --cached 2>/dev/null); rc=$?
+[ "$rc" -eq 1 ] && [ "$out" = "tests/real.test.ts:1 a private key block (----****, 31 chars)" ] \
+  && ok "a test file's bodiless fixture key passes, a real body in one still matches" \
+  || bad "a test file's bodiless fixture key passes, a real body in one still matches" "rc=$rc out=${out:-<none>}"
+
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ] || exit 1

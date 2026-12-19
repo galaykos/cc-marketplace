@@ -88,14 +88,6 @@ Primitives, component examples, Pro blocks (Application, Data Grid, Solutions,
 eCommerce, Marketing, AI & Agents), icons, templates. Members of every group
 churn — never cite one without fetching its page first.
 
-## Pairing guidance
-
-- Reach for ReUI when the project already speaks shadcn and needs more
-  than the base set; it drags the whole shadcn stack with it — never bolt
-  it onto Bootstrap or plain-CSS projects as a shortcut.
-- One primitive layer per repo: choose the Base UI or Radix variant that
-  matches the existing shadcn install — mixing both duplicates foundations.
-
 Standing: **recorded** — no script checks a project's `components.json` or
-lockfile against these facts; the reviewer applying `reui-best-practices` is
-the only reader (agent-graded).
+lockfile against these facts; applying them is **agent-graded**, by the reviewer
+that loads `reui-best-practices`.

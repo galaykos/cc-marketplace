@@ -57,7 +57,9 @@ block inside `routes/web.php`; that wording contradicts the scratch surface belo
 
 Options: proceed / use the static shell mockup instead / skip. This gate is separate
 from the mockup fidelity consent — that one covered throwaway files in
-`.cc-artifacts/taskmaster/mockups/`, not the source tree. Ask once per session.
+`.cc-artifacts/taskmaster/mockups/`, not the source tree. Ask once per session. No user to ask
+(headless, Goal): use the static shell mockup — a run nobody watches never writes into the
+source tree.
 
 ## The scratch surface — zero edits to existing files
 
@@ -127,12 +129,12 @@ the command for a colour decision with no mockup.
   — the entry appears at `/__design-preview__.html` without a restart. NEVER kill or
   restart a server this flow did not start.
 - **Where the harness owns servers, start it there.** Claude Code's desktop app ships
-  `mcp__Claude_Browser__preview_start`, which runs a dev server named in
-  `.claude/launch.json`, reuses one already running, and opens the Browser pane on it
-  — its own instruction is to use it instead of Bash for running servers. Add the
-  project's dev script as a `launch.json` configuration if absent, start it by name,
-  navigate to `/__design-preview__.html`, and stop it with `preview_stop` in place of the
-  PID kill — only if this flow started it. <!-- host-ok -->
+  `mcp__Claude_Browser__preview_start` (`mcp__Claude_Preview__preview_start` on builds
+  before the pane's rename), which starts a dev server configured in `.claude/launch.json`
+  and opens the Browser pane on it. Add the project's dev script as a `launch.json`
+  configuration if absent, start it with that tool and navigate to `/__design-preview__.html`.
+  Stop it only if this flow started it: with the pane's stop tool when the tool list has one,
+  else name the pane's **Dev servers** menu to the user, never a PID kill. <!-- host-ok -->
 - Otherwise start the dev script in background Bash with `timeout: 7200000` (CLI 2.1.285+
   stops a background call at 30 minutes by default; from 2.1.288 in `-p`, SDK, CI and cloud
   sessions only), note the PID, wait for the ready

@@ -448,8 +448,8 @@ MAX_BASH_EFFECTS=8
     file=$(printf '%s' "$input" | jq -r '.tool_input.file_path // "unknown"' 2>/dev/null)
   fi
   cc_scope_init "$sroot"
-  # Context key, not session: a subagent shares its parent's session_id but has its own transcript.
-  sid=$(printf '%s' "$input" | jq -r '.transcript_path // .session_id // "nosession"' 2>/dev/null)
+  # One state per context: inside a subagent transcript_path and session_id are the main session's, so agent_id tells them apart.
+  sid=$(printf '%s' "$input" | jq -r '(.transcript_path // .session_id // "nosession") + (if (.agent_id // "") != "" then "|" + .agent_id else "" end)' 2>/dev/null)
   skey=$(printf '%s' "$sid" | cksum 2>/dev/null | cut -d' ' -f1)
   [ -n "$skey" ] || skey=nosession
   lockroot="${TMPDIR:-/tmp}/cc-security-scan"

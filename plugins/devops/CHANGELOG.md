@@ -2,6 +2,18 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.9.15 — 2026-12-19
+
+- **`/devops:review` runs the workflow audit it cites.** Step 3 told the reviewer to merge zizmor hits with `workflow-audit.sh` findings, but never told it to run the script, so the trust-boundary audit ran only when the edit-time guard fired. It now runs `workflow-audit.sh` whenever a workflow or composite action is in scope: `critical` lines are critical findings, `warn` lines medium, and exit 3 goes under `Not checked`. Standing: recorded.
+- **What follows a review takes the first rule that applies.** A user who asked for a report only is asked nothing; a review that `/stack-scan:audit` handed over gives its findings back; a headless run ends with the findings addressed to `devops-engineer` as its fix list, in place of an "apply command" that never existed. Standing: recorded.
+- **`/devops:init` no longer hangs a headless run.** "Wait for confirmation" had no non-interactive path; the plan is now confirmed through AskUserQuestion, and headless it is printed and the files generated, an existing compose file or Dockerfile never overwritten (its diff is printed instead). The plan has a fixed shape: `| service | image:tag | evidence (file → key) | ASSUMED: why |`. Standing: recorded.
+- **Compose validation no longer prints your `.env` into the transcript.** `/devops:review`, `devops-reviewer` and `devops-practices` ran `docker compose config`, which prints every resolved variable; they run `docker compose config -q`. Standing: recorded.
+- **Smaller prompt fixes.** `gitlab-ci lint` (no such CLI) is `glab ci lint`. The compose diagram has a path, `.cc-artifacts/taskmaster/mockups/compose.html`, and opens via `file://` without taskmaster. `docker-best-practices` defers to `devops-practices` by name and gives the dev health interval as `interval: 5s`. `devops-reviewer` loads the Docker rubric for compose files too. The ultra-assess hint says how it is armed. `devops-engineer` drops a rollback bullet that repeated the one above it. Standing: recorded.
+- **One Node tag in the examples.** `compose-init` showed `node:24.16-alpine` and `docker-best-practices` `node:24.13-alpine`; both show `node:24.24-alpine`, the newest Node 24 LTS on nodejs.org on 2026-12-19. Standing: recorded.
+- **`workflow-audit.sh` reads composite actions in a repository with no workflows folder.** It exited 3 ("nothing to audit") when `.github/workflows/` was missing, before it looked at `.github/actions/*/action.yml`, so `/devops:review` filed such a scope under `Not checked`. It now exits 3 only when both folders are missing. Standing: gate — `scripts/__tests__/workflow-audit.test.sh`.
+- **`/devops:init` boots nothing it did not write.** A run that kept every existing compose file and Dockerfile (headless, or the user said no) went on to `up -d --wait` and migrate, starting your services and migrating your dev database to check files it never wrote. It now runs only `docker compose config -q` then, and says the boot check waits until the diff is applied. Standing: recorded.
+- **The workflow guard's report command survives a space in the install path.** The deny message printed `bash <path>/scripts/workflow-audit.sh` unquoted; the path is quoted now. Standing: gate — `scripts/__tests__/workflow-audit.test.sh`.
+
 ## 0.9.14 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_WORKFLOW_GUARD` was read for `off` alone, so `=false` left the hook on without a word, though the same value in /config turned it off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.

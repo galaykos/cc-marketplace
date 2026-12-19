@@ -81,6 +81,11 @@ for w in 'in claude code' 'in claude-code' 'for a claude plugin' 'or claude hook
 done
 silent "the router hook"              'fix the router hook'
 silent "the skill catalog"            'fix the skill catalog'
+# The real button body: its steps fill the 400 characters the head reads, so only text typed after them can decide.
+CPR=$(printf '<create-pr-command>\n## Overview\n\nCreate a pull request for the changes in this session, ready for review (not a draft).\n\n## Steps\n\n1. Check for uncommitted changes. If any exist, stage and commit them with a message that describes what changed and why.\n2. Push the branch to the remote.\n3. Open the PR with `gh pr create`. Write a title that summarizes the change and a body that covers what changed and why.\n4. Report the PR URL when done.\n\n## Target\n\nRepository: owner/repo\nBranch: feature/export\n</create-pr-command>')
+speaks "work typed after the Create PR button" "$CPR"$'\n\nalso fix the React hook that refetches twice'
+silent "a skill-router hook fix typed after the Create PR button" "$CPR"$'\n\nalso update the skill-router hook so it skips this'
+silent "the Create PR button pressed alone" "$CPR"
 
 printf '\nroute-prompt-pins: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

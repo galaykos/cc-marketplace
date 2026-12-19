@@ -1,11 +1,11 @@
 ---
 description: Shape a fuzzy idea into an approved design doc, then hand off to the taskmaster pipeline
-argument-hint: [idea]
+argument-hint: [ultra|goal|goal-lean] [idea]
 ---
 
 Shape $ARGUMENTS into an approved design doc (if empty, ask what idea the user
 wants to explore). No implementation code, scaffolding, or project files beyond
-the design doc at any point (session state — mockups, the approaches marker — excepted).
+the design doc, or a no-go record, at any point (session state — mockups, the approaches marker — excepted).
 
 <!-- boost-preamble:start — byte-identical across the four full taskmaster commands (taskmaster.md is a thin alias, gated separately); scripts/validate.sh enforces parity and hook-token agreement -->
 **Run-status line (always):** print ONE status line as the first visible output of
@@ -105,6 +105,8 @@ asking next — a batch built before the answer is a batch half-wasted. Rules:
   worked).
 - Visual and creative choices are staged, not settled in prose — see The staging
   area below, which brainstorm owns for the whole session.
+- No user to ask and no Goal (headless): answer each question with your recommendation,
+  list those answers in the doc as assumptions, and stop at the user gate.
 
 ## The staging area
 
@@ -143,7 +145,7 @@ Creative variants are authored as N divergent directions in the main thread (not
 opinion-lens, which stays for design/architecture shapes), rendered side by side. Each direction
 is drafted before any is refined, by the same blind-drafting rule as § Explore alternatives.
 Once a decision's own option set exists (never earlier) and consent allows mockups,
-ask ONE opt-in question: up to 2 matching starters plus gallery/INDEX.md matches when
+ask ONE opt-in question: up to 2 matching starters plus at most one gallery/INDEX.md entry when
 present, shown beside the decision's own options as reference, never the option set,
 one per surface. Fold picks into current.html per visual-decisions' references/shell-authoring.md.
 
@@ -155,17 +157,16 @@ variations on one draft. approaches plugin installed → follow `approaches:appr
 which owns the mechanism choice: its inline slate by default, its blind panel
 (`references/blind-panel.md`, which owns the persona roster and the dispatch contract) only
 when the idea reworks existing code. Synthesize alternatives + recommendation, then WRITE the
-round's marker `<repo root>/.cc-artifacts/approaches/deliberated.json`: unwritten, the
+round's marker through that skill's `mark-deliberated.sh write`, never by hand: unwritten, the
 double-run guard is unarmed and the question is re-litigated downstream.
 Its pick-approval is satisfied here by the design doc's approval gate below.
 Absent → propose 2–3 yourself with their tradeoffs, recommendation first and argued. Draft them
 before you pick one. Draft them blind to each other: one fresh subagent per candidate when the run
 already fans out, otherwise one step that lists k candidates, each with your estimated probability,
-and keeps at least one unlikely candidate (verbalized sampling, arXiv 2510.01171). Rank and
-criticise only after all exist. Why: one context drafting options in sequence fixates on its first.
-LLM ideas cluster across 22 models (arXiv 2501.19361) and fixate early (arXiv 2602.20408). Pooled
-solo ideation beat group ideation in 18 of 22 experiments (Diehl & Stroebe 1987). Debate beat
-"no criticism" rules (Nemeth et al. 2004). Standing: agent-graded. If only one approach exists, say so — "alternatives considered: none viable
+and keeps at least one unlikely candidate (verbalized sampling). Rank and criticise only after all
+exist. Why: one context drafting options in sequence fixates on its first (sources:
+`rationale/derivations/plugin-taskmaster.md` § plugins/taskmaster/commands/brainstorm.md).
+Standing: agent-graded. If only one approach exists, say so — "alternatives considered: none viable
 because X" is a legitimate answer; silence is not. YAGNI applies at design level: strike
 every capability the idea does not need this round; moved-to-later is a decision, not a loss.
 
@@ -199,7 +200,8 @@ Then self-review with fresh eyes before showing it:
    recorded in Staged decisions? A self-review prompt, not a machine gate.
 
 Then the user gate: ask the user to review the written doc — not the
-conversation, the doc — and change it until they approve it.
+conversation, the doc — and change it until they approve it. Goal self-approves it (the `ultra`
+skill). Headless without Goal: the doc's first line says `Status: not approved`, and § Handoff stops.
 
 ## Handoff
 
@@ -207,8 +209,8 @@ The approved design feeds the taskmaster pipeline, not the editor — but offer,
 do not auto-run: ask via AskUserQuestion whether to continue into the taskmaster
 pipeline now — "Continue (Recommended)" runs `/taskmaster:task` with the design
 doc as input; "Stop here" prints that command for later. Goal mode auto-selects
-Continue (above); headless without Goal stops after the doc and prints the command. Grill seeds its ledger from the doc: most ledger
-dimensions arrive pre-answered (CLEAR, source: the design doc); grill closes what
+Continue (above); headless without Goal stops after the doc and prints the command. Grill seeds its ledger from the doc, a doc marked not approved
+included (grill's Step 0): most ledger dimensions arrive pre-answered; grill closes what
 design legitimately left open — edge cases, sequencing, exact data shapes — then
 visual decisions, walkthrough for multi-screen work, spec, cards. Skipping grill
 because "the design covers it" ships the design's blind spots straight into code.

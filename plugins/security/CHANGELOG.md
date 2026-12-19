@@ -2,6 +2,17 @@
 
 Consumer-facing changes only. Newest first. Started at 0.12.6; earlier versions have no entries rather than invented ones.
 
+## 0.13.6 — 2026-12-19
+
+- **`/security:review` prints the severity it sorts by.** Findings were `path:line — problem — fix` while the ordering and the self-refute pass both read a severity the line never carried. A finding is now `path:line — severity — problem; who can exploit it and how — fix`, with `PLAUSIBLE` after the severity when the self-refute pass kept a doubted one. Standing: gate — `scripts/__tests__/command-rules.test.sh`, a text pin; it cannot tell whether a model follows it.
+- **A headless review says what "bare instructions" means**: each fix printed as an instruction a later run can apply, and nothing dispatched. Standing: gate — the same text pin.
+- **The secret-scanning fold says how to reach it**: invoke `secret-scanning:scan` through the Skill tool, as the host-skill fold already did. Standing: recorded.
+- **`threat-modeling` has an output shape.** One table row per threat: boundary or asset, STRIDE letter, abuse case, likelihood × impact, disposition, and the control or who accepted it and why — the column `/security:review` audits. Standing: recorded.
+- **`data-privacy` states the GDPR deadline as the regulation does**: one month, extendable by two for complex requests, where it said 30 days; CCPA's 45 days beside it. Standing: recorded.
+- **`security-engineer`'s first step no longer repeats the worker preamble** above it; it keeps the input-to-sink trace. Standing: recorded.
+- **A subagent gets the write-scan warning the main session already had.** The hook warned once per transcript, and inside a subagent the host sends the main session's transcript, so a worker writing the same sink in the same file heard nothing. The state now also keys on the subagent's id. Standing: gate — `scripts/__tests__/write-scan.test.sh`.
+- **Lane rows for threat-modeling, api-auth and data-privacy.** `lane.tsv` now names each one's phase, the job it owns and what outranks it, so the marketplace's lane checks see them. Standing: gate (`pc_lanes_territory`, `pc_lanes_vocabulary`); nothing reads these rows at runtime.
+
 ## 0.13.5 — 2026-12-10
 
 - **`false`, `0` and `no` in the environment switch it off too.** `CC_REMIND` and `CC_SECURITY_SCAN` were read for `off` alone, so `=false` left the hooks on without a word, though the same value in /config turned them off. Any case counts (`FALSE`, `OFF`), spaces around the word do not, and the variable still beats /config. Standing: gate — `scripts/smoke/option-resolver-tests.sh`.

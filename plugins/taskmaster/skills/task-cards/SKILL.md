@@ -145,9 +145,9 @@ milestones — each one independently shippable and verifiable:
 - A milestone ends at a state worth having even if work stops there: "landing
   page live without signup", "export works for admins only".
 - The index gains a milestone grouping; on a serial run each milestone closes with
-  its own review, and on a per-card one a full-suite verify (`Verify: range`, task-runner's
-  default, runs the suite once, at the run's close) — milestone boundaries are where
-  integration bugs surface.
+  its own review, plus a full-suite verify on a `--per-card` run (under `Verify: range`,
+  task-runner's default, the suite runs once, at the run's close) — milestone boundaries are
+  where integration bugs surface.
 - Order milestones by risk and value, not by architectural layer: "walking
   skeleton first" beats "all migrations, then all endpoints, then all UI".
 - Parallel groups stay within a milestone; different-milestone cards never interleave (serial mode).
@@ -187,7 +187,7 @@ Once `00-INDEX.md` is written, before the task-runner handoff, in order:
 
 1. **Verify coverage.** Invoke coverage-check: it cross-checks success criteria ↔ cards
    both ways, blocks on any gap/orphan/drift, and writes `## Coverage` into `00-INDEX.md`.
-2. **Lint each card.** All six live in `${CLAUDE_PLUGIN_ROOT}/scripts/` — a bare name
+2. **Lint each card.** Every lint below lives in `${CLAUDE_PLUGIN_ROOT}/scripts/` — a bare name
    resolves nowhere in the user's project. Per card run `card-shape-lint.sh`,
    `verify-teeth-lint.sh`, `skills-stamp-lint.sh` and `card-paths-lint.sh`, each `--card <file>`; what each
    blocks is a gate row in `references/card-shape.md`.

@@ -32,8 +32,9 @@ Then:
    `--yes` or `--accept-command`); **recorded** for a flagless call of your own.
 2. **Relay, do not re-derive.** Give the `Folder:` line and the `Summary` counts, then every `Uninstalled`,
    `Failed` and `Need you` line with its reason and the command the script printed for it. Group `Skipped` by reason:
-   orphaned entries and linked git worktrees with the folders, not the plugin lists; CLI built-ins, which have
-   no folder, as a count.
+   orphaned entries, linked git worktrees and folders nested inside another git repository with the folders and
+   their counts, not the plugin lists; an install the CLI answered with another install's version with its line;
+   CLI built-ins, which have no folder, as a count. None of them is a failure.
 3. **Exit code.** 0: done. 1: at least one failure or changed command needs the user; list them
    and stop. 2: a precondition is missing or a background run holds the lock; show the stderr
    line, which names it and the log to read.

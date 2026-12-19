@@ -19,7 +19,7 @@ each strategy mapped to the risk it beats:
 
 `/approaches:consult` gives a blind second opinion at or above the session tier when you are stuck or
 about to do something irreversible.
-Claude Code's `/advisor` (extended in 2.1.300) overlaps it: a server-side stronger model
+Claude Code's `/advisor` (present by 2.1.117; on Claude Platform on AWS since 2.1.300) overlaps it: a server-side stronger model
 consulted from inside the session's conversation. Consult keeps three things the advisor
 does not do: a blind, facts-only brief (`scripts/brief-lint.sh` rejects leaning phrasing when the skill runs it; nothing forces the run),
 a read-only investigation of the repo by the consultant itself, and the
@@ -61,7 +61,7 @@ row shape is identical to a reader and the distinction matters only when editing
 | Event | Script | Does |
 | --- | --- | --- |
 | `UserPromptSubmit` | `hooks/remind.sh` | build-vs-buy nudge when one clause of the prompt carries a making verb and a commodity-capability noun, silent when it names the provider already chosen ("our payment gateway"); `decide` phase, stands down once the arc has moved on |
-| `UserPromptSubmit` | `hooks/consult-remind.sh` | one advisory line naming `/approaches:consult` on an irreversible-command token (`rm -rf`, `reset --hard`, `drop table`, `migrate:fresh`, `force push`) or a repeated-attempt phrase; `any` phase — a guard, not a step. On the repeated-attempt phrases `debugging`'s reminder outranks this one (arcRank 10 against 20), so where both match, the debugging nudge is the one guaranteed to speak — matching the lane edge that has `consult` yield to `systematic-debugging` |
+| `UserPromptSubmit` | `hooks/consult-remind.sh` | one advisory line naming `/approaches:consult` on an irreversible-command token (`rm -rf`, `reset --hard`, `drop table`, `migrate:fresh`, `force push`, `delete all`) or a repeated-attempt phrase; `any` phase — a guard, not a step. On the repeated-attempt phrases `debugging`'s reminder outranks this one (arcRank 10 against 20), so where both match, the debugging nudge is the one guaranteed to speak — matching the lane edge that has `consult` yield to `systematic-debugging` |
 | `SessionStart` (compact) | `hooks/compact-recovery.sh` | re-injects the deliberation marker after a compaction so a settled shape is not re-deliberated |
 
 The consult nudge only suggests the command; it may repeat on later matching

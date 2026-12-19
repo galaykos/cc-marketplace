@@ -111,3 +111,42 @@ parses, and resolves the project root with the shared state-root block, as the h
 `check` matches compact-recovery's TTL. Not done: taskmaster's grill and brainstorm still tell the model to write the
 marker by hand. taskmaster's skills corpus sits 29 bytes under its cap, so pointing them at the script waits for cuts
 there. Brain's indexer reads only `task`, `by` and `at`; it ignores the new optional fields until its agent file names them.
+
+Exit 4 (2026-12-19, 0.14.9, review R6): exit 3 meant a bad slug or flag and also no jq, no project root and an unwritable
+marker, while the skill read 3 as "fix the slug". The environment failures now exit 4 and the skill says the guard is off
+there. `mark-deliberated.test.sh` runs `check` with PATH holding no jq; it fails with the jq line switched back to exit 3.
+
+## plugins/approaches/ prompt sweep 2026-12-19
+
+Every command, agent, skill and reference under the plugin was read for faults a model trips on (0.14.9). Why each change:
+
+- **Headless.** The skill and both deliberation commands ended in an AskUserQuestion whose only way out was `CC_AUTOPROCEED` or a goal run. Under `-p` the question cannot be asked and nothing said what to print. `CC_AUTOPROCEED` is a user convention (root CHANGELOG, added with the ask) that no script reads, so the model now checks it with `printenv`.
+- **One question.** `/approaches:compare` asked the skill's step-4 approval and then its own hand-off offer: two questions for one decision.
+- **The panel reference.** `/approaches:opinions` said `references/blind-panel.md` was in context once the skill loaded. A Skill load brings the body; the reference is a separate Read.
+- **The lens sketch.** blind-panel.md's `ungrounded` verdict keys on a take naming a file it read; the lens's return format never asked for one.
+- **The slug.** The kebab-case rule and exit 3 lived only in `mark-deliberated.sh`. "Add CSV export" drew exit 3, which a model could read as "no marker".
+- **L5 of the 2026-12-18 open findings.** 0.14.8's gate claim: `scripts/smoke/hook-guard-tests.sh` has one Create PR case, on taskmaster's remind.sh, and none on this plugin's.
+
+Standing of the prose: recorded. No harness was added: a text pin per sentence would test the wording, not the model.
+
+Review R6 (2026-12-19): the headless stop conflicted with taskmaster's headless path. The grill and brainstorm hand their
+approach step to this skill, so `claude -p "/taskmaster:task …"` with approaches installed stopped before the spec. Inside a
+taskmaster round the pick now goes back as an ASSUMED row, which the grill's headless fallback lists for a veto; only a
+standalone headless round stops. taskmaster's `index-grammar.test.sh` pins the sentence, since it protects that pipeline.
+rollout-planning named "sql and mariadb skills"; the real names are written as `database:<skill>` tokens, which
+`pc_handoff_refs` resolves (a misspelled one printed `handoff … database:sql-best-practice`, rc=1). The consult skill's
+`/advisor` dates were re-checked against the changelog: 2.1.117 carries "Advisor Tool (experimental): dialog now carries an
+"experimental" label", 2.1.300 "Added `/advisor` on Claude Platform on AWS". They hold.
+
+## plugins/approaches/skills/approach-deliberation/references/blind-panel.md
+
+### Citations checked (2026-12-19)
+
+Both arXiv citations in Synthesis step 1 were read back from the arXiv API (`export.arxiv.org/api/query?id_list=2605.29800,2506.07962`) on 2026-12-19, and both hold as cited; nothing changed.
+
+- 2605.29800: "Nine Judges, Two Effective Votes: Correlated Errors Undermine LLM Evaluation Panels", Guneet Kohli, submitted 2026-05-28, no venue (a preprint). The abstract: 9 frontier LLMs from 7 model families on three natural language inference datasets carry about 2 independent votes' worth of information. The text's "one preprint (NLI tasks), nine judges from seven families … about two votes' worth" matches.
+- 2506.07962: "Correlated Errors in Large Language Models", Elliot Kim, Avi Garg, Kenny Peng, Nikhil Garg, submitted 2025-06-09, arXiv comment "Accepted to ICML 2025". The abstract: errors correlate substantially, and larger, more accurate models have highly correlated errors even across distinct architectures and providers. The text's "errors correlate across providers, more so for stronger models (Kim et al., ICML 2025)" matches.
+
+## plugins/approaches/lane.tsv
+
+Rows added 2026-12-19, when validate.sh warned that most commands and skills had no lane row; each new `owns` noun went into `scripts/lane-vocabulary.txt` under its phase. A command over one skill shares the skill's noun and yields to it, the convention `api-design:check` set. `/approaches:compare` and `/approaches:opinions` share `change-shape-deliberation` with the skill and are blessed as a pair: they are the skill's two mechanisms, and its `deliberated.json` marker stops the second from running for a task the first decided. rollout planning sits at `ship`, pattern selection at `decide`. The comment above the skill's row said no co-fire blessing was needed or present, from before these rows; it now points at the blessing (review R6).

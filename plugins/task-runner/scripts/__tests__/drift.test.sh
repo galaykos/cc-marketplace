@@ -303,36 +303,6 @@ touch -t "$(stamp '2 days' 48H)" "$c/cards/00-INDEX.md"
 out="$(fire "$(mk 'fix the login page title' 20)" "$c")"
 [ -n "$out" ] && pass "a run whose registration and index are both two days old mutes nothing" || fail "a run idle two days mutes nothing" "stayed silent"
 
-# The request rule is candor gate.sh's: its `def human` and this hook's must read alike, or one plugin learns a new injected
-# prefix and the other takes that line as the request.
-G2="$ROOT/../candor/hooks/gate.sh"
-# jqdef <file> <name>: the text of `def <name>: … ;`, whitespace folded; the closing ; is the first outside brackets and strings.
-jqdef() { python3 -c 'import sys
-s = open(sys.argv[1]).read(); i = s.find("def %s:" % sys.argv[2])
-if i < 0: sys.exit(1)
-d = 0; q = False; e = False; j = i
-while j < len(s):
-    c = s[j]
-    if q:
-        if e: e = False
-        elif c == "\\": e = True
-        elif c == "\"": q = False
-    elif c == "\"": q = True
-    elif c in "([{": d += 1
-    elif c in ")]}": d -= 1
-    elif c == ";" and d == 0: break
-    j += 1
-print(" ".join(s[i:j + 1].split()))' "$1" "$2" 2>/dev/null; }
-if [ -f "$G2" ]; then
-  for name in atext utext lead human ide_skip; do
-    a=$(jqdef "$HOOK" "$name"); b=$(jqdef "$G2" "$name")
-    if [ -z "$b" ] && [ "$name" = ide_skip ]; then printf 'SKIP: candor gate.sh has no def ide_skip yet, so it is not compared\n'; continue; fi
-    [ -n "$a" ] && [ "$a" = "$b" ] && pass "def $name matches candor gate.sh's" || fail "def $name matches candor gate.sh's" "drift: $a | candor: $b"
-  done
-else
-  printf 'SKIP: candor gate.sh not beside this plugin, so the request defs are not compared\n'
-fi
-
 # Leading IDE-context text (an <ide_opened_file> block) is dropped before the prompt is judged, in its own block or the same one.
 for content in '[{"type":"text","text":"<ide_opened_file>The user opened /p/x.ts in the IDE.</ide_opened_file>"},{"type":"text","text":"fix the login page title"}]' \
                '"<ide_selection>The user selected lines 1-3.</ide_selection>\nfix the login page title"'; do

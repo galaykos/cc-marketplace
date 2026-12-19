@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # plugin_updates.py — `update`: run `claude plugin update` for each install behind its marketplace clone, one at a time, in the current folder and at user scope (`--all`: every folder; `--prune`: uninstall the ones whose marketplace removed the plugin); `hook`: at session start, start that run detached when due, report the last one.
-# Misses: other project folders unless --all or --project names them, a remote-source plugin whose version lives only in its own plugin.json, releases the clones have not fetched when the refresh is skipped, and updates of linked git worktree installs (skipped; `--prune` does uninstall there). An id ending `@builtin` is skipped as a CLI built-in, never updated or pruned, so a marketplace named builtin, were the CLI to accept one, would be too.
+# Misses: other project folders unless --all or --project names them, a remote-source plugin whose version lives only in its own plugin.json, releases the clones have not fetched when the refresh is skipped, updates of linked git worktree installs (skipped; `--prune` does uninstall there), and updates or uninstalls of an install recorded for a folder with no .git of its own inside another repository (skipped: the CLI acts on that repository from there). An id ending `@builtin` is skipped as a CLI built-in, never updated or pruned, so a marketplace named builtin, were the CLI to accept one, would be too.
 # Why, limits, history: rationale/derivations/plugin-plugin-updater.md § plugins/plugin-updater/scripts/plugin_updates.py
 import argparse
 import contextlib
@@ -19,6 +19,7 @@ LOCK_STALE = 6 * 3600
 LOCK_GRACE = 60
 GONE = "orphaned entry: folder no longer exists"
 WORKTREE = "linked git worktree: run from here, the CLI updates the main checkout's install instead"
+NESTED = "inside another git repository: run from here, the CLI updates that repository's install instead"
 REMOVED = "removed from the marketplace"
 BUILTIN = "built into the CLI: no marketplace to update from, nothing to uninstall"
 
@@ -289,6 +290,18 @@ def is_linked_worktree(folder):
     return bool(worktree_gitdir(folder))
 
 
+def in_another_repo(folder):
+    """True for a folder with no .git entry of its own below one that has one: git resolves it to that repository."""
+    d = os.path.realpath(folder)
+    if os.path.lexists(os.path.join(d, ".git")):
+        return False
+    while os.path.dirname(d) != d:
+        d = os.path.dirname(d)
+        if os.path.lexists(os.path.join(d, ".git")):
+            return True
+    return False
+
+
 def in_worktree_of(inst, folders):
     """True for an install recorded for a linked git worktree whose main checkout is one of folders."""
     gitdir = worktree_gitdir(inst["projectPath"]) if inst.get("projectPath") else ""
@@ -312,6 +325,8 @@ def why_not_updatable(inst):
         return GONE
     if scope != "user" and is_linked_worktree(folder):
         return WORKTREE
+    if scope != "user" and in_another_repo(folder):
+        return NESTED
     return None
 
 
@@ -337,7 +352,7 @@ def report_line(st):
         return f"plugin-updater: the background run did not finish (exit {st.get('rc')}); {SKILL} --last shows its log."
     parts = [f"{label} {st[key]}" for key, label in
              (("updated", "updated"), ("removed", "uninstalled"), ("needs_you", "need you"), ("failed", "failed"),
-              ("orphaned", "orphaned"), ("worktree", "in worktrees")) if st.get(key)]
+              ("orphaned", "orphaned"), ("worktree", "in worktrees"), ("nested", "in nested folders")) if st.get(key)]
     if not parts:
         return None
     restart = " Restart running sessions to load the updates." if st.get("updated") or st.get("removed") else ""
@@ -485,7 +500,7 @@ def wanted(inst, a, cat):
 
 
 def run_one(inst):
-    """(bucket, line). bucket: updated | current | failed | needs_you."""
+    """(bucket, line). bucket: updated | current | skipped | failed | needs_you."""
     pid, scope = inst["id"], inst["scope"]
     try:
         p = claude(["plugin", "update", pid, "--scope", scope, "--json"], cwd=folder_of(inst))
@@ -500,8 +515,8 @@ def run_one(inst):
         return "updated", f"{r.get('oldVersion')} → {r.get('newVersion')}"
     if r.get("outcome") == "ok" and r.get("updateOutcome") == "up_to_date":
         if r.get("oldVersion") and inst.get("version") and r["oldVersion"] != inst["version"]:
-            return "failed", (f"not updated: the CLI checked another install of {pid} (it reports "
-                              f"{r['oldVersion']}, this one records {inst['version']})")
+            return "skipped", (f"not updatable from its folder: the CLI checked another install of {pid} (it reports "
+                               f"{r['oldVersion']}, this one records {inst['version']})")
         return "current", r.get("newVersion") or ""
     code = str(r.get("failureCode") or "")
     if r.get("shownCommand") or "confirm" in code or "command" in code:
@@ -691,7 +706,10 @@ def plan_and_run(a):
                 bucket, line = run_one(inst)
             if bucket == "failed" and state == "unresolved" and REMOVED in why:
                 line += f" — {REMOVED}; uninstall it: cd {folder_of(inst)} && claude plugin uninstall {inst['id']} --scope {inst['scope']}, or run again with --prune"
-            results[bucket].append((inst, line))
+            if bucket == "skipped":
+                skipped.append((inst, line))
+            else:
+                results[bucket].append((inst, line))
             done = n
             print(f"[{n}/{len(steps)}] {bucket:<9} {inst['id']}  {where(inst)}  {line}", flush=True)
     except KeyboardInterrupt:
@@ -703,6 +721,7 @@ def plan_and_run(a):
               "needs_you": len(results["needs_you"]), "interrupted": interrupted,
               "orphaned": sum(1 for _, w in skipped if w == GONE),
               "worktree": sum(1 for _, w in skipped if w == WORKTREE),
+              "nested": sum(1 for _, w in skipped if w == NESTED),
               "folder": a.folder, "covered": covered}
     return rc, counts
 
@@ -738,7 +757,7 @@ def print_skipped(skipped):
     for inst, why in skipped:
         if why == BUILTIN:
             continue
-        if why in (GONE, WORKTREE):
+        if why in (GONE, WORKTREE, NESTED):
             by_folder.setdefault((why, inst.get("projectPath")), []).append(inst["id"])
         else:
             other.append((inst, why))

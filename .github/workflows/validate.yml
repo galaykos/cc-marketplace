@@ -182,17 +182,23 @@ jobs:
       # authoring harness, run by hand.
 
   # Every row of scripts/gate-mutations.tsv plants one named defect in a scratch copy and must turn its harness red.
-  # Its own job: about 4 minutes of harness runs that would otherwise lengthen the validate job.
+  # Eight shards (every eighth row each), so ~150 rows of harness runs stay inside one job's timeout; the runner self-test runs once.
   gate-mutations:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - name: Gate mutation registry (runner self-test, then each named defect must turn its harness red)
-        run: bash scripts/smoke/gate-mutations-tests.sh && bash scripts/gate-mutations.sh
+        run: |
+          if [ "${{ strategy.job-index }}" = 0 ]; then bash scripts/smoke/gate-mutations-tests.sh || exit 1; fi
+          bash scripts/gate-mutations.sh --shard "${{ strategy.job-index }}/${{ strategy.job-total }}"
 
   # The plugin harnesses were one serial step: 593 s of a 944 s run (run 43253645877). Four shards by
   # measured seconds (scripts/plugin-tests.weights), each a fresh runner; the matrix alone sets their count.

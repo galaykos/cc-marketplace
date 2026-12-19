@@ -1,8 +1,14 @@
 # Dispatch prompts — the brief, the worker, the reviewer, the browser tester
 
 The orchestrator's prompt is the only thing a delegate ever sees. When `task-runner`
-is installed, `cat` its `delegation-contracts/references/discipline-preamble.md` into the
-prompt — never retype it; a retyped preamble drifts clause by clause. Write each prompt to `milestones/<id>/dispatch/<n>.md` and run
+is installed, `cat` its `delegation-contracts/references/discipline-preamble.md` (the
+`references/` beside `skill-path.sh task-runner delegation-contracts`'s result) into the
+prompt — never retype it; a retyped preamble drifts clause by clause. When none resolves,
+`dispatch check` says the canonical file was not found and counts numbered clauses instead:
+write nine or more (scope lock, the exact verify, halt after three failed fixes, the full
+suite, report a mis-specified card rather than reinterpret it, match the file's idiom, name
+what no test covers, the smallest change, a data-only return). Write each prompt to
+`milestones/<id>/dispatch/<n>.md` and run
 `program.sh dispatch check <file>` before spawning: it refuses a worker prompt in which any
 line of any preamble clause is missing or reworded (whitespace folded, so a reflow passes),
 or that lacks `TOUCH ONLY`, `VERIFY`, or a `…/SKILL.md` path that exists. A reader or
@@ -36,8 +42,9 @@ for this stack.` A miss is skipped silently, never invented.
 `MODEL: <value>` names the model the Agent call runs for this seat; `dispatch check`
 refuses a prompt without it, with a value above the program's tier (`init --model`,
 default `opus`), or with `inherit` on a worker under any tier. Pass the same value as the
-call's `model:`: an `inherit` agent (`task-runner:task-executor`) given none silently runs
-on the session model. While a program is open, `hooks/model-gate.sh` denies an Agent call
+call's `model:` (`MODEL: inherit`: pass none, the Agent tool has no `inherit` value): an
+`inherit` agent (`task-runner:task-executor`) given none silently runs on the session model.
+While a program is open, `hooks/model-gate.sh` denies an Agent call
 whose prompt's `MODEL:` line names another model than it will run, the agent's frontmatter
 default counted when no `model:` is passed (**gate**; a prompt with no `MODEL:` line is
 outside it).
@@ -175,6 +182,7 @@ teeth lens.
 ## Worker (no taskmaster/task-runner installed, or a card dispatched directly)
 
 ```
+<the discipline preamble, cat-ed in verbatim, or the nine-clause fallback — top of this reference>
 You are implementing ONE card in <abs project root>. Cwd resets between commands: use
 absolute paths or `git -C`.
 CARD: <title>. DONE WHEN: <criteria copied from the brief>. A DONE WHEN line only a
@@ -268,12 +276,24 @@ set plus <files>; same VERIFY; same RETURN shape. Items: 1. … 2. …
 ## Browser tester (the acceptance walk, when delegated)
 
 ```
-App URL: <url>. Credentials: <how to log in>. Tools: <Playwright MCP | Chrome MCP>.
-For each acceptance line in <brief path>: perform it, screenshot to
-<abs evidence dir>/<slug>-<width>.png, note console errors and network failures.
-Widths: 375, 768, 1280. Report one line per acceptance line per width:
-`<line> — <width> — PASS|FAIL — <evidence file> — <note>`. Max 40 lines.
+You walk <url> in a real browser for <id>. You change no code and write no file except the
+screenshots the browser tool saves. Credentials: <how to log in>.
+Tools: <Playwright MCP | Chrome MCP>.
+MODEL: <opus | inherit — the seat table's reviewer row>
+READ FIRST: <skill abs path: ui-ux's a11y-audit when installed, else this plugin's skills/overseer/SKILL.md, whose references/acceptance.md keyboard and motion rows apply> — the keyboard and focus rules.
+For each acceptance line in <brief abs path>: perform it at 375, 768 and 1280 px wide and
+screenshot each with the success feedback or the error state in frame. Then the whole path by
+keyboard only (click a blank area before the first Tab), then once more with reduced motion
+emulated (Playwright MCP: `browser_emulate_media` with `reducedMotion: "reduce"`; an older one without
+it: `browser_run_code_unsafe` with `await page.emulateMedia({ reducedMotion: 'reduce' })`). Read the
+console and network panel since the last navigation.
+RETURN (max 40 lines), one line per acceptance line per width, then keyboard, motion, console:
+`<line> — <375|768|1280|keyboard|motion|console> — PASS|FAIL — <abs screenshot path> — <note>`.
+No narrative; your final message is data for the orchestrator.
 ```
 
-The overseer records the returned lines with `program.sh evidence add`; a FAIL on an
-acceptance line buys a fix (`acceptance.md` step 6), never a softened line.
+Save it as `dispatch/<n>-walk.md`, gate it with `--kind reader`, and send it to an agent type
+that holds the browser tools (`general-purpose`; a Read, Grep, Glob reviewer has none). Move
+each returned screenshot into `milestones/<id>/evidence/`, `Read` it, and record it with
+`program.sh evidence add` (`acceptance.md` step 7); a FAIL on an acceptance line buys a fix
+(`acceptance.md` step 6), never a softened line.
