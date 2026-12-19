@@ -48,7 +48,8 @@ of three, shallow nesting) and edits nothing on its own. `/verify` drives the af
 flow end to end and observes behaviour before a commit; `/code-architecture:verify`
 runs the project's own test, lint and build commands and reports each criterion with
 its exact command and output — evidence for a done-claim, not a walkthrough of the
-feature.
+feature. A criterion only the running app can show goes to the project's recorded
+`verify` skill or the host's `run` skill; the built-in `/verify` starts only when you type it.
 
 ## Skills & agent
 

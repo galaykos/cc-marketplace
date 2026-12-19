@@ -4,11 +4,10 @@ description: Use when drafting UI directions for a screen, flow, landing page or
 argument-hint: "[brief] [--screens 2-6] [--device phone|tablet|desktop] [--tokens FILE]"
 ---
 
-<!-- host-ok --> The host's own `/design` publishes artboards to claude.ai as an artifact and
-needs a signed-in session. This skill draws the same kind of board into local files under
-`.cc-artifacts/design-kit/boards/`, served on your own machine, never uploads, and needs no sign-in. Use
-the host's when you want the claude.ai canvas; use this when the board must stay on disk,
-work offline, or feed the rest of this plugin.
+<!-- host-ok --> The host's own `/design` draws artboards on a claude.ai canvas; Entry step 2
+offers it first where the session has it. The board this skill draws is local files under
+`.cc-artifacts/design-kit/boards/`: no upload, no sign-in. Keep to it when the design must stay
+on disk, work offline, or use `dk` picks and notes.
 
 ## Entry: /design-kit:design
 
@@ -29,11 +28,14 @@ or stop and say one is needed; draft the board, give the URL and stop at the pic
    shell's neutral defaults). Typed with no brief (`/design-kit:design` alone), read `.cc-artifacts/design-kit/workshop.json`:
    if it holds a `brief`, offer it; otherwise ask in a single round what is being
    designed, for whom, and the one thing it must make easy.
-2. Consent, once per session, via AskUserQuestion — the FIRST option is the read-back
-   when `.cc-artifacts/design-kit/decisions.jsonl` holds an unread row: "I picked on the board —
-   read it" (run `dk.sh decision --latest --consume`, read its line as Procedure step 6 says,
-   go to step 5) / "Draft the board (Recommended)" / "ASCII sketches in chat instead" /
-   "Stop". ASCII → wireframes in chat and skip the rest.
+2. Consent, once per session, via AskUserQuestion. Options in this order, four at most
+   (over four, drop ASCII): when `.cc-artifacts/design-kit/decisions.jsonl` holds an unread
+   row, "I picked on the board — read it" (run `dk.sh decision --latest --consume`, read its
+   line as Procedure step 6 says, go to step 5) / when `references/host-route.md` says the
+   host's is on offer, "Draft on claude.ai with /design — uploads the brief" (then follow that
+   file, not the steps below) / "Draft a local board" / "ASCII sketches in chat instead"
+   (wireframes in chat, skip the rest) / "Stop". "(Recommended)" goes on the host's when it is
+   offered, else on the local board.
 3. Write the spec to `.cc-artifacts/design-kit/boards/<slug>.spec.json`, then `dk.sh board <spec>
    [--device D] [--tokens FILE]`. It builds, starts or reuses the server, and prints `board=` and
    `url=`. **Check before presenting:** `dk.sh check <board>` renders each artboard headless at

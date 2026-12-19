@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.25.0 — 2026-12-19
+
+- **/design-kit:design and /design-kit:slides offer Claude Code's own `/design` and `/slides` first**, where the session has them. Picking that option uploads your brief to claude.ai, and the option says so; nothing is sent without it. The local board and deck are one option below. With artifacts off, in a headless run, when you ask for a local result, or with a flag only the local builder reads (`--tokens`, `--theme`, `--pdf`, `--pptx`, an outline path), the host's route is not mentioned. A design picked on claude.ai is recorded in `DECISIONS.md` with its link and can go on to `/design-kit:in-codebase`. Rules: `skills/design/references/host-route.md`. Standing: agent-graded; not yet run in a session with artifacts on.
+
 ## 0.24.12 — 2026-12-19
 
 - **Every skill says what to do headless.** Under `-p` or with no TTY there is no AskUserQuestion, and the seven skills asked anyway. Each now names its headless path: nothing shared, published, downloaded or written into the project tree, and a stop that says what is needed where a question had no safe default. Design, artifact and slides start no `notes --wait`, since nobody can send a note there, and in-codebase's plan-only run reads a pick without `--consume`, so the render that follows still finds it. Run interactively, a `notes --wait` that comes back empty after its 600 s is started again at most twice, not for as long as the page is open; what arrives later is counted at the user's next message. Standing: gate for the words (`dk.test.sh`); following them is agent-graded.

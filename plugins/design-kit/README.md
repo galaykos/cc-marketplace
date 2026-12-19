@@ -23,7 +23,8 @@ listed under "What a page can and cannot do".
 Why a plugin when the host has `/design`, `/design-sync`, `/slides`, `/motion` and the `Artifact` tool: those
 need a claude.ai-backed login, a paid plan, and Anthropic's servers, and the design
 system they build is a Design System artifact on claude.ai (standalone claude.ai/design has closed). This plugin keeps the same five moves on
-disk, in the repo, reviewable in a diff. The study that sized this is
+disk, in the repo, reviewable in a diff, and where your session has the host's `/design` or `/slides` it offers
+that route first ("Boundary with the host"). The study that sized this is
 `rationale/claude-desktop-design-parity-2026-09-22.md`; the retirement of the previous
 design plugin on usage evidence (`rationale/marketplace-endgame-review-2026-09-14.md`
 §6) is why the **Measured** section below exists.
@@ -995,7 +996,15 @@ where the server logs the cookie and a localStorage beacon, plus an expired sess
 ## Boundary with the host
 
 - `/design`, `/design-sync` and the `Artifact` tool are Claude Code built-ins. This plugin never
-  calls them and never blocks them. When Claude Code builds an artifact it looks for a design
+  blocks them. Since 0.25.0 `/design-kit:design` and `/design-kit:slides` offer the host's
+  `/design` and `/slides` as the first option where the session has them. Picking it uploads your
+  brief to claude.ai; without that pick nothing is sent. The local route is taken with no mention of
+  the host's when artifacts are off (`"enableArtifact": false`, no claude.ai login, another
+  provider), in a headless run, when you ask for a local result, or with `--tokens`, `--theme`,
+  `--pdf`, `--pptx` or an outline path. A claude.ai design gets no `dk check`, notes or pick
+  notice; bring it back with `/design-kit:in-codebase <handoff folder>`. Rules:
+  `skills/design/references/host-route.md`. Standing: agent-graded, and not yet run in a session
+  with artifacts on. When Claude Code builds an artifact it looks for a design
   system in the project before choosing its own, so `/design-kit:system`'s `DESIGN-SYSTEM.md`
   block is a record it can use. `/design-sync` publishes a React repository's own components to
   claude.ai; whether it reads the kit page's `@dsCard` cards is not documented.

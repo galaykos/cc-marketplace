@@ -2,7 +2,7 @@
 description: Verify completed work against success criteria with evidence
 argument-hint: [task-or-change]
 ---
-<!-- host-ok --> Shares its name with the host's /verify, which drives the changed flow end-to-end; this checks declared success criteria with command evidence.
+<!-- host-ok --> Shares its name with the host's /verify, which drives the changed flow end-to-end and which only the user can start; this checks declared success criteria with command evidence, and uses the host's run skill for a criterion only the running app can show.
 
 Invoke the work-verification skill from this plugin to verify $ARGUMENTS (the task or change
 described there, or the current uncommitted work if no argument is given). Steps:
@@ -13,10 +13,18 @@ described there, or the current uncommitted work if no argument is given). Steps
    project's conventions (e.g., its test and lint scripts).
 3. Run the project's actual test and lint commands (and any other relevant checks, such as a
    build or type-check step). Do not assume — run them.
-4. Report pass/fail for each criterion with the exact command and its actual output, per the
+4. A criterion only the running app can show (a screen, an endpoint's response, what a CLI
+   prints) that step 3 did not exercise: when the skill listing has a bare `verify` (a recipe
+   this project recorded; the built-in is never listed) or else the host's bare `run`
+   (`task-runner:run` is not a hit), invoke it through the Skill tool with that criterion, and
+   quote what it observed as the evidence. Neither listed → start the app the way the project
+   documents and observe it yourself. The app cannot start here → that criterion is
+   "not verified", with the reason. Standing: agent-graded.
+5. Report pass/fail for each criterion with the exact command and its actual output, per the
    exact-command + expected-output discipline. Include failures and warnings, not just passes.
-5. If something fails, report it plainly and stop short of claiming the work is done.
-
-6. If any criterion failed, ask via AskUserQuestion: "Fix the failing checks
+   When the change is user-facing, end with one line: the user can type `/verify` for the
+   host's own end-to-end pass. The Skill tool refuses the built-in one, so never report it as run.
+6. If something fails, report it plainly and stop short of claiming the work is done.
+7. If any criterion failed, ask via AskUserQuestion: "Fix the failing checks
    now (Recommended)" / "Stop here — report only". On fix, address the
    failures and re-run this verification. Headless: report only.

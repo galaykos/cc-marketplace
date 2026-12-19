@@ -25,6 +25,11 @@ print the command a yes would run.
    `dk.sh export <board> --png`)" when a `board` entry exists / "A deck from a
    brief" (then ask what it is for, the audience, and roughly how many minutes —
    the slide count follows from the minutes) / "Stop".
+   With a brief, read `${CLAUDE_PLUGIN_ROOT}/skills/design/references/host-route.md`. Where it
+   says the host's `/slides` is on offer, ask once per session where the deck lives:
+   "Make it on claude.ai with /slides (Recommended) — uploads the brief" (then follow that
+   file, not the steps below) / "Build a local HTML deck — a file you own, PDF and PPTX by
+   script" / "Stop". Not on offer, or the review deck above → step 2 with no question.
 2. Write or adopt the outline per this skill's `references/outline-format.md` under
    `.cc-artifacts/design-kit/decks/<slug>.outline.md`, then `dk.sh slides <outline> [--theme F]`.
    It builds, starts or reuses the server and prints `deck=` and `url=`. Fix any exit-2
