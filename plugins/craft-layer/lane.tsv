@@ -10,3 +10,15 @@ craft-layer:threejs-best-practices	skill	build	threejs-idioms	an import of three
 craft-layer:ultra-craft	hook	any	ultra-craft-boost-directive	prompt head matches ultra-?craft with no negation and no active-banner echo	-
 # generated:end
 craft-layer:audit	command	review	motion-and-asset-gate-audit	a built creative surface needs its motion tiers, asset budgets and reduced-motion handling audited	craft-layer:craft-reviewer
+craft-layer:craft	command	build	crafted-app-orchestration	invoked as /craft-layer:craft [idea], ultra-craft its boost: concept, research, theme, sections, build and audit chained through the command or skill that owns each	-
+craft-layer:creative-direction	skill	shape	creative-concept-divergence	a craft build (landing page, SaaS, CRM, app) starts with no concept: the work-type archetype, a divergent concept from the creative-director agent, a content-depth budget	craft-layer:creative-director
+craft-layer:design-research	skill	shape	reference-design-mining	a UI build or restyle starts from reference designs that must become buildable direction: patterns and token direction for /ui-ux:theme and /ui-ux:build	-
+craft-layer:research	command	shape	reference-design-mining	invoked as /craft-layer:research [product or reference], or as step 1 of /craft-layer:craft	craft-layer:design-research
+craft-layer:section-decisions	skill	decide	section-by-section-decision	a craft page is to be decided section by section with the user, the picks recorded in the section ledger the build and audit read	-
+craft-layer:sections	command	decide	section-by-section-decision	invoked as /craft-layer:sections [page or scope], or as the guided step of /craft-layer:craft	craft-layer:section-decisions
+craft-layer:asset-sourcing	skill	build	visual-asset-sourcing	a surface needs an icon system, SVG, 3D model, illustration, imagery, font or background video: build, source or commission, format, bundle cost, licence	-
+craft-layer:information-design	skill	build	data-dense-surface-design	a dashboard, table, list view or KPI tile on a CRM, SaaS or admin surface is being designed or reviewed	-
+craft-layer:motion-tiers	skill	build	motion-tier-choice	how to animate a web-app surface is being picked (CSS, Motion, anime.js, Three.js/R3F, Spline, Lottie/Rive, sprites), or a motion review flags a missing budget, reduced-motion path or bundle fallback	ui-ux:motion-best-practices
+craft-layer:motion	command	build	motion-primitive-kit	invoked as /craft-layer:motion list | add <primitive...> | tokens [path]	craft-layer:motion-tiers
+craft-layer:scroll-orchestration	skill	build	scroll-linked-motion	smooth scroll, a scroll-linked reveal, scrub, pin or parallax is being added (Lenis with GSAP ScrollTrigger, or CSS scroll-driven animation), or a review flags scroll jitter	-
+craft-layer:ultra-craft	skill	any	ultra-craft-boost-rules	a craft run is boosted: ultra-craft or ultracraft in the prompt, or a bare ultra as the first token of /craft-layer:craft's own arguments	-

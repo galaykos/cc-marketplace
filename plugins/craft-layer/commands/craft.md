@@ -15,7 +15,7 @@ strips below, ask for a one-line idea and the target stack.
 <!-- boost-preamble:start -->
 BOOSTED when `$ARGUMENTS` carries `ultra-craft` / `ultracraft`, or a bare `ultra` as the FIRST token of
 this command's own argument string. A bare `ultra` belonging to another command — `/caveman ultra`
-ahead of this call — never fires it. When boosted, apply `skills/ultra-craft/SKILL.md`: `Ambition`
+ahead of this call — never fires it. When boosted, apply `${CLAUDE_PLUGIN_ROOT}/skills/ultra-craft/SKILL.md`: `Ambition`
 pins `maximal` and `Mode` pins `guided` rather than being read, `Boost: ultra-craft` is stamped into
 the contract, step 1's research is LIVE and dated, the reference board is confirmed before step 2,
 `creative-director` and `craft-reviewer` dispatch at the boosted tier, and step 8 runs. The token is
@@ -102,7 +102,7 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    **Finish the content source before either brief is written**, so both carry the client's own words
    instead of averaging toward the category. When the brief named a site, or the fork surfaced one,
    RETRIEVE it. A 403, 5xx or empty document ESCALATES to a real browser when one is available — the
-   ladder in `skills/ultra-craft/references/research-mandate.md` under "When a fetch fails" **binds at
+   ladder in `${CLAUDE_PLUGIN_ROOT}/skills/ultra-craft/references/research-mandate.md` under "When a fetch fails" **binds at
    every tier**, boosted or not. **Every brief-named URL, repo path and attached file gets a row** in
    that artifact's Sources table with its `Method` and date, fetched or failed; a named source with no
    row is a finding at every tier, because a brief-named URL is a supplied input rather than research —
@@ -180,7 +180,7 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
      imperatives · 2–3 `NEVER "<literal>"` items, the exact strings THIS product does not say. Same
      lane and same one-line shape as `Banned vocabulary:`, and drawn from the concept deck's editorial
      voice rather than invented here. Shape, the four dimensions and the standing split:
-     `skills/creative-direction/references/voice-contract.md`. **Standing: `gate` for the line and for
+     `${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/voice-contract.md`. **Standing: `gate` for the line and for
      at least one NEVER** (`divergence.mjs`'s `voice-contract` assertion FAILs a resolved build task
      without them, and `copy-register` greps the literals in shipped copy); the voice ITSELF — person,
      band, fragment rules — is **agent-graded**, the reviewer's read. An adjective is not a value: a
@@ -191,10 +191,14 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    (tier 4), or the Vector tier (Lottie/Rive). **Scroll-driven** → `scroll-orchestration`; a
    scroll ACT's budget and three required states are in `references/scroll-acts.md`, and a
    play-forward sequence is an entrance, not a signature. Five surfaces route to a file under
-   `skills/motion-tiers/references/`: **route / page transitions** → `page-transitions.md` ·
+   `${CLAUDE_PLUGIN_ROOT}/skills/motion-tiers/references/`: **route / page transitions** → `page-transitions.md` ·
    **focal / variable-font type** → `kinetic-typography.md` · **pointer micro-interactions** →
    `interaction-fx.md` · **real 2D physics** → `physics-motion.md` · **postprocessing / shaders** →
-   `webgl-effects.md`. **Data-dense surfaces** → `information-design`.
+   `webgl-effects.md`. **Data-dense surfaces** → `information-design`. **A kit primitive before
+   hand-rolled code:** a surface whose effect the motion kit covers (reveal, stagger, counter,
+   marquee, magnetic, tilt, split text, view transition, spring, scroll progress) names it on the
+   `Motion:` line as `kit:<primitive>`, unless the catalog in
+   `${CLAUDE_PLUGIN_ROOT}/skills/motion-tiers/references/motion-kit.md` says a library tier wins for that surface.
 
    Then fold in the cross-cutting decisions: each tier's `prefers-reduced-motion` and reduced-bundle
    fallback; the **cumulative** motion-JS budget, one heavy engine eager and the rest lazy
@@ -207,7 +211,10 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
 6. **Build.** Pass the build task — the section ledger's choices when step 3 ran, step 4's
    `Assets / provenance:` and `Components / provenance:` lines, and step 5's six lines — to
    `/ui-ux:build`, applying `design-tokens` and, for data-dense CRM/SaaS surfaces,
-   `information-design`. When step 0 wrote `preserve.json`, the dispatch also carries its `approved`
+   `information-design`. **Kit primitives land first:** install every `kit:` primitive the `Motion:`
+   line names per `${CLAUDE_PLUGIN_ROOT}/skills/motion-tiers/references/motion-kit.md` § Install before the dispatch, which then carries the folder and
+   a usage snippet per primitive; a builder hand-writing an observer reveal or a marquee loop for a
+   `kit:` surface is a finding. Standing: recorded. When step 0 wrote `preserve.json`, the dispatch also carries its `approved`
    entries, each `item` → `change`, as the explicit asks: `ui-ux-engineer` applies those and keeps every
    other recorded value. ONE pass: layout and motion land together, because the signature and the
    scroll device are structural, not decoration applied afterwards. A section assigned to a registry
@@ -246,7 +253,7 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    what it pinned, N=3 as a CEILING sized to blast radius, composing
    `task-runner:verification-panels` when installed; no Workflow tool means ONE inline pass, labeled
    `inline heuristic pass — single model, uncorroborated`. The three rules the panel owes are in
-   `skills/ultra-craft/references/red-team-contract.md`. An unboosted run skips this entirely. (Proportionality law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository) "The four laws".)
+   `${CLAUDE_PLUGIN_ROOT}/skills/ultra-craft/references/red-team-contract.md`. An unboosted run skips this entirely. (Proportionality law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository) "The four laws".)
 
 ## Notes
 
