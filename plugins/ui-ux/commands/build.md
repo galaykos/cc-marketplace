@@ -26,6 +26,14 @@ convention.
    registry already present in the tree is a detection signal, not a suggestion — build in
    the one the project has rather than beside it; the UI layer is library-agnostic and no
    skill here gets to pick a second one.
+   Then list the components the app already has: from the project root run
+   `node "${CLAUDE_PLUGIN_ROOT}/scripts/component-reuse.mjs" <app root> --inventory --top 40` (it reads only)
+   and paste its table, the 40 most used, into the step 3 dispatch with the same command minus `--top 40`, its
+   plugin root written out, which lists the rest, and this rule: reuse or extend an existing component before
+   creating a new one; name any new component and why no existing one fit. A decided `Signature:` or
+   `Composition:` surface stays first-party, as the worker's furniture rule says. No components found, or the
+   script failed: say so in the dispatch. `/ui-ux:reuse` is the pass that extracts what is already repeated.
+   Standing: recorded. Nothing checks the worker kept the rule.
 
 2. When the stack is shadcn, ReUI or Aceternity and a registry MCP is connected
    (shadcn's own server, or ReUI's hosted `mcp.reui.io` — load its tools via
@@ -50,7 +58,8 @@ convention.
    plugin as `ui-libraries:<skill>`), `design-tokens` for
    spacing/type/radius/elevation/motion
    from the scale (no magic numbers), and `shadcn-theming` when colors are in play. Inject
-   their Read paths: `${CLAUDE_PLUGIN_ROOT}/skills/design-tokens/SKILL.md` always, and
+   their Read paths: `${CLAUDE_PLUGIN_ROOT}/skills/design-tokens/SKILL.md` and
+   `${CLAUDE_PLUGIN_ROOT}/skills/component-api/SKILL.md` always, and
    `${CLAUDE_PLUGIN_ROOT}/skills/shadcn-theming/SKILL.md` with colors in play.
    When the request names a registry block to adapt, `references/registries.md` (step 2)
    governs the install. That registry's best-practice skill governs the block too when one

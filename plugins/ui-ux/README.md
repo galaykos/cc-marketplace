@@ -3,7 +3,8 @@
 UI/UX foundations. Per-stack skills cover **shadcn/ui** and **Tailwind**. Others cover
 design tokens, a theming system and motion best practices. A theme builder works with
 shadcn/ReUI/Aceternity, Tailwind, Astryx, or Bootstrap, and gives a live colour-preview
-URL. The plugin also ships `/ui-ux:build`, the WCAG 2.2 AA audit, and the
+URL. The plugin also ships `/ui-ux:build`, `/ui-ux:reuse` (find repeated markup and extract it into
+shared components), the WCAG 2.2 AA audit, and the
 ui-ux-reviewer / ui-ux-engineer / a11y-engineer agents.
 
 > **Install `ui-libraries` with this plugin — nothing does it for you.** The
@@ -49,6 +50,7 @@ Credit: the rule in `/ui-ux:build` and `ui-ux-engineer` that work on an existing
 |---------|--------------|
 | `/ui-ux:theme [brand-color-vibe-or-reference]` | Create or restyle a UI colour theme — shadcn/ReUI/Aceternity, Tailwind, Astryx (`defineTheme()`), or Bootstrap — with a live preview URL |
 | `/ui-ux:build [what-to-build]` | Build or restyle a UI component/layout via the ui-ux-engineer worker, applying the stack best-practice and token skills |
+| `/ui-ux:reuse [path] [--apply]` | Find markup repeated across files, class strings repeated as variants and near-duplicate components; you pick which to extract (headless: report only, or the top three by lines saved with `--apply`) and the ui-ux-engineer worker builds each shared component and rewrites every call site, checked by your project's own typecheck, lint, test and build |
 | `/ui-ux:audit [files-or-diff]` | Audit UI code against WCAG 2.2 AA — semantic structure, contrast, keyboard, focus, forms, ARIA — one line per violation with fix, blockers first, a manual-test list at the end, and the `a11y-engineer` worker offered to apply the fixes |
 
 ## Theme builder example
@@ -79,7 +81,9 @@ that looks great as a swatch can fail hard as a button.
 - **Skills**: shadcn-best-practices, shadcn-theming, tailwind-best-practices,
   design-tokens, theming-system, motion-best-practices, a11y-audit (the WCAG 2.2 AA
   checklist, so accessibility rules apply while writing markup, not only under the
-  audit command)
+  audit command), component-api (designing a reusable component: children and slots over
+  boolean flags, variants, controlled state, `asChild`, refs, when not to extract, with
+  React, Vue, Svelte and Blade spellings side by side)
 - **Agents**: ui-ux-reviewer, ui-ux-engineer, a11y-engineer (applies an audit's fix
   list, preferring native semantics over ARIA patches, each change tagged with its
   WCAG criterion). The reviewer and the engineer preload `a11y-audit` through the host's
@@ -99,11 +103,15 @@ that looks great as a swatch can fail hard as a button.
     to render the changed page at 375, 768 and 1280 px wide and read the console, or to
     say in one line why it cannot; you see one line naming the files. A browser call is a
     browser tool, or a Bash run of Playwright, Cypress, Dusk, an e2e or headless-browser
-    script, Lighthouse, pa11y, axe and kin. A finished subagent's edits count too, named
-    as a subagent's, including in an isolated worktree. It only prints, never blocks,
+    script, Lighthouse, pa11y, axe and kin. A subagent's Bash run counts only when it shows
+    the app opened: a local URL (`localhost`, `127.0.0.1`, a `.test` host) beside a browser
+    driver, in its command, in a heredoc that node or python reads, or in a script file it
+    runs; `npm run test:e2e` alone is a script name, not a check, and a subagent's `npx playwright test`,
+    `npx cypress run` or `php artisan dusk` whose URL lives in its config file never counts either. A finished subagent's edits
+    count too, named as a subagent's, including in an isolated worktree. It only prints, never blocks,
     when it is unsure a browser tool is set up, or when a request earlier in the session
-    was not taken up (until your second prompt after it, or a browser call or dev-server
-    start by the session itself; a subagent's do not count); while a background subagent
+    was not taken up (until your second prompt after it, a browser call, or a dev-server
+    start by the session itself; text inside a heredoc naming one does not count); while a background subagent
     is still doing UI work it says nothing. It never blocks the same edits twice, nor the
     stop right after its own block, nor files it already named since you last spoke
     (blocked or printed) or that a subagent checked in a browser before they were touched
@@ -134,6 +142,43 @@ that looks great as a swatch can fail hard as a button.
     class, or an arbitrary hex or px value. Old lines are left alone, and the contract's primitive
     folders and shell files are exempt. Silent without a contract. It misses classes split across
     lines or built at runtime, CSS files and Bash writes. Silence it with `CC_DESIGN_CONTRACT=off`.
+
+## Component reuse
+
+`scripts/component-reuse.mjs` reads a React (`.tsx`/`.jsx`), Vue, Svelte, Blade or HTML project, with
+no dependencies and nothing installed, and prints a ranked report (`--json` for one object). Its paths are
+relative to the nearest directory at or above the scanned one that holds `package.json` or `composer.json`,
+whose manifest also names the stack; a directory git ignores is read when you name it:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/component-reuse.mjs" .               # the full report
+node "${CLAUDE_PLUGIN_ROOT}/scripts/component-reuse.mjs" . --inventory   # only the component table (--top K: the K most used)
+node "${CLAUDE_PLUGIN_ROOT}/scripts/component-reuse.mjs" src --min-size 6 --top 5
+```
+
+- **Inventory**: every component with its props and how often it is used: exported React components (from
+  destructured params or their props type, `cva` variant keys included), Vue SFCs (`defineProps` or a `props`
+  option), Svelte (`export let` or `$props()`), Blade components under `resources/views/components` as
+  `<x-name>` with their `@props`.
+- **Repeated markup**: element trees of four or more elements (`--min-size`) that match in tag structure and
+  classes, with text and attribute values set aside, in two files or three places. Each comes with a proposed
+  name, the props an extraction needs (the text and attributes that differ between copies) and the lines it
+  would save. Markup that is already an existing component's own becomes "use `<X>`"; several components
+  rendering the same markup become "merge".
+- **Repeated class strings**: five or more classes in three places, in any order, grouped with their near
+  variants and offered as a `cva`/`tv` variant when the project has one of those libraries.
+- **Near-duplicate components**: pairs that share 80% of their markup shape.
+- **Where components live**: up to three directories per framework, each with its `kind`, so an extraction
+  lands beside components of its own framework.
+
+`/ui-ux:reuse` turns the report into extractions, and `/ui-ux:build` hands its worker the inventory with the
+rule to reuse or extend an existing component before creating one. **Standing: gate** for the inventory (React,
+Vue, Blade), `extract` candidates and their props, class strings, each directory's framework, the manifest read
+from the project root and `--inventory --top` (`scripts/__tests__/component-reuse.test.sh`); **recorded** for
+Svelte, `reuse`, `merge`, near-duplicates and `--min-size`, which no case runs. Whether an extraction is right is
+agent-graded. **Limits:**
+markup built in plain `.js`/`.ts` files or render functions, uses through renamed imports, class names built
+at run time and Blade class-component props are not seen; files over 512 KB are skipped.
 
 ## The contrast checker
 

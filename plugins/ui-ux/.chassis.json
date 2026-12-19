@@ -15,7 +15,7 @@
     "lane": {
       "owns": "ui-implementation",
       "trigger": "work changes layout, breakpoints, spacing, colour, hierarchy, or component placement",
-      "yieldsTo": "-",
+      "yieldsTo": "ui-ux:a11y-engineer",
       "phase": "build"
     }
   },
