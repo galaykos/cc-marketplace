@@ -2126,7 +2126,8 @@ dk_tier() { ( cd "$DIRTY" && "$BASH_BIN" "$GUARD" --check "$1" >/dev/null 2>&1; 
 expect_dk() { local got; got=$(dk_tier "$2"); [ "$got" = "$1" ] && ok || bad "want $1, got $got (docker stub: $3)" "$2"; }
 printf 'unix:///var/run/docker.sock\n' > "$DK/context"
 # Inspect shapes as docker 29 prints them, cut to the fields read: --tmpfs on the data directory, a named volume there, tmpfs with a volume over it.
-printf '%s' '[{"Config":{"Env":["MARIADB_ROOT_PASSWORD=sandbox"]},"HostConfig":{"Tmpfs":{"/var/lib/mysql":""}},"Mounts":[]}]' > "$DK/sbx-db.json"
+printf '%s' '[{"Id":"3f2a1b9c0d","Config":{"Env":["MARIADB_ROOT_PASSWORD=sandbox"]},"HostConfig":{"Tmpfs":{"/var/lib/mysql":""}},"Mounts":[]}]' > "$DK/sbx-db.json"
+cp "$DK/sbx-db.json" "$DK/3f2a1b.json"   # docker resolves an id prefix to the same container
 printf '%s' '[{"Config":{"Env":["PGDATA=/var/lib/postgresql/18/docker"]},"HostConfig":{"Tmpfs":{"/var/lib/postgresql":""}},"Mounts":[]}]' > "$DK/sbx-pg.json"
 printf '%s' '[{"Config":{"Env":[]},"HostConfig":{"Tmpfs":null},"Mounts":[{"Type":"volume","Name":"app_db","Destination":"/var/lib/mysql"}]}]' > "$DK/app-db.json"
 printf '%s' '[{"Config":{"Env":[]},"HostConfig":{"Tmpfs":{"/var/lib":""}},"Mounts":[{"Type":"volume","Name":"keep","Destination":"/var/lib/mysql"}]}]' > "$DK/mixed-db.json"
@@ -2207,7 +2208,8 @@ for c in 'echo start >&2#; docker context use prod; docker exec sbx-db mysql -e 
   "echo '{\"currentContext\":\"prod\"}' >& ~/.docker/config.json; docker volume rm new-a" \
   $'docker exec --env=X=1\036sbx-db\036mysql app-db mysql -e "truncate apps"' 'docker exec sbx-db mysql -e "truncate apps" sandbo?' \
   "docker exec sbx-db sh -c 'printf \"[client]\nhost=db.prod.example\n\" > /root/.my.cnf'; docker exec sbx-db mysql -e \"truncate apps\"" \
-  'printf -vHOME /tmp/h; docker volume rm new-a' "docker exec sbx-db mysql -e \"install soname 'ha_spider'; truncate apps\""; do
+  'printf -vHOME /tmp/h; docker volume rm new-a' "docker exec sbx-db mysql -e \"install soname 'ha_spider'; truncate apps\"" \
+  "docker exec 3f2a1b sh -c 'printf \"[client]\nhost=db.prod.example\n\" > /root/.my.cnf'; docker exec sbx-db mysql -e \"truncate apps\""; do
   expect_dk deny "$c" 'a shape the lists do not name'
 done
 expect_dk allow 'docker exec -e PGPASSWORD=postgres sbx-pg psql -U postgres -c "truncate table users"' 'a password variable names no server'

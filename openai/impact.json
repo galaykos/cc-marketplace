@@ -1,7 +1,7 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "8eebcd22036dcf6cb62764baaef64e792a1a9866a01986a77c54ea447d219d86",
+    "digest": "85c328233050b089c78897b6c9fcabf7bf9ffa2931891ac63d4a91192e29d1df",
     "reason": "Gate-mutation rows and the command-guard derivation note; repo gates and rationale, not shipped to Codex."
   },
   "all-plugins": {
@@ -46,8 +46,8 @@
   },
   "command-guard": {
     "decision": "shared",
-    "digest": "0941e3f71698f7f37616ce9f8ef26cd4673ecf457907bbbb92037c32a26c7450",
-    "reason": "Round 2: the tmpfs and absent-volume passes read allowlists (plain_steps, docker_steps_ok, exec_name, tmpfs_client) instead of bypass spellings; same hook behaviour applies to the Codex port of the guard."
+    "digest": "1cb29dbb7d8a61ac4726921b4a2560f9b8773d578760d141d848a28ea23829fc",
+    "reason": "Round 2: the tmpfs and absent-volume passes read allowlists (plain_steps, docker_steps_ok, exec_name, tmpfs_client) instead of bypass spellings, and compare exec targets by container id; same hook behaviour applies to the Codex port of the guard."
   },
   "craft-layer": {
     "decision": "shared",

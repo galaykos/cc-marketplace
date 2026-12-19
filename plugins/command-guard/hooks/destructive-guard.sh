@@ -1802,7 +1802,7 @@ plain_steps() { # raw command
 # shell is tmpfs_client's shape on a container tmpfs_container accepts, and no other exec runs in that container. Anything else refuses.
 SQL_SHELL_RE='(^|[^A-Za-z0-9_.-])(mysql|mariadb|psql|pgcli|mycli|usql|mysqlsh|sqlcmd|mongosh|mongo|redis-cli|clickhouse-client|cockroach)([^A-Za-z0-9_-]|$)'
 docker_steps_ok() { # raw command
-  local steps line a w i TC_NAME TC_DD EX_NAME EX_AT dbs=" " others=" "
+  local steps line a w i TC_NAME TC_DD TC_ID EX_NAME EX_AT dbs=" " others=" "
   steps=$(plain_steps "$1") && [ -n "$steps" ] || return 1
   while IFS= read -r line; do
     IFS=$'\036' read -ra a <<< "$line"
@@ -1826,14 +1826,21 @@ docker_steps_ok() { # raw command
     esac
     case "${a[0]:-} ${a[1]:-} ${a[2]:-}" in 'docker exec '*|'docker container exec') exec_name "${a[@]}" || return 1 ;; *) EX_NAME="" ;; esac
     if [[ $line =~ $SQL_SHELL_RE ]]; then
-      tmpfs_client "${a[@]}" && tmpfs_container "$TC_NAME" "$TC_DD" || return 1
-      dbs="$dbs$TC_NAME "
+      tmpfs_client "${a[@]}" && TC_ID=$(tmpfs_container "$TC_NAME" "$TC_DD") || return 1
+      dbs="$dbs$TC_NAME $TC_ID "
     elif [ -n "$EX_NAME" ]; then
       others="$others$EX_NAME "
     fi
   done <<< "$steps"
-  # Any other program run in a database container can change what its client reaches (an option file, a hosts entry).
-  for w in $others; do case "$dbs" in *" $w "*) return 1 ;; esac; done
+  # Any other program run in a database container can change what its client reaches (an option file, a hosts entry). Compared by
+  # the id docker resolves too, since an id prefix names the same container; a name docker does not know runs nothing.
+  [ "$dbs" != " " ] || return 0
+  for w in $others; do
+    case "$dbs" in *" $w "*) return 1 ;; esac
+    i=$(docker container inspect -- "$w" 2>/dev/null | jq -r '.[0].Id // empty' 2>/dev/null)
+    [ -n "$i" ] || continue
+    case "$dbs" in *" $i "*) return 1 ;; esac
+  done
   return 0
 }
 
@@ -1921,17 +1928,18 @@ tc_value() { # my|pg, option, its value
   esac
 }
 
-# 0 when the container keeps that data directory (PGDATA, else /var/lib/postgresql/data, when empty) on tmpfs with no volume or bind
-# mount over or in it, and its env names no other server.
+# 0, printing its id, when the container keeps that data directory (PGDATA, else /var/lib/postgresql/data, when empty) on tmpfs with no
+# volume or bind mount over or in it, and its env names no other server.
 DB_HOST_ENV_RE='^(PGHOST|PGHOSTADDR|PGSERVICE|PGSERVICEFILE|MYSQL_HOST)='
 tmpfs_container() { # container, data directory
-  docker container inspect -- "$1" 2>/dev/null | jq -e --arg dd "$2" --arg he "$DB_HOST_ENV_RE" '
+  docker container inspect -- "$1" 2>/dev/null | jq -er --arg dd "$2" --arg he "$DB_HOST_ENV_RE" --arg n "$1" '
     .[0] as $x
     | (if $dd != "" then $dd else ([($x.Config.Env // [])[] | select(startswith("PGDATA=")) | ltrimstr("PGDATA=")][0] // "/var/lib/postgresql/data") end) as $d
     | def under($p): ($p | rtrimstr("/")) as $q | $d == $q or ($d | startswith($q + "/"));
       ($x.Config.Env // [] | any(.[]; test($he)) | not)
       and ([($x.HostConfig.Tmpfs // {} | keys[]), (($x.Mounts // [])[] | select(.Type == "tmpfs") | .Destination)] | any(.[]; under(.)))
-      and ([($x.Mounts // [])[] | select(.Type != "tmpfs") | .Destination] | all(.[]; (under(.) or startswith($d + "/")) | not))' >/dev/null 2>&1
+      and ([($x.Mounts // [])[] | select(.Type != "tmpfs") | .Destination] | all(.[]; (under(.) or startswith($d + "/")) | not))
+    | if . then ($x.Id // $n) else empty end' 2>/dev/null
 }
 
 # The words of one raw segment into the caller's a; 1 when plain_steps refuses it or finds more than one step. The walk cuts 2>&1 at its &,
@@ -1949,7 +1957,7 @@ segment_words() { # raw segment
 tmpfs_db() { # raw segment
   local a TC_NAME TC_DD
   segment_words "$1" || return 1
-  tmpfs_client "${a[@]}" && docker_is_local && tmpfs_container "$TC_NAME" "$TC_DD"
+  tmpfs_client "${a[@]}" && docker_is_local && tmpfs_container "$TC_NAME" "$TC_DD" >/dev/null
 }
 
 # 0 when a raw segment is docker volume rm [-f] of literal names, none of which exists on this machine's docker as the command is judged:
