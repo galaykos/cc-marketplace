@@ -12,3 +12,5 @@ secret-scanning-aws-akia	plugins/secret-scanning/hooks/patterns.tsv	(A3T[A-Z0-9]
 ask-ledger-second-block	plugins/ask-ledger/hooks/gate.sh	if grep -qixF -- "$name" "$dir/asked" 2>/dev/null; then	if false; then	bash plugins/ask-ledger/scripts/__tests__/gate-hook.test.sh
 hook-footprint-stray-write	plugins/skill-router/hooks/route.sh	  [ -n "$cwd" ] && [ -d "$cwd" ] || exit 0	  [ -n "$cwd" ] && [ -d "$cwd" ] || exit 0; : > "$cwd/STRAY-WRITE"	bash scripts/smoke/plugin-data-state-tests.sh
 agent-trigger-any-description	scripts/lib/plugin-checks.sh	grep -q '^description:.*\(Delegate when\|PROACTIVELY\|Spawned by\)' <<<"$fm"	grep -q '^description:.*' <<<"$fm"	bash scripts/smoke/validate-fixtures/gate-fixtures-check.sh
+command-guard-steps-allowlist	plugins/command-guard/hooks/destructive-guard.sh	  docker_steps_ok "${WHOLE_RAW:-}"	  true	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh
+command-guard-tmpfs-sql-reach	plugins/command-guard/hooks/destructive-guard.sh	      ! [[ $lc =~ $TC_AWAY_RE ]] ;;	      true ;;	bash plugins/command-guard/scripts/__tests__/destructive-guard.test.sh

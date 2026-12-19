@@ -2184,6 +2184,33 @@ for c in 'docker context use prod && docker volume rm app_pgdata' 'docker contex
   'source prod-docker.env && docker exec sbx-db mysql -e "truncate apps"' 'docker compose --env-file prod.env ps; docker exec sbx-db mysql -e "truncate apps"'; do
   expect_dk deny "$c" 'an earlier step moves docker or the container'
 done
+# Review round 2: the passes read lists of known shapes, so a spelling no list names refuses them (host spellings, a client command or
+# SQL that reaches another server, a pipe, an earlier step this guard does not know, a redirect into a file).
+for c in 'docker exec sbx-pg psql "hostaddr=10.0.0.9 dbname=app" -c "truncate table users"' 'docker exec sbx-db mysql -wh db.prod.example -e "truncate apps"' \
+  'docker exec sbx-db mysql -sNh db.prod.example -e "truncate apps"' 'docker exec sbx-db mysql --ho=db.prod.example -e "truncate apps"' \
+  'docker exec sbx-pg psql -d postgresql://db.prod.example/app -c "truncate table users"' 'docker exec -e PGHOST sbx-pg psql -c "truncate table users"' \
+  'docker exec sbx-db mysql -e "connect app db.prod.example; truncate apps"' 'docker exec sbx-pg psql -c "\c host=db.prod.example" -c "truncate table users"' \
+  "docker exec sbx-pg psql -c \"select dblink_exec('host=db.prod.example dbname=app', 'truncate users')\"" \
+  "docker exec sbx-db mysql -N -e \"select 'drop table users;'\" | docker exec -i app-db mysql" \
+  'docker exec sbx-db mysql -e "truncate apps"; docker exec -i app-db mysql -e "select 1"' 'docker exec -i sbx-db mariadb -e "truncate apps" 2>&1 > /tmp/out' \
+  '`docker context use prod` && docker volume rm new-a' 'docker context update default --docker host=ssh://prod && docker volume rm new-a' \
+  'declare -x $(cat prod.env) && docker volume rm new-a' 'make docker-prod && docker volume rm new-a' './switch-context.sh; docker exec sbx-db mysql -e "truncate apps"' \
+  "echo '{\"currentContext\":\"prod\"}' > ~/.docker/config.json; docker volume rm new-a" 'docker exec sbx-app docker context use prod; docker volume rm new-a'; do
+  expect_dk deny "$c" 'a shape the lists do not name'
+done
+expect_dk allow 'docker exec sbx-pg psql -X -v ON_ERROR_STOP=1 -U postgres -d app -c "truncate table users"' 'psql options the list names'
+expect_dk allow 'docker exec -i sbx-db mariadb -N -B --user=root --password=sandbox sandbox -e "truncate apps" 2>&1' 'mariadb options the list names, an fd redirect'
+expect_dk allow 'docker volume rm new-a 2>&1 # scratch' 'a redirect to an fd and a comment'
+# The round-2 review: a redirect whose target bash reads differently, a byte the reader splits on, a glob, an exec that rewrites the
+# database container's client config, printf -v moving HOME, a storage engine that reaches another server.
+for c in 'echo start >&2#; docker context use prod; docker exec sbx-db mysql -e "truncate apps"' \
+  "echo '{\"currentContext\":\"prod\"}' >& ~/.docker/config.json; docker volume rm new-a" \
+  $'docker exec --env=X=1\036sbx-db\036mysql app-db mysql -e "truncate apps"' 'docker exec sbx-db mysql -e "truncate apps" sandbo?' \
+  "docker exec sbx-db sh -c 'printf \"[client]\nhost=db.prod.example\n\" > /root/.my.cnf'; docker exec sbx-db mysql -e \"truncate apps\"" \
+  'printf -vHOME /tmp/h; docker volume rm new-a' "docker exec sbx-db mysql -e \"install soname 'ha_spider'; truncate apps\""; do
+  expect_dk deny "$c" 'a shape the lists do not name'
+done
+expect_dk allow 'docker exec -e PGPASSWORD=postgres sbx-pg psql -U postgres -c "truncate table users"' 'a password variable names no server'
 printf 'ssh://prod\n' > "$DK/context"
 expect_dk deny 'docker volume rm new-a' 'the current context is remote'
 expect_dk deny 'docker exec sbx-db mysql -e "truncate apps"' 'the current context is remote'

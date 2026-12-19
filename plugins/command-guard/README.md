@@ -80,13 +80,13 @@ cannot tell which `.env` a relative path lands on, so it denies.
 Two docker cases lose nothing, read from this machine's daemon only after a deny row or the no-`WHERE`
 ask matched (about 25 ms): SQL through `docker exec <container> mysql|mariadb|psql` when that container
 keeps its data directory on tmpfs (`docker run --tmpfs /var/lib/mysql`) with no volume over it and the
-client names no other server in a spelling the guard reads (a word starting `-h` or `--host`, a URI,
-`host=`, `PGHOST`; a grouped `-wh`, `hostaddr=` or `--ho=` is not read), and `docker volume rm` of names
+client uses only options the guard lists as local (any other option, a URI or conninfo database, a host
+variable or a statement with `connect`, `\c`, `dblink` or the like refuses it), and `docker volume rm` of names
 none of which exists yet (`docker volume create x && … docker volume rm x`). Both deny again when the
 command may reach another daemon (`-H`, `--context`, `DOCKER_HOST` anywhere in it, a non-unix current
-context), runs elsewhere (`ssh`, `sudo`, a shell inside the container), or has a step that can move docker
-or replace the container (`docker context use`, `source`, `.`, `export`, `eval`, `--env-file`, `docker
-run|create|rm|rename|start|restart|compose`). `docker compose down -v` stays denied: a
+context), runs elsewhere (`ssh`, `sudo`, a shell inside the container), or has any step outside a short
+list of docker reads, `docker exec` and plain readers: a script, `make`, `docker context`, `export`, a pipe, a
+substitution, a variable or a redirect into a file. `docker compose down -v` stays denied: a
 compose file under `/tmp` can carry a live project's `name:`, and `-p` is often a variable.
 
 Since 0.12.0 a plain `rm` of a **file nobody can rebuild** asks when git cannot give it back:

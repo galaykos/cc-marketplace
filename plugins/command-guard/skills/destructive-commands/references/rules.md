@@ -260,20 +260,26 @@ Residual: a path through a symlink the command itself planted inside the directo
 
 Also what this machine's docker shows loses nothing, read from the daemon only after a deny row or the
 unscoped-SQL ask matched (two docker calls, about 25 ms): an executed `DROP`, `TRUNCATE` or unscoped
-`DELETE`/`UPDATE` run as `docker exec [options] <container> mysql|mariadb|psql …`, the client naming no other
-server in a spelling read here (a word starting `-h` or `--host`, a `://` URI, a `host=` or `service=`
-conninfo, a `--defaults…file` or `--login-path`, or `PGHOST`/`PGHOSTADDR`/`PGSERVICE`/`MYSQL_HOST` in the
-exec's or the container's env), when that container keeps
+`DELETE`/`UPDATE` run as `docker exec [-i -t -d -u -w -e] <container> mysql|mariadb|psql …` with only options
+listed as local (mysql and mariadb: `-u`, `-p`, `-D`, `-e`, `-N`, `-B`, `-s`, `-t`, `-v`, `-r`, `-E`, `-f`, `-q`,
+`-n` and their long forms, `--default-character-set`; psql: `-U`, `-d` with a plain name, `-c`, `-v name=value`,
+`-X`, `-q`, `-t`, `-A`, `-a`, `-e`, `-b`, `-E`, `-n`, `-x`, `-1`, `-w` and their long forms) and a plain name
+for the database; no `PG*`, `MYSQL*` or `MARIADB*` variable but `PGPASSWORD`, `PGUSER`, `MYSQL_PWD` handed to the exec, no `PGHOST`, `PGHOSTADDR`,
+`PGSERVICE`, `PGSERVICEFILE` or `MYSQL_HOST` in the container's env, and no statement holding a backslash,
+`://`, `host=` or the word `connect`, `connection`, `source`, `system`, `pager`, `program`, `server`,
+`federated`, `spider`, `install`, `dblink…` or `…fdw`; when that container keeps
 the client's data directory (`/var/lib/mysql`; `PGDATA`, else `/var/lib/postgresql/data`) on tmpfs
 (`docker run --tmpfs /var/lib/mysql`) with no volume or bind mount over or inside it; and `docker volume rm
 [-f]` of literal names none of which exists as the command is judged, since whatever it removes the same
 command made. Both read the daemon as it stands before the command runs, so neither holds when the
 command may reach another daemon, runs elsewhere or can change what it reaches first: a `-c` or
 `--config` before a docker verb; a `-H`, `--host`, `--context`, `DOCKER_HOST`, `DOCKER_CONTEXT` or
-`DOCKER_CONFIG` anywhere in the command; a step that can move docker or replace the container (`docker
-context use|create`, `source` or `.` of a file, `eval`, `export`, `--env-file`, `docker
-run|create|rm|rename|start|restart|compose`, `container` spellings too), anywhere in the command; a
-hook-env `DOCKER_HOST` or current context that is not a unix socket; anything but variable assignments
+`DOCKER_CONFIG` anywhere in the command; any step of the whole command outside a list (`docker exec`,
+`ps`, `logs`, `inspect`, `volume create|inspect|ls|rm`, `container exec|inspect|ls|logs`, `echo`, `printf`
+without `-v`, `true`, `sleep`, `test`, `cd`, `grep`, `head`, `tail`, `wc`, `cat`, `jq`, each optionally behind
+`timeout`), a later word naming `docker`, a pipe, a backtick, a `$` but `$?`, `( ) { } < * ? [`, a control byte,
+a redirect to anything but `/dev/null` or a descriptor, a `VAR=` word, a SQL client step on a container that
+is not tmpfs as above, or another program run in that container; a hook-env `DOCKER_HOST` or current context that is not a unix socket; anything but variable assignments
 before `docker` (`sudo`); or a string `ssh` or a container runs. `docker compose
 down -v` is not looked up: a compose file under `/tmp` can carry a live project's `name:`, and `-p` is
 often a variable, so its volumes stay denied.
@@ -423,11 +429,11 @@ hands over, `unlink`, and `/bin/rm`.
 The docker reads trust the daemon this hook reaches: a `DOCKER_HOST` only the Bash tool's shell profile
 exports is not seen, nor a volume another process creates between the judgment and the `rm`, nor a host
 set in the container's client option file (`my.cnf`, `pg_service.conf`); SQL over several lines in
-quotes, in a heredoc, behind `sh -c` in the container or through a published port still denies. Not read
-as another server: a grouped short option (`-wh`), a `hostaddr=` conninfo, an abbreviated `--ho=`. Nor is
-the tmpfs reading undone when the statement's output is piped into another client, which may run it
-against another server. The earlier-step check reads this command's
-text: a shell function or alias named `docker` is not seen. A secrets file a tool made earlier in the
+quotes, in a heredoc, behind `sh -c` in the container or through a published port still denies. A
+FEDERATED or foreign table already in the tmpfs database, a `~/.psqlrc` or `my.cnf` in the container that
+connects elsewhere, and a program in another container that runs a file the statement wrote are not
+seen. The step list reads this command's text: a shell function or alias named `docker`, or named as a listed
+client or reader, is not seen. A secrets file a tool made earlier in the
 session is judged like any other (`rm .env.<tool>_override` by bare name is denied): its birth time
 cannot show who made it, since `sed -i` or an editor's safe-write gives a live `.env` a new one.
 

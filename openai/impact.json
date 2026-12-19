@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "08cdfab5d3a390878e5e2b952751d4b5b038607c73daf300472be82f8d287033",
-    "reason": "Gate data, smoke harnesses, derivation notes and the prompt-shape block of Claude hooks; no build input reads them."
+    "digest": "8eebcd22036dcf6cb62764baaef64e792a1a9866a01986a77c54ea447d219d86",
+    "reason": "Gate-mutation rows and the command-guard derivation note; repo gates and rationale, not shipped to Codex."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -46,8 +46,8 @@
   },
   "command-guard": {
     "decision": "shared",
-    "digest": "c82bd049d5bec090dbd88ac94fb28b34cb558a9bb6c5708d4dc39c9a6dfc1d70",
-    "reason": "destructive-guard.sh is the Codex check-command hook. The tmpfs container and same-command volume allowances carry over; both refuse when the command switches docker context, sources or exports, or runs another docker run/rm/compose step. Env-file checks are unchanged from 0.12.1."
+    "digest": "0941e3f71698f7f37616ce9f8ef26cd4673ecf457907bbbb92037c32a26c7450",
+    "reason": "Round 2: the tmpfs and absent-volume passes read allowlists (plain_steps, docker_steps_ok, exec_name, tmpfs_client) instead of bypass spellings; same hook behaviour applies to the Codex port of the guard."
   },
   "craft-layer": {
     "decision": "shared",
