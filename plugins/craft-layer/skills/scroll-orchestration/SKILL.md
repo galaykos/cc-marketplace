@@ -76,7 +76,8 @@ breaking anchor links and keyboard scroll.
   fake smoothing — that breaks `sticky` and every pinned ScrollTrigger.
 - Resync on SPA route change: a client-side navigation can desync Lenis from native
   scroll (a collapsing pin-spacer is the usual cause), so reset BOTH in a rAF and call
-  `ScrollTrigger.refresh()`. This is the seam with `page-transitions`; the full rule is
+  `ScrollTrigger.refresh()`. This is the seam with page transitions
+  (`../motion-tiers/references/page-transitions.md`); the full rule is
   the SPA-route-change gotcha in
   `../motion-tiers/references/gotchas.md` — apply it, do not
   re-bake it.

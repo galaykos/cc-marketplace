@@ -1308,6 +1308,10 @@ fails and B and C both hold one; or B drops its lock while it is set aside and t
 writes unlocked after ~0.4 s until it is stale. Neither is closed (a second O_EXCL file around the break would need a stale rule
 of its own); the cost is a lost marker line, one extra block or note.
 
+### 2026-12-18: workers waiting on background work, and no delete-by-hand lines
+
+From the 2026-12-18 harvest of 12 product sessions (hindsight report, gitignored): the run clause blocked while dispatched agents were still out (an agent's notification saying it "is waiting on its own background work" was read as a hand-back), and two lines told the model to delete task-runner's run file by hand. Such an agent now counts as in flight until it hands back or notifies again; the other-branch note and the no-gate-pass block point to `register-run.sh`, which replaces the run file when the next run registers, and the other-branch note reaches the person only. A pause or question turn prints one line about what the run owes. Replay of real transcript tails: 7 of 10 blocks now let the stop end; a stop after the hand-back still blocks. Residuals: an agent killed after its "waiting" notification keeps the hold while that line sits in the last 4,000 transcript lines; main-thread background work whose command names no check still blocks; `gate.test.sh` still hangs at the lock-race case inside a Claude Code session, so the cases after it did not run here.
+
 ## plugins/candor/hooks/mode.sh
 
 ### Header: the shebang
@@ -1488,6 +1492,10 @@ per-prompt cost (bytes, before → after: 655 → 882, 654 → 763, 654 → 845)
 - The Claude Code words and `ctx` are skill-router 0.35.2's (`plugin-skill-router.md`, "The machinery refusal needs a Claude Code word"), with candor for skill-router. The guard's nouns here include skill and command, which that rule does not cover; they still block alone.
 - A wrong switch writes a level that outlasts the session, while a missed one costs a `/candor:level`. So a missing Claude Code word is not enough here: "fix the hook that turns terse mode on" and "test the hook with terse mode on" hold none and match the on trigger. The first cut listed wordings to refuse (terse beside the noun, or after a connective), and review found six it missed. The rule is now the reverse: beside a plugin, hook or reminder edit, only a clause that is nothing but the request counts.
 - Clauses end at punctuation, not at "and" or "then": "fix the hook to read the level and turn on terse mode" may describe the hook.
+
+### Relays and frames (2026-12-18)
+
+The budget line is the user's chosen output mode, so it stays wherever the reply reaches a person: typed prompts, task notifications, hand-backs, CI events, status reminders, /loop ticks, a channel mention. The exception is a coordinator relay (`<hc from=…>…</hc>`) with nothing typed after it: the worker answers the coordinator, not a person. It drew 82 of the 6,515 budget lines in the main-session transcripts of 2026-12-01 to 12-18, and all 77 distinct relays replayed were bare. Text typed after the relay keeps the line, and an unclosed relay counts as all relay. The grammar is the prompt-shape block's `cc_prompt_unrelay`, shared with taskmaster's relayQuiet. Switching still reads a relay: no relay in the corpus asked for a switch. Standing: gate (`mode-hook.test.sh`, the relay and frame cases).
 
 ## plugins/candor/hooks/preamble.sh
 

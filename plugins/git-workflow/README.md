@@ -6,7 +6,8 @@ change. Development branches end with a structured finish: verify, present optio
 merge, PR or park, then clean up. Review-exchange rigor applies on both sides of a code
 review. A guard keeps AI attribution out of git history. A check asks before
 `gh pr merge` while the pull request's CI is not green. Before work is called done, one
-script reads what is still open across the repository, not just the branch.
+script reads what is still open across the repository, not just the branch. Another combines
+several branches or PRs into one, in order, and stops at the first conflict.
 
 ## Install
 
@@ -153,6 +154,28 @@ on the pull request underneath. The script prints each of those, then a Left lis
   "not checked" and the Left list carries it), markers outside the list, and file names git
   quotes (non-ASCII), whose changed lines are not scanned.
 
+## Several PRs into one, and stacked branches
+
+Ask for one PR in place of several ("a mega PR"), or for the next milestone from a branch not yet
+merged, and `branch-completion` covers it. `scripts/combine-branches.sh --base origin/main --into
+combined/<name> 12 13 feature/x` makes a new branch from the base and merges each source in order
+with `--no-ff`: a file every source edits is resolved once and CI runs once, instead of each merge
+conflicting the next. A PR number merges the head commit `gh` names, so fetch first. It stops at the
+first conflict, naming the branch and the files, with the merge left in progress to resolve. It never
+pushes, opens, closes or deletes: it prints the push, a `gh pr create` whose body lists the sources in
+order, and a `gh pr close` for each source PR, to run once the combined PR has merged.
+
+- **Refuses, changing nothing.** Uncommitted or untracked files (the merges run in this checkout), an
+  operation in progress, or an `--into` name that exists here or on a remote: exit 3. A base or source
+  that is not a branch, a PR that is not open or whose head is not fetched, `gh` missing or failing:
+  exit 4.
+- **Not caught.** Anything since the last fetch (a local branch behind its upstream merges as it is,
+  and the script says so), a source PR's own base, and whether the combined tree passes its checks.
+
+For a stack, the skill cuts m2 from m1 with its PR based on m1. Once m1 merges it checks where m2's PR
+points and retargets it; when m1 was squash- or rebase-merged, `git rebase --onto origin/main m1 m2`
+runs first, before anything deletes m1.
+
 ## What has teeth
 
 Standing markers per the marketplace convention (see
@@ -172,6 +195,8 @@ Standing markers per the marketplace convention (see
 | a suite pass reused by finish | **gate** for the freshness rule; **recorded** for the finish step that calls it | `scripts/__tests__/receipt-fresh.test.sh` drives the reader; a change the Misses line above names still reads fresh |
 | open inline review threads of a PR (`scripts/review-threads.sh`, cited by the review-exchange skill) | **gate** for the listing; **recorded** for re-verifying, replying and resolving only after the push and the user's go-ahead | `scripts/__tests__/review-threads.test.sh` drives it with a fake `gh` returning recorded GraphQL JSON: the unresolved filter, outdated threads, bot authors, an injected instruction printed as quoted data, the 100-thread note, every exit code; the script never replies or resolves |
 | what is still open across the repository (`scripts/where-we-stand.sh`, run by the where-we-stand skill and branch-completion's evidence step) | **gate** for the output; **agent-graded** for running it and reporting all of it | `scripts/__tests__/where-we-stand.test.sh` builds repositories with an upstream, a stacked branch, a stash, other worktrees (linked, a tool's, a bare layout), TEMP code at column 1 and after a blank line, an untracked migration, a squash merge, a conflicted merge, no first commit and 305 untracked files, with a fake `gh` for stacked, flat, lost-base, signed-out and failing listings, and asserts each line and every exit code |
+| combining branches or PRs into one (`scripts/combine-branches.sh`, named by branch-completion) | **gate** for the script; **recorded** for running it and for the order push, merge, close | `scripts/__tests__/combine-branches.test.sh` builds a bare origin and a clone with clean, conflicting, stacked and behind-upstream branches and a fake `gh`: a chain with a PR by number, an already-contained source, a conflict stop, a merge a hook refuses, dirty and existing-name refusals, a base, source or PR that does not resolve, every exit code, nothing pushed or deleted, and the printed push and `gh pr create` run as printed |
+| a stacked branch: m2 cut from m1, retargeted or rebased `--onto` once m1 merges | **recorded** | prose in branch-completion; nothing reads it back |
 | which `[gone]` branches clean-gone offers to delete together | **gate** for the classification; **recorded** for the pick | `scripts/__tests__/gone-branches.test.sh` builds merged, squash-merged, rebase-merged, deleted-unmerged, committed-after-push and dirty-worktree branches and asserts each one's class |
 
 Fail-open, deliberately, both hooks: missing `jq`, unparseable input, any internal error —

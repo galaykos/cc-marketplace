@@ -3,6 +3,10 @@
 All notable changes to the `secret-scanning` plugin. Entries start at 0.5.0; earlier
 releases were not recorded here and are not reconstructed.
 
+## 0.20.2 — 2026-12-18
+
+- **A value that says it is a fixture passes.** The placeholder words gain `fixture`; a provider token such as `ghs_…` holding the run `0123456789` passes, while a URL password or an assigned value holding it still denies; and a URL password that starts with `<`, such as a `<password>` template, passes, as `${VAR}` already did. A URL credential is now judged from its password on, so a placeholder word in its user name (`fixtures`, `example_svc`) no longer releases a real password, in every reader of `patterns.tsv`, the prompt mask included. Standing: gate — `scan-hook.test.sh`, `pattern-parity.test.sh`.
+
 ## 0.20.1 — 2026-12-18
 
 - **The commit block says where its off switch works.** A model that was told `CC_SECRET_COMMIT_SCAN=off turns this check off` typed it in front of `git commit`, where it never reaches the hook, and the user had to commit by hand. The deny now says to ask the user to commit by hand, or to set the switch in settings (`env`) or `/config`. Standing: gate — `scripts/__tests__/commit-scan.test.sh`.

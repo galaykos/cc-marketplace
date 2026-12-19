@@ -1,11 +1,13 @@
----
-name: kinetic-typography
-description: Use when animating type — kinetic or variable-font headlines, weight/width axis animation, rotating phrase cross-fades, split-text reveals — or when a review flags type that moves without earning it or lacks a reduced-motion path.
----
+# Kinetic typography — when type moves, and how
+
+Read on demand from `../SKILL.md` (§ Route the surface) when animating type — kinetic or
+variable-font headlines, weight/width axis animation, rotating phrase cross-fades,
+split-text reveals — or when a review flags type that moves without earning it or lacks a
+reduced-motion path.
 
 ## What this decides
 
-This skill decides WHEN type should move and animates the two net-new kinetic
+This reference decides WHEN type should move and animates the two net-new kinetic
 patterns — variable-font axes and rotating phrases. It does not re-teach how to
 split text into lines/words/chars, and it does NOT re-bake the invisibility and
 screen-reader traps; both live elsewhere and are referenced by path:
@@ -15,7 +17,7 @@ screen-reader traps; both live elsewhere and are referenced by path:
   re-implement. `split-type`, the old non-GSAP option, last published in 2023 —
   treat it as unmaintained.
 - Two traps, referenced not copied, in
-  `../motion-tiers/references/gotchas.md`: gotcha A
+  `gotchas.md`: gotcha A
   (gradient-clip on split letters → invisible) and gotcha C (`aria-label` only on
   a heading; on a `div`/`span`, a screen-reader-only copy plus `aria-hidden` pieces).
 
@@ -28,7 +30,7 @@ Kinetic type assumes a type system underneath it: fluid sizing that survives zoo
 `clamp()` with a rem floor, never raw `vw`), `text-wrap` used as enhancement only,
 optical sizing switched on, and fallback metrics matched so the face swaps in without
 shifting layout. An animated headline on top of a system missing those reads worse than
-static type would. Settle it before animating — `references/type-system.md`; the scale,
+static type would. Settle it before animating — `type-system.md`; the scale,
 line-heights, and measure stay `ui-ux:design-tokens`.
 
 ## The kinetic-type decision — does the motion earn its cost?
@@ -62,12 +64,12 @@ then animate the axis, not a swap between static weights.
 - Scroll: bind `--wght` / `--wdth` to scroll progress — CSS scroll-driven
   `animation-timeline: scroll()`, or GSAP ScrollTrigger `scrub` (see `gsap.md`)
   — so the headline thickens or widens as it enters. Scroll ORCHESTRATION
-  itself is owned by the `scroll-orchestration` skill, not this skill.
+  itself is owned by the `scroll-orchestration` skill, not this reference.
 - Hover / focus: transition `--wght` on `:hover` and `:focus-visible` for a
   weight/width lift on interactive words; keep it short and single-axis.
 - Cost: axis changes reflow the glyph, so restrict them to the focal element and
   a short duration. Payload + flash-of-wrong-weight caveats and the preload /
-  subset rules are in `references/variable-fonts.md`.
+  subset rules are in `variable-fonts.md`.
 
 ## Phrase cross-fade — rotating headline words
 
@@ -82,7 +84,7 @@ A fixed lead-in with one rotating slot ("We build ___" cycling real synonyms):
 - Rotation that runs past five seconds needs a visible pause control for every user
   (WCAG 2.2.2) — a hover or focus pause gives a touch user nothing — or it stops on
   its final word within five seconds. Standing: recorded.
-- Full pattern, timing, and the aria-live handling: `references/text-reveals.md`.
+- Full pattern, timing, and the aria-live handling: `text-reveals.md`.
 
 ## Split reveals — reference, do not re-implement
 
@@ -92,7 +94,7 @@ Per-line / word / char reveals are a mechanics problem already solved:
   `ui-ux:motion-best-practices`'s `references/gsap.md`. Pick one owner
   per element; revert on resize / unmount.
 - Two traps you MUST honour, held in
-  `../motion-tiers/references/gotchas.md` — reference,
+  `gotchas.md` — reference,
   never re-bake: gotcha A — a `background-clip:text` gradient word split into
   transparent child spans paints nothing; keep the accent word ONE gradient
   unit. Gotcha C — split spans make screen readers spell the word out. SplitText's
@@ -106,7 +108,7 @@ Animated type follows reading direction: on a `dir="rtl"` target, split / word r
 stagger right-to-left (reading order) and any entrance x-offset mirrors. But a number,
 metric, currency, or latin token embedded in a kinetic phrase is an **LTR-island**
 (`dir="ltr"`) — never reverse it, or `+212%` becomes `%212+`. The full decision + reuse of
-the i18n base rules: `../motion-tiers/references/rtl-bidi.md`.
+the i18n base rules: `rtl-bidi.md`.
 
 ## prefers-reduced-motion — mandatory on every pattern
 
@@ -122,17 +124,17 @@ polish.
 - The rotation `setInterval` is the most-missed violation — gate it before it
   starts, not inside the tick.
 - Gate both layers and land on the static final state — mechanism and the three ways
-  it is missed: `../motion-tiers/references/reduced-motion.md`.
+  it is missed: `reduced-motion.md`.
 
 ## References
 
-- `references/type-system.md` — the static contract: fluid `clamp()` vs zoom, `text-wrap`
+- `type-system.md` — the static contract: fluid `clamp()` vs zoom, `text-wrap`
   `balance`/`pretty` scope, optical sizing + superfamilies, the font-loading shift
   contract, and the desktop-vs-webfont licence trap.
-- `references/variable-fonts.md` — `@fontsource-variable` setup,
+- `variable-fonts.md` — `@fontsource-variable` setup,
   `font-variation-settings` with registered `@property` axes, animating axes on
   scroll + hover, and the flash-of-unstyled / wrong-weight payload caveat.
-- `references/text-reveals.md` — split-reveal and phrase cross-fade patterns;
+- `text-reveals.md` — split-reveal and phrase cross-fade patterns;
   defers split mechanics to `gsap.md` and the invisibility + aria traps to
   `motion-tiers/references/gotchas.md`.
 
@@ -147,6 +149,6 @@ polish.
 - **Reflowing rotator** — a rotating slot with no reserved box, so every word
   change jumps the line; or an empty first slot that renders blank with no JS.
 - **Re-baking references** — copying SplitText recipes from `gsap.md` or the
-  gradient / aria traps from `gotchas.md` into this skill instead of pointing.
+  gradient / aria traps from `gotchas.md` into this reference instead of pointing.
 - **Unguarded rotation** — a phrase interval or scroll axis tween with no
   `prefers-reduced-motion` gate; or an endless rotator with no pause control.

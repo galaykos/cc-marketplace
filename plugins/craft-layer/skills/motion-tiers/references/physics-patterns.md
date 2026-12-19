@@ -7,10 +7,10 @@
 > long-lived or heavy simulation prefer rapier. `@dimforge/rapier2d` published 0.21.0 on
 > 2026-09-25 — active. The API notes below were not re-read in this pass.
 
-Read on demand from the physics-motion SKILL. The spring/tween alternative (when NOT to
+Read on demand from `physics-motion.md`. The spring/tween alternative (when NOT to
 use physics) lives in `ui-ux:motion-best-practices`; the
 one-writer-per-property trap lives in
-`../../motion-tiers/references/gotchas.md`. This file is the
+`gotchas.md`. This file is the
 engine how-to.
 
 ## One world, one loop

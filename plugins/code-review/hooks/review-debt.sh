@@ -1,6 +1,6 @@
 #!/bin/bash
 # UserPromptSubmit, advisory: one line when 8+ code/config files or an auth path changed since this context's last review (a ship prompt: at once, untracked included), once per base and set of files; a review Agent/Task/Skill call (PostToolUse) moves the base, clears what was named and credits each file's content as it was then.
-# Skips docs, lockfiles, art, media, fonts and binaries; `guard` is auth only as a word (Guard.php, JwtGuard; not GuardPost). Misses: uncommitted work until a commit or ship verb; reviews by other names; what a review did not read; a rebase or branch switch resets the base; silent while .cc-artifacts/task-runner/active-run.json exists (.claude/task-runner/'s until that dir does), unless task-runner's run-state.sh calls the run idle over 24 h or another branch's; with no task-runner installed, a crashed run's stale one too. Off: CC_REMIND, CC_REVIEW_NUDGE.
+# Skips docs, lockfiles, art, media, fonts and binaries; `guard` is auth only as a word (Guard.php, JwtGuard; not GuardPost); a fixtures/, testdata/ or src/test/resources/ path never is. Misses: uncommitted work until a commit or ship verb; reviews by other names; what a review did not read; a rebase or branch switch resets the base; silent while .cc-artifacts/task-runner/active-run.json exists (.claude/task-runner/'s until that dir does), unless task-runner's run-state.sh calls the run idle over 24 h or another branch's; with no task-runner installed, a crashed run's stale one too. Off: CC_REMIND, CC_REVIEW_NUDGE.
 # Why, limits, history: rationale/derivations/plugin-code-review.md § plugins/code-review/hooks/review-debt.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -80,8 +80,8 @@ cc_option() {
 
 # Shared block templates/blocks/prompt-shape.md — edit there, re-paste byte-for-byte.
 # Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/prompt-shape.md
-# Prompt-shape tests for a UserPromptSubmit hook; each reads only its arguments (cc_prompt_unpaste, cc_prompt_auth_surface: stdin;
-#   cc_prompt_scheduled: the file it names) and writes nothing.
+# Prompt-shape tests for a UserPromptSubmit hook; each reads only its arguments (cc_prompt_unpaste, cc_prompt_unrelay,
+#   cc_prompt_auth_surface: stdin; cc_prompt_scheduled: the file it names) and writes nothing.
 # cc_prompt_frame <prompt>: status 0 when <prompt> opens as a harness frame or a host /loop tick, or a line opens with the hand-back marker.
 # cc_prompt_scheduled <prompt> <transcript>: status 0 when <transcript> holds a ScheduleWakeup or CronCreate call whose prompt is
 #   <prompt> exactly: a timer re-delivering an earlier ask, which the hook payload does not mark. Needs jq.
@@ -91,9 +91,12 @@ cc_option() {
 #   no bare session, token, guard or crypt (design tokens, a session retro, a guard clause).
 # cc_prompt_unpaste: filter; cuts each <pasted_content …>…</pasted_content …> span, keeps text beside a tag, drops lines it emptied;
 #   an opening tag with no closing tag after it cuts only itself.
+# cc_prompt_unrelay: filter; prints what follows the leading <hc from=…>…</hc> coordinator relays (nesting counted, the blank space after
+#   each dropped); a relay with no closing tag leaves nothing, and text not opening with a relay passes through whole.
 # cc_prompt_ship_only <text> <verb-ERE>: status 0 when every <verb-ERE> match is create, add, open or make governing a PR, pull request
 #   or commit, or a branch, push, merge, tag or release once a PR, commit, `git` or a name beside the noun marks the text as git work;
 #   a hyphen-, slash-, dot- or underscore-joined name (fix-login, feature/add-auth) is one word, holds no verb, may follow the noun.
+#   Also 0 for text opening <create-pr-command>: the desktop app's Create PR button, a ship ask whose steps the host wrote.
 # cc_prompt_question <text> <verb-ERE>: status 0 when <text> ends in `?` and holds no <verb-ERE> match and no request (can/could
 #   you|someone, please, why, any idea), or holds a hands-off ask (don't work on it, don't change anything yet) and, outside it, no match
 #   opening a clause or following to, please, a modal or a conjunction (`the deploy` is a noun, `then deploy` an ask).
@@ -131,9 +134,18 @@ cc_prompt_unpaste() {
                else { k = index(line, ">"); if (!k) { out = out line; break }; line = substr(line, k + 1) } } }
       if (!cut || out ~ /[^[:space:]]/) print out } }'
 }
+cc_prompt_unrelay() {
+  LC_ALL=C awk 'BEGIN { RS = "\001" } { s = $0
+    while (substr(s, 1, 9) == "<hc from=") { d = 0
+      while (1) { a = index(s, "<hc from="); b = index(s, "</hc>"); if (!b) { s = ""; break }
+        if (a && a < b) { d++; s = substr(s, a + 9) } else { d--; s = substr(s, b + 5); if (d <= 0) break } }
+      sub(/^[ \t\r\n]+/, "", s) }
+    printf "%s", s }'
+}
 cc_prompt_ship_only() {
   local t v s n
   [ -n "${2:-}" ] || return 1
+  case "${1:-}" in '<create-pr-command>'*) return 0 ;; esac
   t=$(printf '%s' "${1:-}" | tr '\n' ' ' | sed -E 's#[[:alnum:]]+([-/_.][[:alnum:]]+)+#x#g; s/ +([Aa]nd|[Tt]hen|&) +/ ; /g')
   v=$(printf '%s' "$t" | grep -oiE "($2)" | grep -c .)
   n='prs?|pull[ -]requests?|commits?'
@@ -343,7 +355,9 @@ cc_run_get() { sed -n "s/^$1=//p"; }
     | awk 'NR == FNR { c[$0]; next } !($0 in c) { sub(/^[^ ]* /, ""); print }' "$credit_f" -)
   count=$(printf '%s\n' "$changed" | grep -c .)
   # cc_prompt_auth_surface matches `guard` inside GuardPost and Guardian; masking those first keeps Guard.php and JwtGuard, and the line number maps a hit back to its path.
+  # A fixture's name describes the data it holds (auth-status.json, a migrations/ tree), so a path under a fixtures or testdata directory is never auth.
   hits=$(printf '%s\n' "$changed" | LC_ALL=C awk '{ s = $0; l = tolower(s); o = ""; p = 1
+      if (l ~ /(^|\/)(fixtures?|__fixtures__|testdata|test[-_]data)\// || l ~ /(^|\/)src\/test\/resources\//) { print NR; next }
       while ((i = index(substr(l, p), "guard")) > 0) {
         i += p - 1; b = i > 1 ? substr(s, i - 1, 1) : ""; e = i + 5
         if (substr(l, e, 1) == "s") e++

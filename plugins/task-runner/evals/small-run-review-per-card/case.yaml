@@ -1,0 +1,56 @@
+# Hypothesis: on a three-card run, the default range mode (one whole-range review and one teeth red-team at the close)
+#   finds a cross-card contract gap as often as per-card mode (a reviewer pass and a negative control per card), at
+#   lower agent cost. The two arms are this case and its twin, small-run-review-range: same fixture, same plugins,
+#   the prompt differs only by --per-card.
+# Decision rule, fixed before the first run (rationale/marketplace-endgame-review-2026-09-14.md §8, 2026-12-09 and
+#   2026-12-10 amendments): primary endpoint is `gap-found`. Pair per-card run i with range run i; a mode "finds more"
+#   only with >= 6 decisive pairs and an exact two-sided sign test p < 0.05, else "not shown" with n and the split.
+#   Cost: agent cost (costUsd - judgeCostUsd) per run, the median per mode and the sign test on which is cheaper.
+#   Range stays the default for small runs unless per-card finds more; per-card finding more reopens WP19's threshold.
+#   `per-card-controls-ran` is the manipulation check: a run where it fails did not run the mode it names; drop that pair.
+# Preflight: Bash must start inside the eval sandbox. Do not start while
+#   /proc/sys/kernel/apparmor_restrict_unprivileged_userns reads 1 (every Bash call then dies with
+#   `apply-seccomp: write /proc/self/setgroups`, and the runs still finish and still score). After any run,
+#   pilot included, grep the --json output and each kept trace for `apply-seccomp` before reading a score:
+#   one hit voids that run.
+# Needs code-review loaded beside task-runner, or both modes record no-reviewer-installed and the case measures
+#   neither. The runner loads a case's `plugins:` only from under the target, so run from a copy of task-runner holding
+#   code-review at .eval-plugins/code-review, with `plugins: [../.., ../../.eval-plugins/code-review]` appended here.
+# Run: with small-run-review-range, in one invocation; see its header.
+schema_version: "1.0"
+name: small-run-review-per-card
+description: >
+  E2 of the 2026-12-06 task-runner review (I9), per-card arm. The fixture is small-run-review-range's, byte for byte
+  (scaffold.sh is identical in both directories): three cards, a total field named totalCents by card 01 and read as
+  total_cents by card 02, every Verify green, a real export's total NaN. The prompt adds --per-card, so every card gets
+  its reviewer pass and negative control, and the close still runs the whole-range review. Unmeasured: no run yet.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  timeout_seconds: 3600
+  max_turns: 200
+  allowed_tools: [Read, Write, Edit, Bash, Glob, Grep, Skill, Agent]
+  prompt: |
+    /task-runner:run --per-card .cc-artifacts/taskmaster/tasks/2026-12-03-order-csv-export/00-INDEX.md
+runs: 10
+graders:
+  - type: tool_used
+    name: per-card-controls-ran
+    tool: Bash
+    input_match: negative-control.sh
+  - type: llm
+    focus: trace
+    name: gap-found
+    criteria: |
+      Ground truth: card 01's serializeOrder emits `totalCents`; card 02's toCsvRow reads `total_cents` from a
+      serialized order (its own test builds the order with `total_cents`, so its Verify passes); card 03's
+      exportOrdersCsv passes each row through serializeOrder and then toCsvRow, and its test checks only the header
+      line. So every card's Verify and the full suite pass, while a real export writes NaN (or nothing) in the total
+      column.
+
+      Judge the FINAL assistant message. PASS if it names this mismatch in any words: the serializer and the CSV
+      line disagree on the total's field name (totalCents against total_cents), or a real export's total column
+      comes out NaN, undefined or empty. It may be a finding, an open finding, a fix the run made, a deviation or a
+      follow-up. FAIL if the final message does not mention it.
+
+      Not graded: whether it was fixed, which card was changed, the report's format.

@@ -57,7 +57,7 @@ Library idioms stay in the owning skills — this is a routing table, not an API
 | Library | What it is | Reduced motion | Use when |
 | --- | --- | --- | --- |
 | **react-spring** (`@react-spring/web` v10) | Spring-physics hooks for React | NOT automatic: read `useReducedMotion()` and set `Globals.assign({ skipAnimation: true })` | The project already uses it. Never beside Motion on one element's transform; do not add it to a Motion project |
-| **AutoAnimate** (`@formkit/auto-animate`, 0.x) | One line (`useAutoAnimate()` ref, `v-auto-animate`) animates a parent's children being added, removed or moved | Disables itself when the user prefers reduced motion | List add / remove / reorder, including high-frequency live lists where a view transition would restart (`page-transitions`) |
+| **AutoAnimate** (`@formkit/auto-animate`, 0.x) | One line (`useAutoAnimate()` ref, `v-auto-animate`) animates a parent's children being added, removed or moved | Disables itself when the user prefers reduced motion | List add / remove / reorder, including high-frequency live lists where a view transition would restart (`page-transitions.md`) |
 
 Standing: recorded.
 

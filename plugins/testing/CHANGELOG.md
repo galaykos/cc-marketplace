@@ -6,6 +6,11 @@ Started at 0.8.0, the release that added this plugin's first hook. Earlier
 versions have no entries rather than invented ones — a backfilled history in the
 file whose job is history is worse than an honest starting point.
 
+## 0.19.5 — 2026-12-18
+
+- **A method named `pending` is not a skip.** `->pending()`, `.pending()`, `::pending()` (a factory state or a query scope) no longer read as Jasmine's skip call, so a test file using one is no longer denied, through Write or a Bash heredoc. `()=>pending('not ready')` still denies. Standing: gate — `scripts/__tests__/protect-tests.test.sh`.
+- **The "Is the test wrong, or the code?" note fires at most once per file per context.** Old transcripts showed up to four repeats for one file in a session. Standing: gate — same harness.
+
 ## 0.19.4 — 2026-12-18
 
 - **flake-hunt no longer calls a flaky suite clean when it cannot name the failing test.** Every run's exit code was saved and never read: a suite red one run in three under RSpec, cargo or `node --test`, whose failure lines flake-hunt does not parse, was reported "no flakes detected", exit 0. A red run that names no test is now judged by exit code, per axis: NON-DETERMINISTIC (exit 2) when some fixed runs are red, BROKEN (exit 3) when every one is, ORDER-DEPENDENT (exit 2) when only shuffled runs are red, and "the shuffled axis did not run, or fails in every order" (exit 3) when every shuffled run is; 2 wins over 3 and both print. Such a run never enters a baseline and is never excused by one. A failure line whose bracketed duration changes between runs (`adds (3 ms)`, `adds (4 ms)`) is one test, while a name ending in a time (`TestTimeout/1s`, `test_wait[5s]`) keeps it. An unnamed crash under shuffle beside a named red test is ORDER-DEPENDENT, and a `--seed` replay red in every shuffled run is the repro, exit 2, not a rejected flag. "no flakes detected" is never printed over a red run. Gap-hunt probe TE1 is closed. Standing: gate — `scripts/__tests__/flake-hunt.test.sh` (the probe's nine inputs and each clause; the script as it stood fails twelve).

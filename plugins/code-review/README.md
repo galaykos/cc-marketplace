@@ -203,8 +203,10 @@ else `CLAUDE_PROJECT_DIR` — not whatever directory the shell has
 `cd`'d into, which scattered one state dir per directory until 0.23.0. Silence any
 advisory with `CC_REMIND=off`; the denies are not advisories and do not honour it —
 they have their own switches, `CC_COMMENT_GUARD=off` and, for the elision deny,
-`CC_ELISION_GUARD=off`, set in the session's `env` and named in every refusal so the
-person being blocked can read the remedy off the block.
+`CC_ELISION_GUARD=off`, set in the settings `env` or through `/config`, and named in every
+refusal so the person being blocked can read the remedy off the block; a comment refusal names
+its switch before it asks for a rewrite, and says a prefix on a Bash command does not reach the
+hook.
 Turning the deny off leaves the warnings on: the two lanes are switched separately.
 
 **Writes through Bash (since 0.25.0).** Both hooks also run on `Bash` — one measured
@@ -367,9 +369,17 @@ and at the end of each heredoc, and a `/* … */` or `*/` with code after it on 
 is code. So a shell `*)` case arm, C's `**pp = 0;`, `* sizeof(int));` and `#  endif`, Go's
 `**pp = nil`, Python's `**kwargs):` and `// count)`, and a Markdown `* item` inside a
 heredoc are code — 0.28.0 refused them as commented-out code or as restatements. Example
-code in a doc comment (the lines after `@example` up to the next tag, a fenced block, a Rust
-`///` or `//!` line) is judged neither as commented-out code nor as a restatement, and a
-Dockerfile's parser directives (`# syntax=`, `# escape=`, `# check=`) are exempt. A comment
+code in a doc comment (the lines after `@example` up to the next tag, a `<pre>`, `<code>` or
+`{@code` block, a line indented four spaces past the `*`, a Rust `///` or `//!` line), a block
+fenced with three backticks or `~~~` in any comment, and one usage line in a doc block or a comment run
+(`PHASES=A,B node walk.mjs`, `$ npm run build`; two such lines are still code) are judged neither
+as commented-out code nor as a restatement. Inside `/** */` a `` `backticked` `` span is not a code
+token, and a line of five plain words or more ending on a word, its closing brackets and a `;` is
+prose. A comment line the file already holds (a restore), or one a file in the repository holds
+directly above the same next non-blank line as in the write (a port), counts for neither deny;
+`density.sh` drops such prose from the ratio before it refuses, and the warning after the write
+still names it. The same comment above other code is judged as new. A Dockerfile's parser
+directives (`# syntax=`, `# escape=`, `# check=`) are exempt. A comment
 is still compared with the line 0.28.0 compared it with: the first later non-blank line its
 language-blind leaders would not read as a comment. A docblock tag whose type the signature
 may not state (`@param list<User> $users`, `@param non-empty-string $name`, a class) is a
@@ -446,8 +456,9 @@ anyway: `restating the next line`, `commented-out code`,
   `// new: set the total` above `total = 0` draws a warning, not a restatement refusal.
 - The edits of one `MultiEdit` are adjacent for the paragraph count, so a run split across
   two edits can warn.
-- Still refused as commented-out code, as in 0.28.0: example code in a Javadoc
-  `<pre>{@code …}`, a Doxygen `\code` block or a Go tab-indented doc example.
+- Still refused as commented-out code: example code in a Doxygen `\code` block or a Go
+  tab-indented doc example; a lone `NAME=value` comment line above code that describes a
+  variable rather than runs a command; a prose `//` or `#` line (not `/** */`) ending in `;`.
 - A linter that requires every parameter be documented (doclint, checkstyle,
   eslint-plugin-jsdoc, darglint) can make a padded tag compulsory; the warning names it and
   never blocks.
@@ -625,6 +636,8 @@ stayed green, and a sibling session's reviewers caught bugs those tests had pass
   guard, middleware, impersonation, session, oauth, webhook, payment, crypt, registration,
   sign-up, `migrations/`). Since 0.34.5 guard counts only as a word or a camelCase part
   (`Guard.php`, `src/guards/`, `JwtGuard.php`), not inside `GuardPost` or `Guardian`.
+  A path under a `fixtures/`, `__fixtures__/`, `testdata/` or `src/test/resources/` directory
+  still counts toward the eight but is never named as auth, whatever its name.
   Markdown, lockfiles, `.claude/`, `.cc-artifacts/`, `taskmaster-docs/` and vendor/build dirs don't count, nor,
   since 0.34.5, images, 3D models, Unity assets, audio, video, fonts, archives and compiled
   binaries; a diff with only those says nothing.
@@ -702,3 +715,7 @@ It never edits, and it does not replace `/ui-ux:audit` or a logic review.
   the review says no structural pass ran
 - **security** — deep security review beyond the correctness pass here
 - **laravel** — per-stack idiom review for detail this plugin skips
+
+## Evals
+
+`planted-bugs-staged-diff` stages a change with three planted bugs and two decoys and asks for a review in plain words, with and without the plugin; not measured yet. Its header states the hypothesis, decision rule and preflight. It runs Bash and needs its scaffold and a grant: `claude plugin eval ./plugins/code-review --case planted-bugs-staged-diff --scaffold --allow-tools Bash Write --no-publish --trust-plugin --json cr.json`.

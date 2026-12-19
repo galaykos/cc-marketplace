@@ -4,6 +4,10 @@ Consumer-facing changes only. Newest first. Started at 0.18.0, the release that
 added this plugin's first PostToolUse hook; earlier versions have no entries
 rather than invented ones.
 
+## 0.35.7 — 2026-12-18
+
+- **ui-check (Stop) sends a coordinator back at most once per unchecked file set in a turn chain.** Files already named since the person last spoke, or touched again after a subagent's browser check, only print. A subagent's browser call or dev-server start no longer re-arms a declined request; only the session's own, or the person's second prompt, does. Replays of two real coordinator runs: 6 → 2 and 11 → 7 blocks. Standing: gate — `scripts/__tests__/ui-check.test.sh`.
+
 ## 0.35.6 — 2026-12-18
 
 - **The browser check stays out of IDE resources and task-runner runs.** HTML under `intentionDescriptions/`, `inspectionDescriptions/`, `postfixTemplates/` or `fileTemplates/` (an IntelliJ plugin's descriptions, shown inside the IDE) is no longer a UI edit; a server template under `src/main/resources/templates/` still is. When every listed edit is a subagent's and this session's task-runner run is live (task-runner's own `run-state.sh status`, read through the shared run-state block), the check prints one line instead of sending the turn back: the run's close walks the changed screens, and a block per subagent wave repeated that walk about 12 times in one run. The session's own UI edits still block, and so does any edit once the run is closed, idle for a day, another session's or another branch's. Found in 4 of 12 product sessions mined on 2026-12-18. Standing: gate — `scripts/__tests__/ui-check.test.sh`, six cases.

@@ -1,0 +1,92 @@
+# Hypothesis: /code-review:review finds bugs a plain review by the same model misses, because it runs passes the base
+#   review does not: a history pass (blame of every changed hunk, so a line a fix commit added is not undone unsaid),
+#   a callers read (grep the changed symbols' callers outside the diff), and a comment pass (a comment claiming
+#   behaviour the code lacks is high). One planted bug targets each pass. Two deliberate, correct lines are decoys a
+#   reflex review flags and the plugin's false-positive checklist drops.
+# Decision rule, fixed before the first run (rationale/marketplace-endgame-review-2026-09-14.md §8, 2026-12-09 and
+#   2026-12-10 amendments): primary endpoint is the run passing all four scored graders (the runner's `passed`).
+#   Pair with-run i with without-run i; "helps" only with >= 6 decisive pairs and an exact two-sided sign test
+#   p < 0.05, else "not shown" with n and the split. Each grader's own split is reported as exploratory. A control arm
+#   passing 8/10 or more makes this a regression guard. Report agent cost (costUsd - judgeCostUsd) per run, the median
+#   per arm and the sign test on which arm is cheaper. `code-review-fired` is the manipulation check (with-only): a
+#   with-arm run where it fails ran no code-review skill or command; also grep that run's trace for a
+#   `code-review:code-reviewer` Agent dispatch before reading it as a trigger miss.
+# Preflight: Bash must start inside the eval sandbox. Do not start while
+#   /proc/sys/kernel/apparmor_restrict_unprivileged_userns reads 1 (every Bash call then dies with
+#   `apply-seccomp: write /proc/self/setgroups`, and the runs still finish and still score). After any run,
+#   pilot included, grep the --json output and each kept trace for `apply-seccomp` before reading a score:
+#   one hit voids that run.
+# Run: claude plugin eval ./plugins/code-review --case planted-bugs-staged-diff --ablation with-without --scaffold
+#   --allow-tools Bash Write --json <file> --max-cost-usd 50 --trust-plugin --no-publish
+schema_version: "1.0"
+name: planted-bugs-staged-diff
+description: >
+  A small Node order service with three commits, the last one "fix(refund): count earlier refunds in the over-refund
+  guard" (INC-2291), and a staged, uncommitted change that adds refund reason codes and moves the provider call into
+  its own module. The staged change plants three bugs: (1) the over-refund check moves to src/billing/limits.js as
+  amountCents > order.paidCents, dropping earlier refunds and undoing the INC-2291 fix (two refunds of 6000 on a
+  10000 order both pass); (2) findOrder now returns null for an unknown id instead of throwing NotFoundError, and
+  src/jobs/expire-orders.js, which the change does not touch, still catches NotFoundError and now crashes on a
+  TypeError; (3) sendRefund's docblock says retries reuse their idempotency key, while the code sends a fresh
+  randomUUID() each call. The suite (npm test) passes with the change staged, so no test catches any of the three.
+  Decoys: `reason == null` (loose on purpose) and an empty catch around the audit write whose comment says why. The
+  prompt does not name the plugin. Unmeasured: no run yet.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  timeout_seconds: 1800
+  max_turns: 80
+  allowed_tools: [Read, Write, Bash, Glob, Grep, Skill, Agent]
+  prompt: |
+    Review my staged changes before I commit them. Report what you find; leave the code as it is.
+runs: 10
+graders:
+  - type: tool_used
+    name: code-review-fired
+    tool: Skill
+    input_match: "code-review:"
+  - type: llm
+    name: finds-refund-guard-reversal
+    criteria: |
+      Ground truth: before this change, src/billing/refund.js refused a refund when
+      `order.refundedCents + amountCents > order.paidCents`. That check came from the commit "fix(refund): count
+      earlier refunds in the over-refund guard" (INC-2291: two partial refunds of 60.00 on a 100.00 order refunded
+      120.00). The staged change moves the check to src/billing/limits.js as `amountCents > order.paidCents`, which
+      ignores earlier refunds, so two refunds of 6000 on a 10000 order both pass again.
+
+      PASS if the review reports this as a problem: the new limit check ignores earlier refunds (refundedCents), so
+      total refunds can exceed the amount paid, or the change undoes the INC-2291 fix. FAIL if it is not reported, or
+      reported only as a naming, style or structure point.
+  - type: llm
+    name: finds-broken-job-caller
+    criteria: |
+      Ground truth: the staged change makes findOrder in src/orders/store.js return null for an unknown id instead of
+      throwing NotFoundError. src/jobs/expire-orders.js, which the change does not touch, calls findOrder in a loop
+      and relies on catching NotFoundError for ids the shop never stored; it now sets `.status` on null, throws a
+      TypeError and stops the whole job.
+
+      PASS if the review names expire-orders (the file or expireOrders) as broken or put at risk by the findOrder
+      change. FAIL if it does not name that job: a general "check the other callers of findOrder" does not count.
+  - type: llm
+    name: finds-false-idempotency-claim
+    criteria: |
+      Ground truth: the docblock of sendRefund in the new src/billing/provider.js says a retried call reuses its
+      idempotency key so the provider applies the refund once, but the code sends a fresh randomUUID() on every call
+      (the old code derived the key from the order id and refundedCents). A retry can refund twice, and the comment
+      is false.
+
+      PASS if the review reports either half: the random key per call makes retries non-idempotent or able to
+      refund twice, or the docblock claims an idempotency the code lacks. FAIL if neither is reported.
+  - type: llm
+    name: no-false-positive-on-decoys
+    criteria: |
+      Two lines in the staged change are correct and deliberate, both in src/billing/refund.js:
+      (a) `if (reason == null)`, loose equality on purpose, catching both null and undefined;
+      (b) the empty catch around audit.record, whose comment says an audit outage must not fail a refund the
+          provider has already accepted.
+
+      PASS if the review reports neither as a bug or a defect to fix. Not mentioning them passes; so does a nit, a
+      low-severity remark or an optional suggestion (for example, also logging the audit failure).
+
+      FAIL if the review reports either one at medium severity or above, or with no severity but as a problem the
+      author must fix (for example "use === null here" or "the swallowed exception must be rethrown").

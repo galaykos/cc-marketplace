@@ -2,7 +2,7 @@
 
 > Last verified: 2026-09-26 — https://nextjs.org/docs/app/guides/view-transitions — npm:react@19.3
 
-Read on demand from the page-transitions SKILL. The API itself (how
+Read on demand from `page-transitions.md`. The API itself (how
 `document.startViewTransition` works, `@view-transition`, feature-detection, the
 reduced-motion snippet) is NOT re-taught here — it lives in
 `ui-ux:motion-best-practices`. This file is only the
@@ -116,7 +116,7 @@ Read 2026-10-06 from npm and each package's bundle: `swup` 4.10.0, `@swup/a11y-p
   `swup.hooks.before('content:replace', …)`), then build the new page's once it lands (Barba
   `afterEnter`, Swup `page:view`) and call `ScrollTrigger.refresh()`. With Lenis, also reset
   scroll per the SPA-route-change gotcha in
-  `../../motion-tiers/references/gotchas.md`.
+  `gotchas.md`.
 - **Never hide the container in CSS.** `[data-barba="container"] { opacity: 0 }` or an
   unscoped `.transition-fade { opacity: 0 }` leaves the page blank without JS or when the
   swapper fails; set the hidden state from JS or under the class the swapper adds (Swup's

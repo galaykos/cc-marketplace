@@ -1,6 +1,6 @@
 #!/bin/bash
-# PreToolUse on Bash and MCP shell/SQL tools: denies irreversible data loss; asks on production-facing commands (cluster, cloud, deploy, publish, gh review text, migrate --force) and on local destruction only when git or the disk cannot restore it (uncommitted, untracked or ignored work, commits no other ref holds, a path outside the task's folder); notes a git hook or signing bypass; denies a write to the allow-file, asks before a Write replaces a live .env; .claude/command-guard-strict only raises a verdict. --check '<command>' prints the tier whatever the mode and exits 0/1/2 = allow/ask/deny.
-# Misses an allow-file path built from a variable, glob, script or git-config program; unlisted MCP tools; a heredoc body fed to anything but a shell or SQL client; a substitution in a quoted $(( )), after a case pattern's ) or in an escaped backtick; some wrapper, git and CLI option spellings; a bypass set by export, git alias or GIT_CONFIG_*; review text a script or a query file posts; a reset target an earlier fetch in the same command moves. Fails open on its own errors; past GUARD_DEADLINE it asks. CLAUDE_DESTRUCTIVE_GUARD (else /config): deny-only, ask, off. hooks.json starts it with PATH bash and onFailure: block, so a run that cannot start or overruns 15 s blocks the call.
+# PreToolUse on Bash and MCP shell/SQL tools: denies irreversible data loss; asks on production-facing commands (cluster, cloud, deploy, publish, gh review text, migrate --force) and on local destruction only when git or the disk cannot restore it (uncommitted, untracked or ignored work, commits no other ref holds, a path outside the task's folder); passes SQL in a docker container whose data directory is tmpfs and a docker volume rm of volumes not there yet; notes a git hook or signing bypass; denies a write to the allow-file, asks before a Write replaces a live .env; .claude/command-guard-strict only raises a verdict. --check '<command>' prints the tier whatever the mode and exits 0/1/2 = allow/ask/deny.
+# Misses an allow-file path built from a variable, glob, script or git-config program; unlisted MCP tools; a heredoc body fed to anything but a shell or SQL client; a substitution in a quoted $(( )), after a case pattern's ) or in an escaped backtick; some wrapper, git and CLI option spellings; a bypass set by export, git alias or GIT_CONFIG_*; review text a script or a query file posts; a reset target an earlier fetch in the same command moves; a DOCKER_HOST only the Bash shell's profile exports, unseen by the tmpfs and volume reads, as is a FEDERATED or foreign table in a tmpfs database. Fails open on its own errors; past GUARD_DEADLINE it asks. CLAUDE_DESTRUCTIVE_GUARD (else /config): deny-only, ask, off. hooks.json starts it with PATH bash and onFailure: block, so a run that cannot start or overruns 15 s blocks the call.
 # Why, limits, history: rationale/derivations/plugin-command-guard.md § plugins/command-guard/hooks/destructive-guard.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -30,7 +30,7 @@ cc_option() {
   return 0
 }
 
-GUARD_VERSION=0.12.1
+GUARD_VERSION=0.12.2
 
 # Quotes and backslashes go so a quoted evasion (artisan "migrate:fresh") meets the rule the plain form does.
 norm_cmd() {
@@ -635,13 +635,15 @@ match_rule_table() { # padded segment, the same lowercased, sql_ctx 0|1, the raw
     case "$part:$tier" in line:*word|sql:*word|whole:deny|whole:ask|sql:deny|sql:ask) continue ;; esac
     case "$tier" in
       *sql) [ "$sql_ctx" -eq 1 ] || continue
-            tier="${tier%sql}" ;;
+            tier="${tier%sql}"
+            [ "$tier" = deny ] && tmpfs_db "$4" && continue ;;
       *word)
         [ -n "$words" ] || words=$(command_words "$4" "${piped:-0}") || words=$segn_lc
         while IFS= read -r w; do [[ $w =~ $re ]] && break; done <<< "$words"
         [[ $w =~ $re ]] || continue
         tier="${tier%word}" ;;
     esac
+    [ "$tier" = deny ] && [[ $what == 'deletes container volumes '* ]] && absent_volumes "$4" && continue
     case "$body" in *dry*|*help*|*' -h'*|*test*pypi*|*git*' -n'*|*yarn*' -n'*)
       # Anything but its own -|CLI form, an awk that failed above all, skips nothing.
       [ -n "$skip" ] || { skip=$(previewed "$4"); [[ $skip =~ $ok ]] || skip=-; }
@@ -1490,7 +1492,7 @@ check_git_branch_delete() { # case-preserved padded segment, the same before the
 
 # ERE cannot say "no WHERE", so these are no table rows: an UPDATE … SET or a DELETE FROM asks only without one. A WHERE on a later line of
 # the same statement (a heredoc) counts. A scoped statement passes, since nothing in the command tells a local database from production.
-check_sql_unscoped() { # padded lowercased segment, the whole body normalised, lowercased and padded
+check_sql_unscoped() { # padded lowercased segment, the whole body normalised, lowercased and padded, the raw segment when there is one
   local stmt frag what alt re_u=' update [^;]* set .*' re_d=' delete from .*'
   while IFS= read -r stmt; do
     if [[ " $stmt " =~ $re_u ]]; then
@@ -1505,6 +1507,7 @@ check_sql_unscoped() { # padded lowercased segment, the whole body normalised, l
     frag=${frag%"${frag##*[! ]}"}
     printf '%s\n' "$2" | tr ';' '\n' | grep -F -e "$frag" | grep -q ' where ' && continue
     alt="add the WHERE clause, run \`SELECT count(*)\` with it first, and run it inside a transaction"
+    [ -n "${3:-}" ] && tmpfs_db "$3" && return 0
     set_verdict ask "$what" "$alt" "$1"
     return 0
   done < <(printf '%s\n' "$1" | tr ';' '\n')
@@ -1730,6 +1733,251 @@ check_docker_rm() { # lowercased padded segment
     set_verdict ask "force-removes every container a substitution or variable names, which may include other projects' containers" \
       "name the containers this task started, or \`docker compose down\` for its compose project" "$1"
   fi
+  return 0
+}
+
+# A docker CLI that runs this command here, as the daemon stands before the command runs: no -c or --config before a docker verb, no -H,
+# --host, --context or DOCKER_HOST/CONTEXT/CONFIG anywhere; this hook's DOCKER_HOST and the current context a unix socket; every step of
+# the whole command one docker_steps_ok knows. A DOCKER_HOST, alias or function only the Bash tool's shell profile sets is not seen.
+DOCKER_AWAY_RE='[ /;&|(]docker( +-[^ ]+( +[^- ][^ ]*)?)* +(-[a-z]*[hc][^ ]*|--host|--context|--config)([ =]|$)|docker_host|docker_context|docker_config|--host([ =]|$)|--context([ =]|$)'
+DOCKER_HFLAG_RE='[ ;&|(]-H'
+docker_is_local() {
+  [ "${RUN_BY:--}" = away ] && return 1
+  [[ " ${full_lc:-} " =~ $DOCKER_AWAY_RE ]] && return 1
+  [[ " ${full:-} " =~ $DOCKER_HFLAG_RE ]] && return 1
+  case "${DOCKER_HOST:-unix://}" in unix://*) ;; *) return 1 ;; esac
+  case "$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null)" in unix://*) ;; *) return 1 ;; esac
+  docker_steps_ok "${WHOLE_RAW:-}"
+}
+
+# The steps of a raw command, one line each, every word ended by \036 with its quotes removed (a line break in it a space); 1 when it holds
+# what those words cannot show: a control byte, a backtick, a $ but $?, ( ) { } < * ? [, a pipe, a redirect but to /dev/null or an fd, an open quote.
+CTRL_BYTE_RE=$'[\001-\010\013-\037\177]'
+plain_steps() { # raw command
+  printf '%s' "$1" | LC_ALL=C grep -q "$CTRL_BYTE_RE" && return 1
+  printf '%s' "$1" | LC_ALL=C awk 'BEGIN { RS = "\001" }
+    function word() { if (inw) seg = seg w "\036"; w = ""; inw = 0 }
+    function step() { word(); if (seg != "") print seg; seg = "" }
+    {
+      s = $0; n = length(s)
+      for (i = 1; i <= n; i++) {
+        c = substr(s, i, 1); nx = substr(s, i + 1, 1)
+        if (sq) { if (c == "\047") sq = 0; else w = w (c == "\n" ? " " : c); continue }
+        if (dq) {
+          if (c == "\"") dq = 0
+          else if (c == "`" || c == "$" && nx != "?") exit 1
+          else if (c == "\\" && (nx == "$" || nx == "`" || nx == "\"" || nx == "\\" || nx == "\n")) { if (nx != "\n") w = w nx; i++ }
+          else w = w (c == "\n" ? " " : c)
+          continue
+        }
+        if (c == "#" && !inw) { while (i < n && substr(s, i + 1, 1) != "\n") i++; continue }
+        if (c == "\047") { sq = 1; inw = 1; continue }
+        if (c == "\"") { dq = 1; inw = 1; continue }
+        if (c == "\\") { if (nx != "\n") { w = w nx; inw = 1 }; i++; continue }
+        if (c == "$" && nx == "?") { w = w "$?"; inw = 1; i++; continue }
+        if (c == "*" || c == "?" || c == "[") exit 1
+        if (c == "`" || c == "$" || c == "(" || c == ")" || c == "{" || c == "}" || c == "<" || c == "|" && nx != "|") exit 1
+        if (c == ">" || c == "&" && nx == ">") {
+          if (c == "&") i++
+          else if (w ~ /^[0-9]+$/) { w = ""; inw = 0 }
+          word()
+          if (substr(s, i + 1, 1) == ">") i++
+          if (substr(s, i + 1, 1) == "&") { i++; if (substr(s, i + 1) !~ /^([0-9]+|-)([ \t\n;&|]|$)/) exit 1; while (substr(s, i + 1, 1) ~ /[0-9-]/) i++; continue }
+          while (substr(s, i + 1, 1) ~ /[ \t]/) i++
+          if (substr(s, i + 1, 9) != "/dev/null" || substr(s, i + 10, 1) !~ /^[ \t\n;&|]?$/) exit 1
+          i += 9; continue
+        }
+        if (c == " " || c == "\t") { word(); continue }
+        if (c == ";" || c == "\n" || c == "|" || c == "&") { step(); if ((c == "|" || c == "&") && nx == c) i++; continue }
+        w = w c; inw = 1
+      }
+      if (sq || dq) exit 1
+      step()
+    }'
+}
+
+# 0 when every step of a raw command is one that cannot move docker, replace a container or carry a statement elsewhere: plain_steps reads
+# it; each step is [timeout [options] N] then echo, printf (no -v), true, sleep, test, cd, grep, head, tail, wc, cat, jq, or docker
+# exec|ps|logs|inspect, volume create|inspect|ls|rm, container exec|inspect|ls|logs; no later word names docker; a step that names a SQL
+# shell is tmpfs_client's shape on a container tmpfs_container accepts, and no other exec runs in that container. Anything else refuses.
+SQL_SHELL_RE='(^|[^A-Za-z0-9_.-])(mysql|mariadb|psql|pgcli|mycli|usql|mysqlsh|sqlcmd|mongosh|mongo|redis-cli|clickhouse-client|cockroach)([^A-Za-z0-9_-]|$)'
+docker_steps_ok() { # raw command
+  local steps line a w i TC_NAME TC_DD TC_ID EX_NAME EX_AT dbs=" " others=" "
+  steps=$(plain_steps "$1") && [ -n "$steps" ] || return 1
+  while IFS= read -r line; do
+    IFS=$'\036' read -ra a <<< "$line"
+    if [ "${a[0]:-}" = timeout ]; then
+      for ((i = 1; i < ${#a[@]}; i++)); do
+        case "${a[$i]}" in -s|-k|--signal|--kill-after) i=$((i + 1)) ;; -*) ;; *) break ;; esac
+      done
+      [[ ${a[$i]:-} =~ ^[0-9.]+[smhd]?$ ]] || return 1
+      a=("${a[@]:$((i + 1))}")
+    fi
+    for w in "${a[@]:1}"; do [[ $w =~ (^|[^A-Za-z0-9_-])docker([^A-Za-z0-9_-]|$) ]] && return 1; done
+    case "${a[0]:-}" in
+      echo|true|sleep|test|cd|grep|head|tail|wc|cat|jq) ;;
+      printf) case "${a[1]:-}" in -v*) return 1 ;; esac ;;
+      docker)
+        case "${a[1]:-} ${a[2]:-}" in
+          'exec '*|'ps '*|'logs '*|'inspect '*|'volume create'|'volume inspect'|'volume ls'|'volume rm'|'container exec'|'container inspect'|'container ls'|'container logs') ;;
+          *) return 1 ;;
+        esac ;;
+      *) return 1 ;;
+    esac
+    case "${a[0]:-} ${a[1]:-} ${a[2]:-}" in 'docker exec '*|'docker container exec') exec_name "${a[@]}" || return 1 ;; *) EX_NAME="" ;; esac
+    if [[ $line =~ $SQL_SHELL_RE ]]; then
+      tmpfs_client "${a[@]}" && TC_ID=$(tmpfs_container "$TC_NAME" "$TC_DD") || return 1
+      dbs="$dbs$TC_NAME $TC_ID "
+    elif [ -n "$EX_NAME" ]; then
+      others="$others$EX_NAME "
+    fi
+  done <<< "$steps"
+  # Any other program run in a database container can change what its client reaches (an option file, a hosts entry). Compared by
+  # the id docker resolves too, since an id prefix names the same container; a name docker does not know runs nothing.
+  [ "$dbs" != " " ] || return 0
+  for w in $others; do
+    case "$dbs" in *" $w "*) return 1 ;; esac
+    i=$(docker container inspect -- "$w" 2>/dev/null | jq -r '.[0].Id // empty' 2>/dev/null)
+    [ -n "$i" ] || continue
+    case "$dbs" in *" $i "*) return 1 ;; esac
+  done
+  return 0
+}
+
+# Sets EX_NAME and EX_AT (the index of the command it runs) from docker [container] exec words; 1 on an option not listed here, a name that is
+# not plain, or a PG*, MYSQL* or MARIADB* variable handed in but PGPASSWORD, PGUSER or MYSQL_PWD.
+exec_name() { # words
+  local a=("$@") i=1 w c v
+  [ "${a[0]:-}" = docker ] || return 1
+  [ "${a[1]:-}" = container ] && i=2
+  [ "${a[$i]:-}" = exec ] || return 1
+  for ((i = i + 1; i < ${#a[@]}; i++)); do
+    w=${a[$i]}; v=""
+    case "$w" in
+      --interactive|--tty|--detach|--privileged|--user=*|--workdir=*) ;;
+      --env=*) v=${w#*=} ;;
+      --env) i=$((i + 1)); v=${a[$i]:-} ;;
+      --user|--workdir) i=$((i + 1)) ;;
+      -?*) c=${w#-}
+           while [ -n "$c" ]; do
+             case "$c" in
+               [itd]*) c=${c#?} ;;
+               [euw]*) if [ -n "${c#?}" ]; then v=${c#?}; else i=$((i + 1)); v=${a[$i]:-}; fi
+                       case "$c" in e*) ;; *) v="" ;; esac; c="" ;;
+               *) return 1 ;;
+             esac
+           done ;;
+      *) break ;;
+    esac
+    [[ $v =~ ^(PG|MYSQL|MARIADB) ]] && ! [[ $v =~ ^(PGPASSWORD|PGUSER|MYSQL_PWD)(=|$) ]] && return 1
+  done
+  EX_NAME=${a[$i]:-}; EX_AT=$i
+  [[ $EX_NAME =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]
+}
+
+# 0 when the words are an exec exec_name reads into mysql|mariadb|psql with only the client options named here, no database name that is
+# a URI or conninfo, and no statement holding a client command or SQL that reaches another server or runs a program; sets TC_NAME and
+# TC_DD (the data directory, empty to read PGDATA).
+TC_AWAY_RE='(^|[^a-z0-9_])(connect|connection|source|system|pager|program|server|federated|spider|install|dblink[a-z_]*|[a-z_]*fdw)([^a-z0-9_]|$)|[\\]|://|host='
+tmpfs_client() { # words
+  local a=("$@") i w c f kind flags vals long0 long1 EX_NAME EX_AT
+  exec_name "$@" || return 1
+  TC_NAME=$EX_NAME; i=$EX_AT
+  case "${a[$((i + 1))]:-}" in
+    mysql|mariadb) kind=my; TC_DD=/var/lib/mysql; flags=NBstvrEfqn; vals=uDep
+      long0='--batch --silent --skip-column-names --table --raw --vertical --force --quick --unbuffered --verbose --show-warnings --comments --password'
+      long1='--user --database --execute --default-character-set' ;;
+    psql) kind=pg; TC_DD=""; flags=XqtAaebEnx1w; vals=Udcv
+      long0='--no-psqlrc --quiet --tuples-only --no-align --single-transaction --echo-all --echo-queries --echo-errors --expanded --no-password'
+      long1='--username --dbname --command --set --variable' ;;
+    *) return 1 ;;
+  esac
+  for ((i = i + 2; i < ${#a[@]}; i++)); do
+    w=${a[$i]}
+    case "$w" in
+      --*=*) tc_value "$kind" "${w%%=*}" "${w#*=}" || return 1 ;;
+      --?*) case " $long0 " in *" $w "*) continue ;; esac
+            case " $long1 " in *" $w "*) ;; *) return 1 ;; esac
+            i=$((i + 1)); [ "$i" -lt "${#a[@]}" ] || return 1
+            tc_value "$kind" "$w" "${a[$i]}" || return 1 ;;
+      -?*) c=${w#-}
+           while [ -n "$c" ]; do
+             f=${c%"${c#?}"}; c=${c#?}
+             case "$flags" in *"$f"*) continue ;; esac
+             case "$vals" in *"$f"*) ;; *) return 1 ;; esac
+             if [ -z "$c" ] && [ "$kind$f" != myp ]; then i=$((i + 1)); [ "$i" -lt "${#a[@]}" ] || return 1; c=${a[$i]}; fi
+             tc_value "$kind" "-$f" "$c" || return 1
+             c=""
+           done ;;
+      *) [[ $w =~ ^[A-Za-z0-9_][A-Za-z0-9_-]*$ ]] || return 1 ;;
+    esac
+  done
+  return 0
+}
+
+tc_value() { # my|pg, option, its value
+  local lc
+  case "$1:$2" in
+    my:-e|my:--execute|pg:-c|pg:--command)
+      lc=$(printf '%s' "$3" | tr '[:upper:]' '[:lower:]')
+      ! [[ $lc =~ $TC_AWAY_RE ]] ;;
+    pg:-d|pg:--dbname) [[ $3 =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] ;;
+    pg:-v|pg:--set|pg:--variable) [[ $3 =~ ^[A-Za-z_][A-Za-z0-9_]*=[A-Za-z0-9_.-]*$ ]] ;;
+    my:-u|my:--user|my:-p|my:--password|my:-D|my:--database|my:--default-character-set|pg:-U|pg:--username) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# 0, printing its id, when the container keeps that data directory (PGDATA, else /var/lib/postgresql/data, when empty) on tmpfs with no
+# volume or bind mount over or in it, and its env names no other server.
+DB_HOST_ENV_RE='^(PGHOST|PGHOSTADDR|PGSERVICE|PGSERVICEFILE|MYSQL_HOST)='
+tmpfs_container() { # container, data directory
+  docker container inspect -- "$1" 2>/dev/null | jq -er --arg dd "$2" --arg he "$DB_HOST_ENV_RE" --arg n "$1" '
+    .[0] as $x
+    | (if $dd != "" then $dd else ([($x.Config.Env // [])[] | select(startswith("PGDATA=")) | ltrimstr("PGDATA=")][0] // "/var/lib/postgresql/data") end) as $d
+    | def under($p): ($p | rtrimstr("/")) as $q | $d == $q or ($d | startswith($q + "/"));
+      ($x.Config.Env // [] | any(.[]; test($he)) | not)
+      and ([($x.HostConfig.Tmpfs // {} | keys[]), (($x.Mounts // [])[] | select(.Type == "tmpfs") | .Destination)] | any(.[]; under(.)))
+      and ([($x.Mounts // [])[] | select(.Type != "tmpfs") | .Destination] | all(.[]; (under(.) or startswith($d + "/")) | not))
+    | if . then ($x.Id // $n) else empty end' 2>/dev/null
+}
+
+# The words of one raw segment into the caller's a; 1 when plain_steps refuses it or finds more than one step. The walk cuts 2>&1 at its &,
+# so a redirect left with no target at the end is dropped first; docker_steps_ok reads the whole command, where the redirect is whole.
+DANGLING_RE='^(.*[^0-9>])[0-9]*>>? *$'
+segment_words() { # raw segment
+  local s=$1 steps
+  [[ $s =~ $DANGLING_RE ]] && s=${BASH_REMATCH[1]}
+  steps=$(plain_steps "$s") || return 1
+  case "$steps" in ''|*$'\n'*) return 1 ;; esac
+  IFS=$'\036' read -ra a <<< "$steps"
+}
+
+# 0 when a raw segment is a statement tmpfs_client reads, run on this machine's docker in a container tmpfs_container keeps disposable.
+tmpfs_db() { # raw segment
+  local a TC_NAME TC_DD
+  segment_words "$1" || return 1
+  tmpfs_client "${a[@]}" && docker_is_local && tmpfs_container "$TC_NAME" "$TC_DD" >/dev/null
+}
+
+# 0 when a raw segment is docker volume rm [-f] of literal names, none of which exists on this machine's docker as the command is judged:
+# whatever it removes, this command made. A volume another process creates before the rm runs is not seen.
+absent_volumes() { # raw segment
+  local a w i names=() have
+  segment_words "$1" || return 1
+  [ "${a[0]:-}" = docker ] && [ "${a[1]:-}" = volume ] && [ "${a[2]:-}" = rm ] || return 1
+  for ((i = 3; i < ${#a[@]}; i++)); do
+    w=${a[$i]}
+    case "$w" in
+      -f|--force) ;;
+      -*) return 1 ;;
+      *) [[ $w =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || return 1; names+=("$w") ;;
+    esac
+  done
+  [ "${#names[@]}" -gt 0 ] || return 1
+  docker_is_local || return 1
+  have=$(docker volume ls -q 2>/dev/null) || return 1
+  for w in "${names[@]}"; do printf '%s\n' "$have" | grep -qxF -- "$w" && return 1; done
   return 0
 }
 
@@ -2299,7 +2547,7 @@ judge_lines() { # raw segment, its line breaks as \037, the command it came from
   [ "$sql_ctx" -eq 1 ] && [[ $segn_lc =~ $SQL_NAMED_RE ]] && sql=1
   check_rm_only_copy "$whole" "$segn_lc" whole
   match_rule_table "$segn_lc" "$segn_lc" "$sql" "$whole" whole
-  [ "$VERDICT" = allow ] && [ "$sql" -eq 1 ] && check_sql_unscoped "$segn_lc" "$body_lc"
+  [ "$VERDICT" = allow ] && [ "$sql" -eq 1 ] && check_sql_unscoped "$segn_lc" "$body_lc" "$whole"
   return 0
 }
 
@@ -2371,7 +2619,7 @@ judge_segment() { # raw segment, the command it came from, line when judge_lines
   [ "$VERDICT" = allow ] && check_xargs_rm "$segn_lc"
   [ "$VERDICT" = allow ] && check_docker_rm "$segn_lc"
   [ "$VERDICT" = allow ] && check_chmod_world "$segn_lc" "$segn"
-  [ "$VERDICT" = allow ] && [ "$sql_ctx" -eq 1 ] && check_sql_unscoped "$segn_lc" "$body_lc"
+  [ "$VERDICT" = allow ] && [ "$sql_ctx" -eq 1 ] && check_sql_unscoped "$segn_lc" "$body_lc" "$seg"
   return 0
 }
 
@@ -2396,6 +2644,7 @@ judge_nested() { # raw command, heredoc bodies stripped
 # classify: raw command string -> VERDICT / V_WHAT / V_ALT / V_MATCH
 classify() {
   local raw="$1" body body_lc="" full full_lc seg pipe_to_shell=0 sql_ctx=0 piped=0 rc
+  WHOLE_RAW=$raw
 
   full=$(norm_cmd "$raw")
   full_lc=$(printf '%s' "$full" | tr '[:upper:]' '[:lower:]')

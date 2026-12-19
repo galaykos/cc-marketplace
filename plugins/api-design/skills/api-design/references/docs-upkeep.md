@@ -1,8 +1,3 @@
----
-name: docs-upkeep
-description: Use when a change made docs a lie — README claims, CHANGELOG, docstrings, config/env docs, runnable examples, dead links — fixed in the same change, pre-merge.
----
-
 # Documentation Upkeep
 
 ## Core rule
@@ -63,7 +58,7 @@ generate future drift:
   (API references from docstrings, CLI help from the parser) should be
   generated, never hand-maintained in parallel.
 - **Line-by-line restatement of the code.** A comment or doc that says
-  what the next line already says is pure drift liability. This skill owns
+  what the next line already says is pure drift liability. This reference owns
   staleness — drift between a doc and the code it describes; whether a
   comment should exist at all belongs to code-review's comment-discipline skill.
 

@@ -1,6 +1,7 @@
 ---
 name: motion-tiers
 description: Use when picking HOW to animate a web-app surface — Framer Motion, anime.js, Three.js/R3F, Spline, Unicorn Studio, Lottie/Rive, sprites — or a motion review flags a missing perf budget, reduced-motion path or reduced-bundle fallback.
+when_to_use: Also a custom cursor, magnetic button, hover tilt or drag; kinetic or variable-font type, split-text reveals; View Transitions between routes; matter.js physics; a postprocessing pass (bloom, DOF) or custom shader on a three.js scene.
 ---
 
 ## What this decides
@@ -122,20 +123,31 @@ These apply on top of the chosen tier, on every surface:
   once JS confirms it can reveal (then observe); never ship a bare observer-gated
   `opacity:0`. See `references/gotchas.md`.
 
-## GSAP and sibling skills
+## Route the surface
+
+The tier is the base. These surfaces carry their own decision, accessibility rules and
+budget on top of it; read the file before building one:
+
+| Surface | Read |
+| --- | --- |
+| Custom cursor, magnetic button, hover tilt, drag, index hover preview, pointer-steered scene | `references/interaction-fx.md` (+ `references/pointer-patterns.md`) |
+| Kinetic or variable-font type, split-text reveal, rotating phrase; the static type contract under it | `references/kinetic-typography.md` (+ `type-system.md`, `variable-fonts.md`, `text-reveals.md`) |
+| Route or page transition, shared element across a nav, View Transitions, in-page reorder, Barba / Swup | `references/page-transitions.md` (+ `references/framework-seams.md`) |
+| Real 2D physics: bodies that fall, collide or are thrown (matter.js, rapier) | `references/physics-motion.md` (+ `references/physics-patterns.md`) |
+| Smooth scroll, scrub, pin, parallax, ScrollTrigger / Lenis choreography, a scroll act | the `scroll-orchestration` skill, `../scroll-orchestration/SKILL.md` |
+| Postprocessing (bloom, DOF), a custom TSL / GLSL shader, scroll or pointer uniforms on a tier-3 scene | `references/webgl-effects.md` (+ `references/effect-pipeline.md`) |
+
+Each routed file keeps its own mandatory sections (reduced motion, budget, accessibility);
+the craft reviewer grades a shipped surface against them. Standing: agent-graded.
 
 GSAP is not a motion tier: its element animation is one alternative inside
 `motion-best-practices`, and its ScrollTrigger is the engine owned by the sibling
 `scroll-orchestration` skill — scroll-driven sequencing is a different job from
-picking a per-surface tier. Two sibling craft skills layer on top of a chosen tier:
-
-- `scroll-orchestration` — scroll-linked reveals, pinning, and ScrollTrigger / Lenis
-  choreography across a page.
-- `kinetic-typography` — text-as-motion (split-text, variable-font, letter staggers).
+picking a per-surface tier.
 
 ## References
 
-- `references/reduced-motion.md` — the gate MECHANISM stated once (gate both layers; check `matchMedia` before starting, not inside the loop). Six sibling skills cite it for their own paths.
+- `references/reduced-motion.md` — the gate MECHANISM stated once (gate both layers; check `matchMedia` before starting, not inside the loop). scroll-orchestration and every routed file cite it for their own paths.
 - `references/vector.md` — Lottie (timeline) vs Rive (state-machine), the Tier-5
   budget, the `prefers-reduced-motion` poster path, and the reduced-bundle lazy path.
 - `references/tier-budgets.md` — the full per-tier table: when / bundle-KB / runtime /

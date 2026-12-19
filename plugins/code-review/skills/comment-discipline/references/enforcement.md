@@ -6,7 +6,9 @@ density-ceiling knob are in the skill body (`../SKILL.md`).
 - **gate** — three kill-cases are **denied before the write** by the `PreToolUse` lane of `hooks/scan.sh`: a comment restating the next line, commented-out code,
   and a docblock tag repeating the signature (a typed tag only when the signature below types the parameter too). It reads `//`, `/* */`, `#` and `-- ` only where
   the file's language has them, and a `*`-led line only inside a block opened by a line starting `/*`, so a shell `*)`, C's `**pp = 0;` and Python's `**kwargs):`
-  are code, never refused; example code in a doc comment (after `@example`, in a fence, a Rust `///` line) is not commented-out code. And `hooks/density.sh`
+  are code, never refused; example code in a doc comment (after `@example`, in a `<pre>`, `<code>` or `{@code` block, indented four spaces, a Rust `///` line), a fence in any
+  comment and one usage line per comment block (`PHASES=A node walk.mjs`) are not commented-out code, nor is a `/** */` line of five plain words or more ending on a word and `;`.
+  A comment line the file already holds, or the repository holds above the same code line (a restore, a port), counts for neither deny. And `hooks/density.sh`
   denies a whole `Write` over 0.3 prose comment lines per code line, compared exactly; under 50 non-blank lines or 8 code lines, at 5+ prose lines and more prose than code,
   or than a ceiling raised past 1:1 ("the ceiling is 1.0:1"). Both judge a Bash heredoc that `cat` or `tee` carries to a file (`cat > f <<EOF`, `tee f <<EOF`) as
   a `Write` of its body; `density.sh` denies it only when it replaces the file (`>`, `tee` without `-a`) — an append is a fragment. `scan.sh` also denies a write swapping existing code for a placeholder comment (`// ... existing code ...`).

@@ -4,6 +4,10 @@ All notable changes to the stack-scan plugin. Earlier releases (0.1.0–0.6.3) w
 recorded; plugin-scout, which was merged into this plugin, kept its own changelog (up to
 0.15.10) — it is in git history under its old directory, last present at commit `db97e51`.
 
+## 0.21.9 — 2026-12-18
+
+- The official-complements row for Apollo names `api-design:api-design` (its `references/graphql-grpc.md`): the `graphql-grpc` skill became a reference on 2026-12-18.
+
 ## 0.21.8 — 2026-12-18
 
 - **plugin-scout's catalog names git-workflow's new where-we-stand check.** The catalog line is regenerated from git-workflow's description, so a scout run recommends it for "are we done" and stacked-PR work. Standing: gate — `scripts/generate.sh --check`.

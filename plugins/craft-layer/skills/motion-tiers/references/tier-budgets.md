@@ -66,8 +66,8 @@ to the decision itself and needs the argument that a sixth job exists.
 ## The cumulative budget (combined motion JS)
 
 Per-tier KB is necessary but not sufficient — real surfaces combine tiers AND the sibling
-engines (scroll-orchestration's Lenis + ScrollTrigger, physics-motion,
-webgl-effects). Budget the COMBINED initial motion JS, not each piece alone:
+engines (scroll-orchestration's Lenis + ScrollTrigger, `physics-motion.md`,
+`webgl-effects.md`). Budget the COMBINED initial motion JS, not each piece alone:
 
 - **Baseline** for a motion-rich page: Lenis + ScrollTrigger + ONE tier. That is the
   affordable default.
@@ -123,7 +123,7 @@ for it.
 **Licensing note (it changed).** GSAP is now free for commercial and non-commercial use,
 including the plugins that were formerly paid — SplitText, MorphSVG, and the rest of the
 old Club GreenSock set — under a licence effective 2025-04-30. Two consequences: do not
-plan around a paid tier or avoid SplitText on cost grounds (`kinetic-typography` may
+plan around a paid tier or avoid SplitText on cost grounds (`kinetic-typography.md` may
 assume it), and note the one carve-out — the licence excludes using GSAP to build a
 no-code visual animation tool competing with its owner's. Re-check the current licence
 text before relying on this; it is a snapshot.

@@ -66,8 +66,8 @@ is a dispatch-time override. Tokens take no suffix — a bare token, one fixed t
 ## The boost contract (both modes)
 
 - REASONING roles (red-team, card-verify, synthesis) dispatch at the boosted tier;
-  mechanical/breadth roles (recon scouts, `opinion-lens`) stay NATIVE. Coverage's gap-judgment
-  runs in the main thread at the session tier, so no tier lands on it. Ladder, reachable set,
+  mechanical/breadth roles (recon scouts, `opinion-lens`) stay NATIVE. coverage-check
+  runs wholly in the main thread at the session tier, so no tier lands on it. Ladder, reachable set,
   and sizing table: `references/dispatch-tiers.md`.
 - spec-redteam: runs ALWAYS; blind adversaries via either dispatch mechanism (the Workflow
   tool or the Agent tool), N=3 as a CEILING (2 at small radius) — spec-redteam sizes N

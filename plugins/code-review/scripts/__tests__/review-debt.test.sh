@@ -194,6 +194,14 @@ commit "guards" Guard.php src/guard.ts lib/JwtGuard.php src/guards/admin.ts
 fires "guard as a word, a plural or a camelCase part is still auth" "$(prompt)" \
   "4 changed files have had no review" "touches auth: Guard.php, lib/JwtGuard.php, src/guard.ts, +1 more"
 
+# ---- a path under a fixtures or testdata directory is never auth (harvest 2026-12-18) ----
+skill code-review:review
+commit "fixtures" src/test/resources/fixtures/cli/auth-status-logged-in.json src/test/resources/fixtures/cli/fork-unknown-session.jsonl \
+  tests/Fixtures/app/database/migrations/2024_01_01_000000_create_posts_table.php testdata/token.golden
+silent "auth, session, token and migration names under a fixture directory are not auth" "$(prompt)"
+commit "fixture beside auth" tests/fixtures/login.json app/Auth/Login.php
+fires "an auth path beside a fixture is named alone" "$(prompt)" "6 changed files have had no review" "(touches auth: app/Auth/Login.php)."
+
 # ---- under an active task-runner run: silent, and the run's diff is not charged later
 mkdir -p "$R/.cc-artifacts/task-runner" && printf '{}\n' > "$R/.cc-artifacts/task-runner/active-run.json"
 commit "run work" run/a.ts run/b.ts run/c.ts run/d.ts run/e.ts run/f.ts run/g.ts run/h.ts app/Http/Middleware/Tenant.php

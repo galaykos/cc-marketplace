@@ -105,7 +105,7 @@ are ROLE rules — relationships, not steps — so they are derived here:
 The static type CONTRACT the display tier meets once real fonts arrive — fluid `clamp()`,
 `text-wrap`, optical sizing, WOFF2 subsetting, `font-display`, metric-compatible
 fallbacks, the licence trap — is written once at
-`plugins/craft-layer/skills/kinetic-typography/references/type-system.md`. Read it there;
+`plugins/craft-layer/skills/motion-tiers/references/type-system.md`. Read it there;
 with craft-layer absent, say the contract was not consulted rather than rebuilding it.
 
 ## The kill-trigger

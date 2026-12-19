@@ -1,6 +1,6 @@
 # Text reveals — split reveal + phrase cross-fade patterns
 
-Read on demand from the kinetic-typography SKILL. These are the two reveal
+Read on demand from `kinetic-typography.md`. These are the two reveal
 patterns; the SKILL owns the decision (animate the focal element only) and the
 reduced-motion mandate.
 
@@ -20,7 +20,7 @@ Mechanics and traps are NOT duplicated here — they are referenced:
   from the 4.5.0 source; what a screen reader announces is unverified. The package reads
   `prefers-reduced-motion` nowhere, so both get the gate below. Standing: recorded.
 - Invisibility + screen-reader traps:
-  `../../motion-tiers/references/gotchas.md` — gotcha A
+  `gotchas.md` — gotcha A
   (gradient-clip on split letters → invisible) and gotcha C (which element may
   carry `aria-label`, and the screen-reader-only copy).
 

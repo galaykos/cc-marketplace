@@ -753,6 +753,50 @@ silent "$MO" src/d3.ts '/**
  *   moves an order on */' motion-best-practices
 silent "$MO" src/d4.php '<?php apply(subject: $order, transition: $name);' motion-best-practices
 
+# 29. once per session (harvest 2026-12-18): a subagent's payload names the MAIN transcript (hooks docs § SubagentStop) and its
+#     agent_id names its own, where its Read of a SKILL.md lands, so a skill the subagent loaded is not nudged; a nudge the transcript
+#     already holds is not repeated after the cwd moves to another git root, whose state file never saw it. Each neighbour still fires.
+edit_as() { # agent_id cwd file transcript
+  jq -cn --arg a "$1" --arg c "$2" --arg f "$3" --arg tp "$4" \
+    '{hook_event_name:"PostToolUse",tool_name:"Edit",session_id:"sess",transcript_path:$tp,cwd:$c,agent_id:$a,agent_type:"general-purpose",
+      tool_input:{file_path:$f,old_string:"a",new_string:"b"},tool_response:{filePath:$f,success:true}}' | hook "$HOOK"
+}
+SA="$WS/sa"; mkrepo "$SA"; printf '<?php\n' > "$SA/app/Models/Plan.php"
+for t in sa1 sa2 sa3; do : > "$WS/t-$t.jsonl"; mkdir -p "$WS/t-$t/subagents"; tline_read "$(sdir laravel laravel-best-practices)/SKILL.md" > "$WS/t-$t/subagents/agent-a1b2c3.jsonl"; done
+out=$(edit_as a1b2c3 "$SA" "$SA/app/Models/Plan.php" "$WS/t-sa1.jsonl")
+has_skill "$out" laravel-best-practices && bad "subagent: a skill its own transcript shows Read was nudged; got: ${out:0:200}" || ok
+out=$(edit_as agent-a1b2c3 "$SA" "$SA/app/Models/Plan.php" "$WS/t-sa2.jsonl")
+has_skill "$out" laravel-best-practices && bad "subagent: agent_id spelled agent-<id> missed its transcript; got: ${out:0:200}" || ok
+out=$(edit_as b9 "$SA" "$SA/app/Models/Plan.php" "$WS/t-sa3.jsonl")
+has_skill "$out" laravel-best-practices && ok || bad "subagent: a sibling's Read silenced this agent's nudge; got: ${out:0:200}"
+R1="$WS/r1"; R2="$WS/r2"; mkrepo "$R1"; mkrepo "$R2"; mkdir -p "$R2/database/migrations"
+printf '<?php\n' > "$R1/app/Models/A.php"; printf '<?php\n' > "$R2/app/Models/B.php"; : > "$R2/database/migrations/2026_01_01_000000_create_bs.php"
+TR="$WS/t-roots.jsonl"; : > "$TR"
+out=$(edit "$R1" "$R1/app/Models/A.php" "$TR")
+has_skill "$out" laravel-best-practices && ok || bad "two roots: the first root did not route laravel; got: ${out:0:200}"
+# The host appends delivered context to the transcript as a hook_additional_context attachment.
+jq -cn --arg c "$(jq -r '.hookSpecificOutput.additionalContext // empty' <<<"$out")" \
+  '{type:"attachment",attachment:{type:"hook_additional_context",content:[$c],hookEvent:"PostToolUse",toolUseID:"toolu_1"}}' >> "$TR"
+out=$(edit "$R2" "$R2/app/Models/B.php" "$TR")
+has_skill "$out" laravel-best-practices && bad "two roots: the second root re-nudged a skill the transcript already holds; got: ${out:0:200}" || ok
+jq -e '((.fired // []) | index("laravel-best-practices") | not)' "$(statef "$R2" "$TR")" >/dev/null 2>&1 \
+  && ok || bad "two roots: the second root's ledger claims laravel-best-practices as its own surfacing, or kept no state"
+out=$(edit "$R2" "$R2/database/migrations/2026_01_01_000000_create_bs.php" "$TR")
+has_skill "$out" sql-best-practices && ok || bad "two roots: a skill the transcript never nudged stopped firing; got: ${out:0:200}"
+# An unwritable state dir keeps no fired list, so only the transcript stops the next write to the same file re-nudging.
+U="$WS/unw"; mkrepo "$U"; printf '<?php\n' > "$U/app/Models/C.php"; mkdir -p "$U/.cc-artifacts"; chmod 555 "$U/.cc-artifacts"
+TU="$WS/t-unw.jsonl"; : > "$TU"
+if [ -w "$U/.cc-artifacts" ]; then echo "SKIP unwritable state: running as a user chmod cannot stop"
+else
+  out=$(edit "$U" "$U/app/Models/C.php" "$TU")
+  has_skill "$out" laravel-best-practices && ok || bad "unwritable state: the first write did not nudge; got: ${out:0:200}"
+  jq -cn --arg c "$(jq -r '.hookSpecificOutput.additionalContext // empty' <<<"$out")" \
+    '{type:"attachment",attachment:{type:"hook_additional_context",content:[$c],hookEvent:"PostToolUse",toolUseID:"toolu_2"}}' >> "$TU"
+  out=$(edit "$U" "$U/app/Models/C.php" "$TU")
+  has_skill "$out" laravel-best-practices && bad "unwritable state: the second write to the same file re-nudged; got: ${out:0:200}" || ok
+fi
+chmod 755 "$U/.cc-artifacts"
+
 # 9. every hook call exited 0 (fail-open contract)
 [ ! -s "$NONZERO" ] && ok || { bad "non-zero hook exit(s):"; cat "$NONZERO"; }
 

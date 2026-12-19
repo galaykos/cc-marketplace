@@ -192,6 +192,18 @@ for p in 'stop being terse' 'be more verbose' 'return to normal replies' 'turn o
 done
 rm -f "$CLAUDE_CONFIG_DIR/terse-mode"
 
+# Relays and frames (harvest 2026-12-18): a coordinator relay with nothing typed after it is answered to the coordinator, so it gets
+# no budget line; a harness frame (a task-notification, a hand-back) arrives in the session a person reads, so it keeps the line.
+RL=$(box); printf 'full\n' > "$CLAUDE_CONFIG_DIR/terse-mode"
+check "a coordinator relay gets no budget line"         "$(run '<hc from="t1">Coordinator: read .scratch/BRIEF.md and build the parser.</hc>' "$RL")" ""
+check "two relays back to back get no budget line"      "$(run $'<hc from="t1">Coordinator: status.</hc>\n<hc from="t1">Coordinator: merge origin/master first.</hc>' "$RL")" ""
+check "an unclosed relay gets no budget line"           "$(run '<hc from="t1">Coordinator: build the parser and add tests.' "$RL")" ""
+check "a relay then the user's own text keeps the line" "$(run $'<hc from="t1">Coordinator: status ok.</hc>\nNow add the export.' "$RL")" "$BUDGET"
+check "an hc tag mid-prompt keeps the line"             "$(run 'reply as <hc from="t1"> when done, then add the export' "$RL")" "$BUDGET"
+check "a task-notification keeps the line"              "$(run $'<task-notification>\n<task-id>a1</task-id>\n<status>completed</status>\n</task-notification>' "$RL")" "$BUDGET"
+check "a subagent hand-back keeps the line"             "$(run $'<agent-message from="a1">\n[Subagent hand-back] Built the parser.\n</agent-message>' "$RL")" "$BUDGET"
+rm -f "$CLAUDE_CONFIG_DIR/terse-mode"
+
 out=$(printf '' | env -u CC_TERSE CLAUDE_PLUGIN_ROOT="$ROOT/plugins/candor" bash "$HOOK" 2>/dev/null); e=$?
 [ "$e" -eq 0 ] && echo "PASS: empty stdin exits 0" || { echo "FAIL: empty stdin exit $e"; rc=1; }
 out=$(printf '{}' | env -u CC_TERSE CLAUDE_PLUGIN_ROOT="$ROOT/plugins/candor" bash "$HOOK" 2>/dev/null); e=$?

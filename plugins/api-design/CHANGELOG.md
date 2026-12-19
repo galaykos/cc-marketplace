@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first. Started at 0.11.4; earlier versions have no entries rather than invented ones.
 
+## 0.13.0 — 2026-12-18
+
+- **The `graphql-grpc` and `docs-upkeep` skills are now references of `api-design`:** `skills/api-design/references/graphql-grpc.md` and `references/docs-upkeep.md`, every rule kept. Both read 0 invocations 2026-10-04..12-18. `/api-design:review` and `/api-design:drift` read them by path, `*.graphql` and `*.proto` route to `api-design`, and the skill listing has two fewer entries (always-on 339 → 245 tokens).
+- The Create PR button's prompt counts as a ship request in the reminder's ship test.
+
 ## 0.12.6 — 2026-12-10
 
 - **The reminder stays quiet on more edits of Claude Code's own hooks.** A prompt to change a `Stop`, `SubagentStop`, `SubagentStart`, `PreCompact`, `Notification` or `PermissionRequest` hook, a plugin hook, or a hook under `claude-code` or `.claude/hooks` drew it, and so did one naming `hooks.json` past 400 characters of backticked text. A plain "stop" or "notification" beside a React hook is still work, and it speaks. Standing: gate — `scripts/smoke/hook-guard-tests.sh`.

@@ -8,9 +8,9 @@ description: Use after task-cards splits a spec into cards. Verifies every spec 
 Standing: the INVOCATION is `recorded` — nothing schedules or observes it (the card-lint
 observer reads the four per-card linters' records, never this skill's); the resolution hold
 below is `agent-graded`. Runs at the tail of `task-cards`, once `00-INDEX.md` and the
-cards are written, before the execution handoff. It verifies task-cards' own output with
-fresh eyes — hence the subagent — and checks documents against documents;
-`work-verification` and `task-runner` check delivered code later.
+cards are written, before the execution handoff. It checks task-cards' own output,
+documents against documents, in the main thread; `work-verification` and `task-runner`
+check delivered code later.
 
 ## What it checks
 
@@ -72,20 +72,17 @@ No HTML, no separate file — the index is the single run view. A row opens with
 its criterion, when it has one: task-runner's `coverage-close.sh` then also counts the cards that
 cite it. The section goes above `## Pipeline` when the index has one.
 
-## Build the matrix — dispatch
+## Build the matrix
 
-Dispatch ONE read-only subagent (Read/Grep/Glob) with exactly two inputs — the spec
-path and the cards directory — plus the matching rules and the `## Coverage` format
-above as its output contract. Never pass it the conversation, the ledger, or your own
-summary: a brief pre-digested by the cards' author re-imports the blind spots this gate
-exists to escape. It reads `## Success criteria` (and `## Visual contract` when present)
-and every card's `<criterion>` elements, walks both directions, and returns ONLY the
-`## Coverage` block — no file dumps. The main thread adds the `Recommended:` line (a
-resolution and a why per finding) and resolves every finding.
-
-**Headless fallback.** No subagent dispatch → build the matrix inline with the same
-rules and format; only the fresh-eyes property degrades, so read both documents cold,
-end to end, before matching.
+Build it in the main thread; dispatch no subagent. Read the documents themselves, cold
+and end to end, before matching anything: the spec's `## Success criteria` (and
+`## Visual contract` when present), then every card file in the cards directory, whole.
+Match against what those files say, never against the conversation, the ledger, a
+summary or your memory of writing the cards: the author knows what a card was meant to
+prove, and the card that does not say it is what this check exists to catch. Walk both
+directions, write the `## Coverage` block, then add the `Recommended:` line (a
+resolution and a why per finding) and resolve every finding. Standing: `recorded` —
+nothing checks which files were read.
 
 ## The resolution gate
 
@@ -121,7 +118,7 @@ headless; at most four questions, overflow into a second batch):
   Walking through asks each as above; the handoff then asks to run.
 
 Loop until every finding is resolved or explicitly accepted (a re-check finding gets
-the run-free ask; re-check only edited cards, inline; zero findings ends it), then write the final
+the run-free ask; re-check only edited cards; zero findings ends it), then write the final
 `## Coverage` section — including accepted gaps and their reasons — and continue.
 
 ## Clean pass
@@ -136,4 +133,4 @@ the clean `## Coverage` matrix into `00-INDEX.md`, and let the handoff proceed.
 - **Proceeding on an unresolved gap.**
 - **Flagging a non-goal as a gap.** `## Non-goals` are not criteria.
 - **Re-litigating an accepted gap.** Recorded with a reason, it is settled for the run.
-- **Summarizing the documents for the subagent, or letting it resolve findings.**
+- **Matching from memory.** The cards as you wrote them, or a summary of them, instead of the files.

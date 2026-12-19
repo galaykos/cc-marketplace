@@ -132,7 +132,7 @@ project states in its `CLAUDE.md`, not this rule's.
 ## Boundaries
 
 Standing: recorded for the rule itself. The one-bullet version is `code-review`'s
-code-smells; doc/comment staleness is api-design's `docs-upkeep`; naming and
+code-smells; doc/comment staleness is `/api-design:drift`; naming and
 extraction are `code-architecture`, the destination a comment's content moves to.
 Most code-writing worker agents of this marketplace, task-runner's task-executor among them,
 carry the same default in a "Code shape" section, so a fan-out to one cannot re-import the

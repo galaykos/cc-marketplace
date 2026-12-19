@@ -1,5 +1,5 @@
 #!/bin/bash
-# PostToolUse (PostToolUseFailure on Bash): matches the edited file, each existing file a Bash command wrote under the root (named, or changed in git after an interpreter, cp, mv, install or patch run), and the command itself against rules.tsv; prints at most NUDGE_CAP plugin:skill nudges, none already loaded.
+# PostToolUse (PostToolUseFailure on Bash): matches the edited file, each existing file a Bash command wrote under the root (named, or changed in git after an interpreter, cp, mv, install or patch run), and the command itself against rules.tsv; prints at most NUDGE_CAP plugin:skill nudges, none already loaded or already in the transcript.
 # Silent on targets outside the root, under taskmaster-docs/, .claude/ or .cc-artifacts/ (not its design-kit/), git-ignored, or an image, audio, 3D, Unity, .csv/.tsv or .lock file. Misses a CLI run through a script or npm alias, Bash targets or changed files past the eighth. Fails open. Off: CC_REMIND=off (or /config cc_remind); CC_ROUTE silences route-prompt.sh, not this.
 # Why, limits, history: rationale/derivations/plugin-skill-router.md § plugins/skill-router/hooks/route.sh
 MAX_BASH_TARGETS=8
@@ -275,8 +275,8 @@ route_cmd_mask() {
   rules="${CLAUDE_PLUGIN_ROOT}/rules.tsv"
   [ -f "$rules" ] || exit 0
   # A failed Bash call fires PostToolUseFailure, whose envelope must name that event.
-  { IFS= read -r cwd; IFS= read -r sess; IFS= read -r hev; } < <(printf '%s' "$input" \
-    | jq -r '.cwd // "", .session_id // "", if .hook_event_name == "PostToolUseFailure" then .hook_event_name else "PostToolUse" end' 2>/dev/null)
+  { IFS= read -r cwd; IFS= read -r sess; IFS= read -r hev; IFS= read -r aid; } < <(printf '%s' "$input" \
+    | jq -r '.cwd // "", .session_id // "", if .hook_event_name == "PostToolUseFailure" then .hook_event_name else "PostToolUse" end, .agent_id // ""' 2>/dev/null)
   [ -n "$cwd" ] && [ -d "$cwd" ] || exit 0
   root=$(cc_state_root "$cwd") || exit 0
   state_dir=$(cc_plugin_state "$root" skill-router)
@@ -307,7 +307,7 @@ route_cmd_mask() {
   case "$tool" in *create_new_file) ;; mcp__*) exit 0 ;; esac
   [ "$tool" != Bash ] || [ -n "$bash_targets" ] || [ -n "$bash_effects" ] || [ -n "$cmd_hits" ] || exit 0
 
-  # Context key, not session key: a subagent shares its parent's session_id but has its own transcript.
+  # The host sends the main transcript in a subagent's payload too (hooks docs § SubagentStop), so this keys one state file per session and root.
   session_id=$(printf '%s' "$input" | jq -r '.transcript_path // .session_id // empty' 2>/dev/null) || exit 0
   file_path=""
   if [ "$tool" != Bash ]; then
@@ -375,8 +375,8 @@ EOF_TARGETS
   [ -n "$ctx" ] || exit 0
   state_file="$state_dir/fired-$ctx.json"
   fired=""
-  # `loaded` (skills the transcript showed loaded before any nudge) is skipped like `fired` but kept apart: the SessionEnd ledger reports `fired` as surfaced by this router.
-  [ -r "$state_file" ] && fired=$(jq -r '((.fired // []) + (.loaded // []))[]' "$state_file" 2>/dev/null)
+  # `loaded` (skills the transcript showed loaded before any nudge) and `seen` (nudged under another root's state) are skipped like `fired` but kept apart: the SessionEnd ledger reports `fired` as surfaced here.
+  [ -r "$state_file" ] && fired=$(jq -r '((.fired // []) + (.loaded // []) + (.seen // []))[]' "$state_file" 2>/dev/null)
 
   # set_target <i> — the globals every matcher below reads, for target i.
   set_target() {
@@ -477,25 +477,39 @@ EOF_TARGETS
     cands="${cands}$1"$'\t'"$seq"$'\t'"$2"$'\t'"$3"$'\t'"$pr"$'\t'"$4"$'\n'
   }
 
-  # A skill already in this context (a Skill call's base-directory line, a Read of its SKILL.md, a qualified Skill call): one fixed-string grep over the whole transcript, only while a candidate exists, as a tail read misses a session-start load.
+  # A skill already in this context (a Skill call's base-directory line, a Read of its SKILL.md, a qualified Skill call) or already nudged there: one fixed-string grep over the whole transcript, only while a candidate exists, as a tail read misses a session-start load.
   loaded=""
   scan_loaded() {
-    local pats="" r s sk pl pr subj
-    [ -n "$cands" ] && [ -f "$session_id" ] && [ -r "$session_id" ] || return 0
+    local pats="" r s sk pl pr subj f tps=()
+    [ -n "$cands" ] || return 0
+    [ -f "$session_id" ] && [ -r "$session_id" ] && tps+=("$session_id")
+    # A subagent's loads and nudges land in its own transcript, subagents/agent-<id>.jsonl beside the main one; SubagentStart's documented id already reads agent-<id>.
+    case "$aid" in ''|*[!A-Za-z0-9_-]*) ;; *)
+      if [ "${session_id%.jsonl}" != "$session_id" ]; then
+        for f in "${session_id%.jsonl}/subagents/agent-${aid#agent-}.jsonl" "${session_id%.jsonl}"/subagents/workflows/*/"agent-${aid#agent-}.jsonl"; do
+          [ -f "$f" ] && [ -r "$f" ] && { tps+=("$f"); break; }
+        done
+      fi ;;
+    esac
+    [ "${#tps[@]}" -gt 0 ] || return 0
     while IFS=$'\t' read -r r s sk pl pr subj; do
       [ -n "$sk" ] || continue
-      pats="${pats}\"skill\":\"$pl:$sk\""$'\n'
+      pats="${pats}\"skill\":\"$pl:$sk\""$'\n'"[skill-router] Load the \`$pl:$sk\`"$'\n'
       [ "$pr" != - ] && pats="${pats}Base directory for this skill: $pr/skills/$sk\\n"$'\n'"\"file_path\":\"$pr/skills/$sk/SKILL.md\""$'\n'
     done <<< "$cands"
-    loaded=$(printf '%s' "$pats" | grep -oF -f /dev/stdin -- "$session_id" 2>/dev/null | sort -u)
+    loaded=$(printf '%s' "$pats" | grep -ohF -f /dev/stdin -- "${tps[@]}" 2>/dev/null | sort -u)
   }
   is_loaded() { # $1 skill, $2 owning_plugin, $3 its root or empty
     [ -n "$loaded" ] || return 1
     printf '%s\n' "$loaded" | grep -qxF -e "\"skill\":\"$2:$1\"" -e "Base directory for this skill: $3/skills/$1\\n" -e "\"file_path\":\"$3/skills/$1/SKILL.md\""
   }
+  # A nudge the transcript holds that this root's state lacks: kept under another git root, or never written (an unwritable state dir).
+  is_nudged() { # $1 skill, $2 owning_plugin
+    [ -n "$loaded" ] && printf '%s\n' "$loaded" | grep -qxF -e "[skill-router] Load the \`$2:$1\`"
+  }
 
   nudge_high_matches() {
-    fired_now=""; loaded_now=""
+    fired_now=""; loaded_now=""; seen_now=""
     i=0
     while [ "$i" -lt "${#abs[@]}" ]; do
       set_target "$i"; i=$((i + 1))
@@ -537,6 +551,7 @@ EOF_CMD
       [ "$pr" != - ] || pr=""
       # Recorded as loaded: otherwise every later edit routing it greps the whole transcript again.
       is_loaded "$skill" "$plugin" "$pr" && { loaded_now="${loaded_now}${skill}"$'\n'; continue; }
+      is_nudged "$skill" "$plugin" && { seen_now="${seen_now}${skill}"$'\n'; continue; }
       emit_nudge "$skill" "$plugin" "$pr" "$subj"
       fired_now="${fired_now}${skill}"$'\n'
       n=$((n + 1)); [ "$n" -lt "$NUDGE_CAP" ] || break
@@ -550,8 +565,18 @@ EOF_CMD
     fi
   }
 
+  # state_add <key> <names>: each name not yet under <key> in $json joins it.
+  state_add() {
+    local s
+    while IFS= read -r s; do
+      [ -n "$s" ] || continue
+      json=$(printf '%s' "$json" | jq --arg k "$1" --arg s "$s" \
+        'if ((.[$k] // []) | index($s) | not) then .[$k] = ((.[$k] // []) + [$s]) else . end' 2>/dev/null) || return 1
+    done <<< "$2"
+  }
+
   persist_state() {
-    if [ -n "$fired_now" ] || [ -n "$loaded_now" ]; then
+    if [ -n "$fired_now$loaded_now$seen_now" ]; then
       mkdir -p "$state_dir" 2>/dev/null || exit 0
       [ -e "$state_dir/.gitignore" ] || printf '*\n' > "$state_dir/.gitignore" 2>/dev/null
       json='{"fired":[],"loaded":[]}'
@@ -559,24 +584,7 @@ EOF_CMD
         existing=$(cat "$state_file" 2>/dev/null)
         printf '%s' "$existing" | jq empty 2>/dev/null && json="$existing"
       fi
-      if [ -n "$fired_now" ]; then
-        while IFS= read -r fskill; do
-          [ -n "$fskill" ] || continue
-          json=$(printf '%s' "$json" | jq --arg s "$fskill" \
-            'if (.fired | index($s) | not) then .fired += [$s] else . end' 2>/dev/null) || exit 0
-        done <<EOF_FIRED
-$fired_now
-EOF_FIRED
-      fi
-      if [ -n "$loaded_now" ]; then
-        while IFS= read -r lskill; do
-          [ -n "$lskill" ] || continue
-          json=$(printf '%s' "$json" | jq --arg s "$lskill" \
-            'if ((.loaded // []) | index($s) | not) then .loaded = ((.loaded // []) + [$s]) else . end' 2>/dev/null) || exit 0
-        done <<EOF_LOADED
-$loaded_now
-EOF_LOADED
-      fi
+      state_add fired "$fired_now" && state_add loaded "$loaded_now" && state_add seen "$seen_now" || exit 0
       printf '%s\n' "$json" > "$state_file" 2>/dev/null || exit 0
     fi
   }

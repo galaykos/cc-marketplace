@@ -1424,9 +1424,10 @@ rep 20 '#region R%s\nint a;\n#endregion' | free "lang: cs 60 lines of #region an
 GV="$TMP/gov"
 govern() { # $1 target under $GV, $2 comment line format, $3 code line format -> 60 prose / 20 code on all three lanes
   local f="$TMP/g-${1##*/}" w h d want="(60 comment lines, 20 code)"
-  { rep 60 "$2"; rep 20 "$3"; } > "$f"; mkdir -p "$GV/${1%/*}"; cp "$f" "$GV/$1"
+  { rep 60 "$2"; rep 20 "$3"; } > "$f"; mkdir -p "$GV/${1%/*}"
   w=$(pre "$GV" "$GV/$1" "gw-$1" "$f")
   h=$(bash_hook PreToolUse "$GV" "gh-$1" "$(heredoc "cat > $1" "$f")")
+  cp "$f" "$GV/$1"
   d=$(bash_hook PostToolUse "$GV" "gd-$1" "echo '$(printf -- "$2" 0)' >> $1")
   case "$w" in *"$want"*) case "$h" in *"$want"*) case "$d" in *"$want"*) true ;; *) false ;; esac ;; *) false ;; esac ;; *) false ;; esac
   verdict $? "gov: a dense ${1##*/} is refused through a Write and a truncating heredoc, and draws the warning on disk" \
@@ -1537,8 +1538,8 @@ t0=$SECONDS; out40=$(bash_hook PreToolUse "$DR" rt40 "$(heredocs 40)"); took40=$
 verdict $? "rt: a command of 400 heredocs returns within 5 s: a dense 41st is left to the disk lane, a dense 40th is refused" \
   "41st: took $took41 s, out=[$out41]; 40th: took $took40 s, out=[$out40]"
 
-SN="$TMP/rt-newline"; mkdir -p "$SN/src"; newline_name=$(printf 'a\nb.js'); mix 40 60 > "$SN/src/$newline_name"
-w=$(reason_of "$(pre "$SN" "$SN/src/$newline_name" nl "$SN/src/$newline_name")"); d=$(fire "$SN" "$SN/src/$newline_name" nl Edit)
+SN="$TMP/rt-newline"; mkdir -p "$SN/src"; newline_name=$(printf 'a\nb.js'); mix 40 60 > "$TMP/rt-newline.js"
+w=$(reason_of "$(pre "$SN" "$SN/src/$newline_name" nl "$TMP/rt-newline.js")"); cp "$TMP/rt-newline.js" "$SN/src/$newline_name"; d=$(fire "$SN" "$SN/src/$newline_name" nl Edit)
 case "$w" in "comment-discipline: a"*) case "$d" in "comment-discipline: a"*) true ;; *) false ;; esac ;; *) false ;; esac
 verdict $? "rt: a file name holding a newline draws a full reason on a Write and a full warning on disk, never an empty one" \
   "write=[$w] on disk=[$d]"
@@ -1560,9 +1561,9 @@ else echo "SKIP: rt: under LC_ALL=de_DE.UTF-8 the refusal and the warning print 
 
 build_and_scan() { # $1 file name, $2 comment format, $3 code format, $4 a comment restating $5, the line after it
   local root="$TMP/rt-build-$1" f="$TMP/rt-b-$1" w h d s
-  { rep 60 "$2"; rep 20 "$3"; printf '%s\n%s\n' "$4" "$5"; } > "$f"; mkdir -p "$root"; cp "$f" "$root/$1"
-  w=$(pre "$root" "$root/$1" rtb "$f"); h=$(bash_hook PreToolUse "$root" rtb "$(heredoc "cat > $1" "$f")")
-  d=$(bash_hook PostToolUse "$root" rtb "echo '$(printf -- "$2" 0)' >> $1"); s=$(HOOK="$SCAN" pre "$root" "$root/$1" rts "$f")
+  { rep 60 "$2"; rep 20 "$3"; printf '%s\n%s\n' "$4" "$5"; } > "$f"; mkdir -p "$root"
+  w=$(pre "$root" "$root/$1" rtb "$f"); h=$(bash_hook PreToolUse "$root" rtb "$(heredoc "cat > $1" "$f")"); s=$(HOOK="$SCAN" pre "$root" "$root/$1" rts "$f")
+  cp "$f" "$root/$1"; d=$(bash_hook PostToolUse "$root" rtb "echo '$(printf -- "$2" 0)' >> $1")
   [ -z "$w$h$d" ] && denied "$s" && case "$(reason_of "$s")" in *"restating the next line"*) true ;; *) false ;; esac
   verdict $? "rt: a $1 of 60 prose / 20 code draws nothing from density.sh on any lane, while scan.sh refuses its restating comment" \
     "write=[$w] heredoc=[$h] on disk=[$d] scan=[$s]"

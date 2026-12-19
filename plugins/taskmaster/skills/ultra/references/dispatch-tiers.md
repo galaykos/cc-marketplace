@@ -16,7 +16,7 @@ refusal in the other (derivation: `rationale/2026-09-26-taskmaster-prose-derivat
 | Role class | Phases / agents | Dispatched at | Why |
 |---|---|---|---|
 | **Reasoning** (get the boost) | red-team (`spec-adversary`), card-verify (§ Card-verify), any synthesis / judge / refuter that rules a claim in or out | `model:<model>` + `effort:<effort>` | depth IS the deliverable — a missed hole or a false-confirm costs far more than the token premium |
-| **Mechanical** (stay native) | recon / readers (`context-scout`, one dispatch per lens — § Fan-out sizing defines the lenses), `coverage-check`'s read-only matrix build (Read/Grep/Glob), file locators, grep-and-list, extraction passes | the agent's own frontmatter tier — **no override** | location and gathering; the top tier buys nothing a mid model does not already do. `context-scout` ships `model: inherit`, so native = the session model, never the `fable` premium |
+| **Mechanical** (stay native) | recon / readers (`context-scout`, one dispatch per lens — § Fan-out sizing defines the lenses), file locators, grep-and-list, extraction passes | the agent's own frontmatter tier — **no override** | location and gathering; the top tier buys nothing a mid model does not already do. `context-scout` ships `model: inherit`, so native = the session model, never the `fable` premium |
 | **Breadth** (stay native) | `opinion-lens` | native (`sonnet`/low) — never overridden | four persona takes, low-effort by design; escalating multiplies cost for no depth |
 
 This ladder is the explicit ask the Agent tool's `effort` parameter waits for (CLI 2.1.292+):
@@ -24,11 +24,9 @@ set it on every Reasoning dispatch when the tool lists it, never on the other ro
 **no** override, so they run at their shipped frontmatter tier. Lever 1 never *downgrades*
 an agent below its frontmatter; it only declines to *raise* it.
 
-`coverage-check` shows the split cleanly: it dispatches **only** a read-only matrix build
-(mechanical → native), and the gap-judgment it feeds runs in the **main thread** at the
-session tier, which no boost changes. So the boost puts no tier on coverage at all: what it
-buys there is that the check always runs. Boosting the Read/Grep/Glob matrix build would buy
-nothing, the very anti-pattern this ladder exists to prevent.
+`coverage-check` dispatches nothing: the matrix and the gap-judgment both run in the
+**main thread** at the session tier, which no boost changes. So the boost puts no tier on
+coverage at all: what it buys there is that the check always runs.
 
 The converse also holds, and it applies **unboosted** as well: for a Reasoning-class
 agent a `model:` pin is a **floor**, not a ceiling — dispatch it at
@@ -56,7 +54,7 @@ a phase to zero.
 The **Red-team panel** column below is not owned here: panel width is
 `task-runner:verification-panels` § Panel width, and this table maps taskmaster's
 radius rows onto it. Recon lenses ARE owned here — a pipeline phase no other plugin
-runs. Coverage has no column: it dispatches one matrix builder and its own loop decides
+runs. Coverage has no column: it dispatches nothing and its own loop decides
 the stop (`coverage-check/SKILL.md`).
 
 A **recon lens** is one `context-scout` dispatch narrowed to part of its own
@@ -106,7 +104,7 @@ it is the user's standing preference and ours is a per-phase heuristic. Two rule
 two compatible:
 
 - **Size per workflow invocation, not per run.** Each fan-out phase is its own `Workflow`
-  call, so recon (≤3), spec-redteam (≤3) and coverage's one matrix builder never sum against one
+  call, so recon (≤3) and spec-redteam (≤3) never sum against one
   ceiling. The phase that actually collides is **card-verify** — "one fan-out pass per card"
   over a large index is a single wide stage. Batch it: verify cards in waves that respect
   the guideline rather than opening one agent per card in one call.

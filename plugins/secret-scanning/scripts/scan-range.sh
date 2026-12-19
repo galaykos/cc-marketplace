@@ -93,7 +93,7 @@ for k in "${!pat_re[@]}"; do
   [ $? -le 1 ] || die "grep failed on the pattern labelled '${pat_label[$k]}'"
   while IFS= read -r nm; do
     row=${nm%%:*}; pat_value "${pat_kind[$k]}" "${nm#*:}"; v=$pat_v
-    placeholder "$v" && continue
+    placeholder "$v" "${pat_kind[$k]}" && continue
     printf '%s\t%s\t%s\t%s****, %s chars\n' "$row" "$k" "${pat_label[$k]}" "${v:0:4}" "${#v}" >> "$W/hits"
   done < "$W/m"
 done

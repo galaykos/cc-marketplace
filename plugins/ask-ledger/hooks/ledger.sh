@@ -1,6 +1,6 @@
 #!/bin/bash
 # ledger.sh — UserPromptSubmit: on a work-shaped prompt, ledgers the names it introduces (quoted 1-3 word terms, mid-clause proper nouns with A+B+C split, digit-letter tokens, a rename's hyphenated target) that the repo's tracked tree lacks, deduped, 12 at most, for gate.sh; says what the gate will ask. Off: CC_ASK_LEDGER=off (unset: /config option cc_ask_ledger). Fails open.
-# Skips all-caps file names (CLAUDE.md), capital-digit labels (M0), hex fragments (77eb), names after `or`, a filler word after a digit token (3D etc). Misses: lowercase features, names in code spans or pastes, a name the ask adds to one the repo has, S3-style names; ledgers passing mentions; no repo filter outside git, for untracked-only names, or past 24 greps.
+# Skips all-caps file names (CLAUDE.md), capital-digit labels (M0), hex fragments (77eb), names after `or`, a filler word after a digit token (3D etc), Markdown headings (## Overview), the first word of a quoted (>) line. Misses: lowercase features, names in code spans or pastes, a name the ask adds to one the repo has, S3-style names; ledgers passing mentions; no repo filter outside git, for untracked-only names, or past 24 greps.
 # Why, limits, history: rationale/derivations/plugin-ask-ledger.md § plugins/ask-ledger/hooks/ledger.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -32,8 +32,8 @@ cc_option() {
 
 # Shared block templates/blocks/prompt-shape.md — edit there, re-paste byte-for-byte.
 # Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/prompt-shape.md
-# Prompt-shape tests for a UserPromptSubmit hook; each reads only its arguments (cc_prompt_unpaste, cc_prompt_auth_surface: stdin;
-#   cc_prompt_scheduled: the file it names) and writes nothing.
+# Prompt-shape tests for a UserPromptSubmit hook; each reads only its arguments (cc_prompt_unpaste, cc_prompt_unrelay,
+#   cc_prompt_auth_surface: stdin; cc_prompt_scheduled: the file it names) and writes nothing.
 # cc_prompt_frame <prompt>: status 0 when <prompt> opens as a harness frame or a host /loop tick, or a line opens with the hand-back marker.
 # cc_prompt_scheduled <prompt> <transcript>: status 0 when <transcript> holds a ScheduleWakeup or CronCreate call whose prompt is
 #   <prompt> exactly: a timer re-delivering an earlier ask, which the hook payload does not mark. Needs jq.
@@ -43,9 +43,12 @@ cc_option() {
 #   no bare session, token, guard or crypt (design tokens, a session retro, a guard clause).
 # cc_prompt_unpaste: filter; cuts each <pasted_content …>…</pasted_content …> span, keeps text beside a tag, drops lines it emptied;
 #   an opening tag with no closing tag after it cuts only itself.
+# cc_prompt_unrelay: filter; prints what follows the leading <hc from=…>…</hc> coordinator relays (nesting counted, the blank space after
+#   each dropped); a relay with no closing tag leaves nothing, and text not opening with a relay passes through whole.
 # cc_prompt_ship_only <text> <verb-ERE>: status 0 when every <verb-ERE> match is create, add, open or make governing a PR, pull request
 #   or commit, or a branch, push, merge, tag or release once a PR, commit, `git` or a name beside the noun marks the text as git work;
 #   a hyphen-, slash-, dot- or underscore-joined name (fix-login, feature/add-auth) is one word, holds no verb, may follow the noun.
+#   Also 0 for text opening <create-pr-command>: the desktop app's Create PR button, a ship ask whose steps the host wrote.
 # cc_prompt_question <text> <verb-ERE>: status 0 when <text> ends in `?` and holds no <verb-ERE> match and no request (can/could
 #   you|someone, please, why, any idea), or holds a hands-off ask (don't work on it, don't change anything yet) and, outside it, no match
 #   opening a clause or following to, please, a modal or a conjunction (`the deploy` is a noun, `then deploy` an ask).
@@ -83,9 +86,18 @@ cc_prompt_unpaste() {
                else { k = index(line, ">"); if (!k) { out = out line; break }; line = substr(line, k + 1) } } }
       if (!cut || out ~ /[^[:space:]]/) print out } }'
 }
+cc_prompt_unrelay() {
+  LC_ALL=C awk 'BEGIN { RS = "\001" } { s = $0
+    while (substr(s, 1, 9) == "<hc from=") { d = 0
+      while (1) { a = index(s, "<hc from="); b = index(s, "</hc>"); if (!b) { s = ""; break }
+        if (a && a < b) { d++; s = substr(s, a + 9) } else { d--; s = substr(s, b + 5); if (d <= 0) break } }
+      sub(/^[ \t\r\n]+/, "", s) }
+    printf "%s", s }'
+}
 cc_prompt_ship_only() {
   local t v s n
   [ -n "${2:-}" ] || return 1
+  case "${1:-}" in '<create-pr-command>'*) return 0 ;; esac
   t=$(printf '%s' "${1:-}" | tr '\n' ' ' | sed -E 's#[[:alnum:]]+([-/_.][[:alnum:]]+)+#x#g; s/ +([Aa]nd|[Tt]hen|&) +/ ; /g')
   v=$(printf '%s' "$t" | grep -oiE "($2)" | grep -c .)
   n='prs?|pull[ -]requests?|commits?'
@@ -154,10 +166,12 @@ cc_prompt_question() {
       | sed -E 's/.*[[:space:]][Tt][Oo][[:space:]]+//'
     # A capital and digits only (M0, P1) is a plan label; A+B+C is three names.
     printf '%s\n' "$bare" | awk '
+      # A Markdown heading is a section title (## Overview); a quote marker (>) is not the clause opener, the quoted word after it is.
+      /^[[:space:]]*#+[[:space:]]/ { next }
       { line=$0; gsub(/[.?!:;]+/, "\n", line); n=split(line, parts, "\n")
         for (i=1;i<=n;i++){ m=split(parts[i], w, /[[:space:]]+/); first=1
           for (j=1;j<=m;j++){ t=w[j]; if (t=="") continue
-            if (first){ first=0; continue }
+            if (first){ if (t ~ /^>+$/) continue; first=0; continue }
             # A word opening a parenthetical phrase starts a clause: "(Standing yes: …)"; "(Laravel)" alone is still a name.
             if (t ~ /^\([A-Z]/ && t !~ /\)[,]?$/ && w[j+1] ~ /^[a-z]/) continue
             if (t ~ /^\(?[A-Z][A-Za-z0-9+#.-]{1,}[,)]?$/){ gsub(/[(),]/,"",t)

@@ -1,6 +1,6 @@
 # RTL / BiDi — which motion mirrors, which stays LTR
 
-Read on demand from motion-tiers, scroll-orchestration, and kinetic-typography. This is
+Read on demand from motion-tiers, `kinetic-typography.md`, and scroll-orchestration. This is
 the craft DECISION for right-to-left / bidirectional targets — not the base RTL mechanics.
 
 ## The base rules
@@ -47,7 +47,7 @@ Some content is LTR by convention even inside an RTL page — wrap each in `dir=
 ## reduced-motion still applies
 
 Mirrored effects are still motion: the `prefers-reduced-motion` path (from the owning tier
-/ scroll-orchestration / kinetic-typography) applies unchanged. Mirroring changes
+/ scroll-orchestration / `kinetic-typography.md`) applies unchanged. Mirroring changes
 DIRECTION, not whether the effect runs.
 
 ## Decide

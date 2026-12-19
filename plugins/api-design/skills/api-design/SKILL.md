@@ -3,6 +3,11 @@ name: api-design
 description: Use when designing or reviewing your own REST APIs — resource naming, honest status codes, RFC 9457 problem+json, cursor vs page pagination, whitelisted filtering, versioning and breaking changes, Idempotency-Key, Laravel apiResource/FormRequest mapping. Consuming third-party API docs lives in the sibling `api-docs-first` skill.
 ---
 
+- A GraphQL or gRPC surface (schema, resolver, `.graphql` or `.proto` file): read
+  `references/graphql-grpc.md` and use it in place of the REST rules below.
+- A change that left a README, CHANGELOG, docstring, config doc or example untrue, or a
+  `/api-design:drift` run: read `references/docs-upkeep.md`, the drift catalog.
+
 ## Resources are nouns
 
 - Plural, kebab-case nouns: `/purchase-orders`, `/order-items`. The HTTP method is

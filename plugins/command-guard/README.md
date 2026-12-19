@@ -77,6 +77,18 @@ denied at any path (`rm apps/api/.env`, `rm ${APP}/.env`), unless git holds a cl
 there; a bare `rm .env` is denied whatever the state, and `rm .env.example` passes. After a `cd` the guard
 cannot tell which `.env` a relative path lands on, so it denies.
 
+Two docker cases lose nothing, read from this machine's daemon only after a deny row or the no-`WHERE`
+ask matched (about 25 ms): SQL through `docker exec <container> mysql|mariadb|psql` when that container
+keeps its data directory on tmpfs (`docker run --tmpfs /var/lib/mysql`) with no volume over it and the
+client uses only options the guard lists as local (any other option, a URI or conninfo database, a host
+variable or a statement with `connect`, `\c`, `dblink` or the like refuses it), and `docker volume rm` of names
+none of which exists yet (`docker volume create x && … docker volume rm x`). Both deny again when the
+command may reach another daemon (`-H`, `--context`, `DOCKER_HOST` anywhere in it, a non-unix current
+context), runs elsewhere (`ssh`, `sudo`, a shell inside the container), or has any step outside a short
+list of docker reads, `docker exec` and plain readers: a script, `make`, `docker context`, `export`, a pipe, a
+substitution, a variable or a redirect into a file. `docker compose down -v` stays denied: a
+compose file under `/tmp` can carry a live project's `name:`, and `-p` is often a variable.
+
 Since 0.12.0 a plain `rm` of a **file nobody can rebuild** asks when git cannot give it back:
 `*.sqlite`, `*.sqlite3`, `*.db`, `*.tfstate`, `*.tfstate.backup`, `*.key`, `*.pem`, `*.p12`,
 `*.pfx`, `id_rsa`, `id_ed25519` or `id_ecdsa`. Any other name passes, as do the temp directory,

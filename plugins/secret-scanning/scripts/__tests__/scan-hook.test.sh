@@ -188,6 +188,12 @@ allow "changeme value"                   Write "$(printf 'API_%s=changeme_change
 allow "your- value"                      Write "$(printf 'API_%s=your-api-key-goes-here-1234567890' 'KEY')"
 allow "single repeated char"             Write "$(printf 'PASSWORD=%s' '00000000000000000000000000000000')"
 allow "ghp_ of x's"                      Write "$(printf 'gh%s_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' 'p')"
+# Harvest 2026-12-18: values a test or fixture file held, plainly fake, that the word list did not release.
+allow "fixture word in a settings value" Write "$(printf "SECRET_%s = '%s'" 'KEY' 'unit-fixture-signing-value-abc')"
+allow "fixture word in a .env value"     Write "$(printf 'APP_%s=demo-fixture-not-for-prod-67890' 'SECRET')"
+allow "0123456789 run in a token"        Write "$(printf 'stub.answer("gh%s_installationTokenForLeakTest0123456789")' 's')"
+deny  "fixture word in the name only"    "$(printf 'FIXTURE_%s=%s' 'SECRET' "$LONGVAL")"
+deny  "0123456789 in an assigned value"  "$(printf 'PASS%s=Company0123456789ProdKeyX' 'WORD')"
 deny  "EXAMPLE in the NAME only"         "$(printf 'EXAMPLE_%s = "%s"' 'TOKEN' "$LONGVAL")"
 deny  "placeholder + real key together"  "a = \"$AWS_DOC\"; b = \"$AWS\""
 deny  "base64 padding is not a name"     "$(printf 'PASSWORD=%s==' "$LONGVAL")"
@@ -206,6 +212,11 @@ deny "https basic-auth URL" "$DSN_HTTPS"
 deny "Slack webhook URL"   "$HOOK_URL"
 allow "DSN with \${VAR} password"  Write "$(printf 'DATABASE_URL=postgres://admin:${DB_PASS}@db/app')"
 allow "DSN with a Helm template"   Write 'url: postgres://u:{{.Values.db.pass}}@db/app'
+allow "DSN with a <password> template" Write "$(printf 'url: postgresql://app:%s@<host>:5432/app' '<password>')"
+deny  "a < inside a real password"     "$(printf 'DATABASE_URL=postgres://admin:%s@db.internal:5432/app' 'Sup3r<S3cretVal')"
+deny  "0123456789 as a URL password"    "$(printf 'DATABASE_URL=postgres://app:%s@db.prod.internal/app' '0123456789')"
+deny  "fixture word in the user name"   "$(printf 'postgres://%s:%s@db.prod.internal/app' 'fixtures' 'Xk29dLq0mZpQ')"
+deny  "example word in the user name"   "$(printf 'mysql://%s:%s@db.prod.internal/app' 'example_svc' 'Xk29dLq0mZpQ')"
 allow "DSN with no password"       Write 'REDIS_URL=redis://localhost:6379/0'
 allow "DSN with an empty password" Write 'DATABASE_URL=postgres://admin:@db/app'
 allow "port then a mail query"     Write 'see https://host.example.com:8080/mail?to=a@b.com'

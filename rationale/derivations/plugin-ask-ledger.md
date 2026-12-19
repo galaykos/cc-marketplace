@@ -54,6 +54,10 @@ The retry is the last thing the user reads; when it held only these lines, users
 the question the turn had already answered above them.
 ```
 
+### One block per name per ask (2026-12-18)
+
+The two-block limit still let a word no reply can account for hold the turn twice in a row ("PRs" blocked 9 times in a row in one session before 0.4.12's name fixes). Each name now blocks once per request; a second Stop that still misses it passes, drops the name and prints one stderr line. A name a later prompt adds gets its own block; an unwritable asked-list means no block. Residual: a turn cut off right after its block, followed by a prompt naming the same thing, passes with the note instead of blocking. Source: the 2026-12-18 harvest of 12 product sessions (hindsight report, gitignored). Standing: gate — `gate-hook.test.sh` 6–6g, mutation row `ask-ledger-second-block`.
+
 ## plugins/ask-ledger/hooks/ledger.sh
 
 ### Header
@@ -191,3 +195,7 @@ it as a slug, a column or a class (`laravel/framework`, `payments`). Case is
 not the signal for "this already exists here", and a case-sensitive miss put
 `Laravel` back in the ledger of a Laravel project.
 ```
+
+### Headings and quoted lines (2026-12-18)
+
+The desktop app's Create PR template (`## Overview`, `## Steps`) ledgered "Overview"; the first word of a `>` quoted line ledgered Every, Moving, Owner and Heading in real sessions. Markdown heading lines and quoted lines no longer ledger; a bullet's first word still does, on purpose (`- Stripe checkout` names a deliverable). Residual: `URL` from the same template still ledgers where no tracked file says "url". Source: the 2026-12-18 harvest of 12 product sessions (hindsight report, gitignored).

@@ -47,8 +47,9 @@ for the run there, found none, and clause 4 enforced nothing.
 
 **Pauses and status questions (0.12.2).** Clause 4 does not send back a turn whose last
 human prompt asks to pause, stop, hold or continue later, or is a question with no work
-verb ("what is our status here?"). It prints what the run still owes and writes no
-nudge, so the run's next work turn is still blocked once. Standing: **gate** for the
+verb ("what is our status here?"). It prints one line naming what the run still owes,
+never the order to resume it, so another clause's block on that stop carries none either,
+and writes no nudge, so the run's next work turn is still blocked once. Standing: **gate** for the
 pattern match; whether a prompt the pattern misses was really a pause is unenforceable.
 
 **Workers in flight (0.5.0).** Clause 4's *no gate pass for HEAD* branch does not
@@ -60,6 +61,11 @@ list on the Stop payload whenever the payload carries it (probed on CLI 2.1.282)
 Otherwise it uses in-flight records: `preamble.sh` writes one on `SubagentStart`, and
 `gate.sh` deletes it on `SubagentStop`. Records older than 180 minutes are swept and
 not counted, which is how an agent that died without a `SubagentStop` stops counting.
+An agent whose latest notification in the transcript says it "is waiting on its own
+background work" counts too, until its hand-back or a later notification for its task-id:
+the host marks it completed, and neither `background_tasks` nor the records counted it
+while its own job ran (seven blocks in four sessions of the 2026-12-18 harvest, CLI
+2.1.335 to 2.1.348). Standing: **gate** (`scripts/__tests__/gate.test.sh`, in-flight cases).
 Since 0.8.0 task-runner's behavioral gate running in background Bash counts as one
 worker: it writes `.cc-artifacts/task-runner/bg/running.pid` (its PID, the HEAD it tests and,
 from task-runner 0.48.0, the deadline its own `BEHAVIORAL_GATE_TOTAL` ends it by), and the
@@ -87,7 +93,9 @@ cannot read (not one JSON object) owes the same line (0.17.2; standing: gate, `g
 `scripts/smoke/completion-gate-hook-tests.sh`); an exemption (`rv-exempt-`) owes no line.
 
 Clause 4 is dormant outside a registered run, on another branch than the run's,
-and without git — a records check, never a test run. On `SubagentStop` only
+and without git — a records check, never a test run. On another branch it prints one
+line for you, kept out of any block reason the model reads, and names no file to delete:
+task-runner's `register-run.sh` replaces the run file when the next run registers. On `SubagentStop` only
 clauses 1 and 6 run, over the subagent's final report; a subagent has no user turn to
 push back and no session that edited files, so the rest disarm there. Markers are
 suffixed per agent, so a subagent block never spends the main thread's disarm.
@@ -375,7 +383,9 @@ Stated because a gate reads stronger than it is:
   raised `BEHAVIORAL_GATE_TOTAL`) or, with none, until it is 240 minutes old; on Linux any
   process naming `behavioral-gate.sh` from under the repo root holds it while the file is
   current. A gate that outlives its deadline, possible only where no `timeout`, `gtimeout`
-  or `perl` caps its suites, draws one block at its HEAD.
+  or `perl` caps its suites, draws one block at its HEAD. An agent that dies after a
+  "waiting on its own background work" notification, with no later one, holds the
+  no-gate-pass block while that notification is in the transcript's last 4,000 lines.
 - **Pushback detection is a regex over one message.** Phrasing outside the list
   is invisible, and a user message carrying its own evidence disarms clause 2 on
   purpose.

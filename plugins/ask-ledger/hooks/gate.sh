@@ -1,5 +1,5 @@
 #!/bin/bash
-# gate.sh — Stop: sends the turn back (JSON block on stdout) when a name ledger.sh ledgered has no line in the final reply naming it with `as named`, `substituted`, `omitted` or `pending` (unfinished: it leaves the ledger too); twice per ask at most, then warns (the count resets when the ledger clears or it gives up); accounted names leave the ledger. Off: CC_ASK_LEDGER=off (unset: /config option cc_ask_ledger). Fails open.
+# gate.sh — Stop: sends the turn back (JSON block on stdout) when a name ledger.sh ledgered has no line in the final reply naming it with `as named`, `substituted`, `omitted` or `pending` (unfinished: it leaves the ledger too); once per name per ask: the next stop still lacking that name passes with a one-line warning and drops it; accounted names leave the ledger. Off: CC_ASK_LEDGER=off (unset: /config option cc_ask_ledger). Fails open.
 # Misses: whether "as named" is true (the model's word, agent-graded), and a later turn quietly undoing an accounted name it does not name again. Silent with no ledger, no final message, or while the payload's background_tasks lists a subagent, a teammate or a running shell naming a check (owed names wait for a later stop); a check named otherwise is missed.
 # Why, limits, history: rationale/derivations/plugin-ask-ledger.md § plugins/ask-ledger/hooks/gate.sh
 
@@ -60,21 +60,26 @@ exec 3>&2
 "
   done < "$dir/entries"
   printf '%s' "$owed" > "$dir/entries"
-  # The two-block limit counts per ask, not per session: a cleared ledger ends the ask and the count with it.
-  [ -n "$missing" ] || { rm -f "$dir/blocks"; exit 0; }
+  [ -n "$missing" ] || { rm -f "$dir/asked"; exit 0; }
   # A running background agent hands back and wakes this session, so this reply is interim. So is a running shell that names a check (a worker
   # that ended its turn leaves only its suite's shell listed); a shell that names none may be a server that never ends.
   waiting=$(printf '%s' "$input" | jq -r '[.background_tasks? // [] | .[]? | select(.type == "subagent" or .type == "teammate"
     or (.type == "shell" and .status == "running" and (((.command // "") + " " + (.description // "")) | test("\\b(tests?|testing|suite|phpunit|pest|jest|vitest|pytest|playwright|dusk|phpstan|psalm|eslint|tsc|lint|behavioral-gate|mutation|infection|checks?)\\b"; "i"))))] | length' 2>/dev/null)
   case "$waiting" in '' | 0 | *[!0-9]*) ;; *) exit 0 ;; esac
 
-  n=$(cat "$dir/blocks" 2>/dev/null || echo 0)
-  if [ "$n" -ge 2 ]; then
-    printf 'ask-ledger: after two tries the final reply still does not say what happened to %s; ending the turn anyway, so treat those as unverified.\n' "$missing" >&3
-    : > "$dir/entries"; rm -f "$dir/blocks"
-    exit 0
-  fi
-  echo $((n+1)) > "$dir/blocks"
+  # One block per name per ask: a name the last block asked about leaves the ledger, so a word no reply can account for never loops the turn.
+  missing=""; again=""; ask=""
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    if grep -qixF -- "$name" "$dir/asked" 2>/dev/null; then again="${again}${again:+, }$name"
+    else missing="${missing}${missing:+, }$name"; ask="${ask}${name}
+"; fi
+  done < "$dir/entries"
+  # A failed write would let the next stop ask about the same names again, so it withholds this block.
+  printf '%s' "$ask" > "$dir/asked" || exit 0
+  printf '%s' "$ask" > "$dir/entries"
+  [ -n "$again" ] && printf 'ask-ledger: after one block the reply still does not say what happened to %s; ending the turn anyway, so treat those as unverified.\n' "$again" >&3
+  [ -n "$missing" ] || exit 0
   # The verdict leads the retry: it is the last thing the user reads, and name lines alone made users re-ask.
   reason=$(printf 'ask-ledger: your final reply does not say what happened to %s, which the request named. Restate the answer'"'"'s one-line verdict first, then one line per name, then stop again:\n  `<name>: as named` | `<name>: substituted → what, why` | `<name>: omitted → why` | `<name>: pending → what remains`\n  A substitution you never raised is "substituted", not "as named".\n' "$missing"
     printf 'ask-ledger: CC_ASK_LEDGER=off turns this check off.\n')

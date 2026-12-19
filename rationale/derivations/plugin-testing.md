@@ -168,6 +168,10 @@ judged once on its final text, so a clear-then-append is not read as emptying f.
 
 Added from the thinking-disciplines research run (ImpossibleBench arXiv 2510.20270: 54% test special-casing on impossible tasks; METR 2025-06-05: anti-cheat prose had a negligible effect, one model, one task). It asks rather than denies, because a changed expected value is often the correct fix. It reads `permission_mode` and warns instead of asking outside default, acceptEdits and plan, following the authoring-hooks rule that an unanswered ask idles a background run 16 to 67 minutes and is a deny under `-p`. Literal comparison strips whitespace first, so a re-indent is silent. It then replaces strings, numbers and booleans with placeholders: a removed and an added assertion line that are equal after that are a changed expectation.
 
+### 2026-12-18: method calls named pending, and one note per file
+
+From the 2026-12-18 harvest of 12 product sessions (hindsight report, gitignored): a test file using a model factory's `->pending()` state was denied twice, once through a Bash heredoc and once through Write, because every `pending(` read as Jasmine's skip call. A `pending(` after `.`, `->`, `::` or `$` is now an ordinary method call; `()=>pending('not ready')` still denies. The "Is the test wrong, or the code?" note now fires at most once per file per context (key: hashed `transcript_path`, else `session_id`); old transcripts showed 27 repeats in 204 notes, up to 4 for one file. If the marker cannot be written, the note stays silent. Residuals: `function pending(` / `def pending(` still read as a skip; markers never expire; a skip call whose message is its reason (`->skip('placeholder')`, `markTestSkipped` under an `if`) still denies, by the earlier design, 5 real hits in that sample.
+
 ## plugins/testing/hooks/test-shape.sh
 
 ### Header

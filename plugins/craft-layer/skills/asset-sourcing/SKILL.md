@@ -20,10 +20,10 @@ jobs belong to neighbours:
 - Token / `currentColor` theming of an asset:
   `ui-ux:design-tokens`.
 - Typeface-as-motion and variable-font selection:
-  `../kinetic-typography/SKILL.md`.
+  `../motion-tiers/references/kinetic-typography.md`.
 - Modal mechanics (focus-trap, enter/exit, reduced-motion): `motion-tiers`,
-  `../interaction-fx/SKILL.md`,
-  `../page-transitions/SKILL.md`.
+  `../motion-tiers/references/interaction-fx.md`,
+  `../motion-tiers/references/page-transitions.md`.
 - Dialog / focus-order a11y of an overlay: `/ui-ux:audit`.
 
 The net-new value here is the source decision, the categorical taxonomy, and the
@@ -44,7 +44,7 @@ Answer in order; the first kind that matches routes the decision:
 5. **Animated overlay content** — a Lottie / animated-SVG / short video living inside
    a modal? → `references/animated-modals.md` (owns SOURCING the content; cites modal
    mechanics by path).
-6. A **font** / typeface? → `kinetic-typography` (+ its `variable-fonts` reference)
+6. A **font** / typeface? → motion-tiers' `references/kinetic-typography.md` (+ `variable-fonts.md`)
    selects it; its LICENCE runs through the gate below.
 7. Background or inline **video**? → tier 4 (`motion-tiers`) owns the motion; its LICENCE runs
    through the gate below.
@@ -64,7 +64,7 @@ Every kind then passes the two cross-cutting gates before it ships.
   AVIF / WebP delivered with a `<picture>` art-direction fallback.
 - **Animated overlay** — build-vs-source the overlay motion (hand-code vs a shipped
   Lottie / `.riv` / video); reduced-motion + no-jank enter/exit are mandatory.
-- **Font** — selection defers to kinetic-typography; the gate carries its licence
+- **Font** — selection defers to motion-tiers' `kinetic-typography.md`; the gate carries its licence
   (SIL-OFL obliges shipping the licence text + Reserved-Font-Name).
 - **Video** — playback, poster, preload, pause control and encode are owned by
   `motion-tiers` `references/video.md`; this skill decides the source, and the gate

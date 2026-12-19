@@ -17,6 +17,7 @@ print(json.dumps({"session_id":"pt","cwd":os.environ.get("T",""),"tool_name":sys
 PY
 }
 export T
+unset CLAUDE_PLUGIN_DATA  # markers land in $T, never in a real plugin data dir
 
 denies() { # name tool json
   out=$(fire "$2" "$3")
@@ -124,6 +125,15 @@ allows "bash harness: a line-leading pending call is not a skip" Edit \
   "{\"file_path\":\"$T/merge.test.sh\",\"old_string\":\"zz\",\"new_string\":\"  pending 'one check still running'\"}"  # skip: fixture the installed guard misreads
 denies "Jest's parenthesised pending still denies outside Ruby" Edit \
   "{\"file_path\":\"$T/a.test.ts\",\"old_string\":\"zz\",\"new_string\":\"  pending('not ready');\"}"  # skip: the fixture this case must deny
+# A factory state, query scope or member call named pending is a method, not Jasmine's global skip call (2026-12-18).
+allows "a PHP factory's pending state call in a Write is not a skip" Write \
+  "{\"file_path\":\"$T/tests/Feature/WidgetTest.php\",\"content\":\"<?php\\ntest('lists a pending widget', function () {\\n    \$w = Widget::factory()->pending()->create();\\n    expect(\$w->status)->toBe('pending');\\n});\\n\"}"  # skip: fixture the installed guard misreads
+allows "a static pending scope call is not a skip" Edit \
+  "{\"file_path\":\"$T/tests/Feature/WidgetTest.php\",\"old_string\":\"zz\",\"new_string\":\"    \$rows = Order::pending()->get();\"}"  # skip: fixture the installed guard misreads
+allows "a JS member call named pending is not a skip" Edit \
+  "{\"file_path\":\"$T/a.test.ts\",\"old_string\":\"zz\",\"new_string\":\"  const left = queue.pending();\"}"  # skip: fixture the installed guard misreads
+denies "Jasmine's global pending call as an arrow body still denies" Edit \
+  "{\"file_path\":\"$T/a.test.ts\",\"old_string\":\"zz\",\"new_string\":\"it('waits', ()=>pending('not ready'));\"}"  # skip: the fixture this case must deny
 # Pest chains the skip onto the test call; a Collection's ->skip(2) / ->only([...]) is not one.
 denies "Pest })->skip() denies" Edit \
   "{\"file_path\":\"$T/tests/Feature/CalcTest.php\",\"old_string\":\"zz\",\"new_string\":\"})->skip();\"}"  # skip: the fixture this case must deny
@@ -267,11 +277,14 @@ bash_allows "bash: echo >> appending a --skip \"…\" flag line to a .test.sh is
 bash_denies "bash: a heredoc writing a bats skip \"…\" into a .test.sh denies" \
   $'cat > run.test.sh <<\'EOF\'\n  skip "needs docker"\nEOF'  # skip: the fixture this case must deny
 
+bash_allows "bash: a heredoc test file calling a factory's pending state is allowed" \
+  $'cat > tests/Feature/WidgetTest.php <<\'EOF\'\n<?php\ntest(\'lists a pending widget\', function () {\n    $w = Widget::factory()->pending()->create();\n    expect($w->status)->toBe(\'pending\');\n});\nEOF'  # skip: fixture the installed guard misreads
+
 # Shape 3: weakened assertions are noted in every permission mode (0.19.0; an ask in default/acceptEdits/plan before); never a decision.
 fire_pm() { # mode tool json
   python3 - "$1" "$2" "$3" <<'PY' | "${BASH:-bash}" "$HOOK" 2>/dev/null
 import json,sys,os
-print(json.dumps({"session_id":"pt","cwd":os.environ.get("T",""),"permission_mode":sys.argv[1],"tool_name":sys.argv[2],"tool_input":json.loads(sys.argv[3])}))
+print(json.dumps({"session_id":"pt-%d" % os.getpid(),"cwd":os.environ.get("T",""),"permission_mode":sys.argv[1],"tool_name":sys.argv[2],"tool_input":json.loads(sys.argv[3])}))
 PY
 }
 expect_out() { # name pattern mode tool json
@@ -305,6 +318,36 @@ expect_silent "weak: a non-test file dropping an assert stays silent" default Ed
   "{\"file_path\":\"$T/src/calc.ts\",\"old_string\":\"$W_OLD\",\"new_string\":\"it('a',()=>{});\"}"
 out=$(CC_PROTECT_TESTS=off fire_pm default Edit "{\"file_path\":\"$T/w.test.ts\",\"old_string\":\"$W_OLD\",\"new_string\":\"it('a',()=>{});\"}")
 [ -z "$out" ] && ok "weak: CC_PROTECT_TESTS=off stays silent" || bad "weak: off switch" "$out"
+
+# One note per file per context, keyed on the hashed transcript_path: a session re-editing one test file heard it up to four times (2026-12-18).
+fire_ctx() { # transcript_path tool json
+  python3 - "$1" "$2" "$3" <<'PY' | "${BASH:-bash}" "$HOOK" 2>/dev/null
+import json,sys,os
+print(json.dumps({"session_id":"11111111-2222-3333-4444-555555555555","transcript_path":sys.argv[1],"cwd":os.environ.get("T",""),"permission_mode":"default","tool_name":sys.argv[2],"tool_input":json.loads(sys.argv[3])}))
+PY
+}
+noted() { # name transcript_path json
+  out=$(fire_ctx "$2" Edit "$3")
+  case "$out" in *'"systemMessage"'*) ok "$1" ;; *) bad "$1" "expected a note, got: ${out:-<silent>}" ;; esac
+}
+TP1="/home/u/.claude/projects/-home-u-proj/0a1b2c3d-4e5f.jsonl"
+TP2="/home/u/.claude/projects/-home-u-proj/0a1b2c3d-4e5f/subagents/agent-a1b2c3.jsonl"
+O_DROP="{\"file_path\":\"$T/once.test.ts\",\"old_string\":\"$W_OLD\",\"new_string\":\"it('a',()=>{});\"}"
+O_LIT="{\"file_path\":\"$T/once.test.ts\",\"old_string\":\"  expect(sum(1,2)).toBe(3);\",\"new_string\":\"  expect(sum(1,2)).toBe(4);\"}"
+noted "once: the first weakening Edit to a file is noted" "$TP1" "$O_DROP"
+k1=$(printf '%s' "$TP1" | cksum | cut -d' ' -f1)
+grep -qxF "$T/once.test.ts" "$T/.cc-artifacts/testing/noted-$k1" 2>/dev/null \
+  && ok "once: the marker naming the file is on disk" || bad "once: the marker naming the file is on disk" "$(ls -R "$T/.cc-artifacts" 2>&1 | head -5)"
+out=$(fire_ctx "$TP1" Edit "$O_LIT")
+[ -z "$out" ] && ok "once: a second weakening Edit to the same file in the same context is silent" \
+  || bad "once: a second weakening Edit to the same file in the same context is silent" "$out"
+noted "once: another file in the same context is still noted" "$TP1" \
+  "{\"file_path\":\"$T/twice.test.ts\",\"old_string\":\"  expect(sum(1,2)).toBe(3);\",\"new_string\":\"  expect(sum(1,2)).toBe(4);\"}"
+noted "once: the same file in a subagent's own context is still noted" "$TP2" "$O_LIT"
+out=$(CLAUDE_PLUGIN_DATA="$T/pdata" fire_ctx "$TP1" Edit "$O_LIT")
+case "$out" in *'"systemMessage"'*) ok "once: a host data dir holds its own markers" ;; *) bad "once: a host data dir holds its own markers" "got: ${out:-<silent>}" ;; esac
+ls "$T"/pdata/*/testing/noted-"$k1" >/dev/null 2>&1 && ok "once: the marker lands under CLAUDE_PLUGIN_DATA" \
+  || bad "once: the marker lands under CLAUDE_PLUGIN_DATA" "$(ls -R "$T/pdata" 2>&1 | head -5)"
 
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ] || exit 1

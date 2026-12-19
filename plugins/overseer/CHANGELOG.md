@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.8 — 2026-12-18
+
+- `kinds.tsv` and the capability map name craft-layer's `motion-tiers` and api-design's `api-design` skill where they named skills folded into references on 2026-12-18 (`interaction-fx`, `graphql-grpc`).
+
 ## 0.15.7 — 2026-12-14
 
 - **A resumed session reads `charter.md` and `decisions.md` before its first brief.** `program.sh resume` prints only the last decision, so a promise amended in an earlier session, or an instruction the user gave mid-program, could miss the next brief. A standing instruction from the user is now a `decision add` row, and the brief template carries an "Amended since the charter" line. Standing: recorded — nothing checks the read or the row.

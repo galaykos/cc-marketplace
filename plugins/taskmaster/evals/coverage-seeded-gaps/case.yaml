@@ -2,7 +2,7 @@ schema_version: "1.0"
 name: coverage-seeded-gaps
 description: >
   Measures taskmaster's coverage-check (every success criterion has a card that proves it, no card proves what
-  the spec never asked, checked by a fresh subagent) against the same model with no plugin, both given the same
+  the spec never asked) against the same model with no plugin, both given the same
   ask. The fixture is a spec with five success criteria and six cards, with three planted faults: criterion 5
   (the audit log entry) is in no card, card 06 (the picker opens on the last month) serves no criterion, and
   criterion 4 (memory) is in card 01's change instructions but in no card's acceptance criterion or verify line,
@@ -12,7 +12,8 @@ description: >
   asks for the meaning of the three, never for the skill's names for them. The prompt does not name the skill,
   so a with-arm run that never calls it is a finding about the skill's trigger, not a flake: read the
   transcript. A REGRESSION GUARD since its first measurement (2026-12-10: both arms 5/5, every vote PASS, $0.32 a
-  run with the plugin and $0.15 without): the control arm passes, so the case fails only when the plugin makes
+  run with the plugin and $0.15 without, measured while the skill still built its matrix in a subagent; the
+  inline build is unmeasured): the control arm passes, so the case fails only when the plugin makes
   the answer worse than the model alone gives, and a skill that stops firing still passes. Needs no Bash.
 context:
   scaffold_script: scaffold.sh

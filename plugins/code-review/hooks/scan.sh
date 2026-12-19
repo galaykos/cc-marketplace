@@ -1,5 +1,5 @@
 #!/bin/bash
-# Comment-noise guard on added text: PreToolUse denies a restating comment, commented-out code, a signature-echo doc tag and code replaced by a placeholder; PostToolUse warns on the rest.
+# Comment-noise guard on added text: PreToolUse denies a restating comment, commented-out code, a signature-echo doc tag and code replaced by a placeholder, not a line the file holds or a repo file holds directly above the same next line; PostToolUse warns on the rest.
 # Misses: echo/printf and sed -i text, a heredoc not fed to cat/tee, interpreter writes before they land; each deny stops at two per file per session. Off: CC_COMMENT_GUARD, CC_ELISION_GUARD, CC_REMIND (warn).
 # Why, limits, history: rationale/derivations/plugin-code-review.md § plugins/code-review/hooks/scan.sh
 
@@ -346,8 +346,9 @@ cc_bash_write_effects() {
   scan_verdict
   }
 
-  # scan_awk [elision|elision-lines]: `elision` prints elision_n's count, EO and EL; `elision-lines` each line elision_n would name, at most 64.
-  scan_awk() { awk -v lang="${cd_lang_key:-}" -v only="${1:-}" '
+  # scan_awk [elision|elision-lines|flagged] [known]: `elision` prints elision_n's count, EO and EL; `elision-lines` each line elision_n would name, at most 64;
+  # `flagged` the number of each line a deny would name. known: cd_known_lines output, line numbers that are not judged.
+  scan_awk() { awk -v lang="${cd_lang_key:-}" -v only="${1:-}" -v known="${2:-}" '
   function add_tok(set, w,   x) {
     if (w == "") return
     x = tolower(w)
@@ -462,15 +463,25 @@ cc_bash_write_effects() {
     if (b ~ /^[$@]?[A-Za-z_][A-Za-z0-9_]*[ \t]*=[^=]/) return 1
     return 0
   }
-  # Inside /** */ a line is code only with a token prose does not use, and not as a period-ended sentence of 3+ lowercase words or a line of 5+ ending on a word (missed).
-  function doc_code(b,   x, n, w, k, p) {
-    if (b !~ /;|[$][A-Za-z_]|->|[A-Za-z_][A-Za-z0-9_]*[(]|(^|[^=!<>])=($|[^=>])|^(if|for|while|switch|foreach)[ \t]*[(]|^(import|export|return)[ \t].*[{]|[{[][ \t\r]*$/) return 0
-    x = b; sub(/[ \t\r]+$/, "", x)
+  # Inside /** */ a line is code only with a token prose does not use outside `backticks`, and not as a period-ended sentence of 3+ lowercase words or a line of 5+
+  # ending on a word, its closing brackets and a `;` allowed after it (missed).
+  function doc_code(b,   x, n, w, k, p, e) {
+    x = b; gsub(/`[^`]*`/, "x", x)
+    if (x !~ /;|[$][A-Za-z_]|->|[A-Za-z_][A-Za-z0-9_]*[(]|(^|[^=!<>])=($|[^=>])|^(if|for|while|switch|foreach)[ \t]*[(]|^(import|export|return)[ \t].*[{]|[{[][ \t\r]*$/) return 0
+    sub(/[ \t\r]+$/, "", x)
     n = split(x, w, /[ \t]+/); p = 0
     for (k = 1; k <= n; k++) { gsub(/^([(]|[[])+|([]]|[),.;:])+$/, "", w[k]); if (w[k] ~ /^[a-z][a-z]+$/) p++ }
     # A wrapped line of a doc sentence ends on a word, not a period: five plain words before it make it prose, unless a keyword opens it.
-    if (x !~ /([A-Za-z0-9)]|[]])[.]$/) return !(p >= 5 && x ~ /[a-z][a-z]+,?$/ && x !~ /^(if|else|for|foreach|while|switch|return|const|let|var|val|fun|def)([ \t(]|$)/)
-    return p < 3
+    if (x ~ /([A-Za-z0-9)]|[]])[.]$/) return p < 3
+    if (x ~ /^(if|else|for|foreach|while|switch|return|const|let|var|val|fun|def)([ \t(]|$)/) return 1
+    e = x
+    if (sub(/[])]*;$/, "", e)) return !(p >= 5 && e ~ /[A-Za-z][A-Za-z0-9]+$/ && x !~ /^((throw|new|await|yield|echo|print|assert|raise|delete|import|use)[ \t]|[$@]?[A-Za-z_][A-Za-z0-9_]*([.(]|[[]|->|::|[ \t]*=[^=]))/)
+    return !(p >= 5 && x ~ /[a-z][a-z]+,?$/)
+  }
+  # A usage line runs a command: `NAME=value … word`, or a `$ ` prompt.
+  function is_usage(b) {
+    if (b ~ /[;{][ \t\r]*$/) return 0
+    return b ~ /^([A-Z][A-Z0-9_]*=[^ \t]*[ \t]+)+[a-z.\/~][^ \t]*([ \t]|$)/ || b ~ /^[$][ \t]+[a-z.\/~]/
   }
   # Narration describes the edit, not the code; phrase cues, so warn-only. A ticket, issue or URL rescues the comment.
   function is_narration(b,   x) {
@@ -837,6 +848,7 @@ cc_bash_write_effects() {
     if (pyd <= 0) { pyh = 0; pya = colon; if (colon) DEFS[++nd] = hdr }
   }
   BEGIN {
+    if (known != "") { while ((getline kl < known) > 0) { KN[kl + 0] = 1; KO = 1 } close(known) }
     split("the a an to to of for and or is are was were be being been this that these those it its we you i they he she then now here there in on on at by with from as into each all any some if so do does did not no our your their and but when while where which who what how new old up down out off over under again very can will would should could may might must has have had", swl, " ")
     for (i in swl) SW[swl[i]] = 1
     split("restating the next line|section banner|commented-out code|bare TODO|docblock tag repeating the signature|change-narration (describes the edit, not the code)|docblock tag padding (restates its name or type)|docstring restating the signature|commented-out markup|comment paragraph (one line is the budget)|section marker|authorship stamp (git blame holds this)", CATS, "|")
@@ -862,22 +874,30 @@ cc_bash_write_effects() {
     for (r = 1; r <= nr; r++) { nk = split(ROW[r], KEY, " "); for (k = 1; k <= nk; k++) if (KEY[k] == lang) lead = FL[r] }
     LS = index(lead, "s"); LB = index(lead, "b"); LH = index(lead, "h"); LD = index(lead, "d")
   }
-  $0 == "\037" { blk = fence = exm = pyh = pya = pend = 0; pq = ps = SS = ""; pargs = -1; next }
+  $0 == "\037" { blk = fence = exm = pre = pyh = pya = pend = pcm = 0; pq = ps = SS = ""; pargs = -1; next }
   {
     wb = blk; L[++T] = $0; B[T] = b = cbody($0); OB[T] = (b != "" ? b : obody($0)); DOC[T] = indoc; OPEN[T] = blk; INB[T] = (wb || opened) && !cl
     if (only ~ /^elision/) { str_line($0); if (dl) DL[T] = 1 }
     if ((MH || MJ) && b == "" && (mk = mbody($0)) != "") MK[T] = mk
     t = $0; sub(/^[ \t]+/, "", t); sub(/\r$/, "", t); PK[T] = (LS && !dl && t ~ /^\/\//) || (LH && t ~ /^#([ \t#]|$)/)
     if (lang == "py") py_line($0)
-    # Example code in a doc comment is not commented-out code.
-    if (opened) fence = exm = 0
-    if (indoc || dl) {
-      if (b ~ /^```/) { fence = !fence; EX[T] = 1 }
+    # Example code in a comment is not commented-out code: a fence in any comment; in a doc block @example, <pre>, <code>, {@code or a 4-space indent.
+    if (opened) fence = exm = pre = 0
+    if (indoc || dl || INB[T] || PK[T]) {
+      if (b ~ /^(```|~~~)/) { fence = !fence; EX[T] = 1 }
       else if (fence) EX[T] = 1
+      else if (!indoc && !dl) ;
+      else if (pre) { EX[T] = 1; if (pre == 1 ? b ~ /<\/(pre|code)>/ : b ~ /^[}]/) pre = 0 }
+      else if (b ~ /^(<pre|<code>|[{]@code)/) { EX[T] = 1; pre = (b ~ /^</) ? (b !~ /<\/(pre|code)>/) : 2 * (b !~ /[}][ \t\r]*$/) }
       else if (indoc && b ~ /^@/) EX[T] = exm = (b ~ /^@example/)
       else if (indoc && exm) EX[T] = 1
+      else if (indoc && $0 ~ /^[ \t]*[*][ \t]?(    |\t)[ \t]*[^ \t\r]/) EX[T] = 1
       if (dl && lang == "rs") EX[T] = 1
-    } else fence = exm = 0
+    } else fence = exm = pre = 0
+    # A comment block: a run of comment lines, a doc block and a line comment directly above it included; UC counts its usage lines.
+    cm = (b != "" || INB[T] || PK[T])
+    if (cm) { if (!pcm) NB++; BK[T] = NB; BN[NB]++; if (b != "" && is_usage(b)) UC[NB]++ }
+    pcm = cm
   }
   END {
     if (only == "elision") { k = elision_n(); printf "%d %d %s\n", k, EO, EL; exit }
@@ -897,6 +917,7 @@ cc_bash_write_effects() {
       if (B[i] == "" && !INB[i]) nc = i
     }
     for (i = 1; i <= T; i++) {
+      if (KO && (i in KN)) continue
       if (i in DS) {
         if (DS[i] == "s") { if (sig_echo(i)) { H[8]++; total++ } }
         else if (pads(DB[i], i, DS[i])) { H[7]++; total++ }
@@ -905,18 +926,21 @@ cc_bash_write_effects() {
       if ((i in MK) && is_markup(MK[i])) { H[9]++; total++; continue }
       b = B[i]
       if (b == "" || exempt(b)) continue
+      # One usage line in a doc block or a comment run tells how to run the file.
+      if (UC[BK[i]] == 1 && (DOC[i] || BN[BK[i]] >= 2) && is_usage(b)) continue
       if (is_banner(b))       { H[2]++; total++; continue }
       if ((td = is_bare_todo(b)) < 0) continue
-      if (!EX[i] && is_code(b) && (!DOC[i] || doc_code(b))) { H[3]++; total++; continue }
+      if (!EX[i] && is_code(b) && (!DOC[i] || doc_code(b))) { H[3]++; total++; BL[i] = 1; continue }
       if (td > 0)             { H[4]++; total++; continue }
-      if (is_dead_tag(b, i))  { H[5]++; total++; continue }
+      if (is_dead_tag(b, i))  { H[5]++; total++; BL[i] = 1; continue }
       if (is_narration(b))    { H[6]++; total++; continue }
       # A docblock tag names what the signature names; is_dead_tag and pads judge it.
-      if (!EX[i] && !(DOC[i] && b ~ /^@/) && N[i] <= T && restates(b, N[i])) { H[1]++; total++; continue }
+      if (!EX[i] && !(DOC[i] && b ~ /^@/) && N[i] <= T && restates(b, N[i])) { H[1]++; total++; BL[i] = 1; continue }
       if (is_marker(b, L[i])) { H[11]++; total++; continue }
       if (is_stamp(b))        { H[12]++; total++; continue }
       if (DOC[i] && pads(b, i, "")) { H[7]++; total++ }
     }
+    if (only == "flagged") { for (i = 1; i <= T; i++) if (i in BL) print i; exit }
     # A licence, a Go doc comment and RDoc above a Ruby definition are documentation, not a paragraph.
     for (i = 1; i <= T + 1; i++) {
       if (i <= T && PK[i]) {
@@ -978,12 +1002,20 @@ cc_bash_write_effects() {
   i=1
   while [ "$i" -le "$DENY_CAP" ]; do [ -e "$marker.d$i" ] && tries=$i; i=$((i + 1)); done
   [ "$tries" -ge "$DENY_CAP" ] && return 1
+  # A restore or a port: a flagged line the file holds, or a repository file holds directly above the same next line, is judged as not added.
+  if command -v cd_known_lines >/dev/null 2>&1 \
+     && known=$(printf '%s\n' "$added" | cd_known_lines "$fp" "$root" <(printf '%s\n' "$added" | scan_awk flagged)) && [ -n "$known" ]; then
+    raw=$(printf '%s\n' "$added" | scan_awk "" <(printf '%s\n' "$known"))
+    blockable=$(printf '%s\n' "$raw" | head -1); warn=$(printf '%s\n' "$raw" | tail -n +2)
+    case "$blockable" in ''|*[!0-9]*) blockable=0 ;; esac
+    [ "$blockable" -gt 0 ] && [ -n "$warn" ] || return 1
+  fi
   mkdir -p "$dir" 2>/dev/null || return 1
   # The state dir ignores itself, or each marker shows up untracked.
   [ -e "$dir/.gitignore" ] || printf '*\n' > "$dir/.gitignore" 2>/dev/null
   ( set -C; : > "$marker.d$((tries + 1))" ) 2>/dev/null || return 1 # lost the race → a sibling instance denied
   # Residual: a deny does not prove the write landed, so two co-firing siblings can spend both tries on writes that never happened.
-  reason=$(printf '%s Write the edit again without them: a comment restating the next line, a line of commented-out code, or a docblock tag that only repeats the signature has no fact to carry — delete it or move the fact to a name, a type, or a test. The default is no comment; a docblock earns a line only for what the signature cannot state. Blocked at most twice per file; after that an edit goes through with a warning instead. CC_COMMENT_GUARD=off disables this block for the session (CC_REMIND=off silences the warning it falls back to).' "$warn")
+  reason=$(printf '%s If they are meant to stay (an example, a usage line, code the user asked to keep), tell the user so and name the switch: CC_COMMENT_GUARD=off in the settings env, or the comment guard option in /config, turns this block off; a CC_COMMENT_GUARD=off prefix on a command does not reach this hook. Otherwise write the edit again without them: a comment restating the next line, a line of commented-out code, or a docblock tag that only repeats the signature has no fact to carry — delete it or move the fact to a name, a type, or a test. The default is no comment; a docblock earns a line only for what the signature cannot state. Blocked at most twice per file; after that an edit goes through with a warning instead (CC_REMIND=off silences that warning).' "$warn")
   msg=$reason; return 0
   }
 

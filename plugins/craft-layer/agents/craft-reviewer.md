@@ -30,8 +30,8 @@ without exception:
 ## How to work
 
 1. **Identify what shipped.** Grep imports and entry points for every tier (Framer Motion,
-   anime.js, Three.js/R3F, sprites, Vector) and sibling engine (scroll-orchestration,
-   page-transitions, interaction-fx, physics-motion, webgl-effects), and
+   anime.js, Three.js/R3F, sprites, Vector) and sibling engine (scroll-orchestration, and the
+   surfaces motion-tiers routes: page transitions, pointer effects, 2D physics, WebGL effects), and
    name the surface each drives. Then the motion no tier owns, graded as the row named:
    Spline (`@splinetool/*`, `<spline-viewer>`), Unicorn Studio (`unicornstudio`,
    `data-us-project`), Paper Shaders (`@paper-design/shaders*`), OGL and Pixi (`ogl`, `pixi.js`,
@@ -39,7 +39,7 @@ without exception:
    (`@formkit/auto-animate`) as the reduced-motion row; Swiper, Embla and Splide carousels
    (`swiper`, `embla-carousel*`, `@splidejs/*`) and autoplaying or looping `<video>` as the
    reduced-motion row plus a visible pause control; Barba and Swup (`@barba/core`, `swup`) as
-   page-transitions; AOS (`aos`, `data-aos`) as the reduced-motion row plus content visible
+   page transitions; AOS (`aos`, `data-aos`) as the reduced-motion row plus content visible
    without JS — its stylesheet sets `[data-aos^=fade]` and `[data-aos^=zoom]` to `opacity:0`
    and turns `[data-aos^=flip]` 100° onto its hidden back face, with no JS gate and no media
    query, so a script that never runs leaves them invisible
@@ -93,21 +93,21 @@ without exception:
 - [ ] Every sprite/asset is within its size budget.
 - [ ] The accent clears contrast on every surface AND size — small text/marks resolve to the
       darker accent step on light surfaces (text ≥4.5:1, non-text marks ≥3:1).
-- [ ] page-transitions / webgl-effects / interaction-fx / physics-motion each meet the sections
-      their own SKILL.md marks non-negotiable when used (Read
-      `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md`, this plugin's own, when the dispatch did
-      not inject it) — beyond the reduced-motion and budget rows above: `page-transitions`
+- [ ] Page transitions / WebGL effects / pointer effects / 2D physics each meet the sections
+      their own motion-tiers reference marks non-negotiable when used (Read
+      `${CLAUDE_PLUGIN_ROOT}/skills/motion-tiers/references/<name>.md`, this plugin's own, when the
+      dispatch did not inject it) — beyond the reduced-motion and budget rows above: `page-transitions.md`
       § Unsupported browsers (feature-detect and fall through) plus
       § Shared-element choreography (one live `view-transition-name`, not one per card) and,
-      when Barba or Swup ships, `${CLAUDE_PLUGIN_ROOT}/skills/page-transitions/references/framework-seams.md`
+      when Barba or Swup ships, `${CLAUDE_PLUGIN_ROOT}/skills/motion-tiers/references/framework-seams.md`
       § Route swappers (focus and
       an announcement reach the new page; no old-page ScrollTrigger survives the swap),
-      `webgl-effects` § WebGPU/TSL default, WebGL fallback (a GLSL-only effect that never runs
+      `webgl-effects.md` § WebGPU/TSL default, WebGL fallback (a GLSL-only effect that never runs
       on WebGPU is a finding — EXCEPT an R3F stack using drei shader materials or
       `@react-three/postprocessing`, which stays on WebGL by design; its GLSL effects pass when
-      the renderer choice is recorded, per `${CLAUDE_PLUGIN_ROOT}/skills/threejs-best-practices/SKILL.md` § R3F on WebGPU), `interaction-fx`
+      the renderer choice is recorded, per `${CLAUDE_PLUGIN_ROOT}/skills/threejs-best-practices/SKILL.md` § R3F on WebGPU), `interaction-fx.md`
       § Accessibility (real cursor kept, `pointer: coarse` off, `:focus-visible` parity), and
-      `physics-motion` § Accessibility (a non-dragging route to the same outcome).
+      `physics-motion.md` § Accessibility (a non-dragging route to the same outcome).
 - [ ] The concept's divergence record breaks K sameness-fingerprint defaults on K DIFFERENT
       axes (K = 1 `restrained` / 2 `standard` / 3 `maximal`, from the contract's `Ambition`
       row), or a conventional design was explicitly requested; AND every entry it claims was

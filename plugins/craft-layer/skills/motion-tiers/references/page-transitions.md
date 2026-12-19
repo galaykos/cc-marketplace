@@ -1,28 +1,30 @@
----
-name: page-transitions
-description: Use when adding motion between routes or pages. A shared element persisting across a nav, a full-page crossfade, an SPA route change (View Transitions API). Or when a review flags a transition with no reduced-motion or unsupported-browser fallback.
----
+# Page transitions — motion between routes and pages
 
 > Last verified: 2026-09-26 — https://nextjs.org/docs/app/guides/view-transitions — npm:react@19.3
 
+Read on demand from `../SKILL.md` (§ Route the surface) when adding motion between routes
+or pages. A shared element persisting across a nav, a full-page crossfade, an SPA route
+change (View Transitions API). Or when a review flags a transition with no reduced-motion
+or unsupported-browser fallback.
+
 ## What this decides
 
-This skill decides WHETHER a route or page change earns a transition and HOW to
+This reference decides WHETHER a route or page change earns a transition and HOW to
 choreograph it across the frameworks craft-layer targets. It does not re-teach the View
 Transitions API — `document.startViewTransition`, the `@view-transition { navigation }`
 at-rule, feature-detection, and Motion's `animateView` already live in
 `ui-ux:motion-best-practices` — point to that skill; do not restate it.
 
 **Reconciliation:** motion-best-practices owns the *API* (how to call the browser's
-view-transition primitives and the reduced-motion snippet). This skill owns the
+view-transition primitives and the reduced-motion snippet). This reference owns the
 *page-level decision + choreography*: when a navigation deserves a transition, which
 element persists across it, and how each router commits the DOM so the snapshot is
 correct. Different jobs — pick the API there, pick the transition here.
 
 **Arrival is not a transition:** first-load arrival choreography — how the first screen
 assembles on load — is a creative-direction move (Arrival choreography in
-`../creative-direction/references/moves-taxonomy.md`; a 3D loader follows the arrival
-contract in `../motion-tiers/references/webgl-3d.md`); this skill owns motion BETWEEN
+`../../creative-direction/references/moves-taxonomy.md`; a 3D loader follows the arrival
+contract in `webgl-3d.md`); this reference owns motion BETWEEN
 documents and routes, and state changes within one.
 
 ## Decide: does a page transition earn its cost?
@@ -63,19 +65,19 @@ it. The per-framework wiring — React 19.3's stable `<ViewTransition>` (a plain
 does not animate), Next's App Router (built in, no configuration), Nuxt/Vue Router, and
 Astro, where native cross-document transitions need no `<ClientRouter />` — plus
 `pageswap` / `pagereveal`, `match-element` and `view-transition-class` live in
-`references/framework-seams.md`. The shared rule: the snapshot is taken with the OLD DOM
+`framework-seams.md`. The shared rule: the snapshot is taken with the OLD DOM
 present and released with the NEW DOM committed — never around an async commit that has
 not landed yet.
 
 When the app also runs a smooth-scroll substrate (Lenis) with pinned ScrollTriggers, a
 route change desyncs native scroll from the smooth-scroll position (the collapsing
 pin-spacer) — reset both in a rAF and refresh triggers per the SPA-route-change gotcha in
-`../motion-tiers/references/gotchas.md`. Reference it; do not
+`gotchas.md`. Reference it; do not
 re-bake it here.
 
 A WebGL canvas, audio or video that must SURVIVE the navigation is not a view transition
 but a persistent layer:
-`../threejs-best-practices/references/webgl-first-site.md`.
+`../../threejs-best-practices/references/webgl-first-site.md`.
 
 ## In-page state transitions
 
@@ -88,7 +90,7 @@ SKIPS the running one with an `AbortError`, and the spec warns the two update ca
 may then run out of sequence. A live list re-sorting several times a second never
 finishes a transition and can commit out of order. Coalesce updates to at most one
 transition per duration, or animate the list with Motion `layout` or AutoAnimate instead
-(`../motion-tiers/references/framework-bindings.md`). Standing: recorded.
+(`framework-bindings.md`). Standing: recorded.
 
 ## Unsupported browsers — feature-detect and fall through
 
@@ -106,7 +108,7 @@ No page transition ships without this:
   `::view-transition-*` animations (snippet in motion-best-practices) so users land on
   the new page at once, correct and un-animated.
 - Gate both layers and land on the static final state — mechanism and the three ways
-  it is missed: `../motion-tiers/references/reduced-motion.md`.
+  it is missed: `reduced-motion.md`.
 - A shared-element move is motion too — reduced-motion means the element simply appears
   in its new place, not that it flies there slowly.
 
@@ -119,11 +121,11 @@ No page transition ships without this:
 - No new runtime dependency: the API is native. Motion's `animateView` is optional and
   only when you already ship Motion — do not add a library for page transitions, except a
   route swapper (Swup, or a Barba already shipped) on a multi-page site that is not an SPA:
-  `references/framework-seams.md` § Route swappers.
+  `framework-seams.md` § Route swappers.
 
 ## References
 
-- `references/framework-seams.md` — React 19.3 `<ViewTransition>` (and the
+- `framework-seams.md` — React 19.3 `<ViewTransition>` (and the
   `startViewTransition` + `flushSync` fallback), Next.js App Router, Nuxt/Vue Router,
   Astro native vs `<ClientRouter />`, `pageswap` / `pagereveal`, `match-element` /
   `view-transition-class`; the name lifecycle helper (assign-before / clear-after).

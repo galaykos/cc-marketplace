@@ -3,12 +3,12 @@
 APIs in both directions. **Designing your own:** REST resource naming, status-code
 discipline, and pagination/filtering/sorting conventions. Also versioning strategy, the
 RFC 9457 error format, idempotency and Laravel API Resources. When the surface is
-non-REST, the `graphql-grpc` skill applies. For GraphQL it covers N+1/DataLoader,
+non-REST, the skill's GraphQL/gRPC reference applies. For GraphQL it covers N+1/DataLoader,
 per-field resolver authz, depth/complexity limits and cursor pagination. For gRPC it
 covers proto field-number safety, streaming, deadlines and status codes. **Consuming
 others':** verify current official API/SDK docs before writing integration code. The
 `api-docs-first` skill and a UserPromptSubmit reminder do that. After a change, the
-`docs-upkeep` drift scan keeps your own docs true.
+`/api-design:drift` scan keeps your own docs true.
 
 ## Install
 
@@ -44,10 +44,8 @@ implementation and reused as the fixture source for tests.
 
 | Skill | Reach for it when |
 |---|---|
-| `api-design` | Designing or reviewing your own REST API |
-| `graphql-grpc` | The surface is GraphQL or gRPC |
+| `api-design` | Designing or reviewing your own REST API; a GraphQL or gRPC surface reads its `references/graphql-grpc.md` |
 | `api-docs-first` | About to write code that calls an external API, SDK, or library — identify the exact installed version from the lockfile, verify against current official docs, stop and ask for a URL or file when none are accessible |
-| `docs-upkeep` | A change altered behavior, interfaces, setup steps, or commands that the docs describe — fix the docs in the same change |
 
 The **UserPromptSubmit hook** prints a one-line reminder to verify docs first when
 the prompt HEAD (first 400 chars, fenced code and backticked spans dropped) carries

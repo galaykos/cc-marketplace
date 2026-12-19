@@ -1687,6 +1687,188 @@ $NOISE_PY")
     *) fail "effects: a python run carrying a 40 kB data line is still judged" "got: ${o:0:200}" ;; esac
 fi
 
+# ---- 16. harvest 2026-12-18: doc examples, usage lines, restores and ports, a switch named first ----
+# Neutral fixtures shaped like the denied writes of five product sessions; every case runs the PreToolUse lane.
+HV="$WORK/harvest"; HVP="$WORK/harvest-plain"; mkdir -p "$HV/app" "$HV/legacy" "$HVP/src"
+HV_DENSITY="$ROOT/plugins/code-review/hooks/density.sh"
+hvn=0
+hv() { # hook  cwd  file_path  content -> raw stdout of a PreToolUse Write in a fresh context
+  hvn=$((hvn + 1))
+  jq -cn --arg c "$2" --arg s "hv$hvn" --arg f "$3" --arg t "$4" \
+    '{hook_event_name: "PreToolUse", cwd: $c, session_id: $s, transcript_path: "/t/\($s).jsonl",
+      tool_name: "Write", tool_input: {file_path: $f, content: $t}}' | "$BASH_BIN" "$1" 2>/dev/null
+}
+hv_allows() { # desc  hook  cwd  file_path  content
+  local o; o=$(hv "$2" "$3" "$4" "$5")
+  if [ -z "$o" ]; then pass "$1"; else fail "$1" "wanted no deny, got: $(reason_of "$o")"; fi
+}
+hv_denies() { # desc  hook  cwd  file_path  content
+  local o; o=$(hv "$2" "$3" "$4" "$5")
+  if is_deny "$o"; then pass "$1"; else fail "$1" "wanted a deny, got: $o"; fi
+}
+
+# (1) A code example inside a doc comment is not commented-out code.
+hv_allows "harvest: a PHPDoc <code> block is an example" "$HOOK" "$HVP" "$HVP/src/items.php" '<?php
+/**
+ * Builds the open-items query.
+ * <code>
+ * $q = Item::query()->where("open", 1);
+ * </code>
+ */
+function openItems($q) { return $q; }'
+hv_allows "harvest: a Javadoc <pre>{@code} block is an example" "$HOOK" "$HVP" "$HVP/src/Readers.java" '/**
+ * Wraps the platform call so a missing file reads as empty.
+ * <pre>{@code
+ * Reader r = Readers.open(path);
+ * r.close();
+ * }</pre>
+ */
+public final class Readers { }'
+hv_allows "harvest: an indented code block in KDoc is an example" "$HOOK" "$HVP" "$HVP/src/Split.kt" '/**
+ * Splits one line of the export, for example:
+ *
+ *     val row = split("a=1")
+ *     check(row.key == "a")
+ */
+fun split(line: String): Row = Row(line)'
+hv_allows "harvest: a fence in a run of // comments is an example" "$HOOK" "$HVP" "$HVP/src/client.ts" '// Wraps the transport with the retry budget.
+// ```ts
+// const client = makeClient(config);
+// ```
+export function makeClient(config: Config) { return config; }'
+hv_allows "harvest: a fence in a plain /* */ block is an example" "$HOOK" "$HVP" "$HVP/src/client2.ts" '/*
+ * Wraps the transport with the retry budget.
+ * ```ts
+ * const client = makeClient(config);
+ * ```
+ */
+export function makeClient(config: Config) { return config; }'
+hv_allows "harvest: backticked code in a JSDoc sentence ending in ; is prose" "$HOOK" "$HVP" "$HVP/src/form.ts" '/**
+ * `store.reset(state)` clears the answer the form holds in the page (no request is sent);
+ * the next render starts from the defaults.
+ */
+export function reset(state: State): void {}'
+hv_allows "harvest: a wrapped KDoc sentence ending in ; is prose" "$HOOK" "$HVP" "$HVP/src/Rows.kt" '/**
+ * Oldest first. Until the index is built, which happens off the main thread (see the notes), only the rows of this run;
+ * the listeners hear of the rest later.
+ */
+fun rows(): List<Row> = emptyList()'
+hv_denies "harvest: a commented call in a doc block is still code" "$HOOK" "$HVP" "$HVP/src/call.ts" '/**
+ * Sends the batch.
+ * register(alpha, beta, gamma, delta, epsilon, zeta);
+ */
+export function send(): void {}'
+
+# (2) A single commented usage line in or above a doc block is not a violation.
+hv_allows "harvest: one usage line inside a JSDoc block" "$HOOK" "$HVP" "$HVP/src/images.ts" '/**
+ * Builds the preview images, one per size.
+ *
+ *   API_KEY=… SIZES=2x2048,2x4096 npm run images:build
+ */
+import { make } from "./make.js";'
+hv_allows "harvest: one usage line in a // header" "$HOOK" "$HVP" "$HVP/src/walk.mjs" '// Acceptance walk over the staging site, with a queue worker running.
+// Run it from the repository root:
+//   PHASES=A,B,C node scripts/walk.mjs
+import fs from "node:fs";'
+hv_allows "harvest: one usage line naming a variable and what it does" "$HOOK" "$HVP" "$HVP/src/repro.mjs" '// Reproduces the stale-cache report on the preview build.
+// SECTIONS=a,b,c runs a subset. Rows it creates are removed by the cleanup step.
+import { check } from "./lib.mjs";'
+hv_denies "harvest: two usage lines in one block are still commented-out code" "$HOOK" "$HVP" "$HVP/src/two.mjs" '// Two ways to run it:
+// MODE=fast node run.mjs
+// MODE=slow node run.mjs
+export const run = 1;'
+hv_denies "harvest: a commented variable with no command is still code" "$HOOK" "$HVP" "$HVP/src/env.sh" '#!/bin/sh
+# Local overrides for the test database:
+# DB_HOST=127.0.0.1
+exec run-tests'
+
+# (3) Comments the file or the repository already holds are a restore or a port, not new noise.
+HV_TAG='<?php
+class Upgrade
+{
+    /**
+     * @param $tenant
+     */
+    public function handle($tenant)
+    {
+        return $tenant->id;
+    }
+}'
+printf '%s\n' "$HV_TAG" | sed 's/->id;/->uuid;/' > "$HVP/src/Upgrade.php"
+hv_allows "harvest: restoring a file whose docblock tag it already holds is not denied" "$HOOK" "$HVP" "$HVP/src/Upgrade.php" "$HV_TAG"
+hv_denies "harvest: the same tag in a new file is still denied" "$HOOK" "$HVP" "$HVP/src/Upgrade2.php" "$HV_TAG"
+HV_LEGACY='<?php
+class Lead
+{
+    public function scopeOpen($query)
+    {
+        // return $query->whereNull("closed_at")->orderBy("id");
+        return $query->whereNull("closed_at");
+    }
+}'
+printf '%s\n' "$HV_LEGACY" > "$HV/legacy/Lead.php"
+git -C "$HV" init -q && git -C "$HV" add -A && git -C "$HV" -c user.email=t@t -c user.name=t commit -qm base
+hv_allows "harvest: a port of a commented line and the code under it, both in the repository, is not denied" "$HOOK" "$HV" "$HV/app/Lead.php" "$HV_LEGACY"
+hv_denies "harvest: the same commented line above other code is still denied" "$HOOK" "$HV" "$HV/app/Other.php" '<?php
+class Other
+{
+    public function scopeOpen($query)
+    {
+        // return $query->whereNull("closed_at")->orderBy("id");
+        return $query->where("open", 1);
+    }
+}'
+hv_denies "harvest: a restating comment the repository does not hold is still denied" "$HOOK" "$HV" "$HV/app/count.js" "$JS_NOISE"
+hv_mix() { # prose-lines  code-lines  code-suffix
+  local i=0
+  while [ "$i" -lt "$1" ]; do i=$((i + 1)); echo "// why $i: the upstream API returns a bare id here"; done
+  i=0
+  while [ "$i" -lt "$2" ]; do i=$((i + 1)); echo "function f$i() { return $i$3; }"; done
+}
+hv_mix 31 100 '' > "$HVP/src/Kept.js"
+hv_allows "harvest: density: restoring a file whose prose it already holds is not denied" "$HV_DENSITY" "$HVP" "$HVP/src/Kept.js" "$(hv_mix 31 100 ' + 0')"
+hv_denies "harvest: density: the same prose in a new file is still denied" "$HV_DENSITY" "$HVP" "$HVP/src/Fresh.js" "$(hv_mix 31 100 '')"
+
+# Review round 1: a repository file counts only with the comment directly above the same next line.
+hv_edit() { # hook  cwd  file_path  old  new -> raw stdout of a PreToolUse Edit in a fresh context
+  hvn=$((hvn + 1))
+  jq -cn --arg c "$2" --arg s "hv$hvn" --arg f "$3" --arg o "$4" --arg n "$5" \
+    '{hook_event_name: "PreToolUse", cwd: $c, session_id: $s, transcript_path: "/t/\($s).jsonl",
+      tool_name: "Edit", tool_input: {file_path: $f, old_string: $o, new_string: $n}}' | "$BASH_BIN" "$1" 2>/dev/null
+}
+hv_note() { # 31 prose lines, then 100 code lines; with "apart", a code line after each prose line instead
+  local n=0 mode="${1:-}"
+  while [ "$n" -lt 31 ]; do n=$((n + 1)); echo "// note $n: the queue drops a retry past the cap"; [ "$mode" = apart ] && echo "const pad$n = $n;"; done
+  [ "$mode" = apart ] && return 0
+  n=0
+  while [ "$n" -lt 100 ]; do n=$((n + 1)); echo "function g$n() { return $n; }"; done
+}
+mkdir -p "$HV/src"
+printf '%s\n' 'export function load(url) {' '  // console.log(response);' '  const response = fetch(url);' '  return response;' '}' > "$HV/src/old.js"
+printf '%s\n' 'export function send(response) {' '  return response;' '}' > "$HV/src/api.js"
+hv_mix 31 100 '' > "$HV/legacy/Notes.js"
+hv_note apart > "$HV/legacy/Scatter.js"
+git -C "$HV" add -A && git -C "$HV" -c user.email=t@t -c user.name=t commit -qm more
+o=$(hv_edit "$HOOK" "$HV" "$HV/src/api.js" '  return response;' '  // console.log(response);
+  return response;')
+if is_deny "$o"; then pass "harvest: an Edit adding a commented line the repository holds above other code is still denied"
+else fail "harvest: an Edit adding a commented line the repository holds above other code is still denied" "wanted a deny, got: $o"; fi
+hv_allows "harvest: density: a port of a committed prose block, each line above the same next line, is not denied" "$HV_DENSITY" "$HV" "$HV/app/Notes.js" "$(hv_mix 31 100 '')"
+hv_denies "harvest: density: prose the repository holds only apart, above other lines, is still counted" "$HV_DENSITY" "$HV" "$HV/app/Notes2.js" "$(hv_note)"
+
+# (4) The first deny names the off switch, in a form that reaches the hook, before it asks for a rewrite.
+hv_first() { # desc  out  rewrite-sentence-start
+  local r; r=$(reason_of "$2")
+  case "$r" in
+    *"CC_COMMENT_GUARD=off"*"/config"*"$3"*) pass "$1" ;;
+    *) fail "$1" "wanted the switch and /config ahead of '$3' in: $r" ;;
+  esac
+}
+hv_first "harvest: the first comment deny names the switch and /config before the rewrite" \
+  "$(hv "$HOOK" "$HVP" "$HVP/src/first.js" "$JS_NOISE")" "Otherwise write the edit again"
+hv_first "harvest: the first density deny names the switch and /config before the rewrite" \
+  "$(hv "$HV_DENSITY" "$HVP" "$HVP/src/First.js" "$(hv_mix 31 100 '')")" "Otherwise write it again"
+
 printf '\n'
 [ "$rc" -eq 0 ] && printf 'comment-discipline-hook-tests: all cases passed\n' \
                || printf 'comment-discipline-hook-tests: FAILURES above\n'

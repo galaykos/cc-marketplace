@@ -1,6 +1,6 @@
 #!/bin/bash
 # Stop and SubagentStop: refuses a turn end (Stop: JSON block; SubagentStop: exit 2) for one clause per stop, tried 4, 1, 6, 2, 3, 8, 5: an incomplete task-runner run this session registered (or one naming no session), a file:line resolving to nothing, a file:line's quote: `…` in neither that file, its HEAD copy nor the transcript tail's tool output or user turns, a reversal after bare pushback, a naked completion claim (after an Edit or a Bash write to a non-prose file), a claim to have read or reviewed every file of a named set when no tool input of the turn names a member or its directory, lockfile drift.
-# Misses a wrong API, flag or directory, a Bash write cc_bash_write_targets cannot see (interpreter, cp/mv, a path in a variable), a closing report's skip line holding a skipped card's number for another reason, a report printed before a later tool call (unless a send-back or a question came between), a recorded id or a not-delivered criterion the closing report holds for another reason, a gate-pass.json written by hand with close-run.sh's closed_by, pushback outside its list, entries before the transcript tail, unmatched dependency lines, a UI card with no review diff, quotes past MAX_QUOTES_CHECKED or QUOTE_DEADLINE_SECONDS or beside an ambiguous path; blocks on a citation into a file the turn shortened, renamed or deleted. Fail-open. Off: CC_CANDOR_GATE=off|warn (all), CC_EVIDENCE_GATE=off|warn (3), TASK_RUNNER_STOP_GATE=off|warn (4), CC_LOCKFILE_GATE=off (5), CC_COVERAGE_GATE=off|warn (8); unset, /config.; clause 4 does not send back a turn whose last human prompt was a pause or a question with no work verb (it names the owed run).
+# Misses a wrong API, flag or directory, a Bash write cc_bash_write_targets cannot see (interpreter, cp/mv, a path in a variable), a closing report's skip line holding a skipped card's number for another reason, a report printed before a later tool call (unless a send-back or a question came between), a recorded id or a not-delivered criterion the closing report holds for another reason, a gate-pass.json written by hand with close-run.sh's closed_by, pushback outside its list, entries before the transcript tail, unmatched dependency lines, a UI card with no review diff, quotes past MAX_QUOTES_CHECKED or QUOTE_DEADLINE_SECONDS or beside an ambiguous path; blocks on a citation into a file the turn shortened, renamed or deleted. Fail-open. Off: CC_CANDOR_GATE=off|warn (all), CC_EVIDENCE_GATE=off|warn (3), TASK_RUNNER_STOP_GATE=off|warn (4), CC_LOCKFILE_GATE=off (5), CC_COVERAGE_GATE=off|warn (8); unset, /config.; clause 4 does not send back a turn whose last human prompt was a pause or a question with no work verb (it names the owed run), nor, with no gate pass, one whose agent last notified that it waits on its own background work.
 # Why, limits, history: rationale/derivations/plugin-candor.md § plugins/candor/hooks/gate.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -335,6 +335,8 @@ INFLIGHT_TTL_MIN=180
 # A running background shell counts as in-flight work only when its command or description names a check: a dev server or a sleep does not.
 # Probed on CLI 2.1.325: a background Bash is listed as type "shell", and a worker that ended its turn leaves only its shell listed.
 BG_CHECK_RE='\b(tests?|testing|suite|phpunit|pest|jest|vitest|pytest|playwright|dusk|phpstan|psalm|eslint|tsc|lint|behavioral-gate|mutation|infection|checks?)\b'
+# The task-notification summary of an agent that ended its turn with a background job of its own running (CLI 2.1.335-2.1.348).
+WAITING_NOTE='is waiting on its own background work'
 # Only for a running.pid with no deadline line, which task-runner before 0.48.0 wrote: with no whole-gate total, seven runners at its 1800 s suite cap ran 210 minutes. 0.48.0+ writes the deadline (6600 s total by default).
 BG_PID_TTL_MIN=240
 TRANSCRIPT_TAIL_LINES=4000
@@ -469,6 +471,7 @@ fi
 verdict=""
 detail=""
 run_msg=""
+run_brief=""
 run_note=""
 run_owed=""
 run_items=""
@@ -499,20 +502,40 @@ run_item() { # <short label for the person> <action line for the model>
   run_items="$run_items
   - $2"; run_count=$((run_count + 1)); }
 
+# waiting_workers: agents whose last task-notification or hand-back in the transcript tail (a user entry, or a queued_command
+#   attachment) is a WAITING_NOTE one: neither background_tasks nor the records counted such an agent (seven blocks, four sessions).
+waiting_workers() {
+  local tp
+  tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
+  [ -n "$tp" ] && [ -r "$tp" ] && tail -n "$TRANSCRIPT_TAIL_LINES" "$tp" 2>/dev/null | grep -qF "$WAITING_NOTE" || { printf '0'; return 0; }
+  tail -n "$TRANSCRIPT_TAIL_LINES" "$tp" 2>/dev/null | jq -nR --arg w "$WAITING_NOTE" '
+    reduce (inputs | fromjson? | select(type == "object")
+        | if .type == "user" then .message.content
+          elif .type == "attachment" and (.attachment | type) == "object" and .attachment.type == "queued_command" then .attachment.prompt
+          else empty end
+        | if type == "string" then . elif type == "array" then [.[]? | select(type == "object" and .type == "text") | .text | strings] | join("\n") else "" end
+        | scan("<task-notification>[\\s\\S]*?</task-notification>|<agent-message from=\"[^\"]*\"")) as $e ({};
+      ((first($e | capture("<task-id>(?<i>[^<]+)</task-id>|<agent-message from=\"(?<j>[^\"]+)\"")) | .i // .j) // null) as $id
+      | if $id == null then . else .[$id] = ($e | startswith("<task-notification>") and contains($w)) end)
+    | [.[] | select(.)] | length' 2>/dev/null || printf '0'
+}
+
 inflight_count() {
-  local n
+  local n w
+  w=$(waiting_workers); case "$w" in '' | *[!0-9]*) w=0 ;; esac
   n=$(printf '%s' "$input" | jq -r --arg re "$BG_CHECK_RE" 'if (.background_tasks | type) == "array"
         then [.background_tasks[] | select(.type == "subagent" or .type == "teammate"
               or (.type == "shell" and .status == "running"
                   and (((.command // "") + " " + (.description // "")) | test($re; "i"))))] | length
         else "absent" end' 2>/dev/null)
-  case "$n" in '' | absent | *[!0-9]*) ;; *) printf '%s' "$n"; return 0 ;; esac
+  case "$n" in '' | absent | *[!0-9]*) ;; *) printf '%s' "$((n + w))"; return 0 ;; esac
   # -O: a records dir another user created under a shared /tmp is not evidence.
   if [ -n "$inflight_dir" ] && [ -d "$inflight_dir" ] && [ -O "$inflight_dir" ]; then
     find "$inflight_dir" -type f -mmin +"$INFLIGHT_TTL_MIN" -delete 2>/dev/null
-    find "$inflight_dir" -type f ! -mmin +"$INFLIGHT_TTL_MIN" 2>/dev/null | wc -l | tr -d ' '
+    n=$(find "$inflight_dir" -type f ! -mmin +"$INFLIGHT_TTL_MIN" 2>/dev/null | wc -l | tr -d ' ')
+    printf '%s' "$((${n:-0} + w))"
   else
-    printf '0'
+    printf '%s' "$w"
   fi
 }
 
@@ -617,7 +640,8 @@ run_clause() {
   cur_branch=$(git -C "$root" symbolic-ref -q HEAD 2>/dev/null)
   case $? in 0) cur_branch=${cur_branch#refs/heads/} ;; 1) cur_branch=HEAD ;; *) cur_branch="" ;; esac
   if [ -n "$run_branch" ] && [ -n "$cur_branch" ] && [ "$run_branch" != "$cur_branch" ]; then
-    say "$(printf '[candor] The task-runner run was registered on branch %s and you are on %s, so it is not checked here.\n  If that run is finished or abandoned, delete '"$trel"'/%s.' "$run_branch" "$cur_branch" "${sentinel##*/}")"
+    # For the person only, never in another clause's block reason: nothing on this branch is the model's to change.
+    printf '[candor] The task-runner run was registered on branch %s and you are on %s, so it is not checked here; it is checked again on %s, and task-runner'"'"'s register-run.sh replaces it when the next run registers.\n' "$run_branch" "$cur_branch" "$run_branch" >&2
     return 0
   fi
   RUN_HEAD="$head"; RUN_SENTINEL="$sentinel"
@@ -875,6 +899,7 @@ EOF
     if [ "$run_count" -gt 0 ]; then
       local things=things; [ "$run_count" -eq 1 ] && things=thing
       run_msg=$(printf '[candor] Not finished: %s %s must be done before the task-runner run %s can close:%s' "$run_count" "$things" "$slug" "$run_items")
+      run_brief="[candor] The task-runner run $slug still owes $run_count $things before it can close: $run_labels."
       run_note="candor sent the turn back: $run_count $things to do before the task-runner run $slug can close."
       run_owed="candor let the turn end, but the task-runner run $slug still owes $run_count $things: $run_labels."
       verdict="run"; return 0
@@ -906,7 +931,9 @@ EOF
     own worktree: do not build a checkout or write any .env for it.
     Then %s The repo'"'"'s own test suite passing does not replace this.
   No rush: run one shell step per call and read its result; a denied or failed call ran nothing.
-  Not running this task list? The run file is left over: delete '"$trel"'/%s.' "$slug" "${head:0:12}" "$how" "${sentinel##*/}")
+  Not running this task list? Say so in one line and end the turn: this check sends back one stop per commit, and
+    task-runner'"'"'s register-run.sh replaces '"$trel"'/%s when the next run registers.' "$slug" "${head:0:12}" "$how" "${sentinel##*/}")
+  run_brief="[candor] The task-runner run $slug is not finished: HEAD ${head:0:12} has no recorded pass of behavioral-gate.sh."
   run_note="candor sent the turn back: the task-runner run $slug is not finished."
   run_owed="candor let the turn end, but the task-runner run $slug still owes a recorded behavioral-gate pass for this commit."
   verdict="run"
@@ -942,7 +969,8 @@ if [ "$verdict" = "run" ]; then
   run_msg="$run_msg
   TASK_RUNNER_STOP_GATE=off turns this check off (=warn only prints)."
   if [ "$run_mode" = "block" ] && run_aside; then
-    run_msg="$run_msg
+    # The turn was about something else: name what the run owes, and let no other clause's block carry the order to resume it.
+    run_msg="$run_brief
   This turn answered a pause request or a question, so the stop is allowed; the run's next work turn is checked again."
   elif [ "$run_mode" = "block" ]; then
     # One block per HEAD and context: the nudge counts only while newer than the sentinel, so an earlier run's marker cannot eat this one's block.

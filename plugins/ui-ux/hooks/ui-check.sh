@@ -1,6 +1,6 @@
 #!/bin/bash
-# ui-check.sh (Stop) — sends the turn back once when the session or a finished subagent edited a project UI file (Edit/Write/MultiEdit, Bash >/tee/sed -i) in this turn and after the last browser call; unsure of a browser, asked once and declined, or a subagent's edits inside this session's live task-runner run (its close walks the screens): one line, no block. Off: CC_UI_CHECK=off|warn.
-# Misses: a subagent's own turn (SubagentStop is not hooked), a browser it does not recognise, interpreter, cp and mv writes, Bash writes past the newest MAX_BASH_CANDIDATES commands; a browser word read as a substring counts as a check.
+# ui-check.sh (Stop) — sends the turn back once when the session or a finished subagent edited a project UI file (Edit/Write/MultiEdit, Bash >/tee/sed -i) in this turn and after the last browser call; unsure of a browser, asked once and declined (until the session's own browser call or dev-server start, or a second prompt), files it named since the person last spoke or re-edited after a subagent's browser call, or a subagent's edits inside this session's live task-runner run (its close walks the screens): one line, no block. Off: CC_UI_CHECK=off|warn.
+# Misses: a subagent's own turn (SubagentStop is not hooked), a browser it does not recognise, interpreter, cp and mv writes, Bash writes past the newest MAX_BASH_CANDIDATES commands; a browser word read as a substring counts as a check, and one in the session's own command re-arms a decline; a Bash-written file a subagent checked is not marked checked.
 # Why, limits, history: rationale/derivations/plugin-ui-ux.md § plugins/ui-ux/hooks/ui-check.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -500,8 +500,8 @@ EOF
   ctx=$(printf '%s' "$tp" | cksum | cut -d' ' -f1)
   dir=$(cc_plugin_state "$root" ui-ux)
   marker="$dir/ui-check-$ctx"
-  m_ts=""; m_state=""; m_anchor=""
-  [ -r "$marker" ] && read -r m_ts m_state m_anchor < "$marker" 2>/dev/null
+  m_ts=""; m_state=""; m_anchor=""; m_chain=""; m_told=""
+  [ -r "$marker" ] && { read -r m_ts m_state m_anchor m_chain; read -r m_told; } < "$marker" 2>/dev/null
   case "$m_anchor" in '' | -) m_anchor=$m_ts ;; esac
 
   # Event line: time, source (m, s<n>), kind U UI edit, C Bash maybe-write, B browser, W browser word beside a heredoc, S dev server, P prompt, N other opener, F failed call, D0/D+/D- tool list, X bad line.
@@ -601,8 +601,10 @@ $(printf '%s\n' "$events" | awk -F'\t' '$3 == "W" { print $4 "\t" $5 }' | tail -
 EOF
 
   # A bad session line silences the check (it could be the browser call); a bad subagent line drops only that subagent.
-  summary=$(printf '%s\n' "$events" | NOTCHECKS="$notchecks" ANCHOR="$m_anchor" awk -F'\t' '
+  # Only the session's own browser call or dev-server start re-arms a decline; a subagent's browser call marks the files edited before it checked.
+  summary=$({ printf 'told\t%s\t%s\n' "$m_chain" "$m_told"; printf '%s\n' "$events"; } | NOTCHECKS="$notchecks" ANCHOR="$m_anchor" awk -F'\t' '
     BEGIN { split(ENVIRON["NOTCHECKS"], nc, " "); for (i in nc) notcheck[nc[i]] = 1; anchor = ENVIRON["ANCHOR"] }
+    NR == 1 { chain0 = $2; ntold = split($3, tk, " "); next }
     $3 == "X" { if ($2 == "m") { bad = 1; exit } drop[$2] = 1; next }
     ($2 in drop) { next }
     $3 == "D0" { known = 1; next }
@@ -610,28 +612,41 @@ EOF
     $3 == "D-" { delete tool[$4]; next }
     $3 == "F" { failed[$4] = 1; next }
     $3 == "W" && ($4 in notcheck) { next }
-    $3 == "B" || $3 == "W" { n = 0; cut = 0; lastb = $1; next }
-    $3 == "P" { if (anchor != "" && $1 > anchor) prompts++; cut = n; next }
+    $3 == "B" || $3 == "W" {
+      n = 0; cut = 0
+      if ($2 == "m") lastb = $1
+      else for (k in pend) checked[k] = 1
+      split("", pend); next }
+    $3 == "P" { if (anchor != "" && $1 > anchor) prompts++; cut = n; lastp = $1; split("", checked); next }
     $3 == "N" { cut = n; next }
-    $3 == "S" { if (anchor != "" && $1 > anchor) dev = 1; next }
-    $3 == "U" || $3 == "C" { ev[++n] = $0; mine[n] = ($2 == "m") }
+    $3 == "S" { if ($2 == "m" && anchor != "" && $1 > anchor) dev = 1; next }
+    $3 == "U" || $3 == "C" { ev[++n] = $0; mine[n] = ($2 == "m"); if ($3 == "U") pend[$5] = 1 }
     END {
       if (bad) exit 1
       avail = "unknown"
       if (known) { avail = "no"; for (t in tool) avail = "yes" }
+      chain = (lastp == "" ? "-" : lastp); same = (chain0 == chain)
+      if (same) for (i = 1; i <= ntold; i++) told[tk[i]] = 1
       for (i = n; i >= 1; i--) {
         if (mine[i] && i <= cut) continue
         split(ev[i], f, "\t")
-        if (f[3] == "U") { if ((f[4] in failed) || (f[5] in seen)) continue; seen[f[5]] = 1; u++ }
+        if (f[3] == "U") {
+          if ((f[4] in failed) || (f[5] in seen)) continue
+          seen[f[5]] = 1; u++
+          if (!(f[5] in told)) { told[f[5]] = 1; if (!(f[5] in checked)) fresh++ }
+        }
         out[++m] = ev[i]
       }
-      print "meta\t" avail "\t" (lastb == "" ? "-" : lastb) "\t" u + 0 "\t" prompts + 0 "\t" dev + 0
+      print "meta\t" avail "\t" (lastb == "" ? "-" : lastb) "\t" u + 0 "\t" prompts + 0 "\t" dev + 0 "\t" fresh + 0 "\t" chain "\t" same
+      printf "told\t"; for (k in told) printf "%s ", k; printf "\n"
       for (i = 1; i <= m; i++) { if (out[i] ~ /^\t/) out[i] = "-" out[i]; print out[i] } }') || exit 0
 
-  newest=""; entries=""; cnames=""; ccount=0; checked=0; listed_n=0
+  newest=""; entries=""; cnames=""; ccount=0; checked=0; listed_n=0; tfresh=0; tkeys=""
   {
-    IFS=$'\t' read -r _ avail last_b ucount pcount devstart
+    IFS=$'\t' read -r _ avail last_b ucount pcount devstart ufresh chain same
+    IFS=$'\t' read -r _ told_next
     [ "$last_b" = - ] && last_b=""
+    told_keep=""; [ "$same" = 1 ] && told_keep=$m_told
     while IFS=$'\t' read -r ts src kind key a b; do
       if [ "$kind" = U ]; then
         entry="U$src	$a"
@@ -643,6 +658,8 @@ EOF
         case "$NL$cnames$NL" in *"$NL$t$NL"*) continue ;; esac
         cnames="$cnames$NL$t"; ccount=$((ccount + 1))
         entry="T$src	$t"
+        k=$(printf '%s' "$t" | base64 | tr -d '\n'); tkeys="$tkeys $k"
+        case " $told_keep " in *" $k "*) ;; *) tfresh=$((tfresh + 1)) ;; esac
       fi
       if [ -z "$newest" ]; then
         newest=$ts
@@ -656,7 +673,7 @@ EOF
 $summary
 EOF
   [ -n "$newest" ] || exit 0
-  count=$((ucount + ccount))
+  count=$((ucount + ccount)); fresh=$((ufresh + tfresh))
 
   listed=""; shown=""; shown_n=0; subn=0
   while IFS=$'\t' read -r tag f; do
@@ -675,7 +692,7 @@ EOF
   if [ "$subn" -eq "$listed_n" ]; then by=" by a subagent"
   elif [ "$subn" -gt 0 ]; then by=" ($subn by a subagent)"; fi
 
-  # A block with no browser call since is a decline: print instead, until a browser call, a second prompt or a dev-server start.
+  # A block with no browser call since is a decline: print instead, until the session's own browser call or dev-server start, or a second prompt.
   declined=0
   case "$m_state" in blocked | declined)
     later "$last_b" "$m_anchor" || [ "${pcount:-0}" -ge "$DECLINE_PROMPTS" ] || [ "$devstart" = 1 ] || declined=1 ;;
@@ -695,12 +712,14 @@ EOF
   elif [ -n "$run_slug" ]; then state=noticed; anchor=-
   elif [ "$declined" = 1 ]; then state=declined; anchor=$m_anchor
   elif [ "$avail" != yes ]; then state=noticed; anchor=-
+  elif [ "$fresh" -eq 0 ]; then state=${m_state:-noticed}; anchor=${m_anchor:--}
   else state=blocked; anchor=$newest; fi
+  told_out="$told_next$tkeys"
 
   recorded=0
   if mkdir -p "$dir" 2>/dev/null; then
     [ -e "$dir/.gitignore" ] || printf '*\n' > "$dir/.gitignore" 2>/dev/null
-    printf '%s %s %s\n' "$newest" "$state" "$anchor" > "$marker" 2>/dev/null && recorded=1
+    printf '%s %s %s %s\n%s\n' "$newest" "$state" "$anchor" "$chain" "$told_out" > "$marker" 2>/dev/null && recorded=1
   fi
 
   if [ "$mode" = "warn" ]; then
@@ -711,6 +730,8 @@ EOF
     msg="ui-ux: $shown changed$by and no browser check was seen after it; an earlier request for one in this session was not taken up, so this only prints. CC_UI_CHECK=off hides this."
   elif [ "$avail" != yes ]; then
     msg="ui-ux: $shown changed$by and no browser check was seen after it (the playwright plugin or a browser MCP server lets this check ask for one). CC_UI_CHECK=off hides this."
+  elif [ "$fresh" -eq 0 ]; then
+    msg="ui-ux: $shown changed$by and no browser check was seen after it; each was already named since the person last spoke, or checked in a browser by a subagent, so this only prints. CC_UI_CHECK=off hides this."
   elif [ "$recorded" != 1 ]; then
     msg="ui-ux: $shown changed$by and no browser check was seen after it; the check could not save its state, so the turn was not sent back."
   else

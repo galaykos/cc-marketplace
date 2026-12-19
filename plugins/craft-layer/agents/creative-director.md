@@ -30,9 +30,8 @@ your return; the caller redraws it. Read the MOVES taxonomy
 from — derive a specific move, never pick a named one off a list. Dials or fingerprint
 missing from the dispatch: Read them from the paths above.
 
-Open a motion skill's own files (`motion-tiers`, `scroll-orchestration`, `kinetic-typography`,
-`physics-motion`, `page-transitions`, `interaction-fx`, `webgl-effects`, each under
-`${CLAUDE_PLUGIN_ROOT}/skills/<name>/`) only when the archetype
+Open a motion skill's own files (`motion-tiers` and the references its § Route the surface
+names, `scroll-orchestration`, each under `${CLAUDE_PLUGIN_ROOT}/skills/<name>/`) only when the archetype
 is creative/portfolio or marketing/campaign. For any other archetype, name the building skill
 from `${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/archetype-recipes.md` without opening it — one app refresh
 read five of them, about 139k tokens, for a concept.

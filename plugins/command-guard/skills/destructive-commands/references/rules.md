@@ -86,7 +86,8 @@ Families: framework schema resets (Laravel, Rails, Django, Prisma, Sequelize,
 TypeORM, Knex, Alembic, Doctrine, Flyway, Liquibase, Supabase, WP-CLI, and since 0.12.0 EF Core's
 `dotnet ef database drop` and Ecto's `mix ecto.drop|reset`, in a `mix do` too) ·
 executed `DROP TABLE/DATABASE/SCHEMA`, `ALTER TABLE … DROP COLUMN`, `TRUNCATE`, `dropdb`,
-`FLUSHALL`, `dropDatabase()`, a collection's `.drop()`, `deleteMany({})` · `rm -rf` on
+`FLUSHALL`, `dropDatabase()`, a collection's `.drop()`, `deleteMany({})` (a SQL one passes in a container whose data
+directory is tmpfs, below) · `rm -rf` on
 `/`, `~`, `$HOME`, `.`, `.git` (history, stashes and reflog nothing restores), a
 target whose shell value is only backslashes (`\` ending the command, `'\'`, `\\`,
 `"\\"`, read off `rm`'s own words and off a shell's `-c` script or `eval`'s arguments, so a
@@ -104,7 +105,7 @@ or a truncating `>` onto an existing `.env`/`.env.*` git has no clean copy of
 `artisan key:generate` over a set `APP_KEY` · `cd` into an absolute path that
 does not exist, not created earlier in the command, whose chain ends in `;` · `git clean -fdx`, `push --force`,
 `push --mirror`, `filter-branch`, `reflog expire`, `gc --prune=now`,
-`update-ref -d` · `docker compose down -v`, `docker volume rm/prune`,
+`update-ref -d` · `docker compose down -v`, `docker volume rm/prune` (an `rm` of volumes not there yet passes, below),
 `system prune -a|--volumes`, and since 0.12.0 `sail down -v`, `podman compose down -v`,
 `podman volume rm|remove|prune` · `kubectl delete namespace|pvc|statefulset` ·
 `terraform destroy`, `pulumi destroy`, and since 0.12.0 `tofu destroy`, `cdk destroy` · `aws s3 rb|rm --recursive|sync --delete`,
@@ -257,6 +258,32 @@ shell expands, which never sees this shell's variable: a single-quoted argument
 of a quoted heredoc fed to a shell (`bash <<'EOF'`).
 Residual: a path through a symlink the command itself planted inside the directory.
 
+Also what this machine's docker shows loses nothing, read from the daemon only after a deny row or the
+unscoped-SQL ask matched (two docker calls, about 25 ms): an executed `DROP`, `TRUNCATE` or unscoped
+`DELETE`/`UPDATE` run as `docker exec [-i -t -d -u -w -e] <container> mysql|mariadb|psql …` with only options
+listed as local (mysql and mariadb: `-u`, `-p`, `-D`, `-e`, `-N`, `-B`, `-s`, `-t`, `-v`, `-r`, `-E`, `-f`, `-q`,
+`-n` and their long forms, `--default-character-set`; psql: `-U`, `-d` with a plain name, `-c`, `-v name=value`,
+`-X`, `-q`, `-t`, `-A`, `-a`, `-e`, `-b`, `-E`, `-n`, `-x`, `-1`, `-w` and their long forms) and a plain name
+for the database; no `PG*`, `MYSQL*` or `MARIADB*` variable but `PGPASSWORD`, `PGUSER`, `MYSQL_PWD` handed to the exec, no `PGHOST`, `PGHOSTADDR`,
+`PGSERVICE`, `PGSERVICEFILE` or `MYSQL_HOST` in the container's env, and no statement holding a backslash,
+`://`, `host=` or the word `connect`, `connection`, `source`, `system`, `pager`, `program`, `server`,
+`federated`, `spider`, `install`, `dblink…` or `…fdw`; when that container keeps
+the client's data directory (`/var/lib/mysql`; `PGDATA`, else `/var/lib/postgresql/data`) on tmpfs
+(`docker run --tmpfs /var/lib/mysql`) with no volume or bind mount over or inside it; and `docker volume rm
+[-f]` of literal names none of which exists as the command is judged, since whatever it removes the same
+command made. Both read the daemon as it stands before the command runs, so neither holds when the
+command may reach another daemon, runs elsewhere or can change what it reaches first: a `-c` or
+`--config` before a docker verb; a `-H`, `--host`, `--context`, `DOCKER_HOST`, `DOCKER_CONTEXT` or
+`DOCKER_CONFIG` anywhere in the command; any step of the whole command outside a list (`docker exec`,
+`ps`, `logs`, `inspect`, `volume create|inspect|ls|rm`, `container exec|inspect|ls|logs`, `echo`, `printf`
+without `-v`, `true`, `sleep`, `test`, `cd`, `grep`, `head`, `tail`, `wc`, `cat`, `jq`, each optionally behind
+`timeout`), a later word naming `docker`, a pipe, a backtick, a `$` but `$?`, `( ) { } < * ? [`, a control byte,
+a redirect to anything but `/dev/null` or a descriptor, a `VAR=` word, a SQL client step on a container that
+is not tmpfs as above, or another program run in that container; a hook-env `DOCKER_HOST` or current context that is not a unix socket; anything but variable assignments
+before `docker` (`sudo`); or a string `ssh` or a container runs. `docker compose
+down -v` is not looked up: a compose file under `/tmp` can carry a live project's `name:`, and `-p` is
+often a variable, so its volumes stay denied.
+
 SQL text rules only fire when something in the command speaks SQL (a client
 binary, an ORM CLI, `tinker`). Otherwise `git commit -m "remove the drop table
 step"` reads as executed SQL. There a statement is read with no space before it too
@@ -398,6 +425,17 @@ chain counts as handling the failure. `cp -t DIR` and a `key:generate --env=X`
 whose `.env.X` lives elsewhere are not resolved. The `rm` of a file git cannot give back misses
 a glob that only covers the name (`rm config/*`, `rm .env*`), `find … -exec rm`, names `xargs`
 hands over, `unlink`, and `/bin/rm`.
+
+The docker reads trust the daemon this hook reaches: a `DOCKER_HOST` only the Bash tool's shell profile
+exports is not seen, nor a volume another process creates between the judgment and the `rm`, nor a host
+set in the container's client option file (`my.cnf`, `pg_service.conf`); SQL over several lines in
+quotes, in a heredoc, behind `sh -c` in the container or through a published port still denies. A
+FEDERATED or foreign table already in the tmpfs database, a `~/.psqlrc` or `my.cnf` in the container that
+connects elsewhere, and a program in another container that runs a file the statement wrote are not
+seen. The step list reads this command's text: a shell function or alias named `docker`, or named as a listed
+client or reader, is not seen. A secrets file a tool made earlier in the
+session is judged like any other (`rm .env.<tool>_override` by bare name is denied): its birth time
+cannot show who made it, since `sed -i` or an editor's safe-write gives a live `.env` a new one.
 
 A silent pass therefore means "no known destructive shape matched", never "this
 command is safe". The guard raises the cost of an accident; it does not make

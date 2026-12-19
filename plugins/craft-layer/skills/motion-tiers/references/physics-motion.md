@@ -1,15 +1,17 @@
----
-name: physics-motion
-description: Use when a surface needs real 2D physics, objects that fall, collide, or drag (matter.js, rapier). Or when a review flags a physics sim with no body budget, reduced-motion path, or keyboard route. Not for a spring a library already covers.
----
+# Physics motion — real 2D physics as a motion source
+
+Read on demand from `../SKILL.md` (§ Route the surface) when a surface needs real 2D
+physics, objects that fall, collide, or drag (matter.js, rapier). Or when a review flags a
+physics sim with no body budget, reduced-motion path, or keyboard route. Not for a spring
+a library already covers.
 
 ## What this decides
 
-This skill decides WHETHER a surface needs a real 2D physics simulation (versus a spring
+This reference decides WHETHER a surface needs a real 2D physics simulation (versus a spring
 or tween) and HOW to run one within budget. It does not re-teach spring/tween motion —
 Framer/Motion springs and gesture drag live in
 `ui-ux:motion-best-practices` — and it honours the one-writer trap
-in `../motion-tiers/references/gotchas.md`. Point to both; do not restate them.
+in `gotchas.md`. Point to both; do not restate them.
 
 **Reconciliation with motion-tiers:** physics-motion is a motion SOURCE / engine — like
 scroll-orchestration is a scroll engine — not a `motion-tiers` rendering tier. The
@@ -42,7 +44,7 @@ weight, collision, or inertia is the point.
 - Add static bounds (walls/floor) so bodies never escape the viewport; cap the body count
   (see budget). Lazy-init on viewport/interaction, not at page load.
 - Setup, the sync, the mouse/drag constraint, walls, sleeping, and the rapier (wasm)
-  alternative: `references/physics-patterns.md`.
+  alternative: `physics-patterns.md`.
 
 ## Driving DOM vs canvas
 
@@ -69,7 +71,7 @@ weight, collision, or inertia is the point.
   arrangement, so the surface reads correctly with zero motion. Honour a runtime change
   by tearing the world down. The physics runner is the classic miss.
 - Gate both layers and land on the static final state — mechanism and the three ways
-  it is missed: `../motion-tiers/references/reduced-motion.md`.
+  it is missed: `reduced-motion.md`.
 
 ## Perf budget
 
@@ -80,10 +82,10 @@ weight, collision, or inertia is the point.
 
 ## References
 
-- `references/physics-patterns.md` — matter.js engine/world setup, the body↔DOM sync, the
+- `physics-patterns.md` — matter.js engine/world setup, the body↔DOM sync, the
   mouse/drag constraint, walls, sleeping, canvas rendering, and the rapier (wasm) alt.
 - Spring/tween alternative + gesture drag: `ui-ux:motion-best-practices`.
-- One writer per property: `../motion-tiers/references/gotchas.md`.
+- One writer per property: `gotchas.md`.
 
 ## Anti-patterns
 

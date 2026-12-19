@@ -1,6 +1,6 @@
 #!/bin/bash
-# PreToolUse on Write/Edit/MultiEdit/NotebookEdit/apply_patch/create_new_file and Bash heredoc or echo writes to a test file: denies a newly added skip/only marker (.skip, xit, @pytest.mark.skip, t.Skip, #[ignore], Pest ->skip()…) with no same-line reason, and a Write removing every test; notes to the user and the model (a systemMessage, never a decision) when an Edit drops assertion lines or rewrites an assertion's expected literal.
-# Misses: a weakened assertion written by Write or Bash, one moved into a helper or loosened in meaning (toBe → toBeTruthy), a marker already there, rm, a skip whose argument is unquoted, an expression or on the next line, a bare skip or pending "…" right after a - (read as a flag: --skip "x"), interpreter/cp/mv/sed -i writes, a target in a variable or after a cd; a marker in a string literal denies. CC_PROTECT_TESTS=off, else /config cc_protect_tests; fails open.
+# PreToolUse on Write/Edit/MultiEdit/NotebookEdit/apply_patch/create_new_file and Bash heredoc or echo writes to a test file: denies a newly added skip/only marker (.skip, xit, @pytest.mark.skip, t.Skip, #[ignore], Pest ->skip()…) with no same-line reason, and a Write removing every test; notes to the user and the model (a systemMessage, never a decision) when an Edit drops assertion lines or rewrites an assertion's expected literal, once per file per context.
+# Misses: a weakened assertion written by Write or Bash, one moved into a helper or loosened in meaning (toBe → toBeTruthy), a second one in a file already noted in this context (no state dir: no note), a marker already there, rm, a skip whose argument is unquoted, an expression or on the next line, a bare skip or pending "…" right after a - (read as a flag: --skip "x"), interpreter/cp/mv/sed -i writes, a target in a variable or after a cd; a marker in a string literal denies; a pending( after ., ->, :: or $ is a method, never a skip. CC_PROTECT_TESTS=off, else /config cc_protect_tests; fails open.
 # Why, limits, history: rationale/derivations/plugin-testing.md § plugins/testing/hooks/protect-tests.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -338,6 +338,24 @@ cc_strip_heredoc_bodies() {
       for (k = 1; k <= no; k++) print out[k]
     }'
 }
+
+# Shared block templates/blocks/plugin-state.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/plugin-state.md
+# cc_plugin_state <root> <name> prints the plugin's own state dir for <root>, a cc_state_root result:
+# CLAUDE_PLUGIN_DATA/<basename>-<cksum>/<name> if non-empty, else <root>/.cc-artifacts/<name>. Status 0; creates nothing.
+# The host keeps one data dir per plugin id, not per project (2.1.282); LC_ALL=C: a UTF-8 tr stops at an invalid byte.
+# Misses: state another plugin, a skill or the user reads must not use it; an event lacking the variable uses the repo.
+cc_plugin_state() {
+  local key sum
+  if [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
+    key=$(printf '%s' "$(basename -- "$1")" | LC_ALL=C tr -c 'A-Za-z0-9_-' '-')
+    sum=$(printf '%s' "$1" | cksum | cut -d' ' -f1)
+    printf '%s/%s-%s/%s\n' "${CLAUDE_PLUGIN_DATA%/}" "$key" "$sum" "$2"
+  else
+    printf '%s/.cc-artifacts/%s\n' "$1" "$2"
+  fi
+  return 0
+}
 {
   [ "$(cc_option CC_PROTECT_TESTS on)" = "off" ] && exit 0
   input=$(cat)
@@ -364,8 +382,9 @@ cc_strip_heredoc_bodies() {
   # `.skip(`/`.only(` hang off a test keyword followed by \b: bare, they match a Java or Rust iterator's `.skip(1)` and `it` inside `iter`.
   # Paren-less Ruby arms need a quote after the keyword, which tells a skip from `items.skip 2`; paren-less `pending "…"` is read in .rb files only.
   # A bare `skip "…"` or Ruby `pending "…"` right after a `-` is a command's flag (`--skip "why"`, go test's `-skip "TestX"`), not a skip.
+  # `pending(` after `.`, `->`, `::` or `$` is a method (a factory state, a query scope), not Jasmine's global; `=>pending(` still is.
   # Pest: `->only` needs empty parens and `->skip(` Pest's own argument (none, a quoted reason, a closure, a boolean), so a Collection's `->skip(2)` stays silent; a `->`-led line is read in .php files only.
-  skip_re='(\b(it|test|describe|context|suite|scenario|feature|bench|fixture|story)\b(\.[A-Za-z]+(\([^)]*\))?)*\.(skip|only|todo|failing)[[:space:]]*\(|\bx(it|describe|test|context|specify)[[:space:]]*[("'\''"]|@pytest\.mark\.skip|markTestSkipped|markTestIncomplete|\bt\.Skip(Now)?[[:space:]]*\(|#\[ignore\]|@Disabled\b|@Ignore\b|\bpending[[:space:]]*\(|(^|[^-[:alnum:]_])skip[[:space:]]+["'\'']|\.skipIf[[:space:]]*\(|(\}\)|\b(it|test|describe|beforeEach)\([^()]*\))([[:space:]]*->[[:space:]]*[A-Za-z]+[[:space:]]*\([^()]*\))*[[:space:]]*->[[:space:]]*(only[[:space:]]*\([[:space:]]*\)|skip[[:space:]]*\([[:space:]]*(\)|["'\'']|fn\b|function\b|true\b|false\b)|(skip(On[A-Za-z]+|Locally)|onlyOn[A-Za-z]+|todo)[[:space:]]*\())'
+  skip_re='(\b(it|test|describe|context|suite|scenario|feature|bench|fixture|story)\b(\.[A-Za-z]+(\([^)]*\))?)*\.(skip|only|todo|failing)[[:space:]]*\(|\bx(it|describe|test|context|specify)[[:space:]]*[("'\''"]|@pytest\.mark\.skip|markTestSkipped|markTestIncomplete|\bt\.Skip(Now)?[[:space:]]*\(|#\[ignore\]|@Disabled\b|@Ignore\b|(^|[^.:$>[:alnum:]_]|[^-?]>)pending[[:space:]]*\(|(^|[^-[:alnum:]_])skip[[:space:]]+["'\'']|\.skipIf[[:space:]]*\(|(\}\)|\b(it|test|describe|beforeEach)\([^()]*\))([[:space:]]*->[[:space:]]*[A-Za-z]+[[:space:]]*\([^()]*\))*[[:space:]]*->[[:space:]]*(only[[:space:]]*\([[:space:]]*\)|skip[[:space:]]*\([[:space:]]*(\)|["'\'']|fn\b|function\b|true\b|false\b)|(skip(On[A-Za-z]+|Locally)|onlyOn[A-Za-z]+|todo)[[:space:]]*\())'
   rspec_re='(^|[^-[:alnum:]_])pending[[:space:]]+["'\'']'
   pest_next_re='^[[:space:]]*(->[[:space:]]*[A-Za-z]+[[:space:]]*\([^()]*\)[[:space:]]*)*->[[:space:]]*(only[[:space:]]*\([[:space:]]*\)|skip[[:space:]]*\([[:space:]]*(\)|["'\'']|fn\b|function\b|true\b|false\b)|(skip(On[A-Za-z]+|Locally)|onlyOn[A-Za-z]+|todo)[[:space:]]*\()'
 
@@ -513,6 +532,17 @@ EOF_C
 
   if [ -z "$hit" ]; then
     [ -n "$weak" ] || exit 0
+    # Once per file per context, keyed on the hashed transcript_path (a subagent has its own); a bound that cannot be recorded means no note.
+    sid=$(printf '%s' "$input" | jq -r '.transcript_path // .session_id // empty' 2>/dev/null)
+    cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
+    [ -n "$sid" ] && [ -n "$cwd" ] && [ -d "$cwd" ] || exit 0
+    ctx=$(printf '%s' "$sid" | cksum | cut -d' ' -f1)
+    root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) || root=$cwd
+    dir=$(cc_plugin_state "$root" testing); state="$dir/noted-$ctx"
+    mkdir -p "$dir" && [ -w "$dir" ] || exit 0
+    [ -e "$dir/.gitignore" ] || printf '*\n' > "$dir/.gitignore"
+    grep -qxF "$file" "$state" && exit 0
+    printf '%s\n' "$file" >> "$state" || exit 0
     msg="testing: noted, not asked — this edit to $base $weak. Is the test wrong, or the code? Keep the assertion and fix the code unless the expected behaviour really changed. CC_PROTECT_TESTS=off turns this check off."
     # A note in every permission mode since 0.19.0: git restores the old assertion, and the ask stalled interactive runs left alone.
     jq -cn --arg m "$msg" '{systemMessage:$m,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$m}}' 2>/dev/null

@@ -98,7 +98,8 @@ command -v git >/dev/null 2>&1 || { echo "SKIP: git not found — subdirectory c
 R="$FX/repo"
 mkdir -p "$R/app/Enums" "$R/app/Models" "$R/src"
 git -C "$R" init -q
-cp "$FX/real/a.ts" "$R/src/a.ts"
+# Renamed, not copied: a write of text the repository already holds, comments and code, is a port and is not denied.
+sed 's/counter/tally/g' "$FX/real/a.ts" > "$R/src/a.ts"
 
 # Over verbosity.sh's threshold: 80 assistant records, each 700 chars of text and one tool
 # call, so the cumulative ratio is 700 against a threshold of 600.
