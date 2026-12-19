@@ -110,7 +110,7 @@ pat_fake_key() {
           if (!on) { if (!match(s, re)) break; on = 1; b = ""; left = 12; s = substr(s, RSTART + RLENGTH) }
           e = index(s, "-----"); t = e ? substr(s, 1, e - 1) : s
           nw = split(t, w)
-          for (j = 1; j <= nw; j++) { g = w[j]; gsub(/["\047`]/, "", g); sub(/^[([{]+/, "", g); sub(/[),;}]+$/, "", g); if (length(g) >= 16 && g ~ /^[A-Za-z0-9+\/=]+$/) b = b g }
+          for (j = 1; j <= nw; j++) { g = w[j]; gsub(/["\047`]/, "", g); sub(/^[([{]+/, "", g); sub(/[),;}\\]+$/, "", g); if (length(g) >= 16 && g ~ /^[A-Za-z0-9+\/=]+$/) b = b g }
           if (!e) break
           close_(); s = substr(s, e)
           if (!match(s, "^(" re ")")) s = substr(s, 6)

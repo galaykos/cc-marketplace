@@ -172,8 +172,8 @@ v11 also has a component named `Sidebar`, but it is an app navigation shell. v10
 - `npm install primereact` now resolves to `11.x`: a new licence and a rewrite. Pin `primereact@^10`, or
   install `primereact@v10-stable`. Adding `@primereact/ui` or `@primeuix/themes@3` is the same migration by
   another route (`@primeuix/themes` bare also resolves 3.x). This plugin's `hooks/package-command-guard.sh` notes
-  such an install to you and the user while the lockfile resolves primereact 10.x, copies `package.json` and the
-  lockfile to its state dir first, and lets it run. On that note, unless the user asked to migrate, run the
+  such an install to you and the user while the lockfile resolves primereact 10.x, copies `package.json` (every
+  workspace's, in a workspace root) and the lockfile to its state dir first, and lets it run. On that note, unless the user asked to migrate, run the
   `cp -R` it names, then the reinstall it names: that is the exact undo. A note with no copy in it: undo with the
   same package manager, `primereact@^10` again, or a remove of a package the project did not list before
   (`git diff package.json` shows which); restoring `package.json` and the lockfile with git is the undo only when

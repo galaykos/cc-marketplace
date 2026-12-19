@@ -366,6 +366,7 @@ PKEY_END='-----END RSA PRIVATE KEY-----'
 key_case "a test file's key of one repeated character" allow tests/auth.test.ts "const key = \"$PKEY\\n$(run_of 200 A)\\n$PKEY_END\";"
 key_case "a task card naming the header in prose" allow .cc-artifacts/taskmaster/tasks/01-card.md "The guard denies \`$PKEY\` in a write; the test below must not."
 key_case "a test file's key with a real-looking body" deny tests/auth.test.ts "$(printf 'const key = "%s\\n%s";' "$PKEY" "$(run_of 128)")"
+key_case "a test file's key in a JSON string of Python source" deny tests/test_gcp.py "$(printf "k = '{\"private_key\": \"%s%s%s%s%s\"}'" "$PKEY" '\\n' "$(run_of 64)" '\\n' "$PKEY_END")"
 key_case "a test file's header beside long names and a path" allow tests/KeyTest.java "$(printf '"%s";\n%s' "$PKEY" 'assertThatThrownBy(() -> load("src/test/resources/fixtures/keys/rsa.pem")).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("x");')"
 bash_allow "heredoc of a bodiless fixture key into tests/fixtures" "$(printf "cat > tests/fixtures/key.pem <<'EOF'\n%s\n%s\nEOF" "$PKEY" "$PKEY_END")"
 git init -q "$REPO/fixtures/app" 2>/dev/null

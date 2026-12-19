@@ -57,6 +57,21 @@ copy-back restores both package.json files and the lockfile byte for byte" evals
 after overwriting the three files and `diff -r`s against the originals; against the hook without the
 copy it fails (29 passed, 2 failed, the other being the old wording); 31 pass now.
 
+**Workspace roots (0.7.1, 2026-12-19, V3 verification, defect 2).** `npm install primereact@latest -w web` and
+`pnpm add primereact --filter web` run from the monorepo root, so the install dir is the lockfile dir and the walk to
+the nearest `package.json` below it found none: the copy held the root's files only, the note still said "undo it
+exactly", and the copy-back left `web/package.json` on `^11`, so the reinstall resolved v11 again. When the lockfile
+dir is a workspace root (`pnpm-workspace.yaml` there, or a `workspaces` key in its `package.json`, the npm, yarn and
+bun form), the hook now copies every `package.json` below it, skipping `node_modules` and dot folders (`.git`, and
+`.cc-artifacts`, which holds the copy itself when `CLAUDE_PLUGIN_DATA` is unset). Outside a workspace root the walk is
+unchanged, so a stray lockfile in a home folder cannot send `find` through the whole tree inside the 5 s hook.
+Considered and not built: reading `-w`, `--workspace`, `--filter` and `-F` to copy one workspace, since a filter
+names a package, a glob or a path, and resolving it needs every workspace's `package.json` anyway. Proof: the harness
+case "an install run from the workspace root with -w restores the workspace's package.json too" fails on the hook at
+HEAD (31 passed, 1 failed) and passes now (32), bash 3.2 too; gate-mutations row `ui-libraries-undo-workspace-root`.
+The row `ui-libraries-undo-no-copy` was re-aimed, since its find text now also occurs in the new copy loop. Misses: a
+workspace inside a dot folder, and `yarn workspace web add`, which the hook does not read as an install.
+
 ## plugins/ui-libraries/skills/ (prompt sweep, 2026-12-19)
 
 A fault sweep of every SKILL.md and reference here, against the files and pages each cites. Fixed: the

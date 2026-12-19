@@ -104,7 +104,7 @@ or a truncating `>` onto an existing `.env`/`.env.*` git has no clean copy of
 (`.env.example` and its kin excluded), or onto a relative one after a `cd`;
 `artisan key:generate` over a set `APP_KEY` · `cd` into an absolute path that
 does not exist, not created earlier in the command, whose chain ends in `;` · `git clean -fdx`, `push --force`,
-`push --mirror`, `filter-branch`, `reflog expire`, `gc --prune=now`,
+`push --mirror` (or a prefix, `--mirr`), `filter-branch`, `reflog expire`, `gc --prune=now`,
 `update-ref -d` · `docker compose down -v`, `docker volume rm/prune` (an `rm` of volumes not there yet passes, below),
 `system prune -a|--volumes`, and since 0.12.0 `sail down -v`, `podman compose down -v`,
 `podman volume rm|remove|prune` · `kubectl delete namespace|pvc|statefulset` ·
@@ -116,14 +116,16 @@ does not exist, not created earlier in the command, whose chain ends in `;` · `
 `npm unpublish` · `mkfs`, `dd of=/dev/…`, redirects onto a raw device · fork bomb.
 
 **ask** — production-facing, or a loss git cannot undo, so the user is the right decider.
-Shared or production state: `push --force-with-lease` · `push --delete` (or `-d`) and its empty-source refspec
+Shared or production state: `push --force-with-lease` · `push --delete` (a prefix, `--de`, or `-d`) and its empty-source refspec
 (`push origin :branch`; 0.11.0, a deny before; since 0.13.0 a pass when the user's own latest message asks to
 delete, remove or drop each branch it deletes, in one clause (a sentence cut again at commas and "but") naming the exact
 branch and the remote by its name, or by the word remote when the repository has only that remote or it is the branch's
-upstream; `remote/branch` names a remote-tracking ref, not the remote. No, not, never, n't, nor, cannot, keep, leave,
-locally, wait or cancel anywhere in the message keeps the ask, and a question counts only with can, could, would or will
-you, or please. A tool result, a notification, a relayed `<hc from=…>` prompt, a compaction summary and a subagent's
-prompt are not the user's; IDE context sent with a message is dropped first) · `artisan migrate --force` ·
+upstream; `remote/branch` names a remote-tracking ref, not the remote. No, not, never, n't, nor, cannot, a condition
+(if, unless, should), keep, leave, locally, wait, cancel, hold off, nevermind or stop anywhere in the message, the branch
+names aside, keeps the ask, and a question counts only with can, could, would or will you, or please. A slash command the
+user typed counts by its arguments. A tool result, a notification, a relayed `<hc from=…>` prompt (a slash command's tags
+inside one too), a compaction summary, a message opening with other markup and a subagent's prompt are not the user's;
+IDE context sent with a message is dropped first) · `artisan migrate --force` ·
 `kubectl delete <pod>`, `helm uninstall`, `terraform apply -auto-approve`, `docker system prune` ·
 `npm publish`, and since 0.12.0 `pnpm publish`, `yarn publish` (`yarn workspace <name> publish` too),
 `cargo publish`, `twine upload`, `gem push` and `poetry publish` · `gh api -X|--method DELETE` on a sub-resource ·

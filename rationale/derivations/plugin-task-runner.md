@@ -276,6 +276,8 @@ atext, utext, lead, human and ide_skip moved from `TURN_JQ` into `templates/bloc
 
 2026-12-19, review R3 finding 1 (in `templates-and-blocks.md` § templates/blocks/human-prompt.md): the block rejects a list of harness openings instead of any `<`, so a request typed as `<Hero> overlaps the nav` is the request drift compares against. No `drift.test.sh` case runs it (another fixer owned that file); `ui-check.test.sh` runs the same def. The comment above `TURN_JQ` named `drift.test.sh` as what holds the defs equal to candor's; `pc_shared_blocks` does that now, and the comment says so.
 
+2026-12-19, review V1 finding 1: the pasted `templates/blocks/human-prompt.md` block's `typed` now needs the entry's lead to open with `<command-message>` or `<command-name>` and no compaction summary, so a slash command quoted inside a relayed prompt or a summary is no longer the request drift compares against. Story and proof: `templates-and-blocks.md` § templates/blocks/human-prompt.md. Standing: the copy a **gate** (`pc_shared_blocks`); the rule a **gate** through command-guard's `destructive-guard.test.sh`, since no case in this plugin's harness relays a slash command.
+
 ## plugins/task-runner/hooks/rv-consent.sh
 
 ### Header

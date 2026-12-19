@@ -120,8 +120,8 @@ cc_run_scopes() {
 #   no isCompactSummary or tool_result, and lead opening with no harness frame: a task notification, a slash or local command's tags,
 #   a system reminder, a relayed <hc from=…> or <relay from=…> prompt, IDE context alone, the Create PR button, a ! shell line or its
 #   output, another session's or a CI event, [SYSTEM NOTIFICATION, Stop hook feedback:, Caveat:), cmd_args (a slash command's
-#   <command-args> text) and typed (a slash command whose cmd_args hold more than blanks): `human or typed` is the person asking.
-#   ide_skip goes first.
+#   <command-args> text) and typed (a slash command: no compaction summary, lead opening with <command-message> or <command-name>,
+#   cmd_args holding more than blanks): `human or typed` is the person asking. ide_skip goes first.
 # Misses: a harness frame not in that list, read as typed; a subagent's prompt (isSidechain), which a caller that can see one rules out.
 cc_human_jq() {
   printf '%s\n' '
@@ -135,8 +135,8 @@ cc_human_jq() {
       "<agent-message", "<cross-session-message", "<ci-monitor-event", "<side-sessions-event", "[SYSTEM NOTIFICATION",
       "Stop hook feedback:", "Caveat:", "Another Claude session sent"; . as $p | $l | startswith($p)) | not);
   def cmd_args: [utext | capture("<command-args>(?<a>[\\s\\S]*?)</command-args>") | .a] | first // "";
-  def typed: .type == "user" and (.isMeta != true) and (.message.content | type == "string" and contains("<command-name>"))
-    and (cmd_args | test("\\S"));
+  def typed: .type == "user" and (.isMeta != true) and (.isCompactSummary | not) and (.message.content | type == "string")
+    and (lead | startswith("<command-message>") or startswith("<command-name>")) and (cmd_args | test("\\S"));
   def ide_skip: if .type == "user" and (.message.content | if type == "string" then contains("<ide_")
       elif type == "array" then any(.[]; type == "object" and .type == "text" and (.text | type == "string" and contains("<ide_")))
       else false end) then .message.content |= (

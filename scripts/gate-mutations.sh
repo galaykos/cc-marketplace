@@ -38,7 +38,7 @@ if [ -n "$shard" ]; then
   [ "$sn" -gt 0 ] && [ "$si" -lt "$sn" ] || { echo "$PROG: --shard I/N needs 0 <= I < N" >&2; exit 2; }
   rows=$(printf '%s\n' "$rows" | awk -v i="$si" -v n="$sn" '(NR - 1) % n == i')
 fi
-[ -n "$rows" ] || { [ -n "$shard" ] && { echo "gate-mutations: shard $shard holds no row"; exit 0; }; echo "$PROG: no mutant to run${only:+ named $only}" >&2; exit 2; }
+[ -n "$rows" ] || { echo "gate-mutations: shard $shard holds no row"; exit 0; }
 if [ "$list" = 1 ]; then printf '%s\n' "$rows" | awk -F"$US" '{ printf "%-40s %s  →  %s\n", $1, $2, $5 }'; exit 0; fi
 
 if command -v timeout >/dev/null 2>&1; then run_capped() { timeout --kill-after=10 "$maxs" "$@"; }

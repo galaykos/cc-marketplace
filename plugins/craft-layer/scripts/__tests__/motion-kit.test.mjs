@@ -362,15 +362,22 @@ test('motion-kit add: the copied closure imports on its own, and a file the proj
     assert.ok(!/declare function marquee\(/.test(declared), 'index.d.ts declares a primitive that was never copied');
     assert.deepEqual(readFileSync(join(dest, 'react', 'index.ts'), 'utf8').trim().split('\n'), ["export { Counter } from './Counter';", "export { SplitText } from './SplitText';"]);
     writeFileSync(join(dest, 'core', 'counter.js'), '// edited by the project\n');
+    const dts = join(dest, 'core', 'index.d.ts');
+    const durationType = (text) => text.match(/^export type DurationToken .*$/gm);
+    const ownType = "export type DurationToken = 'instant' | 'fast' | 'base' | 'slow' | 'deliberate' | 'glacial';";
+    writeFileSync(dts, readFileSync(dts, 'utf8').replace(durationType(declared)[0], ownType));
     const again = add();
     assert.equal(again.status, 3);
     assert.match(again.stdout, /conflict\s+core\/counter\.js/);
+    assert.match(again.stdout, /conflict\s+core\/index\.d\.ts/);
     assert.equal(readFileSync(join(dest, 'core', 'counter.js'), 'utf8'), '// edited by the project\n');
     rmSync(join(dest, 'react', 'SplitText.tsx'));
     assert.equal(add('--skip-conflicts').status, 0);
     assert.ok(existsSync(join(dest, 'react', 'SplitText.tsx')), '--skip-conflicts wrote nothing beside the kept file');
     assert.equal(readFileSync(join(dest, 'core', 'counter.js'), 'utf8'), '// edited by the project\n');
+    assert.deepEqual(durationType(readFileSync(dts, 'utf8')), [ownType], '--skip-conflicts declared a changed type twice or dropped it');
     assert.match(add('--force').stdout, /overwrite\s+core\/counter\.js/);
+    assert.deepEqual(durationType(readFileSync(dts, 'utf8')), durationType(readFileSync(join(KIT, 'core', 'index.d.ts'), 'utf8')), '--force kept a changed type beside the kit one');
   } finally {
     rmSync(dest, { recursive: true, force: true });
   }

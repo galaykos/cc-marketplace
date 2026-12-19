@@ -48,6 +48,8 @@ case "\$*" in
   "pr view 15 "*) printf '15\tMERGED\t%s\tfeature/a\tmain\tDone already\n' "$OID_A" ;;
   "pr view 16 "*) echo "GraphQL: Could not resolve to a PullRequest with the number of 16." >&2; exit 1 ;;
   "pr create "*) printf '%s\n' "\$@" > "$WS/create.args"; cat > "$WS/create.body" ;;
+  "auth token --hostname ghe.acme.io") echo ghe-token ;;
+  "auth token "*) exit 1 ;;
   *) echo "fake gh: unexpected \$*" >&2; exit 9 ;;
 esac
 EOF
@@ -183,7 +185,12 @@ case "$v13" in "pr view 13 --repo ghe.acme.io/acme/proj "*) has "gh pr view and 
 git switch -q main; git remote set-url origin git@github-work:acme/proj.git
 run --base main --into combined/alias feature/a
 has "several remotes, no gh default: an ssh alias in --repo is the host ssh -G names, as gh resolves it" "gh pr create --repo github.com/acme/proj --base main"
-has "a --repo chosen for want of a gh default says so" "several remotes and no gh default repository"
+has "a --repo chosen for want of a gh default says so" "several GitHub remotes and no gh default repository"
+run --base main --into combined/nopr '#16'
+has "a PR gh cannot read in the --repo it chose names gh repo set-default" "for a PR in the repository of another remote, run gh repo set-default"
+git remote set-url fork https://gitlab.com/alice/proj.git
+run --base main --into combined/gl feature/a
+hasnt "a remote on a host gh holds no token for is not one of several: no --repo" "--repo"
 git switch -q main; git config --unset remote.pushDefault; git remote set-url origin git@github.com:alice/proj.git
 git remote add upstream https://github.com/acme/proj.git; git config remote.upstream.gh-resolved base
 run --base main --into combined/fork feature/a '#13'

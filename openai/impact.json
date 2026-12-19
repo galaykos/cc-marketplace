@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "0ba26b633e1e867e2c34da0d49f72dc5cac41af1bc8f853428d42693299ea4f8",
-    "reason": "Gate infra: gate-mutations --shard and CI matrix, new registry rows, lane rows, the human-prompt shared block, pc_context_key rewrite, CLAUDE.md CI count. Repo gates, not shipped to Codex."
+    "digest": "7dcea539048808cae34d29664e4e4c82d803bd361915bffc31d71310651d48ac",
+    "reason": "Gate infra: gate-mutations --shard and CI matrix, new registry rows, lane rows, the human-prompt shared block, pc_context_key rewrite, CLAUDE.md CI count. Repo gates, not shipped to Codex. Verification round of 2026-12-19 fixes included."
   },
   "all-plugins": {
     "decision": "adapted",
@@ -31,8 +31,8 @@
   },
   "candor": {
     "decision": "claude-only",
-    "digest": "d82d9e9fbcd100d8d359be981300755cff94646ba4e7abf42ed12fd8c732be43",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "digest": "9ba5f0bac9e7e626429fb23c2b18687de56674ae6aa35ba3408264dee6ebd396",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before. Verification round of 2026-12-19 fixes included."
   },
   "code-architecture": {
     "decision": "adapted",
@@ -46,13 +46,13 @@
   },
   "command-guard": {
     "decision": "shared",
-    "digest": "aba287a6e8b3657acfab90b37bf14bc03f1ac5b5044b6358a8552f3c256b1a39",
-    "reason": "Allowlisted disposable passes, docker timeouts, SQL client by path, session-made env tracker with birth time, user-asked remote branch delete, -d/--del asks."
+    "digest": "e98af9943a7a75a2e856c8a288731691b6d000f1edbbebd940e09bb16e300c2b",
+    "reason": "Allowlisted disposable passes, docker timeouts, SQL client by path, session-made env tracker with birth time, user-asked remote branch delete, -d/--del asks. Verification round of 2026-12-19 fixes included."
   },
   "craft-layer": {
     "decision": "shared",
-    "digest": "84aa0f583c7730de168dfa8b7dbf459736e0d0b12af46c23e4cfcaa8e189a279",
-    "reason": "Motion kit template (core + React/Vue adapters), /craft-layer:motion installer and motion-tokens audit, motion-tiers routing; prompt-fault fixes."
+    "digest": "bc5591258188e0021f04ad7bbd4f98ac8ee4a32786feff57c8a98ee0a3423245",
+    "reason": "Motion kit template (core + React/Vue adapters), /craft-layer:motion installer and motion-tokens audit, motion-tiers routing; prompt-fault fixes. Verification round of 2026-12-19 fixes included."
   },
   "database": {
     "decision": "shared",
@@ -71,13 +71,13 @@
   },
   "devops": {
     "decision": "adapted",
-    "digest": "422f260f3609a1d356066679200ca48009ba97bb0a84c4448b0c4caf73838a01",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "digest": "3eba082c9eeefe27ec6d9fd2987a9c4c310898b103dff442f237da49189fce48",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before. Verification round of 2026-12-19 fixes included."
   },
   "git-workflow": {
     "decision": "adapted",
-    "digest": "004620633cf363fc3f6ffd88a4179543aaa06672216a14b2b22ffb1752c453d8",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "digest": "c0e6784dda23b163dc82d3ba38f4ca41c29983a40bccaee8963a9458f7b0870f",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before. Verification round of 2026-12-19 fixes included."
   },
   "hindsight": {
     "decision": "claude-only",
@@ -106,8 +106,8 @@
   },
   "secret-scanning": {
     "decision": "shared",
-    "digest": "3a4a047c9c093c5a4b9ec9024b00dee5cc6c1623efb04a09fe6314086c50796f",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "digest": "5061bac5b6783be4aea7cf6d968416dae63f2e25a7fe48de3206bd937db19d84",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before. Verification round of 2026-12-19 fixes included."
   },
   "security": {
     "decision": "adapted",
@@ -131,8 +131,8 @@
   },
   "task-runner": {
     "decision": "claude-only",
-    "digest": "c66edb3823dc43b9f5dd1b8d2cdc41a613f458039b1776dd101e5a6784290c05",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "digest": "ddcf1055b2c42bc74663fc5b1fb6da2c425b7e507788b529b87acf667ba99a46",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before. Verification round of 2026-12-19 fixes included."
   },
   "taskmaster": {
     "decision": "claude-only",
@@ -146,13 +146,13 @@
   },
   "ui-libraries": {
     "decision": "adapted",
-    "digest": "0b678525113a6990faf8024393e393d5e0a9e9435e0e292b1116fb67a68e26f7",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "digest": "94b00ca4b3e209c2a4024916de4b0c6a41c7143529b7a65ed82976e0aaa75b60",
+    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before. Verification round of 2026-12-19 fixes included."
   },
   "ui-ux": {
     "decision": "claude-only",
-    "digest": "9e2e7fb4fbca4d04c85d41364e5f5cbb5d5dd653af8c22e69eb66f783b6dc3e7",
-    "reason": "/ui-ux:reuse with component-reuse.mjs, component-api skill, /ui-ux:build reuses existing components; ui-check subagent-check fixes."
+    "digest": "73c30be1d7cceb7734176514d744ab76fa174ec6a0f3b382ceae5137d6213fd6",
+    "reason": "/ui-ux:reuse with component-reuse.mjs, component-api skill, /ui-ux:build reuses existing components; ui-check subagent-check fixes. Verification round of 2026-12-19 fixes included."
   },
   "ultra-deep-research": {
     "decision": "adapted",

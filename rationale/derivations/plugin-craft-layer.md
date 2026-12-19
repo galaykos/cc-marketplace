@@ -1501,7 +1501,9 @@ The Tailwind rule was measured, not remembered: on 4.3.5 a plan file under `.cc-
 
 Paths an install has (2026-12-18, gap-hunt probe CL1). 117 skill lines and two command lines named `plugins/craft-layer/…` or `plugins/ui-ux/…`; an installed plugin sits in a cache folder with no `plugins/` above it, so a reader told to open one found nothing. The rewrite keeps the reference files' own habit, a path relative to the file holding it, and names another plugin's file by its skill. Not `${CLAUDE_PLUGIN_ROOT}`: the host expands it in a skill body and a command, never in a file the model opens later. The check counts backticked `plugins/(craft-layer|ui-ux|ui-libraries|design-kit)/` paths, with or without `plugins/` (seven `craft-layer/skills/…` lines slipped past a `plugins/`-only check, found in review), in skills, commands and agents outside a line that says "marketplace repository". It resolves every backticked `../` path from its file's directory and requires the result inside this plugin: in the repository a path that climbs out lands on a sibling plugin, in an install on a version folder. It does not resolve a same-folder path (`references/x.md`) or a skill name, and a path written without backticks is not seen.
 
-Bare `skills/…` in commands and agents (2026-12-19, review R2). `/craft-layer:craft`, `/craft-layer:sections` and `craft-reviewer` named their skill files as `skills/…`, the path relative to the plugin that the ultra-craft hook fix on this branch removed: the model reads a command or agent body from the user's project, so the path resolved there and found nothing. They now carry `${CLAUDE_PLUGIN_ROOT}/`, which the host expands in both. The check fails on a backticked path that starts `skills/` in `commands/` or `agents/`; it is red on master's `sections.md` (three lines). It does not check that a `${CLAUDE_PLUGIN_ROOT}/…` path exists (every one did on 2026-12-19, checked by hand), nor a path without backticks.
+Bare `skills/…` in commands and agents (2026-12-19, review R2). `/craft-layer:craft`, `/craft-layer:sections` and `craft-reviewer` named their skill files as `skills/…`, the path relative to the plugin that the ultra-craft hook fix on this branch removed: the model reads a command or agent body from the user's project, so the path resolved there and found nothing. They now carry `${CLAUDE_PLUGIN_ROOT}/`, which the host expands in both. The check fails on a backticked path that starts `skills/` in `commands/` or `agents/`; it is red on master's `sections.md` (three lines). It does not see a path without backticks; that a `${CLAUDE_PLUGIN_ROOT}/…` path exists is the second case below.
+
+Bare `references/…` too (2026-12-19, review V2). The 0.64.0 entry said craft named its files by absolute path while `craft.md` still cited `references/offer-contract.md`, `motion-tiers/references/tier-budgets.md` and `.../rtl-bidi.md`, and `audit.md` the same forms: relative to a skill folder the model is not in. All now carry `${CLAUDE_PLUGIN_ROOT}/skills/<skill>/`. The check fails on a backticked span opening `skills/`, `references/`, `<word>/references/`, `../` or `.../` in `commands/` or `agents/`; on HEAD before the fix it named 20 lines in `craft.md`, `audit.md` and `research.md`. Another plugin's file named by its skill, `` `ui-ux:theming-system`'s `references/…` ``, is stripped before the grep, the form 0.62.5 settled on. A second case resolves every `${CLAUDE_PLUGIN_ROOT}/…` path in those folders against the plugin and fails on one that names nothing, the typo a rewrite to absolute paths invites. Neither sees a bare file name (`decision-rounds.md` beside the skill the same step applies), a path outside backticks, or a placeholder segment (`<skill>`), whose path is checked only up to it.
 
 ## plugins/craft-layer/scripts/motion-tokens.mjs
 
@@ -1592,6 +1594,18 @@ writes the rest. The second is the command's "Keep the project's copy"; before R
 installed nothing, and an edited `core/env.js`, in every primitive's closure, blocked every later
 `add`; a `.js` copy of a TypeScript adapter file
 counts as installed, so a later `add` in a JavaScript project does not bring the `.ts` back.
+
+`index.d.ts` blocks the project changed (review V2, 2026-12-19). The barrel kept every block that
+differed from the template as the project's own and wrote the kit's block beside it, so after an
+edit to `export type DurationToken`, or a kit upgrade that changed that block, a later `add` exited
+0 with two declarations of the name, which TypeScript rejects (TS2300). A changed block that
+declares a name a written kit block also declares is now a conflict. `--force` drops the project's
+block; `--skip-conflicts` puts it where the kit's block was, so the rest of the file still updates.
+Checked 2026-12-19: that kept file passes `tsc --strict` 5.6.3. The rule reads names, not
+meaning: a kit block that loses a name to a kept project block that does not declare it leaves
+that name undeclared. The JS barrels (`core/index.js`, the adapter `index`) are not covered: a
+reformatted export line (double quotes, a `.js` suffix) stays beside the kit's line and exports
+the name twice, and a conflict there would fire on every type-stripped JavaScript install.
 
 Measured 2026-12-19: the core and both adapters type-check under `tsc --strict` (5.9) with
 `checkJs`, each `index.d.ts` declaration assignable both ways to its JSDoc implementation; every

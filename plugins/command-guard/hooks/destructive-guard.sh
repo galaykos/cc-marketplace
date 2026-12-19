@@ -507,8 +507,8 @@ deny	 git reflog expire	discards the reflog, which is the recovery path for a ba
 deny	 git gc .*--prune=now	prunes unreachable objects immediately, destroying the recovery path	plain `git gc`
 deny	 git push( [^ ]+)* (--force|-[a-eg-z]*f[a-z]*)( |$)	overwrites remote history for everyone who has pulled it	`--force-with-lease`, and only on a branch you own
 deny	 git push .* [+][a-z0-9_./*-]+( |$|:)	a leading + on the refspec is a force push under another name	`--force-with-lease`, and only on a branch you own
-deny	 git push .*--mirror	deletes every remote ref the local repository lacks	push the branches you mean by name
-ask	 git push( [^ ]+)* (--del(e(te?)?)?|-[a-ce-z]*d[a-z]*)( |$)	deletes a branch on the shared remote; its commits survive only where another branch or tag holds them	confirm it is merged, or delete it in the host UI where it is reviewable
+deny	 git push( [^ ]+)* --m(i(r(r(or?)?)?)?)?( |$)	deletes every remote ref the local repository lacks	push the branches you mean by name
+ask	 git push( [^ ]+)* (--de(l(e(te?)?)?)?|-[a-ce-z]*d[a-z]*)( |$)	deletes a branch on the shared remote; its commits survive only where another branch or tag holds them	confirm it is merged, or delete it in the host UI where it is reviewable
 ask	 git push( [^ ]+)* :[^ :]+( |$)	an empty source before the colon deletes the branch on the shared remote, as --delete does	confirm it is merged, or delete it in the host UI where it is reviewable
 deny	 git update-ref -d	deletes a ref directly, bypassing the reflog protections	`git branch -d`
 deny	 git clean ((([^ -][^ ]*|-|-[^ -][^ ]*|--[^ ]+) )*(--force|--interactive|--[^ =]+=[^ ]*|[^ -][^ ]*|-([^ e-]|[^ -][^ ]*[^ e-])|--([^ e-]|[^ e-][^ ]*[^ e-])) )?-[a-df-z]*x[a-z]*( |$)	-x also removes IGNORED files: .env, local configs, credentials	`git clean -fd` (leaves ignored files), or `git stash -u`
@@ -637,8 +637,8 @@ command_words() { # raw segment, 1 when a shell reads the output
 #   no isCompactSummary or tool_result, and lead opening with no harness frame: a task notification, a slash or local command's tags,
 #   a system reminder, a relayed <hc from=…> or <relay from=…> prompt, IDE context alone, the Create PR button, a ! shell line or its
 #   output, another session's or a CI event, [SYSTEM NOTIFICATION, Stop hook feedback:, Caveat:), cmd_args (a slash command's
-#   <command-args> text) and typed (a slash command whose cmd_args hold more than blanks): `human or typed` is the person asking.
-#   ide_skip goes first.
+#   <command-args> text) and typed (a slash command: no compaction summary, lead opening with <command-message> or <command-name>,
+#   cmd_args holding more than blanks): `human or typed` is the person asking. ide_skip goes first.
 # Misses: a harness frame not in that list, read as typed; a subagent's prompt (isSidechain), which a caller that can see one rules out.
 cc_human_jq() {
   printf '%s\n' '
@@ -652,8 +652,8 @@ cc_human_jq() {
       "<agent-message", "<cross-session-message", "<ci-monitor-event", "<side-sessions-event", "[SYSTEM NOTIFICATION",
       "Stop hook feedback:", "Caveat:", "Another Claude session sent"; . as $p | $l | startswith($p)) | not);
   def cmd_args: [utext | capture("<command-args>(?<a>[\\s\\S]*?)</command-args>") | .a] | first // "";
-  def typed: .type == "user" and (.isMeta != true) and (.message.content | type == "string" and contains("<command-name>"))
-    and (cmd_args | test("\\S"));
+  def typed: .type == "user" and (.isMeta != true) and (.isCompactSummary | not) and (.message.content | type == "string")
+    and (lead | startswith("<command-message>") or startswith("<command-name>")) and (cmd_args | test("\\S"));
   def ide_skip: if .type == "user" and (.message.content | if type == "string" then contains("<ide_")
       elif type == "array" then any(.[]; type == "object" and .type == "text" and (.text | type == "string" and contains("<ide_")))
       else false end) then .message.content |= (
@@ -664,23 +664,27 @@ cc_human_jq() {
       else . end) else . end;'
 }
 
-# 0 when the user's latest typed message (cc_human_jq's human or typed after ide_skip, no subagent's prompt) holds no negation, condition
-# (if, unless, should), keep, leave, locally, wait or cancel word, and for each branch this push deletes has a clause (a sentence cut again at commas and "but") naming that
-# exact branch, delete, remove or drop, and the remote by its own name, or by the word remote when $rw lists the branch. A question asks
-# only with can, could, would or will you, or please. remote/branch names a remote-tracking ref, so it names neither.
+# 0 when the user's latest typed message (cc_human_jq's human or typed after ide_skip, no subagent's prompt; a human one opening with <
+# reads as empty) holds, outside the branch names, no negation, condition (if, unless, should) or take-back word (keep, leave, locally,
+# wait, cancel, hold off, nevermind, stop), and for each branch this push deletes has a clause (a sentence cut again at commas and "but")
+# naming that exact branch, delete, remove or drop, and the remote by its own name, or by the word remote when $rw lists the branch. A
+# question asks only with can, could, would or will you, or please. remote/branch names a remote-tracking ref, so it names neither.
 ASKED_JQ='
   def words: [splits("[\\s`\"\u0027(),]+") | sub("[.:!?;]+$"; "") | select(. != "")];
+  def esc: gsub("(?<c>[.*+?^${}()|\\[\\]\\\\])"; "\\\(.c)");
   def asks($b): words as $w | any($rw | splits(" "); . == $b) as $bare
     | any($w[]; . == $b or . == "refs/heads/" + $b or . == ":" + $b)
       and test("\\b(delet(e|ing)|remov(e|ing)|drop(ping)?)\\b"; "i")
       and any($w[]; . == $r or ($bare and ascii_downcase == "remote"));
   ($b | split(" ")) as $bs
-  | (last(inputs | fromjson? | select(type == "object") | ide_skip | select((human or typed) and .isSidechain != true)) // {} | if typed then cmd_args else utext end) as $m
+  | (last(inputs | fromjson? | select(type == "object") | ide_skip | select((human or typed) and .isSidechain != true)) // {}
+    | if typed then cmd_args elif (lead | startswith("<")) then "" else utext end) as $m
   | [$m | scan("(?:[^.!?;\\n]|[.!?;](?=\\S))+[.!?;]*")
       | select((test("[?]\\s*$") | not) or test("\\b(can|could|would|will) you\\b|\\bplease\\b"; "i"))
       | splits(",|\\bbut\\b"; "i")] as $cl
   | ($bs | length) > 0
-    and ($m | test("n[\u0027\u2019]t\\b|\\b(not|never|no|nor|cannot|if|unless|should|keep\\w*|kept|leav\\w*|locally|wait\\w*|cancel\\w*)\\b"; "i") | not)
+    and (reduce $bs[] as $b ($m; gsub("(?<![\\w.@+-])" + ($b | esc) + "(?![\\w@+/-])"; " "))
+      | test("n[\u0027\u2019]t\\b|\\b(not|never|no|nor|cannot|if|unless|should|keep\\w*|kept|leav\\w*|locally|wait\\w*|cancel\\w*|hold\\s+off|nevermind|stop)\\b"; "i") | not)
     and all($bs[]; . as $b | any($cl[]; asks($b)))'
 user_asked_branch_delete() { # case-preserved padded segment, the raw segment; reads the transcript's last 8 MiB once per remote and branch list
   local w words i f remote="" refs=() del=0 val=0 at=0 bs="" key rw="" one d
@@ -691,7 +695,7 @@ user_asked_branch_delete() { # case-preserved padded segment, the raw segment; r
     if [ "$at" -eq 0 ]; then [ "$w" = push ] && [ "${words[$((i - 1))]:-}" = git ] && at=1; continue; fi
     if [ "$val" -eq 1 ]; then val=0; continue; fi
     case "$w" in
-      -d|--del|--dele|--delet|--delete) del=1 ;;
+      -d|--de|--del|--dele|--delet|--delete) del=1 ;;
       -o|--push-option|--repo|--receive-pack|--exec) val=1 ;;
       --*) ;;
       # A short-flag group (-qd): after an o, the rest of the group or else the next word is the push option's value.

@@ -78,14 +78,20 @@ for (const rel of [...core, ...adapted]) {
 }
 
 const present = (rel) => plan.some((p) => p.path === rel && p.action !== 'conflict') || existsSync(join(dest, rel));
-function barrel(templateRel, targetRel, keep, sep = '\n') {
+// A project block that declares a name the kit also writes would declare it twice: a conflict, or under a flag one of the two goes.
+function barrel(templateRel, targetRel, keep, sep = '\n', declares = () => []) {
   const split = (text) => text.split(sep).map((b) => b.replace(/^\n+|\n+$/g, '')).filter(Boolean);
   const blocks = split(read(join(KIT, templateRel)));
-  const kept = blocks.filter(keep);
+  let kept = blocks.filter(keep);
   const target = join(dest, targetRel);
-  const own = existsSync(target) ? split(read(target)).filter((b) => !blocks.includes(b)) : [];
+  let own = existsSync(target) ? split(read(target)).filter((b) => !blocks.includes(b)) : [];
+  const kitNames = new Set(kept.flatMap(declares));
+  const clashes = own.filter((b) => declares(b).some((n) => kitNames.has(n)));
+  const mine = (b) => clashes.find((c) => declares(c).some((n) => declares(b).includes(n)));
+  if (flag('--skip-conflicts') && !flag('--force')) kept = [...new Set(kept.map((b) => mine(b) ?? b))];
+  own = own.filter((b) => !clashes.includes(b));
   const content = [...kept, ...own].join(sep) + '\n';
-  const action = !existsSync(target) ? 'write' : read(target) === content ? 'same' : 'update';
+  const action = clashes.length && !flag('--force') && !flag('--skip-conflicts') ? 'conflict' : !existsSync(target) ? 'write' : read(target) === content ? 'same' : 'update';
   plan.push({ path: targetRel, action, content, barrel: kept.length + (sep === '\n' ? ' lines' : ' blocks') });
 }
 const exportsFrom = (has) => (l) => {
@@ -102,7 +108,7 @@ for (const l of read(join(KIT, 'core', 'index.js')).split('\n')) {
 barrel('core/index.d.ts', 'core/index.d.ts', (block) => {
   const values = [...block.matchAll(/^export declare (?:function|const) (\w+)/gm)].map((m) => moduleOf.get(m[1]));
   return !values.length || values.some((f) => f && coreHas(f));
-}, '\n\n');
+}, '\n\n', (block) => [...block.matchAll(/^export (?:declare )?(?:function|const|let|class|enum|type|interface) (\w+)/gm)].map((m) => m[1]));
 if (adapter) {
   const jsBarrel = !existsSync(join(dest, adapter, 'index.ts')) && existsSync(join(dest, adapter, 'index.js'));
   const has = (stem) => ['.ts', '.tsx', '.js', '.jsx'].some((ext) => present(adapter + '/' + stem + ext));

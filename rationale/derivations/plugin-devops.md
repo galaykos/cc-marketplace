@@ -296,7 +296,9 @@ Step 3 told the reviewer to merge zizmor hits with `workflow-audit.sh` findings 
 
 ### Nothing written, nothing booted (2026-12-19, review R7)
 
-Headless, step 3 leaves an existing `docker-compose.yml` or Dockerfile as it is and prints the diff; step 4 still ran `up -d --wait` and migrate, which boots the user's own stack and migrates their dev database to verify a file the run never wrote. A run that wrote nothing now stops at `config -q`, which only parses. A run that wrote a Dockerfile beside a kept compose file still boots: the user's compose may build it.
+Headless, step 3 leaves an existing `docker-compose.yml` or Dockerfile as it is and prints the diff; step 4 still ran `up -d --wait` and migrate, which boots the user's own stack and migrates their dev database to verify a file the run never wrote. A run that wrote nothing now stops at `config -q`, which only parses.
+
+V3 verification (defect 1): keyed on "this run wrote no file", a headless run beside an existing `docker-compose.yml` and no Dockerfile wrote the Dockerfile, so it still ran `up -d --wait` and migrate against the user's own stack, the harm above. Step 4 now keys on the compose file `docker compose` loads: when that file is not one the run wrote, a Dockerfile written beside it included, it stops at `config -q`. Naming the loaded file also covers a run that writes `docker-compose.yml` beside an existing `compose.yaml`, which compose prefers. Standing: recorded; no harness reads a command's steps.
 
 ## plugins/devops/skills/ example Node tag (2026-12-19, 0.9.15)
 

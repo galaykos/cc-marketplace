@@ -412,6 +412,8 @@ Findings M7 and L11 and the residuals above (`.cc-artifacts/marketplace-focus-20
 - **The script-file branch has a negative case (13).** "a subagent's script run that opens no local URL is not its check: block" (`node scripts/build.mjs`, the file present, no URL) is red with `sub_opened` returning 0 for any script.
 - **Config-file URLs (14).** A subagent's `npx playwright test`, `npx cypress run` or `php artisan dusk` keeps its URL in a config file, so it never shows the app opened and is not its check; the README names it now. Standing: recorded.
 
+2026-12-19, review V1 finding 1: the pasted `templates/blocks/human-prompt.md` block's `typed` now needs the entry's lead to open with `<command-message>` or `<command-name>` and no compaction summary, so a slash command quoted inside a relayed prompt or a summary is no longer a `P` (the person asking). Story and proof: `templates-and-blocks.md` § templates/blocks/human-prompt.md. Standing: the copy a **gate** (`pc_shared_blocks`); the rule a **gate** through command-guard's `destructive-guard.test.sh`, since no case in this plugin's harness relays a slash command.
+
 ## plugins/ui-ux/scripts/contrast.mjs
 
 The twin of `plugins/craft-layer/template/craft-gates/contrast.mjs`, identical save its TWIN line (`pc_twin_files`). Its header points at that file's heading, `rationale/derivations/plugin-craft-layer.md` § `plugins/craft-layer/template/craft-gates/contrast.mjs`, where the comment text both copies carried until 2026-10-28 was moved verbatim. Standing: `recorded`.

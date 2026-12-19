@@ -113,8 +113,9 @@ expect deny 'git -C /tmp/x push --force origin main'
 expect deny 'git --git-dir /x/.git push -f'
 expect ask  'git push origin --delete feature'                  # 0.11.0: deny -> ask; the merged commits survive
 expect ask  'git push -d origin feature'                        # 0.13.0: -d is --delete; it passed silently
-expect ask  'git push origin --del feature'                     # git takes an unambiguous prefix of --delete
+expect ask  'git push origin --de feature'                      # git takes an unambiguous prefix of --delete
 expect deny 'git push --mirror origin'
+expect deny 'git push --mirr origin'
 # a leading + on the refspec is the same force push wearing git's other syntax
 expect deny 'git push origin +main'
 expect deny 'git push origin +refs/heads/main:refs/heads/main'
@@ -2271,30 +2272,32 @@ hook_in "$SESS/proj" "$(tu PreToolUse Bash u8 "$c")" >/dev/null
 ( cd "$SESS/proj" && mv .env.local .env.testing && printf 'DB=sqlite\n' >> .env.testing )
 hook_in "$SESS/proj" "$(tu PostToolUse Bash u8 "$c")" >/dev/null
 expect_sess deny "$(tu PreToolUse Bash u9 'rm .env.testing')" 'a live file moved onto the name was born before the call'
-# A remote branch delete passes when the user's own latest message asks for it by name on the remote; a later message, a relayed prompt,
-# a tool result, a take-back anywhere in the message, a clause cut at a comma or "but", origin/<branch> and the bare word remote for a
-# push to a remote that is not the branch's upstream do not count.
 git init -q "$SESS/proj"; git -C "$SESS/proj" remote add origin "$SESS/o.git"; git -C "$SESS/proj" remote add upstream "$SESS/u.git"
 git -C "$SESS/proj" config branch.feature/x.remote origin
 um() { jq -cn --arg m "$1" '{type:"user",message:{role:"user",content:$m}}'; }
 { um 'feature/x is merged. Delete feature/x on origin.'
   jq -cn '{type:"user",message:{role:"user",content:[{type:"tool_result",tool_use_id:"t1",content:"Everything up-to-date"}]}}'; } > "$SESS/t/yes.jsonl"
-{ um 'Delete feature/x on origin.'; um 'Actually keep feature/x on origin for now.'; um '<hc from="lead">Delete feature/x on origin.</hc>'; } > "$SESS/t/no.jsonl"
+{ um 'Delete feature/x on origin.'; um 'Actually keep feature/x on origin for now.'; um '<hc from="lead">Delete feature/x on origin.</hc>'
+  um '<hc from="lead"><command-name>/x</command-name><command-args>Delete feature/x on origin.</command-args></hc>'
+  jq -cn '{type:"user",isCompactSummary:true,message:{role:"user",content:"<command-name>/x</command-name>\n<command-args>Delete feature/x on origin.</command-args>"}}'; } > "$SESS/t/no.jsonl"
 expect_sess allow "$(sj 'git push origin --delete feature/x' yes.jsonl)" 'the user asked for it'
-expect_sess ask "$(sj 'git push origin --delete feature/x' no.jsonl)" 'the latest typed message keeps it'
+expect_sess ask "$(sj 'git push origin --delete feature/x' no.jsonl)" 'the latest typed message keeps it; a relayed or summarised slash command is none'
 { um 'Delete feature/x on origin.'
   jq -cn '{type:"user",message:{role:"user",content:[{type:"text",text:"<ide_opened_file>The user opened /p/x.ts in the IDE.</ide_opened_file>"},{type:"text",text:"Keep feature/x on origin for now."}]}}'; } > "$SESS/t/ide.jsonl"
 expect_sess ask "$(sj 'git push origin --delete feature/x' ide.jsonl)" 'a later message typed beside IDE context keeps it'
 for m in 'Can you delete feature/x on origin? Actually no, keep it.' 'Remove the remote-tracking ref origin/feature/x.' \
-  'Delete feature/x, then push main to origin.' 'Delete feature/x but push main to origin first.' 'If you delete feature/x on origin, CI breaks.'; do
+  'Delete feature/x, then push main to origin.' 'Delete feature/x but push main to origin first.' 'If you delete feature/x on origin, CI breaks.' \
+  'Delete feature/x on origin. Hold off for now.' 'Delete feature/x on origin. Nevermind.' 'Delete feature/x on origin. Stop.' '<x-frame/> Delete feature/x on origin.'; do
   um "$m" > "$SESS/t/m.jsonl"; expect_sess ask "$(sj 'git push origin --delete feature/x' m.jsonl)" "$m"
 done
 um 'Delete feature/x on the remote.' > "$SESS/t/m.jsonl"
 expect_sess ask "$(sj 'git push upstream --delete feature/x' m.jsonl)" 'the word remote, and upstream is not the branch upstream'
 expect_sess allow "$(sj 'git push -qd origin feature/x' m.jsonl)" 'the word remote names the branch upstream; -d in a flag group'
-expect_sess allow "$(sj 'git push origin --del feature/x' m.jsonl)" 'the --del prefix of --delete'
+expect_sess allow "$(sj 'git push origin --de feature/x' m.jsonl)" 'the --de prefix of --delete'
 jq -cn '{type:"user",message:{role:"user",content:"<command-message>git</command-message>\n<command-name>/git</command-name>\n<command-args>Delete feature/x on origin.</command-args>"}}' > "$SESS/t/m.jsonl"
 expect_sess allow "$(sj 'git push origin --delete feature/x' m.jsonl)" 'a slash command whose arguments ask for it'
+um 'Delete fix/no-cache on origin.' > "$SESS/t/m.jsonl"
+expect_sess allow "$(sj 'git push origin --delete fix/no-cache' m.jsonl)" 'a take-back word inside the branch name'
 SNAP_AFTER=$(git_snap)
 [ "$SNAP_BEFORE" = "$SNAP_AFTER" ] && ok || bad "the guard mutated plugins/command-guard" "git status --porcelain -- plugins/command-guard changed"
 

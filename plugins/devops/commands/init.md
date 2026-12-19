@@ -24,10 +24,11 @@ repository root if no argument). Steps:
    overwrite an existing docker-compose.yml, compose.yaml, or Dockerfile
    without showing a full diff against the current file and asking first;
    headless, print that diff and leave the file as it is.
-4. If this run wrote no file (every target existed and was left as it is), run only
-   `docker compose config -q` and stop: `up` and migrate would boot the user's services
-   and migrate their dev database to check a file this run never wrote. Say the boot check
-   waits until the diff is applied. Otherwise run the skill's verification protocol
+4. If the compose file `docker compose` loads is not one this run wrote (an existing
+   `compose.yaml` or `docker-compose.yml` was left as it is, a Dockerfile written beside it
+   included), run only `docker compose config -q` and stop: `up` and migrate would boot the
+   user's own services and migrate their dev database. Say the boot check waits until the
+   diff is applied. Otherwise run the skill's verification protocol
    (`docker compose config -q`, `up -d --wait`, migrate, smoke curl) and report each
    command with its actual output. If Docker is unavailable, say so and list the exact
    commands the user must run — generated-but-unbooted is not done.

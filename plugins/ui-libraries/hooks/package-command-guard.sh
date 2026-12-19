@@ -88,8 +88,8 @@ command -v jq >/dev/null 2>&1 || exit 0
     done
     return 1
   }
-  undo_copy() { # lockdir installdir -> prints the backup dir once the lockdir's package.json and lockfiles, and the install dir's nearest package.json below it, are copied there
-    local root bk f d
+  undo_copy() { # lockdir installdir -> prints the backup dir once the lockdir's package.json and lockfiles, and the install dir's nearest package.json below it (in a workspace root, every package.json below it), are copied there
+    local root bk f d pj=""
     root=$(cc_state_root "$1") || return 1
     bk="$(cc_plugin_state "$root" ui-libraries)/primereact-undo"
     rm -rf -- "$bk" && mkdir -p "$bk" || return 1
@@ -99,12 +99,20 @@ command -v jq >/dev/null 2>&1 || exit 0
     done
     d="$2"
     while [ "${d#"$1"/}" != "$d" ]; do
-      if [ -f "$d/package.json" ]; then
-        mkdir -p "$bk/${d#"$1"/}" && cp -p "$d/package.json" "$bk/${d#"$1"/}/package.json" || return 1
-        break
-      fi
+      [ -f "$d/package.json" ] && { pj="$d/package.json"; break; }
       d=$(dirname "$d")
     done
+    # -w and --filter run from the root, so the install dir names no workspace.
+    if [ -f "$1/pnpm-workspace.yaml" ] || jq -e 'has("workspaces")' "$1/package.json" >/dev/null 2>&1; then
+      pj=$(find "$1" -mindepth 1 \( -name node_modules -o -name '.*' \) -prune -o -name package.json -type f -print)
+    fi
+    while IFS= read -r f; do
+      [ -n "$f" ] || continue
+      f=${f#"$1"/}
+      mkdir -p "$bk/$(dirname "$f")" && cp -p "$1/$f" "$bk/$f" || return 1
+    done <<EOF
+$pj
+EOF
     printf '%s\n' "$bk"
   }
 

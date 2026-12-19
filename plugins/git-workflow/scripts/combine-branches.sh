@@ -32,6 +32,17 @@ ssh_host() { # <host>: the hostname ssh -G maps it to, the translation gh applie
   printf '%s' "${t:-$1}"
 }
 lc() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
+gh_host() { # <remote>: the host gh reads from its URL, through ssh -G unless the URL is http(s) or git://; nothing for a path remote
+  local h
+  h=$(url_parts "$1"); h=${h%% *}
+  [ -n "$h" ] || return 0
+  case "$(git remote get-url "$1")" in http://* | https://* | git://*) ;; *) h=$(ssh_host "$h") ;; esac
+  printf '%s' "$h"
+}
+gh_reads() { # <host>: 0 when gh counts a remote on it, as its resolver does: github.com always, another host only with a token gh holds
+  case "$(lc "$1")" in '') return 1 ;; github.com | *.github.com) return 0 ;; esac
+  command -v gh >/dev/null 2>&1 && gh auth token --hostname "$(lc "$1")" >/dev/null 2>&1
+}
 
 base="" into="" title="" srcs=()
 while [ $# -gt 0 ]; do
@@ -93,21 +104,21 @@ esac
 [ "$remote" = . ] && remote=origin rbase=""
 rbase=${rbase#refs/heads/}; [ -n "$rbase" ] || rbase=$bname
 [ -n "$push" ] || push=$(git config remote.pushDefault 2>/dev/null) || push=$remote
-# gh's own pick wins (gh-resolved, from gh repo set-default or a fork clone; else its only remote); only several remotes and no default get --repo.
-grepo="" tslug="" repo_note="" ghdef=$(git config --get-regexp '^remote\..*\.gh-resolved$' 2>/dev/null | head -n 1)
+# gh's own pick wins (gh-resolved, from gh repo set-default or a fork clone; else its only GitHub remote); only several and no default get --repo.
+grepo="" tslug="" repo_note="" why_repo="" ghdef=$(git config --get-regexp '^remote\..*\.gh-resolved$' 2>/dev/null | head -n 1)
 if [ -n "$ghdef" ]; then
   r=${ghdef%% *}; r=${r#remote.}; r=${r%.gh-resolved}; v=${ghdef#* }
   if [ "$v" = base ]; then tslug=$(slug "$r"); else tslug=${v#base:}; fi
 else
-  urls=""; for r in $(git remote); do [ -z "$(url_parts "$r")" ] || urls="$urls $r"; done
+  urls=""; for r in $(git remote); do gh_reads "$(gh_host "$r")" && urls="$urls $r"; done
   set -- $urls
   if [ $# -le 1 ]; then tslug=$(slug "${1:-$remote}")
   else
-    read -r h tslug <<<"$(url_parts "$remote")"
+    h=$(gh_host "$remote"); tslug=$(slug "$remote")
     if [ -n "$h" ]; then
-      case "$(git remote get-url "$remote")" in http://* | https://* | git://*) ;; *) h=$(ssh_host "$h") ;; esac
       grepo="$h/$tslug"
-      repo_note="note     several remotes and no gh default repository, so --repo names $grepo, the base's remote; for another, drop --repo and run gh repo set-default first"
+      why_repo="several GitHub remotes and no gh default repository, so --repo names $grepo, the base's remote"
+      repo_note="note     $why_repo; for another, drop --repo and run gh repo set-default first"
     fi
   fi
 fi
@@ -134,7 +145,7 @@ for s in "${srcs[@]}"; do
     key="pr:$n"
     command -v gh >/dev/null 2>&1 || die 4 "gh is not installed, so PR #$n cannot be read; name its branch instead (nothing changed)"
     row=$(gh pr view "$n" ${grepo:+--repo "$grepo"} --json number,state,headRefOid,headRefName,baseRefName,title --jq '[.number,.state,.headRefOid,.headRefName,.baseRefName,.title]|@tsv' 2>&1) ||
-      die 4 "gh could not read PR #$n${grepo:+ in $grepo}: $(printf '%s' "$row" | head -n 3 | tr '\n' ' ')(nothing changed)"
+      die 4 "gh could not read PR #$n${grepo:+ in $grepo}: $(printf '%s\n' "$row" | head -n 3 | paste -sd ' ' -) (nothing changed)${why_repo:+; $why_repo: for a PR in the repository of another remote, run gh repo set-default and run this again}"
     IFS=$'\t' read -r _ pstate poid phead _ ptitle <<<"$row"
     [ "$pstate" = OPEN ] || die 4 "PR #$n is ${pstate:-unreadable}, not open (nothing changed)"
     git cat-file -e "$poid^{commit}" 2>/dev/null ||
