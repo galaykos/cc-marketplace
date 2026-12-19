@@ -63,10 +63,11 @@ Without arguments it asks for a description first. The pipeline then:
    approach when two or more structurally different ones exist. Every taskmaster artifact lives under
    `.cc-artifacts/taskmaster/`, one folder to gitignore; specs, cards and ledgers a project made
    before 0.60.0 under `taskmaster-docs/` or `.claude/taskmaster/` are still read
-6. Red-teams the spec when it is big enough to earn it (three or more success criteria, more
-   than one module, a security, auth, data or external surface, or an unconfirmed assumption):
-   a blind adversary reads only the spec and each hole is resolved before cards. Then, when
-   code-architecture is installed, runs a plan check on the spec before card-splitting
+6. For a spec of two or more cards, runs a plan check (code-architecture's when installed,
+   inline otherwise) that writes its shared-state invariants and module map; then red-teams the spec when it is big
+   enough to earn it (three or more success criteria, more than one module, a security, auth,
+   data or external surface, or an unconfirmed assumption): a blind adversary reads only the
+   spec and each hole is resolved before cards
 7. Emits single-prompt task cards to `.cc-artifacts/taskmaster/tasks/YYYY-MM-DD-<slug>/` with a
    `00-INDEX.md` — each card stamped with the stack skills it needs as `plugin:skill`
    (from the stack-scan inventory; `skills-stamp-lint.sh` warns when a same-named

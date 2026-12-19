@@ -1,6 +1,6 @@
 ---
 name: docker-best-practices
-description: Use when writing or auditing Dockerfiles and compose files — layer caching order, .dockerignore, multi-stage builds, exact base tags, non-root USER, HEALTHCHECK, secrets out of layers, PID 1 signals, compose profiles, EOL base images. CI/CD and production deployment belong to devops.
+description: Use when writing or auditing Dockerfiles and compose files — layer caching order, .dockerignore, multi-stage builds, exact base tags, non-root USER, HEALTHCHECK, secrets out of layers, PID 1 signals, compose profiles, EOL base images. CI/CD and prod deployment belong to devops-practices.
 ---
 
 ## Layer order is cache strategy
@@ -32,7 +32,7 @@ pinning from each other.
 
 ## Base image choice
 
-Exact minor tags: `php:8.5-fpm`, `node:24.13-alpine`, `postgres:18.4`. `latest`
+Exact minor tags: `php:8.5-fpm`, `node:24.24-alpine`, `postgres:18.4`. `latest`
 and bare majors make builds nondeterministic. Slim/alpine trade-offs are
 real, not aesthetic: alpine is musl, not glibc — native Node modules may need
 recompiling or fail silently, PHP extension builds need `apk` package name
@@ -54,8 +54,8 @@ Stateful services define health: `mysqladmin ping`, `pg_isready`,
 `redis-cli ping`, or an app-level endpoint hit with `curl -f`. Compose
 dependents consume it via `depends_on: { condition: service_healthy }` —
 without the condition, `depends_on` is startup ordering, not readiness, and
-"works on second try" is the symptom. Health intervals belong in seconds, not
-the 30s default, for dev boot speed.
+"works on second try" is the symptom. Dev health intervals belong at a few seconds
+(`interval: 5s`), not the 30s default, for boot speed.
 
 ## Secrets never land in layers
 

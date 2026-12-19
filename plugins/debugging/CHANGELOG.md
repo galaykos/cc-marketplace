@@ -2,6 +2,14 @@
 
 Consumer-facing changes only. Newest first. Started at 0.9.2; earlier versions have no entries rather than invented ones.
 
+## 0.14.7 — 2026-12-19
+
+- Text typed after the Create PR button is judged as your prompt; the reminder read only the app's steps in front of it. Standing: recorded for this plugin — `scripts/smoke/hook-guard-tests.sh` runs the case through taskmaster's and approaches' reminders, rendered from the same template.
+- **The debugger returns one report shape**: the repro, the root cause or `NOT FOUND` with what was ruled out, the fix labelled cause or symptom with the callers it leaves, verification with the full suite, the regression test with its red-proof result, and a consult brief when it stops stuck. Before, its output named four of these and had no not-found case. A `Not applied:` line names the skill when the debugger could not Read it; it was told to say so in a report whose fixed sections had no place for it. Its copy of the skill's phases is cut to one paragraph, since it Reads the skill first. Standing: agent-graded; `/debugging:debug` reads it, no script does.
+- **`/debugging:debug` no longer sends the debugger's fix to be applied again.** The debugger applies and verifies the fix itself; only a fix not yet applied goes to the task executor. A consult brief the debugger returns is run through `/approaches:consult` when approaches is installed. Standing: recorded.
+- **systematic-debugging says what the probe hook does: it notes, never asks.** It said "asks" since 0.14.0. Standing: gate — `probe-guard.test.sh` fails when the skill describes the hook as asking, blocking or denying.
+- The skill names every exit of `ci-triage.sh` (1 no failed run, 4 another gh failure) and `red-proof.sh` (4 the fix does not hold, 3 no verdict). Its description names a red CI run and drops its step list. Standing: recorded.
+
 ## 0.14.6 — 2026-12-18
 
 - Shared prompt-shape block re-pasted (`cc_prompt_unrelay` relay parser; the desktop app's Create PR button prompt reads as a ship request); no behaviour change in this plugin.

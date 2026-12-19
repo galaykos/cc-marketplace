@@ -107,7 +107,7 @@ Two more that collapse the same way:
 const transitions = { idle: startFn, running: pauseFn, paused: resumeFn };
 transitions[machine.state]();
 // Template Method → a higher-order function taking the varying step, not a subclass
-const report = (fmt) => `<<${section(fmt)}>>`;   // fmt is the injected step
+const report = (renderSection) => `<<${renderSection()}>>`;   // the injected step, called
 ```
 
 ## Anti-patterns to avoid

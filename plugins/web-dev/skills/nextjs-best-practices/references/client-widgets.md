@@ -8,8 +8,10 @@
 
 Standing: **recorded** — loaded with `nextjs-best-practices` (the `/code-review:review`
 fan-in or the router) and cited from the `web-developer` agent's domain checklist. No
-script or eval checks any rule here, and no control arm has shown the base model failing
-them; the two version breaks below are the candidates for one.
+script checks a rule here. `evals/tiptap-next-ssr` (run by hand, not in CI) grades the
+Tiptap SSR break and rule 4: on 2026-09-26, 5 runs per arm, the control arm scored 5/5
+SSR-safe and 3/5 saved-HTML safe, this file's arm 5/5 and 5/5. So the Tiptap break has
+shown no control failure, rule 4 has (2 of 5), and the MapLibre break is unmeasured.
 
 These live in one file, not per framework, because the library owns its DOM subtree
 whatever renders the page around it. The same four rules hold under Next, Inertia

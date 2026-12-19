@@ -2,6 +2,14 @@
 
 All notable changes to the code-architecture plugin.
 
+## 0.21.12 — 2026-12-19
+
+- **`/code-architecture:work` sends a risky product idea to `/taskmaster:brainstorm`.** The triage checked the risk clause before the idea row but after the whole-product row, an order that went in a circle for an idea touching auth or stored data. Brainstorm ends in `/taskmaster:task`, so the spec still happens. `--lane program` now names its steps, the whole-product row. Standing: recorded.
+- **drift-review tells its independent reviewer what to return**: one line per hunk (serves a criterion, or DRIFT / CORNER-CUT with the check letter), then each criterion no hunk serves. Standing: agent-graded.
+- **A quick edit no longer copies a neighbour's comments.** surgical-edits said to match the file's existing style; comment density is now the named exception, as `low-cognitive-load` already said. Standing: recorded.
+- **plan-before-code loads less.** The interfaces section that repeated step 3 is folded into it (sync or async, partial failure kept), and the one-sentence `references/worked-example.md` is inlined and removed. system-design names `plan-before-code` for code structure instead of its own plugin, and work-verification drops a dated file history. Standing: recorded.
+- **Lane rows for /code-architecture:work, coding-task, solid and yagni, and the seven skills that had none.** `lane.tsv` now names each one's phase, the job it owns and what outranks it, so the marketplace's lane checks see them. Standing: gate (`pc_lanes_territory`, `pc_lanes_vocabulary`); nothing reads these rows at runtime.
+
 ## 0.21.11 — 2026-12-10
 
 - **A session in a symlinked directory keeps its state inside the repository.** With the working directory a link into a package (`repo/link` → `repo/packages/app`), the root was taken one or more directories above the repository, and state was read and written there. It is now the repository's own root. Outside a link nothing changes, a symlinked `/tmp` (macOS) included. A link from outside the repository takes the repository's real path, so a hook that judges only files inside the root says nothing of one named through that link. Standing: gate — `route.test.sh` in skill-router.

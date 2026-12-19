@@ -16,7 +16,7 @@ or plain-CSS project as a shortcut — it drags the whole shadcn stack with it.
 ## Latest docs before any assertion
 
 ReUI's registry specifics — what it is, its namespace and style, item types
-and paywall, licence header, extra tokens, catalog groups, pairing guidance —
+and paywall, licence header, extra tokens, catalog groups —
 are digested in `references/reui.md`; read that first and skip the network for
 those questions. Generic shadcn registry mechanics (namespaces, object form,
 `{style}`, `--dry-run`/`--diff`) live in `ui-ux:shadcn-best-practices`, its
@@ -26,7 +26,8 @@ The registry churns: components get added, renamed, and their props change
 without a package version to pin (there is no `reui` npm dependency to read).
 Before asserting a component's name, props, or install command, fetch its page
 under https://reui.io/docs — never write ReUI API details from memory. If the
-docs are unreachable, say so and ask; a guessed prop on a copy-paste component
+docs are unreachable, say so and ask (headless or in a subagent: report the claim as
+unverified); a guessed prop on a copy-paste component
 fails silently at runtime, not at install.
 
 ## Install through the registry, not by hand-copying
@@ -64,8 +65,9 @@ existing theme (see `ui-ux:shadcn-theming`) should style them for free:
 ## Blocks are starting points, not pages
 
 ReUI ships composed blocks (dashboards, settings panels, forms). The free tier
-covers primitives and many examples; MOST larger blocks/templates are a paid
-tier — verify access before planning a feature around a specific block. Discipline:
+covers the free components and the examples built on them; blocks, icons and
+templates are paid (`references/reui.md`, items 3–4) — verify access before planning
+a feature around a specific block. Discipline:
 
 - A block is scaffolding: strip the parts the feature does not need at
   install time; dead sections of a pasted block are the fastest-growing dead

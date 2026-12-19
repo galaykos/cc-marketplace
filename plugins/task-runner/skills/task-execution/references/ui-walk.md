@@ -19,7 +19,7 @@ not start.
 **Access.** Sign in through what the spec's Walk access row settled (the first UI card builds
 it: an app-registered user with a generated password, a seeded walk user, or an env-guarded
 local-only login route) — **never the user's own credentials**. None: ask (`AskUserQuestion`);
-hands-off or declined: walk what you can reach and record
+hands-off, headless or declined: walk what you can reach and record
 `reduction-record.sh --kind coverage --id walk-<group> --reason "…"`.
 
 ## Walk each surface
@@ -74,7 +74,7 @@ before cell reads `new` for a surface the group creates, `not shot` for one neve
 
 ## No JS runner: the walk is the evidence
 
-`no-behavioral-coverage` for UI files → the recorded exit from `run.md` step 4, adding
+`no-behavioral-coverage` for UI files → the recorded exit of `run-close.md` § Both completion gates, adding
 `--evidence .cc-artifacts/task-runner/walk/<group>` (or `walk/` for several groups) to
 `reduction-record.sh --kind coverage --id bg-<HEAD12> --reason "…"`. The path must exist
 inside the repo, or the script exits 3. Re-walk a surface changed after its walk. Still a

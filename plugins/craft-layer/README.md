@@ -242,6 +242,51 @@ source; when the rubric moves, fix and re-date it here first.
   concept and tokens already exist, or to re-decide one section later. Decides; builds nothing.
 - **`/craft-layer:research`** — run the design-research playbook standalone.
 - **`/craft-layer:audit`** — audit a project against the craft gates.
+- **`/craft-layer:motion`** — list the motion kit, install primitives into the project, or audit
+  its motion values into tokens (below).
+
+## Motion kit
+
+Ten motion primitives a project installs and owns: zero-dependency ES modules with JSDoc types and
+one `index.d.ts` (`template/motion-kit/core/`), thin React hooks and components (`react/`), Vue
+directives, components and composables (`vue/`), and a gallery page with a reduced-motion switch
+(`demo/index.html`; serve the `motion-kit` folder, then open `/demo/`).
+
+| Primitive | What it does |
+| --- | --- |
+| `reveal` | enters on scroll into view; the content stays visible until the script runs |
+| `stagger` | brings a container's items in order on one observer, a token step apart, capped |
+| `counter` | counts to a number with `Intl.NumberFormat`; no reflow, screen readers hear the final value once |
+| `marquee` | seamless loop with a visible pause; copies hidden from screen readers and Tab; still under reduced motion |
+| `magnetic` | pulls a control toward a nearby pointer; off on touch; keyboard focus gets the same emphasis |
+| `tilt` | bounded 3D tilt with an optional glare; off on touch |
+| `splitText` | word or character reveal that keeps the text whole for screen readers |
+| `startTransition` | view transitions with shared-element naming, queued updates and an instant fallback |
+| `animateSpring` | closed-form spring for any number, retargetable mid-flight, exportable as a CSS `linear()` |
+| `scrollProgress` | scroll- or view-linked animation on native timelines, a passive listener elsewhere |
+
+Each takes `(element, options)` and returns its cleanup. It reads your `--motion-duration-*` and
+`--motion-ease-*` tokens (or ui-ux's `--duration-*`, `--ease-in`, `--ease-out`) before its
+defaults, follows `prefers-reduced-motion` the moment it changes (`setMotionPreference()` serves
+a site toggle), pauses loops off screen and in hidden tabs, writes only `translate`, `rotate`,
+`scale` and opacity, and never moves the scroll. The contract, every option and when a library
+tier is the better pick: `skills/motion-tiers/references/motion-kit.md`.
+
+`/craft-layer:motion add <primitive...>` detects React, Vue, Svelte or plain pages, TypeScript or
+JavaScript, and the folder (`src/lib`, `lib`, `utils`, Laravel's `resources/js`). It copies each
+primitive with exactly the modules it imports, its adapter and its type declarations
+(`scripts/motion-kit.mjs`, which never overwrites a file you changed without your yes: keep yours
+and the rest still installs, or replace it), maps the kit's tokens onto yours or adds a token block, and prints a usage snippet per primitive. `/craft-layer:motion tokens` runs
+`scripts/motion-tokens.mjs`: every duration, delay, easing, spring and `@keyframes` across CSS,
+SCSS, Less, Tailwind classes, Motion, GSAP, anime.js, WAAPI, Vue and Svelte; how many distinct
+values the project ships and where; a token scale mapped onto the kit's; and the replacement per
+file and line in a form its library reads, which the command applies on your yes. The craft flow names a kit primitive on its
+`Motion:` line for any effect the kit covers and installs it before the build.
+
+Standing: **gate** for the spring solver, token reading, split-text naming, the reduced-motion
+path, the installer's closure and the audit (`scripts/__tests__/motion-kit.test.sh`); the demo
+page's clean load runs only where Playwright launches, which CI does not; stack detection, type
+stripping and the craft flow's preference are **recorded**.
 
 ## Agents
 

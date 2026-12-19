@@ -427,6 +427,14 @@ pin_case "plugins/api-design/hooks/remind.sh [work beside a ship step]" speaks o
 CPR=$(printf '<create-pr-command>\n## Overview\n\nCreate a pull request for the changes in this session, ready for review (not a draft).\n\n## Steps\n\n1. Check for uncommitted changes. If any exist, stage and commit them with a message that describes what changed and why.\n2. Push the branch to the remote.\n3. Open the PR with `gh pr create`. Write a title that summarizes the change and a body that covers what changed and why.\n4. Report the PR URL when done.\n\n## Target\n\nRepository: owner/repo\nBranch: feature/export\n</create-pr-command>')
 pin_case "plugins/taskmaster/hooks/remind.sh [Create PR button]" silent on taskmaster remind.sh "$CPR"
 pin_case "plugins/taskmaster/hooks/remind.sh [a create-pr-command tag mid-prompt]" speaks on taskmaster remind.sh 'fix the parser that drops <create-pr-command> tags'
+# Text typed after the button is the person's own ask, judged alone.
+pin_run on taskmaster remind.sh "$CPR
+also fix the login guard"
+case "$pin_out" in *'the trivial skip does not apply'*) pass "plugins/taskmaster/hooks/remind.sh [Create PR button + a typed auth fix]" ;;
+  *) fail "plugins/taskmaster/hooks/remind.sh [Create PR button + a typed auth fix]" "got: ${pin_out:-<silence>}" ;; esac
+pin_case "plugins/approaches/hooks/remind.sh [Create PR button]" silent on approaches remind.sh "$CPR"
+pin_case "plugins/approaches/hooks/remind.sh [Create PR button + typed work]" speaks on approaches remind.sh "$CPR
+also implement a rate limiter for our billing api"
 
 for spec in \
   "debugging|remind.sh|/debugging:debug|the login test is failing again, I tried three things and nothing works" \
@@ -679,6 +687,23 @@ if [ "$boost_found" -eq 0 ]; then
   printf 'hook-guard-tests: no boost hooks found under %s/plugins\n' "$ROOT" >&2
   exit 2
 fi
+# The model reads the directive in the user's project, so the contract path it names is absolute (expandRoot).
+hook="$ROOT/plugins/task-runner/hooks/ultra-assess.sh"
+if [ -f "$hook" ]; then
+  p=$(cd "$WORK" && printf '%s' '{"prompt":"ultra-assess the auth module"}' | CLAUDE_PLUGIN_ROOT="$ROOT/plugins/task-runner" "$BASH_BIN" "$hook" 2>/dev/null \
+    | grep -oE 'contract \([^)]*\)' | sed 's/^contract (//; s/)$//')
+  (cd "$WORK" && [ -f "$p" ]) && pass "task-runner/hooks/ultra-assess.sh [contract path resolves outside the plugin]" \
+    || fail "task-runner/hooks/ultra-assess.sh [contract path resolves outside the plugin]" "named: ${p:-<none>}"
+fi
+for spec in "craft-layer/hooks/ultra-craft.sh|ultra-craft" "taskmaster/hooks/ultra.sh|ultra-task"; do
+  rel="${spec%%|*}"; tok="${spec#*|}"; hook="$ROOT/plugins/$rel"
+  [ -f "$hook" ] || continue
+  cited=$(cd "$WORK" && printf '{"prompt":"%s the auth module"}' "$tok" | CLAUDE_PLUGIN_ROOT="$ROOT/plugins/${rel%%/*}" "$BASH_BIN" "$hook" 2>/dev/null \
+    | grep -oE '[^ (]*skills/[^ );,]*\.md')
+  bad=$(printf '%s\n' "$cited" | while IFS= read -r p; do [ -z "$p" ] || (cd "$WORK" && [ -f "$p" ]) || printf ' %s' "$p"; done)
+  [ -n "$cited" ] && [ -z "$bad" ] && pass "$rel [every skill file it cites resolves outside the plugin]" \
+    || fail "$rel [every skill file it cites resolves outside the plugin]" "unresolved:${bad:- <none cited>}"
+done
 
 # ---- PHASE SENTINEL (spec §4.3 / card C4) -----------------------------------
 # The reader contract in full. Every branch below except "out of phase" must let

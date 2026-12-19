@@ -308,15 +308,17 @@ class BoundTest extends TestCase {
 PHP
 )
 cwd="$(mktemp -d "$TMP/bcwd.XXXXXX")"
-twice() {
+twice() { # [agent_id]
   python3 -c 'import json,sys
 print(json.dumps({"hook_event_name":"PostToolUse","tool_name":"Write","cwd":sys.argv[1],
  "session_id":"1","transcript_path":"/Users/x/.claude/projects/-p/f.jsonl",
- "tool_input":{"file_path":sys.argv[2]}}))' "$cwd" "$f" | bash "$HOOK" 2>/dev/null
+ "tool_input":{"file_path":sys.argv[2]}, **({"agent_id":sys.argv[3]} if sys.argv[3:] else {})}))' "$cwd" "$f" "$@" | bash "$HOOK" 2>/dev/null
 }
 first=$(twice); second=$(twice)
 if [ -n "$first" ] && [ -z "$second" ]; then pass "the same file is reported once per context"
 else fail "the same file is reported once per context" "first='${first:0:40}' second='${second:0:40}'"; fi
+if [ -n "$(twice a1b2c3d4)" ]; then pass "a subagent (same transcript_path, its own agent_id) gets its own report of the file"
+else fail "a subagent (same transcript_path, its own agent_id) gets its own report of the file" "silent"; fi
 if [ -n "$(find "$cwd/.cc-artifacts/testing" -name 'shape-*' -type f 2>/dev/null)" ]
 then pass "the state file lands on disk (the key is hashed, not a raw path)"
 else fail "the state file lands on disk (the key is hashed, not a raw path)" "none under $cwd"; fi

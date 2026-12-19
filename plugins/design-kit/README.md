@@ -15,14 +15,14 @@ listed under "What a page can and cannot do".
 | Slides | `/design-kit:slides` | a self-contained HTML deck with speaker notes; PDF and PPTX by script |
 | Design | `/design-kit:design` | an artboard canvas of 3 directions by default (up to 5, never more than 6) with editable text, adjustment knobs, PNG/PDF export, and a pick you send back from the viewer |
 | Design in codebase | `/design-kit:in-codebase` | the design rendered with the project's OWN components on its dev server, cleaned up once the pick is final; intake of a Claude Design handoff bundle with a token-drift table |
-| Design System | `/design-kit:system` | `.cc-artifacts/design-kit/design-system/`: DTCG `tokens.json`, `DESIGN-SYSTEM.md` in the format the host's artifact skill reads, and a UI-kit page with `@dsCard`-marked cards |
+| Design System | `/design-kit:system` | `.cc-artifacts/design-kit/design-system/`: DTCG `tokens.json`, `DESIGN-SYSTEM.md` in the `## Design system` form Claude Code's artifacts look for, and a UI-kit page with `@dsCard`-marked cards |
 | Artifacts | `/design-kit:artifact` | one self-contained, versioned HTML page in a local gallery; LAN, pages-branch or zip sharing on explicit consent |
 | — (not in the picker) | `/design-kit:motion` | a static design — Figma frame, dashboard, card set, screenshot — rebuilt exactly and animated from empty to loaded with a story per visual, as a looping page plus an MP4 and two GIFs; or the same choreography on a site's bento and feature sections |
 | — (not in the picker) | `/design-kit:film` | a product demo, launch film or explainer made from a brief: facts traced, UI captured, sound first, a blind review each round, one MP4 per format with a music-only track and a ledger |
 
-Why a plugin when the host has `/design`, `/design-sync` and the `Artifact` tool: those
+Why a plugin when the host has `/design`, `/design-sync`, `/slides`, `/motion` and the `Artifact` tool: those
 need a claude.ai-backed login, a paid plan, and Anthropic's servers, and the design
-system they build lives at claude.ai/design. This plugin keeps the same five moves on
+system they build is a Design System artifact on claude.ai (standalone claude.ai/design has closed). This plugin keeps the same five moves on
 disk, in the repo, reviewable in a diff. The study that sized this is
 `rationale/claude-desktop-design-parity-2026-09-22.md`; the retirement of the previous
 design plugin on usage evidence (`rationale/marketplace-endgame-review-2026-09-14.md`
@@ -295,16 +295,19 @@ What you do with a strip, and what a page shows you, is **unenforceable**.
 
 ## One entry point: dk
 
-Every skill's MAIN path runs through `bash ${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh <verb>`,
-so `Bash(bash */design-kit/scripts/dk.sh*)` is the one rule that covers ordinary use.
-**It is not the only rule you will be asked for.** Three steps deliberately call a script
-directly, because `dk` has no verb that does only what they need: the deck build alone
-(`deck-build.py`, so a long-slide exit 2 can be fixed before anything is served), the
-handoff-drift table
+The main path of the artifact, design, slides, system and in-codebase skills runs through
+`bash ${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh <verb>`, so `Bash(bash */design-kit/*scripts/dk.sh*)` is
+the one rule that covers their ordinary use. Its second `*` stands for the version folder of an
+installed copy (`…/cache/<marketplace>/design-kit/<version>/scripts/`); a checkout has none.
+**It is not the only rule you will be asked for.** Two steps deliberately call a script
+directly, because `dk` has no verb that does only what they need: the handoff-drift table
 (`handoff-drift.py`), and the system extraction's dry run (`system-extract.py --dry-run`,
-which `dk system` only ever runs as the first half of a full extraction). Those draw a
-second prompt, or a second rule — `Bash(python3 */design-kit/scripts/*)` — and saying
-"one permission rule" full stop was wrong.
+which `dk system` only ever runs as the first half of a full extraction). Film runs `film.py`
+throughout, and motion records with `node …/motion-check.mjs`. Those draw a second prompt, or a
+second rule — `Bash(python3 */design-kit/*scripts/*)`, and for motion
+`Bash(node */design-kit/*scripts/motion-check.mjs*)` — and saying "one permission rule" full stop
+was wrong. (`dk slides` stops before serving when the build exits 2, so the deck build needs no
+direct call.)
 `dk` keeps `.cc-artifacts/design-kit/workshop.json` (brief, device, theme, the last system stamp, board,
 scratch, artifacts, deck) so a skill with no argument offers the natural next step. It writes the
 file under `.workshop.lock` and puts it in place in one step, so two verbs at once keep each other's
@@ -586,7 +589,7 @@ title or slides, and any external `src`/`href` — **gate**. Headline-states-a-c
 one-number-gets-a-figure, prose-lives-in-notes — **agent-graded**. Limits: the PDF is
 the browser's print; the PPTX is an editable 16:9 grid, not a pixel match, and drops
 fragments, transitions and nesting past one level. Not a `.pptx` reader — an existing
-PowerPoint is the host `pptx` skill's job.
+PowerPoint is the job of Anthropic's `pptx` skill.
 
 ### `/design-kit:design` — directions as artboards on one local canvas
 
@@ -852,7 +855,7 @@ subagent given only the MP4 → muted test → delivery: one MP4 per format, a m
 contact sheet, `facts.json`, `timing.json`, `ledger.txt`, and the seconds still worth watching
 yourself. ⏸ stops ask; `--run-to-end` decides and logs why.
 
-Needs Node (22+ for HyperFrames), `ffmpeg` with libx264, AAC and loudnorm, and a headless Chromium.
+Needs Node (22.19+ for HyperFrames), `ffmpeg` with libx264, AAC and loudnorm, and a headless Chromium.
 Voice needs a TTS key in an environment variable; without one the skill stops and says so.
 Remotion requires a paid company licence for a for-profit organisation over 3 employees, so the
 skill asks before choosing it.
@@ -991,14 +994,25 @@ where the server logs the cookie and a localStorage beacon, plus an expired sess
 
 ## Boundary with the host
 
-- `/design`, `/design sync|import|export`, `/design-sync` and the `Artifact` tool are
-  Claude Code built-ins. This plugin never calls them and never blocks them. When they
-  are available, `/design-kit:system`'s `DESIGN-SYSTEM.md` is the record the host's own
-  artifact design skill reads first, and its `@dsCard`-marked kit cards are the shape the
-  host's design-system sync indexes.
-- The `pptx`, `theme-factory` and `web-artifacts-builder` skills synced from claude.ai
-  are Anthropic's. `/design-kit:slides` exports through its own script so a deck exists
-  without them; when the `pptx` skill is present it is the better editor of a `.pptx`.
+- `/design`, `/design-sync` and the `Artifact` tool are Claude Code built-ins. This plugin never
+  calls them and never blocks them. When Claude Code builds an artifact it looks for a design
+  system in the project before choosing its own, so `/design-kit:system`'s `DESIGN-SYSTEM.md`
+  block is a record it can use. `/design-sync` publishes a React repository's own components to
+  claude.ai; whether it reads the kit page's `@dsCard` cards is not documented.
+- `/slides <brief>` and `/motion <brief>` are Claude Code's built-in skills too. `/slides` makes a
+  Claude Slides artifact; `/motion` makes a new Claude Motion animation from a brief, only in the
+  Desktop app or a cloud session (not the terminal), on a Team or Enterprise account. Neither exists
+  where artifacts do not (Bedrock, Google Cloud's Agent Platform, Foundry) or where an organization
+  turned the template off. Pick them when the result should live on claude.ai, edited in a browser.
+  Pick `/design-kit:slides` when the deck must be a file in the repo, reviewable in a diff, exported to
+  PDF or an editable `.pptx`, or made from the terminal on any provider. Pick `/design-kit:motion` to
+  animate a design you already have (a Figma frame, a screenshot) into a looping page, an MP4 and
+  GIFs, and `/design-kit:film` for a product film with captured UI and sound; the host's `/motion`
+  starts from a brief, not from your design.
+- Anthropic's `pptx`, `theme-factory` and `web-artifacts-builder` skills reach Claude Code synced
+  from claude.ai once turned on in its skills settings, or as the `anthropics/skills` plugins.
+  `/design-kit:slides` exports through its own script so a deck exists without them; when the
+  `pptx` skill is present it is the better editor of a `.pptx`.
 
 ## Measured
 

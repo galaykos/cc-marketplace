@@ -1,6 +1,6 @@
 ---
 name: spec-adversary
-description: Spawned by the spec-redteam skill to attack a frozen taskmaster spec for holes before it becomes cards — edge cases, known bugs, assumptions, conflicts, failure/security gaps, visual coherence. Read-only; returns holes, never a fix.
+description: Spawned by the spec-redteam skill to attack a frozen taskmaster spec for holes before it becomes cards — edge cases, known bugs, assumptions, conflicts, failure/security gaps, visual coherence. Read-only; returns holes plus spec fixes.
 tools: Read, Grep, Glob
 model: opus
 effort: xhigh
@@ -129,7 +129,7 @@ a user report), grouped by lens, each hole:
   severity: blocker | major | minor
   section: <the spec section the hole lives in>
   hole: <what is missing / wrong / conflicting — one or two sentences>
-  fix: <the smallest change that would close it>
+  fix: <the smallest spec change that would close it>
 ```
 
 Before the count, one line naming the catalog kinds lens 6 walked: `kinds: form, network call`.

@@ -1,6 +1,6 @@
 #!/bin/bash
 # PreToolUse on Write/Edit/MultiEdit and Bash heredoc/echo writes: notes to the user and the model (a systemMessage; never asks or denies) when a change adds DROP, TRUNCATE, a DELETE/UPDATE with no WHERE, a migration-DSL drop, an empty-filter deleteMany/remove or .drop(), or a lock hazard (CREATE INDEX without CONCURRENTLY, a rewriting ALTER, a DynamoDB Scan off a script path).
-# Misses: a Write re-sending destructive lines this context was told about in the last two hours (a write rejected after the note still spends it), a rollback method (down/downgrade) dropping a table the migration creates (any other drop there asks), SQL keywords outside a .sql file, a migrations dir, a listed raw-query call or SQL-client line (a statement built in a variable, a call or client off the list such as jdbcTemplate.update( or mycli, a Ruby heredoc after execute(...)), a bare or empty-filter deleteMany in a test or seed file (`__tests__/`, `.test.`, `.spec.`, `seeds/`, `seeders/`, `seed` in the file name), renames, doc surfaces (.md .mdx .markdown .txt .rst, .cc-artifacts/taskmaster/ and the older taskmaster-docs/), a drop off its list (`drop_table 'users'`, a runtime-built name), lowercase `truncate x`, SQL run by a client with no file written (command-guard's), scratch targets, a CREATE INDEX where config names SQLite, MySQL or MariaDB (Galera's TOI stall too), a filter built across lines (a WHERE on the next line still asks). On Bash: interpreter writes (python open(), php file_put_contents), cp/mv/install, `sed -i`/`perl -i` text, `{ …; } > f` groups, a path in a variable, a relative target after an in-command `cd`, a doc surface listed first in a multi-target `tee`, a here-string, printf format substitution, a quoted string or `\` continuation spanning lines, a second heredoc on one line. CC_DB_GUARD=off, else /config cc_db_guard; fails open.
+# Misses: a Write re-sending destructive lines this context was told about in the last two hours (a write rejected after the note still spends it), a rollback method (down/downgrade) dropping a table the migration creates (any other drop there is noted), SQL keywords outside a .sql file, a migrations dir, a listed raw-query call or SQL-client line (a statement built in a variable, a call or client off the list such as jdbcTemplate.update( or mycli, a Ruby heredoc after execute(...)), a bare or empty-filter deleteMany in a test or seed file (`__tests__/`, `.test.`, `.spec.`, `seeds/`, `seeders/`, `seed` in the file name), renames, doc surfaces (.md .mdx .markdown .txt .rst, .cc-artifacts/taskmaster/ and the older taskmaster-docs/), a drop off its list (`drop_table 'users'`, a runtime-built name), lowercase `truncate x`, SQL run by a client with no file written (command-guard's), scratch targets, a CREATE INDEX where config names SQLite, MySQL or MariaDB (Galera's TOI stall too), a filter built across lines (a WHERE on the next line is still noted). On Bash: interpreter writes (python open(), php file_put_contents), cp/mv/install, `sed -i`/`perl -i` text, `{ …; } > f` groups, a path in a variable, a relative target after an in-command `cd`, a doc surface listed first in a multi-target `tee`, a here-string, printf format substitution, a quoted string or `\` continuation spanning lines, a second heredoc on one line. CC_DB_GUARD=off, else /config cc_db_guard; fails open.
 # Why, limits, history: rationale/derivations/plugin-database.md § plugins/database/hooks/guard.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -301,7 +301,7 @@ cc_scope_skip() {
   tool=$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null) || exit 0
   case "$tool" in Write|Edit|MultiEdit|Bash) ;; *) exit 0 ;; esac
 
-  # Scratch (the write-scope block: under $TMPDIR, or outside both roots) is not the project; computed only for a target that would ask.
+  # Scratch (the write-scope block: under $TMPDIR, or outside both roots) is not the project; computed only for a target that would be noted.
   scoped=""; sroot=""
   scope_init() {
     [ -z "$scoped" ] || return 0
@@ -459,7 +459,7 @@ cc_scope_skip() {
         printf '%s\n%s\n\037\n%s\n' "$dtext" "$disk" "$rb" | rollback_drops && hit="a down() that drops a table this migration does not create"
       fi
     fi
-    # SQL keywords count in a .sql file or a migration; elsewhere only inside a raw-query call or a SQL-client line, so prose and Tailwind never ask.
+    # SQL keywords count in a .sql file or a migration; elsewhere only inside a raw-query call or a SQL-client line, so prose and Tailwind are never noted.
     case "$flc" in
       *.sql|*.pgsql|*.psql|*.ddl|migrations/*|*/migrations/*|migration/*|*/migration/*|db/migrate/*|*/db/migrate/*|alembic/*|*/alembic/*) sqltext=$text; dsql=$dtext ;;
       *) sqltext=$(sql_spans "$text"); dsql=$sqltext ;;
@@ -498,7 +498,7 @@ cc_scope_skip() {
     # NoSQL twins, only when nothing above fired: an empty-filter delete is a DELETE with no WHERE, a request-path Scan a full-table read.
     if [ -z "$hit" ] && [ -z "$lockhit" ]; then
       # Bare `deleteMany()` is Prisma's delete-everything; the bare-parens arm stays off `remove`, which every DOM element.remove() would hit.
-      # A deleteMany wipe in a test or seed file is teardown; migration, script and backfill paths run on real data and still ask.
+      # A deleteMany wipe in a test or seed file is teardown; migration, script and backfill paths run on real data and are still noted.
       if printf '%s' "$text" | grep -qE '\b(updateMany|remove)\([[:space:]]*\{[[:space:]]*\}' \
          || { printf '%s' "$text" | grep -qE '\bdeleteMany\([[:space:]]*(\{[[:space:]]*\}|\))' \
               && ! printf '%s' "$flc" | grep -qE '(^|/)__tests__/|(^|/)(seeds?|seeders?)/|(^|/)[^/]*(seed|\.test\.|\.spec\.)[^/]*$'; }; then
@@ -560,7 +560,7 @@ EOF_C
     [ -n "$text" ] || exit 0
     file=$(printf '%s' "$input" | jq -r '.tool_input.file_path // empty' 2>/dev/null)
 
-    # Doc surfaces execute nothing, and an ask per card quoting a migration stalls a headless run; .sql, code and migration paths still ask.
+    # Doc surfaces execute nothing, and an ask per card quoting a migration stalls a headless run; .sql, code and migration paths are still noted.
     flc=$(printf '%s' "$file" | tr '[:upper:]' '[:lower:]')
     case "$flc" in
       *.md|*.mdx|*.markdown|*.txt|*.rst|*/.cc-artifacts/taskmaster/*|*/taskmaster-docs/*) exit 0 ;;

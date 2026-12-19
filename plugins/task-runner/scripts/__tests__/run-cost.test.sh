@@ -127,8 +127,8 @@ run_in "a run under .claude/task-runner/ counts from its registration" "^Process
 
 # The close calls it (0.68.13): run.md step 4 runs scripts/close-run.sh, which runs run-cost.sh and prints its line last;
 #   close-run.test.sh proves the line is printed.
-grep -q 'scripts/close-run\.sh' "$PLUGIN/commands/run.md" && grep -q '"$here/run-cost.sh"' "$PLUGIN/scripts/close-run.sh" \
+grep -q 'scripts/close-run\.sh' "$PLUGIN/skills/task-execution/references/run-close.md" && grep -q '"$here/run-cost.sh"' "$PLUGIN/scripts/close-run.sh" \
   && echo "PASS: /task-runner:run's close calls scripts/close-run.sh, which runs scripts/run-cost.sh" \
-  || { echo "FAIL: commands/run.md does not reach scripts/run-cost.sh through scripts/close-run.sh"; rc=1; }
+  || { echo "FAIL: references/run-close.md does not reach scripts/run-cost.sh through scripts/close-run.sh"; rc=1; }
 
 exit $rc

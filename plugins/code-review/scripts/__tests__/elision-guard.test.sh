@@ -18,9 +18,10 @@ rc=0; n=0; R=""
 
 fresh() { n=$((n + 1)); R="$FX/repo$n"; mkdir -p "$R/src" && git -C "$R" init -q; }
 put() { mkdir -p "$(dirname "$R/$1")" && printf '%s\n' "$2" > "$R/$1"; }
-hook() { # event tool tool_input-json -> the hook's stdout
-  jq -nc --arg c "$R" --arg e "$1" --arg t "$2" --argjson i "$3" \
-    '{hook_event_name:$e,cwd:$c,session_id:"elision",transcript_path:"/t/elision.jsonl",tool_name:$t,tool_input:$i}' \
+hook() { # event tool tool_input-json -> the hook's stdout; AGENT set: the payload a subagent's call carries
+  jq -nc --arg c "$R" --arg e "$1" --arg t "$2" --argjson i "$3" --arg a "${AGENT:-}" \
+    '{hook_event_name:$e,cwd:$c,session_id:"elision",transcript_path:"/t/elision.jsonl",tool_name:$t,tool_input:$i}
+      + if $a == "" then {} else {agent_id:$a} end' \
     | bash "$HOOK" 2>/dev/null
 }
 pre() { hook PreToolUse "$@"; }
@@ -524,6 +525,8 @@ case "$(reason "$d1")|$(reason "$d2")" in
   elision-guard:*"|elision-guard:"*) warns "third attempt passes and warns" "$d3" "$(post_write src/stats.ts "$ELIDED")" "$PH" ;;
   *) fail "third attempt passes and warns" "want two denies first, got [$d1] [$d2]" ;;
 esac
+put src/stats.ts "$BASE"
+denies "a subagent (same transcript_path, its own agent_id) has its own two tries" "$(AGENT=a1b2c3d4 write src/stats.ts "$ELIDED")" "$PH"
 
 # The claim does not trust mkdir(1): uutils coreutils exits 0 when its mkdir(2) loses a race, so
 # parallel calls could both spend one try (2 of 40 rounds of 20 over the cap, 2026-10-07).
@@ -858,6 +861,65 @@ warns "empty existing file -> warn, no deny: whitespace-only" "$d" "$(post_write
 fresh; put src/stats.ts "$BASE"
 d=$(export CC_COMMENT_GUARD=off CC_ELISION_GUARD=off; write src/stats.ts "$ELIDED"); put src/stats.ts "$ELIDED"
 warns "both guards off, CC_REMIND on -> still warns" "$d" "$(post_write src/stats.ts "$ELIDED")" "$PH"
+
+cd_denies() { case "$(reason "$2")" in comment-discipline:*) pass "$1" ;; *) fail "$1" "want the comment deny, got: ${2:-<silent>}" ;; esac; }
+fresh
+silent "a {@code example ends where its braces balance" "$(write src/Rows.java '/**
+ * Reads every row.
+ * {@code
+ * for (Row row : rows) {
+ *   sink.accept(row);
+ * }
+ * reader.close();
+ * }
+ */
+public final class Rows { }')"
+silent "a <pre> example ends at </pre>, not at a </code> inside it" "$(write src/Open.java '/**
+ * Opens the reader.
+ * <pre>
+ * <code>Reader r = Readers.open(path);</code>
+ * r.close();
+ * </pre>
+ */
+public final class Open { }')"
+put src/a.ts 'export function a(state: State) {
+  render(state);
+  // console.log(state);
+}'
+put src/kept.ts 'export function kept(state: State) {
+  report(state.errors);
+}'
+put src/port.ts 'export function port(state: State) {
+  // console.debug(state.flags);
+  sync(state.flags);
+}'
+git -C "$R" add -A && git -C "$R" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm base
+cd_denies "a comment the repository holds above a bare } is not excused above another }" "$(write src/b.ts 'export function b(state: State) {
+  paint(state);
+  // console.log(state);
+}')"
+put src/draft.ts 'export function draft(state: State) {
+  // console.warn(state.errors);
+  report(state.errors);
+}'
+cd_denies "a pair only an untracked file holds is not excused" "$(write src/copy.ts 'export function copy(state: State) {
+  // console.warn(state.errors);
+  report(state.errors);
+}')"
+rm -f "$R/src/draft.ts"
+put src/kept.ts 'export function kept(state: State) {
+  // console.warn(state.errors);
+  report(state.errors);
+}'
+cd_denies "a pair only an uncommitted change holds is not excused" "$(write src/copy2.ts 'export function copy2(state: State) {
+  // console.warn(state.errors);
+  report(state.errors);
+}')"
+printf 'export const touched = 1;\n' >> "$R/src/port.ts"
+silent "a pair the last commit holds is excused though its file changed since" "$(write src/port2.ts 'export function port2(state: State) {
+  // console.debug(state.flags);
+  sync(state.flags);
+}')"
 
 echo
 [ "$rc" -eq 0 ] && echo "elision-guard.test: all cases passed" || echo "elision-guard.test: FAILURES above"

@@ -32,7 +32,8 @@ to what the user asked? Lines that can't are scope creep wearing a diff:
 
 - No "improving" adjacent code, comments, or formatting the request never
   mentioned. Match the file's existing style even where you'd choose
-  differently — consistency beats preference in someone else's file.
+  differently — consistency beats preference in someone else's file. Comment density is the
+  exception: the default stays no comment (`low-cognitive-load` § Names carry meaning).
 - No refactoring things that aren't broken while passing through. Unrelated
   dead code, tempting renames, misaligned patterns: FLAG them (a sentence, a
   follow-up task), never fix them silently in the same change.

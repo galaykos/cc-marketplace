@@ -1,5 +1,6 @@
 #!/bin/bash
 # PostToolUse and PostToolUseFailure on every tool: adds one context line naming the label of each hooks/patterns.tsv row with a non-placeholder match in the tool's output (its string fields, or the failure's error), never the value. Never blocks, never masks.
+# Releases a private key header in the test or fixture file the call names (tool_input.file_path or notebook_path) when no real body follows it, the write guard's rule (patterns.sh pat_fake_key); a Bash cat of one still fires.
 # Misses: output past 1 MiB, base64 fields, JSON keys, an assigned value whose directory part exists under the call's cwd (read as a path), what patterns.tsv misses; repeats on every call that shows a value. Fail-open, a malformed patterns.tsv included. Off: CC_SECRET_OUTPUT_SCAN=off; unset, /config decides.
 # Why, limits, history: rationale/derivations/plugin-secret-scanning.md § plugins/secret-scanning/hooks/output-scan.sh
 
@@ -30,13 +31,43 @@ cc_option() {
   return 0
 }
 
+# Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/state-root.md
+# cc_state_root <cwd> prints the root that holds hook state: the git toplevel above <cwd>, else
+# CLAUDE_PROJECT_DIR when <cwd> is under it, else <cwd>. A <cwd> that no longer exists: no output, status 1.
+# --show-cdup, not --show-toplevel: git resolves a symlinked /tmp there, breaking the caller's path-prefix compares. A <cwd> that is a link into
+# a work tree: the parent of <cwd> that is git's toplevel, as <cwd> spells it, else (a link from outside it) its real path.
+cc_state_root() {
+  [ -n "$1" ] && [ -d "$1" ] || return 1
+  local up top d pd="${CLAUDE_PROJECT_DIR:-}"; pd="${pd%/}"
+  if up=$(git -C "$1" rev-parse --show-cdup 2>/dev/null); then
+    [ -n "$up" ] || { printf '%s\n' "$1"; return 0; }
+    if top=$(CDPATH= cd -- "$1/$up" 2>/dev/null && pwd); then
+      # The shell's .. leaves a link by the link's own path, git's by the directory it names.
+      if ! [ "$top" -ef "$1/$up" ]; then
+        d="$1"
+        while [[ "$d" == ?*/* ]]; do
+          d="${d%/*}"
+          [ "$d" -ef "$1/$up" ] && { printf '%s\n' "$d"; return 0; }
+        done
+        top=$(CDPATH= cd -P -- "$1/$up" 2>/dev/null && pwd -P) || top="$1"
+      fi
+      printf '%s\n' "$top"; return 0
+    fi
+  fi
+  if [ -n "$pd" ] && [ -d "$pd" ]; then
+    case "$1/" in "$pd"/*) printf '%s\n' "$pd"; return 0 ;; esac
+  fi
+  printf '%s\n' "$1"
+}
+
 MAX_OUTPUT_BYTES=1048576
 {
   [ "$(cc_option CC_SECRET_OUTPUT_SCAN on)" = off ] && exit 0
   command -v jq >/dev/null 2>&1 || exit 0
   input=$(cat)
-  tool=""; event=""; cwd=""
-  { IFS= read -r tool; IFS= read -r event; IFS= read -r cwd; } < <(printf '%s' "$input" | jq -r '.tool_name // "", .hook_event_name // "", .cwd // ""' 2>/dev/null)
+  tool=""; event=""; cwd=""; named=""
+  { IFS= read -r tool; IFS= read -r event; IFS= read -r cwd; IFS= read -r named; } < <(printf '%s' "$input" | jq -r '.tool_name // "", .hook_event_name // "", .cwd // "", .tool_input.file_path // .tool_input.notebook_path // ""' 2>/dev/null)
   case "$event" in PostToolUse | PostToolUseFailure) ;; *) exit 0 ;; esac
   # Every string leaf, so a JSON-escaped quote never hides an assigned value; base64 media bytes stay out.
   text=$(printf '%s' "$input" | jq -r '[(.tool_response // .error // empty) | walk(if type == "object" then del(.base64) else . end) | .. | strings] | join("\n")' 2>/dev/null | head -c "$MAX_OUTPUT_BYTES")
@@ -61,7 +92,7 @@ MAX_OUTPUT_BYTES=1048576
       *) [ -n "$cwd" ] && [ -d "$cwd/$dir" ] ;;
     esac
   }
-  labels=""
+  labels=""; pat_fk=""
   for k in "${!pat_re[@]}"; do
     opts=-oE; [ "${pat_flags[$k]}" = i ] && opts=-oiE
     while IFS= read -r m; do
@@ -69,6 +100,7 @@ MAX_OUTPUT_BYTES=1048576
       pat_value "${pat_kind[$k]}" "$m"
       placeholder "$pat_v" "${pat_kind[$k]}" && continue
       [ "${pat_kind[$k]}" = assigned ] && is_path "$pat_v" && continue
+      case "$m" in -----BEGIN*) pat_fixture_key "$named" "$cwd" "${pat_re[$k]}" "$text" && continue ;; esac
       labels="$labels${labels:+, }${pat_label[$k]}"
       break
     done < <(printf '%s' "$text" | pat_grep "$opts" -- "${pat_re[$k]}" 2>/dev/null)

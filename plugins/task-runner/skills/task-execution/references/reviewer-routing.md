@@ -175,7 +175,7 @@ the bounded fix loop on the card that owns the code; the fixes' verify commands 
 there is no second hunting pass. Other mediums go to the backlog. A skip is recorded,
 noted to the user and never asked, with `scripts/review-skip.sh --card milestone-<n> --reason "<why>"`,
 and named in the report, `Skipped: review of milestone-<n> — <why>`. An index without
-milestones gets none: the run-close range review (`commands/run.md` step 4) is its one
+milestones gets none: the run-close range review (`run-close.md`) is its one
 cross-card pass. Standing: agent-graded; no record counts milestone reviews.
 
 ## UI diffs: nothing deferred leaves the run

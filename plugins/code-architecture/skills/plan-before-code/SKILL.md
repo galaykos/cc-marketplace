@@ -16,7 +16,8 @@ expensive to change five files after the fact.
    config", "this file renders the list item". If the sentence needs "and", split the file.
 3. **Define the interfaces between units** before writing bodies: function signatures, the
    shape of data crossing a boundary, which side owns validation, what errors can cross the
-   boundary and how. This is the contract implementation must satisfy. Where two units share
+   boundary and how, and whether the call is sync or async and can partially fail. This is the
+   contract implementation must satisfy. Where two units share
    state, name its one writer, every state's exit and the lock order; name the existing code
    each unit extends (grep first). In a taskmaster spec these become `## Shared state & invariants`
    and `## Module map` (taskmaster grill `references/contracts.md`).
@@ -96,7 +97,8 @@ Decisions locked in at this step, not discovered mid-coding:
 - Errors: `exportNotesAsMarkdown` never throws for empty input — it returns an empty
   document. The route is responsible for 404 if the user does not exist.
 
-Task sequencing for this example, and the fuller narrative: `references/worked-example.md`.
+Task order: `noteExporter.ts` and its test first (no dependencies), then `routes/export.ts`
+against the now-verified function.
 
 ## Before / after
 
@@ -203,22 +205,6 @@ boundary test, the question and the write, which nothing checks.
 - You find yourself creating a file that wasn't in the map, with no clear reason it's needed —
   either the map was incomplete or the new file is scope creep; figure out which before writing
   into it.
-
-## Interfaces are the load-bearing part
-
-The file list is scaffolding; the interfaces are the actual contract. When two units communicate
-across a boundary, write down, before either side has a body:
-
-- The function/method signature: name, parameters, return type.
-- The shape of data crossing the boundary — a type, not a vague description.
-- Which side validates input, and what happens on invalid input (throw? return a result type?
-  sentinel value?).
-- Whether the boundary is synchronous or async, and whether it can partially fail.
-
-Two units built against an agreed interface can be written in parallel (see
-Split into tasks) and tested independently, because neither implementation needs to see the
-other's internals — only the contract. Skipping this step is what produces integration surprises:
-both sides "work" alone and then don't fit together.
 
 ## Scale the planning to the change — All models (the skip-clause)
 

@@ -1500,3 +1500,189 @@ Added 2026-12-10, from the same 2026-12-02 run as ui-ux's harness of this name: 
 The Tailwind rule was measured, not remembered: on 4.3.5 a plan file under `.cc-artifacts/` ships its utilities with and without a git repository, a folder holding a `*` .gitignore or named in the root one does not, and `@source not` or `source("../src")` stops it. On 4.0.17 the line fails the build with "`@source` paths must be quoted".
 
 Paths an install has (2026-12-18, gap-hunt probe CL1). 117 skill lines and two command lines named `plugins/craft-layer/…` or `plugins/ui-ux/…`; an installed plugin sits in a cache folder with no `plugins/` above it, so a reader told to open one found nothing. The rewrite keeps the reference files' own habit, a path relative to the file holding it, and names another plugin's file by its skill. Not `${CLAUDE_PLUGIN_ROOT}`: the host expands it in a skill body and a command, never in a file the model opens later. The check counts backticked `plugins/(craft-layer|ui-ux|ui-libraries|design-kit)/` paths, with or without `plugins/` (seven `craft-layer/skills/…` lines slipped past a `plugins/`-only check, found in review), in skills, commands and agents outside a line that says "marketplace repository". It resolves every backticked `../` path from its file's directory and requires the result inside this plugin: in the repository a path that climbs out lands on a sibling plugin, in an install on a version folder. It does not resolve a same-folder path (`references/x.md`) or a skill name, and a path written without backticks is not seen.
+
+Bare `skills/…` in commands and agents (2026-12-19, review R2). `/craft-layer:craft`, `/craft-layer:sections` and `craft-reviewer` named their skill files as `skills/…`, the path relative to the plugin that the ultra-craft hook fix on this branch removed: the model reads a command or agent body from the user's project, so the path resolved there and found nothing. They now carry `${CLAUDE_PLUGIN_ROOT}/`, which the host expands in both. The check fails on a backticked path that starts `skills/` in `commands/` or `agents/`; it is red on master's `sections.md` (three lines). It does not see a path without backticks; that a `${CLAUDE_PLUGIN_ROOT}/…` path exists is the second case below.
+
+Bare `references/…` too (2026-12-19, review V2). The 0.64.0 entry said craft named its files by absolute path while `craft.md` still cited `references/offer-contract.md`, `motion-tiers/references/tier-budgets.md` and `.../rtl-bidi.md`, and `audit.md` the same forms: relative to a skill folder the model is not in. All now carry `${CLAUDE_PLUGIN_ROOT}/skills/<skill>/`. The check fails on a backticked span opening `skills/`, `references/`, `<word>/references/`, `../` or `.../` in `commands/` or `agents/`; on HEAD before the fix it named 20 lines in `craft.md`, `audit.md` and `research.md`. Another plugin's file named by its skill, `` `ui-ux:theming-system`'s `references/…` ``, is stripped before the grep, the form 0.62.5 settled on. A second case resolves every `${CLAUDE_PLUGIN_ROOT}/…` path in those folders against the plugin and fails on one that names nothing, the typo a rewrite to absolute paths invites. Neither sees a bare file name (`decision-rounds.md` beside the skill the same step applies), a path outside backticks, or a placeholder segment (`<skill>`), whose path is checked only up to it.
+
+## plugins/craft-layer/scripts/motion-tokens.mjs
+
+Written 2026-12-19 with the motion kit (0.64.0). A project's motion drifts one value at a time:
+`200ms` in one component, `.25s` in the next, a Motion `duration: 0.3` in a third, and nothing
+counts them. The script counts them and maps each onto the kit's five duration tokens and four
+easing roles, so `/craft-layer:motion tokens` can propose one scale and the edits.
+
+Decisions, each one a probe answer:
+
+- **Mapping is by ratio, not distance.** A value goes to the token nearest on a log scale, so
+  200 ms lands on base (240) rather than fast (150): perceived duration differences are ratios.
+  Under 50 ms reads as instant; over 1000 ms is a loop or ambient motion, reported as `long` and
+  never folded into the UI scale.
+- **The proposal keeps the project's feel.** Each token proposes the value the project uses most
+  in its band (ties go to the one nearest the kit default), not the kit default; a token the
+  project already defines (`--duration-fast`, or any custom property whose value lands in that
+  band) is aliased instead of replaced.
+- **Units come from the call, then the file.** Motion, framer-motion and GSAP count seconds;
+  WAAPI (`.animate(`), anime.js, Svelte transitions and Vue's `:duration` count milliseconds. The
+  script walks back from each `duration:` to the enclosing call or the `transition=` prop, then
+  falls back to the file's imports, then to "under 10 is seconds". The last guess is the residual.
+- **Reduced-motion blocks are not drift.** Values inside `@media (prefers-reduced-motion: reduce)`
+  (the `0.01ms` kill switch) are skipped; counting them made every project look drifted.
+- **Overlapping matches count once.** A WAAPI `easing: 'ease-in'` also matches the Tailwind
+  `ease-in` utility; the JS reading wins and the span is taken.
+- **Easing roles by shape.** A cubic-bezier is read by its start and end slopes: fast start and
+  slow end is emphasized-out, the reverse emphasized-in, both slow is standard; a control point
+  outside 0..1 is a spring and kept. Named easings (`easeOut`, `power2.out`, `outExpo`) go by name.
+- **Replacements per syntax.** CSS gets `var(--motion-…)`, Tailwind `duration-[var(…)]` (valid
+  on v3 and v4), Motion and GSAP seconds `seconds('base')`, WAAPI and anime `duration('base')`,
+  a Motion easing `bezier('…')` (linear: `'linear'`), a CSS easing string `easing('…')`. GSAP and
+  anime.js easings and springs get no replacement (see the R2 entry below).
+
+Misses: values built at runtime (template strings, imported constants, Tailwind `theme()`),
+Sass variables holding times, `@keyframes` percentages; files over 1 MB; it never edits.
+
+**The installed kit is not the project's motion** (2026-12-19, W14b). Run right after `add` in a
+fresh Vite React app, the audit read the kit it had just copied: `core/scroll-progress.js`'s
+1000 ms scrub clock became the proposed `deliberate`, and `core/ease.js`'s CSS keyword table
+(`ease` is cubic-bezier(0.25, 0.1, 0.25, 1)) the proposed `standard`, so step 5 of § Install
+would have written a wrong scale into the project. A file byte-identical to a template kit file is
+now skipped and counted as `kitFiles`. A kit file the project edited is audited like its own code:
+that is the residual.
+
+**Review R2 (2026-12-19), four fixes, each a red case under its reverted fix in a scratch copy.**
+- A token the project declares under the kit's own name got `--motion-duration-base:
+  var(--motion-duration-base)`: a cycle, invalid at computed-value time, so every `var()` user of
+  it fell back to its initial value (0s for a duration). Such a token now gets no line, an alias
+  prefers the kit name over `--duration-*`, an easing aliases only a non-`--motion-ease-*` name,
+  and a block left with no line is empty.
+- Easing replacements follow the library, read from the enclosing call or prop, then the
+  imports. Sources fetched with `npm pack` and read, not run: GSAP 3.15.1 `_parseEase`
+  (`gsap-core.js` 1436) looks an array up as an ease name, finds none, and returns the default
+  ease unless CustomEase is registered; anime.js 5.1.0 `parseEaseString` returns `none`, a
+  linear ease, for a name it lacks, so `easing()`'s CSS `cubic-bezier()` string would play
+  linear; motion-utils' `EasingDefinition` includes `"linear"`, while the kit's
+  `bezier('linear')` returns null (run). GSAP and anime.js easings keep their names; a linear
+  Motion ease becomes `'linear'`; a replacement equal to its source is dropped.
+- A CSS value inside a JS string (`style={{ transition: 'opacity 200ms ease-in' }}`) had its
+  easing read as the Tailwind `ease-in` utility, so the replacement broke the string. Quotes
+  around a CSS token are stripped, and the Tailwind matcher skips a match inside a quoted
+  `transition:` or `animation:` value, which also covers a template literal the CSS matcher
+  stops in at `${`.
+- `template/motion-kit/package.json` declares `"type": "module"`. Node detects ES module
+  syntax by default only from v22.7.0 and v20.19.0 (nodejs.org/api/cli.html,
+  `--no-experimental-detect-module` history, fetched 2026-12-19); without it the script died
+  importing `core/tokens.js` with "Named export 'durations' not found … is a CommonJS module"
+  (run on Node 20.20.2 with that flag). The harness runs the script with the flag. `add` does
+  not copy the file: the project's own package.json and bundler decide there.
+
+## plugins/craft-layer/scripts/motion-kit.mjs
+
+Written 2026-12-19. `add` copies the dependency closure of the chosen primitives, found by
+reading each kit file's relative imports, so the closure cannot drift from the code the way a
+hand-kept list would. Every adapter imports from `../core/index.js`, the one barrel, which the
+script writes with only the modules the project has (its own extra lines kept). `index.d.ts` is
+trimmed the same way by blank-line blocks: a block that declares a value whose module, read from
+the core barrel's export lines, was not copied is dropped, and a types-only block stays. Copied
+whole until review R2 (2026-12-19), it let a TypeScript import of a primitive that was not
+installed type-check and then fail at bundle time. Checked 2026-12-19: each single-primitive
+install's trimmed file passes `tsc --strict` 5.6.3 alone, and every name the React and Vue
+adapters import from the core resolves in the file their primitive's install writes.
+Adapter files import each other without an extension, which Vite, Next and Nuxt resolve to the
+`.ts` source and to a `.js` copy after type stripping alike. A kit file the project changed is a
+conflict: exit 3, nothing written, until `--force` replaces it or `--skip-conflicts` keeps it and
+writes the rest. The second is the command's "Keep the project's copy"; before R2 that answer
+installed nothing, and an edited `core/env.js`, in every primitive's closure, blocked every later
+`add`; a `.js` copy of a TypeScript adapter file
+counts as installed, so a later `add` in a JavaScript project does not bring the `.ts` back.
+
+`index.d.ts` blocks the project changed (review V2, 2026-12-19). The barrel kept every block that
+differed from the template as the project's own and wrote the kit's block beside it, so after an
+edit to `export type DurationToken`, or a kit upgrade that changed that block, a later `add` exited
+0 with two declarations of the name, which TypeScript rejects (TS2300). A changed block that
+declares a name a written kit block also declares is now a conflict. `--force` drops the project's
+block; `--skip-conflicts` puts it where the kit's block was, so the rest of the file still updates.
+Checked 2026-12-19: that kept file passes `tsc --strict` 5.6.3. The rule reads names, not
+meaning: a kit block that loses a name to a kept project block that does not declare it leaves
+that name undeclared. The JS barrels (`core/index.js`, the adapter `index`) are not covered: a
+reformatted export line (double quotes, a `.js` suffix) stays beside the kit's line and exports
+the name twice, and a conflict there would fire on every type-stripped JavaScript install.
+
+A kit block the project split in two (final review, 2026-12-19, High). Under `--skip-conflicts` each
+kit block gave way to the first changed project block sharing a name with it, and every clashing block
+was then dropped from the project's own. A blank line and `export type Brand = 'x';` between the
+`EasingToken` and `SpringToken` lines made two project blocks that both clash with the token block:
+`add counter --skip-conflicts` exited 0 with `SpringToken`, `SpringConfig`, `SpringInput` and
+`MotionTokens` gone, and `tsc --strict` 5.6.3 reported seven TS2304/TS2552 errors on the file. Each
+kit block now gives way to every clashing project block that shares a name with it, in the project's
+order, at its place; a project block sharing names with two kit blocks lands once, at the first.
+Checked 2026-12-19: the kept file passes `tsc --strict` 5.6.3. A project block that declares no kit
+name (`Brand`) still moves to the end of the file, as every project block does. Proof: the add case
+splits the token block and compares every declared name after `--skip-conflicts`; red at the old code
+(four names lost), green now; gate-mutations row `mk-add-dts-skip-split-block`, and
+`mk-add-dts-skip-keeps-own` re-aimed at the new line.
+
+Measured 2026-12-19: the core and both adapters type-check under `tsc --strict` (5.9) with
+`checkJs`, each `index.d.ts` declaration assignable both ways to its JSDoc implementation; every
+React and Vue export renders on the server (`react-dom/server`, `vue/server-renderer`) with no
+`window`. Neither check is in the harness: both need React, Vue and TypeScript installed.
+
+Run for real 2026-12-19 (W14b). `npm create vite@latest` react-ts (React 19.3, TypeScript 7.0) and
+vue-ts (Vue 3.5, vue-tsc 3.4); all eleven primitives added with `--adapter` into `src/lib/motion`;
+every adapter export used on one page; `npm run build` green. Then Playwright 1.67 on Chrome (its
+bundled Chromium 1259 was not downloaded) against `vite preview` and `vite` dev (React StrictMode),
+each under `no-preference` and `reduce`, 41 checks a run: every element visible and at rest, the
+counter's text and live region, the marquee's inert copies and pause control, magnetic and tilt
+pulling then settling, three rapid view transitions applied in order, the spring landing, scroll
+progress empty at the top and full at the bottom, no console error or warning, and after unmount no
+listener, frame, interval, IntersectionObserver, ResizeObserver or animation left (counters patched
+in by an init script). Broke, then fixed: React `<Counter>` emptied itself when `to` changed,
+because React rewrites a lone text child with `textContent` and wiped the counter's nodes (it now
+renders its first value once); React `<SplitText>` left a new text unsplit, because its effect did
+not depend on the text and the remounted heading never ran it; Vue `<SplitText>` hid and replayed
+its words on any parent re-render that rebuilt `options`, because the watch compared a fresh array
+each time (it now watches the text and the options' JSON as two sources); `--force` printed
+`overwritereact/…` with no gap. All four runs then passed 41 of 41. The adapters stay outside the
+harness: no React, Vue or bundler is installed in the repository or in CI.
+
+## plugins/craft-layer/scripts/__tests__/motion-kit.test.sh
+
+Written 2026-12-19. Six node cases and one browser case; each node case was watched fail under one
+planted defect on 2026-12-19 (critical damping forced on every spring; token reading ignoring the
+CSS; the heading's `aria-label` not set; reveal hiding under reduced motion; the core barrel kept
+whole; the reduced-motion block counted) and pass on the clean tree. The split-text and
+reduced-motion cases run on a stub DOM that models text, attributes and inline style only, so the
+browser case repeats the two claims on the real demo page, in Chrome with `reducedMotion` emulated,
+and adds no console error in either mode. That case ran green on Chrome 159 through Playwright
+1.67's `chrome` channel; it SKIPs where no Playwright launches, which includes CI.
+
+Added 2026-12-19 (W14b), each watched fail under its planted defect: the view-transition case stubs
+`document.startViewTransition` and calls `startTransition` three times while the first runs (red
+when every call begins its own transition); the tokens case copies two kit files into its fixture
+(red when the audit reads them); the add case re-runs with `--force` (red when `overwrite` prints
+no gap before the path).
+
+Added 2026-12-19 (review R2), each red against its reverted fix in a scratch copy of the plugin and
+green on the tree (11 of 11): the reduced-motion case replays a `once: false` reveal across a
+reduce-and-back flip (red when the teardown keeps `shown`, which left it hidden in view); the
+view-transition case names one element in two queued calls (red when names are released first in,
+first out, which left the first name on it); the add case checks the trimmed `index.d.ts` and re-runs
+with `--skip-conflicts` after deleting one file (red when the d.ts is copied whole, or when keeping
+writes nothing); the tokens case gains a self-declared `--motion-ease-standard`, a linear Motion
+ease, a quoted and a template-literal CSS value in JSX, a cubic-bezier written over two lines, a GSAP
+`power2` and an anime.js `outQuad`, and runs the script under `--no-experimental-detect-module`
+(red for each motion-tokens fix, for a quote strip that cannot cross a newline, and for a missing
+`package.json`).
+
+### useMotion's restart rule (2026-12-19, 0.64.0)
+
+`useMotion` listed `primitive` in its effect's dependencies, so a primitive written inline (`useMotion((el) => reveal(el, o))`) tore the effect down and started it again on every render. Its dependencies held no element either: a ref attached after the first commit (a conditional element) never started, and one moved to another element kept the old one animated. The effect now has no dependency list and compares on each commit: the element in the ref, and `deps` when given, else the options' JSON key (the value comparison the adapters already documented). The primitive, the options and `onStart` are read from the render that starts it. React's own lint warns on reading a ref's `.current` in a cleanup, so the unmount effect captures the record at setup. `onStart` moved from the third parameter to the fourth; nothing in the kit passed it. The case loads `react/useMotion.ts` beside a stub `react` package (refs that persist, refs attached before effects, effects re-run when their list changes, none: every commit) through Node's own type stripping, so it SKIPs before Node 22.18 (this machine's default Node 20) and runs in CI (Node 24). It encodes React's documented effect order, not React; no real React ran here. Against the previous hook the first assertion fails with an extra start and stop on the third render (run 2026-12-19, Node 24.24.0). Standing: gate where Node strips TypeScript.
+
+## plugins/craft-layer/lane.tsv
+
+Rows added 2026-12-19, when validate.sh warned that most commands and skills had no lane row; each new `owns` noun went into `scripts/lane-vocabulary.txt` under its phase. A command over one skill shares the skill's noun and yields to it, the convention `api-design:check` set. The ultra-craft skill shares its name with the generated ultra-craft hook, so its row sits after the hook's (cc_phase_guard reads the first row of a name) and owns `ultra-craft-boost-rules`, not the hook's noun: pc_lanes_schema refuses one artifact name with one noun twice. generate.sh refused that row as a hand copy of the hook's until its duplicate check compared kind as well (scripts.md § scripts/generate.sh). motion-tiers yields to ui-ux:motion-best-practices, which its body names as the owner of Motion, GSAP and anime.js idioms.
+
+## plugins/craft-layer/.chassis.json
+
+### expandRoot for ultra-craft (2026-12-19, 0.64.0)
+
+The ultra-craft directive named `skills/ultra-craft/SKILL.md`, `skills/ultra-craft/references/research-mandate.md` and `skills/ultra-craft/references/red-team-contract.md` relative to the plugin root. The model reads the directive in the user's project and resolved them there, where none exists. The manifest now sets `"expandRoot": true` and writes each as `${CLAUDE_PLUGIN_ROOT}/skills/ultra-craft/…`; the boost template's `cc_boost_root` puts the installed root in place of that token (`templates-and-blocks.md` § templates/boost-hook.sh.tmpl, "expandRoot"). `hooks/ultra-craft.sh` was rendered by hand to what the template produces, and `generate.sh --check` names no drift for it. `craft/reference-board.md` in the same directive is the project's own file and stays relative. Standing: gate — `scripts/smoke/hook-guard-tests.sh` "craft-layer/hooks/ultra-craft.sh [every skill file it cites resolves outside the plugin]", which fails against the previous hook with all three paths unresolved (run 2026-12-19).

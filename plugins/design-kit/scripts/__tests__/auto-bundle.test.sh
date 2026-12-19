@@ -547,20 +547,20 @@ assert d.startswith("design-kit: about did not rebuild: ") and "not valid UTF-8"
 grep -q 'Index three' "$out/site.html" || fail "a failing about.html stopped the rebuild of site.html"
 echo "ok: every slug whose ledger source lies in the folder is rebuilt from its own source"
 
-# z: a slug bundled from outside .src/, then a .src/ folder of the same name
-mkdir -p "$proj/docs" "$src/report"
-printf '<!doctype html><html><head><title>Report</title></head><body><p>report from docs</p></body></html>\n' > "$proj/docs/report.html"
-python3 -I "$here/scripts/artifact-bundle.py" "$proj/docs/report.html" --out-dir "$out" >/dev/null
-printf '<!doctype html><html><head><title>Other</title></head><body><p>an unrelated page</p></body></html>\n' > "$src/report/index.html"
-before="$(sums "$out/report.html" "$out/report.versions.json")"
-o="$(post Write "$src/report/index.html" | bash "$hook")"
-[ "$(sums "$out/report.html" "$out/report.versions.json")" = "$before" ] || fail "a write in .src/report/ changed report.html or its ledger"
-[ "$(mark report)" = none ] || fail "a write in .src/report/ marked report: $(mark report)"
-[ "$(printf '%s\n' "$o" | wc -l | tr -d ' ')" = 1 ] || fail "a write in .src/report/: not one line: $o"
-printf '%s' "$o" | python3 -I -c 'import json, os, sys
+# z: a slug bundled from outside .src/, then a .src/ folder, its name holding a space, that slugifies to it
+mkdir -p "$proj/docs" "$src/my report"
+printf '<!doctype html><html><head><title>Report</title></head><body><p>report from docs</p></body></html>\n' > "$proj/docs/my-report.html"
+python3 -I "$here/scripts/artifact-bundle.py" "$proj/docs/my-report.html" --out-dir "$out" >/dev/null
+printf '<!doctype html><html><head><title>Other</title></head><body><p>an unrelated page</p></body></html>\n' > "$src/my report/index.html"
+before="$(sums "$out/my-report.html" "$out/my-report.versions.json")"
+o="$(post Write "$src/my report/index.html" | bash "$hook")"
+[ "$(sums "$out/my-report.html" "$out/my-report.versions.json")" = "$before" ] || fail "a write in .src/my report/ changed my-report.html or its ledger"
+[ "$(mark my-report)" = none ] || fail "a write in .src/my report/ marked my-report: $(mark my-report)"
+[ "$(printf '%s\n' "$o" | wc -l | tr -d ' ')" = 1 ] || fail "a write in .src/my report/: not one line: $o"
+printf '%s' "$o" | python3 -I -c 'import json, os, shlex, sys
 d = json.loads(sys.stdin.read())["hookSpecificOutput"]["additionalContext"]
-want = "design-kit: report did not rebuild: slug \"report\" already holds versions of %s; bundle this folder with dk bundle --name <another slug>" % os.path.realpath(sys.argv[1])
-assert d == want, (d, want)' "$proj/docs/report.html" || fail "the line of a write in .src/report/: $o"
+want = "design-kit: my-report did not rebuild: slug \"my-report\" already holds versions of %s; bundle this folder with dk.sh bundle %s --name <another slug>" % (os.path.realpath(sys.argv[1]), shlex.quote(os.path.realpath(sys.argv[2])))
+assert d == want, (d, want)' "$proj/docs/my-report.html" "$src/my report" || fail "the line of a write in .src/my report/: $o"
 echo "ok: an edit never takes over a slug bundled from another source"
 
 # aa: the deadline the hook arms, seen through a python3 that logs each signal.alarm

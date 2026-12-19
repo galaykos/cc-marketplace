@@ -108,6 +108,13 @@ The review reproduced two takeovers (relayed). The hook bundled the folder's ent
 
 0.24.0 has the hook do to a script entry and to a page with Mermaid fences what `dk bundle` does (spec resolution 35), so a component or a diagram page edited under `.src/` is not left stale until the next `dk bundle`. The host kills the hook at 30 s and the hook gives up at 28 s, so it passes the seconds left to the bundler as `--deadline-s`, rounded down to a tenth so the bundler never plans past them. The render gets that less one second: with under a second left it starts no browser, and a render that runs out of time keeps the page's fences as code for that rebuild; the page is still rebuilt and the hook's line says "diagrams render at the next dk bundle". esbuild prints context lines before its error, so the hook reports its first line holding `[ERROR]`, else its last (resolution 26), escaped as `dk bundle` escapes it. The hook runs the esbuild the bundler finds (the variable, the project's `node_modules/.bin`, PATH) on a Write under `.src/` with no Bash prompt (resolution 43): a committed `node_modules/.bin/esbuild` runs that way, a residual (accept, run) whose answer is the off switch. SIGTERM, SIGHUP and SIGINT raise the same `GaveUp` as the deadline, so the bundler's `finally` kills every tool it started before the hook prints its line. The header's 0.21.0 "never starts a browser" became "starts a browser only for a page with a fence"; auto-bundle.test.sh keeps its no-browser check for a page with no fence and checks a fenced page for no browser left running.
 
+2026-12-19: the held-slug line said `dk bundle --name <another slug>`: `dk` is no command on the
+session's PATH and the input was missing, so the line could not be run as written. It now names
+`dk.sh bundle <folder> --name <another slug>`, the folder being the realpath the hook already holds.
+The R8 review found the folder went in unquoted, so a project under `/Users/a/My Site/` gave a
+command that split into two arguments; it is `shlex.quote`d now. auto-bundle.test.sh's case z writes
+under `.src/my report/` and was red on the unquoted line (`... dk.sh bundle /tmp/…/.src/my report --name`).
+
 ## plugins/design-kit/hooks/version-cut.sh
 
 ### 0.21.0, 2026-11-27 — why it exists
@@ -126,7 +133,21 @@ A restore from the Versions panel or `dk restore` puts an older version's source
 
 A version that kept no source copy (cut before 0.21.0, from a source outside `.src/<slug>/`, or over the 10 MB cap) restores its bundle alone and leaves the newer source in `.src/<slug>/`. The one line said "re-read its source before editing" for every row, and the artifact skill said the files had changed, so the session's next edit there rebuilt the live page from the newer source and undid the user's restore with nothing said (review finding 1, confirmed). A row with `source: false` now gets its own line, which says only the bundle came back and asks before editing; any other value keeps the first line. Case a2 of `restore-notice.test.sh` failed on the code before the fix, and case f, `versions.py restore` of a version with no source copy, now expects the bundle-only line and failed there too.
 
+2026-12-19: the notice said "the user restored", but `versions.py` writes the same `told:false` row
+for a `dk.sh restore` the session itself ran, so the session was told the user had acted. It now says
+"<slug> was restored"; the instruction after it is unchanged.
+
 ## plugins/design-kit/scripts/dk.sh
+
+2026-12-19, the permission rule its header and the README give (R8 review, finding 2).
+`Bash(bash */design-kit/scripts/dk.sh*)` needs `/design-kit/scripts/` in the command, and an installed
+copy runs from `~/.claude/plugins/cache/<marketplace>/design-kit/<version>/scripts/` (this machine's
+cache holds `cc-plugins-marketplace/design-kit/0.24.10/` and older), so the rule, and its `python3`
+and `node` siblings in the README, matched only a checkout. Claude Code's permissions page, "Wildcard
+patterns" (code.claude.com/docs/en/permissions, read 2026-12-19): "A `*` in a Bash rule matches any
+text, including spaces". `*/design-kit/*scripts/…` matches both shapes. dk.test.sh takes every
+`Bash(…design-kit…)` rule from `dk --help` and the README and matches it, with bash `case`, against a
+call from each shape; all three rules were red before. Not run: a live host prompt with the rule saved.
 
 Moved verbatim on 2026-10-28 from the body; lines 2-51 stay as they were because `dk --help` prints them (`sed -n '2,51p'`) and an unknown verb prints lines 7-24. The `#` lines inside the python heredocs are code and stay too.
 
@@ -1068,6 +1089,8 @@ Drives the viewer in headless Chrome on a served temp docroot: every kind of pag
 - **Backlog L343-2.** "with a keyboard Send pick keeps the focus from it" passes whenever Send pick keeps the focus, which it also does when the page can take none: Chrome lets a page take the focus for 5 s after a press in it, and that press comes before the strip is offered. The board now counts the focus events of its field (`takes`, reset as `start(100)` runs), and "while the page did take it, and had it taken back" fails at 0.
 - **Red.** With 5.5 s slept before `start(100)`, so the press has lapsed: 0.24.6's harness passed (`PASS viewer.test.sh`), this one failed (`FAIL: while the page did take it, and had it taken back: got false, want true`), 2026-12-09.
 - **No gesture.** The first cut also started the thief with a user gesture after the Tab. 0.24.3's entry above rejected that as a flake (26 of 30 runs under the 80% at 5 ms), and the code review raised it (medium); the start is `Runtime.evaluate` with no gesture again, the counter alone added. That entry measured 10 takes in each of 200 runs, so the counter is not expected to fail on a live press.
+
+2026-12-19, sharded. A serial run took 925 s (15:25, 87 parts, one browser for 86 of them and one more for `steals`, one server) and timed out under a 900 s cap. The browser and server were already shared, so a per-case start was not the cost: the parts wait, almost all of it in `time.sleep` and polling, much of it the viewer's own guard windows (`ACTS` 0.9 s past the 600 ms in which Send pick and Discard do nothing, `PACE` 1.7 s past the 1.5 s in which a page cannot change the strips; 115 and 55 uses). Waiting those out is what the cases assert, so they stayed. Instead the parts run in up to six processes (`getconf _NPROCESSORS_ONLN`, `DESIGN_KIT_VIEWER_SHARDS` to pin it), each with its own docroot, cache, TMPDIR, server and browser, assigned longest first to the least loaded shard by the seconds in `TOOK`. Measured the same day: 6 shards 167 s, 4 shards 245 s, both 734 `ok` lines, the same set as the serial run, 0 FAIL. A part that only passes after another part ran in the same browser would now fail in a shard without it; none did. `TOOK` only balances: a stale entry slows the run, never skips a part.
 
 ## plugins/design-kit/scripts/__tests__/frame.test.sh
 
@@ -2031,6 +2054,16 @@ a second .design-kit/ (finding 2 of the marketplace's
 rationale/2026-09-25-session-plugin-usage-review.md).
 ```
 
+### What the external-reference check catches (2026-12-19)
+
+The check is `(?:src|href)="(https?:)?//` on the written page. Run on an outline line holding
+`[a](https://x/a)`, `[b](http://x/b)`, `[c](//x/c)` and `![d](https://x/d.png)`, it counted 4 and exited 2:
+`inline()` reads an image inside text as a `!` and a link. The same `![e](https://x/e.png)` on its own
+line is an image block, `data_uri` finds no such file, and the build goes on with "image not found,
+skipped". `mailto:` and `#/2` links pass. The R8 review found the outline reference saying only an
+`https://` link fails and the slides skill saying any external reference does; both now say the
+above, and deck-build.test.sh asserts the count of 4.
+
 ## plugins/design-kit/scripts/scaffold-fill.py
 
 Moved verbatim on 2026-10-28: the module docstring (quotes removed; `--help` prints argparse's own description) and the measurements in `required_fill`'s and `laravel_wrapper`'s docstrings.
@@ -2364,3 +2397,51 @@ so a read can be re-clustered and so the harness can test clustering with no bro
   zero height, and their background is exempt from `--min-uses`.
 - **No margins.** A computed margin is a used value: `margin: 0 auto` at 1440 px read as
   `spacing.120px`. Only padding and flex/grid gaps are read; a margin scale is not inferred.
+
+## plugins/design-kit/skills/ (prompt sweep, 2026-12-19)
+
+Every SKILL.md and the references each tells the model to read, checked against dk.sh, the scripts
+it wraps and the harnesses each Standing line names (two read-only reviewers swept the files, each
+finding re-checked here before an edit). What was wrong, by kind: no skill had a headless path for
+its AskUserQuestion steps; four flags or commands did not exist as written (`--theme` on boards,
+`film.py sheet` without its required `--out`, `dk bundle` in a hook line, `doctor` on the hand-rolled
+path); three skills said every call goes through dk.sh while calling scripts directly (system dry
+run, slides build, handoff-drift), and slides built the deck twice; two gate claims had no failing
+case (deck-build's https refusal, film's probes and loudness), now added; "exactly one title" was
+never checked, only a missing one; the film encode recipe blended the wrong subframes
+(`select=not(mod(n,4))` keeps subframes 4k-3..4k; measured with a 240 fps luma ramp: output frame 1
+averaged inputs 1-4, and with `eq(mod(n,4),3)` plus `setpts=N/(60*TB)` it averages 4-7), kept the
+2x capture at double size, and re-encoded the mastered AAC; motion's recorder command left out the
+viewport and scale its own reference requires. Cut as repeats: in-codebase's Entry, which restated
+Procedure 1-6 in a different order, and artifact's Building one step 3. Left as found: the `dk.sh`
+header's "one permission rule" line (printed by `dk --help`; README now names the exceptions).
+
+R8 review, the same day. Design, artifact and slides told the model to start `notes --wait` again
+"while the page is open" after each empty 600 s, with nothing that ends it and no headless rule, so a
+`-p` run could wait on notes nobody can send. Now headless starts none, and an interactive wait is
+started again at most twice; after that unread-pick.sh counts what arrived at the user's next prompt
+(its header: "COUNTING what dk notes would hand out"). In-codebase's headless plan-only run called
+`--consume`, using up the pick a later interactive run would render; it reads `dk.sh decision
+--latest` without it. Film's delivered contact sheet went to `.frames/`, the directory step 2 calls
+unlisted; it goes to `<ws>/sheet/`. dk.test.sh asserts the headless and re-arm words; all four
+skills were red on the text before.
+
+Upstream claims re-read on 2026-12-19 with curl (the R8 reviewer had no network):
+- HyperFrames README (raw.githubusercontent.com/heygen-com/hyperframes/main/README.md): "Requirements:
+  Node.js 22.19+ and FFmpeg"; `npx skills add heygen-com/hyperframes  # pick "Core Skills" in the
+  picker`, and "A non-interactive or agent run of `npx skills add` without `--skill` installs all 10
+  skills", while "`npx hyperframes skills update` installs exactly the core set". The film skill named
+  the picker command, which an agent cannot drive; it names `npx hyperframes skills update` now.
+- Remotion (www.remotion.dev/docs/ai/skills): "In a Remotion project, install them by running: npx
+  remotion skills add", else `npx skills add remotion-dev/skills`. As the skill says.
+- Claude Code commands page (code.claude.com/docs/en/commands.md): `/design consent`, `/design
+  revoke`, `/design-login` "Removed in v2.1.349, because standalone Claude Design at claude.ai/design
+  has closed"; `/design-sync` "Publish your repo's React design system to claude.ai as a Design System
+  artifact"; no `/design sync|import|export` row. As the README says. The same page lists bundled
+  `/slides` and `/motion` skills, which the README's host section does not name yet. Named the same
+  day from that page's rows: `/slides` needs v2.1.265+, artifacts and the Slides template; `/motion`
+  needs v2.1.323+, the Desktop app or a cloud session ("not in the terminal or IDE extensions") and a
+  Team or Enterprise account; both are absent on Bedrock, Google Cloud's Agent Platform, Microsoft
+  Foundry and Claude Platform on AWS. The README's split by where the result lives and what it starts
+  from (a brief, or a design in hand) is this plugin's judgment, not the docs'.
+- `anthropics/skills` holds `skills/pptx/SKILL.md` (HTTP 200).

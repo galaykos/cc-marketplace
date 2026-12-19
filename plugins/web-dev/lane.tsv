@@ -8,6 +8,12 @@ web-dev:nextjs-best-practices	skill	build	nextjs-idioms	package.json dep next, o
 web-dev:react-native-best-practices	skill	build	react-native-idioms	package.json dep react-native or expo, or an edit to app.config.* or eas.json	-
 web-dev:vite-best-practices	skill	build	vite-idioms	an edit to vite.config.*, or a lockfile carrying vite when the build layer is in scope	-
 # generated:start — rows rendered by scripts/generate.sh from .chassis.json `lane` keys; edit the manifest, not these rows
-web-dev:web-developer	agent	build	stack-neutral-web-implementation	web work whose stack has no per-framework plugin matching the repo manifests	-
+web-dev:web-developer	agent	build	stack-neutral-web-implementation	web work whose stack has no per-framework plugin matching the repo manifests	laravel:backend-engineer,ui-ux:ui-ux-engineer,ui-ux:a11y-engineer
 # generated:end
 web-dev:expo-prebuild-guard	hook	any	destructive-command-execution	PreToolUse on Bash whose command runs expo prebuild (npx, bunx, pnpm, yarn or bare expo) without --no-clean, while ios/ or android/ holds uncommitted or untracked-unignored files or exists outside git; silent below SDK 57 unless --clean is typed; asks, never denies	command-guard:destructive-guard
+# Stack rubrics gated on different manifests (next, react-native, components.json): a repo carrying two gets both,
+# each speaking to its own stack; the stack-neutral worker reads the shadcn rubric as it reads the others.
+# lane-cofire-ok: web-dev:nextjs-best-practices web-dev:react-native-best-practices
+# lane-cofire-ok: web-dev:nextjs-best-practices ui-ux:shadcn-best-practices
+# lane-cofire-ok: web-dev:react-native-best-practices ui-ux:shadcn-best-practices
+# lane-cofire-ok: web-dev:web-developer ui-ux:shadcn-best-practices

@@ -77,7 +77,7 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
    artifacts: <n> matched — <path> <stamp>, …)`, list every candidate, grade nothing from any of them. A
    single unstamped candidate is used and reported `stamp absent (pre-stamp artifact)`. Disagreeing
    stamps are additionally ONE finding naming the file an earlier run left behind
-   (`.../references/offer-contract.md` Part 8).
+   (`${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/offer-contract.md` Part 8).
 
 4. **RUN THE SCRIPT GATES — they are Bash, so they are yours, not the reviewer's.** Run them from the
    PLUGIN, never a copy: a vendored gate is a snapshot with no freshness signal, and a stale gate reports
@@ -130,7 +130,7 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
    does.** Both read the build task's `Voice:` line; omit the path and the voice gate reports
    `no build task resolved` — a SKIP, which is the one state here that is NOT a finding. A build task
    that resolved and carries no `Voice:` line IS one (exit 1), and the fix is step 5 writing the line,
-   never deleting the artifact (`.../references/voice-contract.md` carries the standing table).
+   never deleting the artifact (`${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/voice-contract.md` carries the standing table).
 
    Pass the paths step 3 resolved: `divergence.mjs` resolves `craft/…` relative to the PROJECT ROOT while
    the craft flow persists to the run's working area — the session scratch on a project with no
@@ -183,7 +183,7 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
    none, so in CI that proof SKIPs and the JS/canvas half is `recorded` there.
 
    **The suite's `cpu throttle` test** fails when the p95 frame time under a 4x CPU throttle, at rest and
-   scrolling, is over the budget in `motion-tiers/references/tier-budgets.md`; its line prints the p95.
+   scrolling, is over the budget in `${CLAUDE_PLUGIN_ROOT}/skills/motion-tiers/references/tier-budgets.md`; its line prints the p95.
    Standing: **gate** where the suite runs; it slows the CPU only, so GPU cost is not measured.
 
    Carry the verdicts into the table: **exit 1 is a FINDING** to resolve or waive in
@@ -209,21 +209,21 @@ the `craft-reviewer` agent owns the gate checks — dispatch to it, never restat
 6. **Dispatch `craft-reviewer`** with the step-2 measurements, the step-3 artifacts, the step-4
    `divergence.mjs` stdout verbatim plus each step-4 gate's exit code (the reviewer has no Bash, and its
    scripted-half rows report those verdicts), the step-5 shot
-   paths, and absolute Read paths (a skill's under `${CLAUDE_PLUGIN_ROOT}/skills/`) to the references
-   its checks cite: `motion-tiers/references/` `tier-budgets.md`,
+   paths, and absolute Read paths to the references its checks cite:
+   `${CLAUDE_PLUGIN_ROOT}/skills/motion-tiers/references/` `tier-budgets.md`,
    `gotchas.md`, `page-transitions.md`, `framework-seams.md`, `webgl-effects.md`, `interaction-fx.md`,
    `physics-motion.md` ·
-   `creative-direction/references/` `sameness-fingerprint.md`, `content-depth.md`, `offer-contract.md`,
+   `${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/` `sameness-fingerprint.md`, `content-depth.md`, `offer-contract.md`,
    `ambition-tiers.md`, `content-source.md`, `concept-deck.md`, `moves-taxonomy.md`, `type-strategy.md`,
    `register-corpus.md`, `voice-contract.md`, `redesign-preservation.md` · `<project>/.cc-artifacts/craft-layer/preserve.json` (an older
    project's `.craft-layer/preserve.json` when that is absent)
    and `<project>/.cc-artifacts/craft-layer/layout-floors.json` — each named absent when missing, and a floors file
-   step 8's stamp rule rejects passed as `not measured`, never as a path · `scroll-orchestration/references/scroll-acts.md` ·
-   `asset-sourcing/references/` `licence-discipline.md`, `component-sourcing.md` ·
-   `section-decisions/references/section-ledger.md` plus the ledger when one exists ·
-   `threejs-best-practices/SKILL.md` · and, when the
+   step 8's stamp rule rejects passed as `not measured`, never as a path · `${CLAUDE_PLUGIN_ROOT}/skills/scroll-orchestration/references/scroll-acts.md` ·
+   `${CLAUDE_PLUGIN_ROOT}/skills/asset-sourcing/references/` `licence-discipline.md`, `component-sourcing.md` ·
+   `${CLAUDE_PLUGIN_ROOT}/skills/section-decisions/references/section-ledger.md` plus the ledger when one exists ·
+   `${CLAUDE_PLUGIN_ROOT}/skills/threejs-best-practices/SKILL.md` · and, when the
    contract's archetype is `app/CRM` or the target has a logged-in data-dense half,
-   `information-design/references/app-craft-floors.md`.
+   `${CLAUDE_PLUGIN_ROOT}/skills/information-design/references/app-craft-floors.md`.
 
    The agent's prompt carries what it checks and what each missing input makes `not checked`. Two things
    this step still tells it: which artifacts resolved and which are absent with the reason, and that a

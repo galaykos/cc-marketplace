@@ -17,16 +17,6 @@ built-in directory and its health field, `view`/`add --dry-run`/`--diff` before
 - Copy-paste library of free React & Next.js components, built on Tailwind CSS
   and Motion; self-described as shadcn-compatible components with
   microinteractions and animations. Paid Pro blocks and templates sit on top.
-- Motion-heavy by design: hero effects, animated backgrounds, 3D cards,
-  parallax, marquees. Code is vendored into your repo, not installed as a
-  versioned package — the component page is the only version.
-
-## Where it belongs
-
-- Pitch surfaces: landing pages, product showcases, campaign pages.
-- Not app shells: dashboards, settings, CRUD/admin screens read the same
-  effects as noise and pay real frames for them.
-- Pairing is the norm: shadcn/ReUI for the app, Aceternity for the pitch.
 
 ## Registry specifics
 
@@ -38,9 +28,6 @@ built-in directory and its health field, `view`/`add --dry-run`/`--diff` before
   still show the entry, and the full-URL form
   (`npx shadcn@latest add https://ui.aceternity.com/registry/<component>.json`)
   works either way.
-- Manual install: copy the code block plus EVERYTHING the page lists — the
-  `cn()` util, config additions, sibling sub-components. A half-paste compiles
-  and then animates wrong.
 - Which route a given component supports, and its exact commands, live on that
   component's page — fetch it; never reuse a remembered install block.
 
@@ -77,5 +64,5 @@ Per-component props, code, dependencies, and install commands. Component code
 changes in place with no version marker; fetch the component's page under
 https://ui.aceternity.com/components before asserting any of them.
 
-Standing: **recorded** — no script checks an install against these facts; the
-reviewer applying `aceternity-best-practices` is the only reader (agent-graded).
+Standing: **recorded** — no script checks an install against these facts; applying
+them is **agent-graded**, by the reviewer that loads `aceternity-best-practices`.

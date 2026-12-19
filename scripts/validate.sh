@@ -584,10 +584,10 @@ phase_gap=$(pc_phase_guard plugins) || true
 def_gap=$(pc_deference_edges plugins) || true
 [ -n "$def_gap" ] && lane_err "$def_gap" "plugin.json promises deference to a plugin that no lane row yields to — add the yields_to edge or reword the description"
 
-# PostToolUse is the only channel that reaches subagents; a one-shot keyed on
-# session_id is deduped by the parent's history and never speaks in the worker.
+# Inside a subagent transcript_path and session_id are the main session's, so a one-shot
+# promising one state per context that never reads agent_id is deduped by the parent's history.
 ctx_gap=$(pc_context_key plugins) || true
-[ -n "$ctx_gap" ] && lane_err "$ctx_gap" "a PostToolUse one-shot must key on transcript_path (falling back to session_id) — or carry '# context-key-ok: <why>' when session scope is genuinely correct"
+[ -n "$ctx_gap" ] && lane_err "$ctx_gap" "the comments promise one state per context, so the key must add agent_id: (.transcript_path // .session_id) + (.agent_id // \"\"), hashed — or carry '# context-key-ok: <why>' when one per session is meant"
 
 # A context key is usually an absolute path, so pasted raw into a filename it writes nowhere; pc_context_key cannot tell (pc_marker_key).
 marker_gap=$(pc_marker_key plugins) || true

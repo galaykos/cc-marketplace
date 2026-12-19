@@ -99,3 +99,13 @@ drew between 1 and 13 FAIL lines. A review the same day found asserts that could
 followed: auto-index ignoring an explicit key, an `_one` family without `_other`, `{'literal'}` read as a
 placeholder, and one per PHP escape (`\x`, octal, `\u{}`, `\$`, `\'`). The pre-review harness passed seven of them
 with no FAIL line; the current one fails each, with 1 to 5 FAIL lines.
+
+## plugins/laravel/agents/backend-engineer.md
+
+### The Inertia rubric (2026-12-19, laravel 0.11.4)
+
+The defer rule says the worker owns "the PHP and the Inertia page contract", but the rubric named only `laravel-best-practices` and the database skills, so a dispatch with no injected Read path wrote props, shared data and redirects with no rubric for them. The operating procedure (`.chassis.json`, rendered by `scripts/generate.sh`) now names `inertia-best-practices` when `inertiajs/inertia-laravel` is in `composer.lock`; the bestpractices-skill key is unchanged, since that list renders as unconditional.
+
+## plugins/laravel/lane.tsv
+
+Lane adjacency, 2026-12-19: in `pc_lanes_adjacency`, whose shapes for an agent come from the skills its `bestpractices-skill` lists, backend-engineer met database-engineer on `.sql` and migration files and a11y-engineer on `.blade.php`. Its own trigger (`*.php` under `app/`, `database/`, `routes/`, `tests/`) meets database-engineer only on migrations; the 0.11.4 changelog said "every `.sql`, migration and `.blade.php` edit" until review R7. It now yields schema and query work to database:database-engineer and a WCAG fix list to ui-ux:a11y-engineer (manifest `.chassis.json` and the generated row changed together). laravel-best-practices beside the WCAG checklist and its worker is blessed in plugins/ui-ux/lane.tsv.

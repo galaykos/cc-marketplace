@@ -60,8 +60,9 @@ command runs:
 - **PrimeReact — notes.** An npm, pnpm, yarn or bun install naming `primereact` bare, `@latest` or
   `@11`, `@primereact/ui`, or `@primeuix/themes` bare, `@latest` or `@3`, while the nearest
   lockfile resolves `primereact` 10.x: that install moves the project onto v11 and its keyed
-  licence. You and the model get a note and the install runs (an ask before 0.7.0): git restores
-  the lockfile and `package.json`. Hand edits to `package.json`, `npm update`, ncu and Renovate
+  licence. You and the model get a note and the install runs (an ask before 0.7.0). First the hook
+  copies `package.json` and the lockfile to its data directory, and the note names the `cp -R` that
+  puts them back exactly, then the reinstall. Hand edits to `package.json`, `npm update`, ncu and Renovate
   never pass through it, and `bun.lockb` is not read.
 
 Standing: **gate** for its patterns (`scripts/__tests__/package-command-guard.test.sh`, run in

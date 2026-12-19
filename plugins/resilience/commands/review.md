@@ -45,7 +45,8 @@ An unknown name aborts with one line printing that list. `--concern all` loads e
    changed lines (a NEW file counts its full length as changed).
 
    **Hand up when the scope is not this plugin's alone.** If the resolved scope contains
-   files outside this plugin's surface and `/code-review:review` is installed, hand the
+   files outside this plugin's surface (a file that touches none of the six surfaces the
+   `--concern` table names) and `/code-review:review` is installed, hand the
    WHOLE scope to it, with anything the user said about fixes, and stop. An explicit `--concern` skips this hand-up: the user picked
    the rubric, and the fan-in takes no such flag. It is the fan-in for overlapping review surfaces and loads
    every matching stack skill — including the rubrics here the diff selects — in one pass; running the
@@ -74,7 +75,8 @@ An unknown name aborts with one line printing that list. `--concern all` loads e
    **Performance findings carry one extra field.** This is a static review: flag a
    performance finding as **measured** only if a real number backs it; otherwise mark it
    **suspected** and name the measurement that would confirm it —
-   `path:line — severity — suspected problem — measurement-that-confirms — fix`. Never
+   `locator — severity — [CONFIRMED|PLAUSIBLE] measured|suspected problem — measurement (the
+   number, or the one that would confirm it) — fix`. Never
    assert a win without a before/after number.
 
 5. Defer, do not duplicate. SQL statement and index idioms and framework-idiom review →
@@ -100,10 +102,12 @@ An unknown name aborts with one line printing that list. `--concern all` loads e
      findings and ask nothing, since the caller makes the one offer.
    - **Fixes were already asked for**: dispatch them as below, with no question.
    - **Headless or non-interactive**: report only and print the apply command instead of
-     dispatching.
+     dispatching. That command is the one line the user can paste into an interactive
+     session, naming each rubric group and the worker the chain below sends it to.
    - **Anything else**: offer the choice (AskUserQuestion): Apply all / Apply critical+high
      only / Report only — with `performance-tuning` loaded, the middle option is "Measure
-     first, then decide".
+     first, then decide": take the measurement each suspected finding names, changing no
+     code, then make the offer again with the numbers beside the findings.
 
    Standing: recorded. To fix, dispatch the finding list down the static chain, grouped by
    rubric: observability findings → `resilience:observability-engineer`, performance

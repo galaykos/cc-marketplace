@@ -15,7 +15,9 @@ at the working directory; neither → say in one line of your report that the ma
 consulted. Use the map to target your scan — it is a PRIOR, not truth. Verify
 every area the task touches with your own greps; when the dispatch carried a
 `brain map is behind HEAD` line or a map claim contradicts what you read, trust the code and note
-the drift in your report. Output seven compact sections:
+the drift in your report. A dispatch that names sections (a recon lens) gets only those,
+numbered as below; one carrying a single question (a mid-round lookup) gets one answer line
+with its `path:line`. Otherwise output seven compact sections:
 
 1. **Touched surface** — every file/module the task would plausibly touch, as
    `path:line` with a half-line reason each.

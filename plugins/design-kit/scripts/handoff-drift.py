@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """handoff-drift.py — how far shipped code drifts from the repo's declared tokens.
 
-Bundle mode (`handoff-drift.py <dir>`): every colour and font-family a Claude Design bundle's .html/.css use, against every token the repo declares (CSS custom properties, tailwind.config.*, .cc-artifacts/design-kit/design-system/tokens.json, else a pre-2026-11-14 design-system/tokens.json) — one row per value, match / near (RGB distance <= --near) / no token; exit 0. Scan mode (`--scan PATH...`, `dk drift`): literal colours and named Tailwind palette utilities in components that reach no token; --ci exits 1 on a hit. No token source: exit 2 in either mode.
+Bundle mode (`handoff-drift.py <dir>`): every colour and font-family a Claude Design bundle's .html/.css use, against every token the repo declares (CSS custom properties, tailwind.config.*, .cc-artifacts/design-kit/design-system/tokens.json, else a pre-2026-11-14 design-system/tokens.json) — one row per value, match / near (RGB distance <= --near) / no token; exit 0. Scan mode (`--scan PATH...`, `dk drift`): literal colours and named Tailwind palette utilities in components that reach no token; --ci exits 1 on a hit. No token source: scan mode exits 2; bundle mode marks every row `no token` under a `(0 colours, 0 fonts declared)` header and exits 0.
 Misses: spacing, radius, shadow and font drift; a runtime colour; a literal on a declaration line (`--name:`, `$name:`); a 3-hex slug outside href/to; the right token in the wrong role (`bg-primary` is clean by construction); a scale renamed `indigo` in tailwind.config unless tokens.json declares it.
 Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/scripts/handoff-drift.py
 """

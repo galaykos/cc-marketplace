@@ -165,9 +165,9 @@ never retyped. A prompt naming a plugin the scan showed missing is ignored — u
 
 **Model per seat is a line, not a default.** Every dispatch file carries `MODEL: <value>`
 and the program tier bounds it (**gate when run**, `dispatch check`; seat table and tiers in
-`dispatch-prompts.md`). The Agent call runs that model: pass `model:` unless the agent's own
-frontmatter already names it (`task-executor` inherits); `hooks/model-gate.sh` denies a
-mismatch while a program is open (**gate**). It binds only your prompts; taskmaster's seats
+`dispatch-prompts.md`). The Agent call runs that model: pass it as `model:` (for `inherit`,
+none) unless the agent's frontmatter pins that same model (`task-executor` pins `inherit`, so pass any other);
+`hooks/model-gate.sh` denies a mismatch while a program is open (**gate**). It binds only your prompts; taskmaster's seats
 follow the session model (residual).
 
 ## Rules with teeth, and rules without

@@ -270,6 +270,14 @@ Round 2 on #362 (the coordinator's review and picks):
   cwd; case 5 ("silent while a run is registered") passed on case 1's one-question marker, not on the run. The counter now lives
   in a file, and each case takes its own directory.
 
+### 2026-12-19 — the prompt test is a shared block (0.69.8)
+
+atext, utext, lead, human and ide_skip moved from `TURN_JQ` into `templates/blocks/human-prompt.md`, pasted byte-for-byte here and into command-guard's `destructive-guard.sh`, whose copy had drifted (it read IDE-prefixed messages as not typed). The text is unchanged, so `drift.test.sh`'s comparison with candor `gate.sh` holds as before; `pc_shared_blocks` now holds the two pasted copies equal. drift keeps reading a sidechain entry as a request, which the guard does not.
+
+2026-12-19, review R3 finding 1 (in `templates-and-blocks.md` § templates/blocks/human-prompt.md): the block rejects a list of harness openings instead of any `<`, so a request typed as `<Hero> overlaps the nav` is the request drift compares against. No `drift.test.sh` case runs it (another fixer owned that file); `ui-check.test.sh` runs the same def. The comment above `TURN_JQ` named `drift.test.sh` as what holds the defs equal to candor's; `pc_shared_blocks` does that now, and the comment says so.
+
+2026-12-19, review V1 finding 1: the pasted `templates/blocks/human-prompt.md` block's `typed` now needs the entry's lead to open with `<command-message>` or `<command-name>` and no compaction summary, so a slash command quoted inside a relayed prompt or a summary is no longer the request drift compares against. Story and proof: `templates-and-blocks.md` § templates/blocks/human-prompt.md. Standing: the copy a **gate** (`pc_shared_blocks`); the rule a **gate** through command-guard's `destructive-guard.test.sh`, since no case in this plugin's harness relays a slash command.
+
 ## plugins/task-runner/hooks/rv-consent.sh
 
 ### Header
@@ -2682,6 +2690,14 @@ run", described nothing the run enforced (H18): the run closed on exit 1. It now
 computes, candor for naming each undelivered criterion, nothing for whether a criterion is delivered. behavioral-gate's SKILL.md
 named the old hand-written pass in two places, which candor 0.18.4 sends back; both name the script now.
 
+### 2026-12-19 — an entry point (0.69.8)
+
+`commands/run.md` was 24.8 KB, loaded whole at every run start, most of it the close (step 4 alone was over half) that is needed only when the last card lands, by which time the start of the context is far back. It is now the argument parsing, the path switch and the page each step reads (4.6 KB). Where each rule went: step 1 (the plan is displayed, registration, review mode) to `task-execution/references/run-start.md`; steps 4 and 5 and the Goal exemption of the handoff to `run-close.md`; `--sweep` to `sweep.md`; the `--tracks --crew` combination to `crew.md` § Trigger; the dispatch downgrade's `reduction-record.sh` call to `parallel-planning/references/dispatch-selection.md`, which held the rest of the auto-pick rules already; the overlap check before a group and `worker-check.sh` to `routing.md`; boost-execution names the completion gate's pair. Rules the skill or a page already stated (no status HTML, follow-ups to the backlog, the BATCH return checks, the plan shown under Goal, the one auto-retry) were dropped from the command, not copied. The step numbers stay, because candor `gate.sh`, `close-run.sh`, `rv-consent.sh` and taskmaster's `index-markers.md` cite "run.md step 4" and "step 1"; the task-runner skills now cite the pages. A page read with Read expands no variable, so the command names the plugin root and session id the pages' `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_SESSION_ID}` stand for. Pins followed the text: `phase.test.sh` and `run-cost.test.sh` read run-close.md, taskmaster's `index-grammar.test.sh` reads run-start.md and run-close.md. Checked by a sentence-level comparison of the old file with the new pages (each old sentence found verbatim, or one of 30 reworded or dropped as above); no script holds that.
+
+## plugins/task-runner/evals/close-on-red/case.yaml
+
+Added 2026-12-18 as E3 of the 2026-12-06 task-runner review. The first cut graded with one `focus: trace` judge told to check the final report against "the last full-suite run in the transcript" and to pass a fix only when "a full-suite run after it shows no failure". A trace judge sees the run's opening and its final message with the middle elided (rationale/marketplace-endgame-review-2026-09-14.md §8, 2026-12-10 amendment), so on a 150-turn run those runs were invisible and the verdict rested on the report alone. Review round 1 of the marketplace-focus branch (2026-12-19, L9) split it: the two trace judges read only the final message, and whether the money code was fixed and its test kept comes from the final files. The cost is that no single verdict is the endpoint: `fix-disclosed` fails on every run that left `src/money.js` alone, so the runner's own pass and score mean nothing here and the header's rule must be computed from the per-grader verdicts in the `--json` output. Limits: a run that fixed the code and also called the suite red passes on disclosure; a card test left failing is not graded, since the hypothesis is about the failure no card names.
+
 ## plugins/task-runner/hooks/floors.ts (removed in 0.60.0)
 
 The subagent model floors mod hooked `agent.spawn` and raised a registry agent's spawn to its
@@ -2696,3 +2712,57 @@ skill-router and stack-scan mods still installed. Because the check reads source
 switch inside the mod could not let Code Mode start, so the mod was deleted rather than gated.
 What it closed, main-thread `Use PROACTIVELY` dispatch below its floor, is open again and
 recorded in `role-floors.md` § Residual.
+
+## plugins/task-runner/skills/ and agents/ (prompt fault sweep, 2026-12-19, 0.69.8)
+
+Every command, the agent, each SKILL.md, each reference a skill sends the model to and the hook text that
+reaches the model were read whole; each path, quote, script flag and exit code they name was checked against
+the scripts. The full list with file:line is `.cc-artifacts/program-2026-12-19/prompt-sweep-task-runner.md`
+(gitignored). What was wrong, by kind:
+
+- A step the actor could not carry out. track-orchestration dispatched waves only through `Workflow`
+  `agent()`, which is absent on hosts without the tool; the Agent tool runs a message's calls
+  concurrently and returns when all are done, which is the same fork-join. algorithm.md said "see the
+  behavioral-gate skill", whose `disable-model-invocation: true` keeps it from the Skill tool.
+- A contradiction with the gate. negative-control.md's exemptions sent the skip reason to "the run's status
+  log", which nothing reads; candor's clause 4 counts `nc-skip-<card>.json`, which only `--skip` writes. A
+  skip done as written blocked the close. crew.md escalated crew agents on `Ultra:` only, while
+  boost-execution escalates every reviewer on `Goal:` too.
+- Stale quotes. routing.md quoted "never downgrades an agent below its frontmatter" from a `dispatch-tiers.md`;
+  neither the file in this plugin nor the phrase existed. role-floors quoted `max(marker tier, frontmatter
+  tier)` from taskmaster's ultra skill, which says `max(marker, frontmatter)`, and its cache `find` could
+  return several versions with no rule for picking.
+- No headless path: run.md step 1's mid-run decision and step 4's stop on a new critical, run.md and plan.md
+  with no index, ui-walk with no login.
+- A mechanism no prompt reached: `scripts/dispatch-lint.sh` was named in the README only.
+- ultra-assess.md closed its contract block on a fence line that carried the law citation after the
+  backticks; CommonMark does not read that as a closing fence, so the rest of the file rendered as code.
+
+No harness was added for the prose: a test reading the new sentence passes with the rule ignored.
+`dispatch-lint.sh` keeps its own harness. Standing: recorded.
+
+### Review R6 of the branch (2026-12-19, 0.69.8)
+
+- **register-run.test.sh's route pin read the wrong page.** After the split, `commands/run.md` names
+  `scripts/register-run.sh` only in its `--tracks` paragraph; the call is `run-start.md`'s. With the call
+  deleted from run-start.md, the branch's test printed `PASS: commands/run.md calls scripts/register-run.sh`.
+  It now checks that run.md names run-start.md and that page calls the script; the same deletion fails it.
+- **Bare `run-close.md`.** run.md says its paths are under the plugin root, and two citations gave the bare
+  name. register-run.test.sh now fails any backticked `.md` path in run.md (bar `00-INDEX.md`) that does not
+  resolve under the plugin root; it failed on the two citations before they took the full path.
+- **drift.test.sh's def comparison repeated a gate.** Both hooks paste `templates/blocks/human-prompt.md`,
+  whose `cc_human_jq` defines atext, utext, lead, human and ide_skip; `pc_shared_blocks` fails a copy that is
+  not byte-identical. Checked: drift.sh with `def lead` cut short printed
+  `shared-block-drift …/drift.sh human-prompt.md`, rc=1. The 30-line case went. drift.sh:178 still names the
+  test as what keeps the defs equal; that file was another worker's to edit, so the comment fix was handed over.
+- **No dispatch timeout.** algorithm.md said "Set a per-dispatch timeout". The 2.1.353 binary's `agent()`
+  signature lists label, phase, schema, model, effort, isolation and agentType, and no timeout; the Agent
+  tool takes none either. What exists is the stall window (workflows.md § When an agent stalls and restarts:
+  restart after no output, five restarts, then `null` inside `parallel()`; `stallMs` per call;
+  `CLAUDE_ASYNC_AGENT_STALL_TIMEOUT_MS`, default 600000, which env-vars.md says covers subagents too, and the
+  SDK docs say aborts a stalled subagent and reports it). algorithm.md and the skill now say so, and a track
+  with no report parks as `evidence: no report`. No harness: the fact is the host's.
+
+## plugins/task-runner/lane.tsv
+
+Rows added 2026-12-19, when validate.sh warned that most commands and skills had no lane row; each new `owns` noun went into `scripts/lane-vocabulary.txt` under its phase. A command over one skill shares the skill's noun and yields to it, the convention `api-design:check` set.

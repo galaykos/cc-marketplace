@@ -6,7 +6,11 @@ argument-hint: "[figma-url | image path] [--website] [--no-export]"
 
 ## Entry: /design-kit:motion
 
-Run this section only when a new animation starts; loaded mid-task, skip to the rules.
+Run this section only when a new animation starts; loaded mid-task, skip to the rules. The input is
+`$ARGUMENTS` when typed (a Figma URL or an image path), else the user's request; `--website` picks
+the Website column below, `--no-export` skips Part C's exports. Headless (`-p`, no TTY): ask
+nothing — showcase unless the input names a page, no added stories on a website mockup, and a
+background you cannot reproduce ends the run with the reason.
 
 1. **Context first** — it changes what moves and what ships:
 
@@ -23,7 +27,8 @@ Run this section only when a new animation starts; loaded mid-task, skip to the 
    dashboard mockup gets the loading intro only; ask before adding stories to it. In a
    craft-layer build, `motion-tiers` owns the tier and budget; this skill owns the choreography.
 2. **Toolchain.** Capture needs Node with Playwright's Chromium; export needs `ffmpeg`;
-   a Figma source needs a personal access token in the environment. Name what is missing
+   a Figma source needs a personal access token, in `FIGMA_TOKEN` unless the user names another
+   variable or a keychain entry (`references/figma-export.md`). Name what is missing
    before building, never mid-way.
 3. **Workspace.** `.cc-artifacts/design-kit/motion/<slug>/index.html` (resuming an older project's
    `.design-kit/motion/<slug>/`: copy it there first); exports in `out/`; captured
@@ -93,7 +98,9 @@ Recorder, page-side contract, checks and `ffmpeg` lines: `references/capture-exp
 
 - **Never screen-record in real time, and never write the recorder.** Record with
   `node "${CLAUDE_PLUGIN_ROOT}/scripts/motion-check.mjs" "<page>?capture&static=1" --selector '#stage'
-  --ms <intro + cycle + 200> --frames .cc-artifacts/design-kit/motion/<slug>/.frames`: it steps Playwright's fake
+  --ms <intro + cycle + 200> --viewport <W>x<H> --scale <min(1920/W, 1200/H)>
+  --frames .cc-artifacts/design-kit/motion/<slug>/.frames` (W×H the frame size; the defaults,
+  1440x900 at scale 1, record a smaller stage): it steps Playwright's fake
   clock, drives `__start`/`__tick`, writes the PNGs (and `loop-time.json` when the page defines both), and exits 1 on an animated
   layout property, a CSS duration outside 500–1100 ms, blur above 14 px, or motion left under reduced
   motion; exit 3 names a missing Playwright or Chromium (it installs nothing). `static=1` asks the

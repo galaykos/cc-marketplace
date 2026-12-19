@@ -211,7 +211,7 @@ marker="/tmp/ifix-$tp"
 jq -cn '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:"fixture: refused."}}'
 exit 0
 SH
-printf '#!/bin/bash\nsid=$(jq -r .session_id)\nexit 0\n' > "$IR/ifix/hooks/pk.sh"
+printf '#!/bin/bash\n# once per context\nctx=$(jq -r .transcript_path)\nexit 0\n' > "$IR/ifix/hooks/pk.sh"
 printf '#!/bin/bash\nexit 0\n' > "$IR/ifix/hooks/dg.sh"
 chmod 644 "$IR/ifix/hooks/ig.sh"; chmod +x "$IR/ifix/hooks/pk.sh" "$IR/ifix/hooks/dg.sh"
 printf 'ifix:ig\thook\tbuild\tfixture-territory\ta fixture\t-\n' > "$IR/ifix/lane.tsv"
@@ -239,7 +239,9 @@ iwant "pc_cwd_validated" pc_cwd_validated "cwd-unvalidated ifix:ig.sh"
 iwant "pc_state_root" pc_state_root "state-root-raw ifix:ig.sh"
 iwant "pc_phase_guard" pc_phase_guard "phase-unguarded ifix:ig.sh"
 iwant "pc_marker_key" pc_marker_key "marker-key-unhashed ifix:ig.sh"
-iwant "pc_context_key" pc_context_key "context-keyed-on-session ifix:pk.sh"
+iwant "pc_context_key" pc_context_key "context-keyed-on-session ifix:pk.sh:2"
+printf '#!/bin/bash\n# once per context\nctx=$(jq -r .agent_id)\nexit 0\n' > "$IR/ifix/hooks/pk.sh"
+inone "pc_context_key passes a per-context key that reads agent_id" pc_context_key "ifix:pk.sh"
 iwant "pc_lanes_coverage (unquoted path)" pc_lanes_coverage "lane-missing hook ifix:dg"
 ihooks 'sh '
 iwant "pc_hook_exec names a missing script (sh)" pc_hook_exec "ifix/hooks/missing.sh missing or not executable"
@@ -268,7 +270,7 @@ rm -rf "$QR"
 
 # ---- pc_shared_blocks ------------------------------------------------------------
 B="$T/_blocks"; mkdir -p "$B" "$T/blk/hooks"
-cp templates/blocks/state-root.md templates/blocks/bash-write-targets.md templates/blocks/bash-write-chunks.md templates/blocks/plugin-state.md templates/blocks/prompt-shape.md "$B/"
+cp templates/blocks/state-root.md templates/blocks/bash-write-targets.md templates/blocks/bash-write-chunks.md templates/blocks/plugin-state.md templates/blocks/prompt-shape.md templates/blocks/human-prompt.md "$B/"
 { echo '#!/bin/bash'; cat "$B/state-root.md" "$B/prompt-shape.md"; echo 'exit 0'; } > "$T/blk/hooks/good.sh"
 { echo '#!/bin/bash'; sed 's/return 1$/return 2/' "$B/prompt-shape.md"; echo 'exit 0'; } > "$T/blk/hooks/prompt-edited.sh"
 { echo '#!/bin/bash'; awk '/^cc_prompt_frame\(\) \{/,/^}/' "$B/prompt-shape.md"; echo 'exit 0'; } > "$T/blk/hooks/prompt-one.sh"
@@ -280,6 +282,7 @@ cp templates/blocks/state-root.md templates/blocks/bash-write-targets.md templat
 { echo '#!/bin/bash'; echo 'cc_bash_write_targets() { :; }'; } > "$T/blk/hooks/reimpl.sh"
 { echo '#!/bin/bash'; echo 'cc_bash_write_chunks() { :; }'; } > "$T/blk/hooks/reimpl-chunks.sh"
 { echo '#!/bin/bash'; sed 's/local key sum$/local key sun/' "$B/plugin-state.md"; echo 'exit 0'; } > "$T/blk/hooks/pstate-edited.sh"
+{ echo '#!/bin/bash'; sed 's/ "Caveat:",//' "$B/human-prompt.md"; echo 'exit 0'; } > "$T/blk/hooks/human-edited.sh"
 out=$(pc_shared_blocks "$T" "$B") || true
 case "$out" in
   *"blk/hooks/edited.sh state-root.md"*) pass "shared-blocks: an edited copy is named" ;;
@@ -316,6 +319,10 @@ esac
 case "$out" in
   *"blk/hooks/prompt-ask-edited.sh prompt-shape.md"*) pass "shared-blocks: a copy dropping a prompt-side auth word is named" ;;
   *) fail "shared-blocks: a copy dropping a prompt-side auth word is named" "got: ${out:-<empty>}" ;;
+esac
+case "$out" in
+  *"blk/hooks/human-edited.sh human-prompt.md"*) pass "shared-blocks: a human-prompt copy dropping an opening it skips is named" ;;
+  *) fail "shared-blocks: a human-prompt copy dropping an opening it skips is named" "got: ${out:-<empty>}" ;;
 esac
 case "$out" in
   *good.sh*) fail "shared-blocks: a verbatim copy stays clean" "flagged: $out" ;;

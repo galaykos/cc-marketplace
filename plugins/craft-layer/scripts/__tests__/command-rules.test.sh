@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# command-rules.test.sh — pins when /craft-layer:audit may offer a fix round, the content-source value for copy the user ordered invented, the Tailwind v4 `@source not` rule, and that no path a skill names is one an install lacks.
+# command-rules.test.sh — pins when /craft-layer:audit may offer a fix round, the content-source value for copy the user ordered invented, the Tailwind v4 `@source not` rule, and that no path a skill, command or agent names is one an install lacks.
 #   A text pin: it fails when a rule leaves the file, and cannot tell whether a model follows it.
 # Why, limits, history: rationale/derivations/plugin-craft-layer.md § plugins/craft-layer/scripts/__tests__/command-rules.test.sh
 set -u
@@ -64,6 +64,15 @@ done <<EOF
 $(find "$ROOT/skills" -name '*.md')
 EOF
 [ -z "$broken" ] && ok "paths: every ../ path resolves from its file, inside this plugin" || bad "paths: these do not resolve from their file inside this plugin:$broken"
+# A command or agent body is read from the user's project; the host expands the plugin root in it, so a plugin path carries that, and another plugin's file is named by its skill
+cited='`(skills/|references/|[a-z0-9-]+/references/|\.\.\.?/)'
+bare=$(cd "$ROOT" && grep -rnE "$cited" commands agents | sed -E "s/\`[a-z0-9-]+:[a-z0-9-]+\`('s)? \`references\/[^\`]*\`//g" | grep -E "$cited" | cut -d: -f1,2 | tr '\n' ' ')
+[ -z "$bare" ] && ok "paths: a command or agent names a plugin file by \${CLAUDE_PLUGIN_ROOT}, never a bare skills/, references/ or .../ path" || bad "paths: these resolve from the user's project, not the plugin: $bare"
+missing=""
+for p in $(cd "$ROOT" && grep -rhoE '\$\{CLAUDE_PLUGIN_ROOT\}/[^`" <>*]+' commands agents | sort -u); do
+  [ -e "$ROOT/${p#*\}/}" ] || missing="$missing $p"
+done
+[ -z "$missing" ] && ok "paths: every \${CLAUDE_PLUGIN_ROOT} path a command or agent names exists" || bad "paths: these name no file in this plugin:$missing"
 
 echo "command-rules: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

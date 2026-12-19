@@ -98,13 +98,13 @@ measured here — and the host's own dangerous-`rm` check flags it from CLI 2.1.
 file called `\`, so the deny costs nothing there), a
 top-level system directory, or a temp ROOT (`/tmp`, `/private/tmp`, `/var/tmp`,
 and their `/*` spellings — those hold every other process's scratch state, not
-just this session's) · `rm` of a secrets env file (`.env`, `.env.*`): named without a directory in
+just this session's) · `rm` of a secrets env file (`.env`, `.env.*`, any letter case; one this session created passes, see Limits): named without a directory in
 every state, and since 0.12.0 at any path when it exists, is no symlink, lies in no build directory and git has no clean copy; `cp`/`mv`/`install`/`ln`/`rsync`/`tee`
 or a truncating `>` onto an existing `.env`/`.env.*` git has no clean copy of
 (`.env.example` and its kin excluded), or onto a relative one after a `cd`;
 `artisan key:generate` over a set `APP_KEY` · `cd` into an absolute path that
 does not exist, not created earlier in the command, whose chain ends in `;` · `git clean -fdx`, `push --force`,
-`push --mirror`, `filter-branch`, `reflog expire`, `gc --prune=now`,
+`push --mirror` (or a prefix, `--mirr`), `filter-branch`, `reflog expire`, `gc --prune=now`,
 `update-ref -d` · `docker compose down -v`, `docker volume rm/prune` (an `rm` of volumes not there yet passes, below),
 `system prune -a|--volumes`, and since 0.12.0 `sail down -v`, `podman compose down -v`,
 `podman volume rm|remove|prune` · `kubectl delete namespace|pvc|statefulset` ·
@@ -116,8 +116,16 @@ does not exist, not created earlier in the command, whose chain ends in `;` · `
 `npm unpublish` · `mkfs`, `dd of=/dev/…`, redirects onto a raw device · fork bomb.
 
 **ask** — production-facing, or a loss git cannot undo, so the user is the right decider.
-Shared or production state: `push --force-with-lease` · `push --delete` and its empty-source refspec
-(`push origin :branch`; 0.11.0, a deny before) · `artisan migrate --force` ·
+Shared or production state: `push --force-with-lease` · `push --delete` (a prefix, `--de`, or `-d`) and its empty-source refspec
+(`push origin :branch`; 0.11.0, a deny before; since 0.13.0 a pass when the user's own latest message asks to
+delete, remove or drop each branch it deletes, in one clause (a sentence cut again at commas and "but") naming the exact
+branch and the remote by its name, or by the word remote when the repository has only that remote or it is the branch's
+upstream; `remote/branch` names a remote-tracking ref, not the remote. No, not, never, n't, nor, cannot, a condition
+(if, unless, should), keep, leave, locally, wait, cancel, hold off, nevermind or stop anywhere in the message, the branch
+names aside, keeps the ask, and a question counts only with can, could, would or will you, or please. A slash command the
+user typed counts by its arguments. A tool result, a notification, a relayed `<hc from=…>` prompt (a slash command's tags
+inside one too), a compaction summary, a message opening with other markup and a subagent's prompt are not the user's;
+IDE context sent with a message is dropped first) · `artisan migrate --force` ·
 `kubectl delete <pod>`, `helm uninstall`, `terraform apply -auto-approve`, `docker system prune` ·
 `npm publish`, and since 0.12.0 `pnpm publish`, `yarn publish` (`yarn workspace <name> publish` too),
 `cargo publish`, `twine upload`, `gem push` and `poetry publish` · `gh api -X|--method DELETE` on a sub-resource ·
@@ -266,7 +274,7 @@ listed as local (mysql and mariadb: `-u`, `-p`, `-D`, `-e`, `-N`, `-B`, `-s`, `-
 `-X`, `-q`, `-t`, `-A`, `-a`, `-e`, `-b`, `-E`, `-n`, `-x`, `-1`, `-w` and their long forms) and a plain name
 for the database; no `PG*`, `MYSQL*` or `MARIADB*` variable but `PGPASSWORD`, `PGUSER`, `MYSQL_PWD` handed to the exec, no `PGHOST`, `PGHOSTADDR`,
 `PGSERVICE`, `PGSERVICEFILE` or `MYSQL_HOST` in the container's env, and no statement holding a backslash,
-`://`, `host=` or the word `connect`, `connection`, `source`, `system`, `pager`, `program`, `server`,
+`://`, `host=` (spaces around `=` too) or the word `connect`, `connection`, `source`, `system`, `pager`, `program`, `server`,
 `federated`, `spider`, `install`, `dblink…` or `…fdw`; when that container keeps
 the client's data directory (`/var/lib/mysql`; `PGDATA`, else `/var/lib/postgresql/data`) on tmpfs
 (`docker run --tmpfs /var/lib/mysql`) with no volume or bind mount over or inside it; and `docker volume rm
@@ -274,7 +282,8 @@ the client's data directory (`/var/lib/mysql`; `PGDATA`, else `/var/lib/postgres
 command made. Both read the daemon as it stands before the command runs, so neither holds when the
 command may reach another daemon, runs elsewhere or can change what it reaches first: a `-c` or
 `--config` before a docker verb; a `-H`, `--host`, `--context`, `DOCKER_HOST`, `DOCKER_CONTEXT` or
-`DOCKER_CONFIG` anywhere in the command; any step of the whole command outside a list (`docker exec`,
+`DOCKER_CONFIG` anywhere in the command; a tool other than Bash (an MCP shell may run elsewhere); a docker read that
+has not answered in 3 s; a client named by its path (`/usr/bin/mysql`, read as SQL since 0.13.0); any step of the whole command outside a list (`docker exec`,
 `ps`, `logs`, `inspect`, `volume create|inspect|ls|rm`, `container exec|inspect|ls|logs`, `echo`, `printf`
 without `-v`, `true`, `sleep`, `test`, `cd`, `grep`, `head`, `tail`, `wc`, `cat`, `jq`, each optionally behind
 `timeout`), a later word naming `docker`, a pipe, a backtick, a `$` but `$?`, `( ) { } < * ? [`, a control byte,
@@ -285,7 +294,8 @@ down -v` is not looked up: a compose file under `/tmp` can carry a live project'
 often a variable, so its volumes stay denied.
 
 SQL text rules only fire when something in the command speaks SQL (a client
-binary, an ORM CLI, `tinker`). Otherwise `git commit -m "remove the drop table
+binary, an ORM CLI, `tinker`; since 0.13.0 also by a `/`, `./`, `../` or `~/` path among the command's own words,
+where a quoted "see /docs/mysql" is one word and names none). Otherwise `git commit -m "remove the drop table
 step"` reads as executed SQL. There a statement is read with no space before it too
 (0.12.0): after a `;` (`BEGIN;DROP …`), glued to a flag that carries SQL (`-c"…"`, `-e"…"`,
 `-Q"…"`, `--command=`, `--execute=`, `--eval=`, `--query=`, `--sql=`), or after the bracket of
@@ -432,10 +442,17 @@ set in the container's client option file (`my.cnf`, `pg_service.conf`); SQL ove
 quotes, in a heredoc, behind `sh -c` in the container or through a published port still denies. A
 FEDERATED or foreign table already in the tmpfs database, a `~/.psqlrc` or `my.cnf` in the container that
 connects elsewhere, and a program in another container that runs a file the statement wrote are not
-seen. The step list reads this command's text: a shell function or alias named `docker`, or named as a listed
-client or reader, is not seen. A secrets file a tool made earlier in the
-session is judged like any other (`rm .env.<tool>_override` by bare name is denied): its birth time
-cannot show who made it, since `sed -i` or an editor's safe-write gives a live `.env` a new one.
+seen, nor client config inside the container (an option file an earlier call wrote). `-e HOME=` or `PSQLRC=` handed to
+the exec refuses the pass. The step list reads this command's text: a shell function or alias named `docker`, or named as a listed
+client or reader, is not seen. A secrets file this session created with `Write` or a `>`/`>>` redirect may be removed
+while its device:inode:birth is the one the `PostToolUse` hook recorded under `CLAUDE_PLUGIN_DATA` and git tracks nothing
+there. The hook records only a file born no earlier than the second the call's `PreToolUse` listed it, so a live file
+moved onto the name (`mv .env.local .env.testing`) keeps its older birth and stays denied; birth time alone could not
+show who made a file, since `sed -i` or an editor's safe-write gives a live `.env` a new one, and a new inode drops the
+pass. One made by `cp`, `tee` or a script, behind a `cd`, with no data directory, or on a filesystem that keeps no
+birth time stays denied by name. A live file born in that same second and moved onto the name, an in-place edit of a
+session-made file (an editor that keeps the inode), and a record the agent itself writes into the data directory are not
+told apart. The remote branch delete pass reads the transcript's last 8 MiB, so a request older than that asks again.
 
 A silent pass therefore means "no known destructive shape matched", never "this
 command is safe". The guard raises the cost of an accident; it does not make

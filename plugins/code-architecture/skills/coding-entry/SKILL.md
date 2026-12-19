@@ -50,7 +50,7 @@ clarify nudge — it replaces it, and must carry the decision itself or the user
 guardrail by using the command.
 
 **Ask the ownership question first** — after the risk clause below, which is checked before
-every row except the whole-product and research ones: a risky ask needs a spec even when a
+every row except the idea, whole-product and research ones (each ends in a spec or writes no code): a risky ask needs a spec even when a
 row matches, and a risky bug goes to `/debugging:debug` first, its diagnosis then to
 `/taskmaster:task`. A deeper command may already own this shape of
 work, in which case the right move is to hand over, not to size the task. Only when no

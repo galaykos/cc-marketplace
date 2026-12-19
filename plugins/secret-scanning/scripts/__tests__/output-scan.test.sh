@@ -21,11 +21,11 @@ LONGVAL='aVeryLongSecretValue1234567890abcd'
 SLASHVAL='Kq7Zt9Wm2Rp4/Lx8Vn3Bc6Qz1Yw5Tu0Xs'
 PROJ="$TMP/proj"; mkdir -p "$PROJ/plugins/secret-scanning/hooks"
 
-# payload <event> <tool> <jq expression for tool_response, or for error on a failure>
+# payload <event> <tool> <jq expression for tool_response, or for error on a failure>; TI, when set, is the tool_input
 payload() {
-  local key=tool_response; [ "$1" = PostToolUseFailure ] && key=error
-  jq -cn --arg ev "$1" --arg t "$2" --arg cwd "$PROJ" --argjson v "$3" \
-    '{session_id:"s1", transcript_path:"/tmp/t.jsonl", cwd:$cwd, hook_event_name:$ev, tool_name:$t, tool_input:{}} + {("'"$key"'"):$v}'
+  local key=tool_response ti=${TI:-}; [ "$1" = PostToolUseFailure ] && key=error; [ -n "$ti" ] || ti='{}'
+  jq -cn --arg ev "$1" --arg t "$2" --arg cwd "$PROJ" --argjson v "$3" --argjson ti "$ti" \
+    '{session_id:"s1", transcript_path:"/tmp/t.jsonl", cwd:$cwd, hook_event_name:$ev, tool_name:$t, tool_input:$ti} + {("'"$key"'"):$v}'
 }
 stdout_of() { jq -cn --arg s "$1" '{stdout:$s, stderr:"", interrupted:false}'; }
 run() { out=$(payload "$@" | env ${ENVS[@]+"${ENVS[@]}"} "$HOOK" 2>&1); }
@@ -78,6 +78,13 @@ fires  "a path-shaped value under a directory that is not there fires" "an assig
        "$(stdout_of "$(printf 'secret-%s: plugins/missing-dir/hooks/patterns' scanning)")"
 silent "an absolute path value whose directory exists stays silent" PostToolUse Bash \
        "$(stdout_of "$(printf 'secret_%s=%s/plugins/secret-scanning/hooks/patterns' file "$PROJ")")"
+
+PKEY="-----BEGIN RSA PRIVATE ""KEY-----"; FXKEY="$PROJ/tests/fixtures/key.pem"; TI=$(jq -cn --arg f "$FXKEY" '{file_path:$f}')
+read_of() { jq -cn --arg c "$1" --arg f "$FXKEY" '{type:"text", file:{filePath:$f, content:$c}}'; }
+silent "a bodiless key header Read from tests/fixtures stays silent" PostToolUse Read "$(read_of "$PKEY")"
+fires  "the same file with a real-looking key body still fires" "a private key block" PostToolUse Read \
+       "$(read_of "$(printf '%s\n%s\n%s' "$PKEY" MIIBOgIBAAJBAKj34GkxFhD90vcNLYLInFEX6Ppy1tPf9Cnzj4p4WGeKLs1Pt8Qu Wm2Rp4Lx8Vn3Bc6Qz1Yw5Tu0XsKq7Zt9AbCdEfGhIjKlMnOpQrStUvWxYz0123456)")"
+TI=
 
 ENVS=(CC_SECRET_OUTPUT_SCAN=off)
 silent "CC_SECRET_OUTPUT_SCAN=off silences it" PostToolUse Bash "$(stdout_of "$AWS")"

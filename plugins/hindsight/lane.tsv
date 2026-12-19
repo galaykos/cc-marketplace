@@ -4,3 +4,4 @@
 # yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
 # Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
 hindsight:transcript-miner	agent	review	session-transcript-mining	dispatched by the /hindsight:harvest fan-out, one per selected session JSONL	-
+hindsight:harvest	skill	review	cross-session-friction-harvest	/hindsight:harvest runs, or the user asks what keeps going wrong across past sessions: recurring friction proposed as CLAUDE.md rules, memory entries and skill ideas on approval	-

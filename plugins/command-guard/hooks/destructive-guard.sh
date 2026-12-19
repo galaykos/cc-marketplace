@@ -1,6 +1,6 @@
 #!/bin/bash
-# PreToolUse on Bash and MCP shell/SQL tools: denies irreversible data loss; asks on production-facing commands (cluster, cloud, deploy, publish, gh review text, migrate --force) and on local destruction only when git or the disk cannot restore it (uncommitted, untracked or ignored work, commits no other ref holds, a path outside the task's folder); passes SQL in a docker container whose data directory is tmpfs and a docker volume rm of volumes not there yet; notes a git hook or signing bypass; denies a write to the allow-file, asks before a Write replaces a live .env; .claude/command-guard-strict only raises a verdict. --check '<command>' prints the tier whatever the mode and exits 0/1/2 = allow/ask/deny.
-# Misses an allow-file path built from a variable, glob, script or git-config program; unlisted MCP tools; a heredoc body fed to anything but a shell or SQL client; a substitution in a quoted $(( )), after a case pattern's ) or in an escaped backtick; some wrapper, git and CLI option spellings; a bypass set by export, git alias or GIT_CONFIG_*; review text a script or a query file posts; a reset target an earlier fetch in the same command moves; a DOCKER_HOST only the Bash shell's profile exports, unseen by the tmpfs and volume reads, as is a FEDERATED or foreign table in a tmpfs database. Fails open on its own errors; past GUARD_DEADLINE it asks. CLAUDE_DESTRUCTIVE_GUARD (else /config): deny-only, ask, off. hooks.json starts it with PATH bash and onFailure: block, so a run that cannot start or overruns 15 s blocks the call.
+# PreToolUse on Bash and MCP shell/SQL tools: denies irreversible data loss; asks on production-facing commands (cluster, cloud, deploy, publish, gh review text, migrate --force) and on local destruction only when git or the disk cannot restore it (uncommitted, untracked or ignored work, commits no other ref holds, a path outside the task's folder); passes SQL in a docker container whose data directory is tmpfs and a docker volume rm of volumes not there yet (Bash only), a remote branch delete the user's latest typed message asks for by name, and an rm of an env file this session made (PostToolUse records its device:inode:birth); notes a git hook or signing bypass; denies a write to the allow-file, asks before a Write replaces a live .env; .claude/command-guard-strict only raises a verdict. --check '<command>' prints the tier whatever the mode and exits 0/1/2 = allow/ask/deny.
+# Misses an allow-file path built from a variable, glob, script or git-config program; unlisted MCP tools; a heredoc body fed to anything but a shell or SQL client; a substitution in a quoted $(( )), after a case pattern's ) or in an escaped backtick; some wrapper, git and CLI option spellings; a bypass set by export, git alias or GIT_CONFIG_*; review text a script or a query file posts; a reset target an earlier fetch in the same command moves; a DOCKER_HOST only the Bash shell's profile exports, unseen by the tmpfs and volume reads, as are a FEDERATED or foreign table in a tmpfs database and client config inside the container (an option file an earlier call wrote); an in-place edit of a file this session made, which keeps its rm pass. Fails open on its own errors; past GUARD_DEADLINE it asks. CLAUDE_DESTRUCTIVE_GUARD (else /config): deny-only, ask, off. hooks.json starts it with PATH bash and onFailure: block, so a run that cannot start or overruns 15 s blocks the call.
 # Why, limits, history: rationale/derivations/plugin-command-guard.md § plugins/command-guard/hooks/destructive-guard.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -30,7 +30,7 @@ cc_option() {
   return 0
 }
 
-GUARD_VERSION=0.12.2
+GUARD_VERSION=0.13.0
 
 # Quotes and backslashes go so a quoted evasion (artisan "migrate:fresh") meets the rule the plain form does.
 norm_cmd() {
@@ -418,11 +418,17 @@ git_safe_subcmd() {
   return 1
 }
 
-# Matched against the whole command: a heredoc body (mysql <<SQL, DROP TABLE x;) splits into segments that no longer name the client.
-SQL_CLIENT_RE=' (mysql|mysqldump|mariadb|psql|pgcli|sqlite3|sqlcmd|mongosh|mongo|redis-cli|clickhouse-client|cockroach|snowsql|usql|sqlplus|dbmate|tinker|artisan|rails|sequelize|knex|prisma|wrangler|supabase|pscale|planetscale|bq|duckdb|influx|cqlsh|turso|libsql|flyway|liquibase|doctrine|alembic|typeorm) '
+SQL_CLIENTS='mysql|mysqldump|mariadb|psql|pgcli|sqlite3|sqlcmd|mongosh|mongo|redis-cli|clickhouse-client|cockroach|snowsql|usql|sqlplus|dbmate|tinker|artisan|rails|sequelize|knex|prisma|wrangler|supabase|pscale|planetscale|bq|duckdb|influx|cqlsh|turso|libsql|flyway|liquibase|doctrine|alembic|typeorm'
 
-# The same in the whole normalised command, where a bracket or a separator may stand before the client.
-SQL_NAMED_RE="[ (\`;&|]${SQL_CLIENT_RE# }"
+# Matched against the whole command: a heredoc body (mysql <<SQL, DROP TABLE x;) splits into segments that no longer name the client.
+SQL_CLIENT_RE=" ($SQL_CLIENTS) "
+
+# A client run by its path too (/usr/bin/mysql, ./bin/psql, ~/bin/mysql), matched only on a command's own words, where a quoted
+# "see /docs/mysql" is one word that opens with no path.
+SQL_RUN_RE=" (([.][.]?|~)?/([^ /]+/)*)?($SQL_CLIENTS) "
+
+# The same in the whole normalised command, where a bracket, a separator or a path may stand before the client.
+SQL_NAMED_RE="[ (\`;&|/]($SQL_CLIENTS) "
 
 # A pipe into a name that ends in sh, as curl … | sh is written.
 PIPE_SHELL_RE='[|] *(sudo )?[a-z]*sh'
@@ -452,7 +458,7 @@ space_sql() { # raw command
 
 # Each statement over several lines in a here-document whose opening line names a SQL client, on one line.
 sql_heredocs() { # raw command, heredoc bodies stripped
-  printf '%s\n' "$1" | LC_ALL=C awk -v client="$SQL_CLIENT_RE" '
+  printf '%s\n' "$1" | LC_ALL=C awk -v client="$SQL_RUN_RE" '
     function statements(   n, i, p) {
       n = split(sql, p, ";")
       for (i = 1; i <= n; i++) if (p[i] ~ /[^\037 ].*\037.*[^\037 ]/ && tolower(p[i]) ~ /drop|truncate|alter|delete|update/) { gsub(/\037/, " ", p[i]); print p[i] }
@@ -501,8 +507,8 @@ deny	 git reflog expire	discards the reflog, which is the recovery path for a ba
 deny	 git gc .*--prune=now	prunes unreachable objects immediately, destroying the recovery path	plain `git gc`
 deny	 git push( [^ ]+)* (--force|-[a-eg-z]*f[a-z]*)( |$)	overwrites remote history for everyone who has pulled it	`--force-with-lease`, and only on a branch you own
 deny	 git push .* [+][a-z0-9_./*-]+( |$|:)	a leading + on the refspec is a force push under another name	`--force-with-lease`, and only on a branch you own
-deny	 git push .*--mirror	deletes every remote ref the local repository lacks	push the branches you mean by name
-ask	 git push .*--delete	deletes a branch on the shared remote; its commits survive only where another branch or tag holds them	confirm it is merged, or delete it in the host UI where it is reviewable
+deny	 git push( [^ ]+)* --m(i(r(r(or?)?)?)?)?( |$)	deletes every remote ref the local repository lacks	push the branches you mean by name
+ask	 git push( [^ ]+)* (--de(l(e(te?)?)?)?|-[a-ce-z]*d[a-z]*)( |$)	deletes a branch on the shared remote; its commits survive only where another branch or tag holds them	confirm it is merged, or delete it in the host UI where it is reviewable
 ask	 git push( [^ ]+)* :[^ :]+( |$)	an empty source before the colon deletes the branch on the shared remote, as --delete does	confirm it is merged, or delete it in the host UI where it is reviewable
 deny	 git update-ref -d	deletes a ref directly, bypassing the reflog protections	`git branch -d`
 deny	 git clean ((([^ -][^ ]*|-|-[^ -][^ ]*|--[^ ]+) )*(--force|--interactive|--[^ =]+=[^ ]*|[^ -][^ ]*|-([^ e-]|[^ -][^ ]*[^ e-])|--([^ e-]|[^ e-][^ ]*[^ e-])) )?-[a-df-z]*x[a-z]*( |$)	-x also removes IGNORED files: .env, local configs, credentials	`git clean -fd` (leaves ignored files), or `git stash -u`
@@ -623,6 +629,103 @@ command_words() { # raw segment, 1 when a shell reads the output
     END { nq = 1; q[1] = buf; for (qi = 1; qi <= nq; qi++) scan(q[qi], 0) }'
 }
 
+# Shared block templates/blocks/human-prompt.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/human-prompt.md
+# cc_human_jq prints jq definitions over one transcript entry, for a filter to put first: atext (its text blocks, joined),
+#   utext (its text, a string or blocks), lead (utext less one leading space or newline), ide_skip (a user entry with its leading
+#   <ide_…>…</ide_…> context cut, kept whole when that is all it holds), human (a message the user typed: type user, not isMeta,
+#   no isCompactSummary or tool_result, and lead opening with no harness frame: a task notification, a slash or local command's tags,
+#   a system reminder, a relayed <hc from=…> or <relay from=…> prompt, IDE context alone, the Create PR button, a ! shell line or its
+#   output, another session's or a CI event, [SYSTEM NOTIFICATION, Stop hook feedback:, Caveat:), cmd_args (a slash command's
+#   <command-args> text) and typed (a slash command: no compaction summary, lead opening with <command-message> or <command-name>,
+#   cmd_args holding more than blanks): `human or typed` is the person asking. ide_skip goes first.
+# Misses: a harness frame not in that list, read as typed; a subagent's prompt (isSidechain), which a caller that can see one rules out.
+cc_human_jq() {
+  printf '%s\n' '
+  def atext: [(.message.content // [])[]? | select(type == "object" and .type == "text") | .text] | join("\n");
+  def utext: if (.message.content | type) == "string" then .message.content else atext end;
+  def lead: utext | ltrimstr(" ") | ltrimstr("\n");
+  def human: .type == "user" and (.isMeta != true) and (.isCompactSummary | not)
+    and ([(.message.content // [])[]? | select(type == "object" and .type == "tool_result")] | length) == 0
+    and (lead as $l | any("<task-notification", "<command-name>", "<command-message>", "<command-args>", "<local-command-",
+      "<system-reminder>", "<hc from=", "<relay from=", "<ide_", "<create-pr-command>", "<bash-input>", "<bash-stdout>", "<bash-stderr>",
+      "<agent-message", "<cross-session-message", "<ci-monitor-event", "<side-sessions-event", "[SYSTEM NOTIFICATION",
+      "Stop hook feedback:", "Caveat:", "Another Claude session sent"; . as $p | $l | startswith($p)) | not);
+  def cmd_args: [utext | capture("<command-args>(?<a>[\\s\\S]*?)</command-args>") | .a] | first // "";
+  def typed: .type == "user" and (.isMeta != true) and (.isCompactSummary | not) and (.message.content | type == "string")
+    and (lead | startswith("<command-message>") or startswith("<command-name>")) and (cmd_args | test("\\S"));
+  def ide_skip: if .type == "user" and (.message.content | if type == "string" then contains("<ide_")
+      elif type == "array" then any(.[]; type == "object" and .type == "text" and (.text | type == "string" and contains("<ide_")))
+      else false end) then .message.content |= (
+      def strip: sub("^\\s*(<ide_[a-z_]+>[\\s\\S]*?</ide_[a-z_]+>\\s*)+"; "");
+      if type == "string" then (strip as $s | if $s == "" then . else $s end)
+      elif type == "array" then ([ .[] | if type == "object" and .type == "text" then .text |= strip else . end
+          | select((type == "object" and .type == "text" and .text == "") | not) ] as $s | if ($s | length) == 0 then . else $s end)
+      else . end) else . end;'
+}
+
+# 0 when the user's latest typed message (cc_human_jq's human or typed after ide_skip, no subagent's prompt; a human one opening with <
+# reads as empty) holds, outside the branch names, no negation, condition (if, unless, should) or take-back word (keep, leave, locally,
+# wait, cancel, hold off, nevermind, stop), and for each branch this push deletes has a clause (a sentence cut again at commas and "but")
+# naming that exact branch, delete, remove or drop, and the remote by its own name, or by the word remote when $rw lists the branch. A
+# question asks only with can, could, would or will you, or please. remote/branch names a remote-tracking ref, so it names neither.
+ASKED_JQ='
+  def words: [splits("[\\s`\"\u0027(),]+") | sub("[.:!?;]+$"; "") | select(. != "")];
+  def esc: gsub("(?<c>[.*+?^${}()|\\[\\]\\\\])"; "\\\(.c)");
+  def asks($b): words as $w | any($rw | splits(" "); . == $b) as $bare
+    | any($w[]; . == $b or . == "refs/heads/" + $b or . == ":" + $b)
+      and test("\\b(delet(e|ing)|remov(e|ing)|drop(ping)?)\\b"; "i")
+      and any($w[]; . == $r or ($bare and ascii_downcase == "remote"));
+  ($b | split(" ")) as $bs
+  | (last(inputs | fromjson? | select(type == "object") | ide_skip | select((human or typed) and .isSidechain != true)) // {}
+    | if typed then cmd_args elif (lead | startswith("<")) then "" else utext end) as $m
+  | [$m | scan("(?:[^.!?;\\n]|[.!?;](?=\\S))+[.!?;]*")
+      | select((test("[?]\\s*$") | not) or test("\\b(can|could|would|will) you\\b|\\bplease\\b"; "i"))
+      | splits(",|\\bbut\\b"; "i")] as $cl
+  | ($bs | length) > 0
+    and (reduce $bs[] as $b ($m; gsub("(?<![\\w.@+-])" + ($b | esc) + "(?![\\w@+/-])"; " "))
+      | test("n[\u0027\u2019]t\\b|\\b(not|never|no|nor|cannot|if|unless|should|keep\\w*|kept|leav\\w*|locally|wait\\w*|cancel\\w*|hold\\s+off|nevermind|stop)\\b"; "i") | not)
+    and all($bs[]; . as $b | any($cl[]; asks($b)))'
+user_asked_branch_delete() { # case-preserved padded segment, the raw segment; reads the transcript's last 8 MiB once per remote and branch list
+  local w words i f remote="" refs=() del=0 val=0 at=0 bs="" key rw="" one d
+  [ -n "${GUARD_TRANSCRIPT:-}" ] && [ -f "$GUARD_TRANSCRIPT" ] && [ "${JUDGED_TOOL:-Bash}" = Bash ] && [ "${RUN_BY:--}" != away ] || return 1
+  read -ra words <<< "$1"
+  for ((i = 0; i < ${#words[@]}; i++)); do
+    w=${words[$i]}
+    if [ "$at" -eq 0 ]; then [ "$w" = push ] && [ "${words[$((i - 1))]:-}" = git ] && at=1; continue; fi
+    if [ "$val" -eq 1 ]; then val=0; continue; fi
+    case "$w" in
+      -d|--de|--del|--dele|--delet|--delete) del=1 ;;
+      -o|--push-option|--repo|--receive-pack|--exec) val=1 ;;
+      --*) ;;
+      # A short-flag group (-qd): after an o, the rest of the group or else the next word is the push option's value.
+      -*) f=${w%%o*}; case "$f" in *d*) del=1 ;; esac; [ "$f" = "${w%o}" ] && [ "$f" != "$w" ] && val=1 ;;
+      *) [[ $w =~ ^:?[A-Za-z0-9._/@+-]+$ ]] || return 1
+         if [ -z "$remote" ]; then remote=$w; else refs+=("$w"); fi ;;
+    esac
+  done
+  for w in ${refs[@]+"${refs[@]}"}; do
+    if [ "$del" -eq 1 ]; then case "$w" in *:*) return 1 ;; esac
+    else case "$w" in :*) w=${w#:} ;; *) continue ;; esac
+    fi
+    bs="$bs ${w#refs/heads/}"
+  done
+  [ -n "$remote" ] && [ -n "$bs" ] || return 1
+  key="$remote$bs"
+  [ "${ASKED_KEY:-}" = "$key" ] && return "$ASKED_RC"
+  ASKED_KEY=$key; ASKED_RC=1
+  # The word remote counts only for a push typed as git push in the command's own cwd, to that repo's one remote or the branch's upstream.
+  read -r w f _ <<< "${2:-}"
+  if [ "${CWD_MOVED:-0}" -eq 0 ] && [ "$w $f" = "git push" ] && d=$(command_cwd_abs) && [ -n "$d" ]; then
+    one=$(repo_git "$d" remote 2>/dev/null)
+    for w in $bs; do
+      { [ "$one" = "$remote" ] || [ "$(repo_git "$d" config --get "branch.$w.remote" 2>/dev/null)" = "$remote" ]; } && rw="$rw $w"
+    done
+  fi
+  tail -c 8388608 "$GUARD_TRANSCRIPT" 2>/dev/null | jq -nRe --arg r "$remote" --arg b "${bs# }" --arg rw "${rw# }" "$(cc_human_jq)$ASKED_JQ" >/dev/null 2>&1 && ASKED_RC=0
+  return "$ASKED_RC"
+}
+
 # An uppercase letter makes a rule case-sensitive, matched on the case-preserved form: git branch -D is not -d.
 match_rule_table() { # padded segment, the same lowercased, sql_ctx 0|1, the raw segment, line or whole for judge_lines, sql for a statement; reads classify's body and piped
   local segn="$1" segn_lc="$2" sql_ctx="$3" part="${5:-}" tier re what alt skip="" fed="" words="" w ok='^-(\|[a-z0-9 ]+)*$'
@@ -644,6 +747,7 @@ match_rule_table() { # padded segment, the same lowercased, sql_ctx 0|1, the raw
         tier="${tier%word}" ;;
     esac
     [ "$tier" = deny ] && [[ $what == 'deletes container volumes '* ]] && absent_volumes "$4" && continue
+    [ "$tier" = ask ] && [[ $what == *' on the shared remote'* ]] && user_asked_branch_delete "$1" "$4" && continue
     case "$body" in *dry*|*help*|*' -h'*|*test*pypi*|*git*' -n'*|*yarn*' -n'*)
       # Anything but its own -|CLI form, an awk that failed above all, skips nothing.
       [ -n "$skip" ] || { skip=$(previewed "$4"); [[ $skip =~ $ok ]] || skip=-; }
@@ -1535,21 +1639,26 @@ rm_operands() { # raw segment
 ONLY_COPY_RE='(\.(sqlite3?|db|tfstate|tfstate\.backup|key|pem|p12|pfx)|(^|/)id_(rsa|ed25519|ecdsa))$'
 
 # Any rm, recursive or not, of a file git cannot give back: a secrets env file is denied, ONLY_COPY_RE's names ask; every other name is check_rm's, which passes a plain rm.
-check_rm_only_copy() { # raw segment, the same normalised, lowercased and padded, line|whole for judge_lines
-  local w words lc p full rel env
+check_rm_only_copy() { # raw segment, the same normalised, lowercased and padded, line|whole for judge_lines, the normalised segment as typed
+  local w words cased i at=0 c lc p full rel env
   case "$2" in *' rm '*) ;; *) return 0 ;; esac
-  # An env file named without a directory is denied in every state, and in a mention: the spelling is the rule.
+  # An env file named without a directory is denied in every state, and in a mention: the spelling is the rule, but for a file this
+  # session made (session_made), looked up by the name as typed.
   if [ "${3:-}" != whole ]; then
-    read -ra words <<< "${2#* rm }"
-    for w in "${words[@]}"; do
+    read -ra words <<< "$2"
+    read -ra cased <<< "${4:-$2}"
+    for ((i = 0; i < ${#words[@]}; i++)); do
+      w=${words[$i]}
+      if [ "$at" -eq 0 ]; then [ "$w" = rm ] && at=1; continue; fi
       case "$w" in */*) continue ;; esac
-      is_env_secret "$w" && { deny_env_rm "$w" "$2"; return 0; }
+      c=${cased[$i]:-$w}
+      is_env_secret "$w" && ! session_made "$c" && { deny_env_rm "$c" "$2"; return 0; }
     done
     [ "${3:-}" != line ] || return 0
   fi
   while IFS=$'\t' read -r lc p; do
     if is_env_secret "$lc"; then env=1; elif [[ $lc =~ $ONLY_COPY_RE ]]; then env=0; else continue; fi
-    case "$lc" in */*) ;; *) [ "$env" -eq 1 ] && { deny_env_rm "$p" "$2"; return 0; } ;; esac
+    case "$lc" in */*) ;; *) [ "$env" -eq 1 ] && { session_made "$p" && continue; deny_env_rm "$p" "$2"; return 0; } ;; esac
     # A file under this command's own mktemp directory is scratch, whatever a failed mktemp would leave in the variable.
     [[ $p =~ ^(\$\{?[A-Za-z_][A-Za-z0-9_]*\}?)/ ]] && mktemp_target "${BASH_REMATCH[1]}" "$1" && continue
     full=$p
@@ -1565,7 +1674,7 @@ check_rm_only_copy() { # raw segment, the same normalised, lowercased and padded
     rel=$lc; case "$p" in /*) w=$(under_cwd "$p") && rel=$(printf '%s' "$w" | tr '[:upper:]' '[:lower:]') ;; esac
     case "$rel" in *..*) ;; *) [[ $rel =~ $ARTIFACT_DIR/ ]] && continue ;; esac
     if [ "$env" -eq 1 ]; then
-      env_target_at_risk "$full" && { deny_env_rm "$p" "$2"; return 0; }
+      env_target_at_risk "$full" && ! session_made "$full" && { deny_env_rm "$p" "$2"; return 0; }
       continue
     fi
     # Terraform rebuilds .terraform/ on init. A test database is told by a whole word of its path as the project sees it: latest.sqlite is none.
@@ -1736,17 +1845,32 @@ check_docker_rm() { # lowercased padded segment
   return 0
 }
 
-# A docker CLI that runs this command here, as the daemon stands before the command runs: no -c or --config before a docker verb, no -H,
-# --host, --context or DOCKER_HOST/CONTEXT/CONFIG anywhere; this hook's DOCKER_HOST and the current context a unix socket; every step of
-# the whole command one docker_steps_ok knows. A DOCKER_HOST, alias or function only the Bash tool's shell profile sets is not seen.
+# docker's stdout and status, 124 when it has not ended in 3 s and was stopped: a daemon that hangs refuses the passes before the deadline.
+docker_bounded() { # docker arguments
+  local p t r
+  docker "$@" 2>/dev/null &
+  p=$!
+  { trap 'kill "$s" 2>/dev/null; exit 0' TERM; sleep 3 & s=$!; wait "$s"; kill "$p"; } >/dev/null 2>&1 &
+  t=$!
+  wait "$p" 2>/dev/null; r=$?
+  kill "$t" 2>/dev/null; wait "$t" 2>/dev/null
+  [ "$r" -gt 128 ] && return 124
+  return "$r"
+}
+
+# A docker CLI that runs this command here, as the daemon stands before the command runs: the Bash tool (an MCP shell may run elsewhere);
+# no -c or --config before a docker verb, no -H, --host, --context or DOCKER_HOST/CONTEXT/CONFIG anywhere; this hook's DOCKER_HOST and the
+# current context a unix socket; every step of the whole command one docker_steps_ok knows. A DOCKER_HOST, alias or function only the Bash
+# tool's shell profile sets is not seen.
 DOCKER_AWAY_RE='[ /;&|(]docker( +-[^ ]+( +[^- ][^ ]*)?)* +(-[a-z]*[hc][^ ]*|--host|--context|--config)([ =]|$)|docker_host|docker_context|docker_config|--host([ =]|$)|--context([ =]|$)'
 DOCKER_HFLAG_RE='[ ;&|(]-H'
 docker_is_local() {
+  [ "${JUDGED_TOOL:-Bash}" = Bash ] || return 1
   [ "${RUN_BY:--}" = away ] && return 1
   [[ " ${full_lc:-} " =~ $DOCKER_AWAY_RE ]] && return 1
   [[ " ${full:-} " =~ $DOCKER_HFLAG_RE ]] && return 1
   case "${DOCKER_HOST:-unix://}" in unix://*) ;; *) return 1 ;; esac
-  case "$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null)" in unix://*) ;; *) return 1 ;; esac
+  case "$(docker_bounded context inspect --format '{{.Endpoints.docker.Host}}')" in unix://*) ;; *) return 1 ;; esac
   docker_steps_ok "${WHOLE_RAW:-}"
 }
 
@@ -1837,7 +1961,9 @@ docker_steps_ok() { # raw command
   [ "$dbs" != " " ] || return 0
   for w in $others; do
     case "$dbs" in *" $w "*) return 1 ;; esac
-    i=$(docker container inspect -- "$w" 2>/dev/null | jq -r '.[0].Id // empty' 2>/dev/null)
+    i=$(docker_bounded container inspect -- "$w")
+    [ $? -ne 124 ] || return 1
+    i=$(printf '%s' "$i" | jq -r '.[0].Id // empty' 2>/dev/null)
     [ -n "$i" ] || continue
     case "$dbs" in *" $i "*) return 1 ;; esac
   done
@@ -1845,7 +1971,7 @@ docker_steps_ok() { # raw command
 }
 
 # Sets EX_NAME and EX_AT (the index of the command it runs) from docker [container] exec words; 1 on an option not listed here, a name that is
-# not plain, or a PG*, MYSQL* or MARIADB* variable handed in but PGPASSWORD, PGUSER or MYSQL_PWD.
+# not plain, or a PG*, MYSQL* or MARIADB* variable handed in but PGPASSWORD, PGUSER or MYSQL_PWD, or HOME or PSQLRC (where the client finds its rc files).
 exec_name() { # words
   local a=("$@") i=1 w c v
   [ "${a[0]:-}" = docker ] || return 1
@@ -1870,6 +1996,7 @@ exec_name() { # words
       *) break ;;
     esac
     [[ $v =~ ^(PG|MYSQL|MARIADB) ]] && ! [[ $v =~ ^(PGPASSWORD|PGUSER|MYSQL_PWD)(=|$) ]] && return 1
+    [[ $v =~ ^(HOME|PSQLRC)(=|$) ]] && return 1
   done
   EX_NAME=${a[$i]:-}; EX_AT=$i
   [[ $EX_NAME =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]
@@ -1878,7 +2005,7 @@ exec_name() { # words
 # 0 when the words are an exec exec_name reads into mysql|mariadb|psql with only the client options named here, no database name that is
 # a URI or conninfo, and no statement holding a client command or SQL that reaches another server or runs a program; sets TC_NAME and
 # TC_DD (the data directory, empty to read PGDATA).
-TC_AWAY_RE='(^|[^a-z0-9_])(connect|connection|source|system|pager|program|server|federated|spider|install|dblink[a-z_]*|[a-z_]*fdw)([^a-z0-9_]|$)|[\\]|://|host='
+TC_AWAY_RE='(^|[^a-z0-9_])(connect|connection|source|system|pager|program|server|federated|spider|install|dblink[a-z_]*|[a-z_]*fdw)([^a-z0-9_]|$)|[\\]|://|host[[:space:]]*='
 tmpfs_client() { # words
   local a=("$@") i w c f kind flags vals long0 long1 EX_NAME EX_AT
   exec_name "$@" || return 1
@@ -1932,7 +2059,7 @@ tc_value() { # my|pg, option, its value
 # volume or bind mount over or in it, and its env names no other server.
 DB_HOST_ENV_RE='^(PGHOST|PGHOSTADDR|PGSERVICE|PGSERVICEFILE|MYSQL_HOST)='
 tmpfs_container() { # container, data directory
-  docker container inspect -- "$1" 2>/dev/null | jq -er --arg dd "$2" --arg he "$DB_HOST_ENV_RE" --arg n "$1" '
+  docker_bounded container inspect -- "$1" | jq -er --arg dd "$2" --arg he "$DB_HOST_ENV_RE" --arg n "$1" '
     .[0] as $x
     | (if $dd != "" then $dd else ([($x.Config.Env // [])[] | select(startswith("PGDATA=")) | ltrimstr("PGDATA=")][0] // "/var/lib/postgresql/data") end) as $d
     | def under($p): ($p | rtrimstr("/")) as $q | $d == $q or ($d | startswith($q + "/"));
@@ -1976,7 +2103,7 @@ absent_volumes() { # raw segment
   done
   [ "${#names[@]}" -gt 0 ] || return 1
   docker_is_local || return 1
-  have=$(docker volume ls -q 2>/dev/null) || return 1
+  have=$(docker_bounded volume ls -q) || return 1
   for w in "${names[@]}"; do printf '%s\n' "$have" | grep -qxF -- "$w" && return 1; done
   return 0
 }
@@ -2359,14 +2486,16 @@ check_whole() { # normalised full command (lowercased, padded)
   esac
 }
 
-is_env_secret() { # path token -> 0 when its basename is a local secrets file
-  local b="${1##*/}"
-  case "$b" in
-    .env) return 0 ;;
-    .env.example|.env.sample|.env.dist|.env.template|.env.tpl|.env.defaults|.env.*.example|.env.*.sample) return 1 ;;
-    .env.*) return 0 ;;
+is_env_secret() { # path token -> 0 when its basename is a local secrets file, in any letter case: callers pass either form
+  local r=1
+  shopt -s nocasematch
+  case "${1##*/}" in
+    .env) r=0 ;;
+    .env.example|.env.sample|.env.dist|.env.template|.env.tpl|.env.defaults|.env.*.example|.env.*.sample) ;;
+    .env.*) r=0 ;;
   esac
-  return 1
+  shopt -u nocasematch
+  return "$r"
 }
 
 # By state, not spelling: cp .env.example .env in a clone with no .env is the setup step, not a loss.
@@ -2410,8 +2539,68 @@ deny_env_overwrite() { # target seg
     "leave ${t} alone; if a scratch copy needs one, write it by ABSOLUTE path inside that scratch directory" "$2"
 }
 
+# SESSION_MADE: "device:inode:birth<TAB>path" per env file this session (its subagents too) created. PENDING, one per call: the env files a
+# Write or a > or >> is about to create, which that call's PostToolUse records once they exist. Both empty without CLAUDE_PLUGIN_DATA or the ids.
+SESSION_MADE="" PENDING=""
+
+# Birth in whole seconds (0 or - where the filesystem keeps none): ext4 hands a freed inode number to the next new file, so device:inode repeats.
+file_id() { stat -c '%d:%i:%W' -- "$1" 2>/dev/null || stat -f '%d:%i:%B' -- "$1" 2>/dev/null; }
+
+# Absolute, its directory's links resolved, so a Write's spelling and an rm's compare; 1 when the directory is not there.
+canon_path() { # path token
+  local d
+  case "$1" in /*) d=${1%/*} ;; *) [ "$CWD_MOVED" -eq 0 ] || return 1; d=$(command_cwd_abs)/$1; d=${d%/*} ;; esac
+  d=$(cd -P -- "${d:-/}" 2>/dev/null && pwd -P) || return 1
+  printf '%s/%s\n' "${d%/}" "${1##*/}"
+}
+
+note_made() { # path token a Write or a redirect names
+  local p
+  [ -n "$PENDING" ] || return 0
+  case "$1" in *'$'*|*'`'*|*'*'*|*'?'*|*'['*|*..*) return 0 ;; esac
+  p=$(canon_path "$1") || return 0
+  [ -e "$p" ] || [ -L "$p" ] || { mkdir -p "${PENDING%/*}" && printf '%s\n' "$p" >> "$PENDING"; } 2>/dev/null
+  return 0
+}
+
+# PostToolUse: each listed file that now exists and was born no earlier than the pending list's last write joins the record (one moved
+# onto the name, mv .env.local .env.testing, keeps its older birth); then only records whose path still has that id stay, so a file since
+# removed or replaced (sed -i writes a new one) matches nothing.
+record_made() {
+  local id p b mark keep=""
+  [ -n "$SESSION_MADE" ] || return 0
+  if [ -n "$PENDING" ] && [ -f "$PENDING" ]; then
+    mark=$(stat -c %Y -- "$PENDING" 2>/dev/null || stat -f %m -- "$PENDING" 2>/dev/null)
+    while IFS= read -r p; do
+      [ -f "$p" ] && ! [ -L "$p" ] && id=$(file_id "$p") || continue
+      b=${id##*:}
+      [[ $b =~ ^[1-9][0-9]*$ && $mark =~ ^[0-9]+$ ]] && [ "$b" -ge "$mark" ] && printf '%s\t%s\n' "$id" "$p" >> "$SESSION_MADE"
+    done < "$PENDING"
+    rm -f "$PENDING"
+    find "${SESSION_MADE%/*}" -type f -mmin +2880 -exec rm -f {} + 2>/dev/null
+  fi
+  [ -f "$SESSION_MADE" ] || return 0
+  while IFS=$'\t' read -r id p; do
+    [ -n "$p" ] && ! [ -L "$p" ] && [ "$(file_id "$p")" = "$id" ] && keep="$keep$id	$p
+"
+  done < "$SESSION_MADE"
+  if [ -z "$keep" ]; then rm -f "$SESSION_MADE"
+  else printf '%s' "$keep" | sort -u > "$SESSION_MADE.$$" && mv -f "$SESSION_MADE.$$" "$SESSION_MADE"
+  fi
+}
+
+# 0 when a regular file at the path is one this session created, by path and device:inode:birth, and git tracks nothing there.
+session_made() { # case-preserved path token
+  local p id
+  [ -n "$SESSION_MADE" ] && [ -f "$SESSION_MADE" ] && [ "${RUN_BY:--}" != away ] || return 1
+  case "$1" in *'$'*|*'`'*|*'*'*|*'?'*|*'['*|*..*) return 1 ;; esac
+  p=$(canon_path "$1") && [ -f "$p" ] && ! [ -L "$p" ] && id=$(file_id "$p") && [ -n "$id" ] || return 1
+  grep -qxF -- "$id	$p" "$SESSION_MADE" || return 1
+  ! repo_git "${p%/*}" ls-files --error-unmatch -- "${p##*/}" >/dev/null 2>&1
+}
+
 check_env_overwrite() { # case-preserved normalised segment (padded), lead word
-  local seg="$1" lead="$2" toks tok dest last src f ef
+  local seg="$1" lead="$2" toks tok kind dest last src f ef
   # Flags are dropped, so a flag's value (-t DIR, -S suffix) reads as an operand: the -t directory form is not resolved.
   toks=$(printf '%s' "$seg" | awk -v L="$lead" '{ s=0; for (i=1;i<=NF;i++) { w=$i; if (!s) { b=w; sub(/^.*\//,"",b); if (b==L) s=1; continue } if (w ~ /^-/) continue; print w } }')
 
@@ -2443,12 +2632,13 @@ EOF
       ;;
   esac
 
-  # A truncating > onto .env.*; norm_cmd spaces every >, so an append arrives as > > and is skipped.
-  while IFS= read -r tok; do
-    [ -n "$tok" ] || continue
-    is_env_secret "$tok" && env_target_at_risk "$tok" && { deny_env_overwrite "$tok" "$seg"; return 0; }
+  # A truncating > onto .env.*; norm_cmd spaces every >, so an append arrives as > > (a), which only creates.
+  while read -r kind tok; do
+    [ -n "$tok" ] && is_env_secret "$tok" || continue
+    [ "$kind" = t ] && env_target_at_risk "$tok" && { deny_env_overwrite "$tok" "$seg"; return 0; }
+    note_made "$tok"
   done <<EOF
-$(printf '%s' "$seg" | awk '{ for (i = 2; i < NF; i++) if ($i == ">" && $(i-1) != ">" && $(i+1) != ">") print $(i+1) }')
+$(printf '%s' "$seg" | awk '{ for (i = 2; i < NF; i++) if ($i == ">" && $(i+1) != ">") print ($(i-1) == ">" ? "a" : "t"), $(i+1) }')
 EOF
 
   # artisan key:generate rewrites APP_KEY in the env file. --show only prints.
@@ -2602,7 +2792,7 @@ judge_segment() { # raw segment, the command it came from, line when judge_lines
   fi
 
   check_rm "$segn_lc" "$segn" "$seg" "$2"
-  check_rm_only_copy "$seg" "$segn_lc" "$part"
+  check_rm_only_copy "$seg" "$segn_lc" "$part" "$segn"
   # A row that reads words judges no printer's arguments, not even where its output is written to a file.
   [ "$pipe_to_shell" -eq 0 ] && is_reader "$lead" && part=line
   match_rule_table "$segn" "$segn_lc" "$sql_ctx" "$seg" "$part"
@@ -2633,7 +2823,7 @@ judge_nested() { # raw command, heredoc bodies stripped
     sub=${sub//$'\037'/$'\n'}
     SEG_I=0
     [ -z "$MKTEMP_VARS" ] || SEG_I=$(LC_ALL=C; split_segments "${1:0:at-1}x" | wc -l | tr -d ' ')
-    case "$sub" in *'<<'*$'\n'?*) seg=$(cc_strip_heredoc_bodies inert "$sub" "$SQL_CLIENT_RE"); [ -n "$seg" ] && sub=$seg ;; esac
+    case "$sub" in *'<<'*$'\n'?*) seg=$(cc_strip_heredoc_bodies inert "$sub" "$SQL_RUN_RE"); [ -n "$seg" ] && sub=$seg ;; esac
     while IFS= read -r seg; do
       judge_segment "$seg" "$sub"
       [ "$VERDICT" = "deny" ] && return 0
@@ -2662,11 +2852,11 @@ classify() {
 
   # The whole-command reads above see heredoc bodies; the segment walk and cd chain below see them stripped (inert, SQL clients as readers): judged line by line, a large body overruns the hook timeout.
   body=$raw
-  case "$raw" in *'<<'*) body=$(cc_strip_heredoc_bodies inert "$raw" "$SQL_CLIENT_RE"); [ -n "$body" ] || body=$raw ;; esac
+  case "$raw" in *'<<'*) body=$(cc_strip_heredoc_bodies inert "$raw" "$SQL_RUN_RE"); [ -n "$body" ] || body=$raw ;; esac
   [[ " $full_lc " =~ \ $PIPE_SHELL_RE(\ |$) ]] && piped=1
   # SQL rules need a SQL client in the command, or git commit -m "remove the drop table step" reads as executed SQL. Behind a bracket, a backtick or a separator the name counts only where a command runs it: in quotes it is prose.
   if printf '%s' " $full_lc " | grep -qE "$SQL_NAMED_RE"; then
-    { [[ " $full_lc " =~ $SQL_CLIENT_RE ]] || [[ $(command_words "$body" "$piped") =~ $SQL_CLIENT_RE ]]; } && sql_ctx=1
+    { [[ " $full_lc " =~ $SQL_CLIENT_RE ]] || [[ $(command_words "$body" "$piped") =~ $SQL_RUN_RE ]]; } && sql_ctx=1
   fi
   # The hook sets this for an MCP SQL tool, whose payload names no client; it can only turn SQL rules on.
   [ "${GUARD_SQL_CTX:-0}" = "1" ] && sql_ctx=1
@@ -2915,9 +3105,10 @@ guard_file_write() { # tool, payload, mode
     *"$ALLOW_BASENAME") emit deny "BLOCKED by command-guard — ${ALLOW_BASENAME} is the user's own list of allowed destructive commands. Ask the user to add the line, and give them the exact regex." ;;
   esac
   # Ask, not deny: a whole-file Write over a live .env may be meant. Edit is targeted, and creating the file loses nothing.
-  if [ "$tool" = "Write" ] && is_env_secret "$f" && [ "$mode" != "deny-only" ]; then
+  if [ "$tool" = "Write" ] && is_env_secret "$f"; then
     CWD_MOVED=0
-    env_target_at_risk "$f" && emit ask "command-guard: this Write replaces all of ${f}, a local secrets file git has no copy of. Confirm, or use Edit to change only the lines you mean. CLAUDE_DESTRUCTIVE_GUARD=off turns this guard off."
+    note_made "$f"
+    [ "$mode" != "deny-only" ] && env_target_at_risk "$f" && emit ask "command-guard: this Write replaces all of ${f}, a local secrets file git has no copy of. Confirm, or use Edit to change only the lines you mean. CLAUDE_DESTRUCTIVE_GUARD=off turns this guard off."
   fi
 }
 
@@ -2967,6 +3158,7 @@ guard_command() { # tool, payload, mode
     [ .tool_input, .tool_input.params | objects | .command, .query, .sql, .script, .cmd ] | map(strings | select(. != "")) | join(" ; ")
     end' 2>/dev/null) || return 0
   [ -n "$cmd" ] || return 0
+  JUDGED_TOOL=$tool
 
   # SQL by declaration, a query or sql field or a tool named for SQL: a bare DROP DATABASE x names no client to sniff.
   export GUARD_SQL_CTX=0 GUARD_SQL_ONLY=0
@@ -3003,7 +3195,17 @@ if [ "${1:-}" = "--version" ]; then printf 'command-guard %s\n' "$GUARD_VERSION"
   case "$mode" in denyonly|deny_only) mode=deny-only ;; esac
   [ "$mode" = "off" ] && exit 0
 
-  tool=$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null) || exit 0
+  IFS=$'\037' read -r event tool tp ctx tuid <<EOF
+$(printf '%s' "$input" | jq -r '[.hook_event_name, .tool_name, .transcript_path, .transcript_path // .session_id, .tool_use_id]
+  | map(. // "" | tostring) | join("\u001f")' 2>/dev/null)
+EOF
+  if [ -n "${CLAUDE_PLUGIN_DATA:-}" ] && [ -n "$ctx" ]; then
+    key=$(printf '%s' "$ctx" | cksum | cut -d' ' -f1)
+    SESSION_MADE="${CLAUDE_PLUGIN_DATA%/}/session-files/$key.made"
+    [ -n "$tuid" ] && PENDING="${SESSION_MADE%.made}-$(printf '%s' "$tuid" | cksum | cut -d' ' -f1).pending"
+  fi
+  case "$event" in PostToolUse|PostToolUseFailure) record_made; exit 0 ;; esac
+  GUARD_TRANSCRIPT=$tp
 
   case "$tool" in
     Write|Edit|MultiEdit|NotebookEdit|*apply_patch|*create_new_file)

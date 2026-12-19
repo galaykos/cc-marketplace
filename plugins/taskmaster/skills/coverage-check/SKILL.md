@@ -103,8 +103,8 @@ matrix with its `Recommended:` line, each pick one of these options:
   at the surface / *Defer the surface* (move it to non-goals, re-approval) /
   *Accept as covered elsewhere* (record it in `## Coverage`).
 
-If any finding needs a choice, ask ONE AskUserQuestion batch (bare options when
-headless; at most four questions, overflow into a second batch):
+If any finding needs a choice, ask ONE AskUserQuestion batch (at most four questions,
+overflow into a second batch):
 
 - **Own question** for each finding whose recommendation is not a card edit — it
   accepts, reclassifies, defers or adds a criterion: its options, the recommended
@@ -116,6 +116,8 @@ headless; at most four questions, overflow into a second batch):
   "Walk through each"; the run starts after the card lints. Otherwise: "Apply the
   recommended resolutions?" → "Apply all (Recommended)" / "Walk through each".
   Walking through asks each as above; the handoff then asks to run.
+- **No user to ask** (headless): take each recommendation, as Goal mode does, and name
+  each on one `Taken without the user:` line below the matrix, for a later veto.
 
 Loop until every finding is resolved or explicitly accepted (a re-check finding gets
 the run-free ask; re-check only edited cards; zero findings ends it), then write the final

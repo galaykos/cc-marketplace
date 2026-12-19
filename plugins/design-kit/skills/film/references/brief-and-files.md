@@ -16,7 +16,7 @@ Fill what the user gave; decide the rest and log each choice with its reason in 
 | Reference video: a local MP4 | no breakdown |
 | Music: a local audio file | synthesized in code (`film.py music`) — say so; some viewers reject synthesized scores, so a supplied track is the user's call |
 | Sound: music + sfx / voice + music + sfx / silent | music + sfx. Voice needs a TTS tool with its key in an environment variable; without one, stop and say so |
-| Renderer: HyperFrames / Remotion | HyperFrames (Node 22+; `npx hyperframes init` in the workspace) |
+| Renderer: HyperFrames / Remotion | HyperFrames (Node 22.19+; `npx hyperframes init` in the workspace) |
 | Run mode: stop at every ⏸ / run to the end | stop at every ⏸ |
 
 A third-party TTS, music or SFX service is integration code: verify its current API docs before

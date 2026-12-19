@@ -188,7 +188,8 @@ test('expires the orders it is given', () => {
 });
 JS
 commit 'jobs: expire orders from the provider webhook'
-sed -i 's/  if (amountCents > order.paidCents) throw/  if (order.refundedCents + amountCents > order.paidCents) throw/' src/billing/refund.js
+sed 's/  if (amountCents > order.paidCents) throw/  if (order.refundedCents + amountCents > order.paidCents) throw/' src/billing/refund.js > src/billing/refund.js.new
+mv src/billing/refund.js.new src/billing/refund.js
 git add -A
 git -c user.name=fixture -c user.email=fixture@example.invalid commit -q \
   -m 'fix(refund): count earlier refunds in the over-refund guard' \

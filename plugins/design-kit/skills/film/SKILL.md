@@ -11,17 +11,22 @@ Run this section only when a new film starts; loaded mid-build, skip to the orde
 1. **Brief.** Fill the fields in `references/brief-and-files.md` from `$ARGUMENTS` and the
    conversation. Blanks are yours to decide: write each choice and its reason into `brief.txt`.
    Run mode: stop at every ⏸ (one AskUserQuestion, strongest option first, "(Recommended)") or
-   `--run-to-end` (take the strongest yourself and log why in `brief.txt`).
+   `--run-to-end` (take the strongest yourself and log why in `brief.txt`). Headless (`-p`, no TTY)
+   runs as `--run-to-end`, picks HyperFrames over Remotion, and ends at a missing product URL or a
+   login wall, saying what is needed.
 2. **Workspace.** Everything lives in `.cc-artifacts/design-kit/film/<slug>/` (resuming an older
    project's `.design-kit/film/<slug>/`: copy it there first); frames go in its `.frames/`, a
    dot directory the preview server neither lists nor watches.
 3. **Tools.** `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/film.py" doctor --renderer <r> --dir <ws>`.
    Exit 3 names what is missing: install it inside the workspace where you can, else stop and
    tell the user. The renderer's own skills carry its API — offer them, never assume them:
-   HyperFrames `npx skills add heygen-com/hyperframes`, Remotion `npx skills add remotion-dev/skills`.
+   HyperFrames `npx hyperframes skills update` (its Core Skills; `npx skills add heygen-com/hyperframes`
+   run by an agent has no picker and installs all ten), Remotion `npx remotion skills add` in a
+   Remotion project, else `npx skills add remotion-dev/skills`.
    **Remotion needs a paid company licence for a for-profit organisation over 3 employees** — ask
    before choosing it for one. Neither renderer → hand-rolled HTML under the frame contract below,
-   captured with the `seek(t)` loop in `references/picture-and-sound.md`.
+   captured with the `seek(t)` loop in `references/picture-and-sound.md`; `doctor` then reports
+   the renderer row missing, and every other row still binds.
 4. **Facts.** Pull every usable fact from the facts source into `facts.json` with its original
    sentence and link. Every on-screen line will trace to one.
 5. **Capture.** The product UI with a headless browser at 2x; the logo as SVG from the site,
@@ -81,7 +86,7 @@ URL. Picture and sound rules: `references/picture-and-sound.md`.
 ## Delivery
 
 One MP4 per format (H.264, yuv420p, `+faststart`, AAC 48 kHz), a music-only track,
-`film.py sheet <mp4> --frames 16` as the contact sheet, `brief.txt`, `facts.json`, `timing.json`,
+`film.py sheet <mp4> --frames 16 --out <ws>/sheet` as the contact sheet, `brief.txt`, `facts.json`, `timing.json`,
 `ledger.txt` with before/after numbers for every round. Then name the seconds the user should
 still watch and listen to themselves — every judgement no script makes.
 

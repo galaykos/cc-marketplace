@@ -354,6 +354,10 @@ expect 2 "dispatch check rejects an unknown kind" -- "$PS" dispatch check "$WS/p
 printf 'Review the diff `git diff main...ov/m1` against %s/skills/x/SKILL.md.\nYou are read-only: you write no file and run no command that changes the tree.\nMODEL: opus\nOne line per finding. RETURN `CLEAN` when none.\n' "$WS" > "$WS/p7r.md"
 expect 0 "dispatch check --kind reviewer passes the SKILL's template with no preamble" -- "$PS" dispatch check "$WS/p7r.md" --kind reviewer
 expect 0 "dispatch check --kind reader passes with no preamble" -- "$PS" dispatch check "$WS/p7r.md" --kind reader
+# dispatch-prompts.md's browser tester template is the fixture, with only MODEL and the skill path filled in: a template the gate refuses is sent reworded or not at all
+awk '/^## Browser tester/{f=1} f&&/^```$/{n++; if(n==2) exit; next} f&&n==1' "$here/../../skills/overseer/references/dispatch-prompts.md" \
+  | sed -e 's#^MODEL: <[^>]*>#MODEL: opus#' -e "s#^READ FIRST: <[^>]*>#READ FIRST: $WS/skills/x/SKILL.md#" > "$WS/p7w.md"
+expect 0 "the browser tester template passes dispatch check --kind reader" -- "$PS" dispatch check "$WS/p7w.md" --kind reader
 expect 2 "dispatch check (worker) still refuses a prompt with no preamble" -- "$PS" dispatch check "$WS/p7r.md"
 grep -q "preamble clause" "$WS/err" && ok || bad "worker refusal names the preamble"
 # followup kind: a message to a live worker — no preamble text, but it must say the preamble binds,

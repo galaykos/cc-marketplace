@@ -1,5 +1,5 @@
 #!/bin/bash
-# restore-notice.sh — UserPromptSubmit: for each row of <project root>/.cc-artifacts/design-kit/restores.jsonl with told:false, once, in every phase: "design-kit: the user restored <slug> to v<N>; re-read its source before editing.", or for a source:false row "… to v<N> (its bundle only: .src/<slug>/ still holds the newer source, …); ask before editing." where the row says .src/<slug>/ was there, else "(its bundle only: its source was not restored and still sits where it was bundled from, …)" (slug only as [a-z0-9-]{1,64}, N only a positive integer, else a count), said only after the rows are put back with told:true by one rename under .restores.lock; a file it cannot read or rewrite, or a link, gives no line. Off: CC_REMIND=off or CC_DESIGN_KIT_PICK=off (unset: /config options cc_remind / cc_design_kit_pick). Fails open; never blocks or reads the prompt.
+# restore-notice.sh — UserPromptSubmit: for each row of <project root>/.cc-artifacts/design-kit/restores.jsonl with told:false, once, in every phase: "design-kit: <slug> was restored to v<N>; re-read its source before editing.", or for a source:false row "… to v<N> (its bundle only: .src/<slug>/ still holds the newer source, …); ask before editing." where the row says .src/<slug>/ was there, else "(its bundle only: its source was not restored and still sits where it was bundled from, …)" (slug only as [a-z0-9-]{1,64}, N only a positive integer, else a count), said only after the rows are put back with told:true by one rename under .restores.lock; a file it cannot read or rewrite, or a link, gives no line. Off: CC_REMIND=off or CC_DESIGN_KIT_PICK=off (unset: /config options cc_remind / cc_design_kit_pick). Fails open; never blocks or reads the prompt.
 # Misses: a DESIGN_KIT_DIR elsewhere, a stray <subdir>/.cc-artifacts/design-kit/, a writer that appends without .restores.lock while the rows are rewritten (its row is lost), whether the model re-reads the source (agent-graded).
 # Why, limits, history: rationale/derivations/plugin-design-kit.md § plugins/design-kit/hooks/restore-notice.sh
 
@@ -110,11 +110,11 @@ def restored(p):
                 # A planted row: the slug and the number are printed only as a slug and a positive integer; anything else is counted.
                 if isinstance(s, str) and re.fullmatch(r"[a-z0-9-]{1,64}", s) and isinstance(v, int) and not isinstance(v, bool) and v > 0:
                     if r.get("source") is False and r.get("src_folder") is True:
-                        said.append("design-kit: the user restored %s to v%d (its bundle only: .src/%s/ still holds the newer source, and editing it replaces the restored page); ask before editing." % (s, v, s))
+                        said.append("design-kit: %s was restored to v%d (its bundle only: .src/%s/ still holds the newer source, and editing it replaces the restored page); ask before editing." % (s, v, s))
                     elif r.get("source") is False:
-                        said.append("design-kit: the user restored %s to v%d (its bundle only: its source was not restored and still sits where it was bundled from, and editing it replaces the restored page); ask before editing." % (s, v))
+                        said.append("design-kit: %s was restored to v%d (its bundle only: its source was not restored and still sits where it was bundled from, and editing it replaces the restored page); ask before editing." % (s, v))
                     else:
-                        said.append("design-kit: the user restored %s to v%d; re-read its source before editing." % (s, v))
+                        said.append("design-kit: %s was restored to v%d; re-read its source before editing." % (s, v))
                 else:
                     unnamed += 1
                 r["told"] = True

@@ -22,7 +22,8 @@ never answered from the digest. Before writing any MUI code:
    `@mui/x-*` separately: MUI X is versioned independently and its major need
    not equal Material UI's.
 2. Check the current docs for THAT major (https://mui.com/material-ui/ — the
-   version switcher and `/migration/` guides). A v5 or v6 pattern recited on a v9
+   version switcher and the per-major guide, `https://mui.com/material-ui/migration/upgrade-to-v<N>/`;
+   the bare `/migration/` index is a 404). A v5 or v6 pattern recited on a v9
    project is the most common defect: `Grid` props, deep imports, system props.
 3. When the component has a `slots` / `slotProps` API, use it instead of
    reaching inside with class selectors.

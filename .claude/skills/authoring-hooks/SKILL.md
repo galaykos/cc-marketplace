@@ -153,15 +153,23 @@ event and your script. Design for that:
 
 A hook firing once per file or context remembers with a marker file.
 Four rules; ignoring the first three shipped three broken hooks here at
-once, and ignoring the fourth is why no test noticed. Rules 1, 2 and 4
-are **gates** — `pc_context_key`, `pc_marker_key` and
-`pc_harness_payload` in `scripts/lib/plugin-checks.sh`, each wired
-blocking in `validate.sh`. Rule 3 is **agent-graded**: no script can see
-which branch a failed write should take.
+once, and ignoring the fourth is why no test noticed. Rules 2 and 4 are
+**gates** — `pc_marker_key` and `pc_harness_payload` in
+`scripts/lib/plugin-checks.sh`, wired blocking in `validate.sh`. Rules 1
+and 3 are **agent-graded**: `pc_context_key` fails only a hook whose comments
+promise one state per context and that never reads `agent_id`, blind to
+a scope left unworded, and no script can see which branch a failed write should take.
 
-- **Key on the context, not the session** — a subagent shares its
-  parent's `session_id` but has its own transcript, and PostToolUse is
-  the only channel reaching subagents: `.transcript_path // .session_id`.
+- **Choose the key's scope: session or context** — inside a subagent the
+  payload's `session_id` and `transcript_path` are both the parent's
+  (hooks docs § SubagentStop; probed on 2.1.353,
+  `rationale/derivations/plugin-skill-router.md` § 2026-12-19), and
+  `agent_id` names the subagent. `.transcript_path // .session_id` is one
+  key per session, its subagents included; add `.agent_id // ""` for one
+  per context. The subagent's own transcript is
+  `<transcript_path minus .jsonl>/subagents/agent-<id>.jsonl`, `<id>` being
+  `agent_id` without any `agent-` prefix; of the documented inputs only
+  SubagentStop's names it, as `agent_transcript_path`.
 - **Hash it before it becomes a filename** — that value is an absolute
   path, so raw interpolation names a file whose parents never existed
   and every write fails silently. Pipe through `cksum`.

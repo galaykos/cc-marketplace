@@ -21,15 +21,16 @@ fragments                         ← the word alone on a line: this slide revea
 
 Fenced code blocks (```lang) stay code on the slide and are written into the
 PPTX as monospace text. Inline `code`, **bold**, *italic* and [links](url) work
-everywhere — except that no external `src` OR `href` may reach the deck: a remote
-image or an `https://` link makes the build fail, because the deck must open offline
-and on the LAN. Put a URL in the speaker notes as plain text instead.
+everywhere — except that no external `src` OR `href` may reach the deck, because it must open
+offline and on the LAN: a link to `https://`, `http://` or `//` fails the build, and so does an
+image inside a line of text, which is read as a link. An image on its own line whose path is a URL
+is skipped with a warning, like a missing file. Put a URL in the speaker notes as plain text instead.
 
 ## What the builder enforces (exit 2)
 
 | Rule | Why |
 |---|---|
-| exactly one `# ` title | the title slide, the file name, the PPTX metadata |
+| a `# ` title (only the first counts; a later `# ` line renders as text) | the title slide, the file name, the PPTX metadata |
 | at least one `## ` slide | an empty deck is not a deck |
 | ≤ 6 visible lines per slide body (`--max-lines`, `--allow-long` to warn instead) | the rule the model breaks most; the notes carry the prose |
 | no external `src=`/`href=` in the output | self-contained: the PDF print and the phone-on-LAN path both depend on it |

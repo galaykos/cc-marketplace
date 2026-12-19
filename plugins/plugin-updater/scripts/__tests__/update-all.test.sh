@@ -162,16 +162,16 @@ lacks "run: no call for a missing folder" "$T/gone"$'\t' "$log"
 lacks "run: no call for a worktree" "$T/wt"$'\t' "$log"
 has "summary: updated" "updated          2" "$out"
 has "summary: already current" "already current  4" "$out"
-has "summary: skipped" "skipped          3" "$out"
-has "summary: failed" "failed           2" "$out"
+has "summary: skipped" "skipped          4" "$out"
+has "summary: failed" "failed           1" "$out"
 has "summary: need you" "need you         1" "$out"
 has "removed plugin: uninstall hint" "uninstall it: cd $T/proj1 && claude plugin uninstall gone@mk --scope local" "$out"
 has "removed plugin: the hint names --prune" "or run again with --prune" "$out"
 lacks "run without --prune: never uninstalls" $'\tplugin uninstall' "$log"
-has "up_to_date for another install is a failure" "the CLI checked another install of mism@mk" "$out"
+has "up_to_date for another install is skipped, not failed" "mism@mk  $T/proj2 (local)  not updatable from its folder: the CLI checked another install of mism@mk (it reports 2.0.0, this one records 1.0.0)" "$out"
 has "changed command is left to the person" "cd $T/proj2 && claude plugin update cmdp@mk --scope local" "$out"
 has "restart reminder" "Restart running Claude Code sessions" "$out"
-eq  "run: state records the counts, reported (a foreground run)" "completed=True reported=True updated=2 failed=2 needs_you=1 orphaned=1 worktree=1" \
+eq  "run: state records the counts, reported (a foreground run)" "completed=True reported=True updated=2 failed=1 needs_you=1 orphaned=1 worktree=1" \
     "$(state completed reported updated failed needs_you orphaned worktree)"
 eq  "run: lock released" "" "$(ls "$D/run.lock" 2>/dev/null)"
 
@@ -302,13 +302,14 @@ has "a marketplace whose name starts with builtin is not a built-in" "check     
 # --project and --scope project|local: built-ins still count as skipped, no other user-scope install is reached.
 python3 -I -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); json.dump(a+b, open(sys.argv[3], "w"))' "$T/list.json" "$T/list-builtin.json" "$T/list-both.json"
 LIST="$T/list-both.json" run --project "$T/proj2" --no-refresh
-has "built-ins under --project: counted as skipped" "skipped          5" "$out"
+has "built-ins under --project: counted as skipped, beside mism's" "skipped          6" "$out"
 has "built-ins under --project: the row is listed" "(5 install(s): cc-plugin-agents-md@builtin" "$out"
 eq  "built-ins under --project: the user scope still gets no call" "" "$(grep -- '--scope user' <<<"$log")"
 eq  "built-ins under --project: only that folder's two updates" 2 "$(updates)"
-for s in project local; do
+for sn in project:5 local:6; do
+  s=${sn%:*}
   LIST="$T/list-both.json" CWD="$T/proj2" run --scope "$s" --no-refresh
-  has "built-ins under --scope $s: counted as skipped" "skipped          5" "$out"
+  has "built-ins under --scope $s: counted as skipped, ${sn#*:} in all" "skipped          ${sn#*:}" "$out"
   eq  "built-ins under --scope $s: the user scope still gets no call" "" "$(grep -- '--scope user' <<<"$log")"
 done
 LIST="$T/list-both.json" run --dry-run --project "$T/proj2" --scope project --no-refresh
@@ -335,6 +336,18 @@ eq  "all skipped: exit 0" 0 "$rc"
 eq  "all skipped: no update call" 0 "$(updates)"
 has "all skipped: the summary counts them" "skipped          4" "$out"
 eq  "all skipped: state completed, nothing failed" "completed=True failed=0 orphaned=1 worktree=1" "$(state completed failed orphaned worktree)"
+
+# A folder with no .git of its own inside another repository: from there the CLI updates that repository's install, and uninstalling disables it.
+mkdir -p "$T/repo/.git" "$T/repo/fixtures/app"
+cat > "$T/list-nested.json" <<EOF
+[{"id":"alpha@mk","version":"1.0.0","scope":"local","projectPath":"$T/repo/fixtures/app"},
+ {"id":"gone@mk","version":"0.1.0","scope":"local","projectPath":"$T/repo/fixtures/app"}]
+EOF
+LIST="$T/list-nested.json" run --all --prune --no-refresh
+eq  "nested folder: exit 0" 0 "$rc"
+eq  "nested folder: no update or uninstall call, even under --prune" "" "$(grep -E 'plugin (update|uninstall) ' <<<"$log")"
+has "nested folder: skipped as one folder row" "$T/repo/fixtures/app  inside another git repository: run from here, the CLI updates that repository's install instead (2 install(s): alpha@mk, gone@mk)" "$out"
+eq  "nested folder: state counts it, nothing failed" "failed=0 nested=2" "$(state failed nested)"
 
 rm -rf "$D"
 hook() { : > "$T/log"; out=$(printf '{"source":"startup","cwd":"%s"}' "${CWD:-$T/proj1}" | "${clean_env[@]}" "$@" bash "$HOOK"); rc=$?; log=$(cat "$T/log"); }

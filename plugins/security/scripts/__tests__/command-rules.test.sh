@@ -20,6 +20,8 @@ order() { # <name> <text>...: each first occurs after the one before it
 has   "a user who ruled fixes out is asked nothing" "**The user said no fixes**: their request, or a brief it sent you to, asks for a report only or for nothing to change. Report and ask nothing;"
 order "the first rule that applies: no fixes, another command, asked for, headless, then the offer" "The first rule that applies settles it" "**The user said no fixes**" "**Another command ran this review**" "**The user already asked for fixes**" "**Headless**: bare instructions only." "offer remediation as a selectable choice (AskUserQuestion)"
 has   "an interactive review still offers remediation" '"Apply now, critical first" / "Report only"'
+has   "each finding line carries its severity and who can exploit it" '`path:line — severity — problem; who can exploit it and how — fix`'
+has   "a headless review prints the fixes and dispatches nothing" '**Headless**: bare instructions only. Print each fix as an instruction a later run can apply, and dispatch nothing.'
 
 echo "command-rules: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -60,8 +60,8 @@ discipline the marketplace uses everywhere a second opinion has value
 (spec-adversary, the deliberation panel): anchoring is removed at composition time,
 because it cannot be removed after.
 
-**Mechanical check (run it, don't self-certify):** write the brief to a scratch
-file and run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/brief-lint.sh" <file>`; rewrite
+**Mechanical check (run it, don't self-certify):** write the brief to
+`<project>/.cc-artifacts/approaches/consult-brief-<n>.txt` and run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/brief-lint.sh" <file>`; rewrite
 until it exits 0. Standing: recorded — nothing checks that the lint ran before dispatch.
 The lint catches conclusion PHRASING only — a hypothesis
 smuggled as a neutral fact ("the stale cache layer at src/cache.ts") still
@@ -69,7 +69,8 @@ passes, so a clean lint is necessary, never sufficient; reread for framing.
 
 ## Dispatch
 
-Spawn the `consultant` agent from this plugin with the brief as its prompt.
+Spawn the `consultant` agent from this plugin (`subagent_type: approaches:consultant`) with
+the brief as its prompt.
 One consultant per consult — never a panel, never a retry-for-a-better-answer.
 The house cost rule applies (task-runner's verification-panels: the default for
 any output is ONE reviewer); a user who wants adversarial voting composes
@@ -95,7 +96,8 @@ disagreeing with the consultant is a legitimate outcome and needs no defense.
 If the consultant returns empty, malformed, or errors out (model unavailable,
 dispatch failure), print the one-line notice "no advice returned" and continue
 normally. Never dead-end the session on a failed consult, never loop retries,
-never fabricate a take on the consultant's behalf.
+never fabricate a take on the consultant's behalf. No Agent tool (you are a subagent):
+return the linted brief to your caller instead; the consult is the caller's to run.
 
 ## When the nudge fired
 
@@ -106,8 +108,8 @@ is never a reason to consult by itself; the moment is.
 
 ## Beside the host's `/advisor`
 
-Claude Code's `/advisor` (extended in 2.1.300) also puts a stronger model beside the
-session, server-side, consulted mid-generation. It is cheaper to reach and needs no
+Claude Code's `/advisor` (present by 2.1.117; on Claude Platform on AWS since 2.1.300)
+also puts a stronger model beside the session, server-side, consulted mid-generation. It is cheaper to reach and needs no
 brief. What a consult keeps: the brief is blind and facts-only, so the consultant never
 sees the session's hypothesis — the advisor is consulted from inside the session's own
 conversation; the consultant reads the repo itself, read-only, and checks every claim; and

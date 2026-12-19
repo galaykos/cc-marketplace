@@ -111,12 +111,12 @@ Print one numbered table, all queries merged, deduplicated by
    nothing — re-ask for just the unmatched). No "recommended set" option
    exists here: nothing on skills.sh is vetted. For very long tables the
    TTY picker in `references/mechanics.md` is the unbounded alternative.
-   Headless: print the exact commands below and stop.
+   Headless: print the exact commands below, both of them, the `-l` listing step included, and stop.
 2. Preview before install — for each pick, fetch the skill's SKILL.md from
    the source repo (raw.githubusercontent.com, main then master) and show
    its frontmatter description plus body line count, so the user can
    interrupt a bad pick. Fetch failure: say the preview is unavailable and
-   name the source URL — the install still needs the user's go-ahead in
+   name the skill page URL — the install still needs the user's go-ahead in
    that case. Standing: this preview is recorded discipline, not a gate —
    no script blocks a skipped preview.
 3. Scan before install — per pick, run and show the output of

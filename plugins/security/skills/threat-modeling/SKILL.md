@@ -52,6 +52,16 @@ Every identified threat gets one of four dispositions — explicitly, not by sil
 - **Accept** — a documented decision that the risk is tolerable, with who accepted it.
   "Accept" by never having considered it is not acceptance.
 
+## The output: one row per threat
+
+Whatever the size, the artifact is this table, in the design doc or in chat:
+
+| # | Boundary / asset | STRIDE | Abuse case | Likelihood × impact (H/M/L) | Disposition | Control, or who accepted and why |
+|---|---|---|---|---|---|---|
+
+An `Accept` row with an empty last cell is the silent acceptance named below, and the
+column `/security:review` audits when a design doc is in its scope.
+
 ## A worked pass — password reset
 
 - **Assets**: the account, the reset token. **Boundary**: unauthenticated request →

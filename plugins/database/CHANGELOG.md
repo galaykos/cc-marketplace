@@ -3,6 +3,13 @@
 All notable changes to the `database` plugin. Entries start at 0.8.3; earlier
 releases were not recorded here and are not reconstructed.
 
+## 0.13.3 — 2026-12-19
+
+- **Skill descriptions name the skills they route to.** `sql-best-practices` sent MariaDB rules to "mariadb" and slow queries to "performance", and `mariadb-best-practices` sent generic SQL to "sql", names no skill carries. They now say `mariadb-best-practices`, `resilience:performance-tuning` (a skill of the resilience plugin, so it carries the plugin's name) and `sql-best-practices`. Standing: recorded.
+- **`references/pgvector.md` no longer points an installer at a skill they do not have.** "Run the digest-refresh project skill" named a skill of this repository only; it now says to confirm a version-pinned claim against the pgvector README. Standing: recorded.
+- **The guard's header and comments say "noted" where they said "asks".** The hook has only noted since 0.13.0; two Misses entries and four comments still said a drop or a missing WHERE asked. No behaviour change. Standing: recorded.
+- **sql-best-practices yields MariaDB-specific rules to mariadb-best-practices** in its lane row, as its description already does. Standing: gate for the row's form (`pc_lanes_resolve`); nothing reads it at runtime.
+
 ## 0.13.2 — 2026-12-18
 
 - **A rewrite of a file is not noted again for drops already noted.** The destructive-SQL note fired on every whole-file Write of a file whose content held a `DROP TABLE` or a `Schema::drop` call, saying "this change adds" it each time (four times in one session on 2026-12-18, rewriting a guard's own rule table). A Write now goes unnoted when its destructive-looking lines are exactly the ones noted for that file in this context (a session, or a subagent's own transcript) in the last two hours. One more drop, a TRUNCATE beside it, another file and another session are noted; every Edit is noted, since its text is new. The two-hour limit bounds a marker that outlives a compaction; a write rejected after its note still spends it (the header says so). A symlinked state directory is never written through. Two earlier designs were dropped in review: judging only the lines a Write changed missed lines inside an existing SQL string, deletions that switch a drop on and moved lines; one note per file and finding hid a new drop added by an Edit. Standing: gate — `scripts/__tests__/guard.test.sh`, ten cases, the second of which master's hook fails.

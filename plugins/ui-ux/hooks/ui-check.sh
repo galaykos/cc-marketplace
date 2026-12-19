@@ -1,6 +1,6 @@
 #!/bin/bash
-# ui-check.sh (Stop) — sends the turn back once when the session or a finished subagent edited a project UI file (Edit/Write/MultiEdit, Bash >/tee/sed -i) in this turn and after the last browser call; unsure of a browser, asked once and declined (until the session's own browser call or dev-server start, or a second prompt), files it named since the person last spoke or re-edited after a subagent's browser call, or a subagent's edits inside this session's live task-runner run (its close walks the screens): one line, no block. Off: CC_UI_CHECK=off|warn.
-# Misses: a subagent's own turn (SubagentStop is not hooked), a browser it does not recognise, interpreter, cp and mv writes, Bash writes past the newest MAX_BASH_CANDIDATES commands; a browser word read as a substring counts as a check, and one in the session's own command re-arms a decline; a Bash-written file a subagent checked is not marked checked.
+# ui-check.sh (Stop) — sends the turn back once when the session or a finished subagent edited a project UI file (Edit/Write/MultiEdit, Bash >/tee/sed -i) in this turn and after the last browser call; unsure of a browser, asked once and declined (until a browser call, the session's own dev-server start, or a second prompt), files it named since the person last spoke or re-edited after a subagent's browser call, or a subagent's edits inside this session's live task-runner run (its close walks the screens): one line, no block. Off: CC_UI_CHECK=off|warn.
+# Misses: a subagent's own turn (SubagentStop is not hooked), a browser it does not recognise, interpreter, cp and mv writes, Bash writes past the newest MAX_BASH_CANDIDATES commands; a browser word read as a substring counts as the session's check, while a subagent's Bash counts only beside a local app URL, in its text or a script file it runs; a Bash-written file a subagent checked is not marked checked.
 # Why, limits, history: rationale/derivations/plugin-ui-ux.md § plugins/ui-ux/hooks/ui-check.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -376,6 +376,41 @@ CC_RUN_STATE_ROWS
 }
 cc_run_get() { sed -n "s/^$1=//p"; }
 
+# Shared block templates/blocks/human-prompt.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/human-prompt.md
+# cc_human_jq prints jq definitions over one transcript entry, for a filter to put first: atext (its text blocks, joined),
+#   utext (its text, a string or blocks), lead (utext less one leading space or newline), ide_skip (a user entry with its leading
+#   <ide_…>…</ide_…> context cut, kept whole when that is all it holds), human (a message the user typed: type user, not isMeta,
+#   no isCompactSummary or tool_result, and lead opening with no harness frame: a task notification, a slash or local command's tags,
+#   a system reminder, a relayed <hc from=…> or <relay from=…> prompt, IDE context alone, the Create PR button, a ! shell line or its
+#   output, another session's or a CI event, [SYSTEM NOTIFICATION, Stop hook feedback:, Caveat:), cmd_args (a slash command's
+#   <command-args> text) and typed (a slash command: no compaction summary, lead opening with <command-message> or <command-name>,
+#   cmd_args holding more than blanks): `human or typed` is the person asking. ide_skip goes first.
+# Misses: a harness frame not in that list, read as typed; a subagent's prompt (isSidechain), which a caller that can see one rules out.
+cc_human_jq() {
+  printf '%s\n' '
+  def atext: [(.message.content // [])[]? | select(type == "object" and .type == "text") | .text] | join("\n");
+  def utext: if (.message.content | type) == "string" then .message.content else atext end;
+  def lead: utext | ltrimstr(" ") | ltrimstr("\n");
+  def human: .type == "user" and (.isMeta != true) and (.isCompactSummary | not)
+    and ([(.message.content // [])[]? | select(type == "object" and .type == "tool_result")] | length) == 0
+    and (lead as $l | any("<task-notification", "<command-name>", "<command-message>", "<command-args>", "<local-command-",
+      "<system-reminder>", "<hc from=", "<relay from=", "<ide_", "<create-pr-command>", "<bash-input>", "<bash-stdout>", "<bash-stderr>",
+      "<agent-message", "<cross-session-message", "<ci-monitor-event", "<side-sessions-event", "[SYSTEM NOTIFICATION",
+      "Stop hook feedback:", "Caveat:", "Another Claude session sent"; . as $p | $l | startswith($p)) | not);
+  def cmd_args: [utext | capture("<command-args>(?<a>[\\s\\S]*?)</command-args>") | .a] | first // "";
+  def typed: .type == "user" and (.isMeta != true) and (.isCompactSummary | not) and (.message.content | type == "string")
+    and (lead | startswith("<command-message>") or startswith("<command-name>")) and (cmd_args | test("\\S"));
+  def ide_skip: if .type == "user" and (.message.content | if type == "string" then contains("<ide_")
+      elif type == "array" then any(.[]; type == "object" and .type == "text" and (.text | type == "string" and contains("<ide_")))
+      else false end) then .message.content |= (
+      def strip: sub("^\\s*(<ide_[a-z_]+>[\\s\\S]*?</ide_[a-z_]+>\\s*)+"; "");
+      if type == "string" then (strip as $s | if $s == "" then . else $s end)
+      elif type == "array" then ([ .[] | if type == "object" and .type == "text" then .text |= strip else . end
+          | select((type == "object" and .type == "text" and .text == "") | not) ] as $s | if ($s | length) == 0 then . else $s end)
+      else . end) else . end;'
+}
+
 LC_ALL=C; export LC_ALL
 MAX_BASH_CANDIDATES=8
 MAX_HEREDOC_CHECKS=8
@@ -390,28 +425,36 @@ NOT_UI_RE='(^|/)(__tests__|__mocks__|tests?|e2e|cypress|spec|playwright|intentio
 AVAIL_WORDS='playwright browser_ chrome puppeteer'
 TOOL_BROWSER_WORDS="$AVAIL_WORDS screenshot"
 BASH_BROWSER_WORDS='playwright puppeteer cypress dusk browser test-storybook wdio lighthouse lhci pa11y e2e chrom --screenshot --headless backstop axe'
+OPEN_WORDS='playwright puppeteer cypress dusk chrom selenium webdriver wdio lighthouse lhci pa11y backstop axe-core --screenshot --headless'
+INTERP_ERE='[ /](node|deno|bun|tsx|ts-node|python3?) '
 SKIP_VERBS='cat head tail less more grep egrep fgrep rg ag ls find tree wc diff git gh echo printf tee touch cp mv rm mkdir chmod ln stat file sed awk jq code vim vi nano open which type man sort uniq cut tr cd pushd popd export unset source'
 DEV_RE='(^|[^[:alnum:]_-])((npm|pnpm|yarn)[[:space:]]+run[[:space:]]+(dev|serve|start)|vite|next[[:space:]]+dev|php[[:space:]]+artisan[[:space:]]+serve)([^[:alnum:]_-]|$)'
-FRAME_RE='^[[:space:]]*(<system-reminder>|\[SYSTEM NOTIFICATION|Stop hook feedback:|<local-command-)'
 ui_alt=${UI_EXTS//./\\.}; ui_alt=${ui_alt// /|}
 UI_EXT_RE="\\.($ui_alt)\$"
+RUN_SCAN_RE='"command":[[:space:]]*"([^"\\]|\\.)*(node|deno|bun|tsx|ts-node|python3?)[[:space:]]([^"\\]|\\.)*\.(m?js|cjs|m?ts|py)'
 SUB_SCAN_RE='"(file_path|command)":[[:space:]]*"([^"\\]|\\.)*\.('"$ui_alt"')|"name":[[:space:]]*"[^"]*('"${TOOL_BROWSER_WORDS// /|}"')|"command":[[:space:]]*"([^"\\]|\\.)*('"${BASH_BROWSER_WORDS// /|}"')'
 PROMPT_RE='"role":[[:space:]]*"user",[[:space:]]*"content":[[:space:]]*("|\[[[:space:]]*\{[[:space:]]*"type":[[:space:]]*"(text|image)")'
 WORDS_RE="\\.($ui_alt)|${TOOL_BROWSER_WORDS// /|}|${BASH_BROWSER_WORDS// /|}|run[[:space:]]+(dev|serve|start)|vite|next[[:space:]]+dev|artisan[[:space:]]+serve"
 # A browser word counts in a command segment that runs something: not a reader, writer, VCS or cd, not a package install, quoted text masked.
+# A subagent's command counts only when it also names a local app URL and runs a checker or an interpreter (opens_app).
 CHECK_DEFS='
   def has_word($ws): ascii_downcase as $l | any($ws[]; . as $w | $l | contains($w));
+  def segs:
+    gsub("\u0027[^\u0027]*\u0027"; "") | gsub("\"([^\"\\\\]|\\\\.)*\""; "")
+    | splits("&&|\\|\\||[;|&()\n]")
+    | sub("^[[:space:]]*(((sudo|time|env|exec|command|nohup|xargs)[[:space:]]+)|([a-z_][a-z0-9_]*=[^[:space:]]*[[:space:]]+))*"; ""; "i")
+    | [splits("[[:space:]]+") | select(length > 0)];
+  def verb: (.[0] // "") | split("/") | last // "" | ascii_downcase;
   def is_check:
-    gsub("\u0027[^\u0027]*\u0027"; "") | gsub("\"([^\"\\\\]|\\\\.)*\""; "") | ascii_downcase
-    | [splits("&&|\\|\\||[;|&()\n]")]
-    | any(.[];
-        sub("^[[:space:]]*(((sudo|time|env|exec|command|nohup|xargs)[[:space:]]+)|([a-z_][a-z0-9_]*=[^[:space:]]*[[:space:]]+))*"; "")
-        | [splits("[[:space:]]+") | select(length > 0)] as $w
-        | (($w[0] // "") | split("/") | last) as $v
-        | (any($skipverbs[]; . == $v) | not)
-          and ((any(("npm", "pnpm", "yarn", "bun", "npx", "pnpx", "bunx"); . == $v)
-                and any($w[1:][]; . == "i" or . == "install" or . == "add" or . == "ci" or . == "remove" or . == "uninstall" or . == "update")) | not)
-          and ($w | join(" ") | has_word($bashwords)));'
+    any(segs; verb as $v
+      | (any($skipverbs[]; . == $v) | not)
+        and ((any(("npm", "pnpm", "yarn", "bun", "npx", "pnpx", "bunx"); . == $v)
+              and any(.[1:][] | ascii_downcase; . == "i" or . == "install" or . == "add" or . == "ci" or . == "remove" or . == "uninstall" or . == "update")) | not)
+        and (join(" ") | has_word($bashwords)));
+  def interp: verb as $v | any(("node", "deno", "bun", "tsx", "ts-node", "python", "python3"); . == $v) or ($v == "npx" and ((.[1] // "") | ascii_downcase) == "tsx");
+  def scripts: [segs | select(interp) | .[1:][] | select(test("\\.(m?js|cjs|m?ts|py)$"; "i"))];
+  def local_url: test("https?://(localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|\\[::1\\]|[a-z0-9-]+(\\.[a-z0-9-]+)*\\.(test|localhost))([:/\u0027\"`\\s)]|$)|(^|[^a-z0-9.-])(localhost|127\\.0\\.0\\.1):[0-9]"; "i");
+  def opens_app: has_word($openwords) and local_url and (is_check or any(segs; interp));'
 NL='
 '
 
@@ -421,6 +464,7 @@ command -v jq >/dev/null 2>&1 || exit 0
 
 later() { [[ "$1" > "$2" ]]; }
 json_list() { printf '["%s"]' "${1// /\",\"}"; }
+defs_args=(--argjson bashwords "$(json_list "$BASH_BROWSER_WORDS")" --argjson skipverbs "$(json_list "$SKIP_VERBS")" --argjson openwords "$(json_list "$OPEN_WORDS")")
 
 # Prints yes, no or unknown: enabledPlugins local > project > user, MCP servers minus the disabled ones, .mcp.json servers only once approved.
 browser_configured() {
@@ -463,6 +507,25 @@ bash_ui_target() {
       print rel; exit }'
 }
 
+# sub_opened <command> <record cwd>: 0 when opens_app holds for the command, a heredoc body an interpreter reads, or a script it runs (first 3, 64 KB).
+sub_opened() {
+  local f n=0 base out
+  case "$2" in /*) base=$2 ;; *) base=$root ;; esac
+  out=$(cc_strip_heredoc_bodies inert "$1" "$INTERP_ERE" \
+    | jq -Rs -r "${defs_args[@]}" "$CHECK_DEFS"' if opens_app then "=open" else scripts[] end' 2>/dev/null) || return 1
+  while IFS= read -r f; do
+    [ "$f" = "=open" ] && return 0
+    [ -n "$f" ] && [ "$n" -lt 3 ] || continue
+    n=$((n + 1))
+    case "$f" in /*) ;; *) f="$base/$f" ;; esac
+    [ -f "$f" ] && [ -r "$f" ] && head -c 65536 "$f" 2>/dev/null \
+      | jq -Rs -e "${defs_args[@]}" "$CHECK_DEFS"' local_url and has_word($openwords)' >/dev/null 2>&1 && return 0
+  done <<EOF
+$out
+EOF
+  return 1
+}
+
 {
   input=$(cat)
   active=$(printf '%s' "$input" | jq -r '.stop_hook_active // false' 2>/dev/null)
@@ -490,7 +553,7 @@ EOF
   [ "${#done_subs[@]}" -gt 0 ] && while IFS= read -r f; do
     [ -n "$f" ] && subs+=("$f")
   done <<EOF
-$(grep -liE "$SUB_SCAN_RE" "${done_subs[@]}" 2>/dev/null)
+$(grep -liE "$SUB_SCAN_RE|$RUN_SCAN_RE" "${done_subs[@]}" 2>/dev/null)
 EOF
   grep -qiE "\\.($ui_alt)" "$tp" 2>/dev/null || [ "${#subs[@]}" -gt 0 ] || exit 0
   cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
@@ -504,9 +567,10 @@ EOF
   [ -r "$marker" ] && { read -r m_ts m_state m_anchor m_chain; read -r m_told; } < "$marker" 2>/dev/null
   case "$m_anchor" in '' | -) m_anchor=$m_ts ;; esac
 
-  # Event line: time, source (m, s<n>), kind U UI edit, C Bash maybe-write, B browser, W browser word beside a heredoc, S dev server, P prompt, N other opener, F failed call, D0/D+/D- tool list, X bad line.
+  # Event line: time, source (m, s<n>), kind U UI edit, C Bash maybe-write, B browser, W browser word beside a heredoc, S dev server, Y dev word beside a heredoc,
+  #   V a subagent command the shell judges, P prompt (cc_human_jq's human or typed), N other opener, F failed call, D0/D+/D- tool list, X bad line.
   # jq compiles a regex on every test() call, so per-record checks are string checks first.
-  prog="$CHECK_DEFS"'
+  prog="$(cc_human_jq)$CHECK_DEFS"'
     def uiext: ascii_downcase as $l | any($exts[]; . as $e | $l | endswith($e));
     def rootrel($cwd):
       (if startswith("/") then . elif ($cwd | type) == "string" and ($cwd | startswith("/")) then $cwd + "/" + . else $root + "/" + . end)
@@ -541,10 +605,15 @@ EOF
                     else
                       (if ($c | has_word($exts)) and ($c | writes)
                          then "C\t\($k)\t\($c | @base64)\t\(($r.cwd // "") | tostring | @base64)" else empty end),
-                      (if ($c | has_word($bashwords)) | not then empty
+                      (if $src != "m" then
+                         (if ($c | has_word($openwords)) and ($c | contains("<<")) or ($c | scripts | length > 0)
+                            then "V\t\($k)\t\($c | @base64)\t\(($r.cwd // "") | tostring | @base64)"
+                          elif ($c | opens_app) then "B" else empty end)
+                       elif ($c | has_word($bashwords)) | not then empty
                        elif ($c | contains("<<")) then "W\t\($k)\t\($c | @base64)"
                        elif ($c | is_check) then "B" else empty end),
-                      (if ($c | has_word(["dev", "serve", "start", "vite"])) and ($c | ascii_downcase | test($dev)) then "S" else empty end)
+                      (if $src != "m" or (($c | has_word(["dev", "serve", "start", "vite"])) and ($c | ascii_downcase | test($dev)) | not) then empty
+                       elif ($c | contains("<<")) then "Y\t\($k)\t\($c | @base64)" else "S" end)
                     end
                 elif ($n | has_word($toolwords)) then "B"
                 else empty end
@@ -553,13 +622,10 @@ EOF
               | if ($mc | type) == "array" and any($mc[]; type == "object" and .type == "tool_result") then
                   $mc[] | select(type == "object" and .type == "tool_result" and .is_error == true) | "F\t\(.tool_use_id // "")"
                 elif $src == "m" and $r.isMeta != true and $r.isCompactSummary != true then
-                  (if ($mc | type) == "string" then $mc
-                   elif ($mc | type) == "array" and ($mc[0] | type) == "object" and $mc[0].type == "image" then "image"
-                   elif ($mc | type) == "array" then ([$mc[] | select(type == "object" and .type == "text") | .text] | first // null)
-                   else null end) as $t
-                  | if ($t | type) != "string" or ($t | test($frame)) then empty
-                    elif ($t | sub("^[[:space:]]+"; "") | startswith("<task-notification>")) then "N"
-                    else "P" end
+                  ($r | ide_skip) as $u
+                  | if ($u | human or typed) then "P"
+                    elif ($u | lead | sub("^[[:space:]]+"; "") | startswith("<task-notification>")) then "N"
+                    else empty end
                 else empty end
             elif $r.type == "attachment" and $src == "m" and ($r.attachment | type) == "object"
                  and $r.attachment.type == "deferred_tools_delta" then
@@ -570,9 +636,9 @@ EOF
           | "\($ts)\t\($src)\t\(.)"
         end)'
   events=$(set -o pipefail
-    MAIN="$tp" WORDS="$WORDS_RE" PROMPT="$PROMPT_RE" awk 'FILENAME != last { last = FILENAME; k++; carrier = "" }
+    MAIN="$tp" WORDS="$WORDS_RE" PROMPT="$PROMPT_RE" RUNS="$RUN_SCAN_RE" awk 'FILENAME != last { last = FILENAME; k++; carrier = "" }
       function wanted() {
-        if (index($0, "\"tool_use\"")) return tolower($0) ~ ENVIRON["WORDS"]
+        if (index($0, "\"tool_use\"")) { l = tolower($0); return l ~ ENVIRON["WORDS"] || FILENAME != ENVIRON["MAIN"] && l ~ ENVIRON["RUNS"] }
         if (index($0, "deferred_tools_delta")) return 1
         if (index($0, "is_error") && $0 ~ /"is_error":[[:space:]]*true/) return 1
         return index($0, "\"user\"") && $0 ~ ENVIRON["PROMPT"]
@@ -582,28 +648,41 @@ EOF
                  if (!stamped && carrier != "") print src "\t~\t" carrier
                  print src "\t\t" $0 }
       stamped { carrier = $0 }' "$tp" "${subs[@]}" 2>/dev/null \
-      | jq -nR -r --arg root "$root" --arg scratch "$SCRATCH_RE" --arg notui "$NOT_UI_RE" --arg frame "$FRAME_RE" \
+      | jq -nR -r --arg root "$root" --arg scratch "$SCRATCH_RE" --arg notui "$NOT_UI_RE" \
           --arg worktree "$WORKTREE_RE" --arg dev "$DEV_RE" --argjson exts "$(json_list ".${UI_EXTS// / .}")" \
           --argjson toolwords "$(json_list "$TOOL_BROWSER_WORDS")" --argjson availwords "$(json_list "$AVAIL_WORDS")" \
-          --argjson bashwords "$(json_list "$BASH_BROWSER_WORDS")" --argjson skipverbs "$(json_list "$SKIP_VERBS")" "$prog" 2>/dev/null \
+          "${defs_args[@]}" "$prog" 2>/dev/null \
       | sort -s -t "$(printf '\t')" -k1,1) || exit 0
 
-  # A browser word in a command holding a heredoc is judged without its bodies; past the newest few, such a command counts as a check.
-  notchecks=""
-  while IFS=$'\t' read -r key b64; do
+  # Judged in the shell, the newest MAX_HEREDOC_CHECKS of each kind (W since the last sure check, Y since the decline anchor, V); past that, none counts.
+  # A V from a source that edited before it goes first: script runs by agents that edited nothing fill only the slots left.
+  hchecks=""; devstarts=""; opened=""
+  while IFS=$'\t' read -r kind key b64 c64; do
     [ -n "$key" ] || continue
     cmd=$(printf '%s' "$b64" | base64 --decode 2>/dev/null) || continue
-    verdict=$(cc_strip_heredoc_bodies inert "$cmd" | jq -Rs -r --argjson bashwords "$(json_list "$BASH_BROWSER_WORDS")" \
-      --argjson skipverbs "$(json_list "$SKIP_VERBS")" "$CHECK_DEFS"' if is_check then "y" else "n" end' 2>/dev/null)
-    [ "$verdict" = n ] && notchecks="$notchecks $key"
+    case "$kind" in
+      W) verdict=$(cc_strip_heredoc_bodies inert "$cmd" | jq -Rs -r "${defs_args[@]}" "$CHECK_DEFS"' if is_check then "y" else "n" end' 2>/dev/null)
+         [ "$verdict" = y ] && hchecks="$hchecks $key" ;;
+      Y) cc_strip_heredoc_bodies inert "$cmd" | grep -qiE "$DEV_RE" && devstarts="$devstarts $key" ;;
+      V) sub_opened "$cmd" "$(printf '%s' "$c64" | base64 --decode 2>/dev/null)" && opened="$opened $key" ;;
+    esac
   done <<EOF
-$(printf '%s\n' "$events" | awk -F'\t' '$3 == "W" { print $4 "\t" $5 }' | tail -n "$MAX_HEREDOC_CHECKS")
+$(printf '%s\n' "$events" | MAX="$MAX_HEREDOC_CHECKS" ANCHOR="$m_anchor" awk -F'\t' '
+    $3 == "B" { nw = 0 }
+    $3 == "W" { w[++nw] = "W\t" $4 "\t" $5 }
+    $3 == "Y" && ENVIRON["ANCHOR"] != "" && $1 > ENVIRON["ANCHOR"] { y[++ny] = "Y\t" $4 "\t" $5 }
+    $3 == "U" || $3 == "C" { ed[$2] = 1 }
+    $3 == "V" { if ($2 in ed) v[++nv] = "V\t" $4 "\t" $5 "\t" $6; else o[++no] = "V\t" $4 "\t" $5 "\t" $6 }
+    function newest(a, c, k,   i) { for (i = (c > k ? c - k + 1 : 1); i <= c; i++) print a[i] }
+    END { m = ENVIRON["MAX"] + 0; newest(w, nw, m); newest(y, ny, m); newest(v, nv, m); newest(o, no, nv < m ? m - nv : 0) }')
 EOF
 
   # A bad session line silences the check (it could be the browser call); a bad subagent line drops only that subagent.
-  # Only the session's own browser call or dev-server start re-arms a decline; a subagent's browser call marks the files edited before it checked.
-  summary=$({ printf 'told\t%s\t%s\n' "$m_chain" "$m_told"; printf '%s\n' "$events"; } | NOTCHECKS="$notchecks" ANCHOR="$m_anchor" awk -F'\t' '
-    BEGIN { split(ENVIRON["NOTCHECKS"], nc, " "); for (i in nc) notcheck[nc[i]] = 1; anchor = ENVIRON["ANCHOR"] }
+  # Any browser call re-arms a decline, and a subagent's marks the files edited before it checked; only the session's own dev-server start does.
+  summary=$({ printf 'told\t%s\t%s\n' "$m_chain" "$m_told"; printf '%s\n' "$events"; } \
+    | HCHECKS="$hchecks" DEVSTARTS="$devstarts" OPENED="$opened" ANCHOR="$m_anchor" awk -F'\t' '
+    function keys(v, set,   a, i) { split(ENVIRON[v], a, " "); for (i in a) set[a[i]] = 1 }
+    BEGIN { keys("HCHECKS", hcheck); keys("DEVSTARTS", devstart); keys("OPENED", opened); anchor = ENVIRON["ANCHOR"] }
     NR == 1 { chain0 = $2; ntold = split($3, tk, " "); next }
     $3 == "X" { if ($2 == "m") { bad = 1; exit } drop[$2] = 1; next }
     ($2 in drop) { next }
@@ -611,15 +690,15 @@ EOF
     $3 == "D+" { tool[$4] = 1; next }
     $3 == "D-" { delete tool[$4]; next }
     $3 == "F" { failed[$4] = 1; next }
-    $3 == "W" && ($4 in notcheck) { next }
-    $3 == "B" || $3 == "W" {
-      n = 0; cut = 0
-      if ($2 == "m") lastb = $1
-      else for (k in pend) checked[k] = 1
+    $3 == "W" && !($4 in hcheck) || $3 == "V" && !($4 in opened) { next }
+    $3 == "B" || $3 == "W" || $3 == "V" {
+      n = 0; cut = 0; lastb = $1
+      if ($2 != "m") for (k in pend) checked[k] = 1
       split("", pend); next }
     $3 == "P" { if (anchor != "" && $1 > anchor) prompts++; cut = n; lastp = $1; split("", checked); next }
     $3 == "N" { cut = n; next }
-    $3 == "S" { if ($2 == "m" && anchor != "" && $1 > anchor) dev = 1; next }
+    $3 == "S" || $3 == "Y" && ($4 in devstart) { if (anchor != "" && $1 > anchor) dev = 1; next }
+    $3 == "Y" { next }
     $3 == "U" || $3 == "C" { ev[++n] = $0; mine[n] = ($2 == "m"); if ($3 == "U") pend[$5] = 1 }
     END {
       if (bad) exit 1
@@ -692,7 +771,7 @@ EOF
   if [ "$subn" -eq "$listed_n" ]; then by=" by a subagent"
   elif [ "$subn" -gt 0 ]; then by=" ($subn by a subagent)"; fi
 
-  # A block with no browser call since is a decline: print instead, until the session's own browser call or dev-server start, or a second prompt.
+  # A block with no browser call since is a decline: print instead, until a browser call, the session's own dev-server start, or a second prompt.
   declined=0
   case "$m_state" in blocked | declined)
     later "$last_b" "$m_anchor" || [ "${pcount:-0}" -ge "$DECLINE_PROMPTS" ] || [ "$devstart" = 1 ] || declined=1 ;;

@@ -1407,6 +1407,8 @@ or after a trailing `//` still credits CC_SUGGEST, and an `$.env.get` with backt
 spaces or a receiver other than `$` is not read at all.
 ```
 
+2026-12-19: the hand-row check compares artifact AND kind. It died on a skill row named like the generated boost hook that announces it (craft-layer:ultra-craft, taskmaster:ultra), while pc_lanes_coverage asks for exactly that row, so the two gates could not both pass. A hand row of the generated kind is still refused; `scripts/smoke/preserve-block-tests.sh` case 6 proves both halves.
+
 ## scripts/host-constants.sh
 
 ### Header

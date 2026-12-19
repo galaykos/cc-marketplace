@@ -15,7 +15,7 @@ strips below, ask for a one-line idea and the target stack.
 <!-- boost-preamble:start -->
 BOOSTED when `$ARGUMENTS` carries `ultra-craft` / `ultracraft`, or a bare `ultra` as the FIRST token of
 this command's own argument string. A bare `ultra` belonging to another command — `/caveman ultra`
-ahead of this call — never fires it. When boosted, apply `skills/ultra-craft/SKILL.md`: `Ambition`
+ahead of this call — never fires it. When boosted, apply `${CLAUDE_PLUGIN_ROOT}/skills/ultra-craft/SKILL.md`: `Ambition`
 pins `maximal` and `Mode` pins `guided` rather than being read, `Boost: ultra-craft` is stamped into
 the contract, step 1's research is LIVE and dated, the reference board is confirmed before step 2,
 `creative-director` and `craft-reviewer` dispatch at the boosted tier, and step 8 runs. The token is
@@ -27,12 +27,12 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
 0. **Offer contract, then creative direction.** Apply the `creative-direction` skill. Its references
    OWN the detail below — read them; this step sequences them and does not restate them.
 
-   **Upgrade the brief first**, then pin the contract, per `references/offer-contract.md`: Part 1a
+   **Upgrade the brief first**, then pin the contract, per `${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/offer-contract.md`: Part 1a
    holds the `Raw brief:` / `Upgraded brief:` pair and the inference marks, Parts 5–7 hold page
    length, mode and ambition + route horizon, and Part 8 holds the RUN STAMP. Sharpening is not
    rewriting: where an upgrade and the raw line disagree, the raw line wins. **Detect an existing
    site** for the `Redesign` row: routes, pages or content already in the target make this a
-   redesign, `keep-brand` unless the brief asks for a new look (`references/redesign-preservation.md`
+   redesign, `keep-brand` unless the brief asks for a new look (`${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/redesign-preservation.md`
    owns the modes) — `new-look` when that site is an earlier craft run's own output (a run log or
    stamped `craft/` artifacts in the target), so this run still differs from the log, unless its
    `preserve.json` records `keep-brand`, which carries forward. Generator output is not a site: a
@@ -56,14 +56,14 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    (`routes`, `anchors`, `nav`, `forms` with fields in order, `analytics`, `logo`, `legal`), stamped
    with the date and the target's HEAD or file hashes, plus `approved` — one
    `{"item","change","approvedAt"}` per value the user agrees to change, `item` as
-   `<key>:<recorded value>`, `[]` until one is — shape and sources in `redesign-preservation.md`. **Then DRAW the starting constraint** per `references/concept-deck.md`:
+   `<key>:<recorded value>`, `[]` until one is — shape and sources in `redesign-preservation.md`. **Then DRAW the starting constraint** per `${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/concept-deck.md`:
    one option per axis, seeded by the log and excluding the options its last 5 rows used. The deck is
    drawn from, never chosen from. An absent, empty or malformed log is EMPTY — warn, seed from
    `printf '%s' "$brief$(date +%F)" | cksum`, carry on. You draw and record it, not the agent: it has
    no shell and no Write, so the dispatch carries the draw, the seed, the lens carry and the archetype.
 
    **Opt-in live moves pass** — only when the user asked for live or fresh move research. You run
-   it, before the dispatch, through the `ultra-deep-research` skill per `references/moves-taxonomy.md`
+   it, before the dispatch, through the `ultra-deep-research` skill per `${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/moves-taxonomy.md`
    § Opt-in live per-brief research pass, and the dispatch carries its distilled move categories.
    Not installed, failed or empty: say so in one line and dispatch on the cached taxonomy.
 
@@ -102,7 +102,7 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    **Finish the content source before either brief is written**, so both carry the client's own words
    instead of averaging toward the category. When the brief named a site, or the fork surfaced one,
    RETRIEVE it. A 403, 5xx or empty document ESCALATES to a real browser when one is available — the
-   ladder in `skills/ultra-craft/references/research-mandate.md` under "When a fetch fails" **binds at
+   ladder in `${CLAUDE_PLUGIN_ROOT}/skills/ultra-craft/references/research-mandate.md` under "When a fetch fails" **binds at
    every tier**, boosted or not. **Every brief-named URL, repo path and attached file gets a row** in
    that artifact's Sources table with its `Method` and date, fetched or failed; a named source with no
    row is a finding at every tier, because a brief-named URL is a supplied input rather than research —
@@ -131,7 +131,7 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    build still owes a first-party declaration; the licence gate runs on static builds too, and at
    `maximal` an all-first-party manifest satisfies that gate while FAILING the asset-posture floor.
 
-   **Then components** (`.../component-sourcing.md`): four classes over conventional furniture, with
+   **Then components** (`${CLAUDE_PLUGIN_ROOT}/skills/asset-sourcing/references/component-sourcing.md`): four classes over conventional furniture, with
    three bindings that reference does not let you skip. It ALWAYS runs — a target already shipping a
    component library resolves immediately to `installed library`, a constraint recorded, never a
    licence for a second one. The signature section is always first-party. And a sourced block ships a
@@ -153,7 +153,7 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    which tier it costs. It is the page's motion FLOOR and the only motion decision the audit checks by
    name. The tier picker takes the CHEAPEST tier that fits, so nothing reaches for anime.js, Three.js,
    physics or the Vector tier unless decided here. **At `maximal`** the four reach floors are in
-   `.../ambition-tiers.md`; one of them the picker cannot satisfy by itself and so must be named here —
+   `${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/ambition-tiers.md`; one of them the picker cannot satisfy by itself and so must be named here —
    at least one surface takes a tier the picker would NOT have chosen, marked
    `<surface>: <tier> (escalated ← <reason>)`. Without that named departure a `maximal` build clears
    three cheap capabilities and ships as `standard`. Buy reach with LAZY loading; the cumulative budget
@@ -180,7 +180,7 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
      imperatives · 2–3 `NEVER "<literal>"` items, the exact strings THIS product does not say. Same
      lane and same one-line shape as `Banned vocabulary:`, and drawn from the concept deck's editorial
      voice rather than invented here. Shape, the four dimensions and the standing split:
-     `skills/creative-direction/references/voice-contract.md`. **Standing: `gate` for the line and for
+     `${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/voice-contract.md`. **Standing: `gate` for the line and for
      at least one NEVER** (`divergence.mjs`'s `voice-contract` assertion FAILs a resolved build task
      without them, and `copy-register` greps the literals in shipped copy); the voice ITSELF — person,
      band, fragment rules — is **agent-graded**, the reviewer's read. An adjective is not a value: a
@@ -189,17 +189,21 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    Reach for the owning skill per call — each references its library by path, never re-teach. **Tier**
    (the base per-surface choice) → `motion-tiers`: Framer Motion, anime.js, Three.js/R3F, sprites
    (tier 4), or the Vector tier (Lottie/Rive). **Scroll-driven** → `scroll-orchestration`; a
-   scroll ACT's budget and three required states are in `references/scroll-acts.md`, and a
+   scroll ACT's budget and three required states are in `${CLAUDE_PLUGIN_ROOT}/skills/scroll-orchestration/references/scroll-acts.md`, and a
    play-forward sequence is an entrance, not a signature. Five surfaces route to a file under
-   `skills/motion-tiers/references/`: **route / page transitions** → `page-transitions.md` ·
+   `${CLAUDE_PLUGIN_ROOT}/skills/motion-tiers/references/`: **route / page transitions** → `page-transitions.md` ·
    **focal / variable-font type** → `kinetic-typography.md` · **pointer micro-interactions** →
    `interaction-fx.md` · **real 2D physics** → `physics-motion.md` · **postprocessing / shaders** →
-   `webgl-effects.md`. **Data-dense surfaces** → `information-design`.
+   `webgl-effects.md`. **Data-dense surfaces** → `information-design`. **A kit primitive before
+   hand-rolled code:** a surface whose effect the motion kit covers (reveal, stagger, counter,
+   marquee, magnetic, tilt, split text, view transition, spring, scroll progress) names it on the
+   `Motion:` line as `kit:<primitive>`, unless the catalog in
+   `${CLAUDE_PLUGIN_ROOT}/skills/motion-tiers/references/motion-kit.md` says a library tier wins for that surface.
 
    Then fold in the cross-cutting decisions: each tier's `prefers-reduced-motion` and reduced-bundle
    fallback; the **cumulative** motion-JS budget, one heavy engine eager and the rest lazy
-   (`motion-tiers/references/tier-budgets.md`); on an RTL target, mirror direction-bearing motion while
-   keeping charts, numerals and code as LTR islands (`.../rtl-bidi.md`); and an accent that clears
+   (`${CLAUDE_PLUGIN_ROOT}/skills/motion-tiers/references/tier-budgets.md`); on an RTL target, mirror direction-bearing motion while
+   keeping charts, numerals and code as LTR islands (`${CLAUDE_PLUGIN_ROOT}/skills/motion-tiers/references/rtl-bidi.md`); and an accent that clears
    contrast on every surface it lands on. **Finally persist `craft/build-task.md`** beside the other
    artifacts, carrying step 0's `Run:` stamp BYTE-IDENTICAL — a task stamped to a different run is one
    a previous run left behind, and the audit fails it rather than reading it as this build's.
@@ -207,7 +211,10 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
 6. **Build.** Pass the build task — the section ledger's choices when step 3 ran, step 4's
    `Assets / provenance:` and `Components / provenance:` lines, and step 5's six lines — to
    `/ui-ux:build`, applying `design-tokens` and, for data-dense CRM/SaaS surfaces,
-   `information-design`. When step 0 wrote `preserve.json`, the dispatch also carries its `approved`
+   `information-design`. **Kit primitives land first:** install every `kit:` primitive the `Motion:`
+   line names per `${CLAUDE_PLUGIN_ROOT}/skills/motion-tiers/references/motion-kit.md` § Install before the dispatch, which then carries the folder and
+   a usage snippet per primitive; a builder hand-writing an observer reveal or a marquee loop for a
+   `kit:` surface is a finding. Standing: recorded. When step 0 wrote `preserve.json`, the dispatch also carries its `approved`
    entries, each `item` → `change`, as the explicit asks: `ui-ux-engineer` applies those and keeps every
    other recorded value. ONE pass: layout and motion land together, because the signature and the
    scroll device are structural, not decoration applied afterwards. A section assigned to a registry
@@ -218,7 +225,7 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    nothing and reports the slot unchecked. The three BUYER regions — plain-what, audience, problem —
    answer a buyer's question, so an endpoint or schema fact standing in for the answer is a finding
    there, while the same disclosure is exactly what `how it works` and `objection` are FOR
-   (`.../register-corpus.md`). **Every dispatch carries the `Banned vocabulary:` line**; a section built
+   (`${CLAUDE_PLUGIN_ROOT}/skills/creative-direction/references/register-corpus.md`). **Every dispatch carries the `Banned vocabulary:` line**; a section built
    before the line existed is re-checked, not assumed clean.
 
    **Tailwind v4.1+: the run's own notes stay out of the CSS.** v4 scans every file git does not ignore,
@@ -246,7 +253,7 @@ SCOPE — strip it before step 1. Print the skill's ⚡ banner first.
    what it pinned, N=3 as a CEILING sized to blast radius, composing
    `task-runner:verification-panels` when installed; no Workflow tool means ONE inline pass, labeled
    `inline heuristic pass — single model, uncorroborated`. The three rules the panel owes are in
-   `skills/ultra-craft/references/red-team-contract.md`. An unboosted run skips this entirely. (Proportionality law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository) "The four laws".)
+   `${CLAUDE_PLUGIN_ROOT}/skills/ultra-craft/references/red-team-contract.md`. An unboosted run skips this entirely. (Proportionality law: `.claude/skills/authoring-skills/SKILL.md` (in the marketplace repository) "The four laws".)
 
 ## Notes
 

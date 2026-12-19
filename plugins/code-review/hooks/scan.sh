@@ -1,6 +1,6 @@
 #!/bin/bash
-# Comment-noise guard on added text: PreToolUse denies a restating comment, commented-out code, a signature-echo doc tag and code replaced by a placeholder, not a line the file holds or a repo file holds directly above the same next line; PostToolUse warns on the rest.
-# Misses: echo/printf and sed -i text, a heredoc not fed to cat/tee, interpreter writes before they land; each deny stops at two per file per session. Off: CC_COMMENT_GUARD, CC_ELISION_GUARD, CC_REMIND (warn).
+# Comment-noise guard on added text: PreToolUse denies a restating comment, commented-out code, a signature-echo doc tag and code replaced by a placeholder, not a line the file holds or the last commit holds above the same next line naming something; PostToolUse warns on the rest.
+# Misses: echo/printf and sed -i text, a heredoc not fed to cat/tee, interpreter writes before they land; each deny stops at two per file per context. Off: CC_COMMENT_GUARD, CC_ELISION_GUARD, CC_REMIND (warn).
 # Why, limits, history: rationale/derivations/plugin-code-review.md § plugins/code-review/hooks/scan.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -797,7 +797,8 @@ cc_bash_write_effects() {
     add_tok(PS, nm); split_ident(nm, PS); if (ty != "") add_tok(PS, ty)
     return padded(x, PS)
   }
-  # py_scan and the header rule in py_line copy cd_classify in hooks/paths.sh: its awk is not reachable from here.
+  # brace_balance, py_scan and the header rule in py_line copy cd_classify in hooks/paths.sh: its awk is not reachable from here.
+  function brace_balance(t) { return gsub(/\{/, "", t) - gsub(/\}/, "", t) }
   function py_scan(t, open_quote,   i, n, c, inner) {
     comment_at = 0; n = length(t)
     for (i = 1; i <= n; i++) {
@@ -887,8 +888,11 @@ cc_bash_write_effects() {
       if (b ~ /^(```|~~~)/) { fence = !fence; EX[T] = 1 }
       else if (fence) EX[T] = 1
       else if (!indoc && !dl) ;
-      else if (pre) { EX[T] = 1; if (pre == 1 ? b ~ /<\/(pre|code)>/ : b ~ /^[}]/) pre = 0 }
-      else if (b ~ /^(<pre|<code>|[{]@code)/) { EX[T] = 1; pre = (b ~ /^</) ? (b !~ /<\/(pre|code)>/) : 2 * (b !~ /[}][ \t\r]*$/) }
+      else if (pre) { EX[T] = 1; if (pre == 2 ? (pdepth += brace_balance(b)) <= 0 : index(b, pre == 1 ? "</pre>" : "</code>")) pre = 0 }
+      else if (b ~ /^(<pre|<code>|[{]@code)/) {
+        EX[T] = 1; pre = (b ~ /^<pre/) ? 1 : (b ~ /^</) ? 3 : 2; pdepth = brace_balance(b)
+        if (pre == 2 ? pdepth <= 0 : index(b, pre == 1 ? "</pre>" : "</code>")) pre = 0
+      }
       else if (indoc && b ~ /^@/) EX[T] = exm = (b ~ /^@example/)
       else if (indoc && exm) EX[T] = 1
       else if (indoc && $0 ~ /^[ \t]*[*][ \t]?(    |\t)[ \t]*[^ \t\r]/) EX[T] = 1
@@ -963,6 +967,9 @@ cc_bash_write_effects() {
     printf "comment-discipline: %d added %s (%s) — check the routing table in the comment-discipline skill for where those facts belong.\n", total, (total == 1 ? "comment looks like noise" : "comments look like noise"), parts
   }'; }
 
+  # ctx_sid prints one key per context: inside a subagent transcript_path and session_id are the main session's, so agent_id tells them apart.
+  ctx_sid() { printf '%s' "$input" | jq -r '(.transcript_path // .session_id // empty) + (if (.agent_id // "") != "" then "|" + .agent_id else "" end)' 2>/dev/null; }
+
   scan_verdict() {
   [ -n "$raw" ] || return 1
   blockable=$(printf '%s\n' "$raw" | head -1)
@@ -981,8 +988,7 @@ cc_bash_write_effects() {
   # Generated output declares itself in its own header; its banners are deliberate.
   printf '%s\n' "$added" | awk '$0 != "\037"' | cd_generated && return 1
 
-  # Keyed on the context (transcript_path first), not the session: a subagent shares its parent's session_id.
-  sid=$(printf '%s' "$input" | jq -r '.transcript_path // .session_id // empty' 2>/dev/null)
+  sid=$(ctx_sid)
   [ -n "$sid" ] || return 1                   # cannot bound the deny → do not block
   # -d too: a gone cwd is nowhere to record the bound. State sits at the state root, shared with density.sh and verbosity.sh; re-rooting one alone splits the bound.
   [ -n "$cwd" ] && [ -d "$cwd" ] || return 1  # no cwd, or a cwd that is gone → nowhere to record the bound
@@ -1002,7 +1008,7 @@ cc_bash_write_effects() {
   i=1
   while [ "$i" -le "$DENY_CAP" ]; do [ -e "$marker.d$i" ] && tries=$i; i=$((i + 1)); done
   [ "$tries" -ge "$DENY_CAP" ] && return 1
-  # A restore or a port: a flagged line the file holds, or a repository file holds directly above the same next line, is judged as not added.
+  # A restore or a port: a flagged line the file holds, or the last commit holds above the same next line naming something, is judged as not added.
   if command -v cd_known_lines >/dev/null 2>&1 \
      && known=$(printf '%s\n' "$added" | cd_known_lines "$fp" "$root" <(printf '%s\n' "$added" | scan_awk flagged)) && [ -n "$known" ]; then
     raw=$(printf '%s\n' "$added" | scan_awk "" <(printf '%s\n' "$known"))
@@ -1022,7 +1028,7 @@ cc_bash_write_effects() {
   # elision_state <file_path> [probe] sets edir and ekey; status 1 with no context, cwd or hashable path, or, given probe, no elision-warn- marker here.
   elision_state() {
     local sid root key ctx w
-    sid=$(printf '%s' "$input" | jq -r '.transcript_path // .session_id // empty' 2>/dev/null)
+    sid=$(ctx_sid)
     [ -n "$sid" ] && [ -n "$cwd" ] && [ -d "$cwd" ] || return 1
     root=$(cc_state_root "$cwd") || return 1
     ctx=$(printf '%s' "$sid" | cksum 2>/dev/null | cut -d' ' -f1)

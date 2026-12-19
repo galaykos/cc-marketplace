@@ -4,7 +4,7 @@ argument-hint: [path-or-diff]
 ---
 Review the target in $ARGUMENTS against this plugin's rubrics — audit it, do not rewrite it.
 
-Before reporting, validate mechanically against the artifact where a tool exists — `docker compose config`, `kubectl apply --dry-run=client`, `hadolint`, `actionlint` — and cite the output; a finding is verified only when a check backs it. You audit configuration, you do not run deploys. OWNERSHIP: this review owns CI/PRODUCTION containers and pipelines; a docker-compose DEV environment or a dev Dockerfile in scope is reviewed here too, under `docker-best-practices` — the skill table below decides which rubric a file gets, by what it deploys, not where it sits.
+Before reporting, validate mechanically against the artifact where a tool exists — `docker compose config -q` (without `-q` it prints every resolved `.env` value into the transcript), `kubectl apply --dry-run=client`, `hadolint`, `actionlint` — and cite the output; a finding is verified only when a check backs it. You audit configuration, you do not run deploys. OWNERSHIP: this review owns CI/PRODUCTION containers and pipelines; a docker-compose DEV environment or a dev Dockerfile in scope is reviewed here too, under `docker-best-practices` — the skill table below decides which rubric a file gets by its kind, not by where it sits.
 
 1. Determine scope from $ARGUMENTS — a file, directory, diff/branch reference, or
    design document. If empty, default to recent changes (`git diff` against the merge
@@ -43,8 +43,12 @@ Before reporting, validate mechanically against the artifact where a tool exists
    `--list-types` prints what the reader treats as stateful. This plugin carries no other
    Terraform rubric — do not write terraform advice into the report from memory.
 
-   **GitHub Actions in scope, when the user already has zizmor.** When the scope has
-   files under `.github/workflows/` and `command -v zizmor` finds it, run it on those
+   **GitHub Actions in scope.** When the scope has files under `.github/workflows/` or a
+   `.github/actions/*/action.yml`, run the trust-boundary audit from the repository root:
+   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/workflow-audit.sh"` (`--dir <path>` for a workflows
+   directory elsewhere). Its `critical` lines are critical findings and exit 2, its `warn`
+   lines medium; exit 3 means it read nothing, so say so under `Not checked`. When
+   `command -v zizmor` finds it, also run zizmor on those
    files: `zizmor --offline --format=plain <workflow files>`. `--offline` keeps the run
    local even when `GH_TOKEN` or `GITHUB_TOKEN` is set, which would otherwise switch it
    to the GitHub API; its four online audits (`impostor-commit`,
@@ -86,12 +90,20 @@ Before reporting, validate mechanically against the artifact where a tool exists
    Same-model second thoughts with no outside signal flip true findings too (Huang et al.,
    ICLR 2024).
 
-6. When findings exist, offer the next step as a selectable choice (AskUserQuestion):
-   Apply all / Apply critical+high only / Report only. On an apply
-   pick, dispatch the finding list down the static chain devops-engineer → task-runner:task-executor if installed → inline — never leave
-   the user to retype findings as instructions. In a headless or non-interactive run,
-   report only and print the apply command instead of dispatching.
+6. When findings exist, the first rule that applies settles what happens next:
+   - **The user said no fixes** (report only, change nothing): report and ask nothing.
+   - **Another command ran this review** (`/stack-scan:audit` hands Dockerfile and
+     compose judgment here): give it the findings and ask nothing.
+   - **The user already asked for fixes**: dispatch as below, no question.
+   - **Headless or non-interactive**: report only; close with the findings addressed to
+     `devops:devops-engineer` as its fix list, and dispatch nothing.
+   - **Otherwise** offer the choice (AskUserQuestion): Apply all / Apply critical+high
+     only / Report only.
 
-You may close by recommending an ultra-assess re-run (task-runner's, only when that
-plugin is installed) when the change was large or high-risk — recommend it only,
-never self-execute it.
+   To apply, dispatch the finding list down the static chain devops-engineer →
+   task-runner:task-executor if installed → inline — never leave the user to retype
+   findings as instructions.
+
+You may close by recommending a re-run with `ultra-assess` in the first 200 characters
+of the prompt (task-runner's boost hook, only when that plugin is installed) when the
+change was large or high-risk — recommend it only, never self-execute it.

@@ -30,6 +30,12 @@ cc_option() {
   return 0
 }
 
+# expandRoot: each ${CLAUDE_PLUGIN_ROOT} in the directive becomes this plugin's absolute root; a relative path resolves against the project.
+cc_boost_root() {
+  CC_ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)}" awk '{ t = "${CLAUDE_PLUGIN_ROOT}"; o = ""
+    while ((i = index($0, t)) > 0) { o = o substr($0, 1, i - 1) ENVIRON["CC_ROOT"]; $0 = substr($0, i + length(t)) }
+    print o $0 }'
+}
 # One hook, two tokens: ultra-task (boost) / ultra-goal (boost + hands-off).
 {
   input=$(cat)
@@ -45,15 +51,15 @@ cc_option() {
   printf '%s' "$head" | grep -qiE "(do not|don't|never|without|avoid|not) +[a-z ]{0,12}ultra" && exit 0
   # A pasted banner is a transcript; tokens are listed because ultra-?[a-z]+ matched ultrathink, so a new boost token joins this list.
   printf '%s' "$head" | grep -qiE "ultra-?(task|goal|assess(ment)?|craft) +active" && exit 0
-  # Quoted heredoc: no expansion, so the manifest text is the wire text.
+  # Quoted heredoc: the manifest text is literal; with expandRoot, cc_boost_root then writes the plugin root in.
   if printf '%s' "$head" | grep -qiE '\bultra-?goal\b([^-]|$)'; then
     cat <<'CC_BOOST_DIRECTIVE'
-ULTRA-GOAL ACTIVE (model=auto, effort=xhigh) — hands-off Extreme Boost for this taskmaster run. Apply the taskmaster 'ultra' skill (skills/ultra/SKILL.md) in Goal mode: full boost contract (reasoning subagents model:auto — session model or opus, whichever is higher, escalate never downgrade; effort:xhigh on either dispatch path (the Agent tool only if it lists effort); scouts and opinion-lens stay NATIVE), mandatory red-team + coverage, auto-take every recommendation per the skill's Goal rules with every auto-take audited to the goal ledger, stamp the 'Ultra: true (model=auto, effort=xhigh)' and 'Goal: true (model=auto, effort=xhigh)' lines into 00-INDEX.md, never suppress safety halts, print the ⚡ banner first. Fan out via either dispatch mechanism (the Workflow tool or the Agent tool); only with neither is the pass inline, labeled 'inline heuristic pass — single model, uncorroborated'.
+ULTRA-GOAL ACTIVE (model=auto, effort=xhigh) — hands-off Extreme Boost for this taskmaster run. Apply the taskmaster 'ultra' skill (${CLAUDE_PLUGIN_ROOT}/skills/ultra/SKILL.md) in Goal mode: full boost contract (reasoning subagents model:auto — session model or opus, whichever is higher, escalate never downgrade; effort:xhigh on either dispatch path (the Agent tool only if it lists effort); scouts and opinion-lens stay NATIVE), mandatory red-team + coverage, auto-take every recommendation per the skill's Goal rules with every auto-take audited to the goal ledger, stamp the 'Ultra: true (model=auto, effort=xhigh)' and 'Goal: true (model=auto, effort=xhigh)' lines into 00-INDEX.md, never suppress safety halts, print the ⚡ banner first. Fan out via either dispatch mechanism (the Workflow tool or the Agent tool); only with neither is the pass inline, labeled 'inline heuristic pass — single model, uncorroborated'.
 CC_BOOST_DIRECTIVE
   elif printf '%s' "$head" | grep -qiE '\bultra-?task\b'; then
     cat <<'CC_BOOST_DIRECTIVE'
-ULTRA-TASK ACTIVE (model=auto, effort=xhigh) — Extreme Boost for this taskmaster run. Apply the taskmaster 'ultra' skill (skills/ultra/SKILL.md): reasoning subagents (red-team, card-verify, synthesis) model:auto (session model or opus, whichever is higher, escalate never downgrade; effort:xhigh on either dispatch path, the Agent tool only if it lists effort), scouts and opinion-lens stay NATIVE, mandatory red-team + coverage, bounded fan-outs whose counts are CEILINGS sized to blast radius (references/dispatch-tiers.md), print the ⚡ banner first, write 'Ultra: true (model=auto, effort=xhigh)' verbatim into the card index. Fan out via either dispatch mechanism (the Workflow tool or the Agent tool); only with neither is the pass inline, labeled 'inline heuristic pass — single model, uncorroborated'.
+ULTRA-TASK ACTIVE (model=auto, effort=xhigh) — Extreme Boost for this taskmaster run. Apply the taskmaster 'ultra' skill (${CLAUDE_PLUGIN_ROOT}/skills/ultra/SKILL.md): reasoning subagents (red-team, card-verify, synthesis) model:auto (session model or opus, whichever is higher, escalate never downgrade; effort:xhigh on either dispatch path, the Agent tool only if it lists effort), scouts and opinion-lens stay NATIVE, mandatory red-team + coverage, bounded fan-outs whose counts are CEILINGS sized to blast radius (${CLAUDE_PLUGIN_ROOT}/skills/ultra/references/dispatch-tiers.md), print the ⚡ banner first, write 'Ultra: true (model=auto, effort=xhigh)' verbatim into the card index. Fan out via either dispatch mechanism (the Workflow tool or the Agent tool); only with neither is the pass inline, labeled 'inline heuristic pass — single model, uncorroborated'.
 CC_BOOST_DIRECTIVE
   fi
-} 2>/dev/null
+} 2>/dev/null | cc_boost_root
 exit 0

@@ -41,8 +41,12 @@ another), outside this project, so a read may raise a permission prompt or be de
 suggest `/add-dir` on that folder's `<slug>` (the folder itself with `--all-projects`) to make
 those files readable without one.
 
-Dispatch one `transcript-miner` agent per selected row, in parallel, at most 20
-to a message (the host rejects launches past 20 running subagents). Each miner is read-only and returns compressed findings:
+Dispatch one `hindsight:transcript-miner` agent (`subagent_type`) per selected row, in parallel, in waves
+of at most 20 to a message, less any subagent this session already has running. Twenty is the host's default
+floor for subagents running at once in a session (code.claude.com/docs/en/sub-agents § Concurrent subagent
+limit; `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` moves it). Send the next wave once the last has returned. A launch
+refused with `Concurrent subagent limit reached` mined nothing and is no miner failure: that row goes into the
+next wave, never retried within the same one. Each miner is read-only and returns compressed findings:
 corrections the user gave, repeated chores, failed fix attempts, and the context
 around friction events. Pass each agent its transcript path and the row's
 `kind` — never load raw transcripts into the main context. For an agent row,
@@ -116,7 +120,9 @@ file). Reports are machine-local, beside the ledger — never in the project.
 Ask via AskUserQuestion with multiSelect, one question per non-empty
 category, each proposal a separate option and every question carrying a
 "Skip this category" option. A question holds four options, so a category offers its top
-three by distinct-session count; the rest are listed in the report as candidates. On approval only:
+three by distinct-session count; the rest are listed in the report as candidates. Headless
+(no AskUserQuestion): apply nothing, say the proposals are in the saved report, and skip Mark
+mined, so the next interactive harvest offers the same transcripts again. On approval only:
 
 - A replacement (Synthesize, supersede check) edits the line where it stands — in
   CLAUDE.md, the memory file, the brain note — and its option label starts `replaces:`.

@@ -168,5 +168,9 @@ g add -A
 r=$(reason "$(hook 'git commit -m docs')")
 case "$r" in *"adds 1 line(s)"*"many/h101.sh:2."*) ok "headers past MAX_HEADER_READS (100 .sh files) are read as code: only the 101st is noted" ;; *) bad "header-read cap (got: $r)" ;; esac
 
+S="$here/../../skills/systematic-debugging/SKILL.md"
+grep -q 'a hook notes one (a note, never a block)' "$S" && ! grep -qiE 'hook (asks|blocks|denies)' "$S" \
+  && ok "the skill describes this hook as it behaves: a note, never an ask" || bad "systematic-debugging SKILL.md misdescribes the probe hook"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

@@ -1,6 +1,6 @@
 ---
 description: Shorthand for /taskmaster:task.
-argument-hint: [task-description]
+argument-hint: [ultra|goal|goal-lean] [task-description-or-brief]
 disable-model-invocation: true
 ---
 

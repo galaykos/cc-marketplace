@@ -54,7 +54,15 @@ Repeat until no eligible milestone remains:
    ```
 3. **Dispatch** the wave as ONE `Workflow` `agent()` batch (this blocks until all
    return — that is why scheduling is wave-granular, not rolling). Each track-worker
-   dispatch carries the contract in §Dispatch below. Set a per-dispatch timeout.
+   dispatch carries the contract in §Dispatch below. Neither path takes a per-dispatch
+   timeout; the host's stall window ends a track only when its output stops (10 minutes by
+   default; `stallMs` on an `agent()` call, `CLAUDE_ASYNC_AGENT_STALL_TIMEOUT_MS` for every
+   agent, Agent-tool subagents included). A workflow agent restarts up to five times, then
+   comes back `null`; a subagent is aborted and its stall reported. A track that keeps working
+   holds its wave until it returns or the user stops it. No `Workflow`
+   tool: send the wave as Agent calls in ONE message, none with `run_in_background`,
+   `subagent_type: task-runner:task-executor`, `model:` as a parameter and `effort:` only when
+   the Agent tool lists it; the turn resumes once all return, so the wave stays fork-join.
    **Tier is a PARAMETER of this call, not prose in the prompt:** under a marker pass
    `model:` (and `effort:`, valid on this `Workflow` path) as `agent()` options, using the
    tier RESOLVED per task-execution's `references/boost-execution.md` — never the literal `auto`, which is
@@ -67,9 +75,10 @@ Repeat until no eligible milestone remains:
    there is no per-card resolution to bind, and per-card skill priming is what carries
    the framework knowledge instead.
 4. **Await** the whole batch. Update `00-INDEX.md` (only the orchestrator writes it) for a
-   track that returned a park reason or timed out: its milestone's `Status:` line under the
+   track that returned a park reason or no report (`null` from `agent()`, or a stall or error
+   from the Agent call): its milestone's `Status:` line under the
    heading, `running(worktree)` → `parked (<reason>: <detail>)`, and its cards' cells through
-   `scripts/card-status.sh`, `parked` with the worker's own reason (`evidence` for a timeout).
+   `scripts/card-status.sh`, `parked` with the worker's own reason (`evidence` for no report).
    A green track keeps `running(worktree)` and its cards stay as they are until §Merge writes
    them. A track state never goes in a card cell.
 5. **Merge greens** (§Merge). A merge unblocks dependent milestones for the next wave.
@@ -93,15 +102,15 @@ The prompt to each track-worker contains, in order:
    *"Run these cards INLINE yourself — do not route to specialist agents (you are a leaf
    and cannot); Read every primed SKILL.md above before implementing its card."*
 5. Under ultra, an INFORMATIONAL ECHO of the tier already set as an `agent()` parameter in
-   §2 step 3: *"Dispatched at model=<model>"* (and effort=<effort> only because this is
-   a Workflow `agent()` dispatch). This line documents the tier; it never sets it.
+   §2 step 3: *"Dispatched at model=<model>"* (and effort=<effort> when the call carried
+   it). This line documents the tier; it never sets it.
 6. *"Before reporting any card done, run the per-card negative-control —
    `<abs-negative-control.sh> --verify "<the card's exact verify>" --target
    <card's declared impl file> --root <worktree-abs> --auto --record-dir <abs-main-repo-nc>
-   --card <cardId>` (standard exemptions:
-   manual/visual lines → the recorded why-non-automatable note; a card that declares
-   no single implementation file → record control-not-applicable — never a silent
-   skip). When done: `git -C <abs> add -A && git -C <abs> commit -m '<milestone>
+   --card <cardId>` (a manual/visual verify
+   line, or a card that declares no single implementation file: `<abs-negative-control.sh>
+   --skip "<why it cannot run>" --record-dir <abs-main-repo-nc> --card <cardId>` instead —
+   never a silent skip). When done: `git -C <abs> add -A && git -C <abs> commit -m '<milestone>
    (track)'`, then return: touched files, the exact verify command + its tail output,
    each card's negative-control result, and the commit sha. If you cannot finish,
    return a park reason instead — do not force a pass."*
@@ -139,23 +148,24 @@ The prompt to each track-worker contains, in order:
 2. Run **one** full project check suite on the merged run branch, through
    `bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-receipt.sh" run --name suite -- bash -c '<whole suite>'` (the close reads its receipt), AND the behavioral-gate
    (`"${CLAUDE_PLUGIN_ROOT}/scripts/behavioral-gate.sh" --isolate --changed <all merged tracks' files>`
-   in background Bash with `timeout: 7200000`, see the behavioral-gate skill) — the merged code is exercised here, not just re-linted.
+   in background Bash with `timeout: 7200000`; Read `${CLAUDE_PLUGIN_ROOT}/skills/behavioral-gate/SKILL.md`,
+   which the Skill tool cannot load) — the merged code is exercised here, not just re-linted.
    Under an `Ultra:`/`Goal:` marker (not `boost=off`) the code-redteam pass also runs here at the resolved `model`
    and `effort`, passed in as `agent()` parameters (per its skill) — it never reads the index
    itself, so an unpassed tier means it silently runs native.
    Under the index's exact `Verify: range` line the close is range-verification's § At close
    instead, its `RT-LENS: teeth-<HEAD12>` round included on a boosted, unboosted or `boost=off` index.
 3. **Green** → close the run first, every worktree still there, with
-   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/close-run.sh" --session "${CLAUDE_SESSION_ID}"` from the repo root (`commands/run.md` step 4
+   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/close-run.sh" --session "${CLAUDE_SESSION_ID}"` from the repo root (task-execution `references/run-close.md` § The close
    says what each exit means and which lines the report copies). Exit 0 → delete merged track branches, `git worktree remove` their (clean)
    worktrees, `track-ports.sh release --id <slug>` each, drop the lock, hand off to `git-workflow:finish` on the run branch.
 4. **Red** → do NOT rollback. Preserve the run branch, all track branches, and their
    worktrees; report the failure and point the user at the retained branches for bisection.
 
-## Partial failure, timeouts, cleanup
+## Partial failure, no report, cleanup
 
-Per SKILL.md § Merge, park, and partial failure and § Preconditions: a timeout →
-`parked (evidence: timeout)`, worktree retained; a parked track's dependents are blocked, to the
+Per SKILL.md § Merge, park, and partial failure and § Preconditions: no report →
+`parked (evidence: no report)`, worktree retained; a parked track's dependents are blocked, to the
 backlog; merge the greens and gate what merged; empty merged set or a cascaded root →
 **failed / no-op**, never green. Every remove/delete targets ONLY this
 run's `<run-branch>-track-*` names, cross-checked against `git worktree list`; never

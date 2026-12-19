@@ -8,8 +8,7 @@ tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 export TMPDIR="$tmp" PYTHONDONTWRITEBYTECODE=1 XDG_CACHE_HOME="$tmp/.cache"
 unset DESIGN_KIT_PORT DESIGN_KIT_OPEN DESIGN_KIT_OPENER
 
-rc=0
-python3 - "$here" "$tmp/dk" <<'PY' || rc=$?
+cat > "$tmp/viewer.py" <<'PY'
 import base64, calendar, contextlib, http.client, http.server, importlib.util, io, json, os, re, shutil, signal, socket, struct, subprocess, sys, threading, time, wave, zlib
 from urllib.parse import quote, unquote
 
@@ -5003,25 +5002,59 @@ def run(b, *parts):
             print("FAIL: %s stopped: %r" % (part.__name__, exc))
             bad.append(part.__name__)
 
-began = time.monotonic()
-try:
-    Server(ROOT).start(first="raise SystemExit('serve.py stopped by the harness')")
-    started = "started"
-except OSError as exc:
-    started = str(exc)
-eq("a serve.py that exits at its start is reported at once, with its stderr's tail", ("its stderr ends: serve.py stopped by the harness" in started, time.monotonic() - began < 3), (True, True))
+SHARD, SHARDS = (int(n) for n in sys.argv[3:5]) if len(sys.argv) > 4 else (0, 1)
+if SHARD == 0:
+    began = time.monotonic()
+    try:
+        Server(ROOT).start(first="raise SystemExit('serve.py stopped by the harness')")
+        started = "started"
+    except OSError as exc:
+        started = str(exc)
+    eq("a serve.py that exits at its start is reported at once, with its stderr's tail", ("its stderr ends: serve.py stopped by the harness" in started, time.monotonic() - began < 3), (True, True))
+# Seconds each part took in one serial run (2026-12-19, 925 s in all); a part not named took under 10.
+TOOK = {"steals": 72, "once": 70, "actions": 46, "consent": 44, "guards": 35, "replies": 32, "runs": 31, "scrolls": 28, "data_lines": 27, "sends": 26, "refusals": 25, "approves": 25, "swapped": 23, "notes": 22, "tells": 21, "restores": 20, "picks": 18, "refuses": 18, "asks_to_run": 17, "keeps": 16, "drafts": 15, "reload": 15, "underway": 13, "snapshots": 12, "lost": 11, "walk": 11, "read_only": 10}
+
+def shard_parts(parts):
+    """This shard's parts, in their order: longest first, each goes to the least loaded shard."""
+    load, picked = [0] * SHARDS, set()
+    for part in sorted(parts, key=lambda p: -TOOK.get(p.__name__, 4)):
+        least = load.index(min(load))
+        load[least] += TOOK.get(part.__name__, 4)
+        if least == SHARD:
+            picked.add(part)
+    return [part for part in parts if part in picked]
+
+ours = shard_parts((kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, lan_keeps, lan_shares, lan_full, saves, outbox, refusals, moves_in, moves_refused, moves_kept, moves_adopted, full_after_outage, many_writes, tab_outboxes, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, actions, asks_to_run, runs, data_lines, ran_said, data_reframed, data_focus, threads, replies, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, restores, read_only, lan, gallery, filters, cards, thumbnails, worker, far, rekeyed, steals))
 server = Server(ROOT)
 server.start()
 try:
     with browser_lib.browser(2000) as b:
-        run(b, kinds, files, bar, reload, snapshots, sessions, bridge, scrolls, place, copies, prints, stops, hangs, keeps, shares, full, lan_keeps, lan_shares, lan_full, saves, outbox, refusals, moves_in, moves_refused, moves_kept, moves_adopted, full_after_outage, many_writes, tab_outboxes, drops, gone, lost, regains, stream_drops, picks, values, looks, once, tells, updates, consent, notes, drafts, sends, late, asked_anew, lists, actions, asks_to_run, runs, data_lines, ran_said, data_reframed, data_focus, threads, replies, approves, kept_here, refuses, capped, panels, links, guards, left_behind, keyed, swapped, before_any_page, underway, link_over_allow, link_of_replaced, hidden_tab, walk, ordered, tabs, crowds, versions, restores, read_only, lan, gallery, filters, cards, thumbnails, worker, far, rekeyed)
-    browser_lib.check.NO_NETWORK.append("--enable-gpu-benchmarking")  # point()'s
-    with browser_lib.browser(600) as b:
-        run(b, steals)
+        run(b, *[part for part in ours if part is not steals])
+    if steals in ours:
+        browser_lib.check.NO_NETWORK.append("--enable-gpu-benchmarking")  # point()'s
+        with browser_lib.browser(600) as b:
+            run(b, steals)
 finally:
     server.stop()
 sys.exit(1 if bad else 0)
 PY
+n=${DESIGN_KIT_VIEWER_SHARDS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)}
+case "$n" in ''|*[!0-9]*|0) n=1 ;; esac
+[ "$n" -le 6 ] || n=6
+i=0; pids=""
+while [ "$i" -lt "$n" ]; do
+  mkdir -p "$tmp/s$i/.cache"
+  TMPDIR="$tmp/s$i" XDG_CACHE_HOME="$tmp/s$i/.cache" python3 - "$here" "$tmp/s$i/dk" "$i" "$n" < "$tmp/viewer.py" > "$tmp/s$i.out" 2>&1 &
+  pids="$pids $!"; i=$((i + 1))
+done
+rc=0; i=0; ran=0; none=0
+for pid in $pids; do
+  r=0; wait "$pid" || r=$?
+  cat "$tmp/s$i.out"
+  case "$r" in 0) ran=1 ;; 4) none=1 ;; *) rc=1 ;; esac
+  i=$((i + 1))
+done
+[ "$rc" = 1 ] || [ "$none" = 0 ] || { [ "$ran" = 1 ] && rc=1 || rc=4; }
 [ "$rc" != 4 ] || [ "${DESIGN_KIT_REQUIRE_BROWSER:-}" = 1 ] || { echo "PASS viewer.test.sh (no browser: nothing ran)"; exit 0; }
 [ "$rc" = 0 ] || { echo "FAIL: viewer.test.sh (exit $rc)"; exit 1; }
 echo "PASS viewer.test.sh"

@@ -13,11 +13,11 @@ This skill makes the line earn its green at authoring time, before any implement
 
 ## Where it sits, and when
 
-Standing: recorded — layer 1 of three: a syntactic denylist over the line *text*, before
-any code exists. Layers 2 and 3 run during execution and belong to `task-runner`
+Layer 1 of three (gate on write, § What enforces this): a syntactic denylist over the line
+*text*, before any code exists. Layers 2 and 3 run during execution and belong to `task-runner`
 (`task-runner:behavioral-gate` § "The three-gate defense"). Runs in the task-cards tail,
 after `coverage-check` — which grades whether a criterion is *claimed*, never the line's
-strength — and before the task-runner handoff. Run both, in that order.
+strength — and before the task-runner handoff. Run both, in that order (recorded: nothing checks the order).
 
 ## What it does
 

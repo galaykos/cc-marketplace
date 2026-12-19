@@ -213,7 +213,9 @@ deny "Slack webhook URL"   "$HOOK_URL"
 allow "DSN with \${VAR} password"  Write "$(printf 'DATABASE_URL=postgres://admin:${DB_PASS}@db/app')"
 allow "DSN with a Helm template"   Write 'url: postgres://u:{{.Values.db.pass}}@db/app'
 allow "DSN with a <password> template" Write "$(printf 'url: postgresql://app:%s@<host>:5432/app' '<password>')"
+allow "DSN with an ERB template written without spaces" Write "$(printf 'DATABASE_URL=postgres://app:%s@db/app' "<%=ENV['DB_PW']%>")"
 deny  "a < inside a real password"     "$(printf 'DATABASE_URL=postgres://admin:%s@db.internal:5432/app' 'Sup3r<S3cretVal')"
+deny  "a <-led password that is no <name> template" "$(printf 'DATABASE_URL=postgres://admin:%s@db.internal:5432/app' '<Sup3rS3cretVal')"
 deny  "0123456789 as a URL password"    "$(printf 'DATABASE_URL=postgres://app:%s@db.prod.internal/app' '0123456789')"
 deny  "fixture word in the user name"   "$(printf 'postgres://%s:%s@db.prod.internal/app' 'fixtures' 'Xk29dLq0mZpQ')"
 deny  "example word in the user name"   "$(printf 'mysql://%s:%s@db.prod.internal/app' 'example_svc' 'Xk29dLq0mZpQ')"
@@ -356,6 +358,24 @@ HF_URL="https://upload.higgsfield.ai/user_2abc/0b7e.png?X-Amz-Algorithm=AWS4-HMA
 deny_as    "Higgsfield upload URL written to a file" "an AWS access key ID" "UPLOAD_URL=$HF_URL"
 bash_deny  "Higgsfield upload URL echoed into a log"  "echo '$HF_URL' >> upload.log" upload.log
 bash_allow "the curl PUT a Higgsfield upload runs"    "curl -X PUT -H 'Content-Type: image/png' --data-binary @hero.png '$HF_URL'"
+key_case() { # key_case <name> allow|deny <path under $REPO> <content> [<cwd under $REPO>]: a Write, payload cwd $REPO or the one given
+  out=$(jq -cn --arg f "$REPO/$3" --arg c "$4" --arg d "$REPO/${5:-}" '{tool_name:"Write", cwd:$d, tool_input:{file_path:$f, content:$c}}' | bash "$HOOK")
+  case "$2:$out" in allow:) pass=$((pass+1)) ;; deny:*'"permissionDecision":"deny"'*) pass=$((pass+1)) ;; *) echo "FAIL $1: expected $2, got: ${out:-<empty>}"; fail=$((fail+1)) ;; esac
+}
+PKEY_END='-----END RSA PRIVATE KEY-----'
+key_case "a test file's key of one repeated character" allow tests/auth.test.ts "const key = \"$PKEY\\n$(run_of 200 A)\\n$PKEY_END\";"
+key_case "a task card naming the header in prose" allow .cc-artifacts/taskmaster/tasks/01-card.md "The guard denies \`$PKEY\` in a write; the test below must not."
+key_case "a test file's key with a real-looking body" deny tests/auth.test.ts "$(printf 'const key = "%s\\n%s";' "$PKEY" "$(run_of 128)")"
+key_case "a test file's key in a JSON string of Python source" deny tests/test_gcp.py "$(printf "k = '{\"private_key\": \"%s%s%s%s%s\"}'" "$PKEY" '\\n' "$(run_of 64)" '\\n' "$PKEY_END")"
+key_case "a test file's header beside long names and a path" allow tests/KeyTest.java "$(printf '"%s";\n%s' "$PKEY" 'assertThatThrownBy(() -> load("src/test/resources/fixtures/keys/rsa.pem")).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("x");')"
+bash_allow "heredoc of a bodiless fixture key into tests/fixtures" "$(printf "cat > tests/fixtures/key.pem <<'EOF'\n%s\n%s\nEOF" "$PKEY" "$PKEY_END")"
+git init -q "$REPO/fixtures/app" 2>/dev/null
+key_case "a bodiless header in a project that sits under a fixtures/ directory" deny fixtures/app/src/key.ts "$PKEY" fixtures/app
+out=$(jq -cn --arg f "$REPO/src/keys.ts" --arg c "$PKEY" --arg d "$REPO" '{tool_name:"Write", cwd:$d, tool_input:{file_path:$f, content:$c}}' | bash "$HOOK")
+case "$(jq -r '.hookSpecificOutput.permissionDecisionReason // empty' <<<"$out")" in
+  *"by name; a private key header passes only in a test or fixture path "*) pass=$((pass+1)) ;;
+  *) echo "FAIL a key header's deny names the test-path way through, not EXAMPLE: got: ${out:-<empty>}"; fail=$((fail+1)) ;;
+esac
 marker_deny() { # marker_deny <name> <command> <expected file>
   out=$(bash_run "$2")
   if grep -q '"permissionDecision":"deny"' <<<"$out" && grep -qF "redaction marker [REDACTED:…] to $3." <<<"$out" \
@@ -427,6 +447,11 @@ Move each value to an environment variable or secret store before it is committe
   ok=0; [[ -z "$out" ]] && ok=1; post_case "a python run that wrote nothing is silent" $ok "$out"
   out=$(pyrun "open('app/doc.py', 'w').write('k = \"$AWS_DOC\"\n')")
   ok=0; [[ -z "$out" ]] && ok=1; post_case "a placeholder a python run wrote is silent" $ok "$out"
+  out=$(pyrun "import os; os.makedirs('tests/fixtures'); open('tests/fixtures/key.pem', 'w').write('$PKEY\n$PKEY_END\n')")
+  ok=0; [[ -z "$out" ]] && ok=1; post_case "a bodiless fixture key a python run wrote into tests/fixtures is silent" $ok "$out"
+  out=$(pyrun "open('app/key.pem', 'w').write('$PKEY\n')")
+  ok=0; [[ "$(jq -r '.hookSpecificOutput.additionalContext // empty' <<<"$out")" == *"- app/key.pem: a private key block"*"placeholder word; a private key header passes only in a test or fixture path "* ]] && ok=1
+  post_case "a key header a python run wrote outside a test path warns with the test-path way through" $ok "$out"
   printf 'k = "%s"\n' "$GH" > "$E/app/edited.py"
   post Edit "$(jq -cn --arg f "$E/app/edited.py" '{file_path:$f, old_string:"a", new_string:"b"}')" >/dev/null
   out=$(pyrun "open('app/clean.py', 'w').write('x = 1\n')")

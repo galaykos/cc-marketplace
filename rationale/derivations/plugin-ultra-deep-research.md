@@ -33,6 +33,8 @@ A confirmed CORROBORATION with no URL anywhere in its value prints a `verdict-li
 
 Coordinator review of PR #360 (round 2): `- none found`, `- N/A` and `**none found**` under an empty `CORROBORATION:` read as a source and drew only a warning, where 0.9.3 failed them; the none-check now reads the first line with a list marker and bold stripped. A field name with no space after its colon (`COUNTER_EVIDENCE:https://…`) did not end the value; the space is no longer required. `sources-check.sh` ends a `FETCH:` or `CORROBORATION:` value on these same verifier names, so a researcher label inside one (`Tier: 2`) can no longer hide a URL from it while the lint reads that URL. The orchestrator's rule for the warning now lives in SKILL.md step 4 and `commands/research.md` step 4: such a claim lands `unconfirmed`. Harness: 5 more cases, 4 failing before it.
 
+2026-12-19 (0.9.5, prompt fault sweep): the fix line for a `confirmed` with no corroboration said "demote to contested". The hook forwards it to the verifier, and `contested` is the token the 3-vote reducer (`references/orchestration.md`) and the report template read as source-vs-source disagreement, so a claim that merely lacked a second source reached the contradiction ledger as a dispute. The line now names `unverifiable-this-session (no independent corroboration)`, which the reducer counts as neither vote and the report lands `unconfirmed`. Harness: the existing "confirmed without corroboration" case asserts the new line; it fails against the old text (24 passed, 1 failed). `commands/research.md` step 4 no longer restates the demotion rules; SKILL.md step 4 is their one home.
+
 ## plugins/ultra-deep-research/scripts/sources-check.sh
 
 Added 2026-11-07 (Process track PR3; `rationale/plugin-landscape-comparison-2026-10-31.md` rank 7, after
@@ -60,3 +62,11 @@ researchers, which end in plain text. The hand-back is now read first, after the
 candor's jq filter. Not reproduced against the live host in a harness; the fixture mirrors the transcript shape observed.
 
 2026-12-09 (0.9.4, PR #360 round 2): when a lint violation sends a return back, `verdict-lint: warning:` lines are dropped from the reason. A warning marks a source named with no URL; forwarded under "Fix it before stopping", it could lead a verifier to relabel a sound verdict `unverifiable-this-session`, which `agents/verifier.md` keeps for unfetchable pages. The orchestrator still sees the warning when it lints the return itself. Harness: one case, failing before the change.
+
+## plugins/ultra-deep-research/agents/verifier.md
+
+2026-12-19 (0.9.5, prompt fault sweep). Step 3 said a claim with no independent corroboration gets `contested` and "lands as `unconfirmed` in the report". Nothing could make it land there: the orchestrator sees only the token, `reduceRefutePanel` returns `contested` for any `contested` vote, and the report template defines `contested` as sources that genuinely disagree. Three readings of one token, two outputs. The verifier now returns `unverifiable-this-session (no independent corroboration)` when the cited page supports the claim, no second source turns up and step 4 found no counter-evidence, and `(search budget spent)` when it could not search; `contested` stays for counter-evidence and partial support. The hard rule that called `unverifiable-this-session` "a statement about fetchability" now says it covers what the session could not check. `verdict-lint.sh` already accepted the token with a parenthesised reason (`unverifiable with reason passes`), so no script changed shape. Not measured: whether verifiers follow the new step; no eval case covers it.
+
+## plugins/ultra-deep-research/lane.tsv
+
+Rows added 2026-12-19, when validate.sh warned that most commands and skills had no lane row; each new `owns` noun went into `scripts/lane-vocabulary.txt` under its phase. A command over one skill shares the skill's noun and yields to it, the convention `api-design:check` set.

@@ -5,10 +5,12 @@ screenshot every frame. `scripts/motion-check.mjs` is that recorder, on the proj
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/motion-check.mjs" "<page>?capture&static=1" --selector '#stage' \
-  --ms 12600 --pre 15 --frames .cc-artifacts/design-kit/motion/<slug>/.frames [--scale 1.333] [--viewport 1440x900]
+  --ms 14600 --pre 15 --frames .cc-artifacts/design-kit/motion/<slug>/.frames --viewport 1440x900 --scale 1.333
 ```
 
 `--ms` counts from `__start`; the `--pre` frames come before it, so frame `PRE − 1` is loop time 0.
+`--ms` is intro + cycle + 200 (14600 at the defaults, a 2.4 s intro and a 12 s cycle) so the X
+window below fits; `--viewport` and `--scale` follow the viewport rule below, for a 1440×900 frame here.
 It writes `00000.png`… (and `loop-time.json` only when the page defines `__start`/`__tick`), then checks what it recorded: no layout property animated
 (transform, opacity, filter and clip-path are the cheap set; others warn), every CSS animation and
 transition 500–1100 ms (`--min-ms`, `--max-ms`; ≤ 16 ms is a reset), animated blur ≤ 14 px
@@ -113,9 +115,11 @@ ffmpeg -start_number $A -framerate 60 -i .frames/%05d.png -filter_complex \
    [b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" -loop 0 out/name-loop.gif
 ```
 
-For the 800×500 GIF, add
-`scale=800:500:force_original_aspect_ratio=decrease,pad=800:500:(ow-iw)/2:(oh-ih)/2:color=<page bg>`
-before `split`.
+For the 800×500 GIF, replace `scale=960:-2:flags=lanczos` with
+`crop=<W>:<H>:<X>:<Y>,scale=800:500:flags=lanczos` (wide empty borders: the content box at exactly
+1.6:1) or with
+`scale=800:500:force_original_aspect_ratio=decrease:flags=lanczos,pad=800:500:(ow-iw)/2:(oh-ih)/2:color=<page bg>`
+(content filling the frame).
 
 - Keep bayer dithering whenever a photo is in frame; without it photos band.
 - A GIF too heavy: lower the frame rate or colours before lowering the size.

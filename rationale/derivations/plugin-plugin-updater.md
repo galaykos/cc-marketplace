@@ -86,6 +86,23 @@ to null), 2 skipped (a folder that no longer exists).
   marketplace literally named `builtin`, added before the CLI reserved the name or by a CLI that does not, would have
   every install of it skipped as a built-in and never updated or pruned. Telling the two apart would need the known-marketplaces
   file, for a name CLI 2.1.337 refuses.
+- **Folders nested inside another repository (0.4.5, 2026-12-19).** An `--all` run on CLI 2.1.353 matched 6417 installs
+  and reported 44 failed, each "the CLI checked another install (it reports X, this one records Y)", so every run exited
+  1. 43 sat in two folders with no `.git` of their own under `project-harness` (`src/test/resources/fixtures/projects/laravel-app`,
+  `build/resources/test/core-sample-project`); `git -C <folder> rev-parse --show-toplevel` names `project-harness` for
+  both, and each reported version was that repository's install. Measured in an isolated config directory (CLI 2.1.353,
+  a repository and a subfolder of it, a local marketplace): `install --scope local` from the subfolder records the
+  subfolder as `projectPath` but writes `enabledPlugins` to the repository's `.claude/settings.local.json`; `update`
+  from the subfolder answers "updated ... for scope local (<repository>)", moves the repository's record and leaves the
+  subfolder's; `uninstall` from the subfolder removes the subfolder's record and empties the repository's
+  `enabledPlugins`, after which `claude plugin list --json` shows the repository's install `enabled: false`. So
+  those installs are skipped before any call and never pruned, as orphans are. `in_another_repo` walks up for a `.git`
+  entry instead of running git, so the startup line stays free of subprocesses; it differs from git where git would stop
+  (`GIT_CEILING_DIRECTORIES`, a filesystem boundary, a broken `.git`). The 44th was `app-builder`, a main checkout whose
+  linked worktree's record of the same plugin, at the reported version, comes first in `installed_plugins.json` (inferred,
+  not measured, to be the record the CLI picks); that one still gets its call, and the `oldVersion` guard now lists it under
+  Skipped with both versions. Residual: a run no longer exits 1 for such an
+  install, and the startup line does not count it, so it is visible only in the run's log.
 
 ## plugins/plugin-updater/scripts/update-all.sh
 
@@ -115,10 +132,10 @@ user scope only.
   skill bodies and is exported to hooks, not to the Bash tool).
 - **Report once.** A background run leaves `last-run.json` with `reported: false`. The next session
   prints one line and sets it true. Orphaned and worktree entries are in the line because the
-  requesting session asked for them; they recur each run until cleaned up by hand.
+  requesting session asked for them; they recur each run until cleaned up by hand. Nested folders (0.4.5) join them.
 - **Off switch.** `CC_PLUGIN_UPDATER_AUTO=off` turns back to the check-only line. That line reads
   `installed_plugins.json`, `known_marketplaces.json`, each clone's manifests and each project
-  folder's `.git` entry: 25 ms on the 2026-11-13 machine (420 installs, 3 marketplaces). Before the
+  folder's `.git` entry (since 0.4.5 also those of the folders above it): 25 ms on the 2026-11-13 machine (420 installs, 3 marketplaces). Before the
   worktree skip it counted 90 installs outdated on a machine where every updatable install was
   current.
 
@@ -128,6 +145,10 @@ A shim `claude` on PATH answers `plugin list` from a fixture and logs every call
 lock that records PARALLEL if two updates overlap. The hook cases run `session-start.sh` directly
 and wait for the detached run to write its state. Mutation-checked on 2026-11-13: adding `-y` to
 the update call fails 2 cases, and removing the worktree skip fails 7.
+2026-12-19 (0.4.5 review): the `--scope project|local` case was renamed "counted as skipped" while it asserted only the
+built-ins' row text, which the `--project` case above it already checks. It now asserts each scope's skipped count,
+5 under project and 6 under local, where mism's other-install answer joins the built-ins. Against the 0.4.4 scripts
+the harness fails 9 checks, this one among them.
 
 ## plugins/plugin-updater/hooks/accept-guard.sh
 
@@ -162,3 +183,7 @@ Added with the hook. 17 spellings must deny, 14 neighbours must stay silent: the
 runs, other subcommands, `--` before the flag, and text that only names the flag (a commit message, `echo`, `grep`,
 a heredoc nothing runs). Plus the reason's wording, one line of output, fail-open on garbage, on an unbalanced quote
 and with no python3 on PATH, and the hooks.json entry run through `/bin/sh -c` as the host runs it.
+
+## plugins/plugin-updater/.claude-plugin/plugin.json
+
+2026-12-19 (0.4.5): the description was 720 bytes, over `validate.sh`'s 700-character guideline (WARN only). "Each switch is a /config option." moved out; the README's options table already lists every switch with its `/config` name. marketplace.json and the stack-scan catalog carry the same string (description parity, a gate; `generate.sh` catalog step).

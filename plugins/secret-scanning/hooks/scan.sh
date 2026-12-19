@@ -1,6 +1,6 @@
 #!/bin/bash
 # PreToolUse on Write, Edit, MultiEdit, NotebookEdit, MCP apply_patch/create_new_file and Bash: denies new text, or a Bash heredoc or echo landing in a file, carrying a high-confidence non-placeholder secret, and new text or a Bash write holding redact.ts's [REDACTED: marker unless CC_SECRET_PROMPT is off. PostToolUse(Failure): warns on what an interpreter, cp, mv, install or patch run added.
-# Misses short, $-led or <-led URL passwords, a default-password URL at a compose service name (db, postgres: not loopback), unlisted schemes and webhooks, a real value holding a placeholder word, other MCP key names; on Bash, a command with no write target (a live key in curl -H …), interpreter and cp/mv writes before they land, sed/perl -i text, what cc_bash_write_chunks misses, a command that outruns the hook timeout; after the fact, changed files past the eighth or 1 MiB and the redaction marker, and a file anything else changed reads as the run's write. Fail-open, except a missing or malformed patterns.tsv or patterns.sh denies. Off: CC_SECRET_SCAN=off; unset, /config decides.
+# Releases a private key header in a test, fixture or .cc-artifacts/*.md path when no real body follows it (patterns.sh pat_fake_key). Misses short or $-led URL passwords, a default-password URL at a compose service name (db, postgres: not loopback), unlisted schemes and webhooks, a real value holding a placeholder word, other MCP key names; on Bash, a command with no write target (a live key in curl -H …), interpreter and cp/mv writes before they land, sed/perl -i text, what cc_bash_write_chunks misses, a command that outruns the hook timeout; after the fact, changed files past the eighth or 1 MiB and the redaction marker, and a file anything else changed reads as the run's write. Fail-open, except a missing or malformed patterns.tsv or patterns.sh denies. Off: CC_SECRET_SCAN=off; unset, /config decides.
 # Why, limits, history: rationale/derivations/plugin-secret-scanning.md § plugins/secret-scanning/hooks/scan.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -291,9 +291,9 @@ MAX_EFFECT_BYTES=1048576
   [ "$(cc_option CC_SECRET_SCAN on)" = "off" ] && exit 0
   command -v jq >/dev/null 2>&1 || exit 0
 
-  tool=""; event=""; sess=""
+  tool=""; event=""; sess=""; cwd=""
   # context-key-ok: session_id is the effects marker's content, per session by design — a session's subagents share one window.
-  { IFS= read -r tool; IFS= read -r event; IFS= read -r sess; } < <(printf '%s' "$input" | jq -r '.tool_name // "", .hook_event_name // "", .session_id // ""' 2>/dev/null)
+  { IFS= read -r tool; IFS= read -r event; IFS= read -r sess; IFS= read -r cwd; } < <(printf '%s' "$input" | jq -r '.tool_name // "", .hook_event_name // "", .session_id // "", .cwd // ""' 2>/dev/null)
   case "$tool" in
     Write|Edit|MultiEdit|NotebookEdit) ;;
     # The matcher in hooks.json and this case must widen together.
@@ -302,7 +302,7 @@ MAX_EFFECT_BYTES=1048576
     *) exit 0 ;;
   esac
 
-  hit=""
+  hit=""; hit_m=""; keyhit=""
   pat_file="$(dirname "$0")/patterns.tsv"; pat_loaded=""
   # One reader of patterns.tsv for this hook and scan-range.sh; without it every write with text is refused, as for a bad file.
   . "$(dirname "$0")/patterns.sh" || load_patterns() { pat_bad="hooks/patterns.sh is missing"; return 1; }
@@ -320,7 +320,9 @@ MAX_EFFECT_BYTES=1048576
     while IFS= read -r m; do
       [ -n "$m" ] || continue
       pat_value "$1" "$m"
-      placeholder "$pat_v" "$1" || { hit="$2"; return 0; }
+      placeholder "$pat_v" "$1" && continue
+      case "$m" in -----BEGIN*) pat_fixture_key "$file" "$cwd" "$4" "$text" && continue ;; esac
+      hit="$2"; hit_m=$m; return 0
     done <<EOF_M
 $(printf '%s' "$text" | pat_grep "$opts" -- "$4" 2>/dev/null)
 EOF_M
@@ -328,7 +330,7 @@ EOF_M
   # scan_for_secret <text>: resets hit, then sets it to the first label whose match is no placeholder; the first non-empty text loads $pat_file, and an unusable one ends the run with a deny.
   scan_for_secret() {
     local k
-    text=$1; hit=""
+    text=$1; hit=""; pat_fk=""
     [ -n "$text" ] || return 0
     if [ -z "$pat_loaded" ]; then
       load_patterns "$pat_file" || deny "secret-scanning: blocked this write because the pattern file $pat_file is unusable ($pat_bad). Reinstall or update the plugin. CC_SECRET_SCAN=off turns this check off."
@@ -339,9 +341,11 @@ EOF_M
     done
   }
 
+  # The one way a private key header passes (patterns.sh pat_fake_key): EXAMPLE and the placeholder words cannot release a header.
+  key_fix="a private key header passes only in a test or fixture path (tests/, spec/, fixtures/, testdata/, *.test.*, *_test.*) or a .md under .cc-artifacts/, with no real body after it: none, under 64 base64 characters, or one character repeated"
+
   # PostToolUse lane: the write has landed, so it warns and never denies; the effects are read with the old marker, then the marker is dated, on EVERY call, a failed Bash call included.
   if [ "$event" = PostToolUse ] || [ "$event" = PostToolUseFailure ]; then
-    cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
     [ -n "$cwd" ] && [ -d "$cwd" ] && root=$(cc_state_root "$cwd") || exit 0
     emark="$(cc_plugin_state "$root" secret-scanning)/bash-effects-scan.mark"
     effects=""
@@ -356,7 +360,7 @@ EOF_M
     pat_pin; pat_loaded=1; found=""
     while IFS= read -r f; do
       [ -n "$f" ] || continue
-      rel="${f#"$root"/}"
+      rel="${f#"$root"/}"; file=$f
       if git -C "$root" cat-file -e "HEAD:$rel" 2>/dev/null; then
         added=$(GIT_OPTIONAL_LOCKS=0 git -C "$root" diff --no-color --no-ext-diff -U0 HEAD -- ":(literal)$rel" 2>/dev/null \
           | awk '/^@@/ { h = 1; next } h && /^\+/ { print substr($0, 2) }' | head -c "$MAX_EFFECT_BYTES")
@@ -366,12 +370,13 @@ EOF_M
       scan_for_secret "$added"
       [ -z "$hit" ] || found="$found
 - $rel: $hit"
+      case "$hit:$hit_m" in ?*:-----BEGIN*) keyhit=1 ;; esac
     done <<EOF_E
 $effects
 EOF_E
     [ -n "$found" ] || exit 0
     jq -cn --arg c "secret-scanning: a Bash command just wrote what looks like a secret to disk:$found
-Move each value to an environment variable or secret store before it is committed; for a test fixture, end it in EXAMPLE or use a placeholder word. CC_SECRET_SCAN=off turns this check off." \
+Move each value to an environment variable or secret store before it is committed; for a test fixture, end it in EXAMPLE or use a placeholder word${keyhit:+; $key_fix}. CC_SECRET_SCAN=off turns this check off." \
       --arg ev "$event" '{hookSpecificOutput:{hookEventName:$ev,additionalContext:$c}}' 2>/dev/null
     exit 0
   fi
@@ -409,7 +414,7 @@ EOF_C
     fi
     i=1
     while [ "$i" -le "$n" ] && [ -z "$hit" ]; do
-      scan_for_secret "${ctext[$i]}"; file=${ctgt[$i]}; i=$((i + 1))
+      file=${ctgt[$i]}; scan_for_secret "${ctext[$i]}"; i=$((i + 1))
     done
   else
     text=$(printf '%s' "$input" | jq -r '
@@ -429,7 +434,9 @@ EOF_C
   fi
   [ -n "$hit" ] || exit 0
 
-  reason="secret-scanning: blocked a write containing ${hit}. Put the value in an environment variable or secret store and reference it by name; for a test fixture, end the value in EXAMPLE or use a placeholder word (example, placeholder, changeme, dummy, xxxx)."
+  fix="for a test fixture, end the value in EXAMPLE or use a placeholder word (example, placeholder, changeme, dummy, xxxx)"
+  case "$hit_m" in -----BEGIN*) fix=$key_fix ;; esac
+  reason="secret-scanning: blocked a write containing ${hit}. Put the value in an environment variable or secret store and reference it by name; $fix."
   [ -n "$file" ] && reason="$reason (file: $file)"
   reason="$reason CC_SECRET_SCAN=off turns this check off."
   deny "$reason"

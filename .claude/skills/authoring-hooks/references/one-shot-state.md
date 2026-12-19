@@ -87,7 +87,8 @@ because silence and correct-suppression look identical from outside.
 
 ## Checklist
 
-- [ ] Read `.transcript_path // .session_id`, not `session_id` alone
+- [ ] Choose the scope: `.transcript_path // .session_id` is one key per session, its
+      subagents included (both are the parent's inside one); add `.agent_id` for one per context
 - [ ] Hash it (`cksum`) before it appears in any path
 - [ ] Decide, and write down, what a failed marker write means for your hook
 - [ ] Test with a path-shaped `transcript_path`
@@ -96,9 +97,10 @@ because silence and correct-suppression look identical from outside.
 
 ## Standing
 
-In this marketplace the first two lines are **gates** — `pc_context_key` fails a
-PostToolUse hook keyed on `session_id` alone, and `pc_marker_key` fails one that
-interpolates the key raw into a path. The test-payload line is a gate too:
+In this marketplace the second line is a **gate** — `pc_marker_key` fails a hook that
+interpolates the key raw into a path. The first is not: `pc_context_key` fails a
+hook whose comments promise one state per context and that never reads `agent_id`, and
+cannot see a scope the comments leave unworded. The test-payload line is a gate too:
 `pc_harness_payload` fails a harness that exercises a context-keyed hook while
 sending only `session_id`. All three live in `scripts/lib/plugin-checks.sh`.
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# gate.sh — Stop: sends the turn back (JSON block on stdout) when a name ledger.sh ledgered has no line in the final reply naming it with `as named`, `substituted`, `omitted` or `pending` (unfinished: it leaves the ledger too); once per name per ask: the next stop still lacking that name passes with a one-line warning and drops it; accounted names leave the ledger. Off: CC_ASK_LEDGER=off (unset: /config option cc_ask_ledger). Fails open.
+# gate.sh — Stop: sends the turn back (JSON block on stdout) when a name ledger.sh ledgered has no line in the final reply naming it with `as named`, `substituted`, `omitted` or `pending` (unfinished: it leaves the ledger too); once per name per ask: the next stop still lacking that name drops it and passes, telling the person in one systemMessage line; accounted names leave the ledger. Off: CC_ASK_LEDGER=off (unset: /config option cc_ask_ledger). Fails open.
 # Misses: whether "as named" is true (the model's word, agent-graded), and a later turn quietly undoing an accounted name it does not name again. Silent with no ledger, no final message, or while the payload's background_tasks lists a subagent, a teammate or a running shell naming a check (owed names wait for a later stop); a check named otherwise is missed.
 # Why, limits, history: rationale/derivations/plugin-ask-ledger.md § plugins/ask-ledger/hooks/gate.sh
 
@@ -30,7 +30,6 @@ cc_option() {
   return 0
 }
 
-exec 3>&2
 {
   command -v jq >/dev/null 2>&1 || exit 0
   [ "$(cc_option CC_ASK_LEDGER on)" = "off" ] && exit 0
@@ -78,12 +77,14 @@ exec 3>&2
   # A failed write would let the next stop ask about the same names again, so it withholds this block.
   printf '%s' "$ask" > "$dir/asked" || exit 0
   printf '%s' "$ask" > "$dir/entries"
-  [ -n "$again" ] && printf 'ask-ledger: after one block the reply still does not say what happened to %s; ending the turn anyway, so treat those as unverified.\n' "$again" >&3
-  [ -n "$missing" ] || exit 0
+  dropped=""
+  [ -z "$again" ] || dropped="ask-ledger: after one block the reply still does not say what happened to $again; it will not ask again, so treat those as unverified."
+  [ -n "$missing" ] || { [ -z "$dropped" ] || jq -cn --arg m "$dropped" '{systemMessage:$m}'; exit 0; }
   # The verdict leads the retry: it is the last thing the user reads, and name lines alone made users re-ask.
   reason=$(printf 'ask-ledger: your final reply does not say what happened to %s, which the request named. Restate the answer'"'"'s one-line verdict first, then one line per name, then stop again:\n  `<name>: as named` | `<name>: substituted → what, why` | `<name>: omitted → why` | `<name>: pending → what remains`\n  A substitution you never raised is "substituted", not "as named".\n' "$missing"
     printf 'ask-ledger: CC_ASK_LEDGER=off turns this check off.\n')
-  jq -cn --arg r "$reason" --arg m "ask-ledger sent the turn back: the reply does not say what happened to $missing." \
+  jq -cn --arg r "$reason" --arg m "ask-ledger sent the turn back: the reply does not say what happened to $missing.${dropped:+
+$dropped}" \
     '{decision:"block",reason:$r,systemMessage:$m}'
   exit 0
 } 2>/dev/null

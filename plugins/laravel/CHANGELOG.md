@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first. Started at 0.10.3; earlier versions have no entries rather than invented ones.
 
+## 0.11.4 — 2026-12-19
+
+- **backend-engineer reads `inertia-best-practices` on an Inertia app.** It owns the Inertia page contract, but its rubric named only the Laravel and SQL skills, so props, shared data and redirects were written from memory. With `inertiajs/inertia-laravel` in `composer.lock` it now names this plugin's Inertia skill for that contract. Standing: recorded.
+- **backend-engineer yields schema and query work to database:database-engineer and a WCAG fix list to ui-ux:a11y-engineer** in its lane row. The marketplace's lane check reads an agent's territory from the skills it lists, and those skills' file shapes (`.sql`, migrations, `.blade.php`) are the two agents' too; its own trigger, `*.php` under `app/`, `database/`, `routes/` or `tests/`, meets database-engineer on migrations. Standing: gate for the row's form (`pc_lanes_resolve`), agent-graded for the choice; nothing reads it at runtime.
+
 ## 0.11.3 — 2026-11-23
 
 - **backend-engineer reaches the rubric skills without a dispatcher.** When no dispatch injects a skill's Read path, the worker now Reads this plugin's skills at `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and another plugin's from its `installPath` in `claude plugin list --json`, falling back to the plugin cache. Only skills matching the detected stack are read, and one it cannot find or is denied is named in its return as not applied. Before, a direct dispatch with no skill-router evidence ran without its rubric and said nothing. A literal `CLAUDE_PLUGIN_ROOT` inside a skill it Reads is read as that skill's plugin root, so scripts a skill names resolve. Standing: recorded; `pc_agent_skill_reach` checks the body names each skill, not that the agent reads it.

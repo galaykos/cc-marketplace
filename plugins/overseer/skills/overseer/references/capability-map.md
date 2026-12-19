@@ -21,8 +21,8 @@ hand-dispatches work an installed plugin owns. Standing: agent-graded.
 
 | Phase | Preferred (cc-plugins-marketplace) | Also counts | Fallback when nothing is installed |
 | --- | --- | --- | --- |
-| understand | `stack-scan` (`/stack-scan:report`, `/stack-scan:suggest`), `brain` (`/brain`, the map) | — | read manifests and lockfiles yourself; `find` the routes, pages, models, tests |
-| shape | `taskmaster` (grill, visual-decisions, erd, walkthrough), `approaches` (compare, opinions), `ui-ux` (theme, build) | official `frontend-design` | write the spec yourself from the brief: goal, criteria, non-goals, ASCII wireframe; no mockup server |
+| understand | `stack-scan` (`/stack-scan:report`, skill `plugin-scout`), `brain` (`/brain`, the map) | — | read manifests and lockfiles yourself; `find` the routes, pages, models, tests |
+| shape | `taskmaster` (grill, visual-decisions, erd, experience-walkthrough), `approaches` (compare, opinions), `ui-ux` (theme, build) | official `frontend-design` | write the spec yourself from the brief: goal, criteria, non-goals, ASCII wireframe; no mockup server |
 | decide | `approaches` (approach-deliberation, build-vs-buy) | — | one paragraph per option, pick, kill-trigger, in `decisions.md` |
 | plan | `taskmaster` (task-cards, coverage-check, verify-teeth), `code-architecture` (plan-before-code) | — | write cards yourself: one file set, one verify command, one done-criterion each |
 | build | `task-runner` (run, --tracks, task-executor), `laravel`, `web-dev`, `ui-ux` (ui-ux-engineer), `ui-libraries`, `database`, `security`, `testing` (test-engineer), `devops` (the `infra` kind), `craft-layer` (a per-milestone build tool for a crafted surface — a landing or marketing page; it consumes a spec, it never owns the program) | project `.claude/skills/*` | dispatch general-purpose workers with the discipline preamble; one per disjoint file set |
@@ -39,7 +39,8 @@ Rules:
   and resume at full strength.
 - **Offer installs once.** Interactive: one AskUserQuestion listing the missing preferred
   plugins with `/plugin install <name>@cc-plugins-marketplace` (or `/stack-scan:suggest
-  --full` when stack-scan is installed). Hands-off: record the commands in the charter, use
+  --full` when stack-scan is installed), commands the user types: the model can start
+  neither. Hands-off: record the commands in the charter, use
   the fallback, move on. Never run an install unasked, and remind that `/reload-plugins`
   is needed before a fresh install is active.
 - **Project skills count.** A `.claude/skills/<name>/SKILL.md` in the target project (Laravel

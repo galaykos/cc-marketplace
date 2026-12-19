@@ -1,6 +1,6 @@
 #!/bin/bash
 # Stop and SubagentStop: refuses a turn end (Stop: JSON block; SubagentStop: exit 2) for one clause per stop, tried 4, 1, 6, 2, 3, 8, 5: an incomplete task-runner run this session registered (or one naming no session), a file:line resolving to nothing, a file:line's quote: `…` in neither that file, its HEAD copy nor the transcript tail's tool output or user turns, a reversal after bare pushback, a naked completion claim (after an Edit or a Bash write to a non-prose file), a claim to have read or reviewed every file of a named set when no tool input of the turn names a member or its directory, lockfile drift.
-# Misses a wrong API, flag or directory, a Bash write cc_bash_write_targets cannot see (interpreter, cp/mv, a path in a variable), a closing report's skip line holding a skipped card's number for another reason, a report printed before a later tool call (unless a send-back or a question came between), a recorded id or a not-delivered criterion the closing report holds for another reason, a gate-pass.json written by hand with close-run.sh's closed_by, pushback outside its list, entries before the transcript tail, unmatched dependency lines, a UI card with no review diff, quotes past MAX_QUOTES_CHECKED or QUOTE_DEADLINE_SECONDS or beside an ambiguous path; blocks on a citation into a file the turn shortened, renamed or deleted. Fail-open. Off: CC_CANDOR_GATE=off|warn (all), CC_EVIDENCE_GATE=off|warn (3), TASK_RUNNER_STOP_GATE=off|warn (4), CC_LOCKFILE_GATE=off (5), CC_COVERAGE_GATE=off|warn (8); unset, /config.; clause 4 does not send back a turn whose last human prompt was a pause or a question with no work verb (it names the owed run), nor, with no gate pass, one whose agent last notified that it waits on its own background work.
+# Misses a wrong API, flag or directory, a Bash write cc_bash_write_targets cannot see (interpreter, cp/mv, a path in a variable), a closing report's skip line holding a skipped card's number for another reason, a report printed before a later tool call (unless a send-back or a question came between), a recorded id or a not-delivered criterion the closing report holds for another reason, a gate-pass.json written by hand with close-run.sh's closed_by, pushback outside its list, entries before the transcript tail, unmatched dependency lines, a UI card with no review diff, quotes past MAX_QUOTES_CHECKED or QUOTE_DEADLINE_SECONDS or beside an ambiguous path; blocks on a citation into a file the turn shortened, renamed or deleted. Fail-open. Off: CC_CANDOR_GATE=off|warn (all), CC_EVIDENCE_GATE=off|warn (3), TASK_RUNNER_STOP_GATE=off|warn (4), CC_LOCKFILE_GATE=off (5), CC_COVERAGE_GATE=off|warn (8); unset, /config.; clause 4 does not send back a turn whose last human prompt was a pause or a question with no work verb (it names the owed run), nor, with no gate pass, one whose agent last notified, within INFLIGHT_TTL_MIN, that it waits on its own background work.
 # Why, limits, history: rationale/derivations/plugin-candor.md § plugins/candor/hooks/gate.sh
 
 # Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
@@ -328,6 +328,41 @@ cc_strip_heredoc_bodies() {
     }'
 }
 
+# Shared block templates/blocks/human-prompt.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/human-prompt.md
+# cc_human_jq prints jq definitions over one transcript entry, for a filter to put first: atext (its text blocks, joined),
+#   utext (its text, a string or blocks), lead (utext less one leading space or newline), ide_skip (a user entry with its leading
+#   <ide_…>…</ide_…> context cut, kept whole when that is all it holds), human (a message the user typed: type user, not isMeta,
+#   no isCompactSummary or tool_result, and lead opening with no harness frame: a task notification, a slash or local command's tags,
+#   a system reminder, a relayed <hc from=…> or <relay from=…> prompt, IDE context alone, the Create PR button, a ! shell line or its
+#   output, another session's or a CI event, [SYSTEM NOTIFICATION, Stop hook feedback:, Caveat:), cmd_args (a slash command's
+#   <command-args> text) and typed (a slash command: no compaction summary, lead opening with <command-message> or <command-name>,
+#   cmd_args holding more than blanks): `human or typed` is the person asking. ide_skip goes first.
+# Misses: a harness frame not in that list, read as typed; a subagent's prompt (isSidechain), which a caller that can see one rules out.
+cc_human_jq() {
+  printf '%s\n' '
+  def atext: [(.message.content // [])[]? | select(type == "object" and .type == "text") | .text] | join("\n");
+  def utext: if (.message.content | type) == "string" then .message.content else atext end;
+  def lead: utext | ltrimstr(" ") | ltrimstr("\n");
+  def human: .type == "user" and (.isMeta != true) and (.isCompactSummary | not)
+    and ([(.message.content // [])[]? | select(type == "object" and .type == "tool_result")] | length) == 0
+    and (lead as $l | any("<task-notification", "<command-name>", "<command-message>", "<command-args>", "<local-command-",
+      "<system-reminder>", "<hc from=", "<relay from=", "<ide_", "<create-pr-command>", "<bash-input>", "<bash-stdout>", "<bash-stderr>",
+      "<agent-message", "<cross-session-message", "<ci-monitor-event", "<side-sessions-event", "[SYSTEM NOTIFICATION",
+      "Stop hook feedback:", "Caveat:", "Another Claude session sent"; . as $p | $l | startswith($p)) | not);
+  def cmd_args: [utext | capture("<command-args>(?<a>[\\s\\S]*?)</command-args>") | .a] | first // "";
+  def typed: .type == "user" and (.isMeta != true) and (.isCompactSummary | not) and (.message.content | type == "string")
+    and (lead | startswith("<command-message>") or startswith("<command-name>")) and (cmd_args | test("\\S"));
+  def ide_skip: if .type == "user" and (.message.content | if type == "string" then contains("<ide_")
+      elif type == "array" then any(.[]; type == "object" and .type == "text" and (.text | type == "string" and contains("<ide_")))
+      else false end) then .message.content |= (
+      def strip: sub("^\\s*(<ide_[a-z_]+>[\\s\\S]*?</ide_[a-z_]+>\\s*)+"; "");
+      if type == "string" then (strip as $s | if $s == "" then . else $s end)
+      elif type == "array" then ([ .[] | if type == "object" and .type == "text" then .text |= strip else . end
+          | select((type == "object" and .type == "text" and .text == "") | not) ] as $s | if ($s | length) == 0 then . else $s end)
+      else . end) else . end;'
+}
+
 # Clause 1's lookup, shared with /candor:check. A missing file stands the clause down; it never fails the gate.
 . "$(dirname "$0")/cite.sh" 2>/dev/null
 
@@ -345,32 +380,19 @@ MAX_QUOTES_CHECKED=20
 # Seconds since the hook started (bash SECONDS), past which no quote check starts: a check reads a 1 MiB file once or twice at 0.7-2.5 s a read under mawk, and the hook is killed at 15.
 QUOTE_DEADLINE_SECONDS=6
 QUOTE_EXCERPT_BYTES=262144
-# An entry's text blocks, joined: the final message for clause 4's closing report and for the other clauses' last_msg.
-# ide_skip drops a prompt's leading IDE context (<ide_opened_file>, <ide_selection>), which is no text of it.
-TEXT_DEFS='def atext: [(.message.content // [])[]? | select(type == "object" and .type == "text") | .text] | join("\n");
-  def ide_skip: if .type == "user" and (.message.content | if type == "string" then contains("<ide_")
-      elif type == "array" then any(.[]; type == "object" and .type == "text" and (.text | type == "string" and contains("<ide_")))
-      else false end) then .message.content |= (
-      def strip: sub("^\\s*(<ide_[a-z_]+>[\\s\\S]*?</ide_[a-z_]+>\\s*)+"; "");
-      if type == "string" then (strip as $s | if $s == "" then . else $s end)
-      elif type == "array" then ([ .[] | if type == "object" and .type == "text" then .text |= strip else . end
-          | select((type == "object" and .type == "text" and .text == "") | not) ] as $s | if ($s | length) == 0 then . else $s end)
-      else . end) else . end;'
+# cc_human_jq's defs: atext for clause 4's closing report and the other clauses' last_msg; `human or typed` after ide_skip is the person's
+#   last prompt, and said its words (a slash command's are its arguments).
+TEXT_DEFS="$(cc_human_jq)"'
+  def said: if human then utext else cmd_args end;'
 LAST_TEXT_JQ="$TEXT_DEFS"' [ .[] | select(type == "object" and .type == "assistant") | atext | select(length > 0) ] | last // empty'
 # The closing report: the final message ($m when the payload carries it), and, since the last human prompt, the message before each
 #   stop a Stop hook sent back (a reply naming only what it asked for does not unname the rest) and before each AskUserQuestion
 #   (task-runner's run.md step 5 asks one after the report, in the same turn).
 CLOSING_JQ="$TEXT_DEFS"'
-  def utext: if (.message.content | type) == "string" then .message.content else atext end;
-  def lead: utext | ltrimstr(" ") | ltrimstr("\n");
   def asks: .type == "assistant" and any(.message.content[]?; type == "object" and .type == "tool_use" and .name == "AskUserQuestion");
   def sentback: .type == "user" and (lead | startswith("Stop hook feedback:"));
-  def human: .type == "user" and (.isMeta != true) and (.isCompactSummary | not)
-    and ([(.message.content // [])[]? | select(type == "object" and .type == "tool_result")] | length) == 0
-    and (lead | (startswith("<") or startswith("[SYSTEM NOTIFICATION") or startswith("Stop hook feedback:")
-                 or startswith("Caveat:") or startswith("Another Claude session sent")) | not);
   [ .[] | select(type == "object") | ide_skip ] as $e
-  | ([ range(0; $e | length) | select($e[.] | human) ] | last // -1) as $h
+  | ([ range(0; $e | length) | select($e[.] | human or typed) ] | last // -1) as $h
   | [ range($h + 1; $e | length) | select($e[.] | sentback or asks) ] as $fb
   | [ $fb[] as $i | [ range($h + 1; $i + 1) | $e[.] | select(.type == "assistant") | atext | select(length > 0) ] | last // empty ]
   + [ if $m != "" then $m else ([ $e[] | select(.type == "assistant") | atext | select(length > 0) ] | last // "") end ]
@@ -424,6 +446,7 @@ ctxk=$(printf '%s' "$ctx" | cksum | cut -d' ' -f1)
 # The host's stop_hook_active is shared by every Stop hook: only the clause this gate recorded as blocking stands down on its continuation.
 state_dir=$(cc_plugin_state "$root" candor)
 claimed="$state_dir/blocked$agent_sfx"
+state_ready() { mkdir -p "$state_dir" 2>/dev/null && { [ -e "$state_dir/.gitignore" ] || printf '*\n' > "$state_dir/.gitignore" 2>/dev/null || :; }; }
 
 # Sessions stopping at once share last/blocked: a noclobber (O_EXCL) file serializes them, not flock (macOS) or mkdir (uutils let two win); untaken in ~0.4 s, write unlocked.
 # The lock holds this gate's token. A stale one is broken by a rename, which one waiter wins; a lock another gate took since the
@@ -479,21 +502,29 @@ run_labels=""
 run_count=0
 notes=""
 pass_note=""
+person=""
 
 # A note printed before a later clause blocks still reaches the model: block_turn puts it in front of the reason.
 say() { printf '%s\n' "$1" >&2; notes="$notes$1
 "; }
 
+# Lines only the person can act on ride whichever systemMessage this stop prints, never stderr: a passing stop shows that to no one.
+tell() { person="$person${person:+
+}$1"; }
+
 # Stop: the host shows systemMessage to the person and feeds reason to the model; a SubagentStop systemMessage stays in the agent's own transcript, so that event keeps exit 2.
 block_turn() { # <reason> <one plain line for the person>
   if [ "$evt" = "SubagentStop" ]; then printf '%s\n' "$1" >&2; exit 2; fi
-  jq -cn --arg r "$notes$1" --arg m "$2" '{decision:"block",reason:$r,systemMessage:$m}'
+  jq -cn --arg r "$notes$1" --arg m "$2${person:+
+$person}" '{decision:"block",reason:$r,systemMessage:$m}'
   exit 0
 }
 
-# Every passing exit once clause 4 has run: shows the person what the run still owes, with no decision key, so it cannot block.
+# Every passing exit: shows the person what the run still owes, a warn clause's report and any tell line, with no decision key, so it cannot block.
 pass_turn() {
-  [ -z "$pass_note" ] || jq -cn --arg m "$pass_note" '{systemMessage:$m}'
+  local m="$pass_note${pass_note:+${person:+
+}}$person"
+  [ -z "$m" ] || jq -cn --arg m "$m" '{systemMessage:$m}'
   exit 0
 }
 
@@ -504,19 +535,21 @@ run_item() { # <short label for the person> <action line for the model>
 
 # waiting_workers: agents whose last task-notification or hand-back in the transcript tail (a user entry, or a queued_command
 #   attachment) is a WAITING_NOTE one: neither background_tasks nor the records counted such an agent (seven blocks, four sessions).
+#   A note older than INFLIGHT_TTL_MIN holds nothing (a worker's dev server never reports back); a compact summary is no notification.
 waiting_workers() {
   local tp
   tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
   [ -n "$tp" ] && [ -r "$tp" ] && tail -n "$TRANSCRIPT_TAIL_LINES" "$tp" 2>/dev/null | grep -qF "$WAITING_NOTE" || { printf '0'; return 0; }
-  tail -n "$TRANSCRIPT_TAIL_LINES" "$tp" 2>/dev/null | jq -nR --arg w "$WAITING_NOTE" '
+  tail -n "$TRANSCRIPT_TAIL_LINES" "$tp" 2>/dev/null | jq -nR --arg w "$WAITING_NOTE" --argjson ttl "$((INFLIGHT_TTL_MIN * 60))" '
     reduce (inputs | fromjson? | select(type == "object")
-        | if .type == "user" then .message.content
+        | ([.timestamp | strings | sub("\\.[0-9]+"; "") | try fromdateiso8601 catch empty] | .[0]) as $at
+        | if .type == "user" and (.isCompactSummary | not) then .message.content
           elif .type == "attachment" and (.attachment | type) == "object" and .attachment.type == "queued_command" then .attachment.prompt
           else empty end
         | if type == "string" then . elif type == "array" then [.[]? | select(type == "object" and .type == "text") | .text | strings] | join("\n") else "" end
-        | scan("<task-notification>[\\s\\S]*?</task-notification>|<agent-message from=\"[^\"]*\"")) as $e ({};
+        | scan("<task-notification>[\\s\\S]*?</task-notification>|<agent-message from=\"[^\"]*\"") | [., $at]) as [$e, $at] ({};
       ((first($e | capture("<task-id>(?<i>[^<]+)</task-id>|<agent-message from=\"(?<j>[^\"]+)\"")) | .i // .j) // null) as $id
-      | if $id == null then . else .[$id] = ($e | startswith("<task-notification>") and contains($w)) end)
+      | if $id == null then . else .[$id] = ($e | startswith("<task-notification>") and contains($w)) and ($at == null or now - $at < $ttl) end)
     | [.[] | select(.)] | length' 2>/dev/null || printf '0'
 }
 
@@ -640,8 +673,13 @@ run_clause() {
   cur_branch=$(git -C "$root" symbolic-ref -q HEAD 2>/dev/null)
   case $? in 0) cur_branch=${cur_branch#refs/heads/} ;; 1) cur_branch=HEAD ;; *) cur_branch="" ;; esac
   if [ -n "$run_branch" ] && [ -n "$cur_branch" ] && [ "$run_branch" != "$cur_branch" ]; then
-    # For the person only, never in another clause's block reason: nothing on this branch is the model's to change.
-    printf '[candor] The task-runner run was registered on branch %s and you are on %s, so it is not checked here; it is checked again on %s, and task-runner'"'"'s register-run.sh replaces it when the next run registers.\n' "$run_branch" "$cur_branch" "$run_branch" >&2
+    # For the person only, never in another clause's block reason: nothing on this branch is the model's to change. Once per context
+    #   and branch until a run registers again; with no writable marker, every stop.
+    local told="$state_dir/branch-note-$ctxk"
+    if ! { [ -r "$told" ] && newer "$told" "$sentinel" && [ "$(cat "$told" 2>/dev/null)" = "$cur_branch" ]; }; then
+      tell "$(printf '[candor] The task-runner run was registered on branch %s and you are on %s, so it is not checked here; it is checked again on %s, and task-runner'"'"'s register-run.sh replaces it when the next run registers.' "$run_branch" "$cur_branch" "$run_branch")"
+      state_ready && printf '%s' "$cur_branch" > "$told" 2>/dev/null
+    fi
     return 0
   fi
   RUN_HEAD="$head"; RUN_SENTINEL="$sentinel"
@@ -941,19 +979,24 @@ EOF
 RUN_HEAD=""; RUN_SENTINEL=""
 run_clause
 
-# run_aside: the turn's last human prompt asked for a pause or only asked a question, so it was never run work; clause 4 names
+# run_aside: the turn's last prompt asked for a pause or only asked a question, so it was never run work; clause 4 names
 # what the run owes and lets that stop end (retro 2026-11-05 issue 14: a requested pause, a fork's status question, each sent back).
+# A coordinator's <hc from=…> relay is a prompt too: the text typed after its frame (nested relays counted), else the relay's own.
 run_aside() {
   local tp hp
   tp=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
   [ -n "$tp" ] && [ -r "$tp" ] || return 1
   hp=$(tail -n "$TRANSCRIPT_TAIL_LINES" "$tp" 2>/dev/null | jq -rs "$TEXT_DEFS"'
-    [ .[] | select(type == "object") | ide_skip | select(.type=="user" and (.isMeta != true) and (.isCompactSummary|not))
-          | (if (.message.content | type) == "string" then .message.content
-             else ((.message.content // []) | map(select(.type=="text") | .text) | join("\n")) end)
-          | select(length > 0)
-          | select(test("^\\s*(<task-notification|<system-reminder|\\[SYSTEM NOTIFICATION|<command-|<local-command|Caveat:|Another Claude session sent)") | not) ]
-    | last // empty' 2>/dev/null | tr '\n' ' ' | tr '[:upper:]' '[:lower:]')
+    def unrelay: if startswith("<hc from=") then
+        (reduce match("<hc from=|</hc>"; "g") as $m ({d: 0, e: null}; if .e != null then .
+          elif $m.string == "</hc>" then .d -= 1 | (if .d == 0 then .e = $m.offset + 5 else . end) else .d += 1 end)) as $r
+        | if $r.e == null then "" else .[$r.e:] | sub("^\\s+"; "") | unrelay end
+      else . end;
+    [ .[] | select(type == "object") | ide_skip
+      | if human or typed then said
+        elif .type == "user" and (.isMeta != true) and (lead | startswith("<hc from=")) then
+          (lead | unrelay) as $t | if ($t | test("\\S")) then $t else utext | gsub("</?hc[^>]*>"; " ") end
+        else empty end ] | last // empty' 2>/dev/null | tr '\n' ' ' | tr '[:upper:]' '[:lower:]')
   [ -n "$hp" ] || return 1
   printf '%s' "$hp" | grep -qE "^[[:space:]]*(ok,? |okay,? |please )?(pause|stop|halt|hold on|wait)([^a-z]|$)|(^|[^a-z'])(pause|stop|halt) (all|everything|here|now|working|the run|the tasks|for now)([^a-z]|$)|(continue|resume|pick (it|this) up) (it |this )?(later|tomorrow)" && return 0
   # A question with no work verb asks for an answer, not for the next card.
@@ -978,11 +1021,10 @@ if [ "$verdict" = "run" ]; then
     nudge="$state_dir/gate-nudge"
     [ -z "$ctx" ] || nudge="$nudge-$ctxk"
     if [ -r "$nudge" ] && newer "$nudge" "$RUN_SENTINEL" && [ "$(cat "$nudge" 2>/dev/null)" = "$RUN_HEAD" ]; then
-      pass_note="$run_owed"               # bounded at this HEAD — printed, not blocked
-    elif mkdir -p "$state_dir" 2>/dev/null && { [ -e "$state_dir/.gitignore" ] || printf '*\n' > "$state_dir/.gitignore" 2>/dev/null || :; } \
-         && printf '%s' "$RUN_HEAD" > "$nudge" 2>/dev/null; then
+      :                                   # bounded at this HEAD — printed, not blocked
+    elif state_ready && printf '%s' "$RUN_HEAD" > "$nudge" 2>/dev/null; then
       # By newer(), not find ! -newer: busybox reads whole seconds, which swept a nudge written in the registration's second.
-      for f in "$state_dir"/gate-nudge-*; do
+      for f in "$state_dir"/gate-nudge-* "$state_dir"/branch-note-*; do
         [ -e "$f" ] && [ "$f" != "$nudge" ] && ! newer "$f" "$RUN_SENTINEL" && rm -f "$f" 2>/dev/null
       done
       block_turn "$run_msg" "$run_note"
@@ -992,6 +1034,7 @@ if [ "$verdict" = "run" ]; then
     fi
   fi
   say "$run_msg"
+  pass_note="$run_owed"
   # Clause 4 spoke without blocking; a run held once at this HEAD still gets clauses 1-3 and 5 on every stop.
   verdict=""; run_msg=""
 fi
@@ -1238,13 +1281,18 @@ clause_misquote
 
 clause_unevidenced_reversal() {
   [ -z "$verdict" ] && [ -n "$last_msg" ] && [ -n "$have_tail" ] && [ "$evt" != "SubagentStop" ] && [ "$skip" != "reversal" ] || return 0
-  # Tool results arrive as type "user" with no text block, so selecting text excludes them.
+  # The person's last prompt is cc_human_jq's `human or typed`: a skill body, a task notification or a bare slash command after it is not one.
+  # A tool call or a task notification (a background job's result) since that prompt is a re-check.
   # The IDE's context opens the prompt and names a path, which read as the user's evidence: ide_skip drops it.
-  last_user=$(tj -rs "$TEXT_DEFS"'
-    [ .[] | select(type == "object") | ide_skip | select(.type=="user")
-          | (if (.message.content | type) == "string" then .message.content
-             else ((.message.content // []) | map(select(.type=="text") | .text) | join("\n")) end)
-          | select(length > 0) ] | last // empty' 2>/dev/null)
+  rev=$(tj -rs "$TEXT_DEFS"'
+    def note: .type == "user" and (lead | startswith("<task-notification>")
+      or (startswith("[SYSTEM NOTIFICATION") and contains("<task-notification>")));
+    [ .[] | select(type == "object") | ide_skip ] as $e
+    | ([ range(0; $e | length) | select($e[.] | human or typed) ] | last) as $h
+    | if $h == null then empty
+      else (if any($e[$h + 1:][]; note or (.type == "assistant" and any(.message.content[]?; type == "object" and .type == "tool_use")))
+            then "ran " else "none " end) + ($e[$h] | said) end' 2>/dev/null)
+  ran=${rev%% *}; last_user=${rev#* }
 
   PUSHBACK='are you sure|you sure|are you certain|is that (right|true|correct|actually)|that.?s (not right|wrong|incorrect|false|not true)|that is (not right|wrong|incorrect|false)|you.?re (wrong|mistaken)|you are (wrong|mistaken)|i don.?t think (so|that|it)|i disagree|doesn.?t (seem|sound|look) right|does not (seem|sound|look) right|check (it )?again|double.?check|really\?|no,? (it|that|this|they|you) |nope|prove it|where did you (get|see|find) that|you (made|just made) (that|it) up|hallucinat|that.?s not (how|what|where)'
 
@@ -1265,20 +1313,10 @@ clause_unevidenced_reversal() {
   if [ -n "$last_user" ] && [ "$user_has_evidence" -eq 0 ] \
      && printf '%s' "$last_user" | grep -qiE "$PUSHBACK" \
      && printf '%s' "$last_msg" | grep -qiE "$CAVE" \
-     && ! printf '%s' "$last_msg" | grep -qiE "$HOLD"; then
-    ran=$(tj -r '
-      if .type=="user" then
-        (if ((.message.content | type) == "string")
-            or (((.message.content // []) | map(select(.type=="text")) | length) > 0)
-         then "USER" else "" end)
-      elif .type=="assistant" then
-        ([.message.content[]? | select(.type=="tool_use") | .name] | join(" "))
-      else "" end' 2>/dev/null \
-      | awk '{ if ($0 == "USER") { after = 0 } else if (NF > 0) { after = 1 } } END { print (after ? "yes" : "no") }')
-    if [ "$ran" = "no" ]; then
-      verdict="reversal"
-      detail="$last_user"
-    fi
+     && ! printf '%s' "$last_msg" | grep -qiE "$HOLD" \
+     && [ "$ran" = "none" ]; then
+    verdict="reversal"
+    detail="$last_user"
   fi
 }
 clause_unevidenced_reversal
@@ -1554,7 +1592,7 @@ report_verdict() {
   if [ -r "$marker" ] && grep -qxF "$ctxk $verdict $state" "$marker" 2>/dev/null; then
     pass_turn
   fi
-  if ! { mkdir -p "$state_dir" 2>/dev/null && { [ -e "$state_dir/.gitignore" ] || printf '*\n' > "$state_dir/.gitignore" 2>/dev/null || :; } \
+  if ! { state_ready \
          && { lock_take || :; } \
          && { awk -v k="$ctxk" -v v="$verdict" 'NF == 3 && !($1 == k && $2 == v)' "$marker" 2>/dev/null | tail -n 127; printf '%s %s %s\n' "$ctxk" "$verdict" "$state"; } > "$marker.$$" 2>/dev/null \
          && mv -f "$marker.$$" "$marker" 2>/dev/null; }; then
@@ -1612,7 +1650,8 @@ report_verdict() {
       note="candor sent the turn back: the reply claims a whole set was read, and some of it was never opened." ;;
   esac
 
-  [ "$mode" = "block" ] || { printf '%s\n' "$msg" >&2; pass_turn; }
+  [ "$mode" = "block" ] || { pass_note="${pass_note:+$pass_note
+}$msg"; pass_turn; }
   # A blocked subagent keeps running: put back the in-flight record removed above.
   if [ -n "$inflight_rec" ]; then
     printf '%s\n' "$agent_id" > "$inflight_rec" 2>/dev/null

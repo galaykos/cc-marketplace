@@ -1,7 +1,7 @@
 ---
 name: motion-tiers
 description: Use when picking HOW to animate a web-app surface — Framer Motion, anime.js, Three.js/R3F, Spline, Unicorn Studio, Lottie/Rive, sprites — or a motion review flags a missing perf budget, reduced-motion path or reduced-bundle fallback.
-when_to_use: Also a custom cursor, magnetic button, hover tilt or drag; kinetic or variable-font type, split-text reveals; View Transitions between routes; matter.js physics; a postprocessing pass (bloom, DOF) or custom shader on a three.js scene.
+when_to_use: Also a count-up counter, marquee, magnetic button, hover tilt or split-text reveal (motion kit primitives); custom cursor or drag; kinetic or variable-font type; page View Transitions; matter.js physics; postprocessing (bloom, DOF) or a shader on three.js.
 ---
 
 ## What this decides
@@ -136,6 +136,7 @@ budget on top of it; read the file before building one:
 | Real 2D physics: bodies that fall, collide or are thrown (matter.js, rapier) | `references/physics-motion.md` (+ `references/physics-patterns.md`) |
 | Smooth scroll, scrub, pin, parallax, ScrollTrigger / Lenis choreography, a scroll act | the `scroll-orchestration` skill, `../scroll-orchestration/SKILL.md` |
 | Postprocessing (bloom, DOF), a custom TSL / GLSL shader, scroll or pointer uniforms on a tier-3 scene | `references/webgl-effects.md` (+ `references/effect-pipeline.md`) |
+| Reveal, stagger, counter, marquee, magnetic, tilt, split text, view transition, spring or scroll progress, built without a library | `references/motion-kit.md` — the kit's primitive, installed by `/craft-layer:motion add`, before hand-rolled code |
 
 Each routed file keeps its own mandatory sections (reduced motion, budget, accessibility);
 the craft reviewer grades a shipped surface against them. Standing: agent-graded.
@@ -165,6 +166,8 @@ picking a per-surface tier.
   preload policy, pause control, reduced motion, LCP. The one owner of that contract.
 - `references/gotchas.md` — tool-usage traps that break real builds: gradient-clip on
   split text, whileInView with no fallback, split-text aria, one-writer, scroll-link.
+- `references/motion-kit.md` — ten zero-dependency primitives a project owns (core, React, Vue, a demo page),
+  their accessibility and cost contract, when a library tier is the better pick, and the install steps.
 - `references/rtl-bidi.md` — the RTL/BiDi decision: which effects mirror vs the
   LTR-islands (charts, numerals, code); states the four-rule base floor itself.
 

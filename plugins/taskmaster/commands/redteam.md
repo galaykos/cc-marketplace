@@ -1,6 +1,6 @@
 ---
 description: Red-team a frozen taskmaster spec — a blind adversary hunts edge cases, assumptions, conflicts, failure/security gaps; resolve each before cards
-argument-hint: [spec-path-or-slug]
+argument-hint: [ultra|goal|goal-lean] [spec-path-or-slug]
 ---
 
 Run the spec-redteam skill from this plugin on $ARGUMENTS (a

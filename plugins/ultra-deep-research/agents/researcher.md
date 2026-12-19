@@ -47,5 +47,6 @@ NOT_FOUND: <what you searched for with no result>
 
 - Only cite pages you actually opened. Never construct a plausible-looking URL.
 - Quote exactly; if you cannot quote it, you cannot claim it.
-- Distinguish what the source states from what you infer — label inference.
+- Distinguish what the source states from what you infer — an inferred claim starts
+  `claim: (inference)`.
 - No final-report writing, no recommendations. Evidence only.

@@ -48,7 +48,10 @@ Every scout dispatch also carries the brain map's absolute path when one exists
   line) relays the user's own statements: each acceptance line becomes a CLEAR row, Source
   `brief`; ask only about what the brief leaves open. Its `Verify: range`, `Milestone:` and
   `Tracks:` lines are copied, never asked (`../task-cards/references/index-markers.md`). Agent-graded.
-- Task tool unavailable (subagent, non-interactive)? Read it yourself even when the repo is
+- A brainstorm design doc (`/taskmaster:task <doc>`) pre-answers the rows it settles, Source
+  `design doc`: CLEAR, or ASSUMED when its first line is `Status: not approved` (a headless
+  brainstorm nobody reviewed), so they reach the assumption list for a veto. Agent-graded.
+- Agent tool unavailable (subagent, non-interactive)? Read it yourself even when the repo is
   large, then derive the statement from that — never from the raw words alone. Only fresh eyes are lost.
 
 ## The ambiguity ledger
@@ -122,7 +125,7 @@ Two more, every run, settled in round 1 (agent-graded; no lint sees the walk):
   with that one question (plus Step 0's map path and staleness line) in the background and
   read its answer from the report, hold
   back only the rows that wait on it, and keep asking the others. A fact outside the code
-  (an installed version, a service's state), or no Task tool → read it inline before the
+  (an installed version, a service's state), or no Agent tool → read it inline before the
   next round. A row whose lookup was cut off reads "lookup pending" in its Source, and
   Resume re-dispatches it (recorded: the Source names what the lookup read).
 - Example-driven disambiguation: when words stay ambiguous, offer 2–3 concrete input →
@@ -179,15 +182,15 @@ assumption list, or the user says "enough". Then:
    strangler) and the task is not mechanical. approaches plugin installed → follow
    `approaches:approach-deliberation`: its inline slate by default, its blind panel
    (`references/blind-panel.md`) only for rework of existing code. It owns the mechanism
-   choice and the proceed rule (surface the pick for approval; never self-approve it). WRITE its marker `<repo root>/.cc-artifacts/approaches/deliberated.json`
-   after: unwritten, the double-run guard is unarmed and `/approaches:opinions` re-litigates
+   choice and the proceed rule (surface the pick for approval; never self-approve it). WRITE its marker after, through its `mark-deliberated.sh write`, never by
+   hand: unwritten, the double-run guard is unarmed and `/approaches:opinions` re-litigates
    the settled pick. Absent → 2–3 inline and pick. Skip mechanical or single-approach tasks,
    or when an upstream brainstorm design already recorded the approach.
 2. Write the spec to `.cc-artifacts/taskmaster/specs/YYYY-MM-DD-<slug>.md`: raw + upgraded statement pair,
    goal, decisions (CLEAR rows with sources), accepted assumptions, approach with rejected
    alternatives and kill-trigger, non-goals, success criteria numbered `C1.`, `C2.` … (the ids cards cite; never
    renumber one once cards exist; a spec a run finds wrong: `references/amendments.md`), `## Shared state & invariants` and `## Module map`
-   (`references/contracts.md`), and the converged ledger as `## Ambiguity ledger (final)`; run `"${CLAUDE_PLUGIN_ROOT}/scripts/spec-ledger-lint.sh" --spec <file>` (blocks
+   (the plan check's, `references/contracts.md`), and the converged ledger as `## Ambiguity ledger (final)`; run `"${CLAUDE_PLUGIN_ROOT}/scripts/spec-ledger-lint.sh" --spec <file>` (blocks
    UNKNOWN/missing/empty ledger, a sourceless CLEAR row, a spec with no success criteria)
    until exit 0. Every behavior-bearing CLEAR row must ALSO
    appear as a success criterion: coverage-check walks criteria only, so a decision left in
