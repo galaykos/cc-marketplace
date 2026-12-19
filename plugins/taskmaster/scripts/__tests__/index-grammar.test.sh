@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# index-grammar.test.sh — one fixture 00-INDEX.md (card 100, a `| 1 |` row, a skipped row, a lowercase `goal: true`, a milestone with no Cards: line) fed to index-lint.sh and to every script that reads an index: task-runner's card-status, announce, scope, spawn-cap, coverage-close, park-check and plan-overlap, candor's gate.sh and overseer's program.sh; fails when two read it differently. Its variants hold what the lint FAILs and the readers miss or misread: merged, complete(d) and ✅ status words, a second card table, a headerless table, a \| in a cell, an empty or absent card table, a split child on no Cards: line, a bold marker, an Ultra: beside a boost=off Goal:; a milestone's track Status: line changes no reader. Also: the lint's status words against card-status.sh's, and the doc lines the grammar settled.
+# index-grammar.test.sh — one fixture 00-INDEX.md (card 100, a `| 1 |` row, a skipped row, a lowercase `goal: true`, a milestone with no Cards: line) fed to index-lint.sh and to every script that reads an index: task-runner's card-status, announce, scope, spawn-cap, coverage-close, park-check and plan-overlap, candor's gate.sh and overseer's program.sh; fails when two read it differently. Its variants hold what the lint FAILs and the readers miss or misread: merged, complete(d) and ✅ status words, a second card table, a headerless table, a \| in a cell, an empty or absent card table, a split child on no Cards: line, a bold marker, an Ultra: beside a boost=off Goal:; a milestone's track Status: line changes no reader. Also: the lint's status words against card-status.sh's, the doc lines the grammar settled, and how a headless grill takes a design doc and an approach pick.
 # Misses: readers that are prose (task-runner's run, a model resuming), skill-router and brain, a sibling plugin absent from an install (it runs on the repo's copies); a doc line it greps is a mention, not proof a model follows it.
 # Why, limits, history: rationale/derivations/plugin-taskmaster.md § plugins/taskmaster/scripts/__tests__/index-grammar.test.sh
 set -u
@@ -317,14 +317,14 @@ case "$(bash "$LINT" --index "$I" 2>&1)" in "index: marker-conflict: line 9 \"Ul
 is "candor and overseer: the Ultra: line makes it a boost" "$(candor) $(overseer)" "range=1 boost=1 found=1 boost=1"
 
 # --- the doc lines the grammar settled ---------------------------------------------------------------------------------------
-doc() { # <name> <file> <fixed string> [absent]
-  if [ "${4:-}" = absent ]; then grep -qF -- "$3" "$2" && bad "$1 ($2 still says: $3)" || ok "$1"
-  else grep -qF -- "$3" "$2" && ok "$1" || bad "$1 ($2 lacks: $3)"; fi
+doc() { # <name> <file, or a directory searched whole but for its CHANGELOG.md> <fixed string> [absent]
+  if [ "${4:-}" = absent ]; then grep -rqF --exclude=CHANGELOG.md -- "$3" "$2" && bad "$1 ($2 still says: $3)" || ok "$1"
+  else grep -rqF --exclude=CHANGELOG.md -- "$3" "$2" && ok "$1" || bad "$1 ($2 lacks: $3)"; fi
 }
 doc "task-execution marks a dependency-blocked card blocked, card-status's word" "$TR/skills/task-execution/SKILL.md" 'marked blocked-by' absent
 doc "task-execution: skipped is closed, not delivered" "$TR/skills/task-execution/SKILL.md" 'closed, so progress and the close count it finished, but not delivered'
-doc "run.md: the report names each skipped card on its own line" "$TR/commands/run.md" 'each skipped card on its own line, `Skipped: <id> — <why>`'
-doc "run.md: no Skipped: block form" "$TR/commands/run.md" 'in the block under a `Skipped:` label' absent
+doc "run-close.md: the report names each skipped card on its own line" "$TR/skills/task-execution/references/run-close.md" 'each skipped card on its own line, `Skipped: <id> — <why>`'
+doc "task-runner: no page keeps the Skipped: block form" "$TR" 'in the block under a `Skipped:` label' absent
 doc "task-execution: one line per skipped card" "$TR/skills/task-execution/SKILL.md" 'one line per skipped card, `Skipped: <id> — <why>`'
 doc "task-runner owns the range procedure" "$TR/skills/task-execution/references/range-verification.md" '## At close (once per run)'
 doc "task-execution points at its own range procedure" "$TR/skills/task-execution/SKILL.md" 'The procedure is this skill'"'"'s `references/range-verification.md`'
@@ -336,11 +336,13 @@ doc "candor's range wording is per run, not per milestone" "$GATE" 'per mileston
 doc "the spec header carries the brief's markers, so a cards session without the brief keeps them" "$TM/commands/task.md" 'the brief'"'"'s `Verify: range`, `Milestone: <id>` and `Tracks: true` lines'
 doc "the handoff adds --tracks under Tracks: true" "$TM/commands/task.md" 'index carries `Tracks: true`'
 doc "grill says how an overseer brief's acceptance lines enter the ledger" "$TM/skills/grill/SKILL.md" 'An overseer brief'
+doc "grill seeds a design doc a headless brainstorm left unapproved as ASSUMED rows" "$TM/skills/grill/SKILL.md" 'ASSUMED when its first line is `Status: not approved`'
+doc "approach-deliberation hands a headless taskmaster round its pick as ASSUMED, not a stop" "$PL/approaches/skills/approach-deliberation/SKILL.md" 'back as an ASSUMED row naming the runner-up and the kill-trigger, and that pipeline goes'
 doc "the overseer brief carries Milestone: <id>" "$PL/overseer/skills/overseer/references/dispatch-prompts.md" 'Milestone: <id>'
 doc "index-markers names task-runner's run as a writer of Verify: range" "$TM/skills/task-cards/references/index-markers.md" 'also writes it'
-doc "run.md: any Verify: line no longer skips the review-mode question" "$TR/commands/run.md" 'whose index has no `Verify:` line' absent
-doc "run.md: range is the default, with no review-mode question" "$TR/commands/run.md" 'range by default, at every size, with no question'
-doc "run.md: only the exact Verify: range line is read as range mode" "$TR/commands/run.md" 'is not read, since candor'"'"'s clause 4 reads only the'
+doc "task-runner: no page still skips the review-mode question on any Verify: line" "$TR" 'whose index has no `Verify:` line' absent
+doc "run-start.md: range is the default, with no review-mode question" "$TR/skills/task-execution/references/run-start.md" 'range by default, at every size, with no question'
+doc "run-start.md: only the exact Verify: range line is read as range mode" "$TR/skills/task-execution/references/run-start.md" 'is not read, since candor'"'"'s clause 4 reads only the'
 doc "task-execution: a run ends when every task is done, parked or skipped" "$TR/skills/task-execution/SKILL.md" 'When every task is done, parked or skipped'
 doc "task-runner README: a run completes when every task is done, parked or skipped" "$TR/README.md" 'every task is done, parked or skipped'
 

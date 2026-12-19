@@ -62,9 +62,10 @@ A service table reads as a list; topology mistakes hide in lists. Alongside
 the service-plan table, render the proposed stack as a diagram — inline SVG in
 one self-contained HTML (boxes per service with pinned image tag and source
 citation; arrows for connections with ports; volume cylinders on stateful
-services) — served on the live preview pattern (port `${PREVIEW_PORT:-8123}`, `compose.html` —
-its own slot; `diagram.html` belongs to taskmaster's ERD — auto-reload — see
-taskmaster's visual-decisions skill) or opened via `file://`. "Why is there a
+services) — written to `.cc-artifacts/taskmaster/mockups/compose.html` (its own slot;
+`diagram.html` belongs to taskmaster's ERD). With taskmaster installed, its
+visual-decisions skill serves that folder on port `${PREVIEW_PORT:-8123}` with
+auto-reload; without it, open the file via `file://`. "Why is there a
 minio box?" asked at the picture costs nothing; asked after generation it
 costs a regeneration round. ASCII boxes in chat are an acceptable fallback
 for 3 services or fewer.
@@ -72,7 +73,7 @@ for 3 services or fewer.
 ## Image pinning
 
 Exact minor tags, always: `php:8.5-fpm`, `mysql:9.7`, `postgres:18.4`,
-`redis:8.8-alpine`, `node:24.16-alpine`. Never `latest`, never a bare major —
+`redis:8.8-alpine`, `node:24.24-alpine`. Never `latest`, never a bare major —
 both change under you on the next pull. When CI or a production Dockerfile
 reveals the version actually deployed, match it exactly: local/prod version
 skew is the bug class this skill exists to kill.

@@ -4,6 +4,18 @@ The text below was moved verbatim on 2026-10-26 from the files named in the `##`
 
 The second move, on 2026-10-28, cut every hand-written shell hook of the plugin to a header of at most three lines (what it catches, what it misses, the pointer) and one line per trap the code cannot show. Its blocks are every `###` below except review-debt.sh's "Header, THE RULE": each is a comment block, or a contiguous part of a header, as it stood, with the `# ` leader and the indentation before it removed, titled by what it sat above; the file kept a one-line summary in its place, or nothing where the code already says it. Text inside a pasted `templates/blocks/` block did not move. The same day `scripts/debt-scan.sh` moved its body comments in the same form; its header stayed whole, because `--help` prints lines 2-32 of the file.
 
+## plugins/code-review/evals/planted-bugs-staged-diff/case.yaml
+
+### 2026-12-19: the decision rule's `passed` is right; the scaffold runs under BSD sed
+
+Open finding M10 (marketplace focus, 2026-12-18) held that the runner's `passed` counts `code-review-fired`, so a with-arm run that dispatched the reviewer agent and found every bug would fail. Measured on CLI 2.1.353 with a throwaway plugin whose case had a `tool_used: Skill` grader that cannot match and a regex grader that does, run with `--ablation with-without`: the with-arm run reported `passed: true`, `score: 1`, the Skill grader `passed: false, scored: false`; the without-arm run never ran the Skill grader. So under the flag the case's Run line passes, `passed` is the four llm graders, and the rule stands unchanged. Under `--ablation none` the Skill grader would count, which the Run line does not use.
+
+Open finding L7: `scaffold.sh` applied the INC-2291 fix with `sed -i`, which BSD sed (macOS) reads as a backup suffix, so `--scaffold` stopped before that commit. It writes through a temporary file now. Checked once, no harness: the old script under a `sed` that refuses `-i` exits 1 after two commits; the new one exits 0 with the same HEAD tree and staged tree as the old one under GNU sed, and `node --test` passes 9 of 9 with the change staged.
+
+## plugins/code-review/.claude-plugin/plugin.json
+
+2026-12-19 (0.39.10): the description was 869 bytes, over `validate.sh`'s 700-character guideline (WARN only), and now 696. Kept: what it reviews, the comment-discipline denies, the deference sentence (`pc_deference_edges` reads it), both commands, and the analyzer agent with what it reports. Moved to the README only, which already said each: the four skill names, the code-reviewer agent, "twice per file each", `vue-tsc`. marketplace.json and the stack-scan catalog carry the same string.
+
 ## plugins/code-review/hooks/conventions.sh
 
 ### Header
@@ -73,6 +85,12 @@ own transcript. Keying a one-shot on session_id therefore dedups the worker agai
 nudges only the PARENT ever saw, so the context where most fan-out code is written
 is the one context this never speaks in. Pattern and rationale: the context-key one-shot in hooks/scan.sh.
 ```
+
+### 2026-12-19: the context key reads agent_id
+
+The block above held that a subagent gets its own transcript, so `transcript_path` alone kept one state per context. It does not: inside a subagent the payload's `transcript_path` and `session_id` are both the main session's, and only `agent_id` names the subagent (the `authoring-hooks` project skill, One-shot state, rule 1: hooks docs § SubagentStop, probed on CLI 2.1.353). `pc_context_key` failed this hook, density.sh and scan.sh on 2026-12-19 for promising one state per context without reading it. The key is now `(.transcript_path // .session_id) + "|" + .agent_id` when `agent_id` is set, then hashed, as `security/hooks/write-scan.sh` keys its scope. A subagent now gets its own conventions reminder, its own two comment and elision denies per file (scan.sh reads the key through one `ctx_sid` function for both), and its own density warn and deny bounds; the main session's key is unchanged, since its payload carries no `agent_id`. Residual: each subagent of a fan-out spends its own budget, so 20 subagents writing code draw 20 reminders. Proof: one case per hook in `conventions-hook.test.sh`, `elision-guard.test.sh` and `scripts/smoke/comment-density-tests.sh`, each red with the `agent_id` term removed (checked 2026-12-19 on copies).
+
+Review R4 left one premise unverified: that a PreToolUse payload inside a subagent carries `agent_id` (the probe notes saw it on PostToolUse). The hooks reference settles it (code.claude.com/docs/en/hooks.md, fetched 2026-12-19, § Hook locations): "When a subagent calls a tool, tool events such as `PreToolUse` and `PostToolUse` fire the same configured hooks as in the main conversation, and the input carries the `agent_id` and `agent_type` common input fields that identify the subagent"; § Common input fields lists `agent_id` for the subagent or in-process teammate the hook fires in. So scan.sh's and density.sh's PreToolUse deny bounds see the subagent as the PostToolUse lanes do. Documented, not probed on a live PreToolUse payload.
 
 ### Interpreter writes
 
@@ -260,6 +278,8 @@ own transcript. Keying a one-shot on session_id therefore dedups the worker agai
 nudges only the PARENT ever saw, so the context where most fan-out code is written
 is the one context this never speaks in. Key on transcript_path first, session_id as fallback.
 ```
+
+2026-12-19: the key adds the payload's `agent_id`; conventions.sh § 2026-12-19: the context key reads agent_id says why. The ledger's `session` field carries the `|<agent_id>` suffix for a subagent's measurement.
 
 ### The payload cwd and the state root
 
@@ -522,6 +542,12 @@ cd_effect_added <root> <file> prints what a run added to <file>, nothing past 1 
 `+` lines of `git diff -U0 HEAD`, a \037 line between hunks. The text before the run is gone, so any change uncommitted since HEAD reads as added.
 ```
 
+### cd_known_lines, 2026-12-19: committed files only, and an anchor that names something
+
+Two residuals of 0.39.9 (open findings M11, M15). The repository search ran `git grep --untracked` over the work tree, so a pair the model had written once, denied twice and then let through, excused every later copy. It now greps tracked files only and drops any file `git diff --name-only --relative HEAD` lists, so only content committed and unchanged since HEAD counts; a repository with no commit excuses nothing. The anchor was the next non-blank line, so `// console.log(state);` held anywhere above a `}` excused the same line above any other `}`. The anchor is now the next line with a letter or `_` left after removing block keywords (`begin break continue default do done else end endfor endforeach endif endswitch endwhile ensure esac fi finally pass rescue return then try`, and a leading `=cut`), on both sides of the match; one `anchor` awk function is spliced into both programs. Residuals: a port from a file the user changed and has not committed is judged as new; a pair committed during the session counts; a comment whose only anchor is past the end of the write is never excused by the repository.
+
+Amended the same day after review R4 (finding 1, medium). Dropping every file `git diff --name-only HEAD` listed threw away the committed text of any file the session had edited: `// console.log(state);` above `render(state);` in a committed `src/a.ts` stopped excusing its port to `src/b.ts` once `src/a.ts` had any edit, a port 0.39.9 excused. The search now runs `git grep … HEAD` and reads each hit's blob through one `git cat-file --batch` (each object opens on a `\036blob` line), so what counts is exactly the text HEAD holds: untracked files and uncommitted lines still excuse nothing, and a file changed since keeps its committed lines. The `git diff HEAD` also ran the repository's clean filter and `core.fsmonitor` hook inside a PreToolUse call, as `secret-scanning/hooks/commit-scan.sh` takes care not to. Measured 2026-12-19 in a scratch repository with both set to append to a log: `git diff --name-only HEAD` ran each twice, a work-tree `git grep` ran fsmonitor once, the HEAD grep and `cat-file` ran neither. Cost on this repository (1,541 tracked files, a 91 MB `.git`, a three-line pattern file, 368 hits cut to 200): about 65 ms against about 8 ms for the work-tree grep, median of 5 runs, Linux; it runs only for a write holding a deny candidate. Proof: `elision-guard.test.sh`, "a pair the last commit holds is excused though its file changed since", red on the earlier code. The residual about a file the user changed now reads: a line the user added and has not committed is judged as new.
+
 ## plugins/code-review/hooks/review-debt.sh
 
 **2026-12-10, 0.39.4 (backlog WP12).** "A crashed run's stale one too" was this hook's own named miss. Only `idle` and `other-branch` stop silencing: another session's live run commits to the same HEAD, and a run whose cards are all closed still owes its own close review, so both stay silent. A malformed or unowned run reads live and stays silent too. The script is asked with no session id: with one it names `other-session` first, which hid that the same run was another branch's (code review of PR #383).
@@ -659,6 +685,10 @@ checkout predates this base, and moving the base onto it would charge history.
 `auth` but not `author`: a publishing app's AuthorController is not an auth surface. The words are the prompt-shape block's
 cc_prompt_auth_surface; taskmaster's reminder reads the block's narrower cc_prompt_auth_ask on prompts.
 ```
+
+2026-12-19 (open finding L2): the 0.39.9 exemption took any `fixtures/` directory, and Django's `loaddata` reads an app's `<app>/fixtures/` in production, password hashes included. A `fixtures/` is exempt now only under `tests/`, `test/`, `spec/` or `__tests__/`; `__fixtures__/`, `testdata/`, `test-data/` and `src/test/resources/` stay exempt as test trees by name. A fixtures directory under another test root (`specs/`, `e2e/`) is named as auth when its path says so.
+
+Amended after review R4 (finding 4): Cypress keeps fixtures in `cypress/fixtures/` by default, and Playwright and generic end-to-end suites in `e2e/` or `playwright/`, none under `tests/`, so `cypress/fixtures/auth.json` was named as auth. `specs/`, `cypress/`, `e2e/` and `playwright/` join the test roots whose `fixtures/` is exempt. Proof: `review-debt.test.sh`, the silent fixture case now commits `cypress/fixtures/auth.json` and `e2e/fixtures/session.json`, red on the earlier pattern. Residual: an app directory named `e2e/` holding production fixtures is exempt.
 
 ### The ship line's count
 
@@ -1159,7 +1189,15 @@ A deny also removes the elision-warn- markers this call wrote: no PostToolUse fo
 
 ### 2026-12-18: ports, restores, doc examples and the off switch first
 
-From the 2026-12-18 harvest of 12 product sessions (hindsight report, gitignored): the comment deny blocked verbatim ports (6 denials on one file), a KDoc block with a code example and a commented usage line, and named the off switch only after retries. A comment line the target file already holds, or that the repository holds above the same code line, is no longer new; `<pre>`, `<code>`, `{@code`, four-space-indented doc code, fences in any comment and a backticked span inside `/** */` are examples, not commented-out code; a `/** */` line of five or more plain words ending on a word and `;` is prose; one usage line in a doc block passes, two do not; the first deny names `CC_COMMENT_GUARD=off` in settings env or the /config option and says an inline prefix does not reach the hook. Replay of 60 real denials through the classifier alone: 54 flagged before, 41 after (most of the rest are one-line restating summaries, outside this change). After review round 1 a repository match counts only when one file holds the comment directly above the same next non-blank line as in the write. Residuals: untracked files count as the repository, so the model's own earlier writes of a pair can excuse later copies; each deny candidate runs a `git grep` over the work tree.
+From the 2026-12-18 harvest of 12 product sessions (hindsight report, gitignored): the comment deny blocked verbatim ports (6 denials on one file), a KDoc block with a code example and a commented usage line, and named the off switch only after retries. A comment line the target file already holds, or that the repository holds above the same code line, is no longer new; `<pre>`, `<code>`, `{@code`, four-space-indented doc code, fences in any comment and a backticked span inside `/** */` are examples, not commented-out code; a `/** */` line of five or more plain words ending on a word and `;` is prose; one usage line in a doc block passes, two do not; the first deny names `CC_COMMENT_GUARD=off` in settings env or the /config option and says an inline prefix does not reach the hook. Replay of 60 real denials through the classifier alone: 54 flagged before, 41 after (most of the rest are one-line restating summaries, outside this change). After review round 1 a repository match counts only when one file holds the comment directly above the same next non-blank line as in the write. Residuals: untracked files count as the repository, so the model's own earlier writes of a pair can excuse later copies; each deny candidate runs a `git grep` over the work tree. (2026-12-19: the first residual is closed, see paths.sh § cd_known_lines.)
+
+### 2026-12-19: an example region ends at its own closer
+
+Open finding L12. A `{@code` region ended at the first line starting with `}`, so a nested block (`for (…) {` … `}`) closed it early and `reader.close();` after it was denied as commented-out code; a `<pre>` region ended at a `</code>` inside it. The region now keeps one of three states: `<pre` ends at `</pre>`, `<code>` at `</code>`, `{@code` when its brace count, from the opening line on, returns to zero. `brace_balance` is copied from cd_classify in paths.sh, whose awk scan.sh cannot reach. Residual: a brace inside a string literal in the example counts.
+
+### 2026-12-19: ctx_sid
+
+The deny bound (`blocked-<ctx>-<key>`) and the elision state (`elision-*-<ctx>-<key>`) read one function, `ctx_sid`, which adds the payload's `agent_id` to `transcript_path // session_id` before the hash; conventions.sh § 2026-12-19: the context key reads agent_id says why. One function, so the two bounds cannot key a context two ways.
 
 ## plugins/code-review/hooks/verbosity.sh
 
@@ -1434,3 +1472,7 @@ Improvement plan item 8 (`rationale/improvement-plan-2026-10-26.md`, row 8): a r
 ### Cost
 
 25 findings 93 ms, 200 findings 744 ms (median of 5, 2026-10-29, Linux, mawk), quoting real lines of tracked files, half altered: every altered quote read as a mismatch and every true one as ok.
+
+## plugins/code-review/lane.tsv
+
+Rows added 2026-12-19, when validate.sh warned that most commands and skills had no lane row; each new `owns` noun went into `scripts/lane-vocabulary.txt` under its phase. A command over one skill shares the skill's noun and yields to it, the convention `api-design:check` set. code-smells shares `stack-agnostic-diff-review` with code-reviewer, whose rubric it is, and yields to it.

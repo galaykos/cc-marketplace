@@ -47,7 +47,7 @@ off-switch documented only in a changelog is not reachable by the person it exis
   `mongodb(+srv)://`/`redis(s)://`/`amqp(s)://`/`http(s)://` URL, a Slack incoming-webhook URL). A well-known local-dev default passes: the password
   `password`, `postgres`, `secret`, `docker`, `laravel` or `mariadb` at `localhost`, `127.0.0.1`, `0.0.0.0`, `[::1]` or
   `host.docker.internal`. At any other host, or with any other password, it denies unless the password carries a placeholder word;
-  a word in the user name releases nothing. A password that starts with `<`, such as a `<password>` template, passes.
+  a word in the user name releases nothing. A password that is one whole `<…>` template with no `<`, `>` or `@` inside (`<password>`, `<db-pass>`, ERB's `<%=ENV['DB_PW']%>`) passes; one that merely starts with `<` denies.
   The Bash path exists because the host steers file writes through heredocs: in one
   measured session 233 of the main thread's 238 file writes went through Bash, and this
   guard saw none of them. Fail-open on every error but one: an unusable
@@ -103,7 +103,7 @@ placeholder passes — it ends in `EXAMPLE` (AWS's own documentation convention,
 placeholder word (`example`, `placeholder`, `changeme`, `your-`, `dummy`, `redacted`,
 `sample`, `fake`, `todo`, `xxxx`, `fixture`), or is a provider token such as `ghs_…` holding the run `0123456789`. Since 0.20.0 so do keys their vendors publish: the Azurite
 and Cosmos DB emulators' account key, and Supabase's demo keys (the CLI's and the self-hosting
-example's, known by the issuer `supabase-demo` at the place where those two carry it). The repeated-character form is narrower than it
+example's, known by the issuer `supabase-demo` at the place where those two carry it). Since 0.21.0 a private key header passes in a test or fixture file (under `tests/`, `test/`, `spec/`, `fixtures/`, `testdata/`, or named `*.test.*`, `*_test.*`, `test_*.py`, `*Test.php`…) or a Markdown doc under `.cc-artifacts/`, when no real body follows it: none, fewer than 64 base64 characters, or one character repeated. The write guard, the commit and push scan and `/secret-scanning:scan` honour it, and so does the output flag for the file a Read, Write, Edit or NotebookEdit call names (a Bash `cat` of that file is still flagged); the prompt mask does not. The repeated-character form is narrower than it
 reads and this line used to claim otherwise: it tests the WHOLE matched value, so
 `SECRET=` plus a run of zeros passes while `AKIA` plus sixteen zeros denies — the
 provider prefix is part of the match and breaks the repetition. Measured 2026-09-15;
@@ -266,7 +266,8 @@ Residuals, stated:
   prompt, `@` mention and attachment then passes unscanned (the write guard denies
   instead).
 - **Private keys.** A key body arriving without its `BEGIN` line in the same text is never
-  matched. A `BEGIN` literal, PGP's included (since 0.20.0), masks everything up to the next
+  matched. In a test or fixture file, a real key whose body is under 64 base64 characters (counted
+  in whole words of 16 or more) or one character repeated passes the write guard and the commit scan. A `BEGIN` literal, PGP's included (since 0.20.0), masks everything up to the next
   `END` literal in that text. A base64-encoded key wrapped over several lines is masked on its
   first line only, though the question at submit speaks of the whole value: pick Cancel for such
   a key. A mask can name several labels joined by `, ` and can cover a large region.

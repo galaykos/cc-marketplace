@@ -107,3 +107,15 @@ survivor is yours to find". This hook checks the one moment a survivor becomes h
   28 harness cases plus a positive control for the fsmonitor case (it prints SKIP on a git that runs no fsmonitor on that
   read); five mutants (read the disk always, the index always, any `.sh` comment, any `.json`, no blank line in the header)
   each fail one.
+
+## plugins/debugging/agents/debugger.md
+
+Prompt sweep 2026-12-19 (0.14.7). The body restated the skill's five phases and a checklist right after telling the agent to Read the skill, and the copies had drifted: "the full relevant test suite" against the skill's "the full suite", no not-found case, and no slot for the stuck-debug brief the skill has told a subagent to hand back since 0.13.3. The phases are one paragraph now, kept as the fallback when the Read is denied. The return is six named sections, so `/debugging:debug` can tell a cause fix from a symptom fix and run the consult the debugger cannot. `/debugging:debug` routed "the proven fix" to task-executor after the debugger had already applied it; that route is now for a fix not yet applied.
+
+Review R6 (2026-12-19): the procedure told the agent to say in its return that the skill was not applied, while the Output
+section fixes six sections and forbids preamble. The return now has a `Not applied:` line for it. No harness reads the
+agent's output shape.
+
+## plugins/debugging/scripts/__tests__/probe-guard.test.sh: the skill's description of the hook
+
+The skill said the probe hook "asks" at a commit; it has only noted since 0.14.0, because a local commit is undone by an amend. The case reads the skill beside the hook's own cases, so the description and the behaviour fail in one harness. It fails on 0.14.6's SKILL.md.

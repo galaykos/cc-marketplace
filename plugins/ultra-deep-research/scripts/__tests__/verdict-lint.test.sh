@@ -27,7 +27,7 @@ COUNTER_EVIDENCE: none found
 CONFIDENCE: High
 EOF
 
-check "confirmed without corroboration is rejected" 1 "impossible combination" <<'EOF'
+check "confirmed without corroboration is rejected and told to land unverifiable, not contested" 1 "impossible combination; with no independent source the verdict is unverifiable-this-session (no independent corroboration)" <<'EOF'
 CLAIM: Vapor mode is stable in Vue 3.6
 VERDICT: confirmed
 FETCH: https://blog.example.com — retrieved 2026-08-12 — "Vapor is stable"

@@ -74,8 +74,8 @@ cc_plugin_state() {
   root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) || root="$cwd"
   [ -n "$root" ] || root="$cwd"
 
-  # Keyed on the context, hashed: a subagent shares its parent's session_id, and a raw path as a filename names parents that never exist.
-  sid=$(printf '%s' "$input" | jq -r '.transcript_path // .session_id // empty' 2>/dev/null)
+  # Keyed on the context, hashed: inside a subagent transcript_path and session_id are the main session's, so agent_id tells them apart, and a raw path as a filename names parents that never exist.
+  sid=$(printf '%s' "$input" | jq -r '(.transcript_path // .session_id // empty) + (if (.agent_id // "") != "" then "|" + .agent_id else "" end)' 2>/dev/null)
   [ -n "$sid" ] || exit 0
   ctx=$(printf '%s' "$sid" | cksum 2>/dev/null | cut -d' ' -f1)
   [ -n "$ctx" ] || exit 0

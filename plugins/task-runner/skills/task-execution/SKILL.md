@@ -15,7 +15,7 @@ However this skill was reached, the orchestrator (never a delegated worker) runs
 first task, `bash "${CLAUDE_PLUGIN_ROOT}/scripts/register-run.sh" --index <00-INDEX.md> --session "${CLAUDE_SESSION_ID}"`
 (an inline list: `--slug <name>`). Unregistered, the review observer and candor's completion
 clause are silently off. A repeat call for one index resumes it. Then, before the first card,
-apply the review-mode rule of `commands/run.md` step 1: range is the default.
+apply `references/run-start.md` § Review mode: range is the default.
 
 ## Scope lock
 
@@ -59,7 +59,7 @@ failing it silently.
 
 ## Reviewer pass (per task)
 
-On a per-card run (`--per-card` or `--crew`; `commands/run.md` step 1), after the task's verify command passes — before its status flips — run a conditional reviewer pass on a **directly-dispatched** card's diff (a parallel-group/track leaf gets none — `references/reviewer-routing.md`):
+On a per-card run (`--per-card` or `--crew`; `references/run-start.md`), after the task's verify command passes — before its status flips — run a conditional reviewer pass on a **directly-dispatched** card's diff (a parallel-group/track leaf gets none — `references/reviewer-routing.md`):
 
 - **code-reviewer** (code-review plugin): every task's diff, no condition.
 - **ui-ux-reviewer** (ui-ux plugin): only when the diff touches UI files — components, styles, templates.
@@ -170,7 +170,7 @@ A forecast ("too large", "infeasible") parks nothing. Preamble clause 10 binds y
 - A **split**: check the children's files are disjoint, append each as the next-numbered card and, where the
   index has milestones, to the parent's milestone `Cards:` line, mark the parent `parked (split: <numbers>)`, re-run it against its unchanged verify once they close. A third level of splits parks `needs-user`.
 - **The spec was wrong too** (a mis-specified card of a set that has one): taking a criterion away, all or part of it,
-  or going against a user decision is theirs: ask before touching the card, or hands-off park it `needs-user` as it is.
+  or going against a user decision is theirs: ask before touching the card, or hands-off or headless park it `needs-user` as it is.
   Else fix the card and, before it runs, load `taskmaster:coverage-check` and follow the amendments page it names: a
   dated line in the spec, its lint, the cards and coverage row it reaches. No spec,
   or no such page: the card's fix is all. Standing: recorded.
@@ -198,7 +198,7 @@ The run is complete only when:
 
 1. Every task is done, parked-with-reason, or `skipped` and named in the report — none skipped silently.
 2. One **whole-range review**, before the gates: `/code-review:review <start_sha>..HEAD` with `RV-RANGE: <HEAD12>` in its
-   arguments (`start_sha` is in `active-run.json`; `commands/run.md` step 4). Per-card passes never substitute: they cannot
+   arguments (`start_sha` is in `active-run.json`; `references/run-close.md`). Per-card passes never substitute: they cannot
    see what changed across cards. A skip is a `review-skip.sh --card range-<HEAD12>` record and a `Skipped:` line.
 3. The project's FULL check suite passes at the end (local passes can compose into a global
    failure) AND the **behavioral-gate** actually runs the produced code (`scripts/behavioral-gate.sh

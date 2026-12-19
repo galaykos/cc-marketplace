@@ -11,3 +11,4 @@ api-design:remind	hook	build	third-party-api-doc-reminder	prompt head carries an
 # generated:end
 api-design:review	command	review	api-surface-review	routes, controllers, API resources or an OpenAPI/GraphQL/proto spec changed and the contract needs reviewing	code-review:review
 api-design:api-design	skill	review	api-surface-review	a REST route, controller, API resource or OpenAPI spec is being designed or reviewed against the contract rubric	api-design:review
+api-design:scaffold	command	build	spec-first-api-scaffolding	invoked as /api-design:scaffold with an approved OpenAPI spec, or the design a /api-design:review approved: routes, FormRequests, API Resources and controller actions for Laravel, their equivalent elsewhere	api-design:api-design

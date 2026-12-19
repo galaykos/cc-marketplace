@@ -5,7 +5,8 @@ disable-model-invocation: true
 ---
 
 Invoke the `overseer` skill from this plugin and open a program for $ARGUMENTS (if
-empty, ask for one sentence naming the product and who it is for, then continue). Strip
+empty, ask for one sentence naming the product and who it is for, then continue; headless:
+print `/overseer:start <product and who it is for>` and stop). Strip
 trailing `--hands-off`, `--program`, `--model <tier>` and `--budget-tokens <n>` tokens before using the goal
 text; pass the tier to `program.sh init --model` (default `opus`: no seat runs above opus;
 `auto`: the user chose to let judgment seats inherit the session model) and the budget to
@@ -31,13 +32,16 @@ budget draws a WARN from `init`: relay it, and suggest a budget once. Then:
    do not start; print `/taskmaster:task goal-lean <ask>` and
    `/overseer:start <ask> --program` as the two ways on, and stop. When unsure, it is a
    program. Standing: agent-graded — no script sizes an ask.
+   A program it is: open the record before Discover, which writes into it —
+   `"${CLAUDE_PLUGIN_ROOT}/scripts/program.sh" init --goal "<goal>" --slug <a-z0-9-> --model <tier>`,
+   plus `--budget-tokens <n>` when given and, under `--hands-off` or headless,
+   `--hands-off --reason "<why nobody can answer>"` — a user at the keyboard is a reason to
+   ask, not a reason to assume.
 2. Run the skill's **Discover** step: the project inventory and
    `"${CLAUDE_PLUGIN_ROOT}/scripts/capability-scan.sh"`, both written to the program dir.
 3. Run the skill's **Clarify** step: ONE batched AskUserQuestion round, only for the
    questions the skill's rule admits. Under `--hands-off` or headless, derive each answer
-   and record it with `program.sh decision add --assumed …` instead of asking; pass
-   `--hands-off --reason "<why nobody can answer>"` to `program.sh init` — a user at the
-   keyboard is a reason to ask, not a reason to assume.
+   and record it with `program.sh decision add --assumed …` instead of asking.
 4. Write the charter and register the roadmap with
    `"${CLAUDE_PLUGIN_ROOT}/scripts/program.sh" milestone add … --kind <kind> --size <S|M|L|XL>`,
    one call per milestone; the kind is the routing row in `kinds.tsv` (a form that

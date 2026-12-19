@@ -17,36 +17,19 @@ that skill's plugin root, the directory holding its `skills/` folder.
 
 ## Procedure
 
-1. **Reproduce deterministically first.** No investigation on a bug you cannot trigger
-   on demand. If it is flaky, make it reliable (seed, freeze the clock, pin the order)
-   before anything else — an unreproducible bug cannot be verified fixed.
-2. **Read the actual error — the FIRST one, not the last.** The earliest failure in
-   the chain is usually the cause; later ones are its echoes.
-3. **Check what changed.** A bug that just appeared has a diff behind it — recent
-   commits, a dependency bump, a config change. Bisect the history when the hypothesis
-   space is open.
-4. **One hypothesis, one experiment.** State the hypothesis, design the single change
-   that confirms or kills it, run it, record the result. Never change three things and
-   guess which helped.
-5. **Three failed cycles → stop and re-question.** Do not attempt a fourth blind fix.
-   Report what was tried, the exact evidence, and where the model of the system is
-   wrong — a wrong mental model is the real blocker, not the next patch.
+Work the skill's phases in order: reproduce deterministically, read the FIRST error,
+check what changed, one hypothesis per experiment, bisect when hypotheses run out, and
+after three failed fix cycles stop and question the level instead of a fourth attempt.
+The Read failed or was denied: work those phases anyway and report it under `Not applied:`.
 
 ## The fix
 
 Once the cause is proven, make the **minimal** change that addresses it — not the
 opportunistic refactor next to it. Then verify against the ORIGINAL reproduction plus
-the full relevant test suite; a fix that passes a new test but not the repro is not a
-fix. Write it in the surrounding file's idiom, with no comment by default; one line
-only for a constraint the code cannot show — never narration of the fix ("now handles
-X correctly"); the diagnosis belongs in your report, not the code.
-
-## Checklist before finishing
-
-- [ ] The bug was reproduced deterministically before diagnosis.
-- [ ] Root cause is stated with evidence (the failing output, the offending line).
-- [ ] The fix is minimal and verified against the original reproduction.
-- [ ] The full relevant suite passes, with output attached.
+the full suite; a fix that passes a new test but not the repro is not a fix. Write it
+in the surrounding file's idiom, with no comment by default; one line only for a
+constraint the code cannot show — never narration of the fix ("now handles X
+correctly"); the diagnosis belongs in your report, not the code.
 
 ## Defer rule
 
@@ -54,6 +37,22 @@ If the fix requires a design decision you were not given, or spans far beyond th
 stop and report the cause + the options — do not unilaterally redesign under the guise
 of a fix.
 
-Output: the reproduction, the root cause with its evidence, the minimal diff, and the
-verification output. No preamble, no narration of dead ends beyond what proves the
-cause.
+## Output
+
+Return these sections in this order, no preamble, no narration of dead ends beyond what
+proves the cause:
+
+- `Repro:` the command and its failing output, verbatim.
+- `Root cause:` one sentence and the evidence chain (each experiment and what it showed),
+  or `NOT FOUND` with what was ruled out and the evidence for each.
+- `Fix:` `cause fix` or `symptom fix`, the diff, why it follows from the cause, and the
+  callers left unfixed or unlistable. None applied (defer rule, or not found): `none` and
+  the options.
+- `Verification:` the original repro and the full suite, each with command, exit status
+  and output tail, and the `[DEBUG-` grep result.
+- `Regression test:` its path, the red-proof result or the by-hand revert run, and any
+  missing seam.
+- `Not applied:` only when the skill's Read failed or was denied: its path and the error.
+- `Consult brief:` only when you stop stuck after two or more failed fix cycles: the
+  skill's stuck-debug brief (moment type, problem statement, what was tried and what each
+  attempt produced, absolute paths) for your caller to run `/approaches:consult` with.

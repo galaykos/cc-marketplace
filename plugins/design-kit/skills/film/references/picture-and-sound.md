@@ -69,7 +69,7 @@ for (let n = 0; n < Math.round(duration * fps) * N; n++) {  // [0, duration): no
 }
 ```
 
-Launch at the format's size with `deviceScaleFactor` 2 for UI text, and load the page with
+Launch at the format's size with `deviceScaleFactor` 2 for UI text (the encode halves it back), and load the page with
 `?static=1` so design-kit's preview server sends the page itself, with no viewer around it.
 design-kit:motion's recorder steps a fake clock instead; it suits a designed stage, not a film with
 random access.
@@ -77,11 +77,12 @@ random access.
 ## Encode and mux
 
 ```bash
-# subframes: render at fps×N, blend N, keep one of every N
-ffmpeg -framerate 240 -i .frames/%06d.png -vf "tmix=frames=4,select='not(mod(n\,4))'" -r 60 \
+# subframes: render at fps×N, blend each frame's own N (the last of them selects it), halve the 2x capture
+ffmpeg -framerate 240 -i .frames/%06d.png \
+  -vf "tmix=frames=4,select='eq(mod(n\,4)\,3)',setpts=N/(60*TB),scale=iw/2:ih/2:flags=lanczos" -r 60 \
   -c:v libx264 -crf 16 -pix_fmt yuv420p -an picture.mp4
-# mux the mastered audio
-ffmpeg -i picture.mp4 -i film.m4a -c:v copy -c:a aac -ar 48000 -b:a 192k -shortest \
+# mux the mastered audio as measured: a second AAC encode would move what loudness checked
+ffmpeg -i picture.mp4 -i film.m4a -c:v copy -c:a copy -shortest \
   -movflags +faststart film-16x9.mp4
 ```
 

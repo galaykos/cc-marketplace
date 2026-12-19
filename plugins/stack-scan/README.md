@@ -18,7 +18,9 @@ directory, for third-party skills the marketplace does not cover.
 Doctrine: constraint is a wish, lock is a fact — lock beats manifest, runtime beats
 lock, and every version claim cites its source. Suggestions cite evidence the same way:
 every stack-matched row names the manifest line that earned it, and nothing installs
-without your pick unless you passed `--yes`.
+without your pick unless you passed `--yes`. Only you start `/stack-scan:suggest`: it sets
+`disable-model-invocation: true`, so the model cannot run it from its description. Asked
+which plugins fit, the model uses the `plugin-scout` skill, which asks before any install.
 
 ## Install
 

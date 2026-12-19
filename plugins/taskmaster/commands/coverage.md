@@ -1,6 +1,6 @@
 ---
 description: Verify a task-card set covers its spec's success criteria — flag gaps, orphans, and drift, and resolve each before execution
-argument-hint: [tasks-dir-or-slug]
+argument-hint: [ultra|goal|goal-lean] [tasks-dir-or-slug]
 ---
 
 Run the coverage-check skill from this plugin on $ARGUMENTS (a

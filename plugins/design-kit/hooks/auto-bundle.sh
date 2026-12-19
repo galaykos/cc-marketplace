@@ -63,7 +63,7 @@ cc_option() {
 # context-key-ok: the session id is data here: the changed-slug mark names the session whose Stop cuts it, and a subagent's edits share it on purpose.
 # No set -e: an unset variable or a failing probe must not fail the tool call.
 prog=$(cat <<'PY'
-import contextlib, importlib.util, io, json, os, signal, sys, time
+import contextlib, importlib.util, io, json, os, shlex, signal, sys, time
 
 root, here, cwd = sys.argv[1:4]
 try:
@@ -127,7 +127,7 @@ if not targets:
     slug = own
     source = recorded.get(slug)
     if source is not None:
-        say([(slug, 'slug "%s" already holds versions of %s; bundle this folder with dk bundle --name <another slug>' % (slug, source))])
+        say([(slug, 'slug "%s" already holds versions of %s; bundle this folder with dk.sh bundle %s --name <another slug>' % (slug, source, shlex.quote(folder)))])
         sys.exit(0)
     targets = [(slug, folder)]
 

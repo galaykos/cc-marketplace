@@ -75,7 +75,9 @@ Independence breaks the self-grading loop, but it is **best-effort, not guarante
 
 - **Independent path — top-level session only.** Dispatch a read-only reviewer subagent
   given `(X + its criteria, the diff)`. It maps each hunk to a criterion it serves, or
-  flags the hunk `DRIFT` / `CORNER-CUT`. It authored none of the change, so it grades
+  flags the hunk `DRIFT` / `CORNER-CUT`. Ask for one line per hunk, `<file>:<lines> — serves:
+  <criterion>` or `<file>:<lines> — DRIFT | CORNER-CUT (a)–(e): <why>`, then one line per
+  criterion of X no hunk serves, which is check (b) below. It authored none of the change, so it grades
   without the author's bias. **Diff delivery:** a Read/Grep/Glob reviewer has no shell;
   told to diff, it re-reads whole files and grades against memory. Write step 1's diff
   (plus untracked files as `git diff --no-index /dev/null <file>`, plus

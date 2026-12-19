@@ -17,9 +17,9 @@ print(json.dumps(r))' "$1" "$2" "${3:-true}" "${4:-}"; }
 fail() { echo "FAIL: $*"; exit 1; }
 # fire <command…>: runs the hook under that command with the payload on stdin; its stdout lands in $out, any exit but 0 fails
 fire() { local rc=0; out="$(pay | "$@" "$hook")" || rc=$?; [ "$rc" = 0 ] || fail "exit $rc from $*: $out"; }
-said() { printf 'design-kit: the user restored %s to v%s; re-read its source before editing.' "$1" "$2"; }
-bundle_only() { printf 'design-kit: the user restored %s to v%s (its bundle only: .src/%s/ still holds the newer source, and editing it replaces the restored page); ask before editing.' "$1" "$2" "$1"; }
-elsewhere() { printf 'design-kit: the user restored %s to v%s (its bundle only: its source was not restored and still sits where it was bundled from, and editing it replaces the restored page); ask before editing.' "$1" "$2"; }
+said() { printf 'design-kit: %s was restored to v%s; re-read its source before editing.' "$1" "$2"; }
+bundle_only() { printf 'design-kit: %s was restored to v%s (its bundle only: .src/%s/ still holds the newer source, and editing it replaces the restored page); ask before editing.' "$1" "$2" "$1"; }
+elsewhere() { printf 'design-kit: %s was restored to v%s (its bundle only: its source was not restored and still sits where it was bundled from, and editing it replaces the restored page); ask before editing.' "$1" "$2"; }
 count1='design-kit: 1 restore made in the viewer; re-read the source of each restored artifact before editing.'
 ino() { ls -i "$1" | awk '{print $1}'; }
 untold() { grep -q '"told": false' "$rec"; }

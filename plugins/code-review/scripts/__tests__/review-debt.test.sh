@@ -194,13 +194,17 @@ commit "guards" Guard.php src/guard.ts lib/JwtGuard.php src/guards/admin.ts
 fires "guard as a word, a plural or a camelCase part is still auth" "$(prompt)" \
   "4 changed files have had no review" "touches auth: Guard.php, lib/JwtGuard.php, src/guard.ts, +1 more"
 
-# ---- a path under a fixtures or testdata directory is never auth (harvest 2026-12-18) ----
+# ---- a path under a test tree's fixtures or a testdata directory is not auth (harvest 2026-12-18) ----
 skill code-review:review
 commit "fixtures" src/test/resources/fixtures/cli/auth-status-logged-in.json src/test/resources/fixtures/cli/fork-unknown-session.jsonl \
-  tests/Fixtures/app/database/migrations/2024_01_01_000000_create_posts_table.php testdata/token.golden
+  tests/Fixtures/app/database/migrations/2024_01_01_000000_create_posts_table.php testdata/token.golden \
+  cypress/fixtures/auth.json e2e/fixtures/session.json
 silent "auth, session, token and migration names under a fixture directory are not auth" "$(prompt)"
 commit "fixture beside auth" tests/fixtures/login.json app/Auth/Login.php
-fires "an auth path beside a fixture is named alone" "$(prompt)" "6 changed files have had no review" "(touches auth: app/Auth/Login.php)."
+fires "an auth path beside a fixture is named alone" "$(prompt)" "8 changed files have had no review" "(touches auth: app/Auth/Login.php)."
+skill code-review:review
+commit "app fixture" accounts/fixtures/auth_users.json
+fires "an app's own fixtures/ outside a test tree is still auth" "$(prompt)" "(touches auth: accounts/fixtures/auth_users.json)."
 
 # ---- under an active task-runner run: silent, and the run's diff is not charged later
 mkdir -p "$R/.cc-artifacts/task-runner" && printf '{}\n' > "$R/.cc-artifacts/task-runner/active-run.json"

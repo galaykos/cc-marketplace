@@ -59,6 +59,11 @@ gate() {
     fi
   elif [ "$rc" = 2 ] && [ "$sub" = 0 ]; then rc=wrong-channel; fi
 }
+sysmsg() { printf '%s' "$out" | jq -r '.systemMessage // empty' 2>/dev/null; }
+warn_is() { # desc  substring
+  if [ "$rc" = 0 ] && [ -z "$err" ] && sysmsg | grep -qF -- "$2"; then pass=$((pass+1)); printf 'PASS  %s\n' "$1"
+  else fail=$((fail+1)); printf 'FAIL  %s (rc=%s stderr=%s out=%s)\n' "$1" "$rc" "$err" "$out"; fi
+}
 
 check()      { rm -f "$MARKER" "$CLAIMED"; check_keep "$@"; }
 check_keep() {
@@ -222,6 +227,18 @@ T="$WS/r7b.jsonl"; { asst "The retry is disabled."; jq -cn '{type:"user",message
 check "and in a prompt stored as one string"          "" "$T" 2 "$REV_SUB"
 T="$WS/r7c.jsonl"; { asst "The retry is disabled."; ide "Are you sure? It is set in config/queue.php"; asst "You're right, my mistake."; } > "$T"
 check "twin: pushback behind IDE context that carries its own path passes" "" "$T" 0 "__NONE__"
+# A skill body after the pushback is not a new prompt; a task notification after it is a background job's result, so a re-check.
+T="$WS/r7d.jsonl"; { asst "The retry is disabled."; user "Are you sure?"
+  jq -cn '{type:"user",isMeta:true,message:{content:[{type:"text",text:"Base directory for this skill: /home/u/.claude/plugins/cache/m/review/1.0.0/skills/review\n\nRead the diff first."}]}}'
+  asst "You're absolutely right, my mistake — it is enabled."; } > "$T"
+check "pushback before a skill expansion still blocks" "" "$T" 2 "$REV_SUB"
+T="$WS/r7e.jsonl"; { asst "The retry is disabled."; user "Are you sure?"; user $'<task-notification>\n<status>completed</status>\n</task-notification>'
+  asst "You're right — the setting is on."; } > "$T"
+check "twin: a task notification after the pushback counts as the re-check" "" "$T" 0 "__NONE__"
+T="$WS/r7f.jsonl"; { asst "The retry is disabled."; user "Are you sure?"
+  user $'<command-message>review</command-message>\n<command-name>/review</command-name>\n<command-args>the queue config</command-args>'
+  asst "You're right, my mistake — it is enabled."; } > "$T"
+check "a slash command with arguments after the pushback is the newer prompt: passes" "" "$T" 0 "__NONE__"
 
 T="$WS/r8.jsonl"; { user "add a test"; asst "You're right that a test helps — added."; } > "$T"
 check "retraction language without pushback passes"   "" "$T" 0 "__NONE__"
@@ -233,7 +250,8 @@ T="$WS/p1.jsonl"; { asst "It is fine."; user "Are you sure?"; asst "You're right
 check "citation clause reported first when both trip" "" "$T" 2 "$CITE_SUB"
 
 T="$WS/m1.jsonl"; { user "where"; asst "The bug is at src/ghost.ts:12."; } > "$T"
-check "warn mode prints but does not block" "CC_CANDOR_GATE=warn" "$T" 0 "$CITE_SUB"
+rm -f "$MARKER" "$CLAIMED"; gate "CC_CANDOR_GATE=warn" "$(payload "$T")"
+warn_is "warn mode shows the report on screen, not on stderr, and does not block" "$CITE_SUB"
 check "off mode is silent"                  "CC_CANDOR_GATE=off"  "$T" 0 "__NONE__"
 
 check "missing transcript fails open"       "" "$WS/does-not-exist.jsonl" 0 "__NONE__"
@@ -529,8 +547,8 @@ if command -v git >/dev/null 2>&1; then
     T="$WS/raside.jsonl"; { user "run the cards"; asst "card 03 done"; user "$p"; asst "Paused; state saved."; \
       jq -cn '{type:"user",message:{content:"<task-notification>\n<status>completed</status>\n</task-notification>"}}'; } > "$T"
     clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T")"
-    verdict_is "aside: [$p] lets the stop end, names the owed run, writes no nudge" \
-      "$([ "$rc" = 0 ] && printf '%s' "$err" | grep -qF "$RUN_SUB" && printf '%s' "$err" | grep -qF "$ASIDE" && ! nudged; echo $?)"
+    verdict_is "aside: [$p] lets the stop end, names the owed run to the person, writes no nudge" \
+      "$([ "$rc" = 0 ] && printf '%s' "$err" | grep -qF "$RUN_SUB" && printf '%s' "$err" | grep -qF "$ASIDE" && sysmsg | grep -qF 'still owes' && ! nudged; echo $?)"
   done
   for p in 'run the cards' 'can you fix the parser and continue?' 'the timer does not stop when paused, fix it' '/task-runner:run'; do
     T="$WS/rwork.jsonl"; { user "$p"; asst "Next card is 04."; } > "$T"
@@ -543,6 +561,28 @@ if command -v git >/dev/null 2>&1; then
   clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T")"
   verdict_is "aside: a question turn another clause sends back still names what the run owes, but is not told to resume it" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "$CITE_SUB" && printf '%s' "$err" | grep -qF "$RUN_SUB" && ! printf '%s' "$err" | grep -qF 'start the next card' && ! nudged; echo $?)"
+  # The last prompt is cc_human_jq's, as the closing report reads it: an entry of IDE context alone is none.
+  T="$WS/raside3.jsonl"; { user "run the cards"; asst "card 03 done"; user "pause the tasks, I will be back tomorrow"; asst "Paused; state saved."
+    jq -cn '{type:"user",message:{content:[{type:"text",text:"<ide_selection>The user selected lines 1-3.</ide_selection>"}]}}'; } > "$T"
+  clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T")"
+  verdict_is "aside: IDE context alone after a pause is no new prompt, so the stop still ends" \
+    "$([ "$rc" = 0 ] && printf '%s' "$err" | grep -qF "$ASIDE"; echo $?)"
+  # A coordinator relay is the newer prompt: its own text after a pause asks for work; text typed after its frame is read alone.
+  T="$WS/raside4.jsonl"; { user "run the cards"; asst "card 03 done"; user "pause the tasks"; asst "Paused."
+    user '<hc from="t1">continue with card 05</hc>'; asst "Card 05 is next."; } > "$T"
+  clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T")"
+  verdict_is "aside: a relay asking for work after a pause is the newer prompt, so the stop is sent back" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "$RUN_SUB"; echo $?)"
+  T="$WS/raside5.jsonl"; { user "run the cards"; asst "card 03 done"; user $'<hc from="t1">card 03 merged; start card 04</hc>\n\nwhere are we?'
+    asst "Card 04 is next."; } > "$T"
+  clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T")"
+  verdict_is "aside: a question typed after a relay's frame is read without the relay's work verb, so the stop ends" \
+    "$([ "$rc" = 0 ] && printf '%s' "$err" | grep -qF "$ASIDE"; echo $?)"
+  T="$WS/raside6.jsonl"; { user "run the cards"; asst "card 03 done"
+    user $'<command-message>task-runner:status</command-message>\n<command-name>/task-runner:status</command-name>\n<command-args>where are we?</command-args>'
+    asst "Card 04 is next."; } > "$T"
+  clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T")"
+  verdict_is "aside: a question typed as a slash command's arguments lets the stop end" "$([ "$rc" = 0 ] && printf '%s' "$err" | grep -qF "$ASIDE"; echo $?)"
 
   rm -rf "$IDIR"
   run_hook "$PREAMBLE" "$(start_json agentA)"
@@ -597,7 +637,7 @@ if command -v git >/dev/null 2>&1; then
   # 2026-12-18 harvest, CLI 2.1.335-2.1.348: a worker ends its turn while a background job of its own runs. Its notification says
   #   completed, "is waiting on its own background work"; the host drops it from background_tasks and lists only its job, a shell no
   #   check pattern names. Its report comes later as an agent-message hand-back. Seven blocks in four sessions came from this.
-  wnote() { jq -cn --arg id "$1" --arg s "$2" '{type:"user",message:{content:("<task-notification>\n<task-id>\($id)</task-id>\n<tool-use-id>toolu_01</tool-use-id>\n<output-file>/tmp/tasks/\($id).output</output-file>\n<status>completed</status>\n<summary>Agent \"Card 05: prove it on the sandbox\" \($s)</summary>\n" + (if $s == "finished" then "" else "<note>This agent stopped with background work of its own still running. It may resume on its own when that work completes or reports, and the same task-id notifies again if it does; the result below may be interim.</note>\n<result>This agent has not reported yet: it is waiting on its own background work and will deliver its report through SubagentHandback when that finishes.\n</result>\n" end) + "</task-notification>")}}'; }
+  wnote() { jq -cn --arg id "$1" --arg s "$2" '{type:"user",timestamp:(now | todate),message:{content:("<task-notification>\n<task-id>\($id)</task-id>\n<tool-use-id>toolu_01</tool-use-id>\n<output-file>/tmp/tasks/\($id).output</output-file>\n<status>completed</status>\n<summary>Agent \"Card 05: prove it on the sandbox\" \($s)</summary>\n" + (if $s == "finished" then "" else "<note>This agent stopped with background work of its own still running. It may resume on its own when that work completes or reports, and the same task-id notifies again if it does; the result below may be interim.</note>\n<result>This agent has not reported yet: it is waiting on its own background work and will deliver its report through SubagentHandback when that finishes.\n</result>\n" end) + "</task-notification>")}}'; }
   whandback() { jq -cn --arg id "$1" '{type:"user",isMeta:true,message:{content:("Another Claude session sent a message:\n<agent-message from=\"\($id)\">\n[Subagent hand-back] The report follows:\n  Card 05 is done.\n</agent-message>")}}'; }
   WAITS='is waiting on its own background work'
   BT_JOB='[{"id":"b9","type":"shell","status":"running","description":"Wait for the smoke run to exit (60 s polls)","command":"while [ ! -s /tmp/c05/run.exit ]; do sleep 60; done; cat /tmp/c05/run.exit"}]'
@@ -625,6 +665,14 @@ if command -v git >/dev/null 2>&1; then
   T="$WS/rwait4.jsonl"; { user "run the cards"; asst "Card 05's worker $WAITS, I think."; } > "$T"
   clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T")"
   verdict_is "in flight neighbour: the phrase in the model's own text, with no notification, holds nothing" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "$RUN_SUB"; echo $?)"
+  T="$WS/rwait5.jsonl"; { user "run the cards"; wnote a05 "$WAITS" | jq -c '.timestamp = "2000-01-01T00:00:00.000Z"'; asst "Waiting on card 05."; } > "$T"
+  clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T" "$BT_JOB")"
+  verdict_is "in flight neighbour: a waiting note older than INFLIGHT_TTL_MIN holds nothing (a worker's dev server never reports)" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "$RUN_SUB"; echo $?)"
+  T="$WS/rwait6.jsonl"; { user "run the cards"; wnote a05 "$WAITS" | jq -c '.isCompactSummary = true'; asst "Resumed from the summary."; } > "$T"
+  clear_rr; run_hook "$HOOK" "$(stop_json "$RR" "$T" "$BT_JOB")"
+  verdict_is "in flight neighbour: a compact summary quoting a waiting note holds nothing" \
     "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "$RUN_SUB"; echo $?)"
 
   # task-runner's behavioral gate in background Bash records its PID, then the HEAD it tests, in bg/running.pid.
@@ -771,7 +819,7 @@ if command -v git >/dev/null 2>&1; then
   git -C "$RQ" checkout -q --detach
   qrun "$QT"
   qis "branch: a detached HEAD is not the run's branch, as before" \
-    "$([ "$rc" = 0 ] && printf '%s' "$err" | grep -qF "registered on branch $QBR and you are on HEAD"; echo $?)"
+    "$([ "$rc" = 0 ] && sysmsg | grep -qF "registered on branch $QBR and you are on HEAD"; echo $?)"
   git -C "$RQ" checkout -q "$QBR"
   QSHIM="$WS/qshim"; mkdir -p "$QSHIM"
   printf '#!/bin/sh\nfor a in "$@"; do [ "$a" = symbolic-ref ] && exit 128; done\nexec %s "$@"\n' "$(command -v git)" > "$QSHIM/git"; chmod +x "$QSHIM/git"
@@ -1265,7 +1313,8 @@ if command -v git >/dev/null 2>&1; then
     $'The service file has quote: `const total = items.map(Number);`\nquote: `const total = items.map(Number);` sits at src/svc.ts:5' 0 "__NONE__"
   qcheck "quote: a quote checked beside a second file:line holding it passes" "" \
     'src/new.ts:1 and src/svc.ts:5 — quote: `const total = items.reduce((a, b) => a + b, 0);`' 0 "__NONE__"
-  qcheck "quote: warn mode prints and does not block" "CC_CANDOR_GATE=warn" 'src/svc.ts:5 — quote: `const total = items.map(Number);`' 0 "$QUOTE_SUB"
+  qrun "CC_CANDOR_GATE=warn" 'src/svc.ts:5 — quote: `const total = items.map(Number);`'
+  warn_is "quote: warn mode shows the report on screen and does not block" "$QUOTE_SUB"
   qcheck "quote: off mode is silent" "CC_CANDOR_GATE=off" 'src/svc.ts:5 — quote: `const total = items.map(Number);`' 0 "__NONE__"
   qcheck "quote: the last quote: span on a line is the one judged (right)" "" \
     'src/svc.ts:5 — high — the comment reads quote: `nothing like this anywhere at all` — fix — quote: `const total = items.reduce((a, b) => a + b, 0);`' 0 "__NONE__"
@@ -1553,13 +1602,15 @@ if command -v git >/dev/null 2>&1; then
   iso_is "owner: on another branch, another session is not told to delete the owner's run" \
     "$([ "$rc" = 0 ] && ! printf '%s' "$err" | grep -qF 'delete .cc-artifacts/task-runner'; echo $?)"
   gate "" "$(ipay "$TA" sA)"
-  iso_is "owner: the owner on another branch still reads the not-checked-here line" "$([ "$rc" = 0 ] && printf '%s' "$err" | grep -qF 'so it is not checked here'; echo $?)"
+  iso_is "owner: the owner on another branch is shown the not-checked-here line" "$([ "$rc" = 0 ] && sysmsg | grep -qF 'so it is not checked here'; echo $?)"
   iso_is "owner: the not-checked-here line names register-run.sh, never a file to delete" \
-    "$([ "$rc" = 0 ] && printf '%s' "$err" | grep -qF 'register-run.sh replaces it' && ! printf '%s' "$err" | grep -qiF 'delete'; echo $?)"
+    "$([ "$rc" = 0 ] && sysmsg | grep -qF 'register-run.sh replaces it' && ! sysmsg | grep -qiF 'delete'; echo $?)"
+  gate "" "$(ipay "$TA" sA)"
+  iso_is "owner: the not-checked-here line shows once per context and branch" "$([ "$rc" = 0 ] && [ -z "$out" ]; echo $?)"
   { user "where is the bug"; asst "The bug is at src/ghost.ts:12."; } > "$WS/isoC.jsonl"; rm -rf "$ISD"
   gate "" "$(ipay "$WS/isoC.jsonl" sA)"
-  iso_is "owner: on another branch, a citation block's reason does not carry the run's branch note" \
-    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "$CITE_SUB" && ! printf '%s' "$out" | jq -r .reason | grep -qF 'registered on branch'; echo $?)"
+  iso_is "owner: on another branch, a citation block's reason does not carry the run's branch note; its line for the person does" \
+    "$([ "$rc" = 2 ] && printf '%s' "$err" | grep -qF "$CITE_SUB" && ! printf '%s' "$out" | jq -r .reason | grep -qF 'registered on branch' && sysmsg | grep -qF 'registered on branch'; echo $?)"
   rm -f "$ITR/active-run.json"
 else
   printf 'SKIP  session-isolation nudge cases (git not available)\n'
@@ -1636,17 +1687,19 @@ iso_is "lock: a live lock never released still lets the gate write within its bo
   "$([ "$rc" = 2 ] && lhas "$KB" "$LKS/last" && [ -f "$LKF" ] && [ $((SECONDS - ls0)) -lt 5 ]; echo $?)"
 
 # The shims swap in another session's live lock just before whichever command (mv, rm) breaks the stale one.
+# Each runs the tool BASE_PATH finds: Claude Code's rm stand-in, first on its PATH, runs the next rm on PATH, which is this shim again.
+real() { (PATH=$BASE_PATH; command -v "$1"); }
 RACEBIN="$WS/racebin"; mkdir -p "$RACEBIN"
 for c in mv rm; do
   cat > "$RACEBIN/$c" <<EOF
 #!/bin/sh
 for a in "\$@"; do
   if [ "\$a" = "$LKF" ] && [ ! -e "$WS/race.done" ]; then
-    : > "$WS/race.done"; $(command -v rm) -f "$LKF"; printf 'A\n' > "$LKF"
-    ( sleep 1; [ "\$(cat "$LKF" 2>/dev/null)" = A ] && echo kept > "$WS/race.out" || echo lost > "$WS/race.out"; $(command -v rm) -f "$LKF" ) &
+    : > "$WS/race.done"; $(real rm) -f "$LKF"; printf 'A\n' > "$LKF"
+    ( sleep 1; [ "\$(cat "$LKF" 2>/dev/null)" = A ] && echo kept > "$WS/race.out" || echo lost > "$WS/race.out"; $(real rm) -f "$LKF" ) &
   fi
 done
-exec $(command -v $c) "\$@"
+exec $(real $c) "\$@"
 EOF
   chmod +x "$RACEBIN/$c"
 done
@@ -1693,7 +1746,8 @@ T="$WS/k9.jsonl"; { user "review"; readf "$CWD/src/real.ts"; tres; asst $'Plan:\
 check "clause 8: a claim inside a code fence is not read" "" "$T" 0 "__NONE__"
 T="$WS/k1.jsonl"
 check "clause 8: CC_COVERAGE_GATE=off passes" "CC_COVERAGE_GATE=off" "$T" 0 "__NONE__"
-check "clause 8: CC_COVERAGE_GATE=warn prints and passes" "CC_COVERAGE_GATE=warn" "$T" 0 "$COV_SUB"
+rm -f "$MARKER" "$CLAIMED"; gate "CC_COVERAGE_GATE=warn" "$(payload "$T")"
+warn_is "clause 8: CC_COVERAGE_GATE=warn shows the report on screen and passes" "$COV_SUB"
 { user "review src"; asst "placeholder"; } > "$A"
 sub_check "clause 8: a subagent report claiming every file read blocks on SubagentStop" "I read all files: src/real.ts, src/other.ts." 2 "$COV_SUB"
 

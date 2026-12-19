@@ -6,6 +6,13 @@ Started at 0.8.0, the release that added this plugin's first hook. Earlier
 versions have no entries rather than invented ones — a backfilled history in the
 file whose job is history is worse than an honest starting point.
 
+## 0.20.0 — 2026-12-19
+
+- **A subagent gets its own weakened-assertion notes and test-shape findings.** `protect-tests.sh`'s once-per-file note and `test-shape.sh`'s bound of 4 findings per file and 3 files were keyed on `transcript_path`, which inside a subagent is the main session's, so a subagent editing a file its parent had been told about heard nothing. Both add the payload's `agent_id` to the key now. Standing: gate — `protect-tests.test.sh` (its subagent case now sends what the host sends: the main session's `transcript_path` plus `agent_id`) and `test-shape.test.sh`, one case each, red on the old key.
+- **A skip whose own message is its reason now goes through.** `protect-tests.sh` denied `->skip('needs redis')`, `$this->markTestSkipped('Redis extension required')` under an `if`, `t.Skip("needs docker")`, `@Disabled("…")`, `pending('…')` and a bats or minitest `skip "…"`, though each states why; 5 of the denies in the 2026-12-18 harvest were these. A skip that carries its reason as its message is now a documented skip. Still denied: a test's name is no reason (`it.skip('adds')`, `xit`, `describe.skip`, `.only`), nor is an empty message, one made of punctuation, or one stand-in word (`todo`, `wip`, `placeholder`, `tbd`…); `pending "adds" do` in RSpec is an example's name. The reason is not judged for truth. Standing: gate — `scripts/__tests__/protect-tests.test.sh`; 4 cases fail on 0.19.5.
+- **A method defined as `pending` is not a skip.** 0.19.5 exempted calls such as `->pending()`; a definition (`public function pending(): int` with its brace on the next line, `def pending(self):`, a class's `pending(): number {`) under `tests/` still denied. A call to a `pending` the file itself defines (`pending(q)`) still reads as Jasmine's. Standing: gate — same harness; 2 cases fail on 0.19.5.
+- **Lane rows for /testing:flake-hunt, tdd and testing-best-practices.** `lane.tsv` now names each one's phase, the job it owns and what outranks it, so the marketplace's lane checks see them. Standing: gate (`pc_lanes_territory`, `pc_lanes_vocabulary`); nothing reads these rows at runtime.
+
 ## 0.19.5 — 2026-12-18
 
 - **A method named `pending` is not a skip.** `->pending()`, `.pending()`, `::pending()` (a factory state or a query scope) no longer read as Jasmine's skip call, so a test file using one is no longer denied, through Write or a Bash heredoc. `()=>pending('not ready')` still denies. Standing: gate — `scripts/__tests__/protect-tests.test.sh`.

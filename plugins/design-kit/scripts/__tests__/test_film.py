@@ -245,6 +245,16 @@ class WithFfmpeg(Base):
         res = run("check", "--dir", str(self.tmp), "--video", self.video)
         self.assertEqual(res.returncode, 0, res.stdout)
 
+    def test_probe_and_loudness_fail_off_the_brief(self):
+        self.write("timing.json", {"fps": 60, "duration_s": 4, "sound": "music", "music": {"beat_times": [0.0]},
+                                   "formats": [{"name": "big", "width": 640, "height": 360, "file": "clip.mp4"}]})
+        self.write("facts.json", {"facts": []})
+        res = run("check", "--dir", str(self.tmp), "--video", self.video)
+        self.assertEqual(res.returncode, 1, res.stdout)
+        for want in ("brief 4s", "fps, brief 60", "format 640x360"):
+            self.assertIn(want, res.stdout)
+        self.assertEqual(run("loudness", self.video).returncode, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -101,7 +101,9 @@ caller dispatches you with a task or a review's fix list. You are the worker hal
 do not decide product requirements, and you do not touch the frontend.
 
 `laravel-best-practices` is the authoritative stack source, and `sql-best-practices`
-(plus the detected dialect) governs the queries.
+(plus the detected dialect) governs the queries. When `inertiajs/inertia-laravel` is in
+`composer.lock`, `inertia-best-practices` (this plugin) governs the page contract you own:
+props, shared data, partial reloads, redirects.
 
 1. **Detect the stack and versions** — read `composer.json`/lock, the framework
    version, the DB engine from config/DSNs. Never assume a Laravel or PHP version;

@@ -28,7 +28,10 @@ truncated by the SessionStart hook, hiding half the map.
 
 - **`--full`** (or no `.cc-artifacts/brain/` yet) → full rebuild: re-pick areas, rewrite every
   detail file and `INDEX.md`. The ONLY mode that discovers **new** areas.
-- **`<area>`** → rebuild just that one area (`decisions` → run only the Decisions step).
+- **`<area>`** → rebuild just that one area. `decisions` runs only the Decisions step, whether
+  or not `INDEX.md` has its line yet, since that step writes it. Any other name with no
+  `INDEX.md` line is not created here: return `no such area: <area>` with the known names and
+  suggest `--full`, the only mode that adds areas.
 - **no argument, `.cc-artifacts/brain/INDEX.md` exists** → **incremental** (default): re-index
   only the areas whose files changed since the map was built.
 
@@ -157,9 +160,10 @@ on purpose — so it runs even when the map is "already current".
 
 Source: `<repo root>/.cc-artifacts/approaches/deliberated.json`, the approaches plugin's
 double-run marker; when it is absent, `<repo root>/.claude/approaches/deliberated.json`, where
-approaches wrote it before 2026-11-14. ONE JSON object, overwritten per task, exactly these fields:
-`{"task": "<short slug>", "by": "approach-deliberation", "at": "<ISO-8601>"}`. Read it with
-`jq`. Absent, unparsable, or missing `task`/`at` → skip this step silently and leave any
+approaches wrote it before 2026-11-14. ONE JSON object, overwritten per task:
+`{"task": "<short slug>", "by": "approach-deliberation", "at": "<ISO-8601>"}`, plus `shape`, `why`
+and `kill_trigger` when the deliberation passed them to its `mark-deliberated.sh write`. Read it
+with `jq`. Absent, unparsable, or missing `task`/`at` → skip this step silently and leave any
 existing `decisions.md` untouched. The marker is **read-only** to you.
 
 1. **Dedupe key = the marker's `at` value, verbatim.** The skill writes `at` once per
@@ -167,10 +171,10 @@ existing `decisions.md` untouched. The marker is **read-only** to you.
    new `at` and IS a new decision; `task` alone would wrongly collapse the two.
    `grep -F -- "<at>" <root>/.cc-artifacts/brain/decisions.md` matches → already recorded; stop.
 2. Otherwise append one entry per Formats (create the file with its header first if absent):
-   date = `at` cut to `YYYY-MM-DD`, task = `task`, `by` = `by`. The marker does NOT carry the
-   chosen shape, the reason, or the kill-trigger — `approaches/hooks/compact-recovery.sh`
-   states that limit in its own header — so write those three slots literally as
-   `_not in marker — fill in_`; never invent them, never edit an existing entry.
+   date = `at` cut to `YYYY-MM-DD`, task = `task`, `by` = `by`, and `shape`, `why`,
+   `kill-trigger` from the marker's `shape`, `why`, `kill_trigger`. A field the marker lacks (an
+   older marker, or a write that passed none) is written literally as `_not in marker — fill in_`;
+   never invent one, never edit an existing entry.
 3. Write the `INDEX.md` line `- decisions — <D> recorded shape choices; latest <date>`,
    where `<D>` = count of `## ` entries in `decisions.md` and `<date>` = the newest
    entry's date. Add or replace that one line; `<N>` in the header counts it as an area.

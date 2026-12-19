@@ -16,13 +16,14 @@ ledger() { # $1 session, then names
   s="$1"; shift; key=$(printf '/nowhere/%s.jsonl' "$s" | cksum | cut -d' ' -f1)
   mkdir -p "$TMP/cc-ask-ledger-$key"; printf '%s\n' "$@" > "$TMP/cc-ask-ledger-$key/entries"
 }
-hook() { # payload on stdin, env assignments as args → "<stderr> <reason> rc=N" on one line; a JSON block (exit 0) is rc=2, a bare exit 2 rc=exit2
-  local o e r
-  o=$(env "$@" bash "$HOOK" 2>"$TMP/stderr"); r=$?; e=$(cat "$TMP/stderr")
+hook() { # payload on stdin, env assignments as args → "<systemMessage> <reason> rc=N" on one line; a JSON block (exit 0) is rc=2, a bare exit 2 rc=exit2
+  local o e="" r
+  o=$(env "$@" bash "$HOOK" 2>/dev/null); r=$?
   if [ "$r" = 0 ] && [ -n "$o" ]; then
     if printf '%s' "$o" | jq -e '.decision=="block" and (.reason|length>0) and (.systemMessage|length>0)' >/dev/null 2>&1; then
-      r=2; e="$e${e:+
-}$(printf '%s' "$o" | jq -r .reason)"
+      r=2; e=$(printf '%s' "$o" | jq -r '.systemMessage, .reason')
+    elif printf '%s' "$o" | jq -e '(has("decision")|not) and (.systemMessage|length>0)' >/dev/null 2>&1; then
+      e=$(printf '%s' "$o" | jq -r .systemMessage)
     else r=stdout; fi
   elif [ "$r" = 2 ]; then r=exit2; fi
   printf '%s%src=%s' "$e" "${e:+
@@ -65,7 +66,7 @@ ledger s2 Stripe
 run s2 'no accounting' >/dev/null
 r=$(run s2 'still none')
 check "6 the stop after a block passes" "$r" "rc=0"
-check "6a it leaves a one-line note naming what it drops" "$r" "ask-ledger: after one block the reply still does not say what happened to Stripe;"
+check "6a it tells the person in one line what it drops" "$r" "ask-ledger: after one block the reply still does not say what happened to Stripe;"
 is "6b the names a give-up warned about are not warned about again next turn" "$(run s2 'a later turn')" "rc=0"
 # 6c-6e the two-block limit is per ask: the count never reset, so after two blocks anywhere in a session
 #    every later ask only drew the give-up warning (review 2026-11-21).
@@ -74,14 +75,14 @@ check "6c a new ask after a give-up is blocked again" "$(run s2 'no accounting')
 ledger s6d Stripe
 run s6d 'no accounting' >/dev/null
 is "6d a retry that accounts for every name passes" "$(run s6d 'Stripe: as named')" "rc=0"
-ledger s6d Digimon
-check "6e a later ask gets its own block after an accounted one" "$(run s6d 'no accounting')" "what happened to Digimon, which"
+ledger s6d Stripe
+check "6e a later ask of the same name gets its own block after an accounted one" "$(run s6d 'no accounting')" "what happened to Stripe, which"
 prompt s6f 'build a Stripe checkout'
 run s6f 'no accounting' >/dev/null
 prompt s6f 'also add Paddle refunds'
 r=$(run s6f 'none')
 check "6f a turn cut off after its block: the next ask blocks on its own names only" "$r" "what happened to Paddle, which"
-check "6g and notes the name already asked about" "$r" "ask-ledger: after one block the reply still does not say what happened to Stripe;"
+check "6g and its line for the person names the name already asked about" "$r" "ask-ledger: after one block the reply still does not say what happened to Stripe;"
 out=$(jq -n '{hook_event_name:"Stop",session_id:"s3",transcript_path:"/nowhere/s3.jsonl",last_assistant_message:"x"}' | hook CC_ASK_LEDGER=off)
 check "7 CC_ASK_LEDGER=off is silent" "$out" "rc=0"
 out=$(printf 'not json' | hook)
@@ -127,4 +128,9 @@ is "13d a running background shell that runs the suite defers the demand" \
 ledger s13e unity-traps
 check "13e a finished test shell does not" \
   "$(runbg s13e 'All done.' '[{"id":"b3","type":"shell","status":"completed","command":"vendor/bin/phpunit"}]')" "what happened to unity-traps, which"
+prompt s13f 'build a Stripe checkout'
+run s13f 'no accounting' >/dev/null
+runbg s13f 'Still working.' '[{"id":"a1","type":"subagent","status":"running","description":"checkout"}]' >/dev/null
+prompt s13f 'now fix the Stripe checkout'
+check "13f a block whose retry waited on a subagent: a prompt naming it again gets a new block, not the drop" "$(run s13f 'none')" "what happened to Stripe, which"
 exit $rc

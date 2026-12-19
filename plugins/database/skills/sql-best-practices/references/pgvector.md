@@ -2,8 +2,8 @@
 
 > Last verified: not fetched — written 2026-09-10 from training knowledge (model cutoff
 > June 2026) against https://github.com/pgvector/pgvector, assuming the 0.8.x line. No
-> live re-read was done; run the `digest-refresh` project skill before trusting a
-> version-pinned claim. Check the installed line first:
+> live re-read was done; confirm a version-pinned claim against that README before
+> trusting it. Check the installed line first:
 > `SELECT extversion FROM pg_extension WHERE extname = 'vector';` — managed Postgres
 > (RDS, Cloud SQL, Supabase) often lags upstream by a minor.
 

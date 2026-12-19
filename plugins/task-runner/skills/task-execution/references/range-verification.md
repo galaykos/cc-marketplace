@@ -5,7 +5,7 @@ Read this when `00-INDEX.md` carries a `Verify: range` line above its card table
 `--per-card` or `--crew`. An overseer milestone brief carries the line and
 taskmaster's task-cards copies it into the index; `/task-runner:run` writes it itself before the
 first card of every serial run (not `--tracks`) started without `--per-card` or `--crew`, at any size and without asking
-(`commands/run.md` step 1). A `--tracks` run on an index that already carries it follows this page too, as
+(`run-start.md` § Review mode). A `--tracks` run on an index that already carries it follows this page too, as
 `track-orchestration/SKILL.md` § An index that already carries `Verify: range` says.
 An index without the line is a per-card run. This page is the procedure; overseer's
 `range-verify.md` points here. Scripts named here are this plugin's (`<task-runner root>/scripts/`).

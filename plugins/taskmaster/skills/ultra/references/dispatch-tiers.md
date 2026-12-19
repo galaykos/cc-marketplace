@@ -79,15 +79,11 @@ Two-file copy tweak → Small. A new login method → Large. When genuinely unsu
 round up one row — the ceiling is the safe default, the point is only to stop
 paying Large prices for Small asks.
 
-This mirrors the three-cycle ceiling used elsewhere in the pipeline: bounded,
-never an unbounded loop, but also never the maximum fan-out on a task that a
-single scout and a two-voter panel would settle.
-
 ## Fan-out cost — `budget.remaining()` and the workflow-size guideline gate the ceilings
 
 The counts above bound wall-clock (concurrency is capped) but not tokens. On the
-`Workflow` path the harness exposes `budget.total` / `budget.spent()` /
-`budget.remaining()` — the cost bound at the right unit, since agents are the wrong unit
+`Workflow` path the harness exposes `budget.total` (the turn's token target from a `+500k`-style
+directive) / `budget.spent()` / `budget.remaining()` — the cost bound at the right unit, since agents are the wrong unit
 (a cheap scout and an `xhigh` judge are not one price). Treat every recipe count as a
 ceiling **and** a budget check: before opening a fan-out stage, if `budget.total` is set
 and `budget.remaining()` cannot fund it, shrink the stage toward its inline fallback
@@ -98,8 +94,8 @@ counts are the only bound. Budget is the cost bound at the granularity that has
 a real handle, not a total-agent cap that binds the wrong variable.
 
 A second bound is the harness's, not ours: the session carries a **workflow-size
-guideline** (default *medium* — keep one workflow under ~15 agents; the user can raise or
-remove it). Where the counts above and that guideline disagree, the guideline wins, because
+guideline** (`workflowSizeGuideline`: *medium*, fewer than 10 agents, by default; *small*, fewer
+than 5, on a Pro plan from CLI 2.1.271; the user can pick *large* or *unrestricted*). Where the counts above and that guideline disagree, the guideline wins, because
 it is the user's standing preference and ours is a per-phase heuristic. Two rules keep the
 two compatible:
 
@@ -133,8 +129,8 @@ no lint can read: that a card is self-contained for a fresh session.
   path and nothing else: not the spec, the index, the other cards or this conversation.
 - Its brief: "You are the worker who will execute this card in a fresh session. Do not
   execute it. Read it, check its `<facts>` against the code with Read, Grep and Glob, and list
-  every question you would have to ask before starting. Each question names the missing or
-  contradicted fact and the card element it belongs in. No question: answer `ready`."
+  every question you would have to ask before starting, one line each:
+  `<card element> — <missing or contradicted fact> — <question>`. No question: answer `ready`."
 - Each question is a card defect. Answer it from the spec and write the answer into the card
   (a `<file>`, `<current>`, `<interface>`, `<convention>` or `<criterion>`), then re-run the
   four card lints on that card. A question the spec cannot answer goes back to grill as an
@@ -149,7 +145,7 @@ re-running a card's `<verify>` command.
 
 ## Per-stage bindings — grill
 
-Under a boost (`ULTRA-TASK ACTIVE` or `ULTRA-GOAL ACTIVE`, never `ULTRA-GOAL ACTIVE (boost=off)`; see the `ultra` skill), dispatch context-scout NATIVE — a mechanical role, so no model override — with recon lenses sized to blast radius per that skill's `references/dispatch-tiers.md`, and make spec-redteam + coverage-check mandatory; opinion-lens stays native.
+Under a boost (`ULTRA-TASK ACTIVE` or `ULTRA-GOAL ACTIVE`, never `ULTRA-GOAL ACTIVE (boost=off)`; see the `ultra` skill), dispatch context-scout NATIVE — a mechanical role, so no model override — with recon lenses sized per § Fan-out sizing above, and make spec-redteam + coverage-check mandatory; opinion-lens stays native.
 
 `opinion-lens stays native` is the load-bearing half: the personas are a blind
 panel, and giving them a stronger model than the run's own would make the panel's

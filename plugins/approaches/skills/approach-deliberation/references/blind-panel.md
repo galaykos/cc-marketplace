@@ -33,7 +33,7 @@ each round covers the same four blind spots.
 
 ## Blind-dispatch contract
 
-Spawn the `opinion-lens` agent four times in parallel — one persona brief per
+Spawn the `opinion-lens` agent (`subagent_type: approaches:opinion-lens`) four times in parallel — one persona brief per
 dispatch, all four in a single message so they run concurrently and blind to one
 another, so no shared prior survives the blind. Each dispatch carries EXACTLY
 three things:

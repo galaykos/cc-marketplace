@@ -1,7 +1,55 @@
 #!/bin/bash
-# package-command-guard.sh — PreToolUse on Bash. Denies `npx|bunx|npm exec astryx` when no package.json up the tree declares @astryxdesign/cli, and `pnpm dlx|yarn dlx astryx` or `astryx@<ver>` always (registry fetches). Notes to the user and the model (never a decision) when an npm/pnpm/yarn/bun install names primereact bare, @latest or @11, @primereact/ui, or @primeuix/themes bare, @latest or @3, while the nearest lockfile resolves primereact 10.x.
-# Misses: hand edits to package.json, npm update, ncu, Renovate, bun.lockb, `npx -p`, a cd it cannot follow, and a CLI declared but not yet installed. Fails open: no jq, no verdict; always exits 0.
+# package-command-guard.sh — PreToolUse on Bash. Denies `npx|bunx|npm exec astryx` when no package.json up the tree declares @astryxdesign/cli, and `pnpm dlx|yarn dlx astryx` or `astryx@<ver>` always (registry fetches). Notes to the user and the model (never a decision), after copying package.json and the lockfile to its state dir for an exact undo, when an npm/pnpm/yarn/bun install names primereact bare, @latest or @11, @primereact/ui, or @primeuix/themes bare, @latest or @3, while the nearest lockfile resolves primereact 10.x.
+# Misses: a second noted install replaces the copy; hand edits to package.json, npm update, ncu, Renovate, bun.lockb, `npx -p`, a cd it cannot follow, and a CLI declared but not yet installed. Fails open: no jq, no verdict; always exits 0.
 # Why, limits, history: rationale/derivations/plugin-ui-libraries.md § plugins/ui-libraries/hooks/package-command-guard.sh
+
+# Shared block templates/blocks/state-root.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/state-root.md
+# cc_state_root <cwd> prints the root that holds hook state: the git toplevel above <cwd>, else
+# CLAUDE_PROJECT_DIR when <cwd> is under it, else <cwd>. A <cwd> that no longer exists: no output, status 1.
+# --show-cdup, not --show-toplevel: git resolves a symlinked /tmp there, breaking the caller's path-prefix compares. A <cwd> that is a link into
+# a work tree: the parent of <cwd> that is git's toplevel, as <cwd> spells it, else (a link from outside it) its real path.
+cc_state_root() {
+  [ -n "$1" ] && [ -d "$1" ] || return 1
+  local up top d pd="${CLAUDE_PROJECT_DIR:-}"; pd="${pd%/}"
+  if up=$(git -C "$1" rev-parse --show-cdup 2>/dev/null); then
+    [ -n "$up" ] || { printf '%s\n' "$1"; return 0; }
+    if top=$(CDPATH= cd -- "$1/$up" 2>/dev/null && pwd); then
+      # The shell's .. leaves a link by the link's own path, git's by the directory it names.
+      if ! [ "$top" -ef "$1/$up" ]; then
+        d="$1"
+        while [[ "$d" == ?*/* ]]; do
+          d="${d%/*}"
+          [ "$d" -ef "$1/$up" ] && { printf '%s\n' "$d"; return 0; }
+        done
+        top=$(CDPATH= cd -P -- "$1/$up" 2>/dev/null && pwd -P) || top="$1"
+      fi
+      printf '%s\n' "$top"; return 0
+    fi
+  fi
+  if [ -n "$pd" ] && [ -d "$pd" ]; then
+    case "$1/" in "$pd"/*) printf '%s\n' "$pd"; return 0 ;; esac
+  fi
+  printf '%s\n' "$1"
+}
+
+# Shared block templates/blocks/plugin-state.md — edit there, re-paste byte-for-byte.
+# Why, limits, history: rationale/derivations/templates-and-blocks.md § templates/blocks/plugin-state.md
+# cc_plugin_state <root> <name> prints the plugin's own state dir for <root>, a cc_state_root result:
+# CLAUDE_PLUGIN_DATA/<basename>-<cksum>/<name> if non-empty, else <root>/.cc-artifacts/<name>. Status 0; creates nothing.
+# The host keeps one data dir per plugin id, not per project (2.1.282); LC_ALL=C: a UTF-8 tr stops at an invalid byte.
+# Misses: state another plugin, a skill or the user reads must not use it; an event lacking the variable uses the repo.
+cc_plugin_state() {
+  local key sum
+  if [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
+    key=$(printf '%s' "$(basename -- "$1")" | LC_ALL=C tr -c 'A-Za-z0-9_-' '-')
+    sum=$(printf '%s' "$1" | cksum | cut -d' ' -f1)
+    printf '%s/%s-%s/%s\n' "${CLAUDE_PLUGIN_DATA%/}" "$key" "$sum" "$2"
+  else
+    printf '%s/.cc-artifacts/%s\n' "$1" "$2"
+  fi
+  return 0
+}
 
 command -v jq >/dev/null 2>&1 || exit 0
 {
@@ -20,10 +68,11 @@ command -v jq >/dev/null 2>&1 || exit 0
     done
     return 1
   }
-  locks_v10() { # dir -> 0 when the nearest lockfile dir resolves primereact 10.x
+  locks_v10() { # dir -> 0 when the nearest lockfile dir resolves primereact 10.x; sets lockdir to that dir
     local d="$1" n=0 v
     while [ -n "$d" ] && [ "$n" -lt 40 ]; do
       if [ -f "$d/package-lock.json" ] || [ -f "$d/npm-shrinkwrap.json" ] || [ -f "$d/pnpm-lock.yaml" ] || [ -f "$d/yarn.lock" ] || [ -f "$d/bun.lock" ]; then
+        lockdir="$d"
         for f in "$d/package-lock.json" "$d/npm-shrinkwrap.json"; do
           [ -f "$f" ] || continue
           v=$(jq -r '(.packages["node_modules/primereact"].version // .dependencies.primereact.version // empty)' "$f")
@@ -39,9 +88,28 @@ command -v jq >/dev/null 2>&1 || exit 0
     done
     return 1
   }
+  undo_copy() { # lockdir installdir -> prints the backup dir once the lockdir's package.json and lockfiles, and the install dir's nearest package.json below it, are copied there
+    local root bk f d
+    root=$(cc_state_root "$1") || return 1
+    bk="$(cc_plugin_state "$root" ui-libraries)/primereact-undo"
+    rm -rf -- "$bk" && mkdir -p "$bk" || return 1
+    for f in package.json package-lock.json npm-shrinkwrap.json pnpm-lock.yaml yarn.lock bun.lock bun.lockb; do
+      [ -f "$1/$f" ] || continue
+      cp -p "$1/$f" "$bk/$f" || return 1
+    done
+    d="$2"
+    while [ "${d#"$1"/}" != "$d" ]; do
+      if [ -f "$d/package.json" ]; then
+        mkdir -p "$bk/${d#"$1"/}" && cp -p "$d/package.json" "$bk/${d#"$1"/}/package.json" || return 1
+        break
+      fi
+      d=$(dirname "$d")
+    done
+    printf '%s\n' "$bk"
+  }
 
   nl=$'\n'; segs=${cmd//&&/$nl}; segs=${segs//||/$nl}; segs=${segs//;/$nl}; segs=${segs//|/$nl}
-  dir="$base"; deny=""; ask=""
+  dir="$base"; deny=""; ask=""; lockdir=""
   while IFS= read -r seg; do
     read -r -a w <<<"$seg"
     i=0
@@ -89,7 +157,7 @@ command -v jq >/dev/null 2>&1 || exit 0
       esac
       [ -n "$hit" ] && break
     done
-    [ -n "$hit" ] && locks_v10 "$dir" && ask="$hit"
+    [ -n "$hit" ] && locks_v10 "$dir" && { ask="$hit"; askdir="$dir"; askpm="$tool"; asklock="$lockdir"; }
   done <<EOF
 $segs
 EOF
@@ -97,9 +165,14 @@ EOF
   if [ -n "$deny" ]; then
     jq -cn --arg r "$deny" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: ($r + " (ui-libraries astryx-best-practices).")}}'
   elif [ -n "$ask" ]; then
-    # A note since 0.7.0: an install changes local files that git and the lockfile restore; it publishes nothing.
-    jq -cn --arg p "$ask" '("ui-libraries: noted, not asked — the lockfile resolves primereact 10.x, and " + $p + " installs the v11 line: a rewrite under the keyed PrimeUI licence. Pin primereact@^10 (or primereact@v10-stable) unless the user asked to migrate; git checkout of the lockfile and package.json undoes it (ui-libraries primereact-best-practices, section 9).") as $r
-      | {systemMessage: $r, hookSpecificOutput: {hookEventName: "PreToolUse", additionalContext: $r}}'
+    # A note since 0.7.0: an install changes only local files, which the copy restores exactly; it publishes nothing.
+    r="ui-libraries: noted, not asked — the lockfile resolves primereact 10.x, and $ask installs the v11 line: a rewrite under the keyed PrimeUI licence."
+    if bk=$(undo_copy "$asklock" "$askdir") && [ -n "$bk" ]; then
+      r="$r Before the install, package.json and the lockfile were copied to $bk. Unless the user asked to migrate, undo it exactly with \`cp -R $(printf '%q' "$bk/.") $(printf '%q' "$asklock/")\`, then \`$askpm install\` in $askdir; an edit made to those files since the install goes with it (ui-libraries primereact-best-practices, section 9)."
+    else
+      r="$r Unless the user asked to migrate, undo it with the same package manager: primereact@^10 (or primereact@v10-stable) again, or a remove of a package the project did not list before (git diff package.json shows which); a git checkout of package.json and the lockfile only when neither held another change, then reinstall (ui-libraries primereact-best-practices, section 9)."
+    fi
+    jq -cn --arg r "$r" '{systemMessage: $r, hookSpecificOutput: {hookEventName: "PreToolUse", additionalContext: $r}}'
   fi
 } 2>/dev/null
 exit 0

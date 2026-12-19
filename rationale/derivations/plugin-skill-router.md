@@ -128,14 +128,7 @@ collapses an empty field and would shift the matched text into its place.
 
 ### CONTEXT KEY
 
-```text
-CONTEXT KEY, not session key. PostToolUse is the only hook channel that reaches
-subagents at all, and a subagent shares its parent's session_id while getting its
-own transcript. Keying a one-shot on session_id therefore dedups the worker against
-nudges only the PARENT ever saw, so the context where most fan-out code is written
-is the one context this never speaks in. Pattern and rationale: code-review/hooks/conventions.sh (context-key one-shot).
-```
-
+`.transcript_path // .session_id`, hashed: one key per session and root, not one per context. Inside a subagent the payload's `session_id` and `transcript_path` are both the main session's (settled 2026-12-19, below), so a subagent working under the main session's root shares its state file, and each dedupes the other's nudges. Until 2026-12-19 this note said a subagent got its own transcript, a premise copied from code-review/hooks/conventions.sh that no payload on record here bears out.
 ### pathInProject and apply_patch
 
 ```text
@@ -458,7 +451,13 @@ the cost is a doc that really is about the concern (a security runbook) drawing 
 
 ### 2026-12-18: a subagent's own loads, and nudges already in the transcript
 
-The 12-18 harvest reported 16 repeat nudges for one file; a sweep of 256 transcripts found no skill nudged more than twice in one transcript (the 16 was likely every `skill-router` line, other hooks included). Three real gaps were fixed: a skill a subagent had already Read was nudged anyway, because inside a subagent the payload's `transcript_path` names the main session's file (read from the hooks docs and this repo's probes, not captured live; it contradicts this file's CONTEXT KEY note and authoring-hooks' one-shot rule 1, both left for a checked correction), so the hook now also reads `<main transcript dir>/<session>/subagents/agent-<agent_id>.jsonl`; moving into another git repo restarted the per-repo list; an unwritable state folder re-nudged on every write. A nudge already in the transcript now counts as fired and is recorded under `seen`. Residuals: parallel tool calls can both nudge; transcript lag means the check helps only later calls.
+The 12-18 harvest reported 16 repeat nudges for one file; a sweep of 256 transcripts found no skill nudged more than twice in one transcript (the 16 was likely every `skill-router` line, other hooks included). Three real gaps were fixed: a skill a subagent had already Read was nudged anyway, because inside a subagent the payload's `transcript_path` names the main session's file (read from the hooks docs and this repo's probes, not captured live; it contradicts this file's CONTEXT KEY note and authoring-hooks' one-shot rule 1, both left for a checked correction, made 2026-12-19 below), so the hook now also reads `<main transcript dir>/<session>/subagents/agent-<agent_id>.jsonl`; moving into another git repo restarted the per-repo list; an unwritable state folder re-nudged on every write. A nudge already in the transcript now counts as fired and is recorded under `seen`. Residuals: parallel tool calls can both nudge; transcript lag means the check helps only later calls.
+
+### 2026-12-19: transcript_path inside a subagent, settled; a worker in another worktree (M6)
+
+Three sources agree. The hooks reference (code.claude.com/docs/en/hooks.md, § SubagentStop input, read 2026-12-19): "The `transcript_path` is the main session's transcript, while `agent_transcript_path` is the subagent's own transcript stored in a nested `subagents/` folder". The same page gives a tool event inside a subagent `agent_id` and `agent_type`; only SubagentStop's input lists `agent_transcript_path`. A live probe on CLI 2.1.353 with skill-router 0.35.6 installed: a subagent ran a Bash command matching the `shadcn add` row; the nudge reached the subagent, and the hook added the skill to `fired-<cksum of the main transcript path>.json`, while no file keyed by the cksum of the subagent's own `subagents/agent-<id>.jsonl` appeared. The state on disk agrees: on the probing machine none of 4,453 subagent transcripts hashes to a skill-router `fired-` or `dispatch-` file, 17 `fired-` files hash to main transcripts and 18 to none on disk, and a 2026-12-18 subagent's nudges (`component-libraries`, `mui-best-practices`) sit in its session's main-transcript `fired-` file while that main transcript holds neither nudge. The CONTEXT KEY note above and authoring-hooks' one-shot rule 1 are corrected; the comment at route.sh's key line was already right.
+
+M6 followed from it. `scan_loaded` grepped the main transcript in a subagent too, so a skill nudged in the main session counted as seen by a worker in another worktree or repo, whose root has its own state file and which never saw that nudge. A subagent now greps only its own transcript. In the main session's root the shared state file (same root, same key) still dedupes it, kept on purpose. Residuals: with an unwritable state dir a same-root subagent gets one nudge the main session already had; a skill the main session loaded but never had routed is nudged in a same-root subagent; two subagents in one worktree share a state file, so the second is deduped against the first; a subagent's own load is recorded as `loaded` in the shared file and then silences the main session for that skill in that root. Test: route.test.sh case 29, a subagent in a real `git worktree add` of the main session's repo (silent on 0.35.7) and one in the main session's root (silent before and after).
 
 ## plugins/skill-router/hooks/route-prompt.sh
 
@@ -694,6 +693,14 @@ A host /loop tick is a frame, above.
 - `ctx` is the head plus the same opening with only the backtick characters removed. Reading the second alone lost a `hooks.json` that long backtick spans pushed past 400 characters, and keeping the characters split "a `Stop` hook".
 - router, route and catalog are this hook's own nouns and need no such word: "fix the router hook" holds none. So "fix the API route" stays silent, as before.
 - `pc_route_prompt_greps` allows four greps over the head. The refusal is still one; its follow-ups read that grep's match and `ctx`, and pick no tool.
+
+### Text typed after the Create PR button (0.35.8, 2026-12-19)
+
+The desktop app's Create PR button sends its steps inside `<create-pr-command>`, 519 bytes in the harness copy, so the 400 characters `head` reads were all the app's and text typed after the button was never judged: "also update the skill-router hook so it skips this" typed there still drew the command-listing line. `scrub` now runs through `cc_prompt_unbutton` before `cc_prompt_unpaste`, as the reminder template does (`templates-and-blocks.md`, "text typed after the Create PR button (L1)"). `$prompt` is untouched, so `cc_prompt_frame`, the slash-command case and `cc_prompt_scheduled` read what the host sent. Proof: `route-prompt-pins.test.sh`, "a skill-router hook fix typed after the Create PR button" stays silent, red without the pipe (57 passed, 1 failed); 58 pass, bash 3.2 too.
+
+The button pressed alone, same day: silent. `cc_prompt_unbutton` passes a bare press through whole, so `scrub` still opens with `<create-pr-command>`, and the hook exits there. Until then the press spoke, because its "Create a pull request" step matched the strong tier: a ship request whose steps the app wrote (`gh pr create`) drew a line asking the model to weigh listed commands. The reminder hooks read the button the same way through `cc_prompt_ship_only`; this hook does not call that function, so a typed ship ask ("create a PR for this") still speaks, where a listed command can fit. A `case`, not a grep over `head`, so `pc_route_prompt_greps`' count of four is unchanged. Proof: "the Create PR button pressed alone" stays silent; the hook without the `case` line prints the catalog line for it (checked 2026-12-19 by running the edited script text through `bash -c`); 59 pass.
+
+Review R5, same day: the bare-press `case` masked the pipe. Without `cc_prompt_unbutton`, `scrub` opens with the button and that exit silences the prompt whatever is typed after it, so both silent cases passed with the pipe removed and mutation row `route-prompt-unbutton` survived (`gate-mutations.sh --only route-prompt-unbutton`: 0 of 1 killed). The case that kills it has to speak: "work typed after the Create PR button", the button and then "also fix the React hook that refetches twice", speaks with the pipe and is silent without it (1 of 1 killed); `route-prompt-bare-button` is still killed by the bare-press case. 60 pass, bash 3.2 too.
 
 ## plugins/skill-router/hooks/summary.sh
 

@@ -1,6 +1,6 @@
 ---
 name: system-design
-description: Use when shaping system-level structure, before or during implementation — service boundaries, data ownership, scaling, caching, sync vs async integration, single points of failure. Code modules are code-architecture; the domain model is domain-modeling.
+description: Use when shaping system-level structure, before or during implementation — service boundaries, data ownership, scaling, caching, sync vs async integration, single points of failure. Code modules are plan-before-code; the domain model is domain-modeling.
 ---
 
 # System design
@@ -91,11 +91,11 @@ boundary move, one schema change, one integration swap per step.
 ## Defer rule
 
 - Code-level structure (units, interfaces, file placement, cohesion) →
-  `code-architecture` and its architecture-reviewer.
+  `plan-before-code` and the `architecture-reviewer` agent, both in this plugin.
 - The domain model itself (bounded contexts, aggregates, ubiquitous language) →
   `domain-modeling` in this plugin.
 - REST contract detail (paths, verbs, status, payloads) → `api-design`.
-- Cache correctness mechanics and load-test numbers → `performance-tuning`.
+- Cache correctness mechanics and load-test numbers → resilience's `performance-tuning`.
 - Local environment topology → `/devops:init`.
 
 ## Anti-patterns

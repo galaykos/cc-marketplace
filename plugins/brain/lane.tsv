@@ -4,3 +4,4 @@
 # yields_to: comma-list of artifacts that outrank this one on THEIR territory, or -
 # Contract and gates: scripts/lib/plugin-checks.sh (pc_lanes_*).
 brain:indexer	agent	understand	project-brain-index	dispatched by /brain:brain index; writes only under .cc-artifacts/brain/ — the codebase map plus its decisions.md, appended from .cc-artifacts/approaches/deliberated.json (else .claude/approaches/) when that marker exists	-
+brain:brain	command	understand	project-brain-index	invoked as /brain:brain: no argument prints .cc-artifacts/brain/INDEX.md, an area name prints that area, index [--full|<area>] dispatches the indexer	brain:indexer

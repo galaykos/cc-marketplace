@@ -20,7 +20,7 @@ the only paths here — `/devops:review` applies the rubric inline and never dis
 this agent. Config shipped without this audit was not reviewed, and no gate says otherwise.
 
 Read `${CLAUDE_PLUGIN_ROOT}/skills/devops-practices/SKILL.md`; it is your rubric, with
-`${CLAUDE_PLUGIN_ROOT}/skills/docker-best-practices/SKILL.md` when a Dockerfile is in scope.
+`${CLAUDE_PLUGIN_ROOT}/skills/docker-best-practices/SKILL.md` when a Dockerfile or compose file is in scope.
 In a skill file you Read, a literal CLAUDE_PLUGIN_ROOT variable is not expanded; it stands for
 that skill's plugin root, the directory holding its `skills/` folder.
 
@@ -33,7 +33,7 @@ Procedure:
    probes, explicit rollout), deploy strategy (justified, with a rollback path), and
    secrets (nothing baked in or committed).
 3. Where a mechanical check exists, run it read-only and cite the output:
-   `docker compose config`, `kubectl apply --dry-run=client`, `hadolint`,
+   `docker compose config -q` (the bare form prints resolved `.env` values), `kubectl apply --dry-run=client`, `hadolint`,
    `actionlint`. A finding backed by a dry-run outranks one from reading alone.
 
 Checklist before finishing:

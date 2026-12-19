@@ -2,6 +2,12 @@
 
 Consumer-facing changes only. Newest first. Started at 0.11.4; earlier versions have no entries rather than invented ones.
 
+## 0.13.1 — 2026-12-19
+
+- Text typed after the Create PR button is judged as your prompt; the reminder read only the app's steps in front of it. Standing: recorded for this plugin — `scripts/smoke/hook-guard-tests.sh` runs the case through taskmaster's and approaches' reminders, rendered from the same template.
+- **The `api-design` skill's listing names GraphQL, gRPC and stale docs again.** After 0.13.0 folded `graphql-grpc` and `docs-upkeep` into references, no listed description named either, so a GraphQL or gRPC schema, or a README left untrue by a change, reached those rules only through `/api-design:review`, `/api-design:drift` or skill-router. A `when_to_use` now names them, and the description is shorter so the listing stays its size (329 bytes against 332). Standing: recorded — whether a prompt fires the skill is the model's routing, which no test measures; the 500-character limit on the pair is a gate (`scripts/validate.sh`).
+- **Lane rows for /api-design:scaffold.** `lane.tsv` now names each one's phase, the job it owns and what outranks it, so the marketplace's lane checks see them. Standing: gate (`pc_lanes_territory`, `pc_lanes_vocabulary`); nothing reads these rows at runtime.
+
 ## 0.13.0 — 2026-12-18
 
 - **The `graphql-grpc` and `docs-upkeep` skills are now references of `api-design`:** `skills/api-design/references/graphql-grpc.md` and `references/docs-upkeep.md`, every rule kept. Both read 0 invocations 2026-10-04..12-18. `/api-design:review` and `/api-design:drift` read them by path, `*.graphql` and `*.proto` route to `api-design`, and the skill listing has two fewer entries (always-on 339 → 245 tokens).

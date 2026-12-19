@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first. Started at 0.4.6; earlier versions have no entries rather than invented ones.
 
+## 0.6.0 — 2026-12-19
+
+- **`decisions.md` records the picked shape, its reason and its kill-trigger.** The approaches plugin's marker has carried `shape`, `why` and `kill_trigger` since its `mark-deliberated.sh` took those flags, but the indexer still read the marker as task, by and at only and wrote `_not in marker — fill in_` in all three slots. It now copies each field the marker holds, and writes the placeholder only for one it lacks. `/brain index <area>` with a name the map does not list returns `no such area` and the known names instead of creating an area, which only `--full` does; `/brain index decisions` is the exception and builds the ledger even before the map has its line; the command dispatches the indexer as `brain:indexer` and passes `all` on as `--full`. Standing: recorded — no script reads what the indexer writes.
+- **Lane rows for /brain:brain.** `lane.tsv` now names each one's phase, the job it owns and what outranks it, so the marketplace's lane checks see them. Standing: gate (`pc_lanes_territory`, `pc_lanes_vocabulary`); nothing reads these rows at runtime.
+
 ## 0.5.4 — 2026-12-10
 
 - **A session in a symlinked directory finds the project's map.** With the working directory a link into a package (`repo/link` → `repo/packages/app`), the map was looked for one or more directories above the repository. It is now looked for at the repository's own root. Outside a link nothing changes, a symlinked `/tmp` (macOS) included. Standing: gate — `route.test.sh` in skill-router.

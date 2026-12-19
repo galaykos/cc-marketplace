@@ -3,7 +3,9 @@ description: Suggest (or reject) a design pattern for a described problem
 argument-hint: [problem-description]
 ---
 
-Invoke the pattern-selection skill from this plugin, then respond to $ARGUMENTS with:
+Invoke the pattern-selection skill from this plugin, then respond to $ARGUMENTS (if empty, ask
+for the problem in one paragraph first: what keeps changing or breaking, not the pattern in
+mind) with:
 
 1. The problem, restated in one sentence — without naming a pattern.
 2. The simplest non-pattern solution that could work.

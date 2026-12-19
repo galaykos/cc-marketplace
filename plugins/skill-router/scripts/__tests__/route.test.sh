@@ -783,6 +783,15 @@ jq -e '((.fired // []) | index("laravel-best-practices") | not)' "$(statef "$R2"
   && ok || bad "two roots: the second root's ledger claims laravel-best-practices as its own surfacing, or kept no state"
 out=$(edit "$R2" "$R2/database/migrations/2026_01_01_000000_create_bs.php" "$TR")
 has_skill "$out" sql-best-practices && ok || bad "two roots: a skill the transcript never nudged stopped firing; got: ${out:0:200}"
+# A subagent never saw the main context: in a worktree of the same repo the main session's nudge does not silence it; in the main session's
+# root the shared state still does.
+git -C "$R1" add -A && git -C "$R1" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm init --no-verify && git -C "$R1" worktree add -q --detach "$WS/wt" \
+  || bad "fixture: git worktree add failed"
+printf '<?php\n' > "$WS/wt/app/Models/D.php"
+out=$(edit_as w1 "$WS/wt" "$WS/wt/app/Models/D.php" "$TR")
+has_skill "$out" laravel-best-practices && ok || bad "worktree subagent: a nudge only the main session saw silenced it; got: ${out:0:200}"
+out=$(edit_as w2 "$R1" "$R1/app/Models/A.php" "$TR")
+has_skill "$out" laravel-best-practices && bad "same-root subagent: re-nudged a skill the main session's state holds; got: ${out:0:200}" || ok
 # An unwritable state dir keeps no fired list, so only the transcript stops the next write to the same file re-nudging.
 U="$WS/unw"; mkrepo "$U"; printf '<?php\n' > "$U/app/Models/C.php"; mkdir -p "$U/.cc-artifacts"; chmod 555 "$U/.cc-artifacts"
 TU="$WS/t-unw.jsonl"; : > "$TU"

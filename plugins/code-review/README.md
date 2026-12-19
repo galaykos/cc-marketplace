@@ -140,7 +140,7 @@ the default; a heavily commented neighbour does not.
 run added (**Interpreter writes** below), on two lanes. `PostToolUse` warns,
 at most one line, for any of the twelve categories listed below. `PreToolUse` denies the three
 strictest — a comment restating the next line, commented-out code, and a docblock tag
-repeating the signature — at most twice per file per session, then stands down. Since
+repeating the signature — at most twice per file per context (a subagent has its own two), then stands down. Since
 0.30.0 it also denies a write that removes existing code and adds a placeholder comment
 (`// ... existing code ...`), on its own two-deny budget and its own switch,
 `CC_ELISION_GUARD`; it reads markup comments too, misses placeholder wording outside its
@@ -369,14 +369,17 @@ and at the end of each heredoc, and a `/* … */` or `*/` with code after it on 
 is code. So a shell `*)` case arm, C's `**pp = 0;`, `* sizeof(int));` and `#  endif`, Go's
 `**pp = nil`, Python's `**kwargs):` and `// count)`, and a Markdown `* item` inside a
 heredoc are code — 0.28.0 refused them as commented-out code or as restatements. Example
-code in a doc comment (the lines after `@example` up to the next tag, a `<pre>`, `<code>` or
-`{@code` block, a line indented four spaces past the `*`, a Rust `///` or `//!` line), a block
+code in a doc comment (the lines after `@example` up to the next tag, a `<pre>` block up to `</pre>`, a
+`<code>` block up to `</code>`, a `{@code` block up to the `}` that balances it, a line indented four
+spaces past the `*`, a Rust `///` or `//!` line), a block
 fenced with three backticks or `~~~` in any comment, and one usage line in a doc block or a comment run
 (`PHASES=A,B node walk.mjs`, `$ npm run build`; two such lines are still code) are judged neither
 as commented-out code nor as a restatement. Inside `/** */` a `` `backticked` `` span is not a code
 token, and a line of five plain words or more ending on a word, its closing brackets and a `;` is
-prose. A comment line the file already holds (a restore), or one a file in the repository holds
-directly above the same next non-blank line as in the write (a port), counts for neither deny;
+prose. A comment line the file already holds (a restore), or one the last commit holds directly above
+the same next line naming something as in the write (a port, read from HEAD itself, so a later change to
+that file does not matter; a bare `}` or `*/`, a closing keyword such as `end` or `fi` and a bare
+`return` are passed over), counts for neither deny;
 `density.sh` drops such prose from the ratio before it refuses, and the warning after the write
 still names it. The same comment above other code is judged as new. A Dockerfile's parser
 directives (`# syntax=`, `# escape=`, `# check=`) are exempt. A comment
@@ -598,7 +601,7 @@ A fourth hook ships outside the comment lane, and this README omitted it until 0
 PATHS of the files that define this project's conventions (`.editorconfig`, formatter and
 linter configs) plus the CI command that actually invokes them — locations, so the model
 opens them, and deliberately never a digest of their contents. Once per context — keyed
-on the transcript, so a subagent writing code gets its own copy rather than being deduped
+on the transcript plus the payload's `agent_id`, so a subagent writing code gets its own copy rather than being deduped
 against a nudge only its parent saw. Since 0.23.0 it also fires when a Bash command
 writes an existing code file under the project root (a redirect, a heredoc, `tee`,
 `sed -i`/`perl -i`; a path held in a variable is not parsed), and it reads the configs at
@@ -636,8 +639,9 @@ stayed green, and a sibling session's reviewers caught bugs those tests had pass
   guard, middleware, impersonation, session, oauth, webhook, payment, crypt, registration,
   sign-up, `migrations/`). Since 0.34.5 guard counts only as a word or a camelCase part
   (`Guard.php`, `src/guards/`, `JwtGuard.php`), not inside `GuardPost` or `Guardian`.
-  A path under a `fixtures/`, `__fixtures__/`, `testdata/` or `src/test/resources/` directory
-  still counts toward the eight but is never named as auth, whatever its name.
+  A path under `__fixtures__/`, `testdata/`, `test-data/`, `src/test/resources/`, or a `fixtures/`
+  inside `tests/`, `test/`, `spec/`, `specs/`, `__tests__/`, `cypress/`, `e2e/` or `playwright/`, still counts toward the eight but is never named
+  as auth, whatever its name. An app's own `fixtures/` (Django loads them in production) can be.
   Markdown, lockfiles, `.claude/`, `.cc-artifacts/`, `taskmaster-docs/` and vendor/build dirs don't count, nor,
   since 0.34.5, images, 3D models, Unity assets, audio, video, fonts, archives and compiled
   binaries; a diff with only those says nothing.

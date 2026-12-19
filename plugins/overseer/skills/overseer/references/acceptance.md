@@ -58,7 +58,8 @@ the loading state the charter promised must be seen, not inferred from the code)
 
 1. **Suite first, by receipt.** Each command in the brief's verify set that has a fresh
    receipt at the milestone branch HEAD — task-runner's `scripts/check-receipt.sh check --name
-   <name> --cmd "<it>"` or git-workflow's `scripts/receipt-fresh.sh` prints `fresh:`; the run's
+   <name> --cmd "<it>"` or git-workflow's `scripts/receipt-fresh.sh` (each plugin's root is a
+   `skill-path.sh <plugin> <skill>` result minus `/skills/<skill>/SKILL.md`) prints `fresh:`; the run's
    close records the suite as `--name suite` — is not re-run. Run only the rest, each through
    `check-receipt.sh run --name <name> -- <it>` so `git-workflow:finish` reuses it too. The
    `tests` evidence is one file listing every command with its receipt log path or its tail.

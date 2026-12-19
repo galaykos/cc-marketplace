@@ -1,5 +1,5 @@
 # patterns.sh — sourced, never run, by hooks/scan.sh, hooks/output-scan.sh and scripts/scan-range.sh: the one reader of hooks/patterns.tsv. load_patterns <file> fills pat_kind/pat_label/pat_flags/pat_re and ph_i/ph_c, or returns 1 with pat_bad set.
-# placeholder <value> [<kind>]: 0 when the value announces itself as fake; kind secret reads a URL credential from its password on. pat_value <kind> <match>: sets pat_v to the value a match is judged on. pat_pin, then pat_grep <args>: grep under a fixed UTF-8 locale. A dialect the checks below do not name is not refused.
+# placeholder <value> [<kind>]: 0 when the value announces itself as fake; kind secret reads a URL credential from its password on. pat_value <kind> <match>: sets pat_v to the value a match is judged on. pat_fake_key <path> <root> <header ERE> <text>: 0 when <path> is a test, fixture or .cc-artifacts/*.md path and each private key header in <text> heads no body, under 64 base64 characters, or one character repeated. pat_fixture_key <path> <cwd> <header ERE> <text>: pat_fake_key once until the caller empties pat_fk, a relative <path> joined to <cwd>, its root from the caller's cc_state_root. pat_pin, then pat_grep <args>: grep under a fixed UTF-8 locale. A dialect the checks below do not name is not refused.
 # Why, limits, history: rationale/derivations/plugin-secret-scanning.md § plugins/secret-scanning/hooks/patterns.sh
 
 load_patterns() {
@@ -77,3 +77,58 @@ pat_pin() {
   return 0
 }
 pat_grep() { if [ -n "${pat_lc:-}" ]; then LC_ALL=$pat_lc grep "$@"; else grep "$@"; fi; }
+
+# Paths whose private key header may be a fixture's: tests, fixtures and task docs; a path outside <root> is none.
+pat_fake_key() {
+  local p=$1 b
+  case "$p" in
+    /*) [ -n "$2" ] || return 1
+        case "$p" in "${2%/}"/*) p=${p#"${2%/}"/} ;; *) return 1 ;; esac ;;
+  esac
+  case "/$p" in
+    */.cc-artifacts/*.md | */test/* | */tests/* | */__tests__/* | */spec/* | */fixtures/* | */__fixtures__/* | */testdata/*) ;;
+    *) case "${p##*/}" in
+         *.test.* | *.spec.* | *_test.* | *_spec.* | test_*.py | *Test.php | *Test.java | *Test.kt | *.bats) ;;
+         *) return 1 ;;
+       esac ;;
+  esac
+  while IFS= read -r b; do
+    b=$(printf '%s' "$b" | tr -d =)
+    [ "${#b}" -lt 64 ] && continue
+    [ -z "$(printf '%s' "$b" | tr -d "${b:0:1}")" ] && continue
+    return 1
+  done < <(printf '%s\n' "$4" | pk_re=$3 awk '
+    BEGIN { re = ENVIRON["pk_re"] }
+    function close_() { if (on) print b; on = 0; b = "" }
+    # A body is the words of 16 or more base64 characters, quotes, a leading ([{ and a trailing ,;)} aside, after a header, up to -----END, another header or 12 lines.
+    {
+      gsub(/\\n/, "\n"); gsub(/\\r/, ""); gsub(/\\\//, "/"); n = split($0, part, "\n")
+      for (i = 1; i <= n; i++) {
+        s = part[i]
+        if (on && --left < 0) close_()
+        while (1) {
+          if (!on) { if (!match(s, re)) break; on = 1; b = ""; left = 12; s = substr(s, RSTART + RLENGTH) }
+          e = index(s, "-----"); t = e ? substr(s, 1, e - 1) : s
+          nw = split(t, w)
+          for (j = 1; j <= nw; j++) { g = w[j]; gsub(/["\047`]/, "", g); sub(/^[([{]+/, "", g); sub(/[),;}]+$/, "", g); if (length(g) >= 16 && g ~ /^[A-Za-z0-9+\/=]+$/) b = b g }
+          if (!e) break
+          close_(); s = substr(s, e)
+          if (!match(s, "^(" re ")")) s = substr(s, 6)
+        }
+      }
+    }
+    END { close_() }')
+  return 0
+}
+pat_fixture_key() {
+  local p=$1 root=""
+  if [ -z "${pat_fk:-}" ]; then
+    pat_fk=2
+    if [ -n "$p" ]; then
+      [ -n "$2" ] && root=$(cc_state_root "$2")
+      case "$p" in /*) ;; *) [ -n "$2" ] && p="$2/$p" ;; esac
+      pat_fake_key "$p" "$root" "$3" "$4" && pat_fk=1
+    fi
+  fi
+  [ "$pat_fk" = 1 ]
+}

@@ -23,7 +23,7 @@ computed. This file is the contract those references implement.
   status cannot update mid-wave; race-freedom comes from the single sequential orchestrator,
   not from locking.
 - **Strict dependency waves, not rolling.** Fan-out is fork-join: a Workflow `agent()`
-  batch blocks until all its tracks return. Milestones therefore run in waves — launch
+  batch (without that tool, one message of Agent calls) blocks until all its tracks return. Milestones therefore run in waves — launch
   every currently-launchable eligible milestone (deps already merged) as ONE batch,
   await the whole batch, merge the greens, then compute the next wave. There is no
   merge-on-green-mid-flight.
@@ -64,7 +64,9 @@ Each track-worker is a leaf subagent. Its dispatch prompt carries:
 
 The worker **commits** its milestone's work to its track branch and returns a compact
 evidence report: touched files, verify evidence, and the commit sha — or a park reason.
-A worker that does not return within its dispatch timeout is treated as a parked-timeout.
+A worker that comes back with no report (`null` from `agent()`, or a stall or error from the
+Agent call) is parked with `evidence`. No dispatch has a wall-clock timeout, only the host's
+stall window (`references/algorithm.md` §2 step 3), so a worker that keeps working holds its wave.
 
 ## Status the orchestrator writes
 
@@ -78,14 +80,14 @@ no `Status:` line, its cards' cells carry its progress. The per-track lifecycle 
 - `Status: merged (<sha>)` — its branch merged clean into the run branch; written only once
   the merge commit exists (`references/algorithm.md` § Merge step 3), never at the wave's end.
 - `Status: parked (<reason>: <which>)` — the worker's own park reason, or `evidence` for a
-  merge conflict, an undeclared overlap or a timeout; retained for inspection and listed in the
+  merge conflict, an undeclared overlap or no report; retained for inspection and listed in the
   backlog.
 
 A track state never goes in a card's Status cell: there announce and scope count it open,
 coverage-close and park-check name it (exit 1), and index-lint FAILs it. Each card's cell keeps
 the card vocabulary, written through `scripts/card-status.sh`: a merged milestone's cards
 `done` once its merge commit exists, a parked track's cards `parked` with the same reason as its
-`Status:` line (the worker's, or `evidence` for a conflict, an overlap or a timeout).
+`Status:` line (the worker's, or `evidence` for a conflict, an overlap or no report).
 
 ## Merge, park, and partial failure
 
@@ -124,7 +126,7 @@ reviews and negative-control records are not owed (below); a reduction is still 
 
 ## An index that already carries `Verify: range`
 
-`--tracks` writes no `Verify: range` line (`commands/run.md` step 1), but an overseer brief or
+`--tracks` writes no `Verify: range` line (task-execution `references/run-start.md` § Review mode), but an overseer brief or
 the spec can put the exact line above the card table. candor's clause 4 then reads the run as
 a range run: no per-card control or review is owed, and, when the range changed code, a teeth
 lens over the range is. So:
@@ -156,8 +158,8 @@ per-track green is stale after merge. Therefore:
 - On a **red** final gate over cleanly merged tracks, do **not** auto-rollback: report
   the failure and **preserve** the run branch + all track branches + worktrees so the
   user can bisect which track's change broke integration.
-- Only after a **green** final gate, close the run with `scripts/close-run.sh` (`commands/run.md`
-  step 4; `references/algorithm.md` § 3). On its exit 0: delete merged track branches, remove their
+- Only after a **green** final gate, close the run with `scripts/close-run.sh` (task-execution
+  `references/run-close.md` § The close; `references/algorithm.md` § 3). On its exit 0: delete merged track branches, remove their
   worktrees, then hand off to `git-workflow:finish` on the single run branch.
 
 ## Preconditions, cleanup, and degradation

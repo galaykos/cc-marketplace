@@ -45,7 +45,7 @@ target the session's project root regardless of `[path]`.
 
 Run this plugin's `/stack-scan:report` for version truth (EOL majors,
 lockfile drift) and fold it into the evidence — but **run the signal table anyway**; it is
-not a replacement (nine dependency names, no `.env`, no `react-native`). Take its inventory
+not a replacement (a fixed dependency list, no `.env`, no `react-native`). Take its inventory
 only, never its offer to fix red flags: that deletes a lockfile inside a read-only step.
 
 - Detection is read-only: never install anything, never run a package manager (composer,
@@ -70,7 +70,8 @@ in `dependencies` or `devDependencies`, never a substring: `next-auth` is not
 
 Read `.env.example`, not just `.env` — `.env` is gitignored in every Laravel and Next
 scaffold, so on a fresh clone it is absent. Known miss, inherited from skill-router: a repo
-with `DB_CONNECTION=mysql` that actually runs MariaDB earns no database row. Vue, plain
+with `DB_CONNECTION=mysql` that actually runs MariaDB earns no row from this table (`references/signals.md`'s
+`*.sql` / migrations row still earns `database` on most). Vue, plain
 JavaScript and TypeScript map to no plugin — removed after baseline testing
 (`rationale/stack-skill-baselines.md`, marketplace repo only); a `vue` dep earns no row.
 
@@ -172,7 +173,7 @@ only, with a hint to rerun without `--yes`. Full rules: `references/flags.md`.
 - `--full` — installs every leaf that is any-stack or matches the detected stack (`references/stack-relevance.md`), leaves only; a plan (exclusions with reasons, hooks
 and MCP servers added, listing-cap cost) replaces the inventory, relevance pass and picker, then one confirm — `--full --yes` skips the confirm, the plan still prints. `--stack a,b,c` restores a class with no manifest evidence. Rules: `references/flags.md`.
 - `--all` — offers every eligible row as an explicit picker option, paging until all appeared. Picker-only; no effect under `--yes` or `--full`.
-- `--persist` — switches installs to `--scope project` and verifies the marketplace entry and the CLI's `enabledPlugins` writes
+- `--persist` — switches installs to `--scope project`, merges the marketplace entry if absent and verifies the CLI's `enabledPlugins` writes
 in the project's `.claude/settings.json`, so teammates who clone get the same set; covers only what actually installed this run.
 Never hand-author an entry for a failed install. Full rules: `references/flags.md`.
 - `--global` — switches installs to `--scope user`: machine-wide, every repo on this machine. Mutually
@@ -184,7 +185,7 @@ exclusive with `--persist` — both at once aborts before Preflight. Full rules 
 Tiered once, in Standing below — not restated here. Installs only cc-plugins-marketplace
 plugins — official-directory rows are named and their install command printed, nothing
 more; it does not audit or configure, and uninstalls only through `--sync`'s explicit removal
-option at local or project scope (an uninstall command under `--persist` is printed, never run). Detection and the relevance pass never mutate the project: no
+option at local or project scope (`references/flags.md`'s `--persist` removal recipe is printed, never run). Detection and the relevance pass never mutate the project: no
 lockfile writes, installs, package-manager invocations, or delegated fix prompts. If every
 suggestion is already installed, say so and stop.
 

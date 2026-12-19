@@ -79,9 +79,19 @@ generic       → [task-runner:task-executor]
    `discriminating` closes the card; `vacuous`/`invalid-control` counts as a failed
    re-verification under the two-strike rule (§ Delegating parallel groups): one
    re-dispatch, then reclaim the card for inline execution where the inner-loop 3-cycle
-   ceiling applies; exit 5 (isolation failure) halts. The standard exemptions apply (manual/visual
-   lines → the recorded why-non-automatable note; a card declaring no single implementation
-   file → record control-not-applicable, `references/negative-control.md`) — never a silent pass.
+   ceiling applies; exit 5 (isolation failure) halts. The standard exemptions apply (a manual/visual
+   line, or a card declaring no single implementation file → `--skip "<why>"` with the same
+   `--record-dir` and `--card`, `references/negative-control.md` § Exemptions) — never a silent pass.
+7. **Worker check.** After each worker returns, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/worker-check.sh" --since <sha before the card>`.
+   Exit 1 names a stray commit on another branch (stop and show the user; never reset it
+   yourself) or a comment-heavy diff (send the card back to strip comments it did not ask
+   for). Standing: gate where run; nothing forces the call.
+
+## Before a group goes out
+
+Before any `DELEGATE` group or `BATCH` is dispatched, run
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/plan-overlap.sh" --dir <cards dir> --group <card,card,...>`;
+exit 1 names the pair that cannot run at once, and those cards run one after the other.
 
 ## Batch dispatch (bundled same-worker S-cards)
 
@@ -109,7 +119,8 @@ applied per member. Differences:
    ships `model: inherit` with no row in delegation-contracts `references/role-floors.md`, so
    the batch passes no `model:` or `opts.effort` of its own; an agent that DOES carry
    a row dispatches at `max(marker tier if present ELSE the session model, its floor)`, which
-   only raises (`dispatch-tiers.md`'s "never downgrades an agent below its frontmatter" holds).
+   only raises (`verification-panels` `references/dispatch-tier.md`: it "never lowers an agent
+   below the tier its own frontmatter ships").
    delegation-contracts' cheap tier does not apply: batches are picked by card SIZE, never by
    a mechanicalness test (`parallel-planning/references/dispatch-selection.md` § S-card batching).
 4. **Mid-batch failure is park-one-continue-rest.** A member hitting its 3-cycle halt or a

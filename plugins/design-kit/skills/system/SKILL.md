@@ -10,12 +10,15 @@ Run this section only when a new extraction starts — the user typed `/design-k
 or asked for a new one; when loaded mid-task (after an edit, or to review a change), skip
 to the next section.
 
-Every script call below goes through `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh"` (one
-permission rule; it records the workshop state the other skills read).
+Every script call below except step 2's dry run goes through
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh"` (it records the workshop state the other skills read).
+Headless (`-p`, no TTY): ask nothing — list conflicting sources as open in the reply, skip
+`contract.json`, and leave CLAUDE.md alone (step 5's Recommended).
 
 1. Resolve the target from `$ARGUMENTS`: a URL, a directory, or nothing (= the
    current repo). Do not guess a URL from the project name. `--out` overrides the
-   output directory; default `.cc-artifacts/design-kit/design-system/` at the project root
+   output directory; default `.cc-artifacts/design-kit/design-system/` under the shell's working
+   directory, so run it from the project root
    (older projects: `design-system/`, still read until a run writes the new one).
 2. Dry-run first on a repo you have not seen:
    `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/system-extract.py" <target> --dry-run`
@@ -26,8 +29,9 @@ permission rule; it records the workshop state the other skills read).
    prints the summary line (tokens, components, sources), every `note:` line — the
    URL-mode "without running JavaScript" caveat is part of the answer, not noise —
    and `url=…/previews/kit.html`. Give the user that URL; the gallery at the base
-   URL lists it too. If `.cc-artifacts/` is not in `.gitignore`, say so once; do not
-   edit `.gitignore` unasked.
+   URL lists it too. On its first run in a repo dk.sh adds `.cc-artifacts/design-kit/` and
+   `__design-kit__/` to `.gitignore` in a managed block (`DESIGN_KIT_IGNORE=off` skips it); repeat
+   its `design-kit: added …` line.
 4. Repo target only: draft `contract.json` beside `tokens.json` (shape and readers:
    `references/contract.md`) from the component inventory: the card or panel primitive as
    `surface`, its folder as `primitives`, the layout files as `shell.owner`, the UI source root
@@ -49,7 +53,7 @@ proves the inventory, not the look of a component — that is `/design-kit:in-co
 ## What this decides
 
 A design system here is a **record of what the source already has**, not a proposal.
-The script `scripts/system-extract.py` reads the source and writes three files under
+The script `scripts/system-extract.py` reads the source and writes four files under
 `.cc-artifacts/design-kit/design-system/`; this skill is the judgment around it — what to run it on, how to
 read what comes back, and what never to add by hand.
 
@@ -112,7 +116,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/system-extract.py" <target> [--source rep
   lines carrying a hex code or a "Typeface: X" phrase.
 
 `--dry-run` prints the token table and touches nothing. Use it first on an unfamiliar
-repo; the full run writes `tokens.json`, `DESIGN-SYSTEM.md`, `kit.html` into `.cc-artifacts/design-kit/design-system/`.
+repo; the full run writes `tokens.json`, `components.json`, `DESIGN-SYSTEM.md`, `kit.html` into
+`.cc-artifacts/design-kit/design-system/`.
 
 ## Reading what came back
 
@@ -132,8 +137,8 @@ repo; the full run writes `tokens.json`, `DESIGN-SYSTEM.md`, `kit.html` into `.c
 
 ## Where the record is read
 
-Claude Code's built-in artifact design skill "looks for an existing design system in
-your project before choosing its own", in the plain form `DESIGN-SYSTEM.md`'s
+When Claude Code builds an artifact, it "looks for an existing design system in your
+project before choosing its own" palette, typography and layout, in the plain form `DESIGN-SYSTEM.md`'s
 `## Design system` block uses, and ranks it: **prompt > your design system > its own
 defaults**. Entry step 5 offers to append that block to `CLAUDE.md`; the default is to
 leave `CLAUDE.md` alone and point at `.cc-artifacts/design-kit/design-system/DESIGN-SYSTEM.md` instead. Either

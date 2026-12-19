@@ -173,10 +173,3 @@ https://astryx-canary.vercel.app/, and two that carry rules:
 `/docs/migration` (cascade-layer safety, `astryx upgrade`) and
 `/docs/internationalization` — English is the ONLY shipped catalog today, other
 locales are roadmap and apps pass their own; RTL derives from the locale.
-
-## Beta discipline
-
-The SKILL's steps bind; the one rule worth repeating at the point of use is
-that a 0.x minor moves APIs, package layout, category names AND the CSS
-selector contract, so resolve the installed version from the lockfile before
-trusting any line above it.

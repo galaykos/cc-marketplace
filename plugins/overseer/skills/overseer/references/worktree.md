@@ -10,6 +10,9 @@ worktree-isolation is right.
 
 Create it as that skill says: `EnterWorktree` when the host offers it, else
 `git worktree add -b <branch> .claude/worktrees/<branch> <base-or-dependency-branch>`.
+The host exempts `.claude/worktrees/` from its protected `.claude/` folder, a `git worktree add`
+tree there included (probed on 2.1.353), so a worker's Write and Edit inside the worktree draw
+no protected-path prompt (`state.md`).
 Install dependencies lockfile-faithfully in the worktree — `composer install`, `npm ci` —
 never a symlink of `vendor/` (Composer's PSR-4 map holds absolute paths; a symlinked
 `vendor/` loads the MAIN tree's `tests/Pest.php` and every test errors with "Call to

@@ -42,8 +42,8 @@ The run state, the lock and the log live in the plugin's data directory, `${CLAU
 | Hours between background runs | `CC_PLUGIN_UPDATER_INTERVAL` | 24 | Minimum hours from a folder's last completed run; 0 runs at every session start. |
 | Outdated-installs line | `CC_PLUGIN_UPDATER_HINT` | on | With background runs off, the line counting outdated installs. |
 
-With background runs off, the startup line reads JSON files and each project folder's `.git` entry
-only. It never refreshes a marketplace, so it knows only the releases the clones on disk have.
+With background runs off, the startup line reads JSON files and the `.git` entries of each project
+folder and the folders above it, nothing else. It never refreshes a marketplace, so it knows only the releases the clones on disk have.
 
 ## On demand
 
@@ -117,7 +117,12 @@ the lock.
   (CLI 2.1.323): 93 worktree installs reported `up_to_date` in one run while each still recorded
   its old version. `claude plugin uninstall` run from a worktree does remove that worktree's own
   record and leaves the main checkout's (CLI 2.1.330), so `--prune` uninstalls there. If the CLI reports `up_to_date` for a version other
-  than the one an install records, the run counts it as a failure, not "already current".
+  than the one an install records, the run lists it under "Skipped" with both versions, not as already current.
+- **It never updates or uninstalls an install recorded for a folder nested inside another git
+  repository**: one with no `.git` of its own, such as a test fixture under `<repo>/src/test/resources/`.
+  Run from there, `claude plugin update` updates the enclosing repository's install and leaves this one
+  as it was, and `claude plugin uninstall` removes this record but disables the plugin in the enclosing
+  repository (CLI 2.1.353). Each run lists those folders under "Skipped" with their counts, `--prune` too.
 - **It never updates a `managed` install**; policy sets those.
 - **It never updates or uninstalls a CLI built-in.** The CLI lists its own plugins as `<name>@builtin`, with no marketplace to
   update from; `claude plugin update` answers `not_found`. Each run lists them in one
@@ -136,8 +141,8 @@ A plugin the marketplace has removed fails with `not_found`; its line carries th
 | --- | --- |
 | Updates run one at a time, never with `-y` or `--accept-command`, never with a terminal on stdin | **gate**: `scripts/__tests__/update-all.test.sh` |
 | A default run and the background run call `claude plugin update` only for the current folder and user scope | **gate**: the same harness |
-| Updates skip orphaned, worktree, `managed` and `@builtin` installs, `--prune` never uninstalls a built-in, and `--project` or `--scope` still counts the built-ins as skipped; filters, exit codes and the lock hold | **gate**: the same harness |
-| `--prune` uninstalls only installs whose plugin its marketplace removed, from their folder (a worktree of it included, another repository's never), keeping the data while another install remains, and reports one the CLI still lists as failed; without `--prune`, and in the background run, nothing is uninstalled | **gate**: the same harness |
+| Updates skip orphaned, worktree, nested-folder, `managed` and `@builtin` installs, `--prune` never uninstalls a built-in, and `--project` or `--scope` still counts the built-ins as skipped; filters, exit codes and the lock hold | **gate**: the same harness |
+| `--prune` uninstalls only installs whose plugin its marketplace removed, from their folder (a worktree of it included; another repository's, or a folder nested in one, never), keeping the data while another install remains, and reports one the CLI still lists as failed; without `--prune`, and in the background run, nothing is uninstalled | **gate**: the same harness |
 | The session-start hook returns before the background run ends, starts no run while one holds the lock or before the folder's interval, and reports a run once | **gate**: the same harness |
 | A model's Bash `claude plugin update`/`install` with `-y`, `--yes` or `--accept-command` is denied | **gate**: `scripts/__tests__/accept-guard.test.sh` |
 | On demand, the model adds `--all` or `--project` only when you typed it, and runs no `claude plugin update` of its own to retry or finish a run | **recorded**: the skill says so; nothing reads it back |

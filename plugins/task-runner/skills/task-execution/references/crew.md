@@ -11,7 +11,8 @@ Only the main `/task-runner:run` orchestrator runs a crew; a delegated leaf neve
 `--crew` is the **sole** switch. No hook, no `Ultra: true` marker, and no `ultra-task` /
 `ultra-assess` run ever engages crew; a run without `--crew` runs no crew step.
 Ultra touches crew **only** by escalating crew-agent model when `--crew` is already active
-(§ Ultra). `--crew` is a bare boolean; `--crew=<value>` is a usage error.
+(§ Ultra). `--crew` is a bare boolean; `--crew=<value>` is a usage error. With `--tracks[=N]` (`--tracks=1` included), crew
+applies only to serial cards and non-eligible milestones, never inside a track leaf or any delegated parallel-group leaf.
 
 ## Order per eligible card
 
@@ -108,11 +109,10 @@ reviewers — a leaf cannot dispatch sub-workers.
 
 ## Ultra
 
-When `00-INDEX.md` carries `Ultra: true (model=<model>, effort=<effort>)`, crew agents
-(reviewers + `test-engineer`) are dispatched at that tier — excluding `opinion-lens`, which
-is not in the crew (`effort` only where the Agent tool lists it, per `verification-panels`
-`references/dispatch-tier.md`). The
-inline `security-review` skill runs at session model.
+When `00-INDEX.md` carries an `Ultra:` or `Goal:` marker (not `Goal: true (boost=off)`), crew
+agents (reviewers + `test-engineer`) are dispatched at the tier `boost-execution.md` resolves
+from it (`effort` only where the Agent tool lists it, per `verification-panels`
+`references/dispatch-tier.md`). The inline `security-review` skill runs at session model.
 
 ## Accepted risks
 

@@ -8,6 +8,13 @@ whose job is history would be worse than the gap. Adding this file opts the plug
 `scripts/check-version-bumps.sh`'s changelog gate permanently — every bump from here on
 must carry an entry.
 
+## 0.9.6 — 2026-12-19
+
+- **A headless `/resilience:review` says what it prints instead of dispatching**: one line to paste into an interactive session, naming each rubric group and the worker it goes to. It said "the apply command", and this plugin has none. Standing: gate — `command-rules.test.sh` pins the text; it cannot tell whether a model follows it.
+- **"Measure first, then decide" says what it does**: take the measurement each suspected finding names, change no code, then offer again with the numbers. Standing: gate — the same pin.
+- **Performance findings use the one finding shape**, with `CONFIRMED|PLAUSIBLE` and a `measured|suspected` tag. Standing: recorded.
+- **The hand-up to `/code-review:review` says which files are outside this plugin's surface**: those touching none of the six surfaces the `--concern` table names. It pointed at step 3, which lists five triggers beside the always-loaded resilience-design. Standing: gate — `command-rules.test.sh` pins the text.
+
 ## 0.9.5 — 2026-12-18
 
 - **408 and 429 are retried; no other 4xx is.** resilience-design said "never 4xx", while its own eval grader counts 429 as retryable and a 429 carries `Retry-After`. The rule now names 408 (the server gave up waiting for the request) and 429 (rate limited, retried after the `Retry-After` delay when sent) and keeps every other 4xx out. Gap-hunt probe RS1 is closed. Standing: gate — `scripts/__tests__/command-rules.test.sh` pins both codes, the delay and the absence of a blanket rule.

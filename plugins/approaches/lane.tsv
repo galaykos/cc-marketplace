@@ -7,11 +7,9 @@ approaches:opinion-lens	agent	decide	persona-opinion-shard	dispatched by approac
 approaches:consultant	agent	decide	unanchored-second-opinion	dispatched by /approaches:consult with a facts-only brief that omits the session hypothesis; read-only tools, never writes	-
 approaches:consult	skill	decide	key-moment-second-opinion	stuck after two failed fix cycles, or an irreversible action is imminent — a blind consultant at or above the session tier returns Take, Risks, one Alternative	debugging:systematic-debugging
 #
-# ONE skill owns change-shape-deliberation. There were two, blessed here as a co-fire;
-# 22c3239 merged opinion-round into approach-deliberation, so the mutual exclusion now
-# lives INSIDE that skill's own double-run guard (the .cc-artifacts/approaches/deliberated.json
-# marker) instead of across a lane edge. No co-fire blessing is needed or present — this
-# comment described the pre-merge topology for as long as it outlived it.
+# ONE skill owns change-shape-deliberation; 22c3239 merged opinion-round into it, so the
+# skill's double-run guard (the .cc-artifacts/approaches/deliberated.json marker), not a lane
+# edge, keeps a second round out. Its two commands share the territory under the blessing below.
 approaches:approach-deliberation	skill	decide	change-shape-deliberation	a non-trivial change with two-plus viable shapes, or a refactor/rewrite/migrate request, AND no deliberation marker exists for this task	-
 approaches:compact-recovery	hook	any	post-compaction-decision-recall	SessionStart fires with source=compact AND .cc-artifacts/approaches/deliberated.json exists (copied once from an older project's .claude/approaches/)	-
 # generated:start — rows rendered by scripts/generate.sh from .chassis.json `lane` keys; edit the manifest, not these rows
@@ -19,3 +17,12 @@ approaches:remind	hook	decide	build-vs-buy-advice	prompt head carries a making v
 approaches:consult-remind	hook	any	irreversible-command-or-repeated-attempt	prompt head matches (tried everything|third time) OR an irreversible command token (rm -rf|reset --hard|drop table|migrate:fresh|delete all|force.push)	-
 # generated:end
 approaches:build-vs-buy	skill	decide	build-vs-buy-advice	a commodity capability is about to be hand-written and no take/wrap/write verdict exists yet	-
+# compare and opinions are the two mechanisms of one skill, the inline slate and the blind panel; the skill's
+# .cc-artifacts/approaches/deliberated.json marker stops the second from running for a task the first decided.
+# lane-cofire-ok: approaches:compare approaches:opinions
+approaches:compare	command	decide	change-shape-deliberation	invoked as /approaches:compare [task]: the inline slate, never the blind panel	approaches:approach-deliberation
+approaches:opinions	command	decide	change-shape-deliberation	invoked as /approaches:opinions [task]: the blind panel, past the skill's size gate	approaches:approach-deliberation
+approaches:pattern-selection	skill	decide	design-pattern-fit	a design pattern (Factory, Strategy, Observer, Decorator, another GoF name) is being weighed or named for a structuring problem	-
+approaches:pattern	command	decide	design-pattern-fit	invoked as /approaches:pattern [problem]	approaches:pattern-selection
+approaches:rollout-planning	skill	ship	staged-rollout-plan	a user-facing or data-touching change is about to ship with no flag, compatibility window, exposure stages or rollback path written down	-
+approaches:rollout	command	ship	staged-rollout-plan	invoked as /approaches:rollout [feature]	approaches:rollout-planning

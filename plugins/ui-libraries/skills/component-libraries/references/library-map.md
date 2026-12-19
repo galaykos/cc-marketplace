@@ -88,8 +88,8 @@ row below shares them.
   key as `<PrimeReactProvider license="…">` (from `@primereact/core`); a missing or
   invalid key may render a licence notice. Peers: React 19+.
 
-Standing: **recorded** — no script reads a manifest against this section; a
-reviewer applying `component-libraries` is its only reader (agent-graded).
+Standing: **recorded** — no script reads a manifest against this section; applying
+it is **agent-graded**, by the reviewer that loads `component-libraries`.
 
 ## Styled, copy-in / registry (owned code — edit it, do not re-fetch over edits)
 

@@ -15,13 +15,14 @@ Parse the first token of `$ARGUMENTS` and act:
 
 ## `index` — build or refresh (reserved word)
 
-Dispatch the **indexer** agent (this plugin's `agents/indexer.md`) with the mode implied by
-the argument after `index`:
+Dispatch the **indexer** agent (`subagent_type: brain:indexer`, this plugin's `agents/indexer.md`)
+with a prompt naming the mode the argument after `index` implies, as the indexer reads it
+(`--full`, `<area>`, or none):
 
 - **no argument** → **incremental** (default): the indexer diffs what changed since the map's
   `built:` hash and re-indexes only the affected areas. If no map exists yet, it bootstraps
   a full build instead.
-- **`--full`** (or `all`) → full rebuild: re-pick areas and rewrite everything. Use after adding
+- **`--full`** (or `all`, passed on as `--full`) → full rebuild: re-pick areas and rewrite everything. Use after adding
   a whole new subsystem — this is the only mode that discovers new areas.
 - **`<area>`** → rebuild just that one area.
 

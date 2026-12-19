@@ -7,9 +7,10 @@ description: Use after grill writes a spec and before task-cards, when blast rad
 
 Standing: recorded — between spec-freeze and `task-cards`. `grill` removes the
 ambiguity the user could answer; this attacks the frozen spec itself for what neither
-user nor model thought to ask. Distinct from its neighbours: `plan-before-code`
-(code-architecture) checks the file-level plan assuming the requirements are right, so
-run this BEFORE it; `coverage-check` checks cards against the spec's criteria assuming
+user nor model thought to ask. Distinct from its neighbours: the plan check (`plan-before-code`
+when code-architecture is installed) writes `## Shared state & invariants` and `## Module map`
+assuming the requirements are right, so run this AFTER it and lens 2 attacks those sections
+(`commands/task.md` step 6); `coverage-check` checks cards against the spec's criteria assuming
 those criteria are correct — exactly what this questions; `approach-deliberation`
 argues the approach, and a spec hole is a hole whichever way the spec is built.
 
@@ -94,7 +95,7 @@ config for what it would change and name any conflict beside it ("breaks
 - **Dismiss as a non-issue** — the adversary was wrong (a false positive, or a case
   the spec already covers elsewhere). Say why in one line and move on.
 
-Then ask ONE AskUserQuestion batch (bare options when headless); the handoff waits:
+Then ask ONE AskUserQuestion batch; the handoff waits:
 
 - **Own question**: each `blocker`, each failure & security lens hole, any hole
   touching auth or stored data (loss, corruption, schema or migration, personal data)
@@ -103,6 +104,9 @@ Then ask ONE AskUserQuestion batch (bare options when headless); the handoff wai
 - **One shared question** for the rest: "Apply the recommended resolution for these N
   holes?" → "Apply all (Recommended)" / "Walk through each" (each then asked as above).
 - At most four questions per batch; overflow goes into a second batch.
+- **No user to ask** (headless): resolve as Goal mode does (`ultra/SKILL.md` § Goal mode) —
+  take each recommendation, never auto-accept a hole that rule names — and print the
+  resolutions for a later veto.
 
 Loop until every hole is amended, accepted, or dismissed. Then continue to
 task-cards on the hardened spec.

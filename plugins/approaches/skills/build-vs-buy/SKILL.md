@@ -43,8 +43,8 @@ never triggers this gate — nobody ships your domain rules as a package.
      partial, the dependency is a swap risk, or its API leaks awkwardly.
    - Write: build it — only when the loop below says so.
 5. Significant verdict → state it inline with the candidate table as the
-   "options considered" record; persist only where the project already keeps
-   decision docs.
+   "options considered" record, with its revisit trigger (the fact that would
+   reopen it); persist only where the project already keeps decision docs.
 
 ## When WRITE legitimately wins
 
@@ -71,7 +71,8 @@ Some wheels are booby-trapped. Reinventing these is a finding, not a choice:
 - Sanitization and escaping — the framework's encoder, always.
 
 For these, "buy" (stdlib/framework/vetted lib) is the only verdict; escalate
-findings on existing hand-rolled versions to the security plugin's review.
+findings on existing hand-rolled versions to `/security:review` when the security
+plugin is installed.
 
 ## Cost honesty
 
@@ -111,7 +112,8 @@ Verdict: take league/csv — CSV escaping is on the never-hand-roll list
 
 - Resume-driven building: writing the fun version of a solved problem.
 - Brochure trust: crediting a candidate with features unverified against the
-  actual requirement — spike it (approaches plugin) when uncertain.
+  actual requirement — spike it (approach-deliberation's `references/strategies.md`
+  § Spike, then rewrite) when uncertain.
 - Dependency maximalism: the inverse failure — a package for is-odd. The
   20-line-subset rule cuts both ways.
 - Silent hand-rolling: implementing a never-hand-roll item without flagging.

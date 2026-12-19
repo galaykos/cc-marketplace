@@ -323,6 +323,8 @@ the generated reminder hooks carry it raw, so they pass unchanged. Fixture:
 
 2026-12-10: pairs `card-file:cc_card_(file|depends)` (which numbered file is a card, and its `<depends-on>`: taskmaster's `scripts/card-read.sh`, task-runner's `scripts/plan-overlap.sh`) and `milestone-heading:cc_milestone_awk` (taskmaster's `scripts/index-lint.sh`, task-runner's `scripts/plan-overlap.sh` and `scripts/park-check.sh`) added. Fixtures: `gate-fixtures-check.sh`, four `shared-blocks:` cases.
 
+2026-12-19: pair `human-prompt:cc_human_jq` added with `templates/blocks/human-prompt.md`, the jq test for a message the user typed, pasted into task-runner's `hooks/drift.sh` and command-guard's `hooks/destructive-guard.sh`. Fixture: `gate-fixtures-check.sh`, "a human-prompt copy dropping an opening it skips is named".
+
 ### pc_changelog_versions
 
 ```text
@@ -758,7 +760,13 @@ baselines.md, 2026-07-27): the react/css-family best-practices skills were remov
 simplicity-principles and surgical-coding (code-architecture,
 2026-07-28) were merged into low-cognitive-load and plan-before-code as
 references — the material survives, the always-on trigger does not, so a doc
-still routing a reader to them by name is the same dangling pointer. A shipped doc still routing to one of them is a dangling pointer no
+still routing a reader to them by name is the same dangling pointer. The skills folded into
+references on 2026-12-18 (api-design's graphql-grpc and docs-upkeep; craft-layer's
+interaction-fx, kinetic-typography, page-transitions, physics-motion and webgl-effects) sit
+in $cmds in their qualified form only, since the bare names live on as reference file
+names (references/graphql-grpc.md). pc_handoff_refs already fails a bare
+<plugin>:<name> that resolves to nothing, but skips one after a backtick or a slash, the
+forms a doc writes; this list covers those (fixture violation-folded-skill.md, 2026-12-19). A shipped doc still routing to one of them is a dangling pointer no
 other gate sees — validate.sh's reference check reads only the
 /plugin:command slash form. On a hit: prints the comma-joined matches and
 returns 1. Clean: prints nothing, returns 0. An unreadable, empty or malformed ledger
@@ -1765,27 +1773,46 @@ passes. Fixture: `scripts/smoke/lanes-tests.sh`, "[phase] a hook reading only th
 ### pc_context_key
 
 ```text
-pc_context_key <plugins-root> — subagent delivery, backlog item 3.
-A PostToolUse hook that derives a ONE-SHOT marker from session_id is structurally
-silent in exactly the context where most fan-out code is written. PostToolUse is
-the only hook channel that reaches subagents at all (SessionStart and
-UserPromptSubmit do not run for them), and a subagent shares its parent's
-session_id while getting its own transcript — so a session-keyed marker the parent
-already claimed dedups the worker's nudge away. lean/hooks/budget.sh:10-15
-discovered and documented this; skill-router/hooks/route.sh:16-18 documented the
-identical hole and did not adopt the fix, which is why this is a gate rather than
-six patches: the next hook someone writes would make the same choice.
+pc_context_key <plugins-root> — subagent delivery, backlog item 3; rewritten 2026-12-19.
 
-EXEMPTION, by marker comment: a hook that RECORDS session_id as data — a ledger
-field, an audit row — is legitimately session-scoped and must not be rewritten.
-hindsight/hooks/skill-use.sh is the worked example: it writes session_id into a
-JSONL row and never keys a marker on it. Mark such a hook with
-`# context-key-ok: <why>` on any line.
+What it was. It failed a PostToolUse hook that read session_id and never transcript_path, on
+the premise that a subagent shares its parent's session_id but gets its own transcript_path, so
+`.transcript_path // .session_id` would key one marker per context. lean/hooks/budget.sh had
+documented the hole and skill-router/hooks/route.sh the same one; the gate was to stop the next
+hook making that choice.
 
-Prints `context-keyed-on-session <plugin>:<script>` per offender; returns 1 if any.
+Why it changed. The premise is false. Hooks reference (code.claude.com/docs/en/hooks.md, read
+2026-12-19), SubagentStop input: "The `transcript_path` is the main session's transcript, while
+`agent_transcript_path` is the subagent's own transcript"; hooks in subagents: tool events carry
+`agent_id` and `agent_type`. A live probe on CLI 2.1.353 wrote a subagent's nudge into the main
+transcript's state file (rationale/derivations/plugin-skill-router.md § 2026-12-19). So the old
+gate passed every hook that read transcript_path while each still deduped a subagent against its
+parent. On 2026-12-19 six such hooks promised "once per context" and keyed one per session:
+code-review conventions.sh, density.sh, scan.sh; security write-scan.sh; testing protect-tests.sh,
+test-shape.sh.
+
+What it checks now. A hook registered on an event that fires inside a subagent (PreToolUse,
+PostToolUse, PostToolUseFailure, PermissionRequest, SubagentStart, SubagentStop) whose comments
+promise one state per context ("per context", "per subagent", "keyed on the context", "a subagent
+has/gets its own") and that reads neither agent_id nor agent_transcript_path. One per session,
+`.transcript_path // .session_id` or session_id alone (the same scope), draws nothing.
+
+Does NOT catch: a hook that wants per-subagent state and never says so; agent_id read for another
+use (a log field) while the key stays per session; the claim in other words; a hook on an event
+outside that list, which never runs in a subagent anyway. A string-presence check, like
+pc_marker_key, which checks the key is hashed.
+
+EXEMPTION: `# context-key-ok: <why>` on any line, for a hook whose comments say per context
+while its state is one per session on purpose. Hooks marked under the old gate (recorded
+session_id as data; `grep -rl 'context-key-ok:' plugins`) make no such claim, so the marker is
+inert there, and would blind this check if one is ever added.
+
+Prints `context-keyed-on-session <plugin>:<script>:<line>` (first claim line); returns 1 if any.
 ```
 
 ### pc_marker_key
+
+Editor's note (2026-12-19): the text below describes pc_context_key as it stood before its rewrite that day (§ pc_context_key); the rule it states for pc_marker_key is unchanged.
 
 ```text
 pc_marker_key [plugins-root] — the other half of pc_context_key.

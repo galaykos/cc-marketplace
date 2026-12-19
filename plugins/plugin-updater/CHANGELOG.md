@@ -2,6 +2,11 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.4.5 — 2026-12-19
+
+- **The marketplace description is under 700 characters** (720 bytes before); which switch is a `/config` option is in this README's options table. Standing: recorded — `validate.sh` warns past 700.
+- **A folder nested inside another git repository is skipped, no longer failed every run.** A local install recorded for a folder with no `.git` of its own inside another repository (a test fixture such as `<repo>/src/test/resources/fixtures/projects/laravel-app`) cannot be updated from there: `claude plugin update` updates the enclosing repository's install instead, and `claude plugin uninstall` disables the plugin in that repository. One `--all` run reported 43 of them as failed, exit 1. They now show under Skipped, one row per folder with its count, get no CLI call, are never pruned, and the startup line counts them "in nested folders". An install the CLI answers with another install's version ("it reports X, this one records Y") is listed under Skipped with both versions too, instead of failing the run. Standing: gate — `scripts/__tests__/update-all.test.sh` (the 0.4.4 script fails 9 of its checks, the skipped count under `--scope local` among them).
+
 ## 0.4.4 — 2026-12-18
 
 - **`--last` shows the run the startup line told you about.** The session-start line says "--last shows the log", and in the same hook call the next background run started and truncated that log, so its failed and needs-you lines were gone before anyone could read them. The reported run's log is now kept as `reported-run.log` until another run is reported, however many runs come between; `--last` prints it headed with its time and names a newer run in one line. A startup hook reports a run only while it holds the run lock, reading the state again under it, so two sessions starting together report once and never copy the next run's empty log; a run flushes its log before it writes the state that makes it reportable. Before any run was reported, `--last` prints the newest log as before. Gap-hunt probe PU1 is closed. Standing: gate — `scripts/__tests__/update-all.test.sh` (the probe's two inputs and each clause; the script as it stood fails three).

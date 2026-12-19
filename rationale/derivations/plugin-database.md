@@ -343,3 +343,15 @@ permission prompt per card and, under a headless / ultra-goal run with no one to
 answer "ask", stall the whole hands-off pipeline. Exempt only unambiguous doc
 surfaces; .sql, code files, and migration paths still gate.
 ```
+
+### Wording: noted, not asked (2026-12-19, 0.13.3)
+
+Since 0.13.0 the hook prints a systemMessage and never asks (the comment above its jq call says why). The header's first line said so, while two Misses entries and four comments still said a drop or a missing WHERE "asks", so the header contradicted itself. Words changed, no code.
+
+## plugins/database/skills/sql-best-practices/SKILL.md
+
+2026-12-19 (0.13.3, review R7): the description's slow-query route said `performance-tuning`, a skill of the resilience plugin (`plugins/resilience/skills/performance-tuning/`), not of this one; a bare name reads as a sibling skill that does not exist here. It now says `resilience:performance-tuning`. Description 453 characters, under the 500 shared with `when_to_use` (none here); the always-on channel reads 208 tokens against a 206 baseline, inside the 2-token tolerance.
+
+## plugins/database/lane.tsv
+
+Lane adjacency, 2026-12-19: sql-best-practices now yields to mariadb-best-practices, as its own description hands MariaDB-specific rules over; with laravel:backend-engineer yielding to database-engineer, the `*.sql` and `**/migrations/**` groups have no unresolved pair.

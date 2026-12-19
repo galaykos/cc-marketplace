@@ -114,8 +114,6 @@ Pipeline stages, Kubernetes, deploy strategy, observability, and secrets are own
 - **Observability:** structured logs to stdout/stderr, health endpoints wired to probes and load balancers, metrics hooks (Prometheus annotations, StatsD, or the project's existing convention).
 - **Secrets:** never baked into images or committed to the repo. Use environment injection or a secret store (Kubernetes Secrets, Vault, cloud secret managers) with least-privilege access.
 
-- Every deploy-strategy decision states its rollback path alongside it.
-
 Safety rule: never store credentials, tokens, or private keys in any generated file. If you find a secret already committed in the repo, flag it and its location to the user — do not move, copy, or rewrite it yourself.
 
 ## Defer rule

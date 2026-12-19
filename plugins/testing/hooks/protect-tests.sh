@@ -1,6 +1,6 @@
 #!/bin/bash
-# PreToolUse on Write/Edit/MultiEdit/NotebookEdit/apply_patch/create_new_file and Bash heredoc or echo writes to a test file: denies a newly added skip/only marker (.skip, xit, @pytest.mark.skip, t.Skip, #[ignore], Pest ->skip()…) with no same-line reason, and a Write removing every test; notes to the user and the model (a systemMessage, never a decision) when an Edit drops assertion lines or rewrites an assertion's expected literal, once per file per context.
-# Misses: a weakened assertion written by Write or Bash, one moved into a helper or loosened in meaning (toBe → toBeTruthy), a second one in a file already noted in this context (no state dir: no note), a marker already there, rm, a skip whose argument is unquoted, an expression or on the next line, a bare skip or pending "…" right after a - (read as a flag: --skip "x"), interpreter/cp/mv/sed -i writes, a target in a variable or after a cd; a marker in a string literal denies; a pending( after ., ->, :: or $ is a method, never a skip. CC_PROTECT_TESTS=off, else /config cc_protect_tests; fails open.
+# PreToolUse on Write/Edit/MultiEdit/NotebookEdit/apply_patch/create_new_file and Bash heredoc or echo writes to a test file: denies a newly added skip/only marker (.skip, xit, @pytest.mark.skip, t.Skip, #[ignore], Pest ->skip()…) with no same-line reason comment and no reason as its own message (->skip('needs redis'), markTestSkipped('…'), t.Skip("…"), skip "…"; a test's name, an empty message or one stand-in word like todo is none), and a Write removing every test; notes to the user and the model (a systemMessage, never a decision) when an Edit drops assertion lines or rewrites an assertion's expected literal, once per file per context.
+# Misses: a weakened assertion written by Write or Bash, one moved into a helper or loosened in meaning (toBe → toBeTruthy), a second one in a file already noted in this context (no state dir: no note), a marker already there, rm, a skip whose argument is unquoted, an expression or on the next line, a bare skip or pending "…" right after a - (read as a flag: --skip "x"), interpreter/cp/mv/sed -i writes, a target in a variable or after a cd; a marker in a string literal denies; a pending( after ., ->, :: or $, or in a definition (def/function pending(, a method's pending() {), is never a skip, but a call to a pending the file defines is; any message with two letters that is no stand-in word passes, true or not. CC_PROTECT_TESTS=off, else /config cc_protect_tests; fails open.
 # Why, limits, history: rationale/derivations/plugin-testing.md § plugins/testing/hooks/protect-tests.sh
 
 # Shared block templates/blocks/option-resolver.md — edit there, re-paste byte-for-byte.
@@ -387,36 +387,54 @@ cc_plugin_state() {
   skip_re='(\b(it|test|describe|context|suite|scenario|feature|bench|fixture|story)\b(\.[A-Za-z]+(\([^)]*\))?)*\.(skip|only|todo|failing)[[:space:]]*\(|\bx(it|describe|test|context|specify)[[:space:]]*[("'\''"]|@pytest\.mark\.skip|markTestSkipped|markTestIncomplete|\bt\.Skip(Now)?[[:space:]]*\(|#\[ignore\]|@Disabled\b|@Ignore\b|(^|[^.:$>[:alnum:]_]|[^-?]>)pending[[:space:]]*\(|(^|[^-[:alnum:]_])skip[[:space:]]+["'\'']|\.skipIf[[:space:]]*\(|(\}\)|\b(it|test|describe|beforeEach)\([^()]*\))([[:space:]]*->[[:space:]]*[A-Za-z]+[[:space:]]*\([^()]*\))*[[:space:]]*->[[:space:]]*(only[[:space:]]*\([[:space:]]*\)|skip[[:space:]]*\([[:space:]]*(\)|["'\'']|fn\b|function\b|true\b|false\b)|(skip(On[A-Za-z]+|Locally)|onlyOn[A-Za-z]+|todo)[[:space:]]*\())'
   rspec_re='(^|[^-[:alnum:]_])pending[[:space:]]+["'\'']'
   pest_next_re='^[[:space:]]*(->[[:space:]]*[A-Za-z]+[[:space:]]*\([^()]*\)[[:space:]]*)*->[[:space:]]*(only[[:space:]]*\([[:space:]]*\)|skip[[:space:]]*\([[:space:]]*(\)|["'\'']|fn\b|function\b|true\b|false\b)|(skip(On[A-Za-z]+|Locally)|onlyOn[A-Za-z]+|todo)[[:space:]]*\()'
+  # A skip whose own message is a reason is documented (->skip('needs redis'), markTestSkipped('…'), t.Skip("…"), skip "…" opening no block); a test's name is none.
+  said_q='("[^"]*[[:alpha:]][[:alpha:]][^"]*"|'\''[^'\'']*[[:alpha:]][[:alpha:]][^'\'']*'\'')'
+  said_re='(markTest(Skipped|Incomplete)|t\.Skip|@(Disabled|Ignore)|@pytest\.mark\.skip|pending)[[:space:]]*\([[:space:]]*'"$said_q"'[[:space:]]*\)|->[[:space:]]*skip[[:space:]]*\((([^()]|\([^()]*\))*,)?[[:space:]]*'"$said_q"'[[:space:]]*\)|(^|[^-[:alnum:]_])(skip|pending)[[:space:]]+'"$said_q"'[[:space:]]*($|[;#&|)}]|(if|unless)[[:space:]])'
+  # A message of one stand-in word is no reason either: blanked before said_re reads the line.
+  standins_blanked() {
+    awk '{ o = ""; s = $0
+      while (match(s, /"[^"]*"|\047[^\047]*\047/)) {
+        q = substr(s, RSTART, RLENGTH); w = tolower(q); gsub(/[^a-z]/, "", w)
+        if (w ~ /^(todo|tbd|fixme|wip|xxx|skip|skipped|pending|placeholder|reason|later|temp|tmp)$/) q = "\047\047"
+        o = o substr(s, 1, RSTART - 1) q; s = substr(s, RSTART + RLENGTH)
+      }
+      print o s }'
+  }
+  # A definition named pending is no Jasmine call: function/def/fn/fun/func pending(, or pending(…) then { (a class method).
+  defs_masked() {
+    sed -E 's/((function|def|fn|fun|func)[*[:space:]]+)pending([[:space:]]*\()/\1defined_pending\3/g; s/(^|[^_[:alnum:]])pending([[:space:]]*\([^()]*\)[^;{}()]*\{)/\1defined_pending\2/g'
+  }
 
   # Reads tool, file, new and old; sets hit, empty when the write is allowed.
   judge_tests() {
     hit=""; re=$skip_re
     case "$file" in *.rb) re="($skip_re|$rspec_re)" ;; *.php) re="($skip_re|$pest_next_re)" ;; esac
-    if printf '%s' "$new" | grep -qE "$re"; then
+    mnew=$(printf '%s' "$new" | defs_masked)
+    if printf '%s' "$mnew" | grep -qE "$re"; then
       # Only markers beyond those already there deny: a rewrite carrying an existing marker through unchanged must not.
-      n_new=$(printf '%s' "$new" | grep -oE "$re" | grep -c . || true)
-      n_old=$(printf '%s' "$old" | grep -oE "$re" | grep -c . || true)
+      n_new=$(printf '%s' "$mnew" | grep -oE "$re" | grep -c . || true)
+      n_old=$(printf '%s' "$old" | defs_masked | grep -oE "$re" | grep -c . || true)
       case "$n_new" in ''|*[!0-9]*) n_new=0 ;; esac
       case "$n_old" in ''|*[!0-9]*) n_old=0 ;; esac
       # For a full-file Write, compare against the file on disk instead of old_string.
       if [ "$tool" = "Write" ] || [ -z "$old" ]; then
         if [ -f "$file" ]; then
-          n_old=$(grep -oE "$re" "$file" 2>/dev/null | grep -c . || true)
+          n_old=$(defs_masked < "$file" 2>/dev/null | grep -oE "$re" | grep -c . || true)
           case "$n_old" in ''|*[!0-9]*) n_old=0 ;; esac
         fi
       fi
       if [ "$n_new" -gt "$n_old" ]; then
         # Only ADDED marker lines are judged for a same-line reason: an old unreasoned one in the hunk must not deny a reasoned new one.
         reason_re='(#|//|/\*|\*)[[:space:]]*(skip|todo|reason|why|flaky|quarantin|pending|because)|reason[[:space:]]*[:=]'
-        prior="$old"
+        prior=$(printf '%s' "$old" | defs_masked)
         if [ "$tool" = "Write" ] || [ -z "$old" ]; then
-          [ -f "$file" ] && prior=$(cat "$file" 2>/dev/null)
+          [ -f "$file" ] && prior=$(defs_masked < "$file" 2>/dev/null)
         fi
         # Lines carrying a marker, minus the ones that were already there verbatim.
-        added_markers=$(printf '%s\n' "$new" | grep -E "$re" \
+        added_markers=$(printf '%s\n' "$mnew" | grep -E "$re" \
           | grep -vxF "$(printf '%s\n' "$prior" | grep -E "$re")" 2>/dev/null)
-        [ -z "$added_markers" ] && added_markers=$(printf '%s\n' "$new" | grep -E "$re")
-        unreasoned=$(printf '%s\n' "$added_markers" | grep -ivE "$reason_re" | grep -c . || true)
+        [ -z "$added_markers" ] && added_markers=$(printf '%s\n' "$mnew" | grep -E "$re")
+        unreasoned=$(printf '%s\n' "$added_markers" | grep -ivE "$reason_re" | standins_blanked | sed -E "s%$said_re% %g" | grep -cE "$re" || true)
         case "$unreasoned" in ''|*[!0-9]*) unreasoned=0 ;; esac
         [ "$unreasoned" -gt 0 ] && hit="a test skip/exclusive marker with no reason on its line"
       fi
@@ -532,8 +550,8 @@ EOF_C
 
   if [ -z "$hit" ]; then
     [ -n "$weak" ] || exit 0
-    # Once per file per context, keyed on the hashed transcript_path (a subagent has its own); a bound that cannot be recorded means no note.
-    sid=$(printf '%s' "$input" | jq -r '.transcript_path // .session_id // empty' 2>/dev/null)
+    # Once per file per context, hashed: inside a subagent transcript_path and session_id are the main session's, so agent_id tells them apart. A bound that cannot be recorded means no note.
+    sid=$(printf '%s' "$input" | jq -r '(.transcript_path // .session_id // empty) + (if (.agent_id // "") != "" then "|" + .agent_id else "" end)' 2>/dev/null)
     cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
     [ -n "$sid" ] && [ -n "$cwd" ] && [ -d "$cwd" ] || exit 0
     ctx=$(printf '%s' "$sid" | cksum | cut -d' ' -f1)

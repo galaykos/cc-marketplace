@@ -29,6 +29,10 @@ user scope is emptied, and only a per-scope read can tell.
    bash "${CLAUDE_PLUGIN_ROOT}/scripts/sync-plan.sh" --root "$PWD" [--persist] <name>...
    ```
 
+   This file is read, not loaded, so `${CLAUDE_PLUGIN_ROOT}` is not expanded here and is unset
+   in Bash: substitute the stack-scan plugin root, the directory holding `skills/` and `scripts/`,
+   three levels above this file's `references/`.
+
    It prints `class<TAB>name<TAB>scope<TAB>command` rows (classes below). Exit 2 means it
    refused — an unparseable settings file or a name the catalog lacks; show its stderr
    line and stop. Never classify the settings files by hand instead.
@@ -39,9 +43,10 @@ user scope is emptied, and only a per-scope read can tell.
    path, so its installs cover this worktree alone — `--persist` writes the committed file
    every worktree checks out.
 5. **Ask once** (AskUserQuestion), only when an `add`/`move` or a removable row exists:
-   - `Install the missing N (Recommended)` — every `add` and `move` command
+   - `Install the missing N (Recommended)` — every `add` and `move` command; offered only
+     when N > 0
    - `Install the missing N and remove M` — also every `extra` and `duplicate` row that
-     carries a command; offered only when M > 0
+     carries a command; offered only when M > 0, labelled `Remove M` when N = 0
    - `Print the commands instead`
    - `Stop`
 

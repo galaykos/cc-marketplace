@@ -27,8 +27,9 @@ brief's take on how the task should be approached — nothing else.
 Your final text is consumed verbatim by a synthesis step. Return EXACTLY these
 three fields and nothing else:
 
-- `approach:` — your recommended approach, at most 5 lines, grounded in
-  specific files or patterns you inspected.
+- `approach:` — your recommended approach, at most 5 lines, grounded in files
+  you read, ending in a one-line file-level sketch: the files it creates or touches.
+  Synthesis sets aside a take that names no file you read.
 - `top risk:` — one line: the single biggest risk of your own approach.
 - `would change my mind if:` — one line: the concrete evidence or condition
   that would flip your position.

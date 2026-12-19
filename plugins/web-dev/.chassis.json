@@ -14,7 +14,7 @@
     "lane": {
       "owns": "stack-neutral-web-implementation",
       "trigger": "web work whose stack has no per-framework plugin matching the repo manifests",
-      "yieldsTo": "-",
+      "yieldsTo": "laravel:backend-engineer,ui-ux:ui-ux-engineer,ui-ux:a11y-engineer",
       "phase": "build"
     }
   }

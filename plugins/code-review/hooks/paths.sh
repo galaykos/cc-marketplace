@@ -552,13 +552,16 @@ cd_classify() {
 }
 
 # cd_known_lines <file> <root> <numbers> reads text on stdin and prints the number of each line <numbers> lists (a \037 line is not counted)
-# whose trimmed text <file> holds, or a file in <root>'s git work tree holds directly above the line that follows it in the text, both trimmed and
-# non-blank. Untracked files count; ignored files and $HOME do not; the repository is searched for 400 lines and read in 200 files at most.
+# whose trimmed text <file> holds, or a file of <root> as committed at HEAD holds above the same anchor as in the text: the next line that
+# names something, never a bare } or */, a closing keyword or a bare return. $HOME does not count; the search reads 400 lines and 200 files at most.
 cd_known_lines() {
   local recs fk="" rest
-  recs=$(LC_ALL=C awk -v nums="$3" 'BEGIN { sg = -1; while ((getline n < nums) > 0) C[n + 0] } $0 == "\037" { seg++; next }
+  local anchor='function anchor(t) { sub(/^=cut/, "", t)
+      while (gsub(/(^|[^A-Za-z0-9_$])(begin|break|continue|default|do|done|else|end|endfor|endforeach|endif|endswitch|endwhile|ensure|esac|fi|finally|pass|rescue|return|then|try)([^A-Za-z0-9_]|$)/, " ", t)) { }
+      return t ~ /[A-Za-z_]/ }'
+  recs=$(LC_ALL=C awk -v nums="$3" "$anchor"' BEGIN { sg = -1; while ((getline n < nums) > 0) C[n + 0] } $0 == "\037" { seg++; next }
       { k++; t = $0; sub(/^[ \t]+/, "", t); sub(/[ \t\r]+$/, "", t); L[k] = t; G[k] = seg }
-      END { for (i = k; i >= 1; i--) { S[i] = (G[i] == sg) ? s : ""; if (L[i] != "") { s = L[i]; sg = G[i] } }
+      END { for (i = k; i >= 1; i--) { S[i] = (G[i] == sg) ? s : ""; if (anchor(L[i])) { s = L[i]; sg = G[i] } }
             for (i = 1; i <= k; i++) if ((i in C) && L[i] ~ /[A-Za-z]/) print i "\036" L[i] "\036" S[i] }')
   [ -n "$recs" ] || return 0
   if [ -f "$1" ] && [ -r "$1" ] && [ "$(wc -c < "$1")" -le 1048576 ]; then
@@ -570,16 +573,15 @@ cd_known_lines() {
   git -C "$2" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
   rest=$(printf '%s\n' "$recs" | LC_ALL=C awk 'BEGIN { FS = "\036" } NR == FNR { F[$1]; next } !($1 in F) && $3 != ""' <(printf '%s\n' "$fk") - | head -n 400)
   [ -n "$rest" ] || return 0
-  GIT_OPTIONAL_LOCKS=0 git -C "$2" -c core.quotepath=off grep -l -I -F --untracked -f <(printf '%s\n' "$rest" | cut -d "$(printf '\036')" -f 2) -- . 2>/dev/null \
-    | head -n 200 | LC_ALL=C awk -v root="$2" 'BEGIN { FS = "\036" } NR == FNR { P[$2 FS $3] = P[$2 FS $3] " " $1; next }
-        { f = root "/" $0; a = ""
-          while ((getline l < f) > 0) {
-            sub(/^[ \t]+/, "", l); sub(/[ \t\r]+$/, "", l)
-            if (l == "") continue
-            if ((a FS l) in P) { print substr(P[a FS l], 2); delete P[a FS l] }
-            a = l
-          }
-          close(f) }' <(printf '%s\n' "$rest") - | tr ' ' '\n'
+  # Objects only: a work tree read can run the repository's clean filters and fsmonitor hook; each blob opens on a \036blob line.
+  GIT_OPTIONAL_LOCKS=0 git -C "$2" -c core.quotepath=off grep -l -I -F -f <(printf '%s\n' "$rest" | cut -d "$(printf '\036')" -f 2) HEAD -- . 2>/dev/null \
+    | head -n 200 | sed 's%^HEAD:%HEAD:./%' | GIT_OPTIONAL_LOCKS=0 git -C "$2" cat-file --batch="$(printf '\036')%(objecttype)" 2>/dev/null \
+    | LC_ALL=C awk "$anchor"' BEGIN { FS = "\036" } NR == FNR { P[$2 FS $3] = P[$2 FS $3] " " $1; next }
+        $0 == "\036blob" { n = 0; next }
+        { l = $0; sub(/^[ \t]+/, "", l); sub(/[ \t\r]+$/, "", l)
+          if (l == "") next
+          if (anchor(l)) { for (j = 1; j <= n; j++) if ((W[j] FS l) in P) { print substr(P[W[j] FS l], 2); delete P[W[j] FS l] }; n = 0 }
+          W[++n] = l }' <(printf '%s\n' "$rest") - | tr ' ' '\n'
   return 0
 }
 

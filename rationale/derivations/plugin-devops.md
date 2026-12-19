@@ -103,6 +103,10 @@ Until devops 0.9.10 an Edit or MultiEdit was judged on its `new_string` text alo
 
 The same change widened rule 1's ref pattern in both the guard and the audit: `refs/pull/<n>/merge` (and `/head`, in any spelling of the number, including `format()`), `github.event.pull_request.merge_commit_sha`, `workflow_run.pull_requests[0].head.*`, and a quoted value. All of them check out PR-authored code. A `refs/pull/` after a `#` on the line is a comment and stays silent. Neither file sees PR code fetched by a `run:` step (`gh pr checkout`, `git fetch origin pull/<n>/head`) or a ref passed through `env:`, a step output or a variable. Harness: `workflow-audit.test.sh`, the 0.9.10 cases; nine of them fail against the 0.9.9 scripts.
 
+### The audit path, quoted (2026-12-19, 0.9.15)
+
+The deny reason printed `bash ${auditroot}/scripts/workflow-audit.sh` bare, so an install root with a space in it (a home directory such as `/Users/Jane Doe`) gave the model a command that splits into two words and fails. It is double-quoted now. A root holding a `"`, `$` or backtick still breaks it; no install path seen carries one. Test: `workflow-audit.test.sh`, the injection-reason pin, which matches the whole message and so fails on the bare form.
+
 ## plugins/devops/scripts/plan-audit.sh
 
 ### Header
@@ -274,3 +278,26 @@ runs-on — fields a composite does not have — so they stay workflow-only.
    trigger a fork can reach.
 ```
 
+### Composites with no workflows folder (2026-12-19, 0.9.15, review R7)
+
+The `[ -d "$dir" ]` check ran before the actions root was computed, so a repository with `.github/actions/*/action.yml` and no `.github/workflows/` exited 3, and `/devops:review`, which sends that scope here, always reported it under `Not checked`. The actions root is now computed first and exit 3 needs both folders missing; an existing folder with no file still exits 3 at the file check. Test: `workflow-audit.test.sh` "a composite with no workflows folder beside it is still read", red on the HEAD script (got 3).
+
+## plugins/devops/commands/review.md
+
+### Prompt sweep (2026-12-19, devops 0.9.15)
+
+Step 3 told the reviewer to merge zizmor hits with `workflow-audit.sh` findings at the higher severity, but no step ran the script, so the audit reached a review only through the edit-time guard's deny message. The GitHub Actions paragraph now runs it first and maps the script's own two levels (`critical` exits 2; `warn` exits 0) to critical and medium. Step 6 offered "the apply command" in a headless run, a command this plugin never had; it now takes the first-match list security and resilience use, naming `/stack-scan:audit` as the command that hands Dockerfile judgment here. `docker compose config` without `-q` prints the interpolated file, every `.env` value included, so the validation step leaked into the transcript; the review, `devops-reviewer` and `devops-practices` carry `-q`.
+
+## plugins/devops/commands/init.md
+
+### Prompt sweep (2026-12-19, devops 0.9.15)
+
+"Wait for confirmation" had no headless path. A headless `/devops:init` is itself the request to generate, so it prints the plan and goes on; the never-overwrite rule still holds and prints the diff. The plan table got named columns so the per-row evidence is a field. `compose-init` named a preview "slot" with no folder; it now names `.cc-artifacts/taskmaster/mockups/compose.html`, the docroot taskmaster's preview serves (`serve.py` lists `compose.html` among its per-purpose files), with `file://` when taskmaster is absent.
+
+### Nothing written, nothing booted (2026-12-19, review R7)
+
+Headless, step 3 leaves an existing `docker-compose.yml` or Dockerfile as it is and prints the diff; step 4 still ran `up -d --wait` and migrate, which boots the user's own stack and migrates their dev database to verify a file the run never wrote. A run that wrote nothing now stops at `config -q`, which only parses. A run that wrote a Dockerfile beside a kept compose file still boots: the user's compose may build it.
+
+## plugins/devops/skills/ example Node tag (2026-12-19, 0.9.15)
+
+`compose-init` showed `node:24.16-alpine` and `docker-best-practices` `node:24.13-alpine`, two different "exact" tags for one rule. Both now read `node:24.24-alpine`: https://nodejs.org/dist/index.json, read 2026-12-19, lists v24.24.0 (2026-12-07, a security release) as the newest 24.x, LTS codename Krypton, and Docker Hub's `library/node` tag `24.24-alpine` exists (last updated 2026-12-16). The tag is an example of the rule's shape, so it goes stale with the next Node release; the rule, pinning the minor the project runs, does not.

@@ -37,3 +37,27 @@ Written 2026-12-09 for backlog P10 (L-334, the independent review of #334 on 202
 - **Why node first.** The eval runner is Claude Code, a Node program, and the review that found the gaps checked the pattern with its RegExp. python3's `re` reads this pattern the same way for ASCII input, so it is the fallback; with neither the harness prints SKIP.
 - **What it pins.** A `TaxPolicy`-shaped definition fails the grader after an indent, a diff `+`, a quote `>` or a `>>>` prompt (the last three were the review's "diff-prefixed class lines pass", widened to the two other prefixes a pasted sketch carries), in snake_case (0.21.x's CHANGELOG called the regex blind to it; it never was) and in capitals; prose, inline code in a sentence, a `TaxCalculator`, a `def`, a diff's removed line and a bullet do not. It also pins the blind spot the case's description now names: a definition inside a fence fails even when the prose around it declines.
 - **Proof.** 16 checks; 4 fail against 0.21.6's `case.yaml` (the `+`, indented `+`, `>` and `>>>` lines).
+
+## plugins/code-architecture/skills/ (prompt fault sweep, 2026-12-19, 0.21.12)
+
+Every command, agent, SKILL.md and reference the skills tell the model to read was read whole and each
+path, skill, command, script and flag it names was checked against the tree. Faults fixed, the full list
+with file:line in `.cc-artifacts/program-2026-12-19/prompt-sweep-task-runner.md` (gitignored):
+
+- coding-entry's triage order was circular. The risk clause ran "before every row except the whole-product
+  and research ones" while the idea row ran "before the whole-product row", so a vague idea touching auth
+  had two readings (brainstorm, or taskmaster:task). The idea row joins the exemption: brainstorm ends in
+  `/taskmaster:task`, so a risky idea still gets its spec.
+- surgical-edits said "match the file's existing style"; low-cognitive-load, system-architect and the
+  discipline preamble say never match comment density. The reference now names the exception.
+- plan-before-code restated step 3 as a whole section, and its `references/worked-example.md` was one
+  sentence pointing at a "fuller narrative" it did not hold; both were cut, the sentence inlined.
+- drift-review's independent reviewer had no return shape; work.md's `--lane program` had no steps;
+  system-design pointed code structure at "code-architecture", its own plugin since the 2026-09-14 merge.
+
+No harness was added: each fix is prose a model reads, and a grep for the new sentence would pass with the
+rule ignored, which is the theater test's failure. Standing: recorded.
+
+## plugins/code-architecture/lane.tsv
+
+Rows added 2026-12-19, when validate.sh warned that most commands and skills had no lane row; each new `owns` noun went into `scripts/lane-vocabulary.txt` under its phase. A command over one skill shares the skill's noun and yields to it, the convention `api-design:check` set. `/code-architecture:coding-task` yields to both `/work` and `coding-entry`, since the territory check reads every pair. solid-principles and yagni-check got nouns of their own and yield to architecture-reviewer, whose review covers both: one shared noun would have needed a blessing for every pair of the five artifacts. system-design shares `system-topology-design` with system-architect and yields to it, as resilience's rubric skills yield to their agents.

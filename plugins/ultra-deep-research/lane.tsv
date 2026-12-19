@@ -6,3 +6,5 @@
 ultra-deep-research:researcher	agent	understand	research-facet-sharding	dispatched as one shard of a research fan-out with one assigned facet	-
 ultra-deep-research:verifier	agent	verify	load-bearing-claim-refutation	a claim the report leans on has not been attacked from its own sources	-
 ultra-deep-research:verify-return	hook	verify	cited-source-fetch-check	SubagentStop of the researcher or verifier when its return cites a url:/FETCH: URL its own WebFetch calls never fetched, or a verdict block fails verdict-lint.sh; at most twice per agent	-
+ultra-deep-research:ultra-deep-research	skill	understand	deep-research-report	a question needs a deep, fact-checked answer with current data (a technical, market or competitive scan), or one long document is the subject	-
+ultra-deep-research:research	command	understand	deep-research-report	invoked as /ultra-deep-research:research <topic> [--ultra|--standard]	ultra-deep-research:ultra-deep-research

@@ -2,6 +2,18 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.7.1 — 2026-12-19
+
+- **The PrimeReact install note comes with an exact undo.** Before an install that moves a v10 project onto v11, the hook copies `package.json` (and, in a monorepo, the workspace's own) and the lockfile into the plugin's data directory. The note names that folder, the `cp -R` that puts the files back, and the reinstall to run after it, so undoing the install no longer costs an unrelated edit in those files. Only the copy from the latest noted install is kept. When no copy can be written, the note gives the package-manager undo below. Standing: gate — `package-command-guard.test.sh` runs the note's own command after a simulated install and compares all three files byte for byte (31 pass).
+- **PrimeReact: the skill says what the install guard does now.** It still said the hook asks before an install that moves a v10 project onto v11; since 0.7.0 the hook notes the install and lets it run. On that note the skill and the hook's own text now say to undo the install with the same package manager (`primereact@^10` again, or a remove of a package the project did not list) and to restore `package.json` and the lockfile with git only when neither held another change, then reinstall: a plain git checkout threw away an unrelated edit in those files and left v11 in `node_modules`. Its Standing line no longer calls the skill's route the only gate. Standing: gate for the hook's words (`package-command-guard.test.sh`, 30 pass).
+- **MUI: the docs pointer names a page that exists.** It sent the model to the `/migration/` index, a 404; it now names the per-major guide, `upgrade-to-v<N>`.
+- **ReUI: what is paid matches the reference.** The skill said "most larger blocks" are paid; blocks, icons and templates all are.
+- **Aceternity and ReUI: an unreachable docs page in a headless run or a subagent is reported as an unverified claim**, not a question nobody can answer. Aceternity's counter rule names the file and section that hold it.
+- **Shorter references.** The Aceternity, ReUI and Astryx references drop paragraphs that repeated their skill, and four Standing lines now say what each tier covers: the facts are recorded, since no script reads them back, and applying them is agent-graded.
+
+Standing: agent-graded — prose a model applies; no harness reads it.
+- **Lane rows for aceternity-best-practices and reui-best-practices.** `lane.tsv` now names each one's phase, the job it owns and what outranks it, so the marketplace's lane checks see them. Standing: gate (`pc_lanes_territory`, `pc_lanes_vocabulary`); nothing reads these rows at runtime. component-libraries now yields to the five sibling skills and to ui-ux:shadcn-best-practices, as its own routing table says.
+
 ## 0.7.0 — 2026-12-02
 
 - **The PrimeReact v11 install guard notes instead of asking.** An install that would move a project whose lockfile resolves `primereact` 10.x onto v11 now shows you and the model a note naming the pin, and the install runs. The install changes only local files that git restores, and the ask stalled unattended runs (it is a deny under `-p`). The Astryx deny is unchanged. Standing: gate — `package-command-guard.test.sh` asserts the note and no decision; 29 pass.

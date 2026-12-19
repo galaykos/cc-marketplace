@@ -12,8 +12,11 @@ to the next section.
 
 Render the input — `$ARGUMENTS` when typed, else the user's request in this conversation —
 in this codebase. The rules and the procedure below govern components, consent, drift and
-cleanup; this section is only the order. Every script call goes through
-`bash "${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh"`; run `dk.sh check` first and repeat its line.
+cleanup; this section is only the order. Every script call except the handoff-drift bundle table
+goes through `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh"`; run `dk.sh check` first and repeat its
+line. Headless (`-p`, no TTY): ask nothing — take "Show me the plan only" (no write into the
+tree; read a pick with `dk.sh decision --latest`, no `--consume`, so it stays for the render), list
+`no token` rows as open gaps, and stop on `stack=unknown` or `stack=vite`, or with no pick, saying what is needed.
 
 Resolve the argument first:
 
@@ -26,25 +29,14 @@ Resolve the argument first:
   **gate** (`picks.test.sh`); reading a pick this way is **agent-graded**.
   Exit 3 means no pick is waiting: say so and ask for a brief or a board.
 - A path to a directory holding at least one `.html` and a README or chat file →
-  **handoff bundle**: run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/handoff-drift.py" <dir>`
-  before anything else and put the table in front of the user.
+  **handoff bundle**: Procedure step 2's drift table comes before any render.
 - `<file>.html#board=N` → a board from `/design-kit:design`: read that artboard
   for structure and copy (`dk.sh decision --board <file>` reads its recorded edits too;
   its exit 3 after the design flow means those edits were read back earlier in this
   session — use them).
 - Loaded by the model on a request, or anything else typed → a brief.
 
-Then, in order: `dk.sh scratch --detect`; consent via AskUserQuestion once per session —
-say what the choice buys before offering it: the scratch entry is a few throwaway files
-written into the project tree under `__design-kit__/` paths and removed once the pick is final, so
-the design renders on the project's own dev server with its own components. Labels:
-"Write the scratch entry (Recommended)" / "Show me the plan only". No write before the
-first is chosen. Then
-`dk.sh scratch --create <slug> --brief "<one line>"` (the brief seeds the variant strip; omitted, the workshop's brief is used); fill only the printed files with real components;
-`dk.sh drift <the files the scratch page added>`, fixing each hit with its token; open the
-printed URL; iterate, re-running drift after each change; after the pick, clean up only as procedure step 6
-says. Record what rendered the pick:
-`dk.sh decision --record "<board/brief>, artboard N, components: …, gaps: …"`.
+Then follow the Procedure below, steps 1–6, in order.
 
 Reply with: the stack detected, the components and variants used, the drift table
 (bundle mode) with each `no token` row's resolution, gap rows, the cleanup verdict.
@@ -115,23 +107,27 @@ Two entry shapes, one procedure:
 ## Procedure
 
 1. `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh" scratch --detect` → read
-   `stack=`, `dev_url=`, `components=`, `lang=`. `stack=unknown` → ask which of
+   `stack=`, `dev_url=`, `components=`, `lang=`. `stack=unknown`, or `stack=vite` (Vite with
+   neither React nor Vue; `--create` exits 3 on it) → ask which of
    `vite-react | vite-vue | next | nuxt | laravel | laravel-inertia-react |
    laravel-inertia-vue` and pass `--stack`. Two stacks in one repo resolve to Laravel;
    override when the design belongs to the SPA. An Inertia page names its own bare
    layout so the app's default one stays out; keep that line. Laravel's `dev_url` is
    `.env`'s `APP_URL`; when that is not where the app is served, say so and use the real URL.
 2. Handoff bundle only: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/handoff-drift.py" <dir>`
-   and put the table in front of the user, then settle every `no token` row in one
-   AskUserQuestion round: a question per row (adopt / map to nearest / leave as a gap)
+   and put the table in front of the user. A header of `(0 colours, 0 fonts declared)` means
+   nothing was measured: say so, offer `/design-kit:system` first, and ask nothing per row.
+   Otherwise settle every `no token` row in one AskUserQuestion round: a question per row (adopt / map to nearest / leave as a gap)
    while they fit in one call, else one question for all of them (map each to its nearest
    / adopt them all / leave them as gaps / go row by row). `references/handoff-bundle.md`
    says what to read in the bundle and what to ignore.
-3. Consent, once per session (AskUserQuestion): the scratch files will be written
-   into the project tree under `__design-kit__/` paths and removed once the pick is final.
+3. Consent, once per session (AskUserQuestion), saying first what it buys: a few throwaway
+   files written into the project tree under `__design-kit__/` paths and removed once the pick
+   is final, so the design renders on the project's own dev server with its own components.
    "Write the scratch entry (Recommended)" / "Show me the plan only". No write
    before the first option is chosen.
-4. `dk.sh scratch --create <slug> --brief "<one line>"` → edit ONLY the files it
+4. `dk.sh scratch --create <slug> --brief "<one line>"` (the brief seeds the variant strip;
+   omitted, the workshop's brief is used) → edit ONLY the files it
    printed as `wrote=`. `filled=` means the inventory pre-filled the page: keep the
    imports and the app stylesheet import, replace the strip's live renders with the
    composition, and leave each commented-out render in place until its prop has real data. Those comments —
@@ -139,13 +135,14 @@ Two entry shapes, one procedure:
    `__design-kit__/` page, which cleanup removes; copy none of them into the real component.
    With code-review installed, a full rewrite of the page can be denied for its comment
    volume (mostly the prop-signature blocks), so change it with Edit around them.
-   Start the dev server with `dev_cmd=` if it is not running, open `open=`. With no brief, the pick comes from
-   `dk.sh decision --latest --consume` — the board's recorded artboard, knobs and edits.
+   Start the dev server with `dev_cmd=` if it is not running, open `open=`. With no brief, the pick is the line the Entry's
+   `dk.sh decision --latest --consume` printed — the board's recorded artboard, knobs and edits;
+   a second `--consume` exits 3.
 5. `bash "${CLAUDE_PLUGIN_ROOT}/scripts/dk.sh" drift <the files the scratch page added>`
    before showing the page, and fix each hit by reaching for the token instead. An
    empty design system exits 2 (`not measured`) — say so rather than reading it as
-   clean. Then iterate on the scratch page while the user looks: one change per request, the
-   dev server reloads. Take a screenshot when the environment offers one; say when
+   clean. Then iterate on the scratch page while the user looks: one change per request, drift
+   re-run after each, the dev server reloads. Take a screenshot when the environment offers one; say when
    it does not. To show what the change did to a screen, `dk.sh snapshot --routes
    <r> --device both` before and after it, then `dk.sh review --base <the first
    shot dir>` — before/after/heatmap on the preview URL plus a changed-pixel table.
@@ -155,7 +152,7 @@ Two entry shapes, one procedure:
    file that git would commit (README, "Behind a login").
 6. After the pick: record what was decided (which components, which variants,
    which tokens, any gap rows) in the reply and as one line via
-   `dk.sh decision --record "…"` (→ `.cc-artifacts/design-kit/design-system/DECISIONS.md`).
+   `dk.sh decision --record "<board/brief>, artboard N, components: …, gaps: …"` (→ `.cc-artifacts/design-kit/design-system/DECISIONS.md`).
    A pick is not the end of the look: the user compares the page with your follow-up
    questions and the real build. So the page stays up while any question about it is open,
    and cleanup is its own AskUserQuestion, asked last: "Remove the scratch page now

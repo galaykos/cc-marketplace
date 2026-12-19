@@ -58,6 +58,10 @@ the question the turn had already answered above them.
 
 The two-block limit still let a word no reply can account for hold the turn twice in a row ("PRs" blocked 9 times in a row in one session before 0.4.12's name fixes). Each name now blocks once per request; a second Stop that still misses it passes, drops the name and prints one stderr line. A name a later prompt adds gets its own block; an unwritable asked-list means no block. Residual: a turn cut off right after its block, followed by a prompt naming the same thing, passes with the note instead of blocking. Source: the 2026-12-18 harvest of 12 product sessions (hindsight report, gitignored). Standing: gate — `gate-hook.test.sh` 6–6g, mutation row `ask-ledger-second-block`.
 
+### Re-asked names, and the line for the person (2026-12-19)
+
+The residual above is closed in ledger.sh (next section): a prompt that names a name again takes it off the asked list, so its next miss blocks once more (review of 2026-12-18, M1). Case 6e asked a new name after an accounted one, so deleting the asked-list reset on a clean stop stayed green (M2); it now asks the same name again, and mutation row `ask-ledger-asked-reset` plants that deletion. The give-up line went to stderr on exit 0, which a passing Stop hook shows no one (L3); it is now the stop's systemMessage, and rides a block's systemMessage when another name is sent back in the same stop. Standing: gate — `gate-hook.test.sh` 6a, 6e, 6g, 13f.
+
 ## plugins/ask-ledger/hooks/ledger.sh
 
 ### Header
@@ -199,3 +203,7 @@ not the signal for "this already exists here", and a case-sensitive miss put
 ### Headings and quoted lines (2026-12-18)
 
 The desktop app's Create PR template (`## Overview`, `## Steps`) ledgered "Overview"; the first word of a `>` quoted line ledgered Every, Moving, Owner and Heading in real sessions. Markdown heading lines and quoted lines no longer ledger; a bullet's first word still does, on purpose (`- Stripe checkout` names a deliverable). Residual: `URL` from the same template still ledgers where no tracked file says "url". Source: the 2026-12-18 harvest of 12 product sessions (hindsight report, gitignored).
+
+### A name named again (2026-12-19)
+
+The entries dedupe kept a re-named name from being appended twice, which is right for the ledger, but it also left the name on gate.sh's asked list: after a block whose retry stopped while a subagent ran, or was cut off, the same name asked again was dropped with the give-up line instead of blocked, against the README's "owed again by any later turn whose prompt names it again". Every name the prompt names, after the repo filter, now leaves the asked list. A failed rewrite keeps the old list, so that name passes with the line, as before.

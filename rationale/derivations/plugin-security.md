@@ -80,6 +80,8 @@ it rather than warn about the payload cwd's same-named file. Heredoc bodies igno
 
 ### Context key and the marker tree
 
+Correction (2026-12-19, 0.13.6): the block below says a subagent gets its own transcript. It does not: inside a subagent the payload's `transcript_path` and `session_id` are both the main session's, and `agent_id` names the subagent (code.claude.com/docs/en/hooks.md, read 2026-12-19; probe in `rationale/derivations/plugin-skill-router.md` § 2026-12-19). So `.transcript_path // .session_id` was one key per session, and a subagent writing a sink the main session had already been warned about in the same file heard nothing. The key now appends `|<agent_id>` when one is sent; the main session's key is unchanged, so its existing markers still count. `pc_context_key` now fails a hook that promises per-context state and never reads `agent_id`. Test: `write-scan.test.sh`, the `agent_id:` case.
+
 The "older than a day" sweep below is the constant `MARKER_TTL_MIN`. The sibling line cited as `ask-ledger/hooks/ledger.sh:53` is that hook's `key=` assignment: the `cksum` of `ctx`, read from `.transcript_path // .session_id`.
 
 ```text
@@ -258,3 +260,17 @@ command would have written and the hook reads it back from disk. ---------------
 ## plugins/security/scripts/__tests__/command-rules.test.sh
 
 Written 2026-12-10 (0.13.4, L380-F1). The command offered fixes to a user who had ruled them out. It now settles that first, by a first-match list after `/ui-ux:audit` step 8 (#380). Fixes the user asked for come before the headless row, as there, so a headless request to fix is not refused. A text pin, on ui-ux's command-rules.test.sh; two of its three cases fail on 0.13.3.
+
+### Finding shape and headless pins (2026-12-19, 0.13.6)
+
+Two `has` pins. The finding line now carries the severity that the ordering and the self-refute pass both read, and the headless row says what "bare instructions" are. Both fail on 0.13.5's review.md (run 2026-12-19: 3 passed, 2 failed).
+
+## plugins/security/skills/threat-modeling/SKILL.md
+
+### The output table (2026-12-19, 0.13.6)
+
+The skill named four dispositions and an "Accept names who accepted it" rule but no artifact shape, while `/security:review` audits exactly that owner field when a design doc is in scope. One row per threat with the accepter as a column gives the audit a cell to read, and makes an empty one visible.
+
+## plugins/security/lane.tsv
+
+Rows added 2026-12-19, when validate.sh warned that most commands and skills had no lane row; each new `owns` noun went into `scripts/lane-vocabulary.txt` under its phase. A command over one skill shares the skill's noun and yields to it, the convention `api-design:check` set. threat-modeling sits at `shape` (before code), api-auth and data-privacy at `build`.

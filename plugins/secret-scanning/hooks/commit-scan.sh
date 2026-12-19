@@ -459,7 +459,14 @@ spec() {
   [ "$total" -gt "$MAX_SHOWN" ] && list="$list; and $((total - MAX_SHOWN)) more"
   fix="Move each value to an environment variable or secret store and out of this commit."
   case "$what" in *push*) fix="Move each value to an environment variable or secret store. A <commit>:<file>:<line> hit is in that unpushed commit: rewrite it, since a later commit deleting the line still sends it." ;; esac
-  reason="secret-scanning: blocked this git $what: $total added line(s) match a secret pattern ($list). $fix For a test fixture, end the value in EXAMPLE or use a placeholder word. If the user confirms the lines are meant to be committed, ask them to commit by hand, or to set CC_SECRET_COMMIT_SCAN=off in settings (env) or /config: typed in front of this command it never reaches the hook."
+  hint="For a test fixture, end the value in EXAMPLE or use a placeholder word."
+  # scan-range's private key row passes only by its path rule (patterns.sh pat_fake_key): EXAMPLE cannot release a header.
+  keys=$(printf '%s\n' "$found" | grep -c ' a private key block$')
+  if [ "${keys:-0}" -gt 0 ]; then
+    kfix="A private key header passes only in a test or fixture path (tests/, spec/, fixtures/, testdata/, *.test.*, *_test.*) or a .md under .cc-artifacts/, with no real body after it: none, under 64 base64 characters, or one character repeated."
+    if [ "$keys" -eq "$total" ]; then hint=$kfix; else hint="$hint $kfix"; fi
+  fi
+  reason="secret-scanning: blocked this git $what: $total added line(s) match a secret pattern ($list). $fix $hint If the user confirms the lines are meant to be committed, ask them to commit by hand, or to set CC_SECRET_COMMIT_SCAN=off in settings (env) or /config: typed in front of this command it never reaches the hook."
   jq -cn --arg r "$reason" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$r}}' 2>/dev/null
 } 2>/dev/null
 exit 0
