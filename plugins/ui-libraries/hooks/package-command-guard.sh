@@ -1,5 +1,5 @@
 #!/bin/bash
-# package-command-guard.sh — PreToolUse on Bash. Denies `npx|bunx|npm exec astryx` when no package.json up the tree declares @astryxdesign/cli, and `pnpm dlx|yarn dlx astryx` or `astryx@<ver>` always (registry fetches). Notes to the user and the model (never a decision), after copying package.json and the lockfile to its state dir for an exact undo, when an npm/pnpm/yarn/bun install names primereact bare, @latest or @11, @primereact/ui, or @primeuix/themes bare, @latest or @3, while the nearest lockfile resolves primereact 10.x.
+# package-command-guard.sh — PreToolUse on Bash. Denies `npx|bunx|npm exec astryx` when no package.json up the tree declares @astryxdesign/cli, and `pnpm dlx|yarn dlx astryx` or `astryx@<ver>` always (registry fetches). Notes to the user and the model (never a decision), after copying package.json and the lockfile (from a workspace root, every package.json under it) to its state dir for an exact undo, when an npm/pnpm/yarn/bun install names primereact bare, @latest or @11, @primereact/ui, or @primeuix/themes bare, @latest or @3, while the nearest lockfile resolves primereact 10.x.
 # Misses: a second noted install replaces the copy; hand edits to package.json, npm update, ncu, Renovate, bun.lockb, `npx -p`, a cd it cannot follow, and a CLI declared but not yet installed. Fails open: no jq, no verdict; always exits 0.
 # Why, limits, history: rationale/derivations/plugin-ui-libraries.md § plugins/ui-libraries/hooks/package-command-guard.sh
 
@@ -88,6 +88,7 @@ command -v jq >/dev/null 2>&1 || exit 0
     done
     return 1
   }
+  ws_root() { [ -f "$1/pnpm-workspace.yaml" ] || jq -e 'has("workspaces")' "$1/package.json" >/dev/null 2>&1; }
   undo_copy() { # lockdir installdir -> prints the backup dir once the lockdir's package.json and lockfiles, and the install dir's nearest package.json below it (in a workspace root, every package.json below it), are copied there
     local root bk f d pj=""
     root=$(cc_state_root "$1") || return 1
@@ -103,7 +104,7 @@ command -v jq >/dev/null 2>&1 || exit 0
       d=$(dirname "$d")
     done
     # -w and --filter run from the root, so the install dir names no workspace.
-    if [ -f "$1/pnpm-workspace.yaml" ] || jq -e 'has("workspaces")' "$1/package.json" >/dev/null 2>&1; then
+    if ws_root "$1"; then
       pj=$(find "$1" -mindepth 1 \( -name node_modules -o -name '.*' \) -prune -o -name package.json -type f -print)
     fi
     while IFS= read -r f; do
@@ -176,7 +177,8 @@ EOF
     # A note since 0.7.0: an install changes only local files, which the copy restores exactly; it publishes nothing.
     r="ui-libraries: noted, not asked — the lockfile resolves primereact 10.x, and $ask installs the v11 line: a rewrite under the keyed PrimeUI licence."
     if bk=$(undo_copy "$asklock" "$askdir") && [ -n "$bk" ]; then
-      r="$r Before the install, package.json and the lockfile were copied to $bk. Unless the user asked to migrate, undo it exactly with \`cp -R $(printf '%q' "$bk/.") $(printf '%q' "$asklock/")\`, then \`$askpm install\` in $askdir; an edit made to those files since the install goes with it (ui-libraries primereact-best-practices, section 9)."
+      what="package.json"; ws_root "$asklock" && what="every package.json under $asklock"
+      r="$r Before the install, $what and the lockfile were copied to $bk. Unless the user asked to migrate, undo it exactly with \`cp -R $(printf '%q' "$bk/.") $(printf '%q' "$asklock/")\`, then \`$askpm install\` in $askdir; an edit made to those files since the install goes with it (ui-libraries primereact-best-practices, section 9)."
     else
       r="$r Unless the user asked to migrate, undo it with the same package manager: primereact@^10 (or primereact@v10-stable) again, or a remove of a package the project did not list before (git diff package.json shows which); a git checkout of package.json and the lockfile only when neither held another change, then reinstall (ui-libraries primereact-best-practices, section 9)."
     fi

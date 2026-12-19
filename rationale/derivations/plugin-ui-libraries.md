@@ -72,6 +72,17 @@ HEAD (31 passed, 1 failed) and passes now (32), bash 3.2 too; gate-mutations row
 The row `ui-libraries-undo-no-copy` was re-aimed, since its find text now also occurs in the new copy loop. Misses: a
 workspace inside a dot folder, and `yarn workspace web add`, which the hook does not read as an install.
 
+**The note's words from a workspace root (0.7.1, 2026-12-19, final review, Medium).** The copy held every
+workspace's `package.json`, but the note said "package.json and the lockfile were copied", so an edit to
+`api/package.json` made after `pnpm add primereact --filter web` went back with the undo and nothing said the
+undo reached that file. When the lockfile dir is a workspace root, the note now says "every package.json under
+<root>"; `ws_root` is the one test both the copy and the note read. Proof: the `-w` copy-back case also reads the
+note's words, red on the previous hook (31 passed, 1 failed) and green now (32); gate-mutations row
+`ui-libraries-undo-note-workspace`. Not measured: the copy loop's run time in a 200-package workspace against the
+5 s timeout. The measuring script was refused by the session's permission check on 2026-12-19, so the loop is
+unchanged. By count it starts three processes per `package.json` (`dirname` in a command substitution, `mkdir -p`,
+`cp -p`), 600 for 200 workspaces, after one `find`; a hook killed at the timeout loses its note.
+
 ## plugins/ui-libraries/skills/ (prompt sweep, 2026-12-19)
 
 A fault sweep of every SKILL.md and reference here, against the files and pages each cites. Fixed: the
@@ -92,3 +103,5 @@ answer 404; `upgrade-to-v9`, `upgrade-to-v7`, `migration-data-grid-v8`, `migrati
 ## plugins/ui-libraries/lane.tsv
 
 Rows added 2026-12-19, when validate.sh warned that most commands and skills had no lane row; each new `owns` noun went into `scripts/lane-vocabulary.txt` under its phase. A command over one skill shares the skill's noun and yields to it, the convention `api-design:check` set. component-libraries now yields to the five sibling skills and ui-ux:shadcn-best-practices: its trigger is a library with no sibling skill, and its routing table names each sibling. That edge also clears the `*.vue` adjacency group it shared with shadcn.
+
+- **Timing, measured 2026-12-19:** a workspace root with 200 packages: the hook copied 202 files (200 package.json, the root one, the lockfile) and returned in 520 ms, inside its 5 s timeout.

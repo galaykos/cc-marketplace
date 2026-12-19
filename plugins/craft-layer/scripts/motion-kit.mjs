@@ -87,8 +87,11 @@ function barrel(templateRel, targetRel, keep, sep = '\n', declares = () => []) {
   let own = existsSync(target) ? split(read(target)).filter((b) => !blocks.includes(b)) : [];
   const kitNames = new Set(kept.flatMap(declares));
   const clashes = own.filter((b) => declares(b).some((n) => kitNames.has(n)));
-  const mine = (b) => clashes.find((c) => declares(c).some((n) => declares(b).includes(n)));
-  if (flag('--skip-conflicts') && !flag('--force')) kept = [...new Set(kept.map((b) => mine(b) ?? b))];
+  const mine = (b) => {
+    const m = clashes.filter((c) => declares(c).some((n) => declares(b).includes(n)));
+    return m.length ? m : [b];
+  };
+  if (flag('--skip-conflicts') && !flag('--force')) kept = [...new Set(kept.flatMap(mine))];
   own = own.filter((b) => !clashes.includes(b));
   const content = [...kept, ...own].join(sep) + '\n';
   const action = clashes.length && !flag('--force') && !flag('--skip-conflicts') ? 'conflict' : !existsSync(target) ? 'write' : read(target) === content ? 'same' : 'update';

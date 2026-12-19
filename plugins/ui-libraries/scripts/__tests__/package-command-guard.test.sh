@@ -82,17 +82,17 @@ echo '{"name":"app","dependencies":{"left-pad":"^1.3.0"}}' > "$WS/undo/package.j
 echo '{"name":"web","dependencies":{"primereact":"^10.9.0"}}' > "$WS/undo/web/package.json"
 echo '{"lockfileVersion":3,"packages":{"node_modules/primereact":{"version":"10.9.9"}}}' > "$WS/undo/package-lock.json"
 cp -R "$WS/undo" "$WS/undo.orig"
-copy_back() { # label cwd command: after a simulated install, the note's own cp -R puts $WS/undo back byte for byte
+copy_back() { # label cwd command [text the note holds]: after a simulated install, the note's own cp -R puts $WS/undo back byte for byte
   local msg back f
   msg=$(jq -cn --arg c "$3" --arg d "$2" '{hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:$c},cwd:$d}' | "$HOOK" | jq -r '.systemMessage')
   for f in package.json web/package.json package-lock.json; do echo '{"primereact":"11.2.3"}' > "$WS/undo/$f"; done
   back=$(printf '%s' "$msg" | sed -n 's/.*undo it exactly with `\(cp -R [^`]*\)`, then `npm install` in .*/\1/p')
-  if [ -n "$back" ] && eval "$back" && diff -r "$WS/undo.orig" "$WS/undo" >/dev/null; then pass=$((pass+1)); echo "PASS  primereact: $1"
+  if [ -n "$back" ] && eval "$back" && diff -r "$WS/undo.orig" "$WS/undo" >/dev/null && case "$msg" in *"${4:-}"*) true ;; *) false ;; esac; then pass=$((pass+1)); echo "PASS  primereact: $1"
   else fail=$((fail+1)); echo "FAIL  primereact: $1: $msg"; fi
 }
 copy_back "the note's copy-back restores both package.json files and the lockfile byte for byte" "$WS/undo/web" 'npm install primereact@latest'
 echo '{"name":"app","workspaces":["web"]}' | tee "$WS/undo/package.json" > "$WS/undo.orig/package.json"
-copy_back "an install run from the workspace root with -w restores the workspace's package.json too" "$WS/undo" 'npm install primereact@latest -w web'
+copy_back "an install run from the workspace root with -w restores the workspace's package.json too, and the note says every one was copied" "$WS/undo" 'npm install primereact@latest -w web' "every package.json under $WS/undo and the lockfile were copied"
 
 out=$(printf 'not json' | "$HOOK"; echo "rc=$?")
 if [ "$out" = "rc=0" ]; then pass=$((pass+1)); echo 'PASS  malformed payload: silent, exit 0'

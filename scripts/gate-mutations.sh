@@ -30,8 +30,8 @@ rows=$(awk -F'\t' '/^[ \t]*(#|$)/ { next } { sub(/\r$/, "") } NF != 5 || $1 !~ /
 # Rows travel with a 0x1f separator from here on: tab is whitespace to read, so an empty replace field would collapse and shift the harness into it.
 US=$'\037'
 [ -n "$only" ] && rows=$(printf '%s\n' "$rows" | awk -F"$US" -v n="$only" '$1 == n')
-# The registry groups rows by harness, so taking every Nth row spreads the slow harnesses across shards.
 [ -n "$rows" ] || { echo "$PROG: no mutant to run${only:+ named $only}" >&2; exit 2; }
+# The registry groups rows by harness, so taking every Nth row spreads the slow harnesses across shards.
 if [ -n "$shard" ]; then
   case "$shard" in *[!0-9/]*|/*|*/|*/*/*|[!0-9]*) echo "$PROG: --shard takes I/N, as 0/6" >&2; exit 2 ;; esac
   si=${shard%/*}; sn=${shard#*/}

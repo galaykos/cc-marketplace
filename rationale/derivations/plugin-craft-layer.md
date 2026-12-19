@@ -1607,6 +1607,20 @@ that name undeclared. The JS barrels (`core/index.js`, the adapter `index`) are 
 reformatted export line (double quotes, a `.js` suffix) stays beside the kit's line and exports
 the name twice, and a conflict there would fire on every type-stripped JavaScript install.
 
+A kit block the project split in two (final review, 2026-12-19, High). Under `--skip-conflicts` each
+kit block gave way to the first changed project block sharing a name with it, and every clashing block
+was then dropped from the project's own. A blank line and `export type Brand = 'x';` between the
+`EasingToken` and `SpringToken` lines made two project blocks that both clash with the token block:
+`add counter --skip-conflicts` exited 0 with `SpringToken`, `SpringConfig`, `SpringInput` and
+`MotionTokens` gone, and `tsc --strict` 5.6.3 reported seven TS2304/TS2552 errors on the file. Each
+kit block now gives way to every clashing project block that shares a name with it, in the project's
+order, at its place; a project block sharing names with two kit blocks lands once, at the first.
+Checked 2026-12-19: the kept file passes `tsc --strict` 5.6.3. A project block that declares no kit
+name (`Brand`) still moves to the end of the file, as every project block does. Proof: the add case
+splits the token block and compares every declared name after `--skip-conflicts`; red at the old code
+(four names lost), green now; gate-mutations row `mk-add-dts-skip-split-block`, and
+`mk-add-dts-skip-keeps-own` re-aimed at the new line.
+
 Measured 2026-12-19: the core and both adapters type-check under `tsc --strict` (5.9) with
 `checkJs`, each `index.d.ts` declaration assignable both ways to its JSDoc implementation; every
 React and Vue export renders on the server (`react-dom/server`, `vue/server-renderer`) with no

@@ -1,7 +1,7 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "7dcea539048808cae34d29664e4e4c82d803bd361915bffc31d71310651d48ac",
+    "digest": "5b1a78ae94c8139c66ac410e30ec8614d64692b665c31c9c926aa19b9389da09",
     "reason": "Gate infra: gate-mutations --shard and CI matrix, new registry rows, lane rows, the human-prompt shared block, pc_context_key rewrite, CLAUDE.md CI count. Repo gates, not shipped to Codex. Verification round of 2026-12-19 fixes included."
   },
   "all-plugins": {
@@ -51,7 +51,7 @@
   },
   "craft-layer": {
     "decision": "shared",
-    "digest": "bc5591258188e0021f04ad7bbd4f98ac8ee4a32786feff57c8a98ee0a3423245",
+    "digest": "83a18dab14de1c4a8558b87d712dcbe72ded65681be5487a8f9d82e934a1b2d6",
     "reason": "Motion kit template (core + React/Vue adapters), /craft-layer:motion installer and motion-tokens audit, motion-tiers routing; prompt-fault fixes. Verification round of 2026-12-19 fixes included."
   },
   "database": {
@@ -106,7 +106,7 @@
   },
   "secret-scanning": {
     "decision": "shared",
-    "digest": "5061bac5b6783be4aea7cf6d968416dae63f2e25a7fe48de3206bd937db19d84",
+    "digest": "bfbf72b2709095c9828c8e70e1faf42ef7d92b2c25aa75f44da49006d747d4b0",
     "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before. Verification round of 2026-12-19 fixes included."
   },
   "security": {
@@ -146,7 +146,7 @@
   },
   "ui-libraries": {
     "decision": "adapted",
-    "digest": "94b00ca4b3e209c2a4024916de4b0c6a41c7143529b7a65ed82976e0aaa75b60",
+    "digest": "c75dfb51d2678634b053ce397df351aeb98dc44c65cf8c435a90c2395c19de5b",
     "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before. Verification round of 2026-12-19 fixes included."
   },
   "ui-ux": {

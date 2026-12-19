@@ -100,7 +100,7 @@ pat_fake_key() {
   done < <(printf '%s\n' "$4" | pk_re=$3 awk '
     BEGIN { re = ENVIRON["pk_re"] }
     function close_() { if (on) print b; on = 0; b = "" }
-    # A body is the words of 16 or more base64 characters, quotes, a leading ([{ and a trailing ,;)} aside, after a header, up to -----END, another header or 12 lines.
+    # A body is the words of 16 or more base64 characters, quotes, a leading ([{ and a trailing ,;)}\ aside, after a header, up to -----END, another header or 12 lines.
     {
       gsub(/\\n/, "\n"); gsub(/\\r/, ""); gsub(/\\\//, "/"); n = split($0, part, "\n")
       for (i = 1; i <= n; i++) {
