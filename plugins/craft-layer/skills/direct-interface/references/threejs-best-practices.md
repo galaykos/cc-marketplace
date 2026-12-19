@@ -1,21 +1,3 @@
-## Renderer choice (2026 floor)
-
-- **WebGPURenderer is the default for new plain-three work** —
-  `import { WebGPURenderer } from 'three/webgpu'`, with a WebGL 2 backend it falls back
-  to automatically. WebGPU itself is **not Baseline**: MDN lists it as limited
-  availability, secure contexts only — a dev server on `http://<LAN-IP>` silently gets
-  the WebGL 2 backend. Test both (`forceWebGL: true`).
-- `await renderer.init()` before a direct `render()` — earlier it throws `.render() called
-  before the backend is initialized`; `setAnimationLoop` awaits it, so render-on-demand breaks.
-- WebGPURenderer does not run `ShaderMaterial`, `RawShaderMaterial`, `onBeforeCompile`
-  or `EffectComposer`, on either backend. Write shaders in **TSL** (`three/tsl`, compiles
-  to WGSL or GLSL) and post in the TSL pipeline (`webgl-effects`); port a raw GLSL
-  material to TSL rather than pinning the renderer to WebGL for one material.
-- Keep `WebGLRenderer` for legacy code pinned below the WebGPU line, and for the R3F
-  stacks named in the next section.
-- One renderer, one canvas, reused — creating renderers per view or per
-  route change leaks GPU contexts (browsers cap them).
-
 ## R3F on WebGPU
 
 R3F's `<Canvas>` creates a `WebGLRenderer` by default. WebGPU needs the `gl` prop to return a

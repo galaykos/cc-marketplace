@@ -1,5 +1,5 @@
 # patterns.sh — sourced, never run, by hooks/scan.sh, hooks/output-scan.sh and scripts/scan-range.sh: the one reader of hooks/patterns.tsv. load_patterns <file> fills pat_kind/pat_label/pat_flags/pat_re and ph_i/ph_c, or returns 1 with pat_bad set.
-# placeholder <value>: 0 when the value announces itself as fake. pat_value <kind> <match>: sets pat_v to the value a match is judged on. pat_pin, then pat_grep <args>: grep under a fixed UTF-8 locale. A dialect the checks below do not name is not refused.
+# placeholder <value> [<kind>]: 0 when the value announces itself as fake; kind secret reads a URL credential from its password on. pat_value <kind> <match>: sets pat_v to the value a match is judged on. pat_pin, then pat_grep <args>: grep under a fixed UTF-8 locale. A dialect the checks below do not name is not refused.
 # Why, limits, history: rationale/derivations/plugin-secret-scanning.md § plugins/secret-scanning/hooks/patterns.sh
 
 load_patterns() {
@@ -45,11 +45,16 @@ load_patterns() {
   return 0
 }
 
+pat_userinfo='^[A-Za-z][A-Za-z0-9+]*://[^:/@ ]+:'
 # LC_ALL=C: under UTF-8, grep -i also folds U+017F and U+212A into s and k.
 placeholder() {
-  local v="$1"
+  local v="$1" tok=""
+  if [ "${2:-}" = secret ]; then
+    if [[ $v =~ $pat_userinfo ]]; then v=${v#"${BASH_REMATCH[0]}"}; else tok=1; fi
+  fi
   [ -n "$ph_i" ] && printf '%s' "$v" | LC_ALL=C grep -qiE -- "$ph_i" && return 0
   [ -n "$ph_c" ] && printf '%s' "$v" | grep -qE -- "$ph_c" && return 0
+  [ -n "$tok" ] && case "$v" in *0123456789*) return 0 ;; esac
   [ "$(printf '%s' "$v" | fold -w1 | sort -u | wc -l | tr -d ' ')" -le 1 ] && return 0
   return 1
 }
