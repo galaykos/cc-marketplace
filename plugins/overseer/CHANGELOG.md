@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.0 — 2026-12-20
+
+- **Every milestone keeps its walk as a test.** The brief template asks for the main path as a browser test in the project's own suite, failing with the feature broken, where Playwright or Pest's browser plugin is installed. Later milestones then re-run it with the suite. Accepted walks were thrown away: the protocol called a generated spec the last resort. Asked for such a test, plain Claude left one that passed 5 of 5 replays and caught all three planted breaks in 5 of 5 runs, for about $0.37. Standing: recorded — taskmaster turns the line into a criterion; no script checks the test exists.
+- **A newcomer's pass at acceptance.** When a milestone changes how a user gets something done, one reader who knows only who the user is, what they want and the URL tries it in a browser and says where someone new gets stuck. In the same kind of check plain Claude named 5 or 6 of 6 planted traps in 5 of 5 runs, for about $0.50. Standing: agent-graded. Neither step has been run inside a live program yet.
+
 ## 0.16.0 — 2026-12-19
 
 - **The browser tester template passes the gate it is sent through.** `dispatch-prompts.md`'s acceptance-walk template had no `MODEL:`, `RETURN`, read-only line or skill path, so `program.sh dispatch check --kind reader` refused it as written (four misses). It now carries all four, walks the path by keyboard and again with reduced motion emulated, returns one line per acceptance line and width, and names an agent type that holds browser tools. Screenshots stay where the browser tool saves them until the overseer moves them into the evidence folder, as `acceptance.md` step 7 says. Standing: gate — `program.test.sh` feeds the template, with only its model and skill path filled in, to `dispatch check`; the old template fails it.

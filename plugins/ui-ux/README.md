@@ -100,7 +100,7 @@ that looks great as a swatch can fail hard as a button.
   - `ui-check` (Stop) — **sends the turn back once.** When a UI file in the project
     (`.tsx` `.jsx` `.vue` `.blade.php` `.svelte` `.astro` `.html` `.erb` `.twig` `.css`
     `.scss`) was edited in this turn and after the last browser call, the model is asked
-    to render the changed page at 375, 768 and 1280 px wide and read the console, or to
+    to render the changed page (for a shared component, every page that can show it) at 375, 768 and 1280 px wide and read the console, or to
     say in one line why it cannot; you see one line naming the files. A browser call is a
     browser tool, or a Bash run of Playwright, Cypress, Dusk, an e2e or headless-browser
     script, Lighthouse, pa11y, axe and kin. A subagent's Bash run counts only when it shows

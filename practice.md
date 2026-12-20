@@ -271,6 +271,24 @@ branch first: `/git-workflow:finish` stops when the work sits on the default bra
 | New repo | `/stack-scan:report` → `/stack-scan:suggest` → `/reload-plugins` → `/brain:brain index` |
 | Monthly upkeep | `/stack-scan:audit` → `/code-review:review --debt` → `/api-design:drift repo` → `/git-workflow:clean-gone` → `/hindsight:harvest` |
 
+## Jobs that need no plugin
+
+Claude does these well on its own, once asked. Each prompt below was run five times on a small test app on
+2026-12-20 with every plugin switched off (Opus 5.5, one wording and one app each; shortened here), and left
+no gap for a plugin to fill. Time and cost are per run.
+
+| Job | What to type | Result |
+|---|---|---|
+| Find what a change reaches | "I changed the MoneyInput field (see git diff). Which URLs do I have to open to see every screen that can show it?" | All 23 affected pages of 78, none wrong, 5 of 5 runs. 26 s, $0.50 |
+| Check a page in every state | "Check the invoices page in a real browser, in every state a user can meet it in, on a desktop and on a phone. Tell me what is broken or missing. Do not fix anything." | 6 or 7 of 7 planted faults, 5 of 5 runs. 3 min, $0.70. An empty date was the one it missed |
+| Keep a walk as a test | "Walk through this in a real browser: create an invoice, find it in the list, mark it paid. Then keep that walk as a Playwright test." | The test passed five replays and caught three planted breaks, 5 of 5 runs. 80 s, $0.37 |
+| See it as a newcomer | "Use the app as someone who has never seen it: you run a small agency and want to bill a client. Tell me where a newcomer would get stuck, worst first." | 5 or 6 of 6 planted traps, 5 of 5 runs. 90 s, $0.50 |
+| A page with all your components | "Add a development-only page at /__gallery that shows every shared component in every variant, size and state. It should stay useful as we add components." | All components and states, gone in production, new files picked up, 5 of 5 runs. 5 min, $1.30 |
+| Motion between lists and pages | "When the filter changes, rows that stay should glide, rows that leave should leave smoothly. The total should grow out of the row into the invoice page and back. No new packages; keyboard, reduced motion and fast clicking must keep working." | All of it worked in Chrome, 5 of 5 runs. 8 min, $1.90 |
+
+Name a port when an app has to run, and say whether source files may change. overseer asks for the
+kept walk and the newcomer's pass in every milestone it accepts.
+
 ## Worked examples
 
 ### 1. A small change, typed straight in
