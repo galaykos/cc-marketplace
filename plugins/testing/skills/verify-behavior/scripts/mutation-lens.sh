@@ -146,8 +146,10 @@ if [ -n "$base" ]; then
   base_ref=$base ; base_label=$base
 else
   def=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)
-  if [ -z "$def" ]; then
-    for b in main master; do git rev-parse --verify --quiet "refs/heads/$b" >/dev/null && { def=$b; break; }; done
+  # After a rename on the remote, origin/HEAD can name a branch that is gone: a local copy under that name is the old default.
+  if [ -z "$def" ] || ! git rev-parse --verify --quiet "$def^{commit}" >/dev/null; then
+    gone=${def##*/}; def=""
+    for b in main master origin/main origin/master; do [ "${b##*/}" != "$gone" ] && git rev-parse --verify --quiet "$b^{commit}" >/dev/null && { def=$b; break; }; done
   fi
   [ -n "$def" ] || usage "cannot find the default branch (no origin/HEAD, main or master); pass --base <ref>"
   base_ref=$(git merge-base HEAD "$def" 2>/dev/null) || usage "HEAD and $def share no commit; pass --base <ref>"
