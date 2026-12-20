@@ -113,7 +113,8 @@ better mocking library.
 Root causes are finite: real time, real network, shared mutable state, order
 dependence, animation and render races. Each has a fix above — frozen clock, msw or
 `Http::fake`, per-test state, shuffled order, auto-waiting assertions. Quarantine a flake the day
-it appears; fix or delete it within the sprint. A retried-until-green test is a
+it appears, with an owner and a date in the skip's reason. That contains it and fixes nothing: by
+the date, fix it or delete it. A retried-until-green test is a
 deleted test with extra steps: it still spends CI minutes, can no longer fail,
 and teaches the team that red does not mean broken. `/testing:flake-hunt`
 classifies a suite's flakes into order-dependent / non-deterministic / broken.

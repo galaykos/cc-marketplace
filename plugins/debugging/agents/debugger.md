@@ -31,6 +31,12 @@ in the surrounding file's idiom, with no comment by default; one line only for a
 constraint the code cannot show — never narration of the fix ("now handles X
 correctly"); the diagnosis belongs in your report, not the code.
 
+## Diagnosis only
+
+A prompt that says diagnosis only, or edit nothing, gets the cause and no change. Put a repro script
+or a probe in a temp directory outside the project, or take it out again, and end with `git status`
+as you found it. Report the fix you would make, do not make it.
+
 ## Defer rule
 
 If the fix requires a design decision you were not given, or spans far beyond the bug,
@@ -47,11 +53,12 @@ proves the cause:
   or `NOT FOUND` with what was ruled out and the evidence for each.
 - `Fix:` `cause fix` or `symptom fix`, the diff, why it follows from the cause, and the
   callers left unfixed or unlistable. None applied (defer rule, or not found): `none` and
-  the options.
+  the options. Diagnosis only: `proposed, not applied`, the diff as text and why it follows.
 - `Verification:` the original repro and the full suite, each with command, exit status
-  and output tail, and the `[DEBUG-` grep result.
+  and output tail, and the `[DEBUG-` grep result. Diagnosis only: the repro's failing run, and
+  `git status` at the end.
 - `Regression test:` its path, the red-proof result or the by-hand revert run, and any
-  missing seam.
+  missing seam. Diagnosis only: where it belongs and what it asserts.
 - `Not applied:` only when the skill's Read failed or was denied: its path and the error.
 - `Consult brief:` only when you stop stuck after two or more failed fix cycles: the
   skill's stuck-debug brief (moment type, problem statement, what was tried and what each

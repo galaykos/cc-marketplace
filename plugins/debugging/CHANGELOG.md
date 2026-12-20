@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first. Started at 0.9.2; earlier versions have no entries rather than invented ones.
 
+## 0.15.0 — 2026-12-20
+
+- **`/debugging:debug --diagnose` finds the cause and changes nothing.** The command always applied its minimal fix, so the route that sends a risky bug here before a spec changed auth, money or stored-data code first. With the flag, or an ask that says diagnosis only, the debugger leaves the project as it found it, reports the fix as a proposal, and the command offers to write the spec from the diagnosis, apply the fix, or stop. Standing: agent-graded.
+
 ## 0.14.7 — 2026-12-19
 
 - Text typed after the Create PR button is judged as your prompt; the reminder read only the app's steps in front of it. Standing: recorded for this plugin — `scripts/smoke/hook-guard-tests.sh` runs the case through taskmaster's and approaches' reminders, rendered from the same template.

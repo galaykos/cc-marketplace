@@ -46,7 +46,8 @@ it the branch-finish question always resolves to "Stop here" (`skills/task-execu
 ## Steps
 
 1. **Start** — before the first card, `skills/task-execution/references/run-start.md`: show the run plan and go straight
-   on (it is no approval gate), register the run, and set the review mode, range by default.
+   on (it is no approval gate), register the run, which moves one started on the default branch to a branch of its own,
+   and set the review mode, range by default.
 2. **Execute** per the task-execution skill; on a per-card run its reviewer pass follows each verify, plus the crew
    under `--crew`. A delegated card or group follows `skills/task-execution/references/routing.md`, with its overlap
    check before the group goes out and its checks on every return.

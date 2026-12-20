@@ -47,7 +47,7 @@ Done when: <a test, a command, or a page that shows it works>.
 | Choose between designs | `/approaches:compare` | 2-3 structurally different approaches, a trade-off table, a pick and a kill-trigger. `/approaches:opinions` for reworking existing code. |
 | Stuck, or about to do something irreversible | `/approaches:consult` | A second opinion from an agent that sees only the facts. Advice only. |
 | Plan the files before coding | `/code-architecture:plan` | Which files change, what each unit owns, the interfaces. |
-| Fix a bug | `/debugging:debug` | Reproduce, find the root cause with evidence, then fix. |
+| Fix a bug | `/debugging:debug` | Reproduce, find the root cause with evidence, then fix. `--diagnose` stops at the cause and changes nothing. |
 | Review a change | `/code-review:review` | One pass over a diff, path, branch or PR with every installed stack rubric. Severity-sorted findings. |
 | Ship a branch | `/git-workflow:finish` | Full suite, then a review, a drift check and a secret scan, then PR, keep or discard, with cleanup. Merging locally is offered only when the base is not the default branch. |
 | "Are we done?" | Ask "what's left before I merge?" | git-workflow's `where-we-stand` skill lists unpushed commits, stashes, worktrees, open PRs and their merge order. |
@@ -104,7 +104,7 @@ folder, which belongs in your `.gitignore`:
 | A rough idea | `/taskmaster:brainstorm <idea>` | An approved design doc, then the offer to continue into cards |
 | A goal with open questions | `/taskmaster:task <description>` | Questions, a spec, then cards |
 | A design or spec you wrote | `/taskmaster:task <path to the file>` | The same, asking only about what the file leaves open |
-| A bug that touches auth, money or stored data | `/debugging:debug <symptom>. Diagnosis only, change nothing.` Then `/taskmaster:task` with the diagnosis | A proven cause first, then cards. Without that sentence, debugging also applies its fix |
+| A bug that touches auth, money or stored data | `/debugging:debug --diagnose <symptom>`, then `/taskmaster:task` with the diagnosis | A proven cause first, then cards. Without `--diagnose`, debugging also applies its fix |
 | A few small jobs, already decided | `/task-runner:run` with the list in the message | The jobs run one at a time, with no cards written |
 | A whole product | `/overseer:start <product>` | A roadmap, with a card set for each larger milestone |
 | No idea which | `/code-architecture:work --explain <ask>` | The route and why, with nothing started |
@@ -216,6 +216,10 @@ so and let Claude change the spec first: cards that disagree with their spec are
 3. Sort the deals list by close date. Check: DealIndexTest covers the order.
 ```
 
+Started on the default branch of a repo with a remote, a run first moves to a new branch named
+after the card set, with your uncommitted changes, and tells you. Say so if you want it to stay
+on `main`.
+
 The index's Status column is the only progress record: `pending`, `in_progress`, `done`,
 `parked`, `blocked` or `skipped`. A parked card carries its reason, and the failing output when
 its fixes failed. A parked card counts as closed, so a new run does not retry it by itself. Fix
@@ -243,9 +247,9 @@ before the diff.
 
 ## Workflows
 
-Each row is a chain. Every step also works alone, and most end by offering the next one. Start
-on a new branch: nothing here creates one for you, and `/git-workflow:finish` stops when the work
-sits on the default branch.
+Each row is a chain. Every step also works alone, and most end by offering the next one.
+`/task-runner:run` makes a branch when you start it on the default one. For other work, make the
+branch first: `/git-workflow:finish` stops when the work sits on the default branch.
 
 | Workflow | Steps |
 |---|---|

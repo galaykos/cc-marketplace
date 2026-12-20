@@ -6,6 +6,10 @@ Started at 0.8.0, the release that added this plugin's first hook. Earlier
 versions have no entries rather than invented ones — a backfilled history in the
 file whose job is history is worse than an honest starting point.
 
+## 0.20.1 — 2026-12-20
+
+- **One rule for quarantining a flaky test.** The skill said to quarantine a flake the day it appears and `/testing:flake-hunt` said never to quarantine as the fix. Both now say the same thing: quarantine contains a flake, with an owner and a date in the skip's reason, and by that date it is fixed or deleted. Standing: agent-graded.
+
 ## 0.20.0 — 2026-12-19
 
 - **A subagent gets its own weakened-assertion notes and test-shape findings.** `protect-tests.sh`'s once-per-file note and `test-shape.sh`'s bound of 4 findings per file and 3 files were keyed on `transcript_path`, which inside a subagent is the main session's, so a subagent editing a file its parent had been told about heard nothing. Both add the payload's `agent_id` to the key now. Standing: gate — `protect-tests.test.sh` (its subagent case now sends what the host sends: the main session's `transcript_path` plus `agent_id`) and `test-shape.test.sh`, one case each, red on the old key.

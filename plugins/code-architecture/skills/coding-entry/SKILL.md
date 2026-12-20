@@ -51,7 +51,7 @@ guardrail by using the command.
 
 **Ask the ownership question first** — after the risk clause below, which is checked before
 every row except the idea, whole-product and research ones (each ends in a spec or writes no code): a risky ask needs a spec even when a
-row matches, and a risky bug goes to `/debugging:debug` first, its diagnosis then to
+row matches, and a risky bug goes to `/debugging:debug --diagnose` first, its diagnosis then to
 `/taskmaster:task`. A deeper command may already own this shape of
 work, in which case the right move is to hand over, not to size the task. Only when no
 row matches does the size question below apply.

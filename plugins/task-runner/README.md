@@ -293,7 +293,14 @@ When it cannot read the transcript it prints `Process cost: unknown — <reason>
 A run registers itself at start through `scripts/register-run.sh`, which `/task-runner:run`,
 the task-execution skill's first step and `/task-runner:plan`'s "Run now" all call (until
 0.47.0 only the command registered, and a handoff straight to the skill ran with every check
-below silently off). It also seeds `.cc-artifacts/task-runner/env-notes.md`, the environment facts
+below silently off). A run started on the default branch first moves to a new branch named after the
+card set, uncommitted changes included, and says so (0.70.0): `/git-workflow:finish` reaches that branch by PR
+only, so cards committed straight onto it had no way out. Ask to stay on the default branch and it registers
+with `--stay`, which the run remembers. A repository with no remote has no PR route, so a run stays where it
+started. When the card index already shows cards done or in progress, registration stops and asks where
+their commits are, naming the branch the run was last on, instead of starting over without them. Standing: **gate**
+(`scripts/__tests__/register-run.test.sh` § 9) for the script; passing `--stay` when you ask, and finding
+the right branch, are agent-graded. Registration also seeds `.cc-artifacts/task-runner/env-notes.md`, the environment facts
 every worker reads before its first command, starting with "never read `.env`". Run state
 lives in `.cc-artifacts/task-runner/`, which ignores itself; gitignore `.cc-artifacts/` to keep every
 plugin's artifacts out of commits and deploys. A project whose run state predates 2026-11-14 keeps it

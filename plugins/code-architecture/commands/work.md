@@ -21,7 +21,7 @@ and show which and the steps ahead before anything runs.
    |---|---|---|
    | `trivial` | quick | 1. load the house rules, prime stack skills · 2. make the change here · 3. verify before calling it done (`work-verification`): run the check, show its output |
    | `needs a spec` | spec | 1. `/taskmaster:task <ask>` · 2. `/task-runner:run` · 3. `/git-workflow:finish` |
-   | `needs a spec` for a bug, error or failing test (the risk clause fired) | spec | 1. `/debugging:debug <ask>` — reproduce, find the root cause · 2. `/taskmaster:task` with the diagnosis · 3. `/task-runner:run` · 4. `/git-workflow:finish` |
+   | `needs a spec` for a bug, error or failing test (the risk clause fired) | spec | 1. `/debugging:debug --diagnose <ask>` — reproduce, find the root cause, change nothing · 2. `/taskmaster:task` with the diagnosis · 3. `/task-runner:run` · 4. `/git-workflow:finish` |
    | `already spec'd` | spec | 1. `/task-runner:run` · 2. `/git-workflow:finish` |
    | the idea row (`/taskmaster:brainstorm`) | spec | 1. `/taskmaster:brainstorm <ask>` · 2. `/taskmaster:task` with its design doc · 3. `/task-runner:run` · 4. `/git-workflow:finish` |
    | the whole-product row | program | 1. `/overseer:start <ask>`, typed by the user (without overseer: the `needs a spec` steps) |

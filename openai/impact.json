@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "33b0c09229a5994437ec638bf705895c49d26d234829771486df69535d048074",
-    "reason": "Marketplace descriptions, the root README's generated switch-table prose and generate.sh's text for it. Not shipped to Codex."
+    "digest": "e1c9c6e5cb42acf1ae84088425fe3e2dc3b16404eb239f51635f67f56ffe7029",
+    "reason": "Marketplace description of design-kit, four gate-mutation rows and the task-runner derivation. Not shipped to Codex."
   },
   "all-plugins": {
     "decision": "claude-only",
@@ -36,8 +36,8 @@
   },
   "code-architecture": {
     "decision": "claude-only",
-    "digest": "afbb80ab63f8abb708e81ec5357b81602de4f142c8c1819c20acd8831c5fccf3",
-    "reason": "commands/verify.md uses Claude Code's run skill for running-app criteria and names the user-only /verify; Codex has neither and no command is copied."
+    "digest": "6715698c2a541ddd1f26d6bf5590431b0bf6aa8336b507e59f5203466e91ada6",
+    "reason": "/code-architecture:work passes --diagnose for a risky bug; a Claude command route."
   },
   "code-review": {
     "decision": "shared",
@@ -61,13 +61,13 @@
   },
   "debugging": {
     "decision": "claude-only",
-    "digest": "f9097680abbde57050186e45d7744220e79b282425aaca4807b9bc7857c1a001",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "digest": "4b0b0738258c132c9a385c58ea7b14cfef94d959867fdb4aeb891683424c2d00",
+    "reason": "/debugging:debug --diagnose and the debugger agent's diagnosis-only section; Claude command and agent, not copied."
   },
   "design-kit": {
     "decision": "claude-only",
-    "digest": "d1756f6fbe4c0251e26df3eb3be19b8ee7241ece38274928060de715deeca002",
-    "reason": "README wording corrected to match what the commands and hooks do; no shipped behaviour changed and the Codex build does not copy this README."
+    "digest": "d0f6971e91b0da7d96c27d71251d0c49127f3d0196e055d6ebe9354167c61b0f",
+    "reason": "Plugin description says 2-6 artboards."
   },
   "devops": {
     "decision": "claude-only",
@@ -126,13 +126,13 @@
   },
   "stack-scan": {
     "decision": "claude-only",
-    "digest": "24c16d05e8247d4bc94123f72bbace6697c2bddb758fd3b128aef851233ff13f",
+    "digest": "a7c1542e8e238f61820cb81987894d92ea7637195eca941b1a9ad6d2a0d7c4e7",
     "reason": "Regenerated plugin-scout catalog, which describes the Claude plugins."
   },
   "task-runner": {
     "decision": "claude-only",
-    "digest": "ddcf1055b2c42bc74663fc5b1fb6da2c425b7e507788b529b87acf667ba99a46",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before. Verification round of 2026-12-19 fixes included."
+    "digest": "fa311369a4c90160202e3c8cf060874782d0cdb99a02f253f5ca707da6c51e83",
+    "reason": "register-run.sh moves a run off the default branch and asks where finished cards' commits are; the Codex build has its own run flow and does not copy this script."
   },
   "taskmaster": {
     "decision": "claude-only",
@@ -140,9 +140,9 @@
     "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "testing": {
-    "decision": "claude-only",
-    "digest": "7e381244b2b851a7569ba11f1f343b34d28a5db1ac0932f3a4f8cf8f67b7dea2",
-    "reason": "README wording corrected to match what the commands and hooks do; no shipped behaviour changed and the Codex build does not copy this README."
+    "decision": "shared",
+    "digest": "62551df5fd13dc481131051cff8338bf2605307ed31b2c4d9c3415a3ce1a9e37",
+    "reason": "testing-best-practices states one quarantine rule: owner and date, then fix or delete. The existing mapping copies the skill."
   },
   "ui-libraries": {
     "decision": "adapted",

@@ -15,7 +15,7 @@ against the original symptom. After three failed fixes, an escalation rule appli
 
 | Command | What it does |
 |---------|--------------|
-| `/debugging:debug [error-or-symptom]` | Reproduce, investigate in phases, fix — root cause with evidence, or an explicit "not found" with what was ruled out |
+| `/debugging:debug [--diagnose] [error-or-symptom]` | Reproduce, investigate in phases, fix — root cause with evidence, or an explicit "not found" with what was ruled out. `--diagnose` stops at the cause: no project file changes, and it offers to write a spec from the diagnosis |
 
 Type the prefix: a bare `/debug` runs Claude Code's own `/debug`, which turns on debug
 logging for the session. The two never compete in the model's listing, because the host's
@@ -26,6 +26,7 @@ is user-only.
 ```bash
 /debugging:debug TypeError: Cannot read properties of undefined (reading 'map') in OrderList.tsx
 /debugging:debug           # debugs the most recent failure in the conversation
+/debugging:debug --diagnose Some refunds are charged twice   # the cause only, nothing changed
 ```
 
 The fix only ships after the original reproduction passes again AND the full

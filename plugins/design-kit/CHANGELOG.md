@@ -2,6 +2,10 @@
 
 Consumer-facing changes only. Newest first.
 
+## 0.25.1 — 2026-12-20
+
+- The plugin description says `/design-kit:design` draws 2 to 6 artboards, the range `--screens` takes; it said 3-5. Standing: recorded.
+
 ## 0.25.0 — 2026-12-19
 
 - **/design-kit:design and /design-kit:slides offer Claude Code's own `/design` and `/slides` first**, where the session has them. Picking that option sends your brief, and whatever the host's skill uses from the session and the project, to claude.ai. The option says so, it is asked for every design and deck, and nothing is sent without it. The local board and deck are one option below, and carry "(Recommended)" when the project has a recorded `tokens.json`. The host's route is not mentioned with artifacts off, in a headless run, when you ask for a local result, when craft-layer's section decisions stage the board, when a skill of your own is named `design` or `slides`, or with a flag only the local builder reads (`--tokens`, `--theme`, `--pdf`, `--pptx`, an outline path). A design picked on claude.ai is recorded in `DECISIONS.md` with its link and can go on to `/design-kit:in-codebase`; older local picks still unread are settled first. A review deck of such a design uses a PNG you export, never another board's. Rules: `skills/design/references/host-route.md`. Standing: agent-graded; not yet run in a session with artifacts on.

@@ -27,7 +27,22 @@ existing; and writes this session's `build` arc phase sentinel through `scripts/
 taskmaster's writer or, without taskmaster, writes the same file itself, so the reminder hooks that
 own an earlier phase stand down. A second call for the same index on
 the same branch resumes the run rather than discarding its records (`--fresh` starts
-over); from another session, it moves `session_id` to that session. The task-execution skill's step 1 and `/task-runner:plan`'s "Run now" call the
+over); from another session, it moves `session_id` to that session. Started on the default branch, a
+fresh registration first moves the run to a new branch named after the card set (uncommitted changes
+come along) and says so on stderr, with no question: `/git-workflow:finish` offers no destination to
+cards committed straight onto that branch. Add `--stay` only when the user or the project's own
+instructions say to work on the default branch; the run remembers it. With no remote there is no PR to
+open, so the run stays.
+
+**Exit 5, "cards in this index are already done or in progress":** their commits may be on another
+branch. Look for them: the branch the message names, or `git branch -a --contains <sha>` with a sha from
+the index's `done (<sha>)` cells. On another branch that is not merged → `git switch` to it, bring it up
+to its remote (`git merge --ff-only`), register again. Already on the default branch, squash-merged PRs
+included → register again with `--from-here`. Cannot tell → ask the user; headless, stop with the message.
+**Exit 5, "could not move this run":** git printed why, often a merge or rebase under way. Ask the user
+to finish or abort it; never drop it (`git merge --quit`, `git reset`) to get past the message.
+
+The task-execution skill's step 1 and `/task-runner:plan`'s "Run now" call the
 same script, so no route runs unregistered. Records older than the registration are
 ignored by the clause. It also seeds `.cc-artifacts/task-runner/env-notes.md` once, with "never
 read `.env`"; the preamble has every worker read it, so write an environment fact there
