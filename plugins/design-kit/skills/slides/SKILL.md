@@ -22,14 +22,16 @@ print the command a yes would run.
    AskUserQuestion round: "A review deck of the last decision (board, pick, knobs,
    what rendered it — from `.cc-artifacts/design-kit/design-system/DECISIONS.md` (older
    projects: `design-system/`) and the board's PNGs via
-   `dk.sh export <board> --png`)" when a `board` entry exists / "A deck from a
+   `dk.sh export <board> --png`; a last decision that starts `claude.ai` has no local board:
+   use its link and a PNG the user exports)" when a `board` entry exists / "A deck from a
    brief" (then ask what it is for, the audience, and roughly how many minutes —
    the slide count follows from the minutes) / "Stop".
    With a brief, read `${CLAUDE_PLUGIN_ROOT}/skills/design/references/host-route.md`. Where it
-   says the host's `/slides` is on offer, ask once per session where the deck lives:
-   "Make it on claude.ai with /slides (Recommended) — uploads the brief" (then follow that
-   file, not the steps below) / "Build a local HTML deck — a file you own, PDF and PPTX by
-   script" / "Stop". Not on offer, or the review deck above → step 2 with no question.
+   says the host's `/slides` is on offer, ask for every deck where it lives: "Make it on
+   claude.ai with /slides — uploads the brief and session or project content it uses" (then
+   follow that file, not the steps below) / "Build a local HTML deck — a file you own, PDF and
+   PPTX by script" / "Stop"; that file says which gets "(Recommended)". Not on offer, or the
+   review deck above → step 2 with no question.
 2. Write or adopt the outline per this skill's `references/outline-format.md` under
    `.cc-artifacts/design-kit/decks/<slug>.outline.md`, then `dk.sh slides <outline> [--theme F]`.
    It builds, starts or reuses the server and prints `deck=` and `url=`. Fix any exit-2

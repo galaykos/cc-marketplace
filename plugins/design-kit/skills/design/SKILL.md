@@ -28,14 +28,14 @@ or stop and say one is needed; draft the board, give the URL and stop at the pic
    shell's neutral defaults). Typed with no brief (`/design-kit:design` alone), read `.cc-artifacts/design-kit/workshop.json`:
    if it holds a `brief`, offer it; otherwise ask in a single round what is being
    designed, for whom, and the one thing it must make easy.
-2. Consent, once per session, via AskUserQuestion. Options in this order, four at most
+2. Consent via AskUserQuestion: once per session for a local board, before every board while
+   `references/host-route.md` says the host's is on offer. Options in this order, four at most
    (over four, drop ASCII): when `.cc-artifacts/design-kit/decisions.jsonl` holds an unread
    row, "I picked on the board — read it" (run `dk.sh decision --latest --consume`, read its
-   line as Procedure step 6 says, go to step 5) / when `references/host-route.md` says the
-   host's is on offer, "Draft on claude.ai with /design — uploads the brief" (then follow that
-   file, not the steps below) / "Draft a local board" / "ASCII sketches in chat instead"
-   (wireframes in chat, skip the rest) / "Stop". "(Recommended)" goes on the host's when it is
-   offered, else on the local board.
+   line as Procedure step 6 says, go to step 5) / on offer, "Draft on claude.ai with /design —
+   uploads the brief and session or project content it uses" (then follow that file, not the
+   steps below) / "Draft a local board" / "ASCII sketches in chat instead" (wireframes in chat,
+   skip the rest) / "Stop". That file says which gets "(Recommended)"; not on offer, the local board.
 3. Write the spec to `.cc-artifacts/design-kit/boards/<slug>.spec.json`, then `dk.sh board <spec>
    [--device D] [--tokens FILE]`. It builds, starts or reuses the server, and prints `board=` and
    `url=`. **Check before presenting:** `dk.sh check <board>` renders each artboard headless at

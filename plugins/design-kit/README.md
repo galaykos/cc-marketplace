@@ -997,11 +997,14 @@ where the server logs the cookie and a localStorage beacon, plus an expired sess
 
 - `/design`, `/design-sync` and the `Artifact` tool are Claude Code built-ins. This plugin never
   blocks them. Since 0.25.0 `/design-kit:design` and `/design-kit:slides` offer the host's
-  `/design` and `/slides` as the first option where the session has them. Picking it uploads your
-  brief to claude.ai; without that pick nothing is sent. The local route is taken with no mention of
-  the host's when artifacts are off (`"enableArtifact": false`, no claude.ai login, another
-  provider), in a headless run, when you ask for a local result, or with `--tokens`, `--theme`,
-  `--pdf`, `--pptx` or an outline path. A claude.ai design gets no `dk check`, notes or pick
+  `/design` and `/slides` as the first option where the session has them. Picking it sends your
+  brief, and whatever the host's skill uses from the session and the project, to claude.ai. It is
+  asked for every design and deck; without that pick nothing is sent. The local route is taken with
+  no mention of the host's when artifacts are off (`"enableArtifact": false`, no claude.ai login,
+  another provider), in a headless run, when you ask for a local result, when another skill stages
+  the board (craft-layer's section decisions), when a skill of your own is named `design` or
+  `slides`, or with `--tokens`, `--theme`, `--pdf`, `--pptx` or an outline path. With a recorded
+  design-system `tokens.json` the local route is the recommended one, since it loads that file. A claude.ai design gets no `dk check`, notes or pick
   notice; bring it back with `/design-kit:in-codebase <handoff folder>`. Rules:
   `skills/design/references/host-route.md`. Standing: agent-graded, and not yet run in a session
   with artifacts on. When Claude Code builds an artifact it looks for a design

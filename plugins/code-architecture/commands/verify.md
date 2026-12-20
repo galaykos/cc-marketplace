@@ -18,7 +18,8 @@ described there, or the current uncommitted work if no argument is given). Steps
    this project recorded; the built-in is never listed) or else the host's bare `run`
    (`task-runner:run` is not a hit), invoke it through the Skill tool with that criterion, and
    quote what it observed as the evidence. Neither listed → start the app the way the project
-   documents and observe it yourself. The app cannot start here → that criterion is
+   documents, observe it yourself, and stop it before you report, so a re-run after a fix does
+   not meet the old process. The app cannot start here → that criterion is
    "not verified", with the reason. Standing: agent-graded.
 5. Report pass/fail for each criterion with the exact command and its actual output, per the
    exact-command + expected-output discipline. Include failures and warnings, not just passes.

@@ -7,30 +7,41 @@ Standing of this whole file: **agent-graded** — no script sees which route was
 
 ## Is it on offer
 
-All three must hold. Otherwise take the local route and do not mention the host's.
+All four must hold. Otherwise take the local route and do not mention the host's.
 
 1. The run is interactive. Headless is always local: nobody can consent to an upload, and
    artifacts are off by default under `-p`.
-2. The session has it: the skill listing shows bare `design` (or `slides`) with no owning
-   plugin, or the session has the `Artifact` tool. `design-kit:design` and
-   `design-kit:slides` are this plugin's own and are not a hit.
+2. The session has it: the skill listing shows a bare `design` (or `slides`) described as
+   making a Claude Design (or Claude Slides) artifact, or the session has the `Artifact` tool.
+   Not a hit: `design-kit:design` and `design-kit:slides`, and a project's or the user's own
+   skill of the same bare name. With such a skill present the host's cannot be told apart: local.
 3. The user did not ask for a local, offline, private or in-repo result, and typed nothing that
    only the local builder reads: `--tokens` for a board; `--theme`, `--pdf`, `--pptx` or an
    outline path for a deck.
+4. No other skill is staging this board to read its pick back, as craft-layer's section
+   decisions do: a claude.ai design gives them no pick row, knobs or board path.
+
+"(Recommended)" goes on the host's option only when its skill is listed and no design-system
+`tokens.json` is recorded (the local builders load that file; the host's is not documented to).
+Otherwise it goes on the local option.
 
 ## What leaves the machine
 
-The option's text says it: the brief goes to claude.ai, the result is an artifact on the user's
-account, and it counts toward their plan's usage. Picking that option is the consent, for that one
-design or deck. Send the user's brief in their own words, plus a typed screen count or device.
-Add nothing from the repository that the user did not name.
+More than the brief: the host's skill also fills the artifact from what this session has read and
+from the project. The option's text says both, and that the result is an artifact on the user's
+claude.ai account, counted toward their plan's usage. Picking that option is the consent, for that
+one design or deck: **ask again before every later one**, whatever was picked earlier in the
+session. Pass the user's brief in their own words, plus a typed screen count or device, and nothing
+from the repository that the user did not name. That limits what is passed, not what the host's
+skill reads.
 
 ## Start it
 
 - **Listed** → invoke bare `design` or `slides` through the Skill tool, the brief as its argument.
 - **Not listed, or the Skill tool says only the user can start it** → print the exact line for the
-  user to type, `/design <brief>` or `/slides <brief>`, and end the turn. Do not build a
-  look-alike with the `Artifact` tool.
+  user to type, `/design <brief>` or `/slides <brief>`, with "if Claude Code does not know the
+  command, or it drafts nothing, say local and I build it here", and end the turn. Do not build
+  a look-alike with the `Artifact` tool.
 - **It fails, or says the session does not offer it** → say so in one line and offer the local
   route. An organization can turn the Design or Slides template off while artifacts stay on.
 
@@ -38,8 +49,13 @@ Add nothing from the repository that the user did not name.
 
 The pick is made on claude.ai, so ask for it in chat: which artboard, and the design's link.
 
-1. `dk.sh decision --record "claude.ai <title>, artboard N (<name>), <link>"`.
-2. Offer `/design-kit:in-codebase <folder>` when the user handed the design off as a folder (on
+1. `dk.sh decision --record 'claude.ai <title>, artboard N (<name>), <link>'`. Keep the single
+   quotes and write any `'` in the title or name as `’`: both come from a page, and double quotes
+   would let the shell expand them.
+2. Run `dk.sh decision --latest` (no `--consume`). A row means an older local pick is still unread,
+   and a bare `/design-kit:in-codebase` would render that one: name it, ask whether to drop it, and
+   on yes run it again with `--consume`. Exit 3 → nothing waits.
+3. Offer `/design-kit:in-codebase <folder>` when the user handed the design off as a folder (on
    claude.ai: the menu under the design's name, "Hand off to Claude Code"), else "Build it now"
    with the project's UI build command, reading the design through the `Artifact` tool when the
    session has it, or from a PNG or PDF the user exported.

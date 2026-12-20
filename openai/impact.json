@@ -36,7 +36,7 @@
   },
   "code-architecture": {
     "decision": "claude-only",
-    "digest": "f2aa0880bcec8569eb60fd185007148b959077812fe535e92fc4105c53b94b22",
+    "digest": "afbb80ab63f8abb708e81ec5357b81602de4f142c8c1819c20acd8831c5fccf3",
     "reason": "commands/verify.md uses Claude Code's run skill for running-app criteria and names the user-only /verify; Codex has neither and no command is copied."
   },
   "code-review": {
@@ -66,7 +66,7 @@
   },
   "design-kit": {
     "decision": "claude-only",
-    "digest": "e73a3046344aa99ee8bda631c85c79497ee6728a709ecdeae56253b72cd7c7ba",
+    "digest": "2b596a2d33c7cf961af4fb19d6946e8fe458c6fd36d0f3f12e0aa6b8bd00f18f",
     "reason": "design and slides skills offer Claude Code's own /design and /slides first (claude.ai upload on an explicit pick); those host skills do not exist in Codex, and build-preview stays local."
   },
   "devops": {
