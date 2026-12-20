@@ -1,8 +1,8 @@
 {
   "@shared": {
     "decision": "claude-only",
-    "digest": "3277bd3237a0e89f6ee41ccaf7bfc3a400b3209448970984d8ad512fdefdd4a3",
-    "reason": "Two gate-mutation rows and derivation notes. Not shipped to Codex."
+    "digest": "3f4c7280c58f4ca774c381ec604358c8e8093166121b32db20cac080b38919fb",
+    "reason": "A lane noun and a derivation note for the Claude task board. Not shipped to Codex."
   },
   "all-plugins": {
     "decision": "claude-only",
@@ -50,9 +50,9 @@
     "reason": "Version constant in destructive-guard.sh, copied by the existing mapping; the settings-lint message is Claude-only."
   },
   "craft-layer": {
-    "decision": "claude-only",
+    "decision": "adapted",
     "digest": "64cdcf9a57a55b2fe42af7cee0bd5f0e8f88b081b508208f0fa2831eb7f26512",
-    "reason": "Description and README wording only; no skill, script or template changed."
+    "reason": "direct-interface gains the motion kit, its installer, the token audit and a short reference (missing since 0.64.0)."
   },
   "database": {
     "decision": "claude-only",
@@ -75,9 +75,9 @@
     "reason": "README wording corrected to match what the commands and hooks do; no shipped behaviour changed and the Codex build does not copy this README."
   },
   "git-workflow": {
-    "decision": "claude-only",
+    "decision": "adapted",
     "digest": "c5000012bb33c564f0ffed29ee5e32811e67d1ad4da9a85a22321e29c2ad2719",
-    "reason": "branch-completion protects main and master together when the default reads as either or as nothing; where-we-stand.sh skips a default branch that is gone."
+    "reason": "finish-branch gains where-we-stand.sh and combine-branches.sh (missing since 0.18.0 and 0.19.0)."
   },
   "hindsight": {
     "decision": "claude-only",
@@ -90,9 +90,9 @@
     "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
   },
   "overseer": {
-    "decision": "claude-only",
-    "digest": "780733b1d3335c772683b6e60de01d187b9206a4be98d81e60a2450b764ec72c",
-    "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before."
+    "decision": "adapted",
+    "digest": "b3f2543df87f6f8ddbf655966249f3878d30d838253e9ad653265d511834274a",
+    "reason": "track-milestones now asks for the slice's main path as a kept browser test and for a newcomer's try; program.sh and its prompts stay Claude-only."
   },
   "plugin-updater": {
     "decision": "claude-only",
@@ -131,8 +131,8 @@
   },
   "task-runner": {
     "decision": "claude-only",
-    "digest": "17f34f646fa4a1ff881507e5b2b91c74a99a1c23e49f4711aba534ab971b0688",
-    "reason": "register-run.sh checks origin/HEAD before using it as the run's base; not copied to Codex."
+    "digest": "4c01b74236ab851d2d6cd338e31fbea22416947a50b9f0ea9b3d596801949f17",
+    "reason": "The /task-board pane is a Claude hooks module; Codex has no place to draw it. The task-execution wording is not copied."
   },
   "taskmaster": {
     "decision": "claude-only",
@@ -150,9 +150,9 @@
     "reason": "Review-finding fixes and prompt-fault sweep of 2026-12-19 (headless paths, stale references, standing claims, hook keying per subagent); same decision as before. Verification round of 2026-12-19 fixes included."
   },
   "ui-ux": {
-    "decision": "claude-only",
-    "digest": "73c30be1d7cceb7734176514d744ab76fa174ec6a0f3b382ceae5137d6213fd6",
-    "reason": "/ui-ux:reuse with component-reuse.mjs, component-api skill, /ui-ux:build reuses existing components; ui-check subagent-check fixes. Verification round of 2026-12-19 fixes included."
+    "decision": "adapted",
+    "digest": "b5e567415bbe65b26e09a708e0e884208ab0aea21f56566a060ae385494d382f",
+    "reason": "audit-interface gains component-reuse.mjs and the component-api guide (missing since 0.36.0) and checks every page a shared component reaches; the Stop hook stays Claude-only."
   },
   "ultra-deep-research": {
     "decision": "adapted",

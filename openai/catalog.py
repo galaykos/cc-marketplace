@@ -33,6 +33,7 @@ LISTINGS = {
 }
 
 NATIVE_FILES = {
+    "craft-layer": ["references/motion-kit.md"],
     "ultra-deep-research": ["scripts/distinct_sources.py"],
     "overseer": ["scripts/roadmap.py", "references/roadmap.md"],
     "taskmaster": ["references/cards.md"],
@@ -61,7 +62,7 @@ GUIDES = {
     "testing": "tdd testing-best-practices",
     "ui-libraries": ("aceternity-best-practices astryx-best-practices component-libraries "
                      "mui-best-practices primereact-best-practices reui-best-practices"),
-    "ui-ux": ("a11y-audit design-tokens motion-best-practices shadcn-best-practices "
+    "ui-ux": ("a11y-audit component-api design-tokens motion-best-practices shadcn-best-practices "
               "shadcn-theming tailwind-best-practices"),
     "web-dev": "nextjs-best-practices react-native-best-practices vite-best-practices react-native-best-practices/references/expo",
 }
@@ -70,10 +71,10 @@ GUIDES = {
 SCRIPTS = {
     "approaches": "brief-lint.sh",
     "code-review": "detect-analyzers.sh quote-check.sh debt-scan.sh",
-    "craft-layer": "technique-fingerprint.py",
+    "craft-layer": "technique-fingerprint.py motion-kit.mjs motion-tokens.mjs",
     "debugging": "ci-triage.sh",
     "devops": "plan-audit.sh workflow-audit.sh",
-    "git-workflow": "gone-branches.sh review-threads.sh",
+    "git-workflow": "gone-branches.sh review-threads.sh where-we-stand.sh combine-branches.sh",
     "laravel": "i18n_parity.py",
     "resilience": "diff-risk.sh",
     "secret-scanning": "scan-range.sh",
@@ -82,14 +83,14 @@ SCRIPTS = {
     "taskmaster": ("card-shape-lint.sh card-paths-lint.sh card-read.sh card-lint-record.sh "
                    "card-set-lint.sh index-lint.sh spec-ledger-lint.sh verify-teeth-lint.sh"),
     "testing": "mutation-lens.sh flake-hunt.sh",
-    "ui-ux": "axe-run.mjs contrast.mjs",
+    "ui-ux": "axe-run.mjs contrast.mjs component-reuse.mjs",
     "ultra-deep-research": "verdict-lint.sh",
     "web-dev": "i18n_parity.py",
 }
 
 RESOURCES = {
     "approaches": ["skills/pattern-selection/references/catalog.md"],
-    "craft-layer": ["template/craft-gates/*"],
+    "craft-layer": ["template/craft-gates/*", "template/motion-kit/*", "template/motion-kit/*/*"],
     "database": ["skills/mariadb-best-practices/references/galera.md"],
     "design-kit": ["scripts/*", "vendor/*/*", "skills/*/assets/*", "skills/slides/references/*",
                    "skills/artifact/references/*", "skills/design/references/primitives.md",

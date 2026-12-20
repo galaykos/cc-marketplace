@@ -211,6 +211,7 @@ is part of the build.
 
 The baseline is `master` at `c1ec1812`. The inventory covers 110 skills, 52 commands,
 29 agent definitions and 29 hook manifests. Four plugins also have TypeScript modules.
+Features added to the Claude plugins up to 2026-12-20 were reviewed against this table on that day.
 The categories below describe the work needed to retain the **main user outcome**.
 A portable workflow can still lose an automatic trigger.
 
@@ -236,14 +237,14 @@ A portable workflow can still lose an automatic trigger.
 | [brain](../plugins/brain/README.md) | [`map-project`](skills/map-project/SKILL.md) | Build and refresh the area map. A local SessionStart hook reads up to 30 lines and 2 KiB from the project index. ChatGPT needs the map supplied. |
 | [code-review](../plugins/code-review/README.md) | [`review-diff`](skills/review-diff/SKILL.md) | Diff-first review, analyzer detection, debt and quote checks. The original reviewer fan-out, comment hooks and debt reminders are absent. |
 | [command-guard](../plugins/command-guard/README.md) | [`check-command`](skills/check-command/SKILL.md) | Local command classifier and pre-tool hook. No Claude settings guard or automatic MCP-wide protection. See the approval behavior below. |
-| [craft-layer](../plugins/craft-layer/README.md) | [`direct-interface`](skills/direct-interface/SKILL.md) | Composition, motion, version-aware graphics references, technique inspection and test templates. The project supplies the browser and design dependencies. |
+| [craft-layer](../plugins/craft-layer/README.md) | [`direct-interface`](skills/direct-interface/SKILL.md) | Composition, motion, version-aware graphics references, technique inspection and test templates. The motion kit (ten primitives to copy, React and Vue adapters, a demo page) and the motion token audit. The project supplies the browser and design dependencies. |
 | [design-kit](../plugins/design-kit/README.md) | [`build-preview`](skills/build-preview/SKILL.md) | Local boards, decks, artifacts, systems, codebase previews, motion and film tools. Explicit build, export and decision steps replace automatic bundling and pick reminders. |
 | [devops](../plugins/devops/README.md) | [`audit-deployment`](skills/audit-deployment/SKILL.md) | Workflow and plan auditors plus a local pre-tool workflow check. Partial patch context can hide a cross-line problem. |
-| [git-workflow](../plugins/git-workflow/README.md) | [`finish-branch`](skills/finish-branch/SKILL.md) | Branch finish, gone-upstream classification and review threads. A local attribution hook includes Codex and ChatGPT. No unattended merge. |
+| [git-workflow](../plugins/git-workflow/README.md) | [`finish-branch`](skills/finish-branch/SKILL.md) | Branch finish, what is still open across the repository, combining several branches into one, gone-upstream classification and review threads. A local attribution hook includes Codex and ChatGPT. No unattended merge. |
 | [secret-scanning](../plugins/secret-scanning/README.md) | [`scan-changes`](skills/scan-changes/SKILL.md) | File, range, staged and outgoing scans. Local checks cover selected writes and Git operations. No prompt redaction, attachment rewriting or general output interception. |
 | [stack-scan](../plugins/stack-scan/README.md) | [`inspect-stack`](skills/inspect-stack/SKILL.md) | Inventory, license signals and stack recommendations. The default scan reads files. Set `CC_SCAN_RUNTIMES=1` to launch version probes after checking for runtime shims. Local checks cover risky installs. No live version module, marketplace sync or third-party skill installer. |
 | [testing](../plugins/testing/README.md) | [`verify-behavior`](skills/verify-behavior/SKILL.md) | Flake and mutation helpers, local skip protection and test-shape feedback. Review red-to-green evidence directly. No automatic working-tree reversal. |
-| [ui-ux](../plugins/ui-ux/README.md) | [`audit-interface`](skills/audit-interface/SKILL.md) | Accessibility, theme, design tokens, Tailwind and shadcn guidance with contrast and axe runners. Keyboard, focus and actual rendering still require inspection. |
+| [ui-ux](../plugins/ui-ux/README.md) | [`audit-interface`](skills/audit-interface/SKILL.md) | Accessibility, theme, design tokens, component API, Tailwind and shadcn guidance with contrast and axe runners. A scan for repeated markup and near-duplicate components. Keyboard, focus and actual rendering still require inspection. |
 | [ultra-deep-research](../plugins/ultra-deep-research/README.md) | [`verify-claims`](skills/verify-claims/SKILL.md) | Claim ledger, contradictory sources and verdict lint. Web access depends on the host. No transcript proof that a separate agent fetched a URL. |
 
 ### Substantial redesign · 6
@@ -253,9 +254,9 @@ A portable workflow can still lose an automatic trigger.
 | [ask-ledger](../plugins/ask-ledger/README.md) | [`audit-scope`](skills/audit-scope/SKILL.md) | Audit visible instructions against evidence. Runs when selected. No persistent prompt ledger or enforced end-of-turn block. |
 | [candor](../plugins/candor/README.md) | [`check-claims`](skills/check-claims/SKILL.md) | Review claims, evidence and uncertainty on demand. No always-on preamble, level controls, token compression or transcript gate. |
 | [hindsight](../plugins/hindsight/README.md) | [`review-sessions`](skills/review-sessions/SKILL.md) | Review selected exports or notes. No automatic collection of session history or private transcript mining. |
-| [overseer](../plugins/overseer/README.md) | [`track-milestones`](skills/track-milestones/SKILL.md) | A separate roadmap format checks dependencies, branch tips, proof hashes and reported outcomes. Older raw logs require review. No automatic branch dispatch, model-tier policing or compatibility with program.json. |
+| [overseer](../plugins/overseer/README.md) | [`track-milestones`](skills/track-milestones/SKILL.md) | A separate roadmap format checks dependencies, branch tips, proof hashes and reported outcomes. Older raw logs require review. No automatic branch dispatch, model-tier policing, live board or compatibility with program.json. |
 | [taskmaster](../plugins/taskmaster/README.md) | [`plan-cards`](skills/plan-cards/SKILL.md) | Clarification, spec and card formats, proof-to-index matching and script lints. No write-time hook or persistent interactive decision server. |
-| [task-runner](../plugins/task-runner/README.md) | [`run-cards`](skills/run-cards/SKILL.md) | Dependency and overlap analysis, status updates and coverage checks. Explicit execution replaces autonomous worker scheduling, receipts and transcript-based gates. |
+| [task-runner](../plugins/task-runner/README.md) | [`run-cards`](skills/run-cards/SKILL.md) | Dependency and overlap analysis, status updates and coverage checks. Explicit execution replaces autonomous worker scheduling, receipts and transcript-based gates. No task board pane. |
 
 ### Redundant as standalone plugins · 3
 
